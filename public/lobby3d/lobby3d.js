@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=1ea480b65b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
-import { gameTitle } from '../game-info.js?v=637e9e8793';
+import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
 import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=e5eb1ca41c';
@@ -1477,6 +1477,37 @@ function buildLobby3D(app, life) {
     const won=(w.vassoio?.coin?.gettoni|0)-before;
     if(had&&won>0&&(w.prize||atMachine!=='coin'))notice('+'+won+' gettoni · '+(w.game==='flipper'||w.prize?'hai battuto il tuo record!':'premio per la vittoria')+' · ritirali alla macchinetta del cambio','info');
   }
+  // Lega Giochi Binottoland (docs/gettoni.md): appena entri nella sala tavoli senza iscrizione compare il riquadro
+  // per iscriverti (1 BTN a settimana, rinnovo ogni 7 giorni); lo stesso riquadro lo usa l'app quando un tavolo
+  // risponde «serve la Lega» (al posto della finestra del telefono, che dentro Telegram può non comparire)
+  const leagueBox=document.createElement('div');
+  leagueBox.className='club-league';leagueBox.hidden=true;
+  leagueBox.style.cssText='position:absolute;left:50%;top:calc(var(--ui-safe-top,0px) + 86px);transform:translateX(-50%);width:min(340px,calc(100% - 32px));box-sizing:border-box;padding:14px 16px;border-radius:14px;background:rgba(18,32,28,.94);border:1px solid #efcf98;color:#f5ead2;font:15px/1.35 system-ui,sans-serif;text-align:center;z-index:7;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+  leagueBox.innerHTML='<b style="display:block;color:#efcf98;font-size:16px;margin-bottom:4px">Lega Giochi Binottoland</b><span class="club-league-text"></span><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button type="button" data-league="yes" style="flex:1;min-height:40px;border:0;border-radius:10px;background:#efcf98;color:#1c2a25;font:600 15px system-ui,sans-serif">Iscriviti · 1 BTN</button><button type="button" data-league="no" style="flex:1;min-height:40px;border:1px solid #efcf98;border-radius:10px;background:transparent;color:#efcf98;font:600 15px system-ui,sans-serif">Non ora</button></div>';
+  for(const type of ['pointerdown','pointerup','click','touchstart','touchend','wheel'])leagueBox.addEventListener(type,e=>e.stopPropagation());
+  el.append(leagueBox);
+  let leagueWait=null,leagueBusy=false,leagueAsked=false;
+  function leagueClose(joined){leagueBox.hidden=true;const done=leagueWait;leagueWait=null;done?.(joined)}
+  function leaguePrompt(){
+    if(wallet?.lega)return Promise.resolve(true);
+    const poor=Number.isInteger(wallet?.btn)&&wallet.btn<1;
+    leagueBox.querySelector('.club-league-text').textContent=poor
+      ?'Per giocare ai tavoli serve la Lega: 1 BTN a settimana. Ora non hai BTN: cambia i gettoni alla macchinetta del cambio.'
+      :'Per giocare ai tavoli ci si iscrive alla Lega: 1 BTN a settimana, pagato in anticipo, rinnovo automatico ogni 7 giorni. Poi tutti i giochi della sala senza limiti.';
+    leagueBox.querySelector('[data-league="yes"]').hidden=poor;
+    leagueBox.hidden=false;
+    if(leagueWait)leagueWait(false);
+    return new Promise(resolve=>{leagueWait=resolve});
+  }
+  leagueBox.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-league]');if(!b||leagueBusy)return;
+    if(b.dataset.league==='no')return leagueClose(false);
+    leagueBusy=true;b.disabled=true;
+    const ok=await app.league?.();
+    leagueBusy=false;b.disabled=false;
+    if(ok)notice('Iscritto alla Lega Giochi · buon divertimento ai tavoli!','info');
+    leagueClose(!!ok);
+  });
   // giochi a gettone (come COIN_GAMES in club-wallet.js): 1 gettone a partita. Senza gettoni non si gioca: «INSERT
   // COIN» e la strada per la macchinetta dei gettoni. Il cinema e la sala tavoli (Lega Giochi) non usano gettoni.
   const COIN_GAMES=new Set(COIN_LIST);
@@ -2548,6 +2579,9 @@ function buildLobby3D(app, life) {
     }
     const where = roomOf(pos.x, pos.z);
     if (whereEl.textContent !== where) whereEl.textContent = where;
+    // Lega Giochi: il riquadro compare appena entri nella sala tavoli (quando il saldo è arrivato), una volta per entrata
+    if (where !== 'Sala tavoli') { leagueAsked = false; if (!leagueBox.hidden && !leagueBusy) leagueClose(false); }
+    else if (!leagueAsked && Number.isInteger(wallet?.btn)) { leagueAsked = true; if (!wallet.lega) leaguePrompt(); }
     lightRoom(where);
     // Zona operativa: porta, neon e il nero che sale verso il fondo; in fondo la Lobby si spegne (app.enterZone)
     const zoneDepth=corridor.update(pos,dt,t);
@@ -2994,7 +3028,7 @@ function buildLobby3D(app, life) {
     const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (film ? 0.08 : 0);
     return { progress, ready: loading.idle && lights && film };
   }
-  const api = { loading: loadingState, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, place, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  const api = { loading: loadingState, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, place, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }

@@ -28,7 +28,7 @@ import {
 } from './public/zona/rules.js';
 import { BOXES, GROUND, POINTS } from './public/zona/map-deserto.js';
 import { createNav, botThink, BOT_NAMES, BOT_WEAPONS, SPAWN_ROTATION } from './zona-bots.js';
-import { userOf, json } from './worker-shared.js';
+import { userOf, lobbyHub, internalHeaders, json } from './worker-shared.js';
 import { MSG } from './public/messages.js';
 
 export const ZONA = {
@@ -352,6 +352,23 @@ export class ZonaRoom {
     const winner = score.blu === score.rossa ? null : score.blu > score.rossa ? 'blu' : 'rossa';
     this.results = { rows, score, winner };
     this.event({ e: 'fine', r: this.results });
+    // premio: 5 gettoni a ogni persona della squadra che vince, i bot no; in pareggio niente (docs/gettoni.md)
+    const winners = winner ? rows.filter(r => r.team === winner && !r.bot).map(({ id, name }) => ({ id, name })) : [];
+    if (winners.length) this.sendResult({ key: 'zona:' + now, game: 'zona', mode: 'people', winners });
+  }
+
+  async sendResult(result) {
+    if (!this.env?.ROOMS) return; // prove senza Lobby
+    try {
+      const res = await lobbyHub(this.env).fetch('https://internal/lobby/result', {
+        method: 'POST',
+        headers: await internalHeaders(this.env),
+        body: JSON.stringify(result)
+      });
+      if (!res.ok) console.error('Zona: risultato non registrato dalla Lobby', res.status);
+    } catch (e) {
+      console.error('Zona: risultato non inviato', e);
+    }
   }
 
   // rinascita alla partenza della propria squadra, in un punto libero (a parità, uno a caso col seme)

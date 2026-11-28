@@ -46,7 +46,12 @@ uno e l'altro, a sud prima i giochi da 1 poi Pong e il muretto, cabinati, flippe
 slot (ora più verso l'angolo), disegni a tema per ogni gioco (`public/lobby3d/cabinet-art.js`; il codice dei cabinati sta in `cabinets.js`, fuori da `lobby3d.js`), luci più basse, joystick non accesi.
 Provato nell'anteprima locale; da provare nell'app (Pong sul monitor, persone alle pulsantiere, telefono). **Premi in gettoni** (scelta del
 proprietario): ogni vittoria o record battuto vale 5 gettoni, che cadono nel vassoio della macchinetta del cambio, solo
-per chi vince (tutti i giochi, anche tavoli e flipper); in BTN solo il jackpot delle slot. Non ancora su staging.
+per chi vince (tutti i giochi, anche tavoli e flipper); in BTN solo il jackpot delle slot. Su staging (commit 711f684), da provare nell'app.
+Poi (non in un commit) i premi agli ultimi giochi, scelte del proprietario in `docs/gettoni.md`: Pong online al
+vincitore, Zona alla squadra che vince, Moto Trial in multiplayer a chi ha più punti dopo il 10° circuito (punti in
+ordine d'arrivo, nuovi anche nel gioco), Binotto Simulator a ogni gara vinta e ai campioni piloti e costruttori,
+Giulio Simulator niente. E il riquadro della **Lega Giochi** che compare appena entri nella sala tavoli. Provati
+con prove locali e nell'anteprima (riquadro); da provare su staging.
 
 **Macchinetta caffè e snack della Lobby 3D** (`docs/macchinetta.md`): nella 1.0.71, nell'atrio a destra della
 porta del cinema (grafite con linee arancio, suoni, prodotto in mano visto anche dagli altri). Da guardare nell'app,

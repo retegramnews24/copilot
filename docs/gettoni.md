@@ -36,6 +36,13 @@
   nel saldo). **In BTN paga solo il jackpot delle slot.** Vale da soli o in più, contro persone o contro bot e IA:
   arcade, biliardo,
   calcio balilla, flipper, Zona Operativa e tavoli. **Nessun tetto** ai premi.
+- **Chi vince, gioco per gioco** (scelte del proprietario, 28 novembre 2026): **Pong online** chi vince la partita
+  (sempre contro una persona); **Zona Operativa** ogni persona della squadra che vince (i bot no, in pareggio
+  niente); **Moto Trial** solo nelle corse multiplayer: su ogni circuito punti in ordine d'arrivo (10, 8, 6, 5, 4,
+  3, 2, 1), quando il primo pilota finisce il 10° circuito vince chi ha più punti (a parità più primi posti, poi
+  più secondi…), servono almeno due piloti in classifica; **Binotto Simulator** 5 gettoni al proprietario della
+  scuderia che vince ogni gara, e a fine campionato 5 a quello del campione piloti e 5 a quello della scuderia campione
+  costruttori (stessa scuderia: 10); **Giulio Simulator** niente premio (si paga il gettone, si guida tranquilli).
 - **Vincere nei giochi da soli** (flipper, Acquedotto!, Lunar Lander, Number Connect, Moto Trial…): battere il
   **proprio record personale** in quel gioco.
 - **Cinema: sempre gratis.**
@@ -115,7 +122,16 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   `/lobby/result` (tavoli, biliardo, F1 on paper!, Golf) dà il premio a ogni vincitore che non è un
   bot, una volta sola per risultato; il calcio balilla a chi è seduto dalla parte che vince (`balilla-hub.js`); il
   flipper al record personale battuto (punteggio già controllato dal server, `club-pinball.js`); Number Connect al
-  record personale (partita rifatta dal server).
+  record personale (partita rifatta dal server). Sempre con `/lobby/result`: Pong online (`pong-server.js`,
+  `sendResult` a fine partita), Zona Operativa (`zona-server.js`, `finish`), Moto Trial (`moto-trial-server.js`,
+  `arrive` e `standings`: punti nello stato della corsa, che il gioco fa vedere nella riga «Corsa N · … punti · 2°» e a
+  fine serie), Binotto Simulator (`simulator/prizes.js`, `collectPrizes`: segna gare e campionati già premiati in
+  `s.prized`, la prima volta non premia le gare vecchie; `mode: 'simulator'`, quindi niente avviso 🏆 e niente
+  classifica della Lobby, il Simulator ha già i suoi).
+- **Iscrizione alla Lega nella Lobby 3D:** appena entri nella sala tavoli senza Lega compare il riquadro «Lega Giochi
+  Binottoland» con «Iscriviti · 1 BTN» e «Non ora» (senza BTN dice di cambiare i gettoni); ricompare a ogni entrata.
+  Lo stesso riquadro lo usa l'app quando un tavolo risponde «serve la Lega» (`leaguePrompt` in `lobby3d.js`,
+  `league` in `app.js`); fuori dalla 3D resta la domanda del telefono.
 - **Record e vittorie dai giochi da soli** (messaggio `arcade:record` dal gioco → `/api/record`, serve il biglietto
   della partita pagata): Acquedotto! (livello finito più alto), Lunar Lander 3D (somma dei migliori atterraggi),
   Ruggine 89 (gara vinta), Pong contro il computer (partita vinta). Il primo punteggio fissa il record, poi ogni record
@@ -140,8 +156,8 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
 ## Da fare
 
 - Provare nell'app di prova con due giocatori.
-- Premi ancora da collegare: Pong online, Moto Trial, Zona Operativa (squadra che vince), Giulio Simulator, Binotto
-  Simulator.
+- Provare sul server vero i premi nuovi: Pong online in due, Zona a squadre, una corsa Moto Trial in due fino al 10°
+  circuito, una gara di Binotto Simulator.
 - Dentro un gioco, rigiocare senza uscire (Acquedotto! livello dopo, Ruggine gara dopo) non chiede un altro gettone:
   si paga a ogni apertura del cabinato.
 - Sedersi da soli al balilla per allenarsi costa un gettone come una partita.

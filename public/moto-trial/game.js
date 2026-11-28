@@ -75,11 +75,24 @@ function updateRaceStatus() {
   status.hidden = !multiplayer;
   if (!multiplayer) return;
   const ready = connected && race && self;
-  const text = ready ? 'Corsa ' + race.number + ' · ' + race.players.length + '/8 piloti'
+  // punti della serie (ordine d'arrivo su ogni circuito, docs/moto-trial.md)
+  const row = race?.campaign && race.standings?.find(r => r.id === self?.id);
+  const score = row ? ' · ' + row.points + (row.points === 1 ? ' punto' : ' punti') + ' · ' + row.place + '°' : '';
+  const text = ready ? 'Corsa ' + race.number + ' · ' + race.players.length + '/8 piloti' + score
     : race ? 'Connessione alla corsa…' : 'Caricamento della corsa…';
   if (status.textContent !== text) status.textContent = text;
   $('primary').disabled = !ready && (mode === 'ready' || mode === 'finish') ||
     mode === 'finish' && race?.campaign && !(self?.stage > course.id || self?.complete);
+}
+
+// fine della serie in multiplayer: chi vince i 5 gettoni (chi è primo in classifica dopo il 10° circuito)
+function seriesText() {
+  if (!multiplayer || !race?.series?.done) return '';
+  const names = race.series.winners.map(w => w.name);
+  const mine = race.series.winners.some(w => w.id === self?.id);
+  if (!names.length) return 'Serie finita. Per il premio servono almeno due piloti.';
+  return mine ? 'Hai vinto la serie! +5 gettoni alla macchinetta del cambio.'
+    : 'Serie finita: ' + names.join(' e ') + (names.length > 1 ? ' vincono' : ' vince') + ' i 5 gettoni.';
 }
 
 function receiveRace(data) {
@@ -188,7 +201,7 @@ function setMode(next) {
       crash: ['Caduta', course.version >= 6 ? 'Il casco ha toccato. Riparti dall’inizio dello stesso percorso.' : 'Ripartenza dall’inizio dello stesso percorso.', 'Riparti subito'],
       offCourse: ['Fuori pista', 'Sei oltre il bordo del circuito. Puoi tornare al via.', 'Torna al via'],
       finish: ['Traguardo!', 'Tempo ' + formatTime(elapsed) + ' · ' + falls + (falls === 1 ? ' caduta' : ' cadute'), course.version < 6 ? 'Riprova il circuito' : course.id === CAMPAIGN_LENGTH ? 'Fine campagna' : 'Prossimo livello'],
-      complete: ['Campagna completata!', 'Hai superato tutti e dieci i circuiti.', multiplayer ? 'Torna a Binottoland' : 'Ricomincia dal livello 1']
+      complete: ['Campagna completata!', seriesText() || 'Hai superato tutti e dieci i circuiti.', multiplayer ? 'Torna a Binottoland' : 'Ricomincia dal livello 1']
     }[next];
     $('title').textContent = title;
     if (next === 'ready') describeCourse();

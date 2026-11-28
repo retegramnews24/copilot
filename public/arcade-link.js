@@ -2,7 +2,7 @@
 // the Blackboard rooms share one iframe. Online Pong and the Blackboard keep their authenticated sockets here.
 import { blackboardLink } from './blackboard/link.js?v=bb859dccee';
 import { telegramHaptic } from './haptic.js?v=c280753040';
-import { renderNumberLeaders } from './leaderboard.js?v=e0418faadc';
+import { renderNumberLeaders } from './leaderboard.js?v=f16feaa641';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js';
 const $ = id => document.getElementById(id);

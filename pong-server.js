@@ -1,5 +1,5 @@
 import {height,modes,validMode,newMatch,movePaddle,stepMatch} from './public/arcade/pong-physics.js';
-import { userOf, lobbyHub, json } from './worker-shared.js';
+import { userOf, lobbyHub, internalHeaders, json } from './worker-shared.js';
 import { MSG } from './public/messages.js';
 
 const KEY='pong', EMPTY_GRACE=60_000, STEP=1/120;
@@ -31,6 +31,19 @@ export class PongRoom {
   async syncLobby(room,action='update'){
     const lobby=lobbyHub(this.env);
     await lobby.fetch('https://internal/lobby/'+action,{method:'POST',body:JSON.stringify(this.summary(room))});
+  }
+  // partita online finita: chi vince (sempre contro una persona) prende il premio in gettoni dalla Lobby, una volta
+  // sola per partita (docs/gettoni.md)
+  async sendResult(room,peers=this.peers()){
+    const seat=room.match.winner,id=room.roster[seat];
+    if(seat==null||!id||room.roster[1-seat]===id)return;
+    room.played=(room.played||0)+1;
+    const name=peers.find(({member})=>member.id===id)?.member.name||'';
+    try{
+      const res=await lobbyHub(this.env).fetch('https://internal/lobby/result',{method:'POST',headers:await internalHeaders(this.env),
+        body:JSON.stringify({key:room.id+':pong:'+room.played,game:'pong',mode:'people',winners:[{id,name}]})});
+      if(!res.ok)console.error('Pong: risultato non registrato dalla Lobby',room.id,res.status);
+    }catch(e){console.error('Pong: risultato non inviato',room.id,e);}
   }
   async load(){
     return this.room??=await this.ctx.storage.get(KEY);
@@ -119,6 +132,7 @@ export class PongRoom {
         if(now-(this.inputs[member.seat]?.at??0)<33)return;
         this.inputs[member.seat]={direction:input.direction,target:input.target,at:now};
         const scored=this.tick(room,now);
+        if(scored&&room.phase==='over')await this.sendResult(room);
         if(scored)await this.persist(room);
         if(scored||room.phase==='playing'&&now-this.broadcastAt>=43)this.broadcast(room);
         return;

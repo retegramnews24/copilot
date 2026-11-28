@@ -1,7 +1,7 @@
 import {COURSE_VERSION, makeCourse, ground} from './public/moto-trial/physics.js';
 
 import {CAMPAIGN_LENGTH} from './public/moto-trial/courses.js';
-import { userOf, lobbyHub, json } from './worker-shared.js';
+import { userOf, lobbyHub, internalHeaders, json } from './worker-shared.js';
 import { MSG } from './public/messages.js';
 
 const boundsFor = course => {
@@ -13,6 +13,24 @@ const campaigns = new Map([6, 7, COURSE_VERSION].map(version => [version, Array.
   return {course, bounds: boundsFor(course)};
 })]));
 const LIMIT = 8, EMPTY_GRACE = 60_000;
+// Corsa multiplayer (scelte del proprietario, docs/moto-trial.md): su ogni circuito punti in ordine d'arrivo; quando
+// il primo pilota finisce il 10° circuito la serie è chiusa e chi ha più punti vince il premio in gettoni.
+export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
+// classifica della serie: punti, poi più primi posti, poi più secondi e così via
+export function standings(arrivals = {}) {
+  const rows = new Map();
+  for (const list of Object.values(arrivals)) list.forEach(({id, name}, place) => {
+    const row = rows.get(id) ?? {id, name, points: 0, places: Array(LIMIT).fill(0)};
+    row.name = name || row.name;
+    row.points += POINTS[place] ?? 0;
+    if (place < LIMIT) row.places[place]++;
+    rows.set(id, row);
+  });
+  const cmp = (a, b) => b.points - a.points || a.places.reduce((d, n, i) => d || b.places[i] - n, 0);
+  const sorted = [...rows.values()].sort(cmp);
+  sorted.forEach((row, i) => { row.place = i && !cmp(sorted[i - 1], row) ? sorted[i - 1].place : i + 1; });
+  return sorted;
+}
 const modes = new Set(['ready', 'ride', 'paused', 'crash', 'offCourse', 'finish']);
 
 function readPose(packet, bounds) {
@@ -42,7 +60,9 @@ export class MotoTrialRoom {
   }
 
   state(room) {
-    return {room: room.room, number: room.number, seed: room.seed, courseVersion: room.courseVersion ?? 1, courseName: room.courseName, campaign: !!room.campaign, players: this.players()};
+    const table = standings(room.arrivals).map(({id, name, points, place}) => ({id, name, points, place}));
+    return {room: room.room, number: room.number, seed: room.seed, courseVersion: room.courseVersion ?? 1, courseName: room.courseName, campaign: !!room.campaign,
+      players: this.players(), standings: table, series: {done: !!room.series?.done, winners: room.series?.winners ?? []}};
   }
 
   summary(room) {
@@ -138,12 +158,43 @@ export class MotoTrialRoom {
               Math.abs(pose.y - finishY) > 3.05) return;
           progress = {stage: Math.min(CAMPAIGN_LENGTH, stage + 1), complete: stage === CAMPAIGN_LENGTH};
           await this.ctx.storage.put('progress:' + member.id, progress);
+          await this.arrive(stage, member);
         }
       }
       socket.serializeAttachment({...member, ...progress, pose, seq: packet.seq, sentAt: now});
       this.broadcast({type: 'pose', id: member.id, pose}, socket);
       if (progress) this.broadcast({type: 'state', state: this.state(this.room)});
     });
+  }
+
+  // traguardo di un circuito in una corsa multiplayer: l'ordine d'arrivo dà i punti; al primo che finisce il 10°
+  // la serie si chiude e chi è primo in classifica vince il premio (solo se in serie c'erano almeno due piloti)
+  async arrive(stage, member) {
+    const room = this.room = await this.ctx.storage.get('moto-trial') ?? this.room; // quella salvata: revisione giusta
+    if (room.series?.done) return;
+    const arrivals = room.arrivals ??= {};
+    const list = arrivals[stage] ??= [];
+    if (list.some(r => r.id === member.id)) return;
+    list.push({id: member.id, name: member.name});
+    if (stage === CAMPAIGN_LENGTH) {
+      const table = standings(arrivals);
+      const winners = table.length >= 2 ? table.filter(r => r.place === 1).map(({id, name}) => ({id, name})) : [];
+      room.series = {done: true, winners};
+      await this.ctx.storage.put('moto-trial', room);
+      if (winners.length) await this.sendResult({key: room.room + ':moto-trial', game: 'moto-trial', mode: 'people', winners});
+      return;
+    }
+    await this.ctx.storage.put('moto-trial', room);
+  }
+
+  async sendResult(result) {
+    try {
+      const res = await lobbyHub(this.env).fetch('https://internal/lobby/result',
+        {method: 'POST', headers: await internalHeaders(this.env), body: JSON.stringify(result)});
+      if (!res.ok) console.error('Moto Trial: risultato non registrato dalla Lobby', result.key, res.status);
+    } catch (e) {
+      console.error('Moto Trial: risultato non inviato', result.key, e);
+    }
   }
 
   close(socket) {
