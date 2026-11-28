@@ -955,6 +955,8 @@ export class Room extends DurableObject {
                     ...(Number.isInteger(pose.punch) && pose.punch > 0 ? { punch: pose.punch % 1e9 } : {}),
                     // salti fatti (contatore): chi guarda fa saltare il personaggio a ogni numero nuovo
                     ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
+                    // gettone messo nella gettoniera della Zona (contatore, c'è finché la porta è aperta per lui)
+                    ...(Number.isInteger(pose.zc) && pose.zc > 0 ? { zc: pose.zc % 1e9 } : {}),
                     ...(pose.hit &&
                     typeof pose.hit.id === 'string' &&
                     /^[\w:-]{1,64}$/.test(pose.hit.id) &&

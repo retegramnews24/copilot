@@ -53,6 +53,25 @@ ordine d'arrivo, nuovi anche nel gioco), Binotto Simulator a ogni gara vinta e a
 Giulio Simulator niente. E il riquadro della **Lega Giochi** che compare appena entri nella sala tavoli. Provati
 con prove locali e nell'anteprima (riquadro); da provare su staging.
 
+**Lunapark e porta della Zona col gettone** (`docs/lunapark.md`, tutte le scelte e i pezzi): in Blender
+(`blender/lunapark.blend`, texture in `blender/textures/`) fatti e approvati passo passo dal proprietario: ruota
+panoramica (cabine di vetro fuori dal cerchio, cavalletto ad A, LED), montagne russe con il giro della morte e il
+percorso per il treno, autoscontri (macchinine rifatte sulle foto), calcinculo (seggiolini, catene, coda), lungomare
+di legno, spiaggia con gli ombrelloni, mare, arco LUNAPARK, viali curvi con la piazza e la fontana, palme, pini,
+oleandri ed erba con le texture, bandiere, chioschi del cibo e giochi a premio (pugno forte rifatto sul disegno del
+proprietario), città di mare attorno e vialetto dalla Lobby. Gettoniera della Zona in `blender/gettoniera_zona.blend`,
+Gettoniera da luna park (rosso e oro, cupola, LED a pixel, `blender/gettoniera_lunapark.blend`) approvata e messa
+alle quattro attrazioni del Lunapark. **Non in un commit, nella Lobby 3D:** (1) la **porta della Zona si apre solo col
+gettone** nella gettoniera **sulla porta blindata**, uguale alla porta delle monete dei cabinati
+(`blender/gettoniera_zona.blend`, correzione del proprietario); gli amici vedono e passano con te, da dentro si apre da
+sola; (2) **porta del Lunapark** a destra della Zona: vetri scorrevoli con i LED, insegna LUNAPARK a LED, placca col
+pulsante (gratis), dietro un vialetto all'aperto di sera; in fondo, finché il Lunapark non c'è nel gioco, «Il
+Lunapark arriva presto». Scelte in `docs/lunapark.md` («Gettoniere», «Porta del Lunapark»). Provato nell'anteprima con
+amici finti (`_prova-gettoniera.html`); da provare in due su staging.
+Regola del proprietario per il codice: **fisica accurata** e **brezza marina**. Niente ancora nel gioco: da fare
+l'esportazione (alleggerita: oltre un milione di triangoli) e il codice (porte, vialetto, giostre, giochi).
+Nel .blend restano il banco della macchinina e le foto di riferimento (fuori dal parco, da non esportare).
+
 **Macchinetta caffè e snack della Lobby 3D** (`docs/macchinetta.md`): nella 1.0.71, nell'atrio a destra della
 porta del cinema (grafite con linee arancio, suoni, prodotto in mano visto anche dagli altri). Da guardare nell'app,
 anche con due giocatori.

@@ -34,7 +34,9 @@ import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=af1bf21
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=84a976be52';
 import { createSlots } from './slot.js?v=2c8864fda6';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
-import { buildCorridor, inZone, ZONE } from './corridor.js?v=a5eb759f5c';
+import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
+import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=c9d13ee619';
+import { createCoinSlot } from './coin-slot.js?v=8ae51e9d9b';
 
 const H = 3.4; // altezza delle stanze
 // sala cinema più lunga e più alta delle altre: parete dello schermo a z 20,55, tetto a 5,5 m. Si entra in piano
@@ -205,8 +207,10 @@ function buildLobby3D(app, life) {
       wallMeshes.push(box(2*DOOR,H-DOOR_H,.3,wallM,0,(H+DOOR_H)/2,-6.15));
     }else if(x0===-19){
       // sala giochi: la porta blindata della Zona operativa (corridor.js) accanto al quadro «INSERT COIN»
-      wallX(x0,ZONE.x-ZONE.door,-6.15,finish);wallX(ZONE.x+ZONE.door,x1,-6.15,finish);
+      wallX(x0,ZONE.x-ZONE.door,-6.15,finish);wallX(ZONE.x+ZONE.door,LUNA.x-LUNA.door,-6.15,finish);wallX(LUNA.x+LUNA.door,x1,-6.15,finish);
       wallMeshes.push(box(2*ZONE.door,H-ZONE.doorH,.3,wallM,ZONE.x,(H+ZONE.doorH)/2,-6.15));
+      // e a destra la porta del Lunapark (lunapark-door.js)
+      wallMeshes.push(box(2*LUNA.door,H-LUNA.doorH,.3,finish,LUNA.x,(H+LUNA.doorH)/2,-6.15));
     }else wallX(x0, x1, -6.15, finish);
     if(x0===-7){
       // porte della sala tavoli (nord) e del cinema (sud): stipiti e architrave arrotondati che attraversano il muro
@@ -1956,12 +1960,84 @@ function buildLobby3D(app, life) {
       for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
       const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;n.buffer=b;
       g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.0001,now+.7);n.connect(lp).connect(g);n.start();n.onended=()=>{n.disconnect();lp.disconnect();g.disconnect()};
+    }else if(type==='coin'){ // il gettone nella gettoniera: tintinnio e rotolata dentro
+      for(const [f,at,v] of [[2350,0,.07],[3100,.05,.05],[1650,.42,.04],[1250,.62,.03]]){
+        const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.value=f;
+        og.gain.setValueAtTime(.0001,now+at);og.gain.exponentialRampToValueAtTime(v,now+at+.005);og.gain.exponentialRampToValueAtTime(.0001,now+at+.22);
+        o.connect(og).connect(g);o.start(now+at);o.stop(now+at+.24);o.onended=()=>{o.disconnect();og.disconnect()};
+      }
+      g.gain.value=1;setTimeout(()=>g.disconnect(),1200);
+    }else if(type==='button'){ // il pulsante della porta del Lunapark: clic e due note allegre
+      for(const [f,at] of [[880,0],[1320,.09]]){
+        const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.value=f;
+        og.gain.setValueAtTime(.0001,now+at);og.gain.exponentialRampToValueAtTime(.06,now+at+.01);og.gain.exponentialRampToValueAtTime(.0001,now+at+.18);
+        o.connect(og).connect(g);o.start(now+at);o.stop(now+at+.2);o.onended=()=>{o.disconnect();og.disconnect()};
+      }
+      g.gain.value=1;setTimeout(()=>g.disconnect(),600);
     }else{ // un neon che si spegne: clic secco
       const o=ac.createOscillator();o.type='square';o.frequency.setValueAtTime(1400,now);o.frequency.exponentialRampToValueAtTime(200,now+.04);
       g.gain.setValueAtTime(.05,now);g.gain.exponentialRampToValueAtTime(.0001,now+.06);o.connect(g);o.start();o.stop(now+.07);o.onended=()=>{o.disconnect();g.disconnect()};
     }
   }
   const corridor=buildCorridor({scene,box,plane,wallX,wallZ,colliders,H,sound:zoneSound});
+  // Gettoniera sulla porta blindata (docs/zona-operativa.md, coin-slot.js): la porta delle monete dei cabinati, sulla
+  // lastra a destra, che scorre con la porta. La porta si apre solo col gettone. Scelte del proprietario: resta
+  // aperta finché chi ha pagato non passa (se va via senza entrare, si richiude dopo 20 s e il gettone è perso); gli
+  // amici vedono tutto e possono passare con lui, gratis; da dentro il corridoio la porta si apre da sola. Il gettone
+  // lo dice la posa (zc, finché la porta è aperta per te).
+  const COIN_SLOT={x:ZONE.x+.38,z:-6.34}; // sulla faccia della lastra verso la sala giochi
+  let coinSlot=null,coinN=0,myUnlock=null; // myUnlock: {at, passed} dopo il tuo gettone
+  spots.push({x:COIN_SLOT.x,z:COIN_SLOT.z+.25,hx:.16,hz:.04,pad:.8,label:'Gettoniera',coinSlot:true,act:()=>{}});
+  new GLTFLoader().load(new URL('models/gettoniera.glb',import.meta.url).href,gltf=>{
+    coinSlot=createCoinSlot(gltf);
+    const slab=corridor.slab;
+    coinSlot.root.position.set(.38,-slab.position.y,.04); // origine a terra, sulla faccia della lastra
+    slab.add(coinSlot.root);
+  });
+  const zoneUnlocked=()=>!!myUnlock||[...peers.values()].some(c=>c.zoneCoin);
+  function zoneCoin(){
+    if(zoneUnlocked()){notice('La porta è aperta: passa pure','info');return}
+    if(!payGame('zona'))return;
+    coinN++;myUnlock={at:t,passed:false};coinSlot?.insert(t);zoneSound('coin');setTimeout(()=>zoneSound('door'),700);
+  }
+  // persone vicine alla porta, dalla parte della sala giochi (fuori) o del corridoio (dentro)
+  function zoneDoorPeople(){
+    const people=[pos,...[...peers.values()].filter(c=>c.root.visible).map(c=>c.root.position)];
+    const by=p=>Math.abs(p.x-ZONE.x)<1.6;
+    return {
+      outside:people.some(p=>by(p)&&p.z>=-6.15&&p.z<-3.9),
+      inside:people.some(p=>inZone(p.x,p.z)&&p.z>-8.6)
+    };
+  }
+  // la porta: aperta se c'è qualcuno dentro vicino, o se un gettone l'ha aperta (il tuo o di un amico)
+  function zoneDoorOpen(){
+    const near=zoneDoorPeople();
+    if(myUnlock){
+      if(!myUnlock.passed&&inZone(pos.x,pos.z)&&pos.z< -6.6)myUnlock.passed=true;
+      if((!myUnlock.passed&&t-myUnlock.at>20)||(myUnlock.passed&&!near.outside))myUnlock=null;
+    }
+    return near.inside||zoneUnlocked();
+  }
+
+  // ========== LUNAPARK: porta a vetri col pulsante e vialetto all'aperto (lunapark-door.js) ==========
+  // Scelte del proprietario: si apre col pulsante sulla placca a destra, gratis (si paga solo alle attrazioni).
+  // Premuto il pulsante resta aperta 8 s, e finché qualcuno è sulla soglia; da dentro si apre da sola. Gli amici
+  // vedono il pulsante premuto e la porta che si apre (lb nella posa, per 8 s dopo che l'hai premuto).
+  const lunaDoor=buildLunaparkDoor({scene,box,plane,solid,colliders,wallMeshes,H});
+  new GLTFLoader().load(new URL('models/porta_lunapark.glb',import.meta.url).href,gltf=>lunaDoor.model(gltf));
+  solid(LUNA.button.x-.08,LUNA.button.x+.08,LUNA.button.z,LUNA.button.z+.03);
+  spots.push({x:LUNA.button.x,z:LUNA.button.z+.12,hx:.08,hz:.04,pad:.75,label:'Pulsante · Lunapark',lunaButton:true,act:()=>{}});
+  let lunaN=0,lunaMine=-1e9,lunaPress=-1e9,lunaUntil=-1e9,lunaArmed=true;
+  function lunaButton(){
+    lunaN++;lunaMine=lunaPress=t;lunaUntil=t+8;zoneSound('button');
+  }
+  function lunaDoorOpen(){
+    const people=[pos,...[...peers.values()].filter(c=>c.root.visible).map(c=>c.root.position)];
+    const by=p=>Math.abs(p.x-LUNA.x)<LUNA.door+.3;
+    if(people.some(p=>by(p)&&p.z>-7&&p.z<-5.4))lunaUntil=Math.max(lunaUntil,t+1.5); // qualcuno sulla soglia
+    const inside=people.some(p=>inLuna(p.x,p.z)&&p.z>-8.4);
+    return inside||t<lunaUntil;
+  }
 
   // ========== rifiniture delle pareti, stanza per stanza (trimWall, stile «Circolo») ==========
   const TRIM = {
@@ -1987,7 +2063,7 @@ function buildLobby3D(app, life) {
   trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1);
   trimWall(TRIM.pool, 'z', -6.0, 6.0, 7.16, 1, [[0, DOOR]]);
   // sala giochi (x -19…-7)
-  trimWall(TRIM.arcade, 'x', -19, -7.16, -6.0, 1, [[ZONE.x, ZONE.door + 0.14]]);
+  trimWall(TRIM.arcade, 'x', -19, -7.16, -6.0, 1, [[ZONE.x, ZONE.door + 0.14], [LUNA.x, LUNA.door + 0.16], [LUNA.button.x, 0.09]]);
   trimWall(TRIM.arcade, 'x', -19, -7.16, 6.0, -1);
   trimWall(TRIM.arcade, 'z', -6.0, 6.0, -19.0, 1);
   trimWall(TRIM.arcade, 'z', -6.0, 6.0, -7.16, -1, [[0, DOOR]]);
@@ -2099,7 +2175,7 @@ function buildLobby3D(app, life) {
     }
     // in giro per il club: posizione e direzione (arrotondate), così gli altri ti vedono camminare
     const r=v=>Math.round(v*20)/20;
-    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
+    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
@@ -2262,6 +2338,12 @@ function buildLobby3D(app, life) {
         // un colpo nuovo di questo giocatore: si vede il braccio; se ha preso qualcuno, stelline e suono
         const cp=user.clubPose||{};
         if(c.seenPunch===undefined){c.seenPunch=cp.punch||0;c.seenHit=cp.hit?.n||0;c.seenJump=cp.jump||0}
+        // gettone nella gettoniera della Zona: si vede entrare, e la porta resta aperta finché c'è zc nella sua posa
+        if(cp.zc&&cp.zc!==c.zoneCoin){coinSlot?.insert(t);if(Math.hypot(pos.x-COIN_SLOT.x,pos.z-COIN_SLOT.z)<8)zoneSound('coin')}
+        c.zoneCoin=cp.zc||0;
+        // pulsante della porta del Lunapark premuto da un amico: la porta si apre anche qui
+        if(cp.lb&&cp.lb!==c.lunaSeen){lunaPress=t;lunaUntil=Math.max(lunaUntil,t+8)}
+        c.lunaSeen=cp.lb||0;
         if((cp.jump||0)!==c.seenJump){c.seenJump=cp.jump||0;if(!c.jumping)c.jumping={prep:.12,h:0,v:0};c.landBend=.28}
         if((cp.punch||0)!==c.seenPunch){c.seenPunch=cp.punch||0;(c.fx||(c.fx={crouch:0,guard:0,punch:9,starsUntil:0})).punch=0}
         if(cp.hit&&cp.hit.n!==c.seenHit){c.seenHit=cp.hit.n;struck(String(cp.hit.id),!!cp.hit.blocked,c)}
@@ -2560,6 +2642,14 @@ function buildLobby3D(app, life) {
         text = (wallet?.gettoni | 0) > 0 ? 'Gioca · ' + what + ' · 1 gettone' + (touch ? '' : ' (E)') : what + ' · INSERT COIN · servono gettoni';
       if (actB.textContent !== text) actB.textContent = text;
     }
+    if (near?.coinSlot) {
+      const text = zoneUnlocked() ? 'Porta della Zona aperta · passa pure' : (wallet?.gettoni | 0) > 0 ? 'Metti 1 gettone · Zona Operativa' + (touch ? '' : ' (E)') : 'Zona Operativa · INSERT COIN · servono gettoni';
+      if (actB.textContent !== text) actB.textContent = text;
+    }
+    if (near?.lunaButton) {
+      const text = 'Premi il pulsante · porta del Lunapark' + (touch ? '' : ' (E)');
+      if (actB.textContent !== text) actB.textContent = text;
+    }
     if (near?.machine) { const who = machineBusy(near.machine), text = who ? near.label + ' · la sta usando ' + who : (machineOf(near.machine)?.state() === 'pronto' ? 'Ritira · ' : 'Usa · ') + near.label + (touch ? '' : '  (E)'); if (actB.textContent !== text) actB.textContent = text; }
     if (vendMode) { near = null; actB.hidden = true; } // davanti alla macchinetta c'è solo «Esci»
     ring.visible = !!near && !!near.mq;
@@ -2584,16 +2674,29 @@ function buildLobby3D(app, life) {
     else if (!leagueAsked && Number.isInteger(wallet?.btn)) { leagueAsked = true; if (!wallet.lega) leaguePrompt(); }
     lightRoom(where);
     // Zona operativa: porta, neon e il nero che sale verso il fondo; in fondo la Lobby si spegne (app.enterZone)
-    const zoneDepth=corridor.update(pos,dt,t);
+    const zoneDepth=corridor.update(pos,dt,t,zoneDoorOpen());
+    if(coinSlot&&pos.x< -7)coinSlot.update(t,zoneUnlocked(),reducedMotion);
     if(zoneDepth<.3)zoneArmed=true; // tornando dal gioco si parte già in fondo: si riparte solo dopo essere tornati indietro
-    if(!zoneLeaving)zoneFade.style.opacity=zoneArmed?String(Math.max(0,zoneDepth-.55)/.45*.75):'0';
-    if(!zoneLeaving&&zoneArmed&&pos.z<ZONE.end&&inZone(pos.x,pos.z)&&app.enterZone){
-      // 1 gettone a ogni entrata (docs/gettoni.md); senza gettoni la porta non ti fa passare: si torna indietro
-      if(!payGame('zona')){zoneArmed=false;zoneFade.style.opacity='0';}
-      else{
+    // Lunapark: porta a vetri, vialetto e il nero che sale verso il fondo, come nella Zona
+    const lunaDepth=lunaDoor.update(pos,dt,t,lunaDoorOpen(),lunaPress,reducedMotion);
+    if(lunaDepth<.3)lunaArmed=true;
+    const fadeDepth=inLuna(pos.x,pos.z)?(lunaArmed?lunaDepth:0):(zoneArmed?zoneDepth:0);
+    if(!zoneLeaving)zoneFade.style.opacity=String(Math.max(0,fadeDepth-.55)/.45*.75);
+    if(!zoneLeaving&&lunaArmed&&pos.z<LUNA.end&&inLuna(pos.x,pos.z)){
+      lunaArmed=false;
+      if(app.enterLunapark){
         zoneLeaving=true;resetMovement();zoneFade.style.transition='opacity .9s';zoneFade.style.opacity='1';
-        zoneFade.textContent='Spengo la Lobby…';setTimeout(()=>app.enterZone(),950);
+        zoneFade.textContent='Spengo la Lobby…';setTimeout(()=>app.enterLunapark(),950);
+      }else{
+        // il Lunapark nel gioco non c'è ancora: si torna un po' indietro
+        resetMovement();notice('Il Lunapark arriva presto: per ora si vede da qui','info');
+        place(pos.x,LUNA.end+2.2,0,cam.pitch);heading=0;
       }
+    }
+    if(!zoneLeaving&&zoneArmed&&pos.z<ZONE.end&&inZone(pos.x,pos.z)&&app.enterZone){
+      // il gettone si è già messo nella gettoniera accanto alla porta (docs/gettoni.md)
+      zoneLeaving=true;resetMovement();zoneFade.style.transition='opacity .9s';zoneFade.style.opacity='1';
+      zoneFade.textContent='Spengo la Lobby…';setTimeout(()=>app.enterZone(),950);
     }
     // telecamera dietro il personaggio, che non passa i muri
     tgt.set(pos.x, floor+1.45 + jumpHeight * .42, pos.z);
@@ -2855,6 +2958,8 @@ function buildLobby3D(app, life) {
   }
   function launch(s,approved=false) {
     if(carrying!==null||requested)return;
+    if(s.coinSlot){zoneCoin();return}
+    if(s.lunaButton){lunaButton();return}
     if(s.stool!=null&&!approved){if(!seating)stoolRequest(s.stool,'sit');return}
     if(document.pointerLockElement&&!s?.balilla&&!s?.seat&&!s?.sit)document.exitPointerLock?.();
     if(seating||playing())return;
@@ -2983,7 +3088,7 @@ function buildLobby3D(app, life) {
   // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
   // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
   // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.
-  const roomOf = (x, z) => (inZone(x, z) ? 'Zona operativa' : z > 6.15 ? 'Sala cinema' : z < -6.15 ? 'Sala tavoli' : x > 7 ? 'Sala biliardo' : x < -7 ? 'Sala giochi' : 'Lobby');
+  const roomOf = (x, z) => (inZone(x, z) ? 'Zona operativa' : inLuna(x, z) ? 'Lunapark' : z > 6.15 ? 'Sala cinema' : z < -6.15 ? 'Sala tavoli' : x > 7 ? 'Sala biliardo' : x < -7 ? 'Sala giochi' : 'Lobby');
   const roomLights = [];
   const mainLight = new Map();
   let litRoom = '';
@@ -3008,7 +3113,7 @@ function buildLobby3D(app, life) {
     if (lightsReady || !renderer.compileAsync) return;
     lightsReady = true;
     const keep = litRoom;
-    for (const room of ['Lobby', 'Sala biliardo', 'Sala giochi', 'Sala tavoli', 'Sala cinema', 'Zona operativa']) {
+    for (const room of ['Lobby', 'Sala biliardo', 'Sala giochi', 'Sala tavoli', 'Sala cinema', 'Zona operativa', 'Lunapark']) {
       if (destroyed) return;
       if (room === keep) continue;
       // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente

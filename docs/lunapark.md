@@ -1,0 +1,368 @@
+# Lunapark (Lobby 3D)
+
+Spazio all'aperto che si raggiunge dalla sala giochi, come la Zona Operativa: in fondo al passaggio la Lobby 3D si
+spegne davvero ed entra il Lunapark. Si lavora a passi, prima in Blender (`blender/lunapark.blend`).
+
+## Decisioni del proprietario (28 novembre 2026)
+
+- **Porta:** sulla parete nord della sala giochi, **a destra della porta della Zona Operativa** (tra la Zona e i
+  cabinati della fila nord), con la scritta **Lunapark**.
+- **Entrata gratis** (niente gettone alla porta): la porta **si apre con un pulsante** accanto (29 novembre). Si va
+  nel passaggio, la Lobby si spegne e si carica il Lunapark. **Si paga solo alle attrazioni** (gettoniera di ogni
+  giostra e gioco a premio). La porta della Zona, a sinistra, invece si apre solo col gettone nella gettoniera.
+- **Passaggio:** un **vialetto verso l'aperto** (siepi e lampioni, si sente già l'esterno), con lo stesso spegnimento
+  della Lobby in fondo.
+- **Grandezza:** **120 × 120 m**.
+- **Ora:** **sera, luci accese** (cielo blu scuro al tramonto, lampadine colorate).
+- **Stile:** **parco moderno** (acciaio, LED, plastica lucida).
+- **Attrazioni** (per ora solo da vedere): **ruota panoramica**, **autoscontri**, **montagne russe**,
+  **calcinculo** (catene volanti, i seggiolini).
+- **Intorno:** **mare e lungomare** da un lato.
+
+## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)
+
+- **Catene del calcinculo**: fisica esatta. Ogni seggiolino è un pendolo appeso al gancio: quando l'ombrellone gira e
+  si inclina, la forza centrifuga e la gravità decidono l'angolo; partenze, frenate e onde lo fanno oscillare, e le
+  oscillazioni si smorzano piano. Le catene restano dritte e tese tra gancio e seggiolino. Le spinte tra seggiolini
+  (il gioco della coda) passano come colpi veri.
+- **Cabine della ruota**: oscillano attorno al loro asse quando dentro ci si muove o quando la ruota parte e si ferma.
+- **Montagne russe**: velocità dalla conservazione dell'energia (salite e discese, attrito e aria), catena solo sulla
+  salita, freni in stazione; forze sul corpo coerenti nel giro della morte e nelle curve.
+- **Autoscontri**: urti con la quantità di moto e il rimbalzo della gomma, attrito della pista, macchinine che girano
+  su sé stesse se colpite di lato.
+- Tutti vedono la stessa cosa: il movimento lo decide il server (o un solo telefono) e gli altri lo ricevono.
+
+## Primo passo in Blender: ingombri e misure
+
+Blocchi semplici a misura vera, per decidere posti e grandezze (nord = +Y in Blender, cioè verso il fondo partendo
+dalla Lobby): ingresso a sud al centro, viale centrale largo 8 m, lungomare (10 m) e spiaggia a nord, poi il mare.
+Ruota panoramica di 45 m di diametro sul lungomare; montagne russe sul lato est (22 × 95 m, salita alta 32 m);
+autoscontri a ovest (pista coperta 32 × 20 m, alta 7); calcinculo a ovest verso il centro (giro di 20 m, albero di
+14). Da approvare.
+
+Riferimento per i colori (richiesta del proprietario): nel .blend c'è il **sole del tramonto** (`sole_tramonto`, basso
+a 6°, arancio, da nord-ovest sopra il mare) e il cielo della sera; la vista 3D è in «Rendered» con EEVEE, così i colori
+si vedono già come la sera nel gioco.
+
+## Ruota panoramica (scelte del proprietario)
+
+In fondo al viale, sulla spiaggia (centro a y 70); cerchio di 45 m, alta circa 52 m; **16 cabine grandi tutte di
+vetro** (6-8 persone); **cavalletto ad A come la ruota di Londra** (scelta del proprietario, al posto della colonna
+unica): due gambe inclinate dietro la ruota, verso il mare, che si stringono sul perno del mozzo, con due traversi e
+due tiranti all'indietro ancorati sulla spiaggia; **16 raggi sottili per lato** (prima erano troppi); acciaio bianco e
+**LED bianchi caldi** sul cerchio e sul mozzo.
+**Vista da dentro** (richiesta del proprietario: la ruota disturbava la visuale): come a Londra le cabine stanno
+**fuori dal cerchio**, con l'**asse lungo come quello della ruota** (capsula di 5,1 m tra due anelli-cuscinetto,
+retta da mensole corte sul cerchio), tutte di vetro tranne lo scafo sotto il pavimento; la luce della cabina è sotto
+il pavimento. Così da dentro la ruota resta sempre sotto o dietro. Mozzo a 27,2 m, ruota alta 53,3 m, porta nella
+testa verso la pedana, panche sui lati lunghi una di fronte all'altra.
+
+**Fisica delle cabine** (richiesta del proprietario, da ricordare quando si scrive il codice): le cabine **penzolano
+davvero**. Se dentro qualcuno si sposta o corre, la cabina oscilla un po' e poi si ferma piano (pendolo smorzato).
+Oscilla girando attorno al suo asse lungo (Y in Blender), che passa per l'origine della cabina al centro degli
+anelli. La spinta viene da dove stanno le persone dentro e da come si muovono; un po' anche quando la ruota parte o
+rallenta. Tutti nella cabina, e chi guarda da fuori, vedono la stessa oscillazione.
+
+**Lucine per i giochi di colore** (richiesta del proprietario): `ruota_lucine` (gira col rotore, origine nel mozzo),
+**LED a pixel, non lampadine** (scelta del proprietario): 1.232 quadratini piatti di 5 cm appoggiati sulla
+struttura e rivolti verso chi guarda (240 per cerchio davanti e dietro, 22 per raggio, 48 sulla cupola del mozzo),
+materiale `lucina`. Ogni LED ha il suo numero nella mappa UV `lucina`: u = numero (da 0 a 1), v = gruppo (0 cerchio davanti, 1/3 cerchio
+dietro, 2/3 raggi, 1 mozzo): il gioco ci fa onde, arcobaleni, rincorse. Strisce sotto le cabine con il materiale
+`led_cabina`, colorabili cabina per cabina. In tutto circa 66.000 facce: se il telefono scalda, si alleggeriscono
+cabine e lucine.
+
+Tutta arrotondata (richiesta del proprietario): cerchi lisci e continui, mozzo a cupole, perni con le teste tonde,
+cabine a **capsula** (lunghe 5,1 m, larghe e alte 2,9: vetro in mezzo, scafo d'acciaio sotto il pavimento e sul
+tetto, porta verso la pedana, anello di luce sopra la porta; pavimento della forma esatta della capsula e panche alle
+due estremità controllate perché stiano tutte dentro il vetro), panche e spigoli smussati; la pedana finisce 15 cm
+davanti alle cabine (prima ci passavano dentro), ombre morbide (circa 49.000 facce in tutto la
+ruota: se il telefono scalda si alleggeriscono le cabine). Pedana d'imbarco davanti, alta 1,6 m con 5 scalini, in piano con il fondo della cabina in basso.
+
+**Si usa davvero** (scelte del proprietario): la ruota gira piano, **un giro in 5 minuti**, senza fermarsi. Fuori, in
+fondo alla fila, si mette **1 gettone nella gettoniera**, i **cancelletti si aprono** e si passa (niente sbarra da
+parcheggio, scelta del proprietario: ingresso con due colonnine bianche, arco di luce con l'insegna e due cancelletti
+di vetro a battente col bordo luminoso; la gettoniera è nella colonnina di sinistra); sulla pedana si aspetta
+la cabina che arriva in basso, si sale e **ci si siede** sulle panche (due panche una di fronte all'altra, 4 posti
+l'una). **Fino a 8 insieme** nella stessa cabina: chi è in fila sale finché ci sono posti, ognuno col suo gettone. Il
+giro finisce quando la cabina torna in basso: si scende sulla pedana. Le giostre si pagano anche se l'entrata del
+Lunapark è gratis.
+
+Pezzi nel .blend (raccolta `ruota`, per il codice): `ruota_ferma` (colonna, asse, pedana, scalini, piazzola della
+fila), `ruota_rotore` (origine nel mozzo a z 28,75, gira attorno a Y), `cabina_01`…`cabina_16` (origine nel perno sul
+cerchio: la cabina pende sotto e resta sempre dritta; porta senza vetro verso la pedana), `ruota_ingresso`
+(colonnine, arco e pannello dell'insegna, scritta dal gioco), `ruota_gettoniera` (la gettoniera rossa e oro sulla
+colonnina di sinistra, con `ruota_gettone`: vedi «Gettoniere»), `ruota_anta_sx` e `ruota_anta_dx` (origine nella cerniera: si aprono girando attorno a Z verso la pedana).
+
+## Montagne russe (scelte del proprietario)
+
+**Acciaio con giro della morte**, **treno di 2 vagoni da 4 posti** (2 file da 2, barra di sicurezza sulle spalle),
+**parte 15 secondi dopo il primo che si siede** (chi arriva in tempo sale). Si entra come alla ruota: 1 gettone nella
+gettoniera, cancelletti, scala, banchina.
+
+Tracciato (397 m, sul lato est): stazione a x 40 da y -48 a -24, salita a catena fino a 32,5 m, prima discesa verso
+il mare, **giro della morte** sopra il lungomare (raggio 9,5 m, alto 22), **curva inclinata a 55° sulla spiaggia**,
+ritorno lungo il bordo est a x 57 con una gobba alta (19 m) e una piccola, curva inclinata a sud e di nuovo in
+stazione. Binario: due rotaie e una spina rossa con le traversine, piloni bianchi ogni 6 m, LED a pixel sui due
+fianchi della spina (746, uv `lucina` come la ruota). Stazione con banchina alta 1,3 m, tettoia bianca curva, filo
+di luce sul bordo, scala sul lato ovest con l'ingresso (colonnine, gettoniera, cancelletti) girato verso il viale.
+
+Pezzi nel .blend (raccolta `montagne`): `montagne_binario`, `montagne_piloni`, `montagne_lucine`,
+`montagne_stazione`, `montagne_ingresso`, `montagne_gettoniera`, `montagne_anta_sx/dx`; **`montagne_percorso`**: la
+linea chiusa del binario, un punto ogni 0,5 m nell'ordine di marcia, con l'attributo `_su` (la direzione «su» del
+carrello, già inclinata nelle curve e girata nel giro della morte): il codice fa scorrere i vagoni lungo questa
+linea. `montagne_vagone_1` (col muso) e `_2`: origine sulle rotaie, davanti verso -Y del modello;
+`montagne_barra_<vagone><fila a/b>_<sx/dx>`: figlie del vagone, origine nella cerniera sopra lo schienale (si
+alzano per salire e scendono sulle spalle).
+
+## Autoscontri (scelte del proprietario)
+
+**8 macchinine**, **solo persone, niente bot** (le macchine libere restano ferme ai bordi), pista **coperta con il
+tetto a rete e i LED**. Si entra come alle altre giostre: 1 gettone, cancelletti; si sale su una macchinina libera e
+si guida (levetta o frecce), urti veri con rimbalzo e scossone. **Macchinine a due posti** (sedile largo, guida chi
+sta a sinistra). **Un giro dura 3 minuti** e **ogni urto vale punti** (da dietro o di lato, più di quelli di fronte),
+classifica a fine giro; chi ha più punti prende i 5 gettoni del premio (con almeno due persone in pista, come gli
+altri giochi). Poi la corrente si stacca.
+
+Sul lato ovest (centro x -36, y -30): **pista allargata** (richiesta del proprietario) a **40 × 24 m**, pedana 44 × 28
+m alta 30 cm, piastra d'acciaio con il bordo di gomma nera e il corrimano giallo.
+
+**Macchinine rifatte da capo sulle foto** (richiesta del proprietario, 28 novembre: le prime erano «un mostro»).
+Riferimenti da Wikimedia Commons con licenza libera: di lato «Funfair-fair-fun-fair-bumper-car (23698566274).jpg»
+(CC0, la più usata), di tre quarti «BumperCar.jpg» (CC BY-SA 3.0), di fronte «Kings Dominion bumper cars.jpg» (CC
+BY-SA 3.0); misure dalle schede dei costruttori (Zamperla 1,95 × 1,20 m, Preston & Barbieri Maxi 1,94 × 1,25):
+**1,95 × 1,25 m paraurti compreso**. Com'è fatta, come nelle foto: **paraurti di gomma nera alto 28 cm** che sporge
+tutt'intorno e segue la forma della scocca; scocca bassa e liscia con il **muso lungo che sale verso la gobba davanti
+al volante**, fianchi quasi dritti, abitacolo aperto, **coda dritta con i due fanali rossi**; **due sedili a guscio
+neri** separati che spuntano sopra la scocca, coi cuscini; fari avvolgenti sugli angoli del muso; fascia bianca sul
+fianco che sale verso dietro; tappetino scuro; **volante** a tre razze su un piantone che esce dalla gobba, inclinato
+di 28° all'indietro, davanti al posto di sinistra; **asta** con la base nera dietro i sedili; luce sotto la macchinina
+che si vede sul pavimento (`led_cabina`). **Carrozzerie lucide** (lacca trasparente, `auto_1…8`). Circa 6.700 facce a
+macchinina col volante. Controllata da più lati con immagini di prova prima di metterla in pista.
+
+Nel .blend restano, fuori dal parco a y -100, il **banco** (`banco_autoscontro`, la macchinina in pezzi per
+ritoccarla) e le **foto di riferimento** (`riferimenti_autoscontro`, immagini fuori dal repo): non vanno esportati.
+
+**Niente tetto pieno, si vede il cielo** (scelta del proprietario): sei colonne
+bianche, una cornice tonda a 4,5 m, tre archi sottili che reggono la rete elettrica a 4,2 m, insegna sulla cornice
+verso il viale (quattro archi con la pista larga). LED a pixel (548): giro della cornice e lungo gli archi (uv `lucina`). Ingresso con gettoniera e
+cancelletti sul lato est, verso il viale.
+
+Pezzi (raccolta `autoscontri`): `autoscontri_pista`, `autoscontri_tetto`, `autoscontri_lucine`,
+`autoscontri_ingresso`, `autoscontri_gettoniera`, `autoscontri_anta_sx/dx`; `autoscontri_auto_1…8` (origine sul
+pavimento al centro, davanti verso -Y, colori diversi; asta fino alla rete col pattino che fa scintille, fanale
+davanti), `autoscontri_volante_1…8` figli della macchinina (girano con lo sterzo).
+
+## Calcinculo (scelte del proprietario)
+
+**Classico moderno, alto 15 m**, **24 seggiolini singoli**, **gioco della coda che vale il premio** (chi afferra la coda,
+spinto da chi sta dietro, prende i 5 gettoni; ci si spinge col tasto), **giro di 3 minuti** (parte piano, sale, gira e
+l'ombrellone si inclina a onda, poi rallenta e scende). Si entra con 1 gettone, cancelletti.
+
+Riferimenti da Wikimedia Commons: «Chair-O-Plane Wave Swinger, Dreamland Margate» (CC BY-SA 2.0), «Wave swinger at
+Navy Pier» (CC BY 2.0), «Fairground swing ride (Unsplash)» (CC0). A ovest (centro x -38, y 12): pedana tonda di 9 m
+con tre gradini, colonna bianca con gli anelli cromati e il tamburo a 12 pannelli colorati; **ombrellone a 16 lati**
+largo 15 m (fascia di pannelli magenta, ciano e giallo tra 9,4 e 10,6 m, tetto a cono, guglia fino a 14,9 m, sotto
+16 nervature a raggio); 12 ganci fuori (r 7) e 12 dentro (r 5,6), catene di circa 8,6 m: da fermi i seggiolini stanno a
+85 cm da terra, in volo a 45° girano su un cerchio di circa 25 m e passano a 3-4 m d'altezza. **Seggiolini** (rifatti
+su richiesta del proprietario): **guscio tutto d'un pezzo**, arrotondato ma **poco curvo** (seduta quasi piana,
+schienale dritto e **basso**, alto 42 cm, fianchi appena rialzati; sei colori lucidi), **telaio leggero tutto collegato**
+(una U cromata: le due aste scendono dritte dalle teste dove si agganciano le catene e passano sotto la seduta
+appoggiate al guscio, senza luce in mezzo; **anello dietro lo schienale** che unisce le due aste a 30 cm; staffe dalle
+aste al bordo della seduta; **niente poggiapiedi**), **barra di sicurezza a parte** (`calcinculo_barra_01…24`, figlia
+del seggiolino, incernierata sulle aste a 36 cm dal sedile, davanti a 25 cm: si alza per salire, si abbassa), **due catene** dal gancio alle aste: anelli veri nell'ultimo tratto vicino al sedile (0,8 m),
+sopra più leggere (con gli anelli veri dappertutto sarebbero più di 100.000 pezzi). Recinto
+cromato a 14 m aperto verso il viale con l'ingresso (gettoniera, cancelletti). **Palo della coda** fuori dal recinto
+(a ovest-sudovest), braccio fino a 12,6 m dal centro, coda (pon pon con i nastri) che pende a circa 4 m. LED a pixel
+(768) sui bordi della fascia, sulle nervature e sui montanti (uv `lucina`).
+
+Pezzi (raccolta `calcinculo`): `calcinculo_base` (ferma), `calcinculo_ombrello` (origine nel perno in cima alla
+colonna, z 10,8: gira e si inclina), `calcinculo_lucine` (stessa origine, gira con l'ombrellone),
+`calcinculo_seggiolino_01…24` (origine nel gancio: pendono e volano verso fuori; davanti nel senso di marcia,
+antiorario visto dall'alto), `calcinculo_palo`, `calcinculo_coda` (origine in punta al braccio: si alza, si abbassa e
+dondola), `calcinculo_ingresso`, `calcinculo_gettoniera`, `calcinculo_anta_sx/dx`.
+
+Vista di Blender: per guardare da vicino i particolari, la vista 3D ha il taglio vicino a 5 mm e lontano a 1.200 m
+(con 3.000 m da vicino si perdeva precisione).
+
+## Lungomare, spiaggia e mare (scelte del proprietario)
+
+**Passeggiata di legno** (y 50-60, larga 10 m, rialzata di 15 cm; tavole che corrono verso il mare, UV in metri: la
+trama delle tavole la disegna il gioco), **ringhiera bianca** verso la spiaggia con cinque aperture e i gradini (anche
+davanti alla ruota), **panchine** di legno ogni 12 m rivolte al mare e **lampioni moderni** alti 4,6 m con la testa a LED
+(`lungomare_passeggiata`, `lungomare_ringhiera`, `lungomare_arredo`). **Spiaggia** di sabbia chiara leggermente
+ondulata che scende verso la riva (y 92), sabbia bagnata vicino all'acqua; **64 ombrelloni chiusi** (file blu e
+arancio) con due lettini bianchi ciascuno rivolti al mare, lontano da ruota e montagne russe (`spiaggia`,
+`spiaggia_ombrelloni`). **Mare** lucido che riflette le luci (`mare`) e tre strisce di schiuma lungo la riva che il gioco
+muove come onde (`mare_schiuma`). **Tutto arrotondato** (richiesta del proprietario): bordo della passeggiata smussato,
+pali della ringhiera con il pomolo e corrimano che curva giù ai varchi, **panchine rifatte** (le prime erano «un mostro»): due fianchi
+di ferro bianco, ognuno una barra piatta piegata (gamba davanti, seduta, schienale) più la gamba dietro, 4 doghe di
+seduta e 3 di schienale in teak liscio appoggiate sul ferro, con le teste e gli spigoli arrotondati; le doghe dello
+schienale seguono l'inclinazione del ferro (13° indietro) (`legno_panchina`, senza la trama
+delle tavole), lampioni a collo di cigno con la testa LED ovale, ombrelloni col telo chiuso a pieghe, il laccio e il
+pomolo, lettini col cuscino e le gambe di tubo (ombrelloni e lettini alleggeriti a circa 28.000 facce in tutto).
+
+## Arco d'ingresso (scelta del proprietario)
+
+A sud, dove arriva il vialetto dalla Lobby (y -60): **arco bianco a parabola** largo 14 m e alto 9, sezione a
+rettangolo tondo più robusta ai piedi; ogni gamba finisce **sopra** il basamento tondo (raggio 1,25 m, alto 55 cm) con
+una **scarpa** che si allarga e un taglio in piano a filo (prima la gamba attraversava il basamento e usciva sotto). Sopra la cima, una **fascia curva** che segue l'arco (alta 1,7 m, capi tondi) con
+le lettere **LUNAPARK** montate una per una lungo la curva, su tutte e due le facce: da fuori e da dentro il parco si
+legge giusto; la faccia delle lettere è a LED e cambia colore lettera per lettera, con due file di LED lungo i bordi
+della fascia. LED dell'arco fitti (uno ogni 8 cm, si vedono come una striscia continua) al centro delle due facce e
+**anche all'interno** (tre file sotto l'arco, richiesta del proprietario). Davanti, un **piazzale** pavimentato con le
+fasce scure e due fioriere tonde. Entrata gratis: niente tornelli. Pezzi (raccolta `ingresso`): `ingresso_arco`,
+`ingresso_lucine` (uv `lucina`: u lungo l'arco, v 0 faccia fuori, 1/4 faccia dentro, da 2/4 a 1 le tre file sotto),
+`ingresso_scritta` (lettere u = L-U-N-A-P-A-R-K, v 0 fuori e 1/3 dentro; file dei bordi v 2/3 e 1), `ingresso_piazzale`. Il banco della macchinina
+(`banco_autoscontro`) è nascosto: si vedeva dall'ingresso.
+
+## Viali e verde rifatti (28 novembre: «troppo squadrato, sembra The Sims»)
+
+Niente più righe e angoli retti: **viale centrale che curva** dall'arco al lungomare con in mezzo una **piazza tonda con
+la fontana** (vasca bianca, coppa, anelli di LED; `viali_fontana`), **vialetti curvi** dalla piazza verso autoscontri,
+calcinculo, montagne russe e due verso il lungomare (`viali_pavimento`; le curve sono in `PATHS`, nello script del
+.blend). Lampioni lungo le curve, alternati, e in cerchio attorno alla piazza (29); festoni a zig-zag sul viale (350
+lucine); aiuole a forma libera; panchine in cerchio attorno alla fontana e lungo i vialetti.
+
+**Vegetazione con le texture** (richieste del proprietario: «migliora vegetazione incrementa», «dove ti serve usa
+texture»): texture disegnate da noi in `blender/textures/` (foglie, foglie di oleandro rosa e bianco, aghi di pino,
+fronda di palma, ciuffo d'erba, corteccia, tronco di palma, prato). **34 palme** (tronco ad anelli, 16 fronde curve con
+la texture della fronda), **pini marittimi** a gruppetti (tronco storto, chioma piatta di aghi), **alberi** con la
+chioma di foglie, **oleandri** fioriti lungo i vialetti e attorno alla piazza, cespugli bassi, **erba fitta** a macchie
+(13.000 ciuffi a pannelli incrociati), terreno con la texture del prato. Le foglie sono pannelli con il bordo
+trasparente («alpha mask» nel GLB): leggeri ma fitti. Ogni pianta ha la mappa `vento` (0 alla base, 1 in cima).
+Secondo giro (il proprietario chiede «a te piace?», risposta onesta: no): **prato** con una texture 2048 senza cuciture
+(fili d'erba disegnati, chiazze al sole e all'ombra, zone secche, puntini di terra) ripetuta ogni 8 m, più le
+sfumature grandi nei colori dei vertici del terreno (`terreno` ora è una griglia 80 × 80); **erba** a ciuffi piccoli e
+diversi, fitti vicino ai vialetti e radi lontano, con le normali verso l'alto (prendono la luce come il prato);
+**chiome** di alberi, pini, oleandri e cespugli fatte di molti pannelli piccoli girati verso fuori, normali «a palla» e
+più scure dentro (colore `Col` moltiplicato alla texture), così non si vedono più le «alette».
+Alberi tondi a foglie larghe **tolti** (sembravano lecca-lecca); provati anche alberi «fotografati» da un modello vero
+(Poly Haven, CC0) su pannelli incrociati: **scartati dal proprietario** e tolti, con le loro texture. I modelli veri di
+Poly Haven pesano da 1,7 a 17 milioni di triangoli: inutilizzabili sul telefono. Al loro posto (scelta del
+proprietario) **altre palme e pini**: 20 palme (anche a coppie) e 5 pini marittimi (`viali_alberi_2`); in tutto il parco
+ha palme, pini marittimi, oleandri, cespugli ed erba.
+
+**Brezza marina** (richiesta del proprietario: erba in movimento, venticello, bandiere): soffia dal mare (nord) verso
+il parco, leggera, a raffiche. Nel gioco muove: erba e cespugli (in base a `vento`), fronde delle palme e chiome,
+**bandiere** (8 sul lungomare e 2 grandi ai lati dell'arco: `bandiere_pali`, `bandiere_teli`, teli a quadretti 24 × 14
+che sventolano con la mappa `vento`, u dal palo alla punta), festoni che dondolano, onde e schiuma del mare.
+
+## Viali, lampioni, festoni, aiuole (prima versione, sostituita)
+
+Il terreno è **prato** (`prato`). **Viale centrale** pavimentato largo 8 m dall'arco al lungomare, con i cordoli scuri, e
+tre **vialetti** larghi 5 m verso gli ingressi di autoscontri (y -25), calcinculo (y 12) e montagne russe (y -30) (UV in
+metri per la trama del gioco; `viali_pavimento`). **22 lampioni** a collo di cigno come quelli del lungomare
+(`viali_lampioni`). **Festoni** tesi tra i lampioni, di traverso e lungo il viale, con 746 lucine LED ogni 35 cm
+(`viali_festoni`, uv `lucina`). **10 aiuole** tonde (bordo bianco, erba a cupola, cespugli e fiori rossi, gialli,
+viola e bianchi; `viali_aiuole`) e **20 panchine** come quelle del lungomare, girate verso il viale (`viali_panchine`).
+
+Ancora da fare (scelte del proprietario): chioschi del cibo (si paga in BTN), lampioni e festoni di luci lungo i viali, panchine e aiuole,
+giochi a premio (bancarelle tipo tiro a segno e pesca: si vincono gettoni).
+
+## Chioschi del cibo e giochi a premio (scelte del proprietario)
+
+**Chioschi** (tutto a 1 BTN, come le macchinette): **zucchero filato**, **gelati**, **crêpes e waffle**, **bibite e
+granite**, lungo il viale centrale tra la piazza e il lungomare, girati verso il viale. Stesso stile moderno per tutti:
+pedana e bancone arrotondati, colore lucido diverso per ognuno, tetto a botte a strisce con la balza a festoni, filo di
+LED sotto la balza, insegna in cima con le lettere a LED; dentro la macchina giusta (vasca dello zucchero con la nuvola
+rosa e i bastoncini; banco frigo con le vaschette e i coni; due piastre per le crêpe col barattolo di crema e la piastra
+dei waffle; tre macchine delle granite rossa, blu e gialla e il frigo delle bibite). Pezzi: `chiosco_zucchero`,
+`chiosco_gelati`, `chiosco_crepes`, `chiosco_granite` (raccolta `chioschi`, davanti verso -Y del modello).
+
+**Migliorati e sparsi per il parco** (richiesta del proprietario): ognuno ha una **grande icona sul tetto** che si vede
+da lontano (zucchero filato rosa, cono con due palline e la ciliegia, crêpe arrotolata, bicchiere di granita con la
+cannuccia, bersaglio, paperella gigante, bottiglia con l'anello), il **cartello del prezzo** sulla parete di fondo («1
+BTN» i chioschi, «1 GETTONE» i giochi) e, nelle bancarelle, una fila di **peluche appesi**. Posti: pugno forte vicino
+all'ingresso, tiro a segno vicino agli autoscontri, zucchero filato verso il calcinculo, pesca delle paperelle e crêpes
+lungo il vialetto ovest, lancio degli anelli e gelati lungo il vialetto est, granite verso le montagne russe; dove
+stavano prima l'erba è stata rimessa.
+
+**Pugno forte rifatto come quelli veri** (il primo «non aveva senso»; studiati la Dragon Punch, le macchine delle fiere
+e i manuali): colonna rossa su una **pedana lunga** con la lamiera dove si sta, **cassetta del display** che sporge con tre righe di
+numeri a LED rossi (record, colpo, ultimo; li disegna il gioco), istruzioni, gettoniera e tasto START, **guantoni**
+appesi ai lati col cavo. In cima, come nel disegno del proprietario, un **braccio orizzontale** nero con la fascia
+rossa, la scritta «PUGNO» sui fianchi, «PUGNO FORTE» sulla punta e le luci sugli spigoli, che arriva **fin sopra la
+pedana**. **Larga il doppio** (richiesta del proprietario): colonna e braccio larghi circa 1 m, pedana 1,8 m. In fondo al
+braccio c'è l'**alloggiamento**, una cassa nera aperta sotto: **a riposo il pallone sta su, nascosto dentro**; **col
+gettone scende** e resta a 1,66 m sopra la pedana, pronto per il colpo; colpito ruota all'indietro, la macchina misura
+il colpo, poi il pallone torna su nell'alloggiamento. Come nel disegno del proprietario, il **perno è sulla punta**
+dell'alloggiamento (lontano dalla colonna): a riposo il pallone è ripiegato su verso la colonna, col gettone scende in
+avanti e pende sotto la punta, sopra la pedana; la lamiera dove si sta è davanti al pallone. Pallone su
+`gioco_pugno_braccio` (origine nel perno, ruota attorno a X: +90° a riposo, 0° pronto). Foto di riferimento accanto in Blender
+(`rif_pugno_1/2`, Dragon Punch e macchina da fiera, Wikimedia Commons CC BY-SA).
+
+**Giochi a premio** (1 gettone per giocare, 5 gettoni nel vassoio della macchinetta del cambio a chi vince). **Tiro a segno** (piramidi di lattine, due fucili a tappi, bersagli
+che scorrono `gioco_tiro_bersagli`), **pesca delle paperelle** (vasca ovale con l'acqua e l'isola, 16 paperelle a parte
+`gioco_paperella_01…16` che girano, canne), **lancio degli anelli** (36 bottiglie colorate su quattro gradini, anelli sul
+banco), **pugno forte** (colonnina rossa con la scala di LED, il sacco a parte `gioco_pugno_sacco` che si abbassa per
+giocare). Bancarelle con lo stesso tetto a strisce dei chioschi, pupazzi di premio e gettoniera sul banco. Erba,
+cespugli, alberi e aiuole sotto chioschi e bancarelle tolti.
+
+## Città di mare attorno al parco e vialetto d'arrivo (scelte del proprietario)
+
+Sui tre lati senza mare il parco è dentro una **città di mare** (raccolta `citta`): **cancellata** bianca attorno al
+parco con le luci in cima ai pali, varco all'ingresso; **strade** a ovest, a est e a sud con le strisce e i
+marciapiedi, **lampioni**; **palazzi da riviera** in prima fila (colori pastello, balconi di vetro, negozi illuminati
+al piano terra con le tende, tetti piani col parapetto, insegne LED degli alberghi sui tetti: Hotel Miramare, Lido,
+Sole…), altre tre file di palazzi dietro e **colline** lontane. **Lungomare e spiaggia continuano** anche fuori dal
+parco. Le facciate usano due texture disegnate da noi: `facciata` (finestre accese, spente o con la televisione,
+tende, ringhiere) con `facciata_luci` che fa brillare la sera le finestre accese, e `vetrine` per i negozi; il colore
+di ogni palazzo è nel colore dei vertici.
+
+**Vialetto dalla Lobby** (a sud): piazzola d'arrivo con un **portale bianco** e l'insegna LED «LUNAPARK →» (chi viene
+dalla Lobby compare qui, a (0, -132), guardando verso nord), poi un viale pavimentato largo 6 m e lungo 50 m tra due
+**siepi** (texture `siepe`) e i **lampioni**, con le **strisce pedonali** dove attraversa la strada, fino al piazzale
+dell'arco d'ingresso.
+
+Peso: tutto il Lunapark con la città supera il milione di triangoli; per il gioco andrà alleggerito (le cose lontane in
+versione semplice).
+
+## Gettoniere: attrazioni del Lunapark e porta della Zona Operativa
+
+- **Gettoniera da luna park, per le attrazioni** (`blender/gettoniera_lunapark.blend`; la prima, industriale gialla e
+  nera, è stata scartata: «non è una caserma»). Scelte del proprietario: **rosso e oro**, **cassetta con cupola**,
+  **LED a pixel**, **niente scritte fisse** (tutto sul display); approvata. Piastra ad arco rosso scuro col bordo d'oro,
+  cassetta rossa laccata (30 × 40 cm, spigoli tondi) con la cornice d'oro, cupola a spicchi rossi e oro con la fascia
+  d'oro e la lampadina rossa in cima; display in alto (`display_gettoniera`, mappa `UVMap` da 0 a 1: lo disegna il
+  gioco), placca cromata della fessura con l'**anello di luce** (`anello_fessura`: rosso chiusa, verde aperta) e la
+  **fessura luminosa** (`fessura_luce`), coppetta cromata del resto. **LED a pixel** (`lucina`, mappa `lucina`: u =
+  numero, v 0 cornice della cassetta, 1/3 bordo della piastra, 2/3 fascia della cupola), 123 in tutto. Circa 1.900
+  facce. Il **gettone** è a parte, davanti alla fessura: il gioco lo fa scorrere dentro.
+- **Messa alle attrazioni** («la gettoniera sta per aprire le porte delle attrazioni»): al posto delle vecchie
+  piastrine cromate, sulla colonnina di sinistra degli ingressi di ruota, montagne russe, autoscontri e calcinculo
+  (`<giostra>_gettoniera`, origine sulla faccia della colonnina a terra, la piastra piegata attorno alla colonnina
+  tonda; mesh unica `gettoniera_lunapark`), ognuna col suo gettone (`<giostra>_gettone`, figlio). Il codice
+  `public/lobby3d/coin-slot.js` sa già fare display, anello, LED e gettone: servirà quando si scrive il Lunapark.
+- **Porta della Zona Operativa** (correzione del proprietario: «non è come quella del luna park ma come quella dei
+  cabinet, ed è sulla porta stessa»): la **porta delle monete dei cabinati** (piastra di metallo scuro, striscia
+  cromata con la fessura che si illumina, tasto per riavere il gettone, serratura; copiata da `porta_monete_1` e
+  `fessure_1` di `blender/cabinati.blend`) **sulla lastra della porta blindata**, a destra della scritta «ZO-01», con la
+  fessura a 1,11 m: scorre con la porta quando si apre. `blender/gettoniera_zona.blend` → `models/gettoniera.glb`
+  (origine a terra sulla faccia della lastra, davanti verso -Y, gettone a parte).
+- **Come funziona** (`lobby3d.js`, `corridor.js`, scelte del proprietario): la porta della Zona **si apre solo col
+  gettone** e resta aperta **finché chi ha pagato non passa** (se va via senza entrare si richiude dopo 20 s e il
+  gettone è perso); **gli amici vedono tutto** (gettone che entra, porta che si apre) e **possono passare con lui,
+  gratis**; **da dentro** il corridoio la porta si apre da sola. Il gettone si paga alla gettoniera, non più in fondo
+  al corridoio. Gli altri lo sanno dalla posa (`zc`, che c'è finché la porta è aperta per chi ha pagato; `worker.js` la
+  lascia passare). Provato nell'anteprima locale (`_prova-gettoniera.html`); da provare in due su staging.
+
+## Porta del Lunapark nella sala giochi (29 novembre)
+
+Scelte del proprietario: **vetri scorrevoli** (telaio bianco lucido con i LED tutto intorno, due ante di vetro col
+bordo cromato e una striscia di LED dove si incontrano), **placca sul muro** a destra con il **pulsante a fungo
+luminoso** e la freccia verso la porta, **insegna LUNAPARK come l'arco del parco** (lettere a LED che cambiano colore
+una per una su una fascia bianca con due file di LED ai bordi). Si apre col pulsante, gratis: resta aperta 8 s e
+finché qualcuno è sulla soglia; da dentro si apre da sola; gli amici vedono il pulsante premuto e la porta aperta
+(`lb` nella posa per 8 s, `worker.js`).
+
+Modello `blender/porta_lunapark.blend` → `models/porta_lunapark.glb`: `porta_telaio`, `porta_anta_sx/dx` (scorrono
+di lato dentro il muro), `porta_insegna`, `porta_scritta` (uv `lucina`: u = lettera), `porta_placca`,
+`porta_pulsante` (si schiaccia). Origine sul muro, lato sala giochi, al centro della porta (x -13,75 nella Lobby 3D;
+vano 1,4 × 2,3 m; placca a x -12,55).
+
+Dietro (`public/lobby3d/lunapark-door.js`): **vialetto all'aperto di sera**, 12 m verso nord, lastre chiare larghe
+quanto la porta, prato a destra coi **lampioni** bianchi, **siepe alta** a sinistra (copre il corridoio della Zona) e più
+bassa a destra, **festoni di lampadine** colorate che si accendono a rincorsa, cielo della sera e in fondo, dipinti, la
+ruota panoramica e le montagne russe illuminate dietro un portale bianco «LUNAPARK →». La stanza si chiama «Lunapark».
+In fondo il nero sale come nella Zona; il Lunapark nel gioco non c'è ancora: se l'app ha `enterLunapark` la Lobby si
+spegne, se no compare «Il Lunapark arriva presto» e si torna un po' indietro.

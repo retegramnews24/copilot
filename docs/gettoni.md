@@ -27,7 +27,8 @@
 - **Soldi iniziali: 50 BTN** a testa (prima 100).
 - **Si pagano 1 gettone a partita:** cabinati della sala giochi (Pong, Moto Trial, Acquedotto!, Lunar Lander, Number
   Connect, F1 on paper!, Golf, Giulio e Binotto Simulator, Ruggine 89), i due flipper, biliardo, calcio balilla e la
-  Zona Operativa (**1 gettone a ogni entrata** dalla porta blindata, poi si gioca quanto si vuole). Finita la
+  Zona Operativa (**1 gettone a ogni entrata**, nella gettoniera sulla porta blindata (come quelle dei cabinati), che si
+  apre solo col gettone; gli amici che passano con te entrano gratis; poi si gioca quanto si vuole). Finita la
   partita, per rigiocare si paga di nuovo. Nelle partite in più **ognuno mette il suo gettone**.
 - **Senza gettoni non si gioca:** il gioco dice «INSERT COIN · servono gettoni» e manda alla macchinetta dei gettoni.
   Guardare resta gratis.
@@ -116,7 +117,7 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
 - **Gettoni all'avvio** (`payGame` in `lobby3d.js`, `wallet-play` in `club-wallet.js`): nella Lobby 3D si paga 1
   gettone aprendo un cabinato, il biliardo, una partita al flipper, accendendo Pong sul monitor, sedendosi al calcio
   balilla (e a ogni «di nuovo» a fine partita) e a ogni entrata nella Zona Operativa. Senza gettoni: «INSERT COIN ·
-  servono gettoni» e il gioco non parte (dalla Zona si torna indietro). Ogni partita pagata lascia un biglietto per
+  servono gettoni» e il gioco non parte (alla Zona la porta resta chiusa). Ogni partita pagata lascia un biglietto per
   quel gioco (al massimo 5), che serve al premio del record.
 - **Premi dal server** (5 gettoni nel vassoio `coin`, `PRIZE_GETTONI` e `prize` in `club-wallet.js`):
   `/lobby/result` (tavoli, biliardo, F1 on paper!, Golf) dà il premio a ogni vincitore che non è un

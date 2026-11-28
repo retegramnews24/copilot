@@ -14,7 +14,8 @@ export const ZONE = {
   z1: -18.3, // fondo
   end: -17.2 // qui la Lobby si spegne
 };
-export const inZone = (x, z) => z < -6.15 && x < -7.3;
+// a destra del corridoio (x > -14,85) c'è il vialetto del Lunapark (lunapark-door.js)
+export const inZone = (x, z) => z < -6.15 && x < -14.85;
 
 // helpers dalla Lobby 3D: scene, box, plane, wallX, wallZ, solid (collisione), H (altezza delle stanze)
 export function buildCorridor({ scene, box, plane, wallX, wallZ, colliders, H, sound }) {
@@ -245,10 +246,11 @@ export function buildCorridor({ scene, box, plane, wallX, wallZ, colliders, H, s
     wakeAt = -1,
     lastTube = -1;
   return {
-    // pos: il personaggio; t: secondi da quando è partita la 3D
-    update(pos, dt, t) {
-      // la porta si apre avvicinandosi (dai due lati), si richiude quando sei lontano
-      const near = Math.abs(pos.x - x) < 1.6 && pos.z < -3.9 && pos.z > -8.6;
+    // la lastra della porta: la gettoniera ci sta sopra e scorre con lei (lobby3d.js)
+    slab,
+    // pos: il personaggio; t: secondi da quando è partita la 3D; near: la porta deve essere aperta (la decide
+    // lobby3d.js: gettone nella gettoniera, o qualcuno nel corridoio vicino alla porta)
+    update(pos, dt, t, near) {
       open = THREE.MathUtils.clamp(open + (near ? dt * 2.2 : -dt * 1.4), 0, 1);
       const eased = open * open * (3 - 2 * open);
       slab.position.x = x - eased * (door * 2 + 0.15);
