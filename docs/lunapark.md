@@ -19,6 +19,44 @@ spegne davvero ed entra il Lunapark. Si lavora a passi, prima in Blender (`blend
   **calcinculo** (catene volanti, i seggiolini).
 - **Intorno:** **mare e lungomare** da un lato.
 
+## Il Lunapark nel gioco (scelte del proprietario, 29 novembre)
+
+- **Tutte e quattro le giostre usabili** (ruota, montagne russe, autoscontri, calcinculo), non solo da guardare.
+- **Gli amici si vedono da subito** dentro il parco, come nella Lobby 3D.
+- **Peso: vicino com'è, lontano semplice** (città, palazzi, alberi in fondo in versione semplice, che cambia mentre si
+  cammina).
+- Si entra come nella Zona: in fondo al vialetto della sala giochi la Lobby si spegne e si apre il gioco del Lunapark
+  (`public/lunapark/`, come `public/zona/`); si esce dall'arco d'ingresso e si torna in fondo al vialetto.
+
+Tappe (si prova ogni tappa prima della successiva):
+
+1. **Parco da camminare**: esportazione alleggerita, entrata e uscita, camminare di sera con le giostre che girano da
+   sole, luci, brezza, mare; gli amici che camminano (server del Lunapark).
+2. **Ruota panoramica** usabile (gettone, cancelletti, cabina, giro di 5 minuti, cabine che penzolano).
+3. **Calcinculo** (giro di 3 minuti, catene, gioco della coda).
+4. **Montagne russe** (treno, energia, giro della morte).
+5. **Autoscontri** (macchinine guidate, urti, punti, premio).
+6. Chioschi e giochi a premio.
+
+**Tappa 1 fatta** (non in un commit; provata nell'anteprima locale, da provare nell'app): `public/lunapark/`
+(`index.html`, `main.js`, `rides.js`, `lunapark.css`). Modelli esportati dal .blend: `models/lunapark.glb` (tutto,
+compresso Draco con texture WEBP, 5,2 MB) e `models/lunapark_lontano.glb` (72 pezzi pesanti alleggeriti al 22%, da
+745.000 a 164.000 triangoli, 1 MB: oltre 45 m il gioco scambia la geometria), `percorso.json` (binario delle
+montagne russe in coordinate three con la direzione «su»). Fuori dall'esportazione: banco e foto delle macchinine.
+Cosa c'è: si arriva al portale del vialetto (0, 132) guardando il mare; cielo della sera col sole basso sopra il mare,
+stelle; si cammina (WASD e Maiusc, o la levetta sul telefono; trascinando si guarda) solo dentro il parco, sul piazzale e
+sul vialetto, e non si attraversano chioschi, bancarelle, pedane e ingressi delle giostre; ruota che gira (un giro in 5
+minuti, cabine dritte che dondolano un poco), calcinculo che parte, gira con l'ombrellone che ondeggia e si ferma (i
+seggiolini volano verso fuori con l'angolo giusto del pendolo conico), treno delle montagne russe che gira da solo con
+la velocità dall'energia (catena in salita, freni in stazione, 15 s fermo), paperelle che girano, bersagli che scorrono,
+schiuma del mare, LED di ruota, montagne, calcinculo, autoscontri, arco e festoni con i loro giochi di colore, brezza
+su erba, cespugli, chiome e bandiere (mappa `vento`). Amici: la pagina manda la sua posizione all'app
+(`lunapark-pose`, nella presenza come `station: 'lunapark'`, `worker.js`) e riceve chi c'è (`lunapark-peers`): gli
+amici nel parco si vedono col nome sopra. **Il personaggio è lo stesso della Lobby 3D** (scelta del proprietario:
+`public/lobby3d/character.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc o tornando nel portale
+del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app.js`: `enterLunapark`,
+`leaveLunapark`; `lobby3d.js`: `fromLunapark`). Da sistemare più avanti: la telecamera passa attraverso pali e palme.
+
 ## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)
 
 - **Catene del calcinculo**: fisica esatta. Ogni seggiolino è un pendolo appeso al gancio: quando l'ombrellone gira e
@@ -364,5 +402,5 @@ Dietro (`public/lobby3d/lunapark-door.js`): **vialetto all'aperto di sera**, 12 
 quanto la porta, prato a destra coi **lampioni** bianchi, **siepe alta** a sinistra (copre il corridoio della Zona) e più
 bassa a destra, **festoni di lampadine** colorate che si accendono a rincorsa, cielo della sera e in fondo, dipinti, la
 ruota panoramica e le montagne russe illuminate dietro un portale bianco «LUNAPARK →». La stanza si chiama «Lunapark».
-In fondo il nero sale come nella Zona; il Lunapark nel gioco non c'è ancora: se l'app ha `enterLunapark` la Lobby si
-spegne, se no compare «Il Lunapark arriva presto» e si torna un po' indietro.
+In fondo il nero sale come nella Zona, la Lobby si spegne e si apre il Lunapark (`app.enterLunapark`; senza, per le
+pagine di prova, compare «Il Lunapark arriva presto» e si torna un po' indietro).

@@ -910,6 +910,14 @@ export class Room extends DurableObject {
                     yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0
                   }
                 : {}),
+              // nel Lunapark (public/lunapark/): posizione nel parco, che è più grande del club
+              ...(pose.station === 'lunapark' && Number.isFinite(pose.x) && Number.isFinite(pose.z)
+                ? {
+                    x: Math.round(Math.max(-200, Math.min(200, pose.x)) * 20) / 20,
+                    z: Math.round(Math.max(-200, Math.min(200, pose.z)) * 20) / 20,
+                    yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0
+                  }
+                : {}),
               // seduti: altezza del posto e dove guarda la testa
               ...(pose.station === 'seat'
                 ? {

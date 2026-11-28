@@ -1,0 +1,115 @@
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0b0a1e;
+  color: #fff;
+  font: 15px system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#gl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#esci {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 10px;
+  pointer-events: auto;
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: rgba(20, 12, 40, 0.8);
+  color: #fff;
+  font: 600 14px system-ui, sans-serif;
+}
+#dove {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: rgba(20, 12, 40, 0.7);
+  color: #ffd27a;
+  font: 600 14px system-ui, sans-serif;
+}
+#aiuto {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgba(20, 12, 40, 0.6);
+  color: #dcd6ff;
+  font: 13px system-ui, sans-serif;
+  white-space: nowrap;
+}
+#levetta {
+  position: absolute;
+  left: 28px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+#levetta i {
+  position: absolute;
+  left: 40px;
+  top: 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 210, 122, 0.8);
+}
+.schermo {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 30%, #3a2060, #0b0a1e 70%);
+}
+.pannello {
+  text-align: center;
+}
+.pannello h1 {
+  margin: 0 0 8px;
+  font: 900 44px 'Arial Black', Arial, sans-serif;
+  letter-spacing: 4px;
+  background: linear-gradient(90deg, #ff5fa2, #ffd25f, #5fe0ff, #8aff7a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.barra {
+  width: 220px;
+  height: 8px;
+  margin: 10px auto 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.barra i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #ffd25f;
+}

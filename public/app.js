@@ -110,10 +110,10 @@ async function makeLobby3D(){
  }
 }
 async function buildLobby3D(){
- if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=8976961831');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
+ if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=2f2e79594b');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
  if(lobbyWS?.readyState!==1)return false;
  lobbyWS.send(JSON.stringify({type:'club-radio',station}));return true;
-}),enterZone:()=>enterZone(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>walletState,walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
+}),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>walletState,walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
  return lobby3d;
 }
 // Zona operativa (corridoio della sala giochi, public/lobby3d/corridor.js): in fondo la Lobby 3D si spegne davvero
@@ -144,6 +144,38 @@ async function leaveZone(){
  $('zona-overlay').hidden=true;lobby3dBack=Date.now();lobby3dIdle=0;sendPresence();clubAudio();
 }
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='zona-exit'&&e.source===$('zona-frame').contentWindow)leaveZone()});
+// Lunapark (docs/lunapark.md): in fondo al vialetto della sala giochi (public/lobby3d/lunapark-door.js) la Lobby si
+// spegne come per la Zona e il parco si apre nello stesso riquadro. La pagina manda la sua posizione (lunapark-pose,
+// che va nella presenza come quella della Lobby 3D) e riceve chi c'è (lunapark-peers); «Esci» (lunapark-exit) riaccende.
+let lunaOpen=false,lunaPose=null,lunaLook={},lunaPeers=0;
+function enterLunapark(){
+ const status=$('zona-status'),frame=$('zona-frame');
+ const p=lobby3d?.pose?.();if(p)lunaLook={shirt:p.shirt,shorts:p.shorts,accent:p.accent,hair:p.hair,skin:p.skin};
+ status.textContent='Spengo la Lobby…';status.hidden=false;frame.hidden=true;$('zona-overlay').hidden=false;
+ lobby3d?.destroy?.();lobby3d=null;lobby3dBack=Date.now();
+ lunaPose={station:'lunapark',x:0,z:130,yaw:Math.PI,...lunaLook};sendPresence();clubAudio();
+ status.textContent='Carico il Lunapark…';lunaOpen=true;frame.title='Lunapark';
+ frame.onload=()=>{if(lunaOpen){status.hidden=true;frame.hidden=false;frame.contentWindow?.postMessage({type:'lunapark-me',id:identity?.id,colors:lunaLook},location.origin)}};
+ frame.src='/lunapark/index.html';
+ clearInterval(lunaPeers);
+ lunaPeers=setInterval(()=>{if(lunaOpen)$('zona-frame').contentWindow?.postMessage({type:'lunapark-peers',peers:(onlineUsers||[]).map(u=>({id:u.id,name:u.name,pose:u.clubPose}))},location.origin)},500);
+}
+async function leaveLunapark(){
+ if(!lunaOpen)return;lunaOpen=false;lunaPose=null;clearInterval(lunaPeers);
+ const status=$('zona-status'),frame=$('zona-frame');
+ frame.onload=null;frame.src='about:blank';frame.hidden=true;frame.title='Zona operativa';status.textContent='Riaccendo la Lobby…';status.hidden=false;
+ try{
+  await makeLobby3D();lobby3d.fromLunapark();
+  for(const t0=Date.now();!lobby3d.loading().ready&&Date.now()-t0<20000;)await new Promise(r=>setTimeout(r,200));
+  lobby3d.show();
+ }catch(e){err('Lobby 3D: '+e.message)}
+ $('zona-overlay').hidden=true;lobby3dBack=Date.now();lobby3dIdle=0;sendPresence();clubAudio();
+}
+addEventListener('message',e=>{
+ if(e.origin!==location.origin||!lunaOpen||e.source!==$('zona-frame').contentWindow)return;
+ if(e.data?.type==='lunapark-exit')leaveLunapark();
+ if(e.data?.type==='lunapark-pose'&&e.data.pose){lunaPose={...e.data.pose,station:'lunapark',...lunaLook};sendPresence()}
+});
 async function openLobby3D(){
  try{localStorage.setItem(LOBBY3D_KEY,'1')}catch{}
  const recent=Date.now()-errAt<10000?$('error').textContent:'';
@@ -821,7 +853,7 @@ async function startSession(){
 // dopo un errore il tavolo si ricarica; se anche questo fallisce lo si dice (prima restava com'era, senza avvisi)
 function staleTable(e){trace('ERROR','Stato del tavolo non aggiornato: '+e.message);err('Tavolo non aggiornato: controlla la connessione, riprovo da solo.')}
 function sendPresence(away=document.hidden||tgAway){
- if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:lobby3d?.pose()??null,room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||room,away}));
+ if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:lobby3d?.pose()??lunaPose??null,room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||room,away}));
 }
 
 function renderSpectators(){

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0a1e">
+<title>Lunapark</title>
+<!-- Lunapark (docs/lunapark.md): si apre in fondo al vialetto della sala giochi, con la Lobby 3D spenta
+     (public/lobby3d/lunapark-door.js, app.js). Tappa 1: il parco da camminare, di sera, con gli amici. «Esci» chiede
+     all'app di riaccendere la Lobby. -->
+<link rel="stylesheet" href="lunapark.css?v=fef97a6b6e">
+<script src="../frame-errors.js?v=42f44db1ac"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" hidden>
+  <button id="esci" type="button">✕ Esci</button>
+  <div id="dove">Lunapark</div>
+  <div id="aiuto"></div>
+  <div id="levetta" hidden><i></i></div>
+</div>
+
+<div class="schermo" id="caricamento">
+  <div class="pannello"><h1>LUNAPARK</h1><p id="caricamento-testo">Carico…</p><div class="barra"><i id="caricamento-barra"></i></div></div>
+</div>
+
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
+<script type="module" src="main.js?v=5d2105ff30"></script>
+</body>
+</html>
