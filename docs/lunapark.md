@@ -143,6 +143,10 @@ Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
   motrici in fondo al cerchio vicino alla pedana il ronzio basso del motore elettrico, il sibilo degli ingranaggi e il
   rombo delle gomme sul cerchio; un cigolio dei perni dalla cabina che dondola (più spesso quanto più dondola); il
   «tunc» delle guide quando ogni cabina passa in basso davanti alla pedana; lo scatto dei cancelletti.
+- **Calcinculo** (richiesta del proprietario, sintetici in `calcinculo.js`): il motore nella colonna che sale di tono
+  con la velocità; il fruscio dell'aria dal seggiolino che ti passa più vicino (col quadrato della velocità); i
+  tintinnii delle catene, più fitti quando gira; il campanello dell'operatore alla partenza e lo sbuffo dei freni ad
+  aria quando comincia a rallentare; un colpo sordo per lo slancio e per la spinta.
 Da fare: brusio di gente.
 
 ## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)

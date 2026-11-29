@@ -20,8 +20,13 @@ const GATE = { x: -23.8, z: -12 };
 const SEAT_Y = -8.45; // seduta sotto il gancio
 const HAND = new THREE.Vector3(0, -7.75, 0.3); // dove arriva la mano, in coordinate del seggiolino
 
-export function makeCalcinculo({ park, chairs, pay, win, notice }) {
+export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk }) {
   if (!chairs) return null;
+  // suoni (in fondo al file): sorgenti create al primo suono, l'angolo di prima per la velocità, giro in corso
+  let snd = null;
+  let lastAng = null;
+  let wasRunning = false;
+  let braked = false;
   const gates = [park.getObjectByName('calcinculo_anta_sx'), park.getObjectByName('calcinculo_anta_dx')];
   const gateRot = gates.map(g => g?.rotation.y || 0);
   let gateOpen = 0;
@@ -149,6 +154,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
             if (performance.now() - s.lastSelf < 1000) return;
             s.lastSelf = performance.now();
             chairs.seats[s.seat].kick('slancio'); // un colpo in avanti (rides.js: la fisica fa il resto)
+            colpo(s.seat, 0.5);
           }
         };
       }
@@ -193,6 +199,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
           if (performance.now() - s.lastSelf < 900) return;
           s.lastSelf = performance.now();
           chairs.seats[a].kick('spinta');
+          colpo(a, 1);
           s.pushN++;
           s.pushT = a;
         }
@@ -251,7 +258,10 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
       if (!(g.seat >= 0) || !chairs.seats[g.seat]) return false;
       putOnSeat(c.root, g.seat, () => c.sit());
       // spinte e coda viste dagli altri: arrivano nella posa
-      if (g.sp && g.sp !== c.seenPush && g.spT >= 0 && chairs.seats[g.spT] && c.seenPush !== undefined) chairs.seats[g.spT].kick('spinta');
+      if (g.sp && g.sp !== c.seenPush && g.spT >= 0 && chairs.seats[g.spT] && c.seenPush !== undefined) {
+        chairs.seats[g.spT].kick('spinta');
+        colpo(g.spT, 1);
+      }
       c.seenPush = g.sp || 0;
       if (g.cd === cycleNo()) s.codaTaken = g.cd;
       return true;
@@ -291,6 +301,172 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
         coda.rotation.z = Math.sin(t * 1.7) * 0.08;
         pompon.set(coda.position.x, coda.position.y - 2.7, coda.position.z);
       }
+      suoni(dt, pos);
     }
   };
+
+  // ---------- suoni (sintetici, ognuno alla sua sorgente; richiesta del proprietario) ----------
+  // - il motore nella colonna: ronzio che sale di tono con la velocità della giostra;
+  // - l'aria dei seggiolini: fruscio dal seggiolino che ti passa più vicino, forte col quadrato della velocità;
+  // - le catene: tintinnii dai seggiolini, più fitti quando la giostra gira e quando dondolano;
+  // - il campanello dell'operatore alla partenza e lo sbuffo dei freni ad aria quando comincia a rallentare;
+  // - slancio e spinta: un colpo sordo dal seggiolino.
+  function ctx() {
+    const a = audio?.();
+    return a?.state === 'running' && soundOk?.() ? a : null;
+  }
+  function noiseBuf(a) {
+    if (!snd.noise) {
+      snd.noise = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+      const d = snd.noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return snd.noise;
+  }
+  function panner(a, p, ref = 4) {
+    const n = a.createPanner();
+    n.panningModel = 'equalpower';
+    n.distanceModel = 'inverse';
+    n.refDistance = ref;
+    n.rolloffFactor = 1.3;
+    n.positionX.value = p.x;
+    n.positionY.value = p.y;
+    n.positionZ.value = p.z;
+    n.connect(a.destination);
+    return n;
+  }
+  function setup(a) {
+    snd = { a, noise: null };
+    // il motore, a metà colonna
+    const mot = panner(a, new THREE.Vector3(C.x, 5, C.z), 5);
+    const o = a.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = 40;
+    const lp = a.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 300;
+    const g = a.createGain();
+    g.gain.value = 0;
+    o.connect(lp).connect(g).connect(mot);
+    o.start();
+    // l'aria: un fruscio che segue il seggiolino più vicino
+    const air = panner(a, new THREE.Vector3(C.x, 4, C.z), 3);
+    const n = a.createBufferSource();
+    n.buffer = noiseBuf(a);
+    n.loop = true;
+    const bp = a.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 700;
+    bp.Q.value = 0.7;
+    const ag = a.createGain();
+    ag.gain.value = 0;
+    n.connect(bp).connect(ag).connect(air);
+    n.start();
+    Object.assign(snd, { o, lp, g, air, ag, bp });
+  }
+  function shot(p, kind, level = 1) {
+    const a = snd.a;
+    const out = panner(a, p, kind === 'catena' ? 2 : 4);
+    const t0 = a.currentTime;
+    const tone = (f, dec, lvl, type = 'sine', to = f, d = 0) => {
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t0 + d);
+      o.frequency.exponentialRampToValueAtTime(to, t0 + d + dec);
+      g.gain.setValueAtTime(0.0001, t0 + d);
+      g.gain.exponentialRampToValueAtTime(lvl * level, t0 + d + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + dec);
+      o.connect(g).connect(out);
+      o.start(t0 + d);
+      o.stop(t0 + d + dec + 0.05);
+    };
+    const burst = (type, f, q, dec, lvl, d = 0) => {
+      const n = a.createBufferSource();
+      n.buffer = noiseBuf(a);
+      const fl = a.createBiquadFilter();
+      fl.type = type;
+      fl.frequency.value = f;
+      fl.Q.value = q;
+      const g = a.createGain();
+      g.gain.setValueAtTime(lvl * level, t0 + d);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + dec);
+      n.connect(fl).connect(g).connect(out);
+      n.start(t0 + d, Math.random());
+      n.stop(t0 + d + dec + 0.05);
+    };
+    if (kind === 'catena') {
+      // anelli d'acciaio che battono: due o tre tic brillanti
+      for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) tone(3000 + Math.random() * 2500, 0.06, 0.02, 'sine', 2600, i * 0.03);
+    } else if (kind === 'campanello') {
+      // il campanello dell'operatore: «drin» elettrico
+      for (let i = 0; i < 14; i++) tone(1850, 0.05, 0.05, 'square', 1800, i * 0.06);
+    } else if (kind === 'freni') {
+      burst('highpass', 3000, 0.6, 1.2, 0.12);
+    } else if (kind === 'colpo') {
+      burst('lowpass', 300, 0.8, 0.15, 0.4);
+      tone(120, 0.12, 0.15, 'sine', 70);
+    }
+  }
+  function colpo(i, level) {
+    if (!snd || !ctx()) return;
+    const p = new THREE.Vector3();
+    chairs.seats[i]?.s.getWorldPosition(p);
+    shot(p, 'colpo', level);
+  }
+  function suoni(dt, pos) {
+    const a = ctx();
+    if (!a) {
+      if (snd) snd.g.gain.value = snd.ag.gain.value = 0;
+      return;
+    }
+    if (!snd || snd.a !== a) setup(a);
+    const now = a.currentTime;
+    // velocità della giostra dall'angolo dell'ombrellone (0,9 rad/s a pieno)
+    const ang = chairs.pivot.rotation.y;
+    let w = lastAng == null || dt <= 0 ? 0 : (ang - lastAng) / dt;
+    if (!Number.isFinite(w) || Math.abs(w) > 5) w = 0;
+    lastAng = ang;
+    const k = Math.min(1, Math.abs(w) / 0.9);
+    snd.o.frequency.setTargetAtTime(38 + 70 * k, now, 0.3);
+    snd.lp.frequency.setTargetAtTime(200 + 500 * k, now, 0.3);
+    snd.g.gain.setTargetAtTime(k > 0.01 ? 0.02 + 0.05 * k : 0, now, 0.3);
+    // il seggiolino più vicino a te: da lì il fruscio
+    let best = null;
+    let bd = 1e9;
+    const p = new THREE.Vector3();
+    for (const st of chairs.seats) {
+      st.s.getWorldPosition(p);
+      const d = p.distanceToSquared(pos);
+      if (d < bd) {
+        bd = d;
+        best = p.clone();
+      }
+    }
+    if (best) {
+      snd.air.positionX.setTargetAtTime(best.x, now, 0.05);
+      snd.air.positionY.setTargetAtTime(best.y, now, 0.05);
+      snd.air.positionZ.setTargetAtTime(best.z, now, 0.05);
+    }
+    snd.ag.gain.setTargetAtTime(0.16 * k * k, now, 0.15);
+    snd.bp.frequency.setTargetAtTime(500 + 900 * k, now, 0.2);
+    // catene: tintinnii da seggiolini a caso
+    if (Math.random() < dt * (0.5 + 10 * k)) {
+      const st = chairs.seats[Math.floor(Math.random() * chairs.seats.length)];
+      st.s.getWorldPosition(p);
+      shot(p.clone().add(new THREE.Vector3(0, 3, 0)), 'catena', 0.6 + 0.4 * k);
+    }
+    // partenza e frenata
+    const running = chairs.running();
+    const c = chairs.cycle();
+    if (running && !wasRunning) {
+      shot(new THREE.Vector3(C.x, 1.5, C.z), 'campanello');
+      braked = false;
+    }
+    if (running && !braked && c > chairs.runFor - 20) {
+      braked = true;
+      shot(new THREE.Vector3(C.x, 2, C.z), 'freni');
+    }
+    wasRunning = running;
+  }
 }
