@@ -433,21 +433,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
         ts.start(0, Math.random() * 2);
         return { p, lp, g, hg, tg, tf, tick: 0, pil: 0 };
       }),
-      // il vento in faccia per chi è seduto (senza posizione: sei tu)
-      vento: (() => {
-        const s2 = a.createBufferSource();
-        s2.buffer = buf;
-        s2.loop = true;
-        const f = a.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.value = 500;
-        f.Q.value = 0.5;
-        const g = a.createGain();
-        g.gain.value = 0;
-        s2.connect(f).connect(g).connect(a.destination);
-        s2.start(0, Math.random() * 2);
-        return { f, g };
-      })(),
+      // il vento in faccia per chi è seduto è stato tolto (richiesta del proprietario: niente vento nel parco)
       // motore della catena, in cima alla salita
       motor: (() => {
         const top = track.pos(s0 + zones.chainB);
@@ -493,7 +479,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
     const a = ctx();
     if (!a) {
       if (snd) for (const c of snd.cars) c.g.gain.value = c.hg.gain.value = c.tg.gain.value = 0;
-      if (snd) snd.motor.g.gain.value = snd.vento.g.gain.value = 0;
+      if (snd) snd.motor.g.gain.value = 0;
       return;
     }
     if (!snd || snd.a !== a) setup(a);
@@ -572,9 +558,5 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       }
     }
     wasRun = !!train.dep;
-    // il vento in faccia: solo per chi è seduto sul treno in corsa, col quadrato della velocità
-    const mio = s.phase === 'seduto' && train.dep;
-    snd.vento.g.gain.setTargetAtTime(mio ? 0.25 * Math.min(1, (v / 24) ** 2) : 0, now, 0.1);
-    snd.vento.f.frequency.setTargetAtTime(300 + v * 45, now, 0.1);
   }
 }
