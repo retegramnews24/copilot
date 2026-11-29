@@ -121,6 +121,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
   // ---------- suoni (sintetici, come i passi: niente file) ----------
   let noise = null;
   let motor = null;
+  let amb = null; // rete, motori degli altri, stridio delle gomme (ambiente)
+  const pairHit = new Map(); // urti tra le altre macchinine: l'ultima volta per coppia
   function ctx() {
     const a = audio();
     return a?.state === 'running' && soundOk() ? a : null;
@@ -201,6 +203,111 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       tone(a, out, on ? 880 : 660, on ? 870 : 640, 0.22, 0.35, 'square', i * 0.25);
       tone(a, out, on ? 1320 : 990, on ? 1300 : 960, 0.2, 0.12, 'square', i * 0.25);
     }
+  }
+  // Il resto della pista (richiesta del proprietario: «aggiungi i suoni delle giostre agli autoscontri»):
+  // - la rete elettrica sotto tensione: il ronzio del trasformatore dal centro della rete, con qualche scoppiettio;
+  // - il motore di ogni altra macchinina che si muove (amici e libere spinte), dalla sua posizione;
+  // - lo stridio delle gomme della tua quando slitta di lato;
+  // - gli urti tra le altre macchinine (amici tra loro, libere spinte), che il loro telefono calcola: si sentono qui
+  //   quando le loro paraurti si toccano avvicinandosi.
+  function ambience(dt, peers) {
+    const a = ctx();
+    if (!a) {
+      if (amb) {
+        amb.rete.gain.value = 0;
+        amb.skid.gain.value = 0;
+        for (const m of amb.mot) m.g.gain.value = 0;
+      }
+      return;
+    }
+    if (!amb || amb.a !== a) {
+      amb = { a, mot: [] };
+      const reteOut = at(a, -36, 4.2, 30, 14);
+      const o = a.createOscillator();
+      o.type = 'square';
+      o.frequency.value = 100; // 50 Hz della rete: il ronzio sta al doppio
+      const lp = a.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 380;
+      amb.rete = a.createGain();
+      amb.rete.gain.value = 0;
+      o.connect(lp).connect(amb.rete).connect(reteOut);
+      o.start();
+      // lo stridio: rumore stretto e acuto, che segue la tua macchinina (senza posizione: sei tu)
+      const n = a.createBufferSource();
+      n.buffer = noiseBuf(a);
+      n.loop = true;
+      const bp = a.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2300;
+      bp.Q.value = 6;
+      amb.skid = a.createGain();
+      amb.skid.gain.value = 0;
+      n.connect(bp).connect(amb.skid).connect(a.destination);
+      n.start();
+      // un motore per macchinina, con la sua posizione
+      for (let i = 0; i < cars.length; i++) {
+        const out = at(a, cars[i].home.x, 0.6, cars[i].home.z, 3);
+        const m = a.createOscillator();
+        m.type = 'sawtooth';
+        const f = a.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 500;
+        const g = a.createGain();
+        g.gain.value = 0;
+        m.connect(f).connect(g).connect(out);
+        m.start();
+        amb.mot.push({ o: m, f, g, out });
+      }
+    }
+    const now = a.currentTime;
+    const on = powered();
+    amb.rete.gain.setTargetAtTime(on ? 0.03 : 0, now, 0.3);
+    if (on && Math.random() < dt * 1.5) soundSpark(-36 + (Math.random() - 0.5) * 30, 30 + (Math.random() - 0.5) * 18, 0.05);
+    // le altre macchinine: posizione e velocità (amici dalla posa, libere dalla fisica)
+    const used = takenBy(peers);
+    const list = [];
+    cars.forEach((c, i) => {
+      if (i === s.car) return;
+      const p = used.get(i);
+      const v = p?.carState || free[i];
+      list.push({ i, x: c.o.position.x, z: c.o.position.z, vx: v.vx || 0, vz: v.vz || 0 });
+    });
+    for (const k of list) {
+      const m = amb.mot[k.i];
+      const sp = Math.hypot(k.vx, k.vz);
+      m.out.positionX.setTargetAtTime(k.x, now, 0.05);
+      m.out.positionZ.setTargetAtTime(k.z, now, 0.05);
+      m.o.frequency.setTargetAtTime(55 + 70 * (sp / 4.8), now, 0.1);
+      m.f.frequency.setTargetAtTime(300 + 500 * (sp / 4.8), now, 0.1);
+      m.g.gain.setTargetAtTime(on && sp > 0.08 ? 0.02 + 0.03 * Math.min(1, sp / 5) : 0, now, 0.15);
+    }
+    if (s.car >= 0) amb.mot[s.car].g.gain.setTargetAtTime(0, now, 0.1); // la tua la fa motorSound
+    // lo stridio: quanto la tua va di lato
+    let skid = 0;
+    if (s.phase === 'guida') {
+      const [fx, fz] = fwdOf(me.th);
+      const lat = Math.abs(me.vx * -fz + me.vz * fx);
+      skid = lat > 0.9 ? Math.min(1, (lat - 0.9) / 2) : 0;
+    }
+    amb.skid.gain.setTargetAtTime(0.05 * skid, now, 0.08);
+    // urti tra le altre: centri più vicini della lunghezza della macchinina mentre si avvicinano
+    const t = performance.now();
+    for (let x = 0; x < list.length; x++)
+      for (let y = x + 1; y < list.length; y++) {
+        const A = list[x];
+        const B = list[y];
+        const dx = B.x - A.x;
+        const dz = B.z - A.z;
+        const d = Math.hypot(dx, dz);
+        if (d > LEN * 0.95 || d < 1e-3) continue;
+        const close = -((B.vx - A.vx) * dx + (B.vz - A.vz) * dz) / d;
+        const key = A.i * 8 + B.i;
+        if (close < 0.4 || t - (pairHit.get(key) || 0) < 600) continue;
+        pairHit.set(key, t);
+        soundHit(close * 0.9, (A.x + B.x) / 2, (A.z + B.z) / 2);
+        sparks(cars[A.i], 4, true);
+      }
   }
   // ronzio del motore della tua macchinina: sale con la velocità
   function motorSound(speed, gas) {
@@ -737,6 +844,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       if (gates[1]) gates[1].rotation.y = gateRot[1] + e * (Math.PI / 2);
       slot?.update(t, s.phase === 'pagato', false);
       sparksUpdate(dt);
+      ambience(dt, peers);
     }
   };
 }

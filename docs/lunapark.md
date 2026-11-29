@@ -357,7 +357,10 @@ cancelletti sul lato est, verso il viale.
 - **Punti** a chi colpisce (chi va più forte verso l'altro, almeno 0,4 m/s), solo contro macchinine con qualcuno
   sopra, una volta al secondo per macchinina: da dietro 3, di lato 2, di fronte 1.
 - **Suoni** (sintetici, alla loro sorgente): ronzio del motore che sale con la velocità, tonfo di gomma e «clang»
-  dell'asta negli urti (più forti con il colpo), crepitio dell'asta sulla rete, campanello della corrente.
+  dell'asta negli urti (più forti con il colpo), crepitio dell'asta sulla rete, campanello della corrente. Aggiunti
+  (richiesta del proprietario): il ronzio della rete sotto tensione con qualche scoppiettio, il motore di ogni altra
+  macchinina che si muove (amici e libere spinte) dalla sua posizione, lo stridio delle gomme quando la tua slitta di
+  lato, e gli urti tra le altre macchinine (si sentono anche quando non colpisci tu).
 - **Effetti**: scintille azzurre e lampo dove l'asta tocca la rete (sempre un po' mentre si va, tante negli urti).
 
 ### Studio della fisica, dei suoni e degli effetti (29 novembre, richiesta del proprietario)

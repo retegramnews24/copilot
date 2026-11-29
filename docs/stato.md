@@ -112,7 +112,9 @@ all'arco. Provati nell'anteprima uno per uno; da provare nell'app (pagamenti ver
 segno e agli autoscontri). Su staging (commit 788cd07). Dopo, non in un commit: **suoni della ruota panoramica**
 (motore, ingranaggi, gomme, cigolio delle cabine, guide, cancelletti; `ruota.js`), provati con un contesto audio
 finto; da ascoltare. Su staging (commit ef92871). Poi i **suoni del calcinculo** (motore, aria, catene, campanello,
-freni, colpi; `calcinculo.js`), provati con un contesto audio finto; da ascoltare.
+freni, colpi; `calcinculo.js`), provati con un contesto audio finto; da ascoltare. Su staging (commit 58bc9e7). Poi
+altri **suoni degli autoscontri** (rete, motori degli altri, stridio, urti tra gli altri; `autoscontri.js`), provati
+con un contesto audio finto; da ascoltare.
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a

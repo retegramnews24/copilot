@@ -8,7 +8,7 @@ import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { makeRuota } from './ruota.js?v=67b5df6d4f';
 import { makeCalcinculo } from './calcinculo.js?v=0ef17da067';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=fdd7237a7c';
+import { makeAutoscontri } from './autoscontri.js?v=688ff82839';
 import { makeMontagne } from './montagne.js?v=f77a67fb9f';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makePugno } from './pugno.js?v=88494e8ca1';
