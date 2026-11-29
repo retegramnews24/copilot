@@ -8,7 +8,7 @@
 <!-- Lunapark (docs/lunapark.md): si apre in fondo al vialetto della sala giochi, con la Lobby 3D spenta
      (public/lobby3d/lunapark-door.js, app.js). Tappa 1: il parco da camminare, di sera, con gli amici. «Esci» chiede
      all'app di riaccendere la Lobby. -->
-<link rel="stylesheet" href="lunapark.css?v=ea5866ec6d">
+<link rel="stylesheet" href="lunapark.css?v=e3b94ddba6">
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
 <body>
@@ -17,13 +17,14 @@
 <div id="hud" hidden>
   <button id="esci" type="button">✕ Esci</button>
   <div id="dove">Lunapark</div>
-  <div id="aiuto"></div>
   <div id="avviso" hidden></div>
   <button id="azione" type="button" hidden></button>
   <button id="azione2" type="button" hidden></button>
   <button id="vista" type="button" hidden>👁 Vista (V)</button>
   <button id="salta" type="button" aria-label="Salta" hidden>⤒</button>
   <button id="abbassati" type="button" aria-label="Abbassati (tieni premuto)" hidden>⬇️</button>
+  <button id="colpo" type="button" aria-label="Colpo" hidden>👊</button>
+  <button id="parata" type="button" aria-label="Parata (tieni premuto)" hidden>🛡️</button>
   <div id="levetta" hidden><i></i></div>
 </div>
 
@@ -32,6 +33,6 @@
 </div>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="main.js?v=f60cbc4da6"></script>
+<script type="module" src="main.js?v=12161225f6"></script>
 </body>
 </html>

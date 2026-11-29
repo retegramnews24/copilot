@@ -916,9 +916,20 @@ export class Room extends DurableObject {
                     x: Math.round(Math.max(-200, Math.min(200, pose.x)) * 20) / 20,
                     z: Math.round(Math.max(-200, Math.min(200, pose.z)) * 20) / 20,
                     yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0,
-                    // come nella Lobby: abbassato e salti fatti (contatore)
+                    // come nella Lobby: abbassato, salti fatti (contatore), testa, parata, colpi dati e a chi
                     ...(pose.crouch ? { crouch: 1 } : {}),
                     ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
+                    ...(Number.isFinite(pose.look) && pose.look !== 0
+                      ? { look: Math.round(Math.max(-0.9, Math.min(0.9, pose.look)) * 20) / 20 }
+                      : {}),
+                    ...(pose.guard ? { guard: 1 } : {}),
+                    ...(Number.isInteger(pose.punch) && pose.punch > 0 ? { punch: pose.punch % 1e9 } : {}),
+                    ...(pose.hit &&
+                    typeof pose.hit.id === 'string' &&
+                    /^[\w:-]{1,64}$/.test(pose.hit.id) &&
+                    Number.isInteger(pose.hit.n)
+                      ? { hit: { id: pose.hit.id, n: pose.hit.n % 1e9, blocked: pose.hit.blocked === true } }
+                      : {}),
                     // su una giostra: quale (ride), in che cabina (cab, -1 = pagato e in fila), dove dentro la
                     // cabina (cx, cz) e su che posto (seat, -1 = in piedi)
                     ...(typeof pose.ride === 'string' && /^[a-z]{1,16}$/.test(pose.ride)

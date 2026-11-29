@@ -8,14 +8,14 @@ import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { makeRuota } from './ruota.js?v=45c8958d88';
 import { makeCalcinculo } from './calcinculo.js?v=94b176296a';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=7e9ad3c57d';
+import { makeAutoscontri } from './autoscontri.js?v=25e4aa059a';
 import { makeMontagne } from './montagne.js?v=33bd4350dd';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makeRides } from './rides.js?v=279e4ddff0';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
-import { makeSuoni } from './suoni.js?v=fe86d21ca8';
+import { makeSuoni } from './suoni.js?v=d6075a0781';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -137,7 +137,7 @@ function person(look = {}) {
     // come nella Lobby: camminata, poi abbassarsi e il piegarsi delle ginocchia quando si atterra (character.js)
     walk(speed, dt, a = {}) {
       animateCharacter(ch, speed < 0.15 ? 0 : Math.min(speed, SPEED * 1.8), dt, t);
-      actCharacter(ch, { crouch: !!a.crouch }, dt, t);
+      actCharacter(ch, { crouch: !!a.crouch, guard: !!a.guard }, dt, t);
     },
     land() {
       ch.landBend = 0.28;
@@ -309,6 +309,49 @@ let jumpV = 0;
 let jumpPrep = 0;
 let jumpCount = 0;
 let lastFoot = 0;
+// colpo e parata come nella Lobby (richiesta del proprietario: nel parco tutti i movimenti della Lobby): clic sinistro
+// colpo col braccio destro, tasto destro tenuto parata; sul telefono i tasti 👊 e 🛡️. Solo un effetto: stelline
+// a chi è colpito davanti a te (entro poco più di un metro), «tac» se si stava parando.
+let guarding = false;
+let punchCount = 0;
+let hitN = 0;
+let lastHit = null;
+const fxOf = c => c.fx || (c.fx = { crouch: 0, guard: 0, punch: 9, starsUntil: 0 });
+function punch() {
+  if (onRide() || !me) return;
+  fxOf(me.ch).punch = 0;
+  punchCount++;
+  const fx = Math.sin(heading);
+  const fz = Math.cos(heading);
+  let best = null;
+  let bd = 1.15;
+  for (const [id, c] of peers) {
+    if (c.inCabin || c.goal?.ride) continue;
+    const dx = c.root.position.x - pos.x;
+    const dz = c.root.position.z - pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d < bd && d > 0.01 && (dx * fx + dz * fz) / d > 0.45) {
+      bd = d;
+      best = [id, c];
+    }
+  }
+  // il colpo arriva quando il braccio cala (dopo circa 0,2 s), non al clic
+  if (best)
+    setTimeout(() => {
+      const blocked = !!best[1].goal?.guard;
+      lastHit = { id: String(best[0]), n: ++hitN, blocked };
+      struck(String(best[0]), blocked, true);
+    }, 200);
+}
+// colpo arrivato a qualcuno (anche a te): stelline se non era parato, e il suo suono
+function struck(id, blocked, mine) {
+  const toMe = String(meInfo.id ?? '') === id;
+  const target = toMe ? me : peers.get(id) || [...peers.values()].find(c => String(c.id) === id);
+  if (!target) return;
+  if (!blocked) fxOf(target.ch).starsUntil = t + 2.6;
+  const near = Math.hypot(target.root.position.x - pos.x, target.root.position.z - pos.z);
+  if (toMe || mine || near < 6) fxSound(blocked ? 'block' : 'hit', toMe || mine ? 1 : Math.max(0.2, 1 - near / 6));
+}
 function startJump() {
   if (onRide() || jumpH !== 0 || jumpV !== 0 || jumpPrep > 0) return;
   jumpPrep = 0.12; // prima le ginocchia si piegano un poco (la spinta), poi si stacca da terra
@@ -348,6 +391,20 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
   $('abbassati').addEventListener(ev, () => {
     crouching = false;
     $('abbassati').classList.remove('on');
+  });
+$('colpo').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  punch();
+});
+$('parata').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  guarding = true;
+  $('parata').classList.add('on');
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+  $('parata').addEventListener(ev, () => {
+    guarding = false;
+    $('parata').classList.remove('on');
   });
 
 // passi e atterraggio: gli stessi suoni della Lobby (rumore filtrato, niente file), se i suoni sono accesi
@@ -395,6 +452,16 @@ function fxSound(kind, level = 1) {
   } else if (kind === 'land') {
     burst(150, 1.1, 0.16, 0.9);
     tone(85, 0.12, 0.45, 55);
+  } else if (kind === 'hit') {
+    // colpo a segno: «pof» morbido e un piccolo tintinnio di stelline (come nella Lobby)
+    burst(170, 1.2, 0.13, 0.9);
+    tone(110, 0.12, 0.5, 66);
+    tone(1800, 0.25, 0.06, 2600);
+    tone(2400, 0.2, 0.04, 3200);
+  } else if (kind === 'block') {
+    // parato: «tac» secco
+    burst(1500, 5, 0.06, 0.6);
+    tone(820, 0.05, 0.18, 600);
   }
 }
 const suoni = makeSuoni(() => audio); // mare, vento, gabbiani, musica delle giostre (suoni.js)
@@ -418,16 +485,10 @@ document.addEventListener('pointerlockerror', () => (noLock = true));
 const locked = () => document.pointerLockElement === canvas;
 document.addEventListener('pointerlockchange', () => {
   if (!locked()) unlockedAt = performance.now();
-  $('aiuto').textContent = helpText();
 });
-function helpText() {
-  if (touch) return 'Levetta per camminare · trascina per guardare';
-  return locked()
-    ? 'WASD per camminare · Maiusc corre · Spazio salta · Ctrl abbassa · V vista · E e F per i tasti · Esc libera il mouse'
-    : 'Clic sulla vista per guardare col mouse · WASD per camminare · Esc per uscire';
-}
-// limiti dello sguardo come nella Lobby: dagli occhi in su e in giù, da fuori la telecamera resta sopra
-const pitchLo = () => (onRide() ? -1.2 : firstPerson ? -0.95 : 0.08);
+// limiti dello sguardo: dagli occhi in su e in giù come nella Lobby; da fuori (richiesta del proprietario: all'aperto
+// si deve poter guardare in alto) la telecamera scende dietro il personaggio e guarda il cielo, senza entrare in terra
+const pitchLo = () => (onRide() ? -1.2 : firstPerson ? -0.95 : -0.75);
 function lookBy(dx, dy) {
   cam.yaw -= dx * 0.006 * MOUSE;
   cam.pitch = Math.max(pitchLo(), Math.min(1.25, cam.pitch + dy * 0.004 * MOUSE));
@@ -444,10 +505,21 @@ addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => {
   keys.clear();
   crouching = false; // finestra persa (Alt+Tab): nessun tasto resta premuto
+  guarding = false;
 });
+// mouse: col mouse agganciato clic sinistro colpo, tasto destro parata finché lo tieni (come nella Lobby)
+addEventListener('mouseup', e => {
+  if (e.button === 2) guarding = false;
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 let drag = null;
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button === 2) guarding = true;
+  if (e.pointerType === 'mouse' && locked()) {
+    if (e.button === 0) punch();
+    return;
+  }
   // se il browser non lascia agganciare il mouse (alcune finestre lo vietano), si guarda trascinando come prima
   if (!touch && e.pointerType === 'mouse' && !noLock) {
     if (!locked()) {
@@ -465,7 +537,7 @@ canvas.addEventListener('pointerdown', e => {
     stick.id = e.pointerId;
     stick.cx = r.left + r.width / 2;
     stick.cy = r.top + r.height / 2;
-  } else drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  } else drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mouse: e.pointerType === 'mouse' && e.button === 0 };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
@@ -488,7 +560,11 @@ const up = e => {
     stick.x = stick.y = 0;
     $('levetta').firstElementChild.style.transform = '';
   }
-  if (drag && e.pointerId === drag.id) drag = null;
+  if (drag && e.pointerId === drag.id) {
+    // mouse libero (senza aggancio): un clic senza trascinare è un colpo
+    if (e.type === 'pointerup' && drag.mouse && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) punch();
+    drag = null;
+  }
 };
 canvas.addEventListener('pointerup', up);
 canvas.addEventListener('pointercancel', up);
@@ -589,6 +665,11 @@ function sendPose(now) {
     yaw: Math.round(heading * 20) / 20,
     ...(crouching && !onRide() ? { crouch: 1 } : {}),
     ...(jumpCount ? { jump: jumpCount } : {}),
+    // come nella Lobby: dove guarda la testa, parata, colpi dati e a chi
+    ...(Math.abs(me?.ch.lookYaw || 0) > 0.05 && !onRide() ? { look: Math.round(me.ch.lookYaw * 20) / 20 } : {}),
+    ...(guarding && !onRide() ? { guard: 1 } : {}),
+    ...(punchCount ? { punch: punchCount } : {}),
+    ...(lastHit ? { hit: lastHit } : {}),
     ...Object.assign({}, ...giostre.map(g => g.pose()))
   };
   const k = JSON.stringify(pose);
@@ -692,7 +773,12 @@ function frame() {
       // dagli occhi il personaggio guarda dove guardi
       if (firstPerson) heading = cam.yaw + Math.PI;
       me.root.quaternion.setFromAxisAngle(tmp.set(0, 1, 0), heading);
-      me.walk(speed, dt, { crouch: crouching });
+      // la testa guarda dove guardi (come nella Lobby), fino a 0,9 rad di lato
+      let lk = cam.yaw + Math.PI - heading;
+      lk = Math.atan2(Math.sin(lk), Math.cos(lk));
+      me.ch.lookYaw = Math.max(-0.9, Math.min(0.9, lk));
+      me.ch.lookPitch = 0;
+      me.walk(speed, dt, { crouch: crouching, guard: guarding });
       me.ch.head.visible = !firstPerson;
       // un passo a ogni appoggio del piede (più piano abbassati, più forte correndo)
       const foot = Math.floor((me.ch.phase || 0) / Math.PI);
@@ -751,7 +837,21 @@ function frame() {
     let a = (c.goal.yaw || 0) - c.root.rotation.y;
     a = Math.atan2(Math.sin(a), Math.cos(a));
     c.root.rotation.y += a * k;
-    c.walk(Math.min(6, d / Math.max(dt, 0.016)), dt, { crouch: !!c.goal.crouch });
+    // colpi degli amici (contatore) e a chi sono arrivati; la testa guarda dove guardano loro
+    if (c.seenPunch === undefined) {
+      c.seenPunch = c.goal.punch || 0;
+      c.seenHit = c.goal.hit?.n || 0;
+    }
+    if ((c.goal.punch || 0) !== c.seenPunch) {
+      c.seenPunch = c.goal.punch || 0;
+      fxOf(c.ch).punch = 0;
+    }
+    if (c.goal.hit && c.goal.hit.n !== c.seenHit) {
+      c.seenHit = c.goal.hit.n;
+      struck(String(c.goal.hit.id), !!c.goal.hit.blocked, false);
+    }
+    c.ch.lookYaw = Number(c.goal.look) || 0;
+    c.walk(Math.min(6, d / Math.max(dt, 0.016)), dt, { crouch: !!c.goal.crouch, guard: !!c.goal.guard });
   }
   // telecamera dietro le spalle (in cabina la mette ruota.js)
   if (!riding) {
@@ -764,7 +864,9 @@ function frame() {
       camera.lookAt(camera.position.x - Math.sin(cam.yaw), ey - Math.tan(cam.pitch), camera.position.z - Math.cos(cam.yaw));
     } else {
       tmp.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
-      camera.position.set(pos.x, y + 1.6, pos.z).addScaledVector(tmp, cam.dist);
+      // guardando in su la telecamera si avvicina, così resta almeno 25 cm sopra il pavimento
+      const dist = cam.pitch < 0 ? Math.min(cam.dist, 1.35 / Math.max(0.05, -tmp.y)) : cam.dist;
+      camera.position.set(pos.x, y + 1.6, pos.z).addScaledVector(tmp, dist);
       camera.lookAt(pos.x, y + 1.45, pos.z);
     }
   }
@@ -778,7 +880,8 @@ function frame() {
     const v = (firstPerson ? '👁 Vista esterna' : '👁 Vista dagli occhi') + (touch ? '' : ' (V)');
     if ($('vista').textContent !== v) $('vista').textContent = v;
   } else if ($('vista').textContent !== '👁 Vista' + (touch ? '' : ' (V)')) $('vista').textContent = '👁 Vista' + (touch ? '' : ' (V)');
-  $('salta').hidden = $('abbassati').hidden = !touch || riding;
+  $('salta').hidden = $('abbassati').hidden = $('colpo').hidden = $('parata').hidden = !touch || riding;
+  if (riding) guarding = false;
   // il tasto d'azione: la giostra su cui sei, se no la prima che ha qualcosa da offrire qui
   const acts = ride ? [ride] : giostre;
   showAction(acts.map(g => g.action(pos, peers, cam)).find(Boolean) || null);
@@ -841,7 +944,6 @@ async function start() {
     $('caricamento').hidden = true;
     $('hud').hidden = false;
     $('levetta').hidden = !touch;
-    $('aiuto').textContent = helpText();
     parent.postMessage({ type: 'lunapark-ready' }, location.origin);
     frame();
   } catch (e) {

@@ -9,27 +9,31 @@
 // velocità, mandate 5 volte al secondo) e si portano avanti nel tempo; negli urti con loro senti la tua parte.
 // Misure (three: x, y, z; in Blender (x, y, z) diventa (x, z, -y)): piastra x -56..-16, z 18..42 a 0,32 m, pedana
 // x -57,9..-14,1 alta 0,3 m, cancelletti a x -11,8 (z 23,98-26,02), gettoniera a (-11,59, 26,25); macchinine con il
-// davanti verso +z del modello, volante a (-0,23, 0,77, 0,02), asta fino alla rete (0, 3,95, -0,74).
+// davanti verso +z del modello, volante a (-0,3, 1, 0,03), asta fino alla rete (0, 3,95, -0,96); tutte e 8 ferme in
+// fila sul lato dell'ingresso (x -18,3), scelta del proprietario.
 import * as THREE from 'three';
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 
 // ---------- valori dello studio ----------
 const M = 220 + 75; // macchinina + chi guida (kg)
-const LEN = 1.95;
-const WID = 1.25;
+// macchinine ingrandite del 30% per stare in scala col personaggio (richiesta del proprietario): misure, paraurti,
+// ruote, sedile e occhi qui sotto sono già ×1,3; l'asta arriva sempre alla rete
+const LEN = 1.95 * 1.3;
+const WID = 1.25 * 1.3;
 const IZ = (M * (LEN * LEN + WID * WID)) / 12;
 const G = 9.81;
-// un po' più veloci dello studio (richiesta del proprietario): spinta 360 N (≈ 1,2 m/s²), si arriva a ~11 km/h
-const F_MAX = 360; // spinta da fermo (N)
-const V_MOT = 4.2; // il motore non spinge più (m/s)
+// il doppio della velocità di prima (richiesta del proprietario): spinta 600 N (≈ 2 m/s²), si arriva a ~23 km/h
+// (6,4 m/s, dove la spinta pareggia la resistenza delle ruote CRR·M·g)
+const F_MAX = 600; // spinta da fermo (N)
+const V_MOT = 7.5; // il motore non spinge più (m/s)
 const CRR = 0.03;
 const MU_LAT = 0.35;
 const C_LAT = 2500;
-const X_FRONT = 0.55;
-const X_REAR = -0.55;
-const R_CIRC = 0.62;
-const C_OFF = 0.355;
+const X_FRONT = 0.55 * 1.3;
+const X_REAR = -0.55 * 1.3;
+const R_CIRC = 0.62 * 1.3;
+const C_OFF = 0.355 * 1.3;
 const K_BUMP = 60000;
 const E_BUMP = 0.65;
 const MU_BUMP = 0.5;
@@ -48,10 +52,10 @@ const GATE = { x: -11.8, z: 25 };
 const SLOT = { x: -10.9, z: 26.25 };
 const EXIT = { x: -13.1, z: 25 };
 // dove va l'origine (i piedi) del personaggio seduto al volante, nel modello: la seduta del sedile a guscio sta a
-// circa 0,5 m e da seduto il bacino è 0,58 m sopra l'origine (come al calcinculo), quindi un po' sotto la macchinina
-const SEAT = new THREE.Vector3(-0.23, -0.08, -0.42);
-const EYE = new THREE.Vector3(-0.23, 1.2, -0.5);
-const POLE_TIP = new THREE.Vector3(0, 3.95, -0.74);
+// circa 0,65 m (macchinina ×1,3) e da seduto il bacino è 0,58 m sopra l'origine (come al calcinculo)
+const SEAT = new THREE.Vector3(-0.3, 0.07, -0.55);
+const EYE = new THREE.Vector3(-0.3, 1.35, -0.63);
+const POLE_TIP = new THREE.Vector3(0, 3.95, -0.96);
 const POINTS = { dietro: 3, fianco: 2, davanti: 1 };
 
 const cycle = () => (Date.now() / 1000) % PERIOD;
@@ -77,7 +81,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
   const me = { x: 0, z: 0, th: 0, vx: 0, vz: 0, w: 0, ax: 0, az: 0, pitch: 0, roll: 0 };
   const tmp = new THREE.Vector3();
   const q = new THREE.Quaternion();
-  const steerAxis = new THREE.Vector3(0, Math.cos(0.49), -Math.sin(0.49)); // piantone inclinato di 28°
+  // asse del piantone (la normale del volante nel modello): verso chi guida e in su di 28°
+  const steerAxis = new THREE.Vector3(0, Math.sin(0.49), -Math.cos(0.49));
 
   const inRegion = (x, z) => x > -58.6 && x < -11.0 && z > 15.4 && z < 44.6;
   const inGate = (x, z) => Math.abs(z - GATE.z) < 0.95 && x > GATE.x - 0.5 && x < GATE.x + 0.4;
@@ -202,8 +207,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     }
     const on = s.phase === 'guida' && powered();
     const now = a.currentTime;
-    motor.o.frequency.setTargetAtTime(55 + 70 * (speed / 2.4) + 20 * Math.abs(gas), now, 0.1);
-    motor.f.frequency.setTargetAtTime(300 + 500 * (speed / 2.4), now, 0.1);
+    motor.o.frequency.setTargetAtTime(55 + 70 * (speed / 4.8) + 20 * Math.abs(gas), now, 0.1);
+    motor.f.frequency.setTargetAtTime(300 + 500 * (speed / 4.8), now, 0.1);
     motor.g.gain.setTargetAtTime(on ? 0.025 + 0.035 * Math.abs(gas) : 0, now, 0.15);
   }
 
@@ -462,7 +467,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
         };
       if (s.phase === 'pagato') {
         if (pos.x > GATE.x) return nearSlot ? { label: 'Cancelletti aperti · entra', act: null } : null;
-        if (on) return { label: 'Corrente attaccata: aspetta che si stacchi (' + left + ' s)', act: null };
+        if (on) return { label: 'Giro in corso · si sale tra ' + mm(left), act: null };
         const i = nearestFree(pos, peers);
         if (i < 0) return { label: 'Tutte le macchinine sono prese', act: null };
         return {

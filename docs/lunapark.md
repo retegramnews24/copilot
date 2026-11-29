@@ -91,6 +91,12 @@ amici nel parco si vedono col nome sopra. **Il personaggio è lo stesso della Lo
 `public/lobby3d/character.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc o tornando nel portale
 del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app.js`: `enterLunapark`,
 `leaveLunapark`; `lobby3d.js`: `fromLunapark`). Da sistemare più avanti: la telecamera passa attraverso pali e palme.
+**Tutti i movimenti della Lobby** (richiesta del proprietario, 29 novembre): anche **colpo** (clic sinistro col mouse
+agganciato, o clic senza trascinare; 👊 sul telefono) e **parata** (tasto destro tenuto; 🛡️ sul telefono), con
+stelline, «pof» e «tac» come nella Lobby, e la **testa che guarda dove guardi**; gli amici li vedono (`look`, `guard`,
+`punch`, `hit` nella posa, `worker.js`). **Da fuori si guarda anche in alto**: la telecamera scende dietro il
+personaggio fino a 25 cm da terra e guarda il cielo (prima restava sopra l'orizzonte). Tolta la riga dei comandi in
+fondo allo schermo (scelta del proprietario).
 
 ## Luci (richiesta del proprietario, 29 novembre: «studiamo tutte le luci e accendiamo, caliamo il sole un po' di più»)
 
@@ -117,6 +123,7 @@ Regola del proprietario: **ogni suono sta alla sua sorgente** e cala con la dist
 Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
 - **Mare** (`onde.mp3`, in loop): una sorgente sulla riva (z −91) nel punto davanti a te, che ti segue lungo la costa;
   pieno entro 30 m dall'acqua (spiaggia e lungomare), poi cala in fretta (modello «exponential», un quarto a 60 m).
+  Guadagno 0,2 (prima 0,85: «lo sento dentro le orecchie»).
 - **Vento** (`vento.mp3`, in loop): dappertutto, un po' a terra e forte in alto (ruota, montagne russe).
 - **Gabbiani** (`gabbiano_1..4.wav`, mono 22 kHz): uno ogni 6-18 s sopra il mare e la spiaggia.
 - **Musica**: la prima canzoncina («Carnival Rides») era troppo ripetitiva ed è stata tolta. Ora tre pezzi diversi
@@ -319,9 +326,13 @@ cancelletti sul lato est, verso il viale.
   quando si attacca e si stacca. A fine giro: classifica nell'avviso, 5 gettoni (`luna-autoscontri`) a chi ha più
   punti se in pista erano almeno in due (a pari punti vince chi ha l'id più basso), poi si scende sulla passerella.
 - **Guida**: W/S o la levetta avanti e indietro gas e retromarcia (80% indietro), A/D sterzo (la ruota motrice gira
-  fino a 80°, il volante gira con lei). Vista dagli occhi dal posto di guida, V per vedersi da dietro.
-- **Fisica**: quella dello studio, con la spinta a 360 N e il motore fino a 4,2 m/s (si arriva a circa 11 km/h,
-  richiesta del proprietario: «un po' più veloci»). La tua macchinina la calcola il tuo telefono (passo di 2 ms);
+  fino a 80°, il volante gira con lei attorno al piantone). Vista dagli occhi dal posto di guida, V per vedersi da
+  dietro. Ad aspettare a giro in corso l'avviso dice «Giro in corso · si sale tra 1:46».
+- **Macchinine ingrandite del 30%** (richiesta del proprietario: in scala col personaggio), circa 2,6 × 1,8 m; l'asta
+  resta sottile e arriva sempre alla rete. Le 8 libere stanno **in fila sul lato dell'ingresso** (x -18,3 nel .blend,
+  scelta del proprietario).
+- **Fisica**: quella dello studio, poi **il doppio della velocità** (richiesta del proprietario): spinta 600 N e motore
+  fino a 7,5 m/s, si arriva a circa 23 km/h (prima 11). La tua macchinina la calcola il tuo telefono (passo di 2 ms);
   quelle degli amici arrivano dalla posa (`cy` direzione, `vx`/`vz` velocità, `pt` punti; `worker.js`) e si portano
   avanti con la velocità; negli urti con loro senti la tua parte (la loro la sente il loro telefono). Le libere sono
   ostacoli fermi. Scossone: la macchinina si inclina di 0,3° per m/s², la testa con la molla del collo (`corpo.js`).
@@ -549,6 +560,10 @@ Richiesta: «recinta meglio tutte le sezioni, sistema l'incontro tra vialetti e 
   calcinculo tiene il suo recinto cromato.
 - ~~Bordo basso lungo i vialetti~~: **tolto** su richiesta del proprietario («tra i vialetti si può andare nel prato»).
 - Il vialetto delle montagne russe ora **arriva fino all'ingresso** (prima finiva 1,5 m prima).
+- **Vialetti fino ai cancelletti** di calcinculo e autoscontri (richiesta del proprietario, 29 novembre, col disegno):
+  prima finivano a punta e di lato rispetto al varco; ora arrivano dritti sulla linea dei cancelletti, larghi quanto il
+  varco, con il cordolo attorno, e il prato è rifatto attorno al bordo nuovo (script nella sessione, nel .blend le
+  copie di prima `viali_pavimento_prima_cancelletti` e `terreno_prima_cancelletti`).
 - Nel gioco le ringhiere nuove **non si attraversano** (`main.js`: griglia di 25 cm segnata lungo i corrimano).
 - Esportazione: **`blender/esporta_lunapark.py`** (prima non c'era uno script salvato): tutti e due i GLB, al
   fotogramma 0, senza animazioni, con le copie alleggerite al 22% per il lontano.
@@ -665,8 +680,12 @@ di ogni palazzo è nel colore dei vertici.
 dalla Lobby compare qui, a (0, -132), guardando verso nord), poi un viale pavimentato largo 6 m e lungo 50 m (pavimento liscio come i vialetti del parco, col bordo che scende
 fino al marciapiede) tra due **aiuole fiorite con le palme** e i **lampioni**, fino al piazzale dell'arco d'ingresso,
 anche lui senza fasce, con due aiuole e palme negli angoli verso la città. Aiuole e palme stanno in `ingresso_giardini`
-(palme e fiori copiati da `viali_alberi` e `viali_aiuole`; terra e bordo con due motivi di GIMP, `terra` e
-`granite1`, nei materiali `terra_aiuola` e `granito_bordo`). Le aiuole non fermano chi cammina. Scelte fatte da
+(palme e fiori copiati da `viali_alberi` e `viali_aiuole`). Terra e bordo delle aiuole con texture libere CC0 di
+Poly Haven (richiesta del proprietario, 29 novembre: niente motivi di GIMP; scelte del proprietario): **pacciame**
+(«Yellow Flower Mulch», di Dimitrios Savva) nel materiale `terra_aiuola` e **granito a lastre** («Granite Tile 03», di
+Charlotte Baglioni) in `granito_bordo`, con colore, ruvidezza e normali a 1k in `blender/textures/pacciame_*.jpg` e
+`granito_*.jpg`, a grandezza vera (2 m e 1,8 m). Il vialetto finisce dritto sulla linea dell'arco, senza il pezzo col
+cordolo che entrava nel piazzale (richiesta del proprietario). Le aiuole non fermano chi cammina. Scelte fatte da
 Claude con le proposte consigliate, perché il proprietario non ha scelto: da confermare. I lampioni della città stanno
 sul marciapiede (due erano sulla strada, a y -90) e poggiano a terra.
 

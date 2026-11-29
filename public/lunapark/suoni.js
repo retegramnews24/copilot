@@ -68,7 +68,7 @@ export function makeSuoni(getAudio) {
     seaP.positionY.value = 0;
     seaP.positionZ.value = SHORE_Z;
     seaP.connect(master);
-    sea = loop(buf.onde, 0.85, seaP); // abbassato (richiesta del proprietario)
+    sea = loop(buf.onde, 0.2, seaP); // molto più basso (richiesta del proprietario: «lo sento dentro le orecchie»)
     wind = loop(buf.vento, 0);
     nextGull = ctx.currentTime + 3;
     // la musica si carica dopo, senza far aspettare il mare

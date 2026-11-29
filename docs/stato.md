@@ -91,6 +91,13 @@ sulla riva, vento, gabbiani sopra il mare, ognuno alla sua sorgente; la canzonci
 (da ascoltare); mancano catena
 delle montagne russe, ruota, autoscontri e gente. Provato
 nell'anteprima; da guardare in Blender.
+**Lunapark, ritocchi del 29 novembre sera** (non in un commit; `docs/lunapark.md`): aiuole dell'ingresso con texture
+CC0 di Poly Haven (pacciame e granito) al posto dei motivi di GIMP; vialetto che finisce sulla linea dell'arco e
+vialetti dritti fino ai cancelletti di calcinculo e autoscontri; autoscontri al doppio della velocità, macchinine +30%
+tutte sul lato dell'ingresso, volante che gira attorno al piantone, avviso «Giro in corso · si sale tra …»; mare molto
+più basso; nel parco anche colpo, parata e testa che segue lo sguardo, vista da fuori che guarda in alto; tolta la
+riga dei comandi. Prove leggere passate, parco caricato nell'anteprima senza errori; da provare giocando (guida più
+veloce, colpi tra amici, vista in alto).
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a

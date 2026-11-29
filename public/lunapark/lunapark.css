@@ -48,18 +48,6 @@ body {
   color: #ffd27a;
   font: 600 14px system-ui, sans-serif;
 }
-#aiuto {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 5px 12px;
-  border-radius: 10px;
-  background: rgba(20, 12, 40, 0.6);
-  color: #dcd6ff;
-  font: 13px system-ui, sans-serif;
-  white-space: nowrap;
-}
 #azione,
 #vista {
   position: absolute;
@@ -115,7 +103,9 @@ body {
   white-space: nowrap;
 }
 #salta,
-#abbassati {
+#abbassati,
+#colpo,
+#parata {
   position: absolute;
   pointer-events: auto;
   right: 24px;
@@ -133,7 +123,17 @@ body {
 #abbassati {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
 }
-#abbassati.on {
+/* colpo e parata a sinistra di salta e abbassati, come l'arco di tasti della Lobby */
+#colpo {
+  right: 92px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+}
+#parata {
+  right: 92px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
+}
+#abbassati.on,
+#parata.on {
   background: rgba(255, 200, 40, 0.95);
 }
 #levetta {
