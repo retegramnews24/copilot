@@ -35,7 +35,7 @@ import { createCoinChanger, COIN_RATE } from './gettoni.js?v=84a976be52';
 import { createSlots } from './slot.js?v=2c8864fda6';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
-import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=c9d13ee619';
+import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from './coin-slot.js?v=bfa041cf8b';
 
 const H = 3.4; // altezza delle stanze

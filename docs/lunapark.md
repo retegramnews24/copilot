@@ -75,7 +75,11 @@ compresso Draco con texture WEBP, 5,2 MB) e `models/lunapark_lontano.glb` (72 pe
 745.000 a 164.000 triangoli, 1 MB: oltre 45 m il gioco scambia la geometria), `percorso.json` (binario delle
 montagne russe in coordinate three con la direzione «su»). Fuori dall'esportazione: banco e foto delle macchinine.
 Cosa c'è: si arriva al portale del vialetto (0, 132) guardando il mare; cielo della sera col sole basso sopra il mare,
-stelle; si cammina (WASD e Maiusc, o la levetta sul telefono; trascinando si guarda) solo dentro il parco, sul piazzale e
+stelle; il personaggio ha le **regole della Lobby** (richiesta del proprietario): WASD, Maiusc per correre (1,75 volte),
+Spazio per saltare (stesso salto: spinta, 65 cm, atterraggio con le ginocchia piegate), Ctrl per abbassarsi, V per la
+vista dagli occhi, rotella da 1,8 a 9 m, passi e atterraggio con gli stessi suoni sintetici della Lobby (se i suoni
+sono accesi); sul telefono levetta e i tasti Salta e Abbassati; gli amici ti vedono saltare e abbassarti (`jump` e
+`crouch` nella posa, `worker.js`). Un clic sulla vista aggancia il mouse. Si cammina solo dentro il parco, sul piazzale e
 sul vialetto, e non si attraversano chioschi, bancarelle, pedane e ingressi delle giostre; ruota che gira (un giro in 5
 minuti, cabine dritte che dondolano un poco), calcinculo che parte, gira con l'ombrellone che ondeggia e si ferma (i
 seggiolini volano verso fuori con l'angolo giusto del pendolo conico), treno delle montagne russe (dalla tappa 4 sta
@@ -87,6 +91,26 @@ amici nel parco si vedono col nome sopra. **Il personaggio è lo stesso della Lo
 `public/lobby3d/character.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc o tornando nel portale
 del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app.js`: `enterLunapark`,
 `leaveLunapark`; `lobby3d.js`: `fromLunapark`). Da sistemare più avanti: la telecamera passa attraverso pali e palme.
+
+## Suoni (richiesta del proprietario, 29 novembre: «suoni liberi per vento, ambiente, gabbiani, mare, giostre»)
+
+Solo file **CC0** (il repo è pubblico): `public/lunapark/suoni/`, da dove vengono in `suoni/LEGGIMI.txt` (OpenGameArt).
+Codice in `public/lunapark/suoni.js`, chiamato da `main.js` a ogni fotogramma con la telecamera come ascoltatore; parte
+dopo il primo tocco o tasto e rispetta l'impostazione «Suoni» del gioco (`sound-pref.js`). Circa 1 MB in tutto.
+Regola del proprietario: **ogni suono sta alla sua sorgente** e cala con la distanza in modo naturale (sorgenti Web
+Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
+- **Mare** (`onde.mp3`, in loop): una sorgente sulla riva (z −91) nel punto davanti a te, che ti segue lungo la costa.
+- **Vento** (`vento.mp3`, in loop): dappertutto, un po' a terra e forte in alto (ruota, montagne russe).
+- **Gabbiani** (`gabbiano_1..4.wav`, mono 22 kHz): uno ogni 6-18 s sopra il mare e la spiaggia.
+- **Musica**: la prima canzoncina («Carnival Rides») era troppo ripetitiva ed è stata tolta. Ora tre pezzi diversi
+  «più da parco giochi» (richiesta del proprietario): `musica_circo.mp3` («Taking you to the Circus», 2 minuti di jazz
+  da circo), `musica_valzer.mp3` («Apparitions Ball», valzer al clavicembalo), `musica_bossa.mp3` («Bossa Town»),
+  ricompressi in mono a 64 kbps (2 MB in tutto). Suonano **a rotazione con 20-45 s di silenzio** tra un pezzo e
+  l'altro, **bassi** (guadagno 0,22), dagli altoparlanti del calcinculo e degli autoscontri, ognuno col suo ordine;
+  calano con la distanza. Si caricano dopo mare e vento.
+- **Passi e atterraggio**: sintetici come nella Lobby (in `main.js`).
+Da fare: catena e rombo delle montagne russe, ruota, autoscontri (nessun file CC0 sicuro trovato: si possono fare
+sintetici), brusio di gente.
 
 ## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)
 
@@ -304,7 +328,8 @@ alto; il premio della coda (5 gettoni) vale **solo con almeno due persone** sull
 **Tappa 3 fatta** (non in un commit; provata nell'anteprima `lunapark/index.html?prova`): `public/lunapark/calcinculo.js`.
 All'ingresso (est) «Metti 1 gettone · Calcinculo» (`luna-calcinculo`), i cancelletti si aprono; a giostra ferma ci si
 avvicina a un seggiolino libero e «Siediti sul seggiolino». La giostra segue l'orologio (tutti la vedono uguale): ogni
-210 s parte (20 s), gira a pieno 140 s, rallenta (20 s) e sta ferma 30 s; a fine giro il gioco ti fa scendere accanto
+120 s parte (20 s), gira a pieno 50 s, rallenta (20 s) e sta ferma 30 s (giro dimezzato da 180 a 90 s, richiesta
+del proprietario); a fine giro il gioco ti fa scendere accanto
 al seggiolino. In giro: «Slancio» (E) e, se davanti a te c'è un seggiolino occupato, «Spingi» (F); vicino alla coda
 «Afferra la coda!»: chi la prende vince 5 gettoni (in due o più), una volta per giro, e la coda sparisce fino al giro
 dopo (gli altri lo vedono: `cd` nella posa; le spinte con `sp`/`spT`). Ritocchi chiesti dal proprietario: **giostra
@@ -604,7 +629,12 @@ vano 1,4 × 2,3 m; placca a x -12,55).
 
 Dietro (`public/lobby3d/lunapark-door.js`): **vialetto all'aperto di sera**, 12 m verso nord, lastre chiare larghe
 quanto la porta, prato a destra coi **lampioni** bianchi, **siepe alta** a sinistra (copre il corridoio della Zona) e più
-bassa a destra, **festoni di lampadine** colorate che si accendono a rincorsa, cielo della sera e in fondo, dipinti, la
-ruota panoramica e le montagne russe illuminate dietro un portale bianco «LUNAPARK →». La stanza si chiama «Lunapark».
+bassa a destra, **festoni di lampadine** colorate che si accendono a rincorsa, cielo della sera e in fondo, al posto della siepe,
+il **render dell'ingresso del parco** visto dalla piazzola d'arrivo tra i palazzi (portale «LUNAPARK →», vialetto con
+palme e aiuole, arco, ruota e montagne russe): `public/lobby3d/models/ingresso_lunapark.webp`, fatto in
+`blender/lunapark.blend` con la camera `ingresso_camera` (luce della sera, cielo trasparente così sopra si vede il
+cielo del vialetto; da rifare quando cambia l'ingresso). Telaio bianco satinato e cromo delle ante opaco, senza ombre:
+lucidi riflettevano il cielo stellato della sala e sullo stipite facevano una grana a puntini; siepi 2 cm dentro rispetto
+allo stipite. La stanza si chiama «Lunapark».
 In fondo il nero sale come nella Zona, la Lobby si spegne e si apre il Lunapark (`app.enterLunapark`; senza, per le
 pagine di prova, compare «Il Lunapark arriva presto» e si torna un po' indietro).

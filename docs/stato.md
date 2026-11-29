@@ -74,7 +74,14 @@ strisce e macchie (strade e marciapiede della città, fasce del piazzale, pedana
 autoscontri, pavimento della stazione, prato sotto vialetti, lungomare e base della ruota, strisce nascoste nel
 vialetto), sabbia che scende sotto il mare alla riva, spigoli vivi oltre 30° sulle facce larghe. Ingresso dalla città abbellito (aiuole fiorite con palme al posto delle
 siepi, palme agli angoli del piazzale, niente fasce a righe, bordi fino al marciapiede, motivi di GIMP per terra e
-bordo; scelte consigliate da Claude, da confermare); lampioni della città tolti dalla strada e messi a terra. Provato
+bordo; scelte consigliate da Claude, da confermare); lampioni della città tolti dalla strada e messi a terra. Porta del Lunapark nella Lobby: in fondo al vialetto il render
+dell'ingresso del parco al posto della siepe, stipite senza grana a puntini (`lunapark-door.js`). Giro dei seggiolini dimezzato: 90 s di corsa invece di 180
+(`rides.js`, `calcinculo.js`). Nel parco le regole del personaggio della Lobby (corsa, salto, abbassarsi, vista dagli
+occhi, passi; `main.js`, `worker.js`); tolto lo sfarfallio dei marciapiedi visti dall'alto (terra di `scenery.js` era 1 cm
+sopra il marciapiede). Suoni del parco (CC0 da OpenGameArt, `public/lunapark/suoni/`, `suoni.js`): mare
+sulla riva, vento, gabbiani sopra il mare, ognuno alla sua sorgente; la canzoncina tolta, al suo posto tre musiche CC0 a rotazione con pause, basse, dalle giostre
+(da ascoltare); mancano catena
+delle montagne russe, ruota, autoscontri e gente. Provato
 nell'anteprima; da guardare in Blender.
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.

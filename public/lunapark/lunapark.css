@@ -114,6 +114,28 @@ body {
   font: 600 14px system-ui, sans-serif;
   white-space: nowrap;
 }
+#salta,
+#abbassati {
+  position: absolute;
+  pointer-events: auto;
+  right: 24px;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  font-size: 26px;
+  background: rgba(255, 200, 40, 0.5);
+  touch-action: none;
+}
+#salta {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+}
+#abbassati {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
+}
+#abbassati.on {
+  background: rgba(255, 200, 40, 0.95);
+}
 #levetta {
   position: absolute;
   left: 28px;

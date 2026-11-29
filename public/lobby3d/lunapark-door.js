@@ -2,7 +2,7 @@
 // Operativa. Vetri scorrevoli col telaio bianco a LED, insegna LUNAPARK con le lettere a LED come l'arco del parco,
 // placca col pulsante a destra (modello blender/porta_lunapark.blend → models/porta_lunapark.glb). Si apre col
 // pulsante, gratis. Dietro, un vialetto all'aperto di sera tra due siepi, coi lampioni e i festoni di lampadine; in
-// fondo la Lobby si spegne e arriva il Lunapark (per ora un segnaposto: il Lunapark nel gioco è ancora da fare).
+// fondo il render dell'ingresso del parco (models/ingresso_lunapark.webp), poi la Lobby si spegne e arriva il Lunapark.
 import * as THREE from 'three';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 
@@ -56,59 +56,32 @@ export function buildLunaparkDoor({ scene, box, plane, solid, colliders, wallMes
   plane(len + 0.3, SKY, skyM, rightOut + 0.5, SKY / 2, mid, -Math.PI / 2);
   plane(rightOut + 0.5 - leftOut, SKY - H, skyM, (rightOut + 0.5 + leftOut) / 2, (SKY + H) / 2, -6.32, Math.PI);
   plane(rightOut + 0.5 - leftOut, len + 0.3, new THREE.MeshBasicMaterial({ color: '#050a24', fog: false }), (rightOut + 0.5 + leftOut) / 2, SKY, mid, 0, Math.PI / 2);
-  // in fondo: il Lunapark che si vede da lontano (ruota panoramica e montagne russe illuminate)
-  const far = canvasTex(1024, 1024, (g, w, h) => {
+  // in fondo: il cielo della sera, con l'orizzonte arancio all'altezza degli occhi (1,5 m) come nel render davanti
+  const far = canvasTex(64, 1024, (g, w, h) => {
     const grad = g.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, '#050a24');
-    grad.addColorStop(0.5, '#1b1846');
-    grad.addColorStop(0.72, '#5a2f66');
-    grad.addColorStop(0.8, '#d0663e');
-    grad.addColorStop(0.81, '#1a1424');
-    grad.addColorStop(1, '#0c0a12');
+    grad.addColorStop(0.6, '#1b1846');
+    grad.addColorStop(0.8, '#4a2a62');
+    grad.addColorStop(0.89, '#b0563e');
+    grad.addColorStop(1, '#b0563e');
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
-    const cx = w * 0.56;
-    const cy = h * 0.5;
-    const r = h * 0.26;
-    g.strokeStyle = 'rgba(255,240,210,.85)';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(cx, cy, r, 0, 7);
-    g.stroke();
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      g.beginPath();
-      g.moveTo(cx, cy);
-      g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      g.stroke();
-      g.fillStyle = ['#ff4fa3', '#4fd8ff', '#ffd94f', '#7dff7a'][i % 4];
-      g.beginPath();
-      g.arc(cx + Math.cos(a) * (r + 12), cy + Math.sin(a) * (r + 12), 9, 0, 7);
-      g.fill();
-    }
-    g.beginPath();
-    g.moveTo(cx - r * 0.45, h * 0.81);
-    g.lineTo(cx, cy);
-    g.lineTo(cx + r * 0.45, h * 0.81);
-    g.stroke();
-    // montagne russe a destra, con le lucine
-    g.strokeStyle = '#ff5a6a';
-    g.lineWidth = 5;
-    g.beginPath();
-    for (let i = 0; i <= 60; i++) {
-      const px = w * 0.72 + i * 4.6;
-      const py = h * 0.8 - Math.abs(Math.sin(i * 0.11)) * h * 0.2 - (i < 20 ? i * 4 : 0);
-      if (i) g.lineTo(px, py);
-      else g.moveTo(px, py);
-    }
-    g.stroke();
-    // lucine sparse del parco all'orizzonte
-    for (let i = 0; i < 140; i++) {
-      g.fillStyle = ['#ffcf6a', '#ff7ad1', '#7ae6ff', '#fff3c4'][i % 4];
-      g.fillRect(Math.random() * w, h * 0.77 + Math.random() * h * 0.05, 3, 3);
-    }
+    g.fillStyle = 'rgba(255,255,255,.8)';
+    for (let i = 0; i < 12; i++) g.fillRect(Math.random() * w, Math.random() * h * 0.5, 1, 1);
   });
-  plane(rightOut + 0.5 - leftOut, SKY, new THREE.MeshBasicMaterial({ map: far, fog: false }), (rightOut + 0.5 + leftOut) / 2, SKY / 2, z1 - 0.2);
+  const endW = rightOut + 0.5 - leftOut;
+  const endX = (rightOut + 0.5 + leftOut) / 2;
+  plane(endW, SKY, new THREE.MeshBasicMaterial({ map: far, fog: false }), endX, SKY / 2, z1 - 0.2);
+  // e davanti il render dell'ingresso del parco, come se si uscisse da uno dei palazzi della piazzola d'arrivo
+  // (blender/lunapark.blend, camera `ingresso_camera`, cielo trasparente: sopra si vede il cielo qui dietro)
+  const endH = (endW * 1024) / 860;
+  const endM = new THREE.MeshBasicMaterial({ transparent: true, fog: false, depthWrite: false });
+  new THREE.TextureLoader().load(new URL('models/ingresso_lunapark.webp', import.meta.url).href, t => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    endM.map = t;
+    endM.needsUpdate = true;
+  });
+  plane(endW, endH, endM, endX, endH / 2, z1 - 0.1);
 
   // pavimento: vialetto di lastre chiare largo quanto la porta, a destra una striscia di prato coi lampioni
   const stone = canvasTex(256, 256, (g, w, h) => {
@@ -169,27 +142,12 @@ export function buildLunaparkDoor({ scene, box, plane, solid, colliders, wallMes
     solid(x0, x1, z1, z0);
     return o;
   };
-  hedge(leftOut, left, H + 0.15);
-  hedge(right, rightOut, 2.1);
-  // siepe in fondo, dietro al portale
-  box(rightOut - leftOut, 2.1, 0.45, new THREE.MeshStandardMaterial({ map: leaves, roughness: 0.95 }), (leftOut + rightOut) / 2, 1.05, z1 + 0.22);
+  // le facce delle siepi 2 cm dentro rispetto allo stipite della porta: prima coincidevano e facevano le strisce
+  hedge(leftOut, left - 0.02, H + 0.15);
+  hedge(right + 0.02, rightOut, 2.1);
+  // in fondo non si passa: il vialetto continua nel render (portale e insegna «LUNAPARK →» sono lì dentro)
   solid(leftOut, rightOut, z1, z1 + 0.45);
-
-  // portale bianco in fondo con l'insegna «LUNAPARK →», come quello del vialetto del parco
   const white = new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.25 });
-  for (const s of [-1, 1]) box(0.16, 3, 0.16, white, x + s * (door + 0.25), 1.5, z1 + 0.7);
-  box(2 * door + 0.66, 0.5, 0.16, white, x, 3.1, z1 + 0.7);
-  const arrow = canvasTex(512, 128, (g, w, h) => {
-    g.fillStyle = '#100818';
-    g.fillRect(0, 0, w, h);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '900 66px "Arial Black", Arial, sans-serif';
-    g.shadowBlur = 14;
-    g.shadowColor = g.fillStyle = '#ff6ac8';
-    g.fillText('LUNAPARK →', w / 2, h / 2 + 4);
-  });
-  plane(2 * door + 0.5, 0.38, new THREE.MeshBasicMaterial({ map: arrow }), x, 3.1, z1 + 0.79, 0);
 
   // lampioni sul prato a destra (bianchi a collo di cigno con la testa a LED) e due luci vere
   const lampHead = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff1cf').multiplyScalar(1.6) });
@@ -247,8 +205,12 @@ export function buildLunaparkDoor({ scene, box, plane, solid, colliders, wallMes
       root.position.set(x, 0, -6.0);
       root.traverse(o => {
         if (!o.isMesh) return;
-        o.receiveShadow = true;
+        // niente ombre sul telaio: sullo stipite facevano una grana a puntini (richiesta del proprietario)
+        o.receiveShadow = false;
         const n = o.material?.name;
+        // bianco satinato: lucido rifletteva il cielo stellato della sala e sullo stipite faceva la grana a puntini
+        if (n === 'bianco_lucido') o.material = new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.55 });
+        else if (n === 'cromo') o.material = new THREE.MeshStandardMaterial({ color: '#b9bec4', metalness: 0.6, roughness: 0.45 });
         if (n === 'lucina') leds.push(ledMesh(o));
         else if (n === 'vetro_porta') {
           o.material = glass;

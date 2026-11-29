@@ -916,6 +916,9 @@ export class Room extends DurableObject {
                     x: Math.round(Math.max(-200, Math.min(200, pose.x)) * 20) / 20,
                     z: Math.round(Math.max(-200, Math.min(200, pose.z)) * 20) / 20,
                     yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0,
+                    // come nella Lobby: abbassato e salti fatti (contatore)
+                    ...(pose.crouch ? { crouch: 1 } : {}),
+                    ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
                     // su una giostra: quale (ride), in che cabina (cab, -1 = pagato e in fila), dove dentro la
                     // cabina (cx, cz) e su che posto (seat, -1 = in piedi)
                     ...(typeof pose.ride === 'string' && /^[a-z]{1,16}$/.test(pose.ride)

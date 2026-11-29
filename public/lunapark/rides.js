@@ -143,22 +143,25 @@ function chairs(root) {
   const a = new THREE.Vector3();
   const tmp = new THREE.Vector3();
   let started = false;
-  // Un giro ogni 210 s con l'orologio (Date.now), così tutti vedono la stessa cosa: 20 s di partenza, 140 s a pieno,
-  // 20 s per fermarsi, poi 30 s fermo per salire e scendere. L'angolo è l'integrale della velocità, calcolato.
-  const C = 210;
+  // Un giro ogni 120 s con l'orologio (Date.now), così tutti vedono la stessa cosa: 20 s di partenza, 50 s a pieno,
+  // 20 s per fermarsi (90 s di corsa, la metà di prima: richiesta del proprietario), poi 30 s fermo per salire e
+  // scendere. L'angolo è l'integrale della velocità, calcolato.
+  const FULL = 50;
+  const RUN = 20 + FULL + 20;
+  const C = RUN + 30;
   const W = 0.9; // un po' più veloce (richiesta del proprietario, 29 novembre)
   const s3 = k => k * k * (3 - 2 * k);
   const rampInt = k => 20 * (k * k * k - (k * k * k * k) / 2); // ∫ s3 da 0 a k (in secondi, la rampa dura 20 s)
-  const PER = W * (10 + 140 + 10);
+  const PER = W * (10 + FULL + 10);
   const cycle = () => (Date.now() / 1000) % C;
-  const speed = c => W * s3(c < 20 ? c / 20 : c < 160 ? 1 : c < 180 ? 1 - (c - 160) / 20 : 0);
+  const speed = c => W * s3(c < 20 ? c / 20 : c < 20 + FULL ? 1 : c < RUN ? 1 - (c - 20 - FULL) / 20 : 0);
   const angleAt = () => {
     const T = Date.now() / 1000;
     const c = T % C;
     let a = Math.floor(T / C) * PER;
     if (c < 20) a += W * rampInt(c / 20);
-    else if (c < 160) a += W * (10 + (c - 20));
-    else if (c < 180) a += W * (150 + (10 - rampInt(1 - (c - 160) / 20)));
+    else if (c < 20 + FULL) a += W * (10 + (c - 20));
+    else if (c < RUN) a += W * (10 + FULL + (10 - rampInt(1 - (c - 20 - FULL) / 20)));
     else a += PER;
     return a % (Math.PI * 2000);
   };
@@ -169,7 +172,9 @@ function chairs(root) {
     seats: info,
     chains: chainSet,
     cycle,
-    running: () => cycle() < 180,
+    period: C,
+    runFor: RUN,
+    running: () => cycle() < RUN,
     update(t, dt) {
       const c = cycle();
       const w = speed(c);

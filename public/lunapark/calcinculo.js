@@ -1,7 +1,7 @@
 // Lunapark, tappa 3: il calcinculo si usa davvero (docs/lunapark.md, «Calcinculo»).
 // All'ingresso (lato est, verso il viale): 1 gettone nella gettoniera, i cancelletti si aprono, si sale sulla pedana e
 // ci si siede su un seggiolino libero mentre la giostra è ferma. La giostra gira con l'orologio (rides.js): 30 s ferma,
-// poi parte, gira 140 s con l'ombrellone che ondeggia, rallenta e si ferma; a fine giro il gioco ti fa scendere.
+// poi parte, gira 90 s (50 a piena velocità) con l'ombrellone che ondeggia, rallenta e si ferma; a fine giro il gioco ti fa scendere.
 // Si guarda solo dagli occhi. Gioco della coda (scelte del proprietario): «Slancio» dà una piccola spinta al tuo
 // seggiolino, «Spingi» dà una spinta grande al seggiolino occupato davanti a te; chi passa vicino alla coda e preme
 // «Afferra» la prende. Il premio (5 gettoni) c'è solo con almeno due persone sulla giostra, una volta per giro.
@@ -36,7 +36,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
   const qy = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const corpo = makeCorpo();
-  const cycleNo = () => Math.floor(Date.now() / 1000 / 210);
+  const cycleNo = () => Math.floor(Date.now() / 1000 / chairs.period);
 
   const rOf = (x, z) => Math.hypot(x - C.x, z - C.z);
   const inGate = (x, z) => Math.abs(z - GATE.z) < 0.95 && x > GATE.x - 0.6 && x < GATE.x + 0.3;
@@ -124,7 +124,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
     action(pos, peers) {
       const running = chairs.running();
       if (s.phase === 'seduto') {
-        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.ceil(210 - chairs.cycle()) + ' s', act: null };
+        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.ceil(chairs.period - chairs.cycle()) + ' s', act: null };
         const hand = seatWorld(s.seat, HAND);
         const free = s.codaTaken !== cycleNo();
         if (free && hand.distanceTo(pompon) < 4) return { label: 'Afferra la coda!', act: () => (s.grabUntil = performance.now() + 500) };
@@ -148,7 +148,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
           }
         };
       if (s.phase === 'pagato') {
-        if (running && rOf(pos.x, pos.z) < FENCE) return { label: 'La giostra gira: aspetta che si fermi (' + Math.ceil(180 - chairs.cycle()) + ' s)', act: null };
+        if (running && rOf(pos.x, pos.z) < FENCE) return { label: 'La giostra gira: aspetta che si fermi (' + Math.ceil(chairs.runFor - chairs.cycle()) + ' s)', act: null };
         const i = nearestFree(pos, peers);
         if (i >= 0)
           return {

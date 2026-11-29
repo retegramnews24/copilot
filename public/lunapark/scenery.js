@@ -96,7 +96,8 @@ export function makeScenery(scene, park, sunDir) {
     new THREE.MeshStandardMaterial({ color: '#1c1a22', roughness: 1 })
   );
   land.rotation.x = -Math.PI / 2;
-  land.position.set(0, -0.35, -91 + 2250);
+  // ben sotto il marciapiede della città (−0,363) e la sabbia (fino a −0,6): a −0,35 da lontano sfarfallava
+  land.position.set(0, -0.9, -91 + 2250);
   scene.add(land);
 
   // ---------- montagne: tre file attorno al lato di terra, sempre più chiare nella foschia ----------
@@ -229,7 +230,8 @@ export function makeScenery(scene, park, sunDir) {
     for (const side of [-1, 1]) {
       const sand = new THREE.Mesh(new THREE.PlaneGeometry(2200, 36), sandM);
       sand.rotation.x = -Math.PI / 2;
-      sand.position.set(side * (80 + 1100), -0.3, -78);
+      // da dove finisce la spiaggia del modello (x ±230), così non si sovrappone e non sfarfalla
+      sand.position.set(side * (230 + 1100), -0.3, -78);
       scene.add(sand);
     }
   }

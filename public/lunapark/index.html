@@ -8,7 +8,7 @@
 <!-- Lunapark (docs/lunapark.md): si apre in fondo al vialetto della sala giochi, con la Lobby 3D spenta
      (public/lobby3d/lunapark-door.js, app.js). Tappa 1: il parco da camminare, di sera, con gli amici. «Esci» chiede
      all'app di riaccendere la Lobby. -->
-<link rel="stylesheet" href="lunapark.css?v=f306301040">
+<link rel="stylesheet" href="lunapark.css?v=ea5866ec6d">
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
 <body>
@@ -22,6 +22,8 @@
   <button id="azione" type="button" hidden></button>
   <button id="azione2" type="button" hidden></button>
   <button id="vista" type="button" hidden>👁 Vista (V)</button>
+  <button id="salta" type="button" aria-label="Salta" hidden>⤒</button>
+  <button id="abbassati" type="button" aria-label="Abbassati (tieni premuto)" hidden>⬇️</button>
   <div id="levetta" hidden><i></i></div>
 </div>
 
@@ -30,6 +32,6 @@
 </div>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="main.js?v=302b5100a1"></script>
+<script type="module" src="main.js?v=79c041716c"></script>
 </body>
 </html>
