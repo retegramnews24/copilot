@@ -1,7 +1,8 @@
 // Lunapark, tappa 3: il calcinculo si usa davvero (docs/lunapark.md, «Calcinculo»).
 // All'ingresso (lato est, verso il viale): 1 gettone nella gettoniera, i cancelletti si aprono, si sale sulla pedana e
-// ci si siede su un seggiolino libero mentre la giostra è ferma. La giostra gira con l'orologio (rides.js): 30 s ferma,
-// poi parte, gira 90 s (50 a piena velocità) con l'ombrellone che ondeggia, rallenta e si ferma; a fine giro il gioco ti fa scendere.
+// ci si siede su un seggiolino libero mentre la giostra è ferma. Vuota sta ferma; 15 s dopo che si siede il primo
+// parte (rides.js), gira 90 s (50 a piena velocità) con l'ombrellone che ondeggia, rallenta e si ferma; a fine giro il
+// gioco ti fa scendere.
 // Si guarda solo dagli occhi. Gioco della coda (scelte del proprietario): «Slancio» dà una piccola spinta al tuo
 // seggiolino, «Spingi» dà una spinta grande al seggiolino occupato davanti a te; chi passa vicino alla coda e preme
 // «Afferra» la prende. Il premio (5 gettoni) c'è solo con almeno due persone sulla giostra, una volta per giro.
@@ -36,7 +37,21 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
   const qy = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const corpo = makeCorpo();
-  const cycleNo = () => Math.floor(Date.now() / 1000 / chairs.period);
+  // Il giro (scelta del proprietario): senza nessuno seduto la giostra sta ferma; chi si siede per primo fissa la
+  // partenza 15 s dopo e la manda nella posa (dep); tutti usano la più vecchia, così parte per tutti insieme.
+  const WAIT = 15;
+  const run = { dep: 0 };
+  function giro(peers) {
+    const now = Date.now();
+    const list = s.phase === 'seduto' && s.dep ? [s.dep] : [];
+    for (const c of peers.values())
+      if (c.goal?.ride === 'calcinculo' && c.goal.seat >= 0 && Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
+    let dep = 0;
+    for (const d of list) if (now < d + chairs.runFor * 1000 && (!dep || d < dep)) dep = d;
+    run.dep = dep;
+    chairs.setDep(dep);
+  }
+  const cycleNo = () => run.dep; // il giro di adesso (per la coda presa)
 
   const rOf = (x, z) => Math.hypot(x - C.x, z - C.z);
   const inGate = (x, z) => Math.abs(z - GATE.z) < 0.95 && x > GATE.x - 0.6 && x < GATE.x + 0.3;
@@ -124,7 +139,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
     action(pos, peers) {
       const running = chairs.running();
       if (s.phase === 'seduto') {
-        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.ceil(chairs.period - chairs.cycle()) + ' s', act: null };
+        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.max(0, Math.ceil((run.dep - Date.now()) / 1000)) + ' s', act: null };
         const hand = seatWorld(s.seat, HAND);
         const free = s.codaTaken !== cycleNo();
         if (free && hand.distanceTo(pompon) < 4) return { label: 'Afferra la coda!', act: () => (s.grabUntil = performance.now() + 500) };
@@ -156,6 +171,8 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
             act: () => {
               s.phase = 'seduto';
               s.seat = i;
+              // si parte con chi aspetta già, altrimenti tra 15 s
+              s.dep = run.dep > Date.now() ? run.dep : Date.now() + WAIT * 1000;
               s.started = false;
               s.camSet = false;
             }
@@ -221,6 +238,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
         const toC = new THREE.Vector3(C.x - p.x, 0, C.z - p.z).normalize();
         s.phase = 'sceso';
         s.seat = -1;
+        s.dep = 0;
         me.root.visible = true;
         me.root.quaternion.identity();
         pos.set(p.x + toC.x * 0.9, 0.4, p.z + toC.z * 0.9);
@@ -241,9 +259,12 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
     pose() {
       if (s.phase === 'pagato') return { ride: 'calcinculo', cab: -1 };
       if (s.phase !== 'seduto') return {};
-      return { ride: 'calcinculo', cab: 0, seat: s.seat, sp: s.pushN, spT: s.pushT, ...(s.codaTaken === cycleNo() ? { cd: s.codaTaken } : {}) };
+      return { ride: 'calcinculo', cab: 0, seat: s.seat, dep: s.dep, sp: s.pushN, spT: s.pushT, ...(cycleNo() && s.codaTaken === cycleNo() ? { cd: s.codaTaken } : {}) };
     },
     update(t, dt, pos, peers) {
+      giro(peers);
+      // in attesa: se un amico si è seduto prima, si parte con lui
+      if (s.phase === 'seduto' && run.dep && run.dep < s.dep && Date.now() < s.dep) s.dep = run.dep;
       // chi è seduto dove: un seggiolino con una persona pesa di più e oscilla diversamente (rides.js)
       for (const k of chairs.seats) k.occ = false;
       if (s.phase === 'seduto' && chairs.seats[s.seat]) chairs.seats[s.seat].occ = true;

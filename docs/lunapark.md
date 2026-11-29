@@ -83,7 +83,8 @@ sono accesi); sul telefono levetta e i tasti Salta e Abbassati; gli amici ti ved
 sul vialetto, e non si attraversano chioschi, bancarelle, pedane e ingressi delle giostre; ruota che gira (un giro in 5
 minuti, cabine dritte che dondolano un poco), calcinculo che parte, gira con l'ombrellone che ondeggia e si ferma (i
 seggiolini volano verso fuori con l'angolo giusto del pendolo conico), treno delle montagne russe (dalla tappa 4 sta
-fermo in stazione finché qualcuno non sale), paperelle che girano, bersagli che scorrono,
+fermo in stazione finché qualcuno non sale; dal 29 novembre sera gira sempre, vedi «Montagne russe»), paperelle che
+girano, bersagli che scorrono,
 schiuma del mare, LED di ruota, montagne, calcinculo, autoscontri, arco e festoni con i loro giochi di colore, brezza
 su erba, cespugli, chiome e bandiere (mappa `vento`). Amici: la pagina manda la sua posizione all'app
 (`lunapark-pose`, nella presenza come `station: 'lunapark'`, `worker.js`) e riceve chi c'è (`lunapark-peers`): gli
@@ -133,8 +134,12 @@ Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
   l'altro, **bassi** (guadagno 0,22), dagli altoparlanti del calcinculo e degli autoscontri, ognuno col suo ordine;
   calano con la distanza. Si caricano dopo mare e vento.
 - **Passi e atterraggio**: sintetici come nella Lobby (in `main.js`).
-Da fare: catena e rombo delle montagne russe, ruota, autoscontri (nessun file CC0 sicuro trovato: si possono fare
-sintetici), brusio di gente.
+- **Montagne russe** (richiesta del proprietario, 29 novembre; sintetici in `montagne.js`, ognuno dal suo vagone):
+  rombo delle ruote che sale di tono e volume con la velocità ed è più forte nelle curve strette; «clac» dei denti
+  della catena ogni 25 cm sulle due salite, col ronzio del motore in cima alla prima; soffio delle pinze magnetiche
+  quando frenano; sbuffo dei freni ad aria alla fermata in stazione; colpo delle barre quando si chiudono e si aprono.
+  Volumi bassi, da sentire e regolare.
+Da fare: ruota, brusio di gente.
 
 ## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)
 
@@ -230,7 +235,10 @@ fianchi della spina (746, uv `lucina` come la ruota). Stazione con banchina alta
 di luce sul bordo, scala sul lato ovest con l'ingresso (colonnine, gettoniera, cancelletti) girato verso il viale.
 
 **Nel gioco (tappa 4), scelte del proprietario (29 novembre):** durante la corsa si guarda **solo dagli occhi**; quando
-nessuno è sul treno, il treno sta **fermo in stazione** (parte 15 s dopo che si siede il primo).
+nessuno è sul treno, il treno sta **fermo in stazione** (parte 15 s dopo che si siede il primo). **Cambiato la sera
+stessa** (scelta del proprietario: «la ruota e le montagne russe sono le uniche che vanno sempre anche vuote»): il
+treno **gira sempre**, anche vuoto, a orario fisso con l'orologio (tutti lo vedono uguale): corsa, 30 s in stazione,
+di nuovo via; chi si siede parte con la corsa dopo (al massimo 30 s di attesa).
 
 **Tappa 4 fatta** (non in un commit; provata nell'anteprima): `public/lunapark/montagne.js` (posti, barre,
 cancelletti, vista) e `montagne-fisica.js` (solo conti, si prova anche con node). Gettone alla gettoniera
@@ -322,8 +330,10 @@ cancelletti sul lato est, verso il viale.
 - **Entrare**: «Metti 1 gettone · Autoscontri» alla gettoniera (x -11,6, z 26,25), i cancelletti si aprono, si va
   sulla passerella tra cancelletti e corrimano; a corrente staccata «Sali sulla macchinina» mette al volante della
   macchinina libera più vicina (le libere restano al loro posto, ferme).
-- **Giro con l'orologio** (tutti uguale): 180 s di corrente, poi 30 s staccata per salire e scendere; campanello
-  quando si attacca e si stacca. A fine giro: classifica nell'avviso, 5 gettoni (`luna-autoscontri`) a chi ha più
+- **Giro solo con qualcuno in pista** (scelta del proprietario, 29 novembre: le giostre vuote non girano, tranne ruota
+  e montagne russe): senza nessuno la corrente è staccata; chi sale per primo fissa la partenza 15 s dopo (`dep` nella
+  posa, tutti usano la più vecchia), chi sale in quei 15 s parte con lui; poi 180 s di corrente. Campanello quando si
+  attacca e si stacca. A fine giro: classifica nell'avviso, 5 gettoni (`luna-autoscontri`) a chi ha più
   punti se in pista erano almeno in due (a pari punti vince chi ha l'id più basso), poi si scende sulla passerella.
 - **Guida**: W/S o la levetta avanti e indietro gas e retromarcia (80% indietro), A/D sterzo (la ruota motrice gira
   fino a 80°, il volante gira con lei attorno al piantone). Vista dagli occhi dal posto di guida, V per vedersi da
@@ -415,9 +425,11 @@ alto; il premio della coda (5 gettoni) vale **solo con almeno due persone** sull
 
 **Tappa 3 fatta** (non in un commit; provata nell'anteprima `lunapark/index.html?prova`): `public/lunapark/calcinculo.js`.
 All'ingresso (est) «Metti 1 gettone · Calcinculo» (`luna-calcinculo`), i cancelletti si aprono; a giostra ferma ci si
-avvicina a un seggiolino libero e «Siediti sul seggiolino». La giostra segue l'orologio (tutti la vedono uguale): ogni
-120 s parte (20 s), gira a pieno 50 s, rallenta (20 s) e sta ferma 30 s (giro dimezzato da 180 a 90 s, richiesta
-del proprietario); a fine giro il gioco ti fa scendere accanto
+avvicina a un seggiolino libero e «Siediti sul seggiolino». **Vuota sta ferma** (scelta del proprietario, 29 novembre
+sera); chi si siede per primo fissa la partenza 15 s dopo (`dep` nella posa, tutti usano la più vecchia, chi si siede
+in quei 15 s parte con lui): parte (20 s), gira a pieno circa 50 s, rallenta (20 s) e si ferma (giro dimezzato da 180 a
+90 s, richiesta del proprietario). Il tratto a pieno è tarato perché l'ombrellone faccia 10 giri esatti: si ferma sempre
+nello stesso punto (`rides.js`). A fine giro il gioco ti fa scendere accanto
 al seggiolino. In giro: «Slancio» (E) e, se davanti a te c'è un seggiolino occupato, «Spingi» (F); vicino alla coda
 «Afferra la coda!»: chi la prende vince 5 gettoni (in due o più), una volta per giro, e la coda sparisce fino al giro
 dopo (gli altri lo vedono: `cd` nella posa; le spinte con `sp`/`spT`). Ritocchi chiesti dal proprietario: **giostra

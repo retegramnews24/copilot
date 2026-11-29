@@ -97,7 +97,13 @@ vialetti dritti fino ai cancelletti di calcinculo e autoscontri; autoscontri al 
 tutte sul lato dell'ingresso, volante che gira attorno al piantone, avviso «Giro in corso · si sale tra …»; mare molto
 più basso; nel parco anche colpo, parata e testa che segue lo sguardo, vista da fuori che guarda in alto; tolta la
 riga dei comandi. Prove leggere passate, parco caricato nell'anteprima senza errori; da provare giocando (guida più
-veloce, colpi tra amici, vista in alto).
+veloce, colpi tra amici, vista in alto). Su staging (commit 0a80dc3). Dopo, non in un commit: **suoni delle montagne
+russe** sintetici (rombo, catena, pinze, freni, barre; `montagne.js`), provati con un contesto audio finto e un treno
+in corsa; da ascoltare. Tasto «Vista» spostato in basso a destra, sopra i tasti tondi (in alto lo coprivano i tasti
+di Telegram). **Giostre vuote** (scelta del proprietario): calcinculo e autoscontri fermi senza nessuno, partono 15 s
+dopo che sale il primo (`dep` nella posa); ruota e montagne russe girano sempre (il treno vuoto parte a orario fisso,
+30 s in stazione). Provato nell'anteprima: calcinculo seduto da solo (parte dopo 15 s, si ferma al punto di partenza),
+autoscontri (corrente dopo 15 s, giro di 3 minuti), treno vuoto che parte da solo; da provare in due.
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a

@@ -45,9 +45,11 @@ const AX1 = -16;
 const AZ0 = 18;
 const AZ1 = 42;
 const CAR_Y = 0.3;
-// giro: 180 s di corrente, poi 30 s staccata per salire e scendere (con l'orologio: tutti lo vedono uguale)
+// giro: 180 s di corrente. Senza nessuno in pista la corrente è staccata (scelta del proprietario: le giostre vuote
+// non girano, tranne ruota e montagne russe); chi sale per primo fissa l'ora della partenza, 15 s dopo, e la manda
+// nella posa (dep): tutti usano la più vecchia, così la corrente si attacca per tutti insieme.
 const RUN = 180;
-const PERIOD = RUN + 30;
+const WAIT = 15;
 const GATE = { x: -11.8, z: 25 };
 const SLOT = { x: -10.9, z: 26.25 };
 const EXIT = { x: -13.1, z: 25 };
@@ -58,9 +60,6 @@ const EYE = new THREE.Vector3(-0.3, 1.35, -0.63);
 const POLE_TIP = new THREE.Vector3(0, 3.95, -0.96);
 const POINTS = { dietro: 3, fianco: 2, davanti: 1 };
 
-const cycle = () => (Date.now() / 1000) % PERIOD;
-const powered = () => cycle() < RUN;
-const rideNo = () => Math.floor(Date.now() / 1000 / PERIOD);
 
 export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }) {
   const cars = [];
@@ -101,6 +100,19 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     return m;
   };
   const riders = peers => (s.phase === 'guida' ? 1 : 0) + [...takenBy(peers).keys()].length;
+  // il giro di adesso: la partenza più vecchia tra la tua e quella degli amici in pista (quelle finite non contano)
+  const run = { dep: 0, on: false };
+  function giro(peers) {
+    const now = Date.now();
+    let dep = 0;
+    const list = s.phase === 'guida' && s.dep ? [s.dep] : [];
+    for (const c of takenBy(peers).values()) if (Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
+    for (const d of list) if (now < d + RUN * 1000 && (!dep || d < dep)) dep = d;
+    run.dep = dep;
+    run.on = !!dep && now >= dep && now < dep + RUN * 1000;
+    return run;
+  }
+  const powered = () => run.on;
 
   // ---------- suoni (sintetici, come i passi: niente file) ----------
   let noise = null;
@@ -449,7 +461,9 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     },
     action(pos, peers) {
       const on = powered();
-      const left = Math.ceil(on ? RUN - cycle() : PERIOD - cycle());
+      const now = Date.now();
+      // in corsa: quanto manca alla fine; in attesa: quanto manca alla corrente
+      const left = Math.max(0, Math.ceil(on ? (run.dep + RUN * 1000 - now) / 1000 : (run.dep - now) / 1000));
       const mm = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
       if (s.phase === 'guida') {
         if (!on) return { label: 'Punti ' + s.pt + ' · la corrente si attacca tra ' + left + ' s', act: null };
@@ -475,7 +489,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
           act: () => {
             s.phase = 'guida';
             s.car = i;
-            s.ride = rideNo();
+            // si parte con chi aspetta già, altrimenti tra 15 s
+            s.dep = run.dep > Date.now() ? run.dep : Date.now() + WAIT * 1000;
             s.pt = 0;
             s.camSet = false;
             s.lastHit.clear();
@@ -545,6 +560,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
         motorSound(0, 0);
         s.phase = 'sceso';
         s.car = -1;
+        s.dep = 0;
         s.started = false;
         mePerson.root.visible = true;
         mePerson.root.quaternion.identity();
@@ -585,9 +601,12 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     pose() {
       if (s.phase === 'pagato') return { ride: 'autoscontri', cab: -1 };
       if (s.phase !== 'guida') return {};
-      return { ride: 'autoscontri', cab: s.car, seat: 0, cy: Math.round(me.th * 100) / 100, vx: Math.round(me.vx * 20) / 20, vz: Math.round(me.vz * 20) / 20, pt: s.pt };
+      return { ride: 'autoscontri', cab: s.car, seat: 0, dep: s.dep, cy: Math.round(me.th * 100) / 100, vx: Math.round(me.vx * 20) / 20, vz: Math.round(me.vz * 20) / 20, pt: s.pt };
     },
     update(t, dt, pos, peers) {
+      giro(peers);
+      // in attesa: se un amico è salito prima, si parte con lui
+      if (s.phase === 'guida' && run.dep && run.dep < s.dep && Date.now() < s.dep) s.dep = run.dep;
       // le macchinine libere tornano al loro posto; quelle degli amici le mette placePeer
       const used = takenBy(peers);
       cars.forEach((c, i) => {

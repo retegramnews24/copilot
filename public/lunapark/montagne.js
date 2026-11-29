@@ -1,9 +1,9 @@
 // Lunapark, tappa 4: le montagne russe si usano davvero (docs/lunapark.md, «Montagne russe»).
 // All'ingresso (lato ovest, verso il viale): 1 gettone nella gettoniera, i cancelletti si aprono, si sale la scala
-// sulla banchina e ci si siede in un posto libero del treno (2 vagoni da 4 posti, 2 file da 2). Il treno parte 15 s
-// dopo che si siede il primo (la partenza è un'ora, nella posa di chi è seduto: tutti usano la più vecchia, così
-// partono insieme); le barre scendono sulle spalle 4 s prima. Si guarda solo dagli occhi. A fine corsa le barre si
-// alzano e il gioco ti fa scendere sulla banchina. Senza nessuno, il treno sta fermo in stazione.
+// sulla banchina e ci si siede in un posto libero del treno (2 vagoni da 4 posti, 2 file da 2). Il treno gira sempre,
+// anche vuoto, a orario fisso con l'orologio (tutti lo vedono uguale): corsa, poi 30 s in stazione; chi si siede parte
+// con la corsa dopo. Le barre scendono sulle spalle 4 s prima. Si guarda solo dagli occhi. A fine corsa le barre si
+// alzano e il gioco ti fa scendere sulla banchina.
 // La corsa la calcola montagne-fisica.js (energia, attrito, aria, catena, freni); qui si mette il treno sul binario,
 // si sente la corsa nel corpo (la testa si sposta con le forze vere) e si gestiscono posti, barre e cancelletti.
 // Misure dal modello (three: x, y, z; il treno parte verso -z): primo vagone in stazione a (40, 0,91, 29,75), il
@@ -18,7 +18,6 @@ const GATE = { x: 33.2, z: 30 };
 const SLOT = { x: 32.3, z: 28.75 }; // dove si sta per mettere il gettone
 const PLAT = { x0: 35.8, x1: 39.05, z0: 22.3, z1: 49.7, y: 1.33 };
 const STAIR = { x0: 34.2, x1: 35.8, z0: 28.6, z1: 31.4 };
-const WAIT = 15; // secondi tra il primo che si siede e la partenza
 const BARS = 4; // le barre scendono 4 s prima della partenza
 const ARRIVE = 2.5; // dopo la fermata le barre si alzano in 2,5 s, poi si scende
 const BAR_OPEN = -1.75; // barra alzata: girata all'indietro e in su attorno alla cerniera
@@ -30,7 +29,7 @@ for (let c = 0; c < 2; c++)
 const HIP_Y = 0.89 + 0.08 - 0.66; // il personaggio seduto: piedi del gruppo sotto il cuscino (come alla ruota)
 const EYE_Y = 0.89 + 0.71;
 
-export function makeMontagne({ park, path, pay, notice }) {
+export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
   const cars = [park.getObjectByName('montagne_vagone_1'), park.getObjectByName('montagne_vagone_2')];
   if (!cars[0] || !cars[1] || !path?.punti?.length) return null;
   const track = makeTrack(path.punti);
@@ -66,6 +65,10 @@ export function makeMontagne({ park, path, pay, notice }) {
     f: [new THREE.Vector3(0, G, 0), new THREE.Vector3(0, G, 0)]
   };
   const frozen = new Map(); // partenza → corsa (non cambia più dopo il via)
+  // suoni (in fondo al file): sorgenti create al primo suono, barre e fermata per i colpi
+  let snd = null;
+  let lastBar = 0;
+  let stopped = true;
   const rideMs = sim => (sim.duration + ARRIVE) * 1000;
 
   // ---------- il treno sul binario ----------
@@ -114,21 +117,16 @@ export function makeMontagne({ park, path, pay, notice }) {
     for (const c of seatedPeers(peers)) r[SEATS[c.goal.seat].car]++;
     return r;
   };
-  // la partenza in corso (treno fuori) e quella in attesa (treno in stazione col conto alla rovescia): sempre la più
-  // vecchia, tra la tua e quelle degli amici seduti
+  // Il treno gira sempre, anche vuoto (scelta del proprietario: ruota e montagne russe vanno sempre): parte a orario
+  // fisso con l'orologio, ogni PERIOD secondi, così tutti lo vedono uguale; tra una corsa e l'altra sta STOP secondi
+  // in stazione e chi si siede parte con la corsa dopo. La partenza in corso (treno fuori) e quella in attesa (treno
+  // in stazione col conto alla rovescia) vengono da lì.
+  const STOP = 30;
+  const PERIOD = Math.ceil(Math.max(simFor([0, 0]).duration, simFor([4, 4]).duration) + ARRIVE) + STOP;
   function departures(peers, now) {
-    const list = [];
-    if (s.phase === 'seduto' && s.dep) list.push(s.dep);
-    for (const c of seatedPeers(peers))
-      if (Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
-    let running = 0;
-    let pending = 0;
-    for (const d of list.sort((a, b) => a - b)) {
-      const sim = frozen.get(d) || train.sim;
-      if (d <= now && now < d + rideMs(sim) && !running) running = d;
-      if (d > now && !pending) pending = d;
-    }
-    return { running, pending };
+    const d0 = Math.floor(now / 1000 / PERIOD) * PERIOD * 1000;
+    const running = now < d0 + rideMs(frozen.get(d0) || train.sim) ? d0 : 0;
+    return { running, pending: d0 + PERIOD * 1000 };
   }
   const taken = peers => new Set(seatedPeers(peers).map(c => c.goal.seat));
   function nearestFree(pos, peers) {
@@ -218,11 +216,10 @@ export function makeMontagne({ park, path, pay, notice }) {
           act: () => {
             s.phase = 'seduto';
             s.seat = i;
-            s.dep = pending || Date.now() + WAIT * 1000;
+            s.dep = pending;
             s.camSet = false;
             head.p.set(0, 0, 0);
             head.v.set(0, 0, 0);
-            if (!pending) notice?.('Il treno parte tra ' + WAIT + ' s: chi arriva in tempo sale');
           }
         };
       }
@@ -318,7 +315,7 @@ export function makeMontagne({ park, path, pay, notice }) {
       if (s.phase === 'seduto' && pending && pending < s.dep && now < s.dep) s.dep = pending;
       // la corsa: prima del via si ricalcola con chi c'è; al via si fissa
       if (!running) train.sim = simFor(riders(peers));
-      if (running && !frozen.has(running)) frozen.set(running, train.sim);
+      if (running && !frozen.has(running)) frozen.set(running, simFor(riders(peers)));
       for (const k of frozen.keys()) if (k < now - 10 * 60 * 1000) frozen.delete(k);
       const sim = running ? frozen.get(running) : train.sim;
       const p = running ? sim.at((now - running) / 1000) : { d: 0, v: 0, a: 0 };
@@ -357,6 +354,165 @@ export function makeMontagne({ park, path, pay, notice }) {
       if (gates[0]) gates[0].rotation.y = gateRot[0] + ge * (Math.PI / 2);
       if (gates[1]) gates[1].rotation.y = gateRot[1] - ge * (Math.PI / 2);
       slot?.update(t, s.phase === 'pagato', false);
+      suoni(dt);
     }
   };
+
+  // ---------- suoni (sintetici: nessun file CC0 sicuro; richiesta del proprietario) ----------
+  // Ogni vagone è una sorgente che si muove con lui (cala con la distanza, l'ascoltatore lo mette suoni.js):
+  // - rombo delle ruote sul binario: rumore filtrato che sale di tono e di volume con la velocità, più forte nelle
+  //   curve strette (ruote laterali che premono sulla rotaia);
+  // - catena della salita: il «clac» dei denti anti-ritorno ogni 25 cm e il ronzio del motore della catena;
+  // - pinze magnetiche: un soffio che sale quando frenano; in stazione lo sbuffo dei freni ad aria alla fermata;
+  // - barre di sicurezza: un colpo quando si chiudono e quando si aprono.
+  function ctx() {
+    const a = audio?.();
+    return a?.state === 'running' && soundOk?.() ? a : null;
+  }
+  function noiseBuf(a) {
+    const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+    const d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) {
+      // rumore un po' scuro (marrone), più simile al rotolare dell'acciaio
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      d[i] = last * 3.5 + (Math.random() * 2 - 1) * 0.15;
+    }
+    return b;
+  }
+  function panner(a) {
+    const p = a.createPanner();
+    p.panningModel = 'equalpower';
+    p.distanceModel = 'inverse';
+    p.refDistance = 6;
+    p.rolloffFactor = 1.2;
+    p.connect(a.destination);
+    return p;
+  }
+  function setup(a) {
+    const buf = noiseBuf(a);
+    snd = {
+      a,
+      buf,
+      cars: [0, 1].map(() => {
+        const p = panner(a);
+        const src = a.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 200;
+        const g = a.createGain();
+        g.gain.value = 0;
+        src.connect(lp).connect(g).connect(p);
+        src.start(0, Math.random() * 2);
+        // soffio delle pinze magnetiche
+        const hs = a.createBufferSource();
+        hs.buffer = buf;
+        hs.loop = true;
+        const hp = a.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.value = 1400;
+        hp.Q.value = 0.7;
+        const hg = a.createGain();
+        hg.gain.value = 0;
+        hs.connect(hp).connect(hg).connect(p);
+        hs.start(0, Math.random() * 2);
+        return { p, lp, g, hg, tick: 0 };
+      }),
+      // motore della catena, in cima alla salita
+      motor: (() => {
+        const top = track.pos(s0 + zones.chainB);
+        const p = panner(a);
+        p.positionX.value = top[0];
+        p.positionY.value = top[1];
+        p.positionZ.value = top[2];
+        const o = a.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = 48;
+        const f = a.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 260;
+        const g = a.createGain();
+        g.gain.value = 0;
+        o.connect(f).connect(g).connect(p);
+        o.start();
+        return { g };
+      })()
+    };
+  }
+  // un colpo breve (rumore filtrato) nel punto p
+  function hit(out, freq, q, decay, lvl, delay = 0) {
+    const a = snd.a;
+    const t0 = a.currentTime + delay;
+    const src = a.createBufferSource();
+    src.buffer = snd.buf;
+    const f = a.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = freq;
+    f.Q.value = q;
+    const g = a.createGain();
+    g.gain.setValueAtTime(lvl, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+    src.connect(f).connect(g).connect(out);
+    src.start(t0, Math.random());
+    src.stop(t0 + decay + 0.05);
+  }
+  function onChain(d) {
+    return (zones.chains || [[zones.chainA, zones.chainB]]).some(([a, b]) => d >= a && d <= b);
+  }
+  function suoni(dt) {
+    const a = ctx();
+    if (!a) {
+      if (snd) for (const c of snd.cars) c.g.gain.value = c.hg.gain.value = 0;
+      if (snd) snd.motor.g.gain.value = 0;
+      return;
+    }
+    if (!snd || snd.a !== a) setup(a);
+    const now = a.currentTime;
+    const v = Math.abs(train.v);
+    let chainOn = false;
+    for (let i = 0; i < 2; i++) {
+      const c = snd.cars[i];
+      const p = cars[i].position;
+      c.p.positionX.setTargetAtTime(p.x, now, 0.03);
+      c.p.positionY.setTargetAtTime(p.y, now, 0.03);
+      c.p.positionZ.setTargetAtTime(p.z, now, 0.03);
+      const d = train.d - (i ? GAP : 0);
+      const sT = s0 + d;
+      const k = Math.hypot(...track.curv(sT));
+      // rombo: sale col quadrato della velocità fino a ~25 m/s, di più nelle curve strette
+      const roar = Math.min(1, (v / 22) ** 1.4) * (1 + Math.min(1.2, k * 6));
+      c.g.gain.setTargetAtTime(0.28 * Math.min(1.6, roar), now, 0.08);
+      c.lp.frequency.setTargetAtTime(140 + v * 38 + k * 900, now, 0.08);
+      // pinze magnetiche: soffio quando frenano davvero
+      const braking = train.dep && d >= zones.brakeA && d <= zones.brakeB && train.a < -1;
+      c.hg.gain.setTargetAtTime(braking ? Math.min(0.25, -train.a * 0.05) : 0, now, 0.1);
+      // catena: un «clac» ogni 25 cm percorsi sui denti
+      if (train.dep && v > 0.2 && onChain(d)) {
+        chainOn = true;
+        c.tick += v * dt;
+        if (c.tick > 0.25) {
+          c.tick -= 0.25;
+          hit(c.p, 2200, 3, 0.05, 0.3);
+          hit(c.p, 700, 2, 0.08, 0.2);
+        }
+      }
+    }
+    snd.motor.g.gain.setTargetAtTime(chainOn ? 0.12 : 0, now, 0.4);
+    // barre: un colpo quando arrivano giù o tornano su
+    const b = train.bar;
+    if ((lastBar < 0.98 && b >= 0.98) || (lastBar > 0.02 && b <= 0.02)) {
+      hit(snd.cars[0].p, 500, 1.5, 0.12, 0.6);
+      hit(snd.cars[1].p, 500, 1.5, 0.12, 0.6, 0.06);
+    }
+    lastBar = b;
+    // stazione: sbuffo dei freni ad aria quando il treno si ferma alla fine della corsa
+    const fermo = !train.dep || v < 0.05;
+    if (fermo && !stopped && train.dep) {
+      hit(snd.cars[0].p, 3200, 0.6, 0.9, 0.35);
+      hit(snd.cars[1].p, 2800, 0.6, 0.9, 0.3, 0.05);
+    }
+    stopped = fermo;
+  }
 }

@@ -83,9 +83,11 @@ body {
   background: rgba(20, 12, 40, 0.75);
   color: #ffd27a;
 }
+/* in basso a destra, sopra i tasti tondi: in alto a destra lo coprivano i tasti di Telegram (segnalato dal
+   proprietario: sulle giostre non si riusciva a premerlo) */
 #vista {
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
-  right: 10px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 184px);
+  right: 24px;
   padding: 8px 12px;
   background: rgba(20, 12, 40, 0.8);
   color: #fff;

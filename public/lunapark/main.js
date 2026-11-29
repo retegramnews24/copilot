@@ -5,13 +5,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=45c8958d88';
-import { makeCalcinculo } from './calcinculo.js?v=94b176296a';
+import { makeRuota } from './ruota.js?v=20e8ee7746';
+import { makeCalcinculo } from './calcinculo.js?v=5b7a47db65';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=25e4aa059a';
-import { makeMontagne } from './montagne.js?v=33bd4350dd';
+import { makeAutoscontri } from './autoscontri.js?v=f9daa7e8d3';
+import { makeMontagne } from './montagne.js?v=f77a67fb9f';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
-import { makeRides } from './rides.js?v=279e4ddff0';
+import { makeRides } from './rides.js?v=a0b9932a65';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
@@ -245,7 +245,7 @@ function setupPark(near, far, path) {
   luci = makeLuci(scene, park, walkable);
   ruota = makeRuota({ park, wheel: rides.wheel, pay, notice });
   calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice });
-  montagne = makeMontagne({ park, path, pay, notice });
+  montagne = makeMontagne({ park, path, pay, notice, audio: () => audio, soundOk: soundAllowed });
   autoscontri = makeAutoscontri({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed, myId: () => meInfo.id });
   giostre = [ruota, calcinculo, montagne, autoscontri].filter(Boolean);
 }
