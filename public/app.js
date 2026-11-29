@@ -6,7 +6,7 @@ import {campaignInfo} from './golf/courses.js?v=d38be2cad9';
 import {readAppearance} from './appearance.js?v=784dba932c';
 import './avatar-figure.js?v=723b251202';
 import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=090a6bea86';
-import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=af1bf21f7d';
+import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=dfe4400332';
 import {installSwipe} from './swipe.js?v=1e6e396f97';
 import {initWindowMode} from './window-mode.js?v=4861da0434';
 import {pref,setPref,read,save} from './prefs.js?v=bd123656a4';
@@ -110,7 +110,7 @@ async function makeLobby3D(){
  }
 }
 async function buildLobby3D(){
- if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=2f2e79594b');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
+ if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=36adf69b31');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
  if(lobbyWS?.readyState!==1)return false;
  lobbyWS.send(JSON.stringify({type:'club-radio',station}));return true;
 }),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>walletState,walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
@@ -158,7 +158,7 @@ function enterLunapark(){
  frame.onload=()=>{if(lunaOpen){status.hidden=true;frame.hidden=false;frame.contentWindow?.postMessage({type:'lunapark-me',id:identity?.id,colors:lunaLook},location.origin)}};
  frame.src='/lunapark/index.html';
  clearInterval(lunaPeers);
- lunaPeers=setInterval(()=>{if(lunaOpen)$('zona-frame').contentWindow?.postMessage({type:'lunapark-peers',peers:(onlineUsers||[]).map(u=>({id:u.id,name:u.name,pose:u.clubPose}))},location.origin)},500);
+ lunaPeers=setInterval(()=>{if(lunaOpen)$('zona-frame').contentWindow?.postMessage({type:'lunapark-peers',gettoni:walletState?.gettoni|0,peers:(onlineUsers||[]).map(u=>({id:u.id,name:u.name,pose:u.clubPose}))},location.origin)},500);
 }
 async function leaveLunapark(){
  if(!lunaOpen)return;lunaOpen=false;lunaPose=null;clearInterval(lunaPeers);
@@ -175,6 +175,12 @@ addEventListener('message',e=>{
  if(e.origin!==location.origin||!lunaOpen||e.source!==$('zona-frame').contentWindow)return;
  if(e.data?.type==='lunapark-exit')leaveLunapark();
  if(e.data?.type==='lunapark-pose'&&e.data.pose){lunaPose={...e.data.pose,station:'lunapark',...lunaLook};sendPresence()}
+ // giostre: 1 gettone alla gettoniera (come i giochi a gettone della Lobby); la risposta dice se è passato
+ if(e.data?.type==='lunapark-pay'){
+  const game=String(e.data.game||''),ok=COIN_GAMES.includes(game)&&(walletState?.gettoni|0)>0;
+  if(ok){setWallet({...walletState,gettoni:walletState.gettoni-1});lobbyLink.send({type:'wallet-play',game},()=>false)}
+  e.source.postMessage({type:'lunapark-paid',id:e.data.id,ok,gettoni:walletState?.gettoni|0,why:ok?'':Number.isInteger(walletState?.btn)?INSERT_COIN:'Saldo in arrivo… riprova tra un attimo'},location.origin);
+ }
 });
 async function openLobby3D(){
  try{localStorage.setItem(LOBBY3D_KEY,'1')}catch{}

@@ -915,7 +915,23 @@ export class Room extends DurableObject {
                 ? {
                     x: Math.round(Math.max(-200, Math.min(200, pose.x)) * 20) / 20,
                     z: Math.round(Math.max(-200, Math.min(200, pose.z)) * 20) / 20,
-                    yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0
+                    yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0,
+                    // su una giostra: quale (ride), in che cabina (cab, -1 = pagato e in fila), dove dentro la
+                    // cabina (cx, cz) e su che posto (seat, -1 = in piedi)
+                    ...(typeof pose.ride === 'string' && /^[a-z]{1,16}$/.test(pose.ride)
+                      ? {
+                          ride: pose.ride,
+                          cab: Number.isInteger(pose.cab) && pose.cab >= -1 && pose.cab < 64 ? pose.cab : -1,
+                          cx: Number.isFinite(pose.cx)
+                            ? Math.round(Math.max(-5, Math.min(5, pose.cx)) * 50) / 50
+                            : 0,
+                          cz: Number.isFinite(pose.cz)
+                            ? Math.round(Math.max(-5, Math.min(5, pose.cz)) * 50) / 50
+                            : 0,
+                          seat:
+                            Number.isInteger(pose.seat) && pose.seat >= -1 && pose.seat < 16 ? pose.seat : -1
+                        }
+                      : {})
                   }
                 : {}),
               // seduti: altezza del posto e dove guarda la testa

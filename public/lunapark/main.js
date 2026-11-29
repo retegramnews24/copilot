@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRides } from './rides.js?v=882d47eb70';
+import { makeRuota } from './ruota.js?v=c993f5f879';
+import { makeRides } from './rides.js?v=f494b79981';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, setLook, SPEED } from '../lobby3d/character.js?v=a5078a2ed5';
 
@@ -122,6 +123,15 @@ function person(look = {}) {
     look: l => setLook(ch, pick(l)),
     walk(speed, dt) {
       animateCharacter(ch, speed < 0.15 ? 0 : Math.min(speed, SPEED * 1.8), dt, t);
+    },
+    // seduto: cosce avanti, ginocchia piegate ad angolo retto, mani sulle gambe (come al cinema della Lobby)
+    sit() {
+      ch.root.position.y = 0;
+      for (const leg of ch.legs) leg.rotation.set(Math.PI / 2, 0, 0);
+      for (const knee of ch.knees) knee.rotation.set(-Math.PI / 2, 0, 0);
+      for (const arm of ch.arms) arm.rotation.set(0.3, 0, 0);
+      for (const elbow of ch.elbows) elbow.rotation.set(0.85, 0, 0);
+      if (ch.torso) ch.torso.rotation.set(0, 0, 0);
     }
   };
 }
@@ -130,6 +140,7 @@ const pick = l => Object.fromEntries(['shirt', 'shorts', 'accent', 'hair', 'skin
 // ---------- il parco ----------
 let park = null;
 let rides = null;
+let ruota = null;
 const walkable = [];
 const blocks = [];
 const lods = [];
@@ -169,7 +180,8 @@ function setupPark(near, far, path) {
     const o = park.getObjectByName(n);
     if (o) walkable.push(o);
   }
-  const solidNames = /^(chiosco_|gioco_(lancio_anelli|pesca_paperelle|pugno_forte|tiro_a_segno)$|autoscontri_pista$|calcinculo_base$|calcinculo_palo$|ruota_ferma$|montagne_stazione$|viali_fontana$|(ruota|montagne|autoscontri|calcinculo)_ingresso$)/;
+  // la ruota la gestisce ruota.js (fila, cancelletti, scala e pedana)
+  const solidNames = /^(chiosco_|gioco_(lancio_anelli|pesca_paperelle|pugno_forte|tiro_a_segno)$|autoscontri_pista$|calcinculo_base$|calcinculo_palo$|montagne_stazione$|viali_fontana$|(montagne|autoscontri|calcinculo)_ingresso$)/;
   const bb = new THREE.Box3();
   for (const o of park.children) {
     if (!solidNames.test(o.name)) continue;
@@ -177,7 +189,47 @@ function setupPark(near, far, path) {
     blocks.push({ x0: bb.min.x - 0.25, x1: bb.max.x + 0.25, z0: bb.min.z - 0.25, z1: bb.max.z + 0.25, name: o.name });
   }
   rides = makeRides(park, path);
+  ruota = makeRuota({ park, wheel: rides.wheel, pay, notice });
 }
+
+// ---------- gettoni: si paga attraverso l'app (app.js, lunapark-pay); nell'anteprima da sola è gratis ----------
+let gettoni = null;
+const paying = new Map();
+let payN = 0;
+function pay(game) {
+  if (parent === window || new URLSearchParams(location.search).has('prova')) return Promise.resolve(true);
+  const id = ++payN;
+  parent.postMessage({ type: 'lunapark-pay', game, id }, location.origin);
+  return new Promise(ok => {
+    paying.set(id, ok);
+    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
+  });
+}
+let noticeAt = 0;
+function notice(text) {
+  const el = $('avviso');
+  el.textContent = text;
+  el.hidden = false;
+  noticeAt = performance.now();
+  setTimeout(() => performance.now() - noticeAt > 3900 && (el.hidden = true), 4000);
+}
+// il tasto d'azione (E sul computer): cosa si può fare qui
+let action = null;
+function showAction(a) {
+  const b = $('azione');
+  action = a;
+  b.hidden = !a;
+  if (!a) return;
+  const text = a.label + (a.act && !touch ? ' (E)' : '');
+  if (b.textContent !== text) b.textContent = text;
+  b.disabled = !a.act;
+}
+$('azione').onclick = () => action?.act?.();
+$('vista').onclick = () => ruota?.toggleView();
+addEventListener('keydown', e => {
+  if (e.code === 'KeyE' && action?.act) action.act();
+  if (e.code === 'KeyV' && ruota?.riding()) ruota.toggleView();
+});
 
 // ---------- muoversi ----------
 const keys = new Set();
@@ -231,6 +283,8 @@ function allowed(x, z) {
   const plaza = z >= 60 && z < 84 && Math.abs(x) < 11;
   const lane = z >= 84 && z < 136 && Math.abs(x) < 2.9;
   if (!inPark && !plaza && !lane) return false;
+  const r = ruota?.allowed(x, z);
+  if (r === true || r === false) return r;
   for (const b of blocks) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return false;
   return true;
 }
@@ -239,6 +293,8 @@ const down = new THREE.Vector3(0, -1, 0);
 let groundY = 0;
 let groundAt = null;
 function ground() {
+  const r = ruota?.ground(pos.x, pos.z);
+  if (r != null) return (groundY = r);
   if (groundAt && Math.hypot(groundAt.x - pos.x, groundAt.z - pos.z) < 0.15) return groundY;
   ray.set(new THREE.Vector3(pos.x, groundY + 2.5, pos.z), down);
   ray.far = 8;
@@ -258,6 +314,17 @@ addEventListener('message', e => {
   if (m?.type === 'lunapark-me') {
     meInfo = { colors: m.colors || {}, id: m.id };
     me?.look(meInfo.colors);
+  }
+  if (m?.type === 'lunapark-paid') {
+    const ok = paying.get(m.id);
+    paying.delete(m.id);
+    if (Number.isInteger(m.gettoni)) gettoni = m.gettoni;
+    if (!m.ok && m.why) notice(m.why);
+    ok?.(!!m.ok);
+  }
+  if (m?.type === 'lunapark-peers' && Number.isInteger(m.gettoni)) {
+    gettoni = m.gettoni;
+    $('dove').textContent = 'Lunapark · ' + gettoni + (gettoni === 1 ? ' gettone' : ' gettoni');
   }
   if (m?.type === 'lunapark-peers' && Array.isArray(m.peers)) {
     const seen = new Set();
@@ -285,7 +352,7 @@ addEventListener('message', e => {
 let lastPose = '';
 let poseAt = 0;
 function sendPose(now) {
-  const pose = { station: 'lunapark', x: Math.round(pos.x * 20) / 20, z: Math.round(pos.z * 20) / 20, yaw: Math.round(heading * 20) / 20 };
+  const pose = { station: 'lunapark', x: Math.round(pos.x * 20) / 20, z: Math.round(pos.z * 20) / 20, yaw: Math.round(heading * 20) / 20, ...(ruota?.pose() || {}) };
   const k = JSON.stringify(pose);
   if (k === lastPose || now - poseAt < 200) return;
   lastPose = k;
@@ -319,12 +386,27 @@ function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, clock.getDelta());
   t += dt;
+  // giostre, luci, brezza (prima di tutto: la cabina dove sei seduto si è già mossa)
+  rides?.update(t, dt, reduced);
+  ruota?.update(t, dt, pos, peers);
   // movimento
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + stick.x;
   let mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + stick.y;
   const l = Math.hypot(mx, mz);
   let speed = 0;
-  if (l > 0.05) {
+  const riding = ruota?.riding();
+  if (riding) {
+    // in cabina: ci si muove nella cabina (se sei in piedi), la ruota porta te e la telecamera
+    let lx = 0;
+    let lz = 0;
+    if (l > 0.05) {
+      const s = Math.sin(cam.yaw);
+      const c = Math.cos(cam.yaw);
+      lx = (mx * c + mz * s) / Math.max(1, l);
+      lz = (-mx * s + mz * c) / Math.max(1, l);
+    }
+    if (ruota.ride(dt, lx, lz, me, pos, camera, cam, peers) === 'sceso') heading = 0;
+  } else if (l > 0.05) {
     mx /= Math.max(1, l);
     mz /= Math.max(1, l);
     const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || l > 0.95;
@@ -341,35 +423,49 @@ function frame() {
     heading += d * Math.min(1, dt * 10);
   }
   if (pos.z > 134 && !leaving) leave(); // di nuovo nel portale: si torna nella Lobby
-  pos.y = ground();
-  if (me) {
-    me.root.position.copy(pos);
-    me.root.rotation.y = heading;
-    me.walk(speed, dt);
+  if (!riding) {
+    pos.y = ground();
+    if (me) {
+      me.root.visible = true;
+      me.root.position.copy(pos);
+      me.root.quaternion.setFromAxisAngle(tmp.set(0, 1, 0), heading);
+      me.walk(speed, dt);
+    }
   }
-  // amici: scivolano verso l'ultima posizione ricevuta
+  // amici: scivolano verso l'ultima posizione ricevuta; chi è in cabina sta nella sua cabina
   for (const c of peers.values()) {
     if (!c.goal) continue;
+    if (c.goal.ride === 'ruota' && c.goal.cab >= 0 && ruota?.placePeer(c, c.goal, dt)) {
+      c.inCabin = true;
+      continue;
+    }
+    if (c.inCabin) {
+      c.inCabin = false;
+      c.root.position.set(c.goal.x, 0, c.goal.z);
+      c.root.rotation.set(0, c.goal.yaw || 0, 0);
+    }
     const dx = c.goal.x - c.root.position.x;
     const dz = c.goal.z - c.root.position.z;
     const d = Math.hypot(dx, dz);
     const k = Math.min(1, dt * 6);
     c.root.position.x += dx * k;
     c.root.position.z += dz * k;
-    c.root.position.y = pos.y;
+    c.root.position.y = ruota?.ground(c.root.position.x, c.root.position.z) ?? 0.03;
     let a = (c.goal.yaw || 0) - c.root.rotation.y;
     a = Math.atan2(Math.sin(a), Math.cos(a));
     c.root.rotation.y += a * k;
     c.walk(Math.min(6, d / Math.max(dt, 0.016)), dt);
   }
-  // telecamera dietro le spalle
-  tmp.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
-  camera.position.set(pos.x, pos.y + 1.6, pos.z).addScaledVector(tmp, cam.dist);
-  camera.lookAt(pos.x, pos.y + 1.45, pos.z);
+  // telecamera dietro le spalle (in cabina la mette ruota.js)
+  if (!riding) {
+    tmp.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
+    camera.position.set(pos.x, pos.y + 1.6, pos.z).addScaledVector(tmp, cam.dist);
+    camera.lookAt(pos.x, pos.y + 1.45, pos.z);
+  }
+  $('vista').hidden = !riding;
+  showAction(ruota?.action(pos, peers, cam) || null);
   warm.position.set(pos.x, pos.y + 5, pos.z);
   sky.position.copy(camera.position);
-  // giostre, luci, brezza
-  rides?.update(t, dt, reduced);
   // vicino com'è, lontano leggero (ogni mezzo secondo)
   if (t - lodAt > 0.5) {
     lodAt = t;
@@ -393,6 +489,10 @@ window.lunapark = {
     cam.yaw = yaw;
     groundAt = null;
   },
+  park: () => park,
+  ruota: () => ruota,
+  action: () => action,
+  THREE,
   where: () => ({ x: pos.x, y: pos.y, z: pos.z, allowed: allowed(pos.x, pos.z), blocks: blocks.length, lods: lods.length })
 };
 

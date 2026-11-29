@@ -38,6 +38,23 @@ Tappe (si prova ogni tappa prima della successiva):
 5. **Autoscontri** (macchinine guidate, urti, punti, premio).
 6. Chioschi e giochi a premio.
 
+**Ruota nel gioco (tappa 2), scelte del proprietario (29 novembre):** in cabina la vista **si sceglie** (si parte dagli
+occhi, un tasto passa alla vista da fuori); in cabina **ci si alza e si cammina** e la cabina dondola davvero, poi ci si
+risiede; a fine giro, quando la cabina torna giù, **il gioco ti fa scendere** sulla pedana.
+
+**Tappa 2 fatta** (non in un commit; provata nell'anteprima `lunapark/index.html?prova`, dove i gettoni sono gratis):
+`public/lunapark/ruota.js`. Davanti alla gettoniera «Metti 1 gettone · Ruota panoramica» (E o il tasto; il gettone lo
+paga l'app: `lunapark-pay` → `wallet-play` con `luna-ruota`, nuovo in `public/coin-games.js` con `luna-calcinculo`,
+`luna-montagne`, `luna-autoscontri`), il gettone entra e i **cancelletti si aprono** (gli amici li vedono aprirsi
+quando passi); si sale la scala sulla pedana e il tasto dice «Aspetta la cabina · arriva tra N s», poi «Sali in
+cabina» quando una cabina è in basso (la ruota non si ferma). In cabina ti siedi sul primo posto libero (8: due panche
+da 4 sui lati lunghi), **vista dagli occhi**, con «👁 Vista» (o V) quella da fuori; «Alzati» e cammini nella cabina,
+«Siediti» torna al posto più vicino libero. La cabina **dondola**: pende dalla parte dove stanno le persone e chi si
+sposta di lato le dà una spinta (pendolo smorzato, `rides.js`). La ruota gira con l'orologio (`Date.now`), così tutti
+la vedono allo stesso punto. Dopo un giro, quando la tua cabina torna giù, sei sulla pedana; si esce dai cancelletti,
+che da dentro si aprono da soli. Chi ha pagato e va via dalla fila senza salire perde il gettone. Gli amici in cabina
+si vedono seduti o in piedi nella loro cabina (posa: `ride`, `cab`, `seat`, `cx`, `cz`; `worker.js`).
+
 **Tappa 1 fatta** (non in un commit; provata nell'anteprima locale, da provare nell'app): `public/lunapark/`
 (`index.html`, `main.js`, `rides.js`, `lunapark.css`). Modelli esportati dal .blend: `models/lunapark.glb` (tutto,
 compresso Draco con texture WEBP, 5,2 MB) e `models/lunapark_lontano.glb` (72 pezzi pesanti alleggeriti al 22%, da

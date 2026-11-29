@@ -66,7 +66,10 @@ gettone** nella gettoniera **sulla porta blindata**, uguale alla porta delle mon
 (`blender/gettoniera_zona.blend`, correzione del proprietario); gli amici vedono e passano con te, da dentro si apre da
 sola; (2) **porta del Lunapark** a destra della Zona: vetri scorrevoli con i LED, insegna LUNAPARK a LED, placca col
 pulsante (gratis), dietro un vialetto all'aperto di sera. Su staging (commit e394e94), da provare in due.
-**Lunapark nel gioco, tappa 1** (non in un commit, `public/lunapark/`): in fondo al vialetto la Lobby si spegne e si
+**Lunapark, tappa 2: ruota panoramica usabile** (non in un commit, `public/lunapark/ruota.js`): gettone, cancelletti,
+pedana, cabina con 8 posti, alzarsi e camminare (la cabina dondola), vista dagli occhi o da fuori, a fine giro si scende
+sulla pedana. Provata nell'anteprima; da provare nell'app (gettone vero, in due nella stessa cabina).
+**Lunapark nel gioco, tappa 1** (su staging, commit a888dd5, `public/lunapark/`): in fondo al vialetto la Lobby si spegne e si
 entra nel parco di sera; si cammina, le giostre girano da sole, luci e brezza, gli amici si vedono; «Esci» riaccende la
 Lobby. Scelte del proprietario: tutte e quattro le giostre usabili (tappe 2-5), amici da subito, lontano semplice.
 Provato nell'anteprima della pagina da sola; da provare nell'app (entrata e uscita, amici, telefono: 6 MB da

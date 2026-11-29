@@ -30,13 +30,13 @@ import { createTableLive } from './table-live.js?v=df2df46159';
 import { createVending, makeHeld, vendingSounds, SNACKS, DRINKS } from './vending.js?v=80b5305961';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=6d7cb70a80';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=9f2b0aba6a';
-import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=af1bf21f7d';
+import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=dfe4400332';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=84a976be52';
 import { createSlots } from './slot.js?v=2c8864fda6';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=c9d13ee619';
-import { createCoinSlot } from './coin-slot.js?v=8ae51e9d9b';
+import { createCoinSlot } from './coin-slot.js?v=bfa041cf8b';
 
 const H = 3.4; // altezza delle stanze
 // sala cinema più lunga e più alta delle altre: parete dello schermo a z 20,55, tetto a 5,5 m. Si entra in piano

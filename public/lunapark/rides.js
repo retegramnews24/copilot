@@ -5,6 +5,10 @@ import * as THREE from 'three';
 const G = 9.81;
 
 // ---------- ruota panoramica: un giro in 5 minuti, le cabine restano dritte ----------
+// L'angolo viene dall'orologio (Date.now), così tutti vedono la ruota allo stesso punto. Le cabine dondolano come un
+// pendolo smorzato attorno al loro asse lungo: k.lean è lo sbilanciamento di chi c'è dentro, k.kick le spinte di chi si
+// muove (li mette ruota.js).
+export const WHEEL_TURN = 300;
 function wheel(root) {
   const rotor = root.getObjectByName('ruota_rotore');
   const lights = root.getObjectByName('ruota_lucine');
@@ -13,21 +17,28 @@ function wheel(root) {
   const cabins = [];
   for (let i = 1; i <= 16; i++) {
     const c = root.getObjectByName('cabina_' + String(i).padStart(2, '0'));
-    if (c) cabins.push({ c, rel: c.position.clone().sub(hub), sway: 0, v: 0 });
+    if (c) cabins.push({ c, rel: c.position.clone().sub(hub), sway: 0, v: 0, lean: 0, kick: 0 });
   }
   const rot0 = rotor.rotation.z;
   const q = new THREE.Quaternion();
   const axis = new THREE.Vector3(0, 0, 1); // l'asse della ruota (Y di Blender)
+  const angle = () => -(((Date.now() / 1000 / WHEEL_TURN) % 1) * Math.PI * 2);
   return {
+    hub,
+    cabins,
+    angle,
     update(t, dt) {
-      const a = -(t / 300) * Math.PI * 2;
+      const a = angle();
       rotor.rotation.z = rot0 + a;
       if (lights) lights.rotation.z = rot0 + a;
       q.setFromAxisAngle(axis, a);
+      const w0 = 1.4;
       for (const k of cabins) {
         k.c.position.copy(k.rel).applyQuaternion(q).add(hub);
-        // un po' di dondolio (pendolo smorzato) per la brezza
-        k.v += (-k.sway * 2.2 - k.v * 0.6 + Math.sin(t * 0.7 + k.rel.x) * 0.002) * dt;
+        // pendolo smorzato: torna verso lo sbilanciamento di chi c'è dentro, più la brezza e le spinte
+        const breeze = Math.sin(t * 0.7 + k.rel.x) * 0.004;
+        k.v += (-w0 * w0 * (k.sway - k.lean - breeze) - 2 * 0.07 * w0 * k.v + k.kick) * dt;
+        k.kick = 0;
         k.sway += k.v * dt;
         k.c.rotation.z = k.sway;
       }
@@ -279,16 +290,20 @@ function wind(root) {
 }
 
 export function makeRides(root, path) {
-  const parts = [wheel(root), chairs(root), coaster(root, path), stalls(root)].filter(Boolean);
+  const theWheel = wheel(root);
+  const parts = [theWheel, chairs(root), coaster(root, path), stalls(root)].filter(Boolean);
   const led = leds(root);
   wind(root);
   // schiuma del mare che va e viene
   const foam = root.getObjectByName('mare_schiuma');
   const foamZ = foam?.position.z || 0;
   return {
+    wheel: theWheel,
     update(t, dt, reduced) {
       breeze.value = reduced ? 0 : t;
-      if (!reduced) for (const p of parts) p.update(t, dt);
+      // la ruota gira sempre (ci si sale anche con meno movimento), le altre giostre no se meno movimento
+      theWheel?.update(t, dt);
+      if (!reduced) for (const p of parts) if (p !== theWheel) p.update(t, dt);
       led.update(t, reduced);
       if (foam && !reduced) foam.position.z = foamZ + Math.sin(t * 0.5) * 0.8;
     }

@@ -16,6 +16,11 @@ export const COIN_GAMES = [
   'flipper-gt',
   'biliardo',
   'balilla',
-  'zona'
+  'zona',
+  // giostre del Lunapark (docs/lunapark.md): 1 gettone a giro, alla gettoniera dell'ingresso
+  'luna-ruota',
+  'luna-calcinculo',
+  'luna-montagne',
+  'luna-autoscontri'
 ];
 export const INSERT_COIN = 'INSERT COIN · servono gettoni: cambiali alla macchinetta sul mobile della radio';

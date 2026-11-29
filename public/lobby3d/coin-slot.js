@@ -18,9 +18,11 @@ function canvasTexture(w, h) {
   return tex;
 }
 
-export function createCoinSlot(gltf) {
+// gltf: il modello (o { scene: un oggetto già in scena }); label: cosa dice il display a porta aperta
+export function createCoinSlot(gltf, { label = 'ZONA OPERATIVA' } = {}) {
   const root = gltf.scene;
-  const coin = root.getObjectByName('gettone');
+  let coin = root.getObjectByName('gettone');
+  if (!coin) root.traverse(o => (coin ||= o.name.endsWith('_gettone') ? o : null));
   const coinRest = coin ? coin.position.clone() : new THREE.Vector3();
   if (coin) coin.visible = false;
 
@@ -81,7 +83,7 @@ export function createCoinSlot(gltf) {
       g.font = '900 44px "Arial Black", Arial, sans-serif';
       g.fillText('AVANTI!', W / 2, H / 2 - 8);
       g.font = 'bold 18px monospace';
-      g.fillText('ZONA OPERATIVA', W / 2, H - 16);
+      g.fillText(label, W / 2, H - 16);
     } else {
       g.fillStyle = g.shadowColor = '#ff4a2a';
       g.font = '900 34px "Arial Black", Arial, sans-serif';
