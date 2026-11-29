@@ -37,7 +37,7 @@ import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from './coin-slot.js?v=bfa041cf8b';
-import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=9772681a6c';
+import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=a349e3ee38';
 
 const H = 3.4; // altezza delle stanze
 // sala cinema più lunga e più alta delle altre: parete dello schermo a z 20,55, tetto a 5,5 m. Si entra in piano
@@ -2105,18 +2105,6 @@ function buildLobby3D(app, life) {
   const isAdmin=()=>app.me?.()?.security===true;
   spots.push({x:SEC.x,z:SEC.wall-.35,hx:SEC.door,hz:.05,pad:.6,label:'Porta segreta',secretDoor:'fuori',adminOnly:true,act:()=>{}});
   spots.push({x:SEC.x-SEC.door-.35,z:SEC.z0+.2,hx:.1,hz:.05,pad:.7,label:'Porta segreta',secretDoor:'dentro',act:()=>{}});
-  secRoom.ready.then(({seats,buttons})=>{
-    for(const s of seats)spots.push({x:s.x,z:s.z,hx:.25,hz:.25,pad:.45,label:'Siediti',where:'Sala sicurezza',seat:true,px:s.x,pz:s.z,yaw:s.yaw});
-    // pulsantiera sulla scrivania: i due tasti che girano la telecamera del Lunapark (10° a ogni pressione)
-    for(const b of buttons)spots.push({x:b.x,z:b.z,hx:.04,hz:.04,pad:.75,label:b.dir<0?'◀ Gira a sinistra · CAM Lunapark':'Gira a destra ▶ · CAM Lunapark',where:'Sala sicurezza',camButton:b.dir,act:()=>{}});
-  });
-  const secLights=(room,fn)=>{const keep=litRoom;lightRoom(room);try{fn()}finally{lightRoom(keep)}};
-  // per le schermate da regia: chi c'è, dove, e le porte
-  const secInfo=()=>({
-    people:[{name:app.me?.()?.name||'Tu',x:pos.x,z:pos.z,room:roomOf(pos.x,pos.z),me:true},...[...peers.values()].filter(c=>c.root.visible).map(c=>({name:c.userName||'?',x:c.root.position.x,z:c.root.position.z,room:roomOf(c.root.position.x,c.root.position.z)}))],
-    // nome, aperta, dove sta (x, z) e larghezza: la pianta le segna verdi chiuse e rosse aperte
-    doors:[['Zona Operativa',zoneDoorOpen(),ZONE.x,-6.15,2*ZONE.door],['Lunapark',lunaDoorOpen(),LUNA.x,-6.15,2*LUNA.door],['Porta segreta',secRoom.isOpen(),SEC.x,SEC.wall,2*SEC.door]]
-  });
   // pannelli di boiserie veri: tutti in un oggetto a istanze (uno da disegnare), ognuno alla misura del suo riquadro e
   // con il legno della sua stanza; i pannelli piatti di trimWall restano finché non arrivano
   finishKit.then((kit) => {
@@ -2686,10 +2674,6 @@ function buildLobby3D(app, life) {
       const text = 'Premi il pulsante · porta del Lunapark' + (touch ? '' : ' (E)');
       if (actB.textContent !== text) actB.textContent = text;
     }
-    if (near?.camButton) {
-      const text = near.label + (touch ? '' : ' (E)');
-      if (actB.textContent !== text) actB.textContent = text;
-    }
     if (near?.secretDoor) {
       const text = (secRoom.isOpen() ? 'Chiudi porta segreta' : near.secretDoor === 'fuori' ? 'Apri porta segreta' : 'Apri la porta') + (touch ? '' : ' (E)');
       if (actB.textContent !== text) actB.textContent = text;
@@ -2723,7 +2707,7 @@ function buildLobby3D(app, life) {
     if(zoneDepth<.3)zoneArmed=true; // tornando dal gioco si parte già in fondo: si riparte solo dopo essere tornati indietro
     // Lunapark: porta a vetri, vialetto e il nero che sale verso il fondo, come nella Zona
     const lunaDepth=lunaDoor.update(pos,dt,t,lunaDoorOpen(),lunaPress,reducedMotion);
-    secRoom.update(dt,t);
+    secRoom.update(dt);
     if(lunaDepth<.3)lunaArmed=true;
     const fadeDepth=inLuna(pos.x,pos.z)?(lunaArmed?lunaDepth:0):(zoneArmed?zoneDepth:0);
     if(!zoneLeaving)zoneFade.style.opacity=String(Math.max(0,fadeDepth-.55)/.45*.75);
@@ -2906,7 +2890,6 @@ function buildLobby3D(app, life) {
     topBar.style.visibility=touch&&playing()?'hidden':''; // da telefono al calcio balilla e al flipper la barra in alto sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
     if(boardOpen)focusBoard();alignProjection();projectorTick(now);
-    secRoom.render(renderer,inSecurity(pos.x,pos.z),secLights,secInfo); // telecamere sui monitor, solo da dentro
     renderer.render(scene, camera);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!monitor||boardOpen||!projection.hidden||joy.id!==null||keys.size>0;
@@ -3007,7 +2990,6 @@ function buildLobby3D(app, life) {
     if(carrying!==null||requested)return;
     if(s.coinSlot){zoneCoin();return}
     if(s.lunaButton){lunaButton();return}
-    if(s.camButton){secRoom.press(s.camButton,t);zoneSound('button');return}
     if(s.secretDoor){if(s.secretDoor==='dentro'||isAdmin()){secRoom.toggle();zoneSound('button')}return}
     if(s.stool!=null&&!approved){if(!seating)stoolRequest(s.stool,'sit');return}
     if(document.pointerLockElement&&!s?.balilla&&!s?.seat&&!s?.sit)document.exitPointerLock?.();

@@ -22,14 +22,11 @@ Aggiornato il 29 novembre 2026.
 
 ## In corso
 
-**Sala della sicurezza** (`docs/sala-sicurezza.md`, non in un commit): stanza segreta dietro la parete sud della sala
-giochi, dopo il muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin
-(secret `SECURITY_ADMIN_ID` del Worker, **da aggiungere in Cloudflare su tutti e due i Worker**); aperta la vedono
-tutti e si entra, da dentro la chiude chiunque. Dentro: una poltrona, scrivania curva con 4 schermate da regia
-(pianta con le persone e le porte verdi o rosse), 8 monitor a muro con le telecamere (atrio, cinema, tavoli, sala
-giochi, biliardo, porta segreta, tunnel della Zona, vialetto del Lunapark, quest'ultima girevole coi tasti). Modello in
-`blender/sicurezza.blend`. Provata nell'anteprima (`_prova-sicurezza.html`, da admin e da ospite); da guardare in
-Blender e da provare nell'app in due.
+**Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
+muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret
+`SECURITY_ADMIN_ID` del Worker, **da aggiungere in Cloudflare su tutti e due i Worker**); aperta la vedono tutti e si
+entra, da dentro la chiude chiunque. Su staging (commit 830e270) con mobili, monitor e telecamere; poi (non in un
+commit) **svuotata** su richiesta del proprietario: restano solo stanza e porta. Da provare nell'app in due.
 
 **Binottocoin e macchinetta cambia-gettoni** (`docs/gettoni.md`), nella 1.0.75: modello (`blender/gettoni.blend` →
 `models/gettoni.glb`, cromata e arancio da sala giochi, sul mobile della radio a sinistra della radio; moneta BTN col
