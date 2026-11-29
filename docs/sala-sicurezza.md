@@ -1,0 +1,39 @@
+# Sala della sicurezza (Lobby 3D)
+
+Stanza segreta della Lobby 3D, dietro la parete sud della sala giochi. Codice in `public/lobby3d/security-room.js`
+(collegato da `lobby3d.js`).
+
+## Scelte del proprietario (29 novembre 2026)
+
+- **Dove:** sulla parete sinistra della sala giochi entrando dall'atrio (la parete sud), **dopo il muretto di Binotto
+  Simulator**, verso l'angolo. La stanza sta dietro il muro, accanto al cinema.
+- **Porta invisibile:** da fuori è un pezzo di muro uguale al resto (stesso murale, neon e zoccolo).
+- **Solo l'admin** vede il tasto **«Apri porta segreta»**: a nessun altro compare. L'app lo riconosce dal **segreto
+  `SECURITY_ADMIN_ID` del Worker** (l'id Telegram, non il nome: il repo è pubblico). Il server lo dice solo a lui nella
+  risposta della sessione (`security: true`, `auth.js`); non entra nel gettone di sessione e non arriva agli altri.
+- **Aperta, gli altri la vedono e possono entrare.** Da dentro chiunque la chiude (o la riapre per uscire), col
+  pulsante sul muro accanto alla porta (rosso chiusa, verde aperta).
+- **Stanza vuota** (scelta del proprietario, dopo una prima versione): per ora solo stanza e porta. La prima versione
+  aveva poltrona, scrivania curva con 4 schermate da regia, 8 monitor a muro con le telecamere della Lobby e una
+  pulsantiera per girare la telecamera del Lunapark: tutto tolto, codice e modello compresi (si ritrova nella storia
+  dei commit, «Sala della sicurezza: stanza segreta nella sala giochi»).
+
+## Come funziona
+
+- La porta, larga 1,2 m e alta quanto la stanza, è al centro x -16,3 sul muro z 6,15. Si apre arretrando di 40 cm
+  dentro la stanza e scorrendo verso est contro il muro (lì non va niente).
+- Gli altri lo sanno dalla posa: `sd` = numero dei cambi × 2 + 1 se aperta (`worker.js` la lascia passare, a piedi e
+  seduti). Vince l'ultimo cambio visto; chi arriva dopo la vede aperta se lo è.
+- Stanza: 8,25 × 6,7 m (x da -18,85 a -10,6, z da 6,3 a 13), alta come le altre, pareti scure e due luci fredde.
+- Nella barra in alto la stanza si chiama «Sala sicurezza».
+
+## Da fare una volta sola
+
+In Cloudflare, su **tutti e due i Worker** (`binottoland-motore` e `binottoland-motore-staging`): Settings →
+Variables and Secrets → aggiungi il secret **`SECURITY_ADMIN_ID`** con il proprio id Telegram (un numero). Senza il
+secret il tasto non compare a nessuno.
+
+## Prova locale
+
+`public/_prova-sicurezza.html` (solo locale, fuori da git): la Lobby 3D come admin davanti alla porta segreta;
+con `?ospite` come un altro giocatore (il tasto non c'è).

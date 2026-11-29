@@ -1050,6 +1050,12 @@ export class Room extends DurableObject {
               ...((pose.station === 'walk' || pose.station === 'seat') && heldDrink(pose.drink)
                 ? { drink: heldDrink(pose.drink) }
                 : {}),
+              // porta segreta della sala sicurezza: contatore dei cambi × 2 + 1 se aperta (security-room.js)
+              ...((pose.station === 'walk' || pose.station === 'seat') &&
+              Number.isInteger(pose.sd) &&
+              pose.sd > 0
+                ? { sd: pose.sd % 1e9 }
+                : {}),
               // ordini lasciati alle macchinette (finiscono di preparare, chiunque può ritirare)
               ...((pose.station === 'walk' || pose.station === 'seat') && machineOrders(pose.orders)
                 ? { orders: machineOrders(pose.orders) }

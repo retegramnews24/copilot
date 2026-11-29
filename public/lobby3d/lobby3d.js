@@ -37,6 +37,7 @@ import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from './coin-slot.js?v=bfa041cf8b';
+import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=a349e3ee38';
 
 const H = 3.4; // altezza delle stanze
 // sala cinema più lunga e più alta delle altre: parete dello schermo a z 20,55, tetto a 5,5 m. Si entra in piano
@@ -197,6 +198,7 @@ function buildLobby3D(app, life) {
     for (const z of [-DOOR, DOOR]) { rbox(0.42, DOOR_H, 0.09, 0.022, frame, x, DOOR_H / 2, z); box(0.43, DOOR_H - 0.04, 0.012, std('#b8925a', 0.35, 0.7), x, DOOR_H / 2 - 0.02, z - Math.sign(z) * 0.047); }
     rbox(0.44, 0.12, DOOR * 2 + 0.1, 0.022, frame, x, DOOR_H + 0.02, 0);
   };
+  let arcadeFinish = null; // murale della sala giochi: serve anche alla porta segreta
   const room = (x0, x1, floorTex, rep, wallM, ceilC) => {
     floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(rep[0], rep[1]);
     const f = plane(x1 - x0, 12, new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.45, metalness: 0.05 }), (x0 + x1) / 2, 0, 0, 0, -Math.PI / 2);
@@ -226,6 +228,12 @@ function buildLobby3D(app, life) {
       }
     }
     if(x0===-7){wallX(-7,-1.65,6.15,finish);wallX(1.65,7,6.15,finish);wallMeshes.push(box(3.3,H-DOOR_H,.3,wallM,0,(H+DOOR_H)/2,6.15))}
+    else if(x0===-19){
+      // sala giochi, parete sud: dopo il muretto di Binotto Simulator la porta segreta della sala sicurezza
+      // (security-room.js); i due pezzi e la porta hanno il murale continuo, così da fuori non si vede niente
+      arcadeFinish=finish;
+      for(const [a,b] of [[x0,SEC.x-SEC.door],[SEC.x+SEC.door,x1]]){wallX(a,b,6.15,finish);wallUV(wallMeshes.at(-1).geometry,(a+b)/2,x0,x1)}
+    }
     else wallX(x0,x1,6.15,finish);
     // zoccolo, boiserie, battisedia e cornice sotto il soffitto: trimWall più sotto, per tutte le stanze
   };
@@ -2069,7 +2077,7 @@ function buildLobby3D(app, life) {
   trimWall(TRIM.pool, 'z', -6.0, 6.0, 7.16, 1, [[0, DOOR]]);
   // sala giochi (x -19…-7)
   trimWall(TRIM.arcade, 'x', -19, -7.16, -6.0, 1, [[ZONE.x, ZONE.door + 0.14], [LUNA.x, LUNA.door + 0.16], [LUNA.button.x, 0.09]]);
-  trimWall(TRIM.arcade, 'x', -19, -7.16, 6.0, -1);
+  trimWall(TRIM.arcade, 'x', -19, -7.16, 6.0, -1, [[SEC.x, SEC.door]]); // sulla porta segreta lo portano i suoi pezzi
   trimWall(TRIM.arcade, 'z', -6.0, 6.0, -19.0, 1);
   trimWall(TRIM.arcade, 'z', -6.0, 6.0, -7.16, -1, [[0, DOOR]]);
   // sala tavoli (z -18…-6)
@@ -2090,6 +2098,13 @@ function buildLobby3D(app, life) {
     for (const g of list) g.dispose();
   }
   trimGeo.clear();
+  // ========== SALA SICUREZZA: porta segreta nella parete sud della sala giochi (security-room.js) ==========
+  // Il tasto fuori lo vede solo l'admin (app.me().security, dal server); aperta la vedono tutti e si entra. Da dentro
+  // chiunque la chiude o la riapre (sd nella posa).
+  const secRoom=buildSecurityRoom({scene,box,solid,colliders,wallMeshes,H,finish:arcadeFinish,wallSide,trim:TRIM.arcade});
+  const isAdmin=()=>app.me?.()?.security===true;
+  spots.push({x:SEC.x,z:SEC.wall-.35,hx:SEC.door,hz:.05,pad:.6,label:'Porta segreta',secretDoor:'fuori',adminOnly:true,act:()=>{}});
+  spots.push({x:SEC.x-SEC.door-.35,z:SEC.z0+.2,hx:.1,hz:.05,pad:.7,label:'Porta segreta',secretDoor:'dentro',act:()=>{}});
   // pannelli di boiserie veri: tutti in un oggetto a istanze (uno da disegnare), ognuno alla misura del suo riquadro e
   // con il legno della sua stanza; i pannelli piatti di trimWall restano finché non arrivano
   finishKit.then((kit) => {
@@ -2176,11 +2191,11 @@ function buildLobby3D(app, life) {
       let look=cam.yaw-Math.PI;look=Math.atan2(Math.sin(look),Math.cos(look));
       const yaw=seating.seat?seating.yaw:Math.PI;
       look=cam.yaw-yaw;look=Math.atan2(Math.sin(look),Math.cos(look));
-      return {station:'seat',x:r(pos.x),z:r(pos.z),y:Math.round((cinemaFloor(pos.x,pos.z)+(stools[seating.stool]?.y??0))*1000)/1000,yaw:r(yaw),look:r(look),pitch:r(cam.pitch),...heldPose()};
+      return {station:'seat',x:r(pos.x),z:r(pos.z),y:Math.round((cinemaFloor(pos.x,pos.z)+(stools[seating.stool]?.y??0))*1000)/1000,yaw:r(yaw),look:r(look),pitch:r(cam.pitch),...(secRoom.pose()?{sd:secRoom.pose()}:{}),...heldPose()};
     }
     // in giro per il club: posizione e direzione (arrotondate), così gli altri ti vedono camminare
     const r=v=>Math.round(v*20)/20;
-    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
+    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(secRoom.pose()?{sd:secRoom.pose()}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
@@ -2349,6 +2364,8 @@ function buildLobby3D(app, life) {
         // pulsante della porta del Lunapark premuto da un amico: la porta si apre anche qui
         if(cp.lb&&cp.lb!==c.lunaSeen){lunaPress=t;lunaUntil=Math.max(lunaUntil,t+8)}
         c.lunaSeen=cp.lb||0;
+        // porta segreta aperta o chiusa da un amico (vince l'ultimo cambio; chi arriva dopo la vede aperta se lo è)
+        if((cp.sd||0)!==(c.secretSeen??-1)){secRoom.peer(cp.sd||0,c.secretSeen===undefined);c.secretSeen=cp.sd||0}
         if((cp.jump||0)!==c.seenJump){c.seenJump=cp.jump||0;if(!c.jumping)c.jumping={prep:.12,h:0,v:0};c.landBend=.28}
         if((cp.punch||0)!==c.seenPunch){c.seenPunch=cp.punch||0;(c.fx||(c.fx={crouch:0,guard:0,punch:9,starsUntil:0})).punch=0}
         if(cp.hit&&cp.hit.n!==c.seenHit){c.seenHit=cp.hit.n;struck(String(cp.hit.id),!!cp.hit.blocked,c)}
@@ -2619,11 +2636,13 @@ function buildLobby3D(app, life) {
     blob.position.set(pos.x, floor+0.008, pos.z);
     // cosa c'è vicino
     let best = null, bd = 1e9;
-    for (const s of spots) { const d = rectDist(s, pos.x, pos.z); if (d < s.pad && d < bd) { bd = d; best = s; } }
+    const admin = isAdmin();
+    for (const s of spots) { if (s.adminOnly && !admin) continue; const d = rectDist(s, pos.x, pos.z); if (d < s.pad && d < bd) { bd = d; best = s; } }
     if (!touch && !best?.balilla) {
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
       let ba = 0.45;
       for (const s of spots) {
+        if (s.adminOnly && !admin) continue;
         const d = rectDist(s, pos.x, pos.z); if (d > s.pad * 1.8) continue;
         const qx = Math.max(s.x - s.hx, Math.min(s.x + s.hx, pos.x + fx * 0.8)) - pos.x, qz = Math.max(s.z - s.hz, Math.min(s.z + s.hz, pos.z + fz * 0.8)) - pos.z;
         const l = Math.hypot(qx, qz); if (l < 0.05) continue;
@@ -2655,6 +2674,10 @@ function buildLobby3D(app, life) {
       const text = 'Premi il pulsante · porta del Lunapark' + (touch ? '' : ' (E)');
       if (actB.textContent !== text) actB.textContent = text;
     }
+    if (near?.secretDoor) {
+      const text = (secRoom.isOpen() ? 'Chiudi porta segreta' : near.secretDoor === 'fuori' ? 'Apri porta segreta' : 'Apri la porta') + (touch ? '' : ' (E)');
+      if (actB.textContent !== text) actB.textContent = text;
+    }
     if (near?.machine) { const who = machineBusy(near.machine), text = who ? near.label + ' · la sta usando ' + who : (machineOf(near.machine)?.state() === 'pronto' ? 'Ritira · ' : 'Usa · ') + near.label + (touch ? '' : '  (E)'); if (actB.textContent !== text) actB.textContent = text; }
     if (vendMode) { near = null; actB.hidden = true; } // davanti alla macchinetta c'è solo «Esci»
     ring.visible = !!near && !!near.mq;
@@ -2684,6 +2707,7 @@ function buildLobby3D(app, life) {
     if(zoneDepth<.3)zoneArmed=true; // tornando dal gioco si parte già in fondo: si riparte solo dopo essere tornati indietro
     // Lunapark: porta a vetri, vialetto e il nero che sale verso il fondo, come nella Zona
     const lunaDepth=lunaDoor.update(pos,dt,t,lunaDoorOpen(),lunaPress,reducedMotion);
+    secRoom.update(dt);
     if(lunaDepth<.3)lunaArmed=true;
     const fadeDepth=inLuna(pos.x,pos.z)?(lunaArmed?lunaDepth:0):(zoneArmed?zoneDepth:0);
     if(!zoneLeaving)zoneFade.style.opacity=String(Math.max(0,fadeDepth-.55)/.45*.75);
@@ -2865,7 +2889,8 @@ function buildLobby3D(app, life) {
     if(!helpPanel.hidden)renderHelp(); // l'elenco segue quello che stai facendo
     topBar.style.visibility=touch&&playing()?'hidden':''; // da telefono al calcio balilla e al flipper la barra in alto sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
-    if(boardOpen)focusBoard();alignProjection();projectorTick(now);renderer.render(scene, camera);
+    if(boardOpen)focusBoard();alignProjection();projectorTick(now);
+    renderer.render(scene, camera);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!monitor||boardOpen||!projection.hidden||joy.id!==null||keys.size>0;
     frameGap=slowPhone||(!busy&&now-stillSince>1500)?1000/30:1000/60;
@@ -2965,6 +2990,7 @@ function buildLobby3D(app, life) {
     if(carrying!==null||requested)return;
     if(s.coinSlot){zoneCoin();return}
     if(s.lunaButton){lunaButton();return}
+    if(s.secretDoor){if(s.secretDoor==='dentro'||isAdmin()){secRoom.toggle();zoneSound('button')}return}
     if(s.stool!=null&&!approved){if(!seating)stoolRequest(s.stool,'sit');return}
     if(document.pointerLockElement&&!s?.balilla&&!s?.seat&&!s?.sit)document.exitPointerLock?.();
     if(seating||playing())return;
@@ -3098,7 +3124,7 @@ function buildLobby3D(app, life) {
   // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
   // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
   // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.
-  const roomOf = (x, z) => (inZone(x, z) ? 'Zona operativa' : inLuna(x, z) ? 'Lunapark' : z > 6.15 ? 'Sala cinema' : z < -6.15 ? 'Sala tavoli' : x > 7 ? 'Sala biliardo' : x < -7 ? 'Sala giochi' : 'Lobby');
+  const roomOf = (x, z) => (inZone(x, z) ? 'Zona operativa' : inLuna(x, z) ? 'Lunapark' : inSecurity(x, z) ? 'Sala sicurezza' : z > 6.15 ? 'Sala cinema' : z < -6.15 ? 'Sala tavoli' : x > 7 ? 'Sala biliardo' : x < -7 ? 'Sala giochi' : 'Lobby');
   const roomLights = [];
   const mainLight = new Map();
   let litRoom = '';
@@ -3123,7 +3149,7 @@ function buildLobby3D(app, life) {
     if (lightsReady || !renderer.compileAsync) return;
     lightsReady = true;
     const keep = litRoom;
-    for (const room of ['Lobby', 'Sala biliardo', 'Sala giochi', 'Sala tavoli', 'Sala cinema', 'Zona operativa', 'Lunapark']) {
+    for (const room of ['Lobby', 'Sala biliardo', 'Sala giochi', 'Sala tavoli', 'Sala cinema', 'Zona operativa', 'Lunapark', 'Sala sicurezza']) {
       if (destroyed) return;
       if (room === keep) continue;
       // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente

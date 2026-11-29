@@ -94,6 +94,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Acquedotto! e giochi arcade | `docs/acquedotto.md` | `public/arcade/` |
 | Cabinati della sala giochi | `docs/cabinati.md` | `blender/cabinati.blend`, `public/lobby3d/cabinets.js`, `cabinet-art.js` |
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |
+| Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
 | Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `club-wallet.js` |
 | Cinema | `docs/cinema.md` | `public/cinema/`, `cinema-*.js` |
 | Radio | `docs/radio.md` | `public/radio.js`, `radio-*.js` |
