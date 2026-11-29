@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
-import { WHEEL_TURN } from './rides.js?v=279e4ddff0';
+import { WHEEL_TURN } from './rides.js?v=a0b9932a65';
 
 const GATE_Z = -59.88;
 // la pedana arriva a 8 cm dalla punta del pavimento della cabina in basso (a filo, alla stessa quota)
