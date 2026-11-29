@@ -99,7 +99,8 @@ Codice in `public/lunapark/suoni.js`, chiamato da `main.js` a ogni fotogramma co
 dopo il primo tocco o tasto e rispetta l'impostazione «Suoni» del gioco (`sound-pref.js`). Circa 1 MB in tutto.
 Regola del proprietario: **ogni suono sta alla sua sorgente** e cala con la distanza in modo naturale (sorgenti Web
 Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
-- **Mare** (`onde.mp3`, in loop): una sorgente sulla riva (z −91) nel punto davanti a te, che ti segue lungo la costa.
+- **Mare** (`onde.mp3`, in loop): una sorgente sulla riva (z −91) nel punto davanti a te, che ti segue lungo la costa;
+  pieno entro 30 m dall'acqua (spiaggia e lungomare), poi cala in fretta (modello «exponential», un quarto a 60 m).
 - **Vento** (`vento.mp3`, in loop): dappertutto, un po' a terra e forte in alto (ruota, montagne russe).
 - **Gabbiani** (`gabbiano_1..4.wav`, mono 22 kHz): uno ogni 6-18 s sopra il mare e la spiaggia.
 - **Musica**: la prima canzoncina («Carnival Rides») era troppo ripetitiva ed è stata tolta. Ora tre pezzi diversi
@@ -292,6 +293,45 @@ ritoccarla) e le **foto di riferimento** (`riferimenti_autoscontro`, immagini fu
 bianche, una cornice tonda a 4,5 m, tre archi sottili che reggono la rete elettrica a 4,2 m, insegna sulla cornice
 verso il viale (quattro archi con la pista larga). LED a pixel (548): giro della cornice e lungo gli archi (uv `lucina`). Ingresso con gettoniera e
 cancelletti sul lato est, verso il viale.
+
+### Studio della fisica, dei suoni e degli effetti (29 novembre, richiesta del proprietario)
+
+Simulazione in `blender/autoscontri_studio.py`: 8 macchinine guidate per 40 s (corrente da 2 s a 36 s), passo di 1 ms,
+moto messo come animazione su copie (`studio_autoscontri`, `studio_auto_1…8`, frame 0-975 a 24 fps; le macchinine
+vere restano nascoste finché c'è lo studio; non si esporta). Modello: corpo rigido in piano; ruota motrice davanti che
+gira con lo sterzo (fino a 80°: la macchinina gira quasi su se stessa), ruote dietro che slittano di lato; paraurti come
+due cerchi di gomma (molla e smorzatore) con attrito tra i paraurti, bordo di gomma della piastra uguale.
+
+Valori usati (da schede dei costruttori e studi sugli urti in autoscontro: motori 100-500 W, ≤ 9,5 km/h; gli urti in
+autoscontro sono usati negli studi come urti a bassa velocità, Δv fino a 8-11 km/h, testa ~2,5 volte l'accelerazione
+della macchina):
+| | valore |
+| --- | --- |
+| massa | 220 kg la macchinina + 75 kg a persona |
+| spinta del motore | 300 N da fermo (≈ 1 m/s²), cala fino a 0 a 3,4 m/s |
+| velocità massima | 2,3-2,4 m/s (8-9 km/h) |
+| aderenza laterale ruote | 0,35 (si slitta e si gira facilmente) |
+| resistenza al rotolamento | 0,03 |
+| paraurti | rigidezza 60 kN/m, restituzione 0,65, attrito 0,5 |
+
+Risultati dello studio:
+- **velocità**: media in pista 0,9 m/s (3,3 km/h: si curva, ci si insegue, ci si incastra), 9 volte su 10 sotto
+  1,9 m/s, massima 2,3 m/s (8,3 km/h); da 0 a pieno in circa 3 s.
+- **urti**: 41 in 34 s con 8 macchinine (più di uno al secondo). Un urto dura **0,16 s**. Frontale a tutta (si
+  avvicinano a 3,3 m/s): **Δv 2,8 m/s, picco 3 g**; tipico (1,3 m/s): Δv 1 m/s, picco circa 1 g. Da dietro a 1,5-1,9
+  m/s: 1,3-1,5 g. Restano attaccate e si spingono anche per più di mezzo secondo (spinta e strisciata).
+- **giri**: dopo un urto di striscio fino a 117°/s su se stesse.
+- **scossone**: con 0,5° per m/s² la macchinina si inclina fino a 9° nei frontali (forse troppo: da provare 0,3°). La
+  testa (`corpo.js`) va avanti o indietro col ritardo della molla del collo, circa 2,5 volte la macchina.
+
+Suoni ed effetti proposti (da far scegliere al proprietario):
+- **suoni**: campanello o sirena quando la corrente si attacca e si stacca; ronzio del motore elettrico che sale con
+  la velocità (sintetico, per ogni macchinina, alla sua posizione); crepitio dell'asta sulla rete (scoppiettii
+  casuali, di più dopo gli urti); **tonfo di gomma** dell'urto con volume e tono dal Δv, e il «clang» dell'asta che
+  vibra; strisciata gomma su gomma quando si spinge; musica dagli altoparlanti (c'è già).
+- **effetti visivi**: scintille e lampo azzurro dove l'asta tocca la rete (più forti negli urti); macchinina che si
+  inclina e la testa che va avanti; breve tremolio della vista nell'urto; luce sotto la macchinina che pulsa col
+  motore; fanali.
 
 Pezzi (raccolta `autoscontri`): `autoscontri_pista`, `autoscontri_tetto`, `autoscontri_lucine`,
 `autoscontri_ingresso`, `autoscontri_gettoniera`, `autoscontri_anta_sx/dx`; `autoscontri_auto_1…8` (origine sul

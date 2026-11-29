@@ -181,7 +181,9 @@ function buildLobby3D(app, life) {
   const solid = (x0, x1, z0, z1) => colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
   const plane = (w, h, m, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); scene.add(o); return o; };
   // muro lungo x (nord/sud) o lungo z (est/ovest), con la collisione
-  const wallX = (x0, x1, z, m, t = 0.3) => { const o = box(x1 - x0, H, t, m, (x0 + x1) / 2, H / 2, z); wallMeshes.push(o); solid(x0, x1, z - t / 2, z + t / 2); };
+  // i fianchi del muro (dove finisce, alle porte) di colore unito: col murale schiacciato in 30 cm facevano i puntini
+  const wallSide = std('#15111f', 0.9);
+  const wallX = (x0, x1, z, m, t = 0.3) => { const o = box(x1 - x0, H, t, [wallSide, wallSide, m, m, m, m], (x0 + x1) / 2, H / 2, z); wallMeshes.push(o); solid(x0, x1, z - t / 2, z + t / 2); };
   const wallZ = (z0, z1, x, m, t = 0.3) => { const o = box(t, H, z1 - z0, m, x, H / 2, (z0 + z1) / 2); wallMeshes.push(o); solid(x - t / 2, x + t / 2, z0, z1); };
   // parete tra due stanze con la porta in mezzo: due facce, una per stanza
   const doorWall = (x, mA, mB) => {
@@ -207,7 +209,10 @@ function buildLobby3D(app, life) {
       wallMeshes.push(box(2*DOOR,H-DOOR_H,.3,wallM,0,(H+DOOR_H)/2,-6.15));
     }else if(x0===-19){
       // sala giochi: la porta blindata della Zona operativa (corridor.js) accanto al quadro «INSERT COIN»
-      wallX(x0,ZONE.x-ZONE.door,-6.15,finish);wallX(ZONE.x+ZONE.door,LUNA.x-LUNA.door,-6.15,finish);wallX(LUNA.x+LUNA.door,x1,-6.15,finish);
+      // i pezzi di muro finiscono 2 cm prima del vano: il fianco resta dietro lo stipite (prima coincidevano e
+      // facevano i puntini sugli stipiti della Zona e del Lunapark)
+      const J=.02;
+      wallX(x0,ZONE.x-ZONE.door-J,-6.15,finish);wallX(ZONE.x+ZONE.door+J,LUNA.x-LUNA.door-J,-6.15,finish);wallX(LUNA.x+LUNA.door+J,x1,-6.15,finish);
       wallMeshes.push(box(2*ZONE.door,H-ZONE.doorH,.3,wallM,ZONE.x,(H+ZONE.doorH)/2,-6.15));
       // e a destra la porta del Lunapark (lunapark-door.js)
       wallMeshes.push(box(2*LUNA.door,H-LUNA.doorH,.3,finish,LUNA.x,(H+LUNA.doorH)/2,-6.15));

@@ -16,10 +16,10 @@ const MUSIC_GAIN = 0.22; // bassa (richiesta del proprietario); gli ambientali s
 const SHORE_Z = -91;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // sorgente nello spazio: forte vicino, cala con la distanza (modello «inverse» del Web Audio, come nella realtà)
-function panner(ctx, ref, rolloff) {
+function panner(ctx, ref, rolloff, model = 'inverse') {
   const p = ctx.createPanner();
   p.panningModel = 'equalpower';
-  p.distanceModel = 'inverse';
+  p.distanceModel = model;
   p.refDistance = ref;
   p.maxDistance = 1000;
   p.rolloffFactor = rolloff;
@@ -62,7 +62,9 @@ export function makeSuoni(getAudio) {
       return gain;
     };
     // il mare: una sorgente sulla riva che ti segue lungo la costa (la riva è lunga: è sempre il punto più vicino)
-    seaP = panner(ctx, 10, 1);
+    // richiesta del proprietario: il mare si sente bene appena si arriva verso la riva. Pieno entro 30 m dall'acqua
+    // (spiaggia e lungomare), un quarto a 60 m (parte nord del parco), quasi niente all'arrivo dal vialetto
+    seaP = panner(ctx, 30, 2, 'exponential');
     seaP.positionY.value = 0;
     seaP.positionZ.value = SHORE_Z;
     seaP.connect(master);
@@ -109,7 +111,7 @@ export function makeSuoni(getAudio) {
     s.buffer = buf[keys[Math.floor(Math.random() * keys.length)]];
     s.playbackRate.value = 0.9 + Math.random() * 0.25;
     // sopra il mare e la spiaggia (non sopra il parco): vicino alla riva li senti forti, dal vialetto appena
-    const p = panner(ctx, 8, 1.2);
+    const p = panner(ctx, 8, 1.5, 'exponential');
     p.positionX.value = cam.x + (Math.random() - 0.5) * 70;
     p.positionY.value = 8 + Math.random() * 12;
     p.positionZ.value = -70 - Math.random() * 40;

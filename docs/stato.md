@@ -78,7 +78,11 @@ bordo; scelte consigliate da Claude, da confermare); lampioni della città tolti
 dell'ingresso del parco al posto della siepe, stipite senza grana a puntini (`lunapark-door.js`). Giro dei seggiolini dimezzato: 90 s di corsa invece di 180
 (`rides.js`, `calcinculo.js`). Nel parco le regole del personaggio della Lobby (corsa, salto, abbassarsi, vista dagli
 occhi, passi; `main.js`, `worker.js`); tolto lo sfarfallio dei marciapiedi visti dall'alto (terra di `scenery.js` era 1 cm
-sopra il marciapiede). Suoni del parco (CC0 da OpenGameArt, `public/lunapark/suoni/`, `suoni.js`): mare
+sopra il marciapiede). Lobby, sala giochi: stipiti della Zona e del Lunapark senza puntini (i pezzi di muro finiscono 2 cm prima del vano e i
+fianchi dei muri hanno un colore unito, `lobby3d.js`). Parco: il mare si sente pieno su spiaggia e lungomare (entro
+30 m dall'acqua) e cala in fretta verso l'interno (`suoni.js`). Autoscontri, studio della fisica (`blender/autoscontri_studio.py`, animazione in `lunapark.blend`, raccolta
+`studio_autoscontri`; valori in `docs/lunapark.md`): da far scegliere al proprietario velocità, forza degli urti,
+suoni ed effetti prima di costruirli nel gioco. Suoni del parco (CC0 da OpenGameArt, `public/lunapark/suoni/`, `suoni.js`): mare
 sulla riva, vento, gabbiani sopra il mare, ognuno alla sua sorgente; la canzoncina tolta, al suo posto tre musiche CC0 a rotazione con pause, basse, dalle giostre
 (da ascoltare); mancano catena
 delle montagne russe, ruota, autoscontri e gente. Provato
