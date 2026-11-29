@@ -374,6 +374,49 @@ fasce scure e due fioriere tonde. Entrata gratis: niente tornelli. Pezzi (raccol
 `ingresso_scritta` (lettere u = L-U-N-A-P-A-R-K, v 0 fuori e 1/3 dentro; file dei bordi v 2/3 e 1), `ingresso_piazzale`. Il banco della macchinina
 (`banco_autoscontro`) è nascosto: si vedeva dall'ingresso.
 
+## Pulizia del modello (richiesta del proprietario, 29 novembre: «non voglio vedere vertici inutili né spezzati»)
+
+- **Vialetti** (`viali_pavimento`): contorno ripulito (punte di prato strette meno di 1,2 m chiuse, angoli acuti dove
+  i vialetti si attaccano arrotondati, punte dritte agli ingressi e al lungomare lasciate dritte, punti tolti dove non
+  cambiano la forma di più di 2 cm); pavimento a **griglia regolare da 1 m** con una fascia di triangoli ben fatti
+  lungo il bordo (triangolazione di Delaunay vincolata), che arriva fino al bordo interno del cordolo e si salda al
+  muretto: niente facce nascoste sotto il cordolo, nessun bordo aperto. Tolti i ciuffi d'erba rimasti sul pavimento.
+- **Niente superfici doppie** (strisce e macchie da lontano, in Blender e nel gioco): dove una superficie stava pochi
+  cm sopra un'altra, quella sotto è stata tagliata via. Strade, strisce e marciapiede della città sono una sola
+  superficie alla stessa quota; fasce del piazzale alla quota del pavimento; il prato (`terreno`) ha i buchi sotto
+  vialetti, lungomare e base della ruota; pedana dei seggiolini, pista degli autoscontri e pavimento della stazione
+  appoggiati sul cemento senza la faccia di sotto doppia; la sabbia scende sotto il mare dalla riva in poi. Regola per
+  le aggiunte: mai una faccia sopra un'altra a meno di 10 cm, si taglia quella sotto.
+- **Spigoli vivi**: negli oggetti con l'ombreggiatura morbida gli spigoli oltre 60°, e oltre 30° tra facce larghe più
+  di 20 cm, sono segnati vivi (le facce grandi non si scuriscono a strisce; tubi e corrimano restano tondi).
+- **Tutti gli oggetti esportati**: vertici doppi saldati (gli spigoli che erano staccati restano duri, così
+  l'ombreggiatura non cambia), facce degeneri e pezzi sciolti tolti, normali coerenti isola per isola nel verso
+  voluto (raddrizzate in ringhiere, panchine, chioschi, giochi, lampioni della città, ombrellone del calcinculo). Da
+  1,13 milioni a 0,89 milioni di vertici. Alberi, cespugli ed erba hanno le normali fatte apposta: lì solo i pezzi rotti.
+- **Cabine della ruota rifatte regolari** (`blender/cabina_ruota.py`, le 16 cabine): capsula a sezione ellittica (1,45 m
+  di lato, 1,6 m in alto, parte dritta di 2,2 m e due cupole), vetro sopra il pavimento e scafo d'acciaio sotto, con
+  il bordo comune proprio sul pavimento (z −0,95); pavimento che segue quel bordo; **ingresso** in punta verso la pedana:
+  solo un'apertura nel vetro, senza anta né telaio (scelta del proprietario), con la forma di un ingresso (larga 90 cm,
+  dritta sui lati, ad arco in cima a 1,8 m dal pavimento), tagliata pulita; due anelli che seguono la capsula a
+  ±1,6 m; trave in cima; LED in una striscia alta 4 cm sotto il bordo del pavimento, parallela al pavimento (il
+  pavimento è a filo del bordo del vetro). La **pedana** arriva a 8 cm dalla punta del pavimento della cabina in
+  basso, alla stessa quota (prima restava un salto di 55 cm). Tolti i pezzi irregolari: la lastra d'acciaio dentro la punta, il gradino, il mezzo
+  pezzo in cima, il vetro con le aperture storte. Sedili e gambe cromate uguali. Nel gioco (`ruota.js`) in cabina si
+  cammina fino al bordo vero del pavimento, anche nelle cupole.
+- **Vetro delle cabine**: la striscia chiara (riflesso del sole basso sul vetro curvo, dalla parte del mare) tolta, nel
+  gioco (`scenery.js`: vetro senza luci, quasi invisibile) e in Blender (`vetro_cabina` quasi trasparente, senza
+  riflesso).
+- **Bordi della mappa visti dalla ruota** (richiesta del proprietario: «confondiamo meglio gli estremi della mappa,
+  sfondi che danno l'idea di spazio»): `scenery.js` aggiunge oltre la città del modello una periferia di 1500 palazzi
+  bassi con le finestre accese, sempre più radi e bassi verso le montagne, i lampioni delle strade a raggiera e ad
+  anello, e la costa che continua a destra e a sinistra con la spiaggia e le luci del lungomare fino a 2 km. Leggero:
+  un solo InstancedMesh e punti.
+- **Prova completa** (29 novembre, camminando con i tasti nell'anteprima): ruota, seggiolini e montagne russe:
+  gettone, cancelletti, scale, posto, vista libera, alzarsi e camminare in cabina, discesa a fine giro e uscita dai
+  cancelletti: tutto funziona.
+- **Ingresso della ruota** spostato in avanti, **in linea con la ringhiera del lungomare** (cancelletti a y 59,88 nel
+  .blend, z −59,88 nel gioco; `ruota.js`), con la ringhiera delle giostre che si attacca alle colonnine.
+
 ## Recinti, vialetti e panchine (scelte del proprietario, 29 novembre, da fare in Blender)
 
 Richiesta: «recinta meglio tutte le sezioni, sistema l'incontro tra vialetti e panchine, disponi con senso».
@@ -496,16 +539,22 @@ cespugli, alberi e aiuole sotto chioschi e bancarelle tolti.
 Sui tre lati senza mare il parco è dentro una **città di mare** (raccolta `citta`): **cancellata** bianca attorno al
 parco con le luci in cima ai pali, varco all'ingresso; **strade** a ovest, a est e a sud con le strisce e i
 marciapiedi, **lampioni**; **palazzi da riviera** in prima fila (colori pastello, balconi di vetro, negozi illuminati
-al piano terra con le tende, tetti piani col parapetto, insegne LED degli alberghi sui tetti: Hotel Miramare, Lido,
+al piano terra con le tende, tetti piani col parapetto, insegne degli alberghi sui tetti: Hotel Miramare, Lido,
 Sole…), altre tre file di palazzi dietro e **colline** lontane. **Lungomare e spiaggia continuano** anche fuori dal
-parco. Le facciate usano due texture disegnate da noi: `facciata` (finestre accese, spente o con la televisione,
+parco. Le insegne degli hotel (`citta_insegne`) sono lettere piene in rilievo fatte dal testo di Blender, luce calda
+fissa (materiale `insegna_hotel`), e **non hanno la copia «lontana»**: la versione alleggerita al 22% rompeva le
+lettere, e i palazzi sono sempre oltre i 45 m. Le facciate usano due texture disegnate da noi: `facciata` (finestre accese, spente o con la televisione,
 tende, ringhiere) con `facciata_luci` che fa brillare la sera le finestre accese, e `vetrine` per i negozi; il colore
 di ogni palazzo è nel colore dei vertici.
 
 **Vialetto dalla Lobby** (a sud): piazzola d'arrivo con un **portale bianco** e l'insegna LED «LUNAPARK →» (chi viene
-dalla Lobby compare qui, a (0, -132), guardando verso nord), poi un viale pavimentato largo 6 m e lungo 50 m tra due
-**siepi** (texture `siepe`) e i **lampioni**, con le **strisce pedonali** dove attraversa la strada, fino al piazzale
-dell'arco d'ingresso.
+dalla Lobby compare qui, a (0, -132), guardando verso nord), poi un viale pavimentato largo 6 m e lungo 50 m (pavimento liscio come i vialetti del parco, col bordo che scende
+fino al marciapiede) tra due **aiuole fiorite con le palme** e i **lampioni**, fino al piazzale dell'arco d'ingresso,
+anche lui senza fasce, con due aiuole e palme negli angoli verso la città. Aiuole e palme stanno in `ingresso_giardini`
+(palme e fiori copiati da `viali_alberi` e `viali_aiuole`; terra e bordo con due motivi di GIMP, `terra` e
+`granite1`, nei materiali `terra_aiuola` e `granito_bordo`). Le aiuole non fermano chi cammina. Scelte fatte da
+Claude con le proposte consigliate, perché il proprietario non ha scelto: da confermare. I lampioni della città stanno
+sul marciapiede (due erano sulla strada, a y -90) e poggiano a terra.
 
 Peso: tutto il Lunapark con la città supera il milione di triangoli; per il gioco andrà alleggerito (le cose lontane in
 versione semplice).

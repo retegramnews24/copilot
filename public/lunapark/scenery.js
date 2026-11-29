@@ -150,17 +150,99 @@ export function makeScenery(scene, park, sunDir) {
     }
   }
 
+  // ---------- lontano, dalla ruota (richiesta del proprietario: «confondiamo meglio gli estremi della mappa») ----------
+  // Dove finisce la città del modello (circa 160-230 m) comincia una periferia: palazzi bassi con le finestre accese,
+  // sempre più radi verso le montagne, e i lampioni delle strade. La costa continua a destra e a sinistra con la
+  // spiaggia e le luci del lungomare fino all'orizzonte. Tutto leggero (un solo InstancedMesh, punti per le luci).
+  {
+    // facciata con le finestre (accese e spente), disegnata una volta
+    const cv = document.createElement('canvas');
+    cv.width = 64;
+    cv.height = 128;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#26222e';
+    g.fillRect(0, 0, 64, 128);
+    for (let y = 4; y < 124; y += 10)
+      for (let x = 4; x < 60; x += 8) {
+        const k = hash(x * 13.1 + y * 7.7);
+        g.fillStyle = k > 0.55 ? (k > 0.85 ? '#ffe2a8' : '#f4b86a') : '#141219';
+        g.fillRect(x, y, 5, 6);
+      }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const mat = new THREE.MeshStandardMaterial({ color: '#8a8396', map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.9 });
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    geo.translate(0, 0.5, 0);
+    const list = [];
+    // anelli attorno al centro della città (0, 60), solo dal lato di terra (z > −70) e fuori dalla città del modello
+    for (let k = 0; k < 2600 && list.length < 1500; k++) {
+      const a = Math.PI * (-0.06 + 1.12 * hash(k * 1.31 + 0.5));
+      const r = 200 + 300 * Math.pow(hash(k * 2.77 + 1.9), 0.8);
+      const x = Math.cos(a) * r * 1.2;
+      const z = 60 + Math.sin(a) * r;
+      if (z < -75) continue;
+      if (Math.abs(x) < 175 && z < 200) continue; // lì c'è la città del modello
+      if ((x / 1.25) ** 2 + (z + 91) ** 2 > 470 * 470) continue; // davanti alle montagne, non dentro
+      const far = (r - 200) / 300;
+      const w = 7 + 10 * hash(k * 5.3);
+      const d = 7 + 10 * hash(k * 6.1);
+      const h = (6 + 26 * hash(k * 3.7) ** 2) * (1 - 0.5 * far);
+      list.push({ x, z, w, d, h, rot: hash(k * 9.9) * 0.4 - 0.2 + Math.atan2(x, z - 60) });
+    }
+    const inst = new THREE.InstancedMesh(geo, mat, list.length);
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const Y = new THREE.Vector3(0, 1, 0);
+    list.forEach((b, i) => {
+      q.setFromAxisAngle(Y, b.rot);
+      m4.compose(new THREE.Vector3(b.x, -0.3, b.z), q, new THREE.Vector3(b.w, b.h, b.d));
+      inst.setMatrixAt(i, m4);
+    });
+    inst.frustumCulled = false;
+    scene.add(inst);
+    // lampioni delle strade della periferia: file di luci lungo strade a raggiera e ad anello
+    const lp = [];
+    for (let s = 0; s < 14; s++) {
+      const a = Math.PI * (-0.05 + (1.1 * s) / 13);
+      for (let r = 190; r < 520; r += 12) {
+        const x = Math.cos(a) * r * 1.2;
+        const z = 60 + Math.sin(a) * r;
+        if (z > -75 && !(Math.abs(x) < 175 && z < 200) && (x / 1.25) ** 2 + (z + 91) ** 2 < 470 * 470) lp.push(x, 5, z);
+      }
+    }
+    for (const r of [240, 330, 430]) {
+      for (let a = -0.05 * Math.PI; a < 1.05 * Math.PI; a += 14 / r) {
+        const x = Math.cos(a) * r * 1.2;
+        const z = 60 + Math.sin(a) * r;
+        if (z > -75 && !(Math.abs(x) < 175 && z < 200) && (x / 1.25) ** 2 + (z + 91) ** 2 < 470 * 470) lp.push(x, 5, z);
+      }
+    }
+    // la costa: lungomare con le luci a destra e a sinistra del parco, fino a 2 km
+    for (const side of [-1, 1])
+      for (let x = 85; x < 2200; x += 9) lp.push(side * x, 4, -58 - 6 * Math.sin(x * 0.004));
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+    scene.add(new THREE.Points(lg, new THREE.PointsMaterial({ color: '#ffcf8f', size: 2, sizeAttenuation: false, fog: true })));
+    // la spiaggia che continua lungo la costa
+    const sandM = new THREE.MeshStandardMaterial({ color: '#8a7358', roughness: 1 });
+    for (const side of [-1, 1]) {
+      const sand = new THREE.Mesh(new THREE.PlaneGeometry(2200, 36), sandM);
+      sand.rotation.x = -Math.PI / 2;
+      sand.position.set(side * (80 + 1100), -0.3, -78);
+      scene.add(sand);
+    }
+  }
+
   // ---------- vetro delle cabine della ruota: quasi trasparente, una faccia sola (niente alone grigio) ----------
-  const glass = new THREE.MeshPhysicalMaterial({
-    color: '#eaf6ff',
-    roughness: 0.04,
-    metalness: 0,
+  // senza luci: il sole basso sopra il mare faceva un alone chiaro sul vetro dalla parte del mare (richiesta del
+  // proprietario, 29 novembre: toglierlo)
+  const glass = new THREE.MeshBasicMaterial({
+    color: '#dfeefa',
     transparent: true,
-    opacity: 0.08,
+    opacity: 0.06,
     depthWrite: false,
-    side: THREE.FrontSide,
-    clearcoat: 1,
-    clearcoatRoughness: 0.05
+    side: THREE.FrontSide
   });
   park.traverse(o => {
     if (o.isMesh && o.material?.name === 'vetro_cabina') {

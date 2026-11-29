@@ -66,6 +66,16 @@ gettone** nella gettoniera **sulla porta blindata**, uguale alla porta delle mon
 (`blender/gettoniera_zona.blend`, correzione del proprietario); gli amici vedono e passano con te, da dentro si apre da
 sola; (2) **porta del Lunapark** a destra della Zona: vetri scorrevoli con i LED, insegna LUNAPARK a LED, placca col
 pulsante (gratis), dietro un vialetto all'aperto di sera. Su staging (commit e394e94), da provare in due.
+**Lunapark, pulizia del modello** (non in un commit, `blender/lunapark.blend`, i due GLB, `ruota.js`): vialetti a
+griglia pulita con gli angoli arrotondati, vertici doppi, facce degeneri e normali sistemati in tutti gli oggetti,
+ingresso della ruota in linea con la ringhiera; insegne degli hotel rifatte dal testo di Blender, senza copia
+«lontana» (`blender/esporta_lunapark.py`), lettere pulite; tolte tutte le superfici doppie a pochi cm che facevano
+strisce e macchie (strade e marciapiede della città, fasce del piazzale, pedana dei seggiolini, pista degli
+autoscontri, pavimento della stazione, prato sotto vialetti, lungomare e base della ruota, strisce nascoste nel
+vialetto), sabbia che scende sotto il mare alla riva, spigoli vivi oltre 30° sulle facce larghe. Ingresso dalla città abbellito (aiuole fiorite con palme al posto delle
+siepi, palme agli angoli del piazzale, niente fasce a righe, bordi fino al marciapiede, motivi di GIMP per terra e
+bordo; scelte consigliate da Claude, da confermare); lampioni della città tolti dalla strada e messi a terra. Provato
+nell'anteprima; da guardare in Blender.
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a

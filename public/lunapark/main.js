@@ -5,10 +5,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=6f62d8a957';
+import { makeRuota } from './ruota.js?v=8920bb11a4';
 import { makeCalcinculo } from './calcinculo.js?v=c7ef9f1c0a';
 import { makeMontagne } from './montagne.js?v=33bd4350dd';
-import { makeScenery } from './scenery.js?v=dbe054601f';
+import { makeScenery } from './scenery.js?v=ca91d6d4f7';
 import { makeRides } from './rides.js?v=0ff181f8e7';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, setLook, SPEED } from '../lobby3d/character.js?v=a5078a2ed5';

@@ -5,14 +5,15 @@
 // dondola), e quando la cabina torna giù dopo un giro il gioco ti fa scendere sulla pedana.
 // Misure dal modello (three: x, y, z; il mare è verso -z): mozzo a (0, 27,18, -70), cabine a 24,63 m dal mozzo, la
 // cabina in basso ha il pavimento a 1,6 m, in pari con la pedana (z da -63,2 a -67,4); scala da z -60 a -63,2;
-// cancelletti a z -53,4 (cerniere a x ±1,02); gettoniera a x -1,25.
+// cancelletti a z -59,88, in linea con la ringhiera del lungomare (cerniere a x ±1,02); gettoniera a x -1,25.
 import * as THREE from 'three';
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 import { WHEEL_TURN } from './rides.js?v=0ff181f8e7';
 
-const GATE_Z = -53.4;
-const PED = { z0: -63.2, z1: -67.35, y: 1.6, half: 0.9 };
+const GATE_Z = -59.88;
+// la pedana arriva a 8 cm dalla punta del pavimento della cabina in basso (a filo, alla stessa quota)
+const PED = { z0: -63.2, z1: -67.9, y: 1.6, half: 0.9 };
 const FLOOR = -0.95; // pavimento della cabina sotto il suo centro
 const SEAT_TOP = -0.43;
 // posti: panca di sinistra (x -0.9) guarda verso +x, quella di destra verso -x; 4 posti lungo la cabina
@@ -35,8 +36,8 @@ export function makeRuota({ park, wheel, pay, notice }) {
   const up = new THREE.Vector3(0, 1, 0);
   const corpo = makeCorpo();
 
-  const inCorridor = (x, z) => Math.abs(x) < PED.half && z <= -52.9 && z >= PED.z1;
-  const region = (x, z) => x > -14.5 && x < 14.5 && z > -90.3 && z < -52.9;
+  const inCorridor = (x, z) => Math.abs(x) < PED.half && z <= GATE_Z + 0.5 && z >= PED.z1;
+  const region = (x, z) => x > -14.5 && x < 14.5 && z > -90.3 && z < GATE_Z + 0.5;
   // la cabina più bassa e quanto manca perché sia davanti alla pedana
   function bottom() {
     let best = null;
@@ -191,8 +192,17 @@ export function makeRuota({ park, wheel, pay, notice }) {
         const sp = 1.4 * dt;
         const nx = s.local.x + mx * sp;
         const nz = s.local.z + mz * sp;
-        const lim = z => (Math.abs(z) < 0.98 ? 0.55 : 1.15);
-        if (Math.abs(nz) < 2.0 && Math.abs(nx) < lim(nz)) {
+        // il pavimento segue la capsula (blender/cabina_ruota.py): largo 1,26 m di qua e di là nella parte dritta, si
+        // stringe nelle cupole; tra le panche si passa nel corridoio
+        const half = z => {
+          if (Math.abs(z) > 1.95) return 0; // pareti piatte alle due punte
+          const t = Math.abs(z) - 1.1;
+          if (t <= 0) return 1.256;
+          const s = Math.cos(Math.asin(Math.min(1, t / 1.35)));
+          return s <= 0.5 ? 0 : s * 1.45 * Math.cos(Math.asin(-0.5 / s));
+        };
+        const lim = z => (Math.abs(z) < 0.98 ? 0.55 : half(z) - 0.3);
+        if (Math.abs(nx) < lim(nz)) {
           cabin.kick += -mx * 0.9; // chi si sposta di lato spinge la cabina
           s.local.x = nx;
           s.local.z = nz;
@@ -272,8 +282,8 @@ export function makeRuota({ park, wheel, pay, notice }) {
       if (lastBx !== null && Math.abs(b.x - lastBx) < 2) dirSign = Math.sign(b.x - lastBx) || dirSign;
       lastBx = b.x;
       // chi ha pagato e se ne va (lontano dalla fila) perde il gettone; chi è sceso, appena esce dai cancelletti
-      if (s.phase === 'pagato' && (pos.z > -48 || Math.abs(pos.x) > 5)) s.phase = 'fuori';
-      if (s.phase === 'sceso' && pos.z > -52.7) s.phase = 'fuori';
+      if (s.phase === 'pagato' && (pos.z > GATE_Z + 6 || Math.abs(pos.x) > 5)) s.phase = 'fuori';
+      if (s.phase === 'sceso' && pos.z > GATE_Z + 0.7) s.phase = 'fuori';
       // i cancelletti si aprono per chi ha pagato, per chi esce, e si vedono aperti anche per gli amici che passano
       const nearGate = p => Math.abs(p.x) < 2 && Math.abs(p.z - GATE_Z) < 2.2;
       let want = (s.phase === 'pagato' || s.phase === 'sceso') && nearGate(pos);
