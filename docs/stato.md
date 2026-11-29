@@ -3,17 +3,22 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 28 novembre 2026.
+Aggiornato il 29 novembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.75**: Binottocoin e macchinetta cambia-gettoni sul mobile della radio, 50 BTN a testa, cibo a 1 BTN,
+- `main`: **1.0.76**: tutto quello che era su staging, su richiesta del proprietario prima dei controlli a mano: il
+  **Lunapark** (porta col pulsante nella sala giochi, parco di sera con ruota, calcinculo, montagne russe e
+  autoscontri usabili, chioschi a 1 BTN, giochi a premio a 1 gettone, suoni e mixer), le **slot machine**, i
+  **cabinati nuovi** della sala giochi e i **premi in gettoni** per tutti i giochi. Da provare nell'app vera (anche in
+  due) e i controlli a mano di `docs/controlli-prima-del-rilascio.md`.
+- 1.0.75: Binottocoin e macchinetta cambia-gettoni sul mobile della radio, 50 BTN a testa, cibo a 1 BTN,
   1 gettone a partita ai giochi della sala giochi, flipper, biliardo, balilla e Zona, 1 BTN a chi vince o batte il
   record, Lega Giochi per la sala tavoli, «INSERT COIN» su cabinati e flipper. Portata su richiesta del proprietario
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.75, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.76, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
