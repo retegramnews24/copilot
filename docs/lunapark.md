@@ -244,6 +244,43 @@ cromato a 14 m aperto verso il viale con l'ingresso (gettoniera, cancelletti). *
 (a ovest-sudovest), braccio fino a 12,6 m dal centro, coda (pon pon con i nastri) che pende a circa 4 m. LED a pixel
 (768) sui bordi della fascia, sulle nervature e sui montanti (uv `lucina`).
 
+**Nel gioco (tappa 3), scelte del proprietario (29 novembre):** durante il giro si guarda **solo dagli occhi**; per
+arrivare alla coda **ci si dà un piccolo slancio da soli**, ma con la **spinta di chi sta dietro** si va molto più in
+alto; il premio della coda (5 gettoni) vale **solo con almeno due persone** sulla giostra.
+
+**Tappa 3 fatta** (non in un commit; provata nell'anteprima `lunapark/index.html?prova`): `public/lunapark/calcinculo.js`.
+All'ingresso (est) «Metti 1 gettone · Calcinculo» (`luna-calcinculo`), i cancelletti si aprono; a giostra ferma ci si
+avvicina a un seggiolino libero e «Siediti sul seggiolino». La giostra segue l'orologio (tutti la vedono uguale): ogni
+210 s parte (20 s), gira a pieno 140 s, rallenta (20 s) e sta ferma 30 s; a fine giro il gioco ti fa scendere accanto
+al seggiolino. In giro: «Slancio» (E) e, se davanti a te c'è un seggiolino occupato, «Spingi» (F); vicino alla coda
+«Afferra la coda!»: chi la prende vince 5 gettoni (in due o più), una volta per giro, e la coda sparisce fino al giro
+dopo (gli altri lo vedono: `cd` nella posa; le spinte con `sp`/`spT`). Ritocchi chiesti dal proprietario: **giostra
+più veloce** (0,9 rad/s), **slancio più forte e in avanti**, **fisica vera dei seggiolini** anche vuoti (rides.js):
+ognuno è un pendolo con gravità, centrifuga −ω×(ω×x), Coriolis −2ω×v, trascinamento −α×x in partenza e in frenata,
+resistenza dell'aria vera (½·ρ·Cd·A·|v|·v rispetto all'aria ferma: un vuoto resta più indietro di uno pieno), catena
+come vincolo; slancio (2,4 m/s) e spinta (4,5 m/s, che fa anche girare un po' il seggiolino) sono colpi in avanti, il
+resto lo fa la fisica: come su un'altalena, dando lo slancio a ritmo l'oscillazione cresce. A giostra ferma l'operatore
+li ferma. **Ogni parte con la fisica vera, catene comprese** (richiesta del proprietario): il seggiolino è un corpo
+rigido appeso a **due catene**; oltre a volare **dondola** attorno alle teste delle aste (pendolo composto spinto
+dall'accelerazione della catena) e **gira su sé stesso** tra le catene (sospensione bifilare). **Parametri presi da
+Blender** dal modello (guscio di vetroresina 5 mm, tubi d'acciaio 2,5 mm, persona di 70 kg): vuoto 14,2 kg, baricentro
+60 cm sotto le aste, inerzia 5,87 kg·m² (dondola ogni 1,67 s); con una persona 84,2 kg, 44 cm, 19,5 kg·m² (1,46 s).
+**Catene vere** (`public/lunapark/catene.js`): anelli da 7,2 × 4 cm con filo di 5,5 mm, passo 5 cm, infilati uno
+nell'altro e alternati di 90°, sempre tesi tra il gancio e l'**occhiello** sulla testa dell'asta (aggiunto al modello),
+che l'ultimo anello abbraccia; disegnati tutti insieme (mesh a istanze) e rimessi a posto a ogni fotogramma, dettagliati
+vicino, semplici lontano, una linea sottile da lontano. In Blender le catene a riposo sono `calcinculo_catene_01…24`
+(figlie dei seggiolini, due mesh: fila esterna e interna) e **non si esportano** (le fa il gioco). **Fila interna**: i
+ganci stanno 35 cm più in alto e il seggiolino è più in basso nel suo modello: occhielli, catene e perno del dondolio
+tengono conto del dislivello (prima le catene non arrivavano al seggiolino). **Animazione in Blender** (richiesta del
+proprietario): 70 s calcolati con la stessa fisica e gli stessi parametri (azioni `*_fisica` su ombrellone, lucine e
+seggiolini, che per questo sono in modalità quaternione): la giostra parte, accelera e gira, al secondo 40 slancio al
+seggiolino 1 con una persona, al 46 spinta al 3; al fotogramma 0 è tutto a riposo. Le esportazioni del GLB vanno fatte
+al fotogramma 0 e **senza animazioni** (`export_animations=False`). **Palo della coda rifatto in Blender**: braccio di
+1,98 m e palo più alto, coda a 13,5 m dal centro e il pon pon a circa 5,3 m: senza slancio la mano passa a 1,1 m, con
+lo slancio a ritmo ci si arriva (presa entro 60 cm), con la spinta di più. Vista: da seduti (ruota e calcinculo) tasti
+e levetta girano lo sguardo a 360° e in su e in giù; col mouse (computer) un clic aggancia il mouse alla vista, Esc lo
+libera, sensibilità −25% (se il browser non lascia agganciare, si guarda trascinando).
+
 Pezzi (raccolta `calcinculo`): `calcinculo_base` (ferma), `calcinculo_ombrello` (origine nel perno in cima alla
 colonna, z 10,8: gira e si inclina), `calcinculo_lucine` (stessa origine, gira con l'ombrellone),
 `calcinculo_seggiolino_01…24` (origine nel gancio: pendono e volano verso fuori; davanti nel senso di marcia,

@@ -175,6 +175,8 @@ addEventListener('message',e=>{
  if(e.origin!==location.origin||!lunaOpen||e.source!==$('zona-frame').contentWindow)return;
  if(e.data?.type==='lunapark-exit')leaveLunapark();
  if(e.data?.type==='lunapark-pose'&&e.data.pose){lunaPose={...e.data.pose,station:'lunapark',...lunaLook};sendPresence()}
+ // gioco della coda del calcinculo: la vittoria va al server come per gli altri giochi (5 gettoni nel vassoio)
+ if(e.data?.type==='lunapark-win'&&COIN_GAMES.includes(String(e.data.game)))request('/api/record',{game:String(e.data.game),win:true}).then(setWallet).catch(()=>{});
  // giostre: 1 gettone alla gettoniera (come i giochi a gettone della Lobby); la risposta dice se è passato
  if(e.data?.type==='lunapark-pay'){
   const game=String(e.data.game||''),ok=COIN_GAMES.includes(game)&&(walletState?.gettoni|0)>0;

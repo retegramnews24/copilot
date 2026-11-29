@@ -929,7 +929,13 @@ export class Room extends DurableObject {
                             ? Math.round(Math.max(-5, Math.min(5, pose.cz)) * 50) / 50
                             : 0,
                           seat:
-                            Number.isInteger(pose.seat) && pose.seat >= -1 && pose.seat < 16 ? pose.seat : -1
+                            Number.isInteger(pose.seat) && pose.seat >= -1 && pose.seat < 32 ? pose.seat : -1,
+                          // calcinculo: spinte date (contatore sp, al seggiolino spT) e la coda presa nel giro cd
+                          ...(Number.isInteger(pose.sp) && pose.sp > 0 ? { sp: pose.sp % 1e9 } : {}),
+                          ...(Number.isInteger(pose.spT) && pose.spT >= 0 && pose.spT < 32
+                            ? { spT: pose.spT }
+                            : {}),
+                          ...(Number.isInteger(pose.cd) && pose.cd > 0 ? { cd: pose.cd } : {})
                         }
                       : {})
                   }

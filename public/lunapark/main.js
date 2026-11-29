@@ -5,9 +5,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=c993f5f879';
+import { makeRuota } from './ruota.js?v=45e31ca736';
+import { makeCalcinculo } from './calcinculo.js?v=3a799f3cf8';
 import { makeScenery } from './scenery.js?v=dbe054601f';
-import { makeRides } from './rides.js?v=f494b79981';
+import { makeRides } from './rides.js?v=81abd26092';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, setLook, SPEED } from '../lobby3d/character.js?v=a5078a2ed5';
 
@@ -144,6 +145,8 @@ const pick = l => Object.fromEntries(['shirt', 'shorts', 'accent', 'hair', 'skin
 let park = null;
 let rides = null;
 let ruota = null;
+let calcinculo = null;
+let giostre = [];
 let camOverride = null;
 let scenery = null;
 const walkable = [];
@@ -185,8 +188,8 @@ function setupPark(near, far, path) {
     const o = park.getObjectByName(n);
     if (o) walkable.push(o);
   }
-  // la ruota la gestisce ruota.js (fila, cancelletti, scala e pedana)
-  const solidNames = /^(chiosco_|gioco_(lancio_anelli|pesca_paperelle|pugno_forte|tiro_a_segno)$|autoscontri_pista$|calcinculo_base$|calcinculo_palo$|montagne_stazione$|viali_fontana$|(montagne|autoscontri|calcinculo)_ingresso$)/;
+  // ruota e calcinculo li gestiscono ruota.js e calcinculo.js (fila, cancelletti, pedane, recinto)
+  const solidNames = /^(chiosco_|gioco_(lancio_anelli|pesca_paperelle|pugno_forte|tiro_a_segno)$|autoscontri_pista$|calcinculo_palo$|montagne_stazione$|viali_fontana$|(montagne|autoscontri)_ingresso$)/;
   const bb = new THREE.Box3();
   for (const o of park.children) {
     if (!solidNames.test(o.name)) continue;
@@ -196,6 +199,14 @@ function setupPark(near, far, path) {
   rides = makeRides(park, path);
   scenery = makeScenery(scene, park, sunDir);
   ruota = makeRuota({ park, wheel: rides.wheel, pay, notice });
+  calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice });
+  giostre = [ruota, calcinculo].filter(Boolean);
+}
+// la giostra su cui sei, se ci sei
+const onRide = () => giostre.find(g => g.riding());
+// premio vinto (gioco della coda): lo dà l'app (app.js, lunapark-win → /api/record con la vittoria)
+function win(game) {
+  if (parent !== window) parent.postMessage({ type: 'lunapark-win', game }, location.origin);
 }
 
 // ---------- gettoni: si paga attraverso l'app (app.js, lunapark-pay); nell'anteprima da sola è gratis ----------
@@ -230,24 +241,75 @@ function showAction(a) {
   if (b.textContent !== text) b.textContent = text;
   b.disabled = !a.act;
 }
+// secondo tasto (F sul computer): per esempio «Spingi» sul calcinculo
+let action2 = null;
+function showAction2(a) {
+  const b = $('azione2');
+  action2 = a;
+  b.hidden = !a;
+  if (!a) return;
+  const text = a.label + (a.act && !touch ? ' (F)' : '');
+  if (b.textContent !== text) b.textContent = text;
+}
 $('azione').onclick = () => action?.act?.();
-$('vista').onclick = () => ruota?.toggleView();
+$('azione2').onclick = () => action2?.act?.();
+$('vista').onclick = () => onRide()?.toggleView?.();
 addEventListener('keydown', e => {
   if (e.code === 'KeyE' && action?.act) action.act();
-  if (e.code === 'KeyV' && ruota?.riding()) ruota.toggleView();
+  if (e.code === 'KeyF' && action2?.act) action2.act();
+  if (e.code === 'KeyV') onRide()?.toggleView?.();
 });
 
 // ---------- muoversi ----------
 const keys = new Set();
+// Sul computer (richiesta del proprietario): un clic sulla vista aggancia il mouse, che gira la vista senza tenere
+// premuto; Esc lo libera (e solo a mouse libero Esc esce dal Lunapark). Sensibilità ridotta del 25%.
+const MOUSE = 0.75;
+let unlockedAt = 0;
+let noLock = false;
+document.addEventListener('pointerlockerror', () => (noLock = true));
+const locked = () => document.pointerLockElement === canvas;
+document.addEventListener('pointerlockchange', () => {
+  if (!locked()) unlockedAt = performance.now();
+  $('aiuto').textContent = helpText();
+});
+function helpText() {
+  if (touch) return 'Levetta per camminare · trascina per guardare';
+  return locked()
+    ? 'WASD per camminare · Maiusc per correre · mouse per guardare · E e F per i tasti · Esc libera il mouse'
+    : 'Clic sulla vista per guardare col mouse · WASD per camminare · Esc per uscire';
+}
+function lookBy(dx, dy) {
+  cam.yaw -= dx * 0.006 * MOUSE;
+  // seduti su una giostra si guarda anche in su e in giù (dagli occhi); camminando la telecamera resta sopra
+  const lo = onRide() ? -1.2 : -0.2;
+  cam.pitch = Math.max(lo, Math.min(1.2, cam.pitch + dy * 0.004 * MOUSE));
+}
+document.addEventListener('mousemove', e => {
+  if (locked()) lookBy(e.movementX, e.movementY);
+});
 addEventListener('keydown', e => {
   keys.add(e.code);
-  if (e.code === 'Escape') leave();
+  // Esc che sgancia il mouse non fa uscire: si esce con Esc a mouse libero, o col tasto «Esci»
+  if (e.code === 'Escape' && !locked() && performance.now() - unlockedAt > 400) leave();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 let drag = null;
 const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 canvas.addEventListener('pointerdown', e => {
+  // se il browser non lascia agganciare il mouse (alcune finestre lo vietano), si guarda trascinando come prima
+  if (!touch && e.pointerType === 'mouse' && !noLock) {
+    if (!locked()) {
+      try {
+        const p = canvas.requestPointerLock?.();
+        p?.catch?.(() => (noLock = true));
+      } catch {
+        noLock = true;
+      }
+    }
+    if (!noLock) return;
+  }
   const r = $('levetta').getBoundingClientRect();
   if (touch && e.clientX < innerWidth * 0.45 && e.clientY > innerHeight * 0.45) {
     stick.id = e.pointerId;
@@ -265,8 +327,7 @@ canvas.addEventListener('pointermove', e => {
     stick.y = dy * l;
     $('levetta').firstElementChild.style.transform = `translate(${stick.x * 40}px,${stick.y * 40}px)`;
   } else if (drag && e.pointerId === drag.id) {
-    cam.yaw -= (e.clientX - drag.x) * 0.006;
-    cam.pitch = Math.max(-0.2, Math.min(1.1, cam.pitch + (e.clientY - drag.y) * 0.004));
+    lookBy(e.clientX - drag.x, e.clientY - drag.y);
     drag.x = e.clientX;
     drag.y = e.clientY;
   }
@@ -289,8 +350,10 @@ function allowed(x, z) {
   const plaza = z >= 60 && z < 84 && Math.abs(x) < 11;
   const lane = z >= 84 && z < 136 && Math.abs(x) < 2.9;
   if (!inPark && !plaza && !lane) return false;
-  const r = ruota?.allowed(x, z);
-  if (r === true || r === false) return r;
+  for (const g of giostre) {
+    const r = g.allowed(x, z);
+    if (r === true || r === false) return r;
+  }
   for (const b of blocks) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return false;
   return true;
 }
@@ -298,8 +361,16 @@ const ray = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 let groundY = 0;
 let groundAt = null;
+// altezza del pavimento delle giostre (scale, pedane) in un punto, o null
+const rideGround = (x, z) => {
+  for (const g of giostre) {
+    const y = g.ground(x, z);
+    if (y != null) return y;
+  }
+  return null;
+};
 function ground() {
-  const r = ruota?.ground(pos.x, pos.z);
+  const r = rideGround(pos.x, pos.z);
   if (r != null) return (groundY = r);
   if (groundAt && Math.hypot(groundAt.x - pos.x, groundAt.z - pos.z) < 0.15) return groundY;
   ray.set(new THREE.Vector3(pos.x, groundY + 2.5, pos.z), down);
@@ -358,7 +429,7 @@ addEventListener('message', e => {
 let lastPose = '';
 let poseAt = 0;
 function sendPose(now) {
-  const pose = { station: 'lunapark', x: Math.round(pos.x * 20) / 20, z: Math.round(pos.z * 20) / 20, yaw: Math.round(heading * 20) / 20, ...(ruota?.pose() || {}) };
+  const pose = { station: 'lunapark', x: Math.round(pos.x * 20) / 20, z: Math.round(pos.z * 20) / 20, yaw: Math.round(heading * 20) / 20, ...Object.assign({}, ...giostre.map(g => g.pose())) };
   const k = JSON.stringify(pose);
   if (k === lastPose || now - poseAt < 200) return;
   lastPose = k;
@@ -393,26 +464,31 @@ function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   t += dt;
   // giostre, luci, brezza (prima di tutto: la cabina dove sei seduto si è già mossa)
-  rides?.update(t, dt, reduced);
+  rides?.update(t, dt, reduced, camera);
   scenery?.update(reduced ? 0 : t);
-  ruota?.update(t, dt, pos, peers);
+  for (const g of giostre) g.update(t, dt, pos, peers);
   // movimento
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + stick.x;
   let mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + stick.y;
   const l = Math.hypot(mx, mz);
   let speed = 0;
-  const riding = ruota?.riding();
+  const ride = onRide();
+  const riding = !!ride;
   if (riding) {
-    // in cabina: ci si muove nella cabina (se sei in piedi), la ruota porta te e la telecamera
+    // su una giostra: ci si muove nella cabina (se sei in piedi), la giostra porta te e la telecamera
     let lx = 0;
     let lz = 0;
-    if (l > 0.05) {
+    if (ride.seated?.() && l > 0.05) {
+      // seduti: tasti e levetta girano la vista tutt'intorno (a destra e sinistra) e in su e in giù
+      cam.yaw -= (mx / Math.max(1, l)) * dt * 2;
+      cam.pitch = Math.max(-1.2, Math.min(1.2, cam.pitch + (mz / Math.max(1, l)) * dt * 1.2));
+    } else if (l > 0.05) {
       const s = Math.sin(cam.yaw);
       const c = Math.cos(cam.yaw);
       lx = (mx * c + mz * s) / Math.max(1, l);
       lz = (-mx * s + mz * c) / Math.max(1, l);
     }
-    if (ruota.ride(dt, lx, lz, me, pos, camera, cam, peers) === 'sceso') heading = 0;
+    if (ride.ride(dt, lx, lz, me, pos, camera, cam, peers) === 'sceso') heading = 0;
   } else if (l > 0.05) {
     mx /= Math.max(1, l);
     mz /= Math.max(1, l);
@@ -442,7 +518,8 @@ function frame() {
   // amici: scivolano verso l'ultima posizione ricevuta; chi è in cabina sta nella sua cabina
   for (const c of peers.values()) {
     if (!c.goal) continue;
-    if (c.goal.ride === 'ruota' && c.goal.cab >= 0 && ruota?.placePeer(c, c.goal, dt)) {
+    const g = c.goal.ride && c.goal.cab >= 0 ? giostre.find(x => x.id === c.goal.ride) : null;
+    if (g?.placePeer(c, c.goal, dt)) {
       c.inCabin = true;
       continue;
     }
@@ -457,7 +534,7 @@ function frame() {
     const k = Math.min(1, dt * 6);
     c.root.position.x += dx * k;
     c.root.position.z += dz * k;
-    c.root.position.y = ruota?.ground(c.root.position.x, c.root.position.z) ?? 0.03;
+    c.root.position.y = rideGround(c.root.position.x, c.root.position.z) ?? 0.03;
     let a = (c.goal.yaw || 0) - c.root.rotation.y;
     a = Math.atan2(Math.sin(a), Math.cos(a));
     c.root.rotation.y += a * k;
@@ -465,6 +542,7 @@ function frame() {
   }
   // telecamera dietro le spalle (in cabina la mette ruota.js)
   if (!riding) {
+    cam.pitch = Math.max(-0.2, cam.pitch); // scesi dalla giostra la telecamera torna sopra
     tmp.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
     camera.position.set(pos.x, pos.y + 1.6, pos.z).addScaledVector(tmp, cam.dist);
     camera.lookAt(pos.x, pos.y + 1.45, pos.z);
@@ -473,8 +551,11 @@ function frame() {
     camera.position.copy(camOverride.p);
     camera.lookAt(camOverride.at);
   }
-  $('vista').hidden = !riding;
-  showAction(ruota?.action(pos, peers, cam) || null);
+  $('vista').hidden = !ride?.toggleView; // la vista si sceglie solo sulla ruota
+  // il tasto d'azione: la giostra su cui sei, se no la prima che ha qualcosa da offrire qui
+  const acts = ride ? [ride] : giostre;
+  showAction(acts.map(g => g.action(pos, peers, cam)).find(Boolean) || null);
+  showAction2(acts.map(g => g.action2?.(pos, peers)).find(Boolean) || null);
   warm.position.set(pos.x, pos.y + 5, pos.z);
   sky.position.copy(camera.position);
   // vicino com'è, lontano leggero (ogni mezzo secondo)
@@ -502,6 +583,9 @@ window.lunapark = {
   },
   park: () => park,
   ruota: () => ruota,
+  calcinculo: () => calcinculo,
+  chairs: () => rides?.chairs,
+  action2: () => action2,
   action: () => action,
   THREE,
   // telecamera libera per guardare il parco (null per tornare normale)
@@ -527,7 +611,7 @@ async function start() {
     $('caricamento').hidden = true;
     $('hud').hidden = false;
     $('levetta').hidden = !touch;
-    $('aiuto').textContent = touch ? 'Levetta per camminare · trascina per guardare' : 'WASD per camminare · Maiusc per correre · trascina per guardare · Esc per uscire';
+    $('aiuto').textContent = helpText();
     parent.postMessage({ type: 'lunapark-ready' }, location.origin);
     frame();
   } catch (e) {

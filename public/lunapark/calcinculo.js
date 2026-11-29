@@ -1,0 +1,269 @@
+// Lunapark, tappa 3: il calcinculo si usa davvero (docs/lunapark.md, «Calcinculo»).
+// All'ingresso (lato est, verso il viale): 1 gettone nella gettoniera, i cancelletti si aprono, si sale sulla pedana e
+// ci si siede su un seggiolino libero mentre la giostra è ferma. La giostra gira con l'orologio (rides.js): 30 s ferma,
+// poi parte, gira 140 s con l'ombrellone che ondeggia, rallenta e si ferma; a fine giro il gioco ti fa scendere.
+// Si guarda solo dagli occhi. Gioco della coda (scelte del proprietario): «Slancio» dà una piccola spinta al tuo
+// seggiolino, «Spingi» dà una spinta grande al seggiolino occupato davanti a te; chi passa vicino alla coda e preme
+// «Afferra» la prende. Il premio (5 gettoni) c'è solo con almeno due persone sulla giostra, una volta per giro.
+// Misure dal modello (three: x, y, z): centro (-38, -12), pedana alta 40 cm fino a 9 m, recinto a 14 m con
+// l'ingresso a x -23,8 (cancelletti a z -10,98 e -13,02), gettoniera a z -10,75; seggiolini col gancio in alto
+// (origine) e la seduta 8,45 m sotto; coda appesa in punta al braccio del palo, il pon pon 2,7 m sotto.
+import * as THREE from 'three';
+import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
+
+const C = new THREE.Vector3(-38, 0, -12);
+const FENCE = 14;
+const PED_R = 9;
+const GATE = { x: -23.8, z: -12 };
+const SEAT_Y = -8.45; // seduta sotto il gancio
+const HAND = new THREE.Vector3(0, -7.75, 0.3); // dove arriva la mano, in coordinate del seggiolino
+
+export function makeCalcinculo({ park, chairs, pay, win, notice }) {
+  if (!chairs) return null;
+  const gates = [park.getObjectByName('calcinculo_anta_sx'), park.getObjectByName('calcinculo_anta_dx')];
+  const gateRot = gates.map(g => g?.rotation.y || 0);
+  let gateOpen = 0;
+  const getto = park.getObjectByName('calcinculo_gettoniera');
+  const slot = getto ? createCoinSlot({ scene: getto }, { label: 'CALCINCULO' }) : null;
+  const coda = park.getObjectByName('calcinculo_coda');
+  const codaY = coda?.position.y || 6.4;
+  const pompon = new THREE.Vector3();
+  const s = { phase: 'fuori', seat: -1, started: false, cycleId: -1, grabUntil: 0, codaTaken: -1, pushN: 0, pushT: -1, lastSelf: 0 };
+  const M = new THREE.Matrix4();
+  const tmp = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const qy = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const cycleNo = () => Math.floor(Date.now() / 1000 / 210);
+
+  const rOf = (x, z) => Math.hypot(x - C.x, z - C.z);
+  const inGate = (x, z) => Math.abs(z - GATE.z) < 0.95 && x > GATE.x - 0.6 && x < GATE.x + 0.7;
+  const region = (x, z) => rOf(x, z) < FENCE + 0.6 || (x > GATE.x - 0.6 && x < GATE.x + 0.8 && Math.abs(z - GATE.z) < 1.7);
+  // un punto del seggiolino i nel mondo; le misure sono quelle della fila esterna, nella fila interna il seggiolino
+  // sta più in basso nel suo modello (drop)
+  const seatWorld = (i, v) => {
+    const o = chairs.seats[i].s;
+    o.updateWorldMatrix(true, false);
+    const p = v.clone();
+    p.y -= chairs.seats[i].drop || 0;
+    return p.applyMatrix4(o.matrixWorld);
+  };
+  // il seggiolino a terra più vicino (quando la giostra è ferma): la sua seduta
+  const taken = peers => {
+    const u = new Set();
+    for (const c of peers.values()) if (c.goal?.ride === 'calcinculo' && c.goal.seat >= 0) u.add(c.goal.seat);
+    return u;
+  };
+  function nearestFree(pos, peers) {
+    const used = taken(peers);
+    let best = -1;
+    let bd = 1.3;
+    chairs.seats.forEach((k, i) => {
+      if (used.has(i)) return;
+      const p = seatWorld(i, new THREE.Vector3(0, SEAT_Y, 0));
+      const d = Math.hypot(p.x - pos.x, p.z - pos.z);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+  // il seggiolino occupato davanti al tuo (nel senso di marcia), entro 40°
+  function ahead(peers) {
+    const me = chairs.seats[s.seat];
+    let best = -1;
+    let bd = 0.7;
+    for (const c of peers.values()) {
+      const g = c.goal;
+      if (g?.ride !== 'calcinculo' || !(g.seat >= 0) || g.seat === s.seat) continue;
+      let d = chairs.seats[g.seat].angle - me.angle;
+      d = ((d % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      if (d > 0 && d < bd) {
+        bd = d;
+        best = g.seat;
+      }
+    }
+    return best;
+  }
+  const riders = peers => 1 + [...peers.values()].filter(c => c.goal?.ride === 'calcinculo' && c.goal.seat >= 0).length;
+  function putOnSeat(root, i, sitFn) {
+    const o = chairs.seats[i].s;
+    o.updateWorldMatrix(true, false);
+    M.copy(o.matrixWorld);
+    tmp.set(0, SEAT_Y + 0.08 - 0.66 - (chairs.seats[i].drop || 0), -0.05).applyMatrix4(M);
+    root.position.copy(tmp);
+    M.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+    root.quaternion.copy(q); // il seggiolino guarda verso il suo +z, come il personaggio
+    sitFn();
+  }
+
+  return {
+    id: 'calcinculo',
+    allowed(x, z) {
+      if (!region(x, z)) return null;
+      const r = rOf(x, z);
+      if (r < 1.3) return false; // la colonna
+      if (r > FENCE - 0.15) return inGate(x, z) && gateOpen > 0.8;
+      return s.phase !== 'fuori';
+    },
+    ground(x, z) {
+      if (!region(x, z)) return null;
+      const r = rOf(x, z);
+      if (r < PED_R) return 0.4;
+      if (r < PED_R + 0.8) return 0.4 * (1 - (r - PED_R) / 0.8);
+      return 0.03;
+    },
+    riding: () => s.phase === 'seduto',
+    seated: () => s.phase === 'seduto',
+    action(pos, peers) {
+      const running = chairs.running();
+      if (s.phase === 'seduto') {
+        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.ceil(210 - chairs.cycle()) + ' s', act: null };
+        const hand = seatWorld(s.seat, HAND);
+        const free = s.codaTaken !== cycleNo();
+        if (free && hand.distanceTo(pompon) < 4) return { label: 'Afferra la coda!', act: () => (s.grabUntil = performance.now() + 500) };
+        return {
+          label: 'Slancio',
+          act: () => {
+            if (performance.now() - s.lastSelf < 1000) return;
+            s.lastSelf = performance.now();
+            chairs.seats[s.seat].kick('slancio'); // un colpo in avanti (rides.js: la fisica fa il resto)
+          }
+        };
+      }
+      const nearSlot = Math.hypot(pos.x - (GATE.x + 0.8), pos.z - (GATE.z + 1.25)) < 1.3;
+      if (s.phase === 'fuori' && nearSlot)
+        return {
+          label: 'Metti 1 gettone · Calcinculo',
+          act: async () => {
+            if (!(await pay('luna-calcinculo'))) return;
+            s.phase = 'pagato';
+            slot?.insert(performance.now() / 1000);
+          }
+        };
+      if (s.phase === 'pagato') {
+        if (running && rOf(pos.x, pos.z) < FENCE) return { label: 'La giostra gira: aspetta che si fermi (' + Math.ceil(180 - chairs.cycle()) + ' s)', act: null };
+        const i = nearestFree(pos, peers);
+        if (i >= 0)
+          return {
+            label: 'Siediti sul seggiolino',
+            act: () => {
+              s.phase = 'seduto';
+              s.seat = i;
+              s.started = false;
+              s.camSet = false;
+            }
+          };
+        if (rOf(pos.x, pos.z) < FENCE) return { label: 'Vai vicino a un seggiolino libero', act: null };
+        if (nearSlot) return { label: 'Cancelletti aperti · entra', act: null };
+      }
+      return null;
+    },
+    // secondo tasto, in giro: spingere il seggiolino davanti
+    action2(pos, peers) {
+      if (s.phase !== 'seduto' || !chairs.running()) return null;
+      const a = ahead(peers);
+      if (a < 0) return null;
+      return {
+        label: 'Spingi',
+        act: () => {
+          if (performance.now() - s.lastSelf < 900) return;
+          s.lastSelf = performance.now();
+          chairs.seats[a].kick('spinta');
+          s.pushN++;
+          s.pushT = a;
+        }
+      };
+    },
+    // seduto: il seggiolino porta te e la telecamera (solo dagli occhi)
+    ride(dt, lx, lz, me, pos, camera, cam, peers) {
+      putOnSeat(me.root, s.seat, () => me.sit());
+      me.root.visible = false;
+      pos.copy(me.root.position);
+      const o = chairs.seats[s.seat].s;
+      const eye = seatWorld(s.seat, new THREE.Vector3(0, SEAT_Y + 0.72, 0.02));
+      o.getWorldQuaternion(q);
+      // dove guardi: avanti (il +z del seggiolino) girato dalla telecamera; appena seduto si guarda avanti
+      if (!s.camSet) {
+        cam.yaw = Math.PI;
+        cam.pitch = 0.1;
+        s.camSet = true;
+      }
+      const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch))
+        .multiplyScalar(-1)
+        .applyQuaternion(q);
+      camera.position.copy(eye);
+      camera.lookAt(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
+      // la coda: se la mano passa vicino mentre «Afferra» è premuto, è tua
+      const running = chairs.running();
+      if (running) s.started = true;
+      if (running && s.codaTaken !== cycleNo() && performance.now() < s.grabUntil) {
+        const hand = seatWorld(s.seat, HAND);
+        if (hand.distanceTo(pompon) < 0.6) {
+          s.codaTaken = cycleNo();
+          s.grabUntil = 0;
+          if (riders(peers) >= 2) {
+            win('luna-calcinculo');
+            notice?.('Hai preso la coda! 5 gettoni nel vassoio della macchinetta del cambio');
+          } else notice?.('Presa! Il premio c\'è con almeno due persone sulla giostra');
+        }
+      }
+      // fine del giro: la giostra si ferma e il gioco ti fa scendere accanto al seggiolino
+      if (s.started && !running) {
+        const p = seatWorld(s.seat, new THREE.Vector3(0, SEAT_Y, 0));
+        const toC = new THREE.Vector3(C.x - p.x, 0, C.z - p.z).normalize();
+        s.phase = 'sceso';
+        s.seat = -1;
+        me.root.visible = true;
+        me.root.quaternion.identity();
+        pos.set(p.x + toC.x * 0.9, 0.4, p.z + toC.z * 0.9);
+        notice?.('Giro finito: esci dai cancelletti');
+        return 'sceso';
+      }
+      return null;
+    },
+    placePeer(c, g, dt) {
+      if (!(g.seat >= 0) || !chairs.seats[g.seat]) return false;
+      putOnSeat(c.root, g.seat, () => c.sit());
+      // spinte e coda viste dagli altri: arrivano nella posa
+      if (g.sp && g.sp !== c.seenPush && g.spT >= 0 && chairs.seats[g.spT] && c.seenPush !== undefined) chairs.seats[g.spT].kick('spinta');
+      c.seenPush = g.sp || 0;
+      if (g.cd === cycleNo()) s.codaTaken = g.cd;
+      return true;
+    },
+    pose() {
+      if (s.phase === 'pagato') return { ride: 'calcinculo', cab: -1 };
+      if (s.phase !== 'seduto') return {};
+      return { ride: 'calcinculo', cab: 0, seat: s.seat, sp: s.pushN, spT: s.pushT, ...(s.codaTaken === cycleNo() ? { cd: s.codaTaken } : {}) };
+    },
+    update(t, dt, pos, peers) {
+      // chi è seduto dove: un seggiolino con una persona pesa di più e oscilla diversamente (rides.js)
+      for (const k of chairs.seats) k.occ = false;
+      if (s.phase === 'seduto' && chairs.seats[s.seat]) chairs.seats[s.seat].occ = true;
+      for (const c of peers.values()) if (c.goal?.ride === 'calcinculo' && chairs.seats[c.goal.seat]) chairs.seats[c.goal.seat].occ = true;
+      if (s.phase === 'pagato' && rOf(pos.x, pos.z) > FENCE + 8) s.phase = 'fuori';
+      if (s.phase === 'sceso' && rOf(pos.x, pos.z) > FENCE + 0.7) s.phase = 'fuori';
+      // cancelletti: per chi ha pagato, per chi esce, e per gli amici che entrano
+      const near = p => Math.abs(p.x - GATE.x) < 2.5 && Math.abs(p.z - GATE.z) < 2;
+      let want = (s.phase === 'pagato' || s.phase === 'sceso') && near(pos);
+      if (!want && near(pos) && rOf(pos.x, pos.z) < FENCE) want = true;
+      for (const c of peers.values()) if (c.goal?.ride === 'calcinculo' && c.goal.cab === -1 && near(c.root.position)) want = true;
+      gateOpen = THREE.MathUtils.clamp(gateOpen + (want ? dt * 1.6 : -dt * 1.2), 0, 1);
+      const e = gateOpen * gateOpen * (3 - 2 * gateOpen);
+      if (gates[0]) gates[0].rotation.y = gateRot[0] + e * (Math.PI / 2);
+      if (gates[1]) gates[1].rotation.y = gateRot[1] - e * (Math.PI / 2);
+      slot?.update(t, s.phase === 'pagato', false);
+      // la coda: l'operatore la alza e la abbassa piano; presa, sparisce fino al giro dopo
+      if (coda) {
+        const taken = s.codaTaken === cycleNo() && chairs.running();
+        coda.visible = !taken;
+        // la coda sta più in fuori e più in alto di dove passa la mano senza slancio (palo e braccio rifatti in
+        // Blender): serve lo slancio, o meglio la spinta di chi sta dietro
+        coda.position.y = codaY + Math.sin(t * 0.45) * 0.2 + Math.sin(t * 1.3) * 0.06;
+        coda.rotation.z = Math.sin(t * 1.7) * 0.08;
+        pompon.set(coda.position.x, coda.position.y - 2.7, coda.position.z);
+      }
+    }
+  };
+}

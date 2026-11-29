@@ -8,7 +8,7 @@
 // cancelletti a z -53,4 (cerniere a x ±1,02); gettoniera a x -1,25.
 import * as THREE from 'three';
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
-import { WHEEL_TURN } from './rides.js?v=f494b79981';
+import { WHEEL_TURN } from './rides.js?v=81abd26092';
 
 const GATE_Z = -53.4;
 const PED = { z0: -63.2, z1: -67.35, y: 1.6, half: 0.9 };
@@ -99,6 +99,7 @@ export function makeRuota({ park, wheel, pay, notice }) {
   }
 
   return {
+    id: 'ruota',
     // dove si può camminare: null = non è la ruota (decide main.js)
     allowed(x, z) {
       if (!region(x, z)) return null;
@@ -114,6 +115,7 @@ export function makeRuota({ park, wheel, pay, notice }) {
       return 0.05 + ((-60 - z) / (-60 - PED.z0)) * (PED.y - 0.05);
     },
     riding: () => s.phase === 'cabina',
+    seated: () => s.phase === 'cabina' && s.seat >= 0,
     // per le prove: fa finta che il giro sia cominciato «secs» secondi fa
     _salitoDa(secs) {
       s.boarded = Date.now() - secs * 1000;

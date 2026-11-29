@@ -66,7 +66,11 @@ gettone** nella gettoniera **sulla porta blindata**, uguale alla porta delle mon
 (`blender/gettoniera_zona.blend`, correzione del proprietario); gli amici vedono e passano con te, da dentro si apre da
 sola; (2) **porta del Lunapark** a destra della Zona: vetri scorrevoli con i LED, insegna LUNAPARK a LED, placca col
 pulsante (gratis), dietro un vialetto all'aperto di sera. Su staging (commit e394e94), da provare in due.
-**Lunapark, ritocchi** (non in un commit): mare fino all'orizzonte, montagne con i paesi, terra sotto tutto, vetro
+**Lunapark, tappa 3: calcinculo usabile** (non in un commit, `public/lunapark/calcinculo.js`, palo della coda rifatto
+in `blender/lunapark.blend`): gettone, seggiolino, giro con l'orologio, fisica vera dei seggiolini, slancio e spinta,
+coda col premio (in due o più); vista a 360° da seduti, mouse agganciato alla vista (Esc). Provato nell'anteprima;
+da provare nell'app (in due: spinte e premio).
+**Lunapark, ritocchi** (su staging, commit 1e16845): mare fino all'orizzonte, montagne con i paesi, terra sotto tutto, vetro
 delle cabine senza alone, sedili a guscio nelle cabine (`scenery.js`, `blender/lunapark.blend` riesportato).
 **Lunapark, tappa 2: ruota panoramica usabile** (su staging, commit 951b9f9, `public/lunapark/ruota.js`): gettone, cancelletti,
 pedana, cabina con 8 posti, alzarsi e camminare (la cabina dondola), vista dagli occhi o da fuori, a fine giro si scende

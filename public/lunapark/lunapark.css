@@ -77,6 +77,20 @@ body {
   left: 50%;
   transform: translateX(-50%);
 }
+#azione2 {
+  position: absolute;
+  pointer-events: auto;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ff5fa2;
+  color: #fff;
+  font: 700 15px system-ui, sans-serif;
+  white-space: nowrap;
+}
 #azione:disabled {
   background: rgba(20, 12, 40, 0.75);
   color: #ffd27a;
