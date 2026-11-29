@@ -114,7 +114,11 @@ segno e agli autoscontri). Su staging (commit 788cd07). Dopo, non in un commit: 
 finto; da ascoltare. Su staging (commit ef92871). Poi i **suoni del calcinculo** (motore, aria, catene, campanello,
 freni, colpi; `calcinculo.js`), provati con un contesto audio finto; da ascoltare. Su staging (commit 58bc9e7). Poi
 altri **suoni degli autoscontri** (rete, motori degli altri, stridio, urti tra gli altri; `autoscontri.js`), provati
-con un contesto audio finto; da ascoltare.
+con un contesto audio finto; da ascoltare. Su staging (commit 9213fd3). Poi altri **suoni delle montagne russe**
+(campanello di stazione, ruote motrici, piloni, vento per chi è seduto; `montagne.js`), provati con un contesto audio
+finto su una corsa intera; da ascoltare. Poi il **mixer del parco** (bus unico con compressore e limitatore, distanza
+come nella realtà, livelli regolati su una registrazione vera) e il **brusio della gente**: misurato nell'anteprima, da
+ascoltare nell'app.
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a

@@ -138,7 +138,10 @@ Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
   rombo delle ruote che sale di tono e volume con la velocità ed è più forte nelle curve strette; «clac» dei denti
   della catena ogni 25 cm sulle due salite, col ronzio del motore in cima alla prima; soffio delle pinze magnetiche
   quando frenano; sbuffo dei freni ad aria alla fermata in stazione; colpo delle barre quando si chiudono e si aprono.
-  Volumi bassi, da sentire e regolare.
+  Volumi bassi, da sentire e regolare. Aggiunti dopo (richiesta del proprietario): il campanello di stazione alla
+  partenza, il sibilo delle ruote motrici della stazione (in partenza e in arrivo), il colpo sordo delle ruote sopra
+  ogni pilone (uno ogni 6 m, più forte quanto più va veloce) e, per chi è seduto, il vento in faccia che cresce col
+  quadrato della velocità.
 - **Ruota panoramica** (richiesta del proprietario, sintetici in `ruota.js`, ognuno alla sua sorgente): dalle ruote
   motrici in fondo al cerchio vicino alla pedana il ronzio basso del motore elettrico, il sibilo degli ingranaggi e il
   rombo delle gomme sul cerchio; un cigolio dei perni dalla cabina che dondola (più spesso quanto più dondola); il
@@ -147,7 +150,18 @@ Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
   con la velocità; il fruscio dell'aria dal seggiolino che ti passa più vicino (col quadrato della velocità); i
   tintinnii delle catene, più fitti quando gira; il campanello dell'operatore alla partenza e lo sbuffo dei freni ad
   aria quando comincia a rallentare; un colpo sordo per lo slancio e per la spinta.
-Da fare: brusio di gente.
+- **Brusio della gente** (sintetico, `suoni.js`): in otto posti dove la gente si ferma (piazza e fontana, viale,
+  chioschi, file delle giostre, lungomare, giochi a premio) tre «voci» ciascuno, rumore filtrato sulle formanti della
+  voce che parla a sillabe con pause.
+
+**Mixer del parco** (richiesta del proprietario: «ogni suono parte dalla sua sorgente e si abbassa allontanandosi, mixa
+bene, prendi un audio vero per i riferimenti»; `main.js`, `makeBus`): tutti i suoni passano da un bus unico (volume
+generale, compressore leggero che lega il mix, limitatore a −4 dB contro i picchi). Ogni sorgente cala come nella realtà
+(−6 dB ogni volta che la distanza raddoppia; il mare resta più ripido, scelta di prima). Riferimento: una registrazione
+vera di un luna park (Clipaudio ETC dell'Università della South Florida, «Amusement Park Crowd Ambient Sounds (Full)»,
+Vienna 2010; usata solo per misurare, non è nel gioco né nel repo): folla a −20 dB di media, da −27 a −17. Misurato nel
+parco dopo il mixer: arrivo −25,5, riva −23, autoscontri −20, lungomare −19, montagne russe −18, piazza −17, fila del
+calcinculo −16,5 (prima stava tutto tra −43 e −40, quasi uguale ovunque); picchi sotto −4 dB.
 
 ## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)
 

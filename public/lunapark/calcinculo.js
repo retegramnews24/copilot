@@ -328,7 +328,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk 
     n.panningModel = 'equalpower';
     n.distanceModel = 'inverse';
     n.refDistance = ref;
-    n.rolloffFactor = 1.3;
+    n.rolloffFactor = 1; // −6 dB ogni volta che la distanza raddoppia
     n.positionX.value = p.x;
     n.positionY.value = p.y;
     n.positionZ.value = p.z;

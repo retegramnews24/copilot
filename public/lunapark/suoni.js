@@ -13,6 +13,19 @@ const SPEAKERS = [
   { at: [-36, 3, 30], next: 1 } // autoscontri
 ];
 const MUSIC_GAIN = 0.22; // bassa (richiesta del proprietario); gli ambientali stanno sopra
+// Il brusio della gente (nella registrazione vera di riferimento è il suono principale di un luna park): dove la
+// gente si ferma (piazza e fontana, viale, chioschi, file delle giostre, lungomare), tre «voci» per posto fatte di
+// rumore filtrato sulle formanti della voce, che parlano a sillabe con pause; ognuna cala con la distanza.
+const CROWD = [
+  [2, 1.6, 10], // piazza della fontana
+  [0, 1.6, 45], // viale verso l'arco
+  [-17, 1.6, -2], // chioschi del viale ovest
+  [-23, 1.6, -12], // fila del calcinculo
+  [-11, 1.6, 25], // fila degli autoscontri
+  [32, 1.6, 30], // fila delle montagne russe
+  [0, 1.6, -58], // fila della ruota e lungomare
+  [14, 1.6, -20] // giochi a premio del viale est
+];
 const SHORE_Z = -91;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // sorgente nello spazio: forte vicino, cala con la distanza (modello «inverse» del Web Audio, come nella realtà)
@@ -34,6 +47,7 @@ export function makeSuoni(getAudio) {
   let seaP = null;
   let wind = null;
   let music = [];
+  const crowd = []; // le voci del brusio
   const buf = {};
   let nextGull = 0;
 
@@ -71,9 +85,40 @@ export function makeSuoni(getAudio) {
     sea = loop(buf.onde, 0.2, seaP); // molto più basso (richiesta del proprietario: «lo sento dentro le orecchie»)
     wind = loop(buf.vento, 0);
     nextGull = ctx.currentTime + 3;
+    // il brusio: rumore bianco → due formanti (F1, F2) → volume a sillabe → la sua posizione
+    const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    for (const at of CROWD) {
+      const p = panner(ctx, 3, 1);
+      [p.positionX.value, p.positionY.value, p.positionZ.value] = at;
+      p.connect(master);
+      for (let k = 0; k < 3; k++) {
+        const src = ctx.createBufferSource();
+        src.buffer = nb;
+        src.loop = true;
+        const f1 = ctx.createBiquadFilter();
+        f1.type = 'bandpass';
+        f1.Q.value = 5;
+        f1.frequency.value = 450 + Math.random() * 350;
+        const f2 = ctx.createBiquadFilter();
+        f2.type = 'bandpass';
+        f2.Q.value = 3;
+        f2.frequency.value = 1300 + Math.random() * 900;
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        const mix = ctx.createGain();
+        mix.gain.value = 1;
+        src.connect(f1).connect(g);
+        src.connect(f2).connect(g);
+        g.connect(mix).connect(p);
+        src.start(0, Math.random() * 2);
+        crowd.push({ g, f1, f2, next: 0, base: 0.5 + Math.random() * 0.5 });
+      }
+    }
     // la musica si carica dopo, senza far aspettare il mare
     for (const s of SPEAKERS) {
-      s.p = panner(ctx, 6, 1.6);
+      s.p = panner(ctx, 6, 1); // come nella realtà: −6 dB ogni volta che la distanza raddoppia
       [s.p.positionX.value, s.p.positionY.value, s.p.positionZ.value] = s.at;
       s.p.connect(master);
       s.at0 = ctx.currentTime + 2 + Math.random() * 8;
@@ -161,6 +206,15 @@ export function makeSuoni(getAudio) {
         gull(c);
       }
       for (const s of SPEAKERS) if (s.p && music.length && now > s.at0) playNext(s);
+      // il brusio: ogni voce cambia sillaba ogni 0,1-0,35 s (a volte una pausa), e le formanti si spostano un poco
+      for (const v of crowd) {
+        if (now < v.next) continue;
+        const pausa = Math.random() < 0.18;
+        v.g.gain.setTargetAtTime(pausa ? 0 : 0.35 * v.base * (0.4 + Math.random() * 0.6), now, 0.035);
+        v.f1.frequency.setTargetAtTime(400 + Math.random() * 450, now, 0.05);
+        v.f2.frequency.setTargetAtTime(1200 + Math.random() * 1100, now, 0.05);
+        v.next = now + (pausa ? 0.4 + Math.random() * 1.2 : 0.1 + Math.random() * 0.25);
+      }
     }
   };
 }

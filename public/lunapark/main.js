@@ -5,22 +5,22 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=67b5df6d4f';
-import { makeCalcinculo } from './calcinculo.js?v=0ef17da067';
+import { makeRuota } from './ruota.js?v=f21f28449b';
+import { makeCalcinculo } from './calcinculo.js?v=5b5191dd7e';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=688ff82839';
-import { makeMontagne } from './montagne.js?v=f77a67fb9f';
+import { makeAutoscontri } from './autoscontri.js?v=d435226317';
+import { makeMontagne } from './montagne.js?v=d67677724c';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makePugno } from './pugno.js?v=88494e8ca1';
 import { makeAnelli } from './anelli.js?v=e261df8a07';
 import { makePesca } from './pesca.js?v=7bc7ca2b51';
 import { makeTiro } from './tiro.js?v=19e76c154a';
-import { makeChioschi } from './chioschi.js?v=6244b15bbd';
+import { makeChioschi } from './chioschi.js?v=2cd34e6e43';
 import { makeRides } from './rides.js?v=7757559a7d';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
-import { makeSuoni } from './suoni.js?v=d6075a0781';
+import { makeSuoni } from './suoni.js?v=f8a3cc2876';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -506,11 +506,44 @@ function fxSound(kind, level = 1) {
   }
 }
 const suoni = makeSuoni(() => audio); // mare, vento, gabbiani, musica delle giostre (suoni.js)
+// Il mixer del parco (richiesta del proprietario: «ogni suono parte dalla sua sorgente e si abbassa allontanandosi,
+// mixa bene»): tutti i suoni (giostre, ambiente, chioschi, passi) passano da un bus unico prima delle casse: volume
+// generale e un compressore leggero che tiene insieme il mix e non lascia passare picchi che graffiano. I moduli
+// collegano i suoni ad a.destination: qui destination diventa l'ingresso del bus. Livelli regolati su una registrazione
+// vera di un luna park (folla a −20 dB di media, da −27 a −17; i colpi forti vicini fino a ~15 dB sopra il fondo).
+let meter = null;
+function makeBus(a) {
+  const casse = a.destination;
+  // +11 dB rispetto a prima (misurato: il parco stava ~20 dB sotto la registrazione vera), poi un compressore
+  // leggero che lega il mix e un limitatore che ferma i picchi prima che graffino
+  const bus = a.createGain();
+  bus.gain.value = 3.5;
+  const comp = a.createDynamicsCompressor();
+  comp.threshold.value = -22;
+  comp.knee.value = 12;
+  comp.ratio.value = 2.5;
+  comp.attack.value = 0.01;
+  comp.release.value = 0.3;
+  const lim = a.createDynamicsCompressor();
+  lim.threshold.value = -4;
+  lim.knee.value = 0;
+  lim.ratio.value = 20;
+  lim.attack.value = 0.002;
+  lim.release.value = 0.1;
+  bus.connect(comp).connect(lim).connect(casse);
+  meter = a.createAnalyser();
+  meter.fftSize = 2048;
+  lim.connect(meter);
+  Object.defineProperty(a, 'destination', { value: bus, configurable: true });
+}
 // l'audio si sblocca col primo tocco o tasto
 for (const ev of ['pointerdown', 'keydown'])
   addEventListener(ev, () => {
     try {
-      audio ??= new AudioContext();
+      if (!audio) {
+        audio = new AudioContext();
+        makeBus(audio);
+      }
       if (audio.state !== 'running') audio.resume();
     } catch {}
   });
@@ -977,6 +1010,20 @@ window.lunapark = {
     cam.pitch = pitch;
   },
   cam: () => ({ yaw: cam.yaw, pitch: cam.pitch }),
+  // per le prove: il livello del mix (dB, valore efficace e picco su 2048 campioni) e lo stato dell'audio
+  livello() {
+    if (!meter) return { audio: audio?.state || 'spento' };
+    const d = new Float32Array(meter.fftSize);
+    meter.getFloatTimeDomainData(d);
+    let s = 0;
+    let p = 0;
+    for (const v of d) {
+      s += v * v;
+      p = Math.max(p, Math.abs(v));
+    }
+    const db = x => Math.round(20 * Math.log10(Math.max(1e-9, x)) * 10) / 10;
+    return { audio: audio.state, rms: db(Math.sqrt(s / d.length)), picco: db(p) };
+  },
   chairs: () => rides?.chairs,
   action2: () => action2,
   action: () => action,

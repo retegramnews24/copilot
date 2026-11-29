@@ -69,6 +69,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
   let snd = null;
   let lastBar = 0;
   let stopped = true;
+  let wasRun = false;
   const rideMs = sim => (sim.duration + ARRIVE) * 1000;
 
   // ---------- il treno sul binario ----------
@@ -385,7 +386,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
     p.panningModel = 'equalpower';
     p.distanceModel = 'inverse';
     p.refDistance = 6;
-    p.rolloffFactor = 1.2;
+    p.rolloffFactor = 1; // −6 dB ogni volta che la distanza raddoppia
     p.connect(a.destination);
     return p;
   }
@@ -418,8 +419,35 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
         hg.gain.value = 0;
         hs.connect(hp).connect(hg).connect(p);
         hs.start(0, Math.random() * 2);
-        return { p, lp, g, hg, tick: 0 };
+        // le ruote motrici della stazione sulla pancia del vagone: un sibilo di gomma che gira
+        const ts = a.createBufferSource();
+        ts.buffer = buf;
+        ts.loop = true;
+        const tf = a.createBiquadFilter();
+        tf.type = 'bandpass';
+        tf.frequency.value = 650;
+        tf.Q.value = 1.2;
+        const tg = a.createGain();
+        tg.gain.value = 0;
+        ts.connect(tf).connect(tg).connect(p);
+        ts.start(0, Math.random() * 2);
+        return { p, lp, g, hg, tg, tf, tick: 0, pil: 0 };
       }),
+      // il vento in faccia per chi è seduto (senza posizione: sei tu)
+      vento: (() => {
+        const s2 = a.createBufferSource();
+        s2.buffer = buf;
+        s2.loop = true;
+        const f = a.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 500;
+        f.Q.value = 0.5;
+        const g = a.createGain();
+        g.gain.value = 0;
+        s2.connect(f).connect(g).connect(a.destination);
+        s2.start(0, Math.random() * 2);
+        return { f, g };
+      })(),
       // motore della catena, in cima alla salita
       motor: (() => {
         const top = track.pos(s0 + zones.chainB);
@@ -464,8 +492,8 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
   function suoni(dt) {
     const a = ctx();
     if (!a) {
-      if (snd) for (const c of snd.cars) c.g.gain.value = c.hg.gain.value = 0;
-      if (snd) snd.motor.g.gain.value = 0;
+      if (snd) for (const c of snd.cars) c.g.gain.value = c.hg.gain.value = c.tg.gain.value = 0;
+      if (snd) snd.motor.g.gain.value = snd.vento.g.gain.value = 0;
       return;
     }
     if (!snd || snd.a !== a) setup(a);
@@ -488,6 +516,18 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       // pinze magnetiche: soffio quando frenano davvero
       const braking = train.dep && d >= zones.brakeA && d <= zones.brakeB && train.a < -1;
       c.hg.gain.setTargetAtTime(braking ? Math.min(0.25, -train.a * 0.05) : 0, now, 0.1);
+      // ruote motrici della stazione: in partenza fino ai piedi della salita, in arrivo dalla fine delle pinze
+      const tires = train.dep && v > 0.1 && (d < zones.tiresOut || d >= zones.tiresIn);
+      c.tg.gain.setTargetAtTime(tires ? 0.05 + 0.05 * Math.min(1, v / 3) : 0, now, 0.1);
+      c.tf.frequency.setTargetAtTime(400 + v * 120, now, 0.1);
+      // i piloni: le ruote che passano sopra ogni appoggio (uno ogni 6 m) fanno vibrare il binario
+      if (train.dep && v > 2) {
+        c.pil += v * dt;
+        if (c.pil > 6) {
+          c.pil -= 6;
+          hit(c.p, 170, 1, 0.07, 0.12 * Math.min(1, v / 15));
+        }
+      }
       // catena: un «clac» ogni 25 cm percorsi sui denti
       if (train.dep && v > 0.2 && onChain(d)) {
         chainOn = true;
@@ -514,5 +554,27 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       hit(snd.cars[1].p, 2800, 0.6, 0.9, 0.3, 0.05);
     }
     stopped = fermo;
+    // il campanello di stazione quando il treno parte
+    if (train.dep && !wasRun) {
+      const st = snd.cars[0].p;
+      for (let i = 0; i < 3; i++) {
+        const o = a.createOscillator();
+        const g = a.createGain();
+        const t0 = now + i * 0.35;
+        o.type = 'triangle';
+        o.frequency.value = 1175;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+        o.connect(g).connect(st);
+        o.start(t0);
+        o.stop(t0 + 0.35);
+      }
+    }
+    wasRun = !!train.dep;
+    // il vento in faccia: solo per chi è seduto sul treno in corsa, col quadrato della velocità
+    const mio = s.phase === 'seduto' && train.dep;
+    snd.vento.g.gain.setTargetAtTime(mio ? 0.25 * Math.min(1, (v / 24) ** 2) : 0, now, 0.1);
+    snd.vento.f.frequency.setTargetAtTime(300 + v * 45, now, 0.1);
   }
 }

@@ -139,9 +139,9 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
   function at(a, x, y, z, ref = 4) {
     const p = a.createPanner();
     p.panningModel = 'equalpower';
-    p.distanceModel = 'exponential';
+    p.distanceModel = 'inverse'; // come nella realtà: −6 dB ogni volta che la distanza raddoppia (mixer del parco)
     p.refDistance = ref;
-    p.rolloffFactor = 1.4;
+    p.rolloffFactor = 1;
     p.positionX.value = x;
     p.positionY.value = y;
     p.positionZ.value = z;
