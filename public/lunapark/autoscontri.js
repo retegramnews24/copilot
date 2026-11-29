@@ -22,11 +22,15 @@ const M = 220 + 75; // macchinina + chi guida (kg)
 const LEN = 1.95 * 1.3;
 const WID = 1.25 * 1.3;
 const IZ = (M * (LEN * LEN + WID * WID)) / 12;
+const M0 = 220; // macchinina vuota (kg)
+const IZ0 = (M0 * (LEN * LEN + WID * WID)) / 12;
 const G = 9.81;
-// il doppio della velocità di prima (richiesta del proprietario): spinta 600 N (≈ 2 m/s²), si arriva a ~23 km/h
-// (6,4 m/s, dove la spinta pareggia la resistenza delle ruote CRR·M·g)
-const F_MAX = 600; // spinta da fermo (N)
-const V_MOT = 7.5; // il motore non spinge più (m/s)
+// il doppio della velocità di prima (richiesta del proprietario), circa 23 km/h. Motore elettrico (richiesta del
+// proprietario: «l'accelerazione è quasi immediata»): tutta la coppia da fermo, spinta piena 1100 N (≈ 3,4 m/s² con
+// una persona) fino a 0,6 m/s dalla velocità massima, poi cala fino a zero; da 0 a 23 km/h in circa 2 s
+const F_MAX = 1100; // spinta piena (N)
+const V_MOT = 6.45; // il motore non spinge più (m/s)
+const V_KNEE = 0.6; // sotto V_MOT di quanto la spinta comincia a calare (m/s)
 const CRR = 0.03;
 const MU_LAT = 0.35;
 const C_LAT = 2500;
@@ -267,101 +271,104 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     flash.material.opacity = flashT > 0 ? flashT / 0.12 : 0;
   }
 
-  // ---------- fisica della tua macchinina ----------
-  // ostacoli: macchinine degli amici (portate avanti nel tempo con la loro velocità) e quelle libere (ferme)
+  // ---------- fisica: la tua macchinina e quelle libere ----------
+  // Richiesta del proprietario: negli urti passa la forza esatta, anche alle macchinine ferme o vuote (più leggere,
+  // 220 kg invece di 295). Ogni macchinina è un corpo rigido: tra due corpi calcolati qui la forza dei paraurti è
+  // uguale e contraria (si conserva la quantità di moto, la gomma restituisce il 65%), le ruote frenano e fanno
+  // girare. Le macchinine libere le calcola il telefono di chi le ha toccate per ultimo (claim) e le manda nella posa
+  // (lib); gli altri le ricevono. Quelle degli amici sono ostacoli che si muovono: la loro parte la sente il loro telefono.
+  // ostacoli: macchinine degli amici (portate avanti nel tempo con la loro velocità)
   function obstacles(peers) {
     const list = [];
-    const used = takenBy(peers);
-    cars.forEach((c, i) => {
-      if (i === s.car) return;
-      const p = used.get(i);
-      if (p?.carState) list.push({ i, ...p.carState, moving: true });
-      else list.push({ i, x: c.o.position.x, z: c.o.position.z, th: c.o.rotation.y, vx: 0, vz: 0, moving: false });
-    });
+    for (const [i, p] of takenBy(peers)) if (p.carState && i !== s.car) list.push({ i, ...p.carState, moving: true });
     return list;
   }
   const live = new Map(); // urti in corso: per il suono, i punti e la pausa tra un punto e l'altro
-  function step(h, gas, steer, obs, peers) {
-    const [fx, fz] = fwdOf(me.th);
+  // le macchinine libere: dove sono e chi le calcola
+  const free = cars.map((c, i) => ({ i, x: c.home.x, z: c.home.z, th: c.home.th, vx: 0, vz: 0, w: 0, own: false, claim: 0, m: M0, iz: IZ0 }));
+  const isFree = (i, peers) => i !== s.car && !takenBy(peers).has(i);
+  function resetFree() {
+    for (const b of free) Object.assign(b, { x: cars[b.i].home.x, z: cars[b.i].home.z, th: cars[b.i].home.th, vx: 0, vz: 0, w: 0, own: false, claim: 0 });
+  }
+  // ruote: aderenza di lato, rotolamento e (solo la tua) spinta del motore sulla ruota davanti che sterza
+  function wheels(b, F, delta, drive) {
+    const [fx, fz] = fwdOf(b.th);
     const rx = -fz;
     const rz = fx; // destra (guardando +z la destra è -x)
-    let Fx = 0;
-    let Fz = 0;
-    let Tq = 0;
-    const on = powered();
-    const delta = steer * STEER;
     const wx = fx * Math.cos(delta) + rx * Math.sin(delta);
     const wz = fz * Math.cos(delta) + rz * Math.sin(delta);
-    const vwheel = me.vx * wx + me.vz * wz;
-    const drive = on && gas ? gas * F_MAX * Math.max(0, 1 - Math.abs(vwheel) / V_MOT) : 0;
     for (const [xa, nx, nz, fd] of [
       [X_FRONT, wx, wz, drive],
       [X_REAR, fx, fz, 0]
     ]) {
       const px = fx * xa;
       const pz = fz * xa;
-      const pvx = me.vx + me.w * pz;
-      const pvz = me.vz - me.w * px;
+      const pvx = b.vx + b.w * pz;
+      const pvz = b.vz - b.w * px;
       const lnx = -nz;
       const lnz = nx;
       const vl = pvx * lnx + pvz * lnz;
-      const N = (M * G) / 2;
+      const N = (b.m * G) / 2;
       const flat = Math.max(-MU_LAT * N, Math.min(MU_LAT * N, -C_LAT * vl));
       const vn = pvx * nx + pvz * nz;
       const froll = -CRR * N * Math.tanh(vn / 0.05);
       const ex = lnx * flat + nx * (froll + fd);
       const ez = lnz * flat + nz * (froll + fd);
-      Fx += ex;
-      Fz += ez;
-      Tq += pz * ex - px * ez;
+      F.x += ex;
+      F.z += ez;
+      F.t += pz * ex - px * ez;
     }
-    // paraurti contro paraurti
-    const mine = circles(me.x, me.z, me.th);
-    const touching = new Set();
-    for (const o of obs) {
-      if (Math.abs(o.x - me.x) > 2.6 || Math.abs(o.z - me.z) > 2.6) continue;
-      for (const [ax, az] of mine)
-        for (const [bx, bz] of circles(o.x, o.z, o.th)) {
-          const dx = ax - bx;
-          const dz = az - bz;
-          const d = Math.hypot(dx, dz);
-          const pen = 2 * R_CIRC - d;
-          if (pen <= 0 || d < 1e-6) continue;
-          const nx = dx / d;
-          const nz = dz / d; // da lui verso di me
-          const cx = bx + nx * R_CIRC;
-          const cz = bz + nz * R_CIRC;
-          const rxm = cx - me.x;
-          const rzm = cz - me.z;
-          const vmx = me.vx + me.w * rzm;
-          const vmz = me.vz - me.w * rxm;
-          const rvx = vmx - o.vx;
-          const rvz = vmz - o.vz;
-          const vn = rvx * nx + rvz * nz; // < 0: ci si avvicina
-          const mr = o.moving ? M / 2 : M;
-          const fn = Math.max(0, K_BUMP * pen - 2 * ZETA * Math.sqrt(K_BUMP * mr) * vn);
-          const tx = -nz;
-          const tz = nx;
-          const vt = rvx * tx + rvz * tz;
-          const ft = Math.max(-MU_BUMP * fn, Math.min(MU_BUMP * fn, -2000 * vt));
-          const ex = nx * fn + tx * ft;
-          const ez = nz * fn + tz * ft;
-          Fx += ex;
-          Fz += ez;
-          Tq += rzm * ex - rxm * ez;
-          touching.add(o.i);
-          if (!live.has(o.i)) {
-            // inizio dell'urto: chi colpisce e dove
-            const [ofx, ofz] = fwdOf(o.th);
-            const u = (cx - o.x) * ofx + (cz - o.z) * ofz;
-            const myIn = -(me.vx * nx + me.vz * nz); // quanto vado verso di lui
-            const hisIn = o.vx * nx + o.vz * nz; // quanto viene verso di me
-            live.set(o.i, { v0: [me.vx, me.vz], close: -vn, where: u < -0.5 ? 'dietro' : u > 0.5 ? 'davanti' : 'fianco', mineHit: myIn > 0.4 && myIn >= hisIn, peer: o.moving, cx, cz });
-          }
+  }
+  // paraurti contro paraurti: forza su a (e, se b è calcolato qui, la stessa contraria su b)
+  function bump(a, Fa, b, Fb, hit) {
+    if (Math.abs(b.x - a.x) > 2.9 || Math.abs(b.z - a.z) > 2.9) return false;
+    let any = false;
+    const mr = Fb ? (a.m * b.m) / (a.m + b.m) : b.moving ? a.m / 2 : a.m;
+    for (const [ax, az] of circles(a.x, a.z, a.th))
+      for (const [bx, bz] of circles(b.x, b.z, b.th)) {
+        const dx = ax - bx;
+        const dz = az - bz;
+        const d = Math.hypot(dx, dz);
+        const pen = 2 * R_CIRC - d;
+        if (pen <= 0 || d < 1e-6) continue;
+        const nx = dx / d;
+        const nz = dz / d; // da b verso a
+        const cx = bx + nx * R_CIRC;
+        const cz = bz + nz * R_CIRC;
+        const rxa = cx - a.x;
+        const rza = cz - a.z;
+        const rxb = cx - b.x;
+        const rzb = cz - b.z;
+        const vax = a.vx + a.w * rza;
+        const vaz = a.vz - a.w * rxa;
+        const vbx = b.vx + (b.w || 0) * rzb;
+        const vbz = b.vz - (b.w || 0) * rxb;
+        const rvx = vax - vbx;
+        const rvz = vaz - vbz;
+        const vn = rvx * nx + rvz * nz; // < 0: ci si avvicina
+        const fn = Math.max(0, K_BUMP * pen - 2 * ZETA * Math.sqrt(K_BUMP * mr) * vn);
+        const tx = -nz;
+        const tz = nx;
+        const vt = rvx * tx + rvz * tz;
+        const ft = Math.max(-MU_BUMP * fn, Math.min(MU_BUMP * fn, -2000 * vt));
+        const ex = nx * fn + tx * ft;
+        const ez = nz * fn + tz * ft;
+        Fa.x += ex;
+        Fa.z += ez;
+        Fa.t += rza * ex - rxa * ez;
+        if (Fb) {
+          Fb.x -= ex;
+          Fb.z -= ez;
+          Fb.t -= rzb * ex - rxb * ez;
         }
-    }
-    // bordo di gomma della piastra
-    for (const [px, pz] of mine)
+        any = true;
+        hit?.(cx, cz, nx, nz, vn);
+      }
+    return any;
+  }
+  // bordo di gomma della piastra
+  function walls(b, F, onHit) {
+    for (const [px, pz] of circles(b.x, b.z, b.th))
       for (const [pen, nx, nz] of [
         [AX0 + R_CIRC - px, 1, 0],
         [px - (AX1 - R_CIRC), -1, 0],
@@ -369,26 +376,92 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
         [pz - (AZ1 - R_CIRC), 0, -1]
       ]) {
         if (pen <= 0) continue;
-        const rxm = px - nx * R_CIRC - me.x;
-        const rzm = pz - nz * R_CIRC - me.z;
-        const vx = me.vx + me.w * rzm;
-        const vz = me.vz - me.w * rxm;
+        const rxm = px - nx * R_CIRC - b.x;
+        const rzm = pz - nz * R_CIRC - b.z;
+        const vx = b.vx + b.w * rzm;
+        const vz = b.vz - b.w * rxm;
         const vn = vx * nx + vz * nz;
-        const fn = Math.max(0, K_BUMP * pen - 2 * ZETA * Math.sqrt(K_BUMP * M) * vn);
-        Fx += nx * fn;
-        Fz += nz * fn;
-        Tq += rzm * nx * fn - rxm * nz * fn;
-        touching.add(-1);
-        if (!live.has(-1)) live.set(-1, { v0: [me.vx, me.vz], close: -vn, wall: true, cx: px - nx * R_CIRC, cz: pz - nz * R_CIRC });
+        const fn = Math.max(0, K_BUMP * pen - 2 * ZETA * Math.sqrt(K_BUMP * b.m) * vn);
+        F.x += nx * fn;
+        F.z += nz * fn;
+        F.t += rzm * nx * fn - rxm * nz * fn;
+        onHit?.(px - nx * R_CIRC, pz - nz * R_CIRC, vn);
       }
-    me.ax = Fx / M;
-    me.az = Fz / M;
-    me.vx += me.ax * h;
-    me.vz += me.az * h;
-    me.w += (Tq / IZ) * h;
-    me.x += me.vx * h;
-    me.z += me.vz * h;
-    me.th += me.w * h;
+  }
+  function integrate(b, F, h) {
+    b.ax = F.x / b.m;
+    b.az = F.z / b.m;
+    b.vx += b.ax * h;
+    b.vz += b.az * h;
+    b.w += (F.t / b.iz) * h;
+    b.x += b.vx * h;
+    b.z += b.vz * h;
+    b.th += b.w * h;
+  }
+  // una libera calcolata qui si ferma del tutto quando va piano (niente tremolii)
+  const asleep = b => Math.abs(b.vx) + Math.abs(b.vz) + Math.abs(b.w) < 0.004;
+  function step(h, gas, steer, obs, peers) {
+    me.m = M;
+    me.iz = IZ;
+    const on = powered();
+    const Fm = { x: 0, z: 0, t: 0 };
+    const delta = steer * STEER;
+    const [fx, fz] = fwdOf(me.th);
+    const wx = fx * Math.cos(delta) - fz * Math.sin(delta);
+    const wz = fz * Math.cos(delta) + fx * Math.sin(delta);
+    const vwheel = me.vx * wx + me.vz * wz;
+    const drive = on && gas ? gas * F_MAX * THREE.MathUtils.clamp((V_MOT - Math.abs(vwheel)) / V_KNEE, 0, 1) : 0;
+    wheels(me, Fm, delta, drive);
+    const touching = new Set();
+    // inizio di un urto: chi colpisce e dove (per suono, scintille e punti)
+    const startHit = (o, cx, cz, nx, nz, vn) => {
+      touching.add(o.i);
+      if (live.has(o.i)) return;
+      const [ofx, ofz] = fwdOf(o.th);
+      const u = (cx - o.x) * ofx + (cz - o.z) * ofz;
+      const myIn = -(me.vx * nx + me.vz * nz); // quanto vado verso di lui
+      const hisIn = o.vx * nx + o.vz * nz; // quanto viene verso di me
+      live.set(o.i, { v0: [me.vx, me.vz], close: -vn, where: u < -0.5 ? 'dietro' : u > 0.5 ? 'davanti' : 'fianco', mineHit: myIn > 0.4 && myIn >= hisIn, peer: !!o.moving, cx, cz });
+    };
+    // contro gli amici
+    for (const o of obs) bump(me, Fm, o, null, (cx, cz, nx, nz, vn) => startHit(o, cx, cz, nx, nz, vn));
+    // contro le libere: chi le tocca le calcola (le prende dagli altri)
+    const fb = free.filter(b => isFree(b.i, peers));
+    const F = new Map(fb.map(b => [b, { x: 0, z: 0, t: 0 }]));
+    for (const b of fb) {
+      const touched = bump(me, Fm, b, F.get(b), (cx, cz, nx, nz, vn) => startHit(b, cx, cz, nx, nz, vn));
+      if (touched && !b.own) {
+        b.own = true;
+        b.claim = Date.now();
+      }
+    }
+    // le libere calcolate qui: ruote ferme (frenano), tra loro, contro gli amici e i bordi
+    const mineF = fb.filter(b => b.own);
+    for (const b of mineF) {
+      const Fb = F.get(b);
+      if (asleep(b) && !Fb.x && !Fb.z) continue;
+      wheels(b, Fb, 0, 0);
+      for (const o of obs) bump(b, Fb, o, null);
+      for (const c of fb)
+        if (c !== b && (c.i > b.i || !c.own) && bump(b, Fb, c, c.own ? F.get(c) : { x: 0, z: 0, t: 0 }) && !c.own) {
+          c.own = true; // spinta da una libera che calcolo io: la calcolo anche io
+          c.claim = Date.now();
+        }
+      walls(b, Fb);
+    }
+    walls(me, Fm, (cx, cz, vn) => {
+      touching.add(-1);
+      if (!live.has(-1)) live.set(-1, { v0: [me.vx, me.vz], close: -vn, wall: true, cx, cz });
+    });
+    integrate(me, Fm, h);
+    for (const b of mineF) {
+      const Fb = F.get(b);
+      if (asleep(b) && !Fb.x && !Fb.z) {
+        b.vx = b.vz = b.w = 0;
+        continue;
+      }
+      integrate(b, Fb, h);
+    }
     // urti finiti: suono, scintille, punti
     for (const [k, hh] of live) {
       if (touching.has(k)) continue;
@@ -455,6 +528,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       return 0.03;
     },
     riding: () => s.phase === 'guida',
+    // per le prove: la tua macchinina, le libere e lo stato
+    _prova: () => ({ me, free, s, run }),
     // a sinistra la vista dagli occhi, V per vedersi da dietro
     toggleView() {
       s.eyes = !s.eyes;
@@ -601,23 +676,53 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     pose() {
       if (s.phase === 'pagato') return { ride: 'autoscontri', cab: -1 };
       if (s.phase !== 'guida') return {};
-      return { ride: 'autoscontri', cab: s.car, seat: 0, dep: s.dep, cy: Math.round(me.th * 100) / 100, vx: Math.round(me.vx * 20) / 20, vz: Math.round(me.vz * 20) / 20, pt: s.pt };
+      // le libere che calcolo io (spostate o in movimento): posizione, velocità e l'ora in cui le ho prese
+      const r2 = v => Math.round(v * 100) / 100;
+      const lib = free.filter(b => b.own).map(b => [b.i, r2(b.x), r2(b.z), r2(b.th), r2(b.vx), r2(b.vz), r2(b.w), b.claim]);
+      return { ride: 'autoscontri', cab: s.car, seat: 0, dep: s.dep, cy: Math.round(me.th * 100) / 100, vx: Math.round(me.vx * 20) / 20, vz: Math.round(me.vz * 20) / 20, pt: s.pt, ...(lib.length ? { lib } : {}) };
     },
     update(t, dt, pos, peers) {
       giro(peers);
       // in attesa: se un amico è salito prima, si parte con lui
       if (s.phase === 'guida' && run.dep && run.dep < s.dep && Date.now() < s.dep) s.dep = run.dep;
-      // le macchinine libere tornano al loro posto; quelle degli amici le mette placePeer
+      // le libere calcolate dagli amici: si prende lo stato di chi le ha toccate per ultimo, portato avanti nel tempo
+      for (const p of peers.values()) {
+        const g = p.goal;
+        if (g?.ride !== 'autoscontri' || !Array.isArray(g.lib)) continue;
+        if (p.libGoal !== g) {
+          p.libGoal = g;
+          p.libAt = performance.now();
+        }
+        const age = Math.min(0.4, (performance.now() - p.libAt) / 1000);
+        for (const [i, x, z, th, vx, vz, w, claim] of g.lib) {
+          const b = free[i];
+          if (!b || claim < b.claim || (b.own && claim === b.claim)) continue;
+          // un amico l'ha toccata dopo di me: la calcola lui
+          b.own = false;
+          b.claim = claim;
+          const k = Math.min(1, dt * 12);
+          b.x += (x + vx * age - b.x) * k;
+          b.z += (z + vz * age - b.z) * k;
+          let d = th + w * age - b.th;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          b.th += d * k;
+          b.vx = vx;
+          b.vz = vz;
+          b.w = w;
+        }
+      }
+      // le macchinine libere dove sono (ferme a casa, o spinte negli urti); quelle degli amici le mette placePeer
       const used = takenBy(peers);
       cars.forEach((c, i) => {
-        if (i !== s.car && !used.has(i)) goHome(c);
+        if (i !== s.car && !used.has(i)) placeCar(c, free[i].x, free[i].z, free[i].th);
       });
       for (const p of peers.values()) if (!(p.goal?.ride === 'autoscontri' && p.goal.cab >= 0)) p.carState = null;
-      // la corrente si attacca e si stacca: il campanello, per tutti quelli vicini
+      // la corrente si attacca e si stacca: il campanello, per tutti quelli vicini; a fine giro le libere tornano a posto
       const on = powered();
       if (on !== wasOn) {
         wasOn = on;
         soundBell(on);
+        if (!on) resetFree();
       }
       if (s.phase === 'pagato' && Math.hypot(pos.x - GATE.x, pos.z - GATE.z) > 14) s.phase = 'fuori';
       if (s.phase === 'sceso' && pos.x > GATE.x + 0.7) s.phase = 'fuori';

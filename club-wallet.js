@@ -39,7 +39,19 @@ const cryptoRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 
 export const WALLET_START = 50;
 export const COIN_RATE = 5;
 export const CHANGE_STEPS = [1, 5, 10];
-export const FOOD_PRICE = { vend: 1, dog: 1, pop: 1, 'pop-tutti': 2 };
+// cibo: macchinette della Lobby e chioschi del Lunapark (luna-*), 1 BTN
+export const FOOD_PRICE = {
+  vend: 1,
+  dog: 1,
+  pop: 1,
+  'pop-tutti': 2,
+  'luna-zucchero': 1,
+  'luna-gelato': 1,
+  'luna-crepe': 1,
+  'luna-waffle': 1,
+  'luna-granita': 1,
+  'luna-bibita': 1
+};
 export const LEAGUE_PRICE = 1;
 export const PRIZE_GETTONI = 5; // premio di ogni vittoria o record battuto
 export const PRIZE_TRAY = 'coin'; // nel vassoio della macchinetta del cambio
@@ -133,7 +145,9 @@ export function walletCost(b) {
   }
   if (b?.type === 'wallet-take') return TRAYS.includes(b.m) ? { take: b.m } : null;
   if (b?.type === 'wallet-slot')
-    return SLOT_BETS.includes(b.bet) && SLOT_MACHINES.includes(b.m) ? { slot: true, bet: b.bet, m: b.m } : null;
+    return SLOT_BETS.includes(b.bet) && SLOT_MACHINES.includes(b.m)
+      ? { slot: true, bet: b.bet, m: b.m }
+      : null;
   if (b?.type === 'wallet-pay') {
     const key = b.m === 'pop' && b.k === 'tutti' ? 'pop-tutti' : b.m;
     const price = FOOD_PRICE[key];

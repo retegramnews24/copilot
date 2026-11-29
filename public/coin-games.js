@@ -21,6 +21,11 @@ export const COIN_GAMES = [
   'luna-ruota',
   'luna-calcinculo',
   'luna-montagne',
-  'luna-autoscontri'
+  'luna-autoscontri',
+  // giochi a premio del Lunapark: 1 gettone a partita, 5 gettoni a chi vince
+  'luna-tiro',
+  'luna-pesca',
+  'luna-anelli',
+  'luna-pugno'
 ];
 export const INSERT_COIN = 'INSERT COIN · servono gettoni: cambiali alla macchinetta sul mobile della radio';

@@ -104,6 +104,12 @@ di Telegram). **Giostre vuote** (scelta del proprietario): calcinculo e autoscon
 dopo che sale il primo (`dep` nella posa); ruota e montagne russe girano sempre (il treno vuoto parte a orario fisso,
 30 s in stazione). Provato nell'anteprima: calcinculo seduto da solo (parte dopo 15 s, si ferma al punto di partenza),
 autoscontri (corrente dopo 15 s, giro di 3 minuti), treno vuoto che parte da solo; da provare in due.
+**Lunapark, tappa 6: chioschi e giochi a premio** (`docs/lunapark.md`, «Nel gioco (tappa 6)»): quattro chioschi a
+1 BTN (zucchero filato, gelato, crêpe e waffle, granita e bibita) e quattro giochi a 1 gettone (tiro a segno, pesca
+delle paperelle, lancio degli anelli, pugno forte con 3 tiri). Autoscontri: macchinine libere che si muovono negli urti
+con la quantità di moto esatta, accelerazione da motore elettrico. Arrivo nel parco tra le aiuole fiorite vicino
+all'arco. Provati nell'anteprima uno per uno; da provare nell'app (pagamenti veri in BTN e gettoni, in due al tiro a
+segno e agli autoscontri).
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a

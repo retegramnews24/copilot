@@ -626,6 +626,42 @@ giochi a premio (bancarelle tipo tiro a segno e pesca: si vincono gettoni).
 
 ## Chioschi del cibo e giochi a premio (scelte del proprietario)
 
+### Nel gioco (tappa 6, 29 novembre sera)
+
+**Chioschi** (`public/lunapark/chioschi.js`; scelte del proprietario): al banco col tasto (E; dove ci sono due cose
+la seconda con F), **1 BTN** (app.js `lunapark-buy` → `wallet-pay`, prezzi `luna-*` in `club-wallet.js`), una persona
+alla volta per chiosco, si vede preparare (anche dagli amici) e poi il cibo è in mano e si mangia o si beve con F, col
+braccio alla bocca e i suoni di morsi e sorsi delle macchinette della Lobby (`vending.js`).
+- **Zucchero filato**: 8 s, il bastoncino gira nella vasca e la nuvola cresce; 5 morsi.
+- **Gelato**: due palline di gusti a caso (crema, cioccolato, fragola, pistacchio, limone, puffo), pallina dopo
+  pallina nel porta-cono sopra la vetrina (6 s), 6 morsi; tutto in meno di 3 s → stelline (freddo alla testa).
+- **Crêpe e waffle** (E crêpe, F waffle): 10 s sulla piastra con lo sfrigolio (la crêpe si allarga, si dora, crema,
+  piegata a triangolo; il waffle col coperchio che si chiude e si riapre, zucchero a velo); 5 morsi.
+- **Granita e bibita** (E granita, F bibita): granita di un gusto a caso (fragola, menta-blu, limone) riempita sotto il
+  rubinetto della sua macchina in 6 s, coperchio e cannuccia; lattina che scivola dal frigo (2 s); 5 sorsi; la
+  granita in meno di 3 s → stelline.
+
+**Giochi a premio**: 1 gettone, 5 gettoni nel vassoio della macchinetta del cambio a chi vince (`luna-tiro`,
+`luna-pesca`, `luna-anelli`, `luna-pugno` in `coin-games.js`).
+- **Tiro a segno** (`tiro.js`, scelte del proprietario): due fucili, si gioca in due; 6 tappi; vista dagli occhi col
+  mirino (mouse, dito o tasti; clic o «Spara»); ogni fucile ha la sua piramide da 10 lattine, vince chi le butta giù
+  tutte; i bersagli che scorrono valgono 3 punti. Lattine e tappi con la fisica vera (corpi rigidi, tappo da 3 g a
+  22 m/s); gli amici vedono i colpi.
+- **Pesca delle paperelle** (`pesca.js`, regole scelte da Claude su delega del proprietario): 3 tentativi; l'amo segue
+  il mirino sull'acqua; la paperella pescata si gira e mostra il fondo: 2 su 16 (a caso a ogni partita) hanno la
+  stella e vincono. Le paperelle girano su un ovale come la vasca (prima uscivano dall'acqua: segnalato dal proprietario).
+- **Lancio degli anelli** (`anelli.js`, regole di Claude): 5 anelli; la mira in alto e in basso decide la distanza;
+  l'anello vola con la gravità e la mano che trema un poco; si infila se il centro passa entro 4,6 cm dal collo, se no
+  rimbalza su colli, bottiglie e gradini. Basta uno infilato. Le bottiglie di vetro ora si coprono nell'ordine giusto
+  (segnalato dal proprietario).
+- **Pugno forte** (`pugno.js`, regole di Claude con le correzioni del proprietario): 1 gettone = **3 tiri**; il pallone
+  scende, un indicatore di forza sale e scende, «Colpisci!» quando è in alto; punti = velocità del pugno × 80 sul
+  display (record, colpo, ultimo); dopo il colpo il pallone **resta agganciato su** e riscende col **pulsante**; da
+  900 punti si vince (una volta per gettone).
+
+Ingombri: le scatole che non si attraversano ora sono girate come l'oggetto (prima, per chioschi e bancarelle di
+sbieco, coprivano il davanti del banco).
+
 **Chioschi** (tutto a 1 BTN, come le macchinette): **zucchero filato**, **gelati**, **crêpes e waffle**, **bibite e
 granite**, lungo il viale centrale tra la piazza e il lungomare, girati verso il viale. Stesso stile moderno per tutti:
 pedana e bancone arrotondati, colore lucido diverso per ognuno, tetto a botte a strisce con la balza a festoni, filo di

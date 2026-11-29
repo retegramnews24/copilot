@@ -930,6 +930,38 @@ export class Room extends DurableObject {
                     Number.isInteger(pose.hit.n)
                       ? { hit: { id: pose.hit.id, n: pose.hit.n % 1e9, blocked: pose.hit.blocked === true } }
                       : {}),
+                    // chioschi del cibo: al banco (e quando è pronto) o il cibo in mano coi morsi rimasti
+                    ...(typeof pose.banco === 'string' &&
+                    /^[a-z]{1,16}$/.test(pose.banco) &&
+                    Number.isInteger(pose.pronto) &&
+                    pose.pronto > 0 &&
+                    pose.pronto < 1e14
+                      ? { banco: pose.banco, pronto: pose.pronto }
+                      : {}),
+                    ...(typeof pose.cibo === 'string' && /^[a-z]{1,16}$/.test(pose.cibo)
+                      ? {
+                          cibo: pose.cibo,
+                          morsi:
+                            Number.isInteger(pose.morsi) && pose.morsi >= 0 && pose.morsi < 20
+                              ? pose.morsi
+                              : 0
+                        }
+                      : {}),
+                    // pugno forte: quando è sceso il pallone, quando è partito il colpo e la velocità del pugno
+                    ...(Number.isInteger(pose.pgs) && pose.pgs > 0 && pose.pgs < 1e14
+                      ? { pgs: pose.pgs }
+                      : {}),
+                    ...(Number.isInteger(pose.pgc) && pose.pgc > 0 && pose.pgc < 1e14
+                      ? { pgc: pose.pgc }
+                      : {}),
+                    ...(Number.isFinite(pose.pgv) && pose.pgv > 0 && pose.pgv < 20
+                      ? { pgv: Math.round(pose.pgv * 100) / 100 }
+                      : {}),
+                    // gusti del gelato (due cifre) e le volte che è venuto il freddo alla testa (contatore)
+                    ...(typeof pose.gusto === 'string' && /^[0-9]{1,3}$/.test(pose.gusto)
+                      ? { gusto: pose.gusto }
+                      : {}),
+                    ...(Number.isInteger(pose.brr) && pose.brr > 0 ? { brr: pose.brr % 1e9 } : {}),
                     // su una giostra: quale (ride), in che cabina (cab, -1 = pagato e in fila), dove dentro la
                     // cabina (cx, cz) e su che posto (seat, -1 = in piedi)
                     ...(typeof pose.ride === 'string' && /^[a-z]{1,16}$/.test(pose.ride)
@@ -961,6 +993,33 @@ export class Room extends DurableObject {
                             : {}),
                           ...(Number.isInteger(pose.pt) && pose.pt >= 0 && pose.pt < 1e5
                             ? { pt: pose.pt }
+                            : {}),
+                          // macchinine libere spinte negli urti, calcolate da chi le ha toccate per ultimo:
+                          // [numero, x, z, direzione, vx, vz, giro, ora in cui le ha prese]
+                          ...(Array.isArray(pose.lib) &&
+                          pose.lib.length <= 8 &&
+                          pose.lib.every(
+                            e =>
+                              Array.isArray(e) &&
+                              e.length === 8 &&
+                              Number.isInteger(e[0]) &&
+                              e[0] >= 0 &&
+                              e[0] < 8 &&
+                              e.every(v => Number.isFinite(v) && Math.abs(v) < 1e14)
+                          )
+                            ? { lib: pose.lib.map(e => e.map(v => Math.round(v * 100) / 100)) }
+                            : {}),
+                          // tiro a segno: partita (ora d'inizio), tappi sparati e mira dell'ultimo [yaw, pitch]
+                          ...(Number.isInteger(pose.tg) && pose.tg > 0 && pose.tg < 1e14
+                            ? { tg: pose.tg }
+                            : {}),
+                          ...(Number.isInteger(pose.ts) && pose.ts >= 0 && pose.ts < 100
+                            ? { ts: pose.ts }
+                            : {}),
+                          ...(Array.isArray(pose.ta) &&
+                          pose.ta.length === 2 &&
+                          pose.ta.every(v => Number.isFinite(v) && Math.abs(v) < 2)
+                            ? { ta: pose.ta.map(v => Math.round(v * 1000) / 1000) }
                             : {}),
                           // montagne russe: l'ora della partenza del treno (ms), la più vecchia vince
                           ...(Number.isInteger(pose.dep) && pose.dep > 0 && pose.dep < 1e14

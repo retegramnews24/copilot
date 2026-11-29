@@ -5,13 +5,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=20e8ee7746';
+import { makeRuota } from './ruota.js?v=d55c793545';
 import { makeCalcinculo } from './calcinculo.js?v=5b7a47db65';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=f9daa7e8d3';
+import { makeAutoscontri } from './autoscontri.js?v=fdd7237a7c';
 import { makeMontagne } from './montagne.js?v=f77a67fb9f';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
-import { makeRides } from './rides.js?v=a0b9932a65';
+import { makePugno } from './pugno.js?v=88494e8ca1';
+import { makeAnelli } from './anelli.js?v=e261df8a07';
+import { makePesca } from './pesca.js?v=7bc7ca2b51';
+import { makeTiro } from './tiro.js?v=19e76c154a';
+import { makeChioschi } from './chioschi.js?v=6244b15bbd';
+import { makeRides } from './rides.js?v=7757559a7d';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
@@ -137,7 +142,7 @@ function person(look = {}) {
     // come nella Lobby: camminata, poi abbassarsi e il piegarsi delle ginocchia quando si atterra (character.js)
     walk(speed, dt, a = {}) {
       animateCharacter(ch, speed < 0.15 ? 0 : Math.min(speed, SPEED * 1.8), dt, t);
-      actCharacter(ch, { crouch: !!a.crouch, guard: !!a.guard }, dt, t);
+      actCharacter(ch, { crouch: !!a.crouch, guard: !!a.guard, hold: !!a.hold }, dt, t);
     },
     land() {
       ch.landBend = 0.28;
@@ -163,13 +168,22 @@ let calcinculo = null;
 let montagne = null;
 let autoscontri = null;
 let giostre = [];
+let chioschi = null; // chioschi del cibo (chioschi.js)
+let tiro = null; // tiro a segno (tiro.js)
+let pesca = null; // pesca delle paperelle (pesca.js)
+let anelli = null; // lancio degli anelli (anelli.js)
+let pugno = null; // pugno forte (pugno.js)
 let camOverride = null;
 let scenery = null;
 const walkable = [];
 const blocks = [];
 const fence = new Set(); // caselle di 25 cm occupate da una ringhiera
 const lods = [];
-const SPAWN = { x: 0, z: 130 };
+// si arriva sul vialetto tra le due aiuole fiorite con le palme vicino all'arco (da 76,6 a 86 m), verso la loro fine
+// dalla parte della città (scelta del proprietario, 29 novembre, su una foto: prima si compariva al portale in fondo,
+// 45 m più indietro); tornando nel portale in fondo al vialetto (oltre EXIT_Z) si torna nel tunnel della Lobby
+const SPAWN = { x: 0, z: 84.5 };
+const EXIT_Z = 134;
 const pos = new THREE.Vector3(SPAWN.x, 0, SPAWN.z);
 let heading = Math.PI; // si guarda verso nord (il mare, -z)
 const cam = { yaw: 0, pitch: 0.18, dist: 4.6 }; // la telecamera sta dietro (a sud), si guarda verso il mare
@@ -206,12 +220,24 @@ function setupPark(near, far, path) {
     if (o) walkable.push(o);
   }
   // ruota e calcinculo li gestiscono ruota.js e calcinculo.js (fila, cancelletti, pedane, recinto)
-  const solidNames = /^(chiosco_|gioco_(lancio_anelli|pesca_paperelle|pugno_forte|tiro_a_segno)$|autoscontri_pista$|calcinculo_palo$|montagne_stazione$|viali_fontana$|(montagne|autoscontri)_ingresso$)/;
+  // il pugno forte lo gestisce pugno.js (la colonna non si attraversa, sulla pedana si sale)
+  const solidNames = /^(chiosco_|gioco_(lancio_anelli|pesca_paperelle|tiro_a_segno)$|autoscontri_pista$|calcinculo_palo$|montagne_stazione$|viali_fontana$|(montagne|autoscontri)_ingresso$)/;
+  // la scatola è girata come l'oggetto (prima era allineata al mondo: per i chioschi girati copriva anche il davanti
+  // del banco e non ci si arrivava); 25 cm di margine
   const bb = new THREE.Box3();
   for (const o of park.children) {
     if (!solidNames.test(o.name)) continue;
+    const p0 = o.position.clone();
+    const q0 = o.quaternion.clone();
+    o.position.set(0, 0, 0);
+    o.quaternion.identity();
+    o.updateMatrixWorld(true);
     bb.setFromObject(o);
-    blocks.push({ x0: bb.min.x - 0.25, x1: bb.max.x + 0.25, z0: bb.min.z - 0.25, z1: bb.max.z + 0.25, name: o.name });
+    o.position.copy(p0);
+    o.quaternion.copy(q0);
+    o.updateMatrixWorld(true);
+    const inv = o.matrixWorld.clone().invert();
+    blocks.push({ x0: bb.min.x - 0.25, x1: bb.max.x + 0.25, z0: bb.min.z - 0.25, z1: bb.max.z + 0.25, inv, name: o.name });
   }
   // ringhiere (attorno alle giostre e ai lati dell'arco): non si attraversano. Una griglia di 25 cm segnata lungo gli
   // spigoli dei corrimano, allargata di una casella
@@ -247,7 +273,12 @@ function setupPark(near, far, path) {
   calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice });
   montagne = makeMontagne({ park, path, pay, notice, audio: () => audio, soundOk: soundAllowed });
   autoscontri = makeAutoscontri({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed, myId: () => meInfo.id });
-  giostre = [ruota, calcinculo, montagne, autoscontri].filter(Boolean);
+  tiro = makeTiro({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed });
+  pesca = makePesca({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed });
+  anelli = makeAnelli({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed });
+  pugno = makePugno({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed, punchAnim: () => punch() });
+  giostre = [ruota, calcinculo, montagne, autoscontri, tiro, pesca, anelli, pugno].filter(Boolean);
+  chioschi = makeChioschi({ park, buy, notice, audio: () => audio, soundOk: soundAllowed });
 }
 // la giostra su cui sei, se ci sei
 const onRide = () => giostre.find(g => g.riding());
@@ -264,6 +295,16 @@ function pay(game) {
   if (parent === window || new URLSearchParams(location.search).has('prova')) return Promise.resolve(true);
   const id = ++payN;
   parent.postMessage({ type: 'lunapark-pay', game, id }, location.origin);
+  return new Promise(ok => {
+    paying.set(id, ok);
+    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
+  });
+}
+// cibo dei chioschi: 1 BTN (app.js, lunapark-buy → wallet-pay); la risposta arriva come lunapark-paid
+function buy(m) {
+  if (parent === window || new URLSearchParams(location.search).has('prova')) return Promise.resolve(true);
+  const id = ++payN;
+  parent.postMessage({ type: 'lunapark-buy', m, id }, location.origin);
   return new Promise(ok => {
     paying.set(id, ok);
     setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
@@ -517,7 +558,8 @@ const stick = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button === 2) guarding = true;
   if (e.pointerType === 'mouse' && locked()) {
-    if (e.button === 0) punch();
+    // sul fucile del tiro a segno il clic spara; a piedi è un colpo
+    if (e.button === 0) onRide()?.click ? onRide().click() : punch();
     return;
   }
   // se il browser non lascia agganciare il mouse (alcune finestre lo vietano), si guarda trascinando come prima
@@ -581,9 +623,13 @@ function allowed(x, z) {
     if (r === true || r === false) return r;
   }
   if (fence.has(Math.floor(x * 4) * 100000 + Math.floor(z * 4))) return false;
-  for (const b of blocks) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return false;
+  for (const b of blocks) {
+    blockP.set(x, 0, z).applyMatrix4(b.inv);
+    if (blockP.x > b.x0 && blockP.x < b.x1 && blockP.z > b.z0 && blockP.z < b.z1) return false;
+  }
   return true;
 }
+const blockP = new THREE.Vector3();
 const ray = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 let groundY = 0;
@@ -670,7 +716,8 @@ function sendPose(now) {
     ...(guarding && !onRide() ? { guard: 1 } : {}),
     ...(punchCount ? { punch: punchCount } : {}),
     ...(lastHit ? { hit: lastHit } : {}),
-    ...Object.assign({}, ...giostre.map(g => g.pose()))
+    ...Object.assign({}, ...giostre.map(g => g.pose())),
+    ...(chioschi?.pose() || {})
   };
   const k = JSON.stringify(pose);
   if (k === lastPose || now - poseAt < 200) return;
@@ -749,7 +796,7 @@ function frame() {
     d = Math.atan2(Math.sin(d), Math.cos(d));
     heading += d * Math.min(1, dt * 10);
   }
-  if (pos.z > 134 && !leaving) leave(); // di nuovo nel portale: si torna nella Lobby
+  if (pos.z > EXIT_Z && !leaving) leave(); // di nuovo nel portale: si torna nella Lobby
   if (!riding) {
     pos.y = ground();
     // salto (come nella Lobby): spinta di 0,12 s, poi su a 4,1 m/s con gravità 13; atterrando suono e ginocchia
@@ -778,7 +825,7 @@ function frame() {
       lk = Math.atan2(Math.sin(lk), Math.cos(lk));
       me.ch.lookYaw = Math.max(-0.9, Math.min(0.9, lk));
       me.ch.lookPitch = 0;
-      me.walk(speed, dt, { crouch: crouching, guard: guarding });
+      me.walk(speed, dt, { crouch: crouching, guard: guarding, hold: chioschi?.holding() });
       me.ch.head.visible = !firstPerson;
       // un passo a ogni appoggio del piede (più piano abbassati, più forte correndo)
       const foot = Math.floor((me.ch.phase || 0) / Math.PI);
@@ -851,8 +898,10 @@ function frame() {
       struck(String(c.goal.hit.id), !!c.goal.hit.blocked, false);
     }
     c.ch.lookYaw = Number(c.goal.look) || 0;
-    c.walk(Math.min(6, d / Math.max(dt, 0.016)), dt, { crouch: !!c.goal.crouch, guard: !!c.goal.guard });
+    c.walk(Math.min(6, d / Math.max(dt, 0.016)), dt, { crouch: !!c.goal.crouch, guard: !!c.goal.guard, hold: !!c.goal.cibo });
   }
+  // chioschi: il cibo sul banco e in mano (dopo che i personaggi si sono mossi)
+  chioschi?.update(t, dt, pos, peers, me);
   // telecamera dietro le spalle (in cabina la mette ruota.js)
   if (!riding) {
     cam.pitch = Math.max(pitchLo(), cam.pitch); // scesi dalla giostra la telecamera torna sopra
@@ -883,7 +932,7 @@ function frame() {
   $('salta').hidden = $('abbassati').hidden = $('colpo').hidden = $('parata').hidden = !touch || riding;
   if (riding) guarding = false;
   // il tasto d'azione: la giostra su cui sei, se no la prima che ha qualcosa da offrire qui
-  const acts = ride ? [ride] : giostre;
+  const acts = ride ? [ride] : [...giostre, chioschi].filter(Boolean);
   showAction(acts.map(g => g.action(pos, peers, cam)).find(Boolean) || null);
   showAction2(acts.map(g => g.action2?.(pos, peers)).find(Boolean) || null);
   warm.position.set(pos.x, pos.y + 5, pos.z);
@@ -917,6 +966,17 @@ window.lunapark = {
   ruota: () => ruota,
   calcinculo: () => calcinculo,
   montagne: () => montagne,
+  autoscontri: () => autoscontri,
+  tiro: () => tiro,
+  pesca: () => pesca,
+  anelli: () => anelli,
+  pugno: () => pugno,
+  // per le prove: gira lo sguardo (o la mira, sulle giostre e al fucile)
+  look(yaw, pitch) {
+    cam.yaw = yaw;
+    cam.pitch = pitch;
+  },
+  cam: () => ({ yaw: cam.yaw, pitch: cam.pitch }),
   chairs: () => rides?.chairs,
   action2: () => action2,
   action: () => action,

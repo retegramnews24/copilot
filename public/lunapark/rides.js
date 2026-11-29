@@ -273,15 +273,24 @@ function stalls(root) {
   const c = new THREE.Vector3();
   ducks.forEach(d => c.add(d.position));
   if (ducks.length) c.divideScalar(ducks.length);
-  const duck = ducks.map(d => ({ d, a: Math.atan2(d.position.z - c.z, d.position.x - c.x), r: Math.hypot(d.position.x - c.x, d.position.z - c.z), y: d.position.y, ry: d.rotation.y }));
+  // la vasca è ovale (segnalato dal proprietario: girando in cerchio uscivano dall'acqua davanti e dietro): ogni
+  // paperella gira sull'ovale dove sta nel modello (semiassi delle paperelle: 1,3 × 0,48 m), girata lungo il giro
+  const RX = 1.3;
+  const RZ = 0.48;
+  const head = a => Math.atan2(-RX * Math.sin(a), RZ * Math.cos(a)); // direzione del giro nel punto a
+  const duck = ducks.map(d => {
+    const a = Math.atan2((d.position.z - c.z) / RZ, (d.position.x - c.x) / RX);
+    return { d, a, s: Math.hypot((d.position.x - c.x) / RX, (d.position.z - c.z) / RZ), y: d.position.y, ry: d.rotation.y, h0: head(a) };
+  });
   const targets = root.getObjectByName('gioco_tiro_bersagli');
   const tx = targets?.position.x || 0;
   return {
     update(t) {
       for (const k of duck) {
+        if (k.d.userData.preso) continue; // pescata: la muove la pesca (pesca.js)
         const a = k.a + t * 0.25;
-        k.d.position.set(c.x + Math.cos(a) * k.r, k.y + Math.sin(t * 3 + k.a * 5) * 0.01, c.z + Math.sin(a) * k.r);
-        k.d.rotation.y = k.ry - t * 0.25;
+        k.d.position.set(c.x + Math.cos(a) * RX * k.s, k.y + Math.sin(t * 3 + k.a * 5) * 0.01, c.z + Math.sin(a) * RZ * k.s);
+        k.d.rotation.y = k.ry + (head(a) - k.h0);
       }
       if (targets) targets.position.x = tx + Math.sin(t * 0.8) * 0.4;
     }
