@@ -935,7 +935,11 @@ export class Room extends DurableObject {
                           ...(Number.isInteger(pose.spT) && pose.spT >= 0 && pose.spT < 32
                             ? { spT: pose.spT }
                             : {}),
-                          ...(Number.isInteger(pose.cd) && pose.cd > 0 ? { cd: pose.cd } : {})
+                          ...(Number.isInteger(pose.cd) && pose.cd > 0 ? { cd: pose.cd } : {}),
+                          // montagne russe: l'ora della partenza del treno (ms), la più vecchia vince
+                          ...(Number.isInteger(pose.dep) && pose.dep > 0 && pose.dep < 1e14
+                            ? { dep: pose.dep }
+                            : {})
                         }
                       : {})
                   }

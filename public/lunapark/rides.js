@@ -250,92 +250,7 @@ function chairs(root) {
   };
 }
 
-// ---------- montagne russe: il treno gira da solo, velocità dall'energia ----------
-function coaster(root, path) {
-  const cars = [root.getObjectByName('montagne_vagone_1'), root.getObjectByName('montagne_vagone_2')];
-  if (!cars[0] || !path?.punti?.length) return null;
-  const P = path.punti.map(p => ({ p: new THREE.Vector3(p[0], p[1], p[2]), u: new THREE.Vector3(p[3], p[4], p[5]) }));
-  const n = P.length;
-  const S = [0];
-  for (let i = 1; i <= n; i++) S.push(S[i - 1] + P[i % n].p.distanceTo(P[i - 1].p));
-  const total = S[n];
-  const at = s => {
-    s = ((s % total) + total) % total;
-    let lo = 0;
-    let hi = n;
-    while (hi - lo > 1) {
-      const m = (lo + hi) >> 1;
-      if (S[m] <= s) lo = m;
-      else hi = m;
-    }
-    const f = (s - S[lo]) / (S[lo + 1] - S[lo] || 1);
-    const a = P[lo];
-    const b = P[(lo + 1) % n];
-    return { p: a.p.clone().lerp(b.p, f), u: a.u.clone().lerp(b.u, f).normalize(), t: b.p.clone().sub(a.p).normalize() };
-  };
-  // dove sta il treno in stazione: il punto più vicino al primo vagone
-  let s0 = 0;
-  let best = 1e9;
-  P.forEach((q, i) => {
-    const d = q.p.distanceTo(cars[0].position);
-    if (d < best) {
-      best = d;
-      s0 = S[i];
-    }
-  });
-  // verso di marcia: il vagone guarda verso il suo +z
-  const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(cars[0].quaternion);
-  const dir = at(s0).t.dot(fwd) >= 0 ? 1 : -1;
-  // la salita: dalla stazione fino al punto più alto
-  let sTop = 0;
-  let hTop = -1e9;
-  for (let d = 0; d < total * 0.5; d += 1) {
-    const h = at(s0 + dir * d).p.y;
-    if (h > hTop) {
-      hTop = h;
-      sTop = d;
-    }
-  }
-  const gap = 2.6;
-  let d = 0; // metri percorsi dalla stazione
-  let v = 0;
-  let wait = 8;
-  const m = new THREE.Matrix4();
-  const X = new THREE.Vector3();
-  const Y = new THREE.Vector3();
-  function place(car, dist) {
-    const a = at(s0 + dir * dist);
-    const T = a.t.multiplyScalar(dir);
-    X.crossVectors(a.u, T).normalize();
-    Y.crossVectors(T, X).normalize();
-    m.makeBasis(X, Y, T);
-    car.quaternion.setFromRotationMatrix(m);
-    car.position.copy(a.p);
-  }
-  return {
-    update(t, dt) {
-      if (wait > 0) {
-        wait -= dt;
-        v = 0;
-      } else if (d < 12) v = Math.min(2, v + dt);
-      else if (d < sTop) v = 3; // catena
-      else {
-        const h = at(s0 + dir * d).p.y;
-        const e = 9 + 2 * G * (hTop - h) - 2 * 0.012 * G * (d - sTop);
-        v = Math.sqrt(Math.max(4, e));
-        const left = total - d;
-        if (left < 40) v = Math.min(v, Math.max(0.6, Math.sqrt(2 * 2.5 * left))); // freni
-      }
-      d += v * dt;
-      if (d >= total) {
-        d = 0;
-        wait = 15;
-      }
-      place(cars[0], d);
-      if (cars[1]) place(cars[1], d - gap);
-    }
-  };
-}
+// (montagne russe: il treno lo muove montagne.js, con la fisica di montagne-fisica.js; senza nessuno sta in stazione)
 
 // ---------- paperelle che girano nella vasca, bersagli che scorrono ----------
 function stalls(root) {
@@ -449,7 +364,7 @@ function wind(root) {
 export function makeRides(root, path) {
   const theWheel = wheel(root);
   const theChairs = chairs(root);
-  const parts = [theWheel, theChairs, coaster(root, path), stalls(root)].filter(Boolean);
+  const parts = [theWheel, theChairs, stalls(root)].filter(Boolean);
   const led = leds(root);
   wind(root);
   // schiuma del mare che va e viene

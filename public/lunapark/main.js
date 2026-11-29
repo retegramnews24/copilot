@@ -5,10 +5,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=45e31ca736';
-import { makeCalcinculo } from './calcinculo.js?v=3a799f3cf8';
+import { makeRuota } from './ruota.js?v=6f62d8a957';
+import { makeCalcinculo } from './calcinculo.js?v=c7ef9f1c0a';
+import { makeMontagne } from './montagne.js?v=33bd4350dd';
 import { makeScenery } from './scenery.js?v=dbe054601f';
-import { makeRides } from './rides.js?v=81abd26092';
+import { makeRides } from './rides.js?v=0ff181f8e7';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, setLook, SPEED } from '../lobby3d/character.js?v=a5078a2ed5';
 
@@ -146,11 +147,13 @@ let park = null;
 let rides = null;
 let ruota = null;
 let calcinculo = null;
+let montagne = null;
 let giostre = [];
 let camOverride = null;
 let scenery = null;
 const walkable = [];
 const blocks = [];
+const fence = new Set(); // caselle di 25 cm occupate da una ringhiera
 const lods = [];
 const SPAWN = { x: 0, z: 130 };
 const pos = new THREE.Vector3(SPAWN.x, 0, SPAWN.z);
@@ -196,11 +199,39 @@ function setupPark(near, far, path) {
     bb.setFromObject(o);
     blocks.push({ x0: bb.min.x - 0.25, x1: bb.max.x + 0.25, z0: bb.min.z - 0.25, z1: bb.max.z + 0.25, name: o.name });
   }
+  // ringhiere (attorno alle giostre e ai lati dell'arco): non si attraversano. Una griglia di 25 cm segnata lungo gli
+  // spigoli dei corrimano, allargata di una casella
+  for (const n of ['recinti_giostre']) {
+    const o = park.getObjectByName(n);
+    if (!o) continue;
+    o.traverse(m => {
+      if (!m.isMesh) return;
+      const p = m.geometry.attributes.position;
+      const idx = m.geometry.index;
+      const a = new THREE.Vector3();
+      const b = new THREE.Vector3();
+      const mark = (x, z) => {
+        const i = Math.floor(x * 4);
+        const j = Math.floor(z * 4);
+        for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) fence.add((i + di) * 100000 + (j + dj));
+      };
+      const tri = idx ? idx.count : p.count;
+      for (let k = 0; k < tri; k += 3)
+        for (let e = 0; e < 3; e++) {
+          a.fromBufferAttribute(p, idx ? idx.getX(k + e) : k + e).applyMatrix4(m.matrixWorld);
+          b.fromBufferAttribute(p, idx ? idx.getX(k + ((e + 1) % 3)) : k + ((e + 1) % 3)).applyMatrix4(m.matrixWorld);
+          if (a.y < 0.25 || b.y < 0.25 || a.y > 1.2) continue; // solo corrimano e barre, non la base dei pali
+          const n2 = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.2);
+          for (let s = 0; s <= n2; s++) mark(a.x + ((b.x - a.x) * s) / n2, a.z + ((b.z - a.z) * s) / n2);
+        }
+    });
+  }
   rides = makeRides(park, path);
   scenery = makeScenery(scene, park, sunDir);
   ruota = makeRuota({ park, wheel: rides.wheel, pay, notice });
   calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice });
-  giostre = [ruota, calcinculo].filter(Boolean);
+  montagne = makeMontagne({ park, path, pay, notice });
+  giostre = [ruota, calcinculo, montagne].filter(Boolean);
 }
 // la giostra su cui sei, se ci sei
 const onRide = () => giostre.find(g => g.riding());
@@ -354,6 +385,7 @@ function allowed(x, z) {
     const r = g.allowed(x, z);
     if (r === true || r === false) return r;
   }
+  if (fence.has(Math.floor(x * 4) * 100000 + Math.floor(z * 4))) return false;
   for (const b of blocks) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) return false;
   return true;
 }
@@ -584,6 +616,7 @@ window.lunapark = {
   park: () => park,
   ruota: () => ruota,
   calcinculo: () => calcinculo,
+  montagne: () => montagne,
   chairs: () => rides?.chairs,
   action2: () => action2,
   action: () => action,

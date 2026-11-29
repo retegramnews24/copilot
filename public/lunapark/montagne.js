@@ -1,0 +1,362 @@
+// Lunapark, tappa 4: le montagne russe si usano davvero (docs/lunapark.md, «Montagne russe»).
+// All'ingresso (lato ovest, verso il viale): 1 gettone nella gettoniera, i cancelletti si aprono, si sale la scala
+// sulla banchina e ci si siede in un posto libero del treno (2 vagoni da 4 posti, 2 file da 2). Il treno parte 15 s
+// dopo che si siede il primo (la partenza è un'ora, nella posa di chi è seduto: tutti usano la più vecchia, così
+// partono insieme); le barre scendono sulle spalle 4 s prima. Si guarda solo dagli occhi. A fine corsa le barre si
+// alzano e il gioco ti fa scendere sulla banchina. Senza nessuno, il treno sta fermo in stazione.
+// La corsa la calcola montagne-fisica.js (energia, attrito, aria, catena, freni); qui si mette il treno sul binario,
+// si sente la corsa nel corpo (la testa si sposta con le forze vere) e si gestiscono posti, barre e cancelletti.
+// Misure dal modello (three: x, y, z; il treno parte verso -z): primo vagone in stazione a (40, 0,91, 29,75), il
+// secondo 2,6 m dietro; banchina alta 1,33 m da x 35,8 a 39,2 e da z 22 a 50; scala da x 34,2 a 35,8 (z 28,5…31,5);
+// ingresso a x 33,2 con i cancelletti a z 28,98 e 31,02, gettoniera a z 28,75. Nei vagoni (davanti = +z): cuscini
+// alti 0,89 m, fila davanti a z 0,45, fila dietro a z -0,55, posti a x ±0,3; barre con la cerniera a y 1,5.
+import * as THREE from 'three';
+import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
+import { makeTrack, makeZones, simulate, GAP, G } from './montagne-fisica.js?v=4ad0653983';
+
+const GATE = { x: 33.2, z: 30 };
+const SLOT = { x: 32.3, z: 28.75 }; // dove si sta per mettere il gettone
+const PLAT = { x0: 35.8, x1: 39.05, z0: 22.3, z1: 49.7, y: 1.33 };
+const STAIR = { x0: 34.2, x1: 35.8, z0: 28.6, z1: 31.4 };
+const WAIT = 15; // secondi tra il primo che si siede e la partenza
+const BARS = 4; // le barre scendono 4 s prima della partenza
+const ARRIVE = 2.5; // dopo la fermata le barre si alzano in 2,5 s, poi si scende
+const BAR_OPEN = -1.75; // barra alzata: girata all'indietro e in su attorno alla cerniera
+// posti: vagone (0 = col muso), fila (0 = davanti), lato (0 = sinistra, x -0,3)
+const SEATS = [];
+for (let c = 0; c < 2; c++)
+  for (let r = 0; r < 2; r++)
+    for (let k = 0; k < 2; k++) SEATS.push({ car: c, x: k ? 0.3 : -0.3, z: r ? -0.55 : 0.45, row: r });
+const HIP_Y = 0.89 + 0.08 - 0.66; // il personaggio seduto: piedi del gruppo sotto il cuscino (come alla ruota)
+const EYE_Y = 0.89 + 0.71;
+
+export function makeMontagne({ park, path, pay, notice }) {
+  const cars = [park.getObjectByName('montagne_vagone_1'), park.getObjectByName('montagne_vagone_2')];
+  if (!cars[0] || !cars[1] || !path?.punti?.length) return null;
+  const track = makeTrack(path.punti);
+  const s0 = track.nearest(cars[0].position.toArray());
+  const zones = makeZones(track, s0);
+  const bars = SEATS.map((p, i) => {
+    const b = park.getObjectByName(`montagne_barra_${p.car + 1}${'ab'[p.row]}_${p.x < 0 ? 'sx' : 'dx'}`);
+    return b ? { b, rx: b.rotation.x } : null;
+  });
+  const gates = [park.getObjectByName('montagne_anta_sx'), park.getObjectByName('montagne_anta_dx')];
+  const gateRot = gates.map(g => g?.rotation.y || 0);
+  let gateOpen = 0;
+  const getto = park.getObjectByName('montagne_gettoniera');
+  const slot = getto ? createCoinSlot({ scene: getto }, { label: 'MONTAGNE' }) : null;
+  // stato: fuori, pagato (cancelletti aperti, si va sulla banchina), seduto, sceso
+  const s = { phase: 'fuori', seat: -1, dep: 0, camSet: false };
+  const head = { p: new THREE.Vector3(), v: new THREE.Vector3() };
+  // la corsa calcolata, per quante persone ci sono su ogni vagone; fissata alla partenza
+  const sims = new Map();
+  const simFor = riders => {
+    const k = riders.join(',');
+    if (!sims.has(k)) sims.set(k, simulate(track, zones, s0, riders));
+    return sims.get(k);
+  };
+  const train = {
+    dep: 0,
+    sim: simFor([0, 0]),
+    d: 0,
+    v: 0,
+    a: 0,
+    bar: 0,
+    pending: 0,
+    f: [new THREE.Vector3(0, G, 0), new THREE.Vector3(0, G, 0)]
+  };
+  const frozen = new Map(); // partenza → corsa (non cambia più dopo il via)
+  const rideMs = sim => (sim.duration + ARRIVE) * 1000;
+
+  // ---------- il treno sul binario ----------
+  const mats = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const X = new THREE.Vector3();
+  const Y = new THREE.Vector3();
+  const Z = new THREE.Vector3();
+  const tmp = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const q2 = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  function placeCar(i, sTrack) {
+    // il vagone sta sui suoi due carrelli: la direzione è la corda tra le ruote davanti e dietro
+    const a = track.pos(sTrack + 0.85);
+    const b = track.pos(sTrack - 0.85);
+    Z.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]).normalize();
+    const u = track.up(sTrack);
+    Y.set(u[0], u[1], u[2]);
+    X.crossVectors(Y, Z).normalize();
+    Y.crossVectors(Z, X).normalize();
+    const p = track.pos(sTrack);
+    const m = mats[i].makeBasis(X, Y, Z).setPosition(p[0], p[1], p[2]);
+    cars[i].position.setFromMatrixPosition(m);
+    cars[i].quaternion.setFromRotationMatrix(m);
+    cars[i].updateMatrixWorld(true);
+  }
+  // forza del sedile su chi è seduto, per unità di massa (f = v²K + a·T + g), nel vagone i: in coordinate del vagone
+  function seatForce(i, out) {
+    const sT = s0 + train.d - (i ? GAP : 0);
+    const K = track.curv(sT);
+    const T = track.tan(sT);
+    const v2 = train.v * train.v;
+    tmp.set(v2 * K[0] + train.a * T[0], v2 * K[1] + train.a * T[1] + G, v2 * K[2] + train.a * T[2]);
+    q.copy(cars[i].quaternion).invert();
+    return out.copy(tmp).applyQuaternion(q);
+  }
+  const seatLocal = (i, y, dz = 0) => new THREE.Vector3(SEATS[i].x, y, SEATS[i].z + dz);
+  const seatWorld = (i, y = 0.89) => seatLocal(i, y).applyMatrix4(cars[SEATS[i].car].matrixWorld);
+
+  // ---------- chi c'è e quando si parte ----------
+  const seatedPeers = peers =>
+    [...peers.values()].filter(c => c.goal?.ride === 'montagne' && c.goal.seat >= 0 && SEATS[c.goal.seat]);
+  const riders = peers => {
+    const r = [0, 0];
+    if (s.phase === 'seduto') r[SEATS[s.seat].car]++;
+    for (const c of seatedPeers(peers)) r[SEATS[c.goal.seat].car]++;
+    return r;
+  };
+  // la partenza in corso (treno fuori) e quella in attesa (treno in stazione col conto alla rovescia): sempre la più
+  // vecchia, tra la tua e quelle degli amici seduti
+  function departures(peers, now) {
+    const list = [];
+    if (s.phase === 'seduto' && s.dep) list.push(s.dep);
+    for (const c of seatedPeers(peers))
+      if (Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
+    let running = 0;
+    let pending = 0;
+    for (const d of list.sort((a, b) => a - b)) {
+      const sim = frozen.get(d) || train.sim;
+      if (d <= now && now < d + rideMs(sim) && !running) running = d;
+      if (d > now && !pending) pending = d;
+    }
+    return { running, pending };
+  }
+  const taken = peers => new Set(seatedPeers(peers).map(c => c.goal.seat));
+  function nearestFree(pos, peers) {
+    const used = taken(peers);
+    let best = -1;
+    let bd = 1.7;
+    SEATS.forEach((p, i) => {
+      if (used.has(i)) return;
+      const w = seatWorld(i);
+      const d = Math.hypot(w.x - pos.x, w.z - pos.z);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+  const secs = ms => Math.max(0, Math.ceil(ms / 1000));
+
+  // ---------- dove si cammina ----------
+  const inCorridor = (x, z) => x > 32.6 && x < STAIR.x0 + 0.05 && Math.abs(z - GATE.z) < 0.95;
+  const onStair = (x, z) => x >= STAIR.x0 && x <= STAIR.x1 + 0.05 && z > STAIR.z0 && z < STAIR.z1;
+  const onPlat = (x, z) => x > PLAT.x0 && x < PLAT.x1 && z > PLAT.z0 && z < PLAT.z1;
+  const region = (x, z) =>
+    x > 32.6 && x < 41.2 && z > 21.3 && z < 50.7 && (x > 33.9 || Math.abs(z - GATE.z) < 1.8);
+  // la persona seduta (te o un amico) messa nel suo posto
+  function putOnSeat(root, i) {
+    const car = cars[SEATS[i].car];
+    root.position.copy(seatLocal(i, HIP_Y, -0.05)).applyMatrix4(car.matrixWorld);
+    root.quaternion.copy(car.quaternion);
+  }
+
+  return {
+    id: 'montagne',
+    allowed(x, z) {
+      if (!region(x, z)) return null;
+      if (inCorridor(x, z)) return x > GATE.x + 0.3 || gateOpen > 0.8;
+      return onStair(x, z) || onPlat(x, z);
+    },
+    ground(x, z) {
+      if (!region(x, z)) return null;
+      if (onPlat(x, z)) return PLAT.y;
+      if (onStair(x, z)) return PLAT.y * THREE.MathUtils.clamp((x - STAIR.x0) / (STAIR.x1 - STAIR.x0), 0, 1);
+      if (inCorridor(x, z)) return 0.03;
+      return null;
+    },
+    riding: () => s.phase === 'seduto',
+    seated: () => s.phase === 'seduto',
+    // per le prove: la corsa, le zone e il treno
+    _prova: () => ({ zones, s0, train, sim: train.sim, s }),
+    action(pos, peers) {
+      const now = Date.now();
+      const { running, pending } = departures(peers, now);
+      if (s.phase === 'seduto') {
+        if (now < s.dep)
+          return {
+            label: now < s.dep - BARS * 1000 ? 'Partenza tra ' + secs(s.dep - now) + ' s' : 'Tieniti forte!',
+            act: null
+          };
+        return null;
+      }
+      const nearSlot = Math.hypot(pos.x - SLOT.x, pos.z - SLOT.z) < 1.3;
+      if (s.phase === 'fuori' && nearSlot)
+        return {
+          label: 'Metti 1 gettone · Montagne russe',
+          act: async () => {
+            if (!(await pay('luna-montagne'))) return;
+            s.phase = 'pagato';
+            slot?.insert(performance.now() / 1000);
+          }
+        };
+      if (s.phase === 'pagato' && onPlat(pos.x, pos.z)) {
+        if (running)
+          return {
+            label:
+              'Il treno è in corsa · torna tra ' +
+              secs(running + rideMs(frozen.get(running) || train.sim) - now) +
+              ' s',
+            act: null
+          };
+        if (pending && now > pending - BARS * 1000)
+          return { label: 'Il treno sta partendo · aspetta il prossimo', act: null };
+        const i = nearestFree(pos, peers);
+        if (i < 0) return { label: 'Vai vicino a un posto libero del treno', act: null };
+        return {
+          label: 'Siediti nel vagone' + (pending ? ' · parte tra ' + secs(pending - now) + ' s' : ''),
+          act: () => {
+            s.phase = 'seduto';
+            s.seat = i;
+            s.dep = pending || Date.now() + WAIT * 1000;
+            s.camSet = false;
+            head.p.set(0, 0, 0);
+            head.v.set(0, 0, 0);
+            if (!pending) notice?.('Il treno parte tra ' + WAIT + ' s: chi arriva in tempo sale');
+          }
+        };
+      }
+      if (s.phase === 'pagato' && nearSlot)
+        return { label: 'Cancelletti aperti · sali sulla banchina', act: null };
+      return null;
+    },
+    // seduto: il vagone porta te e la telecamera (solo dagli occhi); la testa si sposta con le forze della corsa
+    ride(dt, lx, lz, me, pos, camera, cam, peers) {
+      const i = s.seat;
+      const car = cars[SEATS[i].car];
+      putOnSeat(me.root, i);
+      me.sit();
+      me.root.visible = false;
+      pos.copy(me.root.position);
+      if (!s.camSet) {
+        cam.yaw = 0;
+        cam.pitch = 0.05;
+        s.camSet = true;
+      }
+      // la testa: una massa sul collo (molla smorzata) che sente la differenza tra la forza del sedile e quella da
+      // fermi (1 g in su): nelle curve va verso fuori, in frenata in avanti, nelle valli affonda, sulle gobbe si alza
+      const f = train.f[SEATS[i].car];
+      const n = Math.max(1, Math.ceil(dt / (1 / 240)));
+      const h = dt / n;
+      const W = [8.8, 18.8, 8.8]; // pulsazioni del collo di lato, in alto e in basso, avanti e indietro (rad/s)
+      const df = [f.x, f.y - G, f.z];
+      for (let k = 0; k < n; k++)
+        for (let j = 0; j < 3; j++) {
+          const w = W[j];
+          const a = -w * w * head.p.getComponent(j) - 2 * 0.55 * w * head.v.getComponent(j) - df[j];
+          head.v.setComponent(j, head.v.getComponent(j) + a * h);
+          head.p.setComponent(j, head.p.getComponent(j) + head.v.getComponent(j) * h);
+        }
+      // il corpo è tenuto dalla barra e dallo schienale: la testa non va oltre pochi centimetri
+      head.p.x = THREE.MathUtils.clamp(head.p.x, -0.14, 0.14);
+      head.p.y = THREE.MathUtils.clamp(head.p.y, -0.07, 0.05);
+      head.p.z = THREE.MathUtils.clamp(head.p.z, -0.04, 0.12);
+      // il binario trasmette un tremolio leggero, più forte quando si va forte
+      const t = performance.now() / 1000;
+      const buzz = Math.min(1, Math.abs(train.v) / 18) * 0.0025;
+      const eye = seatLocal(
+        i,
+        EYE_Y + head.p.y + buzz * Math.sin(t * 71) + buzz * 0.6 * Math.sin(t * 43),
+        0.06 + head.p.z
+      );
+      eye.x += head.p.x * 0.85 + buzz * 0.5 * Math.sin(t * 57);
+      camera.position.copy(eye.applyMatrix4(car.matrixWorld));
+      // dove guardi: avanti nel vagone, girato da mouse e tasti; la testa si piega col collo (rollio e cenno)
+      const roll = Math.atan2(-head.p.x, 0.55) * 0.9;
+      const nod = Math.atan2(head.p.z, 0.55);
+      q.copy(car.quaternion);
+      q.multiply(q2.setFromAxisAngle(Y.set(0, 1, 0), Math.PI));
+      q.multiply(q2.setFromEuler(e.set(-nod, 0, -roll, 'ZXY')));
+      q.multiply(q2.setFromEuler(e.set(-cam.pitch, cam.yaw, 0, 'YXZ')));
+      camera.quaternion.copy(q);
+      // fine della corsa: il treno è fermo in stazione e le barre si sono alzate, il gioco ti fa scendere
+      const sim = frozen.get(s.dep) || train.sim;
+      if (Date.now() > s.dep + rideMs(sim)) {
+        const w = seatWorld(i);
+        s.phase = 'sceso';
+        s.seat = -1;
+        s.dep = 0;
+        me.root.visible = true;
+        me.root.quaternion.identity();
+        pos.set(PLAT.x1 - 0.45, PLAT.y, THREE.MathUtils.clamp(w.z, PLAT.z0 + 0.5, PLAT.z1 - 0.5));
+        cam.pitch = 0.18;
+        notice?.('Corsa finita: scendi dalla scala');
+        return 'sceso';
+      }
+      return null;
+    },
+    // gli amici seduti nel treno, piegati un poco dalle forze del loro vagone
+    placePeer(c, g) {
+      if (!(g.seat >= 0) || !SEATS[g.seat]) return false;
+      putOnSeat(c.root, g.seat);
+      const f = train.f[SEATS[g.seat].car];
+      c.root.quaternion.multiply(
+        q2.setFromAxisAngle(Z.set(0, 0, 1), THREE.MathUtils.clamp((-f.x / G) * 0.12, -0.25, 0.25))
+      );
+      c.sit();
+      return true;
+    },
+    pose() {
+      if (s.phase === 'pagato') return { ride: 'montagne', cab: -1 };
+      if (s.phase !== 'seduto') return {};
+      return { ride: 'montagne', cab: 0, seat: s.seat, dep: s.dep };
+    },
+    update(t, dt, pos, peers) {
+      const now = Date.now();
+      const { running, pending } = departures(peers, now);
+      // chi è seduto aspetta la partenza più vecchia (se un amico si è seduto prima, si parte con lui)
+      if (s.phase === 'seduto' && pending && pending < s.dep && now < s.dep) s.dep = pending;
+      // la corsa: prima del via si ricalcola con chi c'è; al via si fissa
+      if (!running) train.sim = simFor(riders(peers));
+      if (running && !frozen.has(running)) frozen.set(running, train.sim);
+      for (const k of frozen.keys()) if (k < now - 10 * 60 * 1000) frozen.delete(k);
+      const sim = running ? frozen.get(running) : train.sim;
+      const p = running ? sim.at((now - running) / 1000) : { d: 0, v: 0, a: 0 };
+      train.dep = running;
+      train.pending = pending;
+      train.d = p.d;
+      train.v = p.v;
+      train.a = p.a;
+      placeCar(0, s0 + p.d);
+      placeCar(1, s0 + p.d - GAP);
+      // forze del sedile in ogni vagone (per la tua testa e per come si piegano gli amici)
+      for (let i = 0; i < 2; i++) seatForce(i, train.f[i]);
+      // barre: giù 4 s prima del via, su dopo la fermata
+      let shut = 0;
+      if (pending) shut = THREE.MathUtils.clamp((now - (pending - BARS * 1000)) / 1500, 0, 1);
+      if (running) {
+        const back = (now - running) / 1000 - sim.duration;
+        shut = 1 - THREE.MathUtils.clamp((back - 0.4) / 1.6, 0, 1);
+      }
+      train.bar = shut;
+      const ease = shut * shut * (3 - 2 * shut);
+      for (const b of bars) if (b) b.b.rotation.x = b.rx + (1 - ease) * BAR_OPEN;
+      // chi ha pagato e se ne va perde il gettone; chi è sceso, appena è fuori dai cancelletti
+      if (s.phase === 'pagato' && Math.hypot(pos.x - GATE.x, pos.z - GATE.z) > 10 && !onPlat(pos.x, pos.z))
+        s.phase = 'fuori';
+      if (s.phase === 'sceso' && pos.x < GATE.x - 0.6) s.phase = 'fuori';
+      // cancelletti: per chi ha pagato, per chi esce, e per gli amici che entrano
+      const near = p => Math.abs(p.x - GATE.x) < 2.2 && Math.abs(p.z - GATE.z) < 2;
+      let want = (s.phase === 'pagato' || s.phase === 'sceso') && near(pos);
+      if (!want && near(pos) && pos.x > GATE.x + 0.2) want = true; // da dentro si esce sempre
+      for (const c of peers.values())
+        if (c.goal?.ride === 'montagne' && c.goal.cab === -1 && near(c.root.position)) want = true;
+      gateOpen = THREE.MathUtils.clamp(gateOpen + (want ? dt * 1.6 : -dt * 1.2), 0, 1);
+      const ge = gateOpen * gateOpen * (3 - 2 * gateOpen);
+      // si aprono verso dentro, verso la scala
+      if (gates[0]) gates[0].rotation.y = gateRot[0] + ge * (Math.PI / 2);
+      if (gates[1]) gates[1].rotation.y = gateRot[1] - ge * (Math.PI / 2);
+      slot?.update(t, s.phase === 'pagato', false);
+    }
+  };
+}

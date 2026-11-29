@@ -66,6 +66,23 @@ gettone** nella gettoniera **sulla porta blindata**, uguale alla porta delle mon
 (`blender/gettoniera_zona.blend`, correzione del proprietario); gli amici vedono e passano con te, da dentro si apre da
 sola; (2) **porta del Lunapark** a destra della Zona: vetri scorrevoli con i LED, insegna LUNAPARK a LED, placca col
 pulsante (gratis), dietro un vialetto all'aperto di sera. Su staging (commit e394e94), da provare in due.
+**Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
+la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
+**Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a
+20 m ed elica di 3 giri e mezzo nell'angolo a sud-est, pinze sull'ultimo tratto, arrivo dolce in stazione. Corsa di
+75 s. Provato nell'anteprima.
+**Lunapark, recinti, vialetti e panchine** (non in un commit, `blender/lunapark.blend` e i due GLB, `main.js`,
+`blender/esporta_lunapark.py`): pavimento dei viali in un pezzo solo a griglia pulita, panchine nelle piazzole,
+ringhiere come il lungomare attorno alle giostre (il bordo basso lungo i vialetti è stato tolto: il prato si cammina),
+vialetto fino all'ingresso delle montagne russe, ringhiere che non si attraversano,
+cancelletti del calcinculo più facili. Provato nell'anteprima; da guardare in Blender e nell'app
+(`docs/lunapark.md`, «Recinti, vialetti e panchine»).
+**Lunapark, tappa 4: montagne russe usabili** (non in un commit, `public/lunapark/montagne.js` e
+`montagne-fisica.js`, `worker.js` per l'ora di partenza `dep`): gettone, banchina, 8 posti, partenza condivisa 15 s
+dopo il primo, barre, fisica vera (energia, attrito, aria, catena, freni), testa che sente le forze, treno vuoto fermo
+in stazione. Provato nell'anteprima; da provare nell'app in due. **Tracciato rifatto per forze vere**, con un secondo
+giro della morte e un cavatappi (scelte del proprietario): massimo 4,1 g, corsa di 66 s (`docs/lunapark.md`,
+«Montagne russe»; strumenti in `blender/montagne_*.mjs` e `blender/costruisci_montagne.py`).
 **Lunapark, tappa 3: calcinculo usabile** (non in un commit, `public/lunapark/calcinculo.js`, palo della coda rifatto
 in `blender/lunapark.blend`): gettone, seggiolino, giro con l'orologio, fisica vera dei seggiolini, slancio e spinta,
 coda col premio (in due o più); vista a 360° da seduti, mouse agganciato alla vista (Esc). Provato nell'anteprima;

@@ -78,8 +78,8 @@ Cosa c'è: si arriva al portale del vialetto (0, 132) guardando il mare; cielo d
 stelle; si cammina (WASD e Maiusc, o la levetta sul telefono; trascinando si guarda) solo dentro il parco, sul piazzale e
 sul vialetto, e non si attraversano chioschi, bancarelle, pedane e ingressi delle giostre; ruota che gira (un giro in 5
 minuti, cabine dritte che dondolano un poco), calcinculo che parte, gira con l'ombrellone che ondeggia e si ferma (i
-seggiolini volano verso fuori con l'angolo giusto del pendolo conico), treno delle montagne russe che gira da solo con
-la velocità dall'energia (catena in salita, freni in stazione, 15 s fermo), paperelle che girano, bersagli che scorrono,
+seggiolini volano verso fuori con l'angolo giusto del pendolo conico), treno delle montagne russe (dalla tappa 4 sta
+fermo in stazione finché qualcuno non sale), paperelle che girano, bersagli che scorrono,
 schiuma del mare, LED di ruota, montagne, calcinculo, autoscontri, arco e festoni con i loro giochi di colore, brezza
 su erba, cespugli, chiome e bandiere (mappa `vento`). Amici: la pagina manda la sua posizione all'app
 (`lunapark-pose`, nella presenza come `station: 'lunapark'`, `worker.js`) e riceve chi c'è (`lunapark-peers`): gli
@@ -100,6 +100,12 @@ del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app
 - **Autoscontri**: urti con la quantità di moto e il rimbalzo della gomma, attrito della pista, macchinine che girano
   su sé stesse se colpite di lato.
 - Tutti vedono la stessa cosa: il movimento lo decide il server (o un solo telefono) e gli altri lo ricevono.
+- **Il corpo su ogni giostra** (richiesta del proprietario, 29 novembre: «la fisica vale per tutte le attrazioni»):
+  `public/lunapark/corpo.js`. La vista dagli occhi segue davvero il mezzo (cabina della ruota che dondola,
+  seggiolino del calcinculo che si inclina e oscilla) e la testa è una massa sul collo che sente la forza vera del
+  sedile (dall'accelerazione degli occhi meno la gravità): va verso fuori in curva, avanti in frenata, si piega quando
+  la cabina dondola; il personaggio visto da fuori si piega con lei. Usato da ruota e calcinculo; le montagne russe
+  hanno lo stesso modello con le forze del binario; **gli autoscontri dovranno usarlo** (urti, sbandate).
 
 ## Primo passo in Blender: ingombri e misure
 
@@ -174,6 +180,53 @@ ritorno lungo il bordo est a x 57 con una gobba alta (19 m) e una piccola, curva
 stazione. Binario: due rotaie e una spina rossa con le traversine, piloni bianchi ogni 6 m, LED a pixel sui due
 fianchi della spina (746, uv `lucina` come la ruota). Stazione con banchina alta 1,3 m, tettoia bianca curva, filo
 di luce sul bordo, scala sul lato ovest con l'ingresso (colonnine, gettoniera, cancelletti) girato verso il viale.
+
+**Nel gioco (tappa 4), scelte del proprietario (29 novembre):** durante la corsa si guarda **solo dagli occhi**; quando
+nessuno è sul treno, il treno sta **fermo in stazione** (parte 15 s dopo che si siede il primo).
+
+**Tappa 4 fatta** (non in un commit; provata nell'anteprima): `public/lunapark/montagne.js` (posti, barre,
+cancelletti, vista) e `montagne-fisica.js` (solo conti, si prova anche con node). Gettone alla gettoniera
+(`luna-montagne`), cancelletti che si aprono verso la scala, scala, banchina; «Siediti nel vagone» vicino a un posto
+libero (8 posti). Chi si siede per primo fissa l'**ora della partenza** (+15 s) e la manda nella posa (`dep`, filtrata
+in `worker.js`); se due la fissano insieme vince la più vecchia. Le barre scendono 4 s prima del via e si alzano dopo
+la fermata, poi il gioco ti mette sulla banchina. La corsa (circa 69 s) è calcolata tutta al via, passo per passo
+(1/240 s): gravità lungo il binario vagone per vagone, attrito delle ruote μ·N con la forza vera del binario (più
+forte nel giro della morte), aria (Cd·A quasi tutto sul primo vagone), catena solo sulla salita (3,2 m/s, un dente per
+vagone), ruote motrici in partenza e in arrivo, pinze sul rettilineo basso prima dell'ultima curva. Le masse contano
+chi è seduto. In corsa la **testa si muove con le forze vere** (molla del collo: verso fuori nelle curve, avanti in
+frenata, giù nelle valli, su sulle gobbe, con un tremolio leggero del binario); a testa in giù nel giro della morte la
+vista si gira davvero. Gli amici si vedono seduti nel treno e si piegano un poco con le forze del loro vagone.
+
+**Tracciato rifatto per forze vere (scelta del proprietario, 29 novembre):** il binario di prima dava forze irreali
+(12 g in fondo alla prima discesa, 6,6 g nel giro della morte a cerchio, 5 g nella curva sulla spiaggia). Poi il
+proprietario ha chiesto anche **un secondo giro della morte sul ritorno** (al posto della gobba alta) e **un cavatappi
+prima della curva finale**, con i freni dopo (scelte fatte con le domande). Il tracciato nuovo è progettato dalle
+forze, come quelli veri: ogni curva verticale nasce dalla forza voluta sul sedile alla velocità che il treno ha lì
+(energia, attrito, aria), con le rampe di forza agli ingressi; le curve in pianta hanno i raccordi a clotoide;
+l'inclinazione segue il binario senza girare (trasporto parallelo) e nelle curve si inclina quanto serve per non
+spingere di lato; nel cavatappi il «su» guarda l'asse dell'elica. Percorso (coordinate di Blender): stazione a x 40,
+salita a catena a 55° fino a 32,7 m, discesa a 68° con la richiamata a 3,9 g, **giro della morte a goccia** alto
+20,7 m sopra il lungomare (3,9 g all'ingresso, 1 g in cima), curva sulla spiaggia che sale di 5 m (fino a y 95,
+prima del mare), **secondo giro** alto 16,6 m, **cavatappi** di 36 m con raggio 1,5 m (asse a 5 m), poi il finale
+disegnato dal proprietario: piccola **S** lungo il bordo est, **seconda salita a catena** (30°) fino a 20 m e
+**elica** in discesa di **3 giri e mezzo** (scelta del proprietario: 20 m «come il primo giro», 3 giri; il mezzo giro in
+più serve per uscire verso la stazione), raggio 7,5 m, centro x 47,5 y −50,5, giri a 4,9 m l'uno dall'altro, con
+colonne attorno e bracci verso ogni passaggio. Scendendo di 19 m il treno arriva in fondo a 15 m/s: **pinze
+magnetiche** sull'ultimo tratto basso dell'elica (fino a 5 m/s) e poi la frenata dolce in stazione (arrivo a 2 m/s).
+587 m, corsa di circa 75 s, velocità massima 84 km/h; forze: al massimo 4,1 g per un attimo in fondo alle valli,
+−0,3 g di galleggiamento, 0,7 g di lato per un attimo all'uscita del cavatappi; la curva sulla spiaggia è
+**sovrainclinata** in cima (oltre 90°, come nelle vere). `montagne-fisica.js` riconosce da solo le salite a catena
+(tratti dritti in salita) e mette le pinze sull'ultimo rettilineo o, se il finale è a spirale, sugli ultimi 26 m.
+
+Strumenti (nel repo): `blender/montagne_progetta.mjs` (progetta il percorso dai parametri), `blender/montagne_valuta.mjs`
+(inclinazione, corsa con `montagne-fisica.js`, forze, e scrive `public/lunapark/percorso.json` e
+`blender/montagne_percorso.json`), `blender/costruisci_montagne.py` (in Blender: percorso, binario con rotaie, spina e
+traversine, 742 lucine, piloni, gambe dei giri della morte, portali del cavatappi). Parametri usati:
+`{"loopF":4.0,"loopShift":3,"Fcrest":0.3,"Fcrest2":0.45,"turnH":5,"turnRamp":13,"lift":55,"drop":68,"Fdrop":3.9,
+"postLoop":0.5,"preLoop":0.5,"yHillsEnd":10,"descent":20,"hillUp":26,"turnY":-48.6,"loop2":1,"loop2F":3.8,
+"loop2Top":0.8,"loop2Shift":-3,"hill2Up":0,"cockRamp":12,"cockLen":36,"cockR":1.5}`. Ringhiera delle montagne russe
+sulla spiaggia spostata (x 35,2…61, fino a y 97,5); tolti alcuni alberi e cespugli che stavano sulla traiettoria. I
+pezzi vecchi sono nel .blend nascosti come `montagne_*_vecchio` (non si esportano).
 
 Pezzi nel .blend (raccolta `montagne`): `montagne_binario`, `montagne_piloni`, `montagne_lucine`,
 `montagne_stazione`, `montagne_ingresso`, `montagne_gettoniera`, `montagne_anta_sx/dx`; **`montagne_percorso`**: la
@@ -320,6 +373,40 @@ fasce scure e due fioriere tonde. Entrata gratis: niente tornelli. Pezzi (raccol
 `ingresso_lucine` (uv `lucina`: u lungo l'arco, v 0 faccia fuori, 1/4 faccia dentro, da 2/4 a 1 le tre file sotto),
 `ingresso_scritta` (lettere u = L-U-N-A-P-A-R-K, v 0 fuori e 1/3 dentro; file dei bordi v 2/3 e 1), `ingresso_piazzale`. Il banco della macchinina
 (`banco_autoscontro`) è nascosto: si vedeva dall'ingresso.
+
+## Recinti, vialetti e panchine (scelte del proprietario, 29 novembre, da fare in Blender)
+
+Richiesta: «recinta meglio tutte le sezioni, sistema l'incontro tra vialetti e panchine, disponi con senso».
+- **Recinti** attorno alle **4 giostre** (ruota, calcinculo, autoscontri, montagne russe con binario e piloni: si
+  entra solo dagli ingressi), lungo **aiuole e prato** (si cammina sui viali) e sul **bordo del parco** verso la città.
+- **Stile delle giostre: come la ringhiera del lungomare** (stessi pali col pomolo e corrimano).
+- **Panchine nelle piazzole**: piccole piazzole a lato dei vialetti; qualcuna attorno alla piazza ma **non vicino
+  alla fontana**; mai negli sbocchi dei vialetti.
+- Controllare in Blender **dove i vialetti si incrociano** con la piazza e tra loro (oggi tagliano l'anello e le
+  panchine stanno negli sbocchi) e **le cose strane in giro**.
+- I cancelletti del calcinculo: il passaggio ora si trova anche arrivando di sbieco (prima c'era un muro invisibile
+  60 cm fuori dal recinto; `calcinculo.js`).
+
+**Fatto (29 novembre, non in un commit; provato nell'anteprima, da guardare in Blender):**
+- **Pavimento dei viali rifatto in un pezzo solo** (`viali_pavimento`): vialetti, piazza e piazzole uniti, senza i
+  cordoli di un vialetto che passavano sopra l'altro né i pezzi del viale vecchio dentro la piazza; il vialetto verso
+  nord-est, che si fermava 2 m prima della piazza, ora ci arriva; i buchi di prato chiusi tra i vialetti sono
+  pavimentati. Superficie a **griglia regolare da 1 m** tagliata sul bordo (prima un poligono solo spezzato in
+  triangoli lunghi da un capo all'altro, segnalato dal proprietario); **cordolo** di 15 cm, alto 4 cm, solo sul
+  contorno esterno. L'anello attorno alla fontana è rimasto.
+- **Panchine**: tolte le 16 vecchie (8 attorno alla fontana); ora 18: due per piazzola (7 piazzole tonde a lato dei
+  vialetti, rivolte al vialetto) e due piazzole sul bordo della piazza, a ovest e a est, lontane dalla fontana.
+- **Lampioni**: 3 che stavano sul pavimento spostati sul prato a lato, 1 (in uno sbocco della piazza) tolto.
+- **Ringhiere come il lungomare** (`recinti_giostre`: stessi pali col pomolo, corrimano tondo, barra a metà):
+  montagne russe dal lato del parco (x 33,2 con l'ingresso, e lungo il lungomare) e sulla spiaggia sotto il giro della
+  morte; ruota sulla spiaggia, con i varchi del lungomare chiusi accanto al corridoio; autoscontri tutto attorno con
+  l'ingresso; i due buchi ai lati dell'arco d'ingresso. Il bordo verso la città c'era già (`citta_cancellata`). Il
+  calcinculo tiene il suo recinto cromato.
+- ~~Bordo basso lungo i vialetti~~: **tolto** su richiesta del proprietario («tra i vialetti si può andare nel prato»).
+- Il vialetto delle montagne russe ora **arriva fino all'ingresso** (prima finiva 1,5 m prima).
+- Nel gioco le ringhiere nuove **non si attraversano** (`main.js`: griglia di 25 cm segnata lungo i corrimano).
+- Esportazione: **`blender/esporta_lunapark.py`** (prima non c'era uno script salvato): tutti e due i GLB, al
+  fotogramma 0, senza animazioni, con le copie alleggerite al 22% per il lontano.
 
 ## Viali e verde rifatti (28 novembre: «troppo squadrato, sembra The Sims»)
 

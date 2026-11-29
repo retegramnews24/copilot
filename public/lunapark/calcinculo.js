@@ -10,6 +10,7 @@
 // (origine) e la seduta 8,45 m sotto; coda appesa in punta al braccio del palo, il pon pon 2,7 m sotto.
 import * as THREE from 'three';
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
+import { makeCorpo } from './corpo.js?v=6c1475327e';
 
 const C = new THREE.Vector3(-38, 0, -12);
 const FENCE = 14;
@@ -34,10 +35,11 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
   const q = new THREE.Quaternion();
   const qy = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
+  const corpo = makeCorpo();
   const cycleNo = () => Math.floor(Date.now() / 1000 / 210);
 
   const rOf = (x, z) => Math.hypot(x - C.x, z - C.z);
-  const inGate = (x, z) => Math.abs(z - GATE.z) < 0.95 && x > GATE.x - 0.6 && x < GATE.x + 0.7;
+  const inGate = (x, z) => Math.abs(z - GATE.z) < 0.95 && x > GATE.x - 0.6 && x < GATE.x + 0.3;
   const region = (x, z) => rOf(x, z) < FENCE + 0.6 || (x > GATE.x - 0.6 && x < GATE.x + 0.8 && Math.abs(z - GATE.z) < 1.7);
   // un punto del seggiolino i nel mondo; le misure sono quelle della fila esterna, nella fila interna il seggiolino
   // sta più in basso nel suo modello (drop)
@@ -104,6 +106,9 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
       if (!region(x, z)) return null;
       const r = rOf(x, z);
       if (r < 1.3) return false; // la colonna
+      // fuori dal recinto si cammina libero; sulla linea del recinto si passa solo dai cancelletti aperti (prima il
+      // muro invisibile stava fino a 60 cm fuori dal recinto e chi arrivava di sbieco non trovava il passaggio)
+      if (r > FENCE + 0.3 && !inGate(x, z)) return true;
       if (r > FENCE - 0.15) return inGate(x, z) && gateOpen > 0.8;
       return s.phase !== 'fuori';
     },
@@ -183,18 +188,19 @@ export function makeCalcinculo({ park, chairs, pay, win, notice }) {
       pos.copy(me.root.position);
       const o = chairs.seats[s.seat].s;
       const eye = seatWorld(s.seat, new THREE.Vector3(0, SEAT_Y + 0.72, 0.02));
-      o.getWorldQuaternion(q);
+      o.updateWorldMatrix(true, false);
+      o.matrixWorld.decompose(tmp, q, new THREE.Vector3());
       // dove guardi: avanti (il +z del seggiolino) girato dalla telecamera; appena seduto si guarda avanti
       if (!s.camSet) {
         cam.yaw = Math.PI;
         cam.pitch = 0.1;
         s.camSet = true;
+        corpo.reset();
       }
-      const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch))
-        .multiplyScalar(-1)
-        .applyQuaternion(q);
-      camera.position.copy(eye);
-      camera.lookAt(eye.x + dir.x, eye.y + dir.y, eye.z + dir.z);
+      // la vista segue il seggiolino anche quando si inclina e dondola, e la testa sente le spinte (corpo.js):
+      // nel giro la forza centrifuga la porta verso fuori, lo slancio e le spinte la fanno ondeggiare
+      corpo.update(dt, eye, q);
+      corpo.camera(camera, eye, q, cam.yaw - Math.PI, cam.pitch);
       // la coda: se la mano passa vicino mentre «Afferra» è premuto, è tua
       const running = chairs.running();
       if (running) s.started = true;

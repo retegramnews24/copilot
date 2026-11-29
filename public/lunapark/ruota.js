@@ -8,7 +8,8 @@
 // cancelletti a z -53,4 (cerniere a x ±1,02); gettoniera a x -1,25.
 import * as THREE from 'three';
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
-import { WHEEL_TURN } from './rides.js?v=81abd26092';
+import { makeCorpo } from './corpo.js?v=6c1475327e';
+import { WHEEL_TURN } from './rides.js?v=0ff181f8e7';
 
 const GATE_Z = -53.4;
 const PED = { z0: -63.2, z1: -67.35, y: 1.6, half: 0.9 };
@@ -32,6 +33,7 @@ export function makeRuota({ park, wheel, pay, notice }) {
   const q = new THREE.Quaternion();
   const qy = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
+  const corpo = makeCorpo();
 
   const inCorridor = (x, z) => Math.abs(x) < PED.half && z <= -52.9 && z >= PED.z1;
   const region = (x, z) => x > -14.5 && x < 14.5 && z > -90.3 && z < -52.9;
@@ -159,6 +161,7 @@ export function makeRuota({ park, wheel, pay, notice }) {
       s.seat = freeSeat(k, peers);
       s.boarded = Date.now();
       s.view = 'occhi';
+      corpo.reset();
       const p = SEATS[s.seat] || SEATS[0];
       s.local.set(p.x * 0.4, FLOOR, p.z);
       s.yaw = p.yaw;
@@ -215,11 +218,17 @@ export function makeRuota({ park, wheel, pay, notice }) {
       const ex = s.seat >= 0 ? SEATS[s.seat].x * 0.85 : s.local.x;
       const ez = s.seat >= 0 ? SEATS[s.seat].z : s.local.z;
       tmp.set(ex, eyeY, ez).applyMatrix4(cabinMatrix(k));
+      // il corpo sente la cabina: la testa (e la vista) seguono il dondolio e le spinte vere (corpo.js)
+      cabinMatrix(k).decompose(new THREE.Vector3(), q, new THREE.Vector3());
+      const body = s.seat >= 0 ? SEATS[s.seat].yaw : s.yaw;
+      corpo.update(dt, tmp, q);
+      const ln = corpo.lean(body);
+      me.root.quaternion.multiply(qy.setFromEuler(new THREE.Euler(ln.pitch, 0, -ln.roll)));
       const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
       if (s.view === 'occhi') {
         me.root.visible = false;
-        camera.position.copy(tmp);
-        camera.lookAt(tmp.x - dir.x, tmp.y - dir.y, tmp.z - dir.z);
+        // la vista è girata come la cabina: se la cabina dondola, dondola anche quello che vedi
+        corpo.camera(camera, tmp, q, cam.yaw + Math.PI, cam.pitch, body);
       } else {
         me.root.visible = true;
         camera.position.copy(tmp).addScaledVector(dir, 7);
