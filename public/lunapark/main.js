@@ -9,7 +9,7 @@ import { makeRuota } from './ruota.js?v=f21f28449b';
 import { makeCalcinculo } from './calcinculo.js?v=5b5191dd7e';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
 import { makeAutoscontri } from './autoscontri.js?v=d435226317';
-import { makeMontagne } from './montagne.js?v=d67677724c';
+import { makeMontagne } from './montagne.js?v=d4a5d75ed3';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makeBancarelle } from './bancarelle.js?v=c0d3fdfbfb';
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
@@ -22,7 +22,7 @@ import { makeRides } from './rides.js?v=7757559a7d';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
-import { makeSuoni } from './suoni.js?v=25d4d6536a';
+import { makeSuoni } from './suoni.js?v=2ff78c2882';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;

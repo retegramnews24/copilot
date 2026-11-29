@@ -125,7 +125,9 @@ finto su una corsa intera; da ascoltare. Poi il **mixer del parco** (bus unico c
 come nella realtà, livelli regolati su una registrazione vera) e il **brusio della gente**: misurato nell'anteprima, da
 ascoltare nell'app. Su staging (commit e7744b1). Poi i **suoni attorno ai giochi a premio** (ambiente delle bancarelle,
 musichette da imbonitore, gettone nella gettoniera, campana del premio; `bancarelle.js`), misurati e provati con un
-contesto audio finto; da ascoltare.
+contesto audio finto; da ascoltare. Poi, nella 1.0.77 (richiesta del proprietario: «togli il vento»): tolti il
+**brusio della gente** (rumore filtrato che si sentiva come vento) e il **vento in faccia** sulle montagne russe
+(`suoni.js`, `montagne.js`); resta il fruscio dell'aria del calcinculo. Da ascoltare nell'app.
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a
