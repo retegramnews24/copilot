@@ -92,6 +92,22 @@ amici nel parco si vedono col nome sopra. **Il personaggio è lo stesso della Lo
 del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app.js`: `enterLunapark`,
 `leaveLunapark`; `lobby3d.js`: `fromLunapark`). Da sistemare più avanti: la telecamera passa attraverso pali e palme.
 
+## Luci (richiesta del proprietario, 29 novembre: «studiamo tutte le luci e accendiamo, caliamo il sole un po' di più»)
+
+- **Sole** (`main.js`): 2° sopra il mare (prima 6°), più rosso e più debole (1,1); cielo, luce dall'alto 0,72,
+  ambiente 0,2; una luce calda leggera segue chi cammina.
+- **Lampade accese davvero** (`public/lunapark/luci.js`): si trovano nel modello dalle teste luminose (`lucina`) di
+  lampioni dei viali, della città, del lungomare e del vialetto, e dalle lucine di chioschi e giochi. Per ognuna: una
+  pozza di luce calda sul pavimento (tutte in un solo InstancedMesh, leggero sul telefono) e un alone attorno alla
+  testa; sulle **6 lampade più vicine** una luce vera che illumina persone, giostre e muri, che si sposta piano mentre
+  cammini.
+- **Giochi di luce sulle giostre** (`rides.js`, richiesta del proprietario): ruota, seggiolini, montagne russe e
+  autoscontri passano ogni 16 s da un programma all'altro sfumando in 1,5 s (arcobaleno che scorre, comete, lampeggio
+  a tempo in due colori, scintillio bianco e oro, onda di luce, gruppi che si scambiano i colori), con l'orologio
+  comune (tutti vedono lo stesso), ogni giostra da un programma diverso. Ogni LED di queste giostre ha anche un alone
+  colorato che gira con la giostra (si vede da lontano). Le altre lucine (ingresso, festoni, chioschi) come prima.
+- **Regola**: emettono luce solo sole e luci vere (lampade, LED, fari, insegne, display, vetrine, finestre accese).
+
 ## Suoni (richiesta del proprietario, 29 novembre: «suoni liberi per vento, ambiente, gabbiani, mare, giostre»)
 
 Solo file **CC0** (il repo è pubblico): `public/lunapark/suoni/`, da dove vengono in `suoni/LEGGIMI.txt` (OpenGameArt).
@@ -293,6 +309,27 @@ ritoccarla) e le **foto di riferimento** (`riferimenti_autoscontro`, immagini fu
 bianche, una cornice tonda a 4,5 m, tre archi sottili che reggono la rete elettrica a 4,2 m, insegna sulla cornice
 verso il viale (quattro archi con la pista larga). LED a pixel (548): giro della cornice e lungo gli archi (uv `lucina`). Ingresso con gettoniera e
 cancelletti sul lato est, verso il viale.
+
+### Nel gioco (tappa 5, `public/lunapark/autoscontri.js`; valori dello studio, «un po' più veloci»)
+
+- **Entrare**: «Metti 1 gettone · Autoscontri» alla gettoniera (x -11,6, z 26,25), i cancelletti si aprono, si va
+  sulla passerella tra cancelletti e corrimano; a corrente staccata «Sali sulla macchinina» mette al volante della
+  macchinina libera più vicina (le libere restano al loro posto, ferme).
+- **Giro con l'orologio** (tutti uguale): 180 s di corrente, poi 30 s staccata per salire e scendere; campanello
+  quando si attacca e si stacca. A fine giro: classifica nell'avviso, 5 gettoni (`luna-autoscontri`) a chi ha più
+  punti se in pista erano almeno in due (a pari punti vince chi ha l'id più basso), poi si scende sulla passerella.
+- **Guida**: W/S o la levetta avanti e indietro gas e retromarcia (80% indietro), A/D sterzo (la ruota motrice gira
+  fino a 80°, il volante gira con lei). Vista dagli occhi dal posto di guida, V per vedersi da dietro.
+- **Fisica**: quella dello studio, con la spinta a 360 N e il motore fino a 4,2 m/s (si arriva a circa 11 km/h,
+  richiesta del proprietario: «un po' più veloci»). La tua macchinina la calcola il tuo telefono (passo di 2 ms);
+  quelle degli amici arrivano dalla posa (`cy` direzione, `vx`/`vz` velocità, `pt` punti; `worker.js`) e si portano
+  avanti con la velocità; negli urti con loro senti la tua parte (la loro la sente il loro telefono). Le libere sono
+  ostacoli fermi. Scossone: la macchinina si inclina di 0,3° per m/s², la testa con la molla del collo (`corpo.js`).
+- **Punti** a chi colpisce (chi va più forte verso l'altro, almeno 0,4 m/s), solo contro macchinine con qualcuno
+  sopra, una volta al secondo per macchinina: da dietro 3, di lato 2, di fronte 1.
+- **Suoni** (sintetici, alla loro sorgente): ronzio del motore che sale con la velocità, tonfo di gomma e «clang»
+  dell'asta negli urti (più forti con il colpo), crepitio dell'asta sulla rete, campanello della corrente.
+- **Effetti**: scintille azzurre e lampo dove l'asta tocca la rete (sempre un po' mentre si va, tante negli urti).
 
 ### Studio della fisica, dei suoni e degli effetti (29 novembre, richiesta del proprietario)
 
@@ -606,7 +643,19 @@ parco con le luci in cima ai pali, varco all'ingresso; **strade** a ovest, a est
 marciapiedi, **lampioni**; **palazzi da riviera** in prima fila (colori pastello, balconi di vetro, negozi illuminati
 al piano terra con le tende, tetti piani col parapetto, insegne degli alberghi sui tetti: Hotel Miramare, Lido,
 Sole…), altre tre file di palazzi dietro e **colline** lontane. **Lungomare e spiaggia continuano** anche fuori dal
-parco. Le insegne degli hotel (`citta_insegne`) sono lettere piene in rilievo fatte dal testo di Blender, luce calda
+parco. **Facciate vere** sui lati dei palazzi della prima fila che guardano il parco (richiesta del proprietario,
+29 novembre; `blender/palazzi_facciate.py`, si rifà dal muro originale salvato in `citta_palazzi_originale`):
+intonaco del colore del palazzo con le aperture vere, dietro ogni finestra una stanza profonda 1,8 m (metà accese:
+calda o azzurrina come la TV, metà spente; si illuminano solo fondo e soffitto, la lampada), cornici bianche, vetri,
+alcune ante aperte verso l'interno, persiane verdi aperte sul muro o chiuse, **balconi veri** (soletta di 1,1 m e
+ringhiera a sbarre) al posto delle fasce di vetro. 428 finestre su 30 facciate; i dettagli in `citta_balconi`
+(circa 72.000 facce, non alleggerito: le sbarre si romperebbero). Gli altri lati restano con la texture.
+**Nomi delle attrazioni** sui tabelloni (`insegne_attrazioni`, `blender/insegne_attrazioni.py`): RUOTA PANORAMICA,
+CALCINCULO, MONTAGNE RUSSE e AUTOSCONTRI sopra i cancelletti e AUTOSCONTRI grande sulla cornice del tetto, lettere
+in rilievo Arial Black smussate, ognuna di un colore come l'insegna LUNAPARK (arcobaleno pastello, accese: sono luci
+dell'insegna) con il bordo blu scuro dietro, da tutte e due le parti. **Regola del proprietario sulla luce**:
+emettono luce solo sole e luci vere (lampade, LED, fari, insegne, display, vetrine, finestre accese); controllato su
+tutti i materiali. Le insegne degli hotel (`citta_insegne`) sono lettere piene in rilievo fatte dal testo di Blender, luce calda
 fissa (materiale `insegna_hotel`), e **non hanno la copia «lontana»**: la versione alleggerita al 22% rompeva le
 lettere, e i palazzi sono sempre oltre i 45 m. Le facciate usano due texture disegnate da noi: `facciata` (finestre accese, spente o con la televisione,
 tende, ringhiere) con `facciata_luci` che fa brillare la sera le finestre accese, e `vetrine` per i negozi; il colore

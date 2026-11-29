@@ -80,9 +80,13 @@ dell'ingresso del parco al posto della siepe, stipite senza grana a puntini (`lu
 occhi, passi; `main.js`, `worker.js`); tolto lo sfarfallio dei marciapiedi visti dall'alto (terra di `scenery.js` era 1 cm
 sopra il marciapiede). Lobby, sala giochi: stipiti della Zona e del Lunapark senza puntini (i pezzi di muro finiscono 2 cm prima del vano e i
 fianchi dei muri hanno un colore unito, `lobby3d.js`). Parco: il mare si sente pieno su spiaggia e lungomare (entro
-30 m dall'acqua) e cala in fretta verso l'interno (`suoni.js`). Autoscontri, studio della fisica (`blender/autoscontri_studio.py`, animazione in `lunapark.blend`, raccolta
-`studio_autoscontri`; valori in `docs/lunapark.md`): da far scegliere al proprietario velocità, forza degli urti,
-suoni ed effetti prima di costruirli nel gioco. Suoni del parco (CC0 da OpenGameArt, `public/lunapark/suoni/`, `suoni.js`): mare
+30 m dall'acqua) e cala in fretta verso l'interno (`suoni.js`). Luci del parco accese davvero (`luci.js`: pozze di luce, aloni, 6 luci vere vicine) e sole più basso; giochi di luce
+sulle giostre (6 programmi a rotazione, aloni sui LED, `rides.js`). Palazzi della
+prima fila con facciate vere verso il parco (balconi, persiane, finestre aperte, stanze accese e
+spente; `blender/palazzi_facciate.py`), nomi sui tabelloni delle attrazioni (`blender/insegne_attrazioni.py`), mare
+più basso; materiali controllati: emettono luce solo le luci vere. **Autoscontri nel gioco** (tappa 5, `public/lunapark/autoscontri.js`, `main.js`, `worker.js`): gettone, cancelletti,
+guida con la fisica dello studio un po' più veloce, urti, punti, classifica e premio, suoni ed effetti. Provati
+nell'anteprima da soli e con un amico finto; da provare in due nell'app. Studio in `blender/autoscontri_studio.py`. Suoni del parco (CC0 da OpenGameArt, `public/lunapark/suoni/`, `suoni.js`): mare
 sulla riva, vento, gabbiani sopra il mare, ognuno alla sua sorgente; la canzoncina tolta, al suo posto tre musiche CC0 a rotazione con pause, basse, dalle giostre
 (da ascoltare); mancano catena
 delle montagne russe, ruota, autoscontri e gente. Provato

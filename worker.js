@@ -939,6 +939,18 @@ export class Room extends DurableObject {
                             ? { spT: pose.spT }
                             : {}),
                           ...(Number.isInteger(pose.cd) && pose.cd > 0 ? { cd: pose.cd } : {}),
+                          // autoscontri: direzione e velocità della macchinina (per portarla avanti tra una posa
+                          // e l'altra) e i punti del giro
+                          ...(Number.isFinite(pose.cy) ? { cy: Math.round(pose.cy * 100) / 100 } : {}),
+                          ...(Number.isFinite(pose.vx)
+                            ? { vx: Math.round(Math.max(-8, Math.min(8, pose.vx)) * 20) / 20 }
+                            : {}),
+                          ...(Number.isFinite(pose.vz)
+                            ? { vz: Math.round(Math.max(-8, Math.min(8, pose.vz)) * 20) / 20 }
+                            : {}),
+                          ...(Number.isInteger(pose.pt) && pose.pt >= 0 && pose.pt < 1e5
+                            ? { pt: pose.pt }
+                            : {}),
                           // montagne russe: l'ora della partenza del treno (ms), la più vecchia vince
                           ...(Number.isInteger(pose.dep) && pose.dep > 0 && pose.dep < 1e14
                             ? { dep: pose.dep }

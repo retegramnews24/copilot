@@ -5,15 +5,17 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=7b53982bff';
+import { makeRuota } from './ruota.js?v=45c8958d88';
 import { makeCalcinculo } from './calcinculo.js?v=94b176296a';
+import { makeLuci } from './luci.js?v=a8a84a3f88';
+import { makeAutoscontri } from './autoscontri.js?v=7e9ad3c57d';
 import { makeMontagne } from './montagne.js?v=33bd4350dd';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
-import { makeRides } from './rides.js?v=a069456061';
+import { makeRides } from './rides.js?v=279e4ddff0';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
-import { makeSuoni } from './suoni.js?v=e99f63ad52';
+import { makeSuoni } from './suoni.js?v=fe86d21ca8';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -29,7 +31,8 @@ scene.fog = new THREE.FogExp2('#3a2548', 0.0022);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 7000);
 
 // ---------- cielo della sera e luci ----------
-const sunDir = new THREE.Vector3(-0.55, 0.1, -0.83).normalize(); // il sole basso a nord-ovest, sopra il mare
+// il sole basso a nord-ovest, sopra il mare; calato un po' di più (richiesta del proprietario): da 6° a 2° sull'orizzonte
+const sunDir = new THREE.Vector3(-0.55, 0.035, -0.83).normalize();
 const sky = new THREE.Mesh(
   new THREE.SphereGeometry(4500, 32, 16),
   new THREE.ShaderMaterial({
@@ -65,14 +68,16 @@ const stars = new THREE.BufferGeometry();
   stars.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
 }
 scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: '#cfd8ff', size: 1.6, sizeAttenuation: false, fog: false })));
-scene.add(new THREE.HemisphereLight('#5a5aa8', '#20142a', 0.9));
-const sun = new THREE.DirectionalLight('#ff9a5c', 1.6);
+// col sole più basso c'è meno luce e più rossa; il resto lo fanno le lampade (luci.js)
+scene.add(new THREE.HemisphereLight('#5a5aa8', '#20142a', 0.72));
+const sun = new THREE.DirectionalLight('#ff8048', 1.1);
 sun.position.copy(sunDir).multiplyScalar(200);
 scene.add(sun);
-scene.add(new THREE.AmbientLight('#ffd9b0', 0.25));
-// due luci calde che seguono chi cammina (i lampioni accesi attorno), leggere anche sul telefono
-const warm = new THREE.PointLight('#ffcf8a', 7, 22, 1.6);
+scene.add(new THREE.AmbientLight('#ffd9b0', 0.2));
+// una luce calda leggera che segue chi cammina (riempie dove le lampade vere non arrivano)
+const warm = new THREE.PointLight('#ffcf8a', 3, 16, 1.6);
 scene.add(warm);
+let luci = null;
 
 // ---------- caricamento ----------
 const loader = new GLTFLoader().setDRACOLoader(
@@ -156,6 +161,7 @@ let rides = null;
 let ruota = null;
 let calcinculo = null;
 let montagne = null;
+let autoscontri = null;
 let giostre = [];
 let camOverride = null;
 let scenery = null;
@@ -236,10 +242,12 @@ function setupPark(near, far, path) {
   }
   rides = makeRides(park, path);
   scenery = makeScenery(scene, park, sunDir);
+  luci = makeLuci(scene, park, walkable);
   ruota = makeRuota({ park, wheel: rides.wheel, pay, notice });
   calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice });
   montagne = makeMontagne({ park, path, pay, notice });
-  giostre = [ruota, calcinculo, montagne].filter(Boolean);
+  autoscontri = makeAutoscontri({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed, myId: () => meInfo.id });
+  giostre = [ruota, calcinculo, montagne, autoscontri].filter(Boolean);
 }
 // la giostra su cui sei, se ci sei
 const onRide = () => giostre.find(g => g.riding());
@@ -556,6 +564,8 @@ addEventListener('message', e => {
       if (!c) {
         c = person(p);
         c.root.add(nameTag(u.name || 'Amico'));
+        c.name = u.name || 'Amico';
+        c.id = u.id;
         c.root.position.set(p.x, 0, p.z);
         scene.add(c.root);
         peers.set(u.id, c);
@@ -639,7 +649,8 @@ function frame() {
       lx = (mx * c + mz * s) / Math.max(1, l);
       lz = (-mx * s + mz * c) / Math.max(1, l);
     }
-    if (ride.ride(dt, lx, lz, me, pos, camera, cam, peers) === 'sceso') heading = 0;
+    // gli ultimi due: i tasti come sono (gli autoscontri li usano per gas e sterzo)
+    if (ride.ride(dt, lx, lz, me, pos, camera, cam, peers, mx, mz) === 'sceso') heading = 0;
   } else if (l > 0.12) {
     mx /= Math.max(1, l);
     mz /= Math.max(1, l);
@@ -787,6 +798,7 @@ function frame() {
   }
   sendPose(performance.now());
   suoni.update(camera);
+  luci?.update(dt, camera);
   renderer.render(scene, camera);
 }
 

@@ -283,11 +283,72 @@ function stalls(root) {
 }
 
 // ---------- LED: ogni LED ha il suo numero (u) e gruppo (v) in una mappa UV; colori per vertice ----------
+// Giochi di luce sulle giostre (richiesta del proprietario): ogni giostra passa da un programma all'altro ogni 16 s,
+// sfumando in 1,5 s; l'orologio è quello comune (Date.now), così tutti vedono lo stesso spettacolo. Ogni giostra parte
+// da un programma diverso.
+const hash = u => {
+  const x = Math.sin(u * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const SHOW = [
+  // arcobaleno che scorre
+  (u, v, t, c) => c.setHSL((u * 3 + v * 0.2 - t * 0.08) % 1, 1, 0.6),
+  // comete: tre teste luminose con la coda, il colore cambia piano
+  (u, v, t, c) => {
+    const d = (((u * 3 - t * 0.35) % 1) + 1) % 1;
+    c.setHSL((t * 0.03 + v * 0.1) % 1, 1, 0.12 + 0.6 * Math.pow(1 - d, 6));
+  },
+  // lampeggio a tempo: due colori che si scambiano due volte al secondo, a gruppi alterni
+  (u, v, t, c) => {
+    const on = (Math.floor(t * 2) + Math.floor(u * 40)) % 2;
+    c.setHSL(on ? 0.92 : 0.13, 1, on ? 0.6 : 0.55);
+  },
+  // scintillio: bianco e oro che si accendono a caso
+  (u, v, t, c) => {
+    const h = hash(Math.floor(u * 997) + Math.floor(t * 6) * 0.37);
+    c.setHSL(0.11, h > 0.8 ? 0.3 : 1, h > 0.8 ? 0.85 : 0.22);
+  },
+  // onda di luce che attraversa la giostra
+  (u, v, t, c) => c.setHSL((0.55 + v * 0.3) % 1, 1, 0.18 + 0.45 * Math.max(0, Math.sin(u * 12 - t * 3))),
+  // gruppi che si scambiano i colori
+  (u, v, t, c) => {
+    const g = (Math.floor(u * 8) + Math.floor(t * 0.8)) % 4;
+    c.setHSL([0.0, 0.33, 0.6, 0.83][g], 1, 0.58);
+  }
+];
+const c2 = new THREE.Color();
+const show = offset => (u, v, t, c) => {
+  const T = Date.now() / 1000;
+  const k = Math.floor(T / 16) + offset;
+  const f = (T % 16) / 1.5; // sfumatura all'inizio di ogni programma
+  SHOW[k % SHOW.length](u, v, T, c);
+  if (f < 1) {
+    SHOW[(k + SHOW.length - 1) % SHOW.length](u, v, T, c2);
+    c.lerp(c2, 1 - f);
+  }
+};
+// le giostre col gioco di luce hanno anche un alone colorato per ogni LED (si vede da lontano)
+const SHOWS = new Set(['ruota_lucine', 'montagne_lucine', 'calcinculo_lucine', 'autoscontri_lucine']);
+let haloTex = null;
+function haloTexture() {
+  if (haloTex) return haloTex;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(255,255,255,1)');
+  r.addColorStop(0.3, 'rgba(255,255,255,0.45)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  haloTex = new THREE.CanvasTexture(cv);
+  return haloTex;
+}
 const LED_KINDS = {
-  ruota_lucine: (u, v, t, c) => c.setHSL((u * 3 + v * 0.2 - t * 0.08) % 1, 1, 0.6),
-  montagne_lucine: (u, v, t, c) => c.setHSL(0.95 + 0.1 * Math.sin(u * 60 - t * 4), 1, (u * 40 - t * 2) % 1 < 0.5 ? 0.62 : 0.3),
-  calcinculo_lucine: (u, v, t, c) => c.setHSL((u + t * 0.05) % 1, 1, (u * 24 + t * 3) % 1 < 0.5 ? 0.62 : 0.32),
-  autoscontri_lucine: (u, v, t, c) => c.setHSL(((u * 2 + t * 0.1) % 1) * 0.3 + 0.55, 1, (u * 30 - t * 5) % 1 < 0.4 ? 0.65 : 0.3),
+  ruota_lucine: show(0),
+  montagne_lucine: show(2),
+  calcinculo_lucine: show(4),
+  autoscontri_lucine: show(1),
   ingresso_lucine: (u, v, t, c) => c.setHSL((u * 2 - t * 0.1 + v) % 1, 0.9, 0.6),
   ingresso_scritta: (u, v, t, c) => c.setHSL((u * 0.8 + t * 0.12) % 1, 1, 0.58),
   viali_festoni: (u, v, t, c) => c.set(['#ff4f6e', '#ffd84f', '#4fd8ff', '#7dff7a', '#ff9a3c'][Math.floor(u * 997) % 5]).multiplyScalar((u * 200 + t * 2) % 3 < 2 ? 1.4 : 0.4)
@@ -302,9 +363,36 @@ function leds(root) {
     const colors = new Float32Array(uv.count * 3);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     o.material = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+    o.material.name = 'lucina'; // luci.js trova le lampade da questo nome
     let name = o.name;
     for (let p = o; p; p = p.parent) if (LED_KINDS[p.name]) name = p.name;
-    list.push({ uv, colors, attr: g.attributes.color, kind: LED_KINDS[name] || ((u, v, t, c) => c.setHSL((u - t * 0.1) % 1, 0.9, 0.6)) });
+    const item = { uv, colors, attr: g.attributes.color, kind: LED_KINDS[name] || ((u, v, t, c) => c.setHSL((u - t * 0.1) % 1, 0.9, 0.6)) };
+    if (SHOWS.has(name)) {
+      // un alone per LED (i vertici con lo stesso u e v sono lo stesso LED), figlio della mesh: gira con la giostra
+      const pos = g.attributes.position;
+      const leds = new Map();
+      for (let i = 0; i < uv.count; i++) {
+        const key = uv.getX(i).toFixed(5) + ',' + uv.getY(i).toFixed(5);
+        const L = leds.get(key) || { x: 0, y: 0, z: 0, n: 0, first: i };
+        L.x += pos.getX(i);
+        L.y += pos.getY(i);
+        L.z += pos.getZ(i);
+        L.n++;
+        leds.set(key, L);
+      }
+      const arr = [...leds.values()];
+      const hp = new Float32Array(arr.length * 3);
+      arr.forEach((L, k) => hp.set([L.x / L.n, L.y / L.n, L.z / L.n], k * 3));
+      const hg = new THREE.BufferGeometry();
+      hg.setAttribute('position', new THREE.BufferAttribute(hp, 3));
+      const hc = new THREE.BufferAttribute(new Float32Array(arr.length * 3), 3);
+      hg.setAttribute('color', hc);
+      const pts = new THREE.Points(hg, new THREE.PointsMaterial({ size: name === 'ruota_lucine' ? 1.1 : 0.7, map: haloTexture(), vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+      pts.frustumCulled = false;
+      o.add(pts);
+      item.halo = { attr: hc, src: arr.map(L => L.first) };
+    }
+    list.push(item);
   });
   const c = new THREE.Color();
   let skip = 0;
@@ -329,6 +417,15 @@ function leds(root) {
           colors[i * 3 + 2] = c.b;
         }
         attr.needsUpdate = true;
+        if (L.halo) {
+          const h = L.halo.attr.array;
+          L.halo.src.forEach((i, k) => {
+            h[k * 3] = colors[i * 3];
+            h[k * 3 + 1] = colors[i * 3 + 1];
+            h[k * 3 + 2] = colors[i * 3 + 2];
+          });
+          L.halo.attr.needsUpdate = true;
+        }
       }
     }
   };
