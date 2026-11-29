@@ -169,7 +169,10 @@ export async function issueSession(user, env) {
     .replaceAll('/', '_')
     .replace(/=+$/, '');
   const token = 'session.' + payload + '.' + hex(await mac(env.BOT_TOKEN, 'session.' + payload));
-  const response = json({ user, token });
+  // l'admin della sala sicurezza (segreto SECURITY_ADMIN_ID del Worker, l'id Telegram): solo lui vede il tasto della
+  // porta segreta nella Lobby 3D. Non entra nel gettone e non arriva agli altri.
+  const security = !!env.SECURITY_ADMIN_ID && String(env.SECURITY_ADMIN_ID).trim() === id;
+  const response = json({ user: security ? { ...user, security } : user, token });
   response.headers.append(
     'Set-Cookie',
     'binottoland_cinema=' +
