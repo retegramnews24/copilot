@@ -20,7 +20,7 @@ const SEAT_TOP = -0.43;
 const SEATS = [];
 for (const side of [-1, 1]) for (const z of [-0.66, -0.22, 0.22, 0.66]) SEATS.push({ x: side * 0.9, z, yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
 
-export function makeRuota({ park, wheel, pay, notice }) {
+export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
   if (!wheel) return null;
   const gates = [park.getObjectByName('ruota_anta_sx'), park.getObjectByName('ruota_anta_dx')];
   const gateRot = gates.map(g => g?.rotation.y || 0);
@@ -35,6 +35,10 @@ export function makeRuota({ park, wheel, pay, notice }) {
   const qy = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const corpo = makeCorpo();
+  // suoni (in fondo al file): le sorgenti si creano al primo suono
+  let snd = null;
+  let lastBottom = -1;
+  let gateWas = 0;
 
   const inCorridor = (x, z) => Math.abs(x) < PED.half && z <= GATE_Z + 0.5 && z >= PED.z1;
   const region = (x, z) => x > -14.5 && x < 14.5 && z > -90.3 && z < GATE_Z + 0.5;
@@ -294,6 +298,158 @@ export function makeRuota({ park, wheel, pay, notice }) {
       if (gates[0]) gates[0].rotation.y = gateRot[0] + e * (Math.PI / 2);
       if (gates[1]) gates[1].rotation.y = gateRot[1] - e * (Math.PI / 2);
       slot?.update(t, s.phase === 'pagato', false);
+      suoni(dt, b);
     }
   };
+
+  // ---------- suoni (sintetici, ognuno alla sua sorgente; richiesta del proprietario) ----------
+  // - il motore: le ruote motrici in fondo al cerchio, vicino alla pedana (come la ruota di Londra): ronzio basso del
+  //   motore elettrico, il sibilo degli ingranaggi e il rotolare delle gomme sul cerchio;
+  // - le cabine: un cigolio dei perni quando dondolano (più spesso quanto più dondolano), dalla cabina;
+  // - davanti alla pedana: il «tunc» delle guide quando ogni cabina passa in basso;
+  // - i cancelletti: lo scatto della serratura quando si aprono e quando si chiudono.
+  function ctx() {
+    const a = audio?.();
+    return a?.state === 'running' && soundOk?.() ? a : null;
+  }
+  function noiseBuf(a) {
+    if (!snd.noise) {
+      snd.noise = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+      const d = snd.noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return snd.noise;
+  }
+  function panner(a, p, ref = 4) {
+    const n = a.createPanner();
+    n.panningModel = 'equalpower';
+    n.distanceModel = 'inverse';
+    n.refDistance = ref;
+    n.rolloffFactor = 1.3;
+    n.positionX.value = p.x;
+    n.positionY.value = p.y;
+    n.positionZ.value = p.z;
+    n.connect(a.destination);
+    return n;
+  }
+  function setup(a) {
+    snd = { a, noise: null };
+    // le ruote motrici in fondo al cerchio (il cerchio è largo 45 m, il mozzo a 27 m)
+    const drive = wheel.hub.clone().add(new THREE.Vector3(0, -22.5, 0));
+    const out = a.createGain(); // volume generale: a zero quando i suoni sono spenti
+    out.connect(panner(a, drive, 5));
+    snd.master = out;
+    const hum = a.createOscillator();
+    hum.type = 'sawtooth';
+    hum.frequency.value = 50;
+    const lp = a.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 220;
+    const hg = a.createGain();
+    hg.gain.value = 0.035;
+    hum.connect(lp).connect(hg).connect(out);
+    hum.start();
+    // il sibilo degli ingranaggi, che oscilla piano
+    const whine = a.createOscillator();
+    whine.frequency.value = 310;
+    const wob = a.createOscillator();
+    wob.frequency.value = 0.3;
+    const wd = a.createGain();
+    wd.gain.value = 6;
+    wob.connect(wd).connect(whine.frequency);
+    const wg = a.createGain();
+    wg.gain.value = 0.006;
+    whine.connect(wg).connect(out);
+    whine.start();
+    wob.start();
+    // le gomme sul cerchio: un rombo sordo
+    const roll = a.createBufferSource();
+    roll.buffer = noiseBuf(a);
+    roll.loop = true;
+    const rl = a.createBiquadFilter();
+    rl.type = 'lowpass';
+    rl.frequency.value = 140;
+    const rg = a.createGain();
+    rg.gain.value = 0.09;
+    roll.connect(rl).connect(rg).connect(out);
+    roll.start();
+  }
+  function shot(p, kind, level = 1) {
+    const a = snd.a;
+    const out = panner(a, p, kind === 'cigolio' ? 3 : 4);
+    const t0 = a.currentTime;
+    if (kind === 'cigolio') {
+      // il perno che cigola: un tono acuto e ruvido che scivola
+      const o = a.createOscillator();
+      o.type = 'sawtooth';
+      const f0 = 700 + Math.random() * 500;
+      o.frequency.setValueAtTime(f0, t0);
+      o.frequency.linearRampToValueAtTime(f0 * (0.8 + Math.random() * 0.5), t0 + 0.35);
+      const bp = a.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1800;
+      bp.Q.value = 3;
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.03 * level, t0 + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
+      o.connect(bp).connect(g).connect(out);
+      o.start(t0);
+      o.stop(t0 + 0.45);
+      return;
+    }
+    const n = a.createBufferSource();
+    n.buffer = noiseBuf(a);
+    const f = a.createBiquadFilter();
+    const g = a.createGain();
+    if (kind === 'guida') {
+      // le rotelle della guida: un «tunc» metallico sordo
+      f.type = 'bandpass';
+      f.frequency.value = 380;
+      f.Q.value = 2;
+      g.gain.setValueAtTime(0.25 * level, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      const o = a.createOscillator();
+      o.frequency.setValueAtTime(140, t0);
+      o.frequency.exponentialRampToValueAtTime(90, t0 + 0.15);
+      const og = a.createGain();
+      og.gain.setValueAtTime(0.08 * level, t0);
+      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      o.connect(og).connect(out);
+      o.start(t0);
+      o.stop(t0 + 0.2);
+    } else {
+      // la serratura del cancelletto: uno scatto secco
+      f.type = 'highpass';
+      f.frequency.value = 2500;
+      g.gain.setValueAtTime(0.2 * level, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+    }
+    n.connect(f).connect(g).connect(out);
+    n.start(t0, Math.random());
+    n.stop(t0 + 0.25);
+  }
+  function suoni(dt, b) {
+    const a = ctx();
+    if (!a) {
+      if (snd) snd.master.gain.value = 0; // suoni spenti: tace anche il motore
+      return;
+    }
+    if (!snd || snd.a !== a) setup(a);
+    snd.master.gain.value = 1;
+    // una cabina nuova arriva in basso davanti alla pedana
+    if (b && b.k !== lastBottom && docked(b)) {
+      if (lastBottom !== -1) shot(wheel.cabins[b.k].c.position, 'guida');
+      lastBottom = b.k;
+    }
+    // cigolii: più spessi quando la cabina dondola
+    for (const k of wheel.cabins) {
+      const sw = Math.abs(k.v);
+      if (sw > 0.01 && Math.random() < dt * Math.min(3, sw * 40)) shot(k.c.position, 'cigolio', Math.min(1, sw * 15));
+    }
+    // i cancelletti: scatto quando cominciano ad aprirsi e quando si chiudono
+    if (gateWas === 0 && gateOpen > 0) shot(new THREE.Vector3(0, 1, GATE_Z), 'scatto');
+    if (gateWas > 0 && gateOpen === 0) shot(new THREE.Vector3(0, 1, GATE_Z), 'scatto', 0.7);
+    gateWas = gateOpen;
+  }
 }

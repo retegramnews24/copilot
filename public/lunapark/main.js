@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=d55c793545';
+import { makeRuota } from './ruota.js?v=67b5df6d4f';
 import { makeCalcinculo } from './calcinculo.js?v=5b7a47db65';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
 import { makeAutoscontri } from './autoscontri.js?v=fdd7237a7c';
@@ -269,7 +269,7 @@ function setupPark(near, far, path) {
   rides = makeRides(park, path);
   scenery = makeScenery(scene, park, sunDir);
   luci = makeLuci(scene, park, walkable);
-  ruota = makeRuota({ park, wheel: rides.wheel, pay, notice });
+  ruota = makeRuota({ park, wheel: rides.wheel, pay, notice, audio: () => audio, soundOk: soundAllowed });
   calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice });
   montagne = makeMontagne({ park, path, pay, notice, audio: () => audio, soundOk: soundAllowed });
   autoscontri = makeAutoscontri({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed, myId: () => meInfo.id });

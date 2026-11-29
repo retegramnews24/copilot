@@ -139,7 +139,11 @@ Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
   della catena ogni 25 cm sulle due salite, col ronzio del motore in cima alla prima; soffio delle pinze magnetiche
   quando frenano; sbuffo dei freni ad aria alla fermata in stazione; colpo delle barre quando si chiudono e si aprono.
   Volumi bassi, da sentire e regolare.
-Da fare: ruota, brusio di gente.
+- **Ruota panoramica** (richiesta del proprietario, sintetici in `ruota.js`, ognuno alla sua sorgente): dalle ruote
+  motrici in fondo al cerchio vicino alla pedana il ronzio basso del motore elettrico, il sibilo degli ingranaggi e il
+  rombo delle gomme sul cerchio; un cigolio dei perni dalla cabina che dondola (più spesso quanto più dondola); il
+  «tunc» delle guide quando ogni cabina passa in basso davanti alla pedana; lo scatto dei cancelletti.
+Da fare: brusio di gente.
 
 ## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)
 

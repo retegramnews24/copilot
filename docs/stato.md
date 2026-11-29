@@ -109,7 +109,9 @@ autoscontri (corrente dopo 15 s, giro di 3 minuti), treno vuoto che parte da sol
 delle paperelle, lancio degli anelli, pugno forte con 3 tiri). Autoscontri: macchinine libere che si muovono negli urti
 con la quantità di moto esatta, accelerazione da motore elettrico. Arrivo nel parco tra le aiuole fiorite vicino
 all'arco. Provati nell'anteprima uno per uno; da provare nell'app (pagamenti veri in BTN e gettoni, in due al tiro a
-segno e agli autoscontri).
+segno e agli autoscontri). Su staging (commit 788cd07). Dopo, non in un commit: **suoni della ruota panoramica**
+(motore, ingranaggi, gomme, cigolio delle cabine, guide, cancelletti; `ruota.js`), provati con un contesto audio
+finto; da ascoltare.
 **Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
 la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
 **Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a
