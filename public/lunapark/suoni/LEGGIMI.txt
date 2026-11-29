@@ -1,0 +1,9 @@
+Suoni del Lunapark (docs/lunapark.md, «Suoni»). Tutti con licenza CC0 (pubblico dominio), da OpenGameArt:
+
+gabbiano_1..4.wav  «Solo Seagull Sound Effects»   https://opengameart.org/content/solo-seagull-sound-effects
+                   (Seagull Ambient 1-4, ridotti a mono 22 kHz)
+onde.mp3           «beach ocean waves» (jasinski) https://opengameart.org/content/beach-ocean-waves
+musica_circo.mp3   «Taking you to the Circus» (Pro Sensory) https://opengameart.org/node/123614
+musica_valzer.mp3  «Apparitions Ball»                       https://opengameart.org/content/apparitions-ball
+musica_bossa.mp3   «Bossa Town» (KarateStudios)             https://opengameart.org/content/bossa-town
+                   (le tre musiche ricompresse in mono a 64 kbps)

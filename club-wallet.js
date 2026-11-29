@@ -3,8 +3,10 @@
 // - Cambio alla macchinetta dei gettoni: 1, 5 o 10 BTN, ogni BTN 5 gettoni.
 // - Macchinette del cibo: 1 BTN a prodotto (popcorn e cola insieme 2).
 // - Giochi: 1 gettone a partita (play). Ogni partita pagata lascia un «biglietto» per quel gioco: a fine partita il
-//   telefono può dire il punteggio (record) e, se batte il record personale, prende 1 BTN.
-// - Chi vince una partita (tavoli, biliardo, F1, golf, balilla, flipper…) prende 1 BTN (prize, dal server).
+//   telefono può dire il punteggio (record) e, se batte il record personale, vince il premio.
+// - Chi vince una partita (tavoli, biliardo, F1, golf, balilla, flipper…) vince il premio (prize, dal server).
+// - Premio (scelta del proprietario, 28 novembre 2026): sempre 5 gettoni, che cadono nel vassoio della macchinetta
+//   del cambio, solo per chi vince (si prendono lì e si possono cambiare in BTN). In BTN paga solo il jackpot delle slot.
 // - Lega Giochi Binottoland (sala tavoli): 1 BTN a settimana, pagato in anticipo, rinnovo automatico ogni 7 giorni.
 //   Al rinnovo senza 1 BTN, una settimana di credito (saldo a -1, si paga col prossimo BTN che arriva); se il saldo è
 //   già sotto zero l'iscrizione si sospende.
@@ -12,12 +14,47 @@
 // (public/lobby-link.js), quindi un numero già visto non si paga due volte. Il saldo va sotto zero solo per il
 // credito della Lega (al massimo -1).
 import { COIN_GAMES } from './public/coin-games.js';
+import {
+  JACKPOT_START,
+  JACKPOT_STEP,
+  SLOT_BETS,
+  SLOT_MACHINES,
+  pickSymbol,
+  slotWin
+} from './public/slot-rules.js';
+
+// slot machine (docs/slot.md): un jackpot solo per le tre macchine, in BTN; resto = gettoni giocati verso il
+// prossimo BTN
+export const JACKPOT_KEY = 'slot:jackpot';
+export async function readJackpot(ctx) {
+  const j = await ctx.storage.get(JACKPOT_KEY);
+  return {
+    btn: Number.isInteger(j?.btn) && j.btn >= JACKPOT_START ? j.btn : JACKPOT_START,
+    resto: Number.isInteger(j?.resto) && j.resto >= 0 ? j.resto : 0
+  };
+}
+// numero a caso tra 0 e 1 per i rulli (crypto, non Math.random)
+const cryptoRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
 export const WALLET_START = 50;
 export const COIN_RATE = 5;
 export const CHANGE_STEPS = [1, 5, 10];
-export const FOOD_PRICE = { vend: 1, dog: 1, pop: 1, 'pop-tutti': 2 };
+// cibo: macchinette della Lobby e chioschi del Lunapark (luna-*), 1 BTN
+export const FOOD_PRICE = {
+  vend: 1,
+  dog: 1,
+  pop: 1,
+  'pop-tutti': 2,
+  'luna-zucchero': 1,
+  'luna-gelato': 1,
+  'luna-crepe': 1,
+  'luna-waffle': 1,
+  'luna-granita': 1,
+  'luna-bibita': 1
+};
 export const LEAGUE_PRICE = 1;
+export const PRIZE_GETTONI = 5; // premio di ogni vittoria o record battuto
+export const PRIZE_TRAY = 'coin'; // nel vassoio della macchinetta del cambio
 export const WEEK = 7 * 24 * 3600 * 1000;
 // giochi che si pagano con un gettone: l'elenco è uno solo, in public/coin-games.js
 export { COIN_GAMES };
@@ -40,8 +77,31 @@ const clean = w => ({
       ? { until: w.lega.until, ...(w.lega.off ? { off: true } : {}) }
       : null,
   best: w?.best && typeof w.best === 'object' ? { ...w.best } : {},
-  tickets: w?.tickets && typeof w.tickets === 'object' ? { ...w.tickets } : {}
+  tickets: w?.tickets && typeof w.tickets === 'object' ? { ...w.tickets } : {},
+  slot: w?.slot && Array.isArray(w.slot.r) ? { ...w.slot } : null, // l'ultimo giro alla slot
+  vassoio: cleanTrays(w?.vassoio)
 });
+
+// Vassoi (scelte del proprietario, 28 novembre 2026): quello che esce dalla macchinetta dei gettoni (gettoni, o BTN
+// col cambio indietro) e le vincite delle slot (gettoni e jackpot in BTN) restano nel vassoio di quella macchina, solo
+// per te, finché non li prendi (wallet-take); si accumulano e ci restano anche se esci dal circolo. Per giocare o
+// cambiare si usa il saldo: quello che sta nel vassoio va preso prima.
+export const TRAYS = ['coin', 'slot-rossa', 'slot-oro', 'slot-nera'];
+function cleanTrays(v) {
+  const out = {};
+  for (const m of TRAYS) {
+    const t = v?.[m],
+      gettoni = intOr(t?.gettoni, 0),
+      btn = intOr(t?.btn, 0);
+    if (gettoni || btn) out[m] = { gettoni, btn };
+  }
+  return out;
+}
+function toTray(w, m, gettoni = 0, btn = 0) {
+  if (!gettoni && !btn) return;
+  const t = w.vassoio[m] || { gettoni: 0, btn: 0 };
+  w.vassoio[m] = { gettoni: t.gettoni + gettoni, btn: t.btn + btn };
+}
 
 // rinnovo automatico della Lega: una settimana alla volta, finché si arriva a oggi
 export function renewLeague(w, now = Date.now()) {
@@ -78,8 +138,16 @@ export async function readWallet(ctx, attachment, now = Date.now()) {
 export function walletCost(b) {
   if (b?.type === 'wallet-change') {
     if (!CHANGE_STEPS.includes(b.btn)) return null;
-    return { btn: b.btn, gettoni: b.btn * COIN_RATE };
+    // dalla stessa fessura entrano i BTN o i gettoni; quello che esce cade nel vassoio della macchinetta
+    // indietro (back): i gettoni tornano BTN, allo stesso cambio
+    if (b.back === true) return { btn: 0, gettoni: -b.btn * COIN_RATE, tray: { m: 'coin', btn: b.btn } };
+    return { btn: b.btn, gettoni: 0, tray: { m: 'coin', gettoni: b.btn * COIN_RATE } };
   }
+  if (b?.type === 'wallet-take') return TRAYS.includes(b.m) ? { take: b.m } : null;
+  if (b?.type === 'wallet-slot')
+    return SLOT_BETS.includes(b.bet) && SLOT_MACHINES.includes(b.m)
+      ? { slot: true, bet: b.bet, m: b.m }
+      : null;
   if (b?.type === 'wallet-pay') {
     const key = b.m === 'pop' && b.k === 'tutti' ? 'pop-tutti' : b.m;
     const price = FOOD_PRICE[key];
@@ -100,56 +168,85 @@ export function walletCost(b) {
 
 // fa il cambio, il pagamento, la partita, l'iscrizione o il record; risponde con il saldo, se è andato (ok) e se ha
 // dato un premio (prize)
-export async function useWallet(ctx, attachment, b, now = Date.now()) {
+export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryptoRandom) {
   const id = attachment?.user?.id,
     cost = walletCost(b);
   if (id == null || !cost) return null;
   const w = await load(ctx, id, now),
     ref = Number.isFinite(b.ref) ? b.ref : null;
-  if (ref != null && w.refs.includes(ref)) return { ...w, ok: true, again: true };
+  if (ref != null && w.refs.includes(ref))
+    // un giro già fatto: si rimanda lo stesso risultato (il telefono aspetta i rulli)
+    return { ...w, ok: true, again: true, ...(cost.slot && w.slot?.ref === ref ? { slot: w.slot } : {}) };
   let prize = 0;
-  if (cost.league) {
+  if (cost.slot) {
+    if (w.gettoni < cost.bet) return { ...w, ok: false };
+    const jp = await readJackpot(ctx);
+    w.gettoni -= cost.bet;
+    jp.resto += cost.bet;
+    jp.btn += Math.floor(jp.resto / JACKPOT_STEP);
+    jp.resto %= JACKPOT_STEP;
+    const r = [0, 1, 2].map(() => pickSymbol(rnd())),
+      win = slotWin(r),
+      gettoni = win.gettoni * cost.bet,
+      btn = win.jackpot ? jp.btn : 0;
+    toTray(w, 'slot-' + cost.m, gettoni, btn); // le vincite cadono nel vassoio della slot
+    if (win.jackpot) jp.btn = JACKPOT_START;
+    await ctx.storage.put(JACKPOT_KEY, jp);
+    w.slot = { ref, m: cost.m, bet: cost.bet, r, gettoni, btn, combo: win.combo, jackpot: jp.btn };
+  } else if (cost.take) {
+    // prendi tutto quello che c'è nel vassoio: va nel saldo
+    const t = w.vassoio[cost.take];
+    if (!t) return { ...w, ok: true, taken: { gettoni: 0, btn: 0 } };
+    w.gettoni += t.gettoni;
+    w.btn += t.btn;
+    delete w.vassoio[cost.take];
+    w.taken = { m: cost.take, ...t };
+  } else if (cost.league) {
     if (leagueActive(w, now)) return { ...w, ok: true };
     if (w.btn < LEAGUE_PRICE) return { ...w, ok: false };
     w.btn -= LEAGUE_PRICE;
     w.lega = { until: now + WEEK };
   } else if (cost.record != null) {
-    // un punteggio per partita pagata; il primo fissa il record, poi ogni record battuto vale 1 BTN
+    // un punteggio per partita pagata; il primo fissa il record, poi ogni record battuto vince il premio
     if (!(w.tickets[cost.game] > 0)) return { ...w, ok: false };
     w.tickets[cost.game]--;
     const best = w.best[cost.game];
-    if (cost.win) prize = 1;
+    if (cost.win) prize = PRIZE_GETTONI;
     else {
-      if (Number.isFinite(best) && cost.record > best) prize = 1;
+      if (Number.isFinite(best) && cost.record > best) prize = PRIZE_GETTONI;
       if (!Number.isFinite(best) || cost.record > best) w.best[cost.game] = cost.record;
     }
-    w.btn += prize;
+    toTray(w, PRIZE_TRAY, prize);
   } else {
-    if (w.btn < cost.btn || w.gettoni + cost.gettoni < 0) return { ...w, ok: false };
+    // i BTN contano solo se si spendono: col saldo sotto zero (credito della Lega) si possono ancora giocare i
+    // gettoni e cambiarli in BTN, che è il modo di pagare il debito ora che i premi sono gettoni
+    if ((cost.btn > 0 && w.btn < cost.btn) || w.gettoni + cost.gettoni < 0) return { ...w, ok: false };
     w.btn -= cost.btn;
     w.gettoni += cost.gettoni;
+    if (cost.tray) toTray(w, cost.tray.m, cost.tray.gettoni, cost.tray.btn);
     if (cost.game) w.tickets[cost.game] = Math.min(TICKETS, (w.tickets[cost.game] || 0) + 1);
   }
   if (ref != null) w.refs = [...w.refs, ref].slice(-REFS);
-  await ctx.storage.put(walletKey(id), w);
+  const { taken, ...keep } = w;
+  await ctx.storage.put(walletKey(id), keep);
   return { ...w, ok: true, ...(prize ? { prize } : {}) };
 }
 
-// dal server: premio di n BTN a una persona (id Telegram); paga anche il debito della Lega
-export async function prize(ctx, id, n = 1, now = Date.now()) {
+// dal server: il premio (5 gettoni) a una persona (id Telegram), nel vassoio della macchinetta del cambio
+export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now()) {
   if (id == null) return null;
   const w = await load(ctx, id, now);
-  w.btn += n;
+  toTray(w, PRIZE_TRAY, gettoni);
   await ctx.storage.put(walletKey(id), w);
   return w;
 }
-// i vincitori di un risultato (tavoli, biliardo, F1, golf): 1 BTN a ognuno che non è un bot
+// i vincitori di un risultato (tavoli, biliardo, F1, golf): il premio a ognuno che non è un bot
 export async function prizeWinners(ctx, winners, now = Date.now()) {
   const paid = [];
   for (const p of Array.isArray(winners) ? winners : []) {
     const id = walletId(p?.id);
     if (id && !paid.includes(id)) {
-      await prize(ctx, id, 1, now);
+      await prize(ctx, id, PRIZE_GETTONI, now);
       paid.push(id);
     }
   }
@@ -164,15 +261,15 @@ export async function payGame(ctx, id, game, now = Date.now()) {
   await ctx.storage.put(walletKey(id), w);
   return true;
 }
-// dal server: punteggio di fine partita già controllato (flipper); 1 BTN se batte il record personale
+// dal server: punteggio di fine partita già controllato (flipper); il premio (gettoni) se batte il record personale
 export async function serverRecord(ctx, id, game, score, now = Date.now()) {
   if (id == null || !Number.isFinite(score)) return 0;
   const w = await load(ctx, id, now),
     best = w.best[game];
   if (Number.isFinite(best) && score <= best) return 0;
-  const won = Number.isFinite(best) ? 1 : 0;
+  const won = Number.isFinite(best) ? PRIZE_GETTONI : 0;
   w.best[game] = score;
-  w.btn += won;
+  toTray(w, PRIZE_TRAY, won);
   await ctx.storage.put(walletKey(id), w);
   return won;
 }
@@ -186,6 +283,7 @@ export const walletMessage = (w, extra = {}, now = Date.now()) => ({
   btn: w.btn,
   gettoni: w.gettoni,
   lega: leagueActive(w, now) ? w.lega.until : 0,
+  vassoio: w.vassoio || {}, // quello che ti aspetta nei vassoi delle macchine
   ...(w.lega?.off ? { legaSospesa: true } : {}),
   ...extra
 });

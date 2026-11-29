@@ -2,7 +2,7 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=4b254beeea';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=4ee5124e52';
 import {buildBalilla} from './balilla.js?v=704a972fe3';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=d35882a376';
@@ -17,9 +17,10 @@ import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtil
 import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=5022d34425';
 import * as E from '../biliardo/engine.js?v=5d4ddc53d2';
 import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
-import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, cabinetScreen, insertCoin, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
+import { buildCabinets } from './cabinets.js?v=1ea480b65b';
+import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
-import { gameTitle } from '../game-info.js?v=637e9e8793';
+import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
 import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=e5eb1ca41c';
@@ -29,10 +30,13 @@ import { createTableLive } from './table-live.js?v=df2df46159';
 import { createVending, makeHeld, vendingSounds, SNACKS, DRINKS } from './vending.js?v=80b5305961';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=6d7cb70a80';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=9f2b0aba6a';
-import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=af1bf21f7d';
-import { createCoinChanger, COIN_RATE } from './gettoni.js?v=2759aad45e';
+import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
+import { createCoinChanger, COIN_RATE } from './gettoni.js?v=84a976be52';
+import { createSlots } from './slot.js?v=2c8864fda6';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
-import { buildCorridor, inZone, ZONE } from './corridor.js?v=a5eb759f5c';
+import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
+import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
+import { createCoinSlot } from './coin-slot.js?v=bfa041cf8b';
 
 const H = 3.4; // altezza delle stanze
 // sala cinema più lunga e più alta delle altre: parete dello schermo a z 20,55, tetto a 5,5 m. Si entra in piano
@@ -68,7 +72,7 @@ const CSS = `
 .l3d-top{position:absolute;left:calc(var(--ui-safe-left,0px) + 10px);right:calc(var(--ui-safe-right,0px) + 10px);top:calc(var(--ui-safe-top,0px) + 10px);display:flex;gap:8px;align-items:center;pointer-events:none}
 .l3d-top>*{pointer-events:auto;flex:none;width:auto;margin:0}
 @media (max-width:520px){.l3d-top{gap:5px}.l3d-top>*{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.3vw,14px)!important;padding:7px 9px!important}.l3d-where{padding:6px 8px!important}}
-.l3d button{font:inherit;color:#fff;background:rgba(18,14,28,.72);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:9px 13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
+.l3d button{width:auto;max-width:90vw;font:inherit;color:#fff;background:rgba(18,14,28,.72);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:9px 13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
 /* telefono: tutti i tasti uguali, gialli trasparenti al 50% e a pillola o tondi, il più piccoli possibile; al tocco
    diventano gialli pieni. Niente sfocatura dietro (con la scena che cambia andrebbe rifatta a ogni fotogramma) */
 .l3d-touch button{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,200,40,.5);border:1px solid rgba(255,200,40,.75);color:#2a1600;font-weight:600;text-shadow:0 0 2px rgba(255,230,150,.8);border-radius:999px;min-width:38px;min-height:38px;width:auto;margin:0;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
@@ -177,7 +181,9 @@ function buildLobby3D(app, life) {
   const solid = (x0, x1, z0, z1) => colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
   const plane = (w, h, m, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); scene.add(o); return o; };
   // muro lungo x (nord/sud) o lungo z (est/ovest), con la collisione
-  const wallX = (x0, x1, z, m, t = 0.3) => { const o = box(x1 - x0, H, t, m, (x0 + x1) / 2, H / 2, z); wallMeshes.push(o); solid(x0, x1, z - t / 2, z + t / 2); };
+  // i fianchi del muro (dove finisce, alle porte) di colore unito: col murale schiacciato in 30 cm facevano i puntini
+  const wallSide = std('#15111f', 0.9);
+  const wallX = (x0, x1, z, m, t = 0.3) => { const o = box(x1 - x0, H, t, [wallSide, wallSide, m, m, m, m], (x0 + x1) / 2, H / 2, z); wallMeshes.push(o); solid(x0, x1, z - t / 2, z + t / 2); };
   const wallZ = (z0, z1, x, m, t = 0.3) => { const o = box(t, H, z1 - z0, m, x, H / 2, (z0 + z1) / 2); wallMeshes.push(o); solid(x - t / 2, x + t / 2, z0, z1); };
   // parete tra due stanze con la porta in mezzo: due facce, una per stanza
   const doorWall = (x, mA, mB) => {
@@ -203,8 +209,13 @@ function buildLobby3D(app, life) {
       wallMeshes.push(box(2*DOOR,H-DOOR_H,.3,wallM,0,(H+DOOR_H)/2,-6.15));
     }else if(x0===-19){
       // sala giochi: la porta blindata della Zona operativa (corridor.js) accanto al quadro «INSERT COIN»
-      wallX(x0,ZONE.x-ZONE.door,-6.15,finish);wallX(ZONE.x+ZONE.door,x1,-6.15,finish);
+      // i pezzi di muro finiscono 2 cm prima del vano: il fianco resta dietro lo stipite (prima coincidevano e
+      // facevano i puntini sugli stipiti della Zona e del Lunapark)
+      const J=.02;
+      wallX(x0,ZONE.x-ZONE.door-J,-6.15,finish);wallX(ZONE.x+ZONE.door+J,LUNA.x-LUNA.door-J,-6.15,finish);wallX(LUNA.x+LUNA.door+J,x1,-6.15,finish);
       wallMeshes.push(box(2*ZONE.door,H-ZONE.doorH,.3,wallM,ZONE.x,(H+ZONE.doorH)/2,-6.15));
+      // e a destra la porta del Lunapark (lunapark-door.js)
+      wallMeshes.push(box(2*LUNA.door,H-LUNA.doorH,.3,finish,LUNA.x,(H+LUNA.doorH)/2,-6.15));
     }else wallX(x0, x1, -6.15, finish);
     if(x0===-7){
       // porte della sala tavoli (nord) e del cinema (sud): stipiti e architrave arrotondati che attraversano il muro
@@ -1427,7 +1438,7 @@ function buildLobby3D(app, life) {
   // Portafoglio (docs/gettoni.md, club-wallet.js): Binottocoin (BTN) e gettoni. Il saldo vero è sul server; qui si
   // scala subito (spend) e si manda il messaggio, che resta in coda finché il server conferma. La risposta del
   // server ({type:'wallet'}) rimette il saldo giusto. Il cibo costa 1 BTN (popcorn e cola insieme 2).
-  let wallet=app.wallet?.()||null,coinBox=null;
+  let wallet=app.wallet?.()||null,coinBox=null,slots=null,slotJackpotT=0,slotUi=false;
   const walletChip=document.createElement('div');
   // sempre in vista (scelta del proprietario): quanti BTN e gettoni hai, sotto la barra in alto
   walletChip.className='club-wallet';
@@ -1436,15 +1447,76 @@ function buildLobby3D(app, life) {
   walletShow();
   function walletShow(){
     walletChip.textContent=Number.isInteger(wallet?.btn)?wallet.btn+' BTN · '+(wallet.gettoni||0)+' gettoni'+(wallet.lega?' · Lega ✓':''):'Saldo in arrivo…';
-    coinBox?.wallet(wallet);
+    coinBox?.wallet(wallet);coinBox?.fill(wallet?.vassoio?.coin);
+    if(slots)for(const [k,m] of Object.entries(slots.machines)){m.wallet(wallet);m.fill(wallet?.vassoio?.['slot-'+k])}
+    if(slotUi)slotButtons();
   }
-  // premio arrivato (vittoria o record personale): «+1 BTN»
+  // Vassoi (docs/gettoni.md, docs/slot.md): quello che esce dalla macchinetta dei gettoni e le vincite delle slot
+  // restano nel vassoio di quella macchina, solo per te, finché non li prendi (tocco sul vassoio o «Prendi», P)
+  function trayAdd(m,gettoni,btn){
+    const v={...(wallet?.vassoio||{})},t=v[m]||{gettoni:0,btn:0};
+    v[m]={gettoni:t.gettoni+gettoni,btn:t.btn+btn};wallet={...wallet,vassoio:v};walletShow();return true;
+  }
+  const trayOf=m=>wallet?.vassoio?.[m]||null;
+  function takeTray(m){
+    const t=trayOf(m);if(!t||!(t.gettoni||t.btn))return false;
+    const v={...wallet.vassoio};delete v[m];
+    wallet={...wallet,btn:wallet.btn+t.btn,gettoni:(wallet.gettoni|0)+t.gettoni,vassoio:v};
+    machineOf(m)?.collect();app.walletSend?.({type:'wallet-take',m});vendSound('cambio');walletShow();
+    notice('Presi: '+[t.gettoni?t.gettoni+' gettoni':'',t.btn?t.btn+' BTN':''].filter(Boolean).join(' e '),'info');
+    return true;
+  }
+  // premio arrivato (vittoria o record personale): 5 gettoni nel vassoio della macchinetta del cambio (club-wallet.js)
+  let slotWallet=null; // saldo arrivato col giro della slot: si fa vedere quando i rulli si fermano
   function walletUpdate(w){
     if(!w||!Number.isInteger(w.btn))return;
-    const before=wallet?.btn;
-    wallet={btn:w.btn,gettoni:w.gettoni|0,lega:w.lega||0};walletShow();
-    if(Number.isInteger(before)&&w.btn>before)notice('+'+(w.btn-before)+' BTN · '+(w.game==='flipper'||w.prize?'hai battuto il tuo record!':'premio per la vittoria'),'info');
+    if(w.slot&&slots){
+      if(slots.machines[w.slot.m]?.result(w.slot)){
+        const pending=slotWallet={m:w.slot.m,w};
+        // se intanto vai via e la macchina non si anima più, il saldo arriva lo stesso
+        setTimeout(()=>{if(slotWallet===pending){slotWallet=null;walletUpdate({...w,slot:null})}},9000);
+        return;
+      }
+    }
+    // giro rifiutato dal server (gettoni finiti): la slot che aspettava si ferma
+    if(w.ok===false&&slots)for(const m of Object.values(slots.machines))if(m.waiting())m.reset();
+    const had=Number.isInteger(wallet?.btn),before=wallet?.vassoio?.coin?.gettoni|0;
+    wallet={btn:w.btn,gettoni:w.gettoni|0,lega:w.lega||0,vassoio:w.vassoio||{}};walletShow();
+    // il vassoio della macchinetta cresce anche col tuo cambio: lì conta solo se sei lontano dalla macchinetta
+    const won=(w.vassoio?.coin?.gettoni|0)-before;
+    if(had&&won>0&&(w.prize||atMachine!=='coin'))notice('+'+won+' gettoni · '+(w.game==='flipper'||w.prize?'hai battuto il tuo record!':'premio per la vittoria')+' · ritirali alla macchinetta del cambio','info');
   }
+  // Lega Giochi Binottoland (docs/gettoni.md): appena entri nella sala tavoli senza iscrizione compare il riquadro
+  // per iscriverti (1 BTN a settimana, rinnovo ogni 7 giorni); lo stesso riquadro lo usa l'app quando un tavolo
+  // risponde «serve la Lega» (al posto della finestra del telefono, che dentro Telegram può non comparire)
+  const leagueBox=document.createElement('div');
+  leagueBox.className='club-league';leagueBox.hidden=true;
+  leagueBox.style.cssText='position:absolute;left:50%;top:calc(var(--ui-safe-top,0px) + 86px);transform:translateX(-50%);width:min(340px,calc(100% - 32px));box-sizing:border-box;padding:14px 16px;border-radius:14px;background:rgba(18,32,28,.94);border:1px solid #efcf98;color:#f5ead2;font:15px/1.35 system-ui,sans-serif;text-align:center;z-index:7;box-shadow:0 6px 24px rgba(0,0,0,.45)';
+  leagueBox.innerHTML='<b style="display:block;color:#efcf98;font-size:16px;margin-bottom:4px">Lega Giochi Binottoland</b><span class="club-league-text"></span><div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><button type="button" data-league="yes" style="flex:1;min-height:40px;border:0;border-radius:10px;background:#efcf98;color:#1c2a25;font:600 15px system-ui,sans-serif">Iscriviti · 1 BTN</button><button type="button" data-league="no" style="flex:1;min-height:40px;border:1px solid #efcf98;border-radius:10px;background:transparent;color:#efcf98;font:600 15px system-ui,sans-serif">Non ora</button></div>';
+  for(const type of ['pointerdown','pointerup','click','touchstart','touchend','wheel'])leagueBox.addEventListener(type,e=>e.stopPropagation());
+  el.append(leagueBox);
+  let leagueWait=null,leagueBusy=false,leagueAsked=false;
+  function leagueClose(joined){leagueBox.hidden=true;const done=leagueWait;leagueWait=null;done?.(joined)}
+  function leaguePrompt(){
+    if(wallet?.lega)return Promise.resolve(true);
+    const poor=Number.isInteger(wallet?.btn)&&wallet.btn<1;
+    leagueBox.querySelector('.club-league-text').textContent=poor
+      ?'Per giocare ai tavoli serve la Lega: 1 BTN a settimana. Ora non hai BTN: cambia i gettoni alla macchinetta del cambio.'
+      :'Per giocare ai tavoli ci si iscrive alla Lega: 1 BTN a settimana, pagato in anticipo, rinnovo automatico ogni 7 giorni. Poi tutti i giochi della sala senza limiti.';
+    leagueBox.querySelector('[data-league="yes"]').hidden=poor;
+    leagueBox.hidden=false;
+    if(leagueWait)leagueWait(false);
+    return new Promise(resolve=>{leagueWait=resolve});
+  }
+  leagueBox.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-league]');if(!b||leagueBusy)return;
+    if(b.dataset.league==='no')return leagueClose(false);
+    leagueBusy=true;b.disabled=true;
+    const ok=await app.league?.();
+    leagueBusy=false;b.disabled=false;
+    if(ok)notice('Iscritto alla Lega Giochi · buon divertimento ai tavoli!','info');
+    leagueClose(!!ok);
+  });
   // giochi a gettone (come COIN_GAMES in club-wallet.js): 1 gettone a partita. Senza gettoni non si gioca: «INSERT
   // COIN» e la strada per la macchinetta dei gettoni. Il cinema e la sala tavoli (Lega Giochi) non usano gettoni.
   const COIN_GAMES=new Set(COIN_LIST);
@@ -1490,18 +1562,75 @@ function buildLobby3D(app, life) {
   const COUNTER_THIRD=2.29/6,COIN={x:5.95,z:-3.35-COUNTER_THIRD,y:1.0};
   spots.push({x:COIN.x-.64,z:COIN.z,hx:.05,hz:.22,pad:.88,label:'Gettoni',where:'Lobby',vend:true,machine:'coin',act:()=>{}});
   new GLTFLoader().load(new URL('models/gettoni.glb',import.meta.url).href,gltf=>{
-    coinBox=createCoinChanger(gltf,{sound:nearSound(COIN),pay:k=>spend(k,{type:'wallet-change',btn:k},k*COIN_RATE)});
+    // back: cambio indietro, i gettoni tornano BTN (5 gettoni = 1 BTN)
+    coinBox=createCoinChanger(gltf,{sound:nearSound(COIN),pay:(k,back)=>back?spend(0,{type:'wallet-change',btn:k,back:true},-k*COIN_RATE)&&trayAdd('coin',0,k):spend(k,{type:'wallet-change',btn:k},0)&&trayAdd('coin',k*COIN_RATE,0)}); // quello che esce resta nella vaschetta
     coinBox.root.position.set(COIN.x,COIN.y,COIN.z);coinBox.root.rotation.y=-Math.PI/2;scene.add(coinBox.root);
     coinBox.root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
     coinBox.wallet(wallet);
     coinBox.onChange(e=>{if(atMachine==='coin'&&e.state==='cambia'){useN++;useK=e.key||'';myPlay={m:'coin',k:useK,n:useN}}});
   });
-  const machineOf=m=>m==='pop'?pop:m==='dog'?dog:m==='coin'?coinBox:vend;
+  // Slot machine (docs/slot.md, slot.js, models/slot.glb): tre in fila contro la parete «ARCADE» della sala giochi
+  // (x -19), sotto la scritta, tra il quadro di Binottoland e il flipper Grand Prix, girate verso la sala (+x).
+  // Da sinistra guardandole: rossa (z 0,55), oro (z -0,3), nera (z -1,15). Profonde 55 cm (63 col vassoio), la leva
+  // sul fianco destro. Si punta 1 · 2 · 3 gettoni e si tira la leva: il giro lo fa il server (wallet-slot).
+  // ingrandite del 25% rispetto al modello (scelta del proprietario): alte 2,24 m (2,48 con la candela), larghe 79 cm,
+  // profonde 69 (79 col vassoio), a 1,06 m da centro a centro; il dietro tocca la parete
+  // dopo i flipper, verso la scritta: 10 cm dal Grand Prix alla nera e tra una slot e l'altra (come dal muro; la slot
+  // sporge 0,417 dal centro dalla parte della leva, verso i flipper). SLOT_STEP come SPACING in slot.js
+  const SLOT_SCALE=1.25,SLOT_STEP=(.732+.1/1.25)*SLOT_SCALE,SLOT_KEYS=['rossa','oro','nera'];
+  const SLOTS={x:-18.9+.275*SLOT_SCALE,z:FLIPPER_AT.z+.422+.1+.417*SLOT_SCALE+SLOT_STEP};
+  const slotZ=name=>SLOTS.z-(SLOT_KEYS.indexOf(name)-1)*SLOT_STEP;
+  const isSlot=m=>typeof m==='string'&&m.startsWith('slot-');
+  solid(-18.95,SLOTS.x+.36*SLOT_SCALE,slotZ('nera')-.44*SLOT_SCALE,slotZ('rossa')+.34*SLOT_SCALE);
+  for(const k of SLOT_KEYS)spots.push({x:SLOTS.x+.36*SLOT_SCALE+.36,z:slotZ(k),hx:.05,hz:.34,pad:.75,label:'Slot '+k,where:'Sala giochi',vend:true,machine:'slot-'+k,act:()=>{}});
+  const slotAudio=()=>soundAllowed()&&audioContext?.state==='running'&&((vendMode&&isSlot(atMachine))||Math.hypot(pos.x-SLOTS.x,pos.z-SLOTS.z)<8)?audioContext:null;
+  new GLTFLoader().load(new URL('models/slot.glb',import.meta.url).href,gltf=>{
+    slots=createSlots(gltf,{sound:nearSound({x:SLOTS.x,z:SLOTS.z}),audio:slotAudio,pay:(bet,m)=>spend(0,{type:'wallet-slot',bet,m},-bet)});
+    slots.root.position.set(SLOTS.x,0,SLOTS.z);slots.root.rotation.y=Math.PI/2;slots.root.scale.setScalar(SLOT_SCALE);scene.add(slots.root);
+    for(const [k,m] of Object.entries(slots.machines)){
+      m.wallet(wallet);
+      // il risultato del tuo giro: gli altri vedono girare la tua macchina con gli stessi simboli
+      m.onChange(e=>{
+        if(atMachine==='slot-'+k&&e.state==='risultato'){useN++;useK=e.key||'';myPlay={m:'slot-'+k,k:useK,n:useN}}
+        // rulli fermi: adesso il saldo nuovo (e l'avviso del jackpot)
+        if(e.state==='fermo'&&slotWallet?.m===k){
+          const w=slotWallet.w;slotWallet=null;
+          wallet={btn:w.btn,gettoni:w.gettoni|0,lega:w.lega||0,vassoio:w.vassoio||{}};walletShow();
+          if(Number.isInteger(w.slot.jackpot))slots.jackpot(w.slot.jackpot);
+          if(w.slot.btn)notice('JACKPOT! +'+w.slot.btn+' BTN','info');
+        }
+        slotButtons();
+      });
+    }
+    slots.jackpot(app.slotJackpot?.());
+  });
+  const machineOf=m=>isSlot(m)?slots?.machines[m.slice(5)]||null:m==='pop'?pop:m==='dog'?dog:m==='coin'?coinBox:vend;
   const vendExit=document.createElement('button'),eatButton=document.createElement('button'),drinkButton=document.createElement('button');
   vendExit.textContent='Esci'+(touch?'':' (Esc)');vendExit.hidden=eatButton.hidden=drinkButton.hidden=true;
   // sul computer «Mangia» e «Bevi» stanno sopra il tasto d'azione, così non si coprono
   for(const [b,up] of [[vendExit,8],[eatButton,60],[drinkButton,112]])b.style.cssText=touch?'order:3':'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + '+up+'px);left:50%;transform:translateX(-50%);white-space:nowrap';
   (touch?dock:el).append(vendExit,eatButton,drinkButton);
+  // alla slot: puntata 1 · 2 · 3 gettoni (tasti 1, 2, 3) e «Tira la leva» (Spazio); si tira anche toccando la leva
+  const slotBar=document.createElement('div');slotBar.hidden=true;
+  slotBar.style.cssText=touch?'order:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center':'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 60px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap';
+  const betButtons=[1,2,3].map(n=>{const b=document.createElement('button');b.textContent='Punta '+n+(touch?'':' ('+n+')');b.onclick=()=>slotBet(n);return b});
+  const pullButton=document.createElement('button');pullButton.onclick=()=>slotPull();
+  slotBar.append(...betButtons,pullButton);(touch?dock:el).append(slotBar);
+  function slotBet(n){const m=isSlot(atMachine)&&machineOf(atMachine);if(m){m.bet(n);vendSound('tasto');slotButtons()}}
+  function slotPull(){const m=isSlot(atMachine)&&machineOf(atMachine);if(m&&m.state()==='scegli'&&!m.pull())notice(Number.isInteger(wallet?.btn)?INSERT_COIN:'Saldo in arrivo… riprova tra un attimo','info');slotButtons()}
+  // «Prendi»: quello che c'è nel vassoio della macchina davanti a te va nel saldo
+  const takeButton=document.createElement('button');takeButton.hidden=true;
+  takeButton.style.cssText=touch?'order:2':'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 112px);left:50%;transform:translateX(-50%);white-space:nowrap';
+  takeButton.onclick=()=>{takeTray(atMachine);slotButtons()};
+  (touch?dock:el).append(takeButton);slotUi=true;
+  function slotButtons(){
+    const t=vendMode&&(atMachine==='coin'||isSlot(atMachine))?trayOf(atMachine):null;
+    takeButton.hidden=!(t&&(t.gettoni||t.btn));
+    if(!takeButton.hidden)takeButton.textContent='Prendi · '+[t.gettoni?t.gettoni+' gettoni':'',t.btn?t.btn+' BTN':''].filter(Boolean).join(' · ')+(touch?'':' (P)');
+    const m=isSlot(atMachine)?machineOf(atMachine):null;slotBar.hidden=!m||!vendMode;if(slotBar.hidden)return;
+    const bet=m.betNow();betButtons.forEach((b,i)=>{b.style.outline=i+1===bet?'3px solid #ffd04a':'';b.disabled=m.state()!=='scegli'});
+    pullButton.disabled=m.state()!=='scegli';pullButton.textContent='Tira la leva · '+bet+(bet>1?' gettoni':' gettone')+(touch?'':' (Spazio)');
+  }
   // chi sta usando una macchinetta (un altro): il suo nome, o null
   function machineBusy(m){for(const c of peers.values())if(c.useWanted?.m===m)return c.userName||'un amico';return null}
   // ordini lasciati (scelta del proprietario, 28 novembre 2026): si può andare via mentre la macchinetta prepara;
@@ -1511,19 +1640,21 @@ function buildLobby3D(app, life) {
   let myPlay=null; // l'ultimo ordine fatto alla macchinetta che stai usando
   function enterMachine(m){
     const machine=machineOf(m);
-    if(!machine||machineBusy(m)||(m!=='pop'&&m!=='coin'&&held))return;
+    if(!machine||machineBusy(m)||(m!=='pop'&&m!=='coin'&&!isSlot(m)&&held))return;
     if(document.pointerLockElement)document.exitPointerLock?.();
     atMachine=m;useK='';myPlay=null;
+    // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
+    if(isSlot(m)&&machine.state()!=='scegli')machine.reset();
     vendMode=true;resetMovement();me.root.visible=false;actB.hidden=true;stick.hidden=true;vendExit.hidden=false;near=null;
-    walletShow();
+    walletShow();slotButtons();
   }
   function exitVend(){
     if(!vendMode)return;
     // andando via mentre prepara (o col prodotto pronto) l'ordine resta: la macchinetta finisce e lo tiene lì
     const machine=machineOf(atMachine);
     // (i gettoni no: sono già nel saldo, la macchinetta finisce di farli cadere e poi svuota la vaschetta)
-    if(machine&&atMachine!=='coin'&&machine.state()!=='scegli'&&myPlay?.m===atMachine)myOrders.set(atMachine,{k:myPlay.k,n:myPlay.n});
-    vendMode=false;atMachine=null;vendExit.hidden=true;me.root.visible=true;stick.hidden=!touch;near=null;restoreActivityView();
+    if(machine&&atMachine!=='coin'&&!isSlot(atMachine)&&machine.state()!=='scegli'&&myPlay?.m===atMachine)myOrders.set(atMachine,{k:myPlay.k,n:myPlay.n});
+    vendMode=false;atMachine=null;vendExit.hidden=true;me.root.visible=true;stick.hidden=!touch;near=null;restoreActivityView();slotButtons();
   }
   vendExit.onclick=exitVend;
   // un tocco sulla macchinetta: tasto, bevanda, oppure il prodotto pronto
@@ -1546,7 +1677,8 @@ function buildLobby3D(app, life) {
       if(v.type==='item'){const got=pop.take();if(got){useT++;for(const p of got)p.id==='popcorn'?holdPopcorn():holdCola();exitVend()}}
       return;
     }
-    if(atMachine==='coin'){coinBox.hit(hit.object);return} // tasti 1 · 5 · 10 BTN
+    if(atMachine==='coin'){if(coinBox.hit(hit.object)?.type==='tray')takeTray('coin');slotButtons();return} // tasti 1 · 5 · 10 BTN, o la vaschetta
+    if(isSlot(atMachine)){const v=machine.hit(hit.object);if(v===false)notice(INSERT_COIN,'info');else if(v?.type==='tray')takeTray(atMachine);slotButtons();return} // la leva o il vassoio
     if(atMachine==='dog'){
       // l'hot dog pronto nello sportello: si tocca e va nella mano destra
       const v=dog.hit(hit.object);
@@ -1642,9 +1774,9 @@ function buildLobby3D(app, life) {
   }
   // le macchinette usate dagli altri: la tua fa quello che fa la loro (scelte, prodotto che scende, preso)
   // Gli ordini lasciati (orders nella posa) finiscono anche qui: se l'hai visto partire continua, se no parte adesso.
-  const remote={vend:null,pop:null,dog:null,coin:null},seenOrders=new Set(); // ordini già partiti qui: 'chi:n'
+  const remote={vend:null,pop:null,dog:null,coin:null,'slot-rossa':null,'slot-oro':null,'slot-nera':null},seenOrders=new Set(); // ordini già partiti qui: 'chi:n'
   function peerMachines(){
-    for(const m of ['vend','pop','dog','coin']){
+    for(const m of Object.keys(remote)){
       const machine=machineOf(m);if(!machine)continue;
       let user=null,userId=null,order=null;
       for(const [id,c] of peers){
@@ -1663,7 +1795,8 @@ function buildLobby3D(app, life) {
       if(!u){
         remote[m]=null;
         // gettoni: nessuno la usa più, finisce di farli cadere e poi svuota la vaschetta
-        if(m==='coin'){if(machine.state()==='scegli')machine.reset();continue}
+        // (le slot uguale: finiscono il giro, poi il vassoio si svuota)
+        if(m==='coin'||isSlot(m)){if(machine.state()==='scegli')machine.reset();continue}
         const key=order&&order.id+':'+order.n;
         if(order&&!seenOrders.has(key)){seenOrders.add(key);if(machine.state()==='scegli')machine.play(order.k)}
         // nessuno la usa e nessun ordine lasciato (chi aveva ordinato è uscito dal club): torna libera
@@ -1760,7 +1893,7 @@ function buildLobby3D(app, life) {
   for(const kind of ['gp','gt'])tables[kind]=buildFlipper(scene,el,{kind,audio:()=>audioContext,allowed:soundAllowed,top:()=>app.pinballTop?.(kind)||[],sendScore:score=>app.pinballScore?.(score,kind),sendStart:()=>app.pinballStart?.(kind),me:()=>app.me?.()});
   let pinballKind='gp';
   const pinball=new Proxy({},{get:(_,k)=>{const t=tables[pinballKind];const v=t[k];return typeof v==='function'?v.bind(t):v}});
-  // volume dei flipper nel mixer (compare avvicinandosi) e, sul telefono, la X in alto a destra per lasciarli
+  // volume dei flipper nel mixer (compare solo mentre giochi) e, sul telefono, la X in alto a destra per lasciarli
   const pinballVolume=volumeControl('Flipper','club3d-flipper-volume',.8,v=>{for(const t of Object.values(tables)){t.setVolume(v);t.wake()}});
   for(const t of Object.values(tables))t.setVolume(pinballVolume.read());mixPanel.append(pinballVolume.wrap);
   const pinballExit=document.createElement('button');
@@ -1809,113 +1942,8 @@ function buildLobby3D(app, life) {
     }
   }
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Cabinati: uno per gioco. Per i giochi a più giocatori il cabinato è più largo, con un posto e una pulsantiera
-  // per ognuno (come i cabinati veri a 2, 4 e 5 giocatori): chi apre il gioco prende il primo posto libero
-  // e gli altri lo vedono lì, alla sua pulsantiera.
-  const SEATS = { pong: 2, 'golf-with-your-gay-friends': 4, 'f1-on-paper': 5, 'moto-trial': 5 };
-  const PLAYER_COLORS = ['#ff5252', '#4da3ff', '#ffd23f', '#3ddc84', '#c77dff'];
-  const cabWidth = n => (n >= 5 ? 2.3 : n >= 4 ? 1.9 : n >= 2 ? 1.25 : 0.8);
-  // angoli arrotondati: profilo laterale estruso con smusso morbido
-  const cabinet = (key, title, color, x, z, ry) => {
-    const seats = SEATS[key] || 1, cw = cabWidth(seats), half = cw / 2;
-    const g = new THREE.Group();
-    const c = new THREE.Color(color), hsl = {}; c.getHSL(hsl);
-    const bodyM = new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setHSL(hsl.h, 0.5, 0.13), roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3 });
-    const outline=new THREE.Shape();
-    [[-.38,0],[.34,0],[.38,.82],[.59,.94],[.59,1.02],[.34,1.11],[.25,1.56],[.45,1.62],[.45,1.88],[.33,1.96],[-.38,1.96]].forEach(([depth,y],i)=>i?outline.lineTo(depth,y):outline.moveTo(depth,y));outline.closePath();
-    const shell=new THREE.Mesh(new THREE.ExtrudeGeometry(outline,{depth:cw-.03,bevelEnabled:true,bevelThickness:.016,bevelSize:.018,bevelSegments:3,curveSegments:8}),bodyM);
-    shell.rotation.y=-Math.PI/2;shell.position.x=half-.015;g.add(shell);
-    // fianchi in legno scuro con il bordo a T luminoso (come i cabinati veri)
-    const sideM = std('#1a1420', 0.55);
-    for (const sx of [-1, 1]) {
-      const side = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: 0.02, bevelEnabled: true, bevelThickness: .006, bevelSize: .008, bevelSegments: 2 }), sideM);
-      side.rotation.y = -Math.PI / 2; side.position.x = sx * (half + 0.012) + 0.01; g.add(side);
-    }
-    const screenW = cw - (seats > 1 ? 0.22 : 0.08), screenH = seats > 2 ? 0.56 : 0.47;
-    box(screenW+.04,screenH,.10,std('#121722',.35),0,1.35,.33,g);
-    box(cw-.03,.215,.06,bodyM,0,1.78,.46,g);
-    box(cw-.1,.055,.04,glow(color,1.35),0,1.625,.45,g);
-    // porta delle monete: una fessura illuminata per ogni giocatore
-    const coinMetal=std('#343744',.38,.56);
-    const doorW = Math.min(cw - 0.2, 0.2 + 0.16 * seats);
-    box(doorW,.45,.035,coinMetal,0,.55,.386,g);
-    for (let k = 0; k < seats; k++) {
-      const cx = (k - (seats - 1) / 2) * (doorW / seats);
-      box(.07,.045,.018,glow(seats > 1 ? PLAYER_COLORS[k] : '#ed8252',1.4),cx,.66,.411,g);
-      box(.075,.06,.022,bodyM,cx,.44,.411,g);
-    }
-    box(cw-.02,.065,.15,bodyM,0,1.63,.4,g);
-    const spill = new THREE.MeshBasicMaterial({map:shadeMap,color,transparent:true,opacity:.24,blending:THREE.AdditiveBlending,depthWrite:false});
-    groundTint(x+Math.sin(ry)*.42,z+Math.cos(ry)*.42,cw+.8,1.6,spill);
-    for (const sx of [-1, 1]) box(0.025, 1.7, 0.035, glow(color, 1.6), sx * (half + 0.013), 1.0, .36, g);
-    const sideArt=canvasTex(160,320,(ctx,w,h)=>{
-      ctx.clearRect(0,0,w,h);ctx.strokeStyle=color;ctx.lineWidth=7;
-      for(let n=0;n<3;n++){ctx.beginPath();ctx.moveTo(4,276-n*16);ctx.lineTo(91,159-n*16);ctx.lineTo(49,159-n*16);ctx.lineTo(148,34-n*6);ctx.stroke()}
-      ctx.fillStyle=color;ctx.font='bold 20px monospace';ctx.textAlign='center';ctx.fillText(title.toUpperCase(),78,299,140);
-      if(seats>1){ctx.font='bold 26px monospace';ctx.fillText(seats+' GIOCATORI',78,24,150)}
-    });
-    const decal=new THREE.MeshBasicMaterial({map:sideArt,transparent:true,depthWrite:false});
-    for(const side of [-1,1]){
-      const badge=new THREE.Mesh(new THREE.PlaneGeometry(.62,1.47),decal);
-      badge.position.set(side*(half+.035),1,0);badge.rotation.y=side*Math.PI/2;g.add(badge);
-    }
-    // cornice del monitor con gli angoli arrotondati
-    const bezel = new THREE.Shape();
-    { const w = screenW / 2 + 0.035, h = screenH / 2 + 0.035, r = 0.04;
-      bezel.moveTo(-w + r, -h); bezel.lineTo(w - r, -h); bezel.quadraticCurveTo(w, -h, w, -h + r); bezel.lineTo(w, h - r); bezel.quadraticCurveTo(w, h, w - r, h);
-      bezel.lineTo(-w + r, h); bezel.quadraticCurveTo(-w, h, -w, h - r); bezel.lineTo(-w, -h + r); bezel.quadraticCurveTo(-w, -h, -w + r, -h);
-      const hole = new THREE.Path(); const iw = screenW / 2, ih = screenH / 2;
-      hole.moveTo(-iw, -ih); hole.lineTo(iw, -ih); hole.lineTo(iw, ih); hole.lineTo(-iw, ih); hole.closePath(); bezel.holes.push(hole); }
-    const bez = new THREE.Mesh(new THREE.ExtrudeGeometry(bezel, { depth: 0.012, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 2 }), std('#0c0d12', 0.3, 0.4));
-    bez.position.set(0, 1.36, .41); bez.rotation.x = -.12; g.add(bez);
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(screenW, screenH), new THREE.MeshBasicMaterial({ map: cabinetScreen(title, color), color: new THREE.Color(1.5, 1.5, 1.5) }));
-    scr.position.set(0, 1.36, .417); scr.rotation.x = -.12; g.add(scr);
-    const sweep=new THREE.Mesh(new THREE.PlaneGeometry(screenW-.03,.011),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.32,depthWrite:false}));
-    // «INSERT COIN» in basso sullo schermo, che lampeggia (scelta del proprietario, 28 novembre 2026)
-    const coinText=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(screenW-.04,.42),.066),new THREE.MeshBasicMaterial({map:insertCoin(),transparent:true,depthWrite:false,toneMapped:false}));
-    coinText.position.set(0,-screenH/2+.05,.002);scr.add(coinText);
-    sweep.position.set(0,1.36,.456);g.add(sweep);demoMaterials.push({sweep,coinText,x,z,ax:x+.48*Math.sin(ry),az:z+.48*Math.cos(ry),offset:demoMaterials.length*.31});
-    const mq = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(cw - .06, .74 + (seats - 1) * .3), 0.2), new THREE.MeshBasicMaterial({ map: neonText(title, color, 768, 208, `bold ${title.length > 12 ? 92 : 120}px "Arial Black", Arial, sans-serif`), transparent: true, color: new THREE.Color(1.8, 1.8, 1.8) }));
-    mq.position.set(0, 1.78, .497); g.add(mq);
-    // pulsantiera: un joystick e due pulsanti per giocatore, con il numero e il colore del posto
-    const pan = box(cw - 0.04, 0.06, 0.3, std('#111', 0.5), 0, 1.0, 0.48, g); pan.rotation.x = 0.28;
-    box(cw - 0.03, 0.012, 0.012, std('#bcc3cc', 0.3, 0.8), 0, 1.035, 0.625, g);
-    const gap = (cw - 0.12) / seats, handles = [];
-    for (let k = 0; k < seats; k++) {
-      const ox = (k - (seats - 1) / 2) * gap, pc = seats > 1 ? PLAYER_COLORS[k] : '#e23';
-      box(.027,.13,.027,coinMetal,ox-.13*Math.min(1,gap/.7),1.1,.50,g);
-      const knobS = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), std(pc, 0.3)); knobS.position.set(ox - 0.13*Math.min(1,gap/.7), 1.175, 0.50); g.add(knobS);
-      for (let i = 0; i < 2; i++) { const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.02, 14), glow(i ? pc : '#f4f4f4', 1.4)); bt.position.set(ox + 0.03 + i * 0.075, 1.065, 0.47); bt.rotation.x = 0.28; g.add(bt); }
-      if (seats > 1) {
-        const tag = new THREE.Mesh(new THREE.PlaneGeometry(.08,.04), new THREE.MeshBasicMaterial({ map: neonText((k + 1) + 'P', pc, 256, 128, 'bold 96px "Arial Black", Arial, sans-serif'), transparent: true, depthWrite: false }));
-        tag.position.set(ox + 0.12, 1.08, 0.5); tag.rotation.x = -1.29; g.add(tag);
-      }
-      handles.push([[ox - 0.13*Math.min(1,gap/.7), 1.15], [ox + 0.07, 1.07]]);
-    }
-    g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
-    const along = Math.abs(Math.sin(ry)) > 0.5;
-    if (along) solid(x - 0.4, x + 0.4, z - half - .03, z + half + .03); else solid(x - half - .03, x + half + .03, z - 0.4, z + 0.4);
-    const fx = x + Math.sin(ry) * 0.75, fz = z + Math.cos(ry) * 0.75;
-    spots.push({ x: fx, z: fz, hx: along ? 0.2 : Math.max(.2, half - .15), hz: along ? Math.max(.2, half - .15) : 0.2, pad: 0.6, label: title + (seats > 1 ? ' (' + seats + ' posti)' : ''), where: 'Sala giochi', station:key,seats,gap,handles,yaw:ry,pong:key==='pong',screen:scr,sweep,act: () => app.open(key), mq });
-  };
-  // lungo le pareti, rivolti verso il centro della sala: a nord i grandi a 4 e 5 posti, a sud gli altri
-  const byKey = new Map(list.map(e => [e[0], e]));
-  const northKeys = ['moto-trial', 'f1-on-paper', 'golf-with-your-gay-friends'].filter(k => byKey.has(k));
-  const southKeys = ['pong', ...list.map(e => e[0]).filter(k => !['moto-trial', 'f1-on-paper', 'golf-with-your-gay-friends', 'pong'].includes(k))].filter(k => byKey.has(k));
-  const row = (keys, zz, ry, from, limit) => {
-    let xx = from;
-    const rest = [];
-    for (const k of keys) {
-      const w = cabWidth(SEATS[k] || 1);
-      if (xx - w < limit) { rest.push(k); continue; }
-      const [kk, tt, cc] = byKey.get(k);
-      cabinet(kk, tt, cc, xx - w / 2, zz, ry);
-      xx -= w + 0.32;
-    }
-    return rest;
-  };
-  const left = [...row(northKeys, -5.55, 0, -7.9, -15.9), ...row(southKeys, 5.55, Math.PI, -7.9, -18.6)];
-  left.forEach((k, i) => { const [kk, tt, cc] = byKey.get(k); cabinet(kk, tt, cc, -18.55, -2.2 + i * 1.1, Math.PI / 2); });
+  // Cabinati: uno per gioco, fatti in Blender (cabinets.js, docs/cabinati.md)
+  buildCabinets({ scene, list, spots, solid, groundTint, shadeMap, demoMaterials, open: key => app.open(key) });
   // pulviscolo che galleggia nella luce delle sale (gira piano attorno al centro della stanza)
   const motes = [];
   for (const [cx, cz, tint] of [[-13, 0, '#c9b6ff'], [13, 0, '#fff0d4']]) {
@@ -1937,12 +1965,84 @@ function buildLobby3D(app, life) {
       for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
       const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;n.buffer=b;
       g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.0001,now+.7);n.connect(lp).connect(g);n.start();n.onended=()=>{n.disconnect();lp.disconnect();g.disconnect()};
+    }else if(type==='coin'){ // il gettone nella gettoniera: tintinnio e rotolata dentro
+      for(const [f,at,v] of [[2350,0,.07],[3100,.05,.05],[1650,.42,.04],[1250,.62,.03]]){
+        const o=ac.createOscillator(),og=ac.createGain();o.type='sine';o.frequency.value=f;
+        og.gain.setValueAtTime(.0001,now+at);og.gain.exponentialRampToValueAtTime(v,now+at+.005);og.gain.exponentialRampToValueAtTime(.0001,now+at+.22);
+        o.connect(og).connect(g);o.start(now+at);o.stop(now+at+.24);o.onended=()=>{o.disconnect();og.disconnect()};
+      }
+      g.gain.value=1;setTimeout(()=>g.disconnect(),1200);
+    }else if(type==='button'){ // il pulsante della porta del Lunapark: clic e due note allegre
+      for(const [f,at] of [[880,0],[1320,.09]]){
+        const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.value=f;
+        og.gain.setValueAtTime(.0001,now+at);og.gain.exponentialRampToValueAtTime(.06,now+at+.01);og.gain.exponentialRampToValueAtTime(.0001,now+at+.18);
+        o.connect(og).connect(g);o.start(now+at);o.stop(now+at+.2);o.onended=()=>{o.disconnect();og.disconnect()};
+      }
+      g.gain.value=1;setTimeout(()=>g.disconnect(),600);
     }else{ // un neon che si spegne: clic secco
       const o=ac.createOscillator();o.type='square';o.frequency.setValueAtTime(1400,now);o.frequency.exponentialRampToValueAtTime(200,now+.04);
       g.gain.setValueAtTime(.05,now);g.gain.exponentialRampToValueAtTime(.0001,now+.06);o.connect(g);o.start();o.stop(now+.07);o.onended=()=>{o.disconnect();g.disconnect()};
     }
   }
   const corridor=buildCorridor({scene,box,plane,wallX,wallZ,colliders,H,sound:zoneSound});
+  // Gettoniera sulla porta blindata (docs/zona-operativa.md, coin-slot.js): la porta delle monete dei cabinati, sulla
+  // lastra a destra, che scorre con la porta. La porta si apre solo col gettone. Scelte del proprietario: resta
+  // aperta finché chi ha pagato non passa (se va via senza entrare, si richiude dopo 20 s e il gettone è perso); gli
+  // amici vedono tutto e possono passare con lui, gratis; da dentro il corridoio la porta si apre da sola. Il gettone
+  // lo dice la posa (zc, finché la porta è aperta per te).
+  const COIN_SLOT={x:ZONE.x+.38,z:-6.34}; // sulla faccia della lastra verso la sala giochi
+  let coinSlot=null,coinN=0,myUnlock=null; // myUnlock: {at, passed} dopo il tuo gettone
+  spots.push({x:COIN_SLOT.x,z:COIN_SLOT.z+.25,hx:.16,hz:.04,pad:.8,label:'Gettoniera',coinSlot:true,act:()=>{}});
+  new GLTFLoader().load(new URL('models/gettoniera.glb',import.meta.url).href,gltf=>{
+    coinSlot=createCoinSlot(gltf);
+    const slab=corridor.slab;
+    coinSlot.root.position.set(.38,-slab.position.y,.04); // origine a terra, sulla faccia della lastra
+    slab.add(coinSlot.root);
+  });
+  const zoneUnlocked=()=>!!myUnlock||[...peers.values()].some(c=>c.zoneCoin);
+  function zoneCoin(){
+    if(zoneUnlocked()){notice('La porta è aperta: passa pure','info');return}
+    if(!payGame('zona'))return;
+    coinN++;myUnlock={at:t,passed:false};coinSlot?.insert(t);zoneSound('coin');setTimeout(()=>zoneSound('door'),700);
+  }
+  // persone vicine alla porta, dalla parte della sala giochi (fuori) o del corridoio (dentro)
+  function zoneDoorPeople(){
+    const people=[pos,...[...peers.values()].filter(c=>c.root.visible).map(c=>c.root.position)];
+    const by=p=>Math.abs(p.x-ZONE.x)<1.6;
+    return {
+      outside:people.some(p=>by(p)&&p.z>=-6.15&&p.z<-3.9),
+      inside:people.some(p=>inZone(p.x,p.z)&&p.z>-8.6)
+    };
+  }
+  // la porta: aperta se c'è qualcuno dentro vicino, o se un gettone l'ha aperta (il tuo o di un amico)
+  function zoneDoorOpen(){
+    const near=zoneDoorPeople();
+    if(myUnlock){
+      if(!myUnlock.passed&&inZone(pos.x,pos.z)&&pos.z< -6.6)myUnlock.passed=true;
+      if((!myUnlock.passed&&t-myUnlock.at>20)||(myUnlock.passed&&!near.outside))myUnlock=null;
+    }
+    return near.inside||zoneUnlocked();
+  }
+
+  // ========== LUNAPARK: porta a vetri col pulsante e vialetto all'aperto (lunapark-door.js) ==========
+  // Scelte del proprietario: si apre col pulsante sulla placca a destra, gratis (si paga solo alle attrazioni).
+  // Premuto il pulsante resta aperta 8 s, e finché qualcuno è sulla soglia; da dentro si apre da sola. Gli amici
+  // vedono il pulsante premuto e la porta che si apre (lb nella posa, per 8 s dopo che l'hai premuto).
+  const lunaDoor=buildLunaparkDoor({scene,box,plane,solid,colliders,wallMeshes,H});
+  new GLTFLoader().load(new URL('models/porta_lunapark.glb',import.meta.url).href,gltf=>lunaDoor.model(gltf));
+  solid(LUNA.button.x-.08,LUNA.button.x+.08,LUNA.button.z,LUNA.button.z+.03);
+  spots.push({x:LUNA.button.x,z:LUNA.button.z+.12,hx:.08,hz:.04,pad:.75,label:'Pulsante · Lunapark',lunaButton:true,act:()=>{}});
+  let lunaN=0,lunaMine=-1e9,lunaPress=-1e9,lunaUntil=-1e9,lunaArmed=true;
+  function lunaButton(){
+    lunaN++;lunaMine=lunaPress=t;lunaUntil=t+8;zoneSound('button');
+  }
+  function lunaDoorOpen(){
+    const people=[pos,...[...peers.values()].filter(c=>c.root.visible).map(c=>c.root.position)];
+    const by=p=>Math.abs(p.x-LUNA.x)<LUNA.door+.3;
+    if(people.some(p=>by(p)&&p.z>-7&&p.z<-5.4))lunaUntil=Math.max(lunaUntil,t+1.5); // qualcuno sulla soglia
+    const inside=people.some(p=>inLuna(p.x,p.z)&&p.z>-8.4);
+    return inside||t<lunaUntil;
+  }
 
   // ========== rifiniture delle pareti, stanza per stanza (trimWall, stile «Circolo») ==========
   const TRIM = {
@@ -1968,7 +2068,7 @@ function buildLobby3D(app, life) {
   trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1);
   trimWall(TRIM.pool, 'z', -6.0, 6.0, 7.16, 1, [[0, DOOR]]);
   // sala giochi (x -19…-7)
-  trimWall(TRIM.arcade, 'x', -19, -7.16, -6.0, 1, [[ZONE.x, ZONE.door + 0.14]]);
+  trimWall(TRIM.arcade, 'x', -19, -7.16, -6.0, 1, [[ZONE.x, ZONE.door + 0.14], [LUNA.x, LUNA.door + 0.16], [LUNA.button.x, 0.09]]);
   trimWall(TRIM.arcade, 'x', -19, -7.16, 6.0, -1);
   trimWall(TRIM.arcade, 'z', -6.0, 6.0, -19.0, 1);
   trimWall(TRIM.arcade, 'z', -6.0, 6.0, -7.16, -1, [[0, DOOR]]);
@@ -2080,7 +2180,7 @@ function buildLobby3D(app, life) {
     }
     // in giro per il club: posizione e direzione (arrotondate), così gli altri ti vedono camminare
     const r=v=>Math.round(v*20)/20;
-    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
+    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
@@ -2243,6 +2343,12 @@ function buildLobby3D(app, life) {
         // un colpo nuovo di questo giocatore: si vede il braccio; se ha preso qualcuno, stelline e suono
         const cp=user.clubPose||{};
         if(c.seenPunch===undefined){c.seenPunch=cp.punch||0;c.seenHit=cp.hit?.n||0;c.seenJump=cp.jump||0}
+        // gettone nella gettoniera della Zona: si vede entrare, e la porta resta aperta finché c'è zc nella sua posa
+        if(cp.zc&&cp.zc!==c.zoneCoin){coinSlot?.insert(t);if(Math.hypot(pos.x-COIN_SLOT.x,pos.z-COIN_SLOT.z)<8)zoneSound('coin')}
+        c.zoneCoin=cp.zc||0;
+        // pulsante della porta del Lunapark premuto da un amico: la porta si apre anche qui
+        if(cp.lb&&cp.lb!==c.lunaSeen){lunaPress=t;lunaUntil=Math.max(lunaUntil,t+8)}
+        c.lunaSeen=cp.lb||0;
         if((cp.jump||0)!==c.seenJump){c.seenJump=cp.jump||0;if(!c.jumping)c.jumping={prep:.12,h:0,v:0};c.landBend=.28}
         if((cp.punch||0)!==c.seenPunch){c.seenPunch=cp.punch||0;(c.fx||(c.fx={crouch:0,guard:0,punch:9,starsUntil:0})).punch=0}
         if(cp.hit&&cp.hit.n!==c.seenHit){c.seenHit=cp.hit.n;struck(String(cp.hit.id),!!cp.hit.blocked,c)}
@@ -2274,7 +2380,7 @@ function buildLobby3D(app, life) {
     if(j.h===0&&j.v<0){c.jumping=null;c.landBend=.28;return}
     c.root.position.y+=j.h;
   }
-  // Pong sul monitor del cabinato: la partita vinta contro il computer vale 1 BTN (docs/gettoni.md)
+  // Pong sul monitor del cabinato: la partita vinta contro il computer vince il premio in gettoni (docs/gettoni.md)
   addEventListener('message',e=>{if(e.origin===location.origin&&monitor&&e.source===monitor.frame.contentWindow&&e.data?.type==='arcade:record')app.record?.(e.data)});
   function resetMovement() {
     tableFootball.blur();
@@ -2293,7 +2399,16 @@ function buildLobby3D(app, life) {
     // bacheca aperta: si scrive nella chat; Esc la chiude
     if (boardOpen) { if (e.type === 'keydown' && e.code === 'Escape') closeBoard(); return; }
     // davanti alla macchinetta si usano solo i tasti sul pannello; Esc per andare via
-    if (vendMode) { if (e.type === 'keydown' && e.code === 'Escape') exitVend(); e.preventDefault(); return; }
+    if (vendMode) {
+      if (e.type === 'keydown' && e.code === 'Escape') exitVend();
+      // slot: 1 · 2 · 3 la puntata, Spazio o Invio tira la leva
+      else if (e.type === 'keydown' && e.code === 'KeyP' && (atMachine === 'coin' || isSlot(atMachine))) { takeTray(atMachine); slotButtons(); }
+      else if (e.type === 'keydown' && isSlot(atMachine) && !e.repeat) {
+        if (/^(Digit|Numpad)[123]$/.test(e.code)) slotBet(Number(e.code.slice(-1)));
+        else if (e.code === 'Space' || e.code === 'Enter') slotPull();
+      }
+      e.preventDefault(); return;
+    }
     if ((held || drink) && e.code === 'KeyF') { if (e.type === 'keydown' && !e.repeat) held ? eat() : drinkCola(); e.preventDefault(); return; }
     if(e.altKey||e.key==='Alt'){if(e.type==='keydown')return}
     if(e.code==='KeyV'){if(e.type==='keydown'&&!e.repeat&&!activityView)setFirst(!firstPerson);e.preventDefault();return}
@@ -2532,10 +2647,18 @@ function buildLobby3D(app, life) {
         text = (wallet?.gettoni | 0) > 0 ? 'Gioca · ' + what + ' · 1 gettone' + (touch ? '' : ' (E)') : what + ' · INSERT COIN · servono gettoni';
       if (actB.textContent !== text) actB.textContent = text;
     }
+    if (near?.coinSlot) {
+      const text = zoneUnlocked() ? 'Porta della Zona aperta · passa pure' : (wallet?.gettoni | 0) > 0 ? 'Metti 1 gettone · Zona Operativa' + (touch ? '' : ' (E)') : 'Zona Operativa · INSERT COIN · servono gettoni';
+      if (actB.textContent !== text) actB.textContent = text;
+    }
+    if (near?.lunaButton) {
+      const text = 'Premi il pulsante · porta del Lunapark' + (touch ? '' : ' (E)');
+      if (actB.textContent !== text) actB.textContent = text;
+    }
     if (near?.machine) { const who = machineBusy(near.machine), text = who ? near.label + ' · la sta usando ' + who : (machineOf(near.machine)?.state() === 'pronto' ? 'Ritira · ' : 'Usa · ') + near.label + (touch ? '' : '  (E)'); if (actB.textContent !== text) actB.textContent = text; }
     if (vendMode) { near = null; actB.hidden = true; } // davanti alla macchinetta c'è solo «Esci»
     ring.visible = !!near && !!near.mq;
-    for (const s of spots) if (s.mq) s.mq.material.color.setScalar(s === near ? 2.4 + Math.sin(t * 6) * 0.5 : 1.8);
+    for (const s of spots) if (s.mq) s.mq.material.color.setScalar(s === near ? 1.25 + Math.sin(t * 6) * 0.15 : 1);
     if (near && near.mq) { ring.position.set(near.x, 0.012, near.z); ring.rotation.z = t; }
     if(!reducedMotion&&pos.x < -6){
       banks[0].emissiveIntensity=.85+.22*Math.sin(t*.84);
@@ -2547,22 +2670,38 @@ function buildLobby3D(app, life) {
       if(Math.abs(pos.x-demo.x)>12)continue;
       demo.coinText.visible=reducedMotion||(t*1.25+demo.offset)%1<.62; // «INSERT COIN» lampeggia
       if(reducedMotion)continue;
-      demo.sweep.position.y=1.16+((t*.29+demo.offset)%1)*.39;
+      if(demo.ready)demo.sweep.position.y=demo.lo+((t*.29+demo.offset)%1)*demo.span;
     }
     const where = roomOf(pos.x, pos.z);
     if (whereEl.textContent !== where) whereEl.textContent = where;
+    // Lega Giochi: il riquadro compare appena entri nella sala tavoli (quando il saldo è arrivato), una volta per entrata
+    if (where !== 'Sala tavoli') { leagueAsked = false; if (!leagueBox.hidden && !leagueBusy) leagueClose(false); }
+    else if (!leagueAsked && Number.isInteger(wallet?.btn)) { leagueAsked = true; if (!wallet.lega) leaguePrompt(); }
     lightRoom(where);
     // Zona operativa: porta, neon e il nero che sale verso il fondo; in fondo la Lobby si spegne (app.enterZone)
-    const zoneDepth=corridor.update(pos,dt,t);
+    const zoneDepth=corridor.update(pos,dt,t,zoneDoorOpen());
+    if(coinSlot&&pos.x< -7)coinSlot.update(t,zoneUnlocked(),reducedMotion);
     if(zoneDepth<.3)zoneArmed=true; // tornando dal gioco si parte già in fondo: si riparte solo dopo essere tornati indietro
-    if(!zoneLeaving)zoneFade.style.opacity=zoneArmed?String(Math.max(0,zoneDepth-.55)/.45*.75):'0';
-    if(!zoneLeaving&&zoneArmed&&pos.z<ZONE.end&&inZone(pos.x,pos.z)&&app.enterZone){
-      // 1 gettone a ogni entrata (docs/gettoni.md); senza gettoni la porta non ti fa passare: si torna indietro
-      if(!payGame('zona')){zoneArmed=false;zoneFade.style.opacity='0';}
-      else{
+    // Lunapark: porta a vetri, vialetto e il nero che sale verso il fondo, come nella Zona
+    const lunaDepth=lunaDoor.update(pos,dt,t,lunaDoorOpen(),lunaPress,reducedMotion);
+    if(lunaDepth<.3)lunaArmed=true;
+    const fadeDepth=inLuna(pos.x,pos.z)?(lunaArmed?lunaDepth:0):(zoneArmed?zoneDepth:0);
+    if(!zoneLeaving)zoneFade.style.opacity=String(Math.max(0,fadeDepth-.55)/.45*.75);
+    if(!zoneLeaving&&lunaArmed&&pos.z<LUNA.end&&inLuna(pos.x,pos.z)){
+      lunaArmed=false;
+      if(app.enterLunapark){
         zoneLeaving=true;resetMovement();zoneFade.style.transition='opacity .9s';zoneFade.style.opacity='1';
-        zoneFade.textContent='Spengo la Lobby…';setTimeout(()=>app.enterZone(),950);
+        zoneFade.textContent='Spengo la Lobby…';setTimeout(()=>app.enterLunapark(),950);
+      }else{
+        // il Lunapark nel gioco non c'è ancora: si torna un po' indietro
+        resetMovement();notice('Il Lunapark arriva presto: per ora si vede da qui','info');
+        place(pos.x,LUNA.end+2.2,0,cam.pitch);heading=0;
       }
+    }
+    if(!zoneLeaving&&zoneArmed&&pos.z<ZONE.end&&inZone(pos.x,pos.z)&&app.enterZone){
+      // il gettone si è già messo nella gettoniera accanto alla porta (docs/gettoni.md)
+      zoneLeaving=true;resetMovement();zoneFade.style.transition='opacity .9s';zoneFade.style.opacity='1';
+      zoneFade.textContent='Spengo la Lobby…';setTimeout(()=>app.enterZone(),950);
     }
     // telecamera dietro il personaggio, che non passa i muri
     tgt.set(pos.x, floor+1.45 + jumpHeight * .42, pos.z);
@@ -2590,6 +2729,11 @@ function buildLobby3D(app, life) {
         // gettoni: larga 35 cm, alta 55, sul mobile a 1 m; si guarda da -x
         const dc=Math.max(.8,.3/Math.tan(half));
         camera.position.set(COIN.x-dc,1.42,COIN.z);camera.lookAt(COIN.x,1.27,COIN.z);
+      }else if(isSlot(atMachine)){
+        // slot: larga 68 cm con la leva, dal vassoio (70 cm) all'insegna (1,75 m); si guarda da +x
+        // un po' dall'alto, così si vedono le monete che cadono nel vassoio
+        const S=SLOT_SCALE,z=slotZ(atMachine.slice(5)),ds=Math.max(1.3*S,.42*S/Math.tan(half));
+        camera.position.set(SLOTS.x+ds,1.62*S,z-.03*S);camera.lookAt(SLOTS.x+.1*S,1.12*S,z-.03*S);
       }else{camera.position.set(VEND.x-.05,1.3+.1*Math.min(1,d/2),VEND.z-d);camera.lookAt(VEND.x-.05,1.02,VEND.z)}
     }
     // da vicino si animano; mentre preparano vanno avanti anche da lontano (un ordine lasciato finisce lo stesso)
@@ -2597,6 +2741,11 @@ function buildLobby3D(app, life) {
     if(pop&&(atMachine==='pop'||pop.state()!=='scegli'||Math.hypot(pos.x-POP.x,pos.z-POP.z)<10))pop.update(dt);
     if(dog&&(atMachine==='dog'||dog.state()!=='scegli'||Math.hypot(pos.x-DOG.x,pos.z-DOG.z)<10))dog.update(dt);
     if(coinBox&&(atMachine==='coin'||coinBox.state()!=='scegli'||Math.hypot(pos.x-COIN.x,pos.z-COIN.z)<9))coinBox.update(dt);
+    if(slots){
+      if(isSlot(atMachine)||Math.hypot(pos.x-SLOTS.x,pos.z-SLOTS.z)<11)slots.update(dt);
+      // jackpot dalla Lobby (non mentre i rulli girano: non si svela prima che si fermino)
+      if((slotJackpotT-=dt)<0){slotJackpotT=1;if(!Object.values(slots.machines).some(m=>m.spinning()))slots.jackpot(app.slotJackpot?.())}
+    }
     if(held){held.update(dt);toHand(me,held.group)}
     if(drink){
       drink.update(dt);mySip+=dt;
@@ -2669,7 +2818,9 @@ function buildLobby3D(app, life) {
     if(yt&&ytLevel!==lastYT){yt.setVolume(ytLevel);lastYT=ytLevel}
     const audible=heard>.001 || target>.001;
     cinemaVolume.wrap.style.display=depth>0&&Math.abs(pos.x)<7&&previewKey?'flex':'none'; // solo dentro la Sala Cinema
-    radioVolume.wrap.style.display=(Math.hypot(pos.x-counterX,pos.z-counterZ)<3)?'flex':'none';
+    // volumi solo quando sei dentro (scelta del proprietario): la radio quando la stai scegliendo, il balilla e il
+    // flipper mentre ci giochi; passandoci vicino non compaiono
+    radioVolume.wrap.style.display=window.binottolandClubRadio?.choosing?.()?'flex':'none';
     if(avail.has('lavagna-spazio-libero')&&t>nextBoard&&Math.abs(pos.x)<7&&Math.abs(pos.z)<6.3){
       nextBoard=t+2;app.gallery?.({room:boardRoom,epoch:boardEpoch,since:boardSeq},drawGallery);
     }
@@ -2684,9 +2835,8 @@ function buildLobby3D(app, life) {
     const mix=THREE.MathUtils.clamp((doorDepth+1)/2,0,1);
     tableRoomGain=mix*mix*(3-2*mix);
     if(tableBus)tableBus.gain.value=tableLevel*tableRoomGain;
-    tableVolume.wrap.style.display=tableRoomGain>0&&!pinball.active&&!(touch&&tableFootball.active)&&Math.hypot(pos.x+13,pos.z)<3?'flex':'none'; // vicino al calcio balilla; da telefono non mentre giochi (coprirebbe il tavolo)
-    const nearPinball=Object.values(tables).some(t=>{const s=t.stand();return Math.hypot(pos.x-s.x,pos.z-s.z)<3});
-    pinballVolume.wrap.style.display=!tableFootball.active&&!(touch&&pinball.active)&&nearPinball?'flex':'none'; // vicino ai flipper
+    tableVolume.wrap.style.display=tableFootball.active&&!pinball.active?'flex':'none'; // al calcio balilla
+    pinballVolume.wrap.style.display=pinball.active&&!tableFootball.active?'flex':'none'; // al flipper
     pinballExit.style.display=touch&&pinball.active?'':'none';
     // flipper: tabellone, lampadine e display solo se sei in sala giochi lì vicino (o ci stai giocando)
     peerDt=dt;tableFootball.update(camera,dt,tableRoomGain>0);for(const t of Object.values(tables)){const s=t.stand();t.update(camera,dt,pinball.active||(tableRoomGain>0&&Math.hypot(pos.x-s.x,pos.z-s.z)<9))}placePeers();
@@ -2813,6 +2963,8 @@ function buildLobby3D(app, life) {
   }
   function launch(s,approved=false) {
     if(carrying!==null||requested)return;
+    if(s.coinSlot){zoneCoin();return}
+    if(s.lunaButton){lunaButton();return}
     if(s.stool!=null&&!approved){if(!seating)stoolRequest(s.stool,'sit');return}
     if(document.pointerLockElement&&!s?.balilla&&!s?.seat&&!s?.sit)document.exitPointerLock?.();
     if(seating||playing())return;
@@ -2916,6 +3068,11 @@ function buildLobby3D(app, life) {
     place(ZONE.x, ZONE.end + 0.9, Math.PI, 0.12); heading = Math.PI;
     zoneArmed = false; corridor.wake(t);
   }
+  // di ritorno dal Lunapark: in fondo al vialetto, rivolto verso la sala giochi
+  function fromLunapark() {
+    place(LUNA.x, LUNA.end + 1.2, Math.PI, 0.12); heading = Math.PI;
+    lunaArmed = false;
+  }
   // app nascosta, o mini app ridotta a icona in Telegram (sleep/wake chiamati da app.js): niente disegno, niente film
   function sleep(){app.clubStream?.(null);quietProjection();playProjection(null);resetMovement();cancelAnimationFrame(raf);last=0}
   function wake(){if(document.hidden||asleep)return;playProjection(app.projection?.());syncTransport(true);if(active){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}}
@@ -2941,7 +3098,7 @@ function buildLobby3D(app, life) {
   // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
   // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
   // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.
-  const roomOf = (x, z) => (inZone(x, z) ? 'Zona operativa' : z > 6.15 ? 'Sala cinema' : z < -6.15 ? 'Sala tavoli' : x > 7 ? 'Sala biliardo' : x < -7 ? 'Sala giochi' : 'Lobby');
+  const roomOf = (x, z) => (inZone(x, z) ? 'Zona operativa' : inLuna(x, z) ? 'Lunapark' : z > 6.15 ? 'Sala cinema' : z < -6.15 ? 'Sala tavoli' : x > 7 ? 'Sala biliardo' : x < -7 ? 'Sala giochi' : 'Lobby');
   const roomLights = [];
   const mainLight = new Map();
   let litRoom = '';
@@ -2966,7 +3123,7 @@ function buildLobby3D(app, life) {
     if (lightsReady || !renderer.compileAsync) return;
     lightsReady = true;
     const keep = litRoom;
-    for (const room of ['Lobby', 'Sala biliardo', 'Sala giochi', 'Sala tavoli', 'Sala cinema', 'Zona operativa']) {
+    for (const room of ['Lobby', 'Sala biliardo', 'Sala giochi', 'Sala tavoli', 'Sala cinema', 'Zona operativa', 'Lunapark']) {
       if (destroyed) return;
       if (room === keep) continue;
       // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente
@@ -2986,7 +3143,7 @@ function buildLobby3D(app, life) {
     const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (film ? 0.08 : 0);
     return { progress, ready: loading.idle && lights && film };
   }
-  const api = { loading: loadingState, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, place, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  const api = { loading: loadingState, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }

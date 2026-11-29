@@ -3,17 +3,22 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 28 novembre 2026.
+Aggiornato il 29 novembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.75**: Binottocoin e macchinetta cambia-gettoni sul mobile della radio, 50 BTN a testa, cibo a 1 BTN,
+- `main`: **1.0.76**: tutto quello che era su staging, su richiesta del proprietario prima dei controlli a mano: il
+  **Lunapark** (porta col pulsante nella sala giochi, parco di sera con ruota, calcinculo, montagne russe e
+  autoscontri usabili, chioschi a 1 BTN, giochi a premio a 1 gettone, suoni e mixer), le **slot machine**, i
+  **cabinati nuovi** della sala giochi e i **premi in gettoni** per tutti i giochi. Da provare nell'app vera (anche in
+  due) e i controlli a mano di `docs/controlli-prima-del-rilascio.md`.
+- 1.0.75: Binottocoin e macchinetta cambia-gettoni sul mobile della radio, 50 BTN a testa, cibo a 1 BTN,
   1 gettone a partita ai giochi della sala giochi, flipper, biliardo, balilla e Zona, 1 BTN a chi vince o batte il
   record, Lega Giochi per la sala tavoli, «INSERT COIN» su cabinati e flipper. Portata su richiesta del proprietario
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.75, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.76, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
@@ -25,6 +30,136 @@ flipper; 1 gettone a partita (cabinati, flipper, biliardo, balilla, Zona a ogni 
 il record personale, Lega Giochi a 1 BTN a settimana per la sala tavoli, cinema gratis. Da provare nell'app con due
 persone; premi ancora da collegare per Pong online, Moto Trial, Zona, Giulio e Binotto Simulator (elenco in
 `docs/gettoni.md`).
+
+**Slot machine della sala giochi** (`docs/slot.md`), caricate su `staging` (commit 9dc69ab): tre Las Vegas classiche
+rossa, oro e nera (`blender/slot.blend` → `models/slot.glb`, rulli con ingranaggi in vista) contro la parete
+«ARCADE». Puntata 1 · 2 · 3 gettoni, vincite in gettoni, circa 110%, jackpot unico in BTN che cresce (5 BTN + 1 ogni
+25 gettoni, 1 su 3.000). Giro sul server (`wallet-slot`, `public/slot-rules.js`), rulli che vanno indietro e
+partono sfasati, suoni sintetizzati (CC0 veri non trovati). Anche il **cambio indietro gettoni → BTN** alla
+macchinetta (tasto «↔» sulla macchinetta, 5 gettoni = 1 BTN), stessa fessura e stessa bocca per BTN e gettoni, e
+**vassoi**: quello che esce e le vincite restano nel vassoio, solo per te, finché non li prendi («Prendi», P). Tasti
+della Lobby 3D larghi quanto le parole. Slot ingrandite del 25%. Volumi di radio, balilla e flipper solo quando ci sei
+dentro (scegliendo la radio, giocando), non passandoci vicino. Provato nell'anteprima locale; da provare nell'app di
+prova.
+
+**Cabinati della sala giochi rifatti in Blender** (`docs/cabinati.md`), caricati su `staging` (commit 9dc69ab): elenco
+giochi e posti e scelte del proprietario (un cabinato per gioco, anni '80 laccati neri col bordo luminoso, schermo a
+tubo dietro un vetro, 1 posto, Pong a 2 posti grande come il singolo, 4 posti largo 1,5 m per Moto Trial, F1 e Golf,
+muretto dei box per Binotto Simulator, niente sgabelli, posti come oggi). Modelli approvati: `blender/cabinati.blend`
+→ `models/cabinati.glb`. Messi nella Lobby 3D su richiesta del proprietario: file dall'angolo verso l'atrio, 25 cm tra
+uno e l'altro, a sud prima i giochi da 1 poi Pong e il muretto, cabinati, flipper e slot tutti a 10 cm dal muro e, sulla parete dell'ARCADE, 10 cm anche dall'angolo e tra flipper e
+slot (ora più verso l'angolo), disegni a tema per ogni gioco (`public/lobby3d/cabinet-art.js`; il codice dei cabinati sta in `cabinets.js`, fuori da `lobby3d.js`), luci più basse, joystick non accesi.
+Provato nell'anteprima locale; da provare nell'app (Pong sul monitor, persone alle pulsantiere, telefono). **Premi in gettoni** (scelta del
+proprietario): ogni vittoria o record battuto vale 5 gettoni, che cadono nel vassoio della macchinetta del cambio, solo
+per chi vince (tutti i giochi, anche tavoli e flipper); in BTN solo il jackpot delle slot. Su staging (commit 711f684), da provare nell'app.
+Poi (non in un commit) i premi agli ultimi giochi, scelte del proprietario in `docs/gettoni.md`: Pong online al
+vincitore, Zona alla squadra che vince, Moto Trial in multiplayer a chi ha più punti dopo il 10° circuito (punti in
+ordine d'arrivo, nuovi anche nel gioco), Binotto Simulator a ogni gara vinta e ai campioni piloti e costruttori,
+Giulio Simulator niente. E il riquadro della **Lega Giochi** che compare appena entri nella sala tavoli. Provati
+con prove locali e nell'anteprima (riquadro); da provare su staging.
+
+**Lunapark e porta della Zona col gettone** (`docs/lunapark.md`, tutte le scelte e i pezzi): in Blender
+(`blender/lunapark.blend`, texture in `blender/textures/`) fatti e approvati passo passo dal proprietario: ruota
+panoramica (cabine di vetro fuori dal cerchio, cavalletto ad A, LED), montagne russe con il giro della morte e il
+percorso per il treno, autoscontri (macchinine rifatte sulle foto), calcinculo (seggiolini, catene, coda), lungomare
+di legno, spiaggia con gli ombrelloni, mare, arco LUNAPARK, viali curvi con la piazza e la fontana, palme, pini,
+oleandri ed erba con le texture, bandiere, chioschi del cibo e giochi a premio (pugno forte rifatto sul disegno del
+proprietario), città di mare attorno e vialetto dalla Lobby. Gettoniera della Zona in `blender/gettoniera_zona.blend`,
+Gettoniera da luna park (rosso e oro, cupola, LED a pixel, `blender/gettoniera_lunapark.blend`) approvata e messa
+alle quattro attrazioni del Lunapark. **Non in un commit, nella Lobby 3D:** (1) la **porta della Zona si apre solo col
+gettone** nella gettoniera **sulla porta blindata**, uguale alla porta delle monete dei cabinati
+(`blender/gettoniera_zona.blend`, correzione del proprietario); gli amici vedono e passano con te, da dentro si apre da
+sola; (2) **porta del Lunapark** a destra della Zona: vetri scorrevoli con i LED, insegna LUNAPARK a LED, placca col
+pulsante (gratis), dietro un vialetto all'aperto di sera. Su staging (commit e394e94), da provare in due.
+**Lunapark, pulizia del modello** (non in un commit, `blender/lunapark.blend`, i due GLB, `ruota.js`): vialetti a
+griglia pulita con gli angoli arrotondati, vertici doppi, facce degeneri e normali sistemati in tutti gli oggetti,
+ingresso della ruota in linea con la ringhiera; insegne degli hotel rifatte dal testo di Blender, senza copia
+«lontana» (`blender/esporta_lunapark.py`), lettere pulite; tolte tutte le superfici doppie a pochi cm che facevano
+strisce e macchie (strade e marciapiede della città, fasce del piazzale, pedana dei seggiolini, pista degli
+autoscontri, pavimento della stazione, prato sotto vialetti, lungomare e base della ruota, strisce nascoste nel
+vialetto), sabbia che scende sotto il mare alla riva, spigoli vivi oltre 30° sulle facce larghe. Ingresso dalla città abbellito (aiuole fiorite con palme al posto delle
+siepi, palme agli angoli del piazzale, niente fasce a righe, bordi fino al marciapiede, motivi di GIMP per terra e
+bordo; scelte consigliate da Claude, da confermare); lampioni della città tolti dalla strada e messi a terra. Porta del Lunapark nella Lobby: in fondo al vialetto il render
+dell'ingresso del parco al posto della siepe, stipite senza grana a puntini (`lunapark-door.js`). Giro dei seggiolini dimezzato: 90 s di corsa invece di 180
+(`rides.js`, `calcinculo.js`). Nel parco le regole del personaggio della Lobby (corsa, salto, abbassarsi, vista dagli
+occhi, passi; `main.js`, `worker.js`); tolto lo sfarfallio dei marciapiedi visti dall'alto (terra di `scenery.js` era 1 cm
+sopra il marciapiede). Lobby, sala giochi: stipiti della Zona e del Lunapark senza puntini (i pezzi di muro finiscono 2 cm prima del vano e i
+fianchi dei muri hanno un colore unito, `lobby3d.js`). Parco: il mare si sente pieno su spiaggia e lungomare (entro
+30 m dall'acqua) e cala in fretta verso l'interno (`suoni.js`). Luci del parco accese davvero (`luci.js`: pozze di luce, aloni, 6 luci vere vicine) e sole più basso; giochi di luce
+sulle giostre (6 programmi a rotazione, aloni sui LED, `rides.js`). Palazzi della
+prima fila con facciate vere verso il parco (balconi, persiane, finestre aperte, stanze accese e
+spente; `blender/palazzi_facciate.py`), nomi sui tabelloni delle attrazioni (`blender/insegne_attrazioni.py`), mare
+più basso; materiali controllati: emettono luce solo le luci vere. **Autoscontri nel gioco** (tappa 5, `public/lunapark/autoscontri.js`, `main.js`, `worker.js`): gettone, cancelletti,
+guida con la fisica dello studio un po' più veloce, urti, punti, classifica e premio, suoni ed effetti. Provati
+nell'anteprima da soli e con un amico finto; da provare in due nell'app. Studio in `blender/autoscontri_studio.py`. Suoni del parco (CC0 da OpenGameArt, `public/lunapark/suoni/`, `suoni.js`): mare
+sulla riva, vento, gabbiani sopra il mare, ognuno alla sua sorgente; la canzoncina tolta, al suo posto tre musiche CC0 a rotazione con pause, basse, dalle giostre
+(da ascoltare); mancano catena
+delle montagne russe, ruota, autoscontri e gente. Provato
+nell'anteprima; da guardare in Blender.
+**Lunapark, ritocchi del 29 novembre sera** (non in un commit; `docs/lunapark.md`): aiuole dell'ingresso con texture
+CC0 di Poly Haven (pacciame e granito) al posto dei motivi di GIMP; vialetto che finisce sulla linea dell'arco e
+vialetti dritti fino ai cancelletti di calcinculo e autoscontri; autoscontri al doppio della velocità, macchinine +30%
+tutte sul lato dell'ingresso, volante che gira attorno al piantone, avviso «Giro in corso · si sale tra …»; mare molto
+più basso; nel parco anche colpo, parata e testa che segue lo sguardo, vista da fuori che guarda in alto; tolta la
+riga dei comandi. Prove leggere passate, parco caricato nell'anteprima senza errori; da provare giocando (guida più
+veloce, colpi tra amici, vista in alto). Su staging (commit 0a80dc3). Dopo, non in un commit: **suoni delle montagne
+russe** sintetici (rombo, catena, pinze, freni, barre; `montagne.js`), provati con un contesto audio finto e un treno
+in corsa; da ascoltare. Tasto «Vista» spostato in basso a destra, sopra i tasti tondi (in alto lo coprivano i tasti
+di Telegram). **Giostre vuote** (scelta del proprietario): calcinculo e autoscontri fermi senza nessuno, partono 15 s
+dopo che sale il primo (`dep` nella posa); ruota e montagne russe girano sempre (il treno vuoto parte a orario fisso,
+30 s in stazione). Provato nell'anteprima: calcinculo seduto da solo (parte dopo 15 s, si ferma al punto di partenza),
+autoscontri (corrente dopo 15 s, giro di 3 minuti), treno vuoto che parte da solo; da provare in due.
+**Lunapark, tappa 6: chioschi e giochi a premio** (`docs/lunapark.md`, «Nel gioco (tappa 6)»): quattro chioschi a
+1 BTN (zucchero filato, gelato, crêpe e waffle, granita e bibita) e quattro giochi a 1 gettone (tiro a segno, pesca
+delle paperelle, lancio degli anelli, pugno forte con 3 tiri). Autoscontri: macchinine libere che si muovono negli urti
+con la quantità di moto esatta, accelerazione da motore elettrico. Arrivo nel parco tra le aiuole fiorite vicino
+all'arco. Provati nell'anteprima uno per uno; da provare nell'app (pagamenti veri in BTN e gettoni, in due al tiro a
+segno e agli autoscontri). Su staging (commit 788cd07). Dopo, non in un commit: **suoni della ruota panoramica**
+(motore, ingranaggi, gomme, cigolio delle cabine, guide, cancelletti; `ruota.js`), provati con un contesto audio
+finto; da ascoltare. Su staging (commit ef92871). Poi i **suoni del calcinculo** (motore, aria, catene, campanello,
+freni, colpi; `calcinculo.js`), provati con un contesto audio finto; da ascoltare. Su staging (commit 58bc9e7). Poi
+altri **suoni degli autoscontri** (rete, motori degli altri, stridio, urti tra gli altri; `autoscontri.js`), provati
+con un contesto audio finto; da ascoltare. Su staging (commit 9213fd3). Poi altri **suoni delle montagne russe**
+(campanello di stazione, ruote motrici, piloni, vento per chi è seduto; `montagne.js`), provati con un contesto audio
+finto su una corsa intera; da ascoltare. Poi il **mixer del parco** (bus unico con compressore e limitatore, distanza
+come nella realtà, livelli regolati su una registrazione vera) e il **brusio della gente**: misurato nell'anteprima, da
+ascoltare nell'app. Su staging (commit e7744b1). Poi i **suoni attorno ai giochi a premio** (ambiente delle bancarelle,
+musichette da imbonitore, gettone nella gettoniera, campana del premio; `bancarelle.js`), misurati e provati con un
+contesto audio finto; da ascoltare.
+**Lunapark, il corpo sulle giostre** (non in un commit, `public/lunapark/corpo.js`, `ruota.js`, `calcinculo.js`):
+la vista segue la cabina e il seggiolino quando si inclinano, la testa sente le spinte. Provato nell'anteprima.
+**Montagne russe, finale con l'elica** (disegno del proprietario): dopo il cavatappi seconda salita a catena fino a
+20 m ed elica di 3 giri e mezzo nell'angolo a sud-est, pinze sull'ultimo tratto, arrivo dolce in stazione. Corsa di
+75 s. Provato nell'anteprima.
+**Lunapark, recinti, vialetti e panchine** (non in un commit, `blender/lunapark.blend` e i due GLB, `main.js`,
+`blender/esporta_lunapark.py`): pavimento dei viali in un pezzo solo a griglia pulita, panchine nelle piazzole,
+ringhiere come il lungomare attorno alle giostre (il bordo basso lungo i vialetti è stato tolto: il prato si cammina),
+vialetto fino all'ingresso delle montagne russe, ringhiere che non si attraversano,
+cancelletti del calcinculo più facili. Provato nell'anteprima; da guardare in Blender e nell'app
+(`docs/lunapark.md`, «Recinti, vialetti e panchine»).
+**Lunapark, tappa 4: montagne russe usabili** (non in un commit, `public/lunapark/montagne.js` e
+`montagne-fisica.js`, `worker.js` per l'ora di partenza `dep`): gettone, banchina, 8 posti, partenza condivisa 15 s
+dopo il primo, barre, fisica vera (energia, attrito, aria, catena, freni), testa che sente le forze, treno vuoto fermo
+in stazione. Provato nell'anteprima; da provare nell'app in due. **Tracciato rifatto per forze vere**, con un secondo
+giro della morte e un cavatappi (scelte del proprietario): massimo 4,1 g, corsa di 66 s (`docs/lunapark.md`,
+«Montagne russe»; strumenti in `blender/montagne_*.mjs` e `blender/costruisci_montagne.py`).
+**Lunapark, tappa 3: calcinculo usabile** (non in un commit, `public/lunapark/calcinculo.js`, palo della coda rifatto
+in `blender/lunapark.blend`): gettone, seggiolino, giro con l'orologio, fisica vera dei seggiolini, slancio e spinta,
+coda col premio (in due o più); vista a 360° da seduti, mouse agganciato alla vista (Esc). Provato nell'anteprima;
+da provare nell'app (in due: spinte e premio).
+**Lunapark, ritocchi** (su staging, commit 1e16845): mare fino all'orizzonte, montagne con i paesi, terra sotto tutto, vetro
+delle cabine senza alone, sedili a guscio nelle cabine (`scenery.js`, `blender/lunapark.blend` riesportato).
+**Lunapark, tappa 2: ruota panoramica usabile** (su staging, commit 951b9f9, `public/lunapark/ruota.js`): gettone, cancelletti,
+pedana, cabina con 8 posti, alzarsi e camminare (la cabina dondola), vista dagli occhi o da fuori, a fine giro si scende
+sulla pedana. Provata nell'anteprima; da provare nell'app (gettone vero, in due nella stessa cabina).
+**Lunapark nel gioco, tappa 1** (su staging, commit a888dd5, `public/lunapark/`): in fondo al vialetto la Lobby si spegne e si
+entra nel parco di sera; si cammina, le giostre girano da sole, luci e brezza, gli amici si vedono; «Esci» riaccende la
+Lobby. Scelte del proprietario: tutte e quattro le giostre usabili (tappe 2-5), amici da subito, lontano semplice.
+Provato nell'anteprima della pagina da sola; da provare nell'app (entrata e uscita, amici, telefono: 6 MB da
+scaricare e quanto scalda). Scelte e tappe in `docs/lunapark.md` («Il Lunapark nel gioco»).
+Regola del proprietario per il codice: **fisica accurata** e **brezza marina**. Niente ancora nel gioco: da fare
+l'esportazione (alleggerita: oltre un milione di triangoli) e il codice (porte, vialetto, giostre, giochi).
+Nel .blend restano il banco della macchinina e le foto di riferimento (fuori dal parco, da non esportare).
 
 **Macchinetta caffè e snack della Lobby 3D** (`docs/macchinetta.md`): nella 1.0.71, nell'atrio a destra della
 porta del cinema (grafite con linee arancio, suoni, prodotto in mano visto anche dagli altri). Da guardare nell'app,

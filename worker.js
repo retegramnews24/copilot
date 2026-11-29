@@ -794,7 +794,7 @@ export class Room extends DurableObject {
       }
       if (b.type === 'pinball-score' && a.inClub && !a.closed) {
         const table = b.table === 'gt' ? 'gt' : 'gp';
-        // record personale battuto: 1 BTN (club-wallet.js); il primo punteggio fissa il record
+        // record personale battuto: il premio in gettoni nel vassoio (club-wallet.js); il primo punteggio fissa il record
         let won = 0;
         const better = await this.ctx.blockConcurrencyWhile(() =>
           recordPinball(this.ctx, a, b.score, table, async score => {
@@ -822,16 +822,36 @@ export class Room extends DurableObject {
         return;
       }
       if (
-        ['wallet-change', 'wallet-pay', 'wallet-play', 'wallet-league', 'wallet-record'].includes(b.type) &&
+        [
+          'wallet-change',
+          'wallet-pay',
+          'wallet-play',
+          'wallet-league',
+          'wallet-record',
+          'wallet-slot',
+          'wallet-take'
+        ].includes(b.type) &&
         a.inClub &&
         !a.closed
       ) {
         const w = await this.ctx.blockConcurrencyWhile(() => useWallet(this.ctx, a, b));
         ack();
+        // slot (docs/slot.md): il giro torna con i rulli; se il jackpot è cambiato lo vedono tutti
+        const slot = b.type === 'wallet-slot' && w?.ok && w.slot?.ref === b.ref ? w.slot : null;
         if (w)
           ws.send(
-            JSON.stringify(walletMessage(w, { ok: w.ok, ...(Number.isInteger(b.ref) ? { ref: b.ref } : {}) }))
+            JSON.stringify(
+              walletMessage(w, {
+                ok: w.ok,
+                ...(Number.isInteger(b.ref) ? { ref: b.ref } : {}),
+                ...(slot ? { slot } : {})
+              })
+            )
           );
+        if (slot && !w.again && (slot.btn || slot.jackpot !== this.lastJackpot)) {
+          this.lastJackpot = slot.jackpot;
+          await this.lobbyHub.lobbyBroadcast();
+        }
         return;
       }
       if (b.type !== 'presence') return;
@@ -890,6 +910,125 @@ export class Room extends DurableObject {
                     yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0
                   }
                 : {}),
+              // nel Lunapark (public/lunapark/): posizione nel parco, che è più grande del club
+              ...(pose.station === 'lunapark' && Number.isFinite(pose.x) && Number.isFinite(pose.z)
+                ? {
+                    x: Math.round(Math.max(-200, Math.min(200, pose.x)) * 20) / 20,
+                    z: Math.round(Math.max(-200, Math.min(200, pose.z)) * 20) / 20,
+                    yaw: Number.isFinite(pose.yaw) ? Math.round(pose.yaw * 20) / 20 : 0,
+                    // come nella Lobby: abbassato, salti fatti (contatore), testa, parata, colpi dati e a chi
+                    ...(pose.crouch ? { crouch: 1 } : {}),
+                    ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
+                    ...(Number.isFinite(pose.look) && pose.look !== 0
+                      ? { look: Math.round(Math.max(-0.9, Math.min(0.9, pose.look)) * 20) / 20 }
+                      : {}),
+                    ...(pose.guard ? { guard: 1 } : {}),
+                    ...(Number.isInteger(pose.punch) && pose.punch > 0 ? { punch: pose.punch % 1e9 } : {}),
+                    ...(pose.hit &&
+                    typeof pose.hit.id === 'string' &&
+                    /^[\w:-]{1,64}$/.test(pose.hit.id) &&
+                    Number.isInteger(pose.hit.n)
+                      ? { hit: { id: pose.hit.id, n: pose.hit.n % 1e9, blocked: pose.hit.blocked === true } }
+                      : {}),
+                    // chioschi del cibo: al banco (e quando è pronto) o il cibo in mano coi morsi rimasti
+                    ...(typeof pose.banco === 'string' &&
+                    /^[a-z]{1,16}$/.test(pose.banco) &&
+                    Number.isInteger(pose.pronto) &&
+                    pose.pronto > 0 &&
+                    pose.pronto < 1e14
+                      ? { banco: pose.banco, pronto: pose.pronto }
+                      : {}),
+                    ...(typeof pose.cibo === 'string' && /^[a-z]{1,16}$/.test(pose.cibo)
+                      ? {
+                          cibo: pose.cibo,
+                          morsi:
+                            Number.isInteger(pose.morsi) && pose.morsi >= 0 && pose.morsi < 20
+                              ? pose.morsi
+                              : 0
+                        }
+                      : {}),
+                    // pugno forte: quando è sceso il pallone, quando è partito il colpo e la velocità del pugno
+                    ...(Number.isInteger(pose.pgs) && pose.pgs > 0 && pose.pgs < 1e14
+                      ? { pgs: pose.pgs }
+                      : {}),
+                    ...(Number.isInteger(pose.pgc) && pose.pgc > 0 && pose.pgc < 1e14
+                      ? { pgc: pose.pgc }
+                      : {}),
+                    ...(Number.isFinite(pose.pgv) && pose.pgv > 0 && pose.pgv < 20
+                      ? { pgv: Math.round(pose.pgv * 100) / 100 }
+                      : {}),
+                    // gusti del gelato (due cifre) e le volte che è venuto il freddo alla testa (contatore)
+                    ...(typeof pose.gusto === 'string' && /^[0-9]{1,3}$/.test(pose.gusto)
+                      ? { gusto: pose.gusto }
+                      : {}),
+                    ...(Number.isInteger(pose.brr) && pose.brr > 0 ? { brr: pose.brr % 1e9 } : {}),
+                    // su una giostra: quale (ride), in che cabina (cab, -1 = pagato e in fila), dove dentro la
+                    // cabina (cx, cz) e su che posto (seat, -1 = in piedi)
+                    ...(typeof pose.ride === 'string' && /^[a-z]{1,16}$/.test(pose.ride)
+                      ? {
+                          ride: pose.ride,
+                          cab: Number.isInteger(pose.cab) && pose.cab >= -1 && pose.cab < 64 ? pose.cab : -1,
+                          cx: Number.isFinite(pose.cx)
+                            ? Math.round(Math.max(-5, Math.min(5, pose.cx)) * 50) / 50
+                            : 0,
+                          cz: Number.isFinite(pose.cz)
+                            ? Math.round(Math.max(-5, Math.min(5, pose.cz)) * 50) / 50
+                            : 0,
+                          seat:
+                            Number.isInteger(pose.seat) && pose.seat >= -1 && pose.seat < 32 ? pose.seat : -1,
+                          // calcinculo: spinte date (contatore sp, al seggiolino spT) e la coda presa nel giro cd
+                          ...(Number.isInteger(pose.sp) && pose.sp > 0 ? { sp: pose.sp % 1e9 } : {}),
+                          ...(Number.isInteger(pose.spT) && pose.spT >= 0 && pose.spT < 32
+                            ? { spT: pose.spT }
+                            : {}),
+                          ...(Number.isInteger(pose.cd) && pose.cd > 0 ? { cd: pose.cd } : {}),
+                          // autoscontri: direzione e velocità della macchinina (per portarla avanti tra una posa
+                          // e l'altra) e i punti del giro
+                          ...(Number.isFinite(pose.cy) ? { cy: Math.round(pose.cy * 100) / 100 } : {}),
+                          ...(Number.isFinite(pose.vx)
+                            ? { vx: Math.round(Math.max(-8, Math.min(8, pose.vx)) * 20) / 20 }
+                            : {}),
+                          ...(Number.isFinite(pose.vz)
+                            ? { vz: Math.round(Math.max(-8, Math.min(8, pose.vz)) * 20) / 20 }
+                            : {}),
+                          ...(Number.isInteger(pose.pt) && pose.pt >= 0 && pose.pt < 1e5
+                            ? { pt: pose.pt }
+                            : {}),
+                          // macchinine libere spinte negli urti, calcolate da chi le ha toccate per ultimo:
+                          // [numero, x, z, direzione, vx, vz, giro, ora in cui le ha prese]
+                          ...(Array.isArray(pose.lib) &&
+                          pose.lib.length <= 8 &&
+                          pose.lib.every(
+                            e =>
+                              Array.isArray(e) &&
+                              e.length === 8 &&
+                              Number.isInteger(e[0]) &&
+                              e[0] >= 0 &&
+                              e[0] < 8 &&
+                              e.every(v => Number.isFinite(v) && Math.abs(v) < 1e14)
+                          )
+                            ? { lib: pose.lib.map(e => e.map(v => Math.round(v * 100) / 100)) }
+                            : {}),
+                          // tiro a segno: partita (ora d'inizio), tappi sparati e mira dell'ultimo [yaw, pitch]
+                          ...(Number.isInteger(pose.tg) && pose.tg > 0 && pose.tg < 1e14
+                            ? { tg: pose.tg }
+                            : {}),
+                          ...(Number.isInteger(pose.ts) && pose.ts >= 0 && pose.ts < 100
+                            ? { ts: pose.ts }
+                            : {}),
+                          ...(Array.isArray(pose.ta) &&
+                          pose.ta.length === 2 &&
+                          pose.ta.every(v => Number.isFinite(v) && Math.abs(v) < 2)
+                            ? { ta: pose.ta.map(v => Math.round(v * 1000) / 1000) }
+                            : {}),
+                          // montagne russe: l'ora della partenza del treno (ms), la più vecchia vince
+                          ...(Number.isInteger(pose.dep) && pose.dep > 0 && pose.dep < 1e14
+                            ? { dep: pose.dep }
+                            : {})
+                        }
+                      : {})
+                  }
+                : {}),
               // seduti: altezza del posto e dove guarda la testa
               ...(pose.station === 'seat'
                 ? {
@@ -935,6 +1074,8 @@ export class Room extends DurableObject {
                     ...(Number.isInteger(pose.punch) && pose.punch > 0 ? { punch: pose.punch % 1e9 } : {}),
                     // salti fatti (contatore): chi guarda fa saltare il personaggio a ogni numero nuovo
                     ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
+                    // gettone messo nella gettoniera della Zona (contatore, c'è finché la porta è aperta per lui)
+                    ...(Number.isInteger(pose.zc) && pose.zc > 0 ? { zc: pose.zc % 1e9 } : {}),
                     ...(pose.hit &&
                     typeof pose.hit.id === 'string' &&
                     /^[\w:-]{1,64}$/.test(pose.hit.id) &&

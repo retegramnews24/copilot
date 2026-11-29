@@ -6,19 +6,19 @@ import {campaignInfo} from './golf/courses.js?v=d38be2cad9';
 import {readAppearance} from './appearance.js?v=784dba932c';
 import './avatar-figure.js?v=723b251202';
 import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=090a6bea86';
-import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=af1bf21f7d';
+import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=4614cc3253';
 import {installSwipe} from './swipe.js?v=1e6e396f97';
 import {initWindowMode} from './window-mode.js?v=4861da0434';
 import {pref,setPref,read,save} from './prefs.js?v=bd123656a4';
 import {events,trace,initDebugLog} from './debug-log.js?v=16c37bf5dd';
-import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-info.js?v=637e9e8793';
-import {renderMyGames,myTables,timeLeft} from './my-games.js?v=d184c87cf4';
+import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-info.js?v=73bc3b30d6';
+import {renderMyGames,myTables,timeLeft} from './my-games.js?v=1a702a0cd5';
 import {pieceNames,pieceSvg,position,checkerSvg,unoNames,unoSymbols,unoCard} from './pieces.js?v=fa35e21be7';
 import {initThemes} from './themes.js?v=b6682dff0c';
 import {initSettings} from './settings.js?v=bd073eae55';
 import {createLobbyLink} from './lobby-link.js?v=b3dd5d3e2f';
 import {initGamesFilter} from './games-filter.js?v=3118189233';
-import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=e0418faadc';
+import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=f16feaa641';
 import {createCinemaLobby} from './cinema-lobby.js?v=45a50014c0';
 import {makeAvatar} from './avatar.js?v=7a059821b4';
 import {createChat} from './chat.js?v=f139a08339';
@@ -30,7 +30,7 @@ import {createChessBoard} from './chess-board.js?v=f92d78d981';
 import {createMotoLink} from './moto-link.js?v=7ca29f05f4';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
 import {createGolfLink} from './golf-link.js?v=3f3958e0a2';
-import {createArcadeLink} from './arcade-link.js?v=9f3421a316';
+import {createArcadeLink} from './arcade-link.js?v=a687c2365c';
 import {createF1Link} from './f1-link.js?v=b8d752024d';
 import {createBiliardoLink} from './biliardo-link.js?v=2b2c975586';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
@@ -41,7 +41,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.0.75',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.0.76',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Cinema rooms, socket and iframe (see cinema-lobby.js). Dependencies are wrapped: some are defined further down.
 const cinema=createCinemaLobby({projectionChanged:()=>lobby3d?.syncProjection(),tg,token:()=>sessionToken,readAppearance,safeInsets,enterFullscreen:()=>enterFullscreen(),leaveRoom:()=>leaveRoom(),selectPage:page=>selectPage(page),renderNow:()=>renderNow()});
@@ -110,10 +110,10 @@ async function makeLobby3D(){
  }
 }
 async function buildLobby3D(){
- if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=e8301ced43');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
+ if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=664d2547cb');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
  if(lobbyWS?.readyState!==1)return false;
  lobbyWS.send(JSON.stringify({type:'club-radio',station}));return true;
-}),enterZone:()=>enterZone(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>walletState,walletSend:msg=>lobbyLink.send(msg,()=>false),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
+}),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>walletState,walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
  return lobby3d;
 }
 // Zona operativa (corridoio della sala giochi, public/lobby3d/corridor.js): in fondo la Lobby 3D si spegne davvero
@@ -144,6 +144,52 @@ async function leaveZone(){
  $('zona-overlay').hidden=true;lobby3dBack=Date.now();lobby3dIdle=0;sendPresence();clubAudio();
 }
 addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='zona-exit'&&e.source===$('zona-frame').contentWindow)leaveZone()});
+// Lunapark (docs/lunapark.md): in fondo al vialetto della sala giochi (public/lobby3d/lunapark-door.js) la Lobby si
+// spegne come per la Zona e il parco si apre nello stesso riquadro. La pagina manda la sua posizione (lunapark-pose,
+// che va nella presenza come quella della Lobby 3D) e riceve chi c'è (lunapark-peers); «Esci» (lunapark-exit) riaccende.
+let lunaOpen=false,lunaPose=null,lunaLook={},lunaPeers=0;
+function enterLunapark(){
+ const status=$('zona-status'),frame=$('zona-frame');
+ const p=lobby3d?.pose?.();if(p)lunaLook={shirt:p.shirt,shorts:p.shorts,accent:p.accent,hair:p.hair,skin:p.skin};
+ status.textContent='Spengo la Lobby…';status.hidden=false;frame.hidden=true;$('zona-overlay').hidden=false;
+ lobby3d?.destroy?.();lobby3d=null;lobby3dBack=Date.now();
+ lunaPose={station:'lunapark',x:0,z:130,yaw:Math.PI,...lunaLook};sendPresence();clubAudio();
+ status.textContent='Carico il Lunapark…';lunaOpen=true;frame.title='Lunapark';
+ frame.onload=()=>{if(lunaOpen){status.hidden=true;frame.hidden=false;frame.contentWindow?.postMessage({type:'lunapark-me',id:identity?.id,colors:lunaLook},location.origin)}};
+ frame.src='/lunapark/index.html';
+ clearInterval(lunaPeers);
+ lunaPeers=setInterval(()=>{if(lunaOpen)$('zona-frame').contentWindow?.postMessage({type:'lunapark-peers',gettoni:walletState?.gettoni|0,peers:(onlineUsers||[]).map(u=>({id:u.id,name:u.name,pose:u.clubPose}))},location.origin)},500);
+}
+async function leaveLunapark(){
+ if(!lunaOpen)return;lunaOpen=false;lunaPose=null;clearInterval(lunaPeers);
+ const status=$('zona-status'),frame=$('zona-frame');
+ frame.onload=null;frame.src='about:blank';frame.hidden=true;frame.title='Zona operativa';status.textContent='Riaccendo la Lobby…';status.hidden=false;
+ try{
+  await makeLobby3D();lobby3d.fromLunapark();
+  for(const t0=Date.now();!lobby3d.loading().ready&&Date.now()-t0<20000;)await new Promise(r=>setTimeout(r,200));
+  lobby3d.show();
+ }catch(e){err('Lobby 3D: '+e.message)}
+ $('zona-overlay').hidden=true;lobby3dBack=Date.now();lobby3dIdle=0;sendPresence();clubAudio();
+}
+addEventListener('message',e=>{
+ if(e.origin!==location.origin||!lunaOpen||e.source!==$('zona-frame').contentWindow)return;
+ if(e.data?.type==='lunapark-exit')leaveLunapark();
+ if(e.data?.type==='lunapark-pose'&&e.data.pose){lunaPose={...e.data.pose,station:'lunapark',...lunaLook};sendPresence()}
+ // gioco della coda del calcinculo: la vittoria va al server come per gli altri giochi (5 gettoni nel vassoio)
+ if(e.data?.type==='lunapark-win'&&COIN_GAMES.includes(String(e.data.game)))request('/api/record',{game:String(e.data.game),win:true}).then(setWallet).catch(()=>{});
+ // giostre: 1 gettone alla gettoniera (come i giochi a gettone della Lobby); la risposta dice se è passato
+ if(e.data?.type==='lunapark-pay'){
+  const game=String(e.data.game||''),ok=COIN_GAMES.includes(game)&&(walletState?.gettoni|0)>0;
+  if(ok){setWallet({...walletState,gettoni:walletState.gettoni-1});lobbyLink.send({type:'wallet-play',game},()=>false)}
+  e.source.postMessage({type:'lunapark-paid',id:e.data.id,ok,gettoni:walletState?.gettoni|0,why:ok?'':Number.isInteger(walletState?.btn)?INSERT_COIN:'Saldo in arrivo… riprova tra un attimo'},location.origin);
+ }
+ // chioschi del parco: 1 BTN il cibo (come le macchinette della Lobby, club-wallet.js FOOD_PRICE)
+ if(e.data?.type==='lunapark-buy'){
+  const m=String(e.data.m||''),ok=/^luna-[a-z]{1,16}$/.test(m)&&(walletState?.btn|0)>=1;
+  if(ok){setWallet({...walletState,btn:walletState.btn-1});lobbyLink.send({type:'wallet-pay',m},()=>false)}
+  e.source.postMessage({type:'lunapark-paid',id:e.data.id,ok,gettoni:walletState?.gettoni|0,why:ok?'':Number.isInteger(walletState?.btn)?'Ti serve 1 BTN: cambialo alla macchinetta nella Lobby':'Saldo in arrivo… riprova tra un attimo'},location.origin);
+ }
+});
 async function openLobby3D(){
  try{localStorage.setItem(LOBBY3D_KEY,'1')}catch{}
  const recent=Date.now()-errAt<10000?$('error').textContent:'';
@@ -192,6 +238,8 @@ history.replaceState(null,'',location.pathname);
 let errAt=0;
 function err(s){$('error').textContent=s;if(s){trace('ERROR',s);errAt=Date.now();if(lobby3d?.active)lobby3d.notice?.(s)}}
 async function joinLeague(){
+ // nella Lobby 3D il riquadro della Lega (lobby3d.leaguePrompt), che si iscrive da solo; fuori la domanda del telefono
+ if(lobby3d?.active&&lobby3d.leaguePrompt)return lobby3d.leaguePrompt();
  if(!confirm('Per giocare ai tavoli ci si iscrive alla Lega Giochi Binottoland: 1 BTN a settimana, pagato in anticipo, con rinnovo automatico ogni 7 giorni. Ti iscrivi?'))return false;
  try{setWallet(await request('/api/league',{}));return true}catch(e){err(e.message);return false}
 }
@@ -819,7 +867,7 @@ async function startSession(){
 // dopo un errore il tavolo si ricarica; se anche questo fallisce lo si dice (prima restava com'era, senza avvisi)
 function staleTable(e){trace('ERROR','Stato del tavolo non aggiornato: '+e.message);err('Tavolo non aggiornato: controlla la connessione, riprovo da solo.')}
 function sendPresence(away=document.hidden||tgAway){
- if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:lobby3d?.pose()??null,room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||room,away}));
+ if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:lobby3d?.pose()??lunaPose??null,room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||room,away}));
 }
 
 function renderSpectators(){

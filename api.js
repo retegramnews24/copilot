@@ -171,7 +171,7 @@ async function route(req, env) {
   if (req.headers.get('Origin') && req.headers.get('Origin') !== u.origin)
     return json({ error: 'Origine non consentita.' }, 403);
   if (u.pathname === '/api/health')
-    return json({ ok: true, version: '1.0.75', env: env.APP_ENV || 'production' });
+    return json({ ok: true, version: '1.0.76', env: env.APP_ENV || 'production' });
 
   if (u.pathname === '/api/session' && req.method === 'POST') return login(req, env);
   const groupMedia = /^\/api\/cinema\/(?:group|inbox)\/media\//.test(u.pathname);
@@ -302,7 +302,7 @@ async function route(req, env) {
         headers: { 'X-Checkmate-User': JSON.stringify(user) }
       })
     );
-  // record personale di un gioco da soli: {game, score} (1 BTN se batte il record, docs/gettoni.md)
+  // record personale di un gioco da soli: {game, score} (premio in gettoni se batte il record, docs/gettoni.md)
   if (req.method === 'POST' && u.pathname === '/api/record') {
     const raw = await req.text();
     if (raw.length > 512) return json({ error: MSG.tooBig }, 413);

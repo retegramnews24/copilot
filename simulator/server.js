@@ -1,7 +1,8 @@
 import { initial, act, advance, nextAlarm, view } from './engine.js';
 import { collectNotices } from './notify.js';
 import { lobbySummary } from './summary.js';
-import { failure, userOf, json } from '../worker-shared.js';
+import { collectPrizes } from './prizes.js';
+import { failure, userOf, json, lobbyHub, internalHeaders } from '../worker-shared.js';
 import { MSG } from '../public/messages.js';
 // The existing Room namespace routes one dedicated object here. No changes to game-table storage.
 export class SimulatorLeague {
@@ -21,6 +22,22 @@ export class SimulatorLeague {
         body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
         signal: AbortSignal.timeout(5000)
       }).catch(() => null);
+  }
+  // premi in gettoni (gare vinte, campionato) alla Lobby, che li mette nel vassoio della macchinetta del cambio
+  async sendPrizes(prizes) {
+    if (!prizes.length || !this.env.ROOMS) return;
+    const headers = await internalHeaders(this.env);
+    for (const result of prizes)
+      try {
+        const res = await lobbyHub(this.env).fetch('https://internal/lobby/result', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(result)
+        });
+        if (!res.ok) console.error('Simulator: premio non registrato dalla Lobby', result.key, res.status);
+      } catch (e) {
+        console.error('Simulator: premio non inviato', result.key, e);
+      }
   }
   async load(tx, now) {
     const count = await tx.get('simulator:parts');
@@ -66,7 +83,8 @@ export class SimulatorLeague {
         body = JSON.parse(raw);
         if (!body || typeof body !== 'object') throw Error(MSG.unreadable);
       }
-      let notices = [];
+      let notices = [],
+        prizes = [];
       const response = await this.ctx.storage.transaction(async tx => {
         const now = Date.now(),
           s = await this.load(tx, now),
@@ -85,27 +103,32 @@ export class SimulatorLeague {
           if (body.action !== 'presence') s.revision++;
         }
         notices = collectNotices(s, now);
+        prizes = collectPrizes(s);
         // A request that changed nothing (a plain read) writes nothing: Durable Object writes are billed per row.
         const after = JSON.stringify(s);
         if (after !== before) await this.save(tx, s, now, after);
         return json(view(s, u, now));
       });
       if (notices.length) this.ctx.waitUntil?.(this.notify(notices));
+      await this.sendPrizes(prizes);
       return response;
     } catch (e) {
       return failure(e, 400, 'simulator');
     }
   }
   async alarm() {
-    let notices = [];
+    let notices = [],
+      prizes = [];
     await this.ctx.storage.transaction(async tx => {
       const now = Date.now(),
         s = await this.load(tx, now);
       advance(s, now);
       s.revision++;
       notices = collectNotices(s, now);
+      prizes = collectPrizes(s);
       await this.save(tx, s, now);
     });
+    await this.sendPrizes(prizes);
     await this.notify(notices);
   }
 }

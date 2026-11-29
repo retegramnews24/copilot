@@ -8,7 +8,17 @@
 - **50 BTN a testa:** a ognuno si danno 50 BTN da usare (erano 100, abbassati il 28 novembre 2026).
 - **Gettoni:** servono per gli arcade, il biliardo e i vari cabinati a gettone (coin-op), non per il cibo.
   Sono **d'ottone, con il foro in mezzo e la scanalatura** ad anello sulle due facce, come i gettoni di una volta.
-- **Cambio:** **1 BTN = 5 gettoni**.
+- **Cambio:** **1 BTN = 5 gettoni**, e anche **indietro**: la macchinetta riconverte i gettoni in BTN allo stesso
+  cambio, **5 gettoni = 1 BTN** (scelte del proprietario, 28 novembre 2026). Il **tasto «↔» sta sulla macchinetta**
+  (sulla piastra della moneta, sotto la freccia: `tasto_cambio` nel modello) e gira i tasti, che diventano azzurri
+  «5 · 25 · 50 gettoni → 1 · 5 · 10 BTN» (messaggio `wallet-change` con `back: true`).
+- **Stessa fessura, stessa bocca:** BTN e gettoni si mettono dalla **stessa fessura** e quello che esce (gettoni, o
+  BTN col cambio indietro) cade dalla **stessa bocca nella vaschetta**.
+- **Vassoi:** quello che esce dalla macchinetta e le vincite delle slot **restano nel vassoio** di quella macchina,
+  **solo per te**, e si accumulano; **ci restano anche se esci** dal circolo. Si prendono con un **tocco sul vassoio
+  o «Prendi · N gettoni» (P)** e vanno nel saldo (messaggio `wallet-take`, `m` coin o slot-rossa/oro/nera). Per
+  giocare o cambiare si usa il saldo: quello che sta nel vassoio va preso prima. Sul server: `vassoio` nel
+  portafoglio; ognuno vede nei vassoi solo le sue monete.
 - **Ordine dei lavori:** prima l'economia (i BTN a tutti e il cambio nella macchinetta); i prezzi dei giochi in
   gettoni si decidono dopo.
 
@@ -17,18 +27,29 @@
 - **Soldi iniziali: 50 BTN** a testa (prima 100).
 - **Si pagano 1 gettone a partita:** cabinati della sala giochi (Pong, Moto Trial, Acquedotto!, Lunar Lander, Number
   Connect, F1 on paper!, Golf, Giulio e Binotto Simulator, Ruggine 89), i due flipper, biliardo, calcio balilla e la
-  Zona Operativa (**1 gettone a ogni entrata** dalla porta blindata, poi si gioca quanto si vuole). Finita la
+  Zona Operativa (**1 gettone a ogni entrata**, nella gettoniera sulla porta blindata (come quelle dei cabinati), che si
+  apre solo col gettone; gli amici che passano con te entrano gratis; poi si gioca quanto si vuole). Finita la
   partita, per rigiocare si paga di nuovo. Nelle partite in più **ognuno mette il suo gettone**.
 - **Senza gettoni non si gioca:** il gioco dice «INSERT COIN · servono gettoni» e manda alla macchinetta dei gettoni.
   Guardare resta gratis.
-- **Premi: chi vince prende sempre 1 BTN**, da solo o in più, contro persone o contro bot e IA: arcade, biliardo,
+- **Premi: chi vince prende sempre 5 gettoni**, che **cadono nel vassoio della macchinetta del cambio**, solo per lui:
+  si prendono lì («Prendi») e si possono cambiare in BTN (scelta del proprietario, 28 novembre 2026; prima era 1 BTN
+  nel saldo). **In BTN paga solo il jackpot delle slot.** Vale da soli o in più, contro persone o contro bot e IA:
+  arcade, biliardo,
   calcio balilla, flipper, Zona Operativa e tavoli. **Nessun tetto** ai premi.
+- **Chi vince, gioco per gioco** (scelte del proprietario, 28 novembre 2026): **Pong online** chi vince la partita
+  (sempre contro una persona); **Zona Operativa** ogni persona della squadra che vince (i bot no, in pareggio
+  niente); **Moto Trial** solo nelle corse multiplayer: su ogni circuito punti in ordine d'arrivo (10, 8, 6, 5, 4,
+  3, 2, 1), quando il primo pilota finisce il 10° circuito vince chi ha più punti (a parità più primi posti, poi
+  più secondi…), servono almeno due piloti in classifica; **Binotto Simulator** 5 gettoni al proprietario della
+  scuderia che vince ogni gara, e a fine campionato 5 a quello del campione piloti e 5 a quello della scuderia campione
+  costruttori (stessa scuderia: 10); **Giulio Simulator** niente premio (si paga il gettone, si guida tranquilli).
 - **Vincere nei giochi da soli** (flipper, Acquedotto!, Lunar Lander, Number Connect, Moto Trial…): battere il
   **proprio record personale** in quel gioco.
 - **Cinema: sempre gratis.**
 - **Sala tavoli: Lega Giochi Binottoland.** Per giocare ai tavoli ci si iscrive alla Lega: **1 BTN a settimana**,
   pagato in anticipo, **rinnovo automatico ogni 7 giorni**, poi tutti i giochi della sala tavoli senza limiti (le
-  vittorie danno lo stesso 1 BTN). Al rinnovo, **se non hai 1 BTN, una settimana di credito** (il saldo va a -1 e lo
+  vittorie danno lo stesso premio, 5 gettoni). Al rinnovo, **se non hai 1 BTN, una settimana di credito** (il saldo va a -1 e lo
   paghi col prossimo BTN che arriva); alla settimana dopo, se sei ancora sotto, l'iscrizione si sospende.
 
 ## La macchinetta cambia-gettoni
@@ -96,16 +117,26 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
 - **Gettoni all'avvio** (`payGame` in `lobby3d.js`, `wallet-play` in `club-wallet.js`): nella Lobby 3D si paga 1
   gettone aprendo un cabinato, il biliardo, una partita al flipper, accendendo Pong sul monitor, sedendosi al calcio
   balilla (e a ogni «di nuovo» a fine partita) e a ogni entrata nella Zona Operativa. Senza gettoni: «INSERT COIN ·
-  servono gettoni» e il gioco non parte (dalla Zona si torna indietro). Ogni partita pagata lascia un biglietto per
+  servono gettoni» e il gioco non parte (alla Zona la porta resta chiusa). Ogni partita pagata lascia un biglietto per
   quel gioco (al massimo 5), che serve al premio del record.
-- **Premi dal server:** `/lobby/result` (tavoli, biliardo, F1 on paper!, Golf) dà 1 BTN a ogni vincitore che non è un
+- **Premi dal server** (5 gettoni nel vassoio `coin`, `PRIZE_GETTONI` e `prize` in `club-wallet.js`):
+  `/lobby/result` (tavoli, biliardo, F1 on paper!, Golf) dà il premio a ogni vincitore che non è un
   bot, una volta sola per risultato; il calcio balilla a chi è seduto dalla parte che vince (`balilla-hub.js`); il
   flipper al record personale battuto (punteggio già controllato dal server, `club-pinball.js`); Number Connect al
-  record personale (partita rifatta dal server).
+  record personale (partita rifatta dal server). Sempre con `/lobby/result`: Pong online (`pong-server.js`,
+  `sendResult` a fine partita), Zona Operativa (`zona-server.js`, `finish`), Moto Trial (`moto-trial-server.js`,
+  `arrive` e `standings`: punti nello stato della corsa, che il gioco fa vedere nella riga «Corsa N · … punti · 2°» e a
+  fine serie), Binotto Simulator (`simulator/prizes.js`, `collectPrizes`: segna gare e campionati già premiati in
+  `s.prized`, la prima volta non premia le gare vecchie; `mode: 'simulator'`, quindi niente avviso 🏆 e niente
+  classifica della Lobby, il Simulator ha già i suoi).
+- **Iscrizione alla Lega nella Lobby 3D:** appena entri nella sala tavoli senza Lega compare il riquadro «Lega Giochi
+  Binottoland» con «Iscriviti · 1 BTN» e «Non ora» (senza BTN dice di cambiare i gettoni); ricompare a ogni entrata.
+  Lo stesso riquadro lo usa l'app quando un tavolo risponde «serve la Lega» (`leaguePrompt` in `lobby3d.js`,
+  `league` in `app.js`); fuori dalla 3D resta la domanda del telefono.
 - **Record e vittorie dai giochi da soli** (messaggio `arcade:record` dal gioco → `/api/record`, serve il biglietto
   della partita pagata): Acquedotto! (livello finito più alto), Lunar Lander 3D (somma dei migliori atterraggi),
   Ruggine 89 (gara vinta), Pong contro il computer (partita vinta). Il primo punteggio fissa il record, poi ogni record
-  battuto vale 1 BTN.
+  battuto vince il premio.
 - **Lega Giochi** (`/api/league`, `/lobby/league`): creare un tavolo o sedersi a un tavolo della sala tavoli senza
   Lega risponde 402; l'app chiede «Ti iscrivi?» (1 BTN, rinnovo automatico ogni 7 giorni) e riprova. Il rinnovo
   si fa quando il portafoglio si legge (`renewLeague`). Le prove dei tavoli iscrivono prima i giocatori finti.
@@ -119,13 +150,15 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
 - **Ritorno dai giochi:** uscendo da un gioco aperto dalla 3D si torna subito nella 3D, senza vedere la Lobby classica
   per un paio di secondi.
 - La pagina Giochi della Lobby classica verrà abbandonata e tolta più avanti (nota del proprietario).
-- Quando arriva un premio, nella Lobby 3D compare «+1 BTN». Il saldo si aggiorna a ogni giro di presenza (25 s).
+- Quando arriva un premio, nella Lobby 3D compare «+5 gettoni · … · ritirali alla macchinetta del cambio».
+- Col saldo sotto zero (credito della Lega) si possono giocare i gettoni e cambiarli in BTN: è il modo di pagare il
+  debito, ora che i premi sono gettoni. Il saldo si aggiorna a ogni giro di presenza (25 s).
 
 ## Da fare
 
 - Provare nell'app di prova con due giocatori.
-- Premi ancora da collegare: Pong online, Moto Trial, Zona Operativa (squadra che vince), Giulio Simulator, Binotto
-  Simulator.
+- Provare sul server vero i premi nuovi: Pong online in due, Zona a squadre, una corsa Moto Trial in due fino al 10°
+  circuito, una gara di Binotto Simulator.
 - Dentro un gioco, rigiocare senza uscire (Acquedotto! livello dopo, Ruggine gara dopo) non chiede un altro gettone:
   si paga a ogni apertura del cabinato.
 - Sedersi da soli al balilla per allenarsi costa un gettone come una partita.
