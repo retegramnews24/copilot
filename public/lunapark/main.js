@@ -22,7 +22,7 @@ import { makeRides } from './rides.js?v=7757559a7d';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
-import { makeSuoni } from './suoni.js?v=2fa6b92bc7';
+import { makeSuoni } from './suoni.js?v=25d4d6536a';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;

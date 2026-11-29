@@ -125,8 +125,8 @@ Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
 - **Mare** (`onde.mp3`, in loop): una sorgente sulla riva (z −91) nel punto davanti a te, che ti segue lungo la costa;
   pieno entro 30 m dall'acqua (spiaggia e lungomare), poi cala in fretta (modello «exponential», un quarto a 60 m).
   Guadagno 0,2 (prima 0,85: «lo sento dentro le orecchie»).
-- **Vento** (`vento.mp3`, in loop): dappertutto, appena a terra e più forte in alto (ruota, montagne russe); abbassato
-  di circa 10 dB dopo il mixer (richiesta del proprietario: «troppo forte»).
+- **Vento**: tolto (richiesta del proprietario, 29 novembre: «il vento è fortissimo, rimuovilo del tutto se non riesci
+  a regolarlo»). Era un file in loop che suonava dappertutto, senza una sorgente: col mixer nuovo restava troppo forte.
 - **Gabbiani** (`gabbiano_1..4.wav`, mono 22 kHz): uno ogni 6-18 s sopra il mare e la spiaggia.
 - **Musica**: la prima canzoncina («Carnival Rides») era troppo ripetitiva ed è stata tolta. Ora tre pezzi diversi
   «più da parco giochi» (richiesta del proprietario): `musica_circo.mp3` («Taking you to the Circus», 2 minuti di jazz

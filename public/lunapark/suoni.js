@@ -1,12 +1,13 @@
 // Suoni del Lunapark (docs/lunapark.md, «Suoni»; file CC0 in suoni/, elenco in suoni/LEGGIMI.txt).
 // Ogni suono sta alla sua sorgente e cala con la distanza in modo naturale (richiesta del proprietario): il mare sulla
-// riva, nel punto più vicino a te; i gabbiani sopra il mare. Il vento è dappertutto, più forte in alto.
+// riva, nel punto più vicino a te; i gabbiani sopra il mare.
 // Musica (la prima canzoncina era troppo ripetitiva, tolta): tre pezzi diversi a rotazione con una pausa tra uno e
 // l'altro, bassa, dagli altoparlanti del calcinculo e degli autoscontri, ognuno col suo ordine.
 // In three il mare è verso -z: la riva sta a z ≈ -91.
 import { soundAllowed } from '../sound-pref.js';
 
-const FILES = { onde: 'onde.mp3', vento: 'vento.mp3', g1: 'gabbiano_1.wav', g2: 'gabbiano_2.wav', g3: 'gabbiano_3.wav', g4: 'gabbiano_4.wav' };
+// il vento (vento.mp3) è stato tolto (richiesta del proprietario: «il vento è fortissimo, rimuovilo»)
+const FILES = { onde: 'onde.mp3', g1: 'gabbiano_1.wav', g2: 'gabbiano_2.wav', g3: 'gabbiano_3.wav', g4: 'gabbiano_4.wav' };
 const MUSIC = ['musica_circo.mp3', 'musica_valzer.mp3', 'musica_bossa.mp3'];
 const SPEAKERS = [
   { at: [-38, 3, -12], next: 0 }, // calcinculo
@@ -45,7 +46,6 @@ export function makeSuoni(getAudio) {
   let master = null;
   let sea = null;
   let seaP = null;
-  let wind = null;
   let music = [];
   const crowd = []; // le voci del brusio
   const buf = {};
@@ -83,7 +83,6 @@ export function makeSuoni(getAudio) {
     seaP.positionZ.value = SHORE_Z;
     seaP.connect(master);
     sea = loop(buf.onde, 0.2, seaP); // molto più basso (richiesta del proprietario: «lo sento dentro le orecchie»)
-    wind = loop(buf.vento, 0);
     nextGull = ctx.currentTime + 3;
     // il brusio: rumore bianco → due formanti (F1, F2) → volume a sillabe → la sua posizione
     const nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -198,9 +197,6 @@ export function makeSuoni(getAudio) {
       // mare: la sorgente sulla riva davanti a te; il volume lo fa la distanza
       const toShore = Math.max(0, c.z - SHORE_Z);
       seaP?.positionX.setTargetAtTime(clamp(c.x, -2000, 2000), now, 0.2);
-      // vento: dappertutto, un po' a terra e forte in cima alla ruota e alle montagne russe
-      // (abbassato, richiesta del proprietario: «il vento mi pare troppo forte»: −10 dB a terra, −8 in alto)
-      wind?.gain.setTargetAtTime(0.04 + 0.2 * clamp(c.y / 45, 0, 1), now, 0.5);
       // gabbiani: ogni 6-18 s, più di rado lontano dal mare
       if (now > nextGull) {
         nextGull = now + (6 + Math.random() * 12) * (toShore > 120 ? 2 : 1);
