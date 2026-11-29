@@ -55,6 +55,20 @@ la vedono allo stesso punto. Dopo un giro, quando la tua cabina torna giù, sei 
 che da dentro si aprono da soli. Chi ha pagato e va via dalla fila senza salire perde il gettone. Gli amici in cabina
 si vedono seduti o in piedi nella loro cabina (posa: `ride`, `cab`, `seat`, `cx`, `cz`; `worker.js`).
 
+**Ritocchi dopo la prova (29 novembre, richieste del proprietario):** dall'alto «la vista è un po' spezzata»:
+`public/lunapark/scenery.js` mette un **mare fino all'orizzonte** (al posto del piano `mare` che finiva a 600 m) che
+riflette il cielo della sera e la scia del sole, con onde piccole in tante direzioni e la foschia che lo fonde col
+cielo; **terra sotto tutto** dalla riva verso sud (niente vuoto oltre la città); **tre file di montagne** attorno al
+lato di terra (a 0,5, 0,8 e 1,25 km, alte fino a 330 m, sempre più chiare nella foschia) con le lucine dei paesi; la
+foschia ha il colore dell'orizzonte ed è più leggera. **Vetro delle cabine** quasi trasparente e su una faccia sola
+(prima faceva un alone grigio dal lato del mare). **Sedili nuovi delle cabine** (scelta del proprietario: **gusci
+lucidi**; colore scelto da noi: pelle **blu notte**): 8 gusci bianchi lucidi per cabina (4 per lato), con il cuscino
+e lo schienale in pelle e la colonna cromata col piede tondo, al posto delle panche a blocco. Rifatti subito dopo
+(«gli schienali sono al contrario, ammorbidisci, arrotonda»): il guscio è un profilo morbido (bordo davanti tondo,
+seduta che scende appena verso dietro, curva ampia, schienale **inclinato indietro di 20°** con la curva per la schiena e
+la cima che si arrotola all'indietro) che **avvolge ai lati**; cuscini più spessi e bombati con gli spigoli tondi (materiali
+`guscio_bianco`, `panca_pelle`, `cromo`; il cuscino è alto come prima, così ci si siede uguale).
+
 **Tappa 1 fatta** (non in un commit; provata nell'anteprima locale, da provare nell'app): `public/lunapark/`
 (`index.html`, `main.js`, `rides.js`, `lunapark.css`). Modelli esportati dal .blend: `models/lunapark.glb` (tutto,
 compresso Draco con texture WEBP, 5,2 MB) e `models/lunapark_lontano.glb` (72 pezzi pesanti alleggeriti al 22%, da

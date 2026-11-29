@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { makeRuota } from './ruota.js?v=c993f5f879';
+import { makeScenery } from './scenery.js?v=dbe054601f';
 import { makeRides } from './rides.js?v=f494b79981';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, setLook, SPEED } from '../lobby3d/character.js?v=a5078a2ed5';
@@ -19,13 +20,14 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.25 : 1.6));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2('#2a1d40', 0.0045);
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1500);
+// foschia del colore del cielo all'orizzonte, leggera: dall'alto si vede lontano (mare e montagne in scenery.js)
+scene.fog = new THREE.FogExp2('#3a2548', 0.0022);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 7000);
 
 // ---------- cielo della sera e luci ----------
 const sunDir = new THREE.Vector3(-0.55, 0.1, -0.83).normalize(); // il sole basso a nord-ovest, sopra il mare
 const sky = new THREE.Mesh(
-  new THREE.SphereGeometry(1000, 32, 16),
+  new THREE.SphereGeometry(4500, 32, 16),
   new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -45,6 +47,7 @@ const sky = new THREE.Mesh(
       }`
   })
 );
+sky.renderOrder = -1; // per primo: le montagne lontane gli stanno davanti
 scene.add(sky);
 const stars = new THREE.BufferGeometry();
 {
@@ -53,7 +56,7 @@ const stars = new THREE.BufferGeometry();
     const a = Math.random() * Math.PI * 2;
     const y = 0.25 + Math.random() * 0.75;
     const r = Math.sqrt(1 - y * y);
-    p.push(Math.cos(a) * r * 900, y * 900, Math.sin(a) * r * 900);
+    p.push(Math.cos(a) * r * 4000, y * 4000, Math.sin(a) * r * 4000);
   }
   stars.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
 }
@@ -141,6 +144,8 @@ const pick = l => Object.fromEntries(['shirt', 'shorts', 'accent', 'hair', 'skin
 let park = null;
 let rides = null;
 let ruota = null;
+let camOverride = null;
+let scenery = null;
 const walkable = [];
 const blocks = [];
 const lods = [];
@@ -189,6 +194,7 @@ function setupPark(near, far, path) {
     blocks.push({ x0: bb.min.x - 0.25, x1: bb.max.x + 0.25, z0: bb.min.z - 0.25, z1: bb.max.z + 0.25, name: o.name });
   }
   rides = makeRides(park, path);
+  scenery = makeScenery(scene, park, sunDir);
   ruota = makeRuota({ park, wheel: rides.wheel, pay, notice });
 }
 
@@ -388,6 +394,7 @@ function frame() {
   t += dt;
   // giostre, luci, brezza (prima di tutto: la cabina dove sei seduto si è già mossa)
   rides?.update(t, dt, reduced);
+  scenery?.update(reduced ? 0 : t);
   ruota?.update(t, dt, pos, peers);
   // movimento
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + stick.x;
@@ -462,6 +469,10 @@ function frame() {
     camera.position.set(pos.x, pos.y + 1.6, pos.z).addScaledVector(tmp, cam.dist);
     camera.lookAt(pos.x, pos.y + 1.45, pos.z);
   }
+  if (camOverride) {
+    camera.position.copy(camOverride.p);
+    camera.lookAt(camOverride.at);
+  }
   $('vista').hidden = !riding;
   showAction(ruota?.action(pos, peers, cam) || null);
   warm.position.set(pos.x, pos.y + 5, pos.z);
@@ -493,6 +504,10 @@ window.lunapark = {
   ruota: () => ruota,
   action: () => action,
   THREE,
+  // telecamera libera per guardare il parco (null per tornare normale)
+  view(p, at) {
+    camOverride = p ? { p: new THREE.Vector3(...p), at: new THREE.Vector3(...at) } : null;
+  },
   where: () => ({ x: pos.x, y: pos.y, z: pos.z, allowed: allowed(pos.x, pos.z), blocks: blocks.length, lods: lods.length })
 };
 
