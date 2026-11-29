@@ -7,7 +7,10 @@ Aggiornato il 29 novembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.76**: tutto quello che era su staging, su richiesta del proprietario prima dei controlli a mano: il
+- `main`: **1.0.78**: la **sala della sicurezza** (stanza segreta vuota con la porta invisibile, tasto solo
+  all'admin), portata su richiesta del proprietario dopo le sue prove su staging. 1.0.77: niente più vento nel
+  Lunapark (tolti il brusio della gente e il vento in faccia sulle montagne russe).
+- 1.0.76: tutto quello che era su staging, su richiesta del proprietario prima dei controlli a mano: il
   **Lunapark** (porta col pulsante nella sala giochi, parco di sera con ruota, calcinculo, montagne russe e
   autoscontri usabili, chioschi a 1 BTN, giochi a premio a 1 gettone, suoni e mixer), le **slot machine**, i
   **cabinati nuovi** della sala giochi e i **premi in gettoni** per tutti i giochi. Da provare nell'app vera (anche in
@@ -18,15 +21,15 @@ Aggiornato il 29 novembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.76, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.78, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret
 `SECURITY_ADMIN_ID` del Worker, **da aggiungere in Cloudflare su tutti e due i Worker**); aperta la vedono tutti e si
-entra, da dentro la chiude chiunque. Su staging (commit 830e270) con mobili, monitor e telecamere; poi (non in un
-commit) **svuotata** su richiesta del proprietario: restano solo stanza e porta. Da provare nell'app in due.
+entra, da dentro la chiude chiunque. Prima con mobili, monitor e telecamere (commit 830e270), poi **svuotata** su
+richiesta del proprietario: restano solo stanza e porta. Provata dal proprietario su staging; su `main` nella 1.0.78.
 
 **Binottocoin e macchinetta cambia-gettoni** (`docs/gettoni.md`), nella 1.0.75: modello (`blender/gettoni.blend` →
 `models/gettoni.glb`, cromata e arancio da sala giochi, sul mobile della radio a sinistra della radio; moneta BTN col
