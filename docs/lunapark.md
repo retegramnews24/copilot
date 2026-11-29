@@ -125,7 +125,8 @@ Audio con il modello «inverse»); musica bassa, ambientali un po' più forti.
 - **Mare** (`onde.mp3`, in loop): una sorgente sulla riva (z −91) nel punto davanti a te, che ti segue lungo la costa;
   pieno entro 30 m dall'acqua (spiaggia e lungomare), poi cala in fretta (modello «exponential», un quarto a 60 m).
   Guadagno 0,2 (prima 0,85: «lo sento dentro le orecchie»).
-- **Vento** (`vento.mp3`, in loop): dappertutto, un po' a terra e forte in alto (ruota, montagne russe).
+- **Vento** (`vento.mp3`, in loop): dappertutto, appena a terra e più forte in alto (ruota, montagne russe); abbassato
+  di circa 10 dB dopo il mixer (richiesta del proprietario: «troppo forte»).
 - **Gabbiani** (`gabbiano_1..4.wav`, mono 22 kHz): uno ogni 6-18 s sopra il mare e la spiaggia.
 - **Musica**: la prima canzoncina («Carnival Rides») era troppo ripetitiva ed è stata tolta. Ora tre pezzi diversi
   «più da parco giochi» (richiesta del proprietario): `musica_circo.mp3` («Taking you to the Circus», 2 minuti di jazz
@@ -683,6 +684,13 @@ braccio alla bocca e i suoni di morsi e sorsi delle macchinette della Lobby (`ve
   scende, un indicatore di forza sale e scende, «Colpisci!» quando è in alto; punti = velocità del pugno × 80 sul
   display (record, colpo, ultimo); dopo il colpo il pallone **resta agganciato su** e riscende col **pulsante**; da
   900 punti si vince (una volta per gettone).
+
+**Suoni attorno ai giochi a premio** (scelte del proprietario, `bancarelle.js`, sintetici, ognuno dalla sua bancarella):
+ambiente anche quando nessuno gioca (l'acqua che scorre nella vasca delle paperelle con la pompa, il motorino e il
+binario dei bersagli che scorrono, il ronzio delle luci); una musichetta da imbonitore per bancarella (organetto al tiro
+a segno, carillon alla pesca, vibrafono agli anelli, chiptune al pugno forte), bassa, a giro con una pausa; il gettone
+che cade nella gettoniera (lo stesso suono di monete della macchinetta della Lobby, a ogni gettone del parco, anche alle
+giostre); campana e fanfara dalla bancarella quando si vince. Misurato davanti alle bancarelle: da −22 a −17 dB.
 
 Ingombri: le scatole che non si attraversano ora sono girate come l'oggetto (prima, per chioschi e bancarelle di
 sbieco, coprivano il davanti del banco).

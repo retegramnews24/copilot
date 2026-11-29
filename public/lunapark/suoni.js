@@ -199,7 +199,8 @@ export function makeSuoni(getAudio) {
       const toShore = Math.max(0, c.z - SHORE_Z);
       seaP?.positionX.setTargetAtTime(clamp(c.x, -2000, 2000), now, 0.2);
       // vento: dappertutto, un po' a terra e forte in cima alla ruota e alle montagne russe
-      wind?.gain.setTargetAtTime(0.12 + 0.6 * clamp(c.y / 45, 0, 1), now, 0.5);
+      // (abbassato, richiesta del proprietario: «il vento mi pare troppo forte»: −10 dB a terra, −8 in alto)
+      wind?.gain.setTargetAtTime(0.04 + 0.2 * clamp(c.y / 45, 0, 1), now, 0.5);
       // gabbiani: ogni 6-18 s, più di rado lontano dal mare
       if (now > nextGull) {
         nextGull = now + (6 + Math.random() * 12) * (toShore > 120 ? 2 : 1);

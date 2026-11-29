@@ -11,6 +11,8 @@ import { makeLuci } from './luci.js?v=a8a84a3f88';
 import { makeAutoscontri } from './autoscontri.js?v=d435226317';
 import { makeMontagne } from './montagne.js?v=d67677724c';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
+import { makeBancarelle } from './bancarelle.js?v=c0d3fdfbfb';
+import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
 import { makePugno } from './pugno.js?v=88494e8ca1';
 import { makeAnelli } from './anelli.js?v=e261df8a07';
 import { makePesca } from './pesca.js?v=7bc7ca2b51';
@@ -20,7 +22,7 @@ import { makeRides } from './rides.js?v=7757559a7d';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
-import { makeSuoni } from './suoni.js?v=f8a3cc2876';
+import { makeSuoni } from './suoni.js?v=2fa6b92bc7';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -173,6 +175,8 @@ let tiro = null; // tiro a segno (tiro.js)
 let pesca = null; // pesca delle paperelle (pesca.js)
 let anelli = null; // lancio degli anelli (anelli.js)
 let pugno = null; // pugno forte (pugno.js)
+let bancarelle = null; // suoni attorno ai giochi a premio (bancarelle.js)
+let bersagli = null; // i bersagli che scorrono del tiro a segno
 let camOverride = null;
 let scenery = null;
 const walkable = [];
@@ -279,24 +283,33 @@ function setupPark(near, far, path) {
   pugno = makePugno({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed, punchAnim: () => punch() });
   giostre = [ruota, calcinculo, montagne, autoscontri, tiro, pesca, anelli, pugno].filter(Boolean);
   chioschi = makeChioschi({ park, buy, notice, audio: () => audio, soundOk: soundAllowed });
+  bancarelle = makeBancarelle({ park, audio: () => audio, soundOk: soundAllowed });
+  bersagli = park.getObjectByName('gioco_tiro_bersagli');
 }
 // la giostra su cui sei, se ci sei
 const onRide = () => giostre.find(g => g.riding());
 // premio vinto (gioco della coda): lo dà l'app (app.js, lunapark-win → /api/record con la vittoria)
 function win(game) {
+  bancarelle?.win(game); // campana e fanfara dalla bancarella (bancarelle.js)
   if (parent !== window) parent.postMessage({ type: 'lunapark-win', game }, location.origin);
 }
+// il gettone che entra nella gettoniera: lo stesso suono di monete della macchinetta della Lobby (vending.js)
+const lobbySound = vendingSounds(() => (soundAllowed() ? audio : null));
 
 // ---------- gettoni: si paga attraverso l'app (app.js, lunapark-pay); nell'anteprima da sola è gratis ----------
 let gettoni = null;
 const paying = new Map();
 let payN = 0;
 function pay(game) {
-  if (parent === window || new URLSearchParams(location.search).has('prova')) return Promise.resolve(true);
+  const coin = ok => {
+    if (ok) lobbySound('moneta');
+    return ok;
+  };
+  if (parent === window || new URLSearchParams(location.search).has('prova')) return Promise.resolve(coin(true));
   const id = ++payN;
   parent.postMessage({ type: 'lunapark-pay', game, id }, location.origin);
   return new Promise(ok => {
-    paying.set(id, ok);
+    paying.set(id, v => ok(coin(v)));
     setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
   });
 }
@@ -983,6 +996,7 @@ function frame() {
   }
   sendPose(performance.now());
   suoni.update(camera);
+  bancarelle?.update(dt, bersagli);
   luci?.update(dt, camera);
   renderer.render(scene, camera);
 }
