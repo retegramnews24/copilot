@@ -106,8 +106,14 @@ async function mac(key, text) {
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, encoder.encode(text)));
 }
 const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
-export const telegramAccessTag = async env =>
-  env.BOT_TOKEN ? hex(await mac(env.BOT_TOKEN, 'telegram-session-v1')) : null;
+// tenuto in memoria (come internalKey): prima si rifaceva il conto a ogni messaggio (analisi Fable, area 12, M13)
+let accessTagCache = null;
+export const telegramAccessTag = async env => {
+  if (!env.BOT_TOKEN) return null;
+  if (accessTagCache?.token !== env.BOT_TOKEN)
+    accessTagCache = { token: env.BOT_TOKEN, tag: hex(await mac(env.BOT_TOKEN, 'telegram-session-v1')) };
+  return accessTagCache.tag;
+};
 export async function login(req, env) {
   try {
     if (!env.BOT_TOKEN) return json({ error: 'BOT_TOKEN mancante.' }, 503);

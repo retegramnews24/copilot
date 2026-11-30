@@ -20,6 +20,9 @@ const coined=new Set();
 async function coins(id){if(coined.has(id))return;coined.add(id);for(const b of [{type:'wallet-change',btn:10,ref:1},{type:'wallet-take',m:'coin',ref:2}])await mf.dispatchFetch('https://unit.test/api/pay',{method:'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},body:JSON.stringify(b)})}
 async function call(id,path,body){if(body!==undefined&&(path==='/api/create'||/\/(claim|join)$/.test(path)))await coins(id);if(body!==undefined&&(path==='/api/create'||/\/claim$/.test(path))&&!leagued.has(id)){leagued.add(id);await mf.dispatchFetch('https://unit.test/api/league',{method:'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},body:'{}'})}const res=await mf.dispatchFetch('https://unit.test'+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:res.status,data:await res.json()}}
 function until(client,predicate){const site=new Error().stack;const existing=client.packets.find(predicate);if(existing)return Promise.resolve(existing);return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{client.waiters=client.waiters.filter(w=>w!==check);reject(Error('Timed out waiting for server packet: '+JSON.stringify(client.packets.at(-1))+'\n'+site))},10000);function check(p){if(predicate(p)){clearTimeout(timer);client.waiters=client.waiters.filter(w=>w!==check);resolve(p)}}client.waiters.push(check)})}
+// Lobby: i movimenti arrivano come {type:'moves'} con le sole pose cambiate (analisi Fable, area 12, M13); come fa
+// l'app, si mettono nell'ultimo elenco e la prova vede un elenco intero aggiornato
+function lobbyPacket(c,p){if(Array.isArray(p.users))c.users=p.users;if(p.type!=='moves')return p;c.users=(c.users||[]).map(u=>{const m=p.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]}:u});return {type:'users',users:c.users,moves:p.moves}}
 async function connect(id,room,watch=false,game='moto-trial'){if(!watch)await coins(id);const res=await mf.dispatchFetch('https://unit.test/api/'+game+'/'+room+'/ws'+(watch?'?watch=1':''),{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id)}});assert.equal(res.status,101);const ws=res.webSocket,c={ws,packets:[],waiters:[]};ws.addEventListener('message',event=>{const p=JSON.parse(event.data);c.packets.push(p);for(const fn of [...c.waiters])fn(p)});ws.accept();sockets.push(ws);await until(c,p=>p.type==='state');return c}
 try{
  const unauth=await mf.dispatchFetch('https://unit.test/api/golf/00000000-0000-4000-8000-000000000000/state',{headers:{'X-Checkmate-User':JSON.stringify({id:'1'})}});assert.equal(unauth.status,401);
@@ -40,7 +43,7 @@ try{
  // Spectator presence identifies the viewed table independently from an owned game.
  const chess=await call(20,'/api/create',{game:'chess'}),dama=await call(22,'/api/create',{game:'checkers'});
  const lobbyRes=await mf.dispatchFetch('https://unit.test/api/lobby/ws',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(21)}});assert.equal(lobbyRes.status,101);
- const spectator={ws:lobbyRes.webSocket,packets:[],waiters:[]};spectator.ws.addEventListener('message',event=>{const p=JSON.parse(event.data);spectator.packets.push(p);for(const fn of [...spectator.waiters])fn(p)});spectator.ws.accept();sockets.push(spectator.ws);
+ const spectator={ws:lobbyRes.webSocket,packets:[],waiters:[]};spectator.ws.addEventListener('message',event=>{const p=lobbyPacket(spectator,JSON.parse(event.data));spectator.packets.push(p);for(const fn of [...spectator.waiters])fn(p)});spectator.ws.accept();sockets.push(spectator.ws);
  for(const table of [chess.data.state,dama.data.state]){spectator.ws.send(JSON.stringify({type:'presence',room:table.room,away:false}));const packet=await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.viewingRoom===table.room));assert.equal(packet.users.filter(u=>u.id==='21').length,1)}
  spectator.ws.send(JSON.stringify({type:'presence',room:null,away:false}));await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.viewingRoom===null));
  // Lobby 3D: chi cammina nel club manda posizione e direzione, gli altri la ricevono (arrotondata e dentro il club);
@@ -94,7 +97,7 @@ try{
  walker=(await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.use?.m==='pop'))).users.find(u=>u.id==='21').clubPose;
  assert.deepEqual(walker.use,{m:'pop',k:'tutti',n:2,t:1});
  const otherRes=await mf.dispatchFetch('https://unit.test/api/lobby/ws',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(23)}});assert.equal(otherRes.status,101);
- const other={ws:otherRes.webSocket,packets:[],waiters:[]};other.ws.addEventListener('message',event=>{const p=JSON.parse(event.data);other.packets.push(p);for(const fn of [...other.waiters])fn(p)});other.ws.accept();sockets.push(other.ws);
+ const other={ws:otherRes.webSocket,packets:[],waiters:[]};other.ws.addEventListener('message',event=>{const p=lobbyPacket(other,JSON.parse(event.data));other.packets.push(p);for(const fn of [...other.waiters])fn(p)});other.ws.accept();sockets.push(other.ws);
  other.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:-5.3,z:5.1,yaw:0,use:{m:'pop',k:'cola',n:1}}}));
  let second=(await until(spectator,p=>p.users?.some(u=>u.id==='23'&&u.clubPose?.z===5.1))).users.find(u=>u.id==='23').clubPose;
  assert.equal(second.use,undefined,'il carrello è già in uso: il secondo non lo ottiene');
@@ -111,6 +114,19 @@ try{
  spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:6,z:5,yaw:0,crouch:1,guard:1,punch:3,jump:7}}));
  walker=(await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.z===5))).users.find(u=>u.id==='21').clubPose;
  assert.equal(walker.crouch,1);assert.equal(walker.guard,1);assert.equal(walker.punch,3);assert.equal(walker.jump,7,'il salto arriva agli altri');
+ // premi tra persone del Lunapark: arbitro sul server, uno per giro, con almeno due sulla giostra (analisi Fable, area 12, M11)
+ {const dep=Date.now()+1000,onRide={station:'lunapark',x:-36,z:30,yaw:0,ride:'autoscontri',cab:2,seat:0,dep};
+  const record=async(id,b)=>{const r=await mf.dispatchFetch('https://unit.test/api/record',{method:'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},body:JSON.stringify(b)});return {status:r.status,...(await r.json())}};
+  for(const id of [21,23]){await coins(id);await mf.dispatchFetch('https://unit.test/api/pay',{method:'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},body:JSON.stringify({type:'wallet-play',game:'luna-autoscontri',ref:7})})}
+  spectator.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:onRide}));
+  await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.ride==='autoscontri'));
+  await new Promise(r=>setTimeout(r,10500)); // una partita vera dura almeno 10 secondi dal gettone
+  assert.equal((await record(21,{game:'luna-autoscontri',win:true,dep})).status,409,'da soli in pista niente premio');
+  other.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:{...onRide,cab:3}}));
+  await until(spectator,p=>p.users?.some(u=>u.id==='23'&&u.clubPose?.ride==='autoscontri'));
+  const first=await record(21,{game:'luna-autoscontri',win:true,dep});assert.equal(first.prize,5);
+  assert.equal((await record(23,{game:'luna-autoscontri',win:true,dep:dep+3000})).status,409,'un premio solo per giro');
+  other.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:null}))}
  spectator.ws.send(JSON.stringify({type:'presence',room:null,away:false,pose:null}));await until(spectator,p=>p.users?.some(u=>u.id==='21'&&!u.clubPose));
  spectator.ws.send(JSON.stringify({type:'presence',room:dama.data.state.room,away:true}));await until(spectator,p=>p.users&&!p.users.some(u=>u.id==='21'));
  console.log('PASS spectator presence: live chess/checkers table changes, unique identity, Lobby return and away removal.');
@@ -222,8 +238,15 @@ try{
  rider1.ws.send(JSON.stringify({...pose,seq:2,mode:'finish'}));
  await new Promise(resolve=>setTimeout(resolve,80));
  assert.equal((await call(201,'/api/moto-trial/'+race.room+'/state')).data.state.players.find(p=>p.id==='tg:201').stage,1);
- rider1.ws.send(JSON.stringify({...pose,seq:3,x:intro.finish-intro.tiers.at(-1).direction*.1,y:ground(intro.tiers.at(-1),intro.finish)-.4,
-   tier:intro.tiers.length-1,mode:'finish'}));
+ const finishPose=seq=>({...pose,seq,x:intro.finish-intro.tiers.at(-1).direction*.1,y:ground(intro.tiers.at(-1),intro.finish)-.4,
+   tier:intro.tiers.length-1,mode:'finish'});
+ // un traguardo senza essere passati dai piani, o troppo presto, non vale (analisi Fable, area 12, M7)
+ rider1.ws.send(JSON.stringify(finishPose(3)));
+ await new Promise(resolve=>setTimeout(resolve,80));
+ assert.equal((await call(201,'/api/moto-trial/'+race.room+'/state')).data.state.players.find(p=>p.id==='tg:201').stage,1);
+ for(let i=0;i<intro.tiers.length;i++){rider1.ws.send(JSON.stringify({...pose,seq:4+i,tier:i}));await new Promise(resolve=>setTimeout(resolve,80))}
+ await new Promise(resolve=>setTimeout(resolve,5000));
+ rider1.ws.send(JSON.stringify(finishPose(4+intro.tiers.length)));
  const progressed=(await until(rider1,p=>p.type==='state'&&p.state.players.some(p=>p.id==='tg:201'&&p.stage===2))).state;
  assert.equal(progressed.players.find(p=>p.id==='tg:202').stage,1);
  const rider1NewWindow=await connect(201,race.room,false,'moto-trial');

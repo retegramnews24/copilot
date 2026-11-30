@@ -56,6 +56,11 @@ import { BackupHub, exportStorage, importStorage, encode, decode } from './backu
 import { makeRoomFor } from './socket-limits.js';
 import { MSG } from './public/messages.js';
 
+// Lunapark (analisi Fable, area 12, M10): le ore nella posa (partenze, tiro, pugno, chioschi, macchinine libere)
+// valgono solo vicino ad adesso, da 10 minuti fa a tra un minuto; e ogni giostra ha i suoi posti: [cabine, posti]
+const nearNow = v => Number.isInteger(v) && v > Date.now() - 600000 && v < Date.now() + 60000;
+const RIDE_LIMITS = { ruota: [16, 8], calcinculo: [1, 24], montagne: [1, 8], autoscontri: [8, 1] };
+
 export default {
   fetch: handleRequest,
   // Weekly cron (wrangler.jsonc → triggers): backup of all game data (backup.js).
@@ -969,9 +974,7 @@ export class Room extends DurableObject {
                     // chioschi del cibo: al banco (e quando è pronto) o il cibo in mano coi morsi rimasti
                     ...(typeof pose.banco === 'string' &&
                     /^[a-z]{1,16}$/.test(pose.banco) &&
-                    Number.isInteger(pose.pronto) &&
-                    pose.pronto > 0 &&
-                    pose.pronto < 1e14
+                    nearNow(pose.pronto)
                       ? { banco: pose.banco, pronto: pose.pronto }
                       : {}),
                     ...(typeof pose.cibo === 'string' && /^[a-z]{1,16}$/.test(pose.cibo)
@@ -984,12 +987,8 @@ export class Room extends DurableObject {
                         }
                       : {}),
                     // pugno forte: quando è sceso il pallone, quando è partito il colpo e la velocità del pugno
-                    ...(Number.isInteger(pose.pgs) && pose.pgs > 0 && pose.pgs < 1e14
-                      ? { pgs: pose.pgs }
-                      : {}),
-                    ...(Number.isInteger(pose.pgc) && pose.pgc > 0 && pose.pgc < 1e14
-                      ? { pgc: pose.pgc }
-                      : {}),
+                    ...(nearNow(pose.pgs) ? { pgs: pose.pgs } : {}),
+                    ...(nearNow(pose.pgc) ? { pgc: pose.pgc } : {}),
                     ...(Number.isFinite(pose.pgv) && pose.pgv > 0 && pose.pgv < 20
                       ? { pgv: Math.round(pose.pgv * 100) / 100 }
                       : {}),
@@ -1003,7 +1002,13 @@ export class Room extends DurableObject {
                     ...(typeof pose.ride === 'string' && /^[a-z]{1,16}$/.test(pose.ride)
                       ? {
                           ride: pose.ride,
-                          cab: Number.isInteger(pose.cab) && pose.cab >= -1 && pose.cab < 64 ? pose.cab : -1,
+                          // posti veri di ogni giostra (un numero che non c'è dava errore agli altri, M10)
+                          cab:
+                            Number.isInteger(pose.cab) &&
+                            pose.cab >= -1 &&
+                            pose.cab < (RIDE_LIMITS[pose.ride]?.[0] ?? 64)
+                              ? pose.cab
+                              : -1,
                           cx: Number.isFinite(pose.cx)
                             ? Math.round(Math.max(-5, Math.min(5, pose.cx)) * 50) / 50
                             : 0,
@@ -1011,7 +1016,11 @@ export class Room extends DurableObject {
                             ? Math.round(Math.max(-5, Math.min(5, pose.cz)) * 50) / 50
                             : 0,
                           seat:
-                            Number.isInteger(pose.seat) && pose.seat >= -1 && pose.seat < 32 ? pose.seat : -1,
+                            Number.isInteger(pose.seat) &&
+                            pose.seat >= -1 &&
+                            pose.seat < (RIDE_LIMITS[pose.ride]?.[1] ?? 32)
+                              ? pose.seat
+                              : -1,
                           // calcinculo: spinte date (contatore sp, al seggiolino spT) e la coda presa nel giro cd
                           ...(Number.isInteger(pose.sp) && pose.sp > 0 ? { sp: pose.sp % 1e9 } : {}),
                           ...(Number.isInteger(pose.spT) && pose.spT >= 0 && pose.spT < 32
@@ -1032,6 +1041,7 @@ export class Room extends DurableObject {
                             : {}),
                           // macchinine libere spinte negli urti, calcolate da chi le ha toccate per ultimo:
                           // [numero, x, z, direzione, vx, vz, giro, ora in cui le ha prese]
+                          // (dentro la pista, velocità fino a 10 m/s, l'ora vicina a adesso: M10)
                           ...(Array.isArray(pose.lib) &&
                           pose.lib.length <= 8 &&
                           pose.lib.every(
@@ -1041,14 +1051,18 @@ export class Room extends DurableObject {
                               Number.isInteger(e[0]) &&
                               e[0] >= 0 &&
                               e[0] < 8 &&
-                              e.every(v => Number.isFinite(v) && Math.abs(v) < 1e14)
+                              e.every(v => Number.isFinite(v)) &&
+                              Math.abs(e[1] + 36) <= 22 &&
+                              Math.abs(e[2] - 30) <= 14 &&
+                              Math.abs(e[4]) <= 10 &&
+                              Math.abs(e[5]) <= 10 &&
+                              Math.abs(e[6]) <= 20 &&
+                              nearNow(Math.round(e[7]))
                           )
                             ? { lib: pose.lib.map(e => e.map(v => Math.round(v * 100) / 100)) }
                             : {}),
                           // tiro a segno: partita (ora d'inizio), tappi sparati e mira dell'ultimo [yaw, pitch]
-                          ...(Number.isInteger(pose.tg) && pose.tg > 0 && pose.tg < 1e14
-                            ? { tg: pose.tg }
-                            : {}),
+                          ...(nearNow(pose.tg) ? { tg: pose.tg } : {}),
                           ...(Number.isInteger(pose.ts) && pose.ts >= 0 && pose.ts < 100
                             ? { ts: pose.ts }
                             : {}),
@@ -1058,9 +1072,7 @@ export class Room extends DurableObject {
                             ? { ta: pose.ta.map(v => Math.round(v * 1000) / 1000) }
                             : {}),
                           // montagne russe: l'ora della partenza del treno (ms), la più vecchia vince
-                          ...(Number.isInteger(pose.dep) && pose.dep > 0 && pose.dep < 1e14
-                            ? { dep: pose.dep }
-                            : {})
+                          ...(nearNow(pose.dep) ? { dep: pose.dep } : {})
                         }
                       : {})
                   }

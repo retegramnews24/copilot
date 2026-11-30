@@ -10,7 +10,6 @@ import {
   walletKey,
   walletId,
   prizeWinners,
-  payGame,
   enterGame,
   refundGame,
   serverRecord,
@@ -160,9 +159,9 @@ assert.deepEqual(await prizeWinners(ctx, [{ id: 'tg:19' }], T + 2000, 'zona'), [
 store.set(walletKey(12), { btn: 3, gettoni: 0 });
 w = await useWallet(ctx, bruno, { type: 'wallet-play', game: 'pong', ref: 20 });
 assert.equal(w.ok, false);
-assert.equal(await payGame(ctx, 12, 'balilla'), false);
+assert.equal(await enterGame(ctx, 12, 'balilla'), false);
 store.set(walletKey(12), { btn: 3, gettoni: 1 });
-assert.equal(await payGame(ctx, 12, 'balilla'), true);
+assert.equal(await enterGame(ctx, 12, 'balilla'), true);
 assert.equal((await readWallet(ctx, bruno)).gettoni, 0);
 // mai sotto zero con cibo o cambio
 w = await useWallet(ctx, bruno, { type: 'wallet-change', btn: 5, ref: 21 });

@@ -1,6 +1,7 @@
 // Lunapark: le giostre che si muovono da sole (tappa 1, docs/lunapark.md) e le luci a LED.
 // In Blender (x, y, z) diventa in three (x, z, -y). Nomi degli oggetti come nel .blend (blender/lunapark.blend).
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { makeChains } from './catene.js?v=8c7451de63';
 
 const G = 9.81;
@@ -23,7 +24,7 @@ function wheel(root) {
   const rot0 = rotor.rotation.z;
   const q = new THREE.Quaternion();
   const axis = new THREE.Vector3(0, 0, 1); // l'asse della ruota (Y di Blender)
-  const angle = () => -(((Date.now() / 1000 / WHEEL_TURN) % 1) * Math.PI * 2);
+  const angle = () => -(((serverNow() / 1000 / WHEEL_TURN) % 1) * Math.PI * 2);
   return {
     hub,
     cabins,
@@ -157,7 +158,7 @@ function chairs(root) {
   let dep = 0;
   // secondi dal via (RUN o più: ferma)
   const cycle = () => {
-    const c = dep ? (Date.now() - dep) / 1000 : RUN;
+    const c = dep ? (serverNow() - dep) / 1000 : RUN;
     return c >= 0 && c < RUN ? c : RUN;
   };
   const speed = c => W * s3(c < 20 ? c / 20 : c < 20 + FULL ? 1 : c < RUN ? 1 - (c - 20 - FULL) / 20 : 0);
@@ -333,7 +334,7 @@ const SHOW = [
 ];
 const c2 = new THREE.Color();
 const show = offset => (u, v, t, c) => {
-  const T = Date.now() / 1000;
+  const T = serverNow() / 1000;
   const k = Math.floor(T / 16) + offset;
   const f = (T % 16) / 1.5; // sfumatura all'inizio di ogni programma
   SHOW[k % SHOW.length](u, v, T, c);

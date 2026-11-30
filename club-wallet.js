@@ -104,6 +104,7 @@ export const SERVER_GAMES = [
   'biliardo'
 ];
 const ENTRIES = 3; // ingressi tenuti per gioco
+export const SLOT_GAP = 2000; // slot: al massimo un giro ogni 2 secondi a testa
 export const ENTRY_TTL = 6 * 3600000; // un ingresso vale 6 ore
 const intOr = (v, d, min = 0) => (Number.isInteger(v) && v >= min ? v : d);
 // BTN: 50 solo a chi non ha ancora un portafoglio; un saldo rovinato diventa 0 (prima tornava a 50: analisi Fable, M2)
@@ -239,6 +240,10 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
   let prize = 0;
   if (cost.slot) {
     if (w.gettoni < cost.bet) return { ...w, ok: false };
+    // freno: un giro ogni 2 secondi a testa (un giro vero dura di più: i rulli si fermano dopo circa 2,5 s). Prima uno
+    // script faceva migliaia di giri al minuto e incassava il 10% in più di tutto (analisi Fable, area 12, M14)
+    if (Number.isFinite(w.slot?.at) && now - w.slot.at < SLOT_GAP && now >= w.slot.at)
+      return { ...w, ok: false };
     const jp = await readJackpot(ctx);
     w.gettoni -= cost.bet;
     jp.resto += cost.bet;
@@ -251,7 +256,7 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     toTray(w, 'slot-' + cost.m, gettoni, btn); // le vincite cadono nel vassoio della slot
     if (win.jackpot) jp.btn = JACKPOT_START;
     await ctx.storage.put(JACKPOT_KEY, jp);
-    w.slot = { ref, m: cost.m, bet: cost.bet, r, gettoni, btn, combo: win.combo, jackpot: jp.btn };
+    w.slot = { ref, m: cost.m, bet: cost.bet, r, gettoni, btn, combo: win.combo, jackpot: jp.btn, at: now };
   } else if (cost.take) {
     // prendi tutto quello che c'è nel vassoio: va nel saldo
     const t = w.vassoio[cost.take];
@@ -326,15 +331,6 @@ export async function prizeWinners(ctx, winners, now = Date.now(), perGettone = 
     }
   }
   return paid;
-}
-// dal server: una partita pagata con un gettone (flipper, balilla); false se non ha gettoni
-export async function payGame(ctx, id, game, now = Date.now()) {
-  if (id == null || !COIN_GAMES.includes(game)) return false;
-  const w = await load(ctx, id, now);
-  if (w.gettoni < 1) return false;
-  w.gettoni--;
-  await ctx.storage.put(walletKey(id), w);
-  return true;
 }
 // un ingresso ancora valido (pagato nelle ultime 6 ore), o niente
 function liveEntry(w, game, now) {

@@ -150,6 +150,10 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   premio solo** (scelta del proprietario): il premio della squadra che vince consuma l'ingresso; senza ingresso niente
   premio (gli amici che passano gratis con te giocano ma non vincono gettoni). **Flipper:** ogni record personale
   battuto vale il premio, anche di poco (scelta del proprietario: resta com'era).
+- **Altri controlli** (analisi Fable, area 12): slot al massimo un giro ogni 2 secondi a testa (`SLOT_GAP`); il premio
+  di un tavolo parte anche quando il risultato si recupera dopo (solo per i tavoli creati da quando c'è il recupero);
+  chi vince un premio dal server lo vede subito (il saldo nuovo arriva ai suoi collegamenti); Moto Trial: premio solo
+  se almeno due piloti hanno finito metà dei circuiti.
 - **Pagamenti fuori dalla Lobby 3D** (analisi Fable, area 12, M3): nel Lunapark (giostre, giochi a premio, chioschi)
   e nella pagina Giochi il gettone o il BTN si pagano con una richiesta normale, `/api/pay` (`{type: 'wallet-play',
   game}` o `{type: 'wallet-pay', m}`, `/lobby/pay` in `lobby-hub.js`), perché il collegamento della Lobby i pagamenti li

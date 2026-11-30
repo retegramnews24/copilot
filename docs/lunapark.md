@@ -176,6 +176,12 @@ comprendevano il brusio della gente, poi tolto: ora dove non c'è una giostra vi
 - **Autoscontri**: urti con la quantità di moto e il rimbalzo della gomma, attrito della pista, macchinine che girano
   su sé stesse se colpite di lato.
 - Tutti vedono la stessa cosa: il movimento lo decide il server (o un solo telefono) e gli altri lo ricevono.
+- **Orologio comune** (analisi Fable, area 12, M10): partenze, giri della ruota e del treno, macchinine libere, tiro,
+  pugno e chioschi usano l'ora del server (`orologio.js`, arriva con le presenze), non quella del telefono. Il server
+  accetta nella posa ore da 10 minuti fa a tra un minuto e solo i posti veri di ogni giostra.
+- **Premi tra persone** (M11): la coda del calcinculo e la vittoria agli autoscontri le decide il server, al primo che
+  le chiede per quel giro, solo se è sulla giostra con almeno un'altra persona. Due sullo stesso seggiolino o sulla
+  stessa macchinina: resta chi ha l'id più basso, l'altro sceglie un altro posto.
 - **Il corpo su ogni giostra** (richiesta del proprietario, 29 novembre: «la fisica vale per tutte le attrazioni»):
   `public/lunapark/corpo.js`. La vista dagli occhi segue davvero il mezzo (cabina della ruota che dondola,
   seggiolino del calcinculo che si inclina e oscilla) e la testa è una massa sul collo che sente la forza vera del

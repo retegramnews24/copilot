@@ -49,15 +49,29 @@ for (let step = 0; step < 5; step++)
 assert.equal(sentTotal(), 20, 'un solo invio (20 collegati) per 50 passi nello stesso istante');
 await new Promise(r => setTimeout(r, 260));
 assert.equal(sentTotal(), 40, 'i passi raccolti partono in un solo invio dopo 200 ms');
+// il primo invio porta l'elenco intero (chi c'è); dopo, chi c'è non cambia e partono solo le pose cambiate
+// (analisi Fable, area 12, M13)
+assert.equal(JSON.parse(sockets[0].sent[0]).type, 'users');
 const msg = JSON.parse(sockets[0].sent.at(-1));
-assert.equal(msg.type, 'users');
-assert.ok(!('messages' in msg) && !('games' in msg) && !('leaderboard' in msg), 'solo le persone');
-assert.equal(msg.users.find(u => u.id === '9').clubPose.x, 4, 'con l’ultima posizione');
-assert.ok(JSON.stringify(msg).length < 5000, 'messaggio piccolo');
+assert.equal(msg.type, 'moves');
+assert.ok(!('messages' in msg) && !('games' in msg) && !('users' in msg), 'solo le pose');
+assert.equal(msg.moves.find(m => m[0] === '9')[1].x, 4, 'con l’ultima posizione');
+assert.equal(msg.moves.length, 10, 'solo chi si è mosso');
+assert.ok(JSON.stringify(msg).length < 1000, 'messaggio piccolo');
+// chi non è nella Lobby 3D né nel parco i movimenti non li riceve
+sockets[15].a.clubPose = null;
+const before15 = sockets[15].sent.length;
+await new Promise(r => setTimeout(r, 210));
+sockets[0].a.clubPose = { station: 'walk', x: 9, z: 9 };
+await hub.presenceBroadcast();
+assert.equal(sockets[15].sent.length, before15 + 1, 'una volta per sapere che lui è uscito dalla 3D');
+await new Promise(r => setTimeout(r, 260));
+assert.equal(sockets[15].sent.length, before15 + 1, 'poi i passi degli altri no');
 // niente di nuovo: non parte niente
 await new Promise(r => setTimeout(r, 210));
+const quiet = sentTotal();
 await hub.presenceBroadcast();
-assert.equal(sentTotal(), 40);
+assert.equal(sentTotal(), quiet);
 
 // classifiche: si rileggono i risultati solo la prima volta, non a ogni invio
 const before = reads;

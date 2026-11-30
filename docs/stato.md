@@ -50,8 +50,25 @@ c'era per metà partita) il proprietario non le ha scelte. Poi (non in un commit
 segreta con uno stato solo sul server (la cambia l'admin o chi è dentro); porta del Lunapark che da fuori si apre solo
 col pulsante (scelta del proprietario) e `lb` che arriva agli amici; amici del parco passati al Lunapark appena arrivano
 (non più ogni mezzo secondo). Prova in `tests/expedition-runtime.test.js`; porta del Lunapark provata nell'anteprima
-camminando. **Da provare in due:** porta segreta e porta del Lunapark viste dall'amico. Restano 12.7 (Moto Trial) e
-12.11-12.14. Da decidere dal proprietario: vincite delle slot nella cassa
+camminando. **Da provare in due:** porta segreta e porta del Lunapark viste dall'amico. Su staging (commit b866b80,
+non caricato). Poi (non in un commit) **le ultime dell'area 12**:
+- **12.7** Moto Trial: il traguardo vale solo se sei passato dai piani (uno si può saltare) e dopo almeno 5 s; premio
+  solo se almeno due piloti hanno finito metà dei circuiti.
+- **12.14** piccole: il premio parte anche dal recupero dei risultati dei tavoli (solo tavoli nuovi); tolta `payGame`;
+  nel Lunapark dentro l'app niente `?prova` né `window.lunapark`; slot al massimo un giro ogni 2 s a testa; chi vince un
+  premio dal server (o al balilla) riceve subito il saldo nuovo.
+- **12.13** meno dati: l'elenco intero delle persone parte solo quando cambia chi c'è; per i movimenti un messaggio
+  piccolo con le sole pose cambiate (`moves`), solo a chi è nella Lobby 3D o nel parco; il segno del gruppo tenuto in
+  memoria.
+- **12.12** premi tra persone del parco (coda del calcinculo, autoscontri) dati dal server: al primo per quel giro, solo
+  se è sulla giostra con almeno un'altra persona; stesso seggiolino o macchinina di un amico: resta l'id più basso.
+- **12.11** orologio comune del parco (`public/lunapark/orologio.js`: l'ora del server arriva con le presenze); il
+  server accetta ore solo da 10 minuti fa a tra un minuto, macchinine libere dentro la pista, posti veri di ogni
+  giostra; un errore di una giostra non ferma il disegno.
+Prove nuove in `tests/expedition-runtime.test.js` (Moto Trial, arbitro del parco), `tests/lobby-presence.test.mjs`,
+`tests/club-slot.test.mjs`. **Da provare in due nell'app:** giostre che partono insieme, autoscontri (premio a uno solo,
+stessa macchinina), coda del calcinculo, Moto Trial in due. Area 12 finita; le scelte rimaste al proprietario: vincite
+delle slot nella cassa centrale o nel vassoio, gettoni che possono solo crescere. Da decidere dal proprietario: vincite delle slot nella cassa
 centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene che i gettoni in
 giro possano solo crescere.
 

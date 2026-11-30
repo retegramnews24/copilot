@@ -11,6 +11,7 @@
 // ingresso a x 33,2 con i cancelletti a z 28,98 e 31,02, gettoniera a z 28,75. Nei vagoni (davanti = +z): cuscini
 // alti 0,89 m, fila davanti a z 0,45, fila dietro a z -0,55, posti a x ±0,3; barre con la cerniera a y 1,5.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeTrack, makeZones, simulate, GAP, G } from './montagne-fisica.js?v=4ad0653983';
 
@@ -179,7 +180,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
     // per le prove: la corsa, le zone e il treno
     _prova: () => ({ zones, s0, train, sim: train.sim, s }),
     action(pos, peers) {
-      const now = Date.now();
+      const now = serverNow();
       const { running, pending } = departures(peers, now);
       if (s.phase === 'seduto') {
         if (now < s.dep)
@@ -279,7 +280,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       camera.quaternion.copy(q);
       // fine della corsa: il treno è fermo in stazione e le barre si sono alzate, il gioco ti fa scendere
       const sim = frozen.get(s.dep) || train.sim;
-      if (Date.now() > s.dep + rideMs(sim)) {
+      if (serverNow() > s.dep + rideMs(sim)) {
         const w = seatWorld(i);
         s.phase = 'sceso';
         s.seat = -1;
@@ -310,7 +311,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       return { ride: 'montagne', cab: 0, seat: s.seat, dep: s.dep };
     },
     update(t, dt, pos, peers) {
-      const now = Date.now();
+      const now = serverNow();
       const { running, pending } = departures(peers, now);
       // chi è seduto aspetta la partenza più vecchia (se un amico si è seduto prima, si parte con lui)
       if (s.phase === 'seduto' && pending && pending < s.dep && now < s.dep) s.dep = pending;

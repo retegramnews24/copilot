@@ -12,7 +12,7 @@ import {
   tuneField,
   TARGETS
 } from './public/lobby3d/balilla-rules.js';
-import { enterGame, prize } from './club-wallet.js';
+import { enterGame, prize, walletMessage } from './club-wallet.js';
 import { INSERT_COIN } from './public/coin-games.js';
 
 const TICK = 33; // ms tra un aggiornamento e l'altro (30 al secondo)
@@ -361,18 +361,24 @@ export class BalillaHub {
     const f = this.field,
       team = f.games.findIndex(g => g > f.bestOf / 2);
     if (team < 0 || !this.ctx?.storage || typeof this.ctx.blockConcurrencyWhile !== 'function') return;
-    const ids = new Set();
+    const ids = new Map();
     for (const [ws, m] of this.viewers)
       if (m.slot >= 0 && m.slot >> 1 === team) {
         try {
           const id = ws.deserializeAttachment?.()?.user?.id;
-          if (id != null) ids.add(String(id));
+          if (id != null) ids.set(String(id), ws);
         } catch {}
       }
     if (ids.size)
       this.ctx
         .blockConcurrencyWhile(async () => {
-          for (const id of ids) await prize(this.ctx, id);
+          for (const [id, ws] of ids) {
+            const w = await prize(this.ctx, id);
+            // il vincitore lo sa subito (la Lobby 3D mostra il premio), analisi Fable, area 12, M14
+            try {
+              if (w) ws.send(JSON.stringify(walletMessage(w)));
+            } catch {}
+          }
         })
         .catch(() => {});
   }

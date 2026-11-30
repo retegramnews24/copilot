@@ -169,7 +169,11 @@ function enterLunapark(){
  // sicurezza (prima solo ogni mezzo secondo: analisi Fable, area 12, M9)
  lunaPeers=setInterval(sendLunaPeers,2000);
 }
-function sendLunaPeers(){if(lunaOpen)$('zona-frame').contentWindow?.postMessage({type:'lunapark-peers',gettoni:walletState?.gettoni|0,peers:(onlineUsers||[]).map(u=>({id:u.id,name:u.name,pose:u.clubPose}))},location.origin)}
+// l'ora del server meno quella del telefono (analisi Fable, area 12, M10): il primo valore vale, poi si tiene il più
+// alto (il messaggio arrivato più in fretta), salvo un salto di oltre 2 s (orologio del telefono cambiato)
+let serverClock=null;
+function noteServerClock(now){if(!Number.isFinite(now))return;const d=now-Date.now();if(serverClock==null||d>serverClock||Math.abs(d-serverClock)>2000)serverClock=d}
+function sendLunaPeers(){if(lunaOpen)$('zona-frame').contentWindow?.postMessage({type:'lunapark-peers',gettoni:walletState?.gettoni|0,...(serverClock!=null?{clock:serverClock}:{}),peers:(onlineUsers||[]).map(u=>({id:u.id,name:u.name,pose:u.clubPose}))},location.origin)}
 async function leaveLunapark(){
  if(!lunaOpen)return;lunaOpen=false;lunaPose=null;clearInterval(lunaPeers);
  const status=$('zona-status'),frame=$('zona-frame');
@@ -186,7 +190,7 @@ addEventListener('message',e=>{
  if(e.data?.type==='lunapark-exit')leaveLunapark();
  if(e.data?.type==='lunapark-pose'&&e.data.pose){lunaPose={...e.data.pose,station:'lunapark',...lunaLook};sendPresence()}
  // gioco della coda del calcinculo: la vittoria va al server come per gli altri giochi (5 gettoni nel vassoio)
- if(e.data?.type==='lunapark-win'&&COIN_GAMES.includes(String(e.data.game)))request('/api/record',{game:String(e.data.game),win:true}).then(setWallet).catch(()=>{});
+ if(e.data?.type==='lunapark-win'&&COIN_GAMES.includes(String(e.data.game)))request('/api/record',{game:String(e.data.game),win:true,...(Number.isSafeInteger(e.data.dep)?{dep:e.data.dep}:{})}).then(paidWallet).catch(()=>{});
  // giostre e giochi a premio: 1 gettone alla gettoniera; chioschi: 1 BTN il cibo (club-wallet.js FOOD_PRICE). Il
  // pagamento va al server con una richiesta normale e il parco riceve la risposta vera: parte solo se il server ha
  // detto sì (prima passava dal collegamento della Lobby, che fuori dalla 3D lo ignorava: analisi Fable, area 12, M3)
@@ -548,7 +552,9 @@ const lobbyLink=createLobbyLink({
 });
 const lobbyAlive=()=>lobbyLink.alive(),connectLobby=()=>lobbyLink.connect();
 function lobbyMessage(raw){
- const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();renderSocial();return}if(Number.isInteger(data.tableVolume)&&data.tableVolume!==sharedTableVolume){sharedTableVolume=data.tableVolume;lobby3d?.setTableVolume(sharedTableVolume)}clubStation=data.clubRadio??null;setSecretDoor(data);clubAudio();games=data.games;renderLeaders(data);onlineUsers=data.users||[];sendLunaPeers();lastLobby=data;chat.set(data.messages);notices.set(data.notices);renderLobby();renderSocial()}catch{err('Elenco non valido.')}
+ const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();renderSocial();return}
+   // movimenti: solo le pose cambiate (analisi Fable, area 12, M13); la lista delle persone non cambia, niente da ridisegnare
+   if(data.type==='moves'){noteServerClock(data.now);if(Array.isArray(data.moves)){onlineUsers=(onlineUsers||[]).map(u=>{const m=data.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]}:u});if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers()}return}if(Number.isInteger(data.tableVolume)&&data.tableVolume!==sharedTableVolume){sharedTableVolume=data.tableVolume;lobby3d?.setTableVolume(sharedTableVolume)}clubStation=data.clubRadio??null;setSecretDoor(data);clubAudio();games=data.games;renderLeaders(data);onlineUsers=data.users||[];sendLunaPeers();lastLobby=data;chat.set(data.messages);notices.set(data.notices);renderLobby();renderSocial()}catch{err('Elenco non valido.')}
 }
 function action(id,fn){$(id).onclick=async()=>{if(busy)return;busy=true;$(id).disabled=true;err('');try{await fn()}catch(e){err(e.message)}finally{busy=false;$(id).disabled=false;if(state)render(state)}}}
 $('open-debug').onclick=()=>{show3DStats();selectPage('debug')};
