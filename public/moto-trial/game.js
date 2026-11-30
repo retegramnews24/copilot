@@ -9,7 +9,7 @@ const canvas = $('trail'), ctx = canvas.getContext('2d', {alpha: false});
 const keys = new Set(), pointers = new Map();
 const audio = new TrialAudio(), remote = new Map();
 const multiplayer = new URLSearchParams(location.search).get('multiplayer') === '1';
-let race = null, self = null, connected = false, lastPose = '', seq = 0, retryTimer = 0;
+let race = null, self = null, connected = false, lastPose = '', seq = 0, retryTimer = 0, redo = false;
 const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)');
 const throttleKeys = ['ArrowUp', 'KeyW'], brakeKeys = ['ArrowDown', 'KeyS'];
 const leftKeys = ['ArrowLeft', 'KeyA'], rightKeys = ['ArrowRight', 'KeyD'];
@@ -82,7 +82,7 @@ function updateRaceStatus() {
     : race ? 'Connessione alla corsa…' : 'Caricamento della corsa…';
   if (status.textContent !== text) status.textContent = text;
   $('primary').disabled = !ready && (mode === 'ready' || mode === 'finish') ||
-    mode === 'finish' && race?.campaign && !(self?.stage > course.id || self?.complete);
+    mode === 'finish' && race?.campaign && !redo && !(self?.stage > course.id || self?.complete);
 }
 
 // fine della serie in multiplayer: chi vince i 5 gettoni (chi è primo in classifica dopo il 10° circuito)
@@ -179,6 +179,7 @@ function describeCourse() {
 
 function setMode(next) {
   mode = next;
+  redo = false;
   clearInputs();
   accumulator = 0;
   cancelAnimationFrame(frame);
@@ -239,7 +240,10 @@ function primary() {
   updateSoundButton();
   if (mode === 'crash' || mode === 'offCourse') retryAfterFall();
   else if (mode === 'finish') {
-    if (course.version < 6) {
+    if (redo) {
+      falls = 0;
+      retryAfterFall();
+    } else if (course.version < 6) {
       falls = 0;
       retryAfterFall();
     } else if (course.id === CAMPAIGN_LENGTH) setMode('complete');
@@ -377,6 +381,13 @@ window.addEventListener('message', event => {
   if (data?.type === 'moto-trial:insets') applyInsets(document.documentElement, data.insets);
   else if (data?.type === 'moto-trial:state') receiveRace(data);
   else if (data?.type === 'moto-trial:pose') receivePose(data.id, data.pose);
+  else if (data?.type === 'moto-trial:finish-no' && mode === 'finish' && data.courseId === course.id) {
+    // il server non ha visto tutti i salti (per esempio la rete è caduta a metà): si rifà il circuito (analisi Fable, 13.7)
+    redo = true;
+    $('description').textContent = 'Il traguardo non vale: non risultano tutti i salti. Rifai il circuito.';
+    $('primary').textContent = 'Rifai il circuito';
+    updateRaceStatus();
+  }
   else if (data?.type === 'moto-trial:connection') {
     connected = data.connected;
     lastPose = '';

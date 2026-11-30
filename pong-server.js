@@ -85,7 +85,14 @@ export class PongRoom {
       // della partita; ricollegarsi non costa niente). Analisi Fable, area 12, M4
       room.paid??={};
       if(room.paid[user.player]!==(room.played||0)){
-        if(!(await chargeGame(this.env,user.player,'pong')))return json({error:INSERT_COIN,coin:true},402);
+        if(!(await chargeGame(this.env,user.player,'pong'))){
+          // il telefono non legge la risposta di un collegamento rifiutato e riprovava per sempre: ora il collegamento
+          // si apre, dice INSERT COIN e si chiude con un codice suo, così il telefono smette (analisi Fable, area 13, R9)
+          const pair=new WebSocketPair(),socket=pair[1];
+          socket.accept();
+          try{socket.send(JSON.stringify({type:'coin',error:INSERT_COIN}));socket.close(4402,'INSERT COIN');}catch{}
+          return new Response(null,{status:101,webSocket:pair[0],headers:{'Sec-WebSocket-Protocol':'checkmate'}});
+        }
         room.paid[user.player]=room.played||0;
       }
       if(room.roster[seat]&&room.roster[seat]!==user.player){
@@ -157,20 +164,20 @@ export class PongRoom {
       }else if(input?.type==='power'){
         room.phase=room.phase==='off'?(ready?'paused':'waiting'):'off';
       }else if(input?.type==='start'&&ready&&room.phase!=='off'){
-        if(room.phase==='over'){
-          // rivincita: un gettone nuovo a testa, scalato dal server; se a uno manca la partita non riparte
-          room.paid??={};
-          for(const {member} of peers)if(room.paid[member.id]!==(room.played||0)){
-            if(!(await chargeGame(this.env,member.id,'pong'))){
-              const text=JSON.stringify({type:'coin',name:member.name,error:INSERT_COIN});
-              for(const {socket:s} of peers)try{s.send(text);}catch{}
-              await this.persist(room);
-              return;
-            }
-            room.paid[member.id]=room.played||0;
+        // partita nuova dopo una finita (rivincita, ma anche dal tasto di riavvio o dal cambio di modalità): un gettone
+        // nuovo a testa, scalato dal server; se a uno manca la partita non riparte. Prima il gettone si chiedeva solo
+        // col tasto principale e il riavvio era gratis (analisi Fable, area 13, R6)
+        room.paid??={};
+        for(const {member} of peers)if(room.paid[member.id]!==(room.played||0)){
+          if(!(await chargeGame(this.env,member.id,'pong'))){
+            const text=JSON.stringify({type:'coin',name:member.name,error:INSERT_COIN});
+            for(const {socket:s} of peers)try{s.send(text);}catch{}
+            await this.persist(room);
+            return;
           }
-          room.match=newMatch(room.match.mode);
+          room.paid[member.id]=room.played||0;
         }
+        if(room.phase==='over')room.match=newMatch(room.match.mode);
         room.phase=room.phase==='playing'?'paused':'playing';
       }else return;
       this.tickAt=now;

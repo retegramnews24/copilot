@@ -23,8 +23,9 @@ import {
 const TX = -13; // posizione del tavolo nella sala giochi
 const TOP = 0.733; // piano del campo
 
-// pay(): paga 1 gettone per la partita nuova (docs/gettoni.md); false se non ci sono gettoni
-export function buildBalilla(scene, el, send, playSound, pay = () => true) {
+// noCoin(): il server dice che mancano i gettoni (mostra INSERT COIN). La partita la paga uno solo, chi si siede al
+// tavolo vuoto o chi chiede la partita nuova: il gettone lo scala il server (docs/gettoni.md, docs/balilla.md)
+export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   // ---------- il tavolo ----------
   const table = new THREE.Group();
   table.position.set(TX, 0, 0);
@@ -477,9 +478,7 @@ export function buildBalilla(scene, el, send, playSound, pay = () => true) {
   }
   function serve() {
     if (!seated()) return;
-    if (net.field.finished) {
-      if (pay()) post('again'); // un'altra partita: un altro gettone
-    }
+    if (net.field.finished) post('again'); // un'altra partita: un altro gettone, di chi la chiede
     else if (alone() || net.field.phase === 'throw') post('ready', { pair });
   }
   function close() {
@@ -754,6 +753,11 @@ export function buildBalilla(scene, el, send, playSound, pay = () => true) {
       if (!watching) return;
       if (data.sound) {
         playSound?.(data.sound, data.power);
+        return;
+      }
+      if (data.coin) {
+        noCoin?.();
+        if (data.out) close(); // tavolo vuoto e niente gettoni: non ci si siede
         return;
       }
       if (!data.field) return;

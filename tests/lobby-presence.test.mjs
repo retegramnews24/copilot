@@ -67,6 +67,29 @@ await hub.presenceBroadcast();
 assert.equal(sockets[15].sent.length, before15 + 1, 'una volta per sapere che lui è uscito dalla 3D');
 await new Promise(r => setTimeout(r, 260));
 assert.equal(sockets[15].sent.length, before15 + 1, 'poi i passi degli altri no');
+// chi riprende la posa (apre la 3D, torna dalla Zona) riceve l'elenco intero: vede anche chi è rimasto fermo, che
+// nel frattempo si è spostato (analisi Fable, area 13, R1)
+sockets[1].a.clubPose = { station: 'seat', x: 5, z: 12 };
+await new Promise(r => setTimeout(r, 210));
+await hub.presenceBroadcast();
+await new Promise(r => setTimeout(r, 210));
+sockets[15].a.clubPose = { station: 'walk', x: 1, z: 1 };
+await hub.presenceBroadcast();
+const back = JSON.parse(sockets[15].sent.at(-1));
+assert.equal(back.type, 'users', 'a chi torna nella 3D l’elenco intero');
+assert.equal(back.users.find(u => u.id === '1').clubPose.z, 12, 'con chi si è seduto mentre era via');
+assert.equal(JSON.parse(sockets[0].sent.at(-1)).type, 'users', 'chi entra nella 3D cambia «chi c’è»: elenco a tutti');
+// i colori del personaggio non viaggiano coi passi: solo con l'elenco intero, e cambiano «chi c'è» (area 13, R11)
+await new Promise(r => setTimeout(r, 210));
+sockets[2].a.clubPose = { station: 'walk', x: 3, z: 3, shirt: '#112233', slot: 1 };
+await hub.presenceBroadcast();
+assert.equal(JSON.parse(sockets[0].sent.at(-1)).type, 'users', 'colori nuovi: elenco intero');
+await new Promise(r => setTimeout(r, 210));
+sockets[2].a.clubPose = { station: 'walk', x: 4, z: 3, shirt: '#112233', slot: 1 };
+await hub.presenceBroadcast();
+const step = JSON.parse(sockets[0].sent.at(-1));
+assert.equal(step.type, 'moves');
+assert.deepEqual(step.moves[0][1], { station: 'walk', x: 4, z: 3 }, 'nel passo niente colori');
 // niente di nuovo: non parte niente
 await new Promise(r => setTimeout(r, 210));
 const quiet = sentTotal();

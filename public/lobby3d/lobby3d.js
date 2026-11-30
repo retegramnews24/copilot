@@ -3,7 +3,7 @@
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
 import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=4ee5124e52';
-import {buildBalilla} from './balilla.js?v=704a972fe3';
+import {buildBalilla} from './balilla.js?v=30a1ce4ba6';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=d35882a376';
 import {soundAllowed} from '../sound-pref.js';
@@ -1486,8 +1486,12 @@ function buildLobby3D(app, life) {
         return;
       }
     }
-    // giro rifiutato dal server (gettoni finiti): la slot che aspettava si ferma
-    if(w.ok===false&&slots)for(const m of Object.values(slots.machines))if(m.waiting())m.reset();
+    // giro rifiutato dal server (gettoni finiti, o un giro ogni 2 secondi): la slot che aspettava si ferma e lo dice
+    if(w.ok===false&&slots){let stopped=false;for(const m of Object.values(slots.machines))if(m.waiting()){m.reset();stopped=true}if(stopped&&(w.gettoni|0)>0)notice('Aspetta un attimo e riprova','info')}
+    // flipper: partita cominciata senza gettoni, non vale per la classifica (analisi Fable, area 13, R9)
+    if(w.coin==='flipper'){notice(INSERT_COIN+' · questa partita non vale','info');vendSound('errore')}
+    // gettoniera della Zona con già 3 ingressi pagati: il gettone resta a te (docs/gettoni.md)
+    if(w.full)notice('Hai già 3 ingressi pagati per la Zona: il gettone resta a te','info');
     const had=Number.isInteger(wallet?.btn),before=wallet?.vassoio?.coin?.gettoni|0;
     wallet={btn:w.btn,gettoni:w.gettoni|0,lega:w.lega||0,vassoio:w.vassoio||{}};walletShow();
     // il vassoio della macchinetta cresce anche col tuo cambio: lì conta solo se sei lontano dalla macchinetta
@@ -1893,7 +1897,7 @@ function buildLobby3D(app, life) {
       hit(1300,6,.03,.12,0);hit(1200,6,.03,.09,.06);hit(800,3,.18,.06,.1);
     }else hit(900,4,.04,.15*p);
   }
-  const tableFootball=buildBalilla(scene,el,app.balillaSend,tableSound,()=>payGame('balilla'));
+  const tableFootball=buildBalilla(scene,el,app.balillaSend,tableSound,()=>{notice(INSERT_COIN,'info');vendSound('errore')});
   // flipper "Binottoland Grand Prix" (cabinet fatto in Blender, gioco in ../flipper/physics.js)
   // due flipper uno accanto all'altro: Grand Prix (F1) e Binotto GT (endurance), ognuno con la sua classifica.
   // "pinball" è quello a cui stai giocando (o il Grand Prix se non giochi): il resto della Lobby parla con lui
@@ -2661,7 +2665,7 @@ function buildLobby3D(app, life) {
     // macchinetta che sta usando un altro: si vede chi, e non si può usare
     // giochi a gettone (cabinati, biliardo, flipper, balilla, Pong): il tasto dice sempre il costo, o che mancano i
     // gettoni (docs/gettoni.md); senza gettoni premerlo fa vedere «INSERT COIN» e non apre niente
-    const coinGame = near && !near.machine && (near.pinball ? 'flipper-' + near.pinball : near.balilla ? 'balilla' : near.pong ? 'pong' : near.station || near.key);
+    const coinGame = near && !near.machine && (near.pinball ? 'flipper-' + near.pinball : near.balilla ? null : near.pong ? 'pong' : near.station || near.key);
     if (coinGame && COIN_GAMES.has(coinGame) && !(near.pong && monitor)) {
       const what = near.pong ? 'Pong' : near.label,
         text = (wallet?.gettoni | 0) > 0 ? 'Gioca · ' + what + ' · 1 gettone' + (touch ? '' : ' (E)') : what + ' · INSERT COIN · servono gettoni';
@@ -3005,7 +3009,8 @@ function buildLobby3D(app, life) {
     saveActivityView();
     if (s.board) { s.act(); return; }
     // giochi a gettone: 1 gettone per sedersi al balilla, per una partita al flipper, per accendere Pong
-    if(s.balilla){if(!payGame('balilla'))return;resetMovement();tableFootball.open(s.team,s.pair);return}
+    if(s.balilla){resetMovement();// il gettone lo scala il server, solo a chi apre la partita (docs/balilla.md)
+tableFootball.open(s.team,s.pair);return}
     if(s.pinball){if(!payGame('flipper-'+s.pinball))return;resetMovement();pinballKind=s.pinball;pinball.open();near=null;return} // al flipper: si gioca dalla barra
     if(s.pong){if(!monitor&&!payGame('pong'))return;toggleMonitor(s);return}
     if(s.seat){

@@ -14,6 +14,7 @@ Analisi in sola lettura, fatta il 24 novembre 2026 sul ramo `staging`.
 - **Area 10: Ruggine 89 e Gara a quadretti (F1 on paper!)**, fatta il 25 novembre 2026 su `staging` al commit `ebbb26f` (versione 1.0.64, dopo le correzioni dell'Area 9).
 - **Area 11: verifica delle correzioni dell'Area 10**, fatta il 26 novembre 2026 su `staging` al commit `dcc85a3` (versione 1.0.65): ho riletto riga per riga le modifiche tra `ebbb26f` e `dcc85a3` (31 file, il commit `c8183a2`).
 - **Area 12: soldi, premi, porte e Lunapark**, fatta il 30 novembre 2026 su `staging` al commit `88c7acc` (versione 1.0.78), uguale a `main` al commit `72eaa86`. Riguarda tutto quello che è arrivato dalla 1.0.66 alla 1.0.78: Binottocoin e gettoni, slot, premi, porte della sala giochi, Lunapark.
+- **Area 13: verifica delle correzioni dell'Area 12**, fatta il 30 novembre 2026 su `staging` al commit `92e80a3` (versione 1.0.79, uguale a `main` al commit `5f160fe`): ho riletto riga per riga le modifiche tra `88c7acc` e `92e80a3` (55 file, i commit `7427698`, `1926d0d`, `b866b80`, `f6afd8e`, `27fc678` e `92e80a3`).
 
 Le altre aree verranno aggiunte allo stesso modo.
 
@@ -34,6 +35,36 @@ Le altre aree verranno aggiunte allo stesso modo.
 **Cosa non ho letto:** `simulator/engine.js` e il resto del simulatore, `expedition-model.js`, `table-ai.js`, `table-strategy.js`.
 
 **Area 2, cosa ho letto per intero:** `balilla-hub.js`, `biliardo-server.js`, `f1-server.js`, `pong-server.js`, `worker.js`, `lobby-hub.js`, `worker-shared.js`, `socket-limits.js`, `club-stools.js`, `club-pinball.js`, `public/lobby3d/balilla.js`, `public/f1-link.js`, `public/biliardo-link.js`, `public/arcade-link.js`. **Solo in parte:** `public/app.js` (collegamenti e presenze), `public/lobby3d/lobby3d.js` (sgabelli, pose, cabinati, altri giocatori), `public/lobby3d/flipper3d.js`, `public/gara/main.js` e `public/biliardo/main.js` (la parte online), `public/arcade/pong.js`, `golf-server.js` (solo l'invio del risultato). **Non letti:** la fisica e le regole dei giochi (`public/biliardo/engine.js`, `public/gara/rules.js`, `balilla-rules.js`), Moto Trial e Labyrinth online.
+
+---
+
+## I problemi più importanti dell'Area 13 (verifica delle correzioni dell'Area 12)
+
+**Come leggere quest'area.** Ho riletto le correzioni dell'Area 12 cercando cosa hanno rotto, cosa è fatto a metà e cosa le prove nuove non coprono. **[V]** = verificato leggendo il codice, **[P]** = provato eseguendo (due programmi di misura fuori dal repo, con `club-wallet.js`, `lobby-hub.js`, `pong-server.js`, `balilla-hub.js` e `slot-rules.js` veri e uno spazio di salvataggio finto), **[S]** = sospetto. **Non ho provato niente su un telefono né dentro Telegram.**
+
+**In breve.** Le correzioni dei soldi tengono: il saldo non si rovina più (M2), il Lunapark incassa e paga (M3), il gettone lo scala il server (M4), la posa lunga passa (M5), le porte hanno lo stato giusto (M8, M12), la slot rende il 95,09%. Non ho trovato gettoni scalati due volte per la stessa partita né premi pagati due volte. I problemi nuovi stanno **dove il server ora dice di no e il telefono non lo sa**: un premio vero rifiutato perché arriva troppo presto (R3) o perché gli amici sono già scesi dalla giostra (R4), un «INSERT COIN» che il telefono prende per l'elenco della Lobby (R2). E uno è nato dal messaggio piccolo dei movimenti: chi apre la Lobby 3D dopo non riceve la posizione di chi è fermo (R1).
+
+**Chi li incontra.** R1, R2, R3, R4, R6, R9 e metà di R7 succedono giocando normalmente. R5, l'altra metà di R7, R10 e R12 chiedono un messaggio fatto a mano.
+
+**Produzione.** Secondo `docs/stato.md` `staging` e `main` sono uguali alla 1.0.79: quello che segue vale nell'app vera. Non ho rifatto `branch-diff`.
+
+| # | Problema | Nato da | Dove si sente | Gravità | Stato |
+|---|---|---|---|---|---|
+| R1 | Chi apre la Lobby 3D **dopo** (dalla Lobby classica, o tornando dalla Zona) non riceve le posizioni cambiate mentre non c'era. Chi nel frattempo si è seduto o si è fermato resta dove era prima, o non si vede affatto, finché non si muove | M13 | telefono e computer | media | [P] |
+| R2 | Balilla: a «di nuovo» il server scala un gettone a **tutti** i seduti, anche a chi non ha premuto niente. Chi ne ha 0 viene alzato e riceve `balilla-coin`, un messaggio che l'app non conosce e tratta come l'elenco della Lobby: radio spenta, amici spariti, «Elenco non valido.» fino al prossimo elenco vero | M4 | telefono e computer | media | [P] il server, [V] il telefono |
+| R3 | I 10 secondi minimi tra gettone e vittoria tolgono premi veri: al pugno forte un colpo buono al primo tiro arriva 3-4 secondi dopo il gettone. Il parco scrive «5 gettoni nel vassoio», il server dice no e nessuno riprova | M1 | telefono e computer | media | [P] il rifiuto, [V] i tempi del pugno, [S] pesca e anelli |
+| R4 | Autoscontri: a fine giro tutti scendono nello stesso istante e la posa «sono sulla giostra» sparisce entro 200 ms. L'arbitro del server conta chi è sulla giostra **quando arriva la richiesta** del premio: se arriva dopo, risponde «servono due persone» e il premio è perso | M11 | telefono e computer | media | [V] il meccanismo, [S] quanto spesso |
+| R5 | La vittoria la dichiara ancora il telefono per 6 giochi (Ruggine 89, Pong col computer, tiro, pesca, anelli, pugno): 1 gettone speso, 5 vinti. Ora serve aspettare 10 secondi, ma una volta sola per 5 biglietti: 125 gettoni in un minuto con un gioco, +120 ogni 10 secondi con tutti e sei | M1 | server | media | [P] |
+| R6 | Pong online: la rivincita col tasto principale (`start`) costa un gettone a testa, quella col tasto di riavvio (`reset`) no, e il premio arriva lo stesso. Dopo tre partite: 3 premi dati, 4 gettoni scalati in tutto invece di 6 | M4 | telefono e computer | media-bassa | [P] |
+| R7 | Moto Trial: chi si ricollega a metà circuito (telefono in tasca, rete caduta) perde i «piani già passati» e al traguardo il server non lo accetta più: deve rifare il circuito, senza avviso. E i piani li dichiara il telefono: dieci circuiti finti ora chiedono 50 secondi invece di 1 | M7 | telefono | media-bassa | [V] |
+| R8 | Prove nuove: coprono bene portafoglio, ingressi, `/api/pay`, porta segreta, `lb`, posa lunga. Non coprono nessuno dei problemi qui sopra, e mancano del tutto per Pong, flipper, «di nuovo» del balilla, slot ogni 2 secondi, orologio del parco, recupero dei premi | tutte | prove | media-bassa | [V] |
+| R9 | Altri «INSERT COIN» del server che il telefono non mostra: al flipper la seconda partita senza gettoni si gioca ma non vale; a Pong chi entra senza gettoni resta «in collegamento» per sempre e la rivincita senza gettoni non parte, senza dire perché | M4 | telefono e computer | bassa | [V] |
+| R10 | Zona: il blocco dell'ultimo minuto si aggira ricollegandosi (la prima scelta dopo l'entrata vale sempre). Gli ingressi tenuti sono al massimo 3: il quarto gettone alla gettoniera non dà niente. Un ingresso non usato scade dopo 6 ore | M6, M4 | telefono e computer | bassa | [V], [P] gli ingressi |
+| R11 | I movimenti pesano 13 volte meno con una persona che cammina, ma solo la metà con 8: ogni passo porta ancora i cinque colori del personaggio | M13 | telefono (dati) | bassa | [P] |
+| R12 | Quello che resta a chi manda messaggi a mano: porta segreta aperta con una posa finta «dentro la stanza»; premio del giro al primo che lo chiede, anche se non ha vinto; al balilla chi cambia lato sul 4-0 prende il premio | M8, M11, M14 | server | bassa | [V], [P] il balilla |
+| R13 | Cose piccole: gettone non restituito se la partita creata non parte mai; un gettone al Pong lascia sia il biglietto sia l'ingresso; giro di slot rifiutato per i 2 secondi senza un avviso; orologio del parco che può tornare indietro di qualche secondo | — | — | bassa | [V] |
+
+Il dettaglio è nella sezione «Area 13: verifica delle correzioni dell'Area 12», più sotto.
 
 ---
 
@@ -1964,6 +1995,216 @@ Tutto al commit `88c7acc`. Il programma di misura sta fuori dal repo.
 
 ---
 
+## Area 13: verifica delle correzioni dell'Area 12
+
+**Cosa ho letto per intero:** le differenze tra `88c7acc` e `92e80a3` di tutti i file di codice e delle prove (elenco in 13.12), più i file interi dove serviva il contesto. **Non fatto:** nessuna prova su telefono o in Telegram; quello che riguarda cosa si vede a schermo è [V] sul codice, non visto.
+
+### 13.1 I problemi dell'Area 12, uno per uno
+
+| # | Com'è ora | Stato |
+|---|---|---|
+| M1 | La vittoria vale solo per 8 giochi (`WIN_GAMES`), il punteggio solo per 2 e con un tetto (`SCORE_CAP`), il record arriva solo da `/api/record`, giostre e giochi premiati dal server non lasciano più il biglietto. Resta il guadagno di 4 gettoni a biglietto per i giochi da soli (R5). I 10 secondi minimi tolgono premi veri (R3) | **a metà**, più un problema nuovo |
+| M2 | `Object.hasOwn`, costo intero obbligatorio, saldo rovinato a 0 e non più a 50 (`club-wallet.js:111-116`, `:208-213`, `:291`) | **risolto** [P] |
+| M3 | Lunapark e pagina Giochi pagano con `/api/pay`; il parco parte solo dopo il sì del server e lascia il biglietto, quindi il premio arriva (`public/app.js:197-207`, `lobby-hub.js:572-593`) | **risolto** [V], prova nel server vero |
+| M4 | Il server scala il gettone a flipper, balilla, Pong, F1, biliardo e Golf; la Zona dà un premio per gettone. A metà per Pong (R6). Moto Trial e Number Connect danno ancora il premio senza guardare il gettone. Problemi nuovi sul telefono: R2 e R9 | **risolto in gran parte** |
+| M5 | Limite della presenza a 2.048 caratteri, oltre il limite resta «ti ho sentito»; le libere ferme da 2 secondi escono dalla posa. Con 3, 5 e 7 libere: 562, 670 e 778 caratteri | **risolto** [P] |
+| M6 | Ultimo minuto senza cambio squadra (aggirabile, R10); il premio chiede l'ingresso pagato, quindi chi rientra dal corridoio senza gettone o resta fermo vince al massimo un premio per gettone; dal corridoio si rientra solo dopo essere usciti dalla porta | **risolto come scelto** |
+| M7 | Traguardo valido solo dopo 5 secondi e dopo i piani; premio con due piloti a metà serie. I piani li dichiara il telefono, e ricollegarsi li azzera (R7) | **a metà**, più un problema nuovo |
+| M8 | Uno stato solo sul server, cambiato dall'admin o da chi ha l'ultima posa dentro la stanza, un cambio al secondo; `sd` tolto dalla posa. Resta la posa finta (R12) | **risolto** |
+| M9 | L'elenco degli amici passa al parco appena arriva, più un giro ogni 2 secondi | **risolto** [V] |
+| M10 | Ora del server in ogni messaggio di presenze, usata da tutto il parco (in `public/lunapark/` non c'è più nessun `Date.now()` fuori da `orologio.js`); ore accettate da 10 minuti fa a tra un minuto; posti veri per giostra (16×8, 24, 8, 8: tornano con i modelli); un errore di una giostra non ferma il disegno | **risolto** [V] |
+| M11 | Arbitro sul server: un premio per giro, solo con due persone sulla giostra. Non possono più vincere in due. Ma a fine giro degli autoscontri il premio può saltare (R4), e il premio va al primo che chiede (R12) | **risolto**, più un problema nuovo |
+| M12 | `lb` passa; da fuori la porta si apre solo col pulsante (`public/lobby3d/lobby3d.js:2050-2052`) | **risolto** [V], prova |
+| M13 | Elenco intero solo quando cambia chi c'è, poi solo le pose cambiate, e solo a chi ha una posa. Problema nuovo R1; i colori viaggiano ancora (R11) | **risolto per il caso comune**, più un problema nuovo |
+| M14 | Premio recuperato dalla classifica, `payGame` sostituita da `enterGame`, `?prova` tolto, `window.lunapark` solo nella pagina da sola, slot ogni 2 secondi, coda a 16, saldo mandato subito a chi vince, premio del balilla a chi c'era dall'inizio | **risolte** [V] |
+
+### 13.2 Le proposte dell'Area 12, una per una
+
+| # | Stato | Nota |
+|---|---|---|
+| 12.1 | fatta | con la prova (`constructor`, `toString`, `__proto__`, `hasOwnProperty`, `valueOf`) |
+| 12.2 | fatta | il tempo minimo è uno solo per tutti i giochi e vale per l'ultimo biglietto: R3 e R5 |
+| 12.3 | fatta | strada scelta: `/api/pay`; `a.inClub` resta per i messaggi del collegamento |
+| 12.4 | fatta, Pong a metà | Zona: scelta diversa (premio per gettone). Flipper: niente quota minima, per scelta |
+| 12.5 | fatta | |
+| 12.6 | fatta nelle parti scelte | ultimo minuto e corridoio; le altre due parti non scelte dal proprietario |
+| 12.7 | fatta | i piani sono dichiarati dal telefono e non sopravvivono a un ricollegamento: R7 |
+| 12.8 | fatta | |
+| 12.9 | fatta | |
+| 12.10 | fatta | |
+| 12.11 | fatta | |
+| 12.12 | fatta | l'arbitro guarda le pose di adesso, non quelle del giro: R4 |
+| 12.13 | fatta | manca l'elenco a chi entra dopo (R1); i colori restano nei movimenti (R11) |
+| 12.14 | fatte | slot a 2 secondi invece di 3; `?prova` tolto del tutto |
+| 12.15 | fatta in parte | vedi 13.10 |
+| 12.16 | fatta | sezione 7 di `docs/controlli-prima-del-rilascio.md` |
+
+### 13.3 Gettoni: scalati due volte o mai, ingressi, `/api/pay`, `/lobby/charge`
+
+**Come funziona ora.** Il telefono mette il gettone (`wallet-play` dal collegamento nella Lobby 3D, `/api/pay` fuori) e il portafoglio segna un **ingresso** per quel gioco (`club-wallet.js:302-305`, al massimo 3, validi 6 ore). Quando la partita comincia il server chiama `enterGame` (`:342-353`): consuma l'ingresso, oppure scala lui un gettone, oppure dice no. I giochi lontani dalla Lobby lo chiedono con `/lobby/charge` (`worker-shared.js:79-91`, `lobby-hub.js:563-568`, percorso interno: da fuori non si raggiunge).
+
+**Cosa va bene ([V], in parte [P]).**
+
+- **Niente doppio scalo per la stessa partita.** Telefono e server non si sommano: il gettone del telefono diventa l'ingresso che il server consuma. Lo mostra la prova del repo, rifatta: un gettone al cabinato, poi `enterGame` non tocca il saldo; al secondo `enterGame` ne scala uno; al terzo dice no.
+- **Niente corse.** F1, biliardo, Golf e Pong chiedono il gettone dentro `blockConcurrencyWhile` (`f1-server.js:450`, `biliardo-server.js:292`, `golf-server.js:42`, `pong-server.js:58`): due tocchi insieme non pagano due volte. Se poi l'entrata fallisce (gara piena o già partita) il gettone torna (`f1-server.js:513-518` e gli altri due).
+- **`/api/pay`** accetta solo quattro tipi, chiede la sessione, non paga due volte lo stesso numero (`ref`), risponde col saldo vero. Il record non passa da lì né dal collegamento.
+- **Vassoi.** Nessuna modifica alle regole: le vincite delle slot nel vassoio della slot, i premi in quello della macchinetta, li prende solo il padrone.
+- **Premi doppi.** `/lobby/result` paga una volta per chiave come prima. Il recupero dalla classifica (`lobby-hub.js:354-365`) paga solo se la chiave è nuova e solo per i tavoli creati dopo la prima volta che gira: non paga le partite vecchie. Lettura e scrittura sono una dopo l'altra senza attese di rete in mezzo, quindi il risultato del tavolo arrivato nel frattempo non raddoppia.
+
+**R2. Balilla, «di nuovo» (gravità media; server [P], telefono [V]).**
+
+- **Server.** A «di nuovo» il server scala un gettone a tutti i seduti (`balilla-hub.js:283-284`). Il telefono di chi ha premuto ha già messo il suo (`public/lobby3d/balilla.js:481`), e quello diventa l'ingresso: per lui torna. Gli altri pagano senza aver premuto niente. Provato con tre seduti: chi preme passa da 4 a 3, il secondo da 3 a 2, il terzo ha 0 e viene alzato dal tavolo (`balilla-hub.js:298-311`).
+- **Telefono.** A chi viene alzato il server manda `{type:'balilla-coin', error}`. In `public/` questo tipo non lo legge nessuno (ho cercato). In `public/app.js:555-557` un messaggio con un tipo non previsto finisce nel ramo dell'elenco completo: `clubStation` diventa nullo (la radio si spegne), `games` e `onlineUsers` si svuotano (gli amici spariscono dalla 3D), `lastLobby` perde sgabelli e classifiche, e alla fine esce «Elenco non valido.». Torna a posto al prossimo elenco completo (un messaggio in chat, qualcuno che entra o esce).
+- **Quando succede.** Due amici al balilla, uno ha finito i gettoni, l'altro preme «di nuovo». Anche sedendosi con il saldo del telefono non aggiornato.
+
+**R6. Pong, rivincita gratis (gravità media-bassa, [P]).** Il gettone della rivincita si chiede solo nel ramo `start` con la partita finita (`pong-server.js:159-173`). Il tasto di riavvio manda `reset` (`public/arcade/pong.js:246`), che crea una partita nuova e mette la fase in pausa (`pong-server.js:154-156`); il `start` dopo non passa più dal pagamento. Lo stesso con il cambio di modalità. Provato con `PongRoom` vero e una Lobby finta: due seduti, 2 gettoni; rivincita con `start`, altri 2; rivincita con `reset` e `start`, 0; il premio parte tutte e tre le volte.
+
+**R9. «INSERT COIN» che non si vede (gravità bassa, [V]).**
+
+- **Flipper.** Il gettone del telefono si mette quando ci si avvicina (`lobby3d.js:3009`), una volta; ogni partita dopo, nella stessa seduta, la scala il server in silenzio. Senza gettoni il server non segna l'inizio e manda il saldo con `coin:'flipper'` (`worker.js:833`), ma `walletUpdate` non guarda quel campo (`lobby3d.js:1479-1496`): la partita si gioca e il punteggio non entra in classifica, senza un avviso.
+- **Pong.** Chi entra senza gettoni riceve 402 sull'apertura del collegamento (`pong-server.js:88`). Il telefono non può leggere quella risposta: vede solo la chiusura e riprova ogni 0,85 secondi, per sempre (`public/arcade-link.js:190-215`). Succede a chi entra dall'invito in chat senza passare dal cabinato. Alla rivincita il server manda `{type:'coin'}`, ma il telefono legge solo `state` (`arcade-link.js:187`): il tasto non fa niente.
+
+**R13, parte sui gettoni (gravità bassa, [V], [P] dove scritto).**
+
+- **Partita creata e mai partita.** Creare una gara di F1, biliardo o Golf scala il gettone (`lobby-hub.js:730-735`); se nessuno entra e la sala si chiude da sola, o chi l'ha creata la chiude, il gettone non torna. Prima il gettone era «a seduta», ora è «a partita creata».
+- **Ingresso scaduto.** Gettone messo al cabinato, partita non cominciata, 6 ore dopo: l'ingresso non c'è più e il server ne scala un altro (o dice INSERT COIN, [P]).
+- **Pong.** Un gettone lascia sia il biglietto (vittoria col computer) sia l'ingresso (online) [P]: con un gettone si può dichiarare una vittoria e giocare una partita online.
+- **Risposta persa.** Se `/api/pay` paga ma la risposta non arriva, il parco dice «non pagato» e il nuovo tentativo ha un numero nuovo (`ref: Date.now()`, `app.js:205`): paga due volte. Raro.
+
+### 13.4 Premi dichiarati dal telefono
+
+**R5. Uno speso, cinque vinti (gravità media, [P]).** Per Ruggine 89, Pong col computer, tiro, pesca, anelli e pugno il server non può sapere chi ha vinto: lo dice il telefono. I controlli nuovi sono il biglietto e i 10 secondi (`club-wallet.js:275-278`). Ma l'ora segnata è quella dell'**ultimo** gettone e non cambia quando un biglietto si usa: si pagano 5 biglietti, si aspettano 10 secondi, si dichiarano 5 vittorie di fila. Provato: da 5 a 25 gettoni in un giro, 125 dopo un minuto con un gioco solo, +120 a giro con i sei giochi insieme. Acquedotto! con i punteggi a scaletta da 0 a 100: 101 gettoni pagati, 500 vinti, una volta sola (poi il record non sale più). Serve mandare le richieste a mano (`/api/pay` e `/api/record`).
+
+**R3. Premio vero rifiutato (gravità media; il rifiuto [P], i tempi del pugno [V], pesca e anelli [S]).**
+
+- **Pugno forte.** Dopo il gettone il pallone scende in 1,5 secondi, la barra fa un giro ogni 1,2 secondi, il colpo arriva 0,2 secondi dopo il tocco e la macchina lo misura subito (`public/lunapark/pugno.js:163-172`, `:198-208`, `:269-272`, `:296-299`). Un colpo buono al primo tiro chiama `win` 3-4 secondi dopo il gettone; al secondo tiro, se si fa in fretta, si resta ancora sotto i 10 (stima dai tempi letti, non misurata).
+- **Server.** Meno di 10 secondi dal gettone: `ok: false`, niente premio; il biglietto resta ma nessuno lo riusa (provato: vittoria a 6 secondi rifiutata, biglietto ancora lì).
+- **Telefono.** Il parco ha già scritto «5 gettoni nel vassoio» e la risposta negativa viene ignorata (`app.js:193`, `.catch(()=>{})`). `s.vinto` è già vero, quindi nei tiri dopo non richiama.
+- **Altri giochi.** Alla pesca la prima paperella con la stella e agli anelli una serie tirata in fretta possono stare sotto i 10 secondi: i tempi non li ho misurati ([S]).
+- **Prova a mano da un minuto:** pugno forte, colpire appena la barra è in alto al primo tiro, poi guardare il vassoio della macchinetta.
+
+### 13.5 Presenze: `users` e `moves`
+
+**Come funziona ora.** `presenceBroadcast` (`lobby-hub.js:236-289`) divide l'elenco in due: «chi c'è» (nome, foto, stato, sgabello) e le pose. Se cambia chi c'è manda `users` a tutti; se cambiano solo le pose manda `moves` con le sole pose cambiate, e solo ai collegamenti che hanno una posa (più chi si è mosso). Il telefono mette le pose nuove nell'elenco che ha (`app.js:557`).
+
+**R1. Chi entra dopo non sa dove sono i fermi (gravità media, [P]).**
+
+- **Causa.** Aprire la Lobby 3D non cambia «chi c'è» (la posa ne è fuori), quindi non parte nessun `users`. Chi non aveva una posa non ha ricevuto i `moves` di prima, e quando la prende riceve solo il suo.
+- **Prova.** `LobbyHub` vero con tre collegamenti finti: A nella Lobby classica, B entra nella 3D, cammina, si siede su un divano. A apre la 3D: riceve un `moves` con la sua posa soltanto; di B conosce ancora «nessuna posa», quella vera è seduto a (5; 12). A non vede B finché B non si muove o finché non cambia chi c'è.
+- **Dove succede.** Dalla Lobby classica alla 3D (`openLobby3D` non richiede l'elenco, `app.js:210-216`). Tornando dalla Zona: lì la posa è nulla per tutta la partita (`app.js:893`), almeno 5 minuti senza movimenti. All'avvio diretto nella 3D per chi si è mosso mentre i modelli caricavano.
+- **Cosa si vede.** Amici fermi nel posto di prima, o mancanti, anche se seduti al tavolo accanto. Chi cammina si corregge in 200 ms; chi sta fermo no. Lo sgabello fa eccezione: fa parte di «chi c'è».
+- **Perché le prove non lo vedono.** `tests/lobby-presence.test.mjs` controlla che chi non ha la posa non riceva i passi degli altri, ma non che li recuperi quando la riprende.
+
+**R11. Il peso che resta (gravità bassa, [P]).** Un `moves` con una persona che cammina è 230 caratteri contro i 2.998 dell'elenco di 8: 13 volte meno. Con 8 persone che camminano insieme è 1.518: la metà. La posa porta ancora a ogni passo maglia, pantaloni, dettagli, capelli, pelle, `slot`, `mode` e `pair`, circa 130 caratteri su 190 che non cambiano mai. Il conto in memoria di `telegramAccessTag` e la lista classica non ridisegnata con la 3D aperta sono fatti.
+
+**Altre cose guardate ([V]).** `lobbyBroadcast` rimette in pari chi c'è e le pose, quindi dopo un pacchetto completo i `moves` partono dal punto giusto. Dopo un'ibernazione il primo invio è l'elenco intero. Una posa che torna nulla (uscita dalla 3D) arriva come `moves` con `null`.
+
+### 13.6 Parco: arbitro e orologio
+
+**R4. Premio degli autoscontri perso a fine giro (gravità media; meccanismo [V], frequenza [S]).**
+
+- **Telefono.** A fine giro, nello stesso passo: chiama `win('luna-autoscontri', s.dep)`, poi mette `s.phase = 'sceso'` e `s.dep = 0` (`public/lunapark/autoscontri.js:738-756`). Da quel momento la posa non ha più `ride` (`:789-795`) e parte entro 200 ms (`public/lunapark/main.js:776`). Con l'orologio comune tutti i telefoni finiscono il giro nello stesso istante: anche le pose degli amici perdono `ride` insieme.
+- **Server.** L'arbitro conta i collegamenti che **adesso** hanno `ride: 'autoscontri'` e un `dep` vicino, e vuole che ci sia anche chi chiede (`lobby-hub.js:484-499`). La richiesta del premio fa più strada della posa: messaggio al contenitore dell'app, richiesta HTTP, controllo della sessione, Lobby. Se arriva dopo le pose nuove: 409 «Il premio c'è con almeno due persone sulla giostra».
+- **Telefono, dopo.** L'errore viene ignorato (`app.js:193`); il parco ha già scritto «Hai vinto».
+- **La coda del calcinculo** non ha il problema: si prende a giro in corso, con tutti ancora seduti.
+- **La prova del repo** tiene le pose ferme sulla giostra mentre chiede il premio (`tests/expedition-runtime.test.js:119-130`), quindi passa.
+- **Prova a mano:** in due agli autoscontri, a fine giro guardare se i 5 gettoni arrivano davvero nel vassoio.
+
+**Cosa regge nell'arbitro ([V]).** Un premio per giro: i giri già premiati si ricordano (ultimi 50) e una richiesta con una partenza entro un minuto da una già premiata è rifiutata; due richieste insieme non passano tutte e due (`lunaBusy`). La stessa persona con due collegamenti conta una volta. Il giro si segna come premiato solo se il premio è stato dato davvero.
+
+**R12, parte sull'arbitro (gravità bassa, [V]).** Il premio va «al primo che lo chiede»: il server non sa chi ha fatto più punti né se il giro è finito. Chi è sulla giostra con un amico e manda la richiesta a mano 10 secondi dopo il gettone prende il premio di quel giro.
+
+**Orologio ([V]).** `noteServerClock` tiene la differenza più alta vista, cioè quella del messaggio arrivato più in fretta (`app.js:175`), e la passa al parco con ogni elenco. Due cose piccole (R13): un messaggio in ritardo di oltre 2 secondi fa ripartire la differenza da quel valore, e il parco va indietro di quei secondi fino al messaggio dopo (da soli e fermi può durare); l'ora del server arriva con `users` e `moves`, non con il pacchetto completo, quindi il primo valore arriva quando qualcuno si muove.
+
+**Posti doppi ([V]).** Due sullo stesso seggiolino o sulla stessa macchinina prima della partenza: resta chi ha l'id più basso (confronto tra testi, uguale sui due telefoni), l'altro torna «pagato» e sceglie un altro posto senza ripagare.
+
+### 13.7 Porte
+
+- **Porta segreta ([V], prova nel server vero).** Lo stato sta nella Lobby (`secretDoor`) e arriva con l'elenco completo; il tasto muove subito la porta e poi vale lo stato del server. Un rifiuto rimanda l'elenco a chi ha chiesto, così la sua porta torna com'è. Chi è dentro può sempre riaprire: nessuno resta chiuso. Il messaggio parte una volta sola, senza coda: non può riaprire la porta più tardi.
+- **R12, parte sulla porta (gravità bassa, [V]).** «Dentro la stanza» è l'ultima posa mandata dal telefono (`worker.js:799-803`), e la posa non è controllata contro i muri. Un non-admin manda una posa a (-14; 9) e poi `secret-door`: la apre per tutti. È proprio quello che fa la prova del repo. Prima bastava un messaggio, ora due. Stanza vuota: il danno è nullo.
+- **Porta del Lunapark ([V]).** Da fuori si apre solo col pulsante; chi è sulla soglia la tiene aperta solo se è già aperta; da dentro si apre da sola. `lb` arriva agli amici per 8 secondi.
+- **Zona ([V]).** `zc` passa. Dal corridoio si rientra solo dopo essere usciti nella sala giochi (`lobby3d.js:2708-2710`).
+
+### 13.8 Moto Trial e Zona
+
+**R7. Moto Trial (gravità media-bassa, [V]).**
+
+- **Ricollegarsi a metà circuito.** I piani passati e l'ora d'inizio stanno nel collegamento. Un collegamento nuovo parte con `tiers: 0` (`moto-trial-server.js:121-122`). Al traguardo servono tutti i piani meno uno (`:164-167`); i 10 circuiti hanno 4, 5, 5, 6, 7, 6, 6, 7, 7, 8 piani ([P], contati con `makeCourse`). Chi si ricollega dal terzo piano in poi non li ha più: il traguardo è rifiutato in silenzio. Il telefono continua a rimandarlo (`public/moto-trial/game.js:44-47`) e il tasto per andare avanti resta spento (`:84-85`): bisogna rifare il circuito, e niente lo dice. Sul telefono un collegamento che cade a metà corsa è normale.
+- **Messaggi finti.** `packet.tier` lo manda il telefono (`moto-trial-server.js:156`): basta un messaggio per piano e aspettare 5 secondi. Dieci circuiti in 50 secondi invece di 1: ancora molto più in fretta di chi guida.
+- **Cosa regge.** Un traguardo arrivato prima dei 5 secondi viene rimandato dal telefono e passa appena scadono. Il premio vuole due piloti con almeno 5 circuiti finiti ciascuno.
+
+**R10. Zona (gravità bassa; [V], gli ingressi [P]).**
+
+- **Ultimo minuto.** `p.picked` sta nel giocatore in memoria, uno per collegamento (`zona-server.js:551-552`). Chi chiude e riapre il gioco nell'ultimo minuto è un giocatore nuovo: la sua prima scelta vale sempre e può prendere la squadra in vantaggio.
+- **Ingressi.** Cinque gettoni alla gettoniera senza vincere: ne restano segnati 3, e 3 sono i premi che si possono poi prendere restando dentro. Il quarto e il quinto gettone non danno niente.
+- **Chi resta fermo.** Vince ancora circa una partita su due grazie ai bot ([S], come nell'Area 12), ma ogni premio consuma un gettone pagato.
+
+### 13.9 Slot e balilla
+
+- **Slot al 95% ([P]).** `slotOdds()` dà 95,09% in tutto (75,09% dalle vincite in gettoni più il jackpot), jackpot 1 su 2.986.
+- **Un giro ogni 2 secondi ([P]).** Dopo 1,5 secondi rifiutato, dopo 2,0 accettato; un giro rimandato con lo stesso numero torna uguale e non conta come giro nuovo. Sul telefono un giro rifiutato ferma i rulli come quando mancano i gettoni (`lobby3d.js:1490`), senza una scritta (R13). Giocando non dovrebbe capitare: i rulli girano più di 2 secondi.
+- **Balilla, `markStart` ([V], [P]).** La lista di chi c'era si riempie finché il punteggio è 0-0 e riparte vuota a ogni partita nuova (campo nuovo). Chi si siede dopo il primo gol non prende il premio. **R12:** la lista ricorda le persone, non il lato. Provato al tavolo del bar: A da una parte, B e C dall'altra; sul 4-0 B si alza e si siede dal lato di A; vince il lato di A e il premio va ad A e a B.
+- **Balilla, gettone ([P]).** Sedersi costa un gettone (quello del telefono, consumato dal server). Alzarsi e risedersi nella stessa partita ne costa un altro, come prima. Il ricollegamento che riprende il posto non costa niente.
+
+### 13.10 Cosa le prove nuove non coprono (R8)
+
+**Coperto bene.** Portafoglio: M1, M2, ingressi, rimborso, premio per gettone della Zona, saldo rovinato (`tests/club-wallet.test.mjs`). Server vero: `/api/pay` con e senza soldi, numero ripetuto, tipi vietati, 402 alla creazione e all'entrata del biliardo senza gettone (`tests/access-runtime.test.js`); presenza da 600 caratteri, `lb`, `zc`, porta segreta da fuori e da dentro, arbitro degli autoscontri con una e due persone, traguardo della Moto rifiutato e poi accettato (`tests/expedition-runtime.test.js`). Ritorno della slot, ultimo minuto della Zona, `startIds` del balilla, coda a 16.
+
+**Non coperto.**
+
+| Cosa | Problema che lascerebbe passare |
+|---|---|
+| Un collegamento senza posa che poi la prende: riceve le pose degli altri? | R1 |
+| Balilla: sedersi e «di nuovo» con 0 gettoni; chi paga a «di nuovo» | R2 (la prova dà 50 gettoni a tutti) |
+| Un messaggio del server con un tipo che l'app non conosce | R2 |
+| Vittoria vera a meno di 10 secondi dal gettone; 5 biglietti e 5 vittorie di fila | R3, R5 |
+| Arbitro con le pose che lasciano la giostra prima della richiesta; arbitro del calcinculo | R4 |
+| Pong: gettone sedendosi, rivincita, `reset`, 402 (nessuna prova tocca il gettone di Pong) | R6, R9 |
+| Flipper: `pinball-start` con e senza gettone, inizio rimandato che non paga due volte | R9 |
+| Moto Trial: ricollegarsi a metà circuito; i 5 secondi da soli (la prova li controlla insieme ai piani); «due piloti a metà serie» | R7 |
+| Zona: ricollegarsi nell'ultimo minuto; premio per gettone passando da `/lobby/result` | R10 |
+| Slot: un giro rifiutato entro 2 secondi (la prova sposta l'orologio di 3 secondi a giro e non prova il rifiuto) | — |
+| Ore fuori finestra e posti che non esistono nella posa (`nearNow`, `RIDE_LIMITS`) | — |
+| Recupero dei premi dalla classifica; coda dei premi del Simulator; saldo mandato subito a chi vince | — |
+| Rimborso quando l'entrata fallisce dopo il gettone (F1, biliardo, Golf); gettone del Golf | — |
+| Porta segreta: admin, un cambio al secondo | — |
+| Orologio del parco (`noteServerClock`, `orologio.js`) e pagamenti del parco lato telefono | — |
+
+### 13.11 Le misure eseguite
+
+Due programmi fuori dal repo importano i file veri (`club-wallet.js`, `public/slot-rules.js`, `lobby-hub.js`, `auth.js`, `pong-server.js`, `balilla-hub.js`, `public/moto-trial/physics.js`).
+
+| Misura | Risultato |
+|---|---|
+| 5 biglietti di un gioco, 10 secondi, 5 vittorie | da 5 a 25 gettoni; 125 dopo un minuto |
+| Un giro da 10 secondi con i 6 giochi a vittoria dichiarata | +120 gettoni |
+| Vittoria 6 secondi dopo il gettone | rifiutata, biglietto ancora lì |
+| Acquedotto! con punteggi da 0 a 100 | 101 pagati, 500 vinti |
+| 5 gettoni alla gettoniera della Zona senza vincere | 3 ingressi, poi 3 premi |
+| Ingresso del biliardo usato dopo 6 ore | scaduto |
+| Un gettone al Pong | 1 biglietto e 1 ingresso |
+| Slot | 95,09%, jackpot 1 su 2.986; giro dopo 1,5 s no, dopo 2,0 s sì |
+| Presenze: A apre la 3D dopo che B si è seduto | A riceve solo la sua posa |
+| Caratteri: elenco di 8, una persona che cammina, 8 che camminano | 2.998, 230, 1.518 |
+| Pong: tre partite, rivincita con `start` e poi con `reset` | gettoni 2 + 2 + 0, premi 3 |
+| Balilla: cambio di lato sul 4-0; «di nuovo» con uno a 0 gettoni | premio a tutti e due; `balilla-coin` a chi viene alzato |
+| Presenza agli autoscontri con 3, 5, 7 libere | 562, 670, 778 caratteri |
+| Piani dei 10 circuiti di Moto Trial | 4 5 5 6 7 6 6 7 7 8 |
+
+**Prove del repo, rifatte in una copia fuori dal repo** (file copiati nella cartella temporanea, `node_modules` solo collegato e poi scollegato): `club-wallet`, `club-slot`, `lobby-presence`, `lobby-link`, `balilla-bar`, `zona-bots`, e nel server vero `expedition-runtime`, `balilla-runtime`, `access-runtime`, `f1-runtime`, `biliardo-runtime`. **Tutte passano.** Non rifatti: `release:check`, `format:check`, `test:ui`, `test:simulator`, `test:table-runtime` e il resto di `npm test`.
+
+### 13.12 File letti
+
+**Differenze lette per intero (`88c7acc` → `92e80a3`):** `api.js`, `auth.js`, `balilla-hub.js`, `club-wallet.js`, `lobby-hub.js`, `worker-shared.js`, `worker.js`, `biliardo-server.js`, `club-pinball.js`, `f1-server.js`, `golf-server.js`, `moto-trial-server.js`, `pong-server.js`, `simulator/server.js`, `zona-server.js`, `public/app.js`, `public/lobby-link.js`, `public/lobby3d/lobby3d.js`, `security-room.js`, `slot.js`, `public/slot-rules.js`, tutto `public/lunapark/` (`anelli.js`, `autoscontri.js`, `calcinculo.js`, `chioschi.js`, `main.js`, `montagne.js`, `orologio.js`, `pugno.js`, `rides.js`, `ruota.js`, `tiro.js`), le 11 prove cambiate in `tests/`, e i documenti `docs/gettoni.md`, `lunapark.md`, `sala-sicurezza.md`, `slot.md`, `zona-operativa.md`, `controlli-prima-del-rilascio.md`.
+
+**File riletti per intero:** `club-wallet.js`, `pong-server.js`, `public/lobby-link.js`, `public/coin-games.js`, `docs/stato.md`, `CLAUDE.md`.
+
+**Solo in parte:** `worker.js` (700-1000, 1090-1200), `lobby-hub.js` (150-380), `balilla-hub.js` (40-410), `moto-trial-server.js` (1-16, 96-155), `public/lobby3d/lobby3d.js` (1476-1545 e ricerche), `public/lunapark/pugno.js` (156-217, 262-303), `autoscontri.js` (728-802), `public/arcade/pong.js` (236-285), `public/arcade-link.js` (172-241), `public/moto-trial/game.js` (36-91), `security-room.js` (9-22), `tests/lobby-presence.test.mjs` (1-50); `zona-server.js`, `f1-server.js`, `biliardo-server.js`, `golf-server.js`, `public/lobby3d/balilla.js`, `chioschi.js`, `calcinculo.js`, `main.js` solo con ricerche.
+
+**Non letti:** `package.json` e `package-lock.json` (solo il numero di versione), `public/index.html` (solo i timbri), `public/lunapark/pesca.js` e i tempi di `anelli.js` e `tiro.js` (per questo R3 lì è [S]), `public/zona/`, il gioco del flipper (`flipper3d.js`), `public/golf/match.js`, `simulator/` oltre a `server.js`.
+
+---
+
 ## Proposte di miglioramento
 
 | # | Proposta | Risolve | Sforzo |
@@ -2206,6 +2447,34 @@ Tutto al commit `88c7acc`. Il programma di misura sta fuori dal repo.
 | 12.15 | Prove nuove in `tests/club-wallet.test.mjs` per M1 e M2, e nel server vero (`test:multiplayer-runtime`) per M3, per `lb`, `zc`, `sd` che passano nella posa e per una presenza da 600 caratteri | tutti | prove | piccolo |
 | 12.16 | Aggiungere ai controlli a mano: pagare una giostra e un chiosco e guardare il saldo dopo un minuto; vincere un premio nel parco e trovarlo nel vassoio; in due agli autoscontri spingendo le libere; la porta del Lunapark e quella segreta viste dall'amico | M3, M5, M8, M12 | `docs/controlli-prima-del-rilascio.md` | piccolo |
 
-**Da decidere dal proprietario:** le vincite delle slot vanno anche loro alla cassa centrale o restano nel vassoio della slot (12.2, «La regola del proprietario sui premi»)? Il pulsante della porta del Lunapark deve servire (12.9)? Va bene che i gettoni in giro possano solo crescere (slot al 110%, premi senza tetto)?
+**Deciso dal proprietario (30 novembre):** le vincite delle slot restano nel vassoio della slot; la porta del Lunapark da fuori si apre solo col pulsante; i gettoni in giro vanno bene così (slot portate al 95%, premi senza tetto).
 
 **Ordine consigliato per l'Area 12:** 12.1 e 12.2 subito, perché sono in produzione e regalano soldi con un messaggio solo (poche righe ognuna, con la 12.15 che le tiene a posto). Poi 12.3: oggi il Lunapark nell'app vera non incassa e non paga, e chi vince non riceve niente. Poi 12.5, che fa sparire le persone agli autoscontri. Poi 12.4 e 12.6, che chiudono il resto dei premi senza gettone. 12.8, 12.9 e 12.10 sono piccole e si possono fare insieme. 12.11, 12.12 e 12.13 quando si rimette mano al parco.
+
+### Proposte per l'Area 13
+
+| # | Proposta | Risolve | Dove | Sforzo |
+|---|---|---|---|---|
+| 13.1 | Quando un collegamento passa da «senza posa» a «con posa» (apre la 3D, torna dalla Zona) gli si manda l'elenco intero `users`. In alternativa: «è nella 3D» entra in «chi c'è», così l'elenco parte a tutti a ogni entrata | R1 | `worker.js` o `lobby-hub.js` | piccolo |
+| 13.2 | Nell'app un messaggio con un `type` che non conosce si ignora: nel ramo dell'elenco completo entrano solo i pacchetti con `games`. `balilla-coin` mostra INSERT COIN nella 3D | R2 | `public/app.js`, `lobby3d.js` | piccolo |
+| 13.3 | Tempo minimo per gioco al posto dei 10 secondi uguali per tutti (pugno 2 s, pesca e anelli 3 s, tiro 5 s, gli altri 10 s). Oppure il server risponde «troppo presto, riprova tra N» e l'app riprova una volta | R3 | `club-wallet.js`, `public/app.js` | piccolo |
+| 13.4 | L'arbitro ricorda il giro: per ogni collegamento l'ultima giostra con `dep` e l'ora in cui l'ha vista, e conta chi era su quel giro negli ultimi 30 secondi. Oppure il parco tiene la posa sulla macchinina per 2 secondi dopo la fine del giro | R4 | `worker.js`, `lobby-hub.js` | piccolo |
+| 13.5 | Un'attesa per biglietto: usare un biglietto fa ripartire l'orologio di quel gioco, così 5 vittorie chiedono 5 attese. Tempo minimo verosimile per gioco (una gara di Ruggine 89 dura più di un minuto). Non è un tetto ai premi | R5 | `club-wallet.js` | piccolo |
+| 13.6 | Pong: una partita nuova dopo una finita chiede il gettone da qualunque tasto arrivi (`start`, `reset`, cambio di modalità): il controllo guarda se `paid` è quello della partita in corso, non la fase | R6 | `pong-server.js` | piccolo |
+| 13.7 | Moto Trial: piani passati e ora d'inizio del circuito salvati con il progresso della persona, non nel collegamento. Traguardo rifiutato: il server lo dice e il telefono scrive «rifai il circuito». Per i messaggi finti: tempo minimo in proporzione alla lunghezza del circuito e posa vicina al terreno del piano dichiarato | R7 | `moto-trial-server.js`, `public/moto-trial/game.js` | piccolo, medio l'ultima parte |
+| 13.8 | Telefono: avviso INSERT COIN quando il saldo arriva con `coin` (flipper) e quando Pong manda `coin`. Pong senza gettoni: il server accetta il collegamento, manda il motivo e lo chiude con un codice suo, così il telefono smette di riprovare | R9 | `lobby3d.js`, `public/arcade-link.js`, `pong-server.js` | piccolo |
+| 13.9 | Zona: «ha già scelto» ricordato per persona per la partita in corso, non per collegamento | R10 | `zona-server.js` | piccolo |
+| 13.10 | Movimenti: in `moves` solo i campi che cambiano (posizione, direzione, azioni); colori, `slot`, `mode` e `pair` restano nell'elenco `users` | R11 | `lobby-hub.js`, `public/app.js` | medio |
+| 13.11 | Prove nuove, in ordine: posa ripresa dopo una pausa (R1); balilla con 0 gettoni e «di nuovo»; messaggio di tipo sconosciuto nell'app; Pong con gettone, rivincita e `reset`; `pinball-start` con e senza gettone; arbitro con le pose che scendono prima della richiesta; Moto Trial con un ricollegamento a metà; giro di slot rifiutato entro 2 secondi; ore e posti fuori limite nella posa | R8 | `tests/` | medio in tutto |
+| 13.12 | Piccole: stesso `ref` quando il parco riprova un pagamento; scritta «aspetta un attimo» quando la slot rifiuta il giro; l'orologio del parco non scende di colpo per un solo messaggio in ritardo | R13 | `public/app.js`, `lobby3d.js` | piccolo ognuno |
+| 13.13 | Aggiungere ai controlli a mano: pugno forte vinto al primo colpo e gettoni nel vassoio; autoscontri in due con il premio guardato nel vassoio; entrare nella 3D con un amico già seduto; balilla «di nuovo» con un amico senza gettoni | R1, R2, R3, R4 | `docs/controlli-prima-del-rilascio.md` | piccolo |
+
+**Deciso dal proprietario (30 novembre):**
+
+- **Balilla:** come un calcio balilla vero, il gettone lo mette **una persona sola** e vale per una partita; finita la partita, per giocarne un'altra si mette un altro gettone. **Niente premi al balilla** (quindi il cambio di lato non conta più).
+- **Partita creata e mai partita** (F1, biliardo, Golf): il gettone è speso, come ora.
+- **Gettoniera della Zona con già 3 ingressi:** dice «hai già 3 ingressi» e il gettone resta a te.
+
+**Non riproposto, perché già deciso:** vincite delle slot nel vassoio della slot; porta del Lunapark da fuori solo col pulsante; gettoni in giro così come sono (slot al 95%, premi senza tetto); flipper com'era; nella Zona niente «punti che restano alla squadra» né «premio solo a chi c'era per metà partita»; premi del Simulator alla Lobby rimandati. La porta segreta aperta con una posa finta (R12) si può lasciare finché la stanza è vuota.
+
+**Ordine consigliato per l'Area 13:** prima 13.1, 13.2, 13.3 e 13.4, perché capitano giocando normalmente e sono poche righe ognuna; con loro le prove della 13.11 che le tengono a posto e i controlli della 13.13. Poi 13.6 e 13.8 (Pong e flipper), poi 13.7 per chi gioca a Moto Trial dal telefono. 13.5 e 13.9 chiudono quello che resta a chi manda messaggi a mano. 13.10 e 13.12 quando capita.

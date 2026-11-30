@@ -12,8 +12,7 @@ import {
   tuneField,
   TARGETS
 } from './public/lobby3d/balilla-rules.js';
-import { enterGame, prize, walletMessage } from './club-wallet.js';
-import { INSERT_COIN } from './public/coin-games.js';
+import { enterGame, readWallet, walletMessage } from './club-wallet.js';
 
 const TICK = 33; // ms tra un aggiornamento e l'altro (30 al secondo)
 export const IDLE_STOP = 5 * 60000; // tavolo fermo dopo 5 minuti senza comandi
@@ -81,7 +80,7 @@ export class BalillaHub {
       this.viewers.set(ws, { id, slot, local: false, seenAt: Date.now() });
     }
     if (this.field.bar) this.updateBar();
-    this.markStart(); // la partita ricomincia da zero: chi è seduto c'è dall'inizio
+    this.paid = this.seated().length > 0; // chi era seduto aveva già pagato la partita
   }
   remember(ws, member) {
     try {
@@ -214,6 +213,7 @@ export class BalillaHub {
           bestOf: b.bestOf === 3 ? 3 : 1
         });
         this.swap = this.field.swap;
+        this.paid = false;
       }
       if (
         this.busy() ||
@@ -229,9 +229,16 @@ export class BalillaHub {
       this.remember(ws, member);
       if (this.field.bar) this.updateBar();
       else if (occupied.length + 1 === this.mode) this.start();
-      this.markStart();
       this.broadcast(true);
-      this.charge(ws, member);
+      // la partita la paga uno solo: chi si siede al tavolo vuoto; chi arriva dopo gioca gratis
+      if (!this.paid) {
+        this.paid = true;
+        this.charge(ws, member, true).then(ok => {
+          if (ok || this.viewers.get(ws) !== member) return;
+          this.paid = false;
+          if (member.slot >= 0) this.leave(ws);
+        });
+      }
     } else if (b.action === 'tune' && member.slot >= 0 && this.field.practice) {
       tuneField(this.field, b.values);
       this.broadcast(true);
@@ -267,47 +274,47 @@ export class BalillaHub {
         });
       }
       control(this.field, team, pair, b.slide, b.angle);
-    } else if (member.slot >= 0 && b.action === 'again' && this.field.finished) {
-      // nuova partita a partita finita (il punteggio non si azzera più a metà: niente comando «reset»)
-      this.field = newField({
-        bar: this.field.bar,
-        target: this.field.target,
-        bestOf: this.field.bestOf,
-        tuning: this.field.tuning
+    } else if (member.slot >= 0 && b.action === 'again' && this.field.finished && !this.charging) {
+      // nuova partita a partita finita (il punteggio non si azzera più a metà: niente comando «reset»).
+      // Un gettone solo, di chi la chiede (scelta del proprietario, 30 novembre 2026: come un balilla vero); senza
+      // gettoni la partita non riparte e il telefono mostra INSERT COIN
+      this.charging = true;
+      this.charge(ws, member).then(ok => {
+        this.charging = false;
+        if (!ok || !this.field.finished || !this.seated().length) return;
+        this.field = newField({
+          bar: this.field.bar,
+          target: this.field.target,
+          bestOf: this.field.bestOf,
+          tuning: this.field.tuning
+        });
+        this.paid = true;
+        if (this.field.bar) this.updateBar();
+        this.swap = this.field.swap;
+        this.start();
+        this.broadcast(true);
       });
-      if (this.field.bar) this.updateBar();
-      this.swap = this.field.swap;
-      this.start();
-      this.markStart();
-      this.broadcast(true);
-      // una partita nuova, un gettone nuovo a testa
-      for (const [peer, m] of [...this.viewers]) if (m.slot >= 0) this.charge(peer, m);
     }
   }
-  // Chi c'era all'inizio della partita (scelta del proprietario, 30 novembre 2026, analisi Fable area 12): chi è seduto
-  // prima del primo gol. Solo loro prendono il premio: prima lo prendeva anche chi si sedeva all'ultimo gol
-  markStart() {
-    const f = this.field;
-    if (f.practice || f.score.some(n => n > 0) || f.games.some(n => n > 0)) return;
-    const ids = new Set(f.startIds || []);
-    for (const v of this.seated()) if (v.id != null) ids.add(String(v.id));
-    f.startIds = [...ids];
-  }
-  // Il gettone lo scala il server quando ti siedi e a ogni «di nuovo» (consuma quello messo dal telefono; analisi Fable,
-  // area 12, M4). Senza gettoni ti alzi dal tavolo e il telefono riceve INSERT COIN.
-  charge(ws, member) {
+  // Il gettone della partita lo scala il server (consuma quello messo dal telefono, se c'è, oppure scala lui un
+  // gettone; analisi Fable, area 12, M4). Risponde true se pagato; senza gettoni il telefono riceve INSERT COIN
+  // (messaggio del balilla con coin: true; out: true = ti sei appena seduto e ti alzi), con il gettone il saldo nuovo.
+  charge(ws, member, out = false) {
     if (!this.ctx?.storage || typeof this.ctx.blockConcurrencyWhile !== 'function' || member.id == null)
-      return;
-    this.ctx
-      .blockConcurrencyWhile(() => enterGame(this.ctx, member.id, 'balilla'))
-      .then(ok => {
-        if (ok || this.viewers.get(ws) !== member || member.slot < 0) return;
-        this.leave(ws);
-        try {
-          ws.send(JSON.stringify({ type: 'balilla-coin', error: INSERT_COIN }));
-        } catch {}
+      return Promise.resolve(true);
+    return this.ctx
+      .blockConcurrencyWhile(async () => {
+        const ok = await enterGame(this.ctx, member.id, 'balilla');
+        const w = ok ? await readWallet(this.ctx, { user: { id: member.id } }) : null;
+        return { ok, w };
       })
-      .catch(() => {});
+      .then(({ ok, w }) => {
+        try {
+          ws.send(JSON.stringify(ok ? walletMessage(w) : { type: 'balilla', coin: true, out }));
+        } catch {}
+        return ok;
+      })
+      .catch(() => false);
   }
   // Cambio campo tra una partita e l'altra (2 contro 2): ognuno passa dall'altra parte del tavolo.
   changeSides() {
@@ -360,40 +367,9 @@ export class BalillaHub {
         this.swap = this.field.swap;
         if (this.mode === 4) this.changeSides();
       }
-      if (this.field.finished) {
-        this.stop();
-        this.payWinners();
-      }
+      if (this.field.finished) this.stop(); // niente premi al balilla (scelta del proprietario, 30 novembre 2026)
       this.broadcast();
     }, TICK);
-  }
-  // fine partita: il premio (5 gettoni nel vassoio della macchinetta) a chi è seduto dalla parte che ha vinto
-  // (club-wallet.js, docs/gettoni.md)
-  payWinners() {
-    const f = this.field,
-      team = f.games.findIndex(g => g > f.bestOf / 2);
-    if (team < 0 || !this.ctx?.storage || typeof this.ctx.blockConcurrencyWhile !== 'function') return;
-    const ids = new Map();
-    for (const [ws, m] of this.viewers)
-      if (m.slot >= 0 && m.slot >> 1 === team) {
-        try {
-          const id = ws.deserializeAttachment?.()?.user?.id;
-          // solo chi era seduto dall'inizio della partita (markStart)
-          if (id != null && (f.startIds || []).includes(String(id))) ids.set(String(id), ws);
-        } catch {}
-      }
-    if (ids.size)
-      this.ctx
-        .blockConcurrencyWhile(async () => {
-          for (const [id, ws] of ids) {
-            const w = await prize(this.ctx, id);
-            // il vincitore lo sa subito (la Lobby 3D mostra il premio), analisi Fable, area 12, M14
-            try {
-              if (w) ws.send(JSON.stringify(walletMessage(w)));
-            } catch {}
-          }
-        })
-        .catch(() => {});
   }
   stop() {
     clearInterval(this.timer);
@@ -419,8 +395,10 @@ export class BalillaHub {
         }
       });
     }
-    if (!this.seated().length) this.field = newField();
-    else if (this.field.bar) this.updateBar();
+    if (!this.seated().length) {
+      this.field = newField();
+      this.paid = false; // tavolo vuoto: la partita dopo si paga di nuovo
+    } else if (this.field.bar) this.updateBar();
     this.broadcast(true);
   }
   // elsewhere: la stessa persona è già seduta da un altro dispositivo (il telefono lo scrive invece di «Aspetto il

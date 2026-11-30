@@ -119,7 +119,10 @@ export class MotoTrialRoom {
       socket.serializeAttachment({kind: 'moto-trial', expires:Number(req.headers.get('X-Session-Expires')), accessTag: req.headers.get('X-Access-Tag'),
         id: user.player, name: user.name.slice(0, 45), color, pose: previous?.member.pose ?? null,
         stage: room.campaign ? progress?.stage ?? 1 : undefined, complete: !!progress?.complete, seq: 0, sentAt: 0,
-        stageAt: Date.now(), tiers: 0});
+        // piani passati e inizio del circuito restano con la persona: chi si ricollega a metà circuito non li perde
+        // (analisi Fable, area 13, R7)
+        stageAt: Number.isFinite(progress?.stageAt) ? progress.stageAt : Date.now(),
+        tiers: Number.isInteger(progress?.tiers) ? progress.tiers : 0});
       this.broadcast({type: 'state', state: this.state(room)});
       await this.ctx.storage.deleteAlarm();
       await this.updateLobby(room);
@@ -154,6 +157,9 @@ export class MotoTrialRoom {
         pose.courseId = stage;
         // i piani da cui è passato in questo circuito (analisi Fable, area 12, M7)
         if (Number.isInteger(packet.tier) && packet.tier >= 0 && packet.tier < course.tiers.length) tiers |= 1 << packet.tier;
+        // i piani nuovi si salvano con il progresso della persona (pochi per circuito)
+        if (tiers !== (member.tiers || 0))
+          await this.ctx.storage.put('progress:' + member.id, {stage, complete: !!member.complete, stageAt: member.stageAt, tiers});
         if (pose.mode === 'finish') {
           const pastGate = (pose.x - course.finish) * last.direction;
           const finishY = ground(last, pose.x) ?? ground(last, course.finish);
@@ -164,14 +170,24 @@ export class MotoTrialRoom {
           // circuito (prima bastava un messaggio col punto giusto: dieci circuiti in un secondo)
           let seen = 0;
           for (let i = 0; i < course.tiers.length; i++) if (tiers & (1 << i)) seen++;
-          if (seen < course.tiers.length - 1 || now - (member.stageAt || now) < MIN_STAGE) return;
-          progress = {stage: Math.min(CAMPAIGN_LENGTH, stage + 1), complete: stage === CAMPAIGN_LENGTH, stageAt: now};
+          if (seen < course.tiers.length - 1) {
+            // il server lo dice (una volta per circuito): il telefono scrive «rifai il circuito» (R7)
+            if (member.toldStage !== stage) {
+              socket.serializeAttachment({...member, tiers, toldStage: stage});
+              try { socket.send(JSON.stringify({type: 'finish-no', courseId: stage})); } catch {}
+            }
+            return;
+          }
+          if (now - (member.stageAt || now) < MIN_STAGE) return;
+          progress = {stage: Math.min(CAMPAIGN_LENGTH, stage + 1), complete: stage === CAMPAIGN_LENGTH, stageAt: now, tiers: 0};
           tiers = 0;
           await this.ctx.storage.put('progress:' + member.id, progress);
           await this.arrive(stage, member);
         }
       }
-      socket.serializeAttachment({...member, ...progress, pose, seq: packet.seq, sentAt: now, tiers});
+      // toldStage: si riparte a correre, al prossimo traguardo rifiutato il server lo ridice
+      socket.serializeAttachment({...member, ...progress, pose, seq: packet.seq, sentAt: now, tiers,
+        toldStage: pose.mode === 'finish' ? member.toldStage : null});
       this.broadcast({type: 'pose', id: member.id, pose}, socket);
       if (progress) this.broadcast({type: 'state', state: this.state(this.room)});
     });

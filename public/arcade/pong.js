@@ -259,6 +259,7 @@ window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==parent)return;
   const data=event.data;
   if(data?.type==='pong:identity'){account=data.name;update();return;}
+  if(data?.type==='pong:notice'){notice=data.error||'';update();return;} // INSERT COIN alla rivincita
   if(data?.type==='pong:status'){
     pending=false;online=data.online;
     if(!online){connected=false;players=[];seat=0;phase='ready';reset();}

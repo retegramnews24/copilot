@@ -90,7 +90,8 @@ assert.equal(w.prize, undefined);
 assert.equal(w.vassoio.coin.gettoni, 5);
 // gara vinta (Ruggine 89, Pong contro il computer): il premio
 await useWallet(ctx, anna, { type: 'wallet-play', game: 'ruggine-89', ref: 13 }, later());
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'ruggine-89', win: true, ref: 14 }, later());
+// (una gara di Ruggine 89 dura almeno 30 secondi: MIN_PLAY_BY, area 13, R5)
+w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'ruggine-89', win: true, ref: 14 }, (T += 31000));
 assert.equal(w.prize, 5);
 assert.equal(w.btn, S - 7);
 assert.equal(w.vassoio.coin.gettoni, 10);
@@ -125,6 +126,30 @@ assert.ok(walletCost({ type: 'wallet-record', game: 'lunar-lander-3d', score: 50
 await useWallet(ctx, dario, { type: 'wallet-play', game: 'luna-pesca', ref: 2 }, T);
 w = await useWallet(ctx, dario, { type: 'wallet-record', game: 'luna-pesca', win: true, ref: 3 }, T + 20000);
 assert.equal(w.prize, 5);
+// analisi Fable, area 13, R5: un'attesa per biglietto (5 biglietti pagati insieme non danno 5 vittorie di fila)
+store.set(walletKey(92), { btn: 0, gettoni: 5 });
+const ivo = { user: { id: 92 } };
+for (const ref of [1, 2, 3]) await useWallet(ctx, ivo, { type: 'wallet-play', game: 'luna-tiro', ref }, T);
+assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6000)).prize, 5);
+assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6100)).ok, false);
+assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 12000)).prize, 5);
+// R10: gettoniera della Zona con già 3 ingressi: il gettone resta a te
+store.set(walletKey(93), { btn: 0, gettoni: 5 });
+const lia = { user: { id: 93 } };
+for (const ref of [1, 2, 3]) await useWallet(ctx, lia, { type: 'wallet-play', game: 'zona', ref }, T);
+w = await useWallet(ctx, lia, { type: 'wallet-play', game: 'zona', ref: 4 }, T);
+assert.equal(w.ok, true);
+assert.equal(w.full, true);
+assert.equal(w.gettoni, 2, 'il quarto gettone non si spende');
+// analisi Fable, area 13, R3: il pugno forte vinto al primo colpo (3 secondi dopo il gettone) vale; Ruggine 89 no
+store.set(walletKey(91), { btn: 0, gettoni: 3 });
+const gino = { user: { id: 91 } };
+await useWallet(ctx, gino, { type: 'wallet-play', game: 'luna-pugno', ref: 1 }, T);
+assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 1500)).ok, false);
+w = await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 3000);
+assert.equal(w.prize, 5, 'pugno al primo colpo');
+await useWallet(ctx, gino, { type: 'wallet-play', game: 'ruggine-89', ref: 2 }, T);
+assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'ruggine-89', win: true }, T + 3000)).ok, false);
 
 // analisi Fable, area 12, M2: un nome che non è un prodotto non è un prezzo e non rovina il saldo
 for (const m of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])

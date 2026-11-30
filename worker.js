@@ -884,6 +884,7 @@ export class Room extends DurableObject {
             JSON.stringify(
               walletMessage(w, {
                 ok: w.ok,
+                ...(w.full ? { full: true } : {}),
                 ...(Number.isInteger(b.ref) ? { ref: b.ref } : {}),
                 ...(slot ? { slot } : {})
               })
@@ -1137,6 +1138,11 @@ export class Room extends DurableObject {
                 : {})
             }
           : null;
+      // l'ultimo giro di giostra visto: a fine giro tutti scendono insieme e la posa perde «ride» prima che arrivi la
+      // richiesta del premio; l'arbitro conta anche chi c'era fino a poco fa (analisi Fable, area 13, R4)
+      // (in memoria, non nel collegamento: la posa lunga sta già vicina al limite dei 2 kB)
+      if (a.clubPose?.ride && Number.isFinite(a.clubPose.dep) && a.user?.id != null)
+        this.lobbyHub.noteRide(a.user.id, a.clubPose.ride, a.clubPose.dep);
       ws.serializeAttachment(a);
       // movimenti: messaggio piccolo con le sole persone, raccolto (al massimo ogni 200 ms)
       await this.lobbyHub.presenceBroadcast();
