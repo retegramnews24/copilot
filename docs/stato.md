@@ -3,11 +3,13 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 29 novembre 2026.
+Aggiornato il 30 novembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.78**: la **sala della sicurezza** (stanza segreta vuota con la porta invisibile, tasto solo
+- `main`: **1.0.79**: tutte le correzioni dell'**area 12 dell'analisi Fable** (soldi e gettoni, premi, porte,
+  Lunapark, slot al 95%, balilla, Moto Trial, Zona), dopo le prove in due del proprietario su staging.
+- 1.0.78: la **sala della sicurezza** (stanza segreta vuota con la porta invisibile, tasto solo
   all'admin), portata su richiesta del proprietario dopo le sue prove su staging. 1.0.77: niente più vento nel
   Lunapark (tolti il brusio della gente e il vento in faccia sulle montagne russe).
 - 1.0.76: tutto quello che era su staging, su richiesta del proprietario prima dei controlli a mano: il
@@ -21,65 +23,20 @@ Aggiornato il 29 novembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.78, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.79, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
-**Analisi Fable, area 12** (`docs/analisi-fable.md`: soldi, premi, porte, Lunapark; 14 problemi, tutti anche su
-`main`). Fatte (non in un commit) le correzioni **12.1** (nomi come `constructor` non sono prezzi; un saldo BTN
-rovinato va a 0, non più a 50) e **12.2** (vittorie e record dichiarati dal telefono solo per i giochi che li hanno,
-con un tetto al punteggio e 10 secondi minimi dal gettone; il record solo da `/api/record`), con le prove in
-`tests/club-wallet.test.mjs` (`docs/gettoni.md`). Poi la **12.3**: Lunapark e pagina Giochi pagano con `/api/pay` e il
-parco parte solo dopo il sì del server (prima nell'app vera giostre e cibo erano gratis e i premi non arrivavano),
-prova in `tests/access-runtime.test.js`. **Da provare nell'app di prova:** pagare una giostra e un chiosco e guardare il
-saldo dopo un minuto, vincere un premio nel parco e trovarlo nel vassoio. Le tre correzioni sono su staging (commit
-7427698, non caricato). Poi (non in un commit) la **12.5**: la presenza può essere lunga fino a 2.048 caratteri e un
-messaggio troppo lungo dice almeno «ti ho sentito» (`worker.js`); agli autoscontri una libera ferma da 2 secondi esce
-dalla tua posa (`autoscontri.js`); prova in `tests/expedition-runtime.test.js`. **Da provare in due:** spingere 3 o 4
-libere e vedere che l'amico non ti perde. Poi (non in un commit) la **12.4**: il gettone di flipper, balilla, Pong
-online, F1, biliardo e Golf lo scala il server quando la partita comincia (consuma l'ingresso pagato al cabinato o
-scala lui un gettone, senza INSERT COIN); alla Zona un gettone vale un premio solo; flipper com'era (scelte del
-proprietario, `docs/gettoni.md`). Prove in `tests/club-wallet.test.mjs`, `access-runtime`, e le prove di F1, biliardo,
-balilla e Pong ricaricano i gettoni dei giocatori finti. `/api/pay` accetta anche cambio e ritiro dal vassoio. **Da
-provare nell'app:** flipper, balilla, Pong online, F1, biliardo e Golf partono col gettone e il saldo scende di uno
-solo; la Zona dà il premio una volta per gettone. La 12.4 e la 12.5 sono su staging (commit 1926d0d, non caricato).
-Poi (non in un commit) la **12.6**, solo le parti scelte dal proprietario: nell'ultimo minuto di partita non si cambia
-squadra (`zona-server.js`, prova in `tests/zona-bots.test.mjs`); tornando dal gioco si rientra nella Zona solo dopo
-essere usciti dalla porta (`lobby3d.js`). Le altre proposte di Fable (punti che restano alla squadra, premio solo a chi
-c'era per metà partita) il proprietario non le ha scelte. Poi (non in un commit) **12.8, 12.9 e 12.10**: porta
-segreta con uno stato solo sul server (la cambia l'admin o chi è dentro); porta del Lunapark che da fuori si apre solo
-col pulsante (scelta del proprietario) e `lb` che arriva agli amici; amici del parco passati al Lunapark appena arrivano
-(non più ogni mezzo secondo). Prova in `tests/expedition-runtime.test.js`; porta del Lunapark provata nell'anteprima
-camminando. **Da provare in due:** porta segreta e porta del Lunapark viste dall'amico. Su staging (commit b866b80,
-non caricato). Poi (non in un commit) **le ultime dell'area 12**:
-- **12.7** Moto Trial: il traguardo vale solo se sei passato dai piani (uno si può saltare) e dopo almeno 5 s; premio
-  solo se almeno due piloti hanno finito metà dei circuiti.
-- **12.14** piccole: il premio parte anche dal recupero dei risultati dei tavoli (solo tavoli nuovi); tolta `payGame`;
-  nel Lunapark dentro l'app niente `?prova` né `window.lunapark`; slot al massimo un giro ogni 2 s a testa; chi vince un
-  premio dal server (o al balilla) riceve subito il saldo nuovo.
-- **12.13** meno dati: l'elenco intero delle persone parte solo quando cambia chi c'è; per i movimenti un messaggio
-  piccolo con le sole pose cambiate (`moves`), solo a chi è nella Lobby 3D o nel parco; il segno del gruppo tenuto in
-  memoria.
-- **12.12** premi tra persone del parco (coda del calcinculo, autoscontri) dati dal server: al primo per quel giro, solo
-  se è sulla giostra con almeno un'altra persona; stesso seggiolino o macchinina di un amico: resta l'id più basso.
-- **12.11** orologio comune del parco (`public/lunapark/orologio.js`: l'ora del server arriva con le presenze); il
-  server accetta ore solo da 10 minuti fa a tra un minuto, macchinine libere dentro la pista, posti veri di ogni
-  giostra; un errore di una giostra non ferma il disegno.
-Prove nuove in `tests/expedition-runtime.test.js` (Moto Trial, arbitro del parco), `tests/lobby-presence.test.mjs`,
-`tests/club-slot.test.mjs`. **Da provare in due nell'app:** giostre che partono insieme, autoscontri (premio a uno solo,
-stessa macchinina), coda del calcinculo, Moto Trial in due. Su staging (commit f6afd8e, caricato). Poi (non in un
-commit) **gli ultimi pezzi dell'area 12** con le scelte del proprietario: **slot al 95%** (prima 110%: una ciliegia
-rende 1, due ciliegie 8, tre limoni 12, tre arance 13; `public/slot-rules.js`, `docs/slot.md`); le vincite restano
-nel vassoio della slot; **balilla**: il premio solo a chi era seduto prima del primo gol (`markStart`); controlli a
-mano nuovi in `docs/controlli-prima-del-rilascio.md` (sezione 7); prova di `zc`; premi del Simulator che non arrivano
-alla Lobby rimandati; coda dei messaggi del portafoglio da 4 a 16; la lista della Lobby classica non si ridisegna con
-la 3D aperta. **Area 12 finita tutta.** Da decidere dal proprietario: vincite delle slot nella cassa
-centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene che i gettoni in
-giro possano solo crescere.
+**Analisi Fable, area 12** (`docs/analisi-fable.md`: soldi, premi, porte, Lunapark): **tutta fatta e su `main` nella
+1.0.79** (dettagli in `docs/gettoni.md`, `docs/lunapark.md`, `docs/slot.md`, `docs/zona-operativa.md`,
+`docs/sala-sicurezza.md`). Prove in due nell'app di prova fatte dal proprietario. **Da provare nell'app vera:** i
+controlli della sezione 7 di `docs/controlli-prima-del-rilascio.md`. Da decidere dal proprietario: vincite delle
+slot nella cassa centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene
+che i gettoni in giro possano solo crescere. Premi del Simulator che non arrivano alla Lobby: rimandati.
 
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret
-`SECURITY_ADMIN_ID` del Worker, **da aggiungere in Cloudflare su tutti e due i Worker**); aperta la vedono tutti e si
+`SECURITY_ADMIN_ID` del Worker, aggiunto su tutti e due i Worker e provato dal proprietario); aperta la vedono tutti e si
 entra, da dentro la chiude chiunque. Prima con mobili, monitor e telecamere (commit 830e270), poi **svuotata** su
 richiesta del proprietario: restano solo stanza e porta. Provata dal proprietario su staging; su `main` nella 1.0.78.
 
