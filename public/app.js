@@ -16,7 +16,7 @@ import {renderMyGames,myTables,timeLeft} from './my-games.js?v=1a702a0cd5';
 import {pieceNames,pieceSvg,position,checkerSvg,unoNames,unoSymbols,unoCard} from './pieces.js?v=fa35e21be7';
 import {initThemes} from './themes.js?v=b6682dff0c';
 import {initSettings} from './settings.js?v=bd073eae55';
-import {createLobbyLink} from './lobby-link.js?v=b3dd5d3e2f';
+import {createLobbyLink} from './lobby-link.js?v=8830b3ec85';
 import {initGamesFilter} from './games-filter.js?v=3118189233';
 import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=f16feaa641';
 import {createCinemaLobby} from './cinema-lobby.js?v=45a50014c0';
@@ -117,7 +117,7 @@ async function makeLobby3D(){
  }
 }
 async function buildLobby3D(){
- if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=fa6336d5e1');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
+ if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=dfbf2c35bf');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
  if(lobbyWS?.readyState!==1)return false;
  lobbyWS.send(JSON.stringify({type:'club-radio',station}));return true;
 }),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>walletState,secretDoor:()=>secretDoorState,secretDoorSend:open=>lobbyLink.send({type:'secret-door',open:!!open}),walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
@@ -552,7 +552,7 @@ const lobbyLink=createLobbyLink({
 });
 const lobbyAlive=()=>lobbyLink.alive(),connectLobby=()=>lobbyLink.connect();
 function lobbyMessage(raw){
- const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();renderSocial();return}
+ const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();if(lobby3d?.active)socialStale=true;else renderSocial();return}
    // movimenti: solo le pose cambiate (analisi Fable, area 12, M13); la lista delle persone non cambia, niente da ridisegnare
    if(data.type==='moves'){noteServerClock(data.now);if(Array.isArray(data.moves)){onlineUsers=(onlineUsers||[]).map(u=>{const m=data.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]}:u});if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers()}return}if(Number.isInteger(data.tableVolume)&&data.tableVolume!==sharedTableVolume){sharedTableVolume=data.tableVolume;lobby3d?.setTableVolume(sharedTableVolume)}clubStation=data.clubRadio??null;setSecretDoor(data);clubAudio();games=data.games;renderLeaders(data);onlineUsers=data.users||[];sendLunaPeers();lastLobby=data;chat.set(data.messages);notices.set(data.notices);renderLobby();renderSocial()}catch{err('Elenco non valido.')}
 }
@@ -885,7 +885,11 @@ async function startSession(){
 }
 // dopo un errore il tavolo si ricarica; se anche questo fallisce lo si dice (prima restava com'era, senza avvisi)
 function staleTable(e){trace('ERROR','Stato del tavolo non aggiornato: '+e.message);err('Tavolo non aggiornato: controlla la connessione, riprovo da solo.')}
+// lista delle persone della Lobby classica: con la 3D aperta è coperta, si ridisegna quando si torna (analisi Fable,
+// area 12, M13); sendPresence parte anche quando la 3D si apre o si chiude
+let socialStale=false;
 function sendPresence(away=document.hidden||tgAway){
+ if(socialStale&&!lobby3d?.active){socialStale=false;renderSocial()}
  if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:lobby3d?.pose()??lunaPose??null,room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||room,away}));
 }
 

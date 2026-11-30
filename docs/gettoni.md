@@ -121,7 +121,8 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   quel gioco (al massimo 5), che serve al premio del record.
 - **Premi dal server** (5 gettoni nel vassoio `coin`, `PRIZE_GETTONI` e `prize` in `club-wallet.js`):
   `/lobby/result` (tavoli, biliardo, F1 on paper!, Golf) dà il premio a ogni vincitore che non è un
-  bot, una volta sola per risultato; il calcio balilla a chi è seduto dalla parte che vince (`balilla-hub.js`); il
+  bot, una volta sola per risultato; il calcio balilla a chi è seduto dalla parte che vince e c'era dall'inizio, cioè
+  seduto prima del primo gol (scelta del proprietario, 30 novembre 2026; `balilla-hub.js`, `markStart`); il
   flipper al record personale battuto (punteggio già controllato dal server, `club-pinball.js`); Number Connect al
   record personale (partita rifatta dal server). Sempre con `/lobby/result`: Pong online (`pong-server.js`,
   `sendResult` a fine partita), Zona Operativa (`zona-server.js`, `finish`), Moto Trial (`moto-trial-server.js`,

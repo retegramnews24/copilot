@@ -3,7 +3,9 @@
 // - si punta 1, 2 o 3 gettoni a giro; le vincite si pagano in gettoni (moltiplicate per la puntata);
 // - tre pagliacci di Binotto in fila vincono il jackpot in BTN, con qualsiasi puntata;
 // - jackpot uno solo per le tre macchine: parte da 5 BTN e sale di 1 BTN ogni 25 gettoni giocati da chiunque;
-// - jackpot circa una volta ogni 3.000 giri; la slot restituisce in tutto circa il 110% (jackpot compreso).
+// - jackpot circa una volta ogni 3.000 giri; la slot restituisce in tutto circa il 95% (jackpot compreso). Prima il
+//   110%: i gettoni in giro potevano solo crescere (analisi Fable, area 12; scelta del proprietario, 30 novembre 2026:
+//   una ciliegia rende 1, due ciliegie 8, tre limoni 12, tre arance 13).
 export const SLOT_BETS = [1, 2, 3];
 export const SLOT_MACHINES = ['rossa', 'oro', 'nera'];
 export const JACKPOT_START = 5;
@@ -45,11 +47,11 @@ export const PAYS = {
   bar: 25,
   anguria: 20,
   prugna: 15,
-  arancia: 12,
-  limone: 10,
+  arancia: 13,
+  limone: 12,
   ciliegia3: 20,
-  ciliegia2: 5,
-  ciliegia1: 2,
+  ciliegia2: 8,
+  ciliegia1: 1,
   barMisti: 10
 };
 

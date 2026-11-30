@@ -24,20 +24,34 @@ export class SimulatorLeague {
       }).catch(() => null);
   }
   // premi in gettoni (gare vinte, campionato) alla Lobby, che li mette nel vassoio della macchinetta del cambio
+  // Un premio che non arriva alla Lobby resta in coda (simulator:prizeQueue) e si rimanda alla volta dopo: prima era
+  // già segnato come dato e andava perso (analisi Fable, area 12, M14). La Lobby lo paga una volta sola per chiave.
   async sendPrizes(prizes) {
-    if (!prizes.length || !this.env.ROOMS) return;
-    const headers = await internalHeaders(this.env);
-    for (const result of prizes)
+    if (!this.env.ROOMS) return;
+    const queued = (await this.ctx.storage.get('simulator:prizeQueue')) || [];
+    const all = [...queued, ...prizes.filter(p => !queued.some(q => q.key === p.key))];
+    if (!all.length) return;
+    const headers = await internalHeaders(this.env),
+      failed = [];
+    for (const result of all)
       try {
         const res = await lobbyHub(this.env).fetch('https://internal/lobby/result', {
           method: 'POST',
           headers,
           body: JSON.stringify(result)
         });
-        if (!res.ok) console.error('Simulator: premio non registrato dalla Lobby', result.key, res.status);
+        if (!res.ok) {
+          console.error('Simulator: premio non registrato dalla Lobby', result.key, res.status);
+          failed.push(result);
+        }
       } catch (e) {
         console.error('Simulator: premio non inviato', result.key, e);
+        failed.push(result);
       }
+    if (failed.length || queued.length) {
+      if (failed.length) await this.ctx.storage.put('simulator:prizeQueue', failed.slice(-50));
+      else await this.ctx.storage.delete('simulator:prizeQueue');
+    }
   }
   async load(tx, now) {
     const count = await tx.get('simulator:parts');

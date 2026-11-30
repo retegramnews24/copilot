@@ -81,6 +81,7 @@ export class BalillaHub {
       this.viewers.set(ws, { id, slot, local: false, seenAt: Date.now() });
     }
     if (this.field.bar) this.updateBar();
+    this.markStart(); // la partita ricomincia da zero: chi è seduto c'è dall'inizio
   }
   remember(ws, member) {
     try {
@@ -228,6 +229,7 @@ export class BalillaHub {
       this.remember(ws, member);
       if (this.field.bar) this.updateBar();
       else if (occupied.length + 1 === this.mode) this.start();
+      this.markStart();
       this.broadcast(true);
       this.charge(ws, member);
     } else if (b.action === 'tune' && member.slot >= 0 && this.field.practice) {
@@ -276,10 +278,20 @@ export class BalillaHub {
       if (this.field.bar) this.updateBar();
       this.swap = this.field.swap;
       this.start();
+      this.markStart();
       this.broadcast(true);
       // una partita nuova, un gettone nuovo a testa
       for (const [peer, m] of [...this.viewers]) if (m.slot >= 0) this.charge(peer, m);
     }
+  }
+  // Chi c'era all'inizio della partita (scelta del proprietario, 30 novembre 2026, analisi Fable area 12): chi è seduto
+  // prima del primo gol. Solo loro prendono il premio: prima lo prendeva anche chi si sedeva all'ultimo gol
+  markStart() {
+    const f = this.field;
+    if (f.practice || f.score.some(n => n > 0) || f.games.some(n => n > 0)) return;
+    const ids = new Set(f.startIds || []);
+    for (const v of this.seated()) if (v.id != null) ids.add(String(v.id));
+    f.startIds = [...ids];
   }
   // Il gettone lo scala il server quando ti siedi e a ogni «di nuovo» (consuma quello messo dal telefono; analisi Fable,
   // area 12, M4). Senza gettoni ti alzi dal tavolo e il telefono riceve INSERT COIN.
@@ -366,7 +378,8 @@ export class BalillaHub {
       if (m.slot >= 0 && m.slot >> 1 === team) {
         try {
           const id = ws.deserializeAttachment?.()?.user?.id;
-          if (id != null) ids.set(String(id), ws);
+          // solo chi era seduto dall'inizio della partita (markStart)
+          if (id != null && (f.startIds || []).includes(String(id))) ids.set(String(id), ws);
         } catch {}
       }
     if (ids.size)

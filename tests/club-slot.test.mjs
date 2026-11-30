@@ -1,6 +1,6 @@
 // Slot machine della sala giochi (docs/slot.md, public/slot-rules.js, club-wallet.js): puntata 1 · 2 · 3 gettoni,
 // vincite in gettoni per la puntata, jackpot in BTN uno solo per le tre macchine (parte da 5, +1 ogni 25 gettoni
-// giocati), circa il 110% restituito; un giro rimandato non si rifà. Più il cambio indietro, gettoni → BTN.
+// giocati), circa il 95% restituito; un giro rimandato non si rifà. Più il cambio indietro, gettoni → BTN.
 import assert from 'node:assert/strict';
 import { useWallet, walletCost, readJackpot, JACKPOT_KEY, WALLET_START } from '../club-wallet.js';
 import { slotWin, slotOdds, pickSymbol, SYMBOLS, WEIGHTS, WEIGHT_TOTAL, PAYS } from '../public/slot-rules.js';
@@ -12,7 +12,7 @@ const anna = { user: { id: 21, name: 'Anna' } },
 
 // regole
 const odds = slotOdds();
-assert.ok(odds.total > 1.08 && odds.total < 1.12, 'restituisce circa il 110%: ' + odds.total);
+assert.ok(odds.total > 0.93 && odds.total < 0.97, 'restituisce circa il 95%: ' + odds.total);
 assert.ok(odds.jackpot > 1 / 3300 && odds.jackpot < 1 / 2700, 'jackpot circa 1 su 3.000');
 assert.equal(SYMBOLS.length, 10);
 assert.equal(WEIGHT_TOTAL, 144);

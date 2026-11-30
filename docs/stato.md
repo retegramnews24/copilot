@@ -67,8 +67,13 @@ non caricato). Poi (non in un commit) **le ultime dell'area 12**:
   giostra; un errore di una giostra non ferma il disegno.
 Prove nuove in `tests/expedition-runtime.test.js` (Moto Trial, arbitro del parco), `tests/lobby-presence.test.mjs`,
 `tests/club-slot.test.mjs`. **Da provare in due nell'app:** giostre che partono insieme, autoscontri (premio a uno solo,
-stessa macchinina), coda del calcinculo, Moto Trial in due. Area 12 finita; le scelte rimaste al proprietario: vincite
-delle slot nella cassa centrale o nel vassoio, gettoni che possono solo crescere. Da decidere dal proprietario: vincite delle slot nella cassa
+stessa macchinina), coda del calcinculo, Moto Trial in due. Su staging (commit f6afd8e, caricato). Poi (non in un
+commit) **gli ultimi pezzi dell'area 12** con le scelte del proprietario: **slot al 95%** (prima 110%: una ciliegia
+rende 1, due ciliegie 8, tre limoni 12, tre arance 13; `public/slot-rules.js`, `docs/slot.md`); le vincite restano
+nel vassoio della slot; **balilla**: il premio solo a chi era seduto prima del primo gol (`markStart`); controlli a
+mano nuovi in `docs/controlli-prima-del-rilascio.md` (sezione 7); prova di `zc`; premi del Simulator che non arrivano
+alla Lobby rimandati; coda dei messaggi del portafoglio da 4 a 16; la lista della Lobby classica non si ridisegna con
+la 3D aperta. **Area 12 finita tutta.** Da decidere dal proprietario: vincite delle slot nella cassa
 centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene che i gettoni in
 giro possano solo crescere.
 

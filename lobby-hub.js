@@ -497,11 +497,14 @@ export class LobbyHub {
         }
         if (!me || riders.size < 2)
           return json({ error: 'Il premio c’è con almeno due persone sulla giostra.', ok: false }, 409);
-        // uno per giro: la chiave è il giro arrotondato al minuto (le partenze degli amici possono differire di poco)
-        const key = lunaRide + ':' + Math.round(dep / 60000),
-          given = (await this.ctx.storage.get('lunaPrizes')) || {};
+        // uno per giro
+        // (le partenze degli amici possono differire di poco: un premio dato vale per ogni partenza entro un minuto)
+        const key = lunaRide + ':' + dep,
+          given = (await this.ctx.storage.get('lunaPrizes')) || {},
+          sameRound = k =>
+            k.startsWith(lunaRide + ':') && Math.abs(Number(k.slice(lunaRide.length + 1)) - dep) < 60000;
         this.lunaBusy ??= new Set();
-        if (given[key] || this.lunaBusy.has(key))
+        if (Object.keys(given).some(sameRound) || [...this.lunaBusy].some(sameRound))
           return json({ error: 'Il premio di questo giro è già stato preso.', ok: false }, 409);
         this.lunaBusy.add(key);
         try {

@@ -56,10 +56,17 @@ test('Ingresso libero, rimessa manuale, cambio aste e segnapunti condiviso', t =
   score();
   assert.deepEqual(hub.field.score, [0, 0]);
   join(b, 2);
+  // chi è seduto prima del primo gol c'è dall'inizio e può vincere il premio (scelta del proprietario, 30 novembre)
+  assert.deepEqual(hub.field.startIds, ['a', 'b']);
   score();
   hub.broadcast();
   assert.deepEqual(a.state.field.score, [1, 0]);
   assert.deepEqual(b.state.field.score, [1, 0]);
+  // chi si siede dopo il primo gol no
+  const c = player('c');
+  join(c, 3);
+  assert.ok(!hub.field.startIds.includes('c'), 'seduto dopo il primo gol: niente premio');
+  hub.leave(c);
   hub.leave(a);
   assert.equal(hub.field.practice, true);
   assert.equal(b.state.playing, true);

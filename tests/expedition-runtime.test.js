@@ -53,9 +53,10 @@ try{
  assert.equal(walker.x,3.2);assert.equal(walker.z,-30);assert.equal(walker.yaw,1.25);assert.equal(walker.shirt,'#112233');assert.equal(walker.accent,'#d62828');
  // una presenza più lunga di 512 caratteri passa lo stesso (analisi Fable, area 12, M5); il pulsante della porta del
  // Lunapark (lb) arriva agli altri (M12)
- spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:1.5,z:2,yaw:0,lb:3,extra:'x'.repeat(600)}}));
+ spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:1.5,z:2,yaw:0,lb:3,zc:2,extra:'x'.repeat(600)}}));
  const longPose=(await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.x===1.5))).users.find(u=>u.id==='21').clubPose;
- assert.equal(longPose.lb,3);assert.equal(longPose.extra,undefined);
+ // anche il gettone della porta della Zona (zc) arriva agli altri (analisi Fable, area 12, 12.15)
+ assert.equal(longPose.lb,3);assert.equal(longPose.zc,2);assert.equal(longPose.extra,undefined);
  // porta segreta (M8): uno stato solo sul server; da fuori la stanza un non-admin non la apre, da dentro sì
  spectator.ws.send(JSON.stringify({type:'secret-door',open:true}));
  assert.equal((await until(spectator,p=>typeof p.secretDoor==='boolean')).secretDoor,false);

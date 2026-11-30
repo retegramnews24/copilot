@@ -27,7 +27,10 @@
 - **Le vincite cadono nel vassoio e ci restano**: si accumulano giro dopo giro (anche il jackpot, in monete BTN
   d'oro), solo per te, anche se esci. Si prendono con un tocco sul vassoio o «Prendi» (P); **per rigiocarle vanno
   prese prima** (si gioca col saldo). Vedi «Vassoi» in `docs/gettoni.md`.
-- **Generosa: restituisce circa il 110%** (jackpot compreso): alla lunga si guadagnano gettoni.
+- ~~Generosa: restituisce circa il 110%~~ **Restituisce circa il 95%** (jackpot compreso; scelta del proprietario, 30
+  novembre 2026, analisi Fable area 12: col 110% i gettoni in giro potevano solo crescere). Vincite piccole cambiate:
+  una ciliegia rende 1 (ti ridà la puntata), due ciliegie 8, tre limoni 12, tre arance 13. Al massimo un giro ogni 2
+  secondi a testa.
 - **Jackpot che cresce, uno solo per le tre slot**: parte da **5 BTN** e sale di **1 BTN ogni 25 gettoni** giocati da
   chiunque; lo vince **tre pagliacci in fila, con qualsiasi puntata**; esce circa **1 giro su 3.000**. Dopo la
   vincita riparte da 5. Il jackpot è scritto sulle tre insegne.
