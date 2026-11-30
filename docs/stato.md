@@ -7,7 +7,10 @@ Aggiornato il 30 novembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.79**: tutte le correzioni dell'**area 12 dell'analisi Fable** (soldi e gettoni, premi, porte,
+- `main`: **1.0.80**: tutte le correzioni dell'**area 13 dell'analisi Fable** (balilla con un gettone a partita e
+  niente premi, premi del parco che arrivano, Pong, flipper, Zona, Moto Trial, movimenti più leggeri), dopo le prove
+  del proprietario su staging.
+- 1.0.79: tutte le correzioni dell'**area 12 dell'analisi Fable** (soldi e gettoni, premi, porte,
   Lunapark, slot al 95%, balilla, Moto Trial, Zona), dopo le prove in due del proprietario su staging.
 - 1.0.78: la **sala della sicurezza** (stanza segreta vuota con la porta invisibile, tasto solo
   all'admin), portata su richiesta del proprietario dopo le sue prove su staging. 1.0.77: niente più vento nel
@@ -23,7 +26,7 @@ Aggiornato il 30 novembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.79, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.80, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
@@ -35,29 +38,15 @@ sezione 7 di `docs/controlli-prima-del-rilascio.md` fatti nell'app vera (1.0.79)
 fuori si apre **solo col pulsante**; i gettoni in giro **vanno bene così** (slot al 95%, nessun tetto ai premi, si
 guarda più avanti se i saldi salgono troppo). Premi del Simulator che non arrivano alla Lobby: rimandati.
 
-**Analisi Fable, area 13** (verifica dell'area 12, `docs/analisi-fable.md`, scritta il 30 novembre, non in un
-commit): 13 problemi (R1-R13), proposte 13.1-13.13; ordine consigliato 13.1-13.4 con le prove, poi Pong e flipper,
-poi Moto Trial. Scelte del proprietario: **balilla** con un gettone solo a partita,
-messo da una persona, e un altro gettone per la partita dopo; **niente premi al balilla**; partita creata e mai
-partita: gettone speso; gettoniera della Zona con già 3 ingressi: non prende il gettone (non ancora fatto).
-**Fatte su staging (non in un commit):** R1 (chi prende la posa riceve l'elenco intero, `lobby-hub.js`), R2 (l'app
-ignora i messaggi che non conosce, `app.js`; balilla nuovo in `balilla-hub.js` e `balilla.js`: paga solo chi si
-siede al tavolo vuoto o chi chiede «di nuovo», niente premi, INSERT COIN dal server), R3 (tempo minimo per gioco:
-pugno 2 s, pesca e anelli 3 s, tiro 5 s, `MIN_PLAY_BY` in `club-wallet.js`), R4 (l'arbitro del parco ricorda per 30 s
-chi era sulla giostra, `noteRide`). Prove nuove in `balilla-bar`, `club-wallet`, `lobby-presence`,
-`expedition-runtime`. Su staging (commit 56589a0); **provate in due dal proprietario nell'app di prova** (sezione 8
-di `docs/controlli-prima-del-rilascio.md`): tutto a posto. Non ancora su `main`.
-Poi (non in un commit) **le proposte 13.5-13.13**: Pong, una partita nuova dopo una finita costa il gettone da
-qualunque tasto e chi entra senza gettoni vede INSERT COIN (`pong-server.js`, `arcade-link.js`, `pong.js`); flipper
-senza gettoni dice INSERT COIN; Zona, «ha già scelto» per persona in tutta la partita e gettoniera con 3 ingressi che
-non prende il gettone; un'attesa per biglietto e tempi minimi per Ruggine 89 (30 s) e Pong col computer (20 s);
-Moto Trial, piani salvati col progresso e avviso «rifai il circuito» (`moto-trial-server.js`, `moto-link.js`,
-`game.js`); pagamento del parco rifatto con lo stesso numero, slot che dice «aspetta un attimo», orologio del parco
-che non torna indietro per un messaggio in ritardo; colori del personaggio fuori dai movimenti (`POSE_LOOK` in
-`lobby-hub.js` e `app.js`). Prove in `club-wallet`, `lobby-presence`, `expedition-runtime` (Moto Trial). **Non
-fatto:** prova nel server vero della rivincita di Pong e del collegamento senza gettoni; tempo minimo di Moto Trial in
-proporzione al circuito (13.7, parte contro i messaggi finti). **Da provare nell'app di prova:** sezione 9 di
-`docs/controlli-prima-del-rilascio.md`. Restano 13.5-13.13 (Pong, flipper, Moto Trial, Zona, prove e cose piccole).
+**Analisi Fable, area 13** (verifica dell'area 12, `docs/analisi-fable.md`): **tutta fatta e su `main` nella 1.0.80**
+(provata dal proprietario nell'app di prova, sezioni 8 e 9 di `docs/controlli-prima-del-rilascio.md`). Scelte del
+proprietario: **balilla** con un gettone solo a partita, messo da chi si siede al tavolo vuoto, un altro gettone a
+«di nuovo» per chi lo preme, **niente premi al balilla**; partita creata e mai partita: gettone speso; gettoniera
+della Zona con già 3 ingressi: non prende il gettone. Tempi minimi scelti da Claude: Ruggine 89 30 s, Pong col
+computer 20 s (da cambiare se il proprietario vuole). Dettagli in `docs/gettoni.md`, `docs/balilla.md`,
+`docs/moto-trial.md`, `docs/zona-operativa.md`. **Non fatto:** prova nel server vero della rivincita di Pong e del
+collegamento senza gettoni; tempo minimo di Moto Trial in proporzione al circuito (13.7, contro i messaggi finti).
+**Da provare nell'app vera:** sezioni 8 e 9 di `docs/controlli-prima-del-rilascio.md`.
 
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret
