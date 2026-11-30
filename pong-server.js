@@ -1,6 +1,7 @@
 import {height,modes,validMode,newMatch,movePaddle,stepMatch} from './public/arcade/pong-physics.js';
-import { userOf, lobbyHub, internalHeaders, json } from './worker-shared.js';
+import { userOf, lobbyHub, internalHeaders, json, chargeGame } from './worker-shared.js';
 import { MSG } from './public/messages.js';
+import { INSERT_COIN } from './public/coin-games.js';
 
 const KEY='pong', EMPTY_GRACE=60_000, STEP=1/120;
 export class PongRoom {
@@ -80,6 +81,13 @@ export class PongRoom {
         old.socket.serializeAttachment({...old.member,closed:true});
         old.socket.close(4000,'Pong aperto in un’altra finestra');
       }
+      // il gettone lo scala il server quando ti siedi, una volta per partita (room.paid: per chi ha pagato, il numero
+      // della partita; ricollegarsi non costa niente). Analisi Fable, area 12, M4
+      room.paid??={};
+      if(room.paid[user.player]!==(room.played||0)){
+        if(!(await chargeGame(this.env,user.player,'pong')))return json({error:INSERT_COIN,coin:true},402);
+        room.paid[user.player]=room.played||0;
+      }
       if(room.roster[seat]&&room.roster[seat]!==user.player){
         room.match=newMatch(room.match.mode);
         if(room.phase!=='off')room.phase='waiting';
@@ -149,7 +157,20 @@ export class PongRoom {
       }else if(input?.type==='power'){
         room.phase=room.phase==='off'?(ready?'paused':'waiting'):'off';
       }else if(input?.type==='start'&&ready&&room.phase!=='off'){
-        if(room.phase==='over')room.match=newMatch(room.match.mode);
+        if(room.phase==='over'){
+          // rivincita: un gettone nuovo a testa, scalato dal server; se a uno manca la partita non riparte
+          room.paid??={};
+          for(const {member} of peers)if(room.paid[member.id]!==(room.played||0)){
+            if(!(await chargeGame(this.env,member.id,'pong'))){
+              const text=JSON.stringify({type:'coin',name:member.name,error:INSERT_COIN});
+              for(const {socket:s} of peers)try{s.send(text);}catch{}
+              await this.persist(room);
+              return;
+            }
+            room.paid[member.id]=room.played||0;
+          }
+          room.match=newMatch(room.match.mode);
+        }
         room.phase=room.phase==='playing'?'paused':'playing';
       }else return;
       this.tickAt=now;

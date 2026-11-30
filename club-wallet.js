@@ -86,6 +86,25 @@ export const WIN_GAMES = [
 export const SCORE_CAP = { acquedotto: 100, 'lunar-lander-3d': 5000 };
 const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP)];
 export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
+// Giochi col premio dato dal server (analisi Fable, area 12, M4; scelta del proprietario: il gettone lo scala il
+// server quando la partita comincia). Il gettone messo dal telefono (cabinato, flipper, balilla, gettoniera della
+// Zona, pagina Giochi) lascia un «ingresso» per quel gioco; quando la partita comincia il server consuma l'ingresso
+// (enterGame) oppure, se non c'è, scala lui il gettone; senza nessuno dei due la partita non parte (INSERT COIN).
+// Zona Operativa: alla gettoniera si paga l'entrata, e un gettone vale un premio solo (scelta del proprietario): il
+// premio della squadra che vince consuma l'ingresso, senza ingresso niente premio (gli amici che passano gratis con te
+// giocano, ma non vincono gettoni).
+export const SERVER_GAMES = [
+  'flipper-gp',
+  'flipper-gt',
+  'balilla',
+  'pong',
+  'zona',
+  'f1-on-paper',
+  'golf-with-your-gay-friends',
+  'biliardo'
+];
+const ENTRIES = 3; // ingressi tenuti per gioco
+export const ENTRY_TTL = 6 * 3600000; // un ingresso vale 6 ore
 const intOr = (v, d, min = 0) => (Number.isInteger(v) && v >= min ? v : d);
 // BTN: 50 solo a chi non ha ancora un portafoglio; un saldo rovinato diventa 0 (prima tornava a 50: analisi Fable, M2)
 function cleanBtn(w) {
@@ -105,7 +124,7 @@ const clean = w => ({
   best: w?.best && typeof w.best === 'object' ? { ...w.best } : {},
   tickets: w?.tickets && typeof w.tickets === 'object' ? { ...w.tickets } : {},
   ticketAt: w?.ticketAt && typeof w.ticketAt === 'object' ? { ...w.ticketAt } : {}, // quando è stato pagato l'ultimo
-
+  entry: cleanEntries(w?.entry), // ingressi pagati dei giochi premiati dal server
   slot: w?.slot && Array.isArray(w.slot.r) ? { ...w.slot } : null, // l'ultimo giro alla slot
   vassoio: cleanTrays(w?.vassoio)
 });
@@ -115,6 +134,15 @@ const clean = w => ({
 // per te, finché non li prendi (wallet-take); si accumulano e ci restano anche se esci dal circolo. Per giocare o
 // cambiare si usa il saldo: quello che sta nel vassoio va preso prima.
 export const TRAYS = ['coin', 'slot-rossa', 'slot-oro', 'slot-nera'];
+function cleanEntries(v) {
+  const out = {};
+  for (const g of SERVER_GAMES) {
+    const e = v?.[g];
+    if (Number.isInteger(e?.n) && e.n > 0 && Number.isFinite(e.at))
+      out[g] = { n: Math.min(ENTRIES, e.n), at: e.at };
+  }
+  return out;
+}
 function cleanTrays(v) {
   const out = {};
   for (const m of TRAYS) {
@@ -265,6 +293,11 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
       w.tickets[cost.game] = Math.min(TICKETS, (w.tickets[cost.game] || 0) + 1);
       w.ticketAt[cost.game] = now;
     }
+    // e l'ingresso per i giochi premiati dal server (lo consuma il server quando la partita comincia)
+    if (cost.game && SERVER_GAMES.includes(cost.game)) {
+      const e = liveEntry(w, cost.game, now);
+      w.entry[cost.game] = { n: Math.min(ENTRIES, (e?.n || 0) + 1), at: now };
+    }
   }
   if (ref != null) w.refs = [...w.refs, ref].slice(-REFS);
   const { taken, ...keep } = w;
@@ -281,11 +314,13 @@ export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now()) 
   return w;
 }
 // i vincitori di un risultato (tavoli, biliardo, F1, golf): il premio a ognuno che non è un bot
-export async function prizeWinners(ctx, winners, now = Date.now()) {
+// perGettone (Zona Operativa): il premio solo a chi ha ancora l'ingresso pagato, che si consuma (un premio per gettone)
+export async function prizeWinners(ctx, winners, now = Date.now(), perGettone = null) {
   const paid = [];
   for (const p of Array.isArray(winners) ? winners : []) {
     const id = walletId(p?.id);
     if (id && !paid.includes(id)) {
+      if (perGettone && !(await enterGame(ctx, id, perGettone, { only: true, now }))) continue;
       await prize(ctx, id, PRIZE_GETTONI, now);
       paid.push(id);
     }
@@ -298,6 +333,34 @@ export async function payGame(ctx, id, game, now = Date.now()) {
   const w = await load(ctx, id, now);
   if (w.gettoni < 1) return false;
   w.gettoni--;
+  await ctx.storage.put(walletKey(id), w);
+  return true;
+}
+// un ingresso ancora valido (pagato nelle ultime 6 ore), o niente
+function liveEntry(w, game, now) {
+  const e = w.entry?.[game];
+  return e && e.n > 0 && now - e.at < ENTRY_TTL ? e : null;
+}
+// dal server, quando una partita comincia (analisi Fable, area 12, M4): consuma l'ingresso pagato col gettone, oppure
+// scala lui un gettone. only: solo l'ingresso, senza scalare (premio della Zona). false = niente ingresso né gettoni
+export async function enterGame(ctx, id, game, { only = false, now = Date.now() } = {}) {
+  if (id == null || !SERVER_GAMES.includes(game)) return false;
+  const w = await load(ctx, id, now),
+    e = liveEntry(w, game, now);
+  if (e) {
+    if (e.n > 1) w.entry[game] = { n: e.n - 1, at: e.at };
+    else delete w.entry[game];
+  } else if (!only && w.gettoni >= 1) w.gettoni--;
+  else return false;
+  await ctx.storage.put(walletKey(id), w);
+  return true;
+}
+// il gettone torna indietro (la partita non è partita dopo averlo scalato: per esempio posti già pieni)
+export async function refundGame(ctx, id, game, now = Date.now()) {
+  if (id == null || !SERVER_GAMES.includes(game)) return false;
+  const w = await load(ctx, id, now),
+    e = liveEntry(w, game, now);
+  w.entry[game] = { n: Math.min(ENTRIES, (e?.n || 0) + 1), at: now };
   await ctx.storage.put(walletKey(id), w);
   return true;
 }

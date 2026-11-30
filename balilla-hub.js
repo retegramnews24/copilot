@@ -12,7 +12,8 @@ import {
   tuneField,
   TARGETS
 } from './public/lobby3d/balilla-rules.js';
-import { prize } from './club-wallet.js';
+import { enterGame, prize } from './club-wallet.js';
+import { INSERT_COIN } from './public/coin-games.js';
 
 const TICK = 33; // ms tra un aggiornamento e l'altro (30 al secondo)
 export const IDLE_STOP = 5 * 60000; // tavolo fermo dopo 5 minuti senza comandi
@@ -228,6 +229,7 @@ export class BalillaHub {
       if (this.field.bar) this.updateBar();
       else if (occupied.length + 1 === this.mode) this.start();
       this.broadcast(true);
+      this.charge(ws, member);
     } else if (b.action === 'tune' && member.slot >= 0 && this.field.practice) {
       tuneField(this.field, b.values);
       this.broadcast(true);
@@ -275,7 +277,25 @@ export class BalillaHub {
       this.swap = this.field.swap;
       this.start();
       this.broadcast(true);
+      // una partita nuova, un gettone nuovo a testa
+      for (const [peer, m] of [...this.viewers]) if (m.slot >= 0) this.charge(peer, m);
     }
+  }
+  // Il gettone lo scala il server quando ti siedi e a ogni «di nuovo» (consuma quello messo dal telefono; analisi Fable,
+  // area 12, M4). Senza gettoni ti alzi dal tavolo e il telefono riceve INSERT COIN.
+  charge(ws, member) {
+    if (!this.ctx?.storage || typeof this.ctx.blockConcurrencyWhile !== 'function' || member.id == null)
+      return;
+    this.ctx
+      .blockConcurrencyWhile(() => enterGame(this.ctx, member.id, 'balilla'))
+      .then(ok => {
+        if (ok || this.viewers.get(ws) !== member || member.slot < 0) return;
+        this.leave(ws);
+        try {
+          ws.send(JSON.stringify({ type: 'balilla-coin', error: INSERT_COIN }));
+        } catch {}
+      })
+      .catch(() => {});
   }
   // Cambio campo tra una partita e l'altra (2 contro 2): ognuno passa dall'altra parte del tavolo.
   changeSides() {

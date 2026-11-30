@@ -20,13 +20,16 @@ export const pinballStartKey = id => 'pinballStart:' + id;
 // inizio partita (dal telefono): si segna l'ora, per persona e per tavolo. Il telefono rimanda l'inizio dopo una
 // riapertura finché non riceve la conferma (public/lobby-link.js), con lo stesso numero (ref): un inizio rimandato
 // non sposta l'ora, altrimenti il punteggio di fine partita sembrerebbe fatto in meno tempo.
-export async function startPinball(ctx, attachment, table = 'gp', ref = null) {
+// pay(): il gettone della partita (lo scala il server, analisi Fable, area 12, M4); se manca la partita non si segna
+// e il punteggio di fine partita non varrà. Un inizio rimandato (stesso ref) non si paga due volte
+export async function startPinball(ctx, attachment, table = 'gp', ref = null, pay = null) {
   const id = attachment?.user?.id;
   if (!PINBALL_KEYS[table] || id == null) return false;
   const now = Date.now(),
     starts = (await ctx.storage.get(pinballStartKey(id))) ?? {};
   if (ref != null && starts.refs?.[table] === ref && now - starts[table] < PINBALL_GAME_MAX) return false;
   if (now - (starts[table] || 0) < PINBALL_START_GAP) return false;
+  if (pay && !(await pay())) return false;
   const refs = { ...starts.refs };
   if (ref != null) refs[table] = ref;
   else delete refs[table];

@@ -54,6 +54,7 @@ export const INTERNAL_HEADER = 'X-Binottoland-Internal';
 export const INTERNAL_PATHS = new Set([
   '/backup/import',
   '/lobby/result',
+  '/lobby/charge',
   '/notices/queue',
   '/pinball/remove'
 ]);
@@ -72,6 +73,21 @@ export async function internalKey(env) {
   const key = [...sig].map(b => b.toString(16).padStart(2, '0')).join('');
   internalCache = { token: env.BOT_TOKEN, key };
   return key;
+}
+// gettone di una partita che comincia (analisi Fable, area 12, M4): la Lobby consuma l'ingresso pagato o scala un
+// gettone (club-wallet.js enterGame); refund lo rimette. Senza Lobby (prove) passa sempre.
+export async function chargeGame(env, player, game, refund = false) {
+  if (!env?.ROOMS) return true;
+  try {
+    const res = await lobbyHub(env).fetch('https://internal/lobby/charge', {
+      method: 'POST',
+      headers: await internalHeaders(env),
+      body: JSON.stringify({ player, game, ...(refund ? { refund: true } : {}) })
+    });
+    return res.ok && (await res.json()).ok === true;
+  } catch {
+    return false;
+  }
 }
 // intestazioni per una chiamata interna
 export async function internalHeaders(env, extra = {}) {

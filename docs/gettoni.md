@@ -137,6 +137,19 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   della partita pagata): Acquedotto! (livello finito più alto), Lunar Lander 3D (somma dei migliori atterraggi),
   Ruggine 89 (gara vinta), Pong contro il computer (partita vinta). Il primo punteggio fissa il record, poi ogni record
   battuto vince il premio.
+- **Il gettone lo scala il server quando la partita comincia** (analisi Fable, area 12, M4; scelte del proprietario,
+  30 novembre 2026): flipper, calcio balilla, Pong online, F1 on paper!, biliardo, Golf. Il gettone messo dal telefono
+  (cabinato, flipper, balilla, pagina Giochi) lascia un «ingresso» per quel gioco (`SERVER_GAMES`, al massimo 3,
+  valgono 6 ore); quando la partita comincia il server consuma l'ingresso (`enterGame` in `club-wallet.js`) oppure, se
+  non c'è, scala lui un gettone; senza nessuno dei due risponde INSERT COIN e la partita non parte. Dove: flipper
+  all'annuncio di inizio (`pinball-start`, il punteggio di una partita non pagata non vale); balilla quando ci si
+  siede e a ogni «di nuovo» (senza gettoni ci si alza); Pong quando ci si siede, una volta per partita, e la rivincita
+  chiede un gettone nuovo a tutti e due; F1, biliardo e Golf quando si crea la partita (`/lobby/create`) o si entra
+  (`join`), e se poi non si entra il gettone torna (`refundGame`). I giochi lontani dalla Lobby chiedono il gettone
+  con `/lobby/charge` (percorso interno). **Zona Operativa:** si paga l'entrata alla gettoniera e **un gettone vale un
+  premio solo** (scelta del proprietario): il premio della squadra che vince consuma l'ingresso; senza ingresso niente
+  premio (gli amici che passano gratis con te giocano ma non vincono gettoni). **Flipper:** ogni record personale
+  battuto vale il premio, anche di poco (scelta del proprietario: resta com'era).
 - **Pagamenti fuori dalla Lobby 3D** (analisi Fable, area 12, M3): nel Lunapark (giostre, giochi a premio, chioschi)
   e nella pagina Giochi il gettone o il BTN si pagano con una richiesta normale, `/api/pay` (`{type: 'wallet-play',
   game}` o `{type: 'wallet-pay', m}`, `/lobby/pay` in `lobby-hub.js`), perché il collegamento della Lobby i pagamenti li

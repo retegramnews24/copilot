@@ -44,8 +44,14 @@ const call = async (id, path, body) => {
   });
   return { status: res.status, data: await res.json().catch(() => null) };
 };
+// il gettone lo scala il server quando si entra nella partita (analisi Fable, area 12, M4): 10 BTN in 50 gettoni
+const coins = async id => {
+  await call(id, '/api/pay', { type: 'wallet-change', btn: 10, ref: 1 });
+  await call(id, '/api/pay', { type: 'wallet-take', m: 'coin', ref: 2 });
+};
 
 try {
+  for (const id of [9001, 9002, 9003]) await coins(id);
   const made = await call(9001, '/api/create', {
     game: 'biliardo',
     variant: 'italiana',

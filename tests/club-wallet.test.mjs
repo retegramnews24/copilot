@@ -11,6 +11,8 @@ import {
   walletId,
   prizeWinners,
   payGame,
+  enterGame,
+  refundGame,
   serverRecord,
   hasLeague,
   walletMessage,
@@ -132,6 +134,27 @@ store.set(walletKey(16), { btn: 1, gettoni: 0 });
 const elsa = { user: { id: 16 } };
 assert.equal(await useWallet(ctx, elsa, { type: 'wallet-pay', m: 'constructor', ref: 1 }), null);
 assert.equal((await readWallet(ctx, elsa)).btn, 1);
+
+// analisi Fable, area 12, M4: il gettone delle partite premiate dal server lo scala il server quando la partita
+// comincia. Il gettone messo dal telefono lascia un ingresso, che il server consuma; senza ingresso scala lui un
+// gettone; senza nessuno dei due la partita non parte
+store.set(walletKey(18), { btn: 0, gettoni: 2 });
+const fede = { user: { id: 18 } };
+await useWallet(ctx, fede, { type: 'wallet-play', game: 'f1-on-paper', ref: 1 }, T);
+assert.equal((await readWallet(ctx, fede)).gettoni, 1);
+assert.equal(await enterGame(ctx, 18, 'f1-on-paper', { now: T + 1000 }), true); // consuma l'ingresso
+assert.equal((await readWallet(ctx, fede)).gettoni, 1);
+assert.equal(await enterGame(ctx, 18, 'f1-on-paper', { now: T + 2000 }), true); // niente ingresso: scala un gettone
+assert.equal((await readWallet(ctx, fede)).gettoni, 0);
+assert.equal(await enterGame(ctx, 18, 'f1-on-paper', { now: T + 3000 }), false); // INSERT COIN
+assert.equal(await enterGame(ctx, 18, 'acquedotto'), false); // non è un gioco premiato dal server
+await refundGame(ctx, 18, 'f1-on-paper', T + 4000); // partita non partita: il gettone torna come ingresso
+assert.equal(await enterGame(ctx, 18, 'f1-on-paper', { now: T + 5000 }), true);
+// Zona: un premio per gettone, solo a chi ha l'ingresso pagato alla gettoniera
+store.set(walletKey(19), { btn: 0, gettoni: 1 });
+await useWallet(ctx, { user: { id: 19 } }, { type: 'wallet-play', game: 'zona', ref: 1 }, T);
+assert.deepEqual(await prizeWinners(ctx, [{ id: 'tg:19' }, { id: 'tg:15' }], T + 1000, 'zona'), ['19']);
+assert.deepEqual(await prizeWinners(ctx, [{ id: 'tg:19' }], T + 2000, 'zona'), []);
 
 // senza gettoni non si gioca
 store.set(walletKey(12), { btn: 3, gettoni: 0 });

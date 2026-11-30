@@ -34,8 +34,21 @@ try{
   let p=await pay({type:'wallet-play',game:'luna-ruota',ref:1});assert.equal(p.ok,false);assert.equal(p.gettoni,0);
   p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.ok,true);assert.equal(p.btn,49);
   p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.btn,49,'stesso numero: non si paga due volte');
-  assert.equal((await pay({type:'wallet-change',btn:10})).status,400);assert.equal((await pay({type:'wallet-pay',m:'constructor'})).status,400);
+  assert.equal((await pay({type:'wallet-change',btn:3})).status,400);assert.equal((await pay({type:'wallet-pay',m:'constructor'})).status,400);assert.equal((await pay({type:'wallet-slot',m:'rossa',bet:1})).status,400);
   assert.equal((await call(null,'/api/pay',{type:'wallet-pay',m:'luna-gelato'})).status,401)}
+ // il gettone delle partite lo scala il server (analisi Fable, area 12, M4): senza gettoni il biliardo non si apre;
+ // col gettone messo al cabinato (ingresso) si apre e non si paga due volte
+ {const pay=async(id,b)=>(await call(id,'/api/pay',b)).json(),bil={game:'biliardo',variant:'italiana',points:25};
+  let r=await call(21,'/api/create',bil);assert.equal(r.status,402);assert.equal((await r.json()).coin,true);
+  await pay(21,{type:'wallet-change',btn:1,ref:1});let w=await pay(21,{type:'wallet-take',m:'coin',ref:2});assert.equal(w.gettoni,5);
+  w=await pay(21,{type:'wallet-play',game:'biliardo',ref:3});assert.equal(w.gettoni,4);
+  r=await call(21,'/api/create',bil);assert.equal(r.status,200);const bilRoom=(await r.json()).state.room;
+  assert.equal((await pay(21,{type:'wallet-pay',m:'nessuno'})).gettoni,undefined);
+  // senza ingresso il server scala lui il gettone; chi non ne ha non entra
+  assert.equal((await call(22,'/api/biliardo/'+bilRoom+'/join',{})).status,402);
+  await pay(22,{type:'wallet-change',btn:1,ref:1});await pay(22,{type:'wallet-take',m:'coin',ref:2});
+  assert.equal((await call(22,'/api/biliardo/'+bilRoom+'/join',{})).status,200);
+  w=await pay(22,{type:'wallet-pay',m:'luna-gelato',ref:3});assert.equal(w.gettoni,4)}
  const made=await(await call(10,'/api/create',{game:'uno'})).json(),room=made.state.room;let joined=await(await call(11,'/api/room/'+room+'/claim',{})).json();assert.equal((await call(10,'/api/room/'+room+'/start',{revision:joined.state.revision})).status,200);
  const spectated=await(await call(12,'/api/room/'+room+'/state')).json();assert.deepEqual(spectated.uno.hand,[]);assert.equal((await call(12,'/api/room/'+room+'/move',{revision:spectated.revision,action:'draw'})).status,403);assert.deepEqual((await(await call(12,'/api/room/'+room+'/replay')).json()).frames,[]);
  async function connect(id){const r=await call(id,'/api/lobby/ws',undefined,{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id),'X-Session-Expires':'999999999999999'});assert.equal(r.status,101);const ws=r.webSocket;const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('no initial socket packet')),2000);ws.addEventListener('message',()=>{clearTimeout(timer);resolve()},{once:true})});ws.accept();sockets.push(ws);await ready;return ws}

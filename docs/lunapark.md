@@ -367,8 +367,9 @@ cancelletti sul lato est, verso il viale.
 - **Fisica**: quella dello studio, poi **il doppio della velocità** (richiesta del proprietario): spinta 600 N e motore
   fino a 7,5 m/s, si arriva a circa 23 km/h (prima 11). La tua macchinina la calcola il tuo telefono (passo di 2 ms);
   quelle degli amici arrivano dalla posa (`cy` direzione, `vx`/`vz` velocità, `pt` punti; `worker.js`) e si portano
-  avanti con la velocità; negli urti con loro senti la tua parte (la loro la sente il loro telefono). Le libere sono
-  ostacoli fermi. Scossone: la macchinina si inclina di 0,3° per m/s², la testa con la molla del collo (`corpo.js`).
+  avanti con la velocità; negli urti con loro senti la tua parte (la loro la sente il loro telefono). Le libere le
+  calcola chi le tocca per ultimo e le manda nella posa (`lib`); ferme da 2 secondi le lascia (escono dalla posa, gli
+  altri le tengono dove sono), così la posa non diventa troppo lunga (analisi Fable, area 12, M5). Scossone: la macchinina si inclina di 0,3° per m/s², la testa con la molla del collo (`corpo.js`).
 - **Punti** a chi colpisce (chi va più forte verso l'altro, almeno 0,4 m/s), solo contro macchinine con qualcuno
   sopra, una volta al secondo per macchinina: da dietro 3, di lato 2, di fronte 1.
 - **Suoni** (sintetici, alla loro sorgente): ronzio del motore che sale con la velocità, tonfo di gomma e «clang»

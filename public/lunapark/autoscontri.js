@@ -565,8 +565,13 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       const Fb = F.get(b);
       if (asleep(b) && !Fb.x && !Fb.z) {
         b.vx = b.vz = b.w = 0;
+        // ferma da 2 secondi: la lascio (esce dalla posa, gli amici la tengono dov'è). Con tante libere nella posa
+        // il server la scartava intera e sparivi (analisi Fable, area 12, M5)
+        if (!b.still) b.still = Date.now();
+        else if (Date.now() - b.still > 2000) b.own = false;
         continue;
       }
+      b.still = 0;
       integrate(b, Fb, h);
     }
     // urti finiti: suono, scintille, punti

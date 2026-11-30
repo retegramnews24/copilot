@@ -11,13 +11,17 @@ import { makeRoomFor } from './socket-limits.js';
 import { MSG } from './public/messages.js';
 import {
   PRIZE_GETTONI,
+  enterGame,
   hasLeague,
   prize,
   prizeWinners,
   readJackpot,
+  refundGame,
   useWallet,
+  walletId,
   walletMessage
 } from './club-wallet.js';
+import { INSERT_COIN } from './public/coin-games.js';
 
 // tavoli della sala tavoli: servono l'iscrizione alla Lega Giochi Binottoland (docs/gettoni.md)
 const LEAGUE_GAMES = [
@@ -426,7 +430,8 @@ export class LobbyHub {
       if (!old) {
         await this.ctx.storage.put('result:' + body.key, body);
         // premio: 5 gettoni nel vassoio a ogni vincitore che non è un bot, una volta sola per risultato (club-wallet.js)
-        await prizeWinners(this.ctx, body.winners);
+        // (Zona Operativa: un premio per gettone, solo a chi ha l'ingresso pagato alla gettoniera)
+        await prizeWinners(this.ctx, body.winners, Date.now(), body.game === 'zona' ? 'zona' : null);
         this.leaders = null; // risultato nuovo: classifiche da ricalcolare
         const notice = winNotice(body);
         if (notice) {
@@ -436,13 +441,22 @@ export class LobbyHub {
       }
       return json({ ok: true });
     }
+    // dai giochi (interno): una partita che comincia consuma l'ingresso pagato o scala un gettone (club-wallet.js
+    // enterGame, analisi Fable, area 12, M4); refund lo rimette se la partita poi non parte
+    if (path === '/lobby/charge') {
+      const id = walletId(body.player ?? body.id);
+      if (!id || typeof body.game !== 'string') return json({ ok: false }, 400);
+      if (body.refund === true) return json({ ok: await refundGame(this.ctx, id, body.game) });
+      return json({ ok: await enterGame(this.ctx, id, body.game) });
+    }
     // iscrizione alla Lega Giochi Binottoland: 1 BTN, poi rinnovo automatico ogni 7 giorni (club-wallet.js)
     // pagamento fuori dalla Lobby 3D (Lunapark, pagina Giochi): 1 gettone per un gioco o una giostra, 1 BTN per il
     // cibo dei chioschi. Risponde ok o no col saldo vero: il parco parte solo dopo il sì (analisi Fable, area 12, M3)
     if (path === '/lobby/pay') {
       const user = userOf(req);
       if (!user) return json({ error: MSG.login }, 401);
-      if (body.type !== 'wallet-play' && body.type !== 'wallet-pay')
+      // (anche il cambio alla macchinetta e il ritiro dal vassoio, come dal collegamento della Lobby)
+      if (!['wallet-play', 'wallet-pay', 'wallet-change', 'wallet-take'].includes(body.type))
         return json({ error: 'Pagamento non valido.' }, 400);
       const w = await useWallet(
         this.ctx,
@@ -452,6 +466,8 @@ export class LobbyHub {
           game: body.game,
           m: body.m,
           k: body.k,
+          btn: body.btn,
+          back: body.back,
           ...(Number.isSafeInteger(body.ref) ? { ref: body.ref } : {})
         }
       );
@@ -591,6 +607,14 @@ export class LobbyHub {
                     ? 'biliardo:'
                     : 'moto:';
         const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(prefix + room));
+        // chi crea una partita di F1, biliardo o Golf è già un giocatore: il gettone lo scala il server qui (consuma
+        // l'ingresso pagato al cabinato), senza gettone INSERT COIN (analisi Fable, area 12, M4). Pong lo scala quando
+        // ci si siede (pong-server.js)
+        const coin = { f1: 'f1-on-paper', biliardo: 'biliardo', golf: 'golf-with-your-gay-friends' }[
+          body.game
+        ];
+        if (coin && !(await enterGame(this.ctx, user.id, coin)))
+          return json({ error: INSERT_COIN, coin: true }, 402);
         const response = await stub.fetch(
           new Request('https://internal/' + body.game + '/init', {
             method: 'POST',
@@ -622,7 +646,10 @@ export class LobbyHub {
             })
           })
         );
-        if (!response.ok) return response;
+        if (!response.ok) {
+          if (coin) await refundGame(this.ctx, user.id, coin); // la partita non è nata: il gettone torna
+          return response;
+        }
         const result = await response.json();
         await this.ctx.storage.put('game:' + room, result.summary);
         // Shared rooms open to others (not single-player Pong) appear in the chat.

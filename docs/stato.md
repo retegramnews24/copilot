@@ -32,8 +32,17 @@ con un tetto al punteggio e 10 secondi minimi dal gettone; il record solo da `/a
 `tests/club-wallet.test.mjs` (`docs/gettoni.md`). Poi la **12.3**: Lunapark e pagina Giochi pagano con `/api/pay` e il
 parco parte solo dopo il sì del server (prima nell'app vera giostre e cibo erano gratis e i premi non arrivavano),
 prova in `tests/access-runtime.test.js`. **Da provare nell'app di prova:** pagare una giostra e un chiosco e guardare il
-saldo dopo un minuto, vincere un premio nel parco e trovarlo nel vassoio. Prossime nell'ordine di Fable: 12.5, 12.4 e
-12.6, poi le altre. Da decidere dal proprietario: vincite delle slot nella cassa
+saldo dopo un minuto, vincere un premio nel parco e trovarlo nel vassoio. Le tre correzioni sono su staging (commit
+7427698, non caricato). Poi (non in un commit) la **12.5**: la presenza può essere lunga fino a 2.048 caratteri e un
+messaggio troppo lungo dice almeno «ti ho sentito» (`worker.js`); agli autoscontri una libera ferma da 2 secondi esce
+dalla tua posa (`autoscontri.js`); prova in `tests/expedition-runtime.test.js`. **Da provare in due:** spingere 3 o 4
+libere e vedere che l'amico non ti perde. Poi (non in un commit) la **12.4**: il gettone di flipper, balilla, Pong
+online, F1, biliardo e Golf lo scala il server quando la partita comincia (consuma l'ingresso pagato al cabinato o
+scala lui un gettone, senza INSERT COIN); alla Zona un gettone vale un premio solo; flipper com'era (scelte del
+proprietario, `docs/gettoni.md`). Prove in `tests/club-wallet.test.mjs`, `access-runtime`, e le prove di F1, biliardo,
+balilla e Pong ricaricano i gettoni dei giocatori finti. `/api/pay` accetta anche cambio e ritiro dal vassoio. **Da
+provare nell'app:** flipper, balilla, Pong online, F1, biliardo e Golf partono col gettone e il saldo scende di uno
+solo; la Zona dà il premio una volta per gettone. Prossime nell'ordine di Fable: 12.6, poi le altre. Da decidere dal proprietario: vincite delle slot nella cassa
 centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene che i gettoni in
 giro possano solo crescere.
 

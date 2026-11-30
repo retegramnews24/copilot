@@ -1,7 +1,7 @@
 import { changeStool, holdsStool, STOOL_GRACE } from './club-stools.js';
 import { heldDrink, heldSnack, machineOrders, machineUse } from './club-machines.js';
 import { recordPinball, startPinball, removePinball } from './club-pinball.js';
-import { readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
+import { enterGame, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
 import { BalillaHub } from './balilla-hub.js';
 import { SimulatorLeague } from './simulator/server.js';
 import { memberAccess, telegramAccessTag } from './auth.js';
@@ -754,8 +754,16 @@ export class Room extends DurableObject {
       return;
     }
     try {
-      if (typeof message !== 'string' || message.length > 512) return;
+      // la presenza può essere lunga fino a 2.048 caratteri (i campi della posa si controllano uno per uno), il resto
+      // 512; un messaggio troppo lungo dice almeno «ti ho sentito», così non sparisci dall'elenco (analisi Fable, M5)
+      if (typeof message !== 'string') return;
+      if (message.length > 2048) {
+        a.seen = Date.now();
+        ws.serializeAttachment(a);
+        return;
+      }
       const b = JSON.parse(message);
+      if (message.length > 512 && b?.type !== 'presence') return;
       if (b.type === 'balilla' && a.inClub && !a.closed) return this.balilla.message(ws, memberId, b);
       // Radio del bancone e volume dei tavoli valgono per tutto il club: al massimo un cambio ogni 4 secondi a testa,
       // così nessuno li tiene "occupati" cambiandoli di continuo.
@@ -786,10 +794,20 @@ export class Room extends DurableObject {
       // (public/lobby-link.js): si conferma anche quando il punteggio non entra, così non lo rimanda per sempre.
       const ack = () => Number.isInteger(b.ref) && ws.send(JSON.stringify({ type: 'ack', ref: b.ref }));
       if (b.type === 'pinball-start' && a.inClub && !a.closed) {
+        const table = b.table === 'gt' ? 'gt' : 'gp';
+        let paid = true;
+        // il gettone lo scala il server all'inizio della partita (consuma quello messo dal telefono, analisi Fable M4)
         await this.ctx.blockConcurrencyWhile(() =>
-          startPinball(this.ctx, a, b.table === 'gt' ? 'gt' : 'gp', Number.isInteger(b.ref) ? b.ref : null)
+          startPinball(
+            this.ctx,
+            a,
+            table,
+            Number.isInteger(b.ref) ? b.ref : null,
+            async () => (paid = await enterGame(this.ctx, a.user?.id, 'flipper-' + table))
+          )
         );
         ack();
+        if (!paid) ws.send(JSON.stringify(walletMessage(await readWallet(this.ctx, a), { coin: 'flipper' })));
         return;
       }
       if (b.type === 'pinball-score' && a.inClub && !a.closed) {
