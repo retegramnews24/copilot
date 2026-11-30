@@ -167,8 +167,14 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   del calcinculo, autoscontri: `WIN_GAMES`); il punteggio solo per Acquedotto! (al massimo livello 100) e Lunar Lander
   3D (al massimo 5000), numeri interi (`SCORE_CAP`). Solo questi giochi lasciano il biglietto quando si pagano: giostre
   e giochi premiati dal server no. Tra il gettone e la vittoria o il record passano almeno 10 secondi (`MIN_PLAY`),
-  meno per i giochi veloci del parco: pugno 2 s, pesca e anelli 3 s, tiro 5 s (`MIN_PLAY_BY`; prima il pugno vinto al
-  primo colpo perdeva il premio, analisi Fable area 13, R3). Agli autoscontri e alla coda del calcinculo il server
+  meno per i giochi veloci del parco: pugno 2 s, pesca e anelli 3 s, tiro 5 s, di più per Ruggine 89 (30 s) e Pong
+  contro il computer (20 s) (`MIN_PLAY_BY`; prima il pugno vinto al primo colpo perdeva il premio, analisi Fable area
+  13, R3 e R5). Ogni biglietto usato fa ripartire l'attesa: 5 biglietti pagati insieme non danno 5 vittorie di fila.
+  **Gettoniera della Zona con già 3 ingressi pagati:** il gettone resta a te e la porta si apre lo stesso (scelta del
+  proprietario, 30 novembre 2026). **Pong online:** una partita nuova dopo una finita costa un gettone a testa da
+  qualunque tasto parta (anche riavvio e cambio di modalità); chi entra senza gettoni vede INSERT COIN invece di un
+  collegamento che riprova per sempre. **Flipper:** una partita cominciata senza gettoni dice INSERT COIN (non vale).
+  Nel parco un pagamento rifatto dopo una risposta persa usa lo stesso numero e non si paga due volte. Agli autoscontri e alla coda del calcinculo il server
   conta come «sulla giostra» anche chi è sceso da meno di 30 secondi (a fine giro si scende tutti insieme, R4). Il
   record arriva solo da `/api/record`, non dal collegamento della Lobby. Il prezzo del cibo si legge solo dai nomi veri
   dell'elenco; un saldo BTN rovinato diventa 0 (i 50 BTN solo a chi non ha ancora un portafoglio).

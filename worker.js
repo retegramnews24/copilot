@@ -884,6 +884,7 @@ export class Room extends DurableObject {
             JSON.stringify(
               walletMessage(w, {
                 ok: w.ok,
+                ...(w.full ? { full: true } : {}),
                 ...(Number.isInteger(b.ref) ? { ref: b.ref } : {}),
                 ...(slot ? { slot } : {})
               })

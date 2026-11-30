@@ -88,7 +88,15 @@ const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP)];
 export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
 // ...tranne i giochi del parco che si vincono in fretta: al pugno forte un colpo buono al primo tiro arriva 3-4 secondi
 // dopo il gettone, e coi 10 secondi il premio vero veniva rifiutato (analisi Fable, area 13, R3)
-export const MIN_PLAY_BY = { 'luna-pugno': 2000, 'luna-pesca': 3000, 'luna-anelli': 3000, 'luna-tiro': 5000 };
+// e i giochi lunghi contro il computer: una gara di Ruggine 89 e una partita a Pong durano di più (area 13, R5)
+export const MIN_PLAY_BY = {
+  'luna-pugno': 2000,
+  'luna-pesca': 3000,
+  'luna-anelli': 3000,
+  'luna-tiro': 5000,
+  'ruggine-89': 30000, // tre giri con gli avversari
+  pong: 20000
+};
 const minPlay = game => MIN_PLAY_BY[game] ?? MIN_PLAY;
 // Giochi col premio dato dal server (analisi Fable, area 12, M4; scelta del proprietario: il gettone lo scala il
 // server quando la partita comincia). Il gettone messo dal telefono (cabinato, flipper, balilla, gettoniera della
@@ -281,6 +289,9 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     if (Number.isFinite(w.ticketAt[cost.game]) && now - w.ticketAt[cost.game] < minPlay(cost.game))
       return { ...w, ok: false };
     w.tickets[cost.game]--;
+    // un'attesa per biglietto: prima si pagavano 5 biglietti, si aspettavano 10 secondi e si dichiaravano 5 vittorie
+    // di fila (analisi Fable, area 13, R5)
+    w.ticketAt[cost.game] = now;
     const best = w.best[cost.game];
     if (cost.win) prize = PRIZE_GETTONI;
     else {
@@ -293,6 +304,13 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     // gettoni e cambiarli in BTN, che è il modo di pagare il debito ora che i premi sono gettoni
     // ogni costo dev'essere un numero intero (un prezzo sbagliato non deve rovinare il saldo)
     if (!Number.isInteger(cost.btn) || !Number.isInteger(cost.gettoni)) return null;
+    // gettoniera della Zona con già 3 ingressi pagati: il gettone resta a te e si entra lo stesso (scelta del
+    // proprietario, 30 novembre 2026, analisi Fable area 13, R10; prima il quarto gettone si spendeva per niente)
+    if (cost.game === 'zona' && liveEntry(w, 'zona', now)?.n >= ENTRIES) {
+      if (ref != null) w.refs = [...w.refs, ref].slice(-REFS);
+      await ctx.storage.put(walletKey(id), w);
+      return { ...w, ok: true, full: true };
+    }
     if ((cost.btn > 0 && w.btn < cost.btn) || w.gettoni + cost.gettoni < 0) return { ...w, ok: false };
     w.btn -= cost.btn;
     w.gettoni += cost.gettoni;

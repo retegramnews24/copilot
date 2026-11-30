@@ -488,3 +488,5 @@ dal proprietario in Blender; poi l'ambiente nel codice.
 
 Oltre a `docs/controlli-prima-del-rilascio.md`: entrare dal corridoio della Lobby, giocare, uscire con Esci e
 ritrovarsi nel corridoio con la Lobby normale; sul telefono la partita non scalda e non scatta.
+
+Cambio squadra nell'ultimo minuto (analisi Fable, aree 12 e 13): non si può, e «hai già scelto» vale per la persona in tutta la partita, non per il collegamento: chi chiude e riapre il gioco rientra nella squadra scelta. Gettoniera con già 3 ingressi pagati: il gettone resta a te (scelta del proprietario, 30 novembre 2026; docs/gettoni.md).

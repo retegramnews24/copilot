@@ -45,9 +45,19 @@ ignora i messaggi che non conosce, `app.js`; balilla nuovo in `balilla-hub.js` e
 siede al tavolo vuoto o chi chiede «di nuovo», niente premi, INSERT COIN dal server), R3 (tempo minimo per gioco:
 pugno 2 s, pesca e anelli 3 s, tiro 5 s, `MIN_PLAY_BY` in `club-wallet.js`), R4 (l'arbitro del parco ricorda per 30 s
 chi era sulla giostra, `noteRide`). Prove nuove in `balilla-bar`, `club-wallet`, `lobby-presence`,
-`expedition-runtime`. **Da provare in due nell'app di prova:** balilla (uno paga, l'altro entra gratis, «di nuovo»
-senza gettoni), autoscontri col premio nel vassoio, pugno forte al primo colpo, entrare nella 3D con un amico già
-seduto. Restano 13.5-13.13 (Pong, flipper, Moto Trial, Zona, prove e cose piccole).
+`expedition-runtime`. Su staging (commit 56589a0); **provate in due dal proprietario nell'app di prova** (sezione 8
+di `docs/controlli-prima-del-rilascio.md`): tutto a posto. Non ancora su `main`.
+Poi (non in un commit) **le proposte 13.5-13.13**: Pong, una partita nuova dopo una finita costa il gettone da
+qualunque tasto e chi entra senza gettoni vede INSERT COIN (`pong-server.js`, `arcade-link.js`, `pong.js`); flipper
+senza gettoni dice INSERT COIN; Zona, «ha già scelto» per persona in tutta la partita e gettoniera con 3 ingressi che
+non prende il gettone; un'attesa per biglietto e tempi minimi per Ruggine 89 (30 s) e Pong col computer (20 s);
+Moto Trial, piani salvati col progresso e avviso «rifai il circuito» (`moto-trial-server.js`, `moto-link.js`,
+`game.js`); pagamento del parco rifatto con lo stesso numero, slot che dice «aspetta un attimo», orologio del parco
+che non torna indietro per un messaggio in ritardo; colori del personaggio fuori dai movimenti (`POSE_LOOK` in
+`lobby-hub.js` e `app.js`). Prove in `club-wallet`, `lobby-presence`, `expedition-runtime` (Moto Trial). **Non
+fatto:** prova nel server vero della rivincita di Pong e del collegamento senza gettoni; tempo minimo di Moto Trial in
+proporzione al circuito (13.7, parte contro i messaggi finti). **Da provare nell'app di prova:** sezione 9 di
+`docs/controlli-prima-del-rilascio.md`. Restano 13.5-13.13 (Pong, flipper, Moto Trial, Zona, prove e cose piccole).
 
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret

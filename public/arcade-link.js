@@ -185,16 +185,27 @@ export function createArcadeLink({
       try {
         const packet = JSON.parse(event.data);
         if (packet.type === 'state') pongPost('state', { state: packet.state, player: me().player });
+        // INSERT COIN: alla rivincita (a chi manca il gettone) o entrando senza gettoni (analisi Fable, area 13, R9)
+        else if (packet.type === 'coin') {
+          coinError = (packet.name ? packet.name + ': ' : '') + packet.error;
+          pongPost('notice', { error: coinError });
+        }
       } catch {}
     };
+    let coinError = '';
     socket.onclose = async event => {
       if (pongSocket !== socket) return;
       pongSocket = null;
-      if (event.code === 4000 || event.code === 4001) {
+      if (event.code === 4000 || event.code === 4001 || event.code === 4402) {
         stopPong();
         pongPost('status', {
           online: false,
-          error: event.code === 4000 ? 'Pong aperto in un’altra finestra.' : REOPEN
+          error:
+            event.code === 4000
+              ? 'Pong aperto in un’altra finestra.'
+              : event.code === 4402
+                ? coinError || 'INSERT COIN · servono gettoni'
+                : REOPEN
         });
         return;
       }

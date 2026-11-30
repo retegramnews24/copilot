@@ -27,10 +27,10 @@ import {createNotices} from './notices.js?v=2da209359f';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
-import {createMotoLink} from './moto-link.js?v=7ca29f05f4';
+import {createMotoLink} from './moto-link.js?v=46205e47fb';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
 import {createGolfLink} from './golf-link.js?v=3f3958e0a2';
-import {createArcadeLink} from './arcade-link.js?v=a687c2365c';
+import {createArcadeLink} from './arcade-link.js?v=c00e8f40dd';
 import {createF1Link} from './f1-link.js?v=b8d752024d';
 import {createBiliardoLink} from './biliardo-link.js?v=2b2c975586';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
@@ -117,7 +117,7 @@ async function makeLobby3D(){
  }
 }
 async function buildLobby3D(){
- if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=a589aebdad');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
+ if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=0c526e4b6f');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
  if(lobbyWS?.readyState!==1)return false;
  lobbyWS.send(JSON.stringify({type:'club-radio',station}));return true;
 }),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>walletState,secretDoor:()=>secretDoorState,secretDoorSend:open=>lobbyLink.send({type:'secret-door',open:!!open}),walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
@@ -172,7 +172,10 @@ function enterLunapark(){
 // l'ora del server meno quella del telefono (analisi Fable, area 12, M10): il primo valore vale, poi si tiene il più
 // alto (il messaggio arrivato più in fretta), salvo un salto di oltre 2 s (orologio del telefono cambiato)
 let serverClock=null;
-function noteServerClock(now){if(!Number.isFinite(now))return;const d=now-Date.now();if(serverClock==null||d>serverClock||Math.abs(d-serverClock)>2000)serverClock=d}
+// Un solo messaggio in ritardo non fa tornare indietro il parco: il salto in giù vale solo se lo confermano tre
+// messaggi di fila (analisi Fable, area 13, R13)
+let clockDrops=0;
+function noteServerClock(now){if(!Number.isFinite(now))return;const d=now-Date.now();if(serverClock==null||d>serverClock){serverClock=d;clockDrops=0}else if(serverClock-d>2000){if(++clockDrops>=3){serverClock=d;clockDrops=0}}else clockDrops=0}
 function sendLunaPeers(){if(lunaOpen)$('zona-frame').contentWindow?.postMessage({type:'lunapark-peers',gettoni:walletState?.gettoni|0,...(serverClock!=null?{clock:serverClock}:{}),peers:(onlineUsers||[]).map(u=>({id:u.id,name:u.name,pose:u.clubPose}))},location.origin)}
 async function leaveLunapark(){
  if(!lunaOpen)return;lunaOpen=false;lunaPose=null;clearInterval(lunaPeers);
@@ -185,6 +188,7 @@ async function leaveLunapark(){
  }catch(e){err('Lobby 3D: '+e.message)}
  $('zona-overlay').hidden=true;lobby3dBack=Date.now();lobby3dIdle=0;sendPresence();clubAudio();
 }
+const lunaRefs=new Map(); // pagamenti del parco senza risposta: cosa → {ref, at}
 addEventListener('message',e=>{
  if(e.origin!==location.origin||!lunaOpen||e.source!==$('zona-frame').contentWindow)return;
  if(e.data?.type==='lunapark-exit')leaveLunapark();
@@ -202,9 +206,15 @@ addEventListener('message',e=>{
   if(!valid)answer(false,noMoney);
   else if(!Number.isInteger(walletState?.btn))answer(false,'Saldo in arrivo… riprova tra un attimo');
   else if(food?(walletState.btn|0)<1:(walletState.gettoni|0)<1)answer(false,noMoney);
-  else request('/api/pay',food?{type:'wallet-pay',m,ref:Date.now()}:{type:'wallet-play',game,ref:Date.now()})
-   .then(w=>{paidWallet(w);answer(w?.ok===true,noMoney)})
-   .catch(er=>answer(false,er?.message||'Pagamento non riuscito: riprova'));
+  else{
+   // risposta persa (rete): il nuovo tentativo per la stessa cosa usa lo stesso numero, così il server non fa pagare
+   // due volte (analisi Fable, area 13, R13)
+   const key=food?'m:'+m:'g:'+game,last=lunaRefs.get(key),ref=last&&Date.now()-last.at<120000?last.ref:Date.now();
+   lunaRefs.set(key,{ref,at:Date.now()});
+   request('/api/pay',food?{type:'wallet-pay',m,ref}:{type:'wallet-play',game,ref})
+    .then(w=>{lunaRefs.delete(key);paidWallet(w);answer(w?.ok===true,noMoney)})
+    .catch(er=>{if(er?.status)lunaRefs.delete(key);answer(false,er?.message||'Pagamento non riuscito: riprova')});
+  }
  }
 });
 async function openLobby3D(){
@@ -551,10 +561,13 @@ const lobbyLink=createLobbyLink({
  }
 });
 const lobbyAlive=()=>lobbyLink.alive(),connectLobby=()=>lobbyLink.connect();
+// colori del personaggio e posto: arrivano con l'elenco intero, non con i movimenti (lobby-hub.js POSE_LOOK, stessa lista)
+const POSE_LOOK=['shirt','shorts','accent','hair','skin','slot','mode','pair'];
+const poseLook=p=>p?Object.fromEntries(POSE_LOOK.filter(k=>k in p).map(k=>[k,p[k]])):{};
 function lobbyMessage(raw){
  const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();if(lobby3d?.active)socialStale=true;else renderSocial();return}
    // movimenti: solo le pose cambiate (analisi Fable, area 12, M13); la lista delle persone non cambia, niente da ridisegnare
-   if(data.type==='moves'){noteServerClock(data.now);if(Array.isArray(data.moves)){onlineUsers=(onlineUsers||[]).map(u=>{const m=data.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]}:u});if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers()}return}
+   if(data.type==='moves'){noteServerClock(data.now);if(Array.isArray(data.moves)){onlineUsers=(onlineUsers||[]).map(u=>{const m=data.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]?{...poseLook(u.clubPose),...m[1]}:null}:u});if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers()}return}
    // un messaggio con un tipo che l'app non conosce non è l'elenco della Lobby: si ignora (analisi Fable, area 13, R2)
    if(typeof data.type==='string'||!Array.isArray(data.games))return;if(Number.isInteger(data.tableVolume)&&data.tableVolume!==sharedTableVolume){sharedTableVolume=data.tableVolume;lobby3d?.setTableVolume(sharedTableVolume)}clubStation=data.clubRadio??null;setSecretDoor(data);clubAudio();games=data.games;renderLeaders(data);onlineUsers=data.users||[];sendLunaPeers();lastLobby=data;chat.set(data.messages);notices.set(data.notices);renderLobby();renderSocial()}catch{err('Elenco non valido.')}
 }

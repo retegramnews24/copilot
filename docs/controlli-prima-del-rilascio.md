@@ -82,3 +82,14 @@ inspecting» nelle impostazioni avanzate di Telegram). Nella Console non devono 
 - [ ] Pugno forte vinto al primo colpo: i 5 gettoni arrivano nel vassoio della macchinetta del cambio.
 - [ ] **In due** agli autoscontri: a fine giro il premio arriva davvero nel vassoio (a uno solo).
 - [ ] **In due**: un amico si siede nella 3D mentre tu sei nella Lobby classica; apri la 3D e lo vedi seduto.
+
+## 9. Proposte 13.5-13.13 (Pong, flipper, Zona, Moto Trial, parco)
+
+- [ ] **In due** a Pong online: finita la partita, la rivincita col tasto di riavvio scala un gettone a testa; chi
+      non ha gettoni vede INSERT COIN.
+- [ ] Flipper con 0 gettoni dopo la prima partita: compare INSERT COIN.
+- [ ] Zona: con 3 ingressi già pagati la gettoniera dice «Hai già 3 ingressi pagati» e il saldo non scende.
+- [ ] **In due** nella 3D: i colori dei personaggi restano giusti mentre camminate; cambiando la maglia l'amico la
+      vede cambiare.
+- [ ] **In due** a Moto Trial: chiudere e riaprire la corsa a metà circuito, poi arrivare al traguardo: vale.
+- [ ] Slot: due giri di fila velocissimi: il secondo dice «Aspetta un attimo e riprova».

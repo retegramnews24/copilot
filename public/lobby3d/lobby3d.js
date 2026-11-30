@@ -1486,8 +1486,12 @@ function buildLobby3D(app, life) {
         return;
       }
     }
-    // giro rifiutato dal server (gettoni finiti): la slot che aspettava si ferma
-    if(w.ok===false&&slots)for(const m of Object.values(slots.machines))if(m.waiting())m.reset();
+    // giro rifiutato dal server (gettoni finiti, o un giro ogni 2 secondi): la slot che aspettava si ferma e lo dice
+    if(w.ok===false&&slots){let stopped=false;for(const m of Object.values(slots.machines))if(m.waiting()){m.reset();stopped=true}if(stopped&&(w.gettoni|0)>0)notice('Aspetta un attimo e riprova','info')}
+    // flipper: partita cominciata senza gettoni, non vale per la classifica (analisi Fable, area 13, R9)
+    if(w.coin==='flipper'){notice(INSERT_COIN+' · questa partita non vale','info');vendSound('errore')}
+    // gettoniera della Zona con già 3 ingressi pagati: il gettone resta a te (docs/gettoni.md)
+    if(w.full)notice('Hai già 3 ingressi pagati per la Zona: il gettone resta a te','info');
     const had=Number.isInteger(wallet?.btn),before=wallet?.vassoio?.coin?.gettoni|0;
     wallet={btn:w.btn,gettoni:w.gettoni|0,lega:w.lega||0,vassoio:w.vassoio||{}};walletShow();
     // il vassoio della macchinetta cresce anche col tuo cambio: lì conta solo se sei lontano dalla macchinetta

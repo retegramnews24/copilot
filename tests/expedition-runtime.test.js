@@ -1,6 +1,7 @@
 import {createNumberGame,hasMove,canMerge,mergeNumbers} from '../public/arcade/number-connect-rules.js';
 import {makeCourse,ground} from '../public/moto-trial/physics.js';
 import {randomFleet} from '../public/naval-data.js';
+import {POSE_LOOK} from '../lobby-hub.js';
 // Run after Wrangler --dry-run; uses workerd and SQLite Durable Objects, never production.
 import assert from 'node:assert/strict';
 import {createHash,createHmac} from 'node:crypto';
@@ -22,7 +23,9 @@ async function call(id,path,body){if(body!==undefined&&(path==='/api/create'||/\
 function until(client,predicate){const site=new Error().stack;const existing=client.packets.find(predicate);if(existing)return Promise.resolve(existing);return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{client.waiters=client.waiters.filter(w=>w!==check);reject(Error('Timed out waiting for server packet: '+JSON.stringify(client.packets.at(-1))+'\n'+site))},10000);function check(p){if(predicate(p)){clearTimeout(timer);client.waiters=client.waiters.filter(w=>w!==check);resolve(p)}}client.waiters.push(check)})}
 // Lobby: i movimenti arrivano come {type:'moves'} con le sole pose cambiate (analisi Fable, area 12, M13); come fa
 // l'app, si mettono nell'ultimo elenco e la prova vede un elenco intero aggiornato
-function lobbyPacket(c,p){if(Array.isArray(p.users))c.users=p.users;if(p.type!=='moves')return p;c.users=(c.users||[]).map(u=>{const m=p.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]}:u});return {type:'users',users:c.users,moves:p.moves}}
+function lobbyPacket(c,p){if(Array.isArray(p.users))c.users=p.users;if(p.type!=='moves')return p;c.users=(c.users||[]).map(u=>{const m=p.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]?{...look(u.clubPose),...m[1]}:null}:u});return {type:'users',users:c.users,moves:p.moves}}
+// i colori del personaggio arrivano con l'elenco intero, non coi movimenti (analisi Fable, area 13, R11)
+const look=p=>p?Object.fromEntries(POSE_LOOK.filter(k=>k in p).map(k=>[k,p[k]])):{};
 async function connect(id,room,watch=false,game='moto-trial'){if(!watch)await coins(id);const res=await mf.dispatchFetch('https://unit.test/api/'+game+'/'+room+'/ws'+(watch?'?watch=1':''),{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id)}});assert.equal(res.status,101);const ws=res.webSocket,c={ws,packets:[],waiters:[]};ws.addEventListener('message',event=>{const p=JSON.parse(event.data);c.packets.push(p);for(const fn of [...c.waiters])fn(p)});ws.accept();sockets.push(ws);await until(c,p=>p.type==='state');return c}
 try{
  const unauth=await mf.dispatchFetch('https://unit.test/api/golf/00000000-0000-4000-8000-000000000000/state',{headers:{'X-Checkmate-User':JSON.stringify({id:'1'})}});assert.equal(unauth.status,401);
@@ -253,12 +256,16 @@ try{
    tier:intro.tiers.length-1,mode:'finish'});
  // un traguardo senza essere passati dai piani, o troppo presto, non vale (analisi Fable, area 12, M7)
  rider1.ws.send(JSON.stringify(finishPose(3)));
- await new Promise(resolve=>setTimeout(resolve,80));
+ // il server lo dice al telefono: rifai il circuito (analisi Fable, area 13, R7)
+ assert.equal((await until(rider1,p=>p.type==='finish-no')).courseId,1);
  assert.equal((await call(201,'/api/moto-trial/'+race.room+'/state')).data.state.players.find(p=>p.id==='tg:201').stage,1);
  for(let i=0;i<intro.tiers.length;i++){rider1.ws.send(JSON.stringify({...pose,seq:4+i,tier:i}));await new Promise(resolve=>setTimeout(resolve,80))}
  await new Promise(resolve=>setTimeout(resolve,5000));
- rider1.ws.send(JSON.stringify(finishPose(4+intro.tiers.length)));
- const progressed=(await until(rider1,p=>p.type==='state'&&p.state.players.some(p=>p.id==='tg:201'&&p.stage===2))).state;
+ // ricollegato a metà circuito (rete caduta): i piani passati restano e il traguardo vale (R7)
+ const rider1Back=await connect(201,race.room,false,'moto-trial');
+ await until(rider1Back,p=>p.type==='state');
+ rider1Back.ws.send(JSON.stringify(finishPose(1)));
+ const progressed=(await until(rider1Back,p=>p.type==='state'&&p.state.players.some(p=>p.id==='tg:201'&&p.stage===2))).state;
  assert.equal(progressed.players.find(p=>p.id==='tg:202').stage,1);
  const rider1NewWindow=await connect(201,race.room,false,'moto-trial');
  assert.equal((await until(rider1NewWindow,p=>p.type==='state')).state.players.find(p=>p.id==='tg:201').stage,2);

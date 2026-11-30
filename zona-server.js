@@ -207,6 +207,8 @@ export class ZonaRoom {
     const range = this.mode === 'poligono';
     const p = this.newPlayer({ socket, id: a.id, name: a.name });
     if (!range) p.team = this.pickTeam(a.team);
+    // rientrato a partita in corso dopo aver scelto: resta nella squadra scelta (R10)
+    if (!range && this.phase === 'partita' && this.picks?.has(a.id)) p.team = this.picks.get(a.id);
     this.players.set(socket, p);
     if (range) {
       this.phase = 'poligono';
@@ -327,6 +329,7 @@ export class ZonaRoom {
     this.phase = 'partita';
     this.endsAt = now + ZONA.match;
     this.results = null;
+    this.picks = new Map(); // squadre scelte in questa partita, per persona (R10)
     for (const i of this.items) i.readyAt = 0;
     for (const p of this.all()) {
       p.kills = 0;
@@ -548,11 +551,15 @@ export class ZonaRoom {
   // alla squadra in vantaggio per prendersi il premio); la prima scelta dopo l'entrata vale sempre
   changeTeam(p, want) {
     if (!['blu', 'rossa', 'auto'].includes(want)) return;
-    if (p.picked && this.phase === 'partita' && this.endsAt - this.now() < ZONA.noSwitch) return;
+    // «ha già scelto» vale per la persona in tutta la partita, non per il collegamento: prima chi chiudeva e riapriva il
+    // gioco nell'ultimo minuto sceglieva di nuovo (analisi Fable, area 13, R10)
+    const picked = p.picked || this.picks?.has(p.id);
+    if (picked && this.phase === 'partita' && this.endsAt - this.now() < ZONA.noSwitch) return;
     p.picked = true;
     const a = p.socket.deserializeAttachment();
     p.socket.serializeAttachment({ ...a, team: want === 'auto' ? null : want });
     const team = want === 'auto' ? p.team : this.pickTeam(want, p);
+    (this.picks ??= new Map()).set(p.id, team);
     if (team === p.team) return;
     p.team = team;
     this.fillBots();

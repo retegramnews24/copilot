@@ -26,6 +26,16 @@ import { INSERT_COIN } from './public/coin-games.js';
 
 // premi del parco: chi è sceso dalla giostra da meno di 30 secondi conta ancora come «sulla giostra» (R4)
 const LUNA_RIDE_MEMORY = 30000;
+// Movimenti (analisi Fable, area 13, R11): i colori del personaggio e il posto (slot, mode, pair) non cambiano a ogni
+// passo, quindi viaggiano con l'elenco intero («chi c'è») e non nei messaggi piccoli dei movimenti. Il telefono li
+// rimette nella posa (POSE_LOOK in public/app.js: le due liste devono restare uguali)
+export const POSE_LOOK = ['shirt', 'shorts', 'accent', 'hair', 'skin', 'slot', 'mode', 'pair'];
+const poseLook = p => (p ? Object.fromEntries(POSE_LOOK.filter(k => k in p).map(k => [k, p[k]])) : null);
+const poseMove = p =>
+  p ? Object.fromEntries(Object.entries(p).filter(([k]) => !POSE_LOOK.includes(k))) : null;
+const rosterKey = users =>
+  JSON.stringify(users.map(({ clubPose, ...rest }) => ({ ...rest, look: poseLook(clubPose) })));
+const poseMap = users => new Map(users.map(u => [u.id, JSON.stringify(poseMove(u.clubPose))]));
 
 // tavoli della sala tavoli: servono l'iscrizione alla Lega Giochi Binottoland (docs/gettoni.md)
 const LEAGUE_GAMES = [
@@ -255,9 +265,9 @@ export class LobbyHub {
         tables.filter(g => g.archived || activeTable(g)),
         tag
       ),
-      // chi c'è (nome, foto, stato, sgabello…) senza le pose, e le pose a parte
-      roster = JSON.stringify(users.map(({ clubPose, ...rest }) => rest)),
-      poses = new Map(users.map(u => [u.id, JSON.stringify(u.clubPose)]));
+      // chi c'è (nome, foto, stato, sgabello, colori del personaggio…) senza le pose, e le pose a parte
+      roster = rosterKey(users),
+      poses = poseMap(users);
     const sockets = [];
     for (const ws of this.ctx.getWebSockets())
       try {
@@ -318,8 +328,8 @@ export class LobbyHub {
     if (!force && signature === this.presenceSignature) return;
     this.presenceSignature = signature;
     // il pacchetto completo porta anche chi c'è e le pose: i movimenti dopo partono da qui (presenceBroadcast)
-    this.presenceRoster = JSON.stringify(payload.users.map(({ clubPose, ...rest }) => rest));
-    this.presencePoses = new Map(payload.users.map(u => [u.id, JSON.stringify(u.clubPose)]));
+    this.presenceRoster = rosterKey(payload.users);
+    this.presencePoses = poseMap(payload.users);
     const message = JSON.stringify(payload),
       tag = await telegramAccessTag(this.env);
     for (const ws of this.ctx.getWebSockets()) {

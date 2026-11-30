@@ -94,7 +94,7 @@ export function createMotoLink({
           const member = motoRace.players.find(p => p.id === packet.id);
           if (member) member.pose = packet.pose;
           motoPost('pose', { id: packet.id, pose: packet.pose });
-        }
+        } else if (packet.type === 'finish-no') motoPost('finish-no', { courseId: packet.courseId }); // rifai il circuito
       } catch {}
     };
     socket.onclose = async event => {
