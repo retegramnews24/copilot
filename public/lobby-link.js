@@ -13,7 +13,7 @@
 export const PROBE = 5000,
   RETRY = 4000,
   FLUSH = 800,
-  QUEUE = 4,
+  QUEUE = 16, // con la rete caduta gli acquisti restano in coda: prima 4, dal quinto il più vecchio si perdeva (M14)
   OPEN_MAX = 10000,
   BEAT = 25000,
   KEEP_MAX = 5 * 60000;

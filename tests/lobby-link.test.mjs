@@ -131,7 +131,7 @@ for (const m of [
 ])
   assert.equal(link.send(m, same(m)), false);
 assert.equal(link.waiting(), 2, 'same kind replaced');
-for (let i = 0; i < 5; i++)
+for (let i = 0; i < QUEUE + 1; i++)
   link.send(pinball('pinball-score', 't' + i, i), same(pinball('pinball-score', 't' + i)));
 assert.equal(link.waiting(), QUEUE, 'at most QUEUE waiting');
 const fourth = opened[3];

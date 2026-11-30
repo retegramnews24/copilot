@@ -44,6 +44,11 @@ const call = async (id, path, body) => {
   });
   return { status: res.status, data: await res.json().catch(() => null) };
 };
+// il gettone lo scala il server quando si entra in gara (analisi Fable, area 12, M4): 10 BTN cambiati in 50 gettoni
+const coins = async id => {
+  await call(id, '/api/pay', { type: 'wallet-change', btn: 10, ref: 1 });
+  await call(id, '/api/pay', { type: 'wallet-take', m: 'coin', ref: 2 });
+};
 // a big track: many points, like one drawn with the finger (0.5 cell apart)
 const C = 500; // dentro la griglia del gioco, come una pista vera
 const ring = (rx, ry, n) =>
@@ -63,6 +68,7 @@ const track = {
 };
 
 try {
+  for (const id of [8001, 8002, 8003]) await coins(id);
   const big = await call(8001, '/api/create', { game: 'f1', track, laps: 1, time: 'sunset' });
   assert.equal(big.status, 200, JSON.stringify(big.data));
   assert.ok(JSON.stringify({ game: 'f1', track }).length > 50000, 'the track is really big');

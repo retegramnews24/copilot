@@ -176,6 +176,12 @@ comprendevano il brusio della gente, poi tolto: ora dove non c'è una giostra vi
 - **Autoscontri**: urti con la quantità di moto e il rimbalzo della gomma, attrito della pista, macchinine che girano
   su sé stesse se colpite di lato.
 - Tutti vedono la stessa cosa: il movimento lo decide il server (o un solo telefono) e gli altri lo ricevono.
+- **Orologio comune** (analisi Fable, area 12, M10): partenze, giri della ruota e del treno, macchinine libere, tiro,
+  pugno e chioschi usano l'ora del server (`orologio.js`, arriva con le presenze), non quella del telefono. Il server
+  accetta nella posa ore da 10 minuti fa a tra un minuto e solo i posti veri di ogni giostra.
+- **Premi tra persone** (M11): la coda del calcinculo e la vittoria agli autoscontri le decide il server, al primo che
+  le chiede per quel giro, solo se è sulla giostra con almeno un'altra persona. Due sullo stesso seggiolino o sulla
+  stessa macchinina: resta chi ha l'id più basso, l'altro sceglie un altro posto.
 - **Il corpo su ogni giostra** (richiesta del proprietario, 29 novembre: «la fisica vale per tutte le attrazioni»):
   `public/lunapark/corpo.js`. La vista dagli occhi segue davvero il mezzo (cabina della ruota che dondola,
   seggiolino del calcinculo che si inclina e oscilla) e la testa è una massa sul collo che sente la forza vera del
@@ -367,8 +373,9 @@ cancelletti sul lato est, verso il viale.
 - **Fisica**: quella dello studio, poi **il doppio della velocità** (richiesta del proprietario): spinta 600 N e motore
   fino a 7,5 m/s, si arriva a circa 23 km/h (prima 11). La tua macchinina la calcola il tuo telefono (passo di 2 ms);
   quelle degli amici arrivano dalla posa (`cy` direzione, `vx`/`vz` velocità, `pt` punti; `worker.js`) e si portano
-  avanti con la velocità; negli urti con loro senti la tua parte (la loro la sente il loro telefono). Le libere sono
-  ostacoli fermi. Scossone: la macchinina si inclina di 0,3° per m/s², la testa con la molla del collo (`corpo.js`).
+  avanti con la velocità; negli urti con loro senti la tua parte (la loro la sente il loro telefono). Le libere le
+  calcola chi le tocca per ultimo e le manda nella posa (`lib`); ferme da 2 secondi le lascia (escono dalla posa, gli
+  altri le tengono dove sono), così la posa non diventa troppo lunga (analisi Fable, area 12, M5). Scossone: la macchinina si inclina di 0,3° per m/s², la testa con la molla del collo (`corpo.js`).
 - **Punti** a chi colpisce (chi va più forte verso l'altro, almeno 0,4 m/s), solo contro macchinine con qualcuno
   sopra, una volta al secondo per macchinina: da dietro 3, di lato 2, di fronte 1.
 - **Suoni** (sintetici, alla loro sorgente): ronzio del motore che sale con la velocità, tonfo di gomma e «clang»
@@ -809,7 +816,8 @@ bordo cromato e una striscia di LED dove si incontrano), **placca sul muro** a d
 luminoso** e la freccia verso la porta, **insegna LUNAPARK come l'arco del parco** (lettere a LED che cambiano colore
 una per una su una fascia bianca con due file di LED ai bordi). Si apre col pulsante, gratis: resta aperta 8 s e
 finché qualcuno è sulla soglia; da dentro si apre da sola; gli amici vedono il pulsante premuto e la porta aperta
-(`lb` nella posa per 8 s, `worker.js`).
+(`lb` nella posa per 8 s, `worker.js`). **Da fuori serve il pulsante** (scelta del proprietario, 30 novembre, analisi
+Fable area 12, M12): prima si apriva da sola a chiunque arrivasse a 60 cm dai vetri, e `lb` non passava dal server.
 
 Modello `blender/porta_lunapark.blend` → `models/porta_lunapark.glb`: `porta_telaio`, `porta_anta_sx/dx` (scorrono
 di lato dentro il muro), `porta_insegna`, `porta_scritta` (uv `lucina`: u = lettera), `porta_placca`,

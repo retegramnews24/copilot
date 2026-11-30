@@ -5,20 +5,21 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=f21f28449b';
-import { makeCalcinculo } from './calcinculo.js?v=5b5191dd7e';
+import { makeRuota } from './ruota.js?v=3c81afbaa2';
+import { setClock } from './orologio.js?v=aaca812a4e';
+import { makeCalcinculo } from './calcinculo.js?v=93cd6d96d9';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=d435226317';
-import { makeMontagne } from './montagne.js?v=d4a5d75ed3';
+import { makeAutoscontri } from './autoscontri.js?v=61f66c2d57';
+import { makeMontagne } from './montagne.js?v=462a0aae11';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makeBancarelle } from './bancarelle.js?v=c0d3fdfbfb';
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
-import { makePugno } from './pugno.js?v=88494e8ca1';
-import { makeAnelli } from './anelli.js?v=e261df8a07';
+import { makePugno } from './pugno.js?v=87e7ee54f9';
+import { makeAnelli } from './anelli.js?v=764f76928e';
 import { makePesca } from './pesca.js?v=7bc7ca2b51';
-import { makeTiro } from './tiro.js?v=19e76c154a';
-import { makeChioschi } from './chioschi.js?v=2cd34e6e43';
-import { makeRides } from './rides.js?v=7757559a7d';
+import { makeTiro } from './tiro.js?v=137e36a076';
+import { makeChioschi } from './chioschi.js?v=15b9305bb4';
+import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
@@ -274,7 +275,7 @@ function setupPark(near, far, path) {
   scenery = makeScenery(scene, park, sunDir);
   luci = makeLuci(scene, park, walkable);
   ruota = makeRuota({ park, wheel: rides.wheel, pay, notice, audio: () => audio, soundOk: soundAllowed });
-  calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice, audio: () => audio, soundOk: soundAllowed });
+  calcinculo = makeCalcinculo({ park, chairs: rides.chairs, pay, win, notice, audio: () => audio, soundOk: soundAllowed, myId: () => meInfo.id });
   montagne = makeMontagne({ park, path, pay, notice, audio: () => audio, soundOk: soundAllowed });
   autoscontri = makeAutoscontri({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed, myId: () => meInfo.id });
   tiro = makeTiro({ park, pay, win, notice, audio: () => audio, soundOk: soundAllowed });
@@ -288,10 +289,13 @@ function setupPark(near, far, path) {
 }
 // la giostra su cui sei, se ci sei
 const onRide = () => giostre.find(g => g.riding());
-// premio vinto (gioco della coda): lo dà l'app (app.js, lunapark-win → /api/record con la vittoria)
-function win(game) {
+// premio vinto: lo dà l'app (app.js, lunapark-win → /api/record con la vittoria). Per la coda del calcinculo e gli
+// autoscontri c'è anche il giro (dep): il server dà il premio al primo che lo chiede per quel giro, e solo con almeno
+// due persone sulla giostra (analisi Fable, area 12, M11)
+function win(game, dep) {
   bancarelle?.win(game); // campana e fanfara dalla bancarella (bancarelle.js)
-  if (parent !== window) parent.postMessage({ type: 'lunapark-win', game }, location.origin);
+  if (parent !== window)
+    parent.postMessage({ type: 'lunapark-win', game, ...(Number.isFinite(dep) && dep > 0 ? { dep } : {}) }, location.origin);
 }
 // il gettone che entra nella gettoniera: lo stesso suono di monete della macchinetta della Lobby (vending.js)
 const lobbySound = vendingSounds(() => (soundAllowed() ? audio : null));
@@ -305,22 +309,24 @@ function pay(game) {
     if (ok) lobbySound('moneta');
     return ok;
   };
-  if (parent === window || new URLSearchParams(location.search).has('prova')) return Promise.resolve(coin(true));
+  // gratis solo nella pagina aperta da sola (anteprima): dentro l'app ?prova non vale più (analisi Fable, area 12, M14)
+  if (parent === window) return Promise.resolve(coin(true));
   const id = ++payN;
   parent.postMessage({ type: 'lunapark-pay', game, id }, location.origin);
   return new Promise(ok => {
     paying.set(id, v => ok(coin(v)));
-    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
+    // ora la risposta arriva dal server (app.js, /api/pay): si aspetta un po' di più
+    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 15000);
   });
 }
 // cibo dei chioschi: 1 BTN (app.js, lunapark-buy → wallet-pay); la risposta arriva come lunapark-paid
 function buy(m) {
-  if (parent === window || new URLSearchParams(location.search).has('prova')) return Promise.resolve(true);
+  if (parent === window) return Promise.resolve(true);
   const id = ++payN;
   parent.postMessage({ type: 'lunapark-buy', m, id }, location.origin);
   return new Promise(ok => {
     paying.set(id, ok);
-    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
+    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 15000);
   });
 }
 let noticeAt = 0;
@@ -718,6 +724,7 @@ addEventListener('message', e => {
     if (!m.ok && m.why) notice(m.why);
     ok?.(!!m.ok);
   }
+  if (m?.type === 'lunapark-peers' && Number.isFinite(m.clock)) setClock(m.clock); // ora del server (orologio.js)
   if (m?.type === 'lunapark-peers' && Number.isInteger(m.gettoni)) {
     gettoni = m.gettoni;
     $('dove').textContent = 'Lunapark · ' + gettoni + (gettoni === 1 ? ' gettone' : ' gettoni');
@@ -801,7 +808,15 @@ function frame() {
   // giostre, luci, brezza (prima di tutto: la cabina dove sei seduto si è già mossa)
   rides?.update(t, dt, reduced, camera);
   scenery?.update(reduced ? 0 : t);
-  for (const g of giostre) g.update(t, dt, pos, peers);
+  // un errore di una giostra (per esempio un dato strano nella posa di un amico) non ferma il disegno (analisi Fable,
+  // area 12, M10)
+  for (const g of giostre)
+    try {
+      g.update(t, dt, pos, peers);
+    } catch (e) {
+      if (!g.warned) console.error('Lunapark: giostra', e);
+      g.warned = true;
+    }
   // movimento
   let mx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + stick.x;
   let mz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + stick.y;
@@ -1001,8 +1016,9 @@ function frame() {
   renderer.render(scene, camera);
 }
 
-// per le prove: sposta il personaggio e dice dove sta
-window.lunapark = {
+// per le prove: sposta il personaggio e dice dove sta. Solo nella pagina aperta da sola (anteprima), non dentro l'app
+// (analisi Fable, area 12, M14)
+if (parent === window) window.lunapark = {
   place(x, z, yaw = cam.yaw) {
     pos.x = x;
     pos.z = z;

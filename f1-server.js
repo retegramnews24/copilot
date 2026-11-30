@@ -6,8 +6,9 @@
 // race never stops. The clients replay the move list, so every phone shows the same race.
 import * as R from './public/gara/rules.js';
 import { distField, AiDriver } from './public/gara/ai.js';
-import { internalHeaders, failure, userOf, lobbyHub, json } from './worker-shared.js';
+import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from './worker-shared.js';
 import { MSG } from './public/messages.js';
+import { INSERT_COIN } from './public/coin-games.js';
 
 export const F1_MAX = 8;
 const WAIT = 1800000, // a race nobody joins closes after 30 minutes
@@ -501,7 +502,20 @@ export class F1Room {
         }
         let changed = true;
         if (action === 'join') {
-          changed = joinRace(m, user);
+          // il gettone lo scala il server quando entri in gara (analisi Fable, area 12, M4): prima si paga, poi si entra
+          // (si paga solo se si entra davvero: gara in attesa, posto libero)
+          const fresh =
+            !m.players.some(p => p.id === user.player) &&
+            m.phase === 'waiting' &&
+            m.players.length + botCount(m) < m.capacity;
+          if (fresh && !(await chargeGame(this.env, user.player, 'f1-on-paper')))
+            return json({ error: INSERT_COIN, coin: true }, 402);
+          try {
+            changed = joinRace(m, user);
+          } catch (error) {
+            if (fresh) await chargeGame(this.env, user.player, 'f1-on-paper', true);
+            throw error;
+          }
           // all the seats taken: the race starts by itself
           if (changed && m.players.length + botCount(m) >= m.capacity) startRace(m, m.owner, now, track);
         } else if (action === 'bots') changed = setBots(m, user.player, body.bots);

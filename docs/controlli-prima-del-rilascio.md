@@ -61,3 +61,16 @@ inspecting» nelle impostazioni avanzate di Telegram). Nella Console non devono 
 
 - [ ] Modalità aereo per qualche secondo con la 3D aperta: compare «Riconnessione…», poi sparisce da solo e la
       Lobby torna a muoversi.
+
+## 7. Gettoni, premi, porte e Lunapark (analisi Fable, area 12)
+
+- [ ] Lunapark: pagare una giostra e un chiosco, poi aspettare un minuto nel parco: il saldo resta sceso (prima
+      tornava com'era).
+- [ ] Lunapark: vincere a un gioco a premio (per esempio il pugno forte) e trovare i 5 gettoni nel vassoio della
+      macchinetta del cambio.
+- [ ] **In due** agli autoscontri: si parte insieme, spingere 3 o 4 macchinine libere e controllare che l'amico non ti
+      perda; a fine giro il premio va a uno solo.
+- [ ] **In due**: la porta del Lunapark (pulsante) e la porta segreta della sala sicurezza (se c'è il secret
+      `SECURITY_ADMIN_ID`) si vedono aprire anche dall'amico; da fuori la porta del Lunapark si apre solo col pulsante.
+- [ ] Un gioco a gettone dalla 3D (flipper, balilla o un cabinato): il saldo scende di uno solo.
+- [ ] Slot: un giro, le vincite nel vassoio della slot, «Prendi» le mette nel saldo.

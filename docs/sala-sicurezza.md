@@ -22,8 +22,10 @@ Stanza segreta della Lobby 3D, dietro la parete sud della sala giochi. Codice in
 
 - La porta, larga 1,2 m e alta quanto la stanza, è al centro x -16,3 sul muro z 6,15. Si apre arretrando di 40 cm
   dentro la stanza e scorrendo verso est contro il muro (lì non va niente).
-- Gli altri lo sanno dalla posa: `sd` = numero dei cambi × 2 + 1 se aperta (`worker.js` la lascia passare, a piedi e
-  seduti). Vince l'ultimo cambio visto; chi arriva dopo la vede aperta se lo è.
+- Lo stato è uno solo, sul server, come la radio del bancone (analisi Fable, area 12, M8): il telefono manda
+  `{type: 'secret-door', open}` e il server lo accetta solo dall'admin (segreto `SECURITY_ADMIN_ID`) o da chi è dentro
+  la stanza (la sua ultima posa), al massimo un cambio al secondo; tutti lo ricevono con l'elenco della Lobby
+  (`secretDoor`). Prima ognuno teneva il suo stato nella posa (`sd`) e un non-admin poteva aprirla a mano.
 - Stanza: 8,25 × 6,7 m (x da -18,85 a -10,6, z da 6,3 a 13), alta come le altre, pareti scure e due luci fredde.
 - Nella barra in alto la stanza si chiama «Sala sicurezza».
 

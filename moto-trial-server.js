@@ -13,6 +13,7 @@ const campaigns = new Map([6, 7, COURSE_VERSION].map(version => [version, Array.
   return {course, bounds: boundsFor(course)};
 })]));
 const LIMIT = 8, EMPTY_GRACE = 60_000;
+export const MIN_STAGE = 5000; // un circuito non si finisce in meno di 5 secondi
 // Corsa multiplayer (scelte del proprietario, docs/moto-trial.md): su ogni circuito punti in ordine d'arrivo; quando
 // il primo pilota finisce il 10° circuito la serie è chiusa e chi ha più punti vince il premio in gettoni.
 export const POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
@@ -117,7 +118,8 @@ export class MotoTrialRoom {
       const progress = room.campaign && await this.ctx.storage.get('progress:' + user.player);
       socket.serializeAttachment({kind: 'moto-trial', expires:Number(req.headers.get('X-Session-Expires')), accessTag: req.headers.get('X-Access-Tag'),
         id: user.player, name: user.name.slice(0, 45), color, pose: previous?.member.pose ?? null,
-        stage: room.campaign ? progress?.stage ?? 1 : undefined, complete: !!progress?.complete, seq: 0, sentAt: 0});
+        stage: room.campaign ? progress?.stage ?? 1 : undefined, complete: !!progress?.complete, seq: 0, sentAt: 0,
+        stageAt: Date.now(), tiers: 0});
       this.broadcast({type: 'state', state: this.state(room)});
       await this.ctx.storage.deleteAlarm();
       await this.updateLobby(room);
@@ -146,22 +148,30 @@ export class MotoTrialRoom {
       const circuit = campaign ? campaigns.get(this.room.courseVersion)[stage - 1] : null;
       const pose = readPose(packet, circuit?.bounds ?? this.room.bounds);
       if (!pose) return;
-      let progress;
+      let progress, tiers = member.tiers || 0;
       if (campaign) {
         const {course} = circuit, last = course.tiers.at(-1);
         pose.courseId = stage;
+        // i piani da cui è passato in questo circuito (analisi Fable, area 12, M7)
+        if (Number.isInteger(packet.tier) && packet.tier >= 0 && packet.tier < course.tiers.length) tiers |= 1 << packet.tier;
         if (pose.mode === 'finish') {
           const pastGate = (pose.x - course.finish) * last.direction;
           const finishY = ground(last, pose.x) ?? ground(last, course.finish);
           const nearGate = course.version >= 8 ? Math.abs(pastGate) < .5 : pastGate >= -.001 && pastGate <= 6.4;
           if (packet.tier !== course.tiers.length - 1 || !nearGate ||
               Math.abs(pose.y - finishY) > 3.05) return;
-          progress = {stage: Math.min(CAMPAIGN_LENGTH, stage + 1), complete: stage === CAMPAIGN_LENGTH};
+          // un traguardo vero: passato dai piani (uno si può saltare cadendo lungo) e almeno MIN_STAGE dall'inizio del
+          // circuito (prima bastava un messaggio col punto giusto: dieci circuiti in un secondo)
+          let seen = 0;
+          for (let i = 0; i < course.tiers.length; i++) if (tiers & (1 << i)) seen++;
+          if (seen < course.tiers.length - 1 || now - (member.stageAt || now) < MIN_STAGE) return;
+          progress = {stage: Math.min(CAMPAIGN_LENGTH, stage + 1), complete: stage === CAMPAIGN_LENGTH, stageAt: now};
+          tiers = 0;
           await this.ctx.storage.put('progress:' + member.id, progress);
           await this.arrive(stage, member);
         }
       }
-      socket.serializeAttachment({...member, ...progress, pose, seq: packet.seq, sentAt: now});
+      socket.serializeAttachment({...member, ...progress, pose, seq: packet.seq, sentAt: now, tiers});
       this.broadcast({type: 'pose', id: member.id, pose}, socket);
       if (progress) this.broadcast({type: 'state', state: this.state(this.room)});
     });
@@ -178,7 +188,10 @@ export class MotoTrialRoom {
     list.push({id: member.id, name: member.name});
     if (stage === CAMPAIGN_LENGTH) {
       const table = standings(arrivals);
-      const winners = table.length >= 2 ? table.filter(r => r.place === 1).map(({id, name}) => ({id, name})) : [];
+      // premio solo se almeno due piloti hanno finito almeno metà dei circuiti (analisi Fable, area 12, M7)
+      const done = id => Object.values(arrivals).filter(l => l.some(r => r.id === id)).length;
+      const racers = table.filter(r => done(r.id) >= CAMPAIGN_LENGTH / 2).length;
+      const winners = racers >= 2 ? table.filter(r => r.place === 1).map(({id, name}) => ({id, name})) : [];
       room.series = {done: true, winners};
       await this.ctx.storage.put('moto-trial', room);
       if (winners.length) await this.sendResult({key: room.room + ':moto-trial', game: 'moto-trial', mode: 'people', winners});

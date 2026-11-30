@@ -8,6 +8,7 @@
 // Misure dal modello (in Blender (x, y, z) → nella bancarella (x, z, -y)): 36 bottiglie in 4 file da 9 su gradini a
 // z -0,9 / -1,18 / -1,46 / -1,74, alti 1,10 / 1,22 / 1,34 / 1,46 m; bottiglia alta 31 cm, corpo Ø 8, collo Ø 3,2.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 
 const R_IN = 0.062;
 const R_OUT = 0.082;
@@ -230,7 +231,7 @@ export function makeAnelli({ park, pay, win, notice, audio, soundOk }) {
     s.phase = 'gioca';
     s.left = RINGS;
     s.camSet = false;
-    s.tg = Date.now();
+    s.tg = serverNow();
     s.tn = 0;
     notice?.('5 anelli: infilane uno su una bottiglia');
   }

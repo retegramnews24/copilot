@@ -12,6 +12,7 @@
 // davanti verso +z del modello, volante a (-0,3, 1, 0,03), asta fino alla rete (0, 3,95, -0,96); tutte e 8 ferme in
 // fila sul lato dell'ingresso (x -18,3), scelta del proprietario.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 
@@ -107,7 +108,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
   // il giro di adesso: la partenza più vecchia tra la tua e quella degli amici in pista (quelle finite non contano)
   const run = { dep: 0, on: false };
   function giro(peers) {
-    const now = Date.now();
+    const now = serverNow();
     let dep = 0;
     const list = s.phase === 'guida' && s.dep ? [s.dep] : [];
     for (const c of takenBy(peers).values()) if (Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
@@ -539,7 +540,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       const touched = bump(me, Fm, b, F.get(b), (cx, cz, nx, nz, vn) => startHit(b, cx, cz, nx, nz, vn));
       if (touched && !b.own) {
         b.own = true;
-        b.claim = Date.now();
+        b.claim = serverNow();
       }
     }
     // le libere calcolate qui: ruote ferme (frenano), tra loro, contro gli amici e i bordi
@@ -552,7 +553,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       for (const c of fb)
         if (c !== b && (c.i > b.i || !c.own) && bump(b, Fb, c, c.own ? F.get(c) : { x: 0, z: 0, t: 0 }) && !c.own) {
           c.own = true; // spinta da una libera che calcolo io: la calcolo anche io
-          c.claim = Date.now();
+          c.claim = serverNow();
         }
       walls(b, Fb);
     }
@@ -565,8 +566,13 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       const Fb = F.get(b);
       if (asleep(b) && !Fb.x && !Fb.z) {
         b.vx = b.vz = b.w = 0;
+        // ferma da 2 secondi: la lascio (esce dalla posa, gli amici la tengono dov'è). Con tante libere nella posa
+        // il server la scartava intera e sparivi (analisi Fable, area 12, M5)
+        if (!b.still) b.still = serverNow();
+        else if (serverNow() - b.still > 2000) b.own = false;
         continue;
       }
+      b.still = 0;
       integrate(b, Fb, h);
     }
     // urti finiti: suono, scintille, punti
@@ -643,7 +649,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     },
     action(pos, peers) {
       const on = powered();
-      const now = Date.now();
+      const now = serverNow();
       // in corsa: quanto manca alla fine; in attesa: quanto manca alla corrente
       const left = Math.max(0, Math.ceil(on ? (run.dep + RUN * 1000 - now) / 1000 : (run.dep - now) / 1000));
       const mm = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
@@ -672,7 +678,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
             s.phase = 'guida';
             s.car = i;
             // si parte con chi aspetta già, altrimenti tra 15 s
-            s.dep = run.dep > Date.now() ? run.dep : Date.now() + WAIT * 1000;
+            s.dep = run.dep > serverNow() ? run.dep : serverNow() + WAIT * 1000;
             s.pt = 0;
             s.camSet = false;
             s.lastHit.clear();
@@ -734,7 +740,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
         for (const p of takenBy(peers).values()) list.push({ name: p.name || 'amico', pt: p.goal.pt || 0, id: String(p.id ?? '') });
         list.sort((a, b) => b.pt - a.pt || (a.id < b.id ? -1 : 1));
         if (list.length >= 2 && list[0].name === 'tu' && s.pt > 0) {
-          win('luna-autoscontri');
+          win('luna-autoscontri', s.dep);
           notice?.('Hai vinto con ' + s.pt + ' punti! 5 gettoni nel vassoio della macchinetta del cambio');
         } else if (list.length >= 2) notice?.('Fine del giro: ' + list.map(r => r.name + ' ' + r.pt).join(' · '));
         else notice?.('Fine del giro: ' + s.pt + ' punti (il premio c\'è con almeno due persone in pista)');
@@ -790,8 +796,31 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     },
     update(t, dt, pos, peers) {
       giro(peers);
+      // stessa macchinina di un amico (saliti nello stesso mezzo secondo): resta chi ha l'id più basso, l'altro passa a
+      // una libera o scende sulla passerella (analisi Fable, area 12)
+      if (s.phase === 'guida' && !powered()) {
+        const mine = String(myId() ?? '');
+        for (const p of peers.values())
+          if (p.goal?.ride === 'autoscontri' && p.goal.cab === s.car && String(p.id ?? '') < mine) {
+            const i = nearestFree(pos, peers);
+            if (i >= 0 && i !== s.car) {
+              s.car = i;
+              const c = cars[i];
+              Object.assign(me, { x: c.home.x, z: c.home.z, th: c.home.th, vx: 0, vz: 0, w: 0 });
+              notice?.('Quella macchinina l\'ha presa un amico: sei sulla numero ' + (i + 1));
+            } else {
+              s.phase = 'pagato';
+              s.car = -1;
+              s.dep = 0;
+              mePerson.root.visible = true;
+              pos.set(EXIT.x, 0.3, EXIT.z);
+              notice?.('Le macchinine sono tutte prese');
+            }
+            break;
+          }
+      }
       // in attesa: se un amico è salito prima, si parte con lui
-      if (s.phase === 'guida' && run.dep && run.dep < s.dep && Date.now() < s.dep) s.dep = run.dep;
+      if (s.phase === 'guida' && run.dep && run.dep < s.dep && serverNow() < s.dep) s.dep = run.dep;
       // le libere calcolate dagli amici: si prende lo stato di chi le ha toccate per ultimo, portato avanti nel tempo
       for (const p of peers.values()) {
         const g = p.goal;

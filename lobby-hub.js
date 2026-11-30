@@ -11,13 +11,18 @@ import { makeRoomFor } from './socket-limits.js';
 import { MSG } from './public/messages.js';
 import {
   PRIZE_GETTONI,
+  enterGame,
   hasLeague,
   prize,
   prizeWinners,
   readJackpot,
+  readWallet,
+  refundGame,
   useWallet,
+  walletId,
   walletMessage
 } from './club-wallet.js';
+import { INSERT_COIN } from './public/coin-games.js';
 
 // tavoli della sala tavoli: servono l'iscrizione alla Lega Giochi Binottoland (docs/gettoni.md)
 const LEAGUE_GAMES = [
@@ -132,6 +137,22 @@ export class LobbyHub {
     }
     return this.leaders;
   }
+  // manda il saldo aggiornato ai collegamenti della Lobby di queste persone (id Telegram)
+  async tellWallets(ids) {
+    if (!ids?.length) return;
+    for (const ws of this.ctx.getWebSockets()) {
+      let a;
+      try {
+        a = ws.deserializeAttachment();
+      } catch {
+        continue;
+      }
+      if (a?.kind !== 'lobby' || a.closed || !ids.includes(String(a.user?.id))) continue;
+      try {
+        ws.send(JSON.stringify(walletMessage(await readWallet(this.ctx, a))));
+      } catch {}
+    }
+  }
   async lobbyPayload(allGames) {
     const tables = allGames ?? (await this.lobbyList());
     this.tablesCache = tables; // per il messaggio piccolo delle presenze (presenceBroadcast)
@@ -141,6 +162,7 @@ export class LobbyHub {
     return {
       games,
       clubRadio: (await this.ctx.storage.get('clubRadio')) ?? null,
+      secretDoor: (await this.ctx.storage.get('secretDoor')) === true, // porta segreta della sala sicurezza
       stools: (await this.ctx.storage.get('stools')) ?? {},
       pinballTop: (await this.ctx.storage.get('pinballTop')) ?? [],
       pinballTopGT: (await this.ctx.storage.get('pinballTopGT')) ?? [],
@@ -230,15 +252,40 @@ export class LobbyHub {
         tables.filter(g => g.archived || activeTable(g)),
         tag
       ),
-      signature = JSON.stringify(users);
-    if (signature === this.presenceSignature) return;
-    this.presenceSignature = signature;
-    const message = JSON.stringify({ type: 'users', users });
+      // chi c'è (nome, foto, stato, sgabello…) senza le pose, e le pose a parte
+      roster = JSON.stringify(users.map(({ clubPose, ...rest }) => rest)),
+      poses = new Map(users.map(u => [u.id, JSON.stringify(u.clubPose)]));
+    const sockets = [];
     for (const ws of this.ctx.getWebSockets())
       try {
         const a = ws.deserializeAttachment();
-        if (a?.kind === 'lobby' && tag && a.accessTag === tag) ws.send(message);
+        if (a?.kind === 'lobby' && tag && a.accessTag === tag) sockets.push([ws, a]);
       } catch {}
+    // Analisi Fable, area 12, M13: prima a ogni passo partiva a tutti l'elenco intero (nome, foto, colori di tutti),
+    // 58-94 MB in un'ora. Ora l'elenco intero parte solo quando cambia chi c'è; per i movimenti un messaggio piccolo
+    // con le sole pose cambiate, e solo a chi è nella Lobby 3D o nel Lunapark (chi è altrove non le disegna).
+    if (roster !== this.presenceRoster) {
+      this.presenceRoster = roster;
+      this.presencePoses = poses;
+      const message = JSON.stringify({ type: 'users', users, now: Date.now() }); // now: l'ora del server (M10)
+      for (const [ws] of sockets)
+        try {
+          ws.send(message);
+        } catch {}
+      return;
+    }
+    const moved = [];
+    for (const [id, pose] of poses)
+      if (this.presencePoses?.get(id) !== pose) moved.push([id, JSON.parse(pose ?? 'null')]);
+    this.presencePoses = poses;
+    if (!moved.length) return;
+    const message = JSON.stringify({ type: 'moves', moves: moved, now: Date.now() });
+    const movedIds = new Set(moved.map(m => m[0]));
+    for (const [ws, a] of sockets)
+      if (a.clubPose || movedIds.has(a.user?.id))
+        try {
+          ws.send(message);
+        } catch {}
   }
   // Game notices: a list of their own (last 30), outside the chat; each person reads them in the Lobby bell.
   async addNotice(notice) {
@@ -251,6 +298,9 @@ export class LobbyHub {
       signature = JSON.stringify(payload.users);
     if (!force && signature === this.presenceSignature) return;
     this.presenceSignature = signature;
+    // il pacchetto completo porta anche chi c'è e le pose: i movimenti dopo partono da qui (presenceBroadcast)
+    this.presenceRoster = JSON.stringify(payload.users.map(({ clubPose, ...rest }) => rest));
+    this.presencePoses = new Map(payload.users.map(u => [u.id, JSON.stringify(u.clubPose)]));
     const message = JSON.stringify(payload),
       tag = await telegramAccessTag(this.env);
     for (const ws of this.ctx.getWebSockets()) {
@@ -298,12 +348,21 @@ export class LobbyHub {
           (await this.ctx.storage.get('migrated:' + g.room)) !== g.revision
         )
           pending.push(g);
+      // risultati recuperati (l'invio del tavolo era andato perso): il premio parte anche da qui, quando la chiave è
+      // nuova (analisi Fable, area 12, M14), ma solo per i tavoli creati da quando c'è il recupero dei premi: così
+      // la prima volta non si pagano le partite vecchie
+      let since = await this.ctx.storage.get('prizeRecoverFrom');
+      if (!Number.isFinite(since)) await this.ctx.storage.put('prizeRecoverFrom', (since = Date.now()));
       for (const g of pending.slice(0, 8)) {
         const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName(g.room)).fetch(
           new Request('https://internal/results')
         );
         if (res.ok) {
-          for (const row of await res.json()) await this.ctx.storage.put('result:' + row.key, row);
+          for (const row of await res.json()) {
+            const fresh = !(await this.ctx.storage.get('result:' + row.key));
+            await this.ctx.storage.put('result:' + row.key, row);
+            if (fresh && g.created >= since) await prizeWinners(this.ctx, row.winners);
+          }
           await this.ctx.storage.put('migrated:' + g.room, g.revision);
           this.leaders = null; // risultati nuovi: classifiche da ricalcolare
         }
@@ -413,6 +472,60 @@ export class LobbyHub {
     if (path === '/lobby/record') {
       const user = userOf(req);
       if (!user) return json({ error: MSG.login }, 401);
+      // premi tra persone del Lunapark (coda del calcinculo, autoscontri): arbitro sul server (analisi Fable, area 12,
+      // M11). Il premio va al primo che lo chiede per quel giro (dep), solo se è su quella giostra e ci sono almeno due
+      // persone; prima lo decideva ogni telefono, e potevano vincere in due
+      const lunaRide = { 'luna-calcinculo': 'calcinculo', 'luna-autoscontri': 'autoscontri' }[body.game];
+      if (lunaRide && body.win === true) {
+        const dep = body.dep,
+          now = Date.now();
+        if (!Number.isSafeInteger(dep) || Math.abs(now - dep) > 3600000)
+          return json({ error: 'Giro non valido.', ok: false }, 400);
+        const riders = new Set();
+        let me = false;
+        for (const ws of this.ctx.getWebSockets()) {
+          let a;
+          try {
+            a = ws.deserializeAttachment();
+          } catch {
+            continue;
+          }
+          const p = a?.kind === 'lobby' && !a.closed ? a.clubPose : null;
+          if (p?.ride !== lunaRide || !Number.isFinite(p.dep) || Math.abs(p.dep - dep) > 20000) continue;
+          riders.add(String(a.user?.id));
+          if (String(a.user?.id) === String(user.id)) me = true;
+        }
+        if (!me || riders.size < 2)
+          return json({ error: 'Il premio c’è con almeno due persone sulla giostra.', ok: false }, 409);
+        // uno per giro
+        // (le partenze degli amici possono differire di poco: un premio dato vale per ogni partenza entro un minuto)
+        const key = lunaRide + ':' + dep,
+          given = (await this.ctx.storage.get('lunaPrizes')) || {},
+          sameRound = k =>
+            k.startsWith(lunaRide + ':') && Math.abs(Number(k.slice(lunaRide.length + 1)) - dep) < 60000;
+        this.lunaBusy ??= new Set();
+        if (Object.keys(given).some(sameRound) || [...this.lunaBusy].some(sameRound))
+          return json({ error: 'Il premio di questo giro è già stato preso.', ok: false }, 409);
+        this.lunaBusy.add(key);
+        try {
+          const w = await useWallet(
+            this.ctx,
+            { user },
+            { type: 'wallet-record', game: body.game, win: true }
+          );
+          if (!w) return json({ error: 'Punteggio non valido.' }, 400);
+          if (w.prize) {
+            given[key] = now;
+            const keep = Object.entries(given)
+              .sort((x, y) => y[1] - x[1])
+              .slice(0, 50);
+            await this.ctx.storage.put('lunaPrizes', Object.fromEntries(keep));
+          }
+          return json(walletMessage(w, { ok: w.ok, prize: w.prize || 0 }));
+        } finally {
+          this.lunaBusy.delete(key);
+        }
+      }
       const w = await useWallet(
         this.ctx,
         { user },
@@ -426,7 +539,16 @@ export class LobbyHub {
       if (!old) {
         await this.ctx.storage.put('result:' + body.key, body);
         // premio: 5 gettoni nel vassoio a ogni vincitore che non è un bot, una volta sola per risultato (club-wallet.js)
-        await prizeWinners(this.ctx, body.winners);
+        // (Zona Operativa: un premio per gettone, solo a chi ha l'ingresso pagato alla gettoniera)
+        const paid = await prizeWinners(
+          this.ctx,
+          body.winners,
+          Date.now(),
+          body.game === 'zona' ? 'zona' : null
+        );
+        // il vincitore lo sa subito: il saldo nuovo va ai suoi collegamenti della Lobby (la Lobby 3D mostra «+5 gettoni ·
+        // premio per la vittoria»); prima lo vedeva solo al giro dopo del saldo (analisi Fable, area 12, M14)
+        await this.tellWallets(paid);
         this.leaders = null; // risultato nuovo: classifiche da ricalcolare
         const notice = winNotice(body);
         if (notice) {
@@ -436,7 +558,39 @@ export class LobbyHub {
       }
       return json({ ok: true });
     }
+    // dai giochi (interno): una partita che comincia consuma l'ingresso pagato o scala un gettone (club-wallet.js
+    // enterGame, analisi Fable, area 12, M4); refund lo rimette se la partita poi non parte
+    if (path === '/lobby/charge') {
+      const id = walletId(body.player ?? body.id);
+      if (!id || typeof body.game !== 'string') return json({ ok: false }, 400);
+      if (body.refund === true) return json({ ok: await refundGame(this.ctx, id, body.game) });
+      return json({ ok: await enterGame(this.ctx, id, body.game) });
+    }
     // iscrizione alla Lega Giochi Binottoland: 1 BTN, poi rinnovo automatico ogni 7 giorni (club-wallet.js)
+    // pagamento fuori dalla Lobby 3D (Lunapark, pagina Giochi): 1 gettone per un gioco o una giostra, 1 BTN per il
+    // cibo dei chioschi. Risponde ok o no col saldo vero: il parco parte solo dopo il sì (analisi Fable, area 12, M3)
+    if (path === '/lobby/pay') {
+      const user = userOf(req);
+      if (!user) return json({ error: MSG.login }, 401);
+      // (anche il cambio alla macchinetta e il ritiro dal vassoio, come dal collegamento della Lobby)
+      if (!['wallet-play', 'wallet-pay', 'wallet-change', 'wallet-take'].includes(body.type))
+        return json({ error: 'Pagamento non valido.' }, 400);
+      const w = await useWallet(
+        this.ctx,
+        { user },
+        {
+          type: body.type,
+          game: body.game,
+          m: body.m,
+          k: body.k,
+          btn: body.btn,
+          back: body.back,
+          ...(Number.isSafeInteger(body.ref) ? { ref: body.ref } : {})
+        }
+      );
+      if (!w) return json({ error: 'Pagamento non valido.' }, 400);
+      return json(walletMessage(w, { ok: w.ok }));
+    }
     if (path === '/lobby/league') {
       const user = userOf(req);
       if (!user) return json({ error: MSG.login }, 401);
@@ -570,6 +724,14 @@ export class LobbyHub {
                     ? 'biliardo:'
                     : 'moto:';
         const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(prefix + room));
+        // chi crea una partita di F1, biliardo o Golf è già un giocatore: il gettone lo scala il server qui (consuma
+        // l'ingresso pagato al cabinato), senza gettone INSERT COIN (analisi Fable, area 12, M4). Pong lo scala quando
+        // ci si siede (pong-server.js)
+        const coin = { f1: 'f1-on-paper', biliardo: 'biliardo', golf: 'golf-with-your-gay-friends' }[
+          body.game
+        ];
+        if (coin && !(await enterGame(this.ctx, user.id, coin)))
+          return json({ error: INSERT_COIN, coin: true }, 402);
         const response = await stub.fetch(
           new Request('https://internal/' + body.game + '/init', {
             method: 'POST',
@@ -601,7 +763,10 @@ export class LobbyHub {
             })
           })
         );
-        if (!response.ok) return response;
+        if (!response.ok) {
+          if (coin) await refundGame(this.ctx, user.id, coin); // la partita non è nata: il gettone torna
+          return response;
+        }
         const result = await response.json();
         await this.ctx.storage.put('game:' + room, result.summary);
         // Shared rooms open to others (not single-player Pong) appear in the chat.

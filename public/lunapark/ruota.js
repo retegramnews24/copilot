@@ -7,9 +7,10 @@
 // cabina in basso ha il pavimento a 1,6 m, in pari con la pedana (z da -63,2 a -67,4); scala da z -60 a -63,2;
 // cancelletti a z -59,88, in linea con la ringhiera del lungomare (cerniere a x ±1,02); gettoniera a x -1,25.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
-import { WHEEL_TURN } from './rides.js?v=7757559a7d';
+import { WHEEL_TURN } from './rides.js?v=e0ea926575';
 
 const GATE_Z = -59.88;
 // la pedana arriva a 8 cm dalla punta del pavimento della cabina in basso (a filo, alla stessa quota)
@@ -125,7 +126,7 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
     seated: () => s.phase === 'cabina' && s.seat >= 0,
     // per le prove: fa finta che il giro sia cominciato «secs» secondi fa
     _salitoDa(secs) {
-      s.boarded = Date.now() - secs * 1000;
+      s.boarded = serverNow() - secs * 1000;
     },
     view: () => s.view,
     toggleView() {
@@ -164,7 +165,7 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
       s.phase = 'cabina';
       s.cab = k;
       s.seat = freeSeat(k, peers);
-      s.boarded = Date.now();
+      s.boarded = serverNow();
       s.view = 'occhi';
       corpo.reset();
       const p = SEATS[s.seat] || SEATS[0];
@@ -215,7 +216,7 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
       }
       // sbilanciamento: tu e gli amici nella stessa cabina (chi sta a destra la fa pendere a destra)
       let lean = s.seat >= 0 ? SEATS[s.seat].x : s.local.x;
-      for (const c of peers.values()) if (c.goal?.ride === 'ruota' && c.goal.cab === k) lean += c.goal.seat >= 0 ? SEATS[c.goal.seat].x : c.goal.cx || 0;
+      for (const c of peers.values()) if (c.goal?.ride === 'ruota' && c.goal.cab === k) lean += c.goal.seat >= 0 ? (SEATS[c.goal.seat]?.x ?? 0) : c.goal.cx || 0; // posto che non c'è: 0 (M10)
       cabin.lean = THREE.MathUtils.clamp(-lean * 0.03, -0.14, 0.14);
       // te: seduto o in piedi
       if (s.seat >= 0) {
@@ -250,7 +251,7 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
       }
       // fine del giro: la cabina torna giù dopo un giro intero e il gioco ti fa scendere sulla pedana
       const b = bottom();
-      if (Date.now() - s.boarded > (WHEEL_TURN - 25) * 1000 && b.k === k && docked(b)) {
+      if (serverNow() - s.boarded > (WHEEL_TURN - 25) * 1000 && b.k === k && docked(b)) {
         s.phase = 'sceso';
         s.cab = -1;
         s.seat = -1;

@@ -171,7 +171,7 @@ async function route(req, env) {
   if (req.headers.get('Origin') && req.headers.get('Origin') !== u.origin)
     return json({ error: 'Origine non consentita.' }, 403);
   if (u.pathname === '/api/health')
-    return json({ ok: true, version: '1.0.78', env: env.APP_ENV || 'production' });
+    return json({ ok: true, version: '1.0.79', env: env.APP_ENV || 'production' });
 
   if (u.pathname === '/api/session' && req.method === 'POST') return login(req, env);
   const groupMedia = /^\/api\/cinema\/(?:group|inbox)\/media\//.test(u.pathname);
@@ -302,12 +302,14 @@ async function route(req, env) {
         headers: { 'X-Checkmate-User': JSON.stringify(user) }
       })
     );
-  // record personale di un gioco da soli: {game, score} (premio in gettoni se batte il record, docs/gettoni.md)
-  if (req.method === 'POST' && u.pathname === '/api/record') {
+  // record personale di un gioco da soli: {game, score} (premio in gettoni se batte il record, docs/gettoni.md);
+  // pagamento fuori dalla Lobby 3D (Lunapark, pagina Giochi): {type: 'wallet-play', game} o {type: 'wallet-pay', m},
+  // la risposta dice se è passato (analisi Fable, area 12, M3)
+  if (req.method === 'POST' && (u.pathname === '/api/record' || u.pathname === '/api/pay')) {
     const raw = await req.text();
     if (raw.length > 512) return json({ error: MSG.tooBig }, 413);
     return lobby.fetch(
-      new Request(u.origin + '/lobby/record', {
+      new Request(u.origin + (u.pathname === '/api/pay' ? '/lobby/pay' : '/lobby/record'), {
         method: 'POST',
         body: raw,
         headers: { 'X-Checkmate-User': JSON.stringify(user) }

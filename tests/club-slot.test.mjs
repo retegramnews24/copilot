@@ -1,6 +1,6 @@
 // Slot machine della sala giochi (docs/slot.md, public/slot-rules.js, club-wallet.js): puntata 1 · 2 · 3 gettoni,
 // vincite in gettoni per la puntata, jackpot in BTN uno solo per le tre macchine (parte da 5, +1 ogni 25 gettoni
-// giocati), circa il 110% restituito; un giro rimandato non si rifà. Più il cambio indietro, gettoni → BTN.
+// giocati), circa il 95% restituito; un giro rimandato non si rifà. Più il cambio indietro, gettoni → BTN.
 import assert from 'node:assert/strict';
 import { useWallet, walletCost, readJackpot, JACKPOT_KEY, WALLET_START } from '../club-wallet.js';
 import { slotWin, slotOdds, pickSymbol, SYMBOLS, WEIGHTS, WEIGHT_TOTAL, PAYS } from '../public/slot-rules.js';
@@ -12,7 +12,7 @@ const anna = { user: { id: 21, name: 'Anna' } },
 
 // regole
 const odds = slotOdds();
-assert.ok(odds.total > 1.08 && odds.total < 1.12, 'restituisce circa il 110%: ' + odds.total);
+assert.ok(odds.total > 0.93 && odds.total < 0.97, 'restituisce circa il 95%: ' + odds.total);
 assert.ok(odds.jackpot > 1 / 3300 && odds.jackpot < 1 / 2700, 'jackpot circa 1 su 3.000');
 assert.equal(SYMBOLS.length, 10);
 assert.equal(WEIGHT_TOTAL, 144);
@@ -30,8 +30,11 @@ assert.deepEqual(walletCost({ type: 'wallet-slot', bet: 2, m: 'oro' }), { slot: 
 for (const bad of [{ bet: 4, m: 'oro' }, { bet: 1, m: 'blu' }, { bet: '1', m: 'rossa' }])
   assert.equal(walletCost({ type: 'wallet-slot', ...bad }), null);
 
+// un giro ogni 2 secondi a testa (SLOT_GAP): nelle prove l'orologio va avanti di 3 secondi a giro
+let clock = Date.now();
+const tick = () => (clock += 3000);
 // senza gettoni non gira
-let w = await useWallet(ctx, anna, { type: 'wallet-slot', bet: 1, m: 'rossa', ref: 1 });
+let w =await useWallet(ctx, anna, { type: 'wallet-slot', bet: 1, m: 'rossa', ref: 1 });
 assert.equal(w.ok, false);
 await useWallet(ctx, anna, { type: 'wallet-change', btn: 10, ref: 2 }); // 50 gettoni nel vassoio
 await useWallet(ctx, anna, { type: 'wallet-take', m: 'coin', ref: 20 }); // presi
@@ -41,7 +44,7 @@ const seq = list => {
   return () => list[i++ % list.length];
 };
 const at = s => (SYMBOLS.slice(0, SYMBOLS.indexOf(s)).reduce((a, x) => a + WEIGHTS[x], 0) + 0.5) / WEIGHT_TOTAL;
-w = await useWallet(ctx, anna, { type: 'wallet-slot', bet: 3, m: 'rossa', ref: 3 }, Date.now(), seq([at('limone'), at('arancia'), at('prugna')]));
+w = await useWallet(ctx, anna, { type: 'wallet-slot', bet: 3, m: 'rossa', ref: 3 }, tick(), seq([at('limone'), at('arancia'), at('prugna')]));
 assert.equal(w.ok, true);
 assert.equal(w.gettoni, 47);
 assert.deepEqual(w.slot.r, ['limone', 'arancia', 'prugna']);
@@ -52,7 +55,7 @@ assert.equal(w.again, true);
 assert.equal(w.gettoni, 47);
 assert.deepEqual(w.slot.r, ['limone', 'arancia', 'prugna']);
 // tre 7 con 2 gettoni: 200 gettoni
-w = await useWallet(ctx, anna, { type: 'wallet-slot', bet: 2, m: 'oro', ref: 4 }, Date.now(), () => at('sette'));
+w = await useWallet(ctx, anna, { type: 'wallet-slot', bet: 2, m: 'oro', ref: 4 }, tick(), () => at('sette'));
 assert.equal(w.slot.gettoni, PAYS.sette * 2);
 // la vincita cade nel vassoio della slot: si prende a parte
 assert.equal(w.gettoni, 45);
@@ -66,10 +69,10 @@ for (let i = 0; i < 10; i++)
   await useWallet(ctx, bruno, { type: 'wallet-change', btn: 10, ref: 100 + i });
 await useWallet(ctx, bruno, { type: 'wallet-take', m: 'coin', ref: 150 });
 for (let i = 0; i < 10; i++)
-  await useWallet(ctx, bruno, { type: 'wallet-slot', bet: 3, m: 'nera', ref: 200 + i }, Date.now(), () => at('limone'));
+  await useWallet(ctx, bruno, { type: 'wallet-slot', bet: 3, m: 'nera', ref: 200 + i }, tick(), () => at('limone'));
 // 5 + 30 = 35 gettoni giocati: 6 BTN e 10 verso il prossimo
 assert.deepEqual(await readJackpot(ctx), { btn: 6, resto: 10 });
-const before = (await useWallet(ctx, anna, { type: 'wallet-slot', bet: 1, m: 'rossa', ref: 5 }, Date.now(), () => at('pagliaccio')));
+const before = (await useWallet(ctx, anna, { type: 'wallet-slot', bet: 1, m: 'rossa', ref: 5 }, tick(), () => at('pagliaccio')));
 assert.equal(before.slot.combo, 'jackpot');
 assert.equal(before.slot.btn, 6);
 assert.equal(before.btn, WALLET_START - 10); // il jackpot è nel vassoio

@@ -7,8 +7,9 @@
 // i telefoni rifanno il colpo per animarlo e poi prendono il tavolo del server.
 // Chi non tira in tempo fa tirare il pilota automatico, così la partita non si ferma mai.
 import * as E from './public/biliardo/engine.js';
-import { internalHeaders, failure, userOf, lobbyHub, json } from './worker-shared.js';
+import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from './worker-shared.js';
 import { MSG } from './public/messages.js';
+import { INSERT_COIN } from './public/coin-games.js';
 
 const WAIT = 1800000, // una partita in cui non entra nessuno si chiude dopo 30 minuti
   KEEP = 300000, // una partita finita resta 5 minuti
@@ -328,7 +329,17 @@ export class BiliardoRoom {
         }
         let changed = true;
         if (action === 'join') {
-          changed = joinMatch(m, user);
+          // il gettone lo scala il server quando entri nella partita (analisi Fable, area 12, M4)
+          // (si paga solo se si entra davvero: partita in attesa, posto libero)
+          const fresh = !m.players.some((p) => p.id === user.player) && m.phase === 'waiting' && m.players.length < m.capacity;
+          if (fresh && !(await chargeGame(this.env, user.player, 'biliardo')))
+            return json({ error: INSERT_COIN, coin: true }, 402);
+          try {
+            changed = joinMatch(m, user);
+          } catch (error) {
+            if (fresh) await chargeGame(this.env, user.player, 'biliardo', true);
+            throw error;
+          }
           // posti pieni: si parte da soli
           if (changed && m.players.length >= m.capacity) startMatch(m, m.owner, now);
         } else if (action === 'leave') changed = leaveMatch(m, user.player);

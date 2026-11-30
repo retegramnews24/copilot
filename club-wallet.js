@@ -67,9 +67,55 @@ export const walletId = player => {
   return /^tg:\d+$/.test(s) ? s.slice(3) : /^\d+$/.test(s) ? s : null;
 };
 
+// Vittorie e record dichiarati dal telefono (analisi Fable, area 12, M1): solo per i giochi che li hanno davvero.
+// - vittoria (win): gara vinta contro l'IA (Ruggine 89, Pong contro il computer) e giochi a premio del Lunapark;
+// - punteggio (score): giochi da soli col record personale, con un tetto (Acquedotto!: livello raggiunto; Lunar
+//   Lander: somma delle 5 missioni, al massimo 1000 l'una).
+// Solo questi giochi lasciano il «biglietto» quando si pagano: le giostre e i giochi che il premio lo prendono dal server
+// (tavoli, biliardo, F1, Golf, Pong online, balilla, flipper, Zona, Moto Trial, Binotto Simulator…) no.
+export const WIN_GAMES = [
+  'ruggine-89',
+  'pong',
+  'luna-tiro',
+  'luna-pesca',
+  'luna-anelli',
+  'luna-pugno',
+  'luna-calcinculo',
+  'luna-autoscontri'
+];
+export const SCORE_CAP = { acquedotto: 100, 'lunar-lander-3d': 5000 };
+const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP)];
+export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
+// Giochi col premio dato dal server (analisi Fable, area 12, M4; scelta del proprietario: il gettone lo scala il
+// server quando la partita comincia). Il gettone messo dal telefono (cabinato, flipper, balilla, gettoniera della
+// Zona, pagina Giochi) lascia un «ingresso» per quel gioco; quando la partita comincia il server consuma l'ingresso
+// (enterGame) oppure, se non c'è, scala lui il gettone; senza nessuno dei due la partita non parte (INSERT COIN).
+// Zona Operativa: alla gettoniera si paga l'entrata, e un gettone vale un premio solo (scelta del proprietario): il
+// premio della squadra che vince consuma l'ingresso, senza ingresso niente premio (gli amici che passano gratis con te
+// giocano, ma non vincono gettoni).
+export const SERVER_GAMES = [
+  'flipper-gp',
+  'flipper-gt',
+  'balilla',
+  'pong',
+  'zona',
+  'f1-on-paper',
+  'golf-with-your-gay-friends',
+  'biliardo'
+];
+const ENTRIES = 3; // ingressi tenuti per gioco
+export const SLOT_GAP = 2000; // slot: al massimo un giro ogni 2 secondi a testa
+export const ENTRY_TTL = 6 * 3600000; // un ingresso vale 6 ore
 const intOr = (v, d, min = 0) => (Number.isInteger(v) && v >= min ? v : d);
+// BTN: 50 solo a chi non ha ancora un portafoglio; un saldo rovinato diventa 0 (prima tornava a 50: analisi Fable, M2)
+function cleanBtn(w) {
+  if (!w) return WALLET_START;
+  if (Number.isInteger(w.btn) && w.btn >= -1) return w.btn;
+  console.warn('portafoglio: saldo BTN non valido, rimesso a 0', w.btn);
+  return 0;
+}
 const clean = w => ({
-  btn: intOr(w?.btn, WALLET_START, -1),
+  btn: cleanBtn(w),
   gettoni: intOr(w?.gettoni, 0),
   refs: Array.isArray(w?.refs) ? w.refs.filter(Number.isFinite).slice(-REFS) : [],
   lega:
@@ -78,6 +124,8 @@ const clean = w => ({
       : null,
   best: w?.best && typeof w.best === 'object' ? { ...w.best } : {},
   tickets: w?.tickets && typeof w.tickets === 'object' ? { ...w.tickets } : {},
+  ticketAt: w?.ticketAt && typeof w.ticketAt === 'object' ? { ...w.ticketAt } : {}, // quando è stato pagato l'ultimo
+  entry: cleanEntries(w?.entry), // ingressi pagati dei giochi premiati dal server
   slot: w?.slot && Array.isArray(w.slot.r) ? { ...w.slot } : null, // l'ultimo giro alla slot
   vassoio: cleanTrays(w?.vassoio)
 });
@@ -87,6 +135,15 @@ const clean = w => ({
 // per te, finché non li prendi (wallet-take); si accumulano e ci restano anche se esci dal circolo. Per giocare o
 // cambiare si usa il saldo: quello che sta nel vassoio va preso prima.
 export const TRAYS = ['coin', 'slot-rossa', 'slot-oro', 'slot-nera'];
+function cleanEntries(v) {
+  const out = {};
+  for (const g of SERVER_GAMES) {
+    const e = v?.[g];
+    if (Number.isInteger(e?.n) && e.n > 0 && Number.isFinite(e.at))
+      out[g] = { n: Math.min(ENTRIES, e.n), at: e.at };
+  }
+  return out;
+}
 function cleanTrays(v) {
   const out = {};
   for (const m of TRAYS) {
@@ -150,16 +207,19 @@ export function walletCost(b) {
       : null;
   if (b?.type === 'wallet-pay') {
     const key = b.m === 'pop' && b.k === 'tutti' ? 'pop-tutti' : b.m;
-    const price = FOOD_PRICE[key];
-    return price ? { btn: price, gettoni: 0 } : null;
+    // solo i nomi propri dell'elenco: 'constructor', 'toString'… non sono prezzi (analisi Fable, M2)
+    const price = typeof key === 'string' && Object.hasOwn(FOOD_PRICE, key) ? FOOD_PRICE[key] : 0;
+    return Number.isInteger(price) && price > 0 ? { btn: price, gettoni: 0 } : null;
   }
   if (b?.type === 'wallet-play')
     return COIN_GAMES.includes(b.game) ? { btn: 0, gettoni: -1, game: b.game } : null;
   if (b?.type === 'wallet-league') return { btn: LEAGUE_PRICE, gettoni: 0, league: true };
-  // record (score) o vittoria (win: gara vinta contro l'IA, per esempio a Ruggine 89)
-  if (b?.type === 'wallet-record' && COIN_GAMES.includes(b.game)) {
-    if (b.win === true) return { btn: 0, gettoni: 0, game: b.game, record: -1, win: true };
-    return Number.isFinite(b.score) && b.score >= 0
+  // vittoria (win) o record (score), solo per i giochi che li hanno (WIN_GAMES, SCORE_CAP)
+  if (b?.type === 'wallet-record') {
+    if (b.win === true)
+      return WIN_GAMES.includes(b.game) ? { btn: 0, gettoni: 0, game: b.game, record: -1, win: true } : null;
+    const cap = typeof b.game === 'string' && Object.hasOwn(SCORE_CAP, b.game) ? SCORE_CAP[b.game] : -1;
+    return Number.isInteger(b.score) && b.score >= 0 && b.score <= cap
       ? { btn: 0, gettoni: 0, game: b.game, record: b.score }
       : null;
   }
@@ -180,6 +240,10 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
   let prize = 0;
   if (cost.slot) {
     if (w.gettoni < cost.bet) return { ...w, ok: false };
+    // freno: un giro ogni 2 secondi a testa (un giro vero dura di più: i rulli si fermano dopo circa 2,5 s). Prima uno
+    // script faceva migliaia di giri al minuto e incassava il 10% in più di tutto (analisi Fable, area 12, M14)
+    if (Number.isFinite(w.slot?.at) && now - w.slot.at < SLOT_GAP && now >= w.slot.at)
+      return { ...w, ok: false };
     const jp = await readJackpot(ctx);
     w.gettoni -= cost.bet;
     jp.resto += cost.bet;
@@ -192,7 +256,7 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     toTray(w, 'slot-' + cost.m, gettoni, btn); // le vincite cadono nel vassoio della slot
     if (win.jackpot) jp.btn = JACKPOT_START;
     await ctx.storage.put(JACKPOT_KEY, jp);
-    w.slot = { ref, m: cost.m, bet: cost.bet, r, gettoni, btn, combo: win.combo, jackpot: jp.btn };
+    w.slot = { ref, m: cost.m, bet: cost.bet, r, gettoni, btn, combo: win.combo, jackpot: jp.btn, at: now };
   } else if (cost.take) {
     // prendi tutto quello che c'è nel vassoio: va nel saldo
     const t = w.vassoio[cost.take];
@@ -209,6 +273,9 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
   } else if (cost.record != null) {
     // un punteggio per partita pagata; il primo fissa il record, poi ogni record battuto vince il premio
     if (!(w.tickets[cost.game] > 0)) return { ...w, ok: false };
+    // una partita vera dura almeno 10 secondi dal gettone
+    if (Number.isFinite(w.ticketAt[cost.game]) && now - w.ticketAt[cost.game] < MIN_PLAY)
+      return { ...w, ok: false };
     w.tickets[cost.game]--;
     const best = w.best[cost.game];
     if (cost.win) prize = PRIZE_GETTONI;
@@ -220,11 +287,22 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
   } else {
     // i BTN contano solo se si spendono: col saldo sotto zero (credito della Lega) si possono ancora giocare i
     // gettoni e cambiarli in BTN, che è il modo di pagare il debito ora che i premi sono gettoni
+    // ogni costo dev'essere un numero intero (un prezzo sbagliato non deve rovinare il saldo)
+    if (!Number.isInteger(cost.btn) || !Number.isInteger(cost.gettoni)) return null;
     if ((cost.btn > 0 && w.btn < cost.btn) || w.gettoni + cost.gettoni < 0) return { ...w, ok: false };
     w.btn -= cost.btn;
     w.gettoni += cost.gettoni;
     if (cost.tray) toTray(w, cost.tray.m, cost.tray.gettoni, cost.tray.btn);
-    if (cost.game) w.tickets[cost.game] = Math.min(TICKETS, (w.tickets[cost.game] || 0) + 1);
+    // il biglietto solo per i giochi con una vittoria o un record dichiarati dal telefono
+    if (cost.game && TICKET_GAMES.includes(cost.game)) {
+      w.tickets[cost.game] = Math.min(TICKETS, (w.tickets[cost.game] || 0) + 1);
+      w.ticketAt[cost.game] = now;
+    }
+    // e l'ingresso per i giochi premiati dal server (lo consuma il server quando la partita comincia)
+    if (cost.game && SERVER_GAMES.includes(cost.game)) {
+      const e = liveEntry(w, cost.game, now);
+      w.entry[cost.game] = { n: Math.min(ENTRIES, (e?.n || 0) + 1), at: now };
+    }
   }
   if (ref != null) w.refs = [...w.refs, ref].slice(-REFS);
   const { taken, ...keep } = w;
@@ -241,23 +319,44 @@ export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now()) 
   return w;
 }
 // i vincitori di un risultato (tavoli, biliardo, F1, golf): il premio a ognuno che non è un bot
-export async function prizeWinners(ctx, winners, now = Date.now()) {
+// perGettone (Zona Operativa): il premio solo a chi ha ancora l'ingresso pagato, che si consuma (un premio per gettone)
+export async function prizeWinners(ctx, winners, now = Date.now(), perGettone = null) {
   const paid = [];
   for (const p of Array.isArray(winners) ? winners : []) {
     const id = walletId(p?.id);
     if (id && !paid.includes(id)) {
+      if (perGettone && !(await enterGame(ctx, id, perGettone, { only: true, now }))) continue;
       await prize(ctx, id, PRIZE_GETTONI, now);
       paid.push(id);
     }
   }
   return paid;
 }
-// dal server: una partita pagata con un gettone (flipper, balilla); false se non ha gettoni
-export async function payGame(ctx, id, game, now = Date.now()) {
-  if (id == null || !COIN_GAMES.includes(game)) return false;
-  const w = await load(ctx, id, now);
-  if (w.gettoni < 1) return false;
-  w.gettoni--;
+// un ingresso ancora valido (pagato nelle ultime 6 ore), o niente
+function liveEntry(w, game, now) {
+  const e = w.entry?.[game];
+  return e && e.n > 0 && now - e.at < ENTRY_TTL ? e : null;
+}
+// dal server, quando una partita comincia (analisi Fable, area 12, M4): consuma l'ingresso pagato col gettone, oppure
+// scala lui un gettone. only: solo l'ingresso, senza scalare (premio della Zona). false = niente ingresso né gettoni
+export async function enterGame(ctx, id, game, { only = false, now = Date.now() } = {}) {
+  if (id == null || !SERVER_GAMES.includes(game)) return false;
+  const w = await load(ctx, id, now),
+    e = liveEntry(w, game, now);
+  if (e) {
+    if (e.n > 1) w.entry[game] = { n: e.n - 1, at: e.at };
+    else delete w.entry[game];
+  } else if (!only && w.gettoni >= 1) w.gettoni--;
+  else return false;
+  await ctx.storage.put(walletKey(id), w);
+  return true;
+}
+// il gettone torna indietro (la partita non è partita dopo averlo scalato: per esempio posti già pieni)
+export async function refundGame(ctx, id, game, now = Date.now()) {
+  if (id == null || !SERVER_GAMES.includes(game)) return false;
+  const w = await load(ctx, id, now),
+    e = liveEntry(w, game, now);
+  w.entry[game] = { n: Math.min(ENTRIES, (e?.n || 0) + 1), at: now };
   await ctx.storage.put(walletKey(id), w);
   return true;
 }

@@ -121,7 +121,8 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   quel gioco (al massimo 5), che serve al premio del record.
 - **Premi dal server** (5 gettoni nel vassoio `coin`, `PRIZE_GETTONI` e `prize` in `club-wallet.js`):
   `/lobby/result` (tavoli, biliardo, F1 on paper!, Golf) dà il premio a ogni vincitore che non è un
-  bot, una volta sola per risultato; il calcio balilla a chi è seduto dalla parte che vince (`balilla-hub.js`); il
+  bot, una volta sola per risultato; il calcio balilla a chi è seduto dalla parte che vince e c'era dall'inizio, cioè
+  seduto prima del primo gol (scelta del proprietario, 30 novembre 2026; `balilla-hub.js`, `markStart`); il
   flipper al record personale battuto (punteggio già controllato dal server, `club-pinball.js`); Number Connect al
   record personale (partita rifatta dal server). Sempre con `/lobby/result`: Pong online (`pong-server.js`,
   `sendResult` a fine partita), Zona Operativa (`zona-server.js`, `finish`), Moto Trial (`moto-trial-server.js`,
@@ -137,6 +138,35 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   della partita pagata): Acquedotto! (livello finito più alto), Lunar Lander 3D (somma dei migliori atterraggi),
   Ruggine 89 (gara vinta), Pong contro il computer (partita vinta). Il primo punteggio fissa il record, poi ogni record
   battuto vince il premio.
+- **Il gettone lo scala il server quando la partita comincia** (analisi Fable, area 12, M4; scelte del proprietario,
+  30 novembre 2026): flipper, calcio balilla, Pong online, F1 on paper!, biliardo, Golf. Il gettone messo dal telefono
+  (cabinato, flipper, balilla, pagina Giochi) lascia un «ingresso» per quel gioco (`SERVER_GAMES`, al massimo 3,
+  valgono 6 ore); quando la partita comincia il server consuma l'ingresso (`enterGame` in `club-wallet.js`) oppure, se
+  non c'è, scala lui un gettone; senza nessuno dei due risponde INSERT COIN e la partita non parte. Dove: flipper
+  all'annuncio di inizio (`pinball-start`, il punteggio di una partita non pagata non vale); balilla quando ci si
+  siede e a ogni «di nuovo» (senza gettoni ci si alza); Pong quando ci si siede, una volta per partita, e la rivincita
+  chiede un gettone nuovo a tutti e due; F1, biliardo e Golf quando si crea la partita (`/lobby/create`) o si entra
+  (`join`), e se poi non si entra il gettone torna (`refundGame`). I giochi lontani dalla Lobby chiedono il gettone
+  con `/lobby/charge` (percorso interno). **Zona Operativa:** si paga l'entrata alla gettoniera e **un gettone vale un
+  premio solo** (scelta del proprietario): il premio della squadra che vince consuma l'ingresso; senza ingresso niente
+  premio (gli amici che passano gratis con te giocano ma non vincono gettoni). **Flipper:** ogni record personale
+  battuto vale il premio, anche di poco (scelta del proprietario: resta com'era).
+- **Altri controlli** (analisi Fable, area 12): slot al massimo un giro ogni 2 secondi a testa (`SLOT_GAP`); il premio
+  di un tavolo parte anche quando il risultato si recupera dopo (solo per i tavoli creati da quando c'è il recupero);
+  chi vince un premio dal server lo vede subito (il saldo nuovo arriva ai suoi collegamenti); Moto Trial: premio solo
+  se almeno due piloti hanno finito metà dei circuiti.
+- **Pagamenti fuori dalla Lobby 3D** (analisi Fable, area 12, M3): nel Lunapark (giostre, giochi a premio, chioschi)
+  e nella pagina Giochi il gettone o il BTN si pagano con una richiesta normale, `/api/pay` (`{type: 'wallet-play',
+  game}` o `{type: 'wallet-pay', m}`, `/lobby/pay` in `lobby-hub.js`), perché il collegamento della Lobby i pagamenti li
+  accetta solo con la 3D aperta. Il parco parte solo quando il server ha detto sì (`lunapark-paid` con la risposta vera,
+  fino a 15 secondi di attesa); così il pagamento lascia anche il biglietto e il premio dei giochi arriva nel vassoio.
+- **Controlli sui premi dichiarati dal telefono** (analisi Fable, area 12, M1 e M2; `club-wallet.js`): la vittoria
+  vale solo per Ruggine 89, Pong contro il computer e i giochi a premio del Lunapark (tiro, pesca, anelli, pugno, coda
+  del calcinculo, autoscontri: `WIN_GAMES`); il punteggio solo per Acquedotto! (al massimo livello 100) e Lunar Lander
+  3D (al massimo 5000), numeri interi (`SCORE_CAP`). Solo questi giochi lasciano il biglietto quando si pagano: giostre
+  e giochi premiati dal server no. Tra il gettone e la vittoria o il record passano almeno 10 secondi (`MIN_PLAY`). Il
+  record arriva solo da `/api/record`, non dal collegamento della Lobby. Il prezzo del cibo si legge solo dai nomi veri
+  dell'elenco; un saldo BTN rovinato diventa 0 (i 50 BTN solo a chi non ha ancora un portafoglio).
 - **Lega Giochi** (`/api/league`, `/lobby/league`): creare un tavolo o sedersi a un tavolo della sala tavoli senza
   Lega risponde 402; l'app chiede «Ti iscrivi?» (1 BTN, rinnovo automatico ogni 7 giorni) e riprova. Il rinnovo
   si fa quando il portafoglio si legge (`renewLeague`). Le prove dei tavoli iscrivono prima i giocatori finti.

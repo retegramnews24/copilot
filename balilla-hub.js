@@ -12,7 +12,8 @@ import {
   tuneField,
   TARGETS
 } from './public/lobby3d/balilla-rules.js';
-import { prize } from './club-wallet.js';
+import { enterGame, prize, walletMessage } from './club-wallet.js';
+import { INSERT_COIN } from './public/coin-games.js';
 
 const TICK = 33; // ms tra un aggiornamento e l'altro (30 al secondo)
 export const IDLE_STOP = 5 * 60000; // tavolo fermo dopo 5 minuti senza comandi
@@ -80,6 +81,7 @@ export class BalillaHub {
       this.viewers.set(ws, { id, slot, local: false, seenAt: Date.now() });
     }
     if (this.field.bar) this.updateBar();
+    this.markStart(); // la partita ricomincia da zero: chi è seduto c'è dall'inizio
   }
   remember(ws, member) {
     try {
@@ -227,7 +229,9 @@ export class BalillaHub {
       this.remember(ws, member);
       if (this.field.bar) this.updateBar();
       else if (occupied.length + 1 === this.mode) this.start();
+      this.markStart();
       this.broadcast(true);
+      this.charge(ws, member);
     } else if (b.action === 'tune' && member.slot >= 0 && this.field.practice) {
       tuneField(this.field, b.values);
       this.broadcast(true);
@@ -274,8 +278,36 @@ export class BalillaHub {
       if (this.field.bar) this.updateBar();
       this.swap = this.field.swap;
       this.start();
+      this.markStart();
       this.broadcast(true);
+      // una partita nuova, un gettone nuovo a testa
+      for (const [peer, m] of [...this.viewers]) if (m.slot >= 0) this.charge(peer, m);
     }
+  }
+  // Chi c'era all'inizio della partita (scelta del proprietario, 30 novembre 2026, analisi Fable area 12): chi è seduto
+  // prima del primo gol. Solo loro prendono il premio: prima lo prendeva anche chi si sedeva all'ultimo gol
+  markStart() {
+    const f = this.field;
+    if (f.practice || f.score.some(n => n > 0) || f.games.some(n => n > 0)) return;
+    const ids = new Set(f.startIds || []);
+    for (const v of this.seated()) if (v.id != null) ids.add(String(v.id));
+    f.startIds = [...ids];
+  }
+  // Il gettone lo scala il server quando ti siedi e a ogni «di nuovo» (consuma quello messo dal telefono; analisi Fable,
+  // area 12, M4). Senza gettoni ti alzi dal tavolo e il telefono riceve INSERT COIN.
+  charge(ws, member) {
+    if (!this.ctx?.storage || typeof this.ctx.blockConcurrencyWhile !== 'function' || member.id == null)
+      return;
+    this.ctx
+      .blockConcurrencyWhile(() => enterGame(this.ctx, member.id, 'balilla'))
+      .then(ok => {
+        if (ok || this.viewers.get(ws) !== member || member.slot < 0) return;
+        this.leave(ws);
+        try {
+          ws.send(JSON.stringify({ type: 'balilla-coin', error: INSERT_COIN }));
+        } catch {}
+      })
+      .catch(() => {});
   }
   // Cambio campo tra una partita e l'altra (2 contro 2): ognuno passa dall'altra parte del tavolo.
   changeSides() {
@@ -341,18 +373,25 @@ export class BalillaHub {
     const f = this.field,
       team = f.games.findIndex(g => g > f.bestOf / 2);
     if (team < 0 || !this.ctx?.storage || typeof this.ctx.blockConcurrencyWhile !== 'function') return;
-    const ids = new Set();
+    const ids = new Map();
     for (const [ws, m] of this.viewers)
       if (m.slot >= 0 && m.slot >> 1 === team) {
         try {
           const id = ws.deserializeAttachment?.()?.user?.id;
-          if (id != null) ids.add(String(id));
+          // solo chi era seduto dall'inizio della partita (markStart)
+          if (id != null && (f.startIds || []).includes(String(id))) ids.set(String(id), ws);
         } catch {}
       }
     if (ids.size)
       this.ctx
         .blockConcurrencyWhile(async () => {
-          for (const id of ids) await prize(this.ctx, id);
+          for (const [id, ws] of ids) {
+            const w = await prize(this.ctx, id);
+            // il vincitore lo sa subito (la Lobby 3D mostra il premio), analisi Fable, area 12, M14
+            try {
+              if (w) ws.send(JSON.stringify(walletMessage(w)));
+            } catch {}
+          }
         })
         .catch(() => {});
   }

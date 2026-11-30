@@ -1,7 +1,7 @@
 import { changeStool, holdsStool, STOOL_GRACE } from './club-stools.js';
 import { heldDrink, heldSnack, machineOrders, machineUse } from './club-machines.js';
 import { recordPinball, startPinball, removePinball } from './club-pinball.js';
-import { readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
+import { enterGame, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
 import { BalillaHub } from './balilla-hub.js';
 import { SimulatorLeague } from './simulator/server.js';
 import { memberAccess, telegramAccessTag } from './auth.js';
@@ -55,6 +55,11 @@ import { handleRequest } from './api.js';
 import { BackupHub, exportStorage, importStorage, encode, decode } from './backup.js';
 import { makeRoomFor } from './socket-limits.js';
 import { MSG } from './public/messages.js';
+
+// Lunapark (analisi Fable, area 12, M10): le ore nella posa (partenze, tiro, pugno, chioschi, macchinine libere)
+// valgono solo vicino ad adesso, da 10 minuti fa a tra un minuto; e ogni giostra ha i suoi posti: [cabine, posti]
+const nearNow = v => Number.isInteger(v) && v > Date.now() - 600000 && v < Date.now() + 60000;
+const RIDE_LIMITS = { ruota: [16, 8], calcinculo: [1, 24], montagne: [1, 8], autoscontri: [8, 1] };
 
 export default {
   fetch: handleRequest,
@@ -754,8 +759,16 @@ export class Room extends DurableObject {
       return;
     }
     try {
-      if (typeof message !== 'string' || message.length > 512) return;
+      // la presenza può essere lunga fino a 2.048 caratteri (i campi della posa si controllano uno per uno), il resto
+      // 512; un messaggio troppo lungo dice almeno «ti ho sentito», così non sparisci dall'elenco (analisi Fable, M5)
+      if (typeof message !== 'string') return;
+      if (message.length > 2048) {
+        a.seen = Date.now();
+        ws.serializeAttachment(a);
+        return;
+      }
       const b = JSON.parse(message);
+      if (message.length > 512 && b?.type !== 'presence') return;
       if (b.type === 'balilla' && a.inClub && !a.closed) return this.balilla.message(ws, memberId, b);
       // Radio del bancone e volume dei tavoli valgono per tutto il club: al massimo un cambio ogni 4 secondi a testa,
       // così nessuno li tiene "occupati" cambiandoli di continuo.
@@ -779,6 +792,24 @@ export class Room extends DurableObject {
         await this.lobbyHub.lobbyBroadcast();
         return;
       }
+      // Porta segreta della sala sicurezza (security-room.js): uno stato solo, sul server, come la radio (analisi Fable,
+      // area 12, M8). La apre o la chiude l'admin (segreto SECURITY_ADMIN_ID) o chi è dentro la stanza (ultima posa);
+      // al massimo un cambio al secondo a testa
+      if (b.type === 'secret-door' && typeof b.open === 'boolean' && a.inClub && !a.closed) {
+        const p = a.clubPose,
+          inside =
+            p && Number.isFinite(p.x) && Number.isFinite(p.z) && p.z > 6.15 && p.x > -19.05 && p.x < -10.4,
+          admin =
+            !!this.env.SECURITY_ADMIN_ID && String(this.env.SECURITY_ADMIN_ID).trim() === String(a.user?.id);
+        const now = Date.now();
+        if ((!admin && !inside) || now - (a.doorAt || 0) < 1000)
+          return ws.send(JSON.stringify(await this.lobbyHub.lobbyPayload()));
+        a.doorAt = now;
+        ws.serializeAttachment(a);
+        await this.ctx.storage.put('secretDoor', b.open);
+        await this.lobbyHub.lobbyBroadcast();
+        return;
+      }
       // flipper della Lobby 3D: la partita si annuncia all'inizio, poi il punteggio di fine partita entra nella
       // classifica (top 10 con il nome) se è possibile per il tempo giocato
       // (l'inizio si salva per persona, non nel collegamento: vedi club-pinball.js)
@@ -786,10 +817,20 @@ export class Room extends DurableObject {
       // (public/lobby-link.js): si conferma anche quando il punteggio non entra, così non lo rimanda per sempre.
       const ack = () => Number.isInteger(b.ref) && ws.send(JSON.stringify({ type: 'ack', ref: b.ref }));
       if (b.type === 'pinball-start' && a.inClub && !a.closed) {
+        const table = b.table === 'gt' ? 'gt' : 'gp';
+        let paid = true;
+        // il gettone lo scala il server all'inizio della partita (consuma quello messo dal telefono, analisi Fable M4)
         await this.ctx.blockConcurrencyWhile(() =>
-          startPinball(this.ctx, a, b.table === 'gt' ? 'gt' : 'gp', Number.isInteger(b.ref) ? b.ref : null)
+          startPinball(
+            this.ctx,
+            a,
+            table,
+            Number.isInteger(b.ref) ? b.ref : null,
+            async () => (paid = await enterGame(this.ctx, a.user?.id, 'flipper-' + table))
+          )
         );
         ack();
+        if (!paid) ws.send(JSON.stringify(walletMessage(await readWallet(this.ctx, a), { coin: 'flipper' })));
         return;
       }
       if (b.type === 'pinball-score' && a.inClub && !a.closed) {
@@ -827,7 +868,7 @@ export class Room extends DurableObject {
           'wallet-pay',
           'wallet-play',
           'wallet-league',
-          'wallet-record',
+          // il record non passa da qui: solo da /api/record (analisi Fable, area 12, M1)
           'wallet-slot',
           'wallet-take'
         ].includes(b.type) &&
@@ -933,9 +974,7 @@ export class Room extends DurableObject {
                     // chioschi del cibo: al banco (e quando è pronto) o il cibo in mano coi morsi rimasti
                     ...(typeof pose.banco === 'string' &&
                     /^[a-z]{1,16}$/.test(pose.banco) &&
-                    Number.isInteger(pose.pronto) &&
-                    pose.pronto > 0 &&
-                    pose.pronto < 1e14
+                    nearNow(pose.pronto)
                       ? { banco: pose.banco, pronto: pose.pronto }
                       : {}),
                     ...(typeof pose.cibo === 'string' && /^[a-z]{1,16}$/.test(pose.cibo)
@@ -948,12 +987,8 @@ export class Room extends DurableObject {
                         }
                       : {}),
                     // pugno forte: quando è sceso il pallone, quando è partito il colpo e la velocità del pugno
-                    ...(Number.isInteger(pose.pgs) && pose.pgs > 0 && pose.pgs < 1e14
-                      ? { pgs: pose.pgs }
-                      : {}),
-                    ...(Number.isInteger(pose.pgc) && pose.pgc > 0 && pose.pgc < 1e14
-                      ? { pgc: pose.pgc }
-                      : {}),
+                    ...(nearNow(pose.pgs) ? { pgs: pose.pgs } : {}),
+                    ...(nearNow(pose.pgc) ? { pgc: pose.pgc } : {}),
                     ...(Number.isFinite(pose.pgv) && pose.pgv > 0 && pose.pgv < 20
                       ? { pgv: Math.round(pose.pgv * 100) / 100 }
                       : {}),
@@ -967,7 +1002,13 @@ export class Room extends DurableObject {
                     ...(typeof pose.ride === 'string' && /^[a-z]{1,16}$/.test(pose.ride)
                       ? {
                           ride: pose.ride,
-                          cab: Number.isInteger(pose.cab) && pose.cab >= -1 && pose.cab < 64 ? pose.cab : -1,
+                          // posti veri di ogni giostra (un numero che non c'è dava errore agli altri, M10)
+                          cab:
+                            Number.isInteger(pose.cab) &&
+                            pose.cab >= -1 &&
+                            pose.cab < (RIDE_LIMITS[pose.ride]?.[0] ?? 64)
+                              ? pose.cab
+                              : -1,
                           cx: Number.isFinite(pose.cx)
                             ? Math.round(Math.max(-5, Math.min(5, pose.cx)) * 50) / 50
                             : 0,
@@ -975,7 +1016,11 @@ export class Room extends DurableObject {
                             ? Math.round(Math.max(-5, Math.min(5, pose.cz)) * 50) / 50
                             : 0,
                           seat:
-                            Number.isInteger(pose.seat) && pose.seat >= -1 && pose.seat < 32 ? pose.seat : -1,
+                            Number.isInteger(pose.seat) &&
+                            pose.seat >= -1 &&
+                            pose.seat < (RIDE_LIMITS[pose.ride]?.[1] ?? 32)
+                              ? pose.seat
+                              : -1,
                           // calcinculo: spinte date (contatore sp, al seggiolino spT) e la coda presa nel giro cd
                           ...(Number.isInteger(pose.sp) && pose.sp > 0 ? { sp: pose.sp % 1e9 } : {}),
                           ...(Number.isInteger(pose.spT) && pose.spT >= 0 && pose.spT < 32
@@ -996,6 +1041,7 @@ export class Room extends DurableObject {
                             : {}),
                           // macchinine libere spinte negli urti, calcolate da chi le ha toccate per ultimo:
                           // [numero, x, z, direzione, vx, vz, giro, ora in cui le ha prese]
+                          // (dentro la pista, velocità fino a 10 m/s, l'ora vicina a adesso: M10)
                           ...(Array.isArray(pose.lib) &&
                           pose.lib.length <= 8 &&
                           pose.lib.every(
@@ -1005,14 +1051,18 @@ export class Room extends DurableObject {
                               Number.isInteger(e[0]) &&
                               e[0] >= 0 &&
                               e[0] < 8 &&
-                              e.every(v => Number.isFinite(v) && Math.abs(v) < 1e14)
+                              e.every(v => Number.isFinite(v)) &&
+                              Math.abs(e[1] + 36) <= 22 &&
+                              Math.abs(e[2] - 30) <= 14 &&
+                              Math.abs(e[4]) <= 10 &&
+                              Math.abs(e[5]) <= 10 &&
+                              Math.abs(e[6]) <= 20 &&
+                              nearNow(Math.round(e[7]))
                           )
                             ? { lib: pose.lib.map(e => e.map(v => Math.round(v * 100) / 100)) }
                             : {}),
                           // tiro a segno: partita (ora d'inizio), tappi sparati e mira dell'ultimo [yaw, pitch]
-                          ...(Number.isInteger(pose.tg) && pose.tg > 0 && pose.tg < 1e14
-                            ? { tg: pose.tg }
-                            : {}),
+                          ...(nearNow(pose.tg) ? { tg: pose.tg } : {}),
                           ...(Number.isInteger(pose.ts) && pose.ts >= 0 && pose.ts < 100
                             ? { ts: pose.ts }
                             : {}),
@@ -1022,9 +1072,7 @@ export class Room extends DurableObject {
                             ? { ta: pose.ta.map(v => Math.round(v * 1000) / 1000) }
                             : {}),
                           // montagne russe: l'ora della partenza del treno (ms), la più vecchia vince
-                          ...(Number.isInteger(pose.dep) && pose.dep > 0 && pose.dep < 1e14
-                            ? { dep: pose.dep }
-                            : {})
+                          ...(nearNow(pose.dep) ? { dep: pose.dep } : {})
                         }
                       : {})
                   }
@@ -1049,12 +1097,6 @@ export class Room extends DurableObject {
                 : {}),
               ...((pose.station === 'walk' || pose.station === 'seat') && heldDrink(pose.drink)
                 ? { drink: heldDrink(pose.drink) }
-                : {}),
-              // porta segreta della sala sicurezza: contatore dei cambi × 2 + 1 se aperta (security-room.js)
-              ...((pose.station === 'walk' || pose.station === 'seat') &&
-              Number.isInteger(pose.sd) &&
-              pose.sd > 0
-                ? { sd: pose.sd % 1e9 }
                 : {}),
               // ordini lasciati alle macchinette (finiscono di preparare, chiunque può ritirare)
               ...((pose.station === 'walk' || pose.station === 'seat') && machineOrders(pose.orders)
@@ -1082,6 +1124,9 @@ export class Room extends DurableObject {
                     ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
                     // gettone messo nella gettoniera della Zona (contatore, c'è finché la porta è aperta per lui)
                     ...(Number.isInteger(pose.zc) && pose.zc > 0 ? { zc: pose.zc % 1e9 } : {}),
+                    // pulsante della porta del Lunapark premuto (contatore, per 8 s): gli amici vedono la porta aprirsi
+                    // (prima non passava: analisi Fable, area 12, M12)
+                    ...(Number.isInteger(pose.lb) && pose.lb > 0 ? { lb: pose.lb % 1e9 } : {}),
                     ...(pose.hit &&
                     typeof pose.hit.id === 'string' &&
                     /^[\w:-]{1,64}$/.test(pose.hit.id) &&

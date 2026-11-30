@@ -5,6 +5,7 @@
 // Ogni chiosco: davanti verso +z del modello (in Blender -Y), cliente a 0,9 m dal banco. In Blender (x, y, z) diventa
 // (x, z, -y) nel chiosco.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 // morsi e sorsi con gli stessi suoni delle macchinette della Lobby (richiesta del proprietario)
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
 
@@ -577,7 +578,7 @@ export function makeChioschi({ park, buy, notice, audio, soundOk }) {
       c.prep.group.quaternion.copy(c.o.getWorldQuaternion(q));
       park.parent?.add(c.prep.group);
     }
-    const left = (pronto - Date.now()) / 1000;
+    const left = (pronto - serverNow()) / 1000;
     k.prepara(c.prep, THREE.MathUtils.clamp(1 - left / k.prep, 0, 1), t);
     c.prep.group.visible = true;
   }
@@ -612,7 +613,7 @@ export function makeChioschi({ park, buy, notice, audio, soundOk }) {
         s.stato = 'prepara';
         s.banco = c.id;
         s.gusto = c.k.gusti?.() || '';
-        s.pronto = Date.now() + c.k.prep * 1000;
+        s.pronto = serverNow() + c.k.prep * 1000;
         ronzio(c.vasca, c.k.prep, c.k.sfrigolio);
       }
     };
@@ -645,7 +646,7 @@ export function makeChioschi({ park, buy, notice, audio, soundOk }) {
         if (mine(c)) {
           const m = byId.get(s.banco);
           if (s.stato === 'prepara')
-            return { label: m.k.name + ' in preparazione… ' + Math.max(0, Math.ceil((s.pronto - Date.now()) / 1000)) + ' s', act: null };
+            return { label: m.k.name + ' in preparazione… ' + Math.max(0, Math.ceil((s.pronto - serverNow()) / 1000)) + ' s', act: null };
           if (s.stato === 'pronto') return { label: 'Prendi · ' + m.k.name, act: () => prendi(m) };
         }
         const other = busyBy(c, peers);
@@ -702,7 +703,7 @@ export function makeChioschi({ park, buy, notice, audio, soundOk }) {
     update(t, dt, pos, peers, me) {
       s.me = me;
       s.t = t;
-      const now = Date.now();
+      const now = serverNow();
       // il mio: pronto quando è finito; se sono vicino al banco passa in mano da solo
       if (s.stato === 'prepara' && now >= s.pronto) {
         const c = byId.get(s.banco);

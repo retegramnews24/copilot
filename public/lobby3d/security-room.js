@@ -3,7 +3,8 @@
 // e lo zoccolo come il resto della parete. Solo l'admin (il server lo dice nella sessione: `security`, dal segreto
 // SECURITY_ADMIN_ID del Worker) vede il tasto «Apri porta segreta». La lastra arretra dentro la stanza e scorre di
 // lato; gli altri la vedono aprirsi e possono entrare (scelta del proprietario). Da dentro chiunque la chiude o la
-// riapre. Gli altri lo sanno dalla posa (`sd`: contatore dei cambi × 2 + 1 se aperta, `worker.js`).
+// riapre. Lo stato è uno solo, sul server (messaggio `secret-door`, `secretDoor` nell'elenco della Lobby, `worker.js`):
+// lo cambia l'admin o chi è dentro la stanza (analisi Fable, area 12, M8).
 // Per ora la stanza è vuota (scelta del proprietario): solo muri, pavimento, soffitto, luci e porta.
 import * as THREE from 'three';
 
@@ -35,7 +36,7 @@ export function wallUV(geo, cx, f0, f1) {
 // finish: materiale del muro della sala giochi; trim: neon, zoccolo e cornice della sala giochi (TRIM.arcade)
 export function buildSecurityRoom({ scene, box, solid, colliders, wallMeshes, H, finish, wallSide, trim }) {
   const { x, door, x0, x1, z0, z1 } = SEC;
-  const state = { open: 0, target: false, mine: 0 };
+  const state = { open: 0, target: false };
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
   const inner = new THREE.MeshStandardMaterial({ color: '#15181f', roughness: 0.9 });
@@ -98,23 +99,11 @@ export function buildSecurityRoom({ scene, box, solid, colliders, wallMeshes, H,
   solid(x + door, x + 3 * door + 0.1, z0, z0 + 0.45);
 
   return {
-    // l'admin (o chi è dentro) apre o chiude: il cambio va nella posa
-    toggle() {
-      state.target = !state.target;
-      state.mine++;
+    // aperta o chiusa: lo stato vero lo tiene il server (secretDoor nell'elenco della Lobby, uguale per tutti)
+    setOpen(open) {
+      state.target = !!open;
     },
     isOpen: () => state.target,
-    // la posa: il mio ultimo cambio (contatore e aperta/chiusa)
-    pose: () => (state.mine ? state.mine * 2 + (state.target ? 1 : 0) : 0),
-    // un amico ha cambiato la porta: vince l'ultimo cambio visto; chi arriva dopo la vede aperta se lo è
-    peer(sd, first) {
-      if (!sd) return;
-      if (first) {
-        if (sd & 1) state.target = true;
-        return;
-      }
-      state.target = !!(sd & 1);
-    },
     update(dt) {
       state.open = THREE.MathUtils.clamp(state.open + (state.target ? dt * 0.8 : -dt * 0.8), 0, 1);
       // prima arretra dentro la stanza, poi scorre verso est contro il muro

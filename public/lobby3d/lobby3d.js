@@ -32,12 +32,12 @@ import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=6d7
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=9f2b0aba6a';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=84a976be52';
-import { createSlots } from './slot.js?v=2c8864fda6';
+import { createSlots } from './slot.js?v=205922c3b1';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from './coin-slot.js?v=bfa041cf8b';
-import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=a349e3ee38';
+import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=663a859e8b';
 
 const H = 3.4; // altezza delle stanze
 // sala cinema più lunga e più alta delle altre: parete dello schermo a z 20,55, tetto a 5,5 m. Si entra in piano
@@ -2047,7 +2047,9 @@ function buildLobby3D(app, life) {
   function lunaDoorOpen(){
     const people=[pos,...[...peers.values()].filter(c=>c.root.visible).map(c=>c.root.position)];
     const by=p=>Math.abs(p.x-LUNA.x)<LUNA.door+.3;
-    if(people.some(p=>by(p)&&p.z>-7&&p.z<-5.4))lunaUntil=Math.max(lunaUntil,t+1.5); // qualcuno sulla soglia
+    // qualcuno sulla soglia la tiene aperta, ma solo se è già aperta: da fuori si apre col pulsante (scelta del
+    // proprietario, analisi Fable, area 12, M12: prima si apriva da sola a chi arrivava a 60 cm dai vetri)
+    if(t<lunaUntil&&people.some(p=>by(p)&&p.z>-7&&p.z<-5.4))lunaUntil=Math.max(lunaUntil,t+1.5);
     const inside=people.some(p=>inLuna(p.x,p.z)&&p.z>-8.4);
     return inside||t<lunaUntil;
   }
@@ -2103,6 +2105,7 @@ function buildLobby3D(app, life) {
   // chiunque la chiude o la riapre (sd nella posa).
   const secRoom=buildSecurityRoom({scene,box,solid,colliders,wallMeshes,H,finish:arcadeFinish,wallSide,trim:TRIM.arcade});
   const isAdmin=()=>app.me?.()?.security===true;
+  let secServer=null; // l'ultimo stato della porta segreta arrivato dal server
   spots.push({x:SEC.x,z:SEC.wall-.35,hx:SEC.door,hz:.05,pad:.6,label:'Porta segreta',secretDoor:'fuori',adminOnly:true,act:()=>{}});
   spots.push({x:SEC.x-SEC.door-.35,z:SEC.z0+.2,hx:.1,hz:.05,pad:.7,label:'Porta segreta',secretDoor:'dentro',act:()=>{}});
   // pannelli di boiserie veri: tutti in un oggetto a istanze (uno da disegnare), ognuno alla misura del suo riquadro e
@@ -2191,11 +2194,11 @@ function buildLobby3D(app, life) {
       let look=cam.yaw-Math.PI;look=Math.atan2(Math.sin(look),Math.cos(look));
       const yaw=seating.seat?seating.yaw:Math.PI;
       look=cam.yaw-yaw;look=Math.atan2(Math.sin(look),Math.cos(look));
-      return {station:'seat',x:r(pos.x),z:r(pos.z),y:Math.round((cinemaFloor(pos.x,pos.z)+(stools[seating.stool]?.y??0))*1000)/1000,yaw:r(yaw),look:r(look),pitch:r(cam.pitch),...(secRoom.pose()?{sd:secRoom.pose()}:{}),...heldPose()};
+      return {station:'seat',x:r(pos.x),z:r(pos.z),y:Math.round((cinemaFloor(pos.x,pos.z)+(stools[seating.stool]?.y??0))*1000)/1000,yaw:r(yaw),look:r(look),pitch:r(cam.pitch),...heldPose()};
     }
     // in giro per il club: posizione e direzione (arrotondate), così gli altri ti vedono camminare
     const r=v=>Math.round(v*20)/20;
-    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(secRoom.pose()?{sd:secRoom.pose()}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
+    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
@@ -2364,8 +2367,6 @@ function buildLobby3D(app, life) {
         // pulsante della porta del Lunapark premuto da un amico: la porta si apre anche qui
         if(cp.lb&&cp.lb!==c.lunaSeen){lunaPress=t;lunaUntil=Math.max(lunaUntil,t+8)}
         c.lunaSeen=cp.lb||0;
-        // porta segreta aperta o chiusa da un amico (vince l'ultimo cambio; chi arriva dopo la vede aperta se lo è)
-        if((cp.sd||0)!==(c.secretSeen??-1)){secRoom.peer(cp.sd||0,c.secretSeen===undefined);c.secretSeen=cp.sd||0}
         if((cp.jump||0)!==c.seenJump){c.seenJump=cp.jump||0;if(!c.jumping)c.jumping={prep:.12,h:0,v:0};c.landBend=.28}
         if((cp.punch||0)!==c.seenPunch){c.seenPunch=cp.punch||0;(c.fx||(c.fx={crouch:0,guard:0,punch:9,starsUntil:0})).punch=0}
         if(cp.hit&&cp.hit.n!==c.seenHit){c.seenHit=cp.hit.n;struck(String(cp.hit.id),!!cp.hit.blocked,c)}
@@ -2704,9 +2705,15 @@ function buildLobby3D(app, life) {
     // Zona operativa: porta, neon e il nero che sale verso il fondo; in fondo la Lobby si spegne (app.enterZone)
     const zoneDepth=corridor.update(pos,dt,t,zoneDoorOpen());
     if(coinSlot&&pos.x< -7)coinSlot.update(t,zoneUnlocked(),reducedMotion);
-    if(zoneDepth<.3)zoneArmed=true; // tornando dal gioco si parte già in fondo: si riparte solo dopo essere tornati indietro
+    // tornando dal gioco si parte già in fondo al corridoio: si rientra solo dopo essere usciti dalla porta nella sala
+    // giochi, così serve di nuovo il gettone (scelta del proprietario, analisi Fable, area 12, M6)
+    if(!inZone(pos.x,pos.z))zoneArmed=true;
     // Lunapark: porta a vetri, vialetto e il nero che sale verso il fondo, come nella Zona
     const lunaDepth=lunaDoor.update(pos,dt,t,lunaDoorOpen(),lunaPress,reducedMotion);
+    // porta segreta: lo stato vero è sul server (secretDoor nell'elenco della Lobby, analisi Fable, area 12, M8)
+    // (n: un numero nuovo a ogni elenco arrivato, così anche un cambio rifiutato rimette la porta com'è davvero)
+    const doorState=app.secretDoor?.();
+    if(doorState&&doorState.n!==secServer){secServer=doorState.n;secRoom.setOpen(doorState.open)}
     secRoom.update(dt);
     if(lunaDepth<.3)lunaArmed=true;
     const fadeDepth=inLuna(pos.x,pos.z)?(lunaArmed?lunaDepth:0):(zoneArmed?zoneDepth:0);
@@ -2990,7 +2997,8 @@ function buildLobby3D(app, life) {
     if(carrying!==null||requested)return;
     if(s.coinSlot){zoneCoin();return}
     if(s.lunaButton){lunaButton();return}
-    if(s.secretDoor){if(s.secretDoor==='dentro'||isAdmin()){secRoom.toggle();zoneSound('button')}return}
+    // la porta segreta si cambia sul server (la vedono tutti uguale); qui si muove subito, poi arriva lo stato vero
+    if(s.secretDoor){if(s.secretDoor==='dentro'||isAdmin()){const open=!secRoom.isOpen();secRoom.setOpen(open);app.secretDoorSend?.(open);zoneSound('button')}return}
     if(s.stool!=null&&!approved){if(!seating)stoolRequest(s.stool,'sit');return}
     if(document.pointerLockElement&&!s?.balilla&&!s?.seat&&!s?.sit)document.exitPointerLock?.();
     if(seating||playing())return;

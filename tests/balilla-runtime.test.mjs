@@ -43,6 +43,16 @@ const phones = [];
 
 // un telefono finto: entra nel club della Lobby 3D e tiene gli ultimi messaggi del balilla
 async function phone(id) {
+  // il gettone lo scala il server quando ci si siede (analisi Fable, area 12, M4): 10 BTN cambiati in 50 gettoni
+  for (const b of [
+    { type: 'wallet-change', btn: 10, ref: 1 },
+    { type: 'wallet-take', m: 'coin', ref: 2 }
+  ])
+    await mf.dispatchFetch('https://unit.test/api/pay', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token(id), 'Content-Type': 'application/json' },
+      body: JSON.stringify(b)
+    });
   const res = await mf.dispatchFetch('https://unit.test/api/lobby/ws', {
     headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': 'checkmate,' + token(id) }
   });

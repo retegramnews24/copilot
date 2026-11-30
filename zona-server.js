@@ -38,6 +38,7 @@ export const ZONA = {
   perTeam: 4, // 4 contro 4, al massimo 8 in tutto
   match: 300_000, // 5 minuti
   results: 10_000, // classifica a fine partita, poi se ne comincia un'altra
+  noSwitch: 60_000, // nell'ultimo minuto non si cambia squadra
   respawn: 3_000,
   weaponBack: 20_000,
   medBack: 30_000,
@@ -353,7 +354,9 @@ export class ZonaRoom {
     this.results = { rows, score, winner };
     this.event({ e: 'fine', r: this.results });
     // premio: 5 gettoni a ogni persona della squadra che vince, i bot no; in pareggio niente (docs/gettoni.md)
-    const winners = winner ? rows.filter(r => r.team === winner && !r.bot).map(({ id, name }) => ({ id, name })) : [];
+    const winners = winner
+      ? rows.filter(r => r.team === winner && !r.bot).map(({ id, name }) => ({ id, name }))
+      : [];
     if (winners.length) this.sendResult({ key: 'zona:' + now, game: 'zona', mode: 'people', winners });
   }
 
@@ -541,8 +544,12 @@ export class ZonaRoom {
   }
 
   // scelta della squadra (all'inizio, e si può cambiare): si rinasce alla nuova partenza, senza contare un'eliminazione
+  // Nell'ultimo minuto di partita non si cambia squadra (scelta del proprietario, analisi Fable, area 12, M6: si passava
+  // alla squadra in vantaggio per prendersi il premio); la prima scelta dopo l'entrata vale sempre
   changeTeam(p, want) {
     if (!['blu', 'rossa', 'auto'].includes(want)) return;
+    if (p.picked && this.phase === 'partita' && this.endsAt - this.now() < ZONA.noSwitch) return;
+    p.picked = true;
     const a = p.socket.deserializeAttachment();
     p.socket.serializeAttachment({ ...a, team: want === 'auto' ? null : want });
     const team = want === 'auto' ? p.team : this.pickTeam(want, p);

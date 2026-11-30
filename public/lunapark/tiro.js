@@ -11,6 +11,7 @@
 // Misure dal modello (in Blender (x, y, z) → nella bancarella (x, z, -y)): scaffale a 1,325 m, lattine a z -2,2,
 // bersagli a z -2,34 e alti 2 m, fucili sul banco a x ±0,6.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 
 const R = 0.035; // raggio della lattina
 const H = 0.12; // altezza
@@ -635,7 +636,7 @@ export function makeTiro({ park, pay, win, notice, audio, soundOk }) {
     s.rifle = r;
     s.tappi = SHOTS;
     s.ts = 0;
-    s.tg = Date.now();
+    s.tg = serverNow();
     s.punti = 0;
     s.camSet = false;
     reset(r);

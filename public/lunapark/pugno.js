@@ -10,6 +10,7 @@
 // Misure dal modello (in Blender (x, y, z) → nella macchina (x, z, -y)): perno del braccio a (0, 2,12, 1,17), a riposo
 // ripiegato su (+90°), pronto a 0°; pedana davanti da z 1,25 a 1,95; display a LED alto 1,33…1,61 m.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 
 const L = 0.5; // dal perno al centro del pallone
 const MB = 1.2; // pallone
@@ -164,7 +165,7 @@ export function makePugno({ park, pay, win, notice, audio, soundOk, punchAnim })
     s.t0 = now;
     s.th = rest;
     s.w = 0;
-    s.pgs = Date.now();
+    s.pgs = serverNow();
     s.pgc = 0;
     s.agganciato = false;
     play('motore');
@@ -201,7 +202,7 @@ export function makePugno({ park, pay, win, notice, audio, soundOk, punchAnim })
             s.pv = 4 + 8.5 * s.power;
             s.phase = 'volo';
             s.tiri--;
-            s.pgc = Date.now();
+            s.pgc = serverNow();
             punchAnim?.();
             setTimeout(() => hit(s.pv), 200); // il colpo arriva quando il braccio cala
           }
@@ -236,7 +237,7 @@ export function makePugno({ park, pay, win, notice, audio, soundOk, punchAnim })
             s.th = rest;
             s.w = 0;
           }
-          const since = (Date.now() - g.pgs) / 1000;
+          const since = (serverNow() - g.pgs) / 1000;
           if (!g.pgc) s.th = rest * (1 - THREE.MathUtils.smoothstep(since, 0, 1.5));
           else if (s.peerHit !== g.pgc) {
             s.peerHit = g.pgc;

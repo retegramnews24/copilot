@@ -1,7 +1,8 @@
 import { coursesFor } from './public/golf/courses.js';
 import { makeMatch, joinMatch, startMatch, takeShot, advanceMatch, CAPACITY } from './public/golf/match.js';
-import { internalHeaders, failure, userOf, lobbyHub, json } from './worker-shared.js';
+import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from './worker-shared.js';
 import { MSG } from './public/messages.js';
+import { INSERT_COIN } from './public/coin-games.js';
 const WAIT=900000, KEEP=300000;
 
 export class GolfRoom {
@@ -61,7 +62,13 @@ export class GolfRoom {
           await this.remove(match);
           return json({ok:true});
         }
-        if(action==='join')joinMatch(match,user,raw ? JSON.parse(raw)?.appearance : null);
+        if(action==='join'){
+          // il gettone lo scala il server quando entri nella partita (analisi Fable, area 12, M4)
+          const fresh=!match.players.some(p=>p.id===user.player);
+          if(fresh&&!(await chargeGame(this.env,user.player,'golf-with-your-gay-friends')))return json({error:INSERT_COIN,coin:true},402);
+          try{joinMatch(match,user,raw ? JSON.parse(raw)?.appearance : null);}
+          catch(error){if(fresh)await chargeGame(this.env,user.player,'golf-with-your-gay-friends',true);throw error;}
+        }
         else if(action==='start')startMatch(match,user.player,now,2,raw ? JSON.parse(raw)?.campaign : undefined);
         else if(action==='shot')takeShot(match,user.player,JSON.parse(raw),now);
         else return json({error:MSG.unknownAction},404);

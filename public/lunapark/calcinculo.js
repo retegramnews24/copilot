@@ -10,6 +10,7 @@
 // l'ingresso a x -23,8 (cancelletti a z -10,98 e -13,02), gettoniera a z -10,75; seggiolini col gancio in alto
 // (origine) e la seduta 8,45 m sotto; coda appesa in punta al braccio del palo, il pon pon 2,7 m sotto.
 import * as THREE from 'three';
+import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 
@@ -20,7 +21,7 @@ const GATE = { x: -23.8, z: -12 };
 const SEAT_Y = -8.45; // seduta sotto il gancio
 const HAND = new THREE.Vector3(0, -7.75, 0.3); // dove arriva la mano, in coordinate del seggiolino
 
-export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk }) {
+export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk, myId }) {
   if (!chairs) return null;
   // suoni (in fondo al file): sorgenti create al primo suono, l'angolo di prima per la velocità, giro in corso
   let snd = null;
@@ -47,7 +48,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk 
   const WAIT = 15;
   const run = { dep: 0 };
   function giro(peers) {
-    const now = Date.now();
+    const now = serverNow();
     const list = s.phase === 'seduto' && s.dep ? [s.dep] : [];
     for (const c of peers.values())
       if (c.goal?.ride === 'calcinculo' && c.goal.seat >= 0 && Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
@@ -98,7 +99,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk 
     let bd = 0.7;
     for (const c of peers.values()) {
       const g = c.goal;
-      if (g?.ride !== 'calcinculo' || !(g.seat >= 0) || g.seat === s.seat) continue;
+      if (g?.ride !== 'calcinculo' || !(g.seat >= 0) || g.seat === s.seat || !chairs.seats[g.seat]) continue;
       let d = chairs.seats[g.seat].angle - me.angle;
       d = ((d % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       if (d > 0 && d < bd) {
@@ -144,7 +145,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk 
     action(pos, peers) {
       const running = chairs.running();
       if (s.phase === 'seduto') {
-        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.max(0, Math.ceil((run.dep - Date.now()) / 1000)) + ' s', act: null };
+        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.max(0, Math.ceil((run.dep - serverNow()) / 1000)) + ' s', act: null };
         const hand = seatWorld(s.seat, HAND);
         const free = s.codaTaken !== cycleNo();
         if (free && hand.distanceTo(pompon) < 4) return { label: 'Afferra la coda!', act: () => (s.grabUntil = performance.now() + 500) };
@@ -178,7 +179,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk 
               s.phase = 'seduto';
               s.seat = i;
               // si parte con chi aspetta già, altrimenti tra 15 s
-              s.dep = run.dep > Date.now() ? run.dep : Date.now() + WAIT * 1000;
+              s.dep = run.dep > serverNow() ? run.dep : serverNow() + WAIT * 1000;
               s.started = false;
               s.camSet = false;
             }
@@ -234,7 +235,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk 
           s.codaTaken = cycleNo();
           s.grabUntil = 0;
           if (riders(peers) >= 2) {
-            win('luna-calcinculo');
+            win('luna-calcinculo', run.dep);
             notice?.('Hai preso la coda! 5 gettoni nel vassoio della macchinetta del cambio');
           } else notice?.('Presa! Il premio c\'è con almeno due persone sulla giostra');
         }
@@ -273,8 +274,20 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk 
     },
     update(t, dt, pos, peers) {
       giro(peers);
+      // stesso seggiolino di un amico (seduti nello stesso mezzo secondo): resta chi ha l'id più basso, l'altro si
+      // alza e ne sceglie un altro (analisi Fable, area 12)
+      if (s.phase === 'seduto' && !chairs.running()) {
+        const mine = String(myId?.() ?? '');
+        for (const c of peers.values())
+          if (c.goal?.ride === 'calcinculo' && c.goal.seat === s.seat && String(c.id ?? '') < mine) {
+            s.phase = 'pagato';
+            s.dep = 0;
+            notice?.('Quel seggiolino l\'ha preso un amico: scegline un altro');
+            break;
+          }
+      }
       // in attesa: se un amico si è seduto prima, si parte con lui
-      if (s.phase === 'seduto' && run.dep && run.dep < s.dep && Date.now() < s.dep) s.dep = run.dep;
+      if (s.phase === 'seduto' && run.dep && run.dep < s.dep && serverNow() < s.dep) s.dep = run.dep;
       // chi è seduto dove: un seggiolino con una persona pesa di più e oscilla diversamente (rides.js)
       for (const k of chairs.seats) k.occ = false;
       if (s.phase === 'seduto' && chairs.seats[s.seat]) chairs.seats[s.seat].occ = true;
