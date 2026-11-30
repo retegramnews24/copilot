@@ -29,6 +29,13 @@ try{
  const other=await(await call(2,'/api/simulator/state')).json();assert.notEqual(other.me.name,'Only mine');assert(!('cash' in other.teams.find(t=>t.id==='1')));
  const chatted=await call(3,'/api/simulator/action',{action:'chat',text:'Member without a team',requestId:'no-team-chat'});assert.equal(chatted.status,200);assert.equal((await(await call(2,'/api/simulator/state')).json()).chat.at(-1).sender,'3');
  await call(10,'/api/league',{});await call(11,'/api/league',{}); // tavoli: prima la Lega Giochi (docs/gettoni.md)
+ // pagamenti fuori dalla Lobby 3D (Lunapark, pagina Giochi): la risposta dice se è passato e porta il saldo vero (analisi Fable, area 12, M3)
+ {const pay=async b=>{const r=await call(20,'/api/pay',b);return {status:r.status,...(await r.json())}};
+  let p=await pay({type:'wallet-play',game:'luna-ruota',ref:1});assert.equal(p.ok,false);assert.equal(p.gettoni,0);
+  p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.ok,true);assert.equal(p.btn,49);
+  p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.btn,49,'stesso numero: non si paga due volte');
+  assert.equal((await pay({type:'wallet-change',btn:10})).status,400);assert.equal((await pay({type:'wallet-pay',m:'constructor'})).status,400);
+  assert.equal((await call(null,'/api/pay',{type:'wallet-pay',m:'luna-gelato'})).status,401)}
  const made=await(await call(10,'/api/create',{game:'uno'})).json(),room=made.state.room;let joined=await(await call(11,'/api/room/'+room+'/claim',{})).json();assert.equal((await call(10,'/api/room/'+room+'/start',{revision:joined.state.revision})).status,200);
  const spectated=await(await call(12,'/api/room/'+room+'/state')).json();assert.deepEqual(spectated.uno.hand,[]);assert.equal((await call(12,'/api/room/'+room+'/move',{revision:spectated.revision,action:'draw'})).status,403);assert.deepEqual((await(await call(12,'/api/room/'+room+'/replay')).json()).frames,[]);
  async function connect(id){const r=await call(id,'/api/lobby/ws',undefined,{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id),'X-Session-Expires':'999999999999999'});assert.equal(r.status,101);const ws=r.webSocket;const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('no initial socket packet')),2000);ws.addEventListener('message',()=>{clearTimeout(timer);resolve()},{once:true})});ws.accept();sockets.push(ws);await ready;return ws}

@@ -310,7 +310,8 @@ function pay(game) {
   parent.postMessage({ type: 'lunapark-pay', game, id }, location.origin);
   return new Promise(ok => {
     paying.set(id, v => ok(coin(v)));
-    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
+    // ora la risposta arriva dal server (app.js, /api/pay): si aspetta un po' di più
+    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 15000);
   });
 }
 // cibo dei chioschi: 1 BTN (app.js, lunapark-buy → wallet-pay); la risposta arriva come lunapark-paid
@@ -320,7 +321,7 @@ function buy(m) {
   parent.postMessage({ type: 'lunapark-buy', m, id }, location.origin);
   return new Promise(ok => {
     paying.set(id, ok);
-    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 5000);
+    setTimeout(() => paying.get(id) && (paying.delete(id), ok(false)), 15000);
   });
 }
 let noticeAt = 0;

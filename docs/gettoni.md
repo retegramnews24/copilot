@@ -137,6 +137,18 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   della partita pagata): Acquedotto! (livello finito più alto), Lunar Lander 3D (somma dei migliori atterraggi),
   Ruggine 89 (gara vinta), Pong contro il computer (partita vinta). Il primo punteggio fissa il record, poi ogni record
   battuto vince il premio.
+- **Pagamenti fuori dalla Lobby 3D** (analisi Fable, area 12, M3): nel Lunapark (giostre, giochi a premio, chioschi)
+  e nella pagina Giochi il gettone o il BTN si pagano con una richiesta normale, `/api/pay` (`{type: 'wallet-play',
+  game}` o `{type: 'wallet-pay', m}`, `/lobby/pay` in `lobby-hub.js`), perché il collegamento della Lobby i pagamenti li
+  accetta solo con la 3D aperta. Il parco parte solo quando il server ha detto sì (`lunapark-paid` con la risposta vera,
+  fino a 15 secondi di attesa); così il pagamento lascia anche il biglietto e il premio dei giochi arriva nel vassoio.
+- **Controlli sui premi dichiarati dal telefono** (analisi Fable, area 12, M1 e M2; `club-wallet.js`): la vittoria
+  vale solo per Ruggine 89, Pong contro il computer e i giochi a premio del Lunapark (tiro, pesca, anelli, pugno, coda
+  del calcinculo, autoscontri: `WIN_GAMES`); il punteggio solo per Acquedotto! (al massimo livello 100) e Lunar Lander
+  3D (al massimo 5000), numeri interi (`SCORE_CAP`). Solo questi giochi lasciano il biglietto quando si pagano: giostre
+  e giochi premiati dal server no. Tra il gettone e la vittoria o il record passano almeno 10 secondi (`MIN_PLAY`). Il
+  record arriva solo da `/api/record`, non dal collegamento della Lobby. Il prezzo del cibo si legge solo dai nomi veri
+  dell'elenco; un saldo BTN rovinato diventa 0 (i 50 BTN solo a chi non ha ancora un portafoglio).
 - **Lega Giochi** (`/api/league`, `/lobby/league`): creare un tavolo o sedersi a un tavolo della sala tavoli senza
   Lega risponde 402; l'app chiede «Ti iscrivi?» (1 BTN, rinnovo automatico ogni 7 giorni) e riprova. Il rinnovo
   si fa quando il portafoglio si legge (`renewLeague`). Le prove dei tavoli iscrivono prima i giocatori finti.

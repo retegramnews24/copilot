@@ -93,12 +93,16 @@ let walletState=null;
 const gamesWallet=document.createElement('p');gamesWallet.id='games-wallet';gamesWallet.className='hint';$('page-games')?.prepend(gamesWallet);
 function showWallet(){gamesWallet.textContent=Number.isInteger(walletState?.btn)?'Saldo: '+walletState.btn+' BTN · '+(walletState.gettoni|0)+' gettoni'+(walletState.lega?' · Lega Giochi ✓':''):'Saldo in arrivo…'}
 function setWallet(w){walletState=w;showWallet();lobby3d?.wallet?.(w)}
+// risposta di /api/pay: il saldo vero, solo se c'è davvero
+function paidWallet(w){if(Number.isInteger(w?.btn)&&Number.isInteger(w?.gettoni))setWallet(w)}
 showWallet();
 // pagina Giochi: i giochi a gettone pagano anche qui (1 gettone, scritto sui tasti); senza gettoni non partono
 setPayGate(key=>{
  if(!COIN_GAMES.includes(key))return true;
  if(!((walletState?.gettoni|0)>0)){const m=Number.isInteger(walletState?.btn)?INSERT_COIN+' (Lobby 3D)':'Saldo in arrivo… riprova tra un attimo';gamesWallet.textContent=m;gamesWallet.scrollIntoView?.({block:'nearest'});setTimeout(showWallet,5000);tg?.showAlert?.(m);return false}
- setWallet({...walletState,gettoni:walletState.gettoni-1});lobbyLink.send({type:'wallet-play',game:key},()=>false);return true
+ // il gettone lo scala il server con una richiesta normale (prima passava dal collegamento della Lobby, che fuori
+ // dalla 3D lo ignorava: analisi Fable, area 12, M3); il saldo vero arriva con la risposta
+ setWallet({...walletState,gettoni:walletState.gettoni-1});request('/api/pay',{type:'wallet-play',game:key,ref:Date.now()}).then(paidWallet).catch(()=>{});return true
 });
 markCoinButtons(key=>COIN_GAMES.includes(key));
 function pinballSend(msg){lobbyLink.send(msg,m=>m.type===msg.type&&m.table===msg.table)}
@@ -177,17 +181,20 @@ addEventListener('message',e=>{
  if(e.data?.type==='lunapark-pose'&&e.data.pose){lunaPose={...e.data.pose,station:'lunapark',...lunaLook};sendPresence()}
  // gioco della coda del calcinculo: la vittoria va al server come per gli altri giochi (5 gettoni nel vassoio)
  if(e.data?.type==='lunapark-win'&&COIN_GAMES.includes(String(e.data.game)))request('/api/record',{game:String(e.data.game),win:true}).then(setWallet).catch(()=>{});
- // giostre: 1 gettone alla gettoniera (come i giochi a gettone della Lobby); la risposta dice se è passato
- if(e.data?.type==='lunapark-pay'){
-  const game=String(e.data.game||''),ok=COIN_GAMES.includes(game)&&(walletState?.gettoni|0)>0;
-  if(ok){setWallet({...walletState,gettoni:walletState.gettoni-1});lobbyLink.send({type:'wallet-play',game},()=>false)}
-  e.source.postMessage({type:'lunapark-paid',id:e.data.id,ok,gettoni:walletState?.gettoni|0,why:ok?'':Number.isInteger(walletState?.btn)?INSERT_COIN:'Saldo in arrivo… riprova tra un attimo'},location.origin);
- }
- // chioschi del parco: 1 BTN il cibo (come le macchinette della Lobby, club-wallet.js FOOD_PRICE)
- if(e.data?.type==='lunapark-buy'){
-  const m=String(e.data.m||''),ok=/^luna-[a-z]{1,16}$/.test(m)&&(walletState?.btn|0)>=1;
-  if(ok){setWallet({...walletState,btn:walletState.btn-1});lobbyLink.send({type:'wallet-pay',m},()=>false)}
-  e.source.postMessage({type:'lunapark-paid',id:e.data.id,ok,gettoni:walletState?.gettoni|0,why:ok?'':Number.isInteger(walletState?.btn)?'Ti serve 1 BTN: cambialo alla macchinetta nella Lobby':'Saldo in arrivo… riprova tra un attimo'},location.origin);
+ // giostre e giochi a premio: 1 gettone alla gettoniera; chioschi: 1 BTN il cibo (club-wallet.js FOOD_PRICE). Il
+ // pagamento va al server con una richiesta normale e il parco riceve la risposta vera: parte solo se il server ha
+ // detto sì (prima passava dal collegamento della Lobby, che fuori dalla 3D lo ignorava: analisi Fable, area 12, M3)
+ if(e.data?.type==='lunapark-pay'||e.data?.type==='lunapark-buy'){
+  const food=e.data.type==='lunapark-buy',game=String(e.data.game||''),m=String(e.data.m||''),src=e.source,id=e.data.id;
+  const noMoney=food?'Ti serve 1 BTN: cambialo alla macchinetta nella Lobby':INSERT_COIN;
+  const answer=(ok,why)=>src?.postMessage({type:'lunapark-paid',id,ok,gettoni:walletState?.gettoni|0,why:ok?'':why},location.origin);
+  const valid=food?/^luna-[a-z]{1,16}$/.test(m):COIN_GAMES.includes(game);
+  if(!valid)answer(false,noMoney);
+  else if(!Number.isInteger(walletState?.btn))answer(false,'Saldo in arrivo… riprova tra un attimo');
+  else if(food?(walletState.btn|0)<1:(walletState.gettoni|0)<1)answer(false,noMoney);
+  else request('/api/pay',food?{type:'wallet-pay',m,ref:Date.now()}:{type:'wallet-play',game,ref:Date.now()})
+   .then(w=>{paidWallet(w);answer(w?.ok===true,noMoney)})
+   .catch(er=>answer(false,er?.message||'Pagamento non riuscito: riprova'));
  }
 });
 async function openLobby3D(){

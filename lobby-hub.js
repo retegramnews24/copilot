@@ -437,6 +437,27 @@ export class LobbyHub {
       return json({ ok: true });
     }
     // iscrizione alla Lega Giochi Binottoland: 1 BTN, poi rinnovo automatico ogni 7 giorni (club-wallet.js)
+    // pagamento fuori dalla Lobby 3D (Lunapark, pagina Giochi): 1 gettone per un gioco o una giostra, 1 BTN per il
+    // cibo dei chioschi. Risponde ok o no col saldo vero: il parco parte solo dopo il sì (analisi Fable, area 12, M3)
+    if (path === '/lobby/pay') {
+      const user = userOf(req);
+      if (!user) return json({ error: MSG.login }, 401);
+      if (body.type !== 'wallet-play' && body.type !== 'wallet-pay')
+        return json({ error: 'Pagamento non valido.' }, 400);
+      const w = await useWallet(
+        this.ctx,
+        { user },
+        {
+          type: body.type,
+          game: body.game,
+          m: body.m,
+          k: body.k,
+          ...(Number.isSafeInteger(body.ref) ? { ref: body.ref } : {})
+        }
+      );
+      if (!w) return json({ error: 'Pagamento non valido.' }, 400);
+      return json(walletMessage(w, { ok: w.ok }));
+    }
     if (path === '/lobby/league') {
       const user = userOf(req);
       if (!user) return json({ error: MSG.login }, 401);

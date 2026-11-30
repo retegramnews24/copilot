@@ -827,7 +827,7 @@ export class Room extends DurableObject {
           'wallet-pay',
           'wallet-play',
           'wallet-league',
-          'wallet-record',
+          // il record non passa da qui: solo da /api/record (analisi Fable, area 12, M1)
           'wallet-slot',
           'wallet-take'
         ].includes(b.type) &&

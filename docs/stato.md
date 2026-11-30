@@ -25,6 +25,18 @@ Aggiornato il 29 novembre 2026.
 
 ## In corso
 
+**Analisi Fable, area 12** (`docs/analisi-fable.md`: soldi, premi, porte, Lunapark; 14 problemi, tutti anche su
+`main`). Fatte (non in un commit) le correzioni **12.1** (nomi come `constructor` non sono prezzi; un saldo BTN
+rovinato va a 0, non più a 50) e **12.2** (vittorie e record dichiarati dal telefono solo per i giochi che li hanno,
+con un tetto al punteggio e 10 secondi minimi dal gettone; il record solo da `/api/record`), con le prove in
+`tests/club-wallet.test.mjs` (`docs/gettoni.md`). Poi la **12.3**: Lunapark e pagina Giochi pagano con `/api/pay` e il
+parco parte solo dopo il sì del server (prima nell'app vera giostre e cibo erano gratis e i premi non arrivavano),
+prova in `tests/access-runtime.test.js`. **Da provare nell'app di prova:** pagare una giostra e un chiosco e guardare il
+saldo dopo un minuto, vincere un premio nel parco e trovarlo nel vassoio. Prossime nell'ordine di Fable: 12.5, 12.4 e
+12.6, poi le altre. Da decidere dal proprietario: vincite delle slot nella cassa
+centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene che i gettoni in
+giro possano solo crescere.
+
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret
 `SECURITY_ADMIN_ID` del Worker, **da aggiungere in Cloudflare su tutti e due i Worker**); aperta la vedono tutti e si
