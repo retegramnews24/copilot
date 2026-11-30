@@ -2,6 +2,12 @@
 
 Si gioca **solo nella Lobby 3D**, al tavolo della sala giochi. Stato: pubblicato in Binottoland Playground (1.0.41).
 
+## Gettoni (scelta del proprietario, 30 novembre 2026)
+Come un calcio balilla vero: **la partita la paga uno solo**, chi si siede al tavolo vuoto; chi arriva dopo gioca
+gratis. A fine partita «di nuovo» costa un gettone a chi lo preme. **Niente premi** al balilla. Il gettone lo scala il
+server (`charge` in `balilla-hub.js`); senza gettoni il telefono mostra INSERT COIN (al tavolo vuoto non ci si siede,
+a fine partita non riparte). Dettagli in `docs/gettoni.md`.
+
 ## File
 | File | Cosa fa |
 |---|---|

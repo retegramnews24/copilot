@@ -115,14 +115,13 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
 ## Codice dei giochi (28 novembre 2026)
 
 - **Gettoni all'avvio** (`payGame` in `lobby3d.js`, `wallet-play` in `club-wallet.js`): nella Lobby 3D si paga 1
-  gettone aprendo un cabinato, il biliardo, una partita al flipper, accendendo Pong sul monitor, sedendosi al calcio
-  balilla (e a ogni «di nuovo» a fine partita) e a ogni entrata nella Zona Operativa. Senza gettoni: «INSERT COIN ·
+  gettone aprendo un cabinato, il biliardo, una partita al flipper, accendendo Pong sul monitor e a ogni entrata nella
+  Zona Operativa (il calcio balilla lo paga il server, vedi sotto). Senza gettoni: «INSERT COIN ·
   servono gettoni» e il gioco non parte (alla Zona la porta resta chiusa). Ogni partita pagata lascia un biglietto per
   quel gioco (al massimo 5), che serve al premio del record.
 - **Premi dal server** (5 gettoni nel vassoio `coin`, `PRIZE_GETTONI` e `prize` in `club-wallet.js`):
   `/lobby/result` (tavoli, biliardo, F1 on paper!, Golf) dà il premio a ogni vincitore che non è un
-  bot, una volta sola per risultato; il calcio balilla a chi è seduto dalla parte che vince e c'era dall'inizio, cioè
-  seduto prima del primo gol (scelta del proprietario, 30 novembre 2026; `balilla-hub.js`, `markStart`); il
+  bot, una volta sola per risultato; il calcio balilla **niente premi** (scelta del proprietario, 30 novembre 2026); il
   flipper al record personale battuto (punteggio già controllato dal server, `club-pinball.js`); Number Connect al
   record personale (partita rifatta dal server). Sempre con `/lobby/result`: Pong online (`pong-server.js`,
   `sendResult` a fine partita), Zona Operativa (`zona-server.js`, `finish`), Moto Trial (`moto-trial-server.js`,
@@ -143,8 +142,11 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   (cabinato, flipper, balilla, pagina Giochi) lascia un «ingresso» per quel gioco (`SERVER_GAMES`, al massimo 3,
   valgono 6 ore); quando la partita comincia il server consuma l'ingresso (`enterGame` in `club-wallet.js`) oppure, se
   non c'è, scala lui un gettone; senza nessuno dei due risponde INSERT COIN e la partita non parte. Dove: flipper
-  all'annuncio di inizio (`pinball-start`, il punteggio di una partita non pagata non vale); balilla quando ci si
-  siede e a ogni «di nuovo» (senza gettoni ci si alza); Pong quando ci si siede, una volta per partita, e la rivincita
+  all'annuncio di inizio (`pinball-start`, il punteggio di una partita non pagata non vale); **balilla come uno
+  vero** (scelta del proprietario, 30 novembre 2026, analisi Fable area 13): la partita la paga **uno solo**, chi si
+  siede al tavolo vuoto (chi arriva dopo gioca gratis); a fine partita «di nuovo» costa un gettone a chi lo preme;
+  senza gettoni INSERT COIN (al tavolo vuoto non ci si siede, a fine partita non riparte); il telefono non paga niente
+  da solo, il server manda il saldo nuovo a chi ha pagato; Pong quando ci si siede, una volta per partita, e la rivincita
   chiede un gettone nuovo a tutti e due; F1, biliardo e Golf quando si crea la partita (`/lobby/create`) o si entra
   (`join`), e se poi non si entra il gettone torna (`refundGame`). I giochi lontani dalla Lobby chiedono il gettone
   con `/lobby/charge` (percorso interno). **Zona Operativa:** si paga l'entrata alla gettoniera e **un gettone vale un
@@ -164,7 +166,10 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   vale solo per Ruggine 89, Pong contro il computer e i giochi a premio del Lunapark (tiro, pesca, anelli, pugno, coda
   del calcinculo, autoscontri: `WIN_GAMES`); il punteggio solo per Acquedotto! (al massimo livello 100) e Lunar Lander
   3D (al massimo 5000), numeri interi (`SCORE_CAP`). Solo questi giochi lasciano il biglietto quando si pagano: giostre
-  e giochi premiati dal server no. Tra il gettone e la vittoria o il record passano almeno 10 secondi (`MIN_PLAY`). Il
+  e giochi premiati dal server no. Tra il gettone e la vittoria o il record passano almeno 10 secondi (`MIN_PLAY`),
+  meno per i giochi veloci del parco: pugno 2 s, pesca e anelli 3 s, tiro 5 s (`MIN_PLAY_BY`; prima il pugno vinto al
+  primo colpo perdeva il premio, analisi Fable area 13, R3). Agli autoscontri e alla coda del calcinculo il server
+  conta come «sulla giostra» anche chi è sceso da meno di 30 secondi (a fine giro si scende tutti insieme, R4). Il
   record arriva solo da `/api/record`, non dal collegamento della Lobby. Il prezzo del cibo si legge solo dai nomi veri
   dell'elenco; un saldo BTN rovinato diventa 0 (i 50 BTN solo a chi non ha ancora un portafoglio).
 - **Lega Giochi** (`/api/league`, `/lobby/league`): creare un tavolo o sedersi a un tavolo della sala tavoli senza
@@ -191,6 +196,6 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   circuito, una gara di Binotto Simulator.
 - Dentro un gioco, rigiocare senza uscire (Acquedotto! livello dopo, Ruggine gara dopo) non chiede un altro gettone:
   si paga a ogni apertura del cabinato.
-- Sedersi da soli al balilla per allenarsi costa un gettone come una partita.
+- Sedersi da soli al balilla per allenarsi costa un gettone come una partita (chi arriva dopo gioca gratis).
 - Disdire la Lega Giochi (per ora si rinnova sempre) e far vedere la scadenza anche nella Lobby classica.
 - Fessure per le monete sui cabinati e sulle macchinette, rifatte in Blender una alla volta (idea del proprietario).

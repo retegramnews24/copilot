@@ -35,6 +35,20 @@ sezione 7 di `docs/controlli-prima-del-rilascio.md` fatti nell'app vera (1.0.79)
 fuori si apre **solo col pulsante**; i gettoni in giro **vanno bene così** (slot al 95%, nessun tetto ai premi, si
 guarda più avanti se i saldi salgono troppo). Premi del Simulator che non arrivano alla Lobby: rimandati.
 
+**Analisi Fable, area 13** (verifica dell'area 12, `docs/analisi-fable.md`, scritta il 30 novembre, non in un
+commit): 13 problemi (R1-R13), proposte 13.1-13.13; ordine consigliato 13.1-13.4 con le prove, poi Pong e flipper,
+poi Moto Trial. Scelte del proprietario: **balilla** con un gettone solo a partita,
+messo da una persona, e un altro gettone per la partita dopo; **niente premi al balilla**; partita creata e mai
+partita: gettone speso; gettoniera della Zona con già 3 ingressi: non prende il gettone (non ancora fatto).
+**Fatte su staging (non in un commit):** R1 (chi prende la posa riceve l'elenco intero, `lobby-hub.js`), R2 (l'app
+ignora i messaggi che non conosce, `app.js`; balilla nuovo in `balilla-hub.js` e `balilla.js`: paga solo chi si
+siede al tavolo vuoto o chi chiede «di nuovo», niente premi, INSERT COIN dal server), R3 (tempo minimo per gioco:
+pugno 2 s, pesca e anelli 3 s, tiro 5 s, `MIN_PLAY_BY` in `club-wallet.js`), R4 (l'arbitro del parco ricorda per 30 s
+chi era sulla giostra, `noteRide`). Prove nuove in `balilla-bar`, `club-wallet`, `lobby-presence`,
+`expedition-runtime`. **Da provare in due nell'app di prova:** balilla (uno paga, l'altro entra gratis, «di nuovo»
+senza gettoni), autoscontri col premio nel vassoio, pugno forte al primo colpo, entrare nella 3D con un amico già
+seduto. Restano 13.5-13.13 (Pong, flipper, Moto Trial, Zona, prove e cose piccole).
+
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret
 `SECURITY_ADMIN_ID` del Worker, aggiunto su tutti e due i Worker e provato dal proprietario); aperta la vedono tutti e si

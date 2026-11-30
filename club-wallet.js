@@ -86,6 +86,10 @@ export const WIN_GAMES = [
 export const SCORE_CAP = { acquedotto: 100, 'lunar-lander-3d': 5000 };
 const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP)];
 export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
+// ...tranne i giochi del parco che si vincono in fretta: al pugno forte un colpo buono al primo tiro arriva 3-4 secondi
+// dopo il gettone, e coi 10 secondi il premio vero veniva rifiutato (analisi Fable, area 13, R3)
+export const MIN_PLAY_BY = { 'luna-pugno': 2000, 'luna-pesca': 3000, 'luna-anelli': 3000, 'luna-tiro': 5000 };
+const minPlay = game => MIN_PLAY_BY[game] ?? MIN_PLAY;
 // Giochi col premio dato dal server (analisi Fable, area 12, M4; scelta del proprietario: il gettone lo scala il
 // server quando la partita comincia). Il gettone messo dal telefono (cabinato, flipper, balilla, gettoniera della
 // Zona, pagina Giochi) lascia un «ingresso» per quel gioco; quando la partita comincia il server consuma l'ingresso
@@ -273,8 +277,8 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
   } else if (cost.record != null) {
     // un punteggio per partita pagata; il primo fissa il record, poi ogni record battuto vince il premio
     if (!(w.tickets[cost.game] > 0)) return { ...w, ok: false };
-    // una partita vera dura almeno 10 secondi dal gettone
-    if (Number.isFinite(w.ticketAt[cost.game]) && now - w.ticketAt[cost.game] < MIN_PLAY)
+    // una partita vera dura almeno 10 secondi dal gettone (meno per i giochi veloci del parco)
+    if (Number.isFinite(w.ticketAt[cost.game]) && now - w.ticketAt[cost.game] < minPlay(cost.game))
       return { ...w, ok: false };
     w.tickets[cost.game]--;
     const best = w.best[cost.game];

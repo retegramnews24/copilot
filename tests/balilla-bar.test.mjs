@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BalillaHub, TAKEOVER } from '../balilla-hub.js';
 import { L, W, R, rows, control, newField, simulate, cornerHeight } from '../public/lobby3d/balilla-rules.js';
+import { readWallet, useWallet, walletKey } from '../club-wallet.js';
 
 test('Le quattro rampe fanno uscire una pallina ferma', () => {
   for (const x of [-1, 1])
@@ -56,20 +57,88 @@ test('Ingresso libero, rimessa manuale, cambio aste e segnapunti condiviso', t =
   score();
   assert.deepEqual(hub.field.score, [0, 0]);
   join(b, 2);
-  // chi è seduto prima del primo gol c'è dall'inizio e può vincere il premio (scelta del proprietario, 30 novembre)
-  assert.deepEqual(hub.field.startIds, ['a', 'b']);
   score();
   hub.broadcast();
   assert.deepEqual(a.state.field.score, [1, 0]);
   assert.deepEqual(b.state.field.score, [1, 0]);
-  // chi si siede dopo il primo gol no
   const c = player('c');
   join(c, 3);
-  assert.ok(!hub.field.startIds.includes('c'), 'seduto dopo il primo gol: niente premio');
+  assert.equal(c.state.slot, 3);
   hub.leave(c);
   hub.leave(a);
   assert.equal(hub.field.practice, true);
   assert.equal(b.state.playing, true);
+});
+
+// Scelta del proprietario (30 novembre 2026): la partita la paga uno solo (chi si siede al tavolo vuoto), la partita
+// dopo la paga chi la chiede, niente premi; senza gettoni INSERT COIN e la partita non riparte (analisi Fable, area 13, R2)
+test('Balilla: un gettone a partita, di uno solo, e niente premi', async t => {
+  const store = new Map(),
+    ctx = {
+      storage: { get: async k => store.get(k), put: async (k, v) => store.set(k, v) },
+      blockConcurrencyWhile: fn => fn(),
+      getWebSockets: () => []
+    };
+  const hub = new BalillaHub(ctx);
+  t.after(() => hub.stop());
+  const coins = async (id, n) => {
+    await useWallet(ctx, { user: { id } }, { type: 'wallet-change', btn: 1 });
+    await useWallet(ctx, { user: { id } }, { type: 'wallet-take', m: 'coin' });
+    const w = await readWallet(ctx, { user: { id } });
+    w.gettoni = n;
+    await ctx.storage.put(walletKey(id), w);
+  };
+  const gettoni = async id => (await readWallet(ctx, { user: { id } })).gettoni;
+  const player = id => ({
+    id,
+    msgs: [],
+    send(raw) {
+      const m = JSON.parse(raw);
+      this.msgs.push(m);
+      if (m.field) this.state = m;
+    }
+  });
+  const settle = () => new Promise(r => setTimeout(r, 0));
+  const send = (who, action, data = {}) => hub.message(who, who.id, { action, ...data });
+  const join = (who, slot) => {
+    send(who, 'watch');
+    send(who, 'join', { mode: 2, slot, target: 10, bar: true });
+  };
+  const anna = player(31),
+    bruno = player(32);
+  await coins(31, 2);
+  await coins(32, 0);
+  join(anna, 0);
+  await settle();
+  assert.equal(await gettoni(31), 1, 'chi si siede al tavolo vuoto paga la partita');
+  join(bruno, 2);
+  await settle();
+  assert.equal(bruno.state.slot, 2, 'chi arriva dopo gioca anche senza gettoni');
+  assert.equal(await gettoni(32), 0);
+  // fine partita: «di nuovo» senza gettoni non riparte e dice INSERT COIN, solo a chi l'ha chiesto
+  hub.field.finished = true;
+  hub.stop();
+  send(bruno, 'again');
+  await settle();
+  assert.ok(bruno.msgs.some(m => m.coin === true));
+  assert.ok(!anna.msgs.some(m => m.coin === true));
+  assert.equal(hub.field.finished, true);
+  assert.equal(bruno.state.slot, 2, 'resta seduto');
+  // la chiede chi ha il gettone: paga solo lui, si riparte
+  send(anna, 'again');
+  await settle();
+  assert.equal(await gettoni(31), 0);
+  assert.equal(hub.field.finished, false);
+  assert.ok(anna.msgs.some(m => m.type === 'wallet'), 'saldo nuovo a chi paga');
+  // niente premi
+  assert.equal((await readWallet(ctx, { user: { id: 31 } })).vassoio.coin, undefined);
+  // tavolo vuoto: la partita dopo si paga di nuovo; senza gettoni ci si alza
+  hub.leave(anna);
+  hub.leave(bruno);
+  join(bruno, 0);
+  await settle();
+  assert.equal(hub.seated().length, 0, 'tavolo vuoto e niente gettoni: non ci si siede');
+  assert.ok(bruno.msgs.some(m => m.coin === true && m.out === true), 'il telefono lascia il tavolo');
 });
 
 test('Chi si ricollega con una connessione nuova riprende il suo posto al tavolo', t => {

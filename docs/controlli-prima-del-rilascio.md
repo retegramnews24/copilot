@@ -74,3 +74,11 @@ inspecting» nelle impostazioni avanzate di Telegram). Nella Console non devono 
       `SECURITY_ADMIN_ID`) si vedono aprire anche dall'amico; da fuori la porta del Lunapark si apre solo col pulsante.
 - [ ] Un gioco a gettone dalla 3D (flipper, balilla o un cabinato): il saldo scende di uno solo.
 - [ ] Slot: un giro, le vincite nel vassoio della slot, «Prendi» le mette nel saldo.
+
+## 8. Correzioni dell'area 13 (verifica Fable dell'area 12)
+
+- [ ] **In due** al balilla: il primo che si siede paga un gettone, l'amico che arriva dopo gioca gratis; a fine
+      partita «di nuovo» costa un gettone solo a chi lo preme; senza gettoni compare INSERT COIN. Niente premi.
+- [ ] Pugno forte vinto al primo colpo: i 5 gettoni arrivano nel vassoio della macchinetta del cambio.
+- [ ] **In due** agli autoscontri: a fine giro il premio arriva davvero nel vassoio (a uno solo).
+- [ ] **In due**: un amico si siede nella 3D mentre tu sei nella Lobby classica; apri la 3D e lo vedi seduto.

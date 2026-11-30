@@ -118,7 +118,7 @@ try{
  // premi tra persone del Lunapark: arbitro sul server, uno per giro, con almeno due sulla giostra (analisi Fable, area 12, M11)
  {const dep=Date.now()+1000,onRide={station:'lunapark',x:-36,z:30,yaw:0,ride:'autoscontri',cab:2,seat:0,dep};
   const record=async(id,b)=>{const r=await mf.dispatchFetch('https://unit.test/api/record',{method:'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},body:JSON.stringify(b)});return {status:r.status,...(await r.json())}};
-  for(const id of [21,23]){await coins(id);await mf.dispatchFetch('https://unit.test/api/pay',{method:'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},body:JSON.stringify({type:'wallet-play',game:'luna-autoscontri',ref:7})})}
+  for(const id of [21,23]){await coins(id);for(const ref of [7,8])await mf.dispatchFetch('https://unit.test/api/pay',{method:'POST',headers:{Authorization:'Bearer '+token(id),'Content-Type':'application/json'},body:JSON.stringify({type:'wallet-play',game:'luna-autoscontri',ref})})}
   spectator.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:onRide}));
   await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.ride==='autoscontri'));
   await new Promise(r=>setTimeout(r,10500)); // una partita vera dura almeno 10 secondi dal gettone
@@ -127,6 +127,16 @@ try{
   await until(spectator,p=>p.users?.some(u=>u.id==='23'&&u.clubPose?.ride==='autoscontri'));
   const first=await record(21,{game:'luna-autoscontri',win:true,dep});assert.equal(first.prize,5);
   assert.equal((await record(23,{game:'luna-autoscontri',win:true,dep:dep+3000})).status,409,'un premio solo per giro');
+  // a fine giro si scende tutti insieme: la richiesta del premio arriva quando le pose non hanno più la giostra,
+  // e vale lo stesso (analisi Fable, area 13, R4)
+  const dep2=dep-120000,off={station:'lunapark',x:-30,z:22,yaw:0};
+  spectator.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:{...onRide,dep:dep2}}));
+  other.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:{...onRide,cab:3,dep:dep2}}));
+  await until(spectator,p=>p.users?.some(u=>u.id==='23'&&u.clubPose?.dep===dep2)&&p.users?.some(u=>u.id==='21'&&u.clubPose?.dep===dep2));
+  spectator.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:off}));
+  other.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:{...off,x:-31}}));
+  await until(spectator,p=>p.users?.some(u=>u.id==='23'&&u.clubPose?.x===-31)&&p.users?.some(u=>u.id==='21'&&u.clubPose&&!u.clubPose.ride));
+  assert.equal((await record(23,{game:'luna-autoscontri',win:true,dep:dep2})).prize,5,'premio dopo essere scesi');
   other.ws.send(JSON.stringify({type:'presence',inClub:false,room:null,away:false,pose:null}))}
  spectator.ws.send(JSON.stringify({type:'presence',room:null,away:false,pose:null}));await until(spectator,p=>p.users?.some(u=>u.id==='21'&&!u.clubPose));
  spectator.ws.send(JSON.stringify({type:'presence',room:dama.data.state.room,away:true}));await until(spectator,p=>p.users&&!p.users.some(u=>u.id==='21'));

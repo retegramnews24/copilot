@@ -24,6 +24,9 @@ import {
 } from './club-wallet.js';
 import { INSERT_COIN } from './public/coin-games.js';
 
+// premi del parco: chi è sceso dalla giostra da meno di 30 secondi conta ancora come «sulla giostra» (R4)
+const LUNA_RIDE_MEMORY = 30000;
+
 // tavoli della sala tavoli: servono l'iscrizione alla Lega Giochi Binottoland (docs/gettoni.md)
 const LEAGUE_GAMES = [
   'chess',
@@ -274,18 +277,34 @@ export class LobbyHub {
         } catch {}
       return;
     }
-    const moved = [];
-    for (const [id, pose] of poses)
-      if (this.presencePoses?.get(id) !== pose) moved.push([id, JSON.parse(pose ?? 'null')]);
+    const moved = [],
+      // Analisi Fable, area 13, R1: chi prende la posa adesso (apre la 3D, torna dalla Zona) non ha ricevuto i
+      // movimenti di prima: a lui parte l'elenco intero, così vede anche chi è rimasto fermo
+      joined = new Set();
+    for (const [id, pose] of poses) {
+      const before = this.presencePoses?.get(id);
+      if (before === pose) continue;
+      moved.push([id, JSON.parse(pose ?? 'null')]);
+      if (pose !== 'null' && (before === undefined || before === 'null')) joined.add(id);
+    }
     this.presencePoses = poses;
     if (!moved.length) return;
-    const message = JSON.stringify({ type: 'moves', moves: moved, now: Date.now() });
+    const now = Date.now(),
+      message = JSON.stringify({ type: 'moves', moves: moved, now }),
+      full = joined.size ? JSON.stringify({ type: 'users', users, now }) : '';
     const movedIds = new Set(moved.map(m => m[0]));
     for (const [ws, a] of sockets)
       if (a.clubPose || movedIds.has(a.user?.id))
         try {
-          ws.send(message);
+          ws.send(joined.has(a.user?.id) ? full : message);
         } catch {}
+  }
+  // l'ultimo giro di giostra visto per ogni persona (per l'arbitro dei premi del parco, R4)
+  noteRide(id, ride, dep, now = Date.now()) {
+    this.lastRides ??= new Map();
+    this.lastRides.set(String(id), { ride, dep, at: now });
+    if (this.lastRides.size > 200)
+      for (const [k, v] of this.lastRides) if (now - v.at >= LUNA_RIDE_MEMORY) this.lastRides.delete(k);
   }
   // Game notices: a list of their own (last 30), outside the chat; each person reads them in the Lobby bell.
   async addNotice(notice) {
@@ -490,8 +509,13 @@ export class LobbyHub {
           } catch {
             continue;
           }
-          const p = a?.kind === 'lobby' && !a.closed ? a.clubPose : null;
-          if (p?.ride !== lunaRide || !Number.isFinite(p.dep) || Math.abs(p.dep - dep) > 20000) continue;
+          if (a?.kind !== 'lobby') continue;
+          // sulla giostra adesso, oppure ci era fino a 30 secondi fa (a fine giro si scende tutti insieme: R4)
+          const p = !a.closed ? a.clubPose : null,
+            seen = this.lastRides?.get(String(a.user?.id)),
+            last = seen && now - seen.at < LUNA_RIDE_MEMORY ? seen : null,
+            onRide = r => r?.ride === lunaRide && Number.isFinite(r.dep) && Math.abs(r.dep - dep) <= 20000;
+          if (!onRide(p) && !onRide(last)) continue;
           riders.add(String(a.user?.id));
           if (String(a.user?.id) === String(user.id)) me = true;
         }

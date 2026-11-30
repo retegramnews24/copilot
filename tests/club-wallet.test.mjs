@@ -125,6 +125,15 @@ assert.ok(walletCost({ type: 'wallet-record', game: 'lunar-lander-3d', score: 50
 await useWallet(ctx, dario, { type: 'wallet-play', game: 'luna-pesca', ref: 2 }, T);
 w = await useWallet(ctx, dario, { type: 'wallet-record', game: 'luna-pesca', win: true, ref: 3 }, T + 20000);
 assert.equal(w.prize, 5);
+// analisi Fable, area 13, R3: il pugno forte vinto al primo colpo (3 secondi dopo il gettone) vale; Ruggine 89 no
+store.set(walletKey(91), { btn: 0, gettoni: 3 });
+const gino = { user: { id: 91 } };
+await useWallet(ctx, gino, { type: 'wallet-play', game: 'luna-pugno', ref: 1 }, T);
+assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 1500)).ok, false);
+w = await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 3000);
+assert.equal(w.prize, 5, 'pugno al primo colpo');
+await useWallet(ctx, gino, { type: 'wallet-play', game: 'ruggine-89', ref: 2 }, T);
+assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'ruggine-89', win: true }, T + 3000)).ok, false);
 
 // analisi Fable, area 12, M2: un nome che non è un prodotto non è un prezzo e non rovina il saldo
 for (const m of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])
