@@ -29,10 +29,11 @@ Aggiornato il 30 novembre 2026.
 
 **Analisi Fable, area 12** (`docs/analisi-fable.md`: soldi, premi, porte, Lunapark): **tutta fatta e su `main` nella
 1.0.79** (dettagli in `docs/gettoni.md`, `docs/lunapark.md`, `docs/slot.md`, `docs/zona-operativa.md`,
-`docs/sala-sicurezza.md`). Prove in due nell'app di prova fatte dal proprietario. **Da provare nell'app vera:** i
-controlli della sezione 7 di `docs/controlli-prima-del-rilascio.md`. Da decidere dal proprietario: vincite delle
-slot nella cassa centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene
-che i gettoni in giro possano solo crescere. Premi del Simulator che non arrivano alla Lobby: rimandati.
+`docs/sala-sicurezza.md`). Prove in due nell'app di prova fatte dal proprietario. Controlli della
+sezione 7 di `docs/controlli-prima-del-rilascio.md` fatti nell'app vera (1.0.79): tutto a posto. Decisioni del proprietario
+(30 novembre): le vincite delle slot, jackpot compreso, **restano nel vassoio della slot**; la porta del Lunapark da
+fuori si apre **solo col pulsante**; i gettoni in giro **vanno bene così** (slot al 95%, nessun tetto ai premi, si
+guarda più avanti se i saldi salgono troppo). Premi del Simulator che non arrivano alla Lobby: rimandati.
 
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret
