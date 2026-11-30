@@ -810,7 +810,8 @@ bordo cromato e una striscia di LED dove si incontrano), **placca sul muro** a d
 luminoso** e la freccia verso la porta, **insegna LUNAPARK come l'arco del parco** (lettere a LED che cambiano colore
 una per una su una fascia bianca con due file di LED ai bordi). Si apre col pulsante, gratis: resta aperta 8 s e
 finché qualcuno è sulla soglia; da dentro si apre da sola; gli amici vedono il pulsante premuto e la porta aperta
-(`lb` nella posa per 8 s, `worker.js`).
+(`lb` nella posa per 8 s, `worker.js`). **Da fuori serve il pulsante** (scelta del proprietario, 30 novembre, analisi
+Fable area 12, M12): prima si apriva da sola a chiunque arrivasse a 60 cm dai vetri, e `lb` non passava dal server.
 
 Modello `blender/porta_lunapark.blend` → `models/porta_lunapark.glb`: `porta_telaio`, `porta_anta_sx/dx` (scorrono
 di lato dentro il muro), `porta_insegna`, `porta_scritta` (uv `lucina`: u = lettera), `porta_placca`,

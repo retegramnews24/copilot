@@ -42,7 +42,16 @@ scala lui un gettone, senza INSERT COIN); alla Zona un gettone vale un premio so
 proprietario, `docs/gettoni.md`). Prove in `tests/club-wallet.test.mjs`, `access-runtime`, e le prove di F1, biliardo,
 balilla e Pong ricaricano i gettoni dei giocatori finti. `/api/pay` accetta anche cambio e ritiro dal vassoio. **Da
 provare nell'app:** flipper, balilla, Pong online, F1, biliardo e Golf partono col gettone e il saldo scende di uno
-solo; la Zona dà il premio una volta per gettone. Prossime nell'ordine di Fable: 12.6, poi le altre. Da decidere dal proprietario: vincite delle slot nella cassa
+solo; la Zona dà il premio una volta per gettone. La 12.4 e la 12.5 sono su staging (commit 1926d0d, non caricato).
+Poi (non in un commit) la **12.6**, solo le parti scelte dal proprietario: nell'ultimo minuto di partita non si cambia
+squadra (`zona-server.js`, prova in `tests/zona-bots.test.mjs`); tornando dal gioco si rientra nella Zona solo dopo
+essere usciti dalla porta (`lobby3d.js`). Le altre proposte di Fable (punti che restano alla squadra, premio solo a chi
+c'era per metà partita) il proprietario non le ha scelte. Poi (non in un commit) **12.8, 12.9 e 12.10**: porta
+segreta con uno stato solo sul server (la cambia l'admin o chi è dentro); porta del Lunapark che da fuori si apre solo
+col pulsante (scelta del proprietario) e `lb` che arriva agli amici; amici del parco passati al Lunapark appena arrivano
+(non più ogni mezzo secondo). Prova in `tests/expedition-runtime.test.js`; porta del Lunapark provata nell'anteprima
+camminando. **Da provare in due:** porta segreta e porta del Lunapark viste dall'amico. Restano 12.7 (Moto Trial) e
+12.11-12.14. Da decidere dal proprietario: vincite delle slot nella cassa
 centrale o nel vassoio della slot, se il pulsante della porta del Lunapark deve servire, se va bene che i gettoni in
 giro possano solo crescere.
 

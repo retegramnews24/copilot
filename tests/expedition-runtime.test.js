@@ -48,10 +48,19 @@ try{
  spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:3.21,z:-99,yaw:1.234,shirt:'#112233',shorts:'#445566',accent:'#d62828',hair:'#4a2a17',skin:'#d79a6b'}}));
  let walker=(await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.station==='walk'))).users.find(u=>u.id==='21').clubPose;
  assert.equal(walker.x,3.2);assert.equal(walker.z,-30);assert.equal(walker.yaw,1.25);assert.equal(walker.shirt,'#112233');assert.equal(walker.accent,'#d62828');
- // una presenza più lunga di 512 caratteri passa lo stesso (analisi Fable, area 12, M5); la porta segreta (sd) arriva agli altri
- spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:1.5,z:2,yaw:0,sd:3,extra:'x'.repeat(600)}}));
+ // una presenza più lunga di 512 caratteri passa lo stesso (analisi Fable, area 12, M5); il pulsante della porta del
+ // Lunapark (lb) arriva agli altri (M12)
+ spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:1.5,z:2,yaw:0,lb:3,extra:'x'.repeat(600)}}));
  const longPose=(await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.x===1.5))).users.find(u=>u.id==='21').clubPose;
- assert.equal(longPose.sd,3);assert.equal(longPose.extra,undefined);
+ assert.equal(longPose.lb,3);assert.equal(longPose.extra,undefined);
+ // porta segreta (M8): uno stato solo sul server; da fuori la stanza un non-admin non la apre, da dentro sì
+ spectator.ws.send(JSON.stringify({type:'secret-door',open:true}));
+ assert.equal((await until(spectator,p=>typeof p.secretDoor==='boolean')).secretDoor,false);
+ spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'walk',x:-14,z:9,yaw:0}}));
+ await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.z===9));
+ await new Promise(r=>setTimeout(r,1100));
+ spectator.packets.length=0;spectator.ws.send(JSON.stringify({type:'secret-door',open:true}));
+ assert.equal((await until(spectator,p=>p.secretDoor===true)).secretDoor,true);
  spectator.ws.send(JSON.stringify({type:'presence',inClub:true,room:null,away:false,pose:{station:'f1-on-paper',slot:4,shirt:'#112233',shorts:'#445566'}}));
  walker=(await until(spectator,p=>p.users?.some(u=>u.id==='21'&&u.clubPose?.station==='f1-on-paper'))).users.find(u=>u.id==='21').clubPose;
  assert.equal(walker.slot,4);assert.equal(walker.x,undefined);

@@ -363,7 +363,10 @@ lo mette il server, senza scatti. A mano: due persone su staging, telefono contr
 bot medi).
 
 - **Squadre** (`zona-server.js`): al collegamento si va nella squadra con meno persone; dal menù «Rossa», «Blu» o
-  «Automatica» (la prima volta si entra scegliendo; si può cambiare, si rinasce alla nuova partenza). Al massimo 4
+  «Automatica» (la prima volta si entra scegliendo; si può cambiare, si rinasce alla nuova partenza; **nell'ultimo
+  minuto di partita non si cambia**, scelta del proprietario del 30 novembre, analisi Fable area 12, M6: si passava
+  alla squadra in vantaggio per il premio). Un gettone all'entrata vale un premio solo (`docs/gettoni.md`); tornando
+  dal gioco si rientra solo dopo essere usciti dalla porta nella sala giochi (prima si rientrava senza gettone). Al massimo 4
   persone per squadra. Si rinasce alla partenza della propria squadra (`partenza_blu_1…4`, `partenza_rossa_1…4`), in
   un punto libero. Niente fuoco amico: i compagni non si colpiscono e i colpi li attraversano. Vince la squadra con
   più eliminazioni (a parità, pareggio). Si gioca appena c'è una persona (con i bot); a 0 persone si ferma tutto.

@@ -787,6 +787,24 @@ export class Room extends DurableObject {
         await this.lobbyHub.lobbyBroadcast();
         return;
       }
+      // Porta segreta della sala sicurezza (security-room.js): uno stato solo, sul server, come la radio (analisi Fable,
+      // area 12, M8). La apre o la chiude l'admin (segreto SECURITY_ADMIN_ID) o chi è dentro la stanza (ultima posa);
+      // al massimo un cambio al secondo a testa
+      if (b.type === 'secret-door' && typeof b.open === 'boolean' && a.inClub && !a.closed) {
+        const p = a.clubPose,
+          inside =
+            p && Number.isFinite(p.x) && Number.isFinite(p.z) && p.z > 6.15 && p.x > -19.05 && p.x < -10.4,
+          admin =
+            !!this.env.SECURITY_ADMIN_ID && String(this.env.SECURITY_ADMIN_ID).trim() === String(a.user?.id);
+        const now = Date.now();
+        if ((!admin && !inside) || now - (a.doorAt || 0) < 1000)
+          return ws.send(JSON.stringify(await this.lobbyHub.lobbyPayload()));
+        a.doorAt = now;
+        ws.serializeAttachment(a);
+        await this.ctx.storage.put('secretDoor', b.open);
+        await this.lobbyHub.lobbyBroadcast();
+        return;
+      }
       // flipper della Lobby 3D: la partita si annuncia all'inizio, poi il punteggio di fine partita entra nella
       // classifica (top 10 con il nome) se è possibile per il tempo giocato
       // (l'inizio si salva per persona, non nel collegamento: vedi club-pinball.js)
@@ -1068,12 +1086,6 @@ export class Room extends DurableObject {
               ...((pose.station === 'walk' || pose.station === 'seat') && heldDrink(pose.drink)
                 ? { drink: heldDrink(pose.drink) }
                 : {}),
-              // porta segreta della sala sicurezza: contatore dei cambi × 2 + 1 se aperta (security-room.js)
-              ...((pose.station === 'walk' || pose.station === 'seat') &&
-              Number.isInteger(pose.sd) &&
-              pose.sd > 0
-                ? { sd: pose.sd % 1e9 }
-                : {}),
               // ordini lasciati alle macchinette (finiscono di preparare, chiunque può ritirare)
               ...((pose.station === 'walk' || pose.station === 'seat') && machineOrders(pose.orders)
                 ? { orders: machineOrders(pose.orders) }
@@ -1100,6 +1112,9 @@ export class Room extends DurableObject {
                     ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
                     // gettone messo nella gettoniera della Zona (contatore, c'è finché la porta è aperta per lui)
                     ...(Number.isInteger(pose.zc) && pose.zc > 0 ? { zc: pose.zc % 1e9 } : {}),
+                    // pulsante della porta del Lunapark premuto (contatore, per 8 s): gli amici vedono la porta aprirsi
+                    // (prima non passava: analisi Fable, area 12, M12)
+                    ...(Number.isInteger(pose.lb) && pose.lb > 0 ? { lb: pose.lb % 1e9 } : {}),
                     ...(pose.hit &&
                     typeof pose.hit.id === 'string' &&
                     /^[\w:-]{1,64}$/.test(pose.hit.id) &&

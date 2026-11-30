@@ -145,6 +145,7 @@ export class LobbyHub {
     return {
       games,
       clubRadio: (await this.ctx.storage.get('clubRadio')) ?? null,
+      secretDoor: (await this.ctx.storage.get('secretDoor')) === true, // porta segreta della sala sicurezza
       stools: (await this.ctx.storage.get('stools')) ?? {},
       pinballTop: (await this.ctx.storage.get('pinballTop')) ?? [],
       pinballTopGT: (await this.ctx.storage.get('pinballTopGT')) ?? [],

@@ -177,6 +177,16 @@ for (const s of [c3, c4, c5]) {
 }
 tick();
 assert.equal(room.bots.length, 6, 'chi esce lascia il posto a un bot');
+// nell'ultimo minuto di partita non si cambia squadra (analisi Fable, area 12, M6)
+{
+  const keepEnds = room.endsAt,
+    before = P(b).team;
+  room.endsAt = clock + 30_000;
+  room.message(b, JSON.stringify({ t: 'squadra', s: before === 'blu' ? 'rossa' : 'blu' }));
+  tick();
+  assert.equal(P(b).team, before, 'ultimo minuto: la squadra resta');
+  room.endsAt = keepEnds;
+}
 
 // ---------- niente fuoco amico ----------
 const mate = room.bots.find(o => o.team === P(a).team);
