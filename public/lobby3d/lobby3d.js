@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=1ea480b65b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
-import { createCat } from './gatto.js?v=62700cf33e';
+import { createCat } from './gatto.js?v=98aea652a5';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
@@ -2681,6 +2681,8 @@ function buildLobby3D(app, life) {
         if (a < ba) { ba = a; best = s; }
       }
     }
+    // la gatta a portata vince sugli altri tasti (al cinema sta in mezzo al divanetto: prima vinceva «Siediti»)
+    if (cat.spot.pad > 0 && rectDist(cat.spot, pos.x, pos.z) < cat.spot.pad) best = cat.spot;
     if (best !== near) {
       near = best;
       actB.hidden = !near;

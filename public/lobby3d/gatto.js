@@ -293,6 +293,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
 
   // ---- disegno (guida e chi guarda)
   const shown = { x: 0, z: 12, y: 0, yaw: 0, clip: 'dorme_luna', v: 0 };
+  let padCheck = 0, onFurniture = false;
   let lean = 0, look = 0, guide = false, seenRemote = false, lastMeow = 0, lastSniff = 0, purrOn = false, reactionKind = null;
   const pq = new THREE.Quaternion(), qa = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
   // opts: { people: [{id, x, z}], me: {x, z} (per i suoni), guide: true se questo telefono decide, remote: stato «bbg»
@@ -381,7 +382,14 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     }
     spot.x = p.x;
     spot.z = p.z;
-    spot.pad = CALM.has(clip) && !(guide && T < reacting) ? 0.6 : -1;
+    // sopra un mobile (poltrona del cinema, sedia, tavolo…) il mobile tiene lontani: la si accarezza da più lontano
+    if (T > padCheck) {
+      padCheck = T + 0.5;
+      let floor = p.y;
+      for (let k = 0; k < 8; k++) { const h = nav.heightAt(p.x + Math.sin(k * 0.785) * 0.8, p.z + Math.cos(k * 0.785) * 0.8); if (h != null) floor = Math.min(floor, h); }
+      onFurniture = p.y - floor > 0.2;
+    }
+    spot.pad = CALM.has(clip) && !(guide && T < reacting) ? (onFurniture ? 1.3 : 0.7) : -1;
     if (purr && me) purr.gain.gain.value = purrLevel(me, p);
   }
 

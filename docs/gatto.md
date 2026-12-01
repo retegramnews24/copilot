@@ -52,7 +52,8 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     zampata. Se c'è qualcuno, ogni 1,5-4 minuti a volte va a trovarlo.
   - **Chi arriva** nel club: va a presentarsi il 65% delle volte (25% se dorme profondamente): va da lui, si strofina,
     annusa, miagola, si siede.
-  - **Carezza** («Accarezza Birzebugia (E)» quando è tranquilla): reazione (sdraiata: pancia in su 35%, annusa 30%,
+  - **Carezza** («Accarezza Birzebugia (E)» quando è tranquilla, entro 70 cm; sopra un mobile entro 1,3 m, perché il
+    mobile tiene lontani; se è a portata il suo tasto vince sugli altri, per esempio su «Siediti» al cinema): reazione (sdraiata: pancia in su 35%, annusa 30%,
     fusa 25%, se ne va 10%; seduta: fusa 40%, annusa 30%, si strofina 20%, se ne va 10%; in piedi: si strofina 50%,
     annusa 40%, se ne va 10%), poi **ti segue per 2 minuti** (sta a 60-120 cm, corre se sei lontano, si siede quando ti
     fermi e dopo 10 s si sdraia). Chi non è la guida manda il contatore delle carezze `cat` nella posa e la guida
