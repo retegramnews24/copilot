@@ -1,0 +1,79 @@
+# Birzebugia, la gatta del club
+
+La gatta del proprietario, a blocchi nello stile del personaggio, che gira per tutto il club della Lobby 3D.
+
+## Scelte del proprietario
+
+- Si chiama **Birzebugia** (il nome resta così).
+- Colori: manto bruno-grigio tigrato, «M» sulla fronte, muso e pancia crema, bavaglino bianco, occhi verde oliva,
+  naso rosa.
+- Va **in tutte le sale**: atrio, sala cinema, sala tavoli, sala giochi, sala biliardo (non in Zona, Lunapark e
+  sala segreta). **Salta** e va su sedie, tavoli, poltrone, divani, flipper e calcio balilla.
+- Il **cinema è la sua sala preferita**: ama dormire profondamente, chiusa a palla, sulle poltrone del cinema.
+- Quando c'è qualcuno **va spesso a presentarsi**.
+- Se la si accarezza, **per 2 minuti sta con te e ti segue**.
+- Accarezzata non fa sempre la stessa cosa: pancia in su, fusa, si strofina, annusa la mano, a volte se ne va.
+- **Non si può colpire né prendere**: si può solo accarezzare.
+- **Un telefono fa da guida**: quello con l'id più piccolo tra chi è nel club con la 3D decide cosa fa e lo manda agli
+  altri; se esce, la guida passa al prossimo da dove l'ha lasciata.
+- Movimenti come **azioni in Blender**, corpo **in tre pezzi**, movimento fluido (non «da carrettino»), mai sotto il
+  pavimento né dentro gli oggetti, niente sfarfallio, dorme in tanti modi (accucciata, sul fianco distesa, a
+  mezzaluna, a pallina).
+
+## Modello e animazioni
+
+`blender/birzebugia_blocchi.blend` → `public/lobby3d/models/birzebugia.glb` (circa 1,4 MB, quasi tutto animazioni).
+
+- Un pezzo solo con 26 ossa rigide: `radice`, `fianchi`, `schiena`, `petto`, `testa`, `mascella`, orecchie,
+  palpebre, zampe in tre pezzi, coda in quattro. Tutte le ossa guardano verso +Y senza rotazione (rotazioni sugli assi
+  del mondo); il davanti guarda verso -Y (in three.js +z).
+- Niente animazioni che allungano i pezzi: le palpebre stanno dentro la testa e scendono davanti all'occhio.
+- Le pose stanno nel testo `azioni_birzebugia` del file: `bake_all()` rifà tutte le azioni; a ogni fotogramma il
+  corpo resta a terra dove deve e testa, zampe e coda non passano sotto il pavimento.
+- 30 azioni (24 fps): `fermo`, `cammina` (piede a terra 0,29 m/s), `corre` (1,43 m/s), `salto` (stacco al fotogramma
+  10, arrivo al 21), `seduto`, `si_lecca`, `zampata`, `fusa`, `sdraiato`, `dorme`, `dorme_fianco`,
+  `dorme_mezzaluna`, `dorme_luna` (a pallina), `pancia_su`, `stiracchia`, `strofina`; da sommare sopra un'altra:
+  `miagola`, `annusa`; passaggi tra le pose: `da_stand_a_sit`, `da_stand_a_lie`, `da_sit_a_stand`, `da_sit_a_lie`,
+  `da_lie_a_stand`, `da_lie_a_sit`, e da sdraiata al fianco e ritorno (`da_lie_a_luna`, `da_luna_a_lie`, e così
+  per `fianco` e `mezzaluna`).
+
+## Nel gioco
+
+- `public/lobby3d/gatto-mappa.js`: **mappa delle altezze** di tutto il club, misurata sulla Lobby vera (celle di
+  10 cm, x da -19 a 19, z da -16 a 20,6; per ogni cella l'altezza della superficie o «non ci si sta»). 7 KB.
+- `public/lobby3d/gatto-strada.js`: **strade** sulla mappa. Si cammina tra celle alla stessa altezza (al massimo
+  5 cm: la rampa del cinema), si salta tra livelli (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm, sopra un
+  bordo alto al massimo 25 cm più di partenza o arrivo, come la sponda del calcio balilla). Ci si ferma solo dove
+  la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce.
+- `public/lobby3d/gatto.js`: la gatta.
+  - **La sua giornata** (sul telefono guida): 35% al cinema a dormire profondamente a palla su una poltrona (3-8
+    minuti), poi su un mobile o a terra in una sala (atrio 30%, tavoli 20%, giochi 20%, biliardo 15%, cinema 15%):
+    seduta, si lecca, sdraiata, dorme (fino a tre posizioni a caso; sul fianco solo dove c'è spazio), pancia in su,
+    zampata. Se c'è qualcuno, ogni 1,5-4 minuti a volte va a trovarlo.
+  - **Chi arriva** nel club: va a presentarsi il 65% delle volte (25% se dorme profondamente): va da lui, si strofina,
+    annusa, miagola, si siede.
+  - **Carezza** («Accarezza Birzebugia (E)» quando è tranquilla): reazione (sdraiata: pancia in su 35%, annusa 30%,
+    fusa 25%, se ne va 10%; seduta: fusa 40%, annusa 30%, si strofina 20%, se ne va 10%; in piedi: si strofina 50%,
+    annusa 40%, se ne va 10%), poi **ti segue per 2 minuti** (sta a 60-120 cm, corre se sei lontano, si siede quando ti
+    fermi e dopo 10 s si sdraia). Chi non è la guida manda il contatore delle carezze `cat` nella posa e la guida
+    reagisce per lui.
+  - **Guida e chi guarda**: la guida manda nella posa `bbg` (posizione, direzione, azione, velocità, contatori di
+    miagolii e annusate, fusa), lasciato passare da `worker.js` (`catState`); gli altri la mostrano andando verso
+    l'ultimo stato. La posa parte anche quando si muove solo la gatta. All'inizio, se nessuno la guidava, la si trova
+    al cinema che dorme a palla.
+  - Prima di camminare si alza sul posto; cambiando posa passa per il movimento vero; in curva si inclina; la testa
+    guarda chi le sta vicino. Suoni sintetizzati: fusa e miagolio.
+
+## Rifare la mappa
+
+Se si spostano mobili: nell'anteprima, pagina `_prova-lobby.html`, modulo locale `public/_prova-mappa-gatto.js`
+(fuori da git): `prepare(scena, [radice della gatta])`, poi `rows(da, a)` a pezzi (il cinema è lento: 30 righe per
+volta), poi le righe della porta del cinema rimisurate con il personaggio sulla porta (tenda aperta), poi
+`fillGaps`, poi gzip e base64 in `MAPPA` di `gatto-mappa.js`.
+
+## Da provare
+
+- Nell'app di prova in due: la gatta uguale sui due telefoni, la guida che passa all'altro quando uno esce, una
+  carezza dall'amico (la gatta segue lui), il saluto a chi arriva.
+- Ascoltare fusa e miagolio (sintetizzati: forse da rifare).
+- Sul telefono: la mappa e le strade sono leggere (strada in pochi millesimi di secondo), ma da guardare.
