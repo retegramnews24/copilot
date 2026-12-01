@@ -20,6 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=1ea480b65b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
+import { createCat } from './gatto.js?v=98aea652a5';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
@@ -2156,6 +2157,29 @@ function buildLobby3D(app, life) {
   // anello che indica cosa si può aprire
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.38, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf4a').multiplyScalar(1.6), transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  // Birzebugia, il gatto dell'atrio (gatto.js, docs/gatto.md): stesso programma per tutti, le carezze passano dalla posa
+  const cat = createCat(scene, { audio: () => audioContext, soundOk: () => soundEnabled && soundAllowed() });
+  spots.push(cat.spot);
+  let catPets = 0, catGuide = false;
+  // la guida della gatta: tra chi è nel club con la 3D (in giro o seduto), l'id più piccolo. Decide cosa fa la gatta
+  // e lo manda agli altri nella sua posa («bbg»); se esce, la guida passa al prossimo da dove l'ha lasciata.
+  function catTick(dt) {
+    const myId = String(app.me?.()?.id ?? '');
+    const people = [{ id: myId, x: pos.x, z: pos.z }];
+    let guideId = myId, remote = null;
+    for (const user of app.peers?.() || []) {
+      const id = String(user.id), cp = user.clubPose, c = peers.get(user.id);
+      if (id === myId || !cp || (cp.station !== 'walk' && cp.station !== 'seat') || !c) continue;
+      people.push({ id, x: c.root.position.x, z: c.root.position.z });
+      if (id < guideId) guideId = id;
+    }
+    if (guideId !== myId) remote = (app.peers?.() || []).find((u) => String(u.id) === guideId)?.clubPose?.bbg || null;
+    catGuide = guideId === myId;
+    cat.update(dt, { people, me: pos, guide: catGuide, remote });
+  }
+  // il gatto non si colpisce e non si prende: si può solo accarezzare (la reazione la sceglie gatto.js)
+  // chi guida reagisce subito; gli altri mandano il contatore delle carezze e la guida reagisce per loro
+  function petCat() { if (catGuide) cat.pet(String(app.me?.()?.id ?? ''), pos); else catPets++; }
 
   const pos = { x: 0, z: 1.8 }, cam = { yaw: 0, pitch: 0.42, dist: 4.6 };
   let heading = 0, near = null, last = 0, t = 0, raf = 0, active = false, moving = 0;
@@ -2202,11 +2226,11 @@ function buildLobby3D(app, life) {
     }
     // in giro per il club: posizione e direzione (arrotondate), così gli altri ti vedono camminare
     const r=v=>Math.round(v*20)/20;
-    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
+    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(catPets?{cat:catPets}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
-    const look=readLook();return {...pose,shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
+    const look=readLook();return {...pose,...(catGuide?{bbg:cat.netState()}:{}),shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
   }
   // gli altri che camminano: il personaggio va verso l'ultima posizione ricevuta, gira piano e muove le gambe
   let peerDt=1/60;
@@ -2364,7 +2388,9 @@ function buildLobby3D(app, life) {
         c.pose=pose;if(user.clubPose)setLook(c,user.clubPose);
         // un colpo nuovo di questo giocatore: si vede il braccio; se ha preso qualcuno, stelline e suono
         const cp=user.clubPose||{};
-        if(c.seenPunch===undefined){c.seenPunch=cp.punch||0;c.seenHit=cp.hit?.n||0;c.seenJump=cp.jump||0}
+        if(c.seenPunch===undefined){c.seenPunch=cp.punch||0;c.seenHit=cp.hit?.n||0;c.seenJump=cp.jump||0;c.seenCat=cp.cat||0}
+        // un amico ha accarezzato il gatto: le fusa (o la pancia in su) si vedono anche qui
+        if((cp.cat||0)!==c.seenCat){c.seenCat=cp.cat||0;if(catGuide&&Number.isFinite(cp.x))cat.pet(String(user.id),{x:cp.x,z:cp.z},pos)}
         // gettone nella gettoniera della Zona: si vede entrare, e la porta resta aperta finché c'è zc nella sua posa
         if(cp.zc&&cp.zc!==c.zoneCoin){coinSlot?.insert(t);if(Math.hypot(pos.x-COIN_SLOT.x,pos.z-COIN_SLOT.z)<8)zoneSound('coin')}
         c.zoneCoin=cp.zc||0;
@@ -2655,6 +2681,8 @@ function buildLobby3D(app, life) {
         if (a < ba) { ba = a; best = s; }
       }
     }
+    // la gatta a portata vince sugli altri tasti (al cinema sta in mezzo al divanetto: prima vinceva «Siediti»)
+    if (cat.spot.pad > 0 && rectDist(cat.spot, pos.x, pos.z) < cat.spot.pad) best = cat.spot;
     if (best !== near) {
       near = best;
       actB.hidden = !near;
@@ -2673,6 +2701,10 @@ function buildLobby3D(app, life) {
     }
     if (near?.coinSlot) {
       const text = zoneUnlocked() ? 'Porta della Zona aperta · passa pure' : (wallet?.gettoni | 0) > 0 ? 'Metti 1 gettone · Zona Operativa' + (touch ? '' : ' (E)') : 'Zona Operativa · INSERT COIN · servono gettoni';
+      if (actB.textContent !== text) actB.textContent = text;
+    }
+    if (near?.cat) {
+      const text = 'Accarezza Birzebugia' + (touch ? '' : ' (E)');
       if (actB.textContent !== text) actB.textContent = text;
     }
     if (near?.lunaButton) {
@@ -2875,10 +2907,13 @@ function buildLobby3D(app, life) {
     pinballExit.style.display=touch&&pinball.active?'':'none';
     // flipper: tabellone, lampadine e display solo se sei in sala giochi lì vicino (o ci stai giocando)
     peerDt=dt;tableFootball.update(camera,dt,tableRoomGain>0);for(const t of Object.values(tables)){const s=t.stand();t.update(camera,dt,pinball.active||(tableRoomGain>0&&Math.hypot(pos.x-s.x,pos.z-s.z)<9))}placePeers();
+    catTick(dt);
     localPose=currentPose();const poseKey=JSON.stringify(localPose);
     // la posa va al server quando cambia, al massimo 5 volte al secondo (l'ultima arriva sempre)
     const nowMs=performance.now();
-    if(poseKey!==lastPoseKey&&nowMs-lastPoseSent>=200){lastPoseKey=poseKey;lastPoseSent=nowMs;app.poseChanged?.()}
+    // la posa parte anche quando si muove la gatta (se la guidi tu)
+    const fullKey=poseKey+(catGuide?JSON.stringify(cat.netState()):'');
+    if(fullKey!==lastPoseKey&&nowMs-lastPoseSent>=200){lastPoseKey=fullKey;lastPoseSent=nowMs;app.poseChanged?.()}
     if(!localPose||localPose.station==='walk')for(const arm of me.arms){arm.scale.y=1;arm.rotation.y=0}
     const anchor=modelPose(me,localPose);
     me.head.visible=!firstPerson;
@@ -2999,6 +3034,7 @@ function buildLobby3D(app, life) {
   }
   function launch(s,approved=false) {
     if(carrying!==null||requested)return;
+    if(s.cat){petCat();return}
     if(s.coinSlot){zoneCoin();return}
     if(s.lunaButton){lunaButton();return}
     // la porta segreta si cambia sul server (la vedono tutti uguale); qui si muove subito, poi arriva lo stato vero
@@ -3182,7 +3218,7 @@ tableFootball.open(s.team,s.pair);return}
     const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (film ? 0.08 : 0);
     return { progress, ready: loading.idle && lights && film };
   }
-  const api = { loading: loadingState, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  const api = { loading: loadingState, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }

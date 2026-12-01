@@ -59,6 +59,24 @@ import { MSG } from './public/messages.js';
 // Lunapark (analisi Fable, area 12, M10): le ore nella posa (partenze, tiro, pugno, chioschi, macchinine libere)
 // valgono solo vicino ad adesso, da 10 minuti fa a tra un minuto; e ogni giostra ha i suoi posti: [cabine, posti]
 const nearNow = v => Number.isInteger(v) && v > Date.now() - 600000 && v < Date.now() + 60000;
+// Birzebugia, la gatta del club: lo stato che manda il telefono guida (public/lobby3d/gatto.js): posizione,
+// direzione, azione, velocità, contatori di miagolii e annusate, fusa
+const catNumber = (v, lo, hi) =>
+  Number.isFinite(v) ? Math.round(Math.max(lo, Math.min(hi, v)) * 100) / 100 : 0;
+const catState = c =>
+  c && typeof c === 'object' && typeof c.c === 'string' && /^[a-z_]{1,20}$/.test(c.c)
+    ? {
+        x: catNumber(c.x, -30, 30),
+        z: catNumber(c.z, -30, 30),
+        y: catNumber(c.y, -1, 2),
+        r: catNumber(c.r, -20, 20),
+        c: c.c,
+        v: catNumber(c.v, 0, 3),
+        m: Number.isInteger(c.m) ? Math.max(0, c.m) % 1e9 : 0,
+        a: Number.isInteger(c.a) ? Math.max(0, c.a) % 1e9 : 0,
+        ...(c.p ? { p: 1 } : {})
+      }
+    : null;
 const RIDE_LIMITS = { ruota: [16, 8], calcinculo: [1, 24], montagne: [1, 8], autoscontri: [8, 1] };
 
 export default {
@@ -1099,6 +1117,8 @@ export class Room extends DurableObject {
               ...((pose.station === 'walk' || pose.station === 'seat') && heldDrink(pose.drink)
                 ? { drink: heldDrink(pose.drink) }
                 : {}),
+              // la gatta del club, da chi la guida (in qualsiasi posto del club)
+              ...(catState(pose.bbg) ? { bbg: catState(pose.bbg) } : {}),
               // ordini lasciati alle macchinette (finiscono di preparare, chiunque può ritirare)
               ...((pose.station === 'walk' || pose.station === 'seat') && machineOrders(pose.orders)
                 ? { orders: machineOrders(pose.orders) }
@@ -1123,6 +1143,8 @@ export class Room extends DurableObject {
                     ...(Number.isInteger(pose.punch) && pose.punch > 0 ? { punch: pose.punch % 1e9 } : {}),
                     // salti fatti (contatore): chi guarda fa saltare il personaggio a ogni numero nuovo
                     ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
+                    // carezze al gatto dell'atrio (contatore): chi guarda vede le fusa (public/lobby3d/gatto.js)
+                    ...(Number.isInteger(pose.cat) && pose.cat > 0 ? { cat: pose.cat % 1e9 } : {}),
                     // gettone messo nella gettoniera della Zona (contatore, c'è finché la porta è aperta per lui)
                     ...(Number.isInteger(pose.zc) && pose.zc > 0 ? { zc: pose.zc % 1e9 } : {}),
                     // pulsante della porta del Lunapark premuto (contatore, per 8 s): gli amici vedono la porta aprirsi

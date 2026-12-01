@@ -3,11 +3,14 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 30 novembre 2026.
+Aggiornato il 1 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.81**: **suoni del Lunapark rifatti da zero** (tolti i suoni sempre accesi e quelli che si ripetevano
+- `main`: **1.0.82**: **Birzebugia, la gatta del club** (`docs/gatto.md`): gira in tutte le sale, salta sui mobili,
+  dorme a palla al cinema, saluta chi arriva, ti segue 2 minuti dopo una carezza; un telefono fa da guida. Portata su
+  richiesta del proprietario prima delle prove in due nell'app di prova e dei controlli a mano.
+- 1.0.81: **suoni del Lunapark rifatti da zero** (tolti i suoni sempre accesi e quelli che si ripetevano
   da soli, passi come la Lobby, motore unico con i volumi tarati dal proprietario, montagne russe solo con qualcuno
   sopra) e **la radio del bancone anche nel parco**, col volume in basso a destra; provati dal proprietario su staging.
 - 1.0.80: tutte le correzioni dell'**area 13 dell'analisi Fable** (balilla con un gettone a partita e
@@ -29,9 +32,52 @@ Aggiornato il 30 novembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.81, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.82, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
+
+**Birzebugia, il gatto del proprietario in Blender** (1 dicembre, solo Blender, non ancora nell'app): file
+`blender/birzebugia.blend`. Base: il modello «Cat named Maggie» di chambersu1996 (Sketchfab, licenza CC Attribution:
+va citato l'autore), con scheletro, pelo a 10 strati e la posa scolpita «seduto che si lecca». Il primo gatto fatto a
+mano (collezioni `Birzebugia`, `Birzebugia_punti`) è nascosto e superato. Fatto: manto grigio tigrato procedurale
+(gruppo di nodi `Manto_Birzebugia`, legge la posizione a riposo `pos_riposo`, scelto guardando le 4 foto del
+proprietario: strisce, fascia sulla schiena, «M» sulla fronte, righe sulle guance, mento bianco, naso rosa), occhi
+verde-giallo più grandi del 12%, scheletro ricollegato (le ossa importate erano tutte staccate; ossa nuove
+`coda_1`-`coda_4`). Azioni: `Birzebugia_camminata` (25 fotogrammi, quella di Maggie), `Birzebugia_si_lecca` (48),
+`Birzebugia_seduto` (96: respiro, sguardo, punta della coda, un orecchio; viso a riposo, bocca chiusa). Dopo il
+confronto con la foto 4: manto bruno-grigio caldo, muso crema, naso rosa-terracotta, occhi verde oliva, bavaglino
+bianco, collana scura su gola e petto, testa più larga del 6% (12% era troppo), pelo 1,8 volte più lungo (circa
+4 mm), luce ambiente nella scena. Poi (scelta del proprietario) **la foto 4 proiettata sul muso**: camera
+`Camera_foto4` allineata a occhi e naso della foto, coordinate `foto4` e visibilità `foto4_vis` salvate sui vertici
+nel fotogramma 1 del seduto (seguono le animazioni), foto usata su muso, naso e iridi; il resto resta procedurale.
+Il pelo non copre più il tartufo (uscita `SenzaPelo` del gruppo). La vista «Rendered» è pesante: lavorare in Solid.
+**Fermo qui (1 dicembre, scelta del proprietario).** La forma della testa non somiglia ancora alle foto: la
+deformazione dei poligoni via codice (TPS dalla camera) l'ha peggiorata ed è stata annullata (il file è tornato alla
+copia di prima). Strade rimaste: scultura a mano sopra la foto, oppure un modello generato dalla foto 4 con
+Hunyuan3D-2 o TRELLIS su Hugging Face (gratis). Tripo: i crediti del sito non valgono per la chiave API e per
+scaricare chiede l'abbonamento, quindi scartato. Il componente MCP for Blender ora è la 2.1, con la chiave Tripo
+salvata e «Allow Remote Connections» spento. Strumenti di posa nel testo `posa_tools`
+del file. Le texture di Maggie si leggono ancora da `Downloads\cat-named-maggie`: prima di un commit decidere se
+metterle dentro il .blend (circa 40 MB, repo pubblico). Lezione: le pose fatte a mano via codice vengono male; si
+parte da pose scolpite o animazioni fatte da un animatore. Restano: accucciato, testa e corpo che si piegano, salto,
+arrampicata; poi l'esportazione per Binottoland.
+
+**Birzebugia a blocchi, la gatta del club** (1 dicembre, non in un commit; tutto in `docs/gatto.md`). Ultima
+versione: va in tutte le sale (cinema, tavoli, giochi, biliardo, atrio) con una mappa delle altezze misurata sulla
+Lobby vera e strade con i salti (sedie, poltrone, tavoli, flipper, calcio balilla); dorme a palla sulle poltrone del
+cinema (la sua sala preferita); va a presentarsi a chi arriva; dopo una carezza ti segue per 2 minuti; un telefono fa
+da guida e la manda agli altri nella posa (`bbg`, `worker.js`). Provato nell'anteprima da soli (giornata, carezza e
+inseguimento dal cinema all'atrio); da provare in due nell'app di prova. Prima (stessa giornata):
+nello stile del personaggio, girava da sola nell'atrio, movimenti come azioni in Blender (`blender/birzebugia_blocchi.blend` → `models/birzebugia.glb`), codice in
+`public/lobby3d/gatto.js`. Fatto con il proprietario passo passo: corpo in 3 pezzi, camminata col peso che si sposta
+e zampe a tempo (non più «carrettino»), passaggi veri tra in piedi, seduto e sdraiato, pancia in su che si muove, mai
+sotto il pavimento né dentro gli oggetti (mappa misurata sulla Lobby vera), pisolino sul divano senza toccare
+braccioli e schienale, niente sfarfallio, carezze con reazioni diverse (pancia in su, fusa, si strofina, annusa, se
+ne va e torna), non si colpisce né si prende, dorme in tanti modi a caso (accucciato, sul fianco disteso, a
+mezzaluna, a pallina con la testa piegata). Contatore `cat` nella posa, lasciato passare da `worker.js`. Provato
+nell'anteprima locale (300 blocchi di programma senza urti, reazioni, nessun errore). **Da provare** nell'app di prova
+in due (stessa scena, carezza vista dall'amico) e da ascoltare fusa e miagolio. Il vecchio Birzebugia realistico
+(`blender/birzebugia.blend`, sotto) resta fermo.
 
 **Analisi Fable, area 12** (`docs/analisi-fable.md`: soldi, premi, porte, Lunapark): **tutta fatta e su `main` nella
 1.0.79** (dettagli in `docs/gettoni.md`, `docs/lunapark.md`, `docs/slot.md`, `docs/zona-operativa.md`,
