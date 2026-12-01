@@ -365,13 +365,16 @@
     audio === fx && analyser ? (analyser.getByteFrequencyData(bins), [...bins]) : null;
   let directBus,
     channels = [],
-    fallbackLevel = 1;
+    fallbackLevel = 1,
+    // nel Lunapark la radio del bancone suona diretta, senza altoparlanti né distanza (richiesta del proprietario,
+    // 1 dicembre 2026: la radio al posto della musica del parco, col suo volume in basso a destra)
+    diretta = false;
   function routeClub(active) {
-    if (directBus) directBus.gain.value = active ? 0 : 1;
-    if (!active) for (const channel of channels) channel.gain.gain.value = 0;
+    if (directBus) directBus.gain.value = active && !diretta ? 0 : 1;
+    if (!active || diretta) for (const channel of channels) channel.gain.gain.value = 0;
   }
   function locate(points, listener, yaw) {
-    if (!sharedMode) return;
+    if (!sharedMode || diretta) return;
     let energy = 0;
     for (let i = 0; i < points.length; i++) {
       const dx = points[i].x - listener.x,
@@ -975,6 +978,27 @@
         setFx(clubVolume * clubGain);
         setPlain(fxLevel * fallbackLevel);
       }
+    },
+    // Lunapark: la radio del bancone suona diretta (on), col volume del parco (ricordato a parte, all'inizio 0,5), o
+    // torna agli altoparlanti della Lobby 3D col volume della Lobby (off)
+    setDiretta(on) {
+      if (!!on === diretta) return;
+      diretta = !!on;
+      if (diretta) {
+        clubGain = 1;
+        fallbackLevel = 1;
+      }
+      routeClub(sharedMode);
+      if (sharedMode)
+        setClubVolume(
+          Number(readLocal(diretta ? 'lunapark-radio-volume' : 'club3d-radio-volume', diretta ? 0.5 : 0.7))
+        );
+    },
+    parcoVolume: () => Number(readLocal('lunapark-radio-volume', 0.5)),
+    setParcoVolume(value) {
+      const v = Math.max(0, Math.min(1, Number(value) || 0));
+      saveLocal('lunapark-radio-volume', v);
+      if (sharedMode && diretta) setClubVolume(v);
     },
     // la scelta della radio del bancone è aperta (la Lobby 3D fa vedere il volume solo allora)
     choosing: () => !!selector,

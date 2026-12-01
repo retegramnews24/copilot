@@ -11,6 +11,7 @@ import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 import { WHEEL_TURN } from './rides.js?v=e0ea926575';
+import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
 
 const GATE_Z = -59.88;
 // la pedana arriva a 8 cm dalla punta del pavimento della cabina in basso (a filo, alla stessa quota)
@@ -19,7 +20,9 @@ const FLOOR = -0.95; // pavimento della cabina sotto il suo centro
 const SEAT_TOP = -0.43;
 // posti: panca di sinistra (x -0.9) guarda verso +x, quella di destra verso -x; 4 posti lungo la cabina
 const SEATS = [];
-for (const side of [-1, 1]) for (const z of [-0.66, -0.22, 0.22, 0.66]) SEATS.push({ x: side * 0.9, z, yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
+for (const side of [-1, 1])
+  for (const z of [-0.66, -0.22, 0.22, 0.66])
+    SEATS.push({ x: side * 0.9, z, yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2 });
 
 export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
   if (!wheel) return null;
@@ -29,7 +32,16 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
   const getto = park.getObjectByName('ruota_gettoniera');
   const slot = getto ? createCoinSlot({ scene: getto }, { label: 'RUOTA' }) : null;
   // stato: fuori, pagato (cancelletti aperti, si va sulla pedana), cabina, sceso (sulla pedana dopo il giro)
-  const s = { phase: 'fuori', cab: -1, seat: -1, local: new THREE.Vector3(), yaw: 0, boarded: 0, paidAt: 0, view: 'occhi' };
+  const s = {
+    phase: 'fuori',
+    cab: -1,
+    seat: -1,
+    local: new THREE.Vector3(),
+    yaw: 0,
+    boarded: 0,
+    paidAt: 0,
+    view: 'occhi'
+  };
   const M = new THREE.Matrix4();
   const tmp = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -68,7 +80,8 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
 
   function occupied(cab, peers) {
     const used = new Set();
-    for (const c of peers.values()) if (c.goal?.ride === 'ruota' && c.goal.cab === cab && c.goal.seat >= 0) used.add(c.goal.seat);
+    for (const c of peers.values())
+      if (c.goal?.ride === 'ruota' && c.goal.cab === cab && c.goal.seat >= 0) used.add(c.goal.seat);
     return used;
   }
   function freeSeat(cab, peers, near) {
@@ -106,6 +119,7 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
     root.quaternion.copy(q).multiply(qy);
   }
 
+  proveAscolto();
   return {
     id: 'ruota',
     // dove si può camminare: null = non è la ruota (decide main.js)
@@ -158,7 +172,8 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
         }
         return { label: 'Aspetta la cabina · arriva tra ' + secsToNext() + ' s', act: null };
       }
-      if (s.phase === 'pagato' && nearSlot) return { label: 'Cancelletti aperti · sali sulla pedana', act: null };
+      if (s.phase === 'pagato' && nearSlot)
+        return { label: 'Cancelletti aperti · sali sulla pedana', act: null };
       return null;
     },
     board(k, peers, cam) {
@@ -216,7 +231,9 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
       }
       // sbilanciamento: tu e gli amici nella stessa cabina (chi sta a destra la fa pendere a destra)
       let lean = s.seat >= 0 ? SEATS[s.seat].x : s.local.x;
-      for (const c of peers.values()) if (c.goal?.ride === 'ruota' && c.goal.cab === k) lean += c.goal.seat >= 0 ? (SEATS[c.goal.seat]?.x ?? 0) : c.goal.cx || 0; // posto che non c'è: 0 (M10)
+      for (const c of peers.values())
+        if (c.goal?.ride === 'ruota' && c.goal.cab === k)
+          lean += c.goal.seat >= 0 ? (SEATS[c.goal.seat]?.x ?? 0) : c.goal.cx || 0; // posto che non c'è: 0 (M10)
       cabin.lean = THREE.MathUtils.clamp(-lean * 0.03, -0.14, 0.14);
       // te: seduto o in piedi
       if (s.seat >= 0) {
@@ -239,7 +256,11 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
       corpo.update(dt, tmp, q);
       const ln = corpo.lean(body);
       me.root.quaternion.multiply(qy.setFromEuler(new THREE.Euler(ln.pitch, 0, -ln.roll)));
-      const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
+      const dir = new THREE.Vector3(
+        Math.sin(cam.yaw) * Math.cos(cam.pitch),
+        Math.sin(cam.pitch),
+        Math.cos(cam.yaw) * Math.cos(cam.pitch)
+      );
       if (s.view === 'occhi') {
         me.root.visible = false;
         // la vista è girata come la cabina: se la cabina dondola, dondola anche quello che vedi
@@ -293,7 +314,8 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
       const nearGate = p => Math.abs(p.x) < 2 && Math.abs(p.z - GATE_Z) < 2.2;
       let want = (s.phase === 'pagato' || s.phase === 'sceso') && nearGate(pos);
       if (!want && pos.z < GATE_Z - 0.2 && nearGate(pos)) want = true; // da dentro si esce sempre
-      for (const c of peers.values()) if (c.goal?.ride === 'ruota' && c.goal.cab === -1 && nearGate(c.root.position)) want = true;
+      for (const c of peers.values())
+        if (c.goal?.ride === 'ruota' && c.goal.cab === -1 && nearGate(c.root.position)) want = true;
       gateOpen = THREE.MathUtils.clamp(gateOpen + (want ? dt * 1.6 : -dt * 1.2), 0, 1);
       const e = gateOpen * gateOpen * (3 - 2 * gateOpen);
       if (gates[0]) gates[0].rotation.y = gateRot[0] + e * (Math.PI / 2);
@@ -321,84 +343,29 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
     }
     return snd.noise;
   }
-  function panner(a, p, ref = 4) {
-    const n = a.createPanner();
-    n.panningModel = 'equalpower';
-    n.distanceModel = 'inverse';
-    n.refDistance = ref;
-    n.rolloffFactor = 1; // −6 dB ogni volta che la distanza raddoppia
-    n.positionX.value = p.x;
-    n.positionY.value = p.y;
-    n.positionZ.value = p.z;
-    n.connect(a.destination);
-    return n;
+  // motore unico dei suoni del parco (sorgenti.js)
+  function panner(a, p, id, fissa = false) {
+    return sorgente(a, id, p, { fissa });
   }
   function setup(a) {
     snd = { a, noise: null };
-    // le ruote motrici in fondo al cerchio (il cerchio è largo 45 m, il mozzo a 27 m)
-    const drive = wheel.hub.clone().add(new THREE.Vector3(0, -22.5, 0));
-    const out = a.createGain(); // volume generale: a zero quando i suoni sono spenti
-    out.connect(panner(a, drive, 5));
-    snd.master = out;
-    const hum = a.createOscillator();
-    hum.type = 'sawtooth';
-    hum.frequency.value = 50;
-    const lp = a.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 220;
-    const hg = a.createGain();
-    hg.gain.value = 0.035;
-    hum.connect(lp).connect(hg).connect(out);
-    hum.start();
-    // il sibilo degli ingranaggi, che oscilla piano
-    const whine = a.createOscillator();
-    whine.frequency.value = 310;
-    const wob = a.createOscillator();
-    wob.frequency.value = 0.3;
-    const wd = a.createGain();
-    wd.gain.value = 6;
-    wob.connect(wd).connect(whine.frequency);
-    const wg = a.createGain();
-    wg.gain.value = 0.006;
-    whine.connect(wg).connect(out);
-    whine.start();
-    wob.start();
-    // le gomme sul cerchio: un rombo sordo
-    const roll = a.createBufferSource();
-    roll.buffer = noiseBuf(a);
-    roll.loop = true;
-    const rl = a.createBiquadFilter();
-    rl.type = 'lowpass';
-    rl.frequency.value = 140;
-    const rg = a.createGain();
-    rg.gain.value = 0.09;
-    roll.connect(rl).connect(rg).connect(out);
-    roll.start();
+    // il motore della ruota (ronzio, sibilo degli ingranaggi, rombo delle gomme) è stato tolto (richiesta del
+    // proprietario, piano dei suoni tappa 2: «rimuovi suono motore ruota»); restano la guida delle cabine e i cancelletti
+  }
+  // prova d'ascolto (pagina di ascolto locale): la guida di una cabina e lo scatto del cancelletto (si chiama prima
+  // del return della giostra)
+  function proveAscolto() {
+    registraProva('ruota-colpo', a => {
+      const p = new THREE.Vector3(0, 1, GATE_Z); // al cancelletto della ruota
+      if (!snd || snd.a !== a) setup(a);
+      shot(p, 'guida');
+      setTimeout(() => shot(p, 'scatto'), 600);
+    });
   }
   function shot(p, kind, level = 1) {
     const a = snd.a;
-    const out = panner(a, p, kind === 'cigolio' ? 3 : 4);
+    const out = panner(a, p, 'ruota-colpo');
     const t0 = a.currentTime;
-    if (kind === 'cigolio') {
-      // il perno che cigola: un tono acuto e ruvido che scivola
-      const o = a.createOscillator();
-      o.type = 'sawtooth';
-      const f0 = 700 + Math.random() * 500;
-      o.frequency.setValueAtTime(f0, t0);
-      o.frequency.linearRampToValueAtTime(f0 * (0.8 + Math.random() * 0.5), t0 + 0.35);
-      const bp = a.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 1800;
-      bp.Q.value = 3;
-      const g = a.createGain();
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.03 * level, t0 + 0.08);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.4);
-      o.connect(bp).connect(g).connect(out);
-      o.start(t0);
-      o.stop(t0 + 0.45);
-      return;
-    }
     const n = a.createBufferSource();
     n.buffer = noiseBuf(a);
     const f = a.createBiquadFilter();
@@ -432,22 +399,14 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
   }
   function suoni(dt, b) {
     const a = ctx();
-    if (!a) {
-      if (snd) snd.master.gain.value = 0; // suoni spenti: tace anche il motore
-      return;
-    }
+    if (!a) return;
     if (!snd || snd.a !== a) setup(a);
-    snd.master.gain.value = 1;
     // una cabina nuova arriva in basso davanti alla pedana
     if (b && b.k !== lastBottom && docked(b)) {
       if (lastBottom !== -1) shot(wheel.cabins[b.k].c.position, 'guida');
       lastBottom = b.k;
     }
-    // cigolii: più spessi quando la cabina dondola
-    for (const k of wheel.cabins) {
-      const sw = Math.abs(k.v);
-      if (sw > 0.01 && Math.random() < dt * Math.min(3, sw * 40)) shot(k.c.position, 'cigolio', Math.min(1, sw * 15));
-    }
+    // i cigolii delle cabine sono stati tolti (richiesta del proprietario: «i suoni logorroici devono essere tolti»)
     // i cancelletti: scatto quando cominciano ad aprirsi e quando si chiudono
     if (gateWas === 0 && gateOpen > 0) shot(new THREE.Vector3(0, 1, GATE_Z), 'scatto');
     if (gateWas > 0 && gateOpen === 0) shot(new THREE.Vector3(0, 1, GATE_Z), 'scatto', 0.7);

@@ -7,7 +7,10 @@ Aggiornato il 30 novembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.80**: tutte le correzioni dell'**area 13 dell'analisi Fable** (balilla con un gettone a partita e
+- `main`: **1.0.81**: **suoni del Lunapark rifatti da zero** (tolti i suoni sempre accesi e quelli che si ripetevano
+  da soli, passi come la Lobby, motore unico con i volumi tarati dal proprietario, montagne russe solo con qualcuno
+  sopra) e **la radio del bancone anche nel parco**, col volume in basso a destra; provati dal proprietario su staging.
+- 1.0.80: tutte le correzioni dell'**area 13 dell'analisi Fable** (balilla con un gettone a partita e
   niente premi, premi del parco che arrivano, Pong, flipper, Zona, Moto Trial, movimenti più leggeri), dopo le prove
   del proprietario su staging.
 - 1.0.79: tutte le correzioni dell'**area 12 dell'analisi Fable** (soldi e gettoni, premi, porte,
@@ -26,7 +29,7 @@ Aggiornato il 30 novembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.80, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.81, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
@@ -46,7 +49,24 @@ della Zona con già 3 ingressi: non prende il gettone. Tempi minimi scelti da Cl
 computer 20 s (da cambiare se il proprietario vuole). Dettagli in `docs/gettoni.md`, `docs/balilla.md`,
 `docs/moto-trial.md`, `docs/zona-operativa.md`. **Non fatto:** prova nel server vero della rivincita di Pong e del
 collegamento senza gettoni; tempo minimo di Moto Trial in proporzione al circuito (13.7, contro i messaggi finti).
-**Da provare nell'app vera:** sezioni 8 e 9 di `docs/controlli-prima-del-rilascio.md`.
+Controlli delle sezioni 8 e 9 di `docs/controlli-prima-del-rilascio.md` fatti nell'app vera (1.0.80): tutto a posto.
+
+**Suoni del Lunapark** (piano in `docs/lunapark.md`, «Piano per sistemare i suoni», tappe 0-6): **tappa 0 fatta**
+(misure con lo strumento locale `public/_prova-misura-suoni.js`: il compressore non comprime, il fondo è la musica);
+poi, scelta del proprietario, **musica abbassata di 9 dB** (`MUSIC_GAIN` in `suoni.js`); poi **tappa 1 fatta**: motore
+unico `public/lunapark/sorgenti.js` con la tabella di tutti i suoni, una legge sola, aria e spegnimento da lontano,
+compressore tolto (volume generale tarato uguale a prima), prova `tests/lunapark-sorgenti.test.mjs`; poi **tappa 2
+fatta**: volumi del proprietario per tutti i suoni nella tabella e volume generale alzato di 30 dB perché il parco
+non diventasse muto (pagina di ascolto locale `public/_prova-ascolto-suoni.js`); poi tutto a metà (−6 dB) e motore
+della ruota panoramica tolto. Poi **si riparte da zero** (decisione del proprietario): tolti tutti i suoni sempre
+accesi e quelli che si ripetono da soli (mare, musica, gabbiani, musichette, ronzii, acqua, bersagli, cigolii),
+montagne russe solo con qualcuno sopra, volume generale come la Lobby (passi e salto uguali), volumi della tabella
+azzerati. Poi (1 dicembre) **tarati dal proprietario** tutti i 18 suoni con il pannello di ascolto («▶ suona /
+■ ferma», ogni suono dal suo posto), volumi nella tabella; e **la radio del bancone suona anche nel Lunapark**,
+diretta, col suo volume 📻 in basso a destra (dettagli in `docs/lunapark.md`). Su staging (commit baab90d),
+**provato dal proprietario nell'app di prova: tutto a posto** (radio nel parco e ritorno al bancone, passi come la
+Lobby, giostre ferme zitte, montagne russe solo con qualcuno sopra). Su `main` nella 1.0.81. Tutto non in un commit e da
+riascoltare nell'app di prova; poi la tappa 3 (musica unica).
 
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
 muretto di Binotto Simulator. Porta invisibile; il tasto «Apri porta segreta» lo vede solo l'admin (secret

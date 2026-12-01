@@ -7,6 +7,7 @@
 // Misure dal modello (in Blender (x, y, z) → nella bancarella (x, z, -y)): acqua a 1,15 m, vasca ovale col centro a
 // z -1,25 (1,6 × 0,7 m di raggio), le paperelle girano attorno all'isola (rides.js).
 import * as THREE from 'three';
+import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
 
 const WATER_Y = 1.15;
 const C_Z = -1.25;
@@ -39,15 +40,17 @@ export function makePesca({ park, pay, win, notice, audio, soundOk }) {
     const a = audio?.();
     return a?.state === 'running' && soundOk?.() ? a : null;
   }
+  // prova d'ascolto (pagina di ascolto locale): tuffo dell'amo, paperella, stella
+  registraProva('pesca-colpo', () => {
+    const p = toWorld(new THREE.Vector3(0, WATER_Y, C_Z)); // la vasca
+    play('splash', p);
+    setTimeout(() => play('quack', p), 600);
+    setTimeout(() => play('stella', p), 1200);
+  });
   function play(kind, p) {
     const a = ctx();
     if (!a) return;
-    const out = a.createPanner();
-    out.refDistance = 2;
-    out.positionX.value = p.x;
-    out.positionY.value = p.y;
-    out.positionZ.value = p.z;
-    out.connect(a.destination);
+    const out = sorgente(a, 'pesca-colpo', p); // motore unico dei suoni del parco (sorgenti.js)
     const t0 = a.currentTime;
     const n = a.createBuffer(1, a.sampleRate * 0.4, a.sampleRate);
     const d = n.getChannelData(0);

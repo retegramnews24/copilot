@@ -12,6 +12,7 @@
 // bersagli a z -2,34 e alti 2 m, fucili sul banco a x ±0,6.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
+import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
 
 const R = 0.035; // raggio della lattina
 const H = 0.12; // altezza
@@ -95,17 +96,18 @@ export function makeTiro({ park, pay, win, notice, audio, soundOk }) {
     return a?.state === 'running' && soundOk?.() ? a : null;
   }
   let noise = null;
+  // prova d'ascolto (pagina di ascolto locale): sparo, lattina, bersaglio, tonfo
+  registraProva('tiro-colpo', () => {
+    const p = toWorld(new THREE.Vector3(0, 1.5, -1)); // dentro la bancarella
+    play('sparo', p);
+    setTimeout(() => play('latta', p, 1), 500);
+    setTimeout(() => play('bersaglio', p), 1000);
+    setTimeout(() => play('tonfo', p, 0.6), 1500);
+  });
   function play(kind, pWorld, level = 1) {
     const a = ctx();
     if (!a) return;
-    const p = a.createPanner();
-    p.panningModel = 'equalpower';
-    p.distanceModel = 'inverse';
-    p.refDistance = 2;
-    p.positionX.value = pWorld.x;
-    p.positionY.value = pWorld.y;
-    p.positionZ.value = pWorld.z;
-    p.connect(a.destination);
+    const p = sorgente(a, 'tiro-colpo', pWorld); // motore unico dei suoni del parco (sorgenti.js)
     if (!noise) {
       noise = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate);
       const d = noise.getChannelData(0);

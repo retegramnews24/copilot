@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
+import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=479b3c37c3';
 
 // ---------- valori dello studio ----------
 const M = 220 + 75; // macchinina + chi guida (kg)
@@ -137,17 +138,9 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     return noise;
   }
   // un suono in un punto del parco (cala con la distanza)
-  function at(a, x, y, z, ref = 4) {
-    const p = a.createPanner();
-    p.panningModel = 'equalpower';
-    p.distanceModel = 'inverse'; // come nella realtà: −6 dB ogni volta che la distanza raddoppia (mixer del parco)
-    p.refDistance = ref;
-    p.rolloffFactor = 1;
-    p.positionX.value = x;
-    p.positionY.value = y;
-    p.positionZ.value = z;
-    p.connect(a.destination);
-    return p;
+  // (motore unico dei suoni del parco: sorgenti.js)
+  function at(a, x, y, z, id, fissa = false) {
+    return sorgente(a, id, [x, y, z], { fissa });
   }
   function burst(a, out, freq, q, decay, lvl, type = 'bandpass', delay = 0) {
     const src = a.createBufferSource();
@@ -182,29 +175,57 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     const a = ctx();
     if (!a) return;
     const k = Math.min(1, dv / 3);
-    const out = at(a, x, 0.8, z, 6);
+    const out = at(a, x, 0.8, z, 'autoscontri-urto');
     burst(a, out, 140 - 50 * k, 0.9, 0.18 + 0.1 * k, 0.5 + 1.2 * k, 'lowpass');
     tone(a, out, 95 - 30 * k, 45, 0.16 + 0.08 * k, 0.4 + 0.9 * k);
     tone(a, out, 620 + Math.random() * 80, 560, 0.35, 0.05 + 0.12 * k, 'triangle', 0.02);
-    burst(a, at(a, x, 4.2, z, 5), 4200, 2, 0.12, 0.2 + 0.4 * k, 'highpass', 0.01); // scintille sulla rete
+    burst(a, at(a, x, 4.2, z, 'autoscontri-scintille'), 4200, 2, 0.12, 0.2 + 0.4 * k, 'highpass', 0.01); // scintille sulla rete
   }
   // crepitio dell'asta sulla rete
   function soundSpark(x, z, lvl) {
     const a = ctx();
     if (!a) return;
-    const out = at(a, x, 4.2, z, 4);
+    const out = at(a, x, 4.2, z, 'autoscontri-crepitio');
     for (let i = 0; i < 3; i++) burst(a, out, 3000 + Math.random() * 3000, 3, 0.03 + Math.random() * 0.03, lvl, 'highpass', i * 0.03 * Math.random());
   }
-  // campanello quando la corrente si attacca e si stacca, dal centro della pista
-  function soundBell(on) {
+  // campanello quando la corrente si attacca e si stacca, dal centro della pista (where: per la prova d'ascolto)
+  function soundBell(on, where = null) {
     const a = ctx();
     if (!a) return;
-    const out = at(a, -36, 5, 30, 20);
+    const out = where
+      ? at(a, where.x, where.y, where.z, 'autoscontri-campanello')
+      : at(a, -36, 5, 30, 'autoscontri-campanello');
     for (let i = 0; i < (on ? 6 : 3); i++) {
       tone(a, out, on ? 880 : 660, on ? 870 : 640, 0.22, 0.35, 'square', i * 0.25);
       tone(a, out, on ? 1320 : 990, on ? 1300 : 960, 0.2, 0.12, 'square', i * 0.25);
     }
   }
+  // prove d'ascolto (pagina di ascolto locale): urto, scintille, crepitio dell'asta, campanello, motore di una macchinina
+  // (dal centro della pista)
+  const PISTA = { x: -36, y: 0.8, z: 30 };
+  registraProva('autoscontri-urto', () => soundHit(2.5, PISTA.x, PISTA.z));
+  registraProva('autoscontri-scintille', a =>
+    burst(a, at(a, PISTA.x, 4.2, PISTA.z, 'autoscontri-scintille'), 4200, 2, 0.12, 0.6, 'highpass')
+  );
+  registraProva('autoscontri-crepitio', () => {
+    for (let i = 0; i < 6; i++) setTimeout(() => soundSpark(PISTA.x, PISTA.z, 0.15), i * 180);
+  });
+  registraProva('autoscontri-campanello', () => soundBell(true));
+  registraProva('autoscontri-motore', a =>
+    provaContinua(a, 'autoscontri-motore', PISTA, (a, out) => {
+      const m = a.createOscillator();
+      m.type = 'sawtooth';
+      m.frequency.value = 100;
+      const f = a.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 650;
+      const g = a.createGain();
+      g.gain.value = 0.04;
+      m.connect(f).connect(g).connect(out);
+      m.start();
+      return [m];
+    })
+  );
   // Il resto della pista (richiesta del proprietario: «aggiungi i suoni delle giostre agli autoscontri»):
   // - la rete elettrica sotto tensione: il ronzio del trasformatore dal centro della rete, con qualche scoppiettio;
   // - il motore di ogni altra macchinina che si muove (amici e libere spinte), dalla sua posizione;
@@ -215,7 +236,6 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     const a = ctx();
     if (!a) {
       if (amb) {
-        amb.rete.gain.value = 0;
         amb.skid.gain.value = 0;
         for (const m of amb.mot) m.g.gain.value = 0;
       }
@@ -223,17 +243,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     }
     if (!amb || amb.a !== a) {
       amb = { a, mot: [] };
-      const reteOut = at(a, -36, 4.2, 30, 14);
-      const o = a.createOscillator();
-      o.type = 'square';
-      o.frequency.value = 100; // 50 Hz della rete: il ronzio sta al doppio
-      const lp = a.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 380;
-      amb.rete = a.createGain();
-      amb.rete.gain.value = 0;
-      o.connect(lp).connect(amb.rete).connect(reteOut);
-      o.start();
+      // il ronzio della rete elettrica (con lo scoppiettio a caso) è stato tolto (richiesta del proprietario, piano dei
+      // suoni: «i suoni logorroici devono essere tolti»)
       // lo stridio: rumore stretto e acuto, che segue la tua macchinina (senza posizione: sei tu)
       const n = a.createBufferSource();
       n.buffer = noiseBuf(a);
@@ -248,7 +259,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       n.start();
       // un motore per macchinina, con la sua posizione
       for (let i = 0; i < cars.length; i++) {
-        const out = at(a, cars[i].home.x, 0.6, cars[i].home.z, 3);
+        const out = at(a, cars[i].home.x, 0.6, cars[i].home.z, 'autoscontri-motore', true);
         const m = a.createOscillator();
         m.type = 'sawtooth';
         const f = a.createBiquadFilter();
@@ -263,8 +274,6 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     }
     const now = a.currentTime;
     const on = powered();
-    amb.rete.gain.setTargetAtTime(on ? 0.03 : 0, now, 0.3);
-    if (on && Math.random() < dt * 1.5) soundSpark(-36 + (Math.random() - 0.5) * 30, 30 + (Math.random() - 0.5) * 18, 0.05);
     // le altre macchinine: posizione e velocità (amici dalla posa, libere dalla fisica)
     const used = takenBy(peers);
     const list = [];

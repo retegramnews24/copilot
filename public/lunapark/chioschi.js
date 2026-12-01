@@ -6,6 +6,7 @@
 // (x, z, -y) nel chiosco.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
+import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
 // morsi e sorsi con gli stessi suoni delle macchinette della Lobby (richiesta del proprietario)
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
 
@@ -451,17 +452,9 @@ export function makeChioschi({ park, buy, notice, audio, soundOk }) {
     const a = audio?.();
     return a?.state === 'running' && soundOk?.() ? a : null;
   }
+  // motore unico dei suoni del parco (sorgenti.js)
   function panner(a, p) {
-    const n = a.createPanner();
-    n.panningModel = 'equalpower';
-    n.distanceModel = 'inverse';
-    n.refDistance = 2;
-    n.rolloffFactor = 1; // −6 dB ogni volta che la distanza raddoppia
-    n.positionX.value = p.x;
-    n.positionY.value = p.y;
-    n.positionZ.value = p.z;
-    n.connect(a.destination);
-    return n;
+    return sorgente(a, 'chiosco', p);
   }
   let noise = null;
   function noiseBuf(a) {
@@ -473,6 +466,8 @@ export function makeChioschi({ park, buy, notice, audio, soundOk }) {
     return noise;
   }
   // il ronzio della macchina mentre prepara (si ferma da solo dopo «sec» secondi); sulla piastra lo sfrigolio
+  // prova d'ascolto (pagina di ascolto locale): la macchina che prepara, con lo sfrigolio della piastra
+  registraProva('chiosco', () => list[0] && ronzio(list[0].vasca, 3, true)); // il primo chiosco
   function ronzio(p, sec, sfrigolio = false) {
     const a = ctx();
     if (!a || sec <= 0) return;

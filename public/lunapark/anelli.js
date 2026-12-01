@@ -9,6 +9,7 @@
 // z -0,9 / -1,18 / -1,46 / -1,74, alti 1,10 / 1,22 / 1,34 / 1,46 m; bottiglia alta 31 cm, corpo Ø 8, collo Ø 3,2.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
+import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
 
 const R_IN = 0.062;
 const R_OUT = 0.082;
@@ -62,15 +63,17 @@ export function makeAnelli({ park, pay, win, notice, audio, soundOk }) {
     const a = audio?.();
     return a?.state === 'running' && soundOk?.() ? a : null;
   }
+  // prova d'ascolto (pagina di ascolto locale): anello sul vetro, anello infilato, anello sul legno
+  registraProva('anelli-colpo', () => {
+    const p = toWorld(new THREE.Vector3(0, 1.3, -1.2)); // le bottiglie
+    play('vetro', p);
+    setTimeout(() => play('infilato', p), 600);
+    setTimeout(() => play('legno', p, 0.8), 1400);
+  });
   function play(kind, p, level = 1) {
     const a = ctx();
     if (!a) return;
-    const out = a.createPanner();
-    out.refDistance = 2;
-    out.positionX.value = p.x;
-    out.positionY.value = p.y;
-    out.positionZ.value = p.z;
-    out.connect(a.destination);
+    const out = sorgente(a, 'anelli-colpo', p); // motore unico dei suoni del parco (sorgenti.js)
     const t0 = a.currentTime;
     const tone = (f, dec, lvl, type = 'sine') => {
       const o = a.createOscillator();

@@ -1,140 +1,17 @@
-// Suoni del Lunapark (docs/lunapark.md, «Suoni»; file CC0 in suoni/, elenco in suoni/LEGGIMI.txt).
-// Ogni suono sta alla sua sorgente e cala con la distanza in modo naturale (richiesta del proprietario): il mare sulla
-// riva, nel punto più vicino a te; i gabbiani sopra il mare.
-// Musica (la prima canzoncina era troppo ripetitiva, tolta): tre pezzi diversi a rotazione con una pausa tra uno e
-// l'altro, bassa, dagli altoparlanti del calcinculo e degli autoscontri, ognuno col suo ordine.
-// In three il mare è verso -z: la riva sta a z ≈ -91.
-import { soundAllowed } from '../sound-pref.js';
-
-// il vento (vento.mp3) è stato tolto (richiesta del proprietario: «il vento è fortissimo, rimuovilo»)
-const FILES = { onde: 'onde.mp3', g1: 'gabbiano_1.wav', g2: 'gabbiano_2.wav', g3: 'gabbiano_3.wav', g4: 'gabbiano_4.wav' };
-const MUSIC = ['musica_circo.mp3', 'musica_valzer.mp3', 'musica_bossa.mp3'];
-const SPEAKERS = [
-  { at: [-38, 3, -12], next: 0 }, // calcinculo
-  { at: [-36, 3, 30], next: 1 } // autoscontri
-];
-const MUSIC_GAIN = 0.22; // bassa (richiesta del proprietario); gli ambientali stanno sopra
-// Il brusio della gente (rumore filtrato) è stato tolto: si sentiva come vento (richiesta del proprietario).
-const SHORE_Z = -91;
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-// sorgente nello spazio: forte vicino, cala con la distanza (modello «inverse» del Web Audio, come nella realtà)
-function panner(ctx, ref, rolloff, model = 'inverse') {
-  const p = ctx.createPanner();
-  p.panningModel = 'equalpower';
-  p.distanceModel = model;
-  p.refDistance = ref;
-  p.maxDistance = 1000;
-  p.rolloffFactor = rolloff;
-  return p;
-}
-
+// L'ascoltatore del Lunapark: a ogni fotogramma l'«orecchio» va dove sta la telecamera e guarda dove guarda lei, così
+// ogni suono del parco (motore unico, sorgenti.js) arriva dalla sua parte e cala con la distanza.
+// Mare, gabbiani e musica degli altoparlanti sono stati tolti su richiesta del proprietario (30 novembre 2026, piano dei
+// suoni in docs/lunapark.md: «i suoni logorroici devono essere tolti, dovremo ripartire da zero»). I file restano in
+// suoni/ (elenco in suoni/LEGGIMI.txt) per quando si deciderà cosa rimettere.
 export function makeSuoni(getAudio) {
-  let ready = null;
-  let ctx = null;
-  let master = null;
-  let sea = null;
-  let seaP = null;
-  let music = [];
-  const buf = {};
-  let nextGull = 0;
-
-  async function start(ac) {
-    ctx = ac;
-    master = ctx.createGain();
-    master.gain.value = 0;
-    master.connect(ctx.destination);
-    const base = new URL('suoni/', import.meta.url).href;
-    await Promise.all(
-      Object.entries(FILES).map(async ([k, f]) => {
-        try {
-          buf[k] = await ctx.decodeAudioData(await (await fetch(base + f)).arrayBuffer());
-        } catch {}
-      })
-    );
-    const loop = (b, g, dest = master) => {
-      if (!b) return null;
-      const s = ctx.createBufferSource();
-      s.buffer = b;
-      s.loop = true;
-      const gain = ctx.createGain();
-      gain.gain.value = g;
-      s.connect(gain).connect(dest);
-      s.start(ctx.currentTime, Math.random() * b.duration);
-      return gain;
-    };
-    // il mare: una sorgente sulla riva che ti segue lungo la costa (la riva è lunga: è sempre il punto più vicino)
-    // richiesta del proprietario: il mare si sente bene appena si arriva verso la riva. Pieno entro 30 m dall'acqua
-    // (spiaggia e lungomare), un quarto a 60 m (parte nord del parco), quasi niente all'arrivo dal vialetto
-    seaP = panner(ctx, 30, 2, 'exponential');
-    seaP.positionY.value = 0;
-    seaP.positionZ.value = SHORE_Z;
-    seaP.connect(master);
-    sea = loop(buf.onde, 0.2, seaP); // molto più basso (richiesta del proprietario: «lo sento dentro le orecchie»)
-    nextGull = ctx.currentTime + 3;
-    // la musica si carica dopo, senza far aspettare il mare
-    for (const s of SPEAKERS) {
-      s.p = panner(ctx, 6, 1); // come nella realtà: −6 dB ogni volta che la distanza raddoppia
-      [s.p.positionX.value, s.p.positionY.value, s.p.positionZ.value] = s.at;
-      s.p.connect(master);
-      s.at0 = ctx.currentTime + 2 + Math.random() * 8;
-    }
-    music = await Promise.all(
-      MUSIC.map(async f => {
-        try {
-          return await ctx.decodeAudioData(await (await fetch(base + f)).arrayBuffer());
-        } catch {
-          return null;
-        }
-      })
-    );
-  }
-
-  // un pezzo dopo l'altro, con 20-45 s di silenzio in mezzo
-  function playNext(s) {
-    const list = music.filter(Boolean);
-    if (!list.length) return;
-    const b = list[s.next % list.length];
-    s.next++;
-    const src = ctx.createBufferSource();
-    src.buffer = b;
-    const g = ctx.createGain();
-    g.gain.value = MUSIC_GAIN;
-    src.connect(g).connect(s.p);
-    src.start();
-    s.at0 = ctx.currentTime + b.duration + 20 + Math.random() * 25;
-  }
-
-  function gull(cam) {
-    const keys = ['g1', 'g2', 'g3', 'g4'].filter(k => buf[k]);
-    if (!keys.length) return;
-    const s = ctx.createBufferSource();
-    s.buffer = buf[keys[Math.floor(Math.random() * keys.length)]];
-    s.playbackRate.value = 0.9 + Math.random() * 0.25;
-    // sopra il mare e la spiaggia (non sopra il parco): vicino alla riva li senti forti, dal vialetto appena
-    const p = panner(ctx, 8, 1.5, 'exponential');
-    p.positionX.value = cam.x + (Math.random() - 0.5) * 70;
-    p.positionY.value = 8 + Math.random() * 12;
-    p.positionZ.value = -70 - Math.random() * 40;
-    const g = ctx.createGain();
-    g.gain.value = 0.9 + Math.random() * 0.5;
-    s.connect(g).connect(p).connect(master);
-    s.start();
-  }
-
   return {
-    // ogni fotogramma: telecamera (ascoltatore) e quanto sei in alto
+    // ogni fotogramma: telecamera (ascoltatore)
     update(camera) {
       const ac = getAudio();
       if (!ac || ac.state !== 'running') return;
-      if (!ready) {
-        ready = start(ac);
-        return;
-      }
-      if (!master) return;
-      const now = ctx.currentTime;
-      master.gain.setTargetAtTime(soundAllowed() ? 1 : 0, now, 0.3);
+      const now = ac.currentTime;
       const c = camera.position;
-      const L = ctx.listener;
+      const L = ac.listener;
       const f = camera.getWorldDirection(camera.userData.dir || (camera.userData.dir = c.clone()));
       if (L.positionX) {
         L.positionX.setTargetAtTime(c.x, now, 0.05);
@@ -150,15 +27,6 @@ export function makeSuoni(getAudio) {
         L.setPosition(c.x, c.y, c.z);
         L.setOrientation(f.x, f.y, f.z, 0, 1, 0);
       }
-      // mare: la sorgente sulla riva davanti a te; il volume lo fa la distanza
-      const toShore = Math.max(0, c.z - SHORE_Z);
-      seaP?.positionX.setTargetAtTime(clamp(c.x, -2000, 2000), now, 0.2);
-      // gabbiani: ogni 6-18 s, più di rado lontano dal mare
-      if (now > nextGull) {
-        nextGull = now + (6 + Math.random() * 12) * (toShore > 120 ? 2 : 1);
-        gull(c);
-      }
-      for (const s of SPEAKERS) if (s.p && music.length && now > s.at0) playNext(s);
     }
   };
 }
