@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
+import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=479b3c37c3';
 
 const C = new THREE.Vector3(-38, 0, -12);
 const FENCE = 14;
@@ -36,7 +37,17 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
   const coda = park.getObjectByName('calcinculo_coda');
   const codaY = coda?.position.y || 6.4;
   const pompon = new THREE.Vector3();
-  const s = { phase: 'fuori', seat: -1, started: false, cycleId: -1, grabUntil: 0, codaTaken: -1, pushN: 0, pushT: -1, lastSelf: 0 };
+  const s = {
+    phase: 'fuori',
+    seat: -1,
+    started: false,
+    cycleId: -1,
+    grabUntil: 0,
+    codaTaken: -1,
+    pushN: 0,
+    pushT: -1,
+    lastSelf: 0
+  };
   const M = new THREE.Matrix4();
   const tmp = new THREE.Vector3();
   const q = new THREE.Quaternion();
@@ -51,7 +62,8 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     const now = serverNow();
     const list = s.phase === 'seduto' && s.dep ? [s.dep] : [];
     for (const c of peers.values())
-      if (c.goal?.ride === 'calcinculo' && c.goal.seat >= 0 && Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
+      if (c.goal?.ride === 'calcinculo' && c.goal.seat >= 0 && Number.isFinite(c.goal.dep) && c.goal.dep > 0)
+        list.push(c.goal.dep);
     let dep = 0;
     for (const d of list) if (now < d + chairs.runFor * 1000 && (!dep || d < dep)) dep = d;
     run.dep = dep;
@@ -61,7 +73,8 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
 
   const rOf = (x, z) => Math.hypot(x - C.x, z - C.z);
   const inGate = (x, z) => Math.abs(z - GATE.z) < 0.95 && x > GATE.x - 0.6 && x < GATE.x + 0.3;
-  const region = (x, z) => rOf(x, z) < FENCE + 0.6 || (x > GATE.x - 0.6 && x < GATE.x + 0.8 && Math.abs(z - GATE.z) < 1.7);
+  const region = (x, z) =>
+    rOf(x, z) < FENCE + 0.6 || (x > GATE.x - 0.6 && x < GATE.x + 0.8 && Math.abs(z - GATE.z) < 1.7);
   // un punto del seggiolino i nel mondo; le misure sono quelle della fila esterna, nella fila interna il seggiolino
   // sta più in basso nel suo modello (drop)
   const seatWorld = (i, v) => {
@@ -109,7 +122,8 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     }
     return best;
   }
-  const riders = peers => 1 + [...peers.values()].filter(c => c.goal?.ride === 'calcinculo' && c.goal.seat >= 0).length;
+  const riders = peers =>
+    1 + [...peers.values()].filter(c => c.goal?.ride === 'calcinculo' && c.goal.seat >= 0).length;
   function putOnSeat(root, i, sitFn) {
     const o = chairs.seats[i].s;
     o.updateWorldMatrix(true, false);
@@ -121,6 +135,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     sitFn();
   }
 
+  proveAscolto();
   return {
     id: 'calcinculo',
     allowed(x, z) {
@@ -145,10 +160,18 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     action(pos, peers) {
       const running = chairs.running();
       if (s.phase === 'seduto') {
-        if (!running) return { label: 'Aspetta: la giostra parte tra ' + Math.max(0, Math.ceil((run.dep - serverNow()) / 1000)) + ' s', act: null };
+        if (!running)
+          return {
+            label:
+              'Aspetta: la giostra parte tra ' +
+              Math.max(0, Math.ceil((run.dep - serverNow()) / 1000)) +
+              ' s',
+            act: null
+          };
         const hand = seatWorld(s.seat, HAND);
         const free = s.codaTaken !== cycleNo();
-        if (free && hand.distanceTo(pompon) < 4) return { label: 'Afferra la coda!', act: () => (s.grabUntil = performance.now() + 500) };
+        if (free && hand.distanceTo(pompon) < 4)
+          return { label: 'Afferra la coda!', act: () => (s.grabUntil = performance.now() + 500) };
         return {
           label: 'Slancio',
           act: () => {
@@ -170,7 +193,12 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
           }
         };
       if (s.phase === 'pagato') {
-        if (running && rOf(pos.x, pos.z) < FENCE) return { label: 'La giostra gira: aspetta che si fermi (' + Math.ceil(chairs.runFor - chairs.cycle()) + ' s)', act: null };
+        if (running && rOf(pos.x, pos.z) < FENCE)
+          return {
+            label:
+              'La giostra gira: aspetta che si fermi (' + Math.ceil(chairs.runFor - chairs.cycle()) + ' s)',
+            act: null
+          };
         const i = nearestFree(pos, peers);
         if (i >= 0)
           return {
@@ -237,7 +265,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
           if (riders(peers) >= 2) {
             win('luna-calcinculo', run.dep);
             notice?.('Hai preso la coda! 5 gettoni nel vassoio della macchinetta del cambio');
-          } else notice?.('Presa! Il premio c\'è con almeno due persone sulla giostra');
+          } else notice?.("Presa! Il premio c'è con almeno due persone sulla giostra");
         }
       }
       // fine del giro: la giostra si ferma e il gioco ti fa scendere accanto al seggiolino
@@ -270,7 +298,15 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     pose() {
       if (s.phase === 'pagato') return { ride: 'calcinculo', cab: -1 };
       if (s.phase !== 'seduto') return {};
-      return { ride: 'calcinculo', cab: 0, seat: s.seat, dep: s.dep, sp: s.pushN, spT: s.pushT, ...(cycleNo() && s.codaTaken === cycleNo() ? { cd: s.codaTaken } : {}) };
+      return {
+        ride: 'calcinculo',
+        cab: 0,
+        seat: s.seat,
+        dep: s.dep,
+        sp: s.pushN,
+        spT: s.pushT,
+        ...(cycleNo() && s.codaTaken === cycleNo() ? { cd: s.codaTaken } : {})
+      };
     },
     update(t, dt, pos, peers) {
       giro(peers);
@@ -282,7 +318,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
           if (c.goal?.ride === 'calcinculo' && c.goal.seat === s.seat && String(c.id ?? '') < mine) {
             s.phase = 'pagato';
             s.dep = 0;
-            notice?.('Quel seggiolino l\'ha preso un amico: scegline un altro');
+            notice?.("Quel seggiolino l'ha preso un amico: scegline un altro");
             break;
           }
       }
@@ -291,14 +327,16 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
       // chi è seduto dove: un seggiolino con una persona pesa di più e oscilla diversamente (rides.js)
       for (const k of chairs.seats) k.occ = false;
       if (s.phase === 'seduto' && chairs.seats[s.seat]) chairs.seats[s.seat].occ = true;
-      for (const c of peers.values()) if (c.goal?.ride === 'calcinculo' && chairs.seats[c.goal.seat]) chairs.seats[c.goal.seat].occ = true;
+      for (const c of peers.values())
+        if (c.goal?.ride === 'calcinculo' && chairs.seats[c.goal.seat]) chairs.seats[c.goal.seat].occ = true;
       if (s.phase === 'pagato' && rOf(pos.x, pos.z) > FENCE + 8) s.phase = 'fuori';
       if (s.phase === 'sceso' && rOf(pos.x, pos.z) > FENCE + 0.7) s.phase = 'fuori';
       // cancelletti: per chi ha pagato, per chi esce, e per gli amici che entrano
       const near = p => Math.abs(p.x - GATE.x) < 2.5 && Math.abs(p.z - GATE.z) < 2;
       let want = (s.phase === 'pagato' || s.phase === 'sceso') && near(pos);
       if (!want && near(pos) && rOf(pos.x, pos.z) < FENCE) want = true;
-      for (const c of peers.values()) if (c.goal?.ride === 'calcinculo' && c.goal.cab === -1 && near(c.root.position)) want = true;
+      for (const c of peers.values())
+        if (c.goal?.ride === 'calcinculo' && c.goal.cab === -1 && near(c.root.position)) want = true;
       gateOpen = THREE.MathUtils.clamp(gateOpen + (want ? dt * 1.6 : -dt * 1.2), 0, 1);
       const e = gateOpen * gateOpen * (3 - 2 * gateOpen);
       if (gates[0]) gates[0].rotation.y = gateRot[0] + e * (Math.PI / 2);
@@ -336,22 +374,14 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     }
     return snd.noise;
   }
-  function panner(a, p, ref = 4) {
-    const n = a.createPanner();
-    n.panningModel = 'equalpower';
-    n.distanceModel = 'inverse';
-    n.refDistance = ref;
-    n.rolloffFactor = 1; // −6 dB ogni volta che la distanza raddoppia
-    n.positionX.value = p.x;
-    n.positionY.value = p.y;
-    n.positionZ.value = p.z;
-    n.connect(a.destination);
-    return n;
+  // motore unico dei suoni del parco (sorgenti.js)
+  function panner(a, p, id, fissa = false) {
+    return sorgente(a, id, p, { fissa });
   }
   function setup(a) {
     snd = { a, noise: null };
     // il motore, a metà colonna
-    const mot = panner(a, new THREE.Vector3(C.x, 5, C.z), 5);
+    const mot = panner(a, new THREE.Vector3(C.x, 5, C.z), 'calcinculo-motore', true);
     const o = a.createOscillator();
     o.type = 'sawtooth';
     o.frequency.value = 40;
@@ -363,7 +393,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     o.connect(lp).connect(g).connect(mot);
     o.start();
     // l'aria: un fruscio che segue il seggiolino più vicino
-    const air = panner(a, new THREE.Vector3(C.x, 4, C.z), 3);
+    const air = panner(a, new THREE.Vector3(C.x, 4, C.z), 'calcinculo-aria', true);
     const n = a.createBufferSource();
     n.buffer = noiseBuf(a);
     n.loop = true;
@@ -379,7 +409,7 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
   }
   function shot(p, kind, level = 1) {
     const a = snd.a;
-    const out = panner(a, p, kind === 'catena' ? 2 : 4);
+    const out = panner(a, p, kind === 'catena' ? 'calcinculo-catena' : 'calcinculo-colpo');
     const t0 = a.currentTime;
     const tone = (f, dec, lvl, type = 'sine', to = f, d = 0) => {
       const o = a.createOscillator();
@@ -410,7 +440,8 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     };
     if (kind === 'catena') {
       // anelli d'acciaio che battono: due o tre tic brillanti
-      for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) tone(3000 + Math.random() * 2500, 0.06, 0.02, 'sine', 2600, i * 0.03);
+      for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++)
+        tone(3000 + Math.random() * 2500, 0.06, 0.02, 'sine', 2600, i * 0.03);
     } else if (kind === 'campanello') {
       // il campanello dell'operatore: «drin» elettrico
       for (let i = 0; i < 14; i++) tone(1850, 0.05, 0.05, 'square', 1800, i * 0.06);
@@ -420,6 +451,57 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
       burst('lowpass', 300, 0.8, 0.15, 0.4);
       tone(120, 0.12, 0.15, 'sine', 70);
     }
+  }
+  // prove d'ascolto (pagina di ascolto locale): motore e aria come a giostra lanciata, catene, colpo, campanello, freni
+  // (si chiama prima del return della giostra)
+  function proveAscolto() {
+    registraProva('calcinculo-motore', a => {
+      const p = new THREE.Vector3(C.x, 5, C.z); // il motore, a metà colonna
+      if (!snd || snd.a !== a) setup(a);
+      provaContinua(a, 'calcinculo-motore', p, (a, out) => {
+        const o = a.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = 94;
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 600;
+        const g = a.createGain();
+        g.gain.value = 0.06;
+        o.connect(lp).connect(g).connect(out);
+        o.start();
+        return [o];
+      });
+    });
+    registraProva('calcinculo-aria', a => {
+      const p = new THREE.Vector3(C.x, 4, C.z);
+      if (!snd || snd.a !== a) setup(a);
+      provaContinua(a, 'calcinculo-aria', p, (a, out) => {
+        const n = a.createBufferSource();
+        n.buffer = noiseBuf(a);
+        n.loop = true;
+        const bp = a.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1220;
+        bp.Q.value = 0.7;
+        const g = a.createGain();
+        g.gain.value = 0.1;
+        n.connect(bp).connect(g).connect(out);
+        n.start();
+        return [n];
+      });
+    });
+    registraProva('calcinculo-catena', a => {
+      const p = new THREE.Vector3(C.x, 4, C.z);
+      if (!snd || snd.a !== a) setup(a);
+      for (let i = 0; i < 4; i++) setTimeout(() => shot(p, 'catena'), i * 250);
+    });
+    registraProva('calcinculo-colpo', a => {
+      const p = new THREE.Vector3(C.x, 1.5, C.z);
+      if (!snd || snd.a !== a) setup(a);
+      shot(p, 'colpo');
+      setTimeout(() => shot(p, 'campanello'), 500);
+      setTimeout(() => shot(p, 'freni'), 1600);
+    });
   }
   function colpo(i, level) {
     if (!snd || !ctx()) return;

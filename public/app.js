@@ -80,8 +80,12 @@ const want3D=()=>{if(lobby3dFailed)return false;try{return localStorage.getItem(
 let tgAway=false;
 const lobbyIdle=()=>!$('page-game').hidden&&!$('lobby').hidden&&![...document.querySelectorAll('[id$="-overlay"]')].some(o=>!o.hidden)&&$('game-sheet')?.hidden!==false&&!document.querySelector('dialog[open]');
 let clubStation=null;
+// la radio del bancone suona nella Lobby 3D e anche nel Lunapark (lì diretta, col volume del parco: richiesta del
+// proprietario, 1 dicembre 2026)
 function clubAudio(){
- window.binottolandClubRadio?.sync(!!lobby3d?.active && !document.hidden && !tgAway,clubStation);
+ const r=window.binottolandClubRadio;
+ r?.sync((!!lobby3d?.active||lunaOpen) && !document.hidden && !tgAway,clubStation);
+ r?.setDiretta?.(lunaOpen);
 }
 function clubVisibility(){sendPresence();clubAudio()}
 document.addEventListener('visibilitychange',clubVisibility);
@@ -160,9 +164,10 @@ function enterLunapark(){
  const p=lobby3d?.pose?.();if(p)lunaLook={shirt:p.shirt,shorts:p.shorts,accent:p.accent,hair:p.hair,skin:p.skin};
  status.textContent='Spengo la Lobby…';status.hidden=false;frame.hidden=true;$('zona-overlay').hidden=false;
  lobby3d?.destroy?.();lobby3d=null;lobby3dBack=Date.now();
- lunaPose={station:'lunapark',x:0,z:130,yaw:Math.PI,...lunaLook};sendPresence();clubAudio();
- status.textContent='Carico il Lunapark…';lunaOpen=true;frame.title='Lunapark';
- frame.onload=()=>{if(lunaOpen){status.hidden=true;frame.hidden=false;frame.contentWindow?.postMessage({type:'lunapark-me',id:identity?.id,colors:lunaLook},location.origin)}};
+ lunaOpen=true;lunaPose={station:'lunapark',x:0,z:130,yaw:Math.PI,...lunaLook};sendPresence();clubAudio();
+ status.textContent='Carico il Lunapark…';frame.title='Lunapark';
+ // radioVolume: il cursore della radio in basso a destra nel parco parte dal volume ricordato
+ frame.onload=()=>{if(lunaOpen){status.hidden=true;frame.hidden=false;frame.contentWindow?.postMessage({type:'lunapark-me',id:identity?.id,colors:lunaLook,radioVolume:window.binottolandClubRadio?.parcoVolume?.()??0.5},location.origin)}};
  frame.src='/lunapark/index.html';
  clearInterval(lunaPeers);
  // gli amici arrivano al parco appena il server li manda (sendLunaPeers dopo ogni elenco), più un giro ogni 2 s per
@@ -192,6 +197,8 @@ const lunaRefs=new Map(); // pagamenti del parco senza risposta: cosa → {ref, 
 addEventListener('message',e=>{
  if(e.origin!==location.origin||!lunaOpen||e.source!==$('zona-frame').contentWindow)return;
  if(e.data?.type==='lunapark-exit')leaveLunapark();
+ // il cursore della radio nel parco (in basso a destra)
+ if(e.data?.type==='lunapark-radio-volume'&&Number.isFinite(e.data.value))window.binottolandClubRadio?.setParcoVolume?.(e.data.value);
  if(e.data?.type==='lunapark-pose'&&e.data.pose){lunaPose={...e.data.pose,station:'lunapark',...lunaLook};sendPresence()}
  // gioco della coda del calcinculo: la vittoria va al server come per gli altri giochi (5 gettoni nel vassoio)
  if(e.data?.type==='lunapark-win'&&COIN_GAMES.includes(String(e.data.game)))request('/api/record',{game:String(e.data.game),win:true,...(Number.isSafeInteger(e.data.dep)?{dep:e.data.dep}:{})}).then(paidWallet).catch(()=>{});

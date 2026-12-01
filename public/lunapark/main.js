@@ -5,25 +5,26 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=3c81afbaa2';
+import { makeRuota } from './ruota.js?v=59d81c1361';
 import { setClock } from './orologio.js?v=aaca812a4e';
-import { makeCalcinculo } from './calcinculo.js?v=93cd6d96d9';
+import { makeCalcinculo } from './calcinculo.js?v=00ca5d7077';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=61f66c2d57';
-import { makeMontagne } from './montagne.js?v=462a0aae11';
+import { makeAutoscontri } from './autoscontri.js?v=210f576b57';
+import { makeMontagne } from './montagne.js?v=fed74cc058';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
-import { makeBancarelle } from './bancarelle.js?v=c0d3fdfbfb';
+import { makeBancarelle } from './bancarelle.js?v=6f977a5af8';
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
-import { makePugno } from './pugno.js?v=87e7ee54f9';
-import { makeAnelli } from './anelli.js?v=764f76928e';
-import { makePesca } from './pesca.js?v=7bc7ca2b51';
-import { makeTiro } from './tiro.js?v=137e36a076';
-import { makeChioschi } from './chioschi.js?v=15b9305bb4';
+import { makePugno } from './pugno.js?v=39e5f61997';
+import { makeAnelli } from './anelli.js?v=1231db24bf';
+import { makePesca } from './pesca.js?v=5735955f76';
+import { makeTiro } from './tiro.js?v=361212b12c';
+import { makeChioschi } from './chioschi.js?v=6e8a94a3fe';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
-import { makeSuoni } from './suoni.js?v=2ff78c2882';
+import { makeSuoni } from './suoni.js?v=e371778089';
+import { aggiornaSorgenti } from './sorgenti.js?v=479b3c37c3';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -524,35 +525,22 @@ function fxSound(kind, level = 1) {
     tone(820, 0.05, 0.18, 600);
   }
 }
-const suoni = makeSuoni(() => audio); // mare, vento, gabbiani, musica delle giostre (suoni.js)
-// Il mixer del parco (richiesta del proprietario: «ogni suono parte dalla sua sorgente e si abbassa allontanandosi,
-// mixa bene»): tutti i suoni (giostre, ambiente, chioschi, passi) passano da un bus unico prima delle casse: volume
-// generale e un compressore leggero che tiene insieme il mix e non lascia passare picchi che graffiano. I moduli
-// collegano i suoni ad a.destination: qui destination diventa l'ingresso del bus. Livelli regolati su una registrazione
-// vera di un luna park (folla a −20 dB di media, da −27 a −17; i colpi forti vicini fino a ~15 dB sopra il fondo).
+const suoni = makeSuoni(() => audio); // l'ascoltatore che segue la telecamera (suoni.js)
+// Il mixer del parco: tutti i suoni (giostre, giochi, chioschi, passi) passano da un bus unico prima delle casse. I
+// moduli collegano i suoni ad a.destination: qui destination diventa l'ingresso del bus.
+// Si riparte da zero (proprietario, 30 novembre 2026, piano dei suoni in docs/lunapark.md): il riferimento è la Lobby
+// 3D, dove passi, salto e colpi vanno dritti alle casse. Qui uguale: volume generale 1, niente compressore né
+// limitatore, così passi e salto suonano come nella Lobby; ogni altro suono si tara rispetto a loro (volume nella
+// tabella SUONI di sorgenti.js).
 let meter = null;
 function makeBus(a) {
   const casse = a.destination;
-  // +11 dB rispetto a prima (misurato: il parco stava ~20 dB sotto la registrazione vera), poi un compressore
-  // leggero che lega il mix e un limitatore che ferma i picchi prima che graffino
   const bus = a.createGain();
-  bus.gain.value = 3.5;
-  const comp = a.createDynamicsCompressor();
-  comp.threshold.value = -22;
-  comp.knee.value = 12;
-  comp.ratio.value = 2.5;
-  comp.attack.value = 0.01;
-  comp.release.value = 0.3;
-  const lim = a.createDynamicsCompressor();
-  lim.threshold.value = -4;
-  lim.knee.value = 0;
-  lim.ratio.value = 20;
-  lim.attack.value = 0.002;
-  lim.release.value = 0.1;
-  bus.connect(comp).connect(lim).connect(casse);
+  bus.gain.value = 1;
+  bus.connect(casse);
   meter = a.createAnalyser();
   meter.fftSize = 2048;
-  lim.connect(meter);
+  bus.connect(meter);
   Object.defineProperty(a, 'destination', { value: bus, configurable: true });
 }
 // l'audio si sblocca col primo tocco o tasto
@@ -716,6 +704,15 @@ addEventListener('message', e => {
   if (m?.type === 'lunapark-me') {
     meInfo = { colors: m.colors || {}, id: m.id };
     me?.look(meInfo.colors);
+    // la radio del bancone suona anche nel parco (la fa suonare l'app): qui il suo volume, in basso a destra
+    if (Number.isFinite(m.radioVolume)) {
+      const box = $('radio-vol'),
+        r = box.querySelector('input');
+      r.value = String(m.radioVolume);
+      box.hidden = false;
+      r.oninput = () => parent.postMessage({ type: 'lunapark-radio-volume', value: Number(r.value) }, location.origin);
+      r.onchange = () => r.blur(); // i tasti tornano al personaggio
+    }
   }
   if (m?.type === 'lunapark-paid') {
     const ok = paying.get(m.id);
@@ -1011,6 +1008,7 @@ function frame() {
   }
   sendPose(performance.now());
   suoni.update(camera);
+  aggiornaSorgenti(audio); // motore unico dei suoni: aria e spegnimento da lontano (sorgenti.js)
   bancarelle?.update(dt, bersagli);
   luci?.update(dt, camera);
   renderer.render(scene, camera);

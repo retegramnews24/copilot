@@ -11,6 +11,7 @@
 // ripiegato su (+90°), pronto a 0°; pedana davanti da z 1,25 a 1,95; display a LED alto 1,33…1,61 m.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
+import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
 
 const L = 0.5; // dal perno al centro del pallone
 const MB = 1.2; // pallone
@@ -73,16 +74,17 @@ export function makePugno({ park, pay, win, notice, audio, soundOk, punchAnim })
     const a = audio?.();
     return a?.state === 'running' && soundOk?.() ? a : null;
   }
-  function play(kind, level = 1) {
+  // prova d'ascolto (pagina di ascolto locale): colpo, punti, motore, record
+  registraProva('pugno-colpo', () => {
+    play('colpo', 1);
+    setTimeout(() => play('punti', 0.8), 700);
+    setTimeout(() => play('motore', 1), 1600);
+  });
+  function play(kind, level = 1, where = null) {
     const a = ctx();
     if (!a) return;
-    const p = toWorld(new THREE.Vector3(0, 1.6, 1.2));
-    const out = a.createPanner();
-    out.refDistance = 3;
-    out.positionX.value = p.x;
-    out.positionY.value = p.y;
-    out.positionZ.value = p.z;
-    out.connect(a.destination);
+    const p = where || toWorld(new THREE.Vector3(0, 1.6, 1.2));
+    const out = sorgente(a, 'pugno-colpo', p); // motore unico dei suoni del parco (sorgenti.js)
     const t0 = a.currentTime;
     const tone = (f, dec, lvl, type = 'square', d = 0) => {
       const o = a.createOscillator();

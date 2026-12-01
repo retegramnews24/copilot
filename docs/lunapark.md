@@ -164,6 +164,210 @@ parco dopo il mixer: arrivo −25,5, riva −23, autoscontri −20, lungomare �
 calcinculo −16,5 (prima stava tutto tra −43 e −40, quasi uguale ovunque); picchi sotto −4 dB. Queste misure
 comprendevano il brusio della gente, poi tolto: ora dove non c'è una giostra vicina il parco è più quieto.
 
+### Piano per sistemare i suoni (30 novembre 2026, da fare)
+
+Richiesta del proprietario: «sistemare definitivamente i suoni nel lunapark». Cosa non gli va: i suoni **devono arrivare
+dall'esatta sorgente e sentirsi sempre meno allontanandosi, come nella realtà**; i volumi sono sbagliati tra loro; ci
+sono troppe musiche insieme; c'è un fruscio di fondo.
+
+**Scelte del proprietario (non riproporre):**
+
+- Giostre: **registrazioni vere CC0 dove si trovano**; sintetici solo i suoni piccoli o quelli che non si trovano.
+- Musica: **una sola per tutto il parco**, lo stesso pezzo in sincrono da tutti gli altoparlanti; le musichette delle
+  bancarelle diventano un richiamo breve, solo da vicino.
+- **Niente gente di fondo**: il parco senza una giostra vicina resta con mare e gabbiani.
+
+**Cause trovate leggendo il codice** (non misurate né ascoltate: le conferma la tappa 0):
+
+- Il mixer (`main.js`, `makeBus`) alza tutto di 11 dB e poi passa da un compressore: abbassa i forti e rialza i
+  deboli, quindi vicino e lontano si assomigliano. È la causa principale del «non calano come nella realtà» e del
+  fruscio che sale e scende.
+- Ogni file ha la sua funzione per la distanza (8 copie) con numeri diversi: 2, 2,5, 3, 4, 6 e 14 metri; mare e
+  gabbiani usano un'altra legge.
+- La musica esce da due punti scritti a mano (`suoni.js`, `SPEAKERS`): nel modello non c'è nessun altoparlante. La
+  direzione è solo destra-sinistra (`equalpower`): niente sopra, sotto o dietro.
+- I volumi sono circa 100 numeri sparsi in 12 file, senza una tabella.
+- Musiche: due altoparlanti con le canzoni in ordine diverso più quattro musichette delle bancarelle sempre accese
+  (`bancarelle.js`, `MOTIVI`).
+- Tanti suoni continui di rumore filtrato (acqua, gomme della ruota, rombo del treno, aria del calcinculo) e i ronzii
+  non si spengono mai, nemmeno da lontano, e si sommano in tutto il parco.
+- L'audio si sblocca solo con `pointerdown` e `keydown`: da controllare su iPhone.
+
+**Tappe** (una sessione per tappa; ognuna finisce con l'ascolto e l'ok del proprietario):
+
+| # | Cosa si fa | Sforzo |
+|---|---|---|
+| 0 | **Fotografia**, senza toccare il gioco: uno strumento che registra l'uscita del parco in punti fissi (arrivo, piazza, ogni giostra a 2, 5, 10, 20 e 40 m), con e senza mixer; elenco di tutti i suoni (dove stanno, quanto sono forti, se sono sempre accesi) | piccolo |
+| 1 | **Un motore solo e una tabella sola**: ogni suono dichiarato in un posto, con l'oggetto del modello da cui esce (posizione letta dal modello, che segue vagoni, cabine e macchinine), il volume a 1 metro, la distanza massima e il gruppo. Una legge uguale per tutti: 6 dB in meno a ogni raddoppio della distanza, acuti che si perdono da lontano, spento oltre la distanza a cui non si sente. Via il compressore: resta solo una protezione sui picchi. I suoni di oggi si spostano così come sono | medio |
+| 2 | **Volumi tarati** sull'ordine della realtà (montagne russe, autoscontri, motori, musica, bancarelle, ronzii). Pagina di ascolto solo locale (`public/_prova-*`, fuori da git): un tasto per suono e un cursore della distanza; i numeri approvati restano nella tabella | medio |
+| 3 | **Musica unica**: una scaletta sola in sincrono da tutti gli altoparlanti, con l'ora del server (`orologio.js`) così è uguale per gli amici; altoparlanti veri nel modello (Blender, da approvare); richiamo breve delle bancarelle | medio |
+| 4 | **Registrazioni vere CC0, una giostra alla volta**: montagne russe, autoscontri, calcinculo, ruota, poi bancarelle. Per ognuna 2 o 3 candidate da scegliere nella pagina di ascolto; tono e volume restano legati alla fisica | grande, a pezzi |
+| 5 | **Telefono e amici**: sblocco dell'audio al primo tocco anche su iPhone, pausa con l'app nascosta, un tetto ai suoni accesi insieme (i più vicini), suoni degli amici dalla loro posizione | piccolo |
+| 6 | **Chiusura**: prova automatica (ogni suono ha una sorgente che esiste nel modello, un volume e una distanza; la legge della distanza dà i numeri giusti), questa sezione riscritta, controlli a mano nuovi; poi staging, ascolto in due, `main` | piccolo |
+
+Le tappe 0, 1 e 2 bastano per sorgente e calo, volumi e fruscio; la 3 per le musiche; la 4 si può fare una giostra per
+volta.
+
+**Da chiedere al proprietario quando arriva la tappa:** come sono fatti gli altoparlanti e se il richiamo delle
+bancarelle resta o sparisce (tappa 3); quanti MB in più per le registrazioni (tappa 4, oggi i suoni pesano circa
+2,5 MB); se serve un cursore del volume dentro il parco (tappa 5).
+
+### Tappa 0: la fotografia (30 novembre 2026, fatta)
+
+**Strumento** (solo locale, fuori da git): `public/_prova-misura-suoni.js`. Si carica nell'anteprima del parco aperto
+da solo (`/lunapark/index.html`) **prima del primo clic**, dalla console: `await import('/_prova-misura-suoni.js')`;
+poi un clic sulla vista accende l'audio. Le casse restano mute (si misura senza sentire); serve la preferenza dei suoni
+accesa durante la misura (`binottoland-sound`), da rimettere com'era dopo. Comandi: `fotografia()` (suoni accesi
+adesso: file del parco, posizione, legge della distanza, volume, livello stimato dove sei), `livello(s)` (media su s
+secondi prima e dopo il mixer), `giro(punti)` (sposta il personaggio e misura punto per punto). Con la pagina
+nascosta i tempi rallentano: lanciare `giro` in sottofondo e leggere il risultato dopo.
+
+**Misure** (giostre ferme, tranne la ruota che gira sempre; dB del mix, media di 3 s; «prima» = ingresso del mixer,
+«dopo» = uscita):
+
+| Punto | 2 m | 5 m | 10 m | 20 m | 40 m |
+|---|---|---|---|---|---|
+| Ruota (dopo) | −20,6 | −18,7 | −24,2 | −25,7 | −25,4 |
+| Calcinculo (dopo) | −25,4 | −28,1 | −23,9 | −25,0 | −29,0 |
+| Autoscontri (dopo) | −15,4 | −17,3 | −20,4 | −26,9 | −30,3 |
+| Montagne russe (dopo) | −33,3 | −32,9 | −24,4 | −24,6 | −26,1 |
+| Bancarella (dopo) | −24,8 | −25,6 | −26,5 | −28,4 | −25,7 |
+
+Arrivo −32,5, piazza −27,0. «Prima» è sempre circa 18,7 dB sotto «dopo».
+
+**Cosa dicono:**
+
+- **Il compressore non comprime**: mentre si cammina la sua riduzione è 0 dB. «Dopo» = «prima» + 10,9 dB (il bus ×3,5)
+  + circa 7,8 dB (il guadagno automatico che il compressore del browser aggiunge da solo). Vicino e lontano restano
+  distanti quanto prima del mixer. **La causa principale del «non cala» non è il compressore** (il piano lo
+  supponeva): resta da togliere, ma il guadagno che aggiunge va rimesso nel bus.
+- **Il calo non si sente perché sotto c'è sempre un fondo forte**: da 10 m in poi quasi ogni punto sta tra −24 e
+  −30 dB. Misurando gruppo per gruppo (`moduli()`, il segnale vero di ogni modulo che entra nel mixer) il fondo è
+  quasi tutto **la musica** dei due altoparlanti (−13 dB all'altoparlante, e suonano pezzi diversi): è il gruppo più
+  forte all'arrivo, in piazza, al calcinculo, agli autoscontri e anche davanti alle bancarelle. Il **mare** conta solo
+  vicino alla riva (alla ruota). Le **bancarelle** sono basse e calano bene (−50 dB a 2 m, −59 a 20 m prima del
+  mixer). Attenzione: la prima stima di `fotografia()` dava i richiami delle bancarelle come i più forti, ma era
+  sbagliata (le note programmate in anticipo hanno ancora il volume pieno prima di partire); vale la misura di
+  `moduli()`.
+- **Gli autoscontri calano bene** (−15 → −30 dB da 2 a 40 m): lì il suono forte è la musica dell'altoparlante vicino.
+- **Fruscio**: sempre accesi e udibili il rumore della ruota (file in loop, passa basso 140 Hz, −21 dB) e l'acqua
+  della vasca delle paperelle (passa banda 1800 Hz, −26 dB), più il mare. Le montagne russe girano anche da sole
+  (vagoni che si muovono) e si sentono dall'arrivo e dalla piazza.
+- **Giostre ferme**: calcinculo, montagne russe e autoscontri tengono accesi oscillatori e rumori a volume 0 (16
+  sorgenti mute sempre accese): non si sentono, ma consumano.
+- **Tanti suoni creati**: in circa 5 minuti le bancarelle hanno creato 2.810 note e le montagne russe (ferme) 1.475
+  suoni brevi. Da guardare nella tappa 1 (tetto ai suoni accesi, tappa 5).
+- Limiti della misura: le giostre ferme non dicono quanto sono forti in corsa (si misurano nella tappa 2 con la
+  pagina di ascolto); nessuna prova su telefono.
+
+**Cosa cambia nel piano:** la tappa 1 resta giusta (una legge sola, sorgenti vere), ma il primo guadagno viene da
+**abbassare il fondo**, cioè la musica.
+
+**Fondo abbassato (30 novembre 2026, scelta del proprietario: «prima il fondo»):** la musica degli altoparlanti è scesa
+di 9 dB (`MUSIC_GAIN` da 0,22 a 0,08 in `suoni.js`); mare e bancarelle restano come prima. Misura dopo (prima del mixer,
+gruppo più forte):
+
+| Punto | Prima | Dopo | Il più forte dopo |
+|---|---|---|---|
+| Arrivo | −50,8 | −53,5 | montagne russe |
+| Piazza | −45,9 | −47,7 | montagne russe |
+| Ruota 10 m | −41,8 | −43,2 | ruota |
+| Calcinculo 10 m | −39,2 | −46,0 | musica (altoparlante del calcinculo) |
+| Bancarella 2 m | −47,1 | −52,5 | la bancarella |
+| Bancarella 20 m | −52,1 | −54,9 | la bancarella |
+| Montagne 10 m | −48,1 | −45,4 | montagne russe |
+
+Ora in ogni posto si sente prima il suono di quel posto; la musica è il più forte solo vicino ai suoi altoparlanti.
+I numeri cambiano un po' da una misura all'altra (la musica ha pause e le montagne russe girano). **Da ascoltare dal
+proprietario** nell'app di prova; se la musica è troppo bassa o ancora troppo alta si cambia solo `MUSIC_GAIN`.
+
+### Tappa 1: un motore solo e una tabella sola (30 novembre 2026, fatta, da ascoltare)
+
+- **Motore** `public/lunapark/sorgenti.js`: ogni suono del parco esce da `sorgente(a, id, posizione)`; nessun file crea
+  più panner per conto suo (lo controlla la prova `tests/lunapark-sorgenti.test.mjs`).
+- **Tabella** `SUONI` nello stesso file: per ogni suono il gruppo (giostre, bancarelle, giochi, chioschi, musica,
+  ambiente), il **raggio** (fin dove il suono non cresce più: una giostra grande non è un punto), la distanza massima e
+  l'oggetto del modello da cui esce. I raggi sono quelli che ogni file usava prima: vicino si sente come prima.
+- **Una legge per tutti**: −6 dB a ogni raddoppio della distanza oltre il raggio; **l'aria** chiude gli acuti oltre i
+  10 m (circa 6,6 kHz a 40 m, 3,2 kHz a 100 m); **spenta** oltre la distanza massima (32 volte il raggio, 30 dB sotto;
+  campanello degli autoscontri, rete, musica, mare e gabbiani ne hanno una loro). Eccezioni scritte in tabella: il mare
+  (riva lunga: −12 dB a ogni raddoppio oltre 30 m) e i gabbiani, come prima; da rivedere nella tappa 2.
+- **Mixer**: tolto il compressore, resta il limitatore sui picchi. Il bus passa da 3,5 a 6,8 perché il volume generale
+  resti quello di prima (misurato: uscita di nuovo 18,8 dB sopra l'ingresso, come prima).
+- **Le posizioni** delle sorgenti che si muovono (vagoni, macchinine, seggiolino del calcinculo, bersagli del tiro)
+  le aggiornano ancora i loro file, come prima; il motore le legge a ogni fotogramma per l'aria e la distanza massima.
+- **Misura dopo** (prima del mixer): arrivo −51,3, piazza −47,2, ruota 10 m −44,3, calcinculo 10 m −45,4, autoscontri
+  2 m −41,3, bancarella 2 m −52,4 e 20 m −57,5: come prima, con le variazioni dovute a musica e montagne russe.
+  Nessun errore nella console.
+- Lo strumento di misura ora attribuisce ogni sorgente al file che la chiede (non al motore) e trova da solo l'uscita
+  del mixer.
+- **Da ascoltare dal proprietario**: la differenza che si sente è l'aria (da lontano meno acuti) e lo spegnimento dei
+  suoni molto lontani; il resto deve suonare come prima. Prossima: tappa 2 (volumi tarati con la pagina di ascolto).
+
+### Tappa 2: volumi tarati (30 novembre 2026, fatta: da riascoltare nell'app di prova)
+
+**Volumi del proprietario** (tarati ascoltando alla fontana, partendo da tutto spento): scritti nella tabella `SUONI`
+(dB rispetto a com'è fatto ogni suono nel suo file): giostre da −17 (aria del calcinculo) a −32 dB (catena delle
+montagne russe), bancarelle, giochi e musica degli altoparlanti −40/−44, chioschi e gabbiani −34, mare −44. Così tutto
+usciva 35-40 dB più basso di prima; **scelta del proprietario: «alza tutto insieme»**: i rapporti restano i suoi e il
+volume generale (bus in `main.js`) sale di 30 dB (da 6,8 a 215). Misura dopo (uscita del mixer): ruota a 10 m −22,7
+(prima −24), fontana −31, autoscontri a 2 m −33,8, bancarella a 2 m −34,2. Nella pagina di ascolto il cursore va da 0
+(spento) a 100 (+12 dB), 50 = com'è nella tabella del file.
+
+Dopo un giro di ascolto (fontana, bancarella, autoscontri, calcinculo, ruota, riva, montagne russe), **richieste del
+proprietario**: «abbassa tutto del 50%» (volume generale a metà, −6 dB: bus da 215 a 107,5) e «rimuovi suono motore
+ruota» (tolti ronzio, sibilo degli ingranaggi e rombo delle gomme della ruota panoramica, e la voce `ruota-motore`
+dalla tabella; restano cigolii, cabine e cancelletti). Ruota a 10 m ora −32,5 dB. Poi «troppo vento»: davanti alla
+ruota il suono continuo più forte era il **mare** (fruscio della riva, misurato accendendo un suono alla volta);
+abbassato di altri 10 dB (−53,9 in tabella).
+
+### Si riparte da zero (30 novembre 2026, decisione del proprietario)
+
+«Dobbiamo trovare una quadra per i suoni, così non va bene: passi, salto e tutto devono essere equilibrati con la
+Lobby, i suoni logorroici devono essere tolti, ripartiamo da zero.» Scelte del proprietario (a domande):
+
+- **Tolti i suoni sempre accesi:** ronzio delle luci delle bancarelle e della rete degli autoscontri (con lo
+  scoppiettio a caso), acqua e pompa della vasca delle paperelle, motorino e tic-tic dei bersagli del tiro, mare.
+- **Tolti i suoni che si ripetono da soli:** musichette delle bancarelle, musica degli altoparlanti, gabbiani, cigolii
+  delle cabine della ruota (e prima il motore della ruota). I file di mare, gabbiani e musica restano in `suoni/`.
+- **Montagne russe:** il treno gira anche vuoto ma suona solo con qualcuno sopra (te o un amico).
+- **Riferimento: la Lobby.** Volume generale 1, niente compressore né limitatore: passi, salto e colpi suonano come
+  nella Lobby 3D (stessa funzione, dritti alle casse). Tolti tutti i volumi della tabella: ogni suono è com'è fatto nel
+  suo file, da tarare di nuovo rispetto ai passi.
+- `suoni.js` ora mette solo l'ascoltatore al suo posto; `bancarelle.js` tiene solo la campana del premio.
+- Restano (tutti legati a quello che succede): giostre in corsa (motore e aria del calcinculo, treno e catena delle
+  montagne russe, macchinine, urti e campanello degli autoscontri), colpi dei giochi, campana del premio, chioschi,
+  cabine e cancelletti della ruota, passi e salto. Senza nessuno sulle giostre il parco è zitto.
+- Pannello di ascolto: cursore 0 = spento, 50 = com'è nel file, 100 = +24 dB.
+- **Prossimo passo:** tarare con il proprietario, un suono alla volta rispetto ai passi, salendo sulle giostre.
+
+**Tarati dal proprietario (1 dicembre 2026)** con il pannello di ascolto («▶ suona / ■ ferma»: ogni suono parte dal
+suo posto nel parco e si ripete ogni 3 s mentre lui cammina; `avviaProva`/`fermaProva` in `sorgenti.js`, ogni file
+registra le sue prove con `registraProva`): volumi nella tabella `SUONI` (dB rispetto al file, passi come la Lobby):
+ruota −30,1; calcinculo motore −15,5, aria −17,7, catena +6,3, colpi 0; montagne vagone −37,5, catena −10,5;
+autoscontri urto −13,4, scintille −12,4, crepitio −10,5, campanello −17,7, motore −6,9; campana del premio −7,8; tiro
+−6,1; pesca −7,8; anelli −4,4; pugno −2,9; chiosco −18,9.
+
+**Musica: la radio del bancone** (scelta del proprietario, 1 dicembre 2026): nel Lunapark suona la stessa radio della
+Lobby 3D (la stazione scelta al bancone), diretta, senza altoparlanti né distanza. La fa suonare l'app (`app.js`
+`clubAudio`, `radio.js` `setDiretta`); il volume del parco è un cursore 📻 in basso a destra nel parco (`index.html`
+`#radio-vol`, messaggio `lunapark-radio-volume`), ricordato a parte (`lunapark-radio-volume`, all'inizio 0,5).
+Uscendo dal parco la radio torna agli altoparlanti del bancone col volume della Lobby. Non provata nell'anteprima (lì
+non c'è il server che dice la stazione): da provare nell'app di prova.
+
+- **Volume per suono** nella tabella `SUONI` (`volume`, in dB, 0 se non c'è): alza o abbassa quel suono rispetto a
+  com'è fatto nel suo file. Il motore lo applica a ogni fotogramma (suoni sempre accesi) o alla nascita (suoni brevi).
+  `elencoSorgenti()` dice dove sono adesso le sorgenti vive (serve alla pagina di ascolto).
+- **Pagina di ascolto** (solo locale, fuori da git): `public/_prova-ascolto-suoni.js`. Nell'anteprima apri
+  `/lunapark/index.html`, fai un clic sulla vista (accende l'audio), poi dalla console
+  `await import('/_prova-ascolto-suoni.js')`. A destra compare il pannello: per ogni suono un cursore del volume
+  (da −30 a +12 dB, si sente subito) e «vai», che ti mette alla distanza scelta (cursore in alto, 2-80 m) da quella
+  sorgente, girato verso di lei. «Copia i numeri» dà i volumi cambiati; quelli approvati vanno nella tabella.
+  Accende la preferenza dei suoni (`binottoland-sound`). Non caricarlo insieme allo strumento di misura, che tiene le
+  casse mute.
+- I suoni brevi (colpi, campane, urti) si sentono solo quando succedono: per sentirli bisogna giocare o salire sulla
+  giostra.
+
 ## Fisica (regola del proprietario per il codice: «tutto il Lunapark deve avere la fisica accurata»)
 
 - **Catene del calcinculo**: fisica esatta. Ogni seggiolino è un pendolo appeso al gancio: quando l'ombrellone gira e

@@ -8,7 +8,7 @@
 <!-- Lunapark (docs/lunapark.md): si apre in fondo al vialetto della sala giochi, con la Lobby 3D spenta
      (public/lobby3d/lunapark-door.js, app.js). Tappa 1: il parco da camminare, di sera, con gli amici. «Esci» chiede
      all'app di riaccendere la Lobby. -->
-<link rel="stylesheet" href="lunapark.css?v=556daad1b0">
+<link rel="stylesheet" href="lunapark.css?v=6f352963ee">
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
 <body>
@@ -26,6 +26,8 @@
   <button id="colpo" type="button" aria-label="Colpo" hidden>👊</button>
   <button id="parata" type="button" aria-label="Parata (tieni premuto)" hidden>🛡️</button>
   <div id="levetta" hidden><i></i></div>
+  <!-- la radio del bancone suona anche qui: il suo volume (richiesta del proprietario, 1 dicembre 2026) -->
+  <label id="radio-vol" hidden title="Volume della radio">📻 <input type="range" min="0" max="1" step="0.01" aria-label="Volume della radio"></label>
 </div>
 
 <div class="schermo" id="caricamento">
@@ -33,6 +35,6 @@
 </div>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="main.js?v=2035a2957c"></script>
+<script type="module" src="main.js?v=10ee5dddea"></script>
 </body>
 </html>

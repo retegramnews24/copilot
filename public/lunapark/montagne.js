@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeTrack, makeZones, simulate, GAP, G } from './montagne-fisica.js?v=4ad0653983';
+import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=479b3c37c3';
 
 const GATE = { x: 33.2, z: 30 };
 const SLOT = { x: 32.3, z: 28.75 }; // dove si sta per mettere il gettone
@@ -161,6 +162,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
     root.quaternion.copy(car.quaternion);
   }
 
+  proveAscolto();
   return {
     id: 'montagne',
     allowed(x, z) {
@@ -356,7 +358,8 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       if (gates[0]) gates[0].rotation.y = gateRot[0] + ge * (Math.PI / 2);
       if (gates[1]) gates[1].rotation.y = gateRot[1] - ge * (Math.PI / 2);
       slot?.update(t, s.phase === 'pagato', false);
-      suoni(dt);
+      // il treno gira anche vuoto, ma suona solo con qualcuno sopra (richiesta del proprietario, piano dei suoni)
+      suoni(dt, s.phase === 'seduto' || seatedPeers(peers).length > 0);
     }
   };
 
@@ -382,14 +385,9 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
     }
     return b;
   }
-  function panner(a) {
-    const p = a.createPanner();
-    p.panningModel = 'equalpower';
-    p.distanceModel = 'inverse';
-    p.refDistance = 6;
-    p.rolloffFactor = 1; // −6 dB ogni volta che la distanza raddoppia
-    p.connect(a.destination);
-    return p;
+  // motore unico dei suoni del parco (sorgenti.js): vagoni e catena, sempre accesi
+  function panner(a, id) {
+    return sorgente(a, id, null, { fissa: true });
   }
   function setup(a) {
     const buf = noiseBuf(a);
@@ -397,7 +395,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       a,
       buf,
       cars: [0, 1].map(() => {
-        const p = panner(a);
+        const p = panner(a, 'montagne-vagone');
         const src = a.createBufferSource();
         src.buffer = buf;
         src.loop = true;
@@ -438,7 +436,7 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
       // motore della catena, in cima alla salita
       motor: (() => {
         const top = track.pos(s0 + zones.chainB);
-        const p = panner(a);
+        const p = panner(a, 'montagne-catena');
         p.positionX.value = top[0];
         p.positionY.value = top[1];
         p.positionZ.value = top[2];
@@ -457,6 +455,49 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
     };
   }
   // un colpo breve (rumore filtrato) nel punto p
+  // prove d'ascolto (pagina di ascolto locale): il treno che corre (rombo e piloni) e la catena della salita
+  // (si chiama prima del return della giostra)
+  function proveAscolto() {
+    registraProva('montagne-vagone', a => {
+      const p = cars[0].position.clone(); // dove sta il treno adesso
+      if (!snd || snd.a !== a) setup(a);
+      provaContinua(a, 'montagne-vagone', p, (a, out) => {
+        const n = a.createBufferSource();
+        n.buffer = snd.buf;
+        n.loop = true;
+        const lp = a.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 900;
+        const g = a.createGain();
+        g.gain.value = 0.3;
+        n.connect(lp).connect(g).connect(out);
+        n.start();
+        for (let i = 0; i < 6; i++) hit(out, 170, 1, 0.07, 0.12, 0.3 + i * 0.4);
+        return [n];
+      });
+    });
+    registraProva('montagne-catena', a => {
+      const p = track.pos(s0 + zones.chainB); // il motore in cima alla salita
+      if (!snd || snd.a !== a) setup(a);
+      provaContinua(a, 'montagne-catena', p, (a, out) => {
+        const o = a.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = 48;
+        const f = a.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 260;
+        const g = a.createGain();
+        g.gain.value = 0.12;
+        o.connect(f).connect(g).connect(out);
+        o.start();
+        for (let i = 0; i < 14; i++) {
+          hit(out, 2200, 3, 0.05, 0.3, 0.2 + i * 0.18);
+          hit(out, 700, 2, 0.08, 0.2, 0.2 + i * 0.18);
+        }
+        return [o];
+      });
+    });
+  }
   function hit(out, freq, q, decay, lvl, delay = 0) {
     const a = snd.a;
     const t0 = a.currentTime + delay;
@@ -476,9 +517,13 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
   function onChain(d) {
     return (zones.chains || [[zones.chainA, zones.chainB]]).some(([a, b]) => d >= a && d <= b);
   }
-  function suoni(dt) {
+  function suoni(dt, aboard) {
     const a = ctx();
-    if (!a) {
+    if (!a || !aboard) {
+      // senza nessuno sopra il treno tace; si ricomincia da capo quando sale qualcuno
+      wasRun = !!train.dep;
+      stopped = !train.dep || Math.abs(train.v) < 0.05;
+      lastBar = train.bar;
       if (snd) for (const c of snd.cars) c.g.gain.value = c.hg.gain.value = c.tg.gain.value = 0;
       if (snd) snd.motor.g.gain.value = 0;
       return;
