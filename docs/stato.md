@@ -7,7 +7,10 @@ Aggiornato il 30 novembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.80**: tutte le correzioni dell'**area 13 dell'analisi Fable** (balilla con un gettone a partita e
+- `main`: **1.0.81**: **suoni del Lunapark rifatti da zero** (tolti i suoni sempre accesi e quelli che si ripetevano
+  da soli, passi come la Lobby, motore unico con i volumi tarati dal proprietario, montagne russe solo con qualcuno
+  sopra) e **la radio del bancone anche nel parco**, col volume in basso a destra; provati dal proprietario su staging.
+- 1.0.80: tutte le correzioni dell'**area 13 dell'analisi Fable** (balilla con un gettone a partita e
   niente premi, premi del parco che arrivano, Pong, flipper, Zona, Moto Trial, movimenti più leggeri), dopo le prove
   del proprietario su staging.
 - 1.0.79: tutte le correzioni dell'**area 12 dell'analisi Fable** (soldi e gettoni, premi, porte,
@@ -26,7 +29,7 @@ Aggiornato il 30 novembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.80, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.81, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
@@ -60,8 +63,9 @@ accesi e quelli che si ripetono da soli (mare, musica, gabbiani, musichette, ron
 montagne russe solo con qualcuno sopra, volume generale come la Lobby (passi e salto uguali), volumi della tabella
 azzerati. Poi (1 dicembre) **tarati dal proprietario** tutti i 18 suoni con il pannello di ascolto («▶ suona /
 ■ ferma», ogni suono dal suo posto), volumi nella tabella; e **la radio del bancone suona anche nel Lunapark**,
-diretta, col suo volume 📻 in basso a destra (dettagli in `docs/lunapark.md`). Niente in un commit; la radio è da
-provare nell'app di prova (nell'anteprima non c'è la stazione). Tutto non in un commit e da
+diretta, col suo volume 📻 in basso a destra (dettagli in `docs/lunapark.md`). Su staging (commit baab90d),
+**provato dal proprietario nell'app di prova: tutto a posto** (radio nel parco e ritorno al bancone, passi come la
+Lobby, giostre ferme zitte, montagne russe solo con qualcuno sopra). Su `main` nella 1.0.81. Tutto non in un commit e da
 riascoltare nell'app di prova; poi la tappa 3 (musica unica).
 
 **Sala della sicurezza** (`docs/sala-sicurezza.md`): stanza segreta dietro la parete sud della sala giochi, dopo il
