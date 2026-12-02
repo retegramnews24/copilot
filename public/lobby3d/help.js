@@ -13,6 +13,7 @@ export const HELP = [
       ],
       ['Avvicinare la vista', 'rotellina'],
       ['Vista dagli occhi', 'V'],
+      ['Chiamare la gatta Birzebugia', 'C'],
       ['Saltare', 'Spazio'],
       ['Abbassarsi', 'tieni premuto Ctrl sinistro'],
       ['Colpo e parata', 'clic sinistro colpisce, tieni premuto il destro per parare (solo per gioco)'],
@@ -26,6 +27,7 @@ export const HELP = [
       ['Avvicinare la vista', 'due dita'],
       ['Vista dagli occhi', 'tasto in alto a destra'],
       ['Saltare, colpo, parata, abbassarsi', 'i quattro tasti attorno al cerchio di destra'],
+      ['Chiamare la gatta Birzebugia', 'tasto 🐈 sopra a destra del cerchio'],
       ['Aprire o sedersi', 'avvicinati e tocca il tasto giallo in basso a sinistra'],
       ['Alzarsi', 'tasto «Alzati»']
     ]

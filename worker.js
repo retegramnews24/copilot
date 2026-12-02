@@ -74,6 +74,8 @@ const catState = c =>
         v: catNumber(c.v, 0, 3),
         m: Number.isInteger(c.m) ? Math.max(0, c.m) % 1e9 : 0,
         a: Number.isInteger(c.a) ? Math.max(0, c.a) % 1e9 : 0,
+        b: Number.isInteger(c.b) ? Math.max(0, c.b) % 1e9 : 0,
+        ...(c.u === 1 || c.u === 2 ? { u: c.u } : {}),
         ...(c.p ? { p: 1 } : {})
       }
     : null;
@@ -1119,6 +1121,8 @@ export class Room extends DurableObject {
                 : {}),
               // la gatta del club, da chi la guida (in qualsiasi posto del club)
               ...(catState(pose.bbg) ? { bbg: catState(pose.bbg) } : {}),
+              // chiamate alla gatta (contatore): chi la guida la fa venire, o no
+              ...(Number.isInteger(pose.chiama) && pose.chiama > 0 ? { chiama: pose.chiama % 1e9 } : {}),
               // ordini lasciati alle macchinette (finiscono di preparare, chiunque può ritirare)
               ...((pose.station === 'walk' || pose.station === 'seat') && machineOrders(pose.orders)
                 ? { orders: machineOrders(pose.orders) }

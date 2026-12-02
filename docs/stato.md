@@ -62,8 +62,12 @@ metterle dentro il .blend (circa 40 MB, repo pubblico). Lezione: le pose fatte a
 parte da pose scolpite o animazioni fatte da un animatore. Restano: accucciato, testa e corpo che si piegano, salto,
 arrampicata; poi l'esportazione per Binottoland.
 
-**Birzebugia a blocchi, la gatta del club** (tutto in `docs/gatto.md`; su `main` nella 1.0.82). Dopo, su richiesta del
-proprietario (2 dicembre, non in un commit): compare in un posto a caso (non più sempre al cinema, che resta la sua
+**Birzebugia a blocchi, la gatta del club** (tutto in `docs/gatto.md`; su `main` nella 1.0.82). **In corso (2
+dicembre, non in un commit):** dieci cose da gatta scelte dal proprietario. Fatte nel codice e provate
+nell'anteprima: chiamarla (tasto «🐈 Chiama» e C), si stufa delle carezze, accanto o in braccio a chi è seduto, guarda
+ciò che si muove, agguato; e in Blender le azioni nuove `pasta`, `unghie`, `lava_faccia`, `lava_dietro`,
+`acquattata`, `sbadiglia`, `coda_felice`, `infastidita` (38 azioni, GLB 1,5 MB). Da provare in due nell'app di prova.
+Prima, su staging (commit 6fff914): compare in un posto a caso (non più sempre al cinema, che resta la sua
 preferita), va sempre a trovare chi si collega per farsi accarezzare, giornata più viva (gioca, corre). Provato
 nell'anteprima (4 aperture: sala giochi, atrio, atrio, cinema; ogni volta è venuta a trovarmi e poi ha giocato).
 Prima, nella 1.0.82: va in tutte le sale (cinema, tavoli, giochi, biliardo, atrio) con una mappa delle altezze misurata sulla

@@ -3,9 +3,9 @@
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
 import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=4ee5124e52';
-import {buildBalilla} from './balilla.js?v=30a1ce4ba6';
+import {buildBalilla} from './balilla.js?v=a2be3745bd';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
-import {helpFor, helpList} from './help.js?v=d35882a376';
+import {helpFor, helpList} from './help.js?v=19f1a30be7';
 import {soundAllowed} from '../sound-pref.js';
 import {isTouchDevice} from '../touch-device.js';
 import * as THREE from 'three';
@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=1ea480b65b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
-import { createCat } from './gatto.js?v=17e76ea1dc';
+import { createCat } from './gatto.js?v=51da32fb77';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
@@ -2163,20 +2163,33 @@ function buildLobby3D(app, life) {
   let catPets = 0, catGuide = false;
   // la guida della gatta: tra chi è nel club con la 3D (in giro o seduto), l'id più piccolo. Decide cosa fa la gatta
   // e lo manda agli altri nella sua posa («bbg»); se esce, la guida passa al prossimo da dove l'ha lasciata.
+  const catBall = new THREE.Vector3();
   function catTick(dt) {
     const myId = String(app.me?.()?.id ?? '');
-    const people = [{ id: myId, x: pos.x, z: pos.z }];
+    // chi è seduto (divani, poltrone del cinema, sedie): la gatta ci va accanto o in braccio
+    const seatOf = (p) => (p?.station === 'seat' && Number.isFinite(p.x) ? { x: p.x, z: p.z, y: p.y || 0, yaw: p.yaw || 0 } : null);
+    const people = [{ id: myId, x: pos.x, z: pos.z, seat: seatOf(localPose) }];
     let guideId = myId, remote = null;
+    const sights = [];
     for (const user of app.peers?.() || []) {
       const id = String(user.id), cp = user.clubPose, c = peers.get(user.id);
-      if (id === myId || !cp || (cp.station !== 'walk' && cp.station !== 'seat') || !c) continue;
-      people.push({ id, x: c.root.position.x, z: c.root.position.z });
+      if (id === myId || !cp || !c) continue;
+      if (cp.station === 'flipper' || cp.station === 'flipper-gt') sights.push({ ...(cp.station === 'flipper' ? FLIPPER_AT : GT_AT), y: 1.0, what: 'flipper' });
+      if (cp.station !== 'walk' && cp.station !== 'seat') continue;
+      people.push({ id, x: c.root.position.x, z: c.root.position.z, seat: seatOf(cp) });
       if (id < guideId) guideId = id;
     }
+    // cose che si muovono e che la gatta guarda: lo schermo del cinema col film, il flipper, la pallina del balilla
+    if (app.projection?.()) sights.push({ x: Math.sin(t * 0.7) * 2.2, y: SCREEN_Y + Math.sin(t * 1.3) * 0.7, z: CINEMA_END - 0.1, what: 'schermo' });
+    if (pinball.active) sights.push({ ...(pinballKind === 'gt' ? GT_AT : FLIPPER_AT), y: 1.0, what: 'flipper' });
+    if (tableFootball.ballAt?.(catBall)) sights.push({ x: catBall.x, y: catBall.y, z: catBall.z, what: 'balilla' });
     if (guideId !== myId) remote = (app.peers?.() || []).find((u) => String(u.id) === guideId)?.clubPose?.bbg || null;
     catGuide = guideId === myId;
-    cat.update(dt, { people, me: pos, guide: catGuide, remote });
+    cat.update(dt, { people, me: pos, guide: catGuide, remote, sights });
   }
+  // chiamarla (tasto «Chiama» o C): chi guida decide subito, gli altri mandano il contatore e decide la guida
+  let catCalls = 0;
+  function callCat() { if (catGuide) cat.call(String(app.me?.()?.id ?? ''), pos); else catCalls++; }
   // il gatto non si colpisce e non si prende: si può solo accarezzare (la reazione la sceglie gatto.js)
   // chi guida reagisce subito; gli altri mandano il contatore delle carezze e la guida reagisce per loro
   function petCat() { if (catGuide) cat.pet(String(app.me?.()?.id ?? ''), pos); else catPets++; }
@@ -2230,7 +2243,7 @@ function buildLobby3D(app, life) {
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
-    const look=readLook();return {...pose,...(catGuide?{bbg:cat.netState()}:{}),shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
+    const look=readLook();return {...pose,...(catGuide?{bbg:cat.netState()}:{}),...(catCalls?{chiama:catCalls}:{}),shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
   }
   // gli altri che camminano: il personaggio va verso l'ultima posizione ricevuta, gira piano e muove le gambe
   let peerDt=1/60;
@@ -2388,7 +2401,9 @@ function buildLobby3D(app, life) {
         c.pose=pose;if(user.clubPose)setLook(c,user.clubPose);
         // un colpo nuovo di questo giocatore: si vede il braccio; se ha preso qualcuno, stelline e suono
         const cp=user.clubPose||{};
-        if(c.seenPunch===undefined){c.seenPunch=cp.punch||0;c.seenHit=cp.hit?.n||0;c.seenJump=cp.jump||0;c.seenCat=cp.cat||0}
+        if(c.seenPunch===undefined){c.seenPunch=cp.punch||0;c.seenHit=cp.hit?.n||0;c.seenJump=cp.jump||0;c.seenCat=cp.cat||0;c.seenCall=cp.chiama||0}
+        // un amico chiama la gatta: decide chi la guida
+        if((cp.chiama||0)!==c.seenCall){c.seenCall=cp.chiama||0;if(catGuide&&Number.isFinite(cp.x))cat.call(String(user.id),{x:cp.x,z:cp.z})}
         // un amico ha accarezzato il gatto: le fusa (o la pancia in su) si vedono anche qui
         if((cp.cat||0)!==c.seenCat){c.seenCat=cp.cat||0;if(catGuide&&Number.isFinite(cp.x))cat.pet(String(user.id),{x:cp.x,z:cp.z},pos)}
         // gettone nella gettoniera della Zona: si vede entrare, e la porta resta aperta finché c'è zc nella sua posa
@@ -2460,6 +2475,7 @@ function buildLobby3D(app, life) {
     if ((held || drink) && e.code === 'KeyF') { if (e.type === 'keydown' && !e.repeat) held ? eat() : drinkCola(); e.preventDefault(); return; }
     if(e.altKey||e.key==='Alt'){if(e.type==='keydown')return}
     if(e.code==='KeyV'){if(e.type==='keydown'&&!e.repeat&&!activityView)setFirst(!firstPerson);e.preventDefault();return}
+    if(e.code==='KeyC'){if(e.type==='keydown'&&!e.repeat)callCat();e.preventDefault();return} // chiama Birzebugia
     if(e.code==='KeyH'){if(e.type==='keydown'&&!e.repeat)toggleHelp();e.preventDefault();return} // i comandi
     if(pinball.active){const r=pinball.input(e);if(r==='exit'){pinball.close();resetMovement()}else if(r)e.preventDefault();return}
     if(tableFootball.active){if(tableFootball.input(e))e.preventDefault();return}
@@ -2569,7 +2585,8 @@ function buildLobby3D(app, life) {
   // destra), dall'alto verso sinistra. Parata e abbassarsi valgono finché tieni premuto: lasciando ci si rialza.
   const moves = document.createElement('div');
   moves.className = 'l3d-moves'; moves.hidden = true;
-  const ARC = [['jump', '⤒', 'Salta', 90], ['punch', '👊', 'Colpo', 128], ['guard', '🛡️', 'Parata (tieni premuto)', 166], ['crouch', '⬇️', 'Abbassati (tieni premuto)', 204]];
+  // in più, sopra a destra, «Chiama» la gatta Birzebugia (scelta del proprietario; sul computer il tasto C)
+  const ARC = [['call', '🐈', 'Chiama Birzebugia', 52], ['jump', '⤒', 'Salta', 90], ['punch', '👊', 'Colpo', 128], ['guard', '🛡️', 'Parata (tieni premuto)', 166], ['crouch', '⬇️', 'Abbassati (tieni premuto)', 204]];
   // centro del joystick della visuale: 26 px dal bordo + metà dei suoi 120 px; tasti a 92 px dal centro, attaccati
   // al cerchio del joystick (38 gradi tra un tasto e l'altro: da 58 px non si toccano)
   moves.innerHTML = ARC.map(([m, icon, label, deg]) => {
@@ -2591,6 +2608,7 @@ function buildLobby3D(app, life) {
     const m = b.dataset.m;
     if (m === 'punch') punch();
     if (m === 'jump') startJump();
+    if (m === 'call') callCat();
     if (m === 'guard' || m === 'crouch') holdMove(m, true);
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) moves.addEventListener(ev, (e) => {

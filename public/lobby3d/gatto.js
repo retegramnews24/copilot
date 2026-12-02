@@ -19,11 +19,11 @@ const SIDE = ['fianco', 'mezzaluna', 'luna'];
 const SLEEP_SIDE = SIDE.map((s) => 'dorme_' + s);
 const ONE_SHOT = new Set(['salto', 'stiracchia', 'zampata', 'da_stand_a_sit', 'da_stand_a_lie', 'da_sit_a_stand', 'da_sit_a_lie', 'da_lie_a_stand', 'da_lie_a_sit', ...SIDE.flatMap((s) => ['da_lie_a_' + s, 'da_' + s + '_a_lie'])]);
 // come sta il corpo: cambiando posa si passa per il movimento vero (da_..._a_..., a terra a ogni fotogramma)
-const POSTURE = { fermo: 'stand', strofina: 'stand', stiracchia: 'stand', cammina: 'stand', corre: 'stand', salto: 'stand', seduto: 'sit', si_lecca: 'sit', fusa: 'sit', zampata: 'sit', sdraiato: 'lie', dorme: 'lie', pancia_su: 'lie' };
+const POSTURE = { fermo: 'stand', strofina: 'stand', stiracchia: 'stand', cammina: 'stand', corre: 'stand', salto: 'stand', seduto: 'sit', si_lecca: 'sit', fusa: 'sit', zampata: 'sit', sdraiato: 'lie', dorme: 'lie', pancia_su: 'lie', pasta: 'lie', unghie: 'stand', acquattata: 'stand', lava_faccia: 'sit', lava_dietro: 'sit' };
 for (const s of SIDE) POSTURE['dorme_' + s] = s;
 const TRANS_LEN = 20 / 24;
-const CALM = new Set(['seduto', 'si_lecca', 'sdraiato', 'dorme', ...SLEEP_SIDE, 'fermo', 'pancia_su', 'fusa', 'strofina']);
-const LYING = new Set(['sdraiato', 'dorme', ...SLEEP_SIDE, 'pancia_su']), SITTING = new Set(['seduto', 'si_lecca', 'fusa']);
+const CALM = new Set(['seduto', 'si_lecca', 'lava_faccia', 'lava_dietro', 'sdraiato', 'pasta', 'dorme', ...SLEEP_SIDE, 'fermo', 'pancia_su', 'fusa', 'strofina']);
+const LYING = new Set(['sdraiato', 'pasta', 'dorme', ...SLEEP_SIDE, 'pancia_su']), SITTING = new Set(['seduto', 'si_lecca', 'lava_faccia', 'lava_dietro', 'fusa']);
 // carezza: [reazione, probabilità] secondo come sta; poi ti segue (tranne quando se ne va)
 const REACTIONS = {
   lying: [['pancia_su', 0.35], ['annusa', 0.3], ['fusa_giu', 0.25], ['via', 0.1]],
@@ -61,7 +61,10 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   loadMap().then((g) => { nav = makeNav(g); perches = nav.perches().map((i) => ({ i, ...nav.center(i), room: null })); for (const p of perches) p.room = roomOf(p.x, p.z); });
 
   // ---- modello e animazioni
-  let mixer = null, actions = {}, meowAction = null, sniffAction = null, head = null, current = null, currentClip = '';
+  let mixer = null, actions = {}, head = null, current = null, currentClip = '';
+  // da sommare sopra l'azione di base: miagolio, annusata, sbadiglio (una volta), coda e orecchie contente o
+  // infastidite (finché dura l'umore)
+  const over = {};
   new GLTFLoader().load(new URL('models/birzebugia.glb', import.meta.url).href, (gltf) => {
     const model = gltf.scene;
     model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -69,13 +72,19 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     head = model.getObjectByName('testa');
     mixer = new THREE.AnimationMixer(model);
     for (const clip of gltf.animations) {
-      // miagolio e annusata: solo testa, bocca, orecchie e occhi, sommati sopra quello che sta facendo
-      if (clip.name === 'miagola' || clip.name === 'annusa') {
-        const a = mixer.clipAction(THREE.AnimationUtils.makeClipAdditive(clip.clone(), 0));
+      if (['miagola', 'annusa', 'sbadiglia', 'coda_felice', 'infastidita'].includes(clip.name)) {
+        // la differenza si misura dalla posa di riposo del modello (non dal primo fotogramma): così anche coda
+        // contenta e infastidita, che non partono da zero, si sommano giuste
+        const rest = new THREE.AnimationClip(clip.name + '_riposo', 0, clip.tracks.map((tr) => {
+          const dot = tr.name.lastIndexOf('.'), node = model.getObjectByName(tr.name.slice(0, dot)), prop = tr.name.slice(dot + 1);
+          const v = node ? node[prop].toArray() : tr.values.slice(0, tr.getValueSize());
+          return new tr.constructor(tr.name, [0], v);
+        }));
+        const a = mixer.clipAction(THREE.AnimationUtils.makeClipAdditive(clip.clone(), 0, rest, 0));
         a.blendMode = THREE.AdditiveAnimationBlendMode;
-        a.setLoop(THREE.LoopOnce, 1);
-        if (clip.name === 'miagola') meowAction = a;
-        else sniffAction = a;
+        if (clip.name === 'coda_felice' || clip.name === 'infastidita') a.setLoop(THREE.LoopRepeat, Infinity);
+        else a.setLoop(THREE.LoopOnce, 1);
+        over[clip.name] = a;
         continue;
       }
       const a = mixer.clipAction(clip);
@@ -157,10 +166,23 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   function settle(long = false) {
     const cellI = nav.toCell(here.x, here.z), roomy = cellI >= 0 && nav.roomy(cellI, 0.5) > 0.92;
     const what = Math.random();
-    if (what < 0.25) addRest('seduto', between(8, 25));
-    else if (what < 0.37) { addRest('seduto', between(2, 4)); addRest('si_lecca', between(6, 10)); addRest('seduto', between(3, 6)); }
+    if (what < 0.25) addRest('seduto', between(8, 25), { yawn: Math.random() < 0.15 });
+    else if (what < 0.37) {
+      // si lava: la zampa, la faccia, la zampa di dietro alzata (quelle che ci sono)
+      addRest('seduto', between(2, 4));
+      const wash = ['si_lecca', 'lava_faccia', 'lava_dietro'].filter((c) => actions[c]);
+      for (let k = 0, n = 1 + Math.floor(Math.random() * 2); k < n; k++) addRest(wash[Math.floor(Math.random() * wash.length)], between(5, 9));
+      addRest('seduto', between(3, 6));
+    }
     else if (what < 0.55) addRest('sdraiato', between(15, 40));
-    else if (what < 0.75 || long) { addRest('sdraiato', between(3, 6)); sleep(between(40, 150), roomy); addRest('sdraiato', 2); addRest('stiracchia', 2.5, { meowless: true }); }
+    else if (what < 0.75 || long) {
+      // prima di dormire a volte fa la pasta (con le fusa); svegliandosi sbadiglia e si stiracchia
+      addRest('sdraiato', between(3, 6));
+      if (actions.pasta && Math.random() < 0.5) addRest('pasta', between(4, 8), { purr: true, meowless: true });
+      sleep(between(40, 150), roomy);
+      addRest('sdraiato', 2, { yawn: true, meowless: true });
+      addRest('stiracchia', 2.5, { meowless: true });
+    }
     else if (what < 0.82 && roomy) { addRest('sdraiato', 3); addRest('pancia_su', between(8, 15)); }
     else if (what < 0.9) { addRest('seduto', 3); addRest('zampata', 26 / 24); addRest('seduto', between(3, 6)); }
     else addRest('fermo', between(3, 6));
@@ -200,6 +222,13 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       const p = people[Math.floor(Math.random() * people.length)];
       if (visit(p)) return;
     }
+    // qualcuno è seduto: a volte gli va accanto o in braccio
+    const seated = people.filter((p) => p.seat);
+    if (seated.length && Math.random() < 0.25 && sitWith(seated[Math.floor(Math.random() * seated.length)])) return;
+    // qualcosa si muove (il film al cinema, il flipper, la pallina del balilla): a volte va a guardarlo
+    if (sights.length && Math.random() < 0.25 && watch(sights[Math.floor(Math.random() * sights.length)])) return;
+    // si fa le unghie sul davanti di un divano, di una poltrona o di una sedia
+    if (actions.unghie && Math.random() < 0.08 && scratch()) return;
     const roll = Math.random();
     if (roll < 0.2) {
       // la sua sala preferita: dorme profondamente, chiusa a palla, su una poltrona del cinema
@@ -219,6 +248,41 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     if (f >= 0 && goTo(f, Math.random() < 0.35)) { settle(); return; }
     addRest('seduto', 5);
   }
+  // guardare una cosa che si muove: si siede vicino (al cinema su una poltrona) e la segue con la testa
+  function watch(s) {
+    let goal = -1;
+    if (s.what === 'schermo') {
+      const seats = perches.filter((p) => p.room === 'cinema' && p.z > 11 && p.z < 17);
+      const p = seats[Math.floor(Math.random() * seats.length)];
+      if (p) goal = p.i;
+    } else {
+      const a = Math.random() * Math.PI * 2;
+      goal = nav.nearestStand(s.x + Math.sin(a) * 1.3, s.z + Math.cos(a) * 1.3, null, 6);
+    }
+    if (goal < 0 || !goTo(goal)) return false;
+    here.yaw = Math.atan2(s.x - here.x, s.z - here.z);
+    addRest('seduto', between(25, 80), { meowless: true });
+    return true;
+  }
+  // unghie: davanti a un divano, una poltrona o una sedia, girata verso il mobile
+  function scratch() {
+    const list = perches.filter((p) => p.y > 0.3 && p.y < 0.7);
+    const p = list[Math.floor(Math.random() * list.length)];
+    if (!p) return false;
+    for (let k = 0; k < 6; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const i = nav.nearestStand(p.x + Math.sin(a) * 0.55, p.z + Math.cos(a) * 0.55, p.y - 0.45, 2);
+      if (i < 0) continue;
+      const c = nav.center(i);
+      if (Math.abs(c.y - (p.y - 0.45)) > 0.15) continue;
+      if (!goTo(i)) continue;
+      here.yaw = Math.atan2(p.x - here.x, p.z - here.z);
+      addRest('unghie', between(3, 6), { meowless: true });
+      addRest('seduto', between(3, 6));
+      return true;
+    }
+    return false;
+  }
   // gioca: da 2 a 4 scatti di corsa qua e là (1-3 m), zampate, poi si siede
   function play() {
     const n = 2 + Math.floor(Math.random() * 3);
@@ -226,7 +290,10 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, d = between(1, 3);
       const goal = nav.nearestStand(here.x + Math.sin(a) * d, here.z + Math.cos(a) * d, here.y, 4);
-      if (goal < 0 || !goTo(goal, true, true)) continue;
+      if (goal < 0) continue;
+      // a volte prima si acquatta guardando dove scatterà (agguato a un insetto immaginario)
+      if (actions.acquattata && Math.random() < 0.35) { const c = nav.center(goal); here.yaw = Math.atan2(c.x - here.x, c.z - here.z); addRest('acquattata', between(1.2, 2.5), { meowless: true }); }
+      if (!goTo(goal, true, true)) continue;
       done++;
       if (Math.random() < 0.6) addRest('zampata', 26 / 24, { meowless: true });
       addRest('fermo', between(0.4, 1.2), { meowless: true });
@@ -236,14 +303,14 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     return true;
   }
   // va da una persona (fino a 60 cm da lei), si strofina, annusa, miagola
-  function visit(p) {
+  function visit(p, run = false) {
     if (!nav) return false;
     const d = Math.hypot(p.x - here.x, p.z - here.z) || 1;
     const goal = nav.nearestStand(p.x + ((here.x - p.x) / d) * 0.6, p.z + ((here.z - p.z) / d) * 0.6, null, 6);
-    if (!goTo(goal)) return false;
+    if (!goTo(goal, run)) return false;
     const yaw = Math.atan2(p.x - here.x, p.z - here.z);
     here.yaw = yaw;
-    addRest('strofina', between(3, 5), { yaw: yaw + Math.PI / 2, meow: tail(now()) + 0.5, sniff: true });
+    addRest('strofina', between(3, 5), { yaw: yaw + Math.PI / 2, meow: tail(now()) + 0.5, sniff: true, mood: 1 });
     // resta lì ad aspettare la carezza, poi torna alle sue cose
     addRest('seduto', between(8, 14), { yaw, meowless: true });
     return true;
@@ -270,8 +337,69 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     }
     queue = [];
   }
+  // ---- accanto o in braccio a chi è seduto (scelta del proprietario)
+  let lap = null; // { id, sx, sz, floor } quando è in braccio a qualcuno
+  function sitWith(p) {
+    const s = p.seat, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), rx = Math.cos(s.yaw), rz = -Math.sin(s.yaw);
+    // accanto: il posto vicino sul divano o sulla poltrona, se c'è (alla stessa altezza del cuscino)
+    if (Math.random() < 0.45) {
+      for (const side of [1, -1]) {
+        const i = nav.nearestStand(s.x + rx * side * 0.55, s.z + rz * side * 0.55, s.y + 0.45, 3);
+        if (i < 0) continue;
+        const c = nav.center(i);
+        if (Math.abs(c.y - (s.y + 0.45)) > 0.2 || Math.hypot(c.x - s.x, c.z - s.z) < 0.35) continue;
+        if (!goTo(i)) continue;
+        here.yaw = s.yaw + Math.PI;
+        addRest('sdraiato', 3);
+        if (actions.pasta) addRest('pasta', between(4, 7), { purr: true });
+        sleep(between(60, 200), false);
+        return true;
+      }
+    }
+    // in braccio: si avvicina davanti alla persona e salta sulle gambe, si accoccola e dorme
+    const floor = nav.nearestStand(s.x + fx * 0.85, s.z + fz * 0.85, s.y, 5);
+    if (floor < 0 || !goTo(floor)) return false;
+    const t0 = tail(now()), to = { x: s.x + fx * 0.34, z: s.z + fz * 0.34, y: s.y + 0.55 };
+    add({ kind: 'jump', clip: 'salto', t0, t1: t0 + JUMP.len, from: { x: here.x, z: here.z, y: here.y }, to, yawFrom: here.yaw, yaw: s.yaw + Math.PI / 2 });
+    lap = { id: p.id, sx: s.x, sz: s.z, floor: nav.center(floor) };
+    addRest('sdraiato', 3, { meowless: true });
+    if (actions.pasta) addRest('pasta', between(5, 8), { purr: true, meowless: true });
+    addRest('dorme', between(90, 300));
+    return true;
+  }
+  function leaveLap(T) {
+    if (!lap) return;
+    cut(T);
+    const t0 = tail(T), f = lap.floor;
+    if (POSTURE[here.clip] !== 'stand') addRest('fermo', TRANS_LEN + 0.3, { meowless: true });
+    const t1 = tail(T);
+    add({ kind: 'jump', clip: 'salto', t0: t1, t1: t1 + JUMP.len, from: { x: here.x, z: here.z, y: here.y }, to: f, yawFrom: here.yaw, yaw: Math.atan2(f.x - here.x, f.z - here.z) });
+    lap = null;
+    return t0;
+  }
+  // ---- chiamarla: arriva (spesso), o ti guarda e ti ignora (è una gatta)
+  let attention = null;
+  function call(whoId, who) {
+    const T = now();
+    if (!guide || !nav || !who) return;
+    const asleep = here.clip.startsWith('dorme') || deep;
+    const yes = Math.random() < (T < grumpyUntil ? 0.1 : asleep ? 0.35 : mode === 'follow' && followId !== whoId ? 0.25 : 0.7);
+    if (yes) {
+      if (lap) leaveLap(T); else cut(T);
+      mode = 'free'; deep = false; meowN++;
+      visit({ x: who.x, z: who.z }, Math.hypot(who.x - here.x, who.z - here.z) > 3);
+    } else attention = { x: who.x, z: who.z, until: T + 2.5 };
+  }
+  // ---- carattere: si stufa delle carezze (da 4 a 6 di fila in un minuto, a caso), coda e orecchie
+  let petTimes = [], annoyAt = 4 + Math.floor(Math.random() * 3), grumpyUntil = 0, moodN = 0;
   function brain(T, people) {
     queue = queue.filter((q) => q.t1 > T - 5);
+    // in braccio: se la persona si alza (o se ne va) salta giù; finito il pisolino scende
+    if (lap) {
+      const p = people.find((q) => q.id === lap.id);
+      if (!p || !p.seat || Math.hypot(p.seat.x - lap.sx, p.seat.z - lap.sz) > 0.3) leaveLap(T);
+      else if (tail(T) <= T + 0.1) leaveLap(T);
+    }
     // chi si collega: va sempre a trovarlo per farsi accarezzare, anche se dorme (scelta del proprietario); se sta
     // seguendo qualcuno ci va appena ha finito
     for (const p of people) if (!known.has(p.id)) { known.add(p.id); greet.push(p.id); }
@@ -282,6 +410,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     if (mode === 'follow') {
       const target = people.find((p) => p.id === followId);
       if (!target || T > followUntil) { mode = 'free'; followId = null; }
+      // chi seguiva si è seduto: gli va accanto o in braccio
+      else if (target.seat && T > reacting && !lap) { cut(T); mode = 'free'; followId = null; if (!sitWith(target)) addRest('seduto', 5); }
       else if (T > followCheck && T > reacting) {
         followCheck = T + 1.5;
         const last = queue[queue.length - 1];
@@ -289,7 +419,25 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
         if (!queue.length || tail(T) < T + 0.5 || far > 1.5) { if (far > 1.5) cut(T); planFollow(target, T); }
       }
     }
+    // agguato ai piedi di chi passa vicino (sveglia, libera, ogni tanto)
+    if (mode === 'free' && !lap && actions.acquattata && T > nextPounce && T > reacting) {
+      const cur = queue.find((q) => T < q.t1);
+      if (cur && cur.kind === 'rest' && POSTURE[cur.clip] !== 'lie' && !SIDE.includes(POSTURE[cur.clip])) {
+        const p = people.find((q) => !q.seat && Math.hypot(q.x - here.x, q.z - here.z) < 2.5 && Math.hypot(q.x - here.x, q.z - here.z) > 1);
+        if (p) { nextPounce = T + between(40, 120); if (Math.random() < 0.35) { cut(T); pounce(p); } }
+      }
+    }
     if (mode === 'free' && tail(T) <= T + 0.1) planFree(people);
+  }
+  // agguato: si acquatta guardando il bersaglio (sedere che dondola), poi scatta di corsa e dà una zampata
+  let nextPounce = 0;
+  function pounce(p) {
+    here.yaw = Math.atan2(p.x - here.x, p.z - here.z);
+    addRest('acquattata', between(1.5, 3), { meowless: true });
+    const d = Math.hypot(p.x - here.x, p.z - here.z);
+    const goal = nav.nearestStand(here.x + ((p.x - here.x) / d) * (d - 0.4), here.z + ((p.z - here.z) / d) * (d - 0.4), here.y, 3);
+    if (goal >= 0 && goTo(goal, true, true)) addRest('zampata', 26 / 24, { meowless: true });
+    addRest('seduto', between(3, 6));
   }
 
   // ---- posizione nel tempo
@@ -315,11 +463,15 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   const shown = { x: 0, z: 12, y: 0, yaw: 0, clip: 'dorme_luna', v: 0 };
   let padCheck = 0, onFurniture = false;
   let lean = 0, look = 0, guide = false, seenRemote = false, lastMeow = 0, lastSniff = 0, purrOn = false, reactionKind = null;
-  const pq = new THREE.Quaternion(), qa = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
-  // opts: { people: [{id, x, z}], me: {x, z} (per i suoni), guide: true se questo telefono decide, remote: stato «bbg»
-  // della guida quando decide un altro }
-  function update(dt, { people = [], me = null, guide: isGuide = false, remote = null } = {}) {
+  const pq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3();
+  let lookPitch = 0;
+  // opts: { people: [{id, x, z, seat}], me: {x, z} (per i suoni), guide: true se questo telefono decide, remote: stato
+  // «bbg» della guida quando decide un altro, sights: [{x, y, z, what}] cose che si muovono (schermo, flipper, balilla) }
+  let sights = [], lastPeople = [], yawnN = 0, lastYawn = 0, mood = 0, moodUntil = 0, shownMood = 0;
+  function update(dt, { people = [], me = null, guide: isGuide = false, remote = null, sights: seen = [] } = {}) {
     const T = now();
+    sights = seen;
+    lastPeople = people;
     if (!nav) return;
     if (isGuide && !guide) {
       queue = [];
@@ -355,6 +507,12 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       clip = e.clip;
       if (e.meow && e.meow > T - dt && e.meow <= T && clip !== 'dorme' && !clip.startsWith('dorme_')) meowN++;
       if (e.sniff && !e.sniffed) { e.sniffed = true; sniffN++; }
+      if (e.yawn && !e.yawned && T > e.t0 + 0.3) { e.yawned = true; yawnN++; }
+      if (e.mood) { mood = e.mood; moodUntil = Math.max(moodUntil, e.t1); }
+      if (T > moodUntil) mood = 0;
+      // fusa: durante le reazioni alle carezze e quando fa la pasta
+      if ((e.purr || T < reacting) && !purrOn) startPurr(me, p);
+      if (!e.purr && T >= reacting && purrOn) stopPurr();
       shown.x = p.x; shown.z = p.z; shown.y = p.y; shown.v = p.v || 0;
       if (e.kind === 'walk') speedK = Math.max(0.15, (p.v || 0) / e.clipSpeed);
     } else {
@@ -366,8 +524,10 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       p = { x: shown.x, z: shown.z, y: shown.y, yaw: remote.r, v: remote.v };
       clip = CLIP_OK.test(remote.c) && actions[remote.c] ? remote.c : 'seduto';
       if (clip === 'cammina' || clip === 'corre') speedK = Math.max(0.15, (remote.v || 0) / (clip === 'corre' ? RUN_CLIP : WALK_CLIP));
-      if (remote.m !== lastMeow) { if (lastMeow) { meowAction?.reset().play(); meowSound(me, p); } lastMeow = remote.m; }
-      if (remote.a !== lastSniff) { if (lastSniff) sniffAction?.reset().play(); lastSniff = remote.a; }
+      if (remote.m !== lastMeow) { if (lastMeow) { over.miagola?.reset().play(); meowSound(me, p); } lastMeow = remote.m; }
+      if (remote.a !== lastSniff) { if (lastSniff) over.annusa?.reset().play(); lastSniff = remote.a; }
+      if ((remote.b || 0) !== lastYawn) { if (lastYawn) over.sbadiglia?.reset().play(); lastYawn = remote.b || 0; }
+      mood = remote.u || 0;
       if (remote.p && !purrOn) startPurr(me, p);
       if (!remote.p && purrOn) stopPurr();
     }
@@ -387,24 +547,49 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     want(clip, clip === 'salto' ? 0.15 : moving ? 0.4 : currentClip === 'cammina' || currentClip === 'corre' ? 0.5 : 0.7, T);
     if (current) current.timeScale = currentClip === 'cammina' || currentClip === 'corre' ? speedK : 1;
     if (guide) {
-      if (meowN !== lastMeow) { if (lastMeow || meowN) { meowAction?.reset().play(); meowSound(me, p); } lastMeow = meowN; }
-      if (sniffN !== lastSniff) { sniffAction?.reset().play(); lastSniff = sniffN; }
-      if (purrOn && T > reacting) stopPurr();
+      if (meowN !== lastMeow) { if (lastMeow || meowN) { over.miagola?.reset().play(); meowSound(me, p); } lastMeow = meowN; }
+      if (sniffN !== lastSniff) { over.annusa?.reset().play(); lastSniff = sniffN; }
+      if (yawnN !== lastYawn) { over.sbadiglia?.reset().play(); lastYawn = yawnN; }
+    }
+    // coda e orecchie: contenta (1) o infastidita (2), sommate sopra l'azione
+    if (mood !== shownMood) {
+      const off = shownMood === 1 ? over.coda_felice : shownMood === 2 ? over.infastidita : null;
+      const on = mood === 1 ? over.coda_felice : mood === 2 ? over.infastidita : null;
+      off?.fadeOut(0.4);
+      if (on) { on.reset(); on.setEffectiveWeight(1); on.fadeIn(0.4); on.play(); }
+      shownMood = mood;
     }
     if (mixer) mixer.update(dt);
-    // la testa guarda chi le sta vicino (entro 2,2 m) quando è sveglia e ferma
+    // la testa guarda: chi l'ha chiamata (se la ignora), chi le sta vicino (entro 2,2 m), o una cosa che si muove
+    // (entro 8 m, davanti a lei); su e giù anche, per lo schermo del cinema
     const awake = CALM.has(clip) && clip !== 'dorme' && clip !== 'pancia_su' && !clip.startsWith('dorme_');
-    if (head && awake) {
-      let best = null, bd = 2.2;
-      for (const q of people) { const dd = Math.hypot(q.x - p.x, q.z - p.z); if (dd < bd && dd > 0.15) { bd = dd; best = q; } }
-      let wantLook = 0;
-      if (best) { wantLook = Math.atan2(best.x - p.x, best.z - p.z) - shown.yaw; wantLook = Math.atan2(Math.sin(wantLook), Math.cos(wantLook)); wantLook = Math.max(-0.8, Math.min(0.8, wantLook)); }
-      look += (wantLook - look) * Math.min(1, dt * 4);
-    } else look += (0 - look) * Math.min(1, dt * 4);
-    if (head && Math.abs(look) > 0.002) {
+    let wantLook = 0, wantPitch = 0;
+    if (head && (awake || (attention && T < attention.until))) {
+      let best = attention && T < attention.until ? { ...attention, y: 0.4 } : null;
+      if (!best) { let bd = 2.2; for (const q of people) { const dd = Math.hypot(q.x - p.x, q.z - p.z); if (dd < bd && dd > 0.15) { bd = dd; best = { x: q.x, z: q.z, y: p.y + 1.2 }; } } }
+      if (!best) {
+        let bd = 8;
+        for (const s of sights) {
+          const dd = Math.hypot(s.x - p.x, s.z - p.z);
+          let a = Math.atan2(s.x - p.x, s.z - p.z) - shown.yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+          if (dd < bd && Math.abs(a) < 1.6) { bd = dd; best = s; }
+        }
+      }
+      if (best) {
+        wantLook = Math.atan2(best.x - p.x, best.z - p.z) - shown.yaw;
+        wantLook = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(wantLook), Math.cos(wantLook))));
+        wantPitch = Math.max(-0.35, Math.min(0.55, Math.atan2(best.y - (p.y + 0.4), Math.max(0.3, Math.hypot(best.x - p.x, best.z - p.z)))));
+      }
+    }
+    look += (wantLook - look) * Math.min(1, dt * 4);
+    lookPitch += (wantPitch - lookPitch) * Math.min(1, dt * 3);
+    if (head && (Math.abs(look) > 0.002 || Math.abs(lookPitch) > 0.002)) {
       root.updateMatrixWorld(true);
       head.parent.getWorldQuaternion(pq);
-      qa.setFromAxisAngle(UP, look);
+      // muso in su (lookPitch > 0) attorno all'asse di lato del corpo, poi girato verso il bersaglio
+      side.set(Math.cos(shown.yaw), 0, -Math.sin(shown.yaw));
+      qb.setFromAxisAngle(side, -lookPitch);
+      qa.setFromAxisAngle(UP, look).multiply(qb);
       qa.premultiply(pq.clone().invert()).multiply(pq);
       head.quaternion.premultiply(qa);
     }
@@ -417,29 +602,66 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       for (let k = 0; k < 8; k++) { const h = nav.heightAt(p.x + Math.sin(k * 0.785) * 0.8, p.z + Math.cos(k * 0.785) * 0.8); if (h != null) floor = Math.min(floor, h); }
       onFurniture = p.y - floor > 0.2;
     }
-    spot.pad = CALM.has(clip) && !(guide && T < reacting) ? (onFurniture ? 1.3 : 0.7) : -1;
+    // infastidita (si è stufata delle carezze): per un minuto non si lascia accarezzare
+    const grumpy = guide ? T < grumpyUntil : mood === 2;
+    spot.pad = CALM.has(clip) && !(guide && T < reacting) && !grumpy ? (onFurniture ? 1.3 : 0.7) : -1;
     if (purr && me) purr.gain.gain.value = purrLevel(me, p);
   }
 
   // stato da mandare agli altri (solo la guida), piccolo: posizione, direzione, azione, velocità, contatori
   function netState() {
-    return { x: r2(shown.x), z: r2(shown.z), y: r2(shown.y), r: r2(shown.yaw), c: shown.clip, v: r2(shown.v || 0), m: meowN, a: sniffN, ...(purrOn ? { p: 1 } : {}) };
+    return { x: r2(shown.x), z: r2(shown.z), y: r2(shown.y), r: r2(shown.yaw), c: shown.clip, v: r2(shown.v || 0), m: meowN, a: sniffN, b: yawnN, ...(mood ? { u: mood } : {}), ...(purrOn ? { p: 1 } : {}) };
   }
 
   // ---- carezze (le decide la guida). Non si può colpire né prendere: si può solo accarezzare.
   const spot = { x: 0, z: 12, hx: 0.22, hz: 0.22, pad: -1, label: 'Birzebugia', where: 'Lobby', cat: true, act: () => {} };
+  const state0 = (clip) => (LYING.has(clip) ? 'lying' : SITTING.has(clip) ? 'sitting' : 'standing');
   function pet(whoId, who, me = who) {
     const T = now();
-    if (!guide || !who || T < reacting) return false;
+    if (!guide || !who || T < reacting || T < grumpyUntil) return false;
     const e = queue.find((q) => T < q.t1);
     const clip = e?.clip || here.clip;
     if (!CALM.has(clip)) return false;
-    const state = LYING.has(clip) ? 'lying' : SITTING.has(clip) ? 'sitting' : 'standing';
-    const kind = pick(REACTIONS[state]);
+    // si stufa: da 4 a 6 carezze in un minuto (a caso) e dà una zampata o un morsetto, poi se ne va infastidita
+    petTimes = petTimes.filter((t) => t > T - 60);
+    petTimes.push(T);
+    const toWho = Math.atan2(who.x - here.x, who.z - here.z);
+    if (petTimes.length >= annoyAt) {
+      petTimes = [];
+      annoyAt = 4 + Math.floor(Math.random() * 3);
+      grumpyUntil = T + 60;
+      reactionKind = 'si stufa';
+      if (lap) leaveLap(T); else cut(T);
+      here.clip = clip;
+      mode = 'free'; followId = null; deep = false;
+      here.yaw = toWho;
+      if (POSTURE[clip] !== 'stand' && POSTURE[clip] !== 'sit') addRest('fermo', TRANS_LEN + 0.3, { meowless: true, mood: 2 });
+      addRest('zampata', 26 / 24, { meowless: true, mood: 2 });
+      meowN++;
+      const a = Math.atan2(here.x - who.x, here.z - who.z);
+      const goal = nav.nearestStand(here.x + Math.sin(a) * 2.5, here.z + Math.cos(a) * 2.5, null, 8);
+      if (goTo(goal, true, true)) for (const q of queue) if (!q.mood) q.mood = 2;
+      addRest('seduto', between(8, 15), { meowless: true, mood: 2 });
+      reacting = T + 1;
+      return true;
+    }
+    // in braccio: resta lì, fa le fusa (e la pasta) e si riaddormenta
+    if (lap) {
+      const keep = lap;
+      cut(T);
+      lap = keep;
+      here.clip = clip;
+      reactionKind = 'fusa in braccio';
+      addRest('sdraiato', 4, { meowless: true, mood: 1, purr: true });
+      if (actions.pasta) addRest('pasta', between(4, 7), { meowless: true, purr: true });
+      addRest('dorme', between(60, 200));
+      reacting = T + 4;
+      return true;
+    }
+    const kind = pick(REACTIONS[state0(clip)]);
     reactionKind = kind;
     cut(T);
     here.clip = clip;
-    const toWho = Math.atan2(who.x - here.x, who.z - here.z);
     if (kind === 'via') {
       // se ne va un po' più in là: niente da seguire
       mode = 'free';
@@ -448,11 +670,11 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       if (goTo(goal)) { addRest(Math.random() < 0.6 ? 'seduto' : 'si_lecca', between(5, 8)); reacting = T + 1; return true; }
     }
     let dur = 5;
-    if (kind === 'pancia_su') addRest('pancia_su', (dur = 7), { meowless: true });
+    if (kind === 'pancia_su') addRest('pancia_su', (dur = 7), { meowless: true, mood: 1 });
     else if (kind === 'fusa_giu') addRest(clip === 'pancia_su' || SLEEP_SIDE.includes(clip) || clip === 'dorme' ? clip : 'sdraiato', (dur = 6), { meowless: true });
-    else if (kind === 'fusa') addRest('fusa', (dur = 6), { meowless: true });
-    else if (kind === 'strofina') { here.yaw = toWho; addRest('strofina', (dur = 5), { yaw: toWho + Math.PI / 2, meowless: true }); }
-    else addRest(clip, (dur = 2.5), { sniff: true, meowless: true });
+    else if (kind === 'fusa') addRest('fusa', (dur = 6), { meowless: true, mood: 1 });
+    else if (kind === 'strofina') { here.yaw = toWho; addRest('strofina', (dur = 5), { yaw: toWho + Math.PI / 2, meowless: true, mood: 1 }); }
+    else addRest(clip, (dur = 2.5), { sniff: true, meowless: true, mood: 1 });
     reacting = T + dur;
     if (kind !== 'annusa') startPurr(me, here);
     // poi sta con te e ti segue per 2 minuti
@@ -510,9 +732,10 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   }
 
   return {
-    root, spot, update, pet, netState,
+    root, spot, update, pet, call, netState,
     // per le prove
-    testFree: () => { mode = 'free'; followId = null; reacting = 0; cut(now()); },
+    testLap: () => { const p = lastPeople.find((q) => q.seat); if (!p) return 'nessuno seduto'; mode = 'free'; cut(now()); return sitWith(p) ? (lap ? 'in braccio' : 'accanto') : 'non ci arriva'; },
+    testFree: (clip) => { mode = 'free'; followId = null; reacting = 0; grumpyUntil = 0; cut(now()); if (clip) addRest(clip, 120); },
     debug: () => ({ guide, mode, followId, followUntil, deep, reaction: reactionKind, here: { ...here }, queue: queue.map((q) => q.kind + ' ' + q.clip + ' ' + (q.t1 - q.t0).toFixed(1)), ready: !!nav && !!mixer }),
     dispose: () => { stopPurr(); root.removeFromParent(); }
   };

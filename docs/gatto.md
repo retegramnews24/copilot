@@ -22,6 +22,12 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
   pavimento né dentro gli oggetti, niente sfarfallio, dorme in tanti modi (accucciata, sul fianco distesa, a
   mezzaluna, a pallina).
 
+- **Altre cose da gatta** (scelte del proprietario, 2 dicembre): fa la pasta, si fa le unghie, si lava tutta (faccia
+  e zampa di dietro), sbadiglia, agguato, guarda le cose che si muovono, si stufa delle carezze (da 4 a 6 di fila in un
+  minuto, a caso), coda e orecchie che parlano (contenta, infastidita), si può chiamare (tasto tondo «🐈 Chiama» sul
+  telefono, tasto C sul computer: a volte arriva, a volte ti guarda e ti ignora), va accanto o in braccio a chi è
+  seduto e ci dorme.
+
 ## Modello e animazioni
 
 `blender/birzebugia_blocchi.blend` → `public/lobby3d/models/birzebugia.glb` (circa 1,4 MB, quasi tutto animazioni).
@@ -32,7 +38,9 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - Niente animazioni che allungano i pezzi: le palpebre stanno dentro la testa e scendono davanti all'occhio.
 - Le pose stanno nel testo `azioni_birzebugia` del file: `bake_all()` rifà tutte le azioni; a ogni fotogramma il
   corpo resta a terra dove deve e testa, zampe e coda non passano sotto il pavimento.
-- 30 azioni (24 fps): `fermo`, `cammina` (piede a terra 0,29 m/s), `corre` (1,43 m/s), `salto` (stacco al fotogramma
+- 38 azioni (24 fps). Nuove del 2 dicembre: `pasta`, `unghie`, `lava_faccia`, `lava_dietro` (gamba alzata 32 cm,
+  bocca a 10 cm dalla gamba: posa calcolata, parametri `LAVA`), `acquattata`; da sommare `sbadiglia`,
+  `coda_felice`, `infastidita` (in three si sommano partendo dalla posa di riposo del modello). Le altre: `fermo`, `cammina` (piede a terra 0,29 m/s), `corre` (1,43 m/s), `salto` (stacco al fotogramma
   10, arrivo al 21), `seduto`, `si_lecca`, `zampata`, `fusa`, `sdraiato`, `dorme`, `dorme_fianco`,
   `dorme_mezzaluna`, `dorme_luna` (a pallina), `pancia_su`, `stiracchia`, `strofina`; da sommare sopra un'altra:
   `miagola`, `annusa`; passaggi tra le pose: `da_stand_a_sit`, `da_stand_a_lie`, `da_sit_a_stand`, `da_sit_a_lie`,
@@ -71,6 +79,28 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     al cinema che dorme a palla.
   - Prima di camminare si alza sul posto; cambiando posa passa per il movimento vero; in curva si inclina; la testa
     guarda chi le sta vicino. Suoni sintetizzati: fusa e miagolio.
+
+  - **Chiamarla** (tasto «🐈 Chiama» o C): chi guida decide (gli altri mandano il contatore `chiama` nella posa,
+    lasciato passare da `worker.js`). Viene il 70% delle volte (35% se dorme, 25% se sta seguendo un altro, 10% se è
+    infastidita): arriva (di corsa se lontana), miagola, si strofina e aspetta. Altrimenti gira la testa a guardarti
+    per 2,5 secondi e resta dov'è.
+  - **Si stufa**: alla 4ª-6ª carezza in un minuto (numero nuovo ogni volta) zampata, miagolio, scappa di corsa a 2,5 m
+    e si siede infastidita; per un minuto niente carezze.
+  - **Accanto o in braccio** a chi è seduto (divani, poltrone del cinema, sedie): nella giornata il 25% delle volte se
+    qualcuno è seduto, e sempre se chi sta seguendo si siede. Accanto (45%): il posto vicino sul divano, si sdraia e
+    dorme. In braccio: salta sulle gambe (34 cm davanti al posto, 55 cm sopra il pavimento), si sdraia, fa la pasta e
+    dorme 1,5-5 minuti; se la persona si alza salta giù. Accarezzata in braccio fa le fusa e resta lì.
+  - **Guarda ciò che si muove**: lo schermo del cinema quando c'è un film, il flipper quando qualcuno gioca, la
+    pallina del calcio balilla (`ballAt` in `balilla.js`). La testa la segue (anche su e giù); nella giornata il 25%
+    delle volte, se c'è qualcosa, va a sedersi a guardarlo (al cinema su una poltrona).
+  - **Agguato**: giocando a volte si acquatta prima di scattare; se uno le passa vicino (1-2,5 m), ogni tanto gli fa
+    un agguato ai piedi (acquattata, scatto, zampata).
+  - **Unghie**: l'8% delle volte va davanti a un divano, una poltrona o una sedia e ci si fa le unghie (3-6 s).
+    **Pasta**: prima di dormire una volta su due, e in braccio, con le fusa. **Lavarsi**: quando si lava sceglie tra
+    zampa, faccia e zampa di dietro alzata. **Sbadiglio**: svegliandosi, e a volte da seduta. **Coda e orecchie**:
+    contenta (coda alta a punto di domanda, orecchie avanti) mentre saluta e durante le carezze; infastidita (coda
+    che sbatte, orecchie indietro, occhi stretti) quando si è stufata. Nella posa: `b` sbadigli, `u` umore
+    (1 contenta, 2 infastidita).
 
 ## Rifare la mappa
 
