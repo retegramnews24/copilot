@@ -58,12 +58,15 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
   // partenza 15 s dopo e la manda nella posa (dep); tutti usano la più vecchia, così parte per tutti insieme.
   const WAIT = 15;
   const run = { dep: 0 };
+  // il giro da cui sei sceso con Esc mentre girava (finché non finisce)
+  const ghost = () => s.ghost && serverNow() < s.ghost + chairs.runFor * 1000;
   function giro(peers) {
     const now = serverNow();
     const list = s.phase === 'seduto' && s.dep ? [s.dep] : [];
+    if (ghost()) list.push(s.ghost);
+    // anche chi è sceso con la giostra in moto manda il suo giro (dep senza posto): finisce per tutti, non di colpo
     for (const c of peers.values())
-      if (c.goal?.ride === 'calcinculo' && c.goal.seat >= 0 && Number.isFinite(c.goal.dep) && c.goal.dep > 0)
-        list.push(c.goal.dep);
+      if (c.goal?.ride === 'calcinculo' && Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
     let dep = 0;
     for (const d of list) if (now < d + chairs.runFor * 1000 && (!dep || d < dep)) dep = d;
     run.dep = dep;
@@ -217,6 +220,33 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
       }
       return null;
     },
+    // Esc (o «Scendi» sul telefono). Giostra ferma: ti alzi accanto al seggiolino e il gettone vale ancora (ti puoi
+    // risedere). Giostra in moto: ti ritrovi fuori dai cancelletti e la giostra finisce il giro per gli altri (scelta
+    // del proprietario, 2 dicembre 2026)
+    scendi(me, pos) {
+      if (s.phase !== 'seduto') return false;
+      const running = chairs.running();
+      const p = seatWorld(s.seat, new THREE.Vector3(0, SEAT_Y, 0));
+      if (running) {
+        s.ghost = s.dep; // il giro resta quello: senza nessuno seduto la giostra non si ferma di colpo
+        s.phase = 'fuori';
+        pos.set(GATE.x + 1.3, 0.03, GATE.z);
+        notice?.('Sei sceso dal calcinculo');
+      } else {
+        const toC = new THREE.Vector3(C.x - p.x, 0, C.z - p.z).normalize();
+        s.phase = 'pagato';
+        pos.set(p.x + toC.x * 0.9, 0.4, p.z + toC.z * 0.9);
+        notice?.('Ti sei alzato: il gettone vale ancora, puoi risederti');
+      }
+      s.seat = -1;
+      s.dep = 0;
+      s.started = false;
+      if (me) {
+        me.root.visible = true;
+        me.root.quaternion.identity();
+      }
+      return true;
+    },
     // secondo tasto, in giro: spingere il seggiolino davanti
     action2(pos, peers) {
       if (s.phase !== 'seduto' || !chairs.running()) return null;
@@ -296,8 +326,8 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
       return true;
     },
     pose() {
-      if (s.phase === 'pagato') return { ride: 'calcinculo', cab: -1 };
-      if (s.phase !== 'seduto') return {};
+      if (s.phase === 'pagato') return { ride: 'calcinculo', cab: -1, ...(ghost() ? { dep: s.ghost } : {}) };
+      if (s.phase !== 'seduto') return ghost() ? { ride: 'calcinculo', dep: s.ghost } : {};
       return {
         ride: 'calcinculo',
         cab: 0,

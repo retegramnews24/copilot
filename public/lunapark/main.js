@@ -5,19 +5,19 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=59d81c1361';
+import { makeRuota } from './ruota.js?v=e375612d5f';
 import { setClock } from './orologio.js?v=aaca812a4e';
-import { makeCalcinculo } from './calcinculo.js?v=00ca5d7077';
+import { makeCalcinculo } from './calcinculo.js?v=beba88ec49';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=210f576b57';
-import { makeMontagne } from './montagne.js?v=fed74cc058';
+import { makeAutoscontri } from './autoscontri.js?v=4dd02e3bbd';
+import { makeMontagne } from './montagne.js?v=41a586280d';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makeBancarelle } from './bancarelle.js?v=6f977a5af8';
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
-import { makePugno } from './pugno.js?v=39e5f61997';
-import { makeAnelli } from './anelli.js?v=1231db24bf';
-import { makePesca } from './pesca.js?v=5735955f76';
-import { makeTiro } from './tiro.js?v=361212b12c';
+import { makePugno } from './pugno.js?v=4b47c3a8b2';
+import { makeAnelli } from './anelli.js?v=6470e16413';
+import { makePesca } from './pesca.js?v=a071540da7';
+import { makeTiro } from './tiro.js?v=727f1e6337';
 import { makeChioschi } from './chioschi.js?v=6e8a94a3fe';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
@@ -290,6 +290,23 @@ function setupPark(near, far, path) {
 }
 // la giostra su cui sei, se ci sei
 const onRide = () => giostre.find(g => g.riding());
+// la giostra o il gioco da cui Esc (o «Scendi») ti fa scendere: anche il pugno forte, dove si sta in piedi
+const inGame = () => onRide() || giostre.find(g => g.in?.());
+// Esc o «Scendi»: giù dalla giostra o via dal gioco, secondo le regole di ognuno (scelte del proprietario, 2 dicembre
+// 2026: autoscontri a piedi sulla pista, ruota, calcinculo e montagne russe all'uscita se sono in moto)
+let scesoAt = 0;
+function scendi() {
+  const g = inGame();
+  if (!g?.scendi) return false;
+  const was = !!onRide();
+  if (!g.scendi(me, pos, cam, peers)) return false;
+  scesoAt = performance.now();
+  if (was && !onRide()) {
+    heading = cam.yaw + Math.PI; // a piedi, girato dove guarda la telecamera
+    jumpH = jumpV = jumpPrep = 0;
+  }
+  return true;
+}
 // premio vinto: lo dà l'app (app.js, lunapark-win → /api/record con la vittoria). Per la coda del calcinculo e gli
 // autoscontri c'è anche il giro (dep): il server dà il premio al primo che lo chiede per quel giro, e solo con almeno
 // due persone sulla giostra (analisi Fable, area 12, M11)
@@ -564,8 +581,18 @@ let unlockedAt = 0;
 let noLock = false;
 document.addEventListener('pointerlockerror', () => (noLock = true));
 const locked = () => document.pointerLockElement === canvas;
+// Esc su una giostra o in un gioco fa scendere (scelta del proprietario, 2 dicembre 2026: «uno solo»): col mouse
+// agganciato il browser usa Esc per sganciarlo e la pagina può non ricevere il tasto, quindi anche lo sgancio fatto
+// dal browser con la finestra ancora attiva (non Alt+Tab) conta come Esc. Un clic sulla vista lo riaggancia.
+let blurAt = 0;
+addEventListener('blur', () => (blurAt = performance.now()));
 document.addEventListener('pointerlockchange', () => {
-  if (!locked()) unlockedAt = performance.now();
+  if (locked()) return;
+  const at = (unlockedAt = performance.now());
+  if (!inGame()) return;
+  setTimeout(() => {
+    if (document.hasFocus() && !document.hidden && blurAt < at) scendi();
+  }, 80);
 });
 // limiti dello sguardo: dagli occhi in su e in giù come nella Lobby; da fuori (richiesta del proprietario: all'aperto
 // si deve poter guardare in alto) la telecamera scende dietro il personaggio e guarda il cielo, senza entrare in terra
@@ -579,8 +606,12 @@ document.addEventListener('mousemove', e => {
 });
 addEventListener('keydown', e => {
   keys.add(e.code);
-  // Esc che sgancia il mouse non fa uscire: si esce con Esc a mouse libero, o col tasto «Esci»
-  if (e.code === 'Escape' && !locked() && performance.now() - unlockedAt > 400) leave();
+  if (e.code !== 'Escape') return;
+  // su una giostra o in un gioco Esc fa scendere; a piedi, Esc che sgancia il mouse non fa uscire: si esce dal parco
+  // con Esc a mouse libero, o col tasto «Esci»
+  if (scendi()) return;
+  const now = performance.now();
+  if (!locked() && now - unlockedAt > 400 && now - scesoAt > 400) leave();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => {
@@ -784,6 +815,7 @@ function leave() {
   parent.postMessage({ type: 'lunapark-exit' }, location.origin);
 }
 $('esci').onclick = leave;
+$('scendi').onclick = () => scendi();
 
 // ---------- ciclo ----------
 const clock = new THREE.Clock();
@@ -987,6 +1019,15 @@ function frame() {
     const v = (firstPerson ? '👁 Vista esterna' : '👁 Vista dagli occhi') + (touch ? '' : ' (V)');
     if ($('vista').textContent !== v) $('vista').textContent = v;
   } else if ($('vista').textContent !== '👁 Vista' + (touch ? '' : ' (V)')) $('vista').textContent = '👁 Vista' + (touch ? '' : ' (V)');
+  // «Scendi»: sulle giostre e al pugno forte (ai giochi con il fucile, la canna e gli anelli c'è già il tasto per
+  // lasciarli); sul computer ricorda Esc
+  const g0 = inGame();
+  const scendiOk = !!g0?.scendi && !['tiro', 'pesca', 'anelli'].includes(g0.id);
+  if ($('scendi').hidden === scendiOk) $('scendi').hidden = !scendiOk;
+  if (scendiOk) {
+    const v = (g0.id === 'pugno' ? '⏏ Lascia i tiri' : '⏏ Scendi') + (touch ? '' : ' (Esc)');
+    if ($('scendi').textContent !== v) $('scendi').textContent = v;
+  }
   $('salta').hidden = $('abbassati').hidden = $('colpo').hidden = $('parata').hidden = !touch || riding;
   if (riding) guarding = false;
   // il tasto d'azione: la giostra su cui sei, se no la prima che ha qualcosa da offrire qui

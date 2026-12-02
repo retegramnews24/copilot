@@ -48,3 +48,5 @@ a fine partita non riparte). Dettagli in `docs/gettoni.md`.
 - **Dito o mouse**: su e giù sposta l'asta, uno scatto in avanti tira (più veloce = tiro più forte). PC: mouse e clic, o tastiera.
 - **1 contro 1**: si muovono sempre le due aste più vicine alla palla, cambiano da sole.
 - **Vista** dal proprio lato del tavolo, inclinata, con il personaggio alle manopole (stesso telefono: dall'alto).
+- **Lasciare il tavolo**: E, la ✕ sul telefono, oppure **Esc a mouse libero** (scelta del proprietario, 2 dicembre
+  2026). Col mouse agganciato il primo Esc lo libera e basta, così non si perde il posto per sbaglio (analisi 8.4).

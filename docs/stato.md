@@ -41,6 +41,22 @@ Aggiornato il 2 dicembre 2026.
 
 ## In corso
 
+**Esc per uscire da giostre e giochi della Lobby 3D** (2 dicembre sera, su staging, **non in un commit**; scelte del
+proprietario in `docs/lunapark.md`, «Esc e «Scendi» sulle giostre e nei giochi», e `docs/balilla.md`). Autoscontri:
+Esc (o «⏏ Scendi» sul telefono) fa scendere a piedi sulla pista, la macchinina resta tua fino a fine giro, spingibile,
+ci risali con E, classifica anche a piedi (campo nuovo `res` nella posa, `worker.js`). Ruota, calcinculo, montagne
+russe: prima della partenza ti alzi e il gettone vale ancora, in moto ti ritrovi all'uscita. Pugno forte: Esc lascia i
+tiri; fucile, canna, anelli: Esc come «Lascia». Un solo Esc anche col mouse agganciato (tranne il balilla, dove Esc fa
+lasciare il tavolo solo a mouse libero). Lobby: Esc spegne Pong sul monitor; sedersi, macchinette, flipper e bacheca
+avevano già Esc. Prove leggere passate (`release:check`, `format:check`, `test:multiplayer-runtime`) e anteprima del
+parco da solo con un amico finto (autoscontri: scendi, spinta, risali, macchinina dell'amico lasciata e spinta,
+classifica a piedi; calcinculo fermo e in moto; montagne prima del via e in corsa; ruota; tiro; pugno; Esc a piedi
+esce ancora). **Da provare** nell'app di prova in due: autoscontri (uno a piedi, l'altro che spinge la macchinina
+lasciata), Esc vero col mouse agganciato (non si può simulare), la ringhiera tra pista e passerella (a piedi la si
+attraversa: guardare se si vede brutto), balilla e Pong con Esc nella Lobby (non provati nell'anteprima). Già
+sistemato in passando: in `autoscontri.js` un errore (`mePerson` inesistente) quando due salivano sulla stessa
+macchinina e non ce n'erano altre libere.
+
 **Da qui riparte la prossima chat (2 dicembre sera).** Rilascio **1.0.84** (correzione di Birzebugia ferma con la
 testa che girava): commit `07b5596` su `main` e `2825dae` su `staging`, tutti e due su GitHub, `branch-diff` senza
 differenze. **Tutti gli 8 passi delle prove passati** (in locale e su GitHub). Cloudflare: la Worker di prova

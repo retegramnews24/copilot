@@ -3,9 +3,9 @@
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
 import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=4ee5124e52';
-import {buildBalilla} from './balilla.js?v=a2be3745bd';
+import {buildBalilla} from './balilla.js?v=e38b601ef4';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
-import {helpFor, helpList} from './help.js?v=19f1a30be7';
+import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js';
 import {isTouchDevice} from '../touch-device.js';
 import * as THREE from 'three';
@@ -2480,6 +2480,8 @@ function buildLobby3D(app, life) {
     if(pinball.active){const r=pinball.input(e);if(r==='exit'){pinball.close();resetMovement()}else if(r)e.preventDefault();return}
     if(tableFootball.active){if(tableFootball.input(e))e.preventDefault();return}
     if (seating && e.type==='keydown' && e.code==='Escape'){e.preventDefault();stand();return}
+    // Pong acceso sul monitor: Esc lo spegne (come «Spegni Pong»)
+    if (monitor && e.type==='keydown' && e.code==='Escape'){e.preventDefault();stopMonitor();return}
     if(e.target?.matches?.('input,select'))return;
     if(e.code==='KeyG'&&!seating){if(e.type==='keydown'&&!e.repeat)toggleCarry();return}
     if(seating?.stool!=null&&e.code==='Space'){ // seduti sullo sgabello: Spazio fa molleggiare
@@ -2505,6 +2507,19 @@ function buildLobby3D(app, life) {
   addEventListener('keydown', onKey); addEventListener('keyup', onKey);
   addEventListener('blur', resetMovement);
   const locked = () => document.pointerLockElement === host;
+  // Esc seduti o con Pong acceso: col mouse agganciato il browser usa Esc per sganciarlo e la pagina può non ricevere
+  // il tasto; lo sgancio fatto dal browser con la finestra attiva conta come Esc (un solo Esc: scelta del
+  // proprietario, 2 dicembre 2026). Gli sganci fatti da qui (selfUnlockAt) e Alt+Tab (blur) non contano.
+  let selfUnlockAt=-1e9,blurAt=-1e9;
+  addEventListener('blur',()=>{blurAt=performance.now()});
+  document.addEventListener('pointerlockchange',()=>{
+    if(!active||locked()||performance.now()-selfUnlockAt<300)return;
+    const at=performance.now();
+    setTimeout(()=>{
+      if(!document.hasFocus()||document.hidden||blurAt>=at)return;
+      if(seating)stand();else if(monitor)stopMonitor();
+    },80);
+  });
   let lockFailed = false;
   document.addEventListener('pointerlockerror', () => { lockFailed = true; });
   host.addEventListener('pointerdown', (e) => {
@@ -3058,7 +3073,7 @@ function buildLobby3D(app, life) {
     // la porta segreta si cambia sul server (la vedono tutti uguale); qui si muove subito, poi arriva lo stato vero
     if(s.secretDoor){if(s.secretDoor==='dentro'||isAdmin()){const open=!secRoom.isOpen();secRoom.setOpen(open);app.secretDoorSend?.(open);zoneSound('button')}return}
     if(s.stool!=null&&!approved){if(!seating)stoolRequest(s.stool,'sit');return}
-    if(document.pointerLockElement&&!s?.balilla&&!s?.seat&&!s?.sit)document.exitPointerLock?.();
+    if(document.pointerLockElement&&!s?.balilla&&!s?.seat&&!s?.sit){selfUnlockAt=performance.now();document.exitPointerLock?.()}
     if(seating||playing())return;
     saveActivityView();
     if (s.board) { s.act(); return; }

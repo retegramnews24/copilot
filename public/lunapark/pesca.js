@@ -271,6 +271,12 @@ export function makePesca({ park, pay, win, notice, audio, soundOk }) {
         }
       };
     },
+    // Esc (o «Scendi» sul telefono): come «Lascia la canna» (non mentre si guarda sotto la paperella presa)
+    scendi(me) {
+      if (s.phase === 'fuori' || s.preso != null) return false;
+      leave(me || s.me);
+      return true;
+    },
     action2() {
       if (s.phase !== 'fuori' && s.preso == null) return { label: 'Lascia la canna', act: () => leave(s.me) };
       return null;

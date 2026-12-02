@@ -301,16 +301,16 @@ export function makeAnelli({ park, pay, win, notice, audio, soundOk }) {
       };
     },
     action2() {
-      if (s.phase !== 'fuori')
-        return {
-          label: 'Vai via',
-          act: () => {
-            s.phase = 'fuori';
-            cross.style.display = 'none';
-            if (s.me) s.me.root.visible = true;
-          }
-        };
+      if (s.phase !== 'fuori') return { label: 'Vai via', act: () => this.scendi() };
       return null;
+    },
+    // Esc (o «Scendi» sul telefono): come «Vai via»
+    scendi(me) {
+      if (s.phase === 'fuori') return false;
+      s.phase = 'fuori';
+      cross.style.display = 'none';
+      if (me || s.me) (me || s.me).root.visible = true;
+      return true;
     },
     ride(dt, lx, lz, me, pos, camera, cam) {
       s.me = me;

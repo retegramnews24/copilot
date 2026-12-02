@@ -562,6 +562,12 @@ export function makeTiro({ park, pay, win, notice, audio, soundOk }) {
         }
       };
     },
+    // Esc (o «Scendi» sul telefono): come «Lascia il fucile»
+    scendi(me) {
+      if (s.phase !== 'gioca' && s.phase !== 'finito') return false;
+      leave(me || s.me);
+      return true;
+    },
     action2() {
       if (s.phase === 'gioca' || s.phase === 'finito') return { label: 'Lascia il fucile', act: () => leave(s.me) };
       return null;
