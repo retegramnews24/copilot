@@ -18,7 +18,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 
 ## Come lavorare
 
-- Rispondi in italiano, con parole semplici. Mentre lavori scrivi poco; il dettaglio va alla fine.
+- **Parla e pensa sempre in italiano**, dal primo all'ultimo messaggio: anche i messaggi durante il lavoro, i
+  riassunti, i riquadri finali, i passi del piano, le descrizioni dei comandi e i ragionamenti; mai una riga in
+  inglese (richiesta del proprietario, da non dimenticare mai). Parole semplici. Mentre lavori scrivi poco; il dettaglio va alla fine.
 - Consumi: una sessione per ogni lavoro. Nel browser leggi la pagina come testo; screenshot solo quando servono a
   chi guarda. Raggruppa i controlli in pochi comandi.
 - Regole di gioco, comandi e nomi li decide il proprietario: proponi con domande a scelta. Le scelte già fatte

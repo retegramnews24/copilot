@@ -9,8 +9,10 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
   naso rosa.
 - Va **in tutte le sale**: atrio, sala cinema, sala tavoli, sala giochi, sala biliardo (non in Zona, Lunapark e
   sala segreta). **Salta** e va su sedie, tavoli, poltrone, divani, flipper e calcio balilla.
-- Il **cinema è la sua sala preferita**: ama dormire profondamente, chiusa a palla, sulle poltrone del cinema.
-- Quando c'è qualcuno **va spesso a presentarsi**.
+- Il **cinema è la sua sala preferita**: ama dormire profondamente, chiusa a palla, sulle poltrone del cinema. Ma
+  **non sta sempre e solo lì** (2 dicembre): compare in un posto a caso e dorme anche su flipper, tavoli, divani.
+- Quando **si collega qualcuno va sempre a trovarlo** per farsi accarezzare (anche se dorme), poi continua con la sua
+  routine: va in giro, si siede, gioca, corre.
 - Se la si accarezza, **per 2 minuti sta con te e ti segue**.
 - Accarezzata non fa sempre la stessa cosa: pancia in su, fusa, si strofina, annusa la mano, a volte se ne va.
 - **Non si può colpire né prendere**: si può solo accarezzare.
@@ -46,12 +48,17 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
   bordo alto al massimo 25 cm più di partenza o arrivo, come la sponda del calcio balilla). Ci si ferma solo dove
   la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce.
 - `public/lobby3d/gatto.js`: la gatta.
-  - **La sua giornata** (sul telefono guida): 35% al cinema a dormire profondamente a palla su una poltrona (3-8
-    minuti), poi su un mobile o a terra in una sala (atrio 30%, tavoli 20%, giochi 20%, biliardo 15%, cinema 15%):
-    seduta, si lecca, sdraiata, dorme (fino a tre posizioni a caso; sul fianco solo dove c'è spazio), pancia in su,
-    zampata. Se c'è qualcuno, ogni 1,5-4 minuti a volte va a trovarlo.
-  - **Chi arriva** nel club: va a presentarsi il 65% delle volte (25% se dorme profondamente): va da lui, si strofina,
-    annusa, miagola, si siede.
+  - **Dove compare** quando nessun telefono la stava già guidando: a caso. Cinema 25% (su una poltrona), su un mobile
+    di un'altra sala 40% (flipper, tavoli, divani, sedie, calcio balilla…), a terra 35%; dorme (55%), è sdraiata o
+    seduta.
+  - **La sua giornata** (sul telefono guida): 20% al cinema a dormire profondamente a palla su una poltrona (2,5-7
+    minuti); 30% su un mobile di una sala (atrio 30%, tavoli 20%, giochi 20%, biliardo 15%, cinema 15%); 15% gioca
+    (da 2 a 4 scatti di corsa di 1-3 m, zampate, poi si siede); il resto a terra in una sala (corre una volta su tre
+    se è lontano). Sul posto: seduta, si lecca, sdraiata, dorme (fino a tre posizioni a caso; sul fianco solo dove c'è
+    spazio), pancia in su, zampata. Se c'è qualcuno, ogni 1,5-4 minuti a volte torna a trovarlo.
+  - **Chi si collega**: va **sempre** a trovarlo, anche se dorme (se sta seguendo qualcuno, appena ha finito): va da
+    lui, si strofina, annusa, miagola, poi resta seduta 8-14 s ad aspettare la carezza e torna alle sue cose. Anche tu,
+    quando apri il club e la guida il tuo telefono.
   - **Carezza** («Accarezza Birzebugia (E)» quando è tranquilla, entro 70 cm; sopra un mobile entro 1,3 m, perché il
     mobile tiene lontani; se è a portata il suo tasto vince sugli altri, per esempio su «Siediti» al cinema): reazione (sdraiata: pancia in su 35%, annusa 30%,
     fusa 25%, se ne va 10%; seduta: fusa 40%, annusa 30%, si strofina 20%, se ne va 10%; in piedi: si strofina 50%,

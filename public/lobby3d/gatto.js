@@ -116,7 +116,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
 
   // ---- il cervello (solo sul telefono guida): una coda di episodi {kind: rest|walk|jump, t0, t1, clip, ...}
   let queue = [], mode = 'free', followId = null, followUntil = 0, deep = false, nextVisit = 0, reacting = 0;
-  const known = new Set();
+  const known = new Set(), greet = [];
   let meowN = 0, sniffN = 0, lastMeowAt = 0;
   const here = { x: 0, z: 12, y: 0, yaw: 0, clip: 'dorme_luna' }; // dove è adesso (il primo giorno: al cinema)
   const rest = (clip, t0, dur, extra = {}) => ({ kind: 'rest', clip, t0, t1: t0 + dur, x: here.x, z: here.z, y: here.y, yaw: here.yaw, ...extra });
@@ -129,7 +129,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     add(e);
   }
   // va fino alla cella «goal» (camminando e saltando); false se non c'è strada
-  function goTo(goal, run = false) {
+  function goTo(goal, run = false, dash = false) {
     if (!nav) return false;
     const from = nav.nearestStand(here.x, here.z, here.y, 6);
     if (from < 0 || goal < 0) return false;
@@ -145,7 +145,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       } else {
         const len = leg.pts[leg.pts.length - 1].s;
         if (len < 0.05) continue;
-        const fast = run && len > 3;
+        const fast = run && (len > 3 || (dash && len > 0.8));
         const speed = (fast ? RUN : WALK) * between(0.9, 1.1), ease = fast ? 0.7 : 0.55;
         const a = leg.pts[leg.pts.length - 2] || leg.pts[0], b = leg.pts[leg.pts.length - 1];
         add({ kind: 'walk', clip: fast ? 'corre' : 'cammina', clipSpeed: fast ? RUN_CLIP : WALK_CLIP, t0, t1: t0 + len / speed + ease, pts: leg.pts, len, speed, ease, from: leg.pts[0], to: b, yaw: Math.atan2(b.x - a.x, b.z - a.z) });
@@ -189,33 +189,51 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     const i = nav.nearestStand(x, z, null, 4);
     return i >= 0 && roomOf(nav.center(i).x, nav.center(i).z) === room ? i : -1;
   }
-  // la sua giornata
+  // la sua giornata (scelta del proprietario: il cinema le piace un po' di più, ma non sta sempre e solo lì;
+  // va in giro, si siede, gioca, corre)
   function planFree(people) {
     deep = false;
     const T = now();
-    // c'è qualcuno: ogni tanto va a trovarlo (si presenta spesso)
+    // c'è qualcuno: ogni tanto torna a trovarlo
     if (people.length && T > nextVisit && Math.random() < 0.3) {
       nextVisit = T + between(90, 240);
       const p = people[Math.floor(Math.random() * people.length)];
       if (visit(p)) return;
     }
     const roll = Math.random();
-    if (roll < 0.35) {
+    if (roll < 0.2) {
       // la sua sala preferita: dorme profondamente, chiusa a palla, su una poltrona del cinema
       const seats = perches.filter((p) => p.room === 'cinema');
       const s = seats[Math.floor(Math.random() * seats.length)];
-      if (s && goTo(s.i)) { deep = true; addRest('sdraiato', 3); addRest('dorme_luna', between(180, 480)); addRest('sdraiato', 2); addRest('stiracchia', 2.5, { meowless: true }); return; }
+      if (s && goTo(s.i)) { deep = true; addRest('sdraiato', 3); addRest('dorme_luna', between(150, 400)); addRest('sdraiato', 2); addRest('stiracchia', 2.5, { meowless: true }); return; }
     }
     const room = pick(ROOMS);
-    if (roll < 0.6) {
-      // su un mobile: sedia, poltrona, divano, tavolo, flipper, calcio balilla…
+    if (roll < 0.5) {
+      // su un mobile: sedia, poltrona, divano, tavolo, flipper, calcio balilla… (e ci può anche dormire)
       const list = perches.filter((p) => p.room === room && p.y < 1.15);
       const s = list[Math.floor(Math.random() * list.length)];
-      if (s && goTo(s.i)) { settle(); return; }
+      if (s && goTo(s.i, true)) { settle(); return; }
     }
+    if (roll < 0.65 && play()) return;
     const f = randomFloor(room);
-    if (f >= 0 && goTo(f, Math.random() < 0.15)) { settle(); return; }
+    if (f >= 0 && goTo(f, Math.random() < 0.35)) { settle(); return; }
     addRest('seduto', 5);
+  }
+  // gioca: da 2 a 4 scatti di corsa qua e là (1-3 m), zampate, poi si siede
+  function play() {
+    const n = 2 + Math.floor(Math.random() * 3);
+    let done = 0;
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, d = between(1, 3);
+      const goal = nav.nearestStand(here.x + Math.sin(a) * d, here.z + Math.cos(a) * d, here.y, 4);
+      if (goal < 0 || !goTo(goal, true, true)) continue;
+      done++;
+      if (Math.random() < 0.6) addRest('zampata', 26 / 24, { meowless: true });
+      addRest('fermo', between(0.4, 1.2), { meowless: true });
+    }
+    if (!done) return false;
+    addRest('seduto', between(4, 10));
+    return true;
   }
   // va da una persona (fino a 60 cm da lei), si strofina, annusa, miagola
   function visit(p) {
@@ -226,7 +244,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     const yaw = Math.atan2(p.x - here.x, p.z - here.z);
     here.yaw = yaw;
     addRest('strofina', between(3, 5), { yaw: yaw + Math.PI / 2, meow: tail(now()) + 0.5, sniff: true });
-    addRest('seduto', between(4, 8), { yaw });
+    // resta lì ad aspettare la carezza, poi torna alle sue cose
+    addRest('seduto', between(8, 14), { yaw, meowless: true });
     return true;
   }
   // seguire: resta a 60-120 cm da chi l'ha accarezzata, si siede o si sdraia quando si ferma
@@ -253,12 +272,13 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   }
   function brain(T, people) {
     queue = queue.filter((q) => q.t1 > T - 5);
-    // chi arriva nel club: spesso va a presentarsi (meno se dorme profondamente al cinema)
-    for (const p of people)
-      if (!known.has(p.id)) {
-        known.add(p.id);
-        if (mode === 'free' && !reacting && Math.random() < (deep ? 0.25 : 0.65)) { cut(T); visit(p); }
-      }
+    // chi si collega: va sempre a trovarlo per farsi accarezzare, anche se dorme (scelta del proprietario); se sta
+    // seguendo qualcuno ci va appena ha finito
+    for (const p of people) if (!known.has(p.id)) { known.add(p.id); greet.push(p.id); }
+    if (mode === 'free' && T > reacting && greet.length) {
+      const id = greet.shift(), p = people.find((q) => q.id === id);
+      if (p) { cut(T); deep = false; visit(p); }
+    }
     if (mode === 'follow') {
       const target = people.find((p) => p.id === followId);
       if (!target || T > followUntil) { mode = 'free'; followId = null; }
@@ -303,18 +323,26 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     if (!nav) return;
     if (isGuide && !guide) {
       queue = [];
-      for (const p of people) known.add(p.id);
       if (!seenRemote) {
-        // nessuno la stava guidando: la si trova al cinema, che dorme a palla su una poltrona
-        const seats = perches.filter((q) => q.room === 'cinema');
-        const s = seats[Math.floor(Math.random() * seats.length)];
-        if (s) Object.assign(shown, { x: s.x, z: s.z, y: s.y, yaw: Math.random() * 6.28, clip: 'dorme_luna' });
-        Object.assign(here, { x: shown.x, z: shown.z, y: shown.y, yaw: shown.yaw, clip: 'dorme_luna' });
-        deep = true;
-        addRest('dorme_luna', between(60, 300));
-        addRest('sdraiato', 2);
-        addRest('stiracchia', 2.5, { meowless: true });
-      } else Object.assign(here, { x: shown.x, z: shown.z, y: shown.y, yaw: shown.yaw, clip: shown.clip });
+        // nessuno la stava guidando: compare in un posto a caso (scelta del proprietario). Il cinema un po' più spesso
+        // (25%), poi su un mobile di qualsiasi sala (flipper, tavoli, divani, sedie…, 40%) o a terra (35%); dorme,
+        // è sdraiata o seduta. Poi va subito a trovare chi c'è (anche te).
+        const roll = Math.random();
+        let spot = null;
+        if (roll < 0.25) spot = perches.filter((q) => q.room === 'cinema');
+        else if (roll < 0.65) spot = perches.filter((q) => q.y < 1.15 && q.room !== 'cinema');
+        let s = spot && spot[Math.floor(Math.random() * spot.length)];
+        if (!s) { const f = randomFloor(pick(ROOMS)); if (f >= 0) s = { ...nav.center(f), i: f }; }
+        const roomy = s && nav.roomy(s.i, 0.5) > 0.92;
+        const pose = Math.random() < 0.55 ? (roomy ? ['dorme', ...SLEEP_SIDE][Math.floor(Math.random() * 4)] : 'dorme') : Math.random() < 0.5 ? 'sdraiato' : 'seduto';
+        if (s) Object.assign(shown, { x: s.x, z: s.z, y: s.y, yaw: Math.random() * 6.28, clip: pose });
+        Object.assign(here, { x: shown.x, z: shown.z, y: shown.y, yaw: shown.yaw, clip: pose });
+        addRest(pose, between(20, 120), { meowless: true });
+      } else {
+        // la guidava un altro telefono: si riparte da dove era, senza risalutare chi c'è già
+        for (const p of people) known.add(p.id);
+        Object.assign(here, { x: shown.x, z: shown.z, y: shown.y, yaw: shown.yaw, clip: shown.clip });
+      }
     }
     if (remote) seenRemote = true;
     guide = isGuide;

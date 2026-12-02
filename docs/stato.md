@@ -62,8 +62,11 @@ metterle dentro il .blend (circa 40 MB, repo pubblico). Lezione: le pose fatte a
 parte da pose scolpite o animazioni fatte da un animatore. Restano: accucciato, testa e corpo che si piegano, salto,
 arrampicata; poi l'esportazione per Binottoland.
 
-**Birzebugia a blocchi, la gatta del club** (1 dicembre, non in un commit; tutto in `docs/gatto.md`). Ultima
-versione: va in tutte le sale (cinema, tavoli, giochi, biliardo, atrio) con una mappa delle altezze misurata sulla
+**Birzebugia a blocchi, la gatta del club** (tutto in `docs/gatto.md`; su `main` nella 1.0.82). Dopo, su richiesta del
+proprietario (2 dicembre, non in un commit): compare in un posto a caso (non più sempre al cinema, che resta la sua
+preferita), va sempre a trovare chi si collega per farsi accarezzare, giornata più viva (gioca, corre). Provato
+nell'anteprima (4 aperture: sala giochi, atrio, atrio, cinema; ogni volta è venuta a trovarmi e poi ha giocato).
+Prima, nella 1.0.82: va in tutte le sale (cinema, tavoli, giochi, biliardo, atrio) con una mappa delle altezze misurata sulla
 Lobby vera e strade con i salti (sedie, poltrone, tavoli, flipper, calcio balilla); dorme a palla sulle poltrone del
 cinema (la sua sala preferita); va a presentarsi a chi arriva; dopo una carezza ti segue per 2 minuti; un telefono fa
 da guida e la manda agli altri nella posa (`bbg`, `worker.js`). Provato nell'anteprima da soli (giornata, carezza e
