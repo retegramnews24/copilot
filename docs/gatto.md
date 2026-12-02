@@ -111,7 +111,7 @@ volta), poi le righe della porta del cinema rimisurate con il personaggio sulla 
 
 ## Da provare
 
-- Nell'app di prova in due: la gatta uguale sui due telefoni, la guida che passa all'altro quando uno esce, una
-  carezza dall'amico (la gatta segue lui), il saluto a chi arriva.
+- Provata in due nell'app vera con la 1.0.84 (2 dicembre): tutto a posto secondo il proprietario (gatta uguale sui
+  due schermi, chiamata, carezze fino a farla stufare, in braccio, guida che passa all'altro).
 - Ascoltare fusa e miagolio (sintetizzati: forse da rifare).
 - Sul telefono: la mappa e le strade sono leggere (strada in pochi millesimi di secondo), ma da guardare.
