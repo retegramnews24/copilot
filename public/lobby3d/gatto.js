@@ -80,7 +80,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
           const v = node ? node[prop].toArray() : tr.values.slice(0, tr.getValueSize());
           return new tr.constructor(tr.name, [0], v);
         }));
-        const a = mixer.clipAction(THREE.AnimationUtils.makeClipAdditive(clip.clone(), 0, rest, 0));
+        const a = mixer.clipAction(THREE.AnimationUtils.makeClipAdditive(clip.clone(), 0, rest, 24));
         a.blendMode = THREE.AdditiveAnimationBlendMode;
         if (clip.name === 'coda_felice' || clip.name === 'infastidita') a.setLoop(THREE.LoopRepeat, Infinity);
         else a.setLoop(THREE.LoopOnce, 1);
@@ -243,7 +243,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       const s = list[Math.floor(Math.random() * list.length)];
       if (s && goTo(s.i, true)) { settle(); return; }
     }
-    if (roll < 0.65 && play()) return;
+    if (roll < 0.65 && gioca()) return;
     const f = randomFloor(room);
     if (f >= 0 && goTo(f, Math.random() < 0.35)) { settle(); return; }
     addRest('seduto', 5);
@@ -284,7 +284,9 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     return false;
   }
   // gioca: da 2 a 4 scatti di corsa qua e là (1-3 m), zampate, poi si siede
-  function play() {
+  // (si chiama «gioca» e non «play»: play è la funzione che fa partire un'azione; con lo stesso nome la copriva e
+  // nessuna azione partiva più, la gatta restava ferma e la testa girava su se stessa)
+  function gioca() {
     const n = 2 + Math.floor(Math.random() * 3);
     let done = 0;
     for (let k = 0; k < n; k++) {
@@ -464,7 +466,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   let padCheck = 0, onFurniture = false;
   let lean = 0, look = 0, guide = false, seenRemote = false, lastMeow = 0, lastSniff = 0, purrOn = false, reactionKind = null;
   const pq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3();
-  let lookPitch = 0;
+  let lookPitch = 0, headBase = null;
   // opts: { people: [{id, x, z, seat}], me: {x, z} (per i suoni), guide: true se questo telefono decide, remote: stato
   // «bbg» della guida quando decide un altro, sights: [{x, y, z, what}] cose che si muovono (schermo, flipper, balilla) }
   let sights = [], lastPeople = [], yawnN = 0, lastYawn = 0, mood = 0, moodUntil = 0, shownMood = 0;
@@ -559,7 +561,11 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       if (on) { on.reset(); on.setEffectiveWeight(1); on.fadeIn(0.4); on.play(); }
       shownMood = mood;
     }
+    // la testa riparte ogni volta dalla posa dell'animazione (mai dalla rotazione dello sguardo del fotogramma prima:
+    // sommandosi, la faceva girare su se stessa)
+    if (head && headBase) head.quaternion.copy(headBase);
     if (mixer) mixer.update(dt);
+    if (head) (headBase ||= new THREE.Quaternion()).copy(head.quaternion);
     // la testa guarda: chi l'ha chiamata (se la ignora), chi le sta vicino (entro 2,2 m), o una cosa che si muove
     // (entro 8 m, davanti a lei); su e giù anche, per lo schermo del cinema
     const awake = CALM.has(clip) && clip !== 'dorme' && clip !== 'pancia_su' && !clip.startsWith('dorme_');
@@ -736,7 +742,12 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     // per le prove
     testLap: () => { const p = lastPeople.find((q) => q.seat); if (!p) return 'nessuno seduto'; mode = 'free'; cut(now()); return sitWith(p) ? (lap ? 'in braccio' : 'accanto') : 'non ci arriva'; },
     testFree: (clip) => { mode = 'free'; followId = null; reacting = 0; grumpyUntil = 0; cut(now()); if (clip) addRest(clip, 120); },
-    debug: () => ({ guide, mode, followId, followUntil, deep, reaction: reactionKind, here: { ...here }, queue: queue.map((q) => q.kind + ' ' + q.clip + ' ' + (q.t1 - q.t0).toFixed(1)), ready: !!nav && !!mixer }),
+    debug: () => ({
+      azioni: mixer ? mixer._actions.filter((a) => a.isRunning()).map((a) => a.getClip().name + ':' + a.getEffectiveWeight().toFixed(2)) : [],
+      inUso: mixer?.stats.actions.inUse,
+      caricate: Object.keys(actions).join(',') + ' + ' + Object.keys(over).join(','),
+      mostrata: shown.clip,
+      attuale: current ? [currentClip, current.enabled, current.paused, current.isScheduled(), +current.time.toFixed(2), current.weight, trans?.target] : null, guide, mode, followId, followUntil, deep, reaction: reactionKind, here: { ...here }, queue: queue.map((q) => q.kind + ' ' + q.clip + ' ' + (q.t1 - q.t0).toFixed(1)), ready: !!nav && !!mixer }),
     dispose: () => { stopPurr(); root.removeFromParent(); }
   };
 }

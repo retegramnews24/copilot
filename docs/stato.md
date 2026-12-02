@@ -7,7 +7,8 @@ Aggiornato il 2 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.83**: Birzebugia più gatta (`docs/gatto.md`): compare in un posto a caso, saluta sempre chi si
+- `main`: **1.0.84**: corretta Birzebugia ferma con la testa che girava su se stessa (guasto della 1.0.83).
+- 1.0.83: Birzebugia più gatta (`docs/gatto.md`): compare in un posto a caso, saluta sempre chi si
   collega, gioca e corre; si chiama (tasto 🐈, C), si stufa delle carezze, va accanto o in braccio a chi è seduto,
   guarda ciò che si muove, agguati, unghie, pasta, si lava, sbadiglia, coda e orecchie che parlano. Portata su
   richiesta del proprietario prima delle prove in due nell'app di prova e dei controlli a mano.
@@ -36,7 +37,7 @@ Aggiornato il 2 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.83, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.84, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
@@ -65,6 +66,12 @@ del file. Le texture di Maggie si leggono ancora da `Downloads\cat-named-maggie`
 metterle dentro il .blend (circa 40 MB, repo pubblico). Lezione: le pose fatte a mano via codice vengono male; si
 parte da pose scolpite o animazioni fatte da un animatore. Restano: accucciato, testa e corpo che si piegano, salto,
 arrampicata; poi l'esportazione per Binottoland.
+
+**Birzebugia: testa che gira su se stessa** (2 dicembre, segnalata dal proprietario; corretta nella 1.0.84): nella 1.0.83
+la funzione del gioco «gioca» si chiamava `play` come quella che fa partire le azioni e la copriva: nessuna azione
+partiva, la gatta restava ferma e la rotazione dello sguardo si sommava a ogni fotogramma. Corretta (`gioca()`, e
+la testa riparte ogni volta dalla posa dell'animazione). Provata nell'anteprima; su `main` nella 1.0.84, su richiesta del
+proprietario senza la prova su staging.
 
 **Birzebugia a blocchi, la gatta del club** (tutto in `docs/gatto.md`; su `main` nella 1.0.82). **In corso (2
 dicembre, non in un commit):** dieci cose da gatta scelte dal proprietario. Fatte nel codice e provate
