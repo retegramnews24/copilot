@@ -3,11 +3,15 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 1 dicembre 2026.
+Aggiornato il 2 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.82**: **Birzebugia, la gatta del club** (`docs/gatto.md`): gira in tutte le sale, salta sui mobili,
+- `main`: **1.0.83**: Birzebugia più gatta (`docs/gatto.md`): compare in un posto a caso, saluta sempre chi si
+  collega, gioca e corre; si chiama (tasto 🐈, C), si stufa delle carezze, va accanto o in braccio a chi è seduto,
+  guarda ciò che si muove, agguati, unghie, pasta, si lava, sbadiglia, coda e orecchie che parlano. Portata su
+  richiesta del proprietario prima delle prove in due nell'app di prova e dei controlli a mano.
+- 1.0.82: **Birzebugia, la gatta del club** (`docs/gatto.md`): gira in tutte le sale, salta sui mobili,
   dorme a palla al cinema, saluta chi arriva, ti segue 2 minuti dopo una carezza; un telefono fa da guida. Portata su
   richiesta del proprietario prima delle prove in due nell'app di prova e dei controlli a mano.
 - 1.0.81: **suoni del Lunapark rifatti da zero** (tolti i suoni sempre accesi e quelli che si ripetevano
@@ -32,7 +36,7 @@ Aggiornato il 1 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.82, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.83, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
