@@ -3,11 +3,15 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 1 dicembre 2026.
+Aggiornato il 2 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.82**: **Birzebugia, la gatta del club** (`docs/gatto.md`): gira in tutte le sale, salta sui mobili,
+- `main`: **1.0.83**: Birzebugia più gatta (`docs/gatto.md`): compare in un posto a caso, saluta sempre chi si
+  collega, gioca e corre; si chiama (tasto 🐈, C), si stufa delle carezze, va accanto o in braccio a chi è seduto,
+  guarda ciò che si muove, agguati, unghie, pasta, si lava, sbadiglia, coda e orecchie che parlano. Portata su
+  richiesta del proprietario prima delle prove in due nell'app di prova e dei controlli a mano.
+- 1.0.82: **Birzebugia, la gatta del club** (`docs/gatto.md`): gira in tutte le sale, salta sui mobili,
   dorme a palla al cinema, saluta chi arriva, ti segue 2 minuti dopo una carezza; un telefono fa da guida. Portata su
   richiesta del proprietario prima delle prove in due nell'app di prova e dei controlli a mano.
 - 1.0.81: **suoni del Lunapark rifatti da zero** (tolti i suoni sempre accesi e quelli che si ripetevano
@@ -32,7 +36,7 @@ Aggiornato il 1 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.82, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.83, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
@@ -62,8 +66,15 @@ metterle dentro il .blend (circa 40 MB, repo pubblico). Lezione: le pose fatte a
 parte da pose scolpite o animazioni fatte da un animatore. Restano: accucciato, testa e corpo che si piegano, salto,
 arrampicata; poi l'esportazione per Binottoland.
 
-**Birzebugia a blocchi, la gatta del club** (1 dicembre, non in un commit; tutto in `docs/gatto.md`). Ultima
-versione: va in tutte le sale (cinema, tavoli, giochi, biliardo, atrio) con una mappa delle altezze misurata sulla
+**Birzebugia a blocchi, la gatta del club** (tutto in `docs/gatto.md`; su `main` nella 1.0.82). **In corso (2
+dicembre, non in un commit):** dieci cose da gatta scelte dal proprietario. Fatte nel codice e provate
+nell'anteprima: chiamarla (tasto «🐈 Chiama» e C), si stufa delle carezze, accanto o in braccio a chi è seduto, guarda
+ciò che si muove, agguato; e in Blender le azioni nuove `pasta`, `unghie`, `lava_faccia`, `lava_dietro`,
+`acquattata`, `sbadiglia`, `coda_felice`, `infastidita` (38 azioni, GLB 1,5 MB). Da provare in due nell'app di prova.
+Prima, su staging (commit 6fff914): compare in un posto a caso (non più sempre al cinema, che resta la sua
+preferita), va sempre a trovare chi si collega per farsi accarezzare, giornata più viva (gioca, corre). Provato
+nell'anteprima (4 aperture: sala giochi, atrio, atrio, cinema; ogni volta è venuta a trovarmi e poi ha giocato).
+Prima, nella 1.0.82: va in tutte le sale (cinema, tavoli, giochi, biliardo, atrio) con una mappa delle altezze misurata sulla
 Lobby vera e strade con i salti (sedie, poltrone, tavoli, flipper, calcio balilla); dorme a palla sulle poltrone del
 cinema (la sua sala preferita); va a presentarsi a chi arriva; dopo una carezza ti segue per 2 minuti; un telefono fa
 da guida e la manda agli altri nella posa (`bbg`, `worker.js`). Provato nell'anteprima da soli (giornata, carezza e

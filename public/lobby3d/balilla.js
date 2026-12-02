@@ -719,6 +719,10 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
 
   return {
     pose,
+    // dove è la pallina quando si gioca (la gatta Birzebugia la segue con lo sguardo), altrimenti null
+    ballAt(v) {
+      return ball.visible ? ball.getWorldPosition(v) : null;
+    },
     get seat() {
       return seated() ? { station: 'balilla', slot: net.slot, mode: mate() ? 4 : 2, pair } : null;
     },
