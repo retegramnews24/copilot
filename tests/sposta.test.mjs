@@ -60,6 +60,9 @@ try {
   // Una citazione nei documenti resta da guardare a mano.
   assert.deepEqual(leftovers, ['docs/a.md:1: cita ancora radio-dns.js']);
 
+  // Rilanciata la stessa tabella: tutto già fatto, niente da cambiare.
+  assert.deepEqual(sposta(root, moves).changes, []);
+
   // Un file che non c'è o una destinazione occupata fermano tutto prima di toccare niente.
   assert.throws(() => sposta(root, [{ da: 'manca.js', a: 'server/manca.js' }]), /manca\.js: non esiste/);
   assert.throws(

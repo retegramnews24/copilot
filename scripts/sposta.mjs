@@ -31,7 +31,8 @@ const SKIP = new Set([
   'vendor',
   'blender',
   'sposta.mjs',
-  'sposta.test.mjs'
+  'sposta.test.mjs',
+  'spostamenti.json'
 ]);
 const toPosix = path => path.split(sep).join('/');
 
@@ -55,11 +56,18 @@ function link(fromFile, toFile) {
 export function sposta(root, moves, { prova = false } = {}) {
   const map = new Map(moves.map(({ da, a }) => [posix.normalize(da), posix.normalize(a)]));
   const problems = [];
+  const done = [];
   for (const [da, a] of map) {
+    // Già spostato (la tabella cresce tappa dopo tappa e si rilancia intera su main): si salta.
+    if (!existsSync(join(root, da)) && existsSync(join(root, a))) {
+      done.push(da);
+      continue;
+    }
     if (!existsSync(join(root, da))) problems.push(`${da}: non esiste`);
     if (existsSync(join(root, a))) problems.push(`${a}: esiste già`);
   }
   if (problems.length) throw Error('Spostamenti impossibili:\n  ' + problems.join('\n  '));
+  for (const da of done) map.delete(da);
 
   const files = walk(root);
   const moved = file => map.get(file) ?? file;
@@ -142,6 +150,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     process.exit(0);
   }
   const { changes, leftovers } = sposta(root, moves, { prova });
+  if (!changes.length) {
+    console.log('Niente da fare: tutti gli spostamenti della tabella sono già fatti.');
+    process.exit(0);
+  }
   console.log((prova ? 'Prova, niente toccato:\n  ' : 'Fatto:\n  ') + changes.join('\n  '));
   if (leftovers.length) console.log('\nDa guardare a mano:\n  ' + leftovers.join('\n  '));
 }

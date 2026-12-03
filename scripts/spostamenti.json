@@ -1,1 +1,10 @@
-[]
+[
+  { "da": "radio-dns.js", "a": "server/radio/radio-dns.js" },
+  { "da": "radio-metadata.js", "a": "server/radio/radio-metadata.js" },
+  { "da": "blackboard-server.js", "a": "server/blackboard/blackboard-server.js" },
+  { "da": "cinema-media.js", "a": "server/cinema/cinema-media.js" },
+  { "da": "cinema-routes.js", "a": "server/cinema/cinema-routes.js" },
+  { "da": "cinema-server.js", "a": "server/cinema/cinema-server.js" },
+  { "da": "cinema-telegram.js", "a": "server/cinema/cinema-telegram.js" },
+  { "da": "cinema-youtube.js", "a": "server/cinema/cinema-youtube.js" }
+]

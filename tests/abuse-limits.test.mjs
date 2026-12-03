@@ -1,8 +1,8 @@
 // Freni e permessi dell'analisi (area 1, terzo gruppo): lavagne, tavoli, cinema, percorsi interni.
 import assert from 'node:assert/strict';
-import { canDeleteBoard, BOARD_LIMITS } from '../blackboard-server.js';
+import { canDeleteBoard, BOARD_LIMITS } from '../server/blackboard/blackboard-server.js';
 import { createTooFast, CREATE_LIMIT } from '../lobby-hub.js';
-import { cinemaTooFast } from '../cinema-server.js';
+import { cinemaTooFast } from '../server/cinema/cinema-server.js';
 import { internalHeaders, isInternal, INTERNAL_HEADER, INTERNAL_PATHS } from '../worker-shared.js';
 
 // Lavagne: la numero 1 non si elimina mai; le altre solo chi le ha aperte (o nessuno le possiede).

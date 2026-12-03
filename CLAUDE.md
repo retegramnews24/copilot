@@ -99,9 +99,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Birzebugia, la gatta del club | `docs/gatto.md` | `blender/birzebugia_blocchi.blend`, `public/lobby3d/gatto*.js` |
 | Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
 | Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `club-wallet.js` |
-| Cinema | `docs/cinema.md` | `public/cinema/`, `cinema-*.js` |
-| Radio | `docs/radio.md` | `public/radio.js`, `radio-*.js` |
-| Lavagna | | `public/blackboard/`, `blackboard-server.js` |
+| Cinema | `docs/cinema.md` | `public/cinema/`, `server/cinema/` |
+| Radio | `docs/radio.md` | `public/radio.js`, `server/radio/` |
+| Lavagna | | `public/blackboard/`, `server/blackboard/` |
 | Avvisi «tocca a te» | `docs/avvisi-turni.md` | `turn-notices.js` |
 | Backup ed errori | `docs/backup-ed-errori.md` | `backup.js`, `scripts/backup.mjs` |
 | Ambiente di prova | `docs/ambiente-di-prova.md` | |

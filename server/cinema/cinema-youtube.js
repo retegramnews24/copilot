@@ -1,5 +1,5 @@
-import {validYouTubeChannelId} from './public/cinema/media.js';
-import { MSG } from './public/messages.js';
+import {validYouTubeChannelId} from '../../public/cinema/media.js';
+import { MSG } from '../../public/messages.js';
 
 const API='https://www.googleapis.com/youtube/v3/';
 const LIMIT=12, SEARCH_LIMIT=30;

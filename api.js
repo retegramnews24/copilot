@@ -9,10 +9,10 @@ import {
   issueSession,
   sessionUser
 } from './auth.js';
-import { radioNowPlaying } from './radio-metadata.js';
+import { radioNowPlaying } from './server/radio/radio-metadata.js';
 import { json, noticeHub, internalHeaders, INTERNAL_HEADER, lobbyHub } from './worker-shared.js';
 import { setupTelegram, telegramWebhook } from './telegram-bot.js';
-import { cinemaHub, groupCinema } from './cinema-routes.js';
+import { cinemaHub, groupCinema } from './server/cinema/cinema-routes.js';
 import { seatLimit, longLimitText } from './table-rules.js';
 import { MSG } from './public/messages.js';
 import { makeTrack } from './f1-server.js';

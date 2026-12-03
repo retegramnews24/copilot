@@ -1,8 +1,8 @@
 // Telegram bot: webhook setup (/api/telegram/setup) and incoming messages (/api/telegram/webhook):
 // /start and /gioca, media sent to the Cinema, and turning on the "tocca a te" messages.
 import { secureEqual, requireMember } from './auth.js';
-import { cinemaSubmission } from './cinema-telegram.js';
-import { receiveCinemaSubmission } from './cinema-routes.js';
+import { cinemaSubmission } from './server/cinema/cinema-telegram.js';
+import { receiveCinemaSubmission } from './server/cinema/cinema-routes.js';
 import { json, BOT_USERNAME, noticeHub } from './worker-shared.js';
 import { MSG } from './public/messages.js';
 async function webhookSecret(token) {

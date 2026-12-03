@@ -1,5 +1,5 @@
-import {normalizeAppearance} from './public/appearance.js';
-import {makeRoomFor} from './socket-limits.js';
+import {normalizeAppearance} from '../../public/appearance.js';
+import {makeRoomFor} from '../../socket-limits.js';
 
 // al massimo 4 comandi al secondo per collegamento e tipo (2 al minuto per aprire una sala)
 const cinemaRates=new WeakMap();
@@ -9,9 +9,9 @@ export function cinemaTooFast(socket,type,now=Date.now()){
   const slot=rates[type]&&now-rates[type].at<windowMs?rates[type]:(rates[type]={at:now,n:0});
   return ++slot.n>max;
 }
-import {youtubeId,youtubeChannelId,positionAt} from './public/cinema/media.js';
-import { userOf } from './worker-shared.js';
-import { MSG } from './public/messages.js';
+import {youtubeId,youtubeChannelId,positionAt} from '../../public/cinema/media.js';
+import { userOf } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
 const ROOMS='cinema-rooms', FAVORITES='cinema-favorites';
 const MAX_ROOMS=24, MAX_FAVORITES=120, METADATA_TTL=28*86400000;
 // La Sala 1 resta sempre. Le altre con la proiezione accesa (o una coda) restano anche vuote,

@@ -1,7 +1,7 @@
 // Sale cinema: quali restano in uso quando se ne apre una nuova. La Sala 1 resta sempre; una sala vuota con la
 // proiezione accesa resta fino a 12 ore dall'ultimo cambio, poi si libera (altrimenti le 24 sale finirebbero).
 import assert from 'node:assert/strict';
-import { liveRooms, ROOM_KEEP } from '../cinema-server.js';
+import { liveRooms, ROOM_KEEP } from '../server/cinema/cinema-server.js';
 
 const now = 100 * 3600_000,
   hour = 3600_000;

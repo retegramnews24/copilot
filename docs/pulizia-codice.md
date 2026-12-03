@@ -181,4 +181,12 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
     `/_prova-lobby.html`, aspettare 20 s, poi in console `JSON.stringify(lobby.impronta())` e confrontarlo con
     `JSON.stringify` del file (deve essere identico).
   - Passate `npm test` (57 file), `test:simulator`, `release:check`, `format:check`.
-  - **La fase 0 è finita.** Prossima: 14.6 (radio, lavagna e cinema in `server/`, con `scripts/sposta.mjs`).
+  - **La fase 0 è finita** (commit `aaa9008`).
+- **14.6 fatta** (3 dicembre, non in un commit): con `scripts/sposta.mjs` gli 8 file di radio, lavagna e cinema sono
+  in `server/radio/`, `server/blackboard/`, `server/cinema/`; import riscritti da soli in `api.js`, `worker.js`,
+  `telegram-bot.js`, cinque prove e `package.json`. Aggiornati a mano `CLAUDE.md` e `docs/architecture/README.md`;
+  `docs/analisi-fable.md` resta com'è (è la fotografia del momento dell'analisi). `scripts/spostamenti.json` ora
+  **cresce tappa dopo tappa**: lo strumento salta gli spostamenti già fatti, così alla fine si rilancia intero su
+  `main`. Passate `release:check`, `format:check`, `npm test` (57 file), `test:table-runtime`,
+  `test:multiplayer-runtime` (cinema, Telegram, YouTube). **Da guardare su staging** dopo il push: radio del
+  bancone, una lavagna, un video al cinema. Prossima: 14.7 (giochi da tavolo in `server/games/board/`).

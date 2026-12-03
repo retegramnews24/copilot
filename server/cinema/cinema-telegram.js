@@ -1,6 +1,6 @@
 import {MEDIA_LIMIT,MEDIA_TTL,storeCinemaMedia} from './cinema-media.js';
-import { userOf } from './worker-shared.js';
-import { MSG } from './public/messages.js';
+import { userOf } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
 
 const GROUPS='cinema-groups', ID=/^[a-f0-9-]{36}$/;
 const HOME='binotto corsa competizione';

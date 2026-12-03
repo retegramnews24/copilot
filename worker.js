@@ -5,11 +5,11 @@ import { enterGame, readWallet, serverRecord, useWallet, walletMessage } from '.
 import { BalillaHub } from './balilla-hub.js';
 import { SimulatorLeague } from './simulator/server.js';
 import { memberAccess, telegramAccessTag } from './auth.js';
-import { Blackboard } from './blackboard-server.js';
-import { Cinema } from './cinema-server.js';
-import { TelegramCinema, cacheTelegramMedia } from './cinema-telegram.js';
-import { YouTubeCatalog } from './cinema-youtube.js';
-import { readCinemaMedia } from './cinema-media.js';
+import { Blackboard } from './server/blackboard/blackboard-server.js';
+import { Cinema } from './server/cinema/cinema-server.js';
+import { TelegramCinema, cacheTelegramMedia } from './server/cinema/cinema-telegram.js';
+import { YouTubeCatalog } from './server/cinema/cinema-youtube.js';
+import { readCinemaMedia } from './server/cinema/cinema-media.js';
 import { chooseAction, tutorial } from './table-ai.js';
 import { resultsFor } from './leaderboard.js';
 import { stagedGame, limits, activeTable, settleSeries } from './match-series.js';
