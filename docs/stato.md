@@ -41,7 +41,19 @@ Aggiornato il 2 dicembre 2026.
 
 ## In corso
 
-**Esc per uscire da giostre e giochi della Lobby 3D** (2 dicembre sera, su staging, **non in un commit**; scelte del
+**Birzebugia: correzioni dall'analisi di Fable** (3 dicembre, su staging, **non in un commit**; i 21 punti G1-G21 sono
+nell'ultimo messaggio della sessione «F A B L E --- Area 12»). Fatti: G1 (direzione mandata agli altri tra −π e π: chi
+non guida la vedeva girata male), G2 (dopo un salto non si teletrasporta più), G4 (strade a piedi senza cappi, mai
+dentro i mobili o a quota sbagliata; prova nuova `tests/gatto-strade.test.mjs`), G6 (carezze anche da seduti: il
+contatore `cat` ora passa in ogni posa, `worker.js`), G8 (scelta del proprietario: su flipper e calcio balilla in uso
+non ci va e, se c'è, scende e si siede lì accanto a guardare), G12 (mappa aperta anche sugli iPhone senza
+`DecompressionStream`). Scelte: G5 e G13 restano così. **Da fare: G3**, lo stato della gatta tenuto dal server
+(scelta del proprietario); piano in `docs/gatto.md`. Prove leggere passate e anteprima (gatta sul balilla che scende
+quando «comincia la partita»). **Da provare in due** nell'app di prova: gatta uguale sui due schermi dopo tanto tempo
+(G1), carezza da seduti a chi non guida (G6), una partita a balilla o flipper con la gatta sopra (G8). Il rilascio
+1.0.85 (Esc) è fermo a metà in `..\copilot-main`: queste correzioni non ne fanno parte.
+
+**Esc per uscire da giostre e giochi della Lobby 3D** (2 dicembre sera, su staging, commit `d183a6c`, già su GitHub; scelte del
 proprietario in `docs/lunapark.md`, «Esc e «Scendi» sulle giostre e nei giochi», e `docs/balilla.md`). Autoscontri:
 Esc (o «⏏ Scendi» sul telefono) fa scendere a piedi sulla pista, la macchinina resta tua fino a fine giro, spingibile,
 ci risali con E, classifica anche a piedi (campo nuovo `res` nella posa, `worker.js`). Ruota, calcinculo, montagne
@@ -51,9 +63,8 @@ lasciare il tavolo solo a mouse libero). Lobby: Esc spegne Pong sul monitor; sed
 avevano già Esc. Prove leggere passate (`release:check`, `format:check`, `test:multiplayer-runtime`) e anteprima del
 parco da solo con un amico finto (autoscontri: scendi, spinta, risali, macchinina dell'amico lasciata e spinta,
 classifica a piedi; calcinculo fermo e in moto; montagne prima del via e in corsa; ruota; tiro; pugno; Esc a piedi
-esce ancora). **Da provare** nell'app di prova in due: autoscontri (uno a piedi, l'altro che spinge la macchinina
-lasciata), Esc vero col mouse agganciato (non si può simulare), la ringhiera tra pista e passerella (a piedi la si
-attraversa: guardare se si vede brutto), balilla e Pong con Esc nella Lobby (non provati nell'anteprima). Già
+esce ancora). **Provato dal proprietario in due nell'app di prova: funziona tutto.** Resta da portare su `main` (con
+il suo ok). Già
 sistemato in passando: in `autoscontri.js` un errore (`mePerson` inesistente) quando due salivano sulla stessa
 macchinina e non ce n'erano altre libere.
 

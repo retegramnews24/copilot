@@ -27,6 +27,9 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
   minuto, a caso), coda e orecchie che parlano (contenta, infastidita), si può chiamare (tasto tondo «🐈 Chiama» sul
   telefono, tasto C sul computer: a volte arriva, a volte ti guarda e ti ignora), va accanto o in braccio a chi è
   seduto e ci dorme.
+- **Scelte sull'analisi di Fable** (2 dicembre, sera): lo stato della gatta lo terrà **il server** (G3, da fare);
+  il tasto E vicino alla gatta resta «Accarezza» anche sopra i mobili (G5); durante una partita **non va** su flipper e
+  calcio balilla e, se c'è già, **scende** quando comincia (G8, fatto); i pisolini al cinema restano come sono (G13).
 
 ## Modello e animazioni
 
@@ -54,7 +57,10 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - `public/lobby3d/gatto-strada.js`: **strade** sulla mappa. Si cammina tra celle alla stessa altezza (al massimo
   5 cm: la rampa del cinema), si salta tra livelli (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm, sopra un
   bordo alto al massimo 25 cm più di partenza o arrivo, come la sponda del calcio balilla). Ci si ferma solo dove
-  la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce.
+  la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce (Catmull-Rom centripeta:
+  niente cappi); un tratto di curva che uscirebbe da dove ci si può fermare, andrebbe vicino a un muro o a un'altra
+  quota resta dritto. La prova `tests/gatto-strade.test.mjs` controlla 300 strade a caso. Sui telefoni senza
+  `DecompressionStream` (iPhone prima di iOS 16.4) la mappa si scompatta a mano (`gunzip` in `gatto-mappa.js`).
 - `public/lobby3d/gatto.js`: la gatta.
   - **Dove compare** quando nessun telefono la stava già guidando: a caso. Cinema 25% (su una poltrona), su un mobile
     di un'altra sala 40% (flipper, tavoli, divani, sedie, calcio balilla…), a terra 35%; dorme (55%), è sdraiata o
@@ -90,6 +96,9 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     qualcuno è seduto, e sempre se chi sta seguendo si siede. Accanto (45%): il posto vicino sul divano, si sdraia e
     dorme. In braccio: salta sulle gambe (34 cm davanti al posto, 55 cm sopra il pavimento), si sdraia, fa la pasta e
     dorme 1,5-5 minuti; se la persona si alza salta giù. Accarezzata in braccio fa le fusa e resta lì.
+  - **Giochi in uso** (flipper, calcio balilla: qualcuno ci gioca o ci è seduto, o la pallina è in campo): non ci
+    sale e, se c'è sopra, entro un secondo scende a terra e si siede lì accanto a guardare (`busy` passato da
+    `lobby3d.js`). Le carezze arrivano anche da chi è seduto (contatore `cat` in ogni posa).
   - **Guarda ciò che si muove**: lo schermo del cinema quando c'è un film, il flipper quando qualcuno gioca, la
     pallina del calcio balilla (`ballAt` in `balilla.js`). La testa la segue (anche su e giù); nella giornata il 25%
     delle volte, se c'è qualcosa, va a sedersi a guardarlo (al cinema su una poltrona).
@@ -101,6 +110,21 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     contenta (coda alta a punto di domanda, orecchie avanti) mentre saluta e durante le carezze; infastidita (coda
     che sbatte, orecchie indietro, occhi stretti) quando si è stufata. Nella posa: `b` sbadigli, `u` umore
     (1 contenta, 2 infastidita).
+
+## Da fare: la gatta tenuta dal server (G3, scelta del proprietario)
+
+Oggi ogni telefono si sceglie la guida da solo (id più piccolo tra chi vede in giro o seduto): chi rientra con l'id
+più piccolo se la riprende e la gatta salta in un altro posto; chi è al flipper o al balilla si crede guida mentre gli
+altri ne scelgono un'altra. Piano proposto:
+
+1. Il server (`worker.js`, stanza della Lobby) tiene **chi guida** e **l'ultimo stato** `bbg` arrivato da lui.
+2. Resta guida chi lo è finché ha la Lobby 3D aperta (anche al flipper o al balilla); se esce o nasconde l'app passa
+   al più piccolo tra chi ha la mappa pronta (campo nuovo nella posa, per esempio `gm: 1`: un telefono senza mappa non
+   guida mai).
+3. Il server manda a tutti chi guida e l'ultimo stato; il server accetta `bbg` solo dalla guida.
+4. La guida nuova riparte dall'ultimo stato del server, senza risalutare chi c'è già, e decide solo dopo 2 secondi.
+5. Prova nuova in `test:multiplayer-runtime`: guida che resta, guida che passa, chi rientra non la ruba, `bbg` di chi
+   non guida ignorato.
 
 ## Rifare la mappa
 

@@ -6,8 +6,8 @@
 // manda agli altri nella sua posa («bbg»); gli altri la mostrano. Le animazioni sono azioni di Blender (24 fps).
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { loadMap } from './gatto-mappa.js?v=52410606b6';
-import { makeNav, roomOf } from './gatto-strada.js?v=285126058f';
+import { loadMap } from './gatto-mappa.js?v=1851aed4e3';
+import { makeNav, roomOf } from './gatto-strada.js?v=13a761c936';
 
 // velocità a passo e velocità del piede a terra nella camminata di Blender (misurata): zampe a tempo col corpo
 const WALK = 0.45, WALK_CLIP = 0.29;
@@ -123,6 +123,24 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     currentClip = clip;
   }
 
+  // ---- giochi in uso (flipper, calcio balilla): sopra non ci va e, se c'è, scende (scelta del proprietario, G8)
+  let busy = [], busyCheck = 0, testBusy = [];
+  const inBusy = (x, z, y) => y > 0.4 && busy.some((b) => Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz);
+  const busyCell = (i) => { const c = nav.center(i); return inBusy(c.x, c.z, c.y); };
+  function leaveGame(T) {
+    if (!busy.length || T < busyCheck || lap) return;
+    busyCheck = T + 1;
+    const cur = queue.find((q) => T < q.t1);
+    if (!cur || cur.kind !== 'rest' || !inBusy(cur.x, cur.z, cur.y)) return;
+    const game = busy.find((b) => Math.abs(cur.x - b.x) < b.hx && Math.abs(cur.z - b.z) < b.hz);
+    cut(T);
+    deep = false;
+    if (!goTo(nav.nearestStand(here.x, here.z, 0, 15))) return;
+    // poi si siede lì accanto a guardare la partita
+    here.yaw = Math.atan2(game.x - here.x, game.z - here.z);
+    addRest('seduto', between(15, 40), { meowless: true });
+  }
+
   // ---- il cervello (solo sul telefono guida): una coda di episodi {kind: rest|walk|jump, t0, t1, clip, ...}
   let queue = [], mode = 'free', followId = null, followUntil = 0, deep = false, nextVisit = 0, reacting = 0;
   const known = new Set(), greet = [];
@@ -140,6 +158,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   // va fino alla cella «goal» (camminando e saltando); false se non c'è strada
   function goTo(goal, run = false, dash = false) {
     if (!nav) return false;
+    // sopra un gioco in uso no (flipper, calcio balilla): a terra lì vicino, se c'è
+    if (goal >= 0 && busyCell(goal)) { const c = nav.center(goal); goal = nav.nearestStand(c.x, c.z, 0, 12); if (goal < 0 || busyCell(goal)) return false; }
     const from = nav.nearestStand(here.x, here.z, here.y, 6);
     if (from < 0 || goal < 0) return false;
     const path = nav.findPath(from, goal);
@@ -239,7 +259,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     const room = pick(ROOMS);
     if (roll < 0.5) {
       // su un mobile: sedia, poltrona, divano, tavolo, flipper, calcio balilla… (e ci può anche dormire)
-      const list = perches.filter((p) => p.room === room && p.y < 1.15);
+      const list = perches.filter((p) => p.room === room && p.y < 1.15 && !inBusy(p.x, p.z, p.y));
       const s = list[Math.floor(Math.random() * list.length)];
       if (s && goTo(s.i, true)) { settle(); return; }
     }
@@ -331,7 +351,12 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   // taglia la coda adesso (finisce il salto in corso) e riparte da dove si trova
   function cut(T) {
     const e = queue.find((q) => T < q.t1);
-    if (e && e.kind === 'jump') { queue = queue.slice(0, queue.indexOf(e) + 1); return; }
+    if (e && e.kind === 'jump') {
+      // il piano nuovo parte dall'arrivo del salto (prima partiva dal traguardo del piano vecchio, anche a 20 m: G2)
+      queue = queue.slice(0, queue.indexOf(e) + 1);
+      here.x = e.to.x; here.z = e.to.z; here.y = e.to.y; here.yaw = e.yaw; here.clip = e.clip;
+      return;
+    }
     if (e) {
       const p = place(e, T);
       here.x = p.x; here.z = p.z; here.y = p.y; here.yaw = p.yaw ?? e.yaw;
@@ -429,6 +454,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
         if (p) { nextPounce = T + between(40, 120); if (Math.random() < 0.35) { cut(T); pounce(p); } }
       }
     }
+    leaveGame(T);
     if (mode === 'free' && tail(T) <= T + 0.1) planFree(people);
   }
   // agguato: si acquatta guardando il bersaglio (sedere che dondola), poi scatta di corsa e dà una zampata
@@ -470,9 +496,10 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   // opts: { people: [{id, x, z, seat}], me: {x, z} (per i suoni), guide: true se questo telefono decide, remote: stato
   // «bbg» della guida quando decide un altro, sights: [{x, y, z, what}] cose che si muovono (schermo, flipper, balilla) }
   let sights = [], lastPeople = [], yawnN = 0, lastYawn = 0, mood = 0, moodUntil = 0, shownMood = 0;
-  function update(dt, { people = [], me = null, guide: isGuide = false, remote = null, sights: seen = [] } = {}) {
+  function update(dt, { people = [], me = null, guide: isGuide = false, remote = null, sights: seen = [], busy: inUse = [] } = {}) {
     const T = now();
     sights = seen;
+    busy = testBusy.length ? inUse.concat(testBusy) : inUse;
     lastPeople = people;
     if (!nav) return;
     if (isGuide && !guide) {
@@ -484,7 +511,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
         const roll = Math.random();
         let spot = null;
         if (roll < 0.25) spot = perches.filter((q) => q.room === 'cinema');
-        else if (roll < 0.65) spot = perches.filter((q) => q.y < 1.15 && q.room !== 'cinema');
+        else if (roll < 0.65) spot = perches.filter((q) => q.y < 1.15 && q.room !== 'cinema' && !inBusy(q.x, q.z, q.y));
         let s = spot && spot[Math.floor(Math.random() * spot.length)];
         if (!s) { const f = randomFloor(pick(ROOMS)); if (f >= 0) s = { ...nav.center(f), i: f }; }
         const roomy = s && nav.roomy(s.i, 0.5) > 0.92;
@@ -539,7 +566,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     d = Math.atan2(Math.sin(d), Math.cos(d));
     const moving = clip === 'cammina' || clip === 'corre' || clip === 'salto';
     const turnStep = d * Math.min(1, dt * (moving ? 10 : 3));
-    shown.yaw += turnStep;
+    shown.yaw = Math.atan2(Math.sin(shown.yaw + turnStep), Math.cos(shown.yaw + turnStep));
     // in curva il corpo si inclina un po' verso l'interno
     const wantLean = moving && clip !== 'salto' && dt > 0 ? Math.max(-0.14, Math.min(0.14, -(turnStep / dt) * (p.v || 0) * 0.12)) : 0;
     lean += (wantLean - lean) * Math.min(1, dt * 5);
@@ -616,7 +643,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
 
   // stato da mandare agli altri (solo la guida), piccolo: posizione, direzione, azione, velocità, contatori
   function netState() {
-    return { x: r2(shown.x), z: r2(shown.z), y: r2(shown.y), r: r2(shown.yaw), c: shown.clip, v: r2(shown.v || 0), m: meowN, a: sniffN, b: yawnN, ...(mood ? { u: mood } : {}), ...(purrOn ? { p: 1 } : {}) };
+    // direzione sempre tra −π e π: il server la taglia a ±20 e prima cresceva giro dopo giro (analisi Fable, G1)
+    return { x: r2(shown.x), z: r2(shown.z), y: r2(shown.y), r: r2(Math.atan2(Math.sin(shown.yaw), Math.cos(shown.yaw))), c: shown.clip, v: r2(shown.v || 0), m: meowN, a: sniffN, b: yawnN, ...(mood ? { u: mood } : {}), ...(purrOn ? { p: 1 } : {}) };
   }
 
   // ---- carezze (le decide la guida). Non si può colpire né prendere: si può solo accarezzare.
@@ -741,6 +769,9 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     root, spot, update, pet, call, netState,
     // per le prove
     testLap: () => { const p = lastPeople.find((q) => q.seat); if (!p) return 'nessuno seduto'; mode = 'free'; cut(now()); return sitWith(p) ? (lap ? 'in braccio' : 'accanto') : 'non ci arriva'; },
+    // per le prove: un gioco «in uso» finto ({x, z, hx, hz}), o nessuno; testAt mette la gatta lì a riposo
+    testBusy: (list = []) => { testBusy = list; },
+    testAt: (x, z, clip = 'sdraiato') => { const i = nav.nearestStand(x, z, null, 6); if (i < 0) return 'niente'; mode = 'free'; queue = []; Object.assign(here, nav.center(i)); addRest(clip, 120); return { ...here }; },
     testFree: (clip) => { mode = 'free'; followId = null; reacting = 0; grumpyUntil = 0; cut(now()); if (clip) addRest(clip, 120); },
     debug: () => ({
       azioni: mixer ? mixer._actions.filter((a) => a.isRunning()).map((a) => a.getClip().name + ':' + a.getEffectiveWeight().toFixed(2)) : [],
