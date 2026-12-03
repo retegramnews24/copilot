@@ -266,7 +266,7 @@ function harness() {
 // Time to move: what each game does when time runs out.
 {
   const { timeoutTable, reminderRequest, resultRequest, penaltyFor } = await import('../turn-notices.js');
-  const { initialScarabeo, playScarabeo } = await import('../scarabeo.js');
+  const { initialScarabeo, playScarabeo } = await import('../server/games/board/scarabeo.js');
   for (const [game, key] of [
     ['chess', 'chess'],
     ['checkers', 'checkers'],

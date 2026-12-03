@@ -12,7 +12,7 @@ import {
   abandonRace,
   AWAY as F1_AWAY,
   GAP as F1_GAP
-} from '../f1-server.js';
+} from '../server/games/f1-server.js';
 import {
   makeMatch,
   joinMatch,
@@ -22,7 +22,7 @@ import {
   AWAY,
   GAP,
   FORFEIT
-} from '../biliardo-server.js';
+} from '../server/games/biliardo-server.js';
 
 const anna = { player: 'p-anna', name: 'Anna' },
   bruno = { player: 'p-bruno', name: 'Bruno' };
@@ -59,7 +59,7 @@ const anna = { player: 'p-anna', name: 'Anna' },
   const slot = R.placeable({ ...m.race, track })[0];
   playRace(m, anna.player, slot, (now += 1000), track);
   assert.equal(m.phase, 'race');
-  const opt = (await import('../f1-server.js')).roundOpts({ ...m.race, track }, 0)[0];
+  const opt = (await import('../server/games/f1-server.js')).roundOpts({ ...m.race, track }, 0)[0];
   playRace(m, anna.player, { x: opt.x, y: opt.y }, (now += 500), track);
   assert.equal(advanceRace(m, now + 500, track, brunoAway), false, 'the phones get GAP to animate first');
   const rounds = m.moves.filter(e => e.kind === 'round').length;
@@ -71,7 +71,7 @@ const anna = { player: 'p-anna', name: 'Anna' },
   assert.equal(abandonRace(m, bruno.player), false);
   assert.throws(() => abandonRace(m, 'p-other'), /Non sei/);
   for (let i = 0; i < 400 && m.phase !== 'finished'; i++) {
-    const free = (await import('../f1-server.js')).roundOpts({ ...m.race, track }, 0);
+    const free = (await import('../server/games/f1-server.js')).roundOpts({ ...m.race, track }, 0);
     if (!m.race.cars[0].crash && !m.pending?.[0]) {
       const safe = free.find(o => !o.crash) || free[0];
       try {

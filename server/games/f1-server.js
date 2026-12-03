@@ -4,11 +4,11 @@
 // placing the cars on the line one at a time, then rounds where everybody chooses at the same moment and all the
 // cars move together once the last one has chosen. Who does not choose in time is driven by the autopilot, so the
 // race never stops. The clients replay the move list, so every phone shows the same race.
-import * as R from './public/gara/rules.js';
-import { distField, AiDriver } from './public/gara/ai.js';
-import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from './worker-shared.js';
-import { MSG } from './public/messages.js';
-import { INSERT_COIN } from './public/coin-games.js';
+import * as R from '../../public/gara/rules.js';
+import { distField, AiDriver } from '../../public/gara/ai.js';
+import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
+import { INSERT_COIN } from '../../public/coin-games.js';
 
 export const F1_MAX = 8;
 const WAIT = 1800000, // a race nobody joins closes after 30 minutes

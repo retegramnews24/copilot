@@ -1,5 +1,5 @@
-import {SHIPS,coordinate} from './public/naval-data.js';
-import { MSG } from './public/messages.js';
+import {SHIPS,coordinate} from '../../../public/naval-data.js';
+import { MSG } from '../../../public/messages.js';
 export function initialNaval(){return {fleets:[null,null],ready:[false,false],shots:[[],[]],phase:'placement',turn:0,winner:null,result:null,reason:'',lastEvent:'Posizionate le flotte in segreto'};}
 export function validateFleet(fleet){if(!Array.isArray(fleet)||fleet.length!==5)throw Error('Servono cinque navi.');const seen=new Set();return fleet.map((raw,k)=>{if(!Array.isArray(raw)||raw.length!==SHIPS[k].length||raw.some(i=>!Number.isInteger(i)||i<0||i>99))throw Error('Nave non valida.');const cells=[...raw].sort((a,b)=>a-b),horizontal=cells.every((i,j)=>Math.floor(i/10)===Math.floor(cells[0]/10)&&i===cells[0]+j),vertical=cells.every((i,j)=>i===cells[0]+j*10);if(!horizontal&&!vertical||cells.some(i=>seen.has(i)))throw Error('Le navi devono essere dritte e non sovrapposte.');cells.forEach(i=>seen.add(i));return cells})}
 export function navalView(g,seat=-1){return {fleet:seat>=0?g.fleets[seat]:null,ready:g.ready,shots:g.shots,sunk:g.fleets.map((f,i)=>f?f.filter(c=>c.every(cell=>g.shots[1-i].some(s=>s.cell===cell&&s.hit))).length:0),phase:g.phase,turn:g.turn,winner:g.winner,result:g.result,reason:g.reason,lastEvent:g.lastEvent};}

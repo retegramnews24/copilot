@@ -3,8 +3,8 @@ import {Chess} from 'chess.js';
 import {playConnect4} from './connect4.js';
 import {playCheckers,checkersMoves} from './checkers.js';
 import {playScarabeo} from './scarabeo.js';
-import {randomFleet} from './public/naval-data.js';
-import {POINTS,ORDER,trickWinner,cardName,DENARI} from './public/briscola-data.js';
+import {randomFleet} from '../../../public/naval-data.js';
+import {POINTS,ORDER,trickWinner,cardName,DENARI} from '../../../public/briscola-data.js';
 import {strongChess,strongCheckers,strongConnect4,strongUno,strongNaval,strongScopa,strongBriscola,strongWordMove} from './table-strategy.js';
 const strongerActions={
  chess:strongChess,checkers:strongCheckers,connect4:strongConnect4,

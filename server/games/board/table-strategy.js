@@ -4,9 +4,9 @@ import {checkersKey,checkersMoves,playCheckers} from './checkers.js';
 import {captures,primiera} from './scopa.js';
 import {UNO_COLORS} from './uno.js';
 import {playScarabeo} from './scarabeo.js';
-import {SIZE,VALUES,premium} from './public/scarabeo-data.js';
-import {randomFleet,SHIPS,shipCells} from './public/naval-data.js';
-import {makeDeck,ORDER,POINTS,trickWinner,DENARI} from './public/briscola-data.js';
+import {SIZE,VALUES,premium} from '../../../public/scarabeo-data.js';
+import {randomFleet,SHIPS,shipCells} from '../../../public/naval-data.js';
+import {makeDeck,ORDER,POINTS,trickWinner,DENARI} from '../../../public/briscola-data.js';
 
 const MATE=100000;
 const exhausted=Symbol('search budget exhausted');

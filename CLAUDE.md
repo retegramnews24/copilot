@@ -86,13 +86,13 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `lobby-hub.js` |
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
 | Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `balilla-hub.js` |
-| Giochi da tavolo | `docs/giochi-da-tavolo.md` | file delle regole nella radice, `table-*.js` |
-| Biliardo | `docs/biliardo.md` | `public/biliardo/`, `biliardo-server.js` |
-| F1 on paper! | `docs/f1-on-paper.md` | `public/gara/`, `f1-server.js`, `public/f1-link.js` |
+| Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
+| Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |
+| F1 on paper! | `docs/f1-on-paper.md` | `public/gara/`, `server/games/f1-server.js`, `public/f1-link.js` |
 | Ruggine 89 | `docs/ruggine-89.md` | `public/ruggine/` |
-| Zona Operativa (sparatutto) | `docs/zona-operativa.md` | `public/zona/`, `zona-server.js` (da fare) |
-| Golf | `docs/golf.md` | `public/golf/`, `golf-server.js` |
-| Moto Trial | `docs/moto-trial.md` | `public/moto-trial/`, `moto-trial-server.js` |
+| Zona Operativa (sparatutto) | `docs/zona-operativa.md` | `public/zona/`, `server/games/zona-server.js`, `server/games/zona-bots.js` |
+| Golf | `docs/golf.md` | `public/golf/`, `server/games/golf-server.js` |
+| Moto Trial | `docs/moto-trial.md` | `public/moto-trial/`, `server/games/moto-trial-server.js` |
 | Acquedotto! e giochi arcade | `docs/acquedotto.md` | `public/arcade/` |
 | Cabinati della sala giochi | `docs/cabinati.md` | `blender/cabinati.blend`, `public/lobby3d/cabinets.js`, `cabinet-art.js` |
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |

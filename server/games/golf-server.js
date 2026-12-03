@@ -1,8 +1,8 @@
-import { coursesFor } from './public/golf/courses.js';
-import { makeMatch, joinMatch, startMatch, takeShot, advanceMatch, CAPACITY } from './public/golf/match.js';
-import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from './worker-shared.js';
-import { MSG } from './public/messages.js';
-import { INSERT_COIN } from './public/coin-games.js';
+import { coursesFor } from '../../public/golf/courses.js';
+import { makeMatch, joinMatch, startMatch, takeShot, advanceMatch, CAPACITY } from '../../public/golf/match.js';
+import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
+import { INSERT_COIN } from '../../public/coin-games.js';
 const WAIT=900000, KEEP=300000;
 
 export class GolfRoom {

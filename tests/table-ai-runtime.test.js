@@ -1,4 +1,4 @@
-import {chooseAction} from '../table-ai.js';
+import {chooseAction} from '../server/games/board/table-ai.js';
 import {randomFleet} from '../public/naval-data.js';
 // Run after Wrangler --dry-run; uses workerd and SQLite Durable Objects, never production.
 import assert from 'node:assert/strict';

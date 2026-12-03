@@ -1,5 +1,5 @@
 import {random,shuffled} from './table-random.js';
-import { MSG } from './public/messages.js';
+import { MSG } from '../../../public/messages.js';
 
 export const UNO_COLORS=['red','yellow','green','blue'];
 const TARGET=500;

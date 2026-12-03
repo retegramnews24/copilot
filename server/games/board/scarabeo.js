@@ -1,7 +1,7 @@
 import {random,shuffled} from './table-random.js';
-import {SIZE,VALUES,premium} from './public/scarabeo-data.js';
-import { MSG } from './public/messages.js';
-export {SIZE,VALUES,premium} from './public/scarabeo-data.js';
+import {SIZE,VALUES,premium} from '../../../public/scarabeo-data.js';
+import { MSG } from '../../../public/messages.js';
+export {SIZE,VALUES,premium} from '../../../public/scarabeo-data.js';
 const quantities={A:12,E:12,I:12,O:12,C:7,R:7,S:7,T:7,L:6,M:6,N:6,B:4,D:4,F:4,G:4,P:4,V:4,U:4,H:2,Q:2,Z:2,'?':2};
 export function initialScarabeo(n=0,rng=random){let id=0;const bag=shuffled(Object.entries(quantities).flatMap(([letter,count])=>Array.from({length:count},()=>({id:id++,letter}))),rng);return {board:Array(SIZE*SIZE).fill(null),bag,racks:Array.from({length:n},()=>bag.splice(0,8)),scores:Array(n).fill(0),turn:n?Math.floor(rng()*n):0,passes:0,pending:null,result:null,winners:[],reason:'',lastEvent:'Componi la prima parola sul centro'};}
 export function scarabeoView(g,seat=-1){return {board:g.board,rack:g.racks[seat]||[],counts:g.racks.map(r=>r.length),scores:g.scores,bagCount:g.bag.length,turn:g.turn,pending:g.pending?{by:g.pending.by,words:g.pending.words,score:g.pending.score,tiles:g.pending.tiles,votes:g.pending.votes}:null,result:g.result,winners:g.winners,reason:g.reason,lastEvent:g.lastEvent};}

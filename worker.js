@@ -10,19 +10,19 @@ import { Cinema } from './server/cinema/cinema-server.js';
 import { TelegramCinema, cacheTelegramMedia } from './server/cinema/cinema-telegram.js';
 import { YouTubeCatalog } from './server/cinema/cinema-youtube.js';
 import { readCinemaMedia } from './server/cinema/cinema-media.js';
-import { chooseAction, tutorial } from './table-ai.js';
+import { chooseAction, tutorial } from './server/games/board/table-ai.js';
 import { resultsFor } from './leaderboard.js';
-import { stagedGame, limits, activeTable, settleSeries } from './match-series.js';
-import { initialConnect4, playConnect4 } from './connect4.js';
-import { GolfRoom } from './golf-server.js';
-import { F1Room } from './f1-server.js';
-import { BiliardoRoom } from './biliardo-server.js';
-import { MotoTrialRoom } from './moto-trial-server.js';
-import { PongRoom } from './pong-server.js';
-import { ZonaRoom } from './zona-server.js';
+import { stagedGame, limits, activeTable, settleSeries } from './server/games/board/match-series.js';
+import { initialConnect4, playConnect4 } from './server/games/board/connect4.js';
+import { GolfRoom } from './server/games/golf-server.js';
+import { F1Room } from './server/games/f1-server.js';
+import { BiliardoRoom } from './server/games/biliardo-server.js';
+import { MotoTrialRoom } from './server/games/moto-trial-server.js';
+import { PongRoom } from './server/games/pong-server.js';
+import { ZonaRoom } from './server/games/zona-server.js';
 import { DurableObject } from 'cloudflare:workers';
 import { Chess } from 'chess.js';
-import { initialCheckers, playCheckers } from './checkers.js';
+import { initialCheckers, playCheckers } from './server/games/board/checkers.js';
 import {
   TurnNotices,
   noticeRequest,
@@ -48,8 +48,8 @@ import {
   userOf,
   lobbyHub
 } from './worker-shared.js';
-import * as tables from './table-rules.js';
-import { concluded } from './table-rules.js';
+import * as tables from './server/games/board/table-rules.js';
+import { concluded } from './server/games/board/table-rules.js';
 import { LobbyHub } from './lobby-hub.js';
 import { handleRequest } from './api.js';
 import { BackupHub, exportStorage, importStorage, encode, decode } from './backup.js';

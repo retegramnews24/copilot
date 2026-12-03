@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {initialUno,playUno,unoView} from '../uno.js';
-import {chooseAction} from '../table-ai.js';
+import {initialUno,playUno,unoView} from '../server/games/board/uno.js';
+import {chooseAction} from '../server/games/board/table-ai.js';
 let seed=91;
 const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 

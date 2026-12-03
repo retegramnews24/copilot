@@ -13,9 +13,9 @@ import { radioNowPlaying } from './server/radio/radio-metadata.js';
 import { json, noticeHub, internalHeaders, INTERNAL_HEADER, lobbyHub } from './worker-shared.js';
 import { setupTelegram, telegramWebhook } from './telegram-bot.js';
 import { cinemaHub, groupCinema } from './server/cinema/cinema-routes.js';
-import { seatLimit, longLimitText } from './table-rules.js';
+import { seatLimit, longLimitText } from './server/games/board/table-rules.js';
 import { MSG } from './public/messages.js';
-import { makeTrack } from './f1-server.js';
+import { makeTrack } from './server/games/f1-server.js';
 
 // Unexpected server errors are logged (Workers Logs) instead of disappearing; the player gets a short message.
 // Grandezza delle richieste: il contenuto si legge a pezzi e la lettura si ferma appena supera il limite, anche se

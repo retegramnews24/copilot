@@ -182,11 +182,28 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
     `JSON.stringify` del file (deve essere identico).
   - Passate `npm test` (57 file), `test:simulator`, `release:check`, `format:check`.
   - **La fase 0 è finita** (commit `aaa9008`).
-- **14.6 fatta** (3 dicembre, non in un commit): con `scripts/sposta.mjs` gli 8 file di radio, lavagna e cinema sono
+- **14.6 fatta** (3 dicembre, commit `1f2a67a`; i commit `2c7d128`, `aaa9008`, `1f2a67a` sono su GitHub, ramo
+  `staging`): con `scripts/sposta.mjs` gli 8 file di radio, lavagna e cinema sono
   in `server/radio/`, `server/blackboard/`, `server/cinema/`; import riscritti da soli in `api.js`, `worker.js`,
   `telegram-bot.js`, cinque prove e `package.json`. Aggiornati a mano `CLAUDE.md` e `docs/architecture/README.md`;
   `docs/analisi-fable.md` resta com'è (è la fotografia del momento dell'analisi). `scripts/spostamenti.json` ora
   **cresce tappa dopo tappa**: lo strumento salta gli spostamenti già fatti, così alla fine si rilancia intero su
   `main`. Passate `release:check`, `format:check`, `npm test` (57 file), `test:table-runtime`,
   `test:multiplayer-runtime` (cinema, Telegram, YouTube). **Da guardare su staging** dopo il push: radio del
-  bancone, una lavagna, un video al cinema. Prossima: 14.7 (giochi da tavolo in `server/games/board/`).
+  bancone, una lavagna, un video al cinema.
+- **14.7 fatta** (3 dicembre, non in un commit): i 13 file dei giochi da tavolo (regole, computer, serie di
+  partite, scacchi, dama, Forza 4, Scopa, Briscola, UNO, Scarabeo, Battaglia navale) sono in
+  `server/games/board/`; import riscritti da soli in `api.js`, `worker.js`, `lobby-hub.js`, `turn-notices.js`, nelle
+  regole stesse, in 10 prove e in `package.json`. `lobby-hub.js` e `tests/table-rules.test.js` riformattati con
+  Prettier (le righe d'import erano diventate troppo lunghe). Aggiornati `CLAUDE.md` e
+  `docs/architecture/README.md`. Passate `release:check`, `format:check`, `npm test` (57 file), `test:ui`,
+  `test:table-runtime`, `test:multiplayer-runtime`. **Da guardare su staging:** una Scopa contro il computer e
+  Forza 4 in due.
+- **14.8 fatta** (3 dicembre, non in un commit): i 7 server dei giochi online (Pong, F1, biliardo, golf, Moto
+  Trial, Zona e i suoi bot) sono in `server/games/`; import riscritti da soli in `api.js`, `worker.js`, nei server
+  stessi, in 8 prove e in `package.json`. Restano i commenti che citano i file per nome (per esempio «zona-server.js»
+  in `public/zona/`): il nome non è cambiato, si capisce ancora. Aggiornati `CLAUDE.md` (anche la Zona, che non è
+  più «da fare») e `docs/architecture/README.md`. Passate `release:check`, `format:check`, `npm test` (57 file),
+  `test:ui`, `test:table-runtime` (F1, biliardo), `test:multiplayer-runtime` (Pong, golf, Moto Trial). **Da
+  guardare su staging, in due:** Pong e una gara di F1. Prossima: 14.9 (club, Lobby e base: rischio medio, tutti
+  gli 8 passi).

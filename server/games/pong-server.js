@@ -1,7 +1,7 @@
-import {height,modes,validMode,newMatch,movePaddle,stepMatch} from './public/arcade/pong-physics.js';
-import { userOf, lobbyHub, internalHeaders, json, chargeGame } from './worker-shared.js';
-import { MSG } from './public/messages.js';
-import { INSERT_COIN } from './public/coin-games.js';
+import {height,modes,validMode,newMatch,movePaddle,stepMatch} from '../../public/arcade/pong-physics.js';
+import { userOf, lobbyHub, internalHeaders, json, chargeGame } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
+import { INSERT_COIN } from '../../public/coin-games.js';
 
 const KEY='pong', EMPTY_GRACE=60_000, STEP=1/120;
 export class PongRoom {

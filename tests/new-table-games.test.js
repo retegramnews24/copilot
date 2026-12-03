@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {initialScarabeo,scarabeoView,playScarabeo,VALUES} from '../scarabeo.js';
-import {createSeries,settleSeries,activeTable} from '../match-series.js';
+import {initialScarabeo,scarabeoView,playScarabeo,VALUES} from '../server/games/board/scarabeo.js';
+import {createSeries,settleSeries,activeTable} from '../server/games/board/match-series.js';
 let seed=77;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 for(let n=2;n<=4;n++)for(let round=0;round<20;round++){
  let g=initialScarabeo(n,rng);const all=[...g.bag,...g.racks.flat()];assert.equal(all.length,130);assert.equal(new Set(all.map(t=>t.id)).size,130);assert.deepEqual(scarabeoView(g).rack,[]);assert.ok(!('bag' in scarabeoView(g,0))&&!('racks' in scarabeoView(g,0)));

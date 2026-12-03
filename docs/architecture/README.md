@@ -10,8 +10,8 @@ auth.js                    accesso: firma Telegram, sessioni, appartenenza al gr
 server/cinema/             server e integrazioni del Cinema
 server/radio/              catalogo e metadati della radio
 server/blackboard/         backend della Lavagna
-*-server.js                runtime dei giochi multiplayer
-*.(js)                     regole e modelli condivisi dei giochi da tavolo
+server/games/              runtime dei giochi online (Pong, F1, biliardo, golf, Moto Trial, Zona)
+server/games/board/        regole, motori e computer dei giochi da tavolo
 public/
   app.js                   lobby e collegamenti fra le funzioni
   cinema/                  interfaccia Cinema, catalogo e condivisione schermo

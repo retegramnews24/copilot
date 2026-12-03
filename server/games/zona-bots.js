@@ -2,7 +2,7 @@
 // ZonaRoom e si muovono con gli stessi comandi dei giocatori veri (stesse regole, stessi muri). Livello scelto dal
 // proprietario: «medi», poi (28 novembre) un po' più facili: reagiscono in circa 0,7 s, mirano al corpo, sbagliano
 // di più, soprattutto da lontano, si girano più piano e vedono un po' meno.
-import { eyeHeight, WEAPONS } from './public/zona/rules.js';
+import { eyeHeight, WEAPONS } from '../../public/zona/rules.js';
 
 export const BOT = {
   react: 700, // ms prima di sparare a un nemico appena visto (± reactVar)

@@ -4,9 +4,9 @@ const V=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('..
 import {JSDOM,VirtualConsole} from 'jsdom';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import {initialScopa,scopaView} from '../scopa.js';
-import {initialScarabeo,scarabeoView,playScarabeo} from '../scarabeo.js';
-import {tutorial} from '../table-ai.js';
+import {initialScopa,scopaView} from '../server/games/board/scopa.js';
+import {initialScarabeo,scarabeoView,playScarabeo} from '../server/games/board/scarabeo.js';
+import {tutorial} from '../server/games/board/table-ai.js';
 import {renderBriscola} from '../public/sea-cards-ui.js';
 import {sicilianSVG} from '../public/sicilian-cards.js';
 import {CAMPAIGN_LENGTH} from '../public/moto-trial/courses.js';

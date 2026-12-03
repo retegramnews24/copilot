@@ -1,8 +1,8 @@
-import {COURSE_VERSION, makeCourse, ground} from './public/moto-trial/physics.js';
+import {COURSE_VERSION, makeCourse, ground} from '../../public/moto-trial/physics.js';
 
-import {CAMPAIGN_LENGTH} from './public/moto-trial/courses.js';
-import { userOf, lobbyHub, internalHeaders, json } from './worker-shared.js';
-import { MSG } from './public/messages.js';
+import {CAMPAIGN_LENGTH} from '../../public/moto-trial/courses.js';
+import { userOf, lobbyHub, internalHeaders, json } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
 
 const boundsFor = course => {
   const xs = course.tiers.flatMap(tier => tier.points.map(p => p.x));

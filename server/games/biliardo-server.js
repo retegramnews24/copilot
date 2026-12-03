@@ -6,10 +6,10 @@
 // al bit su ogni telefono. Ogni stato porta il tavolo prima del colpo, il colpo e il tavolo dopo:
 // i telefoni rifanno il colpo per animarlo e poi prendono il tavolo del server.
 // Chi non tira in tempo fa tirare il pilota automatico, così la partita non si ferma mai.
-import * as E from './public/biliardo/engine.js';
-import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from './worker-shared.js';
-import { MSG } from './public/messages.js';
-import { INSERT_COIN } from './public/coin-games.js';
+import * as E from '../../public/biliardo/engine.js';
+import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
+import { INSERT_COIN } from '../../public/coin-games.js';
 
 const WAIT = 1800000, // una partita in cui non entra nessuno si chiude dopo 30 minuti
   KEEP = 300000, // una partita finita resta 5 minuti

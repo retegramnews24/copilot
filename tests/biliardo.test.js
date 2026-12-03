@@ -13,7 +13,7 @@ import {
   cleanShot,
   shooter,
   teamMatch
-} from '../biliardo-server.js';
+} from '../server/games/biliardo-server.js';
 
 const anna = { player: 'p-anna', name: 'Anna' },
   bruno = { player: 'p-bruno', name: 'Bruno' },

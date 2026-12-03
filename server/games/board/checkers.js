@@ -1,6 +1,6 @@
 // Italian draughts: 12 men each, short kings, compulsory ranked captures.
 // Movement/capture rules: https://www.fid.it/regolamenti/capo1.htm (arts. 2–6).
-import { MSG } from './public/messages.js';
+import { MSG } from '../../../public/messages.js';
 const files='abcdefgh';
 const owner=p=>p===p.toUpperCase()?0:1;
 const king=p=>p.toLowerCase()==='k';

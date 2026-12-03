@@ -1,4 +1,4 @@
-import { playScarabeo } from './scarabeo.js';
+import { playScarabeo } from './server/games/board/scarabeo.js';
 import { userOf, lobbyHub, json } from './worker-shared.js';
 import { MSG } from './public/messages.js';
 // Long-turn games: a private Telegram message from the bot when it is your turn and you are not at the table.

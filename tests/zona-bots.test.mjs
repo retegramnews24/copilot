@@ -1,7 +1,7 @@
 // Zona Operativa, tappa 3: bot e squadre (zona-bots.js, zona-server.js).
 import assert from 'node:assert/strict';
-import { ZonaRoom, ZONA, BIT } from '../zona-server.js';
-import { createNav, canSee } from '../zona-bots.js';
+import { ZonaRoom, ZONA, BIT } from '../server/games/zona-server.js';
+import { createNav, canSee } from '../server/games/zona-bots.js';
 import { eyeHeight, PLAYER } from '../public/zona/rules.js';
 
 // ---------- finta Durable Object ----------

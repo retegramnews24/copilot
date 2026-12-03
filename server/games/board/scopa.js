@@ -1,6 +1,6 @@
 import {random,shuffled} from './table-random.js';
-import {makeDeck,cardName,DENARI} from './public/briscola-data.js';
-import { MSG } from './public/messages.js';
+import {makeDeck,cardName,DENARI} from '../../../public/briscola-data.js';
+import { MSG } from '../../../public/messages.js';
 export const primiera=c=>({7:21,6:18,1:16,5:15,4:14,3:13,2:12}[c.rank]||10);
 export function captures(table,rank){const same=table.filter(c=>c.rank===rank);if(same.length)return same.map(c=>[c.id]);const out=[];function walk(start,sum,ids){if(sum===rank){out.push(ids);return}for(let i=start;i<table.length;i++)if(sum+table[i].rank<=rank)walk(i+1,sum+table[i].rank,[...ids,table[i].id])}walk(0,0,[]);return out;}
 function deal(g){const n=g.hands.length;for(let j=0;j<3;j++)for(let k=0;k<n;k++)g.hands[(g.dealer+1+k)%n].push(g.deck.pop());}

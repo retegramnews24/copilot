@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {initialCheckers,checkersMoves,playCheckers,checkersSnapshot,checkersKey,squareNumber} from '../checkers.js';
+import {initialCheckers,checkersMoves,playCheckers,checkersSnapshot,checkersKey,squareNumber} from '../server/games/board/checkers.js';
 const initial=initialCheckers();
 assert.equal(Object.values(initial.board).filter(p=>p==='M').length,12);assert.equal(Object.values(initial.board).filter(p=>p==='m').length,12);
 assert.equal(initial.board.h1,'M');assert.equal(initial.board.a8,'m');assert.equal(squareNumber('a8'),1);assert.equal(squareNumber('h1'),32);

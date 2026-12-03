@@ -1,7 +1,7 @@
 // Zona Operativa, tappa 2: previsione e correzione (public/zona/net.js) contro il server vero (zona-server.js), con
 // 60 ms di ritardo di rete finto per parte. Il telefono deve finire dove lo mette il server, senza scatti.
 import assert from 'node:assert/strict';
-import { ZonaRoom, ZONA } from '../zona-server.js';
+import { ZonaRoom, ZONA } from '../server/games/zona-server.js';
 import { makeWorld, newBody } from '../public/zona/rules.js';
 import { BOXES, GROUND } from '../public/zona/map-deserto.js';
 

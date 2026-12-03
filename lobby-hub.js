@@ -2,10 +2,16 @@
 // leaderboards, creating and joining tables. Lives inside the Room class like the other hubs.
 import { telegramAccessTag } from './auth.js';
 import { topFive } from './leaderboard.js';
-import { activeTable, createSeries } from './match-series.js';
+import { activeTable, createSeries } from './server/games/board/match-series.js';
 import { hasMove, replayNumberGame } from './public/arcade/number-connect-rules.js';
 import { json, id, name, userOf } from './worker-shared.js';
-import { tableSummary, isArcade, seatLimit, longLimitText, concluded } from './table-rules.js';
+import {
+  tableSummary,
+  isArcade,
+  seatLimit,
+  longLimitText,
+  concluded
+} from './server/games/board/table-rules.js';
 import { gameTitle } from './public/game-info.js';
 import { makeRoomFor } from './socket-limits.js';
 import { MSG } from './public/messages.js';

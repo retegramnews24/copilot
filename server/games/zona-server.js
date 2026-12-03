@@ -25,11 +25,11 @@ import {
   playerHit,
   spreadFor,
   fromBehind
-} from './public/zona/rules.js';
-import { BOXES, GROUND, POINTS } from './public/zona/map-deserto.js';
+} from '../../public/zona/rules.js';
+import { BOXES, GROUND, POINTS } from '../../public/zona/map-deserto.js';
 import { createNav, botThink, BOT_NAMES, BOT_WEAPONS, SPAWN_ROTATION } from './zona-bots.js';
-import { userOf, lobbyHub, internalHeaders, json } from './worker-shared.js';
-import { MSG } from './public/messages.js';
+import { userOf, lobbyHub, internalHeaders, json } from '../../worker-shared.js';
+import { MSG } from '../../public/messages.js';
 
 export const ZONA = {
   key: 'zona',

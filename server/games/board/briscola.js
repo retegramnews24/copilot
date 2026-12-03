@@ -1,6 +1,6 @@
 import {random,shuffled} from './table-random.js';
-import {makeDeck,ORDER,POINTS,trickWinner,cardName} from './public/briscola-data.js';
-import { MSG } from './public/messages.js';
+import {makeDeck,ORDER,POINTS,trickWinner,cardName} from '../../../public/briscola-data.js';
+import { MSG } from '../../../public/messages.js';
 export function initialBriscola(n=0,rng=random,dealer=null){if(n!==0&&![2,3,4,5].includes(n))throw Error('Numero di giocatori non valido.');const called=n===5,g={variant:called?'called':'classic',dealer:dealer??(n?Math.floor(rng()*n):0),hands:Array.from({length:n},()=>[]),deck:[],bottom:null,trumpCard:null,trump:null,trick:[],lastTrick:null,captured:Array.from({length:n},()=>[]),points:Array(n).fill(0),tricks:Array(n).fill(0),phase:called?'auction':'play',turn:0,leader:0,passed:Array(n).fill(false),bid:null,caller:null,called:null,partner:null,publicPartner:null,target:61,deltas:null,result:null,winners:[],reason:'',lastEvent:'Carte distribuite',redeals:0};if(!n)return g;
  g.leader=g.turn=(g.dealer+1)%n;g.deck=shuffled(makeDeck().filter(c=>n!==3||c.id!==1),rng);for(let round=0;round<(called?8:3);round++)for(let d=0;d<n;d++)g.hands[(g.leader+d)%n].push(g.deck.pop());if(!called){g.bottom=g.deck.pop();g.trumpCard=g.bottom;g.trump=g.bottom.suit}return g;}
 function callOptions(g,seat){if(g.phase!=='call'||seat!==g.caller)return [];return Array.from({length:4},(_,suit)=>{const ranks=[g.bid.rank];if(g.bid.rank===2&&g.hands[seat].some(c=>c.suit===suit&&c.rank===2)){const missing=[...ORDER].reverse().find(rank=>!g.hands[seat].some(c=>c.suit===suit&&c.rank===rank));if(missing!==undefined)ranks.push(missing)}return {suit,ranks}})}
