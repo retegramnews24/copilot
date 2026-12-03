@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeTrack, makeZones, simulate, GAP, G } from './montagne-fisica.js?v=4ad0653983';
-import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=6b7424c388';
 
 const GATE = { x: 33.2, z: 30 };
 const SLOT = { x: 32.3, z: 28.75 }; // dove si sta per mettere il gettone

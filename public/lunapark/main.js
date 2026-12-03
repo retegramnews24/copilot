@@ -5,26 +5,26 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
-import { makeRuota } from './ruota.js?v=e375612d5f';
+import { makeRuota } from './ruota.js?v=5db0a259f7';
 import { setClock } from './orologio.js?v=aaca812a4e';
-import { makeCalcinculo } from './calcinculo.js?v=beba88ec49';
+import { makeCalcinculo } from './calcinculo.js?v=07c5ec929e';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=4dd02e3bbd';
-import { makeMontagne } from './montagne.js?v=41a586280d';
+import { makeAutoscontri } from './autoscontri.js?v=5164152a90';
+import { makeMontagne } from './montagne.js?v=68caa618a9';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
-import { makeBancarelle } from './bancarelle.js?v=6f977a5af8';
+import { makeBancarelle } from './bancarelle.js?v=235366209c';
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
-import { makePugno } from './pugno.js?v=4b47c3a8b2';
-import { makeAnelli } from './anelli.js?v=6470e16413';
-import { makePesca } from './pesca.js?v=a071540da7';
-import { makeTiro } from './tiro.js?v=727f1e6337';
-import { makeChioschi } from './chioschi.js?v=6e8a94a3fe';
+import { makePugno } from './pugno.js?v=020e5897b2';
+import { makeAnelli } from './anelli.js?v=383adc2645';
+import { makePesca } from './pesca.js?v=2ecd2e30e4';
+import { makeTiro } from './tiro.js?v=24c560de2b';
+import { makeChioschi } from './chioschi.js?v=77b80dcdb1';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../lobby3d/character.js?v=a5078a2ed5';
 import { soundAllowed } from '../sound-pref.js';
 import { makeSuoni } from './suoni.js?v=e371778089';
-import { aggiornaSorgenti } from './sorgenti.js?v=479b3c37c3';
+import { aggiornaSorgenti } from './sorgenti.js?v=6b7424c388';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;

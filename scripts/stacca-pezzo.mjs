@@ -52,7 +52,10 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
     if (s.range[0] < startOffset || s.range[1] > endOffset)
       problems.push(`istruzione a cavallo del taglio (riga ${s.loc.start.line}-${s.loc.end.line})`);
   if (!stmts.length) problems.push('nessuna istruzione nel pezzo');
-  if (fnScope.set.has(objName) || fnScope.set.has('kit')) problems.push(`il nome ${objName} o kit è già usato`);
+  // il nome dell'oggetto non deve esistere da nessuna parte nel file, nemmeno dentro una funzione: lì
+  // «oggetto.campo» leggerebbe la variabile sbagliata (successo con «film» in loadingState: splash fermo al 99%)
+  const taken = scope => scope.set.has(objName) || scope.childScopes.some(taken);
+  if (taken(moduleScope) || fnScope.set.has('kit')) problems.push(`il nome ${objName} o kit è già usato nel file`);
 
   const edits = []; // [inizio, fine, testo]
   const swap = (ident, replacement) => {

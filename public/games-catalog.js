@@ -74,14 +74,6 @@ export function markCoinButtons(isCoin) {
         }
 }
 
-export function isDevMode() {
-  try {
-    return localStorage.getItem('binottoland-dev') === '1';
-  } catch {
-    return false;
-  }
-}
-
 export function initCatalog() {
   const page = document.getElementById('page-games');
   if (!page || cards.length) return;

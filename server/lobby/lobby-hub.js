@@ -80,13 +80,8 @@ export class LobbyHub extends LobbyPresence {
     const entries = await this.ctx.storage.list({ prefix: 'game:' });
     return (
       [...entries.values()]
-        // vecchie partite di giochi tolti (Cluedo, Labyrinth): non si mostrano
-        .filter(
-          s =>
-            s.game !== 'cluedo' &&
-            s.game !== 'labyrinth' &&
-            (isArcade(s.game) || !activeTable(s) || s.expires > Date.now())
-        )
+        // vecchie partite di Cluedo (gioco tolto): non si mostrano
+        .filter(s => s.game !== 'cluedo' && (isArcade(s.game) || !activeTable(s) || s.expires > Date.now()))
         .sort((a, b) => a.number - b.number)
     );
   }

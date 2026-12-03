@@ -6,7 +6,7 @@
 // (x, z, -y) nel chiosco.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
-import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
 // morsi e sorsi con gli stessi suoni delle macchinette della Lobby (richiesta del proprietario)
 import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
 

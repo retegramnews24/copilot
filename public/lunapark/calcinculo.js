@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
-import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=6b7424c388';
 
 const C = new THREE.Vector3(-38, 0, -12);
 const FENCE = 14;

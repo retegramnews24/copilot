@@ -7,7 +7,7 @@
 // Misure dal modello (in Blender (x, y, z) → nella bancarella (x, z, -y)): acqua a 1,15 m, vasca ovale col centro a
 // z -1,25 (1,6 × 0,7 m di raggio), le paperelle girano attorno all'isola (rides.js).
 import * as THREE from 'three';
-import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
 
 const WATER_Y = 1.15;
 const C_Z = -1.25;

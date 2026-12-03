@@ -209,7 +209,6 @@ export class Room extends TableRoom {
     }
     if (a?.kind === 'blackboard') return this.blackboard.message(ws, message);
     if (a?.kind === 'cinema') return this.cinema.message(ws, message);
-    if (a?.kind === 'lab') return; // Labyrinth tolto: collegamenti rimasti da prima, si chiudono da soli
     if (a?.kind === 'moto-trial') return this.moto.message(ws, message);
     if (a?.kind === 'pong') return this.pong.message(ws, message);
     if (a?.kind === 'zona') return this.zona.message(ws, message);
@@ -338,8 +337,6 @@ export class Room extends TableRoom {
     if (this.ctx.id.toString() === this.env.ROOMS.idFromName('turn-notices-v1').toString())
       return (this.notices ??= new TurnNotices(this.ctx, this.env)).alarm();
     if (await this.ctx.storage.get('cinema-upload')) return this.ctx.storage.deleteAll();
-    // vecchie spedizioni di Labyrinth (gioco tolto): alla loro sveglia si svuota lo spazio
-    if (await this.ctx.storage.get('expedition')) return this.ctx.storage.deleteAll();
     if (await this.ctx.storage.get('golf')) return this.golf.alarm();
     if (await this.ctx.storage.get('f1')) return this.f1.alarm();
     if (await this.ctx.storage.get('biliardo')) return this.biliardo.alarm();

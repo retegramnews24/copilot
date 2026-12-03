@@ -11,7 +11,7 @@ import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server
 import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 import { WHEEL_TURN } from './rides.js?v=e0ea926575';
-import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
 
 const GATE_Z = -59.88;
 // la pedana arriva a 8 cm dalla punta del pavimento della cabina in basso (a filo, alla stessa quota)

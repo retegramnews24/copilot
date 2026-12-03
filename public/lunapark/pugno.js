@@ -11,7 +11,7 @@
 // ripiegato su (+90°), pronto a 0°; pedana davanti da z 1,25 a 1,95; display a LED alto 1,33…1,61 m.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
-import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
 
 const L = 0.5; // dal perno al centro del pallone
 const MB = 1.2; // pallone

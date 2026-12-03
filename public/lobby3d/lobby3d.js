@@ -685,9 +685,11 @@ tableFootball.open(s.team,s.pair);return}
     // il film non si prepara più durante lo splash: parte quando entri in sala cinema
     const models = loading.total ? loading.done / loading.total : 0;
     const lights = loading.warm || (loading.idle && !renderer.compileAsync);
-    const film = !previewKey || film.projectionReady === previewKey;
-    const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (film ? 0.08 : 0);
-    return { progress, ready: loading.idle && lights && film };
+    // filmReady, non «film»: «film» è l'oggetto di film.js (un nome uguale qui lo nascondeva e lo splash si
+    // fermava al 99% con un film in proiezione; tests/nomi-oscurati.test.mjs)
+    const filmReady = !previewKey || film.projectionReady === previewKey;
+    const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (filmReady ? 0.08 : 0);
+    return { progress, ready: loading.idle && lights && filmReady };
   }
   // Impronta della Lobby (docs/pulizia-codice.md, tappa 14.5): quanti oggetti, luci e triangoli, i punti dove si
   // preme un tasto, gli urti, i muri e la posa in sei punti fissi. Dividendo lobby3d.js deve restare identica.

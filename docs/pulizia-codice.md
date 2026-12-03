@@ -370,3 +370,33 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   l'interfaccia in jsdom). **Da guardare su staging:** ogni pagina del Simulator e una bozza che si salva da sola.
 - **La fase 4 è finita.** Restano le tappe che cambiano qualcosa (14.26-14.29) e il rilascio unico su `main`.
   Elenco dei file grandi oggi: solo `public/lobby3d/lobby3d.js` (62 KB, tetto 65) e `public/app.css` (79 KB).
+  Le tappe 14.22-14.25 sono nel commit `5c6d9d3`, su GitHub (`staging`).
+- **14.26 fatta** (3 dicembre, non in un commit), secondo le scelte del proprietario:
+  - **audio del Lunapark non usati tolti** (`git rm`, restano nella storia): le tre musiche (circo, valzer, bossa) e i
+    quattro gabbiani, 2,3 MB; `public/lunapark/suoni/LEGGIMI.txt` aggiornato. Il parco si apre nell'anteprima senza
+    chiedere quei file e senza errori;
+  - **resti di Labyrinth tolti:** i collegamenti `lab` nel worker (un collegamento vecchio ora si chiude come
+    qualsiasi collegamento sconosciuto, «Sola lettura»), la sveglia che svuotava le vecchie spedizioni (se su `main`
+    ne resta una, alla sveglia non succede niente e i suoi dati restano lì, senza danni), l'ascolto di
+    `labyrinth:equipment` e lo zaino del personaggio in `avatar-figure.js` (nessuno lo chiedeva più). La chiave
+    `labyrinth-appearance` resta (cambiarla farebbe perdere l'aspetto salvato sui telefoni);
+  - **tolti anche i due filtri** sui dati salvati che nascondevano le vecchie partite di Labyrinth
+    (`server/lobby/lobby-hub.js`, elenco dei tavoli; `server/lobby/leaderboard.js`, classifiche), su richiesta del
+    proprietario dopo l'avviso: se nel server ne restano, potrebbero ricomparire nell'elenco e nelle classifiche. Il
+    filtro di Cluedo resta;
+  - **esportazioni mai usate tolte:** `isDevMode` (`games-catalog.js`) ed `elencoSorgenti` (`lunapark/sorgenti.js`).
+  - Passate `release:check`, `format:check`, `npm test` (60 file), `test:ui`, `test:table-runtime`,
+    `test:multiplayer-runtime`. Prossima: 14.27 (moduli comuni).
+- **Guasto trovato dal proprietario su staging (3 dicembre): l'app si fermava al 99% del caricamento.** Causa: dopo
+  la 14.17 l'oggetto del pezzo `film.js` si chiama `film`, ma in `loadingState` di `lobby3d.js` c'era già una
+  variabile locale `film`; lo strumento ha scritto `film.projectionReady`, che leggeva la variabile locale non ancora
+  pronta. Succede quando al cinema c'è un film acceso: il personaggio parte a z 1,8, davanti alla porta del cinema,
+  il film parte appena la Lobby si apre e il conteggio dello splash va in errore («Cannot access 'film' before
+  initialization»), lasciandolo fermo al 99%. Nell'anteprima non si vedeva perché non c'era nessun film.
+  **Corretto** (la variabile locale ora si chiama `filmReady`); riprodotto nell'anteprima con un film finto prima
+  della correzione (errore a ogni controllo) e provato dopo (nessun errore). Perché non succeda più: prova nuova
+  **`tests/nomi-oscurati.test.mjs`** (nessuna variabile interna può avere il nome di un oggetto dei pezzi; ha
+  trovato solo questo caso) e `scripts/stacca-pezzo.mjs` si ferma se il nome dell'oggetto esiste già da qualche parte
+  nel file. Pagina di prova locale nuova `public/_prova-app.html` (fuori da git): l'app vera con Telegram e server
+  finti in un browser vero, con splash e Lobby 3D; con il codice corretto arriva al 100% e apre la 3D. Passate
+  `release:check`, `format:check`, `npm test` (61 file), `test:ui`.

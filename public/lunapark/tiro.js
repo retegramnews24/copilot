@@ -12,7 +12,7 @@
 // bersagli a z -2,34 e alti 2 m, fucili sul banco a x ±0,6.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
-import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
 
 const R = 0.035; // raggio della lattina
 const H = 0.12; // altezza
