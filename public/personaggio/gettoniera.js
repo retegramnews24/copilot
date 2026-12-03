@@ -129,7 +129,10 @@ export function createCoinSlot(gltf, { label = 'ZONA OPERATIVA' } = {}) {
           const u = uv.getX(i);
           const v = uv.getY(i);
           // la mappa del glTF ha v capovolta: il gruppo è il più vicino tra 0, 1/3, 2/3
-          const grp = GROUPS.reduce((b, gv, j) => (Math.abs(1 - v - gv) < Math.abs(1 - v - GROUPS[b]) ? j : b), 0);
+          const grp = GROUPS.reduce(
+            (b, gv, j) => (Math.abs(1 - v - gv) < Math.abs(1 - v - GROUPS[b]) ? j : b),
+            0
+          );
           if (reduced) color.set(party ? '#7dff9a' : '#ffd27a');
           else if (party) color.setHSL((u * 2 + t * 0.9 + grp * 0.2) % 1, 1, 0.55);
           else {

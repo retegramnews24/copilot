@@ -38,5 +38,8 @@
   { "da": "club-stools.js", "a": "server/club/club-stools.js" },
   { "da": "club-machines.js", "a": "server/club/club-machines.js" },
   { "da": "club-pinball.js", "a": "server/club/club-pinball.js" },
-  { "da": "balilla-hub.js", "a": "server/club/balilla-hub.js" }
+  { "da": "balilla-hub.js", "a": "server/club/balilla-hub.js" },
+  { "da": "public/lobby3d/character.js", "a": "public/personaggio/personaggio.js" },
+  { "da": "public/lobby3d/coin-slot.js", "a": "public/personaggio/gettoniera.js" },
+  { "da": "public/lobby3d/models/personaggio.glb", "a": "public/personaggio/models/personaggio.glb" }
 ]

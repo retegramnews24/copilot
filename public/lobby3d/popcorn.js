@@ -9,6 +9,7 @@
 //   onChange(fn)    → chiamata a ogni cambio di stato (scegli, prepara, pronto)
 // I prodotti in mano (makeHeldPopcorn, makeHeldCola) sono a parte, perché in Lobby li porta il personaggio.
 import * as THREE from 'three';
+import { piece, setMaterial, canvasTexture } from './macchinette-base.js?v=ecbfd851d5';
 
 export const POPCORN = { id: 'popcorn', name: 'Popcorn', pack: 'cartoccio', bites: 6 };
 export const COLA = { id: 'cola', name: 'Binotto Cola', pack: null, bites: 4 };
@@ -19,17 +20,6 @@ export const POPCORN_KEYS = [
 ];
 
 // facce stampate dei pezzi di Blender: le UV arrivano con v = 0 in alto (flipY = false)
-function canvasTexture(w, h, draw) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  t.flipY = false;
-  return t;
-}
 function fitFont(g, text, max, size, family = 'Georgia, serif') {
   g.font = 'bold ' + size + 'px ' + family;
   while (g.measureText(text).width > max && size > 10) g.font = 'bold ' + --size + 'px ' + family;
@@ -141,15 +131,6 @@ const keyTexture = label =>
     }
   });
 
-function piece(gltf, name) {
-  const o = gltf.scene.getObjectByName(name);
-  return o ? o.clone(true) : new THREE.Group();
-}
-function setMaterial(obj, fn) {
-  obj.traverse(o => {
-    if (o.isMesh) o.material = fn(o.material) || o.material;
-  });
-}
 const noRay = o => o.traverse(m => (m.raycast = () => {}));
 let cupMap = null; // una sola texture del bicchierone per tutti i bicchieri
 function cupMesh(gltf) {

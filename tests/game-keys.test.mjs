@@ -30,7 +30,8 @@ const arcade = ARCADE.map(([key]) => key);
 const board = BOARD.map(([key]) => key);
 assert.ok(arcade.length && board.length, 'ARCADE e BOARD trovati in lobby3d/costanti.js');
 const knownLine = lobby.match(
-  /const known = new Set\(\[\.\.\.ARCADE,\.\.\.BOARD\][^\n]*?concat\(\[([^\]]*)\]\)/
+  // spazi e a capo liberi: sala-giochi.js è formattato con Prettier (tappa 14.29)
+  /const known = new Set\(\s*\[\s*\.\.\.ARCADE,\s*\.\.\.BOARD\s*\][\s\S]*?concat\(\[([^\]]*)\]\)/
 )?.[1];
 assert.ok(knownLine, 'elenco dei giochi conosciuti (known) trovato in lobby3d.js');
 const extra = [...knownLine.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]);

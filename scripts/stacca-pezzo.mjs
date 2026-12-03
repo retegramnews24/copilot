@@ -42,11 +42,15 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
   const manager = analyze(ast, { ecmaVersion: 2022, sourceType: 'module' });
   // container: la funzione che contiene il pezzo, oppure null per il primo livello del file (modulo)
   const moduleMode = !container;
-  const build = moduleMode ? null : ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === container);
+  const build = moduleMode
+    ? null
+    : ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === container);
   if (!moduleMode && !build) throw Error(container + ' non trovata');
   const fnScope = moduleMode ? manager.scopes.find(s => s.type === 'module') : manager.acquire(build);
   const moduleScope = moduleMode ? fnScope : fnScope.upper;
-  const stmts = (moduleMode ? ast.body : build.body.body).filter(s => s.range[1] > startOffset && s.range[0] < endOffset);
+  const stmts = (moduleMode ? ast.body : build.body.body).filter(
+    s => s.range[1] > startOffset && s.range[0] < endOffset
+  );
   const problems = [];
   for (const s of stmts)
     if (s.range[0] < startOffset || s.range[1] > endOffset)
@@ -55,15 +59,20 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
   // il nome dell'oggetto non deve esistere da nessuna parte nel file, nemmeno dentro una funzione: lì
   // «oggetto.campo» leggerebbe la variabile sbagliata (successo con «film» in loadingState: splash fermo al 99%)
   const taken = scope => scope.set.has(objName) || scope.childScopes.some(taken);
-  if (taken(moduleScope) || fnScope.set.has('kit')) problems.push(`il nome ${objName} o kit è già usato nel file`);
+  if (taken(moduleScope) || fnScope.set.has('kit'))
+    problems.push(`il nome ${objName} o kit è già usato nel file`);
 
   const edits = []; // [inizio, fine, testo]
   const swap = (ident, replacement) => {
     const p = parentOf.get(ident);
-    if (p?.type === 'Property' && p.shorthand && p.value === ident) edits.push([p.range[0], p.range[1], `${ident.name}: ${replacement}`]);
+    if (p?.type === 'Property' && p.shorthand && p.value === ident)
+      edits.push([p.range[0], p.range[1], `${ident.name}: ${replacement}`]);
     else edits.push([ident.range[0], ident.range[1], replacement]);
   };
-  const needs = [], liveNeeds = [], returns = [], liveReturns = [];
+  const needs = [],
+    liveNeeds = [],
+    returns = [],
+    liveReturns = [];
   const writable = new Set();
   const imports = new Map();
   // una scrittura «dopo»: non la dichiarazione col suo valore, e non un'assegnazione fatta prima del pezzo durante
@@ -78,7 +87,12 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
   const functionOf = r => {
     let n = r.identifier;
     while ((n = parentOf.get(n)))
-      if (n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression' || n.type === 'ArrowFunctionExpression') return n;
+      if (
+        n.type === 'FunctionDeclaration' ||
+        n.type === 'FunctionExpression' ||
+        n.type === 'ArrowFunctionExpression'
+      )
+        return n;
     return null;
   };
   for (const v of fnScope.variables) {
@@ -140,12 +154,16 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
   if (problems.length) return { problems: [...new Set(problems)] };
 
   // modifiche dal fondo, tenendo il conto di dove finisce il pezzo
-  let start = startOffset, end = endOffset, out = text;
+  let start = startOffset,
+    end = endOffset,
+    out = text;
   for (const [a, b, s] of edits.sort((x, y) => y[0] - x[0])) {
     out = out.slice(0, a) + s + out.slice(b);
     const delta = s.length - (b - a);
-    if (b <= start) { start += delta; end += delta; }
-    else if (a >= start && b <= end) end += delta;
+    if (b <= start) {
+      start += delta;
+      end += delta;
+    } else if (a >= start && b <= end) end += delta;
   }
   const body = out.slice(start, end);
 
@@ -162,12 +180,19 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
   for (const [src, e] of bySource) {
     if (e.star) importLines.push(`import * as ${e.star} from '${src}';`);
     if (e.def || e.names.length)
-      importLines.push(`import ${[e.def, e.names.length ? `{ ${e.names.join(', ')} }` : null].filter(Boolean).join(', ')} from '${src}';`);
+      importLines.push(
+        `import ${[e.def, e.names.length ? `{ ${e.names.join(', ')} }` : null].filter(Boolean).join(', ')} from '${src}';`
+      );
   }
-  needs.sort(); liveNeeds.sort(); returns.sort(); liveReturns.sort();
+  needs.sort();
+  liveNeeds.sort();
+  returns.sort();
+  liveReturns.sort();
   const kitFields = [
     ...needs,
-    ...liveNeeds.map(n => `get ${n}() { return ${n}; }` + (writable.has(n) ? `, set ${n}(v) { ${n} = v; }` : ''))
+    ...liveNeeds.map(
+      n => `get ${n}() { return ${n}; }` + (writable.has(n) ? `, set ${n}(v) { ${n} = v; }` : '')
+    )
   ];
   const retFields = [
     ...returns,
@@ -207,7 +232,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   console.log(`riceve (${out.needs.length}): ${out.needs.join(', ')}`);
   if (out.liveNeeds.length) console.log(`riceve con get/set: ${out.liveNeeds.join(', ')}`);
   console.log(`restituisce (${out.returns.length}): ${out.returns.join(', ')}`);
-  if (out.liveReturns.length) console.log(`restituisce con get/set (${objName}.nome): ${out.liveReturns.join(', ')}`);
+  if (out.liveReturns.length)
+    console.log(`restituisce con get/set (${objName}.nome): ${out.liveReturns.join(', ')}`);
   console.log(`import (${out.imports.length}): ${out.imports.join(', ')}`);
   if (flag === '--prova') process.exit(0);
   const target = join(dirname(SOURCE), file);

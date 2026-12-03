@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
 // morsi e sorsi con gli stessi suoni delle macchinette della Lobby (richiesta del proprietario)
-import { vendingSounds } from '../lobby3d/vending.js?v=80b5305961';
+import { vendingSounds } from '../personaggio/suoni-monete.js?v=24a44645d8';
 
 const HELD_SCALE = 1; // il cibo è già fatto a misura del personaggio a blocchi
 const NEAR = 1.4; // quanto vicino al punto del cliente per comprare

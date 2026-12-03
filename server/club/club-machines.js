@@ -26,7 +26,8 @@ export function machineOrders(list) {
   const out = [];
   for (const o of list.slice(0, MACHINES.length)) {
     if (!o || !MACHINES.includes(o.m) || out.some(x => x.m === o.m)) continue;
-    if (!Number.isInteger(o.n) || o.n < 1 || typeof o.k !== 'string' || !/^[a-z0-9-]{0,12}$/i.test(o.k)) continue;
+    if (!Number.isInteger(o.n) || o.n < 1 || typeof o.k !== 'string' || !/^[a-z0-9-]{0,12}$/i.test(o.k))
+      continue;
     out.push({ m: o.m, k: o.k, n: o.n % 1e9 });
   }
   return out.length ? out : undefined;

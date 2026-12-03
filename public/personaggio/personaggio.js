@@ -5,7 +5,7 @@
 // ginocchio (coscia + stinco). Così cammina piegando le ginocchia, si abbassa, si siede, si para e tiene le manopole.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { roundBoxGeometry } from './shapes.js?v=acaec08552';
+import { roundBoxGeometry } from '../lobby3d/shapes.js?v=acaec08552';
 
 export const SPEED = 3.1;
 export const ARM_LEN = 0.6; // dalla spalla alla punta della mano

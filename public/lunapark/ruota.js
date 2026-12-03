@@ -8,10 +8,11 @@
 // cancelletti a z -59,88, in linea con la ringhiera del lungomare (cerniere a x ±1,02); gettoniera a x -1,25.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
-import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
+import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 import { WHEEL_TURN } from './rides.js?v=e0ea926575';
 import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
+import { noiseBuf } from './rumore.js?v=4445dc6c83';
 
 const GATE_Z = -59.88;
 // la pedana arriva a 8 cm dalla punta del pavimento della cabina in basso (a filo, alla stessa quota)
@@ -349,14 +350,6 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
   function ctx() {
     const a = audio?.();
     return a?.state === 'running' && soundOk?.() ? a : null;
-  }
-  function noiseBuf(a) {
-    if (!snd.noise) {
-      snd.noise = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
-      const d = snd.noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    return snd.noise;
   }
   // motore unico dei suoni del parco (sorgenti.js)
   function panner(a, p, id, fissa = false) {

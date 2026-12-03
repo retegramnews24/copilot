@@ -37,9 +37,9 @@ proprietario dello stesso giorno. Si lavora su `staging`, una tappa alla volta, 
 - **Tetto di 60 KB** per i file nuovi, dove ha senso: i file grandi di oggi possono solo scendere; i file di soli
   dati (`public/simulator/geometry.js`, `public/zona/map-deserto.js`) sono esclusi.
 
-Scelte di Claude, da cambiare se il proprietario vuole: `simulator/` resta dov'è. Da decidere alla loro tappa:
-caricare dopo flipper, slot e macchinette (14.28), dove mettere i pezzi comuni a Lobby e Lunapark (14.26), cartelle
-per i file sciolti di `public/` (dopo tutto il resto, se servono).
+Scelte di Claude, da cambiare se il proprietario vuole: `simulator/` resta dov'è. Decise alla loro tappa: i pezzi
+comuni a Lobby e Lunapark vanno in `public/personaggio/` (14.27); flipper, slot e macchinette **non** si caricano
+dopo (14.28). Ancora da decidere: cartelle per i file sciolti di `public/` (dopo tutto il resto, se servono).
 
 ## Regole per tutte le tappe
 
@@ -399,4 +399,44 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   trovato solo questo caso) e `scripts/stacca-pezzo.mjs` si ferma se il nome dell'oggetto esiste già da qualche parte
   nel file. Pagina di prova locale nuova `public/_prova-app.html` (fuori da git): l'app vera con Telegram e server
   finti in un browser vero, con splash e Lobby 3D; con il codice corretto arriva al 100% e apre la 3D. Passate
-  `release:check`, `format:check`, `npm test` (61 file), `test:ui`.
+  `release:check`, `format:check`, `npm test` (61 file), `test:ui`. Tutto nel commit `ea0467b`, su GitHub (`staging`).
+- **14.27 fatta in parte** (3 dicembre, non in un commit). Strumento nuovo **`scripts/metti-in-comune.mjs <file comune>
+  <nomi> <file...> [--prova]`**: controlla che le funzioni siano identiche (a parte gli spazi) in tutti i file e che
+  non usino variabili del proprio file, le toglie, aggiunge l'import e le scrive nel file comune. Messe in comune:
+  - `public/lobby3d/macchinette-base.js`: `piece` (era in 4 macchinette), `setMaterial` (3), `canvasTexture` (2),
+    `fitFont` (2);
+  - `public/lobby3d/tavoli-texture.js`: `texture` (era uguale in `table-cards.js` e `table-scarabeo.js`);
+  - `public/lunapark/rumore.js`: il rumore bianco di 2 secondi di calcinculo e ruota (prima ognuno nel suo
+    `snd.noise`, ora uno per contesto audio).
+  **Non fatti, perché unirli cambierebbe il comportamento:** gli altri rumori del parco (lunghi 0,5 o 1 secondo, e
+  quello «marrone» delle montagne russe), i `panner` (diversi), `toWorld`/`toLocal` (legati alle matrici di ogni
+  gioco), le funzioni `tone` dei suoni brevi (12 file, tutte diverse), le cinque funzioni doppie di `zona/zona.js` e
+  `zona/online.js` (usano scena, camera e impostazioni del proprio file: andrebbero riscritte).
+  **Pezzi comuni a Lobby 3D e Lunapark** (scelta del proprietario: cartella nuova `public/personaggio/`):
+  `lobby3d/character.js` → `personaggio/personaggio.js`, `lobby3d/coin-slot.js` → `personaggio/gettoniera.js`
+  (con `scripts/sposta.mjs`, nella tabella), il modello `lobby3d/models/personaggio.glb` →
+  `personaggio/models/personaggio.glb` (il codice lo cerca accanto a sé), e `vendingSounds` staccata da
+  `lobby3d/vending.js` in `personaggio/suoni-monete.js`. Aggiornati `docs/lunapark.md` e
+  `docs/architecture/README.md`. Nell'anteprima Lobby 3D e Lunapark caricano tutto dalla cartella nuova.
+- **14.28, prima parte fatta** (3 dicembre, non in un commit): **precaricamento dei moduli**. `scripts/precarica.mjs`
+  (`npm run precarica`) calcola con esbuild tutti i moduli importati da `app.js` e dalla Lobby 3D (solo gli import
+  statici: giochi, Zona e Lunapark restano a quando servono) e li scrive in `public/index.html` come
+  `<link rel="modulepreload">`, subito dopo la mappa degli import (prima la farebbero ignorare). Gli indirizzi sono
+  quelli che l'app chiede davvero, timbro compreso: `npm run stamp` li tiene aggiornati come gli altri. Tolto un
+  doppione (`lobby3d.js` senza e con timbro). Prova nuova `tests/precarica.test.mjs` (l'elenco deve essere aggiornato)
+  e regola in `CLAUDE.md`. **Nell'anteprima** (`_prova-app.html`): 139 moduli nell'elenco, tutti i 142 moduli partono
+  insieme tra 46 e 49 ms (prima a cascata), `lobby3d.js` prima di `app.js`, nessun file scaricato due volte, splash
+  al 100% e Lobby 3D aperta, nessun errore. Passate `release:check`, `format:check`, `npm test` (62 file),
+  `test:ui`. **Scelta del proprietario (D11):** flipper, slot e macchinette **non** si caricano dopo: restano come
+  sono, pronti all'apertura della Lobby. Con questo la 14.28 è chiusa.
+- **14.29 fatta** (3 dicembre, non in un commit): formattati con Prettier tutti i 112 file nuovi o spostati dalla
+  pulizia (64 non lo erano: i pezzi della Lobby 3D e di `app.js`, i file di `server/` che non erano negli elenchi) e
+  `scripts/run-tests.mjs`. Negli elenchi `format:check` e `format:simulator` ora ci sono `server/**/*.js`,
+  `scripts/*.mjs`, `public/personaggio/*.js` e i 44 file nuovi fuori da cartelle già elencate. `tests/game-keys.test.mjs`
+  cerca l'elenco dei giochi senza badare a spazi e a capo. Restano fuori dal formato i file vecchi che la pulizia non
+  ha toccato (per esempio `lobby3d.js`, `gatto.js`, il Lunapark): si formattano quando si toccano, come dice
+  `docs/architecture/README.md`. **Impronta identica**, l'app vera nell'anteprima arriva al 100% e apre la Lobby 3D,
+  **tutti gli 8 passi passati** (`npm test` 62 file).
+- **Le tappe del piano sono finite** (14.1-14.29). Restano: le prove su staging (elenco nei punti «Da guardare su
+  staging» qui sopra, in due, su telefono e computer) e poi il rilascio unico su `main` (sezione «Staging e main»). **Impronta identica**, il parco si apre senza errori e il rumore comune dura 2 s,
+  uno per contesto audio. Passate `release:check`, `format:check`, `npm test` (61 file), `test:ui`.

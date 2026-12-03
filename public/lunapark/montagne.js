@@ -12,7 +12,7 @@
 // alti 0,89 m, fila davanti a z 0,45, fila dietro a z -0,55, posti a x ±0,3; barre con la cerniera a y 1,5.
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
-import { createCoinSlot } from '../lobby3d/coin-slot.js?v=bfa041cf8b';
+import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
 import { makeTrack, makeZones, simulate, GAP, G } from './montagne-fisica.js?v=4ad0653983';
 import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=6b7424c388';
 

@@ -89,7 +89,7 @@ schiuma del mare, LED di ruota, montagne, calcinculo, autoscontri, arco e feston
 su erba, cespugli, chiome e bandiere (mappa `vento`). Amici: la pagina manda la sua posizione all'app
 (`lunapark-pose`, nella presenza come `station: 'lunapark'`, `worker.js`) e riceve chi c'è (`lunapark-peers`): gli
 amici nel parco si vedono col nome sopra. **Il personaggio è lo stesso della Lobby 3D** (scelta del proprietario:
-`public/lobby3d/character.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc (a piedi, a mouse libero) o tornando nel portale
+`public/personaggio/personaggio.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc (a piedi, a mouse libero) o tornando nel portale
 del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app.js`: `enterLunapark`,
 `leaveLunapark`; `lobby3d.js`: `fromLunapark`). Da sistemare più avanti: la telecamera passa attraverso pali e palme.
 
@@ -1017,7 +1017,7 @@ versione semplice).
   piastrine cromate, sulla colonnina di sinistra degli ingressi di ruota, montagne russe, autoscontri e calcinculo
   (`<giostra>_gettoniera`, origine sulla faccia della colonnina a terra, la piastra piegata attorno alla colonnina
   tonda; mesh unica `gettoniera_lunapark`), ognuna col suo gettone (`<giostra>_gettone`, figlio). Il codice
-  `public/lobby3d/coin-slot.js` sa già fare display, anello, LED e gettone: servirà quando si scrive il Lunapark.
+  `public/personaggio/gettoniera.js` sa già fare display, anello, LED e gettone: servirà quando si scrive il Lunapark.
 - **Porta della Zona Operativa** (correzione del proprietario: «non è come quella del luna park ma come quella dei
   cabinet, ed è sulla porta stessa»): la **porta delle monete dei cabinati** (piastra di metallo scuro, striscia
   cromata con la fessura che si illumina, tasto per riavere il gettone, serratura; copiata da `porta_monete_1` e

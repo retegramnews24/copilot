@@ -21,6 +21,7 @@ simulator/                 server di Binotto Simulator
 public/
   app.js                   Lobby classica e collegamenti fra le funzioni
   lobby3d/                 Lobby 3D (sale, cabinati, gatta, slot...)
+  personaggio/             personaggio, gettoniera e suoni delle monete: li usano Lobby 3D e Lunapark
   lunapark/                Lunapark
   cinema/                  interfaccia Cinema, catalogo e condivisione schermo
   blackboard/              lavagna

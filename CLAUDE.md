@@ -58,6 +58,8 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - Dopo una modifica ai file di `public/` senza rilascio: `npm run stamp` aggiorna i timbri `?v=`, altrimenti
   `release:check` fallisce.
 - I file elencati in `format:check` si formattano con `npm run format:simulator`.
+- Dopo aver aggiunto, tolto o spostato un modulo importato all'avvio o dalla Lobby 3D: `npm run precarica` aggiorna
+  l'elenco dei moduli precaricati in `index.html` (lo controlla `tests/precarica.test.mjs`).
 - Su Windows `test:simulator` fallisce solo in locale se `public/arcade-link.js` ha gli a capo CRLF: portarlo a LF.
 
 ## File
