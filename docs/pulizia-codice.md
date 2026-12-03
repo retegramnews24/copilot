@@ -241,4 +241,56 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   `tests/game-keys.test.mjs` prende `ARCADE` e `BOARD` da `costanti.js` invece di leggerli dal testo.
   **Impronta identica** nell'anteprima (stessa firma del file salvato: 2.911 oggetti, 1.163.023 triangoli, 98 punti,
   95 urti); luci giuste in 5 sale e misure che funzionano, nessun errore. Passate `release:check`, `format:check`,
-  `npm test` (58 file), `test:ui`. Prossima: 14.15 (bacheca, atrio, sala biliardo, sala tavoli).
+  `npm test` (58 file), `test:ui`. Le tappe 14.9-14.14 sono nel commit `76cf404`.
+- **14.15 fatta** (3 dicembre, non in un commit). Strumento nuovo **`scripts/stacca-pezzo.mjs <da> <a> <file>
+  <funzione> [--prova]`**: con l'analisi degli scope di ESLint stacca un blocco di righe di `buildLobby3D` in un
+  modulo; calcola cosa il pezzo riceve (un oggetto `kit`) e cosa restituisce, copia gli import che usa; le variabili
+  che cambiano nel tempo passano con get/set (nel pezzo `kit.nome`, fuori `<oggetto>.nome`, per esempio
+  `bacheca.boardOpen`). Si ferma da solo se un nome servirebbe prima di essere pronto o se un'istruzione sta a cavallo
+  del taglio. Staccati: `atrio.js` (`buildAtrium`), `bacheca.js` (`buildBoard`, con `boardOpen` e `boardAt` in
+  get/set), `sala-biliardo.js` (`buildBilliardRoom`), `sala-tavoli.js` (`buildCardRoom`; luce del soffitto e
+  sgabelli restano per la 14.19). `lobby3d.js` da 214 a 180 KB (tetto 183). **Impronta identica** dopo ogni passo;
+  la bacheca si apre con E e si chiude con Esc; nessun errore. Passate `release:check`, `format:check`, `npm test`
+  (58 file), `test:ui`.
+- **14.16 fatta** (3 dicembre, non in un commit): con `scripts/stacca-pezzo.mjs` staccati `sala-cinema.js`
+  (`buildCinemaRoom`: sala, tende, rampa, divanetti, applique, schermo; `salaCinema.sconceLight` in get/set),
+  `proiezione.js` (`buildProjector`: cabina, fascio, obiettivo col film in piccolo, luci col film;
+  `proiezione.filmOn`, `filmVideo`, `filmReadable` in get/set) e `locandina-cinema.js` (`buildPoster`). Ordine: dal
+  fondo verso l'alto (prima la locandina), perché i nomi dichiarati dopo passano con un get. Corretto lo strumento:
+  metteva un «set» anche su nomi che non si possono riassegnare (const, function); lo ha visto la prova degli import
+  (esbuild), non ESLint. Restano in `lobby3d.js` suono del film, volumi e avvisi (14.17) e la riproduzione del film,
+  intrecciata con loro. `lobby3d.js` da 180 a 159 KB (tetto 162). **Impronta identica**; seduti su un divanetto del
+  cinema e in piedi con Esc, nessun errore. Il film vero non si prova nell'anteprima (serve l'app): **da guardare su
+  staging** un film da telefono e computer. Passate `release:check`, `format:check`, `npm test` (58 file), `test:ui`.
+  Prossima: 14.17 (suoni, mixer, avvisi).
+- **14.17 fatta** (3 dicembre, non in un commit): staccati `film.js` (`buildFilm`: riproduzione del film, YouTube e
+  stream, sincronia, suono della sala, allineamento sullo schermo; molte variabili del suono passano con get/set),
+  `avvisi.js` (`buildNotices`: `notice`, `connection`) e `mixer.js` (`buildVolumes`: volumi di cinema e radio e il
+  pannello dei volumi; `mixer.cinemaLevel`, `heard`, `lastYT` in get/set). Lo stato del suono del film (contesto audio,
+  `unlockCinemaSound`) resta in `lobby3d.js`: serve a film, volumi, macchinette e suoni dei tavoli. **Non fatto
+  `suoni.js`:** i suoni brevi stanno in tre punti diversi (tavoli, Zona, effetti) e unirli cambia il codice: va con la
+  14.26 (moduli comuni). `lobby3d.js` da 159 a 150 KB (tetto 153). **Impronta identica**; avviso che compare, tutti i
+  volumi presenti, entrata in sala cinema, `syncProjection`, `sleep`/`wake` senza errori. Passate `release:check`,
+  `format:check`, `npm test` (58 file), `test:ui`.
+- **14.18 fatta** (3 dicembre, non in un commit): staccati `portafoglio.js` (`buildWallet`: saldo sempre in vista,
+  vassoi, premi, Lega Giochi, `payGame`, `spend`; `portafoglio.wallet`, `coinBox`, `slots`… in get/set) e
+  `macchinette.js` (`buildMachines`: macchinette del caffè, popcorn, hot dog, cambia-gettoni e slot, uso e ordini,
+  cibo e cola in mano, quello che fanno gli altri). Lo stato delle macchinette (`vendMode`, `atMachine`, `held`,
+  `drink`…) resta in `lobby3d.js`, perché lo usa anche il personaggio; passa con get/set. `lobby3d.js` da 150 a
+  125 KB (tetto 128). **Impronta identica**; saldo «50 BTN · 7 gettoni», entrata e uscita dalla macchinetta del
+  caffè, slot rossa con le puntate e la leva, nessun errore. Pagamenti veri non provati (servono il server e l'app):
+  **da guardare su staging, in due**, la sezione 7 dei controlli a mano (cambio, cibo, vassoio, slot, Lega). Passate
+  `release:check`, `format:check`, `npm test` (58 file), `test:ui`.
+- **14.19 fatta** (3 dicembre, non in un commit): staccati `sgabelli.js` (`buildStools`: sgabelli, prendere e posare,
+  richieste al server; `sgabelli.carrying`, `requested` in get/set), `sala-giochi.js` (`buildArcade`: cabinati,
+  balilla, flipper, casse, volume dei tavoli; `salaGiochi.pinballKind`, `tableBus`… in get/set), `porte.js`
+  (`buildDoors`: porta della Zona con la gettoniera e corridoio, porta e pulsante del Lunapark) e `porta-segreta.js`
+  (`buildSecretDoor`: sala della sicurezza). Restano in `lobby3d.js` le pareti della sala tavoli e le rifiniture
+  stanza per stanza (piccole). Lezione: se il primo commento di un pezzo è anche il segno di fine del pezzo prima,
+  dopo lo stacco il segno sparisce; lo strumento si è fermato da solo («usato prima del pezzo») invece di sbagliare.
+  `tests/game-keys.test.mjs` ora legge tutta la cartella `public/lobby3d/`. `lobby3d.js` da 125 a 104 KB (tetto
+  107). **Impronta identica**; flipper che si apre (posa «flipper») e si chiude con Esc, pulsante del Lunapark (posa
+  «lb»), nessun errore. Sgabello portato e gettone della Zona non provati (serve il server): **da guardare su
+  staging, in due**. Passate `release:check`, `format:check`, `npm test` (58 file), `test:ui`. Qui il piano
+  prevedeva il terzo rilascio; con la scelta «tutto alla fine» si va avanti. Prossima: 14.20 (posa, persone, gatta:
+  rischio alto).

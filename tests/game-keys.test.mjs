@@ -2,13 +2,17 @@
 // (data-game), la Lobby 3D la scrive a mano (public/lobby3d/lobby3d.js). Se le due non combaciano, la Lavagna
 // sparisce dall'atrio e nasce un cabinato «sconosciuto» (difetto V1). Questa prova legge i file.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { RENAMED, migrateKeys } from '../public/games-catalog.js';
 import { ARCADE, BOARD } from '../public/lobby3d/costanti.js';
 
 const read = path => readFileSync(new URL('../public/' + path, import.meta.url), 'utf8');
 const html = read('index.html');
-const lobby = read('lobby3d/lobby3d.js');
+// tutta la cartella della Lobby 3D: lobby3d.js è diviso in più file (docs/pulizia-codice.md, fase 3)
+const lobby = readdirSync(new URL('../public/lobby3d/', import.meta.url))
+  .filter(name => name.endsWith('.js'))
+  .map(name => read('lobby3d/' + name))
+  .join('\n');
 const catalog = read('games-catalog.js');
 
 const articles = [...html.matchAll(/<article class="catalog-card[^"]*"([^>]*)>/g)];

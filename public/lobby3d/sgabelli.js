@@ -1,0 +1,105 @@
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import * as THREE from 'three';
+
+export function buildStools(kit) {
+  const { actB, app, bacheca, box, brassTrim, collide, dock, el, launch, scene, spots, std, touch } = kit;
+  // sgabelli in pelle di tutti i colori (blender/sgabello.blend): quando ci si siede il pistone scende con un piccolo rimbalzo
+  const stools=[],stoolColors=['#b3101a','#d2520a','#e0a412','#1f7a2a','#0f8a84','#1a3fa8','#5a1c8c','#d8456f'];
+  new GLTFLoader().load(new URL('models/sgabello.glb',import.meta.url).href,gltf=>{
+    stools.forEach((st,i)=>{
+      const m=gltf.scene.clone(true);st.model=m;st.placeholder.visible=false;m.position.set(st.x,0,st.z);scene.add(m);
+      st.lift=m.getObjectByName('sgabello_alzata');st.base=st.lift?.position.y||0;
+      st.lift?.traverse(o=>{if(o.isMesh&&/^pelle_/.test(o.material.name)){o.material=o.material.clone();o.material.color.set(stoolColors[i%stoolColors.length])}});
+    });
+  });
+  const addStool=(x,z,yaw,where)=>{
+    const id=stools.length,spot={x,z,hx:.18,hz:.18,pad:.65,label:'Siediti',where,seat:true,px:x,pz:z,yaw,stool:id};
+    const placeholder=new THREE.Group();
+    box(.42,.10,.42,std(stoolColors[id%stoolColors.length],.7),0,.64,0,placeholder);
+    box(.08,.59,.08,brassTrim,0,.31,0,placeholder);
+    scene.add(placeholder);
+    stools.push({id,x,z,homeX:x,homeZ:z,y:0,v:0,height:0,spot,placeholder});
+    spots.push(spot);
+  };
+  for(const x of [9,11.6,14.4,17])for(const side of [-1,1])addStool(x,side*5.6,side>0?0:Math.PI,'Sala biliardo');
+  for(const side of [-1,1])for(const end of [-1,1])addStool(-13+side*1.7,end*1.9,end>0?0:Math.PI,'Sala giochi');
+  let carrying=null,requested=null;
+  const stoolBar=document.createElement('div');
+  // tasti dello sgabello: sul telefono nella colonna in basso a sinistra, sopra il joystick
+  stoolBar.style.cssText=touch?'display:flex;flex-wrap:wrap;gap:5px;order:2':'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ui-safe-bottom,0px) + 112px);display:flex;gap:4px;white-space:nowrap';
+  (touch?dock:el).append(stoolBar);
+  function stoolButton(label,fn,name){
+    const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(name)b.setAttribute('aria-label',name);stoolBar.append(b);return b;
+  }
+  function changeHeight(delta){
+    const st=stools[kit.seating?.stool];if(st)st.height=THREE.MathUtils.clamp(st.height+delta,-.12,.26); // oltre, lo stelo uscirebbe dal tubo
+  }
+  function stoolRequest(id,action,extra={}){
+    if(requested)return;
+    if(app.stoolSend?.({type:'stool',id,action,...extra}))requested={id,action,at:performance.now()};
+  }
+  function stoolResult({id,action,ok}){
+    if(requested?.id!==id||requested.action!==action)return;
+    requested=null;
+    if(!ok)return;
+    if(action==='drop'){carrying=null;kit.near=null;actB.hidden=true;return} // l'avviso si ricalcola
+    if(action!=='carry'&&action!=='sit')return;
+    if(!kit.active||bacheca.boardOpen||kit.playing()||kit.seating||carrying!==null){app.stoolSend?.({type:'stool',action:'cancel',id});return}
+    if(action==='carry')carrying=id;
+    else launch(stools[id].spot,true);
+  }
+  function carryPoint(x,z,yaw){return {x:x-.63*Math.sin(yaw),z:z-.63*Math.cos(yaw)}}
+  function toggleCarry(){
+    if(kit.seating)return;
+    if(carrying===null){if(kit.near?.stool!=null)stoolRequest(kit.near.stool,'carry');return}
+    const to=carryPoint(kit.pos.x,kit.pos.z,kit.cam.yaw),test={...to};
+    collide(test);
+    if(Math.hypot(test.x-to.x,test.z-to.z)>.025||stools.some(st=>st.id!==carrying&&Math.hypot(st.x-to.x,st.z-to.z)<.50))return;
+    stoolRequest(carrying,'drop',to);
+  }
+  // sul telefono senza le lettere dei tasti (G, W, S sono della tastiera)
+  const carryButton=stoolButton(touch?'Prendi':'Prendi · G',toggleCarry);
+  // sul telefono solo il simbolo (tasti tondi, il meno spazio possibile); il nome resta per chi usa la lettura vocale
+  const raise=stoolButton(touch?'↑':'↑ W',()=>changeHeight(.05),'Alza lo sgabello'),lower=stoolButton(touch?'↓':'↓ S',()=>changeHeight(-.05),'Abbassa lo sgabello');
+  function bounceStool(){
+    const st=stools[kit.seating?.stool];
+    if(st)st.v=-.30;
+  }
+  const rock=stoolButton(touch?'〰':'Molleggia',bounceStool,'Molleggia');
+  if(touch)for(const b of [raise,lower,rock]){b.style.fontSize='19px';b.style.padding='0'} // simboli più grandi, tasto tondo
+  function stepStools(dt){
+    const people=app.peers?.()||[],layout=app.stoolLayout?.()||{};
+    if(requested&&performance.now()-requested.at>4500){app.stoolSend?.({type:'stool',action:'cancel',id:requested.id});requested=null}
+    const mine=stools[kit.seating?.stool];
+    if(mine)changeHeight((Number(kit.keys.has('w'))-Number(kit.keys.has('s')))*dt*.27); // W alza, S abbassa
+    for(const st of stools){
+      const owner=people.find(u=>u.stool?.id===st.id),remote=owner&&String(owner.id)!==String(app.me?.()?.id);
+      const carried=carrying===st.id||remote&&owner.stool.action==='carry'&&owner.clubPose?.station==='walk';
+      const saved=layout[st.id];
+      const point=carried?(carrying===st.id?carryPoint(kit.pos.x,kit.pos.z,kit.cam.yaw):carryPoint(owner.clubPose.x,owner.clubPose.z,owner.clubPose.yaw)):(saved??{x:st.homeX,z:st.homeZ});
+      st.x=point.x;st.z=point.z;
+      Object.assign(st.spot,{x:st.x,z:st.z,px:st.x,pz:st.z});
+      const seated=mine===st||remote&&owner.stool.action==='sit';
+      const floor=kit.cinemaFloor(st.x,st.z);
+      if(mine!==st)st.height=saved?.height??0;
+      const level=remote&&seated&&owner.clubPose?.station==='seat'?owner.clubPose.y-floor:st.height-(seated?.02:0);
+      if(remote&&seated){st.y=level;st.v=0}
+      else{
+        st.v+=((level-st.y)*100-st.v*6)*dt;
+        st.y=THREE.MathUtils.clamp(st.y+st.v*dt,level-.03,level+.03);
+      }
+      const model=st.model??st.placeholder;
+      model.position.set(st.x,floor+(carried?.48:0)+(st.lift?0:st.y),st.z);
+      if(st.lift)st.lift.position.y=st.base+st.y;
+    }
+    const showCarry=!kit.seating&&(carrying!==null||kit.near?.stool!=null)&&!kit.playing()&&!bacheca.boardOpen;
+    stoolBar.style.display=(mine&&touch)||showCarry?'flex':'none';
+    carryButton.hidden=!showCarry;carryButton.textContent=carrying===null?(touch?'Prendi':'Prendi · G'):(touch?'Posa':'Posa · G');
+    if(!touch){
+      stoolBar.style.display='none';
+      if(carrying!==null&&!kit.playing()){actB.hidden=false;actB.textContent='Posa lo sgabello (G)'}
+    }
+    lower.hidden=raise.hidden=rock.hidden=!mine;
+  }
+  return { bounceStool, stepStools, stoolRequest, stoolResult, stools, toggleCarry, get carrying() { return carrying; }, set carrying(v) { carrying = v; }, get requested() { return requested; }, set requested(v) { requested = v; } };
+}
