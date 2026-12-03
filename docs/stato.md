@@ -48,12 +48,25 @@ Aggiornato il 3 dicembre 2026.
 
 ## In corso
 
+**Birzebugia, resto dell'analisi di Fable** (3 dicembre, su staging, **non in un commit**). Fatti: G7 (scelte del
+proprietario: non sale sui posti occupati e scende se qualcuno ci si siede, gira attorno a chi è in piedi, mai sui
+flipper né nel vano della porta del Lunapark, la tenda del cinema si apre per lei), G9 (salti al massimo 90 cm veri,
+niente schienali a metà strada, durata secondo la lunghezza), G10 (zampata e stiracchiata intere), G11 (strada in
+1,7 ms invece di 5), G14 (saluta di nuovo chi torna dopo 2 minuti; non si sveglia per niente), G15 (fusa solo quando la
+carezza le piace), G16 (contatori continui al cambio di guida), G17 (guarda la faccia da sopra i mobili), G18 (azione
+nuova `gira` in `blender/birzebugia_blocchi.blend`, salvato), G19 (cammina a 0,32 m/s), G20 (modello 1,55 → 1,18 MB con
+`scripts/snellisci-glb.mjs`, niente animazione quando è lontana in un'altra sala), G21 (documento e prove). Prove
+leggere passate e anteprima («gira» parte, gatta che salta e cammina, nessun errore). **Da provare in due** nell'app
+di prova: gatta che si gira da ferma (passi), che scende da una poltrona quando ti ci siedi, che ti gira attorno, la
+tenda del cinema, il modello nuovo (pose uguali). Il `.glb` non ha il timbro `?v=`: un telefono può tenere quello
+vecchio per un po' (senza «gira» la gatta gira come prima).
+
 **Da qui riparte la prossima chat (3 dicembre).** Rilasci **1.0.85** (Esc) e **1.0.86** (Birzebugia corretta) su
 `main`, 8 passi delle prove passati in locale per tutte e due; `staging` allo stesso numero. Analisi di Fable sulla
 gatta: fatti G1, G2, G3, G4, G6, G8, G12; G5 e G13 restano così (scelte del proprietario); gli altri (G7, G9-G11,
-G14-G21) sono ancora aperti, elenco nell'ultimo messaggio della sessione «F A B L E --- Area 12». Da fare dopo il
-push: controllare che la Worker vera serva la 1.0.86 e i controlli a mano di `docs/controlli-prima-del-rilascio.md`
-nell'app vera. Fuori da git restano `blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png`
+G14-G21) sono ancora aperti, elenco nell'ultimo messaggio della sessione «F A B L E --- Area 12». Tutto su GitHub;
+la Worker vera serve la 1.0.86 (controllato, `/api/health`). Da fare: i controlli a mano di
+`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario). Fuori da git restano `blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png`
 (vecchio Birzebugia realistico, decisione aperta). Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
 
 **Birzebugia, il gatto del proprietario in Blender** (1 dicembre, solo Blender, non ancora nell'app): file
