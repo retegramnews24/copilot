@@ -107,3 +107,4 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Ambiente di prova | `docs/ambiente-di-prova.md` | |
 | Controlli a mano prima di un rilascio | `docs/controlli-prima-del-rilascio.md` | |
 | Analisi area per area (1-11) | `docs/analisi-fable.md` | |
+| Pulizia e ordine del codice (Area 14) | `docs/pulizia-codice.md` | |

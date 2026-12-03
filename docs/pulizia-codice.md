@@ -1,0 +1,162 @@
+# Pulizia e ordine del codice (Area 14)
+
+Piano per mettere ogni pezzo di codice nel file dove deve stare, senza cambiare niente per chi gioca. Nasce
+dall'analisi di Fable «Area 14: ordine e pulizia del codice» (3 dicembre 2026, staging 1.0.87) e dalle scelte del
+proprietario dello stesso giorno. Si lavora su `staging`, una tappa alla volta, una sessione sola.
+
+## Cosa non va oggi
+
+- `public/lobby3d/lobby3d.js`: una funzione sola (`buildLobby3D`) di circa 3.160 righe e 236 KB. Cresce in fretta.
+- 43 file `.js` sciolti nella radice; la cartella `server/` decisa in `docs/architecture/README.md` non c'è ancora.
+- `worker.js` contiene regole che non sono sue: controllo della posa (giostre, autoscontri, gatta) e tutta la vita
+  di un tavolo.
+- `public/app.js` (80 KB) tiene insieme Lobby classica, tavoli, sessione, portafoglio e i ponti verso Lobby 3D,
+  Zona e Lunapark.
+- Pezzi copiati in più file (macchinette, suoni brevi, Esc, Lunapark), cose che nessuno usa (audio del Lunapark,
+  resti di Labyrinth), cinque moduli importati una volta con il timbro `?v=` e una senza.
+- Quasi nessuna prova si accorge se uno spostamento rompe un import sul telefono: per questo prima si mettono le
+  reti di sicurezza, poi si sposta.
+
+## Scelte del proprietario (3 dicembre 2026)
+
+- **Nomi dei file nuovi in italiano** (come `gatto.js`, `gettoni.js`).
+- **Quanto dividere:** un pezzo esce da un file solo se serve davvero: perché è una cosa a sé (una sala, un
+  oggetto), perché così si può provare da solo (sicurezza), perché si lavora meglio, o perché si può caricare dopo.
+  Se non serve, resta dov'è. Vale per `lobby3d.js` e per tutti gli altri file.
+- **Cartelle del server:** `server/games/board/` per i giochi da tavolo, gli altri giochi tutti in `server/games/`.
+  In radice restano `worker.js`, `auth.js`, `api.js`.
+- **Rilascio su `main`: tutto alla fine**, in un rilascio solo, dopo che tutto è provato su staging.
+- **Audio non usati del Lunapark:** si tolgono (`musica_circo.mp3`, `musica_bossa.mp3`, `musica_valzer.mp3`,
+  `gabbiano_1`-`4.wav`; restano nella storia di git).
+- **Labyrinth:** si toglie tutto, anche la riga che svuota le vecchie spedizioni alla loro sveglia
+  (`worker.js`, «vecchie spedizioni di Labyrinth»). Effetto: se su `main` ne resta una, alla sveglia non succede
+  niente e i suoi dati restano lì, senza danni. La chiave `labyrinth-appearance` sui telefoni resta (è solo il
+  nome dove è salvato l'aspetto: cambiarla lo farebbe perdere).
+- **ESLint sì**, solo per le prove (gratis, licenza MIT, non entra nel Worker): trova i nomi usati ma non più
+  definiti dopo uno spostamento.
+- **Tetto di 60 KB** per i file nuovi, dove ha senso: i file grandi di oggi possono solo scendere; i file di soli
+  dati (`public/simulator/geometry.js`, `public/zona/map-deserto.js`) sono esclusi.
+
+Scelte di Claude, da cambiare se il proprietario vuole: `simulator/` resta dov'è. Da decidere alla loro tappa:
+caricare dopo flipper, slot e macchinette (14.28), dove mettere i pezzi comuni a Lobby e Lunapark (14.26), cartelle
+per i file sciolti di `public/` (dopo tutto il resto, se servono).
+
+## Regole per tutte le tappe
+
+- Mai cambiare nomi degli endpoint, percorsi interni, nomi degli oggetti (`idFromName(...)`) né lo stato salvato.
+- Prima si sposta, poi si cambia: le tappe 14.1-14.24 non cambiano niente per chi gioca.
+- Ogni tappa che tocca `public/` vuole `npm run stamp`; ogni import nuovo si scrive già con `?v=`.
+- Se un file spostato è negli elenchi `format:*` di `package.json`, si aggiornano tutti e due.
+- Prove di ogni tappa: quelle indicate, più `npm run release:check` e `npm run format:check`.
+- Gli indirizzi di `lobby3d/lobby3d.js`, `app.js` e delle pagine dei giochi non cambiano: si aggiungono solo file.
+- Commit solo quando lo chiede il proprietario; di solito uno per tappa o per gruppo di tappe.
+
+## Staging e main con il rilascio unico alla fine
+
+- Prima di cominciare `node scripts/branch-diff.mjs` deve dire «Nessuna differenza».
+- Durante il lavoro staging e `main` saranno diversi a lungo. Conseguenze:
+  - un guasto urgente su `main` si corregge a mano su `main` com'è, e poi a mano su staging nel posto nuovo;
+  - le cose nuove (giochi, ritocchi) aspettano, oppure si fanno su staging e arrivano su `main` col rilascio unico.
+- Alla fine: sul ramo `main` si lancia lo stesso `scripts/sposta.mjs` con la stessa tabella (gli spostamenti escono
+  uguali), poi si copiano interi i file divisi, `npm run release`, tutti gli 8 passi, i controlli a mano di
+  `docs/controlli-prima-del-rilascio.md` (tutti, in due) e `branch-diff` deve tornare pulito.
+
+## Le tappe
+
+### Fase 0: reti di sicurezza (prima di spostare qualsiasi cosa)
+
+| Tappa | Cosa | Prove |
+| --- | --- | --- |
+| 14.1 | Prova nuova `tests/imports.test.mjs`: impacchetta in memoria con esbuild ogni ingresso (app, radio, intro, pagine dei giochi, worker) e fallisce se un file manca o un nome importato non esiste; controlla che ogni file sia importato sempre con lo stesso timbro. Si correggono i 5 import doppi. `release:check` non deve più saltare in silenzio un file che non esiste (`scripts/release.mjs`) | `npm test` |
+| 14.2 | Prova nuova `tests/file-sizes.test.mjs`: 60 KB per i file nuovi, i grandi in un elenco col loro peso che può solo scendere, file di soli dati esclusi | `npm test` |
+| 14.3 | ESLint solo per i nomi non definiti e gli import sbagliati, dentro le prove | `npm test` |
+| 14.4 | `scripts/sposta.mjs` con la tabella `scripts/spostamenti.json` (sposta con `git mv` e riscrive gli import ovunque, `package.json` compreso); `tests/encoding.test.js` salta `.test-bundle`; `auth.js` in `format:simulator`; un solo impacchettamento per i due passi runtime | tutti gli 8 passi |
+| 14.5 | Prove che oggi si rompono spostando: `simulator-ui` impacchetta invece di togliere gli import, `touch-device` guarda la cartella e non un file. In `lobby3d.js` una funzione `impronta()` (oggetti, luci, triangoli, punti d'azione, muri, posa in sei posizioni fisse): si salva quella di oggi nell'anteprima | `test:simulator`, `npm test` |
+
+### Fase 1: il server in `server/` (solo spostamenti, con `sposta.mjs`)
+
+| Tappa | File | Rischio | Prove e cosa guardare su staging |
+| --- | --- | --- | --- |
+| 14.6 | `server/radio/`, `server/blackboard/`, `server/cinema/` (8 file) | basso | prove `radio-*`, `cinema-*`, `abuse-limits`, runtime; radio, lavagna, un video |
+| 14.7 | `server/games/board/`: regole e motori dei tavoli (13 file) | basso-medio | `npm test`, `test:ui`, `test:table-runtime`; Scopa col computer, Forza 4 in due |
+| 14.8 | `server/games/`: Pong, F1, biliardo, golf, Moto Trial, Zona e i suoi bot (7 file) | basso-medio | prove dei giochi, runtime; Pong e F1 in due |
+| 14.9 | `server/core/` (`worker-shared.js`, `socket-limits.js`, `backup.js`, `telegram-bot.js`), `server/lobby/` (`lobby-hub.js`, `leaderboard.js`, `turn-notices.js`), `server/club/` (`club-*.js`, `balilla-hub.js`); aggiornare `CLAUDE.md` («Dove sta cosa») e `docs/architecture/README.md` | medio | tutti gli 8 passi; balilla, sgabelli, gettoni, slot in due |
+
+Restano in `public/` i file che usano sia il telefono sia il server (`messages.js`, `coin-games.js`,
+`slot-rules.js`, le regole dei giochi): il server li importa da lì.
+
+### Fase 2: `worker.js` e `lobby-hub.js` fanno solo il loro lavoro
+
+| Tappa | Cosa | Rischio | Prove e cosa guardare |
+| --- | --- | --- | --- |
+| 14.10 | `server/club/posa.js`: controllo della posa, giostre, gatta; prova nuova (camminare, seduti, ogni giostra, numeri fuori limite, gatta solo da chi guida) | medio | la nuova, `lobby-presence`, runtime; Lobby e Lunapark in due, autoscontri, carezza |
+| 14.11 | `server/club/messaggi.js`: radio, volume, porta segreta, flipper, sgabelli, portafoglio | medio | `club-wallet`, `club-slot`, `pinball-top`, `seat-grace`, runtime; cambio gettoni, slot, flipper, radio |
+| 14.12 | `server/games/board/tavolo.js`: nuova partita, mossa, orologio, bot. In `worker.js` resta la classe `Room` che instrada (`wrangler.jsonc` la cerca lì) | medio-alto | tutti gli 8 passi; una partita lunga con l'orologio e una col computer |
+| 14.13 | `lobby-hub.js` in tre: presenze, avvisi, e la funzione `lobby()` come tabella percorso → funzione | medio | `lobby-presence`, `abuse-limits`, `app-modules`, `f1`, runtime |
+
+### Fase 3: la Lobby 3D
+
+Stesso metodo dei moduli già staccati (`cabinets.js`, `corridor.js`, `lunapark-door.js`, `security-room.js`):
+ricevono gli strumenti (`scene`, `box`, `colliders`…) e restituiscono i loro comandi; lo stato che cambia sta in un
+oggetto solo passato ai moduli. Ogni modulo nuovo deve registrare ascoltatori e intervalli in modo che `destroy` li
+pulisca (oggi lo fa solo durante la costruzione). In `lobby3d.js` restano scena, camera, ciclo `frame`, `show`,
+`hide`, `destroy`, `sleep`, `wake` e l'`api`. Ogni tappa: prove `imports`, `file-sizes`, `touch-device`,
+`table-live`, `gatto-strade`, e `impronta()` identica nell'anteprima (a suoni spenti). Per ogni pezzo si controlla
+prima se uscire serve davvero (regola del proprietario sopra).
+
+| Tappa | File nuovi (in `public/lobby3d/`) | Rischio | Cosa guardare |
+| --- | --- | --- | --- |
+| 14.14 | `costanti.js`, `stile.js`, `luci.js`, `misure.js`, `muri.js` | basso | tutte le sale, luci cambiando sala, Debug → Misure |
+| 14.15 | `bacheca.js`, `atrio.js`, `sala-biliardo.js`, `sala-tavoli.js` | basso-medio | bacheca e chat, divano, Forza 4 sul tavolo |
+| 14.16 | `sala-cinema.js`, `proiezione.js`, `locandina.js` | medio | un film vero da telefono e computer (audio su iPhone) |
+| 14.17 | `suoni.js`, `mixer.js`, `avvisi.js` | medio | volumi di radio, tavoli e flipper; «collegamento perso» |
+| 14.18 | `portafoglio.js`, `macchinette.js` | medio-alto | in due: cambio, cibo, vassoio, slot, Lega (sezione 7 dei controlli) |
+| 14.19 | `sgabelli.js`, `sala-giochi.js`, `porte.js` | medio | in due: sgabello, Zona col gettone, Lunapark andata e ritorno, porta segreta |
+| 14.20 | `posa.js`, `persone.js`, `gatta-lobby.js`, con una prova di `posa.js` senza grafica | alto | in due: sezioni 2 e 3 dei controlli, salto, colpi, cibo in mano, carezze |
+| 14.21 | `comandi.js`, `movimento.js` (con una prova di urti e distanze), `sedute.js`, `aiuto.js` | alto | sezioni 1-4 su telefono e computer: joystick, pinch, mouse agganciato, Esc ovunque |
+
+### Fase 4: `app.js`, F1 e Simulator
+
+| Tappa | Cosa | Rischio | Prove e cosa guardare |
+| --- | --- | --- | --- |
+| 14.22 | Ponti di `app.js`: `club-3d.js`, `zona-ponte.js`, `lunapark-ponte.js`, `orologio-server.js`, `portafoglio-app.js`; prova nuova dei pagamenti (accettato, rifiutato, risposta persa e riprovata) | medio | la nuova, `test:ui`, `lobby-link`; Zona e Lunapark andata e ritorno, pagare una giostra |
+| 14.23 | Resto di `app.js`: sessione, Lobby classica, tavolo, archivio, presenze. Restano in `app.js` gli import, `APP_VERSION`, la navigazione e i nomi che `ui-scopa` cerca | medio | `test:ui`, `app-modules`, `test:access`; sezioni 5 e 6 dei controlli |
+| 14.24 | `public/gara/scene3d.js` in sette (texture, ambiente, pista, pubblico, box, auto, camera). Si può fare in qualsiasi momento | basso-medio | `f1*`, `gara-drawn-tracks`; una gara contro l'IA, qualità bassa e alta |
+| 14.25 | `public/simulator/app.js` a pagine (bozze, aiuto, una pagina per file) | medio | `test:simulator`; ogni pagina, una bozza che si salva |
+
+### Dopo: le tappe che cambiano qualcosa
+
+| Tappa | Cosa |
+| --- | --- |
+| 14.26 | Togliere il codice morto: audio del Lunapark e Labyrinth (scelte sopra), le due esportazioni mai usate |
+| 14.27 | Moduli comuni: base delle macchinette, base dei giochi a premio, un aiuto solo per i suoni brevi, pezzi comuni a Lobby e Lunapark (dove metterli: da decidere) |
+| 14.28 | `modulepreload` per avvio e Lobby 3D (non si vede niente di diverso); caricare dopo flipper, slot e macchinette (da decidere: compaiono un attimo dopo) |
+| 14.29 | Formattare con Prettier `server/` e i file nuovi |
+
+Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
+
+## Stato
+
+- 3 dicembre 2026: piano scritto e scelte fatte.
+- **14.1 fatta** (3 dicembre, non in un commit): prova nuova `tests/imports.test.mjs` (impacchetta con esbuild i 173
+  file di `public/` e il Worker; si accorge di un file che manca, di un nome non esportato e di un file importato sia
+  con `?v=` sia senza, provato rompendo apposta un import). Corretti i 4 file importati anche senza timbro
+  (`sicilian-cards.js`, `scarabeo-data.js`, `messages.js` nella lavagna, `lobby3d/textures.js`). `release:check` ora
+  fallisce se un timbro `?v=` punta a un file che non esiste (prima lo saltava), e `npm run stamp` lo segnala. Passate
+  `npm test` (54 file), `test:ui`, `release:check`, `format:check`. Non provata nell'anteprima: cambiano solo i timbri
+  di 5 import. Restano senza timbro i file importati solo senza (Fable ne conta 17): si guardano in una tappa a parte.
+- **14.2 fatta** (3 dicembre, non in un commit): prova nuova `tests/file-sizes.test.mjs`. Conta il codice dell'app
+  (radice, `public/` senza `vendor/` e `_prova-*`, `simulator/`, `server/`; non prove e script), misure con a capo
+  LF. Tetto 60 KB; i grandi di oggi hanno il loro tetto (misura più 2 KB, per non bloccare una correzione piccola):
+  `lobby3d.js` 233, `gara/scene3d.js` 143, `simulator/app.js` 97, `app.css` 81, `app.js` 79, `worker.js` 62 (oggi
+  59,8). Quando uno scende di oltre 10 KB la prova dice a quanto abbassare il tetto. Esclusi i dati
+  (`simulator/geometry.js`, `zona/map-deserto.js`). Provata con un file finto da 67 KB: si ferma. Passate
+  `npm test` (55 file), `release:check`, `format:check`.
+- **14.3 fatta** (3 dicembre, non in un commit): ESLint 10.16.0 con `globals` ed `espree` (dipendenze solo di
+  sviluppo, licenza MIT, non entrano nel Worker). Configurazione `eslint.config.js` con una regola sola,
+  `no-undef`: browser per `public/`, Worker di Cloudflare per il server (con `WebSocketPair`), Node per prove e
+  script. Giulio Simulator usa tre script classici che si passano i nomi: la configurazione li legge dai file stessi.
+  Nel codice non c'era nessun nome davvero mancante. Si lancia con `npm run lint` (3-4 s) ed è dentro `npm test`
+  (`tests/lint.test.mjs`); provato con un nome inventato: lo trova. Passate `npm test` (56 file), `release:check`,
+  `format:check`. Prossima: 14.4 (strumento per spostare, `encoding` senza `.test-bundle`, un solo impacchettamento
+  per i passi runtime; vanno lanciati tutti gli 8 passi).
