@@ -11,6 +11,7 @@
 //   onChange(fn) → chiamata a ogni cambio di stato (scegli, prepara, pronto)
 // L'hot dog in mano (makeHeldHotdog) è a parte, perché in Lobby lo porta il personaggio.
 import * as THREE from 'three';
+import { piece, setMaterial, canvasTexture, fitFont } from './macchinette-base.js?v=ecbfd851d5';
 
 export const HOTDOG_KEYS = ['classico', 'vegano', 'maionese', 'senape', 'ketchup', 'prepara'];
 const SAUCES = [
@@ -33,21 +34,6 @@ const sauceText = code => {
 };
 
 // facce stampate dei pezzi di Blender: le UV arrivano con v = 0 in alto (flipY = false)
-function canvasTexture(w, h, draw) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  t.flipY = false;
-  return t;
-}
-function fitFont(g, text, max, size, family = '"Arial Black", Arial, sans-serif') {
-  g.font = 'bold ' + size + 'px ' + family;
-  while (g.measureText(text).width > max && size > 10) g.font = 'bold ' + --size + 'px ' + family;
-}
 // un piccolo hot dog disegnato: panino, würstel e la riga di senape
 function doodle(g, x, y, s) {
   g.save();
@@ -139,15 +125,6 @@ const keyTexture = key => {
   });
 };
 
-function piece(gltf, name) {
-  const o = gltf.scene.getObjectByName(name);
-  return o ? o.clone(true) : new THREE.Group();
-}
-function setMaterial(obj, fn) {
-  obj.traverse(o => {
-    if (o.isMesh) o.material = fn(o.material) || o.material;
-  });
-}
 const noRay = o => o.traverse(m => (m.raycast = () => {}));
 const ease = t => t * t * (3 - 2 * t);
 const clamp01 = t => Math.min(1, Math.max(0, t));

@@ -1,7 +1,7 @@
 // Disegni dei cabinati della sala giochi (docs/cabinati.md): insegna, fianchi e pannello dei comandi, a tema per ogni
 // gioco, con i suoi colori e la sua scritta. Tutto disegnato su canvas: le facce dei modelli (models/cabinati.glb)
 // hanno le UV da 0 a 1.
-import { canvasTex } from './textures.js';
+import { canvasTex } from './textures.js?v=0545bdbd8d';
 
 const TAU = Math.PI * 2;
 const lin = (ctx, x0, y0, x1, y1, stops) => {

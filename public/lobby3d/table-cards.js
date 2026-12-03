@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { sicilianSVG } from '../sicilian-cards.js?v=76f57bc2d0';
+import { texture } from './tavoli-texture.js?v=93f51c3c60';
 
 const T = 0.0015,
   DECK = 0.025,
@@ -197,13 +198,6 @@ function backTexture(kind) {
   return texture(c);
 }
 
-function texture(canvas) {
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.flipY = false; // come le texture del glb: v = 0 in alto
-  t.anisotropy = 4;
-  return t;
-}
 
 // atlante delle facce scoperte di un tavolo; le napoletane sono SVG, si disegnano quando l'immagine è pronta
 function atlas(kind, faces) {

@@ -89,7 +89,7 @@ schiuma del mare, LED di ruota, montagne, calcinculo, autoscontri, arco e feston
 su erba, cespugli, chiome e bandiere (mappa `vento`). Amici: la pagina manda la sua posizione all'app
 (`lunapark-pose`, nella presenza come `station: 'lunapark'`, `worker.js`) e riceve chi c'è (`lunapark-peers`): gli
 amici nel parco si vedono col nome sopra. **Il personaggio è lo stesso della Lobby 3D** (scelta del proprietario:
-`public/lobby3d/character.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc (a piedi, a mouse libero) o tornando nel portale
+`public/personaggio/personaggio.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc (a piedi, a mouse libero) o tornando nel portale
 del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app.js`: `enterLunapark`,
 `leaveLunapark`; `lobby3d.js`: `fromLunapark`). Da sistemare più avanti: la telecamera passa attraverso pali e palme.
 
@@ -366,12 +366,12 @@ ruota −30,1; calcinculo motore −15,5, aria −17,7, catena +6,3, colpi 0; mo
 autoscontri urto −13,4, scintille −12,4, crepitio −10,5, campanello −17,7, motore −6,9; campana del premio −7,8; tiro
 −6,1; pesca −7,8; anelli −4,4; pugno −2,9; chiosco −18,9.
 
-**Musica: la radio del bancone** (scelta del proprietario, 1 dicembre 2026): nel Lunapark suona la stessa radio della
-Lobby 3D (la stazione scelta al bancone), diretta, senza altoparlanti né distanza. La fa suonare l'app (`app.js`
-`clubAudio`, `radio.js` `setDiretta`); il volume del parco è un cursore 📻 in basso a destra nel parco (`index.html`
-`#radio-vol`, messaggio `lunapark-radio-volume`), ricordato a parte (`lunapark-radio-volume`, all'inizio 0,5).
-Uscendo dal parco la radio torna agli altoparlanti del bancone col volume della Lobby. Non provata nell'anteprima (lì
-non c'è il server che dice la stazione): da provare nell'app di prova.
+**Musica: la radio del bancone** (scelte del proprietario, 1 e 3 dicembre 2026): nel Lunapark suona la stessa radio
+della Lobby 3D (la stazione scelta al bancone), diretta, senza distanza. Dal 3 dicembre è **uguale in Lobby e nel
+parco, con un volume solo** (`docs/radio.md`): il cursore 📻 in basso a destra nel parco (`index.html` `#radio-vol`,
+messaggio `lunapark-radio-volume`) muove lo stesso volume del cursore della Lobby (`club-radio-volume`, all'inizio
+0,5, o quello che si era scelto nel parco). La fa suonare l'app (`app.js` `clubAudio`, `radio.js`). Provata dal
+proprietario nell'app di prova il 3 dicembre: funziona.
 
 - **Volume per suono** nella tabella `SUONI` (`volume`, in dB, 0 se non c'è): alza o abbassa quel suono rispetto a
   com'è fatto nel suo file. Il motore lo applica a ogni fotogramma (suoni sempre accesi) o alla nascita (suoni brevi).
@@ -1017,7 +1017,7 @@ versione semplice).
   piastrine cromate, sulla colonnina di sinistra degli ingressi di ruota, montagne russe, autoscontri e calcinculo
   (`<giostra>_gettoniera`, origine sulla faccia della colonnina a terra, la piastra piegata attorno alla colonnina
   tonda; mesh unica `gettoniera_lunapark`), ognuna col suo gettone (`<giostra>_gettone`, figlio). Il codice
-  `public/lobby3d/coin-slot.js` sa già fare display, anello, LED e gettone: servirà quando si scrive il Lunapark.
+  `public/personaggio/gettoniera.js` sa già fare display, anello, LED e gettone: servirà quando si scrive il Lunapark.
 - **Porta della Zona Operativa** (correzione del proprietario: «non è come quella del luna park ma come quella dei
   cabinet, ed è sulla porta stessa»): la **porta delle monete dei cabinati** (piastra di metallo scuro, striscia
   cromata con la fessura che si illumina, tasto per riavere il gettone, serratura; copiata da `porta_monete_1` e

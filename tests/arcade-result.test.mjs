@@ -2,10 +2,10 @@
 // La Lobby accetta "/lobby/result" solo così (worker-shared.js, INTERNAL_PATHS): senza chiave risponde "non trovato"
 // e la vittoria non entra né in classifica né negli avvisi. Qui una finta Lobby fa lo stesso controllo di quella vera.
 import assert from 'node:assert/strict';
-import { isInternal, INTERNAL_PATHS } from '../worker-shared.js';
-import { BiliardoRoom } from '../biliardo-server.js';
-import { F1Room } from '../f1-server.js';
-import { GolfRoom } from '../golf-server.js';
+import { isInternal, INTERNAL_PATHS } from '../server/core/worker-shared.js';
+import { BiliardoRoom } from '../server/games/biliardo-server.js';
+import { F1Room } from '../server/games/f1-server.js';
+import { GolfRoom } from '../server/games/golf-server.js';
 
 const env = { BOT_TOKEN: '123:test-token' };
 const recorded = [],

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova Lobby 3D</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): la Lobby 3D senza Telegram e senza
+     server. Dopo 20 secondi confronta l'impronta della Lobby (oggetti, luci, triangoli, muri, punti d'azione, posa in
+     sei posizioni) con quella salvata in anteprima/_prova-impronta.json e scrive il risultato in alto a sinistra e in
+     window.improntaEsito. Serve dopo ogni modifica che non deve cambiare la scena (docs/pulizia-codice.md). -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+const app = new Proxy({ games: undefined }, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+setTimeout(() => lobby.place(6.1, 3.9, Math.PI, 0.3), 1500); // davanti alla macchinetta, nell'atrio
+// differenze tra due impronte, voce per voce (gli elenchi riga per riga)
+function differenze(salvata, nuova, dove = '') {
+  if (Array.isArray(salvata) && Array.isArray(nuova)) {
+    const out = [];
+    if (salvata.length !== nuova.length) out.push(`${dove}: ${salvata.length} voci → ${nuova.length}`);
+    for (let i = 0; i < Math.max(salvata.length, nuova.length) && out.length < 12; i++)
+      out.push(...differenze(salvata[i], nuova[i], `${dove}[${i}]`));
+    return out;
+  }
+  if (salvata && nuova && typeof salvata === 'object' && typeof nuova === 'object')
+    return [...new Set([...Object.keys(salvata), ...Object.keys(nuova)])].flatMap(k =>
+      differenze(salvata[k], nuova[k], dove ? dove + '.' + k : k)
+    );
+  return JSON.stringify(salvata) === JSON.stringify(nuova) ? [] : [`${dove}: ${JSON.stringify(salvata)} → ${JSON.stringify(nuova)}`];
+}
+setTimeout(async () => {
+  const esito = document.createElement('pre');
+  esito.style.cssText = 'position:fixed;top:6px;left:6px;z-index:99;margin:0;padding:6px 9px;max-width:70vw;white-space:pre-wrap;background:#000c;color:#fff;font:12px system-ui;border-radius:8px';
+  try {
+    const salvata = await (await fetch('/_prova-impronta.json')).json();
+    const nuova = JSON.parse(JSON.stringify(lobby.impronta()));
+    // «look» nella posa è la testa che segue lo sguardo: dipende da dove guarda la visuale in quel momento, non dalla scena
+    for (const impronta of [salvata, nuova]) for (const posa of impronta.pose || []) delete posa.look;
+    const diff = differenze(salvata, nuova);
+    window.improntaEsito = diff.length ? diff : 'uguale';
+    esito.textContent = diff.length ? 'Impronta DIVERSA:\n' + diff.slice(0, 12).join('\n') : 'Impronta uguale a quella salvata.';
+  } catch (error) {
+    window.improntaEsito = 'errore: ' + error.message;
+    esito.textContent = 'Impronta non confrontata: ' + error.message;
+  }
+  document.body.append(esito);
+}, 20000);
+</script>
+</body></html>

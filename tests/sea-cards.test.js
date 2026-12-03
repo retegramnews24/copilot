@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {initialNaval,playNaval,validateFleet,navalView} from '../naval.js';
+import {initialNaval,playNaval,validateFleet,navalView} from '../server/games/board/naval.js';
 import {randomFleet} from '../public/naval-data.js';
-import {initialBriscola,playBriscola,briscolaView} from '../briscola.js';
+import {initialBriscola,playBriscola,briscolaView} from '../server/games/board/briscola.js';
 import {makeDeck,POINTS,ORDER,trickWinner} from '../public/briscola-data.js';
-import {createSeries,settleSeries} from '../match-series.js';
+import {createSeries,settleSeries} from '../server/games/board/match-series.js';
 let seed=71;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 for(let match=0;match<60;match++){const a=randomFleet(rng),b=randomFleet(rng);validateFleet(a);validateFleet(b);let g=initialNaval();g=playNaval(g,1,{kind:'deploy',fleet:b});assert.equal(g.phase,'placement');assert.equal(navalView(g,0).fleet,null);g=playNaval(g,0,{kind:'deploy',fleet:a});assert.equal(g.phase,'battle');assert.deepEqual(navalView(g).fleet,null);assert.throws(()=>playNaval(g,0,{kind:'deploy',fleet:a}));
  const targets=b.flat(),misses=Array.from({length:100},(_,i)=>i).filter(i=>!a.flat().includes(i));for(let i=0;i<17;i++){const prev=JSON.stringify(g);const next=playNaval(g,0,{kind:'fire',cell:targets[i]});assert.equal(JSON.stringify(g),prev);g=next;assert.equal(g.shots[0].at(-1).hit,true);assert.equal(g.turn,1);if(i<16){assert.throws(()=>playNaval(g,0,{kind:'fire',cell:99}));g=playNaval(g,1,{kind:'fire',cell:misses[i]});assert.throws(()=>playNaval(g,0,{kind:'fire',cell:targets[i]}))}}assert.equal(g.winner,0);assert.equal(navalView(g).sunk[1],5);assert.throws(()=>playNaval(g,1,{kind:'fire',cell:99}));}

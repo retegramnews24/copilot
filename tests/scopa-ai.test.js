@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
-import {initialScopa,scopaView,playScopa,captures} from '../scopa.js';
-import {initialUno,unoView,playUno} from '../uno.js';
-import {initialBriscola,briscolaView,playBriscola} from '../briscola.js';
-import {initialNaval,navalView,playNaval} from '../naval.js';
-import {initialScarabeo,scarabeoView,playScarabeo} from '../scarabeo.js';
-import {initialConnect4,playConnect4} from '../connect4.js';
-import {initialCheckers,playCheckers,checkersSnapshot,checkersKey} from '../checkers.js';
+import {initialScopa,scopaView,playScopa,captures} from '../server/games/board/scopa.js';
+import {initialUno,unoView,playUno} from '../server/games/board/uno.js';
+import {initialBriscola,briscolaView,playBriscola} from '../server/games/board/briscola.js';
+import {initialNaval,navalView,playNaval} from '../server/games/board/naval.js';
+import {initialScarabeo,scarabeoView,playScarabeo} from '../server/games/board/scarabeo.js';
+import {initialConnect4,playConnect4} from '../server/games/board/connect4.js';
+import {initialCheckers,playCheckers,checkersSnapshot,checkersKey} from '../server/games/board/checkers.js';
 import {Chess} from 'chess.js';
-import {chessSnapshot,claimChessDraw} from '../chess-rules.js';
-import {chooseAction,tutorial} from '../table-ai.js';
-import {winningSeats,resultsFor,topFive} from '../leaderboard.js';
+import {chessSnapshot,claimChessDraw} from '../server/games/board/chess-rules.js';
+import {chooseAction,tutorial} from '../server/games/board/table-ai.js';
+import {winningSeats,resultsFor,topFive} from '../server/lobby/leaderboard.js';
 let seed=79;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 // Capture priority, exact sum, last-trick exception, side-effect-free rejection.
 const c=(suit,rank)=>({id:suit*10+rank-1,suit,rank});

@@ -1,8 +1,8 @@
 // Balilla e sgabelli quando qualcuno si allontana (analisi Fable, area 2, punti D, E, F): pausa, posto tenuto per un
 // po', punteggio ritrovato da chi torna, posti e sgabelli dei collegamenti morti che si liberano.
 import assert from 'node:assert/strict';
-import { BalillaHub, PAUSE, SEAT_GRACE } from '../balilla-hub.js';
-import { holdsStool, STOOL_GRACE, STOOL_SILENT } from '../club-stools.js';
+import { BalillaHub, PAUSE, SEAT_GRACE } from '../server/club/balilla-hub.js';
+import { holdsStool, STOOL_GRACE, STOOL_SILENT } from '../server/club/club-stools.js';
 
 const realNow = Date.now;
 let clock = 5_000_000;

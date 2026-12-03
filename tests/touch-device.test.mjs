@@ -2,7 +2,7 @@
 // del tocco, e l'ultimo uso ricordato del dispositivo vale dalla prossima apertura. Nessun file della 3D decide più
 // da solo con 'ontouchstart'.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { decideTouch, rememberPointer, isTouchDevice } from '../public/touch-device.js';
 
 // telefono: dito come puntatore principale
@@ -23,12 +23,23 @@ assert.equal(rememberPointer('pen', false), null, 'a pen does not decide');
 // senza matchMedia e senza localStorage (Node) non si rompe: computer
 assert.equal(isTouchDevice(), false);
 
-// i file che prima decidevano da soli ora chiedono a touch-device.js
-for (const file of ['lobby3d/lobby3d.js', 'lobby3d/flipper3d.js', 'lobby3d/balilla.js', 'settings.js']) {
-  const text = readFileSync(new URL('../public/' + file, import.meta.url), 'utf8');
-  assert.ok(!text.includes("'ontouchstart' in window"), file + ' still decides with ontouchstart');
-  assert.ok(text.includes('isTouchDevice()'), file + ' uses isTouchDevice()');
-}
+// i file che prima decidevano da soli ora chiedono a touch-device.js. La Lobby 3D si guarda come cartella intera:
+// la sua parte che decide può passare da un file all'altro quando lobby3d.js viene diviso (docs/pulizia-codice.md).
+const read = file => readFileSync(new URL('../public/' + file, import.meta.url), 'utf8');
+const lobby3d = readdirSync(new URL('../public/lobby3d/', import.meta.url)).filter(name =>
+  name.endsWith('.js')
+);
+for (const name of lobby3d)
+  assert.ok(
+    !read('lobby3d/' + name).includes("'ontouchstart' in window"),
+    name + ' still decides with ontouchstart'
+  );
+assert.ok(
+  lobby3d.some(name => read('lobby3d/' + name).includes('isTouchDevice()')),
+  'the 3D Lobby uses isTouchDevice()'
+);
+for (const file of ['settings.js'])
+  assert.ok(read(file).includes('isTouchDevice()'), file + ' uses isTouchDevice()');
 
 console.log(
   'PASS touch device: primary pointer decides, last real use remembered, one place for 3D, pinball, balilla and help.'

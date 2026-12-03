@@ -1,4 +1,4 @@
-import {SIZE,VALUES,premium} from './scarabeo-data.js';
+import {SIZE,VALUES,premium} from './scarabeo-data.js?v=13ed831283';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 function showTile(button,tile){

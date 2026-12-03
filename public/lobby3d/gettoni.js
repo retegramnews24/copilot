@@ -10,6 +10,7 @@
 //   state()      → 'scegli' o 'cambia'; reset() torna a «scegli» e svuota la vaschetta
 //   onChange(fn) → chiamata a ogni cambio di stato ({state, key})
 import * as THREE from 'three';
+import { piece, fitFont } from './macchinette-base.js?v=ecbfd851d5';
 
 export const COIN_KEYS = [1, 5, 10];
 export const COIN_RATE = 5;
@@ -26,10 +27,6 @@ function canvasTexture(w, h, draw) {
   t.flipY = false; // UV di Blender: v = 0 in alto
   t.userData.canvas = c;
   return t;
-}
-function fitFont(g, text, max, size, family = '"Arial Black", Arial, sans-serif') {
-  g.font = 'bold ' + size + 'px ' + family;
-  while (g.measureText(text).width > max && size > 10) g.font = 'bold ' + --size + 'px ' + family;
 }
 // gettone disegnato: ottone con il foro
 function coinIcon(g, x, y, r, gold = false) {
@@ -116,10 +113,6 @@ const keyTexture = (k, back = false) =>
     g.fillText(bottom, W / 2, H * 0.76);
   });
 
-function piece(gltf, name) {
-  const o = gltf.scene.getObjectByName(name);
-  return o ? o.clone(true) : new THREE.Group();
-}
 const setMaterial = (obj, m) => obj.traverse(o => o.isMesh && (o.material = m));
 const ease = t => t * t * (3 - 2 * t);
 

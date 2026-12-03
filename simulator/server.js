@@ -2,7 +2,7 @@ import { initial, act, advance, nextAlarm, view } from './engine.js';
 import { collectNotices } from './notify.js';
 import { lobbySummary } from './summary.js';
 import { collectPrizes } from './prizes.js';
-import { failure, userOf, json, lobbyHub, internalHeaders } from '../worker-shared.js';
+import { failure, userOf, json, lobbyHub, internalHeaders } from '../server/core/worker-shared.js';
 import { MSG } from '../public/messages.js';
 // The existing Room namespace routes one dedicated object here. No changes to game-table storage.
 export class SimulatorLeague {

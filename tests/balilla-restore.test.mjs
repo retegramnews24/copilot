@@ -2,7 +2,7 @@
 // (attachment.balilla) e chi era seduto ritrova il suo posto, con le regole del tavolo del bar. Posti doppi o non
 // validi tornano spettatori; le connessioni fuori dal club o chiuse non contano.
 import assert from 'node:assert/strict';
-import { BalillaHub } from '../balilla-hub.js';
+import { BalillaHub } from '../server/club/balilla-hub.js';
 
 const socket = attachment => ({
   attachment,

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {initialConnect4,playConnect4} from '../connect4.js';
+import {initialConnect4,playConnect4} from '../server/games/board/connect4.js';
 const play=seq=>seq.reduce((s,c)=>playConnect4(s,c),initialConnect4());
 for(const seq of [[0,0,1,1,2,2,3],[0,1,0,1,0,1,0]]){const s=play(seq);assert.equal(s.result,'1-0');assert.equal(s.winning.length,4);assert.equal(s.legalMoves.length,0);assert.throws(()=>playConnect4(s,6))}
 let full=play([0,0,0,0,0,0]);assert.throws(()=>playConnect4(full,0));for(const v of [-1,7,NaN,'2',1.5])assert.throws(()=>playConnect4(initialConnect4(),v));const start=initialConnect4();playConnect4(start,2);assert.ok(start.board.every(x=>x===null));

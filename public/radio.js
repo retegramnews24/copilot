@@ -363,43 +363,20 @@
   }
   window.binottolandRadioLevels = () =>
     audio === fx && analyser ? (analyser.getByteFrequencyData(bins), [...bins]) : null;
-  let directBus,
-    channels = [],
-    fallbackLevel = 1,
-    // nel Lunapark la radio del bancone suona diretta, senza altoparlanti né distanza (richiesta del proprietario,
-    // 1 dicembre 2026: la radio al posto della musica del parco, col suo volume in basso a destra)
-    diretta = false;
-  function routeClub(active) {
-    if (directBus) directBus.gain.value = active && !diretta ? 0 : 1;
-    if (!active || diretta) for (const channel of channels) channel.gain.gain.value = 0;
-  }
-  function locate(points, listener, yaw) {
-    if (!sharedMode || diretta) return;
-    let energy = 0;
-    for (let i = 0; i < points.length; i++) {
-      const dx = points[i].x - listener.x,
-        dz = points[i].z - listener.z;
-      const d = Math.hypot(dx, dz, 1.1),
-        level = 0.8 / (1 + (d / 3) ** 2);
-      energy += level * level;
-      if (!ctx || !analyser) continue;
-      if (!channels[i]) {
-        const gain = ctx.createGain(),
-          pan = ctx.createStereoPanner();
-        gain.gain.value = 0;
-        volumeNode.connect(gain).connect(pan).connect(ctx.destination);
-        channels[i] = { gain, pan };
-      }
-      channels[i].gain.gain.setTargetAtTime(level * 0.47, ctx.currentTime, 0.04);
-      channels[i].pan.pan.setTargetAtTime(
-        Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d)),
-        ctx.currentTime,
-        0.035
-      );
-    }
-    fallbackLevel = Math.min(1, Math.sqrt(energy));
-    setPlain(clubVolume * clubGain * fallbackLevel);
-  }
+  // Radio del bancone: una sola per la Lobby 3D e il Lunapark. Suona diretta, uguale in tutte le sale e nel parco, con
+  // un volume solo (scelta del proprietario, 3 dicembre 2026: prima nella Lobby usciva da 16 casse col volume che calava
+  // con la distanza, e allontanandosi non si sentiva; nel parco aveva un volume suo). Al cinema la spegne la Lobby 3D
+  // con setClubGain. Il volume parte da quello che il proprietario aveva tarato nel parco (0,5).
+  const CLUB_VOLUME_KEY = 'club-radio-volume';
+  try {
+    const parco = localStorage.getItem('lunapark-radio-volume');
+    if (localStorage.getItem(CLUB_VOLUME_KEY) === null && parco !== null)
+      localStorage.setItem(CLUB_VOLUME_KEY, parco);
+  } catch {}
+  const savedClubVolume = () => {
+    const v = Number(readLocal(CLUB_VOLUME_KEY, 0.5));
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.5;
+  };
   function ensureGraph() {
     if (ctx) return true;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -411,12 +388,10 @@
       analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.78;
       source.connect(analyser);
-      directBus = ctx.createGain();
       volumeNode = ctx.createGain();
       analyser.connect(volumeNode);
-      volumeNode.connect(directBus).connect(ctx.destination);
+      volumeNode.connect(ctx.destination);
       setFx(fxLevel);
-      routeClub(sharedMode);
       bins = new Uint8Array(analyser.frequencyBinCount);
       const hz = ctx.sampleRate / analyser.fftSize;
       bands = CENTERS.map(c => {
@@ -872,7 +847,7 @@
       setFx(v);
     }
     if (sharedMode) {
-      saveLocal('club3d-radio-volume', clubVolume);
+      saveLocal(CLUB_VOLUME_KEY, clubVolume);
       window.dispatchEvent(new Event('club-volume-change'));
     } else saveLocal('binottoland-radio-volume', plainLevel);
   };
@@ -943,7 +918,7 @@
     clubVolume = Math.max(0, Math.min(1, value));
     volume.value = String(clubVolume);
     setFx(clubVolume * clubGain);
-    setPlain(fxLevel * fallbackLevel);
+    setPlain(fxLevel);
   }
   let selector = null,
     sharedMode = false,
@@ -967,38 +942,23 @@
     closeScreen();
   };
   window.binottolandClubRadio = {
+    // il volume della radio del bancone: uno solo, ricordato, mosso dal cursore della Lobby 3D (mentre scegli la radio)
+    // e da quello del Lunapark (in basso a destra); chi non l'ha mosso lo ritrova uguale dall'altra parte
+    clubVolume: savedClubVolume,
     setClubVolume(value) {
-      if (sharedMode) setClubVolume(value);
+      const v = Math.max(0, Math.min(1, Number(value) || 0));
+      saveLocal(CLUB_VOLUME_KEY, v);
+      if (sharedMode) setClubVolume(v);
+      window.dispatchEvent(new Event('club-volume-change'));
     },
-    locate,
+    // quanto della radio si sente dove sei: 1 dappertutto, la Lobby 3D lo porta a 0 entrando al cinema
     setClubGain(value) {
       if (value === clubGain) return;
       clubGain = value;
       if (sharedMode) {
         setFx(clubVolume * clubGain);
-        setPlain(fxLevel * fallbackLevel);
+        setPlain(fxLevel);
       }
-    },
-    // Lunapark: la radio del bancone suona diretta (on), col volume del parco (ricordato a parte, all'inizio 0,5), o
-    // torna agli altoparlanti della Lobby 3D col volume della Lobby (off)
-    setDiretta(on) {
-      if (!!on === diretta) return;
-      diretta = !!on;
-      if (diretta) {
-        clubGain = 1;
-        fallbackLevel = 1;
-      }
-      routeClub(sharedMode);
-      if (sharedMode)
-        setClubVolume(
-          Number(readLocal(diretta ? 'lunapark-radio-volume' : 'club3d-radio-volume', diretta ? 0.5 : 0.7))
-        );
-    },
-    parcoVolume: () => Number(readLocal('lunapark-radio-volume', 0.5)),
-    setParcoVolume(value) {
-      const v = Math.max(0, Math.min(1, Number(value) || 0));
-      saveLocal('lunapark-radio-volume', v);
-      if (sharedMode && diretta) setClubVolume(v);
     },
     // la scelta della radio del bancone è aperta (la Lobby 3D fa vedere il volume solo allora)
     choosing: () => !!selector,
@@ -1019,11 +979,10 @@
       if (active && !sharedMode) {
         savedPersonal = { current, playing: wantsPlay, volume: plainLevel };
         stop();
-        setClubVolume(Number(readLocal('club3d-radio-volume', 0.7)));
+        setClubVolume(savedClubVolume());
       }
       sharedMode = active;
       sharedId = id;
-      routeClub(active);
       if (!active) {
         if (selector) closeScreen();
         stop();

@@ -4,12 +4,42 @@
 //   node scripts/branch-diff.mjs                 (staging contro main, i rami locali)
 //   node scripts/branch-diff.mjs origin/staging origin/main
 import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+// git: quello del PATH, se c'è; se no quello di GitHub Desktop, nella cartella app-* col numero più alto (su questo
+// computer git non è nel PATH: analisi di Fable, area 15, V7)
+function findGit() {
+  try {
+    execFileSync('git', ['--version'], { stdio: 'ignore' });
+    return 'git';
+  } catch {}
+  const base = join(process.env.LOCALAPPDATA || '', 'GitHubDesktop');
+  const number = name => name.slice(4).split('.').map(Number);
+  const apps = existsSync(base)
+    ? readdirSync(base)
+        .filter(name => /^app-\d+(\.\d+)*$/.test(name))
+        .sort((x, y) => {
+          const p = number(x),
+            q = number(y);
+          for (let i = 0; i < Math.max(p.length, q.length); i++)
+            if ((p[i] || 0) !== (q[i] || 0)) return (q[i] || 0) - (p[i] || 0);
+          return 0;
+        })
+    : [];
+  for (const app of apps) {
+    const exe = join(base, app, 'resources', 'app', 'git', 'cmd', 'git.exe');
+    if (existsSync(exe)) return exe;
+  }
+  throw Error('git non trovato: né nel PATH né nella cartella di GitHub Desktop.');
+}
+const GIT = findGit();
 
 const [a = 'staging', b = 'main'] = process.argv.slice(2);
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const git = (...args) => execFileSync(GIT, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const show = (ref, path) => {
   try {
-    return execFileSync('git', ['show', ref + ':' + path], { maxBuffer: 64 * 1024 * 1024 });
+    return execFileSync(GIT, ['show', ref + ':' + path], { maxBuffer: 64 * 1024 * 1024 });
   } catch {
     return null;
   }
@@ -22,7 +52,8 @@ const plain = buf =>
     .replace(/\?v=[0-9a-z]+/gi, '?v=')
     .replace(/\b1\.0\.\d+\b/g, '1.0.x');
 
-const changed = git('diff', '--name-status', b, a)
+// --no-renames: un file spostato esce come «solo su a» e «solo su b», con i percorsi veri
+const changed = git('diff', '--name-status', '--no-renames', b, a)
   .trim()
   .split('\n')
   .filter(Boolean)

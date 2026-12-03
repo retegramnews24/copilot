@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Prova app</title></head><body>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): l'app vera (index.html) con Telegram e
+     server finti, come in tests/ui-scopa.test.mjs, ma in un browser vero: splash e Lobby 3D girano davvero. -->
+<script>
+const user = { id: '1', player: 'tg:1', name: 'Prova' };
+const b64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const token = 'session.' + b64(JSON.stringify({ user, expires: Date.now() + 86400000 })) + '.' + '0'.repeat(64);
+const lobby = () => ({ games: [], users: [{ ...user, clubPose: null, status: 'In Lobby' }], messages: [], notices: [], leaderboard: [], aiLeaderboard: [], clubRadio: null, stools: {}, pinballTop: [], pinballTopGT: [], tableVolume: 80, slotJackpot: 5 });
+window.__richieste = [];
+window.Telegram = { WebApp: { platform: 'tdesktop', initData: 'test-fixture', initDataUnsafe: {}, version: '8.0', ready() {}, expand() {}, onEvent() {}, offEvent() {}, isVersionAtLeast: () => true, enableVerticalSwipes() {}, disableVerticalSwipes() {}, requestFullscreen() {}, BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} }, themeParams: {} } };
+const realFetch = window.fetch.bind(window);
+window.fetch = async (url, opts) => {
+  const path = typeof url === 'string' ? url : url.url;
+  if (!path.startsWith('/api/')) return realFetch(url, opts);
+  window.__richieste.push(path);
+  const body = path === '/api/session' ? { user, token } : path.startsWith('/api/leaderboard') ? { ...lobby(), pending: false } : path === '/api/lobby' ? lobby() : path === '/api/pay' ? { ok: true, btn: 50, gettoni: 10 } : {};
+  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+};
+window.WebSocket = class {
+  static OPEN = 1;
+  constructor(url) { this.url = url; this.readyState = 1; this.bufferedAmount = 0; setTimeout(() => { this.onopen?.(); if (url.includes('/api/lobby/ws')) this.onmessage?.({ data: JSON.stringify(lobby()) }); }, 5); }
+  send(raw) { if (raw === 'ping') setTimeout(() => this.onmessage?.({ data: 'pong' }), 5); }
+  close() { this.readyState = 3; }
+  addEventListener() {}
+};
+localStorage.setItem('binottoland-sound', 'off');
+window.__errori = [];
+addEventListener('error', e => window.__errori.push(String(e.message)));
+addEventListener('unhandledrejection', e => window.__errori.push('promessa: ' + (e.reason?.message || e.reason)));
+// senza lo script vero di Telegram, che rimetterebbe il suo Telegram al posto di quello finto
+fetch('/index.html').then(r => r.text()).then(html => { document.open(); document.write(html.replace(/<script src="https:\/\/telegram\.org[^"]*"><\/script>/, '')); document.close(); });
+</script>
+</body></html>

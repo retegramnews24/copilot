@@ -58,6 +58,8 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - Dopo una modifica ai file di `public/` senza rilascio: `npm run stamp` aggiorna i timbri `?v=`, altrimenti
   `release:check` fallisce.
 - I file elencati in `format:check` si formattano con `npm run format:simulator`.
+- Dopo aver aggiunto, tolto o spostato un modulo importato all'avvio o dalla Lobby 3D: `npm run precarica` aggiorna
+  l'elenco dei moduli precaricati in `index.html` (lo controlla `tests/precarica.test.mjs`).
 - Su Windows `test:simulator` fallisce solo in locale se `public/arcade-link.js` ha gli a capo CRLF: portarlo a LF.
 
 ## File
@@ -74,7 +76,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - Blender: il proprietario guarda il lavoro direttamente in Blender, quindi niente immagini (`look`) in chat, salvo
   che le chieda.
 - Anteprima locale: mai `file://`, sempre il piccolo server `node scripts/anteprima.mjs` sulla cartella `public/`
-  (nelle sessioni di Claude: `Anteprima Binottoland` in `.claude/launch.json`, porta 8788).
+  (nelle sessioni di Claude: `Anteprima Binottoland` in `.claude/launch.json`, porta 8788). Le pagine di prova in git
+  stanno in `anteprima/` (fuori da `public/`, mai online) e si aprono come `/_prova-lobby.html` e `/_prova-app.html`;
+  la prima confronta da sola l'impronta della Lobby 3D.
 - Il repo è pubblico: niente token, indirizzi email o dati di persone nei file.
 
 ## Dove sta cosa
@@ -83,27 +87,28 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | --- | --- | --- |
 | Stato dei lavori e decisioni | `docs/stato.md` | |
 | Accesso e sessioni | `docs/accesso.md` | `auth.js` |
-| Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `lobby-hub.js` |
+| Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `server/lobby/lobby-hub.js` |
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
-| Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `balilla-hub.js` |
-| Giochi da tavolo | `docs/giochi-da-tavolo.md` | file delle regole nella radice, `table-*.js` |
-| Biliardo | `docs/biliardo.md` | `public/biliardo/`, `biliardo-server.js` |
-| F1 on paper! | `docs/f1-on-paper.md` | `public/gara/`, `f1-server.js`, `public/f1-link.js` |
+| Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |
+| Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
+| Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |
+| F1 on paper! | `docs/f1-on-paper.md` | `public/gara/`, `server/games/f1-server.js`, `public/f1-link.js` |
 | Ruggine 89 | `docs/ruggine-89.md` | `public/ruggine/` |
-| Zona Operativa (sparatutto) | `docs/zona-operativa.md` | `public/zona/`, `zona-server.js` (da fare) |
-| Golf | `docs/golf.md` | `public/golf/`, `golf-server.js` |
-| Moto Trial | `docs/moto-trial.md` | `public/moto-trial/`, `moto-trial-server.js` |
+| Zona Operativa (sparatutto) | `docs/zona-operativa.md` | `public/zona/`, `server/games/zona-server.js`, `server/games/zona-bots.js` |
+| Golf | `docs/golf.md` | `public/golf/`, `server/games/golf-server.js` |
+| Moto Trial | `docs/moto-trial.md` | `public/moto-trial/`, `server/games/moto-trial-server.js` |
 | Acquedotto! e giochi arcade | `docs/acquedotto.md` | `public/arcade/` |
 | Cabinati della sala giochi | `docs/cabinati.md` | `blender/cabinati.blend`, `public/lobby3d/cabinets.js`, `cabinet-art.js` |
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |
 | Birzebugia, la gatta del club | `docs/gatto.md` | `blender/birzebugia_blocchi.blend`, `public/lobby3d/gatto*.js` |
 | Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
-| Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `club-wallet.js` |
-| Cinema | `docs/cinema.md` | `public/cinema/`, `cinema-*.js` |
-| Radio | `docs/radio.md` | `public/radio.js`, `radio-*.js` |
-| Lavagna | | `public/blackboard/`, `blackboard-server.js` |
-| Avvisi «tocca a te» | `docs/avvisi-turni.md` | `turn-notices.js` |
-| Backup ed errori | `docs/backup-ed-errori.md` | `backup.js`, `scripts/backup.mjs` |
+| Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `server/club/club-wallet.js` |
+| Cinema | `docs/cinema.md` | `public/cinema/`, `server/cinema/` |
+| Radio | `docs/radio.md` | `public/radio.js`, `server/radio/` |
+| Lavagna | | `public/blackboard/`, `server/blackboard/` |
+| Avvisi «tocca a te» | `docs/avvisi-turni.md` | `server/lobby/turn-notices.js` |
+| Backup ed errori | `docs/backup-ed-errori.md` | `server/core/backup.js`, `scripts/backup.mjs` |
 | Ambiente di prova | `docs/ambiente-di-prova.md` | |
 | Controlli a mano prima di un rilascio | `docs/controlli-prima-del-rilascio.md` | |
 | Analisi area per area (1-11) | `docs/analisi-fable.md` | |
+| Pulizia e ordine del codice (Area 14) | `docs/pulizia-codice.md` | |

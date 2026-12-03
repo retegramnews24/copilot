@@ -3,6 +3,7 @@
 //   node scripts/anteprima.mjs 8791       -> su un'altra porta
 // Nelle sessioni di Claude parte da .claude/launch.json («Anteprima Binottoland»).
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,10 +25,17 @@ const types = {
   '.wasm': 'application/wasm'
 };
 
+// Pagine di prova (/_prova-…): stanno in anteprima/, fuori da public/, così sono in git ma non finiscono mai online
+// (analisi di Fable, area 15, V4). Si aprono come se fossero in public/: i loro percorsi (app.css, lobby3d/…)
+// restano quelli. Quelle solo di questo computer (public/_prova-*, fuori da git) si aprono come prima.
+const prove = resolve(fileURLToPath(new URL('../anteprima', import.meta.url)));
+
 http
   .createServer(async (req, res) => {
-    let file = join(root, decodeURIComponent(req.url.split('?')[0]));
-    if (file !== root && !file.startsWith(root + sep)) {
+    const path = decodeURIComponent(req.url.split('?')[0]);
+    let file = join(root, path);
+    if (/^\/_prova-[\w.-]+$/.test(path) && existsSync(join(prove, path))) file = join(prove, path);
+    else if (file !== root && !file.startsWith(root + sep)) {
       res.writeHead(403);
       return res.end();
     }

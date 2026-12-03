@@ -153,7 +153,7 @@ assert.equal(document.getElementById('chat-input').value, '');
 assert.equal(refreshed, 2);
 
 // Stored game notices (from the server): shown as notices, not as messages; no button when the table is closed.
-const { tableNotice, winNotice } = await import('../lobby-hub.js');
+const { tableNotice, winNotice } = await import('../server/lobby/lobby-hub.js');
 const tableOpened = tableNotice({ id: '2', name: 'Sara' }, 'uno', 3, 'room-3');
 assert.equal(tableOpened.notice, 'table');
 assert.equal(tableOpened.text, 'Sara ha aperto UNO · Tavolo 3');
@@ -327,7 +327,7 @@ assert.equal(
 );
 
 // Long-turn rule: the app and the server agree on which tables count.
-const serverRules = await import('../turn-notices.js');
+const serverRules = await import('../server/lobby/turn-notices.js');
 const clientRules = await import('../public/game-info.js');
 assert.deepEqual(clientRules.LONG_GAMES, serverRules.LONG_GAMES);
 assert.equal(clientRules.LONG_LIMIT, serverRules.LONG_LIMIT);

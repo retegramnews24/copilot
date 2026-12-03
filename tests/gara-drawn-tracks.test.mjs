@@ -4,7 +4,7 @@
 // spigolo vivo, circa 1 pista su 400 passava nel gioco e veniva rifiutata alla creazione online.
 import assert from 'node:assert/strict';
 import * as R from '../public/gara/rules.js';
-import { makeTrack } from '../f1-server.js';
+import { makeTrack } from '../server/games/f1-server.js';
 
 // generatore con seme (mulberry32): sempre le stesse piste
 const seeded = seed => () => {

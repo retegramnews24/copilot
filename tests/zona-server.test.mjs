@@ -1,6 +1,6 @@
 // Zona Operativa, tappa 2: il server della partita online (zona-server.js) con due giocatori finti.
 import assert from 'node:assert/strict';
-import { ZonaRoom, ZONA, BIT, ARMI } from '../zona-server.js';
+import { ZonaRoom, ZONA, BIT, ARMI } from '../server/games/zona-server.js';
 import { PLAYER, eyeHeight } from '../public/zona/rules.js';
 
 // ---------- finta Durable Object ----------

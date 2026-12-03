@@ -1,0 +1,413 @@
+export function buildControls(kit) {
+  const {
+    $,
+    actB,
+    app,
+    bacheca,
+    bounceStool,
+    callCat,
+    cam,
+    closeBoard,
+    drinkCola,
+    eat,
+    el,
+    exitVend,
+    hide,
+    host,
+    isSlot,
+    keys,
+    knob,
+    launch,
+    lookKnob,
+    lookStick,
+    pinball,
+    punch,
+    resetMovement,
+    setFirst,
+    slotBet,
+    slotButtons,
+    slotPull,
+    startJump,
+    stick,
+    tableFootball,
+    takeTray,
+    toggleCarry,
+    touch
+  } = kit;
+  const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
+  const lookJoy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; // telefono: joystick a destra per girare la visuale
+  const drags = new Map();
+  let pinch = 0;
+  const onKey = e => {
+    if (!kit.active || document.querySelector('dialog[open]')) return;
+    // bacheca aperta: si scrive nella chat; Esc la chiude
+    if (bacheca.boardOpen) {
+      if (e.type === 'keydown' && e.code === 'Escape') closeBoard();
+      return;
+    }
+    // davanti alla macchinetta si usano solo i tasti sul pannello; Esc per andare via
+    if (kit.vendMode) {
+      if (e.type === 'keydown' && e.code === 'Escape') exitVend();
+      // slot: 1 · 2 · 3 la puntata, Spazio o Invio tira la leva
+      else if (
+        e.type === 'keydown' &&
+        e.code === 'KeyP' &&
+        (kit.atMachine === 'coin' || isSlot(kit.atMachine))
+      ) {
+        takeTray(kit.atMachine);
+        slotButtons();
+      } else if (e.type === 'keydown' && isSlot(kit.atMachine) && !e.repeat) {
+        if (/^(Digit|Numpad)[123]$/.test(e.code)) slotBet(Number(e.code.slice(-1)));
+        else if (e.code === 'Space' || e.code === 'Enter') slotPull();
+      }
+      e.preventDefault();
+      return;
+    }
+    if ((kit.held || kit.drink) && e.code === 'KeyF') {
+      if (e.type === 'keydown' && !e.repeat) kit.held ? eat() : drinkCola();
+      e.preventDefault();
+      return;
+    }
+    if (e.altKey || e.key === 'Alt') {
+      if (e.type === 'keydown') return;
+    }
+    if (e.code === 'KeyV') {
+      if (e.type === 'keydown' && !e.repeat && !kit.activityView) setFirst(!kit.firstPerson);
+      e.preventDefault();
+      return;
+    }
+    if (e.code === 'KeyC') {
+      if (e.type === 'keydown' && !e.repeat) callCat();
+      e.preventDefault();
+      return;
+    } // chiama Birzebugia
+    if (e.code === 'KeyH') {
+      if (e.type === 'keydown' && !e.repeat) kit.toggleHelp();
+      e.preventDefault();
+      return;
+    } // i comandi
+    if (pinball.active) {
+      const r = pinball.input(e);
+      if (r === 'exit') {
+        pinball.close();
+        resetMovement();
+      } else if (r) e.preventDefault();
+      return;
+    }
+    if (tableFootball.active) {
+      if (tableFootball.input(e)) e.preventDefault();
+      return;
+    }
+    if (kit.sedute.seating && e.type === 'keydown' && e.code === 'Escape') {
+      e.preventDefault();
+      kit.stand();
+      return;
+    }
+    // Pong acceso sul monitor: Esc lo spegne (come «Spegni Pong»)
+    if (kit.sedute.monitor && e.type === 'keydown' && e.code === 'Escape') {
+      e.preventDefault();
+      kit.stopMonitor();
+      return;
+    }
+    if (e.target?.matches?.('input,select')) return;
+    if (e.code === 'KeyG' && !kit.sedute.seating) {
+      if (e.type === 'keydown' && !e.repeat) toggleCarry();
+      return;
+    }
+    if (kit.sedute.seating?.stool != null && e.code === 'Space') {
+      // seduti sullo sgabello: Spazio fa molleggiare
+      if (e.type === 'keydown' && !e.repeat) bounceStool();
+      e.preventDefault();
+      return;
+    }
+    if (kit.sedute.monitor && ['KeyI', 'KeyK'].includes(e.code)) {
+      e.preventDefault();
+      kit.sedute.monitor.frame.contentWindow.cabinetMonitor?.key(e.code, e.type === 'keydown');
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (e.type === 'keydown' && !e.repeat) startJump();
+      return;
+    }
+    if (e.code === 'ControlLeft') {
+      kit.crouching = e.type === 'keydown';
+      e.preventDefault();
+      return;
+    }
+    const k = e.code === 'ShiftLeft' ? 'sprint' : e.key.toLowerCase();
+    if (e.type === 'keydown') {
+      if ((k === 'e' || k === 'enter') && kit.sedute.seating) {
+        e.preventDefault();
+        if (!e.repeat) kit.stand();
+        return;
+      } // seduti: E per alzarsi
+      if ((k === 'e' || k === 'enter') && kit.near) {
+        e.preventDefault();
+        if (!e.repeat) launch(kit.near);
+        return;
+      }
+      keys.add(k);
+    } else keys.delete(k);
+  };
+  addEventListener('keydown', onKey);
+  addEventListener('keyup', onKey);
+  addEventListener('blur', resetMovement);
+  const locked = () => document.pointerLockElement === host;
+  // Esc seduti o con Pong acceso: col mouse agganciato il browser usa Esc per sganciarlo e la pagina può non ricevere
+  // il tasto; lo sgancio fatto dal browser con la finestra attiva conta come Esc (un solo Esc: scelta del
+  // proprietario, 2 dicembre 2026). Gli sganci fatti da qui (selfUnlockAt) e Alt+Tab (blur) non contano.
+  let selfUnlockAt = -1e9,
+    blurAt = -1e9;
+  addEventListener('blur', () => {
+    blurAt = performance.now();
+  });
+  document.addEventListener('pointerlockchange', () => {
+    if (!kit.active || locked() || performance.now() - selfUnlockAt < 300) return;
+    const at = performance.now();
+    setTimeout(() => {
+      if (!document.hasFocus() || document.hidden || blurAt >= at) return;
+      if (kit.sedute.seating) kit.stand();
+      else if (kit.sedute.monitor) kit.stopMonitor();
+    }, 80);
+  });
+  let lockFailed = false;
+  document.addEventListener('pointerlockerror', () => {
+    lockFailed = true;
+  });
+  host.addEventListener('pointerdown', e => {
+    if (kit.active && pinball.active) {
+      if (pinball.pointer(e)) e.preventDefault();
+      return;
+    } // flipper: tasti del mouse e leva
+    if (!kit.active || tableFootball.active) return;
+    // primo clic col mouse: la vista si aggancia al mouse (Esc per liberarlo); quel clic non tira il colpo
+    if (
+      e.pointerType === 'mouse' &&
+      !locked() &&
+      !bacheca.boardOpen &&
+      !lockFailed &&
+      host.requestPointerLock &&
+      !e.target.closest?.('button,input,select,a,label')
+    ) {
+      try {
+        const r = host.requestPointerLock();
+        r?.catch?.(() => {
+          lockFailed = true;
+        });
+      } catch (err) {
+        lockFailed = true;
+      }
+      if (e.button === 0) return;
+    }
+    const r = stick.getBoundingClientRect();
+    const inStick =
+      touch &&
+      e.pointerType !== 'mouse' &&
+      e.clientX < innerWidth * 0.45 &&
+      e.clientY > innerHeight * 0.45 &&
+      joy.id === null;
+    const lr = lookStick.getBoundingClientRect();
+    const inLook =
+      !inStick &&
+      !lookStick.hidden &&
+      e.pointerType !== 'mouse' &&
+      lookJoy.id === null &&
+      Math.hypot(e.clientX - (lr.left + lr.width / 2), e.clientY - (lr.top + lr.height / 2)) <
+        lr.width * 0.75;
+    try {
+      host.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* puntatore finto */
+    }
+    if (inLook) {
+      lookJoy.id = e.pointerId;
+      lookJoy.cx = lr.left + lr.width / 2;
+      lookJoy.cy = lr.top + lr.height / 2;
+      moveStick(lookJoy, lookKnob, e);
+    } else if (inStick) {
+      joy.id = e.pointerId;
+      joy.cx = r.left + r.width / 2;
+      joy.cy = r.top + r.height / 2;
+      moveJoy(e);
+    } else
+      drags.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+        paddle: e.button === 0 && kit.aimAtMonitor(e)
+      });
+    if (e.pointerType === 'mouse' && e.button === 2) kit.guarding = true;
+  });
+  const moveStick = (j, k, e) => {
+    let dx = e.clientX - j.cx,
+      dy = e.clientY - j.cy;
+    const d = Math.hypot(dx, dy),
+      max = 50;
+    if (d > max) {
+      dx *= max / d;
+      dy *= max / d;
+    }
+    j.x = dx / max;
+    j.y = dy / max;
+    k.style.transform = `translate(${dx}px,${dy}px)`;
+  };
+  const moveJoy = e => moveStick(joy, knob, e);
+  host.addEventListener('pointermove', e => {
+    if (pinball.active) {
+      pinball.pointer(e);
+      return;
+    }
+    if (tableFootball.active) {
+      tableFootball.move(e, host.getBoundingClientRect());
+      return;
+    }
+    if (e.pointerId === joy.id) return moveJoy(e);
+    if (e.pointerId === lookJoy.id) return moveStick(lookJoy, lookKnob, e);
+    // mouse agganciato (dopo un clic): la vista lo segue; libero (Esc): si trascina per guardarsi intorno, come prima
+    if (e.pointerType === 'mouse' && locked() && !bacheca.boardOpen) {
+      cam.yaw -= e.movementX * 0.0035;
+      cam.pitch = Math.max(
+        kit.firstPerson ? -0.95 : kit.sedute.seating ? -0.65 : 0.08,
+        Math.min(1.25, cam.pitch + e.movementY * 0.0025)
+      );
+      if (drags.get(e.pointerId)?.paddle) kit.aimAtMonitor(e);
+      return;
+    }
+    const d = drags.get(e.pointerId);
+    if (!d) return;
+    if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 5) d.moved = true;
+    if (d.paddle) {
+      kit.aimAtMonitor(e);
+      return;
+    }
+    if (drags.size === 2) {
+      const [a, b] = [...drags.values()];
+      d.x = e.clientX;
+      d.y = e.clientY;
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) cam.dist = Math.max(1.8, Math.min(9, cam.dist * (pinch / dist)));
+      pinch = dist;
+      return;
+    }
+    const k = e.pointerType === 'mouse' ? 0.006 : 0.008;
+    cam.yaw -= (e.clientX - d.x) * k;
+    cam.pitch = Math.max(
+      kit.firstPerson ? -0.95 : kit.sedute.seating ? -0.65 : 0.08,
+      Math.min(1.25, cam.pitch + (e.clientY - d.y) * k * 0.7)
+    );
+    d.x = e.clientX;
+    d.y = e.clientY;
+  });
+  const up = e => {
+    if (pinball.active) {
+      pinball.pointer(e);
+      return;
+    }
+    if (e.pointerId === joy.id) {
+      joy.id = null;
+      joy.x = joy.y = 0;
+      knob.style.transform = '';
+    }
+    if (e.pointerId === lookJoy.id) {
+      lookJoy.id = null;
+      lookJoy.x = lookJoy.y = 0;
+      lookKnob.style.transform = '';
+    }
+    const drag = drags.get(e.pointerId);
+    // clic sinistro (senza trascinare): colpo; tasto destro lasciato: fine della parata
+    if (
+      e.type === 'pointerup' &&
+      e.pointerType === 'mouse' &&
+      drag &&
+      !drag.moved &&
+      e.button === 0 &&
+      !drag.paddle
+    )
+      punch();
+    if (e.pointerType === 'mouse' && (e.button === 2 || e.type !== 'pointerup')) kit.guarding = false;
+    drags.delete(e.pointerId);
+    if (drags.size < 2) pinch = 0;
+  };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) host.addEventListener(ev, up);
+  host.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      cam.dist = Math.max(1.8, Math.min(9, cam.dist * Math.exp(e.deltaY * 0.0012)));
+    },
+    { passive: false }
+  );
+  host.addEventListener('contextmenu', e => e.preventDefault());
+  actB.onclick = () => kit.near && launch(kit.near);
+  // sul telefono: salto, colpo, parata e abbassarsi, su un arco attorno al joystick della visuale (in basso a
+  // destra), dall'alto verso sinistra. Parata e abbassarsi valgono finché tieni premuto: lasciando ci si rialza.
+  const moves = document.createElement('div');
+  moves.className = 'l3d-moves';
+  moves.hidden = true;
+  // in più, sopra a destra, «Chiama» la gatta Birzebugia (scelta del proprietario; sul computer il tasto C)
+  const ARC = [
+    ['call', '🐈', 'Chiama Birzebugia', 52],
+    ['jump', '⤒', 'Salta', 90],
+    ['punch', '👊', 'Colpo', 128],
+    ['guard', '🛡️', 'Parata (tieni premuto)', 166],
+    ['crouch', '⬇️', 'Abbassati (tieni premuto)', 204]
+  ];
+  // centro del joystick della visuale: 26 px dal bordo + metà dei suoi 120 px; tasti a 92 px dal centro, attaccati
+  // al cerchio del joystick (38 gradi tra un tasto e l'altro: da 58 px non si toccano)
+  moves.innerHTML = ARC.map(([m, icon, label, deg]) => {
+    const a = (deg * Math.PI) / 180,
+      right = 86 - Math.cos(a) * 92 - 29,
+      bottom = 86 + Math.sin(a) * 92 - 29;
+    return `<button data-m="${m}" aria-label="${label}" style="right:calc(var(--ui-safe-right,0px) + ${right.toFixed(0)}px);bottom:calc(var(--ui-safe-bottom,0px) + ${bottom.toFixed(0)}px)">${icon}</button>`;
+  }).join('');
+  el.append(moves);
+  const movesCss = document.createElement('style');
+  movesCss.textContent =
+    '.l3d-moves{position:absolute;inset:0;pointer-events:none;z-index:3}.l3d-moves[hidden]{display:none}.l3d-moves button{position:absolute;pointer-events:auto;width:58px!important;height:58px;min-height:58px;padding:0!important;margin:0!important;border-radius:50%;font-size:26px!important;background:rgba(255,200,40,.5)!important;touch-action:none}.l3d-moves button.on{background:rgba(255,200,40,.95)!important}';
+  document.head.append(movesCss);
+  const holdMove = (m, on) => {
+    if (m === 'guard') kit.guarding = on;
+    if (m === 'crouch') kit.crouching = on;
+    moves.querySelector(`[data-m="${m}"]`)?.classList.toggle('on', on);
+  };
+  moves.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-m]');
+    if (!b) return;
+    e.stopPropagation();
+    e.preventDefault();
+    try {
+      b.setPointerCapture(e.pointerId);
+    } catch {}
+    const m = b.dataset.m;
+    if (m === 'punch') punch();
+    if (m === 'jump') startJump();
+    if (m === 'call') callCat();
+    if (m === 'guard' || m === 'crouch') holdMove(m, true);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    moves.addEventListener(ev, e => {
+      const b = e.target.closest?.('[data-m]');
+      if (b && (b.dataset.m === 'guard' || b.dataset.m === 'crouch')) holdMove(b.dataset.m, false);
+    });
+  $('.l3d-exit').onclick = () => {
+    hide();
+    app.exit && app.exit();
+  };
+
+  return {
+    drags,
+    joy,
+    locked,
+    lookJoy,
+    moves,
+    get selfUnlockAt() {
+      return selfUnlockAt;
+    },
+    set selfUnlockAt(v) {
+      selfUnlockAt = v;
+    }
+  };
+}

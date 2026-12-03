@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {YouTubeCatalog} from '../cinema-youtube.js';
+import {YouTubeCatalog} from '../server/cinema/cinema-youtube.js';
 import {indexChannels,parseM3U,searchChannels} from '../public/cinema/catalog.js';
 import {youtubeChannelId} from '../public/cinema/media.js';
 

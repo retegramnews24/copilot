@@ -1,0 +1,101 @@
+// Luci per stanza della Lobby 3D (prima in lobby3d.js; docs/pulizia-codice.md, tappa 14.14).
+import * as THREE from 'three';
+import { inZone } from './corridor.js?v=d11fffe7f8';
+import { inLuna } from './lunapark-door.js?v=cb774dc49b';
+import { inSecurity } from './security-room.js?v=663a859e8b';
+
+export function createLights({ scene, renderer, camera, isDestroyed }) {
+  // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
+  // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
+  // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.
+  const roomOf = (x, z) =>
+    inZone(x, z)
+      ? 'Zona operativa'
+      : inLuna(x, z)
+        ? 'Lunapark'
+        : inSecurity(x, z)
+          ? 'Sala sicurezza'
+          : z > 6.15
+            ? 'Sala cinema'
+            : z < -6.15
+              ? 'Sala tavoli'
+              : x > 7
+                ? 'Sala biliardo'
+                : x < -7
+                  ? 'Sala giochi'
+                  : 'Lobby';
+  const roomLights = [];
+  const mainLight = new Map();
+  let litRoom = '';
+  // l'elenco si rifà quando arrivano i modelli: le luci dei flipper nascono dopo e prima restavano accese ovunque
+  function collectLights() {
+    roomLights.length = 0;
+    mainLight.clear();
+    const at = new THREE.Vector3();
+    scene.traverse(o => {
+      if (o.isLight && !o.isHemisphereLight) {
+        o.getWorldPosition(at);
+        roomLights.push({ light: o, room: roomOf(at.x, at.z) });
+      }
+    });
+    for (const r of roomLights)
+      if (
+        r.room !== 'Lobby' &&
+        !r.light.isSpotLight &&
+        r.light.intensity > 0 &&
+        (!mainLight.has(r.room) || r.light.intensity > mainLight.get(r.room).intensity)
+      )
+        mainLight.set(r.room, r.light);
+    const keep = litRoom;
+    litRoom = '';
+    if (keep) lightRoom(keep);
+  }
+  collectLights();
+  function lightRoom(where) {
+    if (where === litRoom) return;
+    litRoom = where;
+    for (const { light, room } of roomLights)
+      light.visible =
+        room === where || room === 'Lobby' || (where === 'Lobby' && mainLight.get(room) === light);
+  }
+  let lightsReady = false;
+  async function prepareLights() {
+    if (isDestroyed()) return;
+    collectLights();
+    if (lightsReady || !renderer.compileAsync) return;
+    lightsReady = true;
+    const keep = litRoom;
+    for (const room of [
+      'Lobby',
+      'Sala biliardo',
+      'Sala giochi',
+      'Sala tavoli',
+      'Sala cinema',
+      'Zona operativa',
+      'Lunapark',
+      'Sala sicurezza'
+    ]) {
+      if (isDestroyed()) return;
+      if (room === keep) continue;
+      // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente
+      lightRoom(room);
+      const done = renderer.compileAsync(scene, camera);
+      lightRoom(keep);
+      try {
+        await done;
+      } catch (e) {
+        /* si compila al primo passaggio */
+      }
+    }
+  }
+  return {
+    roomOf,
+    collectLights,
+    lightRoom,
+    prepareLights,
+    roomLights,
+    get litRoom() {
+      return litRoom;
+    }
+  };
+}

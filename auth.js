@@ -1,4 +1,4 @@
-import { json } from './worker-shared.js';
+import { json } from './server/core/worker-shared.js';
 import { MSG } from './public/messages.js';
 // Accesso a Binottoland: identità Telegram firmata, sessioni e appartenenza al gruppo.
 // Tutte le richieste /api/ passano da qui (vedi worker.js) prima di raggiungere giochi e servizi.

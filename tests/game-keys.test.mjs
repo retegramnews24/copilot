@@ -2,12 +2,17 @@
 // (data-game), la Lobby 3D la scrive a mano (public/lobby3d/lobby3d.js). Se le due non combaciano, la Lavagna
 // sparisce dall'atrio e nasce un cabinato «sconosciuto» (difetto V1). Questa prova legge i file.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { RENAMED, migrateKeys } from '../public/games-catalog.js';
+import { ARCADE, BOARD } from '../public/lobby3d/costanti.js';
 
 const read = path => readFileSync(new URL('../public/' + path, import.meta.url), 'utf8');
 const html = read('index.html');
-const lobby = read('lobby3d/lobby3d.js');
+// tutta la cartella della Lobby 3D: lobby3d.js è diviso in più file (docs/pulizia-codice.md, fase 3)
+const lobby = readdirSync(new URL('../public/lobby3d/', import.meta.url))
+  .filter(name => name.endsWith('.js'))
+  .map(name => read('lobby3d/' + name))
+  .join('\n');
 const catalog = read('games-catalog.js');
 
 const articles = [...html.matchAll(/<article class="catalog-card[^"]*"([^>]*)>/g)];
@@ -20,15 +25,13 @@ const cards = articles.map(([tag, attrs]) => {
 const cardSet = new Set(cards);
 assert.equal(cardSet.size, cards.length, 'due schede con lo stesso data-game');
 
-const list = name => {
-  const body = lobby.match(new RegExp('const ' + name + ' = \\[([\\s\\S]*?)\\n\\];'))?.[1];
-  assert.ok(body, name + ' trovato in lobby3d.js');
-  return [...body.matchAll(/\[\s*'([a-z0-9-]+)'/g)].map(m => m[1]);
-};
-const arcade = list('ARCADE');
-const board = list('BOARD');
+// gli elenchi dei cabinati e dei tavoli stanno in costanti.js (docs/pulizia-codice.md, tappa 14.14)
+const arcade = ARCADE.map(([key]) => key);
+const board = BOARD.map(([key]) => key);
+assert.ok(arcade.length && board.length, 'ARCADE e BOARD trovati in lobby3d/costanti.js');
 const knownLine = lobby.match(
-  /const known = new Set\(\[\.\.\.ARCADE,\.\.\.BOARD\][^\n]*?concat\(\[([^\]]*)\]\)/
+  // spazi e a capo liberi: sala-giochi.js è formattato con Prettier (tappa 14.29)
+  /const known = new Set\(\s*\[\s*\.\.\.ARCADE,\s*\.\.\.BOARD\s*\][\s\S]*?concat\(\[([^\]]*)\]\)/
 )?.[1];
 assert.ok(knownLine, 'elenco dei giochi conosciuti (known) trovato in lobby3d.js');
 const extra = [...knownLine.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]);

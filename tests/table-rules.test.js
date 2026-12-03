@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { publicTable, newTable, applyMove, botSeat, tableSummary, resetRound } from '../table-rules.js';
+import {
+  publicTable,
+  newTable,
+  applyMove,
+  botSeat,
+  tableSummary,
+  resetRound
+} from '../server/games/board/table-rules.js';
 
 const ROOM = '0f8fad5b-d9cb-469f-a165-70867728950e';
 

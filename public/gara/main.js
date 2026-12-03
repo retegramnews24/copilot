@@ -2,7 +2,7 @@
 // Per ora si gioca sullo stesso telefono: Giallo è l'ospite (mette l'auto e muove per primo), Rosso chi crea la pista.
 import { Editor } from './editor.js?v=705d6b5b21';
 import * as R from './rules.js?v=fc2a02bb4a';
-import { Race3D } from './scene3d.js?v=f375754296';
+import { Race3D } from './scene3d.js?v=d2b0aa181d';
 import { Sfx } from './sound.js?v=324cbca251';
 import { AiDriver, distField } from './ai.js?v=f1fb243954';
 import { Tutorial } from './tutorial.js?v=bbcc8d0516';

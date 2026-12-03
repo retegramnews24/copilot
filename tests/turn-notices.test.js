@@ -9,7 +9,7 @@ import {
   openLink,
   TurnNotices,
   SEND_DELAY
-} from '../turn-notices.js';
+} from '../server/lobby/turn-notices.js';
 
 const ROOM = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const chess = (extra = {}) => ({
@@ -265,8 +265,9 @@ function harness() {
 
 // Time to move: what each game does when time runs out.
 {
-  const { timeoutTable, reminderRequest, resultRequest, penaltyFor } = await import('../turn-notices.js');
-  const { initialScarabeo, playScarabeo } = await import('../scarabeo.js');
+  const { timeoutTable, reminderRequest, resultRequest, penaltyFor } =
+    await import('../server/lobby/turn-notices.js');
+  const { initialScarabeo, playScarabeo } = await import('../server/games/board/scarabeo.js');
   for (const [game, key] of [
     ['chess', 'chess'],
     ['checkers', 'checkers'],

@@ -9,13 +9,13 @@ import {
   issueSession,
   sessionUser
 } from './auth.js';
-import { radioNowPlaying } from './radio-metadata.js';
-import { json, noticeHub, internalHeaders, INTERNAL_HEADER, lobbyHub } from './worker-shared.js';
-import { setupTelegram, telegramWebhook } from './telegram-bot.js';
-import { cinemaHub, groupCinema } from './cinema-routes.js';
-import { seatLimit, longLimitText } from './table-rules.js';
+import { radioNowPlaying } from './server/radio/radio-metadata.js';
+import { json, noticeHub, internalHeaders, INTERNAL_HEADER, lobbyHub } from './server/core/worker-shared.js';
+import { setupTelegram, telegramWebhook } from './server/core/telegram-bot.js';
+import { cinemaHub, groupCinema } from './server/cinema/cinema-routes.js';
+import { seatLimit, longLimitText } from './server/games/board/table-rules.js';
 import { MSG } from './public/messages.js';
-import { makeTrack } from './f1-server.js';
+import { makeTrack } from './server/games/f1-server.js';
 
 // Unexpected server errors are logged (Workers Logs) instead of disappearing; the player gets a short message.
 // Grandezza delle richieste: il contenuto si legge a pezzi e la lettura si ferma appena supera il limite, anche se
@@ -171,7 +171,7 @@ async function route(req, env) {
   if (req.headers.get('Origin') && req.headers.get('Origin') !== u.origin)
     return json({ error: 'Origine non consentita.' }, 403);
   if (u.pathname === '/api/health')
-    return json({ ok: true, version: '1.0.87', env: env.APP_ENV || 'production' });
+    return json({ ok: true, version: '1.0.88', env: env.APP_ENV || 'production' });
 
   if (u.pathname === '/api/session' && req.method === 'POST') return login(req, env);
   const groupMedia = /^\/api\/cinema\/(?:group|inbox)\/media\//.test(u.pathname);

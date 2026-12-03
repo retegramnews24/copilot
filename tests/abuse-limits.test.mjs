@@ -1,9 +1,9 @@
 // Freni e permessi dell'analisi (area 1, terzo gruppo): lavagne, tavoli, cinema, percorsi interni.
 import assert from 'node:assert/strict';
-import { canDeleteBoard, BOARD_LIMITS } from '../blackboard-server.js';
-import { createTooFast, CREATE_LIMIT } from '../lobby-hub.js';
-import { cinemaTooFast } from '../cinema-server.js';
-import { internalHeaders, isInternal, INTERNAL_HEADER, INTERNAL_PATHS } from '../worker-shared.js';
+import { canDeleteBoard, BOARD_LIMITS } from '../server/blackboard/blackboard-server.js';
+import { createTooFast, CREATE_LIMIT } from '../server/lobby/lobby-hub.js';
+import { cinemaTooFast } from '../server/cinema/cinema-server.js';
+import { internalHeaders, isInternal, INTERNAL_HEADER, INTERNAL_PATHS } from '../server/core/worker-shared.js';
 
 // Lavagne: la numero 1 non si elimina mai; le altre solo chi le ha aperte (o nessuno le possiede).
 assert.equal(canDeleteBoard({ number: 1, owner: 'tg:1' }, 'tg:1'), false);

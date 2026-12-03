@@ -7,7 +7,11 @@ Aggiornato il 3 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.87**: Birzebugia, resto dell'analisi di Fable: si gira a passi (azione nuova `gira`), rispetta chi è
+- `main`: **1.0.88**: **pulizia e ordine del codice** (Area 14 di Fable: server in `server/`, Lobby 3D, `app.js`,
+  scena di F1 e Simulator divisi in file piccoli, codice morto tolto, moduli precaricati all'avvio), correzioni della
+  verifica di Fable (Area 15) e **radio del bancone uguale dappertutto** in Lobby 3D e Lunapark, con un volume solo
+  (`docs/radio.md`). Provata in due dal proprietario su staging. Portata con l'albero intero di staging.
+- 1.0.87: Birzebugia, resto dell'analisi di Fable: si gira a passi (azione nuova `gira`), rispetta chi è
   seduto e gira attorno a chi è in piedi, mai sui flipper, apre la tenda del cinema, cammina più piano, salti giusti,
   fusa solo quando le piace, modello più leggero (1,18 MB). Provata in due dal proprietario su staging.
 - 1.0.86: Birzebugia corretta dall'analisi di Fable (`docs/gatto.md`): girata giusta per tutti, niente
@@ -47,9 +51,32 @@ Aggiornato il 3 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.87, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.88, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
+
+**Pulizia e ordine del codice (Area 14 di Fable)** (3 dicembre, su staging, commit da `2c7d128` a `ec263ca`, tutti su
+GitHub): tutte le tappe 14.1-14.29 fatte, diario completo in `docs/pulizia-codice.md`. Server in `server/`, worker,
+Lobby 3D, `app.js`, scena di F1 e Simulator divisi in file piccoli, codice morto tolto, precaricamento dei moduli.
+Guasto trovato dal proprietario e corretto (`ea0467b`): splash fermo al 99% con un film acceso al cinema. Su `main`
+nella 1.0.88.
+
+**Verifica di Fable (Area 15) e radio del bancone** (3 dicembre, su staging, commit `a34e10d`, su GitHub): analisi copiata in
+`docs/analisi-fable.md` («Area 15»): nessun guasto nuovo, dieci punti piccoli (V1-V10). Scelte del proprietario: il
+precaricamento **resta com'è** (15.1 non si fa); pagine di prova **in git** fuori da `public/`; su `main` si porta
+**l'albero intero di staging** in un colpo (piano in `docs/pulizia-codice.md`, «Staging e main»). Fatte: 15.3 (prova
+nuova `tests/incollatura-pezzi.test.mjs`), 15.4 (piano di rilascio, `branch-diff` trova il git da solo), 15.5 (riga
+della bacheca in `lobby3d.js`), 15.7 (cartella `anteprima/` con le due pagine di prova e il confronto dell'impronta).
+**Radio del bancone** (richiesta del proprietario): una sola per Lobby 3D e Lunapark, **uguale dappertutto tranne al
+cinema**, **un volume solo** (`docs/radio.md`). Impronta uguale, `npm test` (63 file), `release:check` e
+`format:check` passati. **Radio provata dal proprietario su staging: funziona.** **Prove in due della pulizia del
+codice fatte dal proprietario su staging (3 dicembre): funziona tutto.** Portato su `main` come **1.0.88**, con
+l'albero intero di staging e tutti gli 8 passi. **Labyrinth (15.2), scelta del proprietario:** rilasciato **senza**
+guardare il backup; se in Archivio compaiono righe «Partita N · Checkmate!» che non si aprono, sono vecchie
+spedizioni e si tolgono con una correzione piccola (`server/lobby/lobby-hub.js`). **Da fare:** i controlli a mano di
+`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario), con un'occhiata all'Archivio. Più
+avanti: 15.6, 15.8, 15.9. In `public/` restano, solo su questo computer, le vecchie copie di `_prova-lobby.html` e
+`_prova-app.html`: l'anteprima usa quelle di `anteprima/`, le vecchie si possono cancellare.
 
 **Birzebugia, resto dell'analisi di Fable** (3 dicembre, commit `c9ef612` su staging, **provato in due dal
 proprietario: funziona tutto**; portato su `main` come 1.0.87). Fatti: G7 (scelte del
@@ -67,8 +94,9 @@ leggere passate e anteprima («gira» parte, gatta che salta e cammina, nessun e
 `main`, 8 passi delle prove passati in locale per tutte; `staging` allo stesso numero. Analisi di Fable sulla
 gatta: tutti i 21 punti chiusi (G5 e G13 restano così per scelta del proprietario). Tutto su GitHub;
 la Worker vera serve la 1.0.86 (controllato, `/api/health`). Da fare: i controlli a mano di
-`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario). Fuori da git restano `blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png`
-(vecchio Birzebugia realistico, decisione aperta). Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
+`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario). `blender/birzebugia.blend` e
+`blender/textures/birzebugia_dettaglio_pelo.png` (vecchio Birzebugia realistico): **solo copia locale, mai su GitHub**
+(scelta del proprietario, 3 dicembre); esclusi con `.git/info/exclude`, che vale solo in questa cartella. Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
 
 **Birzebugia, il gatto del proprietario in Blender** (1 dicembre, solo Blender, non ancora nell'app): file
 `blender/birzebugia.blend`. Base: il modello «Cat named Maggie» di chambersu1996 (Sketchfab, licenza CC Attribution:
@@ -500,6 +528,9 @@ Telegram Desktop; su Telegram Web il tasto non fa niente, perché Telegram Web n
 
 - Stile A «Circolo italiano anni '60» per pareti e finiture; i mobili della sala tavoli invece sono moderni.
 - Modanature lunghe fatte in codice, oggetti singoli in Blender.
+- Radio del bancone: una sola per Lobby 3D e Lunapark, uguale dappertutto (niente distanza dalle casse), spenta solo al
+  cinema, con un volume solo (`docs/radio.md`).
+- Precaricamento dei moduli: resta per tutti, anche per chi usa la Lobby classica (Area 15, D1).
 - Macchinette (caffè e snack, carrello dei popcorn, hot dog): tutto quello che succede si vede da tutti, e una
   macchinetta la usa una persona alla volta (`docs/macchinetta.md`). Si può uscire mentre prepara: finisce e tiene
   il prodotto finché chi ha ordinato è nel club, e chiunque lo può ritirare. Sul computer si mangia e si beve con la F.

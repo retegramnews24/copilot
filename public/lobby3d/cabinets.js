@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { cabinetScreen, insertCoin } from './textures.js?v=0545bdbd8d';
-import { marqueeArt, sideArt, panelArt, monitorArt } from './cabinet-art.js?v=e5bf87ed98';
+import { marqueeArt, sideArt, panelArt, monitorArt } from './cabinet-art.js?v=d84702dd17';
 
 // list: [chiave, nome, colore] dei giochi da mettere; open(chiave) apre il gioco
 export function buildCabinets({ scene, list, spots, solid, groundTint, shadeMap, demoMaterials, open }) {

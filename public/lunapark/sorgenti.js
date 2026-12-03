@@ -192,14 +192,6 @@ export function provaContinua(a, id, pos, build, secs = 3) {
   for (const n of build(a, env)) n.stop?.(t0 + secs + 0.05);
 }
 
-// le sorgenti vive adesso, una per suono (per la pagina di ascolto: dove andare per sentirla)
-export function elencoSorgenti() {
-  const out = new Map();
-  for (const e of vive)
-    if (!out.has(e.id)) out.set(e.id, [e.p.positionX.value, e.p.positionY.value, e.p.positionZ.value]);
-  return out;
-}
-
 // a ogni fotogramma (main.js), dopo aver messo l'ascoltatore al suo posto
 export function aggiornaSorgenti(a) {
   if (!a || a.state !== 'running') return;

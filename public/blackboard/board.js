@@ -1,5 +1,5 @@
-import {avatarSVG} from '../avatar-figure.js?v=723b251202';
-import {REOPEN} from '../messages.js';
+import {avatarSVG} from '../avatar-figure.js?v=431b9b840c';
+import {REOPEN} from '../messages.js?v=3be0dc6ab5';
 import {BOARD_WIDTH, BOARD_HEIGHT, CHALKS, MAX_POINTS, ERASER, DEFAULT_SIZE} from './chalk.js?v=4027e504f0';
 
 const board = document.createElement('canvas');

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { SIZE, VALUES, premium } from '../scarabeo-data.js?v=13ed831283';
+import { texture } from './tavoli-texture.js?v=93f51c3c60';
 
 const CLOTH = 0.835,
   BOARD_TOP = 0.012,
@@ -28,13 +29,6 @@ export const SCARABEO_LAYOUT = {
   bag: { x: -0.5, z: -0.43, a: 0.6 }
 };
 
-function texture(canvas) {
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.flipY = false; // come le texture del glb: v = 0 in alto
-  t.anisotropy = 4;
-  return t;
-}
 
 // tessere: avorio, lettera grande scura, punti piccoli in basso a destra
 function tileAtlas() {

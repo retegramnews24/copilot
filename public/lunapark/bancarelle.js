@@ -6,7 +6,7 @@
 // le musichette da imbonitore a giro, il ronzio delle luci, l'acqua e la pompa della vasca delle paperelle, il motorino
 // e il tic-tic dei bersagli del tiro a segno.
 import * as THREE from 'three';
-import { sorgente, registraProva } from './sorgenti.js?v=479b3c37c3';
+import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
 
 const STALLS = [
   { id: 'tiro', obj: 'gioco_tiro_a_segno', game: 'luna-tiro' },

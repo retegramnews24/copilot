@@ -87,7 +87,11 @@ export function stamps() {
     const text = readFileSync(file, 'utf8');
     const next = text.replace(REF, (all, ref, old) => {
       const dep = target(file, ref);
-      if (!dep) return all;
+      if (!dep) {
+        // A stamped reference to a file that does not exist: the page would break, so say it instead of skipping.
+        if (!/^\/\//.test(ref)) changes.push(relative(root, file) + ': ' + ref + ' -> file inesistente');
+        return all;
+      }
       const stamp = deep(dep);
       if (stamp !== old) changes.push(relative(root, file) + ': ' + ref + ' ' + old + ' -> ' + stamp);
       return ref + '?v=' + stamp;
@@ -110,7 +114,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       process.exit(1);
     }
     if (stale.length) {
-      console.error('Timbri ?v= non aggiornati (lancia "npm run stamp"):\n  ' + stale.join('\n  '));
+      console.error(
+        'Timbri ?v= non aggiornati (lancia "npm run stamp") o file inesistenti:\n  ' + stale.join('\n  ')
+      );
       process.exit(1);
     }
     console.log('PASS Release: version ' + distinct[0] + ' everywhere, every ?v= stamp up to date.');
@@ -132,5 +138,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
       changed += files.length;
     }
     console.log('Timbri ?v= aggiornati in ' + changed + ' file.');
+    const missing = stamps().filter(c => typeof c === 'string' && c.endsWith('file inesistente'));
+    if (missing.length) console.error('Attenzione, file inesistenti:\n  ' + missing.join('\n  '));
   }
 }

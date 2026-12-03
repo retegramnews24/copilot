@@ -11,7 +11,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const scripts = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts;
 const elsewhere = new Set();
 for (const [name, command] of Object.entries(scripts))
-  if (name.startsWith('test:')) for (const m of command.matchAll(/tests\/([\w.-]+\.test\.m?js)/g)) elsewhere.add(m[1]);
+  if (name.startsWith('test:'))
+    for (const m of command.matchAll(/tests\/([\w.-]+\.test\.m?js)/g)) elsewhere.add(m[1]);
 const only = process.argv.slice(2);
 const files = readdirSync(join(root, 'tests'))
   .filter(f => /\.test\.m?js$/.test(f) && !elsewhere.has(f))
@@ -25,7 +26,9 @@ for (const file of files) {
   const run = spawnSync(process.execPath, [join('tests', file)], { cwd: root, encoding: 'utf8' });
   const ok = run.status === 0;
   const out = (run.stdout || '') + (run.stderr || '');
-  process.stdout.write((ok ? 'ok   ' : 'FAIL ') + file + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)\n');
+  process.stdout.write(
+    (ok ? 'ok   ' : 'FAIL ') + file + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)\n'
+  );
   if (!ok) {
     failed.push(file);
     process.stdout.write(out.split('\n').slice(-25).join('\n') + '\n');
@@ -33,7 +36,16 @@ for (const file of files) {
 }
 const time = ((Date.now() - started) / 1000).toFixed(0);
 if (failed.length) {
-  console.log('\n' + failed.length + ' di ' + files.length + ' file di prova falliti (' + time + ' s): ' + failed.join(', '));
+  console.log(
+    '\n' +
+      failed.length +
+      ' di ' +
+      files.length +
+      ' file di prova falliti (' +
+      time +
+      ' s): ' +
+      failed.join(', ')
+  );
   process.exit(1);
 }
 console.log('\nTutti i ' + files.length + ' file di prova passano (' + time + ' s).');

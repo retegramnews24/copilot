@@ -1,7 +1,7 @@
 // Tetto di collegamenti per persona (socket-limits.js): una persona non può occupare tutti i posti, e chi si
 // ricollega entra sempre (si chiude il suo collegamento più vecchio, non quello nuovo né quelli degli altri).
 import assert from 'node:assert/strict';
-import { makeRoomFor, socketPerson, PER_PERSON } from '../socket-limits.js';
+import { makeRoomFor, socketPerson, PER_PERSON } from '../server/core/socket-limits.js';
 
 const sockets = [];
 const socket = attachment => {
