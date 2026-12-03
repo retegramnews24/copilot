@@ -16,8 +16,9 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - Se la si accarezza, **per 2 minuti sta con te e ti segue**.
 - Accarezzata non fa sempre la stessa cosa: pancia in su, fusa, si strofina, annusa la mano, a volte se ne va.
 - **Non si può colpire né prendere**: si può solo accarezzare.
-- **Un telefono fa da guida**: quello con l'id più piccolo tra chi è nel club con la 3D decide cosa fa e lo manda agli
-  altri; se esce, la guida passa al prossimo da dove l'ha lasciata.
+- **Un telefono fa da guida, scelto dal server** (3 dicembre, scelta del proprietario): decide cosa fa la gatta e lo
+  manda agli altri. Resta guida finché è nella Lobby 3D (anche al flipper o al balilla); se esce o nasconde l'app la
+  guida passa al più piccolo tra chi ha la mappa pronta, che riparte dall'ultimo stato tenuto dal server.
 - Movimenti come **azioni in Blender**, corpo **in tre pezzi**, movimento fluido (non «da carrettino»), mai sotto il
   pavimento né dentro gli oggetti, niente sfarfallio, dorme in tanti modi (accucciata, sul fianco distesa, a
   mezzaluna, a pallina).
@@ -27,6 +28,9 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
   minuto, a caso), coda e orecchie che parlano (contenta, infastidita), si può chiamare (tasto tondo «🐈 Chiama» sul
   telefono, tasto C sul computer: a volte arriva, a volte ti guarda e ti ignora), va accanto o in braccio a chi è
   seduto e ci dorme.
+- **Scelte sull'analisi di Fable** (2 dicembre, sera): lo stato della gatta lo tiene **il server** (G3, fatto);
+  il tasto E vicino alla gatta resta «Accarezza» anche sopra i mobili (G5); durante una partita **non va** su flipper e
+  calcio balilla e, se c'è già, **scende** quando comincia (G8, fatto); i pisolini al cinema restano come sono (G13).
 
 ## Modello e animazioni
 
@@ -54,7 +58,10 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - `public/lobby3d/gatto-strada.js`: **strade** sulla mappa. Si cammina tra celle alla stessa altezza (al massimo
   5 cm: la rampa del cinema), si salta tra livelli (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm, sopra un
   bordo alto al massimo 25 cm più di partenza o arrivo, come la sponda del calcio balilla). Ci si ferma solo dove
-  la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce.
+  la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce (Catmull-Rom centripeta:
+  niente cappi); un tratto di curva che uscirebbe da dove ci si può fermare, andrebbe vicino a un muro o a un'altra
+  quota resta dritto. La prova `tests/gatto-strade.test.mjs` controlla 300 strade a caso. Sui telefoni senza
+  `DecompressionStream` (iPhone prima di iOS 16.4) la mappa si scompatta a mano (`gunzip` in `gatto-mappa.js`).
 - `public/lobby3d/gatto.js`: la gatta.
   - **Dove compare** quando nessun telefono la stava già guidando: a caso. Cinema 25% (su una poltrona), su un mobile
     di un'altra sala 40% (flipper, tavoli, divani, sedie, calcio balilla…), a terra 35%; dorme (55%), è sdraiata o
@@ -90,6 +97,9 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     qualcuno è seduto, e sempre se chi sta seguendo si siede. Accanto (45%): il posto vicino sul divano, si sdraia e
     dorme. In braccio: salta sulle gambe (34 cm davanti al posto, 55 cm sopra il pavimento), si sdraia, fa la pasta e
     dorme 1,5-5 minuti; se la persona si alza salta giù. Accarezzata in braccio fa le fusa e resta lì.
+  - **Giochi in uso** (flipper, calcio balilla: qualcuno ci gioca o ci è seduto, o la pallina è in campo): non ci
+    sale e, se c'è sopra, entro un secondo scende a terra e si siede lì accanto a guardare (`busy` passato da
+    `lobby3d.js`). Le carezze arrivano anche da chi è seduto (contatore `cat` in ogni posa).
   - **Guarda ciò che si muove**: lo schermo del cinema quando c'è un film, il flipper quando qualcuno gioca, la
     pallina del calcio balilla (`ballAt` in `balilla.js`). La testa la segue (anche su e giù); nella giornata il 25%
     delle volte, se c'è qualcosa, va a sedersi a guardarlo (al cinema su una poltrona).
@@ -102,6 +112,26 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     che sbatte, orecchie indietro, occhi stretti) quando si è stufata. Nella posa: `b` sbadigli, `u` umore
     (1 contenta, 2 infastidita).
 
+## La guida la sceglie il server (G3)
+
+Prima ogni telefono si sceglieva la guida da solo (id più piccolo tra chi vedeva): chi rientrava con l'id più piccolo
+se la riprendeva e la gatta saltava in un altro posto; chi era al flipper o al balilla si credeva guida mentre gli
+altri ne sceglievano un'altra. Ora:
+
+- `lobby-hub.js`, `catPick`: tiene **chi guida** e **l'ultimo stato** `bbg`. Resta guida chi lo è finché è nella
+  Lobby 3D con la mappa pronta (`gm: 1` nella posa, da `cat.ready()`); se no il più piccolo (come testo) tra chi ha
+  `gm`. Nessuno con la mappa: nessuna guida e la gatta non si vede.
+- `worker.js` lascia passare `bbg` solo dalla guida. Dopo una pausa del server (memoria vuota) la guida è chi ha
+  ancora `bbg` nella sua posa.
+- Il server manda `cat: { g, s }` (chi guida, ultimo stato) nell'elenco completo e nei messaggi `users`; nei `moves`
+  solo `g`. `app.js` lo tiene in `catInfo`; `lobby3d.js` guida solo se `g` è lui e la mappa è pronta. Senza `cat`
+  (server vecchio) vale ancora l'id più piccolo.
+- Chi diventa guida riparte dall'ultimo stato del server, senza risalutare chi c'è già. La memoria del server si
+  perde quando il club resta vuoto a lungo: allora la gatta ricompare a caso, come da scelta.
+- Prova `tests/gatto-guida-runtime.test.mjs` (in `test:multiplayer-runtime`): guida che resta, chi arriva dopo con
+  l'id più piccolo non la prende, stato di chi non guida scartato, passaggio con l'ultimo stato, chi non ha la mappa
+  non guida.
+
 ## Rifare la mappa
 
 Se si spostano mobili: nell'anteprima, pagina `_prova-lobby.html`, modulo locale `public/_prova-mappa-gatto.js`
@@ -113,5 +143,7 @@ volta), poi le righe della porta del cinema rimisurate con il personaggio sulla 
 
 - Provata in due nell'app vera con la 1.0.84 (2 dicembre): tutto a posto secondo il proprietario (gatta uguale sui
   due schermi, chiamata, carezze fino a farla stufare, in braccio, guida che passa all'altro).
+- Correzioni dell'analisi di Fable (G1, G2, G4, G6, G8, G12, G3 con la guida scelta dal server) provate in due
+  nell'app di prova il 3 dicembre: tutto a posto secondo il proprietario.
 - Ascoltare fusa e miagolio (sintetizzati: forse da rifare).
 - Sul telefono: la mappa e le strade sono leggere (strada in pochi millesimi di secondo), ma da guardare.

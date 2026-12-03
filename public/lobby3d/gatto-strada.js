@@ -2,7 +2,7 @@
 // Si cammina tra celle alla stessa altezza (al massimo 5 cm di differenza: rampa del cinema), si salta tra livelli
 // diversi (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm). Il gatto sta in una cella solo se attorno, per
 // 15 cm, la superficie è piana: così non cammina sugli spigoli e sui braccioli stretti.
-import { GRID } from './gatto-mappa.js?v=52410606b6';
+import { GRID } from './gatto-mappa.js?v=1851aed4e3';
 
 const { x0, z0, cell, cols, rows } = GRID;
 const BLOCK = 255, FLOOR = 100;
@@ -165,19 +165,38 @@ export function makeNav(grid) {
       k = far;
     }
     const ctrl = keep.map(center);
-    // curva Catmull-Rom tra i punti tenuti, campionata ogni 5 cm; se tocca qualcosa resta la spezzata
+    // curva Catmull-Rom «centripeta» tra i punti tenuti (non fa cappi né riccioli quando i punti sono a distanze
+    // diverse), campionata ogni 5 cm. Un tratto di curva vale solo se tutti i suoi punti stanno dove ci si può fermare,
+    // lontani dai muri e alla quota della linea dritta; se no tutto il tratto resta dritto (prima si mescolavano punti
+    // della curva e della linea: zig-zag, mobili attraversati e quote sbagliate, analisi Fable G4)
     const pts = [];
+    const knot = (a, b) => Math.max(1e-4, Math.sqrt(Math.hypot(b.x - a.x, b.z - a.z)));
     for (let s = 0; s < ctrl.length - 1; s++) {
-      const p0 = ctrl[Math.max(0, s - 1)], p1 = ctrl[s], p2 = ctrl[s + 1], p3 = ctrl[Math.min(ctrl.length - 1, s + 2)];
+      const p1 = ctrl[s], p2 = ctrl[s + 1];
+      const p0 = s > 0 ? ctrl[s - 1] : { x: 2 * p1.x - p2.x, z: 2 * p1.z - p2.z };
+      const p3 = s + 2 < ctrl.length ? ctrl[s + 2] : { x: 2 * p2.x - p1.x, z: 2 * p2.z - p1.z };
+      const t1 = knot(p0, p1), t2 = t1 + knot(p1, p2), t3 = t2 + knot(p2, p3);
       const len = Math.hypot(p2.x - p1.x, p2.z - p1.z), m = Math.max(1, Math.ceil(len / 0.05));
-      for (let q = 0; q < m; q++) {
-        const t = q / m, t2 = t * t, t3 = t2 * t;
-        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-        let x = f(p0.x, p1.x, p2.x, p3.x), z = f(p0.z, p1.z, p2.z, p3.z);
-        const i = toCell(x, z);
-        if (i < 0 || !stand[i]) { x = p1.x + (p2.x - p1.x) * t; z = p1.z + (p2.z - p1.z) * t; }
-        pts.push({ x, z, y: heightAt(x, z) ?? p1.y });
+      const seg = [];
+      let ok = true;
+      for (let q = 0; q < m && ok; q++) {
+        const k = q / m, t = t1 + (t2 - t1) * k;
+        // Barry-Goldman: tre interpolazioni, poi due, poi una
+        const L = (a, b, ta, tb) => (ta === tb ? a : { x: (a.x * (tb - t) + b.x * (t - ta)) / (tb - ta), z: (a.z * (tb - t) + b.z * (t - ta)) / (tb - ta) });
+        const a1 = L(p0, p1, 0, t1), a2 = L(p1, p2, t1, t2), a3 = L(p2, p3, t2, t3);
+        const b1 = L(a1, a2, 0, t2), b2 = L(a2, a3, t1, t3), c = L(b1, b2, t1, t2);
+        const i = toCell(c.x, c.z), want = p1.y + (p2.y - p1.y) * k;
+        if (i < 0 || !stand[i] || near[i] > 2 || Math.abs(H(i) - want) > 0.05) ok = false;
+        else seg.push({ x: c.x, z: c.z, y: H(i) });
       }
+      if (!ok) {
+        seg.length = 0;
+        for (let q = 0; q < m; q++) {
+          const k = q / m, x = p1.x + (p2.x - p1.x) * k, z = p1.z + (p2.z - p1.z) * k;
+          seg.push({ x, z, y: heightAt(x, z) ?? p1.y });
+        }
+      }
+      pts.push(...seg);
     }
     pts.push({ ...ctrl[ctrl.length - 1] });
     let s = 0;

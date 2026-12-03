@@ -1126,9 +1126,19 @@ export class Room extends DurableObject {
                 ? { drink: heldDrink(pose.drink) }
                 : {}),
               // la gatta del club, da chi la guida (in qualsiasi posto del club)
-              ...(catState(pose.bbg) ? { bbg: catState(pose.bbg) } : {}),
+              // (solo da chi la guida adesso, deciso dal server: lobby-hub.js, catPick; analisi Fable G3)
+              // (dopo una pausa del server la guida non si sa ancora: si tiene, così catPick la ritrova)
+              ...(catState(pose.bbg) &&
+              (this.lobbyHub.catGuide === undefined || String(a.user?.id) === this.lobbyHub.catGuide)
+                ? { bbg: catState(pose.bbg) }
+                : {}),
+              // la mappa della gatta è pronta su questo telefono: può guidarla (la guida la sceglie lobby-hub.js)
+              ...(pose.gm === 1 ? { gm: 1 } : {}),
               // chiamate alla gatta (contatore): chi la guida la fa venire, o no
               ...(Number.isInteger(pose.chiama) && pose.chiama > 0 ? { chiama: pose.chiama % 1e9 } : {}),
+              // carezze alla gatta (contatore), in giro o seduti: chi la guida reagisce per chi l'ha accarezzata
+              // (prima passava solo in giro e da seduti non succedeva niente: analisi Fable, G6)
+              ...(Number.isInteger(pose.cat) && pose.cat > 0 ? { cat: pose.cat % 1e9 } : {}),
               // ordini lasciati alle macchinette (finiscono di preparare, chiunque può ritirare)
               ...((pose.station === 'walk' || pose.station === 'seat') && machineOrders(pose.orders)
                 ? { orders: machineOrders(pose.orders) }
@@ -1153,8 +1163,6 @@ export class Room extends DurableObject {
                     ...(Number.isInteger(pose.punch) && pose.punch > 0 ? { punch: pose.punch % 1e9 } : {}),
                     // salti fatti (contatore): chi guarda fa saltare il personaggio a ogni numero nuovo
                     ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
-                    // carezze al gatto dell'atrio (contatore): chi guarda vede le fusa (public/lobby3d/gatto.js)
-                    ...(Number.isInteger(pose.cat) && pose.cat > 0 ? { cat: pose.cat % 1e9 } : {}),
                     // gettone messo nella gettoniera della Zona (contatore, c'è finché la porta è aperta per lui)
                     ...(Number.isInteger(pose.zc) && pose.zc > 0 ? { zc: pose.zc % 1e9 } : {}),
                     // pulsante della porta del Lunapark premuto (contatore, per 8 s): gli amici vedono la porta aprirsi

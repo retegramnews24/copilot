@@ -182,6 +182,7 @@ export class LobbyHub {
       tableVolume: (await this.ctx.storage.get('tableVolume')) ?? 80,
       slotJackpot: (await readJackpot(this.ctx)).btn, // jackpot delle slot della sala giochi (docs/slot.md)
       users,
+      cat: this.catInfo, // chi guida la gatta e il suo ultimo stato (catPick)
       // Chat: messages only (notices stored there by 1.0.41 are dropped).
       messages: ((await this.ctx.storage.get('chat')) || []).filter(m => !m.notice),
       notices: (await this.ctx.storage.get('notices')) || [],
@@ -241,7 +242,32 @@ export class LobbyHub {
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
+    this.catInfo = this.catPick(users);
     return users;
+  }
+  // Birzebugia, la gatta del club (docs/gatto.md, analisi Fable G3, scelta del proprietario): chi la guida lo decide
+  // il server. Resta guida chi lo è finché è nella Lobby 3D con la mappa pronta (gm), anche al flipper o al balilla;
+  // se esce o nasconde l'app passa al più piccolo tra chi ha la mappa. Lo stato «bbg» passa solo dalla guida e il
+  // server tiene l'ultimo: la guida nuova riparte da lì (prima chi rientrava con l'id più piccolo se la riprendeva e
+  // la faceva ricomparire altrove, e chi era al flipper si credeva guida mentre gli altri ne sceglievano un'altra)
+  catPick(users) {
+    const ids = users.filter(u => u.clubPose?.gm).map(u => String(u.id));
+    // dopo una pausa del server (ibernazione) la memoria è vuota: la guida è chi ha ancora lo stato nella sua posa
+    // (lo tiene solo la guida: worker.js scarta quello degli altri)
+    if (this.catGuide === undefined) {
+      const had = users.find(u => u.clubPose?.gm && u.clubPose?.bbg);
+      this.catGuide = had ? String(had.id) : null;
+    }
+    if (!ids.includes(this.catGuide)) this.catGuide = ids.sort()[0] ?? null;
+    for (const u of users)
+      if (u.clubPose?.bbg) {
+        if (String(u.id) === this.catGuide) this.catLast = u.clubPose.bbg;
+        else {
+          const { bbg, ...rest } = u.clubPose;
+          u.clubPose = rest;
+        }
+      }
+    return { g: this.catGuide, ...(this.catLast ? { s: this.catLast } : {}) };
   }
   // Movimenti nella Lobby 3D (presenze): un messaggio piccolo con le sole persone, al massimo ogni 200 ms (i cambi
   // nel frattempo si raccolgono in un solo invio), e solo se le persone sono cambiate. Il pacchetto completo
@@ -280,7 +306,7 @@ export class LobbyHub {
     if (roster !== this.presenceRoster) {
       this.presenceRoster = roster;
       this.presencePoses = poses;
-      const message = JSON.stringify({ type: 'users', users, now: Date.now() }); // now: l'ora del server (M10)
+      const message = JSON.stringify({ type: 'users', users, cat: this.catInfo, now: Date.now() }); // now: l'ora del server (M10)
       for (const [ws] of sockets)
         try {
           ws.send(message);
@@ -300,8 +326,8 @@ export class LobbyHub {
     this.presencePoses = poses;
     if (!moved.length) return;
     const now = Date.now(),
-      message = JSON.stringify({ type: 'moves', moves: moved, now }),
-      full = joined.size ? JSON.stringify({ type: 'users', users, now }) : '';
+      message = JSON.stringify({ type: 'moves', moves: moved, cat: { g: this.catInfo?.g ?? null }, now }),
+      full = joined.size ? JSON.stringify({ type: 'users', users, cat: this.catInfo, now }) : '';
     const movedIds = new Set(moved.map(m => m[0]));
     for (const [ws, a] of sockets)
       if (a.clubPose || movedIds.has(a.user?.id))

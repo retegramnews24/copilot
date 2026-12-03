@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=1ea480b65b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
-import { createCat } from './gatto.js?v=433e9eae6c';
+import { createCat } from './gatto.js?v=85bf0ce991';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
@@ -2171,10 +2171,17 @@ function buildLobby3D(app, life) {
     const people = [{ id: myId, x: pos.x, z: pos.z, seat: seatOf(localPose) }];
     let guideId = myId, remote = null;
     const sights = [];
+    // giochi in uso (scelta del proprietario, analisi Fable G8): la gatta non ci sale e, se c'è già, scende
+    const busy = [];
+    const flipperBusy = (gt) => busy.push(gt ? { x: GT_AT.x, z: GT_AT.z, hx: 0.85, hz: 0.55 } : { x: FLIPPER_AT.x, z: FLIPPER_AT.z, hx: 0.8, hz: 0.45 });
+    const BALILLA_BOX = { x: -13, z: 0, hx: 0.85, hz: 0.6 };
+    if (pinball.active) flipperBusy(pinballKind === 'gt');
+    if (tableFootball.seat) busy.push(BALILLA_BOX);
     for (const user of app.peers?.() || []) {
       const id = String(user.id), cp = user.clubPose, c = peers.get(user.id);
       if (id === myId || !cp || !c) continue;
-      if (cp.station === 'flipper' || cp.station === 'flipper-gt') sights.push({ ...(cp.station === 'flipper' ? FLIPPER_AT : GT_AT), y: 1.0, what: 'flipper' });
+      if (cp.station === 'flipper' || cp.station === 'flipper-gt') { sights.push({ ...(cp.station === 'flipper' ? FLIPPER_AT : GT_AT), y: 1.0, what: 'flipper' }); flipperBusy(cp.station === 'flipper-gt'); }
+      if (cp.station === 'balilla') busy.push(BALILLA_BOX);
       if (cp.station !== 'walk' && cp.station !== 'seat') continue;
       people.push({ id, x: c.root.position.x, z: c.root.position.z, seat: seatOf(cp) });
       if (id < guideId) guideId = id;
@@ -2182,10 +2189,15 @@ function buildLobby3D(app, life) {
     // cose che si muovono e che la gatta guarda: lo schermo del cinema col film, il flipper, la pallina del balilla
     if (app.projection?.()) sights.push({ x: Math.sin(t * 0.7) * 2.2, y: SCREEN_Y + Math.sin(t * 1.3) * 0.7, z: CINEMA_END - 0.1, what: 'schermo' });
     if (pinball.active) sights.push({ ...(pinballKind === 'gt' ? GT_AT : FLIPPER_AT), y: 1.0, what: 'flipper' });
-    if (tableFootball.ballAt?.(catBall)) sights.push({ x: catBall.x, y: catBall.y, z: catBall.z, what: 'balilla' });
+    if (tableFootball.ballAt?.(catBall)) { sights.push({ x: catBall.x, y: catBall.y, z: catBall.z, what: 'balilla' }); busy.push(BALILLA_BOX); }
+    // chi guida lo decide il server (lobby-hub.js, catPick: resta chi guida già, poi il più piccolo con la mappa
+    // pronta); il suo ultimo stato serve alla guida nuova per ripartire da lì. Senza la risposta del server (server
+    // vecchio) vale ancora l'id più piccolo tra chi si vede
+    const info = app.catInfo?.();
+    if (info) guideId = info.g ?? '';
     if (guideId !== myId) remote = (app.peers?.() || []).find((u) => String(u.id) === guideId)?.clubPose?.bbg || null;
-    catGuide = guideId === myId;
-    cat.update(dt, { people, me: pos, guide: catGuide, remote, sights });
+    catGuide = guideId === myId && cat.ready();
+    cat.update(dt, { people, me: pos, guide: catGuide, remote, sights, busy, last: info?.s || null });
   }
   // chiamarla (tasto «Chiama» o C): chi guida decide subito, gli altri mandano il contatore e decide la guida
   let catCalls = 0;
@@ -2239,11 +2251,11 @@ function buildLobby3D(app, life) {
     }
     // in giro per il club: posizione e direzione (arrotondate), così gli altri ti vedono camminare
     const r=v=>Math.round(v*20)/20;
-    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(catPets?{cat:catPets}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
+    return {station:'walk',x:r(pos.x),z:r(pos.z),yaw:Math.round(heading*20)/20,...(Math.abs(me.lookYaw||0)>.05?{look:r(me.lookYaw)}:{}),...(crouching?{crouch:1}:{}),...(guarding?{guard:1}:{}),...(punchCount?{punch:punchCount}:{}),...(jumpCount?{jump:jumpCount}:{}),...(myUnlock?{zc:coinN}:{}),...(t-lunaMine<8?{lb:lunaN}:{}),...(lastHit?{hit:lastHit}:{}),...heldPose()};
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
-    const look=readLook();return {...pose,...(catGuide?{bbg:cat.netState()}:{}),...(catCalls?{chiama:catCalls}:{}),shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
+    const look=readLook();return {...pose,...(catGuide?{bbg:cat.netState()}:{}),...(catCalls?{chiama:catCalls}:{}),...(catPets?{cat:catPets}:{}),...(cat.ready()?{gm:1}:{}),shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
   }
   // gli altri che camminano: il personaggio va verso l'ultima posizione ricevuta, gira piano e muove le gambe
   let peerDt=1/60;
