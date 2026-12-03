@@ -11,7 +11,7 @@ import {
   swapSides,
   tuneField,
   TARGETS
-} from './public/lobby3d/balilla-rules.js';
+} from '../../public/lobby3d/balilla-rules.js';
 import { enterGame, readWallet, walletMessage } from './club-wallet.js';
 
 const TICK = 33; // ms tra un aggiornamento e l'altro (30 al secondo)

@@ -1,6 +1,6 @@
 import {DEFAULT_SIZE, ERASER, validStroke} from '../../public/blackboard/chalk.js';
 import {normalizeAppearance} from '../../public/appearance.js';
-import {makeRoomFor} from '../../socket-limits.js';
+import {makeRoomFor} from '../core/socket-limits.js';
 import {MSG} from '../../public/messages.js';
 
 const TAG = 'blackboard';

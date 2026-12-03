@@ -30,7 +30,7 @@ try {
   put('tests/radio.test.js', "import { a } from '../radio-dns.js';\n");
   put(
     'package.json',
-    '{ "scripts": { "format": "prettier --check radio-dns.js worker.js \\"public/*.js\\"" } }\n'
+    '{ "scripts": { "format": "prettier --check radio-dns.js worker.js public/radio-dns.js \\"public/*.js\\"" } }\n'
   );
   put('docs/a.md', 'Il file `radio-dns.js` fa la radio.\n');
 
@@ -56,7 +56,11 @@ try {
   assert.match(get('public/lobby3d/sale/x.js'), /from '\.\.\/textures\.js\?v=3'/);
   assert.match(get('public/lobby3d/pagina.html'), /src="sale\/x\.js\?v=4"/);
   assert.match(get('public/lobby3d/pagina.html'), /href="https:\/\/x\.it\/x\.js"/);
-  assert.match(get('package.json'), /prettier --check server\/radio\/radio-dns\.js worker\.js/);
+  // un file con lo stesso nome in un'altra cartella (public/radio-dns.js) non si tocca
+  assert.match(
+    get('package.json'),
+    /prettier --check server\/radio\/radio-dns\.js worker\.js public\/radio-dns\.js/
+  );
   // Una citazione nei documenti resta da guardare a mano.
   assert.deepEqual(leftovers, ['docs/a.md:1: cita ancora radio-dns.js']);
 

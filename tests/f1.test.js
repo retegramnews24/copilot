@@ -16,7 +16,7 @@ import {
   publicRace,
   stateFor
 } from '../server/games/f1-server.js';
-import { tableNotice } from '../lobby-hub.js';
+import { tableNotice } from '../server/lobby/lobby-hub.js';
 
 // piste come quelle del gioco: dentro la griglia (centro a C) e un punto ogni 1,3 caselle al massimo
 const C = 500;

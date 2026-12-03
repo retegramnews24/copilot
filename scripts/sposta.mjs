@@ -110,7 +110,7 @@ export function sposta(root, moves, { prova = false } = {}) {
     let next = text;
     for (const [da, a] of map)
       next = next.replace(
-        new RegExp(`(?<=[\\s"/]|^)${da.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s"\\\\&]|$)`, 'gm'),
+        new RegExp(`(?<=[\\s"]|^)${da.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[\\s"\\\\&]|$)`, 'gm'),
         a
       );
     if (next !== text) contents.set('package.json', next);

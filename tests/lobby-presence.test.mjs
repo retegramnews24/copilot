@@ -1,7 +1,7 @@
 // Movimenti nella Lobby 3D (lobby-hub.js presenceBroadcast): a ogni passo partiva verso tutti l'intera Lobby (tavoli,
 // chat, classifiche). Ora parte un messaggio piccolo con le sole persone, al massimo ogni 200 ms, e solo se cambiano.
 import assert from 'node:assert/strict';
-import { LobbyHub } from '../lobby-hub.js';
+import { LobbyHub } from '../server/lobby/lobby-hub.js';
 import { telegramAccessTag } from '../auth.js';
 
 const env = { BOT_TOKEN: 'prova' };

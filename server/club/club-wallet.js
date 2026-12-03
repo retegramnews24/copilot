@@ -13,7 +13,7 @@
 // I messaggi arrivano dalla Lobby con un numero (ref): il telefono li rimanda finché non riceve la conferma
 // (public/lobby-link.js), quindi un numero già visto non si paga due volte. Il saldo va sotto zero solo per il
 // credito della Lega (al massimo -1).
-import { COIN_GAMES } from './public/coin-games.js';
+import { COIN_GAMES } from '../../public/coin-games.js';
 import {
   JACKPOT_START,
   JACKPOT_STEP,
@@ -21,7 +21,7 @@ import {
   SLOT_MACHINES,
   pickSymbol,
   slotWin
-} from './public/slot-rules.js';
+} from '../../public/slot-rules.js';
 
 // slot machine (docs/slot.md): un jackpot solo per le tre macchine, in BTN; resto = gettoni giocati verso il
 // prossimo BTN

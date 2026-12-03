@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RENAMED, migrateKeys } from '../public/games-catalog.js';
+import { ARCADE, BOARD } from '../public/lobby3d/costanti.js';
 
 const read = path => readFileSync(new URL('../public/' + path, import.meta.url), 'utf8');
 const html = read('index.html');
@@ -20,13 +21,10 @@ const cards = articles.map(([tag, attrs]) => {
 const cardSet = new Set(cards);
 assert.equal(cardSet.size, cards.length, 'due schede con lo stesso data-game');
 
-const list = name => {
-  const body = lobby.match(new RegExp('const ' + name + ' = \\[([\\s\\S]*?)\\n\\];'))?.[1];
-  assert.ok(body, name + ' trovato in lobby3d.js');
-  return [...body.matchAll(/\[\s*'([a-z0-9-]+)'/g)].map(m => m[1]);
-};
-const arcade = list('ARCADE');
-const board = list('BOARD');
+// gli elenchi dei cabinati e dei tavoli stanno in costanti.js (docs/pulizia-codice.md, tappa 14.14)
+const arcade = ARCADE.map(([key]) => key);
+const board = BOARD.map(([key]) => key);
+assert.ok(arcade.length && board.length, 'ARCADE e BOARD trovati in lobby3d/costanti.js');
 const knownLine = lobby.match(
   /const known = new Set\(\[\.\.\.ARCADE,\.\.\.BOARD\][^\n]*?concat\(\[([^\]]*)\]\)/
 )?.[1];

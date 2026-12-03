@@ -6,7 +6,7 @@
 // from the app (Impostazioni → Backup, api.js): then the bot sends the file to the owner's private chat.
 
 import { internalHeaders, json } from './worker-shared.js';
-import { MSG } from './public/messages.js';
+import { MSG } from '../../public/messages.js';
 
 const SINGLETONS = [
   'checkmate-lobby-v1',

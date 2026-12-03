@@ -1,6 +1,6 @@
-import { playScarabeo } from './server/games/board/scarabeo.js';
-import { userOf, lobbyHub, json } from './worker-shared.js';
-import { MSG } from './public/messages.js';
+import { playScarabeo } from '../games/board/scarabeo.js';
+import { userOf, lobbyHub, json } from '../core/worker-shared.js';
+import { MSG } from '../../public/messages.js';
 // Long-turn games: a private Telegram message from the bot when it is your turn and you are not at the table.
 // Games: chess, checkers, Forza 4, Scarabeo, people only. One message per turn, quiet hours 23-8 (Rome time),
 // a short delay so live games (both players at the table) never get messages.

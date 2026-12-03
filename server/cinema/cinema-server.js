@@ -1,5 +1,5 @@
 import {normalizeAppearance} from '../../public/appearance.js';
-import {makeRoomFor} from '../../socket-limits.js';
+import {makeRoomFor} from '../core/socket-limits.js';
 
 // al massimo 4 comandi al secondo per collegamento e tipo (2 al minuto per aprire una sala)
 const cinemaRates=new WeakMap();
@@ -10,7 +10,7 @@ export function cinemaTooFast(socket,type,now=Date.now()){
   return ++slot.n>max;
 }
 import {youtubeId,youtubeChannelId,positionAt} from '../../public/cinema/media.js';
-import { userOf } from '../../worker-shared.js';
+import { userOf } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
 const ROOMS='cinema-rooms', FAVORITES='cinema-favorites';
 const MAX_ROOMS=24, MAX_FAVORITES=120, METADATA_TTL=28*86400000;

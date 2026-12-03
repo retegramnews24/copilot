@@ -1,5 +1,5 @@
 // Small helpers shared by the Worker entry, the Room Durable Object and the route modules.
-import { MSG } from './public/messages.js';
+import { MSG } from '../../public/messages.js';
 export const BOT_USERNAME = 'checkmategame_bot';
 export const json = (data, status = 200) =>
   Response.json(data, {

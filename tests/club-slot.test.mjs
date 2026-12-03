@@ -2,7 +2,7 @@
 // vincite in gettoni per la puntata, jackpot in BTN uno solo per le tre macchine (parte da 5, +1 ogni 25 gettoni
 // giocati), circa il 95% restituito; un giro rimandato non si rifà. Più il cambio indietro, gettoni → BTN.
 import assert from 'node:assert/strict';
-import { useWallet, walletCost, readJackpot, JACKPOT_KEY, WALLET_START } from '../club-wallet.js';
+import { useWallet, walletCost, readJackpot, JACKPOT_KEY, WALLET_START } from '../server/club/club-wallet.js';
 import { slotWin, slotOdds, pickSymbol, SYMBOLS, WEIGHTS, WEIGHT_TOTAL, PAYS } from '../public/slot-rules.js';
 
 const store = new Map();

@@ -1,7 +1,7 @@
 import {createNumberGame,hasMove,canMerge,mergeNumbers} from '../public/arcade/number-connect-rules.js';
 import {makeCourse,ground} from '../public/moto-trial/physics.js';
 import {randomFleet} from '../public/naval-data.js';
-import {POSE_LOOK} from '../lobby-hub.js';
+import {POSE_LOOK} from '../server/lobby/lobby-hub.js';
 // Run after Wrangler --dry-run; uses workerd and SQLite Durable Objects, never production.
 import assert from 'node:assert/strict';
 import {createHash,createHmac} from 'node:crypto';

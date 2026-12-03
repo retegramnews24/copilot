@@ -1,0 +1,136 @@
+// Messaggi del club arrivati dal telefono (radio del bancone, volume dei tavoli, porta segreta, flipper, sgabelli,
+// portafoglio). Prima stavano dentro worker.js, webSocketMessage (docs/pulizia-codice.md, tappa 14.11).
+// room è la stanza della Lobby (worker.js, Room): ctx, env, lobbyHub e l'ultimo jackpot visto.
+// Restituisce NOT_MINE se il messaggio non è del club; qualsiasi altra cosa vuol dire «fatto».
+import { changeStool } from './club-stools.js';
+import { recordPinball, startPinball } from './club-pinball.js';
+import { enterGame, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
+
+export const NOT_MINE = Symbol('non è del club');
+
+export async function clubMessage(room, ws, a, b) {
+  // Radio del bancone e volume dei tavoli valgono per tutto il club: al massimo un cambio ogni 4 secondi a testa,
+  // così nessuno li tiene "occupati" cambiandoli di continuo.
+  if ((b.type === 'table-volume' || b.type === 'club-radio') && a.inClub && !a.closed) {
+    if (b.type === 'table-volume' && (!Number.isInteger(b.percent) || b.percent < 0 || b.percent > 100))
+      return;
+    if (
+      b.type === 'club-radio' &&
+      b.station !== null &&
+      !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.station)
+    )
+      return;
+    const now = Date.now();
+    // troppo presto: solo a chi ha chiesto si rimanda lo stato vero, così il suo comando torna com'era
+    if (now - (a.clubChangeAt || 0) < 4000)
+      return ws.send(JSON.stringify(await room.lobbyHub.lobbyPayload()));
+    a.clubChangeAt = now;
+    ws.serializeAttachment(a);
+    if (b.type === 'table-volume') await room.ctx.storage.put('tableVolume', b.percent);
+    else await room.ctx.storage.put('clubRadio', b.station);
+    await room.lobbyHub.lobbyBroadcast();
+    return;
+  }
+  // Porta segreta della sala sicurezza (security-room.js): uno stato solo, sul server, come la radio (analisi Fable,
+  // area 12, M8). La apre o la chiude l'admin (segreto SECURITY_ADMIN_ID) o chi è dentro la stanza (ultima posa);
+  // al massimo un cambio al secondo a testa
+  if (b.type === 'secret-door' && typeof b.open === 'boolean' && a.inClub && !a.closed) {
+    const p = a.clubPose,
+      inside = p && Number.isFinite(p.x) && Number.isFinite(p.z) && p.z > 6.15 && p.x > -19.05 && p.x < -10.4,
+      admin =
+        !!room.env.SECURITY_ADMIN_ID && String(room.env.SECURITY_ADMIN_ID).trim() === String(a.user?.id);
+    const now = Date.now();
+    if ((!admin && !inside) || now - (a.doorAt || 0) < 1000)
+      return ws.send(JSON.stringify(await room.lobbyHub.lobbyPayload()));
+    a.doorAt = now;
+    ws.serializeAttachment(a);
+    await room.ctx.storage.put('secretDoor', b.open);
+    await room.lobbyHub.lobbyBroadcast();
+    return;
+  }
+  // flipper della Lobby 3D: la partita si annuncia all'inizio, poi il punteggio di fine partita entra nella
+  // classifica (top 10 con il nome) se è possibile per il tempo giocato
+  // (l'inizio si salva per persona, non nel collegamento: vedi club-pinball.js)
+  // Il telefono tiene il messaggio finché non arriva {type:'ack', ref} e lo rimanda dopo ogni riapertura
+  // (public/lobby-link.js): si conferma anche quando il punteggio non entra, così non lo rimanda per sempre.
+  const ack = () => Number.isInteger(b.ref) && ws.send(JSON.stringify({ type: 'ack', ref: b.ref }));
+  if (b.type === 'pinball-start' && a.inClub && !a.closed) {
+    const table = b.table === 'gt' ? 'gt' : 'gp';
+    let paid = true;
+    // il gettone lo scala il server all'inizio della partita (consuma quello messo dal telefono, analisi Fable M4)
+    await room.ctx.blockConcurrencyWhile(() =>
+      startPinball(
+        room.ctx,
+        a,
+        table,
+        Number.isInteger(b.ref) ? b.ref : null,
+        async () => (paid = await enterGame(room.ctx, a.user?.id, 'flipper-' + table))
+      )
+    );
+    ack();
+    if (!paid) ws.send(JSON.stringify(walletMessage(await readWallet(room.ctx, a), { coin: 'flipper' })));
+    return;
+  }
+  if (b.type === 'pinball-score' && a.inClub && !a.closed) {
+    const table = b.table === 'gt' ? 'gt' : 'gp';
+    // record personale battuto: il premio in gettoni nel vassoio (club-wallet.js); il primo punteggio fissa il record
+    let won = 0;
+    const better = await room.ctx.blockConcurrencyWhile(() =>
+      recordPinball(room.ctx, a, b.score, table, async score => {
+        won = await serverRecord(room.ctx, a.user?.id, 'flipper-' + table, score);
+      })
+    );
+    ws.serializeAttachment(a);
+    ack();
+    if (won)
+      ws.send(JSON.stringify(walletMessage(await readWallet(room.ctx, a), { prize: won, game: 'flipper' })));
+    if (better) await room.lobbyHub.lobbyBroadcast();
+    return;
+  }
+  if (b.type === 'stool' && a.inClub && !a.closed)
+    return room.ctx.blockConcurrencyWhile(async () => {
+      await changeStool(room.ctx, ws, b);
+      await room.lobbyHub.lobbyBroadcast(false);
+    });
+  // portafoglio (club-wallet.js): saldo, cambio in gettoni e pagamento del cibo, solo per te
+  if (b.type === 'wallet' && a.user?.id != null) {
+    const w = await readWallet(room.ctx, a);
+    ws.send(JSON.stringify(walletMessage(w)));
+    return;
+  }
+  if (
+    [
+      'wallet-change',
+      'wallet-pay',
+      'wallet-play',
+      'wallet-league',
+      // il record non passa da qui: solo da /api/record (analisi Fable, area 12, M1)
+      'wallet-slot',
+      'wallet-take'
+    ].includes(b.type) &&
+    a.inClub &&
+    !a.closed
+  ) {
+    const w = await room.ctx.blockConcurrencyWhile(() => useWallet(room.ctx, a, b));
+    ack();
+    // slot (docs/slot.md): il giro torna con i rulli; se il jackpot è cambiato lo vedono tutti
+    const slot = b.type === 'wallet-slot' && w?.ok && w.slot?.ref === b.ref ? w.slot : null;
+    if (w)
+      ws.send(
+        JSON.stringify(
+          walletMessage(w, {
+            ok: w.ok,
+            ...(w.full ? { full: true } : {}),
+            ...(Number.isInteger(b.ref) ? { ref: b.ref } : {}),
+            ...(slot ? { slot } : {})
+          })
+        )
+      );
+    if (slot && !w.again && (slot.btn || slot.jackpot !== room.lastJackpot)) {
+      room.lastJackpot = slot.jackpot;
+      await room.lobbyHub.lobbyBroadcast();
+    }
+    return;
+  }
+  return NOT_MINE;
+}

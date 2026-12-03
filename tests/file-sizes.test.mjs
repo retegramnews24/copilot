@@ -16,12 +16,12 @@ const LIMIT_KB = 60;
 
 // File grandi di oggi: tetto in KB. Da dividere secondo il piano (tappe indicate).
 const BIG = {
-  'public/lobby3d/lobby3d.js': 233, // 14.14-14.21
+  'public/lobby3d/lobby3d.js': 217, // 14.15-14.21 (era 233 prima della 14.14)
   'public/gara/scene3d.js': 143, // 14.24
   'public/simulator/app.js': 97, // 14.25
   'public/app.css': 81,
-  'public/app.js': 79, // 14.22-14.23
-  'worker.js': 62 // 14.10-14.12 (oggi 59,8 KB)
+  'public/app.js': 79 // 14.22-14.23
+  // worker.js: era 59,8 KB, dopo le tappe 14.10-14.12 è 15,6 KB e vale il tetto normale
 };
 // File di soli dati.
 const DATA = new Set(['public/simulator/geometry.js', 'public/zona/map-deserto.js']);

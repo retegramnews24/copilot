@@ -18,8 +18,8 @@ import {
   PRIZE_GETTONI,
   WALLET_START,
   WEEK
-} from '../club-wallet.js';
-import { MACHINES, machineUse } from '../club-machines.js';
+} from '../server/club/club-wallet.js';
+import { MACHINES, machineUse } from '../server/club/club-machines.js';
 
 const store = new Map();
 const ctx = { storage: { get: async k => store.get(k), put: async (k, v) => store.set(k, v) } };

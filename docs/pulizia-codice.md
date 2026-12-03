@@ -205,5 +205,40 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   in `public/zona/`): il nome non è cambiato, si capisce ancora. Aggiornati `CLAUDE.md` (anche la Zona, che non è
   più «da fare») e `docs/architecture/README.md`. Passate `release:check`, `format:check`, `npm test` (57 file),
   `test:ui`, `test:table-runtime` (F1, biliardo), `test:multiplayer-runtime` (Pong, golf, Moto Trial). **Da
-  guardare su staging, in due:** Pong e una gara di F1. Prossima: 14.9 (club, Lobby e base: rischio medio, tutti
-  gli 8 passi).
+  guardare su staging, in due:** Pong e una gara di F1. Le tappe 14.7-14.8 sono nel commit `69ee254`.
+- **14.9 fatta** (3 dicembre, non in un commit): i 12 file di club, Lobby e base sono in `server/core/`
+  (`worker-shared.js`, `socket-limits.js`, `backup.js`, `telegram-bot.js`), `server/lobby/` (`lobby-hub.js`,
+  `leaderboard.js`, `turn-notices.js`) e `server/club/` (`club-*.js`, `balilla-hub.js`). Nella radice restano solo
+  `worker.js`, `auth.js`, `api.js` (e `eslint.config.js`). Corretto un errore dello strumento: in `package.json`
+  aveva cambiato anche `public/leaderboard.js`, che ha lo stesso nome (ora tocca solo il percorso intero; la prova lo
+  controlla). Riscritti `CLAUDE.md` («Dove sta cosa») e `docs/architecture/README.md` (struttura di oggi, tolto
+  Labyrinth e la vecchia «destinazione»). **Tutti gli 8 passi passati.** **La fase 1 è finita.** Da guardare su
+  staging, in due: balilla, sgabelli, gettoni, slot (più quello delle tappe 14.6-14.8).
+- **14.10-14.13 fatte** (3 dicembre, di fila su richiesta del proprietario, non in un commit). Con piccoli programmi
+  che spostano il testo così com'è (niente riscritto a mano), poi Prettier:
+  - **14.10** posa del club in `server/club/posa.js` (`clubPose`, con `nearNow`, `catState`, `RIDE_LIMITS`): il
+    worker passa `closed`, `canGuideCat()` e `machineUse(pose)`. Prova nuova `tests/pose.test.mjs` (app nascosta,
+    in giro, seduti, Lunapark e ogni giostra, ore, macchinine, gatta solo da chi guida, macchinette).
+  - **14.11** messaggi del club in `server/club/messaggi.js` (`clubMessage(room, ws, a, b)`: radio, volume, porta
+    segreta, flipper, sgabelli, portafoglio; restituisce `NOT_MINE` se il messaggio non è del club).
+  - **14.12** vita del tavolo in `server/games/board/tavolo.js`: classe `TableRoom` (metodi del tavolo,
+    `tableRequest`, `tableAlarm`); `Room` la estende, quindi stesso `this` e stessi metodi. In `worker.js` restano
+    ingresso, instradamento, collegamenti e la classe `Room`: da circa 1.300 righe (59,8 KB) a 348 (15,6 KB), tolto
+    dall'elenco dei file grandi.
+  - **14.13** `lobby-hub.js` in tre: `server/lobby/lobby-presence.js` (classe `LobbyPresence`: chi c'è, movimenti,
+    guida della gatta, ultimo giro di giostra; `LobbyHub` la estende), `server/lobby/lobby-notices.js` (avvisi di
+    tavoli e vittorie, ancora esportati da `lobby-hub.js`), e `lobby()` come tabella percorso → funzione (15 rotte,
+    una funzione ciascuna: `leaderboardRoute`, `createRoute`…). `lobby-hub.js` da 895 a 710 righe.
+  - File nuovi negli elenchi di Prettier. **Tutti gli 8 passi passati** (`npm test` 58 file). **La fase 2 è
+    finita.** Da guardare su staging, in due: Lobby 3D e Lunapark (camminare, autoscontri, carezza alla gatta), cambio
+    gettoni, slot, flipper, radio, una partita lunga con l'orologio e una col computer.
+  - Prossima: fase 3, Lobby 3D (14.14: costanti, stile, luci, misure, muri), con l'impronta da confrontare.
+- **14.14 fatta** (3 dicembre, non in un commit): da `public/lobby3d/lobby3d.js` escono, spostati così come sono
+  con un piccolo programma, `costanti.js` (misure delle sale, `ARCADE`, `BOARD`), `stile.js` (il CSS), `muri.js`
+  (`createWalls`: materiali, scatole, piani, urti, muri, porte, stanze, finiture delle pareti; il murale della sala
+  giochi si legge con `muri.arcadeFinish`), `luci.js` (`createLights`: luci per stanza e loro preparazione) e
+  `misure.js` (`createStats`: Debug → Misure). `lobby3d.js` da 230 a 214 KB (tetto abbassato a 217).
+  `tests/game-keys.test.mjs` prende `ARCADE` e `BOARD` da `costanti.js` invece di leggerli dal testo.
+  **Impronta identica** nell'anteprima (stessa firma del file salvato: 2.911 oggetti, 1.163.023 triangoli, 98 punti,
+  95 urti); luci giuste in 5 sale e misure che funzionano, nessun errore. Passate `release:check`, `format:check`,
+  `npm test` (58 file), `test:ui`. Prossima: 14.15 (bacheca, atrio, sala biliardo, sala tavoli).

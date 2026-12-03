@@ -9,7 +9,7 @@ import {initialCheckers,playCheckers,checkersSnapshot,checkersKey} from '../serv
 import {Chess} from 'chess.js';
 import {chessSnapshot,claimChessDraw} from '../server/games/board/chess-rules.js';
 import {chooseAction,tutorial} from '../server/games/board/table-ai.js';
-import {winningSeats,resultsFor,topFive} from '../leaderboard.js';
+import {winningSeats,resultsFor,topFive} from '../server/lobby/leaderboard.js';
 let seed=79;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 // Capture priority, exact sum, last-trick exception, side-effect-free rejection.
 const c=(suit,rank)=>({id:suit*10+rank-1,suit,rank});

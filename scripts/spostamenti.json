@@ -26,5 +26,17 @@
   { "da": "golf-server.js", "a": "server/games/golf-server.js" },
   { "da": "moto-trial-server.js", "a": "server/games/moto-trial-server.js" },
   { "da": "zona-server.js", "a": "server/games/zona-server.js" },
-  { "da": "zona-bots.js", "a": "server/games/zona-bots.js" }
+  { "da": "zona-bots.js", "a": "server/games/zona-bots.js" },
+  { "da": "worker-shared.js", "a": "server/core/worker-shared.js" },
+  { "da": "socket-limits.js", "a": "server/core/socket-limits.js" },
+  { "da": "backup.js", "a": "server/core/backup.js" },
+  { "da": "telegram-bot.js", "a": "server/core/telegram-bot.js" },
+  { "da": "lobby-hub.js", "a": "server/lobby/lobby-hub.js" },
+  { "da": "leaderboard.js", "a": "server/lobby/leaderboard.js" },
+  { "da": "turn-notices.js", "a": "server/lobby/turn-notices.js" },
+  { "da": "club-wallet.js", "a": "server/club/club-wallet.js" },
+  { "da": "club-stools.js", "a": "server/club/club-stools.js" },
+  { "da": "club-machines.js", "a": "server/club/club-machines.js" },
+  { "da": "club-pinball.js", "a": "server/club/club-pinball.js" },
+  { "da": "balilla-hub.js", "a": "server/club/balilla-hub.js" }
 ]

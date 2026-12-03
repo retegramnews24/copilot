@@ -1,7 +1,7 @@
 import {COURSE_VERSION, makeCourse, ground} from '../../public/moto-trial/physics.js';
 
 import {CAMPAIGN_LENGTH} from '../../public/moto-trial/courses.js';
-import { userOf, lobbyHub, internalHeaders, json } from '../../worker-shared.js';
+import { userOf, lobbyHub, internalHeaders, json } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
 
 const boundsFor = course => {

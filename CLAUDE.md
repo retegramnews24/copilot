@@ -83,9 +83,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | --- | --- | --- |
 | Stato dei lavori e decisioni | `docs/stato.md` | |
 | Accesso e sessioni | `docs/accesso.md` | `auth.js` |
-| Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `lobby-hub.js` |
+| Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `server/lobby/lobby-hub.js` |
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
-| Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `balilla-hub.js` |
+| Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |
 | Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
 | Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |
 | F1 on paper! | `docs/f1-on-paper.md` | `public/gara/`, `server/games/f1-server.js`, `public/f1-link.js` |
@@ -98,12 +98,12 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |
 | Birzebugia, la gatta del club | `docs/gatto.md` | `blender/birzebugia_blocchi.blend`, `public/lobby3d/gatto*.js` |
 | Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
-| Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `club-wallet.js` |
+| Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `server/club/club-wallet.js` |
 | Cinema | `docs/cinema.md` | `public/cinema/`, `server/cinema/` |
 | Radio | `docs/radio.md` | `public/radio.js`, `server/radio/` |
 | Lavagna | | `public/blackboard/`, `server/blackboard/` |
-| Avvisi «tocca a te» | `docs/avvisi-turni.md` | `turn-notices.js` |
-| Backup ed errori | `docs/backup-ed-errori.md` | `backup.js`, `scripts/backup.mjs` |
+| Avvisi «tocca a te» | `docs/avvisi-turni.md` | `server/lobby/turn-notices.js` |
+| Backup ed errori | `docs/backup-ed-errori.md` | `server/core/backup.js`, `scripts/backup.mjs` |
 | Ambiente di prova | `docs/ambiente-di-prova.md` | |
 | Controlli a mano prima di un rilascio | `docs/controlli-prima-del-rilascio.md` | |
 | Analisi area per area (1-11) | `docs/analisi-fable.md` | |

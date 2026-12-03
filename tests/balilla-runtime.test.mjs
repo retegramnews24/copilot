@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { rows } from '../public/lobby3d/balilla-rules.js';
-import { PAUSE, TAKEOVER, SEAT_GRACE } from '../balilla-hub.js';
+import { PAUSE, TAKEOVER, SEAT_GRACE } from '../server/club/balilla-hub.js';
 
 const bundle = resolve(process.argv[2] || '.test-bundle/worker.js');
 const directory = await mkdtemp(join(tmpdir(), 'binottoland-balilla-')),

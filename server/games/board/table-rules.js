@@ -11,8 +11,8 @@ import { initialConnect4, playConnect4 } from './connect4.js';
 import { initialCheckers, playCheckers, checkersSnapshot, checkersKey } from './checkers.js';
 import { tutorial } from './table-ai.js';
 import { limits, createSeries, activeTable } from './match-series.js';
-import { TURN_LIMIT, isLongTurn, LONG_LIMIT } from '../../../turn-notices.js';
-import { id, name } from '../../../worker-shared.js';
+import { TURN_LIMIT, isLongTurn, LONG_LIMIT } from '../../lobby/turn-notices.js';
+import { id, name } from '../../core/worker-shared.js';
 import { MSG } from '../../../public/messages.js';
 
 // What a viewer may see of a table (own hand only); limit is the time to move, for the clock deadline.

@@ -1,7 +1,7 @@
 // Calcio balilla al tavolo del bar: la pallina esce dal buco quando la chiede chiunque sia seduto (Spazio da PC, tocco al
 // centro da telefono), anche dopo un gol; da soli i punti non contano; il punteggio non si azzera a metà.
 import assert from 'node:assert/strict';
-import { BalillaHub } from '../balilla-hub.js';
+import { BalillaHub } from '../server/club/balilla-hub.js';
 import { L } from '../public/lobby3d/balilla-rules.js';
 
 const hub = new BalillaHub();

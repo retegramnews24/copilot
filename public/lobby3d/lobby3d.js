@@ -39,62 +39,13 @@ import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from './coin-slot.js?v=bfa041cf8b';
 import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=663a859e8b';
+import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOOR, DOOR_H, R, ARCADE, BOARD } from './costanti.js?v=9eac5b01a5';
+import { CSS } from './stile.js?v=f5efaac727';
+import { createWalls } from './muri.js?v=48463ab617';
+import { createLights } from './luci.js?v=f201f0009a';
+import { createStats } from './misure.js?v=216550c266';
 
-const H = 3.4; // altezza delle stanze
-// sala cinema più lunga e più alta delle altre: parete dello schermo a z 20,55, tetto a 5,5 m. Si entra in piano
-// dalla Lobby e le file scendono verso lo schermo: la prima fila e il fondo sala sono 60 cm più in basso
-// (CINEMA_DROP). Schermo 7 × 3,94 m con il bordo basso a 1,3 m dal pavimento davanti, sopra le poltrone
-const CINEMA_H = 5.5, CINEMA_END = 20.55, CINEMA_DROP = 0.6;
-const SCREEN_W = 7, SCREEN_H = 3.9375, SCREEN_Y = -CINEMA_DROP + 1.3 + SCREEN_H / 2;
-const DOOR = 1.3, DOOR_H = 2.5; // mezza larghezza e altezza delle porte
-const R = 0.3; // ingombro del personaggio
-// cabinati della sala arcade: chiave del gioco nel catalogo (games-catalog.js), nome, colore
-const ARCADE = [
-  ['pong', 'Pong', '#5bc0be'],
-  ['moto-trial', 'Moto Trial', '#e07b39'],
-  ['acquedotto', 'Acquedotto!', '#2f8fd8'],
-  ['lunar-lander-3d', 'Lunar Lander 3D', '#9aa7ff'],
-  ['number-connect', 'Number Connect', '#f0a202'],
-  ['f1-on-paper', 'F1 on paper!', '#1fae5f'],
-  ['golf-with-your-gay-friends', 'Golf', '#4caf50'],
-  ['giulio-simulator', 'Giulio Simulator', '#3a7bd5'],
-  ['binotto-simulator', 'Binotto Simulator', '#ffd236'],
-];
 
-const BOARD = [
-  ['checkmate','Checkmate!'], ['dama-italiana','Dama italiana'], ['forza-4','Forza 4'],
-  ['uno','UNO'], ['scarabeo','Scarabeo'], ['scopa','Scopa'],
-  ['battaglia-navale','Battaglia navale'], ['briscola','Briscola'], ['briscola-in-cinque','Briscola in cinque']
-];
-
-const CSS = `
-.l3d{position:fixed;inset:0;z-index:60;background:#0b0810;color:#fff;font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
-.l3d[hidden]{display:none}
-.l3d-gl,.l3d-gl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.l3d-top{position:absolute;left:calc(var(--ui-safe-left,0px) + 10px);right:calc(var(--ui-safe-right,0px) + 10px);top:calc(var(--ui-safe-top,0px) + 10px);display:flex;gap:8px;align-items:center;pointer-events:none}
-.l3d-top>*{pointer-events:auto;flex:none;width:auto;margin:0}
-@media (max-width:520px){.l3d-top{gap:5px}.l3d-top>*{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.3vw,14px)!important;padding:7px 9px!important}.l3d-where{padding:6px 8px!important}}
-.l3d button{width:auto;max-width:90vw;font:inherit;color:#fff;background:rgba(18,14,28,.72);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:9px 13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
-/* telefono: tutti i tasti uguali, gialli trasparenti al 50% e a pillola o tondi, il più piccoli possibile; al tocco
-   diventano gialli pieni. Niente sfocatura dietro (con la scena che cambia andrebbe rifatta a ogni fotogramma) */
-.l3d-touch button{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,200,40,.5);border:1px solid rgba(255,200,40,.75);color:#2a1600;font-weight:600;text-shadow:0 0 2px rgba(255,230,150,.8);border-radius:999px;min-width:38px;min-height:38px;width:auto;margin:0;padding:0 12px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
-.l3d-touch button[hidden]{display:none}
-.l3d-touch button:active,.l3d-touch button.on{background:rgba(255,200,40,.95)!important;color:#2a1600!important;text-shadow:none}
-.l3d-dock{position:absolute;left:calc(var(--ui-safe-left,0px) + 12px);bottom:calc(var(--ui-safe-bottom,0px) + 158px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:70vw;pointer-events:none;z-index:2}
-.l3d-dock>*{pointer-events:auto}
-.l3d-where{margin-left:auto;padding:7px 12px;border-radius:999px;background:rgba(18,14,28,.6);font-weight:600;font-size:14px}
-.l3d-act{position:absolute;left:50%;bottom:calc(var(--ui-safe-bottom,0px) + 34px);transform:translateX(-50%);width:auto!important;max-width:90vw;margin:0;font-weight:700!important;font-size:17px!important;padding:13px 24px!important;background:linear-gradient(180deg,#ffcf4a,#f29d1c)!important;color:#2a1600!important;border:0!important;box-shadow:0 6px 24px rgba(255,180,40,.45);white-space:nowrap}
-/* telefono: il tasto d'azione sta nella colonna in basso a sinistra, sopra il joystick (con volumi e sgabello),
-   come gli altri tasti; in alto restano solo le informazioni */
-.l3d-touch .l3d-act{position:static;order:4;transform:none;max-width:60vw;font-size:14px!important;font-weight:600!important;padding:0 14px!important;min-height:38px;background:rgba(255,200,40,.5)!important;color:#2a1600!important;border:1px solid rgba(255,200,40,.75)!important;box-shadow:none;white-space:normal;text-align:left}
-.l3d-act[hidden]{display:none}
-.l3d-stick{position:absolute;left:calc(var(--ui-safe-left,0px) + 26px);bottom:calc(var(--ui-safe-bottom,0px) + 26px);width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);pointer-events:none}
-.l3d-stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.6)}
-.l3d-stick[hidden]{display:none}
-.l3d-stick.l3d-look{left:auto;right:calc(var(--ui-safe-right,0px) + 26px)}
-.l3d-load[hidden]{display:none}
-.l3d-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#cfc6e6;pointer-events:none}
-`;
 
 // ---------- il mondo ----------
 // Per lo spegnimento vero (destroy, Zona operativa): mentre la 3D si costruisce, ogni ascoltatore messo su window o
@@ -160,139 +111,9 @@ function buildLobby3D(app, life) {
   const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 80);
 
   const colliders = [], spots = [], wallMeshes = [], anim = [];
-  const std = (c, r = 0.7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  const glow = (c, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
-  // come box, ma con gli spigoli arrotondati (raggio r)
-  const rbox = (sx, sy, sz, r, m, x, y, z, parent = scene) => { const o = new THREE.Mesh(roundBoxGeometry(sx, sy, sz, r), m); o.position.set(x, y, z); parent.add(o); return o; };
-  const box = (sx, sy, sz, m, x, y, z, parent = scene) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(x, y, z); parent.add(o); return o; };
-  // Cornici dei quadri fatte in Blender (blender/cornici.blend → models/cornici.glb, stile «Circolo»): cassetta dorata,
-  // ottone sottile e neon, ognuna alla misura del suo quadro. Si caricano una volta; finché non arrivano resta la
-  // cornice semplice (standIn), poi la si sostituisce.
-  const frameKit = new Promise((done) => new GLTFLoader().load(new URL('models/cornici.glb', import.meta.url).href, (g) => done(g.scene), undefined, () => done(null)));
-  // name: cornice_panorama, _dorata, _ottone, _neon; x, y, z: centro della cornice semplice, spessa depth; angle: dove guarda
-  const frameFor = (name, standIn, x, y, z, angle, depth) => frameKit.then((kit) => {
-    const src = kit?.getObjectByName(name);
-    if (!src) return;
-    const f = src.clone();
-    f.position.set(x - (depth / 2) * Math.sin(angle), y, z - (depth / 2) * Math.cos(angle));
-    f.rotation.y = angle;
-    f.traverse((o) => { if (o.isMesh && o.material.name === 'cf_neon') o.material = glow('#ff4fd8', 1.6); });
-    scene.add(f);
-    scene.remove(standIn);
-  });
-  const solid = (x0, x1, z0, z1) => colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
-  const plane = (w, h, m, x, y, z, ry = 0, rx = 0) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); scene.add(o); return o; };
-  // muro lungo x (nord/sud) o lungo z (est/ovest), con la collisione
-  // i fianchi del muro (dove finisce, alle porte) di colore unito: col murale schiacciato in 30 cm facevano i puntini
-  const wallSide = std('#15111f', 0.9);
-  const wallX = (x0, x1, z, m, t = 0.3) => { const o = box(x1 - x0, H, t, [wallSide, wallSide, m, m, m, m], (x0 + x1) / 2, H / 2, z); wallMeshes.push(o); solid(x0, x1, z - t / 2, z + t / 2); };
-  const wallZ = (z0, z1, x, m, t = 0.3) => { const o = box(t, H, z1 - z0, m, x, H / 2, (z0 + z1) / 2); wallMeshes.push(o); solid(x - t / 2, x + t / 2, z0, z1); };
-  // parete tra due stanze con la porta in mezzo: due facce, una per stanza
-  const doorWall = (x, mA, mB) => {
-    for (const [m, off] of [[mA, -0.08], [mB, 0.08]]) {
-      for (const [z0, z1] of [[-6, -DOOR], [DOOR, 6]]) { const o = box(0.16, H, z1 - z0, m, x + off, H / 2, (z0 + z1) / 2); wallMeshes.push(o); }
-      wallMeshes.push(box(0.16, H - DOOR_H, DOOR * 2, m, x + off, DOOR_H + (H - DOOR_H) / 2, 0));
-    }
-    solid(x - 0.16, x + 0.16, -6, -DOOR); solid(x - 0.16, x + 0.16, DOOR, 6);
-    const frame = std('#3b2416', 0.5);
-    // stipiti e architrave arrotondati, con il filo d'ottone all'interno
-    for (const z of [-DOOR, DOOR]) { rbox(0.42, DOOR_H, 0.09, 0.022, frame, x, DOOR_H / 2, z); box(0.43, DOOR_H - 0.04, 0.012, std('#b8925a', 0.35, 0.7), x, DOOR_H / 2 - 0.02, z - Math.sign(z) * 0.047); }
-    rbox(0.44, 0.12, DOOR * 2 + 0.1, 0.022, frame, x, DOOR_H + 0.02, 0);
-  };
-  let arcadeFinish = null; // murale della sala giochi: serve anche alla porta segreta
-  const room = (x0, x1, floorTex, rep, wallM, ceilC) => {
-    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(rep[0], rep[1]);
-    const f = plane(x1 - x0, 12, new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.45, metalness: 0.05 }), (x0 + x1) / 2, 0, 0, 0, -Math.PI / 2);
-    f.receiveShadow = true;
-    plane(x1 - x0, 12, std(ceilC, 1), (x0 + x1) / 2, H, 0, 0, Math.PI / 2);
-    const finish = new THREE.MeshStandardMaterial({ map: wallFinish(x0 === -7 ? 'atrium' : x0 > 0 ? 'pool' : 'arcade'), roughness: 0.84 });
-    if(x0===-7){
-      wallX(x0,-DOOR,-6.15,finish);wallX(DOOR,x1,-6.15,finish);
-      // architrave della porta della sala tavoli: anche lui ferma la telecamera
-      wallMeshes.push(box(2*DOOR,H-DOOR_H,.3,wallM,0,(H+DOOR_H)/2,-6.15));
-    }else if(x0===-19){
-      // sala giochi: la porta blindata della Zona operativa (corridor.js) accanto al quadro «INSERT COIN»
-      // i pezzi di muro finiscono 2 cm prima del vano: il fianco resta dietro lo stipite (prima coincidevano e
-      // facevano i puntini sugli stipiti della Zona e del Lunapark)
-      const J=.02;
-      wallX(x0,ZONE.x-ZONE.door-J,-6.15,finish);wallX(ZONE.x+ZONE.door+J,LUNA.x-LUNA.door-J,-6.15,finish);wallX(LUNA.x+LUNA.door+J,x1,-6.15,finish);
-      wallMeshes.push(box(2*ZONE.door,H-ZONE.doorH,.3,wallM,ZONE.x,(H+ZONE.doorH)/2,-6.15));
-      // e a destra la porta del Lunapark (lunapark-door.js)
-      wallMeshes.push(box(2*LUNA.door,H-LUNA.doorH,.3,finish,LUNA.x,(H+LUNA.doorH)/2,-6.15));
-    }else wallX(x0, x1, -6.15, finish);
-    if(x0===-7){
-      // porte della sala tavoli (nord) e del cinema (sud): stipiti e architrave arrotondati che attraversano il muro
-      const jamb = std('#3b2416', 0.5);
-      for (const [hw, zz] of [[DOOR, -6.15], [1.65, 6.15]]) {
-        for (const sx of [-1, 1]) rbox(0.1, DOOR_H, 0.38, 0.02, jamb, sx * (hw + 0.03), DOOR_H / 2, zz);
-        rbox(hw * 2 + 0.16, 0.1, 0.38, 0.02, jamb, 0, DOOR_H + 0.03, zz);
-      }
-    }
-    if(x0===-7){wallX(-7,-1.65,6.15,finish);wallX(1.65,7,6.15,finish);wallMeshes.push(box(3.3,H-DOOR_H,.3,wallM,0,(H+DOOR_H)/2,6.15))}
-    else if(x0===-19){
-      // sala giochi, parete sud: dopo il muretto di Binotto Simulator la porta segreta della sala sicurezza
-      // (security-room.js); i due pezzi e la porta hanno il murale continuo, così da fuori non si vede niente
-      arcadeFinish=finish;
-      for(const [a,b] of [[x0,SEC.x-SEC.door],[SEC.x+SEC.door,x1]]){wallX(a,b,6.15,finish);wallUV(wallMeshes.at(-1).geometry,(a+b)/2,x0,x1)}
-    }
-    else wallX(x0,x1,6.15,finish);
-    // zoccolo, boiserie, battisedia e cornice sotto il soffitto: trimWall più sotto, per tutte le stanze
-  };
-
-  // ---------- rifiniture delle pareti: stile «Circolo italiano anni '60» (docs/finiture-lobby.md) ----------
-  // Lungo ogni parete, saltando le porte: zoccoletto, parte bassa (boiserie di noce, velluto nel cinema, una riga di
-  // neon nella sala giochi), battisedia e cornice sotto il soffitto. I pezzi con lo stesso materiale si uniscono alla
-  // fine in un solo oggetto (mergeTrim): poche cose da disegnare anche sul telefono.
-  const trimGeo = new Map(), trimMeshes = new Map(), boiserie = [];
-  // pannello di boiserie, rastrelliera delle stecche e applique (blender/arredi_lobby.blend → models/finiture.glb)
-  const finishKit = new Promise((done) => new GLTFLoader().load(new URL('models/finiture.glb', import.meta.url).href, (g) => done(g.scene), undefined, () => done(null)));
-  // un pezzo di finishKit appoggiato a una parete: x, y, z sul muro, angle dove guarda; standIn sparisce quando arriva
-  const finishPiece = (name, x, y, z, angle, standIn = []) => finishKit.then((kit) => {
-    const src = kit?.getObjectByName(name);
-    if (!src) return;
-    const o = src.clone();
-    o.position.set(x, y, z);
-    o.rotation.y = angle;
-    o.traverse((m) => { if (m.isMesh && m.material.name === 'ap_vetro') m.material = glow('#ffd2a0', 1.28); });
-    scene.add(o);
-    for (const s of standIn) s.parent?.remove(s);
-  });
-  const trimPiece = (m, sx, sy, sz, x, y, z) => {
-    const g = new THREE.BoxGeometry(sx, sy, sz);
-    g.translate(x, y, z);
-    if (!trimGeo.has(m)) trimGeo.set(m, []);
-    trimGeo.get(m).push(g);
-  };
-  // axis 'x': parete lungo x, con la faccia verso la stanza a z = face; 'z': parete lungo z, faccia a x = face.
-  // n: verso la stanza (+1 o -1). gaps: porte, come [centro, mezza larghezza].
-  const trimWall = (T, axis, a, b, face, n, gaps = []) => {
-    let cuts = [[a, b]];
-    for (const [c, w] of gaps)
-      cuts = cuts.flatMap(([s, e]) => (c + w <= s || c - w >= e ? [[s, e]] : [[s, c - w], [c + w, e]].filter(([p, q]) => q - p > 0.05)));
-    // T.base: dove parte la parete (nel cinema il pavimento davanti è più in basso della Lobby)
-    const base = T.base ?? 0;
-    const put = (m, len, h, depth, y, at, out) =>
-      axis === 'x'
-        ? trimPiece(m, len, h, depth, at, y + base, face + n * out)
-        : trimPiece(m, depth, h, len, face + n * out, y + base, at);
-    for (const [s, e] of cuts) {
-      const len = e - s, mid = (s + e) / 2, low = (T.railH - 0.14) / 2 + 0.14;
-      put(T.skirt, len, 0.14, 0.035, 0.07, mid, 0.0175);
-      put(T.crown, len, 0.1, 0.07, (T.top ?? H) - base - 0.05, mid, 0.035);
-      if (T.neon) { put(T.neon, len, 0.035, 0.02, T.railH, mid, 0.01); continue; }
-      put(T.lower, len, T.railH - 0.14, 0.02, low, mid, 0.01);
-      put(T.rail, len, 0.05, 0.045, T.railH, mid, 0.0225);
-      // montanti della boiserie: un riquadro ogni 0,9 m circa
-      const panels = Math.max(1, Math.round(len / 0.9));
-      for (let k = 0; k <= panels; k++) put(T.lower, 0.045, T.railH - 0.2, 0.03, low, s + (len * k) / panels, 0.02);
-      // pannelli di Blender (boiserie_pannello) al posto di questi, quando arrivano: uno per riquadro
-      if (T.wood)
-        for (let k = 0; k < panels; k++)
-          boiserie.push({ axis, face, n, at: s + (len * (k + 0.5)) / panels, w: len / panels, h: T.railH - 0.14, color: T.wood, flat: T.lower });
-      // lucine di cortesia nello zoccolo (cinema)
-      if (T.lights) for (let p = s + 0.6; p < e - 0.3; p += 1.2) put(T.lights, 0.06, 0.03, 0.012, 0.1, p, 0.04);
-    }
-  };
+  // attrezzi per costruire, stanze e finiture delle pareti (muri.js)
+  const muri = createWalls({ scene, colliders, wallMeshes });
+  const { std, glow, rbox, box, frameFor, solid, plane, wallSide, wallX, wallZ, doorWall, room, trimGeo, trimMeshes, boiserie, finishKit, finishPiece, trimPiece, trimWall } = muri;
 
   // --- luci di base
   scene.add(new THREE.HemisphereLight('#fff4e6', '#1a1020', 0.55));
@@ -2108,7 +1929,7 @@ function buildLobby3D(app, life) {
   // ========== SALA SICUREZZA: porta segreta nella parete sud della sala giochi (security-room.js) ==========
   // Il tasto fuori lo vede solo l'admin (app.me().security, dal server); aperta la vedono tutti e si entra. Da dentro
   // chiunque la chiude o la riapre (sd nella posa).
-  const secRoom=buildSecurityRoom({scene,box,solid,colliders,wallMeshes,H,finish:arcadeFinish,wallSide,trim:TRIM.arcade});
+  const secRoom=buildSecurityRoom({scene,box,solid,colliders,wallMeshes,H,finish:muri.arcadeFinish,wallSide,trim:TRIM.arcade});
   const isAdmin=()=>app.me?.()?.security===true;
   let secServer=null; // l'ultimo stato della porta segreta arrivato dal server
   spots.push({x:SEC.x,z:SEC.wall-.35,hx:SEC.door,hz:.05,pad:.6,label:'Porta segreta',secretDoor:'fuori',adminOnly:true,act:()=>{}});
@@ -3202,59 +3023,13 @@ tableFootball.open(s.team,s.pair);return}
   // addormentata da Telegram ma qualcuno tocca o preme un tasto: chiaramente la mini app è davanti, si riparte
   const rouse = () => { if (asleep && !document.hidden) { asleep = false; wake(); app.awake?.(); } };
   for (const type of ['pointerdown', 'keydown']) addEventListener(type, rouse, true);
-  // Misure (Debug → Misure della Lobby 3D): fotogrammi al secondo, comandi di disegno, triangoli, texture
-  let statsBox=null,statsFrames=0,statsAt=0;
-  try{if(localStorage.getItem('binottoland-3d-stats')==='1')setStats(true)}catch{}
-  function setStats(on){
-    if(on&&!statsBox){statsBox=document.createElement('div');statsBox.style.cssText='position:absolute;left:calc(var(--ui-safe-left,0px) + 8px);bottom:calc(var(--ui-safe-bottom,0px) + 160px);z-index:5;padding:5px 8px;border-radius:8px;background:rgba(0,0,0,.6);font:11px/1.35 ui-monospace,monospace;color:#bff5c8;white-space:pre;pointer-events:none';el.append(statsBox);statsFrames=0;statsAt=performance.now()}
-    else if(!on&&statsBox){statsBox.remove();statsBox=null}
-  }
-  function countStats(now){
-    if(!statsBox)return;statsFrames++;
-    if(now-statsAt<1000)return;
-    const i=renderer.info,fps=Math.round(statsFrames*1000/(now-statsAt));statsFrames=0;statsAt=now;
-    statsBox.textContent=`${fps} fps · max ${Math.round(1000/(frameGap||16.7))}${slowPhone?' (telefono lento)':''}\ndisegni ${i.render.calls} · triangoli ${Math.round(i.render.triangles/1000)}k\ntexture ${i.memory.textures} · geometrie ${i.memory.geometries} · programmi ${i.programs?.length??'?'}\nluci accese ${roomLights.filter(r=>r.light.visible).length} · ${litRoom||'-'}`;
-  }
+  // Misure (Debug → Misure della Lobby 3D, misure.js)
+  const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
   // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
   const place = (x, z, yaw = cam.yaw, pitch = cam.pitch) => { pos.x = x; pos.z = z; cam.yaw = yaw; cam.pitch = pitch; collide(pos); };
-  // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
-  // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
-  // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.
-  const roomOf = (x, z) => (inZone(x, z) ? 'Zona operativa' : inLuna(x, z) ? 'Lunapark' : inSecurity(x, z) ? 'Sala sicurezza' : z > 6.15 ? 'Sala cinema' : z < -6.15 ? 'Sala tavoli' : x > 7 ? 'Sala biliardo' : x < -7 ? 'Sala giochi' : 'Lobby');
-  const roomLights = [];
-  const mainLight = new Map();
-  let litRoom = '';
-  // l'elenco si rifà quando arrivano i modelli: le luci dei flipper nascono dopo e prima restavano accese ovunque
-  function collectLights() {
-    roomLights.length = 0; mainLight.clear();
-    const at = new THREE.Vector3();
-    scene.traverse((o) => { if (o.isLight && !o.isHemisphereLight) { o.getWorldPosition(at); roomLights.push({ light: o, room: roomOf(at.x, at.z) }); } });
-    for (const r of roomLights) if (r.room !== 'Lobby' && !r.light.isSpotLight && r.light.intensity > 0 && (!mainLight.has(r.room) || r.light.intensity > mainLight.get(r.room).intensity)) mainLight.set(r.room, r.light);
-    const keep = litRoom; litRoom = ''; if (keep) lightRoom(keep);
-  }
-  collectLights();
-  function lightRoom(where) {
-    if (where === litRoom) return;
-    litRoom = where;
-    for (const { light, room } of roomLights) light.visible = room === where || room === 'Lobby' || (where === 'Lobby' && mainLight.get(room) === light);
-  }
-  let lightsReady = false;
-  async function prepareLights() {
-    if (destroyed) return;
-    collectLights();
-    if (lightsReady || !renderer.compileAsync) return;
-    lightsReady = true;
-    const keep = litRoom;
-    for (const room of ['Lobby', 'Sala biliardo', 'Sala giochi', 'Sala tavoli', 'Sala cinema', 'Zona operativa', 'Lunapark', 'Sala sicurezza']) {
-      if (destroyed) return;
-      if (room === keep) continue;
-      // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente
-      lightRoom(room);
-      const done = renderer.compileAsync(scene, camera);
-      lightRoom(keep);
-      try { await done; } catch (e) { /* si compila al primo passaggio */ }
-    }
-  }
+  // luci per stanza (luci.js)
+  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed });
+  const { roomOf, collectLights, lightRoom, prepareLights } = luci;
   // per lo splash: quanto è caricato, da 0 a 1. Modelli e texture, poi le luci di tutte le sale preparate, poi il
   // film del cinema se ce n'è uno in proiezione (la radio no: il browser la fa suonare solo dopo il primo tocco)
   function loadingState() {

@@ -10,7 +10,7 @@ import {
   PINBALL_TOP,
   PINBALL_RATE,
   PINBALL_GAME_MAX
-} from '../club-pinball.js';
+} from '../server/club/club-pinball.js';
 
 const store = new Map();
 const ctx = {

@@ -6,7 +6,7 @@
 // race never stops. The clients replay the move list, so every phone shows the same race.
 import * as R from '../../public/gara/rules.js';
 import { distField, AiDriver } from '../../public/gara/ai.js';
-import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from '../../worker-shared.js';
+import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
 import { INSERT_COIN } from '../../public/coin-games.js';
 

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BalillaHub, TAKEOVER } from '../balilla-hub.js';
+import { BalillaHub, TAKEOVER } from '../server/club/balilla-hub.js';
 import { L, W, R, rows, control, newField, simulate, cornerHeight } from '../public/lobby3d/balilla-rules.js';
-import { readWallet, useWallet, walletKey } from '../club-wallet.js';
+import { readWallet, useWallet, walletKey } from '../server/club/club-wallet.js';
 
 test('Le quattro rampe fanno uscire una pallina ferma', () => {
   for (const x of [-1, 1])

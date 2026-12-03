@@ -10,8 +10,8 @@ import {
   sessionUser
 } from './auth.js';
 import { radioNowPlaying } from './server/radio/radio-metadata.js';
-import { json, noticeHub, internalHeaders, INTERNAL_HEADER, lobbyHub } from './worker-shared.js';
-import { setupTelegram, telegramWebhook } from './telegram-bot.js';
+import { json, noticeHub, internalHeaders, INTERNAL_HEADER, lobbyHub } from './server/core/worker-shared.js';
+import { setupTelegram, telegramWebhook } from './server/core/telegram-bot.js';
 import { cinemaHub, groupCinema } from './server/cinema/cinema-routes.js';
 import { seatLimit, longLimitText } from './server/games/board/table-rules.js';
 import { MSG } from './public/messages.js';
