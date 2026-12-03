@@ -2617,7 +2617,7 @@ Due programmi fuori dal repo importano i file veri (`club-wallet.js`, `public/sl
 - **D1, precaricamento per chi usa la Lobby classica:** resta **com'è** (tutti precaricano anche la Lobby 3D). La 15.1 non si fa.
 - **D3, pagine di prova dell'anteprima:** **in git**, in una cartella fuori da `public/` che solo l'anteprima serve.
 - **D4, come portare su `main`:** **l'albero intero di staging** in un colpo, poi il rilascio.
-- **D2, vecchie spedizioni di Labyrinth nel backup:** da chiedere solo se il controllo 15.2 ne trova (A: cancellarle una volta dallo spazio della Lobby; B: lasciarle, possono comparire in Archivio).
+- **D2 e 15.2, vecchie spedizioni di Labyrinth:** il proprietario ha scelto di **rilasciare senza guardare il backup**. Se in Archivio compaiono righe «Partita N · Checkmate!» che non si aprono, si tolgono dopo con una correzione piccola.
 - **Radio del bancone** (richiesta aggiunta dal proprietario insieme all'Area 15): nella Lobby 3D allontanandosi dalle casse non si sentiva. Ora è **una sola per Lobby e Lunapark**, si sente **uguale dappertutto** nelle sale e nel parco, **tranne al cinema**, con **un volume solo** (`docs/radio.md`).
 
-**Stato (3 dicembre):** fatte 15.3, 15.4, 15.5, 15.7 e la radio (diario in `docs/pulizia-codice.md`). Non fatta per scelta la 15.1. Da fare la 15.2 prima del rilascio; 15.6, 15.8 e 15.9 dopo.
+**Stato (3 dicembre):** fatte 15.3, 15.4, 15.5, 15.7 e la radio (diario in `docs/pulizia-codice.md`). Non fatte per scelta la 15.1 e la 15.2. Provato in due dal proprietario su staging e portato su `main` nella 1.0.88. Restano 15.6, 15.8 e 15.9.

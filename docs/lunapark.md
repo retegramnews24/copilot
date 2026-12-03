@@ -370,8 +370,8 @@ autoscontri urto −13,4, scintille −12,4, crepitio −10,5, campanello −17,
 della Lobby 3D (la stazione scelta al bancone), diretta, senza distanza. Dal 3 dicembre è **uguale in Lobby e nel
 parco, con un volume solo** (`docs/radio.md`): il cursore 📻 in basso a destra nel parco (`index.html` `#radio-vol`,
 messaggio `lunapark-radio-volume`) muove lo stesso volume del cursore della Lobby (`club-radio-volume`, all'inizio
-0,5, o quello che si era scelto nel parco). La fa suonare l'app (`app.js` `clubAudio`, `radio.js`). Da provare
-nell'app di prova (nell'anteprima non c'è il server che dice la stazione).
+0,5, o quello che si era scelto nel parco). La fa suonare l'app (`app.js` `clubAudio`, `radio.js`). Provata dal
+proprietario nell'app di prova il 3 dicembre: funziona.
 
 - **Volume per suono** nella tabella `SUONI` (`volume`, in dB, 0 se non c'è): alza o abbassa quel suono rispetto a
   com'è fatto nel suo file. Il motore lo applica a ogni fotogramma (suoni sempre accesi) o alla nascita (suoni brevi).

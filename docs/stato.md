@@ -7,7 +7,11 @@ Aggiornato il 3 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.87**: Birzebugia, resto dell'analisi di Fable: si gira a passi (azione nuova `gira`), rispetta chi è
+- `main`: **1.0.88**: **pulizia e ordine del codice** (Area 14 di Fable: server in `server/`, Lobby 3D, `app.js`,
+  scena di F1 e Simulator divisi in file piccoli, codice morto tolto, moduli precaricati all'avvio), correzioni della
+  verifica di Fable (Area 15) e **radio del bancone uguale dappertutto** in Lobby 3D e Lunapark, con un volume solo
+  (`docs/radio.md`). Provata in due dal proprietario su staging. Portata con l'albero intero di staging.
+- 1.0.87: Birzebugia, resto dell'analisi di Fable: si gira a passi (azione nuova `gira`), rispetta chi è
   seduto e gira attorno a chi è in piedi, mai sui flipper, apre la tenda del cinema, cammina più piano, salti giusti,
   fusa solo quando le piace, modello più leggero (1,18 MB). Provata in due dal proprietario su staging.
 - 1.0.86: Birzebugia corretta dall'analisi di Fable (`docs/gatto.md`): girata giusta per tutti, niente
@@ -47,17 +51,17 @@ Aggiornato il 3 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.87, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.88, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
 **Pulizia e ordine del codice (Area 14 di Fable)** (3 dicembre, su staging, commit da `2c7d128` a `ec263ca`, tutti su
 GitHub): tutte le tappe 14.1-14.29 fatte, diario completo in `docs/pulizia-codice.md`. Server in `server/`, worker,
 Lobby 3D, `app.js`, scena di F1 e Simulator divisi in file piccoli, codice morto tolto, precaricamento dei moduli.
-Guasto trovato dal proprietario e corretto (`ea0467b`): splash fermo al 99% con un film acceso al cinema. `main` è
-ancora alla 1.0.87 senza la pulizia.
+Guasto trovato dal proprietario e corretto (`ea0467b`): splash fermo al 99% con un film acceso al cinema. Su `main`
+nella 1.0.88.
 
-**Verifica di Fable (Area 15) e radio del bancone** (3 dicembre, su staging, **non in un commit**): analisi copiata in
+**Verifica di Fable (Area 15) e radio del bancone** (3 dicembre, su staging, commit `a34e10d`, su GitHub): analisi copiata in
 `docs/analisi-fable.md` («Area 15»): nessun guasto nuovo, dieci punti piccoli (V1-V10). Scelte del proprietario: il
 precaricamento **resta com'è** (15.1 non si fa); pagine di prova **in git** fuori da `public/`; su `main` si porta
 **l'albero intero di staging** in un colpo (piano in `docs/pulizia-codice.md`, «Staging e main»). Fatte: 15.3 (prova
@@ -65,12 +69,13 @@ nuova `tests/incollatura-pezzi.test.mjs`), 15.4 (piano di rilascio, `branch-diff
 della bacheca in `lobby3d.js`), 15.7 (cartella `anteprima/` con le due pagine di prova e il confronto dell'impronta).
 **Radio del bancone** (richiesta del proprietario): una sola per Lobby 3D e Lunapark, **uguale dappertutto tranne al
 cinema**, **un volume solo** (`docs/radio.md`). Impronta uguale, `npm test` (63 file), `release:check` e
-`format:check` passati; radio provata nell'anteprima senza suono vero (volume unico, spenta al cinema, piena nelle
-sale). **Da fare, in ordine:** commit e push su staging (con l'ok); prove su staging in due, compresa la radio (si
-sente in tutte le sale e nei corridoi? al cinema tace? nel parco è la stessa e il cursore 📻 muove lo stesso volume
-della Lobby? il volume di partenza 0,5 va bene nella Lobby?); 15.2 (cercare Labyrinth nell'ultimo backup di `main`:
-serve il file che il bot manda da Impostazioni → Backup); poi il rilascio unico su `main`. Dopo il rilascio: 15.6,
-15.8, 15.9. In `public/` restano, solo su questo computer, le vecchie copie di `_prova-lobby.html` e
+`format:check` passati. **Radio provata dal proprietario su staging: funziona.** **Prove in due della pulizia del
+codice fatte dal proprietario su staging (3 dicembre): funziona tutto.** Portato su `main` come **1.0.88**, con
+l'albero intero di staging e tutti gli 8 passi. **Labyrinth (15.2), scelta del proprietario:** rilasciato **senza**
+guardare il backup; se in Archivio compaiono righe «Partita N · Checkmate!» che non si aprono, sono vecchie
+spedizioni e si tolgono con una correzione piccola (`server/lobby/lobby-hub.js`). **Da fare:** i controlli a mano di
+`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario), con un'occhiata all'Archivio. Più
+avanti: 15.6, 15.8, 15.9. In `public/` restano, solo su questo computer, le vecchie copie di `_prova-lobby.html` e
 `_prova-app.html`: l'anteprima usa quelle di `anteprima/`, le vecchie si possono cancellare.
 
 **Birzebugia, resto dell'analisi di Fable** (3 dicembre, commit `c9ef612` su staging, **provato in due dal

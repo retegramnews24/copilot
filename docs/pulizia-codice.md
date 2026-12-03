@@ -473,8 +473,11 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
     solo su questo computer (fuori da git); ci sono ancora anche le vecchie copie delle due pagine, che l'anteprima
     non usa più: si possono cancellare a mano.
   - **Non fatta per scelta:** 15.1 (il precaricamento resta com'è per tutti).
-  - **Da fare:** 15.2 (cercare Labyrinth nell'ultimo backup di `main`: serve il file del backup, che il bot manda al
-    proprietario da Impostazioni → Backup); dopo il rilascio 15.6, 15.8 e 15.9.
+  - **15.2 non fatta per scelta del proprietario:** rilascio senza guardare il backup; se in Archivio compaiono vecchie
+    spedizioni di Labyrinth («Partita N · Checkmate!» che non si aprono) si tolgono dopo. Restano 15.6, 15.8 e 15.9.
   - Insieme, la **radio del bancone uguale dappertutto** (`docs/radio.md`).
   - **Impronta uguale**, l'app nell'anteprima apre la Lobby 3D senza errori. Passate `release:check`,
     `format:check`, `npm test` (63 file).
+- **Rilascio unico su `main`: 1.0.88** (3 dicembre). Commit `a34e10d` su staging, radio e prove in due fatte dal
+  proprietario su staging («funziona tutto»), poi l'albero intero di staging nella cartella di `main`, `npm ci`,
+  `npm run release`, tutti gli 8 passi. **La pulizia del codice è chiusa.**
