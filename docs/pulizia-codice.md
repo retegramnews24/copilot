@@ -318,4 +318,55 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   metà spessore e ingombro), salto, vista dagli occhi, aiuto con H, seduti sul divano e in piedi con Esc, nessun
   errore. Passate `release:check`, `format:check`, `npm test` (59 file), `test:ui`, `test:multiplayer-runtime`.
   **La fase 3 è finita.** Da guardare su staging: sezioni 1-4 dei controlli a mano, su telefono e computer (joystick,
-  pinch, mouse agganciato, Esc ovunque). Prossima: fase 4 (14.22: i ponti di `app.js`).
+  pinch, mouse agganciato, Esc ovunque). Prossima: fase 4 (14.22: i ponti di `app.js`). Le tappe 14.20-14.21 sono
+  nel commit `f0d82a3`.
+- **14.22 fatta** (3 dicembre, non in un commit). `scripts/stacca-pezzo.mjs` ora stacca anche pezzi del primo livello
+  di un file qualsiasi (`--sorgente public/app.js --primo-livello`). Staccati da `public/app.js`:
+  `portafoglio-app.js` (`createWallet`: saldo nella pagina Giochi, pagamento dei giochi a gettone, e i piccoli stati
+  della porta segreta e della gatta che stavano in mezzo; `portafoglioApp.walletState` in get/set), `zona-ponte.js`
+  (`createZoneBridge`: entrata e uscita dalla Zona) e `lunapark-ponte.js` (`createLunaparkBridge`: entrata e uscita dal
+  parco, pose, amici, orologio del server, pagamenti; `lunaparkPonte.lunaOpen`, `lunaPose` in get/set). **Non fatti**
+  `club-3d.js` e `orologio-server.js`: i pezzi di avvio della Lobby 3D sono sparsi in tre punti di `app.js` e unirli
+  vorrebbe spostare righe che girano all'avvio, cosa che può cambiare l'ordine; l'orologio del server lo usa solo il
+  parco ed è rimasto con lui. Prova nuova **`tests/lunapark-pagamenti.test.mjs`** (prima nessuna prova): pagato,
+  rifiutato dal server, senza gettoni, saldo in arrivo, risposta persa e riprovata con lo stesso numero, cibo in BTN,
+  messaggi da un'altra pagina ignorati. `app.js` da 77 a 69 KB (tetto 72). Passate `release:check`, `format:check`,
+  `npm test` (60 file), `test:ui`, `test:access`. L'app vera non si apre nell'anteprima (serve Telegram): **da
+  guardare su staging** Zona e Lunapark andata e ritorno, pagare una giostra e un gelato, la pagina Giochi senza
+  gettoni. Prossima: 14.23 (il resto di `app.js`).
+- **14.23 fatta** (3 dicembre, non in un commit): staccati da `public/app.js`, dal fondo verso l'alto,
+  `presenze.js` (`createPeopleList`: elenco delle persone e spettatori della Lobby classica; `sendPresence` resta in
+  `app.js` perché altri pezzi la ricevono all'avvio), `archivio.js` (`createArchive`: archivio e replay),
+  `creazione-tavoli.js` (`createTableCreation`: creare un tavolo, modi, serie), `tavolo-app.js` (`createTableView`:
+  aprire un tavolo, `render`, collegamento, uscire) e `lobby-classica.js` (`createClassicLobby`: Lobby classica,
+  «Adesso», profilo, posti). `createGame` lo usa solo `tests/ui-scopa.test.mjs` (`window.__qa`): lo strumento non lo
+  restituiva e l'ho aggiunto a mano. **Non fatto** `sessione.js`: `request`, `api`, `refreshSession` e
+  `startSession` stanno in punti lontani del file. `app.js` da 69 a 40 KB (dall'inizio: 77 KB), tolto dall'elenco
+  dei file grandi. Passate `release:check`, `format:check`, `npm test` (60 file), `test:ui` (Scopa, tutorial,
+  tavoli, classifiche, chat, Moto Trial, Golf, Cinema, Arcade), `test:access`, `test:simulator`. **Da guardare su
+  staging:** sezioni 5 e 6 dei controlli a mano (Lobby classica, tavoli, archivio). Prossima: 14.24 (scena di F1).
+- **14.24 fatta** (3 dicembre, non in un commit): `public/gara/scene3d.js` diviso in sette con un programma che sposta
+  il testo così com'è: `scene-texture.js` (funzioni e costanti libere: texture, sponsor, bandiere, tempi, e `QUALITY`,
+  che `scene3d.js` esporta ancora) e sei file di metodi della classe `Race3D`: `scene-ambiente.js` (cielo, montagne,
+  laghetto, prato, lampioni, bosco, ruota panoramica…), `scene-pista.js` (cordoli, ghiaia, barriere, sponsor,
+  semaforo, ponti), `scene-pubblico.js` (tribune, tifosi), `scene-box.js` (corsia e box), `scene-auto.js` (auto,
+  movimenti, effetti, scie, segni, anteprima) e `scene-camera.js` (vista, comandi, scelta col dito). Ogni file
+  esporta un oggetto di metodi; `scene3d.js` li rimette nel prototipo di `Race3D`, non enumerabili come i metodi di
+  una classe. Nella classe restano costruttore, `resize`, `setQuality`, `build` e `frame`. `scene3d.js` da 141 a
+  18 KB, tolto dall'elenco dei file grandi; tutti i file nuovi sono formattati con Prettier (la cartella `gara/` è
+  già negli elenchi). **Provato nell'anteprima** con `gara/index.html?dev`, una pista ovale costruita con le regole
+  del gioco e `startRace`: la gara parte, 70 metodi nel prototipo, due auto, circa 80.000 triangoli, nessun errore.
+  Passate `release:check`, `format:check`, `npm test` (60 file), `test:ui`. **Da guardare su staging:** una gara
+  contro l'IA dall'inizio alla fine, qualità bassa e alta, box. Prossima: 14.25 (Simulator a pagine).
+- **14.25 fatta** (3 dicembre, non in un commit): con `scripts/stacca-pezzo.mjs --primo-livello` staccati da
+  `public/simulator/app.js`, dal fondo verso l'alto, `pagine-sessioni.js` (prove libere, sessioni, muretto box,
+  telemetria, evento), `aiuto.js` (guida, schede di aiuto, debriefing, regolamento, finestre), `pagine-gara.js`
+  (strategie, calendario, campionato, gara, community), `pagine-squadra.js` (primo avvio, paddock, squadra, mercato,
+  box e preset) e `bozze.js` (bozze della chat e dei moduli, comandi in coda, salvataggio automatico). Restano in
+  `app.js` intestazione, `render`, `poll`, `api`, navigazione e i pannelli. `qualifyingClock` la usa solo
+  `tests/simulator-ui.test.js` (`window.qa`): aggiunta a mano a quello che restituisce `pagine-gara.js`. `app.js` da
+  94 a 32 KB, tolto dall'elenco dei file grandi; file nuovi formattati con Prettier (la cartella è già negli
+  elenchi). Passate `release:check`, `format:check`, `npm test` (60 file), `test:ui`, `test:simulator` (con
+  l'interfaccia in jsdom). **Da guardare su staging:** ogni pagina del Simulator e una bozza che si salva da sola.
+- **La fase 4 è finita.** Restano le tappe che cambiano qualcosa (14.26-14.29) e il rilascio unico su `main`.
+  Elenco dei file grandi oggi: solo `public/lobby3d/lobby3d.js` (62 KB, tetto 65) e `public/app.css` (79 KB).

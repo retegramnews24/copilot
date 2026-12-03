@@ -14,7 +14,7 @@ import { parse } from 'espree';
 import { analyze } from 'eslint-scope';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = join(root, 'public/lobby3d/lobby3d.js');
+let SOURCE = join(root, 'public/lobby3d/lobby3d.js');
 
 function parents(ast) {
   const map = new Map();
@@ -32,7 +32,7 @@ function parents(ast) {
   return map;
 }
 
-export function stacca(text, from, to, fnName, objName) {
+export function stacca(text, from, to, fnName, objName, container = 'buildLobby3D') {
   const lines = text.split('\n');
   const startOffset = lines.slice(0, from - 1).join('\n').length + (from > 1 ? 1 : 0);
   const endOffset = lines.slice(0, to).join('\n').length;
@@ -40,11 +40,13 @@ export function stacca(text, from, to, fnName, objName) {
   const ast = parse(text, { ecmaVersion: 'latest', sourceType: 'module', range: true, loc: true });
   const parentOf = parents(ast);
   const manager = analyze(ast, { ecmaVersion: 2022, sourceType: 'module' });
-  const build = ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === 'buildLobby3D');
-  if (!build) throw Error('buildLobby3D non trovata');
-  const fnScope = manager.acquire(build);
-  const moduleScope = fnScope.upper;
-  const stmts = build.body.body.filter(s => s.range[1] > startOffset && s.range[0] < endOffset);
+  // container: la funzione che contiene il pezzo, oppure null per il primo livello del file (modulo)
+  const moduleMode = !container;
+  const build = moduleMode ? null : ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name === container);
+  if (!moduleMode && !build) throw Error(container + ' non trovata');
+  const fnScope = moduleMode ? manager.scopes.find(s => s.type === 'module') : manager.acquire(build);
+  const moduleScope = moduleMode ? fnScope : fnScope.upper;
+  const stmts = (moduleMode ? ast.body : build.body.body).filter(s => s.range[1] > startOffset && s.range[0] < endOffset);
   const problems = [];
   for (const s of stmts)
     if (s.range[0] < startOffset || s.range[1] > endOffset)
@@ -78,6 +80,10 @@ export function stacca(text, from, to, fnName, objName) {
   };
   for (const v of fnScope.variables) {
     const def = v.defs[0];
+    if (def?.type === 'ImportBinding') {
+      if (v.references.some(r => inside(r.identifier.range))) imports.set(v.name, def);
+      continue;
+    }
     if (!def || def.type === 'Parameter') {
       if (def && v.references.some(r => inside(r.identifier.range))) needs.push(v.name);
       continue;
@@ -122,8 +128,8 @@ export function stacca(text, from, to, fnName, objName) {
       const v = r.resolved;
       if (!v || v.scope !== moduleScope) continue;
       const def = v.defs[0];
-      if (def.type !== 'ImportBinding') problems.push(`${v.name} è del file ma non è un import`);
-      else imports.set(v.name, def);
+      if (def.type === 'ImportBinding') imports.set(v.name, def);
+      else if (!moduleMode) problems.push(`${v.name} è del file ma non è un import`);
     }
     for (const c of scope.childScopes) visitScope(c);
   };
@@ -180,10 +186,17 @@ ${needs.length ? `  const { ${needs.join(', ')} } = kit;\n` : ''}${body}
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const [from, to, file, fnName, flag] = process.argv.slice(2);
+  // opzioni: --prova (non tocca niente), --sorgente <file> (predefinito public/lobby3d/lobby3d.js),
+  // --primo-livello (il pezzo sta al primo livello del file invece che dentro buildLobby3D)
+  const args = process.argv.slice(2);
+  const [from, to, file, fnName] = args;
+  const flag = args.includes('--prova') ? '--prova' : '';
+  const at = args.indexOf('--sorgente');
+  if (at >= 0) SOURCE = resolve(root, args[at + 1]);
+  const container = args.includes('--primo-livello') ? null : 'buildLobby3D';
   const objName = file.replace(/\.js$/, '').replace(/-(\w)/g, (_, c) => c.toUpperCase());
   const text = readFileSync(SOURCE, 'utf8').replace(/\r\n/g, '\n');
-  const out = stacca(text, Number(from), Number(to), fnName, objName);
+  const out = stacca(text, Number(from), Number(to), fnName, objName, container);
   if (out.problems) {
     console.log('Non si può staccare così:\n  ' + out.problems.join('\n  '));
     process.exit(1);
