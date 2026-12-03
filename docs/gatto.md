@@ -8,9 +8,10 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - Colori: manto bruno-grigio tigrato, «M» sulla fronte, muso e pancia crema, bavaglino bianco, occhi verde oliva,
   naso rosa.
 - Va **in tutte le sale**: atrio, sala cinema, sala tavoli, sala giochi, sala biliardo (non in Zona, Lunapark e
-  sala segreta). **Salta** e va su sedie, tavoli, poltrone, divani, flipper e calcio balilla.
+  sala segreta). **Salta** e va su sedie, tavoli, poltrone, divani e calcio balilla; sui flipper no (c'è il vetro: scelta del
+  3 dicembre).
 - Il **cinema è la sua sala preferita**: ama dormire profondamente, chiusa a palla, sulle poltrone del cinema. Ma
-  **non sta sempre e solo lì** (2 dicembre): compare in un posto a caso e dorme anche su flipper, tavoli, divani.
+  **non sta sempre e solo lì** (2 dicembre): compare in un posto a caso e dorme anche su tavoli, divani, calcio balilla.
 - Quando **si collega qualcuno va sempre a trovarlo** per farsi accarezzare (anche se dorme), poi continua con la sua
   routine: va in giro, si siede, gioca, corre.
 - Se la si accarezza, **per 2 minuti sta con te e ti segue**.
@@ -31,10 +32,17 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - **Scelte sull'analisi di Fable** (2 dicembre, sera): lo stato della gatta lo tiene **il server** (G3, fatto);
   il tasto E vicino alla gatta resta «Accarezza» anche sopra i mobili (G5); durante una partita **non va** su flipper e
   calcio balilla e, se c'è già, **scende** quando comincia (G8, fatto); i pisolini al cinema restano come sono (G13).
+- **Scelte del 3 dicembre** (resto dell'analisi): non sale sui posti dove è seduto qualcuno e scende se qualcuno si siede
+  dove sta lei; gira attorno a chi è in piedi; mai sui vetri (flipper) né nel vano della porta del Lunapark; la tenda
+  del cinema si apre quando ci passa (G7). Girandosi da ferma fa i passi sul posto, azione nuova «gira» (G18).
+  Cammina più piano, 0,32 m/s, con le zampe a tempo (G19).
 
 ## Modello e animazioni
 
-`blender/birzebugia_blocchi.blend` → `public/lobby3d/models/birzebugia.glb` (circa 1,4 MB, quasi tutto animazioni).
+`blender/birzebugia_blocchi.blend` → `public/lobby3d/models/birzebugia.glb` (1,2 MB: 0,75 MB la forma, il resto
+animazioni). Dopo l'esportazione da Blender (GLB, `export_yup`, `export_animation_mode='ACTIONS'`) si passa da
+`node scripts/snellisci-glb.mjs entrata.glb uscita.glb`: toglie i canali che non cambiano mai e i fotogrammi in più
+(3.042 canali → 809, stesse pose: differenza massima 0,0002). Lontana e in un'altra sala la gatta non si anima.
 
 - Un pezzo solo con 26 ossa rigide: `radice`, `fianchi`, `schiena`, `petto`, `testa`, `mascella`, orecchie,
   palpebre, zampe in tre pezzi, coda in quattro. Tutte le ossa guardano verso +Y senza rotazione (rotazioni sugli assi
@@ -42,7 +50,8 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - Niente animazioni che allungano i pezzi: le palpebre stanno dentro la testa e scendono davanti all'occhio.
 - Le pose stanno nel testo `azioni_birzebugia` del file: `bake_all()` rifà tutte le azioni; a ogni fotogramma il
   corpo resta a terra dove deve e testa, zampe e coda non passano sotto il pavimento.
-- 38 azioni (24 fps). Nuove del 2 dicembre: `pasta`, `unghie`, `lava_faccia`, `lava_dietro` (gamba alzata 32 cm,
+- 39 azioni (24 fps). Nuova del 3 dicembre: `gira` (passi piccoli sul posto, in giro di 20 fotogrammi; la rotazione
+  la fa il gioco, quando da ferma si deve girare di più di 20°). Nuove del 2 dicembre: `pasta`, `unghie`, `lava_faccia`, `lava_dietro` (gamba alzata 32 cm,
   bocca a 10 cm dalla gamba: posa calcolata, parametri `LAVA`), `acquattata`; da sommare `sbadiglia`,
   `coda_felice`, `infastidita` (in three si sommano partendo dalla posa di riposo del modello). Le altre: `fermo`, `cammina` (piede a terra 0,29 m/s), `corre` (1,43 m/s), `salto` (stacco al fotogramma
   10, arrivo al 21), `seduto`, `si_lecca`, `zampata`, `fusa`, `sdraiato`, `dorme`, `dorme_fianco`,
@@ -56,15 +65,19 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - `public/lobby3d/gatto-mappa.js`: **mappa delle altezze** di tutto il club, misurata sulla Lobby vera (celle di
   10 cm, x da -19 a 19, z da -16 a 20,6; per ogni cella l'altezza della superficie o «non ci si sta»). 7 KB.
 - `public/lobby3d/gatto-strada.js`: **strade** sulla mappa. Si cammina tra celle alla stessa altezza (al massimo
-  5 cm: la rampa del cinema), si salta tra livelli (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm, sopra un
-  bordo alto al massimo 25 cm più di partenza o arrivo, come la sponda del calcio balilla). Ci si ferma solo dove
-  la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce (Catmull-Rom centripeta:
+  5 cm: la rampa del cinema), si salta tra livelli (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm di
+  distanza vera anche in diagonale, sopra un bordo alto al massimo 25 cm più di partenza o arrivo, come la sponda del
+  calcio balilla, ma solo subito prima dell'arrivo: uno schienale a metà strada ferma il salto; il salto dura secondo
+  la lunghezza, da 1 a 1,5 s). Ci si ferma solo dove la superficie è piana per 15 cm attorno; camminando si sta lontani dai muri. Curve lisce (Catmull-Rom centripeta:
   niente cappi); un tratto di curva che uscirebbe da dove ci si può fermare, andrebbe vicino a un muro o a un'altra
   quota resta dritto. La prova `tests/gatto-strade.test.mjs` controlla 300 strade a caso. Sui telefoni senza
   `DecompressionStream` (iPhone prima di iOS 16.4) la mappa si scompatta a mano (`gunzip` in `gatto-mappa.js`).
+  Zone chiuse (`CLOSED`): sopra i flipper e il vano della porta del Lunapark. Ricerca della strada con tabelle fisse e
+  salti calcolati una volta per cella (circa 1,7 ms per strada sul computer, prima 5); le persone in piedi (`avoid`)
+  costano di più: ci si passa vicino solo se non c'è altra strada.
 - `public/lobby3d/gatto.js`: la gatta.
   - **Dove compare** quando nessun telefono la stava già guidando: a caso. Cinema 25% (su una poltrona), su un mobile
-    di un'altra sala 40% (flipper, tavoli, divani, sedie, calcio balilla…), a terra 35%; dorme (55%), è sdraiata o
+    di un'altra sala 40% (tavoli, divani, sedie, calcio balilla…), a terra 35%; dorme (55%), è sdraiata o
     seduta.
   - **La sua giornata** (sul telefono guida): 20% al cinema a dormire profondamente a palla su una poltrona (2,5-7
     minuti); 30% su un mobile di una sala (atrio 30%, tavoli 20%, giochi 20%, biliardo 15%, cinema 15%); 15% gioca
@@ -73,19 +86,21 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     spazio), pancia in su, zampata. Se c'è qualcuno, ogni 1,5-4 minuti a volte torna a trovarlo.
   - **Chi si collega**: va **sempre** a trovarlo, anche se dorme (se sta seguendo qualcuno, appena ha finito): va da
     lui, si strofina, annusa, miagola, poi resta seduta 8-14 s ad aspettare la carezza e torna alle sue cose. Anche tu,
-    quando apri il club e la guida il tuo telefono.
+    quando apri il club e la guida il tuo telefono. Chi è stato via più di 2 minuti viene salutato di nuovo; se fino a
+    lui non c'è strada non la si sveglia: si riprova tra 30 s, al massimo 3 volte.
   - **Carezza** («Accarezza Birzebugia (E)» quando è tranquilla, entro 70 cm; sopra un mobile entro 1,3 m, perché il
     mobile tiene lontani; se è a portata il suo tasto vince sugli altri, per esempio su «Siediti» al cinema): reazione (sdraiata: pancia in su 35%, annusa 30%,
     fusa 25%, se ne va 10%; seduta: fusa 40%, annusa 30%, si strofina 20%, se ne va 10%; in piedi: si strofina 50%,
     annusa 40%, se ne va 10%), poi **ti segue per 2 minuti** (sta a 60-120 cm, corre se sei lontano, si siede quando ti
     fermi e dopo 10 s si sdraia). Chi non è la guida manda il contatore delle carezze `cat` nella posa e la guida
-    reagisce per lui.
+    reagisce per lui. Le fusa solo quando la carezza le piace (pancia in su, fusa, si strofina, in braccio) e con la
+    pasta; non quando annusa, se ne va o si stufa. Zampata e stiracchiata durano anche il passaggio dalla posa di prima.
   - **Guida e chi guarda**: la guida manda nella posa `bbg` (posizione, direzione, azione, velocità, contatori di
     miagolii e annusate, fusa), lasciato passare da `worker.js` (`catState`); gli altri la mostrano andando verso
-    l'ultimo stato. La posa parte anche quando si muove solo la gatta. All'inizio, se nessuno la guidava, la si trova
-    al cinema che dorme a palla.
+    l'ultimo stato. La posa parte anche quando si muove solo la gatta. Nel salto `v` porta la velocità dell'azione. La
+    guida nuova continua i contatori di quella di prima (niente miagolii o sbadigli finti al cambio).
   - Prima di camminare si alza sul posto; cambiando posa passa per il movimento vero; in curva si inclina; la testa
-    guarda chi le sta vicino. Suoni sintetizzati: fusa e miagolio.
+    guarda la faccia di chi le sta vicino (anche da sopra un mobile). Suoni sintetizzati: fusa e miagolio.
 
   - **Chiamarla** (tasto «🐈 Chiama» o C): chi guida decide (gli altri mandano il contatore `chiama` nella posa,
     lasciato passare da `worker.js`). Viene il 70% delle volte (35% se dorme, 25% se sta seguendo un altro, 10% se è
@@ -145,5 +160,7 @@ volta), poi le righe della porta del cinema rimisurate con il personaggio sulla 
   due schermi, chiamata, carezze fino a farla stufare, in braccio, guida che passa all'altro).
 - Correzioni dell'analisi di Fable (G1, G2, G4, G6, G8, G12, G3 con la guida scelta dal server) provate in due
   nell'app di prova il 3 dicembre: tutto a posto secondo il proprietario.
+- Resto dell'analisi (G7, G9-G11, G14-G21, azione `gira`, modello snellito) provato in due nell'app di prova il
+  3 dicembre: tutto a posto secondo il proprietario.
 - Ascoltare fusa e miagolio (sintetizzati: forse da rifare).
 - Sul telefono: la mappa e le strade sono leggere (strada in pochi millesimi di secondo), ma da guardare.

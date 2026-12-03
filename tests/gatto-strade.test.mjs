@@ -42,4 +42,29 @@ for (let k = 0; k < 300; k++) {
   }
 }
 assert.ok(walks > 200, 'abbastanza tratti a piedi provati: ' + walks);
+
+// salti: mai più lunghi di 90 cm (anche in diagonale, G9); flipper e vano della porta del Lunapark chiusi (G7)
+let jumpsSeen = 0;
+for (let k = 0; k < 300; k++) {
+  const a = all[Math.floor(rnd() * all.length)], b = all[Math.floor(rnd() * all.length)];
+  const path = nav.findPath(a, b);
+  if (!path) continue;
+  for (const leg of nav.toLegs(path))
+    if (leg.kind === 'jump') {
+      jumpsSeen++;
+      assert.ok(Math.hypot(leg.to.x - leg.from.x, leg.to.z - leg.from.z) <= 0.91, 'salto troppo lungo: ' + JSON.stringify(leg));
+    }
+}
+assert.ok(jumpsSeen > 20, 'abbastanza salti provati: ' + jumpsSeen);
+for (const [x, z] of [[-18.1, -5.4], [-18.1, -4.4], [-13.75, -6.2]])
+  for (let dx = -0.3; dx <= 0.3; dx += 0.1)
+    for (let dz = -0.3; dz <= 0.3; dz += 0.1) {
+      const i = nav.toCell(x + dx, z + dz);
+      assert.ok(i < 0 || !nav.stand[i] || (z > -6 && nav.center(i).y < 0.5), 'zona chiusa: ' + (x + dx) + ', ' + (z + dz));
+    }
+// persone da girare attorno: la strada passa lontano da chi è in piedi in mezzo, se si può
+const from = nav.nearestStand(-3, 0, 0), to = nav.nearestStand(3, 0, 0);
+const near = (path) => Math.min(...path.map((p) => Math.hypot(nav.center(p.i).x, nav.center(p.i).z)));
+assert.ok(near(nav.findPath(from, to)) < 0.3, 'senza persone passa dritto');
+assert.ok(near(nav.findPath(from, to, { avoid: [{ x: 0, z: 0 }] })) >= 0.45, 'con una persona in mezzo le gira attorno');
 console.log('gatto-strade: ' + walks + ' tratti a piedi a posto');

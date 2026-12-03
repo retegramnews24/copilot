@@ -7,10 +7,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { loadMap } from './gatto-mappa.js?v=1851aed4e3';
-import { makeNav, roomOf } from './gatto-strada.js?v=13a761c936';
+import { makeNav, roomOf } from './gatto-strada.js?v=a8ac60fd97';
 
 // velocità a passo e velocità del piede a terra nella camminata di Blender (misurata): zampe a tempo col corpo
-const WALK = 0.45, WALK_CLIP = 0.29;
+// (prima 0,45 m/s: le zampe giravano una volta e mezza più in fretta del passo; scelta del proprietario: più piano, G19)
+const WALK = 0.32, WALK_CLIP = 0.29;
 const RUN = 1.4, RUN_CLIP = 1.43;
 const JUMP = { len: 30 / 24, up: 10 / 24, down: 21 / 24 }; // salto di Blender: stacco al fotogramma 10, arrivo al 21
 const FOLLOW_TIME = 120; // dopo una carezza ti segue per 2 minuti (scelta del proprietario)
@@ -19,7 +20,7 @@ const SIDE = ['fianco', 'mezzaluna', 'luna'];
 const SLEEP_SIDE = SIDE.map((s) => 'dorme_' + s);
 const ONE_SHOT = new Set(['salto', 'stiracchia', 'zampata', 'da_stand_a_sit', 'da_stand_a_lie', 'da_sit_a_stand', 'da_sit_a_lie', 'da_lie_a_stand', 'da_lie_a_sit', ...SIDE.flatMap((s) => ['da_lie_a_' + s, 'da_' + s + '_a_lie'])]);
 // come sta il corpo: cambiando posa si passa per il movimento vero (da_..._a_..., a terra a ogni fotogramma)
-const POSTURE = { fermo: 'stand', strofina: 'stand', stiracchia: 'stand', cammina: 'stand', corre: 'stand', salto: 'stand', seduto: 'sit', si_lecca: 'sit', fusa: 'sit', zampata: 'sit', sdraiato: 'lie', dorme: 'lie', pancia_su: 'lie', pasta: 'lie', unghie: 'stand', acquattata: 'stand', lava_faccia: 'sit', lava_dietro: 'sit' };
+const POSTURE = { fermo: 'stand', strofina: 'stand', stiracchia: 'stand', cammina: 'stand', corre: 'stand', salto: 'stand', seduto: 'sit', si_lecca: 'sit', fusa: 'sit', zampata: 'sit', sdraiato: 'lie', dorme: 'lie', pancia_su: 'lie', pasta: 'lie', unghie: 'stand', acquattata: 'stand', gira: 'stand', lava_faccia: 'sit', lava_dietro: 'sit' };
 for (const s of SIDE) POSTURE['dorme_' + s] = s;
 const TRANS_LEN = 20 / 24;
 const CALM = new Set(['seduto', 'si_lecca', 'lava_faccia', 'lava_dietro', 'sdraiato', 'pasta', 'dorme', ...SLEEP_SIDE, 'fermo', 'pancia_su', 'fusa', 'strofina']);
@@ -127,12 +128,17 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   let busy = [], busyCheck = 0, testBusy = [];
   const inBusy = (x, z, y) => y > 0.4 && busy.some((b) => Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz);
   const busyCell = (i) => { const c = nav.center(i); return inBusy(c.x, c.z, c.y); };
+  // posti dove è seduto qualcuno: non ci sale (scelta del proprietario, G7), tranne quando va apposta accanto o in
+  // braccio (sitWith); se qualcuno si siede dove sta lei, scende
+  const taken = (x, z, y) => y > 0.3 && lastPeople.some((q) => q.seat && Math.hypot(q.seat.x - x, q.seat.z - z) < 0.45);
   function leaveGame(T) {
-    if (!busy.length || T < busyCheck || lap) return;
+    if (T < busyCheck || lap) return;
     busyCheck = T + 1;
     const cur = queue.find((q) => T < q.t1);
-    if (!cur || cur.kind !== 'rest' || !inBusy(cur.x, cur.z, cur.y)) return;
-    const game = busy.find((b) => Math.abs(cur.x - b.x) < b.hx && Math.abs(cur.z - b.z) < b.hz);
+    if (!cur || cur.kind !== 'rest') return;
+    let game = inBusy(cur.x, cur.z, cur.y) ? busy.find((b) => Math.abs(cur.x - b.x) < b.hx && Math.abs(cur.z - b.z) < b.hz) : null;
+    if (!game && taken(cur.x, cur.z, cur.y)) game = lastPeople.find((q) => q.seat && Math.hypot(q.seat.x - cur.x, q.seat.z - cur.z) < 0.45).seat;
+    if (!game) return;
     cut(T);
     deep = false;
     if (!goTo(nav.nearestStand(here.x, here.z, 0, 15))) return;
@@ -143,7 +149,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
 
   // ---- il cervello (solo sul telefono guida): una coda di episodi {kind: rest|walk|jump, t0, t1, clip, ...}
   let queue = [], mode = 'free', followId = null, followUntil = 0, deep = false, nextVisit = 0, reacting = 0;
-  const known = new Set(), greet = [];
+  const known = new Set(), greet = [], seenAt = new Map(), greetTries = new Map();
+  let greetRetry = 0;
   let meowN = 0, sniffN = 0, lastMeowAt = 0;
   const here = { x: 0, z: 12, y: 0, yaw: 0, clip: 'dorme_luna' }; // dove è adesso (il primo giorno: al cinema)
   const rest = (clip, t0, dur, extra = {}) => ({ kind: 'rest', clip, t0, t1: t0 + dur, x: here.x, z: here.z, y: here.y, yaw: here.yaw, ...extra });
@@ -151,9 +158,18 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   function add(e) { queue.push(e); if (e.kind !== 'rest') { here.x = e.to.x; here.z = e.to.z; here.y = e.to.y; here.yaw = e.yaw; } here.clip = e.clip; }
   function addRest(clip, dur, extra) {
     const t0 = tail(now());
+    // zampata e stiracchiata partono da un'altra posa: prima c'è il passaggio (sedersi, alzarsi), che si mangiava quasi
+    // tutta la mossa (G10). Si aggiunge il suo tempo
+    if ((clip === 'zampata' || clip === 'stiracchia') && POSTURE[here.clip] && POSTURE[here.clip] !== POSTURE[clip]) dur += TRANS_LEN + (SIDE.includes(POSTURE[here.clip]) ? 1 : 0);
     const e = rest(clip, t0, dur, extra);
     if (!extra?.meowless && dur > 6 && clip !== 'dorme' && !clip.startsWith('dorme_') && Math.random() < 0.35) e.meow = t0 + between(1, dur - 1);
     add(e);
+  }
+  // un salto: dura secondo la lunghezza (prima sempre 1,25 s: lenti i corti, a scatto i lunghi, G9). k allunga o
+  // accorcia l'azione «salto» di Blender, stacco e arrivo compresi
+  function jump(t0, from, to, yaw) {
+    const d = Math.hypot(to.x - from.x, to.z - from.z, to.y - from.y), k = Math.max(0.8, Math.min(1.2, 0.68 + d * 0.4));
+    return { kind: 'jump', clip: 'salto', t0, t1: t0 + JUMP.len * k, k, from, to, yawFrom: here.yaw, yaw };
   }
   // va fino alla cella «goal» (camminando e saltando); false se non c'è strada
   function goTo(goal, run = false, dash = false) {
@@ -162,16 +178,15 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     if (goal >= 0 && busyCell(goal)) { const c = nav.center(goal); goal = nav.nearestStand(c.x, c.z, 0, 12); if (goal < 0 || busyCell(goal)) return false; }
     const from = nav.nearestStand(here.x, here.z, here.y, 6);
     if (from < 0 || goal < 0) return false;
-    const path = nav.findPath(from, goal);
+    // gira attorno a chi è in piedi (scelta del proprietario, G7)
+    const path = nav.findPath(from, goal, { avoid: lastPeople.filter((p) => !p.seat) });
     if (!path || path.length < 2) return false;
     // seduta o sdraiata: prima si alza sul posto
     if (POSTURE[here.clip] !== 'stand') addRest('fermo', TRANS_LEN + 0.3 + (SIDE.includes(POSTURE[here.clip]) ? 1 : 0), { meowless: true });
     for (const leg of nav.toLegs(path)) {
       const t0 = tail(now());
-      if (leg.kind === 'jump') {
-        const yaw = Math.atan2(leg.to.x - leg.from.x, leg.to.z - leg.from.z);
-        add({ kind: 'jump', clip: 'salto', t0, t1: t0 + JUMP.len, from: leg.from, to: leg.to, yawFrom: here.yaw, yaw });
-      } else {
+      if (leg.kind === 'jump') add(jump(t0, leg.from, leg.to, Math.atan2(leg.to.x - leg.from.x, leg.to.z - leg.from.z)));
+      else {
         const len = leg.pts[leg.pts.length - 1].s;
         if (len < 0.05) continue;
         const fast = run && (len > 3 || (dash && len > 0.8));
@@ -252,14 +267,14 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     const roll = Math.random();
     if (roll < 0.2) {
       // la sua sala preferita: dorme profondamente, chiusa a palla, su una poltrona del cinema
-      const seats = perches.filter((p) => p.room === 'cinema');
+      const seats = perches.filter((p) => p.room === 'cinema' && !taken(p.x, p.z, p.y));
       const s = seats[Math.floor(Math.random() * seats.length)];
       if (s && goTo(s.i)) { deep = true; addRest('sdraiato', 3); addRest('dorme_luna', between(150, 400)); addRest('sdraiato', 2); addRest('stiracchia', 2.5, { meowless: true }); return; }
     }
     const room = pick(ROOMS);
     if (roll < 0.5) {
       // su un mobile: sedia, poltrona, divano, tavolo, flipper, calcio balilla… (e ci può anche dormire)
-      const list = perches.filter((p) => p.room === room && p.y < 1.15 && !inBusy(p.x, p.z, p.y));
+      const list = perches.filter((p) => p.room === room && p.y < 1.15 && !inBusy(p.x, p.z, p.y) && !taken(p.x, p.z, p.y));
       const s = list[Math.floor(Math.random() * list.length)];
       if (s && goTo(s.i, true)) { settle(); return; }
     }
@@ -272,7 +287,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   function watch(s) {
     let goal = -1;
     if (s.what === 'schermo') {
-      const seats = perches.filter((p) => p.room === 'cinema' && p.z > 11 && p.z < 17);
+      const seats = perches.filter((p) => p.room === 'cinema' && p.z > 11 && p.z < 17 && !taken(p.x, p.z, p.y));
       const p = seats[Math.floor(Math.random() * seats.length)];
       if (p) goal = p.i;
     } else {
@@ -387,7 +402,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     const floor = nav.nearestStand(s.x + fx * 0.85, s.z + fz * 0.85, s.y, 5);
     if (floor < 0 || !goTo(floor)) return false;
     const t0 = tail(now()), to = { x: s.x + fx * 0.34, z: s.z + fz * 0.34, y: s.y + 0.55 };
-    add({ kind: 'jump', clip: 'salto', t0, t1: t0 + JUMP.len, from: { x: here.x, z: here.z, y: here.y }, to, yawFrom: here.yaw, yaw: s.yaw + Math.PI / 2 });
+    add(jump(t0, { x: here.x, z: here.z, y: here.y }, to, s.yaw + Math.PI / 2));
     lap = { id: p.id, sx: s.x, sz: s.z, floor: nav.center(floor) };
     addRest('sdraiato', 3, { meowless: true });
     if (actions.pasta) addRest('pasta', between(5, 8), { purr: true, meowless: true });
@@ -400,7 +415,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     const t0 = tail(T), f = lap.floor;
     if (POSTURE[here.clip] !== 'stand') addRest('fermo', TRANS_LEN + 0.3, { meowless: true });
     const t1 = tail(T);
-    add({ kind: 'jump', clip: 'salto', t0: t1, t1: t1 + JUMP.len, from: { x: here.x, z: here.z, y: here.y }, to: f, yawFrom: here.yaw, yaw: Math.atan2(f.x - here.x, f.z - here.z) });
+    add(jump(t1, { x: here.x, z: here.z, y: here.y }, f, Math.atan2(f.x - here.x, f.z - here.z)));
     lap = null;
     return t0;
   }
@@ -418,7 +433,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     } else attention = { x: who.x, z: who.z, until: T + 2.5 };
   }
   // ---- carattere: si stufa delle carezze (da 4 a 6 di fila in un minuto, a caso), coda e orecchie
-  let petTimes = [], annoyAt = 4 + Math.floor(Math.random() * 3), grumpyUntil = 0, moodN = 0;
+  let petTimes = [], annoyAt = 4 + Math.floor(Math.random() * 3), grumpyUntil = 0, moodN = 0, purrUntil = 0;
   function brain(T, people) {
     queue = queue.filter((q) => q.t1 > T - 5);
     // in braccio: se la persona si alza (o se ne va) salta giù; finito il pisolino scende
@@ -429,10 +444,24 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     }
     // chi si collega: va sempre a trovarlo per farsi accarezzare, anche se dorme (scelta del proprietario); se sta
     // seguendo qualcuno ci va appena ha finito
-    for (const p of people) if (!known.has(p.id)) { known.add(p.id); greet.push(p.id); }
-    if (mode === 'free' && T > reacting && greet.length) {
+    // chi è uscito da più di 2 minuti, al ritorno viene salutato di nuovo (prima mai più, finché guidava lo stesso
+    // telefono); se non c'è strada fino a lui non la si sveglia per niente: si riprova tra 30 s, al massimo 3 volte (G14)
+    for (const p of people) {
+      if (!known.has(p.id) || T - (seenAt.get(p.id) ?? T) > 120) { known.add(p.id); greet.push(p.id); greetTries.delete(p.id); }
+      seenAt.set(p.id, T);
+    }
+    if (mode === 'free' && T > reacting && greet.length && T > greetRetry && !lap) {
       const id = greet.shift(), p = people.find((q) => q.id === id);
-      if (p) { cut(T); deep = false; visit(p); }
+      if (p) {
+        const before = queue, was = { ...here }, wasDeep = deep;
+        cut(T); deep = false;
+        if (!visit(p)) {
+          queue = before; Object.assign(here, was); deep = wasDeep;
+          const n = (greetTries.get(id) || 0) + 1;
+          greetTries.set(id, n);
+          if (n < 3) { greet.push(id); greetRetry = T + 30; }
+        }
+      }
     }
     if (mode === 'follow') {
       const target = people.find((p) => p.id === followId);
@@ -477,9 +506,10 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     if (e.kind === 'jump') {
       // salendo prima si alza e poi va avanti, scendendo prima va avanti e poi cala; in aria si gira
       const c = T - e.t0, a = e.from, b = e.to, dy = Math.atan2(Math.sin(e.yaw - e.yawFrom), Math.cos(e.yaw - e.yawFrom));
-      if (c <= JUMP.up) return { x: a.x, z: a.z, y: a.y, yaw: e.yawFrom };
-      if (c >= JUMP.down) return { x: b.x, z: b.z, y: b.y, yaw: e.yaw };
-      const s = (c - JUMP.up) / (JUMP.down - JUMP.up), up = b.y > a.y;
+      const k = e.k || 1;
+      if (c <= JUMP.up * k) return { x: a.x, z: a.z, y: a.y, yaw: e.yawFrom };
+      if (c >= JUMP.down * k) return { x: b.x, z: b.z, y: b.y, yaw: e.yaw };
+      const s = (c - JUMP.up * k) / ((JUMP.down - JUMP.up) * k), up = b.y > a.y;
       const h = up ? Math.pow(s, 1.5) : 1 - Math.pow(1 - s, 1.5);
       const v = up ? Math.min(1, s * 1.7) : Math.max(0, (s - 0.3) / 0.7);
       return { x: a.x + (b.x - a.x) * h, z: a.z + (b.z - a.z) * h, y: a.y + (b.y - a.y) * v + (0.12 + Math.abs(b.y - a.y) * 0.15) * Math.sin(Math.PI * s), yaw: e.yawFrom + dy * s * s * (3 - 2 * s) };
@@ -492,7 +522,14 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   let padCheck = 0, onFurniture = false;
   let lean = 0, look = 0, guide = false, seenRemote = false, lastMeow = 0, lastSniff = 0, purrOn = false, reactionKind = null;
   const pq = new THREE.Quaternion(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), side = new THREE.Vector3();
-  let lookPitch = 0, headBase = null;
+  let lookPitch = 0, headBase = null, skipped = 0, turning = false;
+  // altezza della faccia di una persona: seduta, sopra il posto; in piedi, sul pavimento sotto di lei (prima era 1,2 m
+  // sopra la gatta: da sopra un mobile guardava in alto, sopra la testa della persona, G17)
+  const faceY = (q) => {
+    if (q.seat) return q.seat.y + 0.95;
+    const h = nav.heightAt(q.x, q.z);
+    return (h != null && h < 0.2 ? h : 0) + 1.3;
+  };
   // opts: { people: [{id, x, z, seat}], me: {x, z} (per i suoni), guide: true se questo telefono decide, remote: stato
   // «bbg» della guida quando decide un altro, sights: [{x, y, z, what}] cose che si muovono (schermo, flipper, balilla) }
   let sights = [], lastPeople = [], yawnN = 0, lastYawn = 0, mood = 0, moodUntil = 0, shownMood = 0;
@@ -509,15 +546,19 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       if (last && CLIP_OK.test(last.c) && [last.x, last.z, last.y, last.r].every(Number.isFinite)) {
         Object.assign(shown, { x: last.x, z: last.z, y: last.y, yaw: last.r, clip: actions[last.c] ? last.c : 'seduto' });
         seenRemote = true;
+        lastMeow = last.m | 0; lastSniff = last.a | 0; lastYawn = last.b | 0;
       }
+      // i contatori (miagolii, annusate, sbadigli) continuano da quelli della guida di prima: ripartendo da zero chi
+      // guarda sentiva un miagolio e vedeva uno sbadiglio che non c'erano (G16)
+      meowN = lastMeow; sniffN = lastSniff; yawnN = lastYawn;
       if (!seenRemote) {
         // nessuno la stava guidando: compare in un posto a caso (scelta del proprietario). Il cinema un po' più spesso
         // (25%), poi su un mobile di qualsiasi sala (flipper, tavoli, divani, sedie…, 40%) o a terra (35%); dorme,
         // è sdraiata o seduta. Poi va subito a trovare chi c'è (anche te).
         const roll = Math.random();
         let spot = null;
-        if (roll < 0.25) spot = perches.filter((q) => q.room === 'cinema');
-        else if (roll < 0.65) spot = perches.filter((q) => q.y < 1.15 && q.room !== 'cinema' && !inBusy(q.x, q.z, q.y));
+        if (roll < 0.25) spot = perches.filter((q) => q.room === 'cinema' && !taken(q.x, q.z, q.y));
+        else if (roll < 0.65) spot = perches.filter((q) => q.y < 1.15 && q.room !== 'cinema' && !inBusy(q.x, q.z, q.y) && !taken(q.x, q.z, q.y));
         let s = spot && spot[Math.floor(Math.random() * spot.length)];
         if (!s) { const f = randomFloor(pick(ROOMS)); if (f >= 0) s = { ...nav.center(f), i: f }; }
         const roomy = s && nav.roomy(s.i, 0.5) > 0.92;
@@ -545,11 +586,14 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       if (e.yawn && !e.yawned && T > e.t0 + 0.3) { e.yawned = true; yawnN++; }
       if (e.mood) { mood = e.mood; moodUntil = Math.max(moodUntil, e.t1); }
       if (T > moodUntil) mood = 0;
-      // fusa: durante le reazioni alle carezze e quando fa la pasta
-      if ((e.purr || T < reacting) && !purrOn) startPurr(me, p);
-      if (!e.purr && T >= reacting && purrOn) stopPurr();
-      shown.x = p.x; shown.z = p.z; shown.y = p.y; shown.v = p.v || 0;
+      // fusa: quando una carezza le piace (pancia in su, fusa, si strofina, in braccio) e quando fa la pasta; non
+      // quando annusa, se ne va o si stufa (G15)
+      if ((e.purr || T < purrUntil) && !purrOn) startPurr(me, p);
+      if (!e.purr && T >= purrUntil && purrOn) stopPurr();
       if (e.kind === 'walk') speedK = Math.max(0.15, (p.v || 0) / e.clipSpeed);
+      else if (e.kind === 'jump') speedK = 1 / (e.k || 1);
+      // nel salto «v» porta a chi guarda la velocità dell'azione (il salto dura secondo la lunghezza)
+      shown.x = p.x; shown.z = p.z; shown.y = p.y; shown.v = e.kind === 'jump' ? speedK : p.v || 0;
     } else {
       if (!remote) { root.visible = false; return; }
       // chi guarda: va verso l'ultimo stato della guida (arriva 5 volte al secondo)
@@ -559,6 +603,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       p = { x: shown.x, z: shown.z, y: shown.y, yaw: remote.r, v: remote.v };
       clip = CLIP_OK.test(remote.c) && actions[remote.c] ? remote.c : 'seduto';
       if (clip === 'cammina' || clip === 'corre') speedK = Math.max(0.15, (remote.v || 0) / (clip === 'corre' ? RUN_CLIP : WALK_CLIP));
+      else if (clip === 'salto') speedK = Math.max(0.6, Math.min(1.4, remote.v || 1));
       if (remote.m !== lastMeow) { if (lastMeow) { over.miagola?.reset().play(); meowSound(me, p); } lastMeow = remote.m; }
       if (remote.a !== lastSniff) { if (lastSniff) over.annusa?.reset().play(); lastSniff = remote.a; }
       if ((remote.b || 0) !== lastYawn) { if (lastYawn) over.sbadiglia?.reset().play(); lastYawn = remote.b || 0; }
@@ -571,7 +616,11 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     let d = (p.yaw ?? shown.yaw) - shown.yaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));
     const moving = clip === 'cammina' || clip === 'corre' || clip === 'salto';
-    const turnStep = d * Math.min(1, dt * (moving ? 10 : 3));
+    // in piedi e ferma, se si deve girare di più di 20°, fa i passi sul posto (azione «gira», scelta del
+    // proprietario, G18) e gira a velocità di passo; prima ruotava senza muovere le zampe, come su un piatto
+    if (clip === 'fermo' && actions.gira && Math.abs(d) > 0.35) turning = true;
+    else if (clip !== 'fermo' || Math.abs(d) < 0.06) turning = false;
+    const turnStep = turning ? Math.sign(d) * Math.min(Math.abs(d), dt * 2.4) : d * Math.min(1, dt * (moving ? 10 : 3));
     shown.yaw = Math.atan2(Math.sin(shown.yaw + turnStep), Math.cos(shown.yaw + turnStep));
     // in curva il corpo si inclina un po' verso l'interno
     const wantLean = moving && clip !== 'salto' && dt > 0 ? Math.max(-0.14, Math.min(0.14, -(turnStep / dt) * (p.v || 0) * 0.12)) : 0;
@@ -579,8 +628,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     root.rotation.set(0, shown.yaw, lean, 'YXZ');
     root.position.y += Math.abs(Math.sin(lean)) * 0.07;
     shown.clip = clip;
-    want(clip, clip === 'salto' ? 0.15 : moving ? 0.4 : currentClip === 'cammina' || currentClip === 'corre' ? 0.5 : 0.7, T);
-    if (current) current.timeScale = currentClip === 'cammina' || currentClip === 'corre' ? speedK : 1;
+    want(turning ? 'gira' : clip, clip === 'salto' ? 0.15 : moving || turning || currentClip === 'gira' ? 0.3 : currentClip === 'cammina' || currentClip === 'corre' ? 0.5 : 0.7, T);
+    if (current) current.timeScale = currentClip === 'cammina' || currentClip === 'corre' || currentClip === 'salto' ? speedK : 1;
     if (guide) {
       if (meowN !== lastMeow) { if (lastMeow || meowN) { over.miagola?.reset().play(); meowSound(me, p); } lastMeow = meowN; }
       if (sniffN !== lastSniff) { over.annusa?.reset().play(); lastSniff = sniffN; }
@@ -597,7 +646,10 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     // la testa riparte ogni volta dalla posa dell'animazione (mai dalla rotazione dello sguardo del fotogramma prima:
     // sommandosi, la faceva girare su se stessa)
     if (head && headBase) head.quaternion.copy(headBase);
-    if (mixer) mixer.update(dt);
+    // lontana e in un'altra sala non la si vede: le ossa non si muovono (G20); il tempo si recupera quando torna vicina
+    const far = me && Math.hypot(me.x - p.x, me.z - p.z) > 10 && roomOf(me.x, me.z) !== roomOf(p.x, p.z);
+    if (mixer && far) skipped = Math.min(5, skipped + dt);
+    else if (mixer) { mixer.update(dt + skipped); skipped = 0; }
     if (head) (headBase ||= new THREE.Quaternion()).copy(head.quaternion);
     // la testa guarda: chi l'ha chiamata (se la ignora), chi le sta vicino (entro 2,2 m), o una cosa che si muove
     // (entro 8 m, davanti a lei); su e giù anche, per lo schermo del cinema
@@ -605,7 +657,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     let wantLook = 0, wantPitch = 0;
     if (head && (awake || (attention && T < attention.until))) {
       let best = attention && T < attention.until ? { ...attention, y: 0.4 } : null;
-      if (!best) { let bd = 2.2; for (const q of people) { const dd = Math.hypot(q.x - p.x, q.z - p.z); if (dd < bd && dd > 0.15) { bd = dd; best = { x: q.x, z: q.z, y: p.y + 1.2 }; } } }
+      if (!best) { let bd = 2.2; for (const q of people) { const dd = Math.hypot(q.x - p.x, q.z - p.z); if (dd < bd && dd > 0.15) { bd = dd; best = { x: q.x, z: q.z, y: faceY(q) }; } } }
       if (!best) {
         let bd = 8;
         for (const s of sights) {
@@ -695,7 +747,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       addRest('sdraiato', 4, { meowless: true, mood: 1, purr: true });
       if (actions.pasta) addRest('pasta', between(4, 7), { meowless: true, purr: true });
       addRest('dorme', between(60, 200));
-      reacting = T + 4;
+      reacting = purrUntil = T + 4;
       return true;
     }
     const kind = pick(REACTIONS[state0(clip)]);
@@ -716,7 +768,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     else if (kind === 'strofina') { here.yaw = toWho; addRest('strofina', (dur = 5), { yaw: toWho + Math.PI / 2, meowless: true, mood: 1 }); }
     else addRest(clip, (dur = 2.5), { sniff: true, meowless: true, mood: 1 });
     reacting = T + dur;
-    if (kind !== 'annusa') startPurr(me, here);
+    if (kind === 'pancia_su' || kind === 'fusa_giu' || kind === 'fusa' || kind === 'strofina') { purrUntil = T + dur; startPurr(me, here); }
     // poi sta con te e ti segue per 2 minuti
     mode = 'follow';
     followId = whoId;

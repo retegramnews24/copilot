@@ -7,6 +7,13 @@ import { GRID } from './gatto-mappa.js?v=1851aed4e3';
 const { x0, z0, cell, cols, rows } = GRID;
 const BLOCK = 255, FLOOR = 100;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+// zone chiuse per la gatta: i due flipper contro la parete della sala giochi (GT_AT e FLIPPER_AT di flipper3d.js:
+// centro x -18,09 / -18,13, z -5,40 / -4,37) sopra i 50 cm, e il vano della porta del Lunapark (LUNA in
+// lunapark-door.js: x -13,75 ± 0,7, nella parete della sala giochi a z -6,15)
+const CLOSED = [
+  { x0: -18.95, x1: -17.25, z0: -5.95, z1: -3.9, minY: 0.5 },
+  { x0: -14.5, x1: -13.0, z0: -6.6, z1: -5.9, minY: -1 }
+];
 
 export function makeNav(grid) {
   const n = cols * rows;
@@ -31,6 +38,14 @@ export function makeNav(grid) {
         }
       if (ok) { stand[i] = 1; near[i] = wall; }
     }
+  // vetri che la mappa non vede (scelta del proprietario, analisi Fable G7): mai sui flipper (sopra c'è il vetro) né
+  // nel vano della porta a vetri del Lunapark
+  for (const b of CLOSED)
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const x = x0 + (c + 0.5) * cell, z = z0 + (r + 0.5) * cell, i = r * cols + c;
+        if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && (grid[i] - FLOOR) / 100 >= b.minY) stand[i] = 0;
+      }
 
   const toCell = (x, z) => {
     const c = Math.floor((x - x0) / cell), r = Math.floor((z - z0) / cell);
@@ -56,72 +71,108 @@ export function makeNav(grid) {
     return best;
   }
 
-  // salti possibili da una cella: in 8 direzioni, da 30 a 90 cm, verso una cella dove ci si può fermare a un'altra
-  // altezza; in mezzo al massimo due celle «ostacolo» di fila (il bordo di un mobile) e niente più alto dell'arrivo
-  function jumps(i, out) {
-    out.length = 0;
+  // salti possibili da una cella: in 8 direzioni, da 30 a 90 cm di distanza vera (in diagonale le celle sono più
+  // lunghe: prima si arrivava a 1,27 m, analisi Fable G9), verso una cella dove ci si può fermare a un'altra altezza.
+  // Le celle «ostacolo» (al massimo due di fila) si saltano solo subito prima dell'arrivo: il bordo del mobile su cui
+  // si atterra, come la sponda del calcio balilla; uno schienale o un oggetto sottile a metà strada ferma il salto.
+  // Calcolati una volta per cella e tenuti (G11).
+  const jumpCache = new Array(n);
+  function jumps(i) {
+    if (jumpCache[i]) return jumpCache[i];
+    const out = [];
     const c0 = i % cols, r0 = Math.floor(i / cols), h0 = grid[i];
     for (const [dc, dr] of DIRS) {
       let blocked = 0, top = 0;
-      for (let k = 1; k <= 9; k++) {
+      const step = dc && dr ? Math.SQRT2 * cell : cell;
+      for (let k = 1; k * step <= 0.9 + 1e-6; k++) {
         const c = c0 + dc * k, r = r0 + dr * k;
         if (c < 0 || r < 0 || c >= cols || r >= rows) break;
         const j = r * cols + c, v = grid[j];
         if (v === BLOCK) { if (++blocked > 2) break; continue; }
-        blocked = 0;
         const dh = v - h0;
-        // il salto passa sopra un bordo alto al massimo 25 cm più della partenza o dell'arrivo (come la sponda del
-        // calcio balilla); niente di più alto in mezzo
-        if (k >= 3 && stand[j] && (dh > 14 || dh < -14) && dh <= 110 && dh >= -130 && top <= Math.max(h0, v) + 25) {
-          out.push(j);
-          break;
-        }
+        // il salto passa sopra un bordo alto al massimo 25 cm più della partenza o dell'arrivo; niente di più alto
+        // in mezzo
+        const landing = k >= 3 && stand[j] && (dh > 14 || dh < -14) && dh <= 110 && dh >= -130 && top <= Math.max(h0, v) + 25;
+        if (landing) { out.push(j); break; }
+        if (blocked) break; // ostacolo a metà strada
         if (v > h0 + 110) break; // in mezzo c'è qualcosa di troppo alto
         top = Math.max(top, v);
         if (Math.abs(dh) <= 4 && stand[j]) break; // stesso livello: ci si arriva camminando
       }
     }
-    return out;
+    return (jumpCache[i] = out);
   }
 
-  // A*: [indici delle celle], con «jump» segnato dove si salta
-  function findPath(fromI, toI, maxNodes = 60000) {
+  // A*: [indici delle celle], con «jump» segnato dove si salta. Tabelle fisse riusate a ogni ricerca (prima Map nuove
+  // ogni volta: fino a 48 ms per strada, G11). avoid: [{x, z}] persone in piedi da girare attorno (50 cm, G7): ci si
+  // passa vicino solo se non c'è altra strada.
+  const gArr = new Float64Array(n), cameArr = new Int32Array(n), howArr = new Uint8Array(n), stamp = new Uint32Array(n);
+  const avoidStamp = new Uint32Array(n);
+  let gen = 0;
+  function findPath(fromI, toI, { avoid = [], maxNodes = 60000 } = {}) {
     if (fromI < 0 || toI < 0 || !stand[toI]) return null;
-    const g = new Map(), came = new Map(), how = new Map();
-    const heap = [];
-    const push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
+    gen++;
+    const R = Math.round(0.5 / cell);
+    for (const p of avoid) {
+      const i0 = toCell(p.x, p.z);
+      if (i0 < 0) continue;
+      const pc = i0 % cols, pr = Math.floor(i0 / cols);
+      for (let dr = -R; dr <= R; dr++)
+        for (let dc = -R; dc <= R; dc++) {
+          const c = pc + dc, r = pr + dr;
+          if (dc * dc + dr * dr <= R * R && c >= 0 && r >= 0 && c < cols && r < rows) avoidStamp[r * cols + c] = gen;
+        }
+    }
+    const fs = [], is = [];
+    const push = (i, f) => {
+      let k = fs.length;
+      fs.push(f); is.push(i);
+      while (k) { const p = (k - 1) >> 1; if (fs[p] <= f) break; fs[k] = fs[p]; is[k] = is[p]; k = p; }
+      fs[k] = f; is[k] = i;
+    };
+    const pop = () => {
+      const top = is[0], lf = fs.pop(), li = is.pop(), len = fs.length;
+      if (len) {
+        let k = 0;
+        for (;;) { const l = 2 * k + 1, r = l + 1; let m = -1, mf = lf; if (l < len && fs[l] < mf) { m = l; mf = fs[l]; } if (r < len && fs[r] < mf) { m = r; mf = fs[r]; } if (m < 0) break; fs[k] = fs[m]; is[k] = is[m]; k = m; }
+        fs[k] = lf; is[k] = li;
+      }
+      return top;
+    };
+    const G = (i) => (stamp[i] === gen ? gArr[i] : 1e9);
+    const set = (i, g, from, jump) => { stamp[i] = gen; gArr[i] = g; cameArr[i] = from; howArr[i] = jump; };
     const tc = toI % cols, tr = Math.floor(toI / cols);
     const est = (i) => Math.hypot((i % cols) - tc, Math.floor(i / cols) - tr) + Math.abs(grid[i] - grid[toI]) * 0.05;
-    g.set(fromI, 0);
+    set(fromI, 0, -1, 0);
     push(fromI, est(fromI));
-    const js = [];
-    let seen = 0;
-    while (heap.length) {
-      const [, i] = pop();
-      if (i === toI) break;
+    let seen = 0, found = fromI === toI;
+    while (fs.length) {
+      const i = pop();
+      if (i === toI) { found = true; break; }
       if (++seen > maxNodes) return null;
-      const gi = g.get(i), c0 = i % cols, r0 = Math.floor(i / cols);
+      const gi = gArr[i], c0 = i % cols, r0 = Math.floor(i / cols);
       for (const [dc, dr] of DIRS) {
         const c = c0 + dc, r = r0 + dr;
         if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
         const j = r * cols + c;
         if (!stand[j] || Math.abs(grid[j] - grid[i]) > 4) continue;
         if (dc && dr && (!stand[r0 * cols + c] || !stand[r * cols + c0])) continue;
-        const cost = gi + (dc && dr ? 1.414 : 1) + near[j] * 0.6;
-        if (cost < (g.get(j) ?? 1e9)) { g.set(j, cost); came.set(j, i); how.delete(j); push(j, cost + est(j)); }
+        const cost = gi + (dc && dr ? 1.414 : 1) + near[j] * 0.6 + (avoidStamp[j] === gen ? 6 : 0);
+        if (cost < G(j)) { set(j, cost, i, 0); push(j, cost + est(j)); }
       }
-      for (const j of jumps(i, js)) {
+      for (const j of jumps(i)) {
         const cost = gi + 6 + Math.hypot((j % cols) - c0, Math.floor(j / cols) - r0) + Math.abs(grid[j] - grid[i]) * 0.05;
-        if (cost < (g.get(j) ?? 1e9)) { g.set(j, cost); came.set(j, i); how.set(j, 'jump'); push(j, cost + est(j)); }
+        if (cost < G(j)) { set(j, cost, i, 1); push(j, cost + est(j)); }
       }
     }
-    if (!came.has(toI) && fromI !== toI) return null;
-    const path = [{ i: toI, jump: how.get(toI) === 'jump' }];
-    for (let i = toI; came.has(i); ) { i = came.get(i); path.push({ i, jump: how.get(i) === 'jump' }); }
+    if (!found) return null;
+    const path = [];
+    for (let i = toI; i >= 0; i = stamp[i] === gen ? cameArr[i] : -1) {
+      path.push({ i, jump: howArr[i] === 1 });
+      if (i === fromI) break;
+    }
     return path.reverse();
   }
-
   // linea dritta tutta alla stessa altezza e dove ci si può fermare (per accorciare le curve del percorso)
   function lineOk(a, b) {
     const pa = center(a), pb = center(b);

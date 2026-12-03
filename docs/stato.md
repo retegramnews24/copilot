@@ -7,7 +7,10 @@ Aggiornato il 3 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.86**: Birzebugia corretta dall'analisi di Fable (`docs/gatto.md`): girata giusta per tutti, niente
+- `main`: **1.0.87**: Birzebugia, resto dell'analisi di Fable: si gira a passi (azione nuova `gira`), rispetta chi è
+  seduto e gira attorno a chi è in piedi, mai sui flipper, apre la tenda del cinema, cammina più piano, salti giusti,
+  fusa solo quando le piace, modello più leggero (1,18 MB). Provata in due dal proprietario su staging.
+- 1.0.86: Birzebugia corretta dall'analisi di Fable (`docs/gatto.md`): girata giusta per tutti, niente
   teletrasporti dopo un salto, strade a piedi pulite (mai dentro i mobili o a mezz'aria), carezze anche da seduti,
   scende da flipper e balilla quando si gioca, mappa anche sugli iPhone vecchi, e **la guida la sceglie il server**
   (resta a chi ce l'ha, passa con l'ultimo stato). Provata in due dal proprietario su staging.
@@ -44,16 +47,27 @@ Aggiornato il 3 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.86, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.87, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
-**Da qui riparte la prossima chat (3 dicembre).** Rilasci **1.0.85** (Esc) e **1.0.86** (Birzebugia corretta) su
-`main`, 8 passi delle prove passati in locale per tutte e due; `staging` allo stesso numero. Analisi di Fable sulla
-gatta: fatti G1, G2, G3, G4, G6, G8, G12; G5 e G13 restano così (scelte del proprietario); gli altri (G7, G9-G11,
-G14-G21) sono ancora aperti, elenco nell'ultimo messaggio della sessione «F A B L E --- Area 12». Da fare dopo il
-push: controllare che la Worker vera serva la 1.0.86 e i controlli a mano di `docs/controlli-prima-del-rilascio.md`
-nell'app vera. Fuori da git restano `blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png`
+**Birzebugia, resto dell'analisi di Fable** (3 dicembre, commit `c9ef612` su staging, **provato in due dal
+proprietario: funziona tutto**; portato su `main` come 1.0.87). Fatti: G7 (scelte del
+proprietario: non sale sui posti occupati e scende se qualcuno ci si siede, gira attorno a chi è in piedi, mai sui
+flipper né nel vano della porta del Lunapark, la tenda del cinema si apre per lei), G9 (salti al massimo 90 cm veri,
+niente schienali a metà strada, durata secondo la lunghezza), G10 (zampata e stiracchiata intere), G11 (strada in
+1,7 ms invece di 5), G14 (saluta di nuovo chi torna dopo 2 minuti; non si sveglia per niente), G15 (fusa solo quando la
+carezza le piace), G16 (contatori continui al cambio di guida), G17 (guarda la faccia da sopra i mobili), G18 (azione
+nuova `gira` in `blender/birzebugia_blocchi.blend`, salvato), G19 (cammina a 0,32 m/s), G20 (modello 1,55 → 1,18 MB con
+`scripts/snellisci-glb.mjs`, niente animazione quando è lontana in un'altra sala), G21 (documento e prove). Prove
+leggere passate e anteprima («gira» parte, gatta che salta e cammina, nessun errore). Il `.glb` non ha il timbro
+`?v=`: un telefono può tenere quello vecchio per un po' (senza «gira» la gatta gira come prima).
+
+**Da qui riparte la prossima chat (3 dicembre).** Rilasci **1.0.85** (Esc), **1.0.86** (Birzebugia corretta) e **1.0.87** (resto della gatta) su
+`main`, 8 passi delle prove passati in locale per tutte; `staging` allo stesso numero. Analisi di Fable sulla
+gatta: tutti i 21 punti chiusi (G5 e G13 restano così per scelta del proprietario). Tutto su GitHub;
+la Worker vera serve la 1.0.86 (controllato, `/api/health`). Da fare: i controlli a mano di
+`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario). Fuori da git restano `blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png`
 (vecchio Birzebugia realistico, decisione aperta). Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
 
 **Birzebugia, il gatto del proprietario in Blender** (1 dicembre, solo Blender, non ancora nell'app): file

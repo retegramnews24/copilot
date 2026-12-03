@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=1ea480b65b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
-import { createCat } from './gatto.js?v=85bf0ce991';
+import { createCat } from './gatto.js?v=023a5144b4';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
@@ -2914,7 +2914,9 @@ function buildLobby3D(app, life) {
     }
     if(monitor?.texture && now-monitor.last>=32){monitor.texture.needsUpdate=true;monitor.last=now}
     if(!active)return;
-    const opening=THREE.MathUtils.clamp(1-Math.hypot(pos.x,pos.z-6.22)/2.4,0,1);
+    // la tenda si apre anche quando ci passa Birzebugia (scelta del proprietario, analisi Fable G7)
+    const catAt=cat.root.visible?cat.root.position:null;
+    const opening=Math.max(THREE.MathUtils.clamp(1-Math.hypot(pos.x,pos.z-6.22)/2.4,0,1),catAt?THREE.MathUtils.clamp(1-Math.hypot(catAt.x,catAt.z-6.22)/1.2,0,1):0);
     for(const panel of curtains)panel.scale.x=THREE.MathUtils.lerp(panel.scale.x,1-opening*.67,1-Math.exp(-dt*7));
     for(const d of doorCurtains)for(const p of d.panels)p.scale.x=.33; // tende delle sale sempre aperte (raccolte ai lati)
     const inRange=pos.z>6.15 || (pos.z>0 && Math.abs(pos.x)<1.65);
