@@ -292,5 +292,30 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   107). **Impronta identica**; flipper che si apre (posa «flipper») e si chiude con Esc, pulsante del Lunapark (posa
   «lb»), nessun errore. Sgabello portato e gettone della Zona non provati (serve il server): **da guardare su
   staging, in due**. Passate `release:check`, `format:check`, `npm test` (58 file), `test:ui`. Qui il piano
-  prevedeva il terzo rilascio; con la scelta «tutto alla fine» si va avanti. Prossima: 14.20 (posa, persone, gatta:
-  rischio alto).
+  prevedeva il terzo rilascio; con la scelta «tutto alla fine» si va avanti. Le tappe 14.15-14.19 sono nel commit
+  `fdf3294`; i commit fino a qui sono su GitHub, ramo `staging`.
+- **14.20 fatta** (3 dicembre, non in un commit): staccati `posa.js` (`buildPose`: `currentPose` e `descriptor`, la
+  posa che si manda al server), `persone.js` (`buildPeers`: gli altri giocatori, le loro pose, colpi e nomi sopra la
+  testa; `persone.peerDt` in get/set) e `gatta-lobby.js` (`buildCat`: la gatta, chi la guida, chiamate e carezze;
+  `gattaLobby.catGuide`, `catPets`, `catCalls` in get/set). Prova nuova **`tests/lobby3d-posa.test.mjs`**: la posa
+  senza grafica, con un kit finto (in giro, abbassati, ferma, balilla, flipper e flipper GT, cinema, colori, gatta).
+  `lobby3d.js` da 104 a 90 KB (tetto 93). **Impronta identica**; con un amico finto (una seconda Lobby creata nella
+  pagina con `app.peers`) il suo personaggio compare (50 oggetti in più), la gatta è guidata da chi ha l'id più
+  piccolo e il suo stato passa nella posa, la carezza di chi guida va diretta alla gatta (il contatore serve agli
+  altri). Nessun errore. Passate `release:check`, `format:check`, `npm test` (59 file), `test:ui`,
+  `test:multiplayer-runtime`. **Da guardare su staging, in due:** sezioni 2 e 3 dei controlli a mano (salto, colpi,
+  cibo in mano, carezze viste dall'altro). Prossima: 14.21 (comandi, movimento, sedute, aiuto).
+- **14.21 fatta** (3 dicembre, non in un commit): staccati `comandi.js` (`buildControls`: tastiera, mouse agganciato,
+  joystick, pinch, tasti d'azione del telefono), `movimento.js` (`buildMovement`: `step`, il passo di ogni fotogramma:
+  camminare, urti, salto, cosa c'è vicino, porte e sale) e `sedute.js` (`buildSeats`: sedersi, alzarsi, monitor del
+  Pong, pannello dell'aiuto). Quattro funzioni che i pezzi ricevono mentre la Lobby si costruisce (`resetMovement`,
+  `restoreActivityView`, `collide`, `launch`) restano in `lobby3d.js`, spostate più in alto (una dichiarazione di
+  funzione vale in tutta la funzione che la contiene: spostarla non cambia niente). Restano in `lobby3d.js` anche
+  scena, camera, ciclo `frame`, salto, vista dagli occhi, `show`, `hide`, `destroy`, `sleep`, `wake` e l'`api`:
+  **da 230 KB (3.271 righe) a 62 KB**, tetto 65. Prova automatica di urti e distanze **non fatta**: `movimento.js`
+  riceve 65 nomi dalla Lobby e una prova finta sarebbe più lunga del pezzo; coprono gli urti l'impronta e l'anteprima.
+  **Impronta identica**; nell'anteprima: si cammina (2,3 m in un secondo), il muro ferma a −5,70 (muro a −6,15 meno
+  metà spessore e ingombro), salto, vista dagli occhi, aiuto con H, seduti sul divano e in piedi con Esc, nessun
+  errore. Passate `release:check`, `format:check`, `npm test` (59 file), `test:ui`, `test:multiplayer-runtime`.
+  **La fase 3 è finita.** Da guardare su staging: sezioni 1-4 dei controlli a mano, su telefono e computer (joystick,
+  pinch, mouse agganciato, Esc ovunque). Prossima: fase 4 (14.22: i ponti di `app.js`).

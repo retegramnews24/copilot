@@ -16,7 +16,7 @@ const LIMIT_KB = 60;
 
 // File grandi di oggi: tetto in KB. Da dividere secondo il piano (tappe indicate).
 const BIG = {
-  'public/lobby3d/lobby3d.js': 107, // 14.20-14.21 (era 233 prima della 14.14)
+  'public/lobby3d/lobby3d.js': 65, // era 233 prima della fase 3 (era 233 prima della 14.14)
   'public/gara/scene3d.js': 143, // 14.24
   'public/simulator/app.js': 97, // 14.25
   'public/app.css': 81,
