@@ -65,8 +65,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   const html = readFileSync(INDEX, 'utf8');
   const has = html.includes(START);
   const current = has ? html.slice(html.indexOf(START), html.indexOf(END) + END.length) : '';
-  // confronto senza i timbri ?v=: quelli li tiene aggiornati npm run stamp
-  const plain = text => text.replace(/\?v=[\w.-]*/g, '');
+  // confronto senza i timbri ?v= (quelli li tiene aggiornati npm run stamp) e senza badare agli a capo: su Windows
+  // git può dare index.html con gli a capo CRLF, e l'elenco sembrava «non aggiornato» solo per quello
+  const plain = text => text.replace(/\r\n/g, '\n').replace(/\?v=[\w.-]*/g, '');
   const next = block(list);
   if (process.argv.includes('--check')) {
     if (!has || plain(current) !== plain(next)) {
