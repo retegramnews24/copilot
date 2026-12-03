@@ -160,5 +160,7 @@ volta), poi le righe della porta del cinema rimisurate con il personaggio sulla 
   due schermi, chiamata, carezze fino a farla stufare, in braccio, guida che passa all'altro).
 - Correzioni dell'analisi di Fable (G1, G2, G4, G6, G8, G12, G3 con la guida scelta dal server) provate in due
   nell'app di prova il 3 dicembre: tutto a posto secondo il proprietario.
+- Resto dell'analisi (G7, G9-G11, G14-G21, azione `gira`, modello snellito) provato in due nell'app di prova il
+  3 dicembre: tutto a posto secondo il proprietario.
 - Ascoltare fusa e miagolio (sintetizzati: forse da rifare).
 - Sul telefono: la mappa e le strade sono leggere (strada in pochi millesimi di secondo), ma da guardare.
