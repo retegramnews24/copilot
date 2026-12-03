@@ -37,7 +37,7 @@ export const HELP = [
     title: 'Sgabello',
     pc: [
       ['Prendere e posare', 'G'],
-      ['Sedersi e alzarsi', 'E'],
+      ['Sedersi e alzarsi', 'E (alzarsi anche con Esc)'],
       ['Alzare e abbassare', 'W e S, da seduto'],
       ['Molleggiare', 'Spazio, da seduto']
     ],
@@ -81,7 +81,7 @@ export const HELP = [
       ['Pallina', 'Spazio la butta in campo (anche dopo un gol)'],
       ['Velocità delle stecche', '+ e -'],
       ['Liberare il mouse', 'Esc'],
-      ['Lasciare il tavolo', 'E']
+      ['Lasciare il tavolo', 'E, o Esc col mouse libero']
     ],
     touch: [
       [
@@ -99,7 +99,7 @@ export const HELP = [
     key: 'pong',
     title: 'Pong sul monitor',
     pc: [
-      ['Accendere e spegnere', 'E vicino al monitor'],
+      ['Accendere e spegnere', 'E vicino al monitor; Esc spegne'],
       ['Racchetta', 'I su, K giù']
     ],
     touch: [

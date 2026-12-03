@@ -419,9 +419,14 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     // Esc libera il mouse ma non fa più alzare dal tavolo (prima si perdeva il posto): ci si alza con E o con la X;
     // per giocare di nuovo col mouse basta un clic sul campo
     if (mouseLocked()) hadLock = true;
-    else hadLock = false;
+    else {
+      hadLock = false;
+      unlockedAt = performance.now();
+    }
     renderStatus();
   });
+  // Esc a mouse libero lascia il tavolo (scelta del proprietario, 2 dicembre 2026); l'Esc che sgancia il mouse no
+  let unlockedAt = -1e9;
   const targets = [
     { slide: 0, angle: 0 },
     { slide: 0, angle: 0 }
@@ -474,7 +479,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     else if (f.phase === 'throw') line = side + ' · pallina nel buco: ' + out;
     else line = side + ' · ' + (pair ? 'attacco' : 'difesa') + (mate() ? '' : touchUI ? '' : ' (Q cambia)');
     if (!touchUI && seated() && !mouseLocked()) line += ' · clicca sul campo per giocare col mouse';
-    statusBar.textContent = score + '\n' + line + (touchUI ? '' : ' · E lascia il tavolo');
+    statusBar.textContent = score + '\n' + line + (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo');
   }
   function serve() {
     if (!seated()) return;
@@ -623,6 +628,9 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   function input(e) {
     if (e.type !== 'keydown' || e.repeat) return false;
     if (e.code === 'KeyE') close();
+    else if (e.code === 'Escape') {
+      if (!mouseLocked() && performance.now() - unlockedAt > 400) close();
+    }
     else if (e.code === 'KeyQ' && seated()) selectPair(1 - pair);
     else if (e.code === 'Digit1' || e.code === 'Digit2') selectPair(Number(e.code.slice(-1)) - 1);
     else if (e.key === '+' || e.key === '-') {

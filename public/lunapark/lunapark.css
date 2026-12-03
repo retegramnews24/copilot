@@ -92,6 +92,21 @@ body {
   background: rgba(20, 12, 40, 0.8);
   color: #fff;
 }
+/* «Scendi»: come Esc sul computer, solo quando sei su una giostra o al pugno forte (scelta del proprietario, 2
+   dicembre 2026); sopra il tasto della vista */
+#scendi {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 232px);
+  right: 24px;
+  pointer-events: auto;
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: #e8505b;
+  color: #fff;
+  font: 700 15px system-ui, sans-serif;
+  white-space: nowrap;
+}
 /* volume della radio del bancone, in basso a destra (sotto i tasti tondi del telefono) */
 #radio-vol {
   position: absolute;

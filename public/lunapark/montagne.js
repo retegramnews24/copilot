@@ -231,6 +231,29 @@ export function makeMontagne({ park, path, pay, notice, audio, soundOk }) {
         return { label: 'Cancelletti aperti · sali sulla banchina', act: null };
       return null;
     },
+    // Esc (o «Scendi» sul telefono). Treno in stazione prima del via: ti alzi sulla banchina e il gettone vale ancora
+    // (ti puoi risedere). Treno in corsa: ti ritrovi fuori dai cancelletti (scelta del proprietario, 2 dicembre 2026)
+    scendi(me, pos, cam) {
+      if (s.phase !== 'seduto') return false;
+      const w = seatWorld(s.seat);
+      if (serverNow() < s.dep) {
+        s.phase = 'pagato';
+        pos.set(PLAT.x1 - 0.45, PLAT.y, THREE.MathUtils.clamp(w.z, PLAT.z0 + 0.5, PLAT.z1 - 0.5));
+        notice?.('Ti sei alzato: il gettone vale ancora, puoi risederti');
+      } else {
+        s.phase = 'fuori';
+        pos.set(GATE.x - 1.2, 0.03, GATE.z);
+        notice?.('Sei sceso dalle montagne russe');
+      }
+      s.seat = -1;
+      s.dep = 0;
+      if (me) {
+        me.root.visible = true;
+        me.root.quaternion.identity();
+      }
+      if (cam) cam.pitch = 0.18;
+      return true;
+    },
     // seduto: il vagone porta te e la telecamera (solo dagli occhi); la testa si sposta con le forze della corsa
     ride(dt, lx, lz, me, pos, camera, cam, peers) {
       const i = s.seat;

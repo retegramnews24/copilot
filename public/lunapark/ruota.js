@@ -204,6 +204,21 @@ export function makeRuota({ park, wheel, pay, notice, audio, soundOk }) {
       const i = freeSeat(s.cab, peers, s.local);
       if (i >= 0) s.seat = i;
     },
+    // Esc (o «Scendi» sul telefono): si scende subito e ci si ritrova a piedi sulla pedana, all'uscita, anche con la
+    // cabina in alto; la ruota continua a girare per gli altri (scelta del proprietario, 2 dicembre 2026)
+    scendi(me, pos) {
+      if (s.phase !== 'cabina') return false;
+      s.phase = 'sceso';
+      s.cab = -1;
+      s.seat = -1;
+      if (me) {
+        me.root.visible = true;
+        me.root.quaternion.identity();
+      }
+      pos.set(0, PED.y, PED.z1 + 0.6);
+      notice?.('Sei sceso dalla ruota: esci dai cancelletti');
+      return true;
+    },
     // in cabina: input (mx, mz) già girato nella direzione della telecamera; mette te, la posizione e la telecamera
     ride(dt, mx, mz, me, pos, camera, cam, peers) {
       const k = s.cab;

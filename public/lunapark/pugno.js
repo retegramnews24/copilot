@@ -190,6 +190,21 @@ export function makePugno({ park, pay, win, notice, audio, soundOk, punchAnim })
     },
     ground: (x, z) => (onPedana({ x, z }) ? 0.11 : null),
     riding: () => false,
+    in: () => s.phase !== 'fuori', // c'è una partita tua in corso (per Esc e «Scendi»)
+    // Esc (o «Scendi» sul telefono): lasci i tiri che restano; il pallone torna su e la macchina è libera per gli altri
+    scendi() {
+      if (s.phase === 'fuori') return false;
+      s.tiri = 0;
+      if (s.phase === 'su') s.phase = 'fuori';
+      else if (s.phase === 'scende' || s.phase === 'pronto') {
+        s.phase = 'torna';
+        s.t0 = performance.now();
+        s.thFrom = s.th;
+        s.agganciato = false;
+      }
+      meter.style.display = 'none';
+      return true;
+    },
     _prova: () => ({ s, hit, get record() { return record; } }),
     action(pos, peers) {
       if (!onPedana(pos)) return null;

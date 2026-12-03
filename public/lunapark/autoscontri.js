@@ -100,19 +100,29 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       [x - fx * C_OFF, z - fz * C_OFF]
     ];
   };
+  // gli amici al volante (cab = la macchinina che guidano)
   const takenBy = peers => {
     const m = new Map();
     for (const c of peers.values()) if (c.goal?.ride === 'autoscontri' && c.goal.cab >= 0) m.set(c.goal.cab, c);
     return m;
   };
-  const riders = peers => (s.phase === 'guida' ? 1 : 0) + [...takenBy(peers).keys()].length;
+  // gli amici scesi a piedi durante il giro: la macchinina resta loro (res) finché dura il giro (scelta del
+  // proprietario, 2 dicembre 2026: «resta tua, puoi risalire»)
+  const reservedBy = peers => {
+    const m = new Map();
+    for (const c of peers.values()) if (c.goal?.ride === 'autoscontri' && c.goal.res >= 0) m.set(c.goal.res, c);
+    return m;
+  };
+  // nel giro: al volante o scesi a piedi con la macchinina tenuta
+  const inGiro = peers => [...peers.values()].filter(c => c.goal?.ride === 'autoscontri' && (c.goal.cab >= 0 || c.goal.res >= 0));
+  const mineInGiro = () => s.phase === 'guida' || s.phase === 'apiedi';
   // il giro di adesso: la partenza più vecchia tra la tua e quella degli amici in pista (quelle finite non contano)
   const run = { dep: 0, on: false };
   function giro(peers) {
     const now = serverNow();
     let dep = 0;
-    const list = s.phase === 'guida' && s.dep ? [s.dep] : [];
-    for (const c of takenBy(peers).values()) if (Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
+    const list = mineInGiro() && s.dep ? [s.dep] : [];
+    for (const c of inGiro(peers)) if (Number.isFinite(c.goal.dep) && c.goal.dep > 0) list.push(c.goal.dep);
     for (const d of list) if (now < d + RUN * 1000 && (!dep || d < dep)) dep = d;
     run.dep = dep;
     run.on = !!dep && now >= dep && now < dep + RUN * 1000;
@@ -403,7 +413,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
   const live = new Map(); // urti in corso: per il suono, i punti e la pausa tra un punto e l'altro
   // le macchinine libere: dove sono e chi le calcola
   const free = cars.map((c, i) => ({ i, x: c.home.x, z: c.home.z, th: c.home.th, vx: 0, vz: 0, w: 0, own: false, claim: 0, m: M0, iz: IZ0 }));
-  const isFree = (i, peers) => i !== s.car && !takenBy(peers).has(i);
+  // libera = nessuno al volante: anche quella che hai lasciato scendendo (gli altri la spingono, tu ci risali)
+  const isFree = (i, peers) => !(s.phase === 'guida' && i === s.car) && !takenBy(peers).has(i);
   function resetFree() {
     for (const b of free) Object.assign(b, { x: cars[b.i].home.x, z: cars[b.i].home.z, th: cars[b.i].home.th, vx: 0, vz: 0, w: 0, own: false, claim: 0 });
   }
@@ -619,6 +630,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
   }
   function nearestFree(pos, peers) {
     const used = takenBy(peers);
+    for (const i of reservedBy(peers).keys()) used.set(i, true); // quelle tenute da chi è sceso a piedi
     let best = -1;
     let bd = 1e9;
     cars.forEach((c, i) => {
@@ -631,6 +643,49 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     });
     return best;
   }
+  // fine del giro (al volante o scesi a piedi): classifica e premio; la macchinina torna al suo posto
+  function fineGiro(peers) {
+    const list = [{ name: 'tu', pt: s.pt, id: String(myId() ?? '') }];
+    for (const p of inGiro(peers)) list.push({ name: p.name || 'amico', pt: p.goal.pt || 0, id: String(p.id ?? '') });
+    list.sort((a, b) => b.pt - a.pt || (a.id < b.id ? -1 : 1));
+    if (list.length >= 2 && list[0].name === 'tu' && s.pt > 0) {
+      win('luna-autoscontri', s.dep);
+      notice?.('Hai vinto con ' + s.pt + ' punti! 5 gettoni nel vassoio della macchinetta del cambio');
+    } else if (list.length >= 2) notice?.('Fine del giro: ' + list.map(r => r.name + ' ' + r.pt).join(' · '));
+    else notice?.('Fine del giro: ' + s.pt + ' punti (il premio c\'è con almeno due persone in pista)');
+    motorSound(0, 0);
+    if (s.car >= 0) {
+      goHome(cars[s.car]);
+      Object.assign(free[s.car], { x: cars[s.car].home.x, z: cars[s.car].home.z, th: cars[s.car].home.th, vx: 0, vz: 0, w: 0, own: false });
+    }
+    s.phase = 'sceso';
+    s.car = -1;
+    s.dep = 0;
+    s.started = false;
+  }
+  // scesi a piedi la piastra si cammina; le macchinine non si attraversano: chi ci finisce contro viene spinto via
+  const BODY = 0.3;
+  const fwd = new THREE.Vector3();
+  function pushOut(pos) {
+    if (!onPedana(pos.x, pos.z)) return;
+    for (const c of cars) {
+      fwd.set(0, 0, 1).applyQuaternion(c.o.quaternion);
+      for (const [cx, cz] of circles(c.o.position.x, c.o.position.z, Math.atan2(fwd.x, fwd.z))) {
+        const dx = pos.x - cx;
+        const dz = pos.z - cz;
+        const d = Math.hypot(dx, dz);
+        const min = R_CIRC + BODY;
+        if (d >= min) continue;
+        const nx = d > 1e-4 ? dx / d : 1;
+        const nz = d > 1e-4 ? dz / d : 0;
+        pos.x = cx + nx * min;
+        pos.z = cz + nz * min;
+      }
+    }
+    // mai spinti fuori dalla pedana (dal lato dei cancelletti si continua sulla passerella)
+    pos.x = Math.max(pos.x, -57.6);
+    pos.z = THREE.MathUtils.clamp(pos.z, 16.4, 43.6);
+  }
   let wasOn = powered();
 
   return {
@@ -642,6 +697,8 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       if (x > GATE.x - 0.5) return inGate(x, z) && gateOpen > 0.8;
       // dentro: la passerella tra i cancelletti e il corrimano della pista, solo per chi ha pagato o sta uscendo
       if (s.phase === 'fuori') return false;
+      // scesi dalla macchinina (o a fine giro) si cammina anche sulla pista, per tornare ai cancelletti a piedi
+      if ((s.phase === 'apiedi' || s.phase === 'sceso') && onPedana(x, z)) return true;
       return x > -15.85 && Math.abs(z - GATE.z) < 9;
     },
     ground(x, z) {
@@ -665,6 +722,13 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       if (s.phase === 'guida') {
         if (!on) return { label: 'Punti ' + s.pt + ' · la corrente si attacca tra ' + left + ' s', act: null };
         return { label: 'Punti ' + s.pt + ' · ' + mm(left), act: null };
+      }
+      // scesi a piedi: vicino alla tua macchinina si risale, finché dura il giro
+      if (s.phase === 'apiedi') {
+        const b = free[s.car];
+        const tempo = on ? mm(left) : 'la corrente si attacca tra ' + left + ' s';
+        if (Math.hypot(b.x - pos.x, b.z - pos.z) < 2.4) return { label: 'Risali sulla macchinina · ' + tempo, act: () => this.risali() };
+        return { label: 'Punti ' + s.pt + ' · ' + tempo + ' · la tua macchinina ti aspetta', act: null };
       }
       const nearSlot = Math.hypot(pos.x - SLOT.x, pos.z - SLOT.z) < 1.3;
       if (s.phase === 'fuori' && nearSlot)
@@ -698,6 +762,48 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
         };
       }
       return null;
+    },
+    // Esc (o «Scendi» sul telefono): si scende dalla macchinina e si resta sulla pista a piedi, accanto a lei. La
+    // macchinina resta tua fino alla fine del giro: ferma dove l'hai lasciata, gli altri la spingono negli urti, tu ci
+    // risali con E (scelta del proprietario, 2 dicembre 2026)
+    scendi(mePerson, pos, cam) {
+      if (s.phase !== 'guida') return false;
+      // senza nessuno al volante la macchinina si ferma dov'è (a piedi non la calcola il tuo telefono: solo chi la urta)
+      Object.assign(free[s.car], { x: me.x, z: me.z, th: me.th, vx: 0, vz: 0, w: 0, own: true, claim: serverNow(), still: 0 });
+      s.phase = 'apiedi';
+      motorSound(0, 0);
+      live.clear();
+      // dal lato del sedile, se c'è posto sulla piastra; se no dall'altro
+      const [fx, fz] = fwdOf(me.th);
+      const side = WID / 2 + BODY + 0.15;
+      let x = me.x - fz * side;
+      let z = me.z + fx * side;
+      if (x < AX0 + 0.4 || x > AX1 - 0.4 || z < AZ0 + 0.4 || z > AZ1 - 0.4) {
+        x = me.x + fz * side;
+        z = me.z - fx * side;
+      }
+      pos.set(x, 0.32, z);
+      pushOut(pos);
+      if (mePerson) {
+        mePerson.root.visible = true;
+        mePerson.root.quaternion.identity();
+      }
+      // la telecamera dietro le spalle, verso dove guardava la macchinina
+      if (cam) {
+        cam.yaw = me.th + Math.PI;
+        cam.pitch = 0.2;
+      }
+      notice?.('Sei sceso: la macchinina resta tua fino alla fine del giro');
+      return true;
+    },
+    risali() {
+      if (s.phase !== 'apiedi') return;
+      const b = free[s.car];
+      Object.assign(me, { x: b.x, z: b.z, th: b.th, vx: b.vx, vz: b.vz, w: b.w, ax: 0, az: 0, pitch: 0, roll: 0 });
+      b.own = false;
+      s.phase = 'guida';
+      s.camSet = false;
+      live.clear();
     },
     // in pista: W/S (o la levetta avanti e indietro) gas e retromarcia, A/D sterzo
     ride(dt, lx, lz, mePerson, pos, camera, cam, peers, mx = 0, mz = 0) {
@@ -745,20 +851,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       }
       // fine del giro: la corrente si stacca, classifica, premio; si scende sulla passerella
       if (s.started && !powered()) {
-        const list = [{ name: 'tu', pt: s.pt, id: String(myId() ?? '') }];
-        for (const p of takenBy(peers).values()) list.push({ name: p.name || 'amico', pt: p.goal.pt || 0, id: String(p.id ?? '') });
-        list.sort((a, b) => b.pt - a.pt || (a.id < b.id ? -1 : 1));
-        if (list.length >= 2 && list[0].name === 'tu' && s.pt > 0) {
-          win('luna-autoscontri', s.dep);
-          notice?.('Hai vinto con ' + s.pt + ' punti! 5 gettoni nel vassoio della macchinetta del cambio');
-        } else if (list.length >= 2) notice?.('Fine del giro: ' + list.map(r => r.name + ' ' + r.pt).join(' · '));
-        else notice?.('Fine del giro: ' + s.pt + ' punti (il premio c\'è con almeno due persone in pista)');
-        goHome(c);
-        motorSound(0, 0);
-        s.phase = 'sceso';
-        s.car = -1;
-        s.dep = 0;
-        s.started = false;
+        fineGiro(peers);
         mePerson.root.visible = true;
         mePerson.root.quaternion.identity();
         pos.set(EXIT.x, 0.3, EXIT.z);
@@ -789,6 +882,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       st.th += d * k;
       st.vx = vx;
       st.vz = vz;
+      p.carCab = g.cab;
       const c = cars[g.cab];
       placeCar(c, st.x, st.z, st.th);
       sitIn(p.root, c, () => p.sit());
@@ -797,10 +891,12 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     },
     pose() {
       if (s.phase === 'pagato') return { ride: 'autoscontri', cab: -1 };
-      if (s.phase !== 'guida') return {};
+      if (s.phase !== 'guida' && s.phase !== 'apiedi') return {};
       // le libere che calcolo io (spostate o in movimento): posizione, velocità e l'ora in cui le ho prese
       const r2 = v => Math.round(v * 100) / 100;
       const lib = free.filter(b => b.own).map(b => [b.i, r2(b.x), r2(b.z), r2(b.th), r2(b.vx), r2(b.vz), r2(b.w), b.claim]);
+      // scesi a piedi: la macchinina tenuta (res), i punti e il giro restano; la macchinina va tra le libere (lib)
+      if (s.phase === 'apiedi') return { ride: 'autoscontri', cab: -1, res: s.car, dep: s.dep, pt: s.pt, ...(lib.length ? { lib } : {}) };
       return { ride: 'autoscontri', cab: s.car, seat: 0, dep: s.dep, cy: Math.round(me.th * 100) / 100, vx: Math.round(me.vx * 20) / 20, vz: Math.round(me.vz * 20) / 20, pt: s.pt, ...(lib.length ? { lib } : {}) };
     },
     update(t, dt, pos, peers) {
@@ -821,8 +917,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
               s.phase = 'pagato';
               s.car = -1;
               s.dep = 0;
-              mePerson.root.visible = true;
-              pos.set(EXIT.x, 0.3, EXIT.z);
+              pos.set(EXIT.x, 0.3, EXIT.z); // il personaggio torna visibile da solo (main.js, a piedi)
               notice?.('Le macchinine sono tutte prese');
             }
             break;
@@ -858,10 +953,16 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
       }
       // le macchinine libere dove sono (ferme a casa, o spinte negli urti); quelle degli amici le mette placePeer
       const used = takenBy(peers);
+      for (const i of used.keys()) free[i].own = false; // guidata da un amico: non è più tra le libere che calcolo io
       cars.forEach((c, i) => {
-        if (i !== s.car && !used.has(i)) placeCar(c, free[i].x, free[i].z, free[i].th);
+        if (!(s.phase === 'guida' && i === s.car) && !used.has(i)) placeCar(c, free[i].x, free[i].z, free[i].th);
       });
-      for (const p of peers.values()) if (!(p.goal?.ride === 'autoscontri' && p.goal.cab >= 0)) p.carState = null;
+      for (const p of peers.values()) {
+        if (p.goal?.ride === 'autoscontri' && p.goal.cab >= 0) continue;
+        // un amico è appena sceso a piedi durante il giro: la sua macchinina resta dove l'ha lasciata
+        if (p.carState && run.dep && free[p.carCab]) Object.assign(free[p.carCab], { x: p.carState.x, z: p.carState.z, th: p.carState.th, vx: 0, vz: 0, w: 0 });
+        p.carState = null;
+      }
       // la corrente si attacca e si stacca: il campanello, per tutti quelli vicini; a fine giro le libere tornano a posto
       const on = powered();
       if (on !== wasOn) {
@@ -869,12 +970,19 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
         soundBell(on);
         if (!on) resetFree();
       }
+      // scesi a piedi: a fine giro la classifica arriva anche a te (la macchinina torna a posto); se la pagina è
+      // rimasta ferma e il giro è passato del tutto, si chiude lo stesso
+      if (s.phase === 'apiedi') {
+        if (on) s.started = true;
+        else if (s.started || serverNow() > s.dep + RUN * 1000) fineGiro(peers);
+      }
+      if (s.phase === 'apiedi' || s.phase === 'sceso') pushOut(pos);
       if (s.phase === 'pagato' && Math.hypot(pos.x - GATE.x, pos.z - GATE.z) > 14) s.phase = 'fuori';
       if (s.phase === 'sceso' && pos.x > GATE.x + 0.7) s.phase = 'fuori';
       if (s.phase !== 'guida') motorSound(0, 0);
       // cancelletti: per chi ha pagato, per chi esce e per gli amici in fila
       const near = p => Math.abs(p.x - GATE.x) < 2.5 && Math.abs(p.z - GATE.z) < 2.2;
-      let want = (s.phase === 'pagato' || s.phase === 'sceso') && near(pos);
+      let want = (s.phase === 'pagato' || s.phase === 'sceso' || s.phase === 'apiedi') && near(pos);
       for (const c of peers.values()) if (c.goal?.ride === 'autoscontri' && c.goal.cab === -1 && near(c.root.position)) want = true;
       gateOpen = THREE.MathUtils.clamp(gateOpen + (want ? dt * 1.6 : -dt * 1.2), 0, 1);
       const e = gateOpen * gateOpen * (3 - 2 * gateOpen);

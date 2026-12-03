@@ -1060,6 +1060,12 @@ export class Room extends DurableObject {
                           ...(Number.isInteger(pose.pt) && pose.pt >= 0 && pose.pt < 1e5
                             ? { pt: pose.pt }
                             : {}),
+                          // autoscontri: sceso a piedi durante il giro, la macchinina che resta sua
+                          ...(Number.isInteger(pose.res) &&
+                          pose.res >= 0 &&
+                          pose.res < (RIDE_LIMITS[pose.ride]?.[0] ?? 64)
+                            ? { res: pose.res }
+                            : {}),
                           // macchinine libere spinte negli urti, calcolate da chi le ha toccate per ultimo:
                           // [numero, x, z, direzione, vx, vz, giro, ora in cui le ha prese]
                           // (dentro la pista, velocità fino a 10 m/s, l'ora vicina a adesso: M10)

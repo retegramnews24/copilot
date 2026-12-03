@@ -89,9 +89,27 @@ schiuma del mare, LED di ruota, montagne, calcinculo, autoscontri, arco e feston
 su erba, cespugli, chiome e bandiere (mappa `vento`). Amici: la pagina manda la sua posizione all'app
 (`lunapark-pose`, nella presenza come `station: 'lunapark'`, `worker.js`) e riceve chi c'è (`lunapark-peers`): gli
 amici nel parco si vedono col nome sopra. **Il personaggio è lo stesso della Lobby 3D** (scelta del proprietario:
-`public/lobby3d/character.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc o tornando nel portale
+`public/lobby3d/character.js`, `personaggio.glb`, con i colori scelti in Impostazioni), per te e per gli amici. Si esce con «Esci», con Esc (a piedi, a mouse libero) o tornando nel portale
 del vialetto: la Lobby si riaccende in fondo al vialetto della sala giochi (`app.js`: `enterLunapark`,
 `leaveLunapark`; `lobby3d.js`: `fromLunapark`). Da sistemare più avanti: la telecamera passa attraverso pali e palme.
+
+**Esc e «Scendi» sulle giostre e nei giochi** (scelte del proprietario, 2 dicembre 2026; `main.js`: `scendi()`, e
+`scendi()` in ogni giostra). Su una giostra o in un gioco Esc fa scendere, **con un solo Esc** anche col mouse
+agganciato (lo sgancio fatto dal browser con la finestra attiva conta come Esc; un clic sulla vista riaggancia). Sul
+telefono c'è il tasto **«⏏ Scendi»** sopra il tasto della vista (al pugno forte «⏏ Lascia i tiri»); al fucile, alla
+canna e agli anelli resta il loro tasto «Lascia…» / «Vai via», ed Esc fa lo stesso. A piedi Esc resta com'era: a
+mouse libero torna nella Lobby.
+- **Autoscontri:** si scende dalla macchinina e si resta **a piedi sulla pista**, accanto a lei; si cammina su tutta la
+  pedana e si esce dai cancelletti. La macchinina **resta tua fino alla fine del giro**: ferma dove l'hai lasciata,
+  gli altri la spingono negli urti (diventa una «libera» tenuta: `res` nella posa, `worker.js`), nessun altro ci può
+  salire, tu ci risali con E («Risali sulla macchinina»). I tuoi punti restano in classifica e a fine giro arriva la
+  classifica anche a piedi; la macchinina torna al suo posto. Le macchinine non si attraversano: chi ci finisce contro
+  viene spinto via.
+- **Ruota, calcinculo, montagne russe:** prima della partenza ti alzi sul posto e il gettone vale ancora (ti puoi
+  risedere; la ruota gira sempre, quindi lì si scende sempre sulla pedana all'uscita). Con la giostra in moto ti
+  ritrovi all'uscita (ruota: sulla pedana; calcinculo e montagne russe: fuori dai cancelletti) e la giostra finisce il
+  giro per gli altri (il calcinculo continua anche se eri l'unico: il tuo giro resta nella posa come `dep`).
+- **Pugno forte:** Esc lascia i tiri che restano; il pallone torna su e la macchina è libera.
 **Tutti i movimenti della Lobby** (richiesta del proprietario, 29 novembre): anche **colpo** (clic sinistro col mouse
 agganciato, o clic senza trascinare; 👊 sul telefono) e **parata** (tasto destro tenuto; 🛡️ sul telefono), con
 stelline, «pof» e «tac» come nella Lobby, e la **testa che guarda dove guardi**; gli amici li vedono (`look`, `guard`,
