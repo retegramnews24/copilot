@@ -3,11 +3,18 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 2 dicembre 2026.
+Aggiornato il 3 dicembre 2026.
 
 ## Versioni
 
-- `main`: **1.0.84**: corretta Birzebugia ferma con la testa che girava su se stessa (guasto della 1.0.83).
+- `main`: **1.0.86**: Birzebugia corretta dall'analisi di Fable (`docs/gatto.md`): girata giusta per tutti, niente
+  teletrasporti dopo un salto, strade a piedi pulite (mai dentro i mobili o a mezz'aria), carezze anche da seduti,
+  scende da flipper e balilla quando si gioca, mappa anche sugli iPhone vecchi, e **la guida la sceglie il server**
+  (resta a chi ce l'ha, passa con l'ultimo stato). Provata in due dal proprietario su staging.
+- 1.0.85: **Esc per scendere da giostre e giochi** della Lobby 3D e del Lunapark (`docs/lunapark.md`,
+  `docs/balilla.md`): agli autoscontri si scende a piedi e la macchinina resta tua fino a fine giro. Provata in due dal
+  proprietario su staging.
+- 1.0.84: corretta Birzebugia ferma con la testa che girava su se stessa (guasto della 1.0.83).
 - 1.0.83: Birzebugia più gatta (`docs/gatto.md`): compare in un posto a caso, saluta sempre chi si
   collega, gioca e corre; si chiama (tasto 🐈, C), si stufa delle carezze, va accanto o in braccio a chi è seduto,
   guarda ciò che si muove, agguati, unghie, pasta, si lava, sbadiglia, coda e orecchie che parlano. Portata su
@@ -37,53 +44,17 @@ Aggiornato il 2 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.84, uguale a `main` (`branch-diff`: nessuna differenza).
+- `staging`: 1.0.86, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
-**Birzebugia: correzioni dall'analisi di Fable** (3 dicembre, su staging: commit `a437408` già su GitHub; G3 **non in
-un commit**; i 21 punti G1-G21 sono
-nell'ultimo messaggio della sessione «F A B L E --- Area 12»). Fatti: G1 (direzione mandata agli altri tra −π e π: chi
-non guida la vedeva girata male), G2 (dopo un salto non si teletrasporta più), G4 (strade a piedi senza cappi, mai
-dentro i mobili o a quota sbagliata; prova nuova `tests/gatto-strade.test.mjs`), G6 (carezze anche da seduti: il
-contatore `cat` ora passa in ogni posa, `worker.js`), G8 (scelta del proprietario: su flipper e calcio balilla in uso
-non ci va e, se c'è, scende e si siede lì accanto a guardare), G12 (mappa aperta anche sugli iPhone senza
-`DecompressionStream`). Scelte: G5 e G13 restano così. **G3 fatto**: chi guida lo sceglie il server e tiene l'ultimo
-stato (`lobby-hub.js`, `catPick`; dettagli in `docs/gatto.md`), prova nuova `tests/gatto-guida-runtime.test.mjs`.
-Prove leggere e `test:multiplayer-runtime` passate, anteprima (gatta sul balilla che scende quando «comincia la
-partita»; guida da soli). **Da provare in due** nell'app di prova: gatta uguale sui due schermi dopo tanto tempo
-(G1), carezza da seduti a chi non guida (G6), una partita a balilla o flipper con la gatta sopra (G8), chi ha l'id più
-piccolo che esce e rientra senza far saltare la gatta, la guida che passa all'altro con la gatta nello stesso posto
-(G3). Il rilascio
-1.0.85 (Esc) è fermo a metà in `..\copilot-main`: queste correzioni non ne fanno parte.
-
-**Esc per uscire da giostre e giochi della Lobby 3D** (2 dicembre sera, su staging, commit `d183a6c`, già su GitHub; scelte del
-proprietario in `docs/lunapark.md`, «Esc e «Scendi» sulle giostre e nei giochi», e `docs/balilla.md`). Autoscontri:
-Esc (o «⏏ Scendi» sul telefono) fa scendere a piedi sulla pista, la macchinina resta tua fino a fine giro, spingibile,
-ci risali con E, classifica anche a piedi (campo nuovo `res` nella posa, `worker.js`). Ruota, calcinculo, montagne
-russe: prima della partenza ti alzi e il gettone vale ancora, in moto ti ritrovi all'uscita. Pugno forte: Esc lascia i
-tiri; fucile, canna, anelli: Esc come «Lascia». Un solo Esc anche col mouse agganciato (tranne il balilla, dove Esc fa
-lasciare il tavolo solo a mouse libero). Lobby: Esc spegne Pong sul monitor; sedersi, macchinette, flipper e bacheca
-avevano già Esc. Prove leggere passate (`release:check`, `format:check`, `test:multiplayer-runtime`) e anteprima del
-parco da solo con un amico finto (autoscontri: scendi, spinta, risali, macchinina dell'amico lasciata e spinta,
-classifica a piedi; calcinculo fermo e in moto; montagne prima del via e in corsa; ruota; tiro; pugno; Esc a piedi
-esce ancora). **Provato dal proprietario in due nell'app di prova: funziona tutto.** Resta da portare su `main` (con
-il suo ok). Già
-sistemato in passando: in `autoscontri.js` un errore (`mePerson` inesistente) quando due salivano sulla stessa
-macchinina e non ce n'erano altre libere.
-
-**Da qui riparte la prossima chat (2 dicembre sera).** Rilascio **1.0.84** (correzione di Birzebugia ferma con la
-testa che girava): commit `07b5596` su `main` e `2825dae` su `staging`, tutti e due su GitHub, `branch-diff` senza
-differenze. **Tutti gli 8 passi delle prove passati** (in locale e su GitHub). Cloudflare: la Worker di prova
-(`binottoland-motore-staging`) è già alla 1.0.84 con la correzione (controllato: `gatto.js` ha `function gioca()`);
-la build di `main` sulla Worker vera (`binottoland-motore`) era «In progress» da 9 minuti, mentre la vera serviva
-ancora la 1.0.83 (la build della 1.0.83 ci aveva messo 14 minuti e mezzo). **Aggiornamento (2 dicembre, più tardi):
-la Worker vera è alla 1.0.84** (controllato: `gatto.js` ha `function gioca()` e `headBase`, `/app.js` dice 1.0.84).
-**Prova fatta dal proprietario nell'app vera: tutto a posto** (controlli a mano e Birzebugia in due). Erano
-previsti: controlli a mano di `docs/controlli-prima-del-rilascio.md` e prova di Birzebugia in due nell'app vera (chiamarla con 🐈 o C, carezze fino a farla stufare, in braccio quando si è seduti,
-stessa gatta vista dall'amico, la guida che passa all'altro quando uno esce). Fuori da git restano
-`blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png` (vecchio Birzebugia realistico, decisione
-aperta). Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
+**Da qui riparte la prossima chat (3 dicembre).** Rilasci **1.0.85** (Esc) e **1.0.86** (Birzebugia corretta) su
+`main`, 8 passi delle prove passati in locale per tutte e due; `staging` allo stesso numero. Analisi di Fable sulla
+gatta: fatti G1, G2, G3, G4, G6, G8, G12; G5 e G13 restano così (scelte del proprietario); gli altri (G7, G9-G11,
+G14-G21) sono ancora aperti, elenco nell'ultimo messaggio della sessione «F A B L E --- Area 12». Da fare dopo il
+push: controllare che la Worker vera serva la 1.0.86 e i controlli a mano di `docs/controlli-prima-del-rilascio.md`
+nell'app vera. Fuori da git restano `blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png`
+(vecchio Birzebugia realistico, decisione aperta). Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
 
 **Birzebugia, il gatto del proprietario in Blender** (1 dicembre, solo Blender, non ancora nell'app): file
 `blender/birzebugia.blend`. Base: il modello «Cat named Maggie» di chambersu1996 (Sketchfab, licenza CC Attribution:
