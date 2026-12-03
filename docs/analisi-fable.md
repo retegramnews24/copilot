@@ -15,6 +15,8 @@ Analisi in sola lettura, fatta il 24 novembre 2026 sul ramo `staging`.
 - **Area 11: verifica delle correzioni dell'Area 10**, fatta il 26 novembre 2026 su `staging` al commit `dcc85a3` (versione 1.0.65): ho riletto riga per riga le modifiche tra `ebbb26f` e `dcc85a3` (31 file, il commit `c8183a2`).
 - **Area 12: soldi, premi, porte e Lunapark**, fatta il 30 novembre 2026 su `staging` al commit `88c7acc` (versione 1.0.78), uguale a `main` al commit `72eaa86`. Riguarda tutto quello che è arrivato dalla 1.0.66 alla 1.0.78: Binottocoin e gettoni, slot, premi, porte della sala giochi, Lunapark.
 - **Area 13: verifica delle correzioni dell'Area 12**, fatta il 30 novembre 2026 su `staging` al commit `92e80a3` (versione 1.0.79, uguale a `main` al commit `5f160fe`): ho riletto riga per riga le modifiche tra `88c7acc` e `92e80a3` (55 file, i commit `7427698`, `1926d0d`, `b866b80`, `f6afd8e`, `27fc678` e `92e80a3`).
+- **Area 14: pulizia e ordine del codice**: sta in un documento suo, `docs/pulizia-codice.md`.
+- **Area 15: verifica della pulizia del codice (Area 14)**, fatta il 3 dicembre 2026 su `staging` al commit `ec263ca`, confrontato con `b331c8e` (1.0.87 prima della pulizia).
 
 Le altre aree verranno aggiunte allo stesso modo.
 
@@ -35,6 +37,34 @@ Le altre aree verranno aggiunte allo stesso modo.
 **Cosa non ho letto:** `simulator/engine.js` e il resto del simulatore, `expedition-model.js`, `table-ai.js`, `table-strategy.js`.
 
 **Area 2, cosa ho letto per intero:** `balilla-hub.js`, `biliardo-server.js`, `f1-server.js`, `pong-server.js`, `worker.js`, `lobby-hub.js`, `worker-shared.js`, `socket-limits.js`, `club-stools.js`, `club-pinball.js`, `public/lobby3d/balilla.js`, `public/f1-link.js`, `public/biliardo-link.js`, `public/arcade-link.js`. **Solo in parte:** `public/app.js` (collegamenti e presenze), `public/lobby3d/lobby3d.js` (sgabelli, pose, cabinati, altri giocatori), `public/lobby3d/flipper3d.js`, `public/gara/main.js` e `public/biliardo/main.js` (la parte online), `public/arcade/pong.js`, `golf-server.js` (solo l'invio del risultato). **Non letti:** la fisica e le regole dei giochi (`public/biliardo/engine.js`, `public/gara/rules.js`, `balilla-rules.js`), Moto Trial e Labyrinth online.
+
+---
+
+## I problemi più importanti dell'Area 15 (verifica della pulizia del codice)
+
+**Come leggere quest'area.** Fatta il 3 dicembre 2026 su `staging` al commit `ec263ca`, confrontato con `b331c8e` (1.0.87 prima della pulizia).
+
+- **[V]** = verificato leggendo il codice.
+- **[P]** = misurato con programmi tenuti fuori dal repo.
+- **[S]** = sospetto.
+- **Lanciato:** `release:check`, `format:check`, `npm test` (62 file, 65 s), `test:ui`, `test:simulator`, `test:access`: tutti passati.
+- **Non lanciato:** `test:table-runtime` e `test:multiplayer-runtime` (scrivono in `.test-bundle` e non so se un'altra sessione lavora), l'anteprima, niente su telefono o in Telegram.
+- **Limite:** la verifica dell'ordine di avvio segue le chiamate dentro il contenitore e i pezzi. Non entra nei moduli che non usano il «kit» (flipper, balilla, gatta, tavoli veri).
+
+**In breve.** La pulizia ha rispettato «prima si sposta, poi si cambia». Rimettendo insieme i pezzi con un programma, Lobby 3D, `app.js` e Simulator risultano uguali al codice di prima; lo stesso vale per server e scena di F1, confrontati funzione per funzione. Non ho trovato nessun altro guasto come quello del film. L'unica cosa che cambia per chi gioca è il precaricamento: chi usa la Lobby classica ora scarica anche tutta la Lobby 3D. Il resto sono reti di sicurezza che mancano e un piano di rilascio più complicato del necessario.
+
+| # | Problema | Cosa succede a chi gioca | Gravità | Stato |
+|---|---|---|---|---|
+| V1 | Il precaricamento elenca insieme i moduli di avvio e quelli della Lobby 3D (`public/index.html:111-251`, `scripts/precarica.mjs:21`). Chi ha scelto la Lobby classica, o ha la 3D che non parte, scarica comunque 83 file in più: 1,77 MB, circa 530 KB compressi. Prima non li chiedeva (`app.js` importa la 3D solo se `want3D()`) | Avvio più pesante su dati mobili e telefoni vecchi; nessun errore | media-bassa | [P] |
+| V2 | Tolti i filtri di Labyrinth (`server/lobby/lobby-hub.js:84`). Una vecchia spedizione archiviata tornerebbe nell'Archivio di tutti come «Partita N · Checkmate!» (`public/archivio.js:23-29`) e non si aprirebbe. Una finita e non archiviata verrebbe «riordinata» a ogni apertura della Lobby senza riuscirci (`lobby-hub.js:261-262`; oltre 12, sveglia ogni 30 s, `:702-705`) | Righe fantasma in Archivio, solo se su `main` quei dati ci sono ancora | bassa | [V] il codice, [S] i dati |
+| V3 | Nessuna prova controlla l'incollatura dei pezzi: valore passato fermo che invece cambia, `set` mancante, scrittura su `oggetto.nome` che si perde. ESLint vede solo i nomi non definiti. Oggi i 35 pezzi sono tutti giusti | Niente oggi; al prossimo stacco un errore così passerebbe tutte le prove | bassa | [V], [P] |
+| V4 | L'impronta della Lobby 3D non è ripetibile: `tests/impronta-lobby3d.json` non è usato da nessuna prova, e le pagine che la producono (`public/_prova-lobby.html`, `_prova-app.html`) sono fuori da git | Niente; da un'altra cartella o computer il controllo non si può rifare | bassa | [V] |
+| V5 | `scripts/stacca-pezzo.mjs:62` cerca un nome «kit» già usato solo nel primo livello, non nelle funzioni interne. C'è già un caso: `public/lobby3d/porta-segreta.js:60` (`finishKit.then(kit => …)`). Lì dentro una variabile viva leggerebbe il modello invece del kit | Niente oggi (dentro si usa solo `kit.getObjectByName`); `nomi-oscurati` non lo controlla | bassa | [V] |
+| V6 | Una `function` restituita da un pezzo non vale più «dappertutto»: prima si poteva chiamare anche sopra la sua riga, ora solo dopo che il pezzo è costruito. Lo strumento controlla solo l'uso diretto (`stacca-pezzo.mjs:115-116`), non le chiamate fatte da altre funzioni durante la costruzione | Niente oggi (nessun caso trovato); è lo stesso tipo di errore «solo in certe situazioni» del film | bassa | [V], [P] |
+| V7 | Il piano di rilascio (`docs/pulizia-codice.md:60-62`) dice di rilanciare `sposta.mjs` su `main` e copiare «i file divisi». I file cambiati sono 239, non solo quelli divisi; facile dimenticarne uno. `scripts/branch-diff.mjs:9` chiama `git` dal PATH, dove su questo computer non c'è | Rischio di un rilascio incompleto | bassa | [V] |
+| V8 | Gli strumenti non hanno prove (solo `sposta` ne ha una). `metti-in-comune.mjs:57-60` confronta togliendo tutti gli spazi, anche dentro le scritte. `sposta.mjs:93` non riscrive i percorsi di immagini, modelli e suoni. Nessuna prova controlla che le risorse citate esistano | Niente oggi | bassa | [V], [P] |
+| V9 | `const { boardStyle, closeBoard, doorSign, focusBoard, paintBoard } = bacheca` è finita dentro `public/lobby3d/sala-biliardo.js:23`, che poi «restituisce» cinque cose della bacheca (`:164`, `lobby3d.js:147`) | Niente; chi legge crede che vengano dalla sala biliardo | molto bassa | [V] |
+| V10 | Un errore nel cambio di sgabello ora viene preso dal `try` di `webSocketMessage` (`worker.js:231`, `server/club/messaggi.js:90-94`); prima usciva dalla funzione | Niente | informativa | [V] |
 
 ---
 
@@ -2205,6 +2235,75 @@ Due programmi fuori dal repo importano i file veri (`club-wallet.js`, `public/sl
 
 ---
 
+## Area 15: verifica della pulizia del codice
+
+### 15.A Pezzi staccati (Lobby 3D)
+
+- **Testo uguale [P].** Un programma rimette ogni pezzo al posto della sua chiamata, cambia `kit.nome` e `oggetto.nome` in `nome` e confronta con `lobby3d.js` di prima. Restano 18 differenze, tutte previste:
+  - import, costanti e CSS spostati;
+  - `muri.js`, `luci.js`, `misure.js` fatti a mano (letti: `arcadeFinish` e `litRoom` passano con `get`, giusto);
+  - quattro funzioni spostate più in alto, identiche;
+  - `film` → `filmReady`;
+  - `impronta()`.
+- **Incollatura [P].** Su 22 pezzi: nessun valore fermo che cambia, nessun `get` preso una volta sola, nessuna scrittura senza `set`, nessuna scrittura persa.
+- **Nomi oscurati [P].** Un solo caso, V5, oggi innocuo.
+- **Nomi usati prima di essere pronti [P].** Simulando la costruzione, nessuna lettura diretta di un nome non pronto. Il caso più vicino, `walletShow()` → `slotButtons()` (`portafoglio.js:19-31`), è protetto da `slotUi`, come prima.
+- **`destroy()` [V].** Ascoltatori e intervalli si annotano sostituendo `window.addEventListener` e `window.setInterval`, che valgono anche dentro i moduli. Le chiamate sono le stesse e nello stesso momento.
+- **Ordine di avvio [P].** Uguale: le istruzioni sono nello stesso ordine.
+
+### 15.B Server
+
+- **`worker.js` [P].** 34 funzioni identiche. `fetch` è uguale più `return await this.tableRequest(…)`, dentro lo stesso `blockConcurrencyWhile` e lo stesso `try`. `alarm` è uguale meno la riga delle spedizioni.
+- **`Room extends TableRoom` [V].** Stesso `this`, stessi metodi; `Room` resta esportata da `worker.js`.
+- **Posa [V].** `server/club/posa.js` confrontata riga per riga con `worker.js:951-1180` di prima: identica. Guida della gatta e macchinette entrano come funzioni, chiamate negli stessi punti.
+- **Messaggi del club [V].** Copia fedele; unica differenza V10.
+- **`lobby()` [P].** 15 rotte, stesse parole e stesso ordine. Quando una rotta non risponde si prosegue verso 405 e 404, come nella catena di `if`.
+- **File solo spostati [P].** 38 su 42 uguali a parte i percorsi. Gli altri quattro: due con virgolette tolte da Prettier, `lobby-hub.js` (diviso) e `leaderboard.js` (filtro tolto).
+- **Stato salvato [P].** Nomi degli oggetti uguali. Delle 23 chiavi lette da `worker.js`, `lobby-hub.js`, `api.js` e `auth.js` manca solo `expedition`, tolta per scelta.
+
+### 15.C `app.js` e Simulator
+
+- **`app.js` [P].** 8 pezzi; rimesso insieme è uguale a prima, cambiano solo import e timbri. Sessione e avvio della Lobby 3D sono rimasti dove erano.
+- **Avvio [P], [V].** `startSession()` è l'ultima riga: prima non parte niente che usi i pezzi. Le letture «troppo presto» segnalate passano tutte da un tasto (`action`, `setPayGate`) o da un osservatore, quindi arrivano dopo.
+- **Simulator [P].** 5 pezzi; uguale a prima.
+- **Nomi per le prove [V].** `createGame` e `qualifyingClock` ci sono. Un nome dimenticato lo troverebbe ESLint.
+- **Nomi persi nascosti [P].** Ho cercato i nomi non definiti che ESLint non vede perché esistono anche nel browser (`open`, `stop`, `name`…): nessuno.
+
+### 15.D Scena di F1, precaricamento, `personaggio/`
+
+- **Scena di F1 [P].** 84 metodi identici parola per parola. Sono rimessi nel prototipo non enumerabili, come in una classe; `QUALITY` è esportata come prima.
+- **Precaricamento [V], [P].** 139 indirizzi, tutti come li chiede l'app. Nessun doppione, mappa degli import prima dei link, niente di `app.js` fuori elenco. Il difetto è V1.
+- **`public/personaggio/` [P].** Il modello sta accanto al codice che lo cerca. Nessun riferimento al vecchio posto. Su 74 risorse citate in `public/`, nessuna manca.
+- **Funzioni in comune [P].** `piece`, `setMaterial`, `canvasTexture`, `fitFont`, `texture`, `vendingSounds` erano uguali parola per parola nei file che ora le importano. I file con una versione diversa hanno tenuto la loro.
+
+### 15.E Codice tolto
+
+- **Collegamenti «lab» [V].** Ora si chiudono come ogni collegamento sconosciuto (`worker.js:215-218`). Nessun telefono ne apre più.
+- **Sveglia delle spedizioni [V].** Finisce in `tableAlarm`, che senza stato esce subito (`tavolo.js:561-562`). I dati restano, senza danni.
+- **Filtro dell'elenco [V].** Vedi V2. Una spedizione ancora «attiva» e senza scadenza resta nascosta dal filtro di sempre. Passano solo le archiviate e le finite.
+- **Classifiche [V].** Nessun effetto: una spedizione non aveva lo stato di un tavolo.
+
+### 15.F Prove e strumenti
+
+- **Cosa coprono bene:** import e nomi esportati (`imports`), nomi non definiti (`lint`), grandezza, posa del server e del telefono, pagamenti del parco, elenco del precaricamento.
+- **Buchi:** l'incollatura dei pezzi (V3), l'impronta non ripetibile (V4), le risorse citate (V8). Nessuna prova costruisce la Lobby 3D con un film acceso, con un amico o da telefono: lì resta solo la prova a mano.
+- **Strumenti:** vedi V5, V6, V8. `stacca-pezzo` non si ferma nemmeno davanti a un `return` nel blocco staccato (oggi nessuno).
+
+### 15.G Rilascio su `main`
+
+- **[P]** `main` è fermo a `dde9e8f`, anche su GitHub. `git diff main b331c8e` è vuoto: prima della pulizia i due rami erano uguali byte per byte. Dopo la 1.0.87 su `main` non è cambiato niente.
+- **[V]** La cartella `..\copilot-main` è un worktree dello stesso repo: da lì il ramo `staging` si vede.
+- Quindi il risultato giusto su `main` è «l'albero di staging». Rilanciare `sposta.mjs` e poi copiare i file a mano è più lungo e più fragile.
+
+### 15.H Rimasto da fare dell'Area 14
+
+- **Non fatti, e va bene dopo il rilascio:** `sessione.js`, `club-3d.js`, `orologio-server.js` (`app.js` è già a 40 KB), i suoni brevi in comune, i doppioni della Zona, la prova di `movimento.js`.
+- **Ancora aperto:** i file importati solo senza timbro (9 all'avvio).
+- **Limite del metodo:** i pezzi sono tagliati ma non separati. `movimento.js` riceve 65 nomi e `macchinette.js` circa 70; lo stato resta in variabili sparse di `lobby3d.js`. Raccoglierlo in pochi oggetti è un lavoro a parte, da fare dopo.
+- `lobby3d.js` è a 62,6 KB su un tetto di 65.
+
+---
+
 ## Proposte di miglioramento
 
 | # | Proposta | Risolve | Sforzo |
@@ -2478,3 +2577,47 @@ Due programmi fuori dal repo importano i file veri (`club-wallet.js`, `public/sl
 **Non riproposto, perché già deciso:** vincite delle slot nel vassoio della slot; porta del Lunapark da fuori solo col pulsante; gettoni in giro così come sono (slot al 95%, premi senza tetto); flipper com'era; nella Zona niente «punti che restano alla squadra» né «premio solo a chi c'era per metà partita»; premi del Simulator alla Lobby rimandati. La porta segreta aperta con una posa finta (R12) si può lasciare finché la stanza è vuota.
 
 **Ordine consigliato per l'Area 13:** prima 13.1, 13.2, 13.3 e 13.4, perché capitano giocando normalmente e sono poche righe ognuna; con loro le prove della 13.11 che le tengono a posto e i controlli della 13.13. Poi 13.6 e 13.8 (Pong e flipper), poi 13.7 per chi gioca a Moto Trial dal telefono. 13.5 e 13.9 chiudono quello che resta a chi manda messaggi a mano. 13.10 e 13.12 quando capita.
+
+### Proposte per l'Area 15
+
+| # | Proposta | Risolve | File | Rischio | Prove |
+|---|---|---|---|---|---|
+| 15.1 | Precaricamento in due elenchi: quello di `app.js` sempre, quello della 3D aggiunto solo se la 3D è voluta (stessa regola di `want3D`) | V1 | `scripts/precarica.mjs`, `public/index.html`, `tests/precarica.test.mjs` | basso | `precarica`, `release:check`; nell'anteprima, con `binottoland-lobby3d` a `0`, nessuna richiesta a three.js |
+| 15.2 | Prima del rilascio, cercare nell'ultimo backup di `main` le voci `game:` con gioco `labyrinth` | V2 | nessuno | nessuno | – |
+| 15.3 | Prova nuova dell'incollatura dei pezzi (i quattro controlli di 15.A); `nomi-oscurati` guarda anche «kit»; in `porta-segreta.js:60` il parametro cambia nome | V3, V5 | `tests/` nuovo, `tests/nomi-oscurati.test.mjs`, `porta-segreta.js` | basso | `npm test`; impronta identica |
+| 15.4 | Aggiornare «Staging e main» nel diario con il piano qui sotto; `branch-diff.mjs` usa il git di GitHub Desktop se `git` non c'è | V7 | `docs/pulizia-codice.md`, `scripts/branch-diff.mjs` | basso | lanciarlo |
+| 15.5 | La riga della bacheca torna in `lobby3d.js` | V9 | `sala-biliardo.js`, `lobby3d.js` | basso | impronta identica, `npm run stamp` |
+| 15.6 | `stacca-pezzo` si ferma su «kit» interno e su `return` nel blocco, e avvisa quando restituisce una `function`; prove per `stacca-pezzo` e `metti-in-comune`, che confronta per parole | V5, V6, V8 | `scripts/`, `tests/` | basso | `npm test` |
+| 15.7 | Pagine di prova in git e impronta ripetibile (domanda D3) | V4 | da decidere | basso | – |
+| 15.8 | Prova «ogni risorsa citata esiste» | V8 | `tests/` nuovo | basso | `npm test` |
+| 15.9 | Resto dell'Area 14 (15.H) | – | – | – | dopo il rilascio |
+
+**Ordine consigliato.** Prima del rilascio: 15.1, 15.2, 15.3, 15.4. La 15.5 solo se si vuole. Dopo: 15.6, 15.7, 15.8, 15.9. Non serve cambiare `messaggi.js` per V10.
+
+**Piano consigliato per il rilascio unico su `main`**
+
+1. Su staging: correzioni 15.1-15.4, commit (anche `docs/stato.md`), push con l'ok.
+2. Prove su staging in due, come dice il diario. Per prime le cose che la verifica non può coprire:
+   - apertura con un film acceso e con un amico già dentro;
+   - telefono: joystick, pinch, tasti;
+   - macchinette e slot;
+   - Zona e Lunapark andata e ritorno;
+   - un tavolo con l'orologio;
+   - una gara di F1;
+   - le pagine del Simulator.
+3. Controllo 15.2 sul backup.
+4. Nella cartella di `main`, pulita e a `dde9e8f`: portare l'albero intero di staging in un colpo solo. Non è un'unione: la storia resta separata.
+5. `npm ci` (ci sono dipendenze nuove: ESLint), poi `npm run release`, tutti gli 8 passi, i controlli a mano.
+6. Un commit solo, push con l'ok. Poi controllare che `/api/health` dica il numero nuovo e aprire l'app vera.
+7. Staging prende lo stesso numero; `branch-diff` deve dire «Nessuna differenza».
+8. Se va male: si annulla quell'unico commit e si rilascia di nuovo. Il formato dei dati salvati non è cambiato, quindi tornare indietro non rompe niente.
+
+**Deciso dal proprietario (3 dicembre):**
+
+- **D1, precaricamento per chi usa la Lobby classica:** resta **com'è** (tutti precaricano anche la Lobby 3D). La 15.1 non si fa.
+- **D3, pagine di prova dell'anteprima:** **in git**, in una cartella fuori da `public/` che solo l'anteprima serve.
+- **D4, come portare su `main`:** **l'albero intero di staging** in un colpo, poi il rilascio.
+- **D2, vecchie spedizioni di Labyrinth nel backup:** da chiedere solo se il controllo 15.2 ne trova (A: cancellarle una volta dallo spazio della Lobby; B: lasciarle, possono comparire in Archivio).
+- **Radio del bancone** (richiesta aggiunta dal proprietario insieme all'Area 15): nella Lobby 3D allontanandosi dalle casse non si sentiva. Ora è **una sola per Lobby e Lunapark**, si sente **uguale dappertutto** nelle sale e nel parco, **tranne al cinema**, con **un volume solo** (`docs/radio.md`).
+
+**Stato (3 dicembre):** fatte 15.3, 15.4, 15.5, 15.7 e la radio (diario in `docs/pulizia-codice.md`). Non fatta per scelta la 15.1. Da fare la 15.2 prima del rilascio; 15.6, 15.8 e 15.9 dopo.

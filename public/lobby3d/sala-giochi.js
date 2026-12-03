@@ -237,7 +237,7 @@ export function buildArcade(kit) {
       };
       spots.push(station);
     }
-  const speakers = [];
+  // casse acustiche agli angoli delle sale: solo arredo. La radio del bancone suona uguale dappertutto (radio.js)
   const grille = std('#15171a', 0.88),
     cone = std('#333941', 0.55);
   for (const [cx, cz, halfX, halfZ] of [
@@ -265,7 +265,6 @@ export function buildArcade(kit) {
           g.add(driver);
         }
         box(0.055, 0.012, 0.012, amber, 0.1, -0.22, 0.12, g);
-        speakers.push({ x, z });
       }
   }
   const demoMaterials = [];
@@ -358,7 +357,6 @@ export function buildArcade(kit) {
     playing,
     reducedMotion,
     setTableVolume,
-    speakers,
     tableFootball,
     tableVolume,
     tables,

@@ -76,7 +76,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - Blender: il proprietario guarda il lavoro direttamente in Blender, quindi niente immagini (`look`) in chat, salvo
   che le chieda.
 - Anteprima locale: mai `file://`, sempre il piccolo server `node scripts/anteprima.mjs` sulla cartella `public/`
-  (nelle sessioni di Claude: `Anteprima Binottoland` in `.claude/launch.json`, porta 8788).
+  (nelle sessioni di Claude: `Anteprima Binottoland` in `.claude/launch.json`, porta 8788). Le pagine di prova in git
+  stanno in `anteprima/` (fuori da `public/`, mai online) e si aprono come `/_prova-lobby.html` e `/_prova-app.html`;
+  la prima confronta da sola l'impronta della Lobby 3D.
 - Il repo è pubblico: niente token, indirizzi email o dati di persone nei file.
 
 ## Dove sta cosa

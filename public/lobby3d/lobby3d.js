@@ -48,19 +48,19 @@ import { createStats } from './misure.js?v=29c1d6ee91';
 import { buildBoard } from './bacheca.js?v=258fb14201';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
 import { buildCardRoom } from './sala-tavoli.js?v=c58484eb0d';
-import { buildBilliardRoom } from './sala-biliardo.js?v=7654d4c3fc';
+import { buildBilliardRoom } from './sala-biliardo.js?v=20fb5a4c7a';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=6e5d92d963';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
-import { buildVolumes } from './mixer.js?v=562f39492a';
+import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
 import { buildMachines } from './macchinette.js?v=06b7433f37';
 import { buildWallet } from './portafoglio.js?v=a7ddc1104a';
-import { buildSecretDoor } from './porta-segreta.js?v=b10f86b170';
+import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=9235296703';
 import { buildStools } from './sgabelli.js?v=72bcbf7447';
-import { buildArcade } from './sala-giochi.js?v=2a7fc067ef';
+import { buildArcade } from './sala-giochi.js?v=817cf5cf92';
 import { buildPeers } from './persone.js?v=7094b145be';
 import { buildPose } from './posa.js?v=7ee67cf444';
 import { buildCat } from './gatta-lobby.js?v=dd307474fa';
@@ -144,7 +144,8 @@ function buildLobby3D(app, life) {
   const { contact, gpX, groundTint, shadeMap } = buildAtrium({ app, box, doorWall, finishPiece, frameFor, glow, plane, point, rbox, room, scene, spots, std, wallZ });
   spots.push({ x: gpX, z: -5.6, hx: 0.75, hz: 0.3, pad: 1.1, label: 'Tutti i giochi', where: 'Lobby', act: () => app.openGames() });
   const bacheca = buildBoard({ actB, app, box, camera, contact, el, glow, groundTint, host, plane, rbox, renderer, resetMovement, scene, solid, spots, std });
-  const { boardStyle, closeBoard, doorSign, focusBoard, paintBoard } = buildBilliardRoom({ app, bacheca, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std });
+  const { boardStyle, closeBoard, doorSign, focusBoard, paintBoard } = bacheca;
+  buildBilliardRoom({ app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std });
 
   // Card room beyond the north doorway. Aisles run between all nine tables.
   const avail = new Set(app.games ? app.games() : [...ARCADE,...BOARD].map(a=>a[0]).concat(['cinema-streamer','lavagna-spazio-libero','biliardo']));
@@ -276,7 +277,7 @@ function buildLobby3D(app, life) {
   // (il terzo del mobile verso z -3,7 è della macchinetta dei gettoni)
   spots.push({x:counterX-.64,z:counterZ+COUNTER_THIRD,hx:.05,hz:.5,pad:.88,label:'Radio del bancone',radio:true,act:()=>app.tune?.()});
   const salaGiochi = buildArcade({ amber, app, avail, box, el, glow, groundTint, mixPanel, notice, plane, point, resetMovement, scene, shadeMap, solid, spots, std, unlockCinemaSound, vendSound, volumeControl, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; } });
-  const { banks, demoMaterials, motes, pinball, pinballExit, pinballVolume, playing, reducedMotion, setTableVolume, speakers, tableFootball, tableVolume, tables } = salaGiochi;
+  const { banks, demoMaterials, motes, pinball, pinballExit, pinballVolume, playing, reducedMotion, setTableVolume, tableFootball, tableVolume, tables } = salaGiochi;
   const porte = buildDoors({ box, colliders, notice, payGame, plane, scene, solid, spots, wallMeshes, wallX, wallZ, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; }, get peers() { return peers; }, get pos() { return pos; }, get t() { return t; }, set t(v) { t = v; } });
   const { COIN_SLOT, corridor, lunaButton, lunaDoor, lunaDoorOpen, zoneCoin, zoneDoorOpen, zoneSound, zoneUnlocked } = porte;
   // ========== rifiniture delle pareti, stanza per stanza (trimWall, stile «Circolo») ==========
@@ -491,7 +492,6 @@ tableFootball.open(s.team,s.pair);return}
     stepStools(dt);
     step(dt);
     const listenerYaw=Math.atan2(-camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]);
-    window.binottolandClubRadio?.locate?.(speakers,pos,listenerYaw);
     for(const [index,demo] of demoMaterials.entries()){
       const dx=demo.ax-pos.x,dz=demo.az-pos.z;
       const distance=Math.hypot(dx,dz),fall=Math.max(0,1-distance);

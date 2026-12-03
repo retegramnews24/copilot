@@ -57,8 +57,8 @@ export function buildSecretDoor(kit) {
   });
   // pannelli di boiserie veri: tutti in un oggetto a istanze (uno da disegnare), ognuno alla misura del suo riquadro e
   // con il legno della sua stanza; i pannelli piatti di trimWall restano finché non arrivano
-  finishKit.then(kit => {
-    const src = kit?.getObjectByName('boiserie_pannello');
+  finishKit.then(finiture => {
+    const src = finiture?.getObjectByName('boiserie_pannello');
     const geo = src?.isMesh ? src.geometry : src?.children.find(c => c.isMesh)?.geometry;
     if (!geo || !boiserie.length) return;
     const panels = new THREE.InstancedMesh(

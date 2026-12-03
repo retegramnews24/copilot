@@ -5,22 +5,7 @@ import { H } from './costanti.js?v=ad27530f7e';
 import * as E from '../biliardo/engine.js?v=5d4ddc53d2';
 
 export function buildBilliardRoom(kit) {
-  const {
-    app,
-    bacheca,
-    box,
-    contact,
-    finishPiece,
-    glow,
-    groundTint,
-    plane,
-    point,
-    scene,
-    solid,
-    spots,
-    std
-  } = kit;
-  const { boardStyle, closeBoard, doorSign, focusBoard, paintBoard } = bacheca;
+  const { app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std } = kit;
   // ========== SALA BILIARDO (x 7…19): i tavoli veri del gioco ==========
   const pools = [];
   const addTable = (variant, cloth, x, z) => {
@@ -161,5 +146,4 @@ export function buildBilliardRoom(kit) {
   jb.position.set(17.9, 0, -5.55);
   scene.add(jb);
   solid(17.4, 18.4, -6, -5.2);
-  return { boardStyle, closeBoard, doorSign, focusBoard, paintBoard };
 }

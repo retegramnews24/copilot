@@ -51,6 +51,28 @@ Aggiornato il 3 dicembre 2026.
 
 ## In corso
 
+**Pulizia e ordine del codice (Area 14 di Fable)** (3 dicembre, su staging, commit da `2c7d128` a `ec263ca`, tutti su
+GitHub): tutte le tappe 14.1-14.29 fatte, diario completo in `docs/pulizia-codice.md`. Server in `server/`, worker,
+Lobby 3D, `app.js`, scena di F1 e Simulator divisi in file piccoli, codice morto tolto, precaricamento dei moduli.
+Guasto trovato dal proprietario e corretto (`ea0467b`): splash fermo al 99% con un film acceso al cinema. `main` è
+ancora alla 1.0.87 senza la pulizia.
+
+**Verifica di Fable (Area 15) e radio del bancone** (3 dicembre, su staging, **non in un commit**): analisi copiata in
+`docs/analisi-fable.md` («Area 15»): nessun guasto nuovo, dieci punti piccoli (V1-V10). Scelte del proprietario: il
+precaricamento **resta com'è** (15.1 non si fa); pagine di prova **in git** fuori da `public/`; su `main` si porta
+**l'albero intero di staging** in un colpo (piano in `docs/pulizia-codice.md`, «Staging e main»). Fatte: 15.3 (prova
+nuova `tests/incollatura-pezzi.test.mjs`), 15.4 (piano di rilascio, `branch-diff` trova il git da solo), 15.5 (riga
+della bacheca in `lobby3d.js`), 15.7 (cartella `anteprima/` con le due pagine di prova e il confronto dell'impronta).
+**Radio del bancone** (richiesta del proprietario): una sola per Lobby 3D e Lunapark, **uguale dappertutto tranne al
+cinema**, **un volume solo** (`docs/radio.md`). Impronta uguale, `npm test` (63 file), `release:check` e
+`format:check` passati; radio provata nell'anteprima senza suono vero (volume unico, spenta al cinema, piena nelle
+sale). **Da fare, in ordine:** commit e push su staging (con l'ok); prove su staging in due, compresa la radio (si
+sente in tutte le sale e nei corridoi? al cinema tace? nel parco è la stessa e il cursore 📻 muove lo stesso volume
+della Lobby? il volume di partenza 0,5 va bene nella Lobby?); 15.2 (cercare Labyrinth nell'ultimo backup di `main`:
+serve il file che il bot manda da Impostazioni → Backup); poi il rilascio unico su `main`. Dopo il rilascio: 15.6,
+15.8, 15.9. In `public/` restano, solo su questo computer, le vecchie copie di `_prova-lobby.html` e
+`_prova-app.html`: l'anteprima usa quelle di `anteprima/`, le vecchie si possono cancellare.
+
 **Birzebugia, resto dell'analisi di Fable** (3 dicembre, commit `c9ef612` su staging, **provato in due dal
 proprietario: funziona tutto**; portato su `main` come 1.0.87). Fatti: G7 (scelte del
 proprietario: non sale sui posti occupati e scende se qualcuno ci si siede, gira attorno a chi è in piedi, mai sui
@@ -67,8 +89,9 @@ leggere passate e anteprima («gira» parte, gatta che salta e cammina, nessun e
 `main`, 8 passi delle prove passati in locale per tutte; `staging` allo stesso numero. Analisi di Fable sulla
 gatta: tutti i 21 punti chiusi (G5 e G13 restano così per scelta del proprietario). Tutto su GitHub;
 la Worker vera serve la 1.0.86 (controllato, `/api/health`). Da fare: i controlli a mano di
-`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario). Fuori da git restano `blender/birzebugia.blend` e `blender/textures/birzebugia_dettaglio_pelo.png`
-(vecchio Birzebugia realistico, decisione aperta). Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
+`docs/controlli-prima-del-rilascio.md` nell'app vera (li fa il proprietario). `blender/birzebugia.blend` e
+`blender/textures/birzebugia_dettaglio_pelo.png` (vecchio Birzebugia realistico): **solo copia locale, mai su GitHub**
+(scelta del proprietario, 3 dicembre); esclusi con `.git/info/exclude`, che vale solo in questa cartella. Regola: **parlare e pensare sempre in italiano** (in `CLAUDE.md`).
 
 **Birzebugia, il gatto del proprietario in Blender** (1 dicembre, solo Blender, non ancora nell'app): file
 `blender/birzebugia.blend`. Base: il modello «Cat named Maggie» di chambersu1996 (Sketchfab, licenza CC Attribution:
@@ -500,6 +523,9 @@ Telegram Desktop; su Telegram Web il tasto non fa niente, perché Telegram Web n
 
 - Stile A «Circolo italiano anni '60» per pareti e finiture; i mobili della sala tavoli invece sono moderni.
 - Modanature lunghe fatte in codice, oggetti singoli in Blender.
+- Radio del bancone: una sola per Lobby 3D e Lunapark, uguale dappertutto (niente distanza dalle casse), spenta solo al
+  cinema, con un volume solo (`docs/radio.md`).
+- Precaricamento dei moduli: resta per tutti, anche per chi usa la Lobby classica (Area 15, D1).
 - Macchinette (caffè e snack, carrello dei popcorn, hot dog): tutto quello che succede si vede da tutti, e una
   macchinetta la usa una persona alla volta (`docs/macchinetta.md`). Si può uscire mentre prepara: finisce e tiene
   il prodotto finché chi ha ordinato è nel club, e chiunque lo può ritirare. Sul computer si mangia e si beve con la F.

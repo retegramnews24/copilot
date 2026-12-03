@@ -37,7 +37,7 @@ export function createLunaparkBridge(kit) {
             type: 'lunapark-me',
             id: kit.identity?.id,
             colors: lunaLook,
-            radioVolume: window.binottolandClubRadio?.parcoVolume?.() ?? 0.5
+            radioVolume: window.binottolandClubRadio?.clubVolume?.() ?? 0.5
           },
           location.origin
         );
@@ -114,7 +114,7 @@ export function createLunaparkBridge(kit) {
     if (e.data?.type === 'lunapark-exit') leaveLunapark();
     // il cursore della radio nel parco (in basso a destra)
     if (e.data?.type === 'lunapark-radio-volume' && Number.isFinite(e.data.value))
-      window.binottolandClubRadio?.setParcoVolume?.(e.data.value);
+      window.binottolandClubRadio?.setClubVolume?.(e.data.value);
     if (e.data?.type === 'lunapark-pose' && e.data.pose) {
       lunaPose = { ...e.data.pose, station: 'lunapark', ...lunaLook };
       sendPresence();

@@ -50,7 +50,8 @@ export function buildVolumes(kit) {
     cinemaLevel = v;
     unlockCinemaSound();
   });
-  const radioVolume = volumeControl('Radio', 'club3d-radio-volume', 0.7, v =>
+  // la radio del bancone ha un volume solo, lo stesso del Lunapark (radio.js)
+  const radioVolume = volumeControl('Radio', 'club-radio-volume', 0.5, v =>
     window.binottolandClubRadio?.setClubVolume(v)
   );
   cinemaLevel = cinemaVolume.read();

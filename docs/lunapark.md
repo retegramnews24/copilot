@@ -366,12 +366,12 @@ ruota −30,1; calcinculo motore −15,5, aria −17,7, catena +6,3, colpi 0; mo
 autoscontri urto −13,4, scintille −12,4, crepitio −10,5, campanello −17,7, motore −6,9; campana del premio −7,8; tiro
 −6,1; pesca −7,8; anelli −4,4; pugno −2,9; chiosco −18,9.
 
-**Musica: la radio del bancone** (scelta del proprietario, 1 dicembre 2026): nel Lunapark suona la stessa radio della
-Lobby 3D (la stazione scelta al bancone), diretta, senza altoparlanti né distanza. La fa suonare l'app (`app.js`
-`clubAudio`, `radio.js` `setDiretta`); il volume del parco è un cursore 📻 in basso a destra nel parco (`index.html`
-`#radio-vol`, messaggio `lunapark-radio-volume`), ricordato a parte (`lunapark-radio-volume`, all'inizio 0,5).
-Uscendo dal parco la radio torna agli altoparlanti del bancone col volume della Lobby. Non provata nell'anteprima (lì
-non c'è il server che dice la stazione): da provare nell'app di prova.
+**Musica: la radio del bancone** (scelte del proprietario, 1 e 3 dicembre 2026): nel Lunapark suona la stessa radio
+della Lobby 3D (la stazione scelta al bancone), diretta, senza distanza. Dal 3 dicembre è **uguale in Lobby e nel
+parco, con un volume solo** (`docs/radio.md`): il cursore 📻 in basso a destra nel parco (`index.html` `#radio-vol`,
+messaggio `lunapark-radio-volume`) muove lo stesso volume del cursore della Lobby (`club-radio-volume`, all'inizio
+0,5, o quello che si era scelto nel parco). La fa suonare l'app (`app.js` `clubAudio`, `radio.js`). Da provare
+nell'app di prova (nell'anteprima non c'è il server che dice la stazione).
 
 - **Volume per suono** nella tabella `SUONI` (`volume`, in dB, 0 se non c'è): alza o abbassa quel suono rispetto a
   com'è fatto nel suo file. Il motore lo applica a ogni fotogramma (suoni sempre accesi) o alla nascita (suoni brevi).

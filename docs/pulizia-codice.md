@@ -57,9 +57,23 @@ dopo (14.28). Ancora da decidere: cartelle per i file sciolti di `public/` (dopo
 - Durante il lavoro staging e `main` saranno diversi a lungo. Conseguenze:
   - un guasto urgente su `main` si corregge a mano su `main` com'è, e poi a mano su staging nel posto nuovo;
   - le cose nuove (giochi, ritocchi) aspettano, oppure si fanno su staging e arrivano su `main` col rilascio unico.
-- Alla fine: sul ramo `main` si lancia lo stesso `scripts/sposta.mjs` con la stessa tabella (gli spostamenti escono
-  uguali), poi si copiano interi i file divisi, `npm run release`, tutti gli 8 passi, i controlli a mano di
-  `docs/controlli-prima-del-rilascio.md` (tutti, in due) e `branch-diff` deve tornare pulito.
+- Alla fine (piano dell'Area 15 di Fable, scelta del proprietario del 3 dicembre: **l'albero intero di staging in un
+  colpo**, non più `sposta.mjs` e copia a mano: i file cambiati sono 239 e prima della pulizia i due rami erano uguali
+  byte per byte):
+  1. Su staging: correzioni dell'Area 15, commit, push con l'ok.
+  2. Prove su staging in due (telefono e computer). Per prime le cose che la verifica non può coprire: apertura con un
+     film acceso e con un amico già dentro; sul telefono joystick, pinch e tasti; macchinette e slot; Zona e Lunapark
+     andata e ritorno; un tavolo con l'orologio; una gara di F1; le pagine del Simulator.
+  3. Controllo 15.2: cercare nell'ultimo backup di `main` le voci `game:` con gioco `labyrinth`.
+  4. Nella cartella di `main` (`..\copilot-main`, pulita): `git restore --source=staging --staged --worktree -- .`
+     porta tutti i file di staging, tolti compresi. Non è un'unione: la storia resta separata.
+     `git diff --staged staging --stat` deve restare vuoto.
+  5. `npm ci` (ci sono dipendenze nuove: ESLint), `npm run release`, tutti gli 8 passi, i controlli a mano di
+     `docs/controlli-prima-del-rilascio.md` (tutti, in due).
+  6. Un commit solo, push con l'ok. Poi `/api/health` deve dire il numero nuovo; aprire l'app vera.
+  7. Staging prende lo stesso numero (`npm run release -- 1.0.xx`); `node scripts/branch-diff.mjs` deve dire «Nessuna
+     differenza» (lo strumento trova da solo il git di GitHub Desktop).
+  8. Se va male: si annulla quell'unico commit e si rilascia di nuovo. Il formato dei dati salvati non è cambiato.
 
 ## Le tappe
 
@@ -176,10 +190,14 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   - `tests/touch-device.test.mjs` guarda tutta la cartella `public/lobby3d/`, non il solo `lobby3d.js`.
   - `lobby.impronta()` nella Lobby 3D: oggetti, mesh, luci, triangoli, muri, i punti dove si preme un tasto (della
     gatta solo il nome, perché gira), gli urti e la posa in sei punti fissi. Quella di oggi è salvata in
-    `tests/impronta-lobby3d.json` (2.911 oggetti, 1.163.023 triangoli, 98 punti, 95 urti), uguale tra due aperture.
-  - **Come si confronta** dopo ogni tappa della fase 3: anteprima (`Anteprima Binottoland`, suoni spenti), pagina
-    `/_prova-lobby.html`, aspettare 20 s, poi in console `JSON.stringify(lobby.impronta())` e confrontarlo con
-    `JSON.stringify` del file (deve essere identico).
+    `anteprima/_prova-impronta.json` (2.911 oggetti, 1.163.023 triangoli, 98 punti, 95 urti), uguale tra due aperture
+    (fino all'Area 15 stava in `tests/impronta-lobby3d.json`).
+  - **Come si confronta** dopo ogni modifica che non deve cambiare la scena: anteprima (`Anteprima Binottoland`),
+    pagina `/_prova-lobby.html`, aspettare 20 s: la pagina confronta da sola e scrive in alto a sinistra «Impronta
+    uguale a quella salvata» oppure l'elenco delle differenze (anche in `window.improntaEsito`). Le pagine di prova
+    stanno in `anteprima/`, in git ma fuori da `public/` (Area 15, scelta del proprietario): le serve solo
+    `scripts/anteprima.mjs`, allo stesso indirizzo di prima. Il campo `look` della posa non si confronta: è la testa
+    che segue lo sguardo e dipende da dove guarda la visuale in quel momento.
   - Passate `npm test` (57 file), `test:simulator`, `release:check`, `format:check`.
   - **La fase 0 è finita** (commit `aaa9008`).
 - **14.6 fatta** (3 dicembre, commit `1f2a67a`; i commit `2c7d128`, `aaa9008`, `1f2a67a` sono su GitHub, ramo
@@ -440,3 +458,23 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
 - **Le tappe del piano sono finite** (14.1-14.29). Restano: le prove su staging (elenco nei punti «Da guardare su
   staging» qui sopra, in due, su telefono e computer) e poi il rilascio unico su `main` (sezione «Staging e main»). **Impronta identica**, il parco si apre senza errori e il rumore comune dura 2 s,
   uno per contesto audio. Passate `release:check`, `format:check`, `npm test` (61 file), `test:ui`.
+- **Verifica di Fable (Area 15) e correzioni** (3 dicembre, non in un commit; analisi e scelte del proprietario in
+  `docs/analisi-fable.md`, «Area 15»). Nessun guasto nuovo trovato. Fatte:
+  - **15.3:** prova nuova `tests/incollatura-pezzi.test.mjs` sui 35 pezzi staccati (valore passato fermo che fuori
+    cambia, get preso una volta sola, scrittura senza set o persa, nome interno uguale a «kit» o a un oggetto dei
+    pezzi); provata anche al contrario (rimesso l'errore, scatta). In `porta-segreta.js` il parametro `kit` della
+    boiserie ora si chiama `finiture`.
+  - **15.4:** piano di rilascio nuovo qui sopra («Staging e main»); `scripts/branch-diff.mjs` trova da solo il git di
+    GitHub Desktop e non fa più rumore sui file spostati (`--no-renames`). Oggi dice: 117 solo su staging, 50 solo
+    su `main`, 78 diversi.
+  - **15.5:** la riga della bacheca è tornata in `lobby3d.js`; `sala-biliardo.js` non restituisce più niente.
+  - **15.7:** pagine di prova `_prova-lobby.html` e `_prova-app.html` in git nella cartella `anteprima/`, con
+    l'impronta (`_prova-impronta.json`) e il confronto fatto dalla pagina. Le altre pagine `public/_prova-*` restano
+    solo su questo computer (fuori da git); ci sono ancora anche le vecchie copie delle due pagine, che l'anteprima
+    non usa più: si possono cancellare a mano.
+  - **Non fatta per scelta:** 15.1 (il precaricamento resta com'è per tutti).
+  - **Da fare:** 15.2 (cercare Labyrinth nell'ultimo backup di `main`: serve il file del backup, che il bot manda al
+    proprietario da Impostazioni → Backup); dopo il rilascio 15.6, 15.8 e 15.9.
+  - Insieme, la **radio del bancone uguale dappertutto** (`docs/radio.md`).
+  - **Impronta uguale**, l'app nell'anteprima apre la Lobby 3D senza errori. Passate `release:check`,
+    `format:check`, `npm test` (63 file).
