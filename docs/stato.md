@@ -41,16 +41,20 @@ Aggiornato il 2 dicembre 2026.
 
 ## In corso
 
-**Birzebugia: correzioni dall'analisi di Fable** (3 dicembre, su staging, **non in un commit**; i 21 punti G1-G21 sono
+**Birzebugia: correzioni dall'analisi di Fable** (3 dicembre, su staging: commit `a437408` già su GitHub; G3 **non in
+un commit**; i 21 punti G1-G21 sono
 nell'ultimo messaggio della sessione «F A B L E --- Area 12»). Fatti: G1 (direzione mandata agli altri tra −π e π: chi
 non guida la vedeva girata male), G2 (dopo un salto non si teletrasporta più), G4 (strade a piedi senza cappi, mai
 dentro i mobili o a quota sbagliata; prova nuova `tests/gatto-strade.test.mjs`), G6 (carezze anche da seduti: il
 contatore `cat` ora passa in ogni posa, `worker.js`), G8 (scelta del proprietario: su flipper e calcio balilla in uso
 non ci va e, se c'è, scende e si siede lì accanto a guardare), G12 (mappa aperta anche sugli iPhone senza
-`DecompressionStream`). Scelte: G5 e G13 restano così. **Da fare: G3**, lo stato della gatta tenuto dal server
-(scelta del proprietario); piano in `docs/gatto.md`. Prove leggere passate e anteprima (gatta sul balilla che scende
-quando «comincia la partita»). **Da provare in due** nell'app di prova: gatta uguale sui due schermi dopo tanto tempo
-(G1), carezza da seduti a chi non guida (G6), una partita a balilla o flipper con la gatta sopra (G8). Il rilascio
+`DecompressionStream`). Scelte: G5 e G13 restano così. **G3 fatto**: chi guida lo sceglie il server e tiene l'ultimo
+stato (`lobby-hub.js`, `catPick`; dettagli in `docs/gatto.md`), prova nuova `tests/gatto-guida-runtime.test.mjs`.
+Prove leggere e `test:multiplayer-runtime` passate, anteprima (gatta sul balilla che scende quando «comincia la
+partita»; guida da soli). **Da provare in due** nell'app di prova: gatta uguale sui due schermi dopo tanto tempo
+(G1), carezza da seduti a chi non guida (G6), una partita a balilla o flipper con la gatta sopra (G8), chi ha l'id più
+piccolo che esce e rientra senza far saltare la gatta, la guida che passa all'altro con la gatta nello stesso posto
+(G3). Il rilascio
 1.0.85 (Esc) è fermo a metà in `..\copilot-main`: queste correzioni non ne fanno parte.
 
 **Esc per uscire da giostre e giochi della Lobby 3D** (2 dicembre sera, su staging, commit `d183a6c`, già su GitHub; scelte del

@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=1ea480b65b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from './character.js?v=a5078a2ed5';
-import { createCat } from './gatto.js?v=e115d09adc';
+import { createCat } from './gatto.js?v=85bf0ce991';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=ea7100a3a8';
@@ -2190,9 +2190,14 @@ function buildLobby3D(app, life) {
     if (app.projection?.()) sights.push({ x: Math.sin(t * 0.7) * 2.2, y: SCREEN_Y + Math.sin(t * 1.3) * 0.7, z: CINEMA_END - 0.1, what: 'schermo' });
     if (pinball.active) sights.push({ ...(pinballKind === 'gt' ? GT_AT : FLIPPER_AT), y: 1.0, what: 'flipper' });
     if (tableFootball.ballAt?.(catBall)) { sights.push({ x: catBall.x, y: catBall.y, z: catBall.z, what: 'balilla' }); busy.push(BALILLA_BOX); }
+    // chi guida lo decide il server (lobby-hub.js, catPick: resta chi guida già, poi il più piccolo con la mappa
+    // pronta); il suo ultimo stato serve alla guida nuova per ripartire da lì. Senza la risposta del server (server
+    // vecchio) vale ancora l'id più piccolo tra chi si vede
+    const info = app.catInfo?.();
+    if (info) guideId = info.g ?? '';
     if (guideId !== myId) remote = (app.peers?.() || []).find((u) => String(u.id) === guideId)?.clubPose?.bbg || null;
-    catGuide = guideId === myId;
-    cat.update(dt, { people, me: pos, guide: catGuide, remote, sights, busy });
+    catGuide = guideId === myId && cat.ready();
+    cat.update(dt, { people, me: pos, guide: catGuide, remote, sights, busy, last: info?.s || null });
   }
   // chiamarla (tasto «Chiama» o C): chi guida decide subito, gli altri mandano il contatore e decide la guida
   let catCalls = 0;
@@ -2250,7 +2255,7 @@ function buildLobby3D(app, life) {
   }
   function descriptor(){
     const pose=currentPose();if(!pose)return null;
-    const look=readLook();return {...pose,...(catGuide?{bbg:cat.netState()}:{}),...(catCalls?{chiama:catCalls}:{}),...(catPets?{cat:catPets}:{}),shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
+    const look=readLook();return {...pose,...(catGuide?{bbg:cat.netState()}:{}),...(catCalls?{chiama:catCalls}:{}),...(catPets?{cat:catPets}:{}),...(cat.ready()?{gm:1}:{}),shirt:look.shirt,shorts:look.shorts,accent:look.accent,hair:look.hair,skin:look.skin};
   }
   // gli altri che camminano: il personaggio va verso l'ultima posizione ricevuta, gira piano e muove le gambe
   let peerDt=1/60;

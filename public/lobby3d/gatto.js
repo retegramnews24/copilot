@@ -496,7 +496,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   // opts: { people: [{id, x, z, seat}], me: {x, z} (per i suoni), guide: true se questo telefono decide, remote: stato
   // «bbg» della guida quando decide un altro, sights: [{x, y, z, what}] cose che si muovono (schermo, flipper, balilla) }
   let sights = [], lastPeople = [], yawnN = 0, lastYawn = 0, mood = 0, moodUntil = 0, shownMood = 0;
-  function update(dt, { people = [], me = null, guide: isGuide = false, remote = null, sights: seen = [], busy: inUse = [] } = {}) {
+  // last: l'ultimo stato «bbg» tenuto dal server (della guida di prima): chi diventa guida riparte da lì
+  function update(dt, { people = [], me = null, guide: isGuide = false, remote = null, sights: seen = [], busy: inUse = [], last = null } = {}) {
     const T = now();
     sights = seen;
     busy = testBusy.length ? inUse.concat(testBusy) : inUse;
@@ -504,6 +505,11 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
     if (!nav) return;
     if (isGuide && !guide) {
       queue = [];
+      // il server ha l'ultimo stato della guida di prima: si riparte esattamente da lì (analisi Fable, G3)
+      if (last && CLIP_OK.test(last.c) && [last.x, last.z, last.y, last.r].every(Number.isFinite)) {
+        Object.assign(shown, { x: last.x, z: last.z, y: last.y, yaw: last.r, clip: actions[last.c] ? last.c : 'seduto' });
+        seenRemote = true;
+      }
       if (!seenRemote) {
         // nessuno la stava guidando: compare in un posto a caso (scelta del proprietario). Il cinema un po' più spesso
         // (25%), poi su un mobile di qualsiasi sala (flipper, tavoli, divani, sedie…, 40%) o a terra (35%); dorme,
@@ -767,6 +773,8 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
 
   return {
     root, spot, update, pet, call, netState,
+    // la mappa è pronta: questo telefono può guidarla (chi non ce l'ha non fa mai la guida, G12)
+    ready: () => !!nav,
     // per le prove
     testLap: () => { const p = lastPeople.find((q) => q.seat); if (!p) return 'nessuno seduto'; mode = 'free'; cut(now()); return sitWith(p) ? (lap ? 'in braccio' : 'accanto') : 'non ci arriva'; },
     // per le prove: un gioco «in uso» finto ({x, z, hx, hz}), o nessuno; testAt mette la gatta lì a riposo

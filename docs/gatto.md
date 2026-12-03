@@ -16,8 +16,9 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
 - Se la si accarezza, **per 2 minuti sta con te e ti segue**.
 - Accarezzata non fa sempre la stessa cosa: pancia in su, fusa, si strofina, annusa la mano, a volte se ne va.
 - **Non si può colpire né prendere**: si può solo accarezzare.
-- **Un telefono fa da guida**: quello con l'id più piccolo tra chi è nel club con la 3D decide cosa fa e lo manda agli
-  altri; se esce, la guida passa al prossimo da dove l'ha lasciata.
+- **Un telefono fa da guida, scelto dal server** (3 dicembre, scelta del proprietario): decide cosa fa la gatta e lo
+  manda agli altri. Resta guida finché è nella Lobby 3D (anche al flipper o al balilla); se esce o nasconde l'app la
+  guida passa al più piccolo tra chi ha la mappa pronta, che riparte dall'ultimo stato tenuto dal server.
 - Movimenti come **azioni in Blender**, corpo **in tre pezzi**, movimento fluido (non «da carrettino»), mai sotto il
   pavimento né dentro gli oggetti, niente sfarfallio, dorme in tanti modi (accucciata, sul fianco distesa, a
   mezzaluna, a pallina).
@@ -27,7 +28,7 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
   minuto, a caso), coda e orecchie che parlano (contenta, infastidita), si può chiamare (tasto tondo «🐈 Chiama» sul
   telefono, tasto C sul computer: a volte arriva, a volte ti guarda e ti ignora), va accanto o in braccio a chi è
   seduto e ci dorme.
-- **Scelte sull'analisi di Fable** (2 dicembre, sera): lo stato della gatta lo terrà **il server** (G3, da fare);
+- **Scelte sull'analisi di Fable** (2 dicembre, sera): lo stato della gatta lo tiene **il server** (G3, fatto);
   il tasto E vicino alla gatta resta «Accarezza» anche sopra i mobili (G5); durante una partita **non va** su flipper e
   calcio balilla e, se c'è già, **scende** quando comincia (G8, fatto); i pisolini al cinema restano come sono (G13).
 
@@ -111,20 +112,25 @@ La gatta del proprietario, a blocchi nello stile del personaggio, che gira per t
     che sbatte, orecchie indietro, occhi stretti) quando si è stufata. Nella posa: `b` sbadigli, `u` umore
     (1 contenta, 2 infastidita).
 
-## Da fare: la gatta tenuta dal server (G3, scelta del proprietario)
+## La guida la sceglie il server (G3)
 
-Oggi ogni telefono si sceglie la guida da solo (id più piccolo tra chi vede in giro o seduto): chi rientra con l'id
-più piccolo se la riprende e la gatta salta in un altro posto; chi è al flipper o al balilla si crede guida mentre gli
-altri ne scelgono un'altra. Piano proposto:
+Prima ogni telefono si sceglieva la guida da solo (id più piccolo tra chi vedeva): chi rientrava con l'id più piccolo
+se la riprendeva e la gatta saltava in un altro posto; chi era al flipper o al balilla si credeva guida mentre gli
+altri ne sceglievano un'altra. Ora:
 
-1. Il server (`worker.js`, stanza della Lobby) tiene **chi guida** e **l'ultimo stato** `bbg` arrivato da lui.
-2. Resta guida chi lo è finché ha la Lobby 3D aperta (anche al flipper o al balilla); se esce o nasconde l'app passa
-   al più piccolo tra chi ha la mappa pronta (campo nuovo nella posa, per esempio `gm: 1`: un telefono senza mappa non
-   guida mai).
-3. Il server manda a tutti chi guida e l'ultimo stato; il server accetta `bbg` solo dalla guida.
-4. La guida nuova riparte dall'ultimo stato del server, senza risalutare chi c'è già, e decide solo dopo 2 secondi.
-5. Prova nuova in `test:multiplayer-runtime`: guida che resta, guida che passa, chi rientra non la ruba, `bbg` di chi
-   non guida ignorato.
+- `lobby-hub.js`, `catPick`: tiene **chi guida** e **l'ultimo stato** `bbg`. Resta guida chi lo è finché è nella
+  Lobby 3D con la mappa pronta (`gm: 1` nella posa, da `cat.ready()`); se no il più piccolo (come testo) tra chi ha
+  `gm`. Nessuno con la mappa: nessuna guida e la gatta non si vede.
+- `worker.js` lascia passare `bbg` solo dalla guida. Dopo una pausa del server (memoria vuota) la guida è chi ha
+  ancora `bbg` nella sua posa.
+- Il server manda `cat: { g, s }` (chi guida, ultimo stato) nell'elenco completo e nei messaggi `users`; nei `moves`
+  solo `g`. `app.js` lo tiene in `catInfo`; `lobby3d.js` guida solo se `g` è lui e la mappa è pronta. Senza `cat`
+  (server vecchio) vale ancora l'id più piccolo.
+- Chi diventa guida riparte dall'ultimo stato del server, senza risalutare chi c'è già. La memoria del server si
+  perde quando il club resta vuoto a lungo: allora la gatta ricompare a caso, come da scelta.
+- Prova `tests/gatto-guida-runtime.test.mjs` (in `test:multiplayer-runtime`): guida che resta, chi arriva dopo con
+  l'id più piccolo non la prende, stato di chi non guida scartato, passaggio con l'ultimo stato, chi non ha la mappa
+  non guida.
 
 ## Rifare la mappa
 
