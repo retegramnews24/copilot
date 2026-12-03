@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
+import {build} from 'esbuild';
 import {initial,act,view,advance,refreshMarket} from '../simulator/engine.js';
 const dom=new JSDOM(readFileSync('public/arcade/binotto-simulator.html','utf8'),{url:'https://test/arcade/binotto-simulator',runScripts:'outside-only',pretendToBeVisual:true});
 const w=dom.window,s=initial(Date.now()),u={id:'1',name:'Test'};act(s,u,{action:'create'},Date.now());s.revision=1;
 w.HTMLDialogElement.prototype.showModal??=function(){this.open=true};w.HTMLDialogElement.prototype.close??=function(){this.open=false};
 w.setInterval=()=>0;w.requestAnimationFrame=()=>0;w.fetch=async(url,opts)=>{if(opts.body){act(s,u,JSON.parse(opts.body),Date.now());s.revision++}return {ok:true,json:async()=>structuredClone(view(s,u,Date.now()))}};
-const source=readFileSync('public/simulator/app.js','utf8').replace(/^import .*\r?\n/gm,'').replace(/^/, 'const attachCanvas=()=>{},draw=()=>{},resetCamera=()=>{},getCamera=()=>({}),setCamera=()=>{},installPanelLayouts=()=>()=>{},installCockpit=()=>()=>{},saveView=()=>{},readView=()=>({}),replacePanelContent=(el,html)=>el.innerHTML=html;\n');
+// La pagina impacchettata con esbuild (docs/pulizia-codice.md, tappa 14.4-14.5): così la prova regge anche quando
+// app.js viene diviso in più file. Disegno, pannelli e cabina di guida sono finti (in jsdom non c'è il canvas).
+const fakes={
+  'renderer.js':'export const attachCanvas=()=>{},draw=()=>{},resetCamera=()=>{},getCamera=()=>({}),setCamera=()=>{};',
+  'layout.js':'export const installPanelLayouts=()=>()=>{},saveView=()=>{},readView=()=>({}),replacePanelContent=(el,html)=>el.innerHTML=html;',
+  'cockpit.js':'export const installCockpit=()=>()=>{};'
+};
+const source=(await build({entryPoints:['public/simulator/app.js'],bundle:true,write:false,format:'esm',logLevel:'silent',plugins:[{name:'finti',setup(b){
+  b.onResolve({filter:/\/(renderer|layout|cockpit)\.js(\?.*)?$/},args=>({path:args.path.replace(/^.*\/|\?.*$/g,''),namespace:'finti'}));
+  b.onLoad({filter:/.*/,namespace:'finti'},args=>({contents:fakes[args.path],loader:'js'}));
+}}]})).outputFiles[0].text.replace(/^export \{[^}]*\};?\s*$/m,'');
 w.eval(source+'\nwindow.qa={accept,render,poll,navigateBack,applySimulatorInsets,qualifyingClock,updateSessions,updateRace,updateCommunity,getData:()=>data,tab:value=>{tab=value;render()},start:next=>{token="test";opened=true;tab="Scuderia";accept(next);render()}};');
 w.qa.start(structuredClone(view(s,u,Date.now())));
 // First-season guide: one next step, derived from the team state.

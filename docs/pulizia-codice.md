@@ -158,5 +158,27 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   script. Giulio Simulator usa tre script classici che si passano i nomi: la configurazione li legge dai file stessi.
   Nel codice non c'era nessun nome davvero mancante. Si lancia con `npm run lint` (3-4 s) ed è dentro `npm test`
   (`tests/lint.test.mjs`); provato con un nome inventato: lo trova. Passate `npm test` (56 file), `release:check`,
-  `format:check`. Prossima: 14.4 (strumento per spostare, `encoding` senza `.test-bundle`, un solo impacchettamento
-  per i passi runtime; vanno lanciati tutti gli 8 passi).
+  `format:check`. Le tappe 14.1-14.3 sono nel commit `2c7d128` (staging, non ancora su GitHub).
+- **14.4 fatta** (3 dicembre, non in un commit):
+  - `scripts/sposta.mjs` con la tabella `scripts/spostamenti.json` (vuota finché non comincia la fase 1). Sposta i
+    file e riscrive i percorsi relativi tra virgolette in tutti i `.js`/`.mjs`/`.html` (sia di chi è spostato sia di
+    chi lo cita), `src`/`href` negli `.html` e i nomi negli script di `package.json`; alla fine elenca le citazioni
+    rimaste per nome (commenti, documenti) da guardare a mano. Con `--prova` dice solo cosa farebbe. Prova
+    `tests/sposta.test.mjs` su una cartella finta; provato a vuoto sul repo vero con i due file della radio:
+    riscrive `api.js` e le due prove, restano da guardare solo due righe di `docs/analisi-fable.md`.
+  - `scripts/test-bundle.mjs`: i due passi runtime impacchettano il Worker solo se un sorgente è più nuovo del
+    pacchetto; lanciati uno dopo l'altro, wrangler lavora una volta sola.
+  - `tests/encoding.test.js` salta `.test-bundle`; `auth.js` è anche in `format:simulator`.
+  - **Tutti gli 8 passi passati** (`npm test` 57 file).
+- **14.5 fatta** (3 dicembre, non in un commit):
+  - `tests/simulator-ui.test.js` impacchetta `public/simulator/app.js` con esbuild (disegno, pannelli e cabina di
+    guida finti) invece di togliere gli import dal testo: regge la divisione in più file.
+  - `tests/touch-device.test.mjs` guarda tutta la cartella `public/lobby3d/`, non il solo `lobby3d.js`.
+  - `lobby.impronta()` nella Lobby 3D: oggetti, mesh, luci, triangoli, muri, i punti dove si preme un tasto (della
+    gatta solo il nome, perché gira), gli urti e la posa in sei punti fissi. Quella di oggi è salvata in
+    `tests/impronta-lobby3d.json` (2.911 oggetti, 1.163.023 triangoli, 98 punti, 95 urti), uguale tra due aperture.
+  - **Come si confronta** dopo ogni tappa della fase 3: anteprima (`Anteprima Binottoland`, suoni spenti), pagina
+    `/_prova-lobby.html`, aspettare 20 s, poi in console `JSON.stringify(lobby.impronta())` e confrontarlo con
+    `JSON.stringify` del file (deve essere identico).
+  - Passate `npm test` (57 file), `test:simulator`, `release:check`, `format:check`.
+  - **La fase 0 è finita.** Prossima: 14.6 (radio, lavagna e cinema in `server/`, con `scripts/sposta.mjs`).

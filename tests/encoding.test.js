@@ -5,7 +5,8 @@ import { join, relative } from 'node:path';
 // Text saved with the wrong encoding (UTF-8 bytes read as Windows-1252) turns accented letters, stars,
 // play symbols and middle dots into two- or three-character garbage. No source file may contain it.
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
-const skip = new Set(['node_modules', '.git', '.wrangler', 'vendor']);
+// .test-bundle: il Worker impacchettato per le prove di runtime (1,4 MB, non è un sorgente).
+const skip = new Set(['node_modules', '.git', '.wrangler', '.test-bundle', 'vendor']);
 const files = [];
 (function walk(dir) {
   for (const name of readdirSync(dir)) {

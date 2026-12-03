@@ -3265,7 +3265,36 @@ tableFootball.open(s.team,s.pair);return}
     const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (film ? 0.08 : 0);
     return { progress, ready: loading.idle && lights && film };
   }
-  const api = { loading: loadingState, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  // Impronta della Lobby (docs/pulizia-codice.md, tappa 14.5): quanti oggetti, luci e triangoli, i punti dove si
+  // preme un tasto, gli urti, i muri e la posa in sei punti fissi. Dividendo lobby3d.js deve restare identica.
+  function impronta() {
+    let oggetti = 0, mesh = 0, luci = 0, triangoli = 0;
+    scene.traverse(o => {
+      oggetti++;
+      if (o.isLight) luci++;
+      if (!o.isMesh || !o.geometry) return;
+      mesh++;
+      const g = o.geometry;
+      const n = (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
+      triangoli += Math.round(n * (o.isInstancedMesh ? o.count : 1));
+    });
+    const r = v => Math.round(v * 100) / 100;
+    // la gatta gira per il club: del suo punto conta solo che ci sia
+    const punti = spots.map(s => (s.label === 'Birzebugia' ? [s.label, s.where] : [s.label, s.where, r(s.x), r(s.z)]).join(' '));
+    const urti = colliders.map(c => [c.x0, c.x1, c.z0, c.z1].map(r).join(','));
+    const prima = { x: pos.x, z: pos.z, heading };
+    const pose = [[0, 0], [3, -3], [-4, 6], [6, 8], [-6, -4], [2, 15]].map(([x, z]) => {
+      pos.x = x;
+      pos.z = z;
+      heading = 0;
+      return currentPose();
+    });
+    pos.x = prima.x;
+    pos.z = prima.z;
+    heading = prima.heading;
+    return { oggetti, mesh, luci, triangoli, muri: wallMeshes.length, punti, urti, pose };
+  }
+  const api = { loading: loadingState, impronta, stoolDisconnected(){carrying=null;requested=null;if(seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){asleep=true;sleep()}, wake(){asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }
