@@ -108,7 +108,17 @@ function buildLobby3D(app, life) {
   // l'avanzamento; finito tutto si preparano subito le luci di ogni sala, così aprendo la Lobby non scatta
   const loading = { done: 0, total: 0, idle: false, warm: false };
   THREE.DefaultLoadingManager.onProgress = (_, done, total) => { loading.done = done; loading.total = total; loading.idle = false; };
-  THREE.DefaultLoadingManager.onLoad = () => { loading.idle = true; setTimeout(() => Promise.resolve(prepareLights()).finally(() => { loading.warm = true; }), 0); };
+  THREE.DefaultLoadingManager.onLoad = () => { loading.idle = true; setTimeout(() => Promise.resolve(prepareLights()).finally(() => { loading.warm = true; rememberFiles(); }), 0); };
+  // quanti file sono serviti l'ultima volta: il conto («3 di 66») resta fermo dall'inizio, invece di crescere man
+  // mano che i file partono (prima la barra tornava indietro e poi si fermava)
+  const FILES_KEY = 'binottoland-lobby3d-file';
+  let lastFiles = 0;
+  try { lastFiles = Number(localStorage.getItem(FILES_KEY)) || 0; } catch {}
+  function rememberFiles() {
+    if (THREE.DefaultLoadingManager.contati) return; // solo la prima Lobby della pagina: dopo i conti si sommano
+    THREE.DefaultLoadingManager.contati = true;
+    try { localStorage.setItem(FILES_KEY, String(loading.total)); } catch {}
+  }
   // i file partiti e non ancora arrivati: lo splash ne scrive uno (si aggancia una volta sola, anche se la
   // Lobby si ricrea tornando dalla Zona o dal Lunapark)
   const manager = THREE.DefaultLoadingManager;
@@ -680,25 +690,34 @@ tableFootball.open(s.team,s.pair);return}
   // luci per stanza (luci.js)
   const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
-  // per lo splash: quanto è caricato, da 0 a 1. Modelli e texture, poi le luci di tutte le sale preparate, poi il
-  // film del cinema se ce n'è uno in proiezione (la radio no: il browser la fa suonare solo dopo il primo tocco)
+  // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
+  // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
+  // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce
+  // (lo splash ci si avvicina piano mentre aspetta, senza mai superarlo)
   function loadingState() {
     // il film non si prepara più durante lo splash: parte quando entri in sala cinema
-    const models = loading.total ? loading.done / loading.total : 0;
+    const pending = manager.inCorso?.size || 0;
+    const total = Math.max(loading.total, loading.done + pending, lastFiles);
+    const models = loading.idle ? 1 : total ? Math.min(1, loading.done / total) : 0;
+    const modelsNext = loading.idle ? 1 : total ? Math.min(1, (loading.done + Math.max(1, pending)) / total) : 0.1;
     const lights = loading.warm || (loading.idle && !renderer.compileAsync);
     // filmReady, non «film»: «film» è l'oggetto di film.js (un nome uguale qui lo nascondeva e lo splash si
     // fermava al 99% con un film in proiezione; tests/nomi-oscurati.test.mjs)
     const filmReady = !previewKey || film.projectionReady === previewKey;
-    const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (filmReady ? 0.08 : 0);
+    const progress = 0.1 + models * 0.7 + (lights ? 0.12 : 0) + (filmReady ? 0.08 : 0);
     // cosa si sta caricando adesso, nello stesso ordine dei pezzi qui sopra
-    let step = '';
+    // next = quanto è caricato più il peso del passo in corso (il film, se pronto, è già contato in progress)
+    let step = '', next = 1;
     if (!loading.idle) {
       // il primo partito tra quelli non arrivati: gli ultimi partiti spesso aspettano ancora in coda
       const name = [...(manager.inCorso || [])].map(fileName).find(Boolean);
-      step = 'Modelli e immagini 3D' + (loading.total ? ': ' + loading.done + ' di ' + loading.total : '') + (name ? ' · ' + name : '');
-    } else if (!lights) step = 'Preparo le luci delle sale';
-    else if (!filmReady) step = 'Preparo il film del cinema';
-    return { progress, ready: loading.idle && lights && filmReady, step };
+      step = 'Modelli e immagini 3D' + (total ? ': ' + loading.done + ' di ' + total : '') + (name ? ' · ' + name : '');
+      next = progress + (modelsNext - models) * 0.7;
+    } else if (!lights) {
+      step = 'Preparo le luci delle sale';
+      next = progress + 0.12;
+    } else if (!filmReady) step = 'Preparo il film del cinema';
+    return { progress, next, ready: loading.idle && lights && filmReady, step };
   }
   // Impronta della Lobby (docs/pulizia-codice.md, tappa 14.5): quanti oggetti, luci e triangoli, i punti dove si
   // preme un tasto, gli urti, i muri e la posa in sei punti fissi. Dividendo lobby3d.js deve restare identica.

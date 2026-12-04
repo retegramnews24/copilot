@@ -1,12 +1,14 @@
 const splash = document.getElementById('playground-intro');
 const info = document.getElementById('playground-info');
 // Splash di apertura: almeno 2 secondi. Se si entra nella Lobby 3D resta aperto mentre la Lobby si carica di
-// nascosto (codice, modelli, luci di ogni sala, film del cinema) e la barra ne mostra l'avanzamento vero. Pronta, la
+// nascosto (codice, modelli, luci di ogni sala, film del cinema) e la barra ne mostra l'avanzamento vero, scorrendo
+// senza fermarsi (followLobby). Pronta, la
 // Lobby si apre sotto lo splash, che si chiude 2 secondi dopo (al massimo dopo 25 secondi).
 const duration = 2000;
 const longest = 25000;
 let timer;
 let poll;
+let frame; // disegno della barra, a ogni fotogramma
 let opening = false;
 let firstShow = true;
 
@@ -25,7 +27,7 @@ const track = bar.querySelector('i'),
 track.style.cssText =
   'display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden';
 fill.style.cssText =
-  'display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ff3a4a,#ffd23f);transition:width .25s';
+  'display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ff3a4a,#ffd23f)';
 // sotto la barra: cosa si sta caricando adesso, passo per passo
 const step = document.createElement('small');
 step.className = 'bp-step';
@@ -41,14 +43,18 @@ const preloadLinks = () => [...document.querySelectorAll('link[rel=modulepreload
 try {
   performance.setResourceTimingBufferSize(2000); // con la Lobby 3D i file sono più dei 250 tenuti di solito
 } catch {}
+// file del codice arrivati: { done, total, arrived }
+function codeFiles() {
+  const arrived = new Set(performance.getEntriesByType('resource').map(entry => entry.name));
+  const preloads = preloadLinks();
+  return { done: preloads.filter(href => arrived.has(href)).length, total: preloads.length, arrived };
+}
 function appSteps() {
   const avvio = window.binottolandAvvio;
   if (avvio) return [avvio.accesso, avvio.sala];
-  const arrived = new Set(performance.getEntriesByType('resource').map(entry => entry.name));
-  const preloads = preloadLinks();
-  const done = preloads.filter(href => arrived.has(href)).length;
-  if (!preloads.length) return ["Codice dell'app"];
-  if (done < preloads.length) return ["Codice dell'app: " + done + ' di ' + preloads.length + ' file'];
+  const { done, total, arrived } = codeFiles();
+  if (!total) return ["Codice dell'app"];
+  if (done < total) return ["Codice dell'app: " + done + ' di ' + total + ' file'];
   const telegram = document.querySelector('script[src*="telegram-web-app.js"]')?.src;
   if (telegram && !arrived.has(telegram)) return ['Script di Telegram'];
   return ["Avvio dell'app"];
@@ -103,6 +109,7 @@ function closeSplash() {
   if (accessError) return; // senza accesso lo splash resta, con il messaggio
   clearTimeout(timer);
   clearInterval(poll);
+  cancelAnimationFrame(frame);
   if (typeof splash.close === 'function') splash.close();
   else splash.removeAttribute('open');
   document.documentElement.classList.remove('boot'); // finito l'avvio scuro: ora la pagina si vede
@@ -131,9 +138,37 @@ function followLobby(started) {
   try {
     want3D = localStorage.getItem('binottoland-lobby3d') !== '0';
   } catch {}
-  const state = () => window.binottolandLobbyLoading?.() ?? (want3D ? { progress: 0, ready: false } : null);
+  const state = () =>
+    window.binottolandLobbyLoading?.() ?? (want3D ? { progress: 0, next: 0.1, ready: false } : null);
   let readyAt = null;
   clearInterval(poll);
+  // Barra che scorre sempre: «real» è quanto è davvero caricato, «next» dove arriva quando il passo in corso finisce.
+  // A ogni fotogramma la barra raggiunge in fretta il valore vero e intanto avanza piano verso «next», sempre più
+  // lenta, senza mai superarlo (né il 99% prima che la Lobby sia pronta); non torna mai indietro.
+  let real = 0,
+    next = 0,
+    full = false,
+    shown = 0,
+    last = 0;
+  cancelAnimationFrame(frame);
+  const draw = time => {
+    const dt = last ? Math.min(0.1, (time - last) / 1000) : 0;
+    last = time;
+    if (!accessError && !track.hidden) {
+      if (full) shown += (1 - shown) * (1 - Math.exp(-dt / 0.15));
+      else {
+        const cap = Math.min(0.99, Math.max(real, next));
+        if (shown < real) shown += (real - shown) * (1 - Math.exp(-dt / 0.3)); // raggiunge il vero
+        if (shown < cap) shown += (cap - shown) * (1 - Math.exp(-dt / 5)); // e intanto non si ferma
+        shown = Math.min(shown, cap);
+      }
+      const percent = Math.floor(shown * 100 + (full ? 0.5 : 0));
+      fill.style.width = shown * 100 + '%';
+      label.textContent = full ? 'Lobby pronta' : 'Carico la Lobby… ' + percent + '%';
+    }
+    frame = requestAnimationFrame(draw);
+  };
+  frame = requestAnimationFrame(draw);
   const tick = () => {
     if (accessError) return; // c'è il messaggio d'accesso: la barra non lo copre
     const now = Date.now() - started;
@@ -149,9 +184,11 @@ function followLobby(started) {
       if ((now >= duration && avvio && !avvio.accesso) || now >= longest) fadeOut();
       return;
     }
-    const p = s.ready ? 1 : Math.min(0.99, s.progress);
-    fill.style.width = Math.round(p * 100) + '%';
-    label.textContent = s.ready ? 'Lobby pronta' : 'Carico la Lobby… ' + Math.round(p * 100) + '%';
+    // il primo 10% è il codice: fino all'8% i file precaricati già arrivati, poi l'avvio della Lobby 3D
+    const code = codeFiles();
+    real = Math.max(s.progress, code.total ? (0.08 * code.done) / code.total : 0);
+    next = s.next ?? real;
+    full = s.ready;
     // pronta: barra piena per 2 secondi, poi si entra
     if (s.ready) readyAt ??= now;
     if (readyAt !== null && now >= readyAt + 2000) fadeOut();
@@ -180,6 +217,7 @@ async function showSplash() {
 splash.addEventListener('cancel', () => {
   clearTimeout(timer);
   clearInterval(poll);
+  cancelAnimationFrame(frame);
 });
 info.addEventListener('click', showSplash);
 info.hidden = false;

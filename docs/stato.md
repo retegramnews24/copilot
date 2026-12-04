@@ -36,8 +36,19 @@ di 2,9; per questo nella Lobby classica lo splash ora aspetta anche che l'app si
 massimo 25 secondi), altrimenti si chiudeva su una pagina vuota. Controllato con Chrome senza finestra, rete a 6 Mbit e
 cache spenta: la scritta segue i passi fino a «Lobby pronta», e i 31 nomi di file mostrati erano tutti davvero in
 arrivo in quel momento. Impronta della Lobby uguale; passate `release:check`, `format:check`, `npm test`, `test:ui`,
-`test:pagine`. **Da guardare sul telefono:** la riga sotto la barra all'apertura dell'app, anche un accesso non
-riuscito (la riga sparisce e resta il messaggio).
+`test:pagine`. Nel commit `a8339ba`, caricato su staging. Accesso non riuscito visto nell'anteprima: la riga sparisce
+e resta il messaggio. **Da guardare sul telefono:** la riga sotto la barra all'apertura dell'app.
+
+**Splash: barra che scorre sempre (richiesta del proprietario, 4 dicembre, su staging, non in un commit).** La barra
+si disegna a ogni fotogramma: raggiunge in circa mezzo secondo il valore vero e intanto avanza piano verso il punto
+dove arriverà alla fine del passo in corso (`next` di `loading()` in `lobby3d.js`), sempre più lenta, senza superarlo
+né passare il 99% prima che la Lobby sia pronta; non torna mai indietro. Pesi: 0-8% i file del codice arrivati, fino
+al 10% l'avvio della Lobby 3D (prima era un riempimento a tempo in `club-3d.js`, tolto), 70% modelli e immagini,
+12% luci, 8% film. Il numero di file della Lobby si ricorda in `localStorage` (`binottoland-lobby3d-file`, 66 oggi):
+il conto «N di 66» è fermo dall'inizio invece di crescere mentre i file partono. Misurato con la rete a 6 Mbit e la
+cache spenta: mai indietro, mai oltre il limite, pausa più lunga 0,45 secondi (nel tratto del codice della 3D, dove
+si muove comunque di poco). Luci sul computer vero (RTX 3080 Ti): circa 0,35 secondi, 119 programmi di disegno;
+sul telefono da misurare. Passate `release:check`, `format:check`, `npm test`, `test:pagine`.
 
 **Base comune dei collegamenti ai giochi (analisi 5.6, parte del telefono), 4 dicembre, su staging, non in un
 commit.** `public/gioco-link.js`: `createGameFrame` (riquadro del gioco, Telegram: Indietro, scorrimento, conferma di
