@@ -24,39 +24,25 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
-**Splash: sotto la barra si legge cosa si sta caricando (4 dicembre, su staging, non in un commit).** Una riga grigia
-sotto la barra scrive il passo vero: «Codice dell'app: N di 145 file» (i file precaricati di `index.html` già
-arrivati), «Script di Telegram», «Accesso con Telegram», «Partite, chat e avvisi», «Collego la sala partite» (li scrive
-`app.js` in `window.binottolandAvvio`), e per la Lobby 3D «Codice della Lobby 3D», «Modelli e immagini 3D: N di M ·
-nome del file» (il primo partito tra quelli non ancora arrivati, dal gestore di three.js), «Preparo le luci delle
-sale», «Preparo il film del cinema», «Apro la Lobby»; i passi in parallelo si separano con «·». Nella Lobby classica
-c'è solo la riga, senza barra. Cambi di comportamento: lo script dello splash ora sta subito dopo lo splash in
-`index.html` (prima era in fondo, in coda ai 145 file): con la rete lenta lo splash si apre dopo 0,3 secondi invece
-di 2,9; per questo nella Lobby classica lo splash ora aspetta anche che l'app sia partita e l'accesso fatto (al
-massimo 25 secondi), altrimenti si chiudeva su una pagina vuota. Controllato con Chrome senza finestra, rete a 6 Mbit e
-cache spenta: la scritta segue i passi fino a «Lobby pronta», e i 31 nomi di file mostrati erano tutti davvero in
-arrivo in quel momento. Impronta della Lobby uguale; passate `release:check`, `format:check`, `npm test`, `test:ui`,
-`test:pagine`. Nel commit `a8339ba`, caricato su staging. Accesso non riuscito visto nell'anteprima: la riga sparisce
-e resta il messaggio. **Da guardare sul telefono:** la riga sotto la barra all'apertura dell'app.
+**Splash con i passi del caricamento, barra che scorre, favicon (4 dicembre, commit `a8339ba`, `29a2e94`,
+`c20a0f6`, caricati su staging). Provato dal proprietario sul telefono: tutto a posto. Pronto per `main`.**
+- Sotto la barra una riga grigia scrive il passo vero: «Codice dell'app: N di 145 file» (file precaricati di
+  `index.html` già arrivati), «Script di Telegram», «Accesso con Telegram», «Partite, chat e avvisi», «Collego la sala
+  partite» (da `app.js`, in `window.binottolandAvvio`), e per la Lobby 3D «Codice della Lobby 3D», «Modelli e immagini
+  3D: N di 66 · nome del file», «Preparo le luci delle sale», «Preparo il film del cinema», «Apro la Lobby»; passi in
+  parallelo separati da «·». Nella Lobby classica solo la riga. Accesso non riuscito: la riga sparisce, resta il messaggio.
+- Lo script dello splash sta subito dopo lo splash in `index.html`: con la rete lenta si apre dopo 0,3 secondi invece
+  di 2,9. Per questo nella Lobby classica lo splash aspetta anche che l'accesso sia fatto (al massimo 25 secondi).
+- La barra scorre sempre: raggiunge il valore vero in circa mezzo secondo e intanto avanza piano verso la fine del
+  passo in corso (`next` di `loading()` in `lobby3d.js`), senza superarlo né tornare indietro. Pesi: 0-8% file del
+  codice, fino al 10% avvio della 3D, 70% modelli e immagini, 12% luci, 8% film. Il numero di file della Lobby si
+  ricorda in `localStorage` (`binottoland-lobby3d-file`).
+- Luci delle sale sul computer vero (RTX 3080 Ti): circa 0,35 secondi, 119 programmi di disegno.
+- Favicon `public/favicon.svg` (scelta del proprietario: «B» con le tre strisce dello splash); tolto `allowfullscreen`
+  doppione dal riquadro del cinema.
 
-**Favicon e cinema (4 dicembre, su staging, non in un commit).** Icona nuova `public/favicon.svg` (scelta del
-proprietario: «B» bianca su fondo scuro con le tre strisce dello splash), collegata in `index.html`: sparisce il
-404 di `/favicon.ico`. Tolto `allowfullscreen` dal riquadro del cinema: c'era già `fullscreen` in `allow`, il
-browser avvisava del doppione; lo schermo intero resta uguale.
-
-**Splash: barra che scorre sempre (richiesta del proprietario, 4 dicembre, su staging, nel commit `29a2e94`).** La barra
-si disegna a ogni fotogramma: raggiunge in circa mezzo secondo il valore vero e intanto avanza piano verso il punto
-dove arriverà alla fine del passo in corso (`next` di `loading()` in `lobby3d.js`), sempre più lenta, senza superarlo
-né passare il 99% prima che la Lobby sia pronta; non torna mai indietro. Pesi: 0-8% i file del codice arrivati, fino
-al 10% l'avvio della Lobby 3D (prima era un riempimento a tempo in `club-3d.js`, tolto), 70% modelli e immagini,
-12% luci, 8% film. Il numero di file della Lobby si ricorda in `localStorage` (`binottoland-lobby3d-file`, 66 oggi):
-il conto «N di 66» è fermo dall'inizio invece di crescere mentre i file partono. Misurato con la rete a 6 Mbit e la
-cache spenta: mai indietro, mai oltre il limite, pausa più lunga 0,45 secondi (nel tratto del codice della 3D, dove
-si muove comunque di poco). Luci sul computer vero (RTX 3080 Ti): circa 0,35 secondi, 119 programmi di disegno;
-sul telefono da misurare. Passate `release:check`, `format:check`, `npm test`, `test:pagine`.
-
-**Base comune dei collegamenti ai giochi (analisi 5.6, parte del telefono), 4 dicembre, su staging, non in un
-commit.** `public/gioco-link.js`: `createGameFrame` (riquadro del gioco, Telegram: Indietro, scorrimento, conferma di
+**Base comune dei collegamenti ai giochi (analisi 5.6, parte del telefono), 4 dicembre, commit `ffe0c53`, su
+staging.** `public/gioco-link.js`: `createGameFrame` (riquadro del gioco, Telegram: Indietro, scorrimento, conferma di
 chiusura, vibrazione; margini; messaggi dell'iframe) e `createPoller` (aggiornamento delle partite a turni, «Collegamento
 perso / ripreso», partita chiusa). `f1-link.js`, `biliardo-link.js`, `golf-link.js` e `moto-link.js` ci mettono solo le
 loro regole; quello che fanno resta uguale. Piccole differenze: il Golf ora mette il fuoco sul gioco quando si apre
@@ -67,7 +53,7 @@ gli 8 passi passati. Nell'anteprima, con i collegamenti veri e i giochi veri neg
 **Da provare in due su staging:** una gara di F1, una partita di Biliardo e una di Golf online, una corsa di Moto
 Trial; uscire con Indietro e con «Esci».
 
-**Prova delle pagine nel browser (4 dicembre, su staging, non in un commit; scelta del proprietario: anche su
+**Prova delle pagine nel browser (4 dicembre, commit `2a3fa2c`, su staging; scelta del proprietario: anche su
 GitHub).** `npm run test:pagine` (`tests/pagine.test.mjs`): accende il server dell'anteprima e apre in Chrome o Edge
 senza finestra 18 pagine (giochi, arcade, cinema, lavagna, app di prova, Lobby 3D con l'impronta); fallisce su un
 errore non gestito o un file mancante, e per la Zona aspetta che il gioco finisca l'avvio. Dipendenza nuova
@@ -77,8 +63,8 @@ Provata al contrario: con il guasto della Zona rimesso fallisce sulla Zona onlin
 GitHub**, girerà al prossimo push su `main` (oppure a mano: Actions → Test → Run workflow sul ramo staging). Circa
 1 minuto, metà per la Lobby 3D.
 
-**Base comune delle stanze dei giochi online (analisi 5.6, parte del server), 4 dicembre, su staging, non in un
-commit.** `server/games/stanza-a-turni.js` (`StanzaATurni`): Lobby, salvataggio, sveglia, attesa di 30 minuti,
+**Base comune delle stanze dei giochi online (analisi 5.6, parte del server), 4 dicembre, commit `5af495d`, su
+staging.** `server/games/stanza-a-turni.js` (`StanzaATurni`): Lobby, salvataggio, sveglia, attesa di 30 minuti,
 partita finita tenuta 5 minuti, chi è assente, chiusura della sala, gettone all'ingresso; F1, Biliardo e Golf ci
 mettono solo le loro regole. `server/games/sala-dal-vivo.js` (`SalaDalVivo`): collegamenti aperti, messaggi a tutti,
 ricollegamento da un'altra finestra, risultato, sala vuota chiusa dopo un minuto; per Moto Trial e Pong (scelta del
@@ -92,14 +78,14 @@ Passate `release:check`, `format:check`, `npm test` (72 file), `test:table-runti
 (l'ospite non vede «Chiudi»), una corsa di Moto Trial e una partita di Pong online.
 
 **F1 on paper!, gara a blocchi nell'archivio del server (analisi 11.8, scelta del proprietario: mosse e percorsi), 4
-dicembre, su staging, non in un commit.** `server/games/f1-archivio.js`: mosse e percorsi delle auto in blocchi da 100
+dicembre, commit `5af495d`, su staging.** `server/games/f1-archivio.js`: mosse e percorsi delle auto in blocchi da 100
 righe, «f1» tiene il resto; a ogni scelta si riscrive solo l'ultimo blocco (gara a 8 di 2.000 giri: 37 kB in media
 invece di 1,6 MB). Le gare salvate nel modo vecchio si leggono e passano ai blocchi da sole. La stanza base ha `load` e
 `store` che F1 cambia. Prova nuova `tests/f1-archivio.test.mjs`; passate `release:check`, `format:check`, `npm test`
 (73 file), `test:table-runtime`. **Da provare in due su staging:** una gara online, anche uscendo e rientrando.
 
-**Punti facoltativi delle analisi (scelta del proprietario: tutti tranne 4.11), 4 dicembre, su staging, non in un
-commit.** Dettagli nel diario di `docs/pulizia-codice.md`.
+**Punti facoltativi delle analisi (scelta del proprietario: tutti tranne 4.11), 4 dicembre, commit `5af495d`, su
+staging.** Dettagli nel diario di `docs/pulizia-codice.md`.
 - **4.4, balilla:** rialzi ai lati delle porte al posto dei piccoli rialzi d'angolo (`docs/balilla.md`). **Cambia il
   gioco: da provare su staging** (palla ferma vicino alle porte: deve tornare verso la difesa o il portiere; guardare
   anche come si vedono i rialzi).
