@@ -28,7 +28,11 @@ const browserPaths = {
   name: 'percorsi-del-browser',
   setup(b) {
     b.onResolve({ filter: /^three$/ }, () => ({ path: join(pub, 'vendor/three/three.module.min.js') }));
-    b.onResolve({ filter: /^\/[^/]/ }, args => ({ path: join(pub, args.path.replace(/[?#].*$/, '')) }));
+    // solo gli import scritti nei file: i file di partenza hanno il percorso intero, che su Linux comincia anche lui
+    // con «/» (su GitHub la prova falliva, su Windows no: lì comincia con «C:\»)
+    b.onResolve({ filter: /^\/[^/]/ }, args =>
+      args.kind === 'entry-point' ? undefined : { path: join(pub, args.path.replace(/[?#].*$/, '')) }
+    );
     b.onResolve({ filter: /^https?:\/\// }, args => ({ path: args.path, external: true }));
   }
 };

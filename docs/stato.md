@@ -7,6 +7,13 @@ Aggiornato il 3 dicembre 2026.
 
 ## Versioni
 
+- **Pubblicazione della 1.0.88 (4 dicembre):** il primo push su `main` (`a46953c`) non è stato pubblicato: su GitHub
+  falliva `tests/imports.test.mjs` e Cloudflare ha annullato. Causa: nella prova la regola per gli indirizzi che
+  cominciano con «/» prendeva anche i file di partenza, che su Linux hanno il percorso che comincia con «/» (su
+  Windows con «C:\», e passava). Corretta la prova (salta i file di partenza), riprodotto e provato qui. Le prove nuove
+  della pulizia non avevano mai girato su GitHub, perché su staging l'azione «Test» non parte: **dopo il prossimo push
+  su `main` guardare che le prove siano verdi e che `/api/health` dica 1.0.88**; se fallisce un altro passo, il nome
+  del file si legge nel log del passo su GitHub (serve l'accesso).
 - `main`: **1.0.88**: **pulizia e ordine del codice** (Area 14 di Fable: server in `server/`, Lobby 3D, `app.js`,
   scena di F1 e Simulator divisi in file piccoli, codice morto tolto, moduli precaricati all'avvio), correzioni della
   verifica di Fable (Area 15) e **radio del bancone uguale dappertutto** in Lobby 3D e Lunapark, con un volume solo
