@@ -34,7 +34,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - Si lavora su `staging`, in questa cartella. `main` è nella cartella accanto, `..\copilot-main`.
 - `staging` non si unisce mai in `main`: le modifiche si portano a mano (`docs/ambiente-di-prova.md`).
 - Su `main` si porta solo dopo che la modifica è stata provata su staging e c'è l'ok.
-- Rilascio su `main`: versione +1 con `npm run release`, tutti gli 8 passi delle prove, poi `staging` prende lo
+- Rilascio su `main`: versione +1 con `npm run release`, tutti i 9 passi delle prove, poi `staging` prende lo
   stesso numero (`npm run release -- 1.0.xx`) e `node scripts/branch-diff.mjs` deve dire «Nessuna differenza».
 - Prima di `main` ci sono anche i controlli a mano di `docs/controlli-prima-del-rilascio.md`.
 
@@ -53,8 +53,11 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 
 - Su `staging` prove leggere: i file di prova che riguardano i file cambiati, più `npm run release:check` e
   `npm run format:check`.
-- Prima di `main` tutti gli 8 passi di `.github/workflows/tests.yml`: `release:check`, `format:check`, `test`,
-  `test:ui`, `test:simulator`, `test:access`, `test:table-runtime`, `test:multiplayer-runtime`.
+- Prima di `main` tutti i 9 passi di `.github/workflows/tests.yml`: `release:check`, `format:check`, `test`,
+  `test:ui`, `test:simulator`, `test:access`, `test:table-runtime`, `test:multiplayer-runtime`, `test:pagine`.
+- `test:pagine` apre le pagine dei giochi e dell'app in Chrome o Edge senza finestra (Playwright, `playwright-core`) e
+  fallisce su un errore o un file mancante; controlla anche l'impronta della Lobby 3D. Pagina o gioco nuovo: va
+  aggiunto all'elenco in `tests/pagine.test.mjs`. Utile anche su staging dopo una modifica a una pagina (circa 1 minuto).
 - Dopo una modifica ai file di `public/` senza rilascio: `npm run stamp` aggiorna i timbri `?v=`, altrimenti
   `release:check` fallisce.
 - I file elencati in `format:check` si formattano con `npm run format:simulator`.

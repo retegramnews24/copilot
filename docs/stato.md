@@ -36,6 +36,16 @@ gli 8 passi passati. Nell'anteprima, con i collegamenti veri e i giochi veri neg
 **Da provare in due su staging:** una gara di F1, una partita di Biliardo e una di Golf online, una corsa di Moto
 Trial; uscire con Indietro e con «Esci».
 
+**Prova delle pagine nel browser (4 dicembre, su staging, non in un commit; scelta del proprietario: anche su
+GitHub).** `npm run test:pagine` (`tests/pagine.test.mjs`): accende il server dell'anteprima e apre in Chrome o Edge
+senza finestra 18 pagine (giochi, arcade, cinema, lavagna, app di prova, Lobby 3D con l'impronta); fallisce su un
+errore non gestito o un file mancante, e per la Zona aspetta che il gioco finisca l'avvio. Dipendenza nuova
+`playwright-core` 1.65.2 (Apache-2.0, solo per le prove; usa il Chrome già installato, nessun browser scaricato).
+Provata al contrario: con il guasto della Zona rimesso fallisce sulla Zona online. Nono passo in
+`.github/workflows/tests.yml` («Pagine nel browser», con il Chrome della macchina di GitHub): **non ancora girato su
+GitHub**, girerà al prossimo push su `main` (oppure a mano: Actions → Test → Run workflow sul ramo staging). Circa
+1 minuto, metà per la Lobby 3D.
+
 ## Da provare quando capita
 
 Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il proprietario dice quali togliere.
@@ -49,8 +59,6 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 ## Rimandato
 
-- **Prova che apra le pagine dei giochi** (Zona, poligono, Lunapark, F1, Biliardo…) e si fermi al primo errore: il
-  guasto della Zona online è rimasto nascosto dalla 1.0.74 perché nessuna prova le apre.
 - Analisi 5.6, **parte del server**: `f1-server.js`, `biliardo-server.js` e `golf-server.js` hanno lo stesso scheletro
   (Lobby, salvataggio, sveglia, attese). Da fare quando si tocca uno di quei giochi.
 - Zona Operativa: richieste del proprietario (più armi a terra, da dove arriva uno sparo, audio migliore) in

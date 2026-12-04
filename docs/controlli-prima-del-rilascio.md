@@ -1,7 +1,7 @@
 # Controlli a mano prima di ogni rilascio
 
-La Lobby 3D e i giochi in diretta hanno poche prove automatiche: gli 8 passi di GitHub non vedono se la 3D si blocca
-o se un tasto non risponde. Questa lista si fa **su staging, prima di portare su main**: circa 10 minuti, con un
+La Lobby 3D e i giochi in diretta hanno poche prove automatiche: i 9 passi di GitHub vedono se una pagina non parte
+(`test:pagine`), ma non se la 3D si blocca giocando o se un tasto non risponde. Questa lista si fa **su staging, prima di portare su main**: circa 10 minuti, con un
 telefono e il computer (Telegram Desktop). Se qualcosa non va, non si porta su main.
 
 Su Telegram Desktop gli errori si vedono con il tasto destro sulla mini app → «Ispeziona» (serve «Enable webview
