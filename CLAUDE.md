@@ -48,6 +48,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - Messaggio in italiano, che dice cosa cambia per chi gioca. Se contiene virgolette: `git commit -F file`.
 - Git non è nel PATH. Usa quello di GitHub Desktop, nella cartella `app-*` con il numero più alto:
   `%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`.
+- In PowerShell niente `git … | Select-Object -First N`: taglia l'uscita a metà, git chiude con codice 255 e il
+  comando sembra fallito anche quando tutto è andato bene (era il finto errore dopo ogni push). Per controllare il
+  ramo basta `git status --short --branch` intero; l'esito vero di un comando git è in `$LASTEXITCODE`.
 
 ## Prove
 
