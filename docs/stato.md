@@ -10,7 +10,10 @@ Aggiornato il 4 dicembre 2026.
 ## Versioni
 
 - `main` e `staging`: **1.0.90**, uguali (`branch-diff`: nessuna differenza). Rilascio del 4 dicembre chiesto dal
-  proprietario: l'albero intero di staging su `main`, tutti i 9 passi delle prove. **Le prove in due elencate qui
+  proprietario: l'albero intero di staging su `main`, tutti i 9 passi delle prove. App vera alla 1.0.90
+  (`/api/health`). Il primo push (`fce3fac`) non è stato pubblicato: su GitHub falliva «Pagine nel browser», che lì
+  girava per la prima volta (causa più probabile: la Lobby 3D lenta senza scheda video, impronta presa a 20 s).
+  Corretto con `e9cf1bd` (impronta riprovata fino a 140 s, 60 s per pagina): prove verdi. **Le prove in due elencate qui
   sotto («In corso») non erano ancora fatte**: ora si fanno sull'app vera; i controlli a mano di
   `docs/controlli-prima-del-rilascio.md` restano da fare.
 - 1.0.90: partite degli altri dal vivo in sala giochi e giochi occupati (`docs/partite-dal-vivo.md`), Birzebugia che
