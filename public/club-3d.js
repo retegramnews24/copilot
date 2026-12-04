@@ -43,7 +43,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=da05b652cc');
+        const m = await import('./lobby3d/lobby3d.js?v=74ee9eded8');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;

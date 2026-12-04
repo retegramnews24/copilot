@@ -1,20 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BalillaHub, TAKEOVER } from '../server/club/balilla-hub.js';
-import { L, W, R, rows, control, newField, simulate, cornerHeight } from '../public/lobby3d/balilla-rules.js';
+import {
+  L,
+  W,
+  R,
+  GOAL,
+  rows,
+  control,
+  newField,
+  simulate,
+  cornerHeight,
+  reachable
+} from '../public/lobby3d/balilla-rules.js';
 import { readWallet, useWallet, walletKey } from '../server/club/club-wallet.js';
 
-test('Le quattro rampe fanno uscire una pallina ferma', () => {
-  for (const x of [-1, 1])
-    for (const z of [-1, 1]) {
-      const f = newField();
-      f.phase = 'play';
-      Object.assign(f.ball, { x: x * (L - R), z: z * (W - R) });
-      assert.ok(cornerHeight(f.ball.x, f.ball.z) > 0);
-      simulate(f, 0.55);
-      assert.equal(cornerHeight(f.ball.x, f.ball.z), 0);
-      assert.ok(f.ball.vx * x < 0 && f.ball.vz * z < 0);
-    }
+// Analisi 4.4: ai lati delle porte una palla ferma non la prendeva nessuno e si rimetteva dal foro (14,5% del campo)
+test('I rialzi ai lati delle porte riportano la palla dove arriva una figura', () => {
+  let total = 0,
+    reached = 0;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      for (let x = L - 0.15; x < L - R; x += 0.02)
+        for (let z = GOAL + 0.04; z < W - R - 0.01; z += 0.02) {
+          const f = newField({}, () => 0.3);
+          f.phase = 'play';
+          Object.assign(f.ball, { x: sx * x, z: sz * z, vx: 0, vz: 0 });
+          assert.ok(cornerHeight(f.ball.x, f.ball.z) > 0, 'sul rialzo');
+          simulate(f, 1.4); // prima che una palla ferma e irraggiungibile si rimetta (1,5 s)
+          assert.equal(f.phase, 'play');
+          assert.equal(cornerHeight(f.ball.x, f.ball.z), 0, 'la palla scende dal rialzo');
+          total++;
+          if (reachable(f)) reached++;
+        }
+  assert.ok(reached / total > 0.95, `raggiungibili ${reached} su ${total}`);
+});
+test('Il rialzo è più alto nell’angolo e zero davanti alla porta', () => {
+  assert.ok(cornerHeight(L - R, W - R) > 0.02);
+  assert.equal(cornerHeight(L - R, 0), 0);
+  assert.equal(cornerHeight(0, W - R), 0);
 });
 
 test('Ingresso libero, rimessa manuale, cambio aste e segnapunti condiviso', t => {
@@ -129,7 +153,10 @@ test('Balilla: un gettone a partita, di uno solo, e niente premi', async t => {
   await settle();
   assert.equal(await gettoni(31), 0);
   assert.equal(hub.field.finished, false);
-  assert.ok(anna.msgs.some(m => m.type === 'wallet'), 'saldo nuovo a chi paga');
+  assert.ok(
+    anna.msgs.some(m => m.type === 'wallet'),
+    'saldo nuovo a chi paga'
+  );
   // niente premi
   assert.equal((await readWallet(ctx, { user: { id: 31 } })).vassoio.coin, undefined);
   // tavolo vuoto: la partita dopo si paga di nuovo; senza gettoni ci si alza
@@ -138,7 +165,10 @@ test('Balilla: un gettone a partita, di uno solo, e niente premi', async t => {
   join(bruno, 0);
   await settle();
   assert.equal(hub.seated().length, 0, 'tavolo vuoto e niente gettoni: non ci si siede');
-  assert.ok(bruno.msgs.some(m => m.coin === true && m.out === true), 'il telefono lascia il tavolo');
+  assert.ok(
+    bruno.msgs.some(m => m.coin === true && m.out === true),
+    'il telefono lascia il tavolo'
+  );
 });
 
 test('Chi si ricollega con una connessione nuova riprende il suo posto al tavolo', t => {

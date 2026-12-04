@@ -7,19 +7,16 @@
 // i telefoni rifanno il colpo per animarlo e poi prendono il tavolo del server.
 // Chi non tira in tempo fa tirare il pilota automatico, così la partita non si ferma mai.
 import * as E from '../../public/biliardo/engine.js';
-import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
-import { INSERT_COIN } from '../../public/coin-games.js';
+import { StanzaATurni, AWAY } from './stanza-a-turni.js';
 
-const WAIT = 1800000, // una partita in cui non entra nessuno si chiude dopo 30 minuti
-  KEEP = 300000, // una partita finita resta 5 minuti
-  TURN = 60000, // tempo per un colpo, poi tira il pilota automatico
+const TURN = 60000, // tempo per un colpo, poi tira il pilota automatico
   MAX_SHOTS = 800;
-// Chi non chiede lo stato da AWAY è assente: per lui tira subito il pilota automatico (lasciando GAP ai telefoni
-// per animare il colpo prima), invece di far aspettare un minuto a ogni turno. Una squadra assente da FORFEIT,
-// o che ha abbandonato, perde la partita se dall'altra parte c'è qualcuno.
-export const AWAY = 20000,
-  GAP = 6000,
+// Chi non chiede lo stato da AWAY (stanza-a-turni.js, 20 secondi) è assente: per lui tira subito il pilota
+// automatico (lasciando GAP ai telefoni per animare il colpo prima), invece di far aspettare un minuto a ogni turno.
+// Una squadra assente da FORFEIT, o che ha abbandonato, perde la partita se dall'altra parte c'è qualcuno.
+export { AWAY };
+export const GAP = 6000,
   FORFEIT = 120000;
 export const BIL_VARIANTS = Object.keys(E.VARIANTS);
 const { TARGETS, DEFAULT_TARGET, REDS } = E;
@@ -244,16 +241,22 @@ export function abandonMatch(m, player, now) {
   if (E.teamOf(m, side).every(id => m.gone.includes(id))) forfeit(m, side, now);
 }
 
-export class BiliardoRoom {
+// La stanza sulla base comune (stanza-a-turni.js): qui solo le azioni e il riassunto per la Lobby
+export class BiliardoRoom extends StanzaATurni {
   constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
-    // quando ogni giocatore ha chiesto lo stato l'ultima volta (in memoria: dopo un riavvio si riparte da adesso)
-    this.seen = new Map();
-    this.boot = Date.now();
-  }
-  absence(m, now) {
-    return id => (m.gone?.includes(id) ? Infinity : now - (this.seen.get(id) ?? this.boot));
+    super(ctx, env, {
+      key: 'biliardo',
+      game: 'biliardo',
+      coin: 'biliardo',
+      label: 'Biliardo',
+      closed: 'Partita chiusa.',
+      closeFailed: 'Impossibile chiudere la partita. Riprova.',
+      membersOnly: 'Solo i giocatori possono chiudere la partita.',
+      ownerOnly: [
+        'La chiude chi l’ha creata: tu puoi uscire.',
+        'La partita è in corso: la chiude solo chi l’ha creata.'
+      ]
+    });
   }
   summary(m) {
     const { room, number, game, phase, created, revision, capacity, variant } = m;
@@ -274,132 +277,28 @@ export class BiliardoRoom {
       expires: null
     };
   }
-  // con la chiave interna: la Lobby accetta i risultati solo da un altro oggetto del server (worker-shared.js)
-  async lobby(path, body) {
-    return lobbyHub(this.env).fetch('https://internal/lobby/' + path, {
-      method: 'POST',
-      headers: await internalHeaders(this.env),
-      body: JSON.stringify(body)
-    });
+  create(body, user, now) {
+    return makeMatch(body.room, body.number, user, now, body);
   }
-  async save(m) {
-    await this.ctx.storage.put('biliardo', m);
-    const next =
-      m.phase === 'waiting' ? m.created + WAIT : m.phase === 'finished' ? m.finished + KEEP : m.turnAt;
-    await this.ctx.storage.setAlarm(next);
+  advance(m, now) {
+    return advanceMatch(m, now, this.absence(m, now));
   }
-  async update(m) {
-    if (m.phase === 'finished' && m.winners.length) {
-      const saved = await this.lobby('result', {
-        key: m.room + ':biliardo',
-        game: 'biliardo',
-        mode: 'people',
-        winners: m.winners
-      });
-      if (!saved.ok) console.error('Biliardo: risultato non registrato dalla Lobby', m.room, saved.status);
+  async act(action, m, user, body, now) {
+    if (action === 'join') {
+      // si paga solo se si entra davvero: partita in attesa, posto libero
+      const fresh =
+        !m.players.some(p => p.id === user.player) && m.phase === 'waiting' && m.players.length < m.capacity;
+      const changed = await this.payToJoin(user.player, fresh, () => joinMatch(m, user));
+      // posti pieni: si parte da soli
+      if (changed === true && m.players.length >= m.capacity) startMatch(m, m.owner, now);
+      return changed;
     }
-    await this.lobby('update', this.summary(m));
-  }
-  async remove(m) {
-    const removed = await this.lobby('remove', { room: m.room });
-    if (!removed.ok) throw Error('Impossibile chiudere la partita. Riprova.');
-    await this.ctx.storage.deleteAll();
-  }
-  fetch(req) {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const user = userOf(req);
-      if (!user?.player) return json({ error: MSG.login }, 401);
-      const now = Date.now(),
-        url = new URL(req.url),
-        action = url.pathname.split('/').at(-1);
-      let m = await this.ctx.storage.get('biliardo');
-      try {
-        if (action === 'init' && !m && req.method === 'POST') {
-          const body = await req.json();
-          m = makeMatch(body.room, body.number, user, now, body);
-          await this.save(m);
-          return json({ state: m, summary: this.summary(m), now });
-        }
-        if (!m) return json({ error: 'Partita chiusa.' }, 404);
-        if (m.players.some(p => p.id === user.player)) this.seen.set(user.player, now);
-        const absence = this.absence(m, now);
-        if (advanceMatch(m, now, absence)) {
-          await this.save(m);
-          await this.update(m);
-        }
-        if (action === 'state' && req.method === 'GET')
-          return json(url.searchParams.get('after') === String(m.revision) ? { now } : { state: m, now });
-        if (req.method !== 'POST') return json({ error: MSG.unknownAction }, 405);
-        const raw = await req.text();
-        if (raw.length > 512) return json({ error: MSG.tooBig }, 413);
-        const body = raw ? JSON.parse(raw) : {};
-        if (action === 'close') {
-          if (!m.players.some(p => p.id === user.player))
-            return json({ error: 'Solo i giocatori possono chiudere la partita.' }, 403);
-          // in attesa e in corso la chiude chi l'ha creata; se lui non c'è più, anche gli altri
-          if (m.phase !== 'finished' && user.player !== m.owner && absence(m.owner) < AWAY)
-            return json(
-              {
-                error:
-                  m.phase === 'waiting'
-                    ? 'La chiude chi l’ha creata: tu puoi uscire.'
-                    : 'La partita è in corso: la chiude solo chi l’ha creata.'
-              },
-              403
-            );
-          await this.remove(m);
-          return json({ ok: true });
-        }
-        let changed = true;
-        if (action === 'join') {
-          // il gettone lo scala il server quando entri nella partita (analisi Fable, area 12, M4)
-          // (si paga solo se si entra davvero: partita in attesa, posto libero)
-          const fresh =
-            !m.players.some(p => p.id === user.player) &&
-            m.phase === 'waiting' &&
-            m.players.length < m.capacity;
-          if (fresh && !(await chargeGame(this.env, user.player, 'biliardo')))
-            return json({ error: INSERT_COIN, coin: true }, 402);
-          try {
-            changed = joinMatch(m, user);
-          } catch (error) {
-            if (fresh) await chargeGame(this.env, user.player, 'biliardo', true);
-            throw error;
-          }
-          // posti pieni: si parte da soli
-          if (changed && m.players.length >= m.capacity) startMatch(m, m.owner, now);
-        } else if (action === 'leave') changed = leaveMatch(m, user.player);
-        else if (action === 'team') changed = teamMatch(m, user.player, body.team);
-        else if (action === 'start') startMatch(m, user.player, now);
-        else if (action === 'play') playMatch(m, user.player, body, now);
-        else if (action === 'abandon') abandonMatch(m, user.player, now);
-        else return json({ error: MSG.unknownAction }, 404);
-        if (changed) {
-          await this.save(m);
-          await this.update(m);
-        }
-        return json({ state: m, now });
-      } catch (error) {
-        return failure(error, 409, 'biliardo');
-      }
-    });
-  }
-  alarm() {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const m = await this.ctx.storage.get('biliardo');
-      if (!m) return;
-      const now = Date.now();
-      if (
-        (m.phase === 'waiting' && now >= m.created + WAIT) ||
-        (m.phase === 'finished' && now >= m.finished + KEEP)
-      ) {
-        await this.remove(m);
-        return;
-      }
-      if (advanceMatch(m, now, this.absence(m, now))) {
-        await this.save(m);
-        await this.update(m);
-      } else await this.save(m);
-    });
+    if (action === 'leave') return leaveMatch(m, user.player);
+    if (action === 'team') return teamMatch(m, user.player, body.team);
+    if (action === 'start') startMatch(m, user.player, now);
+    else if (action === 'play') playMatch(m, user.player, body, now);
+    else if (action === 'abandon') abandonMatch(m, user.player, now);
+    else return null;
+    return true;
   }
 }

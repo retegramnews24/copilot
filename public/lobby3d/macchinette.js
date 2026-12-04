@@ -1,5 +1,5 @@
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { FLIPPER_AT } from './flipper3d.js?v=5a1eae1000';
+import { FLIPPER_AT } from './flipper3d.js?v=23a2736615';
 import * as THREE from 'three';
 import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=13238a35d1';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';

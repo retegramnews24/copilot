@@ -16,9 +16,8 @@ import {
   rodTurnStep,
   rodStep,
   cornerHeight,
-  CORNER_RUN,
-  CORNER_RISE
-} from './balilla-rules.js?v=704daa16f5';
+  cornerPlanes
+} from './balilla-rules.js?v=fd72d06368';
 
 const TX = -13; // posizione del tavolo nella sala giochi
 const TOP = 0.733; // piano del campo
@@ -111,31 +110,24 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     for (const z of [-1, 1]) box(0.16, 0.001, 0.003, white, sign * (L - 0.1), TOP + 0.009, z * (GOAL + 0.11));
     box(0.003, 0.001, 2 * (GOAL + 0.11), white, sign * (L - 0.18), TOP + 0.009, 0);
     fallbackLines.push(...table.children.slice(lineStart));
-    // rialzi negli angoli: la palla non resta ferma nell'angolo
-    for (const z of [-1, 1]) {
-      const geometry = new THREE.BufferGeometry();
-      const vertices = [
-        sign * L,
-        CORNER_RISE,
-        z * W,
-        sign * (L - CORNER_RUN),
-        0,
-        z * W,
-        sign * L,
-        0,
-        z * (W - CORNER_RUN)
-      ];
-      if (sign * z > 0) vertices.push(...vertices.splice(3, 3));
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-      geometry.computeVertexNormals();
-      mesh(geometry, pitch, 0, TOP + 0.008, 0);
-    }
   }
   const middleStart = table.children.length;
   box(0.003, 0.001, 2 * W - 0.1, white, 0, TOP + 0.009, 0);
   mesh(new THREE.RingGeometry(0.076, 0.079, 48), white, 0, TOP + 0.009, 0).rotation.x = -Math.PI / 2;
   fallbackLines.push(...table.children.slice(middleStart));
   const cabinetParts = table.children.slice(cabinetStart);
+  // rialzi ai lati delle porte (balilla-rules.js, cornerPlanes, analisi 4.4): due piani per lato, girati verso l'alto.
+  // Restano anche col tavolo fatto in Blender: coprono i suoi rialzi d'angolo vecchi, più bassi in ogni punto.
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      for (const v of cornerPlanes(sx, sz)) {
+        const up = (v[5] - v[2]) * (v[6] - v[0]) - (v[3] - v[0]) * (v[8] - v[2]);
+        if (up < 0) v.push(...v.splice(3, 3));
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+        geometry.computeVertexNormals();
+        mesh(geometry, pitch, 0, TOP + 0.0085, 0);
+      }
   // tavolo da bar fatto in Blender: mobile nero con gambe squadrate e piedini, sponde blu, campo verde
   // con le righe, rialzi negli angoli, bulloni in ottone, targhette Binottoland e Calcio balilla, uscita della palla
   new GLTFLoader().load(new URL('models/tavolo-balilla.glb', import.meta.url).href, gltf => {
@@ -479,11 +471,16 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     else if (f.phase === 'throw') line = side + ' · pallina nel buco: ' + out;
     else line = side + ' · ' + (pair ? 'attacco' : 'difesa') + (mate() ? '' : touchUI ? '' : ' (Q cambia)');
     if (!touchUI && seated() && !mouseLocked()) line += ' · clicca sul campo per giocare col mouse';
-    statusBar.textContent = score + '\n' + line + (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo');
+    statusBar.textContent =
+      score +
+      '\n' +
+      line +
+      (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo');
   }
   function serve() {
     if (!seated()) return;
-    if (net.field.finished) post('again'); // un'altra partita: un altro gettone, di chi la chiede
+    if (net.field.finished)
+      post('again'); // un'altra partita: un altro gettone, di chi la chiede
     else if (alone() || net.field.phase === 'throw') post('ready', { pair });
   }
   function close() {
@@ -630,8 +627,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     if (e.code === 'KeyE') close();
     else if (e.code === 'Escape') {
       if (!mouseLocked() && performance.now() - unlockedAt > 400) close();
-    }
-    else if (e.code === 'KeyQ' && seated()) selectPair(1 - pair);
+    } else if (e.code === 'KeyQ' && seated()) selectPair(1 - pair);
     else if (e.code === 'Digit1' || e.code === 'Digit2') selectPair(Number(e.code.slice(-1)) - 1);
     else if (e.key === '+' || e.key === '-') {
       sensitivity.step(e.key === '+' ? 0.1 : -0.1);

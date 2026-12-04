@@ -9,10 +9,12 @@ import {mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve} from 'node:path';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
+import {createParts} from './parti.mjs';
+const {part,finish}=createParts();
 const directory=await mkdtemp(join(tmpdir(),'binottoland-test-')),bot='synthetic-test-bot';
 const mac=(k,v)=>createHmac('sha256',k).update(v).digest('hex');
 const token=id=>{const user={id:String(id),player:'tg:'+id,name:'Test '+id},payload=Buffer.from(JSON.stringify({user,expires:Date.now()+3600000,accessTag:mac(bot,'telegram-session-v1')})).toString('base64url');return 'session.'+payload+'.'+mac(bot,'session.'+payload)};
-const runtimeConfig={rootPath:dirname(resolve(process.argv[2]||'/tmp/labyrinth-multi-bundle/worker.js')),modulesRoot:dirname(resolve(process.argv[2]||'/tmp/labyrinth-multi-bundle/worker.js')),modules:true,scriptPath:resolve(process.argv[2]||'/tmp/labyrinth-multi-bundle/worker.js'),compatibilityDate:'2026-11-04',durableObjects:{ROOMS:{className:'Room',useSQLite:true}},resourcePersistencePath:directory,bindings:{BOT_TOKEN:bot},outboundService:async req=>{assert(new URL(req.url).pathname.endsWith("/getChatMember"));return Response.json({ok:true,result:{status:"member"}})}};
+const runtimeConfig={rootPath:dirname(resolve(process.argv[2]||'.test-bundle/worker.js')),modulesRoot:dirname(resolve(process.argv[2]||'.test-bundle/worker.js')),modules:true,scriptPath:resolve(process.argv[2]||'.test-bundle/worker.js'),compatibilityDate:'2026-11-04',durableObjects:{ROOMS:{className:'Room',useSQLite:true}},resourcePersistencePath:directory,bindings:{BOT_TOKEN:bot},outboundService:async req=>{assert(new URL(req.url).pathname.endsWith("/getChatMember"));return Response.json({ok:true,result:{status:"member"}})}};
 const options=convertV4MiniflareOptions(runtimeConfig);let mf=new Miniflare(options);const sockets=[];
 const leagued=new Set(); // tavoli: prima l'iscrizione alla Lega Giochi (docs/gettoni.md)
 // giochi a gettone: il server scala il gettone quando la partita comincia (analisi Fable, area 12, M4); ogni persona
@@ -28,6 +30,7 @@ function lobbyPacket(c,p){if(Array.isArray(p.users))c.users=p.users;if(p.type!==
 const look=p=>p?Object.fromEntries(POSE_LOOK.filter(k=>k in p).map(k=>[k,p[k]])):{};
 async function connect(id,room,watch=false,game='moto-trial'){if(!watch)await coins(id);const res=await mf.dispatchFetch('https://unit.test/api/'+game+'/'+room+'/ws'+(watch?'?watch=1':''),{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id)}});assert.equal(res.status,101);const ws=res.webSocket,c={ws,packets:[],waiters:[]};ws.addEventListener('message',event=>{const p=JSON.parse(event.data);c.packets.push(p);for(const fn of [...c.waiters])fn(p)});ws.accept();sockets.push(ws);await until(c,p=>p.type==='state');return c}
 try{
+await part('accesso e presenze nella Lobby',async()=>{
  const unauth=await mf.dispatchFetch('https://unit.test/api/golf/00000000-0000-4000-8000-000000000000/state',{headers:{'X-Checkmate-User':JSON.stringify({id:'1'})}});assert.equal(unauth.status,401);
  const telegramData=new URLSearchParams({
   auth_date:String(Math.floor(Date.now()/1000)),
@@ -144,6 +147,8 @@ try{
  spectator.ws.send(JSON.stringify({type:'presence',room:null,away:false,pose:null}));await until(spectator,p=>p.users?.some(u=>u.id==='21'&&!u.clubPose));
  spectator.ws.send(JSON.stringify({type:'presence',room:dama.data.state.room,away:true}));await until(spectator,p=>p.users&&!p.users.some(u=>u.id==='21'));
  console.log('PASS spectator presence: live chess/checkers table changes, unique identity, Lobby return and away removal.');
+});
+await part('collegamento della Lobby',async()=>{
  // Collegamento della Lobby: «ping» → «pong» (il telefono lo usa per capire se il collegamento è vivo) e il quarto
  // collegamento della stessa persona chiude il più vecchio, non quello nuovo
  async function rawLobby(id){const res=await mf.dispatchFetch('https://unit.test/api/lobby/ws',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id)}});assert.equal(res.status,101);const c={ws:res.webSocket,raw:[],closed:null};c.ws.addEventListener('message',e=>c.raw.push(e.data));c.ws.addEventListener('close',e=>{c.closed=e.code});c.ws.accept();sockets.push(c.ws);return c}
@@ -157,6 +162,8 @@ try{
  mine[3].ws.send('ping');for(let i=0;i<50&&!mine[3].raw.includes('pong');i++)await new Promise(r=>setTimeout(r,20));
  assert.ok(mine[3].raw.includes('pong'),'the newest connection works');
  console.log('PASS Lobby connection: ping/pong, at most three connections per person (the oldest goes).');
+});
+await part('Forza 4',async()=>{
  const four=await call(30,'/api/create',{game:'connect4'});assert.equal(four.status,200);const fourRoom=four.data.state.room;
  assert.equal((await call(31,'/api/room/'+fourRoom+'/claim',{})).status,200);assert.equal((await call(32,'/api/room/'+fourRoom+'/claim',{})).status,409);
  const fourRes=await mf.dispatchFetch('https://unit.test/api/room/'+fourRoom+'/ws',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(32)}});assert.equal(fourRes.status,101);const fourWatch={ws:fourRes.webSocket,packets:[],waiters:[]};fourWatch.ws.addEventListener('message',event=>{const p=JSON.parse(event.data);fourWatch.packets.push(p);for(const fn of [...fourWatch.waiters])fn(p)});fourWatch.ws.accept();sockets.push(fourWatch.ws);await until(fourWatch,p=>p.game==='connect4');
@@ -167,6 +174,8 @@ try{
  assert.equal(fourState.connect4.result,'1-0');assert.equal(fourState.phase,'finished');assert.equal((await call(30,'/api/room/'+fourRoom+'/replay')).data.frames.length,8);
  assert.equal((await call(32,'/api/room/'+fourRoom+'/archive',{revision:fourState.revision})).status,403);assert.equal((await call(30,'/api/room/'+fourRoom+'/archive',{revision:fourState.revision})).status,200);
  console.log('PASS Forza 4 runtime: create, two seats, spectator live updates/read-only permissions, turn/column validation, win, replay and archive.');
+});
+await part('UNO',async()=>{
  const unoMade=await call(40,'/api/create',{game:'uno'});assert.equal(unoMade.status,200);const unoRoom=unoMade.data.state.room;
  assert.equal((await call(40,'/api/room/'+unoRoom+'/start',{revision:0})).status,409);
  for(let id=41;id<=49;id++)assert.equal((await call(id,'/api/room/'+unoRoom+'/claim',{})).status,200);
@@ -189,6 +198,8 @@ try{
  assert.deepEqual((await call(50,'/api/room/'+unoRoom+'/replay')).data.frames,[]);
  assert.equal((await call(40,'/api/room/'+unoRoom+'/archive',{revision:moved.data.revision})).status,200);assert.deepEqual((await call(50,'/api/room/'+unoRoom+'/state')).data.uno.hand,[]);
  console.log('PASS UNO runtime: 2–10 seat staging, creator start, full-table rejection, per-account HTTP/WebSocket hands, spectator privacy before/after archive, legal actions and no hidden replay.');
+});
+await part('giochi nuovi',async()=>{
  const wordMade=await call(60,'/api/create',{game:'scarabeo'});assert.equal(wordMade.status,200);const wordRoom=wordMade.data.state.room;
  for(let id=61;id<=63;id++)assert.equal((await call(id,'/api/room/'+wordRoom+'/claim',{})).status,200);assert.equal((await call(64,'/api/room/'+wordRoom+'/claim',{})).status,409);
  let words=(await call(60,'/api/room/'+wordRoom+'/state')).data;words=(await call(60,'/api/room/'+wordRoom+'/start',{revision:words.revision})).data;assert.equal(words.scarabeo.rack.length,8);assert.deepEqual((await call(65,'/api/room/'+wordRoom+'/state')).data.scarabeo.rack,[]);
@@ -203,6 +214,8 @@ try{
  }assert.equal(seriesState.expires,null);assert.equal(seriesState.series.done,true);assert.equal(seriesState.series.winner,0);assert.equal((await call(80,'/api/room/'+seriesRoom+'/next-round',{revision:seriesState.revision})).status,409);
  const five=await call(80,'/api/create',{game:'scopa',target:5});assert.equal(five.status,200);assert.equal(five.data.state.series.target,5);
  console.log('PASS new games runtime: four private word racks and voting, Cluedo retirement, min/max seats, first-to-three tournament through three live rounds, ownership at round breaks and first-to-five setup.');
+});
+await part('battaglia navale e Briscola',async()=>{
  async function watchTable(id,room){const res=await mf.dispatchFetch('https://unit.test/api/room/'+room+'/ws',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id)}});assert.equal(res.status,101);const c={ws:res.webSocket,packets:[],waiters:[]};c.ws.addEventListener('message',e=>{const p=JSON.parse(e.data);c.packets.push(p);for(const fn of [...c.waiters])fn(p)});c.ws.accept();sockets.push(c.ws);return c}
  const navalMade=await call(100,'/api/create',{game:'naval',target:3});assert.equal(navalMade.status,200);const navalRoom=navalMade.data.state.room;let sea=(await call(101,'/api/room/'+navalRoom+'/claim',{})).data.state;sea=(await call(100,'/api/room/'+navalRoom+'/start',{revision:sea.revision})).data;const seaWatch=await watchTable(102,navalRoom),ownFleet=randomFleet(),otherFleet=randomFleet();
  let res=await call(101,'/api/room/'+navalRoom+'/move',{kind:'deploy',fleet:otherFleet,revision:sea.revision});assert.equal(res.status,200);sea=res.data;assert.deepEqual(sea.naval.fleet,otherFleet);let publicSea=await until(seaWatch,p=>p.naval?.ready[1]);assert.equal(publicSea.naval.fleet,null);assert.deepEqual(publicSea.naval.shots,[[],[]]);assert.equal((await call(100,'/api/room/'+navalRoom+'/state')).data.naval.fleet,null);
@@ -218,6 +231,8 @@ try{
  }
  await mf.dispose();mf=new Miniflare(options);const restoredSea=(await call(100,'/api/room/'+navalRoom+'/state')).data;assert.deepEqual(restoredSea.naval.fleet,ownFleet);assert.equal((await call(102,'/api/room/'+navalRoom+'/state')).data.naval.fleet,null);const restoredCall=(await call(140,'/api/room/'+calledRoom+'/state')).data;assert.equal(restoredCall.revision,calledState.revision);assert.equal((await call(150,'/api/room/'+calledRoom+'/state')).data.briscola.partner,null);assert.deepEqual((await call(150,'/api/room/'+calledRoom+'/state')).data.briscola.hand,[]);
  console.log('PASS naval/Briscola runtime: private out-of-turn fleet deployment, public shots, invalid/repeated-shot rejection, all player counts, private hands and called partner over HTTP/WebSocket, dealer/turn alignment and private SQLite restart.');
+});
+await part('Moto Trial',async()=>{
  const madeRace=await call(201,'/api/create',{game:'moto-trial',courseId:7});
  assert.equal(madeRace.status,200);
  const race=madeRace.data.state;
@@ -273,7 +288,9 @@ try{
  await until(rider1NewWindow,p=>p.type==='state'&&p.state.players.length===1);
  assert.equal((await call(201,'/api/lobby')).data.games.find(g=>g.room===race.room).online,1);
  console.log('PASS Moto Trial runtime: shared campaign, authenticated live riders, sequential unlocks, reconnect and Lobby presence.');
+});
 
+await part('Pong',async()=>{
  const pongMade=await call(241,'/api/create',{game:'pong',mode:'football'});
  assert.equal(pongMade.status,200);
  const pongRoom=pongMade.data.state.room;
@@ -310,7 +327,9 @@ try{
  assert.equal(pongRejoined.packets[0].state.phase,'playing');
  pongA.ws.close();pongRejoined.ws.close();
  console.log('PASS Pong runtime: Lobby roster, waiting, automatic start, capacity, authoritative movement, host controls and reconnect.');
+});
 
+await part('Number Connect',async()=>{
  function completedNumbers(seed){
   const level='hard',game=createNumberGame(seed,level),moves=[];
   while(hasMove(game)){
@@ -337,6 +356,8 @@ try{
  const publicScores=(await call(243,'/api/leaderboard?mode=both')).data.numberConnectLeaders;
  assert.deepEqual(publicScores.map(row=>[row.id,row.points]),[['tg:241',stronger.points],['tg:242',weaker.points]]);
  console.log('PASS Number Connect runtime: completed replays only, per-account records and shared score ranking.');
+});
+await part('Golf',async()=>{
  const appearance=['#a11293','#197b61'];
  const golf=await call(301,'/api/create',{game:'golf',appearance,campaign:'coast'});
  assert.equal(golf.status,200);
@@ -372,7 +393,9 @@ try{
  assert.equal(golfListing.holes,10);
  assert.equal(golfListing.campaign,'neon');
  assert.equal(golfListing.players.length,2);
- assert.equal((await call(302,golfPath+'/close',{})).status,200);
+ // come in F1 e Biliardo: a gara in corso la chiude solo chi l'ha creata (se c'è)
+ assert.equal((await call(302,golfPath+'/close',{})).status,403);
+ assert.equal((await call(301,golfPath+'/close',{})).status,200);
  assert.equal((await call(303,golfPath+'/state')).status,404);
  assert.ok(!(await call(301,'/api/lobby')).data.games.some(entry=>entry.room===golfState.room));
  assert.deepEqual((await call(301,'/api/leaderboard?game=golf')).data.leaders,[]);
@@ -384,6 +407,9 @@ try{
  assert.equal((await call(303,collisionPath+'/state')).data.state.collisions,true);
  assert.equal((await call(302,'/api/lobby')).data.games.find(g=>g.room===collisionRoom.state.room).collisions,true);
  assert.equal((await call(301,collisionPath+'/close',{})).status,200);
+ console.log('PASS Golf runtime: concurrent shots, read-only spectating, creator closure and no ranking for interrupted games.');
+});
+await part('numeri delle sale',async()=>{
  // Numerazione di tavoli e sale (prima la provava Labyrinth): primo numero libero, numero che resta, riuso dopo una
  // chiusura anche con due creazioni nello stesso istante, mai due sale aperte con lo stesso numero
  const openNumbers=async()=>(await call(401,'/api/lobby')).data.games.filter(g=>!g.archived&&g.phase!=='finished').map(g=>g.number);
@@ -402,6 +428,8 @@ try{
  assert.equal((await call(402,'/api/lobby')).data.games.find(g=>g.room===roomB.room).number,roomB.number,'a room keeps its number');
  for(const [player,room] of [[402,roomB.room],[403,together[0].data.state.room],[404,together[1].data.state.room]])assert.equal((await call(player,'/api/golf/'+room+'/close',{})).status,200);
  console.log('PASS room numbers: first free number, kept number, reuse after closing, two rooms created together.');
+});
+await part('Cinema',async()=>{
  assert.equal((await mf.dispatchFetch('https://unit.test/api/cinema/ws',{headers:{Upgrade:'websocket'}})).status,401);
  async function cinemaClient(id){
   const res=await mf.dispatchFetch('https://unit.test/api/cinema/ws',{headers:{Upgrade:'websocket','Sec-WebSocket-Protocol':'checkmate,'+token(id)}});
@@ -523,8 +551,8 @@ try{
  const reused=await until(cinemaA,p=>p.active?.id&&p.active.id!==cinemaRoomA&&p.rooms.some(r=>r.id===p.active.id&&r.number===cinemaNumberA));
  assert.equal(reused.rooms.length,2);
  console.log('PASS Cinema runtime: authenticated access, room-scoped channel and presence, global live favorites and persistence.');
- console.log('PASS Golf runtime: concurrent shots, read-only spectating, participant closure and no ranking for interrupted games.');
- console.log('PASS workerd runtime: authenticated access, sessions, lobby presence and the multiplayer games above.');
+});
+  console.log('PASS workerd runtime: authenticated access, sessions, lobby presence and the multiplayer games above.');
 }finally{for(const ws of sockets)try{ws.close()}catch{}await mf.dispose();await rm(directory,{recursive:true,force:true})}
 
 const searchKey='synthetic-youtube-key',publicChannelId='UC_x5XG1OV2P6uZZ5FSM9Ttw';
@@ -572,6 +600,7 @@ const searchWorker=new Miniflare(convertV4MiniflareOptions({
  }
 }));
 try{
+await part('Cinema da Telegram e YouTube',async()=>{
  const search=q=>searchWorker.dispatchFetch('https://unit.test/api/cinema/youtube?mode=search&type=video&q='+q,{
   headers:{Authorization:'Bearer '+token(801)}
  });
@@ -665,4 +694,6 @@ try{
  owner.ws.close();viewer.ws.close();
  console.log('PASS Telegram Cinema: external and direct submissions, queue order, duplicates, automatic advancement, disarm, document cards and private range access.');
  console.log('PASS YouTube runtime: Telegram auth, configured key, live DO route, Google request parameters and safe error forwarding.');
+});
 }finally{await searchWorker.dispose();}
+finish();

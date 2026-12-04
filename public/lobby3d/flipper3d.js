@@ -9,8 +9,8 @@ import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { paintPlayfield, paintBackglass } from './flipper-art.js?v=bfd8725542';
 import { paintPlayfieldGT, paintBackglassGT } from './gt-art.js?v=0105a1455e';
-import * as GP from '../flipper/physics.js?v=fa74a615d3';
-import * as GT from '../flipper/physics-gt.js?v=99f8d6367a';
+import * as GP from '../flipper/physics.js?v=46be8a2c34';
+import * as GT from '../flipper/physics-gt.js?v=87cc678067';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 // contro la parete in fondo della sala giochi, a destra della scritta ARCADE (a sinistra c'è il quadro);

@@ -1,8 +1,8 @@
 // Biliardo: collega sala 3D, fisica, regole delle quattro specialità, computer, comandi e partite online.
-import { Table3D, CLOTHS } from './scene3d.js?v=5022d34425';
-import * as P from './physics.js?v=650caf6b85';
-import * as E from './engine.js?v=5d4ddc53d2';
-import { plan } from './ai.js?v=445d8673ec';
+import { Table3D, CLOTHS } from './scene3d.js?v=3ca6246c05';
+import * as P from './physics.js?v=6e759beb46';
+import * as E from './engine.js?v=15c53ce1a5';
+import { plan } from './ai.js?v=7962883bf4';
 import { Sfx } from './sound.js?v=201ebb1be1';
 
 const $ = (id) => document.getElementById(id);
@@ -860,9 +860,10 @@ function frame(now) {
     strikeT += dt;
     if (strikeT > 0.11) launch(pending.input, pending.power);
   } else if (phase === 'shot') {
-    acc += dt; shotClock += dt;
+    acc += dt;
     let n = 0;
-    while (acc >= H && n < 10) { P.step(T, m.balls, m.pins, H, events); acc -= H; n++; rotDt += H; }
+    // shotClock: passi del colpo, con lo stesso limite del server (P.SHOT_STEPS)
+    while (acc >= H && n < 10 && shotClock < P.SHOT_STEPS) { P.step(T, m.balls, m.pins, H, events); acc -= H; n++; rotDt += H; shotClock++; }
     if (n === 10) acc = 0;
     for (; evSeen < events.length; evSeen++) {
       const e = events[evSeen];
@@ -874,7 +875,7 @@ function frame(now) {
         falling.set(e.a, { x: e.x, y: m.balls[e.a].r, z: e.z, vx: e.vx, vz: e.vz, t: 0, p: T.pockets[e.p] });
       }
     }
-    if ((!P.moving(m.balls) && falling.size === 0) || shotClock > 40) { for (const b of m.balls) b.vx = b.vz = b.ux = b.uz = b.side = 0; endShot(); }
+    if ((!P.moving(m.balls) && falling.size === 0) || shotClock >= P.SHOT_STEPS) { for (const b of m.balls) b.vx = b.vz = b.ux = b.uz = b.side = 0; endShot(); }
   }
   // fruscio delle bilie che rotolano sul panno
   let rolling = 0;

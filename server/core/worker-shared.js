@@ -94,6 +94,14 @@ export async function internalHeaders(env, extra = {}) {
   const key = await internalKey(env);
   return key ? { ...extra, [INTERNAL_HEADER]: key } : extra;
 }
+// una chiamata alla Lobby da un altro oggetto del server (update, remove, result), sempre con la chiave interna
+export async function lobbyPost(env, path, body) {
+  return lobbyHub(env).fetch('https://internal/lobby/' + path, {
+    method: 'POST',
+    headers: await internalHeaders(env),
+    body: JSON.stringify(body)
+  });
+}
 export async function isInternal(req, env) {
   const key = await internalKey(env);
   const got = req.headers.get(INTERNAL_HEADER) || '';

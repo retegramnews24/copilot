@@ -46,6 +46,45 @@ Provata al contrario: con il guasto della Zona rimesso fallisce sulla Zona onlin
 GitHub**, girerà al prossimo push su `main` (oppure a mano: Actions → Test → Run workflow sul ramo staging). Circa
 1 minuto, metà per la Lobby 3D.
 
+**Base comune delle stanze dei giochi online (analisi 5.6, parte del server), 4 dicembre, su staging, non in un
+commit.** `server/games/stanza-a-turni.js` (`StanzaATurni`): Lobby, salvataggio, sveglia, attesa di 30 minuti,
+partita finita tenuta 5 minuti, chi è assente, chiusura della sala, gettone all'ingresso; F1, Biliardo e Golf ci
+mettono solo le loro regole. `server/games/sala-dal-vivo.js` (`SalaDalVivo`): collegamenti aperti, messaggi a tutti,
+ricollegamento da un'altra finestra, risultato, sala vuota chiusa dopo un minuto; per Moto Trial e Pong (scelta del
+proprietario: anche loro). `lobbyPost` in `worker-shared.js`. **Golf allineato a F1 e Biliardo (scelta del
+proprietario):** la stanza in attesa si chiude dopo 30 minuti (prima 15); la Lobby riceve il risultato solo se ci sono
+vincitori; a gara non finita la chiude solo chi l'ha creata (o gli altri se lei non si fa sentire da 20 secondi), e
+nel gioco il tasto «Chiudi» lo vedono solo chi l'ha creata e, a gara finita, tutti. Prova nuova
+`tests/stanza-a-turni.test.mjs`; in `multiplayer-runtime` la chiusura del Golf da parte di un ospite ora è rifiutata.
+Passate `release:check`, `format:check`, `npm test` (72 file), `test:table-runtime`, `test:multiplayer-runtime`.
+**Da provare in due su staging**, insieme ai collegamenti qui sopra: una partita di Golf chiusa da chi l'ha creata
+(l'ospite non vede «Chiudi»), una corsa di Moto Trial e una partita di Pong online.
+
+**F1 on paper!, gara a blocchi nell'archivio del server (analisi 11.8, scelta del proprietario: mosse e percorsi), 4
+dicembre, su staging, non in un commit.** `server/games/f1-archivio.js`: mosse e percorsi delle auto in blocchi da 100
+righe, «f1» tiene il resto; a ogni scelta si riscrive solo l'ultimo blocco (gara a 8 di 2.000 giri: 37 kB in media
+invece di 1,6 MB). Le gare salvate nel modo vecchio si leggono e passano ai blocchi da sole. La stanza base ha `load` e
+`store` che F1 cambia. Prova nuova `tests/f1-archivio.test.mjs`; passate `release:check`, `format:check`, `npm test`
+(73 file), `test:table-runtime`. **Da provare in due su staging:** una gara online, anche uscendo e rientrando.
+
+**Punti facoltativi delle analisi (scelta del proprietario: tutti tranne 4.11), 4 dicembre, su staging, non in un
+commit.** Dettagli nel diario di `docs/pulizia-codice.md`.
+- **4.4, balilla:** rialzi ai lati delle porte al posto dei piccoli rialzi d'angolo (`docs/balilla.md`). **Cambia il
+  gioco: da provare su staging** (palla ferma vicino alle porte: deve tornare verso la difesa o il portiere; guardare
+  anche come si vedono i rialzi).
+- **4.8, flipper:** niente oggetti nuovi a ogni passo della fisica; partite uguali al bit a prima (12 partite a caso).
+- **4.12, biliardo:** un solo limite di durata del colpo, 30 secondi di gioco, uguale per server e animazione (prima
+  l'animazione si fermava dopo 40 secondi veri). Il kickback del flipper era già stato tolto.
+- **7.6, 7.9, 7.11:** prove nuove `tests/flipper-gt.test.mjs` (Binotto GT e partite a caso sui due tavoli) e
+  `tests/club-messaggi.test.mjs` (sgabelli e classifica del flipper attraverso i messaggi); `lobby-presence` con
+  l'orologio finto (86 ms invece di attese vere).
+- **7.10:** `expedition-runtime` ora si chiama `multiplayer-runtime`; questa e `ui-scopa` sono divise in parti che
+  falliscono da sole (`tests/parti.mjs`). Dividendo `ui-scopa` è venuto fuori che la prova del Golf andava aggiornata
+  al tasto «Chiudi» nuovo (ora prova anche l'ospite).
+- Prove passate dopo tutti i pezzi (4 dicembre): i 9 passi più `test:partite-lunghe`.
+- **7.13:** `npm run test:partite-lunghe` (balilla e biliardo con seme fisso, circa 2 minuti); su GitHub è un passo in
+  più che non blocca, **non ancora girato su GitHub**.
+
 ## Da provare quando capita
 
 Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il proprietario dice quali togliere.
@@ -59,8 +98,6 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 ## Rimandato
 
-- Analisi 5.6, **parte del server**: `f1-server.js`, `biliardo-server.js` e `golf-server.js` hanno lo stesso scheletro
-  (Lobby, salvataggio, sveglia, attese). Da fare quando si tocca uno di quei giochi.
 - Zona Operativa: richieste del proprietario (più armi a terra, da dove arriva uno sparo, audio migliore) in
   `docs/zona-operativa.md`, «Richieste del proprietario ancora da fare».
 - Sala tavoli: la partita vera anche sugli altri tavoli dopo Forza 4 (Scacchi, Dama, carte, Scarabeo, Battaglia
@@ -73,8 +110,10 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
   si tolgono con una correzione piccola in `server/lobby/lobby-hub.js`.
 - Lobby 3D, meno oggetti disegnati (analisi 3.4 e 3.5): solo se il telefono scalda; prima guardare Debug → «Misure
   della Lobby 3D».
-- F1 on paper!: salvare le mosse a blocchi sul server (analisi 11.8).
-- Punti facoltativi dell'analisi ancora aperti: 4.4, 4.8, 4.11, 4.12, 7.6, 7.9, 7.10, 7.11, 7.13.
+- Punto facoltativo dell'analisi non scelto (4 dicembre): 4.11, i due casi del 5 birilli da decidere e scrivere in
+  `docs/biliardo.md`.
+- Balilla: rifare in `blender/tavolo-balilla.blend` i rialzi ai lati delle porte (oggi li disegna il codice sopra il
+  modello, che ha ancora quelli d'angolo vecchi; `docs/balilla.md`). Da fare con Blender aperto.
 - Il vecchio Birzebugia realistico in Blender è fermo (`docs/gatto.md`, in fondo).
 - Solo su questo computer: in `public/` restano pagine `_prova-*` di lavori vecchi, fuori da git; le copie di
   `_prova-lobby.html` e `_prova-app.html` sono superate da quelle in `anteprima/` e si possono cancellare.

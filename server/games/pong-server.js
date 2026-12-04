@@ -6,26 +6,25 @@ import {
   movePaddle,
   stepMatch
 } from '../../public/arcade/pong-physics.js';
-import { userOf, lobbyHub, internalHeaders, json, chargeGame } from '../core/worker-shared.js';
+import { userOf, json, chargeGame } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
 import { INSERT_COIN } from '../../public/coin-games.js';
+import { SalaDalVivo } from './sala-dal-vivo.js';
 
 const KEY = 'pong',
-  EMPTY_GRACE = 60_000,
   STEP = 1 / 120;
-export class PongRoom {
+// La sala sulla base comune delle sale dal vivo (sala-dal-vivo.js): qui i posti, i gettoni e la partita
+export class PongRoom extends SalaDalVivo {
   constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
+    super(ctx, env, { tag: KEY, label: 'Pong' });
     this.tickAt = 0;
     this.broadcastAt = 0;
     this.inputs = [];
   }
+  // i collegamenti ancora aperti, in ordine di posto
   peers() {
-    return this.ctx
-      .getWebSockets(KEY)
-      .map(socket => ({ socket, member: socket.deserializeAttachment() }))
-      .filter(({ socket, member }) => member && !member.closed && socket.readyState === 1)
+    return this.connections()
+      .filter(({ socket }) => socket.readyState === 1)
       .sort((a, b) => a.member.seat - b.member.seat);
   }
   state(room, peers = this.peers()) {
@@ -52,19 +51,11 @@ export class PongRoom {
     };
   }
   broadcast(room, peers = this.peers()) {
-    const data = JSON.stringify({ type: 'state', state: this.state(room, peers) });
-    for (const { socket } of peers)
-      try {
-        socket.send(data);
-      } catch {}
+    this.sendAll({ type: 'state', state: this.state(room, peers) }, peers);
     this.broadcastAt = Date.now();
   }
   async syncLobby(room, action = 'update') {
-    const lobby = lobbyHub(this.env);
-    await lobby.fetch('https://internal/lobby/' + action, {
-      method: 'POST',
-      body: JSON.stringify(this.summary(room))
-    });
+    await this.lobby(action, this.summary(room));
   }
   // partita online finita: chi vince (sempre contro una persona) prende il premio in gettoni dalla Lobby, una volta
   // sola per partita (docs/gettoni.md)
@@ -74,21 +65,12 @@ export class PongRoom {
     if (seat == null || !id || room.roster[1 - seat] === id) return;
     room.played = (room.played || 0) + 1;
     const name = peers.find(({ member }) => member.id === id)?.member.name || '';
-    try {
-      const res = await lobbyHub(this.env).fetch('https://internal/lobby/result', {
-        method: 'POST',
-        headers: await internalHeaders(this.env),
-        body: JSON.stringify({
-          key: room.id + ':pong:' + room.played,
-          game: 'pong',
-          mode: 'people',
-          winners: [{ id, name }]
-        })
-      });
-      if (!res.ok) console.error('Pong: risultato non registrato dalla Lobby', room.id, res.status);
-    } catch (e) {
-      console.error('Pong: risultato non inviato', room.id, e);
-    }
+    await this.reportResult({
+      key: room.id + ':pong:' + room.played,
+      game: 'pong',
+      mode: 'people',
+      winners: [{ id, name }]
+    });
   }
   async load() {
     return (this.room ??= await this.ctx.storage.get(KEY));
@@ -116,7 +98,7 @@ export class PongRoom {
           match: newMatch(validMode(mode) && !modes[mode].solo ? mode : 'classic')
         };
         await this.persist(room);
-        await this.ctx.storage.setAlarm(Date.now() + EMPTY_GRACE);
+        await this.emptyLater();
         return json({ state: this.state(room), summary: this.summary(room) });
       }
       if (!room) return json({ error: 'La sala Pong è stata chiusa.' }, 404);
@@ -129,10 +111,7 @@ export class PongRoom {
       if (!old && peers.length === 2) return json({ error: 'La sala Pong è al completo.' }, 409);
       const free = [0, 1].filter(seat => !peers.some(({ member }) => member.seat === seat));
       const seat = old?.member.seat ?? free.find(seat => room.roster[seat] === user.player) ?? free[0];
-      if (old) {
-        old.socket.serializeAttachment({ ...old.member, closed: true });
-        old.socket.close(4000, 'Pong aperto in un’altra finestra');
-      }
+      if (old) this.replace(old, 'Pong aperto in un’altra finestra');
       // il gettone lo scala il server quando ti siedi, una volta per partita (room.paid: per chi ha pagato, il numero
       // della partita; ricollegarsi non costa niente). Analisi Fable, area 12, M4
       room.paid ??= {};
@@ -147,11 +126,7 @@ export class PongRoom {
             socket.send(JSON.stringify({ type: 'coin', error: INSERT_COIN }));
             socket.close(4402, 'INSERT COIN');
           } catch {}
-          return new Response(null, {
-            status: 101,
-            webSocket: pair[0],
-            headers: { 'Sec-WebSocket-Protocol': 'checkmate' }
-          });
+          return this.upgraded(pair);
         }
         room.paid[user.player] = room.played || 0;
       }
@@ -161,10 +136,7 @@ export class PongRoom {
       }
       room.roster[seat] = user.player;
       this.inputs[seat] = null;
-      const pair = new WebSocketPair(),
-        socket = pair[1];
-      this.ctx.acceptWebSocket(socket, [KEY]);
-      socket.serializeAttachment({
+      const reply = this.accept({
         kind: KEY,
         id: user.player,
         name: user.name.slice(0, 45),
@@ -181,11 +153,7 @@ export class PongRoom {
       await this.ctx.storage.deleteAlarm();
       await this.persist(room, true);
       this.broadcast(room, current);
-      return new Response(null, {
-        status: 101,
-        webSocket: pair[0],
-        headers: { 'Sec-WebSocket-Protocol': 'checkmate' }
-      });
+      return reply;
     });
   }
   tick(room, now) {
@@ -260,11 +228,7 @@ export class PongRoom {
         for (const { member } of peers)
           if (room.paid[member.id] !== (room.played || 0)) {
             if (!(await chargeGame(this.env, member.id, 'pong'))) {
-              const text = JSON.stringify({ type: 'coin', name: member.name, error: INSERT_COIN });
-              for (const { socket: s } of peers)
-                try {
-                  s.send(text);
-                } catch {}
+              this.sendAll({ type: 'coin', name: member.name, error: INSERT_COIN }, peers);
               await this.persist(room);
               return;
             }
@@ -280,9 +244,8 @@ export class PongRoom {
   }
   close(socket) {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const member = socket.deserializeAttachment();
-      if (!member || member.closed) return;
-      socket.serializeAttachment({ ...member, closed: true });
+      const member = this.markClosed(socket);
+      if (!member) return;
       const room = await this.load();
       if (!room) return;
       const peers = this.peers();
@@ -290,7 +253,7 @@ export class PongRoom {
       if (room.phase === 'playing') room.phase = 'waiting';
       this.tickAt = 0;
       this.broadcast(room, peers);
-      if (!peers.length) await this.ctx.storage.setAlarm(Date.now() + EMPTY_GRACE);
+      if (!peers.length) await this.emptyLater();
       await this.persist(room, true);
     });
   }

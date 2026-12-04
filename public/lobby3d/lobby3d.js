@@ -2,8 +2,8 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=5a1eae1000';
-import {buildBalilla} from './balilla.js?v=6dfb0f2731';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=23a2736615';
+import {buildBalilla} from './balilla.js?v=2119388ac6';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -14,8 +14,8 @@ import {embedYouTube} from '../cinema/youtube.js?v=c237aa9fc5';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=5022d34425';
-import * as E from '../biliardo/engine.js?v=5d4ddc53d2';
+import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3ca6246c05';
+import * as E from '../biliardo/engine.js?v=15c53ce1a5';
 import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=11501d3893';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
@@ -49,22 +49,22 @@ import { createStats } from './misure.js?v=29c1d6ee91';
 import { buildBoard } from './bacheca.js?v=258fb14201';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
 import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
-import { buildBilliardRoom } from './sala-biliardo.js?v=20fb5a4c7a';
+import { buildBilliardRoom } from './sala-biliardo.js?v=adaf7ee1e0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=6e5d92d963';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=584477b675';
+import { buildMachines } from './macchinette.js?v=b39f8a1830';
 import { buildWallet } from './portafoglio.js?v=a7ddc1104a';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=72bcbf7447';
-import { buildArcade } from './sala-giochi.js?v=9cd78eeef3';
+import { buildArcade } from './sala-giochi.js?v=d6cd49bc6f';
 import { buildPeers } from './persone.js?v=e5c5532dcd';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=7d473be7ce';
+import { buildCat } from './gatta-lobby.js?v=018621aab0';
 import { buildSeats } from './sedute.js?v=4fe64fc07d';
 import { buildMovement } from './movimento.js?v=9254897d35';
 import { buildControls } from './comandi.js?v=a1726f7bc8';

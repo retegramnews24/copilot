@@ -15,7 +15,9 @@ server/
   cinema/                  server e integrazioni del Cinema
   radio/                   catalogo e metadati della radio
   blackboard/              backend della Lavagna
-  games/                   giochi online (Pong, F1, biliardo, golf, Moto Trial, Zona e i suoi bot)
+  games/                   giochi online (Pong, F1, biliardo, golf, Moto Trial, Zona e i suoi bot); stanza-a-turni.js
+                           è la base delle partite a turni (F1, Biliardo, Golf), sala-dal-vivo.js quella delle sale
+                           con i collegamenti aperti (Moto Trial, Pong): un gioco online nuovo parte da lì
     board/                 regole, motori e computer dei giochi da tavolo
 simulator/                 server di Binotto Simulator
 public/

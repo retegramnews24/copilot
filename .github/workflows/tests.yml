@@ -48,3 +48,8 @@ jobs:
         run: npm run test:pagine
         env:
           BROWSER: chrome
+      # Partite lunghe a caso di balilla e biliardo con seme fisso (analisi 7.13): non blocca la pubblicazione. Se trova
+      # qualcosa la riga resta gialla e il messaggio dice il seme per rifare la stessa partita (--seme N).
+      - name: Partite lunghe a caso (non blocca)
+        run: npm run test:partite-lunghe
+        continue-on-error: true
