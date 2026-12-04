@@ -7,6 +7,10 @@ Aggiornato il 4 dicembre 2026.
 
 ## Versioni
 
+- `main`: **1.0.89** (4 dicembre): **Zona online di nuovo giocabile** (si fermava su «Carico…» dalla 1.0.74) e il
+  resto dell'analisi di Fable (15.6, 15.8, 15.9: `app.js` diviso ancora, suoni brevi e pezzi della Zona in comune,
+  timbri dappertutto, prove nuove). Provata dal proprietario su staging. Portata con l'albero intero di staging.
+  `staging` alla 1.0.89, uguale a `main`.
 - **Pubblicazione della 1.0.88 (4 dicembre):** il primo push su `main` (`a46953c`) non è stato pubblicato: su GitHub
   falliva `tests/imports.test.mjs` e Cloudflare ha annullato. Causa: nella prova la regola per gli indirizzi che
   cominciano con «/» prendeva anche i file di partenza, che su Linux hanno il percorso che comincia con «/» (su
@@ -14,7 +18,7 @@ Aggiornato il 4 dicembre 2026.
   su GitHub in tutti i passi e app vera alla 1.0.88** (`/api/health`, 4 dicembre). Da ricordare: le prove nuove non
   girano su GitHub finché non si carica su `main`, perché su staging l'azione «Test» non parte; se un passo fallisce
   solo lì, il nome del file si legge nel log del passo su GitHub (serve l'accesso, lo guarda il proprietario).
-- `main`: **1.0.88**: **pulizia e ordine del codice** (Area 14 di Fable: server in `server/`, Lobby 3D, `app.js`,
+- 1.0.88: **pulizia e ordine del codice** (Area 14 di Fable: server in `server/`, Lobby 3D, `app.js`,
   scena di F1 e Simulator divisi in file piccoli, codice morto tolto, moduli precaricati all'avvio), correzioni della
   verifica di Fable (Area 15) e **radio del bancone uguale dappertutto** in Lobby 3D e Lunapark, con un volume solo
   (`docs/radio.md`). Provata in due dal proprietario su staging. Portata con l'albero intero di staging.
@@ -58,19 +62,19 @@ Aggiornato il 4 dicembre 2026.
   prima delle prove nell'app di prova e dei controlli a mano. 1.0.74: macchinetta degli hot dog, carrello dei popcorn,
   uscire mentre le macchinette preparano, Zona Operativa più vera (1.0.73: in Zona Operativa si corre tenendo Maiusc;
   1.0.72: Zona Operativa, F1 on paper! con i bot, Forza 4 vero sul tavolo 3D; 1.0.71: macchinetta caffè e snack).
-- `staging`: 1.0.88, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
 
 **MEMO: da qui si riparte (4 dicembre, sera).** Tutto su staging, **niente in un commit**, `main` e l'app vera
 restano alla 1.0.88 pubblicata. Si sta facendo quello che Fable aveva lasciato a dopo il rilascio
-(`docs/analisi-fable.md`, proposte 15.6, 15.8, 15.9). **Fatti tutti: 15.6, 15.8, 15.9 A, B, C e D.** Restano commit e
-push su staging (con l'ok), la prova in due su staging e poi `main` come 1.0.89.
+(`docs/analisi-fable.md`, proposte 15.6, 15.8, 15.9). **Fatti tutti: 15.6, 15.8, 15.9 A, B, C e D**, su staging nel
+commit `8a3a0a7`. **Provato su staging dal proprietario («funziona») e portato su `main` come 1.0.89** (commit
+`b513608`, albero intero di staging, tutti gli 8 passi, caricato il 4 dicembre); staging alla 1.0.89, `branch-diff`:
+nessuna differenza. Da fare: i controlli a mano di `docs/controlli-prima-del-rilascio.md` nell'app vera (proprietario).
 
-- **Guasto della Zona online, da portare su `main` (trovato il 4 dicembre):** dalla 1.0.74 la partita online della
-  Zona si ferma nel caricamento («Carico…» per sempre): in `public/zona/online.js` `resetGuns()` leggeva
-  `serverSlot1` prima della riga che lo crea. Corretto su staging (riga spostata); su `main` e nell'app vera c'è
-  ancora. Nell'anteprima ora arriva a «Mi collego alla partita…» senza errori; da provare giocando su staging.
+- **Guasto della Zona online (trovato il 4 dicembre, corretto nella 1.0.89):** dalla 1.0.74 la partita online della
+  Zona si fermava nel caricamento («Carico…» per sempre): in `public/zona/online.js` `resetGuns()` leggeva
+  `serverSlot1` prima della riga che lo crea. Riga spostata.
 - **15.9 D fatta (4 dicembre, sera, con l'ok del proprietario):** `public/suoni-brevi.js` (`blip`) al posto delle
   funzioni `tone` di 13 file (Biliardo, Ruggine 89, Zona, flipper, persone, sala giochi e slot della Lobby 3D, anelli,
   autoscontri, calcinculo, pugno, tiro e passi del Lunapark), ognuna con i suoi parametri: **il suono dovrebbe restare
@@ -105,7 +109,7 @@ push su staging (con l'ok), la prova in due su staging e poi `main` come 1.0.89.
     `tests/lobby3d-urti.test.mjs` con i 95 ostacoli veri dell'impronta (4 porte, 4 muri, 33.000 camminate).
   - Passati dopo A: `format:check`, `npm test` (66 file), `test:ui`, `test:simulator`, `test:access`. Dopo B:
     `release:check`, `format:check` e le prove dei pezzi e degli urti.
-- **Poi:** commit e push su staging con l'ok, prova su staging (in due per C, riascoltare i suoni per D, Zona online
+- **Fatto:** prova su staging (in due per C, riascoltare i suoni per D, Zona online
   giocando), e solo dopo `main` come 1.0.89. Il diario è in `docs/pulizia-codice.md` (in fondo).
 - Strumenti usa e getta di questa sessione (fuori dal repo, possono sparire): quelli che hanno messo i timbri e
   contato i file senza timbro. Non servono per ripartire: la prova degli import dice da sola cosa manca.

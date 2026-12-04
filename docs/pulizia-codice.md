@@ -526,4 +526,6 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
       funzioni con lo stesso nome (`select`, `decal`, `frame`, `updateHud`…) sono diverse e restano nei due file.
     - **Guasto trovato e corretto:** dalla 1.0.74 (28 novembre) la partita online della Zona si fermava nel
       caricamento (`resetGuns()` leggeva `serverSlot1` prima della sua riga): spostata la riga. C'è anche su `main`.
+    - Su staging nel commit `8a3a0a7`, provato dal proprietario («funziona»), su `main` come **1.0.89**
+      (`b513608`, albero intero di staging, tutti gli 8 passi). **15.9 chiusa.**
     - Tre file erano con gli a capo CRLF (`biliardo/sound.js`, `lobby3d/flipper3d.js`, `ruggine/sound.js`): ora LF.
