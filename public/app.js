@@ -36,7 +36,7 @@ import {createBiliardoLink} from './biliardo-link.js?v=30b3abfb94';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=3f232ec9a8';
+import { createClub3D } from './club-3d.js?v=19fa0b1f2f';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=f929af4d64';
 import { createZoneBridge } from './zona-ponte.js?v=f8cf1aa355';
 import { createWallet } from './portafoglio-app.js?v=22a75420e4';
@@ -156,7 +156,7 @@ const lobbyLink=createLobbyLink({
   created:socket=>{lobbyWS=socket},
   // il server dimentica sgabello e posto al balilla del collegamento vecchio: il telefono si rimette d'accordo
   dropped:()=>lobby3d?.stoolDisconnected(),
-  opened:()=>{$('lobby-connection').textContent='● In diretta';lobbyLink.send({type:'wallet'});trace('WS','Sala partite collegata');$('lobby-connection').dataset.live='true';sendPresence();lobby3d?.lobbyReconnected?.();lobby3d?.connection?.(true);renderSocial()},
+  opened:()=>{bootStep('sala','');$('lobby-connection').textContent='● In diretta';lobbyLink.send({type:'wallet'});trace('WS','Sala partite collegata');$('lobby-connection').dataset.live='true';sendPresence();lobby3d?.lobbyReconnected?.();lobby3d?.connection?.(true);renderSocial()},
   message:lobbyMessage,
   error:()=>trace('ERROR','Connessione sala partite'),
   closed:()=>{lobby3d?.stoolDisconnected();lobby3d?.connection?.(false);clubStation=null;clubAudio();trace('WS','Sala disconnessa · nuovo tentativo tra 4 s');$('lobby-connection').textContent='Riconnessione…';$('lobby-connection').dataset.live='false';renderSocial()},
@@ -298,18 +298,23 @@ initDebugLog({report:error=>{if(session.token())fetch('/api/client-error',{metho
 const {enterFullscreen}=initWindowMode(tg,$('window-mode'));
 // accesso non riuscito: il messaggio (con Riprova / Apri in Telegram) compare dentro lo splash
 let accessFailed=false;
+// passi dell'avvio per lo splash (splash/intro.js li scrive sotto la barra): accesso e sala partite vanno in parallelo
+function bootStep(key,text){(window.binottolandAvvio??={})[key]=text}
 async function startSession(){
  enterFullscreen();
  accessFailed=false;
  try{
+  bootStep('accesso','Accesso con Telegram');
   identity=await session.signIn();$('name').textContent=identity.name;renderProfile();$('auth-notice').hidden=true;
   trace('AUTH','Identità Telegram verificata');
+  bootStep('accesso','Partite, chat e avvisi');
   const payload=await request('/api/lobby');setSecretDoor(payload);games=payload.games;onlineUsers=payload.users||[];chat.set(payload.messages);notices.set(payload.notices);renderLeaders(payload);setTimeout(()=>loadLeaders(),0);
+  bootStep('accesso','');bootStep('sala','Collego la sala partite');
   renderLobby();$('app-shell').hidden=false;connectLobby();arcade.connectBlackboard();
   alerts.refresh();
   // Launched from a "tocca a te" message: straight to that table.
-  const startRoom=alerts.startRoom();if(startRoom){try{await openRoom(startRoom);if(room===startRoom)selectPage('game')}catch(e){err(e.message)}}
- }catch(e){$('app-shell').hidden=true;accessFailed=true;window.binottolandAccessError?.(e.message,tg?.initData?startSession:null);trace('AUTH','Accesso non completato')}
+  const startRoom=alerts.startRoom();if(startRoom){bootStep('accesso','Apro il tavolo');try{await openRoom(startRoom);if(room===startRoom)selectPage('game')}catch(e){err(e.message)}finally{bootStep('accesso','')}}
+ }catch(e){bootStep('accesso','');$('app-shell').hidden=true;accessFailed=true;window.binottolandAccessError?.(e.message,tg?.initData?startSession:null);trace('AUTH','Accesso non completato')}
 }
 // dopo un errore il tavolo si ricarica; se anche questo fallisce lo si dice (prima restava com'era, senza avvisi)
 function staleTable(e){trace('ERROR','Stato del tavolo non aggiornato: '+e.message);err('Tavolo non aggiornato: controlla la connessione, riprovo da solo.')}

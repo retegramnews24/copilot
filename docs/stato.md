@@ -24,6 +24,21 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
+**Splash: sotto la barra si legge cosa si sta caricando (4 dicembre, su staging, non in un commit).** Una riga grigia
+sotto la barra scrive il passo vero: «Codice dell'app: N di 145 file» (i file precaricati di `index.html` già
+arrivati), «Script di Telegram», «Accesso con Telegram», «Partite, chat e avvisi», «Collego la sala partite» (li scrive
+`app.js` in `window.binottolandAvvio`), e per la Lobby 3D «Codice della Lobby 3D», «Modelli e immagini 3D: N di M ·
+nome del file» (il primo partito tra quelli non ancora arrivati, dal gestore di three.js), «Preparo le luci delle
+sale», «Preparo il film del cinema», «Apro la Lobby»; i passi in parallelo si separano con «·». Nella Lobby classica
+c'è solo la riga, senza barra. Cambi di comportamento: lo script dello splash ora sta subito dopo lo splash in
+`index.html` (prima era in fondo, in coda ai 145 file): con la rete lenta lo splash si apre dopo 0,3 secondi invece
+di 2,9; per questo nella Lobby classica lo splash ora aspetta anche che l'app sia partita e l'accesso fatto (al
+massimo 25 secondi), altrimenti si chiudeva su una pagina vuota. Controllato con Chrome senza finestra, rete a 6 Mbit e
+cache spenta: la scritta segue i passi fino a «Lobby pronta», e i 31 nomi di file mostrati erano tutti davvero in
+arrivo in quel momento. Impronta della Lobby uguale; passate `release:check`, `format:check`, `npm test`, `test:ui`,
+`test:pagine`. **Da guardare sul telefono:** la riga sotto la barra all'apertura dell'app, anche un accesso non
+riuscito (la riga sparisce e resta il messaggio).
+
 **Base comune dei collegamenti ai giochi (analisi 5.6, parte del telefono), 4 dicembre, su staging, non in un
 commit.** `public/gioco-link.js`: `createGameFrame` (riquadro del gioco, Telegram: Indietro, scorrimento, conferma di
 chiusura, vibrazione; margini; messaggi dell'iframe) e `createPoller` (aggiornamento delle partite a turni, «Collegamento

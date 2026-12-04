@@ -43,7 +43,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=74ee9eded8');
+        const m = await import('./lobby3d/lobby3d.js?v=4e89bcb3c5');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;
@@ -72,9 +72,15 @@ export function createClub3D(kit) {
   // pronta = caricata e già aperta (sotto lo splash): così finito lo splash si è subito dentro, senza altre attese
   window.binottolandLobbyLoading = () => {
     if (!want3D() || kit.accessFailed()) return null;
-    const s = kit.lobby3d?.loading?.() ?? { progress: importProgress, ready: false };
+    // step: cosa si sta caricando adesso (lo splash lo scrive sotto la barra)
+    const s = kit.lobby3d?.loading?.() ?? {
+      progress: importProgress,
+      ready: false,
+      step: 'Codice della Lobby 3D'
+    };
     if (s.ready && !kit.lobby3d.active && pageFree()) openLobby3D().catch(() => {});
-    return { progress: s.progress, ready: s.ready && !!kit.lobby3d?.active };
+    const ready = s.ready && !!kit.lobby3d?.active;
+    return { progress: s.progress, ready, step: s.step || (ready ? '' : 'Apro la Lobby') };
   };
   if (want3D()) {
     const t0 = Date.now(),

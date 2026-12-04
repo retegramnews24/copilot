@@ -26,7 +26,33 @@ track.style.cssText =
   'display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden';
 fill.style.cssText =
   'display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#ff3a4a,#ffd23f);transition:width .25s';
+// sotto la barra: cosa si sta caricando adesso, passo per passo
+const step = document.createElement('small');
+step.className = 'bp-step';
+step.style.cssText =
+  'min-height:1.3em;font:500 12px system-ui,sans-serif;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+bar.append(step);
 (splash.querySelector('.bp-copy') || splash).append(bar);
+
+// Passi dell'app. Prima che app.js parta si contano i suoi file precaricati (index.html) già arrivati, poi c'è lo
+// script di Telegram; da lì in poi i passi li scrive app.js in window.binottolandAvvio (accesso e sala partite).
+// (si leggono a ogni passo: questo file sta prima dell'elenco e può partire mentre la pagina non è ancora tutta letta)
+const preloadLinks = () => [...document.querySelectorAll('link[rel=modulepreload]')].map(link => link.href);
+try {
+  performance.setResourceTimingBufferSize(2000); // con la Lobby 3D i file sono più dei 250 tenuti di solito
+} catch {}
+function appSteps() {
+  const avvio = window.binottolandAvvio;
+  if (avvio) return [avvio.accesso, avvio.sala];
+  const arrived = new Set(performance.getEntriesByType('resource').map(entry => entry.name));
+  const preloads = preloadLinks();
+  const done = preloads.filter(href => arrived.has(href)).length;
+  if (!preloads.length) return ["Codice dell'app"];
+  if (done < preloads.length) return ["Codice dell'app: " + done + ' di ' + preloads.length + ' file'];
+  const telegram = document.querySelector('script[src*="telegram-web-app.js"]')?.src;
+  if (telegram && !arrived.has(telegram)) return ['Script di Telegram'];
+  return ["Avvio dell'app"];
+}
 
 // Accesso non riuscito (app aperta fuori da Telegram, utente non della community…): lo splash resta aperto e al posto
 // della barra mostra il motivo, con "Riprova" (se si può) e "Apri in Telegram". Lo chiama l'app (app.js).
@@ -41,6 +67,8 @@ window.binottolandAccessError = (message, retry) => {
   }
   bar.hidden = false;
   track.hidden = true;
+  step.hidden = true;
+  label.hidden = false;
   label.textContent = message;
   label.style.color = '#ffb4a6';
   bar.querySelector('.bp-actions')?.remove();
@@ -57,6 +85,7 @@ window.binottolandAccessError = (message, retry) => {
       b.onclick = () => {
         accessError = false;
         track.hidden = false;
+        step.hidden = false;
         label.style.color = '';
         label.textContent = 'Collegamento a Telegram…';
         actions.remove();
@@ -105,16 +134,21 @@ function followLobby(started) {
   const state = () => window.binottolandLobbyLoading?.() ?? (want3D ? { progress: 0, ready: false } : null);
   let readyAt = null;
   clearInterval(poll);
-  poll = setInterval(() => {
+  const tick = () => {
     if (accessError) return; // c'è il messaggio d'accesso: la barra non lo copre
     const now = Date.now() - started;
     const s = state();
+    bar.hidden = false;
+    step.textContent = [...appSteps(), s?.step].filter(Boolean).join(' · ');
+    // Lobby classica: niente barra, solo i passi dell'app
+    track.hidden = label.hidden = !s;
     if (!s) {
-      // Lobby classica (o accesso non riuscito): i soliti 2 secondi, poi si vede la pagina
-      if (now >= duration) fadeOut();
+      // Lobby classica: almeno i soliti 2 secondi e finché l'app non è partita con l'accesso fatto (lo splash si apre
+      // prima che il codice dell'app sia arrivato), poi si vede la pagina
+      const avvio = window.binottolandAvvio;
+      if ((now >= duration && avvio && !avvio.accesso) || now >= longest) fadeOut();
       return;
     }
-    bar.hidden = false;
     const p = s.ready ? 1 : Math.min(0.99, s.progress);
     fill.style.width = Math.round(p * 100) + '%';
     label.textContent = s.ready ? 'Lobby pronta' : 'Carico la Lobby… ' + Math.round(p * 100) + '%';
@@ -122,7 +156,9 @@ function followLobby(started) {
     if (s.ready) readyAt ??= now;
     if (readyAt !== null && now >= readyAt + 2000) fadeOut();
     else if (now >= longest) closeSplash();
-  }, 100);
+  };
+  poll = setInterval(tick, 100);
+  tick(); // la scritta c'è già quando lo splash si apre
 }
 
 async function showSplash() {

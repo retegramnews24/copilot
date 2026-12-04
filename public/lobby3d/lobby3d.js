@@ -109,6 +109,16 @@ function buildLobby3D(app, life) {
   const loading = { done: 0, total: 0, idle: false, warm: false };
   THREE.DefaultLoadingManager.onProgress = (_, done, total) => { loading.done = done; loading.total = total; loading.idle = false; };
   THREE.DefaultLoadingManager.onLoad = () => { loading.idle = true; setTimeout(() => Promise.resolve(prepareLights()).finally(() => { loading.warm = true; }), 0); };
+  // i file partiti e non ancora arrivati: lo splash ne scrive uno (si aggancia una volta sola, anche se la
+  // Lobby si ricrea tornando dalla Zona o dal Lunapark)
+  const manager = THREE.DefaultLoadingManager;
+  if (!manager.inCorso) {
+    const inCorso = (manager.inCorso = new Set()), start = manager.itemStart, end = manager.itemEnd;
+    manager.itemStart = url => { inCorso.add(url); start(url); };
+    manager.itemEnd = url => { inCorso.delete(url); end(url); };
+  }
+  // nome del file da mostrare: «balilla.glb» da «lobby3d/models/balilla.glb?v=…» (i pezzi interni dei modelli no)
+  const fileName = url => (/^(blob|data):/.test(url) ? '' : decodeURIComponent(url.split(/[?#]/)[0].split('/').pop() || ''));
   const dot = document.createElement('div');
   dot.style.cssText = 'position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:rgba(255,255,255,.4);box-shadow:0 0 1px rgba(0,0,0,.5);pointer-events:none;z-index:3';
   dot.hidden = touch; host.append(dot);
@@ -680,7 +690,15 @@ tableFootball.open(s.team,s.pair);return}
     // fermava al 99% con un film in proiezione; tests/nomi-oscurati.test.mjs)
     const filmReady = !previewKey || film.projectionReady === previewKey;
     const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (filmReady ? 0.08 : 0);
-    return { progress, ready: loading.idle && lights && filmReady };
+    // cosa si sta caricando adesso, nello stesso ordine dei pezzi qui sopra
+    let step = '';
+    if (!loading.idle) {
+      // il primo partito tra quelli non arrivati: gli ultimi partiti spesso aspettano ancora in coda
+      const name = [...(manager.inCorso || [])].map(fileName).find(Boolean);
+      step = 'Modelli e immagini 3D' + (loading.total ? ': ' + loading.done + ' di ' + loading.total : '') + (name ? ' · ' + name : '');
+    } else if (!lights) step = 'Preparo le luci delle sale';
+    else if (!filmReady) step = 'Preparo il film del cinema';
+    return { progress, ready: loading.idle && lights && filmReady, step };
   }
   // Impronta della Lobby (docs/pulizia-codice.md, tappa 14.5): quanti oggetti, luci e triangoli, i punti dove si
   // preme un tasto, gli urti, i muri e la posa in sei punti fissi. Dividendo lobby3d.js deve restare identica.
