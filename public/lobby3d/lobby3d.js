@@ -2,8 +2,8 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=23a2736615';
-import {buildBalilla} from './balilla.js?v=2119388ac6';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=eeae8b77ae';
+import {buildBalilla} from './balilla.js?v=3bbf9900fa';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=11501d3893';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';
-import { createCat } from './gatto.js?v=023a5144b4';
+import { createCat } from './gatto.js?v=f34f80fc6d';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -34,7 +34,7 @@ import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fe
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
-import { createSlots } from './slot.js?v=c1697abb30';
+import { createSlots } from './slot.js?v=081d652397';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
@@ -56,17 +56,17 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=6e5d92d963';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=b39f8a1830';
+import { buildMachines } from './macchinette.js?v=5750fa8384';
 import { buildWallet } from './portafoglio.js?v=a7ddc1104a';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=72bcbf7447';
-import { buildArcade } from './sala-giochi.js?v=d6cd49bc6f';
+import { buildArcade } from './sala-giochi.js?v=948e994d2a';
 import { buildPeers } from './persone.js?v=e5c5532dcd';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=018621aab0';
-import { buildSeats } from './sedute.js?v=4fe64fc07d';
-import { buildMovement } from './movimento.js?v=9254897d35';
+import { buildCat } from './gatta-lobby.js?v=47987cac64';
+import { buildSeats } from './sedute.js?v=cd3fc76468';
+import { buildMovement } from './movimento.js?v=f2744ab7fa';
 import { buildControls } from './comandi.js?v=a1726f7bc8';
 
 
@@ -408,6 +408,8 @@ function buildLobby3D(app, life) {
     if(sedute.seating||playing())return;
     saveActivityView();
     if (s.board) { s.act(); return; }
+    // gioco occupato da altri (flipper, balilla, cabinati, Pong): non si entra e non si paga (sedute.js, gameBusy)
+    {const busy=!(s.pong&&sedute.monitor)&&sedute.gameBusy(s);if(busy){notice('Sta giocando '+busy,'info');return}}
     // giochi a gettone: 1 gettone per sedersi al balilla, per una partita al flipper, per accendere Pong
     if(s.balilla){resetMovement();// il gettone lo scala il server, solo a chi apre la partita (docs/balilla.md)
 tableFootball.open(s.team,s.pair);return}
@@ -748,7 +750,7 @@ tableFootball.open(s.team,s.pair);return}
     heading = prima.heading;
     return { oggetti, mesh, luci, triangoli, muri: wallMeshes.length, punti, urti, pose };
   }
-  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }

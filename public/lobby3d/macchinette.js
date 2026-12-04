@@ -1,12 +1,12 @@
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { FLIPPER_AT } from './flipper3d.js?v=23a2736615';
+import { FLIPPER_AT } from './flipper3d.js?v=eeae8b77ae';
 import * as THREE from 'three';
 import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=13238a35d1';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { createSlots } from './slot.js?v=c1697abb30';
+import { createSlots } from './slot.js?v=081d652397';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
 export function buildMachines(kit) {
@@ -233,9 +233,14 @@ export function buildMachines(kit) {
     for (const [k, m] of Object.entries(kit.slots.machines)) {
       m.wallet(kit.wallet);
       // il risultato del tuo giro: gli altri vedono girare la tua macchina con gli stessi simboli
+      // (docs/partite-dal-vivo.md): leva tirata → giro nuovo con la sola puntata, così gli altri vedono partire i rulli
+      // subito; poi lo stesso giro col risultato
       m.onChange(e => {
-        if (kit.atMachine === 'slot-' + k && e.state === 'risultato') {
+        if (kit.atMachine === 'slot-' + k && e.state === 'gira') {
           kit.useN++;
+          kit.useK = String(m.betNow());
+        }
+        if (kit.atMachine === 'slot-' + k && e.state === 'risultato') {
           kit.useK = e.key || '';
           myPlay = { m: 'slot-' + k, k: kit.useK, n: kit.useN };
         }
@@ -735,6 +740,12 @@ export function buildMachines(kit) {
       }
       if (!r || r.who !== user) {
         remote[m] = { who: user, n: u.n, t: u.t };
+        // slot: arrivato a giro già partito i rulli girano e aspettano il risultato; a macchina ferma stanno sui
+        // simboli dell'ultimo giro (docs/partite-dal-vivo.md)
+        if (isSlot(m)) {
+          if (/^[123]$/.test(u.k)) machine.play(u.k);
+          else machine.land(u.k);
+        }
         continue;
       } // si comincia a guardare da adesso
       if (u.n !== r.n) {
@@ -742,7 +753,9 @@ export function buildMachines(kit) {
         seenOrders.add(userId + ':' + u.n);
         if (machine.state() !== 'scegli') machine.reset();
         machine.play(u.k);
-      } else if (m !== 'pop' && machine.state() === 'scegli') machine.typing(u.k);
+      } else if (isSlot(m) && machine.waiting())
+        machine.play(u.k); // il risultato del giro partito con la leva
+      else if (m !== 'pop' && machine.state() === 'scegli') machine.typing(u.k);
       if (u.t !== r.t) {
         r.t = u.t;
         machine.take();

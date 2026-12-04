@@ -151,6 +151,21 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   let queue = [], mode = 'free', followId = null, followUntil = 0, deep = false, nextVisit = 0, reacting = 0;
   const known = new Set(), greet = [], seenAt = new Map(), greetTries = new Map();
   let greetRetry = 0;
+  // saluto in corso: { id, x, z (dove sta andando), next (prossimo controllo), until }. Se chi saluta si sposta e lei
+  // lo vede, cambia strada subito e va dove è adesso (richiesta del proprietario, 4 dicembre 2026: prima andava fino
+  // al punto dove la persona era comparsa)
+  let greeting = null;
+  // lo vede: non troppo lontano e niente muri o mobili alti in mezzo
+  function sees(p) {
+    const d = Math.hypot(p.x - here.x, p.z - here.z);
+    if (!nav || d > 15) return false;
+    const steps = Math.ceil(d / 0.25);
+    for (let k = 1; k < steps; k++) {
+      const h = nav.heightAt(here.x + ((p.x - here.x) * k) / steps, here.z + ((p.z - here.z) * k) / steps);
+      if (h == null || h > here.y + 1.2) return false;
+    }
+    return true;
+  }
   let meowN = 0, sniffN = 0, lastMeowAt = 0;
   const here = { x: 0, z: 12, y: 0, yaw: 0, clip: 'dorme_luna' }; // dove è adesso (il primo giorno: al cinema)
   const rest = (clip, t0, dur, extra = {}) => ({ kind: 'rest', clip, t0, t1: t0 + dur, x: here.x, z: here.z, y: here.y, yaw: here.yaw, ...extra });
@@ -450,6 +465,20 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
       if (!known.has(p.id) || T - (seenAt.get(p.id) ?? T) > 120) { known.add(p.id); greet.push(p.id); greetTries.delete(p.id); }
       seenAt.set(p.id, T);
     }
+    // saluto in corso: chi saluta si è spostato e lei lo vede → va subito dove è adesso (al massimo per 40 secondi)
+    if (greeting) {
+      const p = people.find((q) => q.id === greeting.id);
+      if (!p || p.seat || mode !== 'free' || lap || T > greeting.until || tail(T) <= T + 0.1) greeting = null;
+      else if (T > greeting.next) {
+        greeting.next = T + 0.5;
+        if (Math.hypot(p.x - greeting.x, p.z - greeting.z) > 0.8 && sees(p)) {
+          const before = queue, was = { ...here };
+          cut(T);
+          if (visit(p, Math.hypot(p.x - here.x, p.z - here.z) > 3)) { greeting.x = p.x; greeting.z = p.z; }
+          else { queue = before; Object.assign(here, was); }
+        }
+      }
+    }
     if (mode === 'free' && T > reacting && greet.length && T > greetRetry && !lap) {
       const id = greet.shift(), p = people.find((q) => q.id === id);
       if (p) {
@@ -460,7 +489,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
           const n = (greetTries.get(id) || 0) + 1;
           greetTries.set(id, n);
           if (n < 3) { greet.push(id); greetRetry = T + 30; }
-        }
+        } else greeting = { id, x: p.x, z: p.z, next: T + 0.5, until: T + 40 };
       }
     }
     if (mode === 'follow') {

@@ -7,7 +7,7 @@
 // Ogni macchina ha i comandi delle macchinette della Lobby (hit, play, reset, update, state, onChange…) più
 // pull() (tira la leva), bet(n) (puntata 1 · 2 · 3), result(slot) (il giro arrivato dal server), wallet(w).
 import * as THREE from 'three';
-import { SYMBOLS, SLOT_BETS, SLOT_MACHINES, PAYS, JACKPOT_START } from '../slot-rules.js?v=a20bbfd727';
+import { SYMBOLS, SLOT_BETS, SLOT_MACHINES, PAYS, JACKPOT_START, slotWin } from '../slot-rules.js?v=a20bbfd727';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const COLORS = {
@@ -317,13 +317,19 @@ function slotSounds(audio) {
 }
 
 const ease = t => t * t * (3 - 2 * t);
-const encode = s => s.bet + ':' + s.r.map(x => SYMBOLS.indexOf(x)).join(',') + ':' + (s.gettoni | 0) + ':' + (s.btn | 0);
+// Il giro nella posa di chi gioca (use.k, server/club/club-machines.js: lettere, numeri e trattini, al massimo 12):
+// «2» = leva tirata con puntata 2, risultato non ancora arrivato; «2047-40-0» = puntata 2, simboli 0 4 7, 40 gettoni,
+// 0 BTN. Così chi guarda vede partire i rulli con la leva e fermarsi sugli stessi simboli.
+const encode = s => s.bet + s.r.map(x => SYMBOLS.indexOf(x)).join('') + '-' + Math.min(999, s.gettoni | 0) + '-' + Math.min(99999, s.btn | 0);
 function decode(k) {
-  const [b, r, g, j] = String(k || '').split(':');
-  const reels = (r || '').split(',').map(Number);
-  if (reels.length !== 3 || reels.some(i => !(i >= 0 && i < N))) return null;
-  return { bet: Number(b) || 1, r: reels.map(i => SYMBOLS[i]), gettoni: Number(g) || 0, btn: Number(j) || 0 };
+  const m = /^([123])(\d)(\d)(\d)-(\d{1,3})-(\d{1,5})$/.exec(String(k || ''));
+  if (!m) return null;
+  const reels = [m[2], m[3], m[4]].map(Number);
+  if (reels.some(i => !(i < N))) return null;
+  const r = reels.map(i => SYMBOLS[i]);
+  return { bet: Number(m[1]), r, gettoni: Number(m[5]), btn: Number(m[6]), combo: slotWin(r).combo };
 }
+const pulled = k => /^[123]$/.test(String(k || ''));
 const COMBO_TEXT = { jackpot: 'JACKPOT!', btn: 'TRE BTN!', sette: 'TRIS DI 7!', bar: 'BAR!', barbar: 'DOPPIO BAR!', ciliegia: 'CILIEGIE!' };
 
 export function createSlots(gltf, { sound = () => {}, audio = () => null, pay = () => false } = {}) {
@@ -566,7 +572,7 @@ export function createSlots(gltf, { sound = () => {}, audio = () => null, pay = 
     idle();
 
     // un giro: own = tiri tu (aspetta il risultato dal server), altrimenti il risultato c'è già
-    function start(result) {
+    function start(result, shownBet = result?.bet || bet) {
       state = 'gira';
       const t0 = clock;
       spin = {
@@ -593,7 +599,7 @@ export function createSlots(gltf, { sound = () => {}, audio = () => null, pay = 
       };
       if (result) planStops();
       sfx.play('leva');
-      show('BUONA FORTUNA!', 'PUNTATA ' + (result?.bet || bet));
+      show('BUONA FORTUNA!', 'PUNTATA ' + shownBet);
     }
     function planStops() {
       const s = spin,
@@ -626,12 +632,25 @@ export function createSlots(gltf, { sound = () => {}, audio = () => null, pay = 
       emit('risultato', encode(spin.result));
       return true;
     }
+    // il giro di un altro (k della sua posa): leva tirata («2») → i rulli partono e aspettano; risultato → si fermano
+    // sugli stessi simboli (se il giro era già partito qui) o parte il giro intero
     function play(k) {
       const res = decode(k);
-      if (!res) return false;
+      if (res && spin && !spin.result) return result(res);
+      if (!res && !pulled(k)) return false;
       if (state !== 'scegli') reset();
       swingLever();
-      start(res);
+      start(res, Number(String(k)[0]));
+      return true;
+    }
+    // arrivato con la macchina ferma: i rulli sui simboli dell'ultimo giro, senza farli girare
+    function land(k) {
+      const res = decode(k);
+      if (!res || state !== 'scegli') return false;
+      reels.forEach((r, i) => {
+        r.userData.theta = STEP * SYMBOLS.indexOf(res.r[i]);
+        r.rotation.x = r.userData.theta;
+      });
       return true;
     }
     function clearTray() {
@@ -870,6 +889,7 @@ export function createSlots(gltf, { sound = () => {}, audio = () => null, pay = 
       hit,
       pull,
       play,
+      land,
       reset,
       update,
       result,

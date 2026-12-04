@@ -238,6 +238,15 @@ export function buildMovement(kit) {
             : what + ' · INSERT COIN · servono gettoni';
       if (actB.textContent !== text) actB.textContent = text;
     }
+    // gioco occupato da altri: si vede chi, e non si può giocare (sedute.js, gameBusy)
+    const busy = kit.near && !(kit.near.pong && kit.sedute.monitor) && kit.sedute.gameBusy?.(kit.near);
+    if (busy) {
+      const text =
+        (kit.near.pong ? 'Pong' : kit.near.label.replace(/ · Gioca$/, '')) +
+        ' · occupato · sta giocando ' +
+        busy;
+      if (actB.textContent !== text) actB.textContent = text;
+    }
     if (kit.near?.coinSlot) {
       const text = zoneUnlocked()
         ? 'Porta della Zona aperta · passa pure'

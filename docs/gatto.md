@@ -87,7 +87,10 @@ animazioni). Dopo l'esportazione da Blender (GLB, `export_yup`, `export_animatio
   - **Chi si collega**: va **sempre** a trovarlo, anche se dorme (se sta seguendo qualcuno, appena ha finito): va da
     lui, si strofina, annusa, miagola, poi resta seduta 8-14 s ad aspettare la carezza e torna alle sue cose. Anche tu,
     quando apri il club e la guida il tuo telefono. Chi è stato via più di 2 minuti viene salutato di nuovo; se fino a
-    lui non c'è strada non la si sveglia: si riprova tra 30 s, al massimo 3 volte.
+    lui non c'è strada non la si sveglia: si riprova tra 30 s, al massimo 3 volte. Se mentre va (o mentre aspetta la
+    carezza) quella persona si sposta di più di 80 cm e lei la vede (entro 15 m, niente muri o mobili alti in mezzo),
+    cambia strada subito e va dove è adesso, per al massimo 40 secondi (richiesta del proprietario, 4 dicembre 2026:
+    prima andava fino al punto dove la persona era comparsa; `greeting` e `sees` in `gatto.js`).
   - **Carezza** («Accarezza Birzebugia (E)» quando è tranquilla, entro 70 cm; sopra un mobile entro 1,3 m, perché il
     mobile tiene lontani; se è a portata il suo tasto vince sugli altri, per esempio su «Siediti» al cinema): reazione (sdraiata: pancia in su 35%, annusa 30%,
     fusa 25%, se ne va 10%; seduta: fusa 40%, annusa 30%, si strofina 20%, se ne va 10%; in piedi: si strofina 50%,

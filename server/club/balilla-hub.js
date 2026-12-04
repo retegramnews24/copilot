@@ -10,6 +10,7 @@ import {
   control,
   swapSides,
   tuneField,
+  packBallRods,
   TARGETS
 } from '../../public/lobby3d/balilla-rules.js';
 import { enterGame, readWallet, walletMessage } from './club-wallet.js';
@@ -40,8 +41,7 @@ export function publicField(f) {
     gameNo: f.gameNo,
     score: f.score,
     finished: f.finished,
-    ball: { x: round(f.ball.x), z: round(f.ball.z), vx: round(f.ball.vx), vz: round(f.ball.vz) },
-    rods: f.rods.map(r => ({ shift: round(r.shift), angle: round(r.angle) }))
+    ...packBallRods(f) // palla e aste in numeri interi (il telefono li rilegge con readField)
   };
 }
 
@@ -404,7 +404,9 @@ export class BalillaHub {
   // elsewhere: la stessa persona è già seduta da un altro dispositivo (il telefono lo scrive invece di «Aspetto il
   // posto…», analisi 9.7)
   payload(slot, field, occupied, local, elsewhere = false) {
-    return `{"type":"balilla","mode":${this.mode},"slot":${slot},"occupied":${occupied},"playing":${!!this.timer},"paused":${!!this.timer && this.paused()},"busy":${this.busy() && !local},"elsewhere":${elsewhere},"field":${field}}`;
+    // t: ora del server, per chi guarda (ridisegna il tavolo tra due messaggi, docs/partite-dal-vivo.md); fuori dal
+    // campo, così un tavolo fermo non si rimanda (broadcast confronta il campo)
+    return `{"type":"balilla","t":${Date.now()},"mode":${this.mode},"slot":${slot},"occupied":${occupied},"playing":${!!this.timer},"paused":${!!this.timer && this.paused()},"busy":${this.busy() && !local},"elsewhere":${elsewhere},"field":${field}}`;
   }
   elsewhere(m) {
     return m.slot < 0 && m.id != null && this.seated().some(v => v.id === m.id);

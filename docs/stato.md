@@ -24,6 +24,21 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
+**Partite dal vivo in sala giochi (4 dicembre, fatto, non ancora in un commit).** Tutto in
+`docs/partite-dal-vivo.md`. Flipper: chi gioca manda 20 fotografie al secondo, chi è a circa 9 m vede pallina,
+palette, luci e punteggio, con i suoni più piano. Slot: **guasto trovato e corretto**, il giro non arrivava mai agli
+altri (il server scartava le slot dalla posa); ora i rulli partono con la leva e si fermano sugli stessi simboli.
+Balilla: messaggi più corti (da circa 780 a 350 caratteri) e più fluido per chi guarda. Prove passate (`npm test`,
+`test:multiplayer-runtime`, `test:pagine`, controlli); nell'anteprima la pallina finta si vede muovere.
+Poi (stesso giorno): **giochi occupati** (flipper, slot, balilla con lato pieno, cabinati e Pong pieni: un altro non
+entra e non paga, il tasto dice chi sta giocando), **record dei flipper** provati col server vero
+(`tests/flipper-runtime.test.mjs`), **Birzebugia** che saluta chi entra cambia strada subito se la persona si sposta
+e lei la vede (`docs/gatto.md`).
+**Da provare in due su staging** (tappa 4 del documento): flipper, slot e balilla, uno gioca e l'altro guarda,
+anche entrando a partita iniziata e chiudendo l'app di chi gioca; l'altro prova a giocare allo stesso gioco
+(«occupato»); un record al flipper visto dall'altro telefono; entrare nel club e camminare subito via mentre
+Birzebugia arriva.
+
 **Splash con i passi del caricamento, barra che scorre, favicon (4 dicembre, commit `a8339ba`, `29a2e94`,
 `c20a0f6`, caricati su staging). Provato dal proprietario sul telefono: tutto a posto. Pronto per `main`.**
 - Sotto la barra una riga grigia scrive il passo vero: «Codice dell'app: N di 145 file» (file precaricati di
@@ -195,6 +210,9 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 - Macchinette (caffè e snack, carrello dei popcorn, hot dog): tutto quello che succede si vede da tutti, e una
   macchinetta la usa una persona alla volta (`docs/macchinetta.md`). Si può uscire mentre prepara: finisce e tiene
   il prodotto finché chi ha ordinato è nel club, e chiunque lo può ritirare. Sul computer si mangia e si beve con la F.
+- Partite degli altri dal vivo (`docs/partite-dal-vivo.md`): suoni del flipper anche per chi guarda, più piano; la
+  partita del flipper si vede solo a circa 9 m dal tavolo; il vassoio della slot resta privato. Gioco occupato: un
+  altro non può giocare (flipper uno per tavolo, slot una per macchina, balilla due per lato, cabinati e Pong pieni).
 - Porta del Lunapark: da fuori si apre solo col pulsante. Sala della sicurezza: stanza vuota con la porta invisibile,
   tasto solo all'admin (`docs/sala-sicurezza.md`).
 - Birzebugia: G5 e G13 dell'analisi restano così; `blender/birzebugia.blend` (il vecchio realistico) mai su GitHub

@@ -14,7 +14,7 @@ a fine partita non riparte). Dettagli in `docs/gettoni.md`.
 | `public/lobby3d/balilla-rules.js` | Regole e fisica (stesso codice su server e telefono): rimessa dal foro, piede che tira, ferma e trascina la palla, rialzi ai lati delle porte, gol e formati, palla morta |
 | `public/lobby3d/balilla-ai.js` | Il computer: segue la traiettoria, alza le figure davanti ai tiri dei compagni, ferma e tira; livello salvato sul telefono che si adatta |
 | `public/lobby3d/balilla.js` | Tavolo 3D, menu, comandi (dito, mouse, tastiera), viste, partite sul telefono |
-| `balilla-hub.js` | Partite online sul server della Lobby (1 contro 1, 2 contro 2, cambio campo, rimessa) |
+| `balilla-hub.js` | Partite online sul server della Lobby (1 contro 1, 2 contro 2, cambio campo, rimessa); palla e aste nel messaggio in numeri interi, chi guarda vede il tavolo 80 ms indietro mosso tra due messaggi (`docs/partite-dal-vivo.md`) |
 | `tests/balilla.test.js` | Regole, fisica, computer e server |
 
 ## Regolamento

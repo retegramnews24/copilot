@@ -1,12 +1,12 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
-import { buildBalilla } from './balilla.js?v=2119388ac6';
+import { buildBalilla } from './balilla.js?v=3bbf9900fa';
 import { buildCabinets } from './cabinets.js?v=11501d3893';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
-import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=23a2736615';
+import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=eeae8b77ae';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 export function buildArcade(kit) {
@@ -141,6 +141,8 @@ export function buildArcade(kit) {
       top: () => app.pinballTop?.(kind) || [],
       sendScore: score => app.pinballScore?.(score, kind),
       sendStart: () => app.pinballStart?.(kind),
+      // partita dal vivo per chi guarda da vicino (docs/partite-dal-vivo.md)
+      liveSend: msg => app.pinballLiveSend?.(msg),
       me: () => app.me?.()
     });
   let pinballKind = 'gp';

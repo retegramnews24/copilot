@@ -4,7 +4,9 @@
 // club, la sta già usando: chi arriva dopo non la ottiene e il suo telefono, vedendo l'altro, esce. Chi va via
 // mentre prepara lascia l'ordine nella posa (orders, machineOrders).
 // 'coin' è la macchinetta cambia-gettoni sul mobile della radio (docs/gettoni.md): k è 1, 5 o 10 (BTN cambiati)
-export const MACHINES = ['vend', 'pop', 'dog', 'coin'];
+// Le tre slot (docs/slot.md, docs/partite-dal-vivo.md): k è il giro, «2» leva tirata, «2047-40-0» risultato
+// (public/lobby3d/slot.js, encode). Prima mancavano da questo elenco: il giro non arrivava agli altri.
+export const MACHINES = ['vend', 'pop', 'dog', 'coin', 'slot-rossa', 'slot-oro', 'slot-nera'];
 const person = a => a?.memberId || a?.user?.id || null;
 const live = (o, now) => !!o && !o.closed && !!o.inClub && now - (o.seen || now) < 65000;
 

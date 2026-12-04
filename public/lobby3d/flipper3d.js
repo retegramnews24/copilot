@@ -12,6 +12,7 @@ import { paintPlayfieldGT, paintBackglassGT } from './gt-art.js?v=0105a1455e';
 import * as GP from '../flipper/physics.js?v=46be8a2c34';
 import * as GT from '../flipper/physics-gt.js?v=87cc678067';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
+import { pack, liveView, LIVE_EVERY, LIVE_IDLE } from '../flipper/live.js?v=94d8f6bac1';
 
 // contro la parete in fondo della sala giochi, a destra della scritta ARCADE (a sinistra c'è il quadro);
 // il Binotto GT accanto, verso l'angolo. Il dietro a 10 cm dal muro (x -19), come slot e cabinati: il Grand Prix
@@ -77,7 +78,16 @@ const TABLES = {
 export function buildFlipper(
   scene,
   el,
-  { audio, allowed, top = () => [], sendScore = () => {}, sendStart = () => {}, me = () => null, kind = 'gp' }
+  {
+    audio,
+    allowed,
+    top = () => [],
+    sendScore = () => {},
+    sendStart = () => {},
+    liveSend = () => {},
+    me = () => null,
+    kind = 'gp'
+  }
 ) {
   // scritte del display adatte al dispositivo: sul telefono non ci sono i tasti E e S
   const touchUI = isTouchDevice();
@@ -289,12 +299,13 @@ export function buildFlipper(
   }
   // l'audio della Lobby se è acceso, altrimenti il nostro (sul telefono quello della Lobby può restare sospeso)
   const ctx = () => [audio(), ownAudio].find(ac => ac?.state === 'running') || audio() || ownAudio;
-  function sound(type, power = 0.6) {
+  // level: 1 per chi gioca, WATCH_LEVEL per chi guarda la partita di un altro (più piano, scelta del proprietario)
+  function sound(type, power = 0.6, level = 1) {
     const ac = ctx();
     if (!ac || ac.state !== 'running' || !allowed() || volume <= 0) return;
     const now = ac.currentTime,
       out = ac.createGain();
-    out.gain.value = 0.3 * volume;
+    out.gain.value = 0.3 * volume * level;
     out.connect(ac.destination);
     if (!noise) {
       noise = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate);
@@ -368,11 +379,11 @@ export function buildFlipper(
       extra: 'Palla extra!',
       tilt: 'Tilt!'
     };
-    if (words[type]) say(words[type]);
-    if (type === 'combo' && power >= 0.75) say('Combo!');
+    if (words[type]) say(words[type], level);
+    if (type === 'combo' && power >= 0.75) say('Combo!', level);
   }
   let lastVoice = 0;
-  function say(text) {
+  function say(text, level = 1) {
     try {
       const now = performance.now();
       if (!allowed() || volume <= 0 || now - lastVoice < 1200 || !window.speechSynthesis) return;
@@ -381,7 +392,7 @@ export function buildFlipper(
       u.lang = 'it-IT';
       u.rate = 1.15;
       u.pitch = 0.9;
-      u.volume = Math.min(1, volume);
+      u.volume = Math.min(1, volume * level);
       speechSynthesis.speak(u);
     } catch {}
   }
@@ -482,6 +493,20 @@ export function buildFlipper(
     grab = null;
   const ray = new THREE.Raycaster(),
     ndc = new THREE.Vector2();
+  // ---------- partita dal vivo (docs/partite-dal-vivo.md) ----------
+  // chi gioca: una fotografia ogni LIVE_EVERY ms (pack in ../flipper/live.js) con i suoni dall'ultima;
+  // chi guarda da vicino (live in update): «pinball-watch» ogni 3 secondi e la partita dell'altro ridisegnata
+  const WATCH_LEVEL = 0.4;
+  const viewer = liveView(newGame),
+    outEvents = [],
+    heardSounds = [];
+  let liveGid = 0,
+    liveN = 0,
+    lastLive = 0,
+    lastWatch = -Infinity,
+    near = false,
+    liveFrom = null;
+  const keysNow = () => (pressed[0] ? 1 : 0) | (pressed[1] ? 2 : 0) | (pulling ? 4 : 0);
   function flip(side, down) {
     if (!game) return;
     setFlipper(game, side, down);
@@ -519,10 +544,20 @@ export function buildFlipper(
       sendStart(); // il server segna l'inizio: a fine partita accetta solo un punteggio possibile in quel tempo
       pressed = [false, false];
       pulling = false;
+      // partita nuova per chi guarda; la tua partita prende il posto di quella che stavi guardando
+      liveGid = Math.floor(Math.random() * 1e9);
+      liveN = 0;
+      lastLive = 0;
+      outEvents.length = 0;
+      viewer.end();
+      near = false; // finita la partita si torna a guardare (pinball-watch di nuovo)
     },
     close() {
       active = false;
-      if (game) drawDmd(game.score.toLocaleString('it-IT'), 'ULTIMA PARTITA');
+      if (game) {
+        drawDmd(game.score.toLocaleString('it-IT'), 'ULTIMA PARTITA');
+        liveSend({ type: 'pinball-live', table: kind, end: true }); // chi guarda torna al tavolo in attesa
+      }
       game = null;
       pressed = [false, false];
       pulling = false;
@@ -640,15 +675,60 @@ export function buildFlipper(
       return [left, right];
     },
     plunger: () => game?.plunger ?? 0,
+    // fotografia della partita di un altro (server/club/club-pinball-live.js): {from, s} oppure {from, end}
+    receive(data) {
+      if (game) return; // giochi tu: si vede la tua partita
+      const now = performance.now();
+      if (data.end) {
+        if (data.from === liveFrom) viewer.end();
+        return;
+      }
+      // due persone allo stesso tavolo: si segue la prima finché si fa sentire
+      if (liveFrom != null && data.from !== liveFrom && now - viewer.heard < 1500) return;
+      liveFrom = data.from;
+      viewer.receive(data.s, now);
+    },
     // live: chi guarda è in sala giochi lì vicino (o sta giocando). Da lontano, senza partita, il flipper resta com'è:
     // prima tabellone, lampadine e display si ridisegnavano 30 volte al secondo anche dall'altra parte della Lobby.
     update(cam, dt, live = true) {
       camera = cam;
-      const g = game;
-      if (g) {
-        simulate(g, dt);
-        for (const ev of g.events.splice(0)) sound(ev.type, ev.power);
+      const nowMs = performance.now();
+      // g: la tua partita, o quella di un altro che guardi da vicino (finta: niente fisica, solo da disegnare)
+      let g = game;
+      if (game) {
+        simulate(game, dt);
+        for (const ev of game.events.splice(0)) {
+          sound(ev.type, ev.power);
+          outEvents.push(ev);
+        }
+        if (nowMs - lastLive >= (game.over ? LIVE_IDLE : LIVE_EVERY)) {
+          lastLive = nowMs;
+          liveSend({
+            type: 'pinball-live',
+            table: kind,
+            s: pack(game, ++liveN, liveGid, keysNow(), outEvents)
+          });
+          outEvents.length = 0;
+        }
+      } else {
+        if (live !== near) {
+          near = live;
+          lastWatch = -Infinity;
+          if (!live) {
+            liveSend({ type: 'pinball-watch', table: kind, off: true });
+            viewer.end();
+          }
+        }
+        if (live && nowMs - lastWatch > 3000) {
+          lastWatch = nowMs;
+          liveSend({ type: 'pinball-watch', table: kind });
+        }
+        if (live) {
+          g = viewer.frame(nowMs, heardSounds);
+          for (const s of heardSounds.splice(0)) sound(s.type, s.power, WATCH_LEVEL);
+        }
       }
+      const keys = game ? keysNow() : (g?.keys ?? 0);
       if (!piano) return;
       if (!live && !g) {
         // l'ultima cosa da sistemare dopo una partita: palline via, barre nascoste, motore spento
@@ -688,7 +768,7 @@ export function buildFlipper(
         inner.tip.position.z = -(tipY - 0.53);
       }
       // pulsanti premuti
-      buttons.forEach((b, i) => (b.position.x = buttonX[i] + (pressed[i] ? (i ? -0.008 : 0.008) : 0)));
+      buttons.forEach((b, i) => (b.position.x = buttonX[i] + (keys & (1 << i) ? (i ? -0.008 : 0.008) : 0)));
       // luci sui colpi
       if (g && glow.bumpers) {
         let best = 0,
@@ -789,7 +869,7 @@ export function buildFlipper(
             balls: BALLS,
             mult: g.mult || 1,
             flash: art.flash,
-            message: g.messageTime > 0 ? g.message : g.over ? AGAIN_TEXT : '',
+            message: g.messageTime > 0 ? g.message : g.over ? (game ? AGAIN_TEXT : 'FINE PARTITA') : '',
             hour: g.hour
           };
         } else {
@@ -806,21 +886,23 @@ export function buildFlipper(
       // motore in sottofondo: sale di giri con la velocità della pallina
       engine(g);
       // fine partita: il punteggio va in classifica (una volta sola) e il display dice in che posizione sei
-      if (g?.over && !g.sent) {
-        g.sent = true;
+      // (solo la tua partita: quella di un altro che guardi non manda niente)
+      if (game?.over && !game.sent) {
+        const gm = game;
+        gm.sent = true;
         const list = top(),
           myId = String(me()?.id ?? '');
-        g.rank = list.filter(e => e.score > g.score && e.id !== myId).length + 1;
+        gm.rank = list.filter(e => e.score > gm.score && e.id !== myId).length + 1;
         const mine = list.find(e => e.id === myId);
-        if (g.score > 0 && (!mine || g.score > mine.score)) sendScore(g.score);
-        if (g.score > record) {
-          record = g.score;
+        if (gm.score > 0 && (!mine || gm.score > mine.score)) sendScore(gm.score);
+        if (gm.score > record) {
+          record = gm.score;
           try {
             localStorage.setItem(T.recordKey, String(record));
           } catch {}
         }
-        if (g.rank === 1 && g.score > 0) say('Nuovo record della classifica!');
-        else if (g.rank <= 10 && g.score > 0) say('Sei in classifica!');
+        if (gm.rank === 1 && gm.score > 0) say('Nuovo record della classifica!');
+        else if (gm.rank <= 10 && gm.score > 0) say('Sei in classifica!');
       }
       // in attesa: la classifica a rotazione (1. NOME · punti), poi "E PER GIOCARE"
       // (dopo la classifica «INSERT COIN» che lampeggia, scelta del proprietario 28 novembre 2026)
@@ -845,8 +927,10 @@ export function buildFlipper(
           g.messageTime > 0
             ? g.message
             : g.over
-              ? (g.rank <= 10 && g.score > 0 ? g.rank + '° IN CLASSIFICA · ' : 'FINE · ') +
-                'S PER RICOMINCIARE'
+              ? game
+                ? (g.rank <= 10 && g.score > 0 ? g.rank + '° IN CLASSIFICA · ' : 'FINE · ') +
+                  'S PER RICOMINCIARE'
+                : 'FINE PARTITA'
               : 'PALLINA ' + g.ball + '/' + BALLS;
         drawDmd(g.score.toLocaleString('it-IT'), msg.toUpperCase().slice(0, 30));
       }

@@ -434,6 +434,26 @@ function startThrow(f, team) {
   f.holdTeam = -1;
   holdInHole(f);
 }
+// Palla e aste nel messaggio del server (docs/partite-dal-vivo.md): numeri interi in fila invece di oggetti con i
+// nomi, per avere messaggi più corti (30 al secondo a ogni telefono in sala giochi). Palla [x, z, vx, vz] in mm e
+// mm/s, aste [spostamento, angolo, spostamento, angolo…] in mm e millesimi di radiante.
+export function packBallRods(f) {
+  const mm = v => Math.round(v * 1000);
+  return {
+    ball: [mm(f.ball.x), mm(f.ball.z), mm(f.ball.vx), mm(f.ball.vz)],
+    rods: f.rods.flatMap(r => [mm(r.shift), mm(r.angle)])
+  };
+}
+// il contrario, sul telefono: il campo del messaggio con palla e aste come oggetti (x, z, vx, vz; shift, angle)
+export function readField(f) {
+  if (!f || !Array.isArray(f.ball)) return f;
+  const [x, z, vx, vz] = f.ball.map(v => v / 1000),
+    rods = [];
+  for (let i = 0; i + 1 < f.rods.length; i += 2)
+    rods.push({ shift: f.rods[i] / 1000, angle: f.rods[i + 1] / 1000 });
+  return { ...f, ball: { x, z, vx, vz }, rods };
+}
+
 // Cambio campo (2 contro 2): le squadre si scambiano i lati, punteggi e turno seguono le persone.
 export function swapSides(f) {
   f.games.reverse();

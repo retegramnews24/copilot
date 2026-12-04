@@ -4,6 +4,7 @@ import { clubPose } from './server/club/posa.js';
 import { removePinball } from './server/club/club-pinball.js';
 import { clubMessage, NOT_MINE } from './server/club/messaggi.js';
 import { BalillaHub } from './server/club/balilla-hub.js';
+import { PinballLive } from './server/club/club-pinball-live.js';
 import { SimulatorLeague } from './simulator/server.js';
 import { memberAccess, telegramAccessTag } from './auth.js';
 import { Blackboard } from './server/blackboard/blackboard-server.js';
@@ -51,6 +52,7 @@ export class Room extends TableRoom {
   constructor(ctx, env) {
     super(ctx, env);
     this.balilla = new BalillaHub(ctx);
+    this.pinballLive = new PinballLive(); // flipper dal vivo (docs/partite-dal-vivo.md)
     this.ctx = ctx;
     this.env = env;
     this.moto = new MotoTrialRoom(ctx, env);
@@ -297,6 +299,7 @@ export class Room extends TableRoom {
       await this.pong.close(ws);
     } else if (attachment?.kind === 'lobby') {
       this.balilla.leave(ws);
+      this.pinballLive.leave(ws);
       attachment.closed = true;
       ws.serializeAttachment(attachment);
       await this.lobbyHub.lobbyBroadcast();

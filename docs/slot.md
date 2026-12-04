@@ -80,7 +80,9 @@ in `public/slot-rules.js` (`slotOdds()` calcola quanto restituisce: 90% di vinci
   risultato dal server, poi si fermano sui simboli giusti; il saldo nuovo si vede quando i rulli sono fermi. Le
   monete cadono nel vassoio (al massimo 60 a vincita), le lampadine corrono, la candela lampeggia al jackpot e
   compare «JACKPOT! +N BTN». Senza gettoni il display dice «INSERT COIN». Una persona alla volta per macchina; gli
-  altri vedono girare la stessa macchina con gli stessi simboli.
+  altri vedono girare la stessa macchina con gli stessi simboli: il giro passa nella posa (`use.k`: «2» leva tirata,
+  «2047-40-0» puntata, simboli, gettoni, BTN). Fino al 4 dicembre 2026 non funzionava: il server non conosceva le
+  slot tra le macchinette (`club-machines.js`) e scartava il giro (`docs/partite-dal-vivo.md`).
 - Prova locale: `public/_prova-slot.html` (fuori da git, portafoglio finto; `force = ['pagliaccio', …]` decide i
   rulli). Provato nell'anteprima: giro, tre pagliacci → jackpot, saldo, insegna.
 
