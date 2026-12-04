@@ -54,7 +54,7 @@ Si prende un prodotto e lo si consuma con il personaggio. Dal 28 novembre 2026 o
   personaggio (più grande del vero: i personaggi sono a blocchi); «Mangia / Bevi (F)» fa un morso o un sorso con la
   mano che sale alla bocca (`actCharacter`, `a.hold`, `fx.bite`), al terzo il prodotto sparisce.
 - Gli altri lo vedono: la posa (`walk` e `seat`) porta `snack: {id, left, n}`; il server (`worker.js`) accetta solo
-  un id valido e da 1 a 3 morsi rimasti (prova in `tests/expedition-runtime.test.js`).
+  un id valido e da 1 a 3 morsi rimasti (prova in `tests/multiplayer-runtime.test.js`).
 
 ## Una persona alla volta, e tutti vedono (scelta del proprietario, 28 novembre 2026)
 
@@ -101,7 +101,7 @@ Decisioni del proprietario (28 novembre 2026):
 Fatto: `blender/popcorn.blend` → `public/lobby3d/models/popcorn.glb` (carrello, tetto, vetro, mucchio, pentolino,
 tasto, cartoccio, quattro chicchi, bicchierone, coperchio, cola, lampadine; i pezzi che si muovono sono all'origine),
 codice in `public/lobby3d/popcorn.js` (`createPopcorn`, `makeHeldPopcorn`, `makeHeldCola`), suoni in `vending.js`
-(scoppio, sfrigolio, versa). Prova del server in `tests/expedition-runtime.test.js`.
+(scoppio, sfrigolio, versa). Prova del server in `tests/multiplayer-runtime.test.js`.
 
 ## Macchinetta automatica degli hot dog
 
@@ -158,7 +158,7 @@ Con qualcosa già in mano la macchinetta non si usa (come quella del caffè).
 Codice: `public/lobby3d/hotdog.js` (`createHotdog`, `makeHeldHotdog`); in `lobby3d.js` blocco «Macchinette»
 (`DOG` x -6,45, z 2,3, girata verso +x); suoni `servo` e `spremi` in `vending.js`. Posa: `use.m = 'dog'`, `use.k`
 è il codice della scelta (`c` o `v` più `m`, `s`, `k`), `snack.id` è `hotdog-` più il codice, 4 morsi
-(`club-machines.js`, prova in `tests/expedition-runtime.test.js`). Prova locale: `public/_prova-hotdog.html`
+(`club-machines.js`, prova in `tests/multiplayer-runtime.test.js`). Prova locale: `public/_prova-hotdog.html`
 (fuori da git).
 
 Da provare nell'app con due giocatori: l'altro vede la scelta, il braccio che lavora e l'hot dog in mano?

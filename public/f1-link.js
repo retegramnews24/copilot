@@ -2,9 +2,8 @@
 // Alone (vs the AI, on the same phone) the game needs nothing from here. Online the app does the network:
 // it creates the race with the drawn track (the server posts the bell notice with the drivers wanted),
 // joins, keeps the race in sync by polling and sends the moves; the iframe only shows and asks.
-// Telegram stays here too: safe-area insets, Back, haptics, closing confirmation while racing.
-import { telegramHaptic } from './haptic.js?v=c280753040';
-import { MSG } from './messages.js?v=3be0dc6ab5';
+// Riquadro, Telegram e giro di aggiornamento stanno nella base comune (gioco-link.js).
+import { createGameFrame, createPoller } from './gioco-link.js?v=bf8e9a46a9';
 import { pageUrl } from './page-version.js?v=bb96854e22';
 const $ = id => document.getElementById(id);
 
@@ -20,23 +19,34 @@ export function createF1Link({
   roomClosed,
   away = () => false // mini app ridotta a icona in Telegram (su alcuni telefoni la pagina non risulta nascosta)
 }) {
-  const overlay = $('f1-overlay'),
-    frame = $('f1-frame');
   let room = null,
     snapshot = null,
     track = null,
-    polling = false,
     pending = false,
-    sync = 0,
     skew = 0;
   // server clock minus this phone's clock (turn countdown in the game)
   const clock = result => {
     if (typeof result?.now === 'number') skew = result.now - Date.now();
   };
-  const post = (type, payload = {}) => {
-    if (!overlay.hidden)
-      frame.contentWindow?.postMessage({ type: 'f1:' + type, ...payload }, location.origin);
-  };
+  const view = createGameFrame({
+    tg,
+    prefix: 'f1',
+    overlay: $('f1-overlay'),
+    frame: $('f1-frame'),
+    enterFullscreen,
+    safeInsets,
+    on: {
+      ready() {
+        view.insets();
+        identity();
+        publish();
+      },
+      exit: () => close(),
+      create: data => create(data),
+      action: data => action(data)
+    }
+  });
+  const post = view.post;
   const identity = () => {
     const who = me();
     if (who) post('identity', { player: who.player, name: who.name });
@@ -58,57 +68,29 @@ export function createF1Link({
     const result = await request('/api/f1/' + selected + '/track');
     track = result.track;
   }
-  function show(online) {
-    enterFullscreen();
-    try {
-      tg?.disableVerticalSwipes?.();
-    } catch {}
-    overlay.hidden = false;
-    frame.src = pageUrl('/gara/index.html', online ? { online: 1 } : {}); // versione dell'app: page-version.js
-    tg?.BackButton?.show();
-  }
-  let failures = 0;
-  function startSync() {
-    clearInterval(sync);
-    failures = 0;
-    sync = setInterval(poll, 900);
-  }
-  async function poll() {
-    const selected = room;
-    // ridotta a icona: niente richieste, così il server vede che non ci sei e guida il pilota automatico (analisi 10.9)
-    if (!selected || !snapshot || document.hidden || away() || polling) return;
-    polling = true;
-    try {
-      const result = await request(
-        '/api/f1/' + selected + '/state?after=' + snapshot.revision + '&' + known()
-      );
+  const show = online => view.show(pageUrl('/gara/index.html', online ? { online: 1 } : {}));
+  // ridotta a icona: niente richieste, così il server vede che non ci sei e guida il pilota automatico (analisi 10.9)
+  const sync = createPoller({
+    request,
+    every: 900,
+    away,
+    post,
+    url: selected => '/api/f1/' + selected + '/state?after=' + snapshot.revision + '&' + known(),
+    async apply(selected, result) {
       clock(result);
-      if (failures >= 3) post('net', { lost: false, message: 'Collegamento ripreso.' });
-      failures = 0;
-      if (room === selected && result.state && result.state.revision >= snapshot.revision) {
-        const state = await merge(selected, result.state);
-        if (room !== selected || !state) return;
-        snapshot = state;
-        publish();
-      }
-    } catch (error) {
-      if (room !== selected) return;
-      if (error.status === 404) gone(selected);
-      // dopo tre richieste fallite di fila si dice cosa succede (prima il gioco restava fermo senza dire niente)
-      else if (++failures >= 3)
-        post('net', {
-          lost: true,
-          message: error.status === 401 || error.status === 403 ? MSG.expired : 'Collegamento perso, riprovo…'
-        });
-    } finally {
-      polling = false;
-    }
-  }
+      if (!snapshot || !result.state || result.state.revision < snapshot.revision) return;
+      const state = await merge(selected, result.state);
+      if (room !== selected || !state) return;
+      snapshot = state;
+      publish();
+    },
+    gone: selected => gone(selected)
+  });
   // Open a race from the Lobby, the bell or "Riprendi": join while there are seats, otherwise watch.
   // join: from the cabinet / «Gioca» you go straight into the race waiting for drivers (no «Entra in gara» to tap).
   async function open(selected, join = false) {
     const who = me();
-    if (!who || pending || (!overlay.hidden && room === selected)) return;
+    if (!who || pending || (view.visible() && room === selected)) return;
     pending = true;
     try {
       const path = '/api/f1/' + selected;
@@ -122,7 +104,7 @@ export function createF1Link({
         s.players.length + (s.bots || 0) < s.capacity
       )
         result = await request(path + '/join', {});
-      if (!overlay.hidden) close();
+      if (view.visible()) close();
       clock(result);
       // la sala si segna solo con la pista in mano: prima, se la pista non arrivava, restava segnata a gioco chiuso
       // e da quel telefono non si creava più nessuna gara (analisi 10.11)
@@ -130,7 +112,7 @@ export function createF1Link({
       room = selected;
       snapshot = result.state;
       show(true);
-      startSync();
+      sync.start(selected);
       sendPresence();
     } catch (error) {
       onError(error.message);
@@ -139,16 +121,10 @@ export function createF1Link({
     }
   }
   function close() {
-    if (overlay.hidden) return;
-    clearInterval(sync);
+    if (!view.visible()) return;
+    sync.stop();
     room = snapshot = track = null;
-    overlay.hidden = true;
-    frame.src = 'about:blank';
-    tg?.BackButton?.hide();
-    try {
-      tg?.disableClosingConfirmation?.();
-      tg?.enableVerticalSwipes?.();
-    } catch {}
+    view.hide();
     sendPresence();
     $('play-f1').focus();
   }
@@ -160,7 +136,7 @@ export function createF1Link({
   // «Gioca» (anche dal cabinet della Lobby 3D): se c'è una gara online tua la riprendi; se una gara aspetta piloti
   // ci entri; solo altrimenti si apre il gioco per una gara nuova
   $('play-f1').onclick = () => {
-    if (!overlay.hidden || pending) return;
+    if (view.visible() || pending) return;
     const who = me(),
       list = (games?.() || []).filter(g => g.game === 'f1' && g.phase !== 'finished');
     const mine = who && list.find(g => g.players?.some(p => p.id === who.player)),
@@ -169,97 +145,75 @@ export function createF1Link({
     else if (free) open(free.room, true);
     else show(false);
   };
-  frame.addEventListener('load', () => {
-    if (!overlay.hidden) {
-      frame.focus();
-      post('insets', { insets: safeInsets(tg) });
+  // the creator has drawn the track: open the race online (the server checks the track again)
+  async function create(data) {
+    if (pending || !me()) return;
+    if (room)
+      return post('error', {
+        message: "Hai già una gara online aperta: chiudila prima di crearne un'altra."
+      });
+    pending = true;
+    try {
+      const result = await request('/api/create', {
+        game: 'f1',
+        track: data.track,
+        laps: data.laps,
+        time: data.time,
+        bots: data.bots
+      });
+      clock(result);
+      await loadTrack(result.state.room);
+      room = result.state.room;
+      snapshot = result.state;
+      publish(true);
+      sync.start(room);
+      sendPresence();
+    } catch (error) {
+      post('error', { message: error.message });
+    } finally {
+      pending = false;
     }
-  });
-  window.addEventListener('message', async event => {
-    if (overlay.hidden || event.origin !== location.origin || event.source !== frame.contentWindow) return;
-    const data = event.data;
-    if (data?.type === 'f1:ready') {
-      post('insets', { insets: safeInsets(tg) });
-      identity();
-      publish();
-    } else if (data?.type === 'f1:exit') close();
-    else if (data?.type === 'f1:racing') {
-      try {
-        if (data.on) tg?.enableClosingConfirmation?.();
-        else tg?.disableClosingConfirmation?.();
-      } catch {}
-    } else if (data?.type === 'f1:haptic') telegramHaptic(tg, data.kind, data.style);
-    else if (data?.type === 'f1:create') {
-      // the creator has drawn the track: open the race online (the server checks the track again)
-      if (pending || !me()) return;
-      if (room)
-        return post('error', {
-          message: "Hai già una gara online aperta: chiudila prima di crearne un'altra."
-        });
-      pending = true;
-      try {
-        const result = await request('/api/create', {
-          game: 'f1',
-          track: data.track,
-          laps: data.laps,
-          time: data.time,
-          bots: data.bots
-        });
-        clock(result);
-        await loadTrack(result.state.room);
-        room = result.state.room;
-        snapshot = result.state;
-        publish(true);
-        startSync();
-        sendPresence();
-      } catch (error) {
-        post('error', { message: error.message });
-      } finally {
-        pending = false;
+  }
+  async function action(data) {
+    if (!['start', 'play', 'close', 'leave', 'join', 'abandon', 'bots'].includes(data.kind)) return;
+    const selected = room;
+    if (!selected) return;
+    try {
+      const result = await request(
+        '/api/f1/' + selected + '/' + data.kind + '?' + known(),
+        data.payload || {}
+      );
+      if (room !== selected) return;
+      clock(result);
+      if (data.kind === 'close' || data.kind === 'leave') {
+        close();
+        roomClosed(selected);
+        return;
       }
-    } else if (
-      data?.type === 'f1:action' &&
-      ['start', 'play', 'close', 'leave', 'join', 'abandon', 'bots'].includes(data.kind)
-    ) {
-      const selected = room;
-      if (!selected) return;
-      try {
-        const result = await request(
-          '/api/f1/' + selected + '/' + data.kind + '?' + known(),
-          data.payload || {}
-        );
-        if (room !== selected) return;
-        clock(result);
-        if (data.kind === 'close' || data.kind === 'leave') {
-          close();
-          roomClosed(selected);
-          return;
-        }
-        // abbandono: la partita continua col pilota automatico, chi esce torna a Binottoland
-        if (data.kind === 'abandon') {
-          close();
-          return;
-        }
-        if (result.state.revision >= snapshot.revision) {
-          const state = await merge(selected, result.state);
-          if (room !== selected) return;
-          if (state) snapshot = state;
-        }
-        publish(true);
-      } catch (error) {
-        if (room !== selected) return;
-        if (error.status === 404) gone(selected);
-        else post('error', { message: error.message });
+      // abbandono: la partita continua col pilota automatico, chi esce torna a Binottoland
+      if (data.kind === 'abandon') {
+        close();
+        return;
       }
+      if (result.state.revision >= snapshot.revision) {
+        const state = await merge(selected, result.state);
+        if (room !== selected) return;
+        if (state) snapshot = state;
+      }
+      publish(true);
+    } catch (error) {
+      if (room !== selected) return;
+      if (error.status === 404) gone(selected);
+      else post('error', { message: error.message });
     }
-  });
+  }
   return {
     open,
     close,
     back: () => post('back'),
-    visible: () => !overlay.hidden,
+    visible: view.visible,
     room: () => room,
     pending: () => pending,
-    insets: insets => post('insets', { insets })
+    insets: view.insets
   };
 }

@@ -27,16 +27,16 @@ import {createNotices} from './notices.js?v=2da209359f';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
-import {createMotoLink} from './moto-link.js?v=ae7af4184d';
+import {createMotoLink} from './moto-link.js?v=d73ae364d2';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
-import {createGolfLink} from './golf-link.js?v=d0759bb3ff';
+import {createGolfLink} from './golf-link.js?v=9e30ff0f75';
 import {createArcadeLink} from './arcade-link.js?v=d8a8233983';
-import {createF1Link} from './f1-link.js?v=29559c047f';
-import {createBiliardoLink} from './biliardo-link.js?v=ebd163791a';
+import {createF1Link} from './f1-link.js?v=3c27f639de';
+import {createBiliardoLink} from './biliardo-link.js?v=30b3abfb94';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=f88d8d5fff';
+import { createClub3D } from './club-3d.js?v=ebdfbd3024';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=f929af4d64';
 import { createZoneBridge } from './zona-ponte.js?v=f8cf1aa355';
 import { createWallet } from './portafoglio-app.js?v=22a75420e4';
@@ -50,7 +50,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.0.89',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.0.90',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});
@@ -103,7 +103,7 @@ const club=createClub3D({$,err,trace,options:()=>lobby3dOptions(),errAt:()=>errA
 const {makeLobby3D}=club;
 // cosa collega la Lobby 3D al resto dell'app (letto quando la 3D si costruisce)
 function lobby3dOptions(){
- return{stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
+ return{stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},pinballLiveSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
  if(lobbyWS?.readyState!==1)return false;
  lobbyWS.send(JSON.stringify({type:'club-radio',station}));return true;
 }),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>session.token(),pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>portafoglioApp.walletState,secretDoor:()=>portafoglioApp.secretDoorState,catInfo:()=>portafoglioApp.catInfo,secretDoorSend:open=>lobbyLink.send({type:'secret-door',open:!!open}),walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{club.launched();sendPresence()},exit:()=>{club.exit();sendPresence()}};
@@ -156,7 +156,7 @@ const lobbyLink=createLobbyLink({
   created:socket=>{lobbyWS=socket},
   // il server dimentica sgabello e posto al balilla del collegamento vecchio: il telefono si rimette d'accordo
   dropped:()=>lobby3d?.stoolDisconnected(),
-  opened:()=>{$('lobby-connection').textContent='● In diretta';lobbyLink.send({type:'wallet'});trace('WS','Sala partite collegata');$('lobby-connection').dataset.live='true';sendPresence();lobby3d?.lobbyReconnected?.();lobby3d?.connection?.(true);renderSocial()},
+  opened:()=>{bootStep('sala','');$('lobby-connection').textContent='● In diretta';lobbyLink.send({type:'wallet'});trace('WS','Sala partite collegata');$('lobby-connection').dataset.live='true';sendPresence();lobby3d?.lobbyReconnected?.();lobby3d?.connection?.(true);renderSocial()},
   message:lobbyMessage,
   error:()=>trace('ERROR','Connessione sala partite'),
   closed:()=>{lobby3d?.stoolDisconnected();lobby3d?.connection?.(false);clubStation=null;clubAudio();trace('WS','Sala disconnessa · nuovo tentativo tra 4 s');$('lobby-connection').textContent='Riconnessione…';$('lobby-connection').dataset.live='false';renderSocial()},
@@ -168,7 +168,7 @@ const lobbyAlive=()=>lobbyLink.alive(),connectLobby=()=>lobbyLink.connect();
 const POSE_LOOK=['shirt','shorts','accent','hair','skin','slot','mode','pair'];
 const poseLook=p=>p?Object.fromEntries(POSE_LOOK.filter(k=>k in p).map(k=>[k,p[k]])):{};
 function lobbyMessage(raw){
- const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);setCatInfo(data.cat);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();if(lobby3d?.active)socialStale=true;else renderSocial();return}
+ const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='pinball-live'){lobby3d?.pinballLive?.(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);setCatInfo(data.cat);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();if(lobby3d?.active)socialStale=true;else renderSocial();return}
    // movimenti: solo le pose cambiate (analisi Fable, area 12, M13); la lista delle persone non cambia, niente da ridisegnare
    if(data.type==='moves'){noteServerClock(data.now);setCatInfo(data.cat);if(Array.isArray(data.moves)){onlineUsers=(onlineUsers||[]).map(u=>{const m=data.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]?{...poseLook(u.clubPose),...m[1]}:null}:u});if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers()}return}
    // un messaggio con un tipo che l'app non conosce non è l'elenco della Lobby: si ignora (analisi Fable, area 13, R2)
@@ -298,18 +298,23 @@ initDebugLog({report:error=>{if(session.token())fetch('/api/client-error',{metho
 const {enterFullscreen}=initWindowMode(tg,$('window-mode'));
 // accesso non riuscito: il messaggio (con Riprova / Apri in Telegram) compare dentro lo splash
 let accessFailed=false;
+// passi dell'avvio per lo splash (splash/intro.js li scrive sotto la barra): accesso e sala partite vanno in parallelo
+function bootStep(key,text){(window.binottolandAvvio??={})[key]=text}
 async function startSession(){
  enterFullscreen();
  accessFailed=false;
  try{
+  bootStep('accesso','Accesso con Telegram');
   identity=await session.signIn();$('name').textContent=identity.name;renderProfile();$('auth-notice').hidden=true;
   trace('AUTH','Identità Telegram verificata');
+  bootStep('accesso','Partite, chat e avvisi');
   const payload=await request('/api/lobby');setSecretDoor(payload);games=payload.games;onlineUsers=payload.users||[];chat.set(payload.messages);notices.set(payload.notices);renderLeaders(payload);setTimeout(()=>loadLeaders(),0);
+  bootStep('accesso','');bootStep('sala','Collego la sala partite');
   renderLobby();$('app-shell').hidden=false;connectLobby();arcade.connectBlackboard();
   alerts.refresh();
   // Launched from a "tocca a te" message: straight to that table.
-  const startRoom=alerts.startRoom();if(startRoom){try{await openRoom(startRoom);if(room===startRoom)selectPage('game')}catch(e){err(e.message)}}
- }catch(e){$('app-shell').hidden=true;accessFailed=true;window.binottolandAccessError?.(e.message,tg?.initData?startSession:null);trace('AUTH','Accesso non completato')}
+  const startRoom=alerts.startRoom();if(startRoom){bootStep('accesso','Apro il tavolo');try{await openRoom(startRoom);if(room===startRoom)selectPage('game')}catch(e){err(e.message)}finally{bootStep('accesso','')}}
+ }catch(e){bootStep('accesso','');$('app-shell').hidden=true;accessFailed=true;window.binottolandAccessError?.(e.message,tg?.initData?startSession:null);trace('AUTH','Accesso non completato')}
 }
 // dopo un errore il tavolo si ricarica; se anche questo fallisce lo si dice (prima restava com'era, senza avvisi)
 function staleTable(e){trace('ERROR','Stato del tavolo non aggiornato: '+e.message);err('Tavolo non aggiornato: controlla la connessione, riprovo da solo.')}

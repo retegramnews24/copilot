@@ -54,6 +54,11 @@ export async function clubMessage(room, ws, a, b) {
   // Il telefono tiene il messaggio finché non arriva {type:'ack', ref} e lo rimanda dopo ogni riapertura
   // (public/lobby-link.js): si conferma anche quando il punteggio non entra, così non lo rimanda per sempre.
   const ack = () => Number.isInteger(b.ref) && ws.send(JSON.stringify({ type: 'ack', ref: b.ref }));
+  // flipper dal vivo: le fotografie della partita a chi guarda da vicino (club-pinball-live.js)
+  if (b.type === 'pinball-live' || b.type === 'pinball-watch') {
+    room.pinballLive?.message(ws, a, b);
+    return;
+  }
   if (b.type === 'pinball-start' && a.inClub && !a.closed) {
     const table = b.table === 'gt' ? 'gt' : 'gp';
     let paid = true;

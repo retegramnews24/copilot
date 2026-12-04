@@ -1,8 +1,9 @@
 import { COURSE_VERSION, makeCourse, ground } from '../../public/moto-trial/physics.js';
 
 import { CAMPAIGN_LENGTH } from '../../public/moto-trial/courses.js';
-import { userOf, lobbyHub, internalHeaders, json } from '../core/worker-shared.js';
+import { userOf, json } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
+import { SalaDalVivo } from './sala-dal-vivo.js';
 
 const boundsFor = course => {
   const xs = course.tiers.flatMap(tier => tier.points.map(p => p.x));
@@ -17,8 +18,7 @@ const campaigns = new Map(
     })
   ])
 );
-const LIMIT = 8,
-  EMPTY_GRACE = 60_000;
+const LIMIT = 8;
 export const MIN_STAGE = 5000; // un circuito non si finisce in meno di 5 secondi
 // Corsa multiplayer (scelte del proprietario, docs/moto-trial.md): su ogni circuito punti in ordine d'arrivo; quando
 // il primo pilota finisce il 10° circuito la serie è chiusa e chi ha più punti vince il premio in gettoni.
@@ -66,21 +66,14 @@ function readPose(packet, bounds) {
   return { x, y, angle, vx, facing, lean, roll, leftSpring, rightSpring, mode };
 }
 
-export class MotoTrialRoom {
+// La sala sulla base comune delle sale dal vivo (sala-dal-vivo.js): qui la serie, i circuiti e le posizioni
+export class MotoTrialRoom extends SalaDalVivo {
   constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
-  }
-
-  sockets() {
-    return this.ctx
-      .getWebSockets('moto-trial')
-      .map(socket => ({ socket, member: socket.deserializeAttachment() }))
-      .filter(({ member }) => member && !member.closed);
+    super(ctx, env, { tag: 'moto-trial', label: 'Moto Trial' });
   }
 
   players() {
-    return this.sockets().map(({ member: { id, name, color, pose, stage, complete } }) => ({
+    return this.connections().map(({ member: { id, name, color, pose, stage, complete } }) => ({
       id,
       name,
       color,
@@ -128,23 +121,7 @@ export class MotoTrialRoom {
   }
 
   broadcast(packet, except) {
-    const data = JSON.stringify(packet);
-    for (const { socket } of this.sockets())
-      if (socket !== except) {
-        try {
-          socket.send(data);
-        } catch {}
-      }
-  }
-
-  async lobby(room, action) {
-    const lobby = lobbyHub(this.env);
-    await lobby.fetch(
-      new Request('https://internal/lobby/' + action, {
-        method: 'POST',
-        body: JSON.stringify(this.summary(room))
-      })
-    );
+    this.sendAll(packet, undefined, except);
   }
 
   fetch(req) {
@@ -168,7 +145,7 @@ export class MotoTrialRoom {
           bounds: boundsFor(course)
         };
         await this.ctx.storage.put('moto-trial', room);
-        await this.ctx.storage.setAlarm(Date.now() + EMPTY_GRACE);
+        await this.emptyLater();
         return json({ state: this.state(room), summary: this.summary(room) });
       }
       if (!room) return json({ error: 'Questa corsa è terminata.' }, 404);
@@ -176,21 +153,15 @@ export class MotoTrialRoom {
       if (path !== '/moto-trial/ws' || req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
         return json({ error: MSG.live }, 426);
       }
-      const peers = this.sockets(),
+      const peers = this.connections(),
         previous = peers.find(({ member }) => member.id === user.player);
       if (!previous && peers.length >= LIMIT) return json({ error: 'Corsa al completo.' }, 409);
       const color =
         previous?.member.color ??
         Array.from({ length: LIMIT }, (_, i) => i).find(i => peers.every(({ member }) => member.color !== i));
-      if (previous) {
-        previous.socket.serializeAttachment({ ...previous.member, closed: true });
-        previous.socket.close(4000, 'Corsa aperta in un’altra finestra');
-      }
-      const pair = new WebSocketPair(),
-        socket = pair[1];
-      this.ctx.acceptWebSocket(socket, ['moto-trial']);
+      if (previous) this.replace(previous, 'Corsa aperta in un’altra finestra');
       const progress = room.campaign && (await this.ctx.storage.get('progress:' + user.player));
-      socket.serializeAttachment({
+      const reply = this.accept({
         kind: 'moto-trial',
         expires: Number(req.headers.get('X-Session-Expires')),
         accessTag: req.headers.get('X-Access-Tag'),
@@ -210,18 +181,14 @@ export class MotoTrialRoom {
       this.broadcast({ type: 'state', state: this.state(room) });
       await this.ctx.storage.deleteAlarm();
       await this.updateLobby(room);
-      return new Response(null, {
-        status: 101,
-        webSocket: pair[0],
-        headers: { 'Sec-WebSocket-Protocol': 'checkmate' }
-      });
+      return reply;
     });
   }
 
   async updateLobby(room) {
     room.revision++;
     await this.ctx.storage.put('moto-trial', room);
-    await this.lobby(room, 'update');
+    await this.lobby('update', this.summary(room));
   }
 
   message(socket, message) {
@@ -329,7 +296,7 @@ export class MotoTrialRoom {
       room.series = { done: true, winners };
       await this.ctx.storage.put('moto-trial', room);
       if (winners.length)
-        await this.sendResult({
+        await this.reportResult({
           key: room.room + ':moto-trial',
           game: 'moto-trial',
           mode: 'people',
@@ -340,29 +307,14 @@ export class MotoTrialRoom {
     await this.ctx.storage.put('moto-trial', room);
   }
 
-  async sendResult(result) {
-    try {
-      const res = await lobbyHub(this.env).fetch('https://internal/lobby/result', {
-        method: 'POST',
-        headers: await internalHeaders(this.env),
-        body: JSON.stringify(result)
-      });
-      if (!res.ok) console.error('Moto Trial: risultato non registrato dalla Lobby', result.key, res.status);
-    } catch (e) {
-      console.error('Moto Trial: risultato non inviato', result.key, e);
-    }
-  }
-
   close(socket) {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const member = socket.deserializeAttachment();
-      if (!member || member.closed) return;
-      socket.serializeAttachment({ ...member, closed: true });
+      if (!this.markClosed(socket)) return;
       const room = await this.ctx.storage.get('moto-trial');
       if (!room) return;
       const state = this.state(room);
       this.broadcast({ type: 'state', state });
-      if (!state.players.length) await this.ctx.storage.setAlarm(Date.now() + EMPTY_GRACE);
+      if (!state.players.length) await this.emptyLater();
       await this.updateLobby(room);
     });
   }
@@ -370,9 +322,7 @@ export class MotoTrialRoom {
   alarm() {
     return this.ctx.blockConcurrencyWhile(async () => {
       const room = await this.ctx.storage.get('moto-trial');
-      if (!room || this.sockets().length) return;
-      await this.lobby(room, 'remove');
-      await this.ctx.storage.deleteAll();
+      if (await this.closeIfEmpty(room, room && this.summary(room))) await this.ctx.storage.deleteAll();
     });
   }
 }

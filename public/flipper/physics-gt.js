@@ -95,7 +95,9 @@ export function makeTable() {
     ay: 0.69,
     bx: x + 0.014,
     by: 0.69,
-    down: false
+    down: false,
+    r: 0.004, // spessore ed elasticità per gli urti, pronti (prima una copia a ogni passo)
+    e: 0.4
   }));
   const flippers = [
     { x: 0.146, y: 0.14, len: 0.075, r1: 0.012, r2: 0.007, rest: -0.52, up: 0.5, side: 0 },
@@ -584,9 +586,10 @@ function stepBall(g, b, h) {
   for (const f of t.flippers) hitFlipper(g, b, f);
   for (const tg of t.targets) {
     if (tg.down) continue;
-    const before = { vx: b.vx, vy: b.vy };
-    hitSegment(g, b, { ...tg, r: 0.004, e: 0.4 });
-    if (before.vx !== b.vx || before.vy !== b.vy) {
+    const vx = b.vx,
+      vy = b.vy;
+    hitSegment(g, b, tg);
+    if (vx !== b.vx || vy !== b.vy) {
       tg.down = true;
       tg.flash = 0.25;
       g.score += 500;
@@ -728,6 +731,10 @@ function drain(g, b) {
   say(g, 'Bonus ' + bonus.toLocaleString('it-IT') + ' · Pallina ' + g.ball, 3);
   newBall(g);
 }
+// per simulate: funzioni e copia dell'elenco delle palline pronte una volta sola (analisi 4.8)
+const stepping = [],
+  inLane = b => b.x > LANE_X && b.y < 0.1,
+  atLaunch = b => b.x > LANE_X && b.y < 0.06;
 export function simulate(g, dt) {
   if (g.over) return;
   g.timeAcc += Math.min(dt, 0.05);
@@ -736,7 +743,10 @@ export function simulate(g, dt) {
     const h = STEP;
     if (g.pulling && !g.dragging) g.plunger = Math.min(1, g.plunger + h / 0.9); // da tastiera: più tieni, più tira
     moveFlippers(g, h);
-    for (const b of [...g.balls]) {
+    // drain toglie la pallina da g.balls: si scorre una copia, sempre la stessa (niente elenchi nuovi a ogni passo)
+    stepping.length = 0;
+    for (const b of g.balls) stepping.push(b);
+    for (const b of stepping) {
       stepBall(g, b, h);
       if (b.y < -0.05) drain(g, b);
     }
@@ -747,15 +757,12 @@ export function simulate(g, dt) {
     for (const tg of g.t.targets) if (tg.flash) tg.flash = Math.max(0, tg.flash - h);
     g.pitFlash = Math.max(0, g.pitFlash - h);
 
-    if (g.save > 0 && !g.balls.some(b => b.x > LANE_X && b.y < 0.1)) g.save = Math.max(0, g.save - h);
+    if (g.save > 0 && !g.balls.some(inLane)) g.save = Math.max(0, g.save - h);
     if (g.resetTargets > 0 && (g.resetTargets -= h) <= 0) g.t.targets.forEach(x => (x.down = false));
     g.nudge = Math.max(0, g.nudge - h);
     g.clock += h;
     g.comboTimer = Math.max(0, g.comboTimer - h);
-    if (g.balls.some(b => b.x > LANE_X && b.y < 0.06)) g.skillLane = Math.floor(g.clock / 0.45) % 3;
-    else if (g.skillArmed && g.clock % 1 < h && !g.balls.some(b => b.y > 0.7)) {
-      /* la pallina è ancora in salita: la corsia resta quella */
-    }
+    if (g.balls.some(atLaunch)) g.skillLane = Math.floor(g.clock / 0.45) % 3;
     g.messageTime -= h;
     if (g.over) return;
   }

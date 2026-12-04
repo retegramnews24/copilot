@@ -484,6 +484,16 @@ dal proprietario in Blender; poi l'ambiente nel codice.
   `libs/draco/gltf/`). Esportazione: scena «Scene», extras, niente luci, Y in alto, colori dai materiali, immagini
   JPEG 82, Draco livello 7. Da provare sul telefono che non scaldi e non scatti.
 
+## Richieste del proprietario ancora da fare (28 novembre)
+
+Da fare quando si lavora sul codice della Zona:
+
+- **Più armi a terra**: più punti di raccolta (i punti stanno nella mappa, raccolta `punti`).
+- **Si deve capire da dove arriva uno sparo**: un segno a schermo e/o un suono che viene dalla sua direzione.
+- **Audio migliore** («fa pena»).
+- Mappa sul telefono: se scalda o scatta, togliere l'ombra a erba e cespugli o diradarli. Restano i dettagli sui muri
+  (scritte, manifesti, tende alle porte).
+
 ## Controlli prima di ogni rilascio
 
 Oltre a `docs/controlli-prima-del-rilascio.md`: entrare dal corridoio della Lobby, giocare, uscire con Esci e

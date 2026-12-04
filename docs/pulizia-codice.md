@@ -526,4 +526,67 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
       funzioni con lo stesso nome (`select`, `decal`, `frame`, `updateHud`…) sono diverse e restano nei due file.
     - **Guasto trovato e corretto:** dalla 1.0.74 (28 novembre) la partita online della Zona si fermava nel
       caricamento (`resetGuns()` leggeva `serverSlot1` prima della sua riga): spostata la riga. C'è anche su `main`.
+    - Su staging nel commit `8a3a0a7`, provato dal proprietario («funziona»), su `main` come **1.0.89**
+      (`b513608`, albero intero di staging, tutti gli 8 passi). **15.9 chiusa.**
     - Tre file erano con gli a capo CRLF (`biliardo/sound.js`, `lobby3d/flipper3d.js`, `ruggine/sound.js`): ora LF.
+- **Analisi 5.6, base comune dei collegamenti ai giochi** (4 dicembre, non in un commit): `public/gioco-link.js` con
+  `createGameFrame` (riquadro e Telegram) e `createPoller` (aggiornamento delle partite a turni), usati da
+  `f1-link.js`, `biliardo-link.js`, `golf-link.js` e `moto-link.js`. Prova `tests/gioco-link.test.mjs`. Dettagli e
+  differenze piccole in `docs/stato.md`, «In corso». Resta la parte del server (`f1-server.js`,
+  `biliardo-server.js`, `golf-server.js`).
+- **Analisi 5.6, parte del server** (4 dicembre, non in un commit). Scelte del proprietario: una classe base che le
+  stanze estendono; il Golf allineato a F1 e Biliardo; anche Moto Trial e Pong.
+  - `server/games/stanza-a-turni.js`, `StanzaATurni`: `fetch` (init, state con `after`, GET in più come la pista
+    di F1, limite di 512 caratteri, close, azioni), `alarm`, `save` con `nextAlarm`, `update` (risultato solo con
+    vincitori), `remove`, `absence`, `payToJoin` (gettone e rimborso), `closeRefused`. Ogni gioco mette `create`,
+    `act` (true = salva e aggiorna la Lobby, `'save'` = solo salva, null = azione sconosciuta), `advance`,
+    `summary`, e se serve `view`, `read`, `prepare`, `owner`, `nextAlarm`, `clear`. `AWAY` (20 secondi) sta nella
+    base; `f1-server.js` e `biliardo-server.js` la riesportano per le prove. Le funzioni pure dei giochi restano
+    dove erano.
+  - `server/games/sala-dal-vivo.js`, `SalaDalVivo`: `connections`, `send`, `sendAll`, `replace` (stessa persona da
+    un'altra finestra), `accept` e `upgraded` (risposta 101), `markClosed`, `emptyLater`, `lobby`, `reportResult`
+    (errori solo nel registro), `closeIfEmpty`. Moto Trial e Pong la estendono; Pong tiene il suo `peers` (solo
+    collegamenti aperti, in ordine di posto).
+  - `lobbyPost` in `server/core/worker-shared.js`: ogni chiamata alla Lobby dalle stanze porta la chiave interna
+    (prima Moto Trial e Pong mandavano update e remove senza: la Lobby non la chiede, quindi non cambia niente).
+  - Golf: attesa 30 minuti invece di 15; niente risultato senza vincitori; chiusura come F1 e Biliardo (lato server
+    e tasto «Chiudi» in `public/golf/game.js`); cancellando la sala si tolgono tutto il salvataggio e la sveglia.
+    Corretto `tests/multiplayer-runtime.test.js`, che voleva la chiusura da parte di un ospite.
+  - Righe (senza le vuote): nei cinque file da 1.765 a 1.424; le due basi ne hanno 186 e 83. Zona non toccata
+    (stanza molto diversa).
+  - Prova nuova `tests/stanza-a-turni.test.mjs`. Passate `release:check`, `format:check`, `npm test`,
+    `test:table-runtime`, `test:multiplayer-runtime`, `test:pagine`.
+- **Analisi 11.8, F1 a blocchi nell'archivio** (4 dicembre, non in un commit; scelta del proprietario: mosse e
+  percorsi). `server/games/f1-archivio.js`: `storeRace(storage, m, known)` scrive i blocchi cambiati ("f1-moves:k",
+  "f1-path:auto:k", 100 righe l'uno; a gruppi di 128 chiavi, prima i blocchi e poi "f1" con `stored`, le righe di ogni
+  elenco) e restituisce il nuovo `known`; `loadRace(storage)` rimette insieme la gara e legge anche il modo vecchio.
+  Nella base `StanzaATurni` due punti nuovi, `load` e `store`, che `F1Room` cambia (`this.known` in memoria, rifatto a
+  ogni lettura). Misura: gara a 8 di 2.000 giri, 1,6 MB a salvataggio prima, 37 kB in media ora. Prova nuova
+  `tests/f1-archivio.test.mjs`; passate `release:check`, `format:check`, `npm test` (73 file), `test:table-runtime`.
+- **Punti facoltativi delle analisi** (4 dicembre, non in un commit). Scelta del proprietario: 4.4, 4.8, 4.12, 7.6,
+  7.9, 7.10, 7.11, 7.13; non la 4.11.
+  - **4.8:** in `public/flipper/physics.js` e `physics-gt.js` i bersagli hanno già spessore ed elasticità (prima una
+    copia a ogni passo), la velocità prima dell'urto in due numeri, la copia dell'elenco delle palline sempre la
+    stessa (`stepping`), le due funzioni delle corsie pronte una volta sola; tolto un `else if` vuoto. Controllo:
+    versione vecchia (da git) e nuova con le stesse mosse a caso, 6 semi × 2 tavoli × 4 minuti: uguali al bit.
+  - **4.12:** il kickback non c'era più. `public/biliardo/physics.js`: `MAX_SHOT` (30 s) e `SHOT_STEPS`; in
+    `main.js` l'animazione conta i passi del colpo e si ferma allo stesso passo del server.
+  - **4.4:** `balilla-rules.js`: `cornerHeight` ora è il rialzo ai lati della porta (due piani, `cornerPlanes`),
+    `cornerSlope` dà la pendenza; `reachable` esportata per le prove. Misura (palla ferma su una griglia di 1 cm,
+    4 secondi): rimesse lontano dalle sponde da 967 a 24 punti su 7.839; restano la sponda e le strisce tra due aste.
+    `balilla.js` disegna i rialzi fuori dal mobile, così restano col tavolo di Blender. Prova in
+    `tests/balilla-bar.test.mjs`. Impronta della Lobby 3D aggiornata: solo gli 8 triangoli dei rialzi in più
+    (2.919 oggetti, 2.265 mesh, 1.163.031 triangoli); tutto il resto uguale.
+  - **7.6:** `tests/flipper-gt.test.mjs`: cancelletto a ogni forza, tre rampe (dritta e veloce sì, lenta no), Esse =
+    giro, Pit lane ai box, box e multiball, partite a caso con seme fisso sui due tavoli (numeri validi, palline sul
+    tavolo, punti interi, velocità sotto 7 m/s, nessuna pallina ferma in campo per 20 secondi).
+  - **7.9:** `tests/club-messaggi.test.mjs`: `clubMessage` con collegamenti finti: sgabelli (siedi, preso, fuori dal
+    club, altezza nei limiti, porta e posa, collegamento nuovo della stessa persona) e flipper (inizio con gettone e
+    conferma, punteggio in classifica e a tutti, punteggio senza partita, senza gettoni).
+  - **7.10:** `tests/parti.mjs` (`createParts`: `part(nome, fn)` e `finish()`, che esce con errore se una parte è
+    fallita). `multiplayer-runtime.test.js` (prima `expedition-runtime`, che cercava il server in `/tmp/labyrinth…`;
+    ora `.test-bundle/worker.js`) in 13 parti, `ui-scopa.test.mjs` in 6; i dati usati da più parti stanno fuori.
+  - **7.11:** `tests/lobby-presence.test.mjs` con `mock.timers` di Node (setTimeout e Date): 30 giri su 30 passati.
+  - **7.13:** `tests/partite-lunghe.mjs` (`--minuti`, `--seme`), `npm run test:partite-lunghe`, passo «Partite
+    lunghe a caso (non blocca)» con `continue-on-error` in `.github/workflows/tests.yml`. Mezzo minuto: 188 partite
+    di balilla e 188 di biliardo senza problemi.

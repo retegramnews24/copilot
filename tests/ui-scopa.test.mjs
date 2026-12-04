@@ -4,6 +4,8 @@ const V=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('..
 import {JSDOM,VirtualConsole} from 'jsdom';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {createParts} from './parti.mjs';
+const {part,finish}=createParts();
 import {initialScopa,scopaView} from '../server/games/board/scopa.js';
 import {initialScarabeo,scarabeoView,playScarabeo} from '../server/games/board/scarabeo.js';
 import {tutorial} from '../server/games/board/table-ai.js';
@@ -23,15 +25,19 @@ const imports=await build({stdin:{
  contents:source.match(importLines).join('\n')+'\nObject.assign(window,{'+[...source.matchAll(/^import\s*\{([^}]*)\}\s*from/gm)].flatMap(m=>m[1].split(',').map(s=>s.trim().split(/\s+as\s+/).pop()).filter(Boolean)).join(',')+'});',
  // la Lobby 3D (caricata a parte da club-3d.js) resta fuori, come quando il caricamento stava in app.js
  resolveDir:root},bundle:true,write:false,format:'iife',platform:'browser',external:['./lobby3d/lobby3d.js*']});
+// usata dalla parte di Scopa e da quella di Moto Trial
+const raceFixture={room:'22222222-2222-4222-8222-222222222222',number:2,seed:1,courseVersion:8,campaign:true,players:[]};
+// dati della prova usati da più parti (Scopa, Cinema) e dall'anteprima; il gettone di sessione finto ha la forma
+// vera «session.<payload>.<signature>»: refreshSession() ne legge la scadenza
+const room='11111111-1111-4111-8111-111111111111',players=[{id:'tg:1',name:'Fausto'},{id:'bot:1',name:'AI 1',bot:true}],user={id:'1',player:'tg:1',name:'Fausto'},scopa=initialScopa(2),view=scopaView(scopa,0);let state={room,number:1,phase:'playing',game:'scopa',players,turn:0,revision:0,moves:[],scopa:view,mode:'tutorial',tutorial:tutorial('scopa',view,0,0),expires:Date.now()+86400000};const payload=()=>({games:[state],users:[],messages:[],leaderboard:[{id:'tg:9',name:'Anna <b>',wins:5,games:{scopa:3,chess:2}}],aiLeaderboard:[{id:'tg:1',name:'Fausto',wins:2,games:{scopa:2}}]});
+const fixtureToken='session.'+Buffer.from(JSON.stringify({user,expires:Date.now()+86400000})).toString('base64url')+'.'+'0'.repeat(64);
+const cinemaMessages=[],cinemaId="cinema-fixture",cinemaRooms=[{id:cinemaId,number:1,channel:"Canale Uno",viewers:[{id:"tg:1",name:"Fausto"}]}];
+await part('Scopa e app',async()=>{
 
 const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));const dom=new JSDOM(await fs.readFile('public/index.html','utf8'),{url:'https://unit.test',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc}),w=dom.window;
 w.AbortSignal=AbortSignal;w.matchMedia=()=>({matches:false,addEventListener(){}});w.Telegram={WebApp:{platform:'android',ready(){},expand(){},onEvent(){},initData:'test-fixture'}};
-const room='11111111-1111-4111-8111-111111111111',players=[{id:'tg:1',name:'Fausto'},{id:'bot:1',name:'AI 1',bot:true}],user={id:'1',player:'tg:1',name:'Fausto'},scopa=initialScopa(2),view=scopaView(scopa,0);let state={room,number:1,phase:'playing',game:'scopa',players,turn:0,revision:0,moves:[],scopa:view,mode:'tutorial',tutorial:tutorial('scopa',view,0,0),expires:Date.now()+86400000};const payload=()=>({games:[state],users:[],messages:[],leaderboard:[{id:'tg:9',name:'Anna <b>',wins:5,games:{scopa:3,chess:2}}],aiLeaderboard:[{id:'tg:1',name:'Fausto',wins:2,games:{scopa:2}}]});
-// Fake session token in the real "session.<payload>.<signature>" shape: refreshSession() reads its expiry.
-const fixtureToken='session.'+Buffer.from(JSON.stringify({user,expires:Date.now()+86400000})).toString('base64url')+'.'+'0'.repeat(64);
 let lobbySocket,cinemaSocket,blackboardSocket;
 const blackboardMessages=[];
-const cinemaMessages=[],cinemaId="cinema-fixture",cinemaRooms=[{id:cinemaId,number:1,channel:"Canale Uno",viewers:[{id:"tg:1",name:"Fausto"}]}];
 w.WebSocket=class{
  static OPEN=1;
  constructor(url){
@@ -221,7 +227,6 @@ w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:w,
 assert.equal(get('moto-trial-overlay').hidden,false);
 w.dispatchEvent(new w.MessageEvent('message',{origin:w.location.origin,source:motoFrame.contentWindow,data:{type:'moto-trial:exit'}}));
 assert.equal(get('moto-trial-overlay').hidden,true);
-const raceFixture={room:'22222222-2222-4222-8222-222222222222',number:2,seed:1,courseVersion:8,campaign:true,players:[]};
 const beforeRaceFetch=w.fetch;
 let requestedCourse;
 w.fetch=async(path,opts)=>{
@@ -394,6 +399,8 @@ assert.equal(chat.scrollTop,700);
 assert.match(chat.lastElementChild.textContent,/Ultimo/);
 assert.equal(get('chat-form').nextElementSibling,chat);
 assert.deepEqual(errors,[]);dom.window.close();console.log('PASS UI: Scopa cards and captures, live tutorial, 5-seat solo setup, disabled solo tournaments, leaderboard text safety and out-of-turn human word validation, repeated creation, active tables, both rankings, latest chat and result dismissal.');
+});
+await part('Briscola e carte siciliane',async()=>{
 const layout=new JSDOM(await fs.readFile('public/index.html','utf8'));
 for(const card of layout.window.document.querySelectorAll('.catalog-card')){
  const header=card.querySelector('.catalog-card-title');
@@ -413,7 +420,9 @@ for(const rank of [8,9,10]){
  const card=sicilianSVG({rank,suit:1});
  assert.equal((card.match(new RegExp('>'+rank+'</text>','g'))||[]).length,2);
 }
+});
 
+await part('Moto Trial',async()=>{
 const trialHtml=await fs.readFile('public/moto-trial/index.html','utf8');
 const trialOptions={runScripts:'outside-only',pretendToBeVisual:true};
 const trialDom=new JSDOM(trialHtml,{...trialOptions,url:'https://unit.test/moto-trial/index.html?course=4'});
@@ -505,7 +514,9 @@ raceWindow.__raceTest.tick();
 assert.ok(raceWindow.__raceTest.bike().vx>0);
 raceDom.window.close();
 console.log('PASS Moto Trial UI: launch and exit bridge, Space, two-finger throttle and turn, pause and sequential campaign progression, startup with unavailable audio and legacy Canvas, and multiplayer readiness.');
+});
 
+await part('Golf',async()=>{
 const golfHtml=await fs.readFile('public/golf/index.html','utf8');
 const golfBundle=await build({stdin:{contents:(await fs.readFile('public/golf/game.js','utf8'))+'\nwindow.__golf={state:()=>state,camera:()=>camera,draw};',
  resolveDir:process.cwd()+'/public/golf'},bundle:true,write:false,format:'iife',platform:'browser'});
@@ -592,7 +603,7 @@ assert.match(standaloneGolf.find('counter').textContent,/1 \/ 10/);
 standaloneGolf.instance.window.close();
 
 const golfOnline=golfFixture('?online=1'),now=Date.now();
-const golfState={revision:1,phase:'playing',hole:0,deadline:now+60000,started:now,players:[
+const golfState={revision:1,phase:'playing',host:'me',hole:0,deadline:now+60000,started:now,players:[
  {id:'me',name:'Io',color:0,position:[3,8],strokes:0},
  {id:'friend',name:'Amico',color:1,appearance:['#a11293','#197b61'],position:[3,8],strokes:0}
 ]};
@@ -606,8 +617,17 @@ golfOnline.find('close-game').click();
 assert.equal(golfOnline.find('close-confirm').hidden,false);
 golfOnline.find('cancel-close').click();
 assert.equal(golfOnline.find('close-confirm').hidden,true);
+// la sala la chiude chi l'ha creata: un ospite non vede «Chiudi» finché la gara non è finita (come F1 e Biliardo)
 golfOnline.win.dispatchEvent(new golfOnline.win.MessageEvent('message',{origin:'https://unit.test',source:golfOnline.win,
- data:{type:'golf:state',state:{...golfState,revision:2},player:'spectator',now}}));
+ data:{type:'golf:state',state:{...golfState,revision:2,host:'friend'},player:'me',now}}));
+golfOnline.win.__golf.draw();
+assert.equal(golfOnline.find('close-game').hidden,true,'an online guest cannot close the room');
+golfOnline.win.dispatchEvent(new golfOnline.win.MessageEvent('message',{origin:'https://unit.test',source:golfOnline.win,
+ data:{type:'golf:state',state:{...golfState,revision:3,host:'friend',phase:'finished',winners:[{id:'me',name:'Io'}],players:golfState.players.map(p=>({...p,total:3,scores:[3]}))},player:'me',now}}));
+golfOnline.win.__golf.draw();
+assert.equal(golfOnline.find('close-game').hidden,false,'a finished game can be closed by any player');
+golfOnline.win.dispatchEvent(new golfOnline.win.MessageEvent('message',{origin:'https://unit.test',source:golfOnline.win,
+ data:{type:'golf:state',state:{...golfState,revision:4},player:'spectator',now}}));
 golfOnline.win.__golf.draw();
 assert.equal(golfOnline.find('close-game').hidden,true);
 assert.equal(golfOnline.find('controls').hidden,true);
@@ -618,9 +638,11 @@ golfOnline.win.__golf.draw();
 assert.match(golfOnline.find('status').textContent,/Segui Amico/);
 golfOnline.instance.window.close();
 console.log('PASS Golf UI: hub launch, locked left-button aim, granular charge, expanded zoom, rolling ball, spectators and room controls.');
+});
 
+await part('Cinema',async()=>{
 const cinemaBundle=await build({entryPoints:['public/cinema/cinema.js'],bundle:true,write:false,format:'iife',platform:'browser'});
-const cinemaDOM=new JSDOM(await fs.readFile('public/cinema/index.html','utf8'),{url:'https://unit.test/cinema/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc});
+const cinemaDOM=new JSDOM(await fs.readFile('public/cinema/index.html','utf8'),{url:'https://unit.test/cinema/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
 const cw=cinemaDOM.window,cinemaElement=id=>cw.document.getElementById(id),frameCommands=[];
 cw.matchMedia=()=>({matches:true,addEventListener(){}});
 cw.fetch=async()=>{throw Error('Offline in UI test');};
@@ -829,7 +851,9 @@ assert.equal(rtc.closed,true);
 await new Promise(resolve=>setTimeout(resolve,0));
 cinemaDOM.window.close();
 console.log('PASS Cinema UI: shared controls, live mosaic layout, window capture and viewer audio activation.');
+});
 
+await part('Arcade',async()=>{
 const numberPage=await fs.readFile('public/arcade/number-connect.html','utf8');
 const numberBundle=await build({entryPoints:['public/arcade/number-connect.js'],bundle:true,write:false,format:'iife',platform:'browser'});
 const openNumber=saved=>{
@@ -944,6 +968,7 @@ monitor.dispatchEvent(pausedWheel);
 assert.equal(pausedWheel.defaultPrevented,false);
 pongDOM.window.close();
 console.log('PASS Arcade: both launchers, diagonal merge, pointer drag, combo, record, Pong rebounds, goals and win conditions.');
+});
 
 // Save only a synthetic preview outside the shipped source.
 if(process.argv.includes('--preview')){
@@ -953,3 +978,4 @@ const fixture=`window.Telegram={WebApp:{ready(){},expand(){},onEvent(){},initDat
 await fs.writeFile(preview+'/public/fixture.js',fixture);
 
 }
+finish();

@@ -1,8 +1,8 @@
-import { createCat } from './gatto.js?v=023a5144b4';
+import { createCat } from './gatto.js?v=f34f80fc6d';
 import * as THREE from 'three';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { SCREEN_Y, CINEMA_END } from './costanti.js?v=ad27530f7e';
-import { GT_AT, FLIPPER_AT } from './flipper3d.js?v=5a1eae1000';
+import { GT_AT, FLIPPER_AT } from './flipper3d.js?v=eeae8b77ae';
 
 export function buildCat(kit) {
   const { app, pinball, salaGiochi, scene, spots, tableFootball } = kit;

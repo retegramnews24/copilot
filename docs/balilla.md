@@ -11,10 +11,10 @@ a fine partita non riparte). Dettagli in `docs/gettoni.md`.
 ## File
 | File | Cosa fa |
 |---|---|
-| `public/lobby3d/balilla-rules.js` | Regole e fisica (stesso codice su server e telefono): rimessa dal foro, piede che tira, ferma e trascina la palla, rialzi negli angoli, gol e formati, palla morta |
+| `public/lobby3d/balilla-rules.js` | Regole e fisica (stesso codice su server e telefono): rimessa dal foro, piede che tira, ferma e trascina la palla, rialzi ai lati delle porte, gol e formati, palla morta |
 | `public/lobby3d/balilla-ai.js` | Il computer: segue la traiettoria, alza le figure davanti ai tiri dei compagni, ferma e tira; livello salvato sul telefono che si adatta |
 | `public/lobby3d/balilla.js` | Tavolo 3D, menu, comandi (dito, mouse, tastiera), viste, partite sul telefono |
-| `balilla-hub.js` | Partite online sul server della Lobby (1 contro 1, 2 contro 2, cambio campo, rimessa) |
+| `balilla-hub.js` | Partite online sul server della Lobby (1 contro 1, 2 contro 2, cambio campo, rimessa); palla e aste nel messaggio in numeri interi, chi guarda vede il tavolo 80 ms indietro mosso tra due messaggi (`docs/partite-dal-vivo.md`) |
 | `tests/balilla.test.js` | Regole, fisica, computer e server |
 
 ## Regolamento
@@ -33,11 +33,19 @@ a fine partita non riparte). Dettagli in `docs/gettoni.md`.
 - **Aste**: passano sempre dentro le due boccole in ottone; dal lato opposto alla manopola rientrano in un manicotto
   telescopico fisso lungo quanto la corsa; i paracolpi in gomma sull'asta toccano la sponda a fine corsa.
 - **Velocità** da tavolo vero: polso al massimo 55 rad/s (piede a circa 4 m/s), aste a 1,4 m/s, tiro forte 6,5 m/s,
-  la palla rallenta sul panno; rialzi ai lati delle porte che la riportano verso il portiere.
+  la palla rallenta sul panno.
+- **Rialzi ai lati delle porte** (analisi 4.4, scelta del proprietario, 4 dicembre): da 13 cm dal centro della porta
+  fino alla sponda e dal fondo fino a 16 cm, alti 2,5 cm nell'angolo. Due piani per lato: verso la porta la palla
+  scende davanti al portiere, verso il centro scende fino alla difesa. Prima c'era solo un rialzo di 12 cm nell'angolo
+  e ai lati delle porte restava una zona dove non arrivava nessuno (palla rimessa dal foro): con la palla ferma in un
+  punto a caso lontano dalle sponde, le rimesse passano da 967 a 24 punti su 7.839. Restano le palle ferme contro la
+  sponda e nella striscia di mezzo centimetro tra due aste. I rialzi sono disegnati dal codice (`balilla.js`) sopra il
+  tavolo di Blender, che ha ancora i rialzi d'angolo vecchi sotto: da rifare in `blender/tavolo-balilla.blend` quando
+  si apre Blender.
 - **Suoni** con l'intensità del colpo: piede in plastica, sponde in legno, palo in metallo, gol con la palla che scende nel canale.
 - **Omino** modellato in Blender (`blender/omino.blend` → `public/lobby3d/models/omino.glb`), alto 12,4 cm; maglia e calzettoni
   si colorano per squadra (rossi con pantaloncini bianchi, blu con pantaloncini blu scuro).
-- **Fisica realistica**: pallina che rotola e rallenta, rimbalzi su sponde e omini, tiri fino a circa 10 m/s, palla che si può fermare sotto il piede e passare tra le aste, angoli in rilievo che la riportano in gioco.
+- **Fisica realistica**: pallina che rotola e rallenta, rimbalzi su sponde e omini, tiri fino a circa 10 m/s, palla che si può fermare sotto il piede e passare tra le aste, rialzi ai lati delle porte che la riportano in gioco.
 
 ## Modalità
 - **Contro il computer**: un livello che si adatta (più bravo se vinci, più facile se perdi).

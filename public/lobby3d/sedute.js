@@ -205,10 +205,34 @@ export function buildSeats(kit) {
     for (let k = 0; k < (s.seats || 1); k++) if (!taken.has(k)) return k;
     return 0;
   }
+  // Gioco occupato da altri (scelta del proprietario, 4 dicembre 2026): al flipper una persona sola; al calcio
+  // balilla al massimo due per lato; ai cabinati (e a Pong) finché c'è un posto libero. Dice chi gioca, o null.
+  // (le slot e le macchinette hanno il loro controllo: machineBusy in macchinette.js)
+  function gameBusy(s) {
+    const mine = String(app.me?.()?.id ?? '');
+    const others = (app.peers?.() || []).filter(u => u.clubPose && String(u.id) !== mine);
+    const names = list => (list.length ? list.map(u => u.name || 'un amico').join(' e ') : null);
+    if (s?.pinball) {
+      const station = s.pinball === 'gt' ? 'flipper-gt' : 'flipper';
+      return names(others.filter(u => u.clubPose.station === station).slice(0, 1));
+    }
+    if (s?.balilla) {
+      const side = others.filter(
+        u => u.clubPose.station === 'balilla' && (u.clubPose.slot | 0) >> 1 === s.team
+      );
+      return side.length >= 2 ? names(side) : null;
+    }
+    if (s?.station) {
+      const at = others.filter(u => u.clubPose.station === s.station);
+      return new Set(at.map(u => u.clubPose.slot | 0)).size >= (s.seats || 1) ? names(at) : null;
+    }
+    return null;
+  }
   return {
     aimAtMonitor,
     enterButton,
     freeSeat,
+    gameBusy,
     helpPanel,
     renderHelp,
     seatActions,

@@ -212,8 +212,12 @@ function pot(b, p, ev) {
   b.vx = b.vz = b.ux = b.uz = b.side = 0;
 }
 
+// Durata massima di un colpo, in passi: dopo, le bilie si fermano dove sono. Uguale per server, computer e animazione
+// (main.js); prima l'animazione si fermava dopo 40 secondi veri invece che dopo 30 simulati (analisi 4.12).
+export const MAX_SHOT = 30,
+  SHOT_STEPS = Math.round(MAX_SHOT / H);
 // Simula un intero colpo senza grafica. Ritorna gli eventi.
-export function simulate(T, balls, pins, maxT = 30) {
+export function simulate(T, balls, pins, maxT = MAX_SHOT) {
   const ev = [];
   for (let i = 0, n = Math.round(maxT / H); i < n; i++) {
     step(T, balls, pins, H, ev);

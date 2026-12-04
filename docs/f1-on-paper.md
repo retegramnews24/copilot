@@ -56,8 +56,10 @@ icona. Con `?moves=N` il server manda solo le mosse dalla N in poi e le auto sen
 attacca le mosse nuove a quelle che ha e ricostruisce i percorsi rifacendole. Prima ogni telefono riscaricava tutta la
 gara a ogni scelta (fino a centinaia di MB in una gara lunga a 8).
 
-Da fare se servirà: il server riscrive tutta la gara nel suo archivio a ogni scelta; una gara a 8 molto lunga si
-avvicina al tetto di un valore salvato (2 MB). Si potranno salvare le mosse a blocchi.
+Nell'archivio del server mosse e percorsi delle auto stanno a blocchi da 100 righe (`server/games/f1-archivio.js`,
+analisi 11.8): a ogni scelta si riscrive solo l'ultimo blocco di ogni elenco. In una gara a 8 di 2.000 giri un
+salvataggio scrive in media 37 kB invece di 1,6 MB, e nessun valore si avvicina al tetto di 2 MB. Le gare salvate nel
+modo vecchio si leggono lo stesso e passano ai blocchi al primo salvataggio.
 
 ## Grafica
 

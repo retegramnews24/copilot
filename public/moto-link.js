@@ -1,5 +1,7 @@
 // Moto Trial seen from the app: solo or online races in their iframe. The race WebSocket (authenticated) stays
 // here, never in the iframe; the iframe receives state, poses and safe-area insets by postMessage.
+// Riquadro e Telegram stanno nella base comune (gioco-link.js); qui il collegamento della corsa.
+import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js?v=bb96854e22';
 const $ = id => document.getElementById(id);
@@ -19,27 +21,33 @@ export function createMotoLink({
     motoOpening = false,
     motoRetry = 0,
     motoBeat = 0;
-  const motoOverlay = $('moto-trial-overlay'),
-    motoFrame = $('moto-trial-frame'),
-    motoLaunch = $('play-moto-trial');
-  function sendMotoInsets(insets = safeInsets(tg)) {
-    if (!$('moto-trial-overlay').hidden)
-      $('moto-trial-frame').contentWindow?.postMessage(
-        { type: 'moto-trial:insets', insets },
-        location.origin
-      );
-  }
-  function motoPost(type, payload = {}) {
-    if (!motoOverlay.hidden)
-      motoFrame.contentWindow?.postMessage({ type: 'moto-trial:' + type, ...payload }, location.origin);
-  }
+  const motoLaunch = $('play-moto-trial');
+  const view = createGameFrame({
+    tg,
+    prefix: 'moto-trial',
+    overlay: $('moto-trial-overlay'),
+    frame: $('moto-trial-frame'),
+    enterFullscreen,
+    safeInsets,
+    onLoad: () => sendMotoState(),
+    on: {
+      ready: () => sendMotoState(),
+      exit: () => closeMotoTrial(),
+      pose(data) {
+        if (motoSocket?.readyState !== 1 || motoSocket.bufferedAmount >= 16000) return;
+        const packet = JSON.stringify(data.packet);
+        if (packet?.length <= 420) motoSocket.send(packet);
+      }
+    }
+  });
+  const motoPost = view.post;
   function sendMotoState() {
-    sendMotoInsets();
+    view.insets();
     if (motoRace)
       motoPost('state', { state: motoRace, player: me().player, connected: motoSocket?.readyState === 1 });
   }
   function closeMotoTrial() {
-    if (motoOverlay.hidden) return;
+    if (!view.visible()) return;
     clearTimeout(motoRetry);
     clearInterval(motoBeat);
     if (motoSocket) {
@@ -49,26 +57,14 @@ export function createMotoLink({
     }
     const wasRace = !!motoRace;
     motoRace = null;
-    motoOverlay.hidden = true;
-    motoFrame.src = 'about:blank';
-    tg?.BackButton?.hide();
-    try {
-      tg?.enableVerticalSwipes?.();
-    } catch {}
+    view.hide();
     if (wasRace) {
       sendPresence();
       $('create-moto-trial').focus();
     } else motoLaunch.focus();
   }
-  function showMotoTrial(multiplayer = false) {
-    enterFullscreen();
-    try {
-      tg?.disableVerticalSwipes?.();
-    } catch {}
-    motoOverlay.hidden = false;
-    motoFrame.src = pageUrl('/moto-trial/index.html', multiplayer ? { multiplayer: 1 } : {}); // versione dell'app: page-version.js
-    tg?.BackButton?.show();
-  }
+  const showMotoTrial = (multiplayer = false) =>
+    view.show(pageUrl('/moto-trial/index.html', multiplayer ? { multiplayer: 1 } : {}));
   function connectMotoRace() {
     if (!motoRace || !token()) return;
     const selected = motoRace.room;
@@ -127,7 +123,7 @@ export function createMotoLink({
   }
   async function openMotoRace(selected) {
     const identity = me();
-    if (!identity || motoOpening || !motoOverlay.hidden) return;
+    if (!identity || motoOpening || view.visible()) return;
     motoOpening = true;
     $('create-moto-trial').disabled = true;
     try {
@@ -148,36 +144,15 @@ export function createMotoLink({
     }
   }
   motoLaunch.onclick = () => {
-    if (motoOverlay.hidden && !motoOpening) showMotoTrial();
+    if (!view.visible() && !motoOpening) showMotoTrial();
   };
   $('create-moto-trial').onclick = () => openMotoRace();
-  motoFrame.addEventListener('load', () => {
-    if (!motoOverlay.hidden) {
-      motoFrame.focus();
-      sendMotoState();
-    }
-  });
-  window.addEventListener('message', event => {
-    if (motoOverlay.hidden || event.origin !== location.origin || event.source !== motoFrame.contentWindow)
-      return;
-    const data = event.data;
-    if (data?.type === 'moto-trial:ready') sendMotoState();
-    else if (data?.type === 'moto-trial:exit') closeMotoTrial();
-    else if (
-      data?.type === 'moto-trial:pose' &&
-      motoSocket?.readyState === 1 &&
-      motoSocket.bufferedAmount < 16000
-    ) {
-      const packet = JSON.stringify(data.packet);
-      if (packet?.length <= 420) motoSocket.send(packet);
-    }
-  });
   return {
     open: openMotoRace,
     close: closeMotoTrial,
-    visible: () => !motoOverlay.hidden,
+    visible: view.visible,
     room: () => motoRace?.room,
     opening: () => motoOpening,
-    insets: sendMotoInsets
+    insets: view.insets
   };
 }

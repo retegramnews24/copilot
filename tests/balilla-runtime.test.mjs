@@ -11,7 +11,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { rows } from '../public/lobby3d/balilla-rules.js';
+import { rows, readField } from '../public/lobby3d/balilla-rules.js';
 import { PAUSE, TAKEOVER, SEAT_GRACE } from '../server/club/balilla-hub.js';
 
 const bundle = resolve(process.argv[2] || '.test-bundle/worker.js');
@@ -83,7 +83,9 @@ async function until(p, check, what, ms = 4000) {
   throw Error('Tempo scaduto: ' + what + '\nultimo: ' + JSON.stringify(p.last)?.slice(0, 300));
 }
 const rodsOf = (m, team, attack) =>
-  rows.map((row, i) => [row, m.field.rods[i]]).filter(([row]) => row.team === team && row.attack === attack);
+  rows
+    .map((row, i) => [row, readField(m.field).rods[i]])
+    .filter(([row]) => row.team === team && row.attack === attack);
 const near = (a, b) => Math.abs(a - b) < 0.05;
 
 try {

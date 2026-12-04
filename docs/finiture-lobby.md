@@ -14,6 +14,22 @@ ci si fa, con lo stesso legno sotto; la sala giochi è l'eccezione voluta, con i
 | Sala giochi | blu notte `#141634` (con il murale al tramonto) | una riga di neon azzurro a 1 m | — | neon magenta | quasi nero |
 | Cinema | antracite blu `#1b1e2a` | pannelli in velluto `#6f2033`, 1 m | `#a5535f` | scuro, con lucine di cortesia | scura |
 
+## Sala cinema (scelte del proprietario, nella 1.0.70)
+
+- Sala 2 m più lunga (parete dello schermo a z 20,55), tetto a 5,5 m dello stesso colore delle pareti; ingresso in
+  piano con la Lobby, poi una rampa continua (niente gradini) che scende di 60 cm fino alla prima fila.
+- Tenda d'ingresso che si apre da sola avvicinandosi (la tenda «viva» che si muove come stoffa è stata tolta).
+- 5 file di divanetti doppi, 4 posti a sinistra e 4 a destra della corsia (20 divanetti); schermo 7 × 3,94 m col
+  bordo basso a 1,3 m; tende di velluto ai lati dello schermo, fatte nel codice.
+- Cabina di proiezione sopra l'ingresso (`blender/proiettore.blend`): col film acceso obiettivo e lucina accesi,
+  fascio di luce largo quanto lo schermo che prende colore e luce dal film.
+- La sala è buia perché i suoi materiali sono più scuri (`CINEMA_DIM` 0,18, riflessi bassi, pelle opaca), non perché
+  si abbassa la luce della scena: luce scelta dal proprietario, uguale vista dalla Lobby e da dentro.
+- Applique di Blender (`blender/applique_cinema.blend`), 5 per parete. Locandina nell'atrio: titolo e, dopo 10 secondi
+  di film sullo stesso canale, un fotogramma.
+- Cinema spento: insegna «BINOTTOLAND PLAYGROUND CINEMA» su sipario rosso con cornice déco dorata, ferma
+  (`public/lobby3d/cinema-sign.js`), scelta tra quattro proposte.
+
 ## Dove sta nel codice
 
 - `public/lobby3d/lobby3d.js`, `trimWall`: lungo ogni parete, saltando le porte, zoccoletto (14 cm), parte bassa con un

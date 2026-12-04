@@ -190,7 +190,8 @@ function draw(stamp=performance.now()){
   const dt=Math.max(.001,Math.min(.1,(stamp-lastFrame)/1000));
   lastFrame=stamp;
   const p=player(), available=canShoot(), watched=watchPlayer(p);
-  $('close-game').hidden=online&&!p;
+  // online la sala la chiude chi l'ha creata (a partita finita chiunque giochi), come in F1 e Biliardo
+  $('close-game').hidden=online&&(!p||(state?.host!==me&&state?.phase!=='finished'));
   $('close-game').disabled=busy;
   if(p?.shot&&now>=p.shot.at+p.shot.duration&&lastSound!==p.shot.at){
     lastSound=p.shot.at;

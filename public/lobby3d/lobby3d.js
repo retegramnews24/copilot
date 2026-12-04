@@ -2,8 +2,8 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=5a1eae1000';
-import {buildBalilla} from './balilla.js?v=6dfb0f2731';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=eeae8b77ae';
+import {buildBalilla} from './balilla.js?v=3bbf9900fa';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -14,13 +14,13 @@ import {embedYouTube} from '../cinema/youtube.js?v=c237aa9fc5';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=5022d34425';
-import * as E from '../biliardo/engine.js?v=5d4ddc53d2';
+import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3ca6246c05';
+import * as E from '../biliardo/engine.js?v=15c53ce1a5';
 import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=11501d3893';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';
-import { createCat } from './gatto.js?v=023a5144b4';
+import { createCat } from './gatto.js?v=f34f80fc6d';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -34,7 +34,7 @@ import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fe
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
-import { createSlots } from './slot.js?v=c1697abb30';
+import { createSlots } from './slot.js?v=081d652397';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
@@ -49,24 +49,24 @@ import { createStats } from './misure.js?v=29c1d6ee91';
 import { buildBoard } from './bacheca.js?v=258fb14201';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
 import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
-import { buildBilliardRoom } from './sala-biliardo.js?v=20fb5a4c7a';
+import { buildBilliardRoom } from './sala-biliardo.js?v=adaf7ee1e0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=6e5d92d963';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=584477b675';
+import { buildMachines } from './macchinette.js?v=5750fa8384';
 import { buildWallet } from './portafoglio.js?v=a7ddc1104a';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=72bcbf7447';
-import { buildArcade } from './sala-giochi.js?v=9cd78eeef3';
+import { buildArcade } from './sala-giochi.js?v=948e994d2a';
 import { buildPeers } from './persone.js?v=e5c5532dcd';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=7d473be7ce';
-import { buildSeats } from './sedute.js?v=4fe64fc07d';
-import { buildMovement } from './movimento.js?v=9254897d35';
+import { buildCat } from './gatta-lobby.js?v=47987cac64';
+import { buildSeats } from './sedute.js?v=cd3fc76468';
+import { buildMovement } from './movimento.js?v=f2744ab7fa';
 import { buildControls } from './comandi.js?v=a1726f7bc8';
 
 
@@ -108,7 +108,27 @@ function buildLobby3D(app, life) {
   // l'avanzamento; finito tutto si preparano subito le luci di ogni sala, così aprendo la Lobby non scatta
   const loading = { done: 0, total: 0, idle: false, warm: false };
   THREE.DefaultLoadingManager.onProgress = (_, done, total) => { loading.done = done; loading.total = total; loading.idle = false; };
-  THREE.DefaultLoadingManager.onLoad = () => { loading.idle = true; setTimeout(() => Promise.resolve(prepareLights()).finally(() => { loading.warm = true; }), 0); };
+  THREE.DefaultLoadingManager.onLoad = () => { loading.idle = true; setTimeout(() => Promise.resolve(prepareLights()).finally(() => { loading.warm = true; rememberFiles(); }), 0); };
+  // quanti file sono serviti l'ultima volta: il conto («3 di 66») resta fermo dall'inizio, invece di crescere man
+  // mano che i file partono (prima la barra tornava indietro e poi si fermava)
+  const FILES_KEY = 'binottoland-lobby3d-file';
+  let lastFiles = 0;
+  try { lastFiles = Number(localStorage.getItem(FILES_KEY)) || 0; } catch {}
+  function rememberFiles() {
+    if (THREE.DefaultLoadingManager.contati) return; // solo la prima Lobby della pagina: dopo i conti si sommano
+    THREE.DefaultLoadingManager.contati = true;
+    try { localStorage.setItem(FILES_KEY, String(loading.total)); } catch {}
+  }
+  // i file partiti e non ancora arrivati: lo splash ne scrive uno (si aggancia una volta sola, anche se la
+  // Lobby si ricrea tornando dalla Zona o dal Lunapark)
+  const manager = THREE.DefaultLoadingManager;
+  if (!manager.inCorso) {
+    const inCorso = (manager.inCorso = new Set()), start = manager.itemStart, end = manager.itemEnd;
+    manager.itemStart = url => { inCorso.add(url); start(url); };
+    manager.itemEnd = url => { inCorso.delete(url); end(url); };
+  }
+  // nome del file da mostrare: «balilla.glb» da «lobby3d/models/balilla.glb?v=…» (i pezzi interni dei modelli no)
+  const fileName = url => (/^(blob|data):/.test(url) ? '' : decodeURIComponent(url.split(/[?#]/)[0].split('/').pop() || ''));
   const dot = document.createElement('div');
   dot.style.cssText = 'position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:rgba(255,255,255,.4);box-shadow:0 0 1px rgba(0,0,0,.5);pointer-events:none;z-index:3';
   dot.hidden = touch; host.append(dot);
@@ -388,6 +408,8 @@ function buildLobby3D(app, life) {
     if(sedute.seating||playing())return;
     saveActivityView();
     if (s.board) { s.act(); return; }
+    // gioco occupato da altri (flipper, balilla, cabinati, Pong): non si entra e non si paga (sedute.js, gameBusy)
+    {const busy=!(s.pong&&sedute.monitor)&&sedute.gameBusy(s);if(busy){notice('Sta giocando '+busy,'info');return}}
     // giochi a gettone: 1 gettone per sedersi al balilla, per una partita al flipper, per accendere Pong
     if(s.balilla){resetMovement();// il gettone lo scala il server, solo a chi apre la partita (docs/balilla.md)
 tableFootball.open(s.team,s.pair);return}
@@ -670,17 +692,34 @@ tableFootball.open(s.team,s.pair);return}
   // luci per stanza (luci.js)
   const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
-  // per lo splash: quanto è caricato, da 0 a 1. Modelli e texture, poi le luci di tutte le sale preparate, poi il
-  // film del cinema se ce n'è uno in proiezione (la radio no: il browser la fa suonare solo dopo il primo tocco)
+  // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
+  // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
+  // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce
+  // (lo splash ci si avvicina piano mentre aspetta, senza mai superarlo)
   function loadingState() {
     // il film non si prepara più durante lo splash: parte quando entri in sala cinema
-    const models = loading.total ? loading.done / loading.total : 0;
+    const pending = manager.inCorso?.size || 0;
+    const total = Math.max(loading.total, loading.done + pending, lastFiles);
+    const models = loading.idle ? 1 : total ? Math.min(1, loading.done / total) : 0;
+    const modelsNext = loading.idle ? 1 : total ? Math.min(1, (loading.done + Math.max(1, pending)) / total) : 0.1;
     const lights = loading.warm || (loading.idle && !renderer.compileAsync);
     // filmReady, non «film»: «film» è l'oggetto di film.js (un nome uguale qui lo nascondeva e lo splash si
     // fermava al 99% con un film in proiezione; tests/nomi-oscurati.test.mjs)
     const filmReady = !previewKey || film.projectionReady === previewKey;
-    const progress = Math.min(models, 1) * 0.8 + (lights ? 0.12 : 0) + (filmReady ? 0.08 : 0);
-    return { progress, ready: loading.idle && lights && filmReady };
+    const progress = 0.1 + models * 0.7 + (lights ? 0.12 : 0) + (filmReady ? 0.08 : 0);
+    // cosa si sta caricando adesso, nello stesso ordine dei pezzi qui sopra
+    // next = quanto è caricato più il peso del passo in corso (il film, se pronto, è già contato in progress)
+    let step = '', next = 1;
+    if (!loading.idle) {
+      // il primo partito tra quelli non arrivati: gli ultimi partiti spesso aspettano ancora in coda
+      const name = [...(manager.inCorso || [])].map(fileName).find(Boolean);
+      step = 'Modelli e immagini 3D' + (total ? ': ' + loading.done + ' di ' + total : '') + (name ? ' · ' + name : '');
+      next = progress + (modelsNext - models) * 0.7;
+    } else if (!lights) {
+      step = 'Preparo le luci delle sale';
+      next = progress + 0.12;
+    } else if (!filmReady) step = 'Preparo il film del cinema';
+    return { progress, next, ready: loading.idle && lights && filmReady, step };
   }
   // Impronta della Lobby (docs/pulizia-codice.md, tappa 14.5): quanti oggetti, luci e triangoli, i punti dove si
   // preme un tasto, gli urti, i muri e la posa in sei punti fissi. Dividendo lobby3d.js deve restare identica.
@@ -711,7 +750,7 @@ tableFootball.open(s.team,s.pair);return}
     heading = prima.heading;
     return { oggetti, mesh, luci, triangoli, muri: wallMeshes.length, punti, urti, pose };
   }
-  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }

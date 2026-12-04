@@ -6,20 +6,20 @@
 // race never stops. The clients replay the move list, so every phone shows the same race.
 import * as R from '../../public/gara/rules.js';
 import { distField, AiDriver } from '../../public/gara/ai.js';
-import { internalHeaders, failure, userOf, lobbyHub, json, chargeGame } from '../core/worker-shared.js';
+import { json } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
-import { INSERT_COIN } from '../../public/coin-games.js';
+import { StanzaATurni, AWAY } from './stanza-a-turni.js';
+import { loadRace, storeRace } from './f1-archivio.js';
 
 export const F1_MAX = 8;
-const WAIT = 1800000, // a race nobody joins closes after 30 minutes
-  KEEP = 300000, // a finished race stays 5 minutes
-  TURN = 60000, // time for one move (or placing the car), then the autopilot plays it
+const TURN = 60000, // time for one move (or placing the car), then the autopilot plays it
   MAX_MOVES = 3000,
   MAX_POINTS = 12000;
-// Chi non chiede lo stato da AWAY (o ha abbandonato) è assente: per lui guida subito il pilota automatico,
-// lasciando GAP ai telefoni per animare il giro prima, invece di far aspettare un minuto a ogni giro.
-export const AWAY = 20000,
-  GAP = 3000;
+// Chi non chiede lo stato da AWAY (stanza-a-turni.js, 20 secondi) o ha abbandonato è assente: per lui guida subito
+// il pilota automatico, lasciando GAP ai telefoni per animare il giro prima, invece di far aspettare un minuto a ogni
+// giro.
+export { AWAY };
+export const GAP = 3000;
 const TIMES = ['day', 'sunset', 'night'];
 
 const num = v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e5;
@@ -376,17 +376,30 @@ export function advanceRace(m, now, track, away = () => false) {
   return changed;
 }
 
-export class F1Room {
+// La stanza sulla base comune (stanza-a-turni.js): qui la pista (salvata a parte, letta una volta), le azioni e il
+// riassunto per la Lobby
+export class F1Room extends StanzaATurni {
   constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
+    super(ctx, env, {
+      key: 'f1',
+      game: 'f1',
+      coin: 'f1-on-paper',
+      label: 'F1',
+      closed: 'Gara chiusa.',
+      closeFailed: 'Impossibile chiudere la gara. Riprova.',
+      membersOnly: 'Solo i piloti possono chiudere la gara.',
+      ownerOnly: [
+        'La chiude chi l’ha creata: tu puoi uscire.',
+        'La gara è in corso: la chiude solo chi l’ha creata.'
+      ]
+    });
     this.track = null;
-    // when each driver last asked for the state (in memory: after a restart everybody counts from now)
-    this.seen = new Map();
-    this.boot = Date.now();
+    this.known = {};
   }
+  // assente: non chiede lo stato da AWAY, o ha abbandonato
   away(m, now) {
-    return id => !!m.gone?.includes(id) || now - (this.seen.get(id) ?? this.boot) >= AWAY;
+    const absence = this.absence(m, now);
+    return id => absence(id) >= AWAY;
   }
   summary(m) {
     const { room, number, game, phase, created, revision, laps } = m;
@@ -410,147 +423,59 @@ export class F1Room {
       expires: null
     };
   }
-  // with the internal key: the Lobby takes results only from another object of the server (worker-shared.js)
-  async lobby(path, body) {
-    return lobbyHub(this.env).fetch('https://internal/lobby/' + path, {
-      method: 'POST',
-      headers: await internalHeaders(this.env),
-      body: JSON.stringify(body)
-    });
-  }
-  async loadTrack() {
+  async prepare() {
     if (!this.track) this.track = await this.ctx.storage.get('f1-track');
-    return this.track;
   }
-  async save(m) {
-    await this.ctx.storage.put('f1', m);
-    const next =
-      m.phase === 'waiting' ? m.created + WAIT : m.phase === 'finished' ? m.finished + KEEP : m.turnAt;
-    await this.ctx.storage.setAlarm(next);
+  // mosse e percorsi a blocchi (f1-archivio.js): this.known dice quante righe sono già nell'archivio
+  async load() {
+    const { m, known } = await loadRace(this.ctx.storage);
+    this.known = known;
+    return m;
   }
-  async update(m) {
-    if (m.phase === 'finished' && m.winners.length) {
-      const saved = await this.lobby('result', {
-        key: m.room + ':f1',
-        game: 'f1',
-        mode: 'people',
-        winners: m.winners
-      });
-      if (!saved.ok) console.error('F1: result not recorded by the Lobby', m.room, saved.status);
-    }
-    await this.lobby('update', this.summary(m));
+  async store(m) {
+    this.known = await storeRace(this.ctx.storage, m, this.known);
   }
-  async remove(m) {
-    const removed = await this.lobby('remove', { room: m.room });
-    if (!removed.ok) throw Error('Impossibile chiudere la gara. Riprova.');
-    await this.ctx.storage.deleteAll();
+  async clear() {
+    await super.clear();
     this.track = null;
+    this.known = {};
   }
-  fetch(req) {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const user = userOf(req);
-      if (!user?.player) return json({ error: MSG.login }, 401);
-      const now = Date.now(),
-        url = new URL(req.url),
-        action = url.pathname.split('/').at(-1);
-      let m = await this.ctx.storage.get('f1');
-      try {
-        if (action === 'init' && !m && req.method === 'POST') {
-          const body = await req.json(),
-            track = makeTrack(body.track);
-          m = makeRace(body.room, body.number, user, now, body, track);
-          await this.ctx.storage.put('f1-track', track);
-          this.track = track;
-          await this.save(m);
-          return json({ state: publicRace(m), summary: this.summary(m), now });
-        }
-        if (!m) return json({ error: 'Gara chiusa.' }, 404);
-        const track = await this.loadTrack();
-        if (m.players.some(p => p.id === user.player)) this.seen.set(user.player, now);
-        const away = this.away(m, now);
-        if (advanceRace(m, now, track, away)) {
-          await this.save(m);
-          await this.update(m);
-        }
-        if (action === 'track' && req.method === 'GET') return json({ track });
-        if (action === 'state' && req.method === 'GET')
-          return json(
-            url.searchParams.get('after') === String(m.revision)
-              ? { now }
-              : { state: stateFor(m, url.searchParams.get('moves')), now }
-          );
-        if (req.method !== 'POST') return json({ error: MSG.unknownAction }, 405);
-        const raw = await req.text();
-        if (raw.length > 512) return json({ error: MSG.tooBig }, 413);
-        const body = raw ? JSON.parse(raw) : {};
-        if (action === 'close') {
-          if (!m.players.some(p => p.id === user.player))
-            return json({ error: 'Solo i piloti possono chiudere la gara.' }, 403);
-          // in attesa e in gara la chiude chi l'ha creata; se lui non c'è più, anche gli altri piloti
-          if (m.phase !== 'finished' && user.player !== m.owner && !away(m.owner))
-            return json(
-              {
-                error:
-                  m.phase === 'waiting'
-                    ? 'La chiude chi l’ha creata: tu puoi uscire.'
-                    : 'La gara è in corso: la chiude solo chi l’ha creata.'
-              },
-              403
-            );
-          await this.remove(m);
-          return json({ ok: true });
-        }
-        let changed = true;
-        if (action === 'join') {
-          // il gettone lo scala il server quando entri in gara (analisi Fable, area 12, M4): prima si paga, poi si entra
-          // (si paga solo se si entra davvero: gara in attesa, posto libero)
-          const fresh =
-            !m.players.some(p => p.id === user.player) &&
-            m.phase === 'waiting' &&
-            m.players.length + botCount(m) < m.capacity;
-          if (fresh && !(await chargeGame(this.env, user.player, 'f1-on-paper')))
-            return json({ error: INSERT_COIN, coin: true }, 402);
-          try {
-            changed = joinRace(m, user);
-          } catch (error) {
-            if (fresh) await chargeGame(this.env, user.player, 'f1-on-paper', true);
-            throw error;
-          }
-          // all the seats taken: the race starts by itself
-          if (changed && m.players.length + botCount(m) >= m.capacity) startRace(m, m.owner, now, track);
-        } else if (action === 'bots') changed = setBots(m, user.player, body.bots);
-        else if (action === 'leave') changed = leaveRace(m, user.player);
-        else if (action === 'start') startRace(m, user.player, now, track);
-        else if (action === 'play') playRace(m, user.player, body, now, track);
-        else if (action === 'abandon') changed = abandonRace(m, user.player);
-        else return json({ error: MSG.unknownAction }, 404);
-        if (changed) {
-          await this.save(m);
-          await this.update(m);
-        }
-        return json({ state: stateFor(m, url.searchParams.get('moves')), now });
-      } catch (error) {
-        return failure(error, 409, 'f1');
-      }
-    });
+  async create(body, user, now) {
+    const track = makeTrack(body.track),
+      m = makeRace(body.room, body.number, user, now, body, track);
+    await this.ctx.storage.put('f1-track', track);
+    this.track = track;
+    return m;
   }
-  alarm() {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const m = await this.ctx.storage.get('f1');
-      if (!m) return;
-      const now = Date.now();
-      if (
-        (m.phase === 'waiting' && now >= m.created + WAIT) ||
-        (m.phase === 'finished' && now >= m.finished + KEEP)
-      ) {
-        await this.remove(m);
-        return;
-      }
-      const track = await this.loadTrack();
-      if (advanceRace(m, now, track, this.away(m, now))) {
-        await this.save(m);
-        await this.update(m);
-      } else await this.save(m);
-    });
+  // i telefoni con ?moves=N ricevono solo le mosse nuove (stateFor)
+  view(m, url) {
+    return stateFor(m, url ? url.searchParams.get('moves') : null);
+  }
+  read(action) {
+    return action === 'track' ? json({ track: this.track }) : null;
+  }
+  advance(m, now) {
+    return advanceRace(m, now, this.track, this.away(m, now));
+  }
+  async act(action, m, user, body, now) {
+    const track = this.track;
+    if (action === 'join') {
+      // si paga solo se si entra davvero: gara in attesa, posto libero
+      const fresh =
+        !m.players.some(p => p.id === user.player) &&
+        m.phase === 'waiting' &&
+        m.players.length + botCount(m) < m.capacity;
+      const changed = await this.payToJoin(user.player, fresh, () => joinRace(m, user));
+      // all the seats taken: the race starts by itself
+      if (changed === true && m.players.length + botCount(m) >= m.capacity) startRace(m, m.owner, now, track);
+      return changed;
+    }
+    if (action === 'bots') return setBots(m, user.player, body.bots);
+    if (action === 'leave') return leaveRace(m, user.player);
+    if (action === 'abandon') return abandonRace(m, user.player);
+    if (action === 'start') startRace(m, user.player, now, track);
+    else if (action === 'play') playRace(m, user.player, body, now, track);
+    else return null;
+    return true;
   }
 }

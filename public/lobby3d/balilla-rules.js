@@ -37,10 +37,45 @@ export function tuneField(field, values) {
   field.ball.vz *= ratio;
   field.tuning = tuning;
 }
-export const CORNER_RUN = 0.12;
-export const CORNER_RISE = 0.016;
+// Rialzi ai lati delle porte (analisi 4.4, scelta del proprietario): come sul tavolo vero, ai lati di ogni porta il
+// campo sale verso il fondo e verso la sponda, così una palla che si ferma lì torna verso la difesa o davanti al
+// portiere. Prima c'era solo un piccolo rialzo nell'angolo: ai lati delle porte restava una zona di circa 15 × 21 cm
+// dove non arrivava nessuno e la palla si rimetteva dal foro.
+// Ogni rialzo copre dal fondo fino a SIDE_RUN (fin dove arriva la difesa) e da SIDE_FROM (fin dove arriva il portiere)
+// alla sponda. È fatto di due piani che si incontrano sulla diagonale e salgono fino a SIDE_RISE nell'angolo: verso la
+// porta il piano scende verso il portiere, verso il centro scende verso la difesa. La pendenza non è mai zero, quindi
+// la palla non si ferma sul rialzo. I vertici dei due piani: cornerPlanes (per il disegno in balilla.js).
+export const SIDE_RUN = 0.16; // la difesa arriva fino a 44,7 cm dal centro, il portiere da 45,3: il rialzo parte da 44
+export const SIDE_FROM = GOAL + 0.03;
+export const SIDE_RISE = 0.025;
+// 0..1 verso il fondo (along) e verso la sponda (across); null fuori dal rialzo
+function sideParts(x, z) {
+  const along = (Math.abs(x) - (L - SIDE_RUN)) / SIDE_RUN,
+    across = (Math.abs(z) - SIDE_FROM) / (W - SIDE_FROM);
+  return along > 0 && across > 0 ? [Math.min(1, along), Math.min(1, across)] : null;
+}
 export function cornerHeight(x, z) {
-  return CORNER_RISE * Math.max(0, 1 - (L - Math.abs(x) + W - Math.abs(z)) / CORNER_RUN);
+  const p = sideParts(x, z);
+  return p ? SIDE_RISE * Math.min(p[0], p[1]) : 0;
+}
+// pendenza del rialzo in x e in z (verso la salita)
+function cornerSlope(x, z) {
+  const p = sideParts(x, z);
+  if (!p) return [0, 0];
+  return p[0] <= p[1]
+    ? [(Math.sign(x) * SIDE_RISE) / SIDE_RUN, 0]
+    : [0, (Math.sign(z) * SIDE_RISE) / (W - SIDE_FROM)];
+}
+// i due triangoli di un rialzo (sx, sz: lato del campo, ±1), come [x, y, z] ×3
+export function cornerPlanes(sx, sz) {
+  const x0 = sx * (L - SIDE_RUN),
+    x1 = sx * L,
+    z0 = sz * SIDE_FROM,
+    z1 = sz * W;
+  return [
+    [x0, 0, z0, x0, 0, z1, x1, SIDE_RISE, z1],
+    [x0, 0, z0, x1, SIDE_RISE, z1, x1, 0, z0]
+  ];
 }
 const STEP = 1 / 600;
 export const HOLD_MAX = 10; // secondi di possesso con la palla quasi ferma (regola ITSF)
@@ -137,7 +172,7 @@ export function control(f, team, attack, slide, angle) {
 }
 // Una figura può arrivare alla palla?
 // team: solo le aste di quella squadra (da soli al tavolo le aste dell'altra squadra stanno ferme e non contano)
-function reachable(f, team = null) {
+export function reachable(f, team = null) {
   const b = f.ball;
   return rows.some(row => {
     if (team !== null && row.team !== team) return false;
@@ -279,10 +314,11 @@ function kickFigures(f) {
 
 function moveBall(f, dt) {
   const b = f.ball;
-  if (cornerHeight(b.x, b.z) > 0) {
-    const downhill = ((5 / 7) * 9.81 * CORNER_RISE) / CORNER_RUN;
-    b.vx -= Math.sign(b.x) * downhill * dt;
-    b.vz -= Math.sign(b.z) * downhill * dt;
+  // sui rialzi la palla rotola in discesa (5/7 di g per una sfera piena che rotola)
+  const [sx, sz] = cornerSlope(b.x, b.z);
+  if (sx || sz) {
+    b.vx -= (5 / 7) * 9.81 * sx * dt;
+    b.vz -= (5 / 7) * 9.81 * sz * dt;
   }
   b.x += b.vx * dt;
   b.z += b.vz * dt;
@@ -398,6 +434,26 @@ function startThrow(f, team) {
   f.holdTeam = -1;
   holdInHole(f);
 }
+// Palla e aste nel messaggio del server (docs/partite-dal-vivo.md): numeri interi in fila invece di oggetti con i
+// nomi, per avere messaggi più corti (30 al secondo a ogni telefono in sala giochi). Palla [x, z, vx, vz] in mm e
+// mm/s, aste [spostamento, angolo, spostamento, angolo…] in mm e millesimi di radiante.
+export function packBallRods(f) {
+  const mm = v => Math.round(v * 1000);
+  return {
+    ball: [mm(f.ball.x), mm(f.ball.z), mm(f.ball.vx), mm(f.ball.vz)],
+    rods: f.rods.flatMap(r => [mm(r.shift), mm(r.angle)])
+  };
+}
+// il contrario, sul telefono: il campo del messaggio con palla e aste come oggetti (x, z, vx, vz; shift, angle)
+export function readField(f) {
+  if (!f || !Array.isArray(f.ball)) return f;
+  const [x, z, vx, vz] = f.ball.map(v => v / 1000),
+    rods = [];
+  for (let i = 0; i + 1 < f.rods.length; i += 2)
+    rods.push({ shift: f.rods[i] / 1000, angle: f.rods[i + 1] / 1000 });
+  return { ...f, ball: { x, z, vx, vz }, rods };
+}
+
 // Cambio campo (2 contro 2): le squadre si scambiano i lati, punteggi e turno seguono le persone.
 export function swapSides(f) {
   f.games.reverse();

@@ -16,9 +16,12 @@ import {
   rodTurnStep,
   rodStep,
   cornerHeight,
-  CORNER_RUN,
-  CORNER_RISE
-} from './balilla-rules.js?v=704daa16f5';
+  cornerPlanes,
+  readField
+} from './balilla-rules.js?v=ac648ae934';
+// chi guarda (non seduto) vede il tavolo VIEW_DELAY ms indietro, con palla e aste mosse tra due messaggi già
+// arrivati: niente salti quando la rete arriva a scatti (docs/partite-dal-vivo.md)
+const VIEW_DELAY = 80;
 
 const TX = -13; // posizione del tavolo nella sala giochi
 const TOP = 0.733; // piano del campo
@@ -111,31 +114,24 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     for (const z of [-1, 1]) box(0.16, 0.001, 0.003, white, sign * (L - 0.1), TOP + 0.009, z * (GOAL + 0.11));
     box(0.003, 0.001, 2 * (GOAL + 0.11), white, sign * (L - 0.18), TOP + 0.009, 0);
     fallbackLines.push(...table.children.slice(lineStart));
-    // rialzi negli angoli: la palla non resta ferma nell'angolo
-    for (const z of [-1, 1]) {
-      const geometry = new THREE.BufferGeometry();
-      const vertices = [
-        sign * L,
-        CORNER_RISE,
-        z * W,
-        sign * (L - CORNER_RUN),
-        0,
-        z * W,
-        sign * L,
-        0,
-        z * (W - CORNER_RUN)
-      ];
-      if (sign * z > 0) vertices.push(...vertices.splice(3, 3));
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-      geometry.computeVertexNormals();
-      mesh(geometry, pitch, 0, TOP + 0.008, 0);
-    }
   }
   const middleStart = table.children.length;
   box(0.003, 0.001, 2 * W - 0.1, white, 0, TOP + 0.009, 0);
   mesh(new THREE.RingGeometry(0.076, 0.079, 48), white, 0, TOP + 0.009, 0).rotation.x = -Math.PI / 2;
   fallbackLines.push(...table.children.slice(middleStart));
   const cabinetParts = table.children.slice(cabinetStart);
+  // rialzi ai lati delle porte (balilla-rules.js, cornerPlanes, analisi 4.4): due piani per lato, girati verso l'alto.
+  // Restano anche col tavolo fatto in Blender: coprono i suoi rialzi d'angolo vecchi, più bassi in ogni punto.
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1])
+      for (const v of cornerPlanes(sx, sz)) {
+        const up = (v[5] - v[2]) * (v[6] - v[0]) - (v[3] - v[0]) * (v[8] - v[2]);
+        if (up < 0) v.push(...v.splice(3, 3));
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+        geometry.computeVertexNormals();
+        mesh(geometry, pitch, 0, TOP + 0.0085, 0);
+      }
   // tavolo da bar fatto in Blender: mobile nero con gambe squadrate e piedini, sponde blu, campo verde
   // con le righe, rialzi negli angoli, bulloni in ottone, targhette Binottoland e Calcio balilla, uscita della palla
   new GLTFLoader().load(new URL('models/tavolo-balilla.glb', import.meta.url).href, gltf => {
@@ -479,11 +475,16 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     else if (f.phase === 'throw') line = side + ' · pallina nel buco: ' + out;
     else line = side + ' · ' + (pair ? 'attacco' : 'difesa') + (mate() ? '' : touchUI ? '' : ' (Q cambia)');
     if (!touchUI && seated() && !mouseLocked()) line += ' · clicca sul campo per giocare col mouse';
-    statusBar.textContent = score + '\n' + line + (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo');
+    statusBar.textContent =
+      score +
+      '\n' +
+      line +
+      (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo');
   }
   function serve() {
     if (!seated()) return;
-    if (net.field.finished) post('again'); // un'altra partita: un altro gettone, di chi la chiede
+    if (net.field.finished)
+      post('again'); // un'altra partita: un altro gettone, di chi la chiede
     else if (alone() || net.field.phase === 'throw') post('ready', { pair });
   }
   function close() {
@@ -630,14 +631,51 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     if (e.code === 'KeyE') close();
     else if (e.code === 'Escape') {
       if (!mouseLocked() && performance.now() - unlockedAt > 400) close();
-    }
-    else if (e.code === 'KeyQ' && seated()) selectPair(1 - pair);
+    } else if (e.code === 'KeyQ' && seated()) selectPair(1 - pair);
     else if (e.code === 'Digit1' || e.code === 'Digit2') selectPair(Number(e.code.slice(-1)) - 1);
     else if (e.key === '+' || e.key === '-') {
       sensitivity.step(e.key === '+' ? 0.1 : -0.1);
     } else if (e.code === 'Space') serve();
     else return false;
     return true;
+  }
+  // messaggi arrivati per chi guarda: { t (ora del server), ball, rods }; clockOff = differenza più piccola vista
+  // tra la nostra ora e quella del server (il messaggio arrivato più in fretta), che può salire piano
+  const hist = [];
+  let clockOff = null;
+  function remember(data) {
+    if (!Number.isFinite(data.t)) return;
+    const now = performance.now(),
+      last = hist[hist.length - 1];
+    if (last && data.t <= last.t) return;
+    clockOff = clockOff == null ? now - data.t : Math.min(now - data.t, clockOff + 1);
+    hist.push({ t: data.t, ball: data.field.ball, rods: data.field.rods, play: data.field.phase === 'play' });
+    if (hist.length > 40) hist.shift();
+  }
+  function replay() {
+    if (!hist.length || clockOff == null) return null;
+    const at = performance.now() - clockOff - VIEW_DELAY;
+    let i = hist.length - 1;
+    while (i > 0 && hist[i].t > at) i--;
+    if (i > 3) {
+      hist.splice(0, i - 2);
+      i = 2;
+    }
+    const a = hist[i],
+      b = hist[i + 1];
+    if (!b || at <= a.t) return { x: a.ball.x, z: a.ball.z, rods: a.rods };
+    const u = Math.min(1, (at - a.t) / (b.t - a.t)),
+      mix = (p, q) => p + (q - p) * u;
+    // palla rimessa dal foro o dopo un gol: salta, non scivola sul campo
+    const jump = !a.play || !b.play || Math.hypot(b.ball.x - a.ball.x, b.ball.z - a.ball.z) > 0.25;
+    return {
+      x: jump ? a.ball.x : mix(a.ball.x, b.ball.x),
+      z: jump ? a.ball.z : mix(a.ball.z, b.ball.z),
+      rods: a.rods.map((r, j) => ({
+        shift: mix(r.shift, b.rods[j]?.shift ?? r.shift),
+        angle: mix(r.angle, b.rods[j]?.angle ?? r.angle)
+      }))
+    };
   }
   function draw(f, dt) {
     const smooth = 1 - Math.exp(-dt * 30);
@@ -652,7 +690,12 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     ball.visible = true;
     let bx = f.ball.x,
       bz = f.ball.z;
-    if (netBall) {
+    // chi guarda: tra due messaggi arrivati; chi gioca: subito (la palla prosegue con la sua velocità)
+    const view = seated() ? null : replay();
+    if (view) {
+      bx = view.x;
+      bz = view.z;
+    } else if (netBall) {
       // online: tra un aggiornamento e l'altro la palla continua con la sua velocità
       const e = Math.min(0.033, (performance.now() - netBall.t) / 1000);
       if (f.phase === 'play') {
@@ -660,7 +703,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
         bz = Math.max(-W + 0.017, Math.min(W - 0.017, netBall.z + netBall.vz * e));
       }
     }
-    const k = 1 - Math.exp(-dt * 40);
+    const k = view ? 1 : 1 - Math.exp(-dt * 40);
     ball.position.x += (bx - ball.position.x) * k;
     ball.position.z += (bz - ball.position.z) * k;
     ball.position.y = TOP + 0.007 + R + (Math.abs(bz) <= W ? cornerHeight(bx, bz) : 0);
@@ -671,6 +714,11 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
         const slide = f.tuning?.slide ?? TUNING_LIMITS.slide.initial;
         s.position.z = rodStep(s.position.z, target.slide * row.travel, slide * dt);
         s.rotation.z = rodTurnStep(s.rotation.z, target.angle, dt, f.tuning?.spin);
+        return;
+      }
+      if (view) {
+        s.position.z = view.rods[i].shift;
+        s.rotation.z = view.rods[i].angle;
         return;
       }
       const kk = smooth;
@@ -773,6 +821,8 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
         return;
       }
       if (!data.field) return;
+      data = { ...data, field: readField(data.field) }; // palla e aste arrivano in numeri interi (balilla-hub.js)
+      remember(data);
       const wasSeated = seated(),
         old = net?.field;
       if (old && data.field.hit > old.hit) playSound?.(data.field.sound, data.field.power);

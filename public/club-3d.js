@@ -18,8 +18,7 @@ export function createClub3D(kit) {
   let back = 0,
     idle = 0,
     fromGame = false,
-    gameSeen = false,
-    importProgress = 0;
+    gameSeen = false;
   const want3D = () => {
     if (failed) return false;
     try {
@@ -43,7 +42,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=da05b652cc');
+        const m = await import('./lobby3d/lobby3d.js?v=0ad9cdfd5c');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;
@@ -72,18 +71,19 @@ export function createClub3D(kit) {
   // pronta = caricata e già aperta (sotto lo splash): così finito lo splash si è subito dentro, senza altre attese
   window.binottolandLobbyLoading = () => {
     if (!want3D() || kit.accessFailed()) return null;
-    const s = kit.lobby3d?.loading?.() ?? { progress: importProgress, ready: false };
+    // step: cosa si sta caricando adesso (lo splash lo scrive sotto la barra)
+    // senza Lobby ancora: il primo 10% lo riempie lo splash contando i file del codice arrivati
+    const s = kit.lobby3d?.loading?.() ?? {
+      progress: 0,
+      next: 0.1,
+      ready: false,
+      step: 'Codice della Lobby 3D'
+    };
     if (s.ready && !kit.lobby3d.active && pageFree()) openLobby3D().catch(() => {});
-    return { progress: s.progress, ready: s.ready && !!kit.lobby3d?.active };
+    const ready = s.ready && !!kit.lobby3d?.active;
+    return { progress: s.progress, next: s.next, ready, step: s.step || (ready ? '' : 'Apro la Lobby') };
   };
-  if (want3D()) {
-    const t0 = Date.now(),
-      tick = setInterval(() => {
-        importProgress = Math.min(0.12, (Date.now() - t0) / 25000);
-        if (kit.lobby3d) clearInterval(tick);
-      }, 200);
-    makeLobby3D().catch(() => {});
-  }
+  if (want3D()) makeLobby3D().catch(() => {});
   // avvio scuro (classe boot): finisce quando la 3D è aperta, scegliendo il 2D, o al massimo dopo 26 secondi
   setTimeout(() => document.documentElement.classList.remove('boot'), 26000);
   $('lobby3d-open').onclick = () => {
