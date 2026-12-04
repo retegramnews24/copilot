@@ -33,8 +33,9 @@ const PAGES = [
   ['/blackboard/index.html'],
   // l'app vera con Telegram e server finti (anteprima/_prova-app.html): accesso fatto e nessun errore
   ['/_prova-app.html', 'document.getElementById("name")?.textContent === "Prova"'],
-  // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json)
-  ['/_prova-lobby.html', 'window.improntaEsito === "uguale"', 90000]
+  // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
+  // pagina riprova fino a 140 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
+  ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 150000]
 ];
 
 function startServer() {
@@ -67,7 +68,8 @@ const failed = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addInitScript(() => localStorage.setItem('binottoland-sound', 'off'));
-  for (const [path, ready, wait = 30000] of PAGES) {
+  // 60 secondi per pagina: la macchina di GitHub, senza scheda video, è molto più lenta di un computer di casa
+  for (const [path, ready, wait = 60000] of PAGES) {
     const t0 = Date.now();
     const page = await context.newPage();
     const problems = [];
@@ -79,8 +81,12 @@ try {
         problems.push('file mancante (' + response.status() + '): ' + url.pathname);
     });
     try {
-      await page.goto(base + path, { waitUntil: 'load', timeout: 30000 });
+      await page.goto(base + path, { waitUntil: 'load', timeout: 60000 });
       if (ready) await page.waitForFunction(ready, null, { timeout: wait, polling: 250 });
+      // Lobby 3D: l'impronta diversa si scrive per intero, così si vede cosa cambia anche dal registro di GitHub
+      const impronta = await page.evaluate(() => window.improntaEsito);
+      if (impronta !== undefined && impronta !== 'uguale')
+        problems.push('impronta della Lobby 3D diversa: ' + JSON.stringify(impronta).slice(0, 800));
       else await page.waitForLoadState('networkidle', { timeout: wait }).catch(() => {});
       await page.waitForTimeout(1500); // ancora un attimo per gli errori arrivati subito dopo l'avvio
     } catch (error) {
