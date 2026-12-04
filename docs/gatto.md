@@ -164,3 +164,20 @@ volta), poi le righe della porta del cinema rimisurate con il personaggio sulla 
   3 dicembre: tutto a posto secondo il proprietario.
 - Ascoltare fusa e miagolio (sintetizzati: forse da rifare).
 - Sul telefono: la mappa e le strade sono leggere (strada in pochi millesimi di secondo), ma da guardare.
+
+## Il vecchio Birzebugia realistico (fermo, solo in Blender)
+
+Prima della gatta a blocchi c'era un Birzebugia realistico, mai entrato nell'app: `blender/birzebugia.blend` e
+`blender/textures/birzebugia_dettaglio_pelo.png`. **Solo copia locale, mai su GitHub** (scelta del proprietario, 3
+dicembre), esclusi con `.git/info/exclude`, che vale solo in quella cartella.
+
+- Base: il modello «Cat named Maggie» di chambersu1996 (Sketchfab, licenza CC Attribution: **va citato l'autore**),
+  con scheletro, pelo a 10 strati e la posa «seduto che si lecca». Le sue texture si leggono ancora da
+  `Downloads\cat-named-maggie`: prima di un commit decidere se metterle dentro il .blend (circa 40 MB, repo pubblico).
+- Fatto: manto tigrato procedurale (gruppo `Manto_Birzebugia`), occhi, scheletro ricollegato, azioni
+  `Birzebugia_camminata`, `Birzebugia_si_lecca`, `Birzebugia_seduto`, la foto 4 del proprietario proiettata sul muso
+  (camera `Camera_foto4`). La vista «Rendered» è pesante: lavorare in Solid. Strumenti di posa nel testo `posa_tools`.
+- **Fermo dal 1 dicembre (scelta del proprietario):** la forma della testa non somiglia alle foto. Strade rimaste:
+  scultura a mano sopra la foto, oppure un modello generato dalla foto 4 con Hunyuan3D-2 o TRELLIS su Hugging Face
+  (gratis). Tripo scartato (per scaricare chiede l'abbonamento). Lezione: le pose fatte a mano via codice vengono
+  male; si parte da pose scolpite o da animazioni fatte da un animatore.
