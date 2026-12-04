@@ -9,8 +9,13 @@ Aggiornato il 4 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.89**, uguali (`branch-diff`: nessuna differenza). App vera alla 1.0.89 (`/api/health`),
-  controlli a mano di `docs/controlli-prima-del-rilascio.md` fatti dal proprietario: tutto a posto.
+- `main` e `staging`: **1.0.90**, uguali (`branch-diff`: nessuna differenza). Rilascio del 4 dicembre chiesto dal
+  proprietario: l'albero intero di staging su `main`, tutti i 9 passi delle prove. **Le prove in due elencate qui
+  sotto («In corso») non erano ancora fatte**: ora si fanno sull'app vera; i controlli a mano di
+  `docs/controlli-prima-del-rilascio.md` restano da fare.
+- 1.0.90: partite degli altri dal vivo in sala giochi e giochi occupati (`docs/partite-dal-vivo.md`), Birzebugia che
+  segue subito chi entra, splash con i passi del caricamento, base comune dei collegamenti e delle stanze dei giochi,
+  F1 a blocchi nell'archivio, punti facoltativi delle analisi (rialzi del balilla), prova delle pagine nel browser.
 - 1.0.89: Zona online di nuovo giocabile (si fermava su «Carico…» dalla 1.0.74) e resto dell'analisi di Fable
   (15.6, 15.8, 15.9: `app.js` diviso ancora, suoni brevi e pezzi della Zona in comune, timbri dappertutto). Diario in
   `docs/pulizia-codice.md`.
@@ -24,7 +29,7 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
-**Partite dal vivo in sala giochi (4 dicembre, fatto, non ancora in un commit).** Tutto in
+**Partite dal vivo in sala giochi (4 dicembre, commit `d5f6ccc`, su `main` con la 1.0.90).** Tutto in
 `docs/partite-dal-vivo.md`. Flipper: chi gioca manda 20 fotografie al secondo, chi è a circa 9 m vede pallina,
 palette, luci e punteggio, con i suoni più piano. Slot: **guasto trovato e corretto**, il giro non arrivava mai agli
 altri (il server scartava le slot dalla posa); ora i rulli partono con la leva e si fermano sugli stessi simboli.
