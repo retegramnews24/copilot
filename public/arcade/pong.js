@@ -1,4 +1,4 @@
-import {soundAllowed} from '../sound-pref.js';
+import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
 import {width,height,radius,paddleWidth,modes,paddlePositions,newMatch,movePaddle,moveOpponent,stepMatch} from './pong-physics.js?v=9b8b5172ae';
 
 const $=id=>document.getElementById(id);

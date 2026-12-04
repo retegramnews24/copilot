@@ -1,4 +1,4 @@
-import {cardName,rankName} from './briscola-data.js';
+import {cardName,rankName} from './briscola-data.js?v=97237669f6';
 // Original vector illustrations: Italian suits and full-length court figures, no external images.
 const pip=s=>[
  '<path d="M-11-11h22l-3 12-6 5v8h8v4h-20v-4h8v-8l-6-5z" fill="#bf4d38" stroke="#8c682e" stroke-width="1.4"/><path d="M-14-9h4v8h-4q-5-4 0-8m28 0h-4v8h4q5-4 0-8" fill="none" stroke="#b99545" stroke-width="2"/><path d="M-7-8H7M-5-1H5" stroke="#edc65f" stroke-width="2"/>',

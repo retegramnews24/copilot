@@ -5,12 +5,13 @@
 // Il cabinet è fatto in Blender: mobile, tabellone con il display, piano. Si muovono i tre flipper (girano sul perno),
 // la leva del lancio con la molla e i pulsanti. La fisica è sul piano inclinato: qui la pallina viene messa sul piano 3D.
 import * as THREE from 'three';
-import { isTouchDevice } from '../touch-device.js';
+import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { paintPlayfield, paintBackglass } from './flipper-art.js?v=bfd8725542';
 import { paintPlayfieldGT, paintBackglassGT } from './gt-art.js?v=0105a1455e';
 import * as GP from '../flipper/physics.js?v=fa74a615d3';
 import * as GT from '../flipper/physics-gt.js?v=99f8d6367a';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 // contro la parete in fondo della sala giochi, a destra della scritta ARCADE (a sinistra c'è il quadro);
 // il Binotto GT accanto, verso l'angolo. Il dietro a 10 cm dal muro (x -19), come slot e cabinati: il Grand Prix
@@ -314,18 +315,8 @@ export function buildFlipper(
       s.start(now + delay);
       s.stop(now + delay + decay + 0.02);
     };
-    const tone = (hz, decay, level, delay = 0, end = hz, kind = 'square') => {
-      const o = ac.createOscillator(),
-        g = ac.createGain();
-      o.type = kind;
-      o.frequency.setValueAtTime(hz, now + delay);
-      o.frequency.exponentialRampToValueAtTime(end, now + delay + decay);
-      g.gain.setValueAtTime(level, now + delay);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + decay);
-      o.connect(g).connect(out);
-      o.start(now + delay);
-      o.stop(now + delay + decay + 0.02);
-    };
+    const tone = (hz, decay, level, delay = 0, end = hz, kind = 'square') =>
+      blip(ac, out, { at: now + delay, hz, to: end, decay, level, type: kind });
     const p = Math.max(0.2, Math.min(1, power));
     if (type === 'flip') {
       hit(900, 2, 0.05, 0.5);

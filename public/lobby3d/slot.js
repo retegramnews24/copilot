@@ -8,6 +8,7 @@
 // pull() (tira la leva), bet(n) (puntata 1 · 2 · 3), result(slot) (il giro arrivato dal server), wallet(w).
 import * as THREE from 'three';
 import { SYMBOLS, SLOT_BETS, SLOT_MACHINES, PAYS, JACKPOT_START } from '../slot-rules.js?v=a20bbfd727';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const COLORS = {
   rossa: { paint: '#8c0a10', metal: 0.2, rough: 0.18, sign: ['#4a0408', '#ff3b30'], candle: '#ff2a1a' },
@@ -254,18 +255,8 @@ function slotSounds(audio) {
     src.start(at, Math.random() * 0.3);
     src.stop(at + decay + 0.02);
   };
-  const tone = (ac, out, at, hz, decay, level, type = 'sine', drop = 1) => {
-    const o = ac.createOscillator(),
-      g = ac.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(hz, at);
-    if (drop !== 1) o.frequency.exponentialRampToValueAtTime(hz * drop, at + decay);
-    g.gain.setValueAtTime(Math.max(0.0002, level), at);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + decay);
-    o.connect(g).connect(out);
-    o.start(at);
-    o.stop(at + decay + 0.02);
-  };
+  const tone = (ac, out, at, hz, decay, level, type = 'sine', drop = 1) =>
+    blip(ac, out, { at, hz, to: hz * drop, decay, level, type });
   let whir = null;
   return {
     play(name, level = 1) {

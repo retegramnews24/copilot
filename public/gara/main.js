@@ -3,10 +3,10 @@
 import { Editor } from './editor.js?v=705d6b5b21';
 import * as R from './rules.js?v=fc2a02bb4a';
 import { Race3D } from './scene3d.js?v=d2b0aa181d';
-import { Sfx } from './sound.js?v=324cbca251';
+import { Sfx } from './sound.js?v=885f8bd7e0';
 import { AiDriver, distField } from './ai.js?v=f1fb243954';
-import { Tutorial } from './tutorial.js?v=bbcc8d0516';
-import { isTouchDevice } from '../touch-device.js';
+import { Tutorial } from './tutorial.js?v=03812ceffb';
+import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 
 // scritte giuste per il dispositivo (analisi 10.12): «col dito» e «tocca» sul telefono, «col mouse» e «clicca» sul computer
 const touchUI = isTouchDevice();

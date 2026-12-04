@@ -1,7 +1,7 @@
 import { WIDTH, DEPTH, RADIUS, CUP, ballColors, rotorWalls } from './courses.js?v=d38be2cad9';
 
 import { estimateRoll } from './physics.js?v=4b0de49454';
-import { rotateVector } from './roll.js';
+import { rotateVector } from './roll.js?v=8075529f08';
 
 const NEAR=.35, ORBIT_DISTANCE=Math.hypot(7.3,2.95), ORBIT_OFFSET=Math.atan2(2.95,7.3)-.18;
 // Sky, horizon, terrain, fairway stripes and the signature scenery for each hole.

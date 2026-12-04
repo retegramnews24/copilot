@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const R = 0.035; // raggio della lattina
 const H = 0.12; // altezza
@@ -128,17 +129,7 @@ export function makeTiro({ park, pay, win, notice, audio, soundOk }) {
       s.start(t0, Math.random() * 0.3);
       s.stop(t0 + dec + 0.05);
     };
-    const tone = (f, dec, lvl, to = f) => {
-      const o = a.createOscillator();
-      const g = a.createGain();
-      o.frequency.setValueAtTime(f, t0);
-      o.frequency.exponentialRampToValueAtTime(to, t0 + dec);
-      g.gain.setValueAtTime(lvl * level, t0);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec);
-      o.connect(g).connect(p);
-      o.start(t0);
-      o.stop(t0 + dec + 0.05);
-    };
+    const tone = (f, dec, lvl, to = f) => blip(a, p, { at: t0, hz: f, to, decay: dec, level: lvl * level, tail: 0.05 });
     if (kind === 'sparo') {
       // il «pop» del tappo: un colpo d'aria e lo stappo
       burst(900, 0.8, 0.08, 0.5);

@@ -1,4 +1,5 @@
 import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=4614cc3253';
+import { createServerClock } from './orologio-server.js?v=4cec538b1e';
 
 export function createLunaparkBridge(kit) {
   const { $, clubAudio, err, makeLobby3D, paidWallet, request, sendPresence } = kit;
@@ -49,32 +50,16 @@ export function createLunaparkBridge(kit) {
     // sicurezza (prima solo ogni mezzo secondo: analisi Fable, area 12, M9)
     lunaPeers = setInterval(sendLunaPeers, 2000);
   }
-  // l'ora del server meno quella del telefono (analisi Fable, area 12, M10): il primo valore vale, poi si tiene il più
-  // alto (il messaggio arrivato più in fretta), salvo un salto di oltre 2 s (orologio del telefono cambiato)
-  let serverClock = null;
-  // Un solo messaggio in ritardo non fa tornare indietro il parco: il salto in giù vale solo se lo confermano tre
-  // messaggi di fila (analisi Fable, area 13, R13)
-  let clockDrops = 0;
-  function noteServerClock(now) {
-    if (!Number.isFinite(now)) return;
-    const d = now - Date.now();
-    if (serverClock == null || d > serverClock) {
-      serverClock = d;
-      clockDrops = 0;
-    } else if (serverClock - d > 2000) {
-      if (++clockDrops >= 3) {
-        serverClock = d;
-        clockDrops = 0;
-      }
-    } else clockDrops = 0;
-  }
+  // l'ora del server meno quella del telefono, mandata al parco (orologio-server.js)
+  const serverClock = createServerClock();
   function sendLunaPeers() {
+    const clock = serverClock.offset();
     if (lunaOpen)
       $('zona-frame').contentWindow?.postMessage(
         {
           type: 'lunapark-peers',
           gettoni: kit.walletState?.gettoni | 0,
-          ...(serverClock != null ? { clock: serverClock } : {}),
+          ...(clock != null ? { clock } : {}),
           peers: (kit.onlineUsers || []).map(u => ({ id: u.id, name: u.name, pose: u.clubPose }))
         },
         location.origin
@@ -171,7 +156,7 @@ export function createLunaparkBridge(kit) {
   });
   return {
     enterLunapark,
-    noteServerClock,
+    noteServerClock: serverClock.note,
     sendLunaPeers,
     get lunaOpen() {
       return lunaOpen;

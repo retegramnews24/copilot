@@ -1,7 +1,7 @@
-import {renderScopa} from './scopa-ui.js';
-import {renderNaval,renderBriscola} from './sea-cards-ui.js';
-import {renderScarabeo} from './board-games-ui.js';
-import {safeInsets,applyInsets,viewportHeight} from './safe-area.js';
+import {renderScopa} from './scopa-ui.js?v=5b0e88d72b';
+import {renderNaval,renderBriscola} from './sea-cards-ui.js?v=3fbf22acf5';
+import {renderScarabeo} from './board-games-ui.js?v=c61c05266b';
+import {safeInsets,applyInsets,viewportHeight} from './safe-area.js?v=befb02b009';
 import {campaignInfo} from './golf/courses.js?v=d38be2cad9';
 import {readAppearance} from './appearance.js?v=784dba932c';
 import './avatar-figure.js?v=431b9b840c';
@@ -15,7 +15,7 @@ import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-
 import {renderMyGames,myTables,timeLeft} from './my-games.js?v=1a702a0cd5';
 import {pieceNames,pieceSvg,position,checkerSvg,unoNames,unoSymbols,unoCard} from './pieces.js?v=fa35e21be7';
 import {initThemes} from './themes.js?v=b6682dff0c';
-import {initSettings} from './settings.js?v=97a18f0314';
+import {initSettings} from './settings.js?v=3c497c4813';
 import {createLobbyLink} from './lobby-link.js?v=8830b3ec85';
 import {initGamesFilter} from './games-filter.js?v=3118189233';
 import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=f16feaa641';
@@ -27,16 +27,17 @@ import {createNotices} from './notices.js?v=2da209359f';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
-import {createMotoLink} from './moto-link.js?v=46205e47fb';
+import {createMotoLink} from './moto-link.js?v=ae7af4184d';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
-import {createGolfLink} from './golf-link.js?v=3f3958e0a2';
-import {createArcadeLink} from './arcade-link.js?v=c00e8f40dd';
-import {createF1Link} from './f1-link.js?v=b8d752024d';
-import {createBiliardoLink} from './biliardo-link.js?v=2b2c975586';
+import {createGolfLink} from './golf-link.js?v=d0759bb3ff';
+import {createArcadeLink} from './arcade-link.js?v=d8a8233983';
+import {createF1Link} from './f1-link.js?v=29559c047f';
+import {createBiliardoLink} from './biliardo-link.js?v=ebd163791a';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
-import { MSG } from './messages.js?v=3be0dc6ab5';
-import { createLunaparkBridge } from './lunapark-ponte.js?v=d965508710';
+import { createSession } from './sessione.js?v=30fdd6adf8';
+import { createClub3D } from './club-3d.js?v=f88d8d5fff';
+import { createLunaparkBridge } from './lunapark-ponte.js?v=f929af4d64';
 import { createZoneBridge } from './zona-ponte.js?v=f8cf1aa355';
 import { createWallet } from './portafoglio-app.js?v=22a75420e4';
 import { createPeopleList } from './presenze.js?v=250d030876';
@@ -51,20 +52,23 @@ if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='a
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
 const APP_VERSION='1.0.88',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
+// Accesso, token e richieste al server (see sessione.js).
+const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});
+const {request,api,refreshSession}=session;
 // Cinema rooms, socket and iframe (see cinema-lobby.js). Dependencies are wrapped: some are defined further down.
-const cinema=createCinemaLobby({projectionChanged:()=>lobby3d?.syncProjection(),tg,token:()=>sessionToken,readAppearance,safeInsets,enterFullscreen:()=>enterFullscreen(),leaveRoom:()=>leaveRoom(),selectPage:page=>selectPage(page),renderNow:()=>renderNow()});
+const cinema=createCinemaLobby({projectionChanged:()=>lobby3d?.syncProjection(),tg,token:()=>session.token(),readAppearance,safeInsets,enterFullscreen:()=>enterFullscreen(),leaveRoom:()=>leaveRoom(),selectPage:page=>selectPage(page),renderNow:()=>renderNow()});
 // Stored notices (new table, win): 'Entra' while the table is open, opening it like its Lobby button.
 const noticeGame=room=>games.find(g=>g.room===room&&ongoing(g));
 const chat=createChat({me:()=>identity,request,onError:err,refresh:()=>renderSocial()});
 // Lobby bell: personal notices (stored by the server, or made here), outside the chat (see notices.js).
 // «Entra» from the 3D notice board: close the 3D first, like a cabinet does, or the game opens hidden under it (analisi 9.4)
-const openGameRoom=target=>{const g=noticeGame(target);if(!g)return;if(lobby3d?.active){lobby3d.hide();lobby3dBack=Date.now();lobby3dIdle=0}if(g.game==='golf')golf.open(target);else if(g.game==='f1')f1.open(target);else if(g.game==='biliardo')biliardo.open(target);else if(g.game==='pong')arcade.openPong(target);else if(g.game==='moto-trial')moto.open(target);else openRoom(target,false).then(()=>{if(room===target)selectPage('game')})};
+const openGameRoom=target=>{const g=noticeGame(target);if(!g)return;if(lobby3d?.active){lobby3d.hide();club.leave()}if(g.game==='golf')golf.open(target);else if(g.game==='f1')f1.open(target);else if(g.game==='biliardo')biliardo.open(target);else if(g.game==='pong')arcade.openPong(target);else if(g.game==='moto-trial')moto.open(target);else openRoom(target,false).then(()=>{if(room===target)selectPage('game')})};
 const notices=createNotices({me:()=>identity,isOpen:target=>!!noticeGame(target),open:openGameRoom});
 // Lobby B: chips for games and rooms, game notices inside the chat (see lobby-chips.js).
 createLobbyChips({notice:item=>notices.add(item)});
 const board=createChessBoard({get:()=>({state,mine:state.players.findIndex(p=>p.id===credentials.player),active:canMove(),replayPly,frame:replayPly!==null&&replayFrames[replayPly]?replayFrames[replayPly]:null}),send:move=>sendMove(move),rerender:()=>renderBoard()});
 // Overlays with their own iframe and socket (see *-link.js). Dependencies are wrapped: some are defined further down.
-const linkBase={tg,token:()=>sessionToken,me:()=>identity,request,onError:err,enterFullscreen:()=>enterFullscreen(),sendPresence:()=>sendPresence(),safeInsets,away:()=>tgAway};
+const linkBase={tg,token:()=>session.token(),me:()=>identity,request,onError:err,enterFullscreen:()=>enterFullscreen(),sendPresence:()=>sendPresence(),safeInsets,away:()=>tgAway};
 const moto=createMotoLink(linkBase);
 // "Tocca a te" messages from the bot: Lobby invite, Settings switch, opening a table from the message (see turn-alerts.js).
 const alerts=initTurnAlerts({tg,request:(path,data)=>request(path,data),onError:msg=>err(msg)});
@@ -75,18 +79,11 @@ const f1=createF1Link({...linkBase,games:()=>games,roomClosed:selected=>{games=g
 // Biliardo (public/biliardo/): sala giochi 3D, palla 8, snooker, 5 birilli e boccette; online a due (see biliardo-link.js).
 const biliardo=createBiliardoLink({...linkBase,games:()=>games,roomClosed:selected=>{games=games.filter(game=>game.room!==selected);renderLobby();selectPage('lobby')}});
 initCatalog();
-// Lobby 3D (public/lobby3d/): è la Lobby principale. Lavagna = Settings, bacheca = chat, avvisi e classifica,
-// tavoli = Biliardo, cabinati = giochi arcade: apre le schermate che ci sono già e torna da sola quando le chiudi.
-// Il tasto "Lobby classica" passa al 2D: la scelta (2D o 3D) resta ricordata su questo telefono in ogni caso,
-// anche entrando e uscendo dai giochi. Chiave: '0' = 2D; assente o '1' = 3D.
-const LOBBY3D_KEY='binottoland-lobby3d';let sharedTableVolume=80,lobby3d=null,lobby3dBack=0,lobby3dIdle=0,lastLobby=null;
-// la 3D non è partita su questo telefono (WebGL assente o rotto): per questa sessione si resta nella Lobby classica,
-// senza riprovare da soli ogni secondo (si riprova solo dal tasto «Lobby 3D»)
-let lobby3dFailed=false;try{lobby3dFailed=sessionStorage.getItem('binottoland-3d-failed')==='1'}catch{}
-const want3D=()=>{if(lobby3dFailed)return false;try{return localStorage.getItem(LOBBY3D_KEY)!=='0'}catch{return true}};
+// Lobby 3D (public/lobby3d/), la Lobby principale: preparazione, apertura e riapertura in club-3d.js; qui sotto
+// (lobby3dOptions) cosa la collega al resto dell'app.
+let sharedTableVolume=80,lobby3d=null,lastLobby=null;
 // mini app ridotta a icona in Telegram (deactivated): come app nascosta, anche se il telefono non nasconde la pagina
 let tgAway=false;
-const lobbyIdle=()=>!$('page-game').hidden&&!$('lobby').hidden&&![...document.querySelectorAll('[id$="-overlay"]')].some(o=>!o.hidden)&&$('game-sheet')?.hidden!==false&&!document.querySelector('dialog[open]');
 let clubStation=null;
 // la radio del bancone suona nella Lobby 3D e nel Lunapark: la stessa, uguale dappertutto, con un volume solo (scelta
 // del proprietario, 3 dicembre 2026). Nel parco la Lobby 3D è spenta e non può più abbassarla: torna piena
@@ -102,62 +99,27 @@ document.addEventListener('visibilitychange',clubVisibility);
   const portafoglioApp = createWallet({ $, request, tg, get lobby3d() { return lobby3d; }, set lobby3d(v) { lobby3d = v; } });
   const { paidWallet, setCatInfo, setSecretDoor, setWallet } = portafoglioApp;
 function pinballSend(msg){lobbyLink.send(msg,m=>m.type===msg.type&&m.table===msg.table)}
-// la Lobby 3D si prepara (modelli, texture, luci) anche nascosta: parte già durante lo splash, poi si mostra
-async function makeLobby3D(){
- try{return await buildLobby3D()}catch(e){
-  lobby3dFailed=true;try{sessionStorage.setItem('binottoland-3d-failed','1')}catch{}
-  document.documentElement.classList.remove('boot');trace('3D','Lobby 3D non disponibile: '+e.message);throw e
- }
-}
-async function buildLobby3D(){
- if(!lobby3d){const m=await import('./lobby3d/lobby3d.js?v=886e8d84ed');lobby3d=m.createLobby3D({stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
+const club=createClub3D({$,err,trace,options:()=>lobby3dOptions(),errAt:()=>errAt,accessFailed:()=>accessFailed,get lobby3d(){return lobby3d},set lobby3d(v){lobby3d=v}});
+const {makeLobby3D}=club;
+// cosa collega la Lobby 3D al resto dell'app (letto quando la 3D si costruisce)
+function lobby3dOptions(){
+ return{stoolLayout:()=>lastLobby?.stools||{},stoolSend:msg=>{if(lobbyWS?.readyState!==1)return false;lobbyWS.send(JSON.stringify(msg));return true},tableVolume:()=>sharedTableVolume,peers:()=>onlineUsers,poseChanged:()=>sendPresence(),me:()=>identity,balillaSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gallery:arcade.gallery,enterGallery:arcade.enterGallery,clubVisibility,projection:()=>cinema.projection(),clubStream:cinema.clubStream,sit:id=>cinema.open(id),tune:()=>window.binottolandClubRadio?.choose(station=>{
  if(lobbyWS?.readyState!==1)return false;
  lobbyWS.send(JSON.stringify({type:'club-radio',station}));return true;
-}),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>sessionToken,pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>portafoglioApp.walletState,secretDoor:()=>portafoglioApp.secretDoorState,catInfo:()=>portafoglioApp.catInfo,secretDoorSend:open=>lobbyLink.send({type:'secret-door',open:!!open}),walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{lobby3dBack=Date.now();lobby3dIdle=0;fromGame3D=true;gameSeen3D=!lobbyIdle();sendPresence()},exit:()=>{lobby3dBack=0;try{localStorage.setItem(LOBBY3D_KEY,'0')}catch{}document.documentElement.classList.remove('boot');sendPresence()}})}
- return lobby3d;
+}),enterZone:()=>enterZone(),enterLunapark:()=>enterLunapark(),games:()=>[...document.querySelectorAll('#page-games .catalog-card')].filter(c=>!c.hidden).map(c=>c.dataset.game),open:key=>openGame(key,{paid:true}),openSettings:()=>$('tab-settings').click(),openGames:()=>$('tab-games').click(),board:()=>lastLobby,tables:()=>games,token:()=>session.token(),pinballTop:kind=>(kind==='gt'?lastLobby?.pinballTopGT:lastLobby?.pinballTop)||[],slotJackpot:()=>lastLobby?.slotJackpot,pinballStart:kind=>pinballSend({type:'pinball-start',table:kind==='gt'?'gt':'gp'}),pinballScore:(score,kind)=>pinballSend({type:'pinball-score',score,table:kind==='gt'?'gt':'gp'}),wallet:()=>portafoglioApp.walletState,secretDoor:()=>portafoglioApp.secretDoorState,catInfo:()=>portafoglioApp.catInfo,secretDoorSend:open=>lobbyLink.send({type:'secret-door',open:!!open}),walletSend:msg=>lobbyLink.send(msg,()=>false),league:()=>request('/api/league',{}).then(w=>{setWallet(w);return true}).catch(e=>{err(e.message);return false}),record:d=>request('/api/record',d.win===true?{game:d.game,win:true}:{game:d.game,score:d.score}).then(setWallet).catch(()=>{}),notices:()=>notices.items(),noticesSeen:()=>notices.seen(),awake:()=>tgBack(),launched:()=>{club.launched();sendPresence()},exit:()=>{club.exit();sendPresence()}};
 }
-  const { enterZone } = createZoneBridge({ $, clubAudio, err, makeLobby3D, sendPresence, get lobby3d() { return lobby3d; }, set lobby3d(v) { lobby3d = v; }, get lobby3dBack() { return lobby3dBack; }, set lobby3dBack(v) { lobby3dBack = v; }, get lobby3dIdle() { return lobby3dIdle; }, set lobby3dIdle(v) { lobby3dIdle = v; }, get sessionToken() { return sessionToken; }, set sessionToken(v) { sessionToken = v; } });
-  const lunaparkPonte = createLunaparkBridge({ $, clubAudio, err, makeLobby3D, paidWallet, request, sendPresence, get identity() { return identity; }, set identity(v) { identity = v; }, get lobby3d() { return lobby3d; }, set lobby3d(v) { lobby3d = v; }, get lobby3dBack() { return lobby3dBack; }, set lobby3dBack(v) { lobby3dBack = v; }, get lobby3dIdle() { return lobby3dIdle; }, set lobby3dIdle(v) { lobby3dIdle = v; }, get onlineUsers() { return onlineUsers; }, set onlineUsers(v) { onlineUsers = v; }, get walletState() { return portafoglioApp.walletState; }, set walletState(v) { portafoglioApp.walletState = v; } });
+  const { enterZone } = createZoneBridge({ $, clubAudio, err, makeLobby3D, sendPresence, get lobby3d() { return lobby3d; }, set lobby3d(v) { lobby3d = v; }, get lobby3dBack() { return club.back; }, set lobby3dBack(v) { club.back = v; }, get lobby3dIdle() { return club.idle; }, set lobby3dIdle(v) { club.idle = v; }, get sessionToken() { return session.token(); } });
+  const lunaparkPonte = createLunaparkBridge({ $, clubAudio, err, makeLobby3D, paidWallet, request, sendPresence, get identity() { return identity; }, set identity(v) { identity = v; }, get lobby3d() { return lobby3d; }, set lobby3d(v) { lobby3d = v; }, get lobby3dBack() { return club.back; }, set lobby3dBack(v) { club.back = v; }, get lobby3dIdle() { return club.idle; }, set lobby3dIdle(v) { club.idle = v; }, get onlineUsers() { return onlineUsers; }, set onlineUsers(v) { onlineUsers = v; }, get walletState() { return portafoglioApp.walletState; }, set walletState(v) { portafoglioApp.walletState = v; } });
   const { enterLunapark, noteServerClock, sendLunaPeers } = lunaparkPonte;
-async function openLobby3D(){
- try{localStorage.setItem(LOBBY3D_KEY,'1')}catch{}
- const recent=Date.now()-errAt<10000?$('error').textContent:'';
- await makeLobby3D();
- lobby3d.show();
- if(recent)lobby3d.notice?.(recent);
- document.documentElement.classList.remove('boot');
-}
-// splash: legge quanto manca al caricamento della Lobby 3D (null se non si usa la 3D)
-// pronta = caricata e già aperta (sotto lo splash): così finito lo splash si è subito dentro, senza altre attese
-const pageFree=()=>!$('page-game').hidden&&!$('lobby').hidden&&![...document.querySelectorAll('[id$="-overlay"]')].some(o=>!o.hidden)&&$('game-sheet')?.hidden!==false;
-window.binottolandLobbyLoading=()=>{if(!want3D()||accessFailed)return null;const s=lobby3d?.loading?.()??{progress:lobbyImport,ready:false};if(s.ready&&!lobby3d.active&&pageFree())openLobby3D().catch(()=>{});return{progress:s.progress,ready:s.ready&&!!lobby3d?.active}};
-let lobbyImport=0;if(want3D()){const t0=Date.now(),tick=setInterval(()=>{lobbyImport=Math.min(.12,(Date.now()-t0)/25000);if(lobby3d)clearInterval(tick)},200);makeLobby3D().catch(()=>{})}
-
-
-// avvio scuro (classe boot): finisce quando la 3D è aperta, scegliendo il 2D, o al massimo dopo 26 secondi
-setTimeout(()=>document.documentElement.classList.remove('boot'),26000);
-$('lobby3d-open').onclick=()=>{lobby3dFailed=false;try{sessionStorage.removeItem('binottoland-3d-failed')}catch{}openLobby3D().catch(e=>err('Lobby 3D: '+e.message))};
-// In 3D: ogni volta che la Lobby è libera (all'avvio dopo lo splash, uscendo da un gioco, tornando da Settings o
-// da Giochi) dopo due controlli tranquilli la 3D si riapre da sola. Appena aperto un gioco si aspetta un attimo.
-// la 3D non si riapre da sola sopra un errore appena mostrato: prima lo copriva dopo un secondo e mezzo
-// uscendo da un gioco aperto dalla 3D si torna SUBITO nella 3D (scelta del proprietario): prima si vedeva la Lobby
-// classica per un paio di secondi, finché il controllo qui sotto non la riapriva. Si guarda quando una pagina o un
-// riquadro di gioco si chiude (attributo hidden), e si riapre appena la Lobby è libera.
-// (solo dopo aver visto il gioco aperto: mentre si apre la Lobby è ancora libera)
-let fromGame3D=false,gameSeen3D=false;
-new MutationObserver(()=>{if(!fromGame3D)return;if(!lobbyIdle()){gameSeen3D=true;return}if(gameSeen3D&&want3D()&&lobby3d&&!lobby3d.active&&!document.hidden){fromGame3D=gameSeen3D=false;lobby3dIdle=0;openLobby3D().catch(e=>err('Lobby 3D: '+e.message))}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','open']});setInterval(()=>{if(!want3D()||lobby3d?.active||document.hidden||Date.now()-lobby3dBack<2500||Date.now()-errAt<4000)return;lobby3dIdle=lobbyIdle()?lobby3dIdle+1:0;if(lobby3dIdle>=2){lobby3dIdle=0;openLobby3D().catch(e=>err('Lobby 3D: '+e.message))}},700);
 let simSummary=null,simSummaryAt=0;
 // Binotto Simulator summary for "Adesso": at most once a minute, only with the Lobby visible.
 async function loadSimSummary(force=false){
- if(!identity||!sessionToken||document.hidden||(!force&&Date.now()-simSummaryAt<60000))return;
+ if(!identity||!session.token()||document.hidden||(!force&&Date.now()-simSummaryAt<60000))return;
  simSummaryAt=Date.now();
  try{simSummary=await request('/api/simulator/summary');renderNow()}catch{}
 }
 setInterval(()=>{if(!$('page-game')?.hidden)loadSimSummary()},15000);
-let sessionRefresh=null;
-async function refreshSession(){if(!sessionToken)return;if(sessionRefresh)return sessionRefresh;const payload=JSON.parse(atob(sessionToken.split('.')[1].replaceAll('-','+').replaceAll('_','/')));if(payload.expires>Date.now()+3600000)return;sessionRefresh=(async()=>{const r=await fetch('/api/session/refresh',{method:'POST',headers:{Authorization:'Bearer '+sessionToken}});const value=await r.json();if(!r.ok)throw Error(value.error);sessionToken=value.token;})().finally(()=>sessionRefresh=null);return sessionRefresh;}
-setInterval(()=>refreshSession().catch(e=>err(e.message)),60000);
-let sessionToken='',identity=null,onlineUsers=[];
+let identity=null,onlineUsers=[];
 function seat(id){const old=read('binotto-'+id,{});return identity?{...old,player:identity.player}:old}
 let replayFrames=[],replayPly=null,replayTimer=null,replayRevision=null,replayLoading=false;
 let room=null,state=null,ws=null,retry=null,busy=false,credentials={},games=[],lobbyWS=null,roomEpoch=0;
@@ -172,19 +134,6 @@ async function joinLeague(){
  if(!confirm('Per giocare ai tavoli ci si iscrive alla Lega Giochi Binottoland: 1 BTN a settimana, pagato in anticipo, con rinnovo automatico ogni 7 giorni. Ti iscrivi?'))return false;
  try{setWallet(await request('/api/league',{}));return true}catch(e){err(e.message);return false}
 }
-async function request(path,data,keepalive=false){
- if(!sessionToken)throw Error(MSG.openFromTelegram);
- await refreshSession();
- const started=performance.now();trace('HTTP',(data?'POST ':'GET ')+path);
- try{
-  const response=await fetch(path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionToken,'X-Player-Token':credentials.token||''},...(data?{body:JSON.stringify(data)}:{}),keepalive,signal:AbortSignal.timeout(15000)});
-  const result=await response.json();trace(response.ok?'OK':'ERROR',response.status+' '+path+' · '+Math.round(performance.now()-started)+' ms');
-  // sala tavoli senza Lega Giochi: si chiede se iscriversi (1 BTN a settimana) e si riprova (docs/gettoni.md)
-  if(response.status===402&&result.league&&path!=='/api/league'&&await joinLeague())return request(path,data,keepalive);
-  if(!response.ok)throw Object.assign(Error(result.error||'Errore server'),{status:response.status});return result;
- }catch(error){trace('ERROR',error.message);throw error}
-}
-function api(action,data){return request(action==='create'?'/api/create':'/api/room/'+room+'/'+action,data)}
 const boardState=()=>state?.naval||state?.briscola||state?.scarabeo||state?.scopa||state?.uno||state?.connect4||state?.checkers||state?.chess;
 // Long-turn tables: time left to move (after half of it the bot has sent a reminder: shown highlighted).
 function renderTurnClock(){
@@ -194,12 +143,12 @@ function renderTurnClock(){
 }
 setInterval(()=>{if(!$('table').hidden&&state?.clock)renderTurnClock()},60000);
   const { canSit, ownedGame, renderLobby, renderNow, renderProfile } = createClassicLobby({ $, arcade, biliardo, cinema, f1, golf, loadSimSummary, moto, notices, openGameRoom, refreshDebug, seat, selectPage, tg, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get openRoom() { return openRoom; }, get renderArchive() { return renderArchive; }, get renderSocial() { return renderSocial; }, get room() { return room; }, set room(v) { room = v; }, get simSummary() { return simSummary; }, set simSummary(v) { simSummary = v; } });
-  const { connect, discardResult, leaveRoom, openRoom, render, showLobby, stopRoom } = createTableView({ $, api, arcade, biliardo, board, boardState, canMove, canSit, chat, err, f1, golf, moto, refreshDebug, renderBoard, renderLobby, renderTurnClock, renderTutorial, request, seat, sendPresence, get busy() { return busy; }, set busy(v) { busy = v; }, get credentials() { return credentials; }, set credentials(v) { credentials = v; }, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get loadReplay() { return loadReplay; }, get renderSeries() { return renderSeries; }, get renderSpectators() { return renderSpectators; }, get replayFrames() { return replayFrames; }, set replayFrames(v) { replayFrames = v; }, get replayLoading() { return replayLoading; }, set replayLoading(v) { replayLoading = v; }, get replayPly() { return replayPly; }, set replayPly(v) { replayPly = v; }, get replayRevision() { return replayRevision; }, set replayRevision(v) { replayRevision = v; }, get retry() { return retry; }, set retry(v) { retry = v; }, get room() { return room; }, set room(v) { room = v; }, get roomEpoch() { return roomEpoch; }, set roomEpoch(v) { roomEpoch = v; }, get sessionToken() { return sessionToken; }, set sessionToken(v) { sessionToken = v; }, get state() { return state; }, set state(v) { state = v; }, get stopReplay() { return stopReplay; }, get ws() { return ws; }, set ws(v) { ws = v; } });
+  const { connect, discardResult, leaveRoom, openRoom, render, showLobby, stopRoom } = createTableView({ $, api, arcade, biliardo, board, boardState, canMove, canSit, chat, err, f1, golf, moto, refreshDebug, renderBoard, renderLobby, renderTurnClock, renderTutorial, request, seat, sendPresence, get busy() { return busy; }, set busy(v) { busy = v; }, get credentials() { return credentials; }, set credentials(v) { credentials = v; }, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get loadReplay() { return loadReplay; }, get renderSeries() { return renderSeries; }, get renderSpectators() { return renderSpectators; }, get replayFrames() { return replayFrames; }, set replayFrames(v) { replayFrames = v; }, get replayLoading() { return replayLoading; }, set replayLoading(v) { replayLoading = v; }, get replayPly() { return replayPly; }, set replayPly(v) { replayPly = v; }, get replayRevision() { return replayRevision; }, set replayRevision(v) { replayRevision = v; }, get retry() { return retry; }, set retry(v) { retry = v; }, get room() { return room; }, set room(v) { room = v; }, get roomEpoch() { return roomEpoch; }, set roomEpoch(v) { roomEpoch = v; }, get sessionToken() { return session.token(); }, get state() { return state; }, set state(v) { state = v; }, get stopReplay() { return stopReplay; }, get ws() { return ws; }, set ws(v) { ws = v; } });
 // Collegamento della Lobby: apertura, «ping», riapertura solo se chiuso o muto e coda dei messaggi stanno in
 // lobby-link.js (provato in tests/lobby-link.test.mjs); qui solo cosa fa l'app quando succede.
 const lobbyLink=createLobbyLink({
- open:()=>new WebSocket(location.origin.replace(/^http/,'ws')+'/api/lobby/ws',['checkmate',sessionToken]),
- enabled:()=>!!sessionToken,
+ open:()=>new WebSocket(location.origin.replace(/^http/,'ws')+'/api/lobby/ws',['checkmate',session.token()]),
+ enabled:()=>!!session.token(),
  visible:()=>!document.hidden,
  hooks:{
   beat:()=>{sendPresence();lobbyLink.send({type:'wallet'})}, // anche il saldo: premi arrivati dal server
@@ -238,7 +187,7 @@ $('open-info').onclick=()=>selectPage('info');
 const {renderThemePreview}=initSettings({appName:APP_NAME,tg,trace,events});
 // Impostazioni → Backup: compare solo al proprietario (il server dice chi è); si aggiorna aprendo Impostazioni
 const backupPanel=initBackupPanel({tg,request:(path,data)=>request(path,data)});
-$('tab-settings')?.addEventListener('click',()=>{if(sessionToken)backupPanel.refresh()});
+$('tab-settings')?.addEventListener('click',()=>{if(session.token())backupPanel.refresh()});
 initGamesFilter(); // pagina Giochi: ricerca e filtri
   const { createGame, renderSeries } = createTableCreation({ $, action, api, cinema, connect, leaveRoom, lobbyAlive, render, renderLobby, selectPage, sendMove, sendPresence, staleTable, stopRoom, get busy() { return busy; }, set busy(v) { busy = v; }, get credentials() { return credentials; }, set credentials(v) { credentials = v; }, get room() { return room; }, set room(v) { room = v; }, get state() { return state; }, set state(v) { state = v; }, get stopReplay() { return stopReplay; }, get ws() { return ws; }, set ws(v) { ws = v; } });
 function refreshDebug(){
@@ -342,7 +291,7 @@ async function sendMove(move){
  finally{busy=false;if(room===current&&state)render(state)}
 }
 // Unexpected errors also reach the server logs (only once signed in; keepalive survives closing the app).
-initDebugLog({report:error=>{if(sessionToken)fetch('/api/client-error',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionToken},body:JSON.stringify({...error,page:document.querySelector('.page:not([hidden])')?.id||'',version:APP_VERSION,platform:tg?.platform||'browser'})}).catch(()=>{})}});
+initDebugLog({report:error=>{if(session.token())fetch('/api/client-error',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.token()},body:JSON.stringify({...error,page:document.querySelector('.page:not([hidden])')?.id||'',version:APP_VERSION,platform:tg?.platform||'browser'})}).catch(()=>{})}});
 
   const { loadReplay, renderArchive, stopReplay, updateReplayControls } = createArchive({ $, APP_NAME, action, api, board, err, openRoom, render, renderBoard, renderLobby, request, selectPage, sendMove, showLobby, get games() { return games; }, set games(v) { games = v; }, get replayFrames() { return replayFrames; }, set replayFrames(v) { replayFrames = v; }, get replayLoading() { return replayLoading; }, set replayLoading(v) { replayLoading = v; }, get replayPly() { return replayPly; }, set replayPly(v) { replayPly = v; }, get replayRevision() { return replayRevision; }, set replayRevision(v) { replayRevision = v; }, get replayTimer() { return replayTimer; }, set replayTimer(v) { replayTimer = v; }, get room() { return room; }, set room(v) { room = v; }, get roomEpoch() { return roomEpoch; }, set roomEpoch(v) { roomEpoch = v; }, get state() { return state; }, set state(v) { state = v; } });
 // Full screen, and on PC the Lobby button for window mode (see window-mode.js).
@@ -353,10 +302,7 @@ async function startSession(){
  enterFullscreen();
  accessFailed=false;
  try{
-  if(!tg?.initData)throw Error(MSG.openFromTelegram);
-  const response=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
-  const data=await response.json();if(!response.ok)throw Error(data.error||'Accesso non riuscito.');
-  identity=data.user;sessionToken=data.token;$('name').textContent=identity.name;renderProfile();$('auth-notice').hidden=true;
+  identity=await session.signIn();$('name').textContent=identity.name;renderProfile();$('auth-notice').hidden=true;
   trace('AUTH','Identità Telegram verificata');
   const payload=await request('/api/lobby');setSecretDoor(payload);games=payload.games;onlineUsers=payload.users||[];chat.set(payload.messages);notices.set(payload.notices);renderLeaders(payload);setTimeout(()=>loadLeaders(),0);
   renderLobby();$('app-shell').hidden=false;connectLobby();arcade.connectBlackboard();
@@ -387,7 +333,7 @@ tg?.onEvent('backButtonClicked',()=>{
 });
 
 function renderTutorial(s){const box=$('tutorial-panel'),hint=s.tutorial;box.hidden=!hint;if(!hint)return;$('tutorial-title').textContent=hint.title;$('tutorial-text').textContent=hint.text;$('tutorial-reason').textContent=hint.reason;$('tutorial-move').hidden=!hint.action;$('tutorial-move').disabled=busy;$('tutorial-move').onclick=()=>sendMove({...hint.action,revision:state.revision});}
-const loadLeaders=createLeaderboardLoader({request,onError:err,ready:()=>!!sessionToken});
+const loadLeaders=createLeaderboardLoader({request,onError:err,ready:()=>!!session.token()});
 
 
 

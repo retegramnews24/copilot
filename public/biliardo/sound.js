@@ -3,6 +3,7 @@
 // materiale: resina dura delle bilie (clack secco e acuto), cuoio della stecca (toc sordo), gomma delle sponde
 // (tonfo morbido), legno dei birilli, cuoio delle buche. Così il suono nasce come quello vero: un impulso e il
 // corpo che vibra per pochi millesimi di secondo. Niente fruscio continuo, un filo appena di eco della sala.
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -112,14 +113,7 @@ export class Sfx {
   roll() {}
   // avvisi di gioco: brevi e discreti
   tone(freq, dur, vol, when = 0) {
-    const c = this.ctx, t = c.currentTime + when;
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'triangle'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.out);
-    o.start(t); o.stop(t + dur + 0.02);
+    blip(this.ctx, this.out, { at: this.ctx.currentTime + when, hz: freq, decay: dur, level: vol, type: 'triangle', attack: 0.01 });
   }
   foul() { if (this.ok()) { this.tone(330, 0.22, 0.08); this.tone(247, 0.3, 0.07, 0.16); } }
   win() { if (this.ok()) [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.45, 0.09, i * 0.12)); }

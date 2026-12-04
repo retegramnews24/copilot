@@ -5,7 +5,7 @@
 // Telegram stays here too: safe-area insets, Back, haptics, closing confirmation while racing.
 import { telegramHaptic } from './haptic.js?v=c280753040';
 import { MSG } from './messages.js?v=3be0dc6ab5';
-import { pageUrl } from './page-version.js';
+import { pageUrl } from './page-version.js?v=bb96854e22';
 const $ = id => document.getElementById(id);
 
 export function createF1Link({

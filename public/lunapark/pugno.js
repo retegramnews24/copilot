@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const L = 0.5; // dal perno al centro del pallone
 const MB = 1.2; // pallone
@@ -86,18 +87,8 @@ export function makePugno({ park, pay, win, notice, audio, soundOk, punchAnim })
     const p = where || toWorld(new THREE.Vector3(0, 1.6, 1.2));
     const out = sorgente(a, 'pugno-colpo', p); // motore unico dei suoni del parco (sorgenti.js)
     const t0 = a.currentTime;
-    const tone = (f, dec, lvl, type = 'square', d = 0) => {
-      const o = a.createOscillator();
-      const g = a.createGain();
-      o.type = type;
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + d);
-      g.gain.exponentialRampToValueAtTime(lvl * level, t0 + d + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + dec);
-      o.connect(g).connect(out);
-      o.start(t0 + d);
-      o.stop(t0 + d + dec + 0.05);
-    };
+    const tone = (f, dec, lvl, type = 'square', d = 0) =>
+      blip(a, out, { at: t0 + d, hz: f, decay: dec, level: lvl * level, type, attack: 0.01, tail: 0.05 });
     if (kind === 'colpo') {
       // il tonfo del pallone di cuoio
       const n = a.createBuffer(1, a.sampleRate * 0.3, a.sampleRate);

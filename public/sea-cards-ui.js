@@ -1,6 +1,6 @@
-import {SHIPS,coordinate,shipCells,randomFleet} from './naval-data.js';
-import {SUITS,ORDER,rankName,cardName} from './briscola-data.js';
-import {sicilianCard} from './sicilian-cards.js?v=76f57bc2d0';
+import {SHIPS,coordinate,shipCells,randomFleet} from './naval-data.js?v=d090b76050';
+import {SUITS,ORDER,rankName,cardName} from './briscola-data.js?v=97237669f6';
+import {sicilianCard} from './sicilian-cards.js?v=cd38673190';
 const $=id=>document.getElementById(id),node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 let draft={key:'',fleet:[]};
 function grid(root,fleet,shots,enabled,click){root.replaceChildren();root.append(node('span','','naval-axis'));for(let c=1;c<=10;c++)root.append(node('span',c,'naval-axis'));for(let r=0;r<10;r++){root.append(node('span','ABCDEFGHIJ'[r],'naval-axis'));for(let c=0;c<10;c++){const cell=r*10+c,shot=shots.find(s=>s.cell===cell),ship=fleet?.findIndex(s=>s?.includes(cell)),sunk=shots.some(s=>s.sunkCells?.includes(cell)),b=node('button',shot?(shot.hit?'×':'•'):'','naval-cell'+(ship>=0?' ship':'')+(shot?(shot.hit?' hit':' miss'):'')+(sunk?' sunk':''));b.disabled=!enabled||!!shot;b.setAttribute('aria-label',coordinate(cell)+(shot?(shot.hit?' · colpita':' · acqua'):ship>=0?' · '+SHIPS[ship].name:''));b.onclick=()=>click(cell);root.append(b)}}}

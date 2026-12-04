@@ -2,7 +2,7 @@ import { buildCorridor, ZONE, inZone } from './corridor.js?v=d11fffe7f8';
 import { H } from './costanti.js?v=ad27530f7e';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
-import { soundAllowed } from '../sound-pref.js';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
 
 export function buildDoors(kit) {

@@ -1,6 +1,7 @@
 // Suoni di Ruggine 89 (WebAudio, niente file): motore che sale di giri, colpi, impatti, sterzate, semaforo.
 // Partono spenti se in Impostazioni «Suoni» è spento (analisi 10.12); il tasto del gioco li riaccende.
-import { soundAllowed } from '../sound-pref.js';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -111,20 +112,15 @@ export class Sfx {
     s.stop(t + dur + 0.02);
   }
   tone(freq, dur, vol, type = 'sine', when = 0, glide = 1) {
-    const c = this.ctx,
-      t = c.currentTime + when;
-    const o = c.createOscillator(),
-      g = c.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(freq, t);
-    if (glide !== 1) o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g);
-    g.connect(this.out);
-    o.start(t);
-    o.stop(t + dur + 0.02);
+    blip(this.ctx, this.out, {
+      at: this.ctx.currentTime + when,
+      hz: freq,
+      to: freq * glide,
+      decay: dur,
+      level: vol,
+      type,
+      attack: 0.005
+    });
   }
   shot(near = 1) {
     if (this.ok()) {

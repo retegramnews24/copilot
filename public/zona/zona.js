@@ -4,26 +4,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { WEAPONS, AIM_SPREAD, damage, rng, newGun, tickGun, tryFire, startReload, pelletDirs, rayWorld, newBody, moveStep, eyeHeight, lookDir, targetHit } from './rules.js?v=d4fc18028a';
 import { POLIGONO, TAKE_RADIUS } from './map-poligono.js?v=4f0b9d8f55';
-import { createControls } from './controls.js?v=87c4fd76d3';
+import { createControls } from './controls.js?v=850958f1b4';
 import { createViewmodel } from './viewmodel.js?v=7fef4bb686';
-import * as sfx from './audio.js?v=337aee686c';
+import * as sfx from './audio.js?v=dc402b51f0';
 import { createNet } from './net.js?v=ba2d34e023';
 import { createSoldiers, ARMI } from './soldiers.js?v=a121bc0992';
 
-const $ = id => document.getElementById(id);
-const SETTINGS_KEY = 'zona-impostazioni';
-const settings = (() => {
-  try {
-    return { sens: 1, volume: 0.8, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
-  } catch {
-    return { sens: 1, volume: 0.8 };
-  }
-})();
-const saveSettings = () => {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {}
-};
+import { $, settings, saveSettings, uiRefs, angleDiff, createLoad, createView } from './comune.js?v=093a623276';
 
 // ---------- grafica ----------
 const canvas = $('gl');
@@ -46,22 +33,12 @@ camera.rotation.order = 'YXZ';
 const muzzleLight = new THREE.PointLight(0xffc46b, 0, 6);
 scene.add(muzzleLight);
 
-function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  vm?.setAspect(camera.aspect);
-}
+const { resize, drawLens } = createView({ renderer, camera, scene, vm: () => vm });
 addEventListener('resize', resize);
 
 // ---------- caricamento ----------
 const loader = new GLTFLoader();
-const load = name =>
-  new Promise((ok, ko) =>
-    loader.load(new URL('models/' + name, import.meta.url).href, ok, e => {
-      if (e.total) $('caricamento-testo').textContent = 'Carico ' + name.replace('.glb', '') + '… ' + Math.round((e.loaded / e.total) * 100) + '%';
-    }, ko)
-  );
+const load = createLoad(loader);
 
 let vm = null;
 const targets = [];
@@ -145,21 +122,6 @@ let lastResult = null;
 let stepT = 0;
 let prevLook = { yaw: S.yaw, pitch: 0 };
 vm.setWeapon(current);
-
-function uiRefs() {
-  return {
-    touch: $('tocco'),
-    stickBase: $('levetta'),
-    stickKnob: $('levetta').firstElementChild,
-    btnFire: $('t-spara'),
-    btnAim: $('t-mira'),
-    btnReload: $('t-ricarica'),
-    btnJump: $('t-salta'),
-    btnCrouch: $('t-giu'),
-    btnSwitch: $('t-arma'),
-    btnTake: $('t-prendi')
-  };
-}
 
 function select(name) {
   if (!name || name === current || !guns[name]) return;
@@ -432,21 +394,6 @@ function frame(now) {
   renderer.render(vm.scene, vm.camera);
   drawLens();
 }
-// Ruggito mirando: dentro la finestrella del mirino la scena ingrandita ×1,5 (solo quel rettangolo dello schermo)
-const lensCam = new THREE.PerspectiveCamera();
-function drawLens() {
-  const r = vm.lensRect(innerWidth, innerHeight);
-  if (!r) return;
-  lensCam.copy(camera);
-  lensCam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / 1.5));
-  lensCam.updateProjectionMatrix();
-  renderer.setScissorTest(true);
-  renderer.setScissor(r.x, r.y, r.w, r.h);
-  renderer.clear();
-  renderer.render(scene, lensCam);
-  renderer.setScissorTest(false);
-}
-const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 function step(dt) {
   const input = controls.read();

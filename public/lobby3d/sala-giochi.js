@@ -1,12 +1,13 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
-import { buildBalilla } from './balilla.js?v=e38b601ef4';
+import { buildBalilla } from './balilla.js?v=6dfb0f2731';
 import { buildCabinets } from './cabinets.js?v=11501d3893';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
-import { soundAllowed } from '../sound-pref.js';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
-import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=4ee5124e52';
+import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=5a1eae1000';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 export function buildArcade(kit) {
   const {
@@ -97,22 +98,8 @@ export function buildArcade(kit) {
       src.start(now + delay, Math.random() * 0.1);
       src.stop(now + delay + decay + 0.02);
     };
-    const tone = (hz, decay, level, delay = 0) => {
-      const osc = ctx.createOscillator(),
-        g = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(hz, now + delay);
-      osc.frequency.exponentialRampToValueAtTime(hz * 0.7, now + delay + decay);
-      g.gain.setValueAtTime(Math.max(0.0002, level), now + delay);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + delay + decay);
-      osc.connect(g).connect(tableBus);
-      osc.onended = () => {
-        osc.disconnect();
-        g.disconnect();
-      };
-      osc.start(now + delay);
-      osc.stop(now + delay + decay + 0.02);
-    };
+    const tone = (hz, decay, level, delay = 0) =>
+      blip(ctx, tableBus, { at: now + delay, hz, to: hz * 0.7, decay, level });
     if (type === 'kick') {
       hit(2600, 2.5, 0.022, 0.32 * p);
       hit(950, 5, 0.045, 0.22 * p);

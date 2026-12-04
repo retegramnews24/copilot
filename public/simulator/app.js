@@ -1,5 +1,5 @@
 import { installCockpit } from './cockpit.js?v=931ac51e4d';
-import { attachCanvas, draw, resetCamera, getCamera, setCamera } from './renderer.js';
+import { attachCanvas, draw, resetCamera, getCamera, setCamera } from './renderer.js?v=5fba4a81e4';
 import { installPanelLayouts, saveView, readView, replacePanelContent } from './layout.js?v=d4df0bf7f8';
 import { createSessionPages } from './pagine-sessioni.js?v=4a8078151f';
 import { createHelp } from './aiuto.js?v=5cb281edb1';

@@ -1,7 +1,7 @@
 import {CAMPAIGN_LENGTH} from './courses.js?v=bc44963acc';
-import {applyInsets} from '../safe-area.js';
+import {applyInsets} from '../safe-area.js?v=befb02b009';
 import {makeCourse, resetBike, stepBike, turnBike, FIXED_STEP} from './physics.js?v=4fa60552c2';
-import {TrialAudio} from './audio.js?v=a502dd957f';
+import {TrialAudio} from './audio.js?v=d4b206c00d';
 import {drawTrial} from './render.js?v=7db2895723';
 
 const $ = id => document.getElementById(id);

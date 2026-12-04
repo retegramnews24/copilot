@@ -7,24 +7,25 @@ import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { makeRuota } from './ruota.js?v=07645710f8';
 import { setClock } from './orologio.js?v=aaca812a4e';
-import { makeCalcinculo } from './calcinculo.js?v=634378eae0';
+import { makeCalcinculo } from './calcinculo.js?v=f97f4e98c6';
 import { makeLuci } from './luci.js?v=a8a84a3f88';
-import { makeAutoscontri } from './autoscontri.js?v=87c6a3e0bf';
+import { makeAutoscontri } from './autoscontri.js?v=d35e709e17';
 import { makeMontagne } from './montagne.js?v=b460cb7752';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makeBancarelle } from './bancarelle.js?v=235366209c';
 import { vendingSounds } from '../personaggio/suoni-monete.js?v=24a44645d8';
-import { makePugno } from './pugno.js?v=020e5897b2';
-import { makeAnelli } from './anelli.js?v=383adc2645';
+import { makePugno } from './pugno.js?v=712573961b';
+import { makeAnelli } from './anelli.js?v=558a052041';
 import { makePesca } from './pesca.js?v=2ecd2e30e4';
-import { makeTiro } from './tiro.js?v=24c560de2b';
+import { makeTiro } from './tiro.js?v=747753cbe9';
 import { makeChioschi } from './chioschi.js?v=f057c89b4d';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';
-import { soundAllowed } from '../sound-pref.js';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { makeSuoni } from './suoni.js?v=e371778089';
 import { aggiornaSorgenti } from './sorgenti.js?v=6b7424c388';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -513,17 +514,7 @@ function fxSound(kind, level = 1) {
     src.start(now);
     src.stop(now + decay + 0.02);
   };
-  const tone = (hz, decay, lvl, end) => {
-    const o = audio.createOscillator();
-    const g = audio.createGain();
-    o.frequency.setValueAtTime(hz, now);
-    o.frequency.exponentialRampToValueAtTime(end, now + decay);
-    g.gain.setValueAtTime(lvl, now);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
-    o.connect(g).connect(out);
-    o.start(now);
-    o.stop(now + decay + 0.02);
-  };
+  const tone = (hz, decay, lvl, end) => blip(audio, out, { at: now, hz, to: end, decay, level: lvl });
   if (kind === 'step') {
     burst(105 + Math.random() * 35, 1, 0.1, 0.2);
     burst(210, 1.6, 0.05, 0.05);
