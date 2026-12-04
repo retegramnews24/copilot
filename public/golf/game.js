@@ -1,10 +1,10 @@
-import {soundAllowed} from '../sound-pref.js';
+import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
 import { CAMPAIGNS, COURSE_VERSION, DEFAULT_CAMPAIGN, campaignInfo, coursesFor, RADIUS, ballColors } from './courses.js?v=d38be2cad9';
 import { makeMatch, startMatch, takeShot, advanceMatch, ballRolling, LIMIT } from './match.js?v=6483056506';
-import { drawCourse } from './render.js?v=f4987c8b15';
-import { upright, rollBy } from './roll.js';
+import { drawCourse } from './render.js?v=af039ff02d';
+import { upright, rollBy } from './roll.js?v=8075529f08';
 import {golfColors,validBallColors} from '../appearance.js?v=784dba932c';
-import { applyInsets } from '../safe-area.js';
+import { applyInsets } from '../safe-area.js?v=befb02b009';
 
 const $=id=>document.getElementById(id), canvas=$('green'), ctx=canvas.getContext('2d',{alpha:false});
 const query=new URLSearchParams(location.search),online=query.get('online')==='1';

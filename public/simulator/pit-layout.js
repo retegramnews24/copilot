@@ -1,6 +1,6 @@
 // Safe stylised pit corridors, in the same 1000x650 coordinate system as the track.
 // Entry/exit intentionally join the circuit; the service lane must never cross it.
-import { shapes, position } from './geometry.js';
+import { shapes, position } from './geometry.js?v=89eefaaa57';
 function distance(p, a, b) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],

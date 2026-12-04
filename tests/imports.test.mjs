@@ -86,5 +86,14 @@ const mixed = [...seen]
   .filter(([, e]) => e.stamped.length && e.plain.length)
   .map(([path, e]) => `${path}: senza timbro in ${[...new Set(e.plain)].join(', ')}`);
 assert.deepEqual(mixed, [], 'Importati sia con ?v= sia senza:\n  ' + mixed.join('\n  '));
+// Importato solo senza timbro: dopo un aggiornamento il telefono può tenere per un po' il file vecchio (analisi di
+// Fable, area 15, proposta 15.9: erano 16, di cui 9 all'avvio). Ogni import di un file di public/ vuole il suo ?v=
+// (si scrive ?v=0 e poi «npm run stamp»).
+const plain = [...seen]
+  .filter(([, e]) => e.plain.length)
+  .map(([path, e]) => `${path}: senza timbro in ${[...new Set(e.plain)].join(', ')}`);
+assert.deepEqual(plain, [], 'Importati senza ?v=:\n  ' + plain.join('\n  '));
 
-console.log(`PASS Import: ${files.length} file di public/ e il Worker, nessun import rotto o doppio.`);
+console.log(
+  `PASS Import: ${files.length} file di public/ e il Worker, nessun import rotto, doppio o senza timbro.`
+);

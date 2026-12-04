@@ -2,7 +2,7 @@ import {categories,countryName,loadCatalog,searchChannels} from './catalog.js?v=
 import {avatarSVG} from '../avatar-figure.js?v=431b9b840c';
 import {youtubeId,youtubeChannelId,positionAt} from './media.js?v=65b3956eb7';
 import {embedYouTube} from './youtube.js?v=c237aa9fc5';
-import {applyInsets} from '../safe-area.js';
+import {applyInsets} from '../safe-area.js?v=befb02b009';
 import {WindowShare} from './screen-share.js?v=95fe42416c';
 import {CinemaMosaic} from './mosaic.js?v=dfef356856';
 

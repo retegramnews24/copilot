@@ -18,8 +18,8 @@ import {
 } from './world.js?v=ef9bc19a2d';
 import { Car, drive, aiInput, bump, Shots, levelSetup, PLAYER_START } from './cars.js?v=7b1562fbc6';
 import { FX } from './fx.js?v=c05c5dd7b1';
-import { Sfx } from './sound.js?v=3b89da4c4e';
-import { isTouchDevice } from '../touch-device.js';
+import { Sfx } from './sound.js?v=0c4c3b1461';
+import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 
 const $ = id => document.getElementById(id);
 const LAPS = 3;

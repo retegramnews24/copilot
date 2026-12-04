@@ -7,8 +7,9 @@ import {
 } from '../personaggio/personaggio.js?v=215aa887e0';
 import * as THREE from 'three';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
-import { soundAllowed } from '../sound-pref.js';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { nameTag } from './textures.js?v=0545bdbd8d';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 export function buildPeers(kit) {
   const {
@@ -249,17 +250,8 @@ export function buildPeers(kit) {
       src.start(now + delay);
       src.stop(now + delay + decay + 0.02);
     };
-    const tone = (hz, decay, lvl, end = hz * 0.6) => {
-      const o = ctx.createOscillator(),
-        g = ctx.createGain();
-      o.frequency.setValueAtTime(hz, now);
-      o.frequency.exponentialRampToValueAtTime(end, now + decay);
-      g.gain.setValueAtTime(lvl, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
-      o.connect(g).connect(out);
-      o.start(now);
-      o.stop(now + decay + 0.02);
-    };
+    const tone = (hz, decay, lvl, end = hz * 0.6) =>
+      blip(ctx, out, { at: now, hz, to: end, decay, level: lvl });
     // colpo a segno: "pof" morbido e un piccolo tintinnio di stelline; parato: "tac" secco
     if (kind === 'hit') {
       burst(170, 1.2, 0.13, 0.9);

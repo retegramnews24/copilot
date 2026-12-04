@@ -21,7 +21,8 @@ const root=process.cwd()+'/public';
 const imports=await build({stdin:{
  // Every name app.js imports is exposed to the evaluated script, so new modules need no change here.
  contents:source.match(importLines).join('\n')+'\nObject.assign(window,{'+[...source.matchAll(/^import\s*\{([^}]*)\}\s*from/gm)].flatMap(m=>m[1].split(',').map(s=>s.trim().split(/\s+as\s+/).pop()).filter(Boolean)).join(',')+'});',
- resolveDir:root},bundle:true,write:false,format:'iife',platform:'browser'});
+ // la Lobby 3D (caricata a parte da club-3d.js) resta fuori, come quando il caricamento stava in app.js
+ resolveDir:root},bundle:true,write:false,format:'iife',platform:'browser',external:['./lobby3d/lobby3d.js*']});
 
 const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));const dom=new JSDOM(await fs.readFile('public/index.html','utf8'),{url:'https://unit.test',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc}),w=dom.window;
 w.AbortSignal=AbortSignal;w.matchMedia=()=>({matches:false,addEventListener(){}});w.Telegram={WebApp:{platform:'android',ready(){},expand(){},onEvent(){},initData:'test-fixture'}};

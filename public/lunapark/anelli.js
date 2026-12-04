@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server (analisi Fable, area 12, M10)
 import { sorgente, registraProva } from './sorgenti.js?v=6b7424c388';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const R_IN = 0.062;
 const R_OUT = 0.082;
@@ -75,17 +76,8 @@ export function makeAnelli({ park, pay, win, notice, audio, soundOk }) {
     if (!a) return;
     const out = sorgente(a, 'anelli-colpo', p); // motore unico dei suoni del parco (sorgenti.js)
     const t0 = a.currentTime;
-    const tone = (f, dec, lvl, type = 'sine') => {
-      const o = a.createOscillator();
-      const g = a.createGain();
-      o.type = type;
-      o.frequency.value = f;
-      g.gain.setValueAtTime(lvl * level, t0);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dec);
-      o.connect(g).connect(out);
-      o.start(t0);
-      o.stop(t0 + dec + 0.05);
-    };
+    const tone = (f, dec, lvl, type = 'sine') =>
+      blip(a, out, { at: t0, hz: f, decay: dec, level: lvl * level, type, tail: 0.05 });
     if (kind === 'vetro') {
       // anello contro il vetro: un «tin» di bottiglia
       tone(2400 + Math.random() * 600, 0.35, 0.08);

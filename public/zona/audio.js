@@ -1,6 +1,7 @@
 // Zona Operativa: suoni fatti nel codice con Web Audio (niente file, niente suoni presi da altri giochi).
 // Rispettano l'interruttore «Suoni» delle Impostazioni (sound-pref.js) e il volume del menù.
-import { soundAllowed } from '../sound-pref.js';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 let ctx = null;
 let master = null;
@@ -55,16 +56,7 @@ function noise(t, dur, freq, q, gain, type = 'lowpass') {
 }
 
 function tone(t, dur, f0, f1, gain, type = 'sine') {
-  const o = ctx.createOscillator();
-  o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(gain, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(bus || master);
-  o.start(t);
-  o.stop(t + dur + 0.02);
+  blip(ctx, bus || master, { at: t, hz: f0, to: Math.max(20, f1), decay: dur, level: gain, type });
 }
 
 // Ogni arma ha la sua voce: scoppio (rumore filtrato) + colpo basso + coda.

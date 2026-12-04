@@ -2,7 +2,7 @@ import { BOARD, H } from './costanti.js?v=ad27530f7e';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { createTableLive } from './table-live.js?v=df2df46159';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
-import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=6c7cac4af5';
+import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=a3515bbfe4';
 import * as THREE from 'three';
 import { buildScarabeoTable, SCARABEO_LAYOUT } from './table-scarabeo.js?v=f4a851f251';
 import { buildNavaleTable, NAVALE_LAYOUT } from './table-navale.js?v=d3cd66386e';

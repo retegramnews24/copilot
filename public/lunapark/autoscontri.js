@@ -16,6 +16,7 @@ import { now as serverNow } from './orologio.js?v=aaca812a4e'; // ora del server
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=6b7424c388';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 // ---------- valori dello studio ----------
 const M = 220 + 75; // macchinina + chi guida (kg)
@@ -168,17 +169,7 @@ export function makeAutoscontri({ park, pay, win, notice, audio, soundOk, myId }
     src.stop(t0 + decay + 0.05);
   }
   function tone(a, out, hz, end, decay, lvl, type = 'sine', delay = 0) {
-    const o = a.createOscillator();
-    const g = a.createGain();
-    const t0 = a.currentTime + delay;
-    o.type = type;
-    o.frequency.setValueAtTime(hz, t0);
-    o.frequency.exponentialRampToValueAtTime(end, t0 + decay);
-    g.gain.setValueAtTime(lvl, t0);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
-    o.connect(g).connect(out);
-    o.start(t0);
-    o.stop(t0 + decay + 0.05);
+    blip(a, out, { at: a.currentTime + delay, hz, to: end, decay, level: lvl, type, tail: 0.05 });
   }
   // urto: tonfo di gomma (più forte e più basso con il colpo) e il «clang» dell'asta che vibra
   function soundHit(dv, x, z) {

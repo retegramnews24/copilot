@@ -1,12 +1,12 @@
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { FLIPPER_AT } from './flipper3d.js?v=4ee5124e52';
+import { FLIPPER_AT } from './flipper3d.js?v=5a1eae1000';
 import * as THREE from 'three';
 import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=13238a35d1';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
-import { soundAllowed } from '../sound-pref.js';
-import { createSlots } from './slot.js?v=205922c3b1';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
+import { createSlots } from './slot.js?v=c1697abb30';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
 export function buildMachines(kit) {

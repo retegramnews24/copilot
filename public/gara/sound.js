@@ -2,7 +2,7 @@
 // Il browser li permette solo dopo il primo tocco: unlock() va chiamato su un tocco.
 
 // Partono spenti se in Impostazioni «Suoni» è spento (analisi 10.12); il tasto del gioco li riaccende.
-import { soundAllowed } from '../sound-pref.js';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 
 const KEY = 'gara.audio';
 

@@ -480,4 +480,50 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
     `format:check`, `npm test` (63 file).
 - **Rilascio unico su `main`: 1.0.88** (3 dicembre). Commit `a34e10d` su staging, radio e prove in due fatte dal
   proprietario su staging («funziona tutto»), poi l'albero intero di staging nella cartella di `main`, `npm ci`,
-  `npm run release`, tutti gli 8 passi. **La pulizia del codice è chiusa.**
+  `npm run release`, tutti gli 8 passi. **La pulizia del codice è chiusa.** Il primo push su `main` non è stato
+  pubblicato: su GitHub falliva `tests/imports.test.mjs` (la regola per gli indirizzi che cominciano con «/» prendeva
+  anche i file di partenza, che su Linux hanno il percorso che comincia con «/»). Corretta la prova, secondo push
+  (`53d0005`): prove verdi, app vera alla 1.0.88 il 4 dicembre.
+- **15.6 e 15.8 fatte** (4 dicembre, non in un commit; solo strumenti e prove, niente che cambi l'app):
+  - `scripts/stacca-pezzo.mjs` si ferma anche su un `return` del contenitore dentro il pezzo e su un altro «kit»
+    dentro una funzione del pezzo, e **avvisa** («Da controllare a mano») quando il pezzo restituisce una `function`,
+    che staccata vale solo dopo la riga del pezzo. Prova nuova `tests/stacca-pezzo.test.mjs`.
+  - `scripts/metti-in-comune.mjs` confronta **per parole** (spazi, a capo e commenti non contano; quello che sta
+    dentro le scritte sì) e ora è una funzione che si può provare. La prova nuova `tests/metti-in-comune.test.mjs`
+    ha trovato subito un difetto: lo strumento non creava la cartella del file comune se mancava. Corretto.
+  - Prova nuova `tests/risorse.test.mjs`: ogni modello, immagine, suono o carattere scritto per intero nel codice di
+    `public/` deve esistere, con le maiuscole giuste (73 riferimenti). Provata al contrario: scatta su un file che
+    non c'è e su una maiuscola sbagliata.
+- **15.9, scelta del proprietario (4 dicembre): tutti e quattro i pezzi** (timbri, prova del camminare, dividere
+  ancora `app.js`, suoni brevi e doppioni della Zona). **Fatti i primi due, non in un commit; lavoro fermato qui su
+  richiesta del proprietario** (memo in `docs/stato.md`, «In corso»):
+  - **A, timbri:** i 16 file importati solo senza `?v=` timbrati in tutti i 50 punti (più `blackboard/index.html` e
+    `lunar-lander-3d/index.html`); restano senza timbro solo le librerie in `vendor/`. `tests/imports.test.mjs`
+    fallisce se un file di `public/` è importato senza timbro. `npm run precarica` rifatto. Passati `format:check`,
+    `npm test` (66 file), `test:ui`, `test:simulator`, `test:access`; anteprima: 142 moduli, nessuno doppio.
+  - **B, urti:** `public/lobby3d/urti.js` (`collideBoxes`, senza grafica) e prova `tests/lobby3d-urti.test.mjs` sugli
+    ostacoli veri dell'impronta. `collide` in `lobby3d.js` resta una `function` (i pezzi la ricevono mentre la Lobby
+    si costruisce, prima della sua riga: come `const` darebbe errore). Elenco dei moduli precaricati: 140. **Impronta
+    e anteprima non ancora rifatte dopo questo pezzo.**
+  - **C, `app.js` diviso ancora** (4 dicembre, sera; a mano e non con `stacca-pezzo`, per non portarsi dietro un
+    «kit» di get/set dove bastava passare tre funzioni): `public/sessione.js` (`createSession`: accesso, token,
+    `request`, `api`, rinnovo), `public/club-3d.js` (`createClub3D`: preparazione, apertura e riapertura della
+    Lobby 3D, prima in tre punti di `app.js`), `public/orologio-server.js` (`createServerClock`, uscito da
+    `lunapark-ponte.js`). `startSession` resta in `app.js` (tocca Lobby, chat, avvisi), ma l'accesso vero è
+    `session.signIn()`. Prove nuove `tests/sessione.test.mjs`, `tests/orologio-server.test.mjs`; in
+    `tests/ui-scopa.test.mjs` la Lobby 3D resta fuori dal pacchetto di esbuild. Impronta uguale, anteprima senza
+    errori, tutti gli 8 passi passati.
+  - **D, suoni brevi e doppioni della Zona** (4 dicembre, sera, con l'ok del proprietario):
+    - `public/suoni-brevi.js` (`blip`): un oscillatore con discesa di tono, attacco (o partenza piena), spegnimento
+      e coda. Le funzioni `tone` di 13 file ora lo chiamano tenendo i loro parametri: Biliardo, Ruggine 89, Zona,
+      flipper, persone, sala giochi e slot della Lobby 3D, anelli, autoscontri, calcinculo, pugno, tiro e passi del
+      Lunapark. Il suono resta lo stesso; uniche differenze: il volume non parte mai sotto 0,0002 (prima a volume
+      zero partiva da zero) e l'oscillatore si stacca quando finisce. Restano le loro Acquedotto, F1 e monete
+      (inviluppi diversi, con tenuta). Prova `tests/suoni-brevi.test.mjs` (contesto audio finto); nell'anteprima con
+      un contesto audio vero i picchi sono quelli chiesti e dopo c'è silenzio.
+    - `public/zona/comune.js`: impostazioni, `uiRefs`, `angleDiff`, caricamento dei modelli (`createLoad`),
+      misura della finestra e lente del Ruggito (`createView`), prima uguali in `zona.js` e `online.js`. Le altre
+      funzioni con lo stesso nome (`select`, `decal`, `frame`, `updateHud`…) sono diverse e restano nei due file.
+    - **Guasto trovato e corretto:** dalla 1.0.74 (28 novembre) la partita online della Zona si fermava nel
+      caricamento (`resetGuns()` leggeva `serverSlot1` prima della sua riga): spostata la riga. C'è anche su `main`.
+    - Tre file erano con gli a capo CRLF (`biliardo/sound.js`, `lobby3d/flipper3d.js`, `ruggine/sound.js`): ora LF.

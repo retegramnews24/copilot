@@ -3,7 +3,7 @@ import { Table3D, CLOTHS } from './scene3d.js?v=5022d34425';
 import * as P from './physics.js?v=650caf6b85';
 import * as E from './engine.js?v=5d4ddc53d2';
 import { plan } from './ai.js?v=445d8673ec';
-import { Sfx } from './sound.js?v=597b443a9b';
+import { Sfx } from './sound.js?v=201ebb1be1';
 
 const $ = (id) => document.getElementById(id);
 const sfx = new Sfx();

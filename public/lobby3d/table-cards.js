@@ -7,7 +7,7 @@
 // facce (atlante), retri (un'immagine per tipo di mazzo) e bordi dei mazzi.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { sicilianSVG } from '../sicilian-cards.js?v=76f57bc2d0';
+import { sicilianSVG } from '../sicilian-cards.js?v=cd38673190';
 import { texture } from './tavoli-texture.js?v=93f51c3c60';
 
 const T = 0.0015,

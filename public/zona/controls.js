@@ -1,7 +1,7 @@
 // Zona Operativa: comandi. Computer: W A S D, mouse (puntatore bloccato), clic sinistro spara, clic destro mirino
 // (Falco), R ricarica, E prendi, 1-2-3 armi, rotella cambia arma, Spazio salta, Ctrl o C accucciato, si cammina e
 // Maiusc tenuto corre (come nella Lobby 3D), Esc menù. Sul telefono la levetta in fondo corre. Telefono: levetta a sinistra, trascinare a destra per guardare (mira libera), tasti.
-import { isTouchDevice } from '../touch-device.js';
+import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 
 export function createControls(canvas, ui, { onMenu }) {
   const touch = isTouchDevice();

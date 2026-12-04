@@ -5,7 +5,9 @@
 // - cosa il pezzo dichiara e il resto usa: lo restituisce. Le sue variabili che cambiano passano anche loro con
 //   get/set e fuori diventano <oggetto>.nome;
 // - gli import del file che il pezzo usa.
-// Si ferma, senza toccare niente, se un nome serve prima di essere pronto o se un'istruzione sta a cavallo del taglio.
+// Si ferma, senza toccare niente, se un nome serve prima di essere pronto, se un'istruzione sta a cavallo del taglio,
+// se nel pezzo c'è un «return» del contenitore o un altro «kit». Avvisa quando il pezzo restituisce una function
+// (prova: tests/stacca-pezzo.test.mjs).
 //   node scripts/stacca-pezzo.mjs <da> <a> <file.js> <funzione> [--prova]
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -59,8 +61,43 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
   // il nome dell'oggetto non deve esistere da nessuna parte nel file, nemmeno dentro una funzione: lì
   // «oggetto.campo» leggerebbe la variabile sbagliata (successo con «film» in loadingState: splash fermo al 99%)
   const taken = scope => scope.set.has(objName) || scope.childScopes.some(taken);
-  if (taken(moduleScope) || fnScope.set.has('kit'))
-    problems.push(`il nome ${objName} o kit è già usato nel file`);
+  if (taken(moduleScope)) problems.push(`il nome ${objName} è già usato nel file`);
+  // «kit»: non deve esistere al primo livello né dentro una funzione del pezzo (per esempio «x.then(kit => …)»): lì
+  // un «kit.nome» scritto dallo strumento leggerebbe quello sbagliato (analisi di Fable, area 15, V5)
+  const kitInside = scope =>
+    (scope !== fnScope && inside(scope.block.range) && scope.set.has('kit')) ||
+    scope.childScopes.some(kitInside);
+  if (fnScope.set.has('kit') || kitInside(fnScope))
+    problems.push(
+      'il nome kit è già usato (al primo livello o in una funzione del pezzo): cambiargli nome prima'
+    );
+  // un «return» del contenitore dentro il pezzo: staccato, uscirebbe dal pezzo e non più dal contenitore
+  const isFunctionNode = n =>
+    n.type === 'FunctionDeclaration' ||
+    n.type === 'FunctionExpression' ||
+    n.type === 'ArrowFunctionExpression';
+  const findReturn = node => {
+    if (!node || typeof node.type !== 'string' || isFunctionNode(node)) return null;
+    if (node.type === 'ReturnStatement') return node;
+    for (const key of Object.keys(node)) {
+      if (key === 'parent') continue;
+      const v = node[key];
+      for (const child of Array.isArray(v) ? v : [v]) {
+        const found = child && typeof child.type === 'string' ? findReturn(child) : null;
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  for (const s of stmts) {
+    const found = findReturn(s);
+    if (found)
+      problems.push(
+        `return dentro il pezzo (riga ${found.loc.start.line}): uscirebbe dal pezzo, non da ${container || 'chi lo chiama'}`
+      );
+  }
+  // cose da controllare a mano: non fermano lo stacco
+  const warnings = [];
 
   const edits = []; // [inizio, fine, testo]
   const swap = (ident, replacement) => {
@@ -121,6 +158,14 @@ export function stacca(text, from, to, fnName, objName, container = 'buildLobby3
       } else {
         returns.push(v.name);
         if (refsOut.some(r => r.isWrite())) problems.push(`il resto riassegna ${v.name}`);
+        // una function valeva in tutto il contenitore, anche sopra la sua riga; staccata vale solo dopo la riga del
+        // pezzo. L'uso diretto prima del pezzo ferma lo stacco qui sopra; una chiamata fatta da un'altra funzione
+        // mentre il contenitore si costruisce no: va guardata a mano (analisi di Fable, area 15, V6)
+        if (isFunction)
+          warnings.push(
+            `${v.name} è una function restituita dal pezzo: ora esiste solo dopo la riga del pezzo. Controllare che ` +
+              `niente la chiami prima, nemmeno passando da un'altra funzione, mentre ${container || 'il file'} si costruisce`
+          );
       }
     } else if (refsIn.length) {
       if (!isFunction && def.name.range[0] > endOffset && refsIn.some(r => functionOf(r) === build))
@@ -210,7 +255,16 @@ ${needs.length ? `  const { ${needs.join(', ')} } = kit;\n` : ''}${body}
     ? `  const ${objName} = ${fnName}(${callArgs});${returns.length ? `\n  const { ${returns.join(', ')} } = ${objName};` : ''}`
     : `  ${returns.length ? `const { ${returns.join(', ')} } = ` : ''}${fnName}(${callArgs});`;
   const text2 = out.slice(0, start) + call + out.slice(end);
-  return { moduleText, text: text2, needs, liveNeeds, returns, liveReturns, imports: [...imports.keys()] };
+  return {
+    moduleText,
+    text: text2,
+    needs,
+    liveNeeds,
+    returns,
+    liveReturns,
+    imports: [...imports.keys()],
+    warnings
+  };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
@@ -235,6 +289,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
   if (out.liveReturns.length)
     console.log(`restituisce con get/set (${objName}.nome): ${out.liveReturns.join(', ')}`);
   console.log(`import (${out.imports.length}): ${out.imports.join(', ')}`);
+  if (out.warnings.length) console.log('Da controllare a mano:\n  ' + out.warnings.join('\n  '));
   if (flag === '--prova') process.exit(0);
   const target = join(dirname(SOURCE), file);
   if (existsSync(target)) throw Error(file + ' esiste già');

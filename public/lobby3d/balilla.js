@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { isTouchDevice } from '../touch-device.js';
+import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import {

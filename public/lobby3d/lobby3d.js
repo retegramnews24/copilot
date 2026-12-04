@@ -2,12 +2,12 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=4ee5124e52';
-import {buildBalilla} from './balilla.js?v=e38b601ef4';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=5a1eae1000';
+import {buildBalilla} from './balilla.js?v=6dfb0f2731';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
-import {soundAllowed} from '../sound-pref.js';
-import {isTouchDevice} from '../touch-device.js';
+import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
+import {isTouchDevice} from '../touch-device.js?v=5806c563b0';
 import * as THREE from 'three';
 import {BOARD_WIDTH,BOARD_HEIGHT,CHALKS,ERASER,DEFAULT_SIZE} from '../blackboard/chalk.js?v=4027e504f0';
 import {embedYouTube} from '../cinema/youtube.js?v=c237aa9fc5';
@@ -24,7 +24,7 @@ import { createCat } from './gatto.js?v=023a5144b4';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
-import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=6c7cac4af5';
+import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=a3515bbfe4';
 import { NAVALE_LAYOUT, buildNavaleTable } from './table-navale.js?v=d3cd66386e';
 import { CHESS_LAYOUT, DAMA_LAYOUT, buildChessTable, buildDamaTable } from './table-scacchi.js?v=7ecc7d5df1';
 import { createTableLive } from './table-live.js?v=df2df46159';
@@ -34,20 +34,21 @@ import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fe
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
-import { createSlots } from './slot.js?v=205922c3b1';
+import { createSlots } from './slot.js?v=c1697abb30';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
 import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=663a859e8b';
 import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOOR, DOOR_H, R, ARCADE, BOARD } from './costanti.js?v=ad27530f7e';
+import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS } from './stile.js?v=f5efaac727';
 import { createWalls } from './muri.js?v=67ac696c41';
 import { createLights } from './luci.js?v=0565548dd7';
 import { createStats } from './misure.js?v=29c1d6ee91';
 import { buildBoard } from './bacheca.js?v=258fb14201';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
-import { buildCardRoom } from './sala-tavoli.js?v=c58484eb0d';
+import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
 import { buildBilliardRoom } from './sala-biliardo.js?v=20fb5a4c7a';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
@@ -55,15 +56,15 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=6e5d92d963';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=06b7433f37';
+import { buildMachines } from './macchinette.js?v=584477b675';
 import { buildWallet } from './portafoglio.js?v=a7ddc1104a';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
-import { buildDoors } from './porte.js?v=9235296703';
+import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=72bcbf7447';
-import { buildArcade } from './sala-giochi.js?v=817cf5cf92';
-import { buildPeers } from './persone.js?v=7094b145be';
+import { buildArcade } from './sala-giochi.js?v=9cd78eeef3';
+import { buildPeers } from './persone.js?v=e5c5532dcd';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=dd307474fa';
+import { buildCat } from './gatta-lobby.js?v=7d473be7ce';
 import { buildSeats } from './sedute.js?v=4fe64fc07d';
 import { buildMovement } from './movimento.js?v=9254897d35';
 import { buildControls } from './comandi.js?v=a1726f7bc8';
@@ -373,19 +374,8 @@ function buildLobby3D(app, life) {
     me.root.position.y = 0;
   }
   // ---------- movimento e collisioni ----------
-  function collide(p) {
-    for (let pass = 0; pass < 2; pass++) for (const b of colliders) {
-      const cx = Math.max(b.x0, Math.min(b.x1, p.x)), cz = Math.max(b.z0, Math.min(b.z1, p.z));
-      const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
-      if (d2 >= R * R) continue;
-      if (d2 > 1e-9) { const d = Math.sqrt(d2); p.x = cx + (dx / d) * R; p.z = cz + (dz / d) * R; }
-      else {
-        // dentro la scatola: fuori dal lato più vicino
-        const o = [[p.x - b.x0, -1, 0], [b.x1 - p.x, 1, 0], [p.z - b.z0, 0, -1], [b.z1 - p.z, 0, 1]].sort((a, c) => a[0] - c[0])[0];
-        p.x += o[1] * (o[0] + R); p.z += o[2] * (o[0] + R);
-      }
-    }
-  }
+  // (resta una function: i pezzi la ricevono mentre la Lobby si costruisce, prima di questa riga; il conto è in urti.js)
+  function collide(p) { collideBoxes(p, colliders, R); }
   function launch(s,approved=false) {
     if(sgabelli.carrying!==null||sgabelli.requested)return;
     if(s.cat){petCat();return}

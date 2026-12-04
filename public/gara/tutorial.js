@@ -4,7 +4,7 @@
 // - "da leggere" (modal): blocca il gioco finché non premi il tasto, per esempio tutti i consigli della gara insieme.
 // Ogni fumetto compare una volta sola. Si può saltare e si può sempre rifare dal menu.
 
-import { isTouchDevice } from '../touch-device.js';
+import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 
 const KEY = 'gara.tutorial';
 // scritte per telefono o computer (analisi 11.7): «col dito» e «tocca», oppure mouse, clic e rotellina

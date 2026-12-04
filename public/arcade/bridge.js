@@ -1,4 +1,4 @@
-import {applyInsets} from '../safe-area.js';
+import {applyInsets} from '../safe-area.js?v=befb02b009';
 
 if(window.parent!==window){
   window.addEventListener('message',event=>{

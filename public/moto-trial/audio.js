@@ -1,4 +1,4 @@
-import {soundAllowed} from '../sound-pref.js';
+import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
 export class TrialAudio {
   constructor() {
     this.enabled = true;

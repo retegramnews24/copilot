@@ -3,17 +3,17 @@
 Una pagina sola, da leggere all'inizio di ogni sessione e da aggiornare alla fine. Qui non si racconta cosa è stato
 fatto (quello è nella storia dei commit): si scrive solo cosa serve per ripartire.
 
-Aggiornato il 3 dicembre 2026.
+Aggiornato il 4 dicembre 2026.
 
 ## Versioni
 
 - **Pubblicazione della 1.0.88 (4 dicembre):** il primo push su `main` (`a46953c`) non è stato pubblicato: su GitHub
   falliva `tests/imports.test.mjs` e Cloudflare ha annullato. Causa: nella prova la regola per gli indirizzi che
   cominciano con «/» prendeva anche i file di partenza, che su Linux hanno il percorso che comincia con «/» (su
-  Windows con «C:\», e passava). Corretta la prova (salta i file di partenza), riprodotto e provato qui. Le prove nuove
-  della pulizia non avevano mai girato su GitHub, perché su staging l'azione «Test» non parte: **dopo il prossimo push
-  su `main` guardare che le prove siano verdi e che `/api/health` dica 1.0.88**; se fallisce un altro passo, il nome
-  del file si legge nel log del passo su GitHub (serve l'accesso).
+  Windows con «C:\», e passava). Corretta la prova (salta i file di partenza) e ricaricato (`53d0005`): **prove verdi
+  su GitHub in tutti i passi e app vera alla 1.0.88** (`/api/health`, 4 dicembre). Da ricordare: le prove nuove non
+  girano su GitHub finché non si carica su `main`, perché su staging l'azione «Test» non parte; se un passo fallisce
+  solo lì, il nome del file si legge nel log del passo su GitHub (serve l'accesso, lo guarda il proprietario).
 - `main`: **1.0.88**: **pulizia e ordine del codice** (Area 14 di Fable: server in `server/`, Lobby 3D, `app.js`,
   scena di F1 e Simulator divisi in file piccoli, codice morto tolto, moduli precaricati all'avvio), correzioni della
   verifica di Fable (Area 15) e **radio del bancone uguale dappertutto** in Lobby 3D e Lunapark, con un volume solo
@@ -61,6 +61,54 @@ Aggiornato il 3 dicembre 2026.
 - `staging`: 1.0.88, uguale a `main` (`branch-diff`: nessuna differenza).
 
 ## In corso
+
+**MEMO: da qui si riparte (4 dicembre, sera).** Tutto su staging, **niente in un commit**, `main` e l'app vera
+restano alla 1.0.88 pubblicata. Si sta facendo quello che Fable aveva lasciato a dopo il rilascio
+(`docs/analisi-fable.md`, proposte 15.6, 15.8, 15.9). **Fatti tutti: 15.6, 15.8, 15.9 A, B, C e D.** Restano commit e
+push su staging (con l'ok), la prova in due su staging e poi `main` come 1.0.89.
+
+- **Guasto della Zona online, da portare su `main` (trovato il 4 dicembre):** dalla 1.0.74 la partita online della
+  Zona si ferma nel caricamento («Carico…» per sempre): in `public/zona/online.js` `resetGuns()` leggeva
+  `serverSlot1` prima della riga che lo crea. Corretto su staging (riga spostata); su `main` e nell'app vera c'è
+  ancora. Nell'anteprima ora arriva a «Mi collego alla partita…» senza errori; da provare giocando su staging.
+- **15.9 D fatta (4 dicembre, sera, con l'ok del proprietario):** `public/suoni-brevi.js` (`blip`) al posto delle
+  funzioni `tone` di 13 file (Biliardo, Ruggine 89, Zona, flipper, persone, sala giochi e slot della Lobby 3D, anelli,
+  autoscontri, calcinculo, pugno, tiro e passi del Lunapark), ognuna con i suoi parametri: **il suono dovrebbe restare
+  uguale**, ma va riascoltato (spari della Zona, flipper, slot, giochi del parco). Acquedotto, F1 e monete restano
+  com'erano (inviluppi diversi). `public/zona/comune.js` con i pezzi uguali di `zona.js` e `online.js`. Prova nuova
+  `tests/suoni-brevi.test.mjs`. Impronta uguale; anteprima: poligono (sparo con suono, bersaglio colpito), Zona
+  online, Lunapark, tutti senza errori. Dettagli in `docs/pulizia-codice.md`.
+
+- **15.9 C fatta (4 dicembre, sera):** da `app.js` sono usciti tre file. `public/sessione.js` (accesso con Telegram,
+  token, `request`, `api`, rinnovo del token), `public/club-3d.js` (preparazione della Lobby 3D anche durante lo
+  splash, apertura, riapertura da sola, tasto «Lobby 3D», chiave 2D/3D; in `app.js` resta solo `lobby3dOptions`, cosa
+  collega la 3D al resto), `public/orologio-server.js` (ora del server per il Lunapark, prima dentro
+  `lunapark-ponte.js`). Unica differenza voluta: se la 3D si costruisce due volte insieme ne nasce una sola. Prove
+  nuove `tests/sessione.test.mjs` e `tests/orologio-server.test.mjs`; `tests/ui-scopa.test.mjs` lascia fuori dal suo
+  pacchetto la Lobby 3D (ora caricata da `club-3d.js`, prima dal corpo di `app.js`). **Impronta uguale**; anteprima
+  `/_prova-app.html`: accesso, richieste, Lobby 3D, passaggio alla classica e ritorno, nessun errore, nessun modulo
+  doppio o senza timbro. **Passati tutti gli 8 passi** dopo A, B e C (`npm test`: 69 file). Da provare in due su
+  staging (accesso, Lobby 3D che si riapre uscendo da un gioco, Zona e Lunapark andata e ritorno).
+
+- **Fatto e provato (prove leggere):**
+  - **15.6:** `scripts/stacca-pezzo.mjs` si ferma su `return` e su un altro «kit» nel pezzo e avvisa per le
+    `function` restituite; `scripts/metti-in-comune.mjs` confronta per parole (e crea la cartella del file comune,
+    difetto trovato dalla prova). Prove nuove `tests/stacca-pezzo.test.mjs`, `tests/metti-in-comune.test.mjs`.
+  - **15.8:** prova nuova `tests/risorse.test.mjs` (ogni modello, immagine, suono citato per intero esiste, con le
+    maiuscole giuste).
+  - **15.9 A, timbri:** i 16 file importati solo senza `?v=` (9 all'avvio: `sound-pref.js`, `touch-device.js`,
+    `safe-area.js`, `page-version.js`, Scopa e carte…) ora hanno il timbro in tutti i 50 punti dove sono importati;
+    `tests/imports.test.mjs` ora fallisce se un file di `public/` è importato senza timbro. Nell'anteprima
+    (`/_prova-app.html`): 142 moduli, nessuno doppio, nessuno senza timbro, Lobby 3D aperta, nessun errore.
+  - **15.9 B, urti:** il conto degli urti è in `public/lobby3d/urti.js` (`collideBoxes`); in `lobby3d.js` `collide`
+    resta una `function` che lo chiama (i pezzi la ricevono prima di quella riga). Prova nuova
+    `tests/lobby3d-urti.test.mjs` con i 95 ostacoli veri dell'impronta (4 porte, 4 muri, 33.000 camminate).
+  - Passati dopo A: `format:check`, `npm test` (66 file), `test:ui`, `test:simulator`, `test:access`. Dopo B:
+    `release:check`, `format:check` e le prove dei pezzi e degli urti.
+- **Poi:** commit e push su staging con l'ok, prova su staging (in due per C, riascoltare i suoni per D, Zona online
+  giocando), e solo dopo `main` come 1.0.89. Il diario è in `docs/pulizia-codice.md` (in fondo).
+- Strumenti usa e getta di questa sessione (fuori dal repo, possono sparire): quelli che hanno messo i timbri e
+  contato i file senza timbro. Non servono per ripartire: la prova degli import dice da sola cosa manca.
 
 **Pulizia e ordine del codice (Area 14 di Fable)** (3 dicembre, su staging, commit da `2c7d128` a `ec263ca`, tutti su
 GitHub): tutte le tappe 14.1-14.29 fatte, diario completo in `docs/pulizia-codice.md`. Server in `server/`, worker,

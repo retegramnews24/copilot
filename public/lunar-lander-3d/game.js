@@ -1,7 +1,7 @@
 import * as T from '../vendor/three/three.module.min.js';
-import { clamp, newFlight, step } from './flight.js';
-import { landingScore, loadRecords, missions, saveRecords } from './campaign.js';
-import { createSound } from './audio.js';
+import { clamp, newFlight, step } from './flight.js?v=d71dfb4aa1';
+import { landingScore, loadRecords, missions, saveRecords } from './campaign.js?v=eb3befa958';
+import { createSound } from './audio.js?v=ab0f494b25';
 
 const sound = createSound();
 

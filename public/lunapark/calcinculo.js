@@ -15,6 +15,7 @@ import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
 import { makeCorpo } from './corpo.js?v=6c1475327e';
 import { sorgente, registraProva, provaContinua } from './sorgenti.js?v=6b7424c388';
 import { noiseBuf } from './rumore.js?v=4445dc6c83';
+import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const C = new THREE.Vector3(-38, 0, -12);
 const FENCE = 14;
@@ -434,19 +435,8 @@ export function makeCalcinculo({ park, chairs, pay, win, notice, audio, soundOk,
     const a = snd.a;
     const out = panner(a, p, kind === 'catena' ? 'calcinculo-catena' : 'calcinculo-colpo');
     const t0 = a.currentTime;
-    const tone = (f, dec, lvl, type = 'sine', to = f, d = 0) => {
-      const o = a.createOscillator();
-      const g = a.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f, t0 + d);
-      o.frequency.exponentialRampToValueAtTime(to, t0 + d + dec);
-      g.gain.setValueAtTime(0.0001, t0 + d);
-      g.gain.exponentialRampToValueAtTime(lvl * level, t0 + d + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + dec);
-      o.connect(g).connect(out);
-      o.start(t0 + d);
-      o.stop(t0 + d + dec + 0.05);
-    };
+    const tone = (f, dec, lvl, type = 'sine', to = f, d = 0) =>
+      blip(a, out, { at: t0 + d, hz: f, to, decay: dec, level: lvl * level, type, attack: 0.005, tail: 0.05 });
     const burst = (type, f, q, dec, lvl, d = 0) => {
       const n = a.createBufferSource();
       n.buffer = noiseBuf(a);
