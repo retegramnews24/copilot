@@ -39,7 +39,12 @@ arrivo in quel momento. Impronta della Lobby uguale; passate `release:check`, `f
 `test:pagine`. Nel commit `a8339ba`, caricato su staging. Accesso non riuscito visto nell'anteprima: la riga sparisce
 e resta il messaggio. **Da guardare sul telefono:** la riga sotto la barra all'apertura dell'app.
 
-**Splash: barra che scorre sempre (richiesta del proprietario, 4 dicembre, su staging, non in un commit).** La barra
+**Favicon e cinema (4 dicembre, su staging, non in un commit).** Icona nuova `public/favicon.svg` (scelta del
+proprietario: «B» bianca su fondo scuro con le tre strisce dello splash), collegata in `index.html`: sparisce il
+404 di `/favicon.ico`. Tolto `allowfullscreen` dal riquadro del cinema: c'era già `fullscreen` in `allow`, il
+browser avvisava del doppione; lo schermo intero resta uguale.
+
+**Splash: barra che scorre sempre (richiesta del proprietario, 4 dicembre, su staging, nel commit `29a2e94`).** La barra
 si disegna a ogni fotogramma: raggiunge in circa mezzo secondo il valore vero e intanto avanza piano verso il punto
 dove arriverà alla fine del passo in corso (`next` di `loading()` in `lobby3d.js`), sempre più lenta, senza superarlo
 né passare il 99% prima che la Lobby sia pronta; non torna mai indietro. Pesi: 0-8% i file del codice arrivati, fino
