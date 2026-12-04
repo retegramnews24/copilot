@@ -65,12 +65,13 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
-**MEMO: da qui si riparte (4 dicembre, sera).** Tutto su staging, **niente in un commit**, `main` e l'app vera
-restano alla 1.0.88 pubblicata. Si sta facendo quello che Fable aveva lasciato a dopo il rilascio
+**Resto dell'analisi di Fable (4 dicembre, chiuso: su `main` nella 1.0.89).** Si è fatto quello che Fable aveva lasciato a dopo il rilascio
 (`docs/analisi-fable.md`, proposte 15.6, 15.8, 15.9). **Fatti tutti: 15.6, 15.8, 15.9 A, B, C e D**, su staging nel
 commit `8a3a0a7`. **Provato su staging dal proprietario («funziona») e portato su `main` come 1.0.89** (commit
 `b513608`, albero intero di staging, tutti gli 8 passi, caricato il 4 dicembre); staging alla 1.0.89, `branch-diff`:
-nessuna differenza. Da fare: i controlli a mano di `docs/controlli-prima-del-rilascio.md` nell'app vera (proprietario).
+nessuna differenza. App vera alla 1.0.89 (`/api/health`). **Controlli a mano di
+`docs/controlli-prima-del-rilascio.md` fatti dal proprietario nell'app vera (4 dicembre): tutto a posto.** Lavoro
+chiuso, niente in corso.
 
 - **Guasto della Zona online (trovato il 4 dicembre, corretto nella 1.0.89):** dalla 1.0.74 la partita online della
   Zona si fermava nel caricamento («Carico…» per sempre): in `public/zona/online.js` `resetGuns()` leggeva
