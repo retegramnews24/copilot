@@ -20,6 +20,10 @@ server/
 simulator/                 server di Binotto Simulator
 public/
   app.js                   Lobby classica e collegamenti fra le funzioni
+  sessione.js, club-3d.js  accesso e richieste al server; avvio della Lobby 3D
+  *-link.js, gioco-link.js collegamenti ai giochi nel loro iframe; gioco-link.js è la base comune (riquadro, Telegram,
+                           aggiornamento delle partite a turni): un gioco nuovo nel suo iframe parte da lì
+  suoni-brevi.js           suono breve sintetizzato comune (blip)
   lobby3d/                 Lobby 3D (sale, cabinati, gatta, slot...)
   personaggio/             personaggio, gettoniera e suoni delle monete: li usano Lobby 3D e Lunapark
   lunapark/                Lunapark

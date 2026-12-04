@@ -24,7 +24,17 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
-Niente.
+**Base comune dei collegamenti ai giochi (analisi 5.6, parte del telefono), 4 dicembre, su staging, non in un
+commit.** `public/gioco-link.js`: `createGameFrame` (riquadro del gioco, Telegram: Indietro, scorrimento, conferma di
+chiusura, vibrazione; margini; messaggi dell'iframe) e `createPoller` (aggiornamento delle partite a turni, «Collegamento
+perso / ripreso», partita chiusa). `f1-link.js`, `biliardo-link.js`, `golf-link.js` e `moto-link.js` ci mettono solo le
+loro regole; quello che fanno resta uguale. Piccole differenze: il Golf ora mette il fuoco sul gioco quando si apre
+e, dopo tre errori di fila, manda al gioco «Collegamento perso» (il gioco per ora non lo mostra); chiudendo Golf e Moto
+Trial si toglie anche la conferma di chiusura (che non accendono mai). Prova nuova `tests/gioco-link.test.mjs`; tutti
+gli 8 passi passati. Nell'anteprima, con i collegamenti veri e i giochi veri negli iframe: F1, Biliardo e Golf online
+(aggiornamento, vibrazione, conferma di chiusura, uscita dal gioco, «lascia»), Biliardo e Moto Trial da soli.
+**Da provare in due su staging:** una gara di F1, una partita di Biliardo e una di Golf online, una corsa di Moto
+Trial; uscire con Indietro e con «Esci».
 
 ## Da provare quando capita
 
@@ -41,9 +51,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 - **Prova che apra le pagine dei giochi** (Zona, poligono, Lunapark, F1, Biliardo…) e si fermi al primo errore: il
   guasto della Zona online è rimasto nascosto dalla 1.0.74 perché nessuna prova le apre.
-- **Base comune dei collegamenti ai giochi** (analisi 5.6): `f1-link.js`, `biliardo-link.js`, `golf-link.js`,
-  `moto-link.js` fanno quasi le stesse cose ognuno a modo suo. Da fare quando si tocca uno di quei giochi, provando in
-  due.
+- Analisi 5.6, **parte del server**: `f1-server.js`, `biliardo-server.js` e `golf-server.js` hanno lo stesso scheletro
+  (Lobby, salvataggio, sveglia, attese). Da fare quando si tocca uno di quei giochi.
 - Zona Operativa: richieste del proprietario (più armi a terra, da dove arriva uno sparo, audio migliore) in
   `docs/zona-operativa.md`, «Richieste del proprietario ancora da fare».
 - Sala tavoli: la partita vera anche sugli altri tavoli dopo Forza 4 (Scacchi, Dama, carte, Scarabeo, Battaglia

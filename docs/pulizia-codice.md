@@ -529,3 +529,8 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
     - Su staging nel commit `8a3a0a7`, provato dal proprietario («funziona»), su `main` come **1.0.89**
       (`b513608`, albero intero di staging, tutti gli 8 passi). **15.9 chiusa.**
     - Tre file erano con gli a capo CRLF (`biliardo/sound.js`, `lobby3d/flipper3d.js`, `ruggine/sound.js`): ora LF.
+- **Analisi 5.6, base comune dei collegamenti ai giochi** (4 dicembre, non in un commit): `public/gioco-link.js` con
+  `createGameFrame` (riquadro e Telegram) e `createPoller` (aggiornamento delle partite a turni), usati da
+  `f1-link.js`, `biliardo-link.js`, `golf-link.js` e `moto-link.js`. Prova `tests/gioco-link.test.mjs`. Dettagli e
+  differenze piccole in `docs/stato.md`, «In corso». Resta la parte del server (`f1-server.js`,
+  `biliardo-server.js`, `golf-server.js`).

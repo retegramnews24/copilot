@@ -1,6 +1,8 @@
 // Golf seen from the app: the setup dialog (course set, collisions), solo games and online rooms in their iframe.
 // Online rooms are kept in sync by polling; actions from the iframe go to the server from here.
 // games(): the lobby list; roomClosed(id): the app drops a closed room from the Lobby.
+// Riquadro, Telegram e giro di aggiornamento stanno nella base comune (gioco-link.js).
+import { createGameFrame, createPoller } from './gioco-link.js?v=bf8e9a46a9';
 import { CAMPAIGNS, DEFAULT_CAMPAIGN } from './golf/courses.js?v=d38be2cad9';
 import { golfColors } from './appearance.js?v=784dba932c';
 import { read, save } from './prefs.js?v=bd123656a4';
@@ -20,13 +22,38 @@ export function createGolfLink({
 }) {
   let golfRoom = null,
     golfSnapshot = null,
-    golfPending = false,
-    golfPolling = false,
-    golfSync = 0;
-  function golfPost(type, payload = {}) {
-    if (!$('golf-overlay').hidden)
-      $('golf-frame').contentWindow?.postMessage({ type: 'golf:' + type, ...payload }, location.origin);
-  }
+    golfPending = false;
+  const view = createGameFrame({
+    tg,
+    prefix: 'golf',
+    overlay: $('golf-overlay'),
+    frame: $('golf-frame'),
+    enterFullscreen,
+    safeInsets,
+    on: {
+      ready() {
+        view.insets();
+        golfPost('appearance', { colors: golfColors() });
+        publishGolf();
+      },
+      exit: () => closeGolf(),
+      action: data => golfAction(data)
+    }
+  });
+  const golfPost = view.post;
+  const golfSync = createPoller({
+    request,
+    every: 850,
+    post: golfPost,
+    url: selected => '/api/golf/' + selected + '/state?after=' + golfSnapshot.state.revision,
+    apply(selected, result) {
+      if (golfSnapshot && result.state && result.state.revision >= golfSnapshot.state.revision) {
+        golfSnapshot = result;
+        publishGolf();
+      }
+    },
+    gone: selected => returnFromClosedGolf(selected)
+  });
   function publishGolf(ack = false) {
     if (golfSnapshot) golfPost('state', { ...golfSnapshot, player: me().player, ack });
   }
@@ -46,37 +73,11 @@ export function createGolfLink({
     }
   };
 
-  function showGolf(online) {
-    enterFullscreen();
-    try {
-      tg?.disableVerticalSwipes?.();
-    } catch {}
-    $('golf-overlay').hidden = false;
-    $('golf-frame').src = pageUrl(
-      '/golf/index.html',
-      online ? { online: 1 } : { campaign: golfCampaign.value }
-    ); // versione dell'app: page-version.js
-    tg?.BackButton?.show();
-  }
-  async function syncGolf() {
-    const selected = golfRoom;
-    if (!selected || document.hidden || golfPolling) return;
-    golfPolling = true;
-    try {
-      const result = await request('/api/golf/' + selected + '/state?after=' + golfSnapshot.state.revision);
-      if (golfRoom === selected && result.state && result.state.revision >= golfSnapshot.state.revision) {
-        golfSnapshot = result;
-        publishGolf();
-      }
-    } catch (error) {
-      if (golfRoom === selected && error.status === 404) returnFromClosedGolf(selected);
-    } finally {
-      golfPolling = false;
-    }
-  }
+  const showGolf = online =>
+    view.show(pageUrl('/golf/index.html', online ? { online: 1 } : { campaign: golfCampaign.value }));
   async function openGolf(selected) {
     const identity = me();
-    if (!identity || golfPending || !$('golf-overlay').hidden) return;
+    if (!identity || golfPending || view.visible()) return;
     golfPending = true;
     $('create-golf').disabled = true;
     try {
@@ -111,7 +112,7 @@ export function createGolfLink({
       $('golf-setup').hidden = true;
       showGolf(true);
       sendPresence();
-      golfSync = setInterval(syncGolf, 850);
+      golfSync.start(golfRoom);
     } catch (error) {
       if (!selected && !$('golf-setup').hidden) $('golf-setup-error').textContent = error.message;
       else onError(error.message);
@@ -121,17 +122,12 @@ export function createGolfLink({
     }
   }
   function closeGolf() {
-    if ($('golf-overlay').hidden) return;
-    clearInterval(golfSync);
+    if (!view.visible()) return;
+    golfSync.stop();
     const online = !!golfRoom;
     golfRoom = null;
     golfSnapshot = null;
-    $('golf-overlay').hidden = true;
-    $('golf-frame').src = 'about:blank';
-    tg?.BackButton?.hide();
-    try {
-      tg?.enableVerticalSwipes?.();
-    } catch {}
+    view.hide();
     sendPresence();
     $(online ? 'create-golf' : 'play-golf').focus();
   }
@@ -144,7 +140,7 @@ export function createGolfLink({
     golfCancel = $('golf-setup-cancel');
   let golfSetupOnline = false;
   function setupGolf(online) {
-    if (golfPending || !$('golf-overlay').hidden || (online && !me())) return;
+    if (golfPending || view.visible() || (online && !me())) return;
     golfSetupOnline = online;
     $('golf-collision-choice').hidden = !online;
     $('golf-collisions').checked = false;
@@ -195,26 +191,9 @@ export function createGolfLink({
       (event.shiftKey ? items.at(-1) : items[0]).focus();
     }
   });
-  window.addEventListener('message', async event => {
-    if (
-      event.origin !== location.origin ||
-      event.source !== $('golf-frame').contentWindow ||
-      $('golf-overlay').hidden
-    )
-      return;
-    const data = event.data;
-    if (data?.type === 'golf:ready') {
-      golfPost('insets', { insets: safeInsets(tg) });
-      golfPost('appearance', { colors: golfColors() });
-      publishGolf();
-      return;
-    }
-    if (data?.type === 'golf:exit') {
-      closeGolf();
-      return;
-    }
+  async function golfAction(data) {
     const selected = golfRoom;
-    if (!selected || data?.type !== 'golf:action' || !['start', 'shot', 'close'].includes(data.kind)) return;
+    if (!selected || !['start', 'shot', 'close'].includes(data.kind)) return;
     const payload = data.kind === 'close' ? {} : data.payload;
     try {
       const result = await request('/api/golf/' + selected + '/' + data.kind, payload);
@@ -232,13 +211,13 @@ export function createGolfLink({
         else golfPost('error', { message: error.message });
       }
     }
-  });
+  }
   return {
     open: openGolf,
     close: closeGolf,
-    visible: () => !$('golf-overlay').hidden,
+    visible: view.visible,
     room: () => golfRoom,
     pending: () => golfPending,
-    insets: insets => golfPost('insets', { insets })
+    insets: view.insets
   };
 }
