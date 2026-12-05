@@ -17,6 +17,7 @@ export function buildPeers(kit) {
     app,
     bacheca,
     cat,
+    cinemaFloor,
     downArm,
     me,
     peerDrink,
@@ -49,7 +50,9 @@ export function buildPeers(kit) {
     w.yaw += d * Math.min(1, peerDt * 10);
     const speed = Math.hypot(w.x - ox, w.z - oz) / Math.max(1e-3, peerDt);
     w.speed = (w.speed || 0) + (speed - (w.speed || 0)) * Math.min(1, peerDt * 8);
-    c.root.position.set(w.x, 0, w.z);
+    // all'altezza del pavimento dove si trova: nel cinema la rampa scende (prima restava a quota 0, cioè sospeso in
+    // aria per chi guardava, 5 dicembre 2026). Il salto (peerJump) si aggiunge sopra.
+    c.root.position.set(w.x, cinemaFloor(w.x, w.z), w.z);
     c.root.rotation.set(0, w.yaw, 0);
     for (const arm of c.arms) {
       arm.quaternion.identity();
