@@ -32,21 +32,24 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
-**Radio: stazioni senza permesso CORS ricordate (5 dicembre, su staging, non in un commit).** Visto nella Console del
+**Da portare su `main`:** film del cinema, primo disegno della Lobby e radio (qui sotto), dopo la prova su staging e l'ok.
+Prossimo passo: le prove col DevTools di Telegram, una alla volta (`docs/prove-con-devtools.md`).
+
+**Radio: stazioni senza permesso CORS ricordate (5 dicembre, commit `3ebef0d`, su staging).** Visto nella Console del
 DevTools di Telegram (`docs/prove-con-devtools.md`): a ogni apertura la radio provava Rai Radio 1 col lettore con
 l'equalizzatore, falliva (errore CORS) e ripartiva col lettore semplice. Ora il dispositivo se lo ricorda per 30
 giorni (`docs/radio.md`). Provato nell'anteprima; passate `npm test`, `release:check`, `format:check`, `test:pagine`.
 Nuovo anche `docs/prove-con-devtools.md`: come usare il DevTools di Telegram e le 7 prove da fare (computer, poi
 telefono); cartella `prove-devtools/` per i file delle registrazioni, fuori da git (`.gitignore`).
 
-**Film del cinema solo vicino al cinema (5 dicembre, su staging, non in un commit).** Da una registrazione delle
+**Film del cinema solo vicino al cinema (5 dicembre, commit `dcdfbb4`, su staging).** Da una registrazione delle
 prestazioni dell'app vera: appena aperta la Lobby 3D si scaricavano 2 MB in 5 secondi da un canale TV in proiezione,
 perché il film si accendeva in tutto il corridoio dell'atrio, compreso il punto dove si comincia. Ora solo in sala o
 entro 4 m dalla porta (`docs/cinema.md`). Passate `npm test`, `release:check`, `test:pagine`. **Da provare su
 staging:** con un film in proiezione, entrare nella Lobby (niente video) e poi camminare verso il cinema (il film
 parte prima che si apra il sipario). Commit `dcdfbb4`, su staging.
 
-**Primo disegno della Lobby più svelto (5 dicembre, su staging, non in un commit).** Il blocco di circa mezzo
+**Primo disegno della Lobby più svelto (5 dicembre, commit `69e2269`, su staging).** Il blocco di circa mezzo
 secondo all'apertura della Lobby 3D era three.js che, al primo uso di ogni programma grafico, aspettava la scheda
 video per leggerne il registro degli errori. Spento quel controllo (`luci.js`, `docs/finiture-lobby.md`, «Primo
 disegno»): nell'anteprima il primo disegno passa da 240 a 40 ms. Passate `npm test`, `release:check`, `format:check`,
