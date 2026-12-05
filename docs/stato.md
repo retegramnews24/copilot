@@ -39,11 +39,11 @@ aspetta due persone; restano 5, 6, 7 e poi il telefono. Dalla 2: al ritorno dal 
 1,7 s (rifà la preparazione delle luci), da guardare.
 
 **Film della Lobby col lettore della pagina del cinema (5 dicembre; su staging i passi `0efa790` e `79000ba`, il
-lettore nel riquadro non ancora in un commit).** Scelta del proprietario: nella sala cinema della Lobby 3D il film gira
+lettore nel riquadro `0556e77`).** Scelta del proprietario: nella sala cinema della Lobby 3D il film gira
 nel lettore della pagina del cinema (`public/cinema/lettore.html` in un riquadro sullo schermo, stesso codice
 `playStream`), senza più il suono «da sala» con Web Audio (`docs/cinema.md`). Scoperto provando: il canale TV in prova
 manda pezzi di audio rovinati che fermano **qualunque** lettore, anche quello della pagina del cinema; ora nella Lobby
-il film si riapre da solo dopo 3 secondi, nella pagina del cinema compare «Canale non riproducibile» col tasto per
+il film si riapre da solo dopo mezzo secondo (prima 3; visto su staging: ripartito 3 volte in pochi minuti), nella pagina del cinema compare «Canale non riproducibile» col tasto per
 ripartire. Nella Console le righe «[Cinema] …» dicono ogni ripresa. Passate `npm test`, `release:check`,
 `format:check`, `test:pagine` (19 pagine, con il lettore). Registro riusabile del video:
 `prove-devtools/registra-film.js` (fuori da git). `tests/encoding.test.js` salta `prove-devtools/`. **Da provare su

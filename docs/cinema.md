@@ -44,8 +44,8 @@ lettore del browser e con hls.js, con e senza Web Audio). Cosa succede ora:
 - con hls.js, `hlsRecovery` riprende il lettore (`recoverMediaError`; sugli errori di rete `startLoad`): il film si
   ferma qualche secondo e riparte. Si arrende dopo 30 riprese in un minuto o su un altro errore grave, e lo scrive
   nella Console («[Cinema] …»);
-- nella Lobby, se il lettore si arrende (o il lettore del browser va in errore) il film si riapre da capo dopo 3
-  secondi («[Cinema] film riaperto da capo» nella Console);
+- nella Lobby, se il lettore si arrende (o il lettore del browser va in errore) il film si riapre da capo dopo mezzo
+  secondo («[Cinema] film riaperto da capo» nella Console; scelta del proprietario, prima 3 secondi);
 - nella pagina del cinema compare «Canale non riproducibile» con il tasto per ripartire, come prima.
 
 Nella Lobby i canali TV contano come dirette anche se il cinema segna «live» solo YouTube (`live()` del lettore):

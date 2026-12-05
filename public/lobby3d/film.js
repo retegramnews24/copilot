@@ -214,7 +214,8 @@ export function buildFilm(kit) {
     // Canali e video da un indirizzo: il lettore della pagina del cinema (cinema/lettore.html, stesso codice di
     // cinema.js) in un riquadro sullo schermo, come YouTube (scelta del proprietario, 5 dicembre 2026; prima la Lobby
     // aveva un lettore suo, col suono passato per Web Audio). Alcuni canali TV mandano pezzi di audio rovinati che
-    // fermano qualunque lettore: se il lettore si arrende, dopo 3 secondi il film si riapre da capo (previewKey vuota).
+    // fermano qualunque lettore: se il lettore si arrende, dopo mezzo secondo il film si riapre da capo (previewKey
+    // vuota). Prima 3 secondi: con pezzi rovinati anche a pochi secondi l'uno dall'altro il nero durava troppo.
     let restarting = false;
     const restart = why => {
       if (restarting || kit.previewKey !== key) return;
@@ -222,7 +223,7 @@ export function buildFilm(kit) {
       console.warn('[Cinema] film riaperto da capo:', why);
       setTimeout(() => {
         if (kit.previewKey === key) kit.previewKey = '';
-      }, 3000);
+      }, 500);
     };
     const frame = document.createElement('iframe');
     frame.src = new URL('../cinema/lettore.html', import.meta.url).href;
