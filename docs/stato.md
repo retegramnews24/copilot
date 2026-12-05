@@ -44,7 +44,9 @@ delle luci), da guardare.
 del tema Sabbia aveva contrasto 4,05 (minimo 4,5); `--muted` da `#7c6945` a `#70603e` (`public/app.css`). Nei campi
 da compilare resta 4,15. Insieme, dallo stesso Lighthouse: icone dei giochi e schede della Lobby di nuovo tasti per il lettore dello schermo (non più «voci di elenco»). Da portare su `main` col prossimo rilascio.
 
-**Amico sospeso in aria sulla rampa del cinema (5 dicembre, su staging, non ancora in un commit).** Visto in due:
+**Amico sospeso in aria sulla rampa del cinema (5 dicembre; primo tentativo `2e17c14` non bastava, provato in due:
+l'altezza veniva cancellata da `animateCharacter`; corretto aggiungendo il pavimento dopo l'animazione e misurato
+nell'anteprima: piedi a −0,386 sul pavimento a −0,384; non ancora in un commit).** Visto in due:
 nella sala cinema ognuno vedeva l'altro più in alto, coi piedi sopra la rampa. Chi cammina veniva disegnato sempre a
 quota 0 (quella dell'ingresso); ora all'altezza del pavimento dove si trova (`cinemaFloor` in `persone.js`, come per
 il proprio personaggio e per chi è seduto). **Da provare in due su staging:** camminare sulla rampa del cinema e

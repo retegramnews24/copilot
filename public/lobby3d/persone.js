@@ -50,9 +50,7 @@ export function buildPeers(kit) {
     w.yaw += d * Math.min(1, peerDt * 10);
     const speed = Math.hypot(w.x - ox, w.z - oz) / Math.max(1e-3, peerDt);
     w.speed = (w.speed || 0) + (speed - (w.speed || 0)) * Math.min(1, peerDt * 8);
-    // all'altezza del pavimento dove si trova: nel cinema la rampa scende (prima restava a quota 0, cioè sospeso in
-    // aria per chi guardava, 5 dicembre 2026). Il salto (peerJump) si aggiunge sopra.
-    c.root.position.set(w.x, cinemaFloor(w.x, w.z), w.z);
+    c.root.position.set(w.x, 0, w.z);
     c.root.rotation.set(0, w.yaw, 0);
     for (const arm of c.arms) {
       arm.quaternion.identity();
@@ -68,6 +66,10 @@ export function buildPeers(kit) {
       kit.t
     );
     peerJump(c);
+    // all'altezza del pavimento dove si trova: nel cinema la rampa scende (prima restava a quota 0, cioè sospeso in
+    // aria per chi guardava, 5 dicembre 2026). Va aggiunto dopo animateCharacter, che riscrive l'altezza a ogni
+    // fotogramma (il dondolio del passo), come per il proprio personaggio in movimento.js.
+    c.root.position.y += cinemaFloor(w.x, w.z);
     return { x: w.x, z: w.z, yaw: w.yaw };
   }
   function seatPose(c, p) {
