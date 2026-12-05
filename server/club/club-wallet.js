@@ -201,7 +201,8 @@ export const TRAYS = [
   'slot-rossa',
   'slot-oro',
   'slot-nera',
-  ...MODERN_MACHINES.map(m => 'slot-' + m)
+  ...MODERN_MACHINES.map(m => 'slot-' + m),
+  'roulette' // le vincite della roulette: le fiches nella fessura davanti al tuo posto
 ];
 function cleanEntries(v) {
   const out = {};
@@ -448,6 +449,24 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
   return { ...w, ok: true, ...(prize ? { prize } : {}) };
 }
 
+// Roulette (docs/roulette.md, club-roulette.js): la puntata si paga quando si mette la fiche (gettoni), si rende se
+// si toglie o se il posto si libera prima del giro; la vincita (puntata compresa) va nel vassoio della roulette.
+// gettoni > 0 toglie, < 0 rende; restituisce il portafoglio o null se non bastano.
+export async function rouletteGettoni(ctx, id, gettoni, now = Date.now()) {
+  if (id == null || !Number.isInteger(gettoni)) return null;
+  const w = await load(ctx, id, now);
+  if (gettoni > 0 && w.gettoni < gettoni) return null;
+  w.gettoni -= gettoni;
+  await ctx.storage.put(walletKey(id), w);
+  return w;
+}
+export async function rouletteWin(ctx, id, gettoni, now = Date.now()) {
+  if (id == null || !Number.isInteger(gettoni) || gettoni <= 0) return null;
+  const w = await load(ctx, id, now);
+  toTray(w, 'roulette', gettoni);
+  await ctx.storage.put(walletKey(id), w);
+  return w;
+}
 // dal server: il premio (5 gettoni) a una persona (id Telegram), nel vassoio della macchinetta del cambio
 export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now()) {
   if (id == null) return null;

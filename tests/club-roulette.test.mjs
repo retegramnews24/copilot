@@ -1,0 +1,187 @@
+// Roulette della sala giochi (docs/roulette.md): regole (public/roulette-rules.js), tabellone (roulette-tavolo.js),
+// fisica del giro (roulette-fisica.js) e server (server/club/club-roulette.js): posti, fiches pagate e rese, da soli
+// «lancia», in compagnia il conto alla rovescia, vincite nel vassoio «roulette».
+import assert from 'node:assert/strict';
+import {
+  WHEEL,
+  RED,
+  betNumbers,
+  payOf,
+  settle,
+  betTotal,
+  CHIPS,
+  MAX_BET,
+  COUNTDOWN,
+  SPIN_TIME
+} from '../public/roulette-rules.js';
+import { betAt, betSpot, zones } from '../public/roulette-tavolo.js';
+import { simula, giro, STEP } from '../public/roulette-fisica.js';
+import { rouletteMessage, readRoulette } from '../server/club/club-roulette.js';
+import { useWallet, readWallet } from '../server/club/club-wallet.js';
+
+// ---------- regole ----------
+assert.equal(WHEEL.length, 37);
+assert.deepEqual(
+  [...WHEEL].sort((a, b) => a - b),
+  Array.from({ length: 37 }, (_, i) => i)
+);
+assert.equal(RED.size, 18);
+const pays = {
+  n17: 35,
+  'c17-20': 17,
+  'c0-2': 17,
+  t4: 11,
+  't0-1': 11,
+  q8: 8,
+  q0: 8,
+  s4: 5,
+  d2: 2,
+  k3: 2,
+  rosso: 1,
+  pari: 1,
+  manque: 1
+};
+for (const [k, p] of Object.entries(pays)) assert.equal(payOf(k), p, k);
+for (const bad of ['n37', 'c3-4', 'c1-5', 't2', 'q3', 'q33', 's2', 's34', 'x', 'constructor'])
+  assert.equal(betNumbers(bad), null, bad);
+// ogni puntata restituisce 36/37 (97,3%)
+for (const k of Object.keys(pays)) {
+  let back = 0;
+  for (let n = 0; n <= 36; n++) back += settle({ [k]: 1 }, n);
+  assert.equal(back, 36, k);
+}
+assert.equal(settle({ n17: 2, rosso: 5 }, 17), 2 * 36 + 0);
+assert.equal(settle({ n17: 2, nero: 5 }, 17), 2 * 36 + 10);
+assert.equal(betTotal({ a: 1, b: 5 }), 6);
+
+// ---------- tabellone ----------
+assert.equal(betAt(0, 0.21), 'n2');
+assert.equal(betAt(-0.05, 0.17), 'q1');
+assert.equal(betAt(-0.15, 0.21), 't1');
+assert.equal(betAt(-0.15, 0.17), 's1');
+assert.equal(betAt(-0.05, 0.25), 't0-1');
+assert.equal(betAt(0, 0.3), 'n0');
+assert.equal(betAt(-0.3, 0.1), 'passe');
+assert.equal(betAt(0.3, -0.6), 'rosso');
+assert.equal(betAt(0.4, 1.0), null);
+for (const z of zones()) {
+  assert.ok(betNumbers(z.key), z.key);
+  assert.ok(betSpot(z.key), z.key);
+}
+for (const k of Object.keys(pays)) assert.ok(betSpot(k), 'dove si mette ' + k);
+
+// ---------- fisica: il giro finisce sempre sul numero voluto, la pallina resta dentro la ruota ----------
+for (let seed = 1; seed <= 25; seed++) {
+  const k = (seed * 7) % 37;
+  const g = giro(seed, k);
+  const last = g.frames.at(-1);
+  const phi = (((last.th - last.rot) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  assert.equal(Math.round(phi / STEP) % 37, k, 'seme ' + seed);
+  assert.ok(g.durata > 7 && g.durata < 16, 'durata ' + g.durata);
+  for (const f of g.frames)
+    assert.ok(f.r > 0.15 && f.r < 0.29 && f.z > 0 && f.z < 0.2 && Number.isFinite(f.th));
+}
+// senza forzare, le caselle escono più o meno tutte
+const seen = new Set();
+for (let seed = 1; seed <= 300; seed++) seen.add(simula(seed).casella);
+assert.ok(seen.size > 30, 'caselle diverse: ' + seen.size);
+
+// ---------- server ----------
+const store = new Map();
+const sockets = [];
+const ctx = {
+  storage: { get: async k => store.get(k), put: async (k, v) => store.set(k, v) },
+  getWebSockets: () => sockets
+};
+const sock = (id, name) => {
+  const a = { user: { id, name }, inClub: true, seen: Date.now() };
+  const s = { a, got: [], deserializeAttachment: () => a, send: m => s.got.push(JSON.parse(m)) };
+  sockets.push(s);
+  return s;
+};
+const anna = sock(41, 'Anna'),
+  bruno = sock(42, 'Bruno');
+let clock = Date.now();
+const msg = (s, b, t = clock) =>
+  rouletteMessage(
+    ctx,
+    s.a,
+    { type: 'roulette', ...b },
+    {
+      send: m => s.got.push(m),
+      sendTo: (id, m) => sockets.filter(x => String(x.a.user.id) === id).forEach(x => x.got.push(m)),
+      all: m => sockets.forEach(x => x.got.push(m))
+    },
+    t
+  );
+const refused = async (s, b, t) => {
+  s.got = [];
+  await msg(s, b, t);
+  return s.got.some(m => m.type === 'roulette-no');
+};
+const wallet = s => readWallet(ctx, s.a);
+// gettoni per giocare: 10 BTN → 50 gettoni nel vassoio del cambio, presi
+for (const s of [anna, bruno]) {
+  await useWallet(ctx, s.a, { type: 'wallet-change', btn: 10, ref: 1 });
+  await useWallet(ctx, s.a, { type: 'wallet-take', m: 'coin', ref: 2 });
+}
+// senza posto non si punta
+assert.ok(await refused(anna, { action: 'punta', key: 'n17', amount: 5 }));
+// Anna si siede al posto 2 e punta da sola
+await msg(anna, { action: 'siedi', seat: 2 });
+let st = await readRoulette(ctx);
+assert.equal(st.seats[2].id, '41');
+// Bruno non può prendere lo stesso posto
+assert.ok(await refused(bruno, { action: 'siedi', seat: 2 }));
+await msg(anna, { action: 'punta', key: 'rosso', amount: 10 });
+await msg(anna, { action: 'punta', key: 'n17', amount: 5 });
+st = await readRoulette(ctx);
+assert.deepEqual(st.bets['41'], { rosso: 10, n17: 5 });
+assert.equal(st.endsAt, null); // da sola niente conto alla rovescia
+// la fiche si paga subito: 50 - 15
+const w1 = anna.got.filter(m => m.type === 'wallet').at(-1);
+assert.equal(w1.gettoni, 35);
+// fiche sbagliata, puntata che non esiste, oltre il massimo
+assert.ok(await refused(anna, { action: 'punta', key: 'n17', amount: 3 }));
+assert.ok(await refused(anna, { action: 'punta', key: 'n99', amount: 1 }));
+assert.ok(MAX_BET === 100 && CHIPS.includes(25));
+// togli: tornano i 15 gettoni
+await msg(anna, { action: 'togli' });
+assert.equal(anna.got.filter(m => m.type === 'wallet').at(-1).gettoni, 50);
+// di nuovo e lancia: il giro parte subito, la vincita va nel vassoio della roulette
+await msg(anna, { action: 'punta', key: 'rosso', amount: 10 });
+await msg(anna, { action: 'punta', key: 'n17', amount: 5 });
+await msg(anna, { action: 'lancia' });
+st = await readRoulette(ctx);
+assert.equal(st.fase, 'gira');
+assert.ok(Number.isInteger(st.result) && st.result >= 0 && st.result <= 36);
+assert.ok(Number.isInteger(st.seed));
+const won = settle({ rosso: 10, n17: 5 }, st.result);
+const tray =
+  (await useWallet(ctx, anna.a, { type: 'wallet-take', m: 'roulette', ref: 9 })).taken?.gettoni ?? 0;
+assert.equal(tray, won);
+// durante il giro non si punta; finito il giro, si ricomincia
+assert.ok(await refused(anna, { action: 'punta', key: 'nero', amount: 1 }));
+clock += SPIN_TIME + 10;
+// in compagnia: Bruno si siede, alla prima fiche parte il conto alla rovescia; «lancia» non basta
+await msg(bruno, { action: 'siedi', seat: 4 });
+await msg(bruno, { action: 'punta', key: 'd2', amount: 5 });
+st = await readRoulette(ctx);
+assert.equal(st.fase, 'puntate');
+assert.equal(st.endsAt, clock + COUNTDOWN);
+await msg(anna, { action: 'lancia' });
+assert.equal((await readRoulette(ctx)).fase, 'puntate');
+await msg(bruno, { action: 'tempo' }, clock + COUNTDOWN + 1);
+assert.equal((await readRoulette(ctx)).fase, 'gira');
+// chi se ne va prima del giro riavrà le fiches; il posto si libera
+clock += COUNTDOWN + SPIN_TIME + 100;
+await msg(bruno, { action: 'punta', key: 'pari', amount: 10 }, clock);
+const before = bruno.got.filter(m => m.type === 'wallet').at(-1).gettoni;
+bruno.a.closed = true;
+await msg(anna, { action: 'stato' }, clock + 1);
+st = await readRoulette(ctx);
+assert.equal(st.seats[4], null);
+bruno.a.closed = false;
+const after = (await wallet(bruno))?.gettoni;
+assert.equal(after, before + 10);
+console.log('roulette: ok');

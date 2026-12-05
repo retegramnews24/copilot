@@ -56,6 +56,13 @@ Poi (stesso giorno, richiesta del proprietario): **minigiochi** col simbolo bonu
 tappe, vasi della tomba, ruota del timone; circa 1 giro su 170, in media 21 volte la puntata) e **cabinati più
 curati** (decorazioni a tema in cima, cornici, casse, fianchi disegnati come i cabinati). Provati nell'anteprima.
 
+**Roulette nella sala giochi (5 dicembre 2026, commit su staging, da caricare; `docs/roulette.md`).** Tavolo come le
+foto del proprietario rifatto in Blender (`blender/roulette.blend`: forma a goccia, ruota vera coi numeri, tabellone
+francese sul panno verde, fiches, poltrone a uovo girevoli imbottite, tappeto), fisica vera della pallina
+(`public/roulette-fisica.js`, anche come animazione in Blender), server con posti, fiches in gettoni, da soli «lancia»
+e in compagnia 20 secondi, vincite nel vassoio. Provato nell'anteprima con lo stato finto. **Da provare** su staging
+col server vero, anche in due.
+
 **Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
 Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi
 illuminati; nuovo `public/lobby3d/slot-moderne-schermi.js`. Provato nell'anteprima; passate `npm test`, `test:pagine`,
@@ -224,6 +231,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 **Soldi, gettoni e premi** (tutto in `docs/gettoni.md`, `docs/slot.md`)
 
+- Roulette: europea con uno zero, pagamenti veri (97,3%), fiches 1-5-10-25 gettoni, al massimo 100 a giro, 6 posti,
+  da soli «Lancia», in due o più 20 secondi; tavolo come le foto, panno verde, tappeto, poltrone girevoli (`docs/roulette.md`).
 - Slot moderne: tre cabinati diversi coi loro temi, regole del genere «libro», puntata 1 · 2 · 5 · 10 gettoni,
   jackpot per macchina con 5 del simbolo più alto su una linea, niente raddoppio; minigiochi col simbolo bonus sui
   rulli 1, 3 e 5: Pitstop giro di pista a tappe, Deserto vasi della tomba, Forziere ruota del timone (`docs/slot.md`).

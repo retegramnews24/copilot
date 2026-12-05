@@ -3,6 +3,7 @@
 // room è la stanza della Lobby (worker.js, Room): ctx, env, lobbyHub e l'ultimo jackpot visto.
 // Restituisce NOT_MINE se il messaggio non è del club; qualsiasi altra cosa vuol dire «fatto».
 import { changeStool } from './club-stools.js';
+import { rouletteMessage } from './club-roulette.js';
 import { recordPinball, startPinball } from './club-pinball.js';
 import { enterGame, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
 
@@ -97,6 +98,36 @@ export async function clubMessage(room, ws, a, b) {
       await changeStool(room.ctx, ws, b);
       await room.lobbyHub.lobbyBroadcast(false);
     });
+  // roulette della sala giochi (club-roulette.js): posti, fiches e giro, per tutti nel club
+  if (b.type === 'roulette' && a.inClub && !a.closed) {
+    const sockets = () => room.ctx.getWebSockets();
+    const att = s => {
+      try {
+        return s.deserializeAttachment();
+      } catch {
+        return null;
+      }
+    };
+    const out = (s, m) => {
+      try {
+        s.send(JSON.stringify(m));
+      } catch {}
+    };
+    return room.ctx.blockConcurrencyWhile(() =>
+      rouletteMessage(room.ctx, a, b, {
+        send: m => out(ws, m),
+        sendTo: (id, m) => {
+          for (const s of sockets()) if (String(att(s)?.user?.id) === id) out(s, m);
+        },
+        all: m => {
+          for (const s of sockets()) {
+            const x = att(s);
+            if (x?.inClub && !x.closed) out(s, m);
+          }
+        }
+      })
+    );
+  }
   // portafoglio (club-wallet.js): saldo, cambio in gettoni e pagamento del cibo, solo per te
   if (b.type === 'wallet' && a.user?.id != null) {
     const w = await readWallet(room.ctx, a);
