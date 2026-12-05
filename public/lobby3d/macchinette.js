@@ -7,7 +7,7 @@ import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
-import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=b05ed4aec1';
+import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 

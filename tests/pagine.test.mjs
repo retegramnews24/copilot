@@ -35,6 +35,8 @@ const PAGES = [
   ['/blackboard/index.html'],
   // l'app vera con Telegram e server finti (anteprima/_prova-app.html): accesso fatto e nessun errore
   ['/_prova-app.html', 'document.getElementById("name")?.textContent === "Prova"'],
+  // i simboli delle slot moderne disegnati (anteprima/_prova-slot-moderne.html)
+  ['/_prova-slot-moderne.html', 'window.pronto === true'],
   // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
   // pagina riprova fino a 140 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
   ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 150000]

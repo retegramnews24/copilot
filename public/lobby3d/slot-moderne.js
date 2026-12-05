@@ -27,7 +27,8 @@ import {
   bonusPlay,
   modernWin
 } from '../slot-moderne-rules.js?v=c0bc017803';
-import { THEMES, LAYOUT, canvasTexture, fitFont, rr, tile } from './slot-moderne-disegni.js?v=19d053f975';
+import { createScreenArt, neon, goldText } from './slot-moderne-schermi.js?v=fb8811441e';
+import { THEMES, LAYOUT, canvasTexture, fitFont, rr, tile } from './slot-moderne-disegni.js?v=96ed9713d1';
 
 // da centro a centro: larghe 70 cm (coi led), 10 cm tra una e l'altra come le slot classiche
 export const MODERN_SPACING = 0.8;
@@ -178,60 +179,23 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
     const panelTex = canvasTexture(512, 296);
     setFace(parts.pannello, panelTex);
 
-    function background(g, x, y, w, h) {
-      const l = g.createLinearGradient(0, y, 0, y + h);
-      l.addColorStop(0, T.bg[0]);
-      l.addColorStop(1, T.bg[1]);
-      g.fillStyle = l;
-      g.fillRect(x, y, w, h);
-    }
-    function title(g, x, y, w, h, big = true) {
-      background(g, x, y, w, h);
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      const n = MODERN_NAMES[name].toUpperCase();
-      fitFont(g, n, w - 40, Math.round(h * (big ? 0.26 : 0.36)), T.font);
-      g.lineWidth = 8;
-      g.strokeStyle = '#000';
-      g.strokeText(n, x + w / 2, y + h * 0.27);
-      const l = g.createLinearGradient(0, y + h * 0.12, 0, y + h * 0.42);
-      l.addColorStop(0, '#fffbe0');
-      l.addColorStop(1, T.accent);
-      g.fillStyle = l;
-      g.fillText(n, x + w / 2, y + h * 0.27);
-      g.fillStyle = T.frame;
-      fitFont(g, 'JACKPOT', w - 40, Math.round(h * 0.13), T.font);
-      g.fillText('JACKPOT', x + w / 2, y + h * 0.53);
-      const jp = jackpot + ' BTN',
-        blink = spin?.done && spin.res.btn && Math.floor(clock * 5) % 2;
-      g.fillStyle = blink ? '#ffffff' : '#ffe27a';
-      fitFont(g, jp, w - 80, Math.round(h * 0.25), T.font);
-      g.strokeText(jp, x + w / 2, y + h * 0.77);
-      g.fillText(jp, x + w / 2, y + h * 0.77);
-      // i simboli del jackpot ai lati
-      const s = Math.min(h * 0.17, w * 0.1);
-      g.drawImage(tile(name, TOP), x + s * 0.3, y + h * 0.77 - s, s * 2, s * 2);
-      g.drawImage(tile(name, TOP), x + w - s * 2.3, y + h * 0.77 - s, s * 2, s * 2);
+    const art = createScreenArt(name),
+      background = art.bg;
+    const winning = () => !!spin?.done && !!(spin.res.gettoni || spin.res.btn || spin.win.jackpot);
+    function title(g, x, y, w, h) {
+      art.title(g, x, y, w, h, { jackpot, clock, win: !!spin?.done && !!(spin.res.btn || spin.win.jackpot) });
     }
     function drawReels(g) {
       const [x, y, w, h] = LY.reels,
         cw = w / 5,
         ch = h / ROWS;
       g.save();
-      rr(g, x - 4, y - 4, w + 8, h + 8, 12);
-      g.fillStyle = T.frame;
-      g.fill();
+      art.reelBack(g, x, y, w, h);
       g.beginPath();
       g.rect(x, y, w, h);
       g.clip();
       for (let i = 0; i < 5; i++) {
         const rx = x + i * cw;
-        const l = g.createLinearGradient(rx, 0, rx + cw, 0);
-        l.addColorStop(0, '#d8d4c8');
-        l.addColorStop(0.5, '#fffdf4');
-        l.addColorStop(1, '#d8d4c8');
-        g.fillStyle = l;
-        g.fillRect(rx, y, cw - 2, h);
         const P = spin ? spin.reels[i].p : pos[i],
           L = STRIPS[i].length,
           top = Math.floor(P),
@@ -281,14 +245,24 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         const k = Math.floor((spin.t - spin.done) / 0.9) % lines.length,
           ln = lines[k],
           col = T.line[ln.line];
-        g.strokeStyle = col;
-        g.lineWidth = 6;
+        // linea al neon: tubo colorato con l'alone e l'anima bianca
+        const path = () => {
+          g.beginPath();
+          LINES[ln.line].forEach((row, i) => g.lineTo(x + (i + 0.5) * cw, y + (row + 0.5) * ch));
+        };
         g.shadowColor = col;
-        g.shadowBlur = 12;
-        g.beginPath();
-        LINES[ln.line].forEach((row, i) => g.lineTo(x + (i + 0.5) * cw, y + (row + 0.5) * ch));
+        g.shadowBlur = 22;
+        g.strokeStyle = col;
+        g.lineWidth = 9;
+        path();
         g.stroke();
-        g.shadowBlur = 0;
+        g.shadowBlur = 6;
+        g.strokeStyle = '#ffffff';
+        g.lineWidth = 3;
+        path();
+        g.stroke();
+        g.strokeStyle = col;
+        g.shadowBlur = 14;
         g.lineWidth = 4;
         for (let i = 0; i < ln.n; i++) {
           rr(g, x + i * cw + 4, y + LINES[ln.line][i] * ch + 4, cw - 10, ch - 8, 10);
@@ -314,6 +288,10 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         );
       }
       g.restore();
+      art.reelFrame(g, x, y, w, h, {
+        clock,
+        mode: spin && !spin.done ? 'gira' : winning() ? 'vince' : 'fermo'
+      });
     }
     function infoText() {
       if (intro > 0) return [FREE_SPINS + ' GIRI GRATIS!', 'il simbolo si allarga'];
@@ -336,60 +314,12 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
       return ['PUNTA E GIRA', '10 LINEE'];
     }
     function drawInfo(g, x, y, w, h) {
-      background(g, x, y, w, h);
-      g.fillStyle = T.frame;
-      g.fillRect(x, y, w, 3);
       const [a, b] = infoText();
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      const tall = h > 150;
-      g.fillStyle = T.accent;
-      fitFont(g, a, w - 30, tall ? 48 : 34, T.font);
-      g.fillText(a, x + w / 2, y + (tall ? 42 : 24));
-      g.fillStyle = T.text;
-      fitFont(g, b, w - 30, tall ? 26 : 20, T.font);
-      g.fillText(b, x + w / 2, y + (tall ? 82 : 50));
-      const credit = wallet && Number.isInteger(wallet.btn) ? String(wallet.gettoni | 0) : '…',
-        shownBet = free.n > 0 ? free.bet : bet;
-      g.font = 'bold ' + (tall ? 22 : 18) + 'px Arial';
-      g.textAlign = 'left';
-      g.fillStyle = T.text;
-      g.fillText('GETTONI ' + credit, x + 14, y + (tall ? 116 : 70));
-      g.textAlign = 'right';
-      g.fillText('PUNTATA ' + shownBet, x + w - 14, y + (tall ? 116 : 70));
-      if (tall) drawPays(g, x, y + 136, w, h - 140);
-    }
-    // tabella delle vincite (volte la puntata)
-    function drawPays(g, x, y, w, h) {
-      const rows = [
-        [TOP, 'JACKPOT · ' + PAY[TOP][4] + ' · ' + PAY[TOP][3]],
-        [7, PAY[7][5] + ' · ' + PAY[7][4] + ' · ' + PAY[7][3]],
-        [6, PAY[6][5] + ' · ' + PAY[6][4] + ' · ' + PAY[6][3]],
-        [5, PAY[5][5] + ' · ' + PAY[5][4] + ' · ' + PAY[5][3]],
-        [4, PAY[4][5] + ' · ' + PAY[4][4] + ' · ' + PAY[4][3]],
-        [SPECIAL, SCATTER[5] + ' · ' + SCATTER[4] + ' · ' + SCATTER[3] + ' + GIRI'],
-        [BONUS, '1 · 3 · 5 = MINIGIOCO']
-      ];
-      const rh = Math.min(40, (h - 30) / rows.length);
-      g.textAlign = 'center';
-      g.fillStyle = T.frame;
-      g.font = 'bold 15px Arial';
-      g.fillText('5 · 4 · 3 IN LINEA, × LA PUNTATA', x + w / 2, y + 8);
-      rows.forEach(([s, t], i) => {
-        const yy = y + 24 + i * rh;
-        g.drawImage(tile(name, s), x + 30, yy, rh, rh);
-        g.fillStyle = T.text;
-        g.textAlign = 'left';
-        fitFont(g, t, w - rh - 60, Math.round(rh * 0.5), 'Arial');
-        g.fillText(t, x + 40 + rh, yy + rh / 2);
-      });
-      if (free.n > 0 && free.sym >= 0) {
-        g.textAlign = 'center';
-        g.fillStyle = T.accent;
-        g.font = 'bold 16px Arial';
-        g.fillText('SIMBOLO CHE SI ALLARGA', x + w / 2, y + h - 54);
-        g.drawImage(tile(name, free.sym), x + w / 2 - 22, y + h - 44, 44, 44);
-      }
+      const credit = wallet && Number.isInteger(wallet.btn) ? wallet.gettoni | 0 : '…',
+        shownBet = free.n > 0 ? free.bet : bet,
+        win = spin?.done ? spin.res.gettoni : shownWin || 0;
+      const end = art.info(g, x, y, w, h, { a, b, credit, bet: shownBet, win, clock, hot: winning() });
+      if (h > 150) art.pays(g, x, end + 6, w, y + h - end - 6, free.n > 0 ? free.sym : -1);
     }
     function drawScreen() {
       const g = screenTex.userData.canvas.getContext('2d');
@@ -404,23 +334,33 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         drawReels(g);
         drawInfo(g, ...LY.info);
       }
-      if (intro > 0) banner(g, 0, LY.reels[1] + LY.reels[3] * 0.25, LY.W, LY.reels[3] * 0.5);
+      // le scritte grandi coi raggi: giri gratis, jackpot, grande vincita
+      const [rx, ry, rw, rh] = LY.reels;
+      if (intro > 0) banner(g, 0, ry + rh * 0.1, LY.W, rh * 0.8);
+      else if (spin?.done && !spin.game && (spin.res.btn || spin.win.jackpot))
+        art.burst(g, 0, ry + rh * 0.1, LY.W, rh * 0.8, 'JACKPOT!', TOP, clock, '#ffd24a');
+      else if (spin?.done && !spin.game && spin.res.gettoni >= 15 * spin.res.bet && spin.t - spin.done < 2.4)
+        art.burst(g, rx, ry + rh * 0.15, rw, rh * 0.7, 'GRANDE VINCITA!', -1, clock, art.N2);
       screenTex.needsUpdate = true;
       if (topTex) {
         const t = topTex.userData.canvas.getContext('2d');
         title(t, 0, 0, 640, 300);
         background(t, 0, 300, 640, 180);
-        if (intro > 0 || free.n > 0) {
-          t.textAlign = 'center';
-          t.fillStyle = T.accent;
-          t.font = 'bold 34px ' + T.font;
-          t.fillText(free.n > 0 ? 'GIRI GRATIS: ' + free.n : FREE_SPINS + ' GIRI GRATIS!', 320, 330);
-          if (free.sym >= 0) t.drawImage(tile(name, free.sym), 260, 352, 120, 120);
-        } else drawPays(t, 40, 300, 560, 180);
+        if (intro > 0 || free.n > 0)
+          art.burst(
+            t,
+            0,
+            300,
+            640,
+            180,
+            free.n > 0 ? 'GIRI GRATIS: ' + free.n : FREE_SPINS + ' GIRI GRATIS!',
+            free.sym,
+            clock
+          );
+        else art.pays(t, 20, 300, 600, 180);
         topTex.needsUpdate = true;
       }
-    }
-    // ---------- minigiochi (docs/slot.md): il risultato è già deciso dal seme, qui si gioca e si vede ----------
+    } // ---------- minigiochi (docs/slot.md): il risultato è già deciso dal seme, qui si gioca e si vede ----------
     const VERB = { pista: 'TIRA IL SEMAFORO', vasi: 'APRI IL VASO', ruota: 'GIRA IL TIMONE' };
     function newGame(seed) {
       sfx.play('gratis');
@@ -568,50 +508,34 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
       const G = spin.game,
         bet = spin.res.bet;
       background(g, x, y, w, h);
-      g.fillStyle = T.frame;
-      g.fillRect(x, y, w, 4);
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = T.accent;
-      fitFont(g, T.game, w - 40, Math.min(44, h * 0.08), T.font);
-      g.fillText(T.game, x + w / 2, y + 34);
+      // cornice al neon con le lampadine che corrono attorno a tutto il minigioco
+      art.reelFrame(g, x + 12, y + 12, w - 24, h - 24, {
+        clock,
+        mode: G.busy ? 'gira' : G.endIn >= 0 ? 'vince' : 'fermo'
+      });
+      neon(g, T.game, x + w / 2, y + 40, Math.min(40, h * 0.075), art.N1, T.font, w - 60);
       if (G.phase === 'intro') {
-        const s = Math.min(w, h) * 0.4;
-        g.drawImage(tile(name, BONUS), x + (w - s) / 2, y + h * 0.22, s, s);
-        g.fillStyle = T.text;
-        fitFont(g, 'MINIGIOCO BONUS!', w - 40, 40, T.font);
-        g.fillText('MINIGIOCO BONUS!', x + w / 2, y + h * 0.22 + s + 40);
+        art.burst(g, x + 14, y + 70, w - 28, h - 90, 'MINIGIOCO BONUS!', BONUS, clock, art.N2);
         return;
       }
-      const top = y + 64,
-        bottom = y + h - 70,
-        area = [x + 14, top, w - 28, bottom - top];
+      const top = y + 66,
+        bottom = y + h - 72,
+        area = [x + 22, top, w - 44, bottom - top];
       if (G.kind === 'pista') drawTrack(g, G, ...area, bet);
       else if (G.kind === 'vasi') drawVases(g, G, ...area, bet);
       else drawWheel(g, G, ...area, bet);
-      // in basso: quanto hai vinto e cosa premere
-      g.fillStyle = 'rgba(0,0,0,0.5)';
-      g.fillRect(x, bottom + 4, w, y + h - bottom - 4);
-      g.fillStyle = T.accent;
-      fitFont(g, 'VINTI ' + G.sum * bet + ' GETTONI', w / 2 - 20, 30, T.font);
-      g.textAlign = 'left';
-      g.fillText('VINTI ' + G.sum * bet + ' GETTONI', x + 16, bottom + 34);
-      g.textAlign = 'right';
-      g.fillStyle = T.text;
+      // in basso: quanto hai vinto (d'oro) e cosa premere (al neon, lampeggia)
+      g.fillStyle = 'rgba(0,0,0,0.6)';
+      g.fillRect(x + 14, bottom + 4, w - 28, y + h - bottom - 18);
+      goldText(g, 'VINTI ' + G.sum * bet, x + w * 0.27, bottom + 32, 30, T.font, w * 0.46);
       const hint = G.over || G.endIn >= 0 ? 'FINE' : G.busy ? '' : 'GIRA: ' + VERB[G.kind];
-      fitFont(g, hint, w / 2 - 20, 22, 'Arial');
-      g.fillText(hint, x + w - 16, bottom + 34);
+      if (hint && (G.busy || Math.floor(clock * 2.5) % 2 || G.endIn >= 0))
+        neon(g, hint, x + w * 0.74, bottom + 32, 20, art.N2, 'Arial', w * 0.44);
       if (G.note) {
-        g.textAlign = 'center';
-        g.fillStyle = '#ffffff';
-        fitFont(g, G.note, w - 60, 40, T.font);
-        g.lineWidth = 6;
-        g.strokeStyle = '#000';
-        g.strokeText(G.note, x + w / 2, top + (bottom - top) * 0.5);
-        g.fillText(G.note, x + w / 2, top + (bottom - top) * 0.5);
+        const big = 1 + 0.08 * Math.sin(clock * 10);
+        neon(g, G.note, x + w / 2, top + (bottom - top) * 0.5, 44 * big, '#ffffff', T.font, w - 80);
       }
-    }
-    // la pista: caselle attorno al bordo (in senso orario dal basso a sinistra), il traguardo per ultimo
+    } // la pista: caselle attorno al bordo (in senso orario dal basso a sinistra), il traguardo per ultimo
     function drawTrack(g, G, x, y, w, h, bet) {
       const N = TRACK.length + 1,
         cols = 7,
@@ -645,6 +569,21 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
                 ? '#3a3a3a'
                 : '#2a2a30';
         g.fill();
+        // bordo al neon della casella: blu il box, rosso il turbo, oro le altre (accese quelle già fatte)
+        g.save();
+        g.shadowColor = g.strokeStyle = fin
+          ? '#ffffff'
+          : v === 'box'
+            ? '#4ac0ff'
+            : v === 'turbo'
+              ? '#ff4a3a'
+              : i <= G.at
+                ? art.N1
+                : art.N1 + '66';
+        g.shadowBlur = i <= G.at || v === 'box' || v === 'turbo' ? 12 : 0;
+        g.lineWidth = 2.5;
+        g.stroke();
+        g.restore();
         if (fin)
           for (let a = 0; a < 4; a++)
             for (let b = 0; b < 3; b++)
@@ -673,9 +612,13 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
       const [ax, ay] = cell(G.at < 0 ? N - 1 : Math.min(G.at, N - 1));
       const cx = ax + cw / 2,
         cy = ay + ch / 2;
-      g.fillStyle = '#d0201a';
+      g.save();
+      g.shadowColor = '#ff3a2a';
+      g.shadowBlur = 22;
+      g.fillStyle = '#e0201a';
       rr(g, cx - cw * 0.3, cy - ch * 0.16, cw * 0.6, ch * 0.32, 6);
       g.fill();
+      g.restore();
       g.fillStyle = '#111';
       for (const [dx, dy] of [
         [-0.2, -0.2],
@@ -696,8 +639,12 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         const on = k < G.roll;
         g.beginPath();
         g.arc(mx - cw * 0.75 + k * cw * 0.3, my, Math.min(cw, ch) * 0.11, 0, Math.PI * 2);
-        g.fillStyle = on ? '#3aff4a' : '#401010';
+        g.save();
+        g.shadowColor = '#3aff4a';
+        g.shadowBlur = on ? 16 : 0;
+        g.fillStyle = on ? '#6aff6a' : '#401010';
         g.fill();
+        g.restore();
       }
       g.fillStyle = T.text;
       g.font = 'bold 20px Arial';
@@ -716,8 +663,14 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         const lit = v === null && k === G.cursor && !G.over && G.endIn < 0;
         if (lit) {
           rr(g, cx + 4, cy + 4, cw - 8, ch - 8, 12);
-          g.fillStyle = 'rgba(255,220,120,0.35)';
+          g.fillStyle = 'rgba(255,220,120,0.25)';
           g.fill();
+          g.save();
+          g.shadowColor = g.strokeStyle = art.N1;
+          g.shadowBlur = 20;
+          g.lineWidth = 4 + 2 * Math.sin(clock * 12);
+          g.stroke();
+          g.restore();
         }
         if (v === null) {
           g.drawImage(tile(name, 7), cx + (cw - s) / 2, cy + (ch - s) / 2, s, s);
@@ -727,9 +680,7 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         g.globalAlpha = v?.rest !== undefined ? 0.45 : 1;
         if (x0 === 'scorpione') drawScorpion(g, cx + cw / 2, cy + ch / 2, s * 0.4);
         else {
-          g.fillStyle = '#ffd870';
-          fitFont(g, String(x0 * bet), cw - 16, s * 0.4, T.font);
-          g.fillText(String(x0 * bet), cx + cw / 2, cy + ch / 2);
+          goldText(g, String(x0 * bet), cx + cw / 2, cy + ch / 2, s * 0.45, T.font, cw - 16);
         }
         g.globalAlpha = 1;
       });
@@ -761,7 +712,7 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
     function drawWheel(g, G, x, y, w, h, bet) {
       const cx = x + w / 2,
         cy = y + h / 2 + 10,
-        R = Math.min(w, h) * 0.45,
+        R = Math.min(w, h) * 0.37,
         seg = (Math.PI * 2) / WHEEL.length;
       g.save();
       g.translate(cx, cy);
@@ -772,7 +723,10 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         g.moveTo(0, 0);
         g.arc(0, 0, R, a0, a0 + seg);
         g.closePath();
-        g.fillStyle = v === 'ancora' ? '#d0201a' : k % 2 ? '#14305a' : '#a0602a';
+        const sg = g.createRadialGradient(0, 0, R * 0.2, 0, 0, R);
+        sg.addColorStop(0, v === 'ancora' ? '#ff6a4a' : k % 2 ? '#3a6ab0' : '#e0a050');
+        sg.addColorStop(1, v === 'ancora' ? '#8a0a08' : k % 2 ? '#0a1a3a' : '#5a2a08');
+        g.fillStyle = sg;
         g.fill();
         g.strokeStyle = '#ffd870';
         g.lineWidth = 3;
@@ -800,6 +754,28 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
       g.fillStyle = '#ffd870';
       g.fill();
       g.restore();
+      // anello al neon e lampadine che corrono attorno alla ruota
+      g.save();
+      g.shadowColor = g.strokeStyle = art.N1;
+      g.shadowBlur = 20;
+      g.lineWidth = 6;
+      g.beginPath();
+      g.arc(cx, cy, R * 1.03, 0, Math.PI * 2);
+      g.stroke();
+      g.restore();
+      const lit = Math.floor(clock * (G.busy ? 16 : 5));
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2,
+          on = G.busy ? (k + lit) % 3 === 0 : (k + lit) % 6 < 2;
+        g.save();
+        g.shadowColor = '#ffe27a';
+        g.shadowBlur = on ? 14 : 0;
+        g.fillStyle = on ? '#fff6c0' : 'rgba(255,255,255,0.2)';
+        g.beginPath();
+        g.arc(cx + Math.cos(a) * R * 1.28, cy + Math.sin(a) * R * 1.28, on ? 5 : 3, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
       // freccia
       g.beginPath();
       g.moveTo(cx - 16, cy - R - 26);
@@ -813,185 +789,18 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
       g.stroke();
     }
     function banner(g, x, y, w, h) {
-      g.fillStyle = 'rgba(0,0,0,0.75)';
-      g.fillRect(x, y, w, h);
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = T.accent;
-      fitFont(g, FREE_SPINS + ' GIRI GRATIS!', w - 40, h * 0.3, T.font);
-      g.fillText(FREE_SPINS + ' GIRI GRATIS!', x + w / 2, y + h * 0.25);
-      if (free.sym >= 0)
-        g.drawImage(tile(name, free.sym), x + w / 2 - h * 0.3, y + h * 0.42, h * 0.55, h * 0.55);
+      art.burst(g, x, y, w, h, FREE_SPINS + ' GIRI GRATIS!', free.sym, clock);
     }
     function drawSign() {
-      const c = signTex.userData.canvas,
-        g = c.getContext('2d');
-      title(g, 0, 0, c.width, c.height, false);
+      art.sign(signTex.userData.canvas, jackpot);
       signTex.needsUpdate = true;
     }
     function drawPanel() {
-      const g = panelTex.userData.canvas.getContext('2d');
-      background(g, 0, 0, 512, 296);
-      g.drawImage(tile(name, SPECIAL), 20, 40, 200, 200);
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = T.accent;
-      fitFont(g, MODERN_NAMES[name], 260, 40, T.font);
-      g.fillText(MODERN_NAMES[name], 370, 90);
-      g.fillStyle = T.text;
-      g.font = 'bold 22px Arial';
-      g.fillText('10 LINEE · GIRI · BONUS', 370, 150);
-      g.fillText('PUNTA 1 · 2 · 5 · 10', 370, 190);
-      g.fillStyle = T.frame;
-      g.fillText('BINOTTOLAND', 370, 240);
+      art.panel(panelTex.userData.canvas);
       panelTex.needsUpdate = true;
-    }
-    // fianchi disegnati, come i cabinati della sala giochi (cabinet-art.js): stesso disegno sui due lati
+    } // fianchi disegnati (slot-moderne-schermi.js)
     const sideTex = canvasTexture(300, 1280);
-    function drawSide() {
-      const g = sideTex.userData.canvas.getContext('2d'),
-        W = 300,
-        H = 1280;
-      const vtext = (txt, x, y, size, color) => {
-        g.save();
-        g.translate(x, y);
-        g.rotate(-Math.PI / 2);
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        fitFont(g, txt, H * 0.62, size, T.font);
-        g.lineWidth = 8;
-        g.strokeStyle = '#000';
-        g.strokeText(txt, 0, 0);
-        g.fillStyle = color;
-        g.fillText(txt, 0, 0);
-        g.restore();
-      };
-      const sym = (idx, x, y, s) => g.drawImage(tile(name, idx), x - s / 2, y - s / 2, s, s);
-      if (name === 'pitstop') {
-        // fibra di carbonio, banda d'oro, bandiera a scacchi in cima, linee della velocità
-        g.fillStyle = '#121214';
-        g.fillRect(0, 0, W, H);
-        for (let y = 0; y < H; y += 12)
-          for (let x = 0; x < W; x += 12) {
-            g.fillStyle = (x + y) % 24 ? '#1c1c20' : '#0e0e10';
-            g.fillRect(x, y, 12, 12);
-          }
-        for (let r = 0; r < 3; r++)
-          for (let c = 0; c < 10; c++) {
-            g.fillStyle = (r + c) % 2 ? '#111' : '#f4f4f4';
-            g.fillRect(c * 30, r * 30, 30, 30);
-          }
-        const gold = g.createLinearGradient(0, 0, W, 0);
-        gold.addColorStop(0, '#8a6010');
-        gold.addColorStop(0.5, '#ffe27a');
-        gold.addColorStop(1, '#8a6010');
-        g.fillStyle = gold;
-        g.fillRect(W * 0.62, 90, 26, H - 90);
-        g.strokeStyle = 'rgba(255,210,74,0.35)';
-        g.lineWidth = 4;
-        for (let k = 0; k < 9; k++) {
-          g.beginPath();
-          g.moveTo(10, 300 + k * 90);
-          g.lineTo(W * 0.5, 260 + k * 90);
-          g.stroke();
-        }
-        sym(TOP, W / 2, 240, 220);
-        sym(SPECIAL, W / 2, H - 190, 240);
-        vtext(MODERN_NAMES[name].toUpperCase(), W * 0.3, H * 0.55, 64, '#ffd24a');
-      } else if (name === 'deserto') {
-        // tramonto sulle dune, il sole, la piramide e lo scarabeo
-        const sky = g.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, '#2a1440');
-        sky.addColorStop(0.45, '#c0502a');
-        sky.addColorStop(0.7, '#ffb04a');
-        sky.addColorStop(1, '#e8a050');
-        g.fillStyle = sky;
-        g.fillRect(0, 0, W, H);
-        g.fillStyle = 'rgba(255,255,255,0.7)';
-        for (let k = 0; k < 30; k++) g.fillRect((k * 97) % W, (k * 61) % 380, 3, 3);
-        g.beginPath();
-        g.arc(W * 0.55, H * 0.6, 90, 0, Math.PI * 2);
-        g.fillStyle = '#ffe07a';
-        g.fill();
-        g.fillStyle = '#6a3a18';
-        g.beginPath();
-        g.moveTo(W * 0.1, H * 0.78);
-        g.lineTo(W * 0.5, H * 0.58);
-        g.lineTo(W * 0.95, H * 0.78);
-        g.closePath();
-        g.fill();
-        for (const [y, c] of [
-          [0.8, '#c88a3a'],
-          [0.88, '#b0702a'],
-          [0.95, '#8a5018']
-        ]) {
-          g.fillStyle = c;
-          g.beginPath();
-          g.moveTo(0, H * y);
-          for (let x = 0; x <= W; x += 20) g.lineTo(x, H * y - Math.sin(x / 40 + y * 9) * 22);
-          g.lineTo(W, H);
-          g.lineTo(0, H);
-          g.closePath();
-          g.fill();
-        }
-        sym(TOP, W / 2, 200, 220);
-        sym(5, W * 0.7, H - 120, 150);
-        sym(SPECIAL, W * 0.3, H - 110, 150);
-        vtext(MODERN_NAMES[name].toUpperCase(), W * 0.22, H * 0.4, 60, '#fff0c0');
-      } else {
-        // mare di notte, la luna, la nave, l'isola con la palma e il forziere
-        const sky = g.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, '#02081a');
-        sky.addColorStop(0.6, '#0c2a5a');
-        sky.addColorStop(1, '#0a3a6a');
-        g.fillStyle = sky;
-        g.fillRect(0, 0, W, H);
-        g.fillStyle = '#fff';
-        for (let k = 0; k < 40; k++) g.fillRect((k * 89) % W, (k * 53) % 700, 2, 2);
-        g.beginPath();
-        g.arc(W * 0.7, 150, 55, 0, Math.PI * 2);
-        g.fillStyle = '#fff6d0';
-        g.fill();
-        g.beginPath();
-        g.arc(W * 0.78, 135, 50, 0, Math.PI * 2);
-        g.fillStyle = '#02081a';
-        g.fill();
-        // isola e palma
-        g.fillStyle = '#d8b070';
-        g.beginPath();
-        g.ellipse(W * 0.3, H * 0.86, 130, 40, 0, Math.PI, Math.PI * 2);
-        g.fill();
-        g.strokeStyle = '#6a4018';
-        g.lineWidth = 12;
-        g.beginPath();
-        g.moveTo(W * 0.3, H * 0.86 - 30);
-        g.quadraticCurveTo(W * 0.25, H * 0.76, W * 0.35, H * 0.7);
-        g.stroke();
-        g.fillStyle = '#2a8a3a';
-        for (let k = 0; k < 5; k++) {
-          g.beginPath();
-          g.ellipse(W * 0.35, H * 0.7, 80, 16, -0.6 + k * 0.5, 0, Math.PI * 2);
-          g.fill();
-        }
-        g.strokeStyle = 'rgba(120,200,255,0.5)';
-        g.lineWidth = 4;
-        for (let y = H * 0.88; y < H; y += 26) {
-          g.beginPath();
-          for (let x = 0; x <= W; x += 15) g.lineTo(x, y + Math.sin(x / 25 + y) * 6);
-          g.stroke();
-        }
-        sym(7, W / 2, H * 0.5, 230);
-        sym(TOP, W / 2, 330, 200);
-        sym(SPECIAL, W * 0.72, H - 120, 150);
-        vtext(MODERN_NAMES[name].toUpperCase(), W * 0.18, H * 0.45, 56, '#ffd870');
-      }
-      // cornice
-      g.strokeStyle = T.frame;
-      g.lineWidth = 10;
-      g.strokeRect(5, 5, W - 10, H - 10);
-      sideTex.needsUpdate = true;
-    }
-    drawSide();
+    art.side(sideTex.userData.canvas);
     for (const side of [parts.fianco_dx, parts.fianco_sx])
       side?.traverse(o => {
         if (o.isMesh)
@@ -1248,9 +1057,9 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         }
       }
       if (!spin) {
-        // fermo: lo schermo si ridisegna piano (saldo e giri gratis che arrivano)
+        // fermo: lo schermo si ridisegna 7 volte al secondo (le lampadine che corrono, il saldo, i giri gratis)
         if ((redraw -= dt) < 0) {
-          redraw = 1;
+          redraw = 0.14;
           drawScreen();
         }
         return;

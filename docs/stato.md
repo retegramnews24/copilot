@@ -56,6 +56,12 @@ Poi (stesso giorno, richiesta del proprietario): **minigiochi** col simbolo bonu
 tappe, vasi della tomba, ruota del timone; circa 1 giro su 170, in media 21 volte la puntata) e **cabinati più
 curati** (decorazioni a tema in cima, cornici, casse, fianchi disegnati come i cabinati). Provati nell'anteprima.
 
+**Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
+Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi
+illuminati; nuovo `public/lobby3d/slot-moderne-schermi.js`. Provato nell'anteprima; passate `npm test`, `test:pagine`,
+`release:check`, `format:check`. **Da guardare** dal proprietario nella Lobby (e sul telefono: da ferma lo schermo
+si ridisegna 7 volte al secondo).
+
 **BTN iniziali a 100** (5 dicembre 2026, `docs/gettoni.md`): su `main` con la 1.0.93; chi ha già il portafoglio
 riceve +50 BTN una volta sola entrando. Nota: lo spazio della Lobby di staging è diverso da quello vero,
 quindi su `main` i 50 arriveranno di nuovo a tutti, come deve essere.
