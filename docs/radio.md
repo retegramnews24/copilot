@@ -24,3 +24,13 @@ Codice: `public/radio.js` (`binottolandClubRadio`: `sync`, `clubVolume`, `setClu
 ## Catalogo e brano in onda
 
 L'audio rimane diretto tra dispositivo e stazione. L'endpoint autenticato `/api/radio/now-playing?station=UUID` risolve la stazione attraverso Radio Browser e legge solo un breve campione ICY: massimo 10 secondi, 256 KiB e quattro blocchi. Non accetta URL arbitrari dal client; verifica gli indirizzi e i redirect. I risultati hanno una cache breve per isolate e le richieste simultanee alla stessa stazione condividono il probe. Il client aggiorna ogni minuto durante l'ascolto con app visibile; pausa e cambio stazione invalidano le risposte precedenti.
+
+## Due lettori e permesso CORS
+
+La radio ha due lettori: quello con l'equalizzatore (le barre seguono la musica, il volume funziona anche su iPhone)
+ha bisogno del permesso CORS della stazione; senza permesso si usa il lettore semplice. Molte stazioni (per esempio Rai
+Radio 1) il permesso non lo danno: prima lo si scopriva a ogni apertura dell'app, con un tentativo a vuoto e un errore
+in Console. Dal 5 dicembre 2026 il dispositivo se lo ricorda per 30 giorni (`binottoland-radio-nocors` nel
+localStorage, al massimo 50 stazioni), solo quando poi il lettore semplice suona davvero: un errore di rete passeggero
+non conta. Provato nell'anteprima: Rai Radio 1 segnata, e dopo il ricaricamento suona subito col lettore semplice,
+senza errore.

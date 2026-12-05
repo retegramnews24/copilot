@@ -24,3 +24,5 @@ public/_prova-*
 
 # Copie di sicurezza di Blender (le fa Blender a ogni salvataggio)
 *.blend1
+# registrazioni del DevTools (docs/prove-con-devtools.md): solo su questo computer
+prove-devtools/

@@ -32,6 +32,13 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
+**Radio: stazioni senza permesso CORS ricordate (5 dicembre, su staging, non in un commit).** Visto nella Console del
+DevTools di Telegram (`docs/prove-con-devtools.md`): a ogni apertura la radio provava Rai Radio 1 col lettore con
+l'equalizzatore, falliva (errore CORS) e ripartiva col lettore semplice. Ora il dispositivo se lo ricorda per 30
+giorni (`docs/radio.md`). Provato nell'anteprima; passate `npm test`, `release:check`, `format:check`, `test:pagine`.
+Nuovo anche `docs/prove-con-devtools.md`: come usare il DevTools di Telegram e le 7 prove da fare (computer, poi
+telefono); cartella `prove-devtools/` per i file delle registrazioni, fuori da git (`.gitignore`).
+
 **Film del cinema solo vicino al cinema (5 dicembre, su staging, non in un commit).** Da una registrazione delle
 prestazioni dell'app vera: appena aperta la Lobby 3D si scaricavano 2 MB in 5 secondi da un canale TV in proiezione,
 perché il film si accendeva in tutto il corridoio dell'atrio, compreso il punto dove si comincia. Ora solo in sala o
