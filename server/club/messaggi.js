@@ -131,8 +131,11 @@ export async function clubMessage(room, ws, a, b) {
           })
         )
       );
-    if (slot && !w.again && (slot.btn || slot.jackpot !== room.lastJackpot)) {
-      room.lastJackpot = slot.jackpot;
+    // (uno per le tre slot classiche, uno per ogni slot moderna)
+    room.lastJackpots ??= {};
+    const jk = slot && (['rossa', 'oro', 'nera'].includes(slot.m) ? 'classiche' : slot.m);
+    if (slot && !w.again && (slot.btn || slot.jackpot !== room.lastJackpots[jk])) {
+      room.lastJackpots[jk] = slot.jackpot;
       await room.lobbyHub.lobbyBroadcast();
     }
     return;

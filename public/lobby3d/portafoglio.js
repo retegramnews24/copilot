@@ -62,6 +62,7 @@ export function buildWallet(kit) {
   let slotWallet = null; // saldo arrivato col giro della slot: si fa vedere quando i rulli si fermano
   function walletUpdate(w) {
     if (!w || !Number.isInteger(w.btn)) return;
+    // (le slot moderne stanno nello stesso elenco delle macchine: macchinette.js)
     if (w.slot && slots) {
       if (slots.machines[w.slot.m]?.result(w.slot)) {
         const pending = (slotWallet = { m: w.slot.m, w });
@@ -94,7 +95,13 @@ export function buildWallet(kit) {
     if (w.full) notice('Hai già 3 ingressi pagati per la Zona: il gettone resta a te', 'info');
     const had = Number.isInteger(wallet?.btn),
       before = wallet?.vassoio?.coin?.gettoni | 0;
-    wallet = { btn: w.btn, gettoni: w.gettoni | 0, lega: w.lega || 0, vassoio: w.vassoio || {} };
+    wallet = {
+      btn: w.btn,
+      gettoni: w.gettoni | 0,
+      lega: w.lega || 0,
+      vassoio: w.vassoio || {},
+      gratis: w.gratis || {}
+    };
     walletShow();
     // il vassoio della macchinetta cresce anche col tuo cambio: lì conta solo se sei lontano dalla macchinetta
     const won = (w.vassoio?.coin?.gettoni | 0) - before;

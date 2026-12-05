@@ -48,7 +48,7 @@ export function buildControls(kit) {
     // davanti alla macchinetta si usano solo i tasti sul pannello; Esc per andare via
     if (kit.vendMode) {
       if (e.type === 'keydown' && e.code === 'Escape') exitVend();
-      // slot: 1 · 2 · 3 la puntata, Spazio o Invio tira la leva
+      // slot: 1 · 2 · 3 (e 4 nelle moderne) la puntata, Spazio o Invio tira la leva o gira
       else if (
         e.type === 'keydown' &&
         e.code === 'KeyP' &&
@@ -57,7 +57,7 @@ export function buildControls(kit) {
         takeTray(kit.atMachine);
         slotButtons();
       } else if (e.type === 'keydown' && isSlot(kit.atMachine) && !e.repeat) {
-        if (/^(Digit|Numpad)[123]$/.test(e.code)) slotBet(Number(e.code.slice(-1)));
+        if (/^(Digit|Numpad)[1234]$/.test(e.code)) slotBet(Number(e.code.slice(-1)));
         else if (e.code === 'Space' || e.code === 'Enter') slotPull();
       }
       e.preventDefault();

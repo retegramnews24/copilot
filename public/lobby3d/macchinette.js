@@ -6,7 +6,9 @@ import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fe
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { createSlots } from './slot.js?v=081d652397';
+import { createSlots } from './slot.js?v=5bc86cf13a';
+import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=b05ed4aec1';
+import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
 export function buildMachines(kit) {
@@ -220,6 +222,109 @@ export function buildMachines(kit) {
     ((kit.vendMode && isSlot(kit.atMachine)) || Math.hypot(kit.pos.x - SLOTS.x, kit.pos.z - SLOTS.z) < 8)
       ? kit.audioContext
       : null;
+  // Slot moderne (docs/slot.md, «Slot moderne»; slot-moderne.js, models/slot-moderne.glb): in fila dopo la rossa,
+  // verso il quadro di Binottoland, 10 cm tra una e l'altra (larghe 70 cm coi led), il dietro a 10 cm dal muro,
+  // girate verso la sala. Dalla rossa: Golden Pitstop, Mappa del Deserto, Forziere del Capitano. Misure vere (niente
+  // ingrandimento): alte da 2,32 a 2,37 m. Il piano dei comandi sporge fino a 53 cm davanti al dietro.
+  const MODERN = {
+    x: -18.9 + 0.3,
+    z: slotZ('rossa') + 0.34 * SLOT_SCALE + 0.1 + 0.35
+  };
+  const modernZ = name => MODERN.z + MODERN_MACHINES.indexOf(name) * MODERN_SPACING;
+  const isModern = m => isSlot(m) && MODERN_MACHINES.includes(m.slice(5));
+  let modernSlots = null;
+  solid(-18.95, MODERN.x + 0.53, modernZ(MODERN_MACHINES[0]) - 0.35, modernZ(MODERN_MACHINES[2]) + 0.35);
+  for (const k of MODERN_MACHINES)
+    spots.push({
+      x: MODERN.x + 0.53 + 0.3,
+      z: modernZ(k),
+      hx: 0.05,
+      hz: 0.32,
+      pad: 0.75,
+      label: MODERN_NAMES[k],
+      where: 'Sala giochi',
+      vend: true,
+      machine: 'slot-' + k,
+      act: () => {}
+    });
+  // le macchine delle slot moderne stanno anche nell'elenco delle slot classiche (kit.slots.machines), così
+  // portafoglio, posa e tasti le trovano allo stesso modo
+  const joinModern = () => {
+    if (kit.slots && modernSlots) Object.assign(kit.slots.machines, modernSlots.machines);
+  };
+  // la visuale davanti a una slot moderna (movimento.js)
+  function slotCam(m) {
+    if (!isModern(m)) return null;
+    return { x: MODERN.x, z: modernZ(m.slice(5)) };
+  }
+  // si animano da vicino (se ci sono le classiche, le aggiorna il loro update: stanno nello stesso elenco)
+  function modernUpdate(dt, near) {
+    if (modernSlots && !kit.slots && near) modernSlots.update(dt);
+    if (modernSlots && (modernJackpotT -= dt) < 0) {
+      modernJackpotT = 1;
+      if (!Object.values(modernSlots.machines).some(m => m.spinning()))
+        modernSlots.jackpot(app.slotJackpots?.());
+    }
+  }
+  let modernJackpotT = 0;
+  // movimento.js le trova in SLOTS (così lobby3d.js, già al suo tetto di grandezza, non cambia)
+  SLOTS.cam = slotCam;
+  SLOTS.modernUpdate = modernUpdate;
+  new GLTFLoader().load(new URL('models/slot-moderne.glb', import.meta.url).href, gltf => {
+    modernSlots = createModernSlots(gltf, {
+      sound: nearSound({ x: MODERN.x, z: modernZ('deserto') }),
+      audio: () =>
+        soundAllowed() &&
+        kit.audioContext?.state === 'running' &&
+        ((kit.vendMode && isModern(kit.atMachine)) ||
+          Math.hypot(kit.pos.x - MODERN.x, kit.pos.z - modernZ('deserto')) < 8)
+          ? kit.audioContext
+          : null,
+      // nei giri gratis non si paga: il server usa la puntata del giro che li ha dati
+      pay: (bet, m, free) => spend(0, { type: 'wallet-slot', bet, m }, free ? 0 : -bet)
+    });
+    modernSlots.root.position.set(MODERN.x, 0, MODERN.z);
+    modernSlots.root.rotation.y = Math.PI / 2;
+    scene.add(modernSlots.root);
+    for (const [k, m] of Object.entries(modernSlots.machines)) {
+      m.wallet(kit.wallet);
+      m.fill(kit.wallet?.vassoio?.['slot-' + k]);
+      m.onChange(e => {
+        const mine = kit.atMachine === 'slot-' + k;
+        if (mine && e.state === 'gira') {
+          kit.useN++;
+          kit.useK = m.pullKey();
+        }
+        if (mine && e.state === 'risultato') {
+          kit.useK = e.key || '';
+          myPlay = { m: 'slot-' + k, k: kit.useK, n: kit.useN };
+        }
+        if (e.state === 'fermo' && kit.slotWallet?.m === k) {
+          const w = kit.slotWallet.w;
+          kit.slotWallet = null;
+          kit.wallet = {
+            btn: w.btn,
+            gettoni: w.gettoni | 0,
+            lega: w.lega || 0,
+            vassoio: w.vassoio || {},
+            gratis: w.gratis || {}
+          };
+          walletShow();
+          if (Number.isInteger(w.slot.jackpot)) modernSlots.jackpot({ [k]: w.slot.jackpot });
+          if (w.slot.btn) notice('JACKPOT! +' + w.slot.btn + ' BTN', 'info');
+        }
+        // giri gratis: il prossimo parte da solo, finché sei davanti alla macchina
+        if (mine && e.state === 'scegli' && m.freeLeft() > 0)
+          setTimeout(() => {
+            if (kit.atMachine === 'slot-' + k && kit.vendMode && m.state() === 'scegli' && m.freeLeft() > 0)
+              slotPull();
+          }, 700);
+        slotButtons();
+      });
+    }
+    modernSlots.jackpot(app.slotJackpots?.());
+    joinModern();
+  });
   new GLTFLoader().load(new URL('models/slot.glb', import.meta.url).href, gltf => {
     kit.slots = createSlots(gltf, {
       sound: nearSound({ x: SLOTS.x, z: SLOTS.z }),
@@ -257,10 +362,11 @@ export function buildMachines(kit) {
       });
     }
     kit.slots.jackpot(app.slotJackpot?.());
+    joinModern();
   });
   const machineOf = m =>
     isSlot(m)
-      ? kit.slots?.machines[m.slice(5)] || null
+      ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
       : m === 'pop'
         ? kit.pop
         : m === 'dog'
@@ -291,19 +397,21 @@ export function buildMachines(kit) {
   slotBar.style.cssText = touch
     ? 'order:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center'
     : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 60px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap';
-  const betButtons = [1, 2, 3].map(n => {
+  // quattro tasti: le classiche ne usano tre (1 · 2 · 3), le moderne quattro (1 · 2 · 5 · 10, tasti 1-4)
+  const betButtons = [1, 2, 3, 4].map(i => {
     const b = document.createElement('button');
-    b.textContent = 'Punta ' + n + (touch ? '' : ' (' + n + ')');
-    b.onclick = () => slotBet(n);
+    b.onclick = () => slotBet(i);
     return b;
   });
   const pullButton = document.createElement('button');
   pullButton.onclick = () => slotPull();
   slotBar.append(...betButtons, pullButton);
   (touch ? dock : el).append(slotBar);
-  function slotBet(n) {
+  // i: il tasto (1-4); la puntata è quella della macchina (le moderne: 1, 2, 5 o 10)
+  function slotBet(i) {
     const m = isSlot(kit.atMachine) && machineOf(kit.atMachine);
-    if (m) {
+    const n = (m?.bets || [1, 2, 3])[i - 1];
+    if (m && n) {
       m.bet(n);
       vendSound('tasto');
       slotButtons();
@@ -311,6 +419,12 @@ export function buildMachines(kit) {
   }
   function slotPull() {
     const m = isSlot(kit.atMachine) && machineOf(kit.atMachine);
+    // minigioco delle slot moderne: GIRA (Spazio) fa il passo (tira, apri, gira il timone)
+    if (m?.bonusActive?.()) {
+      m.bonusStep();
+      slotButtons();
+      return;
+    }
     if (m && m.state() === 'scegli' && !m.pull())
       notice(
         Number.isInteger(kit.wallet?.btn) ? INSERT_COIN : 'Saldo in arrivo… riprova tra un attimo',
@@ -342,14 +456,24 @@ export function buildMachines(kit) {
     const m = isSlot(kit.atMachine) ? machineOf(kit.atMachine) : null;
     slotBar.hidden = !m || !kit.vendMode;
     if (slotBar.hidden) return;
-    const bet = m.betNow();
+    const bet = m.betNow(),
+      bets = m.bets || [1, 2, 3],
+      free = m.freeLeft?.() || 0;
     betButtons.forEach((b, i) => {
-      b.style.outline = i + 1 === bet ? '3px solid #ffd04a' : '';
-      b.disabled = m.state() !== 'scegli';
+      b.hidden = i >= bets.length;
+      b.textContent = 'Punta ' + bets[i] + (touch ? '' : ' (' + (i + 1) + ')');
+      b.style.outline = bets[i] === bet ? '3px solid #ffd04a' : '';
+      b.disabled = m.state() !== 'scegli' || free > 0;
     });
-    pullButton.disabled = m.state() !== 'scegli';
+    const game = m.bonusActive?.();
+    pullButton.disabled = m.state() !== 'scegli' && !game;
     pullButton.textContent =
-      'Tira la leva · ' + bet + (bet > 1 ? ' gettoni' : ' gettone') + (touch ? '' : ' (Spazio)');
+      (game
+        ? m.bonusVerb().charAt(0) + m.bonusVerb().slice(1).toLowerCase()
+        : free > 0
+          ? 'Giro gratis · ne restano ' + free
+          : (m.modern ? 'Gira · ' : 'Tira la leva · ') + bet + (bet > 1 ? ' gettoni' : ' gettone')) +
+      (touch ? '' : ' (Spazio)');
   }
   // chi sta usando una macchinetta (un altro): il suo nome, o null
   function machineBusy(m) {
@@ -690,7 +814,8 @@ export function buildMachines(kit) {
       coin: null,
       'slot-rossa': null,
       'slot-oro': null,
-      'slot-nera': null
+      'slot-nera': null,
+      ...Object.fromEntries(MODERN_MACHINES.map(k => ['slot-' + k, null]))
     },
     seenOrders = new Set(); // ordini già partiti qui: 'chi:n'
   function peerMachines() {
@@ -743,7 +868,7 @@ export function buildMachines(kit) {
         // slot: arrivato a giro già partito i rulli girano e aspettano il risultato; a macchina ferma stanno sui
         // simboli dell'ultimo giro (docs/partite-dal-vivo.md)
         if (isSlot(m)) {
-          if (/^[123]$/.test(u.k)) machine.play(u.k);
+          if (machine.isPull ? machine.isPull(u.k) : /^[123]$/.test(u.k)) machine.play(u.k);
           else machine.land(u.k);
         }
         continue;

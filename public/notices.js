@@ -47,7 +47,7 @@ export function createNotices({ me, isOpen, open }) {
   sheet.className = 'notices-sheet';
   sheet.hidden = true;
   sheet.innerHTML =
-    '<section class="notices-panel" role="dialog" aria-modal="true" aria-labelledby="notices-title">' +
+    '<section class="notices-panel" role="dialog" aria-modal="true" aria-labelledby="notices-title" tabindex="-1">' +
     '<div class="notices-head"><h3 id="notices-title">Avvisi</h3>' +
     '<button type="button" class="alt" id="notices-read-all">Segna tutti letti</button></div>' +
     '<div id="notices-list" class="notices-list"></div></section>';
@@ -131,14 +131,18 @@ export function createNotices({ me, isOpen, open }) {
     store(READ_KEY, readAt);
   }
   function close() {
+    // Back to the bell only if the focus was still in the panel (Esc, ×, tap outside).
+    const back = sheet.contains(document.activeElement);
     sheet.hidden = true;
     render();
+    if (back && bell.isConnected) bell.focus({ preventScroll: true });
   }
   bell.onclick = () => {
     shownFrom = readAt;
     sheet.hidden = false;
     markRead();
     render();
+    sheet.firstChild.focus({ preventScroll: true });
   };
   sheet.onclick = event => {
     if (event.target === sheet) close();

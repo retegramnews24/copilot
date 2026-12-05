@@ -32,8 +32,8 @@ try{
  // pagamenti fuori dalla Lobby 3D (Lunapark, pagina Giochi): la risposta dice se è passato e porta il saldo vero (analisi Fable, area 12, M3)
  {const pay=async b=>{const r=await call(20,'/api/pay',b);return {status:r.status,...(await r.json())}};
   let p=await pay({type:'wallet-play',game:'luna-ruota',ref:1});assert.equal(p.ok,false);assert.equal(p.gettoni,0);
-  p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.ok,true);assert.equal(p.btn,49);
-  p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.btn,49,'stesso numero: non si paga due volte');
+  p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.ok,true);assert.equal(p.btn,99);
+  p=await pay({type:'wallet-pay',m:'luna-gelato',ref:2});assert.equal(p.btn,99,'stesso numero: non si paga due volte');
   assert.equal((await pay({type:'wallet-change',btn:3})).status,400);assert.equal((await pay({type:'wallet-pay',m:'constructor'})).status,400);assert.equal((await pay({type:'wallet-slot',m:'rossa',bet:1})).status,400);
   assert.equal((await call(null,'/api/pay',{type:'wallet-pay',m:'luna-gelato'})).status,401)}
  // il gettone delle partite lo scala il server (analisi Fable, area 12, M4): senza gettoni il biliardo non si apre;

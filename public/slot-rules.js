@@ -2,13 +2,14 @@
 // Lobby 3D (lobby3d/slot.js). Scelte del proprietario, 28 novembre 2026:
 // - si punta 1, 2 o 3 gettoni a giro; le vincite si pagano in gettoni (moltiplicate per la puntata);
 // - tre pagliacci di Binotto in fila vincono il jackpot in BTN, con qualsiasi puntata;
-// - jackpot uno solo per le tre macchine: parte da 5 BTN e sale di 1 BTN ogni 25 gettoni giocati da chiunque;
-// - jackpot circa una volta ogni 3.000 giri; la slot restituisce in tutto circa il 95% (jackpot compreso). Prima il
+// - jackpot uno solo per le tre macchine: parte da 50 BTN (dal 5 dicembre 2026, scelta del proprietario: prima 5) e sale di 1 BTN ogni 25 gettoni giocati da chiunque;
+// - jackpot circa una volta ogni 3.000 giri; la slot restituiva in tutto circa il 95% (jackpot compreso), col jackpot da
+//   50 BTN circa il 103%. Prima il
 //   110%: i gettoni in giro potevano solo crescere (analisi Fable, area 12; scelta del proprietario, 30 novembre 2026:
 //   una ciliegia rende 1, due ciliegie 8, tre limoni 12, tre arance 13).
 export const SLOT_BETS = [1, 2, 3];
 export const SLOT_MACHINES = ['rossa', 'oro', 'nera'];
-export const JACKPOT_START = 5;
+export const JACKPOT_START = 50; // col jackpot da 50 le slot restituiscono circa il 103% (scelta del proprietario)
 export const JACKPOT_STEP = 25; // gettoni giocati per ogni BTN in più nel jackpot
 
 // simboli, nell'ordine della striscia disegnata sui rulli
@@ -92,6 +93,6 @@ export function slotOdds() {
         if (w.jackpot) jackpot += p;
         if (w.gettoni || w.jackpot) wins += p;
       }
-  // il jackpot rende 1 BTN (5 gettoni) ogni 25 gettoni giocati: 0,2 per gettone, più i 5 BTN di partenza
-  return { back, jackpot, wins, total: back + 5 / JACKPOT_STEP };
+  // il jackpot rende 1 BTN (5 gettoni) ogni 25 gettoni giocati: 0,2 per gettone, più i BTN di partenza a ogni vincita
+  return { back, jackpot, wins, total: back + 5 / JACKPOT_STEP + jackpot * JACKPOT_START * 5 };
 }

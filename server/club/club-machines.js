@@ -6,7 +6,20 @@
 // 'coin' è la macchinetta cambia-gettoni sul mobile della radio (docs/gettoni.md): k è 1, 5 o 10 (BTN cambiati)
 // Le tre slot (docs/slot.md, docs/partite-dal-vivo.md): k è il giro, «2» leva tirata, «2047-40-0» risultato
 // (public/lobby3d/slot.js, encode). Prima mancavano da questo elenco: il giro non arrivava agli altri.
-export const MACHINES = ['vend', 'pop', 'dog', 'coin', 'slot-rossa', 'slot-oro', 'slot-nera'];
+// Le tre slot moderne (docs/slot.md, «Slot moderne»): «p5» leva (giro da 5 gettoni, «pf» giro gratis),
+// «m5…» risultato (public/lobby3d/slot-moderne.js, encode).
+export const MACHINES = [
+  'vend',
+  'pop',
+  'dog',
+  'coin',
+  'slot-rossa',
+  'slot-oro',
+  'slot-nera',
+  'slot-pitstop',
+  'slot-deserto',
+  'slot-forziere'
+];
 const person = a => a?.memberId || a?.user?.id || null;
 const live = (o, now) => !!o && !o.closed && !!o.inClub && now - (o.seen || now) < 65000;
 

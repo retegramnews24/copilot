@@ -5,7 +5,8 @@
 - **Binottocoin (BTN):** la moneta ufficiale del circolo. È una **moneta d'oro, piena (senza foro), con la B in
   rilievo**. Serve nelle macchinette del cibo: hot dog, Binotto Cola, popcorn, caffè, tè e le altre bevande, patatine
   e tutti gli snack costano **1 BTN** ciascuno.
-- **50 BTN a testa:** a ognuno si danno 50 BTN da usare (erano 100, abbassati il 28 novembre 2026).
+- **100 BTN a testa** (scelta del proprietario, 5 dicembre 2026; dal 28 novembre erano 50): chi aveva già il
+  portafoglio riceve i 50 BTN di differenza una volta sola, appena il server legge il suo portafoglio (entrando).
 - **Gettoni:** servono per gli arcade, il biliardo e i vari cabinati a gettone (coin-op), non per il cibo.
   Sono **d'ottone, con il foro in mezzo e la scanalatura** ad anello sulle due facce, come i gettoni di una volta.
 - **Cambio:** **1 BTN = 5 gettoni**, e anche **indietro**: la macchinetta riconverte i gettoni in BTN allo stesso
@@ -24,7 +25,7 @@
 
 ## Regole dei giochi (scelte del proprietario, 28 novembre 2026)
 
-- **Soldi iniziali: 50 BTN** a testa (prima 100).
+- **Soldi iniziali: 100 BTN** a testa (5 dicembre 2026; dal 28 novembre erano 50).
 - **Si pagano 1 gettone a partita:** cabinati della sala giochi (Pong, Moto Trial, Acquedotto!, Lunar Lander, Number
   Connect, F1 on paper!, Golf, Giulio e Binotto Simulator, Ruggine 89), i due flipper, biliardo, calcio balilla e la
   Zona Operativa (**1 gettone a ogni entrata**, nella gettoniera sulla porta blindata (come quelle dei cabinati), che si
@@ -90,7 +91,8 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
 ## Codice (28 novembre 2026)
 
 - **Saldo sul server** (`club-wallet.js`, chiave `wallet:<id>` nello spazio della Lobby): chi non ce l'ha parte con
-  50 BTN e 0 gettoni (erano 100 all'inizio). Messaggi della Lobby: `wallet` (chiedi il saldo), `wallet-change` (`btn` 1, 5 o 10: +5 gettoni
+  100 BTN e 0 gettoni (`WALLET_START`). Il campo `dote` dice quanti BTN iniziali ha già avuto quel portafoglio (senza
+  campo: 50); se è sotto `WALLET_START`, `load` aggiunge la differenza e salva, una volta sola. Messaggi della Lobby: `wallet` (chiedi il saldo), `wallet-change` (`btn` 1, 5 o 10: +5 gettoni
   per BTN), `wallet-pay` (`m` vend, dog o pop, `k` la scelta del popcorn). Il telefono li tiene in coda finché il
   server conferma (`ack`); un numero (`ref`) già visto non si paga due volte; il saldo non va mai sotto zero. La
   risposta `{type:'wallet', btn, gettoni, ok}` rimette il saldo giusto sul telefono. Prova:
@@ -177,7 +179,7 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   Nel parco un pagamento rifatto dopo una risposta persa usa lo stesso numero e non si paga due volte. Agli autoscontri e alla coda del calcinculo il server
   conta come «sulla giostra» anche chi è sceso da meno di 30 secondi (a fine giro si scende tutti insieme, R4). Il
   record arriva solo da `/api/record`, non dal collegamento della Lobby. Il prezzo del cibo si legge solo dai nomi veri
-  dell'elenco; un saldo BTN rovinato diventa 0 (i 50 BTN solo a chi non ha ancora un portafoglio).
+  dell'elenco; un saldo BTN rovinato diventa 0 (i BTN iniziali solo a chi non ha ancora un portafoglio).
 - **Lega Giochi** (`/api/league`, `/lobby/league`): creare un tavolo o sedersi a un tavolo della sala tavoli senza
   Lega risponde 402; l'app chiede «Ti iscrivi?» (1 BTN, rinnovo automatico ogni 7 giorni) e riprova. Il rinnovo
   si fa quando il portafoglio si legge (`renewLeague`). Le prove dei tavoli iscrivono prima i giocatori finti.

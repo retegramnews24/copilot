@@ -7,7 +7,7 @@
 // Ogni macchina ha i comandi delle macchinette della Lobby (hit, play, reset, update, state, onChange…) più
 // pull() (tira la leva), bet(n) (puntata 1 · 2 · 3), result(slot) (il giro arrivato dal server), wallet(w).
 import * as THREE from 'three';
-import { SYMBOLS, SLOT_BETS, SLOT_MACHINES, PAYS, JACKPOT_START, slotWin } from '../slot-rules.js?v=a20bbfd727';
+import { SYMBOLS, SLOT_BETS, SLOT_MACHINES, PAYS, JACKPOT_START, slotWin } from '../slot-rules.js?v=02ed14b36d';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 const COLORS = {

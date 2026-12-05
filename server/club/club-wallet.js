@@ -1,5 +1,5 @@
 // Portafoglio del circolo (docs/gettoni.md): Binottocoin (BTN) e gettoni, per persona, nello spazio della Lobby
-// (chiave "wallet:<id>", id = numero Telegram). Chi non ce l'ha ancora parte con 50 BTN e 0 gettoni.
+// (chiave "wallet:<id>", id = numero Telegram). Chi non ce l'ha ancora parte con 100 BTN e 0 gettoni.
 // - Cambio alla macchinetta dei gettoni: 1, 5 o 10 BTN, ogni BTN 5 gettoni.
 // - Macchinette del cibo: 1 BTN a prodotto (popcorn e cola insieme 2).
 // - Giochi: 1 gettone a partita (play). Ogni partita pagata lascia un «biglietto» per quel gioco: a fine partita il
@@ -22,6 +22,19 @@ import {
   pickSymbol,
   slotWin
 } from '../../public/slot-rules.js';
+import {
+  BONUS_SEEDS,
+  FREE_MAX,
+  MODERN_BETS,
+  MODERN_JACKPOT_START,
+  MODERN_JACKPOT_STEP,
+  MODERN_MACHINES,
+  SPECIAL,
+  bonusPlay,
+  modernWin,
+  randomExpand,
+  randomStops
+} from '../../public/slot-moderne-rules.js';
 
 // slot machine (docs/slot.md): un jackpot solo per le tre macchine, in BTN; resto = gettoni giocati verso il
 // prossimo BTN
@@ -33,10 +46,27 @@ export async function readJackpot(ctx) {
     resto: Number.isInteger(j?.resto) && j.resto >= 0 ? j.resto : 0
   };
 }
+// slot moderne (docs/slot.md, «Slot moderne»): un jackpot per macchina, «slot:jackpot:<macchina>»
+export const modernJackpotKey = m => 'slot:jackpot:' + m;
+export async function readModernJackpot(ctx, m) {
+  const j = await ctx.storage.get(modernJackpotKey(m));
+  return {
+    btn: Number.isInteger(j?.btn) && j.btn >= MODERN_JACKPOT_START ? j.btn : MODERN_JACKPOT_START,
+    resto: Number.isInteger(j?.resto) && j.resto >= 0 ? j.resto : 0
+  };
+}
+export async function readModernJackpots(ctx) {
+  const out = {};
+  for (const m of MODERN_MACHINES) out[m] = (await readModernJackpot(ctx, m)).btn;
+  return out;
+}
 // numero a caso tra 0 e 1 per i rulli (crypto, non Math.random)
 const cryptoRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-export const WALLET_START = 50;
+// 100 BTN a testa (5 dicembre 2026; dal 28 novembre erano 50): `dote` nel portafoglio dice quanti BTN iniziali ha già
+// avuto; chi ha meno della dote di oggi riceve la differenza una volta sola, alla prima lettura (load).
+export const WALLET_START = 100;
+const OLD_START = 50; // portafogli nati prima della `dote`
 export const COIN_RATE = 5;
 export const CHANGE_STEPS = [1, 5, 10];
 // cibo: macchinette della Lobby e chioschi del Lunapark (luna-*), 1 BTN
@@ -119,7 +149,7 @@ const ENTRIES = 3; // ingressi tenuti per gioco
 export const SLOT_GAP = 2000; // slot: al massimo un giro ogni 2 secondi a testa
 export const ENTRY_TTL = 6 * 3600000; // un ingresso vale 6 ore
 const intOr = (v, d, min = 0) => (Number.isInteger(v) && v >= min ? v : d);
-// BTN: 50 solo a chi non ha ancora un portafoglio; un saldo rovinato diventa 0 (prima tornava a 50: analisi Fable, M2)
+// BTN: la dote solo a chi non ha ancora un portafoglio; un saldo rovinato diventa 0 (prima tornava alla dote: analisi Fable, M2)
 function cleanBtn(w) {
   if (!w) return WALLET_START;
   if (Number.isInteger(w.btn) && w.btn >= -1) return w.btn;
@@ -128,6 +158,7 @@ function cleanBtn(w) {
 }
 const clean = w => ({
   btn: cleanBtn(w),
+  dote: w ? intOr(w.dote, OLD_START) : WALLET_START,
   gettoni: intOr(w?.gettoni, 0),
   refs: Array.isArray(w?.refs) ? w.refs.filter(Number.isFinite).slice(-REFS) : [],
   lega:
@@ -139,14 +170,39 @@ const clean = w => ({
   ticketAt: w?.ticketAt && typeof w.ticketAt === 'object' ? { ...w.ticketAt } : {}, // quando è stato pagato l'ultimo
   entry: cleanEntries(w?.entry), // ingressi pagati dei giochi premiati dal server
   slot: w?.slot && Array.isArray(w.slot.r) ? { ...w.slot } : null, // l'ultimo giro alla slot
+  gratis: cleanFree(w?.gratis), // giri gratis ancora da fare alle slot moderne
   vassoio: cleanTrays(w?.vassoio)
 });
+// giri gratis delle slot moderne, per macchina: {n: quanti restano, sym: il simbolo che si allarga, bet: la puntata
+// del giro che li ha dati}
+function cleanFree(v) {
+  const out = {};
+  for (const m of MODERN_MACHINES) {
+    const f = v?.[m];
+    if (
+      Number.isInteger(f?.n) &&
+      f.n > 0 &&
+      Number.isInteger(f.sym) &&
+      f.sym >= 0 &&
+      f.sym < SPECIAL &&
+      MODERN_BETS.includes(f.bet)
+    )
+      out[m] = { n: Math.min(FREE_MAX, f.n), sym: f.sym, bet: f.bet };
+  }
+  return out;
+}
 
 // Vassoi (scelte del proprietario, 28 novembre 2026): quello che esce dalla macchinetta dei gettoni (gettoni, o BTN
 // col cambio indietro) e le vincite delle slot (gettoni e jackpot in BTN) restano nel vassoio di quella macchina, solo
 // per te, finché non li prendi (wallet-take); si accumulano e ci restano anche se esci dal circolo. Per giocare o
 // cambiare si usa il saldo: quello che sta nel vassoio va preso prima.
-export const TRAYS = ['coin', 'slot-rossa', 'slot-oro', 'slot-nera'];
+export const TRAYS = [
+  'coin',
+  'slot-rossa',
+  'slot-oro',
+  'slot-nera',
+  ...MODERN_MACHINES.map(m => 'slot-' + m)
+];
 function cleanEntries(v) {
   const out = {};
   for (const g of SERVER_GAMES) {
@@ -193,7 +249,13 @@ export const leagueActive = (w, now = Date.now()) => !!w?.lega && !w.lega.off &&
 
 async function load(ctx, id, now) {
   const w = clean(await ctx.storage.get(walletKey(id)));
-  if (renewLeague(w, now)) await ctx.storage.put(walletKey(id), w);
+  let changed = false;
+  if (w.dote < WALLET_START) {
+    w.btn += WALLET_START - w.dote; // la differenza della dote, una volta sola
+    w.dote = WALLET_START;
+    changed = true;
+  }
+  if (renewLeague(w, now) || changed) await ctx.storage.put(walletKey(id), w);
   return w;
 }
 
@@ -213,10 +275,13 @@ export function walletCost(b) {
     return { btn: b.btn, gettoni: 0, tray: { m: 'coin', gettoni: b.btn * COIN_RATE } };
   }
   if (b?.type === 'wallet-take') return TRAYS.includes(b.m) ? { take: b.m } : null;
-  if (b?.type === 'wallet-slot')
+  if (b?.type === 'wallet-slot') {
+    if (MODERN_MACHINES.includes(b.m))
+      return MODERN_BETS.includes(b.bet) ? { slot: true, modern: true, bet: b.bet, m: b.m } : null;
     return SLOT_BETS.includes(b.bet) && SLOT_MACHINES.includes(b.m)
       ? { slot: true, bet: b.bet, m: b.m }
       : null;
+  }
   if (b?.type === 'wallet-pay') {
     const key = b.m === 'pop' && b.k === 'tutti' ? 'pop-tutti' : b.m;
     // solo i nomi propri dell'elenco: 'constructor', 'toString'… non sono prezzi (analisi Fable, M2)
@@ -250,7 +315,58 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     // un giro già fatto: si rimanda lo stesso risultato (il telefono aspetta i rulli)
     return { ...w, ok: true, again: true, ...(cost.slot && w.slot?.ref === ref ? { slot: w.slot } : {}) };
   let prize = 0;
-  if (cost.slot) {
+  if (cost.modern) {
+    // slot moderne (docs/slot.md): 5 rulli, 10 linee, giri gratis col simbolo che si allarga, jackpot per macchina.
+    // Stesso freno delle altre: un giro ogni 2 secondi a testa, anche nei giri gratis.
+    if (Number.isFinite(w.slot?.at) && now - w.slot.at < SLOT_GAP && now >= w.slot.at)
+      return { ...w, ok: false };
+    const f = w.gratis[cost.m],
+      free = !!f,
+      bet = free ? f.bet : cost.bet; // nei giri gratis vale la puntata del giro che li ha dati
+    if (!free && w.gettoni < bet) return { ...w, ok: false };
+    const jp = await readModernJackpot(ctx, cost.m);
+    if (!free) {
+      w.gettoni -= bet;
+      jp.resto += bet;
+      jp.btn += Math.floor(jp.resto / MODERN_JACKPOT_STEP);
+      jp.resto %= MODERN_JACKPOT_STEP;
+    }
+    const r = randomStops(rnd),
+      win = modernWin(r, free ? f.sym : -1),
+      // tre bonus sui rulli 1, 3 e 5: il minigioco della macchina, deciso qui dal seme (il telefono lo rifà uguale)
+      bonus = win.bonus ? Math.floor(rnd() * BONUS_SEEDS) % BONUS_SEEDS : -1,
+      bonusWin = bonus >= 0 ? bonusPlay(cost.m, bonus).total * bet : 0,
+      gettoni = win.total * bet + bonusWin,
+      btn = win.jackpot ? jp.btn : 0;
+    toTray(w, 'slot-' + cost.m, gettoni, btn);
+    if (win.jackpot) jp.btn = MODERN_JACKPOT_START;
+    await ctx.storage.put(modernJackpotKey(cost.m), jp);
+    // giri gratis: 3 o più speciali ne danno 10 (anche durante i giri gratis); il simbolo si sceglie all'inizio
+    let left = free ? f.n - 1 : 0,
+      sym = free ? f.sym : -1;
+    if (win.free) {
+      if (!free) sym = randomExpand(rnd);
+      left = Math.min(FREE_MAX, left + win.free);
+    }
+    if (left > 0) w.gratis[cost.m] = { n: left, sym, bet };
+    else delete w.gratis[cost.m];
+    w.slot = {
+      ref,
+      m: cost.m,
+      bet,
+      r,
+      free,
+      giri: left,
+      sym,
+      bonus,
+      bonusWin,
+      gettoni,
+      btn,
+      combo: win.jackpot ? 'jackpot' : bonus >= 0 ? 'bonus' : win.free ? 'gratis' : '',
+      jackpot: jp.btn,
+      at: now
+    };
+  } else if (cost.slot) {
     if (w.gettoni < cost.bet) return { ...w, ok: false };
     // freno: un giro ogni 2 secondi a testa (un giro vero dura di più: i rulli si fermano dopo circa 2,5 s). Prima uno
     // script faceva migliaia di giri al minuto e incassava il 10% in più di tutto (analisi Fable, area 12, M14)
@@ -405,6 +521,7 @@ export const walletMessage = (w, extra = {}, now = Date.now()) => ({
   gettoni: w.gettoni,
   lega: leagueActive(w, now) ? w.lega.until : 0,
   vassoio: w.vassoio || {}, // quello che ti aspetta nei vassoi delle macchine
+  gratis: w.gratis || {}, // giri gratis ancora da fare alle slot moderne
   ...(w.lega?.off ? { legaSospesa: true } : {}),
   ...extra
 });
