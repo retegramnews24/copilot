@@ -9,10 +9,13 @@ Aggiornato il 5 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.91** (5 dicembre, chiesto dal proprietario: l'albero intero di staging su `main`, tutti i
-  9 passi delle prove passati). **Da controllare dopo il push:** `/api/health` dice 1.0.91, poi staging prende lo stesso
+- `main` e `staging`: **1.0.92** (5 dicembre, chiesto dal proprietario: l'albero intero di staging su `main`, tutti i
+  9 passi delle prove passati). **Da controllare dopo il push:** `/api/health` dice 1.0.92, poi staging prende lo stesso
   numero e `branch-diff` deve dire «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
   non sono stati fatti tutti; le prove in due rimaste sono qui sotto («In corso»).
+- 1.0.92: nella sala cinema chi cammina poggia sulla rampa invece di restare sospeso (provato in due); tema Sabbia con
+  il testo grigio più leggibile; icone dei giochi e schede della Lobby di nuovo tasti per il lettore dello schermo
+  (da Lighthouse, `docs/prove-con-devtools.md`).
 - 1.0.91: film del cinema solo vicino al cinema; nella Lobby il film gira nel lettore della pagina del cinema
   (`public/cinema/lettore.html`) e si riapre da solo dopo mezzo secondo se il canale si blocca (`docs/cinema.md`);
   primo disegno della Lobby più svelto (`docs/finiture-lobby.md`); radio che ricorda le stazioni senza CORS e non
@@ -40,10 +43,11 @@ e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools
 finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa 1,7 s (rifà la preparazione
 delle luci), da guardare.
 
-**Da guardare sull'app vera (1.0.91):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
+**Da guardare sull'app vera (1.0.91-1.0.92):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
 avvicinandosi, film che riparte da solo dopo un blocco, luce del proiettore e locandina); entrando nella Lobby con un
 film in proiezione niente video finché non ci si avvicina al cinema; la Lobby si vede come prima all'apertura; nella
 Console niente lunghe file di richieste a una radio spenta né avvisi «Oscillator.frequency».
+
 **Partite dal vivo in sala giochi (4 dicembre, commit `d5f6ccc`, su `main` con la 1.0.90).** Tutto in
 `docs/partite-dal-vivo.md`. Flipper: chi gioca manda 20 fotografie al secondo, chi è a circa 9 m vede pallina,
 palette, luci e punteggio, con i suoni più piano. Slot: **guasto trovato e corretto**, il giro non arrivava mai agli

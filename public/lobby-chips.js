@@ -27,7 +27,8 @@ export function createLobbyChips({ notice }) {
   const row = document.createElement('div');
   row.id = 'lobby-chips';
   row.className = 'lobby-chips';
-  row.setAttribute('role', 'list');
+  // gruppo di tasti con un nome, non un elenco: un tasto non può essere un elemento di elenco (Lighthouse)
+  row.setAttribute('role', 'group');
   row.setAttribute('aria-label', 'Partite e sale');
   (document.querySelector('.people-top') || lobby.firstElementChild).after(row);
 
@@ -74,7 +75,6 @@ export function createLobbyChips({ notice }) {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'lobby-chip' + (item.urgent ? ' urgent' : '') + ' ' + item.kind;
-        chip.setAttribute('role', 'listitem');
         chip.textContent = (item.urgent ? '● ' : '') + item.label;
         chip.title = item.label + ' · ' + item.verb;
         chip.onclick = () => find(item.key)?.click();

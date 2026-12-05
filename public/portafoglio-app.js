@@ -1,4 +1,4 @@
-import { setPayGate, markCoinButtons } from './games-catalog.js?v=a684bcc034';
+import { setPayGate, markCoinButtons } from './games-catalog.js?v=93dada3a1c';
 import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=4614cc3253';
 
 export function createWallet(kit) {

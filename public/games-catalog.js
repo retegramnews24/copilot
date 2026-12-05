@@ -138,7 +138,8 @@ function buildAppGrid(page) {
   const grid = document.createElement('div');
   grid.id = 'app-grid';
   grid.className = 'app-grid';
-  grid.setAttribute('role', 'list');
+  // niente role="list": le icone sono tasti e un tasto non può essere anche un elemento di elenco (Lighthouse,
+  // «Uses ARIA roles only on compatible elements»: il lettore dello schermo le annunciava come voci, non come tasti)
   const order = read().order || [],
     rank = card => {
       const i = order.indexOf(card.dataset.game);
@@ -197,7 +198,6 @@ function appTile(card, className) {
   tile.type = 'button';
   tile.className = className;
   tile.dataset.game = card.dataset.game;
-  tile.setAttribute('role', 'listitem');
   tile.style.setProperty('--cover', card.style.getPropertyValue('--cover'));
   const icon = card.querySelector('.catalog-icon')?.cloneNode(true) || document.createElement('span');
   icon.removeAttribute('id');

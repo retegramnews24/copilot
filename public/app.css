@@ -1275,7 +1275,7 @@ dd {
   --panel: #fff3d8;
   --field: #e6d3a9;
   --ink: #42351e;
-  --muted: #7c6945;
+  --muted: #70603e; /* prima #7c6945: contrasto 4,05 sullo sfondo, sotto il 4,5 consigliato (Lighthouse) */
   --line: #cbb585;
   --accent: #755124;
   --onaccent: #fff6e1;

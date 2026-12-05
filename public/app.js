@@ -5,7 +5,7 @@ import {safeInsets,applyInsets,viewportHeight} from './safe-area.js?v=befb02b009
 import {campaignInfo} from './golf/courses.js?v=d38be2cad9';
 import {readAppearance} from './appearance.js?v=784dba932c';
 import './avatar-figure.js?v=431b9b840c';
-import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=a684bcc034';
+import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=93dada3a1c';
 import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=4614cc3253';
 import {installSwipe} from './swipe.js?v=1e6e396f97';
 import {initWindowMode} from './window-mode.js?v=4861da0434';
@@ -22,7 +22,7 @@ import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=f16feaa6
 import {createCinemaLobby} from './cinema-lobby.js?v=45a50014c0';
 import {makeAvatar} from './avatar.js?v=7a059821b4';
 import {createChat} from './chat.js?v=f139a08339';
-import {createLobbyChips} from './lobby-chips.js?v=34f547ad4a';
+import {createLobbyChips} from './lobby-chips.js?v=e6f89f74bc';
 import {createNotices} from './notices.js?v=2da209359f';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
@@ -36,11 +36,11 @@ import {createBiliardoLink} from './biliardo-link.js?v=30b3abfb94';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=086d132bff';
+import { createClub3D } from './club-3d.js?v=49e5b54ff2';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=f929af4d64';
 import { createZoneBridge } from './zona-ponte.js?v=f8cf1aa355';
-import { createWallet } from './portafoglio-app.js?v=22a75420e4';
-import { createPeopleList } from './presenze.js?v=250d030876';
+import { createWallet } from './portafoglio-app.js?v=d942bce234';
+import { createPeopleList } from './presenze.js?v=150a7ceb7e';
 import { createArchive } from './archivio.js?v=5d9e273050';
 import { createTableCreation } from './creazione-tavoli.js?v=b3ef06edb8';
 import { createTableView } from './tavolo-app.js?v=36ee3c627f';
@@ -50,7 +50,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.0.91',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.0.92',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});

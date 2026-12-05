@@ -59,6 +59,10 @@ Per ogni prova: cosa fare, cosa registrare, cosa guardare.
 Le stesse prove 1-6 sul telefono vero. In più: calore e batteria (10 minuti nella Lobby 3D), Wi-Fi e dati mobili,
 app in secondo piano e ritorno (il collegamento si riapre? la Lobby riparte?).
 
+**Lighthouse.** In modo «Navigation» con la Lobby 3D aperta non finisce mai (la pagina non resta mai ferma: disegno,
+collegamento, radio, film). Va usato in modo «Snapshot», fuori dalla 3D (Lobby classica, Impostazioni), con la sola
+categoria Accessibility.
+
 ## Risultati
 
 | Data | Prova | Dispositivo | Risultato |
@@ -74,3 +78,5 @@ app in secondo piano e ritorno (il collegamento si riapre? la Lobby riparte?).
 | 5 dicembre 2026 | staging con `79000ba` | computer | il film della Lobby ora si arrendeva e restava lo schermo d'attesa. Scelta del proprietario: nella Lobby il lettore della pagina del cinema in un riquadro. Provato nell'anteprima: anche quel lettore (lettore del browser, senza Web Audio) si ferma a 34 s con lo stesso errore sull'audio, quindi il guasto è del canale; nella Lobby il film si riapre da solo dopo 3 s |
 | 5 dicembre 2026 | 5 (memoria, 8 min di giro) con `prove-devtools/registra-memoria.js`, staging | computer | nessuna perdita evidente: memoria JS della pagina tra 64 e 105 MB, sale e scende con la pulizia; un picco a 205 MB verso il quinto minuto (probabilmente un caricamento grosso, Lunapark o Zona), sceso a 91 MB dopo 15 s. Elementi della pagina fermi (1506-1518); il riquadro del lettore del cinema si apre entrando in sala (7→8) e si chiude uscendo (8→7). Alla fine ~95 MB contro ~70 all'inizio: normale per 8 minuti (cache), da riguardare con un giro più lungo. Lo script non vede la memoria della scheda video né quella dentro i riquadri dei giochi |
 | 5 dicembre 2026 | 3 (in due), staging | computer + altro dispositivo | flipper, slot e balilla dal vivo provati dal proprietario: a posto. Nella Console: la radio del bancone ha provato centinaia di volte una stazione spenta (`dreamsiteradiocp.com`, connessione chiusa) anche dopo essersi arresa, perché `stop()` in `radio.js` mette solo in pausa e il browser continua a riscaricare; avvisi «Oscillator.frequency … outside nominal range» dal suono delle monete (`personaggio/suoni-monete.js`, parziali sopra i 24 kHz, non si sentono) |
+| 5 dicembre 2026 | Lighthouse «Snapshot», Accessibility, staging | computer | 18 controlli su 19. Contrasto della scritta della radio: vero solo nel tema Sabbia (grigio 4,05, minimo 4,5), scurito da `#7c6945` a `#70603e` (4,68 sullo sfondo, 5,56 sui pannelli, 4,15 nei campi); negli altri temi 4,6-8,2, avviso dovuto alla sfumatura ai bordi. Video senza sottotitoli: consiglio, non applicabile ai canali in diretta |
+| 5 dicembre 2026 | Lighthouse, «Uses ARIA roles only on compatible elements» (senza punteggio) | computer | le icone della pagina Giochi e le schede in cima alla Lobby erano tasti con `role="listitem"`: il lettore dello schermo le annunciava come voci di elenco. Tolto il ruolo (`games-catalog.js`, `lobby-chips.js`; le schede ora sono un gruppo con nome). L'elenco della radio era già giusto |
