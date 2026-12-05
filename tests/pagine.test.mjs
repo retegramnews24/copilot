@@ -30,6 +30,8 @@ const PAGES = [
   ['/arcade/giulio-simulator.html'],
   ['/arcade/binotto-simulator.html'],
   ['/cinema/index.html'],
+  // lettore del cinema da solo, quello che la Lobby 3D mette in un riquadro sullo schermo della sala
+  ['/cinema/lettore.html', 'typeof window.binottolandLettore?.play === "function"'],
   ['/blackboard/index.html'],
   // l'app vera con Telegram e server finti (anteprima/_prova-app.html): accesso fatto e nessun errore
   ['/_prova-app.html', 'document.getElementById("name")?.textContent === "Prova"'],

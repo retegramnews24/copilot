@@ -29,22 +29,24 @@ vantaggio per farlo partire prima che si veda. Fino al 5 dicembre 2026 valeva tu
 compreso il punto dove si comincia (z 1,8): con un canale TV in proiezione il film si scaricava a ogni apertura della
 Lobby 3D senza che si vedesse (2 MB nei primi 5 secondi, visti in una registrazione delle prestazioni dell'app vera).
 
-## Canali TV in HLS che si bloccavano
+## Lettore del film nella Lobby 3D e canali TV che si bloccano
 
-Alcuni canali TV mandano ogni tanto un pezzo di audio rovinato: il browser non lo decodifica, il video va in errore
-e hls.js si ferma con un errore grave (`bufferAppendError`). Fino al 5 dicembre 2026 il film restava fermo per
-sempre dopo circa un minuto (Lobby 3D), oppure compariva «Canale non riproducibile» (pagina del cinema, mosaico).
-Ora `hlsRecovery` in `public/cinema/media.js` riprende il lettore (`recoverMediaError`): il film si ferma qualche
-secondo e riparte da solo. Si arrende, come prima, su un errore grave che non è del video o dopo 30 riprese in un
-minuto. Usata in `film.js`, `cinema.js` e `mosaic.js`.
+Il film della sala cinema della Lobby 3D (canali e video da un indirizzo) usa il lettore della pagina del cinema:
+`public/cinema/lettore.html` in un riquadro sullo schermo della sala, come YouTube (scelta del proprietario, 5
+dicembre 2026). Il canale parte con `playStream` di `public/cinema/media.js`, lo stesso codice di `cinema.js`: HLS col
+lettore del browser se lo sa leggere, altrimenti hls.js. La Lobby comanda il video del riquadro (volume, muto, pausa,
+posizione) e ne legge le immagini per proiettore e locandina, quando il canale lo permette. Il suono «da sala» con Web
+Audio (`cinemaMix`) per questi film non c'è più; le finestre condivise restano un video della Lobby.
 
-Lettore del browser o hls.js (`nativeHls` in `media.js`): i Chromium recenti (Chrome, Edge, il WebView2 di Telegram
-Desktop) rispondono «maybe» a `canPlayType('application/vnd.apple.mpegurl')`, e prima bastava questo per usare il
-loro lettore HLS al posto di hls.js. Quel lettore si ferma per sempre al primo pezzo rovinato (errore 3,
-`PIPELINE_ERROR_DECODE` sull'audio, visto con un registro nella Console di Telegram Desktop il 5 dicembre 2026). Ora
-su Chromium (dove c'è `navigator.userAgentData`) si usa sempre hls.js, anche nella Lobby con le stesse impostazioni
-della pagina del cinema; il lettore del browser resta per Safari e iPhone, e nella Lobby se hls.js non si carica.
+Alcuni canali TV mandano ogni tanto un pezzo di audio rovinato (errore 3, `PIPELINE_ERROR_DECODE` sull'audio):
+**qualunque lettore si ferma**, anche quello della pagina del cinema (provato il 5 dicembre 2026 nell'anteprima, col
+lettore del browser e con hls.js, con e senza Web Audio). Cosa succede ora:
+- con hls.js, `hlsRecovery` riprende il lettore (`recoverMediaError`; sugli errori di rete `startLoad`): il film si
+  ferma qualche secondo e riparte. Si arrende dopo 30 riprese in un minuto o su un altro errore grave, e lo scrive
+  nella Console («[Cinema] …»);
+- nella Lobby, se il lettore si arrende (o il lettore del browser va in errore) il film si riapre da capo dopo 3
+  secondi («[Cinema] film riaperto da capo» nella Console);
+- nella pagina del cinema compare «Canale non riproducibile» con il tasto per ripartire, come prima.
 
-Nella Lobby 3D i canali TV in HLS contano come dirette anche se il cinema segna «live» solo YouTube
-(`latestLevelDetails.live` di hls.js): prima `syncTransport` li portava alla posizione della sala, cioè in fondo
-alla diretta, senza riserva, e il film si inceppava dopo 20-30 secondi.
+Nella Lobby i canali TV contano come dirette anche se il cinema segna «live» solo YouTube (`live()` del lettore):
+`syncTransport` non li sposta alla posizione della sala, che li portava in fondo alla diretta e li inceppava.

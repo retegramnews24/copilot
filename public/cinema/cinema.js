@@ -1,10 +1,10 @@
 import {categories,countryName,loadCatalog,searchChannels} from './catalog.js?v=e83d11a028';
 import {avatarSVG} from '../avatar-figure.js?v=431b9b840c';
-import {youtubeId,youtubeChannelId,positionAt,hlsRecovery,nativeHls} from './media.js?v=688003b16c';
+import {youtubeId,youtubeChannelId,positionAt,playStream} from './media.js?v=fb632c8b95';
 import {embedYouTube} from './youtube.js?v=c237aa9fc5';
 import {applyInsets} from '../safe-area.js?v=befb02b009';
 import {WindowShare} from './screen-share.js?v=95fe42416c';
-import {CinemaMosaic} from './mosaic.js?v=e4ce97184d';
+import {CinemaMosaic} from './mosaic.js?v=0f3394e07e';
 
 const $=id=>document.getElementById(id);
 const cinema=$('cinema'),video=$('video'),screen=$('screen'),sidebar=$('sidebar'),inboxImage=$('inbox-image');
@@ -161,13 +161,7 @@ function tune(channel,force=false,seek=false){
   video.volume=settings.volume/100;video.muted=settings.volume===0;
   if(channel.file){video.preload='auto';video.src=url;return;}
   video.preload='none';
-  const hlsURL=/\.m3u8?(?:[?#]|$)/i.test(url);
-  if(hlsURL&&!nativeHls(video)&&window.Hls?.isSupported()){
-    hls=new window.Hls({liveSyncDurationCount:3,backBufferLength:20});
-    hls.on(window.Hls.Events.MANIFEST_PARSED,startPlayback);
-    hlsRecovery(hls,()=>{stopVideo();message('Canale non riproducibile su questo dispositivo',true);});
-    hls.loadSource(url);hls.attachMedia(video);
-  }else{video.src=url;startPlayback();}
+  hls=playStream(video,url,{started:startPlayback,failed:()=>{stopVideo();message('Canale non riproducibile su questo dispositivo',true);}});
 }
 video.addEventListener('error',()=>{
   if(playingURL&&settings.monitor)message(room?.channel?.group?'Media disponibile per i membri del gruppo Telegram.':room?.channel?.inbox?'Contenuto Telegram non riproducibile su questo dispositivo.':'Canale non riproducibile su questo dispositivo',true);

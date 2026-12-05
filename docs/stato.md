@@ -32,24 +32,23 @@ Aggiornato il 5 dicembre 2026.
 
 ## In corso
 
-**Da portare su `main`:** film del cinema, canali TV che si bloccavano, primo disegno della Lobby e radio (qui
+**Da portare su `main`:** film del cinema, lettore del film nella Lobby, primo disegno della Lobby e radio (qui
 sotto), dopo la prova su staging e l'ok.
 Prove col DevTools di Telegram (`docs/prove-con-devtools.md`, risultati in fondo): fatte 1, 2 e 4 sul computer; la 3
 aspetta due persone; restano 5, 6, 7 e poi il telefono. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa
 1,7 s (rifà la preparazione delle luci), da guardare.
 
-**Canali TV del cinema che si bloccavano (5 dicembre, commit `0efa790` su staging, più una seconda correzione non
-ancora in un commit).** Provata su staging, la prima correzione non bastava: un registro nella Console di Telegram
-Desktop ha mostrato che la Lobby non usava hls.js ma il lettore HLS del browser (i Chromium recenti dicono di saperlo
-leggere), che non si riprende. Ora su Chromium sempre hls.js (`nativeHls` in `public/cinema/media.js`,
-`docs/cinema.md`). Registro riusabile: `prove-devtools/registra-film.js` (fuori da git). Dopo circa un minuto un canale in
-HLS si fermava per sempre: un pezzo di audio rovinato mandava in errore il video e nessuno riprendeva il lettore. Ora
-si riprende da solo in pochi secondi (Lobby 3D, pagina del cinema, mosaico); nella Lobby i canali TV non saltano più in
-fondo alla diretta (`docs/cinema.md`). Provato nell'anteprima con lo stesso canale; passate `npm test`,
-`release:check`, `format:check`, `test:pagine`. `tests/encoding.test.js` ora salta `prove-devtools/` (la
-registrazione da 587 MB la faceva fallire). **Da provare su staging:** guardare un canale TV nella sala cinema della
-Lobby per qualche minuto.
-
+**Film della Lobby col lettore della pagina del cinema (5 dicembre; su staging i passi `0efa790` e `79000ba`, il
+lettore nel riquadro non ancora in un commit).** Scelta del proprietario: nella sala cinema della Lobby 3D il film gira
+nel lettore della pagina del cinema (`public/cinema/lettore.html` in un riquadro sullo schermo, stesso codice
+`playStream`), senza più il suono «da sala» con Web Audio (`docs/cinema.md`). Scoperto provando: il canale TV in prova
+manda pezzi di audio rovinati che fermano **qualunque** lettore, anche quello della pagina del cinema; ora nella Lobby
+il film si riapre da solo dopo 3 secondi, nella pagina del cinema compare «Canale non riproducibile» col tasto per
+ripartire. Nella Console le righe «[Cinema] …» dicono ogni ripresa. Passate `npm test`, `release:check`,
+`format:check`, `test:pagine` (19 pagine, con il lettore). Registro riusabile del video:
+`prove-devtools/registra-film.js` (fuori da git). `tests/encoding.test.js` salta `prove-devtools/`. **Da provare su
+staging:** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia avvicinandosi, film che riparte
+da solo dopo un blocco); guardare anche se la luce del proiettore e la locandina seguono ancora il film.
 **Radio: stazioni senza permesso CORS ricordate (5 dicembre, commit `3ebef0d`, su staging).** Visto nella Console del
 DevTools di Telegram (`docs/prove-con-devtools.md`): a ogni apertura la radio provava Rai Radio 1 col lettore con
 l'equalizzatore, falliva (errore CORS) e ripartiva col lettore semplice. Ora il dispositivo se lo ricorda per 30
