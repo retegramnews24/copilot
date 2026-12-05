@@ -525,7 +525,8 @@ tableFootball.open(s.team,s.pair);return}
     const opening=Math.max(THREE.MathUtils.clamp(1-Math.hypot(pos.x,pos.z-6.22)/2.4,0,1),catAt?THREE.MathUtils.clamp(1-Math.hypot(catAt.x,catAt.z-6.22)/1.2,0,1):0);
     for(const panel of curtains)panel.scale.x=THREE.MathUtils.lerp(panel.scale.x,1-opening*.67,1-Math.exp(-dt*7));
     for(const d of doorCurtains)for(const p of d.panels)p.scale.x=.33; // tende delle sale sempre aperte (raccolte ai lati)
-    const inRange=pos.z>6.15 || (pos.z>0 && Math.abs(pos.x)<1.65);
+    // film solo in sala o entro 4 m dalla porta (docs/cinema.md, «Quando si scarica il film»)
+    const inRange=pos.z>6.15 || (Math.abs(pos.x)<1.65 && Math.hypot(pos.x,pos.z-6.22)<4);
     film.clubInRange=inRange && Math.abs(pos.x)<7 && pos.z<CINEMA_END-.25;
     const depth=pos.z-6.23;
     const signedDistance=depth>0 && Math.abs(pos.x)<7 ? depth : -Math.hypot(Math.max(0,Math.abs(pos.x)-1.45),Math.min(0,depth));

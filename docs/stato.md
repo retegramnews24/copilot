@@ -32,6 +32,13 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
+**Film del cinema solo vicino al cinema (5 dicembre, su staging, non in un commit).** Da una registrazione delle
+prestazioni dell'app vera: appena aperta la Lobby 3D si scaricavano 2 MB in 5 secondi da un canale TV in proiezione,
+perché il film si accendeva in tutto il corridoio dell'atrio, compreso il punto dove si comincia. Ora solo in sala o
+entro 4 m dalla porta (`docs/cinema.md`). Passate `npm test`, `release:check`, `test:pagine`. **Da provare su
+staging:** con un film in proiezione, entrare nella Lobby (niente video) e poi camminare verso il cinema (il film
+parte prima che si apra il sipario). Resta da guardare il blocco di circa mezzo secondo al primo disegno della Lobby.
+
 **Partite dal vivo in sala giochi (4 dicembre, commit `d5f6ccc`, su `main` con la 1.0.90).** Tutto in
 `docs/partite-dal-vivo.md`. Flipper: chi gioca manda 20 fotografie al secondo, chi è a circa 9 m vede pallina,
 palette, luci e punteggio, con i suoni più piano. Slot: **guasto trovato e corretto**, il giro non arrivava mai agli

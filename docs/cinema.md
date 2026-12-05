@@ -19,3 +19,12 @@ La barra sotto lo schermo distingue **Per tutti** da **Per te**. Il tasto quadra
 **Invia al Cinema** collega per 30 minuti la chat privata con **@checkmategame_bot** alla sala corrente. Gli invii diretti e gli inoltri da qualsiasi chat arrivano in coda, fino a 12 in attesa. Il collegamento si rinnova a ogni invio accettato e si può disattivare con **Scollega**.
 
 La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino a 16 MB. Testi e allegati senza anteprima appaiono come schede. Gli spettatori vedono i contenuti Telegram solo nella sala collegata. Chi ha aperto la sala può avviare la coda mentre è attiva un’altra sorgente e passare al contenuto successivo.
+
+## Quando si scarica il film nella Lobby 3D
+
+Il film della sala cinema della Lobby 3D si scarica e gira solo dentro la sala o entro 4 m dalla porta
+(`film.clubInRange` in `public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`); uscendo resta 3 secondi, poi si
+ferma. Il sipario della porta si apre a 2,4 m e l'audio del film arriva a 1 m dalla porta: i 4 m danno un attimo di
+vantaggio per farlo partire prima che si veda. Fino al 5 dicembre 2026 valeva tutto il corridoio dell'atrio da z 0,
+compreso il punto dove si comincia (z 1,8): con un canale TV in proiezione il film si scaricava a ogni apertura della
+Lobby 3D senza che si vedesse (2 MB nei primi 5 secondi, visti in una registrazione delle prestazioni dell'app vera).
