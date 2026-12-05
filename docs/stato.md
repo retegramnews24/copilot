@@ -44,6 +44,19 @@ finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta 
 delle luci), da guardare. Lighthouse Accessibility a 19 su 19; su staging, da caricare: il cursore entra e
 esce bene dalla scheda del gioco (pagina Giochi) e dagli Avvisi.
 
+**Tre slot moderne nella sala giochi (5 dicembre 2026, su staging, non ancora nel commit; `docs/slot.md`, «Slot
+moderne»).** Golden Pitstop (doppio schermo da bar, F1), Mappa del Deserto (schermo verticale) e Forziere del
+Capitano (schermo curvo), in fila dopo la slot rossa verso il quadro. Genere delle slot «libro» da bar: 5 rulli, 10
+linee, speciale jolly che dà 10 giri gratis col simbolo che si allarga; puntata 1 · 2 · 5 · 10 gettoni; jackpot in
+BTN per macchina (5 del simbolo più alto su una linea). Modello nuovo `blender/slot-moderne.blend` →
+`models/slot-moderne.glb`; server in `club-wallet.js`, prova `tests/club-slot-moderne.test.mjs`. Provato
+nell'anteprima col portafoglio finto (giro, giri gratis, simbolo che si allarga). **Da fare:** il proprietario guarda
+il modello in Blender e le macchine nella Lobby; poi prova su staging col server vero, anche in due (l'altro vede
+girare la stessa macchina). Impronta della Lobby aggiornata (3 punti, 1 urto, 17.000 triangoli in più).
+Poi (stesso giorno, richiesta del proprietario): **minigiochi** col simbolo bonus sui rulli 1, 3 e 5 (giro di pista a
+tappe, vasi della tomba, ruota del timone; circa 1 giro su 170, in media 21 volte la puntata) e **cabinati più
+curati** (decorazioni a tema in cima, cornici, casse, fianchi disegnati come i cabinati). Provati nell'anteprima.
+
 **BTN iniziali a 100** (5 dicembre 2026, `docs/gettoni.md`): su staging, da caricare e provare; chi ha già il
 portafoglio riceve +50 BTN una volta sola entrando. Nota: lo spazio della Lobby di staging è diverso da quello vero,
 quindi su `main` i 50 arriveranno di nuovo a tutti, come deve essere.
@@ -206,8 +219,13 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 **Soldi, gettoni e premi** (tutto in `docs/gettoni.md`, `docs/slot.md`)
 
+- Slot moderne: tre cabinati diversi coi loro temi, regole del genere «libro», puntata 1 · 2 · 5 · 10 gettoni,
+  jackpot per macchina con 5 del simbolo più alto su una linea, niente raddoppio; minigiochi col simbolo bonus sui
+  rulli 1, 3 e 5: Pitstop giro di pista a tappe, Deserto vasi della tomba, Forziere ruota del timone (`docs/slot.md`).
 - Le vincite delle slot, jackpot compreso, restano nel vassoio della slot; i gettoni in giro vanno bene così (slot al
-  95%, nessun tetto ai premi; si guarda più avanti se i saldi salgono troppo).
+  95%, nessun tetto ai premi; si guarda più avanti se i saldi salgono troppo). **Dal 5 dicembre 2026 il jackpot di tutte le
+  slot parte da 50 BTN** (prima 5): le slot restituiscono circa il 103%, le altre vincite restano uguali (scelta del
+  proprietario).
 - Balilla: un gettone a partita, niente premi; tempi minimi Ruggine 89 30 s, Pong col computer 20 s (cambiabili).
 - Gettoniera della Zona con già 3 ingressi pagati: il gettone resta a te.
 

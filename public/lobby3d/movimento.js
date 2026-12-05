@@ -403,6 +403,12 @@ export function buildMovement(kit) {
         const dc = Math.max(0.8, 0.3 / Math.tan(half));
         camera.position.set(COIN.x - dc, 1.42, COIN.z);
         camera.lookAt(COIN.x, 1.27, COIN.z);
+      } else if (SLOTS.cam?.(kit.atMachine)) {
+        // slot moderna: schermo da 1,1 a 2,1 m, piano dei comandi a 1,05 m; si guarda da +x, un po' dall'alto
+        const v = SLOTS.cam(kit.atMachine),
+          ds = Math.max(1.25, 0.62 / Math.tan(half));
+        camera.position.set(v.x + 0.3 + ds, 1.62, v.z);
+        camera.lookAt(v.x + 0.2, 1.42, v.z);
       } else if (isSlot(kit.atMachine)) {
         // slot: larga 68 cm con la leva, dal vassoio (70 cm) all'insegna (1,75 m); si guarda da +x
         // un po' dall'alto, così si vedono le monete che cadono nel vassoio
@@ -445,9 +451,10 @@ export function buildMovement(kit) {
         Math.hypot(pos.x - COIN.x, pos.z - COIN.z) < 9)
     )
       portafoglio.coinBox.update(dt);
+    const nearSlots = isSlot(kit.atMachine) || Math.hypot(pos.x - SLOTS.x, pos.z - SLOTS.z) < 11;
+    SLOTS.modernUpdate?.(dt, nearSlots); // le slot moderne (se le classiche non ci sono ancora; e il loro jackpot)
     if (portafoglio.slots) {
-      if (isSlot(kit.atMachine) || Math.hypot(pos.x - SLOTS.x, pos.z - SLOTS.z) < 11)
-        portafoglio.slots.update(dt);
+      if (nearSlots) portafoglio.slots.update(dt);
       // jackpot dalla Lobby (non mentre i rulli girano: non si svela prima che si fermino)
       if ((portafoglio.slotJackpotT -= dt) < 0) {
         portafoglio.slotJackpotT = 1;

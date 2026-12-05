@@ -15,6 +15,7 @@ import {
   prize,
   prizeWinners,
   readJackpot,
+  readModernJackpots,
   readWallet,
   refundGame,
   useWallet,
@@ -126,6 +127,7 @@ export class LobbyHub extends LobbyPresence {
       pinballTopGT: (await this.ctx.storage.get('pinballTopGT')) ?? [],
       tableVolume: (await this.ctx.storage.get('tableVolume')) ?? 80,
       slotJackpot: (await readJackpot(this.ctx)).btn, // jackpot delle slot della sala giochi (docs/slot.md)
+      slotJackpots: await readModernJackpots(this.ctx), // uno per ogni slot moderna
       users,
       cat: this.catInfo, // chi guida la gatta e il suo ultimo stato (catPick)
       // Chat: messages only (notices stored there by 1.0.41 are dropped).

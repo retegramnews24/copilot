@@ -34,7 +34,7 @@ import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fe
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
-import { createSlots } from './slot.js?v=081d652397';
+import { createSlots } from './slot.js?v=5bc86cf13a';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
@@ -56,8 +56,8 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=5750fa8384';
-import { buildWallet } from './portafoglio.js?v=a7ddc1104a';
+import { buildMachines } from './macchinette.js?v=99aa9dfe47';
+import { buildWallet } from './portafoglio.js?v=acec440bde';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=72bcbf7447';
@@ -66,8 +66,8 @@ import { buildPeers } from './persone.js?v=fa08c2eaec';
 import { buildPose } from './posa.js?v=7ee67cf444';
 import { buildCat } from './gatta-lobby.js?v=47987cac64';
 import { buildSeats } from './sedute.js?v=cd3fc76468';
-import { buildMovement } from './movimento.js?v=f2744ab7fa';
-import { buildControls } from './comandi.js?v=a1726f7bc8';
+import { buildMovement } from './movimento.js?v=7b24dba637';
+import { buildControls } from './comandi.js?v=02271ae907';
 
 
 

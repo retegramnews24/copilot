@@ -27,13 +27,13 @@
 - **Le vincite cadono nel vassoio e ci restano**: si accumulano giro dopo giro (anche il jackpot, in monete BTN
   d'oro), solo per te, anche se esci. Si prendono con un tocco sul vassoio o «Prendi» (P); **per rigiocarle vanno
   prese prima** (si gioca col saldo). Vedi «Vassoi» in `docs/gettoni.md`.
-- ~~Generosa: restituisce circa il 110%~~ **Restituisce circa il 95%** (jackpot compreso; scelta del proprietario, 30
+- ~~Generosa: restituisce circa il 110%~~ **Restituisce circa il 95%** (dal 5 dicembre 2026, col jackpot da 50 BTN, circa il 103%: scelta del proprietario; jackpot compreso; scelta del proprietario, 30
   novembre 2026, analisi Fable area 12: col 110% i gettoni in giro potevano solo crescere). Vincite piccole cambiate:
   una ciliegia rende 1 (ti ridà la puntata), due ciliegie 8, tre limoni 12, tre arance 13. Al massimo un giro ogni 2
   secondi a testa.
-- **Jackpot che cresce, uno solo per le tre slot**: parte da **5 BTN** e sale di **1 BTN ogni 25 gettoni** giocati da
+- **Jackpot che cresce, uno solo per le tre slot**: parte da ~~5~~ **50 BTN** (scelta del proprietario, 5 dicembre 2026, per tutte le slot) e sale di **1 BTN ogni 25 gettoni** giocati da
   chiunque; lo vince **tre pagliacci in fila, con qualsiasi puntata**; esce circa **1 giro su 3.000**. Dopo la
-  vincita riparte da 5. Il jackpot è scritto sulle tre insegne.
+  vincita riparte da 50. Il jackpot è scritto sulle tre insegne.
 - **Durata del giro: circa 3,5 secondi**; se i primi due rulli sono uguali (vincita in vista) il terzo gira più a
   lungo, **fino a circa 6 secondi**.
 - **Quando la leva scende i tre rulli vanno un po' indietro**, poi partono **sfasati**, ognuno con la sua velocità,
@@ -113,6 +113,124 @@ Pezzi di ogni macchina (`<colore>` = rossa, oro o nera), già al loro posto, con
 - `candela_<colore>`: la luce a due colori in cima (bianca sotto, rossa o arancio sopra), da far lampeggiare alla
   vincita; `base_candela_<colore>` ferma;
 - `vetro_<colore>`: vetro trasparente davanti ai rulli con la linea rossa della vincita; `cornice_display_<colore>`.
+
+## Slot moderne (scelte del proprietario, 5 dicembre 2026)
+
+Tre slot moderne in più, a video, del genere delle slot «libro» da bar (riferimento: due video di una VLT da bar;
+solo il genere, niente marchi, personaggi o grafica di quel gioco).
+
+- **Dove:** accanto alle tre di oggi, in fila dopo la rossa verso il quadro di Binottoland, 10 cm tra una e l'altra
+  come le altre. Dalla rossa: Golden Pitstop, Mappa del Deserto, Forziere del Capitano.
+- **Tre cabinati diversi, ognuno col suo tema:**
+  - **Golden Pitstop**: doppio schermo da bar (sopra nome, jackpot, tabella o giri gratis; sotto i rulli),
+    pulsantiera coi tasti illuminati, niente leva. Tema Binotto Corsa, F1: dal più basso bandiera a scacchi, gomma,
+    volante, **casco** (il più alto) e le carte 10-J-Q-K-A; simbolo speciale il trofeo d'oro di Binottoland (la coppa
+    è diventata il trofeo).
+  - **Mappa del Deserto**: un solo schermo grande verticale con il bordo luminoso. Avventura nel deserto: scarabeo,
+    piramide, anfora, **l'esploratore Binotto** (il più alto, col casco coloniale); simbolo speciale la mappa del
+    tesoro.
+  - **Forziere del Capitano**: schermo grande curvo (a J). Tesoro dei pirati: bussola, pappagallo, nave, **il
+    capitano** (il più alto); simbolo speciale il forziere.
+- **Regole (uguali per le tre):** 5 rulli e 3 righe, 10 linee. Il simbolo speciale è jolly e, se ne escono 3 o più
+  dove vuoi, paga e dà 10 giri gratis in cui un simbolo scelto a caso si allarga su tutto il rullo (anche su rulli
+  non vicini) e paga su tutte le 10 linee. 3 speciali durante i giri gratis ne danno altri 10.
+- **Puntata: 1, 2, 5 o 10 gettoni** a giro; vincite in gettoni moltiplicate per la puntata, nel vassoio della slot.
+  Nei giri gratis vale la puntata del giro che li ha dati.
+- **Jackpot in BTN, uno per macchina**, come le slot di oggi: parte da ~~5~~ **50 BTN** (5 dicembre 2026), sale di 1 BTN ogni 25 gettoni giocati su
+  quella macchina (i giri gratis non contano), poi riparte da 50. ~~Lo vince chi fa 5 simboli speciali su una
+  linea~~ **Lo vince chi fa 5 del simbolo più alto su una linea, jolly compresi** (scelta del proprietario, 5
+  dicembre 2026: con lo speciale così frequente da dare il jackpot 1 volta su 3.000 i giri gratis sarebbero arrivati
+  1 giro su 4). Esce circa 1 giro su 2.600. La slot restituiva circa il 95%; col jackpot da 50 BTN circa il 103% (scelta del
+  proprietario: le altre vincite restano uguali).
+- **Niente raddoppio** dopo la vincita: va subito nel vassoio.
+
+### Tabella delle vincite delle slot moderne (volte la puntata)
+
+Su una linea, da sinistra, lo speciale vale per tutti:
+
+| Simbolo | 5 | 4 | 3 |
+| --- | --- | --- | --- |
+| il più alto (casco, esploratore, capitano) | **JACKPOT** | 10 | 2 |
+| terzo (volante, anfora, nave) | 30 | 6 | 1 |
+| secondo (gomma, piramide, pappagallo) | 25 | 5 | 1 |
+| primo (bandiera, scarabeo, bussola) | 20 | 5 | 1 |
+| A | 15 | 3 | 1 |
+| K | 12 | 3 | 1 |
+| Q | 10 | 2 | 1 |
+| J e 10 | 8 | 2 | 1 |
+| speciale dove vuoi | 100 | 10 | 2 + 10 giri gratis |
+| bonus sui rulli 1, 3 e 5 | | | il minigioco |
+
+Il simbolo che si allarga nei giri gratis paga la stessa cifra per ognuna delle 10 linee (il più alto con 5 rulli:
+100 a linea). Rulli: strisce di 34 simboli, uno speciale per rullo e due bonus sui rulli 1, 3 e 5 (`STRIPS` in
+`public/slot-moderne-rules.js`, fatte con `node scripts/slot-moderne-strisce.mjs`). Con 5 milioni di giri: circa 74%
+in gettoni (minigiochi compresi), minigioco 1 su 170, jackpot 1 su 2.613, giri gratis 1 su 167; in tutto 94,5%
+(forziere), 94,7% (pitstop), 95,2% (deserto). Con i minigiochi (5 dicembre) alcune vincite sono scese: A, K e Q
+con 4 simboli, il terzo simbolo del tema e lo speciale dove vuoi.
+
+### Minigiochi (scelte del proprietario, 5 dicembre 2026)
+
+Un simbolo bonus nuovo, diverso per tema (semaforo di partenza, porta della tomba, timone), solo sui rulli 1, 3 e 5:
+con tutti e tre in vista, dopo le linee vinte si apre il minigioco della macchina, circa 1 giro su 170. Vale in
+media circa 21 volte la puntata. Il risultato lo decide il server con un seme (`bonusPlay` in
+`slot-moderne-rules.js`); sul telefono si gioca premendo GIRA (o Spazio), e se per 8 secondi non si preme va avanti
+da solo. Chi guarda vede lo stesso minigioco andare avanti da solo. Le monete cadono alla fine. Riferimento: i tipi
+di minigioco più comuni nelle slot moderne sono «scegli e scopri», ruota, percorso a tappe e «tieni e rigira».
+
+- **Golden Pitstop: giro di pista a tappe.** 24 caselle attorno allo schermo, partenza dal traguardo; 5 tiri del
+  semaforo (da 1 a 6 luci verdi). Ogni casella dà gettoni (da 1 a 10 volte la puntata); «BOX» un tiro in più;
+  «TURBO» avanti di 3 caselle. Chi passa il traguardo vince 20 volte la puntata e il giro finisce (`TRACK`).
+- **Mappa del Deserto: i vasi della tomba.** 12 vasi, in 9 ci sono gettoni (da 3 a 25 volte la puntata), in 3 lo
+  scorpione. Un cursore passa da un vaso all'altro e GIRA apre quello illuminato; il primo non ha mai lo scorpione;
+  lo scorpione chiude il minigioco e si scoprono gli altri vasi (`VASES`).
+- **Forziere del Capitano: la ruota del timone.** 12 spicchi da 4 a 60 volte la puntata e uno «ANCORA» che la fa
+  girare di nuovo (al massimo 5 giri, `WHEEL`).
+
+### Codice (5 dicembre 2026)
+
+- **Regole:** `public/slot-moderne-rules.js` (`modernWin`, uguale per server e telefono).
+- **Server** (`club-wallet.js`): lo stesso messaggio `wallet-slot` con `m` pitstop, deserto o forziere e `bet` 1 · 2 ·
+  5 · 10. Toglie la puntata (non nei giri gratis), aggiorna il jackpot della macchina (`slot:jackpot:<macchina>`),
+  sceglie dove si fermano i 5 rulli con numeri a caso crittografici, paga nel vassoio `slot-<macchina>` e ricorda i
+  giri gratis nel portafoglio (`gratis`: quanti, simbolo che si allarga, puntata), così restano anche se esci.
+  Con tre bonus sceglie il seme del minigioco e aggiunge la vincita. Risponde con `slot: {r: le 5 fermate, bet, free,
+  giri, sym, bonus (seme o -1), bonusWin, gettoni, btn, combo, jackpot}`. Stesso freno delle
+  altre: un giro ogni 2 secondi. I jackpot vanno nella posa della Lobby (`slotJackpots`). Prova:
+  `tests/club-slot-moderne.test.mjs`.
+- **Lobby 3D** (`public/lobby3d/slot-moderne.js`, `createModernSlots`; posto in `macchinette.js`): «Usa · Mappa del
+  Deserto (E)», la visuale va davanti. Tasti «Punta 1 · 2 · 5 · 10» (sul computer 1-4) e «Gira» (Spazio), oppure un
+  tocco sui tasti della pulsantiera. Lo schermo disegna i rulli, le linee vinte una alla volta, gli speciali
+  cerchiati, il simbolo che si allarga, «10 GIRI GRATIS!»; con due speciali già fermi gli altri rulli girano di più.
+  I giri gratis partono da soli uno dopo l'altro finché resti davanti (premi GIRA per il primo, o per riprendere).
+  Le monete cadono nella vaschetta; si prendono con un tocco o «Prendi» (P). Gli altri vedono gli stessi rulli: nella
+  posa `use.k` è «p5» (giro da 5 partito, «pf» gratis) e poi «m5…» o «f5…» (fermate, simbolo, giri rimasti fino a
+  35, seme del minigioco). I disegni dei simboli e dei temi stanno in `slot-moderne-disegni.js`.
+- Provato nell'anteprima (`_prova-lobby.html`, portafoglio finto): giro, tre speciali → «10 GIRI GRATIS», giro
+  gratis col simbolo che si allarga su 5 rulli, vincita nella vaschetta, i tre schermi, i tre minigiochi (pista,
+  vasi, timone con «gira ancora»), i fianchi disegnati. Da provare col server vero.
+
+### Modello
+
+`blender/slot-moderne.blend` (script dentro, testo `slot_moderne_build.py`, copia in `blender/`) →
+`public/lobby3d/models/slot-moderne.glb` (circa 945 KB, 17.000 triangoli). Misure vere, niente ingrandimento: larghe
+68 cm (70 coi led), profonde fino a 82 cm col piano dei comandi; il mobile è alto 2,32 m (pitstop), 2,37 (deserto),
+2,35 (forziere), e sopra c'è la decorazione a tema: l'alettone di una F1 (fino a 2,54 m), la punta della piramide
+d'oro con due obelischi (2,57), il timone della nave (2,70). Dal 5 dicembre anche: cornici cromate attorno agli
+schermi, due casse tonde ai lati della bocca delle monete, stampante dei biglietti, sportello del mobile con la fuga
+e la piastra cromata in basso. Ogni macchina è un vuoto `slot_<nome>` all'origine; pezzi `<pezzo>_<nome>`:
+
+- `corpo` fermo (vernice del colore della macchina, nero, cromo, bocca delle monete, lettore delle banconote);
+- `schermo` (rulli; pitstop 58 × 40 cm, deserto 59 × 92 verticale, forziere curvo a J), `schermo_alto` (solo
+  pitstop), `insegna` (in cima), `pannello` (davanti al mobile): UV da 0 a 1, li disegna il gioco;
+- `fianco_dx`, `fianco_sx`: i fianchi disegnati, come i cabinati (UV da 0 a 1, il davanti a sinistra guardando il
+  destro e a destra guardando il sinistro), dentro una cornice del colore secondo. Disegni del gioco: carbonio con la
+  banda d'oro e la bandiera a scacchi; tramonto sulle dune con la piramide; mare di notte con la luna, l'isola e la nave;
+- `led`: bordo luminoso dei fianchi, materiale `led_<nome>`;
+- `vassoio`: vaschetta delle monete, origine sul fondo;
+- `tasto_1`, `tasto_2`, `tasto_5`, `tasto_10`, `tasto_gira`: origine sotto, si premono verso il piano; faccia di
+  sopra `etichetta` con UV da 0 a 1 (la v cresce verso chi gioca: il gioco scrive capovolto).
+
+Nella Lobby 3D: dietro a 10 cm dal muro, 10 cm dalla rossa e tra una e l'altra (`MODERN` e `MODERN_SPACING`).
 
 ## Da fare
 
