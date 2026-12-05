@@ -1,10 +1,10 @@
 import {categories,countryName,loadCatalog,searchChannels} from './catalog.js?v=e83d11a028';
 import {avatarSVG} from '../avatar-figure.js?v=431b9b840c';
-import {youtubeId,youtubeChannelId,positionAt} from './media.js?v=65b3956eb7';
+import {youtubeId,youtubeChannelId,positionAt,hlsRecovery} from './media.js?v=0a65938e22';
 import {embedYouTube} from './youtube.js?v=c237aa9fc5';
 import {applyInsets} from '../safe-area.js?v=befb02b009';
 import {WindowShare} from './screen-share.js?v=95fe42416c';
-import {CinemaMosaic} from './mosaic.js?v=dfef356856';
+import {CinemaMosaic} from './mosaic.js?v=947bdad7db';
 
 const $=id=>document.getElementById(id);
 const cinema=$('cinema'),video=$('video'),screen=$('screen'),sidebar=$('sidebar'),inboxImage=$('inbox-image');
@@ -165,9 +165,7 @@ function tune(channel,force=false,seek=false){
   if(hlsURL&&!video.canPlayType('application/vnd.apple.mpegurl')&&window.Hls?.isSupported()){
     hls=new window.Hls({liveSyncDurationCount:3,backBufferLength:20});
     hls.on(window.Hls.Events.MANIFEST_PARSED,startPlayback);
-    hls.on(window.Hls.Events.ERROR,(_event,data)=>{
-      if(data.fatal){stopVideo();message('Canale non riproducibile su questo dispositivo',true);}
-    });
+    hlsRecovery(hls,()=>{stopVideo();message('Canale non riproducibile su questo dispositivo',true);});
     hls.loadSource(url);hls.attachMedia(video);
   }else{video.src=url;startPlayback();}
 }

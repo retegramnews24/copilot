@@ -28,3 +28,16 @@ ferma. Il sipario della porta si apre a 2,4 m e l'audio del film arriva a 1 m da
 vantaggio per farlo partire prima che si veda. Fino al 5 dicembre 2026 valeva tutto il corridoio dell'atrio da z 0,
 compreso il punto dove si comincia (z 1,8): con un canale TV in proiezione il film si scaricava a ogni apertura della
 Lobby 3D senza che si vedesse (2 MB nei primi 5 secondi, visti in una registrazione delle prestazioni dell'app vera).
+
+## Canali TV in HLS che si bloccavano
+
+Alcuni canali TV mandano ogni tanto un pezzo di audio rovinato: il browser non lo decodifica, il video va in errore
+e hls.js si ferma con un errore grave (`bufferAppendError`). Fino al 5 dicembre 2026 il film restava fermo per
+sempre dopo circa un minuto (Lobby 3D), oppure compariva «Canale non riproducibile» (pagina del cinema, mosaico).
+Ora `hlsRecovery` in `public/cinema/media.js` riprende il lettore (`recoverMediaError`): il film si ferma qualche
+secondo e riparte da solo. Si arrende, come prima, su un errore grave che non è del video o dopo 30 riprese in un
+minuto. Usata in `film.js`, `cinema.js` e `mosaic.js`.
+
+Nella Lobby 3D i canali TV in HLS contano come dirette anche se il cinema segna «live» solo YouTube
+(`latestLevelDetails.live` di hls.js): prima `syncTransport` li portava alla posizione della sala, cioè in fondo
+alla diretta, senza riserva, e il film si inceppava dopo 20-30 secondi.

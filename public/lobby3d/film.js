@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { embedYouTube } from '../cinema/youtube.js?v=c237aa9fc5';
+import { hlsRecovery } from '../cinema/media.js?v=0a65938e22';
 import { SCREEN_W, SCREEN_H } from './costanti.js?v=ad27530f7e';
 
 export function buildFilm(kit) {
@@ -85,7 +86,10 @@ export function buildFilm(kit) {
       else kit.yt.playVideo();
     } else if (kit.previewVideo?.readyState >= 2) {
       const v = kit.previewVideo;
-      if (play && !p.live && Math.abs(v.currentTime - seconds) > 0.8 && Number.isFinite(v.duration))
+      // i canali TV in HLS sono dirette anche se il cinema non li segna «live» (lo fa solo per YouTube): saltare alla
+      // posizione della sala li portava in fondo alla diretta, senza riserva, e il film si inceppava
+      const live = p.live || kit.hls?.latestLevelDetails?.live;
+      if (play && !live && Math.abs(v.currentTime - seconds) > 0.8 && Number.isFinite(v.duration))
         v.currentTime = Math.min(seconds, v.duration);
       if (play?.playing === false) v.pause();
       else if (v.paused)
@@ -215,6 +219,9 @@ export function buildFilm(kit) {
           if (kit.previewVideo !== v || !Hls.isSupported()) return;
           canMix();
           kit.hls = new Hls({ backBufferLength: 10 });
+          hlsRecovery(kit.hls, () => {
+            if (kit.previewVideo === v) screenMesh.material = standby;
+          });
           kit.hls.loadSource(p.url);
           kit.hls.attachMedia(v);
         })

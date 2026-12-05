@@ -15,6 +15,22 @@ export function positionAt(playback,now){
   return playback.position+(playback.playing?Math.max(0,now-playback.updated)/1000:0);
 }
 
+// Canali TV in HLS: ogni tanto arriva un pezzo rovinato (audio che il browser non decodifica), il video va in errore
+// e hls.js si ferma per sempre. Su un errore grave del video si riprende il lettore (la parte rovinata dura pochi
+// secondi, poi il canale riparte); oltre 30 riprese in un minuto, o su un altro errore grave, si arrende con giveUp.
+export function hlsRecovery(hls,giveUp){
+  const times=[];
+  hls.on('hlsError',(_event,data)=>{
+    if(!data?.fatal)return;
+    if(data.type==='mediaError'){
+      const now=Date.now();
+      while(times.length&&now-times[0]>60000)times.shift();
+      if(times.length<30){times.push(now);hls.recoverMediaError();return;}
+    }
+    giveUp?.(data);
+  });
+}
+
 export const validYouTubeChannelId=value=>/^UC[\w-]{22}$/.test(value??'');
 export function youtubeChannelId(value){
   if(validYouTubeChannelId(value))return value;

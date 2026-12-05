@@ -5,7 +5,7 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 4 dicembre 2026.
+Aggiornato il 5 dicembre 2026.
 
 ## Versioni
 
@@ -32,8 +32,19 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
-**Da portare su `main`:** film del cinema, primo disegno della Lobby e radio (qui sotto), dopo la prova su staging e l'ok.
-Prossimo passo: le prove col DevTools di Telegram, una alla volta (`docs/prove-con-devtools.md`).
+**Da portare su `main`:** film del cinema, canali TV che si bloccavano, primo disegno della Lobby e radio (qui
+sotto), dopo la prova su staging e l'ok.
+Prove col DevTools di Telegram (`docs/prove-con-devtools.md`, risultati in fondo): fatte 1, 2 e 4 sul computer; la 3
+aspetta due persone; restano 5, 6, 7 e poi il telefono. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa
+1,7 s (rifà la preparazione delle luci), da guardare.
+
+**Canali TV del cinema che si bloccavano (5 dicembre, non ancora in un commit).** Dopo circa un minuto un canale in
+HLS si fermava per sempre: un pezzo di audio rovinato mandava in errore il video e nessuno riprendeva il lettore. Ora
+si riprende da solo in pochi secondi (Lobby 3D, pagina del cinema, mosaico); nella Lobby i canali TV non saltano più in
+fondo alla diretta (`docs/cinema.md`). Provato nell'anteprima con lo stesso canale; passate `npm test`,
+`release:check`, `format:check`, `test:pagine`. `tests/encoding.test.js` ora salta `prove-devtools/` (la
+registrazione da 587 MB la faceva fallire). **Da provare su staging:** guardare un canale TV nella sala cinema della
+Lobby per qualche minuto.
 
 **Radio: stazioni senza permesso CORS ricordate (5 dicembre, commit `3ebef0d`, su staging).** Visto nella Console del
 DevTools di Telegram (`docs/prove-con-devtools.md`): a ogni apertura la radio provava Rai Radio 1 col lettore con
