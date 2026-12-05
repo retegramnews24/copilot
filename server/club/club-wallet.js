@@ -1,5 +1,5 @@
 // Portafoglio del circolo (docs/gettoni.md): Binottocoin (BTN) e gettoni, per persona, nello spazio della Lobby
-// (chiave "wallet:<id>", id = numero Telegram). Chi non ce l'ha ancora parte con 50 BTN e 0 gettoni.
+// (chiave "wallet:<id>", id = numero Telegram). Chi non ce l'ha ancora parte con 100 BTN e 0 gettoni.
 // - Cambio alla macchinetta dei gettoni: 1, 5 o 10 BTN, ogni BTN 5 gettoni.
 // - Macchinette del cibo: 1 BTN a prodotto (popcorn e cola insieme 2).
 // - Giochi: 1 gettone a partita (play). Ogni partita pagata lascia un «biglietto» per quel gioco: a fine partita il
@@ -36,7 +36,10 @@ export async function readJackpot(ctx) {
 // numero a caso tra 0 e 1 per i rulli (crypto, non Math.random)
 const cryptoRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 
-export const WALLET_START = 50;
+// 100 BTN a testa (5 dicembre 2026; dal 28 novembre erano 50): `dote` nel portafoglio dice quanti BTN iniziali ha già
+// avuto; chi ha meno della dote di oggi riceve la differenza una volta sola, alla prima lettura (load).
+export const WALLET_START = 100;
+const OLD_START = 50; // portafogli nati prima della `dote`
 export const COIN_RATE = 5;
 export const CHANGE_STEPS = [1, 5, 10];
 // cibo: macchinette della Lobby e chioschi del Lunapark (luna-*), 1 BTN
@@ -119,7 +122,7 @@ const ENTRIES = 3; // ingressi tenuti per gioco
 export const SLOT_GAP = 2000; // slot: al massimo un giro ogni 2 secondi a testa
 export const ENTRY_TTL = 6 * 3600000; // un ingresso vale 6 ore
 const intOr = (v, d, min = 0) => (Number.isInteger(v) && v >= min ? v : d);
-// BTN: 50 solo a chi non ha ancora un portafoglio; un saldo rovinato diventa 0 (prima tornava a 50: analisi Fable, M2)
+// BTN: la dote solo a chi non ha ancora un portafoglio; un saldo rovinato diventa 0 (prima tornava alla dote: analisi Fable, M2)
 function cleanBtn(w) {
   if (!w) return WALLET_START;
   if (Number.isInteger(w.btn) && w.btn >= -1) return w.btn;
@@ -128,6 +131,7 @@ function cleanBtn(w) {
 }
 const clean = w => ({
   btn: cleanBtn(w),
+  dote: w ? intOr(w.dote, OLD_START) : WALLET_START,
   gettoni: intOr(w?.gettoni, 0),
   refs: Array.isArray(w?.refs) ? w.refs.filter(Number.isFinite).slice(-REFS) : [],
   lega:
@@ -193,7 +197,13 @@ export const leagueActive = (w, now = Date.now()) => !!w?.lega && !w.lega.off &&
 
 async function load(ctx, id, now) {
   const w = clean(await ctx.storage.get(walletKey(id)));
-  if (renewLeague(w, now)) await ctx.storage.put(walletKey(id), w);
+  let changed = false;
+  if (w.dote < WALLET_START) {
+    w.btn += WALLET_START - w.dote; // la differenza della dote, una volta sola
+    w.dote = WALLET_START;
+    changed = true;
+  }
+  if (renewLeague(w, now) || changed) await ctx.storage.put(walletKey(id), w);
   return w;
 }
 

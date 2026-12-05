@@ -26,9 +26,9 @@ const ctx = { storage: { get: async k => store.get(k), put: async (k, v) => stor
 const anna = { user: { id: 11, name: 'Anna' } },
   bruno = { user: { id: 12, name: 'Bruno' } };
 const S = WALLET_START;
-assert.equal(S, 50);
+assert.equal(S, 100);
 
-// all'inizio: 50 BTN, 0 gettoni, senza scrivere niente
+// all'inizio: 100 BTN, 0 gettoni, senza scrivere niente
 const first = await readWallet(ctx, anna);
 assert.equal(first.btn, S);
 assert.equal(first.gettoni, 0);
@@ -109,7 +109,7 @@ for (const game of [
   assert.equal(walletCost({ type: 'wallet-record', game, win: true }), null, game);
 assert.equal(walletCost({ type: 'wallet-record', game: 'biliardo', score: 5 }), null);
 // le giostre e i giochi premiati dal server non lasciano il biglietto: anche pagando, la vittoria non passa
-store.set(walletKey(15), { btn: 0, gettoni: 3 });
+store.set(walletKey(15), { dote: S, btn: 0, gettoni: 3 });
 const dario = { user: { id: 15 } };
 await useWallet(ctx, dario, { type: 'wallet-play', game: 'luna-ruota', ref: 1 }, T);
 assert.equal(
@@ -127,14 +127,14 @@ await useWallet(ctx, dario, { type: 'wallet-play', game: 'luna-pesca', ref: 2 },
 w = await useWallet(ctx, dario, { type: 'wallet-record', game: 'luna-pesca', win: true, ref: 3 }, T + 20000);
 assert.equal(w.prize, 5);
 // analisi Fable, area 13, R5: un'attesa per biglietto (5 biglietti pagati insieme non danno 5 vittorie di fila)
-store.set(walletKey(92), { btn: 0, gettoni: 5 });
+store.set(walletKey(92), { dote: S, btn: 0, gettoni: 5 });
 const ivo = { user: { id: 92 } };
 for (const ref of [1, 2, 3]) await useWallet(ctx, ivo, { type: 'wallet-play', game: 'luna-tiro', ref }, T);
 assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6000)).prize, 5);
 assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6100)).ok, false);
 assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 12000)).prize, 5);
 // R10: gettoniera della Zona con già 3 ingressi: il gettone resta a te
-store.set(walletKey(93), { btn: 0, gettoni: 5 });
+store.set(walletKey(93), { dote: S, btn: 0, gettoni: 5 });
 const lia = { user: { id: 93 } };
 for (const ref of [1, 2, 3]) await useWallet(ctx, lia, { type: 'wallet-play', game: 'zona', ref }, T);
 w = await useWallet(ctx, lia, { type: 'wallet-play', game: 'zona', ref: 4 }, T);
@@ -142,7 +142,7 @@ assert.equal(w.ok, true);
 assert.equal(w.full, true);
 assert.equal(w.gettoni, 2, 'il quarto gettone non si spende');
 // analisi Fable, area 13, R3: il pugno forte vinto al primo colpo (3 secondi dopo il gettone) vale; Ruggine 89 no
-store.set(walletKey(91), { btn: 0, gettoni: 3 });
+store.set(walletKey(91), { dote: S, btn: 0, gettoni: 3 });
 const gino = { user: { id: 91 } };
 await useWallet(ctx, gino, { type: 'wallet-play', game: 'luna-pugno', ref: 1 }, T);
 assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 1500)).ok, false);
@@ -154,7 +154,7 @@ assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'ruggine
 // analisi Fable, area 12, M2: un nome che non è un prodotto non è un prezzo e non rovina il saldo
 for (const m of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])
   assert.equal(walletCost({ type: 'wallet-pay', m }), null, m);
-store.set(walletKey(16), { btn: 1, gettoni: 0 });
+store.set(walletKey(16), { dote: S, btn: 1, gettoni: 0 });
 const elsa = { user: { id: 16 } };
 assert.equal(await useWallet(ctx, elsa, { type: 'wallet-pay', m: 'constructor', ref: 1 }), null);
 assert.equal((await readWallet(ctx, elsa)).btn, 1);
@@ -162,7 +162,7 @@ assert.equal((await readWallet(ctx, elsa)).btn, 1);
 // analisi Fable, area 12, M4: il gettone delle partite premiate dal server lo scala il server quando la partita
 // comincia. Il gettone messo dal telefono lascia un ingresso, che il server consuma; senza ingresso scala lui un
 // gettone; senza nessuno dei due la partita non parte
-store.set(walletKey(18), { btn: 0, gettoni: 2 });
+store.set(walletKey(18), { dote: S, btn: 0, gettoni: 2 });
 const fede = { user: { id: 18 } };
 await useWallet(ctx, fede, { type: 'wallet-play', game: 'f1-on-paper', ref: 1 }, T);
 assert.equal((await readWallet(ctx, fede)).gettoni, 1);
@@ -175,17 +175,17 @@ assert.equal(await enterGame(ctx, 18, 'acquedotto'), false); // non è un gioco 
 await refundGame(ctx, 18, 'f1-on-paper', T + 4000); // partita non partita: il gettone torna come ingresso
 assert.equal(await enterGame(ctx, 18, 'f1-on-paper', { now: T + 5000 }), true);
 // Zona: un premio per gettone, solo a chi ha l'ingresso pagato alla gettoniera
-store.set(walletKey(19), { btn: 0, gettoni: 1 });
+store.set(walletKey(19), { dote: S, btn: 0, gettoni: 1 });
 await useWallet(ctx, { user: { id: 19 } }, { type: 'wallet-play', game: 'zona', ref: 1 }, T);
 assert.deepEqual(await prizeWinners(ctx, [{ id: 'tg:19' }, { id: 'tg:15' }], T + 1000, 'zona'), ['19']);
 assert.deepEqual(await prizeWinners(ctx, [{ id: 'tg:19' }], T + 2000, 'zona'), []);
 
 // senza gettoni non si gioca
-store.set(walletKey(12), { btn: 3, gettoni: 0 });
+store.set(walletKey(12), { dote: S, btn: 3, gettoni: 0 });
 w = await useWallet(ctx, bruno, { type: 'wallet-play', game: 'pong', ref: 20 });
 assert.equal(w.ok, false);
 assert.equal(await enterGame(ctx, 12, 'balilla'), false);
-store.set(walletKey(12), { btn: 3, gettoni: 1 });
+store.set(walletKey(12), { dote: S, btn: 3, gettoni: 1 });
 assert.equal(await enterGame(ctx, 12, 'balilla'), true);
 assert.equal((await readWallet(ctx, bruno)).gettoni, 0);
 // mai sotto zero con cibo o cambio
@@ -210,7 +210,7 @@ assert.equal((await readWallet(ctx, bruno)).vassoio.coin.gettoni, 10);
 // Lega Giochi: 1 BTN per 7 giorni, rinnovo automatico, una settimana di credito, poi sospesa
 const t0 = Date.UTC(2026, 10, 30),
   carla = { user: { id: 13 } };
-store.set(walletKey(13), { btn: 2, gettoni: 0 });
+store.set(walletKey(13), { dote: S, btn: 2, gettoni: 0 });
 assert.equal(await hasLeague(ctx, 13, t0), false);
 w = await useWallet(ctx, carla, { type: 'wallet-league' }, t0);
 assert.equal(w.ok, true);
@@ -245,17 +245,27 @@ assert.equal(w.ok, true);
 assert.equal(w.btn, 0);
 
 // dati rovinati nello storage: si riparte da valori validi, ma i BTN rovinati vanno a 0, non di nuovo a 50
-// (analisi Fable, area 12, M2); i 50 BTN solo a chi non ha ancora un portafoglio
-store.set(walletKey(14), { btn: -4, gettoni: 1.5, refs: 'x', lega: 'no' });
+// (analisi Fable, area 12, M2); la dote solo a chi non ha ancora un portafoglio
+store.set(walletKey(14), { dote: S, btn: -4, gettoni: 1.5, refs: 'x', lega: 'no' });
 const warn = console.warn;
 console.warn = () => {};
 const fixed = await readWallet(ctx, { user: { id: 14 } });
-store.set(walletKey(17), { btn: 'x', gettoni: 2 });
+store.set(walletKey(17), { dote: S, btn: 'x', gettoni: 2 });
 assert.equal((await readWallet(ctx, { user: { id: 17 } })).btn, 0);
 console.warn = warn;
 assert.equal(fixed.btn, 0);
 assert.equal(fixed.gettoni, 0);
 assert.equal(fixed.lega, null);
+
+// dote portata da 50 a 100 BTN (5 dicembre 2026): chi aveva già il portafoglio riceve i 50 di differenza una volta sola
+store.set(walletKey(28), { btn: 7, gettoni: 3 });
+const topped = await readWallet(ctx, { user: { id: 28 } });
+assert.equal(topped.btn, 57);
+assert.equal(topped.gettoni, 3);
+assert.equal(store.get(walletKey(28)).dote, S);
+assert.equal((await readWallet(ctx, { user: { id: 28 } })).btn, 57);
+store.set(walletKey(29), { dote: S, btn: 0 });
+assert.equal((await readWallet(ctx, { user: { id: 29 } })).btn, 0);
 
 // la macchinetta dei gettoni si usa una persona alla volta, come le altre
 assert.ok(MACHINES.includes('coin'));

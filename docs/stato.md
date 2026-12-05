@@ -44,6 +44,10 @@ finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta 
 delle luci), da guardare. Lighthouse Accessibility a 19 su 19; su staging, da caricare: il cursore entra e
 esce bene dalla scheda del gioco (pagina Giochi) e dagli Avvisi.
 
+**BTN iniziali a 100** (5 dicembre 2026, `docs/gettoni.md`): su staging, da caricare e provare; chi ha già il
+portafoglio riceve +50 BTN una volta sola entrando. Nota: lo spazio della Lobby di staging è diverso da quello vero,
+quindi su `main` i 50 arriveranno di nuovo a tutti, come deve essere.
+
 **Da guardare sull'app vera (1.0.91-1.0.92):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
 avvicinandosi, film che riparte da solo dopo un blocco, luce del proiettore e locandina); entrando nella Lobby con un
 film in proiezione niente video finché non ci si avvicina al cinema; la Lobby si vede come prima all'apertura; nella
