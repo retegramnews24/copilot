@@ -44,7 +44,7 @@ finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta 
 delle luci), da guardare. Lighthouse Accessibility a 19 su 19; su staging, da caricare: il cursore entra e
 esce bene dalla scheda del gioco (pagina Giochi) e dagli Avvisi.
 
-**Tre slot moderne nella sala giochi (5 dicembre 2026, su staging, non ancora nel commit; `docs/slot.md`, «Slot
+**Tre slot moderne nella sala giochi (5 dicembre 2026, commit `db9e2c0` su staging, non ancora caricato; `docs/slot.md`, «Slot
 moderne»).** Golden Pitstop (doppio schermo da bar, F1), Mappa del Deserto (schermo verticale) e Forziere del
 Capitano (schermo curvo), in fila dopo la slot rossa verso il quadro. Genere delle slot «libro» da bar: 5 rulli, 10
 linee, speciale jolly che dà 10 giri gratis col simbolo che si allarga; puntata 1 · 2 · 5 · 10 gettoni; jackpot in
