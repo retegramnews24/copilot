@@ -37,7 +37,14 @@ prestazioni dell'app vera: appena aperta la Lobby 3D si scaricavano 2 MB in 5 se
 perché il film si accendeva in tutto il corridoio dell'atrio, compreso il punto dove si comincia. Ora solo in sala o
 entro 4 m dalla porta (`docs/cinema.md`). Passate `npm test`, `release:check`, `test:pagine`. **Da provare su
 staging:** con un film in proiezione, entrare nella Lobby (niente video) e poi camminare verso il cinema (il film
-parte prima che si apra il sipario). Resta da guardare il blocco di circa mezzo secondo al primo disegno della Lobby.
+parte prima che si apra il sipario). Commit `dcdfbb4`, su staging.
+
+**Primo disegno della Lobby più svelto (5 dicembre, su staging, non in un commit).** Il blocco di circa mezzo
+secondo all'apertura della Lobby 3D era three.js che, al primo uso di ogni programma grafico, aspettava la scheda
+video per leggerne il registro degli errori. Spento quel controllo (`luci.js`, `docs/finiture-lobby.md`, «Primo
+disegno»): nell'anteprima il primo disegno passa da 240 a 40 ms. Passate `npm test`, `release:check`, `format:check`,
+`test:pagine` (impronta uguale). **Da provare su staging:** registrazione delle prestazioni all'apertura della
+Lobby, sul computer e se possibile sul telefono; la Lobby deve vedersi come prima.
 
 **Partite dal vivo in sala giochi (4 dicembre, commit `d5f6ccc`, su `main` con la 1.0.90).** Tutto in
 `docs/partite-dal-vivo.md`. Flipper: chi gioca manda 20 fotografie al secondo, chi è a circa 9 m vede pallina,

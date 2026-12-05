@@ -44,7 +44,7 @@ import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOO
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS } from './stile.js?v=f5efaac727';
 import { createWalls } from './muri.js?v=67ac696c41';
-import { createLights } from './luci.js?v=0565548dd7';
+import { createLights } from './luci.js?v=7acb9ca08f';
 import { createStats } from './misure.js?v=29c1d6ee91';
 import { buildBoard } from './bacheca.js?v=258fb14201';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
@@ -137,8 +137,7 @@ function buildLobby3D(app, life) {
   // è già stato aggiunto alla pagina e l'app passa alla Lobby classica (prima restava un pezzo di pagina a ogni tentativo)
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ alpha:true, antialias: true, powerPreference: 'high-performance' }); }
-  catch (e) { el.remove(); style.remove(); throw Error('grafica 3D non disponibile su questo telefono'); }
-  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  catch (e) { el.remove(); style.remove(); throw Error('grafica 3D non disponibile su questo telefono'); }  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
