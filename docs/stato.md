@@ -9,10 +9,12 @@ Aggiornato il 5 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.92** (5 dicembre, chiesto dal proprietario: l'albero intero di staging su `main`, tutti i
-  9 passi delle prove passati; `main` `34148e2`, staging `a2c707c`). App vera alla 1.0.92 (vista dal proprietario),
-  `branch-diff`: «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
-  non sono stati fatti tutti; le prove in due rimaste sono qui sotto («In corso»).
+- `main` e `staging`: **1.0.93** (5 dicembre, chiesto dal proprietario dopo la prova su staging: l'albero intero di
+  staging su `main`, tutti i 9 passi delle prove passati; `main` `888bffc`). `branch-diff`: «Nessuna differenza».
+  I controlli a mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude (il proprietario ha
+  detto «tutto ok»). Da guardare: `/api/health` col numero nuovo e l'app vera.
+- 1.0.93: tre slot moderne coi minigiochi (`docs/slot.md`), jackpot di tutte le slot da 50 BTN, 100 BTN iniziali
+  (`docs/gettoni.md`), cursore che entra ed esce bene dalla scheda del gioco e dagli Avvisi.
 - 1.0.92: nella sala cinema chi cammina poggia sulla rampa invece di restare sospeso (provato in due); tema Sabbia con
   il testo grigio più leggibile; icone dei giochi e schede della Lobby di nuovo tasti per il lettore dello schermo
   (da Lighthouse, `docs/prove-con-devtools.md`).
@@ -41,24 +43,21 @@ Aggiornato il 5 dicembre 2026.
 Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot
 e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools/registra-giochi.js`), la 7 (telefono
 finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa 1,7 s (rifà la preparazione
-delle luci), da guardare. Lighthouse Accessibility a 19 su 19; su staging, da caricare: il cursore entra e
-esce bene dalla scheda del gioco (pagina Giochi) e dagli Avvisi.
+delle luci), da guardare. Lighthouse Accessibility a 19 su 19; il cursore che entra ed esce bene dalla scheda del
+gioco e dagli Avvisi è su `main` con la 1.0.93.
 
-**Tre slot moderne nella sala giochi (5 dicembre 2026, commit `db9e2c0` su staging, non ancora caricato; `docs/slot.md`, «Slot
-moderne»).** Golden Pitstop (doppio schermo da bar, F1), Mappa del Deserto (schermo verticale) e Forziere del
+**Tre slot moderne nella sala giochi (5 dicembre 2026, su `main` con la 1.0.93; `docs/slot.md`, «Slot moderne»).** Golden Pitstop (doppio schermo da bar, F1), Mappa del Deserto (schermo verticale) e Forziere del
 Capitano (schermo curvo), in fila dopo la slot rossa verso il quadro. Genere delle slot «libro» da bar: 5 rulli, 10
 linee, speciale jolly che dà 10 giri gratis col simbolo che si allarga; puntata 1 · 2 · 5 · 10 gettoni; jackpot in
 BTN per macchina (5 del simbolo più alto su una linea). Modello nuovo `blender/slot-moderne.blend` →
 `models/slot-moderne.glb`; server in `club-wallet.js`, prova `tests/club-slot-moderne.test.mjs`. Provato
-nell'anteprima col portafoglio finto (giro, giri gratis, simbolo che si allarga). **Da fare:** il proprietario guarda
-il modello in Blender e le macchine nella Lobby; poi prova su staging col server vero, anche in due (l'altro vede
-girare la stessa macchina). Impronta della Lobby aggiornata (3 punti, 1 urto, 17.000 triangoli in più).
+nell'anteprima col portafoglio finto e dal proprietario su staging («tutto ok»). Impronta della Lobby aggiornata (3 punti, 1 urto, 17.000 triangoli in più).
 Poi (stesso giorno, richiesta del proprietario): **minigiochi** col simbolo bonus sui rulli 1, 3 e 5 (giro di pista a
 tappe, vasi della tomba, ruota del timone; circa 1 giro su 170, in media 21 volte la puntata) e **cabinati più
 curati** (decorazioni a tema in cima, cornici, casse, fianchi disegnati come i cabinati). Provati nell'anteprima.
 
-**BTN iniziali a 100** (5 dicembre 2026, `docs/gettoni.md`): su staging, da caricare e provare; chi ha già il
-portafoglio riceve +50 BTN una volta sola entrando. Nota: lo spazio della Lobby di staging è diverso da quello vero,
+**BTN iniziali a 100** (5 dicembre 2026, `docs/gettoni.md`): su `main` con la 1.0.93; chi ha già il portafoglio
+riceve +50 BTN una volta sola entrando. Nota: lo spazio della Lobby di staging è diverso da quello vero,
 quindi su `main` i 50 arriveranno di nuovo a tutti, come deve essere.
 
 **Da guardare sull'app vera (1.0.91-1.0.92):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
