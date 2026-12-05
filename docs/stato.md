@@ -10,8 +10,8 @@ Aggiornato il 5 dicembre 2026.
 ## Versioni
 
 - `main` e `staging`: **1.0.91** (5 dicembre, chiesto dal proprietario: l'albero intero di staging su `main`, tutti i
-  9 passi delle prove passati). **Da controllare dopo il push:** `/api/health` dice 1.0.91, poi staging prende lo stesso
-  numero e `branch-diff` deve dire «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
+  9 passi delle prove passati; `main` `6ce51cd`, staging `20c7121`). App vera alla 1.0.91 (`/api/health`), `branch-diff`:
+  «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
   non sono stati fatti tutti; le prove in due rimaste sono qui sotto («In corso»).
 - 1.0.91: film del cinema solo vicino al cinema; nella Lobby il film gira nel lettore della pagina del cinema
   (`public/cinema/lettore.html`) e si riapre da solo dopo mezzo secondo se il canale si blocca (`docs/cinema.md`);
@@ -42,7 +42,7 @@ delle luci), da guardare.
 
 **Tema Sabbia, grigio più scuro (5 dicembre, su staging, non ancora in un commit).** Da Lighthouse: il testo grigio
 del tema Sabbia aveva contrasto 4,05 (minimo 4,5); `--muted` da `#7c6945` a `#70603e` (`public/app.css`). Nei campi
-da compilare resta 4,15. Da portare su `main` col prossimo rilascio.
+da compilare resta 4,15. Insieme, dallo stesso Lighthouse: icone dei giochi e schede della Lobby di nuovo tasti per il lettore dello schermo (non più «voci di elenco»). Da portare su `main` col prossimo rilascio.
 
 **Da guardare sull'app vera (1.0.91):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
 avvicinandosi, film che riparte da solo dopo un blocco, luce del proiettore e locandina); entrando nella Lobby con un
