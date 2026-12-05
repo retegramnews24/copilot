@@ -10,8 +10,8 @@ Aggiornato il 5 dicembre 2026.
 ## Versioni
 
 - `main` e `staging`: **1.0.92** (5 dicembre, chiesto dal proprietario: l'albero intero di staging su `main`, tutti i
-  9 passi delle prove passati). **Da controllare dopo il push:** `/api/health` dice 1.0.92, poi staging prende lo stesso
-  numero e `branch-diff` deve dire «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
+  9 passi delle prove passati; `main` `34148e2`, staging `a2c707c`). App vera alla 1.0.92 (vista dal proprietario),
+  `branch-diff`: «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
   non sono stati fatti tutti; le prove in due rimaste sono qui sotto («In corso»).
 - 1.0.92: nella sala cinema chi cammina poggia sulla rampa invece di restare sospeso (provato in due); tema Sabbia con
   il testo grigio più leggibile; icone dei giochi e schede della Lobby di nuovo tasti per il lettore dello schermo
@@ -41,7 +41,8 @@ Aggiornato il 5 dicembre 2026.
 Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot
 e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools/registra-giochi.js`), la 7 (telefono
 finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa 1,7 s (rifà la preparazione
-delle luci), da guardare.
+delle luci), da guardare. Lighthouse Accessibility a 19 su 19; su staging, da caricare: il cursore entra e
+esce bene dalla scheda del gioco (pagina Giochi) e dagli Avvisi.
 
 **Da guardare sull'app vera (1.0.91-1.0.92):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
 avvicinandosi, film che riparte da solo dopo un blocco, luce del proiettore e locandina); entrando nella Lobby con un

@@ -175,6 +175,10 @@ button:disabled {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+/* Windows that take the focus when they open: no frame around the whole panel. */
+[role='dialog'][tabindex='-1']:focus {
+  outline: none;
+}
 .players {
   display: flex;
 }

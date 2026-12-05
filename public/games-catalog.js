@@ -132,7 +132,8 @@ const visible = card => card && !card.hidden;
 const title = card => card.querySelector('.catalog-card-title h3')?.textContent || '';
 const actions = card => [...card.querySelectorAll('.catalog-card-content button')].filter(b => !b.hidden);
 let sheet = null,
-  sheetCard = null;
+  sheetCard = null,
+  sheetOpener = null;
 function buildAppGrid(page) {
   page.classList.add('app-mode');
   const grid = document.createElement('div');
@@ -160,7 +161,7 @@ function buildAppGrid(page) {
   sheet.id = 'game-sheet';
   sheet.className = 'game-sheet';
   sheet.hidden = true;
-  sheet.innerHTML = '<div class="game-sheet-panel" role="dialog" aria-modal="true"></div>';
+  sheet.innerHTML = '<div class="game-sheet-panel" role="dialog" aria-modal="true" tabindex="-1"></div>';
   sheet.onclick = event => {
     if (event.target === sheet) closeSheet();
   };
@@ -176,9 +177,13 @@ function buildAppGrid(page) {
 }
 function closeSheet() {
   if (!sheet || sheet.hidden) return;
+  // Focus goes back to the icon only if it was still in the sheet (a game that took it keeps it).
+  const back = sheet.contains(document.activeElement) ? sheetOpener : null;
   sheet.hidden = true;
   if (sheetCard) homes.get(sheetCard).append(sheetCard);
   sheetCard = null;
+  sheetOpener = null;
+  if (back?.isConnected) back.focus({ preventScroll: true });
 }
 // Tap on a game: one mode → start it at once; several modes (or not ready yet) → bottom sheet with the buttons.
 export function openGame(key, { options = false, paid = false } = {}) {
@@ -188,10 +193,12 @@ export function openGame(key, { options = false, paid = false } = {}) {
   const list = actions(card);
   if (!options && list.length === 1 && !list[0].disabled) return list[0].click();
   closeSheet();
+  sheetOpener = document.activeElement;
   sheetCard = card;
   sheet.firstChild.setAttribute('aria-label', title(card));
   sheet.firstChild.append(card);
   sheet.hidden = false;
+  sheet.firstChild.focus({ preventScroll: true });
 }
 function appTile(card, className) {
   const tile = document.createElement('button');

@@ -1,4 +1,4 @@
-import { renderCatalog } from './games-catalog.js?v=93dada3a1c';
+import { renderCatalog } from './games-catalog.js?v=29d52b4297';
 import { installSwipe } from './swipe.js?v=1e6e396f97';
 import { makeAvatar } from './avatar.js?v=7a059821b4';
 
