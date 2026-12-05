@@ -5,6 +5,11 @@ import { inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { inSecurity } from './security-room.js?v=663a859e8b';
 
 export function createLights({ scene, renderer, camera, isDestroyed }) {
+  // Niente controllo degli errori dei programmi grafici (docs/finiture-lobby.md, «Primo disegno»): al primo uso di
+  // ogni programma three.js chiedeva il registro degli errori alla scheda video e la pagina restava ferma finché
+  // quella non aveva finito di prepararlo (primo disegno della Lobby da 240 a 40 ms su un computer, di più sul
+  // telefono). Per cercare un errore in un programma si apre la Lobby con «?shader» nell'indirizzo.
+  renderer.debug.checkShaderErrors = /[?&]shader/.test(location.search);
   // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
   // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
   // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.

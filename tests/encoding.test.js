@@ -6,7 +6,8 @@ import { join, relative } from 'node:path';
 // play symbols and middle dots into two- or three-character garbage. No source file may contain it.
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 // .test-bundle: il Worker impacchettato per le prove di runtime (1,4 MB, non è un sorgente).
-const skip = new Set(['node_modules', '.git', '.wrangler', '.test-bundle', 'vendor']);
+// prove-devtools: registrazioni del DevTools, fuori da git (anche centinaia di MB, docs/prove-con-devtools.md).
+const skip = new Set(['node_modules', '.git', '.wrangler', '.test-bundle', 'vendor', 'prove-devtools']);
 const files = [];
 (function walk(dir) {
   for (const name of readdirSync(dir)) {

@@ -91,6 +91,27 @@
       localStorage.setItem(key, JSON.stringify(value));
     } catch {}
   }
+  // Stazioni senza permesso CORS (docs/radio.md): il lettore con l'equalizzatore non le può suonare. Prima si scopriva a
+  // ogni apertura dell'app (un tentativo a vuoto e un errore in Console, es. Rai Radio 1); ora il telefono se lo ricorda
+  // per 30 giorni, solo quando il lettore semplice poi suona davvero (un errore di rete passeggero non conta).
+  const NO_CORS_KEY = 'binottoland-radio-nocors',
+    NO_CORS_DAYS = 30;
+  {
+    const now = Date.now(),
+      list = readLocal(NO_CORS_KEY, {});
+    for (const [url, at] of Object.entries(list && typeof list === 'object' ? list : {}))
+      if (now - at < NO_CORS_DAYS * 86400000) fxFailed.add(url);
+  }
+  function rememberNoCors() {
+    const url = current?.urls[streamIndex];
+    if (audio !== plain || !url || !fxFailed.has(url)) return;
+    const list = readLocal(NO_CORS_KEY, {}),
+      now = Date.now(),
+      kept = Object.entries(list && typeof list === 'object' ? list : {})
+        .filter(([u, at]) => u !== url && now - at < NO_CORS_DAYS * 86400000)
+        .slice(-49);
+    saveLocal(NO_CORS_KEY, Object.fromEntries([...kept, [url, now]]));
+  }
   function normalize(raw) {
     if (!raw || typeof raw.name !== 'string' || !raw.name.trim()) return null;
     // The page is HTTPS, so only HTTPS audio can play. Stations listed as http:// are tried as https://
@@ -720,7 +741,10 @@
     pending = false;
     attempt++;
     clearTimeout(watchdog);
-    audio.pause();
+    // non solo in pausa: con l'indirizzo ancora nel lettore il browser continua a riscaricare la stazione, e se è
+    // spenta ci riprova all'infinito (centinaia di richieste viste nella Console, 5 dicembre 2026). Si riparte sempre
+    // da startStream, che rimette l'indirizzo.
+    silence(audio);
     if (hls) silence(fx);
     playbackMessage = message;
     update();
@@ -865,6 +889,7 @@
         }
         pending = false;
         clearTimeout(watchdog);
+        rememberNoCors();
         playbackMessage = 'In ascolto · ' + current.name;
         update();
         renderList();

@@ -1,4 +1,4 @@
-import {positionAt} from './media.js?v=65b3956eb7';
+import {positionAt,hlsRecovery} from './media.js?v=fb632c8b95';
 import {WindowShare} from './screen-share.js?v=95fe42416c';
 import {embedYouTube} from './youtube.js?v=c237aa9fc5';
 
@@ -185,7 +185,7 @@ export class CinemaMosaic {
     }else if(/\.m3u8?(?:[?#]|$)/i.test(channel.url)&&!video.canPlayType('application/vnd.apple.mpegurl')&&window.Hls?.isSupported()){
       tile.hls=new window.Hls({liveSyncDurationCount:3,backBufferLength:4,maxBufferLength:8,capLevelToPlayerSize:true});
       tile.hls.on(window.Hls.Events.MANIFEST_PARSED,()=>this.play(tile));
-      tile.hls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)this.message(tile,'Anteprima non disponibile');});
+      hlsRecovery(tile.hls,()=>this.message(tile,'Anteprima non disponibile'));
       tile.hls.loadSource(channel.url);tile.hls.attachMedia(video);
     }else{video.src=channel.url;this.play(tile);}
   }

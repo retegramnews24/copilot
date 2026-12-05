@@ -43,6 +43,7 @@ export function buildFilm(kit) {
       kit.mediaNodes.push(delay, gain, speaker);
     }
   }
+  let filmPlayer = null; // il lettore del cinema nel riquadro (cinema/lettore.js), se c'è
   function stopProjection() {
     kit.mixEligible = false;
     kit.disposeYT?.();
@@ -65,6 +66,8 @@ export function buildFilm(kit) {
       kit.previewVideo.load();
       kit.previewVideo = null;
     }
+    filmPlayer?.stop();
+    filmPlayer = null;
     projection.replaceChildren();
   }
   let currentProgram = null,
@@ -85,7 +88,10 @@ export function buildFilm(kit) {
       else kit.yt.playVideo();
     } else if (kit.previewVideo?.readyState >= 2) {
       const v = kit.previewVideo;
-      if (play && !p.live && Math.abs(v.currentTime - seconds) > 0.8 && Number.isFinite(v.duration))
+      // i canali TV in HLS sono dirette anche se il cinema non li segna «live» (lo fa solo per YouTube): saltare alla
+      // posizione della sala li portava in fondo alla diretta, senza riserva, e il film si inceppava
+      const live = p.live || filmPlayer?.live();
+      if (play && !live && Math.abs(v.currentTime - seconds) > 0.8 && Number.isFinite(v.duration))
         v.currentTime = Math.min(seconds, v.duration);
       if (play?.playing === false) v.pause();
       else if (v.paused)
@@ -183,43 +189,56 @@ export function buildFilm(kit) {
       });
       return;
     }
-    const v = document.createElement('video');
-    kit.previewVideo = v;
-    v.volume = kit.heard;
-    v.muted = !(kit.soundEnabled && kit.audibleZone);
-    v.playsInline = true;
-    v.autoplay = play?.playing !== false;
-    v.style.cssText = 'width:100%;height:100%;object-fit:contain';
-    projection.append(v);
-    v.onloadeddata = () => {
-      if (v === kit.previewVideo) {
-        ready();
-        syncTransport(true);
-      }
+    // il video del film: la Lobby ne regola volume, muto, pausa e posizione e ne legge le immagini (proiettore, locandina)
+    const setup = v => {
+      kit.previewVideo = v;
+      v.volume = kit.heard;
+      v.muted = !(kit.soundEnabled && kit.audibleZone);
+      v.playsInline = true;
+      v.autoplay = play?.playing !== false;
+      v.onloadeddata = () => {
+        if (v === kit.previewVideo) {
+          ready();
+          syncTransport(true);
+        }
+      };
     };
     if (stream) {
+      const v = document.createElement('video');
+      v.style.cssText = 'width:100%;height:100%;object-fit:contain';
+      projection.append(v);
+      setup(v);
       v.srcObject = stream;
       return;
     }
-    const canMix = () => {
-      kit.mixEligible = true;
-      try {
-        if (kit.audioContext?.state === 'running') cinemaMix(v);
-      } catch {}
+    // Canali e video da un indirizzo: il lettore della pagina del cinema (cinema/lettore.html, stesso codice di
+    // cinema.js) in un riquadro sullo schermo, come YouTube (scelta del proprietario, 5 dicembre 2026; prima la Lobby
+    // aveva un lettore suo, col suono passato per Web Audio). Alcuni canali TV mandano pezzi di audio rovinati che
+    // fermano qualunque lettore: se il lettore si arrende, dopo mezzo secondo il film si riapre da capo (previewKey
+    // vuota). Prima 3 secondi: con pezzi rovinati anche a pochi secondi l'uno dall'altro il nero durava troppo.
+    let restarting = false;
+    const restart = why => {
+      if (restarting || kit.previewKey !== key) return;
+      restarting = true;
+      console.warn('[Cinema] film riaperto da capo:', why);
+      setTimeout(() => {
+        if (kit.previewKey === key) kit.previewKey = '';
+      }, 500);
     };
-    if (new URL(p.url, location.href).origin === location.origin) canMix();
-    if (/\.m3u8?(?:[?#]|$)/i.test(p.url) && !v.canPlayType('application/vnd.apple.mpegurl')) {
-      window.binottolandClubRadio
-        ?.loadHls()
-        .then(Hls => {
-          if (kit.previewVideo !== v || !Hls.isSupported()) return;
-          canMix();
-          kit.hls = new Hls({ backBufferLength: 10 });
-          kit.hls.loadSource(p.url);
-          kit.hls.attachMedia(v);
-        })
-        .catch(() => {});
-    } else v.src = p.url;
+    const frame = document.createElement('iframe');
+    frame.src = new URL('../cinema/lettore.html', import.meta.url).href;
+    frame.allow = 'autoplay';
+    frame.title = 'Film del cinema';
+    frame.style.cssText = 'width:100%;height:100%;border:0;pointer-events:none;background:#000';
+    frame.onload = () => {
+      if (kit.previewKey !== key) return;
+      const lettore = frame.contentWindow?.binottolandLettore;
+      if (!lettore) return restart('lettore non caricato');
+      filmPlayer = lettore;
+      setup(lettore.video);
+      lettore.play(p.url, { autoplay: play?.playing !== false, failed: restart });
+    };
+    projection.append(frame);
   }
   const mediaTransform = new THREE.Matrix4(),
     pixelPlane = new THREE.Matrix4(),

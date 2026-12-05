@@ -5,17 +5,19 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 4 dicembre 2026.
+Aggiornato il 5 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.90**, uguali (`branch-diff`: nessuna differenza). Rilascio del 4 dicembre chiesto dal
-  proprietario: l'albero intero di staging su `main`, tutti i 9 passi delle prove. App vera alla 1.0.90
-  (`/api/health`). Il primo push (`fce3fac`) non è stato pubblicato: su GitHub falliva «Pagine nel browser», che lì
-  girava per la prima volta (causa più probabile: la Lobby 3D lenta senza scheda video, impronta presa a 20 s).
-  Corretto con `e9cf1bd` (impronta riprovata fino a 140 s, 60 s per pagina): prove verdi. **Le prove in due elencate qui
-  sotto («In corso») non erano ancora fatte**: ora si fanno sull'app vera; i controlli a mano di
-  `docs/controlli-prima-del-rilascio.md` restano da fare.
+- `main` e `staging`: **1.0.91** (5 dicembre, chiesto dal proprietario: l'albero intero di staging su `main`, tutti i
+  9 passi delle prove passati). **Da controllare dopo il push:** `/api/health` dice 1.0.91, poi staging prende lo stesso
+  numero e `branch-diff` deve dire «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
+  non sono stati fatti tutti; le prove in due rimaste sono qui sotto («In corso»).
+- 1.0.91: film del cinema solo vicino al cinema; nella Lobby il film gira nel lettore della pagina del cinema
+  (`public/cinema/lettore.html`) e si riapre da solo dopo mezzo secondo se il canale si blocca (`docs/cinema.md`);
+  primo disegno della Lobby più svelto (`docs/finiture-lobby.md`); radio che ricorda le stazioni senza CORS e non
+  riprova più all'infinito una stazione spenta (`docs/radio.md`); niente avvisi dal suono delle monete; prove col
+  DevTools di Telegram (`docs/prove-con-devtools.md`).
 - 1.0.90: partite degli altri dal vivo in sala giochi e giochi occupati (`docs/partite-dal-vivo.md`), Birzebugia che
   segue subito chi entra, splash con i passi del caricamento, base comune dei collegamenti e delle stanze dei giochi,
   F1 a blocchi nell'archivio, punti facoltativi delle analisi (rialzi del balilla), prova delle pagine nel browser.
@@ -32,6 +34,16 @@ Aggiornato il 4 dicembre 2026.
 
 ## In corso
 
+**Prove col DevTools di Telegram** (`docs/prove-con-devtools.md`, risultati in fondo; script da incollare nella
+Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot
+e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools/registra-giochi.js`), la 7 (telefono
+finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa 1,7 s (rifà la preparazione
+delle luci), da guardare.
+
+**Da guardare sull'app vera (1.0.91):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
+avvicinandosi, film che riparte da solo dopo un blocco, luce del proiettore e locandina); entrando nella Lobby con un
+film in proiezione niente video finché non ci si avvicina al cinema; la Lobby si vede come prima all'apertura; nella
+Console niente lunghe file di richieste a una radio spenta né avvisi «Oscillator.frequency».
 **Partite dal vivo in sala giochi (4 dicembre, commit `d5f6ccc`, su `main` con la 1.0.90).** Tutto in
 `docs/partite-dal-vivo.md`. Flipper: chi gioca manda 20 fotografie al secondo, chi è a circa 9 m vede pallina,
 palette, luci e punteggio, con i suoni più piano. Slot: **guasto trovato e corretto**, il giro non arrivava mai agli

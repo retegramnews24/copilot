@@ -38,6 +38,18 @@ ci si fa, con lo stesso legno sotto; la sala giochi è l'eccezione voluta, con i
 - `public/lobby3d/textures.js`, `wallFinish`: le pareti lunghe di atrio e biliardo hanno solo il colore; la boiserie non
   è più dipinta sulla texture.
 
+## Primo disegno
+
+Le luci di tutte le sale si preparano durante lo splash («Preparo le luci delle sale», `prepareLights` in
+`public/lobby3d/luci.js`, circa 205 programmi grafici). Lo stesso, nell'app vera il primo disegno della Lobby
+(`show`) bloccava la pagina per circa mezzo secondo (registrazione delle prestazioni del 5 dicembre 2026). Misurato
+nell'anteprima, a splash finito: 240 ms, nessun programma nuovo, ma 15 chiamate a `getProgramInfoLog` per 195 ms.
+Al primo uso di ogni programma three.js leggeva il registro degli errori, e quella lettura aspetta che la scheda video
+abbia finito di preparare il programma. Con `renderer.debug.checkShaderErrors = false` (in `luci.js`, come consiglia
+three.js per l'app pubblicata) il primo disegno scende a circa 40 ms; il resto sono immagini (circa 16 ms) e forme.
+La scheda video finisce il suo lavoro per conto suo, senza fermare la pagina. Vale anche per la prima volta che si
+entra in un'altra sala. Per vedere gli errori di un programma grafico si apre la Lobby con `?shader` nell'indirizzo.
+
 ## Fatto in Blender
 
 - Mobile della radio: credenza di noce anni '60, ante a doghe, pomelli e filo d'ottone, gambe affusolate con i puntali (`blender/credenza_radio.blend` → `public/lobby3d/models/credenza_radio.glb`, circa 4.100 triangoli). Stesse misure del bancone di prima: la radio resta alla stessa altezza.

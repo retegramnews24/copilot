@@ -29,7 +29,7 @@ import { NAVALE_LAYOUT, buildNavaleTable } from './table-navale.js?v=d3cd66386e'
 import { CHESS_LAYOUT, DAMA_LAYOUT, buildChessTable, buildDamaTable } from './table-scacchi.js?v=7ecc7d5df1';
 import { createTableLive } from './table-live.js?v=df2df46159';
 import { createVending, makeHeld, SNACKS, DRINKS } from './vending.js?v=13238a35d1';
-import { vendingSounds } from '../personaggio/suoni-monete.js?v=24a44645d8';
+import { vendingSounds } from '../personaggio/suoni-monete.js?v=ddca6fa92c';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
@@ -44,7 +44,7 @@ import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOO
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS } from './stile.js?v=f5efaac727';
 import { createWalls } from './muri.js?v=67ac696c41';
-import { createLights } from './luci.js?v=0565548dd7';
+import { createLights } from './luci.js?v=7acb9ca08f';
 import { createStats } from './misure.js?v=29c1d6ee91';
 import { buildBoard } from './bacheca.js?v=258fb14201';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
@@ -53,7 +53,7 @@ import { buildBilliardRoom } from './sala-biliardo.js?v=adaf7ee1e0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
-import { buildFilm } from './film.js?v=6e5d92d963';
+import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
 import { buildMachines } from './macchinette.js?v=5750fa8384';
@@ -137,8 +137,7 @@ function buildLobby3D(app, life) {
   // è già stato aggiunto alla pagina e l'app passa alla Lobby classica (prima restava un pezzo di pagina a ogni tentativo)
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ alpha:true, antialias: true, powerPreference: 'high-performance' }); }
-  catch (e) { el.remove(); style.remove(); throw Error('grafica 3D non disponibile su questo telefono'); }
-  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  catch (e) { el.remove(); style.remove(); throw Error('grafica 3D non disponibile su questo telefono'); }  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -525,7 +524,8 @@ tableFootball.open(s.team,s.pair);return}
     const opening=Math.max(THREE.MathUtils.clamp(1-Math.hypot(pos.x,pos.z-6.22)/2.4,0,1),catAt?THREE.MathUtils.clamp(1-Math.hypot(catAt.x,catAt.z-6.22)/1.2,0,1):0);
     for(const panel of curtains)panel.scale.x=THREE.MathUtils.lerp(panel.scale.x,1-opening*.67,1-Math.exp(-dt*7));
     for(const d of doorCurtains)for(const p of d.panels)p.scale.x=.33; // tende delle sale sempre aperte (raccolte ai lati)
-    const inRange=pos.z>6.15 || (pos.z>0 && Math.abs(pos.x)<1.65);
+    // film solo in sala o entro 4 m dalla porta (docs/cinema.md, «Quando si scarica il film»)
+    const inRange=pos.z>6.15 || (Math.abs(pos.x)<1.65 && Math.hypot(pos.x,pos.z-6.22)<4);
     film.clubInRange=inRange && Math.abs(pos.x)<7 && pos.z<CINEMA_END-.25;
     const depth=pos.z-6.23;
     const signedDistance=depth>0 && Math.abs(pos.x)<7 ? depth : -Math.hypot(Math.max(0,Math.abs(pos.x)-1.45),Math.min(0,depth));

@@ -19,3 +19,34 @@ La barra sotto lo schermo distingue **Per tutti** da **Per te**. Il tasto quadra
 **Invia al Cinema** collega per 30 minuti la chat privata con **@checkmategame_bot** alla sala corrente. Gli invii diretti e gli inoltri da qualsiasi chat arrivano in coda, fino a 12 in attesa. Il collegamento si rinnova a ogni invio accettato e si può disattivare con **Scollega**.
 
 La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino a 16 MB. Testi e allegati senza anteprima appaiono come schede. Gli spettatori vedono i contenuti Telegram solo nella sala collegata. Chi ha aperto la sala può avviare la coda mentre è attiva un’altra sorgente e passare al contenuto successivo.
+
+## Quando si scarica il film nella Lobby 3D
+
+Il film della sala cinema della Lobby 3D si scarica e gira solo dentro la sala o entro 4 m dalla porta
+(`film.clubInRange` in `public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`); uscendo resta 3 secondi, poi si
+ferma. Il sipario della porta si apre a 2,4 m e l'audio del film arriva a 1 m dalla porta: i 4 m danno un attimo di
+vantaggio per farlo partire prima che si veda. Fino al 5 dicembre 2026 valeva tutto il corridoio dell'atrio da z 0,
+compreso il punto dove si comincia (z 1,8): con un canale TV in proiezione il film si scaricava a ogni apertura della
+Lobby 3D senza che si vedesse (2 MB nei primi 5 secondi, visti in una registrazione delle prestazioni dell'app vera).
+
+## Lettore del film nella Lobby 3D e canali TV che si bloccano
+
+Il film della sala cinema della Lobby 3D (canali e video da un indirizzo) usa il lettore della pagina del cinema:
+`public/cinema/lettore.html` in un riquadro sullo schermo della sala, come YouTube (scelta del proprietario, 5
+dicembre 2026). Il canale parte con `playStream` di `public/cinema/media.js`, lo stesso codice di `cinema.js`: HLS col
+lettore del browser se lo sa leggere, altrimenti hls.js. La Lobby comanda il video del riquadro (volume, muto, pausa,
+posizione) e ne legge le immagini per proiettore e locandina, quando il canale lo permette. Il suono «da sala» con Web
+Audio (`cinemaMix`) per questi film non c'è più; le finestre condivise restano un video della Lobby.
+
+Alcuni canali TV mandano ogni tanto un pezzo di audio rovinato (errore 3, `PIPELINE_ERROR_DECODE` sull'audio):
+**qualunque lettore si ferma**, anche quello della pagina del cinema (provato il 5 dicembre 2026 nell'anteprima, col
+lettore del browser e con hls.js, con e senza Web Audio). Cosa succede ora:
+- con hls.js, `hlsRecovery` riprende il lettore (`recoverMediaError`; sugli errori di rete `startLoad`): il film si
+  ferma qualche secondo e riparte. Si arrende dopo 30 riprese in un minuto o su un altro errore grave, e lo scrive
+  nella Console («[Cinema] …»);
+- nella Lobby, se il lettore si arrende (o il lettore del browser va in errore) il film si riapre da capo dopo mezzo
+  secondo («[Cinema] film riaperto da capo» nella Console; scelta del proprietario, prima 3 secondi);
+- nella pagina del cinema compare «Canale non riproducibile» con il tasto per ripartire, come prima.
+
+Nella Lobby i canali TV contano come dirette anche se il cinema segna «live» solo YouTube (`live()` del lettore):
+`syncTransport` non li sposta alla posizione della sala, che li portava in fondo alla diretta e li inceppava.
