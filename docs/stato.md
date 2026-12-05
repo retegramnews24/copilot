@@ -40,6 +40,10 @@ e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools
 finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa 1,7 s (rifà la preparazione
 delle luci), da guardare.
 
+**Tema Sabbia, grigio più scuro (5 dicembre, su staging, non ancora in un commit).** Da Lighthouse: il testo grigio
+del tema Sabbia aveva contrasto 4,05 (minimo 4,5); `--muted` da `#7c6945` a `#70603e` (`public/app.css`). Nei campi
+da compilare resta 4,15. Da portare su `main` col prossimo rilascio.
+
 **Da guardare sull'app vera (1.0.91):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
 avvicinandosi, film che riparte da solo dopo un blocco, luce del proiettore e locandina); entrando nella Lobby con un
 film in proiezione niente video finché non ci si avvicina al cinema; la Lobby si vede come prima all'apertura; nella
