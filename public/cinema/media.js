@@ -15,6 +15,12 @@ export function positionAt(playback,now){
   return playback.position+(playback.playing?Math.max(0,now-playback.updated)/1000:0);
 }
 
+// HLS con hls.js o col lettore del browser? I Chromium recenti (Chrome, Edge, il WebView2 di Telegram Desktop) dicono
+// di saper leggere HLS da soli, ma il loro lettore si ferma per sempre al primo pezzo rovinato del canale (visto il 5
+// dicembre 2026): lì sempre hls.js, che si riprende (hlsRecovery). Il lettore del browser resta per Safari e iPhone
+// (niente navigator.userAgentData) e dove hls.js non funziona.
+export const nativeHls=video=>!!video.canPlayType('application/vnd.apple.mpegurl')&&!navigator.userAgentData;
+
 // Canali TV in HLS: ogni tanto arriva un pezzo rovinato (audio che il browser non decodifica), il video va in errore
 // e hls.js si ferma per sempre. Su un errore grave del video si riprende il lettore (la parte rovinata dura pochi
 // secondi, poi il canale riparte); oltre 30 riprese in un minuto, o su un altro errore grave, si arrende con giveUp.

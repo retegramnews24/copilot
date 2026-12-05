@@ -38,6 +38,13 @@ Ora `hlsRecovery` in `public/cinema/media.js` riprende il lettore (`recoverMedia
 secondo e riparte da solo. Si arrende, come prima, su un errore grave che non è del video o dopo 30 riprese in un
 minuto. Usata in `film.js`, `cinema.js` e `mosaic.js`.
 
+Lettore del browser o hls.js (`nativeHls` in `media.js`): i Chromium recenti (Chrome, Edge, il WebView2 di Telegram
+Desktop) rispondono «maybe» a `canPlayType('application/vnd.apple.mpegurl')`, e prima bastava questo per usare il
+loro lettore HLS al posto di hls.js. Quel lettore si ferma per sempre al primo pezzo rovinato (errore 3,
+`PIPELINE_ERROR_DECODE` sull'audio, visto con un registro nella Console di Telegram Desktop il 5 dicembre 2026). Ora
+su Chromium (dove c'è `navigator.userAgentData`) si usa sempre hls.js, anche nella Lobby con le stesse impostazioni
+della pagina del cinema; il lettore del browser resta per Safari e iPhone, e nella Lobby se hls.js non si carica.
+
 Nella Lobby 3D i canali TV in HLS contano come dirette anche se il cinema segna «live» solo YouTube
 (`latestLevelDetails.live` di hls.js): prima `syncTransport` li portava alla posizione della sala, cioè in fondo
 alla diretta, senza riserva, e il film si inceppava dopo 20-30 secondi.

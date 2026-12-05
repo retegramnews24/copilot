@@ -38,7 +38,11 @@ Prove col DevTools di Telegram (`docs/prove-con-devtools.md`, risultati in fondo
 aspetta due persone; restano 5, 6, 7 e poi il telefono. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa
 1,7 s (rifà la preparazione delle luci), da guardare.
 
-**Canali TV del cinema che si bloccavano (5 dicembre, non ancora in un commit).** Dopo circa un minuto un canale in
+**Canali TV del cinema che si bloccavano (5 dicembre, commit `0efa790` su staging, più una seconda correzione non
+ancora in un commit).** Provata su staging, la prima correzione non bastava: un registro nella Console di Telegram
+Desktop ha mostrato che la Lobby non usava hls.js ma il lettore HLS del browser (i Chromium recenti dicono di saperlo
+leggere), che non si riprende. Ora su Chromium sempre hls.js (`nativeHls` in `public/cinema/media.js`,
+`docs/cinema.md`). Registro riusabile: `prove-devtools/registra-film.js` (fuori da git). Dopo circa un minuto un canale in
 HLS si fermava per sempre: un pezzo di audio rovinato mandava in errore il video e nessuno riprendeva il lettore. Ora
 si riprende da solo in pochi secondi (Lobby 3D, pagina del cinema, mosaico); nella Lobby i canali TV non saltano più in
 fondo alla diretta (`docs/cinema.md`). Provato nell'anteprima con lo stesso canale; passate `npm test`,

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { embedYouTube } from '../cinema/youtube.js?v=c237aa9fc5';
-import { hlsRecovery } from '../cinema/media.js?v=0a65938e22';
+import { hlsRecovery, nativeHls } from '../cinema/media.js?v=688003b16c';
 import { SCREEN_W, SCREEN_H } from './costanti.js?v=ad27530f7e';
 
 export function buildFilm(kit) {
@@ -212,20 +212,24 @@ export function buildFilm(kit) {
       } catch {}
     };
     if (new URL(p.url, location.href).origin === location.origin) canMix();
-    if (/\.m3u8?(?:[?#]|$)/i.test(p.url) && !v.canPlayType('application/vnd.apple.mpegurl')) {
-      window.binottolandClubRadio
-        ?.loadHls()
+    if (/\.m3u8?(?:[?#]|$)/i.test(p.url) && !nativeHls(v)) {
+      // stesso lettore della pagina del cinema; se hls.js non c'è, il lettore del browser (se sa leggere HLS)
+      const plain = () => {
+        if (kit.previewVideo === v && v.canPlayType('application/vnd.apple.mpegurl')) v.src = p.url;
+      };
+      Promise.resolve(window.binottolandClubRadio?.loadHls())
         .then(Hls => {
-          if (kit.previewVideo !== v || !Hls.isSupported()) return;
+          if (kit.previewVideo !== v) return;
+          if (!Hls?.isSupported()) return plain();
           canMix();
-          kit.hls = new Hls({ backBufferLength: 10 });
+          kit.hls = new Hls({ liveSyncDurationCount: 3, backBufferLength: 20 });
           hlsRecovery(kit.hls, () => {
             if (kit.previewVideo === v) screenMesh.material = standby;
           });
           kit.hls.loadSource(p.url);
           kit.hls.attachMedia(v);
         })
-        .catch(() => {});
+        .catch(plain);
     } else v.src = p.url;
   }
   const mediaTransform = new THREE.Matrix4(),
