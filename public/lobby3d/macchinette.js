@@ -8,7 +8,7 @@ import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
-import { createRoulette } from './roulette.js?v=663e700092';
+import { createRoulette } from './roulette.js?v=3e4987537b';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -317,7 +317,8 @@ export function buildMachines(kit) {
       el,
       dock,
       touch,
-      me: () => app.me?.()
+      me: () => app.me?.(),
+      refresh: () => slotButtons()
     });
     roulette.root.position.set(RT.x, 0, RT.z);
     roulette.root.rotation.y = Math.PI / 2;
@@ -477,7 +478,12 @@ export function buildMachines(kit) {
     }
   }
   function slotPull(what) {
-    if (isRoulette(kit.atMachine)) return roulette?.key(what === 'togli' ? 'KeyT' : 'Space');
+    if (isRoulette(kit.atMachine)) {
+      // «prendi» (tasto P): non mentre la pallina gira, la vincita è già nel vassoio ma non si deve vedere
+      if (what !== 'prendi') return roulette?.key(what === 'togli' ? 'KeyT' : 'Space');
+      if (!roulette?.hiding()) takeTray('roulette');
+      return slotButtons();
+    }
     const m = isSlot(kit.atMachine) && machineOf(kit.atMachine);
     // minigioco delle slot moderne: GIRA (Spazio) fa il passo (tira, apri, gira il timone)
     if (m?.bonusActive?.()) {
@@ -508,7 +514,10 @@ export function buildMachines(kit) {
   kit.slotUi = true;
   function slotButtons() {
     const t =
-      kit.vendMode && (kit.atMachine === 'coin' || isSlot(kit.atMachine) || isRoulette(kit.atMachine))
+      kit.vendMode &&
+      (kit.atMachine === 'coin' ||
+        isSlot(kit.atMachine) ||
+        (isRoulette(kit.atMachine) && !roulette?.hiding()))
         ? trayOf(trayKey(kit.atMachine))
         : null;
     takeButton.hidden = !(t && (t.gettoni || t.btn));

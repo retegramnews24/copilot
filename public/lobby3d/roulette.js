@@ -33,8 +33,7 @@ export function createRoulette(
     dock,
     touch,
     me = () => null,
-    wallet = () => null,
-    take = () => {}
+    refresh = () => {}
   } = {}
 ) {
   const root = gltf.scene;
@@ -119,6 +118,8 @@ export function createRoulette(
   }
   const seated = () => (st?.seats || []).filter(Boolean).length;
   const now = () => Date.now() + clockOff;
+  // la pallina gira e il numero non si è ancora visto: niente che lo sveli (vincita nel vassoio, numeri usciti)
+  const hiding = () => st?.fase === 'gira' && !!spinCache && !spinCache.done && now() - st.spinAt < SPIN_TIME;
   function launch() {
     if (mySeat < 0 || !st) return;
     send({ type: 'roulette', action: 'lancia' });
@@ -136,11 +137,14 @@ export function createRoulette(
     spinBtn.textContent = 'Lancia' + (touch ? '' : ' (Spazio)');
     spinBtn.disabled = spinning || !betTotal(mine);
     let txt = 'Puntata ' + betTotal(mine) + ' / ' + MAX_BET + ' · fiche ' + chip;
-    if (spinning) txt = 'La pallina gira…';
+    if (hiding()) txt = 'La pallina gira…';
+    else if (spinning) txt = 'Uscito il ' + st.result + ' · ' + txt;
     else if (st?.endsAt)
       txt = 'Si gira tra ' + Math.max(0, Math.ceil((st.endsAt - now()) / 1000)) + ' s · ' + txt;
     else if (!alone) txt = 'Punta: alla prima fiche partono 20 secondi · ' + txt;
-    if (st?.history?.length) txt += ' · usciti ' + st.history.slice(0, 6).join(' ');
+    // il numero di questo giro sta già in cima alla lista del server: si fa vedere solo quando la pallina è ferma
+    const hist = (st?.history || []).slice(hiding() ? 1 : 0, 7);
+    if (hist.length) txt += ' · usciti ' + hist.join(' ');
     info.textContent = txt;
   }
 
@@ -211,6 +215,7 @@ export function createRoulette(
     }
     drawChips();
     buttons();
+    refresh(); // il vassoio sparisce mentre la pallina gira
   }
 
   // ---------- animazione ----------
@@ -226,7 +231,7 @@ export function createRoulette(
       c.a += c.v * dt;
       c.o.rotation.y = c.a;
     }
-    const spinning = st?.fase === 'gira' && spinCache && now() - st.spinAt < SPIN_TIME + 4000;
+    const spinning = st?.fase === 'gira' && spinCache && now() - st.spinAt < SPIN_TIME;
     if (spinning) {
       const t = (now() - st.spinAt) / 1000;
       const fr = spinCache.g.frames;
@@ -243,6 +248,7 @@ export function createRoulette(
         const col = colorOf(n);
         notice('Esce il ' + n + (n ? ' ' + col : ''), 'info');
         sound('stop');
+        refresh(); // ora si può far vedere la vincita nel vassoio
       }
     } else {
       // tra un giro e l'altro il piatto gira piano e la pallina resta nella casella dell'ultimo numero
@@ -354,5 +360,17 @@ export function createRoulette(
     return { eye: camEye, look: camLook };
   }
   send({ type: 'roulette', action: 'stato' });
-  return { root, seat: i => seatCtl[i], update, state, tap, key, leave, view, mySeat: () => mySeat, buttons };
+  return {
+    root,
+    seat: i => seatCtl[i],
+    update,
+    state,
+    tap,
+    key,
+    leave,
+    view,
+    mySeat: () => mySeat,
+    buttons,
+    hiding
+  };
 }

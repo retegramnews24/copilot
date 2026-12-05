@@ -101,13 +101,23 @@ il fondo verso -Y (nel GLB: la ruota verso -Z); tutto all'origine; misure vere: 
   Tra un giro e l'altro il piatto gira piano con la pallina nella casella dell'ultimo numero. **Poltrone girevoli**:
   ognuna ha la sua inerzia (molla con l'attrito): da occupata guarda il tavolo, quando ci si alza gira e torna piano
   un po' storta.
+- **Il numero non si svela prima del tempo**: il server mette la vincita nel vassoio appena gira, ma finché la
+  pallina non è ferma il telefono non fa vedere «Prendi» (né il tasto P la prende) e la riga dei numeri usciti non
+  mostra quello nuovo; il server manda prima lo stato del giro e poi il portafoglio. A pallina ferma la riga dice
+  «Uscito il N»; dopo 13 secondi le fiches tornano via.
+- **Conto alla rovescia**: parte ogni volta che al tavolo ci sono due o più persone e fiches sul panno, anche se il
+  secondo si siede dopo la prima fiche; se le fiches vengono tolte tutte si spegne (un tempo già scaduto non fa
+  girare subito la fiche dopo).
 - Prove: `tests/club-roulette.test.mjs` (regole e 97,3%, tabellone, 25 giri della fisica che finiscono sul numero
-  voluto, server: posti, fiches pagate e rese, da soli e in compagnia, vincite nel vassoio). Provato nell'anteprima
-  con lo stato finto: posto, fiches sul panno, giro col 17, visuale sulla ruota.
+  voluto, server: posti, fiches pagate e rese, da soli e in compagnia, conto alla rovescia, vincite nel vassoio).
+  Prove fatte il 5 dicembre 2026: 200.000 mosse a caso di 4 giocatori sul server (i gettoni tornano sempre, nessuno
+  seduto due volte, niente fiches senza posto); 2000 giri della fisica (9-11,6 secondi, sempre sul numero voluto,
+  tutte le caselle escono in modo uguale); nell'anteprima col server vero dentro la pagina, da soli e in due con un
+  giocatore finto (conto alla rovescia, fiches dell'altro, vincita nascosta fino al numero, «Prendi» con P).
 
 ## Da fare
 
-- Provare su staging col server vero, anche in due (conto alla rovescia, fiches dell'altro, posti occupati).
+- Provare su staging col server vero, in due su due telefoni (collegamenti veri, orologi diversi).
 - Gli altri vedono chi è seduto in piedi accanto alla poltrona (la posa seduta alla roulette non c'è ancora).
 - Suoni della pallina (rotola, salta sui rombi, tocca le palette) da fare.
 - Modello pesante (3,9 MB, 105.000 triangoli): alleggerire le fiches nelle fessure se il telefono fatica.

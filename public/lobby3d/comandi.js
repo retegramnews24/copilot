@@ -56,8 +56,11 @@ export function buildControls(kit) {
         e.code === 'KeyP' &&
         (kit.atMachine === 'coin' || isSlot(kit.atMachine) || roulette())
       ) {
-        takeTray(roulette() ? 'roulette' : kit.atMachine);
-        slotButtons();
+        if (roulette()) slotPull('prendi');
+        else {
+          takeTray(kit.atMachine);
+          slotButtons();
+        }
       } else if (e.type === 'keydown' && (isSlot(kit.atMachine) || roulette()) && !e.repeat) {
         if (/^(Digit|Numpad)[1234]$/.test(e.code)) slotBet(Number(e.code.slice(-1)));
         else if (e.code === 'Space' || e.code === 'Enter') slotPull();

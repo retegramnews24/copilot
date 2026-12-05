@@ -163,8 +163,6 @@ export async function rouletteMessage(ctx, a, b, { send, sendTo, all }, now = Da
       else {
         s.bets[id] = { ...mine, [key]: (mine[key] || 0) + amount };
         wallets[id] = w;
-        // in compagnia: alla prima fiche parte il conto alla rovescia
-        if (seated >= 2 && !s.endsAt) s.endsAt = now + COUNTDOWN;
         changed = true;
       }
     }
@@ -180,14 +178,22 @@ export async function rouletteMessage(ctx, a, b, { send, sendTo, all }, now = Da
     if (s.fase === 'puntate' && anyBets && ((act === 'lancia' && alone) || (s.endsAt && now >= s.endsAt))) {
       await spin(ctx, s, now, wallets);
       changed = true;
-    } else if (s.fase === 'puntate' && seated >= 2 && anyBets && !s.endsAt) {
-      s.endsAt = now + COUNTDOWN;
+    }
+  }
+  // Conto alla rovescia: in due o più con fiches sul tavolo parte (anche se il secondo si siede dopo la prima
+  // fiche); senza fiches si spegne, così un tempo già scaduto non fa girare subito la prossima fiche.
+  if (s.fase === 'puntate') {
+    const anyBets = Object.values(s.bets).some(x => betTotal(x) > 0);
+    const want = !anyBets ? null : s.endsAt || (s.seats.filter(Boolean).length >= 2 ? now + COUNTDOWN : null);
+    if (want !== s.endsAt) {
+      s.endsAt = want;
       changed = true;
     }
   }
   if (changed) await ctx.storage.put(ROULETTE_KEY, s);
-  for (const [pid, w] of Object.entries(wallets)) if (w) sendTo(pid, walletMessage(w));
+  // prima lo stato del giro, poi i portafogli: il telefono sa già che la pallina gira e tiene nascosta la vincita
   const msg = { type: 'roulette', ...publicRoulette(s, now) };
   if (changed) all(msg);
   else send(msg);
+  for (const [pid, w] of Object.entries(wallets)) if (w) sendTo(pid, walletMessage(w));
 }

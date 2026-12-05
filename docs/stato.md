@@ -56,12 +56,14 @@ Poi (stesso giorno, richiesta del proprietario): **minigiochi** col simbolo bonu
 tappe, vasi della tomba, ruota del timone; circa 1 giro su 170, in media 21 volte la puntata) e **cabinati più
 curati** (decorazioni a tema in cima, cornici, casse, fianchi disegnati come i cabinati). Provati nell'anteprima.
 
-**Roulette nella sala giochi (5 dicembre 2026, commit su staging, da caricare; `docs/roulette.md`).** Tavolo come le
+**Roulette nella sala giochi (5 dicembre 2026, su staging; `docs/roulette.md`).** Tavolo come le
 foto del proprietario rifatto in Blender (`blender/roulette.blend`: forma a goccia, ruota vera coi numeri, tabellone
 francese sul panno verde, fiches, poltrone a uovo girevoli imbottite, tappeto), fisica vera della pallina
 (`public/roulette-fisica.js`, anche come animazione in Blender), server con posti, fiches in gettoni, da soli «lancia»
-e in compagnia 20 secondi, vincite nel vassoio. Provato nell'anteprima con lo stato finto. **Da provare** su staging
-col server vero, anche in due.
+e in compagnia 20 secondi, vincite nel vassoio. Caricato su staging. Poi provato da Claude (simulazioni del server e
+della fisica, anteprima da soli e in due): corretti il conto alla rovescia che non partiva se il secondo si sedeva
+dopo la prima fiche, e la vincita («Prendi» e numeri usciti) che si vedeva prima che la pallina si fermasse; queste
+correzioni non sono ancora in un commit. **Da provare** su staging in due su due telefoni.
 
 **Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
 Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi

@@ -184,4 +184,16 @@ assert.equal(st.seats[4], null);
 bruno.a.closed = false;
 const after = (await wallet(bruno))?.gettoni;
 assert.equal(after, before + 10);
+// Anna punta da sola, poi Bruno si siede: il conto alla rovescia parte lo stesso
+clock += 1000;
+await msg(anna, { action: 'punta', key: 'nero', amount: 1 }, clock);
+assert.equal((await readRoulette(ctx)).endsAt, null);
+await msg(bruno, { action: 'siedi', seat: 4 }, clock + 1);
+assert.equal((await readRoulette(ctx)).endsAt, clock + 1 + COUNTDOWN);
+// tolte tutte le fiches il tempo si spegne: la fiche dopo non fa girare subito
+await msg(anna, { action: 'togli' }, clock + 2);
+assert.equal((await readRoulette(ctx)).endsAt, null);
+await msg(anna, { action: 'punta', key: 'nero', amount: 1 }, clock + COUNTDOWN + 5);
+await msg(bruno, { action: 'tempo' }, clock + COUNTDOWN + 6);
+assert.equal((await readRoulette(ctx)).fase, 'puntate');
 console.log('roulette: ok');
