@@ -34,8 +34,11 @@ Aggiornato il 5 dicembre 2026.
 
 **Da portare su `main`:** film del cinema, lettore del film nella Lobby, primo disegno della Lobby e radio (qui
 sotto), dopo la prova su staging e l'ok.
-Prove col DevTools di Telegram (`docs/prove-con-devtools.md`, risultati in fondo): fatte 1, 2 e 4 sul computer; la 3
-aspetta due persone; restano 5, 6, 7 e poi il telefono. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa
+Prove col DevTools di Telegram (`docs/prove-con-devtools.md`, risultati in fondo): fatte 1, 2, 4 e 5 sul computer
+(5: nessuna perdita di memoria evidente); della 3 provati in due flipper, slot e balilla: a posto (dalla sua Console corretti, non ancora in un
+commit: la radio che riprovava all'infinito una stazione spenta, `docs/radio.md`, e gli avvisi del suono delle
+monete); restano 6
+(script pronto: `prove-devtools/registra-giochi.js`), 7 e poi il telefono. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa
 1,7 s (rifà la preparazione delle luci), da guardare.
 
 **Film della Lobby col lettore della pagina del cinema (5 dicembre; su staging i passi `0efa790` e `79000ba`, il

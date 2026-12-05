@@ -54,6 +54,9 @@ export function vendingSounds(ctx) {
       [5.4, 0.45],
       [8.93, 0.25]
     ].forEach(([r, v], i) => {
+      // parziali oltre il limite della scheda audio (metà della frequenza di campionamento): non si sentono e il
+      // browser avvisa nella Console a ogni moneta
+      if (f * r >= ac.sampleRate * 0.45) return;
       const o = ac.createOscillator(),
         g = ac.createGain(),
         d = dur / (1 + i * 0.6);

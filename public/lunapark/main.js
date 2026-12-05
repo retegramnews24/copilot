@@ -13,12 +13,12 @@ import { makeAutoscontri } from './autoscontri.js?v=d35e709e17';
 import { makeMontagne } from './montagne.js?v=b460cb7752';
 import { makeScenery } from './scenery.js?v=f2a91b510c';
 import { makeBancarelle } from './bancarelle.js?v=235366209c';
-import { vendingSounds } from '../personaggio/suoni-monete.js?v=24a44645d8';
+import { vendingSounds } from '../personaggio/suoni-monete.js?v=ddca6fa92c';
 import { makePugno } from './pugno.js?v=712573961b';
 import { makeAnelli } from './anelli.js?v=558a052041';
 import { makePesca } from './pesca.js?v=2ecd2e30e4';
 import { makeTiro } from './tiro.js?v=747753cbe9';
-import { makeChioschi } from './chioschi.js?v=f057c89b4d';
+import { makeChioschi } from './chioschi.js?v=22baad6a38';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';

@@ -34,3 +34,10 @@ in Console. Dal 5 dicembre 2026 il dispositivo se lo ricorda per 30 giorni (`bin
 localStorage, al massimo 50 stazioni), solo quando poi il lettore semplice suona davvero: un errore di rete passeggero
 non conta. Provato nell'anteprima: Rai Radio 1 segnata, e dopo il ricaricamento suona subito col lettore semplice,
 senza errore.
+
+## Stazione spenta
+
+Quando la radio si ferma (pausa, «Radio non raggiungibile» dopo 12 secondi senza suono, uscita dalla Lobby) il lettore
+perde anche l'indirizzo della stazione (`stop` in `radio.js`), e ogni ripartenza passa da `startStream`. Fino al 5
+dicembre 2026 lo si metteva solo in pausa: con una stazione spenta il browser continuava a riprovare da solo, centinaia
+di richieste in pochi minuti (viste nella Console di Telegram Desktop con `dreamsiteradiocp.com`).

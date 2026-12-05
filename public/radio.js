@@ -741,7 +741,10 @@
     pending = false;
     attempt++;
     clearTimeout(watchdog);
-    audio.pause();
+    // non solo in pausa: con l'indirizzo ancora nel lettore il browser continua a riscaricare la stazione, e se è
+    // spenta ci riprova all'infinito (centinaia di richieste viste nella Console, 5 dicembre 2026). Si riparte sempre
+    // da startStream, che rimette l'indirizzo.
+    silence(audio);
     if (hls) silence(fx);
     playbackMessage = message;
     update();
