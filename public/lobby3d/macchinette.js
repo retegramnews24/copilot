@@ -7,8 +7,8 @@ import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
-import { createRoulette } from './roulette.js?v=be6b148c92';
-import { createAirHockey } from './airhockey.js?v=dec7170c94';
+import { createRoulette } from './roulette.js?v=28a71c04a1';
+import { createAirHockey } from './airhockey.js?v=7e809b7477';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -326,6 +326,13 @@ export function buildMachines(kit) {
       send: msg => app.rouletteSend?.(msg),
       notice,
       sound: () => vendSound('tasto'),
+      // i suoni della pallina: seduti al tavolo o a meno di 8 m
+      audio: () =>
+        soundAllowed() &&
+        kit.audioContext?.state === 'running' &&
+        ((kit.vendMode && isRoulette(kit.atMachine)) || Math.hypot(kit.pos.x - RT.x, kit.pos.z - RT.z) < 8)
+          ? kit.audioContext
+          : null,
       el,
       dock,
       touch,
@@ -589,6 +596,11 @@ export function buildMachines(kit) {
         ? trayOf(trayKey(kit.atMachine))
         : null;
     takeButton.hidden = !(t && (t.gettoni || t.btn));
+    // alla roulette sopra la riga «Compra fiches» (roulette.js: fiches a 60, scritta a 104, compra a 136 px dal basso),
+    // altrove al suo posto di sempre
+    if (!touch)
+      takeButton.style.bottom =
+        'calc(var(--ui-safe-bottom,0px) + ' + (isRoulette(kit.atMachine) ? 184 : 112) + 'px)';
     if (!takeButton.hidden)
       takeButton.textContent =
         'Prendi · ' +

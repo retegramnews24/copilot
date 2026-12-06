@@ -39,8 +39,10 @@ export function seeded(seed) {
 const wrap = a => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-// Simula un giro dal seme. Restituisce {frames: [{t, r, th, z, rot}], casella, durata, fasi} a 60 fotogrammi al
-// secondo: r, th, z della pallina (raggio, angolo, altezza del centro) e rot l'angolo del piatto.
+// Simula un giro dal seme. Restituisce {frames: [{t, r, th, z, rot}], casella, durata, fasi, suoni} a 60 fotogrammi al
+// secondo: r, th, z della pallina (raggio, angolo, altezza del centro) e rot l'angolo del piatto. suoni: i momenti in
+// cui la pallina colpisce qualcosa [{t, e, p}] (e: scende dalla pista, rombo, tocca, casella, paletta, ferma; p da 0 a 1),
+// per lobby3d/roulette-suoni.js: segnati soltanto, il giro è lo stesso.
 export function simula(seed) {
   const rnd = seeded(seed);
   const s = {
@@ -58,6 +60,8 @@ export function simula(seed) {
   };
   const frames = [];
   const fasi = {};
+  const suoni = [];
+  const suono = (e, p) => suoni.push({ t, e, p: Math.max(0.05, Math.min(1, p)) });
   let t = 0,
     next = 0,
     fine = null;
@@ -88,8 +92,9 @@ export function simula(seed) {
       s.vz -= G * DT;
       s.hop += s.vz * DT;
       if (s.hop <= 0) {
+        if (s.vz < -0.2) suono('tocca', -s.vz / 1.6);
         s.hop = 0;
-        s.vz = s.vz < -0.15 ? -s.vz * 0.3 : 0;
+        s.vz = s.vz < -0.15 ? -s.vz * 0.42 : 0; // ricade e rimbalza ancora un po'
       }
     }
     if (s.fase === 'pista') {
@@ -99,6 +104,7 @@ export function simula(seed) {
       if (Math.abs(s.w) < 5.2) {
         s.fase = 'grembo';
         fasi.grembo = t;
+        suono('scende', 0.6);
         s.L = s.w * s.r * s.r;
         s.vr = -0.02;
       }
@@ -111,7 +117,7 @@ export function simula(seed) {
       s.r += s.vr * DT;
       if (onRotor) {
         // l'anello del piatto trascina la pallina verso la sua velocità
-        s.w += (s.wr - s.w) * Math.min(1, 1.4 * DT);
+        s.w += (s.wr - s.w) * Math.min(1, 0.45 * DT); // poco: arriva alle caselle ancora veloce e rimbalza
         s.L = s.w * s.r * s.r;
       } else {
         s.L -= s.L * 0.32 * DT; // attrito: perde momento angolare
@@ -129,6 +135,7 @@ export function simula(seed) {
               s.vr += -0.05 + rnd() * 0.3;
               salta(0.25 + rnd() * 0.35);
               fasi.rombi = (fasi.rombi || 0) + 1;
+              suono('rombo', (Math.abs(s.w) * s.r) / 2.5);
             }
           }
       }
@@ -140,6 +147,9 @@ export function simula(seed) {
       if (s.r < GEO.anello.r1) {
         s.fase = 'caselle';
         fasi.caselle = t;
+        suono('casella', 0.7);
+        // cade dal bordo dell'anello sulle palette: rimbalza subito
+        salta(0.3 + rnd() * 0.35);
         lastFret = Math.round(wrap(s.th - s.rot) / STEP) % 37;
       }
       if (s.r > GEO.grembo.r0) {
@@ -156,7 +166,7 @@ export function simula(seed) {
         s.vr = -s.vr * 0.3;
       }
       let rel = s.w - s.wr;
-      if (s.hop === 0) rel -= rel * Math.min(1, 2.2 * DT); // il fondo la trascina col piatto
+      if (s.hop === 0) rel -= rel * Math.min(1, 0.75 * DT); // il fondo la trascina col piatto (poco: rotola a lungo)
       s.w = s.wr + rel;
       s.th += s.w * DT;
       let phi = wrap(s.th - s.rot);
@@ -168,17 +178,28 @@ export function simula(seed) {
         else {
           const dir = (pocket - lastFret + 37) % 37 === 1 ? 1 : -1;
           const v = Math.abs(rel) * s.r;
-          s.th = s.rot + (lastFret + dir * 0.5) * STEP - dir * 0.03 * STEP;
-          phi = wrap(s.th - s.rot);
-          rel = -rel * (0.3 + rnd() * 0.25);
-          s.w = s.wr + rel;
-          if (v > 0.1) salta(Math.min(0.55, v * (0.35 + rnd() * 0.4)));
+          if (v > 0.25 && rnd() < Math.min(0.85, 0.3 + v / 1.1)) {
+            // veloce: prende la paletta di striscio, vola in alto e passa oltre (perde un po' di velocità)
+            lastFret = pocket;
+            rel *= 0.68 + rnd() * 0.18;
+            s.w = s.wr + rel;
+            salta(0.35 + rnd() * 0.5 * Math.min(1, v));
+          } else {
+            // ci sbatte contro e torna indietro, restando nella sua casella appena prima della paletta
+            s.th = s.rot + (lastFret + dir * 0.5) * STEP - dir * 0.03 * STEP;
+            phi = wrap(s.th - s.rot);
+            rel = -rel * (0.42 + rnd() * 0.25);
+            s.w = s.wr + rel;
+            if (v > 0.08) salta(Math.min(0.5, v * (0.4 + rnd() * 0.4)));
+          }
           fasi.palette = (fasi.palette || 0) + 1;
+          suono('paletta', v / 1.2);
         }
       }
       if (s.ferma == null && s.hop === 0 && Math.abs(rel) < 0.12 && Math.abs(s.r - GEO.casella.r) < 0.004) {
         s.ferma = lastFret;
         fasi.ferma = t;
+        suono('ferma', 0.5);
         fine = t + 2.5;
       }
       if (s.ferma != null) {
@@ -196,7 +217,7 @@ export function simula(seed) {
     }
     if (fine && t >= fine) break;
   }
-  return { frames, casella: s.ferma ?? Math.round(wrap(s.th - s.rot) / STEP) % 37, durata: t, fasi };
+  return { frames, casella: s.ferma ?? Math.round(wrap(s.th - s.rot) / STEP) % 37, durata: t, fasi, suoni };
 }
 
 // Lo stesso giro, finito sulla casella k (indice di WHEEL): il piatto parte girato di un numero intero di caselle.

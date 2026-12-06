@@ -32,6 +32,7 @@ export function createAirHockey(
   board.height = 96;
   const boardTex = new THREE.CanvasTexture(board);
   boardTex.colorSpace = THREE.SRGBColorSpace;
+  boardTex.flipY = false; // come le immagini dei modelli glTF: altrimenti scritte e numeri vengono sottosopra
   for (const n of ['schermo_a', 'schermo_b']) {
     const o = part(n);
     if (o) o.material = new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false });

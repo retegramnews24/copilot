@@ -80,6 +80,9 @@ cabinati sul muro della porta e sul muro davanti (`cabinets.js`, `PLACES`), flip
 balilla, spostato dal proprietario a x -12,72, z 3,67 e girato di 90 gradi: `BALILLA_AT` in `balilla.js`), targhette
 BINOTTOLAND e AIR HOCKEY come al balilla, fisica vera, partita sul server, in due o da soli contro il computer, a 7, gratis.
 Provato con le prove e nell'anteprima; non ancora in un commit. **Da provare** su staging in due su due telefoni.
+**Roulette, rimbalzi e suoni (6 dicembre 2026):** la pallina rimbalza a lungo nelle caselle (1,3-2 s, salta le palette),
+suoni della pallina presi dalla fisica (rotolio, rombi, palette, caselle); tasto «Prendi» che non si accavalla. Anche
+il segnapunti dell'air hockey non più capovolto. Non ancora in un commit.
 
 **Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
 Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi

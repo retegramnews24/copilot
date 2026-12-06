@@ -158,8 +158,20 @@ il fondo verso -Y (nel GLB: la ruota verso -Z); tutto all'origine; misure vere: 
   la testa del personaggio seduto (si guardava dal petto); ora 1,29 m, come in piedi (1,45) meno i 16 cm di cui scende
   il corpo da seduti.
 
+## Rimbalzi e suoni della pallina (6 dicembre 2026, richiesta del proprietario)
+
+- **Più rimbalzi nelle caselle** (prima andava quasi subito nella casella: 0,75 s e una casella attraversata): cade
+  dall'anello sulle palette e rimbalza; sulle palette, se è veloce, spesso la prende di striscio, vola e passa oltre
+  (perde poco), se no ci sbatte e torna indietro; ricadendo rimbalza ancora (0,42); l'anello e il fondo delle caselle la
+  trascinano meno. Su 400 giri: nelle caselle da 1,3 a 2 secondi, 6-9 palette, 2-4 ricadute, in media 9 caselle
+  attraversate; si ferma al massimo dopo 10,6 secondi (il giro dura 13); tutte le 37 caselle escono.
+- **Suoni** (`lobby3d/roulette-suoni.js`, fatti con l'audio del browser, seduti o a meno di 8 m): la fisica segna i
+  momenti in cui la pallina colpisce qualcosa (`suoni` di `simula`: scende dalla pista, rombo, ricaduta, caselle,
+  paletta, ferma) e ogni telefono li suona al momento giusto, uguali per tutti; in più il rotolio continuo che segue la
+  velocità (chiaro sulla pista, più sordo sul piatto, col battito dei giri), il lancio e il clic della fiche sul panno.
+  Chi arriva a giro iniziato non sente i colpi già passati.
+- Alla roulette il tasto «Prendi» (vincite vecchie nel vassoio) sta sopra la riga «Compra fiches» e non si accavalla.
 ## Da fare
 
 - Provare su staging col server vero, in due su due telefoni (collegamenti veri, orologi diversi).
-- Suoni della pallina (rotola, salta sui rombi, tocca le palette) da fare.
 - Modello pesante (3,9 MB, 105.000 triangoli): alleggerire le fiches nelle fessure se il telefono fatica.

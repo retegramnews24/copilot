@@ -16,7 +16,8 @@ import {
   betTotal
 } from '../roulette-rules.js?v=bd9cfddcfc';
 import { betAt, betSpot } from '../roulette-tavolo.js?v=48e9f7602b';
-import { giro } from '../roulette-fisica.js?v=4ea8e3cb8a';
+import { giro } from '../roulette-fisica.js?v=4c043b6c21';
+import { createRouletteSounds } from './roulette-suoni.js?v=6a75b0e0c4';
 
 const HEAD = { x: 0, y: 0.86 }; // centro della ruota sul tavolo (coordinate di Blender: y verso la ruota)
 const FELT_Z = 0.76;
@@ -30,6 +31,7 @@ export function createRoulette(
     send = () => {},
     notice = () => {},
     sound = () => {},
+    audio = () => null, // l'AudioContext se si può suonare (suoni accesi, vicino al tavolo)
     el,
     dock,
     touch,
@@ -39,6 +41,7 @@ export function createRoulette(
   } = {}
 ) {
   const root = gltf.scene;
+  const suoni = createRouletteSounds(audio);
   const part = n => root.getObjectByName(n);
   const rotore = part('rotore'),
     pallina = part('pallina'),
@@ -284,8 +287,11 @@ export function createRoulette(
     });
     if (st.fase === 'gira' && st.round !== lastRound) {
       lastRound = st.round;
-      spinCache = { round: st.round, g: giro(st.seed, WHEEL.indexOf(st.result)), done: false, told: false };
-      sound('gira');
+      spinCache = { round: st.round, g: giro(st.seed, WHEEL.indexOf(st.result)), done: false, told: false, ev: 0 };
+      // chi arriva a giro iniziato non sente i colpi già passati
+      const late = (now() - st.spinAt) / 1000;
+      while (spinCache.ev < spinCache.g.suoni.length && spinCache.g.suoni[spinCache.ev].t < late) spinCache.ev++;
+      if (late < 0.5) suoni.event('lancio');
     }
     drawChips();
     buttons();
@@ -314,6 +320,18 @@ export function createRoulette(
       rotore.rotation.y = f.rot;
       placeBall(f.r, f.th, f.z);
       idleRot = f.rot;
+      // suoni della pallina: i colpi del giro al loro momento, e il rotolio con la velocità di adesso
+      const ev = spinCache.g.suoni;
+      while (spinCache.ev < ev.length && ev[spinCache.ev].t <= t) {
+        const e = ev[spinCache.ev++];
+        if (t - e.t < 0.25) suoni.event(e.e, e.p);
+      }
+      const p = fr[Math.max(0, k - 1)],
+        track = f.r > 0.26;
+      // sulla pista conta la velocità vera, sul piatto quella rispetto al piatto (lì rotola contro le caselle)
+      const da = track ? f.th - p.th : f.th - f.rot - (p.th - p.rot);
+      const onSurface = Math.abs(f.z - p.z) < 0.002;
+      suoni.rolling(k > 0 && onSurface && !spinCache.done ? Math.abs(da) * f.r * 60 : 0, track);
       const stopped = k >= fr.length - 1 || t > spinCache.g.durata - 2.4;
       if (stopped && !spinCache.done) {
         spinCache.done = true;
@@ -321,10 +339,10 @@ export function createRoulette(
         const n = st.result;
         const col = colorOf(n);
         notice('Esce il ' + n + (n ? ' ' + col : ''), 'info');
-        sound('stop');
         refresh(); // ora si può far vedere la vincita nel vassoio
       }
     } else {
+      suoni.stopRolling();
       // tra un giro e l'altro il piatto gira piano e la pallina resta nella casella dell'ultimo numero
       idleRot += 0.5 * dt;
       rotore.rotation.y = idleRot;
@@ -369,7 +387,7 @@ export function createRoulette(
   }
   function bet(key) {
     send({ type: 'roulette', action: 'punta', key, amount: chip });
-    sound('fiche');
+    suoni.event('fiche');
   }
   // ---------- vista libera da seduti: trascinando (dito o mouse) o con le frecce si gira tutto intorno ----------
   let yawOff = 0,
