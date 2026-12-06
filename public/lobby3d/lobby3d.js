@@ -2,7 +2,7 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=103ed6a882';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=9934005b99';
 import {buildBalilla} from './balilla.js?v=1405409bbd';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
@@ -61,10 +61,10 @@ import { buildWallet } from './portafoglio.js?v=acec440bde';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=6391020bf6';
-import { buildArcade } from './sala-giochi.js?v=4fa02fe23b';
+import { buildArcade } from './sala-giochi.js?v=0bd5774cc0';
 import { buildPeers } from './persone.js?v=fa08c2eaec';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=ad8c7f182c';
+import { buildCat } from './gatta-lobby.js?v=3085c8a8a8';
 import { buildSeats } from './sedute.js?v=cd3fc76468';
 import { buildMovement } from './movimento.js?v=c08ea18d5f';
 import { buildControls } from './comandi.js?v=31316fbff6';

@@ -180,10 +180,13 @@ export function buildFlipper(
     lever = gltf.scene.getObjectByName('leva');
     leverZ = lever.position.z;
     lever.geometry?.computeBoundingBox?.();
-    const box = new THREE.Box3().setFromObject(lever);
-    knobLocal = lever.worldToLocal(
-      new THREE.Vector3(box.getCenter(new THREE.Vector3()).x, box.getCenter(new THREE.Vector3()).y, box.max.z)
-    );
+    // il pomello: la punta della leva verso chi gioca (+z del tavolo), misurata nelle coordinate del tavolo. Prima si
+    // misurava in quelle della sala mentre la posizione del tavolo non era ancora applicata: la mano di chi tira la
+    // leva, vista dagli altri, andava a cercarla lontanissimo e il braccio si allungava per un attimo
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(lever).applyMatrix4(root.matrixWorld.clone().invert());
+    const mid = box.getCenter(new THREE.Vector3());
+    knobLocal = lever.worldToLocal(root.localToWorld(new THREE.Vector3(mid.x, mid.y, box.max.z)));
     spring.position.copy(lever.position);
     gltf.scene.add(spring);
     buttons = ['pulsante_sx', 'pulsante_dx'].map(n => gltf.scene.getObjectByName(n));
