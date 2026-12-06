@@ -1,5 +1,4 @@
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { FLIPPER_AT } from './flipper3d.js?v=eeae8b77ae';
 import * as THREE from 'three';
 import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=13238a35d1';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
@@ -7,7 +6,9 @@ import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
-import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=b05ed4aec1';
+import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
+import { createRoulette } from './roulette.js?v=28a71c04a1';
+import { createAirHockey } from './airhockey.js?v=7e809b7477';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -181,24 +182,21 @@ export function buildMachines(kit) {
     });
   });
   // Slot machine (docs/slot.md, slot.js, models/slot.glb): tre in fila contro la parete «ARCADE» della sala giochi
-  // (x -19), sotto la scritta, tra il quadro di Binottoland e il flipper Grand Prix, girate verso la sala (+x).
-  // Da sinistra guardandole: rossa (z 0,55), oro (z -0,3), nera (z -1,15). Profonde 55 cm (63 col vassoio), la leva
+  // (x -19), tra le slot moderne e l'angolo, girate verso la sala (+x). Da sinistra guardandole: rossa, oro, nera.
+  // Profonde 55 cm (63 col vassoio), la leva
   // sul fianco destro. Si punta 1 · 2 · 3 gettoni e si tira la leva: il giro lo fa il server (wallet-slot).
   // ingrandite del 25% rispetto al modello (scelta del proprietario): alte 2,24 m (2,48 con la candela), larghe 79 cm,
   // profonde 69 (79 col vassoio), a 1,06 m da centro a centro; il dietro tocca la parete
-  // dopo i flipper, verso la scritta: 10 cm dal Grand Prix alla nera e tra una slot e l'altra (come dal muro; la slot
-  // sporge 0,417 dal centro dalla parte della leva, verso i flipper). SLOT_STEP come SPACING in slot.js
+  // 10 cm tra una slot e l'altra (SLOT_STEP come SPACING in slot.js). Posto scelto dal proprietario in
+  // blender/sala-giochi.blend (6 dicembre 2026) e messo in ordine: il dietro a 3 cm dal muro, la oro in mezzo a z -3,71
   const SLOT_SCALE = 1.25,
     SLOT_STEP = (0.732 + 0.1 / 1.25) * SLOT_SCALE,
     SLOT_KEYS = ['rossa', 'oro', 'nera'];
-  const SLOTS = {
-    x: -18.9 + 0.275 * SLOT_SCALE,
-    z: FLIPPER_AT.z + 0.422 + 0.1 + 0.417 * SLOT_SCALE + SLOT_STEP
-  };
+  const SLOTS = { x: -18.63, z: -3.71 };
   const slotZ = name => SLOTS.z - (SLOT_KEYS.indexOf(name) - 1) * SLOT_STEP;
   const isSlot = m => typeof m === 'string' && m.startsWith('slot-');
   solid(
-    -18.95,
+    -19,
     SLOTS.x + 0.36 * SLOT_SCALE,
     slotZ('nera') - 0.44 * SLOT_SCALE,
     slotZ('rossa') + 0.34 * SLOT_SCALE
@@ -223,17 +221,15 @@ export function buildMachines(kit) {
       ? kit.audioContext
       : null;
   // Slot moderne (docs/slot.md, «Slot moderne»; slot-moderne.js, models/slot-moderne.glb): in fila dopo la rossa,
-  // verso il quadro di Binottoland, 10 cm tra una e l'altra (larghe 70 cm coi led), il dietro a 10 cm dal muro,
-  // girate verso la sala. Dalla rossa: Golden Pitstop, Mappa del Deserto, Forziere del Capitano. Misure vere (niente
-  // ingrandimento): alte da 2,32 a 2,37 m. Il piano dei comandi sporge fino a 53 cm davanti al dietro.
-  const MODERN = {
-    x: -18.9 + 0.3,
-    z: slotZ('rossa') + 0.34 * SLOT_SCALE + 0.1 + 0.35
-  };
+  // verso il quadro di Binottoland, 10 cm tra una e l'altra (larghe 70 cm coi led), girate verso la sala. Dalla rossa:
+  // Golden Pitstop, Mappa del Deserto, Forziere del Capitano. Misure vere (niente ingrandimento): alte da 2,32 a
+  // 2,37 m. Il piano dei comandi sporge fino a 53 cm davanti al dietro. Posto scelto dal proprietario in
+  // blender/sala-giochi.blend (6 dicembre 2026): il dietro a 3 cm dal muro, la Golden Pitstop a z -1,29.
+  const MODERN = { x: -18.67, z: -1.29 };
   const modernZ = name => MODERN.z + MODERN_MACHINES.indexOf(name) * MODERN_SPACING;
   const isModern = m => isSlot(m) && MODERN_MACHINES.includes(m.slice(5));
   let modernSlots = null;
-  solid(-18.95, MODERN.x + 0.53, modernZ(MODERN_MACHINES[0]) - 0.35, modernZ(MODERN_MACHINES[2]) + 0.35);
+  solid(-19, MODERN.x + 0.53, modernZ(MODERN_MACHINES[0]) - 0.35, modernZ(MODERN_MACHINES[2]) + 0.35);
   for (const k of MODERN_MACHINES)
     spots.push({
       x: MODERN.x + 0.53 + 0.3,
@@ -254,11 +250,19 @@ export function buildMachines(kit) {
   };
   // la visuale davanti a una slot moderna (movimento.js)
   function slotCam(m) {
+    if (isRoulette(m)) return roulette?.view(Number(m.slice(9))) || null;
+    if (isAirhockey(m)) return airhockey?.view(Number(m.slice(10))) || null;
     if (!isModern(m)) return null;
     return { x: MODERN.x, z: modernZ(m.slice(5)) };
   }
   // si animano da vicino (se ci sono le classiche, le aggiorna il loro update: stanno nello stesso elenco)
   function modernUpdate(dt, near) {
+    airhockey?.update(dt, kit.pos);
+    if (
+      roulette &&
+      ((kit.vendMode && isRoulette(kit.atMachine)) || Math.hypot(kit.pos.x - RT.x, kit.pos.z - RT.z) < 14)
+    )
+      roulette.update(dt);
     if (modernSlots && !kit.slots && near) modernSlots.update(dt);
     if (modernSlots && (modernJackpotT -= dt) < 0) {
       modernJackpotT = 1;
@@ -268,6 +272,131 @@ export function buildMachines(kit) {
   }
   let modernJackpotT = 0;
   // movimento.js le trova in SLOTS (così lobby3d.js, già al suo tetto di grandezza, non cambia)
+  // Roulette (docs/roulette.md, roulette.js, models/roulette.glb): nel posto vuoto tra il muretto del Binotto
+  // Simulator e le slot moderne, sotto il quadro. Posto e giro scelti dal proprietario in blender/sala-giochi.blend
+  // (5 dicembre 2026): la ruota verso il muro di fondo (z +6). Tavolo, poltrone e tappeto a misura vera. Ogni poltrona
+  // è un posto: «roulette-0» … «roulette-5».
+  const RT = { x: -16.72, z: 3.86, rot: Math.PI }; // 6 dicembre: arrotondato al centimetro
+  const isRoulette = m => typeof m === 'string' && m.startsWith('roulette');
+  const RT_SEATS = [
+    [-1.06, -0.6],
+    [-1.06, 0.12],
+    [1.06, -0.6],
+    [1.06, 0.12],
+    [-0.36, -1.48],
+    [0.36, -1.48]
+  ];
+  // dal tavolo di Blender (x, y) alla sala: il modello è girato di RT.rot attorno all'asse verticale (y del tavolo = -z)
+  const rtWorld = (x, y) => {
+    const c = Math.cos(RT.rot),
+      s = Math.sin(RT.rot);
+    return { x: RT.x + x * c - y * s, z: RT.z - x * s - y * c };
+  };
+  let roulette = null;
+  // il tavolo è solido: il rettangolo che contiene i suoi angoli (x ±0,69, y da -1,06 a 1,34)
+  const rtCorners = [
+    [-0.69, -1.06],
+    [0.69, -1.06],
+    [-0.69, 1.34],
+    [0.69, 1.34]
+  ].map(([x, y]) => rtWorld(x, y));
+  solid(
+    Math.min(...rtCorners.map(p => p.x)),
+    Math.max(...rtCorners.map(p => p.x)),
+    Math.min(...rtCorners.map(p => p.z)),
+    Math.max(...rtCorners.map(p => p.z))
+  );
+  RT_SEATS.forEach(([x, y], i) => {
+    const p = rtWorld(x, y);
+    spots.push({
+      x: p.x,
+      z: p.z,
+      hx: 0.2,
+      hz: 0.2,
+      pad: 0.55,
+      label: 'Roulette',
+      where: 'Sala giochi',
+      vend: true,
+      machine: 'roulette-' + i,
+      act: () => {}
+    });
+  });
+  new GLTFLoader().load(new URL('models/roulette.glb', import.meta.url).href, gltf => {
+    roulette = createRoulette(gltf, {
+      send: msg => app.rouletteSend?.(msg),
+      notice,
+      sound: () => vendSound('tasto'),
+      // i suoni della pallina: seduti al tavolo o a meno di 8 m
+      audio: () =>
+        soundAllowed() &&
+        kit.audioContext?.state === 'running' &&
+        ((kit.vendMode && isRoulette(kit.atMachine)) || Math.hypot(kit.pos.x - RT.x, kit.pos.z - RT.z) < 8)
+          ? kit.audioContext
+          : null,
+      el,
+      dock,
+      touch,
+      me: () => app.me?.(),
+      wallet: () => kit.wallet,
+      refresh: () => slotButtons()
+    });
+    roulette.root.position.set(RT.x, 0, RT.z);
+    roulette.root.rotation.y = RT.rot;
+    // il tappeto del modello no: c'è quello grande (tappeto-roulette.glb, TAPPETO)
+    roulette.root.getObjectByName('tappeto')?.removeFromParent();
+    scene.add(roulette.root);
+  });
+  // Tappeto della roulette (blender/tappeto_roulette_build.py): grande, dal muro di fondo e da quello laterale fino a
+  // dove il proprietario aveva provato il separé (poi tolto); nel modello l'origine è al centro
+  const TAPPETO = { x: -16.7, z: 3.58 }; // si sposta con la roulette (6 dicembre)
+  new GLTFLoader().load(new URL('models/tappeto-roulette.glb', import.meta.url).href, gltf => {
+    gltf.scene.position.set(TAPPETO.x, 0, TAPPETO.z);
+    gltf.scene.traverse(o => {
+      if (o.isMesh) o.receiveShadow = true;
+    });
+    scene.add(gltf.scene);
+  });
+  window.addEventListener('binottoland-roulette', e => roulette?.state(e.detail));
+  // Air hockey (docs/air-hockey.md, airhockey.js, models/airhockey.glb): al centro della sala giochi, dove stava il
+  // calcio balilla, lungo x. Due posti alle teste: «airhockey-0» rosso (x -), «airhockey-1» blu (x +).
+  const AH = { x: -13, z: 0 };
+  const isAirhockey = m => typeof m === 'string' && m.startsWith('airhockey');
+  let airhockey = null;
+  solid(AH.x - 1.08, AH.x + 1.08, AH.z - 0.63, AH.z + 0.63);
+  ['Rosso', 'Blu'].forEach((name, i) =>
+    spots.push({
+      x: AH.x + (i ? 1 : -1) * 1.35,
+      z: AH.z,
+      hx: 0.15,
+      hz: 0.45,
+      pad: 0.55,
+      label: 'Air hockey · ' + name,
+      where: 'Sala giochi',
+      vend: true,
+      machine: 'airhockey-' + i,
+      act: () => {}
+    })
+  );
+  new GLTFLoader().load(new URL('models/airhockey.glb', import.meta.url).href, gltf => {
+    airhockey = createAirHockey(gltf, {
+      send: msg => app.rouletteSend?.(msg), // manda qualsiasi messaggio della Lobby
+      notice,
+      audio: () =>
+        soundAllowed() &&
+        kit.audioContext?.state === 'running' &&
+        ((kit.vendMode && isAirhockey(kit.atMachine)) || Math.hypot(kit.pos.x - AH.x, kit.pos.z - AH.z) < 9)
+          ? kit.audioContext
+          : null,
+      el,
+      dock,
+      touch,
+      camera,
+      exit: () => exitVend()
+    });
+    airhockey.root.position.set(AH.x, 0, AH.z);
+    scene.add(airhockey.root);
+  });
+  window.addEventListener('binottoland-airhockey', e => airhockey?.state(e.detail));
   SLOTS.cam = slotCam;
   SLOTS.modernUpdate = modernUpdate;
   new GLTFLoader().load(new URL('models/slot-moderne.glb', import.meta.url).href, gltf => {
@@ -365,15 +494,19 @@ export function buildMachines(kit) {
     joinModern();
   });
   const machineOf = m =>
-    isSlot(m)
-      ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
-      : m === 'pop'
-        ? kit.pop
-        : m === 'dog'
-          ? kit.dog
-          : m === 'coin'
-            ? kit.coinBox
-            : kit.vend;
+    isAirhockey(m)
+      ? airhockey?.seat(Number(m.slice(10)) || 0) || null
+      : isRoulette(m)
+        ? roulette?.seat(Number(m.slice(9)) || 0) || null
+        : isSlot(m)
+          ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
+          : m === 'pop'
+            ? kit.pop
+            : m === 'dog'
+              ? kit.dog
+              : m === 'coin'
+                ? kit.coinBox
+                : kit.vend;
   const vendExit = document.createElement('button'),
     eatButton = document.createElement('button'),
     drinkButton = document.createElement('button');
@@ -409,6 +542,7 @@ export function buildMachines(kit) {
   (touch ? dock : el).append(slotBar);
   // i: il tasto (1-4); la puntata è quella della macchina (le moderne: 1, 2, 5 o 10)
   function slotBet(i) {
+    if (isRoulette(kit.atMachine)) return roulette?.key('Digit' + i);
     const m = isSlot(kit.atMachine) && machineOf(kit.atMachine);
     const n = (m?.bets || [1, 2, 3])[i - 1];
     if (m && n) {
@@ -417,7 +551,14 @@ export function buildMachines(kit) {
       slotButtons();
     }
   }
-  function slotPull() {
+  function slotPull(what) {
+    if (isRoulette(kit.atMachine)) {
+      // «prendi» (tasto P): non mentre la pallina gira, la vincita è già nel vassoio ma non si deve vedere
+      if (/^Arrow/.test(what || '')) return roulette?.key(what); // frecce: la vista libera
+      if (what !== 'prendi') return roulette?.key(what === 'togli' ? 'KeyT' : 'Space');
+      if (!roulette?.hiding()) takeTray('roulette');
+      return slotButtons();
+    }
     const m = isSlot(kit.atMachine) && machineOf(kit.atMachine);
     // minigioco delle slot moderne: GIRA (Spazio) fa il passo (tira, apri, gira il timone)
     if (m?.bonusActive?.()) {
@@ -438,16 +579,28 @@ export function buildMachines(kit) {
   takeButton.style.cssText = touch
     ? 'order:2'
     : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 112px);left:50%;transform:translateX(-50%);white-space:nowrap';
+  // il vassoio della macchina: la roulette ne ha uno per tutti i posti
+  const trayKey = m => (isRoulette(m) ? 'roulette' : m);
   takeButton.onclick = () => {
-    takeTray(kit.atMachine);
+    takeTray(trayKey(kit.atMachine));
     slotButtons();
   };
   (touch ? dock : el).append(takeButton);
   kit.slotUi = true;
   function slotButtons() {
     const t =
-      kit.vendMode && (kit.atMachine === 'coin' || isSlot(kit.atMachine)) ? trayOf(kit.atMachine) : null;
+      kit.vendMode &&
+      (kit.atMachine === 'coin' ||
+        isSlot(kit.atMachine) ||
+        (isRoulette(kit.atMachine) && !roulette?.hiding()))
+        ? trayOf(trayKey(kit.atMachine))
+        : null;
     takeButton.hidden = !(t && (t.gettoni || t.btn));
+    // alla roulette sopra la riga «Compra fiches» (roulette.js: fiches a 60, scritta a 104, compra a 136 px dal basso),
+    // altrove al suo posto di sempre
+    if (!touch)
+      takeButton.style.bottom =
+        'calc(var(--ui-safe-bottom,0px) + ' + (isRoulette(kit.atMachine) ? 184 : 112) + 'px)';
     if (!takeButton.hidden)
       takeButton.textContent =
         'Prendi · ' +
@@ -490,6 +643,7 @@ export function buildMachines(kit) {
     if (!machine || machineBusy(m) || (m !== 'pop' && m !== 'coin' && !isSlot(m) && kit.held)) return;
     if (document.pointerLockElement) document.exitPointerLock?.();
     kit.atMachine = m;
+    if (isRoulette(m) || isAirhockey(m)) machine.enter();
     kit.useK = '';
     myPlay = null;
     // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
@@ -506,6 +660,8 @@ export function buildMachines(kit) {
   }
   function exitVend() {
     if (!kit.vendMode) return;
+    if (isRoulette(kit.atMachine)) roulette?.leave();
+    if (isAirhockey(kit.atMachine)) airhockey?.leave();
     // andando via mentre prepara (o col prodotto pronto) l'ordine resta: la macchinetta finisce e lo tiene lì
     const machine = machineOf(kit.atMachine);
     // (i gettoni no: sono già nel saldo, la macchinetta finisce di farli cadere e poi svuota la vaschetta)
@@ -572,6 +728,12 @@ export function buildMachines(kit) {
         }
         return;
       }
+      if (isAirhockey(kit.atMachine)) return; // il piattello lo muove airhockey.js (segue il dito)
+      if (isRoulette(kit.atMachine)) {
+        roulette?.tap(hit);
+        slotButtons();
+        return;
+      } // un tocco sul panno: la fiche sulla puntata
       if (kit.atMachine === 'coin') {
         if (kit.coinBox.hit(hit.object)?.type === 'tray') takeTray('coin');
         slotButtons();
@@ -720,6 +882,8 @@ export function buildMachines(kit) {
         }
       : {}),
     ...(myOrders.size ? { orders: [...myOrders].map(([m, o]) => ({ m, k: o.k, n: o.n })) } : {}),
+    // seduti alla roulette: gli altri ti vedono sulla poltrona (sostituisce la posa in giro: roulette.js, seatPose)
+    ...((isRoulette(kit.atMachine) && kit.vendMode && roulette?.seatPose()) || {}),
     ...(kit.atMachine
       ? {
           use: {

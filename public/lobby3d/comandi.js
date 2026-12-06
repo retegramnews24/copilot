@@ -34,6 +34,8 @@ export function buildControls(kit) {
     toggleCarry,
     touch
   } = kit;
+  // alla roulette (roulette.js): 1-4 la fiche, Spazio lancia, T toglie, P prende le vincite
+  const roulette = () => typeof kit.atMachine === 'string' && kit.atMachine.startsWith('roulette');
   const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
   const lookJoy = { id: null, x: 0, y: 0, cx: 0, cy: 0 }; // telefono: joystick a destra per girare la visuale
   const drags = new Map();
@@ -52,13 +54,19 @@ export function buildControls(kit) {
       else if (
         e.type === 'keydown' &&
         e.code === 'KeyP' &&
-        (kit.atMachine === 'coin' || isSlot(kit.atMachine))
+        (kit.atMachine === 'coin' || isSlot(kit.atMachine) || roulette())
       ) {
-        takeTray(kit.atMachine);
-        slotButtons();
-      } else if (e.type === 'keydown' && isSlot(kit.atMachine) && !e.repeat) {
+        if (roulette()) slotPull('prendi');
+        else {
+          takeTray(kit.atMachine);
+          slotButtons();
+        }
+      } else if (e.type === 'keydown' && roulette() && /^Arrow/.test(e.code)) slotPull(e.code);
+      // roulette: le frecce girano la vista (anche tenute premute)
+      else if (e.type === 'keydown' && (isSlot(kit.atMachine) || roulette()) && !e.repeat) {
         if (/^(Digit|Numpad)[1234]$/.test(e.code)) slotBet(Number(e.code.slice(-1)));
         else if (e.code === 'Space' || e.code === 'Enter') slotPull();
+        else if (e.code === 'KeyT' && roulette()) slotPull('togli');
       }
       e.preventDefault();
       return;

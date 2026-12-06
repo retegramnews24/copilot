@@ -2,7 +2,13 @@
 const start = Array.from({ length: 12 }, (_, i) =>
   i < 8
     ? { x: [9, 11.6, 14.4, 17][i >> 1], z: i % 2 ? 5.6 : -5.6 }
-    : { x: i < 10 ? -14.7 : -11.3, z: i % 2 ? 1.9 : -1.9 }
+    : // sala giochi, come public/lobby3d/sgabelli.js (posti scelti in blender/sala-giochi.blend, 6 dicembre 2026)
+      [
+        { x: -14.7, z: -1.9 },
+        { x: -8.7, z: 3.3 },
+        { x: -11.3, z: -1.9 },
+        { x: -8.7, z: 2.1 }
+      ][i - 8]
 );
 // App nascosta: lo sgabello resta tuo per STOOL_GRACE. Collegamento che non si fa sentire da STOOL_SILENT
 // (telefono spento, galleria): la prenotazione non vale più e lo sgabello torna libero per gli altri.

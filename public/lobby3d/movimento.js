@@ -403,6 +403,11 @@ export function buildMovement(kit) {
         const dc = Math.max(0.8, 0.3 / Math.tan(half));
         camera.position.set(COIN.x - dc, 1.42, COIN.z);
         camera.lookAt(COIN.x, 1.27, COIN.z);
+      } else if (SLOTS.cam?.(kit.atMachine)?.eye) {
+        // roulette: da dietro la poltrona, un po' in alto, verso il tabellone (roulette.js, view)
+        const v = SLOTS.cam(kit.atMachine);
+        camera.position.copy(v.eye);
+        camera.lookAt(v.look);
       } else if (SLOTS.cam?.(kit.atMachine)) {
         // slot moderna: schermo da 1,1 a 2,1 m, piano dei comandi a 1,05 m; si guarda da +x, un po' dall'alto
         const v = SLOTS.cam(kit.atMachine),
@@ -490,10 +495,12 @@ export function buildMovement(kit) {
         0.8
       );
       stick.hidden = true;
-      camera.position.set(pos.x, floor + 1.12, pos.z + 0.06);
+      // occhi del personaggio seduto: in piedi stanno a 1,45 m e da seduti il corpo scende di 16 cm (prima 1,12: si
+      // guardava dal petto)
+      camera.position.set(pos.x, floor + 1.29, pos.z + 0.06);
       camera.lookAt(
         pos.x - Math.sin(cam.yaw) * Math.cos(cam.pitch),
-        floor + 1.12 - Math.sin(cam.pitch),
+        floor + 1.29 - Math.sin(cam.pitch),
         camera.position.z - Math.cos(cam.yaw) * Math.cos(cam.pitch)
       );
     }

@@ -23,7 +23,9 @@ import {
 // arrivati: niente salti quando la rete arriva a scatti (docs/partite-dal-vivo.md)
 const VIEW_DELAY = 80;
 
-const TX = -13; // posizione del tavolo nella sala giochi
+// posizione del tavolo nella sala giochi: messo dal proprietario in blender/sala-giochi.blend (6 dicembre 2026), girato
+// di 90 gradi (il campo lungo z). Tutto il resto (telecamera, mani sulle manopole, tocchi) passa da toWorld.
+export const BALILLA_AT = { x: -12.72, z: 3.67, ry: Math.PI / 2 };
 const TOP = 0.733; // piano del campo
 
 // noCoin(): il server dice che mancano i gettoni (mostra INSERT COIN). La partita la paga uno solo, chi si siede al
@@ -31,8 +33,12 @@ const TOP = 0.733; // piano del campo
 export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   // ---------- il tavolo ----------
   const table = new THREE.Group();
-  table.position.set(TX, 0, 0);
+  table.position.set(BALILLA_AT.x, 0, BALILLA_AT.z);
+  table.rotation.y = BALILLA_AT.ry;
   scene.add(table);
+  table.updateMatrixWorld(true);
+  // da coordinate del tavolo a coordinate della sala
+  const toWorld = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(table.matrixWorld);
   const material = (color, metalness = 0) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness: metalness ? 0.3 : 0.56 });
   const frame = material('#111214'),
@@ -605,7 +611,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       [-L, W],
       [L, W]
     ]) {
-      p.set(TX + cx, TOP, cz).project(lastCamera);
+      p.copy(toWorld(cx, TOP, cz)).project(lastCamera);
       const sx = r.left + ((p.x + 1) / 2) * r.width,
         sy = r.top + ((1 - p.y) / 2) * r.height;
       ((x0 = Math.min(x0, sx)), (x1 = Math.max(x1, sx)), (y0 = Math.min(y0, sy)), (y1 = Math.max(y1, sy)));
@@ -744,8 +750,8 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     if (touchUI) localSettings.cameraPitch = tune.pitch;
     const d = Math.max(1.2, (L + 0.16) / Math.tan(hf / 2)) * (touchUI ? tune.zoom : 1);
     const focusZ = dir * 0.05;
-    camera.position.set(TX, TOP + d * Math.sin(pitch), focusZ + dir * d * Math.cos(pitch));
-    camera.lookAt(TX, TOP, focusZ);
+    camera.position.copy(toWorld(0, TOP + d * Math.sin(pitch), focusZ + dir * d * Math.cos(pitch)));
+    camera.lookAt(toWorld(0, TOP, focusZ));
   }
 
   function pose(slot, poseMode, pairIndex) {
@@ -756,25 +762,29 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
         )
         .filter(i => i >= 0);
     // mani sulle manopole (che sono più o meno fuori secondo la corsa dell'asta)
-    const handles = pair.map(
+    // (in coordinate del tavolo, poi nella sala)
+    const local = pair.map(
       i =>
         new THREE.Vector3(
-          TX + rows[i].x,
+          rows[i].x,
           TOP + ROD_H,
           (team ? -1 : 1) * (W + 0.015 + 0.155 + rows[i].travel) + sticks[i].position.z
         )
     );
-    const x = (handles[0].x + handles[1].x) / 2;
+    if (team) local.sort((a, b) => b.x - a.x);
+    else local.sort((a, b) => a.x - b.x);
+    const at = toWorld((local[0].x + local[1].x) / 2, 0, (team ? -1 : 1) * 0.98);
     return {
-      x,
-      z: (team ? -1 : 1) * 0.98,
-      yaw: team ? Math.PI : 0,
-      handles: team ? handles.sort((a, b) => b.x - a.x) : handles.sort((a, b) => a.x - b.x)
+      x: at.x,
+      z: at.z,
+      yaw: (team ? Math.PI : 0) + BALILLA_AT.ry,
+      handles: local.map(v => v.applyMatrix4(table.matrixWorld))
     };
   }
 
   return {
     pose,
+    center: toWorld(0, TOP, 0), // il centro del campo (la Lobby ci guarda quando si gioca)
     // dove è la pallina quando si gioca (la gatta Birzebugia la segue con lo sguardo), altrimenti null
     ballAt(v) {
       return ball.visible ? ball.getWorldPosition(v) : null;

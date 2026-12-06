@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova slot moderne</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): i disegni delle tre slot moderne
+     (docs/slot.md) senza la Lobby 3D, per guardarli in fretta mentre si ritoccano: i simboli dei rulli dei tre temi. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<style>
+body { margin: 0; background: #0a0a10; color: #ddd; font: 14px system-ui, sans-serif; }
+h2 { margin: 18px 12px 6px; font-size: 16px; }
+.fila { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px; }
+.fila canvas { width: 96px; height: 96px; border-radius: 8px; }
+</style>
+</head><body>
+<script type="module">
+const { tile, THEMES } = await import('./lobby3d/slot-moderne-disegni.js?x=' + Date.now());
+for (const theme of Object.keys(THEMES)) {
+  const h = document.createElement('h2');
+  h.textContent = theme;
+  const fila = document.createElement('div');
+  fila.className = 'fila';
+  for (let i = 0; i <= 10; i++) {
+    const c = document.createElement('canvas'),
+      t = tile(theme, i);
+    c.width = t.width;
+    c.height = t.height;
+    const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, c.height);
+    bg.addColorStop(0, THEMES[theme].bg[0]);
+    bg.addColorStop(1, THEMES[theme].bg[1]);
+    g.fillStyle = bg;
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(t, 0, 0);
+    fila.append(c);
+  }
+  document.body.append(h, fila);
+}
+window.pronto = true;
+</script>
+</body></html>

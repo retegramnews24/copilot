@@ -1,8 +1,8 @@
-import { createCat } from './gatto.js?v=f34f80fc6d';
+import { createCat } from './gatto.js?v=7c947475f7';
 import * as THREE from 'three';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { SCREEN_Y, CINEMA_END } from './costanti.js?v=ad27530f7e';
-import { GT_AT, FLIPPER_AT } from './flipper3d.js?v=eeae8b77ae';
+import { GT_AT, FLIPPER_AT } from './flipper3d.js?v=9934005b99';
 
 export function buildCat(kit) {
   const { app, pinball, salaGiochi, scene, spots, tableFootball } = kit;
@@ -28,13 +28,15 @@ export function buildCat(kit) {
     const sights = [];
     // giochi in uso (scelta del proprietario, analisi Fable G8): la gatta non ci sale e, se c'è già, scende
     const busy = [];
-    const flipperBusy = gt =>
-      busy.push(
-        gt
-          ? { x: GT_AT.x, z: GT_AT.z, hx: 0.85, hz: 0.55 }
-          : { x: FLIPPER_AT.x, z: FLIPPER_AT.z, hx: 0.8, hz: 0.45 }
-      );
-    const BALILLA_BOX = { x: -13, z: 0, hx: 0.85, hz: 0.6 };
+    // il flipper è lungo 1,7 m nel verso in cui guarda (ry): di lato o di fronte, il riquadro si gira con lui
+    const flipperBusy = gt => {
+      const at = gt ? GT_AT : FLIPPER_AT,
+        [long, wide] = gt ? [0.85, 0.55] : [0.8, 0.45],
+        side = Math.abs(Math.sin(at.ry)) > 0.5;
+      busy.push({ x: at.x, z: at.z, hx: side ? long : wide, hz: side ? wide : long });
+    };
+    const BALILLA_BOX = { x: -12.72, z: 3.67, hx: 0.6, hz: 0.85 }; // girato di 90 gradi (BALILLA_AT di balilla.js)
+    const AIRHOCKEY_BOX = { x: -13, z: 0, hx: 1.08, hz: 0.58 }; // AH di macchinette.js
     if (pinball.active) flipperBusy(salaGiochi.pinballKind === 'gt');
     if (tableFootball.seat) busy.push(BALILLA_BOX);
     for (const user of app.peers?.() || []) {
@@ -47,6 +49,8 @@ export function buildCat(kit) {
         flipperBusy(cp.station === 'flipper-gt');
       }
       if (cp.station === 'balilla') busy.push(BALILLA_BOX);
+      // air hockey: qualcuno gioca (posa «use» del posto, club-machines.js), la gatta non sale sul tavolo
+      if (/^airhockey-/.test(cp.use?.m || '')) busy.push(AIRHOCKEY_BOX);
       if (cp.station !== 'walk' && cp.station !== 'seat') continue;
       people.push({ id, x: c.root.position.x, z: c.root.position.z, seat: seatOf(cp) });
       if (id < guideId) guideId = id;

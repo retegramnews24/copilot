@@ -9,10 +9,12 @@ Aggiornato il 5 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.92** (5 dicembre, chiesto dal proprietario: l'albero intero di staging su `main`, tutti i
-  9 passi delle prove passati; `main` `34148e2`, staging `a2c707c`). App vera alla 1.0.92 (vista dal proprietario),
-  `branch-diff`: «Nessuna differenza». I controlli a mano di `docs/controlli-prima-del-rilascio.md`
-  non sono stati fatti tutti; le prove in due rimaste sono qui sotto («In corso»).
+- `main` e `staging`: **1.0.93** (5 dicembre, chiesto dal proprietario dopo la prova su staging: l'albero intero di
+  staging su `main`, tutti i 9 passi delle prove passati; `main` `888bffc`). `branch-diff`: «Nessuna differenza».
+  I controlli a mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude (il proprietario ha
+  detto «tutto ok»). Da guardare: `/api/health` col numero nuovo e l'app vera.
+- 1.0.93: tre slot moderne coi minigiochi (`docs/slot.md`), jackpot di tutte le slot da 50 BTN, 100 BTN iniziali
+  (`docs/gettoni.md`), cursore che entra ed esce bene dalla scheda del gioco e dagli Avvisi.
 - 1.0.92: nella sala cinema chi cammina poggia sulla rampa invece di restare sospeso (provato in due); tema Sabbia con
   il testo grigio più leggibile; icone dei giochi e schede della Lobby di nuovo tasti per il lettore dello schermo
   (da Lighthouse, `docs/prove-con-devtools.md`).
@@ -41,24 +43,55 @@ Aggiornato il 5 dicembre 2026.
 Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot
 e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools/registra-giochi.js`), la 7 (telefono
 finto) e poi il telefono vero. Dalla 2: al ritorno dal Lunapark la Lobby scatta per circa 1,7 s (rifà la preparazione
-delle luci), da guardare. Lighthouse Accessibility a 19 su 19; su staging, da caricare: il cursore entra e
-esce bene dalla scheda del gioco (pagina Giochi) e dagli Avvisi.
+delle luci), da guardare. Lighthouse Accessibility a 19 su 19; il cursore che entra ed esce bene dalla scheda del
+gioco e dagli Avvisi è su `main` con la 1.0.93.
 
-**Tre slot moderne nella sala giochi (5 dicembre 2026, commit `db9e2c0` su staging, non ancora caricato; `docs/slot.md`, «Slot
-moderne»).** Golden Pitstop (doppio schermo da bar, F1), Mappa del Deserto (schermo verticale) e Forziere del
+**Tre slot moderne nella sala giochi (5 dicembre 2026, su `main` con la 1.0.93; `docs/slot.md`, «Slot moderne»).** Golden Pitstop (doppio schermo da bar, F1), Mappa del Deserto (schermo verticale) e Forziere del
 Capitano (schermo curvo), in fila dopo la slot rossa verso il quadro. Genere delle slot «libro» da bar: 5 rulli, 10
 linee, speciale jolly che dà 10 giri gratis col simbolo che si allarga; puntata 1 · 2 · 5 · 10 gettoni; jackpot in
 BTN per macchina (5 del simbolo più alto su una linea). Modello nuovo `blender/slot-moderne.blend` →
 `models/slot-moderne.glb`; server in `club-wallet.js`, prova `tests/club-slot-moderne.test.mjs`. Provato
-nell'anteprima col portafoglio finto (giro, giri gratis, simbolo che si allarga). **Da fare:** il proprietario guarda
-il modello in Blender e le macchine nella Lobby; poi prova su staging col server vero, anche in due (l'altro vede
-girare la stessa macchina). Impronta della Lobby aggiornata (3 punti, 1 urto, 17.000 triangoli in più).
+nell'anteprima col portafoglio finto e dal proprietario su staging («tutto ok»). Impronta della Lobby aggiornata (3 punti, 1 urto, 17.000 triangoli in più).
 Poi (stesso giorno, richiesta del proprietario): **minigiochi** col simbolo bonus sui rulli 1, 3 e 5 (giro di pista a
 tappe, vasi della tomba, ruota del timone; circa 1 giro su 170, in media 21 volte la puntata) e **cabinati più
 curati** (decorazioni a tema in cima, cornici, casse, fianchi disegnati come i cabinati). Provati nell'anteprima.
 
-**BTN iniziali a 100** (5 dicembre 2026, `docs/gettoni.md`): su staging, da caricare e provare; chi ha già il
-portafoglio riceve +50 BTN una volta sola entrando. Nota: lo spazio della Lobby di staging è diverso da quello vero,
+**Roulette nella sala giochi (5 dicembre 2026, su staging; `docs/roulette.md`).** Tavolo come le
+foto del proprietario rifatto in Blender (`blender/roulette.blend`: forma a goccia, ruota vera coi numeri, tabellone
+francese sul panno verde, fiches, poltrone a uovo girevoli imbottite, tappeto), fisica vera della pallina
+(`public/roulette-fisica.js`, anche come animazione in Blender), server con posti, fiches in gettoni, da soli «lancia»
+e in compagnia 20 secondi, vincite nel vassoio. Caricato su staging. Poi provato da Claude (simulazioni del server e
+della fisica, anteprima da soli e in due): corretti il conto alla rovescia che non partiva se il secondo si sedeva
+dopo la prima fiche, e la vincita («Prendi» e numeri usciti) che si vedeva prima che la pallina si fermasse; queste
+correzioni sono su staging. Poi, scelta del proprietario: **fiches comprate al tavolo** con 1 · 5 · 10 · 20 BTN (5
+fiches per BTN) o coi gettoni, vincite nella pila davanti al posto, alzandosi tornano BTN e il resto in gettoni
+(provato con simulazioni e nell'anteprima). Poi, sempre il 5 dicembre: posto e giro scelti dal proprietario nella
+**copia della sala giochi in Blender** (`blender/sala-giochi.blend`: si spostano gli oggetti, Claude riporta le
+posizioni nel codice), **tappeto grande** fino a pochi centimetri dai muri, **vista libera** da seduti e gli altri ti
+vedono **seduto** sulla poltrona, **tabellone più grande** e nitido, e in tutta la Lobby gli **occhi da seduti** alla
+giusta altezza (sgabelli e cinema guardavano dal petto). Un separé è stato provato e tolto. Queste ultime cose non sono
+ancora in un commit. **Da provare** su staging in due su due telefoni.
+**Sala giochi riordinata (6 dicembre 2026)** dal proprietario in `blender/sala-giochi.blend` (solo la sala, presa
+dalla Lobby; Claude mette in ordine: giri a 90 gradi, dietro a 3 cm dal muro, spazi uguali, poi riporta nel codice):
+cabinati sul muro della porta e sul muro davanti (`cabinets.js`, `PLACES`), flipper sul muro di fondo (`GT_AT`,
+`FLIPPER_AT`), slot classiche e moderne sotto la scritta ARCADE, roulette e tappeto, due sgabelli davanti ai cabinati
+(anche in `club-stools.js`); rimisurata la mappa della gatta nella sala giochi. Non ancora in un commit.
+**Air hockey (6 dicembre 2026, `docs/air-hockey.md`):** tavolo da bar al centro della sala giochi (dove stava il calcio
+balilla, spostato dal proprietario a x -12,72, z 3,67 e girato di 90 gradi: `BALILLA_AT` in `balilla.js`), targhette
+BINOTTOLAND e AIR HOCKEY come al balilla, fisica vera, partita sul server, in due o da soli contro il computer, a 7, gratis.
+Provato con le prove e nell'anteprima; non ancora in un commit. **Da provare** su staging in due su due telefoni.
+**Roulette, rimbalzi e suoni (6 dicembre 2026):** la pallina rimbalza a lungo nelle caselle (1,3-2 s, salta le palette),
+suoni della pallina presi dalla fisica (rotolio, rombi, palette, caselle); tasto «Prendi» che non si accavalla. Anche
+il segnapunti dell'air hockey non più capovolto. Non ancora in un commit.
+
+**Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
+Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi
+illuminati; nuovo `public/lobby3d/slot-moderne-schermi.js`. Provato nell'anteprima; passate `npm test`, `test:pagine`,
+`release:check`, `format:check`. **Da guardare** dal proprietario nella Lobby (e sul telefono: da ferma lo schermo
+si ridisegna 7 volte al secondo).
+
+**BTN iniziali a 100** (5 dicembre 2026, `docs/gettoni.md`): su `main` con la 1.0.93; chi ha già il portafoglio
+riceve +50 BTN una volta sola entrando. Nota: lo spazio della Lobby di staging è diverso da quello vero,
 quindi su `main` i 50 arriveranno di nuovo a tutti, come deve essere.
 
 **Da guardare sull'app vera (1.0.91-1.0.92):** qualche minuto di canale TV nella sala cinema della Lobby (volume che cambia
@@ -219,6 +252,9 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 **Soldi, gettoni e premi** (tutto in `docs/gettoni.md`, `docs/slot.md`)
 
+- Roulette: europea con uno zero, pagamenti veri (97,3%), fiches 1-5-10-25, al massimo 100 a giro, 6 posti, fiches
+  comprate al tavolo (1 BTN = 5 fiches, anche coi gettoni), vincite nella pila, alzandosi tornano BTN e gettoni,
+  da soli «Lancia», in due o più 20 secondi; tavolo come le foto, panno verde, tappeto, poltrone girevoli (`docs/roulette.md`).
 - Slot moderne: tre cabinati diversi coi loro temi, regole del genere «libro», puntata 1 · 2 · 5 · 10 gettoni,
   jackpot per macchina con 5 del simbolo più alto su una linea, niente raddoppio; minigiochi col simbolo bonus sui
   rulli 1, 3 e 5: Pitstop giro di pista a tappe, Deserto vasi della tomba, Forziere ruota del timone (`docs/slot.md`).

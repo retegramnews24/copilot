@@ -1,0 +1,69 @@
+# Air hockey della sala giochi (Lobby 3D)
+
+## Scelte del proprietario (6 dicembre 2026)
+
+- **Dove:** al centro della sala giochi, dove stava il calcio balilla (spostato dal proprietario a x -12,72, z 3,67,
+  girato di 90 gradi). Posto scelto in `blender/sala-giochi.blend`.
+- **Tavolo da bar**, come la foto di riferimento (solo lo stile, niente marchi): piano bianco con le righe rosse e blu,
+  sponde nere con la luce blu, angoli bianchi grandi e arrotondati, gambe inclinate nere col filo bianco, segnapunti
+  alto sopra il centro.
+- **Targhette come al calcio balilla:** «BINOTTOLAND» e «AIR HOCKEY», scritta bianca su fondo nero con la striscia
+  verde, bianca e rossa, sui due fianchi e sulle due teste.
+- **Fisica vera:** aria, piattello, attrito come un tavolo vero.
+- **Giocatori:** in due dal vivo (ognuno dal suo telefono, come il calcio balilla) e da soli contro il computer.
+- **Regole:** vince chi arriva a 7; dopo un gol il disco va a chi l'ha subito.
+- **Gratis**, come il calcio balilla.
+
+## Modello (`blender/airhockey_build.py` → `blender/airhockey.blend`, `public/lobby3d/models/airhockey.glb`)
+
+- Misure di un tavolo da 7 piedi: tavolo 2,13 × 1,12 m, piano di gioco 1,98 × 0,99 m a 79 cm da terra, sponde alte
+  6 cm, porte larghe 26 cm con la bocca alta 3,5 cm (dentro scura e chiusa dietro), vaschetta del disco sotto ogni
+  porta. Disco da 63,6 mm, piattelli da 95 mm.
+- Pezzi: `tavolo` (fermo), `piano` (trama `blender/textures/airhockey_piano.png` disegnata dallo script: righe,
+  cerchi, area della porta, forellini dell'aria ogni 2,5 cm), `schermo_a` e `schermo_b` (i display del segnapunti, li
+  disegna il gioco), `disco`, `piattello_rosso`, `piattello_blu`. Il tavolo è lungo X, il rosso difende la porta a X -.
+- Telaio: quattro gambe inclinate, traverse lungo i lati e alle teste da gamba a gamba, sbarra di mezzo tra le due
+  traverse di testa.
+- Nello script il materiale si assegna dopo lo smusso (le facce nuove dello smusso prenderebbero il primo materiale) e
+  nessuna superficie sta a filo con un'altra (si mescolerebbero a strisce): fondo della porta e sponde staccati dalla
+  cassa, display 2 mm davanti alla cornice.
+
+## Fisica e regole (`public/airhockey-fisica.js`, uguale per server e telefono)
+
+- Coordinate del campo in metri: x lungo il tavolo (rosso a x -, blu a x +), y di traverso, origine al centro.
+- Il disco galleggia sul cuscino d'aria: attrito minimo (rallenta di circa 4 cm/s al secondo) più la resistenza
+  dell'aria, che conta solo a velocità alte; al massimo 14 m/s.
+- Sponde di gomma: rimbalzo 0,86, lungo la sponda perde poco; gli spigoli della porta deviano il disco; nella bocca il
+  disco passa e oltre la sponda è gol.
+- Piattelli molto più pesanti del disco: lo colpiscono con la velocità della mano (fino a 7 m/s), rimbalzo 0,72; ognuno
+  resta nella sua metà, fino alla riga di metà campo.
+- Passi da 1/600 di secondo (il disco veloce non attraversa niente). Disco fermo sulla riga di metà per 3 secondi: il
+  cuscino d'aria lo spinge piano da una parte.
+- **Computer** (`computer`): difende sulla traiettoria del disco (con i rimbalzi), con un piccolo errore che cambia ogni
+  mezzo secondo; quando il disco è lento nella sua metà va dietro al disco e tira verso la porta dell'altro. Livello
+  0,6 sul server (mano fino a 4,6 m/s). Computer contro computer: partite da 1 a 5 minuti, tutte finite a 7.
+
+## Gioco
+
+- **Server** (`server/club/airhockey-hub.js`, in `worker.js`): partita sul server della Lobby come il calcio balilla,
+  fisica 120 volte al secondo, messaggio a chi è vicino 30 volte al secondo (disco con la velocità, piattelli,
+  punteggio, i 6 suoni più forti). Messaggio `{type: 'airhockey', action}`: `watch` (chi è a meno di 9 m, ogni 3
+  secondi), `unwatch`, `join` (slot 0 rosso, 1 blu), `leave`, `input` (x, y: dove vuole andare il proprio piattello),
+  `again` (a partita finita). Da soli il computer prende il posto vuoto; quando arriva il secondo si riparte da 0-0 in
+  due; se uno va via il computer continua al suo posto; tavolo vuoto: si ferma. Chi tace da 20 secondi libera il posto.
+- **Lobby 3D** (`public/lobby3d/airhockey.js`, posto in `macchinette.js`, `AH`): tavolo a x -13, z 0 lungo x; i posti
+  «Air hockey · Rosso» e «Air hockey · Blu» alle teste (`airhockey-0`, `airhockey-1`, anche nell'elenco delle macchine
+  della posa: gli altri vedono «la sta usando…»). Da seduti la visuale è da dietro la propria porta, in alto; il
+  proprio piattello segue subito il dito o il mouse sul piano (o le frecce / WASD), e va al server al massimo 30 volte al
+  secondo. Chi gioca vede il disco più nuovo mandato avanti per il tempo passato, chi guarda il tavolo 80 ms indietro
+  mosso tra due messaggi. Segnapunti sui due display (rosso a sinistra, blu a destra, «COMPUTER» o «IN DUE», a fine
+  partita chi vince); «Di nuovo» (Spazio) a partita finita. Suoni fatti al volo: colpo di plastica, sponda, disco nella
+  porta con il segnale.
+- La gatta non sale sul tavolo mentre qualcuno gioca (`gatta-lobby.js`); la mappa delle altezze è rimisurata.
+- Prove: `tests/airhockey.test.mjs` (attrito, sponde, gol e porta, tiro e metà campo, partite del computer, messaggio,
+  server). Provato in un browser senza finestra con il server dentro la pagina: seduti al rosso contro il computer, il
+  piattello segue il mouse, il computer segna, con Bruno al blu si riparte in due.
+
+## Da fare
+
+- Provare su staging col server vero, in due su due telefoni.

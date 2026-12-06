@@ -96,6 +96,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `server/lobby/lobby-hub.js` |
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
 | Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |
+| Air hockey | `docs/air-hockey.md` | `blender/airhockey_build.py`, `public/airhockey-fisica.js`, `public/lobby3d/airhockey.js`, `server/club/airhockey-hub.js` |
 | Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
 | Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |
 | F1 on paper! | `docs/f1-on-paper.md` | `public/gara/`, `server/games/f1-server.js`, `public/f1-link.js` |
@@ -109,6 +110,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Birzebugia, la gatta del club | `docs/gatto.md` | `blender/birzebugia_blocchi.blend`, `public/lobby3d/gatto*.js` |
 | Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
 | Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `server/club/club-wallet.js` |
+| Roulette | `docs/roulette.md` | `blender/roulette.blend`, `public/lobby3d/roulette.js`, `public/roulette-*.js`, `server/club/club-roulette.js` |
 | Cinema | `docs/cinema.md` | `public/cinema/`, `server/cinema/` |
 | Radio | `docs/radio.md` | `public/radio.js`, `server/radio/` |
 | Lavagna | | `public/blackboard/`, `server/blackboard/` |

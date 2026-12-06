@@ -5,6 +5,9 @@
 - **Tre slot machine** nella sala giochi, sulla parete con la scritta al neon «ARCADE» (x -19), nello spazio vuoto
   tra il quadro di Binottoland (z 3,25) e il flipper Grand Prix (z -3): in fila, contro la parete, girate verso la
   sala.
+- **Posto dal 6 dicembre 2026** (scelto dal proprietario in `blender/sala-giochi.blend`; i flipper sono andati sul
+  muro di fondo): sulla stessa parete, il dietro a 3 cm dal muro; le classiche con la oro a z -3,71 (`SLOTS` in
+  `macchinette.js`), le moderne dalla Golden Pitstop a z -1,29 (`MODERN`).
 - **Stile Las Vegas classico**: scocca colorata con le cromature, insegna con le lampadine attorno, candela luminosa
   in cima.
 - **Tre uguali, colori diversi: rossa, oro e nera.**
@@ -204,7 +207,18 @@ di minigioco più comuni nelle slot moderne sono «scegli e scopri», ruota, per
   I giri gratis partono da soli uno dopo l'altro finché resti davanti (premi GIRA per il primo, o per riprendere).
   Le monete cadono nella vaschetta; si prendono con un tocco o «Prendi» (P). Gli altri vedono gli stessi rulli: nella
   posa `use.k` è «p5» (giro da 5 partito, «pf» gratis) e poi «m5…» o «f5…» (fermate, simbolo, giri rimasti fino a
-  35, seme del minigioco). I disegni dei simboli e dei temi stanno in `slot-moderne-disegni.js`.
+  35, seme del minigioco). I disegni dei simboli e dei temi stanno in `slot-moderne-disegni.js`, quelli degli schermi in
+  `slot-moderne-schermi.js`.
+- **Grafica al neon** (5 dicembre 2026, richiesta del proprietario: «più appariscenti», luci neon e disegni accurati):
+  carte 10-J-Q-K-A come insegne al neon; simboli col lucido, l'ombra e un alone per il più alto, lo speciale e il
+  bonus; rulli su vetro scuro coi separatori al neon; cornice dei rulli a due tubi al neon con le lampadine che corrono
+  (piano da ferma, veloci mentre gira, tutte a lampeggio alla vincita); titolo al neon coi raggi di luce e il jackpot
+  d'oro in una cornice con le lampadine; linee vinte al neon; riquadri a LED per gettoni, puntata e vincita; tabella
+  delle vincite in cornice (su due colonne dove c'è poco posto); scritte grandi coi raggi che girano per giri gratis,
+  jackpot e «GRANDE VINCITA!» (da 15 volte la puntata in su); minigiochi con la cornice luminosa, caselle della pista
+  e vasi al neon, ruota coi colori sfumati e le lampadine attorno; insegna e pannello del mobile allo stesso modo.
+  Le parti ferme si disegnano una volta e si copiano; da ferma lo schermo si ridisegna 7 volte al secondo per le luci.
+  Pagina per guardare i simboli: `/_prova-slot-moderne.html` (`anteprima/`, anche in `test:pagine`).
 - Provato nell'anteprima (`_prova-lobby.html`, portafoglio finto): giro, tre speciali → «10 GIRI GRATIS», giro
   gratis col simbolo che si allarga su 5 rulli, vincita nella vaschetta, i tre schermi, i tre minigiochi (pista,
   vasi, timone con «gira ancora»), i fianchi disegnati. Da provare col server vero.

@@ -14,15 +14,12 @@ import * as GT from '../flipper/physics-gt.js?v=87cc678067';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 import { pack, liveView, LIVE_EVERY, LIVE_IDLE } from '../flipper/live.js?v=94d8f6bac1';
 
-// contro la parete in fondo della sala giochi, a destra della scritta ARCADE (a sinistra c'è il quadro);
-// il Binotto GT accanto, verso l'angolo. Il dietro a 10 cm dal muro (x -19), come slot e cabinati: il Grand Prix
-// sporge 0,766 m dietro il centro, il GT 0,807 (misure dei modelli). Lungo la parete 10 cm anche dall'angolo (z -6)
-// al GT, tra i due flipper e tra il Grand Prix e le slot (scelta del proprietario): il GT è largo 1,004 m, il GP 0,844
+// contro il muro di fondo della sala giochi (z +6), girati verso la sala: posti scelti dal proprietario in
+// blender/sala-giochi.blend (6 dicembre 2026) e messi in ordine, il dietro a 3 cm dal muro; il Binotto GT verso il
+// centro della sala, il Grand Prix verso i cabinati, 13 cm tra i due (il GT è largo 1,004 m, il GP 0,844)
 const now0 = () => performance.now() / 1000;
-const GAP = 0.1;
-export const GT_AT = { x: -18.9 + 0.807, z: -6 + GAP + 0.502, ry: Math.PI / 2 };
-export const FLIPPER_AT = { x: -18.9 + 0.766, z: GT_AT.z + 0.502 + GAP + 0.422, ry: Math.PI / 2 };
-const STAND = 1.15; // dove sta il personaggio, davanti alla barra (in metri dal centro del cabinet)
+export const GT_AT = { x: -10.56, z: 5.16, ry: Math.PI };
+export const FLIPPER_AT = { x: -9.51, z: 5.2, ry: Math.PI };const STAND = 1.15; // dove sta il personaggio, davanti alla barra (in metri dal centro del cabinet)
 const LEVER_RUN = 0.06; // quanto torna indietro la leva tirata tutta
 
 // cosa cambia da un tavolo all'altro
@@ -183,10 +180,13 @@ export function buildFlipper(
     lever = gltf.scene.getObjectByName('leva');
     leverZ = lever.position.z;
     lever.geometry?.computeBoundingBox?.();
-    const box = new THREE.Box3().setFromObject(lever);
-    knobLocal = lever.worldToLocal(
-      new THREE.Vector3(box.getCenter(new THREE.Vector3()).x, box.getCenter(new THREE.Vector3()).y, box.max.z)
-    );
+    // il pomello: la punta della leva verso chi gioca (+z del tavolo), misurata nelle coordinate del tavolo. Prima si
+    // misurava in quelle della sala mentre la posizione del tavolo non era ancora applicata: la mano di chi tira la
+    // leva, vista dagli altri, andava a cercarla lontanissimo e il braccio si allungava per un attimo
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(lever).applyMatrix4(root.matrixWorld.clone().invert());
+    const mid = box.getCenter(new THREE.Vector3());
+    knobLocal = lever.worldToLocal(root.localToWorld(new THREE.Vector3(mid.x, mid.y, box.max.z)));
     spring.position.copy(lever.position);
     gltf.scene.add(spring);
     buttons = ['pulsante_sx', 'pulsante_dx'].map(n => gltf.scene.getObjectByName(n));

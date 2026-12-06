@@ -145,24 +145,31 @@ function drawSymbol(g, theme, idx, s) {
     return l;
   };
   if (idx < 5) {
-    // le carte: lettere grandi col bordo
+    // le carte: lettere come un'insegna al neon (tubo colorato con l'alone, anima bianca, vetro scuro dentro)
     const txt = ['10', 'J', 'Q', 'K', 'A'][idx],
-      col = T.cards[idx];
+      col = T.cards[idx],
+      y = s * 0.06;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    fitFont(g, txt, s * 1.7, s * 1.45, T.font);
-    g.lineWidth = s * 0.16;
-    g.strokeStyle = '#000';
-    g.strokeText(txt, 0, s * 0.06);
-    const l = g.createLinearGradient(0, -s * 0.7, 0, s * 0.7);
-    l.addColorStop(0, '#ffffff');
-    l.addColorStop(0.35, col);
-    l.addColorStop(1, '#101010');
-    g.fillStyle = l;
-    g.fillText(txt, 0, s * 0.06);
-    g.lineWidth = s * 0.04;
-    g.strokeStyle = T.accent;
-    g.strokeText(txt, 0, s * 0.06);
+    fitFont(g, txt, s * 1.6, s * 1.3, T.font);
+    const glass = g.createLinearGradient(0, -s * 0.6, 0, s * 0.6);
+    glass.addColorStop(0, 'rgba(255,255,255,0.22)');
+    glass.addColorStop(0.5, 'rgba(0,0,0,0.25)');
+    glass.addColorStop(1, 'rgba(0,0,0,0.5)');
+    g.fillStyle = glass;
+    g.fillText(txt, 0, y);
+    g.shadowColor = col;
+    g.shadowBlur = s * 0.4;
+    g.lineWidth = s * 0.14;
+    g.strokeStyle = col;
+    g.strokeText(txt, 0, y);
+    g.shadowBlur = s * 0.12;
+    g.strokeText(txt, 0, y);
+    g.shadowColor = '#ffffff';
+    g.shadowBlur = s * 0.08;
+    g.lineWidth = s * 0.045;
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.strokeText(txt, 0, y);
     g.restore();
     return;
   }
@@ -197,52 +204,86 @@ function drawSymbol(g, theme, idx, s) {
       break;
     }
     case 'gomma': {
-      circle(0, 0, s * 0.85, '#1a1a1a', '#000');
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        g.strokeStyle = '#333';
-        g.lineWidth = s * 0.06;
+      // gomma da corsa vista di tre quarti: spalla con la scritta gialla, cerchio con le razze, dado d'oro
+      g.save();
+      g.scale(1, 1);
+      circle(0, 0, s * 0.92, grad(-0.9, 0.9, '#3a3a40', '#08080a'), '#000', 0.04);
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        g.strokeStyle = 'rgba(255,255,255,0.12)';
+        g.lineWidth = s * 0.05;
         g.beginPath();
-        g.moveTo(Math.cos(a) * s * 0.72, Math.sin(a) * s * 0.72);
-        g.lineTo(Math.cos(a) * s * 0.84, Math.sin(a) * s * 0.84);
+        g.moveTo(Math.cos(a) * s * 0.8, Math.sin(a) * s * 0.8);
+        g.lineTo(Math.cos(a) * s * 0.9, Math.sin(a) * s * 0.9);
         g.stroke();
       }
-      circle(0, 0, s * 0.62, null, '#ffd24a', 0.07);
-      circle(0, 0, s * 0.45, grad(-0.45, 0.45, '#e8e8ec', '#6a6a72'), '#222');
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2;
-        circle(Math.cos(a) * s * 0.24, Math.sin(a) * s * 0.24, s * 0.06, '#333');
+      g.strokeStyle = '#ffd24a';
+      g.lineWidth = s * 0.07;
+      for (const a0 of [-2.6, -0.9, 0.7, 2.3]) {
+        g.beginPath();
+        g.arc(0, 0, s * 0.7, a0, a0 + 0.9);
+        g.stroke();
       }
-      circle(0, 0, s * 0.1, '#c8a030');
+      circle(0, 0, s * 0.56, grad(-0.56, 0.56, '#f4f4f8', '#5a5a64'), '#1a1a1a', 0.04);
+      g.strokeStyle = '#2a2a30';
+      g.lineWidth = s * 0.1;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.3;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * s * 0.14, Math.sin(a) * s * 0.14);
+        g.lineTo(Math.cos(a) * s * 0.5, Math.sin(a) * s * 0.5);
+        g.stroke();
+      }
+      circle(0, 0, s * 0.16, grad(-0.16, 0.16, '#fff0a0', '#a07010'), '#5a3a00', 0.03);
+      g.restore();
       break;
     }
     case 'volante': {
-      rr(g, -s * 0.85, -s * 0.45, s * 1.7, s * 0.9, s * 0.3);
-      g.fillStyle = '#1c1c20';
+      // volante da F1 a farfalla: impugnature rosse, schermo coi giri, levette e pulsanti colorati
+      g.beginPath();
+      g.moveTo(-s * 0.95, -s * 0.35);
+      g.quadraticCurveTo(-s * 0.95, -s * 0.62, -s * 0.6, -s * 0.6);
+      g.lineTo(s * 0.6, -s * 0.6);
+      g.quadraticCurveTo(s * 0.95, -s * 0.62, s * 0.95, -s * 0.35);
+      g.lineTo(s * 0.92, s * 0.35);
+      g.quadraticCurveTo(s * 0.9, s * 0.7, s * 0.55, s * 0.62);
+      g.lineTo(s * 0.3, s * 0.45);
+      g.lineTo(-s * 0.3, s * 0.45);
+      g.lineTo(-s * 0.55, s * 0.62);
+      g.quadraticCurveTo(-s * 0.9, s * 0.7, -s * 0.92, s * 0.35);
+      g.closePath();
+      g.fillStyle = grad(-0.6, 0.7, '#3a3a42', '#0c0c10');
       g.fill();
-      g.strokeStyle = '#888';
-      g.lineWidth = s * 0.04;
+      g.strokeStyle = '#9a9aa4';
+      g.lineWidth = s * 0.035;
       g.stroke();
-      // impugnature
       for (const x of [-1, 1]) {
-        rr(g, x * s * 0.85 - s * 0.18, -s * 0.55, s * 0.36, s * 1.1, s * 0.16);
-        g.fillStyle = '#c03020';
+        rr(g, x * s * 0.78 - s * 0.16, -s * 0.5, s * 0.32, s * 1.05, s * 0.15);
+        g.fillStyle = grad(-0.5, 0.55, '#ff5a3a', '#8a0a08');
         g.fill();
       }
-      rr(g, -s * 0.35, -s * 0.28, s * 0.7, s * 0.36, s * 0.05);
-      g.fillStyle = '#0a2a3a';
+      rr(g, -s * 0.36, -s * 0.42, s * 0.72, s * 0.38, s * 0.06);
+      g.fillStyle = '#04141e';
       g.fill();
-      g.fillStyle = '#4ad2ff';
-      g.font = 'bold ' + Math.round(s * 0.22) + 'px Arial';
+      g.strokeStyle = '#4ad2ff';
+      g.lineWidth = s * 0.025;
+      g.stroke();
+      for (let i = 0; i < 8; i++) {
+        g.fillStyle = i < 3 ? '#3aff4a' : i < 6 ? '#ff3a2a' : '#4a8aff';
+        g.fillRect(-s * 0.3 + i * s * 0.075, -s * 0.37, s * 0.055, s * 0.06);
+      }
+      g.fillStyle = '#ffffff';
+      g.font = 'bold ' + Math.round(s * 0.2) + 'px Arial';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('P1', 0, -s * 0.1);
-      for (const [x, c] of [
-        [-0.25, '#ffd24a'],
-        [0, '#7dff6a'],
-        [0.25, '#4a8aff']
+      g.fillText('P1', 0, -s * 0.16);
+      for (const [x, y, c] of [
+        [-0.42, 0.1, '#ffd24a'],
+        [0.42, 0.1, '#7dff6a'],
+        [-0.25, 0.3, '#4a8aff'],
+        [0.25, 0.3, '#ff7ae0']
       ])
-        circle(x * s, s * 0.25, s * 0.07, c);
+        circle(x * s, y * s, s * 0.075, c, '#000', 0.02);
       break;
     }
     case 'casco': {
@@ -782,14 +823,51 @@ function starAt(g, x, y, r, fill) {
 }
 
 // un simbolo disegnato una volta sola, poi si copia (i rulli si ridisegnano a ogni passo mentre girano)
+// I simboli del tema hanno il lucido in alto (solo sopra il disegno) e l'ombra sotto; il più alto, lo speciale e il
+// bonus anche un alone di luce dietro.
 const tiles = {};
+const TILE = 192;
+const AURA = { 8: 'accent', [SPECIAL]: '#ffe27a', [BONUS]: '#ff5a3a' };
+function blank() {
+  const c = document.createElement('canvas');
+  c.width = c.height = TILE;
+  return c;
+}
 export function tile(theme, idx) {
   const key = theme + idx;
   if (tiles[key]) return tiles[key];
-  const c = document.createElement('canvas');
-  c.width = c.height = 160;
-  const g = c.getContext('2d');
-  g.translate(80, 80);
-  drawSymbol(g, theme, idx, 64);
+  const N = TILE,
+    a = blank(),
+    ga = a.getContext('2d');
+  ga.translate(N / 2, N / 2);
+  drawSymbol(ga, theme, idx, N * 0.4);
+  if (idx >= 5) {
+    ga.setTransform(1, 0, 0, 1, 0, 0);
+    ga.globalCompositeOperation = 'source-atop';
+    const l = ga.createLinearGradient(0, N * 0.1, 0, N * 0.5);
+    l.addColorStop(0, 'rgba(255,255,255,0.5)');
+    l.addColorStop(1, 'rgba(255,255,255,0)');
+    ga.fillStyle = l;
+    ga.beginPath();
+    ga.ellipse(N * 0.46, N * 0.27, N * 0.4, N * 0.2, -0.15, 0, Math.PI * 2);
+    ga.fill();
+  }
+  const c = blank(),
+    g = c.getContext('2d');
+  const aura = AURA[idx] === 'accent' ? THEMES[theme].accent : AURA[idx];
+  if (aura) {
+    const r = g.createRadialGradient(N / 2, N / 2, N * 0.1, N / 2, N / 2, N * 0.5);
+    r.addColorStop(0, aura + 'aa');
+    r.addColorStop(0.55, aura + '33');
+    r.addColorStop(1, aura + '00');
+    g.fillStyle = r;
+    g.fillRect(0, 0, N, N);
+  }
+  if (idx >= 5) {
+    g.shadowColor = 'rgba(0,0,0,0.85)';
+    g.shadowBlur = N * 0.05;
+    g.shadowOffsetY = N * 0.025;
+  }
+  g.drawImage(a, 0, 0);
   return (tiles[key] = c);
 }
