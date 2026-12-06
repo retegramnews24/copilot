@@ -11,10 +11,11 @@ import {
   SEATS,
   SPIN_TIME,
   MAX_BET,
+  BUY,
   colorOf,
   betTotal
-} from '../roulette-rules.js?v=b343890b6b';
-import { betAt, betSpot } from '../roulette-tavolo.js?v=3ce0559e7f';
+} from '../roulette-rules.js?v=bd9cfddcfc';
+import { betAt, betSpot } from '../roulette-tavolo.js?v=48e9f7602b';
 import { giro } from '../roulette-fisica.js?v=4ea8e3cb8a';
 
 const HEAD = { x: 0, y: 0.86 }; // centro della ruota sul tavolo (coordinate di Blender: y verso la ruota)
@@ -33,6 +34,7 @@ export function createRoulette(
     dock,
     touch,
     me = () => null,
+    wallet = () => null,
     refresh = () => {}
   } = {}
 ) {
@@ -43,6 +45,14 @@ export function createRoulette(
     panno = part('panno');
   root.traverse(o => {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
+  });
+  // il tabellone visto di sbieco (da seduti in fondo): filtro anisotropo, i numeri restano nitidi anche lontano
+  panno?.traverse(o => {
+    const map = o.isMesh && o.material?.map;
+    if (map) {
+      map.anisotropy = 16; // three lo tiene nel massimo della scheda video
+      map.needsUpdate = true;
+    }
   });
   // fiches da copiare (nascoste sotto il piano nel modello)
   const chipSrc = CHIPS.map(v => {
@@ -111,7 +121,25 @@ export function createRoulette(
     : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 104px);left:50%;transform:translateX(-50%);color:#ffe9a8;font:600 15px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap';
   info.hidden = true;
   bar.append(...chipBtns, clearBtn, spinBtn);
-  (touch ? dock : el)?.append(info, bar);
+  // comprare le fiches al tavolo: 1 · 5 · 10 · 20 BTN (5 fiches per BTN) o tutti i gettoni del saldo
+  const buyBar = document.createElement('div');
+  buyBar.hidden = true;
+  buyBar.style.cssText = touch
+    ? 'order:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center'
+    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 136px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap;align-items:center';
+  const buyLabel = document.createElement('span');
+  buyLabel.textContent = 'Compra fiches:';
+  buyLabel.style.cssText = 'color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000';
+  const buyBtns = BUY.map(n => {
+    const b = document.createElement('button');
+    b.textContent = n + ' BTN';
+    b.onclick = () => send({ type: 'roulette', action: 'compra', btn: n });
+    return b;
+  });
+  const coinBtn = document.createElement('button');
+  coinBtn.onclick = () => send({ type: 'roulette', action: 'compra', gettoni: true });
+  buyBar.append(buyLabel, ...buyBtns, coinBtn);
+  (touch ? dock : el)?.append(info, buyBar, bar);
   function setChip(v) {
     chip = v;
     buttons();
@@ -124,10 +152,17 @@ export function createRoulette(
     if (mySeat < 0 || !st) return;
     send({ type: 'roulette', action: 'lancia' });
   }
+  // la mia pila: mentre la pallina gira quella di prima delle vincite (non deve svelare il numero)
+  const pileOf = i => (hiding() ? (st?.prima?.[i] ?? st?.fiches?.[i]) : st?.fiches?.[i]) || 0;
   function buttons() {
     const at = mySeat >= 0;
-    bar.hidden = info.hidden = !at;
+    bar.hidden = info.hidden = buyBar.hidden = !at;
     if (!at) return;
+    const w = wallet();
+    buyBtns.forEach((b, i) => (b.disabled = Number.isInteger(w?.btn) && w.btn < BUY[i]));
+    const coins = w?.gettoni | 0;
+    coinBtn.hidden = !coins;
+    coinBtn.textContent = coins + (coins === 1 ? ' gettone' : ' gettoni');
     chipBtns.forEach((b, i) => (b.style.outline = CHIPS[i] === chip ? '3px solid #ffd04a' : ''));
     const mine = st?.bets?.[mySeat] || {};
     const spinning = st?.fase === 'gira' && now() - st.spinAt < SPIN_TIME;
@@ -136,7 +171,9 @@ export function createRoulette(
     spinBtn.hidden = !alone;
     spinBtn.textContent = 'Lancia' + (touch ? '' : ' (Spazio)');
     spinBtn.disabled = spinning || !betTotal(mine);
-    let txt = 'Puntata ' + betTotal(mine) + ' / ' + MAX_BET + ' · fiche ' + chip;
+    const pile = pileOf(mySeat);
+    let txt = 'Fiches ' + pile + ' · puntata ' + betTotal(mine) + ' / ' + MAX_BET + ' · fiche ' + chip;
+    if (!pile && !betTotal(mine) && !spinning) txt = 'Compra le fiches per giocare (1 BTN = 5 fiches)';
     if (hiding()) txt = 'La pallina gira…';
     else if (spinning) txt = 'Uscito il ' + st.result + ' · ' + txt;
     else if (st?.endsAt)
@@ -157,8 +194,38 @@ export function createRoulette(
     [-0.004, 0.0],
     [0.004, 0.0]
   ];
+  // la pila davanti a ogni posto: colonne da 25, 10, 5 e 1 (al massimo 20 fiches a colonna) sulla striscia di panno
+  // libera accanto al tabellone (ai lati x ±0,51, in fondo y -0,86), in fila lungo il bordo
+  const pileAt = chairs.map(c => {
+    if (!c) return null;
+    const bx = c.o.position.x,
+      by = -c.o.position.z;
+    return Math.abs(bx) > 0.9 ? { x: Math.sign(bx) * 0.51, y: by, dx: 0, dy: 1 } : { x: bx, y: -0.86, dx: 1, dy: 0 };
+  });
+  // (nello stesso gruppo delle fiches puntate: un oggetto in più nella scena cambierebbe l'impronta della Lobby)
+  function drawPiles() {
+    const counts = Array.from({ length: SEATS }, (_, i) => (st?.seats?.[i] ? pileOf(i) : 0));
+    counts.forEach((n, i) => {
+      const at = pileAt[i];
+      if (!at || !n) return;
+      let rest = n;
+      for (let ci = CHIPS.length - 1, col = 0; ci >= 0; ci--, col++) {
+        const many = Math.floor(rest / CHIPS[ci]);
+        rest -= many * CHIPS[ci];
+        const g = chipGeo[ci];
+        const off = (col - 1.5) * 0.042;
+        for (let h = 0; g && h < Math.min(many, 20); h++) {
+          const m = new THREE.Mesh(g.geometry, g.material);
+          m.position.copy(v3(at.x + at.dx * off, at.y + at.dy * off, FELT_Z + h * CHIP_H + 0.0003));
+          m.rotation.y = (h * 2.3 + i) % 6;
+          chipsGroup.add(m);
+        }
+      }
+    });
+  }
   function drawChips() {
     chipsGroup.clear();
+    drawPiles();
     const bets = st?.bets || {};
     for (const [seat, list] of Object.entries(bets))
       for (const [key, amount] of Object.entries(list)) {
@@ -192,8 +259,15 @@ export function createRoulette(
     if (msg.type === 'roulette-no') {
       const why = {
         occupato: 'Posto occupato',
-        gettoni: 'Non hai abbastanza gettoni',
-        massimo: 'Al massimo ' + MAX_BET + ' gettoni a giro'
+        fiches: 'Non hai abbastanza fiches: comprale con i BTN',
+        btn: 'Non hai abbastanza BTN',
+        gettoni: 'Non hai gettoni nel saldo',
+        massimo: 'Al massimo ' + MAX_BET + ' fiches a giro',
+        cambio:
+          'Fiches cambiate: ' +
+          msg.fiches +
+          ' fiches = ' +
+          [msg.btn ? msg.btn + ' BTN' : '', msg.gettoni ? msg.gettoni + ' gettoni' : ''].filter(Boolean).join(' e ')
       }[msg.why];
       if (why) notice(why, 'info');
       return;
@@ -281,20 +355,68 @@ export function createRoulette(
 
   // ---------- un tocco sul tavolo ----------
   function tap(hit) {
-    if (mySeat < 0 || !hit) return false;
+    if (mySeat < 0 || !hit) return false; // per puntare serve il posto dato dal server
     let o = hit.object;
     while (o && o !== panno) o = o.parent;
     if (!o) return false;
     const p = root.worldToLocal(hit.point.clone());
     const key = betAt(p.x, -p.z);
     if (!key) return false;
-    send({ type: 'roulette', action: 'punta', key, amount: chip });
-    sound('fiche');
+    // la fiche si mette quando il dito si alza senza aver trascinato (trascinare gira la vista)
+    if (drag) pendingKey = key;
+    else bet(key);
     return true;
   }
+  function bet(key) {
+    send({ type: 'roulette', action: 'punta', key, amount: chip });
+    sound('fiche');
+  }
+  // ---------- vista libera da seduti: trascinando (dito o mouse) o con le frecce si gira tutto intorno ----------
+  let yawOff = 0,
+    pitchOff = 0,
+    drag = null,
+    pendingKey = null;
+  function turn(dx, dy) {
+    yawOff = (yawOff - dx) % (2 * Math.PI);
+    pitchOff = Math.max(-1.1, Math.min(1.1, pitchOff - dy));
+  }
+  let seatedHere = false; // davanti a un posto: la vista libera va subito, anche prima della risposta del server
+  function resetLook() {
+    yawOff = pitchOff = 0;
+    drag = pendingKey = null;
+  }
+  addEventListener(
+    'pointerdown',
+    e => {
+      if ((mySeat < 0 && !seatedHere) || e.target?.tagName !== 'CANVAS') return;
+      drag = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+    },
+    true
+  );
+  addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+    drag.moved = true;
+    turn(dx * 0.006, dy * 0.006);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  });
+  const endDrag = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const tapped = !drag.moved && e.type === 'pointerup' && pendingKey;
+    const k = pendingKey;
+    drag = pendingKey = null;
+    if (tapped && mySeat >= 0) bet(k);
+  };
+  addEventListener('pointerup', endDrag);
+  addEventListener('pointercancel', endDrag);
   function key(code) {
     const d = /^(Digit|Numpad)([1-4])$/.exec(code);
-    if (d) setChip(CHIPS[Number(d[2]) - 1]);
+    const arrows = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] };
+    if (arrows[code]) turn(...arrows[code]);
+    else if (d) setChip(CHIPS[Number(d[2]) - 1]);
     else if (code === 'Space' || code === 'Enter') launch();
     else if (code === 'KeyT') send({ type: 'roulette', action: 'togli' });
     else return false;
@@ -306,6 +428,9 @@ export function createRoulette(
     roulette: true,
     seat: i,
     enter() {
+      resetLook();
+      seatedHere = true;
+      notice(touch ? 'Trascina il dito per guardarti intorno' : 'Trascina col mouse o usa le frecce per guardarti intorno', 'info');
       send({ type: 'roulette', action: 'siedi', seat: i });
       if (chairs[i]) chairs[i].v += 1.5;
     },
@@ -321,8 +446,32 @@ export function createRoulette(
     fill() {},
     update() {}
   }));
+  // la posa che vedono gli altri da seduti (station «seat», persone.js): sulla poltrona, girati verso il tavolo, con
+  // la testa che guarda dove guarda la vista libera
+  // la posa seduta di persone.js è fatta per un sedile normale (circa 45 cm) con y = 0: la poltrona è appena più alta
+  const SEAT_Y = 0.05;
+  function seatPose() {
+    const c = mySeat >= 0 && chairs[mySeat]?.o;
+    if (!c) return null;
+    const p = c.getWorldPosition(new THREE.Vector3());
+    const center = root.localToWorld(v3(0, -0.25, FELT_Z));
+    const r = v => Math.round(v * 20) / 20;
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    return {
+      station: 'seat',
+      x: r(p.x),
+      z: r(p.z),
+      y: SEAT_Y,
+      // il personaggio guarda verso -z quando yaw è 0 (persone.js): yaw dal tavolo verso la poltrona
+      yaw: r(Math.atan2(p.x - center.x, p.z - center.z)),
+      look: r(wrap(yawOff)),
+      pitch: r(-pitchOff) // come al cinema: in su è negativo
+    };
+  }
   function leave() {
     camReady = false;
+    resetLook();
+    seatedHere = false;
     send({ type: 'roulette', action: 'alzati' });
     mySeat = -1;
     buttons();
@@ -330,7 +479,9 @@ export function createRoulette(
   // dove guarda la visuale da seduti: dietro la poltrona, un po' in alto, verso il tabellone; mentre la pallina
   // gira la visuale va sopra la ruota e poi torna (passaggio morbido)
   const camEye = new THREE.Vector3(),
-    camLook = new THREE.Vector3();
+    camLook = new THREE.Vector3(),
+    lookDir = new THREE.Vector3(),
+    outLook = new THREE.Vector3();
   let camReady = false;
   function view(i) {
     const c = chairs[i]?.o;
@@ -338,7 +489,8 @@ export function createRoulette(
     const seatPos = c.getWorldPosition(new THREE.Vector3());
     const center = root.localToWorld(v3(0, -0.25, FELT_Z));
     const d = seatPos.clone().sub(center).setY(0).normalize();
-    let eye = seatPos.clone().add(d.multiplyScalar(0.3)).setY(1.7),
+    // dagli occhi di chi è seduto: sulla poltrona, all'altezza della testa (il proprio personaggio è nascosto)
+    let eye = seatPos.clone().sub(d.multiplyScalar(0.06)).setY(SEAT_Y + 1.29), // come movimento.js da seduti
       look = center;
     const spinning = st?.fase === 'gira' && spinCache && !spinCache.done && now() - st.spinAt < SPIN_TIME;
     if (spinning) {
@@ -357,7 +509,17 @@ export function createRoulette(
     }
     camEye.lerp(eye, 0.06);
     camLook.lerp(look, 0.06);
-    return { eye: camEye, look: camLook };
+    // la vista libera: la direzione di base girata di yawOff (intorno) e pitchOff (su e giù)
+    lookDir.copy(camLook).sub(camEye);
+    const len = lookDir.length() || 1;
+    const yaw = Math.atan2(lookDir.x, lookDir.z) + yawOff,
+      pitch = Math.max(-1.45, Math.min(1.45, Math.asin(lookDir.y / len) + pitchOff));
+    outLook.set(
+      camEye.x + Math.sin(yaw) * Math.cos(pitch) * len,
+      camEye.y + Math.sin(pitch) * len,
+      camEye.z + Math.cos(yaw) * Math.cos(pitch) * len
+    );
+    return { eye: camEye, look: outLook };
   }
   send({ type: 'roulette', action: 'stato' });
   return {
@@ -371,6 +533,7 @@ export function createRoulette(
     view,
     mySeat: () => mySeat,
     buttons,
-    hiding
+    hiding,
+    seatPose
   };
 }

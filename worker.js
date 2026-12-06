@@ -4,6 +4,7 @@ import { clubPose } from './server/club/posa.js';
 import { removePinball } from './server/club/club-pinball.js';
 import { clubMessage, NOT_MINE } from './server/club/messaggi.js';
 import { BalillaHub } from './server/club/balilla-hub.js';
+import { AirHockeyHub } from './server/club/airhockey-hub.js';
 import { PinballLive } from './server/club/club-pinball-live.js';
 import { SimulatorLeague } from './simulator/server.js';
 import { memberAccess, telegramAccessTag } from './auth.js';
@@ -52,6 +53,7 @@ export class Room extends TableRoom {
   constructor(ctx, env) {
     super(ctx, env);
     this.balilla = new BalillaHub(ctx);
+    this.airhockey = new AirHockeyHub(ctx); // air hockey della sala giochi (docs/air-hockey.md)
     this.pinballLive = new PinballLive(); // flipper dal vivo (docs/partite-dal-vivo.md)
     this.ctx = ctx;
     this.env = env;
@@ -230,6 +232,7 @@ export class Room extends TableRoom {
       const b = JSON.parse(message);
       if (message.length > 512 && b?.type !== 'presence') return;
       if (b.type === 'balilla' && a.inClub && !a.closed) return this.balilla.message(ws, memberId, b);
+      if (b.type === 'airhockey' && a.inClub && !a.closed) return this.airhockey.message(ws, memberId, b);
       const club = await clubMessage(this, ws, a, b);
       if (club !== NOT_MINE) return;
       if (b.type !== 'presence') return;
@@ -242,6 +245,7 @@ export class Room extends TableRoom {
       if (!a.inClub && !away) {
         delete a.stool;
         this.balilla.leave(ws);
+        this.airhockey.leave(ws);
       }
       if (wasAway && !away) {
         // di ritorno: lo sgabello vale ancora se non è passato troppo tempo e nessun altro l'ha preso
@@ -299,6 +303,7 @@ export class Room extends TableRoom {
       await this.pong.close(ws);
     } else if (attachment?.kind === 'lobby') {
       this.balilla.leave(ws);
+      this.airhockey.leave(ws);
       this.pinballLive.leave(ws);
       attachment.closed = true;
       ws.serializeAttachment(attachment);
@@ -323,6 +328,7 @@ export class Room extends TableRoom {
   }
   webSocketError(ws) {
     this.balilla.leave(ws);
+    this.airhockey.leave(ws);
     const kind = ws.deserializeAttachment()?.kind;
     if (kind === 'blackboard') return this.blackboard.close(ws);
     if (kind === 'cinema') return this.cinema.close(ws);

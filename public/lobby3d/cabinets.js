@@ -97,26 +97,43 @@ export function buildCabinets({ scene, list, spots, solid, groundTint, shadeMap,
     const fx = x + Math.sin(ry) * front, fz = z + Math.cos(ry) * front;
     spots.push({ x: fx, z: fz, hx: along ? 0.2 : Math.max(.2, half - .15), hz: along ? Math.max(.2, half - .15) : 0.2, pad: 0.6, label: title + (seats > 1 ? ' (' + seats + ' posti)' : ''), where: 'Sala giochi', station:key,seats,gap,handles,yaw:ry,pong:key==='pong',screen:scr,sweep,act: () => open(key), mq });
   };
-  // lungo le pareti, rivolti verso il centro della sala: a nord i tre a 4 posti, a sud gli altri
+  // Posti scelti dal proprietario in blender/sala-giochi.blend (6 dicembre 2026) e messi in ordine: centro del cabinato
+  // [x, z] e giro, il dietro a 3 cm dal muro. Sul muro della porta (x -7,16), girati verso la sala: verso il davanti
+  // Ruggine 89 accanto alla porta e il muretto del Binotto Simulator, verso il fondo cinque cabinati a 26 cm l'uno
+  // dall'altro (Pong contro il muro di fondo). Sul muro davanti (z -6) i tre a 4 posti, a 1,66 m.
+  const PLACES = {
+    'moto-trial': [-8.02, -5.49, 0],
+    'f1-on-paper': [-9.68, -5.49, 0],
+    'golf-with-your-gay-friends': [-11.34, -5.49, 0],
+    'ruggine-89': [-7.67, -1.9, -Math.PI / 2],
+    'binotto-simulator': [-7.53, -3.23, -Math.PI / 2],
+    acquedotto: [-7.67, 1.92, -Math.PI / 2],
+    'lunar-lander-3d': [-7.67, 2.85, -Math.PI / 2],
+    'number-connect': [-7.67, 3.78, -Math.PI / 2],
+    'giulio-simulator': [-7.67, 4.71, -Math.PI / 2],
+    pong: [-7.67, 5.64, -Math.PI / 2]
+  };
   const byKey = new Map(list.map(e => [e[0], e]));
-  const northKeys = ['moto-trial', 'f1-on-paper', 'golf-with-your-gay-friends'].filter(k => byKey.has(k));
-  // a sud, dall'angolo verso l'atrio: prima i giochi da 1, poi Pong da 2, in fondo il muretto (scelta del proprietario)
-  const southKeys = [...list.map(e => e[0]).filter(k => !['moto-trial', 'f1-on-paper', 'golf-with-your-gay-friends', 'pong', MURETTO].includes(k)), 'pong', MURETTO].filter(k => byKey.has(k));
+  // un gioco nuovo senza posto: in fila sul muro di fondo (z +6), tra i flipper e la porta segreta
   const row = (keys, zz, ry, from, limit) => {
     let xx = from;
-    const rest = [];
     for (const k of keys) {
       const w = widthOf(k);
-      if (xx - w < limit) { rest.push(k); continue; }
+      if (xx - w < limit) continue;
       const [kk, tt, cc] = byKey.get(k);
       cabinet(kk, tt, cc, xx - w / 2, zz, ry);
       xx -= w + 0.25; // vicini, ma con lo spazio per vedere i fianchi disegnati (scelta del proprietario)
     }
-    return rest;
   };
-  // si parte dall'angolo verso l'atrio (parete a x -7)
-  // tutti con il dietro a 10 cm dal muro (le pareti finiscono a z ±6 e x -19), come flipper e slot
-  const WALL_GAP = .1;
-  const left = [...row(northKeys, -6 + WALL_GAP, 0, -7.2, -15.3), ...row(southKeys, 6 - WALL_GAP, Math.PI, -7.2, -18.6)];
-  left.forEach((k, i) => { const [kk, tt, cc] = byKey.get(k); cabinet(kk, tt, cc, -19 + WALL_GAP, -2.2 + i * 1.1, Math.PI / 2); });
+  const rest = [];
+  for (const [k, t, c] of list) {
+    const p = PLACES[k];
+    if (!p) {
+      rest.push(k);
+      continue;
+    }
+    const back = k === MURETTO ? .34 : .48; // dal centro al dietro, come in cabinet()
+    cabinet(k, t, c, p[0] - Math.sin(p[2]) * back, p[1] - Math.cos(p[2]) * back, p[2]);
+  }
+  row(rest, 6 - .03, Math.PI, -11.3, -15.6);
 }

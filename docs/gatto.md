@@ -157,6 +157,11 @@ Se si spostano mobili: nell'anteprima, pagina `_prova-lobby.html`, modulo locale
 volta), poi le righe della porta del cinema rimisurate con il personaggio sulla porta (tenda aperta), poi
 `fillGaps`, poi gzip e base64 in `MAPPA` di `gatto-mappa.js`.
 
+Se cambia una sala sola basta rimisurare quella: il 6 dicembre 2026 (sala giochi riordinata in
+`blender/sala-giochi.blend`) si sono rimisurate solo le celle da x -19 a -6,7 e da z -6,4 a 6,4 con `cell` di
+`_prova-mappa-gatto.js` in un browser senza finestra, poi `fillGaps` solo lì. Cambia anche la zona chiusa dei flipper
+in `gatto-strada.js` (`CLOSED`), che segue `GT_AT` e `FLIPPER_AT`.
+
 ## Da provare
 
 - Provata in due nell'app vera con la 1.0.84 (2 dicembre): tutto a posto secondo il proprietario (gatta uguale sui

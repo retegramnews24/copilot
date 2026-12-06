@@ -495,10 +495,12 @@ export function buildMovement(kit) {
         0.8
       );
       stick.hidden = true;
-      camera.position.set(pos.x, floor + 1.12, pos.z + 0.06);
+      // occhi del personaggio seduto: in piedi stanno a 1,45 m e da seduti il corpo scende di 16 cm (prima 1,12: si
+      // guardava dal petto)
+      camera.position.set(pos.x, floor + 1.29, pos.z + 0.06);
       camera.lookAt(
         pos.x - Math.sin(cam.yaw) * Math.cos(cam.pitch),
-        floor + 1.12 - Math.sin(cam.pitch),
+        floor + 1.29 - Math.sin(cam.pitch),
         camera.position.z - Math.cos(cam.yaw) * Math.cos(cam.pitch)
       );
     }

@@ -1,10 +1,13 @@
 // Regole della roulette della sala giochi (docs/roulette.md), uguali per il server (server/club/club-roulette.js) e
 // per la Lobby 3D (lobby3d/roulette.js). Scelte del proprietario, 5 dicembre 2026: roulette europea con uno zero,
-// puntate classiche, pagamenti veri (restituisce il 97,3%), fiches da 1, 5, 10 e 25 gettoni, al massimo 100 gettoni a
-// giro a testa, 6 posti; da soli la pallina parte con «Lancia», in due o più dopo 20 secondi per puntare.
+// puntate classiche, pagamenti veri (restituisce il 97,3%), fiches da 1, 5, 10 e 25, al massimo 100 fiches a giro a
+// testa, 6 posti; le fiches si comprano al tavolo coi BTN o coi gettoni e alzandosi tornano BTN e gettoni; da soli la
+// pallina parte con «Lancia», in due o più dopo 20 secondi per puntare.
 export const SEATS = 6;
 export const CHIPS = [1, 5, 10, 25];
-export const MAX_BET = 100; // gettoni a giro a testa
+// le fiches si comprano al tavolo: 1 · 5 · 10 · 20 BTN, 5 fiches per BTN (come il cambio: 1 fiche = 1 gettone)
+export const BUY = [1, 5, 10, 20];
+export const MAX_BET = 100; // fiches a giro a testa
 export const COUNTDOWN = 20000; // in compagnia: tempo per puntare dopo la prima fiche
 export const SPIN_TIME = 13000; // quanto dura il giro (la pallina gira 9-10 secondi, poi si vede il numero)
 // i numeri nell'ordine della ruota europea (dallo zero in senso orario)

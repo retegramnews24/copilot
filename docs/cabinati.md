@@ -29,8 +29,11 @@ Cabinati dei giochi arcade nella sala giochi della Lobby 3D, rifatti in Blender.
   della macchinetta del cambio e solo chi li ha vinti li può prendere. Per questo la porta delle monete ha solo la
   fessura e il tasto per riavere il gettone, niente bocca del resto. Fatto nel codice: il premio sono 5 gettoni nel
   vassoio della macchinetta, per tutti i giochi (`docs/gettoni.md`).
-- **Posto come oggi:** parete nord Moto Trial, F1 e Golf, tra l'ingresso e la porta della Zona; parete sud Pong, i
-  cinque giochi da soli e la postazione di Binotto Simulator.
+- **Posto (6 dicembre 2026, scelto dal proprietario in `blender/sala-giochi.blend`):** muro davanti (z -6) Moto
+  Trial, F1 e Golf dritti, a 1,66 m; muro della porta della Lobby (x -7,16) girati verso la sala, verso il davanti
+  Ruggine 89 accanto alla porta e il muretto del Binotto Simulator, verso il fondo Acquedotto, Lunar Lander, Number
+  Connect, Giulio Simulator e Pong a 26 cm l'uno dall'altro. Tutti col dietro a 3 cm dal muro: `PLACES` in
+  `public/lobby3d/cabinets.js`; un gioco nuovo senza posto va sul muro di fondo.
 
 ## Modelli
 

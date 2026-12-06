@@ -363,7 +363,7 @@ export function buildBoard(kit) {
     box(0.65, 0.04, 0.11, brassEdge, 0, 0.72, 0.08, frame);
     box(0.58, 0.014, 0.09, glow('#ffe0ad', 1.3), 0, 0.696, 0.08, frame);
   }
-  framedPrint(clubArt, -18.88, 3.25, Math.PI / 2);
+  framedPrint(clubArt, -18.88, 3.81, Math.PI / 2); // spostato dal proprietario (blender/sala-giochi.blend)
   framedPrint(racingArt, 18.88, -3.25, -Math.PI / 2);
   const sofaM = std('#3f5d7a', 0.9),
     legM = std('#2a1a12', 0.5);

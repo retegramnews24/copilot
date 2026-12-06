@@ -5,6 +5,9 @@
 - **Tre slot machine** nella sala giochi, sulla parete con la scritta al neon «ARCADE» (x -19), nello spazio vuoto
   tra il quadro di Binottoland (z 3,25) e il flipper Grand Prix (z -3): in fila, contro la parete, girate verso la
   sala.
+- **Posto dal 6 dicembre 2026** (scelto dal proprietario in `blender/sala-giochi.blend`; i flipper sono andati sul
+  muro di fondo): sulla stessa parete, il dietro a 3 cm dal muro; le classiche con la oro a z -3,71 (`SLOTS` in
+  `macchinette.js`), le moderne dalla Golden Pitstop a z -1,29 (`MODERN`).
 - **Stile Las Vegas classico**: scocca colorata con le cromature, insegna con le lampadine attorno, candela luminosa
   in cima.
 - **Tre uguali, colori diversi: rossa, oro e nera.**

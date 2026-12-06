@@ -63,7 +63,23 @@ francese sul panno verde, fiches, poltrone a uovo girevoli imbottite, tappeto), 
 e in compagnia 20 secondi, vincite nel vassoio. Caricato su staging. Poi provato da Claude (simulazioni del server e
 della fisica, anteprima da soli e in due): corretti il conto alla rovescia che non partiva se il secondo si sedeva
 dopo la prima fiche, e la vincita («Prendi» e numeri usciti) che si vedeva prima che la pallina si fermasse; queste
-correzioni non sono ancora in un commit. **Da provare** su staging in due su due telefoni.
+correzioni sono su staging. Poi, scelta del proprietario: **fiches comprate al tavolo** con 1 · 5 · 10 · 20 BTN (5
+fiches per BTN) o coi gettoni, vincite nella pila davanti al posto, alzandosi tornano BTN e il resto in gettoni
+(provato con simulazioni e nell'anteprima). Poi, sempre il 5 dicembre: posto e giro scelti dal proprietario nella
+**copia della sala giochi in Blender** (`blender/sala-giochi.blend`: si spostano gli oggetti, Claude riporta le
+posizioni nel codice), **tappeto grande** fino a pochi centimetri dai muri, **vista libera** da seduti e gli altri ti
+vedono **seduto** sulla poltrona, **tabellone più grande** e nitido, e in tutta la Lobby gli **occhi da seduti** alla
+giusta altezza (sgabelli e cinema guardavano dal petto). Un separé è stato provato e tolto. Queste ultime cose non sono
+ancora in un commit. **Da provare** su staging in due su due telefoni.
+**Sala giochi riordinata (6 dicembre 2026)** dal proprietario in `blender/sala-giochi.blend` (solo la sala, presa
+dalla Lobby; Claude mette in ordine: giri a 90 gradi, dietro a 3 cm dal muro, spazi uguali, poi riporta nel codice):
+cabinati sul muro della porta e sul muro davanti (`cabinets.js`, `PLACES`), flipper sul muro di fondo (`GT_AT`,
+`FLIPPER_AT`), slot classiche e moderne sotto la scritta ARCADE, roulette e tappeto, due sgabelli davanti ai cabinati
+(anche in `club-stools.js`); rimisurata la mappa della gatta nella sala giochi. Non ancora in un commit.
+**Air hockey (6 dicembre 2026, `docs/air-hockey.md`):** tavolo da bar al centro della sala giochi (dove stava il calcio
+balilla, spostato dal proprietario a x -12,72, z 3,67 e girato di 90 gradi: `BALILLA_AT` in `balilla.js`), targhette
+BINOTTOLAND e AIR HOCKEY come al balilla, fisica vera, partita sul server, in due o da soli contro il computer, a 7, gratis.
+Provato con le prove e nell'anteprima; non ancora in un commit. **Da provare** su staging in due su due telefoni.
 
 **Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
 Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi
@@ -233,7 +249,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 **Soldi, gettoni e premi** (tutto in `docs/gettoni.md`, `docs/slot.md`)
 
-- Roulette: europea con uno zero, pagamenti veri (97,3%), fiches 1-5-10-25 gettoni, al massimo 100 a giro, 6 posti,
+- Roulette: europea con uno zero, pagamenti veri (97,3%), fiches 1-5-10-25, al massimo 100 a giro, 6 posti, fiches
+  comprate al tavolo (1 BTN = 5 fiches, anche coi gettoni), vincite nella pila, alzandosi tornano BTN e gettoni,
   da soli «Lancia», in due o più 20 secondi; tavolo come le foto, panno verde, tappeto, poltrone girevoli (`docs/roulette.md`).
 - Slot moderne: tre cabinati diversi coi loro temi, regole del genere «libro», puntata 1 · 2 · 5 · 10 gettoni,
   jackpot per macchina con 5 del simbolo più alto su una linea, niente raddoppio; minigiochi col simbolo bonus sui

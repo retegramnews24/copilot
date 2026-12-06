@@ -14,6 +14,7 @@
 // (public/lobby-link.js), quindi un numero già visto non si paga due volte. Il saldo va sotto zero solo per il
 // credito della Lega (al massimo -1).
 import { COIN_GAMES } from '../../public/coin-games.js';
+import { BUY } from '../../public/roulette-rules.js';
 import {
   JACKPOT_START,
   JACKPOT_STEP,
@@ -449,21 +450,30 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
   return { ...w, ok: true, ...(prize ? { prize } : {}) };
 }
 
-// Roulette (docs/roulette.md, club-roulette.js): la puntata si paga quando si mette la fiche (gettoni), si rende se
-// si toglie o se il posto si libera prima del giro; la vincita (puntata compresa) va nel vassoio della roulette.
-// gettoni > 0 toglie, < 0 rende; restituisce il portafoglio o null se non bastano.
-export async function rouletteGettoni(ctx, id, gettoni, now = Date.now()) {
-  if (id == null || !Number.isInteger(gettoni)) return null;
+// Roulette (docs/roulette.md, club-roulette.js): le fiches si comprano al tavolo con i BTN (1 BTN = 5 fiches, come il
+// cambio in gettoni) o con tutti i gettoni del saldo (1 gettone = 1 fiche); quando ci si alza tornano BTN e il resto
+// in gettoni (7 fiches = 1 BTN e 2 gettoni). Le fiches stanno nello stato della roulette, non qui.
+// rouletteBuy: {btn} o {gettoni: true}; restituisce {w, fiches} o null se non bastano.
+export async function rouletteBuy(ctx, id, { btn, gettoni } = {}, now = Date.now()) {
+  if (id == null) return null;
   const w = await load(ctx, id, now);
-  if (gettoni > 0 && w.gettoni < gettoni) return null;
-  w.gettoni -= gettoni;
+  let fiches = 0;
+  if (gettoni === true) {
+    fiches = Math.max(0, w.gettoni | 0);
+    w.gettoni -= fiches;
+  } else if (BUY.includes(btn) && w.btn >= btn) {
+    w.btn -= btn;
+    fiches = btn * COIN_RATE;
+  }
+  if (!fiches) return null;
   await ctx.storage.put(walletKey(id), w);
-  return w;
+  return { w, fiches };
 }
-export async function rouletteWin(ctx, id, gettoni, now = Date.now()) {
-  if (id == null || !Number.isInteger(gettoni) || gettoni <= 0) return null;
+export async function rouletteCash(ctx, id, fiches, now = Date.now()) {
+  if (id == null || !Number.isInteger(fiches) || fiches <= 0) return null;
   const w = await load(ctx, id, now);
-  toTray(w, 'roulette', gettoni);
+  w.btn += Math.floor(fiches / COIN_RATE);
+  w.gettoni += fiches % COIN_RATE;
   await ctx.storage.put(walletKey(id), w);
   return w;
 }

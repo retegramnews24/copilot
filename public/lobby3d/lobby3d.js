@@ -2,8 +2,8 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=eeae8b77ae';
-import {buildBalilla} from './balilla.js?v=3bbf9900fa';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=103ed6a882';
+import {buildBalilla} from './balilla.js?v=1405409bbd';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -17,10 +17,10 @@ import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtil
 import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3ca6246c05';
 import * as E from '../biliardo/engine.js?v=15c53ce1a5';
 import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
-import { buildCabinets } from './cabinets.js?v=11501d3893';
+import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';
-import { createCat } from './gatto.js?v=f34f80fc6d';
+import { createCat } from './gatto.js?v=7c947475f7';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -46,7 +46,7 @@ import { CSS } from './stile.js?v=f5efaac727';
 import { createWalls } from './muri.js?v=67ac696c41';
 import { createLights } from './luci.js?v=7acb9ca08f';
 import { createStats } from './misure.js?v=29c1d6ee91';
-import { buildBoard } from './bacheca.js?v=258fb14201';
+import { buildBoard } from './bacheca.js?v=f0d8d4349c';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
 import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
 import { buildBilliardRoom } from './sala-biliardo.js?v=adaf7ee1e0';
@@ -56,18 +56,18 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=f29fb5124f';
+import { buildMachines } from './macchinette.js?v=71b43ec454';
 import { buildWallet } from './portafoglio.js?v=acec440bde';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
-import { buildStools } from './sgabelli.js?v=72bcbf7447';
-import { buildArcade } from './sala-giochi.js?v=948e994d2a';
+import { buildStools } from './sgabelli.js?v=6391020bf6';
+import { buildArcade } from './sala-giochi.js?v=4fa02fe23b';
 import { buildPeers } from './persone.js?v=fa08c2eaec';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=47987cac64';
+import { buildCat } from './gatta-lobby.js?v=ad8c7f182c';
 import { buildSeats } from './sedute.js?v=cd3fc76468';
-import { buildMovement } from './movimento.js?v=cb56a3e481';
-import { buildControls } from './comandi.js?v=ea3c3937a9';
+import { buildMovement } from './movimento.js?v=c08ea18d5f';
+import { buildControls } from './comandi.js?v=31316fbff6';
 
 
 
@@ -579,7 +579,7 @@ tableFootball.open(s.team,s.pair);return}
       const eyeY=anchor?EYE_Y:me.root.position.y+EYE_Y;
       camera.position.set(me.root.position.x-.09*Math.sin(yaw),eyeY,me.root.position.z-.09*Math.cos(yaw));
       if(anchor){
-        const target=localPose.station==='balilla'?new THREE.Vector3(-13,.74,0):new THREE.Vector3(anchor.x-.55*Math.sin(yaw),1.34,anchor.z-.55*Math.cos(yaw));
+        const target=localPose.station==='balilla'?tableFootball.center:new THREE.Vector3(anchor.x-.55*Math.sin(yaw),1.34,anchor.z-.55*Math.cos(yaw));
         camera.lookAt(target);
       }else camera.lookAt(camera.position.x-Math.sin(yaw),eyeY-Math.tan(cam.pitch),camera.position.z-Math.cos(yaw));
     }

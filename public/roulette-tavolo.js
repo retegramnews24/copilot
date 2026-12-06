@@ -5,11 +5,14 @@
 // dozzine P, M, D (12 prima, di mezzo, ultima) e sotto i numeri le colonne.
 // Misure in metri sul panno (coordinate di Blender: x da sinistra a destra guardando dal fondo del tavolo, y dal fondo
 // verso la ruota). Il panno va da FELT.x0 a FELT.x1 e da FELT.y0 a FELT.y1 (le sue UV sono quel rettangolo).
-import { RED, betNumbers } from './roulette-rules.js?v=b343890b6b';
+import { RED, betNumbers } from './roulette-rules.js?v=bd9cfddcfc';
 
 export const FELT = { x0: -0.57, x1: 0.57, y0: -0.94, y1: 1.22 };
-export const GRID = { x0: -0.15, cw: 0.1, y0: 0.25, rh: 0.08 }; // in alto a sinistra della casella dell'1
-const SIDE = 0.3; // larghezza delle colonne di lato
+// più grande dal 5 dicembre 2026 (richiesta del proprietario: da seduti in fondo i numeri si leggevano male): colonne
+// dei numeri da 14 cm (erano 10), file da 8,5 (erano 8); il tabellone va da x -0,45 a 0,45 e da y -0,805 a 0,385, così
+// le pile di fiches dei posti stanno fuori (ai lati x ±0,51, in fondo y -0,86: lobby3d/roulette.js)
+export const GRID = { x0: -0.21, cw: 0.14, y0: 0.3, rh: 0.085 }; // in alto a sinistra della casella dell'1
+const SIDE = 0.24; // larghezza delle colonne di lato
 const BOT = GRID.y0 - 12 * GRID.rh; // sotto l'ultima fila
 
 const cell = n => {
