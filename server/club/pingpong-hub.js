@@ -8,7 +8,7 @@
 // rimbalza la prima volta (giusto, nella propria metà, fuori). Chi riceve dice lui se non l'ha presa (clic presto o
 // tardi, niente clic): solo il suo telefono lo sa.
 // Messaggio dal telefono: {type: 'pingpong', action: 'watch' | 'unwatch' | 'join' | 'leave' | 'lancio' | 'colpo' |
-// 'perso' | 'again', slot, p, v, dt, why}. p e v (pallina al contatto e velocità) nelle coordinate del tavolo; dt:
+// 'perso' | 'again', slot, p, v, dt, f, why}. p e v (pallina al contatto e velocità) nelle coordinate del tavolo; dt:
 // fra quanto la racchetta tocca la pallina (il clic arriva un po' prima del colpo).
 // Risposta: {type: 'pingpong', t, slot, posti: [id | null, id | null], game: null | {score, serve, phase, winner, n},
 // ev: [{n, e: 'via' | 'lancio' | 'colpo' | 'punto' | 'stop', ...}]}.
@@ -93,7 +93,8 @@ export class PingPongHub {
       if (!p || !v) return;
       const s = me.slot,
         esito = giudica(s, p, v);
-      this.evento({ e: 'colpo', s, p, v, dt: r3(dt) });
+      // f: la gomma del colpo, «a» attacco (nera) o «d» difesa (rossa): gli altri vedono la racchetta girata
+      this.evento({ e: 'colpo', s, p, v, dt: r3(dt), f: b.f === 'd' ? 'd' : 'a' });
       if (esito.buono) {
         g.expect = 1 - s;
         g.deadline = now + (dt + esito.t) * 1000 + 1500 + SILENZIO;

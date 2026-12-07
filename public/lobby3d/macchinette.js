@@ -10,7 +10,7 @@ import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c
 import { createRoulette } from './roulette.js?v=28a71c04a1';
 import { createBlackjack } from './blackjack.js?v=038846af6d';
 import { createAirHockey } from './airhockey.js?v=7e809b7477';
-import { createPingPong } from './pingpong.js?v=485d8504b4';
+import { createPingPong } from './pingpong.js?v=0b6f18a820';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -839,7 +839,7 @@ export function buildMachines(kit) {
       e.preventDefault();
       // ping pong: il tocco è la battuta o il colpo, dove punta sul tavolo (pingpong.js)
       if (isPingpong(kit.atMachine))
-        return pingpong?.tap(e.clientX, e.clientY, e.target.getBoundingClientRect());
+        return pingpong?.tap(e.clientX, e.clientY, e.target.getBoundingClientRect(), e.button);
       const b = host.getBoundingClientRect();
       vendNDC.set((2 * (e.clientX - b.left)) / b.width - 1, 1 - (2 * (e.clientY - b.top)) / b.height);
       vendRay.setFromCamera(vendNDC, camera);

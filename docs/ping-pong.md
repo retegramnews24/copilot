@@ -47,18 +47,20 @@ bersagli); il proprietario ha scelto **la fionda**:
   (tiro calcolato e volo) e `public/lobby3d/pingpong-mosse.js` (le mosse di Blender), spostati da `anteprima/`; la
   pagina di prova e le prove li usano da lì. Collegato in `macchinette.js` come l'air hockey (posto, visuale, tocco,
   «Esci»). Personaggi, pallina e mosse si preparano la prima volta che ci si mette al tavolo.
-- **Da soli contro il computer, tutto nel telefono:** niente server, e la partita non vale; gli altri vedono il tavolo
-  e chi ci sta davanti, non la partita. Il mio personaggio ha i miei colori della Lobby. In due: «In due», qui sotto.
+- ~~Da soli contro il computer~~: tolto il 7 dicembre, si gioca solo in due e da soli si palleggia (vedi «In due»). Il
+  mio personaggio ha i miei colori della Lobby.
 - **Visuale:** ferma dietro di me, alta 3,15 m (il soffitto della sala è a 3,4), più indietro col telefono in verticale.
 - **Mouse** (7 dicembre, il proprietario su staging: «il mouse non si blocca, perde il riferimento e sballa»: la Lobby
-  al primo clic bloccava il mouse per girare la vista): entrando al tavolo **il mouse si blocca nella finestra** e muove
-  un **mirino** (il cerchio arancione, sempre visibile) sul tavolo dell'avversario; non esce mai più di 15 cm dal tavolo.
-  A mouse bloccato movimenti e clic vanno solo al ping pong. Esc libera il mouse («Mouse libero: clicca sul tavolo per
+  al primo clic bloccava il mouse per girare la vista): entrando al tavolo **il mouse si blocca nella finestra**. Poi
+  (7 dicembre, «si aggancia in un riquadro più piccolo dello schermo in alto a sinistra, mi limita e la mira sballa»:
+  il mirino si muoveva in metri dentro la metà dell'altro, non come la mano) a mouse bloccato c'è un **puntatore finto**
+  (cerchietto bianco) che gira per tutto lo schermo come quello vero, e il cerchio arancione sta sul tavolo proprio
+  sotto di lui (al massimo 15 cm fuori dal tavolo dell'altro). A mouse bloccato movimenti e clic vanno solo al ping pong. Esc libera il mouse («Mouse libero: clicca sul tavolo per
   riprenderlo, Esc per alzarti»), un clic sul tavolo lo riprende (quel clic non tira), un altro Esc esce, come al
-  calcio balilla. Se il blocco non si può (alcune finestre lo vietano), il mirino segue il puntatore ma resta sul
-  tavolo. Col dito niente cambia.
-- Scritte: in basso punteggio e cosa fare, in alto a sinistra la prova guidata, «Salta la prova». Suoni fatti al volo
-  (colpo, rimbalzo, punto).
+  calcio balilla. Se il blocco non si può (alcune finestre lo vietano), il cerchio segue il puntatore vero. Col dito
+  niente cambia.
+- Scritte: in basso punteggio (o i colpi del palleggio) e cosa fare; la prova guidata è stata tolta il 7 dicembre. Suoni
+  fatti al volo (colpo, rimbalzo, punto).
 - **Impronta della Lobby rifatta** (`anteprima/_prova-impronta.json`): 20 oggetti e 14 mesh in più, il punto «Ping pong»
   e l'urto del tavolo, nient'altro.
 - Provato in Chrome senza finestra dentro la Lobby di prova: si entra al tavolo, la prova guidata dà tre tiri buoni,
@@ -73,19 +75,35 @@ Scelte del proprietario:
 - **Due racchette sul tavolo**, una per metà, col manico verso la sua testa; avvicinandosi c'è scritto **«Gioca a ping
   pong»**. Due posti, uno per testa: `pingpong-0` dietro la testa verso x + (x -12,87) e `pingpong-1` dietro quella
   verso x - (x -16,81), alla stessa distanza dal centro. Chi si mette a una testa prende la sua racchetta.
-- **Da soli contro il computer**, come prima (prova guidata compresa), ma **la partita non vale** (in basso
-  «Allenamento · Tu 3 · 2 Computer»).
-- **Quando un altro prende l'altra racchetta parte la partita vera**, da 0-0 (anche a metà di una partita col
-  computer): a 7, **gratis**, e **chi vince prende 5 gettoni** nel vassoio della macchinetta del cambio, come gli altri
-  premi del club.
+- **Si gioca solo in due** (7 dicembre, dopo: «togli il bot, a ping pong si gioca solo in due»; prima da soli c'era il
+  computer). **Da soli si palleggia:** si batte, la pallina rimbalza nella metà di là e oltre la fine del tavolo torna
+  indietro da sola, a portata, verso un punto a caso della mia metà; niente punti, in basso «Palleggio: 7 (meglio 15)».
+  Pallina fuori, corta o non presa: «Fuori · 7 colpi» e si ribatte. **Tolta la prova guidata** (scelta del
+  proprietario).
+- **Quando un altro prende l'altra racchetta parte la partita**, da 0-0 (anche a metà di un palleggio): a 7,
+  **gratis**, e **chi vince prende 5 gettoni** nel vassoio della macchinetta del cambio, come gli altri premi del club.
 - **Batte per primo chi si è seduto prima**, poi due battute a testa (come col computer). Anche nella rivincita
   («Clicca per la rivincita» a partita finita).
-- **Se uno va via a metà la partita è annullata**: niente premio, chi resta torna al computer («… è andato via:
-  partita annullata»).
+- **Se uno va via a metà la partita è annullata**: niente premio, chi resta torna al palleggio («… è andato via:
+  partita annullata. Palleggi da solo finché arriva un altro»).
 - **Chi è vicino al tavolo (meno di 9 m) vede la partita in due**: i due personaggi coi loro colori, con la racchetta
   in mano, i colpi, la pallina, i suoni e il punteggio con i nomi sopra la rete. Le persone della Lobby ai due posti
-  non si disegnano (le sostituiscono i personaggi del ping pong). La partita di uno da solo col computer gli altri non
-  la vedono: vedono la persona alla testa e la sua racchetta non più sul tavolo.
+  non si disegnano (le sostituiscono i personaggi del ping pong). Il palleggio di uno da solo gli altri non lo vedono:
+  vedono la persona alla testa e la sua racchetta non più sul tavolo.
+- **Tasto destro: attacco o difesa** (7 dicembre): **attacco con la gomma nera**, tiro teso e veloce (all'altro arriva
+  in circa 0,8 s), **difesa con la rossa**, tiro alto e lento (circa 1,24 s; senza scegliere era 0,95). Il punto scelto
+  resta quello, il rimbalzo si sposta un poco per fare il tiro più veloce o più lento (	iroAPortata con 	empo). Sul
+  telefono c'è il tasto «⚫ Attacco…» / «🔴 Difesa…» (sul computer c'è anche lui, col tasto destro scritto). La racchetta
+  in mano gira sul manico e mostra la gomma verso il tavolo; anche l'altro e chi guarda la vedono girata (il colpo dice
+  la gomma:  nel messaggio). Da soli il palleggio va veloce o lento allo stesso modo.
+- **Racchetta vista da vicino** (7 dicembre): dopo un punto **mio**, **1 volta su 3**, il personaggio si porta la
+  racchetta davanti agli occhi (40 cm) e la vista va nei suoi occhi: si vede la gomma che sta usando, girata piano di
+  qua e di là; 2,2 s in tutto, poi torna giù (la mia battuta aspetta). La racchetta che si muove è una copia, fatta la
+  prima volta che serve.
+- **Vista dagli occhi** (7 dicembre, «aggiungi visuale dagli occhi come pulsante»): al tavolo il tasto «Vista dagli occhi
+  (V)» della Lobby, che lì non faceva niente, e il tasto V passano dalla vista dall'alto alla vista dagli occhi del mio
+  personaggio (verso il mezzo della metà dell'altro; la mia testa non si disegna) e ritorno; il tasto dice «Vista
+  dall'alto». Alzandosi il tasto torna quello della Lobby.
 
 Come funziona (deciso da Claude):
 
@@ -114,6 +132,13 @@ Come funziona (deciso da Claude):
   venuti dagli sbagli voluti, quindi ogni colpo buono è arrivato sulla racchetta dell'altro; Carla vede i due
   personaggi e il punteggio sopra la rete, senza le persone della Lobby doppie; Bruno va via e Anna torna al computer.
   Il premio vero (5 gettoni) col server vero e i telefoni veri ancora no.
+- **Riprovato dopo le modifiche del 7 dicembre** (senza computer, puntatore finto, attacco e difesa, racchetta da
+  vicino), stesso modo: Anna da sola palleggia fino a 15 colpi di fila; con Bruno partite intere a 7 (ultima 7-4, 46
+  colpi buoni; punti: 4 «presto» e 6 battute sbagliati apposta, 1 «non presa»); la racchetta da vicino è scattata per
+  tutti e due; Bruno va via e Anna torna al palleggio. Nel browser dell'app: tasto destro (passa a difesa, niente menù),
+  vista dagli occhi col tasto e con V (si gioca anche così: 9 colpi di fila), tasto della Lobby rimesso a posto
+  alzandosi. Impronta della Lobby uguale a quella salvata. Il blocco del mouse vero dentro Telegram lo prova il
+  proprietario.
 - **Impronta della Lobby rifatta:** i due punti «Gioca a ping pong» al posto di «Ping pong», le due racchette sul
   tavolo e il cartello (28 oggetti, 24 mesh, circa 88.000 triangoli in più: la racchetta del modello è molto
   dettagliata; se il telefono scalda si può fare una racchetta più semplice da posare sul tavolo).

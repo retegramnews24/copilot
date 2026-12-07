@@ -93,19 +93,29 @@ ed effetto (scelte del proprietario: tutto, 12 volte al secondo). Collegamento a
 (`tests/biliardo-runtime.test.js`); passate le prove del biliardo, `gioco-link`, `game-links-network`, `imports`,
 `lint`, `release:check`, `format:check`.
 
-**Ping pong in due (7 dicembre 2026; `docs/ping-pong.md`, «In due»). Non ancora in un commit, da provare su staging
-in due.** Scelte del proprietario: due racchette sul tavolo e due posti «Gioca a ping pong», uno per testa; da soli
-contro il computer come prima ma la partita non vale; quando un altro prende l'altra racchetta parte la partita vera a
-7, gratis, 5 gettoni a chi vince; batte per primo chi si è seduto prima; chi va via a metà annulla la partita; chi è
-vicino vede la partita in due. Server nuovo `server/club/pingpong-hub.js` (in `worker.js`), posti `pingpong-0` e
-`pingpong-1` in `club-machines.js`, Lobby in `pingpong.js`, `macchinette.js`, `persone.js` (i due giocatori li
-disegna il ping pong, in `peerMachines`), `gatta-lobby.js`, messaggio in `app.js`; tiro in due `tiroInDue` in
-`pingpong-tiro.js`; prova `tests/pingpong-due.test.mjs`. Provato in Chrome senza finestra con tre Lobby (due giocatori
-finti e una che guarda) e il server vero: due partite intere a 7, chi guarda vede la partita, chi resta torna al
-computer. Impronta della Lobby rifatta (2 punti, 2 racchette sul tavolo: circa 88.000 triangoli in più); passate le
-prove del ping pong, air hockey, club, urti, `precarica`, `imports`, `file-sizes`, `lint`, `release:check`,
-`format:check`, `test:pagine`. **Da provare** su staging in due su due telefoni, anche il premio di 5 gettoni.
-
+**Ping pong in due (7 dicembre 2026; `docs/ping-pong.md`, «In due»). Nel commit `2a9f00b`, su staging; le modifiche
+qui sotto dopo il commit non sono ancora in un commit. Da provare su staging in due.** Scelte del proprietario: due
+racchette sul tavolo e due posti «Gioca a ping pong», uno per testa; partita a 7 solo tra due persone (5 gettoni a chi
+vince, gratis); batte per primo chi si è seduto prima; chi va via a metà annulla la partita; chi è vicino vede la
+partita in due. Server `server/club/pingpong-hub.js` (in `worker.js`), posti `pingpong-0` e `pingpong-1` in
+`club-machines.js`, Lobby in `pingpong.js` e `macchinette.js`; prova `tests/pingpong-due.test.mjs`.
+**Dopo il commit (stesso giorno, richieste del proprietario):**
+- **niente computer** («togli il bot, a ping pong si gioca solo in due»): da soli si **palleggia**, la pallina torna
+  indietro da sola dall'altra metà, senza punti (in basso i colpi di fila e il massimo); tolta la prova guidata;
+- **mouse**: col mouse bloccato un puntatore finto gira per tutto lo schermo come quello vero e il cerchio arancione
+  sta sul tavolo sotto di lui (prima il mirino restava chiuso nella metà dell'altro e non seguiva la mano);
+- **tasto destro: attacco o difesa**, gomma nera (tiro teso, all'altro arriva in 0,8 s) o rossa (alto e lento,
+  1,24 s); sul telefono un tasto; la racchetta in mano gira e gli altri la vedono girata;
+- **racchetta vista da vicino**: dopo un mio punto, 1 volta su 3, il personaggio se la porta davanti agli occhi
+  (2,2 s);
+- **vista dagli occhi**: al tavolo il tasto «Vista dagli occhi (V)» della Lobby (e il tasto V) passa alla vista dagli
+  occhi del personaggio e ritorno.
+Provato in Chrome senza finestra con tre Lobby (due giocatori finti e una che guarda) e il server vero: partite intere
+a 7 con i punti quasi tutti dagli sbagli voluti, palleggio fino a 15 colpi, racchetta da vicino per tutti e due, chi
+resta torna al palleggio; nel browser dell'app tasto destro, vista dagli occhi (si gioca anche così: 9 colpi di fila)
+e tasto della Lobby rimesso a posto alzandosi. Impronta della Lobby uguale a quella salvata; passate le prove del ping
+pong, air hockey, club, `precarica`, `imports`, `file-sizes`, `lint`, `release:check`, `format:check`, `test:pagine`.
+Il blocco del mouse vero nella mini app e il premio di 5 gettoni col server vero ancora no.
 **Prove col DevTools di Telegram** (`docs/prove-con-devtools.md`, risultati in fondo; script da incollare nella
 Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot
 e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools/registra-giochi.js`), la 7 (telefono

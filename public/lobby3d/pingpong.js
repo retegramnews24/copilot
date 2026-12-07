@@ -1,12 +1,12 @@
 // Ping pong della sala giochi (docs/ping-pong.md, «Si ricomincia: La fionda» e «In due»; pagina di prova
 // anteprima/_prova-fionda.html). Tavolo e racchetta da models/pingpong.glb (blender/pingpong.blend), mosse fatte in
 // Blender (models/pingpong-mosse.json, pingpong-mosse.js), tiro calcolato e volo semplice in pingpong-tiro.js.
-// Due racchette sul tavolo, una per metà: chi si mette a una testa prende la sua. Da soli si gioca contro il computer,
-// tutto nel telefono, e la partita non vale; quando un altro prende l'altra racchetta parte la partita vera, a 7, con
-// chi vince che prende 5 gettoni (server/club/pingpong-hub.js). Chi è vicino al tavolo vede la partita in due.
+// Due racchette sul tavolo, una per metà: chi si mette a una testa prende la sua. Si gioca solo in due (scelta del
+// proprietario, 7 dicembre 2026: niente computer): quando un altro prende l'altra racchetta parte la partita, a 7, con
+// chi vince che prende 5 gettoni (server/club/pingpong-hub.js). Chi è vicino al tavolo vede la partita in due. Da soli
+// si palleggia: la pallina rimbalza dall'altra metà e torna indietro da sola, senza punti, tutto nel telefono.
 // Il mio personaggio resta fermo e la pallina gli arriva di dritto, dove la racchetta della mossa la incontra; un clic
-// (o un tocco) sul punto del tavolo dove mandarla quando il cerchio che si stringe tocca la pallina. All'inizio una
-// prova guidata di tre palline (solo contro il computer).
+// (o un tocco) sul punto del tavolo dove mandarla quando il cerchio che si stringe tocca la pallina.
 // Tutto il gioco sta nel gruppo «campo», girato di mezzo giro per chi sta all'altra testa: lì dentro io sono sempre
 // dalla parte x + («io») e l'altro dalla parte x - («bot»). Per chi guarda «io» è il posto 0 e «bot» il posto 1.
 // createPingPong(gltf, deps) → { root, seat(i), update(dt, pos), view(), tap(x, y, rect), state(msg), leave(), copre() }
@@ -25,7 +25,7 @@ import {
   tiroAPortata,
   tiroInDue,
   specchio
-} from './pingpong-tiro.js?v=5270b951ac';
+} from './pingpong-tiro.js?v=a2d982cc6f';
 
 const { L2, W2, H } = TAVOLO;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -39,15 +39,13 @@ const GIOCO = {
   prima: 0.2, // si può cliccare fino a 0,2 s prima (il colpo aspetta la pallina) …
   dopo: 0.08, // … e fino a 0,08 s dopo; più presto o più tardi la racchetta va a vuoto
   cerchio: 0.7, // il cerchio comincia a stringersi 0,7 s prima
-  sbaglio: 0.1, // il computer manda fuori una pallina ogni 10
-  XBOT: -L2 - 0.2, // il piano dove colpisce il computer
-  corsa: 3.2, // quanto corre il computer verso la pallina (m/s)
+  XBOT: -L2 - 0.2, // da soli: qui, oltre la fine del tavolo, la pallina torna indietro
   vicino: 9 // chi è a meno di 9 m dal tavolo vede la partita in due
 };
 const YB_IO = Math.PI / 2,
   YB_BOT = -Math.PI / 2;
 const PRESA = 0.22; // dal polso al centro della paletta (la mano tiene il fondo del manico)
-const LOOK_BOT = { shirt: '#1e40af', shorts: '#111827', accent: '#f59e0b' };
+const LOOK_BOT = { shirt: '#1e40af', shorts: '#111827', accent: '#f59e0b' }; // l'altro, finché non arriva il suo aspetto
 const PERCHE = {
   fuori: () => 'fuori',
   'rimbalzo nella sua metà': mio => (mio ? 'rimbalzo nella sua metà' : 'rimbalzo nella tua metà'),
@@ -141,6 +139,7 @@ export function createPingPong(
     });
     presa.add(r);
     c.polso.add(presa);
+    c.paletta = r; // gira sul manico: verso il tavolo la gomma nera (attacco) o la rossa (difesa)
     c.root.updateMatrixWorld(true);
     for (const o of [c.arms[0], c.arms[1], c.head]) c.torso.attach(o);
     campo.add(c.root);
@@ -165,7 +164,7 @@ export function createPingPong(
         base: [GIOCO.XBOT - 0.5, 0, 0],
         nome: 'dritto top'
       };
-      // dove la mia racchetta del dritto incontra la pallina: la pallina del computer passa di lì (4-5 cm di margine)
+      // dove la mia racchetta del dritto incontra la pallina: la pallina che mi arriva passa di lì (4-5 cm di margine)
       const CC = MO.contattoDi('dritto top', io.base, YB_IO);
       const ZONA = {
         X: CC[0],
@@ -220,28 +219,36 @@ export function createPingPong(
     if (!si) for (const o of [G.palla, G.ombra, G.riga, G.cerchio, G.alone]) o.visible = false;
   }
 
-  // ---------- scritte: punteggio e cosa fare (in alto), la prova guidata ----------
+  // ---------- scritte: punteggio e cosa fare ----------
   const info = document.createElement('div');
   info.hidden = true;
   info.style.cssText = touch
     ? 'order:1;width:100%;text-align:center;color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000'
     : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 60px);left:50%;transform:translateX(-50%);color:#ffe9a8;font:600 15px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap';
-  const guidaBox = document.createElement('div');
-  guidaBox.hidden = true;
-  guidaBox.style.cssText =
-    'position:absolute;left:12px;top:calc(var(--ui-safe-top,0px) + 64px);max-width:min(62%,420px);box-sizing:border-box;background:#000000b0;border:2px solid #f08a1c;border-radius:14px;padding:10px 14px;color:#fff;font:700 18px system-ui,sans-serif;line-height:1.3;pointer-events:none;z-index:4';
-  const salta = document.createElement('button');
-  salta.hidden = true;
-  salta.textContent = 'Salta la prova';
-  salta.style.cssText = touch
+  // attacco (gomma nera: tiro teso e veloce) o difesa (gomma rossa: alto e lento); col tasto destro o col tasto
+  // (scelta del proprietario, 7 dicembre 2026)
+  let faccia = 'attacco';
+  const gomma = document.createElement('button');
+  gomma.hidden = true;
+  gomma.style.cssText = touch
     ? 'order:2'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 96px);left:50%;transform:translateX(-50%)';
-  salta.onclick = () => {
-    guida.attiva = false;
-    ricomincia();
+    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 96px);left:50%;transform:translateX(-50%);white-space:nowrap';
+  gomma.onclick = e => {
+    e.stopPropagation();
+    cambiaFaccia();
   };
-  (touch ? dock : el)?.append(info, salta);
-  el?.append(guidaBox);
+  function cambiaFaccia() {
+    if (!seduto) return;
+    faccia = faccia === 'attacco' ? 'difesa' : 'attacco';
+    scriviGomma();
+  }
+  function scriviGomma() {
+    gomma.hidden = !seduto;
+    gomma.textContent =
+      (faccia === 'attacco' ? '⚫ Attacco: gomma nera, tiro veloce' : '🔴 Difesa: gomma rossa, tiro lento') +
+      (touch ? '' : ' (tasto destro)');
+  }
+  (touch ? dock : el)?.append(info, gomma);
   // il punteggio sopra il tavolo, per chi guarda la partita in due
   const tabella = document.createElement('canvas');
   tabella.width = 512;
@@ -276,11 +283,11 @@ export function createPingPong(
 
   // ---------- la partita ----------
   let seduto = false;
-  let modo = 'solo'; // 'solo' (contro il computer, non vale), 'due' (partita vera), 'guarda' (la partita degli altri)
+  let modo = 'solo'; // 'solo' (palleggio da soli, aspettando l'altro), 'due' (la partita), 'guarda' (quella degli altri)
   let mioPosto = -1;
   let posti = [null, null]; // chi ha le racchette (dal server)
-  const guida = { attiva: true, buone: 0 };
-  const gara = { io: 0, bot: 0, battente: 'bot' };
+  const gara = { io: 0, bot: 0, battente: 'io' };
+  const palleggio = { colpi: 0, meglio: 0 }; // da soli: colpi di fila e il massimo
   let stato = 'attesa',
     b = null,
     orologio = 0,
@@ -289,8 +296,7 @@ export function createPingPong(
     attesoLato = null,
     rimbalzato = false,
     mioColpo = null,
-    suoColpo = null,
-    suoPrevisto = null,
+    suoColpo = null, // da soli: quando la pallina torna indietro
     messaggioT = 0,
     messaggioTesto = '';
   // in due e per chi guarda: chi deve colpire adesso, quando la pallina arriva alla sua racchetta, il suo colpo arrivato
@@ -311,69 +317,36 @@ export function createPingPong(
   }
   function scrivi() {
     info.hidden = !seduto;
-    salta.hidden = !seduto || !guida.attiva;
     if (!seduto) return;
     const dito = touch ? 'Tocca' : 'Clicca';
     const cosa =
       stato === 'fine'
         ? dito + (modo === 'due' ? ' per la rivincita' : " per un'altra partita")
-        : stato === 'attesa' && gara.battente === 'io' && !guida.attiva
-          ? dito + ' per lanciare la pallina della battuta'
+        : stato === 'attesa' && gara.battente === 'io'
+          ? modo === 'solo'
+            ? dito + ' per battere · la partita quando arriva un altro'
+            : dito + ' per lanciare la pallina della battuta'
           : stato === 'attesa' && modo === 'due'
             ? 'Batte ' + nomeDi('bot')
             : 'Quando il cerchio tocca la pallina, ' + dito.toLowerCase() + ' dove vuoi mandarla';
     const punti =
       modo === 'due'
         ? 'Tu ' + gara.io + ' · ' + gara.bot + ' ' + nomeDi('bot')
-        : guida.attiva
-          ? 'Prova'
-          : 'Allenamento · Tu ' + gara.io + ' · ' + gara.bot + ' Computer';
+        : 'Palleggio: ' + palleggio.colpi + (palleggio.meglio ? ' (meglio ' + palleggio.meglio + ')' : '');
     const testo = punti + ' · ' + (messaggioT > 0 ? messaggioTesto : cosa);
     if (info.textContent !== testo) info.textContent = testo;
-  }
-  let guidaScritta = null;
-  function scriviGuida() {
-    let t = '';
-    if (seduto && guida.attiva && modo === 'solo') {
-      const manca = tocca() ? mioColpo.t - orologio : null;
-      if (manca === null)
-        t = stato === 'punto' ? '' : 'Prova ' + (guida.buone + 1) + ' di 3: arriva una pallina facile';
-      else if (manca <= GIOCO.prima) t = 'ORA! ' + (touch ? 'Tocca' : 'Clicca') + ' dove vuoi mandarla';
-      else if (manca < GIOCO.cerchio)
-        t = 'Il cerchio si stringe… ' + (touch ? 'tocca' : 'clicca') + ' quando tocca la pallina';
-      else
-        t = 'La pallina arriva alla tua racchetta. Tu scegli dove mandarla: il cerchio arancione sul tavolo';
-    }
-    if (t !== guidaScritta) {
-      guidaScritta = t;
-      guidaBox.textContent = t;
-      guidaBox.hidden = !t;
-    }
-  }
-  function finePallinaGuida(buona, perche = '') {
-    stato = 'punto';
-    attesa = 1.6;
-    mioColpo = suoColpo = suoPrevisto = null;
-    if (buona) guida.buone++;
-    if (guida.buone >= 3) {
-      guida.attiva = false;
-      gara.io = gara.bot = 0;
-      gara.battente = 'io';
-      messaggio('Bene! Ora la partita a 7 col computer', 3);
-    } else
-      messaggio(buona ? 'Bene! ' + guida.buone + ' su 3' : 'Riprova' + (perche ? ': ' + perche : ''), 1.6);
   }
   // pallina e colpi in sospeso via: si riparte dalla battuta
   function svuota() {
     stato = 'attesa';
     attesa = 1;
     b = null;
-    mioColpo = suoColpo = suoPrevisto = null;
+    mioColpo = suoColpo = null;
     tiratore = atteso = previstoAtteso = inArrivo = mioTiro = null;
     persoDetto = false;
     if (G) {
       G.io.mira = null;
-      for (const P of [G.io, G.bot]) P.colpo = P.ritorno = P.scelto = null;
+      for (const P of [G.io, G.bot]) P.colpo = P.ritorno = null;
     }
   }
   function ricomincia() {
@@ -383,34 +356,26 @@ export function createPingPong(
     messaggioT = 0;
     scrivi();
   }
-  // il computer al posto dell'altro (da soli), o l'altro fermo dall'altra parte come me (in due e per chi guarda)
+  // l'altro fermo dall'altra parte come me (in due e per chi guarda); da soli non c'è
   function giocatori() {
     if (!G) return;
-    const solo = modo === 'solo';
-    G.bot.base = solo ? [GIOCO.XBOT - 0.5, 0, 0] : specchio(G.io.base);
+    G.bot.base = specchio(G.io.base);
     G.bot.nome = 'dritto top';
     setLook(G.io.c, modo === 'guarda' ? lookOf(posti[0]) || {} : readLook());
-    setLook(G.bot.c, solo ? LOOK_BOT : lookOf(posti[modo === 'guarda' ? 1 : 1 - mioPosto]) || LOOK_BOT);
+    setLook(G.bot.c, lookOf(posti[modo === 'guarda' ? 1 : 1 - mioPosto]) || LOOK_BOT);
   }
-  function punto(chi, perche) {
+  // da soli: il palleggio finisce (pallina fuori, corta, non presa); si ribatte
+  function finePalleggio(perche) {
     if (stato !== 'volo') return;
     suono('punto');
-    if (guida.attiva) return finePallinaGuida(false, perche);
-    gara[chi]++;
     stato = 'punto';
-    attesa = 1.4;
-    mioColpo = suoColpo = suoPrevisto = null;
-    messaggio((chi === 'io' ? 'Punto tuo: ' : 'Punto al computer: ') + perche);
-    if (gara.io >= GIOCO.punti || gara.bot >= GIOCO.punti) {
-      stato = 'fine';
-      messaggio(
-        gara.io > gara.bot
-          ? 'Hai vinto ' + gara.io + ' a ' + gara.bot + '! (contro il computer non vale)'
-          : 'Ha vinto il computer ' + gara.bot + ' a ' + gara.io,
-        99
-      );
-    }
-    gara.battente = Math.floor((gara.io + gara.bot) / 2) % 2 === 0 ? 'io' : 'bot'; // due battute a testa
+    attesa = 1;
+    mioColpo = suoColpo = null;
+    const colpi = palleggio.colpi
+      ? ' · ' + palleggio.colpi + (palleggio.colpi > 1 ? ' colpi' : ' colpo')
+      : '';
+    messaggio(perche[0].toUpperCase() + perche.slice(1) + colpi, 1.6);
+    palleggio.colpi = 0;
   }
   const altro = c => (c === 'io' ? 'bot' : 'io');
   function parte(chi, v) {
@@ -492,30 +457,6 @@ export function createPingPong(
     }
     return fr;
   }
-  // il computer va da solo verso la pallina: dritto o rovescio, quello che gli fa fare meno strada
-  function corriBot(dt, p) {
-    const { bot, MO } = G;
-    if (bot.colpo) return;
-    let tx = GIOCO.XBOT - 0.5,
-      tz = 0,
-      v = 1.5;
-    if (p) {
-      if (!bot.scelto)
-        bot.scelto = ['dritto top', 'rovescio top']
-          .map(n => {
-            const c = MO.contattoDi(n, [0, 0, 0], YB_BOT);
-            return { n, x: p.x - c[0], z: p.z - c[2] };
-          })
-          .sort((a, c) => Math.abs(a.z - bot.base[2]) - Math.abs(c.z - bot.base[2]))[0];
-      bot.nome = bot.scelto.n;
-      tx = bot.scelto.x;
-      tz = bot.scelto.z;
-      v = GIOCO.corsa;
-    } else bot.scelto = null;
-    bot.base[0] += clamp(tx - bot.base[0], -v * dt, v * dt);
-    bot.base[2] += clamp(tz - bot.base[2], -v * dt, v * dt);
-  }
-
   // ---------- battute e tiri ----------
   // la pallina della battuta sale alta davanti alla racchetta (fino a 1,75 m) e ricade: il colpo quando passa dove la
   // racchetta del dritto la incontra. Restituisce quando e dove.
@@ -537,39 +478,17 @@ export function createPingPong(
       send({ type: 'pingpong', action: 'lancio' });
     }
   }
-  function suaBattuta() {
-    G.bot.nome = 'dritto top';
-    b = nuova(G.MO.contattoDi('dritto top', G.bot.base, YB_BOT), [0, 0, 0]);
-    stato = 'volo';
-    tiraBot(true);
-  }
-  // il computer: colpisce sul suo piano; sceglie un punto della mia metà (che passa dalla mia racchetta) e ogni tanto la
-  // manda fuori
-  function tiraBot(battuta = false) {
+  // da soli: oltre la fine del tavolo la pallina torna indietro da sola, verso un punto della mia metà, a portata
+  function ritorno() {
     const da = [...b.p];
-    let v;
-    if (!battuta && !guida.attiva && Math.random() < GIOCO.sbaglio) {
-      const fuori =
-        Math.random() < 0.5
-          ? { x: L2 + 0.25, z: (Math.random() - 0.5) * 0.8 }
-          : { x: 0.6 + Math.random() * 0.5, z: (Math.random() < 0.5 ? -1 : 1) * (W2 + 0.15) };
-      v = tiro(da, fuori, 0.85).v;
-      mioColpo = null;
-    } else {
-      const voluto = guida.attiva
-        ? { x: 0.8, z: G.CC[2] }
-        : { x: 0.5 + Math.random() * 0.7, z: -0.6 + Math.random() * 1.2 };
-      const s = tiroAPortata(da, voluto, Math.random, G.ZONA) || {
-        v: tiro(da, { x: 0.85, z: G.CC[2] }, 0.9).v,
-        colpo: null
-      };
-      v = s.v;
-      mioColpo = s.colpo ? { t: orologio + s.colpo.t, p: s.colpo.p } : null;
-    }
-    parte('bot', v);
-    if (!G.bot.colpo) avviaColpo(G.bot, G.bot.nome, orologio + 0.04);
-    suoColpo = suoPrevisto = null;
-    G.bot.scelto = null;
+    const voluto = { x: 0.5 + Math.random() * 0.7, z: -0.6 + Math.random() * 1.2 };
+    const s = tiroAPortata(da, voluto, Math.random, G.ZONA) || {
+      v: tiro(da, { x: 0.85, z: G.CC[2] }, 0.9).v,
+      colpo: null
+    };
+    parte('bot', s.v);
+    mioColpo = s.colpo ? { t: orologio + s.colpo.t, p: s.colpo.p } : null;
+    suoColpo = null;
   }
   // da dove parte il mio tiro: il punto del colpo (prima che la pallina ci arrivi) o la pallina adesso
   function origineTiro() {
@@ -581,7 +500,8 @@ export function createPingPong(
     }
     return [...b.p];
   }
-  const tempoDi = (o, mira) => Math.hypot(mira.x - o[0], mira.z - o[2]) / 4.2;
+  // attacco teso e veloce, difesa alta e lenta (in metri al secondo, in avanti)
+  const tempoDi = (o, mira) => Math.hypot(mira.x - o[0], mira.z - o[2]) / (faccia === 'attacco' ? 5.4 : 3);
   const tocca = () => stato === 'volo' && mioColpo && !mioColpo.cliccato && tiratore !== 'io' && b;
   function spara(mira) {
     G.io.mira = null;
@@ -597,8 +517,6 @@ export function createPingPong(
     const t = tiro(b.p, mira, tempoDi(b.p, mira));
     parte('io', t.v);
     mioColpo = null;
-    const c = alPiano(b, GIOCO.XBOT, -1);
-    suoPrevisto = c ? { tC: orologio + c.t, p: V(...c.p) } : null;
   }
   // quando la pallina arriva alla racchetta di «chi» (fermo al suo posto): { t, p }
   function previsto(chi) {
@@ -610,30 +528,26 @@ export function createPingPong(
     if (e.tipo === 'tavolo') suono('tavolo');
     if (e.tipo === 'rete') return messaggio('Rete!', 1);
     if (modo !== 'solo') return regoleInDue(e);
+    // da soli, il palleggio
     if (!tiratore) {
-      if (e.tipo === 'terra' || e.tipo === 'tavolo') punto('bot', 'battuta non colpita');
+      if (e.tipo === 'terra' || e.tipo === 'tavolo') finePalleggio('battuta non colpita');
       return;
     }
-    const ricevente = altro(tiratore);
     if (e.tipo === 'tavolo') {
       if (!rimbalzato) {
-        if (e.lato !== attesoLato)
-          return punto(ricevente, tiratore === 'io' ? 'rimbalzo nella tua metà' : 'rimbalzo nella sua metà');
+        if (e.lato !== attesoLato) return finePalleggio('rimbalzo nella tua metà');
         rimbalzato = true;
-        if (guida.attiva && tiratore === 'io') return finePallinaGuida(true);
-        if (ricevente === 'bot') {
+        if (tiratore === 'io') {
+          palleggio.colpi++;
+          palleggio.meglio = Math.max(palleggio.meglio, palleggio.colpi);
           const c = alPiano(b, GIOCO.XBOT, -1);
-          suoColpo = c ? { t: orologio + c.t, p: c.p } : null;
-          suoPrevisto = suoColpo ? { tC: suoColpo.t, p: V(...suoColpo.p) } : null;
+          suoColpo = c ? { t: orologio + c.t } : null;
         }
         return;
       }
-      return punto(tiratore, ricevente === 'io' ? "non l'hai presa" : "il computer non l'ha presa");
+      return finePalleggio(tiratore === 'io' ? 'pallina corta' : "non l'hai presa");
     }
-    if (e.tipo === 'terra') {
-      if (!rimbalzato) return punto(ricevente, 'fuori');
-      return punto(tiratore, ricevente === 'io' ? "non l'hai presa" : "il computer non l'ha presa");
-    }
+    if (e.tipo === 'terra') finePalleggio(rimbalzato ? "non l'hai presa" : 'fuori');
   }
   // in due i punti li dà il server; qui solo: la pallina buona dell'altro che mi passa senza che la colpisca
   function regoleInDue(e) {
@@ -653,7 +567,6 @@ export function createPingPong(
   let avversario = '';
   function iniziaDue() {
     modo = seduto ? 'due' : 'guarda';
-    guida.attiva = false;
     svuota();
     gara.io = gara.bot = 0;
     attesa = 1.4;
@@ -680,6 +593,7 @@ export function createPingPong(
     } else if (e.e === 'colpo') {
       if (modo === 'due' && chi === 'io') return; // l'ho colpita io
       inArrivo = { chi, p: gira(e.p), v: gira(e.v), t: orologio + (e.dt || 0) };
+      G[chi].faccia = e.f === 'd' ? 'difesa' : 'attacco';
       if (!G[chi].colpo) avviaColpo(G[chi], 'dritto top', inArrivo.t);
     } else if (e.e === 'punto') {
       const vince = chiDi(e.s);
@@ -693,6 +607,11 @@ export function createPingPong(
       if (G.io.mira) G.io.mira = null;
       suono('punto');
       const perche = (PERCHE[e.why] || PERCHE['non presa'])(vince === 'io');
+      // un mio punto: 1 volta su 3 mi guardo la racchetta da vicino (la battuta aspetta che finisca)
+      if (modo === 'due' && vince === 'io' && !e.fine && Math.random() < 1 / 3) {
+        vicino = { t: 0, k: 0 };
+        attesa = Math.max(attesa, VICINO + 0.2);
+      }
       if (modo === 'guarda') messaggio('Punto a ' + nomeDi(vince) + ': ' + perche);
       else messaggio((vince === 'io' ? 'Punto tuo: ' : 'Punto a ' + nomeDi('bot') + ': ') + perche);
       if (e.fine && modo === 'due')
@@ -704,14 +623,15 @@ export function createPingPong(
         );
     }
   }
-  // l'altro è andato via (o non c'è più la partita): da soli contro il computer, partite che non valgono
+  // l'altro è andato via (o non c'è più la partita): da soli si palleggia, aspettando un altro
   function tornaSolo(avvisa) {
     const chi = avversario || "L'altro";
     modo = 'solo';
-    guida.attiva = false;
+    palleggio.colpi = 0;
     giocatori();
     ricomincia();
-    if (avvisa) messaggio(chi + ' è andato via: partita annullata. Ora col computer (non vale)', 4);
+    if (avvisa)
+      messaggio(chi + ' è andato via: partita annullata. Palleggi da solo finché arriva un altro', 4);
   }
   function entraGuarda() {
     modo = 'guarda';
@@ -740,7 +660,13 @@ export function createPingPong(
         mioPosto,
         gara: { ...gara },
         manca: tocca() ? mioColpo.t - orologio : null,
-        batto: stato === 'attesa' && gara.battente === 'io' && attesa <= 0,
+        batto: stato === 'attesa' && gara.battente === 'io' && (modo !== 'due' || attesa <= 0),
+        palleggio: { ...palleggio },
+        mira: seduto && G ? puntoPuntato() : null,
+        faccia,
+        occhi,
+        vicino: vicino ? vicino.k : null,
+        bloccato: bloccato(),
         palla: b ? [...b.p] : null,
         vede: !!G && G.io.c.root.visible,
         scritta: info.textContent
@@ -779,7 +705,6 @@ export function createPingPong(
   // succede più per sbaglio, quando il mouse esce dal tavolo)
   const dentroTavolo = p => ({ x: clamp(p.x, -L2 - 0.15, -0.15), z: clamp(p.z, -W2 - 0.15, W2 + 0.15) });
   function puntoPuntato() {
-    if (bloccato()) return { ...mirino };
     if (!dito.rect || !camera) return { x: -0.8, z: 0 };
     const r = dito.rect;
     ndc.set(((dito.x - r.left) / r.width) * 2 - 1, -((dito.y - r.top) / r.height) * 2 + 1);
@@ -788,12 +713,23 @@ export function createPingPong(
     if (!ray.ray.intersectPlane(pianoTavolo, hitP)) return dentroTavolo({ x: -2.5, z: 0 });
     return dentroTavolo(campo.worldToLocal(hitP.clone()));
   }
-  // col mouse (sul computer) il mouse si blocca nella finestra, come nei giochi, e muove il mirino sul tavolo
-  // dell'avversario: non esce mai e non si perde (il proprietario: «il mouse non si blocca, perde il riferimento e
-  // sballa»). Esc lo libera (poi un clic sul tavolo lo riprende, un altro Esc esce dal tavolo, come al calcio balilla).
-  // Se il blocco non si può, il mirino segue il puntatore ma resta sul tavolo.
-  const mirino = { x: -0.9, z: 0 };
+  // col mouse (sul computer) il mouse si blocca nella finestra, come nei giochi: non esce mai e non si perde (il
+  // proprietario: «il mouse non si blocca, perde il riferimento e sballa»). A mouse bloccato un puntatore finto (un
+  // cerchietto bianco) gira per tutto lo schermo come quello vero e il cerchio arancione sta sul tavolo proprio sotto di
+  // lui (prima il mirino si muoveva in metri dentro la metà dell'altro: il proprietario, 7 dicembre: «si aggancia in un
+  // riquadro più piccolo dello schermo e la mira sballa»). Esc lo libera (poi un clic sul tavolo lo riprende, un altro
+  // Esc esce dal tavolo, come al calcio balilla). Se il blocco non si può, il cerchio segue il puntatore vero.
   const bloccato = () => !!host && document.pointerLockElement === host;
+  const puntatore = document.createElement('div');
+  puntatore.hidden = true;
+  puntatore.style.cssText =
+    'position:fixed;left:0;top:0;width:14px;height:14px;margin:-9px 0 0 -9px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;z-index:6';
+  document.body.append(puntatore);
+  const superficie = () => (host?.querySelector('canvas') || host)?.getBoundingClientRect();
+  function mettiPuntatore() {
+    puntatore.hidden = !(seduto && bloccato());
+    if (!puntatore.hidden) puntatore.style.transform = 'translate(' + dito.x + 'px,' + dito.y + 'px)';
+  }
   let bloccoNo = false,
     entrataT = -1e9;
   function blocca() {
@@ -808,6 +744,14 @@ export function createPingPong(
     if (seduto) bloccoNo = true;
   });
   document.addEventListener('pointerlockchange', () => {
+    // appena bloccato il puntatore finto parte da dov'era quello vero (o dal tavolo dell'altro)
+    if (seduto && bloccato()) {
+      const r = superficie();
+      if (r && !(dito.rect && dito.x >= r.left && dito.x <= r.right && dito.y >= r.top && dito.y <= r.bottom))
+        Object.assign(dito, { x: r.left + r.width / 2, y: r.top + r.height * 0.38 });
+      if (r) Object.assign(dito, { rect: r, visto: true });
+    }
+    mettiPuntatore();
     if (seduto && !bloccato() && !touch && !bloccoNo && performance.now() - entrataT > 600)
       messaggio('Mouse libero: clicca sul tavolo per riprenderlo, Esc per alzarti', 3);
   });
@@ -817,11 +761,13 @@ export function createPingPong(
     e => {
       if (!seduto || !bloccato()) return;
       e.stopImmediatePropagation();
-      // a destra sullo schermo = -z (si guarda verso -x); in su = più lontano
-      mirino.z -= e.movementX * 0.0035;
-      mirino.x += e.movementY * 0.0035;
-      Object.assign(mirino, dentroTavolo(mirino));
-      dito.visto = true;
+      // il puntatore finto si muove come quello vero, dentro il disegno
+      const r = superficie();
+      if (!r) return;
+      dito.x = clamp(dito.x + e.movementX, r.left, r.right);
+      dito.y = clamp(dito.y + e.movementY, r.top, r.bottom);
+      Object.assign(dito, { rect: r, visto: true });
+      mettiPuntatore();
     },
     true
   );
@@ -832,6 +778,7 @@ export function createPingPong(
       e.stopImmediatePropagation();
       e.preventDefault();
       if (e.button === 0) tap(0, 0, null);
+      else if (e.button === 2) cambiaFaccia();
     },
     true
   );
@@ -839,6 +786,8 @@ export function createPingPong(
     if (!seduto || bloccato() || e.target?.tagName !== 'CANVAS') return;
     Object.assign(dito, { x: e.clientX, y: e.clientY, rect: e.target.getBoundingClientRect(), visto: true });
   });
+  // al tavolo il tasto destro cambia attacco e difesa: niente menù del browser
+  addEventListener('contextmenu', e => seduto && e.preventDefault(), true);
   // dove sarà la pallina fra un po' (per il mio colpo in due, deciso al clic)
   function pallaA(t) {
     const c = nuova(b.p, b.v);
@@ -847,14 +796,14 @@ export function createPingPong(
   }
   // un tocco (lo manda macchinette.js, o il clic a mouse bloccato): battuta, o il colpo quando il cerchio tocca la
   // pallina
-  function tap(x, y, rect) {
+  function tap(x, y, rect, tasto = 0) {
     if (!seduto || !G) return;
+    if (tasto === 2) return cambiaFaccia(); // tasto destro: attacco o difesa
     // col mouse libero il primo clic lo blocca di nuovo (quel clic non tira)
     if (!touch && !bloccato() && !bloccoNo && host?.requestPointerLock) return blocca();
     if (rect) Object.assign(dito, { x, y, rect, visto: true });
     if (stato === 'fine') return modo === 'due' ? send({ type: 'pingpong', action: 'again' }) : ricomincia();
-    if (stato === 'attesa' && gara.battente === 'io' && !guida.attiva && (modo !== 'due' || attesa <= 0))
-      return miaBattuta();
+    if (stato === 'attesa' && gara.battente === 'io' && (modo !== 'due' || attesa <= 0)) return miaBattuta();
     if (!tocca()) return;
     const mira = puntoPuntato();
     const d = orologio - mioColpo.t;
@@ -873,9 +822,18 @@ export function createPingPong(
     if (modo === 'due') {
       // il colpo si decide adesso e va subito all'altro, che lo vede partire quando la pallina è sulla mia racchetta
       const p = tC === mioColpo.t && mioColpo.p ? [...mioColpo.p] : pallaA(tC);
-      const s = tiroInDue(p, mira, G.ZONA) || { v: tiro(p, { x: -0.85, z: -G.CC[2] }, 0.9).v };
+      const s = tiroInDue(p, mira, G.ZONA, Math.random, faccia === 'attacco' ? 'veloce' : 'lento') || {
+        v: tiro(p, { x: -0.85, z: -G.CC[2] }, 0.9).v
+      };
       const r = a => a.map(n => Math.round(n * 1000) / 1000);
-      send({ type: 'pingpong', action: 'colpo', p: r(gira(p)), v: r(gira(s.v)), dt: tC - orologio });
+      send({
+        type: 'pingpong',
+        action: 'colpo',
+        p: r(gira(p)),
+        v: r(gira(s.v)),
+        dt: tC - orologio,
+        f: faccia === 'attacco' ? 'a' : 'd'
+      });
       mioTiro = { p: r(p), v: r(s.v) };
     }
     mioColpo.cliccato = true;
@@ -896,7 +854,7 @@ export function createPingPong(
     ombra.visible = !!b;
     riga.visible = cerchio.visible = alone.visible = false;
     if (!seduto) return;
-    // il cerchio arancione: dove andrà la pallina (a mouse bloccato è il mirino, sempre visibile); la riga di puntini solo
+    // il cerchio arancione: dove andrà la pallina (a mouse bloccato sotto il puntatore finto); la riga di puntini solo
     // quando la pallina arriva
     const arriva = G.io.mira || tocca();
     const mira = G.io.mira || ((arriva || bloccato()) && dito.visto ? puntoPuntato() : null);
@@ -928,6 +886,82 @@ export function createPingPong(
     }
   }
 
+  // ---------- la racchetta vista da vicino: dopo un mio punto, 1 volta su 3 (scelta del proprietario, 7 dicembre) ----
+  // Il personaggio si porta la racchetta davanti agli occhi e la vista va nei suoi occhi: si vede la gomma che usa,
+  // la gira un poco, poi torna giù. Al posto della racchetta in mano se ne muove una uguale (vista).
+  const VICINO = 2.2; // secondi in tutto: 0,45 per portarla su, ferma a guardarla, 0,45 per tornare
+  let vicino = null; // { t, k (0 lontano … 1 davanti agli occhi) }
+  let vista = null; // si fa la prima volta che serve
+  const _q = new THREE.Quaternion(),
+    _qc = new THREE.Quaternion(),
+    _e = new THREE.Euler(),
+    _p = V(),
+    occhio = V(),
+    davanti = V();
+  function racchettaDaVicino(dt) {
+    if (!vicino || !G) return;
+    const c = G.io.c;
+    vicino.t += dt;
+    if (vicino.t >= VICINO || !seduto) {
+      vicino = null;
+      if (vista) vista.visible = false;
+      c.paletta.visible = c.head.visible = true;
+      return;
+    }
+    const k = liscia(Math.min(vicino.t, VICINO - vicino.t) / 0.45);
+    // la racchetta 40 cm davanti agli occhi, un po' sotto
+    davanti.set(occhio.x - 0.4, occhio.y - 0.05, occhio.z);
+    campo.worldToLocal(c.paletta.getWorldPosition(_p));
+    if (!vista) {
+      vista = modello.clone();
+      campo.add(vista);
+    }
+    vista.position.lerpVectors(_p, davanti, k);
+    // davanti agli occhi: la punta in su e la gomma che uso verso di me (nera +Z), girata piano di qua e di là
+    c.paletta.getWorldQuaternion(_q).premultiply(campo.getWorldQuaternion(_qc).invert());
+    _e.set(0.15, ((faccia === 'difesa' ? -1 : 1) * Math.PI) / 2 + Math.sin(vicino.t * 3) * 0.3, 0);
+    vista.quaternion.slerpQuaternions(_q, _qc.setFromEuler(_e), k);
+    vista.visible = true;
+    c.paletta.visible = false;
+    vicino.k = k;
+  }
+
+  // ---------- vista dagli occhi (richiesta del proprietario, 7 dicembre 2026) ----------
+  // Al tavolo il tasto «Vista dagli occhi (V)» della Lobby (che qui non serviva) e il tasto V passano dalla vista
+  // dall'alto, dietro di me, a quella dagli occhi del mio personaggio, e ritorno. Alzandosi il tasto torna com'era.
+  let occhi = false,
+    vistaLobby = null;
+  const tastoVista = () => (el || document).querySelector('.l3d-top button[aria-pressed]');
+  function scriviVista() {
+    const b = tastoVista();
+    if (!b) return;
+    b.textContent = (occhi ? "Vista dall'alto" : 'Vista dagli occhi') + (touch ? '' : ' (V)');
+    b.setAttribute('aria-pressed', String(occhi));
+  }
+  function cambiaVista() {
+    if (!seduto) return;
+    occhi = !occhi;
+    scriviVista();
+  }
+  addEventListener(
+    'click',
+    e => {
+      if (!seduto || !e.target || e.target !== tastoVista()) return;
+      e.stopImmediatePropagation();
+      cambiaVista();
+    },
+    true
+  );
+  addEventListener(
+    'keydown',
+    e => {
+      if (!seduto || e.code !== 'KeyV' || e.repeat || /INPUT|TEXTAREA/.test(e.target?.tagName || '')) return;
+      e.stopImmediatePropagation();
+      cambiaVista();
+    },
+    true
+  );
+
   // ---------- il ciclo (da macchinette.js, ogni fotogramma) ----------
   let watching = false,
     watchT = 0;
@@ -949,16 +983,14 @@ export function createPingPong(
       srv = null;
       if (modo === 'guarda') esciGuarda();
     }
-    // le racchette sul tavolo: quella di chi gioca è in mano sua (da soli anche quella del computer)
-    for (const s of [0, 1])
-      sulTavolo[s].visible = !(posti[s] != null || (seduto && (s === mioPosto || modo === 'solo')));
+    // le racchette sul tavolo: quella di chi gioca è in mano sua
+    for (const s of [0, 1]) sulTavolo[s].visible = !(posti[s] != null || (seduto && s === mioPosto));
   }
   function update(dt, pos) {
     guarda(dt, pos);
     if ((!seduto && modo !== 'guarda') || !G) return;
     dt = Math.min(0.05, dt);
     const solo = modo === 'solo';
-    if (solo && stato === 'attesa' && gara.battente === 'bot' && (attesa -= dt) <= 0) suaBattuta();
     if (!solo && stato === 'attesa') attesa -= dt;
     if (stato === 'punto' && (attesa -= dt) <= 0) {
       stato = 'attesa';
@@ -995,12 +1027,7 @@ export function createPingPong(
     if (b && !fermo && (stato === 'volo' || stato === 'punto' || stato === 'fine'))
       for (const e of avanza(b, dt)) regole(e);
     orologio += dt;
-    if (solo) {
-      if (stato === 'volo' && suoColpo && !G.bot.colpo && orologio >= suoColpo.t - G.MO.C.T_AVANTI)
-        avviaColpo(G.bot, G.bot.nome, suoColpo.t);
-      if (stato === 'volo' && suoColpo && orologio >= suoColpo.t) tiraBot();
-      corriBot(dt, suoPrevisto ? suoPrevisto.p : null);
-    }
+    if (solo && stato === 'volo' && suoColpo && orologio >= suoColpo.t) ritorno();
     const prep = chi =>
       stato === 'volo' && atteso === chi && previstoAtteso && !inArrivo ? { tC: previstoAtteso.t } : null;
     mettiQuadro(
@@ -1010,13 +1037,26 @@ export function createPingPong(
         modo === 'guarda' ? prep('io') : mioColpo && !mioColpo.cliccato ? { tC: mioColpo.t } : null
       )
     );
-    mettiQuadro(G.bot, quadroGiocatore(G.bot, solo ? suoPrevisto : prep('bot')));
+    // da soli dall'altra parte non c'è nessuno
+    G.bot.c.root.visible = G.io.c.root.visible && !solo;
+    if (!solo) mettiQuadro(G.bot, quadroGiocatore(G.bot, prep('bot')));
+    // la racchetta in mano gira sul manico: gomma nera o rossa verso il tavolo (la mia, e quella dell'altro dai colpi)
+    for (const P of [G.io, G.bot]) {
+      const voglio = (P === G.io && modo !== 'guarda' ? faccia : P.faccia) === 'difesa' ? Math.PI : 0;
+      const r = P.c.paletta;
+      r.rotation.y += clamp(voglio - r.rotation.y, -12 * dt, 12 * dt);
+    }
+    // gli occhi del mio personaggio: 27 cm sopra il perno della testa (al collo)
+    campo.worldToLocal(G.io.c.head.getWorldPosition(occhio));
+    occhio.y += 0.27;
+    racchettaDaVicino(dt);
+    // la mia testa non si disegna quando la vista è nei miei occhi
+    if (seduto) G.io.c.head.visible = !occhi && !(vicino && vicino.k >= 0.5);
     disegna();
     if (messaggioT > 0 && (messaggioT -= dt) <= 0) messaggioT = 0;
     cartello.visible = modo === 'guarda';
     if (modo === 'guarda') scriviCartello();
     scrivi();
-    scriviGuida();
   }
 
   // ---------- i posti (per macchinette.js) e la visuale ----------
@@ -1031,10 +1071,14 @@ export function createPingPong(
       girato = i === 1;
       campo.rotation.y = girato ? Math.PI : 0;
       modo = 'solo';
-      guida.attiva = guida.buone < 3;
       ricomincia();
-      if (guida.attiva) gara.battente = 'bot';
-      attesa = 1.5;
+      palleggio.colpi = 0;
+      faccia = 'attacco';
+      scriviGomma();
+      // il tasto della vista della Lobby, al tavolo, cambia la vista del ping pong
+      const tv = tastoVista();
+      vistaLobby = tv ? { testo: tv.textContent, premuto: tv.getAttribute('aria-pressed') } : null;
+      scriviVista();
       prepara().then(() => {
         if (!seduto) return;
         giocatori();
@@ -1043,13 +1087,12 @@ export function createPingPong(
       watchT = 0; // la racchetta al server subito: se dall'altra parte c'è qualcuno parte la partita vera
       // il mouse si blocca poco dopo (la Lobby lo ha appena liberato entrando al tavolo)
       entrataT = performance.now();
-      Object.assign(mirino, { x: -0.9, z: 0 });
       setTimeout(() => seduto && blocca(), 150);
       notice(
         (touch
           ? 'Tocca il tavolo dove vuoi mandare la pallina'
           : 'Muovi il mouse: il cerchio arancione è dove manderai la pallina') +
-          ". Col computer non vale: la partita vera quando un altro prende l'altra racchetta",
+          ". Da solo palleggi: la partita parte quando un altro prende l'altra racchetta",
         'info'
       );
       scrivi();
@@ -1078,8 +1121,18 @@ export function createPingPong(
     campo.rotation.y = 0;
     mostraGiocatori(false);
     watchT = 0;
+    vicino = null;
+    if (vista) vista.visible = false;
+    const tv = tastoVista();
+    if (tv && vistaLobby) {
+      tv.textContent = vistaLobby.testo;
+      tv.setAttribute('aria-pressed', vistaLobby.premuto);
+    }
+    vistaLobby = null;
+    if (G) G.io.c.paletta.visible = G.io.c.head.visible = true;
     scrivi();
-    scriviGuida();
+    scriviGomma();
+    mettiPuntatore();
   }
   // telecamera ferma dietro di me, alta, come una partita in TV (scelta del proprietario): si vede tutto il tavolo e il
   // mio personaggio di spalle; sul telefono in verticale un po' più indietro
@@ -1087,8 +1140,19 @@ export function createPingPong(
     look = V();
   function view() {
     const stretto = camera && camera.aspect < 1;
-    eye.copy(campo.localToWorld(V(L2 + (stretto ? 2.6 : 1.9), 3.15, 0)));
-    look.copy(campo.localToWorld(V(-0.35, H, 0)));
+    if (occhi && G) {
+      // dagli occhi: verso il mezzo della metà dell'altro
+      eye.copy(campo.localToWorld(occhio.clone()));
+      look.copy(campo.localToWorld(V(-0.95, H, 0)));
+    } else {
+      eye.copy(campo.localToWorld(V(L2 + (stretto ? 2.6 : 1.9), 3.15, 0)));
+      look.copy(campo.localToWorld(V(-0.35, H, 0)));
+    }
+    // la racchetta da vicino: la vista va negli occhi del personaggio, verso la racchetta
+    if (vicino?.k > 0) {
+      eye.lerp(campo.localToWorld(occhio.clone()), vicino.k);
+      look.lerp(campo.localToWorld(davanti.clone()), vicino.k);
+    }
     return { eye, look };
   }
   // la partita in due si vede coi personaggi del ping pong: le persone della Lobby ai due posti non si disegnano

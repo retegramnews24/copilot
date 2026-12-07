@@ -118,8 +118,16 @@ export const PORTATA = { X: L2 - 0.1, yMin: H + 0.2, yMax: H + 0.45, zMin: -0.55
 // il tiro dell'altro (computer o battuta) verso di me, a portata: cerca un rimbalzo nella mia metà vicino a «voluto»
 // ({ x, z }) e un tempo di volo tali che dopo il rimbalzo la pallina passi nella zona buona. caso: numeri a caso fra 0
 // e 1 (per scegliere fra i tiri buoni). zona: dove deve passare (di solito la racchetta della mossa al contatto, con
-// pochi centimetri di margine). Restituisce { v, a (rimbalzo), T, colpo (dove la prenderò) }.
-export function tiroAPortata(da, voluto = { x: 0.85, z: 0 }, caso = Math.random, zona = PORTATA) {
+// pochi centimetri di margine). tempo: 'veloce' (attacco: preferisce i tiri tesi e corti di tempo) o 'lento' (difesa:
+// alti e lenti), pagando al massimo 48 cm di distanza dal punto voluto; senza, solo il punto. Restituisce { v, a (rimbalzo),
+// T, colpo (dove la prenderò) }.
+export function tiroAPortata(
+  da,
+  voluto = { x: 0.85, z: 0 },
+  caso = Math.random,
+  zona = PORTATA,
+  tempo = null
+) {
   const PORTATA = zona;
   const buoni = [];
   for (let bx = 0.4; bx <= PORTATA.X - 0.2 + 1e-9; bx += 0.05)
@@ -136,11 +144,13 @@ export function tiroAPortata(da, voluto = { x: 0.85, z: 0 }, caso = Math.random,
         if (p[1] < PORTATA.yMin || p[1] > PORTATA.yMax || p[2] < PORTATA.zMin || p[2] > PORTATA.zMax)
           continue;
         const colpo = { t: t.T + tp, p, v: [vB[0], vB[1] - F.G * tp, vB[2]] };
-        buoni.push({ v: t.v, a, T: t.T, colpo, d: Math.hypot(bx - voluto.x, bz - voluto.z) });
+        const d = Math.hypot(bx - voluto.x, bz - voluto.z);
+        const k = d + (tempo === 'veloce' ? 0.8 * (t.T - 0.6) : tempo === 'lento' ? 0.8 * (1.2 - t.T) : 0);
+        buoni.push({ v: t.v, a, T: t.T, colpo, d, k });
       }
   if (!buoni.length) return null;
   // fra i più vicini al punto voluto, uno a caso
-  buoni.sort((p, q) => p.d - q.d);
+  buoni.sort((p, q) => p.k - q.k);
   return buoni[Math.floor(caso() * Math.min(6, buoni.length))];
 }
 
@@ -149,12 +159,17 @@ export const specchio = p => [-p[0], p[1], -p[2]];
 
 // in due (docs/ping-pong.md, «In due»): il mio tiro verso l'altro, che sta fermo dall'altra parte come me. Se il punto
 // scelto è sul suo tavolo la pallina rimbalza lì vicino e passa dalla sua racchetta (zona: quella della mia racchetta,
-// che dalla sua parte è la stessa girata); fuori dal tavolo va dritta fuori. Restituisce { v } o null.
-export function tiroInDue(da, mira, zona = PORTATA, caso = Math.random) {
+// che dalla sua parte è la stessa girata); fuori dal tavolo va dritta fuori. tempo: 'veloce' (attacco) o 'lento'
+// (difesa), vedi tiroAPortata. Restituisce { v } o null.
+export function tiroInDue(da, mira, zona = PORTATA, caso = Math.random, tempo = null) {
   if (mira.x < 0 && mira.x > -L2 && Math.abs(mira.z) < W2) {
-    const s = tiroAPortata(specchio(da), { x: -mira.x, z: -mira.z }, caso, zona);
+    const s = tiroAPortata(specchio(da), { x: -mira.x, z: -mira.z }, caso, zona, tempo);
     if (s) return { v: specchio(s.v) };
   }
-  const t = tiro(da, mira, Math.hypot(mira.x - da[0], mira.z - da[2]) / 4.2);
+  const t = tiro(
+    da,
+    mira,
+    Math.hypot(mira.x - da[0], mira.z - da[2]) / (tempo === 'veloce' ? 5.4 : tempo === 'lento' ? 3 : 4.2)
+  );
   return t ? { v: t.v } : null;
 }
