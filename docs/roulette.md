@@ -137,7 +137,10 @@ il fondo verso -Y (nel GLB: la ruota verso -Z); tutto all'origine; misure vere: 
   Lobby 3D (collezione «Da spostare» con roulette, slot, flipper, cabinati, sgabelli, balilla e quadro; la stanza è
   bloccata; ogni oggetto ha le proprietà `lobby_x`, `lobby_z`, `lobby_giro` con dove stava). Il proprietario sposta,
   salva, e le nuove posizioni si riportano nel codice. La roulette sta a x -16,72, z 3,86 (6 dicembre, arrotondata),
-  girata di 180 gradi (la ruota verso il muro di fondo, z +6): `RT` in `macchinette.js` (`rtWorld` vale per ogni giro). Spostati anche lo
+  girata di 180 gradi (la ruota verso il muro di fondo, z +6): `RT` in `macchinette.js` (`rtWorld` vale per ogni giro).
+  **7 dicembre:** spostata dal proprietario a x -16,81, z 4,13 e il tappeto a x -16,86, z 3,73 (`TAPPETO`), per far
+  posto al blackjack (`docs/blackjack.md`); la ruota resta a 53 cm dal muro di fondo, quindi l'urto della roulette
+  arriva fino al muro e dietro non si passa. Spostati anche lo
   sgabello verso il balilla (-13,86; 1,54: `sgabelli.js` e `server/club/club-stools.js`) e il quadro di Binottoland
   (z 3,81: `bacheca.js`). Un separé di legno e velluto è stato provato e poi tolto.
 - **Tappeto grande** (`blender/tappeto_roulette_build.py` → `models/tappeto-roulette.glb`, trama

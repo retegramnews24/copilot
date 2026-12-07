@@ -8,7 +8,9 @@ import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
 import { createRoulette } from './roulette.js?v=28a71c04a1';
+import { createBlackjack } from './blackjack.js?v=038846af6d';
 import { createAirHockey } from './airhockey.js?v=7e809b7477';
+import { createPingPong } from './pingpong.js?v=c55655e915';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -251,13 +253,21 @@ export function buildMachines(kit) {
   // la visuale davanti a una slot moderna (movimento.js)
   function slotCam(m) {
     if (isRoulette(m)) return roulette?.view(Number(m.slice(9))) || null;
+    if (isBlackjack(m)) return blackjack?.view(Number(m.slice(10))) || null;
     if (isAirhockey(m)) return airhockey?.view(Number(m.slice(10))) || null;
+    if (isPingpong(m)) return pingpong?.view() || null;
     if (!isModern(m)) return null;
     return { x: MODERN.x, z: modernZ(m.slice(5)) };
   }
   // si animano da vicino (se ci sono le classiche, le aggiorna il loro update: stanno nello stesso elenco)
   function modernUpdate(dt, near) {
     airhockey?.update(dt, kit.pos);
+    pingpong?.update(dt, kit.pos);
+    if (
+      blackjack &&
+      ((kit.vendMode && isBlackjack(kit.atMachine)) || Math.hypot(kit.pos.x - BJ.x, kit.pos.z - BJ.z) < 14)
+    )
+      blackjack.update(dt);
     if (
       roulette &&
       ((kit.vendMode && isRoulette(kit.atMachine)) || Math.hypot(kit.pos.x - RT.x, kit.pos.z - RT.z) < 14)
@@ -276,7 +286,7 @@ export function buildMachines(kit) {
   // Simulator e le slot moderne, sotto il quadro. Posto e giro scelti dal proprietario in blender/sala-giochi.blend
   // (5 dicembre 2026): la ruota verso il muro di fondo (z +6). Tavolo, poltrone e tappeto a misura vera. Ogni poltrona
   // è un posto: «roulette-0» … «roulette-5».
-  const RT = { x: -16.72, z: 3.86, rot: Math.PI }; // 6 dicembre: arrotondato al centimetro
+  const RT = { x: -16.81, z: 4.13, rot: Math.PI }; // 7 dicembre: spostata dal proprietario in Blender
   const isRoulette = m => typeof m === 'string' && m.startsWith('roulette');
   const RT_SEATS = [
     [-1.06, -0.6],
@@ -300,11 +310,14 @@ export function buildMachines(kit) {
     [-0.69, 1.34],
     [0.69, 1.34]
   ].map(([x, y]) => rtWorld(x, y));
+  // dal 7 dicembre la ruota è a 53 cm dal muro di fondo (z 6): meno della larghezza del personaggio, quindi l'urto
+  // arriva fino al muro e dietro la roulette non si passa (prima ci si incastrava)
+  const rtBack = Math.max(...rtCorners.map(p => p.z));
   solid(
     Math.min(...rtCorners.map(p => p.x)),
     Math.max(...rtCorners.map(p => p.x)),
     Math.min(...rtCorners.map(p => p.z)),
-    Math.max(...rtCorners.map(p => p.z))
+    6 - rtBack < 0.7 ? 6 : rtBack
   );
   RT_SEATS.forEach(([x, y], i) => {
     const p = rtWorld(x, y);
@@ -348,7 +361,7 @@ export function buildMachines(kit) {
   });
   // Tappeto della roulette (blender/tappeto_roulette_build.py): grande, dal muro di fondo e da quello laterale fino a
   // dove il proprietario aveva provato il separé (poi tolto); nel modello l'origine è al centro
-  const TAPPETO = { x: -16.7, z: 3.58 }; // si sposta con la roulette (6 dicembre)
+  const TAPPETO = { x: -16.86, z: 3.73 }; // si sposta con la roulette (7 dicembre, spostato dal proprietario)
   new GLTFLoader().load(new URL('models/tappeto-roulette.glb', import.meta.url).href, gltf => {
     gltf.scene.position.set(TAPPETO.x, 0, TAPPETO.z);
     gltf.scene.traverse(o => {
@@ -357,9 +370,10 @@ export function buildMachines(kit) {
     scene.add(gltf.scene);
   });
   window.addEventListener('binottoland-roulette', e => roulette?.state(e.detail));
-  // Air hockey (docs/air-hockey.md, airhockey.js, models/airhockey.glb): al centro della sala giochi, dove stava il
-  // calcio balilla, lungo x. Due posti alle teste: «airhockey-0» rosso (x -), «airhockey-1» blu (x +).
-  const AH = { x: -13, z: 0 };
+  // Air hockey (docs/air-hockey.md, airhockey.js, models/airhockey.glb): nella sala giochi tra la roulette e il calcio
+  // balilla (posto scelto dal proprietario in blender/sala-giochi.blend: il centro resta al ping pong), lungo x. Due
+  // posti alle teste: «airhockey-0» rosso (x -), «airhockey-1» blu (x +).
+  const AH = { x: -14.86, z: -0.42 }; // 7 dicembre: spostato dal proprietario in Blender
   const isAirhockey = m => typeof m === 'string' && m.startsWith('airhockey');
   let airhockey = null;
   solid(AH.x - 1.08, AH.x + 1.08, AH.z - 0.63, AH.z + 0.63);
@@ -397,6 +411,127 @@ export function buildMachines(kit) {
     scene.add(airhockey.root);
   });
   window.addEventListener('binottoland-airhockey', e => airhockey?.state(e.detail));
+  // Ping pong (docs/ping-pong.md, pingpong.js, models/pingpong.glb): al centro della sala giochi, lungo x, nel posto
+  // lasciato libero dal proprietario in blender/sala-giochi.blend. Due posti, uno per testa, con la racchetta sul
+  // tavolo: «pingpong-0» dietro la testa verso x +, «pingpong-1» dietro quella verso x -. Da soli contro il computer nel
+  // telefono (non vale); in due la partita vera, sul server (server/club/pingpong-hub.js).
+  const PP = { x: -14.84, z: -3.28 }; // 7 dicembre: messo dal proprietario in Blender (arrotondato al centimetro)
+  const isPingpong = m => m === 'pingpong-0' || m === 'pingpong-1';
+  let pingpong = null;
+  solid(PP.x - 1.37, PP.x + 1.37, PP.z - 0.92, PP.z + 0.92);
+  [0, 1].forEach(i =>
+    spots.push({
+      x: PP.x + (i ? -1.97 : 1.97),
+      z: PP.z,
+      hx: 0.3,
+      hz: 0.5,
+      pad: 0.55,
+      label: 'Gioca a ping pong',
+      where: 'Sala giochi',
+      vend: true,
+      machine: 'pingpong-' + i,
+      act: () => {}
+    })
+  );
+  const peerOf = id => (id == null ? null : (app.peers?.() || []).find(u => String(u.id) === String(id)));
+  new GLTFLoader().load(new URL('models/pingpong.glb', import.meta.url).href, gltf => {
+    pingpong = createPingPong(gltf, {
+      send: msg => app.rouletteSend?.(msg), // manda qualsiasi messaggio della Lobby
+      notice,
+      // i suoni: a chi gioca e a chi guarda da vicino (meno di 9 m)
+      audio: () =>
+        soundAllowed() &&
+        kit.audioContext?.state === 'running' &&
+        ((kit.vendMode && isPingpong(kit.atMachine)) || Math.hypot(kit.pos.x - PP.x, kit.pos.z - PP.z) < 9)
+          ? kit.audioContext
+          : null,
+      lookOf: id => peerOf(id)?.clubPose || null,
+      nameOf: id =>
+        id == null
+          ? ''
+          : String(id) === String(app.me?.()?.id)
+            ? app.me?.()?.name || ''
+            : peerOf(id)?.name || '',
+      el,
+      dock,
+      touch,
+      camera,
+      host,
+      exit: () => exitVend()
+    });
+    pingpong.root.position.set(PP.x, 0, PP.z);
+    scene.add(pingpong.root);
+  });
+  window.addEventListener('binottoland-pingpong', e => pingpong?.state(e.detail));
+  // Blackjack (docs/blackjack.md, blackjack.js, models/blackjack.glb): tra la roulette e i flipper, col banco verso il
+  // muro di fondo (z +6); posto e giro scelti dal proprietario in blender/sala-giochi.blend. Tavolo, sgabelli e tappeto
+  // (stesso disegno di quello della roulette) nello stesso modello. Ogni sgabello è un posto: «blackjack-0» … «-4».
+  const BJ = { x: -12.8, z: 4.82, rot: Math.PI }; // 7 dicembre: messo dal proprietario in Blender
+  const isBlackjack = m => typeof m === 'string' && m.startsWith('blackjack');
+  const bjWorld = (x, y) => {
+    const c = Math.cos(BJ.rot),
+      s = Math.sin(BJ.rot);
+    return { x: BJ.x + x * c - y * s, z: BJ.z - x * s - y * c };
+  };
+  let blackjack = null;
+  // il tavolo è solido: il rettangolo della mezzaluna (x ±0,97, y da -0,54 a 0,52)
+  const bjCorners = [
+    [-0.97, -0.54],
+    [0.97, 0.52]
+  ].map(([x, y]) => bjWorld(x, y));
+  solid(
+    Math.min(...bjCorners.map(p => p.x)),
+    Math.max(...bjCorners.map(p => p.x)),
+    Math.min(...bjCorners.map(p => p.z)),
+    Math.max(...bjCorners.map(p => p.z))
+  );
+  // gli sgabelli (blackjack_build.py, POSTI), da sinistra a destra guardando dai giocatori
+  [
+    [-1.064, -0.506],
+    [-0.583, -0.857],
+    [0, -0.98],
+    [0.583, -0.857],
+    [1.064, -0.506]
+  ].forEach(([x, y], i) => {
+    const p = bjWorld(x, y);
+    spots.push({
+      x: p.x,
+      z: p.z,
+      hx: 0.2,
+      hz: 0.2,
+      pad: 0.55,
+      label: 'Blackjack',
+      where: 'Sala giochi',
+      vend: true,
+      machine: 'blackjack-' + i,
+      act: () => {}
+    });
+  });
+  new GLTFLoader().load(new URL('models/blackjack.glb', import.meta.url).href, gltf => {
+    blackjack = createBlackjack(gltf, {
+      send: msg => app.rouletteSend?.(msg), // manda qualsiasi messaggio della Lobby
+      notice,
+      sound: () => vendSound('tasto'),
+      audio: () =>
+        soundAllowed() &&
+        kit.audioContext?.state === 'running' &&
+        ((kit.vendMode && isBlackjack(kit.atMachine)) || Math.hypot(kit.pos.x - BJ.x, kit.pos.z - BJ.z) < 6)
+          ? kit.audioContext
+          : null,
+      el,
+      dock,
+      touch,
+      me: () => app.me?.(),
+      wallet: () => kit.wallet
+    });
+    blackjack.root.position.set(BJ.x, 0, BJ.z);
+    blackjack.root.rotation.y = BJ.rot;
+    blackjack.root.traverse(o => {
+      if (o.isMesh && o.name.startsWith('tappeto')) o.castShadow = false;
+    });
+    scene.add(blackjack.root);
+  });
+  window.addEventListener('binottoland-blackjack', e => blackjack?.state(e.detail));
   SLOTS.cam = slotCam;
   SLOTS.modernUpdate = modernUpdate;
   new GLTFLoader().load(new URL('models/slot-moderne.glb', import.meta.url).href, gltf => {
@@ -496,17 +631,21 @@ export function buildMachines(kit) {
   const machineOf = m =>
     isAirhockey(m)
       ? airhockey?.seat(Number(m.slice(10)) || 0) || null
-      : isRoulette(m)
-        ? roulette?.seat(Number(m.slice(9)) || 0) || null
-        : isSlot(m)
-          ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
-          : m === 'pop'
-            ? kit.pop
-            : m === 'dog'
-              ? kit.dog
-              : m === 'coin'
-                ? kit.coinBox
-                : kit.vend;
+      : isPingpong(m)
+        ? pingpong?.seat(Number(m.slice(9)) || 0) || null
+        : isRoulette(m)
+          ? roulette?.seat(Number(m.slice(9)) || 0) || null
+          : isBlackjack(m)
+            ? blackjack?.seat(Number(m.slice(10)) || 0) || null
+            : isSlot(m)
+              ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
+              : m === 'pop'
+                ? kit.pop
+                : m === 'dog'
+                  ? kit.dog
+                  : m === 'coin'
+                    ? kit.coinBox
+                    : kit.vend;
   const vendExit = document.createElement('button'),
     eatButton = document.createElement('button'),
     drinkButton = document.createElement('button');
@@ -543,6 +682,7 @@ export function buildMachines(kit) {
   // i: il tasto (1-4); la puntata è quella della macchina (le moderne: 1, 2, 5 o 10)
   function slotBet(i) {
     if (isRoulette(kit.atMachine)) return roulette?.key('Digit' + i);
+    if (isBlackjack(kit.atMachine)) return blackjack?.key('Digit' + i);
     const m = isSlot(kit.atMachine) && machineOf(kit.atMachine);
     const n = (m?.bets || [1, 2, 3])[i - 1];
     if (m && n) {
@@ -552,6 +692,8 @@ export function buildMachines(kit) {
     }
   }
   function slotPull(what) {
+    // blackjack: Spazio (carte o carta), frecce, S, D, T (blackjack.js, key)
+    if (isBlackjack(kit.atMachine)) return blackjack?.key(what || 'Space');
     if (isRoulette(kit.atMachine)) {
       // «prendi» (tasto P): non mentre la pallina gira, la vincita è già nel vassoio ma non si deve vedere
       if (/^Arrow/.test(what || '')) return roulette?.key(what); // frecce: la vista libera
@@ -643,7 +785,7 @@ export function buildMachines(kit) {
     if (!machine || machineBusy(m) || (m !== 'pop' && m !== 'coin' && !isSlot(m) && kit.held)) return;
     if (document.pointerLockElement) document.exitPointerLock?.();
     kit.atMachine = m;
-    if (isRoulette(m) || isAirhockey(m)) machine.enter();
+    if (isRoulette(m) || isBlackjack(m) || isAirhockey(m) || isPingpong(m)) machine.enter();
     kit.useK = '';
     myPlay = null;
     // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
@@ -661,7 +803,9 @@ export function buildMachines(kit) {
   function exitVend() {
     if (!kit.vendMode) return;
     if (isRoulette(kit.atMachine)) roulette?.leave();
+    if (isBlackjack(kit.atMachine)) blackjack?.leave();
     if (isAirhockey(kit.atMachine)) airhockey?.leave();
+    if (isPingpong(kit.atMachine)) pingpong?.leave();
     // andando via mentre prepara (o col prodotto pronto) l'ordine resta: la macchinetta finisce e lo tiene lì
     const machine = machineOf(kit.atMachine);
     // (i gettoni no: sono già nel saldo, la macchinetta finisce di farli cadere e poi svuota la vaschetta)
@@ -693,6 +837,9 @@ export function buildMachines(kit) {
       if (!kit.vendMode || !machine || e.target.tagName !== 'CANVAS') return;
       e.stopPropagation();
       e.preventDefault();
+      // ping pong: il tocco è la battuta o il colpo, dove punta sul tavolo (pingpong.js)
+      if (isPingpong(kit.atMachine))
+        return pingpong?.tap(e.clientX, e.clientY, e.target.getBoundingClientRect(), e.button);
       const b = host.getBoundingClientRect();
       vendNDC.set((2 * (e.clientX - b.left)) / b.width - 1, 1 - (2 * (e.clientY - b.top)) / b.height);
       vendRay.setFromCamera(vendNDC, camera);
@@ -734,6 +881,7 @@ export function buildMachines(kit) {
         slotButtons();
         return;
       } // un tocco sul panno: la fiche sulla puntata
+      if (isBlackjack(kit.atMachine)) return void blackjack?.tap(hit); // un tocco sul panno: la fiche nel cerchio
       if (kit.atMachine === 'coin') {
         if (kit.coinBox.hit(hit.object)?.type === 'tray') takeTray('coin');
         slotButtons();
@@ -884,6 +1032,7 @@ export function buildMachines(kit) {
     ...(myOrders.size ? { orders: [...myOrders].map(([m, o]) => ({ m, k: o.k, n: o.n })) } : {}),
     // seduti alla roulette: gli altri ti vedono sulla poltrona (sostituisce la posa in giro: roulette.js, seatPose)
     ...((isRoulette(kit.atMachine) && kit.vendMode && roulette?.seatPose()) || {}),
+    ...((isBlackjack(kit.atMachine) && kit.vendMode && blackjack?.seatPose()) || {}),
     ...(kit.atMachine
       ? {
           use: {
@@ -983,6 +1132,10 @@ export function buildMachines(kit) {
     },
     seenOrders = new Set(); // ordini già partiti qui: 'chi:n'
   function peerMachines() {
+    // ping pong in due: i giocatori li disegna pingpong.js, con la racchetta in mano; le persone della Lobby ai due posti
+    // no (persone.js le ha appena rese visibili, poi chiama questa)
+    if (pingpong?.copre())
+      for (const c of kit.peers.values()) if (/^pingpong-/.test(c.useWanted?.m || '')) c.root.visible = false;
     for (const m of Object.keys(remote)) {
       const machine = machineOf(m);
       if (!machine) continue;

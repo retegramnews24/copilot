@@ -11,6 +11,7 @@ import { MSG } from '../../public/messages.js';
 import {
   PRIZE_GETTONI,
   enterGame,
+  giftDaily,
   hasLeague,
   prize,
   prizeWinners,
@@ -22,6 +23,7 @@ import {
   walletId,
   walletMessage
 } from '../club/club-wallet.js';
+import { rememberUser } from '../club/riga-comando.js';
 import { INSERT_COIN } from '../../public/coin-games.js';
 import { LobbyPresence, LUNA_RIDE_MEMORY, POSE_LOOK, rosterKey, poseMap } from './lobby-presence.js';
 import { tableNotice, winNotice } from './lobby-notices.js';
@@ -285,6 +287,15 @@ export class LobbyHub extends LobbyPresence {
       accessTag: req.headers.get('X-Access-Tag'),
       expires: Number(req.headers.get('X-Session-Expires'))
     });
+    // il regalo di ogni giorno (club-wallet.js, giftDaily): 10 BTN alla cassa la prima volta che si entra dopo
+    // mezzanotte; il messaggio arriva col saldo, che l'app chiede appena collegata
+    try {
+      await giftDaily(this.ctx, user.id);
+    } catch (error) {
+      console.warn('regalo del giorno non dato', error);
+    }
+    // nome utente Telegram → id, per i comandi dell'amministratore (/load: riga-comando.js)
+    await rememberUser(this.ctx, user).catch(error => console.warn('nome utente non salvato', error));
     await this.lobbyBroadcast();
     return new Response(null, {
       status: 101,

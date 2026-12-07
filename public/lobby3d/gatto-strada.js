@@ -2,16 +2,16 @@
 // Si cammina tra celle alla stessa altezza (al massimo 5 cm di differenza: rampa del cinema), si salta tra livelli
 // diversi (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm). Il gatto sta in una cella solo se attorno, per
 // 15 cm, la superficie è piana: così non cammina sugli spigoli e sui braccioli stretti.
-import { GRID } from './gatto-mappa.js?v=00fc10e7bc';
+import { GRID } from './gatto-mappa.js?v=9c39c38248';
 
 const { x0, z0, cell, cols, rows } = GRID;
 const BLOCK = 255, FLOOR = 100;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 // zone chiuse per la gatta: i due flipper contro il muro di fondo della sala giochi (GT_AT e FLIPPER_AT di
-// flipper3d.js: centro x -10,56 / -9,51, z 5,16 / 5,2, girati verso la sala) sopra i 50 cm, e il vano della porta del
+// flipper3d.js: centro x -10,42 / -9,38, z 5,16 / 5,2, girati verso la sala) sopra i 50 cm, e il vano della porta del
 // Lunapark (LUNA in lunapark-door.js: x -13,75 ± 0,7, nella parete della sala giochi a z -6,15)
 const CLOSED = [
-  { x0: -11.1, x1: -9.05, z0: 4.2, z1: 5.98, minY: 0.5 },
+  { x0: -10.96, x1: -8.92, z0: 4.2, z1: 5.98, minY: 0.5 },
   { x0: -14.5, x1: -13.0, z0: -6.6, z1: -5.9, minY: -1 }
 ];
 

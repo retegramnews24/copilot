@@ -6,8 +6,12 @@
 // al bit su ogni telefono. Ogni stato porta il tavolo prima del colpo, il colpo e il tavolo dopo:
 // i telefoni rifanno il colpo per animarlo e poi prendono il tavolo del server.
 // Chi non tira in tempo fa tirare il pilota automatico, così la partita non si ferma mai.
+// La mira dal vivo (chi tira sposta la stecca, gli altri la vedono muoversi) passa da un collegamento aperto a parte
+// (/biliardo/ws): il server la gira agli altri e basta, il colpo vero arriva sempre con /play.
 import * as E from '../../public/biliardo/engine.js';
 import { MSG } from '../../public/messages.js';
+import { json, userOf } from '../core/worker-shared.js';
+import { makeRoomFor } from '../core/socket-limits.js';
 import { StanzaATurni, AWAY } from './stanza-a-turni.js';
 
 const TURN = 60000, // tempo per un colpo, poi tira il pilota automatico
@@ -241,6 +245,36 @@ export function abandonMatch(m, player, now) {
   if (E.teamOf(m, side).every(id => m.gone.includes(id))) forfeit(m, side, now);
 }
 
+// ---------- mira dal vivo ----------
+// Chi tira manda la mira al massimo 12 volte al secondo (e solo quando cambia): il server ne accetta una ogni
+// AIM_GAP ms per persona, solo da chi deve tirare e solo per il colpo in corso (n), e la gira agli altri.
+// Fa vedere stecca, linea di mira, forza ed effetto: il tiro vero resta quello mandato con /play.
+export const AIM_GAP = 60,
+  LIVE_MAX = 40; // collegamenti aperti per partita (giocatori e chi guarda)
+const LIVE_TAG = 'biliardo';
+// chi tira adesso e a che colpo siamo (null se la partita non è in corso)
+export const aimTurn = m => (m && m.phase === 'playing' && m.match ? { by: shooter(m), n: m.n } : null);
+// la mira che arriva dal telefono di chi tira: solo numeri, nei limiti; null se non va girata
+export function cleanAim(packet, turn, player) {
+  if (!turn || !player || turn.by !== player || packet?.n !== turn.n) return null;
+  const { a, p, sx, sy, call } = packet;
+  if (![a, p, sx, sy].every(num) || Math.abs(a) > 7 || p < 0 || p > 1 || Math.abs(sx) > 1 || Math.abs(sy) > 1)
+    return null;
+  if (!Number.isInteger(call) || call < -1 || call > 5) return null;
+  const aim = { type: 'aim', by: player, n: turn.n, a, p, sx, sy, call };
+  // la bianca in mano (cx, cz) e il pallino della bocciata d'acchito (qx, qz) mentre chi tira li sposta
+  for (const [x, z] of [
+    ['cx', 'cz'],
+    ['qx', 'qz']
+  ]) {
+    if (packet[x] === undefined && packet[z] === undefined) continue;
+    if (!num(packet[x]) || !num(packet[z]) || Math.abs(packet[x]) > 3 || Math.abs(packet[z]) > 2) return null;
+    aim[x] = packet[x];
+    aim[z] = packet[z];
+  }
+  return aim;
+}
+
 // La stanza sulla base comune (stanza-a-turni.js): qui solo le azioni e il riassunto per la Lobby
 export class BiliardoRoom extends StanzaATurni {
   constructor(ctx, env) {
@@ -257,6 +291,80 @@ export class BiliardoRoom extends StanzaATurni {
         'La partita è in corso: la chiude solo chi l’ha creata.'
       ]
     });
+    this.aimAt = new Map(); // quando ogni persona ha mandato l'ultima mira accettata (in memoria)
+  }
+  // la mira dal vivo ha il suo collegamento; tutto il resto è la stanza a turni
+  fetch(req) {
+    if (new URL(req.url).pathname === '/biliardo/ws') return this.live(req);
+    return super.fetch(req);
+  }
+  async live(req) {
+    const user = userOf(req);
+    if (!user?.player) return json({ error: MSG.login }, 401);
+    if (req.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return json({ error: MSG.live }, 426);
+    const m = await this.load();
+    if (!m) return json({ error: this.config.closed }, 404);
+    this.turn = aimTurn(m);
+    const memberId = String(user.id ?? user.player.replace(/^tg:/, ''));
+    makeRoomFor(this.ctx, memberId, LIVE_TAG);
+    if (this.ctx.getWebSockets(LIVE_TAG).length >= LIVE_MAX)
+      return json({ error: 'Troppi collegamenti.' }, 409);
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1], [LIVE_TAG]);
+    pair[1].serializeAttachment({
+      kind: LIVE_TAG,
+      id: user.player,
+      memberId,
+      expires: Number(req.headers.get('X-Session-Expires')),
+      accessTag: req.headers.get('X-Access-Tag'),
+      opened: Date.now()
+    });
+    return new Response(null, {
+      status: 101,
+      webSocket: pair[0],
+      headers: { 'Sec-WebSocket-Protocol': 'checkmate' }
+    });
+  }
+  // un messaggio dal collegamento aperto: la mira di chi tira, girata a tutti gli altri
+  async message(ws, raw) {
+    if (typeof raw !== 'string' || raw.length > 300) return;
+    const who = ws.deserializeAttachment();
+    if (!who || who.closed || who.kind !== LIVE_TAG) return;
+    const now = Date.now();
+    if (now - (this.aimAt.get(who.id) || 0) < AIM_GAP) return;
+    let packet;
+    try {
+      packet = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (packet?.type !== 'aim') return;
+    if (this.turn === undefined) this.turn = aimTurn(await this.load());
+    const aim = cleanAim(packet, this.turn, who.id);
+    if (!aim) return;
+    this.aimAt.set(who.id, now);
+    const data = JSON.stringify(aim);
+    for (const socket of this.ctx.getWebSockets(LIVE_TAG)) {
+      if (socket === ws || socket.deserializeAttachment()?.closed) continue;
+      try {
+        socket.send(data);
+      } catch {}
+    }
+  }
+  // chi tira e il colpo in corso restano in memoria, aggiornati a ogni salvataggio
+  async save(m) {
+    await super.save(m);
+    this.turn = aimTurn(m);
+  }
+  // partita chiusa: anche i collegamenti della mira
+  async clear() {
+    await super.clear();
+    this.turn = null;
+    for (const socket of this.ctx.getWebSockets(LIVE_TAG))
+      try {
+        socket.serializeAttachment({ ...socket.deserializeAttachment(), closed: true });
+        socket.close(4004, 'Partita chiusa');
+      } catch {}
   }
   summary(m) {
     const { room, number, game, phase, created, revision, capacity, variant } = m;

@@ -50,6 +50,31 @@ three.js per l'app pubblicata) il primo disegno scende a circa 40 ms; il resto s
 La scheda video finisce il suo lavoro per conto suo, senza fermare la pagina. Vale anche per la prima volta che si
 entra in un'altra sala. Per vedere gli errori di un programma grafico si apre la Lobby con `?shader` nell'indirizzo.
 
+## Grafica Alta · Media · Bassa (7 dicembre 2026, scelte del proprietario)
+
+Nelle Impostazioni, pagina principale sotto «Aspetto», la riga «🧊 Grafica della Lobby 3D» con i tasti Bassa · Media ·
+Alta, come la «Grafica» del Biliardo. La scelta si ricorda sul telefono (`localStorage`, `binottoland-lobby3d-grafica`)
+e vale appena si torna nella Lobby 3D, senza riaprire l'app. Niente scelta automatica per i telefoni lenti.
+
+| Livello | Risoluzione del disegno (al massimo) | Luci |
+| --- | --- | --- |
+| Alta | 2 | come prima: nell'atrio anche la luce principale di ogni sala |
+| Media | 1,5 | come Alta |
+| Bassa | 1 | nell'atrio solo le luci dell'atrio (le porte delle sale si vedono più buie) |
+
+- **Di base, come il Biliardo:** Media sul telefono, Alta sul computer. Chi non sceglie vede la Lobby di prima (prima
+  la risoluzione era 1,5 sul telefono e 2 sul computer) e l'impronta della Lobby non cambia.
+- Non scelti per Bassa (proposti, il proprietario non li ha voluti): 30 fotogrammi al secondo, animazioni solo da
+  vicino, niente antialias. La Lobby non ha ombre vere né bagliore, quindi non ci sono da togliere.
+- Codice: `public/lobby3d/grafica.js` (livelli, scelta, `applicaGrafica`), `luci.js` (`setOnlyRoom`: rifà le luci e
+  le prepara di nuovo al ritorno nella Lobby), la riga in `public/index.html`, `settings.js`, `app.css`. In Debug →
+  «Misure della Lobby 3D» l'ultima riga dice grafica e risoluzione.
+- Misure nell'anteprima (7 dicembre, telefono finto 375×812 con schermo a 2 punti per punto): disegno da 750×1624
+  (Alta) a 562×1218 (Media) a 375×812 (Bassa), cioè 1,2 · 0,7 · 0,3 milioni di punti; nell'atrio 10 luci accese con
+  Alta e Media, 3 con Bassa; disegni e triangoli uguali (210, 261.000). I fotogrammi al secondo non si sono potuti
+  confrontare: il riquadro dell'anteprima era nascosto e il browser rallenta le pagine nascoste. Da guardare sul
+  telefono vero.
+
 ## Fatto in Blender
 
 - Mobile della radio: credenza di noce anni '60, ante a doghe, pomelli e filo d'ottone, gambe affusolate con i puntali (`blender/credenza_radio.blend` → `public/lobby3d/models/credenza_radio.glb`, circa 4.100 triangoli). Stesse misure del bancone di prima: la radio resta alla stessa altezza.

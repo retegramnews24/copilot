@@ -3907,6 +3907,27 @@ html[data-env='staging'] body::before {
 .settings-list-top {
   margin-top: 16px;
 }
+/* Impostazioni → Grafica della Lobby 3D: tre tasti piccoli a destra della riga (lobby3d/grafica.js) */
+.settings-list > .grafica-row {
+  flex-wrap: wrap;
+}
+.grafica-scelta {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.grafica-scelta button {
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 11px;
+  border-radius: 16px;
+  font-size: 13.5px;
+}
+.grafica-scelta button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, var(--panel));
+  font-weight: 650;
+}
 
 /* Pagina Giochi: ricerca e filtri (games-filter.js) */
 .games-filter {

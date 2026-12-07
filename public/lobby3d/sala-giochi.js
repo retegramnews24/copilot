@@ -1,12 +1,12 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
-import { buildBalilla } from './balilla.js?v=1405409bbd';
+import { buildBalilla } from './balilla.js?v=abc398eb93';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
-import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=9934005b99';
+import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=cf67aae423';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 export function buildArcade(kit) {
@@ -210,7 +210,7 @@ export function buildArcade(kit) {
     solid(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
   }
   // tavolo con manopole e manicotti (BALILLA_AT di balilla.js: girato di 90 gradi, lungo z)
-  solid(-13.34, -12.1, 2.94, 4.4);
+  solid(-11.78, -10.54, -2.4, -0.94);
   for (const team of [0, 1])
     for (const pair of [0, 1]) {
       const anchor = tableFootball.pose(team * 2, 2, pair);

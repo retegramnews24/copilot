@@ -92,6 +92,10 @@ const clothColor = () => {
 let me = null;          // { player, name } da Binottoland
 let net = null;         // ultimo stato del server
 let netSkew = 0, netShown = 0, netAfter = null, myShotSent = false;
+// mira dal vivo: chi tira manda la sua mira all'app (al massimo 12 volte al secondo e solo quando cambia), gli altri
+// la ricevono (aimSeen) e vedono stecca, linea, forza ed effetto muoversi. Il tiro vero arriva sempre dal server.
+const AIM_EVERY = 1000 / 12 - 5; // 12 al secondo: un po' meno di 83 ms, se no a 60 fotogrammi diventano 10
+let aimSentAt = 0, aimSent = '', aimSeen = null;
 
 // prepara la scena per una partita (tavolo, bilie, birilli)
 function stage(game) {
@@ -149,6 +153,7 @@ function aimAtNearest() {
 
 function turn(changed) {
   aim.power = 0; aim.spinX = 0; aim.spinY = 0; aim.call = -1; drawSpin();
+  aimSeen = null;
   hud();
   aimAtNearest();
   if (changed) {
@@ -801,6 +806,29 @@ function showWait(st) {
   }
   if (!m || m.variant !== st.variant) { m = E.newGame(st.variant, [{ name: 'A' }, { name: 'B' }], {}); stage(m); }
 }
+// la mia mira mentre tocca a me online: all'app, che la gira agli altri
+function sendAim(now) {
+  if (now - aimSentAt < AIM_EVERY) return;
+  const r4 = (v) => Math.round(v * 1e4) / 1e4, c = cueBall();
+  const a = { n: netShown, a: r4(aim.angle), p: r4(aim.power), sx: r4(aim.spinX), sy: r4(aim.spinY), call: aim.call };
+  if (m.inHand) { a.cx = r4(c.x); a.cz = r4(c.z); }
+  if (m.acchito) { a.qx = r4(m.balls[0].x); a.qz = r4(m.balls[0].z); }
+  const key = JSON.stringify(a);
+  if (key === aimSent) return;
+  aimSent = key; aimSentAt = now;
+  toApp('aim', { aim: a });
+}
+// la mira di chi tira, vista da chi aspetta o guarda (solo per il colpo in corso e da chi deve tirare)
+function seeAim(a) {
+  if (!a || !net || !m || phase !== 'watch' || a.n !== netShown || a.by !== shooterId()) return;
+  const num = (v) => typeof v === 'number' && Number.isFinite(v);
+  if (![a.a, a.p, a.sx, a.sy].every(num)) return;
+  aimSeen = a;
+  aim.spinX = a.sx; aim.spinY = a.sy; drawSpin();
+  aim.call = Number.isInteger(a.call) ? a.call : -1;
+  if (m.inHand && num(a.cx) && num(a.cz)) { const c = cueBall(); c.x = a.cx; c.z = a.cz; }
+  if (m.acchito && num(a.qx) && num(a.qz)) { m.balls[0].x = a.qx; m.balls[0].z = a.qz; }
+}
 const waitMine = () => !!(net && net.players.some((p) => p.id === (me && me.player)));
 $('waitStart').onclick = () => toApp('action', { kind: waitMine() ? 'start' : 'join' });
 $('waitTeam').onclick = () => { const mine = net && net.players.find((p) => p.id === (me && me.player)); if (mine) toApp('action', { kind: 'team', payload: { team: 1 - (mine.team ?? 0) } }); };
@@ -814,6 +842,7 @@ addEventListener('message', (e) => {
   else if (d.type === 'bil:back') { if (!$('menu').hidden || !m || phase === 'menu') toApp('exit'); else toggleMenu(); }
   else if (d.type === 'bil:identity' && typeof d.player === 'string') { me = { player: d.player, name: d.name }; cfg.n1 = cfg.n1 || d.name || ''; }
   else if (d.type === 'bil:state') netState(d);
+  else if (d.type === 'bil:aim') seeAim(d.aim);
   // rete persa o sessione scaduta: l'app lo ripete a ogni tentativo fallito, poi dice quando è tornata
   else if (d.type === 'bil:net') toast(d.message || '', !!d.lost);
   else if (d.type === 'bil:error') {
@@ -855,6 +884,12 @@ function frame(now) {
     if (keys.ArrowLeft) aim.angle = wrap(aim.angle - k * dt * 60);
     if (keys.ArrowRight) aim.angle = wrap(aim.angle + k * dt * 60);
     if (charging) { chargeT += dt / 1.5; const t = chargeT % 2; aim.power = t < 1 ? t : 2 - t; }
+    if (net && m && myTurn()) sendAim(now);
+  } else if (phase === 'watch' && aimSeen) {
+    // la mira dell'altro arriva 12 volte al secondo: in mezzo la stecca la segue morbida
+    const k = Math.min(1, dt * 18);
+    aim.angle = wrap(aim.angle + wrap(aimSeen.a - aim.angle) * k);
+    aim.power += (Math.max(0, Math.min(1, aimSeen.p)) - aim.power) * k;
   } else if (phase === 'cpuAim') cpuStep(dt);
   else if (phase === 'strike') {
     strikeT += dt;
@@ -903,13 +938,14 @@ function frame(now) {
     if (phase === 'shot' && cueHideT > 0) { cueHideT -= dt; pull = -0.004 - (0.35 - cueHideT) * 0.05; cx = shotFrom.x; cz = shotFrom.z; }
     const cueVis = E.usesCue(m) && (c.on || m.inHand) && phase !== 'menu' && phase !== 'wait' && phase !== 'over' && (aiming || (phase === 'shot' && cueHideT > 0));
     table.placeCue(cx, cz, c.r, aim.angle, pull, aim.spinX, aim.spinY, cueVis);
-    table.showAim((human || phase === 'cpuAim') ? aimGuide() : null);
+    const seen = phase === 'watch' && !!aimSeen; // la mira dal vivo di chi tira
+    table.showAim((human || phase === 'cpuAim' || seen) ? aimGuide() : null);
     // anello dorato: bilia in mano, oppure il pallino da mettere nella bocciata d'acchito
     if (human && m.acchito) table.showHand(true, m.balls[0].x, m.balls[0].z, m.balls[0].r);
     else table.showHand(human && !!m.inHand, c.x, c.z, c.r);
     // palla 8: la buca chiamata per la nera (lampeggia finché non è scelta)
-    const eight = (human || phase === 'cpuAim') && E.onEight(m);
-    table.showCall(eight ? T.pockets[aim.call] || null : null, eight && aim.call < 0 ? T.pockets : null);
+    const eight = (human || phase === 'cpuAim' || seen) && E.onEight(m);
+    table.showCall(eight ? T.pockets[aim.call] || null : null, eight && aim.call < 0 && !seen ? T.pockets : null);
     table.kitchen.visible = !!m.inHand && (m.inHand === 'kitchen' || m.inHand === 'throw') && aiming;
     if (aiming && phase !== 'watch') table.follow(c.x, c.z, aim.angle);
   }

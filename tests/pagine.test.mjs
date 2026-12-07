@@ -37,6 +37,10 @@ const PAGES = [
   ['/_prova-app.html', 'document.getElementById("name")?.textContent === "Prova"'],
   // i simboli delle slot moderne disegnati (anteprima/_prova-slot-moderne.html)
   ['/_prova-slot-moderne.html', 'window.pronto === true'],
+  // banco di prova del ping pong (anteprima/_prova-pingpong.html): tavolo e racchetta caricati, fisica che gira
+  ['/_prova-pingpong.html', 'window.pronto === true'],
+  // ping pong «La fionda» (anteprima/_prova-fionda.html): tavolo, personaggi e tiro calcolato
+  ['/_prova-fionda.html', 'window.pronto === true'],
   // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
   // pagina riprova fino a 140 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
   ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 150000]

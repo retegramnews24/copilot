@@ -21,7 +21,10 @@ export const MACHINES = [
   'slot-forziere',
   // air hockey (docs/air-hockey.md): i due posti alle teste del tavolo; la partita è sul server (airhockey-hub.js)
   'airhockey-0',
-  'airhockey-1'
+  'airhockey-1',
+  // ping pong (docs/ping-pong.md): le due racchette alle teste del tavolo; la partita in due è sul server (pingpong-hub.js)
+  'pingpong-0',
+  'pingpong-1'
 ];
 const person = a => a?.memberId || a?.user?.id || null;
 const live = (o, now) => !!o && !o.closed && !!o.inClub && now - (o.seen || now) < 65000;

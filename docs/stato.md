@@ -5,14 +5,20 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 5 dicembre 2026.
+Aggiornato il 7 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.93** (5 dicembre, chiesto dal proprietario dopo la prova su staging: l'albero intero di
-  staging su `main`, tutti i 9 passi delle prove passati; `main` `888bffc`). `branch-diff`: «Nessuna differenza».
-  I controlli a mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude (il proprietario ha
-  detto «tutto ok»). Da guardare: `/api/health` col numero nuovo e l'app vera.
+- `main` e `staging`: **1.0.95** (7 dicembre, chiesto dal proprietario dopo la prova su staging del ping pong: «il
+  mouse va bene ora», l'albero intero di staging su `main`, tutti i 9 passi delle prove passati). I controlli a mano
+  di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare: `/api/health` col numero
+  nuovo e l'app vera.
+- 1.0.95: ping pong solo in due (palleggio da soli, attacco e difesa col tasto destro, racchetta da vicino, vista
+  dagli occhi, battuta con Spazio, 5 gettoni a chi vince; `docs/ping-pong.md`), blackjack nella sala giochi
+  (`docs/blackjack.md`), 10 BTN di regalo ogni giorno (`docs/gettoni.md`), mira dal vivo al biliardo
+  (`docs/biliardo.md`), grafica della Lobby nelle Impostazioni, riga di comando dell'amministratore
+  (`docs/riga-di-comando.md`).
+- 1.0.94: roulette nella sala giochi, air hockey nuovo, sala giochi riordinata, slot moderne al neon.
 - 1.0.93: tre slot moderne coi minigiochi (`docs/slot.md`), jackpot di tutte le slot da 50 BTN, 100 BTN iniziali
   (`docs/gettoni.md`), cursore che entra ed esce bene dalla scheda del gioco e dagli Avvisi.
 - 1.0.92: nella sala cinema chi cammina poggia sulla rampa invece di restare sospeso (provato in due); tema Sabbia con
@@ -39,6 +45,88 @@ Aggiornato il 5 dicembre 2026.
 
 ## In corso
 
+**Grafica della Lobby 3D Alta · Media · Bassa (7 dicembre 2026; `docs/finiture-lobby.md`, «Grafica»). Non ancora in
+un commit, da provare su staging.** Riga «🧊 Grafica della Lobby 3D» nella pagina principale delle Impostazioni, come la
+grafica del Biliardo; di base Media sul telefono e Alta sul computer (la Lobby di prima); Media = risoluzione 1,5,
+Bassa = risoluzione 1 e nell'atrio solo le luci dell'atrio. Vale appena si torna nella Lobby. Provato nell'anteprima
+(cambio, ricordo, misure); passate `release:check`, `format:check`, `precarica`, `imports`, `file-sizes`,
+`test:pagine`. **Da guardare sul telefono vero:** quanto scalda e i fotogrammi con Bassa. **Attenzione:**
+`lobby3d.js` è a pochi byte dal tetto di 65 KB di `tests/file-sizes.test.mjs`: la prossima aggiunta va in un modulo.
+
+**Blackjack nella sala giochi (7 dicembre 2026; `docs/blackjack.md`). Il tavolo è nel commit 3a26188; le regole
+complete non ancora in un commit, da provare su staging.** Scelte del proprietario: tavolo a mezzaluna con tappeto come
+la sua foto, fiches come alla roulette, 5 posti col banco del computer, da soli «Dai le carte» e in due o più 20
+secondi per puntare, tappeto uguale a quello della roulette. **Regole complete** (stesso giorno, al posto di «carta,
+stai, raddoppio»): regola europea (niente carta coperta, contro il blackjack del banco si perde tutto), divisione fino
+a 4 mani (assi una volta, una carta ciascuno), raddoppio anche dopo la divisione, resa (metà indietro), assicurazione
+metà puntata 2 a 1 e «pari soldi»; tasti «Dividi» (P), «Resa» (R), «Assicurazione»/«Pari soldi» (A), solo quando si
+possono usare. Provate con `tests/club-blackjack.test.mjs` e nell'anteprima da soli, in due e sul telefono. Il resto
+delle regole l'ha deciso Claude come nei casinò europei (in `docs/blackjack.md`, «Regole decise da Claude»: da
+confermare). Modello `blender/blackjack.blend`
+(script `blackjack_build.py`, `blackjack_panno.py`, `blackjack_tappeto.py`) → `models/blackjack.glb`; regole
+`public/blackjack-rules.js`, server `server/club/club-blackjack.js`, Lobby `public/lobby3d/blackjack.js` (collegato in
+`macchinette.js`, `comandi.js`, `app.js`, `messaggi.js`); prova `tests/club-blackjack.test.mjs`; riga «Blackjack» in
+`CLAUDE.md`. Posto scelto dal
+proprietario in `blender/sala-giochi.blend` (x -12,8, z 4,82, banco verso il muro di fondo); nello stesso giro ha
+spostato roulette (x -16,81, z 4,13), tappeto della roulette (x -16,86, z 3,73) e flipper (GT x -10,42, Grand Prix
+x -9,38): riportati in `macchinette.js` e `flipper3d.js`, zona chiusa dei flipper per la gatta in `gatto-strada.js`.
+Dietro la roulette restano 53 cm dal muro: l'urto ora arriva al muro (prima ci si incastrava, lo ha trovato
+`tests/lobby3d-urti.test.mjs`). Mappa della gatta rimisurata nella sala giochi, impronta della Lobby rifatta. Provato
+nell'anteprima da soli e in due con un giocatore finto; passate le prove del blackjack, della roulette, dei messaggi del
+club, degli urti, `precarica`, `imports`, `lint`, `file-sizes`, `release:check`, `format:check`, `test:pagine`. **Da
+decidere:** la scritta BINOTTOLAND sul panno.
+
+**Regalo di 10 BTN al giorno (7 dicembre 2026; `docs/gettoni.md`, «Regalo di ogni giorno»). Non ancora in un commit,
+da provare su staging.** Alla prima entrata nell'app dopo mezzanotte (ora italiana) 10 BTN nel vassoio della cassa
+(macchinetta del cambio) e una finestra di ringraziamento con le emoji («Ciao @nomeutente! 👋…», testo approvato dal
+proprietario) che resta finché non si preme OK. Vale già da oggi. Prova in `tests/club-wallet.test.mjs`; finestra
+provata nell'anteprima (pagina solo di questo computer `public/_prova-regalo.html`).
+
+**Riga di comando dell'amministratore (7 dicembre 2026; `docs/riga-di-comando.md`). Non ancora in un commit, da
+provare su staging.** Tasto ` (solo dal computer, solo l'amministratore del segreto `SECURITY_ADMIN_ID`, agli altri
+non si apre): `/load N btn @utente` mette N BTN nel vassoio della cassa di quella persona, senza avvisi e senza tetto;
+`/registro` (ultimi 50 comandi) e `/aiuto`. La persona si trova dal nome utente Telegram, che il server si segna quando
+apre l'app. Server `server/club/riga-comando.js` (in `messaggi.js`, `lobby-hub.js`, `trayBtn` in `club-wallet.js`),
+telefono `public/riga-comando.js` (da `portafoglio-app.js`); prova `tests/riga-comando.test.mjs`; anteprima
+`/_prova-comando.html` (e `?admin=0`). Passate `release:check`, `format:check`, `lint`, `imports`, `file-sizes`,
+`precarica`, `test:pagine`. **Da controllare:** il segreto `SECURITY_ADMIN_ID` anche nel Worker di staging.
+
+**Biliardo online, mira dal vivo (7 dicembre 2026; `docs/biliardo.md`, «Mira dal vivo»). Non ancora in un commit, da
+provare su staging in due.** Mentre uno mira, l'avversario e chi guarda vedono muoversi stecca, linea di mira, forza
+ed effetto (scelte del proprietario: tutto, 12 volte al secondo). Collegamento aperto nuovo `/api/biliardo/<sala>/ws`
+(`biliardo-server.js`, `api.js`, `worker.js`, `biliardo-link.js`, `biliardo/main.js`); il tiro vero resta quello di
+`/play`. Provato nell'anteprima con due finestre (`/_prova-mira-biliardo.html`) e nel worker vero
+(`tests/biliardo-runtime.test.js`); passate le prove del biliardo, `gioco-link`, `game-links-network`, `imports`,
+`lint`, `release:check`, `format:check`.
+
+**Ping pong in due (7 dicembre 2026; `docs/ping-pong.md`, «In due»). Nel commit `2a9f00b`, su staging; le modifiche
+qui sotto dopo il commit non sono ancora in un commit. Da provare su staging in due.** Scelte del proprietario: due
+racchette sul tavolo e due posti «Gioca a ping pong», uno per testa; partita a 7 solo tra due persone (5 gettoni a chi
+vince, gratis); batte per primo chi si è seduto prima; chi va via a metà annulla la partita; chi è vicino vede la
+partita in due. Server `server/club/pingpong-hub.js` (in `worker.js`), posti `pingpong-0` e `pingpong-1` in
+`club-machines.js`, Lobby in `pingpong.js` e `macchinette.js`; prova `tests/pingpong-due.test.mjs`.
+**Dopo il commit (stesso giorno, richieste del proprietario):**
+- **niente computer** («togli il bot, a ping pong si gioca solo in due»): da soli si **palleggia**, la pallina torna
+  indietro da sola dall'altra metà, senza punti (in basso i colpi di fila e il massimo); tolta la prova guidata;
+- **mouse**: col mouse bloccato un puntatore finto gira per tutto lo schermo come quello vero e il cerchio arancione
+  sta sul tavolo sotto di lui (prima il mirino restava chiuso nella metà dell'altro e non seguiva la mano);
+- **tasto destro: attacco o difesa**, gomma nera (tiro teso, all'altro arriva in 0,8 s) o rossa (alto e lento,
+  1,24 s); sul telefono un tasto; la racchetta in mano gira e gli altri la vedono girata;
+- **racchetta vista da vicino**: dopo un mio punto, 1 volta su 3, il personaggio se la porta davanti agli occhi
+  (2,2 s);
+- **vista dagli occhi**: al tavolo il tasto «Vista dagli occhi (V)» della Lobby (e il tasto V) passa alla vista dagli
+  occhi del personaggio e ritorno.
+- **dopo il commit 38d6467 (caricato su staging), non ancora in un commit:** nella vista dall'alto il mouse muove la
+  mira direttamente sul tavolo, anche avanti e indietro (il proprietario: «da fuori la mira si muove solo verso destra e
+  sinistra»; dagli occhi era ok e resta così); Spazio lancia la pallina della battuta. Provato in Chrome senza finestra
+  col mouse bloccato davvero: la mira va in tutte le direzioni nelle due viste, resta dov'era cambiando vista, Spazio
+  batte; passate le prove del ping pong, elease:check, ormat:check, 	est:pagine.
+Provato in Chrome senza finestra con tre Lobby (due giocatori finti e una che guarda) e il server vero: partite intere
+a 7 con i punti quasi tutti dagli sbagli voluti, palleggio fino a 15 colpi, racchetta da vicino per tutti e due, chi
+resta torna al palleggio; nel browser dell'app tasto destro, vista dagli occhi (si gioca anche così: 9 colpi di fila)
+e tasto della Lobby rimesso a posto alzandosi. Impronta della Lobby uguale a quella salvata; passate le prove del ping
+pong, air hockey, club, `precarica`, `imports`, `file-sizes`, `lint`, `release:check`, `format:check`, `test:pagine`.
+Il blocco del mouse vero nella mini app e il premio di 5 gettoni col server vero ancora no.
 **Prove col DevTools di Telegram** (`docs/prove-con-devtools.md`, risultati in fondo; script da incollare nella
 Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot
 e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools/registra-giochi.js`), la 7 (telefono
@@ -83,6 +171,82 @@ Provato con le prove e nell'anteprima; non ancora in un commit. **Da provare** s
 **Roulette, rimbalzi e suoni (6 dicembre 2026):** la pallina rimbalza a lungo nelle caselle (1,3-2 s, salta le palette),
 suoni della pallina presi dalla fisica (rotolio, rombi, palette, caselle); tasto «Prendi» che non si accavalla. Anche
 il segnapunti dell'air hockey non più capovolto. Non ancora in un commit.
+
+**Posto per il ping pong (6 dicembre 2026; caricato su staging il 7 dicembre col ping pong).** Il proprietario ha spostato in
+`blender/sala-giochi.blend` il calcio balilla (x -10,76, z 2,45, girato di -90 gradi: le squadre cambiano lato),
+l'air hockey (x -13,14, z 3,46, tra roulette e balilla) e due sgabelli (uno davanti alla slot oro, x -17,77, z -3,71;
+uno a x -9,39, z -3,05), per lasciare il centro della sala al **tavolo da ping pong**, ancora da costruire. Riportato
+in `balilla.js`, `sala-giochi.js`, `macchinette.js` (`AH`), `gatta-lobby.js`, `sgabelli.js`, `club-stools.js`;
+impronta della Lobby aggiornata. **7 dicembre, di nuovo in Blender:** il proprietario ha messo il ping pong davanti
+alle slot classiche (x -14,84, z -3,28), l'air hockey a x -14,86, z -0,42 e il calcio balilla a x -11,16, z -1,67
+(sempre girato); riportati in `macchinette.js` (`PP`, `AH`), `balilla.js` (`BALILLA_AT`), `sala-giochi.js` (urto del
+balilla), `gatta-lobby.js`; impronta della Lobby e mappa della gatta rifatte, prove passate. Caricato su staging il 7
+dicembre: da provare.
+**Tavolo da ping pong in Blender** (`docs/ping-pong.md`, `blender/pingpong.blend`): tavolo, rete e racchetta fatti
+(racchetta da `blender/pingpong_racchetta.py`, sulle due foto del proprietario, approvata il 6 dicembre; gomme vere
+2,1 + 1,8 mm). Esportati in `public/lobby3d/models/pingpong.glb`. **Fisica** in `public/pingpong-fisica.js` (effetto
+vero, gomme nera e rossa diverse, colpo dal gesto; prova `tests/pingpong-fisica.test.mjs`) e **banco di prova con gli
+slider** `anteprima/_prova-pingpong.html` (anteprima: `/_prova-pingpong.html`), diventato un **allenamento in prima
+persona** in una sala giochi semplice: movimento WASD e Shift, mouse agganciato allo sguardo con braccio e racchetta,
+polso col destro, colpo col sinistro, battuta con Spazio, computer che risponde, punteggio. Personaggi di Binottoland
+per me e per il computer; con Esc l'editor delle pose (snodi e presa della racchetta, `anteprima/_prova-pingpong-pose.js`)
+e gli slider in «valori della fisica». Il blocco del mouse non si prova in automatico (vuole un clic vero): provato dal proprietario. Il proprietario ha
+provato l'allenamento («non ci siamo») e ha chiesto un'analisi a Fable; dopo un primo passo andato male ha chiesto di
+ripartire da zero: **colpo rifatto tutto** con tutti i punti dell'analisi (`docs/ping-pong.md`, «Come si gioca», «Il
+computer», «Analisi di Fable»): racchetta legata al corpo e sulla pallina prevista, tempo fisso dal clic al contatto,
+forza dal gesto, aiuto inclinazione che prova l'urto, battuta nuova, computer che reagisce e sbaglia, gomme che
+rimbalzano meno quando la pallina è veloce. Modulo nuovo `anteprima/_prova-pingpong-colpo.js`, prova nuova
+`tests/pingpong-colpo.test.mjs`. Poi **seconda analisi di Fable sulla fisica**, messa in pratica tutta (nastro
+morbido, colpo strisciato con top e taglio veri, presa da gomma liscia, margine sulla rete, computer che colpisce con
+l'urto vero e col braccio che arriva da solo alla racchetta, bordo debole e storto, clic buono fino a 0,15 s prima,
+volo leggero per le previsioni). Provato con un giocatore automatico in Chrome senza finestra. Il proprietario: «più
+giocabile ma non mi piace come si vede» → **mosse del personaggio in Blender** (`docs/ping-pong.md`, «Mosse del
+personaggio»): tolti slider ed editor delle pose dalla pagina, computer forte che sceglie la mossa giusta; in
+`blender/pingpong-mosse.blend` (script `blender/pingpong_mosse.py`) fatte tutte le 12 mosse di attacco e difesa, tutto
+in proporzione vera con la racchetta tenuta in fondo al manico; **le mosse sono nel gioco** (esportate in
+`public/lobby3d/models/pingpong-mosse.json`, modulo `anteprima/_prova-pingpong-mosse.js`, prova
+`tests/pingpong-mosse.test.mjs`): io e il computer ci giochiamo, racchetta in mano, contatto della mossa, aiuto di
+corpo e polso. Nella pagina due modi: allenamento (il computer difende, pallina alta in mezzo) e partita (computer
+forte). Provato in node e con partite automatiche in Chrome; **da provare** dal proprietario. Limiti noti: palline
+corte non prese (manca una mossa per piegarsi sul tavolo). Polso dell'aiuto a 25° per tutti e due (scelta del
+proprietario). Poi il proprietario non ne ha presa una: **tolto WASD, il personaggio si muove da solo**, clic buono fino a
+0,35 s prima, clic che non si spreca, mossa che funziona scelta al clic. Poi **allenamento e partita resi solidi**
+(`docs/ping-pong.md`, «Prove automatiche»): le difese alte fuori del computer venivano da un guasto dell'aiuto (costo
+NaN quando la prima prova finiva in rete), sistemato, con una prova in più in `tests/pingpong-mosse.test.mjs`; i miei
+«non l'hai presa» venivano dal finale della mossa che teneva fermo il personaggio, ora si lascia quando la pallina
+torna. Partite automatiche in Chrome: allenamento uno scambio solo di 43 colpi, partita 71-72 colpi in 2 minuti; prove
+leggere passate (le tre del ping pong, `release:check`, `format:check`, `test:pagine`). Poi, su richiesta del
+proprietario, **la direzione del tiro la decide il centro della vista** (puntino al centro, cerchio arancione sul tavolo
+del computer; errore medio 19 cm nelle partite automatiche), anche **in battuta** (l'aiuto sceglie anche la forza della
+battuta a pendolo; in media a 17 cm dal punto), e **attacco o difesa** li sceglie il personaggio a ogni pallina, col
+tasto destro che li cambia e la racchetta che si vede girare. **Fermo (6 dicembre):** il proprietario l'ha provato,
+«non ci siamo, fermiamoci». **Poi la decisione: si ricomincia da zero.** Restano solo personaggio, racchette, tavolo e
+stanza; il modo di giocare (comandi, mosse, aiuto, computer) si dimentica e si chiede a Fable di inventarne uno nuovo,
+semplice ma carino. Fable ha proposto tre idee; il proprietario ha scelto **«La fionda»** (tempo rallentato, elastico
+col dito, riga tratteggiata, personaggio fermo con la pallina sempre a portata, pallina da 6 cm più lenta, fuori come
+nel vero, partita a 7): scelte in `docs/ping-pong.md`, «Si ricomincia». **Primo passo fatto, da provare dal
+proprietario:** pagina `anteprima/_prova-fionda.html` (http://localhost:8788/_prova-fionda.html), tiro calcolato in
+`anteprima/_prova-fionda-tiro.js` con la prova `tests/pingpong-fionda.test.mjs`; si gioca già una partita a 7 contro il
+computer, dopo una prova guidata di tre palline; niente rallentatore, un solo clic sul punto del tavolo dove mandarla
+quando il cerchio che si stringe tocca la pallina. Poi (7 dicembre, «niente di naturale») rifatta come i giochi di
+tennis: personaggio che corre da solo verso la pallina e sceglie dritto o rovescio, racchetta in mano nel verso giusto,
+colpo con carica, contatto e finale col busto che gira. Il proprietario: «una merda incasinata, le palette messe
+male»: tolti la vista che si muove (ora ferma dietro, come in TV) e il mio personaggio che corre (fermo, pallina sempre
+di dritto a portata). Poi braccio e racchetta presi dalle mosse di Blender (presa classica), con la pallina che arriva
+dove la racchetta della mossa la incontra. **Prossimo passo, col proprietario in Blender** (file
+`blender/pingpong-mosse.blend` aperto): guardare «pronto» e «dritto top» e correggere. **Poi messo nella Lobby 3D**
+(richiesta del proprietario): tavolo nella sala giochi (ora x -14,84, z -3,28, posto scelto dal proprietario
+nell'oggetto «Ping pong» di `blender/sala-giochi.blend`), posto «Ping pong», partita da soli
+contro il computer nel telefono (`public/lobby3d/pingpong.js`, collegato in `macchinette.js`; moduli spostati da
+`anteprima/` a `public/lobby3d/`); impronta della Lobby rifatta; prove tutte passate (`npm test`, `test:pagine`).
+Mappa della gatta rimisurata nella sala giochi col tavolo, e la gatta non sale sul tavolo mentre si gioca. **Caricato
+su staging il 7 dicembre: da provare** dal proprietario (col dito vero e dentro Telegram). Il proprietario sul
+computer: «il mouse non si blocca, perde il riferimento e sballa» → il mouse ora si blocca entrando al tavolo e muove
+un mirino che resta sul tavolo (`docs/ping-pong.md`, «Mouse»); caricato su staging il 7 dicembre, da provare. Da decidere:
+la battuta (ora diretta, senza rimbalzo nella propria metà). **Da
+provare** dal proprietario: http://localhost:8788/_prova-pingpong.html (meglio in Chrome). **Da proporre dopo:** una
+mossa in Blender per le palline corte (piegarsi sopra il tavolo). **Da fare dopo:** pallina (colore), regole e modo di
+gioco, gioco e server, posto nella Lobby, mappa della gatta. Niente ancora in un commit.
 
 **Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
 Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi
@@ -305,7 +469,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 - Acquedotto!: suono dell'acqua rilassante, pochissime bolle, niente fruscio; acqua trasparente e fluida.
 - Biliardo: regole ufficiali; fisica sempre uguale su tutti i dispositivi (niente `sin`, `cos`, `exp` in
-  `physics.js`).
+  `physics.js`). Online la mira di chi tira si vede dal vivo da tutti: stecca, linea, forza ed effetto, 12 volte al
+  secondo.
 - Ruggine 89: piste create dal codice; Blender eventualmente solo per i modelli. È un gioco originale.
 - Zona Operativa: tutte le scelte (nome, modalità, 8 persone più bot, 5 minuti, armi a terra, 4 armi più coltello,
   deserto, low-poly, comandi, menù) stanno in `docs/zona-operativa.md`. Niente di Counter-Strike, nemmeno la pianta

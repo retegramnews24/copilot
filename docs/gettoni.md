@@ -39,7 +39,8 @@
   arcade, biliardo,
   calcio balilla, flipper, Zona Operativa e tavoli. **Nessun tetto** ai premi.
 - **Chi vince, gioco per gioco** (scelte del proprietario, 28 novembre 2026): **Pong online** chi vince la partita
-  (sempre contro una persona); **Zona Operativa** ogni persona della squadra che vince (i bot no, in pareggio
+  (sempre contro una persona); **ping pong della sala giochi** (7 dicembre 2026) chi vince la partita in due, che è
+  gratis (si gioca solo in due; da soli si palleggia, senza premio; `docs/ping-pong.md`, «In due»); **Zona Operativa** ogni persona della squadra che vince (i bot no, in pareggio
   niente); **Moto Trial** solo nelle corse multiplayer: su ogni circuito punti in ordine d'arrivo (10, 8, 6, 5, 4,
   3, 2, 1), quando il primo pilota finisce il 10° circuito vince chi ha più punti (a parità più primi posti, poi
   più secondi…), servono almeno due piloti in classifica; **Binotto Simulator** 5 gettoni al proprietario della
@@ -52,6 +53,29 @@
   pagato in anticipo, **rinnovo automatico ogni 7 giorni**, poi tutti i giochi della sala tavoli senza limiti (le
   vittorie danno lo stesso premio, 5 gettoni). Al rinnovo, **se non hai 1 BTN, una settimana di credito** (il saldo va a -1 e lo
   paghi col prossimo BTN che arriva); alla settimana dopo, se sei ancora sotto, l'iscrizione si sospende.
+
+## Regalo di ogni giorno (scelta del proprietario, 7 dicembre 2026)
+
+- **10 BTN al giorno** a chiunque entra nell'app almeno una volta: ogni giorno dopo mezzanotte (ora italiana) la
+  prima entrata li dà. Valgono già dal giorno in cui è arrivata la funzione.
+- I BTN **si ritirano alla cassa**: cadono nel vassoio della macchinetta del cambio in Lobby (`coin`), come i premi; se
+  non si ritirano si accumulano.
+- **Messaggio di ringraziamento** in una finestra nell'app (scelta del proprietario: con le emoji), che resta finché
+  non si preme OK (se l'app si chiude prima, torna la volta dopo):
+  «Ciao @nomeutente! 👋 / Grazie di essere passato anche oggi da Binottoland 💛 / 🎁 Ti abbiamo messo da parte 10 BTN:
+  li ritiri alla cassa, la macchinetta del cambio in Lobby, sempre nel solito posto. / 🎰 🎡 🎬 🎲 Divertiti con tutte
+  le attrazioni: sala giochi, Lunapark, cinema, tavoli e tutti i giochi del circolo. / A domani!» (senza nome utente
+  Telegram, il nome).
+- Codice: `giftDaily` e `giftSeen` in `server/club/club-wallet.js` (campi `regalo` e `regaloDaLeggere` del
+  portafoglio, `romeDay` per il giorno italiano); il regalo si dà quando si apre il collegamento della Lobby
+  (`socketRoute` in `server/lobby/lobby-hub.js`); il saldo porta `regalo` finché il messaggio non è visto; l'app apre
+  la finestra (`showGift` in `public/portafoglio-app.js`) e con OK manda `wallet-regalo-visto` (`messaggi.js`). Prova
+  in `tests/club-wallet.test.mjs`.
+
+## BTN dati dall'amministratore (7 dicembre 2026)
+
+- Con la riga di comando (tasto `, solo l'amministratore): `/load N btn @utente` mette N BTN nel vassoio della
+  macchinetta del cambio di quella persona, senza avvisi. Tutto in `docs/riga-di-comando.md`.
 
 ## La macchinetta cambia-gettoni
 

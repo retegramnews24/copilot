@@ -2,8 +2,8 @@
 
 ## Scelte del proprietario (6 dicembre 2026)
 
-- **Dove:** al centro della sala giochi, dove stava il calcio balilla (spostato dal proprietario a x -12,72, z 3,67,
-  girato di 90 gradi). Posto scelto in `blender/sala-giochi.blend`.
+- **Dove:** nella sala giochi a x -14,86, z -0,42, lungo x (`AH` in `macchinette.js`, riquadro della gatta in
+  `gatta-lobby.js`). Posto scelto dal proprietario in `blender/sala-giochi.blend` (spostato di nuovo il 7 dicembre).
 - **Tavolo da bar**, come la foto di riferimento (solo lo stile, niente marchi): piano bianco con le righe rosse e blu,
   sponde nere con la luce blu, angoli bianchi grandi e arrotondati, gambe inclinate nere col filo bianco, segnapunti
   alto sopra il centro.

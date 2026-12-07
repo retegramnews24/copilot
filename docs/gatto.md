@@ -162,6 +162,17 @@ Se cambia una sala sola basta rimisurare quella: il 6 dicembre 2026 (sala giochi
 `_prova-mappa-gatto.js` in un browser senza finestra, poi `fillGaps` solo lì. Cambia anche la zona chiusa dei flipper
 in `gatto-strada.js` (`CLOSED`), che segue `GT_AT` e `FLIPPER_AT`.
 
+Il 7 dicembre 2026 rimisurata di nuovo la sala giochi (stesse celle) col tavolo da ping pong, e poi ancora quando il
+proprietario ha spostato ping pong (x -14,84, z -3,28), air hockey (x -14,86, z -0,42) e calcio balilla (x -11,16,
+z -1,67): 1614 celle cambiate, 41 buchi riempiti; controllato che nei posti vecchi ci sia pavimento. Mentre qualcuno gioca a ping pong (anche io: la mia
+posa «use» è `pingpong-0`) la gatta non sale sul tavolo (`PINGPONG_BOX` in `gatta-lobby.js`), come per l'air hockey.
+
+Il 7 dicembre 2026, di nuovo la sala giochi (stesse celle) col tavolo da blackjack (x -12,8, z 4,82) e con roulette,
+tappeto della roulette e flipper spostati dal proprietario: 1844 celle cambiate, 40 buchi riempiti; dove stava il
+bordo del Binotto GT ora c'è pavimento, il panno del blackjack è a 86 cm. `CLOSED` dei flipper spostata con loro
+(x da -10,96 a -8,92). Fatta con una pagina solo di questo computer (`public/_prova-mappa.html`: la Lobby senza server,
+con la scena presa da `Object3D.add`) e Chrome senza finestra.
+
 ## Da provare
 
 - Provata in due nell'app vera con la 1.0.84 (2 dicembre): tutto a posto secondo il proprietario (gatta uguale sui

@@ -1,8 +1,11 @@
 import { setPayGate, markCoinButtons } from './games-catalog.js?v=29d52b4297';
 import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=4614cc3253';
+import { createCommandLine } from './riga-comando.js?v=b3be3f5871';
 
 export function createWallet(kit) {
   const { $, request, tg } = kit;
+  // riga di comando dell'amministratore (tasto `, docs/riga-di-comando.md): la risposta del server arriva col saldo
+  const commandLine = createCommandLine({ me: () => kit.me?.(), send: m => kit.send?.(m) === true });
   // portafoglio (club-wallet.js, docs/gettoni.md): saldo in BTN e gettoni, l'ultimo arrivato dal server
   let walletState = null;
   // sempre in vista anche qui (scelta del proprietario): quanti BTN e gettoni hai, in cima alla pagina Giochi
@@ -24,6 +27,58 @@ export function createWallet(kit) {
     walletState = w;
     showWallet();
     kit.lobby3d?.wallet?.(w);
+    if (w?.regalo) showGift(w.regalo);
+    if (w?.comando) commandLine.risposta(w.comando);
+  }
+  // Regalo di ogni giorno (club-wallet.js, giftDaily; testo scelto dal proprietario il 7 dicembre 2026): la finestra
+  // si apre col saldo che porta il regalo da leggere; con OK il server lo segna come visto e non torna più
+  let giftOpen = null;
+  function showGift(g) {
+    if (giftOpen === g.giorno) return;
+    giftOpen = g.giorno;
+    const me = kit.me?.() || {};
+    const who = me.username ? '@' + me.username : me.name || 'amico';
+    const d = document.createElement('dialog');
+    d.className = 'regalo-giorno';
+    d.setAttribute('aria-labelledby', 'regalo-titolo');
+    d.style.cssText =
+      'max-width:min(400px,90vw);border:1px solid #c9a24a;border-radius:16px;padding:20px 20px 16px;background:#1d1626;color:#f6eedc;font:16px/1.45 system-ui,sans-serif;box-shadow:0 12px 40px #000a';
+    const h = document.createElement('h2');
+    h.id = 'regalo-titolo';
+    h.style.cssText = 'margin:0 0 12px;font-size:20px';
+    h.textContent = 'Ciao ' + who + '! 👋';
+    const lines = [
+      'Grazie di essere passato anche oggi da Binottoland 💛',
+      '🎁 Ti abbiamo messo da parte ' +
+        g.btn +
+        ' BTN: li ritiri alla cassa, la macchinetta del cambio in Lobby, sempre nel solito posto.',
+      '🎰 🎡 🎬 🎲 Divertiti con tutte le attrazioni: sala giochi, Lunapark, cinema, tavoli e tutti i giochi del circolo.',
+      'A domani!'
+    ].map(t => {
+      const p = document.createElement('p');
+      p.style.margin = '0 0 10px';
+      p.textContent = t;
+      return p;
+    });
+    const ok = document.createElement('button');
+    ok.textContent = 'OK';
+    ok.style.cssText =
+      'display:block;margin:14px auto 0;min-width:120px;padding:9px 18px;border:0;border-radius:10px;background:#c9a24a;color:#1d1626;font:700 16px system-ui,sans-serif;cursor:pointer';
+    const close = () => {
+      kit.send?.({ type: 'wallet-regalo-visto' });
+      d.close();
+      d.remove();
+    };
+    ok.onclick = close;
+    d.oncancel = e => {
+      e.preventDefault();
+      close();
+    };
+    d.append(h, ...lines, ok);
+    document.body.append(d);
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    d.showModal();
+    ok.focus();
   }
   // porta segreta della sala sicurezza (Lobby 3D): lo stato vero arriva con l'elenco della Lobby; n cambia a ogni elenco
   let secretDoorState = null;

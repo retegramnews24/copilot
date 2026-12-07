@@ -30,7 +30,7 @@ export function createStats({ el, renderer, state }) {
       fps = Math.round((statsFrames * 1000) / (now - statsAt));
     statsFrames = 0;
     statsAt = now;
-    statsBox.textContent = `${fps} fps · max ${Math.round(1000 / (s.frameGap || 16.7))}${s.slowPhone ? ' (telefono lento)' : ''}\ndisegni ${i.render.calls} · triangoli ${Math.round(i.render.triangles / 1000)}k\ntexture ${i.memory.textures} · geometrie ${i.memory.geometries} · programmi ${i.programs?.length ?? '?'}\nluci accese ${s.roomLights.filter(r => r.light.visible).length} · ${s.litRoom || '-'}`;
+    statsBox.textContent = `${fps} fps · max ${Math.round(1000 / (s.frameGap || 16.7))}${s.slowPhone ? ' (telefono lento)' : ''}\ndisegni ${i.render.calls} · triangoli ${Math.round(i.render.triangles / 1000)}k\ntexture ${i.memory.textures} · geometrie ${i.memory.geometries} · programmi ${i.programs?.length ?? '?'}\nluci accese ${s.roomLights.filter(r => r.light.visible).length} · ${s.litRoom || '-'}\ngrafica ${s.grafica || '-'} · risoluzione ${renderer.getPixelRatio()}`;
   }
   return { setStats, countStats };
 }

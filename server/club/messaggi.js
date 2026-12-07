@@ -4,8 +4,10 @@
 // Restituisce NOT_MINE se il messaggio non è del club; qualsiasi altra cosa vuol dire «fatto».
 import { changeStool } from './club-stools.js';
 import { rouletteMessage } from './club-roulette.js';
+import { blackjackMessage } from './club-blackjack.js';
 import { recordPinball, startPinball } from './club-pinball.js';
-import { enterGame, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
+import { enterGame, giftSeen, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
+import { commandMessage } from './riga-comando.js';
 
 export const NOT_MINE = Symbol('non è del club');
 
@@ -98,8 +100,9 @@ export async function clubMessage(room, ws, a, b) {
       await changeStool(room.ctx, ws, b);
       await room.lobbyHub.lobbyBroadcast(false);
     });
-  // roulette della sala giochi (club-roulette.js): posti, fiches e giro, per tutti nel club
-  if (b.type === 'roulette' && a.inClub && !a.closed) {
+  // roulette e blackjack della sala giochi (club-roulette.js, club-blackjack.js): posti, fiches e giro o mano, per
+  // tutti nel club
+  if ((b.type === 'roulette' || b.type === 'blackjack') && a.inClub && !a.closed) {
     const sockets = () => room.ctx.getWebSockets();
     const att = s => {
       try {
@@ -114,7 +117,7 @@ export async function clubMessage(room, ws, a, b) {
       } catch {}
     };
     return room.ctx.blockConcurrencyWhile(() =>
-      rouletteMessage(room.ctx, a, b, {
+      (b.type === 'blackjack' ? blackjackMessage : rouletteMessage)(room.ctx, a, b, {
         send: m => out(ws, m),
         sendTo: (id, m) => {
           for (const s of sockets()) if (String(att(s)?.user?.id) === id) out(s, m);
@@ -128,10 +131,18 @@ export async function clubMessage(room, ws, a, b) {
       })
     );
   }
+  // riga di comando dell'amministratore (riga-comando.js, docs/riga-di-comando.md): anche dalla Lobby classica
+  if (b.type === 'comando' && a.user?.id != null) return commandMessage(room, ws, a, b);
   // portafoglio (club-wallet.js): saldo, cambio in gettoni e pagamento del cibo, solo per te
   if (b.type === 'wallet' && a.user?.id != null) {
     const w = await readWallet(room.ctx, a);
     ws.send(JSON.stringify(walletMessage(w)));
+    return;
+  }
+  // la finestra del regalo di oggi è stata chiusa con OK (giftSeen): non torna più
+  if (b.type === 'wallet-regalo-visto' && a.user?.id != null) {
+    const w = await room.ctx.blockConcurrencyWhile(() => giftSeen(room.ctx, String(a.user.id)));
+    if (w) ws.send(JSON.stringify(walletMessage(w)));
     return;
   }
   if (

@@ -1,8 +1,8 @@
-import { createCat } from './gatto.js?v=7c947475f7';
+import { createCat } from './gatto.js?v=f06766f927';
 import * as THREE from 'three';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { SCREEN_Y, CINEMA_END } from './costanti.js?v=ad27530f7e';
-import { GT_AT, FLIPPER_AT } from './flipper3d.js?v=9934005b99';
+import { GT_AT, FLIPPER_AT } from './flipper3d.js?v=cf67aae423';
 
 export function buildCat(kit) {
   const { app, pinball, salaGiochi, scene, spots, tableFootball } = kit;
@@ -35,9 +35,13 @@ export function buildCat(kit) {
         side = Math.abs(Math.sin(at.ry)) > 0.5;
       busy.push({ x: at.x, z: at.z, hx: side ? long : wide, hz: side ? wide : long });
     };
-    const BALILLA_BOX = { x: -12.72, z: 3.67, hx: 0.6, hz: 0.85 }; // girato di 90 gradi (BALILLA_AT di balilla.js)
-    const AIRHOCKEY_BOX = { x: -13, z: 0, hx: 1.08, hz: 0.58 }; // AH di macchinette.js
+    const BALILLA_BOX = { x: -11.16, z: -1.67, hx: 0.6, hz: 0.85 }; // girato di 90 gradi (BALILLA_AT di balilla.js)
+    const AIRHOCKEY_BOX = { x: -14.86, z: -0.42, hx: 1.08, hz: 0.58 }; // AH di macchinette.js
+    const PINGPONG_BOX = { x: -14.84, z: -3.28, hx: 1.4, hz: 0.8 }; // PP di macchinette.js
     if (pinball.active) flipperBusy(salaGiochi.pinballKind === 'gt');
+    // ping pong: si gioca nel telefono, anche da soli; la gatta non sale sul tavolo mentre io ci gioco (la mia posa dice
+    // la macchina che sto usando: «use» di macchinette.js)
+    if (/^pingpong-/.test(kit.localPose?.use?.m || '')) busy.push(PINGPONG_BOX);
     if (tableFootball.seat) busy.push(BALILLA_BOX);
     for (const user of app.peers?.() || []) {
       const id = String(user.id),
@@ -51,6 +55,7 @@ export function buildCat(kit) {
       if (cp.station === 'balilla') busy.push(BALILLA_BOX);
       // air hockey: qualcuno gioca (posa «use» del posto, club-machines.js), la gatta non sale sul tavolo
       if (/^airhockey-/.test(cp.use?.m || '')) busy.push(AIRHOCKEY_BOX);
+      if (/^pingpong-/.test(cp.use?.m || '')) busy.push(PINGPONG_BOX);
       if (cp.station !== 'walk' && cp.station !== 'seat') continue;
       people.push({ id, x: c.root.position.x, z: c.root.position.z, seat: seatOf(cp) });
       if (id < guideId) guideId = id;

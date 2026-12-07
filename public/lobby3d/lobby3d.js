@@ -2,8 +2,8 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=9934005b99';
-import {buildBalilla} from './balilla.js?v=1405409bbd';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=cf67aae423';
+import {buildBalilla} from './balilla.js?v=abc398eb93';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';
-import { createCat } from './gatto.js?v=7c947475f7';
+import { createCat } from './gatto.js?v=f06766f927';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -44,8 +44,9 @@ import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOO
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS } from './stile.js?v=f5efaac727';
 import { createWalls } from './muri.js?v=67ac696c41';
-import { createLights } from './luci.js?v=7acb9ca08f';
-import { createStats } from './misure.js?v=29c1d6ee91';
+import { createLights } from './luci.js?v=8d8ad4bc63';
+import { applicaGrafica } from './grafica.js?v=922e751318';
+import { createStats } from './misure.js?v=cbed239023';
 import { buildBoard } from './bacheca.js?v=f0d8d4349c';
 import { buildAtrium } from './atrio.js?v=b5285fef0e';
 import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
@@ -56,18 +57,18 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=da112c675c';
+import { buildMachines } from './macchinette.js?v=3f26fbd88a';
 import { buildWallet } from './portafoglio.js?v=acec440bde';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
-import { buildStools } from './sgabelli.js?v=6391020bf6';
-import { buildArcade } from './sala-giochi.js?v=0bd5774cc0';
+import { buildStools } from './sgabelli.js?v=f5f0778cb5';
+import { buildArcade } from './sala-giochi.js?v=ee0d474381';
 import { buildPeers } from './persone.js?v=fa08c2eaec';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=3085c8a8a8';
+import { buildCat } from './gatta-lobby.js?v=e633fc271c';
 import { buildSeats } from './sedute.js?v=cd3fc76468';
 import { buildMovement } from './movimento.js?v=c08ea18d5f';
-import { buildControls } from './comandi.js?v=31316fbff6';
+import { buildControls } from './comandi.js?v=425d9bae12';
 
 
 
@@ -137,8 +138,8 @@ function buildLobby3D(app, life) {
   // è già stato aggiunto alla pagina e l'app passa alla Lobby classica (prima restava un pezzo di pagina a ogni tentativo)
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ alpha:true, antialias: true, powerPreference: 'high-performance' }); }
-  catch (e) { el.remove(); style.remove(); throw Error('grafica 3D non disponibile su questo telefono'); }  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2));
+  catch (e) { el.remove(); style.remove(); throw Error('grafica 3D non disponibile su questo telefono'); }
+  let grafica = applicaGrafica(renderer);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -619,6 +620,7 @@ tableFootball.open(s.team,s.pair);return}
     // l'aspetto può essere cambiato in Settings
     const look = readAppearance();
     setLook(me, readLook());
+    grafica = applicaGrafica(renderer, luci, grafica);
     resize();
     lightRoom(roomOf(pos.x, pos.z));
     renderer.render(scene, camera);
@@ -686,7 +688,7 @@ tableFootball.open(s.team,s.pair);return}
   const rouse = () => { if (film.asleep && !document.hidden) { film.asleep = false; wake(); app.awake?.(); } };
   for (const type of ['pointerdown', 'keydown']) addEventListener(type, rouse, true);
   // Misure (Debug → Misure della Lobby 3D, misure.js)
-  const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
+  const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, grafica, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
   // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
   const place = (x, z, yaw = cam.yaw, pitch = cam.pitch) => { pos.x = x; pos.z = z; cam.yaw = yaw; cam.pitch = pitch; collide(pos); };
   // luci per stanza (luci.js)

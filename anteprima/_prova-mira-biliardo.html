@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Prova: mira dal vivo del biliardo</title>
+<!-- Due finestre del Biliardo online senza server: a sinistra Anna tira, a destra Bruno guarda. Questa pagina fa
+     la parte dell'app (biliardo-link.js): manda identità e stato, e gira la mira di Anna a Bruno come farebbe il
+     server (aggiungendo "by"). ?v=snooker (o un'altra specialità) per cambiare tavolo. -->
+<style>
+  body { margin: 0; display: flex; height: 100vh; background: #111; color: #eee; font: 14px sans-serif; }
+  div { flex: 1; display: flex; flex-direction: column; }
+  b { padding: 4px 8px; }
+  iframe { flex: 1; border: 0; }
+</style>
+</head>
+<body>
+<div><b>Anna (tira)</b><iframe id="a" src="/biliardo/index.html?online=1"></iframe></div>
+<div><b>Bruno (guarda)</b><iframe id="b" src="/biliardo/index.html?online=1"></iframe></div>
+<script type="module">
+  import * as E from '/biliardo/engine.js';
+  const variant = new URLSearchParams(location.search).get('v') || 'otto';
+  const match = E.newGame(variant, [{ name: 'Anna' }, { name: 'Bruno' }], {});
+  E.setStarter(match, 0);
+  const state = {
+    room: 'prova', number: 1, game: 'biliardo', variant, opts: { cloth: 'verde' }, phase: 'playing', capacity: 2,
+    owner: 'p-anna', players: [{ id: 'p-anna', name: 'Anna', team: 0 }, { id: 'p-bruno', name: 'Bruno', team: 1 }],
+    seats: ['p-anna', 'p-bruno'], teams: [['p-anna'], ['p-bruno']], ptr: [0, 0], match, n: 0,
+    turnAt: Date.now() + 3600000, revision: 2
+  };
+  const who = { a: { player: 'p-anna', name: 'Anna' }, b: { player: 'p-bruno', name: 'Bruno' } };
+  const win = (k) => document.getElementById(k).contentWindow;
+  window.prova = { mandate: 0, prima: 0 }; // quante mire ha mandato Anna, e da quando
+  addEventListener('message', (e) => {
+    const from = Object.keys(who).find((k) => win(k) === e.source), d = e.data;
+    if (!from || typeof d?.type !== 'string') return;
+    if (d.type === 'bil:ready') {
+      win(from).postMessage({ type: 'bil:identity', ...who[from] }, location.origin);
+      win(from).postMessage({ type: 'bil:state', state, player: who[from].player, skew: 0 }, location.origin);
+    }
+    if (d.type === 'bil:aim' && from === 'a') {
+      prova.prima ||= performance.now();
+      prova.mandate++;
+      win('b').postMessage({ type: 'bil:aim', aim: { ...d.aim, type: 'aim', by: 'p-anna' } }, location.origin);
+    }
+  });
+</script>
+</body>
+</html>

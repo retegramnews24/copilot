@@ -96,6 +96,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `server/lobby/lobby-hub.js` |
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
 | Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |
+| Ping pong | `docs/ping-pong.md` | `blender/pingpong*.blend`, `public/lobby3d/pingpong*.js`, `public/pingpong-fisica.js`, `anteprima/_prova-fionda.html` |
 | Air hockey | `docs/air-hockey.md` | `blender/airhockey_build.py`, `public/airhockey-fisica.js`, `public/lobby3d/airhockey.js`, `server/club/airhockey-hub.js` |
 | Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
 | Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |
@@ -111,9 +112,11 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
 | Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `server/club/club-wallet.js` |
 | Roulette | `docs/roulette.md` | `blender/roulette.blend`, `public/lobby3d/roulette.js`, `public/roulette-*.js`, `server/club/club-roulette.js` |
+| Blackjack | `docs/blackjack.md` | `blender/blackjack*.py`, `public/blackjack-rules.js`, `public/lobby3d/blackjack.js`, `server/club/club-blackjack.js` |
 | Cinema | `docs/cinema.md` | `public/cinema/`, `server/cinema/` |
 | Radio | `docs/radio.md` | `public/radio.js`, `server/radio/` |
 | Lavagna | | `public/blackboard/`, `server/blackboard/` |
+| Riga di comando dell'amministratore (tasto `) | `docs/riga-di-comando.md` | `public/riga-comando.js`, `server/club/riga-comando.js` |
 | Avvisi «tocca a te» | `docs/avvisi-turni.md` | `server/lobby/turn-notices.js` |
 | Backup ed errori | `docs/backup-ed-errori.md` | `server/core/backup.js`, `scripts/backup.mjs` |
 | Ambiente di prova | `docs/ambiente-di-prova.md` | |

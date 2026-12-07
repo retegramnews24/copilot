@@ -98,6 +98,32 @@ try {
   // unchanged state: nothing to download
   const same = await call(other, '/api/biliardo/' + room + '/state?after=' + played.data.state.revision);
   assert.equal(same.data.state, undefined);
+  // mira dal vivo: chi tira manda la sua mira sul collegamento aperto, l'avversario e chi guarda la ricevono;
+  // quella di chi non deve tirare non passa
+  const live = async who => {
+    const res = await mf.dispatchFetch('https://unit.test/api/biliardo/' + room + '/ws', {
+      headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': 'checkmate,' + token(who) }
+    });
+    assert.equal(res.status, 101, 'live socket for ' + who);
+    const c = { ws: res.webSocket, got: [] };
+    c.ws.addEventListener('message', e => c.got.push(JSON.parse(e.data)));
+    c.ws.accept();
+    return c;
+  };
+  const next = played.data.state,
+    aimer = Number(next.seats[next.match.cur].slice(3)),
+    waiter = aimer === 9001 ? 9002 : 9001;
+  const [byAimer, byWaiter, byWatcher] = [await live(aimer), await live(waiter), await live(9003)];
+  byWaiter.ws.send(JSON.stringify({ type: 'aim', n: 1, a: 0.5, p: 0.2, sx: 0, sy: 0, call: -1 }));
+  byAimer.ws.send(JSON.stringify({ type: 'aim', n: 1, a: 1.25, p: 0.6, sx: 0.2, sy: -0.1, call: -1 }));
+  for (let i = 0; i < 50 && !(byWaiter.got.length && byWatcher.got.length); i++)
+    await new Promise(r => setTimeout(r, 20));
+  for (const c of [byWaiter, byWatcher])
+    assert.deepEqual(c.got, [
+      { type: 'aim', by: 'tg:' + aimer, n: 1, a: 1.25, p: 0.6, sx: 0.2, sy: -0.1, call: -1 }
+    ]);
+  assert.deepEqual(byAimer.got, [], 'only the aim of who is on turn, never back to the sender');
+  for (const c of [byAimer, byWaiter, byWatcher]) c.ws.close(1000);
   // only the creator closes a match in progress; then it is gone
   const owner = 9001;
   assert.equal((await call(9002, '/api/biliardo/' + room + '/close', {})).status, 403);
