@@ -19,7 +19,37 @@
 - **`/registro`**: gli ultimi 50 comandi dell'amministratore (giorno e ora italiani, chi, cosa, fatto o perché no).
   I comandi rifiutati a chi non è amministratore non entrano nel registro.
 - **`/aiuto`**: l'elenco dei comandi.
-- Solo BTN, niente gettoni.
+- Solo BTN, niente gettoni (con `/load`; i gettoni con `/gettoni`, sotto).
+
+## Comandi aggiunti (7 dicembre 2026, chiesti dal proprietario)
+
+Il proprietario ha chiesto di farli tutti; i dettagli (parole dei comandi, testi delle risposte) li ha decisi Claude:
+da confermare.
+
+- **`/gettoni N @utente`**: N gettoni nella cassa (vassoio della macchinetta del cambio) di quella persona, come
+  `/load` per i BTN. Utile per rimborsare una partita persa per un errore.
+- **`/togli N btn @utente`**: toglie N BTN dal saldo, per correggere un errore. Mai sotto zero: se non bastano non toglie
+  niente e dice quanti ne ha. Va nel registro. Meglio guardare prima con `/saldo`.
+- **`/togli flipper gp|gt @utente`**: toglie il punteggio di quella persona dalla classifica di un flipper (un
+  punteggio falso). La classifica nuova arriva subito a tutti. Non inventa punteggi, li toglie e basta.
+- **`/saldo @utente`**: BTN, gettoni, quello che c'è nella cassa da ritirare e la Lega. Non cambia niente e non va nel
+  registro (come `/lega`, `/premi`, `/record`, `/chi`, `/stato`).
+- **`/lega @utente`**: fino a quando vale la Lega Giochi.
+- **`/premi @utente`**: gli ultimi 10 premi e regali (gioco e perché: record, vittoria, finale, regalo del giorno,
+  amministratore). Si ricordano da questa versione in poi (campo `premi` del portafoglio, scritto da `toTray` in
+  `club-wallet.js`).
+- **`/record`**: i record di tutti (i due flipper, Acquedotto!, Lunar Lander, Moto Trial da soli, Number Connect).
+- **`/chi`**: chi è collegato adesso e dove sta (Lobby 3D a piedi, cinema, Lunapark, la macchina o il gioco che usa).
+- **`/stato`**: versione e ambiente (staging o produzione), quante persone collegate, giochi e macchine in uso. La
+  versione per il server sta in `server/core/versione.js`, che `npm run release` aggiorna con gli altri file.
+- **`/sblocca @utente`**: chiude i collegamenti della Lobby di quella persona; la sua app si ricollega da sola dopo un
+  attimo. Libera quello che teneva occupato (sgabello, macchinetta, flipper, posto) quando qualcosa resta bloccato.
+- **`/annuncio testo`**: un avviso «📢 testo» nella campanella della Lobby di tutti (al massimo 160 lettere).
+- **`/backup`**: una copia di tutti i dati adesso; il bot manda il file in privato all'amministratore (come
+  Impostazioni → Backup). Parte dopo la risposta, fuori dal blocco della Lobby: il backup chiede i dati anche alla
+  Lobby e dentro il blocco si aspetterebbero a vicenda.
+- **Non fatto: `/errori`.** Gli errori oggi finiscono solo nei log di Cloudflare (`docs/backup-ed-errori.md`); per
+  leggerli dalla riga di comando bisognerebbe prima salvarne gli ultimi in un archivio del server.
 
 ## Come funziona
 
@@ -39,7 +69,7 @@
 ## Prove
 
 - `tests/riga-comando.test.mjs`: `/load` attraverso i messaggi veri, rifiuto per chi non è amministratore (anche con
-  `security` nel collegamento), errori, registro, `/aiuto`. Nomi finti.
+  `security` nel collegamento), errori, registro, `/aiuto`, e tutti i comandi aggiunti il 7 dicembre. Nomi finti.
 - Anteprima: `/_prova-comando.html` (app vera, server finto) entra come amministratore; `/_prova-comando.html?admin=0`
   come persona qualunque (il tasto non apre niente).
 

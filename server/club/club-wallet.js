@@ -182,6 +182,7 @@ const clean = w => ({
   tickets: w?.tickets && typeof w.tickets === 'object' ? { ...w.tickets } : {},
   ticketAt: w?.ticketAt && typeof w.ticketAt === 'object' ? { ...w.ticketAt } : {}, // quando è stato pagato l'ultimo
   finali: w?.finali && typeof w.finali === 'object' ? { ...w.finali } : {}, // premio del finale già preso, per gioco
+  premi: Array.isArray(w?.premi) ? w.premi.slice(-PREMI) : [], // ultimi premi e regali (toTray), per /premi
   entry: cleanEntries(w?.entry), // ingressi pagati dei giochi premiati dal server
   slot: w?.slot && Array.isArray(w.slot.r) ? { ...w.slot } : null, // l'ultimo giro alla slot
   gratis: cleanFree(w?.gratis), // giri gratis ancora da fare alle slot moderne
@@ -213,7 +214,7 @@ export async function giftDaily(ctx, id, now = Date.now()) {
   if (w.regalo === day) return null;
   w.regalo = day;
   w.regaloDaLeggere = day;
-  toTray(w, PRIZE_TRAY, 0, GIFT_BTN);
+  toTray(w, PRIZE_TRAY, 0, GIFT_BTN, 'regalo del giorno');
   await ctx.storage.put(walletKey(id), w);
   return w;
 }
@@ -277,10 +278,17 @@ function cleanTrays(v) {
   }
   return out;
 }
-function toTray(w, m, gettoni = 0, btn = 0) {
+// why: perché (premio, regalo, amministratore): finisce negli ultimi PREMI movimenti del portafoglio, che la riga di
+// comando fa vedere con /premi (riga-comando.js)
+export const PREMI = 10;
+function toTray(w, m, gettoni = 0, btn = 0, why = '') {
   if (!gettoni && !btn) return;
   const t = w.vassoio[m] || { gettoni: 0, btn: 0 };
   w.vassoio[m] = { gettoni: t.gettoni + gettoni, btn: t.btn + btn };
+  if (why)
+    w.premi = [...w.premi, { at: Date.now(), g: gettoni, b: btn, why: String(why).slice(0, 40) }].slice(
+      -PREMI
+    );
 }
 
 // rinnovo automatico della Lega: una settimana alla volta, finché si arriva a oggi
@@ -492,7 +500,7 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
         if (!Number.isFinite(w.best[g]) || better(g, cost.record, w.best[g])) w.best[g] = cost.record;
       }
     }
-    toTray(w, PRIZE_TRAY, prize);
+    toTray(w, PRIZE_TRAY, prize, 0, g + (cost.final ? ' · finale' : cost.win ? ' · vittoria' : ' · record'));
   } else {
     // i BTN contano solo se si spendono: col saldo sotto zero (credito della Lega) si possono ancora giocare i
     // gettoni e cambiarli in BTN, che è il modo di pagare il debito ora che i premi sono gettoni
@@ -554,20 +562,38 @@ export async function rouletteCash(ctx, id, fiches, now = Date.now()) {
   return w;
 }
 // dal server: il premio (5 gettoni) a una persona (id Telegram), nel vassoio della macchinetta del cambio
-export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now()) {
+export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now(), why = 'vittoria') {
   if (id == null) return null;
   const w = await load(ctx, id, now);
-  toTray(w, PRIZE_TRAY, gettoni);
+  toTray(w, PRIZE_TRAY, gettoni, 0, why);
   await ctx.storage.put(walletKey(id), w);
   return w;
 }
-// dall'amministratore (riga di comando, /load: riga-comando.js): BTN nel vassoio della macchinetta del cambio
+// dall'amministratore (riga di comando, /load e /gettoni: riga-comando.js): BTN o gettoni nel vassoio della macchinetta
+// del cambio
 export async function trayBtn(ctx, id, btn, now = Date.now()) {
   if (id == null || !Number.isSafeInteger(btn) || btn <= 0) return null;
   const w = await load(ctx, id, now);
-  toTray(w, PRIZE_TRAY, 0, btn);
+  toTray(w, PRIZE_TRAY, 0, btn, 'amministratore');
   await ctx.storage.put(walletKey(id), w);
   return w;
+}
+export async function trayGettoni(ctx, id, gettoni, now = Date.now()) {
+  if (id == null || !Number.isSafeInteger(gettoni) || gettoni <= 0) return null;
+  const w = await load(ctx, id, now);
+  toTray(w, PRIZE_TRAY, gettoni, 0, 'amministratore');
+  await ctx.storage.put(walletKey(id), w);
+  return w;
+}
+// dall'amministratore (/togli N btn @utente): toglie BTN dal saldo, per correggere un errore; mai sotto zero (se non
+// bastano non toglie niente e risponde col saldo)
+export async function takeBtn(ctx, id, btn, now = Date.now()) {
+  if (id == null || !Number.isSafeInteger(btn) || btn <= 0) return null;
+  const w = await load(ctx, id, now);
+  if (w.btn < btn) return { ...w, ok: false };
+  w.btn -= btn;
+  await ctx.storage.put(walletKey(id), w);
+  return { ...w, ok: true };
 }
 // i vincitori di un risultato (tavoli, biliardo, F1, golf): il premio a ognuno che non è un bot
 // perGettone (Zona Operativa): il premio solo a chi ha ancora l'ingresso pagato, che si consuma (un premio per gettone)
@@ -631,7 +657,7 @@ export async function ticketPrize(ctx, id, game, gettoni = PRIZE_GETTONI, now = 
   const w = await load(ctx, id, now);
   if (!(w.tickets[game] > 0) || !(now - w.ticketAt[game] <= SCORE_TTL)) return 0;
   w.tickets[game]--;
-  toTray(w, PRIZE_TRAY, gettoni);
+  toTray(w, PRIZE_TRAY, gettoni, 0, game + ' · record');
   await ctx.storage.put(walletKey(id), w);
   return gettoni;
 }
@@ -655,7 +681,7 @@ export async function serverRecord(ctx, id, game, score, top, now = Date.now()) 
     personal = !(w.best[game] >= score); // record personale, solo per ricordo
   if (!won && !personal) return 0;
   if (personal) w.best[game] = score;
-  toTray(w, PRIZE_TRAY, won);
+  toTray(w, PRIZE_TRAY, won, 0, game + ' · record');
   await ctx.storage.put(walletKey(id), w);
   return won;
 }

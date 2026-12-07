@@ -103,6 +103,11 @@ Piano, un passo alla volta (ognuno con le sue prove, poi la prova del proprietar
 salvata!» e la sirena; classifiche dei flipper vuote dopo il rilascio; ad Acquedotto! con un gettone il premio una volta
 sola anche superando il record due volte; Moto Trial da soli dal circuito 1 al 10 (tempo e 10 gettoni).
 
+**Riga di comando, comandi nuovi (7 dicembre 2026; `docs/riga-di-comando.md`, «Comandi aggiunti»).** `/gettoni`,
+`/togli` (BTN e punteggio dei flipper), `/saldo`, `/lega`, `/premi`, `/record`, `/chi`, `/stato`, `/sblocca`,
+`/annuncio`, `/backup`; parole e risposte decise da Claude, da confermare. `/errori` non fatto (gli errori sono solo nei
+log di Cloudflare). Provati con `tests/riga-comando.test.mjs`; da provare dal computer su staging.
+
 **Grafica della Lobby 3D Alta · Media · Bassa (7 dicembre 2026; `docs/finiture-lobby.md`, «Grafica»). Non ancora in
 un commit, da provare su staging.** Riga «🧊 Grafica della Lobby 3D» nella pagina principale delle Impostazioni, come la
 grafica del Biliardo; di base Media sul telefono e Alta sul computer (la Lobby di prima); Media = risoluzione 1,5,
