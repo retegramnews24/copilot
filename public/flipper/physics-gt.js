@@ -225,6 +225,8 @@ export function newGame() {
     lapsTotal: 0,
     targetsHit: 0,
     save: 0, // secondi di "salva pallina" rimasti
+    saveUsed: false, // il salva pallina ha già salvato questa pallina: non si riaccende fino alla pallina dopo
+    saves: 0, // palline salvate in questa partita
     tilt: 0, // avvisi di scossa (al terzo: TILT)
     tilted: false,
     nudge: 0,
@@ -265,6 +267,7 @@ function newBall(g) {
   g.tilt = 0;
   g.tilted = false;
   g.save = 0;
+  g.saveUsed = false;
   g.multiball = false;
 }
 function addBall(g) {
@@ -297,7 +300,7 @@ export function pull(g, on) {
     for (const b of g.balls)
       if (b.x > LANE_X && b.y < PLUNGER_Y + 0.02) {
         b.vy = 1.4 + 3.6 * g.plunger;
-        if (!g.save && g.ball) g.save = 8; // 8 secondi di salva pallina dal lancio
+        if (!g.save && g.ball && !g.saveUsed) g.save = 8; // 8 secondi di salva pallina dal lancio, una volta per pallina
         g.skillArmed = true; // la prima corsia in alto: se è quella accesa è il tiro di precisione
       }
     if (g.plunger > 0.05) emit(g, 'launch', g.plunger);
@@ -610,7 +613,7 @@ function stepBall(g, b, h) {
         g.skillArmed = false;
         if (i === g.skillLane) {
           g.score += 5000;
-          g.save = Math.max(g.save, 10);
+          if (!g.saveUsed) g.save = Math.max(g.save, 10);
           say(g, 'TIRO DI PRECISIONE! 5.000', 2);
           emit(g, 'skill', 1);
         }
@@ -663,7 +666,7 @@ function pitStop(g, b) {
     } else if (g.lights >= 3) {
       g.lights = 0;
       g.multiball = true;
-      g.save = 10;
+      if (!g.saveUsed) g.save = 10;
       say(g, 'PARTENZA IN GRIGLIA! Multiball', 3);
       addBall(g);
     } else say(g, 'PIT STOP · gomme e benzina', 1.5);
@@ -702,11 +705,14 @@ function drain(g, b) {
     if (g.balls.length === 1) g.multiball = false;
     return;
   }
-  if (g.save > 0 && !g.tilted) {
-    say(g, 'SAFETY CAR! Pallina salvata, rilancia', 3);
+  if (g.save > 0 && !g.saveUsed && !g.tilted) {
+    // una volta sola per pallina: il lancio dopo, il tiro di precisione e il multiball non lo riaccendono
+    say(g, 'Pallina salvata! Safety car, rilancia', 3);
     g.balls = [{ x: (LANE_X + W) / 2, y: PLUNGER_Y + 0.001, vx: 0, vy: 0, held: 0, lap: 0 }];
     g.save = 0;
-    emit(g, 'extra', 0.6);
+    g.saveUsed = true;
+    g.saves++;
+    emit(g, 'saved', 1);
     return;
   }
   // fine pallina: bonus (giri e semafori) × moltiplicatore

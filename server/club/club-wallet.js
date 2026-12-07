@@ -99,13 +99,18 @@ export const walletId = player => {
 };
 
 // Vittorie e record dichiarati dal telefono (analisi Fable, area 12, M1): solo per i giochi che li hanno davvero.
-// - vittoria (win): gara vinta contro l'IA (Ruggine 89, Pong contro il computer) e giochi a premio del Lunapark;
-// - punteggio (score): giochi da soli col record personale, con un tetto (Acquedotto!: livello raggiunto; Lunar
-//   Lander: somma delle 5 missioni, al massimo 1000 l'una).
+// Scelte del proprietario del 7 dicembre 2026 (docs/gettoni.md, «Pagare e vincere gioco per gioco»): nei giochi da
+// soli 1 gettone all'apertura, poi si gioca finché non si esce.
+// - vittoria (win): Pong contro il computer (solo la prima vinta dopo il gettone) e giochi a premio del Lunapark;
+//   Ruggine 89 non più (niente premio per la singola gara, solo il finale);
+// - punteggio (score): giochi da soli col record di tutti, con un tetto (Acquedotto!: livello raggiunto; Lunar
+//   Lander: somma delle 5 missioni, al massimo 1000 l'una; Moto Trial da soli: tempo dei 10 circuiti in millesimi,
+//   vince il più basso). Al massimo un premio per gettone, anche se il record si supera più volte;
+// - finale (final): tutti i livelli finiti (Lunar Lander, Ruggine 89, Moto Trial da soli), 10 gettoni una volta sola
+//   per gioco.
 // Solo questi giochi lasciano il «biglietto» quando si pagano: le giostre e i giochi che il premio lo prendono dal server
-// (tavoli, biliardo, F1, Golf, Pong online, balilla, flipper, Zona, Moto Trial, Binotto Simulator…) no.
+// (tavoli, biliardo, F1, Golf, Pong online, balilla, flipper, Zona, Moto Trial in più, Binotto Simulator…) no.
 export const WIN_GAMES = [
-  'ruggine-89',
   'pong',
   'luna-tiro',
   'luna-pesca',
@@ -114,8 +119,13 @@ export const WIN_GAMES = [
   'luna-calcinculo',
   'luna-autoscontri'
 ];
-export const SCORE_CAP = { acquedotto: 100, 'lunar-lander-3d': 5000 };
-const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP)];
+export const SCORE_CAP = { acquedotto: 100, 'lunar-lander-3d': 5000, 'moto-trial': 4 * 3600000 };
+export const LOWER_WINS = ['moto-trial']; // record a tempo: vince il più basso
+export const FINAL_GAMES = ['lunar-lander-3d', 'ruggine-89', 'moto-trial'];
+export const FINAL_PRIZE = 10;
+// Number Connect: il record lo controlla il server rifacendo la partita (lobby-hub.js), ma il premio vuole il biglietto
+const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP), ...FINAL_GAMES, 'number-connect'];
+const better = (game, score, top) => (LOWER_WINS.includes(game) ? score < top : score > top);
 export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
 // ...tranne i giochi del parco che si vincono in fretta: al pugno forte un colpo buono al primo tiro arriva 3-4 secondi
 // dopo il gettone, e coi 10 secondi il premio vero veniva rifiutato (analisi Fable, area 13, R3)
@@ -129,6 +139,8 @@ export const MIN_PLAY_BY = {
   pong: 20000
 };
 const minPlay = game => MIN_PLAY_BY[game] ?? MIN_PLAY;
+// un gettone dei giochi a punti vale per i punteggi mandati entro 6 ore (il server non sa quando si esce dal cabinato)
+export const SCORE_TTL = 6 * 3600000;
 // Giochi col premio dato dal server (analisi Fable, area 12, M4; scelta del proprietario: il gettone lo scala il
 // server quando la partita comincia). Il gettone messo dal telefono (cabinato, flipper, balilla, gettoniera della
 // Zona, pagina Giochi) lascia un «ingresso» per quel gioco; quando la partita comincia il server consuma l'ingresso
@@ -169,6 +181,8 @@ const clean = w => ({
   best: w?.best && typeof w.best === 'object' ? { ...w.best } : {},
   tickets: w?.tickets && typeof w.tickets === 'object' ? { ...w.tickets } : {},
   ticketAt: w?.ticketAt && typeof w.ticketAt === 'object' ? { ...w.ticketAt } : {}, // quando è stato pagato l'ultimo
+  finali: w?.finali && typeof w.finali === 'object' ? { ...w.finali } : {}, // premio del finale già preso, per gioco
+  premi: Array.isArray(w?.premi) ? w.premi.slice(-PREMI) : [], // ultimi premi e regali (toTray), per /premi
   entry: cleanEntries(w?.entry), // ingressi pagati dei giochi premiati dal server
   slot: w?.slot && Array.isArray(w.slot.r) ? { ...w.slot } : null, // l'ultimo giro alla slot
   gratis: cleanFree(w?.gratis), // giri gratis ancora da fare alle slot moderne
@@ -200,7 +214,7 @@ export async function giftDaily(ctx, id, now = Date.now()) {
   if (w.regalo === day) return null;
   w.regalo = day;
   w.regaloDaLeggere = day;
-  toTray(w, PRIZE_TRAY, 0, GIFT_BTN);
+  toTray(w, PRIZE_TRAY, 0, GIFT_BTN, 'regalo del giorno');
   await ctx.storage.put(walletKey(id), w);
   return w;
 }
@@ -264,10 +278,17 @@ function cleanTrays(v) {
   }
   return out;
 }
-function toTray(w, m, gettoni = 0, btn = 0) {
+// why: perché (premio, regalo, amministratore): finisce negli ultimi PREMI movimenti del portafoglio, che la riga di
+// comando fa vedere con /premi (riga-comando.js)
+export const PREMI = 10;
+function toTray(w, m, gettoni = 0, btn = 0, why = '') {
   if (!gettoni && !btn) return;
   const t = w.vassoio[m] || { gettoni: 0, btn: 0 };
   w.vassoio[m] = { gettoni: t.gettoni + gettoni, btn: t.btn + btn };
+  if (why)
+    w.premi = [...w.premi, { at: Date.now(), g: gettoni, b: btn, why: String(why).slice(0, 40) }].slice(
+      -PREMI
+    );
 }
 
 // rinnovo automatico della Lega: una settimana alla volta, finché si arriva a oggi
@@ -333,12 +354,18 @@ export function walletCost(b) {
   if (b?.type === 'wallet-play')
     return COIN_GAMES.includes(b.game) ? { btn: 0, gettoni: -1, game: b.game } : null;
   if (b?.type === 'wallet-league') return { btn: LEAGUE_PRICE, gettoni: 0, league: true };
-  // vittoria (win) o record (score), solo per i giochi che li hanno (WIN_GAMES, SCORE_CAP)
+  // vittoria (win), finale (final) o record (score), solo per i giochi che li hanno (WIN_GAMES, FINAL_GAMES, SCORE_CAP)
   if (b?.type === 'wallet-record') {
     if (b.win === true)
       return WIN_GAMES.includes(b.game) ? { btn: 0, gettoni: 0, game: b.game, record: -1, win: true } : null;
+    if (b.final === true)
+      return FINAL_GAMES.includes(b.game)
+        ? { btn: 0, gettoni: 0, game: b.game, record: -1, final: true }
+        : null;
     const cap = typeof b.game === 'string' && Object.hasOwn(SCORE_CAP, b.game) ? SCORE_CAP[b.game] : -1;
-    return Number.isInteger(b.score) && b.score >= 0 && b.score <= cap
+    // un tempo vale da 1 millesimo in su (0 sarebbe il record imbattibile)
+    const min = LOWER_WINS.includes(b.game) ? 1 : 0;
+    return Number.isInteger(b.score) && b.score >= min && b.score <= cap
       ? { btn: 0, gettoni: 0, game: b.game, record: b.score }
       : null;
   }
@@ -441,22 +468,39 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     w.btn -= LEAGUE_PRICE;
     w.lega = { until: now + WEEK };
   } else if (cost.record != null) {
-    // un punteggio per partita pagata; il primo fissa il record, poi ogni record battuto vince il premio
-    if (!(w.tickets[cost.game] > 0)) return { ...w, ok: false };
+    const g = cost.game;
     // una partita vera dura almeno 10 secondi dal gettone (meno per i giochi veloci del parco)
-    if (Number.isFinite(w.ticketAt[cost.game]) && now - w.ticketAt[cost.game] < minPlay(cost.game))
-      return { ...w, ok: false };
-    w.tickets[cost.game]--;
-    // un'attesa per biglietto: prima si pagavano 5 biglietti, si aspettavano 10 secondi e si dichiaravano 5 vittorie
-    // di fila (analisi Fable, area 13, R5)
-    w.ticketAt[cost.game] = now;
-    const best = w.best[cost.game];
-    if (cost.win) prize = PRIZE_GETTONI;
-    else {
-      if (Number.isFinite(best) && cost.record > best) prize = PRIZE_GETTONI;
-      if (!Number.isFinite(best) || cost.record > best) w.best[cost.game] = cost.record;
+    if (Number.isFinite(w.ticketAt[g]) && now - w.ticketAt[g] < minPlay(g)) return { ...w, ok: false };
+    if (cost.win) {
+      // vittoria: un premio per gettone (Pong contro il computer: solo la prima vinta dopo il gettone, scelta del
+      // proprietario, 7 dicembre 2026). Un'attesa per biglietto: prima si pagavano 5 biglietti, si aspettavano 10
+      // secondi e si dichiaravano 5 vittorie di fila (analisi Fable, area 13, R5)
+      if (!(w.tickets[g] > 0)) return { ...w, ok: false };
+      w.tickets[g]--;
+      w.ticketAt[g] = now;
+      prize = PRIZE_GETTONI;
+    } else {
+      // punteggio e finale: il gettone vale finché si resta nel cabinato (scelta del proprietario, 7 dicembre 2026);
+      // il server non sa quando si esce, quindi valgono entro SCORE_TTL dall'ultimo gettone
+      if (!(now - w.ticketAt[g] <= SCORE_TTL)) return { ...w, ok: false };
+      if (cost.final) {
+        // tutti i livelli finiti: 10 gettoni, una volta sola per gioco
+        if (!w.finali[g]) {
+          w.finali[g] = now;
+          prize = FINAL_PRIZE;
+        }
+      } else {
+        // record di tutti: vince chi lo supera, anche di 1 punto (o di 1 millesimo nei tempi), al massimo un premio
+        // per gettone (il biglietto si consuma col premio); il record sale lo stesso. Il record personale resta solo
+        // per ricordo
+        if ((await beatRecord(ctx, g, cost.record, id, now)) && w.tickets[g] > 0) {
+          w.tickets[g]--;
+          prize = PRIZE_GETTONI;
+        }
+        if (!Number.isFinite(w.best[g]) || better(g, cost.record, w.best[g])) w.best[g] = cost.record;
+      }
     }
-    toTray(w, PRIZE_TRAY, prize);
+    toTray(w, PRIZE_TRAY, prize, 0, g + (cost.final ? ' · finale' : cost.win ? ' · vittoria' : ' · record'));
   } else {
     // i BTN contano solo se si spendono: col saldo sotto zero (credito della Lega) si possono ancora giocare i
     // gettoni e cambiarli in BTN, che è il modo di pagare il debito ora che i premi sono gettoni
@@ -518,20 +562,38 @@ export async function rouletteCash(ctx, id, fiches, now = Date.now()) {
   return w;
 }
 // dal server: il premio (5 gettoni) a una persona (id Telegram), nel vassoio della macchinetta del cambio
-export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now()) {
+export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now(), why = 'vittoria') {
   if (id == null) return null;
   const w = await load(ctx, id, now);
-  toTray(w, PRIZE_TRAY, gettoni);
+  toTray(w, PRIZE_TRAY, gettoni, 0, why);
   await ctx.storage.put(walletKey(id), w);
   return w;
 }
-// dall'amministratore (riga di comando, /load: riga-comando.js): BTN nel vassoio della macchinetta del cambio
+// dall'amministratore (riga di comando, /load e /gettoni: riga-comando.js): BTN o gettoni nel vassoio della macchinetta
+// del cambio
 export async function trayBtn(ctx, id, btn, now = Date.now()) {
   if (id == null || !Number.isSafeInteger(btn) || btn <= 0) return null;
   const w = await load(ctx, id, now);
-  toTray(w, PRIZE_TRAY, 0, btn);
+  toTray(w, PRIZE_TRAY, 0, btn, 'amministratore');
   await ctx.storage.put(walletKey(id), w);
   return w;
+}
+export async function trayGettoni(ctx, id, gettoni, now = Date.now()) {
+  if (id == null || !Number.isSafeInteger(gettoni) || gettoni <= 0) return null;
+  const w = await load(ctx, id, now);
+  toTray(w, PRIZE_TRAY, gettoni, 0, 'amministratore');
+  await ctx.storage.put(walletKey(id), w);
+  return w;
+}
+// dall'amministratore (/togli N btn @utente): toglie BTN dal saldo, per correggere un errore; mai sotto zero (se non
+// bastano non toglie niente e risponde col saldo)
+export async function takeBtn(ctx, id, btn, now = Date.now()) {
+  if (id == null || !Number.isSafeInteger(btn) || btn <= 0) return null;
+  const w = await load(ctx, id, now);
+  if (w.btn < btn) return { ...w, ok: false };
+  w.btn -= btn;
+  await ctx.storage.put(walletKey(id), w);
+  return { ...w, ok: true };
 }
 // i vincitori di un risultato (tavoli, biliardo, F1, golf): il premio a ognuno che non è un bot
 // perGettone (Zona Operativa): il premio solo a chi ha ancora l'ingresso pagato, che si consuma (un premio per gettone)
@@ -575,15 +637,51 @@ export async function refundGame(ctx, id, game, now = Date.now()) {
   await ctx.storage.put(walletKey(id), w);
   return true;
 }
-// dal server: punteggio di fine partita già controllato (flipper); il premio (gettoni) se batte il record personale
-export async function serverRecord(ctx, id, game, score, now = Date.now()) {
+// Record di tutti dei giochi a punti (scelta del proprietario, 7 dicembre 2026): uno per gioco, il punteggio più alto
+// di chiunque, nello spazio della Lobby (RECORDS_KEY: { gioco: { score, id, at } }). Chi lo supera, anche di 1 punto,
+// vince il premio; il primo punteggio di un gioco senza record lo fissa e basta (come prima col record personale).
+// Il flipper e Number Connect il record di tutti lo leggono dalle loro classifiche (club-pinball.js, lobby-hub.js).
+export const RECORDS_KEY = 'recordTutti';
+export async function beatRecord(ctx, game, score, id, now = Date.now()) {
+  const records = (await ctx.storage.get(RECORDS_KEY)) ?? {},
+    top = records[game]?.score;
+  if (Number.isFinite(top) && !better(game, score, top)) return false;
+  records[game] = { score, id: String(id), at: now };
+  await ctx.storage.put(RECORDS_KEY, records);
+  return Number.isFinite(top);
+}
+// premio di un record controllato altrove (Number Connect, lobby-hub.js): c'è un gettone messo entro SCORE_TTL e non
+// ancora usato per un premio? Se sì lo usa e mette il premio nel vassoio (al massimo un premio per gettone)
+export async function ticketPrize(ctx, id, game, gettoni = PRIZE_GETTONI, now = Date.now()) {
+  if (id == null) return 0;
+  const w = await load(ctx, id, now);
+  if (!(w.tickets[game] > 0) || !(now - w.ticketAt[game] <= SCORE_TTL)) return 0;
+  w.tickets[game]--;
+  toTray(w, PRIZE_TRAY, gettoni, 0, game + ' · record');
+  await ctx.storage.put(walletKey(id), w);
+  return gettoni;
+}
+// i record di tutti la prima volta: il più alto dei record personali già salvati (resetRecordsOnce in club-pinball.js)
+export function seedRecords(records, wallets) {
+  const next = { ...records };
+  for (const [key, w] of wallets)
+    for (const game of Object.keys(SCORE_CAP)) {
+      const best = w?.best?.[game];
+      if (Number.isFinite(best) && (!next[game] || better(game, best, next[game].score)))
+        next[game] = { score: best, id: key.slice(walletKey('').length), at: 0 };
+    }
+  return next;
+}
+// dal server: punteggio di fine partita già controllato (flipper); top è il record di tutti prima di questa partita
+// (il primo della classifica del tavolo): il premio (gettoni) se lo supera, anche di 1 punto
+export async function serverRecord(ctx, id, game, score, top, now = Date.now()) {
   if (id == null || !Number.isFinite(score)) return 0;
-  const w = await load(ctx, id, now),
-    best = w.best[game];
-  if (Number.isFinite(best) && score <= best) return 0;
-  const won = Number.isFinite(best) ? PRIZE_GETTONI : 0;
-  w.best[game] = score;
-  toTray(w, PRIZE_TRAY, won);
+  const w = await load(ctx, id, now);
+  const won = Number.isFinite(top) && score > top ? PRIZE_GETTONI : 0,
+    personal = !(w.best[game] >= score); // record personale, solo per ricordo
+  if (!won && !personal) return 0;
+  if (personal) w.best[game] = score;
+  toTray(w, PRIZE_TRAY, won, 0, game + ' · record');
   await ctx.storage.put(walletKey(id), w);
   return won;
 }

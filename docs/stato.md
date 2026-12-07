@@ -9,10 +9,13 @@ Aggiornato il 7 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.95** (7 dicembre, chiesto dal proprietario dopo la prova su staging del ping pong: «il
-  mouse va bene ora», l'albero intero di staging su `main`, tutti i 9 passi delle prove passati). I controlli a mano
-  di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare: `/api/health` col numero
-  nuovo e l'app vera.
+- `main` e `staging`: **1.0.96** (7 dicembre, chiesto dal proprietario: «crea i comandi e fai push su entrambi»,
+  senza la prova su staging prima; i file cambiati portati a mano su `main`, tutti i 9 passi delle prove passati). I
+  controlli a mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare:
+  `/api/health` col numero nuovo, l'app vera e le prove elencate sotto in «Premi dei giochi» e «Riga di comando».
+- 1.0.96: flipper col salva pallina una volta per pallina e «Pallina salvata!», record di tutti, premi gioco per
+  gioco con 1 gettone all'apertura, finale da 10 gettoni, Moto Trial da soli col tempo dei 10 circuiti
+  (`docs/gettoni.md`); comandi nuovi della riga di comando (`docs/riga-di-comando.md`).
 - 1.0.95: ping pong solo in due (palleggio da soli, attacco e difesa col tasto destro, racchetta da vicino, vista
   dagli occhi, battuta con Spazio, 5 gettoni a chi vince; `docs/ping-pong.md`), blackjack nella sala giochi
   (`docs/blackjack.md`), 10 BTN di regalo ogni giorno (`docs/gettoni.md`), mira dal vivo al biliardo
@@ -44,6 +47,69 @@ Aggiornato il 7 dicembre 2026.
   Operativa (`docs/zona-operativa.md`), analisi di Fable aree 1-15 (`docs/analisi-fable.md`). Tutto su `main`.
 
 ## In corso
+
+**Premi dei giochi e palline del flipper (7 dicembre 2026, dall'analisi di Fable «analisi giochi vincite»; tutto
+fatto, uscito con la 1.0.96 su `main` e `staging`, da provare nell'app vera; regole complete in `docs/gettoni.md`, «Pagare e vincere gioco
+per gioco»).** Fable ha trovato che al flipper il salva pallina si
+riaccende a ogni lancio (si gioca con circa il doppio delle palline: in media 5 salvate a partita, fino a 19) e alcuni
+buchi nei premi. Scelte del proprietario:
+
+- **Flipper:** restano **5 palline**, il **salva pallina vale una volta sola per pallina** (poi non si riaccende fino
+  alla pallina dopo; vale anche per tiro di precisione e multiball). La pallina salvata ha **scritta e suono suoi**
+  («Pallina salvata!»), diversi dalla palla extra vera. **1 gettone a partita** da 5 palline (resta così).
+- **Record dei flipper azzerati** dopo la correzione: classifica e record personali dei due tavoli, una volta sola su
+  staging e una su `main` (lo spazio dei dati è diverso).
+- **Record di tutti** (scelta del proprietario, 7 dicembre 2026): nei flipper e nei giochi a punti il record è **uno
+  solo per tutti** (il punteggio più alto di chiunque), non più quello personale; vince 5 gettoni chi lo supera,
+  **anche di 1 punto**. Battere solo il proprio record non basta più.
+- **Pagare, gioco per gioco** (scelte del proprietario, 7 dicembre 2026, al posto del «gettone a ogni partita nuova»
+  pensato prima, che non si fa): Ruggine 89, Pong contro il computer, Acquedotto!, Lunar Lander 3D, Number Connect,
+  Moto Trial da soli, Giulio Simulator e Binotto Simulator **1 gettone all'apertura**, poi si gioca **finché non si
+  esce** (nessun tempo; rivincite, livelli e missioni gratis).
+- **Premi, gioco per gioco:** giochi a record (Acquedotto!, Lunar Lander, Number Connect, Moto Trial da soli) 5
+  gettoni a chi supera il record di tutti, **al massimo uno per gettone** (chi ad Acquedotto! supera il record al
+  livello 5 e poi al 6 nella stessa apertura vince una volta; il record però sale lo stesso); Pong contro il computer 5
+  gettoni **solo per la prima partita vinta** dopo il gettone; Ruggine 89 **niente premio per la singola gara**, solo
+  i 10 gettoni del finale. **Moto Trial da soli:** il record è il **tempo totale dei 10 circuiti** (vince chi lo fa più
+  basso).
+- **Finire tutti i livelli** di Lunar Lander (5 missioni), Ruggine 89 (30 livelli) e Moto Trial da soli (10
+  circuiti): **10 gettoni in più, una volta sola per gioco**, nel vassoio della macchinetta del cambio. **Acquedotto!
+  niente finale** (i livelli non finiscono): solo il premio del record.
+- **Cluedo:** 5 gettoni a chi vince, come gli altri tavoli. **Non serve:** Cluedo è stato tolto dal gioco (il server
+  rifiuta le partite nuove, `tests/table-rules.test.js`), quindi non c'è niente da collegare.
+- **Il gettone coi record resta com'è:** conta il primo punteggio mandato (scelta del proprietario, il consiglio di
+  Fable non si fa).
+
+Piano, un passo alla volta (ognuno con le sue prove, poi la prova del proprietario su staging):
+
+1. **Flipper (fatto):** salva pallina una volta per pallina in `public/flipper/physics.js` e `physics-gt.js`
+   (`saveUsed`); prova nuova `tests/flipper-salva.test.mjs` (40 partite finte a tavolo: in media 2,6 salvate a partita
+   al Grand Prix e 3,5 al GT, al massimo 5, mai due volte la stessa pallina); scritta, voce e suono «Pallina salvata!»
+   (evento `saved`, in fondo a `LIVE_SOUNDS` di `live.js`) in `public/lobby3d/flipper3d.js`.
+2. **Record dei flipper azzerati e record di tutti (fatto):** `resetRecordsOnce` in `server/club/club-pinball.js`, una
+   volta sola (segno `recordReset`), chiamato da `lobbyPayload`, `/lobby/record` e dal punteggio del flipper; record di
+   tutti `recordTutti` e `beatRecord` in `club-wallet.js` (la prima volta il più alto dei record personali), il flipper
+   lo legge dal primo della classifica, Number Connect dal primo della sua. Prove in `club-wallet`, `pinball-top`,
+   `club-messaggi`, `lobby-presence`.
+3. **Premi gioco per gioco (fatto):** in `club-wallet.js` i punteggi valgono entro 6 ore dall'ultimo gettone
+   (`SCORE_TTL`, il server non sa quando si esce) e il biglietto si consuma solo col premio (un premio per gettone);
+   Ruggine 89 tolto da `WIN_GAMES`; Number Connect col biglietto (`ticketPrize`). Il «gettone a ogni partita nuova»
+   provato a metà è stato tolto del tutto dal codice.
+4. **Premio del finale (fatto):** `final: true` in `wallet-record` (`FINAL_GAMES`, `FINAL_PRIZE`, campo `finali` del
+   portafoglio); lo mandano Lunar Lander (5 missioni atterrate), Ruggine 89 (livello 30 vinto) e Moto Trial da soli.
+5. **Moto Trial da soli (fatto):** `public/moto-trial/game.js` conta il tempo dei 10 circuiti di fila dal circuito 1
+   (cadute comprese, pause no) e lo manda con `moto-trial:record` a `moto-link.js` → `/api/record`; al 10° il finale.
+6. **Documenti (fatto):** `docs/gettoni.md`. Restano le quattro prove sul server vero già nel «Da fare» di
+   `docs/gettoni.md` (Pong online, Zona, Moto Trial in due, Binotto Simulator).
+
+**Da provare (staging o app vera):** al flipper una pallina persa subito dopo il lancio torna una volta sola, con «Pallina
+salvata!» e la sirena; classifiche dei flipper vuote dopo il rilascio; ad Acquedotto! con un gettone il premio una volta
+sola anche superando il record due volte; Moto Trial da soli dal circuito 1 al 10 (tempo e 10 gettoni).
+
+**Riga di comando, comandi nuovi (7 dicembre 2026; `docs/riga-di-comando.md`, «Comandi aggiunti»).** `/gettoni`,
+`/togli` (BTN e punteggio dei flipper), `/saldo`, `/lega`, `/premi`, `/record`, `/chi`, `/stato`, `/sblocca`,
+`/annuncio`, `/backup`; parole e risposte decise da Claude, da confermare. `/errori` non fatto (gli errori sono solo nei
+log di Cloudflare). Provati con `tests/riga-comando.test.mjs`; usciti con la 1.0.96, da provare dal computer.
 
 **Grafica della Lobby 3D Alta · Media · Bassa (7 dicembre 2026; `docs/finiture-lobby.md`, «Grafica»). Non ancora in
 un commit, da provare su staging.** Riga «🧊 Grafica della Lobby 3D» nella pagina principale delle Impostazioni, come la

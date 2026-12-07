@@ -12,7 +12,9 @@ const ctx = {
   storage: {
     get: async k => structuredClone(store.get(k)),
     put: async (k, v) => void store.set(k, structuredClone(v)),
-    delete: async k => store.delete(k)
+    delete: async k => [k].flat().forEach(x => store.delete(x)),
+    list: async ({ prefix }) =>
+      new Map([...store].filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k, structuredClone(v)]))
   },
   blockConcurrencyWhile: fn => fn(),
   getWebSockets: () => sockets

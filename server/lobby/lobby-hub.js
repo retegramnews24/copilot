@@ -19,11 +19,13 @@ import {
   readModernJackpots,
   readWallet,
   refundGame,
+  ticketPrize,
   useWallet,
   walletId,
   walletMessage
 } from '../club/club-wallet.js';
 import { rememberUser } from '../club/riga-comando.js';
+import { resetRecordsOnce } from '../club/club-pinball.js';
 import { INSERT_COIN } from '../../public/coin-games.js';
 import { LobbyPresence, LUNA_RIDE_MEMORY, POSE_LOOK, rosterKey, poseMap } from './lobby-presence.js';
 import { tableNotice, winNotice } from './lobby-notices.js';
@@ -120,6 +122,7 @@ export class LobbyHub extends LobbyPresence {
     const games = tables.filter(g => g.archived || activeTable(g));
     const tag = await telegramAccessTag(this.env);
     const users = this.usersFor(tables, games, tag);
+    await resetRecordsOnce(this.ctx); // record dei flipper azzerati e record di tutti, una volta sola (club-pinball.js)
     return {
       games,
       clubRadio: (await this.ctx.storage.get('clubRadio')) ?? null,
@@ -330,11 +333,12 @@ export class LobbyHub extends LobbyPresence {
       return json({ error: 'Il punteggio richiede una partita completata.' }, 400);
     }
     const key = 'number-connect:' + user.player,
-      previous = await this.ctx.storage.get(key);
-    // record personale battuto: il premio, 5 gettoni nel vassoio della macchinetta (docs/gettoni.md); il primo
-    // punteggio fissa il record
-    const won = previous && game.score > previous.points ? PRIZE_GETTONI : 0;
-    if (won) await prize(this.ctx, user.id, won);
+      previous = await this.ctx.storage.get(key),
+      top = (await this.numberConnectLeaders())[0];
+    // record di tutti superato (il primo della classifica, anche di 1 punto: scelta del proprietario, 7 dicembre
+    // 2026): il premio, 5 gettoni nel vassoio della macchinetta (docs/gettoni.md), al massimo uno per gettone messo
+    // al cabinato; il primo punteggio fissa il record
+    const won = top && game.score > top.points ? await ticketPrize(this.ctx, user.id, 'number-connect') : 0;
     if (!previous || game.score > previous.points) {
       await this.ctx.storage.put(key, {
         id: user.player,
@@ -346,12 +350,13 @@ export class LobbyHub extends LobbyPresence {
     }
     return json({ leaders: await this.numberConnectLeaders(), ...(won ? { prize: won } : {}) });
   }
-  // record personale di un gioco da soli (Acquedotto!, Lunar Lander…): una partita pagata con un gettone, poi il
-  // punteggio; se batte il record personale il premio in gettoni (club-wallet.js)
+  // record di un gioco da soli (Acquedotto!, Lunar Lander…): una partita pagata con un gettone, poi il punteggio; se
+  // supera il record di tutti il premio in gettoni (club-wallet.js)
   // /lobby/record
   async recordRoute(req, path, body) {
     const user = userOf(req);
     if (!user) return json({ error: MSG.login }, 401);
+    await resetRecordsOnce(this.ctx); // record di tutti pronti prima del primo punteggio (club-pinball.js)
     // premi tra persone del Lunapark (coda del calcinculo, autoscontri): arbitro sul server (analisi Fable, area 12,
     // M11). Il premio va al primo che lo chiede per quel giro (dep), solo se è su quella giostra e ci sono almeno due
     // persone; prima lo decideva ogni telefono, e potevano vincere in due
@@ -410,7 +415,13 @@ export class LobbyHub extends LobbyPresence {
     const w = await useWallet(
       this.ctx,
       { user },
-      { type: 'wallet-record', game: body.game, score: body.score, win: body.win === true }
+      {
+        type: 'wallet-record',
+        game: body.game,
+        score: body.score,
+        win: body.win === true,
+        final: body.final === true
+      }
     );
     if (!w) return json({ error: 'Punteggio non valido.' }, 400);
     return json(walletMessage(w, { ok: w.ok, prize: w.prize || 0 }));

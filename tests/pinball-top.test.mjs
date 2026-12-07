@@ -6,11 +6,14 @@ import {
   recordPinball,
   startPinball,
   removePinball,
+  resetRecordsOnce,
+  RECORDS_RESET_KEY,
   pinballStartKey,
   PINBALL_TOP,
   PINBALL_RATE,
   PINBALL_GAME_MAX
 } from '../server/club/club-pinball.js';
+import { RECORDS_KEY } from '../server/club/club-wallet.js';
 
 const store = new Map();
 const ctx = {
@@ -111,6 +114,48 @@ assert.equal(await startPinball(ctx, fede, 'gp', 502), true, 'numero nuovo: part
 assert.equal(await removePinball(ctx, 'gp', '2'), true);
 assert.ok(!store.get('pinballTop').some(e => e.id === '2'));
 assert.equal(await removePinball(ctx, 'gp', '2'), false, 'già tolto');
+// record azzerati una volta sola (salva pallina nuovo, 7 dicembre 2026): via le due classifiche e i record personali
+// dei flipper nei portafogli, gli altri record restano; col segno salvato non si rifà
+{
+  const s = new Map([
+    ['pinballTop', [{ id: '1', name: 'Anna', score: 9000, at: 0 }]],
+    ['pinballTopGT', [{ id: '9', name: 'Carla', score: 777, at: 0 }]],
+    ['wallet:1', { btn: 5, best: { 'flipper-gp': 9000, 'flipper-gt': 300, acquedotto: 12 } }],
+    ['wallet:2', { btn: 3, best: { acquedotto: 4 } }],
+    ['altro', 1]
+  ]);
+  let puts = 0;
+  const c = {
+    storage: {
+      get: async k => s.get(k),
+      put: async (k, v) => (puts++, s.set(k, v)),
+      delete: async k => [k].flat().forEach(x => s.delete(x)),
+      list: async ({ prefix }) => new Map([...s].filter(([k]) => k.startsWith(prefix)))
+    }
+  };
+  assert.equal(await resetRecordsOnce(c), true, 'prima volta: azzera');
+  assert.ok(!s.has('pinballTop') && !s.has('pinballTopGT'), 'classifiche tolte');
+  assert.deepEqual(
+    s.get('wallet:1'),
+    { btn: 5, best: { acquedotto: 12 } },
+    'record dei flipper tolti, il resto resta'
+  );
+  assert.deepEqual(s.get('wallet:2'), { btn: 3, best: { acquedotto: 4 } });
+  // record di tutti dei giochi a punti: il più alto dei record personali (scelta del proprietario, 7 dicembre 2026)
+  assert.deepEqual(
+    s.get(RECORDS_KEY),
+    { acquedotto: { score: 12, id: '1', at: 0 } },
+    'record di tutti pronto'
+  );
+  assert.equal(s.get(RECORDS_RESET_KEY), 1, 'segno salvato');
+  // un record nuovo dopo l'azzeramento resta: un altro giro (anche dopo il risveglio del Durable Object) non rifà niente
+  s.set('pinballTop', [{ id: '1', name: 'Anna', score: 100, at: 1 }]);
+  const before = puts;
+  assert.equal(await resetRecordsOnce(c), false);
+  assert.equal(await resetRecordsOnce({ storage: c.storage }), false, 'spazio con il segno: niente');
+  assert.equal(puts, before, 'nessuna scrittura');
+  assert.equal(s.get('pinballTop').length, 1, 'il record nuovo resta');
+}
 console.log(
-  'PASS classifica del flipper: top 10, partita annunciata (anche da un collegamento precedente), punteggi impossibili rifiutati, punteggio tolto da amministrazione.'
+  'PASS classifica del flipper: top 10, partita annunciata (anche da un collegamento precedente), punteggi impossibili rifiutati, punteggio tolto da amministrazione, record azzerati una volta sola.'
 );

@@ -293,9 +293,13 @@ export function createArcadeLink({
     else if (event.data?.type === 'arcade:record') {
       // punteggio di fine partita di un gioco da soli: se batte il record personale vince il premio in gettoni (docs/gettoni.md)
       // (win: true per una gara vinta, come a Ruggine 89: premio in gettoni)
-      const { game, score, win } = event.data;
-      if (typeof game === 'string' && (Number.isFinite(score) || win === true))
-        request('/api/record', win === true ? { game, win: true } : { game, score }).catch(() => {});
+      // (final: true quando si finiscono tutti i livelli: 10 gettoni una volta sola)
+      const { game, score, win, final } = event.data;
+      if (typeof game === 'string' && (Number.isFinite(score) || win === true || final === true))
+        request(
+          '/api/record',
+          win === true ? { game, win: true } : final === true ? { game, final: true } : { game, score }
+        ).catch(() => {});
     } else if (event.data?.type === 'arcade:haptic') {
       // games in the arcade frame (Acquedotto!) ask the app for Telegram's vibration
       telegramHaptic(tg, event.data.kind, event.data.style);

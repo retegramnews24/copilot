@@ -37,6 +37,14 @@ export function createMotoLink({
         if (motoSocket?.readyState !== 1 || motoSocket.bufferedAmount >= 16000) return;
         const packet = JSON.stringify(data.packet);
         if (packet?.length <= 420) motoSocket.send(packet);
+      },
+      // da soli (docs/gettoni.md): tempo dei 10 circuiti di fila (record di tutti, vince il più basso) e campagna
+      // finita (10 gettoni una volta sola); in più i premi li dà il server della corsa
+      record(data) {
+        if (motoRace) return;
+        if (data.final === true) request('/api/record', { game: 'moto-trial', final: true }).catch(() => {});
+        else if (Number.isSafeInteger(data.score) && data.score > 0)
+          request('/api/record', { game: 'moto-trial', score: data.score }).catch(() => {});
       }
     }
   });

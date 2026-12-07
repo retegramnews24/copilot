@@ -18,7 +18,11 @@ const env = { BOT_TOKEN: 'prova' };
 const tag = await telegramAccessTag(env);
 const storage = new Map([
   ['chat', Array.from({ length: 100 }, (_, i) => ({ id: i, text: 'messaggio ' + i }))],
-  ['game:1', { room: 'r1', number: 1, game: 'uno', phase: 'playing', players: [], expires: Date.now() + 1e6 }]
+  [
+    'game:1',
+    { room: 'r1', number: 1, game: 'uno', phase: 'playing', players: [], expires: Date.now() + 1e6 }
+  ],
+  ['recordReset', 1] // record dei flipper già azzerati (club-pinball.js): niente letture in più
 ]);
 let reads = 0;
 const ctx = {

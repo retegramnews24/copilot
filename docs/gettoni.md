@@ -46,13 +46,55 @@
   più secondi…), servono almeno due piloti in classifica; **Binotto Simulator** 5 gettoni al proprietario della
   scuderia che vince ogni gara, e a fine campionato 5 a quello del campione piloti e 5 a quello della scuderia campione
   costruttori (stessa scuderia: 10); **Giulio Simulator** niente premio (si paga il gettone, si guida tranquilli).
-- **Vincere nei giochi da soli** (flipper, Acquedotto!, Lunar Lander, Number Connect, Moto Trial…): battere il
-  **proprio record personale** in quel gioco.
+- **Vincere nei giochi da soli** (flipper, Acquedotto!, Lunar Lander, Number Connect, Moto Trial…): superare il
+  **record di tutti** in quel gioco, anche di 1 punto (dal 7 dicembre 2026; prima era il record personale). Regole
+  gioco per gioco qui sotto, «Pagare e vincere gioco per gioco».
 - **Cinema: sempre gratis.**
 - **Sala tavoli: Lega Giochi Binottoland.** Per giocare ai tavoli ci si iscrive alla Lega: **1 BTN a settimana**,
   pagato in anticipo, **rinnovo automatico ogni 7 giorni**, poi tutti i giochi della sala tavoli senza limiti (le
   vittorie danno lo stesso premio, 5 gettoni). Al rinnovo, **se non hai 1 BTN, una settimana di credito** (il saldo va a -1 e lo
   paghi col prossimo BTN che arriva); alla settimana dopo, se sei ancora sotto, l'iscrizione si sospende.
+
+## Pagare e vincere gioco per gioco (scelte del proprietario, 7 dicembre 2026)
+
+Dall'analisi di Fable «analisi giochi vincite». Il proprietario ha deciso gioco per gioco quanto si paga, quanto dura
+la partita e cosa si vince.
+
+- **Record di tutti:** nei flipper e nei giochi a punti il record è **uno solo per tutti** (il punteggio più alto di
+  chiunque). Vince **5 gettoni** chi lo supera, **anche di 1 punto** (nei tempi di 1 millesimo). Il primo punteggio
+  di un gioco senza record lo fissa e basta. Battere solo il proprio record non basta più.
+- **Giochi da soli, 1 gettone all'apertura** e si gioca **finché non si esce** (nessun tempo; rivincite, livelli,
+  missioni e partite nuove gratis): Ruggine 89, Pong contro il computer, Acquedotto!, Lunar Lander 3D, Number Connect,
+  Moto Trial da soli, Giulio Simulator e Binotto Simulator.
+- **Giochi a record** (Acquedotto! livello più alto, Lunar Lander somma dei 5 atterraggi migliori, Number Connect
+  punti, Moto Trial da soli tempo dei 10 circuiti di fila, vince il più basso): **al massimo un premio per gettone**,
+  anche se nella stessa apertura il record si supera più volte (il record sale lo stesso).
+- **Pong contro il computer:** 5 gettoni solo per la **prima partita vinta** dopo il gettone.
+- **Ruggine 89:** **niente premio per la singola gara**.
+- **Premio del finale: 10 gettoni, una volta sola per gioco**, a chi finisce tutti i livelli: Lunar Lander (5
+  missioni), Ruggine 89 (30 livelli), Moto Trial da soli (10 circuiti). **Acquedotto! niente finale** (i livelli non
+  finiscono).
+- **Flipper:** 1 gettone a partita da 5 palline (resta così); premio a chi supera il record di tutti del tavolo (il
+  primo della classifica). Il **salva pallina vale una volta sola per pallina**. Classifiche e record dei flipper
+  azzerati una volta sola con questa correzione.
+- **Cluedo:** il gioco non c'è più (tolto prima di questa scelta), quindi niente premio da collegare.
+
+Come funziona sul server (`server/club/club-wallet.js`):
+
+- **Record di tutti:** `RECORDS_KEY` (`recordTutti`) nello spazio della Lobby, `beatRecord`; Moto Trial in
+  `LOWER_WINS` (vince il tempo più basso). Il flipper legge il record di tutti dal primo della classifica del tavolo
+  (`recordPinball` → `serverRecord`), Number Connect dal primo della sua classifica (`numberConnectRoute` in
+  `lobby-hub.js`, premio con `ticketPrize`).
+- **Un gettone, finché non si esce:** il server non sa quando si esce dal cabinato, quindi i punteggi e il finale
+  valgono entro **6 ore** dall'ultimo gettone di quel gioco (`SCORE_TTL`); il biglietto si consuma solo col premio
+  (un premio per gettone). Le vittorie (Pong, giochi a premio del Lunapark) consumano il biglietto come prima.
+- **Finale:** messaggio `arcade:record` con `final: true` (Lunar Lander, Ruggine 89; Moto Trial con
+  `moto-trial:record`) → `/api/record` → `wallet-record` con `final`; il portafoglio ricorda i finali presi
+  (`finali`), `FINAL_GAMES` e `FINAL_PRIZE`.
+- **Una volta sola** (`resetRecordsOnce` in `server/club/club-pinball.js`, segno `recordReset`): classifiche e record
+  personali dei flipper azzerati, record di tutti di Acquedotto! e Lunar Lander presi dal più alto dei record
+  personali già salvati. Succede al primo giro della Lobby dopo il rilascio, una volta su staging e una su `main`.
+- Prove: `tests/club-wallet.test.mjs`, `tests/pinball-top.test.mjs`, `tests/flipper-salva.test.mjs`.
 
 ## Regalo di ogni giorno (scelta del proprietario, 7 dicembre 2026)
 
@@ -161,8 +203,8 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   `league` in `app.js`); fuori dalla 3D resta la domanda del telefono.
 - **Record e vittorie dai giochi da soli** (messaggio `arcade:record` dal gioco → `/api/record`, serve il biglietto
   della partita pagata): Acquedotto! (livello finito più alto), Lunar Lander 3D (somma dei migliori atterraggi),
-  Ruggine 89 (gara vinta), Pong contro il computer (partita vinta). Il primo punteggio fissa il record, poi ogni record
-  battuto vince il premio.
+  Pong contro il computer (partita vinta), Moto Trial da soli (tempo dei 10 circuiti) e i finali. Dal 7 dicembre 2026
+  vale il record di tutti, un premio per gettone: «Pagare e vincere gioco per gioco».
 - **Il gettone lo scala il server quando la partita comincia** (analisi Fable, area 12, M4; scelte del proprietario,
   30 novembre 2026): flipper, calcio balilla, Pong online, F1 on paper!, biliardo, Golf. Il gettone messo dal telefono
   (cabinato, flipper, balilla, pagina Giochi) lascia un «ingresso» per quel gioco (`SERVER_GAMES`, al massimo 3,
@@ -177,8 +219,8 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   (`join`), e se poi non si entra il gettone torna (`refundGame`). I giochi lontani dalla Lobby chiedono il gettone
   con `/lobby/charge` (percorso interno). **Zona Operativa:** si paga l'entrata alla gettoniera e **un gettone vale un
   premio solo** (scelta del proprietario): il premio della squadra che vince consuma l'ingresso; senza ingresso niente
-  premio (gli amici che passano gratis con te giocano ma non vincono gettoni). **Flipper:** ogni record personale
-  battuto vale il premio, anche di poco (scelta del proprietario: resta com'era).
+  premio (gli amici che passano gratis con te giocano ma non vincono gettoni). **Flipper:** vale il premio chi supera
+  il record di tutti del tavolo, anche di 1 punto (dal 7 dicembre 2026; prima il record personale).
 - **Altri controlli** (analisi Fable, area 12): slot al massimo un giro ogni 2 secondi a testa (`SLOT_GAP`); il premio
   di un tavolo parte anche quando il risultato si recupera dopo (solo per i tavoli creati da quando c'è il recupero);
   chi vince un premio dal server lo vede subito (il saldo nuovo arriva ai suoi collegamenti); Moto Trial: premio solo
@@ -189,7 +231,7 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   accetta solo con la 3D aperta. Il parco parte solo quando il server ha detto sì (`lunapark-paid` con la risposta vera,
   fino a 15 secondi di attesa); così il pagamento lascia anche il biglietto e il premio dei giochi arriva nel vassoio.
 - **Controlli sui premi dichiarati dal telefono** (analisi Fable, area 12, M1 e M2; `club-wallet.js`): la vittoria
-  vale solo per Ruggine 89, Pong contro il computer e i giochi a premio del Lunapark (tiro, pesca, anelli, pugno, coda
+  vale solo per Pong contro il computer e i giochi a premio del Lunapark (Ruggine 89 non più dal 7 dicembre 2026) (tiro, pesca, anelli, pugno, coda
   del calcinculo, autoscontri: `WIN_GAMES`); il punteggio solo per Acquedotto! (al massimo livello 100) e Lunar Lander
   3D (al massimo 5000), numeri interi (`SCORE_CAP`). Solo questi giochi lasciano il biglietto quando si pagano: giostre
   e giochi premiati dal server no. Tra il gettone e la vittoria o il record passano almeno 10 secondi (`MIN_PLAY`),
@@ -226,8 +268,6 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
 - Provare nell'app di prova con due giocatori.
 - Provare sul server vero i premi nuovi: Pong online in due, Zona a squadre, una corsa Moto Trial in due fino al 10°
   circuito, una gara di Binotto Simulator.
-- Dentro un gioco, rigiocare senza uscire (Acquedotto! livello dopo, Ruggine gara dopo) non chiede un altro gettone:
-  si paga a ogni apertura del cabinato.
 - Sedersi da soli al balilla per allenarsi costa un gettone come una partita (chi arriva dopo gioca gratis).
 - Disdire la Lega Giochi (per ora si rinnova sempre) e far vedere la scadenza anche nella Lobby classica.
 - Fessure per le monete sui cabinati e sulle macchinette, rifatte in Blender una alla volta (idea del proprietario).

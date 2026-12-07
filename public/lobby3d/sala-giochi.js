@@ -6,7 +6,7 @@ import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
-import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=cf67aae423';
+import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=9b87c58aac';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 export function buildArcade(kit) {

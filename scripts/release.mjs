@@ -23,7 +23,8 @@ const VERSION_PLACES = [
   ['package-lock.json', /("": \{\s*"name": "binottoland-motore",\s*"version": ")([^"]+)(")/],
   ['public/app.js', /(const APP_VERSION=')([^']+)(')/],
   ['public/index.html', /(id="app-version"[^>]*>Binottoland Playground )([^<]+)(<)/],
-  ['api.js', /(\/api\/health'\)\s*return json\(\{\s*ok:\s*true,\s*version:\s*')([^']+)(')/]
+  ['api.js', /(\/api\/health'\)\s*return json\(\{\s*ok:\s*true,\s*version:\s*')([^']+)(')/],
+  ['server/core/versione.js', /(export const VERSION = ')([^']+)(')/]
 ];
 export function versions() {
   return VERSION_PLACES.map(([file, re]) => {

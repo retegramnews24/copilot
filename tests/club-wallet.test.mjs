@@ -20,6 +20,9 @@ import {
   romeDay,
   GIFT_BTN,
   PRIZE_GETTONI,
+  MIN_PLAY,
+  RECORDS_KEY,
+  SCORE_TTL,
   WALLET_START,
   WEEK
 } from '../server/club/club-wallet.js';
@@ -71,39 +74,78 @@ assert.equal(w.gettoni, 24);
 assert.equal(await useWallet(ctx, anna, { type: 'wallet-play', game: 'cinema' }), null);
 // premio: 5 gettoni nel vassoio della macchinetta del cambio, solo per chi vince
 assert.equal(PRIZE_GETTONI, 5);
-// record: il primo punteggio fissa il record, il secondo (con un'altra partita pagata) se più alto vince il premio
+// record (scelte del proprietario, 7 dicembre 2026): 1 gettone all'apertura vale per tutti i punteggi finché si resta
+// nel cabinato (SCORE_TTL); il primo punteggio fissa il record di tutti, chi lo supera vince, al massimo un premio
+// per gettone
 w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 3, ref: 7 }, later());
 assert.equal(w.ok, true);
 assert.equal(w.prize, undefined);
 assert.equal(w.btn, S - 7);
-// senza un'altra partita pagata il punteggio non conta
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 9, ref: 8 }, later());
-assert.equal(w.ok, false);
+// stesso gettone: il livello dopo supera il record e vince
+w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 4, ref: 8 }, later());
+assert.equal(w.prize, 5, 'stesso gettone, record superato: premio');
+// stesso gettone, record superato ancora: il record sale ma niente secondo premio
+w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 5, ref: 80 }, later());
+assert.equal(w.ok, true);
+assert.equal(w.prize, undefined, 'un premio per gettone');
+assert.deepEqual(w.vassoio, { coin: { gettoni: 5, btn: 0 } });
 await useWallet(ctx, anna, { type: 'wallet-play', game: 'acquedotto', ref: 9 }, later());
 // subito dopo il gettone il record non vale (meno di 10 secondi)
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 5, ref: 90 }, T + 2000);
+w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 6, ref: 90 }, T + 2000);
 assert.equal(w.ok, false);
+// gettone nuovo: pari al record niente, sopra il premio
 w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 5, ref: 10 }, later());
-assert.equal(w.prize, 5);
-assert.equal(w.btn, S - 7);
-assert.deepEqual(w.vassoio, { coin: { gettoni: 5, btn: 0 } });
-// punteggio più basso: niente
-await useWallet(ctx, anna, { type: 'wallet-play', game: 'acquedotto', ref: 11 }, later());
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 4, ref: 12 }, later());
 assert.equal(w.prize, undefined);
-assert.equal(w.vassoio.coin.gettoni, 5);
-// gara vinta (Ruggine 89, Pong contro il computer): il premio
-await useWallet(ctx, anna, { type: 'wallet-play', game: 'ruggine-89', ref: 13 }, later());
-// (una gara di Ruggine 89 dura almeno 30 secondi: MIN_PLAY_BY, area 13, R5)
+w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', score: 6, ref: 11 }, later());
+assert.equal(w.prize, 5);
+assert.equal(w.vassoio.coin.gettoni, 10);
+// passate le 6 ore dal gettone il punteggio non vale più
 w = await useWallet(
   ctx,
   anna,
-  { type: 'wallet-record', game: 'ruggine-89', win: true, ref: 14 },
+  { type: 'wallet-record', game: 'acquedotto', score: 50, ref: 12 },
+  T + SCORE_TTL + 1
+);
+assert.equal(w.ok, false);
+// Ruggine 89: niente premio per la singola gara (solo il finale)
+await useWallet(ctx, anna, { type: 'wallet-play', game: 'ruggine-89', ref: 13 }, later());
+assert.equal(
+  await useWallet(ctx, anna, { type: 'wallet-record', game: 'ruggine-89', win: true, ref: 14 }, (T += 31000)),
+  null
+);
+// finale (tutti i livelli): 10 gettoni, una volta sola per gioco
+w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'ruggine-89', final: true, ref: 15 }, later());
+assert.equal(w.prize, 10);
+assert.equal(w.vassoio.coin.gettoni, 20);
+await useWallet(ctx, anna, { type: 'wallet-play', game: 'ruggine-89', ref: 16 }, later());
+// (una gara di Ruggine 89 dura almeno 30 secondi dal gettone: MIN_PLAY_BY)
+w = await useWallet(
+  ctx,
+  anna,
+  { type: 'wallet-record', game: 'ruggine-89', final: true, ref: 17 },
   (T += 31000)
 );
-assert.equal(w.prize, 5);
+assert.equal(w.ok, true);
+assert.equal(w.prize, undefined, 'il finale una volta sola');
+assert.equal(
+  await useWallet(ctx, anna, { type: 'wallet-record', game: 'acquedotto', final: true }, later()),
+  null,
+  'Acquedotto! non ha il finale'
+);
+// Moto Trial da soli: record a tempo, vince il più basso
+{
+  const t = (T += 3600000);
+  await useWallet(ctx, anna, { type: 'wallet-play', game: 'moto-trial', ref: 18 }, t);
+  const run = async (score, ref) =>
+    (await useWallet(ctx, anna, { type: 'wallet-record', game: 'moto-trial', score, ref }, later())).prize;
+  assert.equal(await run(600000, 19), undefined, 'il primo tempo fissa il record');
+  assert.equal(await run(600001, 20), undefined, 'più lento: niente');
+  assert.equal(await run(599999, 21), 5, 'un millesimo meglio: premio');
+  assert.equal(await useWallet(ctx, anna, { type: 'wallet-record', game: 'moto-trial', score: 0 }), null);
+}
+w = await readWallet(ctx, anna);
 assert.equal(w.btn, S - 7);
-assert.equal(w.vassoio.coin.gettoni, 10);
+assert.equal(w.vassoio.coin.gettoni, 25);
 
 // analisi Fable, area 12, M1: niente vittorie né record dichiarati dal telefono per i giochi che non li hanno
 for (const game of [
@@ -171,7 +213,7 @@ w = await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win:
 assert.equal(w.prize, 5, 'pugno al primo colpo');
 await useWallet(ctx, gino, { type: 'wallet-play', game: 'ruggine-89', ref: 2 }, T);
 assert.equal(
-  (await useWallet(ctx, gino, { type: 'wallet-record', game: 'ruggine-89', win: true }, T + 3000)).ok,
+  (await useWallet(ctx, gino, { type: 'wallet-record', game: 'ruggine-89', final: true }, T + 3000)).ok,
   false
 );
 
@@ -224,12 +266,38 @@ const paid = await prizeWinners(ctx, [{ id: 'tg:12' }, { id: 'bot:1' }, { id: 't
 assert.deepEqual(paid, ['12']);
 assert.equal((await readWallet(ctx, bruno)).btn, 3);
 assert.deepEqual((await readWallet(ctx, bruno)).vassoio, { coin: { gettoni: 5, btn: 0 } });
-// flipper: record personale controllato dal server
-assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 1000), 0);
-assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 900), 0);
-assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 2000), 5);
+// flipper: record di tutti (il primo della classifica, top) controllato dal server; senza record il primo lo fissa
+assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 1000, undefined), 0);
+assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 900, 1000), 0);
+assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 1000, 1000), 0, 'pari al record: niente');
+assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 1001, 1000), 5, 'un punto in più: premio');
+// battere il proprio record non basta più se c'è un record di tutti più alto
+assert.equal(await serverRecord(ctx, 12, 'flipper-gp', 1500, 9000), 0);
+assert.equal((await readWallet(ctx, bruno)).best['flipper-gp'], 1500, 'record personale ricordato');
 assert.equal((await readWallet(ctx, bruno)).btn, 3);
 assert.equal((await readWallet(ctx, bruno)).vassoio.coin.gettoni, 10);
+// giochi a punti (Acquedotto!): record di tutti, non personale (scelta del proprietario, 7 dicembre 2026)
+{
+  const play = async (who, score, t) => {
+    await useWallet(ctx, who, { type: 'wallet-play', game: 'acquedotto', ref: t }, t);
+    return (
+      (await useWallet(ctx, who, { type: 'wallet-record', game: 'acquedotto', score }, t + MIN_PLAY)).prize ||
+      0
+    );
+  };
+  store.delete(RECORDS_KEY);
+  const a = { user: { id: 71 } },
+    b = { user: { id: 72 } };
+  store.set(walletKey(71), { dote: S, btn: 0, gettoni: 9 });
+  store.set(walletKey(72), { dote: S, btn: 0, gettoni: 9 });
+  assert.equal(await play(a, 10, T + 100000), 0, 'il primo punteggio fissa il record');
+  assert.equal(await play(b, 5, T + 200000), 0, 'sotto il record di tutti: niente (anche se è il suo primo)');
+  assert.equal(await play(b, 9, T + 300000), 0, 'batte il suo record ma non quello di tutti: niente');
+  assert.equal(await play(b, 11, T + 400000), 5, 'supera il record di tutti di 1: premio');
+  assert.equal(await play(a, 11, T + 500000), 0, 'pari: niente');
+  assert.equal(await play(a, 12, T + 600000), 5);
+  assert.deepEqual(store.get(RECORDS_KEY).acquedotto.score, 12);
+}
 
 // Lega Giochi: 1 BTN per 7 giorni, rinnovo automatico, una settimana di credito, poi sospesa
 const t0 = Date.UTC(2026, 10, 30),
