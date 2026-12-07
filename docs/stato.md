@@ -9,10 +9,16 @@ Aggiornato il 7 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.93** (5 dicembre, chiesto dal proprietario dopo la prova su staging: l'albero intero di
-  staging su `main`, tutti i 9 passi delle prove passati; `main` `888bffc`). `branch-diff`: «Nessuna differenza».
-  I controlli a mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude (il proprietario ha
-  detto «tutto ok»). Da guardare: `/api/health` col numero nuovo e l'app vera.
+- `main` e `staging`: **1.0.95** (7 dicembre, chiesto dal proprietario dopo la prova su staging del ping pong: «il
+  mouse va bene ora», l'albero intero di staging su `main`, tutti i 9 passi delle prove passati). I controlli a mano
+  di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare: `/api/health` col numero
+  nuovo e l'app vera.
+- 1.0.95: ping pong solo in due (palleggio da soli, attacco e difesa col tasto destro, racchetta da vicino, vista
+  dagli occhi, battuta con Spazio, 5 gettoni a chi vince; `docs/ping-pong.md`), blackjack nella sala giochi
+  (`docs/blackjack.md`), 10 BTN di regalo ogni giorno (`docs/gettoni.md`), mira dal vivo al biliardo
+  (`docs/biliardo.md`), grafica della Lobby nelle Impostazioni, riga di comando dell'amministratore
+  (`docs/riga-di-comando.md`).
+- 1.0.94: roulette nella sala giochi, air hockey nuovo, sala giochi riordinata, slot moderne al neon.
 - 1.0.93: tre slot moderne coi minigiochi (`docs/slot.md`), jackpot di tutte le slot da 50 BTN, 100 BTN iniziali
   (`docs/gettoni.md`), cursore che entra ed esce bene dalla scheda del gioco e dagli Avvisi.
 - 1.0.92: nella sala cinema chi cammina poggia sulla rampa invece di restare sospeso (provato in due); tema Sabbia con
