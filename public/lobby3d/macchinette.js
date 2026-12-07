@@ -9,7 +9,7 @@ import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
 import { createRoulette } from './roulette.js?v=28a71c04a1';
 import { createAirHockey } from './airhockey.js?v=7e809b7477';
-import { createPingPong } from './pingpong.js?v=07acabd88e';
+import { createPingPong } from './pingpong.js?v=9b36505e73';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -430,7 +430,8 @@ export function buildMachines(kit) {
       el,
       dock,
       touch,
-      camera
+      camera,
+      host
     });
     pingpong.root.position.set(PP.x, 0, PP.z);
     scene.add(pingpong.root);

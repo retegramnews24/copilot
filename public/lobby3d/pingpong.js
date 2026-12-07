@@ -34,7 +34,7 @@ const PRESA = 0.22; // dal polso al centro della paletta (la mano tiene il fondo
 
 export function createPingPong(
   gltf,
-  { notice = () => {}, audio = () => null, el, dock, touch, camera } = {}
+  { notice = () => {}, audio = () => null, el, dock, touch, camera, host } = {}
 ) {
   const root = new THREE.Group();
   const tavolo = gltf.scene.getObjectByName('pingpong');
@@ -494,24 +494,77 @@ export function createPingPong(
     pianoTavolo = new THREE.Plane(),
     hitP = V();
   const dito = { x: 0, y: 0, rect: null, visto: false };
+  // il mirino non esce dal tavolo dell'avversario (al massimo 15 cm oltre il bordo: il fuori resta possibile ma non
+  // succede più per sbaglio, quando il mouse esce dal tavolo)
+  const dentroTavolo = p => ({ x: clamp(p.x, -L2 - 0.15, -0.15), z: clamp(p.z, -W2 - 0.15, W2 + 0.15) });
   function puntoPuntato() {
+    if (bloccato()) return { ...mirino };
     if (!dito.rect || !camera) return { x: -0.8, z: 0 };
     const r = dito.rect;
     ndc.set(((dito.x - r.left) / r.width) * 2 - 1, -((dito.y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     pianoTavolo.setFromNormalAndCoplanarPoint(V(0, 1, 0), root.localToWorld(V(0, H, 0)));
-    if (!ray.ray.intersectPlane(pianoTavolo, hitP)) return { x: -2.5, z: 0 };
-    const p = root.worldToLocal(hitP.clone());
-    return { x: Math.min(p.x, -0.15), z: clamp(p.z, -2, 2) };
+    if (!ray.ray.intersectPlane(pianoTavolo, hitP)) return dentroTavolo({ x: -2.5, z: 0 });
+    return dentroTavolo(root.worldToLocal(hitP.clone()));
   }
+  // col mouse (sul computer) il mouse si blocca nella finestra, come nei giochi, e muove il mirino sul tavolo
+  // dell'avversario: non esce mai e non si perde (il proprietario: «il mouse non si blocca, perde il riferimento e
+  // sballa»). Esc lo libera (poi un clic sul tavolo lo riprende, un altro Esc esce dal tavolo, come al calcio balilla).
+  // Se il blocco non si può, il mirino segue il puntatore ma resta sul tavolo.
+  const mirino = { x: -0.9, z: 0 };
+  const bloccato = () => !!host && document.pointerLockElement === host;
+  let bloccoNo = false,
+    entrataT = -1e9;
+  function blocca() {
+    if (touch || !host?.requestPointerLock || bloccato() || bloccoNo) return;
+    try {
+      host.requestPointerLock()?.catch?.(() => (bloccoNo = true));
+    } catch {
+      bloccoNo = true;
+    }
+  }
+  document.addEventListener('pointerlockerror', () => {
+    if (seduto) bloccoNo = true;
+  });
+  document.addEventListener('pointerlockchange', () => {
+    if (seduto && !bloccato() && !touch && !bloccoNo && performance.now() - entrataT > 600)
+      messaggio('Mouse libero: clicca sul tavolo per riprenderlo, Esc per alzarti', 3);
+  });
+  // a mouse bloccato i movimenti e i clic vanno solo al ping pong (la Lobby girerebbe la vista)
+  host?.addEventListener(
+    'pointermove',
+    e => {
+      if (!seduto || !bloccato()) return;
+      e.stopImmediatePropagation();
+      // a destra sullo schermo = -z (si guarda verso -x); in su = più lontano
+      mirino.z -= e.movementX * 0.0035;
+      mirino.x += e.movementY * 0.0035;
+      Object.assign(mirino, dentroTavolo(mirino));
+      dito.visto = true;
+    },
+    true
+  );
+  host?.addEventListener(
+    'pointerdown',
+    e => {
+      if (!seduto || !bloccato()) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (e.button === 0) tap(0, 0, null);
+    },
+    true
+  );
   addEventListener('pointermove', e => {
-    if (!seduto || e.target?.tagName !== 'CANVAS') return;
+    if (!seduto || bloccato() || e.target?.tagName !== 'CANVAS') return;
     Object.assign(dito, { x: e.clientX, y: e.clientY, rect: e.target.getBoundingClientRect(), visto: true });
   });
-  // un tocco (lo manda macchinette.js): battuta, o il colpo quando il cerchio tocca la pallina
+  // un tocco (lo manda macchinette.js, o il clic a mouse bloccato): battuta, o il colpo quando il cerchio tocca la
+  // pallina
   function tap(x, y, rect) {
     if (!seduto || !G) return;
-    Object.assign(dito, { x, y, rect, visto: true });
+    // col mouse libero il primo clic lo blocca di nuovo (quel clic non tira)
+    if (!touch && !bloccato() && !bloccoNo && host?.requestPointerLock) return blocca();
+    if (rect) Object.assign(dito, { x, y, rect, visto: true });
     if (stato === 'fine') return ricomincia();
     if (stato === 'attesa' && gara.battente === 'io' && !guida.attiva) return miaBattuta();
     if (!tocca()) return;
@@ -544,11 +597,18 @@ export function createPingPong(
       ombra.material.opacity = clamp(0.5 - (b.p[1] - (sopra ? H : 0)) * 0.4, 0.1, 0.5);
     }
     ombra.visible = !!b;
-    const mira = G.io.mira || (tocca() && dito.visto ? puntoPuntato() : null);
+    // il cerchio arancione: dove andrà la pallina (a mouse bloccato è il mirino, sempre visibile); la riga di puntini solo
+    // quando la pallina arriva
+    const arriva = G.io.mira || tocca();
+    const mira = G.io.mira || ((arriva || bloccato()) && dito.visto ? puntoPuntato() : null);
     riga.visible = cerchio.visible = false;
     if (mira) {
-      const o = origineTiro();
-      const t = tiro(o, mira, tempoDi(o, mira));
+      const dentro = mira.x < 0 && mira.x > -L2 && Math.abs(mira.z) < W2;
+      cerchio.position.set(mira.x, dentro ? H + 0.004 : 0.004, mira.z);
+      cerchio.material.color.set(dentro ? '#f08a1c' : '#ff3b3b');
+      cerchio.visible = true;
+      const o = arriva ? origineTiro() : null;
+      const t = o && tiro(o, mira, tempoDi(o, mira));
       if (t) {
         const scorre = (performance.now() / 1000) % 1;
         for (let i = 0; i < 36; i++) {
@@ -557,10 +617,7 @@ export function createPingPong(
           riga.setMatrixAt(i, _m);
         }
         riga.instanceMatrix.needsUpdate = true;
-        const dentro = mira.x < 0 && mira.x > -L2 && Math.abs(mira.z) < W2;
-        cerchio.position.set(mira.x, dentro ? H + 0.004 : 0.004, mira.z);
-        cerchio.material.color.set(dentro ? '#f08a1c' : '#ff3b3b');
-        riga.visible = cerchio.visible = true;
+        riga.visible = true;
       }
     }
     const manca = tocca() ? mioColpo.t - orologio : 99;
@@ -614,10 +671,14 @@ export function createPingPong(
       prepara().then(() => {
         if (seduto) mostraGiocatori(true);
       });
+      // il mouse si blocca poco dopo (la Lobby lo ha appena liberato entrando al tavolo)
+      entrataT = performance.now();
+      Object.assign(mirino, { x: -0.9, z: 0 });
+      setTimeout(() => seduto && blocca(), 150);
       notice(
         touch
           ? 'Tocca il tavolo dove vuoi mandare la pallina'
-          : 'Clicca il tavolo dove vuoi mandare la pallina',
+          : 'Muovi il mouse: il cerchio arancione è dove manderai la pallina',
         'info'
       );
       scrivi();
@@ -636,6 +697,7 @@ export function createPingPong(
   };
   function leave() {
     seduto = false;
+    if (bloccato()) document.exitPointerLock?.();
     b = null;
     mioColpo = suoColpo = suoPrevisto = null;
     mostraGiocatori(false);

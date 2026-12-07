@@ -50,6 +50,13 @@ bersagli); il proprietario ha scelto **la fionda**:
 - **Da soli contro il computer, tutto nel telefono:** niente server; gli altri vedono il tavolo e chi ci sta davanti,
   non la partita. Il mio personaggio ha i miei colori della Lobby.
 - **Visuale:** ferma dietro di me, alta 3,15 m (il soffitto della sala è a 3,4), più indietro col telefono in verticale.
+- **Mouse** (7 dicembre, il proprietario su staging: «il mouse non si blocca, perde il riferimento e sballa»: la Lobby
+  al primo clic bloccava il mouse per girare la vista): entrando al tavolo **il mouse si blocca nella finestra** e muove
+  un **mirino** (il cerchio arancione, sempre visibile) sul tavolo dell'avversario; non esce mai più di 15 cm dal tavolo.
+  A mouse bloccato movimenti e clic vanno solo al ping pong. Esc libera il mouse («Mouse libero: clicca sul tavolo per
+  riprenderlo, Esc per alzarti»), un clic sul tavolo lo riprende (quel clic non tira), un altro Esc esce, come al
+  calcio balilla. Se il blocco non si può (alcune finestre lo vietano), il mirino segue il puntatore ma resta sul
+  tavolo. Col dito niente cambia.
 - Scritte: in basso punteggio e cosa fare, in alto a sinistra la prova guidata, «Salta la prova». Suoni fatti al volo
   (colpo, rimbalzo, punto).
 - **Impronta della Lobby rifatta** (`anteprima/_prova-impronta.json`): 20 oggetti e 14 mesh in più, il punto «Ping pong»

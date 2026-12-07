@@ -149,7 +149,9 @@ nell'oggetto «Ping pong» di `blender/sala-giochi.blend`), posto «Ping pong»,
 contro il computer nel telefono (`public/lobby3d/pingpong.js`, collegato in `macchinette.js`; moduli spostati da
 `anteprima/` a `public/lobby3d/`); impronta della Lobby rifatta; prove tutte passate (`npm test`, `test:pagine`).
 Mappa della gatta rimisurata nella sala giochi col tavolo, e la gatta non sale sul tavolo mentre si gioca. **Caricato
-su staging il 7 dicembre: da provare** dal proprietario (col dito vero e dentro Telegram). Da decidere:
+su staging il 7 dicembre: da provare** dal proprietario (col dito vero e dentro Telegram). Il proprietario sul
+computer: «il mouse non si blocca, perde il riferimento e sballa» → il mouse ora si blocca entrando al tavolo e muove
+un mirino che resta sul tavolo (`docs/ping-pong.md`, «Mouse»); non ancora caricato. Da decidere:
 la battuta (ora diretta, senza rimbalzo nella propria metà). **Da
 provare** dal proprietario: http://localhost:8788/_prova-pingpong.html (meglio in Chrome). **Da proporre dopo:** una
 mossa in Blender per le palline corte (piegarsi sopra il tavolo). **Da fare dopo:** pallina (colore), regole e modo di
