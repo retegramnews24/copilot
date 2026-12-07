@@ -324,8 +324,8 @@ export function createPingPong(
         ? dito + (modo === 'due' ? ' per la rivincita' : " per un'altra partita")
         : stato === 'attesa' && gara.battente === 'io'
           ? modo === 'solo'
-            ? dito + ' per battere · la partita quando arriva un altro'
-            : dito + ' per lanciare la pallina della battuta'
+            ? dito + (touch ? '' : ' o Spazio') + ' per battere · la partita quando arriva un altro'
+            : dito + (touch ? '' : ' o Spazio') + ' per lanciare la pallina della battuta'
           : stato === 'attesa' && modo === 'due'
             ? 'Batte ' + nomeDi('bot')
             : 'Quando il cerchio tocca la pallina, ' + dito.toLowerCase() + ' dove vuoi mandarla';
@@ -705,6 +705,8 @@ export function createPingPong(
   // succede più per sbaglio, quando il mouse esce dal tavolo)
   const dentroTavolo = p => ({ x: clamp(p.x, -L2 - 0.15, -0.15), z: clamp(p.z, -W2 - 0.15, W2 + 0.15) });
   function puntoPuntato() {
+    // vista dall'alto a mouse bloccato: la mira sul tavolo, mossa direttamente dal mouse
+    if (bloccato() && !occhi) return { ...miraAlto };
     if (!dito.rect || !camera) return { x: -0.8, z: 0 };
     const r = dito.rect;
     ndc.set(((dito.x - r.left) / r.width) * 2 - 1, -((dito.y - r.top) / r.height) * 2 + 1);
@@ -726,8 +728,12 @@ export function createPingPong(
     'position:fixed;left:0;top:0;width:14px;height:14px;margin:-9px 0 0 -9px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;z-index:6';
   document.body.append(puntatore);
   const superficie = () => (host?.querySelector('canvas') || host)?.getBoundingClientRect();
+  // vista dall'alto (7 dicembre, il proprietario: «da fuori la mira si muove solo verso destra e sinistra, non in avanti e
+  // indietro»: da lassù la metà dell'altro è una striscia sottile dello schermo): a mouse bloccato il mouse muove la mira
+  // direttamente sul tavolo, destra e sinistra di lato, su e giù avanti e indietro; dagli occhi il puntatore finto
+  const miraAlto = { x: -0.9, z: 0 };
   function mettiPuntatore() {
-    puntatore.hidden = !(seduto && bloccato());
+    puntatore.hidden = !(seduto && bloccato() && occhi);
     if (!puntatore.hidden) puntatore.style.transform = 'translate(' + dito.x + 'px,' + dito.y + 'px)';
   }
   let bloccoNo = false,
@@ -761,7 +767,15 @@ export function createPingPong(
     e => {
       if (!seduto || !bloccato()) return;
       e.stopImmediatePropagation();
-      // il puntatore finto si muove come quello vero, dentro il disegno
+      if (!occhi) {
+        // dall'alto: a destra sullo schermo = -z (si guarda verso -x), in su = più lontano
+        miraAlto.z -= e.movementX * 0.004;
+        miraAlto.x += e.movementY * 0.005;
+        Object.assign(miraAlto, dentroTavolo(miraAlto));
+        dito.visto = true;
+        return;
+      }
+      // dagli occhi il puntatore finto si muove come quello vero, dentro il disegno
       const r = superficie();
       if (!r) return;
       dito.x = clamp(dito.x + e.movementX, r.left, r.right);
@@ -940,7 +954,25 @@ export function createPingPong(
   }
   function cambiaVista() {
     if (!seduto) return;
+    // a mouse bloccato la mira resta dov'era: dall'alto parte dal punto sotto il puntatore finto
+    if (bloccato() && occhi) Object.assign(miraAlto, puntoPuntato());
     occhi = !occhi;
+    // … e dagli occhi il puntatore finto parte proprio sopra la mira di prima
+    const r = superficie();
+    if (bloccato() && occhi && camera && r) {
+      const v = view(),
+        cam = camera.clone();
+      cam.position.copy(v.eye);
+      cam.lookAt(v.look);
+      cam.updateMatrixWorld();
+      const p = campo.localToWorld(V(miraAlto.x, H, miraAlto.z)).project(cam);
+      Object.assign(dito, {
+        x: clamp(r.left + ((p.x + 1) / 2) * r.width, r.left, r.right),
+        y: clamp(r.top + ((1 - p.y) / 2) * r.height, r.top, r.bottom),
+        rect: r
+      });
+    }
+    mettiPuntatore();
     scriviVista();
   }
   addEventListener(
@@ -955,7 +987,16 @@ export function createPingPong(
   addEventListener(
     'keydown',
     e => {
-      if (!seduto || e.code !== 'KeyV' || e.repeat || /INPUT|TEXTAREA/.test(e.target?.tagName || '')) return;
+      if (!seduto || e.repeat || /INPUT|TEXTAREA/.test(e.target?.tagName || '')) return;
+      if (e.code === 'Space') {
+        // barra spaziatrice: lancia la pallina della battuta (anche a mouse bloccato)
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        if (G && stato === 'attesa' && gara.battente === 'io' && (modo !== 'due' || attesa <= 0))
+          miaBattuta();
+        return;
+      }
+      if (e.code !== 'KeyV') return;
       e.stopImmediatePropagation();
       cambiaVista();
     },

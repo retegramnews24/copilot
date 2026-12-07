@@ -10,7 +10,7 @@ import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c
 import { createRoulette } from './roulette.js?v=28a71c04a1';
 import { createBlackjack } from './blackjack.js?v=038846af6d';
 import { createAirHockey } from './airhockey.js?v=7e809b7477';
-import { createPingPong } from './pingpong.js?v=0b6f18a820';
+import { createPingPong } from './pingpong.js?v=c55655e915';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 

@@ -59,6 +59,12 @@ bersagli); il proprietario ha scelto **la fionda**:
   riprenderlo, Esc per alzarti»), un clic sul tavolo lo riprende (quel clic non tira), un altro Esc esce, come al
   calcio balilla. Se il blocco non si può (alcune finestre lo vietano), il cerchio segue il puntatore vero. Col dito
   niente cambia.
+  **Poi (7 dicembre, il proprietario: «sulla vista dagli occhi è ok, da fuori la mira si muove solo verso destra e
+  sinistra, non in avanti e indietro»**: dall'alto la metà dell'altro è una striscia sottile dello schermo): il puntatore
+  finto resta solo nella vista dagli occhi; **nella vista dall'alto il mouse muove la mira direttamente sul tavolo**, di
+  lato (4 mm per punto dello schermo) e avanti e indietro (5 mm). Cambiando vista la mira resta dov'era.
+- **Battuta con la barra spaziatrice** (7 dicembre, «rimetti lancia la pallina con spazio»): Spazio lancia la pallina
+  della battuta, come il clic, anche a mouse bloccato.
 - Scritte: in basso punteggio (o i colpi del palleggio) e cosa fare; la prova guidata è stata tolta il 7 dicembre. Suoni
   fatti al volo (colpo, rimbalzo, punto).
 - **Impronta della Lobby rifatta** (`anteprima/_prova-impronta.json`): 20 oggetti e 14 mesh in più, il punto «Ping pong»

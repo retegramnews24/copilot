@@ -110,6 +110,11 @@ partita in due. Server `server/club/pingpong-hub.js` (in `worker.js`), posti `pi
   (2,2 s);
 - **vista dagli occhi**: al tavolo il tasto «Vista dagli occhi (V)» della Lobby (e il tasto V) passa alla vista dagli
   occhi del personaggio e ritorno.
+- **dopo il commit 38d6467 (caricato su staging), non ancora in un commit:** nella vista dall'alto il mouse muove la
+  mira direttamente sul tavolo, anche avanti e indietro (il proprietario: «da fuori la mira si muove solo verso destra e
+  sinistra»; dagli occhi era ok e resta così); Spazio lancia la pallina della battuta. Provato in Chrome senza finestra
+  col mouse bloccato davvero: la mira va in tutte le direzioni nelle due viste, resta dov'era cambiando vista, Spazio
+  batte; passate le prove del ping pong, elease:check, ormat:check, 	est:pagine.
 Provato in Chrome senza finestra con tre Lobby (due giocatori finti e una che guarda) e il server vero: partite intere
 a 7 con i punti quasi tutti dagli sbagli voluti, palleggio fino a 15 colpi, racchetta da vicino per tutti e due, chi
 resta torna al palleggio; nel browser dell'app tasto destro, vista dagli occhi (si gioca anche così: 9 colpi di fila)
