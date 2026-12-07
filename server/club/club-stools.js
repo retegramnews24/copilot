@@ -4,9 +4,9 @@ const start = Array.from({ length: 12 }, (_, i) =>
     ? { x: [9, 11.6, 14.4, 17][i >> 1], z: i % 2 ? 5.6 : -5.6 }
     : // sala giochi, come public/lobby3d/sgabelli.js (posti scelti in blender/sala-giochi.blend, 6 dicembre 2026)
       [
-        { x: -14.7, z: -1.9 },
+        { x: -17.77, z: -3.71 },
         { x: -8.7, z: 3.3 },
-        { x: -11.3, z: -1.9 },
+        { x: -9.39, z: -3.05 },
         { x: -8.7, z: 2.1 }
       ][i - 8]
 );

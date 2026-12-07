@@ -48,13 +48,13 @@ export function buildStools(kit) {
   };
   for (const x of [9, 11.6, 14.4, 17])
     for (const side of [-1, 1]) addStool(x, side * 5.6, side > 0 ? 0 : Math.PI, 'Sala biliardo');
-  // sala giochi: due sgabelli vicino al calcio balilla e due davanti ai cabinati del muro della porta, in fila a
-  // x -8,7 (posti scelti dal proprietario in blender/sala-giochi.blend, 6 dicembre 2026). Stesse posizioni di partenza
-  // in server/club/club-stools.js.
+  // sala giochi: uno davanti alla slot oro, uno libero verso il muro davanti e due davanti ai cabinati del muro
+  // della porta, in fila a x -8,7 (posti scelti dal proprietario in blender/sala-giochi.blend, 6 dicembre 2026).
+  // Stesse posizioni di partenza in server/club/club-stools.js.
   for (const [x, z, ry] of [
-    [-14.7, -1.9, Math.PI],
+    [-17.77, -3.71, Math.PI],
     [-8.7, 3.3, 0],
-    [-11.3, -1.9, Math.PI],
+    [-9.39, -3.05, Math.PI],
     [-8.7, 2.1, 0]
   ])
     addStool(x, z, ry, 'Sala giochi');

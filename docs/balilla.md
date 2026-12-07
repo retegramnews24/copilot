@@ -25,9 +25,9 @@ a fine partita non riparte). Dettagli in `docs/gettoni.md`.
 - **Formati** scelti da chi apre il tavolo: 5, 8 o 10 gol; partita secca o al meglio di 3. Nel 2 contro 2 si cambia campo tra una partita e l'altra.
 
 ## Tavolo
-- **Posto (6 dicembre 2026):** spostato dal proprietario in `blender/sala-giochi.blend` a x -12,72, z 3,67 e girato di 90
-  gradi (al suo posto c'è l'air hockey): `BALILLA_AT` in `balilla.js`; telecamera, mani sulle manopole e tocchi passano
-  dalle coordinate del tavolo (`toWorld`).
+- **Posto (6 dicembre 2026):** spostato dal proprietario in `blender/sala-giochi.blend` a x -10,76, z 2,45 e girato di
+  -90 gradi (il centro della sala resta al ping pong): `BALILLA_AT` in `balilla.js`; telecamera, mani sulle manopole e
+  tocchi passano dalle coordinate del tavolo (`toWorld`).
 - **Italiano a portiere singolo** (tipo Garlando): per squadra 1-2-5-3, aste telescopiche (non escono dall'altro lato).
 - **Misure** (tavoli omologati ITSF): campo 120 × 70 cm, porta 20 cm, pallina 34 mm, aste da 16 mm ogni 15 cm
   (portiere a 7,5 cm dal fondo), asse delle aste a 8,5 cm dal campo, piede a 7,8 cm dall'asse.

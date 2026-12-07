@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ping pong a fionda</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): il ping pong «La fionda» (docs/ping-pong.md,
+     «Si ricomincia», scelte del proprietario). Fatto come i giochi di tennis (vedi il documento): il personaggio va da
+     solo verso la pallina e sceglie da solo dritto o rovescio; il giocatore fa una cosa sola, un clic (o un tocco) sul
+     punto del tavolo dove mandarla, quando il cerchio che si stringe tocca la pallina. Vista dagli occhi del personaggio,
+     che segue la pallina. All'inizio una prova guidata di tre palline. Tiro calcolato e volo in lobby3d/pingpong-tiro.js;
+     personaggi e racchette di Binottoland, tavolo vero (lobby3d/models/pingpong.glb). Partita a 7 contro il computer. -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<style>
+:root { --fondo: #0d0e14; --pannello: #181b23e0; --testo: #e6e6ea; --tenue: #9aa0ad; --accento: #f08a1c; }
+html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--testo); font: 14px system-ui, sans-serif;
+  overflow: hidden; overscroll-behavior: none; }
+canvas { display: block; touch-action: none; }
+#punti { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); background: var(--pannello); padding: 6px 16px;
+  border-radius: 10px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#msg { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); font-size: 18px; font-weight: 600;
+  text-shadow: 0 2px 6px #000; transition: opacity .3s; text-align: center; width: 90%; pointer-events: none; }
+#aiuto { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--pannello);
+  padding: 7px 14px; border-radius: 10px; color: var(--tenue); text-align: center; line-height: 1.45; width: max-content;
+  max-width: calc(100% - 32px); box-sizing: border-box; pointer-events: none; }
+/* la scritta grande della prova guidata, in basso a sinistra */
+#guida { position: fixed; left: 16px; bottom: 16px; width: min(62%, 420px); box-sizing: border-box; background: #000000b0;
+  border: 2px solid var(--accento); border-radius: 14px; padding: 12px 16px; font-size: 20px; font-weight: 700;
+  text-align: left; line-height: 1.3; pointer-events: none; display: none; }
+#salta { position: fixed; right: 12px; top: 58px; background: var(--pannello); color: var(--tenue); border: 1px solid #3a4150;
+  border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; display: none; }
+</style>
+</head><body>
+<div id="punti">Tu 0 · 0 Computer</div>
+<div id="msg"></div>
+<div id="aiuto"></div>
+<div id="guida"></div>
+<button id="salta" type="button">Salta la prova</button>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+const T = await import('./lobby3d/pingpong-tiro.js?x=' + Date.now());
+const { TAVOLO, F, nuova, tiro, avanza, alPiano, tiroAPortata } = T;
+const { L2, W2, H } = TAVOLO;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const liscia = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const SU = V(0, 1, 0);
+const norm = v => v.normalize();
+
+// ---------------- valori del gioco
+const GIOCO = {
+  punti: 7, // partita a 7 (scelta del proprietario)
+  // niente rallentatore (scelta del proprietario): un cerchio attorno alla pallina si stringe e la tocca al momento del
+  // colpo. Un po' di margine: cliccando fino a 0,2 s prima il colpo aspetta la pallina, fino a 0,08 s dopo parte
+  // subito; più presto o più tardi la racchetta va a vuoto
+  prima: 0.2,
+  dopo: 0.08,
+  cerchio: 0.7, // il cerchio comincia a stringersi 0,7 s prima
+  sbaglio: 0.1, // il computer manda fuori una pallina ogni 10
+  XBOT: -L2 - 0.2, // il piano dove colpisce il computer
+  corsa: 3.2, // quanto corre il personaggio verso la pallina (m/s)
+  avanti: 0.07, // il colpo: dalla carica al contatto (s)
+  finale: 0.22, // dal contatto alla fine del colpo
+  ritorno: 0.33 // dalla fine del colpo alla posizione di pronto
+};
+
+// ---------------- scena: una sala giochi semplice attorno al tavolo
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const tela = renderer.domElement;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b0b12');
+scene.fog = new THREE.Fog('#0b0b12', 10, 22);
+const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 40);
+scene.add(new THREE.HemisphereLight('#d6dcff', '#241c2e', 1.7));
+const lampada = new THREE.DirectionalLight('#fff4e2', 2.4);
+lampada.position.set(0.6, 4, 0.4);
+lampada.target.position.set(0, H, 0);
+lampada.castShadow = true;
+lampada.shadow.mapSize.set(2048, 2048);
+Object.assign(lampada.shadow.camera, { left: -2.6, right: 2.6, top: 1.9, bottom: -1.9, near: 1, far: 6 });
+lampada.shadow.bias = -0.0005;
+lampada.shadow.normalBias = 0.02;
+scene.add(lampada, lampada.target);
+for (const x of [-1, 1]) {
+  const fill = new THREE.PointLight('#fff1dc', 6, 6, 1.6);
+  fill.position.set(x * 1.1, 2.6, 0);
+  scene.add(fill);
+}
+const SALA = { x: 5.5, z: 4 };
+const moquette = new THREE.Mesh(new THREE.PlaneGeometry(SALA.x * 2, SALA.z * 2), new THREE.MeshStandardMaterial({ color: '#2b2140', roughness: 0.95 }));
+moquette.rotation.x = -Math.PI / 2;
+moquette.receiveShadow = true;
+scene.add(moquette);
+const muro = new THREE.MeshStandardMaterial({ color: '#1c1b26', roughness: 0.85 });
+for (const [w, x, z, ry] of [[SALA.z * 2, -SALA.x, 0, Math.PI / 2], [SALA.z * 2, SALA.x, 0, -Math.PI / 2], [SALA.x * 2, 0, -SALA.z, 0], [SALA.x * 2, 0, SALA.z, Math.PI]]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.4), muro);
+  m.position.set(x, 1.7, z);
+  m.rotation.y = ry;
+  scene.add(m);
+}
+for (const [c, x, z, ry, l] of [['#ff2d95', 0, -SALA.z + 0.02, 0, 9], ['#22d3ee', 0, SALA.z - 0.02, Math.PI, 9], ['#a855f7', -SALA.x + 0.02, 0, Math.PI / 2, 6], ['#f59e0b', SALA.x - 0.02, 0, -Math.PI / 2, 6]]) {
+  const n = new THREE.Mesh(new THREE.PlaneGeometry(l, 0.05), new THREE.MeshBasicMaterial({ color: c }));
+  n.position.set(x, 2.6, z);
+  n.rotation.y = ry;
+  scene.add(n);
+  const luce = new THREE.PointLight(c, 3, 5, 1.5);
+  luce.position.set(x * 0.92, 2.5, z * 0.92);
+  scene.add(luce);
+}
+const gltf = await new GLTFLoader().loadAsync('./lobby3d/models/pingpong.glb');
+const tavolo = gltf.scene.getObjectByName('pingpong');
+tavolo.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = /gambe|rete|reggirete/.test(o.name + (o.parent?.name || '')); } });
+scene.add(tavolo);
+const modello = gltf.scene.getObjectByName('racchetta');
+
+// ---------------- i personaggi di Binottoland con la racchetta in mano e LE MOSSE FATTE IN BLENDER
+// (blender/pingpong-mosse.blend, esportate in lobby3d/models/pingpong-mosse.json): presa classica, la paletta continua
+// l'avambraccio; braccia e testa seguono il busto come in Blender. Il gioco non muove più il braccio da solo (il
+// proprietario: «braccio innaturale»): fa solo andare avanti la mossa, e la pallina arriva dove la racchetta della
+// mossa la colpisce.
+const { makeCharacter } = await import('./personaggio/personaggio.js');
+const PO = await import('./_prova-pingpong-pose.js?x=' + Date.now());
+const FIS = await import('./pingpong-fisica.js?x=' + Date.now());
+const MOSSE_JSON = await (await fetch('./lobby3d/models/pingpong-mosse.json?x=' + Date.now())).json();
+const { creaMosse } = await import('./lobby3d/pingpong-mosse.js?x=' + Date.now());
+const MO = creaMosse(FIS, MOSSE_JSON);
+// i pezzi del personaggio coi nomi di Blender (il personaggio guarda verso il suo +Y: braccio_L è il destro vero)
+const PEZZI = { busto: c => c.torso, testa: c => c.head, braccio_L: c => c.arms[1], braccio_R: c => c.arms[0],
+  avambraccio_L: c => c.elbows[1], avambraccio_R: c => c.elbows[0], polso_L: c => c.polso, coscia_L: c => c.legs[1],
+  coscia_R: c => c.legs[0], stinco_L: c => c.knees[1], stinco_R: c => c.knees[0] };
+async function giocatore(look, yb, base) {
+  const c = await PO.personaggio(makeCharacter, look, modello.clone());
+  c.root.updateMatrixWorld(true);
+  for (const o of [c.arms[0], c.arms[1], c.head]) c.torso.attach(o);
+  scene.add(c.root);
+  return { c, yb, base, nome: 'dritto top', colpo: null, ritorno: null };
+}
+// un fotogramma di una mossa sul personaggio (base: dove stanno i piedi da fermo; yb: dove guarda)
+function mettiQuadro(G, fr) {
+  const c = G.c;
+  for (const [nome, ogg] of Object.entries(PEZZI)) { const q = fr.q[nome]; ogg(c).quaternion.set(q[1], q[2], q[3], q[0]); }
+  const off = MO.inMondo([fr.corpo[0], fr.corpo[1], 0], G.yb);
+  c.root.position.set(G.base[0] + off[0], -fr.corpo[2], G.base[2] + off[2]);
+  c.root.rotation.set(0, G.yb + (fr.corpo[3] * Math.PI) / 180, 0);
+  c.root.updateMatrixWorld(true);
+}
+// io: fermo, di dritto; i piedi dove la racchetta del dritto al contatto sta sopra la fine del tavolo
+const YB_IO = Math.PI / 2, YB_BOT = -Math.PI / 2;
+const cc0 = MO.contattoDi('dritto top', [0, 0, 0], YB_IO);
+const io = await giocatore({}, YB_IO, [L2 - 0.1 - cc0[0], 0, 0]);
+const bot = await giocatore({ shirt: '#1e40af', shorts: '#111827', accent: '#f59e0b' }, YB_BOT, [GIOCO.XBOT - 0.5, 0, 0]);
+// dove la mia racchetta incontra la pallina (la pallina del computer passa di lì, con 4-5 cm di margine)
+const CC = MO.contattoDi('dritto top', io.base, YB_IO);
+const ZONA = { X: CC[0], yMin: CC[1] - 0.04, yMax: CC[1] + 0.04, zMin: CC[2] - 0.05, zMax: CC[2] + 0.05 };
+
+// il colpo: dalla carica al contatto in 0,12 s (meno se si clicca tardi), poi la mossa fino in fondo, poi pronto
+function avviaColpo(G, nome, tC, ora) {
+  const m = MO.mossa(nome);
+  const tAv = clamp(tC - ora, 0.04, MO.C.T_AVANTI);
+  G.colpo = { nome, tC, tS: tC - tAv, scala: (m.contatto - m.carica) / MO.FPS / tAv };
+}
+// il fotogramma di adesso: colpo, preparazione (verso la carica mentre la pallina arriva), ritorno al pronto
+function quadroGiocatore(G, ora, previsto) {
+  const S = G.colpo;
+  if (S) {
+    const m = MO.mossa(S.nome), ultimo = m.quadri.length - 1;
+    const f = ora < S.tS ? m.carica : Math.min(ultimo, m.carica + (ora - S.tS) * MO.FPS * S.scala);
+    const fr = MO.quadro(S.nome, f);
+    if (f >= ultimo) { G.colpo = null; G.ritorno = { fr, t: ora }; }
+    return fr;
+  }
+  let fr = MO.quadro('pronto', 0);
+  if (previsto) {
+    const k = liscia(1 - (previsto.tC - ora - MO.C.T_AVANTI) / 0.5);
+    fr = MO.quadro(G.nome, MO.mossa(G.nome).carica * k);
+  }
+  if (G.ritorno) {
+    const k = (ora - G.ritorno.t) / 0.3;
+    if (k >= 1) G.ritorno = null;
+    else fr = MO.mescola(G.ritorno.fr, fr, liscia(k));
+  }
+  return fr;
+}
+// il computer va da solo verso la pallina: dritto o rovescio, quello che gli fa fare meno strada; si mette in modo che
+// la racchetta della mossa al contatto sia sulla pallina
+const BOT_BASE_X = GIOCO.XBOT - 0.5;
+function corriBot(dt, P) {
+  if (bot.colpo) return;
+  let tx = BOT_BASE_X, tz = 0, v = 1.5;
+  if (P) {
+    const scelta = ['dritto top', 'rovescio top'].map(n => {
+      const c = MO.contattoDi(n, [0, 0, 0], YB_BOT);
+      return { n, x: P.x - c[0], z: P.z - c[2] };
+    }).sort((a, b2) => Math.abs(a.z - bot.base[2]) - Math.abs(b2.z - bot.base[2]))[0];
+    if (!bot.scelto) bot.scelto = scelta;
+    bot.nome = bot.scelto.n;
+    tx = bot.scelto.x;
+    tz = bot.scelto.z;
+    v = GIOCO.corsa;
+  } else bot.scelto = null;
+  bot.base[0] += clamp(tx - bot.base[0], -v * dt, v * dt);
+  bot.base[2] += clamp(tz - bot.base[2], -v * dt, v * dt);
+}
+
+// ---------------- la pallina (6 cm) e la sua ombra
+const palla = new THREE.Mesh(new THREE.SphereGeometry(F.R, 28, 18), new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.35, emissive: '#222' }));
+palla.castShadow = true;
+palla.visible = false;
+scene.add(palla);
+const ombra = new THREE.Mesh(new THREE.CircleGeometry(F.R * 1.1, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.45, depthWrite: false }));
+ombra.rotation.x = -Math.PI / 2;
+ombra.renderOrder = 2;
+scene.add(ombra);
+// la riga di puntini (dove andrà) e il cerchio sul punto
+const MAXR = 36;
+const riga = new THREE.InstancedMesh(new THREE.SphereGeometry(0.011, 10, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, opacity: 0.95 }), MAXR);
+riga.renderOrder = 3;
+riga.frustumCulled = false;
+riga.visible = false;
+scene.add(riga);
+const _m = new THREE.Matrix4();
+const cerchio = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.09, 40), new THREE.MeshBasicMaterial({ color: '#f08a1c', transparent: true, depthWrite: false }));
+cerchio.rotation.x = -Math.PI / 2;
+cerchio.renderOrder = 3;
+cerchio.visible = false;
+scene.add(cerchio);
+// quando colpire: un cerchio attorno alla pallina che arriva si stringe e la tocca al momento del colpo (verde quando si
+// può cliccare)
+const alone = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.062, 48), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthTest: false }));
+alone.renderOrder = 4;
+alone.visible = false;
+scene.add(alone);
+
+// ---------------- telecamera: dagli occhi del mio personaggio (scelta del proprietario), che si muovono con lui e
+// seguono la pallina con lo sguardo, piano
+function misura() {
+  renderer.setSize(innerWidth, innerHeight);
+  const asp = innerWidth / innerHeight;
+  camera.aspect = asp;
+  camera.fov = asp < 1 ? clamp(30 / asp, 50, 80) : 50;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', misura);
+// telecamera ferma dietro di me, alta, come una partita in TV (scelta del proprietario, 7 dicembre: la vista che si
+// muoveva confondeva). Si vede il mio personaggio di spalle e tutto il tavolo; la pallina arriva alla sua destra, fuori
+// dalla testa.
+function muoviTelecamera() {
+  camera.position.set(L2 + 2.2, 3.9, 0);
+  camera.lookAt(-0.3, H, 0);
+}
+
+// ---------------- gara e prova guidata (tre palline facili del computer, senza punti; dopo tre tiri buoni la partita)
+const guida = { attiva: true, buone: 0 };
+const gara = { io: 0, bot: 0, battente: 'bot' };
+let stato = 'attesa'; // attesa (prima della battuta), volo, punto, fine
+let b = null; // la pallina
+let orologio = 0, attesa = 1.5;
+// chi ha tirato l'ultima volta, da che parte deve rimbalzare, se ha già rimbalzato
+let tiratore = null, attesoLato = null, rimbalzato = false;
+// il mio colpo: quando e dove la pallina arriva al punto del colpo; il computer: dove e quando colpirà
+let mioColpo = null, suoColpo = null, suoPrevisto = null;
+
+const scriviPunti = () => (document.getElementById('punti').textContent = `Tu ${gara.io} · ${gara.bot} Computer`);
+let msgT = 0;
+function messaggio(t, s = 1.8) {
+  const m = document.getElementById('msg');
+  m.textContent = t;
+  m.style.opacity = 1;
+  msgT = s;
+}
+function aiuto() {
+  document.getElementById('aiuto').innerHTML =
+    stato === 'fine' ? '<b>Tocca</b> per un\'altra partita'
+      : stato === 'attesa' && gara.battente === 'io' && !guida.attiva ? '<b>Tocca</b> per lanciare la pallina della battuta'
+        : 'Quando il cerchio tocca la pallina, <b>clicca</b> (o tocca) il punto del tavolo dove vuoi mandarla';
+  document.getElementById('salta').style.display = guida.attiva ? 'block' : 'none';
+  document.getElementById('aiuto').style.display = guida.attiva ? 'none' : 'block';
+}
+let guidaScritta = '';
+function scriviGuida() {
+  const g = document.getElementById('guida');
+  let t = '';
+  if (guida.attiva) {
+    const manca = tocca() ? mioColpo.t - orologio : null;
+    if (manca === null) t = stato === 'punto' ? '' : `Prova ${guida.buone + 1} di 3: arriva una pallina facile`;
+    else if (manca <= GIOCO.prima) t = 'ORA! Clicca dove vuoi mandarla';
+    else if (manca < GIOCO.cerchio) t = 'Il cerchio si stringe… clicca quando tocca la pallina';
+    else t = 'La pallina arriva alla tua racchetta. Tu scegli dove mandarla: il cerchio arancione sul tavolo';
+  }
+  if (t !== guidaScritta) {
+    guidaScritta = t;
+    g.textContent = t;
+    g.style.display = t ? 'block' : 'none';
+  }
+}
+function finePallinaGuida(buona, perche = '') {
+  stato = 'punto';
+  attesa = 1.6;
+  mioColpo = suoColpo = suoPrevisto = null;
+  if (buona) guida.buone++;
+  if (guida.buone >= 3) {
+    guida.attiva = false;
+    gara.io = gara.bot = 0;
+    gara.battente = 'io';
+    scriviPunti();
+    messaggio('Bene! Ora la partita a 7: tocca per battere', 3);
+  } else messaggio(buona ? `Bene! ${guida.buone} su 3` : 'Riprova' + (perche ? ': ' + perche : ''), 1.6);
+  aiuto();
+}
+function ricomincia() {
+  gara.io = gara.bot = 0;
+  gara.battente = 'io';
+  scriviPunti();
+  stato = 'attesa';
+  b = null;
+  palla.visible = false;
+  mioColpo = suoColpo = suoPrevisto = null;
+  tiratore = null;
+  document.getElementById('msg').style.opacity = 0;
+  aiuto();
+}
+function punto(chi, perche) {
+  if (stato !== 'volo') return;
+  if (guida.attiva) return finePallinaGuida(false, perche);
+  gara[chi]++;
+  scriviPunti();
+  stato = 'punto';
+  attesa = 1.4;
+  mioColpo = suoColpo = suoPrevisto = null;
+  messaggio((chi === 'io' ? 'Punto tuo: ' : 'Punto al computer: ') + perche);
+  if (gara.io >= GIOCO.punti || gara.bot >= GIOCO.punti) {
+    stato = 'fine';
+    messaggio(gara.io > gara.bot ? `Hai vinto ${gara.io}-${gara.bot}!` : `Ha vinto il computer ${gara.bot}-${gara.io}`, 99);
+  }
+  // si batte due volte a testa
+  gara.battente = Math.floor((gara.io + gara.bot) / 2) % 2 === 0 ? 'io' : 'bot';
+  aiuto();
+}
+const altro = c => (c === 'io' ? 'bot' : 'io');
+function parte(chi, v) {
+  b.v = [...v];
+  tiratore = chi;
+  attesoLato = chi === 'io' ? 0 : 1;
+  rimbalzato = false;
+}
+
+// ---------------- la battuta
+function miaBattuta() {
+  // la pallina sale alta davanti alla racchetta (fino a 1,75 m) e ricade: il colpo quando passa dove la racchetta del
+  // dritto la incontra
+  const da = [CC[0], H + 0.1, CC[2]];
+  const vy = Math.sqrt(2 * F.G * (1.75 - da[1]));
+  b = nuova(da, [0, vy, 0]);
+  tiratore = null;
+  rimbalzato = false;
+  stato = 'volo';
+  mioColpo = { t: orologio + vy / F.G + Math.sqrt((2 * (1.75 - CC[1])) / F.G), battuta: true, p: [...CC] };
+  palla.visible = true;
+  aiuto();
+}
+function suaBattuta() {
+  bot.nome = 'dritto top';
+  b = nuova(MO.contattoDi('dritto top', bot.base, YB_BOT), [0, 0, 0]);
+  stato = 'volo';
+  palla.visible = true;
+  tiraBot(true);
+  aiuto();
+}
+// il computer: colpisce sul suo piano; sceglie un punto della mia metà (a portata), e ogni tanto la manda fuori
+function tiraBot(battuta = false) {
+  const da = [...b.p];
+  let v;
+  if (!battuta && !guida.attiva && Math.random() < GIOCO.sbaglio) {
+    const fuori = Math.random() < 0.5 ? { x: L2 + 0.25, z: (Math.random() - 0.5) * 0.8 } : { x: 0.6 + Math.random() * 0.5, z: (Math.random() < 0.5 ? -1 : 1) * (W2 + 0.15) };
+    v = tiro(da, fuori, 0.85).v;
+    mioColpo = null;
+  } else {
+    // nella prova guidata palline facili: verso il mio dritto
+    // (passa dove la racchetta del mio dritto la incontra: il mio personaggio è fermo)
+    const voluto = guida.attiva ? { x: 0.8, z: CC[2] } : { x: 0.5 + Math.random() * 0.7, z: -0.6 + Math.random() * 1.2 };
+    const s = tiroAPortata(da, voluto, Math.random, ZONA) || { v: tiro(da, { x: 0.85, z: CC[2] }, 0.9).v, colpo: null };
+    v = s.v;
+    mioColpo = s.colpo ? { t: orologio + s.colpo.t, p: s.colpo.p } : null;
+  }
+  parte('bot', v);
+  if (!bot.colpo) avviaColpo(bot, bot.nome, orologio + 0.04, orologio);
+  suoColpo = suoPrevisto = null;
+  bot.scelto = null;
+}
+
+// ---------------- il mio colpo: un clic (o un tocco) sul punto del tavolo dove mandarla, quando il cerchio tocca la
+// pallina
+const dito = { x: innerWidth / 2, y: innerHeight / 2, visto: false };
+const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _hit = V();
+const pianoTavolo = new THREE.Plane(V(0, 1, 0), -H);
+function puntoPuntato() {
+  _ndc.set((dito.x / innerWidth) * 2 - 1, -(dito.y / innerHeight) * 2 + 1);
+  _ray.setFromCamera(_ndc, camera);
+  const p = _ray.ray.intersectPlane(pianoTavolo, _hit);
+  if (!p) {
+    const d = _ray.ray.direction;
+    return { x: -2.5, z: clamp(camera.position.z + (d.z / Math.min(-0.05, d.x)) * (-2.5 - camera.position.x), -2, 2) };
+  }
+  return { x: Math.min(p.x, -0.15), z: clamp(p.z, -2, 2) };
+}
+// da dove parte il mio tiro: il punto del colpo (prima che la pallina ci arrivi) o la pallina adesso
+function origineTiro() {
+  if (!b) return null;
+  if (mioColpo && orologio < mioColpo.t) {
+    if (mioColpo.p) return [...mioColpo.p];
+    const c = alPiano(b, ZONA.X, 1);
+    return c ? c.p : [...b.p];
+  }
+  return [...b.p];
+}
+const tempoDi = (o, mira) => Math.hypot(mira.x - o[0], mira.z - o[2]) / 4.2;
+const versoDi = (o, mira) => norm(V(mira.x - o[0], 0, mira.z - o[2]));
+// posso colpire adesso? la pallina viene da me e non ho ancora cliccato
+const tocca = () => stato === 'volo' && mioColpo && !mioColpo.cliccato && tiratore !== 'io' && b;
+
+tela.addEventListener('pointerdown', e => {
+  tela.setPointerCapture(e.pointerId);
+  Object.assign(dito, { x: e.clientX, y: e.clientY, visto: true });
+  if (stato === 'fine') return ricomincia();
+  if (stato === 'attesa' && gara.battente === 'io' && !guida.attiva) return miaBattuta();
+  if (!tocca()) return;
+  const o = origineTiro(), mira = puntoPuntato();
+  void o;
+  const d = orologio - mioColpo.t;
+  if (d < -GIOCO.prima || d > GIOCO.dopo) {
+    // a vuoto: la mossa parte, la pallina passa (il punto lo danno le regole quando cade)
+    avviaColpo(io, 'dritto top', orologio + 0.08, orologio);
+    mioColpo = null;
+    return messaggio(d < 0 ? 'Troppo presto!' : 'Troppo tardi!', 1.2);
+  }
+  // la mossa del dritto arriva sulla pallina: al punto del colpo se ho cliccato prima, subito se dopo
+  const tC = Math.max(mioColpo.t, orologio + 0.05);
+  avviaColpo(io, 'dritto top', tC, orologio);
+  io.mira = mira;
+  io.tFuoco = tC;
+  mioColpo.cliccato = true;
+});
+tela.addEventListener('pointermove', e => Object.assign(dito, { x: e.clientX, y: e.clientY, visto: true }));
+tela.addEventListener('contextmenu', e => e.preventDefault());
+// la racchetta tocca la pallina: parte verso il punto scelto
+function spara(mira) {
+  const t = tiro(b.p, mira, tempoDi(b.p, mira));
+  io.mira = null;
+  parte('io', t.v);
+  mioColpo = null;
+  // il computer comincia ad andare dove la prenderà
+  const c = alPiano(b, GIOCO.XBOT, -1);
+  suoPrevisto = c ? { tC: orologio + c.t, P: V(...c.p) } : null;
+}
+
+// ---------------- le regole: dopo un tiro la pallina deve rimbalzare dall'altra parte, poi l'altro la colpisce
+function regole(e) {
+  if (stato !== 'volo') return;
+  if (e.tipo === 'rete') return messaggio('Rete!', 1);
+  if (!tiratore) {
+    if (e.tipo === 'terra' || e.tipo === 'tavolo') punto('bot', 'battuta non colpita');
+    return;
+  }
+  const ricevente = altro(tiratore);
+  if (e.tipo === 'tavolo') {
+    if (!rimbalzato) {
+      if (e.lato !== attesoLato) return punto(ricevente, tiratore === 'io' ? 'rimbalzo nella tua metà' : 'rimbalzo nella sua metà');
+      rimbalzato = true;
+      if (guida.attiva && tiratore === 'io') return finePallinaGuida(true);
+      if (ricevente === 'bot') {
+        const c = alPiano(b, GIOCO.XBOT, -1);
+        suoColpo = c ? { t: orologio + c.t, p: c.p } : null;
+        suoPrevisto = suoColpo ? { tC: suoColpo.t, P: V(...suoColpo.p) } : null;
+      }
+      return;
+    }
+    return punto(tiratore, ricevente === 'io' ? 'non l\'hai presa' : 'il computer non l\'ha presa');
+  }
+  if (e.tipo === 'terra') {
+    if (!rimbalzato) return punto(ricevente, 'fuori');
+    return punto(tiratore, ricevente === 'io' ? 'non l\'hai presa' : 'il computer non l\'ha presa');
+  }
+}
+
+// ---------------- la riga (dove andrà) e il cerchio che si stringe (quando colpire)
+function disegnaRiga() {
+  const mira = io.mira || (tocca() && dito.visto ? puntoPuntato() : null);
+  if (!mira) { riga.visible = cerchio.visible = false; return; }
+  const o = origineTiro();
+  const t = tiro(o, mira, tempoDi(o, mira));
+  if (!t) return;
+  const scorre = (performance.now() / 1000) % 1;
+  for (let i = 0; i < MAXR; i++) {
+    const s = (t.T * (i + scorre)) / MAXR;
+    _m.makeTranslation(o[0] + t.v[0] * s, o[1] + t.v[1] * s - 0.5 * F.G * s * s, o[2] + t.v[2] * s);
+    riga.setMatrixAt(i, _m);
+  }
+  riga.instanceMatrix.needsUpdate = true;
+  riga.visible = true;
+  const dentro = mira.x < 0 && mira.x > -L2 && Math.abs(mira.z) < W2;
+  cerchio.position.set(mira.x, dentro ? H + 0.004 : 0.004, mira.z);
+  cerchio.material.color.set(dentro ? '#f08a1c' : '#ff3b3b');
+  cerchio.visible = true;
+}
+function segnale() {
+  const manca = tocca() ? mioColpo.t - orologio : 99;
+  alone.visible = !!(b && manca < GIOCO.cerchio && manca > -GIOCO.dopo);
+  if (!alone.visible) return;
+  alone.position.set(...b.p);
+  alone.lookAt(camera.position);
+  alone.scale.setScalar(1 + 5 * clamp(manca / GIOCO.cerchio, 0, 1));
+  alone.material.color.set(manca <= GIOCO.prima ? '#3ee06a' : '#ffffff');
+}
+
+// ---------------- ciclo
+let ora = performance.now();
+function ciclo(t) {
+  requestAnimationFrame(ciclo);
+  const dt = Math.min(0.05, (t - ora) / 1000);
+  ora = t;
+  if (stato === 'attesa' && gara.battente === 'bot' && (attesa -= dt) <= 0) suaBattuta();
+  if (stato === 'punto' && (attesa -= dt) <= 0) {
+    stato = 'attesa';
+    attesa = 1;
+    palla.visible = false;
+    b = null;
+    tiratore = null;
+    aiuto();
+  }
+  // il mio colpo tocca la pallina al momento giusto; se non clicco, la pallina passa
+  if (io.mira && b && stato === 'volo' && orologio >= io.tFuoco) spara(io.mira);
+  if (io.mira && stato !== 'volo') io.mira = null;
+  if (tocca() && orologio > mioColpo.t + GIOCO.dopo) mioColpo = null;
+  if (b && (stato === 'volo' || stato === 'punto')) for (const e of avanza(b, dt)) regole(e);
+  orologio += dt;
+  // il computer: carica e colpisce sul suo piano
+  if (stato === 'volo' && suoColpo && !bot.colpo && orologio >= suoColpo.t - MO.C.T_AVANTI) avviaColpo(bot, bot.nome, suoColpo.t, orologio);
+  if (stato === 'volo' && suoColpo && orologio >= suoColpo.t) tiraBot();
+  // il mio personaggio resta fermo (scelta del proprietario): la pallina gli arriva sempre di dritto, dove la sua
+  // racchetta la incontra; il computer invece va verso la pallina (le mie possono andare in tutta la sua metà)
+  corriBot(dt, suoPrevisto ? suoPrevisto.P : null);
+  mettiQuadro(io, quadroGiocatore(io, orologio, mioColpo && !mioColpo.cliccato ? { tC: mioColpo.t } : null));
+  mettiQuadro(bot, quadroGiocatore(bot, orologio, suoPrevisto));
+  if (b) {
+    palla.position.set(...b.p);
+    const sopra = Math.abs(b.p[0]) <= L2 && Math.abs(b.p[2]) <= W2 && b.p[1] >= H;
+    ombra.position.set(b.p[0], sopra ? H + 0.003 : 0.003, b.p[2]);
+    ombra.material.opacity = clamp(0.5 - (b.p[1] - (sopra ? H : 0)) * 0.4, 0.1, 0.5);
+    ombra.visible = true;
+  } else ombra.visible = false;
+  muoviTelecamera();
+  disegnaRiga();
+  segnale();
+  scriviGuida();
+  if ((msgT -= dt) < 0) document.getElementById('msg').style.opacity = 0;
+  renderer.render(scene, camera);
+}
+misura();
+scriviPunti();
+document.getElementById('salta').onclick = () => { guida.attiva = false; ricomincia(); };
+aiuto();
+requestAnimationFrame(ciclo);
+window.pronto = true;
+// per le prove automatiche
+window.fionda = {
+  get stato() { return stato; }, get b() { return b; }, get orologio() { return orologio; }, get mioColpo() { return mioColpo; },
+  gara, guida, GIOCO, tocca, io, bot, camera,
+  // dove sta sullo schermo un punto del tavolo (per puntare il mouse nelle prove)
+  schermo(x, z) {
+    const v = V(x, H, z).project(camera);
+    return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+  }
+};
+</script>
+</body></html>

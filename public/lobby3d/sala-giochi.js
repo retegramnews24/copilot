@@ -1,5 +1,5 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
-import { buildBalilla } from './balilla.js?v=1405409bbd';
+import { buildBalilla } from './balilla.js?v=9837c9e7d3';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
@@ -210,7 +210,7 @@ export function buildArcade(kit) {
     solid(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
   }
   // tavolo con manopole e manicotti (BALILLA_AT di balilla.js: girato di 90 gradi, lungo z)
-  solid(-13.34, -12.1, 2.94, 4.4);
+  solid(-11.38, -10.14, 1.72, 3.18);
   for (const team of [0, 1])
     for (const pair of [0, 1]) {
       const anchor = tableFootball.pose(team * 2, 2, pair);

@@ -96,6 +96,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `server/lobby/lobby-hub.js` |
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
 | Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |
+| Ping pong | `docs/ping-pong.md` | `blender/pingpong*.blend`, `public/lobby3d/pingpong*.js`, `public/pingpong-fisica.js`, `anteprima/_prova-fionda.html` |
 | Air hockey | `docs/air-hockey.md` | `blender/airhockey_build.py`, `public/airhockey-fisica.js`, `public/lobby3d/airhockey.js`, `server/club/airhockey-hub.js` |
 | Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
 | Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |

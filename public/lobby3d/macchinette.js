@@ -9,6 +9,7 @@ import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
 import { createRoulette } from './roulette.js?v=28a71c04a1';
 import { createAirHockey } from './airhockey.js?v=7e809b7477';
+import { createPingPong } from './pingpong.js?v=07acabd88e';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -252,12 +253,14 @@ export function buildMachines(kit) {
   function slotCam(m) {
     if (isRoulette(m)) return roulette?.view(Number(m.slice(9))) || null;
     if (isAirhockey(m)) return airhockey?.view(Number(m.slice(10))) || null;
+    if (isPingpong(m)) return pingpong?.view() || null;
     if (!isModern(m)) return null;
     return { x: MODERN.x, z: modernZ(m.slice(5)) };
   }
   // si animano da vicino (se ci sono le classiche, le aggiorna il loro update: stanno nello stesso elenco)
   function modernUpdate(dt, near) {
     airhockey?.update(dt, kit.pos);
+    pingpong?.update(dt);
     if (
       roulette &&
       ((kit.vendMode && isRoulette(kit.atMachine)) || Math.hypot(kit.pos.x - RT.x, kit.pos.z - RT.z) < 14)
@@ -357,9 +360,10 @@ export function buildMachines(kit) {
     scene.add(gltf.scene);
   });
   window.addEventListener('binottoland-roulette', e => roulette?.state(e.detail));
-  // Air hockey (docs/air-hockey.md, airhockey.js, models/airhockey.glb): al centro della sala giochi, dove stava il
-  // calcio balilla, lungo x. Due posti alle teste: «airhockey-0» rosso (x -), «airhockey-1» blu (x +).
-  const AH = { x: -13, z: 0 };
+  // Air hockey (docs/air-hockey.md, airhockey.js, models/airhockey.glb): nella sala giochi tra la roulette e il calcio
+  // balilla (posto scelto dal proprietario in blender/sala-giochi.blend: il centro resta al ping pong), lungo x. Due
+  // posti alle teste: «airhockey-0» rosso (x -), «airhockey-1» blu (x +).
+  const AH = { x: -13.14, z: 3.46 };
   const isAirhockey = m => typeof m === 'string' && m.startsWith('airhockey');
   let airhockey = null;
   solid(AH.x - 1.08, AH.x + 1.08, AH.z - 0.63, AH.z + 0.63);
@@ -397,6 +401,40 @@ export function buildMachines(kit) {
     scene.add(airhockey.root);
   });
   window.addEventListener('binottoland-airhockey', e => airhockey?.state(e.detail));
+  // Ping pong (docs/ping-pong.md, pingpong.js, models/pingpong.glb): al centro della sala giochi, lungo x, nel posto
+  // lasciato libero dal proprietario in blender/sala-giochi.blend; da soli contro il computer, tutto nel telefono (niente
+  // server). Un posto, «pingpong-0», dietro la testa del tavolo verso x +.
+  const PP = { x: -12.95, z: 0.01 }; // 7 dicembre: messo dal proprietario in Blender (arrotondato al centimetro)
+  const isPingpong = m => m === 'pingpong-0';
+  let pingpong = null;
+  solid(PP.x - 1.37, PP.x + 1.37, PP.z - 0.92, PP.z + 0.92);
+  spots.push({
+    x: PP.x + 1.97,
+    z: PP.z,
+    hx: 0.3,
+    hz: 0.5,
+    pad: 0.55,
+    label: 'Ping pong',
+    where: 'Sala giochi',
+    vend: true,
+    machine: 'pingpong-0',
+    act: () => {}
+  });
+  new GLTFLoader().load(new URL('models/pingpong.glb', import.meta.url).href, gltf => {
+    pingpong = createPingPong(gltf, {
+      notice,
+      audio: () =>
+        soundAllowed() && kit.audioContext?.state === 'running' && kit.vendMode && isPingpong(kit.atMachine)
+          ? kit.audioContext
+          : null,
+      el,
+      dock,
+      touch,
+      camera
+    });
+    pingpong.root.position.set(PP.x, 0, PP.z);
+    scene.add(pingpong.root);
+  });
   SLOTS.cam = slotCam;
   SLOTS.modernUpdate = modernUpdate;
   new GLTFLoader().load(new URL('models/slot-moderne.glb', import.meta.url).href, gltf => {
@@ -496,17 +534,19 @@ export function buildMachines(kit) {
   const machineOf = m =>
     isAirhockey(m)
       ? airhockey?.seat(Number(m.slice(10)) || 0) || null
-      : isRoulette(m)
-        ? roulette?.seat(Number(m.slice(9)) || 0) || null
-        : isSlot(m)
-          ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
-          : m === 'pop'
-            ? kit.pop
-            : m === 'dog'
-              ? kit.dog
-              : m === 'coin'
-                ? kit.coinBox
-                : kit.vend;
+      : isPingpong(m)
+        ? pingpong?.seat() || null
+        : isRoulette(m)
+          ? roulette?.seat(Number(m.slice(9)) || 0) || null
+          : isSlot(m)
+            ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
+            : m === 'pop'
+              ? kit.pop
+              : m === 'dog'
+                ? kit.dog
+                : m === 'coin'
+                  ? kit.coinBox
+                  : kit.vend;
   const vendExit = document.createElement('button'),
     eatButton = document.createElement('button'),
     drinkButton = document.createElement('button');
@@ -643,7 +683,7 @@ export function buildMachines(kit) {
     if (!machine || machineBusy(m) || (m !== 'pop' && m !== 'coin' && !isSlot(m) && kit.held)) return;
     if (document.pointerLockElement) document.exitPointerLock?.();
     kit.atMachine = m;
-    if (isRoulette(m) || isAirhockey(m)) machine.enter();
+    if (isRoulette(m) || isAirhockey(m) || isPingpong(m)) machine.enter();
     kit.useK = '';
     myPlay = null;
     // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
@@ -662,6 +702,7 @@ export function buildMachines(kit) {
     if (!kit.vendMode) return;
     if (isRoulette(kit.atMachine)) roulette?.leave();
     if (isAirhockey(kit.atMachine)) airhockey?.leave();
+    if (isPingpong(kit.atMachine)) pingpong?.leave();
     // andando via mentre prepara (o col prodotto pronto) l'ordine resta: la macchinetta finisce e lo tiene lì
     const machine = machineOf(kit.atMachine);
     // (i gettoni no: sono già nel saldo, la macchinetta finisce di farli cadere e poi svuota la vaschetta)
@@ -693,6 +734,9 @@ export function buildMachines(kit) {
       if (!kit.vendMode || !machine || e.target.tagName !== 'CANVAS') return;
       e.stopPropagation();
       e.preventDefault();
+      // ping pong: il tocco è la battuta o il colpo, dove punta sul tavolo (pingpong.js)
+      if (isPingpong(kit.atMachine))
+        return pingpong?.tap(e.clientX, e.clientY, e.target.getBoundingClientRect());
       const b = host.getBoundingClientRect();
       vendNDC.set((2 * (e.clientX - b.left)) / b.width - 1, 1 - (2 * (e.clientY - b.top)) / b.height);
       vendRay.setFromCamera(vendNDC, camera);

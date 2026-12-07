@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Allenamento ping pong</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): allenamento di ping pong in prima persona
+     (docs/ping-pong.md, «Come si gioca»), in una sala giochi semplice. Tavolo e racchetta veri (lobby3d/models/pingpong.glb),
+     fisica di public/pingpong-fisica.js, previsioni e gesto di _prova-pingpong-colpo.js, personaggi con la racchetta in
+     mano di _prova-pingpong-pose.js, mosse fatte in Blender (lobby3d/models/pingpong-mosse.json) di
+     lobby3d/pingpong-mosse.js. Clic: prendi la racchetta (il mouse resta bloccato). Mouse: guarda; quando arriva la
+     pallina il personaggio si prepara da solo; sinistro: colpo (la mossa la scelgono polso, gesto e pallina; il tempo
+     dal clic, la direzione dal centro della vista); attacco o difesa lo sceglie il personaggio a ogni pallina, il
+     destro lo cambia; Spazio: lancia la pallina per la battuta; il personaggio
+     si muove da solo verso la pallina; Esc: posa la racchetta (modo: allenamento, partita, lanciapalle). -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<style>
+:root { --fondo: #0d0e14; --pannello: #181b23e0; --testo: #e6e6ea; --tenue: #9aa0ad; --accento: #f08a1c; }
+body { margin: 0; background: var(--fondo); color: var(--testo); font: 13px system-ui, sans-serif; overflow: hidden; }
+canvas { display: block; }
+#pannello { position: fixed; top: 0; right: 0; bottom: 0; width: 300px; overflow-y: auto; background: var(--pannello);
+  padding: 10px 12px 40px; box-sizing: border-box; }
+#pannello.nascosto { display: none; }
+#pannello h3 { margin: 14px 0 4px; font-size: 13px; color: var(--accento); }
+.riga { display: grid; grid-template-columns: 1fr 52px; gap: 2px 6px; align-items: center; margin: 3px 0; }
+.riga label { color: var(--tenue); }
+.riga input { grid-column: 1 / 3; width: 100%; }
+.riga output { text-align: right; font-variant-numeric: tabular-nums; }
+button { background: #2a2f3b; color: var(--testo); border: 1px solid #3a4150; border-radius: 6px; padding: 5px 8px;
+  margin: 2px 2px 2px 0; cursor: pointer; font: inherit; }
+button.on { border-color: var(--accento); color: var(--accento); }
+#punti { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); background: var(--pannello); padding: 6px 16px;
+  border-radius: 10px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#msg { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); font-size: 18px; font-weight: 600;
+  text-shadow: 0 2px 6px #000; transition: opacity .3s; }
+/* il mirino al centro della vista: il colpo va dove punta (sul tavolo il cerchio arancione) */
+#mirino { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 1px #000a; pointer-events: none; display: none; }
+#aiuto { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--pannello);
+  padding: 7px 14px; border-radius: 10px; color: var(--tenue); text-align: center; line-height: 1.5; }
+#info { position: fixed; left: 10px; top: 10px; background: var(--pannello); padding: 6px 10px; border-radius: 8px;
+  font-variant-numeric: tabular-nums; line-height: 1.5; color: var(--tenue); }
+#eventi { position: fixed; left: 10px; bottom: 10px; background: var(--pannello); padding: 6px 10px; border-radius: 8px;
+  max-height: 30vh; overflow: hidden; color: var(--tenue); line-height: 1.45; max-width: 420px; }
+.barra { display: inline-block; width: 90px; height: 8px; background: #333847; border-radius: 4px; vertical-align: middle; overflow: hidden; }
+.barra i { display: block; height: 100%; background: var(--accento); }
+</style>
+</head><body>
+<div id="punti">Tu 0 · 0 Computer</div>
+<div id="msg"></div>
+<div id="mirino"></div>
+<div id="info"></div>
+<div id="eventi"></div>
+<div id="aiuto"></div>
+<div id="pannello"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+const F = await import('./pingpong-fisica.js?x=' + Date.now());
+const { TAVOLO, PALLINA, PARAMETRI, avanza, lancio, nuovaPallina, vec } = F;
+const { creaColpo } = await import('./_prova-pingpong-colpo.js?x=' + Date.now());
+const K = creaColpo(F);
+const H = TAVOLO.H, L2 = TAVOLO.L2, W2 = TAVOLO.W2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const liscia = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => vec.add(vec.mul(a, 1 - t), vec.mul(b, t));
+const SU = [0, 1, 0];
+
+// ---------------- valori del gioco (fissi: niente slider, scelta del proprietario)
+const GIOCO = {
+  mouse: 1.0,          // sensibilità del mouse (lo sguardo)
+  aiutoColpo: 1,       // quanto la racchetta va da sola sulla pallina in arrivo (0 = resta al punto del colpo)
+  aiuto: 1,            // aiuto inclinazione: quanto la faccia si mette da sola per mandare la pallina sul tavolo
+  chiusa: 25,          // polso chiuso: gradi della faccia in giù rispetto all'orizzonte (top)
+  aperta: 30,          // polso aperto: gradi della faccia in su rispetto all'orizzonte (taglio)
+  alzo: 0,             // inclinazione in più, uguale per chiusa e aperta (radianti, in su se positiva)
+  vMin: 3, vMax: 10,   // velocità della racchetta col mouse fermo e col gesto pieno (m/s)
+  gestoPieno: 4,       // giro della vista (rad/s negli ultimi 0,1 s) che dà la forza piena
+  lento: 1.0,          // rallentatore
+  passo: 2.2, corsa: 4.0, // velocità a piedi e di corsa (m/s)
+  // due modi col computer (scelta del proprietario): allenamento, il computer difende e rimette la pallina alta in
+  // mezzo; partita (da solo contro il computer), il computer è forte: sbaglia poco e sceglie il colpo giusto
+  modo: 'allenamento',
+  bot: 0.85,
+  avversario: 'computer',
+  lancio: { v0: 8, top: 25, lato: 0, x: 0.85, z: 0.25, ogni: 2.2 }
+};
+const P = structuredClone(PARAMETRI);
+const CHIAVE = 'binottoland-pingpong-allenamento';
+// nel browser resta solo la scelta computer o lanciapalle; i valori salvati dagli slider di prima non contano più
+try {
+  const s = JSON.parse(localStorage.getItem(CHIAVE) || 'null');
+  if (s?.GIOCO?.avversario === 'lanciapalle') GIOCO.avversario = 'lanciapalle';
+  if (s?.GIOCO?.modo === 'partita') GIOCO.modo = 'partita';
+} catch {}
+const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify({ GIOCO: { avversario: GIOCO.avversario, modo: GIOCO.modo } })); } catch {} };
+
+// ---------------- scena: una sala giochi semplice attorno al tavolo
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b0b12');
+scene.fog = new THREE.Fog('#0b0b12', 10, 20);
+// vista larga 75° in verticale: con lo sguardo di partenza (17° in giù) la racchetta al punto del colpo si vede in basso
+const camera = new THREE.PerspectiveCamera(75, 1, 0.03, 40);
+// luce: una plafoniera larga sopra il tavolo (luce pari su tutto il piano) e una luce d'ambiente; l'ombra con lo
+// spostamento giusto, così il piano non fa righe e puntini su sé stesso
+scene.add(new THREE.HemisphereLight('#d6dcff', '#241c2e', 1.7));
+const lampada = new THREE.DirectionalLight('#fff4e2', 2.4);
+lampada.position.set(0.6, 4, 0.4);
+lampada.target.position.set(0, H, 0);
+lampada.castShadow = true;
+lampada.shadow.mapSize.set(2048, 2048);
+Object.assign(lampada.shadow.camera, { left: -2.4, right: 2.4, top: 1.8, bottom: -1.8, near: 1, far: 6 });
+lampada.shadow.bias = -0.0005;
+lampada.shadow.normalBias = 0.02;
+lampada.shadow.radius = 3;
+scene.add(lampada, lampada.target);
+for (const x of [-1, 1]) {
+  const fill = new THREE.PointLight('#fff1dc', 6, 6, 1.6);
+  fill.position.set(x * 1.1, 2.6, 0);
+  scene.add(fill);
+}
+const SALA = { x: 5.5, z: 4 };
+const moquette = new THREE.Mesh(new THREE.PlaneGeometry(SALA.x * 2, SALA.z * 2), new THREE.MeshStandardMaterial({ color: '#2b2140', roughness: 0.95 }));
+moquette.rotation.x = -Math.PI / 2;
+moquette.receiveShadow = true;
+scene.add(moquette);
+const muro = new THREE.MeshStandardMaterial({ color: '#1c1b26', roughness: 0.85 });
+for (const [w, x, z, ry] of [[SALA.z * 2, -SALA.x, 0, Math.PI / 2], [SALA.z * 2, SALA.x, 0, -Math.PI / 2], [SALA.x * 2, 0, -SALA.z, 0], [SALA.x * 2, 0, SALA.z, Math.PI]]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.4), muro);
+  m.position.set(x, 1.7, z);
+  m.rotation.y = ry;
+  scene.add(m);
+}
+// strisce al neon sui muri, come in sala giochi
+for (const [c, x, z, ry, l] of [['#ff2d95', 0, -SALA.z + 0.02, 0, 9], ['#22d3ee', 0, SALA.z - 0.02, Math.PI, 9], ['#a855f7', -SALA.x + 0.02, 0, Math.PI / 2, 6], ['#f59e0b', SALA.x - 0.02, 0, -Math.PI / 2, 6]]) {
+  const n = new THREE.Mesh(new THREE.PlaneGeometry(l, 0.05), new THREE.MeshBasicMaterial({ color: c }));
+  n.position.set(x, 2.6, z);
+  n.rotation.y = ry;
+  scene.add(n);
+  const luce = new THREE.PointLight(c, 3, 5, 1.5);
+  luce.position.set(x * 0.92, 2.5, z * 0.92);
+  scene.add(luce);
+}
+
+const gltf = await new GLTFLoader().loadAsync('./lobby3d/models/pingpong.glb');
+const tavolo = gltf.scene.getObjectByName('pingpong');
+// solo gambe e rete fanno ombra; il piano la riceve (niente ombra di sé stesso)
+tavolo.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = /gambe|rete|reggirete/.test(o.name) || /gambe|rete|reggirete/.test(o.parent?.name || ''); } });
+scene.add(tavolo);
+const modello = gltf.scene.getObjectByName('racchetta');
+// le due racchette, in mano ai personaggi
+const mia = modello.clone(), sua = modello.clone();
+for (const r of [mia, sua]) r.traverse(o => { if (o.isMesh) o.castShadow = true; });
+
+// i personaggi di Binottoland (public/personaggio): io (il look di partenza della Lobby, senza testa: gli occhi sono la
+// telecamera) e il computer (felpa blu), tutti e due con la racchetta in mano (polso e presa: _prova-pingpong-pose.js).
+// Si muovono con le mosse fatte in Blender (lobby3d/models/pingpong-mosse.json, lobby3d/pingpong-mosse.js): come in
+// Blender, braccia e testa seguono il busto.
+const { makeCharacter } = await import('./personaggio/personaggio.js');
+const PO = await import('./_prova-pingpong-pose.js?x=' + Date.now());
+const pgIo = await PO.personaggio(makeCharacter, {}, mia);
+const pgBot = await PO.personaggio(makeCharacter, { shirt: '#1e40af', shorts: '#111827', accent: '#f59e0b' }, sua);
+for (const pg of [pgIo, pgBot]) {
+  pg.root.updateMatrixWorld(true);
+  for (const o of [pg.arms[0], pg.arms[1], pg.head]) pg.torso.attach(o);
+}
+// io in prima persona: si vedono solo il braccio con la racchetta e le gambe (testa, busto e braccio libero, girando
+// col colpo, finirebbero davanti agli occhi)
+pgIo.head.visible = false;
+pgIo.arms[0].visible = false;
+for (const o of pgIo.torso.children) if (![pgIo.arms[0], pgIo.arms[1], pgIo.head].includes(o)) o.visible = false;
+scene.add(pgIo.root, pgBot.root);
+const MOSSE_JSON = await (await fetch('./lobby3d/models/pingpong-mosse.json?x=' + Date.now())).json();
+const { creaMosse } = await import('./lobby3d/pingpong-mosse.js?x=' + Date.now());
+const MO = creaMosse(F, MOSSE_JSON);
+// i pezzi del personaggio coi nomi di Blender (il personaggio guarda verso il suo +Y: braccio_L è il destro vero)
+const PEZZI_PG = { busto: c => c.torso, testa: c => c.head, braccio_L: c => c.arms[1], braccio_R: c => c.arms[0],
+  avambraccio_L: c => c.elbows[1], avambraccio_R: c => c.elbows[0], polso_L: c => c.polso, coscia_L: c => c.legs[1],
+  coscia_R: c => c.legs[0], stinco_L: c => c.knees[1], stinco_R: c => c.knees[0] };
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _x = new THREE.Vector3(1, 0, 0);
+// mette al personaggio un fotogramma di una mossa: base = dove stanno i piedi da fermo, yb = verso del corpo, spost =
+// spostamento del corpo (in giù vuol dire piegarsi sulle gambe), delta = giro del polso (gradi); passo: gambe del passo
+// laterale mentre si cammina di lato (fotogramma, o null)
+function mettiQuadro(pg, fr, base, yb, spost = [0, 0, 0], delta = 0, passo = null) {
+  for (const [nome, ogg] of Object.entries(PEZZI_PG)) { const q = fr.q[nome]; ogg(pg).quaternion.set(q[1], q[2], q[3], q[0]); }
+  if (passo) {
+    const fp = MO.quadro(passo.nome, passo.f);
+    for (const n of ['coscia_L', 'coscia_R', 'stinco_L', 'stinco_R']) { const q = fp.q[n]; PEZZI_PG[n](pg).quaternion.set(q[1], q[2], q[3], q[0]); }
+  }
+  // abbassarsi: le gambe si piegano (cosce in avanti, ginocchia indietro) quanto scende il corpo
+  const giu = Math.max(0, -spost[1]);
+  if (giu > 0) {
+    const a = clamp(giu / 0.25, 0, 1) * 0.75;
+    for (const i of [0, 1]) {
+      pg.legs[i].quaternion.multiply(_q.setFromAxisAngle(_x, a));
+      pg.knees[i].quaternion.multiply(_q.setFromAxisAngle(_x, -2 * a));
+    }
+  }
+  const off = MO.inMondo([fr.corpo[0], fr.corpo[1], 0], yb);
+  pg.root.position.set(base[0] + off[0] + spost[0], -fr.corpo[2] + spost[1], base[2] + off[2] + spost[2]);
+  pg.root.rotation.set(0, yb + (fr.corpo[3] * Math.PI) / 180, 0);
+  pg.root.updateMatrixWorld(true);
+  // l'aiuto del polso: la racchetta gira attorno al polso, attorno all'asse destra del corpo
+  if (delta) {
+    const de = MO.assi(yb).de;
+    pg.polso.getWorldQuaternion(_q);
+    _q.premultiply(_q2.setFromAxisAngle(new THREE.Vector3(...de), (delta * Math.PI) / 180));
+    pg.polso.parent.getWorldQuaternion(_q2).invert();
+    pg.polso.quaternion.copy(_q2.multiply(_q));
+    pg.polso.updateMatrixWorld(true);
+  }
+}
+const robot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.18, 24), new THREE.MeshStandardMaterial({ color: '#c62828', roughness: 0.4 }));
+robot.rotation.z = Math.PI / 2;
+scene.add(robot);
+
+const palla = new THREE.Mesh(new THREE.SphereGeometry(PALLINA.r, 24, 16), new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.35 }));
+palla.castShadow = true;
+palla.visible = false;
+scene.add(palla);
+// dove si mira: un cerchio sul tavolo del computer (il centro della vista, tenuto dentro la sua metà)
+const cerchioMira = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.09, 40), new THREE.MeshBasicMaterial({ color: '#f08a1c', transparent: true, opacity: 0.85, depthWrite: false }));
+cerchioMira.rotation.x = -Math.PI / 2;
+cerchioMira.visible = false;
+cerchioMira.renderOrder = 2;
+scene.add(cerchioMira);
+
+function misura() {
+  const w = innerWidth - (pan.classList.contains('nascosto') ? 0 : 300);
+  renderer.setSize(Math.max(200, w), innerHeight);
+  camera.aspect = Math.max(200, w) / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', misura);
+
+// ---------------- il giocatore
+// il corpo sta in (x, z) e guarda la rete (-x); gli occhi a 1,45 m, sguardo di partenza 17° in giù. La racchetta non è
+// legata agli occhi: aspetta al punto del colpo davanti al corpo (o sulla pallina in arrivo, con l'aiuto); il clic fa
+// partire il colpo (_prova-pingpong-colpo.js)
+const OCCHI = 1.45;
+const io = { x: L2 + 0.75, z: 0, yaw: 0, pitch: -0.3, chiuso: true, fb: 1, fbVoluto: 1, piano: null, traccia: null,
+  storia: [], posaOra: null, polsoVis: -20, prep: 'pronto', prepK: 0, ritorno: null, ultimoQuadro: null, ultimoSpost: [0, 0, 0], vz: 0, passi: 0 };
+let orologio = 0;           // tempo del gioco (secondi; col rallentatore va più piano)
+let daPrevedere = false;    // dopo un rimbalzo o un colpo si rifanno le previsioni (una volta, non a ogni fotogramma)
+let tengo = false;
+const tela = renderer.domElement;
+// il mouse si aggancia alla finestra: movimento «grezzo» se il browser lo permette, altrimenti quello normale
+function prendiRacchetta() {
+  if (tengo) return;
+  const r = tela.requestPointerLock({ unadjustedMovement: true });
+  if (r && r.catch) r.catch(() => tela.requestPointerLock());
+}
+document.addEventListener('pointerlockchange', () => {
+  tengo = document.pointerLockElement === tela;
+  pan.classList.toggle('nascosto', tengo);
+  misura();
+  aiuto();
+});
+tela.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('pointerlockerror', () =>
+  messaggio('Questa finestra non lascia bloccare il mouse: apri la pagina in Chrome', 5));
+// il mouse gira lo sguardo, come nei giochi in prima persona (la vista segue solo il mouse)
+document.addEventListener('mousemove', e => {
+  if (!tengo) return;
+  const k = 0.0021 * GIOCO.mouse;
+  io.yaw = clamp(io.yaw - e.movementX * k, -1.3, 1.3);
+  io.pitch = clamp(io.pitch - e.movementY * k, -1.25, 0.45);
+});
+document.addEventListener('mousedown', e => {
+  if (!tengo) return;
+  // destro: attacco (polso chiuso, top) o difesa (polso aperto, taglio). Il personaggio lo sceglie da solo a ogni
+  // pallina che arriva; il destro lo cambia per quella pallina, e la racchetta si vede girare
+  if (e.button === 2) io.chiuso = !io.chiuso;
+  if (e.button === 0) colpisci();
+});
+// tastiera: solo Spazio per la battuta (il personaggio si muove da solo)
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === ' ') { e.preventDefault(); battuta(); }
+});
+
+// forza del gesto adesso (0-1): quanto è girata la vista negli ultimi 0,1 s
+const forzaOra = () => {
+  const t = performance.now() / 1000;
+  return K.forzaGesto([...io.storia, { t, yaw: io.yaw, pitch: io.pitch }], t, GIOCO.gestoPieno);
+};
+// dove stanno i miei piedi da fermo (5 cm dietro gli occhi) e dove guarda il corpo (la rete)
+const baseIo = () => [io.x + K.C.SPALLA.dietro, 0, io.z];
+const YB_IO = Math.PI / 2;
+// la mossa che serve per la pallina che arriva: battuta, dritto o rovescio (dove passa rispetto al corpo), top o
+// taglio (il polso), forza del gesto, quanto è alta, quanto sono lontano dal tavolo
+function mossaPer(q, forza) {
+  const battuta = !!(pallina && !gara.fine && gara.ultimo === null && gara.battente === 'io');
+  return MO.scegliMossa({ battuta, dritto: io.fbVoluto === 1, chiuso: io.chiuso, forza,
+    alta: q ? q.p[1] - H : 0, lontano: q ? q.p[0] - L2 : 0 });
+}
+// il clic: parte la mossa, col tempo, la forza e il polso di questo momento. Per aiutare: un clic quando non c'è una
+// pallina da colpire, o troppo presto (più di 0,4 s prima), non fa niente: si può cliccare di nuovo.
+function colpisci(forza = forzaOra()) {
+  if (io.piano) return;
+  const battuta = !!(pallina && !gara.fine && gara.ultimo === null && gara.battente === 'io');
+  const base = baseIo();
+  const vicino = io.traccia ? K.scegli(io.traccia, io, orologio) : null;
+  let nome = mossaPer(vicino, forza);
+  let q = io.traccia ? MO.puntoColpo(io.traccia, nome, base, YB_IO, orologio) : null;
+  // se la mossa scelta non arriva alla pallina, una delle altre che ci arrivano (per aiutare)
+  if (!q && io.traccia && !battuta) {
+    const lato = io.fbVoluto === 1 ? 'dritto' : 'rovescio';
+    for (const altro of [lato + ' top', 'spinta di ' + lato, 'bloccata di ' + lato, lato === 'dritto' ? 'schiacciata' : 'rovescio top']) {
+      q = MO.puntoColpo(io.traccia, altro, base, YB_IO, orologio);
+      if (q) { nome = altro; break; }
+    }
+  }
+  if (!q || q.t - orologio - MO.tAvanti(nome, battuta) > MO.C.PRIMA + 0.05) return null;
+  // la mira: dove il centro della vista incontra la metà del computer (scelta del proprietario: «miri a quel punto e va
+  // lì»); anche in battuta (conta il secondo rimbalzo, nella metà del computer)
+  const mira = miraVista();
+  const prova = (n, qq) => MO.piano({ nome: n, base, yb: YB_IO, adesso: orologio, q: qq, verso: 1, P, battuta, mira, metaX: 0.95 + 0.2 * forza });
+  io.piano = prova(nome, q);
+  // per aiutare: se con questa mossa la pallina non andrebbe sul tavolo, la prima mossa adatta che ce la manda (prima
+  // quelle con l'effetto del polso)
+  if (!battuta && io.piano.contatto && !io.piano.aiutato?.buona) {
+    const lato = io.fbVoluto === 1 ? 'dritto' : 'rovescio';
+    const top = [lato + ' top', ...(lato === 'dritto' ? ['schiacciata'] : []), 'bloccata di ' + lato];
+    const taglio = ['spinta di ' + lato, ...(lato === 'dritto' ? ['difesa alta'] : [])];
+    for (const altro of io.chiuso ? [...top, ...taglio] : [...taglio, ...top]) {
+      if (altro === nome) continue;
+      const qa = MO.puntoColpo(io.traccia, altro, base, YB_IO, orologio);
+      if (!qa || Math.abs(qa.t - q.t) > 0.08) continue;
+      const pa = prova(altro, qa);
+      if (pa.aiutato?.buona) { io.piano = pa; break; }
+    }
+  }
+  io.piano.forza = forza;
+  io.piano.tr = io.traccia;   // la pallina di questo colpo (per lasciare il finale quando ne arriva un'altra)
+  io.piano.da = io.ultimoQuadro;
+  io.piano.daSpost = io.ultimoSpost;
+  return io.piano;
+}
+
+// il personaggio si muove da solo (scelta del proprietario, al posto di WASD): quando la pallina arriva va dove la
+// paletta della mossa la incontrerà (dove scende a circa 1 m; di rovescio se passa più di 25 cm alla mia sinistra);
+// senza pallina torna al suo posto, dietro il tavolo. Fermo durante il colpo e la battuta.
+const POSTO_IO = [L2 + 0.75, 0];
+// il polso lo sceglie il personaggio da solo (scelta del proprietario, al posto del tasto destro), guardando la pallina
+// che arriva, come il computer in partita: contro il taglio (più di 10 giri/s) che resta bassa (sotto 20 cm sopra il
+// tavolo) polso aperto (spinta, o difesa alta se si è lontani); sennò polso chiuso (top, schiacciata se è alta,
+// bloccata col gesto quasi fermo)
+function polsoPer(q) {
+  const dir = vec.norm([q.v[0], 0, q.v[2]]);
+  const effetto = vec.dot(q.w, vec.norm(vec.cross(SU, dir))) / (2 * Math.PI);
+  return !(effetto < -10 && q.p[1] - H < 0.2);
+}
+function muovi(dt) {
+  let mx = POSTO_IO[0], mz = POSTO_IO[1], v = 2.5;
+  const tr = io.traccia;
+  if (io.piano || (tr && tr.battuta) || (pallina && !gara.fine && gara.ultimo === null && gara.battente === 'io')) {
+    mx = io.x;
+    mz = io.z;
+  } else if (tr) {
+    const alto = tr.punti.find(q => q.v[1] < 0 && q.p[1] < 1.0) || tr.punti.at(-1);
+    if (alto) {
+      // dritto o rovescio: si decide una volta per pallina, da dove passa rispetto a dove sono
+      if (io.tracciaLato !== tr) {
+        io.tracciaLato = tr;
+        io.latoScelto = alto.p[2] - io.z > 0.25 ? 0 : 1;
+        io.chiuso = polsoPer(alto);
+      }
+      io.fbVoluto = io.latoScelto;
+      // (per mettersi conta il colpo normale: la bloccata col mouse fermo cambierebbe posto all'ultimo)
+      const cc = MO.contattoDi(mossaPer(alto, 0.5), [0, 0, 0], YB_IO);
+      mx = Math.max(L2 + CORPO, alto.p[0] - cc[0] - K.C.SPALLA.dietro);
+      mz = alto.p[2] - cc[2];
+      v = 5;
+    }
+  }
+  const dx = clamp(mx - io.x, -v * dt, v * dt), dz = clamp(mz - io.z, -v * dt, v * dt);
+  io.x += dx;
+  io.z += dz;
+  io.vz = dt > 0 ? dz / dt : 0;   // per le gambe del passo laterale
+  io.passi += Math.abs(dz);
+  io.x = clamp(io.x, -SALA.x + 0.3, SALA.x - 0.3);
+  io.z = clamp(io.z, -SALA.z + 0.3, SALA.z - 0.3);
+  scivola();
+}// il corpo (tondo, raggio CORPO) contro il tavolo: si spinge fuori lungo la perpendicolare al bordo più vicino, così
+// lungo i lati e attorno agli angoli si scivola sempre (mai bloccati, mai salti)
+const CORPO = 0.17;   // mezza pancia: ci si avvicina al tavolo come una persona vera
+function scivola() {
+  const qx = clamp(io.x, -L2, L2), qz = clamp(io.z, -W2, W2);
+  const dx = io.x - qx, dz = io.z - qz, d = Math.hypot(dx, dz);
+  if (d >= CORPO) return;
+  if (d > 1e-6) {
+    io.x = qx + (dx / d) * CORPO;
+    io.z = qz + (dz / d) * CORPO;
+  } else {
+    // dentro il tavolo (un passo lunghissimo): fuori dal bordo più vicino
+    const fx = L2 - Math.abs(io.x), fz = W2 - Math.abs(io.z);
+    if (fx < fz) io.x = Math.sign(io.x || 1) * (L2 + CORPO);
+    else io.z = Math.sign(io.z || 1) * (W2 + CORPO);
+  }
+}
+
+// lo sguardo: avanti, destra e su della telecamera (yaw 0 = verso il campo di là, -x; yaw > 0 = a sinistra)
+function sguardo() {
+  const cp = Math.cos(io.pitch), sp = Math.sin(io.pitch), cy = Math.cos(io.yaw), sy = Math.sin(io.yaw);
+  const f = [-cp * cy, sp, cp * sy];
+  const r = vec.norm(vec.cross(f, SU));
+  return { e: [io.x - 0.05, OCCHI, io.z], f, r };   // gli occhi un poco davanti al corpo
+}
+// il punto mirato: dove il centro della vista tocca il piano del tavolo, tenuto dentro la metà del computer (da 45 cm
+// dalla rete a 15 cm dalla linea di fondo, 8 cm dentro i lati: più corta la pallina rimbalzerebbe due volte). Guardando
+// oltre il fondo o in alto si mira al fondo, guardando nella mia metà a 95 cm dalla rete, sempre sulla linea dello
+// sguardo; guardando di lato o indietro, in mezzo.
+const MIRA = { vicino: 0.45, fondo: L2 - 0.15, lato: W2 - 0.08 };
+function miraVista() {
+  const { e, f } = sguardo();
+  // quanto lontano: dove la vista tocca il piano del tavolo (oltre il fondo: il fondo)
+  let x = f[1] < -1e-3 ? e[0] + f[0] * ((H - e[1]) / f[1]) : -9;
+  x = x > -MIRA.vicino ? -0.95 : Math.max(x, -MIRA.fondo);
+  // di lato: sulla linea dello sguardo, a quella distanza
+  const z = f[0] < -0.15 ? e[2] + (f[2] / f[0]) * (x - e[0]) : 0;
+  return { x, z: clamp(z, -MIRA.lato, MIRA.lato) };
+}
+// quanto gira il polso fuori dal colpo per far vedere attacco (faccia chiusa) e difesa (faccia aperta), in gradi (+ =
+// più aperta): solo da vedere, il colpo usa il polso della mossa e dell'aiuto
+const POLSO_VISTO = { attacco: -20, difesa: 35 };
+// il mio personaggio all'istante T (fine di questo fotogramma): durante il colpo la mossa; prima del clic, quando la
+// pallina arriva, si prepara da solo (verso la carica della mossa che serve e verso la pallina); dopo il colpo torna al
+// pronto. Mentre cammino di lato le gambe fanno il passo laterale.
+function posaMia(dt) {
+  const T = orologio + dt;
+  const base = baseIo();
+  // dritto o rovescio, a scatto: dove passa la pallina rispetto al corpo (rovescio oltre 10 cm a sinistra, dritto
+  // oltre 5 cm a destra; in mezzo resta com'è); non durante il colpo
+  const vicino = io.traccia ? K.scegli(io.traccia, io, T) : null;
+  if (!io.piano && vicino) {
+    const destra = -(vicino.p[2] - io.z);
+    if (destra < -0.1) io.fbVoluto = 0;
+    else if (destra > 0.05) io.fbVoluto = 1;
+  }
+  io.fb = io.fbVoluto;
+  let fr, yb = YB_IO, spost = [0, 0, 0], delta = 0, racchetta;
+  if (io.piano) {
+    const pz = MO.posa(io.piano, T);
+    fr = pz.fr;
+    ({ yb, spost, delta } = io.piano);
+    // all'inizio del colpo si passa in un attimo dalla posa di prima (niente salti)
+    const k = clamp((T - io.piano.adesso) / 0.06, 0, 1);
+    if (io.piano.da && k < 1) fr = MO.mescola(io.piano.da, fr, k);
+    // anche lo spostamento del corpo arriva morbido (in 0,1 s, prima del contatto)
+    if (io.piano.daSpost) spost = mix(io.piano.daSpost, spost, clamp((T - io.piano.adesso) / 0.1, 0, 1));
+    racchetta = pz;
+    // il polso parte da com'era (attacco o difesa) e va in un attimo a quello del colpo
+    delta = io.polsoVis + (delta - io.polsoVis) * clamp((T - io.piano.adesso) / 0.06, 0, 1);
+  } else {
+    // attacco o difesa si vede: la faccia della racchetta si chiude o si apre girando il polso, in 0,1 s
+    io.polsoVis += ((io.chiuso ? POLSO_VISTO.attacco : POLSO_VISTO.difesa) - io.polsoVis) * (1 - Math.exp(-dt / 0.05));
+    delta = io.polsoVis;
+    let nome = 'pronto', k = 0, q = null;
+    if (io.traccia && vicino) {
+      nome = mossaPer(vicino, forzaOra());
+      q = MO.puntoColpo(io.traccia, nome, base, YB_IO, T);
+      // si prepara fra 0,55 e 0,25 s prima che la pallina arrivi
+      if (q) k = clamp((0.55 - (q.t - T)) / 0.3, 0, 1);
+    }
+    io.prepK = io.prep === nome ? io.prepK + (k - io.prepK) * (1 - Math.exp(-dt / 0.05)) : 0;
+    io.prep = nome;
+    const pr = MO.preparazione(nome, base, YB_IO, io.prepK, q);
+    fr = pr.fr;
+    spost = pr.spost;
+    // dopo un colpo: ritorno al pronto in 0,25 s
+    if (io.ritorno) {
+      const kr = (T - io.ritorno.t) / MO.C.RITORNO;
+      if (kr >= 1) io.ritorno = null;
+      else {
+        fr = MO.mescola(io.ritorno.fr, fr, kr * kr * (3 - 2 * kr));
+        spost = mix(io.ritorno.spost, spost, kr);
+      }
+    }
+    racchetta = null;
+  }
+  io.ultimoQuadro = fr;
+  io.ultimoSpost = spost;
+  if (io.piano) io.polsoVis = delta;
+  // camminando di lato: le gambe del passo laterale
+  const passo = Math.abs(io.vz) > 0.4 ? { nome: io.vz < 0 ? 'passo a destra' : 'passo a sinistra', f: ((io.passi % 0.4) / 0.4) * 14 } : null;
+  mettiQuadro(pgIo, fr, base, yb, spost, delta, passo);
+  io.posaOra = racchetta ? { p: racchetta.p, n: racchetta.n, u: racchetta.u } : null;
+}
+
+// ---------------- pallina, punti, battuta
+let pallina = null, scadenza = 0;
+// battente: chi batte (si cambia ogni due punti); inBattuta: la battuta è in volo (per la rete in battuta)
+const gara = { io: 0, bot: 0, ultimo: null, servizio: false, attesi: [], fine: false, battente: 'io', inBattuta: false, rete: false };
+const elencoEventi = [];
+function evento(t) {
+  elencoEventi.unshift(t);
+  elencoEventi.length = Math.min(elencoEventi.length, 10);
+  document.getElementById('eventi').innerHTML = elencoEventi.join('<br>');
+}
+let msgTimer = 0;
+function messaggio(t, secondi = 1.8) {
+  const m = document.getElementById('msg');
+  m.textContent = t;
+  m.style.opacity = 1;
+  msgTimer = secondi;
+}
+const scriviPunti = () => (document.getElementById('punti').textContent = `Tu ${gara.io} · ${gara.bot} Computer`);
+function punto(a, perche) {
+  if (gara.fine) return;
+  gara.fine = true;
+  gara[a] += 1;
+  scriviPunti();
+  messaggio((a === 'io' ? 'Punto tuo: ' : 'Punto al computer: ') + perche);
+  evento(`<b>${a === 'io' ? 'punto tuo' : 'punto al computer'}</b>: ${perche}`);
+  scadenza = 1.3;
+  // si batte due volte a testa
+  gara.battente = Math.floor((gara.io + gara.bot) / 2) % 2 === 0 ? 'io' : 'bot';
+}
+function nuovoScambio(cosa) {
+  Object.assign(gara, { ultimo: null, servizio: true, attesi: [], fine: false, inBattuta: false, rete: false }, cosa);
+  scadenza = 0;
+  palla.visible = true;
+  daPrevedere = true;
+}
+// la battuta (mia o del computer): la pallina parte a 0,95 m dove la battuta a pendolo porta la paletta al contatto,
+// sempre dietro la linea di fondo, e sale di 18 cm; si colpisce mentre scende fra 1,05 e 0,92 m
+function lancioBattuta(base, yb, verso) {
+  const c = MO.contattoDi('battuta a pendolo', base, yb);
+  const x = verso > 0 ? Math.max(L2 + 0.04, c[0]) : Math.min(-L2 - 0.04, c[0]);
+  pallina = nuovaPallina([x, 0.95, c[2]], [0, Math.sqrt(2 * 9.81 * 0.18), 0], [0, 0, 0]);
+  nuovoScambio();
+}
+function battuta() {
+  if (!tengo || (pallina && !gara.fine) || GIOCO.avversario === 'lanciapalle') return;
+  if (gara.battente !== 'io') return messaggio('Batte il computer', 1.2);
+  // da più di mezzo metro dietro la linea di fondo la battuta non arriva (provato con la fisica)
+  if (MO.contattoDi('battuta a pendolo', baseIo(), YB_IO)[0] > L2 + 0.65) return messaggio('Avvicinati al tavolo per battere', 1.5);
+  lancioBattuta(baseIo(), YB_IO, 1);
+}
+// regole dello scambio: dopo un colpo la pallina deve toccare il tavolo dall'altra parte (alla battuta prima la
+// propria metà, poi l'altra); poi tocca all'altro
+// lato del tavolo: 1 = la mia metà (x > 0), 0 = quella del computer
+const altro = chi => (chi === 'io' ? 'bot' : 'io');
+const metaDi = chi => (chi === 'io' ? 1 : 0);
+function regole(e) {
+  if (gara.fine) return;
+  if (e.tipo === 'racchetta' || e.tipo === 'colpo-bot') {
+    const chi = e.tipo === 'racchetta' && e.chi === 'io' ? 'io' : 'bot';
+    if (gara.ultimo === chi) return punto(altro(chi), 'toccata due volte');
+    // presa prima che rimbalzasse nella propria metà (al volo): se stava per toccare la mia metà (o era sopra il
+    // tavolo) il punto va a chi l'aveva tirata; se stava uscendo, a chi l'ha presa
+    if (gara.ultimo !== null && gara.attesi.length) {
+      const sopra = Math.abs(pallina.p[0]) <= L2 && Math.abs(pallina.p[2]) <= W2;
+      const traccia = chi === 'io' ? io.traccia : bot.traccia;
+      if (!sopra && traccia && !traccia.tocca) return punto(chi, 'era fuori');
+      return punto(gara.ultimo, 'presa al volo');
+    }
+    gara.inBattuta = gara.servizio;
+    gara.attesi = gara.servizio ? [metaDi(chi), metaDi(altro(chi))] : [metaDi(altro(chi))];
+    gara.ultimo = chi;
+    gara.servizio = false;
+    return;
+  }
+  if (e.tipo === 'rete') {
+    if (gara.inBattuta) gara.rete = true;
+    return;
+  }
+  if (e.tipo === 'tavolo') {
+    if (gara.ultimo === null) return punto(altro(gara.battente), 'battuta non colpita');
+    // secondo rimbalzo nella metà di chi doveva rispondere: non l'ha presa
+    if (!gara.attesi.length) return punto(gara.ultimo, gara.ultimo === 'io' ? 'il computer non l\'ha presa' : 'non l\'hai presa');
+    if (e.lato !== gara.attesi[0])
+      return punto(altro(gara.ultimo), gara.attesi.length === 2 ? 'battuta sbagliata' : 'rimbalzo nella propria metà');
+    gara.attesi.shift();
+    // la battuta ha toccato la rete ed è buona: si ripete
+    if (gara.inBattuta && !gara.attesi.length) {
+      gara.inBattuta = false;
+      if (gara.rete) {
+        gara.fine = true;
+        scadenza = 1.3;
+        messaggio('Rete in battuta: si ripete');
+        evento('rete in battuta: si ripete');
+      }
+    }
+    return;
+  }
+  if (e.tipo === 'pavimento') {
+    if (gara.ultimo === null) return punto(altro(gara.battente), 'battuta non colpita');
+    if (gara.attesi.length) return punto(altro(gara.ultimo), 'fuori');
+    return punto(gara.ultimo, gara.ultimo === 'io' ? 'il computer non l\'ha presa' : 'non l\'hai presa');
+  }
+}
+
+// ---------------- previsioni: dove posso colpire la pallina io (la mia metà, x > 0) e dove il computer (x < 0). Si
+// rifanno solo dopo un rimbalzo o un colpo, non a ogni fotogramma.
+function rinnovaTraccia() {
+  io.traccia = null;
+  bot.traccia = null;
+  if (!pallina || gara.fine) return;
+  const inBattuta = gara.ultimo === null && gara.servizio;
+  if (inBattuta && gara.battente === 'io') io.traccia = K.traccia(pallina, P, { battuta: true, adesso: orologio });
+  else if (!inBattuta && gara.ultimo !== 'io' && pallina.v[0] > 0)
+    // la battuta del computer rimbalza prima dalla sua parte
+    io.traccia = K.traccia(pallina, P, { lato: 1, giaRimbalzata: gara.attesi.length === 0, saltaAltro: gara.attesi[0] === 0, adesso: orologio });
+  if (GIOCO.avversario !== 'computer') return;
+  if (inBattuta && gara.battente === 'bot') bot.traccia = K.traccia(pallina, P, { battuta: true, adesso: orologio });
+  else if (!inBattuta && gara.ultimo !== 'bot' && pallina.v[0] < 0)
+    bot.traccia = K.traccia(pallina, P, { lato: 0, giaRimbalzata: gara.attesi.length === 0, saltaAltro: gara.attesi[0] === 1, adesso: orologio });
+  bot.nome = null;   // la sua mossa si sceglie di nuovo sulla strada nuova
+}
+
+// ---------------- il computer (o il lanciapalle) dall'altra parte
+// Il computer è il personaggio di Binottoland con le stesse mosse fatte in Blender, la racchetta in mano. Dopo il mio
+// colpo reagisce (0,15-0,25 s), sceglie la mossa guardando la pallina (non a caso), va dove la sua paletta incontrerà la
+// pallina, si prepara e «clicca» quando manca il tempo del colpo, come me; l'aiuto gira il corpo e il polso perché la
+// pallina cada dove deve. In partita sbaglia ogni tanto (clic, effetto letto male, gradi sulla faccia); in
+// allenamento mai, e rimette la pallina alta in mezzo.
+const XB = -L2 - 0.75, YB_BOT = -Math.PI / 2;
+// il polso del computer, come il mio: fino a 25° (scelta del proprietario)
+const POLSO_BOT = MO.C.POLSO;
+const bot = { x: XB, z: 0, piano: null, traccia: null, nome: null, reagisce: 0, errTempo: 0, stima: 1, errFaccia: 0,
+  attesa: 0, prep: 'pronto', prepK: 0, ritorno: null, ultimoQuadro: null, ultimoSpost: [0, 0, 0], vz: 0, passi: 0 };
+// dove stanno i suoi piedi (5 cm dietro gli occhi, cioè verso -x)
+const baseBot = () => [bot.x - K.C.SPALLA.dietro, 0, bot.z];
+function nuovaPerBot(battuta = false) {
+  // in allenamento non sbaglia mai (rimette sempre la pallina); in partita è forte ma sbaglia ogni tanto
+  const b = GIOCO.modo === 'allenamento' ? 1 : GIOCO.bot, manca = 1 - b, caso = () => Math.random() * 2 - 1;
+  bot.reagisce = battuta ? orologio : orologio + 0.25 - 0.1 * b;
+  bot.errTempo = manca * 0.12 * caso();                    // clic presto (-) o tardi (+), secondi
+  bot.stima = 1 - manca * (0.07 + 0.2 * Math.random());     // quanto dell'effetto in arrivo legge giusto
+  bot.errFaccia = manca * 2 * caso();                       // gradi sbagliati sulla faccia
+}
+// la sua mossa, fra quelle che ci sono, guardando la pallina q che arriva. Allenamento: battuta a pendolo e poi
+// sempre difesa alta, in mezzo alla mia metà. Partita: contro il taglio spinta se è bassa, top se sta alta; contro il
+// top bloccata se è veloce, schiacciata se sta alta, top se no. Di rovescio se la pallina passa alla sua sinistra.
+function sceltaBot(q, battuta) {
+  if (battuta) return { nome: 'battuta a pendolo' };
+  if (GIOCO.modo === 'allenamento') return { nome: 'difesa alta', mira: { x: 0.7, z: 0 }, alta: 0.25 };
+  // la sua destra è +z: di rovescio se la pallina passa più di 20 cm a sinistra di dove sta
+  const lato = q.p[2] - bot.z < -0.2 ? 'rovescio' : 'dritto';
+  const dir = vec.norm([q.v[0], 0, q.v[2]]);
+  const effetto = vec.dot(q.w, vec.norm(vec.cross(SU, dir))) / (2 * Math.PI), alta = q.p[1] - H, veloce = vec.len(q.v);
+  // la prima è quella che sceglie guardando la pallina; le altre le prova al momento del colpo se la prima non manda la
+  // pallina sul tavolo (un giocatore forte usa la mossa che funziona)
+  let nomi;
+  if (effetto < -10) nomi = alta < 0.2 ? ['spinta di ' + lato, lato + ' top'] : [lato + ' top', 'spinta di ' + lato];
+  else if (veloce > 9) nomi = ['bloccata di ' + lato, lato + ' top'];
+  else if (alta > 0.35 && lato === 'dritto') nomi = ['schiacciata', 'dritto top', 'bloccata di dritto'];
+  else nomi = [lato + ' top', 'bloccata di ' + lato, 'spinta di ' + lato];
+  if (lato === 'dritto') nomi.push('difesa alta');
+  return { nome: nomi[0], altre: nomi.slice(1) };
+}
+// la sua battuta: lancia la pallina dove la battuta a pendolo porta la paletta
+function servizioBot() {
+  lancioBattuta(baseBot(), YB_BOT, -1);
+  nuovaPerBot(true);
+}
+function muoviBot(dt) {
+  if (GIOCO.avversario === 'lanciapalle') {
+    pgBot.root.visible = false;
+    robot.visible = true;
+    robot.position.set(-L2 - 0.46, H + 0.25, -GIOCO.lancio.z * 0.6);
+    return;
+  }
+  pgBot.root.visible = true;
+  robot.visible = false;
+  const T = orologio + dt;
+  const tr = bot.traccia;
+  // la mossa per questa pallina (dopo la reazione): sul punto dove la pallina scende a circa 1 m
+  if (tr && !bot.nome && (tr.battuta || orologio >= bot.reagisce)) {
+    // (la difesa alta si gioca più indietro, dove la pallina è già scesa a 85 cm e arriva più piano)
+    const quota = GIOCO.modo === 'allenamento' ? 0.85 : 1.0;
+    const alto = tr.battuta ? tr.punti.find(q => q.p[1] <= 0.98) || tr.punti[0] : tr.punti.find(q => q.v[1] < 0 && q.p[1] < quota) || tr.punti.at(-1);
+    if (alto) { bot.scelta = sceltaBot(alto, tr.battuta); bot.nome = bot.scelta.nome; bot.alto = alto; }
+  }
+  // dove andare: i piedi dove la paletta della mossa incontra la pallina (mai dentro il tavolo); fermo mentre colpisce
+  // o batte; senza pallina torna al centro
+  let mx = XB, mz = 0;
+  if (bot.piano || (tr && (tr.battuta || !bot.nome))) { mx = bot.x; mz = bot.z; }
+  else if (tr && bot.nome && bot.alto) {
+    const cc = MO.contattoDi(bot.nome, [0, 0, 0], YB_BOT);
+    mx = Math.min(-L2 - 0.17, bot.alto.p[0] - cc[0] + K.C.SPALLA.dietro);
+    mz = bot.alto.p[2] - cc[2];
+  }
+  const vmax = 2 + 2.5 * GIOCO.bot;
+  const vx = clamp(mx - bot.x, -vmax * dt, vmax * dt), vz = clamp(mz - bot.z, -vmax * dt, vmax * dt);
+  bot.x += vx;
+  bot.z += vz;
+  bot.vz = dt > 0 ? vz / dt : 0;
+  bot.passi += Math.abs(vz);
+  const base = baseBot();
+  // il clic: quando alla pallina manca il tempo del colpo (più il suo sbaglio)
+  if (!bot.piano && tr && bot.nome) {
+    const q = MO.puntoColpo(tr, bot.nome, base, YB_BOT, orologio);
+    if (q && orologio >= q.t - MO.tAvanti(bot.nome, tr.battuta) + bot.errTempo) {
+      const prova = (nome, qq) => MO.piano({ nome, base, yb: YB_BOT, adesso: orologio, q: qq, verso: -1, P, battuta: tr.battuta,
+        stimaEffetto: bot.stima, erroreFaccia: bot.errFaccia, mira: bot.scelta.mira, alta: bot.scelta.alta, metaX: 1.05,
+        polsoMax: POLSO_BOT });
+      let pi = prova(bot.nome, q);
+      // se con la sua mossa la pallina non va sul tavolo, prova le altre adatte (quelle che arrivano alla pallina)
+      for (const altro of bot.scelta.altre || []) {
+        if (pi.aiutato?.buona) break;
+        const qa = MO.puntoColpo(tr, altro, base, YB_BOT, orologio);
+        if (!qa || Math.abs(qa.t - q.t) > 0.05) continue;
+        const pa = prova(altro, qa);
+        if (pa.aiutato?.buona) pi = pa;
+      }
+      bot.piano = pi;
+      bot.piano.tr = tr;
+      bot.piano.da = bot.ultimoQuadro;
+      bot.piano.daSpost = bot.ultimoSpost;
+      bot.mossa = bot.nome = pi.nome;
+    }
+  }
+  // la posa: il colpo, o la preparazione verso la carica della mossa, o il ritorno al pronto
+  let fr, yb = YB_BOT, spost = [0, 0, 0], delta = 0;
+  if (bot.piano) {
+    const pz = MO.posa(bot.piano, T);
+    fr = pz.fr;
+    ({ yb, spost, delta } = bot.piano);
+    const k = clamp((T - bot.piano.adesso) / 0.06, 0, 1);
+    if (bot.piano.da && k < 1) fr = MO.mescola(bot.piano.da, fr, k);
+    // anche lo spostamento del corpo arriva morbido (in 0,1 s, prima del contatto)
+    if (bot.piano.daSpost) spost = mix(bot.piano.daSpost, spost, clamp((T - bot.piano.adesso) / 0.1, 0, 1));
+  } else {
+    let nome = 'pronto', k = 0, q = null;
+    if (tr && bot.nome) {
+      nome = bot.nome;
+      q = MO.puntoColpo(tr, nome, base, YB_BOT, T);
+      if (q) k = clamp((0.55 - (q.t - T)) / 0.3, 0, 1);
+    }
+    bot.prepK = bot.prep === nome ? bot.prepK + (k - bot.prepK) * (1 - Math.exp(-dt / 0.05)) : 0;
+    bot.prep = nome;
+    const pr = MO.preparazione(nome, base, YB_BOT, bot.prepK, q);
+    fr = pr.fr;
+    spost = pr.spost;
+    if (bot.ritorno) {
+      const kr = (T - bot.ritorno.t) / MO.C.RITORNO;
+      if (kr >= 1) bot.ritorno = null;
+      else {
+        fr = MO.mescola(bot.ritorno.fr, fr, kr * kr * (3 - 2 * kr));
+        spost = mix(bot.ritorno.spost, spost, kr);
+      }
+    }
+  }
+  bot.ultimoQuadro = fr;
+  bot.ultimoSpost = spost;
+  // camminando di lato (la sua destra è +z)
+  const passo = Math.abs(bot.vz) > 0.4 ? { nome: bot.vz > 0 ? 'passo a destra' : 'passo a sinistra', f: ((bot.passi % 0.4) / 0.4) * 14 } : null;
+  mettiQuadro(pgBot, fr, base, yb, spost, delta, passo);
+}
+let tLancio = 0;
+function lanciapalle(dt) {
+  if (GIOCO.avversario !== 'lanciapalle' || !tengo) return;
+  tLancio += dt;
+  if (tLancio < GIOCO.lancio.ogni || (pallina && !gara.fine)) return;
+  tLancio = 0;
+  const L = GIOCO.lancio;
+  pallina = lancio({ da: [-L2 - 0.38, H + 0.25, -L.z * 0.6], a: [L.x, L.z], v0: L.v0, top: L.top, lato: L.lato }, P);
+  nuovoScambio({ ultimo: 'bot', servizio: false, attesi: [1] });
+}
+
+// ---------------- la pallina: fisica a pezzetti da 4 millesimi, con la racchetta della mia mossa e quella del computer
+// una racchetta tocca la pallina solo durante la corsa del colpo, e una volta sola per colpo (ferma ad aspettare, o
+// mentre si prepara e torna, la lascia passare)
+function racchettaDelColpo(pi, t0, t1, chi) {
+  if (!pi || pi.colpita) return null;
+  const a = MO.posa(pi, t0), b = MO.posa(pi, t1);
+  if (!a.viva && !b.viva) return null;
+  const v = MO.posa(pi, (t0 + t1) / 2).v;
+  return { p: b.p, n: b.n, u: b.u, v, chi, prima: { p: a.p, n: a.n, u: a.u } };
+}
+function fisica(dt) {
+  if (!pallina) return;
+  const n = Math.max(1, Math.ceil(dt / 0.004)), h = dt / n;
+  for (let i = 0; i < n && pallina; i++) {
+    const t0 = orologio + i * h, t1 = t0 + h;
+    const racchette = [racchettaDelColpo(io.piano, t0, t1, 'io'), racchettaDelColpo(bot.piano, t0, t1, 'bot')].filter(Boolean);
+    const ev = avanza(pallina, h, P, racchette);
+    for (const e of ev) {
+      if (e.tipo === 'racchetta') {
+        const mio = e.chi === 'io';
+        (mio ? io.piano : bot.piano).colpita = true;
+        raccontaColpo(e, mio ? io.piano : bot.piano, mio);
+        if (mio) nuovaPerBot();
+        sciaPunto(pallina.p, true);
+      } else if (e.tipo === 'rete' && !e.sopra) evento('rete');
+      regole(e);
+      daPrevedere = true;
+    }
+  }
+}
+function raccontaColpo(e, pi, mio) {
+  let tempo = 'a vuoto';
+  if (pi) {
+    const ms = Math.round(Math.abs(pi.sbaglio) * 1000);
+    tempo = pi.sbaglio > 0 ? `presto di ${ms} ms (incrociato)` : pi.sbaglio < 0 ? `tardi di ${ms} ms (lungolinea)` : 'tempo giusto';
+  }
+  // effetto lungo il volo: + top, - taglio
+  const dir = vec.norm([pallina.v[0], 0, pallina.v[2]]);
+  const top = vec.dot(pallina.w, vec.norm(vec.cross(SU, dir))) / (2 * Math.PI);
+  const effetto = `${top >= 0 ? 'top' : 'taglio'} ${Math.abs(top).toFixed(0)} giri/s`;
+  const aiuto = pi && pi.aiutato ? ` · corpo ${Math.round((pi.giro * 180) / Math.PI)}°, polso ${Math.round(pi.delta)}°${pi.aiutato.buona ? '' : ' (non basta)'}` : '';
+  const nota = (e.bordo ? ' · <b>sul bordo</b>' : '') + aiuto;
+  const chi = mio ? '' : 'il computer: ';
+  evento(`${chi}<b>${pi ? pi.nome : 'colpo'}</b> (gomma ${e.faccia}): ${(vec.len(pallina.v) * 3.6).toFixed(0)} km/h, ${effetto} · ${tempo}${mio && pi ? ` · forza ${Math.round(pi.forza * 100)}%` : ''}${nota}`);
+}
+
+// ---------------- scia della pallina
+const MAXS = 2400;
+const sciaGeo = new THREE.BufferGeometry();
+sciaGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXS * 3), 3));
+const scia = new THREE.Line(sciaGeo, new THREE.LineBasicMaterial({ color: '#7fb4ff', transparent: true, opacity: 0.5 }));
+scene.add(scia);
+let ns = 0, mostraScia = true;
+function sciaPunto(p, nuova) {
+  if (nuova) ns = 0;
+  if (ns >= MAXS) return;
+  sciaGeo.attributes.position.setXYZ(ns++, p[0], p[1], p[2]);
+  sciaGeo.attributes.position.needsUpdate = true;
+  sciaGeo.setDrawRange(0, ns);
+}
+
+// ---------------- aiuto in basso
+function aiuto() {
+  document.getElementById('mirino').style.display = tengo ? 'block' : 'none';
+  const chi = GIOCO.avversario === 'lanciapalle' ? 'il lanciapalle tira da solo' : gara.battente === 'io' ? '<b>Spazio</b> lancia la pallina per la battuta' : 'batte il computer';
+  document.getElementById('aiuto').innerHTML = tengo
+    ? chi + ' · <b>mouse</b> guarda · <b>sinistro</b> colpo (forza dal gesto) · <b>centro della vista</b> dove va la pallina · <b>destro</b> attacco / difesa (sceglie anche da solo) · passi da soli · <b>Esc</b> posa la racchetta'
+    : '<b>▶ Gioca</b> per riprendere la racchetta';
+}
+
+// ---------------- ciclo
+let ora = performance.now();
+function ciclo(t) {
+  requestAnimationFrame(ciclo);
+  const vero = Math.min(0.05, (t - ora) / 1000);
+  ora = t;
+  const dt = vero * GIOCO.lento;
+  // racchetta posata: la scena resta ferma
+  if (!tengo) { renderer.render(scene, camera); return; }
+  muovi(vero);
+  io.storia.push({ t: t / 1000, yaw: io.yaw, pitch: io.pitch });
+  while (io.storia.length > 2 && io.storia[0].t < t / 1000 - 0.3) io.storia.shift();
+  if (daPrevedere) { daPrevedere = false; rinnovaTraccia(); }
+  posaMia(Math.max(dt, 1e-4));
+  muoviBot(dt);
+  lanciapalle(dt);
+  // tocca al computer battere
+  if (!pallina && GIOCO.avversario === 'computer' && gara.battente === 'bot') {
+    bot.attesa += vero;
+    if (bot.attesa > 1) { bot.attesa = 0; servizioBot(); }
+  } else bot.attesa = 0;
+  if (pallina) {
+    const nuovo = !palla.userData.vista;
+    palla.userData.vista = true;
+    fisica(dt);
+    if (mostraScia) sciaPunto(pallina.p, nuovo);
+    palla.position.set(...pallina.p);
+    if (gara.fine) {
+      scadenza -= vero;
+      if (scadenza <= 0) { pallina = null; io.traccia = bot.traccia = null; palla.visible = false; palla.userData.vista = false; aiuto(); }
+    } else if (pallina.p[1] < 0.03 && vec.len(pallina.v) < 0.2) regole({ tipo: 'pavimento' });
+  }
+  orologio += dt;
+  // finita la mossa: si torna al pronto. Se la pallina torna già (la mossa è oltre il contatto ma il finale dura ancora,
+  // dopo una bloccata più di mezzo secondo) il finale si lascia: così ci si muove e si colpisce di nuovo in tempo
+  for (const chi of [io, bot])
+    if (chi.piano && (orologio >= chi.piano.fine || (chi.traccia && chi.traccia !== chi.piano.tr && orologio > chi.piano.tc + 0.05))) {
+      chi.ritorno = { fr: chi.ultimoQuadro, spost: chi.ultimoSpost, t: orologio };
+      chi.piano = null;
+    }
+  // telecamera: gli occhi del giocatore, verso il campo di là
+  const vista = sguardo();
+  camera.position.set(...vista.e);
+  camera.lookAt(...vec.add(vista.e, vista.f));
+  const mira = miraVista();
+  cerchioMira.position.set(mira.x, H + 0.004, mira.z);
+  cerchioMira.visible = GIOCO.avversario === 'computer' || GIOCO.avversario === 'lanciapalle';
+  msgTimer -= vero;
+  if (msgTimer < 0) document.getElementById('msg').style.opacity = 0;
+  const f = forzaOra();
+  document.getElementById('info').innerHTML =
+    `forza del gesto <span class="barra"><i style="width:${Math.round(f * 100)}%"></i></span> ${Math.round(GIOCO.vMin + (GIOCO.vMax - GIOCO.vMin) * f)} m/s<br>` +
+    `${io.fb > 0.5 ? 'dritto (nera)' : 'rovescio (rossa)'} · <b>${io.chiuso ? 'attacco (top)' : 'difesa (taglio)'}</b>` +
+    (io.traccia && !io.piano ? '<br>pallina in arrivo' + (K.scegli(io.traccia, io, orologio) ? '' : ': <b>fuori portata</b>') : '') +
+    (pallina ? `<br>pallina ${(vec.len(pallina.v) * 3.6).toFixed(0)} km/h · ${(vec.len(pallina.w) / (2 * Math.PI)).toFixed(0)} giri/s` : '') +
+    (GIOCO.lento < 1 ? `<br>rallentatore ×${GIOCO.lento.toFixed(2)}` : '');
+  renderer.render(scene, camera);
+}
+
+// ---------------- pannello con la racchetta posata (Esc): solo tasti, niente slider (scelta del proprietario: i
+// movimenti li decide il personaggio, le mosse nuove si fanno in Blender)
+const pan = document.getElementById('pannello');
+function bottoni(titoloTesto, lista) {
+  const h = document.createElement('h3');
+  h.textContent = titoloTesto;
+  const d = document.createElement('div');
+  const rinfresca = () => d.querySelectorAll('button').forEach((x, k) => x.classList.toggle('on', !!(lista[k][2] && lista[k][2]())));
+  for (const [testo, fn] of lista) {
+    const b = document.createElement('button');
+    b.textContent = testo;
+    b.onclick = () => { fn(b); rinfresca(); aiuto(); };
+    d.append(b);
+  }
+  rinfresca();
+  pan.append(h, d);
+}
+const gioca = document.createElement('button');
+gioca.textContent = '▶ Gioca (prendi la racchetta)';
+gioca.style.cssText = 'width:100%;padding:9px;border-color:var(--accento);color:var(--accento)';
+gioca.onclick = prendiRacchetta;
+pan.append(gioca);
+// modi: allenamento (il computer difende, pallina alta in mezzo), partita da solo contro il computer forte, lanciapalle
+const modo = (avversario, m) => () => { GIOCO.avversario = avversario; GIOCO.modo = m; salva(); };
+bottoni('Modo', [['allenamento', modo('computer', 'allenamento'), () => GIOCO.avversario === 'computer' && GIOCO.modo === 'allenamento'],
+  ['partita', modo('computer', 'partita'), () => GIOCO.avversario === 'computer' && GIOCO.modo === 'partita'],
+  ['lanciapalle', modo('lanciapalle', GIOCO.modo), () => GIOCO.avversario === 'lanciapalle']]);
+bottoni('Partita', [['scia sì/no', () => { mostraScia = !mostraScia; scia.visible = mostraScia; }, () => mostraScia],
+  ['azzera i punti', () => { gara.io = gara.bot = 0; gara.battente = 'io'; scriviPunti(); }]]);
+misura();
+aiuto();
+requestAnimationFrame(ciclo);
+window.pronto = true;
+// per le prove automatiche: stato del gioco
+window.pingpong = { io, gara, get pallina() { return pallina; }, get racchetta() { return io.posaOra; }, battuta, GIOCO, P, K,
+  prendi() { tengo = true; aiuto(); }, pgBot, pgIo, MO, mia, sua, get bot() { return bot; },
+  get orologio() { return orologio; }, colpisci, mossaPer, baseIo,
+  // come se l'avessi appena colpita io: pallina verso il computer
+  tiro(da, a, v0 = 8, top = 20) {
+    pallina = lancio({ da, a, v0, top }, P);
+    nuovoScambio({ ultimo: 'io', servizio: false, attesi: [0] });
+    nuovaPerBot();
+  },
+  // come se il computer l'avesse appena colpita: pallina verso di me
+  tiroBot(da, a, v0 = 8, top = 20) {
+    pallina = lancio({ da, a, v0, top }, P);
+    nuovoScambio({ ultimo: 'bot', servizio: false, attesi: [1] });
+  } };   // come il clic che prende la racchetta (il blocco del mouse vuole un clic vero)
+</script>
+</body></html>

@@ -84,6 +84,77 @@ Provato con le prove e nell'anteprima; non ancora in un commit. **Da provare** s
 suoni della pallina presi dalla fisica (rotolio, rombi, palette, caselle); tasto «Prendi» che non si accavalla. Anche
 il segnapunti dell'air hockey non più capovolto. Non ancora in un commit.
 
+**Posto per il ping pong (6 dicembre 2026; caricato su staging il 7 dicembre col ping pong).** Il proprietario ha spostato in
+`blender/sala-giochi.blend` il calcio balilla (x -10,76, z 2,45, girato di -90 gradi: le squadre cambiano lato),
+l'air hockey (x -13,14, z 3,46, tra roulette e balilla) e due sgabelli (uno davanti alla slot oro, x -17,77, z -3,71;
+uno a x -9,39, z -3,05), per lasciare il centro della sala al **tavolo da ping pong**, ancora da costruire. Riportato
+in `balilla.js`, `sala-giochi.js`, `macchinette.js` (`AH`), `gatta-lobby.js`, `sgabelli.js`, `club-stools.js`;
+impronta della Lobby aggiornata. Mappa della gatta rimisurata il 7 dicembre, col ping pong al centro. Posto stretto: chi gioca col blu all'air hockey (x -11,79) sta quasi sulla stessa riga di
+chi gioca al balilla dal lato verso l'air hockey (x -11,74, z 2-2,5), a circa un metro.
+**Tavolo da ping pong in Blender** (`docs/ping-pong.md`, `blender/pingpong.blend`): tavolo, rete e racchetta fatti
+(racchetta da `blender/pingpong_racchetta.py`, sulle due foto del proprietario, approvata il 6 dicembre; gomme vere
+2,1 + 1,8 mm). Esportati in `public/lobby3d/models/pingpong.glb`. **Fisica** in `public/pingpong-fisica.js` (effetto
+vero, gomme nera e rossa diverse, colpo dal gesto; prova `tests/pingpong-fisica.test.mjs`) e **banco di prova con gli
+slider** `anteprima/_prova-pingpong.html` (anteprima: `/_prova-pingpong.html`), diventato un **allenamento in prima
+persona** in una sala giochi semplice: movimento WASD e Shift, mouse agganciato allo sguardo con braccio e racchetta,
+polso col destro, colpo col sinistro, battuta con Spazio, computer che risponde, punteggio. Personaggi di Binottoland
+per me e per il computer; con Esc l'editor delle pose (snodi e presa della racchetta, `anteprima/_prova-pingpong-pose.js`)
+e gli slider in «valori della fisica». Il blocco del mouse non si prova in automatico (vuole un clic vero): provato dal proprietario. Il proprietario ha
+provato l'allenamento («non ci siamo») e ha chiesto un'analisi a Fable; dopo un primo passo andato male ha chiesto di
+ripartire da zero: **colpo rifatto tutto** con tutti i punti dell'analisi (`docs/ping-pong.md`, «Come si gioca», «Il
+computer», «Analisi di Fable»): racchetta legata al corpo e sulla pallina prevista, tempo fisso dal clic al contatto,
+forza dal gesto, aiuto inclinazione che prova l'urto, battuta nuova, computer che reagisce e sbaglia, gomme che
+rimbalzano meno quando la pallina è veloce. Modulo nuovo `anteprima/_prova-pingpong-colpo.js`, prova nuova
+`tests/pingpong-colpo.test.mjs`. Poi **seconda analisi di Fable sulla fisica**, messa in pratica tutta (nastro
+morbido, colpo strisciato con top e taglio veri, presa da gomma liscia, margine sulla rete, computer che colpisce con
+l'urto vero e col braccio che arriva da solo alla racchetta, bordo debole e storto, clic buono fino a 0,15 s prima,
+volo leggero per le previsioni). Provato con un giocatore automatico in Chrome senza finestra. Il proprietario: «più
+giocabile ma non mi piace come si vede» → **mosse del personaggio in Blender** (`docs/ping-pong.md`, «Mosse del
+personaggio»): tolti slider ed editor delle pose dalla pagina, computer forte che sceglie la mossa giusta; in
+`blender/pingpong-mosse.blend` (script `blender/pingpong_mosse.py`) fatte tutte le 12 mosse di attacco e difesa, tutto
+in proporzione vera con la racchetta tenuta in fondo al manico; **le mosse sono nel gioco** (esportate in
+`public/lobby3d/models/pingpong-mosse.json`, modulo `anteprima/_prova-pingpong-mosse.js`, prova
+`tests/pingpong-mosse.test.mjs`): io e il computer ci giochiamo, racchetta in mano, contatto della mossa, aiuto di
+corpo e polso. Nella pagina due modi: allenamento (il computer difende, pallina alta in mezzo) e partita (computer
+forte). Provato in node e con partite automatiche in Chrome; **da provare** dal proprietario. Limiti noti: palline
+corte non prese (manca una mossa per piegarsi sul tavolo). Polso dell'aiuto a 25° per tutti e due (scelta del
+proprietario). Poi il proprietario non ne ha presa una: **tolto WASD, il personaggio si muove da solo**, clic buono fino a
+0,35 s prima, clic che non si spreca, mossa che funziona scelta al clic. Poi **allenamento e partita resi solidi**
+(`docs/ping-pong.md`, «Prove automatiche»): le difese alte fuori del computer venivano da un guasto dell'aiuto (costo
+NaN quando la prima prova finiva in rete), sistemato, con una prova in più in `tests/pingpong-mosse.test.mjs`; i miei
+«non l'hai presa» venivano dal finale della mossa che teneva fermo il personaggio, ora si lascia quando la pallina
+torna. Partite automatiche in Chrome: allenamento uno scambio solo di 43 colpi, partita 71-72 colpi in 2 minuti; prove
+leggere passate (le tre del ping pong, `release:check`, `format:check`, `test:pagine`). Poi, su richiesta del
+proprietario, **la direzione del tiro la decide il centro della vista** (puntino al centro, cerchio arancione sul tavolo
+del computer; errore medio 19 cm nelle partite automatiche), anche **in battuta** (l'aiuto sceglie anche la forza della
+battuta a pendolo; in media a 17 cm dal punto), e **attacco o difesa** li sceglie il personaggio a ogni pallina, col
+tasto destro che li cambia e la racchetta che si vede girare. **Fermo (6 dicembre):** il proprietario l'ha provato,
+«non ci siamo, fermiamoci». **Poi la decisione: si ricomincia da zero.** Restano solo personaggio, racchette, tavolo e
+stanza; il modo di giocare (comandi, mosse, aiuto, computer) si dimentica e si chiede a Fable di inventarne uno nuovo,
+semplice ma carino. Fable ha proposto tre idee; il proprietario ha scelto **«La fionda»** (tempo rallentato, elastico
+col dito, riga tratteggiata, personaggio fermo con la pallina sempre a portata, pallina da 6 cm più lenta, fuori come
+nel vero, partita a 7): scelte in `docs/ping-pong.md`, «Si ricomincia». **Primo passo fatto, da provare dal
+proprietario:** pagina `anteprima/_prova-fionda.html` (http://localhost:8788/_prova-fionda.html), tiro calcolato in
+`anteprima/_prova-fionda-tiro.js` con la prova `tests/pingpong-fionda.test.mjs`; si gioca già una partita a 7 contro il
+computer, dopo una prova guidata di tre palline; niente rallentatore, un solo clic sul punto del tavolo dove mandarla
+quando il cerchio che si stringe tocca la pallina. Poi (7 dicembre, «niente di naturale») rifatta come i giochi di
+tennis: personaggio che corre da solo verso la pallina e sceglie dritto o rovescio, racchetta in mano nel verso giusto,
+colpo con carica, contatto e finale col busto che gira. Il proprietario: «una merda incasinata, le palette messe
+male»: tolti la vista che si muove (ora ferma dietro, come in TV) e il mio personaggio che corre (fermo, pallina sempre
+di dritto a portata). Poi braccio e racchetta presi dalle mosse di Blender (presa classica), con la pallina che arriva
+dove la racchetta della mossa la incontra. **Prossimo passo, col proprietario in Blender** (file
+`blender/pingpong-mosse.blend` aperto): guardare «pronto» e «dritto top» e correggere. **Poi messo nella Lobby 3D**
+(richiesta del proprietario): tavolo al centro della sala giochi (x -12,95, z 0,01, posto scelto dal proprietario
+nell'oggetto «Ping pong» di `blender/sala-giochi.blend`), posto «Ping pong», partita da soli
+contro il computer nel telefono (`public/lobby3d/pingpong.js`, collegato in `macchinette.js`; moduli spostati da
+`anteprima/` a `public/lobby3d/`); impronta della Lobby rifatta; prove tutte passate (`npm test`, `test:pagine`).
+Mappa della gatta rimisurata nella sala giochi col tavolo, e la gatta non sale sul tavolo mentre si gioca. **Caricato
+su staging il 7 dicembre: da provare** dal proprietario (col dito vero e dentro Telegram). Da decidere:
+la battuta (ora diretta, senza rimbalzo nella propria metà). **Da
+provare** dal proprietario: http://localhost:8788/_prova-pingpong.html (meglio in Chrome). **Da proporre dopo:** una
+mossa in Blender per le palline corte (piegarsi sopra il tavolo). **Da fare dopo:** pallina (colore), regole e modo di
+gioco, gioco e server, posto nella Lobby, mappa della gatta. Niente ancora in un commit.
+
 **Slot moderne più appariscenti (5 dicembre 2026, su staging, da caricare; `docs/slot.md`, «Grafica al neon»).**
 Schermi al neon con le lampadine che corrono, carte al neon, simboli col lucido, scritte grandi coi raggi, minigiochi
 illuminati; nuovo `public/lobby3d/slot-moderne-schermi.js`. Provato nell'anteprima; passate `npm test`, `test:pagine`,
