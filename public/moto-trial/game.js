@@ -27,6 +27,10 @@ function saveSolo(stage) {
 }
 const savedStage = multiplayer ? 1 : soloProgress();
 let course = makeCourse(Math.min(savedStage, CAMPAIGN_LENGTH)), bike = resetBike(course), mode = 'ready';
+// Da soli (docs/gettoni.md, scelte del proprietario, 7 dicembre 2026): il record di tutti è il tempo dei 10 circuiti
+// di fila nella stessa apertura, cadute e ripartenze comprese (pause escluse); vale solo partendo dal circuito 1.
+// Finito il 10° circuito: 10 gettoni una volta sola (lo ricorda il server)
+let run = !multiplayer && course.id === 1 ? {total: 0, next: 1} : null;
 let elapsed = 0, falls = 0, accumulator = 0, lastFrame = 0, frame = 0;
 let width = 1, height = 1, pixelRatio = 1;
 
@@ -216,7 +220,19 @@ function setMode(next) {
   draw();
 }
 
+// traguardo da soli: un circuito in più nel giro dei 10; al 10° il tempo totale e il finale
+function soloFinish() {
+  if (course.version < 6) return; // circuito vecchio (non della campagna): non conta
+  if (run && run.next === course.id) run.next++;
+  else run = null;
+  if (course.id !== CAMPAIGN_LENGTH) return;
+  if (run?.next === CAMPAIGN_LENGTH + 1) message('record', {score: Math.round(run.total * 1000)});
+  message('record', {final: true});
+  run = null;
+}
+
 function openStage(id) {
+  if (!multiplayer && id === 1) run = {total: 0, next: 1};
   course = makeCourse(id, multiplayer ? race.courseVersion : undefined);
   bike = resetBike(course);
   falls = elapsed = 0;
@@ -274,6 +290,7 @@ function tick(now) {
     if (bike.status === 'crash') audio.surface(true, Math.max(4, fallSpeed));
     else if (grounded !== bike.onGround) audio.surface(bike.onGround, fallSpeed);
     elapsed += FIXED_STEP;
+    if (run) run.total += FIXED_STEP;
     accumulator -= FIXED_STEP;
   }
   audio.update(bike.status === 'ride', bike.vx, input.throttle && !input.brake, !bike.onGround);
@@ -283,7 +300,10 @@ function tick(now) {
   } else if (bike.status === 'offCourse') {
     setMode('offCourse');
   } else if (bike.status === 'finish') {
-    if (!multiplayer) saveSolo(course.id + 1);
+    if (!multiplayer) {
+      saveSolo(course.id + 1);
+      soloFinish();
+    }
     setMode('finish');
   } else {
     updateHUD();

@@ -418,9 +418,10 @@ function showResults() {
     .join('');
   // vinto: si sblocca il livello dopo (salvato sul telefono); perso: si riprova lo stesso
   const won = order[0] === player && LEVEL < MAX_LEVEL;
-  // gara vinta: premio in gettoni (docs/gettoni.md)
-  if (order[0] === player && window.parent !== window)
-    parent.postMessage({ type: 'arcade:record', game: 'ruggine-89', win: true }, location.origin);
+  // ultimo livello vinto: tutti i livelli finiti, 10 gettoni una volta sola (docs/gettoni.md; la singola gara non ha
+  // più premio, scelta del proprietario, 7 dicembre 2026)
+  if (order[0] === player && LEVEL === MAX_LEVEL && window.parent !== window)
+    parent.postMessage({ type: 'arcade:record', game: 'ruggine-89', final: true }, location.origin);
   if (won)
     try {
       localStorage.setItem(LEVEL_KEY, String(LEVEL + 1));

@@ -5,7 +5,7 @@
 import { changeStool } from './club-stools.js';
 import { rouletteMessage } from './club-roulette.js';
 import { blackjackMessage } from './club-blackjack.js';
-import { recordPinball, startPinball } from './club-pinball.js';
+import { recordPinball, resetRecordsOnce, startPinball } from './club-pinball.js';
 import { enterGame, giftSeen, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
 import { commandMessage } from './riga-comando.js';
 
@@ -83,11 +83,12 @@ export async function clubMessage(room, ws, a, b) {
     const table = b.table === 'gt' ? 'gt' : 'gp';
     // record personale battuto: il premio in gettoni nel vassoio (club-wallet.js); il primo punteggio fissa il record
     let won = 0;
-    const better = await room.ctx.blockConcurrencyWhile(() =>
-      recordPinball(room.ctx, a, b.score, table, async score => {
-        won = await serverRecord(room.ctx, a.user?.id, 'flipper-' + table, score);
-      })
-    );
+    const better = await room.ctx.blockConcurrencyWhile(async () => {
+      await resetRecordsOnce(room.ctx); // record di prima del salva pallina nuovo: via, una volta sola
+      return recordPinball(room.ctx, a, b.score, table, async (score, top) => {
+        won = await serverRecord(room.ctx, a.user?.id, 'flipper-' + table, score, top);
+      });
+    });
     ws.serializeAttachment(a);
     ack();
     if (won)

@@ -31,7 +31,8 @@ export const LIVE_SOUNDS = [
   'jackpot',
   'super',
   'post',
-  'wall'
+  'wall',
+  'saved' // in fondo: i numeri di quelli prima non cambiano
 ];
 const MAX_EVENTS = 6,
   MAX_BALLS = 3,

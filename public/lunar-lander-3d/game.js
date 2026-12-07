@@ -260,11 +260,14 @@ function finish() {
     const score = landingScore(flight, mission);
     records[levelIndex] = Math.max(records[levelIndex] ?? 0, score);
     saveRecords(storage, records);
-    // record personale = somma dei migliori atterraggi: se cresce, premio in gettoni (docs/gettoni.md)
+    // punteggio = somma dei migliori atterraggi: se supera il record di tutti, premio in gettoni (docs/gettoni.md)
     if (window.parent !== window)
       parent.postMessage({ type: 'arcade:record', game: 'lunar-lander-3d', score: records.reduce((a, b) => a + (b || 0), 0) }, location.origin);
     updateCampaign();
     const finalLevel = levelIndex === missions.length - 1;
+    // tutte e 5 le missioni atterrate: 10 gettoni, una volta sola (lo ricorda il server)
+    if (finalLevel && window.parent !== window && missions.every((m, i) => records[i] > 0))
+      parent.postMessage({ type: 'arcade:record', game: 'lunar-lander-3d', final: true }, location.origin);
     panel(finalLevel ? 'Campagna completata' : 'Atterraggio riuscito',
       finalLevel ? 'Hai completato tutti i livelli.' : 'Il prossimo livello è sbloccato.',
       finalLevel ? 'Rigioca il livello' : 'Prossimo livello',

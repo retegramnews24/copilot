@@ -9,10 +9,10 @@ import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { paintPlayfield, paintBackglass } from './flipper-art.js?v=bfd8725542';
 import { paintPlayfieldGT, paintBackglassGT } from './gt-art.js?v=0105a1455e';
-import * as GP from '../flipper/physics.js?v=46be8a2c34';
-import * as GT from '../flipper/physics-gt.js?v=87cc678067';
+import * as GP from '../flipper/physics.js?v=5df820844a';
+import * as GT from '../flipper/physics-gt.js?v=b68c50d616';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
-import { pack, liveView, LIVE_EVERY, LIVE_IDLE } from '../flipper/live.js?v=94d8f6bac1';
+import { pack, liveView, LIVE_EVERY, LIVE_IDLE } from '../flipper/live.js?v=7b867a79a8';
 
 // contro il muro di fondo della sala giochi (z +6), girati verso la sala: posti scelti dal proprietario in
 // blender/sala-giochi.blend (6 dicembre 2026) e messi in ordine, il dietro a 3 cm dal muro; il Binotto GT verso il
@@ -370,6 +370,13 @@ export function buildFlipper(
             : [784, 988, 1175];
       notes.forEach((f, i) => tone(f, 0.16, 0.08, i * 0.08, f, 'square'));
       hit(5000, 1, 0.5, 0.15, 0.1);
+    } else if (type === 'saved') {
+      // pallina salvata: sirena che sale e scende due volte, diversa dalle note della palla extra
+      for (const d of [0, 0.3]) {
+        tone(520, 0.15, 0.07, d, 880, 'triangle');
+        tone(880, 0.15, 0.07, d + 0.15, 520, 'triangle');
+      }
+      tone(1047, 0.3, 0.05, 0.6, 1047, 'sine');
     } else hit(2200, 5, 0.03, 0.25 * p);
     // la voce del tavolo (sintesi vocale del browser, in italiano)
     const words = {
@@ -377,6 +384,7 @@ export function buildFlipper(
       jackpot: 'Jackpot!',
       super: 'Super jackpot!',
       extra: 'Palla extra!',
+      saved: 'Pallina salvata!',
       tilt: 'Tilt!'
     };
     if (words[type]) say(words[type], level);
