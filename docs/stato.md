@@ -9,10 +9,13 @@ Aggiornato il 7 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.95** (7 dicembre, chiesto dal proprietario dopo la prova su staging del ping pong: «il
-  mouse va bene ora», l'albero intero di staging su `main`, tutti i 9 passi delle prove passati). I controlli a mano
-  di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare: `/api/health` col numero
-  nuovo e l'app vera.
+- `main` e `staging`: **1.0.96** (7 dicembre, chiesto dal proprietario: «crea i comandi e fai push su entrambi»,
+  senza la prova su staging prima; i file cambiati portati a mano su `main`, tutti i 9 passi delle prove passati). I
+  controlli a mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare:
+  `/api/health` col numero nuovo, l'app vera e le prove elencate sotto in «Premi dei giochi» e «Riga di comando».
+- 1.0.96: flipper col salva pallina una volta per pallina e «Pallina salvata!», record di tutti, premi gioco per
+  gioco con 1 gettone all'apertura, finale da 10 gettoni, Moto Trial da soli col tempo dei 10 circuiti
+  (`docs/gettoni.md`); comandi nuovi della riga di comando (`docs/riga-di-comando.md`).
 - 1.0.95: ping pong solo in due (palleggio da soli, attacco e difesa col tasto destro, racchetta da vicino, vista
   dagli occhi, battuta con Spazio, 5 gettoni a chi vince; `docs/ping-pong.md`), blackjack nella sala giochi
   (`docs/blackjack.md`), 10 BTN di regalo ogni giorno (`docs/gettoni.md`), mira dal vivo al biliardo
@@ -46,7 +49,7 @@ Aggiornato il 7 dicembre 2026.
 ## In corso
 
 **Premi dei giochi e palline del flipper (7 dicembre 2026, dall'analisi di Fable «analisi giochi vincite»; tutto
-fatto, non ancora in un commit, da provare su staging; regole complete in `docs/gettoni.md`, «Pagare e vincere gioco
+fatto, uscito con la 1.0.96 su `main` e `staging`, da provare nell'app vera; regole complete in `docs/gettoni.md`, «Pagare e vincere gioco
 per gioco»).** Fable ha trovato che al flipper il salva pallina si
 riaccende a ogni lancio (si gioca con circa il doppio delle palline: in media 5 salvate a partita, fino a 19) e alcuni
 buchi nei premi. Scelte del proprietario:
@@ -99,14 +102,14 @@ Piano, un passo alla volta (ognuno con le sue prove, poi la prova del proprietar
 6. **Documenti (fatto):** `docs/gettoni.md`. Restano le quattro prove sul server vero già nel «Da fare» di
    `docs/gettoni.md` (Pong online, Zona, Moto Trial in due, Binotto Simulator).
 
-**Da provare su staging:** al flipper una pallina persa subito dopo il lancio torna una volta sola, con «Pallina
+**Da provare (staging o app vera):** al flipper una pallina persa subito dopo il lancio torna una volta sola, con «Pallina
 salvata!» e la sirena; classifiche dei flipper vuote dopo il rilascio; ad Acquedotto! con un gettone il premio una volta
 sola anche superando il record due volte; Moto Trial da soli dal circuito 1 al 10 (tempo e 10 gettoni).
 
 **Riga di comando, comandi nuovi (7 dicembre 2026; `docs/riga-di-comando.md`, «Comandi aggiunti»).** `/gettoni`,
 `/togli` (BTN e punteggio dei flipper), `/saldo`, `/lega`, `/premi`, `/record`, `/chi`, `/stato`, `/sblocca`,
 `/annuncio`, `/backup`; parole e risposte decise da Claude, da confermare. `/errori` non fatto (gli errori sono solo nei
-log di Cloudflare). Provati con `tests/riga-comando.test.mjs`; da provare dal computer su staging.
+log di Cloudflare). Provati con `tests/riga-comando.test.mjs`; usciti con la 1.0.96, da provare dal computer.
 
 **Grafica della Lobby 3D Alta · Media · Bassa (7 dicembre 2026; `docs/finiture-lobby.md`, «Grafica»). Non ancora in
 un commit, da provare su staging.** Riga «🧊 Grafica della Lobby 3D» nella pagina principale delle Impostazioni, come la
