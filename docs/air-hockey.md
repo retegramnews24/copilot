@@ -2,9 +2,8 @@
 
 ## Scelte del proprietario (6 dicembre 2026)
 
-- **Dove:** nella sala giochi tra la roulette e il calcio balilla, a x -13,14, z 3,46, lungo x (`AH` in
-  `macchinette.js`); il centro della sala resta al ping pong. Posto scelto dal proprietario in
-  `blender/sala-giochi.blend`.
+- **Dove:** nella sala giochi a x -14,86, z -0,42, lungo x (`AH` in `macchinette.js`, riquadro della gatta in
+  `gatta-lobby.js`). Posto scelto dal proprietario in `blender/sala-giochi.blend` (spostato di nuovo il 7 dicembre).
 - **Tavolo da bar**, come la foto di riferimento (solo lo stile, niente marchi): piano bianco con le righe rosse e blu,
   sponde nere con la luce blu, angoli bianchi grandi e arrotondati, gambe inclinate nere col filo bianco, segnapunti
   alto sopra il centro.

@@ -38,9 +38,9 @@ bersagli); il proprietario ha scelto **la fionda**:
 
 ### Nella Lobby 3D (7 dicembre 2026, richiesta del proprietario: «proviamo così, includila in lobby»)
 
-- **Dove** (scelta del proprietario, 7 dicembre, in Blender): al centro della sala giochi, lungo x, a **x -12,95, z
-  0,01** (`PP` in `public/lobby3d/macchinette.js`). In `blender/sala-giochi.blend` è l'oggetto **«Ping pong»** (il tavolo
-  vero, da `blender/pingpong.blend`) a x -12,95, y -0,01 (in Blender y è il contrario della z del gioco), non girato: se
+- **Dove** (scelta del proprietario, 7 dicembre, in Blender): nella sala giochi davanti alle slot classiche, lungo x, a
+  **x -14,84, z -3,28** (`PP` in `public/lobby3d/macchinette.js`). In `blender/sala-giochi.blend` è l'oggetto **«Ping
+  pong»** (il tavolo vero, da `blender/pingpong.blend`) a x -14,84, y 3,28 (in Blender y è il contrario della z del gioco), non girato: se
   il proprietario lo sposta, si riporta la posizione in `PP` (e la rotazione, se lo gira) e si rifà l'impronta della
   Lobby. Il tavolo è solido; un posto, «Ping pong» (`pingpong-0`), dietro la testa del tavolo verso x + (a x -10,98).
 - **Codice:** `public/lobby3d/pingpong.js` (tavolo, personaggi, partita, scritte), `public/lobby3d/pingpong-tiro.js`

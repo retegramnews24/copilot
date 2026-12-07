@@ -6,8 +6,8 @@
 // manda agli altri nella sua posa («bbg»); gli altri la mostrano. Le animazioni sono azioni di Blender (24 fps).
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { loadMap } from './gatto-mappa.js?v=bfa7246a24';
-import { makeNav, roomOf } from './gatto-strada.js?v=a336041c19';
+import { loadMap } from './gatto-mappa.js?v=3854f5e711';
+import { makeNav, roomOf } from './gatto-strada.js?v=af176a1f1b';
 
 // velocità a passo e velocità del piede a terra nella camminata di Blender (misurata): zampe a tempo col corpo
 // (prima 0,45 m/s: le zampe giravano una volta e mezza più in fretta del passo; scelta del proprietario: più piano, G19)

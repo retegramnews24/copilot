@@ -363,7 +363,7 @@ export function buildMachines(kit) {
   // Air hockey (docs/air-hockey.md, airhockey.js, models/airhockey.glb): nella sala giochi tra la roulette e il calcio
   // balilla (posto scelto dal proprietario in blender/sala-giochi.blend: il centro resta al ping pong), lungo x. Due
   // posti alle teste: «airhockey-0» rosso (x -), «airhockey-1» blu (x +).
-  const AH = { x: -13.14, z: 3.46 };
+  const AH = { x: -14.86, z: -0.42 }; // 7 dicembre: spostato dal proprietario in Blender
   const isAirhockey = m => typeof m === 'string' && m.startsWith('airhockey');
   let airhockey = null;
   solid(AH.x - 1.08, AH.x + 1.08, AH.z - 0.63, AH.z + 0.63);
@@ -404,7 +404,7 @@ export function buildMachines(kit) {
   // Ping pong (docs/ping-pong.md, pingpong.js, models/pingpong.glb): al centro della sala giochi, lungo x, nel posto
   // lasciato libero dal proprietario in blender/sala-giochi.blend; da soli contro il computer, tutto nel telefono (niente
   // server). Un posto, «pingpong-0», dietro la testa del tavolo verso x +.
-  const PP = { x: -12.95, z: 0.01 }; // 7 dicembre: messo dal proprietario in Blender (arrotondato al centimetro)
+  const PP = { x: -14.84, z: -3.28 }; // 7 dicembre: messo dal proprietario in Blender (arrotondato al centimetro)
   const isPingpong = m => m === 'pingpong-0';
   let pingpong = null;
   solid(PP.x - 1.37, PP.x + 1.37, PP.z - 0.92, PP.z + 0.92);

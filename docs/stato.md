@@ -89,8 +89,10 @@ il segnapunti dell'air hockey non più capovolto. Non ancora in un commit.
 l'air hockey (x -13,14, z 3,46, tra roulette e balilla) e due sgabelli (uno davanti alla slot oro, x -17,77, z -3,71;
 uno a x -9,39, z -3,05), per lasciare il centro della sala al **tavolo da ping pong**, ancora da costruire. Riportato
 in `balilla.js`, `sala-giochi.js`, `macchinette.js` (`AH`), `gatta-lobby.js`, `sgabelli.js`, `club-stools.js`;
-impronta della Lobby aggiornata. Mappa della gatta rimisurata il 7 dicembre, col ping pong al centro. Posto stretto: chi gioca col blu all'air hockey (x -11,79) sta quasi sulla stessa riga di
-chi gioca al balilla dal lato verso l'air hockey (x -11,74, z 2-2,5), a circa un metro.
+impronta della Lobby aggiornata. **7 dicembre, di nuovo in Blender:** il proprietario ha messo il ping pong davanti
+alle slot classiche (x -14,84, z -3,28), l'air hockey a x -14,86, z -0,42 e il calcio balilla a x -11,16, z -1,67
+(sempre girato); riportati in `macchinette.js` (`PP`, `AH`), `balilla.js` (`BALILLA_AT`), `sala-giochi.js` (urto del
+balilla), `gatta-lobby.js`; impronta della Lobby e mappa della gatta rifatte, prove passate. Non ancora caricato.
 **Tavolo da ping pong in Blender** (`docs/ping-pong.md`, `blender/pingpong.blend`): tavolo, rete e racchetta fatti
 (racchetta da `blender/pingpong_racchetta.py`, sulle due foto del proprietario, approvata il 6 dicembre; gomme vere
 2,1 + 1,8 mm). Esportati in `public/lobby3d/models/pingpong.glb`. **Fisica** in `public/pingpong-fisica.js` (effetto
@@ -144,14 +146,14 @@ male»: tolti la vista che si muove (ora ferma dietro, come in TV) e il mio pers
 di dritto a portata). Poi braccio e racchetta presi dalle mosse di Blender (presa classica), con la pallina che arriva
 dove la racchetta della mossa la incontra. **Prossimo passo, col proprietario in Blender** (file
 `blender/pingpong-mosse.blend` aperto): guardare «pronto» e «dritto top» e correggere. **Poi messo nella Lobby 3D**
-(richiesta del proprietario): tavolo al centro della sala giochi (x -12,95, z 0,01, posto scelto dal proprietario
+(richiesta del proprietario): tavolo nella sala giochi (ora x -14,84, z -3,28, posto scelto dal proprietario
 nell'oggetto «Ping pong» di `blender/sala-giochi.blend`), posto «Ping pong», partita da soli
 contro il computer nel telefono (`public/lobby3d/pingpong.js`, collegato in `macchinette.js`; moduli spostati da
 `anteprima/` a `public/lobby3d/`); impronta della Lobby rifatta; prove tutte passate (`npm test`, `test:pagine`).
 Mappa della gatta rimisurata nella sala giochi col tavolo, e la gatta non sale sul tavolo mentre si gioca. **Caricato
 su staging il 7 dicembre: da provare** dal proprietario (col dito vero e dentro Telegram). Il proprietario sul
 computer: «il mouse non si blocca, perde il riferimento e sballa» → il mouse ora si blocca entrando al tavolo e muove
-un mirino che resta sul tavolo (`docs/ping-pong.md`, «Mouse»); non ancora caricato. Da decidere:
+un mirino che resta sul tavolo (`docs/ping-pong.md`, «Mouse»); caricato su staging il 7 dicembre, da provare. Da decidere:
 la battuta (ora diretta, senza rimbalzo nella propria metà). **Da
 provare** dal proprietario: http://localhost:8788/_prova-pingpong.html (meglio in Chrome). **Da proporre dopo:** una
 mossa in Blender per le palline corte (piegarsi sopra il tavolo). **Da fare dopo:** pallina (colore), regole e modo di
