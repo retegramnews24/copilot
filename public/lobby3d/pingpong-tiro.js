@@ -143,3 +143,18 @@ export function tiroAPortata(da, voluto = { x: 0.85, z: 0 }, caso = Math.random,
   buoni.sort((p, q) => p.d - q.d);
   return buoni[Math.floor(caso() * Math.min(6, buoni.length))];
 }
+
+// dall'altra parte del tavolo: x e z girati (il tavolo visto dall'altra testa)
+export const specchio = p => [-p[0], p[1], -p[2]];
+
+// in due (docs/ping-pong.md, «In due»): il mio tiro verso l'altro, che sta fermo dall'altra parte come me. Se il punto
+// scelto è sul suo tavolo la pallina rimbalza lì vicino e passa dalla sua racchetta (zona: quella della mia racchetta,
+// che dalla sua parte è la stessa girata); fuori dal tavolo va dritta fuori. Restituisce { v } o null.
+export function tiroInDue(da, mira, zona = PORTATA, caso = Math.random) {
+  if (mira.x < 0 && mira.x > -L2 && Math.abs(mira.z) < W2) {
+    const s = tiroAPortata(specchio(da), { x: -mira.x, z: -mira.z }, caso, zona);
+    if (s) return { v: specchio(s.v) };
+  }
+  const t = tiro(da, mira, Math.hypot(mira.x - da[0], mira.z - da[2]) / 4.2);
+  return t ? { v: t.v } : null;
+}

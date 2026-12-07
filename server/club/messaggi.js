@@ -7,6 +7,7 @@ import { rouletteMessage } from './club-roulette.js';
 import { blackjackMessage } from './club-blackjack.js';
 import { recordPinball, startPinball } from './club-pinball.js';
 import { enterGame, giftSeen, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
+import { commandMessage } from './riga-comando.js';
 
 export const NOT_MINE = Symbol('non è del club');
 
@@ -130,6 +131,8 @@ export async function clubMessage(room, ws, a, b) {
       })
     );
   }
+  // riga di comando dell'amministratore (riga-comando.js, docs/riga-di-comando.md): anche dalla Lobby classica
+  if (b.type === 'comando' && a.user?.id != null) return commandMessage(room, ws, a, b);
   // portafoglio (club-wallet.js): saldo, cambio in gettoni e pagamento del cibo, solo per te
   if (b.type === 'wallet' && a.user?.id != null) {
     const w = await readWallet(room.ctx, a);

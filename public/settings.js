@@ -4,6 +4,7 @@ import { pref, setPref } from './prefs.js?v=bd123656a4';
 import { isTouchDevice } from './touch-device.js?v=5806c563b0';
 import { pieceSvg } from './pieces.js?v=fa35e21be7';
 import { HELP, helpList } from './lobby3d/help.js?v=1e45bf9360';
+import { livelloGrafica, scegliGrafica } from './lobby3d/grafica.js?v=922e751318';
 const $ = id => document.getElementById(id);
 
 export function initSettings({ appName, tg, trace, events }) {
@@ -37,6 +38,22 @@ export function initSettings({ appName, tg, trace, events }) {
     };
   });
   applyPreferences();
+
+  // Grafica della Lobby 3D: Bassa · Media · Alta, ricordata sul telefono; la Lobby la legge quando ci torni
+  function renderGraphics() {
+    const level = livelloGrafica();
+    document
+      .querySelectorAll('[data-grafica]')
+      .forEach(b => b.setAttribute('aria-pressed', String(b.dataset.grafica === level)));
+  }
+  document.querySelectorAll('[data-grafica]').forEach(button => {
+    button.onclick = () => {
+      scegliGrafica(button.dataset.grafica);
+      trace('UI', 'Grafica della Lobby 3D: ' + button.textContent);
+      renderGraphics();
+    };
+  });
+  renderGraphics();
 
   // Comandi della Lobby 3D: le stesse righe del tasto «?» nella 3D (help.js), tutte le attività, per questo
   // dispositivo; un tasto mostra quelle dell'altro (telefono o computer)

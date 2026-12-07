@@ -8,9 +8,9 @@ import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
 import { createRoulette } from './roulette.js?v=28a71c04a1';
-import { createBlackjack } from './blackjack.js?v=9d3c93cd64';
+import { createBlackjack } from './blackjack.js?v=038846af6d';
 import { createAirHockey } from './airhockey.js?v=7e809b7477';
-import { createPingPong } from './pingpong.js?v=9b36505e73';
+import { createPingPong } from './pingpong.js?v=485d8504b4';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -262,7 +262,7 @@ export function buildMachines(kit) {
   // si animano da vicino (se ci sono le classiche, le aggiorna il loro update: stanno nello stesso elenco)
   function modernUpdate(dt, near) {
     airhockey?.update(dt, kit.pos);
-    pingpong?.update(dt);
+    pingpong?.update(dt, kit.pos);
     if (
       blackjack &&
       ((kit.vendMode && isBlackjack(kit.atMachine)) || Math.hypot(kit.pos.x - BJ.x, kit.pos.z - BJ.z) < 14)
@@ -412,40 +412,57 @@ export function buildMachines(kit) {
   });
   window.addEventListener('binottoland-airhockey', e => airhockey?.state(e.detail));
   // Ping pong (docs/ping-pong.md, pingpong.js, models/pingpong.glb): al centro della sala giochi, lungo x, nel posto
-  // lasciato libero dal proprietario in blender/sala-giochi.blend; da soli contro il computer, tutto nel telefono (niente
-  // server). Un posto, «pingpong-0», dietro la testa del tavolo verso x +.
+  // lasciato libero dal proprietario in blender/sala-giochi.blend. Due posti, uno per testa, con la racchetta sul
+  // tavolo: «pingpong-0» dietro la testa verso x +, «pingpong-1» dietro quella verso x -. Da soli contro il computer nel
+  // telefono (non vale); in due la partita vera, sul server (server/club/pingpong-hub.js).
   const PP = { x: -14.84, z: -3.28 }; // 7 dicembre: messo dal proprietario in Blender (arrotondato al centimetro)
-  const isPingpong = m => m === 'pingpong-0';
+  const isPingpong = m => m === 'pingpong-0' || m === 'pingpong-1';
   let pingpong = null;
   solid(PP.x - 1.37, PP.x + 1.37, PP.z - 0.92, PP.z + 0.92);
-  spots.push({
-    x: PP.x + 1.97,
-    z: PP.z,
-    hx: 0.3,
-    hz: 0.5,
-    pad: 0.55,
-    label: 'Ping pong',
-    where: 'Sala giochi',
-    vend: true,
-    machine: 'pingpong-0',
-    act: () => {}
-  });
+  [0, 1].forEach(i =>
+    spots.push({
+      x: PP.x + (i ? -1.97 : 1.97),
+      z: PP.z,
+      hx: 0.3,
+      hz: 0.5,
+      pad: 0.55,
+      label: 'Gioca a ping pong',
+      where: 'Sala giochi',
+      vend: true,
+      machine: 'pingpong-' + i,
+      act: () => {}
+    })
+  );
+  const peerOf = id => (id == null ? null : (app.peers?.() || []).find(u => String(u.id) === String(id)));
   new GLTFLoader().load(new URL('models/pingpong.glb', import.meta.url).href, gltf => {
     pingpong = createPingPong(gltf, {
+      send: msg => app.rouletteSend?.(msg), // manda qualsiasi messaggio della Lobby
       notice,
+      // i suoni: a chi gioca e a chi guarda da vicino (meno di 9 m)
       audio: () =>
-        soundAllowed() && kit.audioContext?.state === 'running' && kit.vendMode && isPingpong(kit.atMachine)
+        soundAllowed() &&
+        kit.audioContext?.state === 'running' &&
+        ((kit.vendMode && isPingpong(kit.atMachine)) || Math.hypot(kit.pos.x - PP.x, kit.pos.z - PP.z) < 9)
           ? kit.audioContext
           : null,
+      lookOf: id => peerOf(id)?.clubPose || null,
+      nameOf: id =>
+        id == null
+          ? ''
+          : String(id) === String(app.me?.()?.id)
+            ? app.me?.()?.name || ''
+            : peerOf(id)?.name || '',
       el,
       dock,
       touch,
       camera,
-      host
+      host,
+      exit: () => exitVend()
     });
     pingpong.root.position.set(PP.x, 0, PP.z);
     scene.add(pingpong.root);
   });
+  window.addEventListener('binottoland-pingpong', e => pingpong?.state(e.detail));
   // Blackjack (docs/blackjack.md, blackjack.js, models/blackjack.glb): tra la roulette e i flipper, col banco verso il
   // muro di fondo (z +6); posto e giro scelti dal proprietario in blender/sala-giochi.blend. Tavolo, sgabelli e tappeto
   // (stesso disegno di quello della roulette) nello stesso modello. Ogni sgabello è un posto: «blackjack-0» … «-4».
@@ -615,7 +632,7 @@ export function buildMachines(kit) {
     isAirhockey(m)
       ? airhockey?.seat(Number(m.slice(10)) || 0) || null
       : isPingpong(m)
-        ? pingpong?.seat() || null
+        ? pingpong?.seat(Number(m.slice(9)) || 0) || null
         : isRoulette(m)
           ? roulette?.seat(Number(m.slice(9)) || 0) || null
           : isBlackjack(m)
@@ -1115,6 +1132,10 @@ export function buildMachines(kit) {
     },
     seenOrders = new Set(); // ordini già partiti qui: 'chi:n'
   function peerMachines() {
+    // ping pong in due: i giocatori li disegna pingpong.js, con la racchetta in mano; le persone della Lobby ai due posti
+    // no (persone.js le ha appena rese visibili, poi chiama questa)
+    if (pingpong?.copre())
+      for (const c of kit.peers.values()) if (/^pingpong-/.test(c.useWanted?.m || '')) c.root.visible = false;
     for (const m of Object.keys(remote)) {
       const machine = machineOf(m);
       if (!machine) continue;

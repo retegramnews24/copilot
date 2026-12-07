@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Prova riga di comando</title></head><body>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): l'app vera (index.html) con Telegram e
+     server finti, come _prova-app.html, per la riga di comando dell'amministratore (docs/riga-di-comando.md).
+     /_prova-comando.html entra come amministratore; /_prova-comando.html?admin=0 come persona qualunque.
+     Il server finto risponde a /load in modo semplice: il server vero lo prova tests/riga-comando.test.mjs. -->
+<script>
+const admin = new URLSearchParams(location.search).get('admin') !== '0';
+const user = { id: '1', player: 'tg:1', name: 'Prova', username: 'prova_capo', ...(admin ? { security: true } : {}) };
+const b64 = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const token = 'session.' + b64(JSON.stringify({ user, expires: Date.now() + 86400000 })) + '.' + '0'.repeat(64);
+const lobby = () => ({ games: [], users: [{ ...user, clubPose: null, status: 'In Lobby' }], messages: [], notices: [], leaderboard: [], aiLeaderboard: [], clubRadio: null, stools: {}, pinballTop: [], pinballTopGT: [], tableVolume: 80, slotJackpot: 50, slotJackpots: { pitstop: 50, deserto: 52, forziere: 57 } });
+// persone finte che hanno già aperto l'app, e il saldo finto
+const persone = { anna_prova: 'Anna', bruno_prova: 'Bruno' };
+const wallet = { type: 'wallet', btn: 100, gettoni: 0, lega: 0, vassoio: {}, gratis: {} };
+window.__comandi = [];
+function risposta(testo) {
+  const t = testo.trim(), m = t.match(/^\/load\s+(\d{1,15})\s*(?:btn\b)?\s*@?([A-Za-z0-9_]{3,40})$/i);
+  if (!admin) return { ok: false, righe: ['Comando non permesso.'] };
+  if (/^\/aiuto/i.test(t)) return { ok: true, righe: ['Comandi:', '/load N btn @utente · N BTN nella cassa di quella persona (la macchinetta del cambio)', '/registro · gli ultimi 50 comandi', '/aiuto · questo elenco', 'Esc o ` chiude la riga di comando.'] };
+  if (/^\/registro/i.test(t)) return { ok: true, righe: window.__comandi.length ? window.__comandi.map(c => 'adesso · Prova · ' + c) : ['Il registro è vuoto.'] };
+  window.__comandi.push(t);
+  if (!/^\/load\b/i.test(t)) return { ok: false, righe: ['Comando sconosciuto: ' + t.split(' ')[0] + ' · scrivi /aiuto'] };
+  if (!m || !(+m[1] > 0)) return { ok: false, righe: ['Scrivi così: /load 50 btn @utente'] };
+  const u = m[2].toLowerCase(), name = u === user.username ? user.name : persone[u];
+  if (!name) return { ok: false, righe: ['Utente @' + u + ' non trovato: deve aver aperto l\'app almeno una volta.'] };
+  if (u === user.username) wallet.vassoio = { coin: { gettoni: 0, btn: (wallet.vassoio.coin?.btn || 0) + +m[1] } };
+  return { ok: true, righe: ['Fatto: ' + +m[1] + ' BTN nella cassa di @' + u + ' (' + name + ').'] };
+}
+window.Telegram = { WebApp: { platform: 'tdesktop', initData: 'test-fixture', initDataUnsafe: {}, version: '8.0', ready() {}, expand() {}, onEvent() {}, offEvent() {}, isVersionAtLeast: () => true, enableVerticalSwipes() {}, disableVerticalSwipes() {}, requestFullscreen() {}, BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} }, themeParams: {} } };
+const realFetch = window.fetch.bind(window);
+window.fetch = async (url, opts) => {
+  const path = typeof url === 'string' ? url : url.url;
+  if (!path.startsWith('/api/')) return realFetch(url, opts);
+  const body = path === '/api/session' ? { user, token } : path.startsWith('/api/leaderboard') ? { ...lobby(), pending: false } : path === '/api/lobby' ? lobby() : {};
+  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } });
+};
+window.WebSocket = class {
+  static OPEN = 1;
+  constructor(url) { this.url = url; this.readyState = 1; this.bufferedAmount = 0; setTimeout(() => { this.onopen?.(); if (url.includes('/api/lobby/ws')) this.onmessage?.({ data: JSON.stringify(lobby()) }); }, 5); }
+  send(raw) {
+    if (raw === 'ping') return setTimeout(() => this.onmessage?.({ data: 'pong' }), 5);
+    let b; try { b = JSON.parse(raw); } catch { return; }
+    if (b.type === 'comando') setTimeout(() => this.onmessage?.({ data: JSON.stringify({ ...wallet, comando: risposta(b.testo) }) }), 60);
+  }
+  close() { this.readyState = 3; }
+  addEventListener() {}
+};
+localStorage.setItem('binottoland-sound', 'off');
+window.__errori = [];
+addEventListener('error', e => window.__errori.push(String(e.message)));
+addEventListener('unhandledrejection', e => window.__errori.push('promessa: ' + (e.reason?.message || e.reason)));
+fetch('/index.html').then(r => r.text()).then(html => { document.open(); document.write(html.replace(/<script src="https:\/\/telegram\.org[^"]*"><\/script>/, '')); document.close(); });
+</script>
+</body></html>

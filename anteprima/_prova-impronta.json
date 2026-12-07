@@ -1,8 +1,8 @@
 {
-  "oggetti": 3189,
-  "mesh": 2464,
+  "oggetti": 3217,
+  "mesh": 2488,
   "luci": 24,
-  "triangoli": 1384415,
+  "triangoli": 1472047,
   "muri": 44,
   "punti": [
     "Impostazioni Lobby -3.6 -5.6",
@@ -92,7 +92,8 @@
     "Roulette Sala giochi -17.17 2.65",
     "Air hockey · Rosso Sala giochi -16.21 -0.42",
     "Air hockey · Blu Sala giochi -13.51 -0.42",
-    "Ping pong Sala giochi -12.87 -3.28",
+    "Gioca a ping pong Sala giochi -12.87 -3.28",
+    "Gioca a ping pong Sala giochi -16.81 -3.28",
     "Blackjack Sala giochi -11.74 4.31",
     "Blackjack Sala giochi -12.22 3.96",
     "Blackjack Sala giochi -12.8 3.84",

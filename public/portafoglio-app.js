@@ -1,8 +1,11 @@
 import { setPayGate, markCoinButtons } from './games-catalog.js?v=29d52b4297';
 import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=4614cc3253';
+import { createCommandLine } from './riga-comando.js?v=b3be3f5871';
 
 export function createWallet(kit) {
   const { $, request, tg } = kit;
+  // riga di comando dell'amministratore (tasto `, docs/riga-di-comando.md): la risposta del server arriva col saldo
+  const commandLine = createCommandLine({ me: () => kit.me?.(), send: m => kit.send?.(m) === true });
   // portafoglio (club-wallet.js, docs/gettoni.md): saldo in BTN e gettoni, l'ultimo arrivato dal server
   let walletState = null;
   // sempre in vista anche qui (scelta del proprietario): quanti BTN e gettoni hai, in cima alla pagina Giochi
@@ -25,6 +28,7 @@ export function createWallet(kit) {
     showWallet();
     kit.lobby3d?.wallet?.(w);
     if (w?.regalo) showGift(w.regalo);
+    if (w?.comando) commandLine.risposta(w.comando);
   }
   // Regalo di ogni giorno (club-wallet.js, giftDaily; testo scelto dal proprietario il 7 dicembre 2026): la finestra
   // si apre col saldo che porta il regalo da leggere; con OK il server lo segna come visto e non torna più

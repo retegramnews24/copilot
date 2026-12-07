@@ -41,7 +41,7 @@ export function buildCat(kit) {
     if (pinball.active) flipperBusy(salaGiochi.pinballKind === 'gt');
     // ping pong: si gioca nel telefono, anche da soli; la gatta non sale sul tavolo mentre io ci gioco (la mia posa dice
     // la macchina che sto usando: «use» di macchinette.js)
-    if (kit.localPose?.use?.m === 'pingpong-0') busy.push(PINGPONG_BOX);
+    if (/^pingpong-/.test(kit.localPose?.use?.m || '')) busy.push(PINGPONG_BOX);
     if (tableFootball.seat) busy.push(BALILLA_BOX);
     for (const user of app.peers?.() || []) {
       const id = String(user.id),
@@ -55,7 +55,7 @@ export function buildCat(kit) {
       if (cp.station === 'balilla') busy.push(BALILLA_BOX);
       // air hockey: qualcuno gioca (posa «use» del posto, club-machines.js), la gatta non sale sul tavolo
       if (/^airhockey-/.test(cp.use?.m || '')) busy.push(AIRHOCKEY_BOX);
-      if (cp.use?.m === 'pingpong-0') busy.push(PINGPONG_BOX);
+      if (/^pingpong-/.test(cp.use?.m || '')) busy.push(PINGPONG_BOX);
       if (cp.station !== 'walk' && cp.station !== 'seat') continue;
       people.push({ id, x: c.root.position.x, z: c.root.position.z, seat: seatOf(cp) });
       if (id < guideId) guideId = id;

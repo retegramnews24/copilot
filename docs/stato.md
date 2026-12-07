@@ -5,7 +5,7 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 5 dicembre 2026.
+Aggiornato il 7 dicembre 2026.
 
 ## Versioni
 
@@ -39,11 +39,24 @@ Aggiornato il 5 dicembre 2026.
 
 ## In corso
 
-**Blackjack nella sala giochi (7 dicembre 2026; `docs/blackjack.md`). Non ancora in un commit, da provare su
-staging.** Scelte del proprietario: tavolo a mezzaluna con tappeto come la sua foto, regole semplici (carta, stai,
-raddoppio), fiches come alla roulette, 5 posti col banco del computer, da soli «Dai le carte» e in due o più 20
-secondi per puntare, tappeto uguale a quello della roulette. Il resto delle regole l'ha deciso Claude come nei casinò
-europei (in `docs/blackjack.md`, «Regole decise da Claude»: da confermare). Modello `blender/blackjack.blend`
+**Grafica della Lobby 3D Alta · Media · Bassa (7 dicembre 2026; `docs/finiture-lobby.md`, «Grafica»). Non ancora in
+un commit, da provare su staging.** Riga «🧊 Grafica della Lobby 3D» nella pagina principale delle Impostazioni, come la
+grafica del Biliardo; di base Media sul telefono e Alta sul computer (la Lobby di prima); Media = risoluzione 1,5,
+Bassa = risoluzione 1 e nell'atrio solo le luci dell'atrio. Vale appena si torna nella Lobby. Provato nell'anteprima
+(cambio, ricordo, misure); passate `release:check`, `format:check`, `precarica`, `imports`, `file-sizes`,
+`test:pagine`. **Da guardare sul telefono vero:** quanto scalda e i fotogrammi con Bassa. **Attenzione:**
+`lobby3d.js` è a pochi byte dal tetto di 65 KB di `tests/file-sizes.test.mjs`: la prossima aggiunta va in un modulo.
+
+**Blackjack nella sala giochi (7 dicembre 2026; `docs/blackjack.md`). Il tavolo è nel commit 3a26188; le regole
+complete non ancora in un commit, da provare su staging.** Scelte del proprietario: tavolo a mezzaluna con tappeto come
+la sua foto, fiches come alla roulette, 5 posti col banco del computer, da soli «Dai le carte» e in due o più 20
+secondi per puntare, tappeto uguale a quello della roulette. **Regole complete** (stesso giorno, al posto di «carta,
+stai, raddoppio»): regola europea (niente carta coperta, contro il blackjack del banco si perde tutto), divisione fino
+a 4 mani (assi una volta, una carta ciascuno), raddoppio anche dopo la divisione, resa (metà indietro), assicurazione
+metà puntata 2 a 1 e «pari soldi»; tasti «Dividi» (P), «Resa» (R), «Assicurazione»/«Pari soldi» (A), solo quando si
+possono usare. Provate con `tests/club-blackjack.test.mjs` e nell'anteprima da soli, in due e sul telefono. Il resto
+delle regole l'ha deciso Claude come nei casinò europei (in `docs/blackjack.md`, «Regole decise da Claude»: da
+confermare). Modello `blender/blackjack.blend`
 (script `blackjack_build.py`, `blackjack_panno.py`, `blackjack_tappeto.py`) → `models/blackjack.glb`; regole
 `public/blackjack-rules.js`, server `server/club/club-blackjack.js`, Lobby `public/lobby3d/blackjack.js` (collegato in
 `macchinette.js`, `comandi.js`, `app.js`, `messaggi.js`); prova `tests/club-blackjack.test.mjs`; riga «Blackjack» in
@@ -63,6 +76,15 @@ da provare su staging.** Alla prima entrata nell'app dopo mezzanotte (ora italia
 proprietario) che resta finché non si preme OK. Vale già da oggi. Prova in `tests/club-wallet.test.mjs`; finestra
 provata nell'anteprima (pagina solo di questo computer `public/_prova-regalo.html`).
 
+**Riga di comando dell'amministratore (7 dicembre 2026; `docs/riga-di-comando.md`). Non ancora in un commit, da
+provare su staging.** Tasto ` (solo dal computer, solo l'amministratore del segreto `SECURITY_ADMIN_ID`, agli altri
+non si apre): `/load N btn @utente` mette N BTN nel vassoio della cassa di quella persona, senza avvisi e senza tetto;
+`/registro` (ultimi 50 comandi) e `/aiuto`. La persona si trova dal nome utente Telegram, che il server si segna quando
+apre l'app. Server `server/club/riga-comando.js` (in `messaggi.js`, `lobby-hub.js`, `trayBtn` in `club-wallet.js`),
+telefono `public/riga-comando.js` (da `portafoglio-app.js`); prova `tests/riga-comando.test.mjs`; anteprima
+`/_prova-comando.html` (e `?admin=0`). Passate `release:check`, `format:check`, `lint`, `imports`, `file-sizes`,
+`precarica`, `test:pagine`. **Da controllare:** il segreto `SECURITY_ADMIN_ID` anche nel Worker di staging.
+
 **Biliardo online, mira dal vivo (7 dicembre 2026; `docs/biliardo.md`, «Mira dal vivo»). Non ancora in un commit, da
 provare su staging in due.** Mentre uno mira, l'avversario e chi guarda vedono muoversi stecca, linea di mira, forza
 ed effetto (scelte del proprietario: tutto, 12 volte al secondo). Collegamento aperto nuovo `/api/biliardo/<sala>/ws`
@@ -70,6 +92,19 @@ ed effetto (scelte del proprietario: tutto, 12 volte al secondo). Collegamento a
 `/play`. Provato nell'anteprima con due finestre (`/_prova-mira-biliardo.html`) e nel worker vero
 (`tests/biliardo-runtime.test.js`); passate le prove del biliardo, `gioco-link`, `game-links-network`, `imports`,
 `lint`, `release:check`, `format:check`.
+
+**Ping pong in due (7 dicembre 2026; `docs/ping-pong.md`, «In due»). Non ancora in un commit, da provare su staging
+in due.** Scelte del proprietario: due racchette sul tavolo e due posti «Gioca a ping pong», uno per testa; da soli
+contro il computer come prima ma la partita non vale; quando un altro prende l'altra racchetta parte la partita vera a
+7, gratis, 5 gettoni a chi vince; batte per primo chi si è seduto prima; chi va via a metà annulla la partita; chi è
+vicino vede la partita in due. Server nuovo `server/club/pingpong-hub.js` (in `worker.js`), posti `pingpong-0` e
+`pingpong-1` in `club-machines.js`, Lobby in `pingpong.js`, `macchinette.js`, `persone.js` (i due giocatori li
+disegna il ping pong, in `peerMachines`), `gatta-lobby.js`, messaggio in `app.js`; tiro in due `tiroInDue` in
+`pingpong-tiro.js`; prova `tests/pingpong-due.test.mjs`. Provato in Chrome senza finestra con tre Lobby (due giocatori
+finti e una che guarda) e il server vero: due partite intere a 7, chi guarda vede la partita, chi resta torna al
+computer. Impronta della Lobby rifatta (2 punti, 2 racchette sul tavolo: circa 88.000 triangoli in più); passate le
+prove del ping pong, air hockey, club, urti, `precarica`, `imports`, `file-sizes`, `lint`, `release:check`,
+`format:check`, `test:pagine`. **Da provare** su staging in due su due telefoni, anche il premio di 5 gettoni.
 
 **Prove col DevTools di Telegram** (`docs/prove-con-devtools.md`, risultati in fondo; script da incollare nella
 Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot

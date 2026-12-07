@@ -525,6 +525,14 @@ export async function prize(ctx, id, gettoni = PRIZE_GETTONI, now = Date.now()) 
   await ctx.storage.put(walletKey(id), w);
   return w;
 }
+// dall'amministratore (riga di comando, /load: riga-comando.js): BTN nel vassoio della macchinetta del cambio
+export async function trayBtn(ctx, id, btn, now = Date.now()) {
+  if (id == null || !Number.isSafeInteger(btn) || btn <= 0) return null;
+  const w = await load(ctx, id, now);
+  toTray(w, PRIZE_TRAY, 0, btn);
+  await ctx.storage.put(walletKey(id), w);
+  return w;
+}
 // i vincitori di un risultato (tavoli, biliardo, F1, golf): il premio a ognuno che non è un bot
 // perGettone (Zona Operativa): il premio solo a chi ha ancora l'ingresso pagato, che si consuma (un premio per gettone)
 export async function prizeWinners(ctx, winners, now = Date.now(), perGettone = null) {

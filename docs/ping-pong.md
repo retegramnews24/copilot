@@ -42,13 +42,13 @@ bersagli); il proprietario ha scelto **la fionda**:
   **x -14,84, z -3,28** (`PP` in `public/lobby3d/macchinette.js`). In `blender/sala-giochi.blend` è l'oggetto **«Ping
   pong»** (il tavolo vero, da `blender/pingpong.blend`) a x -14,84, y 3,28 (in Blender y è il contrario della z del gioco), non girato: se
   il proprietario lo sposta, si riporta la posizione in `PP` (e la rotazione, se lo gira) e si rifà l'impronta della
-  Lobby. Il tavolo è solido; un posto, «Ping pong» (`pingpong-0`), dietro la testa del tavolo verso x + (a x -10,98).
+  Lobby. Il tavolo è solido; dal 7 dicembre due posti, «Gioca a ping pong», uno per testa (vedi «In due»).
 - **Codice:** `public/lobby3d/pingpong.js` (tavolo, personaggi, partita, scritte), `public/lobby3d/pingpong-tiro.js`
   (tiro calcolato e volo) e `public/lobby3d/pingpong-mosse.js` (le mosse di Blender), spostati da `anteprima/`; la
   pagina di prova e le prove li usano da lì. Collegato in `macchinette.js` come l'air hockey (posto, visuale, tocco,
   «Esci»). Personaggi, pallina e mosse si preparano la prima volta che ci si mette al tavolo.
-- **Da soli contro il computer, tutto nel telefono:** niente server; gli altri vedono il tavolo e chi ci sta davanti,
-  non la partita. Il mio personaggio ha i miei colori della Lobby.
+- **Da soli contro il computer, tutto nel telefono:** niente server, e la partita non vale; gli altri vedono il tavolo
+  e chi ci sta davanti, non la partita. Il mio personaggio ha i miei colori della Lobby. In due: «In due», qui sotto.
 - **Visuale:** ferma dietro di me, alta 3,15 m (il soffitto della sala è a 3,4), più indietro col telefono in verticale.
 - **Mouse** (7 dicembre, il proprietario su staging: «il mouse non si blocca, perde il riferimento e sballa»: la Lobby
   al primo clic bloccava il mouse per girare la vista): entrando al tavolo **il mouse si blocca nella finestra** e muove
@@ -65,6 +65,58 @@ bersagli); il proprietario ha scelto **la fionda**:
   poi parte la partita. Col dito vero e dentro Telegram ancora no.
 - **La gatta:** mappa della sala giochi rimisurata col tavolo (`docs/gatto.md`, «Rifare la mappa»); mentre qualcuno
   gioca non sale sul tavolo.
+
+### In due (7 dicembre 2026, richiesta del proprietario: «attiva la modalità 2 giocatori per il ping pong»)
+
+Scelte del proprietario:
+
+- **Due racchette sul tavolo**, una per metà, col manico verso la sua testa; avvicinandosi c'è scritto **«Gioca a ping
+  pong»**. Due posti, uno per testa: `pingpong-0` dietro la testa verso x + (x -12,87) e `pingpong-1` dietro quella
+  verso x - (x -16,81), alla stessa distanza dal centro. Chi si mette a una testa prende la sua racchetta.
+- **Da soli contro il computer**, come prima (prova guidata compresa), ma **la partita non vale** (in basso
+  «Allenamento · Tu 3 · 2 Computer»).
+- **Quando un altro prende l'altra racchetta parte la partita vera**, da 0-0 (anche a metà di una partita col
+  computer): a 7, **gratis**, e **chi vince prende 5 gettoni** nel vassoio della macchinetta del cambio, come gli altri
+  premi del club.
+- **Batte per primo chi si è seduto prima**, poi due battute a testa (come col computer). Anche nella rivincita
+  («Clicca per la rivincita» a partita finita).
+- **Se uno va via a metà la partita è annullata**: niente premio, chi resta torna al computer («… è andato via:
+  partita annullata»).
+- **Chi è vicino al tavolo (meno di 9 m) vede la partita in due**: i due personaggi coi loro colori, con la racchetta
+  in mano, i colpi, la pallina, i suoni e il punteggio con i nomi sopra la rete. Le persone della Lobby ai due posti
+  non si disegnano (le sostituiscono i personaggi del ping pong). La partita di uno da solo col computer gli altri non
+  la vedono: vedono la persona alla testa e la sua racchetta non più sul tavolo.
+
+Come funziona (deciso da Claude):
+
+- **Tutti e due fermi, la pallina sempre a portata:** come col computer, io resto fermo in mezzo e la pallina mi arriva
+  di dritto. Anche l'altro sta fermo dalla sua parte, quindi il mio colpo rimbalza vicino al punto che ho scelto ma
+  passa dalla sua racchetta (`tiroInDue` in `public/lobby3d/pingpong-tiro.js`, che usa la stessa ricerca del tiro del
+  computer, girata dall'altra parte); un punto fuori dal tavolo va fuori.
+- **Ognuno si vede dalla sua testa:** nel telefono di chi sta al posto 1 tutto il gioco è girato di mezzo giro (gruppo
+  `campo` in `pingpong.js`): io sono sempre dalla parte x + e la visuale è dietro di me.
+- **Il server** (`server/club/pingpong-hub.js`, messaggio `{type: 'pingpong'}`) non muove la pallina: tiene punteggio e
+  battuta, passa a tutti quelli vicini il lancio della battuta e i colpi (dove è la pallina al contatto e con che
+  velocità), e giudica ogni colpo col volo sempre uguale di `pingpong-tiro.js`: primo rimbalzo nella metà giusta,
+  nella propria metà, o fuori. Il punto di un colpo sbagliato arriva quando la pallina cade davvero. Chi riceve dice
+  lui se non l'ha presa (clic troppo presto o tardi, niente clic, battuta non colpita): lo sa solo il suo telefono. Se
+  chi deve colpire tace per 6 secondi dopo il volo, il punto va all'altro; chi tace 20 secondi libera il posto.
+- **Il ritardo della rete:** il colpo parte al clic, che arriva fino a 0,2 s prima del contatto, quindi spesso arriva
+  all'altro prima che la pallina sia sulla racchetta. Se arriva dopo, nel telefono dell'altro la pallina aspetta ferma
+  sulla racchetta di chi deve colpire (di solito un decimo di secondo; al massimo 3 s).
+- I posti stanno nell'elenco delle macchine della posa (`server/club/club-machines.js`): una persona per racchetta, gli
+  altri vedono «la sta usando…». La gatta non sale sul tavolo mentre qualcuno gioca, a tutte e due le teste.
+- Prove: `tests/pingpong-due.test.mjs` (tiro in due sempre sulla racchetta dell'altro, giudizio dei colpi, battute, punti,
+  partita a 7, rivincita, chi va via, chi tace).
+- **Provato** (7 dicembre) in Chrome senza finestra con tre Lobby di prova e il server vero del ping pong in node (script
+  fuori dal repo): Anna e Bruno, ognuno col suo giocatore finto che clicca quando il cerchio tocca la pallina e ogni
+  tanto sbaglia apposta, Carla che guarda da vicino. Due partite intere a 7 (7-3 e 7-5, 36 colpi): tutti i punti sono
+  venuti dagli sbagli voluti, quindi ogni colpo buono è arrivato sulla racchetta dell'altro; Carla vede i due
+  personaggi e il punteggio sopra la rete, senza le persone della Lobby doppie; Bruno va via e Anna torna al computer.
+  Il premio vero (5 gettoni) col server vero e i telefoni veri ancora no.
+- **Impronta della Lobby rifatta:** i due punti «Gioca a ping pong» al posto di «Ping pong», le due racchette sul
+  tavolo e il cartello (28 oggetti, 24 mesh, circa 88.000 triangoli in più: la racchetta del modello è molto
+  dettagliata; se il telefono scalda si può fare una racchetta più semplice da posare sul tavolo).
 
 ### Primo passo: la pagina di prova (6 dicembre 2026, da provare dal proprietario)
 
@@ -412,5 +464,4 @@ per gli angoli giusti si guarda il movimento nelle mosse fatte in Blender.
 
 ## Da decidere
 
-- Regole e modo di gioco (in due, contro il computer, punti, gettoni), dopo l'allenamento.
 - Colore della pallina (bianca o arancione).

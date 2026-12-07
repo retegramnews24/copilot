@@ -39,7 +39,8 @@
   arcade, biliardo,
   calcio balilla, flipper, Zona Operativa e tavoli. **Nessun tetto** ai premi.
 - **Chi vince, gioco per gioco** (scelte del proprietario, 28 novembre 2026): **Pong online** chi vince la partita
-  (sempre contro una persona); **Zona Operativa** ogni persona della squadra che vince (i bot no, in pareggio
+  (sempre contro una persona); **ping pong della sala giochi** (7 dicembre 2026) chi vince la partita in due, che è
+  gratis (col computer non vale, niente premio; `docs/ping-pong.md`, «In due»); **Zona Operativa** ogni persona della squadra che vince (i bot no, in pareggio
   niente); **Moto Trial** solo nelle corse multiplayer: su ogni circuito punti in ordine d'arrivo (10, 8, 6, 5, 4,
   3, 2, 1), quando il primo pilota finisce il 10° circuito vince chi ha più punti (a parità più primi posti, poi
   più secondi…), servono almeno due piloti in classifica; **Binotto Simulator** 5 gettoni al proprietario della
@@ -70,6 +71,11 @@
   (`socketRoute` in `server/lobby/lobby-hub.js`); il saldo porta `regalo` finché il messaggio non è visto; l'app apre
   la finestra (`showGift` in `public/portafoglio-app.js`) e con OK manda `wallet-regalo-visto` (`messaggi.js`). Prova
   in `tests/club-wallet.test.mjs`.
+
+## BTN dati dall'amministratore (7 dicembre 2026)
+
+- Con la riga di comando (tasto `, solo l'amministratore): `/load N btn @utente` mette N BTN nel vassoio della
+  macchinetta del cambio di quella persona, senza avvisi. Tutto in `docs/riga-di-comando.md`.
 
 ## La macchinetta cambia-gettoni
 

@@ -116,7 +116,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Cinema | `docs/cinema.md` | `public/cinema/`, `server/cinema/` |
 | Radio | `docs/radio.md` | `public/radio.js`, `server/radio/` |
 | Lavagna | | `public/blackboard/`, `server/blackboard/` |
+| Riga di comando dell'amministratore (tasto `) | `docs/riga-di-comando.md` | `public/riga-comando.js`, `server/club/riga-comando.js` |
 | Avvisi «tocca a te» | `docs/avvisi-turni.md` | `server/lobby/turn-notices.js` |
+| Riga di comando dell'amministratore (tasto `` ` ``, `/load`) | `docs/riga-di-comando.md` | `public/riga-comando.js`, `server/club/riga-comando.js` |
 | Backup ed errori | `docs/backup-ed-errori.md` | `server/core/backup.js`, `scripts/backup.mjs` |
 | Ambiente di prova | `docs/ambiente-di-prova.md` | |
 | Controlli a mano prima di un rilascio | `docs/controlli-prima-del-rilascio.md` | |

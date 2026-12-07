@@ -3,8 +3,10 @@ import * as THREE from 'three';
 import { inZone } from './corridor.js?v=d11fffe7f8';
 import { inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { inSecurity } from './security-room.js?v=663a859e8b';
+import { livelloGrafica } from './grafica.js?v=922e751318';
 
 export function createLights({ scene, renderer, camera, isDestroyed }) {
+  let onlyRoom = livelloGrafica() === 'bassa';
   // Niente controllo degli errori dei programmi grafici (docs/finiture-lobby.md, «Primo disegno»): al primo uso di
   // ogni programma three.js chiedeva il registro degli errori alla scheda video e la pagina restava ferma finché
   // quella non aveva finito di prepararlo (primo disegno della Lobby da 240 a 40 ms su un computer, di più sul
@@ -13,6 +15,7 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
   // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
   // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
   // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.
+  // Con la grafica Bassa (onlyRoom, grafica.js) dall'atrio niente luci principali delle sale: solo quelle dell'atrio.
   const roomOf = (x, z) =>
     inZone(x, z)
       ? 'Zona operativa'
@@ -61,9 +64,20 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
     litRoom = where;
     for (const { light, room } of roomLights)
       light.visible =
-        room === where || room === 'Lobby' || (where === 'Lobby' && mainLight.get(room) === light);
+        room === where ||
+        room === 'Lobby' ||
+        (where === 'Lobby' && !onlyRoom && mainLight.get(room) === light);
   }
   let lightsReady = false;
+  // cambio di grafica dalle Impostazioni: luci rifatte e combinazioni da preparare di nuovo (lo fa show() in lobby3d.js)
+  function setOnlyRoom(on) {
+    if (on === onlyRoom) return;
+    onlyRoom = on;
+    const keep = litRoom;
+    litRoom = '';
+    if (keep) lightRoom(keep);
+    lightsReady = false;
+  }
   async function prepareLights() {
     if (isDestroyed()) return;
     collectLights();
@@ -98,6 +112,7 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
     collectLights,
     lightRoom,
     prepareLights,
+    setOnlyRoom,
     roomLights,
     get litRoom() {
       return litRoom;

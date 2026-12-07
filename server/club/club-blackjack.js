@@ -6,8 +6,13 @@
 //   alla prima fiche partono 20 secondi, poi le carte (lo chiede un telefono qualsiasi con «tempo»).
 // - fase «gioco»: due carte a chi ha puntato e una al banco (una ogni DEAL_STEP, il telefono le fa arrivare una alla
 //   volta da dealtAt); poi a turno dalla prima base (il posto alla sinistra del banco, il 4) verso la terza (il 0):
-//   «carta», «stai», «raddoppia» (sulle prime due carte, la puntata raddoppia e arriva una carta sola). Chi non decide
-//   in 20 secondi sta (un telefono qualsiasi manda «tempo»).
+//   «carta», «stai», «raddoppia» (sulle prime due carte, la puntata raddoppia e arriva una carta sola), «dividi» (una
+//   coppia diventa due mani, fino a 4; si giocano una dopo l'altra, la seconda carta arriva quando tocca a quella mano;
+//   gli assi prendono una carta ciascuno e stanno), «resa» (sulle prime due carte: torna metà puntata), «assicura»
+//   (il banco mostra un asso: metà puntata, torna 3 volte se il banco fa blackjack; col blackjack in mano è il «pari
+//   soldi», e la mano aspetta la scelta invece di stare da sola). Regole in public/blackjack-rules.js. Ogni posto in
+//   gioco: hands[k] = {id, name, ins, cur, mani: [{cards, bet, doubled, split, resa, done, esito, back}]}, cur è la
+//   mano che si gioca. Chi non decide in 20 secondi sta con quella mano (un telefono qualsiasi manda «tempo»).
 // - fase «fine»: il banco prende carta fino a 16 (da dealerAt, una ogni DEAL_STEP), le vincite (puntata compresa)
 //   tornano nella pila; il telefono fa vedere la pila di prima (prima) finché l'ultima carta del banco non è arrivata.
 //   END_TIME dopo l'ultima carta si punta di nuovo.
@@ -15,8 +20,8 @@
 //   gettoni) e alzandosi tornano BTN e gettoni (rouletteCash). Chi si alza a mano in corso lascia la mano, che sta e
 //   finisce da sola: quello che vince gli arriva in BTN e gettoni.
 // Messaggio dal telefono: {type: 'blackjack', action: 'stato' | 'siedi' | 'alzati' | 'compra' | 'punta' | 'togli' |
-// 'dai' | 'carta' | 'stai' | 'raddoppia' | 'tempo', seat, btn, gettoni, amount}. Il server risponde a tutti nel club
-// con {type: 'blackjack', ...stato, now}; {type: 'blackjack-no', why} dice perché no.
+// 'dai' | 'carta' | 'stai' | 'raddoppia' | 'dividi' | 'resa' | 'assicura' | 'tempo', seat, btn, gettoni, amount}. Il
+// server risponde a tutti nel club con {type: 'blackjack', ...stato, now}; {type: 'blackjack-no', why} dice perché no.
 import {
   SEATS,
   CHIPS,
@@ -30,7 +35,15 @@ import {
   newShoe,
   needsShuffle,
   dealerPlay,
-  settle
+  settle,
+  canHit,
+  canDouble,
+  canSplit,
+  canSurrender,
+  canInsure,
+  insuranceCost,
+  insuranceBack,
+  waitsEvenMoney
 } from '../../public/blackjack-rules.js';
 import { COIN_RATE, rouletteBuy, rouletteCash, readWallet, walletMessage } from './club-wallet.js';
 
@@ -72,6 +85,12 @@ export async function readBlackjack(ctx) {
   s.fiches ||= {};
   s.bets ||= {};
   s.hands ||= {};
+  // una mano salvata prima delle divisioni ({cards, bet, …}): diventa un posto con una mano sola
+  for (const [k, h] of Object.entries(s.hands))
+    if (!h.mani) {
+      const { id, name, ...m } = h;
+      s.hands[k] = { id, name, ins: 0, cur: 0, mani: [m] };
+    }
   s.dealer ||= [];
   s.order ||= [];
   return s;
@@ -88,14 +107,22 @@ export function publicBlackjack(s, now = Date.now()) {
     if (s.fase === 'fine' && s.prima) prima[i] = s.prima[p.id] ?? fiches[i];
   });
   const hands = {};
+  const end = s.fase === 'fine';
   for (const [k, h] of Object.entries(s.hands))
     hands[k] = {
-      cards: h.cards,
-      bet: h.bet,
-      doubled: !!h.doubled,
-      done: !!h.done,
       name: h.name,
-      ...(s.fase === 'fine' ? { esito: h.esito, back: h.back } : {})
+      cur: h.cur,
+      ins: h.ins || 0,
+      mani: h.mani.map(m => ({
+        cards: m.cards,
+        bet: m.bet,
+        doubled: !!m.doubled,
+        split: !!m.split,
+        resa: !!m.resa,
+        done: !!m.done,
+        ...(end ? { esito: m.esito, back: m.back } : {})
+      })),
+      ...(end ? { insBack: h.insBack || 0, back: h.back || 0 } : {})
     };
   return {
     round: s.round,
@@ -135,20 +162,36 @@ function draw(s) {
 }
 // quando le carte iniziali sono tutte arrivate sul tavolo (prima non si gioca)
 const dealtEnd = s => s.dealtAt + (2 * s.order.length + 1) * DEAL_STEP;
-// il prossimo posto che deve ancora decidere, o null
-function nextTurn(s) {
-  for (const k of s.order) if (!s.hands[k].done) return k;
-  return null;
-}
+// il prossimo posto e la prossima mano che devono ancora decidere; a una mano nata da una divisione arriva qui la
+// seconda carta (con 21 sta da sola). Nessuno: gioca il banco.
 function advance(s, now) {
-  s.turn = nextTurn(s);
-  if (s.turn != null) s.endsAt = Math.max(now, dealtEnd(s)) + TURN;
-  else finish(s, now);
+  for (const k of s.order) {
+    const h = s.hands[k];
+    for (let i = 0; i < h.mani.length; i++) {
+      const m = h.mani[i];
+      if (m.done) continue;
+      if (m.cards.length < 2) {
+        m.cards.push(draw(s));
+        if (handValue(m.cards).total >= 21) {
+          m.done = true;
+          continue;
+        }
+      }
+      h.cur = i;
+      s.turn = k;
+      s.endsAt = Math.max(now, dealtEnd(s)) + TURN;
+      return;
+    }
+  }
+  finish(s, now);
 }
+const allDone = h => h.mani.every(m => m.done);
 // il banco gioca, le vincite tornano nella pila
 function finish(s, now) {
-  const allOut = s.order.every(k => handValue(s.hands[k].cards).total > 21);
-  // se hanno sballato tutti il banco prende solo la seconda carta
+  // le mani divise rimaste con una carta (chi è andato via): prendono la seconda
+  for (const k of s.order) for (const m of s.hands[k].mani) if (m.cards.length < 2) m.cards.push(draw(s));
+  const allOut = s.order.every(k => s.hands[k].mani.every(m => m.resa || handValue(m.cards).total > 21));
+  // se hanno sballato (o si sono arresi) tutti il banco prende solo la seconda carta
   s.dealer = allOut ? [...s.dealer, draw(s)] : dealerPlay(s.dealer, () => draw(s));
   s.fase = 'fine';
   s.turn = null;
@@ -159,13 +202,19 @@ function finish(s, now) {
   s.cashLater = [];
   for (const k of s.order) {
     const h = s.hands[k];
-    const r = settle(h.cards, h.bet, s.dealer);
-    h.esito = r.esito;
-    h.back = r.back;
-    if (!r.back) continue;
+    let back = 0;
+    for (const m of h.mani) {
+      const r = settle(m.cards, m.bet, s.dealer, m);
+      m.esito = r.esito;
+      m.back = r.back;
+      back += r.back;
+    }
+    h.insBack = insuranceBack(h.ins, s.dealer);
+    h.back = back += h.insBack;
+    if (!back) continue;
     // chi si è alzato durante la mano riceve la vincita in BTN e gettoni
-    if (s.seats[k]?.id === h.id) s.fiches[h.id] = (s.fiches[h.id] || 0) + r.back;
-    else s.cashLater.push([h.id, r.back]);
+    if (s.seats[k]?.id === h.id) s.fiches[h.id] = (s.fiches[h.id] || 0) + back;
+    else s.cashLater.push([h.id, back]);
   }
 }
 function deal(s, now) {
@@ -174,15 +223,19 @@ function deal(s, now) {
   s.hands = {};
   for (const k of s.order) {
     const p = s.seats[k];
-    s.hands[k] = { id: p.id, name: p.name, cards: [], bet: s.bets[p.id] };
+    s.hands[k] = { id: p.id, name: p.name, ins: 0, cur: 0, mani: [{ cards: [], bet: s.bets[p.id] }] };
   }
   s.bets = {};
   s.dealer = [];
   // come al tavolo: una carta a ognuno, una al banco, la seconda a ognuno
-  for (const k of s.order) s.hands[k].cards.push(draw(s));
+  for (const k of s.order) s.hands[k].mani[0].cards.push(draw(s));
   s.dealer.push(draw(s));
-  for (const k of s.order) s.hands[k].cards.push(draw(s));
-  for (const k of s.order) if (isBlackjack(s.hands[k].cards)) s.hands[k].done = true;
+  for (const k of s.order) s.hands[k].mani[0].cards.push(draw(s));
+  // il blackjack sta da solo, se il banco non mostra un asso (allora si sceglie il «pari soldi»)
+  for (const k of s.order) {
+    const m = s.hands[k].mani[0];
+    if (isBlackjack(m.cards) && !waitsEvenMoney(m, s.dealer)) m.done = true;
+  }
   s.fase = 'gioco';
   s.dealtAt = now;
   s.dealerAt = s.finishAt = null;
@@ -211,10 +264,7 @@ async function cashOut(ctx, s, id, now) {
   delete s.bets[id];
   if (b) s.fiches[id] = (s.fiches[id] || 0) + b;
   if (s.fase === 'gioco')
-    for (const k of s.order) {
-      const h = s.hands[k];
-      if (h.id === id && !h.done) h.done = true;
-    }
+    for (const k of s.order) if (s.hands[k].id === id) for (const m of s.hands[k].mani) m.done = true;
   const f = s.fiches[id] || 0;
   delete s.fiches[id];
   if (s.prima) delete s.prima[id];
@@ -246,12 +296,15 @@ export async function blackjackMessage(ctx, a, b, { send, sendTo, all }, now = D
   const act = b.action;
   const myTurn = s.fase === 'gioco' && s.turn === mySeat && mySeat >= 0 && now >= dealtEnd(s) - 200;
   const hand = myTurn ? s.hands[mySeat] : null;
+  const m = hand?.mani[hand.cur] || null; // la mano che si gioca
+  const pile = () => s.fiches[id] || 0;
   if (act === 'siedi') {
     const k = b.seat;
     if (Number.isInteger(k) && k >= 0 && k < SEATS && (!s.seats[k] || s.seats[k].id === id)) {
       if (mySeat >= 0 && mySeat !== k) {
         // cambiare posto: come alzarsi e sedersi, ma le fiches restano
-        if (s.fase === 'gioco' && s.hands[mySeat] && !s.hands[mySeat].done) s.hands[mySeat].done = true;
+        if (s.fase === 'gioco' && s.hands[mySeat]?.id === id)
+          for (const x of s.hands[mySeat].mani) x.done = true;
         s.seats[mySeat] = null;
         freed = true;
       }
@@ -299,41 +352,87 @@ export async function blackjackMessage(ctx, a, b, { send, sendTo, all }, now = D
   } else if (act === 'dai') {
     const alone = s.seats.filter(Boolean).length <= 1 && mySeat >= 0;
     if (s.fase === 'puntate' && alone && s.bets[id] > 0 && deal(s, now)) changed = true;
-  } else if (act === 'carta' && hand) {
-    hand.cards.push(draw(s));
-    if (handValue(hand.cards).total >= 21) {
-      hand.done = true;
-      advance(s, now);
-    } else s.endsAt = now + TURN;
-    changed = true;
-  } else if (act === 'stai' && hand) {
-    hand.done = true;
+  } else if (act === 'carta' && m) {
+    if (!canHit(m)) send({ type: 'blackjack-no', why: 'no' });
+    else {
+      m.cards.push(draw(s));
+      if (handValue(m.cards).total >= 21) {
+        m.done = true;
+        advance(s, now);
+      } else s.endsAt = now + TURN;
+      changed = true;
+    }
+  } else if (act === 'stai' && m) {
+    m.done = true;
     advance(s, now);
     changed = true;
-  } else if (act === 'raddoppia' && hand) {
-    if (hand.cards.length !== 2 || hand.doubled) send({ type: 'blackjack-no', why: 'raddoppio' });
-    else if ((s.fiches[id] || 0) < hand.bet) send({ type: 'blackjack-no', why: 'fiches' });
+  } else if (act === 'raddoppia' && m) {
+    if (!canDouble(m)) send({ type: 'blackjack-no', why: 'raddoppio' });
+    else if (pile() < m.bet) send({ type: 'blackjack-no', why: 'fiches' });
     else {
-      s.fiches[id] -= hand.bet;
-      hand.bet *= 2;
-      hand.doubled = true;
-      hand.cards.push(draw(s));
-      hand.done = true;
+      s.fiches[id] -= m.bet;
+      m.bet *= 2;
+      m.doubled = true;
+      m.cards.push(draw(s));
+      m.done = true;
       advance(s, now);
+      changed = true;
+    }
+  } else if (act === 'dividi' && m) {
+    if (!canSplit(hand, m)) send({ type: 'blackjack-no', why: 'dividi' });
+    else if (pile() < m.bet) send({ type: 'blackjack-no', why: 'fiches' });
+    else {
+      // la seconda carta va in una mano nuova, subito dopo, con la stessa puntata; a ognuna arriva una carta
+      s.fiches[id] -= m.bet;
+      const other = { cards: [m.cards.pop()], bet: m.bet, split: true };
+      m.split = true;
+      hand.mani.splice(hand.cur + 1, 0, other);
+      m.cards.push(draw(s));
+      if (m.cards[0] % 13 === 0) {
+        // gli assi: una carta ciascuno e stanno
+        other.cards.push(draw(s));
+        m.done = other.done = true;
+        advance(s, now);
+      } else if (handValue(m.cards).total >= 21) {
+        m.done = true;
+        advance(s, now);
+      } else s.endsAt = now + TURN;
+      changed = true;
+    }
+  } else if (act === 'resa' && m) {
+    if (!canSurrender(hand, m)) send({ type: 'blackjack-no', why: 'resa' });
+    else {
+      m.resa = m.done = true;
+      advance(s, now);
+      changed = true;
+    }
+  } else if (act === 'assicura' && m) {
+    const cost = insuranceCost(m.bet);
+    if (!canInsure(hand, m, s.dealer)) send({ type: 'blackjack-no', why: 'assicura' });
+    else if (pile() < cost) send({ type: 'blackjack-no', why: 'fiches' });
+    else {
+      s.fiches[id] -= cost;
+      hand.ins = cost;
+      // col blackjack in mano (il «pari soldi») non c'è altro da decidere
+      if (isBlackjack(m.cards)) {
+        m.done = true;
+        advance(s, now);
+      } else s.endsAt = now + TURN;
       changed = true;
     }
   } else if (act === 'tempo') {
     if (s.fase === 'puntate' && s.endsAt && now >= s.endsAt) {
       if (deal(s, now)) changed = true;
     } else if (s.fase === 'gioco' && s.turn != null && s.endsAt && now >= s.endsAt) {
-      // tempo scaduto: sta
-      s.hands[s.turn].done = true;
+      // tempo scaduto: la mano che si gioca sta
+      const h = s.hands[s.turn];
+      h.mani[h.cur].done = true;
       advance(s, now);
       changed = true;
     }
   }
   // chi si è alzato o è andato via mentre toccava a lui: si passa al prossimo
-  if (freed && s.fase === 'gioco' && s.turn != null && s.hands[s.turn]?.done) {
+  if (freed && s.fase === 'gioco' && s.turn != null && allDone(s.hands[s.turn])) {
     advance(s, now);
     changed = true;
   }

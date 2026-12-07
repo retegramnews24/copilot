@@ -1,7 +1,9 @@
 // Blackjack della sala giochi (docs/blackjack.md). Modello models/blackjack.glb (blender/blackjack.blend), regole in
 // ../blackjack-rules.js; il server è server/club/club-blackjack.js (messaggio {type: 'blackjack', action}). Qui: il
 // tavolo nella sala, gli sgabelli che girano, le carte che escono dal sabot e arrivano sul panno una alla volta, le
-// fiches nei cerchi e la pila davanti a ogni posto, i tasti (fiche, togli, dai le carte, carta, stai, raddoppia).
+// fiches nei cerchi e la pila davanti a ogni posto, i tasti (fiche, togli, dai le carte, carta, stai, raddoppia,
+// dividi, resa, assicurazione). Dopo una divisione le mani di un posto stanno una accanto all'altra (le carte scivolano
+// al loro posto), l'assicurazione è una pila a sinistra del cerchio, verso il banco.
 // createBlackjack(gltf, deps) → {root, seat(i) (il controllo di un posto per le macchinette), update(dt), state(msg),
 // view(i) (dove guarda la visuale da seduti), tap(hit), leave(), key(code), seatPose(), mySeat()}.
 import * as THREE from 'three';
@@ -15,8 +17,15 @@ import {
   RANKS,
   SUITS,
   isRed,
-  handValue
-} from '../blackjack-rules.js?v=dbcf2dfa8c';
+  handValue,
+  isBlackjack,
+  canHit,
+  canDouble,
+  canSplit,
+  canSurrender,
+  canInsure,
+  insuranceCost
+} from '../blackjack-rules.js?v=b75a9bb4c6';
 
 const FZ = 0.86; // altezza del panno
 const CHIP_H = 0.0034;
@@ -255,7 +264,10 @@ export function createBlackjack(
   const hitBtn = mk('Carta' + (touch ? '' : ' (Spazio)'), () => act('carta'));
   const standBtn = mk('Stai' + (touch ? '' : ' (S)'), () => act('stai'));
   const doubleBtn = mk('Raddoppia' + (touch ? '' : ' (D)'), () => act('raddoppia'));
-  bar.append(...chipBtns, clearBtn, dealBtn, hitBtn, standBtn, doubleBtn);
+  const splitBtn = mk('Dividi' + (touch ? '' : ' (P)'), () => act('dividi'));
+  const giveUpBtn = mk('Resa' + (touch ? '' : ' (R)'), () => act('resa'));
+  const insureBtn = mk('', () => act('assicura'));
+  bar.append(...chipBtns, clearBtn, dealBtn, hitBtn, standBtn, doubleBtn, splitBtn, giveUpBtn, insureBtn);
   const buyBar = row(136);
   const buyLabel = document.createElement('span');
   buyLabel.textContent = 'Compra fiches:';
@@ -289,8 +301,16 @@ export function createBlackjack(
     vinta: 'Vinta',
     pari: 'Pari',
     persa: 'Persa',
-    sballata: 'Sballata'
+    sballata: 'Sballata',
+    resa: 'Resa'
   };
+  // gli esiti delle mani di un posto («Vinta · Persa»), l'assicurazione e quanto torna
+  function results(hand) {
+    if (!hand) return '';
+    let t = hand.mani.map(m => ESITO[m.esito] || '').join(' · ');
+    if (hand.ins) t += ' · assicurazione ' + (hand.insBack ? '+' + hand.insBack : 'persa');
+    return t + (hand.back ? ' · +' + hand.back + ' fiches' : '');
+  }
   function buttons() {
     const at = mySeat >= 0;
     bar.hidden = info.hidden = buyBar.hidden = !at;
@@ -304,14 +324,27 @@ export function createBlackjack(
     const betting = st?.fase === 'puntate';
     const mine = st?.bets?.[mySeat] || 0;
     const hand = st?.hands?.[mySeat];
-    const myTurn = st?.fase === 'gioco' && st.turn === mySeat && now() >= dealtEnd();
+    const part = hand?.mani?.[hand.cur]; // la mano che si gioca
+    const myTurn = st?.fase === 'gioco' && st.turn === mySeat && now() >= dealtEnd() && !!part;
+    const pile = pileOf(mySeat);
     for (const b of [...chipBtns, clearBtn]) b.hidden = !betting;
     clearBtn.disabled = !mine;
     dealBtn.hidden = !betting || seated() > 1;
     dealBtn.disabled = !mine;
-    hitBtn.hidden = standBtn.hidden = doubleBtn.hidden = !myTurn;
-    doubleBtn.disabled = !myTurn || hand?.cards.length !== 2 || pileOf(mySeat) < hand.bet;
-    const pile = pileOf(mySeat);
+    standBtn.hidden = !myTurn;
+    hitBtn.hidden = !myTurn || !canHit(part);
+    doubleBtn.hidden = !myTurn || !canDouble(part);
+    splitBtn.hidden = !myTurn || !canSplit(hand, part);
+    giveUpBtn.hidden = !myTurn || !canSurrender(hand, part);
+    insureBtn.hidden = !myTurn || !canInsure(hand, part, st.dealer);
+    if (myTurn) {
+      doubleBtn.disabled = splitBtn.disabled = pile < part.bet;
+      const cost = insuranceCost(part.bet);
+      insureBtn.disabled = pile < cost;
+      // col blackjack in mano l'assicurazione è il «pari soldi»
+      insureBtn.textContent =
+        (isBlackjack(part.cards) ? 'Pari soldi' : 'Assicurazione ' + cost) + (touch ? '' : ' (A)');
+    }
     let txt;
     if (betting) {
       txt = 'Fiches ' + pile + ' · puntata ' + mine + ' / ' + MAX_BET + ' · fiche ' + chip;
@@ -321,29 +354,28 @@ export function createBlackjack(
       else if (seated() > 1) txt = 'Tocca il panno per puntare: alla prima fiche partono 20 secondi · ' + txt;
       else txt = 'Tocca il panno per puntare · ' + txt;
     } else if (st?.fase === 'gioco') {
-      const v = hand ? handValue(visibleCards(mySeat)).total : null;
+      const n = hand?.mani.length || 0;
+      // i punteggi delle mie mani (le carte già arrivate sul tavolo)
+      const vals = hand ? hand.mani.map((_, p) => handValue(visibleCards(mySeat, p)).total) : [];
       const who = st.seats[st.turn]?.name || st.hands[st.turn]?.name || 'un giocatore';
       if (now() < dealtEnd()) txt = 'Il banco dà le carte…';
       else if (myTurn)
         txt =
-          'Tocca a te · hai ' +
-          v +
+          'Tocca a te · ' +
+          (n > 1 ? 'mano ' + (hand.cur + 1) + ' di ' + n + ': ' : 'hai ') +
+          vals[hand.cur] +
           ' · ' +
           Math.max(0, Math.ceil((st.endsAt - now()) / 1000)) +
           ' s (poi stai)';
-      else txt = (hand ? 'Hai ' + v + ' · ' : '') + 'tocca a ' + who;
+      else txt = (hand ? 'Hai ' + vals.join(' e ') + ' · ' : '') + 'tocca a ' + who;
+      if (hand?.ins) txt += ' · assicurato';
       txt += ' · fiches ' + pile;
     } else if (st?.fase === 'fine') {
       const bank = handValue(visibleDealer()).total;
       if (!shown()) txt = 'Gioca il banco: ' + bank;
       else {
-        const e = hand && ESITO[hand.esito];
-        txt =
-          'Banco ' +
-          (bank > 21 ? 'sballato' : bank) +
-          (e ? ' · ' + e + (hand.back ? ' · +' + hand.back + ' fiches' : '') : '') +
-          ' · fiches ' +
-          pile;
+        const e = results(hand);
+        txt = 'Banco ' + (bank > 21 ? 'sballato' : bank) + (e ? ' · ' + e : '') + ' · fiches ' + pile;
       }
     } else txt = '';
     info.textContent = txt;
@@ -389,21 +421,35 @@ export function createBlackjack(
         }
       }
     }
-    // le puntate: nel cerchio (in gioco: quella della mano, raddoppio compreso); a mano finita le vincite restano lì
-    // finché non si punta di nuovo
+    // le puntate: nel cerchio (in gioco: quella di ogni mano, raddoppio compreso, una pila per mano dopo una divisione);
+    // a mano finita le vincite restano lì finché non si punta di nuovo. L'assicurazione a sinistra, verso il banco.
     for (let i = 0; i < SEATS; i++) {
       const [bx, by] = BETS[i];
+      const { u, r } = AXES[i];
       const hand = st?.hands?.[i];
-      let amount = st?.fase === 'puntate' ? st.bets?.[i] || 0 : hand?.bet || 0;
-      if (hand && shown()) amount = hand.back || 0;
-      if (amount) stack(bx, by, amount, i);
+      if (st?.fase === 'puntate' || !hand) {
+        if (st?.fase === 'puntate' && st.bets?.[i]) stack(bx, by, st.bets[i], i);
+        continue;
+      }
+      const n = hand.mani.length;
+      hand.mani.forEach((m, p) => {
+        const amount = shown() ? m.back || 0 : m.bet;
+        const off = spread(p, n) * 0.8;
+        if (amount) stack(bx + r[0] * off, by + r[1] * off, amount, i + p);
+      });
+      const ins = shown() ? hand.insBack || 0 : hand.ins || 0;
+      if (ins) stack(bx - r[0] * 0.1 + u[0] * 0.07, by - r[1] * 0.1 + u[1] * 0.07, ins, i + 7);
     }
   }
+  // dopo una divisione: quanto si sposta di lato la mano p di n (verso la destra di chi è seduto)
+  const spread = (p, n) => (p - (n - 1) / 2) * 0.072;
 
   // ---------- carte: arrivano dal sabot ----------
-  const cardObjs = new Map(); // «posto:indice» o «b:indice» → {g, from, to, t0, card}
-  // quando arriva la carta k di una mano (le prime due seguono il giro del banco, le altre subito)
-  function arrival(seatOrBank, k) {
+  // «posto:mano:indice:carta» o «b:0:indice:carta» → {g, key, card, from, to, t0}; from: da dove scivola (una carta che
+  // cambia posto dopo una divisione), se no arriva dal sabot
+  const cardObjs = new Map();
+  // quando arriva la carta k della mano p (le prime due seguono il giro del banco, le altre quando il server le manda)
+  function arrival(seatOrBank, p, k) {
     if (!st?.dealtAt) return 0;
     const n = st.order?.length || 0;
     if (seatOrBank === 'b') {
@@ -411,41 +457,71 @@ export function createBlackjack(
       return (st.dealerAt || 0) + (k - 1) * DEAL_STEP;
     }
     const j = st.order.indexOf(seatOrBank);
-    if (k === 0) return st.dealtAt + j * DEAL_STEP;
-    if (k === 1) return st.dealtAt + (n + 1 + j) * DEAL_STEP;
-    return 0; // arriva quando il server la manda
+    if (p === 0 && k === 0) return st.dealtAt + j * DEAL_STEP;
+    // la seconda carta del giro, se la mano non è stata divisa (dopo, al suo posto c'è una carta nuova)
+    if (p === 0 && k === 1 && st.hands?.[seatOrBank]?.mani.length === 1)
+      return st.dealtAt + (n + 1 + j) * DEAL_STEP;
+    return 0;
   }
-  const visibleCards = i => (st?.hands?.[i]?.cards || []).filter((_, k) => now() >= arrival(i, k));
-  const visibleDealer = () => (st?.dealer || []).filter((_, k) => now() >= arrival('b', k));
-  function cardPlace(key, k) {
+  const cardId = (key, p, k, c) => key + ':' + p + ':' + k + ':' + c;
+  const arrived = (key, p, k, c) => now() >= (cardObjs.get(cardId(key, p, k, c))?.t0 ?? arrival(key, p, k));
+  const visibleCards = (i, p) => (st?.hands?.[i]?.mani[p]?.cards || []).filter((c, k) => arrived(i, p, k, c));
+  const visibleDealer = () => (st?.dealer || []).filter((c, k) => arrived('b', 0, k, c));
+  // dove sta la carta k della mano p di n: le mani divise una accanto all'altra, le carte più strette
+  function cardPlace(key, p, k, n) {
     if (key === 'b') return { x: DEALER[0] + k * 0.05, y: DEALER[1], yaw: 0, h: k };
     const [bx, by] = BETS[key];
     const { u, r } = AXES[key];
-    const x = bx + u[0] * 0.115 + r[0] * k * 0.022 + u[0] * k * 0.012,
-      y = by + u[1] * 0.115 + r[1] * k * 0.022 + u[1] * k * 0.012;
-    return { x, y, yaw: Math.atan2(-u[0], u[1]), h: k };
+    const side = n > 1 ? spread(p, n) + k * 0.012 : k * 0.022,
+      up = 0.115 + k * (n > 1 ? 0.02 : 0.012);
+    return {
+      x: bx + u[0] * up + r[0] * side,
+      y: by + u[1] * up + r[1] * side,
+      yaw: Math.atan2(-u[0], u[1]),
+      h: k
+    };
   }
   function syncCards() {
-    const want = new Set();
-    const put = (key, k, card) => {
-      const id = key + ':' + k + ':' + card;
-      want.add(id);
-      if (cardObjs.has(id)) return;
-      const g = makeCard(card);
-      const to = cardPlace(key, k);
-      g.visible = false;
-      cardsGroup.add(g);
-      const t = arrival(key, k);
-      cardObjs.set(id, { g, to, t0: t || now(), sounded: false });
-    };
-    for (const [k, h] of Object.entries(st?.hands || {})) h.cards.forEach((c, i) => put(Number(k), i, c));
-    (st?.dealer || []).forEach((c, i) => put('b', i, c));
-    for (const [id, o] of cardObjs)
-      if (!want.has(id)) {
-        cardsGroup.remove(o.g);
-        o.g.traverse(x => x.material?.dispose?.());
-        cardObjs.delete(id);
+    const want = new Map();
+    for (const [k, h] of Object.entries(st?.hands || {}))
+      h.mani.forEach((m, p) =>
+        m.cards.forEach((c, i) => want.set(cardId(Number(k), p, i, c), [Number(k), p, i, c, h.mani.length]))
+      );
+    (st?.dealer || []).forEach((c, i) => want.set(cardId('b', 0, i, c), ['b', 0, i, c, 1]));
+    const gone = [...cardObjs].filter(([id]) => !want.has(id));
+    for (const [id, [key, p, k, card, n]] of want) {
+      const to = cardPlace(key, p, k, n);
+      let o = cardObjs.get(id);
+      if (!o) {
+        // la stessa carta dello stesso posto in un'altra mano (una divisione): la si sposta invece di farne una nuova
+        const j = gone.findIndex(([, x]) => x.key === key && x.card === card && x.round === st.round);
+        if (j >= 0) {
+          o = gone[j][1];
+          cardObjs.delete(gone[j][0]);
+          gone.splice(j, 1);
+          cardObjs.set(id, o);
+        }
       }
+      if (!o) {
+        const g = makeCard(card);
+        g.visible = false;
+        cardsGroup.add(g);
+        const t0 = arrival(key, p, k) || now();
+        cardObjs.set(id, { g, key, card, round: st.round, to, from: null, t0, sounded: false });
+      } else if (o.to.x !== to.x || o.to.y !== to.y || o.to.h !== to.h) {
+        // già sul tavolo: scivola al posto nuovo
+        if (now() >= o.t0 + FLY * 1000) {
+          o.from = o.g.position.clone();
+          o.t0 = now();
+        }
+        o.to = to;
+      }
+    }
+    for (const [id, o] of gone) {
+      cardsGroup.remove(o.g);
+      o.g.traverse(x => x.material?.dispose?.());
+      cardObjs.delete(id);
+    }
   }
   const FLY = 0.38; // secondi di volo dal sabot al posto
   const shoeAt = v3(SHOE[0], SHOE[1], FZ + 0.06);
@@ -465,11 +541,11 @@ export function createBlackjack(
       const k = Math.min(1, a / FLY);
       const e = k * k * (3 - 2 * k);
       const to = v3(o.to.x, o.to.y, FZ + 0.0006 + o.to.h * 0.0007);
-      o.g.position.lerpVectors(shoeAt, to, e);
-      o.g.position.y += Math.sin(Math.PI * k) * 0.05;
+      o.g.position.lerpVectors(o.from || shoeAt, to, e);
+      o.g.position.y += Math.sin(Math.PI * k) * (o.from ? 0.015 : 0.05);
       o.g.rotation.y = o.to.yaw;
-      // esce coperta dal sabot e si gira in volo
-      o.g.userData.flip.rotation.z = Math.PI * (1 - e);
+      // esce coperta dal sabot e si gira in volo (quella che scivola è già girata)
+      o.g.userData.flip.rotation.z = o.from ? 0 : Math.PI * (1 - e);
     }
   }
 
@@ -483,6 +559,9 @@ export function createBlackjack(
         gettoni: 'Non hai gettoni nel saldo',
         massimo: 'Al massimo ' + MAX_BET + ' fiches a mano',
         raddoppio: 'Si raddoppia solo sulle prime due carte',
+        dividi: 'Si divide solo una coppia sulle prime due carte, fino a 4 mani',
+        resa: 'La resa solo sulle prime due carte, prima di dividere',
+        assicura: "L'assicurazione solo con l'asso del banco, sulle prime due carte",
         cambio:
           'Fiches cambiate: ' +
           msg.fiches +
@@ -529,7 +608,7 @@ export function createBlackjack(
       const hand = st?.hands?.[mySeat];
       if (sh && hand && toldRound !== st.round) {
         toldRound = st.round;
-        notice(ESITO[hand.esito] + (hand.back ? ' · +' + hand.back + ' fiches' : ''), 'info');
+        notice(results(hand), 'info');
       }
     }
     // tempi finiti (puntate in compagnia, turno di qualcuno, risultati): un telefono seduto qualsiasi lo dice al server
@@ -611,6 +690,9 @@ export function createBlackjack(
     else if (code === 'Space' || code === 'Enter') act(playing ? 'carta' : 'dai');
     else if (code === 'KeyS' && playing) act('stai');
     else if (code === 'KeyD' && playing) act('raddoppia');
+    else if (code === 'KeyP' && playing) act('dividi');
+    else if (code === 'KeyR' && playing) act('resa');
+    else if (code === 'KeyA' && playing) act('assicura');
     else if (code === 'KeyT') send({ type: 'blackjack', action: 'togli' });
     else return false;
     return true;

@@ -1,13 +1,18 @@
 // Regole del blackjack della sala giochi (docs/blackjack.md), uguali per il server (server/club/club-blackjack.js) e per
-// la Lobby 3D (lobby3d/blackjack.js). Scelte del proprietario, 7 dicembre 2026: regole semplici (carta, stai e
-// raddoppio; niente divisione delle coppie, niente assicurazione, niente resa), fiches come alla roulette (comprate al
+// la Lobby 3D (lobby3d/blackjack.js). Scelte del proprietario, 7 dicembre 2026: fiches come alla roulette (comprate al
 // tavolo coi BTN o coi gettoni, alzandosi tornano BTN e gettoni), 5 posti, il banco lo fa il computer; da soli le carte
-// partono con «Dai le carte», in due o più dopo 20 secondi per puntare.
-// Il resto lo ha deciso Claude come nei casinò europei: 6 mazzi, mescolati quando ne resta un quarto; il banco ha una
-// carta scoperta e prende la seconda dopo i giocatori (niente carta coperta), sta su tutti i 17; il blackjack paga 3 a 2
-// (in fiches intere: arrotondato per difetto), contro il blackjack del banco si perde tutto quello che c'è sul tavolo
-// (raddoppio compreso), blackjack contro blackjack è pari; si raddoppia sulle prime due carte con qualsiasi punteggio.
+// partono con «Dai le carte», in due o più dopo 20 secondi per puntare. Regole complete (stesso giorno): regola europea
+// (il banco ha una carta scoperta e prende la seconda dopo i giocatori, niente carta coperta; contro il suo blackjack
+// si perde tutto quello che c'è sul tavolo, raddoppi e divisioni compresi); divisione delle coppie (stesso valore: 10,
+// J, Q e K insieme) fino a 4 mani, gli assi una volta sola con una carta ciascuno, 21 dopo una divisione non è
+// blackjack; raddoppio sulle prime due carte di ogni mano, anche dopo una divisione; resa sulle prime due carte (non
+// dopo una divisione): torna metà puntata; assicurazione quando il banco mostra un asso: metà puntata, paga 2 a 1 (col
+// blackjack in mano è il «pari soldi»).
+// Il resto lo ha deciso Claude come nei casinò europei: 6 mazzi, mescolati quando ne resta un quarto; il banco sta su
+// tutti i 17; il blackjack paga 3 a 2 (in fiches intere: arrotondato per difetto), blackjack contro blackjack è pari;
+// si raddoppia con qualsiasi punteggio.
 export const SEATS = 5;
+export const MAX_HANDS = 4; // mani di un posto dopo le divisioni
 export const CHIPS = [1, 5, 10, 25];
 export const BUY = [1, 5, 10, 20]; // BTN per comprare le fiches, come alla roulette (5 fiches per BTN)
 export const MAX_BET = 100; // fiches a mano
@@ -58,12 +63,38 @@ export function dealerPlay(dealer, draw) {
   return d;
 }
 
-// quanto torna nella pila alla fine (puntata compresa): bet è tutta la puntata della mano (raddoppio compreso)
-// esito: 'blackjack' (3 a 2), 'vinta', 'pari', 'persa', 'sballata'
-export function settle(cards, bet, dealer) {
+// Le mosse. Un posto ha {mani: [{cards, bet, doubled, split, resa, done}], ins}: una mano sola, o più dopo le divisioni;
+// m è la mano che si gioca. Il blackjack «vero» è sulle prime due carte e senza divisione.
+const natural = m => !m.split && isBlackjack(m.cards);
+const first = (h, m) => h.mani.length === 1 && m.cards.length === 2 && !m.doubled;
+export const canHit = m => !m.done && handValue(m.cards).total < 21;
+export const canDouble = m => canHit(m) && m.cards.length === 2 && !m.doubled;
+export const canSplit = (h, m) =>
+  canDouble(m) && h.mani.length < MAX_HANDS && points(m.cards[0]) === points(m.cards[1]);
+export const canSurrender = (h, m) => canHit(m) && first(h, m);
+// assicurazione: metà puntata (per difetto), solo se il banco mostra un asso, sulle prime due carte e prima di
+// dividere o raddoppiare; anche col blackjack in mano (il «pari soldi»)
+export const insuranceCost = bet => Math.floor(bet / 2);
+export const canInsure = (h, m, dealer) =>
+  !m.done &&
+  dealer?.length === 1 &&
+  dealer[0] % 13 === 0 &&
+  first(h, m) &&
+  !h.ins &&
+  insuranceCost(m.bet) > 0;
+// col blackjack in mano e l'asso del banco si aspetta la scelta del «pari soldi»; se no la mano sta da sola
+export const waitsEvenMoney = (m, dealer) => natural(m) && dealer?.length === 1 && dealer[0] % 13 === 0;
+// quanto torna dell'assicurazione: 3 volte (paga 2 a 1) se il banco fa blackjack
+export const insuranceBack = (ins, dealer) => (ins && isBlackjack(dealer) ? ins * 3 : 0);
+
+// quanto torna nella pila alla fine (puntata compresa): bet è tutta la puntata della mano (raddoppio compreso); split:
+// la mano viene da una divisione (21 non è blackjack); resa: torna metà puntata
+// esito: 'blackjack' (3 a 2), 'vinta', 'pari', 'persa', 'sballata', 'resa'
+export function settle(cards, bet, dealer, { split = false, resa = false } = {}) {
+  if (resa) return { esito: 'resa', back: Math.floor(bet / 2) };
   const me = handValue(cards).total,
     bank = handValue(dealer).total;
-  const bj = isBlackjack(cards),
+  const bj = !split && isBlackjack(cards),
     bankBj = isBlackjack(dealer);
   if (me > 21) return { esito: 'sballata', back: 0 };
   if (bj && bankBj) return { esito: 'pari', back: bet };

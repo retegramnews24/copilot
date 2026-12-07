@@ -1,7 +1,8 @@
 // Blackjack della sala giochi (docs/blackjack.md): regole (public/blackjack-rules.js) e server
 // (server/club/club-blackjack.js): posti, fiches comprate e rese, puntata, da soli «dai», in compagnia il conto alla
-// rovescia, turni (carta, stai, raddoppia, tempo scaduto), il banco, le vincite nella pila, chi si alza a mano in corso,
-// e tante mosse a caso senza che il tavolo si blocchi o perda fiches.
+// rovescia, turni (carta, stai, raddoppia, tempo scaduto), divisione (anche degli assi, fino a 4 mani), resa,
+// assicurazione e «pari soldi», il banco, le vincite nella pila, chi si alza a mano in corso, e tante mosse a caso senza
+// che il tavolo si blocchi o perda fiches.
 import assert from 'node:assert/strict';
 import {
   handValue,
@@ -15,7 +16,16 @@ import {
   DEAL_STEP,
   END_TIME,
   SEATS,
-  CHIPS
+  CHIPS,
+  MAX_HANDS,
+  canHit,
+  canDouble,
+  canSplit,
+  canSurrender,
+  canInsure,
+  insuranceCost,
+  insuranceBack,
+  waitsEvenMoney
 } from '../public/blackjack-rules.js';
 import { blackjackMessage, readBlackjack, BLACKJACK_KEY } from '../server/club/club-blackjack.js';
 import { readWallet } from '../server/club/club-wallet.js';
@@ -45,6 +55,27 @@ assert.deepEqual(settle([K, n(6)], 10, [K, n(6), K]), { esito: 'vinta', back: 20
 assert.deepEqual(settle([K, n(6), K], 10, [K, n(6), K]), { esito: 'sballata', back: 0 });
 assert.deepEqual(settle([K, n(5), n(6)], 20, [A, K]), { esito: 'persa', back: 0 });
 assert.deepEqual(settle([A, K], 10, [A, K]), { esito: 'pari', back: 10 });
+// dopo una divisione 21 non è blackjack; la resa rende metà (per difetto); contro il blackjack del banco si perde anche
+// la mano divisa (regola europea); l'assicurazione torna 3 volte solo col blackjack del banco
+assert.deepEqual(settle([A, K], 10, [K, n(7)], { split: true }), { esito: 'vinta', back: 20 });
+assert.deepEqual(settle([A, K], 10, [A, K], { split: true }), { esito: 'persa', back: 0 });
+assert.deepEqual(settle([K, n(6)], 5, [K, n(7)], { resa: true }), { esito: 'resa', back: 2 });
+assert.equal(insuranceBack(5, [A, K]), 15);
+assert.equal(insuranceBack(5, [A, n(9), K]), 0);
+// le mosse
+const one = cards => ({ h: { mani: [{ cards, bet: 10 }], ins: 0 }, m: { cards, bet: 10 } });
+const fix = o => ((o.h.mani[0] = o.m), o);
+const kq = fix(one([K, Q]));
+assert.ok(canSplit(kq.h, kq.m) && canDouble(kq.m) && canSurrender(kq.h, kq.m));
+const k9 = fix(one([K, n(9)]));
+assert.ok(!canSplit(k9.h, k9.m));
+const bj = fix(one([A, K]));
+assert.ok(!canHit(bj.m) && !canDouble(bj.m) && !canSurrender(bj.h, bj.m));
+assert.ok(canInsure(bj.h, bj.m, [A]) && waitsEvenMoney(bj.m, [A]) && !canInsure(bj.h, bj.m, [K]));
+assert.equal(insuranceCost(1), 0);
+assert.ok(!canInsure({ mani: [{ cards: [K, Q], bet: 1 }], ins: 0 }, { cards: [K, Q], bet: 1 }, [A]));
+const four = { mani: [{}, {}, {}, { cards: [n(8), n(8)], bet: 10 }], ins: 0 };
+assert.ok(!canSplit(four, four.mani[3]) && MAX_HANDS === 4);
 // mazzo: 6 mazzi, ogni carta 6 volte
 const shoe = newShoe(k => Math.floor(Math.random() * k));
 assert.equal(shoe.length, 312);
@@ -122,19 +153,19 @@ await stack([K, n(9), n(6), n(5), n(8)]);
 await msg(anna, { action: 'dai' });
 st = await readBlackjack(ctx);
 assert.equal(st.fase, 'gioco');
-assert.deepEqual(st.hands[2].cards, [K, n(6)]);
+assert.deepEqual(st.hands[2].mani[0].cards, [K, n(6)]);
 assert.deepEqual(st.dealer, [n(9)]);
 assert.equal(st.turn, 2);
 // prima che le carte siano arrivate sul tavolo non si gioca
 clock += 500;
 await msg(anna, { action: 'carta' });
-assert.equal((await readBlackjack(ctx)).hands[2].cards.length, 2);
+assert.equal((await readBlackjack(ctx)).hands[2].mani[0].cards.length, 2);
 clock += 3 * DEAL_STEP;
 await msg(anna, { action: 'carta' });
 st = await readBlackjack(ctx);
 assert.equal(st.fase, 'fine');
 assert.deepEqual(st.dealer, [n(9), n(8)]);
-assert.equal(st.hands[2].esito, 'vinta');
+assert.equal(st.hands[2].mani[0].esito, 'vinta');
 assert.equal(await pile('41'), 60); // 40 + 20
 assert.equal(st.prima['41'], 40); // la pila da far vedere finché il banco non ha finito
 // finito il tempo dei risultati si punta di nuovo
@@ -151,9 +182,9 @@ await msg(anna, { action: 'dai' });
 clock += 4 * DEAL_STEP;
 await msg(anna, { action: 'raddoppia' });
 st = await readBlackjack(ctx);
-assert.equal(st.hands[2].bet, 20);
-assert.equal(st.hands[2].cards.length, 3);
-assert.equal(st.hands[2].esito, 'vinta');
+assert.equal(st.hands[2].mani[0].bet, 20);
+assert.equal(st.hands[2].mani[0].cards.length, 3);
+assert.equal(st.hands[2].mani[0].esito, 'vinta');
 assert.equal(await pile('41'), 60 - 20 + 40);
 clock = st.finishAt + END_TIME + 1;
 
@@ -187,8 +218,8 @@ await msg(bruno, { action: 'tempo' });
 st = await readBlackjack(ctx);
 assert.equal(st.fase, 'fine');
 assert.deepEqual(st.dealer, [A, K]);
-assert.equal(st.hands[4].esito, 'persa');
-assert.equal(st.hands[2].esito, 'persa');
+assert.equal(st.hands[4].mani[0].esito, 'persa');
+assert.equal(st.hands[2].mani[0].esito, 'persa');
 assert.equal(await pile('42'), 0);
 clock = st.finishAt + END_TIME + 1;
 
@@ -218,19 +249,139 @@ await msg(anna, { action: 'alzati' }); // le sue 0 fiches della pila: niente; la
 await msg(bruno, { action: 'stai' });
 st = await readBlackjack(ctx);
 assert.equal(st.fase, 'fine');
-assert.equal(st.hands[0].esito, 'vinta');
+assert.equal(st.hands[0].mani[0].esito, 'vinta');
 const w1 = await wallet(anna);
 assert.equal(w1.btn * 5 + w1.gettoni, w0.btn * 5 + w0.gettoni + 10); // 10 fiches = 2 BTN
 assert.equal(await pile('42'), 4 + 2);
 clock = st.finishAt + END_TIME + 1;
 await msg(bruno, { action: 'alzati' });
 
+// ---------- divisione, resa, assicurazione (Anna da sola al posto 2, 10 fiches a mano) ----------
+await msg(anna, { action: 'siedi', seat: 2 });
+await msg(anna, { action: 'compra', btn: 20 }); // 100 fiches
+const play = async cards => {
+  await msg(anna, { action: 'punta', amount: 10 });
+  await stack(cards);
+  await msg(anna, { action: 'dai' });
+  clock += 4 * DEAL_STEP;
+};
+const done = async () => {
+  const s = await readBlackjack(ctx);
+  assert.equal(s.fase, 'fine');
+  clock = s.finishAt + END_TIME + 1;
+  return s;
+};
+let p0 = await pile('41');
+// 8 e 8 contro il 9: divide; la prima prende un 3 (11) e raddoppia (re → 21), la seconda prende un re (18) e sta;
+// il banco 9 + 8 = 17. Dopo la divisione niente resa né assicurazione.
+await play([n(8), n(9), n(8), n(3), K, K, n(8)]);
+assert.ok(await refused(anna, { action: 'assicura' })); // il banco non mostra un asso
+await msg(anna, { action: 'dividi' });
+st = await readBlackjack(ctx);
+assert.deepEqual(
+  st.hands[2].mani.map(m => m.cards),
+  [[n(8), n(3)], [n(8)]]
+);
+assert.equal(await pile('41'), p0 - 20);
+assert.ok(await refused(anna, { action: 'resa' }));
+await msg(anna, { action: 'raddoppia' });
+st = await readBlackjack(ctx);
+assert.equal(st.hands[2].cur, 1);
+assert.deepEqual(st.hands[2].mani[1].cards, [n(8), K]); // la seconda carta arriva quando tocca a lei
+await msg(anna, { action: 'stai' });
+st = await done();
+assert.deepEqual(st.dealer, [n(9), n(8)]);
+assert.deepEqual(
+  st.hands[2].mani.map(m => [m.bet, m.esito, m.back]),
+  [
+    [20, 'vinta', 40],
+    [10, 'vinta', 20]
+  ]
+);
+assert.equal(await pile('41'), p0 + 30);
+// due assi: una carta ciascuno e stanno; asso e re dopo la divisione è 21, non blackjack (paga 1 a 1)
+p0 = await pile('41');
+await play([A, n(6), A, K, n(9), K, n(2)]);
+await msg(anna, { action: 'dividi' });
+st = await done();
+assert.deepEqual(
+  st.hands[2].mani.map(m => [m.cards, m.esito, m.back]),
+  [
+    [[A, K], 'vinta', 20],
+    [[A, n(9)], 'vinta', 20]
+  ]
+);
+assert.equal(await pile('41'), p0 + 20);
+// al massimo 4 mani: 8 su 8 su 8 su 8; la prima (16) perde col 17, le altre prendono un re (18) e vincono
+p0 = await pile('41');
+await play([n(8), n(7), n(8), n(8), n(8), n(8), K, K, K, K]);
+for (let i = 0; i < 3; i++) await msg(anna, { action: 'dividi' });
+st = await readBlackjack(ctx);
+assert.equal(st.hands[2].mani.length, 4);
+assert.ok(await refused(anna, { action: 'dividi' }));
+for (let i = 0; i < 4; i++) await msg(anna, { action: 'stai' });
+st = await done();
+assert.deepEqual(
+  st.hands[2].mani.map(m => m.esito),
+  ['persa', 'vinta', 'vinta', 'vinta']
+);
+assert.equal(await pile('41'), p0 - 40 + 60);
+// resa: 16 contro il 10, torna metà; il banco prende solo la seconda carta
+p0 = await pile('41');
+await play([K, K, n(6), n(7)]);
+await msg(anna, { action: 'resa' });
+st = await done();
+assert.deepEqual(st.dealer, [K, n(7)]);
+assert.deepEqual([st.hands[2].mani[0].esito, st.hands[2].mani[0].back], ['resa', 5]);
+assert.equal(await pile('41'), p0 - 5);
+// assicurazione contro l'asso: il banco fa blackjack, la mano è persa ma l'assicurazione torna 3 volte
+p0 = await pile('41');
+await play([K, A, n(9), K]);
+await msg(anna, { action: 'assicura' });
+assert.equal(await pile('41'), p0 - 15);
+assert.ok(await refused(anna, { action: 'assicura' })); // una volta sola
+await msg(anna, { action: 'stai' });
+st = await done();
+assert.deepEqual([st.hands[2].ins, st.hands[2].insBack, st.hands[2].back], [5, 15, 15]);
+assert.equal(await pile('41'), p0);
+// assicurazione persa: il banco fa 18, la mano 19 vince
+p0 = await pile('41');
+await play([K, A, n(9), n(7)]);
+await msg(anna, { action: 'assicura' });
+await msg(anna, { action: 'stai' });
+st = await done();
+assert.deepEqual([st.hands[2].mani[0].esito, st.hands[2].insBack], ['vinta', 0]);
+assert.equal(await pile('41'), p0 + 5);
+// pari soldi: blackjack contro l'asso, la mano aspetta la scelta; col blackjack del banco torna 10 + 15
+p0 = await pile('41');
+await play([A, A, K, Q]);
+st = await readBlackjack(ctx);
+assert.equal(st.turn, 2);
+assert.ok(await refused(anna, { action: 'carta' }));
+await msg(anna, { action: 'assicura' });
+st = await done();
+assert.deepEqual([st.hands[2].mani[0].esito, st.hands[2].back], ['pari', 25]);
+assert.equal(await pile('41'), p0 + 10);
+// blackjack contro un 10: sta da solo, niente turno
+await play([A, K, K, n(7)]);
+st = await done();
+assert.equal(st.hands[2].mani[0].esito, 'blackjack');
+await msg(anna, { action: 'alzati' });
+// un mazzo vero mescolato per le mosse a caso (quello delle prove è pieno di 2)
+st = await readBlackjack(ctx);
+st.shoe = null;
+store.set(BLACKJACK_KEY, st);
+
 // ---------- tante mosse a caso: il tavolo non si blocca e le fiches non spariscono ----------
 const people = [anna, bruno, sock(43, 'Carla')];
 let seed = 7;
 const rnd = k => {
-  seed = (seed * 1103515245 + 12345) % 2147483648;
-  return seed % k;
+  // xorshift: con il vecchio generatore lineare due numeri di fila erano legati (una mossa toccava sempre alla stessa
+  // persona)
+  seed ^= seed << 13;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;
+  return (seed >>> 0) % k;
 };
 const value = async () => {
   // valore in fiches di tutto: portafogli (1 BTN = 5) + pile + puntate + mani sul tavolo
@@ -242,21 +393,35 @@ const value = async () => {
   const s = await readBlackjack(ctx);
   for (const f of Object.values(s.fiches)) v += f;
   for (const b of Object.values(s.bets)) v += b;
-  if (s.fase === 'gioco') for (const h of Object.values(s.hands)) v += h.bet;
+  if (s.fase === 'gioco')
+    for (const h of Object.values(s.hands)) v += h.ins + h.mani.reduce((t, m) => t + m.bet, 0);
   return v;
 };
+const seen = { dividi: 0, assicura: 0, resa: 0 }; // le mosse nuove sono capitate davvero
+let cardSeed = 2463534242;
 let rounds = 0,
   last = await value();
+// puntare e far passare il tempo più spesso, se no si resta quasi sempre alle puntate
 const ACTS = [
   'siedi',
   'alzati',
   'compra',
   'punta',
+  'punta',
+  'punta',
   'togli',
+  'dai',
   'dai',
   'carta',
   'stai',
   'raddoppia',
+  'dividi',
+  'resa',
+  'assicura',
+  'assicura',
+  'assicura',
+  'tempo',
+  'tempo',
   'tempo',
   'stato'
 ];
@@ -264,6 +429,17 @@ for (let i = 0; i < 20000; i++) {
   const p = people[rnd(3)];
   const act = ACTS[rnd(ACTS.length)];
   const before = await readBlackjack(ctx);
+  // il mazzo lo fa la prova (sempre uguale), così la prova va sempre allo stesso modo
+  if (!before.shoe || before.shoe.length < 100) {
+    before.shoe = Array.from({ length: 200 }, () => {
+      // un altro generatore (xorshift): quello delle mosse darebbe carte legate alle mosse
+      cardSeed ^= cardSeed << 13;
+      cardSeed ^= cardSeed >>> 17;
+      cardSeed ^= cardSeed << 5;
+      return (cardSeed >>> 0) % 52;
+    });
+    store.set(BLACKJACK_KEY, structuredClone(before));
+  }
   clock += rnd(4) === 0 ? 8000 : rnd(1500);
   await msg(p, {
     action: act,
@@ -273,13 +449,22 @@ for (let i = 0; i < 20000; i++) {
   });
   const s = await readBlackjack(ctx);
   if (s.round !== before.round) rounds++;
+  for (const h of Object.values(s.hands)) {
+    if (h.mani.length > 1) seen.dividi++;
+    if (h.ins) seen.assicura++;
+    if (h.mani.some(m => m.resa)) seen.resa++;
+  }
   // nessuno seduto due volte, pile e puntate intere e non negative
   const ids = s.seats.filter(Boolean).map(x => x.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const f of Object.values(s.fiches)) assert.ok(Number.isInteger(f) && f >= 0);
   for (const b of Object.values(s.bets)) assert.ok(Number.isInteger(b) && b > 0);
   if (s.fase !== 'puntate') assert.equal(Object.keys(s.bets).length, 0);
-  if (s.fase === 'gioco') assert.ok(s.turn != null && !s.hands[s.turn].done);
+  if (s.fase === 'gioco') {
+    const h = s.hands[s.turn];
+    assert.ok(h && !h.mani[h.cur].done && h.mani[h.cur].cards.length >= 2);
+    assert.ok(h.mani.length <= 4);
+  }
   // il valore cambia solo quando il banco paga o incassa (fine della mano)
   const v = await value();
   // (anche subito alle carte date, se hanno tutti blackjack)
@@ -287,4 +472,5 @@ for (let i = 0; i < 20000; i++) {
   last = v;
 }
 assert.ok(rounds > 100, 'mani giocate: ' + rounds);
-console.log('blackjack: ok,', rounds, 'mani a caso');
+assert.ok(seen.dividi && seen.assicura && seen.resa, JSON.stringify(seen));
+console.log('blackjack: ok,', rounds, 'mani a caso', seen);
