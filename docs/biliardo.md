@@ -38,8 +38,8 @@ niente doppio sul pallino in penitenza dopo un fallo d'acchito (art. 13 a), lanc
 | `public/biliardo/sound.js` | Suoni sintetizzati (stecca, bilie, sponde, buche, rotolamento, eco della sala) |
 | `biliardo-server.js` | Stanza online (`BiliardoRoom`), stesso schema di `f1-server.js` |
 | `public/biliardo-link.js` | Il gioco visto dall'app (iframe, rete, Telegram), stesso schema di `f1-link.js` |
-| `tests/biliardo.test.js` | Online, regolamenti (spacco, nera chiamata, casin, falli, acchito, accosto) e 4 specialità fino in fondo |
-| `tests/biliardo-runtime.test.js` (nel patch) | Worker vero: creazione, avviso, ingresso, turni, colpo rifatto uguale, chiusura |
+| `tests/biliardo.test.js` | Online, mira dal vivo, regolamenti (spacco, nera chiamata, casin, falli, acchito, accosto) e 4 specialità fino in fondo |
+| `tests/biliardo-runtime.test.js` (nel patch) | Worker vero: creazione, avviso, ingresso, turni, colpo rifatto uguale, mira dal vivo, chiusura |
 
 ## Online
 
@@ -49,6 +49,19 @@ niente doppio sul pallino in penitenza dopo un fallo d'acchito (art. 13 a), lanc
 - Con 2 giocatori parte da sola. Ogni colpo `{dx, dz, speed, sy, sx, px?, pz?, qx?, qz?, call?}` va a `/api/biliardo/<sala>/play`:
   il server lo rifà con `engine.playShot` e salva tavolo prima, colpo e tavolo dopo; gli altri telefoni rifanno il colpo e ottengono lo stesso tavolo.
 - 1 minuto a colpo, poi tira il pilota automatico; 6 colpi automatici di fila chiudono la partita. Il vincitore va nelle classifiche.
+- **Mira dal vivo** (scelte del proprietario, 7 dicembre 2026): mentre uno mira, l'avversario e chi guarda vedono
+  muoversi la sua stecca, la linea di mira con le bilie colpite, la forza (stecca che arretra e barra a destra, grigia)
+  e l'effetto sul pallino della bianca; anche la bianca in mano e il pallino della bocciata d'acchito mentre li sposta.
+  - Durante la partita `biliardo-link.js` tiene aperto un collegamento `/api/biliardo/<sala>/ws` (se cade riprova dopo
+    3 secondi). Il gioco di chi tira manda `bil:aim` `{n, a, p, sx, sy, call, cx?, cz?, qx?, qz?}` al massimo 12 volte
+    al secondo e solo quando la mira cambia; da fermo niente messaggi.
+  - Il server (`cleanAim`) gira la mira a tutti gli altri solo se viene da chi deve tirare, per il colpo in corso
+    (`n`), nei limiti, al massimo una ogni 60 ms a persona; al più 40 collegamenti per partita.
+  - Chi guarda la segue morbida tra un messaggio e l'altro. Il tiro vero resta quello mandato con `/play` e rifatto
+    dal server: la mira dal vivo non decide niente. Se il collegamento non c'è si gioca come prima, solo senza vedere
+    la mira dell'altro.
+  - Prova nell'anteprima: `/_prova-mira-biliardo.html` (`anteprima/`), due finestre senza server, Anna tira e Bruno
+    guarda (`?v=snooker` per un'altra specialità).
 - **A squadre, da 3 a 8 giocatori** (al massimo 4 per squadra): chi entra va nella squadra con meno giocatori e nella sala
   d'attesa può passare nell'altra ("Passa nella squadra A/B"), così ci si sceglie il compagno. Si parte solo con
   giocatori in tutte e due le squadre. I compagni tirano in un ordine fisso (quello di arrivo) e obbligato: il server

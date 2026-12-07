@@ -2,7 +2,7 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=9934005b99';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=cf67aae423';
 import {buildBalilla} from './balilla.js?v=abc398eb93';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';
-import { createCat } from './gatto.js?v=c7e7a3c066';
+import { createCat } from './gatto.js?v=f06766f927';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -56,18 +56,18 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=492004152e';
+import { buildMachines } from './macchinette.js?v=041638a718';
 import { buildWallet } from './portafoglio.js?v=acec440bde';
 import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=f5f0778cb5';
-import { buildArcade } from './sala-giochi.js?v=82f1304603';
+import { buildArcade } from './sala-giochi.js?v=ee0d474381';
 import { buildPeers } from './persone.js?v=fa08c2eaec';
 import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=2520e3caf2';
+import { buildCat } from './gatta-lobby.js?v=4d73da38c7';
 import { buildSeats } from './sedute.js?v=cd3fc76468';
 import { buildMovement } from './movimento.js?v=c08ea18d5f';
-import { buildControls } from './comandi.js?v=31316fbff6';
+import { buildControls } from './comandi.js?v=48debe32b4';
 
 
 

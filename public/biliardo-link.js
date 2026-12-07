@@ -16,12 +16,67 @@ export function createBiliardoLink({
   safeInsets,
   games,
   roomClosed,
+  token = () => null, // sessione, per il collegamento aperto della mira dal vivo
   away = () => false // mini app ridotta a icona in Telegram (analisi 10.9)
 }) {
   let room = null,
     snapshot = null,
     pending = false,
     skew = 0;
+  // Mira dal vivo: durante la partita un collegamento aperto. Chi tira manda la sua mira (il gioco la manda al
+  // massimo 12 volte al secondo), gli altri la ricevono e vedono stecca, linea, forza ed effetto muoversi.
+  // Il colpo vero passa sempre da /play; se il collegamento cade si riprova dopo LIVE_RETRY.
+  const LIVE_RETRY = 3000;
+  let live = null,
+    liveBeat = 0,
+    liveRetryAt = 0;
+  function liveStop() {
+    if (!live) return;
+    const { socket } = live;
+    live = null;
+    clearInterval(liveBeat);
+    socket.onclose = socket.onmessage = socket.onopen = null;
+    try {
+      socket.close(1000, 'Fuori dalla partita');
+    } catch {}
+  }
+  function liveSync() {
+    const want = !!room && snapshot?.phase === 'playing' && view.visible() && !!token();
+    if (want && live?.room === room) return;
+    liveStop();
+    if (!want || Date.now() < liveRetryAt) return;
+    const selected = room;
+    const socket = new WebSocket(
+      location.origin.replace(/^http/, 'ws') + '/api/biliardo/' + selected + '/ws',
+      ['checkmate', token()]
+    );
+    live = { room: selected, socket };
+    socket.onopen = () => {
+      clearInterval(liveBeat);
+      liveBeat = setInterval(() => {
+        if (socket.readyState === 1) socket.send('ping');
+      }, 25000);
+    };
+    socket.onmessage = event => {
+      if (live?.socket !== socket || event.data === 'pong') return;
+      try {
+        const packet = JSON.parse(event.data);
+        if (packet?.type === 'aim') post('aim', { aim: packet });
+      } catch {}
+    };
+    socket.onclose = () => {
+      if (live?.socket !== socket) return;
+      clearInterval(liveBeat);
+      live = null;
+      liveRetryAt = Date.now() + LIVE_RETRY;
+    };
+  }
+  // la mia mira, dal gioco al server (solo se il collegamento è aperto: altrimenti si perde, il tiro no)
+  function sendAim(data) {
+    const socket = live?.room === room ? live.socket : null;
+    if (socket?.readyState !== 1 || !data?.aim || typeof data.aim !== 'object') return;
+    socket.send(JSON.stringify({ ...data.aim, type: 'aim' }));
+  }
   const clock = result => {
     if (typeof result?.now === 'number') skew = result.now - Date.now();
   };
@@ -40,7 +95,8 @@ export function createBiliardoLink({
       },
       exit: () => close(),
       create: data => create(data),
-      action: data => action(data)
+      action: data => action(data),
+      aim: data => sendAim(data)
     }
   });
   const post = view.post;
@@ -50,6 +106,7 @@ export function createBiliardoLink({
   };
   function publish(ack = false) {
     if (snapshot) post('state', { state: snapshot, player: me()?.player, ack, skew });
+    liveSync();
   }
   const show = online => view.show(pageUrl('/biliardo/index.html', online ? { online: 1 } : {}));
   const sync = createPoller({
@@ -63,7 +120,7 @@ export function createBiliardoLink({
       if (snapshot && result.state && result.state.revision >= snapshot.revision) {
         snapshot = result.state;
         publish();
-      }
+      } else liveSync(); // collegamento della mira caduto: si riprova
     },
     gone: selected => gone(selected)
   });
@@ -92,6 +149,7 @@ export function createBiliardoLink({
   function close() {
     if (!view.visible()) return;
     sync.stop();
+    liveStop();
     room = snapshot = null;
     view.hide();
     sendPresence();
@@ -112,6 +170,7 @@ export function createBiliardoLink({
     if (room && snapshot?.phase !== 'finished') return;
     if (room) {
       sync.stop();
+      liveStop();
       room = snapshot = null;
     }
     pending = true;

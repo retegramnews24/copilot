@@ -226,7 +226,7 @@ async function route(req, env) {
     );
 
   const bil = u.pathname.match(
-    /^\/api\/biliardo\/([a-f0-9-]{36})\/(state|join|leave|start|play|close|team|abandon)$/
+    /^\/api\/biliardo\/([a-f0-9-]{36})\/(state|join|leave|start|play|close|team|abandon|ws)$/
   );
   if (bil)
     return env.ROOMS.get(env.ROOMS.idFromName('biliardo:' + bil[1])).fetch(

@@ -11,6 +11,7 @@ import { MSG } from '../../public/messages.js';
 import {
   PRIZE_GETTONI,
   enterGame,
+  giftDaily,
   hasLeague,
   prize,
   prizeWinners,
@@ -285,6 +286,13 @@ export class LobbyHub extends LobbyPresence {
       accessTag: req.headers.get('X-Access-Tag'),
       expires: Number(req.headers.get('X-Session-Expires'))
     });
+    // il regalo di ogni giorno (club-wallet.js, giftDaily): 10 BTN alla cassa la prima volta che si entra dopo
+    // mezzanotte; il messaggio arriva col saldo, che l'app chiede appena collegata
+    try {
+      await giftDaily(this.ctx, user.id);
+    } catch (error) {
+      console.warn('regalo del giorno non dato', error);
+    }
     await this.lobbyBroadcast();
     return new Response(null, {
       status: 101,

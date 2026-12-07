@@ -15,6 +15,10 @@ import {
   serverRecord,
   hasLeague,
   walletMessage,
+  giftDaily,
+  giftSeen,
+  romeDay,
+  GIFT_BTN,
   PRIZE_GETTONI,
   WALLET_START,
   WEEK
@@ -91,7 +95,12 @@ assert.equal(w.vassoio.coin.gettoni, 5);
 // gara vinta (Ruggine 89, Pong contro il computer): il premio
 await useWallet(ctx, anna, { type: 'wallet-play', game: 'ruggine-89', ref: 13 }, later());
 // (una gara di Ruggine 89 dura almeno 30 secondi: MIN_PLAY_BY, area 13, R5)
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'ruggine-89', win: true, ref: 14 }, (T += 31000));
+w = await useWallet(
+  ctx,
+  anna,
+  { type: 'wallet-record', game: 'ruggine-89', win: true, ref: 14 },
+  (T += 31000)
+);
 assert.equal(w.prize, 5);
 assert.equal(w.btn, S - 7);
 assert.equal(w.vassoio.coin.gettoni, 10);
@@ -130,9 +139,18 @@ assert.equal(w.prize, 5);
 store.set(walletKey(92), { dote: S, btn: 0, gettoni: 5 });
 const ivo = { user: { id: 92 } };
 for (const ref of [1, 2, 3]) await useWallet(ctx, ivo, { type: 'wallet-play', game: 'luna-tiro', ref }, T);
-assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6000)).prize, 5);
-assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6100)).ok, false);
-assert.equal((await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 12000)).prize, 5);
+assert.equal(
+  (await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6000)).prize,
+  5
+);
+assert.equal(
+  (await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 6100)).ok,
+  false
+);
+assert.equal(
+  (await useWallet(ctx, ivo, { type: 'wallet-record', game: 'luna-tiro', win: true }, T + 12000)).prize,
+  5
+);
 // R10: gettoniera della Zona con già 3 ingressi: il gettone resta a te
 store.set(walletKey(93), { dote: S, btn: 0, gettoni: 5 });
 const lia = { user: { id: 93 } };
@@ -145,11 +163,17 @@ assert.equal(w.gettoni, 2, 'il quarto gettone non si spende');
 store.set(walletKey(91), { dote: S, btn: 0, gettoni: 3 });
 const gino = { user: { id: 91 } };
 await useWallet(ctx, gino, { type: 'wallet-play', game: 'luna-pugno', ref: 1 }, T);
-assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 1500)).ok, false);
+assert.equal(
+  (await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 1500)).ok,
+  false
+);
 w = await useWallet(ctx, gino, { type: 'wallet-record', game: 'luna-pugno', win: true }, T + 3000);
 assert.equal(w.prize, 5, 'pugno al primo colpo');
 await useWallet(ctx, gino, { type: 'wallet-play', game: 'ruggine-89', ref: 2 }, T);
-assert.equal((await useWallet(ctx, gino, { type: 'wallet-record', game: 'ruggine-89', win: true }, T + 3000)).ok, false);
+assert.equal(
+  (await useWallet(ctx, gino, { type: 'wallet-record', game: 'ruggine-89', win: true }, T + 3000)).ok,
+  false
+);
 
 // analisi Fable, area 12, M2: un nome che non è un prodotto non è un prezzo e non rovina il saldo
 for (const m of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])
@@ -282,4 +306,31 @@ assert.deepEqual(machineUse({ station: 'walk', use: { m: 'coin', k: '10', n: 1 }
   n: 1,
   t: 0
 });
+
+// regalo di ogni giorno: 10 BTN nel vassoio della cassa alla prima entrata dopo mezzanotte (ora italiana), il
+// messaggio finché non si preme OK; il giorno dopo di nuovo
+assert.equal(romeDay(Date.UTC(2026, 11, 7, 22, 59)), '2026-12-07'); // 23:59 in Italia
+assert.equal(romeDay(Date.UTC(2026, 11, 7, 23, 0)), '2026-12-08'); // mezzanotte in Italia
+assert.equal(romeDay(Date.UTC(2026, 6, 7, 22, 0)), '2026-07-08'); // d'estate l'Italia è due ore avanti
+const dora = { user: { id: 40, name: 'Dora' } };
+const giorno1 = Date.UTC(2026, 11, 7, 9, 0);
+let g = await giftDaily(ctx, 40, giorno1);
+assert.equal(g.vassoio.coin.btn, GIFT_BTN);
+assert.equal(g.btn, S); // il saldo no: si ritira alla cassa
+assert.deepEqual(walletMessage(g).regalo, { btn: 10, giorno: '2026-12-07' });
+// rientrando lo stesso giorno: niente di nuovo, il messaggio resta finché non si preme OK
+assert.equal(await giftDaily(ctx, 40, giorno1 + 3600000), null);
+assert.equal((await readWallet(ctx, dora)).vassoio.coin.btn, 10);
+assert.ok(walletMessage(await readWallet(ctx, dora)).regalo);
+g = await giftSeen(ctx, 40, giorno1 + 3600000);
+assert.equal(walletMessage(g).regalo, undefined);
+assert.equal(await giftDaily(ctx, 40, Date.UTC(2026, 11, 7, 22, 30)), null); // 23:30 in Italia: ancora oggi
+// dopo mezzanotte: altri 10, il vassoio si accumula se non sono stati ritirati
+g = await giftDaily(ctx, 40, Date.UTC(2026, 11, 7, 23, 5));
+assert.equal(g.vassoio.coin.btn, 20);
+assert.equal(walletMessage(g).regalo.giorno, '2026-12-08');
+// ritirati alla cassa vanno nel saldo
+g = await useWallet(ctx, dora, { type: 'wallet-take', m: 'coin', ref: 77 });
+assert.equal(g.btn, S + 20);
+assert.equal(await giftDaily(ctx, null), null);
 console.log('club-wallet: ok');

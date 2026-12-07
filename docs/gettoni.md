@@ -53,6 +53,24 @@
   vittorie danno lo stesso premio, 5 gettoni). Al rinnovo, **se non hai 1 BTN, una settimana di credito** (il saldo va a -1 e lo
   paghi col prossimo BTN che arriva); alla settimana dopo, se sei ancora sotto, l'iscrizione si sospende.
 
+## Regalo di ogni giorno (scelta del proprietario, 7 dicembre 2026)
+
+- **10 BTN al giorno** a chiunque entra nell'app almeno una volta: ogni giorno dopo mezzanotte (ora italiana) la
+  prima entrata li dà. Valgono già dal giorno in cui è arrivata la funzione.
+- I BTN **si ritirano alla cassa**: cadono nel vassoio della macchinetta del cambio in Lobby (`coin`), come i premi; se
+  non si ritirano si accumulano.
+- **Messaggio di ringraziamento** in una finestra nell'app (scelta del proprietario: con le emoji), che resta finché
+  non si preme OK (se l'app si chiude prima, torna la volta dopo):
+  «Ciao @nomeutente! 👋 / Grazie di essere passato anche oggi da Binottoland 💛 / 🎁 Ti abbiamo messo da parte 10 BTN:
+  li ritiri alla cassa, la macchinetta del cambio in Lobby, sempre nel solito posto. / 🎰 🎡 🎬 🎲 Divertiti con tutte
+  le attrazioni: sala giochi, Lunapark, cinema, tavoli e tutti i giochi del circolo. / A domani!» (senza nome utente
+  Telegram, il nome).
+- Codice: `giftDaily` e `giftSeen` in `server/club/club-wallet.js` (campi `regalo` e `regaloDaLeggere` del
+  portafoglio, `romeDay` per il giorno italiano); il regalo si dà quando si apre il collegamento della Lobby
+  (`socketRoute` in `server/lobby/lobby-hub.js`); il saldo porta `regalo` finché il messaggio non è visto; l'app apre
+  la finestra (`showGift` in `public/portafoglio-app.js`) e con OK manda `wallet-regalo-visto` (`messaggi.js`). Prova
+  in `tests/club-wallet.test.mjs`.
+
 ## La macchinetta cambia-gettoni
 
 - **Posto:** sul mobile della radio (credenza di noce, lato est dell'atrio), **a sinistra della radio** guardando il

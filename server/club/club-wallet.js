@@ -172,8 +172,48 @@ const clean = w => ({
   entry: cleanEntries(w?.entry), // ingressi pagati dei giochi premiati dal server
   slot: w?.slot && Array.isArray(w.slot.r) ? { ...w.slot } : null, // l'ultimo giro alla slot
   gratis: cleanFree(w?.gratis), // giri gratis ancora da fare alle slot moderne
-  vassoio: cleanTrays(w?.vassoio)
+  vassoio: cleanTrays(w?.vassoio),
+  // regalo di ogni giorno (giftDaily): l'ultimo giorno avuto e quello col messaggio ancora da far vedere
+  regalo: typeof w?.regalo === 'string' ? w.regalo : '',
+  regaloDaLeggere: typeof w?.regaloDaLeggere === 'string' ? w.regaloDaLeggere : ''
 });
+// Regalo di ogni giorno (scelta del proprietario, 7 dicembre 2026): dopo mezzanotte (ora italiana) chi entra nell'app
+// almeno una volta riceve 10 BTN nel vassoio della macchinetta del cambio, la cassa della Lobby, e un messaggio di
+// ringraziamento (la finestra la fa vedere l'app finché non si preme OK: wallet-regalo-visto). Vale da subito, anche
+// per oggi.
+export const GIFT_BTN = 10;
+const ROME_DAY = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Rome',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+export const romeDay = (now = Date.now()) => {
+  const p = Object.fromEntries(ROME_DAY.formatToParts(new Date(now)).map(x => [x.type, x.value]));
+  return p.year + '-' + p.month + '-' + p.day; // 2026-12-07
+};
+// all'entrata nella Lobby (lobby-hub.js, socketRoute): il regalo, se oggi non c'è ancora stato; null se c'era già
+export async function giftDaily(ctx, id, now = Date.now()) {
+  if (id == null) return null;
+  const w = await load(ctx, id, now);
+  const day = romeDay(now);
+  if (w.regalo === day) return null;
+  w.regalo = day;
+  w.regaloDaLeggere = day;
+  toTray(w, PRIZE_TRAY, 0, GIFT_BTN);
+  await ctx.storage.put(walletKey(id), w);
+  return w;
+}
+// la finestra del regalo è stata vista (OK): non si fa più vedere
+export async function giftSeen(ctx, id, now = Date.now()) {
+  if (id == null) return null;
+  const w = await load(ctx, id, now);
+  if (w.regaloDaLeggere) {
+    w.regaloDaLeggere = '';
+    await ctx.storage.put(walletKey(id), w);
+  }
+  return w;
+}
 // giri gratis delle slot moderne, per macchina: {n: quanti restano, sym: il simbolo che si allarga, bet: la puntata
 // del giro che li ha dati}
 function cleanFree(v) {
@@ -552,5 +592,7 @@ export const walletMessage = (w, extra = {}, now = Date.now()) => ({
   vassoio: w.vassoio || {}, // quello che ti aspetta nei vassoi delle macchine
   gratis: w.gratis || {}, // giri gratis ancora da fare alle slot moderne
   ...(w.lega?.off ? { legaSospesa: true } : {}),
+  // il regalo di oggi col messaggio ancora da far vedere (giftDaily)
+  ...(w.regaloDaLeggere ? { regalo: { btn: GIFT_BTN, giorno: w.regaloDaLeggere } } : {}),
   ...extra
 });

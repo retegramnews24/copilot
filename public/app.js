@@ -32,14 +32,14 @@ import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
 import {createGolfLink} from './golf-link.js?v=9e30ff0f75';
 import {createArcadeLink} from './arcade-link.js?v=d8a8233983';
 import {createF1Link} from './f1-link.js?v=3c27f639de';
-import {createBiliardoLink} from './biliardo-link.js?v=30b3abfb94';
+import {createBiliardoLink} from './biliardo-link.js?v=b9dd2c31b5';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=d71457e046';
+import { createClub3D } from './club-3d.js?v=1a7df2ab3e';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=f929af4d64';
 import { createZoneBridge } from './zona-ponte.js?v=f8cf1aa355';
-import { createWallet } from './portafoglio-app.js?v=f4e9f1cbc3';
+import { createWallet } from './portafoglio-app.js?v=31a2faa638';
 import { createPeopleList } from './presenze.js?v=fd25863c51';
 import { createArchive } from './archivio.js?v=5d9e273050';
 import { createTableCreation } from './creazione-tavoli.js?v=b3ef06edb8';
@@ -96,7 +96,7 @@ function clubVisibility(){sendPresence();clubAudio()}
 document.addEventListener('visibilitychange',clubVisibility);
 // flipper: inizio e punteggio della partita. Se in quel momento la Lobby è scollegata restano in coda (lobby-link.js)
 // e partono appena si ricollega, poco dopo la presenza; prima andavano persi.
-  const portafoglioApp = createWallet({ $, request, tg, get lobby3d() { return lobby3d; }, set lobby3d(v) { lobby3d = v; } });
+  const portafoglioApp = createWallet({ $, request, tg, get lobby3d() { return lobby3d; }, set lobby3d(v) { lobby3d = v; }, me: () => identity, send: m => lobbyLink.send(m) });
   const { paidWallet, setCatInfo, setSecretDoor, setWallet } = portafoglioApp;
 function pinballSend(msg){lobbyLink.send(msg,m=>m.type===msg.type&&m.table===msg.table)}
 const club=createClub3D({$,err,trace,options:()=>lobby3dOptions(),errAt:()=>errAt,accessFailed:()=>accessFailed,get lobby3d(){return lobby3d},set lobby3d(v){lobby3d=v}});
@@ -168,7 +168,7 @@ const lobbyAlive=()=>lobbyLink.alive(),connectLobby=()=>lobbyLink.connect();
 const POSE_LOOK=['shirt','shorts','accent','hair','skin','slot','mode','pair'];
 const poseLook=p=>p?Object.fromEntries(POSE_LOOK.filter(k=>k in p).map(k=>[k,p[k]])):{};
 function lobbyMessage(raw){
- const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='roulette'||data.type==='roulette-no'){window.dispatchEvent(new CustomEvent('binottoland-roulette',{detail:data}));return}if(data.type==='airhockey'){window.dispatchEvent(new CustomEvent('binottoland-airhockey',{detail:data}));return}if(data.type==='pinball-live'){lobby3d?.pinballLive?.(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);setCatInfo(data.cat);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();if(lobby3d?.active)socialStale=true;else renderSocial();return}
+ const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='roulette'||data.type==='roulette-no'){window.dispatchEvent(new CustomEvent('binottoland-roulette',{detail:data}));return}if(data.type==='blackjack'||data.type==='blackjack-no'){window.dispatchEvent(new CustomEvent('binottoland-blackjack',{detail:data}));return}if(data.type==='airhockey'){window.dispatchEvent(new CustomEvent('binottoland-airhockey',{detail:data}));return}if(data.type==='pinball-live'){lobby3d?.pinballLive?.(data);return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);setCatInfo(data.cat);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();if(lobby3d?.active)socialStale=true;else renderSocial();return}
    // movimenti: solo le pose cambiate (analisi Fable, area 12, M13); la lista delle persone non cambia, niente da ridisegnare
    if(data.type==='moves'){noteServerClock(data.now);setCatInfo(data.cat);if(Array.isArray(data.moves)){onlineUsers=(onlineUsers||[]).map(u=>{const m=data.moves.find(x=>x[0]===u.id);return m?{...u,clubPose:m[1]?{...poseLook(u.clubPose),...m[1]}:null}:u});if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers()}return}
    // un messaggio con un tipo che l'app non conosce non è l'elenco della Lobby: si ignora (analisi Fable, area 13, R2)

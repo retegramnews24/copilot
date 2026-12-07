@@ -216,6 +216,7 @@ export class Room extends TableRoom {
     if (a?.kind === 'moto-trial') return this.moto.message(ws, message);
     if (a?.kind === 'pong') return this.pong.message(ws, message);
     if (a?.kind === 'zona') return this.zona.message(ws, message);
+    if (a?.kind === 'biliardo') return this.biliardo.message(ws, message); // mira dal vivo (biliardo-server.js)
     if (a?.kind !== 'lobby') {
       ws.close(1008, 'Sola lettura.');
       return;

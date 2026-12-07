@@ -18,8 +18,8 @@ import { pack, liveView, LIVE_EVERY, LIVE_IDLE } from '../flipper/live.js?v=94d8
 // blender/sala-giochi.blend (6 dicembre 2026) e messi in ordine, il dietro a 3 cm dal muro; il Binotto GT verso il
 // centro della sala, il Grand Prix verso i cabinati, 13 cm tra i due (il GT è largo 1,004 m, il GP 0,844)
 const now0 = () => performance.now() / 1000;
-export const GT_AT = { x: -10.56, z: 5.16, ry: Math.PI };
-export const FLIPPER_AT = { x: -9.51, z: 5.2, ry: Math.PI };const STAND = 1.15; // dove sta il personaggio, davanti alla barra (in metri dal centro del cabinet)
+export const GT_AT = { x: -10.42, z: 5.16, ry: Math.PI }; // 7 dicembre: spostati dal proprietario in Blender
+export const FLIPPER_AT = { x: -9.38, z: 5.2, ry: Math.PI };const STAND = 1.15; // dove sta il personaggio, davanti alla barra (in metri dal centro del cabinet)
 const LEVER_RUN = 0.06; // quanto torna indietro la leva tirata tutta
 
 // cosa cambia da un tavolo all'altro

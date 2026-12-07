@@ -12,7 +12,9 @@ import {
   advanceMatch,
   cleanShot,
   shooter,
-  teamMatch
+  teamMatch,
+  aimTurn,
+  cleanAim
 } from '../server/games/biliardo-server.js';
 
 const anna = { player: 'p-anna', name: 'Anna' },
@@ -21,6 +23,40 @@ const anna = { player: 'p-anna', name: 'Anna' },
   dario = { player: 'p-dario', name: 'Dario' },
   elena = { player: 'p-elena', name: 'Elena' };
 let now = 1000;
+
+// ---- mira dal vivo: il server gira agli altri solo la mira di chi tira, per il colpo in corso, nei limiti ----
+{
+  const t = makeMatch('room-a', 3, anna, 0, { variant: 'otto', seed: 5 });
+  assert.equal(aimTurn(t), null, 'in attesa nessuno mira');
+  joinMatch(t, bruno);
+  startMatch(t, anna.player, 0);
+  const turn = aimTurn(t),
+    who = shooter(t),
+    other = who === anna.player ? bruno.player : anna.player;
+  assert.deepEqual(turn, { by: who, n: 0 });
+  const ok = { n: 0, a: 1.2, p: 0.4, sx: 0.1, sy: -0.3, call: -1 };
+  assert.deepEqual(cleanAim(ok, turn, who), { type: 'aim', by: who, ...ok });
+  assert.equal(cleanAim(ok, turn, other), null, 'solo chi deve tirare');
+  assert.equal(cleanAim(ok, turn, carla.player), null, 'chi guarda non mira');
+  assert.equal(cleanAim({ ...ok, n: 1 }, turn, who), null, 'solo il colpo in corso');
+  for (const bad of [{ p: 1.5 }, { p: -0.1 }, { sx: 2 }, { a: 'x' }, { a: 99 }, { call: 6 }, { call: 1.5 }])
+    assert.equal(cleanAim({ ...ok, ...bad }, turn, who), null, JSON.stringify(bad));
+  // la bianca in mano e il pallino delle boccette viaggiano con la mira, nei limiti del tavolo
+  assert.deepEqual(cleanAim({ ...ok, cx: -0.5, cz: 0.2, qx: 0.3, qz: 0 }, turn, who), {
+    type: 'aim',
+    by: who,
+    ...ok,
+    cx: -0.5,
+    cz: 0.2,
+    qx: 0.3,
+    qz: 0
+  });
+  assert.equal(cleanAim({ ...ok, cx: 9, cz: 0 }, turn, who), null);
+  assert.equal(cleanAim({ ...ok, cx: 0.1 }, turn, who), null, 'tutte e due le coordinate');
+  // dopo il colpo tocca al numero successivo
+  playMatch(t, who, E.autoShot(t.match), 1);
+  assert.equal(aimTurn(t).n, 1);
+}
 
 // ---- a squadre: 4 giocatori (2 contro 2) e 3 giocatori (2 contro 1); chi arriva dopo guarda ----
 {

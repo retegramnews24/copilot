@@ -39,6 +39,38 @@ Aggiornato il 5 dicembre 2026.
 
 ## In corso
 
+**Blackjack nella sala giochi (7 dicembre 2026; `docs/blackjack.md`). Non ancora in un commit, da provare su
+staging.** Scelte del proprietario: tavolo a mezzaluna con tappeto come la sua foto, regole semplici (carta, stai,
+raddoppio), fiches come alla roulette, 5 posti col banco del computer, da soli «Dai le carte» e in due o più 20
+secondi per puntare, tappeto uguale a quello della roulette. Il resto delle regole l'ha deciso Claude come nei casinò
+europei (in `docs/blackjack.md`, «Regole decise da Claude»: da confermare). Modello `blender/blackjack.blend`
+(script `blackjack_build.py`, `blackjack_panno.py`, `blackjack_tappeto.py`) → `models/blackjack.glb`; regole
+`public/blackjack-rules.js`, server `server/club/club-blackjack.js`, Lobby `public/lobby3d/blackjack.js` (collegato in
+`macchinette.js`, `comandi.js`, `app.js`, `messaggi.js`); prova `tests/club-blackjack.test.mjs`; riga «Blackjack» in
+`CLAUDE.md`. Posto scelto dal
+proprietario in `blender/sala-giochi.blend` (x -12,8, z 4,82, banco verso il muro di fondo); nello stesso giro ha
+spostato roulette (x -16,81, z 4,13), tappeto della roulette (x -16,86, z 3,73) e flipper (GT x -10,42, Grand Prix
+x -9,38): riportati in `macchinette.js` e `flipper3d.js`, zona chiusa dei flipper per la gatta in `gatto-strada.js`.
+Dietro la roulette restano 53 cm dal muro: l'urto ora arriva al muro (prima ci si incastrava, lo ha trovato
+`tests/lobby3d-urti.test.mjs`). Mappa della gatta rimisurata nella sala giochi, impronta della Lobby rifatta. Provato
+nell'anteprima da soli e in due con un giocatore finto; passate le prove del blackjack, della roulette, dei messaggi del
+club, degli urti, `precarica`, `imports`, `lint`, `file-sizes`, `release:check`, `format:check`, `test:pagine`. **Da
+decidere:** la scritta BINOTTOLAND sul panno.
+
+**Regalo di 10 BTN al giorno (7 dicembre 2026; `docs/gettoni.md`, «Regalo di ogni giorno»). Non ancora in un commit,
+da provare su staging.** Alla prima entrata nell'app dopo mezzanotte (ora italiana) 10 BTN nel vassoio della cassa
+(macchinetta del cambio) e una finestra di ringraziamento con le emoji («Ciao @nomeutente! 👋…», testo approvato dal
+proprietario) che resta finché non si preme OK. Vale già da oggi. Prova in `tests/club-wallet.test.mjs`; finestra
+provata nell'anteprima (pagina solo di questo computer `public/_prova-regalo.html`).
+
+**Biliardo online, mira dal vivo (7 dicembre 2026; `docs/biliardo.md`, «Mira dal vivo»). Non ancora in un commit, da
+provare su staging in due.** Mentre uno mira, l'avversario e chi guarda vedono muoversi stecca, linea di mira, forza
+ed effetto (scelte del proprietario: tutto, 12 volte al secondo). Collegamento aperto nuovo `/api/biliardo/<sala>/ws`
+(`biliardo-server.js`, `api.js`, `worker.js`, `biliardo-link.js`, `biliardo/main.js`); il tiro vero resta quello di
+`/play`. Provato nell'anteprima con due finestre (`/_prova-mira-biliardo.html`) e nel worker vero
+(`tests/biliardo-runtime.test.js`); passate le prove del biliardo, `gioco-link`, `game-links-network`, `imports`,
+`lint`, `release:check`, `format:check`.
+
 **Prove col DevTools di Telegram** (`docs/prove-con-devtools.md`, risultati in fondo; script da incollare nella
 Console in `prove-devtools/`, fuori da git): fatte sul computer la 1, 2, 4 e 5; della 3 provati in due flipper, slot
 e balilla, a posto. Restano la 6 (giochi a pagina intera, script `prove-devtools/registra-giochi.js`), la 7 (telefono
@@ -92,7 +124,8 @@ in `balilla.js`, `sala-giochi.js`, `macchinette.js` (`AH`), `gatta-lobby.js`, `s
 impronta della Lobby aggiornata. **7 dicembre, di nuovo in Blender:** il proprietario ha messo il ping pong davanti
 alle slot classiche (x -14,84, z -3,28), l'air hockey a x -14,86, z -0,42 e il calcio balilla a x -11,16, z -1,67
 (sempre girato); riportati in `macchinette.js` (`PP`, `AH`), `balilla.js` (`BALILLA_AT`), `sala-giochi.js` (urto del
-balilla), `gatta-lobby.js`; impronta della Lobby e mappa della gatta rifatte, prove passate. Non ancora caricato.
+balilla), `gatta-lobby.js`; impronta della Lobby e mappa della gatta rifatte, prove passate. Caricato su staging il 7
+dicembre: da provare.
 **Tavolo da ping pong in Blender** (`docs/ping-pong.md`, `blender/pingpong.blend`): tavolo, rete e racchetta fatti
 (racchetta da `blender/pingpong_racchetta.py`, sulle due foto del proprietario, approvata il 6 dicembre; gomme vere
 2,1 + 1,8 mm). Esportati in `public/lobby3d/models/pingpong.glb`. **Fisica** in `public/pingpong-fisica.js` (effetto
@@ -380,7 +413,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 - Acquedotto!: suono dell'acqua rilassante, pochissime bolle, niente fruscio; acqua trasparente e fluida.
 - Biliardo: regole ufficiali; fisica sempre uguale su tutti i dispositivi (niente `sin`, `cos`, `exp` in
-  `physics.js`).
+  `physics.js`). Online la mira di chi tira si vede dal vivo da tutti: stecca, linea, forza ed effetto, 12 volte al
+  secondo.
 - Ruggine 89: piste create dal codice; Blender eventualmente solo per i modelli. È un gioco originale.
 - Zona Operativa: tutte le scelte (nome, modalità, 8 persone più bot, 5 minuti, armi a terra, 4 armi più coltello,
   deserto, low-poly, comandi, menù) stanno in `docs/zona-operativa.md`. Niente di Counter-Strike, nemmeno la pianta
