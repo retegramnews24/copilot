@@ -1,24 +1,13 @@
 // Suoni del bar della sala poker (docs/poker.md, «Suoni del bar»): registrazioni vere CC0 (fonti in
 // blender/suoni_bar.py), in sounds/bar/. Ghiaccio, versare, shaker, ghiaccio che gira (mescola), tappo, bicchiere
-// appoggiato, cin, macchina del caffè, sorso e il brusio della sala (in giro, piano). Più forti vicino a dove
-// succedono; solo dentro la sala e coi suoni accesi (li decide chi li usa: sala-poker.js).
-const NOMI = [
-  'ghiaccio',
-  'versa',
-  'shaker',
-  'mescola',
-  'tappo',
-  'bicchiere',
-  'cin',
-  'caffe',
-  'sorso',
-  'brusio'
-];
+// appoggiato, cin, macchina del caffè, sorso (il brusio della gente è stato tolto: scelta del proprietario). Più forti
+// vicino a dove succedono; solo dentro la sala e coi suoni accesi (li decide chi li usa: sala-poker.js).
+const NOMI = ['ghiaccio', 'versa', 'shaker', 'mescola', 'tappo', 'bicchiere', 'cin', 'caffe', 'sorso'];
 
 export function creaSuoniBar() {
   let ctx = null;
   const buf = new Map(),
-    giri = new Map(); // nome → { s, g, t } dei suoni in giro (shaker, mescola, brusio); t: l'ultima volta chiesto
+    giri = new Map(); // nome → { s, g, t } dei suoni in giro (shaker, mescola); t: l'ultima volta chiesto
   function avvia() {
     if (ctx) return ctx;
     const C = window.AudioContext || window.webkitAudioContext;

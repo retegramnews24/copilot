@@ -14,7 +14,7 @@ import { createFuoco } from './fuoco.js?v=ec5c1b1d36';
 import { creaBarman, barModello } from './barman.js?v=84c8756754';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=6a05f06ec7';
 import { creaPannelloBase } from './sala-poker-base.js?v=f84baf1406';
-import { creaSuoniBar } from './suoni-bar.js?v=8703873411';
+import { creaSuoniBar } from './suoni-bar.js?v=308039b173';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
 // dal modello (coordinate della stanza, Blender): tavolo, caminetto, mobiletto col tablet
@@ -733,11 +733,11 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     root.visible = pronto && (qui || (vicino && (secRoom.aperta?.() || 0) > 0.02));
     tempo.value = now || 0;
     // il barman lavora anche quando la sala non si vede (il mio bicchiere arriva lo stesso); il suo tasto solo dentro
-    // suoni del bar: dove sono io (coordinate della stanza), solo dentro la sala e coi suoni accesi; il brusio piano
+    // suoni del bar: dove sono io (coordinate della stanza), solo dentro la sala e coi suoni accesi (niente brusio di
+    // gente: tolto dal proprietario)
     ascolto.x = pos.x - SP.x;
     ascolto.z = pos.z - SP.z;
     ascolto.ok = qui && soundAllowed() && !document.hidden;
-    suoniBar.giro('brusio', ascolto.ok ? 0.12 : 0);
     if (barman) {
       barman.mostraTasto(qui);
       barman.update(dt, now || 0, { pos: { x: ascolto.x, z: ascolto.z }, seduto });

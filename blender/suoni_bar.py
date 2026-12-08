@@ -8,7 +8,6 @@
 #   tappo           KenRT, «Champagne Cork»                          freesound.org/s/392624
 #   bicchiere_giu   jpkweli, «Glass Being Set on Counter»            freesound.org/s/154773
 #   caffe           Cafezz, «Coffee Espresso Machine»                freesound.org/s/333948
-#   brusio          Breviceps, «Busy Room Ambience / Small crowd»    freesound.org/s/457043
 #   sorso           seenms, «Drinking water from a glass»            freesound.org/s/422263
 #   blender -b --factory-startup --python blender/suoni_bar.py -- <cartella dei file scaricati> [guarda]
 # Con «guarda» stampa solo durata e volume ogni quarto di secondo (per scegliere i tagli in TAGLI).
@@ -33,7 +32,6 @@ TAGLI = {
     'cin': ('cocktail', 4.4, 5.6, 0.02, 0.3, 0),
     'mescola': ('ghiaccio_gira', 0.0, 3.2, 0, 0, 0.4),
     'caffe': ('caffe', 9.0, 14.5, 0.3, 0.8, 0),
-    'brusio': ('brusio', 0.25, 15.5, 0, 0, 1.5),
     'sorso': ('sorso', 9.5, 10.9, 0.05, 0.25, 0),
 }
 
