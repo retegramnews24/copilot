@@ -1,4 +1,6 @@
-import { buildSecurityRoom, SEC } from './security-room.js?v=663a859e8b';
+import { buildSecurityRoom, SEC } from './security-room.js?v=a498de6ad0';
+import { buildSalaPoker } from './sala-poker.js?v=eeec4cad57';
+import { SVELA_BTN } from '../bar-menu.js?v=226d4b6ead';
 import { H } from './costanti.js?v=ad27530f7e';
 import * as THREE from 'three';
 
@@ -32,7 +34,9 @@ export function buildSecretDoor(kit) {
     wallSide,
     trim: TRIM.arcade
   });
-  const isAdmin = () => app.me?.()?.security === true;
+  // chi vede da fuori il tasto della porta segreta e la può aprire (scelta del proprietario, 8 dicembre 2026):
+  // l'amministratore e chi ha almeno 150 BTN nel saldo (SVELA_BTN, controllato anche dal server)
+  const isAdmin = () => app.me?.()?.security === true || (app.wallet?.()?.btn | 0) >= SVELA_BTN;
   let secServer = null; // l'ultimo stato della porta segreta arrivato dal server
   spots.push({
     x: SEC.x,
@@ -45,16 +49,25 @@ export function buildSecretDoor(kit) {
     adminOnly: true,
     act: () => {}
   });
+  // da dentro: davanti alla porta (il pulsante sul muro non c'è più: a ovest c'è l'angolo, a est ci scorre la porta);
+  // la porta si apre e si chiude anche dal tablet della sala (sala-poker.js)
   spots.push({
-    x: SEC.x - SEC.door - 0.35,
-    z: SEC.z0 + 0.2,
-    hx: 0.1,
+    x: SEC.x,
+    z: SEC.z0 + 0.5,
+    hx: SEC.door - 0.1,
     hz: 0.05,
-    pad: 0.7,
+    pad: 0.6,
     label: 'Porta segreta',
     secretDoor: 'dentro',
     act: () => {}
   });
+  // la sala poker: modello, luci, tablet, caminetto, musica (sala-poker.js); si aggiorna insieme alla porta
+  const sala = buildSalaPoker({ scene, spots, solid, app, secRoom });
+  const muoviPorta = secRoom.update;
+  secRoom.update = (dt, pos, t) => {
+    muoviPorta(dt);
+    if (pos) sala.update(dt, pos, t);
+  };
   // pannelli di boiserie veri: tutti in un oggetto a istanze (uno da disegnare), ognuno alla misura del suo riquadro e
   // con il legno della sua stanza; i pannelli piatti di trimWall restano finché non arrivano
   finishKit.then(finiture => {

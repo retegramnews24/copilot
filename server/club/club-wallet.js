@@ -76,6 +76,7 @@ export const FOOD_PRICE = {
   dog: 1,
   pop: 1,
   'pop-tutti': 2,
+  birre: 1, // distributore delle birre (docs/frigo-birre.md)
   'luna-zucchero': 1,
   'luna-gelato': 1,
   'luna-crepe': 1,

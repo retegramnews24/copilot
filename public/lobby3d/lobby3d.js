@@ -19,8 +19,8 @@ import * as E from '../biliardo/engine.js?v=15c53ce1a5';
 import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
-import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=215aa887e0';
-import { createCat } from './gatto.js?v=f06766f927';
+import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=af4667a8de';
+import { createCat } from './gatto.js?v=d5f2d866ad';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -29,7 +29,7 @@ import { NAVALE_LAYOUT, buildNavaleTable } from './table-navale.js?v=d3cd66386e'
 import { CHESS_LAYOUT, DAMA_LAYOUT, buildChessTable, buildDamaTable } from './table-scacchi.js?v=7ecc7d5df1';
 import { createTableLive } from './table-live.js?v=df2df46159';
 import { createVending, makeHeld, SNACKS, DRINKS } from './vending.js?v=13238a35d1';
-import { vendingSounds } from '../personaggio/suoni-monete.js?v=ddca6fa92c';
+import { vendingSounds } from '../personaggio/suoni-monete.js?v=7d1f169d5c';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=4614cc3253';
@@ -39,16 +39,16 @@ import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
-import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=663a859e8b';
+import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=a498de6ad0';
 import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOOR, DOOR_H, R, ARCADE, BOARD } from './costanti.js?v=ad27530f7e';
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS } from './stile.js?v=f5efaac727';
-import { createWalls } from './muri.js?v=67ac696c41';
-import { createLights } from './luci.js?v=8d8ad4bc63';
+import { createWalls } from './muri.js?v=412d2824a3';
+import { createLights } from './luci.js?v=9572c3dac9';
 import { applicaGrafica } from './grafica.js?v=922e751318';
 import { createStats } from './misure.js?v=cbed239023';
-import { buildBoard } from './bacheca.js?v=f0d8d4349c';
-import { buildAtrium } from './atrio.js?v=b5285fef0e';
+import { buildBoard } from './bacheca.js?v=eacf8271f3';
+import { buildAtrium } from './atrio.js?v=cfb211947e';
 import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
 import { buildBilliardRoom } from './sala-biliardo.js?v=adaf7ee1e0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
@@ -57,17 +57,17 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=3f26fbd88a';
+import { buildMachines } from './macchinette.js?v=940dc138c6';
 import { buildWallet } from './portafoglio.js?v=acec440bde';
-import { buildSecretDoor } from './porta-segreta.js?v=91b533c88b';
+import { buildSecretDoor } from './porta-segreta.js?v=9db3a81fda';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=f5f0778cb5';
 import { buildArcade } from './sala-giochi.js?v=8d65b94ac5';
-import { buildPeers } from './persone.js?v=fa08c2eaec';
-import { buildPose } from './posa.js?v=7ee67cf444';
-import { buildCat } from './gatta-lobby.js?v=e8fcffdbe0';
+import { buildPeers } from './persone.js?v=00989a04b3';
+import { buildPose } from './posa.js?v=c2c6b929ba';
+import { buildCat } from './gatta-lobby.js?v=401f77d0f6';
 import { buildSeats } from './sedute.js?v=cd3fc76468';
-import { buildMovement } from './movimento.js?v=c08ea18d5f';
+import { buildMovement } from './movimento.js?v=4a5f18aa12';
 import { buildControls } from './comandi.js?v=425d9bae12';
 
 
@@ -267,7 +267,7 @@ function buildLobby3D(app, life) {
   // la cola sta nel portabicchiere del bracciolo. Anche questo viaggia nella posa (snack, drink).
   // sulla stessa parete (x -6,84), tra l'applique e la porta, la macchinetta degli hot dog (hotdog.js,
   // models/hotdog.glb): larga 1,15 m, profonda 0,72. Tutte e due girate verso l'atrio (+x); POP e DOG sono i centri.
-  const VEND={x:6.15,z:5.22},POP={x:-6.46,z:4.4},DOG={x:-6.45,z:2.3},HELD_SCALE=2.2,CUP_SCALE=1.4; // in mano più grandi del vero: i personaggi sono a blocchi
+  const VEND={x:6.19,z:5.22},POP={x:-6.46,z:4.4},DOG={x:-6.45,z:2.3},HELD_SCALE=2.2,CUP_SCALE=1.4; // in mano più grandi del vero: i personaggi sono a blocchi
   let dog=null,dogGltf=null;
   let vend=null,vendGltf=null,pop=null,popGltf=null,vendMode=false,atMachine=null,held=null,heldBites=0,drink=null,drinkSips=0,mySip=9;
   let useN=0,useT=0,useK=''; // alla macchinetta che stai usando: ordini fatti, prodotti presi, ultima scelta

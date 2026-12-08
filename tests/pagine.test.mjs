@@ -41,6 +41,10 @@ const PAGES = [
   ['/_prova-pingpong.html', 'window.pronto === true'],
   // ping pong «La fionda» (anteprima/_prova-fionda.html): tavolo, personaggi e tiro calcolato
   ['/_prova-fionda.html', 'window.pronto === true'],
+  // fuoco del caminetto della sala poker (anteprima/_prova-fuoco.html): caminetto caricato e fuoco acceso
+  ['/_prova-fuoco.html', '!!window.fuocoProva?.()'],
+  // sala poker dentro la Lobby (anteprima/_prova-sala-poker.html): modello della sala arrivato
+  ['/_prova-sala-poker.html', '!!window.salaPokerProva?.pezzi?.get("pavimento")'],
   // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
   // pagina riprova fino a 140 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
   ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 150000]

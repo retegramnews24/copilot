@@ -88,10 +88,18 @@ export function createWallet(kit) {
     if (c && typeof c === 'object')
       catInfo = { g: c.g == null ? null : String(c.g), s: c.s || catInfo?.s || null };
   }
+  // sala poker (docs/poker.md): luci, caminetto e musica, uno stato solo dal server; n cambia a ogni elenco
+  let salaPokerState = null;
   function setSecretDoor(data) {
     if (typeof data?.secretDoor === 'boolean')
       secretDoorState = { open: data.secretDoor, n: (secretDoorState?.n || 0) + 1 };
+    if (data?.salaPoker && typeof data.salaPoker === 'object')
+      salaPokerState = { ...data.salaPoker, n: (salaPokerState?.n || 0) + 1 };
+    // fila del barman: con l'ora del server e quella di qui, per sapere che ora è sul server (club-bar.js)
+    if (data?.bar && Array.isArray(data.bar.ordini))
+      barState = { ...data.bar, qui: Date.now(), n: (barState?.n || 0) + 1 };
   }
+  let barState = null;
   // risposta di /api/pay: il saldo vero, solo se c'è davvero
   function paidWallet(w) {
     if (Number.isInteger(w?.btn) && Number.isInteger(w?.gettoni)) setWallet(w);
@@ -132,6 +140,12 @@ export function createWallet(kit) {
     },
     get secretDoorState() {
       return secretDoorState;
+    },
+    get salaPokerState() {
+      return salaPokerState;
+    },
+    get barState() {
+      return barState;
     },
     set secretDoorState(v) {
       secretDoorState = v;

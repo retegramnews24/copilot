@@ -367,6 +367,9 @@ export function buildBoard(kit) {
   framedPrint(racingArt, 18.88, -3.25, -Math.PI / 2);
   const sofaM = std('#3f5d7a', 0.9),
     legM = std('#2a1a12', 0.5);
+  // il divano dal lato del biliardo a x 3,285 (8 dicembre 2026, spostato dal proprietario in blender/sala-giochi.blend
+  // per far posto al distributore delle birre); quello dal lato della sala giochi resta a -3,6
+  const sofaX = sx => (sx < 0 ? -3.6 : 3.285);
   for (const sx of [-1, 1]) {
     const g = new THREE.Group();
     // divani morbidi: spigoli tondi e cuscini
@@ -376,7 +379,7 @@ export function buildBoard(kit) {
     for (const ax of [-1.02, 1.02]) rbox(0.2, 0.55, 0.9, 0.07, sofaM, ax, 0.42, 0, g);
     for (const lx of [-0.95, 0.95])
       for (const lz of [-0.35, 0.35]) box(0.06, 0.1, 0.06, legM, lx, 0.05, lz, g);
-    g.position.set(sx * 3.6, 0, 5.3);
+    g.position.set(sofaX(sx), 0, 5.3);
     scene.add(g);
     // divani capitonné in pelle a due colori fatti in Blender (blender/divano_lobby.blend): petrolio e senape, bordeaux e crema
     new GLTFLoader().load(
@@ -389,7 +392,7 @@ export function buildBoard(kit) {
     );
     for (const o of [-0.5, 0.5])
       spots.push({
-        x: sx * 3.6 + o,
+        x: sofaX(sx) + o,
         z: 4.75,
         hx: 0.25,
         hz: 0.12,
@@ -397,11 +400,11 @@ export function buildBoard(kit) {
         label: 'Siediti',
         where: 'Lobby',
         seat: true,
-        px: sx * 3.6 + o,
+        px: sofaX(sx) + o,
         pz: 5.2,
         yaw: 0
       });
-    solid(sx * 3.6 - 1.12, sx * 3.6 + 1.12, 4.85, 5.8);
+    solid(sofaX(sx) - 1.12, sofaX(sx) + 1.12, 4.85, 5.8);
   }
   const table = new THREE.Mesh(
     new THREE.CylinderGeometry(0.55, 0.55, 0.05, 32),

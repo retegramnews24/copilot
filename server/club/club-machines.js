@@ -12,6 +12,8 @@ export const MACHINES = [
   'vend',
   'pop',
   'dog',
+  // distributore delle birre (docs/frigo-birre.md): k è la birra, 'b', 'r' o 's'
+  'birre',
   'coin',
   'slot-rossa',
   'slot-oro',
@@ -62,11 +64,19 @@ export function heldSnack(s) {
   if (!Number.isInteger(s.left) || s.left < 1 || s.left > max) return undefined;
   return { id: s.id, left: s.left, n: Number.isInteger(s.n) ? Math.max(0, s.n) % 1e9 : 0 };
 }
-// la bibita del carrello nell'altra mano, o nel portabicchiere del divanetto (cup: 1) da seduti al cinema
+// la bibita del carrello, la lattina di birra (birra-b, birra-r, birra-s) o il bicchiere del bar della sala poker
+// (bar-<bevanda>, con -g se col ghiaccio) nell'altra mano, o nel portabicchiere del divanetto (cup: 1) da seduti al cinema
 export function heldDrink(d) {
-  if (!d || d.id !== 'cola' || !Number.isInteger(d.left) || d.left < 1 || d.left > 4) return undefined;
+  if (
+    !d ||
+    !/^(cola|birra-[brs]|bar-[a-z_]{2,20}(-g)?)$/.test(d.id) ||
+    !Number.isInteger(d.left) ||
+    d.left < 1 ||
+    d.left > 4
+  )
+    return undefined;
   return {
-    id: 'cola',
+    id: d.id,
     left: d.left,
     n: Number.isInteger(d.n) ? Math.max(0, d.n) % 1e9 : 0,
     ...(d.cup ? { cup: 1 } : {})

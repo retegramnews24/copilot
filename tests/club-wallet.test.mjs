@@ -64,6 +64,19 @@ assert.equal(walletCost({ type: 'wallet-pay', m: 'coin' }), null);
 w = await useWallet(ctx, anna, { type: 'wallet-pay', m: 'pop', k: 'tutti', ref: 5 });
 assert.equal(w.btn, S - 7);
 
+// distributore delle birre (docs/frigo-birre.md): 1 BTN la lattina, il saldo scende; senza BTN non si compra
+assert.deepEqual(walletCost({ type: 'wallet-pay', m: 'birre' }), { btn: 1, gettoni: 0 });
+assert.ok(MACHINES.includes('birre'), 'il distributore delle birre è una macchinetta: una persona alla volta');
+const ugo = { user: { id: 91, name: 'Ugo' } };
+w = await useWallet(ctx, ugo, { type: 'wallet-pay', m: 'birre', ref: 1 });
+assert.equal(w.ok, true);
+assert.equal(w.btn, S - 1);
+for (let r = 2; r <= S; r++) w = await useWallet(ctx, ugo, { type: 'wallet-pay', m: 'birre', ref: r });
+assert.equal(w.btn, 0, 'cento birre: saldo a zero');
+w = await useWallet(ctx, ugo, { type: 'wallet-pay', m: 'birre', ref: S + 1 });
+assert.equal(w.ok, false, 'senza BTN la birra non scende');
+assert.equal(w.btn, 0);
+
 // giochi: 1 gettone a partita; un gioco che non esiste non costa niente e non si accetta
 // (una partita vera dura almeno MIN_PLAY: il record arriva 11 secondi dopo il gettone)
 let T = Date.now();

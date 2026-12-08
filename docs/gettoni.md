@@ -163,7 +163,8 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   server conferma (`ack`); un numero (`ref`) già visto non si paga due volte; il saldo non va mai sotto zero. La
   risposta `{type:'wallet', btn, gettoni, ok}` rimette il saldo giusto sul telefono. Prova:
   `tests/club-wallet.test.mjs`.
-- **Prezzi:** caffè, bevande e snack 1 BTN, hot dog 1, popcorn 1, Binotto Cola 1, **popcorn e cola insieme 2**. Il
+- **Prezzi:** caffè, bevande e snack 1 BTN, hot dog 1, popcorn 1, Binotto Cola 1, **popcorn e cola insieme 2**, birra
+  del distributore 1 (dall'8 dicembre 2026, `docs/frigo-birre.md`). Il
   tasto paga solo se il saldo basta, altrimenti il display dice «SALDO · serve 1 BTN» e suona l'errore. Chi guarda
   un altro che ordina non paga niente.
 - **Macchinetta** (`public/lobby3d/gettoni.js`, `createCoinChanger`; in `lobby3d.js` `COIN` x 5,95, z -3,73: il piano del mobile è diviso in tre parti uguali, la macchinetta a un terzo e la radio a due terzi, z -2,97, scelta del proprietario, sul

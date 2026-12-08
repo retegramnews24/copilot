@@ -9,7 +9,9 @@ import {
   alPiano,
   tiro,
   tiroInDue,
-  specchio
+  specchio,
+  portaLarga,
+  passo
 } from '../public/lobby3d/pingpong-tiro.js';
 
 // ---------- il tiro in due: rimbalzo vicino al punto scelto e pallina sulla racchetta dell'altro ----------
@@ -30,6 +32,45 @@ for (let i = 0; i < 30; i++) {
   assert.ok(giudica(0, da, s.v).buono);
   // dal posto 1 (tutto girato) uguale
   assert.ok(giudica(1, specchio(da), specchio(s.v)).buono);
+}
+// la porta larga (docs/ping-pong.md, «Mira che conta»): la racchetta dell'altro va da sola dove arriva la pallina, quindi
+// la pallina va dove si mira (in media entro 20 cm), sempre dentro la porta, il tiro scelto è sempre il migliore e la
+// riga (il rimbalzo «a» del tiro) finisce dove rimbalza davvero
+{
+  const porta = portaLarga(PORTATA.X);
+  let somma = 0,
+    n = 0;
+  const lati = [];
+  for (const parte of [
+    [PORTATA.X, 1.0, -0.55],
+    [PORTATA.X, 1.1, 0.4]
+  ])
+    for (const tempo of ['veloce', 'lento'])
+      for (const x of [-0.35, -0.6, -0.85, -1.1, -1.3])
+        for (const z of [-0.65, -0.33, 0, 0.33, 0.65]) {
+          const mira = { x, z };
+          const s = tiroInDue(parte, mira, porta, undefined, tempo);
+          assert.ok(s, 'un tiro c’è sempre');
+          assert.deepEqual(
+            tiroInDue(parte, mira, porta, undefined, tempo),
+            s,
+            'sempre lo stesso, il migliore'
+          );
+          const b = nuova(parte, s.v);
+          let r = null;
+          for (let t = 0; t < 4 && !r; t += 0.001) r = passo(b, 0.001).find(e => e.tipo === 'tavolo');
+          assert.ok(Math.hypot(r.x - s.a.x, r.z - s.a.z) < 0.02, 'la riga finisce sul rimbalzo');
+          somma += Math.hypot(r.x - x, r.z - z);
+          n++;
+          const c = alPiano(nuova(parte, s.v), -porta.X, -1);
+          const [, y, zz] = specchio(c.p);
+          assert.ok(y > porta.yMin - 0.01 && y < porta.yMax + 0.01, 'altezza nella porta: ' + y);
+          assert.ok(zz > porta.zMin - 0.01 && zz < porta.zMax + 0.01, 'di lato nella porta: ' + zz);
+          lati.push(zz);
+          assert.ok(giudica(0, parte, s.v).buono, 'il server lo giudica buono');
+        }
+  assert.ok(somma / n < 0.2, 'in media vicino al punto mirato: ' + (somma / n).toFixed(3));
+  assert.ok(Math.max(...lati) - Math.min(...lati) > 1, 'arriva su tutta la larghezza della porta');
 }
 // fuori dal tavolo va fuori
 const fuori = tiroInDue(da, { x: -TAVOLO.L2 - 0.12, z: 0 }, PORTATA, caso);

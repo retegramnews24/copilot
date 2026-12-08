@@ -110,6 +110,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |
 | Birzebugia, la gatta del club | `docs/gatto.md` | `blender/birzebugia_blocchi.blend`, `public/lobby3d/gatto*.js` |
 | Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
+| Sala poker, bar e barman (nella stanza segreta) | `docs/poker.md` | `blender/sala_poker*.py`, `blender/poker_build.py`, `blender/barman_mosse.py`, `public/lobby3d/sala-poker.js`, `barman.js`, `public/bar-menu.js`, `server/club/sala-poker.js`, `club-bar.js` |
 | Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `server/club/club-wallet.js` |
 | Roulette | `docs/roulette.md` | `blender/roulette.blend`, `public/lobby3d/roulette.js`, `public/roulette-*.js`, `server/club/club-roulette.js` |
 | Blackjack | `docs/blackjack.md` | `blender/blackjack*.py`, `public/blackjack-rules.js`, `public/lobby3d/blackjack.js`, `server/club/club-blackjack.js` |

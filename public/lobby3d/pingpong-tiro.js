@@ -157,19 +157,26 @@ export function tiroAPortata(
 // dall'altra parte del tavolo: x e z girati (il tavolo visto dall'altra testa)
 export const specchio = p => [-p[0], p[1], -p[2]];
 
+// in due la porta da cui passa la pallina che arriva all'altro è larga (docs/ping-pong.md, «Mira che conta»): la sua
+// racchetta va da sola dove arriva la pallina, di dritto e di rovescio, coi piedi fermi (pingpong-braccio.js). Misurata
+// col personaggio vero: col busto piegato al massimo di 24° la paletta arriva da 80 cm alla sua destra a 50 cm alla sua
+// sinistra del centro del tavolo, fra 15 e 50 cm sopra il piano. X: il piano del colpo (quello della mossa del dritto).
+export const portaLarga = X => ({ X, yMin: H + 0.15, yMax: H + 0.5, zMin: -0.8, zMax: 0.5 });
+
 // in due (docs/ping-pong.md, «In due»): il mio tiro verso l'altro, che sta fermo dall'altra parte come me. Se il punto
-// scelto è sul suo tavolo la pallina rimbalza lì vicino e passa dalla sua racchetta (zona: quella della mia racchetta,
-// che dalla sua parte è la stessa girata); fuori dal tavolo va dritta fuori. tempo: 'veloce' (attacco) o 'lento'
-// (difesa), vedi tiroAPortata. Restituisce { v } o null.
-export function tiroInDue(da, mira, zona = PORTATA, caso = Math.random, tempo = null) {
+// scelto è sul suo tavolo la pallina rimbalza lì vicino e passa dalla porta della sua racchetta (zona: vista da lui,
+// uguale alla mia); fuori dal tavolo va dritta fuori. tempo: 'veloce' (attacco) o 'lento' (difesa), vedi tiroAPortata.
+// caso: () => 0 prende sempre il tiro migliore (scelta del proprietario, 8 dicembre: la riga mostra il tiro vero).
+// Restituisce { v, a (dove rimbalza), T (fra quanto) } o null.
+export function tiroInDue(da, mira, zona = PORTATA, caso = () => 0, tempo = null) {
   if (mira.x < 0 && mira.x > -L2 && Math.abs(mira.z) < W2) {
     const s = tiroAPortata(specchio(da), { x: -mira.x, z: -mira.z }, caso, zona, tempo);
-    if (s) return { v: specchio(s.v) };
+    if (s) return { v: specchio(s.v), a: { x: -s.a.x, z: -s.a.z }, T: s.T };
   }
   const t = tiro(
     da,
     mira,
     Math.hypot(mira.x - da[0], mira.z - da[2]) / (tempo === 'veloce' ? 5.4 : tempo === 'lento' ? 3 : 4.2)
   );
-  return t ? { v: t.v } : null;
+  return t ? { v: t.v, a: { ...mira }, T: t.T } : null;
 }

@@ -726,8 +726,9 @@ export function createBlackjack(
     fill() {},
     update() {}
   }));
-  // la posa che vedono gli altri: seduti sullo sgabello (la seduta è a 68 cm, la posa «seat» è fatta per 45 cm)
-  const SEAT_Y = 0.2;
+  // la posa che vedono gli altri: seduti sullo sgabello (la seduta è a 68 cm, la posa «seat» è fatta per 44 cm:
+  // 24 cm più su; anche gli occhi della visuale da seduti, 85 cm sopra la seduta come in movimento.js)
+  const SEAT_Y = 0.24;
   function seatPose() {
     const c = mySeat >= 0 && stools[mySeat]?.o;
     if (!c) return null;

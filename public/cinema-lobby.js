@@ -398,6 +398,8 @@ export function createCinemaLobby({
     open: openCinema,
     leave: leaveCinema,
     nowItems,
+    // i canali preferiti del cinema (condivisi): li usa il televisore della sala poker (lobby3d/sala-poker.js)
+    preferiti: () => cinemaFavorites?.items || [],
     visible: () => !$('cinema-overlay').hidden
   };
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { inZone } from './corridor.js?v=d11fffe7f8';
 import { inLuna } from './lunapark-door.js?v=cb774dc49b';
-import { inSecurity } from './security-room.js?v=663a859e8b';
+import { inSecurity } from './security-room.js?v=a498de6ad0';
 import { livelloGrafica } from './grafica.js?v=922e751318';
 
 export function createLights({ scene, renderer, camera, isDestroyed }) {
@@ -22,7 +22,7 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
       : inLuna(x, z)
         ? 'Lunapark'
         : inSecurity(x, z)
-          ? 'Sala sicurezza'
+          ? 'Sala poker'
           : z > 6.15
             ? 'Sala cinema'
             : z < -6.15
@@ -62,10 +62,12 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
   function lightRoom(where) {
     if (where === litRoom) return;
     litRoom = where;
+    // nella sala poker anche le luci dell'atrio si spengono: passano attraverso i muri e lì il buio deve essere buio
+    // (luci spente, camino spento e tende chiuse = tutto nero, scelta del proprietario)
     for (const { light, room } of roomLights)
       light.visible =
         room === where ||
-        room === 'Lobby' ||
+        (room === 'Lobby' && where !== 'Sala poker') ||
         (where === 'Lobby' && !onlyRoom && mainLight.get(room) === light);
   }
   let lightsReady = false;
@@ -92,7 +94,7 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
       'Sala cinema',
       'Zona operativa',
       'Lunapark',
-      'Sala sicurezza'
+      'Sala poker'
     ]) {
       if (isDestroyed()) return;
       if (room === keep) continue;

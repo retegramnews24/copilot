@@ -8,6 +8,16 @@ import { blackjackMessage } from './club-blackjack.js';
 import { recordPinball, resetRecordsOnce, startPinball } from './club-pinball.js';
 import { enterGame, giftSeen, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
 import { commandMessage } from './riga-comando.js';
+import {
+  STAZIONE_ID,
+  basePoker,
+  cambiaPersonali,
+  canale,
+  inSalaPoker,
+  salaPokerState
+} from './sala-poker.js';
+import { barMessage } from './club-bar.js';
+import { SVELA_BTN } from '../../public/bar-menu.js';
 
 export const NOT_MINE = Symbol('non è del club');
 
@@ -43,12 +53,77 @@ export async function clubMessage(room, ws, a, b) {
       admin =
         !!room.env.SECURITY_ADMIN_ID && String(room.env.SECURITY_ADMIN_ID).trim() === String(a.user?.id);
     const now = Date.now();
-    if ((!admin && !inside) || now - (a.doorAt || 0) < 1000)
+    // da fuori la apre anche chi ha almeno 150 BTN nel saldo (scelta del proprietario, 8 dicembre 2026)
+    const ricco = !admin && !inside && ((await readWallet(room.ctx, a))?.btn | 0) >= SVELA_BTN;
+    if ((!admin && !inside && !ricco) || now - (a.doorAt || 0) < 1000)
       return ws.send(JSON.stringify(await room.lobbyHub.lobbyPayload()));
     a.doorAt = now;
     ws.serializeAttachment(a);
     await room.ctx.storage.put('secretDoor', b.open);
     await room.lobbyHub.lobbyBroadcast();
+    return;
+  }
+  // Sala poker (la stanza segreta, docs/poker.md): luci in due gruppi (colore 0-7 e intensità 0-100), caminetto e
+  // musica accesi o spenti. Uno stato solo, uguale per tutti; lo cambia solo chi è dentro la sala (ultima posa), al
+  // massimo 8 cambi al secondo a testa (i cursori mandano mentre si trascinano).
+  if (b.type === 'sala-poker' && a.inClub && !a.closed) {
+    const now = Date.now();
+    if (!inSalaPoker(a.clubPose) || now - (a.pokerRoomAt || 0) < 120) return;
+    const s = salaPokerState(await room.ctx.storage.get('salaPoker'));
+    const luce = v =>
+      v && Number.isInteger(v.c) && v.c >= 0 && v.c < 8 && Number.isInteger(v.i) && v.i >= 0 && v.i <= 100
+        ? { c: v.c, i: v.i }
+        : null;
+    let cambiato = false;
+    for (const k of ['lampadario', 'applique'])
+      if (b[k] !== undefined && luce(b[k])) ((s[k] = luce(b[k])), (cambiato = true));
+    for (const k of ['fuoco', 'musica', 'tende'])
+      if (typeof b[k] === 'boolean') ((s[k] = b[k]), (cambiato = true));
+    // stazione della musica (dalla lista della radio) e canale del televisore (dai preferiti del cinema; null = spento)
+    if (typeof b.stazione === 'string' && STAZIONE_ID.test(b.stazione))
+      ((s.stazione = b.stazione), (cambiato = true));
+    if (b.tv === null || (b.tv && canale(b.tv))) ((s.tv = b.tv && canale(b.tv)), (cambiato = true));
+    // volume dello scoppiettio del caminetto: uguale per tutti, come la radio (scelta del proprietario)
+    if (Number.isInteger(b.volumeFuoco) && b.volumeFuoco >= 0 && b.volumeFuoco <= 100)
+      ((s.volumeFuoco = b.volumeFuoco), (cambiato = true));
+    // valori base: li salva solo l'amministratore (pannellino provvisorio); «Impostazioni base» dal tablet li rimette
+    const admin =
+      !!room.env.SECURITY_ADMIN_ID && String(room.env.SECURITY_ADMIN_ID).trim() === String(a.user?.id);
+    if (b.base && typeof b.base === 'object' && admin) {
+      await room.ctx.storage.put('salaPokerBase', basePoker(b.base));
+      cambiato = true;
+    }
+    if (b.reset === true) {
+      const base = basePoker(await room.ctx.storage.get('salaPokerBase'));
+      for (const k of ['lampadario', 'applique', 'fuoco', 'musica', 'tende', 'volumeFuoco']) s[k] = base[k];
+      cambiato = true;
+    }
+    if (!cambiato) return;
+    a.pokerRoomAt = now;
+    ws.serializeAttachment(a);
+    await room.ctx.storage.put('salaPoker', s);
+    await room.lobbyHub.lobbyBroadcast();
+    return;
+  }
+  // sala poker, valori personali di ognuno (volume della musica e della TV, luci della città): salvati sul server, così
+  // restano anche cambiando telefono o dopo un riavvio (scelta del proprietario). {get: true} li chiede indietro.
+  if (b.type === 'sala-poker-pref' && a.inClub && !a.closed) {
+    const id = String(a.user?.id ?? '');
+    if (!id) return;
+    const chiave = 'salaPokerPref:' + id;
+    const vecchie = await room.ctx.storage.get(chiave);
+    if (b.get === true)
+      return ws.send(JSON.stringify({ type: 'sala-poker-pref', ...cambiaPersonali(vecchie, {}) }));
+    const now = Date.now();
+    if (now - (a.pokerPrefAt || 0) < 250) return;
+    a.pokerPrefAt = now;
+    ws.serializeAttachment(a);
+    await room.ctx.storage.put(chiave, cambiaPersonali(vecchie, b));
+    return;
+  }
+  // bar della sala poker: ordini al barman (club-bar.js)
+  if (b.type === 'bar') {
+    await barMessage(room, ws, a, b);
     return;
   }
   // flipper della Lobby 3D: la partita si annuncia all'inizio, poi il punteggio di fine partita entra nella

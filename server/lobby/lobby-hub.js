@@ -8,6 +8,8 @@ import { json, id, name, userOf } from '../core/worker-shared.js';
 import { tableSummary, isArcade, seatLimit, longLimitText, concluded } from '../games/board/table-rules.js';
 import { makeRoomFor } from '../core/socket-limits.js';
 import { MSG } from '../../public/messages.js';
+import { basePoker, salaPokerState } from '../club/sala-poker.js';
+import { barState } from '../club/club-bar.js';
 import {
   PRIZE_GETTONI,
   enterGame,
@@ -126,7 +128,13 @@ export class LobbyHub extends LobbyPresence {
     return {
       games,
       clubRadio: (await this.ctx.storage.get('clubRadio')) ?? null,
-      secretDoor: (await this.ctx.storage.get('secretDoor')) === true, // porta segreta della sala sicurezza
+      secretDoor: (await this.ctx.storage.get('secretDoor')) === true, // porta segreta della sala poker
+      // luci, caminetto e musica della sala poker, coi valori base (tasto «Impostazioni base», aspetto del fuoco)
+      salaPoker: {
+        ...salaPokerState(await this.ctx.storage.get('salaPoker')),
+        base: basePoker(await this.ctx.storage.get('salaPokerBase'))
+      },
+      bar: await barState(this.ctx.storage), // fila degli ordini al barman della sala poker (club-bar.js)
       stools: (await this.ctx.storage.get('stools')) ?? {},
       pinballTop: (await this.ctx.storage.get('pinballTop')) ?? [],
       pinballTopGT: (await this.ctx.storage.get('pinballTopGT')) ?? [],

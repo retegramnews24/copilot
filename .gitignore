@@ -26,3 +26,4 @@ public/_prova-*
 *.blend1
 # registrazioni del DevTools (docs/prove-con-devtools.md): solo su questo computer
 prove-devtools/
+__pycache__/

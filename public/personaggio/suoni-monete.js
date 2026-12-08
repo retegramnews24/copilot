@@ -179,6 +179,17 @@ export function vendingSounds(ctx) {
       hiss(ac, t, 'bandpass', 500, 2, 0.06, 0.02, 0.35, 0.3, 260),
       tone(ac, t + 0.1, 'sine', 140, 0.025, 0.3, 90)
     ),
+    // distributore delle birre (birre.js): la lattina che cade nel vano e rimbalza, il «pssst» quando si apre
+    lattina: (ac, t) => (
+      tone(ac, t, 'sine', 160, 0.1, 0.12, 70),
+      clink(ac, t, 1250, 0.05, 0.3),
+      clink(ac, t + 0.13, 1320, 0.025, 0.2),
+      hiss(ac, t + 0.15, 'bandpass', 2200, 4, 0.015, 0.02, 0.25, 0.1, 1600) // rotola
+    ),
+    pssst: (ac, t) => (
+      hiss(ac, t, 'highpass', 2500, 0.7, 0.09, 0.004, 0.05, 0.4, 6000),
+      tone(ac, t, 'square', 2400, 0.012, 0.02)
+    ),
     sorso: (ac, t) => (
       hiss(ac, t, 'bandpass', 350, 3, 0.07, 0.03, 0.12, 0.12, 900),
       tone(ac, t + 0.2, 'sine', 160, 0.03, 0.12, 110)

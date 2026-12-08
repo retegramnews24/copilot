@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova del fuoco del caminetto</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): il caminetto della sala poker
+     (models/sala-poker.glb) da solo, al buio, col fuoco di public/lobby3d/fuoco.js. I cursori cambiano i valori del
+     fuoco dal vivo; «Copia i valori» li scrive qui sotto, da incollare in FUOCO di fuoco.js. Trascinando si gira
+     attorno al camino, con la rotella ci si avvicina. -->
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#eee3cc;font:14px system-ui,sans-serif;overflow:hidden}
+  canvas{display:block}
+  #pannello{position:fixed;top:10px;right:10px;width:300px;max-height:calc(100% - 20px);overflow:auto;background:#111014e8;border:1px solid #8a6d32;border-radius:12px;padding:10px 12px}
+  #pannello h3{margin:0 0 6px;color:#d9b45a;font-size:15px}
+  label{display:block;margin:7px 0 2px}
+  input[type=range]{width:100%;accent-color:#d9b45a}
+  .riga{display:flex;gap:8px;align-items:center}
+  button{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc;cursor:pointer}
+  textarea{width:100%;height:120px;margin-top:6px;background:#000;color:#cfc;border:1px solid #333;font:12px monospace}
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<div id="pannello"><h3>Fuoco del caminetto</h3><div id="cursori"></div>
+  <div class="riga"><button id="spegni">Spegni / accendi</button><button id="copia">Copia i valori</button></div>
+  <textarea id="valori" readonly></textarea></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+import { createFuoco, FUOCO } from './lobby3d/fuoco.js?x=1';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#000');
+scene.add(new THREE.HemisphereLight('#fff4e6', '#1a1020', 0.04));
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 50);
+const luce = new THREE.PointLight('#ff8a3a', 0, 6, 1.6);
+scene.add(luce);
+// telecamera che gira attorno al camino
+let giro = 0, alto = 0.12, dist = 2.4;
+const centro = new THREE.Vector3();
+function guarda() {
+  camera.position.set(centro.x + Math.sin(giro) * dist, centro.y + 0.3 + alto * dist, centro.z + Math.cos(giro) * dist);
+  camera.lookAt(centro);
+}
+let trascina = null;
+renderer.domElement.addEventListener('pointerdown', e => (trascina = { x: e.clientX, y: e.clientY }));
+addEventListener('pointerup', () => (trascina = null));
+addEventListener('pointermove', e => {
+  if (!trascina) return;
+  giro -= (e.clientX - trascina.x) * 0.006;
+  alto = Math.max(-0.3, Math.min(0.9, alto + (e.clientY - trascina.y) * 0.004));
+  trascina = { x: e.clientX, y: e.clientY };
+  guarda();
+});
+renderer.domElement.addEventListener('wheel', e => { dist = Math.max(0.6, Math.min(5, dist * (e.deltaY > 0 ? 1.1 : 0.9))); guarda(); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+let fuoco = null, acceso = true;
+new GLTFLoader().load('./lobby3d/models/sala-poker.glb', gltf => {
+  const tieni = ['caminetto', 'caminetto_braci', 'caminetto_fiamme', 'quadro_camino', 'pavimento', 'boiserie', 'soffitto'];
+  const pezzi = new Map();
+  gltf.scene.traverse(o => pezzi.set(o.name, o));
+  for (const o of [...gltf.scene.children]) if (!tieni.includes(o.name)) o.removeFromParent();
+  scene.add(gltf.scene);
+  const f = pezzi.get('caminetto_fiamme');
+  const box = new THREE.Box3().setFromObject(f);
+  box.getCenter(centro);
+  luce.position.set(centro.x, box.min.y + 0.35, centro.z + 0.45);
+  let mappa = null, braci = null;
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.material.name === 'sp_fiamme') mappa = o.material.emissiveMap || o.material.map;
+    if (o.material.name === 'sp_braci') braci = o.material;
+  });
+  fuoco = createFuoco({ fiamme: f, braci, luce, mappa, scena: scene });
+  centro.y = box.min.y + 0.3;
+  guarda();
+  cursori();
+});
+
+// i cursori, uno per valore di FUOCO
+const SCALE = {
+  modo: [0, 1, 1, 'Modo (0 disegno, 1 rumore)'], altezza: [0.3, 1.6, 0.01, 'Altezza'], larghezza: [0.2, 1.5, 0.01, 'Larghezza'],
+  velocita: [0, 5, 0.05, 'Velocità'], turbolenza: [0, 1.5, 0.01, 'Turbolenza'], luminosita: [0.2, 4, 0.05, 'Luminosità'],
+  braci: [0, 3, 0.05, 'Braci'], pulsoBraci: [0, 1.5, 0.05, 'Pulsare delle braci'], luce: [0, 12, 0.1, 'Luce del camino'],
+  tremolio: [0, 0.8, 0.01, 'Tremolio della luce'], scintille: [0, 120, 1, 'Scintille'], velScintille: [0.1, 2, 0.05, 'Velocità delle scintille']
+};
+function cursori() {
+  const box = document.getElementById('cursori');
+  const v = fuoco.valori();
+  for (const [k, [min, max, step, nome]] of Object.entries(SCALE)) {
+    const l = document.createElement('label');
+    const r = document.createElement('input');
+    Object.assign(r, { type: 'range', min, max, step, value: v[k] });
+    const s = () => (l.textContent = `${nome}: ${(+r.value).toFixed(step < 1 ? 2 : 0)}`);
+    s();
+    r.oninput = () => { fuoco.set({ [k]: +r.value }); s(); };
+    box.append(l, r);
+  }
+  for (const [k, nome] of [['base', 'Colore della base'], ['mezzo', 'Colore del mezzo'], ['punta', 'Colore della punta']]) {
+    const l = document.createElement('label');
+    l.textContent = nome;
+    const c = document.createElement('input');
+    Object.assign(c, { type: 'color', value: v[k] });
+    c.oninput = () => fuoco.set({ [k]: c.value });
+    box.append(l, c);
+  }
+}
+document.getElementById('spegni').onclick = () => fuoco?.acceso((acceso = !acceso));
+document.getElementById('copia').onclick = () => {
+  const t = JSON.stringify(fuoco.valori(), null, 2);
+  document.getElementById('valori').value = t;
+  navigator.clipboard?.writeText(t).catch(() => {});
+};
+const orologio = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.05, orologio.getDelta());
+  fuoco?.update(orologio.elapsedTime, dt);
+  renderer.render(scene, camera);
+});
+window.fuocoProva = () => fuoco?.valori();
+</script>
+</body></html>

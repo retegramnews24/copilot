@@ -49,6 +49,16 @@ Aggiornato l'8 dicembre 2026.
 
 ## In corso
 
+**Sala poker nella stanza segreta (8 dicembre 2026, tappe 2-3 di 5; in un commit su `staging`, da provare).** Tutto in
+`docs/poker.md`. Fatti: tavolo da poker (Blender), la stanza segreta arredata da sala poker (boiserie, vetrate sulla
+città di notte, tende, lampadario, applique, caminetto col fuoco e lo scoppiettio, TV coi canali preferiti del cinema,
+tablet con luci, musica e porta), il bar coi 49 drink gratis e il barman che li prepara con le mosse fatte in Blender
+(scaletta per le mensole alte), drink al posto e «Bevi» da seduti, suoni veri del bar, smoking automatico dentro la
+sala, impostazioni salvate sul server e pannellino provvisorio dei valori base (solo l'amministratore). La porta
+segreta è nell'angolo dietro la roulette e si svela all'amministratore e a chi ha almeno 150 BTN. **Da provare su
+staging** (anche in due: smoking, sorsi, barman uguale per tutti); poi il proprietario sceglie i valori base col
+pannellino. **Da fare:** tappa 4 (il gioco del poker al tavolo) e tappa 5 (chiusura: controlli e rilascio).
+
 **Premi dei giochi e palline del flipper (7 dicembre 2026, dall'analisi di Fable «analisi giochi vincite»; tutto
 fatto, uscito con la 1.0.96 su `main` e `staging`, da provare nell'app vera; regole complete in `docs/gettoni.md`, «Pagare e vincere gioco
 per gioco»).** Fable ha trovato che al flipper il salva pallina si
@@ -106,6 +116,14 @@ Piano, un passo alla volta (ognuno con le sue prove, poi la prova del proprietar
 **Da provare (staging o app vera):** al flipper una pallina persa subito dopo il lancio torna una volta sola, con «Pallina
 salvata!» e la sirena; classifiche dei flipper vuote dopo il rilascio; ad Acquedotto! con un gettone il premio una volta
 sola anche superando il record due volte; Moto Trial da soli dal circuito 1 al 10 (tempo e 10 gettoni).
+
+**Ping pong in due, la mira che conta (8 dicembre 2026; `docs/ping-pong.md`, «Mira che conta»). Non ancora in un
+commit.** Piano di Fable, scelte del proprietario: porta larga (la racchetta di chi riceve va da sola dove arriva la
+pallina, di dritto o di rovescio, coi piedi fermi: `public/lobby3d/pingpong-braccio.js`), tempo del clic più stretto
+quando la pallina arriva lontana dal centro, sempre il tiro migliore e riga tratteggiata uguale al tiro vero, palleggio
+da soli con la stessa porta. Provato in node e in Chrome senza finestra (palleggio e partita in due con giocatori
+finti). **Da guardare dal proprietario:** come si vede il braccio che va verso la pallina (soprattutto il rovescio col
+busto piegato) e una partita vera in due su staging.
 
 **Biliardo, la bandierina per arrendersi (8 dicembre 2026; `docs/biliardo.md`, «Resa»). Uscita con la 1.0.97.**
 Riga «🏳️ Arrenditi» nel menu della partita, due tocchi; contro il computer e in due sullo stesso telefono si perde
