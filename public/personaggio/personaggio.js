@@ -130,11 +130,15 @@ function fill(c) {
   setLook(c, c.look);
 }
 
+// c.abito: colori che coprono quelli scelti finché resta messo (lo smoking della sala poker, lobby3d/smoking.js);
+// i colori scelti restano in c.look e tornano quando l'abito si toglie
 export function setLook(c, look = {}) {
   c.look = { ...DEFAULT, ...look };
-  for (const m of Object.values(c.mats)) m.color.set(c.look[m.userData.part]);
+  for (const m of Object.values(c.mats)) m.color.set(c.abito?.[m.userData.part] || c.look[m.userData.part]);
   if (c.emblem) c.emblem.material.color.set('#ffffff');
 }
+// tutti i personaggi fatti con makeCharacter (chi esce dalla scena si toglie da solo: smoking.js)
+export const personaggi = new Set();
 
 export function makeCharacter(look) {
   const root = new THREE.Group();
@@ -166,6 +170,7 @@ export function makeCharacter(look) {
   }
   if (model) fill(c);
   else waiting.push(c);
+  personaggi.add(c);
   return c;
 }
 

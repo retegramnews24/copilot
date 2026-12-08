@@ -938,11 +938,12 @@
     } catch {}
   }
   let clubVolume = 0.7,
-    clubGain = 1;
+    clubGain = 1,
+    roomGain = 1; // 0 nella sala poker: lì suona solo la sua musica (docs/poker.md)
   function setClubVolume(value) {
     clubVolume = Math.max(0, Math.min(1, value));
     volume.value = String(clubVolume);
-    setFx(clubVolume * clubGain);
+    setFx(clubVolume * clubGain * roomGain);
     setPlain(fxLevel);
   }
   let selector = null,
@@ -981,22 +982,50 @@
       if (value === clubGain) return;
       clubGain = value;
       if (sharedMode) {
-        setFx(clubVolume * clubGain);
+        setFx(clubVolume * clubGain * roomGain);
+        setPlain(fxLevel);
+      }
+    },
+    // quanto della radio si sente per la stanza: la sala poker la porta a 0 entrando (lì suona la sua musica)
+    setRoomGain(value) {
+      if (value === roomGain) return;
+      roomGain = value;
+      if (sharedMode) {
+        setFx(clubVolume * clubGain * roomGain);
         setPlain(fxLevel);
       }
     },
     // la scelta della radio del bancone è aperta (la Lobby 3D fa vedere il volume solo allora)
     choosing: () => !!selector,
-    choose(send) {
+    // titolo: la stessa lista serve anche alla musica della sala poker (sala-poker.js), con la sua stazione
+    // preferiti: si apre sulla scheda dei preferiti della radio (la musica della sala poker, scelta del proprietario)
+    choose(send, titolo = 'Radio del bancone', { preferiti = false } = {}) {
       if (!allowed() || !sharedMode || selector) return;
       selector = send;
+      if (preferiti) {
+        tab = 'fav';
+        search.value = '';
+        results = null;
+        shown = 60;
+        directoryMessage = '';
+      }
       dialog.append(screen);
       dialog.showModal();
       openScreen();
-      screen.querySelector('h2').textContent = 'Radio del bancone';
+      screen.querySelector('h2').textContent = titolo;
       volume.value = String(clubVolume);
       bigPlay.textContent = '■';
       bigPlay.setAttribute('aria-label', 'Spegni la radio condivisa');
+    },
+    // una stazione dalla sua id (nome e indirizzi https): la usa la musica della sala poker, che ha il suo lettore
+    async stazione(id) {
+      if (!id) return null;
+      const station =
+        sharedCache.get(id) ||
+        favorites.find(s => s.id === id) ||
+        (await query('/json/stations/byuuid/' + encodeURIComponent(id)))[0];
+      if (station) sharedCache.set(id, station);
+      return station ? { id, name: station.name, urls: station.urls } : null;
     },
     async sync(active, id) {
       if (active === sharedMode && (!active || id === sharedId)) return;

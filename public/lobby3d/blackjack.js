@@ -137,8 +137,11 @@ function backTexture() {
   return backTex;
 }
 const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
-// una carta: fronte in su, la cima verso -z del gruppo (cioè verso +y del tavolo di Blender)
-function makeCard(card) {
+// le fiches del modello (1 · 5 · 10 · 25), anche per il poker della sala segreta (poker.js): arrivano col tavolo
+let fichePronte = null;
+export const ficheBlackjack = new Promise(r => (fichePronte = r));
+// una carta: fronte in su, la cima verso -z del gruppo (cioè verso +y del tavolo di Blender); la usa anche il poker
+export function makeCard(card) {
   const g = new THREE.Group();
   const flip = new THREE.Group();
   const front = new THREE.Mesh(
@@ -193,6 +196,7 @@ export function createBlackjack(
     o?.traverse(x => x.isMesh && !g && (g = x));
     return g;
   });
+  fichePronte(chipGeo);
   // sgabelli girevoli: si girano verso il tavolo da occupati, un po' storti da liberi
   const stools = Array.from({ length: SEATS }, (_, i) => {
     const o = part('sgabello_' + i);
@@ -726,8 +730,9 @@ export function createBlackjack(
     fill() {},
     update() {}
   }));
-  // la posa che vedono gli altri: seduti sullo sgabello (la seduta è a 68 cm, la posa «seat» è fatta per 45 cm)
-  const SEAT_Y = 0.2;
+  // la posa che vedono gli altri: seduti sullo sgabello (la seduta è a 68 cm, la posa «seat» è fatta per 44 cm:
+  // 24 cm più su; anche gli occhi della visuale da seduti, 85 cm sopra la seduta come in movimento.js)
+  const SEAT_Y = 0.24;
   function seatPose() {
     const c = mySeat >= 0 && stools[mySeat]?.o;
     if (!c) return null;

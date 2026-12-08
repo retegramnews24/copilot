@@ -5,12 +5,17 @@
 // lato; gli altri la vedono aprirsi e possono entrare (scelta del proprietario). Da dentro chiunque la chiude o la
 // riapre. Lo stato è uno solo, sul server (messaggio `secret-door`, `secretDoor` nell'elenco della Lobby, `worker.js`):
 // lo cambia l'admin o chi è dentro la stanza (analisi Fable, area 12, M8).
-// Per ora la stanza è vuota (scelta del proprietario): solo muri, pavimento, soffitto, luci e porta.
+// Dentro c'è la sala poker (docs/poker.md, sala-poker.js): qui restano muri, porta e il pavimento e il soffitto di
+// riserva, che spariscono quando arriva il modello della sala. La porta è nell'angolo ovest: aperta, la lastra arretra
+// e scorre verso est (fino al caminetto il muro è libero); da dentro si apre e si chiude davanti alla porta o dal
+// tablet della sala.
 import * as THREE from 'three';
 
 export const SEC = {
-  x: -16.3, // centro della porta
-  door: 0.6, // mezza larghezza della porta
+  // centro della porta (8 dicembre 2026, scelta del proprietario: nell'angolo dietro la roulette, ci si arriva tra la
+  // roulette e il muro ovest; dentro il camino sta al centro del muro)
+  x: -18.2,
+  door: 0.5, // mezza larghezza della porta (larga 1 m)
   wall: 6.15, // muro sud della sala giochi (spesso 30 cm, da 6,0 a 6,3)
   x0: -18.85, // facce dei muri dentro la stanza
   x1: -10.6,
@@ -61,11 +66,7 @@ export function buildSecurityRoom({ scene, box, solid, colliders, wallMeshes, H,
   wz(SEC.wall, z1 + 0.3, x1 + 0.15);
   wallMeshes.push(box(x1 - x0 + 0.6, H, 0.3, inner, cx, H / 2, z1 + 0.15));
   solid(x0 - 0.3, x1 + 0.3, z1, z1 + 0.3);
-  for (const lx of [cx - 2.2, cx + 2.2]) {
-    const l = new THREE.PointLight('#8fb4ff', 4, 9, 1.6);
-    l.position.set(lx, H - 0.3, cz - 0.6);
-    scene.add(l);
-  }
+  // le luci le mette la sala poker (sala-poker.js): lampadario, applique, caminetto
 
   // la porta: un pezzo di muro col murale, il neon e lo zoccolo della sala giochi (da fuori non si distingue)
   const slab = new THREE.Group();
@@ -87,18 +88,14 @@ export function buildSecurityRoom({ scene, box, solid, colliders, wallMeshes, H,
     piece(trim.crown, 0.1, 0.07, H - 0.05);
     if (trim.neon) piece(trim.neon, 0.035, 0.02, trim.railH);
   }
-  // pulsante dentro, accanto alla porta (a ovest): un pannellino col tasto rosso chiusa, verde aperta
-  const panel = new THREE.MeshStandardMaterial({ color: '#2b2f38', roughness: 0.4, metalness: 0.5 });
-  const lamp = new THREE.MeshBasicMaterial({ color: '#ff3b3b' });
-  const bx = x - door - 0.35;
-  box(0.16, 0.24, 0.03, panel, bx, 1.25, z0 + 0.015);
-  box(0.07, 0.07, 0.02, lamp, bx, 1.27, z0 + 0.035);
-  // chiusa non si passa; aperta la lastra sta dentro, contro il muro a est della porta
+  // chiusa non si passa; aperta la lastra sta dentro, contro il muro a est della porta (fino al camino è libero)
   const block = { x0: x - door, x1: x + door, z0: SEC.wall - 0.15, z1: SEC.wall + 0.15 };
   colliders.push(block);
   solid(x + door, x + 3 * door + 0.1, z0, z0 + 0.45);
 
   return {
+    slab, // la sala poker ci attacca la sua boiserie (da dentro la porta chiusa non si vede)
+    riserva: [floor, top], // pavimento e soffitto di riserva: li nasconde la sala poker quando arriva il modello
     // aperta o chiusa: lo stato vero lo tiene il server (secretDoor nell'elenco della Lobby, uguale per tutti)
     setOpen(open) {
       state.target = !!open;
@@ -113,7 +110,7 @@ export function buildSecurityRoom({ scene, box, solid, colliders, wallMeshes, H,
       const passable = state.open > 0.95;
       block.x0 = passable ? 1e5 : x - door;
       block.x1 = passable ? 1e5 : x + door;
-      lamp.color.set(state.target ? '#3bff7a' : '#ff3b3b');
-    }
+    },
+    aperta: () => state.open // 0 chiusa, 1 aperta (mentre si muove, in mezzo)
   };
 }

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova sala poker</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): la Lobby 3D senza Telegram e senza
+     server, dentro la sala poker (docs/poker.md). Il server finto tiene lo stato della sala (luci, caminetto, musica)
+     e della porta come farebbe quello vero, così il tablet funziona. ?fuori parte davanti alla porta, nella sala
+     giochi. window.lobby.place(x, z, giro, alto) sposta il personaggio. -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+// suoni accesi (si sente il caminetto; dentro la sala gli altri suoni della Lobby non arrivano), musica spenta (si
+// accende dal tablet; ?musica la fa partire accesa); ?silenzio spegne tutti i suoni
+localStorage.setItem('binottoland-sound', location.search.includes('silenzio') ? 'off' : 'on');
+const musica = location.search.includes('musica');
+let sala = { lampadario: { c: 0, i: 80 }, applique: { c: 0, i: 60 }, fuoco: true, musica, tende: true, volumeFuoco: 70, n: 1 };
+let porta = { open: false, n: 1 };
+let preferenze = { musica: 35, tv: 40, citta: 100 };
+window.preferenzeFinte = () => preferenze;
+// fila del barman, come la tiene il server vero (server/club/club-bar.js), con un secondo cliente finto (Bruno)
+const { BEVANDA, SP, consegna, cronologia, conGhiaccio, posatiDa } = await import('./bar-menu.js?x=' + Date.now());
+let ordini = [], numero = 0, posati = [], bar = { ora: Date.now(), qui: Date.now(), ordini: [], posati: [], n: 1 };
+function tieniBar() {
+  const now = Date.now();
+  posati = posatiDa(ordini, posati, now); // i bicchieri lasciati al bancone e al tavolo
+  ordini = cronologia(ordini, now).filter(o => o.fine > now).map(({ id, u, nome, k, g, at, d, start }) => ({ id, u, nome, k, g, at, d, s: start }));
+  bar = { ora: now, qui: now, ordini: [...ordini], posati: [...posati], n: bar.n + 1 };
+}
+setInterval(tieniBar, 3000);
+function ordina(u, nome, k, g, x, z) {
+  const b = BEVANDA.get(k);
+  ordini.push({ id: ++numero, u, nome, k, g: conGhiaccio(b, g), at: Date.now(), d: consegna({ x: x - SP.x, z: z - SP.z }) });
+  tieniBar();
+}
+window.ordinaBruno = (k = 'negroni', x = -16.9, z = 9.9) => ordina('2', 'Bruno', k, true, x, z);
+// ordine fatto da un posto preciso della Lobby (per provare il servizio al bancone e al tavolo senza sedersi)
+window.ordinaDa = (k, x, z, u = '1') => ordina(u, u === '1' ? 'Prova' : 'Bruno', k, true, x, z);
+const finto = {
+  games: undefined,
+  me: () => ({ id: 1, name: 'Prova', security: true }),
+  wallet: () => ({ btn: 200, gettoni: 5 }),
+  bar: () => bar,
+  // due canali di prova come preferiti del cinema (quelli di riserva di cinema/catalog.js)
+  // i primi due sono flussi di prova pubblici che si aprono anche dall'anteprima (gli altri due lì non arrivano)
+  cinemaPreferiti: () => [
+    { name: 'Prova: cartone libero', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' },
+    { name: 'Prova: barre e suono', url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8' },
+    { name: 'France 24 English', url: 'https://f24hls-i.akamaihd.net/hls/live/221192/F24_EN_HI_HLS/master_2000.m3u8' },
+    { name: 'Al Jazeera English', url: 'https://live-hls-web-aje.getaj.net/AJE/index.m3u8' }
+  ],
+  barSend: m => {
+    if (m.action === 'ordina') {
+      const p = window.dove || [-14, 9]; // l'ultimo posto dato con lobby.place (la pagina non sa dove cammini)
+      ordina('1', 'Prova', m.k, m.g, p[0], p[1]);
+    }
+    // un sorso dal mio bicchiere al posto dove sono (come server/club/club-bar.js)
+    if (m.action === 'sorso') {
+      const p = window.dove || [-14, 9];
+      const posto = consegna({ x: p[0] - SP.x, z: p[1] - SP.z }).posto;
+      posati = posatiDa(ordini, posati, Date.now());
+      const mio = posati.find(x => x.posto === posto && x.u === '1' && x.r > 0);
+      if (mio) {
+        mio.r -= 1;
+        mio.ts = Date.now();
+      }
+      tieniBar();
+    }
+    if (m.action === 'annulla') {
+      const now = Date.now();
+      ordini = cronologia(ordini, now).filter(o => !(o.u === '1' && o.start > now)).map(({ id, u, nome, k, g, at, d, start }) => ({ id, u, nome, k, g, at, d, s: start }));
+      tieniBar();
+    }
+  },
+  salaPoker: () => sala,
+  // come il server: «base» la salva l'amministratore, «reset» rimette i valori base (Impostazioni base del tablet)
+  salaPokerSend: m =>
+    setTimeout(() => {
+      const { reset, ...resto } = m;
+      const b = reset && sala.base ? sala.base : {};
+      const dallaBase = Object.fromEntries(['lampadario', 'applique', 'fuoco', 'musica', 'tende', 'volumeFuoco'].filter(k => k in b).map(k => [k, b[k]]));
+      sala = { ...sala, ...resto, ...dallaBase, n: sala.n + 1 };
+    }, 80),
+  // i valori personali sul server finto (volume della musica e della TV, luci della città)
+  salaPokerPref: m =>
+    setTimeout(() => {
+      if (m.get) dispatchEvent(new CustomEvent('binottoland-sala-pref', { detail: { ...preferenze } }));
+      else preferenze = { ...preferenze, ...m };
+    }, 80),
+  secretDoor: () => porta,
+  secretDoorSend: open => setTimeout(() => (porta = { open, n: porta.n + 1 }), 80)
+};
+// poker (docs/poker.md): il torneo dentro la pagina (poker-torneo.js, come server/club/club-poker.js) con un saldo finto
+// e Bruno, il secondo giocatore: window.bruno('iscriviti', { seat: 3 }), window.bruno('pronto'), window.bruno('chiama')…
+// window.brunoAuto = true lo fa giocare da solo (check o chiama quando tocca a lui). window.saldoPoker: i BTN finti.
+const PK = await import('./poker-torneo.js?x=' + Date.now());
+let torneo = PK.nuovoTorneo();
+const saldoPoker = (window.saldoPoker = { 1: 200, 2: 200 });
+const casoPoker = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+window.torneo = () => torneo;
+window.carteBruno = null;
+function giocaPoker(chi, b) {
+  const now = Date.now();
+  const q = PK.quotaDa(torneo, chi.id, b, now);
+  const no = why => chi.id === '1' && dispatchEvent(new CustomEvent('binottoland-poker', { detail: { type: 'poker-no', why, quota: q } }));
+  if (q && saldoPoker[chi.id] < q) return no('btn');
+  if (q) saldoPoker[chi.id] -= q;
+  const r = PK.azione(torneo, chi, b, now, casoPoker);
+  if (r.no) {
+    if (q) saldoPoker[chi.id] += q;
+    no(r.no);
+  }
+  for (const x of r.soldi) saldoPoker[x.id] += x.btn;
+  window.carteBruno = PK.mieCarte(torneo, '2');
+  const detail = { type: 'poker', ...PK.pubblico(torneo, Date.now()), mie: PK.mieCarte(torneo, '1') };
+  setTimeout(() => dispatchEvent(new CustomEvent('binottoland-poker', { detail })), 30);
+}
+finto.rouletteSend = m => m.type === 'poker' && giocaPoker({ id: '1', name: 'Prova' }, m);
+window.bruno = (action, extra = {}) => giocaPoker({ id: '2', name: 'Bruno' }, { action, ...extra });
+setInterval(() => {
+  const m = torneo.mano;
+  if (!window.brunoAuto || !m || m.fine || m.turno !== torneo.posti.findIndex(p => p?.id === '2')) return;
+  if (Date.now() < m.scade - 45000 + 1500) return;
+  window.bruno('chiama');
+}, 500);
+const app = new Proxy(finto, { get: (t, k) => (k in t ? t[k] : () => null) });
+window.salaFinta = () => sala;
+window.cambiaSala = m => finto.salaPokerSend(m); // come dal tablet, per esempio { tende: false }
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+const metti = lobby.place;
+lobby.place = (...a) => ((window.dove = a), metti(...a));
+const fuori = location.search.includes('fuori');
+setTimeout(() => (fuori ? lobby.place(-18.2, 5.2, 0, 0.3) : lobby.place(-14.2, 7.6, Math.PI * 0.85, 0.25)), 1500);
+</script>
+</body></html>

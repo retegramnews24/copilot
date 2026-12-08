@@ -113,10 +113,11 @@ Scelte del proprietario:
 
 Come funziona (deciso da Claude):
 
-- **Tutti e due fermi, la pallina sempre a portata:** come col computer, io resto fermo in mezzo e la pallina mi arriva
-  di dritto. Anche l'altro sta fermo dalla sua parte, quindi il mio colpo rimbalza vicino al punto che ho scelto ma
-  passa dalla sua racchetta (`tiroInDue` in `public/lobby3d/pingpong-tiro.js`, che usa la stessa ricerca del tiro del
-  computer, girata dall'altra parte); un punto fuori dal tavolo va fuori.
+- **Tutti e due coi piedi fermi:** il mio colpo rimbalza vicino al punto che ho scelto e arriva all'altro dentro la
+  porta larga, dove la sua racchetta va da sola (vedi «Mira che conta» qui sotto; `tiroInDue` in
+  `public/lobby3d/pingpong-tiro.js`, che usa la stessa ricerca del tiro del computer, girata dall'altra parte); un punto
+  fuori dal tavolo va fuori. Fino all'8 dicembre la porta era di 10 × 8 cm attorno alla racchetta ferma, e la pallina
+  rimbalzava sempre nella stessa striscia (analisi di Fable).
 - **Ognuno si vede dalla sua testa:** nel telefono di chi sta al posto 1 tutto il gioco è girato di mezzo giro (gruppo
   `campo` in `pingpong.js`): io sono sempre dalla parte x + e la visuale è dietro di me.
 - **Il server** (`server/club/pingpong-hub.js`, messaggio `{type: 'pingpong'}`) non muove la pallina: tiene punteggio e
@@ -148,6 +149,36 @@ Come funziona (deciso da Claude):
 - **Impronta della Lobby rifatta:** i due punti «Gioca a ping pong» al posto di «Ping pong», le due racchette sul
   tavolo e il cartello (28 oggetti, 24 mesh, circa 88.000 triangoli in più: la racchetta del modello è molto
   dettagliata; se il telefono scalda si può fare una racchetta più semplice da posare sul tavolo).
+
+### Mira che conta (8 dicembre 2026, piano di Fable)
+
+Il proprietario: si tirava sempre nello stesso punto. Fable ha trovato la causa: l'altro stava fermo e la pallina doveva
+passare da una «porta» di 10 × 8 cm attorno alla sua racchetta, quindi rimbalzava sempre nella stessa striscia (49 cm in
+media dal punto mirato, all'altro sempre negli stessi 9 cm); in più la riga tratteggiata mostrava il punto mirato e non
+il tiro vero. Scelte del proprietario (8 dicembre):
+
+- **Porta larga, dritto e rovescio:** la racchetta di chi riceve va da sola dove arriva la pallina, coi piedi fermi.
+  Dalla parte destra di dritto, dalla sinistra e davanti di rovescio (oltre 25 cm a destra del centro: dritto). Il
+  braccio (spalla e gomito) e, solo se serve, il busto piegato di lato fino a 24° portano il centro della paletta sulla
+  pallina (`public/lobby3d/pingpong-braccio.js`: calcolo una volta per pallina sulla posa del contatto della mossa, poi
+  aggiunto a ogni fotogramma, tutto fino al contatto e via via meno nel finale). Misurata col personaggio vero, la porta
+  è da 80 cm alla destra di chi riceve a 50 cm alla sua sinistra, fra 15 e 50 cm sopra il piano (`portaLarga` in
+  `pingpong-tiro.js`): più in là la paletta non arriva.
+- **La mira conta col tempo:** più la pallina arriva lontana dal centro del tavolo, più è stretto il tempo buono per il
+  clic di chi riceve: tutto fino a 15 cm dal centro, il 55% a 70 cm e oltre (`GIOCO.stretta`); il cerchio che si
+  stringe diventa verde solo dentro il tempo buono. La battuta no.
+- **Sempre il tiro migliore:** fra i tiri che passano dalla porta si prende sempre quello che rimbalza più vicino al
+  punto mirato (con attacco e difesa che lo fanno più teso o più alto), non più uno a caso fra sei. **La riga
+  tratteggiata mostra quel tiro** e finisce dove la pallina rimbalza davvero (entro 2 mm); il cerchio arancione resta il
+  punto mirato.
+- **Palleggio da soli** con la stessa porta: la pallina torna su tutta la larghezza, di dritto e di rovescio.
+- Il server non cambia: giudica già solo il primo rimbalzo.
+- Limite: i rimbalzi vengono fra circa 40 e 105 cm dalla rete; vicino alla rete e sulla riga di fondo non si riesce a
+  mirare, perché da lì la pallina non arriverebbe all'altezza della racchetta.
+- **Provato:** in node (`tests/pingpong-due.test.mjs`) 100 tiri mirati su tutta la metà dell'altro: in media 14-17 cm dal
+  punto mirato (prima 49), sempre dentro la porta, sempre buoni per il server, riga sul rimbalzo vero. In Chrome senza
+  finestra col personaggio vero: palleggio 20 colpi su 20, paletta in media a 3 cm dalla pallina al contatto (al
+  massimo 8); partita intera in due con due giocatori finti.
 
 ### Primo passo: la pagina di prova (6 dicembre 2026, da provare dal proprietario)
 

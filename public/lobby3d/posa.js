@@ -26,7 +26,10 @@ export function buildPose(kit) {
         station: 'seat',
         x: r(pos.x),
         z: r(pos.z),
-        y: Math.round((cinemaFloor(pos.x, pos.z) + (stools[kit.seating.stool]?.y ?? 0)) * 1000) / 1000,
+        // altezza della seduta vera (movimento.js, altezzaSeduta): gli altri ti vedono seduto sopra, non dentro
+        y:
+          Math.round((me.sedutaY ?? cinemaFloor(pos.x, pos.z) + (stools[kit.seating.stool]?.y ?? 0)) * 1000) /
+          1000,
         yaw: r(yaw),
         look: r(look),
         pitch: r(cam.pitch),

@@ -11,7 +11,7 @@
 // dalla parte x + («io») e l'altro dalla parte x - («bot»). Per chi guarda «io» è il posto 0 e «bot» il posto 1.
 // createPingPong(gltf, deps) → { root, seat(i), update(dt, pos), view(), tap(x, y, rect), state(msg), leave(), copre() }
 import * as THREE from 'three';
-import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=215aa887e0';
+import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=af4667a8de';
 import { readLook } from '../appearance.js?v=784dba932c';
 import * as FIS from '../pingpong-fisica.js?v=d697962d72';
 import { creaMosse } from './pingpong-mosse.js?v=0be11573df';
@@ -24,8 +24,10 @@ import {
   alPiano,
   tiroAPortata,
   tiroInDue,
-  specchio
-} from './pingpong-tiro.js?v=a2d982cc6f';
+  specchio,
+  portaLarga
+} from './pingpong-tiro.js?v=738baf6487';
+import { correzioneBraccio, applicaBraccio } from './pingpong-braccio.js?v=27ea092991';
 
 const { L2, W2, H } = TAVOLO;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -39,6 +41,9 @@ const GIOCO = {
   prima: 0.2, // si può cliccare fino a 0,2 s prima (il colpo aspetta la pallina) …
   dopo: 0.08, // … e fino a 0,08 s dopo; più presto o più tardi la racchetta va a vuoto
   cerchio: 0.7, // il cerchio comincia a stringersi 0,7 s prima
+  // la mira conta (scelta del proprietario, 8 dicembre): più la pallina arriva lontana dal centro del tavolo, più è
+  // stretto il tempo buono per il clic; fino a 15 cm dal centro tutto, a 70 cm e oltre il 55%
+  stretta: 0.45,
   XBOT: -L2 - 0.2, // da soli: qui, oltre la fine del tavolo, la pallina torna indietro
   vicino: 9 // chi è a meno di 9 m dal tavolo vede la partita in due
 };
@@ -164,15 +169,10 @@ export function createPingPong(
         base: [GIOCO.XBOT - 0.5, 0, 0],
         nome: 'dritto top'
       };
-      // dove la mia racchetta del dritto incontra la pallina: la pallina che mi arriva passa di lì (4-5 cm di margine)
+      // dove la mia racchetta del dritto incontra la pallina; la pallina che mi arriva passa dal piano del colpo dentro
+      // la porta larga (docs/ping-pong.md, «Mira che conta»): la racchetta ci va da sola, di dritto o di rovescio
       const CC = MO.contattoDi('dritto top', io.base, YB_IO);
-      const ZONA = {
-        X: CC[0],
-        yMin: CC[1] - 0.04,
-        yMax: CC[1] + 0.04,
-        zMin: CC[2] - 0.05,
-        zMax: CC[2] + 0.05
-      };
+      const ZONA = portaLarga(CC[0]);
       const palla = new THREE.Mesh(
         new THREE.SphereGeometry(F.R, 28, 18),
         new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.35, emissive: '#222' })
@@ -430,25 +430,49 @@ export function createPingPong(
     const tAv = clamp(tC - orologio, 0.04, G.MO.C.T_AVANTI);
     P.colpo = { nome, tC, tS: tC - tAv, scala: (m.contatto - m.carica) / G.MO.FPS / tAv };
   }
+  // la racchetta va da sola dove arriva la pallina, coi piedi fermi (docs/ping-pong.md, «Mira che conta»): dritto o
+  // rovescio dalla parte dove arriva (vista da chi colpisce), poi la correzione di busto, spalla e gomito sulla posa
+  // del contatto, una volta per pallina (pingpong-braccio.js)
+  const _qa = new THREE.Quaternion(),
+    _av = V();
+  function braccioVerso(P, p) {
+    if (!p || P.verso === p) return;
+    P.verso = p;
+    const io = P === G.io;
+    P.nome = (io ? p[2] : -p[2]) < -0.25 ? 'dritto top' : 'rovescio top';
+    mettiQuadro(P, G.MO.quadro(P.nome, G.MO.mossa(P.nome).contatto));
+    P.c.root.updateMatrixWorld(true);
+    _av.set(io ? -1 : 1, 0, 0).transformDirection(campo.matrixWorld);
+    P.corr = correzioneBraccio(THREE, P.c, campo.localToWorld(V(...p)), _av);
+  }
+  // quanto stretto è il tempo buono per il clic: più la pallina arriva lontana dal centro, meno (la battuta no)
+  const finestra = c =>
+    c?.battuta || !c?.p ? 1 : 1 - GIOCO.stretta * clamp((Math.abs(c.p[2]) - 0.15) / 0.55, 0, 1);
+  // la posa di adesso; in P.kb quanto conta la correzione del braccio (tutta fino al contatto, poi sparisce col finale)
   function quadroGiocatore(P, previsto) {
     const MO = G.MO,
       S = P.colpo;
+    P.kb = 0;
     if (S) {
       const m = MO.mossa(S.nome),
         ultimo = m.quadri.length - 1;
       const f =
         orologio < S.tS ? m.carica : Math.min(ultimo, m.carica + (orologio - S.tS) * MO.FPS * S.scala);
       const fr = MO.quadro(S.nome, f);
+      P.kb = f <= m.contatto ? 1 : 1 - liscia((f - m.contatto) / Math.max(1, ultimo - m.contatto));
       if (f >= ultimo) {
         P.colpo = null;
         P.ritorno = { fr, t: orologio };
+        P.kb = 0;
       }
       return fr;
     }
     let fr = MO.quadro('pronto', 0);
     if (previsto) {
+      braccioVerso(P, previsto.p);
       const k = liscia(1 - (previsto.tC - orologio - MO.C.T_AVANTI) / 0.5);
       fr = MO.quadro(P.nome, MO.mossa(P.nome).carica * k);
+      P.kb = k;
     }
     if (P.ritorno) {
       const k = (orologio - P.ritorno.t) / 0.3;
@@ -594,7 +618,10 @@ export function createPingPong(
       if (modo === 'due' && chi === 'io') return; // l'ho colpita io
       inArrivo = { chi, p: gira(e.p), v: gira(e.v), t: orologio + (e.dt || 0) };
       G[chi].faccia = e.f === 'd' ? 'difesa' : 'attacco';
-      if (!G[chi].colpo) avviaColpo(G[chi], 'dritto top', inArrivo.t);
+      if (!G[chi].colpo) {
+        braccioVerso(G[chi], inArrivo.p);
+        avviaColpo(G[chi], G[chi].nome, inArrivo.t);
+      }
     } else if (e.e === 'punto') {
       const vince = chiDi(e.s);
       const [a, c] = e.score;
@@ -669,6 +696,9 @@ export function createPingPong(
         bloccato: bloccato(),
         palla: b ? [...b.p] : null,
         vede: !!G && G.io.c.root.visible,
+        finestra: tocca() ? finestra(mioColpo) : null,
+        arrivo: tocca() && mioColpo.p ? [...mioColpo.p] : null,
+        contatti: G ? { io: G.io.ultimo || null, bot: G.bot.ultimo || null } : null,
         scritta: info.textContent
       });
     if (msg.no === 'occupato') {
@@ -820,23 +850,26 @@ export function createPingPong(
     if (stato === 'attesa' && gara.battente === 'io' && (modo !== 'due' || attesa <= 0)) return miaBattuta();
     if (!tocca()) return;
     const mira = puntoPuntato();
-    const d = orologio - mioColpo.t;
-    if (d < -GIOCO.prima || d > GIOCO.dopo) {
+    const d = orologio - mioColpo.t,
+      w = finestra(mioColpo);
+    braccioVerso(G.io, mioColpo.p);
+    if (d < -GIOCO.prima * w || d > GIOCO.dopo * w) {
       // a vuoto: la mossa parte, la pallina passa (il punto lo danno le regole quando cade, in due il server)
-      avviaColpo(G.io, 'dritto top', orologio + 0.08);
+      avviaColpo(G.io, G.io.nome, orologio + 0.08);
       perso(mioColpo.battuta ? 'battuta' : d < 0 ? 'presto' : 'tardi');
       mioColpo = null;
       return messaggio(d < 0 ? 'Troppo presto!' : 'Troppo tardi!', 1.2);
     }
     // la mossa del dritto arriva sulla pallina: al punto del colpo se ho cliccato prima, subito se dopo
     const tC = Math.max(mioColpo.t, orologio + 0.05);
-    avviaColpo(G.io, 'dritto top', tC);
+    avviaColpo(G.io, G.io.nome, tC);
     G.io.mira = mira;
     G.io.tFuoco = tC;
     if (modo === 'due') {
       // il colpo si decide adesso e va subito all'altro, che lo vede partire quando la pallina è sulla mia racchetta
       const p = tC === mioColpo.t && mioColpo.p ? [...mioColpo.p] : pallaA(tC);
-      const s = tiroInDue(p, mira, G.ZONA, Math.random, faccia === 'attacco' ? 'veloce' : 'lento') || {
+      // sempre il tiro migliore, quello che mostra la riga (scelta del proprietario, 8 dicembre)
+      const s = tiroInDue(p, mira, G.ZONA, undefined, faccia === 'attacco' ? 'veloce' : 'lento') || {
         v: tiro(p, { x: -0.85, z: -G.CC[2] }, 0.9).v
       };
       const r = a => a.map(n => Math.round(n * 1000) / 1000);
@@ -878,7 +911,7 @@ export function createPingPong(
       cerchio.material.color.set(dentro ? '#f08a1c' : '#ff3b3b');
       cerchio.visible = true;
       const o = arriva ? origineTiro() : null;
-      const t = o && tiro(o, mira, tempoDi(o, mira));
+      const t = o && tiroDaMostrare(o, mira);
       if (t) {
         const scorre = (performance.now() / 1000) % 1;
         for (let i = 0; i < 36; i++) {
@@ -890,14 +923,33 @@ export function createPingPong(
         riga.visible = true;
       }
     }
-    const manca = tocca() ? mioColpo.t - orologio : 99;
-    alone.visible = !!(b && manca < GIOCO.cerchio && manca > -GIOCO.dopo);
+    const manca = tocca() ? mioColpo.t - orologio : 99,
+      w = tocca() ? finestra(mioColpo) : 1;
+    alone.visible = !!(b && manca < GIOCO.cerchio && manca > -GIOCO.dopo * w);
     if (alone.visible) {
       alone.position.set(...b.p);
       alone.lookAt(camera.getWorldPosition(_occhio));
       alone.scale.setScalar(1 + 5 * clamp(manca / GIOCO.cerchio, 0, 1));
-      alone.material.color.set(manca <= GIOCO.prima ? '#3ee06a' : '#ffffff');
+      alone.material.color.set(manca <= GIOCO.prima * w ? '#3ee06a' : '#ffffff');
     }
+  }
+  // la riga mostra il tiro che partirà davvero: in due quello di tiroInDue (che rimbalza dove finisce la riga), rifatto
+  // solo quando cambiano mira, punto del colpo o gomma
+  let rigaCache = null;
+  function tiroDaMostrare(o, mira) {
+    if (modo !== 'due') return tiro(o, mira, tempoDi(o, mira));
+    const c = rigaCache;
+    if (
+      c &&
+      c.faccia === faccia &&
+      Math.abs(c.mira.x - mira.x) < 0.01 &&
+      Math.abs(c.mira.z - mira.z) < 0.01 &&
+      Math.hypot(c.o[0] - o[0], c.o[1] - o[1], c.o[2] - o[2]) < 0.01
+    )
+      return c.s;
+    const s = tiroInDue(o, mira, G.ZONA, undefined, faccia === 'attacco' ? 'veloce' : 'lento');
+    rigaCache = { o: [...o], mira: { ...mira }, faccia, s };
+    return s;
   }
 
   // ---------- la racchetta vista da vicino: dopo un mio punto, 1 volta su 3 (scelta del proprietario, 7 dicembre) ----
@@ -1042,7 +1094,7 @@ export function createPingPong(
     }
     if (G.io.mira && b && stato === 'volo' && orologio >= G.io.tFuoco) spara(G.io.mira);
     if (G.io.mira && stato !== 'volo') G.io.mira = null;
-    if (tocca() && orologio > mioColpo.t + GIOCO.dopo) {
+    if (tocca() && orologio > mioColpo.t + GIOCO.dopo * finestra(mioColpo)) {
       perso(mioColpo.battuta ? 'battuta' : 'non presa');
       mioColpo = null;
     }
@@ -1070,17 +1122,41 @@ export function createPingPong(
     orologio += dt;
     if (solo && stato === 'volo' && suoColpo && orologio >= suoColpo.t) ritorno();
     const prep = chi =>
-      stato === 'volo' && atteso === chi && previstoAtteso && !inArrivo ? { tC: previstoAtteso.t } : null;
-    mettiQuadro(
+      stato === 'volo' && atteso === chi && previstoAtteso && !inArrivo
+        ? { tC: previstoAtteso.t, p: previstoAtteso.p }
+        : null;
+    // la mossa e poi il braccio che va verso la pallina
+    const posa = (P, fr) => {
+      mettiQuadro(P, fr);
+      applicaBraccio(P.c, P.corr, P.kb, _qa);
+      // per le prove: nel fotogramma che passa il contatto, la paletta nella posa del contatto (con la correzione) e la
+      // pallina riportata a quell'istante: quanto sono lontane
+      if (P.colpo && b && !P.colpo.misurato && orologio >= P.colpo.tC) {
+        P.colpo.misurato = true;
+        mettiQuadro(P, G.MO.quadro(P.colpo.nome, G.MO.mossa(P.colpo.nome).contatto));
+        applicaBraccio(P.c, P.corr, 1, _qa);
+        P.c.root.updateMatrixWorld(true);
+        const q = campo.worldToLocal(P.c.paletta.getWorldPosition(V()));
+        const t = orologio - P.colpo.tC;
+        P.ultimo = { nome: P.colpo.nome, d: q.distanceTo(V(...b.p.map((x, i) => x - b.v[i] * t))) };
+        mettiQuadro(P, fr);
+        applicaBraccio(P.c, P.corr, P.kb, _qa);
+      }
+    };
+    posa(
       G.io,
       quadroGiocatore(
         G.io,
-        modo === 'guarda' ? prep('io') : mioColpo && !mioColpo.cliccato ? { tC: mioColpo.t } : null
+        modo === 'guarda'
+          ? prep('io')
+          : mioColpo && !mioColpo.cliccato
+            ? { tC: mioColpo.t, p: mioColpo.p }
+            : null
       )
     );
     // da soli dall'altra parte non c'è nessuno
     G.bot.c.root.visible = G.io.c.root.visible && !solo;
-    if (!solo) mettiQuadro(G.bot, quadroGiocatore(G.bot, prep('bot')));
+    if (!solo) posa(G.bot, quadroGiocatore(G.bot, prep('bot')));
     // la racchetta in mano gira sul manico: gomma nera o rossa verso il tavolo (la mia, e quella dell'altro dai colpi)
     for (const P of [G.io, G.bot]) {
       const voglio = (P === G.io && modo !== 'guarda' ? faccia : P.faccia) === 'difesa' ? Math.PI : 0;

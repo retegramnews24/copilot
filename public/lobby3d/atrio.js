@@ -61,7 +61,7 @@ export function buildAtrium(kit) {
     depthWrite: false
   });
   const groundTint = (x, z, w, d, material) => plane(w, d, material, x, 0.003, z, 0, -Math.PI / 2);
-  for (const x of [-3.6, 3.6]) groundTint(x, 5.22, 3.15, 1.75, contact);
+  for (const x of [-3.6, 3.285]) groundTint(x, 5.22, 3.15, 1.75, contact);
   // A continuous, framed mountain landscape above the seating.
   const panorama = canvasTex(1024, 256, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h);

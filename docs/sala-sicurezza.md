@@ -18,6 +18,25 @@ Stanza segreta della Lobby 3D, dietro la parete sud della sala giochi. Codice in
   pulsantiera per girare la telecamera del Lunapark: tutto tolto, codice e modello compresi (si ritrova nella storia
   dei commit, «Sala della sicurezza: stanza segreta nella sala giochi»).
 
+## Dall'8 dicembre 2026: è la sala poker
+
+La stanza è arredata come **sala poker** (tutto in `docs/poker.md`, codice in `public/lobby3d/sala-poker.js`) e nella
+barra in alto si chiama «Sala poker». Cambiano anche porta e pulsante:
+
+- da dentro, a porta chiusa, boiserie e cornici continuano sulla porta (pezzo `porta_boiserie` del modello, attaccato
+  alla lastra): non si vede né da fuori né da dentro;
+- la porta è larga 1 m a x **-18,2** (prima -16,3, larga 1,2 m), nell'angolo dietro la roulette della sala giochi:
+  ci si arriva passando tra la roulette e il muro ovest, e dentro camino e TV stanno al centro del muro (scelta del
+  proprietario, 8 dicembre 2026);
+- aperta, la lastra arretra di 40 cm e **scorre verso est** (a ovest della porta, dentro, c'è il caminetto);
+- il pannellino col tasto rosso e verde non c'è più: da dentro la porta si apre e si chiude **davanti alla porta**
+  (tasto «Apri la porta») o dal **tablet** sul mobiletto nell'angolo;
+- pavimento, soffitto e luci della stanza vuota restano solo di riserva finché non arriva il modello della sala;
+- **da fuori il tasto «Apri porta segreta» lo vedono l'amministratore e chi ha almeno 150 BTN nel saldo** (scelta del
+  proprietario, 8 dicembre 2026; prima solo l'amministratore): anche il server accetta l'apertura da fuori solo da loro.
+
+Le righe qui sotto raccontano la stanza com'era prima.
+
 ## Come funziona
 
 - La porta, larga 1,2 m e alta quanto la stanza, è al centro x -16,3 sul muro z 6,15. Si apre arretrando di 40 cm

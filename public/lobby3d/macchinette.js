@@ -3,14 +3,16 @@ import * as THREE from 'three';
 import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=13238a35d1';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
+import { createBirre, makeHeldBirra, BIRRE_AT } from './birre.js?v=313ea4aad4';
+import { heldBar } from './barman.js?v=f993420284';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
 import { createRoulette } from './roulette.js?v=28a71c04a1';
-import { createBlackjack } from './blackjack.js?v=038846af6d';
+import { createBlackjack } from './blackjack.js?v=0027fe9c50';
 import { createAirHockey } from './airhockey.js?v=7e809b7477';
-import { createPingPong } from './pingpong.js?v=c55655e915';
+import { createPingPong } from './pingpong.js?v=79ca9c5bfb';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
 
@@ -137,6 +139,53 @@ export function buildMachines(kit) {
       }
     });
   });
+  // Distributore delle birre (docs/frigo-birre.md, birre.js, models/frigo-birre.glb): nell'atrio contro la parete del
+  // cinema, a sinistra della macchinetta caffè e snack, girato verso l'atrio (-z). Largo 70 cm, profondo 50.
+  const BIRRE = BIRRE_AT;
+  solid(BIRRE.x - 0.37, BIRRE.x + 0.37, BIRRE.z - 0.27, 6.0);
+  spots.push({
+    x: BIRRE.x,
+    z: BIRRE.z - 0.38,
+    hx: 0.3,
+    hz: 0.12,
+    pad: 0.7,
+    label: 'Birre',
+    where: 'Lobby',
+    vend: true,
+    machine: 'birre',
+    act: () => {}
+  });
+  // il distributore e il suo modello restano qui (li usa solo questo pezzo)
+  let birre = null,
+    birreGltf = null;
+  new GLTFLoader().load(new URL('models/frigo-birre.glb', import.meta.url).href, gltf => {
+    birreGltf = gltf;
+    birre = createBirre(gltf, {
+      sound: nearSound(BIRRE),
+      pay: n => spend(n, { type: 'wallet-pay', m: 'birre' })
+    });
+    birre.root.position.set(BIRRE.x, 0, BIRRE.z);
+    birre.root.rotation.y = Math.PI;
+    scene.add(birre.root);
+    birre.onChange(e => {
+      if (kit.atMachine === 'birre' && e.state === 'scende') {
+        kit.useN++;
+        kit.useK = e.code || '';
+        myPlay = { m: 'birre', k: kit.useK, n: kit.useN };
+      }
+    });
+  });
+  // visuale davanti al distributore (alto 1,6 m, largo 0,7): abbastanza lontano da vederlo tutto anche sul telefono
+  const birreCam = () => {
+    // in alto l'insegna (1,6 m), in basso il vano (20 cm) un po' sopra il bordo, lontano dal tasto «Esci»: 0,92 m
+    // sopra e sotto il centro (0,76), 0,45 di lato
+    const v = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const d = Math.max(1.2, 0.92 / v, 0.45 / (v * camera.aspect));
+    return {
+      eye: new THREE.Vector3(BIRRE.x, 1.1, BIRRE.z - d),
+      look: new THREE.Vector3(BIRRE.x, 0.76, BIRRE.z)
+    };
+  };
   // Macchinetta cambia-gettoni (docs/gettoni.md, gettoni.js, models/gettoni.glb): sul mobile della radio (credenza a
   // x 5,95, z -3,35, piano a 1 m), a sinistra della radio guardando dall'atrio, girata verso la stanza (-x) come la
   // radio. Si sceglie 1, 5 o 10 BTN: 5 gettoni per BTN, che cadono nella vaschetta e vanno nel saldo.
@@ -252,6 +301,7 @@ export function buildMachines(kit) {
   };
   // la visuale davanti a una slot moderna (movimento.js)
   function slotCam(m) {
+    if (m === 'birre') return birreCam();
     if (isRoulette(m)) return roulette?.view(Number(m.slice(9))) || null;
     if (isBlackjack(m)) return blackjack?.view(Number(m.slice(10))) || null;
     if (isAirhockey(m)) return airhockey?.view(Number(m.slice(10))) || null;
@@ -261,6 +311,14 @@ export function buildMachines(kit) {
   }
   // si animano da vicino (se ci sono le classiche, le aggiorna il loro update: stanno nello stesso elenco)
   function modernUpdate(dt, near) {
+    // il distributore delle birre: da vicino, o finché fa scendere una lattina
+    if (
+      birre &&
+      (kit.atMachine === 'birre' ||
+        birre.state() !== 'scegli' ||
+        Math.hypot(kit.pos.x - BIRRE.x, kit.pos.z - BIRRE.z) < 9)
+    )
+      birre.update(dt);
     airhockey?.update(dt, kit.pos);
     pingpong?.update(dt, kit.pos);
     if (
@@ -463,6 +521,19 @@ export function buildMachines(kit) {
     scene.add(pingpong.root);
   });
   window.addEventListener('binottoland-pingpong', e => pingpong?.state(e.detail));
+  // il barman della sala poker mi porge il bicchiere (barman.js): va nella mano sinistra come la cola
+  window.addEventListener('binottoland-bar', e => {
+    const item = heldBar(String(e.detail?.id || ''));
+    if (!item) return;
+    if (kit.drink) {
+      notice(
+        'Il barman ti ha lasciato ' + item.product.name + ': finisci prima quello che hai in mano',
+        'info'
+      );
+      return;
+    }
+    holdCola(item);
+  });
   // Blackjack (docs/blackjack.md, blackjack.js, models/blackjack.glb): tra la roulette e i flipper, col banco verso il
   // muro di fondo (z +6); posto e giro scelti dal proprietario in blender/sala-giochi.blend. Tavolo, sgabelli e tappeto
   // (stesso disegno di quello della roulette) nello stesso modello. Ogni sgabello è un posto: «blackjack-0» … «-4».
@@ -643,9 +714,11 @@ export function buildMachines(kit) {
                 ? kit.pop
                 : m === 'dog'
                   ? kit.dog
-                  : m === 'coin'
-                    ? kit.coinBox
-                    : kit.vend;
+                  : m === 'birre'
+                    ? birre
+                    : m === 'coin'
+                      ? kit.coinBox
+                      : kit.vend;
   const vendExit = document.createElement('button'),
     eatButton = document.createElement('button'),
     drinkButton = document.createElement('button');
@@ -782,7 +855,9 @@ export function buildMachines(kit) {
   let myPlay = null; // l'ultimo ordine fatto alla macchinetta che stai usando
   function enterMachine(m) {
     const machine = machineOf(m);
-    if (!machine || machineBusy(m) || (m !== 'pop' && m !== 'coin' && !isSlot(m) && kit.held)) return;
+    // le mani: la lattina di birra va nella sinistra (come la cola), il resto nella destra
+    if (!machine || machineBusy(m)) return;
+    if (m === 'birre' ? kit.drink : m !== 'pop' && m !== 'coin' && !isSlot(m) && kit.held) return;
     if (document.pointerLockElement) document.exitPointerLock?.();
     kit.atMachine = m;
     if (isRoulette(m) || isBlackjack(m) || isAirhockey(m) || isPingpong(m)) machine.enter();
@@ -894,6 +969,18 @@ export function buildMachines(kit) {
         slotButtons();
         return;
       } // la leva o il vassoio
+      if (kit.atMachine === 'birre') {
+        // la lattina pronta nel vano: si tocca e va nella mano sinistra
+        if (birre.hit(hit.object)?.type === 'item' && !kit.drink) {
+          const got = birre.take();
+          if (got) {
+            kit.useT++;
+            holdBirra(got.k);
+            exitVend();
+          }
+        }
+        return;
+      }
       if (kit.atMachine === 'dog') {
         // l'hot dog pronto nello sportello: si tocca e va nella mano destra
         const v = kit.dog.hit(hit.object);
@@ -933,9 +1020,14 @@ export function buildMachines(kit) {
     drinkLabel();
   }
   const holdPopcorn = () => kit.popGltf && holdProduct(makeHeldPopcorn(kit.popGltf));
-  function holdCola() {
-    if (!kit.popGltf) return;
-    kit.drink = makeHeldCola(kit.popGltf);
+  function holdBirra(k) {
+    if (!birreGltf) return;
+    holdCola(makeHeldBirra(birreGltf, k));
+  }
+  // la bibita nella mano sinistra: la cola del carrello o la lattina del distributore (item)
+  function holdCola(item) {
+    if (!item && !kit.popGltf) return;
+    kit.drink = item || makeHeldCola(kit.popGltf);
     kit.drinkSips = 0;
     kit.drink.group.scale.setScalar(HELD_SCALE);
     scene.add(kit.drink.group);
@@ -1026,7 +1118,12 @@ export function buildMachines(kit) {
       : {}),
     ...(kit.drink && kit.drink.left()
       ? {
-          drink: { id: 'cola', left: kit.drink.left(), n: kit.drinkSips, ...(seatedCup() ? { cup: 1 } : {}) }
+          drink: {
+            id: kit.drink.product.id,
+            left: kit.drink.left(),
+            n: kit.drinkSips,
+            ...(seatedCup() ? { cup: 1 } : {})
+          }
         }
       : {}),
     ...(myOrders.size ? { orders: [...myOrders].map(([m, o]) => ({ m, k: o.k, n: o.n })) } : {}),
@@ -1088,12 +1185,20 @@ export function buildMachines(kit) {
   }
   function peerDrink(c) {
     const want = c.drinkWanted;
-    if (c.drink && !want) {
+    if (c.drink && (!want || c.drink.product.id !== want.id)) {
       c.drink.group.removeFromParent();
       c.drink = null;
     }
-    if (want && !c.drink && kit.popGltf) {
-      c.drink = makeHeldCola(kit.popGltf);
+    // la cola del carrello, la lattina di birra (birra-b, birra-r, birra-s) o il bicchiere del bar (bar-…)
+    const beer = want?.id?.startsWith('birra-'),
+      bar = want?.id?.startsWith('bar-');
+    if (want && !c.drink && (bar || (beer ? birreGltf : kit.popGltf))) {
+      c.drink = bar
+        ? heldBar(want.id)
+        : beer
+          ? makeHeldBirra(birreGltf, want.id.slice(6))
+          : makeHeldCola(kit.popGltf);
+      if (!c.drink) return; // il modello della sala poker non è ancora arrivato
       scene.add(c.drink.group);
       c.drinkN = want.n;
       c.sip = 9;
@@ -1124,6 +1229,7 @@ export function buildMachines(kit) {
       vend: null,
       pop: null,
       dog: null,
+      birre: null,
       coin: null,
       'slot-rossa': null,
       'slot-oro': null,

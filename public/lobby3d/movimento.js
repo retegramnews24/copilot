@@ -1,4 +1,4 @@
-import { animateCharacter, actCharacter, SPEED } from '../personaggio/personaggio.js?v=215aa887e0';
+import { animateCharacter, actCharacter, SPEED } from '../personaggio/personaggio.js?v=af4667a8de';
 import { inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { inLuna, LUNA } from './lunapark-door.js?v=cb774dc49b';
 import { H } from './costanti.js?v=ad27530f7e';
@@ -72,6 +72,44 @@ export function buildMovement(kit) {
     zoneFade,
     zoneUnlocked
   } = kit;
+  // Da seduti mai dal petto (richiesta del proprietario, «una volta e per tutte»): sedendosi si misura l'altezza vera
+  // della seduta sotto il personaggio (divani, sedie, sgabelli, poltroncine, divanetti del cinema), il corpo seduto
+  // ci sta sopra e gli occhi 85 cm più su. me.sedutaY: quanto più in alto di un divano (seduta a 44 cm) si è seduti,
+  // contando anche il pavimento del cinema; la usa anche la posa (y) così gli altri ti vedono alla stessa altezza.
+  const giu = new THREE.Vector3(0, -1, 0),
+    daQui = new THREE.Vector3(),
+    raggio = new THREE.Raycaster();
+  let ultimaSeduta = null; // il posto dove mi sono seduto (per lo sguardo iniziale, pitch)
+  function misuraSeduta(x, z, base) {
+    const mesh = [];
+    me.root.parent?.traverseVisible(o => {
+      if (o.isMesh && !o.material?.transparent) mesh.push(o);
+    });
+    const alti = [];
+    raggio.far = 1.0;
+    for (const [dx, dz] of [
+      [0, 0],
+      [0.07, 0],
+      [-0.07, 0],
+      [0, 0.07],
+      [0, -0.07]
+    ]) {
+      raggio.set(daQui.set(x + dx, base + 1.15, z + dz), giu);
+      const h = raggio.intersectObjects(mesh, false)[0];
+      if (h && h.point.y > base + 0.2) alti.push(h.point.y);
+    }
+    if (!alti.length) return base + 0.44; // niente sotto: come un divano
+    alti.sort((a, b) => a - b);
+    return alti[Math.floor(alti.length / 2)];
+  }
+  function altezzaSeduta(seating) {
+    const lift = stools[seating?.stool]?.y ?? 0;
+    if (seating !== me.sedutaDi) {
+      me.sedutaDi = seating;
+      me.sedutaBase = misuraSeduta(pos.x, pos.z, cinemaFloor(pos.x, pos.z)) - 0.44 - lift;
+    }
+    return (me.sedutaY = me.sedutaBase + lift);
+  }
   const rectDist = (s, x, z) =>
     Math.hypot(Math.max(0, Math.abs(x - s.x) - s.hx), Math.max(0, Math.abs(z - s.z) - s.hz));
   function step(dt) {
@@ -165,9 +203,9 @@ export function buildMovement(kit) {
     me.root.position.y += floor;
     blob.scale.setScalar(1 - kit.jumpHeight * 0.24);
     if (kit.sedute.seating) {
-      me.root.position.y = floor - 0.16;
+      me.root.position.y = altezzaSeduta(kit.sedute.seating) - 0.16;
       sitJoints(me);
-    }
+    } else if (me.sedutaDi) me.sedutaDi = me.sedutaY = null;
     blob.position.set(pos.x, floor + 0.008, pos.z);
     // cosa c'è vicino
     let best = null,
@@ -333,7 +371,7 @@ export function buildMovement(kit) {
       portaSegreta.secServer = doorState.n;
       secRoom.setOpen(doorState.open);
     }
-    secRoom.update(dt);
+    secRoom.update(dt, pos, kit.t); // porta segreta e sala poker (porta-segreta.js)
     if (lunaDepth < 0.3) porte.lunaArmed = true;
     const fadeDepth = inLuna(pos.x, pos.z)
       ? porte.lunaArmed
@@ -484,6 +522,11 @@ export function buildMovement(kit) {
         toHand(me, kit.drink.group, 1);
       }
     }
+    // un posto può dire dove guardare sedendosi (pitch: al tavolo da poker lo sguardo va sul panno, sala-poker.js)
+    if (kit.sedute.seating !== ultimaSeduta) {
+      ultimaSeduta = kit.sedute.seating;
+      if (Number.isFinite(ultimaSeduta?.pitch)) cam.pitch = ultimaSeduta.pitch;
+    }
     if (kit.sedute.seating) {
       kit.standButton.hidden = !touch;
       kit.seatActions.hidden = !touch && kit.enterButton.hidden;
@@ -495,12 +538,13 @@ export function buildMovement(kit) {
         0.8
       );
       stick.hidden = true;
-      // occhi del personaggio seduto: in piedi stanno a 1,45 m e da seduti il corpo scende di 16 cm (prima 1,12: si
-      // guardava dal petto)
-      camera.position.set(pos.x, floor + 1.29, pos.z + 0.06);
+      // occhi del personaggio seduto: 85 cm sopra la seduta vera (altezzaSeduta: su un divano da 44 cm sono a 1,29 m;
+      // prima stavano sempre a 1,29 m e su sgabelli e poltroncine si guardava dal petto)
+      const occhi = (me.sedutaY ?? floor) + 1.29;
+      camera.position.set(pos.x, occhi, pos.z + 0.06);
       camera.lookAt(
         pos.x - Math.sin(cam.yaw) * Math.cos(cam.pitch),
-        floor + 1.29 - Math.sin(cam.pitch),
+        occhi - Math.sin(cam.pitch),
         camera.position.z - Math.cos(cam.yaw) * Math.cos(cam.pitch)
       );
     }

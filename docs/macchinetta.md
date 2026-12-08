@@ -48,7 +48,8 @@ Si prende un prodotto e lo si consuma con il personaggio. Dal 28 novembre 2026 o
   confezione che cade nel vano (dietro il vetro), bicchiere che scende con getto e vapore, presa e tre morsi o sorsi.
   Provato nel browser con una pagina solo locale (`public/_prova-macchinetta.html`, fuori da git).
 
-- Nella Lobby 3D (`lobby3d.js`, blocco «Macchinetta caffè e snack»): nell'atrio a x 6,15, contro la parete del
+- Nella Lobby 3D (`lobby3d.js`, blocco «Macchinetta caffè e snack»): nell'atrio a x 6,19 (era 6,15: spostata dal
+  proprietario in `blender/sala-giochi.blend` l'8 dicembre 2026, accanto al distributore delle birre), contro la parete del
   cinema, girata verso l'atrio. «Usa · Macchinetta (E)» porta la visuale davanti al pannello (abbastanza lontana da
   vederla tutta anche sul telefono), «Esci (Esc)» torna a camminare. Il prodotto preso passa nella mano destra del
   personaggio (più grande del vero: i personaggi sono a blocchi); «Mangia / Bevi (F)» fa un morso o un sorso con la

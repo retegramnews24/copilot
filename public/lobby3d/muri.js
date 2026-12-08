@@ -6,7 +6,7 @@ import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { wallFinish } from './textures.js?v=0545bdbd8d';
 import { ZONE } from './corridor.js?v=d11fffe7f8';
 import { LUNA } from './lunapark-door.js?v=cb774dc49b';
-import { SEC, wallUV } from './security-room.js?v=663a859e8b';
+import { SEC, wallUV } from './security-room.js?v=a498de6ad0';
 import { H, DOOR, DOOR_H } from './costanti.js?v=ad27530f7e';
 
 export function createWalls({ scene, colliders, wallMeshes }) {

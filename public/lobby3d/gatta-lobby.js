@@ -1,4 +1,4 @@
-import { createCat } from './gatto.js?v=f06766f927';
+import { createCat } from './gatto.js?v=d5f2d866ad';
 import * as THREE from 'three';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { SCREEN_Y, CINEMA_END } from './costanti.js?v=ad27530f7e';
