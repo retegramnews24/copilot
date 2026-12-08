@@ -497,31 +497,48 @@ def poltroncina(M, k, p):
     tornio(bm, [(0.0, 0.028), (0.205, 0.028), (0.215, 0.04), (0.0, 0.04)], 1, 40)  # fondo del sedile
     tornio(bm, [(0.0, 0.032), (0.2, 0.032), (0.226, 0.042), (0.233, 0.07), (0.228, 0.1), (0.2, 0.113),
                 (0.1, 0.117), (0.0, 0.118)], 0, 28)  # cuscino
-    # guscio: sezione (raggio, altezza) fatta girare da -140 a +140 gradi attorno al dietro (-Y)
+    # guscio: sezione (raggio, altezza) fatta girare attorno al dietro (-Y) fino a 128 gradi per parte. Davanti, dove ci
+    # si siede, i braccioli scendono un po' e finiscono con una punta arrotondata: le ultime sezioni si stringono verso il
+    # loro centro (prima il guscio finiva con un taglio dritto e piatto, spesso 6 cm: segnalato dal proprietario)
     n, NI, NO = 28, 9, 9
     RI, RO, RT = 0.236, 0.300, 0.032
-    fi_max = math.radians(140)
-    g = bmesh.new()
-    anelli = []
-    for i in range(n + 1):
-        fi = -fi_max + 2 * fi_max * i / n
-        d = Vector((math.sin(fi), -math.cos(fi), 0))
-        ztop = 0.26 + 0.18 * smooth01((math.radians(115) - abs(fi)) / math.radians(70))
+    fi_fine = math.radians(128)
+    punta = [(4, 0.94), (7, 0.8), (9.5, 0.58), (11, 0.3), (11.6, 0.08)]  # gradi oltre la fine e quanto resta
+    giri = ([(-fi_fine - math.radians(dd), s) for dd, s in reversed(punta)]
+            + [(-fi_fine + 2 * fi_fine * i / n, 1.0) for i in range(n + 1)]
+            + [(fi_fine + math.radians(dd), s) for dd, s in punta])
+
+    def sezione(fi):
+        a = min(abs(fi), fi_fine)
+        ztop = 0.26 + 0.18 * smooth01((math.radians(115) - a) / math.radians(70))
+        ztop -= 0.045 * smooth01((a - math.radians(105)) / math.radians(23))  # il bracciolo scende verso l'ingresso
         zt = ztop - 0.035
-        sez = []  # (raggio, z, 'i' dentro / 'o' fuori / '', riga)
+        sez = []  # (raggio, z)
         for j in range(NI):
-            sez.append((RI, 0.07 + (zt - 0.07) * j / (NI - 1), 'i', j))
+            sez.append((RI, 0.07 + (zt - 0.07) * j / (NI - 1)))
         for j in range(1, 6):
             t = math.pi - math.pi * j / 6
-            sez.append((RI + RT + RT * math.cos(t), zt + RT * math.sin(t), '', 0))
+            sez.append((RI + RT + RT * math.cos(t), zt + RT * math.sin(t)))
         for j in range(NO):
-            sez.append((RO, zt - (zt - 0.05) * j / (NO - 1), 'o', j))
-        sez.append((0.288, 0.022, '', 0))
-        sez.append((0.255, 0.03, '', 0))
+            sez.append((RO, zt - (zt - 0.05) * j / (NO - 1)))
+        sez.append((0.288, 0.022))
+        sez.append((0.255, 0.03))
+        return sez
+
+    g = bmesh.new()
+    anelli = []
+    for fi, s in giri:
+        d = Vector((math.sin(fi), -math.cos(fi), 0))
+        sez = sezione(fi)
+        if s < 1.0:  # la punta: la sezione si stringe verso il suo centro
+            rc = sum(r for r, _ in sez) / len(sez)
+            zc = sum(z for _, z in sez) / len(sez)
+            sez = [(rc + (r - rc) * s, zc + (z - zc) * s) for r, z in sez]
         anello = []
-        for r, z, lato, j in sez:
+        for r, z in sez:
             anello.append((g.verts.new(d * r + Vector((0, 0, z))), fi * r / ROMBO[0], z / ROMBO[1]))
         anelli.append(anello)
+    n = len(anelli) - 1
     # UV: u lungo il giro (in rombi), v in altezza (in rombi): il rilievo dei rombi è in textures/velluto_rombi_*.png
     uv = g.loops.layers.uv.verify()
     m = len(anelli[0])
