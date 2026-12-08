@@ -106,6 +106,12 @@ Piano, un passo alla volta (ognuno con le sue prove, poi la prova del proprietar
 salvata!» e la sirena; classifiche dei flipper vuote dopo il rilascio; ad Acquedotto! con un gettone il premio una volta
 sola anche superando il record due volte; Moto Trial da soli dal circuito 1 al 10 (tempo e 10 gettoni).
 
+**Biliardo, la bandierina per arrendersi (8 dicembre 2026; `docs/biliardo.md`, «Resa»). Non ancora in un commit.**
+Riga «🏳️ Arrenditi» nel menu della partita, due tocchi; contro il computer e in due sullo stesso telefono si perde
+subito (o finito il colpo); online finisce il turno in corso e poi vince l'altro; a squadre si perde quando si
+arrendono tutti. Provato con `tests/biliardo.test.js`, `test:table-runtime` e nell'anteprima (contro il computer e in
+due); passate `release:check`, `format:check`, `test:pagine`. **Da provare online in due** (e a squadre).
+
 **Riga di comando, comandi nuovi (7 dicembre 2026; `docs/riga-di-comando.md`, «Comandi aggiunti»).** `/gettoni`,
 `/togli` (BTN e punteggio dei flipper), `/saldo`, `/lega`, `/premi`, `/record`, `/chi`, `/stato`, `/sblocca`,
 `/annuncio`, `/backup`; parole e risposte decise da Claude, da confermare. `/errori` non fatto (gli errori sono solo nei

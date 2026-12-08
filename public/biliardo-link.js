@@ -197,7 +197,7 @@ export function createBiliardoLink({
     }
   }
   async function action(data) {
-    if (!['start', 'play', 'close', 'leave', 'team', 'join', 'abandon'].includes(data.kind)) return;
+    if (!['start', 'play', 'close', 'leave', 'team', 'join', 'abandon', 'resa'].includes(data.kind)) return;
     const selected = room;
     if (!selected) return;
     try {

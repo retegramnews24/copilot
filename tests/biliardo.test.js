@@ -14,7 +14,8 @@ import {
   shooter,
   teamMatch,
   aimTurn,
-  cleanAim
+  cleanAim,
+  surrenderMatch
 } from '../server/games/biliardo-server.js';
 
 const anna = { player: 'p-anna', name: 'Anna' },
@@ -364,31 +365,44 @@ for (const variant of Object.keys(E.VARIANTS)) {
 
 // ---- squadre scelte fino a 8: cambio squadra, massimo 4 per squadra, turni obbligati tra compagni ----
 {
-  const ps = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((k) => ({ player: 'p-' + k, name: k.toUpperCase() }));
+  const ps = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map(k => ({ player: 'p-' + k, name: k.toUpperCase() }));
   const room = '00000000-0000-4000-8000-0000000000b8';
   const o = makeMatch(room, 9, ps[0], 0, { variant: 'otto', players: 8 });
   assert.equal(o.capacity, 8);
   for (const p of ps.slice(1, 7)) joinMatch(o, p);
   // squadre bilanciate all'ingresso, poi ognuno può cambiare
-  assert.deepEqual(o.players.map((p) => p.team), [0, 1, 0, 1, 0, 1, 0]);
+  assert.deepEqual(
+    o.players.map(p => p.team),
+    [0, 1, 0, 1, 0, 1, 0]
+  );
   teamMatch(o, 'p-c', 1);
-  assert.deepEqual(o.players.filter((p) => p.team === 1).map((p) => p.id), ['p-b', 'p-c', 'p-d', 'p-f']);
+  assert.deepEqual(
+    o.players.filter(p => p.team === 1).map(p => p.id),
+    ['p-b', 'p-c', 'p-d', 'p-f']
+  );
   assert.throws(() => teamMatch(o, 'p-a', 1), /al completo/, 'al massimo 4 per squadra');
   assert.throws(() => teamMatch(o, 'p-a', 2), /non valida/);
   startMatch(o, 'p-a', 0);
-  assert.deepEqual(o.teams, [['p-a', 'p-e', 'p-g'], ['p-b', 'p-c', 'p-d', 'p-f']]);
+  assert.deepEqual(o.teams, [
+    ['p-a', 'p-e', 'p-g'],
+    ['p-b', 'p-c', 'p-d', 'p-f']
+  ]);
   assert.throws(() => teamMatch(o, 'p-e', 1), /cominciata/);
   // palla 8 (doppio "scotch" WPA): i compagni si alternano a OGNI colpo, anche se la squadra resta al tavolo
   const seen = [[], []];
   for (let k = 0; k < 14 && o.phase === 'playing'; k++) {
-    const side = o.match.cur, who = shooter(o);
+    const side = o.match.cur,
+      who = shooter(o);
     seen[side].push(who);
     // chi non è di turno non può tirare, nemmeno un compagno
-    for (const id of o.teams[side]) if (id !== who) assert.throws(() => playMatch(o, id, E.autoShot(o.match), 1), /Non tocca a te/);
+    for (const id of o.teams[side])
+      if (id !== who) assert.throws(() => playMatch(o, id, E.autoShot(o.match), 1), /Non tocca a te/);
     playMatch(o, who, E.autoShot(o.match), 1);
   }
   for (const [side, list] of seen.entries())
-    list.forEach((id, i) => assert.equal(id, o.teams[side][i % o.teams[side].length], 'ordine fisso dei compagni'));
+    list.forEach((id, i) =>
+      assert.equal(id, o.teams[side][i % o.teams[side].length], 'ordine fisso dei compagni')
+    );
   // con una squadra vuota non si parte
   const lonely = makeMatch(room, 10, ps[0], 0, { variant: 'snooker', players: 3 });
   joinMatch(lonely, ps[1]);
@@ -399,9 +413,60 @@ for (const variant of Object.keys(E.VARIANTS)) {
   joinMatch(lonely, ps[2]);
   startMatch(lonely, 'p-a', 0);
   assert.deepEqual(lonely.teams, [['p-a', 'p-c'], ['p-b']]);
-  const before = lonely.ptr.slice(), side = lonely.match.cur;
+  const before = lonely.ptr.slice(),
+    side = lonely.match.cur;
   playMatch(lonely, shooter(lonely), E.autoShot(lonely.match), 1);
-  if (lonely.match.cur === side) assert.deepEqual(lonely.ptr, before, 'stesso giocatore finché la squadra resta al tavolo');
+  if (lonely.match.cur === side)
+    assert.deepEqual(lonely.ptr, before, 'stesso giocatore finché la squadra resta al tavolo');
   else assert.equal(lonely.ptr[side], before[side] + 1);
 }
+// ---- resa, la bandierina (scelte del proprietario, 8 dicembre 2026) ----
+{
+  // uno contro uno, si arrende chi ha il turno: finisce subito, vince l'altro
+  const a = makeMatch('room-r1', 11, anna, 0, { variant: 'otto', seed: 3 });
+  joinMatch(a, bruno);
+  startMatch(a, anna.player, 0);
+  const who = shooter(a),
+    other = a.seats.find(s => s !== who);
+  surrenderMatch(a, who, 5);
+  assert.equal(a.phase, 'finished');
+  assert.equal(a.resa, true);
+  assert.deepEqual(
+    a.winners.map(p => p.id),
+    [other]
+  );
+  assert.match(a.match.msg, /^🏳️ .+ si arrende$/);
+  assert.throws(() => surrenderMatch(a, other, 6), /non è in corso/);
+  // si arrende chi aspetta: l'altro finisce il suo colpo, poi la partita è sua
+  const b = makeMatch('room-r2', 12, anna, 0, { variant: 'otto', seed: 3 });
+  joinMatch(b, bruno);
+  startMatch(b, anna.player, 0);
+  const shooting = shooter(b),
+    waiting = b.seats.find(s => s !== shooting);
+  surrenderMatch(b, waiting, 5);
+  assert.equal(b.phase, 'playing', 'il turno degli altri finisce prima');
+  assert.equal(b.resaDopo, E.sideOf(b, waiting));
+  advanceMatch(b, 6, id => (b.resi.includes(id) ? Infinity : 0));
+  assert.equal(b.phase, 'playing', 'chi si è arreso non perde a tavolino prima del colpo');
+  playMatch(b, shooting, { dx: 1, dz: 0.05, speed: 1.5 }, 7);
+  assert.equal(b.phase, 'finished');
+  if (!b.match.over || b.resa)
+    assert.deepEqual(
+      b.winners.map(p => p.id),
+      [shooting]
+    );
+  assert.throws(() => surrenderMatch(b, elena.player, 8), /non è in corso|Non sei/);
+  // a squadre: si perde solo quando si arrendono tutti i compagni
+  const t = makeMatch('room-r3', 13, anna, 0, { variant: 'italiana', players: 4, seed: 2 });
+  for (const p of [bruno, carla, dario]) joinMatch(t, p);
+  startMatch(t, anna.player, 0);
+  surrenderMatch(t, anna.player, 5);
+  assert.equal(t.phase, 'playing', 'Carla non si è ancora arresa');
+  assert.throws(() => surrenderMatch(t, elena.player, 5), /Non sei/);
+  surrenderMatch(t, carla.player, 6);
+  if (t.phase === 'playing') playMatch(t, shooter(t), E.autoShot(t.match), 7);
+  assert.equal(t.phase, 'finished');
+  assert.deepEqual(t.winners.map(p => p.name).sort(), ['Bruno', 'Dario']);
+}
+
 console.log('biliardo: ok');

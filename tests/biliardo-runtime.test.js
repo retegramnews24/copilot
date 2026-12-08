@@ -144,8 +144,17 @@ try {
     ['tg:9001'],
     'who stays wins'
   );
+  // la bandierina (resa) passa da api.js e arriva al gioco: chi si arrende è segnato, e la partita va all'altro
+  // subito o dopo il suo colpo
+  const third = await call(9001, '/api/create', { game: 'biliardo', variant: 'italiana', points: 25 });
+  const room3 = third.data.state.room;
+  await call(9002, '/api/biliardo/' + room3 + '/join', {});
+  const flag = await call(9002, '/api/biliardo/' + room3 + '/resa', {});
+  assert.equal(flag.status, 200, JSON.stringify(flag.data));
+  assert.deepEqual(flag.data.state.resi, ['tg:9002']);
+  assert.ok(flag.data.state.phase === 'finished' || flag.data.state.resaDopo >= 0);
   console.log(
-    'PASS Biliardo runtime: create with specialty, notice, join and auto start, turn guard, server replay, close, abandon.'
+    'PASS Biliardo runtime: create with specialty, notice, join and auto start, turn guard, server replay, close, abandon, surrender.'
   );
 } finally {
   await mf.dispose();
