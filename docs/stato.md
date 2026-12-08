@@ -9,10 +9,13 @@ Aggiornato l'8 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.97** (8 dicembre, chiesto dal proprietario: «porta anche su main», prima della prova
-  online su staging; i file cambiati portati a mano su `main`, tutti i 9 passi delle prove passati). I controlli a
-  mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare: `/api/health` col
-  numero nuovo e la bandierina del biliardo online (sotto, «Biliardo, la bandierina»).
+- `main` e `staging`: **1.0.98** (8 dicembre, provato su staging dal proprietario: «tutto ok passa su main»; i file
+  di staging portati a mano su `main`, tutti i 9 passi delle prove passati). Da guardare: `/api/health` col numero
+  nuovo.
+- 1.0.98: sala poker nella stanza segreta (arredi, bar coi drink gratis e il barman coi gesti fatti in Blender,
+  smoking automatico, TV, caminetto, impostazioni salvate sul server) e torneo di Texas Hold'em al tavolo
+  (`docs/poker.md`); porta segreta nell'angolo dietro la roulette (`docs/sala-sicurezza.md`); frigo delle birre
+  nell'atrio (`docs/frigo-birre.md`); ritocchi a ping pong, gatta, divani e sala giochi.
 - 1.0.97: bandierina «🏳️ Arrenditi» nel menu della partita di biliardo (`docs/biliardo.md`, «Resa»).
 - 1.0.96 (anche questa senza la prova su staging prima; controlli a mano non fatti): flipper col salva pallina una volta per pallina e «Pallina salvata!», record di tutti, premi gioco per
   gioco con 1 gettone all'apertura, finale da 10 gettoni, Moto Trial da soli col tempo dei 10 circuiti
@@ -49,23 +52,22 @@ Aggiornato l'8 dicembre 2026.
 
 ## In corso
 
-**Sala poker nella stanza segreta (8 dicembre 2026, tappe 2-3 di 5; in un commit su `staging`, da provare).** Tutto in
+**Sala poker nella stanza segreta (8 dicembre 2026, tappe 2-4 di 5; uscita con la 1.0.98 su `main`).** Tutto in
 `docs/poker.md`. Fatti: tavolo da poker (Blender), la stanza segreta arredata da sala poker (boiserie, vetrate sulla
 città di notte, tende, lampadario, applique, caminetto col fuoco e lo scoppiettio, TV coi canali preferiti del cinema,
 tablet con luci, musica e porta), il bar coi 49 drink gratis e il barman che li prepara con le mosse fatte in Blender
 (scaletta per le mensole alte), drink al posto e «Bevi» da seduti, suoni veri del bar, smoking automatico dentro la
 sala, impostazioni salvate sul server e pannello dei valori base (solo l'amministratore). La porta
-segreta è nell'angolo dietro la roulette e si svela all'amministratore e a chi ha almeno 150 BTN. **Da provare su
-staging** (anche in due: smoking, sorsi, barman uguale per tutti). **Deciso l'8 dicembre (non ancora in un commit):**
-il pannello «🛠 Valori base» resta e l'amministratore cambia i valori base quando vuole (niente valori fissati nel
+segreta è nell'angolo dietro la roulette e si svela all'amministratore e a chi ha almeno 150 BTN. Provata dal
+proprietario su staging («tutto ok») e portata su `main` con la 1.0.98. **Deciso l'8 dicembre:** il pannello «🛠 Valori base» resta e l'amministratore cambia i valori base quando vuole (niente valori fissati nel
 codice); gli altri nel tablet hanno solo musica accesa o spenta, stazione e canale dai preferiti e i propri volumi;
 luci, caminetto, tende, luci della città e «Impostazioni base» solo l'amministratore (anche il server lo controlla);
-chi entra per la prima volta parte dai volumi base. **Da provare su staging con un altro telefono.** **Tappa 4 fatta (8 dicembre, non ancora in un commit):** il gioco al tavolo, un torneo di Texas Hold'em
+chi entra per la prima volta parte dai volumi base. **Tappa 4 fatta (8 dicembre, nella 1.0.98):** il gioco al tavolo, un torneo di Texas Hold'em
 senza limite tra persone (iscrizione 1-20 BTN scelta dal primo, 200 fiches, tutto al vincitore, «Pronto», bui che
 raddoppiano ogni 10 minuti, un rientro nei primi 20 minuti, 45 secondi per decidere, assenti che lasciano da soli, carte
 coperte solo a chi le ha). Provato in node e nell'anteprima con Bruno (mani fino allo showdown, rilancio, all-in,
-rientro, vittoria col premio); **da provare su staging in due**. Le scelte di Claude da confermare sono in
-`docs/poker.md`. **Da fare:** tappa 5 (chiusura: controlli e rilascio).
+rientro, vittoria col premio); **da provare nell'app vera in due** (torneo, tablet con un altro telefono). Le scelte
+di Claude da confermare sono in `docs/poker.md`. **Da fare:** tappa 5 (chiusura: controlli dopo la prova in due).
 
 **Premi dei giochi e palline del flipper (7 dicembre 2026, dall'analisi di Fable «analisi giochi vincite»; tutto
 fatto, uscito con la 1.0.96 su `main` e `staging`, da provare nell'app vera; regole complete in `docs/gettoni.md`, «Pagare e vincere gioco
