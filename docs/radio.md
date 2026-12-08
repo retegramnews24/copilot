@@ -13,9 +13,19 @@ Scelte del proprietario (3 dicembre 2026):
   distanza (prima usciva da 16 casse agli angoli delle sale e allontanandosi non si sentiva). Le casse restano come
   arredo.
 - **Al cinema no**: entrando dalla tenda la radio sfuma fino a zero e torna uscendo (`lobby3d.js`, `setClubGain`).
+- **Nella sala poker no** (8 dicembre 2026, chiesto dal proprietario: vicino ai muri della sala si sentiva ancora):
+  dentro la sala è a zero dappertutto, anche contro i muri e negli angoli; sfuma nell'ultimo metro e 20 davanti alla
+  porta aperta (quanto è aperta) e torna uscendo. Al suo posto si sente la musica della sala, che da fuori lungo i muri
+  non si sente (`suoniDentro` in `lobby3d/sala-poker.js`, `setRoomGain`). Prima si abbassava con la distanza dal muro
+  nord (1,5 m), così lungo tutto quel muro la radio della Lobby restava accesa.
 - **Un volume solo**, ricordato sul dispositivo (`club-radio-volume`, all'inizio 0,5; chi aveva già scelto un volume nel
-  parco riparte da quello). Lo muovono il cursore «Radio» della Lobby 3D (compare mentre scegli la radio al bancone) e
-  il cursore 📻 in basso a destra nel Lunapark.
+  parco riparte da quello). Lo muovono il cursore «Radio» della Lobby 3D (compare mentre scegli la radio al bancone),
+  quello del pannello della radio e il cursore 📻 in basso a destra nel Lunapark.
+- **Cursori a passi dell'1%** (8 dicembre 2026, chiesto dal proprietario: prima il pannello andava a passi del 5%): da 0
+  a 100, e il volume vero è il cursore alla 2,6, come la musica della sala poker, così ai volumi bassi è preciso (1% è
+  appena un filo, 50% è circa un sesto del massimo). Si ricorda il volume vero, quindi chi l'aveva già scelto lo sente
+  uguale e vede solo il cursore più a destra (il vecchio 0,5 diventa 77%). La curva sta in `radio.js`
+  (`volumeDaCursore`, `cursoreDaVolume`); lo stesso cursore del pannello serve anche alla radio personale.
 - Nella Zona Operativa e nella Lobby classica la radio del bancone non suona, come prima.
 
 Codice: `public/radio.js` (`binottolandClubRadio`: `sync`, `clubVolume`, `setClubVolume`, `setClubGain`),

@@ -36,8 +36,8 @@ import {createBiliardoLink} from './biliardo-link.js?v=af73dc4d62';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=f0e5a7397a';
-import { createLunaparkBridge } from './lunapark-ponte.js?v=f929af4d64';
+import { createClub3D } from './club-3d.js?v=7a33a1edbb';
+import { createLunaparkBridge } from './lunapark-ponte.js?v=c5d7cde1fd';
 import { createZoneBridge } from './zona-ponte.js?v=f8cf1aa355';
 import { createWallet } from './portafoglio-app.js?v=0e54ea66b7';
 import { createPeopleList } from './presenze.js?v=fd25863c51';
@@ -50,7 +50,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.0.98',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.0.99',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});

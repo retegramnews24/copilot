@@ -9,9 +9,11 @@ Aggiornato l'8 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.98** (8 dicembre, provato su staging dal proprietario: «tutto ok passa su main»; i file
+- `main` e `staging`: **1.0.99** (8 dicembre, provato su staging dal proprietario: «tutto ok passa su main»; i file
   di staging portati a mano su `main`, tutti i 9 passi delle prove passati). Da guardare: `/api/health` col numero
   nuovo.
+- 1.0.99: la radio della Lobby non si sente dentro la sala poker (anche vicino ai muri); volume della radio a passi
+  dell'1% (`docs/radio.md`).
 - 1.0.98: sala poker nella stanza segreta (arredi, bar coi drink gratis e il barman coi gesti fatti in Blender,
   smoking automatico, TV, caminetto, impostazioni salvate sul server) e torneo di Texas Hold'em al tavolo
   (`docs/poker.md`); porta segreta nell'angolo dietro la roulette (`docs/sala-sicurezza.md`); frigo delle birre
@@ -51,6 +53,14 @@ Aggiornato l'8 dicembre 2026.
   Operativa (`docs/zona-operativa.md`), analisi di Fable aree 1-15 (`docs/analisi-fable.md`). Tutto su `main`.
 
 ## In corso
+
+**Radio della Lobby: zitta in sala poker e volume a passi dell'1% (8 dicembre 2026, chiesto dal proprietario;
+provato su staging, uscito con la 1.0.99 su `main`).** Dentro la sala poker la radio del bancone è a zero dappertutto, anche contro i muri e
+negli angoli (prima si abbassava solo in base alla distanza dal muro nord e lungo quel muro si sentiva); sfuma
+nell'ultimo metro e 20 davanti alla porta aperta e fuori, lungo i muri, la musica della sala non passa. I cursori del
+volume della radio (Lobby 3D, pannello della radio, 📻 del Lunapark) vanno a passi dell'1% e sono precisi ai volumi bassi
+(il vecchio 0,5 si vede come 77%, stesso volume). Provato nell'anteprima e dal proprietario su staging. Dettagli in
+`docs/radio.md`.
 
 **Sala poker nella stanza segreta (8 dicembre 2026, tappe 2-4 di 5; uscita con la 1.0.98 su `main`).** Tutto in
 `docs/poker.md`. Fatti: tavolo da poker (Blender), la stanza segreta arredata da sala poker (boiserie, vetrate sulla

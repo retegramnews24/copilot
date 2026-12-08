@@ -173,11 +173,16 @@
     pending = false,
     playbackMessage = '',
     directoryMessage = '';
+  // il cursore del volume va da 0 a 100 a passi dell'1% e il volume vero sale piano all'inizio (preciso ai volumi bassi,
+  // come la musica della sala poker: volumeDaCursore in lobby3d/sala-poker.js). Si ricorda il volume vero (0-1), così
+  // chi l'aveva già scelto lo ritrova uguale; il cursore lo mostra in un altro punto.
+  const volumeDaCursore = c => Math.pow(Math.max(0, Math.min(100, Number(c) || 0)) / 100, 2.6);
+  const cursoreDaVolume = v => Math.round(100 * Math.pow(Math.max(0, Math.min(1, Number(v) || 0)), 1 / 2.6));
   const saved = Number(readLocal('binottoland-radio-volume', 0.7)),
     startVolume = Number.isFinite(saved) ? Math.min(1, Math.max(0, saved)) : 0.7;
   setPlain(startVolume);
   setFx(startVolume);
-  volume.value = String(startVolume);
+  volume.value = String(cursoreDaVolume(startVolume));
   let track = '',
     metadataEpoch = 0,
     metadataTimer = null,
@@ -862,8 +867,8 @@
     if (allowed()) toggleFav(current);
   };
   volume.oninput = () => {
-    const value = Number(volume.value);
-    if (!Number.isFinite(value)) return;
+    if (!Number.isFinite(Number(volume.value))) return;
+    const value = volumeDaCursore(volume.value);
     if (sharedMode) setClubVolume(value);
     else {
       const v = Math.min(1, Math.max(0, value));
@@ -942,7 +947,7 @@
     roomGain = 1; // 0 nella sala poker: lì suona solo la sua musica (docs/poker.md)
   function setClubVolume(value) {
     clubVolume = Math.max(0, Math.min(1, value));
-    volume.value = String(clubVolume);
+    volume.value = String(cursoreDaVolume(clubVolume));
     setFx(clubVolume * clubGain * roomGain);
     setPlain(fxLevel);
   }
@@ -971,6 +976,9 @@
     // il volume della radio del bancone: uno solo, ricordato, mosso dal cursore della Lobby 3D (mentre scegli la radio)
     // e da quello del Lunapark (in basso a destra); chi non l'ha mosso lo ritrova uguale dall'altra parte
     clubVolume: savedClubVolume,
+    // il cursore (0-100, a passi dell'1%) e il volume vero (0-1): la Lobby 3D e il Lunapark mostrano il cursore
+    volumeDaCursore,
+    cursoreDaVolume,
     setClubVolume(value) {
       const v = Math.max(0, Math.min(1, Number(value) || 0));
       saveLocal(CLUB_VOLUME_KEY, v);
@@ -1013,7 +1021,7 @@
       dialog.showModal();
       openScreen();
       screen.querySelector('h2').textContent = titolo;
-      volume.value = String(clubVolume);
+      volume.value = String(cursoreDaVolume(clubVolume));
       bigPlay.textContent = '■';
       bigPlay.setAttribute('aria-label', 'Spegni la radio condivisa');
     },
@@ -1043,7 +1051,7 @@
         const back = savedPersonal?.volume ?? startVolume;
         setPlain(back);
         setFx(back);
-        volume.value = String(back);
+        volume.value = String(cursoreDaVolume(back));
         current = savedPersonal?.current ?? null;
         if (savedPersonal?.playing) resume();
         savedPersonal = null;

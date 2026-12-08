@@ -43,6 +43,16 @@ const canaliDa = items =>
     .map(c => ({ nome: String(c.name || c.url).slice(0, 60), url: c.url }));
 const dentroSala = (x, z) => z > SEC.wall && x > SEC.x0 && x < SEC.x1;
 
+// quanto sono dentro la sala per i suoni (0 fuori, 1 dentro): dentro è 1 dappertutto, anche contro i muri e negli
+// angoli (la radio del bancone qui non si sente mai); fuori sfuma solo davanti alla porta aperta, nell'ultimo metro e
+// 20 prima della soglia (aperta: 0 chiusa, 1 aperta). Lungo i muri da fuori resta 0: la musica della sala non passa.
+export function suoniDentro(x, z, aperta) {
+  if (dentroSala(x, z)) return 1;
+  const d = Math.hypot(Math.max(0, Math.abs(x - SEC.x) - SEC.door), Math.max(0, SEC.wall - z));
+  const t = Math.max(0, 1 - d / 1.2) * Math.max(0, Math.min(1, aperta));
+  return t * t * (3 - 2 * t);
+}
+
 // volume della musica: il cursore va da 0 a 100, il volume vero sale piano all'inizio (preciso ai volumi bassi)
 export const volumeDaCursore = v => Math.pow(Math.max(0, Math.min(100, v)) / 100, 2.6);
 
@@ -778,9 +788,9 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
         else cuboRender = 1; // il disegnatore arriva col primo disegno della sala
       }
     }
-    // la radio del bancone tace entrando (in 1,5 m dalla porta); qui suona Radio Swiss Jazz se è accesa
-    const dentroQuanto = qui ? Math.min(1, (pos.z - SEC.wall) / 1.5) : 0;
-    window.binottolandClubRadio?.setRoomGain?.(1 - dentroQuanto);
+    // la radio del bancone tace entrando e qui suona la musica della sala (se è accesa), come alla tenda del cinema
+    const dentroQuanto = suoniDentro(pos.x, pos.z, secRoom.aperta?.() || 0);
+    window.binottolandClubRadio?.setRoomGain?.(dentroQuanto >= 1 ? 0 : Math.cos((dentroQuanto * Math.PI) / 2));
     // la stazione dello stato comune: si cerca il suo indirizzo (radio.js) e il lettore cambia stazione
     if (stato.stazione !== idStazione) {
       idStazione = stato.stazione;
@@ -804,7 +814,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     }
     // televisore: il canale dello stato comune, solo dentro la sala
     tv?.update(stato.tv, qui, dentroQuanto, camera, disegnatore?.domElement.parentElement);
-    if (radio) suona(radio, musicaOn, volumeDaCursore(volume) * dentroQuanto);
+    if (radio) suona(radio, musicaOn, volumeDaCursore(volume) * Math.sin((dentroQuanto * Math.PI) / 2));
     if (radio && !musicaOn && radio.paused && dentroQuanto === 0) {
       radio.removeAttribute('src'); // fuori dalla sala lo streaming si chiude (niente dati sprecati)
       radio.load();
