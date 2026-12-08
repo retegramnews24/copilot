@@ -54,10 +54,18 @@ Aggiornato l'8 dicembre 2026.
 città di notte, tende, lampadario, applique, caminetto col fuoco e lo scoppiettio, TV coi canali preferiti del cinema,
 tablet con luci, musica e porta), il bar coi 49 drink gratis e il barman che li prepara con le mosse fatte in Blender
 (scaletta per le mensole alte), drink al posto e «Bevi» da seduti, suoni veri del bar, smoking automatico dentro la
-sala, impostazioni salvate sul server e pannellino provvisorio dei valori base (solo l'amministratore). La porta
+sala, impostazioni salvate sul server e pannello dei valori base (solo l'amministratore). La porta
 segreta è nell'angolo dietro la roulette e si svela all'amministratore e a chi ha almeno 150 BTN. **Da provare su
-staging** (anche in due: smoking, sorsi, barman uguale per tutti); poi il proprietario sceglie i valori base col
-pannellino. **Da fare:** tappa 4 (il gioco del poker al tavolo) e tappa 5 (chiusura: controlli e rilascio).
+staging** (anche in due: smoking, sorsi, barman uguale per tutti). **Deciso l'8 dicembre (non ancora in un commit):**
+il pannello «🛠 Valori base» resta e l'amministratore cambia i valori base quando vuole (niente valori fissati nel
+codice); gli altri nel tablet hanno solo musica accesa o spenta, stazione e canale dai preferiti e i propri volumi;
+luci, caminetto, tende, luci della città e «Impostazioni base» solo l'amministratore (anche il server lo controlla);
+chi entra per la prima volta parte dai volumi base. **Da provare su staging con un altro telefono.** **Tappa 4 fatta (8 dicembre, non ancora in un commit):** il gioco al tavolo, un torneo di Texas Hold'em
+senza limite tra persone (iscrizione 1-20 BTN scelta dal primo, 200 fiches, tutto al vincitore, «Pronto», bui che
+raddoppiano ogni 10 minuti, un rientro nei primi 20 minuti, 45 secondi per decidere, assenti che lasciano da soli, carte
+coperte solo a chi le ha). Provato in node e nell'anteprima con Bruno (mani fino allo showdown, rilancio, all-in,
+rientro, vittoria col premio); **da provare su staging in due**. Le scelte di Claude da confermare sono in
+`docs/poker.md`. **Da fare:** tappa 5 (chiusura: controlli e rilascio).
 
 **Premi dei giochi e palline del flipper (7 dicembre 2026, dall'analisi di Fable «analisi giochi vincite»; tutto
 fatto, uscito con la 1.0.96 su `main` e `staging`, da provare nell'app vera; regole complete in `docs/gettoni.md`, «Pagare e vincere gioco

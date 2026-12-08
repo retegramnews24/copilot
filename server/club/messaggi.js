@@ -5,10 +5,12 @@
 import { changeStool } from './club-stools.js';
 import { rouletteMessage } from './club-roulette.js';
 import { blackjackMessage } from './club-blackjack.js';
+import { pokerMessage } from './club-poker.js';
 import { recordPinball, resetRecordsOnce, startPinball } from './club-pinball.js';
 import { enterGame, giftSeen, readWallet, serverRecord, useWallet, walletMessage } from './club-wallet.js';
 import { commandMessage } from './riga-comando.js';
 import {
+  PER_TUTTI,
   STAZIONE_ID,
   basePoker,
   cambiaPersonali,
@@ -20,6 +22,10 @@ import { barMessage } from './club-bar.js';
 import { SVELA_BTN } from '../../public/bar-menu.js';
 
 export const NOT_MINE = Symbol('non è del club');
+
+// l'amministratore del club (segreto SECURITY_ADMIN_ID)
+const adminSala = (room, a) =>
+  !!room.env.SECURITY_ADMIN_ID && String(room.env.SECURITY_ADMIN_ID).trim() === String(a.user?.id);
 
 export async function clubMessage(room, ws, a, b) {
   // Radio del bancone e volume dei tavoli valgono per tutto il club: al massimo un cambio ogni 4 secondi a testa,
@@ -65,10 +71,14 @@ export async function clubMessage(room, ws, a, b) {
   }
   // Sala poker (la stanza segreta, docs/poker.md): luci in due gruppi (colore 0-7 e intensità 0-100), caminetto e
   // musica accesi o spenti. Uno stato solo, uguale per tutti; lo cambia solo chi è dentro la sala (ultima posa), al
-  // massimo 8 cambi al secondo a testa (i cursori mandano mentre si trascinano).
+  // massimo 8 cambi al secondo a testa (i cursori mandano mentre si trascinano). Gli altri cambiano solo musica,
+  // stazione e canale del televisore (PER_TUTTI); il resto solo l'amministratore (scelta del proprietario).
   if (b.type === 'sala-poker' && a.inClub && !a.closed) {
     const now = Date.now();
     if (!inSalaPoker(a.clubPose) || now - (a.pokerRoomAt || 0) < 120) return;
+    const admin = adminSala(room, a);
+    if (!admin)
+      b = Object.fromEntries(Object.entries(b).filter(([k]) => k === 'type' || PER_TUTTI.includes(k)));
     const s = salaPokerState(await room.ctx.storage.get('salaPoker'));
     const luce = v =>
       v && Number.isInteger(v.c) && v.c >= 0 && v.c < 8 && Number.isInteger(v.i) && v.i >= 0 && v.i <= 100
@@ -86,9 +96,7 @@ export async function clubMessage(room, ws, a, b) {
     // volume dello scoppiettio del caminetto: uguale per tutti, come la radio (scelta del proprietario)
     if (Number.isInteger(b.volumeFuoco) && b.volumeFuoco >= 0 && b.volumeFuoco <= 100)
       ((s.volumeFuoco = b.volumeFuoco), (cambiato = true));
-    // valori base: li salva solo l'amministratore (pannellino provvisorio); «Impostazioni base» dal tablet li rimette
-    const admin =
-      !!room.env.SECURITY_ADMIN_ID && String(room.env.SECURITY_ADMIN_ID).trim() === String(a.user?.id);
+    // valori base: li salva solo l'amministratore (pannello dei valori base); «Impostazioni base» dal tablet li rimette
     if (b.base && typeof b.base === 'object' && admin) {
       await room.ctx.storage.put('salaPokerBase', basePoker(b.base));
       cambiato = true;
@@ -112,13 +120,15 @@ export async function clubMessage(room, ws, a, b) {
     if (!id) return;
     const chiave = 'salaPokerPref:' + id;
     const vecchie = await room.ctx.storage.get(chiave);
+    // si parte dai valori base; le luci della città le sceglie solo l'amministratore
+    const come = { base: await room.ctx.storage.get('salaPokerBase'), admin: adminSala(room, a) };
     if (b.get === true)
-      return ws.send(JSON.stringify({ type: 'sala-poker-pref', ...cambiaPersonali(vecchie, {}) }));
+      return ws.send(JSON.stringify({ type: 'sala-poker-pref', ...cambiaPersonali(vecchie, {}, come) }));
     const now = Date.now();
     if (now - (a.pokerPrefAt || 0) < 250) return;
     a.pokerPrefAt = now;
     ws.serializeAttachment(a);
-    await room.ctx.storage.put(chiave, cambiaPersonali(vecchie, b));
+    await room.ctx.storage.put(chiave, cambiaPersonali(vecchie, b, come));
     return;
   }
   // bar della sala poker: ordini al barman (club-bar.js)
@@ -202,6 +212,35 @@ export async function clubMessage(room, ws, a, b) {
           for (const s of sockets()) {
             const x = att(s);
             if (x?.inClub && !x.closed) out(s, m);
+          }
+        }
+      })
+    );
+  }
+  // poker della sala segreta (club-poker.js, docs/poker.md): a ognuno lo stato del tavolo e solo le sue carte coperte
+  if (b.type === 'poker' && a.inClub && !a.closed) {
+    const att = s => {
+      try {
+        return s.deserializeAttachment();
+      } catch {
+        return null;
+      }
+    };
+    const out = (s, m) => {
+      try {
+        s.send(JSON.stringify(m));
+      } catch {}
+    };
+    return room.ctx.blockConcurrencyWhile(() =>
+      pokerMessage(room.ctx, a, b, {
+        send: m => out(ws, m),
+        sendTo: (id, m) => {
+          for (const s of room.ctx.getWebSockets()) if (String(att(s)?.user?.id) === id) out(s, m);
+        },
+        ognuno: per => {
+          for (const s of room.ctx.getWebSockets()) {
+            const x = att(s);
+            if (x?.inClub && !x.closed) out(s, per(x.user?.id != null ? String(x.user.id) : ''));
           }
         }
       })

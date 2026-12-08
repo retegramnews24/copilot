@@ -57,9 +57,9 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=4c5f4899e7';
 import { buildVolumes } from './mixer.js?v=2ff3adcdd9';
-import { buildMachines } from './macchinette.js?v=940dc138c6';
+import { buildMachines } from './macchinette.js?v=29808e056b';
 import { buildWallet } from './portafoglio.js?v=acec440bde';
-import { buildSecretDoor } from './porta-segreta.js?v=5b9f1e0def';
+import { buildSecretDoor } from './porta-segreta.js?v=9402c0f104';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=f5f0778cb5';
 import { buildArcade } from './sala-giochi.js?v=8d65b94ac5';
@@ -67,7 +67,7 @@ import { buildPeers } from './persone.js?v=00989a04b3';
 import { buildPose } from './posa.js?v=c2c6b929ba';
 import { buildCat } from './gatta-lobby.js?v=401f77d0f6';
 import { buildSeats } from './sedute.js?v=cd3fc76468';
-import { buildMovement } from './movimento.js?v=4a5f18aa12';
+import { buildMovement } from './movimento.js?v=7876c80296';
 import { buildControls } from './comandi.js?v=425d9bae12';
 
 

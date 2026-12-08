@@ -137,8 +137,11 @@ function backTexture() {
   return backTex;
 }
 const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
-// una carta: fronte in su, la cima verso -z del gruppo (cioè verso +y del tavolo di Blender)
-function makeCard(card) {
+// le fiches del modello (1 · 5 · 10 · 25), anche per il poker della sala segreta (poker.js): arrivano col tavolo
+let fichePronte = null;
+export const ficheBlackjack = new Promise(r => (fichePronte = r));
+// una carta: fronte in su, la cima verso -z del gruppo (cioè verso +y del tavolo di Blender); la usa anche il poker
+export function makeCard(card) {
   const g = new THREE.Group();
   const flip = new THREE.Group();
   const front = new THREE.Mesh(
@@ -193,6 +196,7 @@ export function createBlackjack(
     o?.traverse(x => x.isMesh && !g && (g = x));
     return g;
   });
+  fichePronte(chipGeo);
   // sgabelli girevoli: si girano verso il tavolo da occupati, un po' storti da liberi
   const stools = Array.from({ length: SEATS }, (_, i) => {
     const o = part('sgabello_' + i);

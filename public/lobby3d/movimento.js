@@ -79,6 +79,7 @@ export function buildMovement(kit) {
   const giu = new THREE.Vector3(0, -1, 0),
     daQui = new THREE.Vector3(),
     raggio = new THREE.Raycaster();
+  let ultimaSeduta = null; // il posto dove mi sono seduto (per lo sguardo iniziale, pitch)
   function misuraSeduta(x, z, base) {
     const mesh = [];
     me.root.parent?.traverseVisible(o => {
@@ -520,6 +521,11 @@ export function buildMovement(kit) {
         kit.drink.group.scale.setScalar(HELD_SCALE);
         toHand(me, kit.drink.group, 1);
       }
+    }
+    // un posto può dire dove guardare sedendosi (pitch: al tavolo da poker lo sguardo va sul panno, sala-poker.js)
+    if (kit.sedute.seating !== ultimaSeduta) {
+      ultimaSeduta = kit.sedute.seating;
+      if (Number.isFinite(ultimaSeduta?.pitch)) cam.pitch = ultimaSeduta.pitch;
     }
     if (kit.sedute.seating) {
       kit.standButton.hidden = !touch;

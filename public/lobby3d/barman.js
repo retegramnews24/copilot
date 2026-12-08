@@ -119,7 +119,24 @@ const POSTO = { x: 2.96, z: BANCO.z }; // dove si fa la bevanda (sul piano di la
 const POSTO_DX = { x: 2.96, z: BANCO.z - 0.2 }; // il bicchiere accanto, quando si shakera o si mescola
 const BANCO_BASE = { x: BANCO.x, z: BANCO.z, giro: 90 };
 // eventi delle mosse che fanno un suono (nome dell'evento nel file → suono del bar)
-const SUONI = { versa: 'versa', tappo: 'tappo', ghiaccio: 'ghiaccio', macina: 'caffe' };
+// (il versare no: suona solo mentre versa davvero, da «versa» a «basta», vedi prepara)
+const SUONI = { tappo: 'tappo', ghiaccio: 'ghiaccio', macina: 'caffe' };
+// i tratti in cui versa (fotogrammi): da ogni «versa» al «basta» dopo; senza «basta» (il jigger rovesciato) 6 fotogrammi
+function tratti(eventi) {
+  const t = [];
+  let da = null;
+  for (const e of eventi) {
+    if (e[1] === 'versa') {
+      if (da !== null) t.push([da, da + 6]);
+      da = e[0];
+    } else if (e[1] === 'basta' && da !== null) {
+      t.push([da, e[0]]);
+      da = null;
+    }
+  }
+  if (da !== null) t.push([da, da + 6]);
+  return t;
+}
 
 // ---------- il barman ----------
 export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
@@ -568,6 +585,8 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
       // in giro: lo shaker e il ghiaccio che gira nel mixing glass
       if (p.m === 'shaker') suono('shaker', POSTO, f > 20 && f < 66);
       if (p.m === 'mescola') suono('mescola', POSTO, f > 20 && f < 62);
+      // il versare: un suono solo, lungo quanto la versata (prima durava 2,7 s e si accavallava: sembrava doppio)
+      suono('versa', POSTO, !p.indietro && tratti(M[p.m].eventi).some(([a, b]) => f >= a && f < b));
     }
     if (g) {
       for (const e of cur.parti.ghiacci) e.visible = ghiaccio || p.m === 'ghiaccio';

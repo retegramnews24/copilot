@@ -1,8 +1,8 @@
-// Pannellino PROVVISORIO dei valori base della sala poker (docs/poker.md, «Impostazioni salvate e valori base»;
-// richiesta del proprietario, 8 dicembre 2026): cursori numerati con tutti i valori (luci, caminetto, musica, tende,
-// volumi, luci della città, aspetto del fuoco) e il loro numero accanto. Muovendoli si vede subito l'effetto (come dal
-// tablet); «Salva come base» li manda al server (server/club/sala-poker.js, salaPokerBase) e da lì il tasto
-// «Impostazioni base» del tablet li rimette. Lo vede solo l'amministratore; quando i valori sono scelti si toglie.
+// Pannello dei valori base della sala poker (docs/poker.md, «Impostazioni salvate e valori base»; richiesta del
+// proprietario, 8 dicembre 2026): cursori numerati con tutti i valori (luci, caminetto, musica, tende, volumi, luci
+// della città, aspetto del fuoco) e il loro numero accanto. Muovendoli si vede subito l'effetto (come dal tablet);
+// «Salva come base» li manda al server (server/club/sala-poker.js, salaPokerBase) e da lì il tasto «Impostazioni
+// base» del tablet li rimette. Lo vede solo l'amministratore, che lo usa quando vuole (resta, non è provvisorio).
 import { FUOCO } from './fuoco.js?v=ec5c1b1d36';
 
 // [chiave, nome, minimo, massimo, passo]
@@ -31,11 +31,11 @@ export function creaPannelloBase({ stato, cambia, personali, fuoco, colori, salv
     d.style.cssText =
       'background:#111014;color:#eee3cc;border:1px solid #c0392b;border-radius:14px;padding:14px 16px;width:min(94vw,460px);max-height:88vh;overflow:auto;font:14px system-ui,sans-serif';
     const h = document.createElement('h3');
-    h.textContent = '🛠 Valori base (provvisorio)';
+    h.textContent = '🛠 Valori base della sala';
     h.style.cssText = 'margin:0 0 4px;color:#ff8a7a;font-weight:600';
     const nota = document.createElement('div');
     nota.textContent =
-      'Muovi i cursori: l’effetto si vede subito. «Salva come base» li mette come valori di partenza (tasto «Impostazioni base» del tablet).';
+      'Muovi i cursori: l’effetto si vede subito. «Salva come base» li mette come valori di partenza (tasto «Impostazioni base» del tablet); i volumi valgono per chi non ha ancora scelto i suoi, le luci della città per tutti.';
     nota.style.cssText = 'margin-bottom:10px;color:#bba;font-size:13px';
     d.append(h, nota);
     const s = stato(),
@@ -65,9 +65,9 @@ export function creaPannelloBase({ stato, cambia, personali, fuoco, colori, salv
       ['volumeFuoco', 'Volume del caminetto (per tutti)', 0, 100, 1],
       ['musica', 'Musica accesa (0 no, 1 sì)', 0, 1, 1],
       ['tende', 'Tende aperte (0 chiuse, 1 aperte)', 0, 1, 1],
-      ['musicaVol', 'Volume della musica (di ognuno)', 0, 100, 1],
-      ['tvVol', 'Volume del televisore (di ognuno)', 0, 100, 1],
-      ['citta', 'Luci della città (di ognuno)', 0, 300, 1],
+      ['musicaVol', 'Volume della musica (di partenza)', 0, 100, 1],
+      ['tvVol', 'Volume del televisore (di partenza)', 0, 100, 1],
+      ['citta', 'Luci della città (per tutti)', 0, 300, 1],
       ...FUOCO_CURSORI.map(([k, n, a, b, pa]) => ['fx_' + k, n, a, b, pa])
     ];
     const applica = chiave => {

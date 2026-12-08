@@ -22,16 +22,18 @@ export function creaSuoniBar() {
     // un suono in giro che nessuno chiede più (mossa finita, Lobby 3D chiusa) tace da solo
     setInterval(() => {
       const ora = performance.now();
-      for (const [n, x] of [...giri]) if (ora - x.t > 400) ferma(n);
+      // 1,5 s: su un telefono lento (o a finestra nascosta) i passi arrivano radi e prima il suono ripartiva da capo
+      for (const [n, x] of [...giri]) if (ora - x.t > 1500) ferma(n);
     }, 200);
     return ctx;
   }
+  // si ferma sfumando in pochi centesimi di secondo (fermarlo di colpo fa un piccolo clic)
   function ferma(nome) {
     const x = giri.get(nome);
     if (!x) return;
-    x.s.stop();
-    x.s.disconnect();
     giri.delete(nome);
+    x.g.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    x.s.stop(ctx.currentTime + 0.15);
   }
   function parte(nome, vol, loop) {
     const c = avvia();

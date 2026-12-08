@@ -11,10 +11,11 @@ import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { creaTv } from './tv-sala.js?v=45f990a0a9';
 import { createFuoco } from './fuoco.js?v=ec5c1b1d36';
-import { creaBarman, barModello } from './barman.js?v=84c8756754';
+import { creaBarman, barModello } from './barman.js?v=f993420284';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=6a05f06ec7';
-import { creaPannelloBase } from './sala-poker-base.js?v=f84baf1406';
-import { creaSuoniBar } from './suoni-bar.js?v=308039b173';
+import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
+import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
+import { creaPoker } from './poker.js?v=4b0e507058';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
 // dal modello (coordinate della stanza, Blender): tavolo, caminetto, mobiletto col tablet
@@ -119,7 +120,8 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       seat: true,
       px: p.x,
       pz: p.z,
-      yaw
+      yaw,
+      pitch: 0.6 // al tavolo da poker lo sguardo va sul panno (le proprie carte e quelle comuni)
     });
   }
   for (let k = 0; k < 6; k++) {
@@ -170,6 +172,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     barman = null,
     fuocoFx = null,
     tavolo = null,
+    poker = null,
     pronto = false;
   const tempo = { value: 0 };
   const forzaCitta = { value: Number(localStorage.getItem('sala-poker-citta') ?? 100) / 100 || 1 };
@@ -220,6 +223,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     });
     root.add(gltf.scene);
     tavolo = gltf.scene;
+    poker = creaPoker({ tavolo, app }); // il torneo di poker (poker.js)
     if (cubo) riflessi(tavolo); // la foto dei riflessi si rifà col tavolo (se la sala è già arrivata)
   });
 
@@ -392,7 +396,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
         .catch(() => {});
       // se la Lobby 3D smette di disegnare (chiusa, Lobby classica) nessuno chiama più update: il fuoco tace da solo
       setInterval(() => {
-        if (c.src && performance.now() - c.ultimo > 700) suonaFuoco(false);
+        if (c.src && performance.now() - c.ultimo > 1500) suonaFuoco(false); // 1,5 s: coi passi radi ripartiva da capo
       }, 500);
     }
     const c = crepitio;
@@ -456,9 +460,10 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     prefOk = true;
     personali.metti(e.detail || {}, false);
   });
-  // valori base (scelti dall'amministratore col pannellino provvisorio, sala-poker-base.js; salvati sul server)
+  // valori base (scelti dall'amministratore col pannello dei valori base, sala-poker-base.js; salvati sul server)
   let baseSala = null,
-    fxVisto = '';
+    fxVisto = '',
+    cittaVista = null;
   function impostazioniBase() {
     const b = baseSala;
     if (b) {
@@ -483,6 +488,9 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   let pannello = null;
   function apri() {
     if (document.pointerLockElement) document.exitPointerLock?.();
+    // si rifà se cambia chi è amministratore (i dati dell'utente possono arrivare dopo)
+    if (pannello && pannello.admin !== (app.me?.()?.security === true))
+      pannello = (pannello.d.remove(), null);
     if (!pannello) pannello = creaPannello();
     pannello.aggiorna();
     pannello.d.showModal();
@@ -496,11 +504,16 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     titolo.textContent = 'Sala poker';
     titolo.style.cssText = 'margin:0 0 10px;color:#d9b45a;font-weight:600';
     d.append(titolo);
+    // luci, caminetto, tende, luci della città, valori base: solo l'amministratore (scelta del proprietario); gli altri
+    // accendono o spengono la musica, scelgono stazione e canale dai preferiti e regolano i propri volumi
+    const admin = app.me?.()?.security === true;
     const righe = {};
-    for (const [chiave, nome] of [
-      ['lampadario', 'Lampadario'],
-      ['applique', 'Applique e bar']
-    ]) {
+    for (const [chiave, nome] of admin
+      ? [
+          ['lampadario', 'Lampadario'],
+          ['applique', 'Applique e bar']
+        ]
+      : []) {
       const box = document.createElement('div');
       box.style.margin = '6px 0 12px';
       const lab = document.createElement('div');
@@ -541,8 +554,8 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       fila.append(b);
       return b;
     };
-    const fuocoB = tasto('', () => cambia({ fuoco: !stato.fuoco }));
-    const tendeB = tasto('', () => cambia({ tende: !stato.tende }));
+    const fuocoB = admin && tasto('', () => cambia({ fuoco: !stato.fuoco }));
+    const tendeB = admin && tasto('', () => cambia({ tende: !stato.tende }));
     const musicaB = tasto('', () => cambia({ musica: !stato.musica }));
     // la stazione si sceglie dalla stessa lista della radio del bancone (radio.js), aperta sui preferiti della radio
     // (scelta del proprietario), ma resta quella della sala
@@ -562,13 +575,14 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       secRoom.setOpen(open);
       app.secretDoorSend?.(open);
     });
-    tasto('⟲ Impostazioni base', impostazioniBase);
-    // PROVVISORIO: il pannellino dei valori base, solo per l'amministratore
-    if (app.me?.()?.security === true)
+    if (admin) {
+      tasto('⟲ Impostazioni base', impostazioniBase);
+      // il pannello dei valori base (sala-poker-base.js): l'amministratore li cambia quando vuole
       tasto('🛠 Valori base', () => {
         d.close();
         pannelloBase.apri();
       });
+    }
     d.append(fila);
     // televisore: un canale tra i preferiti del cinema (uguale per tutti nella sala), o spento (mostra il quadro)
     const tl = document.createElement('div');
@@ -593,7 +607,8 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     tvr.oninput = () => personali.metti({ tv: Number(tvr.value) });
     d.append(tl, ts, tvl, tvr);
     const vl = document.createElement('div');
-    // intensità delle luci della città dietro le vetrate, solo per sé (richiesta del proprietario)
+    // intensità delle luci della città dietro le vetrate: la sceglie solo l'amministratore (gli altri vedono quella
+    // dei valori base)
     const cl = document.createElement('div');
     cl.textContent = 'Luci della città (solo per te)';
     const cr = document.createElement('input');
@@ -604,7 +619,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     cr.setAttribute('aria-label', 'Luci della città');
     cr.style.cssText = 'width:100%;accent-color:#7fa8ff;margin-bottom:8px';
     cr.oninput = () => personali.metti({ citta: Number(cr.value) });
-    d.append(cl, cr);
+    if (admin) d.append(cl, cr);
     // volume dello scoppiettio del caminetto: uguale per tutti, come la radio
     const fl = document.createElement('div');
     fl.textContent = 'Volume del caminetto (per tutti)';
@@ -615,7 +630,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     fr.setAttribute('aria-label', 'Volume del caminetto');
     fr.style.cssText = 'width:100%;accent-color:#d9b45a;margin-bottom:8px';
     fr.oninput = () => cambia({ volumeFuoco: Number(fr.value) });
-    d.append(fl, fr);
+    if (admin) d.append(fl, fr);
     vl.textContent = 'Volume della musica (solo per te)';
     const vr = document.createElement('input');
     vr.type = 'range';
@@ -635,13 +650,14 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     document.body.append(d);
     return {
       d,
+      admin,
       aggiorna() {
-        for (const k of ['lampadario', 'applique']) {
+        for (const k of Object.keys(righe)) {
           righe[k].r.value = String(stato[k].i);
           righe[k].tasti.forEach((b, c) => (b.style.borderColor = c === stato[k].c ? '#fff' : '#333'));
         }
-        fuocoB.textContent = stato.fuoco ? '🔥 Spegni il caminetto' : '🔥 Accendi il caminetto';
-        tendeB.textContent = stato.tende ? '🪟 Chiudi le tende' : '🪟 Apri le tende';
+        if (fuocoB) fuocoB.textContent = stato.fuoco ? '🔥 Spegni il caminetto' : '🔥 Accendi il caminetto';
+        if (tendeB) tendeB.textContent = stato.tende ? '🪟 Chiudi le tende' : '🪟 Apri le tende';
         fr.value = String(stato.volumeFuoco);
         musicaB.textContent = stato.musica ? '🎷 Spegni la musica' : '🎷 Accendi la musica';
         stazioneB.textContent = '📻 ' + (nomeStazione || 'Scegli la stazione');
@@ -686,6 +702,12 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       fxVisto = fx;
       if (baseSala?.fx && Object.keys(baseSala.fx).length) fuocoFx.set(baseSala.fx);
     }
+    // le luci della città le sceglie l'amministratore: gli altri seguono quelle base
+    const citta = baseSala?.personali?.citta;
+    if (Number.isFinite(citta) && citta !== cittaVista && app.me?.()?.security !== true) {
+      cittaVista = citta;
+      personali.metti({ citta }, false);
+    }
     // i valori personali salvati sul server: si chiedono finché non arrivano (il collegamento può aprirsi dopo)
     if (!prefOk && performance.now() > prefChiesto) {
       prefChiesto = performance.now() + 4000;
@@ -696,6 +718,11 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     const seduto = qui && posti.some(p => Math.abs(pos.x - p.px) < 0.02 && Math.abs(pos.z - p.pz) < 0.02);
     if (seduto && !eraSeduto && document.pointerLockElement) document.exitPointerLock?.();
     eraSeduto = seduto;
+    // il poker: a quale poltroncina del tavolo sono seduto (i primi 6 posti), o -1
+    const poltroncina = qui
+      ? posti.findIndex((p, k) => k < 6 && Math.abs(pos.x - p.px) < 0.02 && Math.abs(pos.z - p.pz) < 0.02)
+      : -1;
+    poker?.update(dt, poltroncina, qui);
     // luce generale della Lobby: dentro la sala segue le luci della sala (buio), fuori torna com'era
     if (!emisfero) {
       emisfero = scene.children.find(o => o.isHemisphereLight) || null;

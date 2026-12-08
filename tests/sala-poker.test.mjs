@@ -20,7 +20,7 @@ const room = {
       put: async (k, v) => void store.set(k, structuredClone(v))
     }
   },
-  env: {},
+  env: { SECURITY_ADMIN_ID: '1' },
   lobbyHub: {
     lobbyBroadcast: async () => void broadcasts++,
     lobbyPayload: async () => ({ salaPoker: salaPokerState(store.get('salaPoker')) })
@@ -29,6 +29,7 @@ const room = {
 const ws = { send: () => {}, serializeAttachment: () => {} };
 const dentro = { inClub: true, clubPose: { x: -15, z: 9 }, user: { id: 1 } };
 const fuori = { inClub: true, clubPose: { x: -15, z: 4 }, user: { id: 2 } };
+const altro = { inClub: true, clubPose: { x: -15, z: 9 }, user: { id: 3 }, pokerRoomAt: 0 }; // dentro, non admin
 const aspetta = ms => new Promise(r => setTimeout(r, ms));
 
 // valori di partenza
@@ -126,6 +127,30 @@ assert.equal(store.get('salaPoker').tv, null);
 // l'elenco della Lobby porta lo stato a tutti
 assert.equal((await room.lobbyHub.lobbyPayload()).salaPoker.lampadario.c, 2);
 
+// chi non è amministratore cambia solo musica, stazione e canale del televisore (scelta del proprietario)
+await clubMessage(
+  room,
+  ws,
+  { ...altro },
+  {
+    type: 'sala-poker',
+    lampadario: { c: 5, i: 10 },
+    fuoco: true,
+    tende: true,
+    volumeFuoco: 90,
+    musica: true,
+    tv: { nome: 'Altro', url: 'https://esempio.it/altro.m3u8' }
+  }
+);
+assert.deepEqual(store.get('salaPoker').lampadario, { c: 2, i: 35 }, 'le luci no');
+assert.equal(store.get('salaPoker').fuoco, false, 'il caminetto no');
+assert.equal(store.get('salaPoker').tende, false, 'le tende no');
+assert.equal(store.get('salaPoker').volumeFuoco, 25, 'il volume del caminetto no');
+assert.equal(store.get('salaPoker').musica, true, 'la musica sì');
+assert.equal(store.get('salaPoker').tv.nome, 'Altro', 'il canale sì');
+await clubMessage(room, ws, { ...altro }, { type: 'sala-poker', fuoco: true });
+assert.equal(store.get('salaPoker').fuoco, false, 'solo cose vietate: niente');
+
 // valori base: li salva solo l'amministratore; «reset» (Impostazioni base del tablet) li rimette per tutti
 const base = {
   lampadario: { c: 1, i: 55 },
@@ -137,9 +162,8 @@ const base = {
   personali: { musica: 22, tv: 18, citta: 140 },
   fx: { altezza: 1.3, scintille: 60, luce: 99, base: '#ffeeaa', punta: 'rosso' }
 };
-await clubMessage(room, ws, { ...dentro, pokerRoomAt: 0 }, { type: 'sala-poker', base });
+await clubMessage(room, ws, { ...altro }, { type: 'sala-poker', base });
 assert.equal(store.get('salaPokerBase'), undefined, 'chi non è amministratore non salva i valori base');
-room.env.SECURITY_ADMIN_ID = '1';
 await clubMessage(room, ws, { ...dentro, pokerRoomAt: 0 }, { type: 'sala-poker', base });
 assert.deepEqual(store.get('salaPokerBase').personali, { musica: 22, tv: 18, citta: 140 });
 assert.deepEqual(
@@ -147,33 +171,54 @@ assert.deepEqual(
   { altezza: 1.3, scintille: 60, base: '#ffeeaa' },
   'fuori misura: via'
 );
-await clubMessage(
-  room,
-  ws,
-  { ...fuori, pokerRoomAt: 0, clubPose: dentro.clubPose },
-  { type: 'sala-poker', reset: true }
-);
+await clubMessage(room, ws, { ...altro }, { type: 'sala-poker', reset: true });
+assert.deepEqual(store.get('salaPoker').lampadario, { c: 2, i: 35 }, 'il reset lo fa solo l’amministratore');
+await clubMessage(room, ws, { ...dentro, pokerRoomAt: 0 }, { type: 'sala-poker', reset: true });
 assert.deepEqual(store.get('salaPoker').lampadario, { c: 1, i: 55 });
 assert.equal(store.get('salaPoker').tende, false);
 assert.equal(store.get('salaPoker').volumeFuoco, 40);
 assert.equal(store.get('salaPoker').stazione, '9625d631-0601-11e8-ae97-52543be04c81', 'la stazione resta');
 assert.deepEqual(basePoker(undefined).personali, { musica: 35, tv: 40, citta: 100 });
 
-// valori personali sul server: ognuno i suoi, solo numeri giusti; {get: true} li rimanda
+// valori personali sul server: ognuno i suoi volumi, solo numeri giusti, si parte da quelli base; le luci della
+// città sono quelle base per tutti tranne l'amministratore; {get: true} li rimanda
 const mandati = [];
 const ws2 = { send: m => mandati.push(JSON.parse(m)), serializeAttachment: () => {} };
+await clubMessage(room, ws2, { ...altro }, { type: 'sala-poker-pref', get: true });
+assert.deepEqual(
+  mandati.at(-1),
+  { type: 'sala-poker-pref', musica: 22, tv: 18, citta: 140 },
+  'nuovo: quelli base'
+);
 await clubMessage(
   room,
   ws2,
   { ...fuori, pokerPrefAt: 0 },
   { type: 'sala-poker-pref', musica: 12, tv: 300, citta: 250 }
 );
-assert.deepEqual(store.get('salaPokerPref:2'), { musica: 12, tv: 40, citta: 250 });
+assert.deepEqual(store.get('salaPokerPref:2'), { musica: 12, tv: 18, citta: 140 });
 await clubMessage(room, ws2, fuori, { type: 'sala-poker-pref', get: true });
-assert.deepEqual(mandati.at(-1), { type: 'sala-poker-pref', musica: 12, tv: 40, citta: 250 });
-assert.deepEqual(cambiaPersonali({ musica: 12, tv: 40, citta: 250 }, { musica: -1, tv: 7 }), {
-  musica: 12,
-  tv: 7,
-  citta: 250
-});
-console.log('PASS Sala poker: stato comune di luci, caminetto e musica, solo da dentro la sala.');
+assert.deepEqual(mandati.at(-1), { type: 'sala-poker-pref', musica: 12, tv: 18, citta: 140 });
+await clubMessage(
+  room,
+  ws2,
+  { ...dentro, pokerPrefAt: 0 },
+  { type: 'sala-poker-pref', musica: 50, citta: 250 }
+);
+assert.deepEqual(
+  store.get('salaPokerPref:1'),
+  { musica: 50, tv: 18, citta: 250 },
+  'l’amministratore sceglie la città'
+);
+assert.deepEqual(
+  cambiaPersonali({ musica: 12, tv: 40, citta: 250 }, { musica: -1, tv: 7 }, { admin: true }),
+  {
+    musica: 12,
+    tv: 7,
+    citta: 250
+  }
+);
+assert.equal(cambiaPersonali({ citta: 250 }, { citta: 200 }).citta, 100, 'gli altri: la città base');
+console.log(
+  'PASS Sala poker: stato comune di luci, caminetto e musica, solo da dentro la sala; impostazioni solo all’amministratore.'
+);

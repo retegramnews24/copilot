@@ -1,7 +1,7 @@
 # Poker della sala segreta (Lobby 3D)
 
-Lavoro in corso: tappa 2 (tavolo in Blender) fatta, da guardare dal proprietario. Poi la stanza arredata (tappa 3), il
-gioco (tappa 4) e la chiusura (tappa 5).
+Lavoro in corso: fatti il tavolo in Blender (tappa 2), la stanza arredata (tappa 3) e il gioco, un torneo di Texas
+Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
 
 ## Scelte del proprietario (8 dicembre 2026)
 
@@ -102,7 +102,7 @@ gioco (tappa 4) e la chiusura (tappa 5).
   lo streaming si chiude.
 - Prove: `tests/sala-poker.test.mjs`; nell'anteprima `/_prova-sala-poker.html` (dentro la sala, in silenzio; `?fuori`
   davanti alla porta, `?musica` con la musica accesa).
-- **Da fare:** il poker (tappa 4).
+- **Il poker** (tappa 4): vedi «Il gioco: torneo di Texas Hold'em» e «Il gioco nel codice» più sotto.
 
 ## Luci, tende, buio e fuoco (8 dicembre 2026)
 
@@ -231,12 +231,12 @@ tavolo (il tasto «🍸 Chiedi al barman» c'è ovunque nella sala).
 
 ## Suoni del bar (8 dicembre 2026)
 
-Scelta del proprietario: registrazioni vere libere. Nove registrazioni CC0 da Freesound (licenza controllata sulla
+Scelta del proprietario: registrazioni vere libere. Otto registrazioni CC0 da Freesound (licenza controllata sulla
 pagina di ognuna, elenco in `blender/suoni_bar.py`), tagliate e ridotte da quello script in `public/lobby3d/sounds/bar/`
-(10 suoni, 330 KB): ghiaccio, versare, shaker (in giro mentre shakera), ghiaccio che gira (mescolando), tappo dello
-champagne, bicchiere appoggiato, cin (quando prende il bicchiere pronto), macchina del caffè, sorso, brusio della sala
-(in giro, piano, sempre dentro la sala). Più forti vicino a dove succedono, solo dentro la sala e coi suoni accesi
-(`suoni-bar.js`, `suonoBar` in `sala-poker.js`).
+(9 suoni, 200 KB): ghiaccio, versare, shaker (in giro mentre shakera), ghiaccio che gira (mescolando), tappo dello
+champagne, bicchiere appoggiato, cin (quando prende il bicchiere pronto), macchina del caffè, sorso. Più forti vicino
+a dove succedono, solo dentro la sala e coi suoni accesi (`suoni-bar.js`, `suonoBar` in `sala-poker.js`). Il brusio
+della gente in sottofondo c'era e il proprietario l'ha fatto togliere (8 dicembre 2026).
 
 ## Smoking nella sala (8 dicembre 2026)
 
@@ -253,15 +253,22 @@ colori che coprono quelli scelti finché resta messo.
   tende, stazione, televisore, volume del caminetto: c'era già, chiave `salaPoker`) e ora anche i valori personali di
   ognuno: volume della musica, volume del televisore, luci della città (messaggio `sala-poker-pref`, chiave
   `salaPokerPref:<id>`; il telefono li chiede entrando e li manda quando cambiano).
-- **Pannellino provvisorio dei valori base** (solo l'amministratore: tasto «🛠 Valori base» nel tablet,
-  `public/lobby3d/sala-poker-base.js`): cursori numerati con tutti i valori (colori e intensità delle luci, caminetto,
-  musica, tende, volumi, luci della città e l'aspetto del fuoco: modo, altezza, larghezza, velocità, turbolenza,
-  luminosità, braci, luce, tremolio, scintille), ognuno col suo numero; l'effetto si vede subito. «💾 Salva come base»
-  li salva sul server (`salaPokerBase`). L'aspetto del fuoco salvato vale per tutti. Quando i valori sono scelti il
-  pannellino si toglie.
-- **Tasto «⟲ Impostazioni base» nel tablet** (per tutti): rimette luci, caminetto, musica, tende e volume del caminetto
-  ai valori base per tutti nella sala, e a chi lo preme anche i suoi volumi e le luci della città. Stazione e
+- **Chi cambia cosa** (scelta del proprietario, 8 dicembre 2026): **tutti** accendono o spengono la musica, scelgono
+  la stazione (preferiti della radio) e il canale del televisore (preferiti del cinema) e regolano i propri volumi di
+  musica e TV. **Solo l'amministratore** vede e cambia luci (colori e intensità), caminetto, tende, volume del
+  caminetto, luci della città, «⟲ Impostazioni base» e «🛠 Valori base». Lo controlla anche il server (`PER_TUTTI` in
+  `server/club/sala-poker.js`, `messaggi.js`): quello che non è permesso si ignora.
+- **Pannello dei valori base** (resta, non è provvisorio: l'amministratore li cambia quando vuole; tasto «🛠 Valori
+  base» nel tablet, `public/lobby3d/sala-poker-base.js`): cursori numerati con tutti i valori (colori e intensità
+  delle luci, caminetto, musica, tende, volumi, luci della città e l'aspetto del fuoco: modo, altezza, larghezza,
+  velocità, turbolenza, luminosità, braci, luce, tremolio, scintille), ognuno col suo numero; l'effetto si vede subito.
+  «💾 Salva come base» li salva sul server (`salaPokerBase`). L'aspetto del fuoco e le **luci della città** salvati
+  valgono per tutti; i **volumi** base sono quelli di partenza di chi non ha ancora scelto i suoi (chi li ha già scelti
+  li tiene). Nel codice restano solo i valori di partenza se non c'è niente di salvato.
+- **Tasto «⟲ Impostazioni base» nel tablet** (solo l'amministratore): rimette luci, caminetto, musica, tende e volume
+  del caminetto ai valori base per tutti nella sala, e a lui anche i suoi volumi e le luci della città. Stazione e
   televisore restano.
+- Prova `tests/sala-poker.test.mjs`.
 
 ## Porta segreta: chi la vede (8 dicembre 2026)
 
@@ -270,6 +277,63 @@ chi ha almeno 150 BTN nel saldo** (`SVELA_BTN` in `public/bar-menu.js`; controll
 `messaggi.js`). Aperta, la vedono tutti e possono entrare; da dentro chiunque la chiude o la riapre. **Da provare sul telefono:** quanto pesa la sala (circa 96.000 triangoli in più
   con il tavolo), i riflessi, il volume della musica su iPhone (lì il volume di una radio non si può abbassare dalla
   pagina: suona al volume del telefono).
+
+## Il gioco: torneo di Texas Hold'em (scelte dell'8 dicembre 2026, tappa 4)
+
+- **Torneo senza limite** (No-Limit Texas Hold'em) tra **sole persone** (niente bot), da 2 a 6 ai 6 posti del tavolo.
+- **Iscrizione in BTN, la sceglie chi si siede per primo:** 1, 5, 10 o 20 BTN; chi arriva dopo paga la stessa cifra.
+  Tutti partono con **200 fiches di torneo** (valgono solo nel torneo). **Tutto il premio al vincitore** (la somma
+  delle iscrizioni, rientri compresi); il banco non prende niente.
+- **Partenza:** quando tutti gli iscritti (almeno 2) hanno premuto **«Pronto»**.
+- **Bui che salgono:** partono da 1 e 2 fiches e **raddoppiano ogni 10 minuti**.
+- **Rientro una volta:** chi finisce le fiches nei primi 20 minuti può ripagare l'iscrizione e rientrare una volta
+  sola, con 200 fiches. Dopo l'inizio nessun nuovo iscritto.
+- **45 secondi per decidere**: allo scadere «check» se non c'è niente da pagare, se no lascia.
+- **Chi si alza o chiude l'app resta in gioco assente:** le fiches restano al posto, paga i bui e lascia ogni mano da
+  solo finché torna a sedersi (riprende) o finisce le fiches; può ancora vincere.
+- **Cosa si vede:** tutti vedono carte comuni, fiches, puntate, piatto e il dorso delle carte coperte; le carte coperte
+  le vede solo chi le ha (il server non le manda agli altri). Allo showdown si girano da sole le carte di chi è
+  rimasto; chi vince perché gli altri hanno lasciato può farle vedere col tasto **«Mostra»**.
+
+Deciso da Claude (da confermare): 5 secondi tra una mano e l'altra; l'iscrizione si paga solo coi BTN del saldo (non
+coi gettoni); in due il bottone fa il piccolo buio e parla per primo prima del flop; a pari merito il piatto si divide e
+la fiche che avanza va al primo a sinistra del bottone; si rilancia almeno quanto l'ultimo rilancio (un all-in più corto
+non riapre il giro a chi ha già parlato); quando resta uno solo con le fiches e qualcuno può ancora rientrare, si
+aspetta 45 secondi; finito il torneo il vincitore resta sul tavolo 20 secondi, poi si riaprono le iscrizioni. Tasti dal
+computer: X lascia, K check o chiama, R punta o rilancia (la cifra si sceglie col cursore, «½ piatto», «Piatto»),
+A all-in.
+
+## Il gioco nel codice (8 dicembre 2026)
+
+- **Regole** in `public/poker-rules.js` (uguali per server e telefono): costanti, bui per livello, valore delle mani
+  (`valuta`: la migliore di 5 carte su 7, col nome in italiano: «Coppia di K», «Full di 9 e 2», «Scala reale»…), mazzo,
+  piatti laterali (`piatti`: anche la parte non chiamata che torna indietro), mosse possibili (`mosse`). Le carte sono
+  numerate come al blackjack.
+- **Torneo** in `public/poker-torneo.js`: iscrizioni, «Pronto», mani, giri di puntate, all-in con le carte comuni girate
+  una alla volta, showdown, rientro, assenti, fine torneo; senza soldi né collegamenti (lo usano il server e la pagina di
+  prova). `pubblico` è quello che vedono tutti (senza mazzo né carte coperte), `mieCarte` le due carte di una persona.
+- **Server** `server/club/club-poker.js` (chiamato da `messaggi.js`): stato nella chiave `poker` del club, numeri a caso
+  crittografici, quota presa dal saldo prima di iscriversi o rientrare (`takeBtn`), quote rese e premio nel saldo
+  (`rouletteCash`), chi non è collegato da 65 s alle iscrizioni perde il posto (e riavrà la quota) e nel torneo è
+  assente. Ci si iscrive solo da dentro la sala. A ognuno nel club arriva `{type: 'poker', …stato, mie}` con solo le sue
+  carte; `poker-no` dice perché no. Messaggio `{type: 'poker', action}`: `stato`, `siedi` (seat 0-5), `alzati`,
+  `iscriviti` (seat, btn), `pronto` (si), `lascia`, `check`, `chiama`, `punta` (a: la puntata totale del giro),
+  `allin`, `rientra`, `mostra`, `tempo` (un telefono nella sala qualsiasi, quando un tempo è finito).
+- **Lobby 3D** `public/lobby3d/poker.js` (creato da `sala-poker.js` col tavolo): seduti a una poltroncina compaiono la
+  riga e i tasti (iscrizione, Pronto, Lascia, Check/Chiama, Punta/Rilancia col cursore, All-in, Rientra, Mostra le
+  carte); sedendosi lo sguardo va sul panno (`pitch` del posto, letto da `movimento.js`). Carte del blackjack e fiches
+  della roulette (`makeCard` e `ficheBlackjack` da `blackjack.js`) ai vuoti del modello: coperte che volano dal centro,
+  le mie scoperte solo per me, le comuni girate verso chi guarda, pila di ognuno, puntate del giro, piatto, bottone del
+  mazziere che passa di posto. In piedi nella sala si vede la riga del torneo. `app.js` passa `poker` e `poker-no` con
+  l'evento `binottoland-poker`.
+- Prove: `tests/club-poker.test.mjs` (valore delle mani, piatti laterali, mosse, iscrizioni e quote rese, carte coperte
+  solo a chi le ha, una mano fino allo showdown, tempo scaduto, assente, all-in, rientro, fine col premio, 60 tornei a
+  caso da 2 a 6 persone senza fiches perse). Nell'anteprima `/_prova-sala-poker.html`: il torneo dentro la pagina con
+  Bruno (`bruno('iscriviti', {seat: 3})`, `bruno('pronto')`, `brunoAuto = true` lo fa chiamare da solo); provato il
+  8 dicembre: iscrizione, Pronto, mani giocate fino allo showdown, rilancio col tasto R, all-in, rientro e vittoria del
+  torneo col premio.
+- **Da provare su staging** in due su due telefoni; da guardare: i tasti sul telefono (sopra il joystick), le carte
+  degli altri viste da lontano.
 
 ## Modello
 

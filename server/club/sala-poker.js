@@ -37,10 +37,16 @@ export function salaPokerState(s) {
   };
 }
 
+// ---------- chi cambia cosa (scelta del proprietario, 8 dicembre 2026) ----------
+// Tutti: musica accesa o spenta, stazione e canale del televisore (dai preferiti), i propri volumi di musica e TV.
+// Il resto (luci, caminetto, tende, volume del caminetto, luci della città, valori base) solo l'amministratore.
+export const PER_TUTTI = ['musica', 'stazione', 'tv'];
+
 // ---------- valori base (scelta del proprietario, 8 dicembre 2026) ----------
 // Tutto resta salvato sul server: lo stato comune (salaPoker) e i valori personali di ognuno (salaPokerPref:<id>).
-// L'amministratore sceglie i valori base col pannellino provvisorio dei cursori numerati (public/lobby3d/
-// sala-poker-base.js) e li salva (salaPokerBase); il tasto «Impostazioni base» del tablet li rimette.
+// L'amministratore sceglie i valori base col pannello dei cursori numerati (public/lobby3d/sala-poker-base.js) e li
+// salva (salaPokerBase), ogni volta che vuole; il tasto «Impostazioni base» del suo tablet li rimette. Chi non ha
+// ancora scelto i suoi volumi parte da quelli base; le luci della città sono quelle base per tutti.
 // fx: l'aspetto del fuoco del caminetto (i numeri di FUOCO in public/lobby3d/fuoco.js), uguale per tutti.
 const numero = (v, min, max, base) => (Number.isFinite(v) && v >= min && v <= max ? v : base);
 const intero = (v, min, max, base) => (Number.isInteger(v) && v >= min && v <= max ? v : base);
@@ -59,11 +65,12 @@ export const FX = {
   scintille: [0, 200],
   velScintille: [0, 3]
 };
-export function personali(p) {
+// d: i valori di partenza (di solito quelli base)
+export function personali(p, d = { musica: 35, tv: 40, citta: 100 }) {
   return {
-    musica: intero(p?.musica, 0, 100, 35),
-    tv: intero(p?.tv, 0, 100, 40),
-    citta: intero(p?.citta, 0, 300, 100)
+    musica: intero(p?.musica, 0, 100, d.musica),
+    tv: intero(p?.tv, 0, 100, d.tv),
+    citta: intero(p?.citta, 0, 300, d.citta)
   };
 }
 export function basePoker(b) {
@@ -85,15 +92,19 @@ export function basePoker(b) {
     fx
   };
 }
-// le preferenze personali mandate dal telefono: solo i numeri giusti (gli altri restano come sono)
-export function cambiaPersonali(vecchie, m) {
-  const p = personali(vecchie);
+// le preferenze personali mandate dal telefono: solo i numeri giusti (gli altri restano come sono). Si parte dai
+// valori base (base: quelli salvati, salaPokerBase); le luci della città le sceglie solo l'amministratore, per gli
+// altri sono sempre quelle base.
+export function cambiaPersonali(vecchie, m, { base, admin = false } = {}) {
+  const d = basePoker(base).personali;
+  const p = personali(vecchie, d);
   for (const [k, max] of [
     ['musica', 100],
     ['tv', 100],
     ['citta', 300]
   ])
     if (Number.isInteger(m?.[k]) && m[k] >= 0 && m[k] <= max) p[k] = m[k];
+  if (!admin) p.citta = d.citta;
   return p;
 }
 
