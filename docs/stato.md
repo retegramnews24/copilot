@@ -5,15 +5,16 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 7 dicembre 2026.
+Aggiornato l'8 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.96** (7 dicembre, chiesto dal proprietario: «crea i comandi e fai push su entrambi»,
-  senza la prova su staging prima; i file cambiati portati a mano su `main`, tutti i 9 passi delle prove passati). I
-  controlli a mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare:
-  `/api/health` col numero nuovo, l'app vera e le prove elencate sotto in «Premi dei giochi» e «Riga di comando».
-- 1.0.96: flipper col salva pallina una volta per pallina e «Pallina salvata!», record di tutti, premi gioco per
+- `main` e `staging`: **1.0.97** (8 dicembre, chiesto dal proprietario: «porta anche su main», prima della prova
+  online su staging; i file cambiati portati a mano su `main`, tutti i 9 passi delle prove passati). I controlli a
+  mano di `docs/controlli-prima-del-rilascio.md` non sono stati fatti da Claude. Da guardare: `/api/health` col
+  numero nuovo e la bandierina del biliardo online (sotto, «Biliardo, la bandierina»).
+- 1.0.97: bandierina «🏳️ Arrenditi» nel menu della partita di biliardo (`docs/biliardo.md`, «Resa»).
+- 1.0.96 (anche questa senza la prova su staging prima; controlli a mano non fatti): flipper col salva pallina una volta per pallina e «Pallina salvata!», record di tutti, premi gioco per
   gioco con 1 gettone all'apertura, finale da 10 gettoni, Moto Trial da soli col tempo dei 10 circuiti
   (`docs/gettoni.md`); comandi nuovi della riga di comando (`docs/riga-di-comando.md`).
 - 1.0.95: ping pong solo in due (palleggio da soli, attacco e difesa col tasto destro, racchetta da vicino, vista
@@ -105,6 +106,12 @@ Piano, un passo alla volta (ognuno con le sue prove, poi la prova del proprietar
 **Da provare (staging o app vera):** al flipper una pallina persa subito dopo il lancio torna una volta sola, con «Pallina
 salvata!» e la sirena; classifiche dei flipper vuote dopo il rilascio; ad Acquedotto! con un gettone il premio una volta
 sola anche superando il record due volte; Moto Trial da soli dal circuito 1 al 10 (tempo e 10 gettoni).
+
+**Biliardo, la bandierina per arrendersi (8 dicembre 2026; `docs/biliardo.md`, «Resa»). Uscita con la 1.0.97.**
+Riga «🏳️ Arrenditi» nel menu della partita, due tocchi; contro il computer e in due sullo stesso telefono si perde
+subito (o finito il colpo); online finisce il turno in corso e poi vince l'altro; a squadre si perde quando si
+arrendono tutti. Provato con `tests/biliardo.test.js`, `test:table-runtime` e nell'anteprima (contro il computer e in
+due); passate `release:check`, `format:check`, `test:pagine`. **Da provare online in due** (e a squadre).
 
 **Riga di comando, comandi nuovi (7 dicembre 2026; `docs/riga-di-comando.md`, «Comandi aggiunti»).** `/gettoni`,
 `/togli` (BTN e punteggio dei flipper), `/saldo`, `/lega`, `/premi`, `/record`, `/chi`, `/stato`, `/sblocca`,

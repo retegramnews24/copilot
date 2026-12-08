@@ -124,7 +124,9 @@ function gameOpts(v) {
   return v === 'snooker' ? { reds: t } : v === 'carambola' ? { target: t, cush: cushOf() } : { target: t };
 }
 
+let resaDopo = -1; // su questo telefono: chi si è arreso mentre un colpo andava (-1 nessuno)
 function newGame() {
+  resaDopo = -1;
   m = E.newGame(cfg.variant, players(), gameOpts(cfg.variant));
   if (cfg.mode === '2') E.setStarter(m, Math.random() < 0.5 ? 0 : 1);
   stage(m);
@@ -285,7 +287,8 @@ function afterShot(out, before) {
   hud();
   if (out.foul) { toast(out.msg, true); sfx.foul(); haptic('notification', 'error'); }
   else if (out.msg) toast(out.msg);
-  if (m.over) { gameOver(); return; }
+  if (m.over) { resaDopo = -1; gameOver(); return; }
+  if (resaDopo >= 0) { concedeLocal(resaDopo); return; } // resa durante il colpo: finito il colpo, partita persa
   turn(before !== m.cur || out.round);
 }
 
@@ -581,8 +584,44 @@ function syncMenu() {
   $('closeAll').hidden = !kind;
   $('closeAll').textContent = kind === 'abandon' ? 'Abbandona la partita' : 'Chiudi la partita per tutti';
   $('closeAll').dataset.sure = '';
+  $('resaB').hidden = !canSurrender();
+  $('resaB').textContent = '🏳️ Arrenditi';
+  $('resaB').dataset.sure = '';
   $('exitB').textContent = exitLabel();
 }
+// Resa, la bandierina (scelte del proprietario, 8 dicembre 2026, docs/biliardo.md). Online la decide il server: a
+// squadre si perde quando si sono arresi tutti, e il turno in corso finisce prima. Su questo telefono (contro il
+// computer o in due) si arrende chi gioca contro il computer, o chi ha il turno; se un colpo sta andando, dopo il colpo
+// (resaDopo, in cima vicino a newGame).
+function canSurrender() {
+  if (net) {
+    const seats = net.seats || [];
+    return net.phase === 'playing' && !!me && seats.includes(me.player) && !(net.gone || []).includes(me.player) && !(net.resi || []).includes(me.player);
+  }
+  return !!m && !m.over && phase !== 'menu' && phase !== 'over' && resaDopo < 0;
+}
+function concedeLocal(side) {
+  resaDopo = -1;
+  m.over = true;
+  m.winner = 1 - side;
+  m.msg = cfg.mode === '1' ? '🏳️ Ti sei arreso' : '🏳️ ' + m.players[side].name + ' si arrende';
+  hud();
+  gameOver();
+}
+$('resaB').onclick = () => {
+  const b = $('resaB');
+  if (!canSurrender()) return;
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sicuro? Tocca di nuovo per arrenderti'; return; }
+  $('menu').hidden = true;
+  if (net) {
+    toApp('action', { kind: 'resa' });
+    if ((net.seats || []).length > 2) toast('Ti sei arreso: la squadra perde quando si arrendono tutti');
+    return;
+  }
+  const side = cfg.mode === '1' ? Math.max(0, m.players.findIndex((p) => !p.cpu)) : m.cur;
+  if (phase === 'aim' || phase === 'cpu') concedeLocal(side);
+  else { resaDopo = side; toast('Ti arrendi: finito questo colpo la partita è persa'); }
+};
 function toggleMenu() {
   if (!m || phase === 'menu') return;
   syncMenu();

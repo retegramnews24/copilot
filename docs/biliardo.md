@@ -70,6 +70,25 @@ niente doppio sul pallino in penitenza dopo un fallo d'acchito (art. 13 a), lanc
   - Boccette: a coppie FIBiS, ognuno la sua bocciata a turno (**ogni colpo**).
   - Snooker, 5 birilli, Carambola: i compagni si alternano a **ogni turno al tavolo** (quando la squadra lo riprende).
 
+## Resa, la bandierina 🏳️ (scelte del proprietario, 8 dicembre 2026)
+
+- Nel **menu della partita** (☰) c'è la riga **«🏳️ Arrenditi»**; si tocca due volte («Sicuro? Tocca di nuovo per
+  arrenderti»). C'è in tutte le partite: contro il computer, in due sullo stesso telefono e online.
+- **Contro il computer:** ti arrendi tu e vince il computer («🏳️ Ti sei arreso»). **In due sullo stesso telefono:**
+  si arrende chi ha il turno, vince l'altro. Se un colpo sta andando, la partita finisce appena il colpo è finito.
+- **Online, uno contro uno:** si finisce il turno in corso e poi la partita va all'altro: se tocca a chi si arrende
+  finisce subito, se tocca all'altro finisce dopo il suo colpo. Chi vince prende i 5 gettoni e va in classifica come
+  in una vittoria normale; la schermata finale dice «🏳️ Nome si arrende».
+- **A squadre:** la squadra perde solo quando **si sono arresi tutti** i suoi giocatori; intanto per chi si è
+  arreso tira il pilota automatico (il compagno tira i suoi colpi). Poi come sopra: finito il turno in corso, vince
+  l'altra squadra.
+- Diverso da «Abbandona la partita» (chi non ha creato la partita esce e per lui tira il pilota automatico) e da
+  «Chiudi la partita per tutti» (chi l'ha creata), che restano com'erano.
+- Codice: `surrenderMatch` in `server/games/biliardo-server.js` (azione `resa`, rotta in `api.js`, campi `resi` e
+  `resaDopo` della partita, fine con `forfeit(..., resa)` e `m.resa`); nel gioco `canSurrender` e `concedeLocal` in
+  `public/biliardo/main.js`; `biliardo-link.js` lascia passare `resa`. Prove in `tests/biliardo.test.js` e
+  `tests/biliardo-runtime.test.js`.
+
 ## Dove è collegato nell'app
 
 Server in `biliardo-server.js` (stanza in `worker.js`, rotte in `api.js`), Lobby e avvisi in `lobby-hub.js`, riassunto in `table-rules.js`,

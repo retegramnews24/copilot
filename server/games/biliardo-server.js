@@ -194,17 +194,25 @@ export function playMatch(m, player, body, now, auto = false) {
     // vince tutta la squadra
     const ids = g.over && g.winner >= 0 ? E.teamOf(m, g.winner) : [];
     m.winners = m.players.filter(p => ids.includes(p.id) && !m.gone?.includes(p.id));
+  } else if (m.resaDopo === 0 || m.resaDopo === 1) {
+    // una squadra si è arresa mentre tirava l'altra: finito questo colpo la partita va agli altri
+    forfeit(m, m.resaDopo, now, true);
+    return m.last;
   } else m.turnAt = now + TURN;
   m.revision++;
   return m.last;
 }
-// La squadra side ha perso a tavolino (abbandono o assenza lunga): vince l'altra, chi è rimasto
-function forfeit(m, side, now) {
+// La squadra side ha perso a tavolino (abbandono, assenza lunga o resa): vince l'altra, chi è rimasto
+function forfeit(m, side, now, resa = false) {
   const g = m.match,
     names = E.teamOf(m, side).map(id => m.players.find(p => p.id === id)?.name || '?');
   g.over = true;
   g.winner = 1 - side;
-  g.msg = (names.length > 1 ? 'Hanno lasciato la partita: ' : 'Ha lasciato la partita: ') + names.join(', ');
+  g.msg = resa
+    ? '🏳️ ' + names.join(', ') + (names.length > 1 ? ' si arrendono' : ' si arrende')
+    : (names.length > 1 ? 'Hanno lasciato la partita: ' : 'Ha lasciato la partita: ') + names.join(', ');
+  if (resa) m.resa = true;
+  delete m.resaDopo;
   m.phase = 'finished';
   m.finished = now;
   m.turnAt = null;
@@ -218,8 +226,9 @@ export function advanceMatch(m, now, absence = () => 0) {
   if (m.phase === 'playing') {
     const gone = side => E.teamOf(m, side).every(id => absence(id) >= FORFEIT);
     const here = side => E.teamOf(m, side).some(id => absence(id) < AWAY);
+    // (la squadra che si è arresa aspetta la fine del turno degli altri: non perde a tavolino prima)
     for (const side of [0, 1])
-      if (m.phase === 'playing' && gone(side) && here(1 - side)) {
+      if (m.phase === 'playing' && side !== m.resaDopo && gone(side) && here(1 - side)) {
         forfeit(m, side, now);
         return true;
       }
@@ -243,6 +252,21 @@ export function abandonMatch(m, player, now) {
   m.revision++;
   const side = [0, 1].find(s => E.teamOf(m, s).includes(player));
   if (E.teamOf(m, side).every(id => m.gone.includes(id))) forfeit(m, side, now);
+}
+// Resa, la bandierina 🏳️ nel menu (scelte del proprietario, 8 dicembre 2026, docs/biliardo.md): chi si arrende resta
+// nella partita; a squadre la squadra perde solo quando si sono arresi tutti (intanto per chi si è arreso tira il
+// pilota automatico). Quando la squadra è d'accordo il turno in corso finisce e poi la partita va agli altri: se tocca
+// a lei finisce subito, se tocca agli altri dopo il loro colpo (playMatch).
+export function surrenderMatch(m, player, now) {
+  if (m.phase !== 'playing') throw Error('La partita non è in corso.');
+  if (!m.seats.includes(player)) throw Error('Non sei in questa partita.');
+  m.resi = [...new Set([...(m.resi || []), player])];
+  m.revision++;
+  const side = [0, 1].find(s => E.teamOf(m, s).includes(player)),
+    team = E.teamOf(m, side);
+  if (!team.every(id => m.resi.includes(id) || m.gone?.includes(id))) return;
+  if (team.includes(shooter(m))) forfeit(m, side, now, true);
+  else m.resaDopo = side;
 }
 
 // ---------- mira dal vivo ----------
@@ -389,7 +413,9 @@ export class BiliardoRoom extends StanzaATurni {
     return makeMatch(body.room, body.number, user, now, body);
   }
   advance(m, now) {
-    return advanceMatch(m, now, this.absence(m, now));
+    // chi si è arreso (resa a squadre, in attesa dei compagni) non tira più: per lui il pilota automatico
+    const absence = this.absence(m, now);
+    return advanceMatch(m, now, id => (m.resi?.includes(id) ? Infinity : absence(id)));
   }
   async act(action, m, user, body, now) {
     if (action === 'join') {
@@ -406,6 +432,7 @@ export class BiliardoRoom extends StanzaATurni {
     if (action === 'start') startMatch(m, user.player, now);
     else if (action === 'play') playMatch(m, user.player, body, now);
     else if (action === 'abandon') abandonMatch(m, user.player, now);
+    else if (action === 'resa') surrenderMatch(m, user.player, now);
     else return null;
     return true;
   }
