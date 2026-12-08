@@ -98,8 +98,10 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
   (`server/club/messaggi.js`, `server/club/sala-poker.js`): solo da dentro la sala, al più 8 al secondo; stato
   `salaPoker` nell'elenco della Lobby (`lobby-hub.js`), letto da `portafoglio-app.js` (`app.salaPoker()`).
 - **Musica:** Radio Swiss Jazz (`https://stream.srg-ssr.ch/m/rsj/mp3_128`, dalla lista delle radio); suona solo dentro
-  la sala, entrando sale in 1,5 m e la radio del bancone scende a zero (`setRoomGain` in `radio.js`). Fuori dalla sala
-  lo streaming si chiude.
+  la sala e dentro la radio del bancone è a zero dappertutto, anche contro i muri e negli angoli (8 dicembre 2026).
+  Le due sfumano solo davanti alla porta aperta, nell'ultimo metro e 20 prima della soglia; fuori, lungo i muri, la
+  musica della sala non si sente (`suoniDentro` in `sala-poker.js`, `setRoomGain` in `radio.js`). Fuori dalla sala lo
+  streaming si chiude.
 - Prove: `tests/sala-poker.test.mjs`; nell'anteprima `/_prova-sala-poker.html` (dentro la sala, in silenzio; `?fuori`
   davanti alla porta, `?musica` con la musica accesa).
 - **Il poker** (tappa 4): vedi «Il gioco: torneo di Texas Hold'em» e «Il gioco nel codice» più sotto.

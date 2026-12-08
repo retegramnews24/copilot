@@ -28,7 +28,9 @@ export function createLunaparkBridge(kit) {
     clubAudio();
     status.textContent = 'Carico il Lunapark…';
     frame.title = 'Lunapark';
-    // radioVolume: il cursore della radio in basso a destra nel parco parte dal volume ricordato
+    // radioCursore: il cursore della radio in basso a destra nel parco (0-100, a passi dell'1%) parte dal volume
+    // ricordato; la curva tra cursore e volume vero sta in radio.js (preciso ai volumi bassi)
+    const radio = () => window.binottolandClubRadio;
     frame.onload = () => {
       if (lunaOpen) {
         status.hidden = true;
@@ -38,7 +40,7 @@ export function createLunaparkBridge(kit) {
             type: 'lunapark-me',
             id: kit.identity?.id,
             colors: lunaLook,
-            radioVolume: window.binottolandClubRadio?.clubVolume?.() ?? 0.5
+            radioCursore: radio()?.cursoreDaVolume?.(radio().clubVolume()) ?? 77
           },
           location.origin
         );
@@ -98,8 +100,10 @@ export function createLunaparkBridge(kit) {
     if (e.origin !== location.origin || !lunaOpen || e.source !== $('zona-frame').contentWindow) return;
     if (e.data?.type === 'lunapark-exit') leaveLunapark();
     // il cursore della radio nel parco (in basso a destra)
-    if (e.data?.type === 'lunapark-radio-volume' && Number.isFinite(e.data.value))
-      window.binottolandClubRadio?.setClubVolume?.(e.data.value);
+    if (e.data?.type === 'lunapark-radio-volume' && Number.isFinite(e.data.cursore)) {
+      const r = window.binottolandClubRadio;
+      r?.setClubVolume?.(r.volumeDaCursore(e.data.cursore));
+    }
     if (e.data?.type === 'lunapark-pose' && e.data.pose) {
       lunaPose = { ...e.data.pose, station: 'lunapark', ...lunaLook };
       sendPresence();

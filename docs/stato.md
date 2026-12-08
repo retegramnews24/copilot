@@ -52,6 +52,14 @@ Aggiornato l'8 dicembre 2026.
 
 ## In corso
 
+**Radio della Lobby: zitta in sala poker e volume a passi dell'1% (8 dicembre 2026, su `staging`, non ancora su
+`main`; chiesto dal proprietario).** Dentro la sala poker la radio del bancone è a zero dappertutto, anche contro i muri e
+negli angoli (prima si abbassava solo in base alla distanza dal muro nord e lungo quel muro si sentiva); sfuma
+nell'ultimo metro e 20 davanti alla porta aperta e fuori, lungo i muri, la musica della sala non passa. I cursori del
+volume della radio (Lobby 3D, pannello della radio, 📻 del Lunapark) vanno a passi dell'1% e sono precisi ai volumi bassi
+(il vecchio 0,5 si vede come 77%, stesso volume). Provato nell'anteprima; **da provare nell'app vera** (Lunapark
+compreso). Dettagli in `docs/radio.md`.
+
 **Sala poker nella stanza segreta (8 dicembre 2026, tappe 2-4 di 5; uscita con la 1.0.98 su `main`).** Tutto in
 `docs/poker.md`. Fatti: tavolo da poker (Blender), la stanza segreta arredata da sala poker (boiserie, vetrate sulla
 città di notte, tende, lampadario, applique, caminetto col fuoco e lo scoppiettio, TV coi canali preferiti del cinema,

@@ -369,8 +369,8 @@ autoscontri urto −13,4, scintille −12,4, crepitio −10,5, campanello −17,
 **Musica: la radio del bancone** (scelte del proprietario, 1 e 3 dicembre 2026): nel Lunapark suona la stessa radio
 della Lobby 3D (la stazione scelta al bancone), diretta, senza distanza. Dal 3 dicembre è **uguale in Lobby e nel
 parco, con un volume solo** (`docs/radio.md`): il cursore 📻 in basso a destra nel parco (`index.html` `#radio-vol`,
-messaggio `lunapark-radio-volume`) muove lo stesso volume del cursore della Lobby (`club-radio-volume`, all'inizio
-0,5, o quello che si era scelto nel parco). La fa suonare l'app (`app.js` `clubAudio`, `radio.js`). Provata dal
+messaggio `lunapark-radio-volume` con `cursore` da 0 a 100, a passi dell'1% dall'8 dicembre 2026) muove lo stesso
+volume del cursore della Lobby (`club-radio-volume`, all'inizio 0,5, o quello che si era scelto nel parco). La fa suonare l'app (`app.js` `clubAudio`, `radio.js`). Provata dal
 proprietario nell'app di prova il 3 dicembre: funziona.
 
 - **Volume per suono** nella tabella `SUONI` (`volume`, in dB, 0 se non c'è): alza o abbassa quel suono rispetto a

@@ -727,12 +727,17 @@ addEventListener('message', e => {
     meInfo = { colors: m.colors || {}, id: m.id };
     me?.look(meInfo.colors);
     // la radio del bancone suona anche nel parco (la fa suonare l'app): qui il suo volume, in basso a destra
-    if (Number.isFinite(m.radioVolume)) {
+    // (il cursore va da 0 a 100 a passi dell'1%: il volume vero lo calcola l'app, preciso ai volumi bassi)
+    if (Number.isFinite(m.radioCursore)) {
       const box = $('radio-vol'),
         r = box.querySelector('input');
-      r.value = String(m.radioVolume);
+      r.value = String(m.radioCursore);
+      box.title = 'Volume della radio: ' + r.value + '%';
       box.hidden = false;
-      r.oninput = () => parent.postMessage({ type: 'lunapark-radio-volume', value: Number(r.value) }, location.origin);
+      r.oninput = () => {
+        box.title = 'Volume della radio: ' + r.value + '%';
+        parent.postMessage({ type: 'lunapark-radio-volume', cursore: Number(r.value) }, location.origin);
+      };
       r.onchange = () => r.blur(); // i tasti tornano al personaggio
     }
   }

@@ -1,6 +1,9 @@
 export function buildVolumes(kit) {
   const { dock, el, touch, unlockCinemaSound } = kit;
-  function volumeControl(label, key, fallback, onInput) {
+  // curva: come passare dal cursore (0-100) al volume vero (0-1) e indietro; senza, il volume è il cursore diviso 100
+  function volumeControl(label, key, fallback, onInput, curva = null) {
+    const daCursore = c => (curva ? curva().volumeDaCursore(c) : c / 100);
+    const aCursore = v => (curva ? curva().cursoreDaVolume(v) : Math.round(v * 100));
     const wrap = document.createElement('label'),
       input = document.createElement('input'),
       out = document.createElement('span');
@@ -13,6 +16,7 @@ export function buildVolumes(kit) {
     input.type = 'range';
     input.min = 0;
     input.max = 100;
+    input.step = 1;
     input.style.width = '80px';
     function read() {
       if (!key) return fallback;
@@ -24,11 +28,11 @@ export function buildVolumes(kit) {
       }
     }
     function sync() {
-      input.value = String(Math.round(read() * 100));
+      input.value = String(aCursore(read()));
       out.textContent = input.value + '%';
     }
     input.oninput = () => {
-      const v = Number(input.value) / 100;
+      const v = daCursore(Number(input.value));
       try {
         if (key) localStorage.setItem(key, String(v));
       } catch {}
@@ -50,9 +54,18 @@ export function buildVolumes(kit) {
     cinemaLevel = v;
     unlockCinemaSound();
   });
-  // la radio del bancone ha un volume solo, lo stesso del Lunapark (radio.js)
-  const radioVolume = volumeControl('Radio', 'club-radio-volume', 0.5, v =>
-    window.binottolandClubRadio?.setClubVolume(v)
+  // la radio del bancone ha un volume solo, lo stesso del Lunapark (radio.js); il cursore va a passi dell'1% e il
+  // volume vero sale piano all'inizio, preciso ai volumi bassi (la curva sta in radio.js)
+  const curvaRadio = () =>
+    window.binottolandClubRadio?.volumeDaCursore
+      ? window.binottolandClubRadio
+      : { volumeDaCursore: c => c / 100, cursoreDaVolume: v => Math.round(v * 100) };
+  const radioVolume = volumeControl(
+    'Radio',
+    'club-radio-volume',
+    0.5,
+    v => window.binottolandClubRadio?.setClubVolume(v),
+    curvaRadio
   );
   cinemaLevel = cinemaVolume.read();
   mixPanel.append(cinemaVolume.wrap, radioVolume.wrap);
