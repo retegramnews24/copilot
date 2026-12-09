@@ -175,3 +175,78 @@ export function creaQuadriMemoria(THREE, gltf, { scene, posti }) {
   }
   return { root, quadri, vicino, cuori, tieni, update, volano: () => volo.length };
 }
+
+// Nella Lobby 3D: i posti scelti dal proprietario in blender/sala-giochi.blend il 9 dicembre 2026, sulla parete del
+// biliardo dove prima c'era il mobile della radio (Blender x, y, z → three x, z, -y; girati verso l'atrio).
+export const POSTI_LOBBY = {
+  gatto: { x: 6.82, y: 1.099, z: -4.344, yaw: -Math.PI / 2 },
+  cane: { x: 6.82, y: 1.099, z: -2.736, yaw: -Math.PI / 2 }
+};
+// Il tasto col cuore è il tasto d'azione della Plancia (spot «cuore», testo in movimento.js): compare a VICINO metri
+// dai quadri; tenendo premuto E, Invio o il tasto, i cuori continuano a uscire. Il clic e la E non passano dal
+// solito «launch» (che per gli altri spot apre giochi, sedie, macchinette).
+export function quadriNellaLobby({ THREE, GLTFLoader, scene, spots, actB, near }) {
+  const z0 = POSTI_LOBBY.gatto.z,
+    z1 = POSTI_LOBBY.cane.z;
+  const spot = {
+    x: POSTI_LOBBY.gatto.x - 0.07,
+    z: (z0 + z1) / 2,
+    hx: 0.05,
+    hz: Math.abs(z0 - z1) / 2 + 0.45,
+    pad: VICINO,
+    label: 'William e Nike',
+    where: 'Lobby',
+    cuore: true,
+    act: () => {}
+  };
+  spots.push(spot);
+  let q = null;
+  const tieni = on => q?.tieni(on);
+  new GLTFLoader().load(new URL('models/quadri-memoria.glb', import.meta.url).href, gltf => {
+    q = creaQuadriMemoria(THREE, gltf, { scene, posti: POSTI_LOBBY });
+    if (/\/_prova/.test(location.pathname)) window.quadriLobby = { q, spot, near }; // solo nelle pagine di prova
+    // il giro dei lumini e dei cuori va col disegno: si muove mentre i quadri si vedono
+    let ultimo = 0;
+    q.root.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.onBeforeRender = () => {
+        const ora = performance.now();
+        if (ora - ultimo < 4) return; // una volta per fotogramma anche con più pezzi
+        const dt = ultimo ? Math.min(0.05, (ora - ultimo) / 1000) : 0;
+        ultimo = ora;
+        if (near() !== spot) q.tieni(false);
+        q.update(dt);
+      };
+    });
+  });
+  const qui = () => near() === spot && !actB.hidden;
+  const scrivendo = e => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '') || !!document.querySelector('dialog[open]');
+  addEventListener(
+    'keydown',
+    e => {
+      if ((e.code === 'KeyE' || e.code === 'Enter') && qui() && !scrivendo(e)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!e.repeat) tieni(true);
+      }
+    },
+    true
+  );
+  addEventListener('keyup', e => {
+    if (e.code === 'KeyE' || e.code === 'Enter') tieni(false);
+  });
+  addEventListener('blur', () => tieni(false));
+  actB.addEventListener('pointerdown', () => {
+    if (qui()) tieni(true);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) actB.addEventListener(ev, () => tieni(false));
+  actB.addEventListener(
+    'click',
+    e => {
+      if (near() === spot) e.stopImmediatePropagation();
+    },
+    true
+  );
+  return spot;
+}

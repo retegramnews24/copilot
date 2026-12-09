@@ -296,6 +296,11 @@ export function buildMovement(kit) {
       const text = 'Accarezza Birzebugia' + (touch ? '' : ' (E)');
       if (actB.textContent !== text) actB.textContent = text;
     }
+    // i quadri di William e Nike: il tasto col cuore (quadri-memoria.js), da tenere premuto per tanti cuori
+    if (kit.near?.cuore) {
+      const text = touch ? '❤' : '❤ Un cuore per William e Nike (E)';
+      if (actB.textContent !== text) actB.textContent = text;
+    }
     if (kit.near?.lunaButton) {
       const text = 'Premi il pulsante · porta del Lunapark' + (touch ? '' : ' (E)');
       if (actB.textContent !== text) actB.textContent = text;
@@ -436,9 +441,9 @@ export function buildMovement(kit) {
         camera.position.set(DOG.x + dd, 1.35, DOG.z);
         camera.lookAt(DOG.x, 1.22, DOG.z);
       } else if (kit.atMachine === 'coin') {
-        // gettoni: larga 35 cm, alta 55, sul mobile a 1 m; si guarda da -x
+        // gettoni: larga 35 cm, alta 55, sul mobile a 1 m; si guarda dal suo davanti (COIN.fx, COIN.fz)
         const dc = Math.max(0.8, 0.3 / Math.tan(half));
-        camera.position.set(COIN.x - dc, 1.42, COIN.z);
+        camera.position.set(COIN.x + COIN.fx * dc, 1.42, COIN.z + COIN.fz * dc);
         camera.lookAt(COIN.x, 1.27, COIN.z);
       } else if (SLOTS.cam?.(kit.atMachine)?.eye) {
         // roulette: da dietro la poltrona, un po' in alto, verso il tabellone (roulette.js, view)

@@ -187,18 +187,20 @@ export function buildMachines(kit) {
       look: new THREE.Vector3(BIRRE.x, 0.76, BIRRE.z)
     };
   };
-  // Macchinetta cambia-gettoni (docs/gettoni.md, gettoni.js, models/gettoni.glb): sul mobile della radio (credenza a
-  // x 5,95, z -3,35, piano a 1 m), a sinistra della radio guardando dall'atrio, girata verso la stanza (-x) come la
-  // radio. Si sceglie 1, 5 o 10 BTN: 5 gettoni per BTN, che cadono nella vaschetta e vanno nel saldo.
-  // Piano del mobile (2,29 m) diviso in tre parti uguali: la macchinetta a un terzo, la radio a due terzi
-  // (scelta del proprietario: distanti uguali tra loro e dai bordi). -3,35 è il centro del mobile (counterZ).
+  // Macchinetta cambia-gettoni (docs/gettoni.md, gettoni.js, models/gettoni.glb): sul mobile della radio (piano a 1 m),
+  // a sinistra della radio guardando dall'atrio, girata verso la stanza come la radio. Si sceglie 1, 5 o 10 BTN: 5
+  // gettoni per BTN, che cadono nella vaschetta e vanno nel saldo. Il 9 dicembre 2026 il proprietario ha spostato
+  // mobile, radio e macchinetta sulla parete della sala tavoli (blender/sala-giochi.blend): yaw 0 = guarda verso +z.
+  // fronte: la direzione verso cui guarda (dove si sta per usarla e da dove guarda la visuale)
   const COUNTER_THIRD = 2.29 / 6,
-    COIN = { x: 5.95, z: -3.35 - COUNTER_THIRD, y: 1.0 };
+    COIN = { x: 1.865, z: -5.354, y: 1.0, yaw: 0 };
+  COIN.fx = Math.sin(COIN.yaw);
+  COIN.fz = Math.cos(COIN.yaw);
   spots.push({
-    x: COIN.x - 0.64,
-    z: COIN.z,
-    hx: 0.05,
-    hz: 0.22,
+    x: COIN.x + COIN.fx * 0.64,
+    z: COIN.z + COIN.fz * 0.64,
+    hx: Math.abs(COIN.fx) > 0.5 ? 0.05 : 0.22,
+    hz: Math.abs(COIN.fx) > 0.5 ? 0.22 : 0.05,
     pad: 0.88,
     label: 'Gettoni',
     where: 'Lobby',
@@ -216,7 +218,7 @@ export function buildMachines(kit) {
           : spend(k, { type: 'wallet-change', btn: k }, 0) && trayAdd('coin', k * COIN_RATE, 0)
     }); // quello che esce resta nella vaschetta
     kit.coinBox.root.position.set(COIN.x, COIN.y, COIN.z);
-    kit.coinBox.root.rotation.y = -Math.PI / 2;
+    kit.coinBox.root.rotation.y = COIN.yaw;
     scene.add(kit.coinBox.root);
     kit.coinBox.root.traverse(o => {
       if (o.isMesh) {

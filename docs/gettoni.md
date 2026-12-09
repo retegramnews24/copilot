@@ -121,8 +121,10 @@ Come funziona sul server (`server/club/club-wallet.js`):
 
 ## La macchinetta cambia-gettoni
 
-- **Posto:** sul mobile della radio (credenza di noce, lato est dell'atrio), **a sinistra della radio** guardando il
-  mobile dall'atrio, girata verso la stanza come la radio.
+- **Posto:** sul mobile della radio (credenza di noce), **a sinistra della radio** guardando il mobile dall'atrio,
+  girata verso la stanza come la radio. Dal 9 dicembre 2026 il mobile sta sulla parete della sala tavoli (spostato dal
+  proprietario in `blender/sala-giochi.blend`): mobile x 2,576, z -5,443; radio x 3,062, z -5,405, girata di 9 gradi;
+  macchinetta x 1,865, z -5,354 (`COIN` in `macchinette.js`, con `yaw` 0: guarda verso +z).
 - **Aspetto:** stile sala giochi ma piccola, da bancone: **cromata e arancio**, larga 35 cm, alta 55, profonda 30
   (con la vaschetta 38). Insegna inclinata con le lampadine attorno (due gruppi che si accendono a turno), pannello
   arancio davanti, fianchi arancio con il filo cromato, bocca dei gettoni con la cornice luminosa e vaschetta cromata
@@ -167,7 +169,7 @@ oggetti a parte, già al loro posto, con l'origine nel punto dove si muovono:
   del distributore 1 (dall'8 dicembre 2026, `docs/frigo-birre.md`). Il
   tasto paga solo se il saldo basta, altrimenti il display dice «SALDO · serve 1 BTN» e suona l'errore. Chi guarda
   un altro che ordina non paga niente.
-- **Macchinetta** (`public/lobby3d/gettoni.js`, `createCoinChanger`; in `lobby3d.js` `COIN` x 5,95, z -3,73: il piano del mobile è diviso in tre parti uguali, la macchinetta a un terzo e la radio a due terzi, z -2,97, scelta del proprietario, sul
+- **Macchinetta** (`public/lobby3d/gettoni.js`, `createCoinChanger`; in `macchinette.js` `COIN` (fino all'8 dicembre 2026 x 5,95, z -3,73, col piano del mobile diviso in tre parti uguali; dal 9 dicembre dove l'ha messa il proprietario, vedi «Posto»), sul
   mobile a 1 m, girata verso la stanza): «Usa · Gettoni (E)», la visuale va davanti. Si tocca 1, 5 o 10 BTN: la
   prima moneta arriva col pagliaccio verso di te, si gira ed entra nella fessura (con 5 e 10 ne entrano tre), il
   display conta, i gettoni cadono uno alla volta nella vaschetta, poi «FATTO! +N GETTONI». I gettoni vanno subito

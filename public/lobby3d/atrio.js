@@ -40,7 +40,7 @@ export function buildAtrium(kit) {
   // che cadeva sul panorama)
   for (const [x, z, angle] of [
     [-5.6, -6.0, 0],
-    [4.9, -6.0, 0],
+    [2.667, -6.0, 0], // sopra il mobile della radio (9 dicembre 2026, prima x 4,9, ora c'è il cartellone)
     [4.9, 6.0, Math.PI],
     [-6.84, 3.3, Math.PI / 2]
   ])
@@ -201,8 +201,8 @@ export function buildAtrium(kit) {
     where: 'Lobby',
     act: () => app.openSettings()
   });
-  // cartellone = Giochi
-  const gpX = 3.4;
+  // cartellone = Giochi (spostato dal proprietario il 9 dicembre 2026: prima x 3,4, ora c'è il mobile della radio)
+  const gpX = 4.837;
   rbox(1.5, 2.05, 0.06, 0.025, std('#3b2416', 0.5), gpX, 1.45, -5.96);
   plane(1.36, 1.92, new THREE.MeshStandardMaterial({ map: gamesPoster(), roughness: 0.7 }), gpX, 1.45, -5.92);
   return { contact, gpX, groundTint, shadeMap };

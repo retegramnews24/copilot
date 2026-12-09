@@ -77,8 +77,8 @@ Rami: `main` alla **1.0.99** (1459feb), `staging` alla 1.0.99 più un commit (a4
 - **Da provare nell'app vera:** torneo di poker in due, tablet della sala con un altro telefono, `/api/health` a
   1.0.99.
 
-**Tasti a schermo: Plancia, stile «Scuro e oro» (8-9 dicembre 2026; tappe 1-4 fatte in locale, non in un commit, da
-provare).** **Deciso dal proprietario:** dashboard «2 · Plancia» e stile «Scuro e oro» di `docs/tasti.md` (punti
+**Tasti a schermo: Plancia, stile «Scuro e oro» (8-9 dicembre 2026; tappe 1-4 su `staging` nel commit 113131d,
+insieme alla correzione del tablet e alla radio che riparte; da provare sul telefono).** **Deciso dal proprietario:** dashboard «2 · Plancia» e stile «Scuro e oro» di `docs/tasti.md` (punti
 3.2 e 3.5), solo dove c'è il personaggio (Lobby 3D, sala poker, Lunapark); la Zona tiene la sua interfaccia (solo i
 margini), giochi a tutto schermo e pagine che scorrono restano come sono. Scelte sui casi del punto 5.1: «✕ Esci»
 sempre con lo stesso nome; flipper e balilla sul telefono solo «✕» e «?» ai lati, il resto dietro il «?»; azione
@@ -96,15 +96,19 @@ non dalla Lobby), slot, roulette e blackjack («Compra fiches»), torneo di poke
 schermo intero. Non toccati: il riquadro della Lega (resta sotto la scritta), la bacheca, il tasto Indietro di
 Telegram dentro la Lobby 3D (punto 5.2, da fare). Commit: il proprietario non ha ancora detto come li vuole.
 
-**Quadri di William (gatto) e Nike (cane) nell'atrio (9 dicembre 2026, in corso).** Quadri preparati da Haiku
-(`blender/quadri-lobby.blend`, immagini in `Documenti\quadri-memoria`, fuori dal repo), messi nella copia della Lobby
-`blender/sala-giochi.blend` sulla parete del biliardo dove c'era la radio; il proprietario sta spostando anche altre
-cose (mobile della radio, radio e cambia-gettoni sulla parete della sala tavoli). Un lumino rosso per ciascuno su una
-mensolina d'ottone sotto la cornice; da vicino il tasto col cuore e, premuto, da tutti e due nasce un cuore che sale
-ondeggiando e sparisce. Fatto: modello `public/lobby3d/models/quadri-memoria.glb` (269 KB), pezzo
-`public/lobby3d/quadri-memoria.js`, prova `anteprima/_prova-quadri.html` (in `test:pagine`). **Da fare dopo la
-conferma del proprietario:** riportare nel codice tutti gli spostamenti fatti in `sala-giochi.blend`, mettere i quadri
-nella Lobby col cuore come tasto d'azione (E), salvare il file di Blender (oggi non salvato).
+**Quadri di William (gatto) e Nike (cane) nell'atrio (9 dicembre 2026, fatto in locale, da provare su staging).**
+Quadri preparati da Haiku (`blender/quadri-lobby.blend`, immagini in `Documenti\quadri-memoria`, fuori dal repo),
+messi dal proprietario in `blender/sala-giochi.blend` sulla parete del biliardo (x 6,82, z -4,344 e -2,736, base della
+cornice a 1,1 m; `POSTI_LOBBY` in `public/lobby3d/quadri-memoria.js`). Un lumino rosso per ciascuno su una mensolina
+d'ottone sotto la cornice, con la fiammella che trema. **Scelte del proprietario:** a un metro e mezzo compare il tasto
+d'azione col cuore («❤», sul computer «❤ Un cuore per William e Nike» con E); tenendolo premuto (o E) i cuori
+continuano a uscire dal petto di tutti e due, uno ogni 0,4 s; partono piccolini, salgono ondeggiando e prima di
+sparire si ingrandiscono un po'. Nello stesso giro il proprietario ha spostato mobile della radio, radio (girata di 9
+gradi) e cambia-gettoni sulla parete della sala tavoli, il cartellone dei giochi (x 4,837), un'applique (x 2,667) e la
+pianta dell'angolo del biliardo (x 6,192, z -5,526); tutto riportato nel codice, mappa della gatta rimisurata
+nell'atrio (`docs/gatto.md`), impronta della Lobby salvata di nuovo. Modello `public/lobby3d/models/quadri-memoria.glb`
+(269 KB), prova `anteprima/_prova-quadri.html`. Prove: `npm test`, `test:pagine` (25 pagine) passate. **Da guardare sul
+telefono:** quadri e lumini, il cuore tenuto premuto, la radio e i gettoni nel posto nuovo (si usano ancora?).
 
 **Radio della Lobby: zitta in sala poker e volume a passi dell'1% (8 dicembre 2026, chiesto dal proprietario;
 provato su staging, uscito con la 1.0.99 su `main`).** Dentro la sala poker la radio del bancone è a zero dappertutto, anche contro i muri e
