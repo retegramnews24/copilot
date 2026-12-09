@@ -10,6 +10,7 @@ import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { nameTag } from './textures.js?v=0545bdbd8d';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
+import { cuoriDiAltri } from './quadri-memoria.js?v=ed75c4c9e2';
 
 export function buildPeers(kit) {
   const {
@@ -323,6 +324,13 @@ export function buildPeers(kit) {
           c.seenJump = cp.jump || 0;
           c.seenCat = cp.cat || 0;
           c.seenCall = cp.chiama || 0;
+          c.seenCuori = cp.cuori || 0;
+        }
+        // un amico ha mandato cuori a William e Nike: salgono dai quadri anche qui (quadri-memoria.js)
+        if ((cp.cuori || 0) !== c.seenCuori) {
+          const giri = (cp.cuori || 0) - c.seenCuori;
+          c.seenCuori = cp.cuori || 0;
+          if (giri > 0) cuoriDiAltri(giri);
         }
         // un amico chiama la gatta: decide chi la guida
         if ((cp.chiama || 0) !== c.seenCall) {

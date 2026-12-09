@@ -227,6 +227,8 @@ export function clubPose(pose, { closed, canGuideCat, machineUse }) {
               ...(Number.isInteger(pose.punch) && pose.punch > 0 ? { punch: pose.punch % 1e9 } : {}),
               // salti fatti (contatore): chi guarda fa saltare il personaggio a ogni numero nuovo
               ...(Number.isInteger(pose.jump) && pose.jump > 0 ? { jump: pose.jump % 1e9 } : {}),
+              // giri di cuori mandati ai quadri di William e Nike (contatore): tutti vedono i cuori salire
+              ...(Number.isInteger(pose.cuori) && pose.cuori > 0 ? { cuori: pose.cuori % 1e9 } : {}),
               // gettone messo nella gettoniera della Zona (contatore, c'è finché la porta è aperta per lui)
               ...(Number.isInteger(pose.zc) && pose.zc > 0 ? { zc: pose.zc % 1e9 } : {}),
               // pulsante della porta del Lunapark premuto (contatore, per 8 s): gli amici vedono la porta aprirsi
