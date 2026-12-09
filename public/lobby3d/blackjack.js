@@ -26,6 +26,7 @@ import {
   canInsure,
   insuranceCost
 } from '../blackjack-rules.js?v=b75a9bb4c6';
+import { compraFiches, targhette } from './plancia.js?v=30f0f0f653';
 
 const FZ = 0.86; // altezza del panno
 const CHIP_H = 0.0034;
@@ -247,19 +248,19 @@ export function createBlackjack(
     const b = document.createElement('button');
     b.textContent = txt;
     b.onclick = fn;
+    targhette(b);
     return b;
   };
-  const row = bottom => {
+  // Plancia (plancia.js, docs/tasti.md): dall'alto la scritta dello stato, le fiches (scelte), le mosse della fase e
+  // «Compra fiches», un tasto solo che apre le scelte
+  const row = cls => {
     const d = document.createElement('div');
     d.hidden = true;
-    d.style.cssText = touch
-      ? 'order:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center'
-      : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + ' +
-        bottom +
-        'px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap;align-items:center';
+    d.className = cls;
     return d;
   };
-  const bar = row(60);
+  const scelte = row('l3d-scelte'),
+    bar = row('l3d-mosse');
   const chipBtns = CHIPS.map((v, i) =>
     mk('Fiche ' + v + (touch ? '' : ' (' + (i + 1) + ')'), () => setChip(v))
   );
@@ -271,20 +272,21 @@ export function createBlackjack(
   const splitBtn = mk('Dividi' + (touch ? '' : ' (P)'), () => act('dividi'));
   const giveUpBtn = mk('Resa' + (touch ? '' : ' (R)'), () => act('resa'));
   const insureBtn = mk('', () => act('assicura'));
-  bar.append(...chipBtns, clearBtn, dealBtn, hitBtn, standBtn, doubleBtn, splitBtn, giveUpBtn, insureBtn);
-  const buyBar = row(136);
+  scelte.append(...chipBtns);
+  bar.append(clearBtn, dealBtn, hitBtn, standBtn, doubleBtn, splitBtn, giveUpBtn, insureBtn);
+  const buyBar = document.createElement('div');
   const buyLabel = document.createElement('span');
   buyLabel.textContent = 'Compra fiches:';
-  buyLabel.style.cssText = 'color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000';
+  buyLabel.style.cssText = 'flex-basis:100%;text-align:center;color:#ffe9a8;font-weight:600';
   const buyBtns = BUY.map(n => mk(n + ' BTN', () => send({ type: 'blackjack', action: 'compra', btn: n })));
   const coinBtn = mk('', () => send({ type: 'blackjack', action: 'compra', gettoni: true }));
   buyBar.append(buyLabel, ...buyBtns, coinBtn);
+  const compra = el ? compraFiches(buyBar, el) : { btn: document.createElement('button'), mostra() {} };
+  bar.append(compra.btn);
   const info = document.createElement('div');
   info.hidden = true;
-  info.style.cssText = touch
-    ? 'order:1;width:100%;text-align:center;color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 104px);left:50%;transform:translateX(-50%);color:#ffe9a8;font:600 15px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap';
-  (touch ? dock : el)?.append(info, buyBar, bar);
+  info.className = 'l3d-stato';
+  dock?.append(info, scelte, bar);
   function setChip(v) {
     chip = v;
     buttons();
@@ -317,21 +319,28 @@ export function createBlackjack(
   }
   function buttons() {
     const at = mySeat >= 0;
-    bar.hidden = info.hidden = buyBar.hidden = !at;
-    if (!at) return;
+    bar.hidden = info.hidden = !at;
+    if (!at) {
+      scelte.hidden = true;
+      compra.mostra(false);
+      return;
+    }
     const w = wallet();
     buyBtns.forEach((b, i) => (b.disabled = Number.isInteger(w?.btn) && w.btn < BUY[i]));
     const coins = w?.gettoni | 0;
     coinBtn.hidden = !coins;
     coinBtn.textContent = coins + (coins === 1 ? ' gettone' : ' gettoni');
-    chipBtns.forEach((b, i) => (b.style.outline = CHIPS[i] === chip ? '3px solid #ffd04a' : ''));
+    chipBtns.forEach((b, i) => b.classList.toggle('scelto', CHIPS[i] === chip));
     const betting = st?.fase === 'puntate';
+    // le fiches e «Compra fiches» solo mentre si punta: quando tocca a te restano le mosse (la pila è più bassa)
+    scelte.hidden = !betting;
+    compra.mostra(betting);
     const mine = st?.bets?.[mySeat] || 0;
     const hand = st?.hands?.[mySeat];
     const part = hand?.mani?.[hand.cur]; // la mano che si gioca
     const myTurn = st?.fase === 'gioco' && st.turn === mySeat && now() >= dealtEnd() && !!part;
     const pile = pileOf(mySeat);
-    for (const b of [...chipBtns, clearBtn]) b.hidden = !betting;
+    clearBtn.hidden = !betting;
     clearBtn.disabled = !mine;
     dealBtn.hidden = !betting || seated() > 1;
     dealBtn.disabled = !mine;

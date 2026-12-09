@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { helpFor, helpList } from './help.js?v=1e45bf9360';
+import { targhette } from './plancia.js?v=30f0f0f653';
 
 export function buildSeats(kit) {
   const {
@@ -89,16 +90,17 @@ export function buildSeats(kit) {
     return true;
   }
   const seatActions = document.createElement('div');
-  // seduti: "Entra nel cinema" / "Alzati"; sul telefono nella colonna in basso a sinistra, al posto del tasto d'azione
-  seatActions.style.cssText = touch
-    ? 'display:flex;gap:6px;flex-wrap:wrap;order:3'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 8px);left:50%;transform:translateX(-50%);white-space:nowrap';
+  // seduti: «Entra nel cinema» tra le mosse della Plancia; «Alzati» è il «✕ Esci» unico in basso a sinistra
+  // (plancia.js, data-zona «uscita»), come Esc
+  seatActions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;order:3;justify-content:center';
   const enterButton = document.createElement('button'),
     standButton = document.createElement('button');
-  enterButton.textContent = 'Entra nel cinema';
+  enterButton.textContent = 'Entra nel cinema' + (touch ? '' : ' (E)');
   standButton.textContent = 'Alzati';
+  standButton.dataset.zona = 'uscita';
   seatActions.append(enterButton, standButton);
-  (touch ? dock : el).append(seatActions);
+  targhette(enterButton);
+  dock.append(seatActions);
   seatActions.hidden = true;
   function stand() {
     if (!seating) return;

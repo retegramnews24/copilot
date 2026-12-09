@@ -4,17 +4,18 @@ import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=13238a35
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { createBirre, makeHeldBirra, BIRRE_AT } from './birre.js?v=313ea4aad4';
-import { heldBar } from './barman.js?v=f993420284';
+import { heldBar } from './barman.js?v=1e8ca62fc5';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
-import { createRoulette } from './roulette.js?v=28a71c04a1';
-import { createBlackjack } from './blackjack.js?v=0027fe9c50';
-import { createAirHockey } from './airhockey.js?v=7e809b7477';
-import { createPingPong } from './pingpong.js?v=79ca9c5bfb';
+import { createRoulette } from './roulette.js?v=164e04e7f8';
+import { createBlackjack } from './blackjack.js?v=faaea7d870';
+import { createAirHockey } from './airhockey.js?v=6d3e79226b';
+import { createPingPong } from './pingpong.js?v=312c5dce8b';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
+import { targhette } from './plancia.js?v=30f0f0f653';
 
 export function buildMachines(kit) {
   const {
@@ -724,24 +725,15 @@ export function buildMachines(kit) {
     drinkButton = document.createElement('button');
   vendExit.textContent = 'Esci' + (touch ? '' : ' (Esc)');
   vendExit.hidden = eatButton.hidden = drinkButton.hidden = true;
-  // sul computer «Mangia» e «Bevi» stanno sopra il tasto d'azione, così non si coprono
-  for (const [b, up] of [
-    [vendExit, 8],
-    [eatButton, 60],
-    [drinkButton, 112]
-  ])
-    b.style.cssText = touch
-      ? 'order:3'
-      : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + ' +
-        up +
-        'px);left:50%;transform:translateX(-50%);white-space:nowrap';
-  (touch ? dock : el).append(vendExit, eatButton, drinkButton);
+  // Plancia (plancia.js): «Esci» è il «✕ Esci» unico in basso a sinistra; «Mangia» e «Bevi» (quello che hai in mano)
+  // stanno accanto al tasto d'azione
+  vendExit.dataset.zona = 'uscita';
+  eatButton.dataset.zona = drinkButton.dataset.zona = 'mano';
+  dock.append(vendExit, eatButton, drinkButton);
   // alla slot: puntata 1 · 2 · 3 gettoni (tasti 1, 2, 3) e «Tira la leva» (Spazio); si tira anche toccando la leva
   const slotBar = document.createElement('div');
   slotBar.hidden = true;
-  slotBar.style.cssText = touch
-    ? 'order:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 60px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap';
+  slotBar.style.cssText = 'order:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
   // quattro tasti: le classiche ne usano tre (1 · 2 · 3), le moderne quattro (1 · 2 · 5 · 10, tasti 1-4)
   const betButtons = [1, 2, 3, 4].map(i => {
     const b = document.createElement('button');
@@ -751,7 +743,8 @@ export function buildMachines(kit) {
   const pullButton = document.createElement('button');
   pullButton.onclick = () => slotPull();
   slotBar.append(...betButtons, pullButton);
-  (touch ? dock : el).append(slotBar);
+  for (const b of [...betButtons, pullButton]) targhette(b);
+  dock.append(slotBar);
   // i: il tasto (1-4); la puntata è quella della macchina (le moderne: 1, 2, 5 o 10)
   function slotBet(i) {
     if (isRoulette(kit.atMachine)) return roulette?.key('Digit' + i);
@@ -791,16 +784,15 @@ export function buildMachines(kit) {
   // «Prendi»: quello che c'è nel vassoio della macchina davanti a te va nel saldo
   const takeButton = document.createElement('button');
   takeButton.hidden = true;
-  takeButton.style.cssText = touch
-    ? 'order:2'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 112px);left:50%;transform:translateX(-50%);white-space:nowrap';
+  takeButton.style.cssText = 'order:3';
+  targhette(takeButton);
   // il vassoio della macchina: la roulette ne ha uno per tutti i posti
   const trayKey = m => (isRoulette(m) ? 'roulette' : m);
   takeButton.onclick = () => {
     takeTray(trayKey(kit.atMachine));
     slotButtons();
   };
-  (touch ? dock : el).append(takeButton);
+  dock.append(takeButton);
   kit.slotUi = true;
   function slotButtons() {
     const t =
@@ -811,11 +803,6 @@ export function buildMachines(kit) {
         ? trayOf(trayKey(kit.atMachine))
         : null;
     takeButton.hidden = !(t && (t.gettoni || t.btn));
-    // alla roulette sopra la riga «Compra fiches» (roulette.js: fiches a 60, scritta a 104, compra a 136 px dal basso),
-    // altrove al suo posto di sempre
-    if (!touch)
-      takeButton.style.bottom =
-        'calc(var(--ui-safe-bottom,0px) + ' + (isRoulette(kit.atMachine) ? 184 : 112) + 'px)';
     if (!takeButton.hidden)
       takeButton.textContent =
         'Prendi · ' +
@@ -830,7 +817,7 @@ export function buildMachines(kit) {
     betButtons.forEach((b, i) => {
       b.hidden = i >= bets.length;
       b.textContent = 'Punta ' + bets[i] + (touch ? '' : ' (' + (i + 1) + ')');
-      b.style.outline = bets[i] === bet ? '3px solid #ffd04a' : '';
+      b.classList.toggle('scelto', bets[i] === bet);
       b.disabled = m.state() !== 'scegli' || free > 0;
     });
     const game = m.bonusActive?.();

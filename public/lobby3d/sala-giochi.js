@@ -1,12 +1,12 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
-import { buildBalilla } from './balilla.js?v=abc398eb93';
+import { buildBalilla } from './balilla.js?v=8ddd695cee';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
 import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
-import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=9b87c58aac';
+import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=7e68c69b33';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
 export function buildArcade(kit) {
@@ -165,11 +165,12 @@ export function buildArcade(kit) {
   });
   for (const t of Object.values(tables)) t.setVolume(pinballVolume.read());
   mixPanel.append(pinballVolume.wrap);
+  // lasciare il flipper è il «✕ Esci» della Plancia, in basso a sinistra (plancia.js, data-zona «uscita»)
   const pinballExit = document.createElement('button');
   pinballExit.textContent = '✕';
   pinballExit.setAttribute('aria-label', 'Lascia il flipper');
-  pinballExit.style.cssText =
-    'position:absolute;top:calc(var(--ui-safe-top,0px) + 10px);right:calc(var(--ui-safe-right,0px) + 14px);width:46px!important;min-width:0!important;height:46px;min-height:0!important;padding:0!important;margin:0!important;border-radius:50%;font-size:20px!important;background:rgba(18,14,28,.6)!important;z-index:5;display:none';
+  pinballExit.dataset.zona = 'uscita';
+  pinballExit.style.display = 'none';
   pinballExit.addEventListener('pointerdown', e => {
     e.preventDefault();
     e.stopPropagation();

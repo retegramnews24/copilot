@@ -45,6 +45,8 @@ const PAGES = [
   ['/_prova-fuoco.html', '!!window.fuocoProva?.()'],
   // sala poker dentro la Lobby (anteprima/_prova-sala-poker.html): modello della sala arrivato
   ['/_prova-sala-poker.html', '!!window.salaPokerProva?.pezzi?.get("pavimento")'],
+  // quadri di William e Nike coi lumini (anteprima/_prova-quadri.html): tutti e due caricati, con la fiammella
+  ['/_prova-quadri.html', 'window.quadri?.quadri.filter(q => q.fiamma).length === 2'],
   // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
   // pagina riprova fino a 140 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
   ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 150000]

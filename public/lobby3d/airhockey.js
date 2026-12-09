@@ -5,6 +5,7 @@
 // createAirHockey(gltf, deps) → {root, seat(i), update(dt, pos), state(msg), view(i), leave(), mySlot()}.
 import * as THREE from 'three';
 import { TABLE, PUCK, MALLET, malletBox, unpack } from '../airhockey-fisica.js?v=6f13682426';
+import { targhette } from './plancia.js?v=30f0f0f653';
 
 const COLORS = ['#ff3b3b', '#3b8bff'];
 const NAMES = ['Rosso', 'Blu'];
@@ -176,19 +177,18 @@ export function createAirHockey(
   addEventListener('keyup', e => keys.delete(e.code));
 
   // ---------- tasti e scritte ----------
+  // nella Plancia (plancia.js, docs/tasti.md): la scritta è la riga dello stato, «Di nuovo» l'azione oro in fondo
   const info = document.createElement('div');
   info.hidden = true;
-  info.style.cssText = touch
-    ? 'order:1;width:100%;text-align:center;color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 60px);left:50%;transform:translateX(-50%);color:#ffe9a8;font:600 15px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap';
+  info.className = 'l3d-stato';
   const again = document.createElement('button');
   again.hidden = true;
+  again.className = 'l3d-oro';
+  again.style.order = '4';
   again.textContent = 'Di nuovo' + (touch ? '' : ' (Spazio)');
+  targhette(again);
   again.onclick = () => send({ type: 'airhockey', action: 'again' });
-  again.style.cssText = touch
-    ? 'order:2'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 96px);left:50%;transform:translateX(-50%)';
-  (touch ? dock : el)?.append(info, again);
+  dock?.append(info, again);
   const last = () => snaps[snaps.length - 1];
   function buttons() {
     info.hidden = !seated();

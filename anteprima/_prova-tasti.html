@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova tasti · Binottoland</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): il cruscotto dei tasti a schermo di
+     Binottoland (docs/tasti.md). Fa vedere ogni tasto dove sta OGGI (posizioni copiate dal codice) e dove andrebbe con
+     una delle tre DASHBOARD proposte (Cornice, Plancia, Essenziale), con i margini sicuri di sistema e di Telegram disegnati in trasparenza.
+     Si apre con `node scripts/anteprima.mjs` come /_prova-tasti.html. Non carica niente dell'app: è un disegno. -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#14151b;color:#e9e6dc;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:grid;grid-template-columns:310px minmax(0,1fr);gap:0}
+aside{height:100vh;overflow:auto;padding:14px 14px 30px;background:#1b1d26;border-right:1px solid #2e3140}
+main{height:100vh;overflow:auto;padding:14px 18px 40px}
+h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 6px;color:#ffd257;letter-spacing:.03em;text-transform:uppercase}
+p{margin:4px 0}small,.sm{font-size:12px;color:#a9adbd}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button,.mini{font:inherit;font-size:13px;color:#e9e6dc;background:#262936;border:1px solid #3b3f52;border-radius:8px;padding:6px 9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#ffd257;border-color:#ffd257;color:#2a1600;font-weight:700}
+label.g{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+label.g input{width:16px;height:16px;margin:0;accent-color:#ffd257}
+label.g b{font-weight:500}label.g i{margin-left:auto;font-style:normal;font-size:12px;color:#8d91a3}
+.sep{margin:6px 0 2px;font-size:12px;color:#8d91a3;text-transform:uppercase;letter-spacing:.05em}
+#conti{margin:8px 0 10px;display:flex;gap:8px;flex-wrap:wrap}
+#conti span{padding:4px 10px;border-radius:999px;background:#262936;font-size:13px}
+#conti .bad{background:#7d1f2b;color:#fff}#conti .ok{background:#1f5a3a;color:#fff}
+#cornice{position:relative;margin:0 auto 14px}
+#schermo{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;border-radius:26px;outline:3px solid #000;
+  background:linear-gradient(180deg,#2a2440 0,#4b3f57 38%,#6a5646 39%,#3d3027 100%);font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none}
+#schermo.pc{border-radius:8px}
+/* margini sicuri in trasparenza */
+.fascia{position:absolute;pointer-events:none;z-index:50;font:600 11px system-ui;color:#fff;display:flex;align-items:center;justify-content:center;text-shadow:0 1px 2px #000;overflow:hidden;white-space:nowrap}
+.sis{background:repeating-linear-gradient(45deg,rgba(255,60,60,.42) 0 8px,rgba(255,60,60,.24) 8px 16px)}
+.tg{background:repeating-linear-gradient(45deg,rgba(255,160,40,.42) 0 8px,rgba(255,160,40,.22) 8px 16px);justify-content:space-between;padding:0 10px}
+.tg b{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-weight:600}
+#schermo.nozone .fascia{display:none}
+/* livello dei tasti */
+#liv{position:absolute;inset:0;z-index:10}
+.abs{position:absolute}
+.el{font:inherit;color:#fff;margin:0;white-space:nowrap;cursor:default;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none}
+.el.urto{outline:3px solid #ff2b4f!important;outline-offset:1px}
+.el.fuori{outline:3px dashed #ff9a2b!important;outline-offset:1px}
+.el.urto.fuori{outline:3px solid #ff2b4f!important;box-shadow:0 0 0 6px rgba(255,154,43,.8)}
+.stick{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);position:relative}
+.stick::after{content:"";position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.6)}
+.pad{border:2px dashed rgba(255,255,255,.4);background:rgba(255,255,255,.07);border-radius:16px;color:rgba(255,255,255,.7);font:600 12px system-ui;white-space:normal;text-align:center}
+.vol{font:600 12px system-ui;color:#fff;background:rgba(18,14,28,.6);border-radius:10px;padding:5px 9px}
+/* stile dei tasti della dashboard: uno per tutti, a scelta tra più aspetti. Ogni aspetto cambia solo le variabili --k-… */
+.aspetto{--k-bg:rgba(18,14,28,.84);--k-bd:1px solid rgba(255,255,255,.3);--k-fg:#fff;--k-r:999px;--k-rt:50%;--k-om:0 2px 8px rgba(0,0,0,.35);--k-font:600 15px system-ui,sans-serif;
+  --k-pri:linear-gradient(180deg,#ffd257,#f2a41c);--k-prif:#2a1600;--k-pribd:1px solid transparent;--k-priom:0 2px 8px rgba(0,0,0,.35);
+  --k-sc:rgba(255,210,87,.24);--k-scbd:2px solid #ffd257;--k-prem:rgba(60,50,84,.95);--k-ib:rgba(18,14,28,.6);--k-if:#fff;--k-is:#ffd27a;--k-tb:rgba(0,0,0,.5);--k-tf:#ffe9a8;
+  --k-kbd:rgba(255,255,255,.18);--k-prikbd:rgba(0,0,0,.16);--k-n:#ffd257;--k-nf:#2a1600;--k-sfoca:none;--k-ts:none;--k-fin:rgba(18,14,28,.96)}
+.aspetto.a-giallo{--k-bg:rgba(255,200,40,.5);--k-bd:1px solid rgba(255,200,40,.75);--k-fg:#2a1600;--k-om:none;--k-ts:0 0 2px rgba(255,230,150,.8);--k-pri:#ffc828;--k-pribd:2px solid #2a1600;
+  --k-sc:rgba(255,200,40,.95);--k-scbd:2px solid #2a1600;--k-prem:rgba(255,200,40,.95);--k-kbd:rgba(42,22,0,.18);--k-n:#2a1600;--k-nf:#ffd257;--k-fin:rgba(255,214,92,.97)}
+.aspetto.a-poker{--k-bg:rgba(21,18,22,.93);--k-bd:1px solid #8a6d32;--k-fg:#eee3cc;--k-pri:#d9b45a;--k-prif:#111;--k-sc:rgba(217,180,90,.25);--k-scbd:2px solid #d9b45a;--k-prem:#2a2420;
+  --k-ib:rgba(0,0,0,.55);--k-if:#eee3cc;--k-is:#d9b45a;--k-n:#d9b45a;--k-nf:#111;--k-fin:rgba(17,16,20,.97)}
+.aspetto.a-circolo{--k-bg:rgba(58,36,24,.93);--k-bd:1.5px solid #b8925a;--k-fg:#f2e8d5;--k-r:12px;--k-rt:12px;--k-om:0 2px 6px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);
+  --k-font:600 14px Georgia,"Times New Roman",serif;--k-pri:linear-gradient(180deg,#e9cc86,#b8925a);--k-prif:#2e1d14;--k-pribd:1.5px solid #f2e8d5;
+  --k-sc:rgba(184,146,90,.35);--k-scbd:2px solid #e9cc86;--k-prem:#5a3a28;--k-ib:rgba(46,29,20,.82);--k-if:#f2e8d5;--k-is:#e9cc86;--k-tf:#f2e8d5;--k-n:#e9cc86;--k-nf:#2e1d14;--k-fin:rgba(46,29,20,.97)}
+.aspetto.a-vetro{--k-bg:rgba(255,255,255,.16);--k-bd:1px solid rgba(255,255,255,.55);--k-om:0 2px 10px rgba(0,0,0,.2);--k-sfoca:blur(10px);--k-ts:0 1px 2px rgba(0,0,0,.55);
+  --k-pri:rgba(255,255,255,.95);--k-prif:#14121c;--k-sc:rgba(255,255,255,.42);--k-scbd:2px solid #fff;--k-prem:rgba(255,255,255,.4);--k-ib:rgba(0,0,0,.35);--k-is:#fff;--k-n:#fff;--k-nf:#14121c;--k-fin:rgba(40,36,56,.94)}
+.aspetto.a-neon{--k-bg:rgba(10,8,26,.84);--k-bd:1.5px solid #3ee7ff;--k-fg:#dffbff;--k-r:10px;--k-rt:10px;--k-om:0 0 10px rgba(62,231,255,.45);--k-font:700 14px system-ui,sans-serif;
+  --k-pri:linear-gradient(180deg,#e0218a,#b0106a);--k-prif:#fff;--k-pribd:1.5px solid #ff9ad5;--k-priom:0 0 14px rgba(255,95,184,.6);--k-sc:rgba(255,95,184,.28);--k-scbd:2px solid #ff5fb8;--k-prem:#1c1848;
+  --k-ib:rgba(10,8,26,.72);--k-if:#dffbff;--k-is:#3ee7ff;--k-tf:#dffbff;--k-kbd:rgba(62,231,255,.2);--k-prikbd:rgba(0,0,0,.2);--k-n:#3ee7ff;--k-nf:#0a081a;--k-fin:rgba(10,8,26,.96)}
+.aspetto.a-chiaro{--k-bg:#f4f1ea;--k-bd:1px solid rgba(0,0,0,.12);--k-fg:#1c1a24;--k-r:14px;--k-om:0 3px 10px rgba(0,0,0,.3);--k-pri:#ffb443;--k-prif:#211b12;
+  --k-sc:#fff3d6;--k-scbd:2px solid #f2a41c;--k-prem:#dcd8ce;--k-kbd:rgba(0,0,0,.1);--k-prikbd:rgba(0,0,0,.12);--k-n:#f2a41c;--k-nf:#211b12;--k-fin:rgba(244,241,234,.98)}
+.p{min-height:var(--h);padding:0 16px;border-radius:var(--k-r);background:var(--k-bg);border:var(--k-bd);color:var(--k-fg);font:var(--k-font);box-shadow:var(--k-om);backdrop-filter:var(--k-sfoca);-webkit-backdrop-filter:var(--k-sfoca);text-shadow:var(--k-ts)}
+.p.pri{background:var(--k-pri);border:var(--k-pribd);color:var(--k-prif);font-weight:700;box-shadow:var(--k-priom);text-shadow:none}
+.p.tondo{width:var(--h);min-width:var(--h);padding:0;font-size:20px;border-radius:var(--k-rt)}
+.p.peric{background:rgba(150,28,40,.94);color:#fff;text-shadow:none}
+.p.scelto{border:var(--k-scbd);background:var(--k-sc)}
+.p.spento{opacity:.4}
+.p.premuto{transform:scale(.96);background:var(--k-prem)}
+.p.info{min-height:var(--h);background:var(--k-ib);color:var(--k-if);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;border-radius:999px;font-weight:600;font-size:14px;line-height:1.15;flex-direction:column;gap:0;padding:2px 14px;max-width:100%;overflow:hidden}
+.p.info small{font-size:12px;color:var(--k-is);font-weight:600}
+.p.info.avviso{background:rgba(150,28,40,.94);color:#fff;justify-content:center;padding:2px 18px}
+.p.testo{min-height:0;background:var(--k-tb);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;border-radius:10px;padding:4px 10px;font-size:14px;color:var(--k-tf)}
+.p.arco{width:56px;height:56px;min-height:56px;min-width:56px;padding:0;font-size:24px;border-radius:50%}
+.p.grande{width:84px;height:84px;min-width:84px;padding:0;font-size:14px;font-weight:800;border-radius:50%}
+.p kbd,.camp kbd{font:700 12px ui-monospace,Consolas,monospace;background:var(--k-kbd,rgba(255,255,255,.18));border-radius:6px;padding:2px 6px}
+.p.pri kbd{background:var(--k-prikbd)}
+.p .n{font:700 12px system-ui;background:var(--k-n);color:var(--k-nf);border-radius:999px;padding:1px 7px}
+/* la scena dietro i tasti, per vedere se si leggono: sala scura, parete chiara dell'atrio, neon della sala giochi */
+#schermo.s-chiara,.camp.s-chiara{background:linear-gradient(180deg,#f2e8d5 0,#e6d7bc 45%,#b8925a 45.5%,#5a3a28 46.5%,#6b4632 100%)}
+#schermo.s-neon,.camp.s-neon{background:linear-gradient(180deg,#141634 0,#1d1a4a 52%,#ff2ea0 52.4%,#141634 53.4%,#0c0d22 100%)}
+/* zone della proposta */
+.zona{position:absolute;display:flex;gap:8px;z-index:11}
+#schermo:not(.nozone) .zona.guida{outline:1.5px dashed rgba(120,220,255,.75);outline-offset:3px}
+#schermo:not(.nozone) .zona.guida::before{content:attr(data-nome);position:absolute;left:0;top:-17px;font:600 10px system-ui;color:#9be4ff;background:rgba(0,0,0,.6);padding:1px 5px;border-radius:4px;white-space:nowrap;pointer-events:none}
+#schermo:not(.nozone) #z-basso>.zona.guida::before{left:auto;right:100%;top:2px;margin-right:6px}
+#z-A{left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);top:calc(var(--st) + 8px);min-height:var(--h);align-items:center}
+#z-Asx,#z-Adx{position:relative;flex:none;min-width:var(--h);min-height:var(--h)}
+#z-Ac{position:relative;flex:1;min-width:0;justify-content:center;min-height:var(--h);overflow:hidden;border-radius:999px}
+#z-Ac>.el{flex:0 1 auto;min-width:0;overflow:hidden}
+#z-Ac>.el.info{align-items:stretch;text-align:center;text-overflow:ellipsis}
+#z-B{right:calc(var(--sr) + 8px);top:calc(var(--st) + 16px + var(--h));flex-direction:column;align-items:flex-end;min-width:var(--h);min-height:var(--h)}
+#z-C{left:calc(var(--sl) + 8px);top:calc(var(--st) + 16px + var(--h));flex-direction:column;align-items:flex-start;min-width:var(--h);min-height:var(--h)}
+#z-D{left:calc(var(--sl) + (100% - var(--sl) - var(--sr)) / 2);top:46%;transform:translate(-50%,-50%);padding:14px 16px;border-radius:16px;background:var(--k-fin);border:var(--k-bd);flex-direction:column;align-items:center;max-width:min(calc(100% - 132px - var(--sl) - var(--sr)),420px);min-width:120px;min-height:32px;z-index:12}
+#z-basso{left:calc(var(--sl) + (100% - var(--sl) - var(--sr)) / 2);transform:translateX(-50%);bottom:calc(var(--sb) + var(--bb));flex-direction:column;align-items:center;width:max-content;max-width:var(--bw)}
+#z-basso>.zona{position:relative;flex-wrap:wrap;justify-content:center;min-width:140px;min-height:28px;max-width:100%}
+#z-Psx{left:calc(var(--sl) + 8px);bottom:calc(var(--sb) + var(--pbs));align-items:center;min-width:var(--h);min-height:var(--h)}
+#z-Pdx{right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + var(--pbd));align-items:center;min-width:var(--h);min-height:var(--h)}
+/* il posto del personaggio: nessun tasto fisso qui sopra mentre cammini */
+#pers{position:absolute;left:30%;width:40%;top:34%;height:28%;z-index:9;pointer-events:none;border-radius:18px;display:flex;align-items:flex-end;justify-content:center}
+#schermo:not(.nozone) #pers{outline:1.5px dashed rgba(170,255,170,.7)}
+#schermo:not(.nozone) #pers::before{content:"qui sta il personaggio: sempre libero";position:absolute;left:0;right:0;top:-17px;text-align:center;font:600 10px system-ui;color:#b6ffb6;text-shadow:0 1px 2px #000}
+#pers i{width:38%;max-width:110px;height:92%;background:radial-gradient(circle at 50% 12%,#f0c9a0 0 11%,transparent 11.5%),linear-gradient(#3b6fd0,#2a4f96) 50% 30%/62% 38% no-repeat,linear-gradient(#333a52,#22283a) 50% 92%/46% 36% no-repeat;opacity:.9}
+.el.sopra{outline:3px solid #c77dff!important;outline-offset:1px}
+.foglio{z-index:20;width:240px;padding:8px;border-radius:16px;background:var(--k-fin);border:var(--k-bd);color:var(--k-fg);box-shadow:0 8px 30px rgba(0,0,0,.5);display:grid;gap:2px;font:var(--k-font)}
+.foglio div{padding:11px 12px;border-radius:10px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.foglio div:nth-child(odd){background:rgba(128,128,128,.14)}
+.foglio kbd{font:700 12px ui-monospace,Consolas,monospace;background:var(--k-kbd);border-radius:6px;padding:2px 6px}
+#z-Gs{left:calc(var(--sl) + 16px);bottom:calc(var(--sb) + 16px);align-items:flex-end;min-width:var(--h);min-height:var(--h)}
+#z-Gd{right:calc(var(--sr) + 16px);bottom:calc(var(--sb) + 16px);align-items:flex-end;min-width:var(--h);min-height:var(--h)}
+/* sotto lo schermo */
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #2a2d3a;vertical-align:top}
+thead td{color:#a9adbd;font-weight:600}
+label.g input[type=radio]{border-radius:50%}label.g:has(input:disabled){opacity:.4}
+td.w{color:#ff8a9b;font-weight:600}
+.camp{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(180deg,#2a2440,#4b3f57)}
+.camp figure{margin:0;display:grid;gap:4px;justify-items:center}
+.camp figcaption{font-size:11px;color:#cfd2e2}
+.camp .el{--h:48px}
+.nota{border-left:3px solid #ffd257;padding:4px 10px;background:#20222c;border-radius:0 8px 8px 0;margin:8px 0}
+@media(max-width:900px){body{grid-template-columns:1fr}aside,main{height:auto}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Tasti di Binottoland</h1>
+  <p class="sm">Cruscotto di prova: dove sta ogni tasto oggi e dove andrebbe con ognuna delle tre dashboard. Tutto spiegato in <b>docs/tasti.md</b>.</p>
+
+  <h2>Cosa guardo</h2>
+  <div class="seg" id="s-modo"><button data-v="oggi">Oggi</button><button data-v="cornice">1 · Cornice</button><button data-v="plancia">2 · Plancia</button><button data-v="essenziale">3 · Essenziale</button></div>
+  <p class="sm">Tre dashboard da confrontare. Valgono dove sei il personaggio: Lobby 3D, sala poker, Lunapark.</p>
+
+  <h2>Stile dei tasti</h2>
+  <div class="seg" id="s-stile"><button data-v="oro">Scuro e oro</button><button data-v="giallo">Giallo</button><button data-v="poker">Nero e oro</button><button data-v="circolo">Circolo</button><button data-v="vetro">Vetro</button><button data-v="neon">Neon</button><button data-v="chiaro">Chiaro</button></div>
+  <p class="sm" id="stile-nota"></p>
+  <div class="sep">Sfondo di prova</div>
+  <div class="seg" id="s-scena"><button data-v="scura">Sala scura</button><button data-v="chiara">Parete chiara</button><button data-v="neon">Sala giochi</button></div>
+
+  <h2>Dispositivo</h2>
+  <div class="seg" id="s-disp"><button data-v="tv">Telefono verticale</button><button data-v="to">Telefono orizzontale</button><button data-v="pc">Computer</button></div>
+  <div class="seg" id="s-tel" style="margin-top:6px"><button data-v="iphone">iPhone</button><button data-v="android">Android</button></div>
+
+  <h2>Telegram</h2>
+  <div class="seg" id="s-pieno"><button data-v="1">Schermo intero</button><button data-v="0">Non a schermo intero</button></div>
+  <label class="g" style="margin-top:8px"><input type="checkbox" id="c-zone" checked><b>Disegna margini sicuri e zone</b></label>
+  <p class="sm" id="margini"></p>
+
+  <h2>Che momento</h2>
+  <p class="sm">Uno alla volta: sullo schermo c'è solo quello che si vede davvero in quel momento.</p>
+  <div id="sit"></div>
+
+  <h2>Legenda</h2>
+  <p class="sm"><span style="color:#ff6b6b">▨ rosso</span>: margine del telefono (tacca, barra Home, barra dei gesti).<br>
+  <span style="color:#ffb14a">▨ arancio</span>: fascia dei tasti di Telegram a schermo intero.<br>
+  <span style="color:#9be4ff">┅ azzurro</span>: le zone fisse della dashboard.<br>
+  <span style="color:#b6ffb6">┅ verde</span>: il posto del personaggio.<br>
+  <span style="color:#c77dff">▭ bordo viola</span>: tasto sopra il personaggio.<br>
+  <span style="color:#ff2b4f">▭ bordo rosso</span>: tasto che si accavalla con un altro.<br>
+  <span style="color:#ff9a2b">┅ bordo arancio</span>: tasto fuori dai margini sicuri.</p>
+</aside>
+<main>
+  <div id="conti"></div>
+  <div id="cornice"><div id="schermo">
+    <div class="fascia sis" id="f-t"></div><div class="fascia sis" id="f-b"></div><div class="fascia sis" id="f-l"></div><div class="fascia sis" id="f-r"></div>
+    <div class="fascia tg" id="f-tg"><b>✕ Chiudi</b><span>tasti di Telegram</span><b>⌄ &nbsp;⋯</b></div>
+    <div id="pers"><i></i></div>
+    <div id="liv"></div>
+  </div></div>
+  <p class="nota" id="spiega"></p>
+
+  <h2 id="titolo-elenco">Tasti in questo momento</h2>
+  <table><thead id="testa"></thead><tbody id="elenco"></tbody></table>
+
+  <h2>Lo stile scelto, uno per tutti i tasti</h2>
+  <div class="camp" id="camp-p"></div>
+  <p class="sm">Altezza 48 px sul telefono e 40 px sul computer, 8 px tra un tasto e l'altro. Il colore acceso è solo per l'azione principale del momento: una per schermata. Cambia stile e sfondo di prova dalla colonna a sinistra: misure e posti restano uguali, cambia solo l'aspetto.</p>
+
+  <h2>Gli stili di oggi (uno per ogni famiglia trovata)</h2>
+  <div class="camp" id="camp-o"></div>
+  <p class="sm">Le pagine che scorrono (Lobby classica, Giochi, Impostazioni, Radio, Pong, Number Connect, Giulio Simulator, Lavagna, Cinema, menu e finestre dei giochi) non hanno tasti fissi sopra una scena: qui se ne vede solo lo stile, il loro elenco è in <b>docs/tasti.md</b>.</p>
+</main>
+
+<script>
+// ---------- stili di OGGI, copiati dal codice (il file di ognuno è scritto in docs/tasti.md) ----------
+const SO = {
+  A: 'background:rgba(18,14,28,.72);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:9px 13px;color:#fff;font-size:15px',
+  B: 'background:rgba(255,200,40,.5);border:1px solid rgba(255,200,40,.75);color:#2a1600;font-weight:600;text-shadow:0 0 2px rgba(255,230,150,.8);border-radius:999px;min-width:38px;min-height:38px;padding:0 12px;font-size:13px',
+  oro: 'background:linear-gradient(180deg,#ffcf4a,#f29d1c);color:#2a1600;border:0;border-radius:12px;font-weight:700;font-size:17px;padding:13px 24px;box-shadow:0 6px 24px rgba(255,180,40,.45)',
+  T58: 'width:58px;height:58px;border-radius:50%;font-size:26px;background:rgba(255,200,40,.5);border:1px solid rgba(255,200,40,.75);padding:0',
+  T46s: 'width:46px;height:46px;border-radius:50%;font-size:20px;background:rgba(18,14,28,.6);border:1px solid rgba(255,255,255,.22);padding:0',
+  T46g: 'width:46px;height:46px;border-radius:50%;font-size:22px;background:rgba(255,200,40,.5);border:1px solid rgba(255,200,40,.75);padding:0',
+  T38: 'width:38px;height:38px;border-radius:50%;font-weight:700;font-size:17px;padding:0;background:rgba(18,14,28,.72);border:1px solid rgba(255,255,255,.22)',
+  pk: 'padding:9px 14px;border-radius:999px;border:1px solid #8a6d32;background:#151216ee;color:#eee3cc;font:600 14px system-ui',
+  pko: 'padding:9px 14px;border-radius:999px;border:1px solid #8a6d32;background:#d9b45a;color:#111;font:600 14px system-ui',
+  info: 'color:#ffe9a8;font:600 15px system-ui;text-shadow:0 1px 3px #000',
+  riga: 'color:#ffe9a8;font:600 14px system-ui;text-shadow:0 1px 3px #000;background:#0008;padding:4px 10px;border-radius:10px',
+  chip: 'padding:5px 12px;border-radius:14px;background:rgba(20,12,4,.78);color:#ffd27a;font:600 14px system-ui',
+  where: 'padding:7px 12px;border-radius:999px;background:rgba(18,14,28,.6);font-weight:600;font-size:14px',
+  avv: 'padding:8px 14px;border-radius:12px;font:600 14px system-ui;background:rgba(150,28,40,.92);box-shadow:0 4px 18px rgba(0,0,0,.35)',
+  stato: 'padding:6px 12px;border-radius:10px;background:rgba(10,8,16,.72);font:600 13px system-ui',
+  legaT: 'color:#efcf98;font:700 16px system-ui',
+  legaS: 'min-height:40px;border:0;border-radius:10px;background:#efcf98;color:#1c2a25;font:600 15px system-ui;padding:0 14px',
+  legaN: 'min-height:40px;border:1px solid #efcf98;border-radius:10px;background:transparent;color:#efcf98;font:600 15px system-ui;padding:0 14px',
+  hud: 'padding:8px 10px 6px;border-radius:14px;background:rgba(255,200,40,.5);border:1px solid rgba(255,200,40,.75);color:#2a1600;font:600 12px system-ui',
+  luY: 'border:0;border-radius:12px;padding:10px 16px;background:#ffd25f;color:#2a1640;font:700 15px system-ui',
+  luR: 'border:0;border-radius:12px;padding:10px 16px;background:#ff5fa2;color:#fff;font:700 15px system-ui',
+  luS: 'border:0;border-radius:10px;padding:8px 12px;background:rgba(20,12,40,.8);color:#fff;font:600 14px system-ui',
+  luX: 'border:0;border-radius:12px;padding:8px 12px;background:#e8505b;color:#fff;font:700 15px system-ui',
+  luD: 'padding:4px 12px;border-radius:12px;background:rgba(20,12,40,.7);color:#ffd27a;font:600 14px system-ui',
+  luT: 'width:58px;height:58px;border:0;border-radius:50%;font-size:26px;background:rgba(255,200,40,.5);padding:0',
+  zo: 'border:2px solid rgba(255,255,255,.35);background:rgba(20,22,25,.45);font:800 12px system-ui;border-radius:50%;width:62px;height:62px;padding:0',
+  zoS: 'border:2px solid rgba(255,255,255,.35);background:rgba(200,40,30,.45);font:800 12px system-ui;border-radius:50%;width:84px;height:84px;padding:0',
+  zoP: 'border:2px solid rgba(255,255,255,.35);background:rgba(20,22,25,.45);font:800 12px system-ui;border-radius:999px;height:62px;padding:0 18px',
+  zoM: 'border:2px solid rgba(255,255,255,.35);background:rgba(20,22,25,.45);font:800 12px system-ui;border-radius:10px;width:44px;height:44px;padding:0',
+  zoG: 'font:700 16px system-ui;padding:12px 22px;border-radius:10px;border:0;background:#e8b81e;color:#16140f',
+  bil: 'background:rgba(14,12,10,.72);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 14px;min-height:40px;font-size:14px',
+  bilI: 'background:rgba(14,12,10,.72);border:1px solid rgba(255,255,255,.12);border-radius:12px;width:44px;min-height:40px;font-size:18px;padding:0',
+  bilT: 'background:rgba(14,12,10,.72);border:1px solid rgba(255,255,255,.12);border-radius:50%;width:48px;height:48px;padding:0',
+  bilP: 'background:linear-gradient(180deg,#f0cf7f,#c99a3c);color:#1b1305;border:0;font-weight:700;border-radius:12px;padding:9px 14px;min-height:40px;font-size:14px',
+  f1: 'background:rgba(255,255,255,.14);border:0;border-radius:10px;padding:8px 12px;min-height:36px;font-size:14px',
+  f1P: 'background:#16a34a;border:0;border-radius:10px;padding:8px 12px;min-height:36px;font-size:14px',
+  f1B: 'background:#2563eb;border:0;border-radius:10px;padding:8px 12px;min-height:36px;font-size:14px',
+  golf: 'min-height:39px;padding:5px 10px;font-weight:750;color:#fff5e1;border:1px solid #b7e0e546;background:#152b38e8;border-radius:11px',
+  golfZ: 'min-width:38px;min-height:38px;padding:0;font-size:20px;color:#fff5e1;border:1px solid #b7e0e546;background:#192e3ce8;border-radius:11px',
+  moto: 'border:1px solid #c9d2dc55;border-radius:11px;background:#232d38e6;color:#f3ead7;min-width:42px;min-height:40px;padding:4px 10px',
+  motoC: 'border:1px solid #ffe4b873;border-radius:14px;background:#22303cec;color:#f3ead7;width:58px;height:54px;padding:3px 5px;font-size:12px;flex-direction:column;gap:0',
+  acq: 'border:0;border-radius:14px;padding:12px 18px;font-size:16px;font-weight:600;background:#fff;color:#3a2a1c;box-shadow:0 3px 10px rgba(0,0,0,.25)',
+  pill: 'background:rgba(25,20,15,.62);padding:6px 12px;border-radius:999px;font-weight:600;font-size:14px',
+  rug: 'border:1px solid #6a6f61;background:#343a34;color:#f6eedc;padding:10px 14px;font:800 14px system-ui;border-radius:4px',
+  rugA: 'border:1px solid #ffb443;background:#ffb443;color:#211b12;padding:10px 14px;font:800 14px system-ui;border-radius:4px',
+  rugP: 'border:1px solid #6a6f61;background:#343a34;color:#f6eedc;min-width:58px;min-height:54px;font:800 18px system-ui;border-radius:4px',
+  lun: 'border:1px solid #a6d6df40;background:#101923e8;border-radius:8px;padding:8px 11px;min-height:42px',
+  lunC: 'border:1px solid #a6d6df40;background:#101923e8;border-radius:8px;min-width:51px;min-height:51px;font-size:24px;padding:0',
+  app: 'border:0;border-radius:9px;background:#c0d49c;color:#1c2d20;padding:11px 12px;min-height:44px;font-weight:650',
+  appA: 'border:1px solid #41564a;border-radius:9px;background:#192b23;color:#f4f0df;padding:11px 12px;min-height:44px;font-weight:650',
+  arc: 'color:#e8f3eb;background:#1b3027;border:1px solid #436252;border-radius:8px;padding:7px 12px;min-height:40px',
+  giu: 'border:1px solid #3d5651;border-radius:8px;background:#233432;color:#e6efe6;min-height:38px;padding:5px 10px;font-weight:700',
+  lav: 'background:#32241c;color:#fff1db;border:1px solid #e1b28b75;border-radius:6px;min-height:31px;padding:4px 7px',
+  cin: 'background:#252333;border:1px solid #4a4760;border-radius:8px;padding:7px 10px;min-height:35px'
+};
+
+// ---------- i tasti ----------
+// V(gruppo, id, dispositivi, oggi, zona proposta, dove oggi in parole, tasti)
+// oggi: {bar:1} barra in alto della Lobby 3D · {dock:n, p:css} sul telefono nella colonna in basso a sinistra (ordine n),
+//       sul computer al posto p · {t:css, p:css} posto fisso · row: i tasti in riga · hidP: sul computer oggi non si vede
+// tasto: [testo, tastiera, stile di oggi, stile proposto, opzioni]
+//   pz zona diversa · pt testo proposto · inf non è un tasto · dietro: nella proposta sta dietro un tasto solo
+//   unito: nella proposta è dentro un altro · soloP: oggi non esiste · arc: posto sull'arco · po: ordine nella zona
+const cb = n => `bottom:calc(var(--sb) + ${n}px);left:50%;transform:translateX(-50%)`;
+const ct = n => `top:calc(var(--st) + ${n}px);left:50%;transform:translateX(-50%)`;
+const SP = 'SP', BR = 'BR', VOCI = [];
+const V = (g, id, dev, oggi, z, d, items) => VOCI.push({ g, id, dev, oggi, z, d, items });
+const GRUPPI = [
+  ['Dove sei il personaggio'],
+  ['l3d', 'Sempre in vista'], ['cammina', 'Camminare'], ['sedute', 'Sgabello e sedute'], ['volumi', 'Volumi'],
+  ['avvisi', 'Avvisi e Lega'], ['macch', 'Macchinette e cibo'], ['slot', 'Slot'], ['roulette', 'Roulette'],
+  ['bj', 'Blackjack'], ['flipper', 'Flipper'], ['balilla', 'Calcio balilla'], ['hockey', 'Air hockey'],
+  ['pingpong', 'Ping pong'], ['bar', 'Sala poker · bar'], ['poker', 'Sala poker · torneo'], ['luna', 'Lunapark'],
+  ['Con la loro interfaccia (fuori dalla dashboard)'],
+  ['zona', 'Zona Operativa'], ['bil', 'Biliardo'], ['f1', 'F1 on paper!'], ['golf', 'Golf'],
+  ['moto', 'Moto Trial'], ['acq', 'Acquedotto!'], ['rug', 'Ruggine 89'], ['lander', 'Lunar Lander 3D']
+];
+const LOBBY3D = new Set(['l3d', 'cammina', 'sedute', 'volumi', 'avvisi', 'macch', 'slot', 'roulette', 'bj', 'flipper', 'balilla', 'hockey', 'pingpong', 'bar', 'poker']);
+const NOME = Object.fromEntries(GRUPPI.filter(g => g[1]));
+
+// Lobby 3D, sempre
+V('l3d', 'barra', 'tp', { bar: 1 }, 'A', 'barra in alto, 10 px sotto il margine', [
+  ['✕ Lobby classica', '', 'A', '', { pz: 'Asx', pt: '← Esci' }],
+  ['Sala giochi', '', 'where', 'info', { pz: 'Ac', pt: 'Sala giochi<small>42 BTN · 3 gettoni</small>', inf: 1 }],
+  ['Vista dagli occhi', 'V', 'A', 'tondo', { pz: 'B', pt: '👁', po: 1 }]
+]);
+V('l3d', 'saldo', 'tp', { t: ct(50) }, 'A', 'alto al centro, 50 px sotto il margine', [['42 BTN · 3 gettoni', '', 'chip', 'info', { unito: 'nome della stanza', inf: 1 }]]);
+V('l3d', 'aiuto', 'tp', { t: 'right:calc(var(--sr) + 12px);top:calc(var(--st) + 64px)' }, 'Adx', 'alto a destra, 64 px sotto il margine', [['?', 'H', 'T38', 'tondo', { menu: 'Comandi' }]]);
+// camminare
+V('cammina', 'azione', 'tp', { dock: 4, p: cb(34) }, 'E', 'computer: basso al centro +34 · telefono: colonna a sinistra sopra il cerchio', [['Apri · Lavagna', 'E', 'oro', 'pri', {}]]);
+V('cammina', 'cerchioS', 't', { t: 'left:calc(var(--sl) + 26px);bottom:calc(var(--sb) + 26px)' }, 'Gs', 'basso a sinistra +26', [['cerchio per muoversi', '', 'stick', 'stick', { arc: 'sx' }]]);
+V('cammina', 'cerchioD', 't', { t: 'right:calc(var(--sr) + 26px);bottom:calc(var(--sb) + 26px)' }, 'Gd', 'basso a destra +26', [['cerchio per guardare', '', 'stick', 'stick', { arc: 'dx' }]]);
+[['🐈', 'C', 52], ['⤒', 'Spazio', 90], ['👊', 'clic', 128], ['🛡️', 'clic destro', 166], ['⬇️', 'Ctrl', 204]].forEach(([t, k, deg], i) => {
+  const a = (deg * Math.PI) / 180, r = Math.round(86 - Math.cos(a) * 92 - 29), b = Math.round(86 + Math.sin(a) * 92 - 29);
+  V('cammina', 'arco' + i, 't', { t: `right:calc(var(--sr) + ${r}px);bottom:calc(var(--sb) + ${b}px)` }, 'Gd', `arco attorno al cerchio di destra (${r} px dal margine destro)`, [[t, k, 'T58', 'arco', { arc: i }]]);
+});
+// sgabello e sedute
+V('sedute', 'sgabello', 'tp', { dock: 2, row: 1, hidP: 1 }, 'F1', 'telefono: colonna a sinistra · computer: oggi non si vedono (solo tastiera)', [
+  ['Prendi', 'G', 'A', '', { pz: 'E' }], ['↑', 'W', 'A', 'tondo', {}], ['↓', 'S', 'A', 'tondo', {}], ['〰', 'Spazio', 'A', 'tondo', {}]
+]);
+V('sedute', 'seduti', 'tp', { dock: 3, row: 1, p: cb(8) }, 'E', 'computer: basso al centro +8 · telefono: colonna a sinistra', [
+  ['Entra nel cinema', '', 'A', 'pri', {}], ['Alzati', 'E', 'A', '', { pz: 'Asx', pt: '← Alzati' }]
+]);
+// volumi
+V('volumi', 'volumi', 'tp', { dock: 1, col: 1, p: 'bottom:calc(var(--sb) + 48px);right:8px' }, 'B', 'computer: basso a destra, 8 px dal bordo (senza margine sicuro) · telefono: in cima alla colonna', [
+  ['Cinema ▬▬●▬ 85%', '', 'vol', '', { dietro: '🔊', po: 2 }], ['Radio ▬●▬▬ 50%', '', 'vol', '', { dietro: '🔊', po: 2 }], ['Flipper ▬▬●▬ 80%', '', 'vol', '', { dietro: '🔊', po: 2 }]
+]);
+// avvisi e Lega
+V('avvisi', 'avviso', 'tp', { t: ct(118), p: ct(104) }, 'Ac', 'alto al centro, +104 (computer) o +118 (telefono)', [['Riconnessione…', '', 'avv', 'info avviso', { inf: 1 }]]);
+V('avvisi', 'lega', 'tp', { t: ct(86) + ';width:min(340px,calc(100% - 32px));flex-wrap:wrap;justify-content:center;padding:14px 16px;border-radius:14px;background:rgba(18,32,28,.94);border:1px solid #efcf98', row: 1 }, 'D', 'riquadro alto al centro, +86', [
+  ['Lega Giochi Binottoland', '', 'legaT', 'testo', { inf: 1 }], BR, ['Iscriviti · 1 BTN', '', 'legaS', 'pri', {}], ['Non ora', '', 'legaN', '', {}]
+]);
+// macchinette e cibo
+const esci = g => V(g, 'esci', 'tp', { dock: 3, p: cb(8) }, 'Asx', 'computer: basso al centro +8 · telefono: colonna a sinistra', [['Esci', 'Esc', 'A', '', { pt: '← Esci' }]]);
+esci('macch');
+V('macch', 'mangia', 'tp', { dock: 3, p: cb(60) }, 'C', 'computer: basso al centro +60 · telefono: colonna a sinistra', [['Mangia · Hot dog', 'F', 'A', '', { ic: '🌭', spesso: 1 }]]);
+V('macch', 'bevi', 'tp', { dock: 3, p: cb(112) }, 'C', 'computer: basso al centro +112 · telefono: colonna a sinistra', [['Bevi · Binotto Cola', 'F', 'A', '', { ic: '🥤', spesso: 1, unitoD: 'tasto «in mano» (una cosa alla volta, come fa già la F)' }]]);
+// slot
+V('slot', 'puntate', 'tp', { dock: 2, row: 1, p: cb(60) }, 'F2', 'computer: basso al centro +60 · telefono: colonna a sinistra', [
+  ['Punta 1', '1', 'A', '', {}], ['Punta 2', '2', 'A', 'scelto', {}], ['Punta 5', '3', 'A', '', {}], ['Punta 10', '4', 'A', '', {}],
+  ['Tira la leva · 2 gettoni', 'Spazio', 'A', 'pri', { pz: 'F1', pt: 'Tira la leva · 2 gettoni' }]
+]);
+V('slot', 'prendi', 'tp', { dock: 2, p: cb(112) }, 'F1', 'computer: basso al centro +112 · telefono: colonna a sinistra', [['Prendi · 12 gettoni', 'P', 'A', '', {}]]);
+esci('slot');
+// roulette
+V('roulette', 'info', 'tp', { dock: 1, p: cb(104) }, 'Fi', 'computer: basso al centro +104 · telefono: colonna a sinistra', [['Fiches 40 · puntata 10 / 100 · fiche 5', '', 'info', 'testo', { inf: 1 }]]);
+V('roulette', 'compra', 'tp', { dock: 2, row: 1, p: cb(136) }, 'F1', 'computer: basso al centro +136 · telefono: colonna a sinistra', [
+  ['Compra fiches:', '', 'info', 'testo', { inf: 1, unito: 'tasto «Compra fiches»' }], ['1 BTN', '', 'A', '', { dietro: 'Compra fiches' }], ['5 BTN', '', 'A', '', { dietro: 'Compra fiches' }],
+  ['10 BTN', '', 'A', '', { dietro: 'Compra fiches' }], ['20 BTN', '', 'A', '', { dietro: 'Compra fiches' }], ['3 gettoni', '', 'A', '', { dietro: 'Compra fiches' }]
+]);
+V('roulette', 'fiches', 'tp', { dock: 2, row: 1, p: cb(60) }, 'F2', 'computer: basso al centro +60 · telefono: colonna a sinistra', [
+  ['Fiche 1', '1', 'A', '', {}], ['Fiche 5', '2', 'A', 'scelto', {}], ['Fiche 10', '3', 'A', '', {}], ['Fiche 25', '4', 'A', '', {}],
+  ['Togli', 'T', 'A', '', { pz: 'F1' }], ['Lancia', 'Spazio', 'A', 'pri', { pz: 'F1' }]
+]);
+V('roulette', 'prendi', 'tp', { dock: 2, p: cb(184) }, 'F1', 'computer: basso al centro +184 · telefono: colonna a sinistra', [['Prendi · 35 BTN', 'P', 'A', '', {}]]);
+esci('roulette');
+// blackjack
+V('bj', 'info', 'tp', { dock: 1, p: cb(104) }, 'Fi', 'computer: basso al centro +104 · telefono: colonna a sinistra', [['Fiches 60 · puntata 10 · tocca a te: 14', '', 'info', 'testo', { inf: 1 }]]);
+V('bj', 'compra', 'tp', { dock: 2, row: 1, p: cb(136) }, 'F1', 'computer: basso al centro +136 · telefono: colonna a sinistra', [
+  ['Compra fiches:', '', 'info', 'testo', { inf: 1, unito: 'tasto «Compra fiches»' }], ['1 BTN', '', 'A', '', { dietro: 'Compra fiches' }], ['5 BTN', '', 'A', '', { dietro: 'Compra fiches' }],
+  ['10 BTN', '', 'A', '', { dietro: 'Compra fiches' }], ['20 BTN', '', 'A', '', { dietro: 'Compra fiches' }], ['3 gettoni', '', 'A', '', { dietro: 'Compra fiches' }]
+]);
+V('bj', 'mosse', 'tp', { dock: 2, row: 1, p: cb(60) }, 'F1', 'computer: basso al centro +60 · telefono: colonna a sinistra', [
+  ['Fiche 1', '1', 'A', '', { pz: 'F2' }], ['Fiche 5', '2', 'A', 'scelto', { pz: 'F2' }], ['Fiche 10', '3', 'A', '', { pz: 'F2' }], ['Fiche 25', '4', 'A', '', { pz: 'F2' }],
+  ['Togli', 'T', 'A', '', { pz: 'F2' }], ['Dai le carte', 'Spazio', 'A', 'pri', { pz: 'F2' }], ['Carta', 'Spazio', 'A', 'pri', {}], ['Stai', 'S', 'A', '', {}],
+  ['Raddoppia', 'D', 'A', '', {}], ['Dividi', 'P', 'A', '', {}], ['Resa', 'R', 'A', '', {}], ['Assicurazione', 'A', 'A', '', {}]
+]);
+esci('bj');
+// flipper
+V('flipper', 'lascia', 't', { t: 'top:calc(var(--st) + 10px);right:calc(var(--sr) + 14px)' }, 'Asx', 'alto a destra +10 (solo telefono; la barra in alto sparisce)', [['✕', 'E', 'T46s', '', { pt: '← Lascia' }]]);
+V('flipper', 'zone', 'tp', { t: cb(10), row: 1 }, 'P', 'basso al centro +10', [['Flipper sinistro', 'Z', 'hud', 'pad', {}], ['Leva', 'S', 'hud', 'pad', {}], ['Flipper destro', 'M', 'hud', 'pad', {}]]);
+// balilla
+V('balilla', 'lascia', 't', { t: 'right:calc(var(--sr) + 14px);bottom:calc(var(--sb) + 18px)' }, 'Asx', 'basso a destra +18 (solo telefono)', [['✕', 'E', 'T46s', '', { pt: '← Lascia' }]]);
+V('balilla', 'cambia', 't', { t: 'left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 18px)' }, 'C', 'basso a sinistra +18 (solo telefono)', [['🔄', 'Q', 'T46g', '', { pt: '🔄 Cambia coppia', ic: '🔄' }]]);
+V('balilla', 'taratura', 't', { t: 'left:calc(var(--sl) + 14px);top:calc(var(--st) + 64px)' }, 'B', 'alto a sinistra +64 (solo telefono)', [['⚙', '', 'T46g', 'tondo', { po: 3 }]]);
+V('balilla', 'stato', 'tp', { t: ct(12), p: ct(58) }, 'Ac', 'alto al centro, +12 (telefono) o +58 (computer)', [['Rossi 2 · Blu 1 · sei in difesa', '', 'stato', 'info', { inf: 1, pt: 'Rossi 2 · Blu 1<small>sei in difesa</small>' }]]);
+V('balilla', 'pad', 't', { t: 'left:30%;width:38%;top:72%;bottom:calc(var(--sb) + 18px)' }, 'P', 'sotto il tavolo, al centro', [['Trascina qui per giocare', '', 'pad', 'pad', { pieno: 1 }]]);
+V('balilla', 'vista', 't', { t: 'left:13%;width:13%;top:72%;height:14%' }, 'P', 'a sinistra del riquadro di gioco', [['↕ Vista', '', 'pad', 'pad', { pieno: 1 }]]);
+V('balilla', 'zoom', 't', { t: 'left:72%;width:13%;top:72%;height:14%' }, 'P', 'a destra del riquadro di gioco', [['🔍 Zoom', '', 'pad', 'pad', { pieno: 1 }]]);
+// air hockey e ping pong
+V('hockey', 'info', 'tp', { dock: 1, p: cb(60) }, 'Fi', 'computer: basso al centro +60 · telefono: colonna a sinistra', [['Hai vinto 7 a 5', '', 'info', 'testo', { inf: 1 }]]);
+V('hockey', 'ancora', 'tp', { dock: 2, p: cb(96) }, 'E', 'computer: basso al centro +96 · telefono: colonna a sinistra', [['Di nuovo', 'Spazio', 'A', 'pri', {}]]);
+V('pingpong', 'info', 'tp', { dock: 1, p: cb(60) }, 'Fi', 'computer: basso al centro +60 · telefono: colonna a sinistra', [['Tu 4 · Lui 3 · batti tu', '', 'info', 'testo', { inf: 1 }]]);
+V('pingpong', 'gomma', 'tp', { dock: 2, p: cb(96) }, 'F1', 'computer: basso al centro +96 · telefono: colonna a sinistra', [['⚫ Attacco: gomma nera, tiro veloce', 'tasto destro', 'A', '', { pt: '⚫ Attacco' }]]);
+// sala poker
+V('bar', 'barman', 'tp', { t: 'right:12px;top:calc(var(--st) + 96px)' }, 'C', 'alto a destra +96, 12 px dal bordo (senza margine sicuro), sopra a tutto', [['🍸 Chiedi al barman', '', 'pk', '', { ic: '🍸' }]]);
+V('bar', 'bevi', 'tp', { t: 'right:12px;top:calc(var(--st) + 140px)' }, 'C', 'alto a destra +140, 12 px dal bordo (senza margine sicuro), sopra a tutto', [['🍸 Bevi · Negroni', 'F', 'pk', '', { ic: '🥃', spesso: 1 }]]);
+V('poker', 'tavolo', 'tp', { t: cb(150) + ';flex-wrap:wrap;justify-content:center;max-width:96%;white-space:normal', p: cb(64) + ';flex-wrap:wrap;justify-content:center;max-width:96%', row: 1 }, 'F1', 'basso al centro, +64 (computer) o +150 (telefono), sopra a tutto', [
+  ['Piatto 60 · tocca a te · da chiamare 20', '', 'riga', 'testo', { inf: 1, pz: 'Fi' }], BR,
+  ['−', '', 'pk', 'tondo', { pz: 'F2' }], ['▬▬●▬▬▬', '', 'vol', 'testo', { pz: 'F2', pt: '▬▬●▬▬▬ 120' }], ['+', '', 'pk', 'tondo', { pz: 'F2' }], ['120', '', 'info', 'testo', { inf: 1, unito: 'cursore' }],
+  ['½ piatto', '', 'pk', '', { pz: 'F2' }], ['Piatto', '', 'pk', '', { pz: 'F2' }], BR,
+  ['Iscriviti · 5 BTN', '', 'pko', 'pri', {}], ['Pronto', '', 'pko', 'pri', {}], ['Rientra · 5 BTN', '', 'pko', '', {}], ['Lascia', 'X', 'pk', '', {}], ['Chiama 20', 'K', 'pk', '', {}],
+  ['Rilancia a 120', 'R', 'pko', 'pri', {}], ['All-in', 'A', 'pk', '', {}], ['Mostra le carte', '', 'pk', '', {}]
+]);
+V('poker', 'alzati', 'tp', { dock: 3, p: cb(8) }, 'Asx', 'computer: basso al centro +8 · telefono: colonna a sinistra', [['Alzati', 'E', 'A', '', { pt: '← Alzati' }]]);
+// Lunapark: usa solo il margine del telefono (env), non quello di Telegram
+V('luna', 'esci', 'tp', { t: 'top:calc(var(--et) + 10px);left:10px' }, 'Asx', 'alto a sinistra, +10 dal margine del telefono (non conta Telegram)', [['✕ Esci', '', 'luS', '', { pt: '← Esci' }]]);
+V('luna', 'dove', 'tp', { t: 'top:calc(var(--et) + 14px);left:50%;transform:translateX(-50%)' }, 'Ac', 'alto al centro, +14 dal margine del telefono', [['Lunapark', '', 'luD', 'info', { inf: 1, pt: 'Lunapark<small>3 gettoni</small>' }]]);
+V('luna', 'azione', 'tp', { t: 'bottom:calc(var(--eb) + 48px);left:50%;transform:translateX(-50%)' }, 'E', 'basso al centro +48', [['Sali · Ruota panoramica', 'E', 'luY', 'pri', {}]]);
+V('luna', 'azione2', 'tp', { t: 'bottom:calc(var(--eb) + 100px);left:50%;transform:translateX(-50%)' }, 'E', 'basso al centro +100', [['Spingi', 'F', 'luR', '', {}]]);
+V('luna', 'vista', 'tp', { t: 'bottom:calc(var(--eb) + 184px);right:24px' }, 'B', 'basso a destra +184, 24 px dal bordo', [['👁 Vista', 'V', 'luS', 'tondo', { pt: '👁', po: 1 }]]);
+V('luna', 'scendi', 'tp', { t: 'bottom:calc(var(--eb) + 232px);right:24px' }, 'Asx', 'basso a destra +232, 24 px dal bordo', [['⏏ Scendi', 'Esc', 'luX', '', { pt: '← Scendi' }]]);
+V('luna', 'radio', 'tp', { t: 'bottom:calc(var(--eb) + 8px);right:24px' }, 'B', 'basso a destra +8, 24 px dal bordo', [['📻 ▬▬●▬', '', 'luS', 'tondo', { pt: '🔊', po: 2 }]]);
+[['⤒', 'Spazio', 24, 112, 1], ['⬇️', 'Ctrl', 24, 44, 4], ['👊', 'clic', 92, 112, 2], ['🛡️', 'clic destro', 92, 44, 3]].forEach(([t, k, r, b, i]) =>
+  V('luna', 'mossa' + i, 't', { t: `right:${r}px;bottom:calc(var(--eb) + ${b}px)` }, 'Gd', `basso a destra, ${r} px dal bordo`, [[t, k, 'luT', 'arco', { arc: i }]]));
+V('luna', 'levetta', 't', { t: 'left:28px;bottom:calc(var(--eb) + 40px)' }, 'Gs', 'basso a sinistra +40, 28 px dal bordo', [['cerchio per muoversi', '', 'stick', 'stick', { arc: 'sx' }]]);
+// Zona Operativa: posti fissi in px, senza margini di Telegram
+V('zona', 'menu', 't', { t: 'right:max(12px,var(--er));top:max(12px,var(--et))' }, 'Adx', 'alto a destra, 12 px (o il margine del telefono)', [['☰', 'Esc', 'zoM', 'tondo', {}]]);
+[['SPARA', 'clic', 'zoS', 'right:max(24px,var(--er));bottom:120px', 'centro'], ['MIRA', 'clic destro', 'zo', 'right:120px;bottom:180px', 2], ['RIC.', 'R', 'zo', 'right:30px;bottom:220px', 1],
+  ['SALTA', 'Spazio', 'zo', 'right:120px;bottom:100px', 3], ['GIÙ', 'Ctrl', 'zo', 'right:190px;bottom:60px', 4], ['ARMA', 'Q', 'zo', 'right:30px;bottom:300px', 0]].forEach(([t, k, s, css, arc]) =>
+  V('zona', t, 't', { t: css }, 'Gd', 'basso a destra, a pixel fissi dal bordo (senza margini)', [[t, k, s, arc === 'centro' ? 'grande pri' : 'arco', { arc }]]));
+V('zona', 'prendi', 't', { t: 'left:50%;bottom:120px;transform:translateX(-50%)' }, 'E', 'basso al centro, 120 px dal bordo', [['PRENDI', 'E', 'zoP', 'pri', { pt: 'Prendi' }]]);
+V('zona', 'levetta', 't', { t: 'left:40px;bottom:70px' }, 'Gs', 'compare dove tocchi, nella metà sinistra', [['levetta per muoversi', '', 'stick', 'stick', { arc: 'sx', libero: 1 }]]);
+// Biliardo
+V('bil', 'basso', 'tp', { t: 'left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 8px)', row: 1 }, 'B', 'barra in basso, +8', [
+  ['◉', '', 'bilT', 'tondo', { pz: 'Gs', pt: '◉' }], ['🎥', '', 'bilI', 'tondo', { pz: 'Adx', po: 1 }], SP, ['Vista', '', 'bil', 'tondo', { pz: 'Adx', pt: '👁', po: 2 }], ['☰', 'Esc', 'bilI', 'tondo', { pz: 'Adx', po: 3 }],
+  ['← Esci', '', '', '', { soloP: 1, pz: 'Asx' }]
+]);
+V('bil', 'forza', 'tp', { t: 'right:calc(var(--sr) + 4px);top:50%;transform:translateY(-50%);width:72px;height:min(52%,340px)' }, 'P', 'a destra, a metà altezza', [['Forza: trascina giù', 'Spazio', 'pad', 'pad', { pieno: 1 }]]);
+// nella proposta la barra della forza parte sotto la barra in alto e si ferma sopra la fascia in basso
+VOCI[VOCI.length - 1].pp = 'right:calc(var(--sr) + 4px);top:calc(var(--st) + var(--h) + 24px);bottom:calc(var(--sb) + 84px);max-height:340px;width:72px';
+// F1
+V('f1', 'basso', 'tp', { t: 'left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 8px);background:rgba(15,23,42,.86);border-radius:14px;padding:8px 10px', row: 1 }, 'F1', 'barra in basso, +8', [
+  ['Griglia', '', 'f1B', 'scelto', {}], ['Vista alta', '', 'f1', 'tondo', { pz: 'B', pt: '👁', po: 1 }], ['Centra', '', 'f1', '', {}], SP,
+  ['Parti ora', '', 'f1P', 'pri', { pz: 'E' }], ['🔊', '', 'f1', 'tondo', { pz: 'B', po: 2 }], ['☰', '', 'f1', 'tondo', { pz: 'Adx' }], ['← Esci', '', '', '', { soloP: 1, pz: 'Asx' }]
+]);
+// Golf
+V('golf', 'alto', 'tp', { t: 'left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);top:calc(var(--st) + 7px)', row: 1 }, 'A', 'barra in alto, +7', [
+  ['← Giochi', '', 'golf', '', { pz: 'Asx', pt: '← Esci' }], SP, ['Punteggi', '', 'golf', '', { pz: 'Adx' }]
+]);
+V('golf', 'zoom', 'tp', { t: 'top:calc(var(--st) + 111px);right:calc(var(--sr) + 8px)', row: 1 }, 'B', 'alto a destra, +111', [['−', '', 'golfZ', 'tondo', { po: 2 }], ['+', '', 'golfZ', 'tondo', { po: 1 }]]);
+V('golf', 'tiro', 'tp', { t: 'left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 8px);background:#152b38e8;border:1px solid #b7e0e546;border-radius:12px;padding:5px 8px', row: 1 }, 'F1', 'barra in basso, +8', [
+  ['Mira ▬▬●▬▬', '', 'vol', 'testo', {}], ['Potenza ▬●▬▬ 43%', '', 'vol', 'testo', {}], SP, ['Tira', '', 'golf', 'pri', { pz: 'E' }]
+]);
+// Moto Trial
+V('moto', 'alto', 'tp', { t: 'left:calc(var(--sl) + 12px);right:calc(var(--sr) + 12px);top:calc(var(--st) + 10px)', row: 1 }, 'A', 'barra in alto, +10', [
+  ['← Giochi', '', 'moto', '', { pz: 'Asx', pt: '← Esci' }], SP, ['1 / 5 · 0:00', '', 'moto', 'info', { inf: 1, pz: 'Ac' }], SP, ['♫', '', 'moto', 'tondo', { pz: 'B', pt: '🔊', po: 2 }], ['Ⅱ', '', 'moto', 'tondo', { pz: 'Adx' }]
+]);
+V('moto', 'comandi', 't', { t: 'left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 12px)', row: 1 }, 'Gd', 'in basso, +12, da un lato all\'altro', [
+  ['↶<small>Inclina</small>', '←', 'motoC', 'arco', { pz: 'Gs' }], ['↷<small>Inclina</small>', '→', 'motoC', 'arco', { pz: 'Gs' }], SP, ['↔<small>Gira</small>', 'Spazio', 'motoC', '', { pz: 'E', pt: '↔ Gira' }], SP,
+  ['▰<small>Frena</small>', '↓', 'motoC', 'arco', {}], ['▲<small>Gas</small>', '↑', 'motoC', 'arco pri', {}]
+]);
+// Acquedotto!
+V('acq', 'alto', 'tp', { t: 'left:10px;right:10px;top:calc(var(--st) + 10px);justify-content:center', row: 1 }, 'A', 'barra in alto, +10', [
+  ['← Giochi', '', 'pill', '', { pz: 'Asx', pt: '← Esci' }], SP, ['Livello 1', '', 'pill', 'info', { inf: 1, pz: 'Ac', pt: 'Livello 1<small>Mosse 0 · 💧 0/3</small>' }], ['Mosse 0', '', 'pill', 'info', { inf: 1, unito: 'pillola del livello' }], ['💧 0/3', '', 'pill', 'info', { inf: 1, unito: 'pillola del livello' }], SP
+]);
+V('acq', 'basso', 'tp', { t: 'bottom:calc(var(--sb) + 14px);left:50%;transform:translateX(-50%);gap:10px', row: 1 }, 'F1', 'basso al centro, +14', [
+  ['🚰 Apri', '', 'acq', 'pri', { pz: 'E' }], ['↺ Ricomincia', '', 'acq', '', {}], ['🔊', '', 'acq', 'tondo', { pz: 'B', po: 2 }]
+]);
+// Ruggine 89
+V('rug', 'piede', 'tp', { t: 'left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 72px)', p: 'left:16px;right:16px;bottom:8px', row: 1 }, 'B', 'fascia in basso (sopra i tasti di guida sul telefono)', [
+  SP, ['Esci', '', 'rug', '', { pz: 'Asx', pt: '← Esci' }], ['Vista', '', 'rug', 'tondo', { pt: '👁', po: 1 }], ['🔊', '', 'rug', 'tondo', { po: 2 }], ['Via!', 'Invio', 'rugA', 'pri', { pz: 'E' }]
+]);
+V('rug', 'guida', 't', { t: 'left:calc(var(--sl) + 2%);right:calc(var(--sr) + 2%);bottom:calc(var(--sb) + 6px)', row: 1 }, 'Gd', 'in fondo, +6, da un lato all\'altro', [
+  ['◀', 'A', 'rugP', 'arco', { pz: 'Gs' }], ['▶', 'D', 'rugP', 'arco', { pz: 'Gs' }], SP, ['Colpo', 'Spazio', 'rugP', '', {}], ['Freno', 'S', 'rugP', '', {}], ['Gas', 'W', 'rugP', 'pri', {}]
+]);
+// Lunar Lander 3D
+V('lander', 'alto', 'tp', { t: 'left:max(12px,var(--sl));right:max(12px,var(--sr));top:max(12px,var(--st))', row: 1 }, 'A', 'barra in alto, 12 px (o il margine)', [
+  ['‹ Playground', '', 'lun', '', { pz: 'Asx', pt: '← Esci' }], ['Livello 1 ▾', '', 'lun', 'info', { pz: 'Ac' }], SP, ['Suono', '', 'lun', 'tondo', { pz: 'B', pt: '🔊', po: 2 }], ['Ⅱ', '', 'lun', 'tondo', { pz: 'Adx' }]
+]);
+V('lander', 'frecce', 'tp', { t: 'left:max(12px,var(--sl));right:max(12px,var(--sr));bottom:max(12px,var(--sb))', row: 1 }, 'Gd', 'in basso, 12 px (o il margine), da un lato all\'altro', [
+  ['←', '←', 'lunC', 'arco', { pz: 'Gs' }], ['→', '→', 'lunC', 'arco', { pz: 'Gs' }], SP, ['↓', '↓', 'lunC', 'arco', {}], ['↑', '↑', 'lunC', 'arco', {}]
+]);
+
+// ---------- situazioni: quello che c'è davvero sullo schermo in un momento ----------
+// [id, nome, 1 se cammini (vale il riquadro del personaggio), selettori «gruppo/voce» o «gruppo/voce:Testo|Testo»]
+// «o:» davanti: solo nella vista di oggi
+const SIT = [
+  ['La dashboard intera'],
+  ['mappa1', 'Tutti gli spazi · camminando', 1, ['l3d/*', 'cammina/*', 'bar/barman', 'volumi/*', 'macch/mangia']],
+  ['mappa2', 'Tutti gli spazi · seduto a un gioco', 0, ['l3d/*', 'volumi/*', 'roulette/info', 'roulette/compra', 'roulette/fiches', 'roulette/prendi', 'roulette/esci', 'bar/bevi']],
+  ['Un momento alla volta'],
+  ['cammina', 'Camminando', 1, ['l3d/*', 'cammina/*']],
+  ['bar', 'Camminando in sala poker', 1, ['l3d/*', 'cammina/*', 'bar/barman']],
+  ['mano', 'Con il cibo in mano', 1, ['l3d/*', 'cammina/*', 'macch/mangia']],
+  ['volumi', 'Vicino alla radio', 1, ['l3d/*', 'cammina/*', 'volumi/*']],
+  ['sgabello', 'Vicino a uno sgabello', 1, ['l3d/*', 'cammina/*', 'sedute/sgabello:Prendi']],
+  ['sgabelloSu', 'Seduto sullo sgabello', 0, ['l3d/*', 'sedute/sgabello:↑|↓|〰', 'sedute/seduti:Alzati']],
+  ['seduto', 'Seduto davanti al cinema', 0, ['l3d/*', 'sedute/seduti']],
+  ['avviso', 'Quando arriva un avviso', 1, ['l3d/*', 'cammina/*', 'avvisi/avviso']],
+  ['lega', 'Riquadro della Lega', 0, ['l3d/*', 'avvisi/lega']],
+  ['macch', 'Davanti a una macchinetta', 0, ['l3d/*', 'macch/esci']],
+  ['slot', 'Alla slot', 0, ['l3d/*', 'slot/*']],
+  ['roulette', 'Alla roulette', 0, ['l3d/*', 'roulette/*']],
+  ['bj1', 'Blackjack: si punta', 0, ['l3d/*', 'bj/info', 'bj/compra', 'bj/mosse:Fiche|Togli|Dai le carte', 'bj/esci']],
+  ['bj2', 'Blackjack: tocca a te', 0, ['l3d/*', 'bj/info', 'bj/mosse:Carta|Stai|Raddoppia|Dividi|Resa', 'bj/esci']],
+  ['flipper', 'Al flipper', 0, ['l3d/*', 'flipper/*']],
+  ['balilla', 'Al calcio balilla', 0, ['l3d/*', 'balilla/*']],
+  ['hockey', 'Air hockey, a fine partita', 0, ['l3d/*', 'hockey/*', 'sedute/seduti:Alzati']],
+  ['pingpong', 'Ping pong', 0, ['l3d/*', 'pingpong/*', 'sedute/seduti:Alzati']],
+  ['poker1', 'Poker: ci si iscrive', 0, ['l3d/*', 'poker/tavolo:Piatto 60|Iscriviti|Pronto', 'poker/alzati']],
+  ['poker2', 'Poker: tocca a te, col bicchiere', 0, ['l3d/*', 'poker/tavolo:Piatto 60|−|▬|+|120|½|Piatto|Lascia|Chiama|Rilancia|All-in', 'poker/alzati', 'bar/bevi']],
+  ['luna', 'Lunapark, camminando', 1, ['luna/esci', 'luna/dove', 'luna/azione', 'luna/vista', 'luna/radio', 'luna/mossa1', 'luna/mossa2', 'luna/mossa3', 'luna/mossa4', 'luna/levetta']],
+  ['giostra', 'Lunapark, su una giostra', 0, ['luna/esci', 'luna/dove', 'luna/azione2', 'luna/vista', 'luna/radio', 'luna/scendi']],
+  ['Fuori dalla dashboard: si vedono solo come sono oggi'],
+  ['zona', 'Zona Operativa', 0, ['zona/*']], ['bil', 'Biliardo', 0, ['bil/*']], ['f1', 'F1 on paper!', 0, ['f1/*']], ['golf', 'Golf', 0, ['golf/*']],
+  ['moto', 'Moto Trial', 0, ['moto/*']], ['acq', 'Acquedotto!', 0, ['acq/*']], ['rug', 'Ruggine 89', 0, ['rug/*']], ['lander', 'Lunar Lander 3D', 0, ['lander/*']]
+];
+
+// ---------- stato della pagina ----------
+const $ = s => document.querySelector(s);
+// si apre sulla scelta del proprietario (8 dicembre 2026): Plancia, stile «Scuro e oro»
+const st = { modo: 'plancia', disp: 'tv', tel: 'iphone', pieno: true, zone: true, menu: false, sit: 'mappa1', stile: 'oro', scena: 'scura' };
+// gli stili tra cui scegliere. Per il conto della leggibilità: fondo del tasto [r,g,b,trasparenza], testo, fondo e testo dell'azione
+const STILI = {
+  oro: ['Scuro e oro', 'Tasti scuri col bordo chiaro, oro solo l\'azione. Quello proposto finora.', [18, 14, 28, .84], [255, 255, 255], [248, 187, 57, 1], [42, 22, 0]],
+  giallo: ['Giallo', 'Come oggi sul telefono nella Lobby 3D: giallo trasparente, l\'azione gialla piena col bordo scuro.', [255, 200, 40, .5], [42, 22, 0], [255, 200, 40, 1], [42, 22, 0]],
+  poker: ['Nero e oro', 'Come oggi in sala poker: nero col filo d\'oro, l\'azione oro pieno.', [21, 18, 22, .93], [238, 227, 204], [217, 180, 90, 1], [17, 17, 17]],
+  circolo: ['Circolo', 'Noce e ottone, come i mobili della Lobby anni \'60: targhette con gli angoli appena arrotondati e carattere con le grazie.', [58, 36, 24, .93], [242, 232, 213], [208, 175, 112, 1], [46, 29, 20]],
+  vetro: ['Vetro', 'Bianco trasparente con la scena sfocata dietro; l\'azione bianca piena. Il più leggero, ma la sfocatura costa sul telefono.', [255, 255, 255, .16], [255, 255, 255], [255, 255, 255, .95], [20, 18, 28]],
+  neon: ['Neon', 'Come la sala giochi: scuro col bordo azzurro acceso, l\'azione magenta.', [10, 8, 26, .84], [223, 251, 255], [200, 25, 122, 1], [255, 255, 255]],
+  chiaro: ['Chiaro', 'Tasti chiari pieni, l\'azione arancio. Si leggono dappertutto, ma coprono di più la scena.', [244, 241, 234, 1], [28, 26, 36], [255, 180, 67, 1], [33, 27, 18]]
+};
+// colore medio della scena dietro i tasti
+const SCENE = { scura: [75, 63, 87], chiara: [230, 215, 188], neon: [24, 24, 58] };
+// contrasto tra testo e fondo (WCAG 2.2, criterio 1.4.3: almeno 4,5 a 1); il fondo trasparente si mescola con la scena
+function contrasto(fondo, testo, scena) {
+  const a = fondo[3], mix = [0, 1, 2].map(i => fondo[i] * a + scena[i] * (1 - a));
+  const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+  const l1 = lum(mix), l2 = lum(testo);
+  return (Math.max(l1, l2) + .05) / (Math.min(l1, l2) + .05);
+}
+const MISURE = { tv: [390, 844], to: [844, 390], pc: [1280, 720] };
+const ZONE = {
+  Asx: 'Uscita', Ac: 'Dove sei · saldo · avvisi', Adx: 'Aiuto', B: 'Vista e volumi', C: 'Tasti della stanza', D: 'Finestra al centro',
+  Fi: 'Stato del gioco', F2: 'Scelte', F1: 'Mosse', E: 'Azione · in mano', Gs: 'Muoversi', Gd: 'Guardare e mosse', P: 'Zona di gioco',
+  Psx: 'Uscita e stanza', Pdx: 'Vista, volumi, aiuto', menu: 'Dentro il menu ☰'
+};
+// quanti tasti tiene ogni spazio
+const POSTI = {
+  Asx: '1: cambia nome', Ac: '1 scritta', Adx: '1 (fino a 3 tondi)', B: '3 tondi', C: '2', D: 'una domanda alla volta', Fi: '1 riga di testo',
+  F2: '1 riga', F1: '2 righe', E: '2: l\'azione e quello che hai in mano', Gs: 'il cerchio', Gd: 'il cerchio e 5 mosse', P: 'i riquadri del gioco',
+  Psx: '1 uscita e 2 tondi', Pdx: '4 tondi', menu: 'quanti servono'
+};
+const ORDINE = ['Asx', 'Psx', 'Ac', 'Adx', 'Pdx', 'B', 'C', 'menu', 'D', 'Fi', 'F2', 'F1', 'E', 'Gs', 'Gd', 'P'];
+const DASH = { cornice: '1 · Cornice', plancia: '2 · Plancia', essenziale: '3 · Essenziale' };
+// dove sei il personaggio vale la dashboard; la Zona e i giochi a tutto schermo tengono la loro interfaccia
+const PERS = new Set([...LOBBY3D, 'luna']);
+const touch = () => st.disp !== 'pc';
+const sitOra = () => (st.modo === 'oggi' && st.sit.startsWith('mappa') ? 'cammina' : st.sit);
+// margini d'esempio: [alto, destra, basso, sinistra]
+function margini() {
+  if (st.disp === 'pc') return { sis: [0, 0, 0, 0], tg: [0, 0, 0, 0] };
+  const v = st.disp === 'tv', ip = st.tel === 'iphone';
+  const sis = v ? (ip ? [st.pieno ? 59 : 0, 0, 34, 0] : [st.pieno ? 32 : 0, 0, 24, 0]) : ip ? [0, 59, 21, 59] : [0, 0, 24, 32];
+  return { sis, tg: st.pieno ? [56, 0, 0, 0] : [0, 0, 0, 0] };
+}
+const sch = $('#schermo'), liv = $('#liv');
+let urti = 0, fuori = 0, tasti = 0, sopra = 0;
+
+function crea(tag, cls, css, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (css) e.style.cssText = css;
+  if (html != null) e.innerHTML = html;
+  return e;
+}
+// le voci di una situazione, per il dispositivo scelto
+function vociDi(id, perOggi) {
+  const out = [];
+  for (let sel of SIT.find(x => x[0] === id)[3]) {
+    if (sel.startsWith('o:')) { if (!perOggi) continue; sel = sel.slice(2); }
+    const [gid, filtro] = sel.split(':'), [g, vid] = gid.split('/'), tx = filtro ? filtro.split('|') : null;
+    for (const v of VOCI) if (v.g === g && (vid === '*' || v.id === vid) && v.dev.includes(touch() ? 't' : 'p'))
+      out.push(tx ? { ...v, items: v.items.filter(it => !Array.isArray(it) || tx.some(x => it[0].startsWith(x))) } : v);
+  }
+  return out;
+}
+// dove va un tasto nella dashboard scelta: spazio finale, tasto dietro cui sta, stile deciso dalla dashboard
+function piazza(v, o) {
+  const D3 = st.modo, t = touch(), vert = st.disp === 'tv', da = o.pz || v.z;
+  let z = da, dietro = o.dietro, ov = {};
+  // quello che hai in mano (mangia, bevi: sempre la F) sta accanto all'azione, in tutte e tre
+  if (da === 'C' && o.spesso) z = 'E';
+  // Cornice sul telefono in orizzontale: non c'è altezza per la colonna di destra, vista e volumi vanno in riga con l'aiuto
+  else if (D3 === 'cornice' && t && !vert && da === 'B') { z = 'Adx'; ov = { ord: -1 }; }
+  else if (D3 === 'essenziale') {
+    if (da === 'B' || da === 'Adx' || da === 'C') { z = 'Adx'; dietro = '☰'; }
+  } else if (D3 === 'plancia') {
+    if (da === 'Asx') { z = 'Psx'; if (t && vert) ov = { sp: 'tondo', t: '←' }; }
+    else if (da === 'C') { z = 'Psx'; ov = { sp: 'tondo', t: o.ic || '•' }; }
+    else if (da === 'B' || da === 'Adx') { z = 'Pdx'; ov = { ord: da === 'Adx' ? 9 : 0 }; }
+  }
+  return { da, z, dietro, ov: { ...ov, z } };
+}
+// un tasto disegnato; restituisce l'elemento. ov: stile, testo e spazio decisi dalla dashboard
+function tasto(voce, it, modo, ov = {}) {
+  const [t, k, so, sp, o = {}] = it;
+  let e;
+  if (modo === 'oggi') {
+    let s = so, css;
+    if (LOBBY3D.has(voce.g) && touch()) {
+      if (s === 'A' || s === 'oro') s = 'B';
+      if (s === 'T38') css = SO.B + ';width:38px;padding:0;font-size:17px;font-weight:700';
+      if (s === 'info') css = SO.info + ';font-size:14px;white-space:normal';
+    }
+    if (s === 'stick') e = crea('div', 'el stick');
+    else if (s === 'pad') e = crea('div', 'el pad', o.pieno ? 'width:100%;height:100%' : 'padding:8px', t);
+    else if (s === 'vol') e = crea('div', 'el vol', '', t);
+    else e = crea(o.inf ? 'div' : 'button', 'el', css || SO[s], t + (k && !touch() && !o.inf ? ' (' + k + ')' : ''));
+    if (voce.oggi.bar && so === 'where') e.style.marginLeft = 'auto';
+    if (voce.oggi.bar && sch.offsetWidth <= 520 && so === 'A') e.style.cssText += ';padding:0 9px;font-size:13px';
+  } else {
+    let spx = ov.sp ?? sp;
+    const lettera = k && !touch() && !/stick|pad|arco|grande/.test(spx) && !o.inf;
+    if (lettera) spx = spx.replace('tondo', ''); // sul computer il tondo con la lettera diventa una pillola corta
+    const cls = spx.includes('stick') ? 'el stick' : spx.includes('pad') ? 'el pad' : 'el p ' + spx;
+    const testo = (ov.t ?? (o.pt || t)) + (lettera ? ' <kbd>' + k + '</kbd>' : '');
+    e = crea(o.inf || /stick|pad/.test(spx) ? 'div' : 'button', cls, spx.includes('pad') ? (o.pieno ? 'width:100%;height:100%' : 'padding:8px 12px;border-radius:14px') : '', spx.includes('stick') ? '' : testo);
+    if (o.po) e.style.order = o.po;
+  }
+  e.dataset.g = voce.g;
+  e.dataset.t = t.replace(/<[^>]+>/g, ' ');
+  e.dataset.k = k || '';
+  e.dataset.inf = o.inf ? '1' : '';
+  if (o.libero || (modo !== 'oggi' && (ov.z || o.pz || voce.z) === 'D')) e.dataset.libero = '1';
+  return e;
+}
+
+function disegna() {
+  const [W, H] = MISURE[st.disp], m = margini();
+  sch.className = (st.disp === 'pc' ? 'pc' : '') + (st.zone ? '' : ' nozone') + ' aspetto a-' + st.stile + ' s-' + st.scena;
+  $('#camp-p').className = 'camp aspetto a-' + st.stile + ' s-' + st.scena;
+  $('#stile-nota').textContent = STILI[st.stile][1];
+  sch.style.width = W + 'px';
+  sch.style.height = H + 'px';
+  const somma = i => m.sis[i] + m.tg[i];
+  const set = (k, v) => sch.style.setProperty(k, v + 'px');
+  ['t', 'r', 'b', 'l'].forEach((d, i) => { set('--s' + d, somma(i)); set('--e' + d, m.sis[i]); });
+  set('--h', touch() ? 48 : 40);
+  $('#f-t').style.cssText = `left:0;right:0;top:0;height:${m.sis[0]}px`;
+  $('#f-b').style.cssText = `left:0;right:0;bottom:0;height:${m.sis[2]}px`;
+  $('#f-l').style.cssText = `left:0;top:0;bottom:0;width:${m.sis[3]}px`;
+  $('#f-r').style.cssText = `right:0;top:0;bottom:0;width:${m.sis[1]}px`;
+  $('#f-tg').style.cssText = `left:0;right:0;top:${m.sis[0]}px;height:${m.tg[0]}px;display:${m.tg[0] ? 'flex' : 'none'}`;
+  $('#f-t').textContent = m.sis[0] ? 'tacca e barra di stato' : '';
+  $('#f-b').textContent = m.sis[2] ? (st.tel === 'iphone' ? 'barra Home' : 'barra dei gesti') : '';
+  liv.replaceChildren();
+  const id = sitOra(), dash = st.modo !== 'oggi', voci = vociDi(id, !dash), righe = [];
+  // il personaggio si vede solo quando cammini
+  $('#pers').hidden = !SIT.find(x => x[0] === id)[2];
+  if (!dash) oggi(voci, righe);
+  else {
+    dashboard(voci.filter(v => PERS.has(v.g)), righe);
+    oggi(voci.filter(v => !PERS.has(v.g)), righe, 'fuori dalla dashboard: resta com\'è');
+  }
+  controlla(righe);
+  scala();
+  allineaSit();
+  $('#margini').textContent = st.disp === 'pc' ? 'Computer: nessun margine.' :
+    `Margini d'esempio (px): telefono alto ${m.sis[0]}, basso ${m.sis[2]}, lati ${m.sis[3]}/${m.sis[1]}; Telegram alto ${m.tg[0]}.`;
+}
+
+function oggi(voci, righe, nota) {
+  let dock = null;
+  const gioca = ['flipper', 'balilla'].includes(sitOra());
+  for (const v of voci) {
+    const o = v.oggi, t = touch();
+    if (!t && o.hidP) { for (const it of v.items) if (Array.isArray(it)) righe.push({ v, it, dove: v.d, nasc: 'oggi sul computer non si vede' }); continue; }
+    // sul telefono, al flipper e al calcio balilla, la barra in alto sparisce (lobby3d.js:590)
+    if (o.bar && t && gioca) { for (const it of v.items) if (Array.isArray(it)) righe.push({ v, it, dove: v.d, nasc: 'sparisce mentre giochi' }); continue; }
+    let box;
+    if (o.bar) {
+      box = crea('div', 'abs', `left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);top:calc(var(--st) + 10px);display:flex;gap:${sch.offsetWidth <= 520 ? 5 : 8}px;align-items:center`);
+      liv.append(box);
+    } else if (t && o.dock != null) {
+      if (!dock) { dock = crea('div', 'abs', 'left:calc(var(--sl) + 12px);bottom:calc(var(--sb) + 158px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:70%'); liv.append(dock); }
+      box = crea('div', '', `display:flex;gap:6px;flex-wrap:wrap;align-items:${o.col ? 'flex-start' : 'center'};order:${o.dock}` + (o.col ? ';flex-direction:column' : ''));
+      dock.append(box);
+    } else {
+      box = crea('div', 'abs', ((t ? o.t : o.p) || o.t) + (o.row || o.col ? ';display:flex;gap:6px;align-items:center' + (o.col ? ';flex-direction:column;align-items:flex-end' : '') : ''));
+      liv.append(box);
+    }
+    for (const it of v.items) {
+      if (it === SP) { box.append(crea('span', '', 'flex:1')); continue; }
+      if (it === BR) { box.append(crea('span', '', 'flex-basis:100%;height:0')); continue; }
+      if (it[4]?.soloP) continue;
+      const e = tasto(v, it, 'oggi');
+      box.append(e);
+      righe.push({ v, it, e, dove: v.d, nasc: nota });
+    }
+  }
+}
+
+// le tre dashboard: stessi spazi in basso (gioco, azione, cerchi), cambia dove stanno uscita, aiuto, vista e tasti della stanza
+function dashboard(voci, righe) {
+  const D3 = st.modo, t = touch(), vert = st.disp === 'tv';
+  const tutti = voci.flatMap(v => v.items.filter(Array.isArray).map(it => ({ v, it, o: it[4] || {}, p: piazza(v, it[4] || {}) })));
+  const arco = t && tutti.some(x => x.o.arc != null);
+  // uno spazio, un tasto: l'uscita e la scritta in alto sono una sola, vale l'ultima (quella di ciò che stai facendo)
+  const ultimo = da => tutti.filter(x => x.p.da === da && !x.o.unito && !x.o.soloP).pop()?.it;
+  const uscita = ultimo('Asx'), scritta = ultimo('Ac');
+  // la fascia in basso al centro: sopra cerchi e arco in verticale, tra i due cerchi in orizzontale
+  const piena = 'calc(100% - var(--sl) - var(--sr) - 16px)', stretta = 'calc(100% - var(--sl) - var(--sr) - 480px)';
+  let bb = 12, bw = piena, pbs = 12, pbd = 12;
+  if (D3 === 'plancia') {
+    if (!t) bw = 'calc(100% - var(--sl) - var(--sr) - 720px)';
+    else if (vert && arco) { pbs = pbd = 236; bb = 292; }
+    else if (arco) { pbs = 156; pbd = 236; bw = stretta; }
+    else bb = 68;
+  } else if (arco) { if (vert) bb = 236; else bw = stretta; }
+  for (const [k, v] of [['--bb', bb + 'px'], ['--bw', bw], ['--pbs', pbs + 'px'], ['--pbd', pbd + 'px']]) sch.style.setProperty(k, v);
+  const z = {};
+  const mk = (id, dentro) => { const e = crea('div', 'zona guida'); e.id = 'z-' + id; e.dataset.nome = ZONE[id] || ''; (dentro || liv).append(e); z[id] = e; return e; };
+  const A = crea('div', 'zona'); A.id = 'z-A'; liv.append(A);
+  if (D3 !== 'plancia') mk('Asx', A);
+  mk('Ac', A);
+  if (D3 !== 'plancia') mk('Adx', A);
+  if (D3 === 'cornice' && (vert || !t)) mk('B');
+  if (D3 === 'cornice') mk('C');
+  if (tutti.some(x => x.p.z === 'D')) mk('D'); // la finestra al centro c'è solo quando serve (Lega)
+  if (D3 === 'plancia') { mk('Psx'); mk('Pdx'); }
+  const basso = crea('div', 'zona'); basso.id = 'z-basso'; liv.append(basso);
+  mk('Fi', basso); mk('F2', basso); mk('F1', basso); mk('E', basso);
+  if (t) { mk('Gs'); mk('Gd'); }
+  const dietro = new Map(), nelMenu = [];
+  for (const { v, it, o, p } of tutti) {
+    const zona = p.z;
+    if (o.unito || o.unitoD) { righe.push({ v, it, dove: 'dentro: ' + (o.unito || o.unitoD), nasc: 'unito' }); continue; }
+    if (o.soloP) continue;
+    if (p.da === 'Asx' && it !== uscita) { righe.push({ v, it, dove: 'è lo stesso tasto dell\'uscita: adesso si chiama «' + (uscita[4]?.pt || uscita[0]) + '»', nasc: 'unito' }); continue; }
+    if (p.da === 'Ac' && it !== scritta) { righe.push({ v, it, dove: 'in questo momento al suo posto c\'è «' + scritta[0] + '»', nasc: 'unito' }); continue; }
+    if (p.dietro) {
+      const key = zona + '|' + p.dietro;
+      if (!dietro.has(key)) {
+        const e = crea('button', 'el p' + (p.dietro.length <= 2 ? ' tondo' : ''), '', p.dietro);
+        if (o.po) e.style.order = o.po;
+        if (p.ov.ord != null) e.style.order = p.ov.ord > 0 ? p.ov.ord : p.ov.ord < 0 ? -9 + (o.po || 0) : o.po || 0;
+        e.dataset.g = v.g; e.dataset.t = p.dietro; e.dataset.k = ''; e.dataset.inf = '';
+        if (p.dietro === '☰') { e.style.cursor = 'pointer'; e.title = 'Apri o chiudi il menu'; e.onclick = () => { st.menu = !st.menu; disegna(); disegna(); }; }
+        z[zona].append(e);
+        dietro.set(key, { e, n: 0 });
+      }
+      const d = dietro.get(key);
+      d.n++;
+      if (p.dietro.length > 2) d.e.innerHTML = p.dietro + ' <span class="n">' + d.n + '</span>';
+      if (p.dietro === '☰') nelMenu.push(it);
+      righe.push({ v, it, dove: p.dietro === '☰' ? 'dentro il menu ☰' : 'dietro il tasto «' + p.dietro + '» (' + ZONE[zona] + ')', nasc: 'dietro' });
+      continue;
+    }
+    if (!t && (zona === 'Gs' || zona === 'Gd')) { righe.push({ v, it, dove: 'solo tastiera e mouse', nasc: 'tastiera' }); continue; }
+    const e = tasto(v, it, 'dash', p.ov);
+    if (p.ov.ord != null) e.style.order = p.ov.ord > 0 ? p.ov.ord : p.ov.ord < 0 ? -9 + (o.po || 0) : o.po || 0;
+    if (o.arc != null && t) {
+      // cerchi e arco: posto fisso negli angoli in basso
+      const R = 96, c = 84;
+      if (o.arc === 'sx') e.style.cssText += ';position:absolute;left:calc(var(--sl) + 24px);bottom:calc(var(--sb) + 24px)';
+      else if (o.arc === 'dx') e.style.cssText += ';position:absolute;right:calc(var(--sr) + 24px);bottom:calc(var(--sb) + 24px)';
+      else if (o.arc === 'centro') e.style.cssText += ';position:absolute;right:calc(var(--sr) + 42px);bottom:calc(var(--sb) + 42px)';
+      else {
+        const a = ((62 + 36 * o.arc) * Math.PI) / 180;
+        e.style.cssText += `;position:absolute;right:calc(var(--sr) + ${Math.round(c - Math.cos(a) * R - 28)}px);bottom:calc(var(--sb) + ${Math.round(c + Math.sin(a) * R - 28)}px)`;
+      }
+      liv.append(e);
+    } else if (zona === 'P') {
+      const box = crea('div', 'abs', v.pp || (t ? v.oggi.t : v.oggi.p) || v.oggi.t);
+      if (v.oggi.row) box.style.cssText += ';display:flex;gap:8px;align-items:center';
+      const gia = liv.querySelector('[data-pbox="' + v.g + v.id + '"]');
+      if (gia) gia.append(e); else { box.dataset.pbox = v.g + v.id; box.append(e); liv.append(box); }
+    } else z[zona].append(e);
+    righe.push({ v, it, e, dove: ZONE[zona] });
+  }
+  // Essenziale: il foglio che si apre col tasto ☰ (nel disegno si apre toccandolo)
+  if (D3 === 'essenziale' && st.menu && nelMenu.length) {
+    const f = crea('div', 'foglio abs', 'right:calc(var(--sr) + 8px);top:calc(var(--st) + 16px + var(--h))');
+    for (const [tt, kk, , , o = {}] of nelMenu) f.append(crea('div', '', '', (o.menu || (o.pt && o.pt.length > 3 ? o.pt : tt)).replace(/<small>.*<\/small>/, '') + (kk && !t ? ' <kbd>' + kk + '</kbd>' : '')));
+    liv.append(f);
+  }
+  // nella vista «tutti gli spazi» ogni riquadro dice quanti tasti di oggi ci finiscono
+  if (st.sit.startsWith('mappa')) {
+    const n = spazi();
+    for (const id in z) if (n[id]?.length > 1) z[id].dataset.nome = ZONE[id] + ' · ' + n[id].length + ' tasti di oggi';
+  }
+}
+
+// tutti i tasti di oggi (dove sei il personaggio), raggruppati per lo spazio dove vanno con la dashboard scelta
+function spazi() {
+  const per = {};
+  for (const v of VOCI) {
+    if (!PERS.has(v.g) || !v.dev.includes(touch() ? 't' : 'p')) continue;
+    for (const it of v.items) {
+      if (!Array.isArray(it)) continue;
+      const o = it[4] || {};
+      if (o.inf || o.soloP) continue;
+      const p = piazza(v, o), id = p.dietro === '☰' ? 'menu' : p.z;
+      (per[id] ||= []).push({ g: v.g, t: it[0].replace(/<[^>]+>/g, ' ') });
+    }
+  }
+  return per;
+}
+
+// accavallamenti, uscite dai margini e tasti sopra il personaggio, misurati sul disegno
+function controlla(righe) {
+  const els = [...liv.querySelectorAll('.el')];
+  const s = sch.getBoundingClientRect(), k = s.width / sch.offsetWidth, m = margini();
+  const safe = { l: s.left + (m.sis[3] + m.tg[3]) * k, r: s.right - (m.sis[1] + m.tg[1]) * k, t: s.top + (m.sis[0] + m.tg[0]) * k, b: s.bottom - (m.sis[2] + m.tg[2]) * k };
+  const cammina = !$('#pers').hidden, rs = els.map(e => e.getBoundingClientRect()), pr = $('#pers').getBoundingClientRect();
+  urti = fuori = sopra = 0;
+  const tocca = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 * k && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3 * k;
+  els.forEach((e, i) => {
+    const r = rs[i];
+    if (!e.dataset.libero && (r.left < safe.l - 1 || r.right > safe.r + 1 || r.top < safe.t - 1 || r.bottom > safe.b + 1)) { e.classList.add('fuori'); fuori++; }
+    if (cammina && !e.dataset.libero && tocca(r, pr)) { e.classList.add('sopra'); sopra++; }
+  });
+  // i tasti tondi si misurano come cerchi (due cerchi vicini in diagonale non si toccano anche se i loro riquadri sì)
+  const tondo = els.map((e, i) => {
+    const br = getComputedStyle(e).borderTopLeftRadius, r = rs[i];
+    return Math.abs(r.width - r.height) < 2 && (br.endsWith('%') ? parseFloat(br) >= 50 : parseFloat(br) * k >= r.width / 2 - 1);
+  });
+  for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+    if (els[i].parentElement === els[j].parentElement && els[i].parentElement !== liv) continue;
+    // non contano: la levetta che compare dove tocchi e, nelle dashboard, gli avvisi che passano sopra per pochi secondi
+    if (els[i].dataset.libero || els[j].dataset.libero) continue;
+    const a = rs[i], b = rs[j];
+    if (tondo[i] && tondo[j]) {
+      const d = Math.hypot(a.left + a.width / 2 - b.left - b.width / 2, a.top + a.height / 2 - b.top - b.height / 2);
+      if (d >= a.width / 2 + b.width / 2 - 3 * k) continue;
+    }
+    if (tocca(a, b)) { els[i].classList.add('urto'); els[j].classList.add('urto'); }
+  }
+  urti = liv.querySelectorAll('.el.urto').length;
+  tasti = liv.querySelectorAll('.el:not([data-inf="1"])').length;
+  const dash = st.modo !== 'oggi', id = sitOra(), fuoriDash = dash && righe.some(r => !PERS.has(r.v.g));
+  $('#conti').innerHTML = `<span>${dash ? 'Dashboard ' + DASH[st.modo] : 'Come è oggi'}</span><span>Tasti sullo schermo: <b>${tasti}</b></span>` +
+    `<span class="${urti ? 'bad' : 'ok'}">Accavallati: <b>${urti}</b></span><span class="${fuori ? 'bad' : 'ok'}">Fuori dai margini: <b>${fuori}</b></span>` +
+    (cammina ? `<span class="${sopra ? 'bad' : 'ok'}">Sopra il personaggio: <b>${sopra}</b></span>` : '');
+  if (dash) {
+    // quanto si legge il testo dei tasti con questo stile su questo sfondo (4,5 è il minimo)
+    const S = STILI[st.stile], c1 = contrasto(S[2], S[3], SCENE[st.scena]), c2 = contrasto(S[4], S[5], SCENE[st.scena]), n = v => v.toFixed(1).replace('.', ',');
+    $('#conti').innerHTML += `<span class="${c1 < 4.5 || c2 < 4.5 ? 'bad' : 'ok'}" title="Contrasto tra testo e fondo: il minimo è 4,5">Stile ${S[0]} · si legge: tasti <b>${n(c1)}</b> · azione <b>${n(c2)}</b></span>`;
+  }
+  const riga = (celle, w) => { const tr = document.createElement('tr'); celle.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === w && c) td.className = 'w'; tr.append(td); }); return tr; };
+  const testa = nomi => $('#testa').replaceChildren(riga(nomi));
+  if (dash && st.sit.startsWith('mappa')) {
+    // la tabella degli spazi: per ognuno, quanti tasti tiene e quali tasti di oggi ci finiscono
+    $('#titolo-elenco').textContent = 'Gli spazi: ogni tasto di oggi ha il suo';
+    testa(['Spazio', 'Quanti ne tiene insieme', 'Tasti di oggi che ci vanno, uno alla volta']);
+    const per = spazi();
+    $('#elenco').replaceChildren(...ORDINE.filter(z => per[z]).map(z => {
+      const perG = {};
+      for (const x of per[z]) (perG[NOME[x.g]] ||= []).push('«' + x.t.trim() + '»');
+      return riga([ZONE[z], POSTI[z], per[z].length + ' · ' + Object.entries(perG).map(([g, tt]) => g + ': ' + tt.join(' ')).join(' — ')]);
+    }));
+  } else {
+    $('#titolo-elenco').textContent = 'Tasti in questo momento';
+    testa(['Stanza o gioco', 'Tasto', 'Tastiera', dash ? 'Dove va' : 'Dove sta oggi', 'Segni']);
+    $('#elenco').replaceChildren(...righe.map(r => {
+      const [t, kk] = r.it, o = r.it[4] || {}, qui = dash && PERS.has(r.v.g);
+      const segni = [r.e?.classList.contains('urto') ? 'si accavalla' : '', r.e?.classList.contains('fuori') ? 'fuori dai margini' : '', r.e?.classList.contains('sopra') ? 'sopra il personaggio' : '',
+        r.nasc && r.nasc !== 'unito' && r.nasc !== 'dietro' && r.nasc !== 'tastiera' ? r.nasc : ''].filter(Boolean).join(' · ');
+      return riga([NOME[r.v.g], (qui && o.pt ? o.pt + ' (oggi: ' + t + ')' : t).replace(/<small>/g, ' · ').replace(/<[^>]+>/g, '') + (o.inf ? ' (scritta)' : ''), kk || '', r.dove, segni], 4);
+    }));
+  }
+  const SPIEGA = {
+    oggi: 'Oggi: ogni tasto è dove lo mette il codice. Sul telefono i tasti della Lobby 3D finiscono quasi tutti nella colonna in basso a sinistra, sopra il cerchio; sul computer in file una sopra l\'altra in basso al centro.',
+    cornice: 'Cornice: i tasti stanno sui bordi e il centro resta al personaggio. In alto si esce (a sinistra), si legge dove sei e il saldo (al centro) e c\'è l\'aiuto (a destra); sotto, a destra vista e volumi e a sinistra i tasti della stanza; in basso il gioco e l\'azione.',
+    plancia: 'Plancia: i tasti in una fascia in basso, come il cruscotto di un\'auto. A sinistra si esce e ci sono i tasti della stanza, al centro quello che fai, a destra vista, volumi e aiuto. In alto resta solo la scritta con dove sei e il saldo.',
+    essenziale: 'Essenziale: a schermo restano solo l\'uscita, dove sei, l\'azione e un tasto ☰ che apre tutto il resto (vista, volumi, comandi, tasti della stanza). Tocca ☰ nel disegno per aprirlo.'
+  };
+  $('#spiega').textContent = SPIEGA[st.modo] +
+    (dash && st.sit.startsWith('mappa') ? ' Qui si vedono tutti gli spazi pieni: ogni riquadro azzurro è uno spazio fisso e tiene pochi tasti; la tabella sotto dice quali tasti di oggi finiscono in ognuno.' : '') +
+    (fuoriDash ? ' Questo gioco tiene la sua interfaccia: si vede com\'è oggi.' : '');
+}
+
+function scala() {
+  const [W, H] = MISURE[st.disp], box = $('#cornice').parentElement;
+  const k = Math.min(1, (box.clientWidth - 40) / W, Math.max(0.35, (innerHeight - 110) / H));
+  sch.style.transform = `scale(${k})`;
+  $('#cornice').style.width = W * k + 'px';
+  $('#cornice').style.height = H * k + 'px';
+}
+
+// ---------- comandi della pagina ----------
+function segmento(id, chiave, leggi = v => v) {
+  const box = $(id);
+  const pinta = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(leggi(b.dataset.v) === st[chiave])));
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st[chiave] = leggi(b.dataset.v); pinta(); disegna(); disegna(); });
+  pinta();
+}
+segmento('#s-modo', 'modo');
+segmento('#s-disp', 'disp');
+segmento('#s-tel', 'tel');
+segmento('#s-pieno', 'pieno', v => v === '1');
+segmento('#s-stile', 'stile');
+segmento('#s-scena', 'scena');
+$('#c-zone').onchange = e => { st.zone = e.target.checked; disegna(); };
+const boxS = $('#sit');
+for (const s of SIT) {
+  if (s.length === 1) { boxS.append(crea('div', 'sep', '', s[0])); continue; }
+  boxS.append(crea('label', 'g', '', `<input type="radio" name="sit" value="${s[0]}"><b>${s[1]}</b>`));
+}
+// una situazione alla volta; in «Oggi» la vista di tutti gli spazi non c'è (oggi gli spazi non esistono)
+function allineaSit() {
+  const ora = sitOra();
+  boxS.querySelectorAll('input').forEach(c => { c.checked = c.value === ora; c.disabled = st.modo === 'oggi' && c.value.startsWith('mappa'); });
+}
+boxS.onchange = e => { st.sit = e.target.value; st.menu = false; disegna(); disegna(); };
+addEventListener('resize', () => { scala(); });
+
+// campionari
+const campP = [['Normale', 'p', 'Chiama 20'], ['Con il tasto della tastiera', 'p', 'Lascia <kbd>X</kbd>'], ['Azione principale', 'p pri', 'Apri · Lavagna <kbd>E</kbd>'], ['Tondo', 'p tondo', '👁'],
+  ['Scelto', 'p scelto', 'Fiche 5'], ['Premuto', 'p premuto', 'Stai'], ['Disattivato', 'p spento', 'Raddoppia'], ['Pericolo', 'p peric', '🏳️ Arrenditi'], ['Che apre altri tasti', 'p', 'Compra fiches <span class="n">5</span>'],
+  ['Dove sei e saldo (scritta)', 'p info', 'Sala giochi<small>42 BTN · 3 gettoni</small>'], ['Stato del gioco (scritta)', 'p testo', 'Piatto 60 · tocca a te'], ['Mossa sul telefono', 'p arco', '👊']];
+$('#camp-p').append(...campP.map(([n, c, h]) => { const f = crea('figure'); f.append(crea('button', 'el ' + c, '', h), crea('figcaption', '', '', n)); return f; }));
+const campO = [['Lobby 3D · computer', 'A', 'Alzati (E)'], ['Lobby 3D · telefono', 'B', 'Alzati'], ['Azione · computer', 'oro', 'Apri · Lavagna (E)'], ['Mosse · telefono', 'T58', '👊'], ['Lascia flipper e balilla', 'T46s', '✕'],
+  ['Balilla', 'T46g', '🔄'], ['Sala poker', 'pk', '🍸 Chiedi al barman'], ['Poker · oro', 'pko', 'Rilancia a 120'], ['Lega', 'legaS', 'Iscriviti · 1 BTN'], ['Lega', 'legaN', 'Non ora'],
+  ['Lobby classica', 'app', 'Crea tavolo'], ['Lobby classica', 'appA', 'Annulla'], ['Lunapark', 'luY', 'Sali (E)'], ['Lunapark', 'luR', 'Spingi (F)'], ['Lunapark', 'luS', '✕ Esci'], ['Lunapark', 'luX', '⏏ Scendi'],
+  ['Zona', 'zo', 'MIRA'], ['Zona · menu', 'zoG', 'Gioca'], ['Biliardo', 'bil', 'Vista'], ['Biliardo', 'bilP', 'Gioca'], ['F1', 'f1', 'Centra'], ['F1', 'f1P', 'Parti ora'], ['F1', 'f1B', 'Griglia'],
+  ['Golf', 'golf', 'Tira'], ['Moto Trial', 'moto', '← Giochi'], ['Acquedotto!', 'acq', '🚰 Apri'], ['Ruggine 89', 'rug', 'Vista'], ['Ruggine 89', 'rugA', 'Corri'], ['Lunar Lander', 'lun', 'Suono'],
+  ['Pong e Number Connect', 'arc', '← Giochi'], ['Giulio Simulator', 'giu', 'Pausa'], ['Lavagna', 'lav', 'Gomma'], ['Cinema', 'cin', 'Multisala']];
+$('#camp-o').append(...campO.map(([n, s, h]) => { const f = crea('figure'); f.append(crea('button', 'el', SO[s], h), crea('figcaption', '', '', n)); return f; }));
+
+disegna();
+disegna(); // due volte: la seconda misura con la scala già a posto
+</script>
+</body>
+</html>

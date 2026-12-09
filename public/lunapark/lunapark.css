@@ -1,6 +1,25 @@
 [hidden] {
   display: none !important;
 }
+/* margini sicuri: telefono (tacca, barra Home) più Telegram (i suoi tasti a schermo intero), mandati dall'app
+   (lunapark-ponte.js → --system-safe-*, --content-safe-*); fuori dall'app resta env() (docs/tasti.md, P4 e P6).
+   --h: altezza dei tasti, 48 px sul telefono e 40 sul computer (docs/tasti.md, stile «Scuro e oro»). */
+:root {
+  --lp-top: calc(max(env(safe-area-inset-top, 0px), var(--system-safe-top, 0px)) + var(--content-safe-top, 0px));
+  --lp-bottom: calc(
+    max(env(safe-area-inset-bottom, 0px), var(--system-safe-bottom, 0px)) + var(--content-safe-bottom, 0px)
+  );
+  --lp-left: calc(max(env(safe-area-inset-left, 0px), var(--system-safe-left, 0px)) + var(--content-safe-left, 0px));
+  --lp-right: calc(
+    max(env(safe-area-inset-right, 0px), var(--system-safe-right, 0px)) + var(--content-safe-right, 0px)
+  );
+  --h: 40px;
+}
+@media (pointer: coarse) {
+  :root {
+    --h: 48px;
+  }
+}
 html,
 body {
   margin: 0;
@@ -25,160 +44,276 @@ body {
   inset: 0;
   pointer-events: none;
 }
-#esci {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
-  left: 10px;
+/* ---------- la Plancia: tasti scuri col bordo chiaro, oro solo l'azione ---------- */
+#hud button {
   pointer-events: auto;
-  border: 0;
-  border-radius: 10px;
-  padding: 8px 12px;
-  background: rgba(20, 12, 40, 0.8);
+  box-sizing: border-box;
+  min-height: var(--h);
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(18, 14, 28, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   color: #fff;
-  font: 600 14px system-ui, sans-serif;
-}
-#dove {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 4px 12px;
-  border-radius: 12px;
-  background: rgba(20, 12, 40, 0.7);
-  color: #ffd27a;
-  font: 600 14px system-ui, sans-serif;
-}
-#azione,
-#vista {
-  position: absolute;
-  pointer-events: auto;
-  border: 0;
-  border-radius: 12px;
-  padding: 10px 16px;
-  background: #ffd25f;
-  color: #2a1640;
-  font: 700 15px system-ui, sans-serif;
+  font: 600 15px system-ui, sans-serif;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  transition: transform 0.1s, background 0.15s;
+}
+#hud button:active,
+#hud button.on {
+  background: rgba(60, 50, 84, 0.95);
+  transform: scale(0.96);
+}
+#hud button:disabled {
+  opacity: 0.4;
+}
+#hud button.tondo {
+  width: var(--h);
+  min-width: var(--h);
+  padding: 0;
+  font-size: 20px;
+  border-radius: 50%;
+}
+#hud kbd {
+  font: 700 12px ui-monospace, Consolas, monospace;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  padding: 2px 6px;
 }
 #azione {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 48px);
-  left: 50%;
-  transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffd257, #f2a41c);
+  color: #2a1600;
+  border-color: transparent;
+  font-weight: 700;
 }
-#azione2 {
-  position: absolute;
-  pointer-events: auto;
-  border: 0;
-  border-radius: 12px;
-  padding: 10px 16px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 100px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: #ff5fa2;
-  color: #fff;
-  font: 700 15px system-ui, sans-serif;
-  white-space: nowrap;
+#azione kbd {
+  background: rgba(0, 0, 0, 0.16);
 }
 #azione:disabled {
-  background: rgba(20, 12, 40, 0.75);
+  opacity: 1;
+  background: rgba(18, 14, 28, 0.84);
   color: #ffd27a;
+  border-color: rgba(255, 255, 255, 0.3);
 }
-/* in basso a destra, sopra i tasti tondi: in alto a destra lo coprivano i tasti di Telegram (segnalato dal
-   proprietario: sulle giostre non si riusciva a premerlo) */
-#vista {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 184px);
-  right: 24px;
-  padding: 8px 12px;
-  background: rgba(20, 12, 40, 0.8);
-  color: #fff;
-}
-/* «Scendi»: come Esc sul computer, solo quando sei su una giostra o al pugno forte (scelta del proprietario, 2
-   dicembre 2026); sopra il tasto della vista */
+/* «Scendi» è il «✕ Esci» unico: il tasto vero resta nascosto (main.js lo usa quando ci sei sopra) */
 #scendi {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 232px);
-  right: 24px;
-  pointer-events: auto;
-  border: 0;
-  border-radius: 12px;
-  padding: 8px 12px;
-  background: #e8505b;
-  color: #fff;
-  font: 700 15px system-ui, sans-serif;
-  white-space: nowrap;
+  display: none !important;
 }
-/* volume della radio del bancone, in basso a destra (sotto i tasti tondi del telefono) */
-#radio-vol {
+/* in alto: una scritta sola, dove sei e i gettoni; gli avvisi compaiono al suo posto */
+#dove,
+#avviso {
   position: absolute;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
-  right: 24px;
+  top: calc(var(--lp-top) + 8px);
+  left: var(--lp-left);
+  right: var(--lp-right);
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - var(--lp-left) - var(--lp-right) - 16px);
+  box-sizing: border-box;
+  min-height: var(--h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 16px;
+  border-radius: 999px;
+  background: rgba(18, 14, 28, 0.6);
+  color: #ffd27a;
+  font: 600 14px system-ui, sans-serif;
+  text-align: center;
+}
+#avviso {
+  background: rgba(18, 14, 28, 0.9);
+  color: #fff;
+  white-space: normal;
+}
+#hud:has(#avviso:not([hidden])) #dove {
+  visibility: hidden;
+}
+/* in basso: a sinistra l'uscita, a destra vista e volumi, al centro l'azione e il secondo tasto */
+#sx {
+  display: contents;
+}
+#psx,
+#pdx,
+#colonna {
+  position: absolute;
+  bottom: calc(var(--lp-bottom) + 12px);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+}
+#psx {
+  left: calc(var(--lp-left) + 8px);
+}
+#pdx {
+  right: calc(var(--lp-right) + 8px);
+}
+#colonna {
+  left: var(--lp-left);
+  right: var(--lp-right);
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - var(--lp-left) - var(--lp-right) - 260px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+/* telefono sulle giostre (niente levetta e mosse): l'azione sopra la fascia, larga tutto lo schermo */
+@media (pointer: coarse) {
+  #colonna {
+    bottom: calc(var(--lp-bottom) + 20px + var(--h));
+    max-width: calc(100% - var(--lp-left) - var(--lp-right) - 16px);
+  }
+  /* mentre cammini: uscita sopra la levetta, vista e volumi sopra l'arco, azione in basso tra i due */
+  #hud:has(#salta:not([hidden])) #psx {
+    bottom: calc(var(--lp-bottom) + 158px);
+  }
+  #hud:has(#salta:not([hidden])) #pdx {
+    bottom: calc(var(--lp-bottom) + 230px);
+  }
+  #hud:has(#salta:not([hidden])) #colonna {
+    bottom: calc(var(--lp-bottom) + 12px);
+    max-width: calc(100% - var(--lp-left) - var(--lp-right) - 460px);
+  }
+  #hud:has(#salta:not([hidden])) #colonna button {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.15;
+    padding: 4px 14px;
+  }
+}
+/* telefono in verticale mentre cammini: il personaggio arriva quasi al 74% dell'altezza, quindi tutto ai lati in
+   colonna: uscita e azione (anche su due righe) sopra la levetta, vista e volumi sopra l'arco */
+@media (pointer: coarse) and (orientation: portrait) {
+  #hud:has(#salta:not([hidden])) #sx {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    position: absolute;
+    left: calc(var(--lp-left) + 8px);
+    bottom: calc(var(--lp-bottom) + 158px);
+    max-width: 32vw;
+    pointer-events: none;
+  }
+  #hud:has(#salta:not([hidden])) #sx > div {
+    position: static;
+    margin: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 100%;
+  }
+  #hud:has(#salta:not([hidden])) #colonna button {
+    white-space: normal;
+    text-align: left;
+    line-height: 1.15;
+    padding: 4px 14px;
+  }
+  #hud:has(#salta:not([hidden])) #pdx {
+    flex-direction: column-reverse;
+  }
+}
+/* il volume della radio del bancone: foglietto sotto la scritta in alto, dietro «🔊» */
+.foglio {
+  position: absolute;
+  top: calc(var(--lp-top) + var(--h) + 16px);
+  left: var(--lp-left);
+  right: var(--lp-right);
+  margin: 0 auto;
+  width: min(340px, calc(100% - var(--lp-left) - var(--lp-right) - 24px));
+  box-sizing: border-box;
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: rgba(20, 12, 40, 0.8);
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(18, 14, 28, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
   color: #fff;
   font: 600 14px system-ui, sans-serif;
 }
-#radio-vol[hidden] {
-  display: none;
+.foglio input {
+  flex: 1;
+  min-width: 80px;
+  accent-color: #ffd257;
 }
-#radio-vol input {
-  width: 110px;
-  accent-color: #ffd25f;
-}
-#avviso {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 50px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 14px;
-  border-radius: 12px;
-  background: rgba(20, 12, 40, 0.85);
-  color: #fff;
-  font: 600 14px system-ui, sans-serif;
-  white-space: nowrap;
-}
+/* le mosse del telefono, sull'arco come nella Lobby: 56 px, a 110 px da un centro a 86 px dal margine in basso a
+   destra, 35 gradi tra un tasto e l'altro (colpo, salta, …, parata, abbassati) */
 #salta,
 #abbassati,
 #colpo,
 #parata {
   position: absolute;
-  pointer-events: auto;
-  right: 24px;
-  width: 58px;
-  height: 58px;
-  border: 0;
-  border-radius: 50%;
-  font-size: 26px;
-  background: rgba(255, 200, 40, 0.5);
-  touch-action: none;
+  width: 56px;
+  height: 56px;
+  min-height: 56px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  font-size: 24px !important;
+}
+#colpo {
+  right: calc(var(--lp-right) + 11px);
+  bottom: calc(var(--lp-bottom) + 158px);
 }
 #salta {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
-}
-#abbassati {
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
-}
-/* colpo e parata a sinistra di salta e abbassati, come l'arco di tasti della Lobby */
-#colpo {
-  right: 92px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+  right: calc(var(--lp-right) + 77px);
+  bottom: calc(var(--lp-bottom) + 166px);
 }
 #parata {
-  right: 92px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 44px);
+  right: calc(var(--lp-right) + 166px);
+  bottom: calc(var(--lp-bottom) + 77px);
+}
+#abbassati {
+  right: calc(var(--lp-right) + 158px);
+  bottom: calc(var(--lp-bottom) + 12px);
+}
+/* telefoni stretti (fino a 380 px): tasti da 54 px a 100 px dal centro, 33 gradi tra uno e l'altro, così l'arco
+   non tocca la levetta (come nella Lobby, comandi.js) */
+@media (max-width: 380px) {
+  #salta,
+  #abbassati,
+  #colpo,
+  #parata {
+    width: 54px;
+    height: 54px;
+    min-height: 54px !important;
+  }
+  #colpo {
+    right: calc(var(--lp-right) + 15px);
+    bottom: calc(var(--lp-bottom) + 149px);
+  }
+  #salta {
+    right: calc(var(--lp-right) + 71px);
+    bottom: calc(var(--lp-bottom) + 158px);
+  }
+  #parata {
+    right: calc(var(--lp-right) + 155px);
+    bottom: calc(var(--lp-bottom) + 88px);
+  }
+  #abbassati {
+    right: calc(var(--lp-right) + 155px);
+    bottom: calc(var(--lp-bottom) + 31px);
+  }
 }
 #abbassati.on,
 #parata.on {
-  background: rgba(255, 200, 40, 0.95);
+  background: rgba(255, 210, 87, 0.35);
+  border: 2px solid #ffd257;
 }
+/* la levetta al posto del cerchio di sinistra della Lobby */
 #levetta {
   position: absolute;
-  left: 28px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 40px);
+  left: calc(var(--lp-left) + 26px);
+  bottom: calc(var(--lp-bottom) + 26px);
   width: 120px;
   height: 120px;
   border-radius: 50%;

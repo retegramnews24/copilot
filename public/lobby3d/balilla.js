@@ -230,11 +230,11 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   // niente pannello: sul computer tasti (Spazio, Q, E, + e -), sul telefono gesti sul tavolo
   // col dito si trascina per giocare, un tocco veloce butta la pallina, l'asta più vicina al dito sceglie difesa o attacco
   const touchUI = isTouchDevice();
+  // lasciare il tavolo è il «✕ Esci» della Plancia, in basso a sinistra (plancia.js, data-zona «uscita»)
   const exitChip = document.createElement('button');
   exitChip.textContent = '✕';
   exitChip.setAttribute('aria-label', 'Lascia il tavolo');
-  exitChip.style.cssText =
-    'position:absolute;right:calc(var(--ui-safe-right,0px) + 14px);bottom:calc(var(--ui-safe-bottom,0px) + 18px);width:46px!important;min-width:0!important;height:46px;min-height:0!important;padding:0!important;margin:0!important;border-radius:50%;font-size:20px!important;background:rgba(18,14,28,.6)!important;z-index:4';
+  exitChip.dataset.zona = 'uscita';
   exitChip.hidden = true;
   el.append(exitChip);
   // riga di stato sempre visibile al tavolo (telefono e computer): punteggio, lato e coppia, pausa, chi fa uscire la
@@ -247,14 +247,13 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     'px);max-width:92vw;padding:6px 12px;border-radius:10px;background:rgba(10,8,16,.72);color:#fff;font:600 13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;z-index:4;white-space:pre-line';
   statusBar.hidden = true;
   el.append(statusBar);
-  // telefono: tasto per cambiare coppia (a sinistra, simmetrico alla X), pad di gioco sotto il tavolo
-  // e, alla sua sinistra, un pad verticale stretto per inclinare la visuale sul campo
-  const chipCss =
-    'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 18px);width:46px!important;min-width:0!important;height:46px;min-height:0!important;padding:0!important;margin:0!important;border-radius:50%;font-size:22px!important;background:rgba(255,200,40,.5)!important;border:1px solid rgba(255,200,40,.75)!important;z-index:4';
+  // telefono: «🔄 Cambia coppia» e «⚙ Taratura» dietro il «?» della Plancia (scelta del proprietario: al tavolo in
+  // vista solo «✕» e «?» ai lati; plancia.js, data-zona «aiuto»), pad di gioco sotto il tavolo e, ai lati, i pad
+  // stretti per inclinare la visuale e per lo zoom, dentro i margini e lontani da «✕» e «?»
   const swapChip = document.createElement('button');
-  swapChip.textContent = '🔄';
+  swapChip.textContent = '🔄 Cambia coppia';
   swapChip.setAttribute('aria-label', 'Cambia coppia (difesa/attacco)');
-  swapChip.style.cssText = chipCss + ';left:calc(var(--ui-safe-left,0px) + 14px)';
+  swapChip.dataset.zona = 'aiuto';
   const padCss =
     'position:absolute;z-index:4;touch-action:none;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);border-radius:16px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.45);font:600 12px system-ui,sans-serif;text-align:center;user-select:none;-webkit-user-select:none';
   const pad = document.createElement('div');
@@ -267,10 +266,14 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     el.setAttribute('role', 'slider');
     el.setAttribute('aria-label', name + ': ' + help);
   };
-  viewPad.style.cssText = padCss + ';left:13%;width:13%;top:72%;height:14%';
+  viewPad.style.cssText =
+    padCss +
+    ';left:calc(var(--ui-safe-left,0px) + 64px);width:max(40px,calc(30% - 72px - var(--ui-safe-left,0px)));top:72%;height:14%';
   namePad(viewPad, '↕', 'Vista', 'trascina su e giù per inclinare la vista');
   const zoomPad = document.createElement('div');
-  zoomPad.style.cssText = padCss + ';left:72%;width:13%;top:72%;height:14%';
+  zoomPad.style.cssText =
+    padCss +
+    ';right:calc(var(--ui-safe-right,0px) + 64px);width:max(40px,calc(32% - 72px - var(--ui-safe-right,0px)));top:72%;height:14%';
   namePad(zoomPad, '🔍', 'Zoom', 'trascina su e giù per avvicinare o allontanare');
   const padLabel = document.createElement('span');
   pad.append(padLabel);
@@ -285,11 +288,9 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     } catch {}
   };
   const gear = document.createElement('button');
-  gear.textContent = '⚙';
+  gear.textContent = '⚙ Taratura';
   gear.setAttribute('aria-label', 'Taratura');
-  gear.style.cssText =
-    chipCss +
-    ';bottom:auto;top:calc(var(--ui-safe-top,0px) + 64px);left:calc(var(--ui-safe-left,0px) + 14px)';
+  gear.dataset.zona = 'aiuto';
   const tunePanel = document.createElement('div');
   tunePanel.style.cssText =
     'position:absolute;left:calc(var(--ui-safe-left,0px) + 14px);top:calc(var(--ui-safe-top,0px) + 118px);z-index:5;background:#142026ee;color:#fff;padding:8px 10px;border-radius:12px;font:600 12px system-ui,sans-serif;display:none;gap:6px;flex-direction:column;width:min(260px,80vw)';
@@ -802,7 +803,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       for (const state of Object.values(deadState)) state.time = -Infinity;
       if (matchMedia('(any-pointer: fine)').matches || mouseLocked()) lockMouse();
       selectPair(pairIndex);
-      exitChip.hidden = !touchUI;
+      exitChip.hidden = false; // il «✕ Esci» della Plancia lascia il tavolo, anche sul computer
       showTouch(touchUI);
       renderStatus();
       lastWatch = performance.now();

@@ -7,7 +7,7 @@
 // creaPoker({tavolo, app}) → {update(dt, posto, vicino), state(msg)}: posto è la poltroncina dove sono seduto (0-5) o
 // -1; vicino: sono nella sala.
 import * as THREE from 'three';
-import { makeCard, ficheBlackjack } from './blackjack.js?v=0027fe9c50';
+import { makeCard, ficheBlackjack } from './blackjack.js?v=faaea7d870';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import {
   SEATS,
@@ -21,6 +21,7 @@ import {
   DEAL_STEP,
   mosse
 } from '../poker-rules.js?v=57a099359e';
+import { targhette } from './plancia.js?v=30f0f0f653';
 
 const CHIP_H = 0.0034;
 const PERCHE = {
@@ -113,42 +114,37 @@ export function creaPoker({ tavolo, app }) {
   }
 
   // ---------- la riga e i tasti (solo seduti al tavolo; la riga anche in piedi vicino) ----------
+  // nella Plancia della Lobby 3D (plancia.js, docs/tasti.md): la riga dello stato, le scelte della puntata, le mosse,
+  // nella colonna del gioco in basso al centro (prima stavano sopra a tutto, a parte)
   const box = document.createElement('div');
   box.className = 'poker-tasti';
   box.hidden = true;
-  box.style.cssText =
-    'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--ui-safe-bottom,0px) + ' +
-    (touch ? 150 : 64) +
-    'px);z-index:2147482000;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:96vw;pointer-events:none';
   const riga = document.createElement('div');
-  riga.style.cssText =
-    'color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;text-align:center;background:#0008;padding:4px 10px;border-radius:10px';
+  riga.className = 'l3d-stato';
   const tasti = document.createElement('div');
-  tasti.style.cssText =
-    'display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;pointer-events:auto';
+  tasti.className = 'l3d-mosse';
   const rilancioBox = document.createElement('div');
-  rilancioBox.style.cssText =
-    'display:flex;gap:6px;align-items:center;pointer-events:auto;background:#151216ee;border:1px solid #8a6d32;border-radius:12px;padding:6px 10px';
+  rilancioBox.className = 'l3d-scelte';
   box.append(riga, rilancioBox, tasti);
-  document.body.append(box);
-  const STILE =
-    'width:auto;margin:0;padding:9px 14px;border-radius:999px;border:1px solid #8a6d32;background:#151216ee;color:#eee3cc;font:600 14px system-ui,sans-serif;cursor:pointer';
+  ([...document.querySelectorAll('.l3d-dock')].pop() || document.body).append(box);
   const tasto = (fn, oro = false) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.style.cssText = STILE + (oro ? ';background:#d9b45a;color:#111' : '');
+    if (oro) b.className = 'l3d-oro';
     b.onclick = () => {
       fn();
       fruscio(0.05, 5200, 0.12);
     };
+    targhette(b);
     return b;
   };
   const scorri = document.createElement('input');
   scorri.type = 'range';
   scorri.setAttribute('aria-label', 'Quanto puntare');
-  scorri.style.cssText = 'width:min(46vw,220px);accent-color:#d9b45a';
+  scorri.style.cssText = 'width:min(40vw,220px);accent-color:#ffd257';
   const quanto = document.createElement('span');
-  quanto.style.cssText = 'color:#ffe9a8;font:600 14px system-ui,sans-serif;min-width:3.5em;text-align:right';
+  quanto.style.cssText =
+    'color:#ffe9a8;font:600 14px system-ui,sans-serif;min-width:3.5em;text-align:right;text-shadow:0 1px 3px #000';
   const meno = tasto(() => passo(-1)),
     piu = tasto(() => passo(1)),
     metaPiatto = tasto(() => scegli(piatto() / 2)),

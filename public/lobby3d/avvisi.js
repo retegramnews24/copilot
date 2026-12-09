@@ -1,13 +1,13 @@
 export function buildNotices(kit) {
-  const { el, radioVolume, touch } = kit;
+  const { el, radioVolume } = kit;
   // Avvisi dentro la 3D (prima gli errori finivano nella pagina sotto, coperta): un messaggio che resta qualche secondo
   // e, finché il collegamento della Lobby è caduto, «Riconnessione…» (gli altri si fermano: ora si capisce perché)
+  // al posto della scritta in alto (dove sei e saldo), che intanto si nasconde (stile.js): così non coprono mai un
+  // tasto (docs/tasti.md, Plancia)
   const alerts = document.createElement('div');
   alerts.setAttribute('role', 'alert');
   alerts.style.cssText =
-    'position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ui-safe-top,0px) + ' +
-    (touch ? 118 : 104) +
-    'px);display:grid;gap:6px;justify-items:center;max-width:88vw;pointer-events:none;z-index:6';
+    'position:absolute;left:var(--mezzo,50%);transform:translateX(-50%);top:calc(var(--ui-safe-top,0px) + 8px);display:grid;gap:6px;justify-items:center;max-width:88vw;pointer-events:none;z-index:6';
   const noticeBox = document.createElement('div'),
     linkBox = document.createElement('div');
   const chip =

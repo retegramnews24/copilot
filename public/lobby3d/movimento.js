@@ -252,8 +252,7 @@ export function buildMovement(kit) {
         actB.textContent =
           (kit.near.sit || kit.near.seat ? '' : kit.near.vend ? 'Usa · ' : 'Apri · ') +
           kit.near.label +
-          (touch ? '' : '  (E)') +
-          (kit.near.stool != null && !touch ? ' · Prendi (G)' : '');
+          (touch ? '' : '  (E)'); // «Prendi» lo sgabello è un tasto suo, accanto (sgabelli.js)
     }
     // macchinetta che sta usando un altro: si vede chi, e non si può usare
     // giochi a gettone (cabinati, biliardo, flipper, balilla, Pong): il tasto dice sempre il costo, o che mancano i
@@ -528,8 +527,9 @@ export function buildMovement(kit) {
       if (Number.isFinite(ultimaSeduta?.pitch)) cam.pitch = ultimaSeduta.pitch;
     }
     if (kit.sedute.seating) {
-      kit.standButton.hidden = !touch;
-      kit.seatActions.hidden = !touch && kit.enterButton.hidden;
+      // «Alzati» è il «✕ Esci» della Plancia (plancia.js), anche sul computer
+      kit.standButton.hidden = false;
+      kit.seatActions.hidden = false;
       actB.hidden = true;
       cam.yaw += (Number(keys.has('arrowleft')) - Number(keys.has('arrowright'))) * dt * 1.7;
       cam.pitch = THREE.MathUtils.clamp(

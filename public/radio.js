@@ -393,7 +393,8 @@
   // un volume solo (scelta del proprietario, 3 dicembre 2026: prima nella Lobby usciva da 16 casse col volume che calava
   // con la distanza, e allontanandosi non si sentiva; nel parco aveva un volume suo). Al cinema la spegne la Lobby 3D
   // con setClubGain. Il volume parte da quello che il proprietario aveva tarato nel parco (0,5).
-  const CLUB_VOLUME_KEY = 'club-radio-volume';
+  const CLUB_VOLUME_KEY = 'club-radio-volume',
+    CLUB_STATION_KEY = 'club-radio-stazione';
   try {
     const parco = localStorage.getItem('lunapark-radio-volume');
     if (localStorage.getItem(CLUB_VOLUME_KEY) === null && parco !== null)
@@ -963,11 +964,14 @@
   document.body.append(dialog);
   dialog.style.cssText =
     'border:0;padding:0;background:transparent;color:inherit;max-width:none;max-height:none';
+  // la radio del bancone lasciata accesa riparte da sola; se il telefono blocca l'avvio senza un tocco, parte al primo
+  // tocco o tasto. Sul telefono il tocco vale solo quando il dito si alza (touchend, pointerup, click): con il solo
+  // pointerdown sull'iPhone non ripartiva mai (8 dicembre 2026). Si ascolta prima della 3D (capture), che i tocchi li usa.
   const unlockShared = () => {
     if (sharedMode && current && sharedId === current.id && !wantsPlay && !selector) resume();
   };
-  document.addEventListener('pointerdown', unlockShared);
-  document.addEventListener('keydown', unlockShared);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+    document.addEventListener(type, unlockShared, true);
   dialog.oncancel = e => {
     e.preventDefault();
     closeScreen();
@@ -1062,19 +1066,29 @@
       current = null;
       update();
       if (!id) return;
+      // la stazione del bancone si ricorda anche sul dispositivo (nome e indirizzi): riaprendo l'app parte subito, senza
+      // aspettare l'elenco delle radio, e anche quando l'elenco non risponde (8 dicembre 2026)
+      const ricordata = normalize(readLocal(CLUB_STATION_KEY, null));
       try {
         const station =
           sharedCache.get(id) ||
+          (ricordata?.id === id ? ricordata : null) ||
           favorites.find(s => s.id === id) ||
           (await query('/json/stations/byuuid/' + encodeURIComponent(id)))[0];
         if (serial !== generation || !station) return;
         sharedCache.set(id, station);
+        saveLocal(CLUB_STATION_KEY, station);
         current = station;
         resume();
       } catch {
         if (serial === generation) {
           sharedId = undefined;
           status.textContent = 'Stazione condivisa non raggiungibile.';
+          // l'elenco delle radio non risponde: si riprova tra 15 secondi, finché la Lobby è aperta
+          setTimeout(() => {
+            if (serial === generation && sharedMode && sharedId === undefined)
+              window.binottolandClubRadio.sync(true, id);
+          }, 15000);
         }
       }
     },

@@ -2,24 +2,31 @@
 // delle bevande per gruppi col ghiaccio a scelta, l'ordine in fila e il suo stato; e il tasto «🍸 Bevi (F)» quando sei
 // seduto al posto dove il barman ti ha lasciato il bicchiere (scelta del proprietario, 8 dicembre 2026).
 import { BEVANDA, GRUPPI, MENU, conGhiaccio, cronologia } from '../bar-menu.js?v=226d4b6ead';
+import { targhette } from './plancia.js?v=30f0f0f653';
 
-const STILE_TASTO =
-  'position:fixed;right:12px;left:auto;width:auto;margin:0;z-index:2147483000;padding:9px 14px;border-radius:999px;border:1px solid #8a6d32;background:#151216ee;color:#eee3cc;font:600 14px system-ui,sans-serif;cursor:pointer';
+// I due tasti stanno nella Plancia della Lobby 3D (plancia.js, docs/tasti.md): «🍸 Chiedi al barman» tra i tasti
+// della stanza in basso a sinistra (sul telefono un tondo col solo bicchiere, il nome resta per la lettura vocale),
+// «🍸 Bevi» accanto al tasto d'azione, come quello che hai in mano. Prima stavano sopra a tutto, sotto il «?» (P1).
 
 export function creaMenuBar({ app, notice }) {
+  const l3d = [...document.querySelectorAll('.l3d')].pop();
+  const touch = !!l3d?.classList.contains('l3d-touch');
   const tasto = document.createElement('button');
   tasto.type = 'button';
-  tasto.textContent = '🍸 Chiedi al barman';
+  tasto.textContent = touch ? '🍸' : '🍸 Chiedi al barman';
+  tasto.setAttribute('aria-label', 'Chiedi al barman');
+  if (touch) tasto.className = 'tondo';
+  tasto.dataset.zona = 'stanza';
   tasto.hidden = true;
-  tasto.style.cssText = STILE_TASTO + ';top:calc(var(--ui-safe-top,0px) + 96px)';
   tasto.onclick = () => apriMenu();
   const bevi = document.createElement('button');
   bevi.type = 'button';
   bevi.hidden = true;
-  bevi.style.cssText = STILE_TASTO + ';top:calc(var(--ui-safe-top,0px) + 140px)';
+  bevi.dataset.zona = 'mano';
+  targhette(bevi);
   const sorso = () => app.barSend?.({ action: 'sorso' });
   bevi.onclick = sorso;
-  document.body.append(tasto, bevi);
+  (l3d || document.body).append(tasto, bevi);
   // F per bere (come la cola), quando il tasto c'è e non si sta scrivendo
   addEventListener('keydown', e => {
     if (e.code !== 'KeyF' || bevi.hidden || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || ''))
@@ -128,8 +135,10 @@ export function creaMenuBar({ app, notice }) {
       tasto.hidden = !qui;
       if (!qui && menu?.d.open) menu.d.close();
     },
-    // il tasto «Bevi»: col nome della bevanda, solo seduto al posto del tuo bicchiere (testo vuoto: niente tasto)
+    // il tasto «Bevi»: col nome della bevanda, solo seduto al posto del tuo bicchiere (testo vuoto: niente tasto);
+    // sul telefono senza la lettera della tastiera
     bevi(testo) {
+      if (testo && touch) testo = testo.replace(/\s*\(F\)$/, '');
       bevi.hidden = !testo;
       if (testo && bevi.textContent !== testo) bevi.textContent = testo;
     }

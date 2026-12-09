@@ -1,5 +1,8 @@
 /* Zona Operativa: pagina del gioco (poligono di tiro, tappa 1). */
-html,body{margin:0;height:100%;background:#0d0f11;color:#e8e2d2;font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+/* Margini sicuri: telefono (tacca, barra Home) più Telegram (i suoi tasti a schermo intero), mandati dall'app
+   (zona-ponte.js → --system-safe-*, --content-safe-*); fuori dall'app resta env(). Ogni tasto sta alla sua solita
+   distanza dal margine, non dal bordo (docs/tasti.md, P4 e P5). --z-mezzo: il centro della zona sicura. */
+:root{--z-top:calc(max(env(safe-area-inset-top,0px),var(--system-safe-top,0px)) + var(--content-safe-top,0px));--z-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--system-safe-bottom,0px)) + var(--content-safe-bottom,0px));--z-left:calc(max(env(safe-area-inset-left,0px),var(--system-safe-left,0px)) + var(--content-safe-left,0px));--z-right:calc(max(env(safe-area-inset-right,0px),var(--system-safe-right,0px)) + var(--content-safe-right,0px));--z-mezzo:calc(50% + (var(--z-left) - var(--z-right)) / 2)}html,body{margin:0;height:100%;background:#0d0f11;color:#e8e2d2;font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
 #gl{position:fixed;inset:0;display:block;width:100%;height:100%}
 .hud{position:fixed;inset:0;pointer-events:none}
 #mirino{position:absolute;left:50%;top:50%;width:0;height:0}
@@ -13,16 +16,16 @@ html,body{margin:0;height:100%;background:#0d0f11;color:#e8e2d2;font:15px/1.35 s
 #segno::before,#segno::after{content:"";position:absolute;left:10px;top:0;width:2px;height:22px;background:#fff;transform:rotate(45deg)}
 #segno::after{transform:rotate(-45deg)}
 #segno.testa::before,#segno.testa::after{background:#ff4d3a}
-#armi{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));text-align:right;text-shadow:0 1px 3px #000}
+#armi{position:absolute;right:calc(var(--z-right) + 16px);bottom:calc(var(--z-bottom) + 16px);text-align:right;text-shadow:0 1px 3px #000}
 #armi .nome{font:800 15px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e8b81e}
 #armi .colpi{font:800 34px ui-monospace,Consolas,monospace}
 #armi .colpi small{font-size:18px;color:#a9a394}
 #armi .stato{font-size:13px;color:#ffcf6b;min-height:18px}
-#salute{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));font:800 30px ui-monospace,Consolas,monospace;text-shadow:0 1px 3px #000}
+#salute{position:absolute;left:calc(var(--z-left) + 16px);bottom:calc(var(--z-bottom) + 16px);font:800 30px ui-monospace,Consolas,monospace;text-shadow:0 1px 3px #000}
 #salute small{font:700 13px system-ui,sans-serif;color:#a9a394;display:block;letter-spacing:.1em}
-#conti{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(10,11,13,.55);padding:6px 14px;border-radius:8px;font-size:14px;white-space:nowrap}
+#conti{position:absolute;left:var(--z-mezzo);top:calc(var(--z-top) + 12px);transform:translateX(-50%);background:rgba(10,11,13,.55);padding:6px 14px;border-radius:8px;font-size:14px;white-space:nowrap}
 #conti b{color:#e8b81e}
-#sfida{position:absolute;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 40px);transform:translateX(-50%);font:800 28px ui-monospace,monospace;color:#ff6b4a;text-shadow:0 1px 3px #000}
+#sfida{position:absolute;left:var(--z-mezzo);top:calc(var(--z-top) + 52px);transform:translateX(-50%);font:800 28px ui-monospace,monospace;color:#ff6b4a;text-shadow:0 1px 3px #000}
 #avviso{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:rgba(10,11,13,.7);padding:6px 14px;border-radius:999px;font-weight:700}
 #danni{position:absolute;inset:0}
 #danni span{position:absolute;font:800 18px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%);animation:sale .8s ease-out forwards}
@@ -32,7 +35,7 @@ html,body{margin:0;height:100%;background:#0d0f11;color:#e8e2d2;font:15px/1.35 s
 #cannocchiale::before,#cannocchiale::after{content:"";position:absolute;background:#000}
 #cannocchiale::before{left:0;right:0;top:50%;height:1px}
 #cannocchiale::after{top:0;bottom:0;left:50%;width:1px}
-.schermo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,9,10,.82);padding:16px;box-sizing:border-box}
+.schermo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,9,10,.82);padding:calc(var(--z-top) + 16px) calc(var(--z-right) + 16px) calc(var(--z-bottom) + 16px) calc(var(--z-left) + 16px);box-sizing:border-box}
 .pannello{width:min(440px,100%);max-height:100%;overflow:auto;background:#16181b;border:1px solid #2c2f34;border-radius:14px;padding:20px;box-sizing:border-box}
 .pannello h1{margin:0 0 2px;font:900 26px/1 "Arial Black",Arial,sans-serif;letter-spacing:.04em;color:#ff3b30}
 .pannello .sotto{margin:0 0 14px;color:#a9a394;font-size:13px;letter-spacing:.15em;text-transform:uppercase}
@@ -46,21 +49,21 @@ html,body{margin:0;height:100%;background:#0d0f11;color:#e8e2d2;font:15px/1.35 s
 #tocco{position:fixed;inset:0;pointer-events:none}
 #tocco button{pointer-events:auto;position:absolute;border:2px solid rgba(255,255,255,.35);background:rgba(20,22,25,.45);color:#fff;font:800 12px system-ui,sans-serif;border-radius:50%;width:62px;height:62px;padding:0;touch-action:none}
 #tocco button.on{background:rgba(232,184,30,.55)}
-#t-spara{right:max(24px,env(safe-area-inset-right));bottom:120px;width:84px!important;height:84px!important;background:rgba(200,40,30,.45)!important}
-#t-mira{right:120px;bottom:180px}
-#t-ricarica{right:30px;bottom:220px}
-#t-salta{right:120px;bottom:100px}
-#t-giu{right:190px;bottom:60px}
-#t-arma{right:30px;bottom:300px}
-#t-prendi{left:50%;bottom:120px;transform:translateX(-50%);border-radius:999px!important;width:auto!important;padding:0 18px!important}
-#t-menu{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px!important;height:44px!important;border-radius:10px!important}
+#t-spara{right:calc(var(--z-right) + 24px);bottom:calc(var(--z-bottom) + 120px);width:84px!important;height:84px!important;background:rgba(200,40,30,.45)!important}
+#t-mira{right:calc(var(--z-right) + 120px);bottom:calc(var(--z-bottom) + 180px)}
+#t-ricarica{right:calc(var(--z-right) + 30px);bottom:calc(var(--z-bottom) + 220px)}
+#t-salta{right:calc(var(--z-right) + 120px);bottom:calc(var(--z-bottom) + 100px)}
+#t-giu{right:calc(var(--z-right) + 190px);bottom:calc(var(--z-bottom) + 60px)}
+#t-arma{right:calc(var(--z-right) + 30px);bottom:calc(var(--z-bottom) + 300px)}
+#t-prendi{left:var(--z-mezzo);bottom:calc(var(--z-bottom) + 120px);transform:translateX(-50%);border-radius:999px!important;width:auto!important;padding:0 18px!important}
+#t-menu{right:calc(var(--z-right) + 12px);top:calc(var(--z-top) + 12px);width:44px!important;height:44px!important;border-radius:10px!important}
 #levetta{position:absolute;width:110px;height:110px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06)}
 #levetta i{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.35)}
 [hidden]{display:none!important}
 /* online (tappa 2): tempo, eliminazioni, ferite, schermata da eliminati, classifica */
-#tempo{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(10,11,13,.55);padding:5px 14px;border-radius:8px;font:800 20px ui-monospace,Consolas,monospace;white-space:nowrap}
+#tempo{position:absolute;left:var(--z-mezzo);top:calc(var(--z-top) + 12px);transform:translateX(-50%);background:rgba(10,11,13,.55);padding:5px 14px;border-radius:8px;font:800 20px ui-monospace,Consolas,monospace;white-space:nowrap}
 #tempo.poco{color:#ff6b4a}
-#feed{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(64px,calc(env(safe-area-inset-top) + 56px));display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px}
+#feed{position:absolute;right:calc(var(--z-right) + 16px);top:calc(var(--z-top) + 64px);display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:14px}
 #feed div{background:rgba(10,11,13,.6);padding:3px 10px;border-radius:6px;white-space:nowrap}
 #ferita{position:absolute;inset:0;opacity:0;transition:opacity .35s;background:radial-gradient(circle at 50% 50%,transparent 45%,rgba(200,20,10,.55))}
 #ferita.on{opacity:1;transition:none}
@@ -98,3 +101,8 @@ html,body{margin:0;height:100%;background:#0d0f11;color:#e8e2d2;font:15px/1.35 s
 #bordo-giro.destra{right:0;justify-content:flex-end;padding-right:14px;background:linear-gradient(270deg,rgba(255,255,255,.10),transparent)}
 #bordo-giro.sinistra::before{content:'\25C0'}
 #bordo-giro.destra::before{content:'\25B6'}
+/* in verticale «PRENDI» sale sopra i tasti tondi (prima copriva «SALTA»); in orizzontale «ARMA» va a sinistra di
+   «GIÙ» e «RIC.» sopra «GIÙ», così restano sotto «☰» e sotto i tasti di Telegram, e «PRENDI» sale sopra di loro
+   (docs/tasti.md, P5) */
+@media (orientation:portrait){#t-prendi{bottom:calc(var(--z-bottom) + 252px)}}
+@media (orientation:landscape) and (max-height:500px){#t-arma{right:calc(var(--z-right) + 260px);bottom:calc(var(--z-bottom) + 60px)}#t-ricarica{right:calc(var(--z-right) + 190px);bottom:calc(var(--z-bottom) + 130px)}#t-prendi{bottom:calc(var(--z-bottom) + 200px)}}

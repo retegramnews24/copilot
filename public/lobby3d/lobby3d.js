@@ -2,8 +2,8 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=9b87c58aac';
-import {buildBalilla} from './balilla.js?v=abc398eb93';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=7e68c69b33';
+import {buildBalilla} from './balilla.js?v=8ddd695cee';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -42,7 +42,8 @@ import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
 import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=a498de6ad0';
 import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOOR, DOOR_H, R, ARCADE, BOARD } from './costanti.js?v=ad27530f7e';
 import { collideBoxes } from './urti.js?v=46a6400a12';
-import { CSS } from './stile.js?v=f5efaac727';
+import { CSS, HTML } from './stile.js?v=66767f36f6';
+import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { createWalls } from './muri.js?v=412d2824a3';
 import { createLights } from './luci.js?v=9572c3dac9';
 import { applicaGrafica } from './grafica.js?v=922e751318';
@@ -55,20 +56,20 @@ import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
-import { buildNotices } from './avvisi.js?v=4c5f4899e7';
-import { buildVolumes } from './mixer.js?v=5df404e00d';
-import { buildMachines } from './macchinette.js?v=29808e056b';
+import { buildNotices } from './avvisi.js?v=82c8779215';
+import { buildVolumes } from './mixer.js?v=fdba82b7e4';
+import { buildMachines } from './macchinette.js?v=efd3c6beec';
 import { buildWallet } from './portafoglio.js?v=acec440bde';
-import { buildSecretDoor } from './porta-segreta.js?v=fd66f8b554';
+import { buildSecretDoor } from './porta-segreta.js?v=b34656211b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
-import { buildStools } from './sgabelli.js?v=f5f0778cb5';
-import { buildArcade } from './sala-giochi.js?v=8d65b94ac5';
+import { buildStools } from './sgabelli.js?v=de608b9751';
+import { buildArcade } from './sala-giochi.js?v=2c85dc1d97';
 import { buildPeers } from './persone.js?v=00989a04b3';
 import { buildPose } from './posa.js?v=c2c6b929ba';
-import { buildCat } from './gatta-lobby.js?v=401f77d0f6';
-import { buildSeats } from './sedute.js?v=cd3fc76468';
-import { buildMovement } from './movimento.js?v=7876c80296';
-import { buildControls } from './comandi.js?v=425d9bae12';
+import { buildCat } from './gatta-lobby.js?v=647e56e277';
+import { buildSeats } from './sedute.js?v=da130ec714';
+import { buildMovement } from './movimento.js?v=b0338bdd5e';
+import { buildControls } from './comandi.js?v=c4fe16330f';
 
 
 
@@ -88,17 +89,14 @@ function buildLobby3D(app, life) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
   const el = document.createElement('div');
   el.className = 'l3d'; el.hidden = true;
-  el.innerHTML = `<div class="l3d-gl"></div><div class="l3d-load">Carico la Lobby 3D…</div>
-<div class="l3d-top"><button class="l3d-exit" aria-label="Torna alla Lobby classica">✕ Lobby classica</button><span class="l3d-where">Lobby</span></div>
-<button class="l3d-act" hidden></button><div class="l3d-stick" hidden><i></i></div><div class="l3d-stick l3d-look" hidden><i></i></div>`;
+  el.innerHTML = HTML;
   document.body.append(el);
   const $ = (s) => el.querySelector(s);
   const host = $('.l3d-gl'), actB = $('.l3d-act'), whereEl = $('.l3d-where'), stick = $('.l3d-stick'), knob = stick.firstChild, lookStick = $('.l3d-look'), lookKnob = lookStick.firstChild, topBar = $('.l3d-top');
   const touch = isTouchDevice();
   if (touch) el.classList.add('l3d-touch');
-  // telefono: colonna dei tasti in basso a sinistra sopra il joystick (dall'alto: volumi, sgabello, seduto, azione)
-  const dock = document.createElement('div'); dock.className = 'l3d-dock';
-  if (touch) { el.append(dock); dock.append(actB); }
+  // la colonna del gioco al centro della Plancia, con l'azione in fondo (plancia.js)
+  const dock = document.createElement('div'); dock.className = 'l3d-dock'; el.append(dock);
   stick.hidden = !touch;
   // nero della Zona operativa: sale in fondo al corridoio e copre lo spegnimento della Lobby
   const zoneFade = document.createElement('div');
@@ -451,10 +449,9 @@ tableFootball.open(s.team,s.pair);return}
   let crouching=false,guarding=false,punchCount=0,jumpCount=0,hitN=0,lastHit=null,fxNoise=null;
   const peers=new Map(),downArm=new THREE.Vector3(0,-1,0);
   const viewButton=document.createElement('button');
-  $('.l3d-top').append(viewButton);
   function setFirst(value){
-    // sul telefono niente "(V)": la tastiera non c'è e la barra in alto deve stare nella larghezza
-    firstPerson=value;viewButton.textContent=(value?'Vista esterna':'Vista dagli occhi')+(touch?'':' (V)');
+    // un tondo «👁» nella Plancia (plancia.js); sul computer con la targhetta V
+    firstPerson=value;viewButton.textContent=touch?'👁':'👁 (V)';viewButton.setAttribute('aria-label',value?'Vista esterna':'Vista dagli occhi');
     viewButton.setAttribute('aria-pressed',String(value));
   }
   let activityView = null;
@@ -558,7 +555,7 @@ tableFootball.open(s.team,s.pair);return}
     if(salaGiochi.tableBus)salaGiochi.tableBus.gain.value=salaGiochi.tableLevel*salaGiochi.tableRoomGain;
     tableVolume.wrap.style.display=tableFootball.active&&!pinball.active?'flex':'none'; // al calcio balilla
     pinballVolume.wrap.style.display=pinball.active&&!tableFootball.active?'flex':'none'; // al flipper
-    pinballExit.style.display=touch&&pinball.active?'':'none';
+    pinballExit.style.display=pinball.active?'':'none';
     // flipper: tabellone, lampadine e display solo se sei in sala giochi lì vicino (o ci stai giocando)
     persone.peerDt=dt;tableFootball.update(camera,dt,salaGiochi.tableRoomGain>0);for(const t of Object.values(tables)){const s=t.stand();t.update(camera,dt,pinball.active||(salaGiochi.tableRoomGain>0&&Math.hypot(pos.x-s.x,pos.z-s.z)<9))}placePeers();
     catTick(dt);
@@ -584,10 +581,10 @@ tableFootball.open(s.team,s.pair);return}
         camera.lookAt(target);
       }else camera.lookAt(camera.position.x-Math.sin(yaw),eyeY-Math.tan(cam.pitch),camera.position.z-Math.cos(yaw));
     }
-    if(playing()){stick.hidden=true;actB.hidden=true}else if(!sedute.seating){stick.hidden=!touch||bacheca.boardOpen;actB.hidden=!near||bacheca.boardOpen}
-    moves.hidden=!touch||sedute.seating||playing()||bacheca.boardOpen||!!parked;
+    if(playing()){stick.hidden=true;actB.hidden=true}else if(!sedute.seating){stick.hidden=!touch||bacheca.boardOpen||vendMode;actB.hidden=!near||bacheca.boardOpen}
+    moves.hidden=!touch||sedute.seating||playing()||bacheca.boardOpen||!!parked||vendMode; // a una macchinetta niente cerchi, come seduti
     if(!helpPanel.hidden)renderHelp(); // l'elenco segue quello che stai facendo
-    topBar.style.visibility=touch&&playing()?'hidden':''; // da telefono al calcio balilla e al flipper la barra in alto sparisce
+    el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
     if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);
     renderer.render(scene, camera);
@@ -609,6 +606,7 @@ tableFootball.open(s.team,s.pair);return}
   // ---------- apri, mostra, nascondi ----------
   const sedute = buildSeats({ app, camera, collide, currentPose, dock, el, hide, host, locked, me, pinball, pos, resetMovement, setFirst, sgabelli, stick, stools, tableFootball, touch, get near() { return near; }, set near(v) { near = v; }, get parked() { return parked; }, set parked(v) { parked = v; }, get pongAnchor() { return pongAnchor; }, set pongAnchor(v) { pongAnchor = v; } });
   const { aimAtMonitor, enterButton, freeSeat, helpPanel, renderHelp, seatActions, stand, standButton, stopMonitor, toggleHelp, toggleMonitor } = sedute;
+  buildPlancia({ el, touch, dock, actB, topBar, viewButton, mixPanel, helpPanel, toggleHelp });
   function show() {
     if (active) return;
     restoreActivityView();
