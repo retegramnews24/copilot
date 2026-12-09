@@ -5,13 +5,18 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato l'8 dicembre 2026.
+Aggiornato il 9 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.99** (8 dicembre, provato su staging dal proprietario: «tutto ok passa su main»; i file
-  di staging portati a mano su `main`, tutti i 9 passi delle prove passati). Da guardare: `/api/health` col numero
-  nuovo.
+- `main` e `staging`: **1.0.100** (9 dicembre, il proprietario: «porta tutto su main»; i file di staging portati a
+  mano su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di `docs/controlli-prima-del-rilascio.md`
+  e le prove sul telefono di Plancia, quadri e radio non sono stati fatti prima del rilascio:** da fare sull'app vera.
+  Da guardare: `/api/health` col numero nuovo.
+- 1.0.100: tasti nuovi «Plancia» scuri e oro nella Lobby 3D, in sala poker e al Lunapark (`docs/tasti.md`); margini di
+  Telegram a Lunapark e Zona; i quadri di William e Nike coi lumini e il cuore (`docs/stato.md`, «In corso»); mobile
+  della radio, radio e cambia-gettoni sulla parete della sala tavoli; poltroncine del poker coi braccioli arrotondati;
+  il personaggio non corre più da solo vicino al tablet; la radio della Lobby riparte da sola.
 - 1.0.99: la radio della Lobby non si sente dentro la sala poker (anche vicino ai muri); volume della radio a passi
   dell'1% (`docs/radio.md`).
 - 1.0.98: sala poker nella stanza segreta (arredi, bar coi drink gratis e il barman coi gesti fatti in Blender,
@@ -54,28 +59,11 @@ Aggiornato l'8 dicembre 2026.
 
 ## In corso
 
-**Passaggio di consegne (8 dicembre 2026, sera; la chat «Lobby 3D: frigo birre, tavolo e sala da poker» chiusa).**
-Rami: `main` alla **1.0.99** (1459feb), `staging` alla 1.0.99 più un commit (a4129e3). Cosa resta:
-
-- **Su `staging`, non su `main`:** poltroncine del poker coi braccioli che finiscono arrotondati all'ingresso
-  (a4129e3; `docs/poker.md`). Va su `main` col prossimo rilascio, quando il proprietario dà l'ok.
-- **In locale, non in un commit (il proprietario ha detto «non ancora»):** il personaggio che correva da solo vicino
-  al tablet della sala poker. Causa: con un pannello aperto (`dialog[open]`) la Lobby 3D ignorava anche il rilascio dei
-  tasti, e un W tenuto premuto mentre si apriva il tablet restava premuto. Correzione in `public/lobby3d/comandi.js`
-  (`onKey`: col pannello aperto i tasti non muovono, ma il rilascio conta; e su campi e cursori il rilascio conta
-  sempre), più i timbri in `public/app.js`, `public/club-3d.js`, `public/index.html`, `public/lobby3d/lobby3d.js`.
-  Provata nell'anteprima (W premuto, E sul tablet, W lasciato sopra un cursore: il personaggio resta fermo); pagine,
-  ESLint e timbri passano. Da caricare su `staging` quando il proprietario lo chiede.
-- **File di Blender del render, solo in locale (non caricarli senza richiesta):** `blender/sala-poker.blend` ha la
-  camera «inquadratura» (16 mm) che il proprietario usa per i render della sala; `blender/barman-mosse.blend` è solo
-  risalvato.
-- **Analisi di Fable in arrivo: tasti di tutta l'app.** Il proprietario ha chiesto a Fable di trovare tutti i tasti
-  che compaiono in Binottoland e di proporre posti fissi e un aspetto unico per tutti, rispettando le regole di
-  Telegram, Android, iPhone e computer. Fable crea solo `docs/tasti.md` (censimento, regole, proposta, domande al
-  proprietario) e `anteprima/_prova-tasti.html` (cruscotto con tutti i tasti sovrapposti nelle posizioni proposte,
-  telefono e computer). Dopo: il proprietario sceglie dalle domande, poi si mette in pratica.
-- **Da provare nell'app vera:** torneo di poker in due, tablet della sala con un altro telefono, `/api/health` a
-  1.0.99.
+**Passaggio di consegne dell'8 dicembre: tutto chiuso il 9 dicembre con la 1.0.100** (poltroncine del poker,
+personaggio che correva da solo vicino al tablet, analisi di Fable sui tasti messa in pratica). Restano solo in locale,
+da non caricare senza richiesta, i file dei render del proprietario: `blender/sala-poker.blend` (camera
+«inquadratura», 16 mm) e `blender/barman-mosse.blend`. **Da provare nell'app vera:** torneo di poker in due, tablet
+della sala con un altro telefono.
 
 **Tasti a schermo: Plancia, stile «Scuro e oro» (8-9 dicembre 2026; tappe 1-4 su `staging` nel commit 113131d,
 insieme alla correzione del tablet e alla radio che riparte; da provare sul telefono).** **Deciso dal proprietario:** dashboard «2 · Plancia» e stile «Scuro e oro» di `docs/tasti.md` (punti
@@ -96,7 +84,8 @@ non dalla Lobby), slot, roulette e blackjack («Compra fiches»), torneo di poke
 schermo intero. Non toccati: il riquadro della Lega (resta sotto la scritta), la bacheca, il tasto Indietro di
 Telegram dentro la Lobby 3D (punto 5.2, da fare). Commit: il proprietario non ha ancora detto come li vuole.
 
-**Quadri di William (gatto) e Nike (cane) nell'atrio (9 dicembre 2026, fatto in locale, da provare su staging).**
+**Quadri di William (gatto) e Nike (cane) nell'atrio (9 dicembre 2026, su `staging` nel commit 890fd46, da provare
+sul telefono).**
 Quadri preparati da Haiku (`blender/quadri-lobby.blend`, immagini in `Documenti\quadri-memoria`, fuori dal repo),
 messi dal proprietario in `blender/sala-giochi.blend` sulla parete del biliardo (x 6,82, z -4,344 e -2,736, base della
 cornice a 1,1 m; `POSTI_LOBBY` in `public/lobby3d/quadri-memoria.js`). Un lumino rosso per ciascuno su una mensolina
