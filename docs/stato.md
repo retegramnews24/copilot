@@ -14,6 +14,9 @@ Aggiornato il 9 dicembre 2026.
   prove sul telefono (Plancia, quadri, cuori in due, radio) non sono stati fatti prima del rilascio:** da fare
   sull'app vera. Da guardare: `/api/health` col numero nuovo.
 - 1.0.101: i cuori per William e Nike si vedono da tutti quelli nella Lobby 3D.
+- **Deciso dal proprietario il 9 dicembre 2026:** il prossimo rilascio su `main` è la **1.1.2** (non +1): su `main`
+  `npm run release -- 1.1.2`, poi su `staging` lo stesso numero. Niente zeri davanti al numero (npm non li accetta);
+  dopo si torna al solito +1 (1.1.3, 1.1.4…).
 - 1.0.100: tasti nuovi «Plancia» scuri e oro nella Lobby 3D, in sala poker e al Lunapark (`docs/tasti.md`); margini di
   Telegram a Lunapark e Zona; i quadri di William e Nike coi lumini e il cuore (`docs/stato.md`, «In corso»); mobile
   della radio, radio e cambia-gettoni sulla parete della sala tavoli; poltroncine del poker coi braccioli arrotondati;
