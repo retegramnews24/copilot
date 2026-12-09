@@ -1,8 +1,20 @@
 import { trace } from './debug-log.js?v=16c37bf5dd';
 import { createZonaLink } from './zona-link.js?v=b8e8ed14d4';
+import { safeInsets } from './safe-area.js?v=befb02b009';
 
 export function createZoneBridge(kit) {
   const { $, clubAudio, err, makeLobby3D, sendPresence } = kit;
+  // i margini del telefono e di Telegram, come per gli altri giochi (gioco-link.js; docs/tasti.md, P4 e P5)
+  const sendInsets = () => {
+    if (zoneOpen)
+      $('zona-frame').contentWindow?.postMessage(
+        { type: 'zona-insets', insets: safeInsets(window.Telegram?.WebApp) },
+        location.origin
+      );
+  };
+  for (const ev of ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged'])
+    window.Telegram?.WebApp?.onEvent?.(ev, sendInsets);
+  addEventListener('resize', sendInsets);
   // Zona operativa (corridoio della sala giochi, public/lobby3d/corridor.js): in fondo la Lobby 3D si spegne davvero
   // (destroy: memoria e grafica liberate) e il gioco ha il telefono per sé. Uscendo se ne costruisce una nuova, si
   // aspetta che sia pronta e si riparte in fondo al corridoio. L'overlay (id «-overlay») tiene ferma la riapertura da sola.
@@ -39,6 +51,7 @@ export function createZoneBridge(kit) {
       if (zoneOpen) {
         status.hidden = true;
         frame.hidden = false;
+        sendInsets();
       }
     };
     frame.src = '/zona/index.html';

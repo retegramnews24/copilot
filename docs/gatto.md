@@ -167,6 +167,12 @@ proprietario ha spostato ping pong (x -14,84, z -3,28), air hockey (x -14,86, z 
 z -1,67): 1614 celle cambiate, 41 buchi riempiti; controllato che nei posti vecchi ci sia pavimento. Mentre qualcuno gioca a ping pong (anche io: la mia
 posa «use» è `pingpong-0`) la gatta non sale sul tavolo (`PINGPONG_BOX` in `gatta-lobby.js`), come per l'air hockey.
 
+Il 9 dicembre 2026 rimisurato l'atrio (celle da x -7 a 7 e da z -6,4 a 6,4) dopo gli spostamenti del proprietario in
+`blender/sala-giochi.blend` (mobile della radio, radio e gettoni sulla parete della sala tavoli, cartellone, pianta,
+quadri di William e Nike coi lumini): 540 celle cambiate più 4 riempite; dove stava il mobile ora c'è pavimento, sul
+mobile nuovo il piano a 99 cm. Fatto con Chrome senza finestra su `public/_prova-mappa.html`, che scrive da sé la mappa
+in `gatto-mappa.js` (copiarla a mano la rovina: è lunga 8 KB).
+
 Il 7 dicembre 2026, di nuovo la sala giochi (stesse celle) col tavolo da blackjack (x -12,8, z 4,82) e con roulette,
 tappeto della roulette e flipper spostati dal proprietario: 1844 celle cambiate, 40 buchi riempiti; dove stava il
 bordo del Binotto GT ora c'è pavimento, il panno del blackjack è a 86 cm. `CLOSED` dei flipper spostata con loro

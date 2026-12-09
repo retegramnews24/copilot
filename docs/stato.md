@@ -5,13 +5,18 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato l'8 dicembre 2026.
+Aggiornato il 9 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.99** (8 dicembre, provato su staging dal proprietario: «tutto ok passa su main»; i file
-  di staging portati a mano su `main`, tutti i 9 passi delle prove passati). Da guardare: `/api/health` col numero
-  nuovo.
+- `main` e `staging`: **1.0.100** (9 dicembre, il proprietario: «porta tutto su main»; i file di staging portati a
+  mano su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di `docs/controlli-prima-del-rilascio.md`
+  e le prove sul telefono di Plancia, quadri e radio non sono stati fatti prima del rilascio:** da fare sull'app vera.
+  Da guardare: `/api/health` col numero nuovo.
+- 1.0.100: tasti nuovi «Plancia» scuri e oro nella Lobby 3D, in sala poker e al Lunapark (`docs/tasti.md`); margini di
+  Telegram a Lunapark e Zona; i quadri di William e Nike coi lumini e il cuore (`docs/stato.md`, «In corso»); mobile
+  della radio, radio e cambia-gettoni sulla parete della sala tavoli; poltroncine del poker coi braccioli arrotondati;
+  il personaggio non corre più da solo vicino al tablet; la radio della Lobby riparte da sola.
 - 1.0.99: la radio della Lobby non si sente dentro la sala poker (anche vicino ai muri); volume della radio a passi
   dell'1% (`docs/radio.md`).
 - 1.0.98: sala poker nella stanza segreta (arredi, bar coi drink gratis e il barman coi gesti fatti in Blender,
@@ -54,6 +59,46 @@ Aggiornato l'8 dicembre 2026.
 
 ## In corso
 
+**Passaggio di consegne dell'8 dicembre: tutto chiuso il 9 dicembre con la 1.0.100** (poltroncine del poker,
+personaggio che correva da solo vicino al tablet, analisi di Fable sui tasti messa in pratica). Restano solo in locale,
+da non caricare senza richiesta, i file dei render del proprietario: `blender/sala-poker.blend` (camera
+«inquadratura», 16 mm) e `blender/barman-mosse.blend`. **Da provare nell'app vera:** torneo di poker in due, tablet
+della sala con un altro telefono.
+
+**Tasti a schermo: Plancia, stile «Scuro e oro» (8-9 dicembre 2026; tappe 1-4 su `staging` nel commit 113131d,
+insieme alla correzione del tablet e alla radio che riparte; da provare sul telefono).** **Deciso dal proprietario:** dashboard «2 · Plancia» e stile «Scuro e oro» di `docs/tasti.md` (punti
+3.2 e 3.5), solo dove c'è il personaggio (Lobby 3D, sala poker, Lunapark); la Zona tiene la sua interfaccia (solo i
+margini), giochi a tutto schermo e pagine che scorrono restano come sono. Scelte sui casi del punto 5.1: «✕ Esci»
+sempre con lo stesso nome; flipper e balilla sul telefono solo «✕» e «?» ai lati, il resto dietro il «?»; azione
+dentro la fascia se copre il personaggio. **Fatto il 9 dicembre** (dettagli in `docs/tasti.md`, «5.1bis Fatto»):
+tappa 1 i guasti (margini di Telegram a Lunapark e Zona, bar e «?»), tappa 2 la Plancia camminando
+(`public/lobby3d/plancia.js` nuovo, stile in `stile.js`), tappa 3 sedute e giochi (ogni tasto con `data-zona`), tappa
+4 il Lunapark. Misurato dal vivo: sul telefono in verticale il personaggio arriva al 74% dell'altezza, quindi mentre
+cammini azione e uscita stanno in colonna sopra il cerchio di sinistra e i tondi sopra l'arco (al posto della fascia
+in mezzo). Prove: `release:check`, `format:check`, `npm test` (91 file), `test:ui`, `test:pagine` (24 pagine) passate;
+controllato nell'anteprima su telefono verticale (375 e 360 px), orizzontale e computer con margini d'esempio.
+**Da guardare sul telefono vero (su staging):** Lobby camminando in verticale e in orizzontale (il personaggio
+libero, l'azione che va a capo), «✕ Esci» seduto, a una macchinetta, al flipper e al balilla (deve far uscire da lì,
+non dalla Lobby), slot, roulette e blackjack («Compra fiches»), torneo di poker in orizzontale (la riga in alto), bar
+(«🍸» e «Bevi»), flipper e balilla col «?» («🔄» e «⚙» dentro), Lunapark (sulle giostre «✕ Esci» fa scendere), Zona a
+schermo intero. Non toccati: il riquadro della Lega (resta sotto la scritta), la bacheca, il tasto Indietro di
+Telegram dentro la Lobby 3D (punto 5.2, da fare). Commit: il proprietario non ha ancora detto come li vuole.
+
+**Quadri di William (gatto) e Nike (cane) nell'atrio (9 dicembre 2026, su `staging` nel commit 890fd46, da provare
+sul telefono).**
+Quadri preparati da Haiku (`blender/quadri-lobby.blend`, immagini in `Documenti\quadri-memoria`, fuori dal repo),
+messi dal proprietario in `blender/sala-giochi.blend` sulla parete del biliardo (x 6,82, z -4,344 e -2,736, base della
+cornice a 1,1 m; `POSTI_LOBBY` in `public/lobby3d/quadri-memoria.js`). Un lumino rosso per ciascuno su una mensolina
+d'ottone sotto la cornice, con la fiammella che trema. **Scelte del proprietario:** a un metro e mezzo compare il tasto
+d'azione col cuore («❤», sul computer «❤ Un cuore per William e Nike» con E); tenendolo premuto (o E) i cuori
+continuano a uscire dal petto di tutti e due, uno ogni 0,4 s; partono piccolini, salgono ondeggiando e prima di
+sparire si ingrandiscono un po'. Nello stesso giro il proprietario ha spostato mobile della radio, radio (girata di 9
+gradi) e cambia-gettoni sulla parete della sala tavoli, il cartellone dei giochi (x 4,837), un'applique (x 2,667) e la
+pianta dell'angolo del biliardo (x 6,192, z -5,526); tutto riportato nel codice, mappa della gatta rimisurata
+nell'atrio (`docs/gatto.md`), impronta della Lobby salvata di nuovo. Modello `public/lobby3d/models/quadri-memoria.glb`
+(269 KB), prova `anteprima/_prova-quadri.html`. Prove: `npm test`, `test:pagine` (25 pagine) passate. **Da guardare sul
+telefono:** quadri e lumini, il cuore tenuto premuto, la radio e i gettoni nel posto nuovo (si usano ancora?).
+
 **Radio della Lobby: zitta in sala poker e volume a passi dell'1% (8 dicembre 2026, chiesto dal proprietario;
 provato su staging, uscito con la 1.0.99 su `main`).** Dentro la sala poker la radio del bancone è a zero dappertutto, anche contro i muri e
 negli angoli (prima si abbassava solo in base alla distanza dal muro nord e lungo quel muro si sentiva); sfuma
@@ -61,6 +106,14 @@ nell'ultimo metro e 20 davanti alla porta aperta e fuori, lungo i muri, la music
 volume della radio (Lobby 3D, pannello della radio, 📻 del Lunapark) vanno a passi dell'1% e sono precisi ai volumi bassi
 (il vecchio 0,5 si vede come 77%, stesso volume). Provato nell'anteprima e dal proprietario su staging. Dettagli in
 `docs/radio.md`.
+
+**Radio della Lobby che riparte da sola (8 dicembre 2026, sera, chiesto dal proprietario; solo in locale, non in un
+commit).** Deve ricordare volume e stazione e ripartire se è stata lasciata accesa. Correzioni in `public/radio.js`
+(più il timbro in `public/index.html`): la stazione del bancone si ricorda anche sul dispositivo (`club-radio-stazione`)
+e parte senza aspettare l'elenco delle radio; se l'elenco non risponde si riprova ogni 15 secondi; bloccata dal
+telefono, parte al primo tocco (prima solo `pointerdown`, che sul telefono non basta). Provato nell'anteprima (stazione
+ricordata senza chiedere l'elenco, nuovo tentativo dopo 15 s); **da provare sul telefono** (iPhone e Android):
+riaprire l'app con la radio accesa. Dettagli in `docs/radio.md`.
 
 **Sala poker nella stanza segreta (8 dicembre 2026, tappe 2-4 di 5; uscita con la 1.0.98 su `main`).** Tutto in
 `docs/poker.md`. Fatti: tavolo da poker (Blender), la stanza segreta arredata da sala poker (boiserie, vetrate sulla

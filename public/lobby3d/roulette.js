@@ -18,6 +18,7 @@ import {
 import { betAt, betSpot } from '../roulette-tavolo.js?v=48e9f7602b';
 import { giro } from '../roulette-fisica.js?v=4c043b6c21';
 import { createRouletteSounds } from './roulette-suoni.js?v=6a75b0e0c4';
+import { compraFiches, targhette } from './plancia.js?v=30f0f0f653';
 
 const HEAD = { x: 0, y: 0.86 }; // centro della ruota sul tavolo (coordinate di Blender: y verso la ruota)
 const FELT_Z = 0.76;
@@ -102,37 +103,36 @@ export function createRoulette(
     tickSent = 0;
 
   // ---------- tasti ----------
-  const bar = document.createElement('div');
-  bar.hidden = true;
-  bar.style.cssText = touch
-    ? 'order:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 60px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap';
+  // Plancia (plancia.js, docs/tasti.md): dall'alto la scritta dello stato, le fiches (scelte), le mosse con «Compra
+  // fiches», un tasto solo che apre le scelte
+  const scelte = document.createElement('div'),
+    bar = document.createElement('div');
+  scelte.hidden = bar.hidden = true;
+  scelte.className = 'l3d-scelte';
+  bar.className = 'l3d-mosse';
   const chipBtns = CHIPS.map((v, i) => {
     const b = document.createElement('button');
     b.textContent = 'Fiche ' + v + (touch ? '' : ' (' + (i + 1) + ')');
     b.onclick = () => setChip(v);
+    targhette(b);
     return b;
   });
   const clearBtn = document.createElement('button');
   clearBtn.textContent = 'Togli' + (touch ? '' : ' (T)');
   clearBtn.onclick = () => send({ type: 'roulette', action: 'togli' });
+  targhette(clearBtn);
   const spinBtn = document.createElement('button');
   spinBtn.onclick = () => launch();
+  targhette(spinBtn);
   const info = document.createElement('div');
-  info.style.cssText = touch
-    ? 'order:1;width:100%;text-align:center;color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 104px);left:50%;transform:translateX(-50%);color:#ffe9a8;font:600 15px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap';
+  info.className = 'l3d-stato';
   info.hidden = true;
-  bar.append(...chipBtns, clearBtn, spinBtn);
+  scelte.append(...chipBtns);
   // comprare le fiches al tavolo: 1 · 5 · 10 · 20 BTN (5 fiches per BTN) o tutti i gettoni del saldo
   const buyBar = document.createElement('div');
-  buyBar.hidden = true;
-  buyBar.style.cssText = touch
-    ? 'order:2;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 136px);left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap;align-items:center';
   const buyLabel = document.createElement('span');
   buyLabel.textContent = 'Compra fiches:';
-  buyLabel.style.cssText = 'color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000';
+  buyLabel.style.cssText = 'flex-basis:100%;text-align:center;color:#ffe9a8;font-weight:600';
   const buyBtns = BUY.map(n => {
     const b = document.createElement('button');
     b.textContent = n + ' BTN';
@@ -142,7 +142,9 @@ export function createRoulette(
   const coinBtn = document.createElement('button');
   coinBtn.onclick = () => send({ type: 'roulette', action: 'compra', gettoni: true });
   buyBar.append(buyLabel, ...buyBtns, coinBtn);
-  (touch ? dock : el)?.append(info, buyBar, bar);
+  const compra = el ? compraFiches(buyBar, el) : { btn: document.createElement('button'), mostra() {} };
+  bar.append(clearBtn, spinBtn, compra.btn);
+  dock?.append(info, scelte, bar);
   function setChip(v) {
     chip = v;
     buttons();
@@ -159,14 +161,15 @@ export function createRoulette(
   const pileOf = i => (hiding() ? (st?.prima?.[i] ?? st?.fiches?.[i]) : st?.fiches?.[i]) || 0;
   function buttons() {
     const at = mySeat >= 0;
-    bar.hidden = info.hidden = buyBar.hidden = !at;
+    scelte.hidden = bar.hidden = info.hidden = !at;
+    compra.mostra(!!at);
     if (!at) return;
     const w = wallet();
     buyBtns.forEach((b, i) => (b.disabled = Number.isInteger(w?.btn) && w.btn < BUY[i]));
     const coins = w?.gettoni | 0;
     coinBtn.hidden = !coins;
     coinBtn.textContent = coins + (coins === 1 ? ' gettone' : ' gettoni');
-    chipBtns.forEach((b, i) => (b.style.outline = CHIPS[i] === chip ? '3px solid #ffd04a' : ''));
+    chipBtns.forEach((b, i) => b.classList.toggle('scelto', CHIPS[i] === chip));
     const mine = st?.bets?.[mySeat] || {};
     const spinning = st?.fase === 'gira' && now() - st.spinAt < SPIN_TIME;
     clearBtn.disabled = spinning || !betTotal(mine);

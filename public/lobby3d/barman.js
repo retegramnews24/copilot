@@ -25,7 +25,7 @@ import {
   postoBicchiere,
   sequenza
 } from '../bar-menu.js?v=226d4b6ead';
-import { creaMenuBar } from './barman-menu.js?v=29bd31194f';
+import { creaMenuBar } from './barman-menu.js?v=6281cd497e';
 
 let modello = null; // i pezzi della sala (bicchieri, liquidi, guarnizioni, ghiaccio, bottiglie): li mette sala-poker.js
 export const barModello = pezzi => (modello = pezzi);

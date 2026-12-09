@@ -1,8 +1,21 @@
 import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=4614cc3253';
 import { createServerClock } from './orologio-server.js?v=4cec538b1e';
+import { safeInsets } from './safe-area.js?v=befb02b009';
 
 export function createLunaparkBridge(kit) {
   const { $, clubAudio, err, makeLobby3D, paidWallet, request, sendPresence } = kit;
+  // i margini del telefono e di Telegram, come per gli altri giochi (gioco-link.js): da soli, dentro il riquadro, il
+  // parco non sa dove stanno i tasti di Telegram a schermo intero (docs/tasti.md, P4)
+  const sendInsets = () => {
+    if (lunaOpen)
+      $('zona-frame').contentWindow?.postMessage(
+        { type: 'lunapark-insets', insets: safeInsets(window.Telegram?.WebApp) },
+        location.origin
+      );
+  };
+  for (const ev of ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged'])
+    window.Telegram?.WebApp?.onEvent?.(ev, sendInsets);
+  addEventListener('resize', sendInsets);
   // Lunapark (docs/lunapark.md): in fondo al vialetto della sala giochi (public/lobby3d/lunapark-door.js) la Lobby si
   // spegne come per la Zona e il parco si apre nello stesso riquadro. La pagina manda la sua posizione (lunapark-pose,
   // che va nella presenza come quella della Lobby 3D) e riceve chi c'è (lunapark-peers); «Esci» (lunapark-exit) riaccende.
@@ -35,6 +48,7 @@ export function createLunaparkBridge(kit) {
       if (lunaOpen) {
         status.hidden = true;
         frame.hidden = false;
+        sendInsets();
         frame.contentWindow?.postMessage(
           {
             type: 'lunapark-me',

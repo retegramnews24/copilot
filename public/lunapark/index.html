@@ -8,27 +8,30 @@
 <!-- Lunapark (docs/lunapark.md): si apre in fondo al vialetto della sala giochi, con la Lobby 3D spenta
      (public/lobby3d/lunapark-door.js, app.js). Tappa 1: il parco da camminare, di sera, con gli amici. «Esci» chiede
      all'app di riaccendere la Lobby. -->
-<link rel="stylesheet" href="lunapark.css?v=718a9794b3">
+<link rel="stylesheet" href="lunapark.css?v=5f6b1e9942">
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
 <body>
 <canvas id="gl"></canvas>
 
+<!-- La Plancia, come nella Lobby 3D (docs/tasti.md): in alto una scritta sola (dove sei e gettoni, gli avvisi al suo
+     posto); in basso a sinistra «✕ Esci» (sulle giostre fa «Scendi»), in basso a destra «👁» e «🔊», al centro
+     l'azione oro e il secondo tasto; sul telefono la levetta e l'arco delle mosse. Posti e stile in lunapark.css. -->
 <div id="hud" hidden>
-  <button id="esci" type="button">✕ Esci</button>
   <div id="dove">Lunapark</div>
   <div id="avviso" hidden></div>
-  <button id="azione" type="button" hidden></button>
-  <button id="azione2" type="button" hidden></button>
-  <button id="vista" type="button" hidden>👁 Vista (V)</button>
-  <button id="scendi" type="button" hidden>⏏ Scendi</button>
+  <div id="sx">
+    <div id="psx"><button id="esci" type="button" aria-label="Esci dal Lunapark">✕ Esci</button><button id="scendi" type="button" hidden>⏏ Scendi</button></div>
+    <div id="colonna"><button id="azione" type="button" hidden></button><button id="azione2" type="button" hidden></button></div>
+  </div>
+  <div id="pdx"><button id="vista" class="tondo" type="button" aria-label="Vista dagli occhi" hidden>👁</button><button id="volumi" class="tondo" type="button" aria-label="Volumi" aria-expanded="false" hidden>🔊</button></div>
   <button id="salta" type="button" aria-label="Salta" hidden>⤒</button>
   <button id="abbassati" type="button" aria-label="Abbassati (tieni premuto)" hidden>⬇️</button>
   <button id="colpo" type="button" aria-label="Colpo" hidden>👊</button>
   <button id="parata" type="button" aria-label="Parata (tieni premuto)" hidden>🛡️</button>
   <div id="levetta" hidden><i></i></div>
-  <!-- la radio del bancone suona anche qui: il suo volume (richiesta del proprietario, 1 dicembre 2026) -->
-  <label id="radio-vol" hidden title="Volume della radio">📻 <input type="range" min="0" max="100" step="1" aria-label="Volume della radio"></label>
+  <!-- la radio del bancone suona anche qui: il suo volume dietro «🔊» (richiesta del proprietario, 1 dicembre 2026) -->
+  <label id="radio-vol" class="foglio" hidden title="Volume della radio">📻 Radio <input type="range" min="0" max="100" step="1" aria-label="Volume della radio"><span id="radio-val"></span></label>
 </div>
 
 <div class="schermo" id="caricamento">
@@ -36,6 +39,6 @@
 </div>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="main.js?v=8079af3d23"></script>
+<script type="module" src="main.js?v=204cc5d5a0"></script>
 </body>
 </html>

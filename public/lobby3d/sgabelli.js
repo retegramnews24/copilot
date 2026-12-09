@@ -1,8 +1,9 @@
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three';
+import { targhette } from './plancia.js?v=30f0f0f653';
 
 export function buildStools(kit) {
-  const { actB, app, bacheca, box, brassTrim, collide, dock, el, launch, scene, spots, std, touch } = kit;
+  const { actB, app, bacheca, box, brassTrim, collide, dock, launch, scene, spots, std, touch } = kit;
   // sgabelli in pelle di tutti i colori (blender/sgabello.blend): quando ci si siede il pistone scende con un piccolo rimbalzo
   const stools = [],
     stoolColors = ['#b3101a', '#d2520a', '#e0a412', '#1f7a2a', '#0f8a84', '#1a3fa8', '#5a1c8c', '#d8456f'];
@@ -61,17 +62,17 @@ export function buildStools(kit) {
   let carrying = null,
     requested = null;
   const stoolBar = document.createElement('div');
-  // tasti dello sgabello: sul telefono nella colonna in basso a sinistra, sopra il joystick
-  stoolBar.style.cssText = touch
-    ? 'display:flex;flex-wrap:wrap;gap:5px;order:2'
-    : 'position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ui-safe-bottom,0px) + 112px);display:flex;gap:4px;white-space:nowrap';
-  (touch ? dock : el).append(stoolBar);
+  // tasti dello sgabello nella Plancia (plancia.js): alza, abbassa e molleggia tra le mosse del gioco, «Prendi» e
+  // «Posa» accanto al tasto d'azione; anche sul computer, con la lettera nella targhetta (docs/tasti.md, P13)
+  stoolBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;order:3;justify-content:center';
+  dock.append(stoolBar);
   function stoolButton(label, fn, name) {
     const b = document.createElement('button');
     b.textContent = label;
     b.onclick = fn;
     if (name) b.setAttribute('aria-label', name);
     stoolBar.append(b);
+    targhette(b);
     return b;
   }
   function changeHeight(delta) {
@@ -121,20 +122,17 @@ export function buildStools(kit) {
     stoolRequest(carrying, 'drop', to);
   }
   // sul telefono senza le lettere dei tasti (G, W, S sono della tastiera)
-  const carryButton = stoolButton(touch ? 'Prendi' : 'Prendi · G', toggleCarry);
+  const carryButton = stoolButton(touch ? 'Prendi' : 'Prendi (G)', toggleCarry);
+  carryButton.dataset.zona = 'mano';
   // sul telefono solo il simbolo (tasti tondi, il meno spazio possibile); il nome resta per chi usa la lettura vocale
-  const raise = stoolButton(touch ? '↑' : '↑ W', () => changeHeight(0.05), 'Alza lo sgabello'),
-    lower = stoolButton(touch ? '↓' : '↓ S', () => changeHeight(-0.05), 'Abbassa lo sgabello');
+  const raise = stoolButton(touch ? '↑' : '↑ (W)', () => changeHeight(0.05), 'Alza lo sgabello'),
+    lower = stoolButton(touch ? '↓' : '↓ (S)', () => changeHeight(-0.05), 'Abbassa lo sgabello');
   function bounceStool() {
     const st = stools[kit.seating?.stool];
     if (st) st.v = -0.3;
   }
-  const rock = stoolButton(touch ? '〰' : 'Molleggia', bounceStool, 'Molleggia');
-  if (touch)
-    for (const b of [raise, lower, rock]) {
-      b.style.fontSize = '19px';
-      b.style.padding = '0';
-    } // simboli più grandi, tasto tondo
+  const rock = stoolButton(touch ? '〰' : 'Molleggia (Spazio)', bounceStool, 'Molleggia');
+  if (touch) for (const b of [raise, lower, rock]) b.classList.add('tondo');
   function stepStools(dt) {
     const people = app.peers?.() || [],
       layout = app.stoolLayout?.() || {};
@@ -179,17 +177,10 @@ export function buildStools(kit) {
     }
     const showCarry =
       !kit.seating && (carrying !== null || kit.near?.stool != null) && !kit.playing() && !bacheca.boardOpen;
-    stoolBar.style.display = (mine && touch) || showCarry ? 'flex' : 'none';
+    stoolBar.style.display = mine ? 'flex' : 'none';
     carryButton.hidden = !showCarry;
-    carryButton.textContent =
-      carrying === null ? (touch ? 'Prendi' : 'Prendi · G') : touch ? 'Posa' : 'Posa · G';
-    if (!touch) {
-      stoolBar.style.display = 'none';
-      if (carrying !== null && !kit.playing()) {
-        actB.hidden = false;
-        actB.textContent = 'Posa lo sgabello (G)';
-      }
-    }
+    const carryText = (carrying === null ? 'Prendi' : 'Posa') + (touch ? '' : ' (G)');
+    if (carryButton.textContent !== carryText) carryButton.textContent = carryText;
     lower.hidden = raise.hidden = rock.hidden = !mine;
   }
   return {

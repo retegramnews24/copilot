@@ -474,9 +474,13 @@ export function buildFlipper(
     tip.style.width = '92%';
     tip.style.textAlign = 'center';
     tip.style.bottom = 'calc(var(--ui-safe-bottom,0px) + 70px)';
-    for (const { w } of bars)
+    // stile «Scuro e oro» e più stretti, così stanno tra «✕» e «?» della Plancia in basso ai lati (docs/tasti.md)
+    hud.style.maxWidth = 'calc(100% - 128px - var(--ui-safe-left,0px) - var(--ui-safe-right,0px))';
+    for (const { w } of bars) {
       w.style.cssText +=
-        ';padding:8px 10px 6px;border-radius:14px;background:rgba(255,200,40,.5);border:1px solid rgba(255,200,40,.75);color:#2a1600;text-shadow:none;font-size:12px';
+        ';padding:8px 8px 6px;border-radius:14px;background:rgba(18,14,28,.84);border:1px solid rgba(255,255,255,.3);color:#fff;text-shadow:none;font-size:12px;text-align:center;min-width:0';
+      w.firstChild.style.width = 'min(84px,14vw)';
+    }
     // la zona della leva (in basso al centro, vedi il tocco più sotto) segnata da un bordo tratteggiato
     leverZone.style.cssText =
       'position:absolute;left:34%;width:32%;top:75%;bottom:0;border:2px dashed rgba(255,200,40,.6);border-bottom:0;border-radius:18px 18px 0 0;pointer-events:none;z-index:3;display:none';

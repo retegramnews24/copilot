@@ -17,7 +17,8 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
 - **Carte e fiches quelle già fatte** (carte del blackjack, fiches della roulette 1 · 5 · 10 · 25).
 - **Bottone del mazziere** bianco con la **«B»** di Binottoland.
 - **Poltroncine** di velluto rosso trapuntato a rombi su base girevole a stella con le rotelle; metallo (basi,
-  portabicchieri, filetti) **ottone dorato**.
+  portabicchieri, filetti) **ottone dorato**. Davanti, dove ci si siede, i braccioli scendono un po' e finiscono con
+  una punta arrotondata (8 dicembre, richiesta del proprietario: prima il guscio finiva con un taglio dritto e piatto).
 
 ## Sala da poker (scelte dell'8 dicembre 2026)
 

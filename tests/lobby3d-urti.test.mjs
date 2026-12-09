@@ -66,8 +66,9 @@ assert.ok(cammina(centro, { x: 0, z: -10 }).z < -6.6, 'porta della sala tavoli')
 assert.ok(cammina(centro, { x: 0, z: 10 }).z > 6.6, 'porta del cinema');
 assert.ok(cammina(centro, { x: 10, z: 0 }).x > 7.5, 'porta della sala biliardo');
 assert.ok(cammina(centro, { x: -10, z: 0 }).x < -7.5, 'porta della sala giochi');
-// i muri fermano: quello a nord dell'atrio ha la faccia a z −6, quelli tra le sale la faccia a x ±6,84
-vicino(cammina({ x: 3, z: 0 }, { x: 3, z: -10 }).z, -6 + R, "muro nord dell'atrio");
+// i muri fermano: quello a nord dell'atrio ha la faccia a z −6, quelli tra le sale la faccia a x ±6,84 (a nord si
+// cammina a x 4,5, davanti al cartellone: a x 3 dal 9 dicembre 2026 c'è il mobile della radio)
+vicino(cammina({ x: 4.5, z: 0 }, { x: 4.5, z: -10 }).z, -6 + R, "muro nord dell'atrio");
 vicino(cammina({ x: 0, z: 3 }, { x: 10, z: 3 }).x, 6.84 - R, 'parete verso la sala biliardo');
 vicino(cammina({ x: 0, z: -3 }, { x: -10, z: -3 }).x, -6.84 + R, 'parete verso la sala giochi');
 // il muro in fondo alla sala biliardo (faccia a x 19)

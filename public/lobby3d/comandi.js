@@ -44,7 +44,16 @@ export function buildControls(kit) {
   const drags = new Map();
   let pinch = 0;
   const onKey = e => {
-    if (!kit.active || document.querySelector('dialog[open]')) return;
+    if (!kit.active) return;
+    // con un pannello aperto (tablet della sala poker, menu del bar…) i tasti non muovono il personaggio, ma il
+    // rilascio conta: prima un tasto tenuto premuto mentre si apriva il pannello restava premuto e si correva da soli
+    if (document.querySelector('dialog[open]')) {
+      if (e.type === 'keyup') {
+        keys.delete(e.code === 'ShiftLeft' ? 'sprint' : e.key.toLowerCase());
+        if (e.code === 'ControlLeft') kit.crouching = false;
+      }
+      return;
+    }
     // bacheca aperta: si scrive nella chat; Esc la chiude
     if (bacheca.boardOpen) {
       if (e.type === 'keydown' && e.code === 'Escape') closeBoard();
@@ -124,7 +133,9 @@ export function buildControls(kit) {
       kit.stopMonitor();
       return;
     }
-    if (e.target?.matches?.('input,select')) return;
+    // scrivendo in un campo o muovendo un cursore i tasti non muovono il personaggio; il rilascio però conta sempre
+    // (prima un W lasciato sopra un cursore del tablet della sala poker restava premuto e il personaggio correva da solo)
+    if (e.type === 'keydown' && e.target?.matches?.('input,select')) return;
     if (e.code === 'KeyG' && !kit.sedute.seating) {
       if (e.type === 'keydown' && !e.repeat) toggleCarry();
       return;
@@ -362,26 +373,33 @@ export function buildControls(kit) {
   const moves = document.createElement('div');
   moves.className = 'l3d-moves';
   moves.hidden = true;
-  // in più, sopra a destra, «Chiama» la gatta Birzebugia (scelta del proprietario; sul computer il tasto C)
+  // in più «Chiama» la gatta Birzebugia (scelta del proprietario; sul computer il tasto C): in mezzo all'arco, lontana
+  // dal bordo dove Android fa «indietro» (docs/tasti.md, P9 e Plancia)
   const ARC = [
-    ['call', '🐈', 'Chiama Birzebugia', 52],
-    ['jump', '⤒', 'Salta', 90],
-    ['punch', '👊', 'Colpo', 128],
-    ['guard', '🛡️', 'Parata (tieni premuto)', 166],
-    ['crouch', '⬇️', 'Abbassati (tieni premuto)', 204]
+    ['punch', '👊', 'Colpo', 65],
+    ['jump', '⤒', 'Salta', 100],
+    ['call', '🐈', 'Chiama Birzebugia', 135],
+    ['guard', '🛡️', 'Parata (tieni premuto)', 170],
+    ['crouch', '⬇️', 'Abbassati (tieni premuto)', 205]
   ];
-  // centro del joystick della visuale: 26 px dal bordo + metà dei suoi 120 px; tasti a 92 px dal centro, attaccati
-  // al cerchio del joystick (38 gradi tra un tasto e l'altro: da 58 px non si toccano)
-  moves.innerHTML = ARC.map(([m, icon, label, deg]) => {
-    const a = (deg * Math.PI) / 180,
-      right = 86 - Math.cos(a) * 92 - 29,
-      bottom = 86 + Math.sin(a) * 92 - 29;
-    return `<button data-m="${m}" aria-label="${label}" style="right:calc(var(--ui-safe-right,0px) + ${right.toFixed(0)}px);bottom:calc(var(--ui-safe-bottom,0px) + ${bottom.toFixed(0)}px)">${icon}</button>`;
+  // centro del joystick della visuale: 26 px dal margine + metà dei suoi 120 px; tasti da 56 px a 110 px dal centro,
+  // 35 gradi tra uno e l'altro (8 px di spazio tra i tasti, almeno 11 px dal margine a destra e in basso). Sui
+  // telefoni stretti (fino a 380 px, molti Android sono larghi 360) l'arco così toccherebbe il cerchio di sinistra:
+  // tasti da 54 px a 100 px dal centro, 33 gradi tra uno e l'altro (--n*)
+  const STRETTO = [64, 97, 130, 163, 196];
+  const xy = (deg, r, half) => {
+    const a = (deg * Math.PI) / 180;
+    return [86 - Math.cos(a) * r - half, 86 + Math.sin(a) * r - half].map(v => v.toFixed(0) + 'px');
+  };
+  moves.innerHTML = ARC.map(([m, icon, label, deg], i) => {
+    const [r, b] = xy(deg, 110, 28),
+      [nr, nb] = xy(STRETTO[i], 100, 27);
+    return `<button data-m="${m}" aria-label="${label}" style="--r:${r};--b:${b};--nr:${nr};--nb:${nb}">${icon}</button>`;
   }).join('');
   el.append(moves);
   const movesCss = document.createElement('style');
   movesCss.textContent =
-    '.l3d-moves{position:absolute;inset:0;pointer-events:none;z-index:3}.l3d-moves[hidden]{display:none}.l3d-moves button{position:absolute;pointer-events:auto;width:58px!important;height:58px;min-height:58px;padding:0!important;margin:0!important;border-radius:50%;font-size:26px!important;background:rgba(255,200,40,.5)!important;touch-action:none}.l3d-moves button.on{background:rgba(255,200,40,.95)!important}';
+    '.l3d-moves{position:absolute;inset:0;pointer-events:none;z-index:3}.l3d-moves[hidden]{display:none}.l3d-moves button{position:absolute;right:calc(var(--ui-safe-right,0px) + var(--r));bottom:calc(var(--ui-safe-bottom,0px) + var(--b));pointer-events:auto;width:56px!important;height:56px;min-height:56px;padding:0!important;margin:0!important;border-radius:50%;font-size:24px!important;touch-action:none}.l3d-moves button.on{background:rgba(255,210,87,.35)!important;border:2px solid #ffd257!important}@media (max-width:380px){.l3d-moves button{right:calc(var(--ui-safe-right,0px) + var(--nr));bottom:calc(var(--ui-safe-bottom,0px) + var(--nb));width:54px!important;height:54px;min-height:54px}}';
   document.head.append(movesCss);
   const holdMove = (m, on) => {
     if (m === 'guard') kit.guarding = on;

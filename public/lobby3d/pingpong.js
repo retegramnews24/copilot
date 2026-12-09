@@ -220,19 +220,16 @@ export function createPingPong(
   }
 
   // ---------- scritte: punteggio e cosa fare ----------
+  // nella Plancia (plancia.js, docs/tasti.md): la scritta è la riga dello stato, la gomma una mossa
   const info = document.createElement('div');
   info.hidden = true;
-  info.style.cssText = touch
-    ? 'order:1;width:100%;text-align:center;color:#ffe9a8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 60px);left:50%;transform:translateX(-50%);color:#ffe9a8;font:600 15px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap';
+  info.className = 'l3d-stato';
   // attacco (gomma nera: tiro teso e veloce) o difesa (gomma rossa: alto e lento); col tasto destro o col tasto
   // (scelta del proprietario, 7 dicembre 2026)
   let faccia = 'attacco';
   const gomma = document.createElement('button');
   gomma.hidden = true;
-  gomma.style.cssText = touch
-    ? 'order:2'
-    : 'position:absolute;bottom:calc(var(--ui-safe-bottom,0px) + 96px);left:50%;transform:translateX(-50%);white-space:nowrap';
+  gomma.style.order = '3';
   gomma.onclick = e => {
     e.stopPropagation();
     cambiaFaccia();
@@ -248,7 +245,7 @@ export function createPingPong(
       (faccia === 'attacco' ? '⚫ Attacco: gomma nera, tiro veloce' : '🔴 Difesa: gomma rossa, tiro lento') +
       (touch ? '' : ' (tasto destro)');
   }
-  (touch ? dock : el)?.append(info, gomma);
+  dock?.append(info, gomma);
   // il punteggio sopra il tavolo, per chi guarda la partita in due
   const tabella = document.createElement('canvas');
   tabella.width = 512;

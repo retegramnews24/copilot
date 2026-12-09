@@ -11,11 +11,11 @@ import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { creaTv } from './tv-sala.js?v=45f990a0a9';
 import { createFuoco } from './fuoco.js?v=ec5c1b1d36';
-import { creaBarman, barModello } from './barman.js?v=f993420284';
+import { creaBarman, barModello } from './barman.js?v=1e8ca62fc5';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=6a05f06ec7';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaPoker } from './poker.js?v=4b0e507058';
+import { creaPoker } from './poker.js?v=729abed324';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
 // dal modello (coordinate della stanza, Blender): tavolo, caminetto, mobiletto col tablet

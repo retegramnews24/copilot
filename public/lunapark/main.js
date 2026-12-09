@@ -26,6 +26,7 @@ import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { makeSuoni } from './suoni.js?v=e371778089';
 import { aggiornaSorgenti } from './sorgenti.js?v=6b7424c388';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
+import { applyInsets } from '../safe-area.js?v=befb02b009';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -356,6 +357,18 @@ function notice(text) {
   noticeAt = performance.now();
   setTimeout(() => performance.now() - noticeAt > 3900 && (el.hidden = true), 4000);
 }
+// il testo di un tasto con la lettera della tastiera in una targhetta (solo sul computer): «Spingi [F]»
+function scriviTasto(b, text, key) {
+  const t = text + '|' + (key || '');
+  if (b.dataset.t === t) return;
+  b.dataset.t = t;
+  b.textContent = text;
+  if (key) {
+    const k = document.createElement('kbd');
+    k.textContent = key;
+    b.append(' ', k);
+  }
+}
 // il tasto d'azione (E sul computer): cosa si può fare qui
 let action = null;
 function showAction(a) {
@@ -363,8 +376,7 @@ function showAction(a) {
   action = a;
   b.hidden = !a;
   if (!a) return;
-  const text = a.label + (a.act && !touch ? ' (E)' : '');
-  if (b.textContent !== text) b.textContent = text;
+  scriviTasto(b, a.label, a.act && !touch ? 'E' : '');
   b.disabled = !a.act;
 }
 // secondo tasto (F sul computer): per esempio «Spingi» sul calcinculo
@@ -374,11 +386,25 @@ function showAction2(a) {
   action2 = a;
   b.hidden = !a;
   if (!a) return;
-  const text = a.label + (a.act && !touch ? ' (F)' : '');
-  if (b.textContent !== text) b.textContent = text;
+  scriviTasto(b, a.label, a.act && !touch ? 'F' : '');
 }
 $('azione').onclick = () => action?.act?.();
 $('azione2').onclick = () => action2?.act?.();
+// il foglietto del volume dietro «🔊»
+const apriVolume = on => {
+  $('radio-vol').hidden = !on;
+  $('volumi').classList.toggle('on', on);
+  $('volumi').setAttribute('aria-expanded', String(on));
+};
+$('volumi').onclick = () => apriVolume($('radio-vol').hidden);
+addEventListener(
+  'pointerdown',
+  e => {
+    if (!$('radio-vol').hidden && !$('radio-vol').contains(e.target) && !$('volumi').contains(e.target))
+      apriVolume(false);
+  },
+  true
+);
 // Le regole della Lobby per il personaggio (richiesta del proprietario): Maiusc corre, Spazio salta, Ctrl abbassa,
 // V vista dagli occhi; sul telefono i tasti Salta e Abbassati. Sulle giostre V e il tasto vista li decide la giostra.
 let firstPerson = false;
@@ -723,19 +749,24 @@ let me = null;
 addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== parent) return;
   const m = e.data;
+  // margini del telefono e di Telegram mandati dall'app (lunapark-ponte.js): li usa lunapark.css (--lp-*)
+  if (m?.type === 'lunapark-insets') applyInsets(document.documentElement, m.insets);
   if (m?.type === 'lunapark-me') {
     meInfo = { colors: m.colors || {}, id: m.id };
     me?.look(meInfo.colors);
     // la radio del bancone suona anche nel parco (la fa suonare l'app): qui il suo volume, in basso a destra
     // (il cursore va da 0 a 100 a passi dell'1%: il volume vero lo calcola l'app, preciso ai volumi bassi)
+    // dietro il tondo «🔊» della Plancia: un foglietto sotto la scritta in alto, si chiude toccando fuori
     if (Number.isFinite(m.radioCursore)) {
       const box = $('radio-vol'),
         r = box.querySelector('input');
       r.value = String(m.radioCursore);
       box.title = 'Volume della radio: ' + r.value + '%';
-      box.hidden = false;
+      $('radio-val').textContent = r.value + '%';
+      $('volumi').hidden = false;
       r.oninput = () => {
         box.title = 'Volume della radio: ' + r.value + '%';
+        $('radio-val').textContent = r.value + '%';
         parent.postMessage({ type: 'lunapark-radio-volume', cursore: Number(r.value) }, location.origin);
       };
       r.onchange = () => r.blur(); // i tasti tornano al personaggio
@@ -810,7 +841,8 @@ function leave() {
   leaving = true;
   parent.postMessage({ type: 'lunapark-exit' }, location.origin);
 }
-$('esci').onclick = leave;
+// «✕ Esci» unico (Plancia, docs/tasti.md): sulle giostre e al pugno forte fa «Scendi», altrimenti si torna nella Lobby
+$('esci').onclick = () => ($('scendi').hidden ? leave() : scendi());
 $('scendi').onclick = () => scendi();
 
 // ---------- ciclo ----------
@@ -1010,11 +1042,11 @@ function frame() {
     camera.lookAt(camOverride.at);
   }
   // la vista: a piedi sempre (come nella Lobby); sulle giostre solo dove si può scegliere (la ruota)
+  // un tondo «👁» nella Plancia, in basso a destra (sul computer con la targhetta V); il nome per la lettura vocale
   $('vista').hidden = ride ? !ride.toggleView : false;
-  if (!ride) {
-    const v = (firstPerson ? '👁 Vista esterna' : '👁 Vista dagli occhi') + (touch ? '' : ' (V)');
-    if ($('vista').textContent !== v) $('vista').textContent = v;
-  } else if ($('vista').textContent !== '👁 Vista' + (touch ? '' : ' (V)')) $('vista').textContent = '👁 Vista' + (touch ? '' : ' (V)');
+  scriviTasto($('vista'), '👁', touch ? '' : 'V');
+  const vistaNome = ride ? 'Vista' : firstPerson ? 'Vista esterna' : 'Vista dagli occhi';
+  if ($('vista').getAttribute('aria-label') !== vistaNome) $('vista').setAttribute('aria-label', vistaNome);
   // «Scendi»: sulle giostre e al pugno forte (ai giochi con il fucile, la canna e gli anelli c'è già il tasto per
   // lasciarli); sul computer ricorda Esc
   const g0 = inGame();

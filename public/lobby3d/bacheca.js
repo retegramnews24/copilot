@@ -465,7 +465,7 @@ export function buildBoard(kit) {
     solid(x - 0.3, x + 0.3, z - 0.3, z + 0.3);
   };
   plant(-6.4, -5.4);
-  plant(6.4, -5.4);
+  plant(6.192, -5.526); // spostata dal proprietario il 9 dicembre 2026 (blender/sala-giochi.blend)
   plant(-5.475, 5.55); // la terza accanto al divano, l'angolo è dei popcorn
   // cartelli sopra le porte
   function doorSign(title, color, x, yaw) {

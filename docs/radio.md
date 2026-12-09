@@ -26,6 +26,16 @@ Scelte del proprietario (3 dicembre 2026):
   appena un filo, 50% è circa un sesto del massimo). Si ricorda il volume vero, quindi chi l'aveva già scelto lo sente
   uguale e vede solo il cursore più a destra (il vecchio 0,5 diventa 77%). La curva sta in `radio.js`
   (`volumeDaCursore`, `cursoreDaVolume`); lo stesso cursore del pannello serve anche alla radio personale.
+- **Ricorda stazione, volume e accesa** (8 dicembre 2026, chiesto dal proprietario). La stazione accesa sta sul
+  server (`clubRadio`, uguale per tutti: spenta vuol dire `null`), il volume sul dispositivo. Riaprendo l'app, se la
+  radio era stata lasciata accesa riparte da sola. Tre correzioni in `radio.js`:
+  - la stazione si ricorda anche sul dispositivo (`club-radio-stazione`, nome e indirizzi): parte subito, senza
+    aspettare l'elenco delle radio (Radio Browser), e anche quando l'elenco non risponde;
+  - se l'elenco non risponde e la stazione non è ricordata, si riprova ogni 15 secondi finché la Lobby è aperta (prima
+    restava «Stazione condivisa non raggiungibile» fino al cambio di stazione);
+  - se il telefono blocca l'avvio senza un tocco, la radio parte al primo tocco o tasto. Prima si aspettava solo
+    `pointerdown`, che sul telefono non vale come tocco per far partire l'audio (vale quando il dito si alza):
+    ora anche `pointerup`, `touchend` e `click`, ascoltati prima della 3D.
 - Nella Zona Operativa e nella Lobby classica la radio del bancone non suona, come prima.
 
 Codice: `public/radio.js` (`binottolandClubRadio`: `sync`, `clubVolume`, `setClubVolume`, `setClubGain`),
