@@ -62,7 +62,16 @@ function texAlone(THREE) {
   return t;
 }
 
-export function creaQuadriMemoria(THREE, gltf, { scene, posti }) {
+// I cuori si vedono da tutti (richiesta del proprietario, 9 dicembre 2026): ogni giro di cuori che mando fa salire
+// cuoriMiei.n, che va nella posa (posa.js, campo «cuori», lasciato passare da server/club/posa.js); chi vede il
+// contatore di un amico salire fa nascere lo stesso numero di giri dai quadri (persone.js → cuoriDiAltri).
+export const cuoriMiei = { n: 0 };
+let quadriInLobby = null;
+export function cuoriDiAltri(giri) {
+  for (let i = 0; i < Math.min(giri, 5); i++) setTimeout(() => quadriInLobby?.cuoriAltri(), i * OGNI * 1000);
+}
+
+export function creaQuadriMemoria(THREE, gltf, { scene, posti, onMiei = () => {} }) {
   const root = new THREE.Group();
   root.name = 'quadri-memoria';
   scene.add(root);
@@ -102,7 +111,13 @@ export function creaQuadriMemoria(THREE, gltf, { scene, posti }) {
   }
   // i cuori in volo
   const volo = [];
+  // un giro di cuori mio (lo sanno anche gli altri) o di un amico (solo qui)
   function cuori() {
+    if (volo.length >= TANTI) return;
+    cuoriAltri();
+    onMiei();
+  }
+  function cuoriAltri() {
     if (volo.length >= TANTI) return;
     for (const q of quadri) {
       const m = new THREE.SpriteMaterial({ map: cuoreTex, transparent: true, depthWrite: false, opacity: 0 });
@@ -173,7 +188,7 @@ export function creaQuadriMemoria(THREE, gltf, { scene, posti }) {
     for (const q of quadri) d = Math.min(d, Math.hypot(q.nodo.position.x - x, q.nodo.position.z - z));
     return d;
   }
-  return { root, quadri, vicino, cuori, tieni, update, volano: () => volo.length };
+  return { root, quadri, vicino, cuori, cuoriAltri, tieni, update, volano: () => volo.length };
 }
 
 // Nella Lobby 3D: i posti scelti dal proprietario in blender/sala-giochi.blend il 9 dicembre 2026, sulla parete del
@@ -203,7 +218,8 @@ export function quadriNellaLobby({ THREE, GLTFLoader, scene, spots, actB, near }
   let q = null;
   const tieni = on => q?.tieni(on);
   new GLTFLoader().load(new URL('models/quadri-memoria.glb', import.meta.url).href, gltf => {
-    q = creaQuadriMemoria(THREE, gltf, { scene, posti: POSTI_LOBBY });
+    q = creaQuadriMemoria(THREE, gltf, { scene, posti: POSTI_LOBBY, onMiei: () => cuoriMiei.n++ });
+    quadriInLobby = q;
     if (/\/_prova/.test(location.pathname)) window.quadriLobby = { q, spot, near }; // solo nelle pagine di prova
     // il giro dei lumini e dei cuori va col disegno: si muove mentre i quadri si vedono
     let ultimo = 0;

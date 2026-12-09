@@ -1,4 +1,5 @@
 import { readLook } from '../appearance.js?v=784dba932c';
+import { cuoriMiei } from './quadri-memoria.js?v=ed75c4c9e2';
 
 export function buildPose(kit) {
   const { cam, cat, cinemaFloor, heldPose, me, pinball, porte, pos, salaGiochi, stools, tableFootball } = kit;
@@ -48,6 +49,8 @@ export function buildPose(kit) {
       ...(kit.guarding ? { guard: 1 } : {}),
       ...(kit.punchCount ? { punch: kit.punchCount } : {}),
       ...(kit.jumpCount ? { jump: kit.jumpCount } : {}),
+      // giri di cuori mandati a William e Nike (contatore): gli altri li vedono salire dai quadri (quadri-memoria.js)
+      ...(cuoriMiei.n ? { cuori: cuoriMiei.n } : {}),
       ...(porte.myUnlock ? { zc: porte.coinN } : {}),
       ...(kit.t - porte.lunaMine < 8 ? { lb: porte.lunaN } : {}),
       ...(kit.lastHit ? { hit: kit.lastHit } : {}),

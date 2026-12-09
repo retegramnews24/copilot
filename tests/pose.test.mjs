@@ -26,11 +26,24 @@ assert.equal(walk.slot, 0);
 
 // colpi, salto, abbassato, parata: solo contatori validi
 const moves = clubPose(
-  { station: 'walk', x: 0, z: 0, jump: 3, punch: -1, crouch: 1, guard: 1, hit: { id: 'tg:1', n: 2 } },
+  {
+    station: 'walk',
+    x: 0,
+    z: 0,
+    jump: 3,
+    punch: -1,
+    crouch: 1,
+    guard: 1,
+    cuori: 7,
+    hit: { id: 'tg:1', n: 2 }
+  },
   opts()
 );
 assert.equal(moves.jump, 3);
 assert.equal(moves.punch, undefined);
+// giri di cuori ai quadri di William e Nike: passano, ma solo come numero intero positivo
+assert.equal(moves.cuori, 7);
+assert.equal(clubPose({ station: 'walk', x: 0, z: 0, cuori: 'tanti' }, opts()).cuori, undefined);
 assert.equal(moves.crouch, 1);
 assert.deepEqual(moves.hit, { id: 'tg:1', n: 2, blocked: false });
 

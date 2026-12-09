@@ -98,6 +98,11 @@ pianta dell'angolo del biliardo (x 6,192, z -5,526); tutto riportato nel codice,
 nell'atrio (`docs/gatto.md`), impronta della Lobby salvata di nuovo. Modello `public/lobby3d/models/quadri-memoria.glb`
 (269 KB), prova `anteprima/_prova-quadri.html`. Prove: `npm test`, `test:pagine` (25 pagine) passate. **Da guardare sul
 telefono:** quadri e lumini, il cuore tenuto premuto, la radio e i gettoni nel posto nuovo (si usano ancora?).
+**Cuori visti da tutti (9 dicembre, dopo la 1.0.100; in locale, non in un commit):** ogni giro di cuori che mandi
+fa salire un contatore nella posa (`cuori`, in `posa.js`; il server lo lascia passare in `server/club/posa.js`, prova
+in `tests/pose.test.mjs`); chi lo vede salire fa nascere gli stessi giri dai quadri (`persone.js` → `cuoriDiAltri`,
+al massimo 5 giri per volta). Provato nell'anteprima con un amico finto; **da provare in due** su due telefoni. Il
+proprietario aggiungerà altro: aspettare le sue richieste.
 
 **Radio della Lobby: zitta in sala poker e volume a passi dell'1% (8 dicembre 2026, chiesto dal proprietario;
 provato su staging, uscito con la 1.0.99 su `main`).** Dentro la sala poker la radio del bancone è a zero dappertutto, anche contro i muri e
