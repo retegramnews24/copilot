@@ -53,10 +53,10 @@ export function buildStools(kit) {
   // della porta, in fila a x -8,7 (posti scelti dal proprietario in blender/sala-giochi.blend, 6 dicembre 2026).
   // Stesse posizioni di partenza in server/club/club-stools.js.
   for (const [x, z, ry] of [
-    [-17.77, -3.71, Math.PI],
-    [-8.7, 3.3, 0],
-    [-9.39, -3.05, Math.PI],
-    [-8.7, 2.1, 0]
+    [-17.35, -3.72, Math.PI],
+    [-14.39, 1.12, 0],
+    [-14.34, -3.98, Math.PI],
+    [-8.91, -3.45, 0]
   ])
     addStool(x, z, ry, 'Sala giochi');
   let carrying = null,

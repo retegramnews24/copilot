@@ -1,0 +1,181 @@
+# Binotto GT
+
+[← Binottoland](../README.md)
+
+Gioco di corse nostro: auto sportive in 3D con guida realistica, da giocare da soli e con gli amici della Lobby.
+Nomi, piste, auto e aspetto sono tutti inventati da noi: non si prende niente da giochi esistenti (né nomi, né piste,
+né auto, né grafica, né suoni). Codice in `public/binotto-gt/`, server in `server/games/binotto-gt-server.js`,
+collegamento all'app in `public/binotto-gt-link.js`.
+
+## Scelte del proprietario
+
+9 dicembre 2026:
+
+- **Nome:** Binotto GT.
+- **Guida realistica**: sospensioni, aderenza delle gomme, peso che si sposta in frenata, in accelerazione e in curva;
+  se si esagera col gas in uscita di curva l'auto va di traverso, frenando in curva si perde il dietro.
+- **Prima pista inventata:** un **autodromo chiuso** in piano, con tribune, box e cartelloni del circolo.
+- **Telefono: tasti a schermo** (sterzo a sinistra, gas e freno a destra).
+- **In più giocatori le auto si attraversano** (auto fantasma); gli urti tra auto in una tappa dopo.
+- **Nella Lobby 3D: 4 cabinati da guida seduti** (sedile, volante e pedali), neri laccati coi neon e lo schermo a tubo
+  come gli altri cabinati (`docs/cabinati.md`), collegati per correre insieme.
+
+10 dicembre 2026:
+
+- **Cambio:** automatico o a mano **si sceglie nel menu**; col cambio a mano **E sale di marcia e Q scende** (sul
+  joypad i dorsali, sul telefono i tasti ▲ ▼ che compaiono accanto a FRENO e GAS).
+- **Vista dall'abitacolo** in più (cruscotto, montanti, volante che gira).
+- **Auto in Blender solo se consuma meno** di quella fatta nel codice; se consuma di più si lascia stare (vedi
+  «Auto»).
+- **Due modi di corsa, li sceglie chi crea la stanza:** **gara a giri** (3, 5 o 10) o **miglior giro** in 5, 10 o 15
+  minuti.
+- **Griglia dal più lento al più veloce** (in base al giro migliore; chi non ha tempi parte davanti).
+- **Gara a giri:** quando il primo taglia il traguardo **gli altri hanno 30 secondi** per finire; chi non arriva si
+  mette dietro in base ai giri e alla strada fatta.
+- **Miglior giro:** finito il tempo si chiude il giro in corso, poi la classifica.
+- **Chi entra a corsa partita guarda e corre la prossima** (seguendo un'auto, ◀ ▶ per cambiarla); nel miglior giro
+  entra subito in pista dai box.
+- **Colori come il personaggio:** scocca col colore della maglietta e striscia col colore dei pantaloncini (scelti
+  nelle Impostazioni come al Golf); sopra le auto degli altri il nome.
+- **Gettoni come gli altri giochi:** da soli 1 gettone all'apertura («Singolo») e 5 gettoni a chi batte il record di
+  tutti sul giro; la corsa in più giocatori è gratis e dà 5 gettoni a chi vince (con almeno 2 piloti che hanno fatto
+  un giro).
+- **Limiti della pista:** con **tutte e quattro le ruote oltre il cordolo** il giro **non vale per il record**; in gara
+  si continua e il giro conta. Lo stesso se si rimette l'auto in pista (R).
+
+10 dicembre 2026, cabinati (tappa 3):
+
+- **Forma: sedile da corsa a vista** su un telaio aperto, con davanti un mobile basso con volante, pedali e schermo a
+  tubo; nero laccato coi neon come gli altri cabinati.
+- **Sedersi:** si sceglie Singolo o Corsa; con Corsa si entra da soli nella corsa di chi è già seduto agli altri
+  cabinati Binotto GT (il primo la crea): così i 4 sono collegati.
+- **Gettoni come nella pagina Giochi:** Singolo 1 gettone, corsa gratis (5 gettoni a chi vince).
+- **Schermo visto da fuori:** mentre si corre la pianta della pista dall'alto coi puntini colorati delle auto e i
+  giri; da fermo titolo e INSERT COIN.
+- **Modello:** «fallo in Blender bello, poi semplicemente duplichi per 4»; poi «più belli: sedile e telaio, mobile e
+  schermo». Corretto lo schienale, che pendeva in avanti: ora è inclinato all'indietro.
+- **Posto:** scelto dal proprietario in `blender/sala-giochi.blend`: in fila contro il muro dell'ARCADE, dopo le slot
+  moderne (spostate con le slot classiche), girati verso la sala. Nello stesso giro ha spostato anche ping pong (al
+  centro), air hockey, calcio balilla, roulette col tappeto, blackjack e quattro sgabelli.
+
+## Tappe
+
+1. **Prototipo da soli**: fatto il 9 dicembre 2026.
+2. **In più giocatori**, fino a 8: fatta il 10 dicembre 2026 (da provare su staging con più telefoni).
+3. **Cabinati nella Lobby 3D**: fatta il 10 dicembre 2026, provata dal proprietario su staging («va bene»; vedi
+   «Cabinati nella sala giochi»).
+4. **Altre piste e auto**, assetto, danni, giro fantasma. Idea: i 13 circuiti di Binotto Simulator
+   (`public/simulator/geometry.js`) trasformati in piste 3D.
+
+## Il gioco
+
+Nella pagina Giochi la scheda Binotto GT ha «Singolo» (1 gettone) e «Corsa · gratis». Anteprima da soli:
+http://localhost:8788/binotto-gt/index.html (con `?pilota` guida il pilota automatico, i suoi giri non diventano
+record); corsa senza server: http://localhost:8788/_prova-gt-corsa.html (`anteprima/_prova-gt-corsa.html`: io e Bruno
+guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
+
+- **Pista** (`pista.js`): l'Autodromo Binotto, 2,26 km, larga 12 m, in senso orario. Rettilineo dei box lungo con le
+  tribune da una parte e i box dall'altra, curva 1 a destra, chicane sinistra-destra, curvone veloce, tornante, esse e
+  l'ultima curva che riporta sul rettilineo. Cordoli bianchi e rossi nelle curve, erba ai lati (meno aderenza),
+  barriere di gomme dove finisce l'erba. La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
+  a coppie sfalsate (`postoGriglia`).
+- **Auto** (`auto3d.js`): una GT fatta nel codice, coi colori del personaggio, alettone, fari, luci che si accendono
+  in frenata; ruote che girano e sterzano, scocca che si piega con le sospensioni. **Consumo:** i pezzi della scocca
+  sono uniti in un solo disegno coi colori nei vertici, così un'auto costa 7 disegni per fotogramma (prima 28): 8 auto
+  in pista sono 56. Un'auto fatta in Blender, a parità di disegni, avrebbe più triangoli e un file in più da scaricare:
+  consumerebbe un po' di più, quindi per ora **niente Blender** (scelta del proprietario: solo se consuma meno).
+- **Guida** (`fisica.js`): auto da 1.300 kg a trazione posteriore, circa 330 CV, 6 marce. Gomme dietro più larghe delle
+  davanti. Ogni ruota ha il suo carico, che cambia col peso che si sposta (frenata, accelerazione, curva) attraverso
+  molle e ammortizzatori; le gomme tengono in base al carico e allo scivolamento (curva della gomma che sale, ha un
+  massimo e poi cala), e la forza di spinta o di frenata si mangia la tenuta laterale (cerchio di aderenza). Aria e
+  rotolamento frenano l'auto. Il freno a mano blocca le ruote dietro. **Aiuti** come sulle auto vere, accesi di base e
+  da spegnere nel menu (ricordati sul dispositivo): **ABS** e **controllo di trazione** (in curva il gas prende solo
+  la tenuta che resta). Sterzo meno ampio quando si va forte con tasti e tasti a schermo; col joypad è quello della
+  levetta. **Cambio** automatico (sale a 7.000 giri, scala sotto i 4.600 della marcia sotto; retromarcia tenendo il
+  freno da fermi) o a mano (E/Q; non scala se il motore andrebbe oltre 7.900 giri; da fermi in prima Q mette la R e
+  col gas si va indietro).
+- **Tempo** (`giro.js`): il cronometro parte al primo passaggio sul traguardo. Il giro vale solo passando dai tre
+  settori nell'ordine; con 4 ruote fuori o l'auto rimessa in pista è «non pulito» (conta, ma non è giro migliore).
+  Il passaggio sulla linea si calcola al millesimo anche tra due posizioni lontane (serve al server). A schermo tempo
+  del giro, ultimo giro, giro migliore (ricordato sul dispositivo) e differenza col giro migliore a ogni settore.
+- **Viste** (C, 🎥, Y del joypad): da dietro, dal cofano, dall'abitacolo.
+- **Comandi sul computer**: frecce o WASD (sterzo, gas, freno), Spazio freno a mano, R rimette in pista, C vista, E/Q
+  marce col cambio a mano, Esc o P menu. **Joypad**: levetta sinistra sterzo, grilletto destro gas, grilletto
+  sinistro freno, A freno a mano, Y vista, dorsali marce, Back rimette in pista, Start menu.
+- **Telefono**: tasti a schermo, a sinistra ◀ ▶, a destra GAS e FRENO (e ▲ ▼ col cambio a mano); in alto 🏁 (stanza
+  della corsa), vista, «rimetti in pista» e menu.
+- **Suono** (`suoni.js`): motore che sale di giri, gomme che fischiano, rombo sull'erba, colpo sulle barriere.
+- **Leggero per il telefono**: niente ombre vere, materiali semplici, alberi e tribune ripetuti con un solo disegno,
+  risoluzione al massimo 1,5.
+
+## Corsa in più giocatori (tappa 2)
+
+- **Stanza** come Moto Trial e Golf: si crea con «Corsa · gratis» dalla pagina Giochi, gli altri entrano dalla Lobby
+  (fino a 8). Nella stanza d'attesa si vede chi c'è; chi ha creato la corsa sceglie modo, giri o minuti e preme
+  «Via!» (se se ne va, può farlo chiunque). Intanto si può girare in pista («Guida intanto»).
+- **Partenza:** tutti in griglia, auto ferme, semaforo con cinque luci rosse negli ultimi 5 secondi, poi via.
+- **In pista:** ogni telefono manda 10 volte al secondo posizione, direzione, velocità, sterzo e freno; le auto degli
+  altri si disegnano un attimo indietro (140 ms) così si muovono morbide, diventano un po' trasparenti da vicino (si
+  attraversano) e hanno il nome sopra. A schermo posto e giro («P2/5 · Giro 3/5») o il tempo che manca.
+- **Controllo sul server** (`binotto-gt-server.js`): stessa pista e stesso cronometro del telefono; un giro vale solo
+  coi settori in ordine, almeno 45 secondi, senza salti più veloci di 100 m/s (un salto senza «rimetti in pista»
+  annulla il giro) e con l'orologio del telefono a meno di 5 secondi da quello del server. Il server rimanda a tutti i
+  giri contati.
+- **Fine:** classifica nella scheda della stanza (gara a giri: tempo di arrivo o giri fatti; miglior giro: tempo del
+  giro migliore pulito), 🏆 e 5 gettoni a chi vince. Chi ha creato la corsa può farne partire un'altra.
+- **Sala vuota** si chiude dopo un minuto, come le altre.
+
+## Cabinati nella sala giochi (tappa 3)
+
+- **Modello** (`blender/cabinato_guida_build.py` → `blender/cabinato-guida.blend` → `public/lobby3d/models/cabinato-guida.glb`,
+  circa 11.000 triangoli; lo script si lancia in un Blender senza finestra: `blender -b --factory-startup --python
+  blender/cabinato_guida_build.py`). Pedana nera col neon, telaio di tubi cromati, roll-bar rosso dietro il sedile,
+  sedile da corsa a guscio inclinato all'indietro con imbottiture, cinture a quattro punti rosse e staffe d'alluminio,
+  leva del cambio col pomello rosso, mobile nero arrotondato col neon lungo il profilo, volante sportivo, pedali
+  d'alluminio, schermo a tubo dentro un tunnel con le casse ai lati, insegna grande inclinata, fessura del gettone
+  accesa. Davanti verso -Y in Blender (+z in three). Nomi che il gioco usa: `schermo`, `insegna`, `fianco_sx`,
+  `fianco_dx`, materiali `neon`, `accento`, `fianco`, `vetro`.
+- **Posto** (`GT_POSTI` in `public/lobby3d/cabinati-gt.js`): x -17,99 (il dietro a 3 cm dal muro dell'ARCADE),
+  z 0,645 · 1,785 · 2,925 · 4,065 (20 cm tra l'uno e l'altro), girati verso la sala. In `blender/sala-giochi.blend`
+  sono i vuoti «Cabinato Binotto GT 1-4».
+- **Nella Lobby 3D** (`cabinati-gt.js`, chiamato da `sala-giochi.js`): i pezzi dei 4 cabinati sono uniti per
+  materiale e messi 4 volte (un disegno per materiale per tutti e 4: circa 16 disegni invece di 108); insegna e fianchi
+  disegnati nel codice (BINOTTO GT con la bandiera a scacchi, strisce rossa e gialla col numero GT).
+- **Sedersi:** davanti a ogni cabinato c'è il suo tasto («Binotto GT · cabinato N»); ci si siede senza pagare
+  (`gratis` nello spot, `lobby3d.js`) e si apre la scelta Singolo (1 gettone) o Corsa (gratis). Con Corsa si entra
+  nella corsa di chi è già seduto a un altro cabinato (`openGT` e `gtVicini` in `app.js`, `daCabinato` in
+  `binotto-gt-link.js`), se no se ne crea una. Il posto è il cabinato davanti a cui si sta (`posto` in
+  `sedute.js`); se c'è già qualcuno il tasto dice «occupato · sta giocando …».
+- **Chi passa** vede chi gioca seduto sul sedile con le mani sul volante (`posti` in `persone.js`) e sullo schermo
+  la pianta della pista coi puntini delle auto di chi è seduto ai cabinati in quella corsa (quella di chi è seduto lì
+  più grande, cerchiata) e il giro; da fermo titolo, pianta e INSERT COIN che lampeggia. Le posizioni arrivano con la
+  posa del club: mentre si corre seduti a un cabinato il telefono aggiunge `gt: [x, z, giri]` alla posa al massimo una
+  volta al secondo (`conPosa` in `binotto-gt-link.js`, controllato dal server in `server/club/posa.js`).
+- **Prova** nell'anteprima: http://localhost:8788/_prova-gt-cabinati.html (`anteprima/_prova-gt-cabinati.html`:
+  Anna e Bruno finti seduti ai cabinati 1 e 3 e in corsa col pilota automatico).
+
+## Prove
+
+- `tests/binotto-gt.test.mjs`: pista chiusa senza pezzi che si toccano; 0-100 km/h in 4-6 s; velocità massima tra 240
+  e 290 km/h; frenata da 100 in 30-42 m; scocca che si piega; senza controllo di trazione si va di traverso; pilota
+  automatico che fa tre giri validi (circa 1:12) e uno anche senza aiuti; cambio a mano; giro non pulito.
+- `tests/binotto-gt-server.test.mjs`: griglia, una gara a 3 giri tra due piloti automatici col server finto
+  (classifica, premio a chi vince), giro col salto e orologio sbagliato che non contano, chi entra tardi guarda, miglior
+  giro con chi entra dai box.
+- `tests/binotto-gt-runtime.test.mjs` (in `test:multiplayer-runtime`): col Worker vero, corsa creata dalla Lobby,
+  colori, «Via!», posizioni agli altri.
+- `tests/pagine.test.mjs`: la pagina del gioco, quella della corsa senza server e quella dei cabinati.
+- `tests/pose.test.mjs`: il campo `gt` della posa (solo seduti a un cabinato, arrotondato, scartato se sbagliato).
+
+## Da confermare dal proprietario
+
+Scelte fatte da Claude: ABS e controllo di trazione accesi di base; auto che rimbalza sulle barriere senza danni;
+partenza lanciata da dietro il traguardo da soli; nella gara la partenza da fermi con le auto bloccate fino alla luce
+verde; 7 secondi dal «Via!» alla luce verde; tetto di 6 minuti a giro e di 3 minuti dopo la fine del miglior giro;
+durante una corsa il menu non ferma l'auto (gli altri continuano a correre).
+
+## Da fare
+
+- **Prova su staging con più telefoni** (anche col telefono vero: fotogrammi, calore, tasti a schermo col dito).
+- **Da guardare:** chi gioca a ping pong dal lato ovest sta vicino ai posti dei cabinati (posto del ping pong verso
+  x -16,2, cabinati verso x -16,7).

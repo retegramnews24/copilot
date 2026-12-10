@@ -26,7 +26,7 @@ const VIEW_DELAY = 80;
 // posizione del tavolo nella sala giochi: messo dal proprietario in blender/sala-giochi.blend (6 dicembre 2026, poi
 // spostato verso la porta per fare posto al ping pong), girato di 90 gradi (il campo lungo z). Tutto il resto
 // (telecamera, mani sulle manopole, tocchi) passa da toWorld.
-export const BALILLA_AT = { x: -11.16, z: -1.67, ry: -Math.PI / 2 }; // 7 dicembre: spostato dal proprietario in Blender
+export const BALILLA_AT = { x: -10.49, z: -1.64, ry: -Math.PI / 2 }; // 10 dicembre: spostato dal proprietario in Blender
 const TOP = 0.733; // piano del campo
 
 // noCoin(): il server dice che mancano i gettoni (mostra INSERT COIN). La partita la paga uno solo, chi si siede al

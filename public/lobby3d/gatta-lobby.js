@@ -1,4 +1,4 @@
-import { createCat } from './gatto.js?v=4a491d7051';
+import { createCat } from './gatto.js?v=185b10096a';
 import * as THREE from 'three';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { SCREEN_Y, CINEMA_END } from './costanti.js?v=ad27530f7e';
@@ -35,9 +35,9 @@ export function buildCat(kit) {
         side = Math.abs(Math.sin(at.ry)) > 0.5;
       busy.push({ x: at.x, z: at.z, hx: side ? long : wide, hz: side ? wide : long });
     };
-    const BALILLA_BOX = { x: -11.16, z: -1.67, hx: 0.6, hz: 0.85 }; // girato di 90 gradi (BALILLA_AT di balilla.js)
-    const AIRHOCKEY_BOX = { x: -14.86, z: -0.42, hx: 1.08, hz: 0.58 }; // AH di macchinette.js
-    const PINGPONG_BOX = { x: -14.84, z: -3.28, hx: 1.4, hz: 0.8 }; // PP di macchinette.js
+    const BALILLA_BOX = { x: -10.49, z: -1.64, hx: 0.6, hz: 0.85 }; // girato di 90 gradi (BALILLA_AT di balilla.js)
+    const AIRHOCKEY_BOX = { x: -14.2, z: -3.02, hx: 1.08, hz: 0.58 }; // AH di macchinette.js
+    const PINGPONG_BOX = { x: -14.19, z: -0.27, hx: 1.4, hz: 0.8 }; // PP di macchinette.js
     if (pinball.active) flipperBusy(salaGiochi.pinballKind === 'gt');
     // ping pong: si gioca nel telefono, anche da soli; la gatta non sale sul tavolo mentre io ci gioco (la mia posa dice
     // la macchina che sto usando: «use» di macchinette.js)

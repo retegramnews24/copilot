@@ -189,6 +189,22 @@ export function clubPose(pose, { closed, canGuideCat, machineUse }) {
                 : 0
             }
           : {}),
+        // seduti a un cabinato di Binotto GT mentre si corre: [x, z, giri] dell'auto, per la pianta sugli schermi
+        // dei cabinati (public/lobby3d/cabinati-gt.js)
+        ...(pose.station === 'binotto-gt' &&
+        Array.isArray(pose.gt) &&
+        pose.gt.length === 3 &&
+        pose.gt.every(Number.isFinite) &&
+        Math.abs(pose.gt[0]) < 1500 &&
+        Math.abs(pose.gt[1]) < 1500
+          ? {
+              gt: [
+                Math.round(pose.gt[0]),
+                Math.round(pose.gt[1]),
+                Math.max(0, Math.min(99, Math.round(pose.gt[2])))
+              ]
+            }
+          : {}),
         // prodotto della macchinetta o del carrello in mano e la bibita nell'altra (club-machines.js)
         ...((pose.station === 'walk' || pose.station === 'seat') && heldSnack(pose.snack)
           ? { snack: heldSnack(pose.snack) }

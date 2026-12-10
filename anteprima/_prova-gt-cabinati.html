@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · cabinati Binotto GT</title>
+<!-- Binotto GT, tappa 3 (docs/binotto-gt.md): i 4 cabinati da guida nella Lobby 3D senza server. Anna e Bruno, finti,
+     sono seduti ai cabinati 1 e 3 e corrono la stessa corsa: le loro auto (pilota automatico) si muovono come
+     puntini sugli schermi. Premendo l'azione davanti al cabinato 2 si vede cosa apre (window.aperto). -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+import { costruisciPista, fondo, partenza } from '/binotto-gt/pista.js';
+import { nuovaAuto, passo, PASSO } from '/binotto-gt/fisica.js';
+import { pilotaAutomatico } from '/binotto-gt/pilota.js';
+const pista = costruisciPista();
+const auto = [0, 1].map(i => {
+  const p = partenza(pista, 60 + i * 300);
+  const a = nuovaAuto(p.x, p.z, p.h);
+  a.indice = p.indice;
+  return a;
+});
+const persona = (id, name, slot, shirt, a) => ({
+  id, name, viewingRoom: 'corsa-prova',
+  clubPose: { station: 'binotto-gt', slot, shirt, shorts: '#303745', accent: '#d62828', hair: '#4a2a17', skin: '#d79a6b', gt: [Math.round(a.x), Math.round(a.z), 0] }
+});
+let peers = [];
+window.aperto = [];
+const app = new Proxy({
+  games: () => ['binotto-gt', 'pong', 'moto-trial'],
+  peers: () => peers,
+  me: () => ({ id: 'io' }),
+  open: k => window.aperto.push('open ' + k),
+  openGT: () => window.aperto.push('openGT')
+}, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+const suolo = (x, z, i) => fondo(pista, x, z, i);
+setInterval(() => {
+  for (const a of auto)
+    for (let k = 0; k < 24; k++) passo(a, { ...pilotaAutomatico(pista, a, 0.65), aiuti: { abs: true, trazione: true } }, suolo);
+  peers = [persona('1', 'Anna', 0, '#cf514d', auto[0]), persona('2', 'Bruno', 2, '#3c62a3', auto[1])];
+}, 100);
+setTimeout(() => lobby.place(-15.0, 2.35, Math.PI / 2, 0.1), 1500); // davanti ai cabinati, sul muro dell'ARCADE
+window.pronto = true;
+</script>
+</body></html>

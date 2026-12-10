@@ -1,11 +1,12 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
-import { buildBalilla } from './balilla.js?v=8ddd695cee';
+import { buildBalilla } from './balilla.js?v=8c629c7fca';
+import { buildGTCabinets } from './cabinati-gt.js?v=36359754c1';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
-import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
+import { INSERT_COIN } from '../coin-games.js?v=f71e34cf47';
 import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=7e68c69b33';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
@@ -38,7 +39,8 @@ export function buildArcade(kit) {
   const known = new Set(
     [...ARCADE, ...BOARD]
       .map(([key]) => key)
-      .concat(['ruggine-89', 'biliardo', 'lavagna-spazio-libero', 'cinema-streamer'])
+      // binotto-gt: i suoi 4 cabinati da guida arrivano con la tappa 3 (docs/binotto-gt.md), per ora nessun cabinato
+      .concat(['ruggine-89', 'biliardo', 'lavagna-spazio-libero', 'cinema-streamer', 'binotto-gt'])
   );
   for (const key of avail) if (key && !known.has(key)) list.push([key, key.replaceAll('-', ' '), '#82becd']);
   let tableLevel = 0.8,
@@ -211,7 +213,7 @@ export function buildArcade(kit) {
     solid(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs));
   }
   // tavolo con manopole e manicotti (BALILLA_AT di balilla.js: girato di 90 gradi, lungo z)
-  solid(-11.78, -10.54, -2.4, -0.94);
+  solid(-11.11, -9.87, -2.37, -0.91);
   for (const team of [0, 1])
     for (const pair of [0, 1]) {
       const anchor = tableFootball.pose(team * 2, 2, pair);
@@ -285,6 +287,8 @@ export function buildArcade(kit) {
     demoMaterials,
     open: key => app.open(key)
   });
+  // Binotto GT: i 4 cabinati da guida (cabinati-gt.js, docs/binotto-gt.md, tappa 3)
+  if (avail.has('binotto-gt')) buildGTCabinets({ scene, spots, solid, app });
   // pulviscolo che galleggia nella luce delle sale (gira piano attorno al centro della stanza)
   const motes = [];
   for (const [cx, cz, tint] of [

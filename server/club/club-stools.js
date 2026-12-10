@@ -4,10 +4,10 @@ const start = Array.from({ length: 12 }, (_, i) =>
     ? { x: [9, 11.6, 14.4, 17][i >> 1], z: i % 2 ? 5.6 : -5.6 }
     : // sala giochi, come public/lobby3d/sgabelli.js (posti scelti in blender/sala-giochi.blend, 6 dicembre 2026)
       [
-        { x: -17.77, z: -3.71 },
-        { x: -8.7, z: 3.3 },
-        { x: -9.39, z: -3.05 },
-        { x: -8.7, z: 2.1 }
+        { x: -17.35, z: -3.72 },
+        { x: -14.39, z: 1.12 },
+        { x: -14.34, z: -3.98 },
+        { x: -8.91, z: -3.45 }
       ][i - 8]
 );
 // App nascosta: lo sgabello resta tuo per STOOL_GRACE. Collegamento che non si fa sentire da STOOL_SILENT

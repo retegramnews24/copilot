@@ -102,6 +102,19 @@ assert.deepEqual(clubPose({ station: 'walk', x: 0, z: 0 }, opts({ machineUse: ()
   m: 1
 });
 
+// seduti a un cabinato di Binotto GT mentre si corre: [x, z, giri] dell'auto, arrotondati (pianta sugli schermi dei
+// cabinati, public/lobby3d/cabinati-gt.js); con un altro posto, numeri sbagliati o fuori pista niente
+assert.deepEqual(
+  clubPose({ station: 'binotto-gt', slot: 2, gt: [120.4, -33.6, 3.2] }, opts()).gt,
+  [120, -34, 3]
+);
+assert.equal(clubPose({ station: 'binotto-gt', slot: 2, gt: [120.4, -33.6, 3.2] }, opts()).slot, 2);
+assert.deepEqual(clubPose({ station: 'binotto-gt', gt: [0, 0, 250] }, opts()).gt, [0, 0, 99]);
+assert.equal(clubPose({ station: 'walk', x: 0, z: 0, gt: [1, 2, 0] }, opts()).gt, undefined);
+assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 2] }, opts()).gt, undefined);
+assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 'a', 0] }, opts()).gt, undefined);
+assert.equal(clubPose({ station: 'binotto-gt', gt: [9000, 2, 0] }, opts()).gt, undefined);
+
 console.log(
-  'PASS posa: app nascosta, in giro, seduti, Lunapark e giostre, ore, macchinine, gatta, macchinette.'
+  'PASS posa: app nascosta, in giro, seduti, Lunapark e giostre, ore, macchinine, gatta, macchinette, Binotto GT.'
 );

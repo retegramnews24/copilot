@@ -178,6 +178,13 @@ del biliardo (x da 5,5 a 7, z da -5,2 a -1,6) con `cell` di `_prova-mappa-gatto.
 le mensoline vecchie tornate pavimento e quelle nuove. La cella davanti alla porta del biliardo (z -1,25) lasciata
 com'era: cambia con la tenda, non coi quadri.
 
+Sempre il 10 dicembre 2026 rimisurata tutta la sala giochi (x da -19 a -6,7, z da -6,4 a 6,4), dopo che il proprietario
+in `blender/sala-giochi.blend` ha messo i 4 cabinati di Binotto GT contro il muro dell'ARCADE e spostato ping pong (al
+centro), air hockey, calcio balilla, roulette col tappeto, blackjack, slot classiche e moderne e quattro sgabelli:
+4870 celle cambiate, 40 buchi riempiti (`public/_prova-mappa.html` e `cell` di `_prova-mappa-gatto.js` in Chrome senza
+finestra). Controllato: dove stavano balilla, roulette e sgabelli ora c'è pavimento, i sedili dei cabinati sono a
+46 cm, i tavoli nei posti nuovi. Box della gatta spostati coi giochi in `gatta-lobby.js`.
+
 Il 7 dicembre 2026, di nuovo la sala giochi (stesse celle) col tavolo da blackjack (x -12,8, z 4,82) e con roulette,
 tappeto della roulette e flipper spostati dal proprietario: 1844 celle cambiate, 40 buchi riempiti; dove stava il
 bordo del Binotto GT ora c'è pavimento, il panno del blackjack è a 86 cm. `CLOSED` dei flipper spostata con loro

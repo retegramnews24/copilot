@@ -2,7 +2,7 @@
 // Si cammina tra celle alla stessa altezza (al massimo 5 cm di differenza: rampa del cinema), si salta tra livelli
 // diversi (su fino a 1,1 m, giù fino a 1,3 m, lungo fino a 90 cm). Il gatto sta in una cella solo se attorno, per
 // 15 cm, la superficie è piana: così non cammina sugli spigoli e sui braccioli stretti.
-import { GRID } from './gatto-mappa.js?v=128f2a2aa2';
+import { GRID } from './gatto-mappa.js?v=656b19fd1a';
 
 const { x0, z0, cell, cols, rows } = GRID;
 const BLOCK = 255, FLOOR = 100;

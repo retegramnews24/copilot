@@ -196,7 +196,8 @@ export function buildSeats(kit) {
     }
   };
   standButton.onclick = stand;
-  // primo posto libero al cabinato (gli altri giocatori del club lo occupano con la loro posa)
+  // primo posto libero al cabinato (gli altri giocatori del club lo occupano con la loro posa); ai cabinati di
+  // Binotto GT il posto è il cabinato davanti a cui si sta (posto)
   function freeSeat(s) {
     const mine = String(app.me?.()?.id ?? '');
     const taken = new Set(
@@ -204,6 +205,7 @@ export function buildSeats(kit) {
         .filter(u => u.clubPose?.station === s.station && String(u.id) !== mine)
         .map(u => u.clubPose.slot | 0)
     );
+    if (Number.isInteger(s.posto) && !taken.has(s.posto)) return s.posto;
     for (let k = 0; k < (s.seats || 1); k++) if (!taken.has(k)) return k;
     return 0;
   }
@@ -226,6 +228,8 @@ export function buildSeats(kit) {
     }
     if (s?.station) {
       const at = others.filter(u => u.clubPose.station === s.station);
+      // Binotto GT: occupato se qualcuno è seduto proprio a questo cabinato
+      if (Number.isInteger(s.posto)) return names(at.filter(u => (u.clubPose.slot | 0) === s.posto));
       return new Set(at.map(u => u.clubPose.slot | 0)).size >= (s.seats || 1) ? names(at) : null;
     }
     return null;

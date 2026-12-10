@@ -1,0 +1,472 @@
+/* Binotto GT (docs/binotto-gt.md): gioco a tutto schermo, cruscotto e tasti sopra la scena */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #101114;
+  color: #f3efe4;
+  font:
+    14px/1.3 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+#scena,
+#scena canvas {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* cruscotto in alto */
+#cruscotto {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top), var(--margine-top, 0px));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+#cruscotto[hidden],
+#comandi[hidden],
+#strumenti[hidden] {
+  display: none;
+}
+.riquadro {
+  display: grid;
+  gap: 1px;
+  min-width: 128px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(12, 13, 16, 0.72);
+  border: 1px solid rgba(242, 194, 48, 0.35);
+}
+.riquadro.destra {
+  text-align: right;
+}
+.riquadro small {
+  color: #c9c2b0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.riquadro small b {
+  color: #f3efe4;
+}
+.riquadro strong {
+  font:
+    700 22px/1.1 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.tasti-alto {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+.tasti-alto button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(242, 194, 48, 0.45);
+  background: rgba(12, 13, 16, 0.72);
+  font-size: 17px;
+}
+
+/* avvisi in mezzo (settori, giro, record) */
+#avviso {
+  position: fixed;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(12, 13, 16, 0.78);
+  font:
+    700 22px/1.2 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+  text-align: center;
+  white-space: pre-line;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+#avviso.visto {
+  opacity: 1;
+}
+#avviso.meglio {
+  color: #6fe38a;
+}
+#avviso.peggio {
+  color: #ff8a7a;
+}
+#avviso.record {
+  color: #f2c230;
+}
+
+/* velocità, marcia e contagiri in basso al centro */
+#strumenti {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom), var(--margine-bottom, 0px));
+  transform: translateX(-50%);
+  width: 180px;
+  padding: 6px 10px 8px;
+  border-radius: 12px;
+  background: rgba(12, 13, 16, 0.72);
+  pointer-events: none;
+}
+#contagiri {
+  position: relative;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+/* la lancetta scopre i colori fermi del contagiri: verde, giallo verso il cambio, rosso al limitatore */
+#lancetta {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(90deg, #3a8f4c 0 112px, #e0b631 112px 141px, #d8432f 141px);
+  background-size: 160px 100%;
+}
+.numeri {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.numeri strong {
+  font:
+    700 28px/1 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+  text-align: right;
+}
+.numeri small {
+  color: #c9c2b0;
+}
+.numeri b {
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #f2c230;
+  color: #14151a;
+  font-size: 18px;
+}
+
+/* tasti a schermo del telefono */
+#comandi {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom), var(--margine-bottom, 0px));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+#comandi .gruppo {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+#comandi button {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(12, 13, 16, 0.5);
+  font-size: 26px;
+  touch-action: none;
+}
+#comandi button.gas {
+  height: 108px;
+  background: rgba(46, 125, 62, 0.55);
+  font-size: 15px;
+  font-weight: 800;
+}
+#comandi button.freno {
+  background: rgba(176, 40, 32, 0.55);
+  font-size: 15px;
+  font-weight: 800;
+}
+#comandi button.premuto {
+  background: rgba(242, 194, 48, 0.6);
+  color: #14151a;
+}
+
+/* menu all'inizio e in pausa */
+.velo {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(8, 9, 12, 0.55);
+  overflow: auto;
+}
+.velo[hidden] {
+  display: none;
+}
+.scheda {
+  width: min(440px, 100%);
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgba(16, 17, 20, 0.92);
+  border: 1px solid rgba(242, 194, 48, 0.45);
+  text-align: center;
+}
+.marchio {
+  margin: 0;
+  color: #f2c230;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+}
+h1 {
+  margin: 4px 0 2px;
+  font:
+    900 34px/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+h1 i {
+  color: #e8312a;
+}
+#sottotitolo {
+  margin: 0 0 14px;
+  color: #c9c2b0;
+}
+#opzioni {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  text-align: left;
+}
+#opzioni[hidden] {
+  display: none;
+}
+#opzioni input {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  margin-right: 6px;
+  accent-color: #f2c230;
+}
+#via,
+.secondo {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 0;
+  background: #f2c230;
+  color: #14151a;
+  font-weight: 800;
+  font-size: 17px;
+}
+.secondo {
+  background: transparent;
+  color: #f3efe4;
+  border: 1px solid rgba(242, 194, 48, 0.5);
+  font-size: 15px;
+}
+.secondo[hidden] {
+  display: none;
+}
+.aiuto {
+  margin: 12px 0 0;
+  color: #a9a291;
+  font-size: 12px;
+}
+.solo-telefono {
+  display: none;
+}
+@media (pointer: coarse) {
+  .solo-telefono {
+    display: block;
+  }
+  .solo-computer {
+    display: none;
+  }
+}
+@media (max-height: 420px) {
+  #comandi button {
+    width: 64px;
+    height: 64px;
+  }
+  #comandi button.gas {
+    height: 92px;
+  }
+  .riquadro strong {
+    font-size: 18px;
+  }
+}
+
+/* corsa in più giocatori: posto, semaforo, chi si guarda, marce, stanza e classifica */
+#posto {
+  position: fixed;
+  top: calc(max(8px, env(safe-area-inset-top), var(--margine-top, 0px)) + 66px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: rgba(12, 13, 16, 0.72);
+  font:
+    700 18px/1.2 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    monospace;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#posto[hidden],
+#semaforo[hidden],
+#guardi[hidden],
+.marce[hidden] {
+  display: none;
+}
+#semaforo {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(10, 10, 12, 0.85);
+  pointer-events: none;
+}
+#semaforo i {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #3a1414;
+}
+#semaforo i.acceso {
+  background: #ff2a1f;
+  box-shadow: 0 0 14px #ff2a1f;
+}
+#semaforo::after {
+  content: attr(data-testo);
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 6px;
+  text-align: center;
+  font:
+    800 20px/1 system-ui,
+    sans-serif;
+  color: #6fe38a;
+}
+#guardi {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(12px, env(safe-area-inset-bottom), var(--margine-bottom, 0px)) + 70px);
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(12, 13, 16, 0.72);
+  pointer-events: none;
+}
+.marce {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#comandi .marce button {
+  width: 52px;
+  height: 46px;
+  font-size: 18px;
+}
+#stanza h2 {
+  margin: 4px 0 8px;
+  font:
+    800 22px/1.2 system-ui,
+    sans-serif;
+}
+#stanza-piloti {
+  margin: 0 0 8px;
+  padding: 0 0 0 22px;
+  text-align: left;
+  max-height: 38vh;
+  overflow: auto;
+}
+#stanza-piloti li {
+  padding: 3px 0;
+}
+#stanza-piloti li::marker {
+  color: var(--colore, #f2c230);
+}
+#stanza-piloti li.io {
+  font-weight: 800;
+  color: #f2c230;
+}
+#stanza-scelte {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  text-align: left;
+}
+#stanza-scelte[hidden],
+#stanza-via[hidden] {
+  display: none;
+}
+.scelta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.scelta input {
+  accent-color: #f2c230;
+}
+.scelta select {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(242, 194, 48, 0.5);
+  background: #1b1c21;
+  color: #f3efe4;
+  font: inherit;
+}
+#stanza-via {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 0;
+  background: #f2c230;
+  color: #14151a;
+  font-weight: 800;
+  font-size: 17px;
+}
