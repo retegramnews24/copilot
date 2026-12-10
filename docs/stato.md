@@ -107,7 +107,8 @@ fa salire un contatore nella posa (`cuori`, in `posa.js`; il server lo lascia pa
 in `tests/pose.test.mjs`); chi lo vede salire fa nascere gli stessi giri dai quadri (`persone.js` → `cuoriDiAltri`,
 al massimo 5 giri per volta). Provato nell'anteprima con un amico finto; **da provare in due** su due telefoni. Il
 proprietario aggiungerà altro: aspettare le sue richieste.
-**Quadro di Milky (10 dicembre 2026, uscito con la 1.1.2 su `main`; da provare sul telefono).** Terzo quadro,
+**Quadro di Milky (10 dicembre 2026, uscito con la 1.1.2 su `main`; provato sul telefono dal proprietario: va
+bene).** Terzo quadro,
 «In loving memory of Milky · 2009 – 2026», stessa cornice, lumino rosso e mensolina; foto del proprietario in
 `Documenti\quadri-memoria\milky.webp`, quadro composto `quadro-gatta-milky-v6.png` nella stessa cartella (lì rimesse
 anche le immagini di William e Nike, che mancavano: riprese dal `.glb`). In `blender/sala-giochi.blend` come «Quadro
