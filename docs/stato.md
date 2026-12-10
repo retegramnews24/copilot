@@ -9,11 +9,17 @@ Aggiornato il 10 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.1.3** (10 dicembre, il proprietario: «Sì, su main» dopo la prova dei cabinati su staging;
-  file di staging portati a mano su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di
-  `docs/controlli-prima-del-rilascio.md` non sono stati fatti prima del rilascio:** da fare sull'app vera, insieme a
-  una corsa di Binotto GT in più telefoni coi gettoni. Da guardare: `/api/health` col numero nuovo. Si va avanti col
-  solito +1 (1.1.4…; niente zeri davanti al numero, npm non li accetta).
+- `main` e `staging`: **1.1.4** (10 dicembre, sera; il proprietario: «provato da cellulare va bene, commit e push su
+  main»; tutti i 9 passi delle prove passati; i controlli a mano di `docs/controlli-prima-del-rilascio.md` non fatti).
+- 1.1.4: Binotto GT con 14 piste, «Link» tra i cabinati, campionato, corsa vista dal vivo sui cabinati della Lobby,
+  visore, orologio della sala giochi, Lobby e giochi pronti all'avvio; biliardo coi tagli giusti (urti al contatto
+  esatto, linea di mira con l'effetto) e pausa concordata online; stanza segreta senza blocchi entrando e aprendo la
+  porta (foto dei riflessi solo quando la sala cambia, giro di prova delle sale sotto la schermata di caricamento,
+  schermata che aspetta finché la barra avanza).
+  **Da fare sull'app vera:** i controlli a mano, una corsa di Binotto GT in più telefoni coi gettoni, una partita di
+  biliardo online in due con la pausa; `/api/health` col numero nuovo. Si va avanti col solito +1 (1.1.5…; niente
+  zeri davanti al numero, npm non li accetta).
+- 1.1.3 (10 dicembre): «Sì, su main» dopo la prova dei cabinati su staging; controlli a mano non fatti.
 - 1.1.3: Binotto GT, il gioco di corse in 3D del circolo (da soli col record di tutti sul giro, corsa fino a 8 gratis
   con 5 gettoni a chi vince; `docs/binotto-gt.md`), i 4 cabinati da guida contro il muro dell'ARCADE e la sala giochi
   riordinata dal proprietario (ping pong al centro, air hockey, balilla, roulette, blackjack, slot e sgabelli).
@@ -68,8 +74,10 @@ Aggiornato il 10 dicembre 2026.
 **Stanza segreta che blocca la Lobby entrando (10 dicembre 2026, sera; correzione su staging nel commit f73ea4e;
 tutto in `docs/finiture-lobby.md`, «Stanza segreta senza fermate»).** Provata dal proprietario sul telefono: con la
 porta lasciata aperta va bene, con la porta chiusa da aprire si bloccava ancora → aggiunto il «giro di prova» (un
-disegno vero da dentro ogni sala sotto la schermata di caricamento; non ancora in un commit). **Da riprovare sul
-telefono con la porta chiusa.** Il primo tentativo (3d218af) sul telefono andava peggio:
+disegno vero da dentro ogni sala sotto la schermata di caricamento, commit 30ceea3). Riprovata dal proprietario sul
+telefono: resta solo un blocco al primo cambio della porta, poi «provato da cellulare va bene»; uscita con la 1.1.4.
+Se il primo cambio della porta dà ancora fastidio: provarlo su Telegram per computer e registrarlo coi DevTools
+(`docs/prove-con-devtools.md`); nell'anteprima quel momento non costa niente. Il primo tentativo (3d218af) sul telefono andava peggio:
 annullato da 82dca12, caricato su staging. Poi analisi di Fable (sessione «Blocco Lobby 3D in sala poker») e scelte
 del proprietario: foto dei riflessi rifatta solo quando la sala cambia (luci, tende, caminetto), e schermata di
 caricamento che aspetta finché la barra avanza, al massimo 60 secondi. Fatto anche quello che Fable diceva «in ogni
@@ -80,8 +88,7 @@ nessun programma nuovo entrando, nessun fotogramma oltre 35 ms (prima 514). Pass
 la barra arriva a «Lobby pronta»?, in Debug «programmi» non sale entrando, un minuto di attesa nell'atrio non cambia
 niente).
 
-**Biliardo: urti al contatto esatto e pausa concordata online (10 dicembre 2026, sera; fatto, non ancora in un
-commit; tutto in `docs/biliardo.md`, «Urti al momento esatto del contatto» e «Pausa concordata online»).** Fisica:
+**Biliardo: urti al contatto esatto e pausa concordata online (10 dicembre 2026, sera; uscito con la 1.1.4; tutto in `docs/biliardo.md`, «Urti al momento esatto del contatto» e «Pausa concordata online»).** Fisica:
 nei tagli la bilia colpita parte sulla linea di mira (prima fino a 8 gradi fuori), punte delle sponde corrette, linea
 di mira con la deviazione dell'effetto, numero della fisica (`FISICA` 2) nello stato; il computer Difficile imbuca di
 più (93% invece di 83% su 60 tavoli). **Cambia l'esito dei colpi:** in una partita online aperta prima del rilascio
