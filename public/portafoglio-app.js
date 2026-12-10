@@ -1,5 +1,5 @@
-import { setPayGate, markCoinButtons } from './games-catalog.js?v=29d52b4297';
-import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=4614cc3253';
+import { setPayGate, markCoinButtons } from './games-catalog.js?v=de475c0ac7';
+import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=f71e34cf47';
 import { createCommandLine } from './riga-comando.js?v=b3be3f5871';
 
 export function createWallet(kit) {

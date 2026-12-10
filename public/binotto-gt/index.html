@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101114">
+<title>Binotto GT · Binottoland</title>
+<link rel="stylesheet" href="stile.css?v=940bd89bc5">
+<!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
+<script src="../frame-errors.js?v=42f44db1ac"></script>
+</head>
+<body>
+<div id="scena" aria-hidden="true"></div>
+
+<header id="cruscotto" hidden>
+  <div class="riquadro">
+    <small>GIRO <b id="giro">–</b></small>
+    <strong id="tempo">0:00.000</strong>
+    <small>ULTIMO <b id="ultimo">–:––.–––</b></small>
+  </div>
+  <div class="tasti-alto">
+    <button type="button" id="bandiera" aria-label="Stanza della corsa" hidden>🏁</button>
+    <button type="button" id="vista" aria-label="Cambia vista">🎥</button>
+    <button type="button" id="rimetti" aria-label="Rimetti in pista">↺</button>
+    <button type="button" id="pausa" aria-label="Menu">❚❚</button>
+  </div>
+  <div class="riquadro destra">
+    <small>MIGLIORE</small>
+    <strong id="migliore">–:––.–––</strong>
+    <small id="settori">S1 · S2 · S3</small>
+  </div>
+</header>
+
+<div id="posto" hidden></div>
+<div id="semaforo" hidden><i></i><i></i><i></i><i></i><i></i></div>
+<div id="avviso" aria-live="polite"></div>
+<div id="guardi" hidden>Guardi <b id="guardi-nome"></b> · ◀ ▶ per cambiare</div>
+
+<div id="strumenti" hidden>
+  <div id="contagiri"><i id="lancetta"></i></div>
+  <div class="numeri"><strong id="velocita">0</strong><small>km/h</small><b id="marcia">1</b></div>
+</div>
+
+<div id="comandi" hidden>
+  <div class="gruppo">
+    <button type="button" data-tasto="sinistra" aria-label="Sterza a sinistra">◀</button>
+    <button type="button" data-tasto="destra" aria-label="Sterza a destra">▶</button>
+  </div>
+  <div class="gruppo">
+    <div id="marce" class="marce" hidden>
+      <button type="button" data-tasto="su" aria-label="Sali di marcia">▲</button>
+      <button type="button" data-tasto="giu" aria-label="Scendi di marcia">▼</button>
+    </div>
+    <button type="button" data-tasto="freno" class="freno" aria-label="Freno">FRENO</button>
+    <button type="button" data-tasto="gas" class="gas" aria-label="Gas">GAS</button>
+  </div>
+</div>
+
+<section id="menu" class="velo">
+  <div class="scheda">
+    <p class="marchio">BINOTTOLAND</p>
+    <h1>BINOTTO <i>GT</i></h1>
+    <p id="sottotitolo">Autodromo Binotto · giro libero col cronometro</p>
+    <div id="opzioni" hidden>
+      <label><input type="checkbox" id="abs" checked> ABS (le ruote non si bloccano in frenata)</label>
+      <label><input type="checkbox" id="trazione" checked> Controllo di trazione</label>
+      <label><input type="checkbox" id="cambio-mano"> Cambio a mano (E sale, Q scende)</label>
+      <label><input type="checkbox" id="suono" checked> Suono</label>
+    </div>
+    <button type="button" id="via">Gioca</button>
+    <button type="button" id="ricomincia" class="secondo" hidden>Ricomincia dal via</button>
+    <button type="button" id="esci" class="secondo" hidden>✕ Esci</button>
+    <p class="aiuto solo-computer">Frecce o WASD: sterzo, gas e freno · Spazio: freno a mano · R: rimetti in pista ·
+      C: vista · E/Q: marce (col cambio a mano) · Esc: menu · Joypad: levetta, grilletti e dorsali</p>
+    <p class="aiuto solo-telefono">Meglio col telefono in orizzontale. A sinistra lo sterzo, a destra gas e freno.</p>
+  </div>
+</section>
+
+<section id="stanza" class="velo" hidden>
+  <div class="scheda">
+    <p class="marchio">BINOTTO GT · CORSA</p>
+    <h2 id="stanza-titolo">In attesa</h2>
+    <ol id="stanza-piloti"></ol>
+    <p id="stanza-nota" class="aiuto"></p>
+    <div id="stanza-scelte" hidden>
+      <div class="scelta">
+        <label><input type="radio" name="modo" id="modo-giri" checked> Gara a giri</label>
+        <select id="scelta-giri" aria-label="Giri"><option value="3">3 giri</option><option value="5" selected>5 giri</option><option value="10">10 giri</option></select>
+      </div>
+      <div class="scelta">
+        <label><input type="radio" name="modo" id="modo-tempo"> Miglior giro</label>
+        <select id="scelta-minuti" aria-label="Minuti"><option value="5">5 minuti</option><option value="10" selected>10 minuti</option><option value="15">15 minuti</option></select>
+      </div>
+    </div>
+    <button type="button" id="stanza-via" hidden>Via!</button>
+    <button type="button" id="stanza-guida" class="secondo">Guida intanto</button>
+    <button type="button" id="stanza-esci" class="secondo">✕ Esci dalla corsa</button>
+  </div>
+</section>
+
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
+<script type="module" src="gioco.js?v=1494bf0118"></script>
+</body>
+</html>

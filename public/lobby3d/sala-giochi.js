@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
-import { INSERT_COIN } from '../coin-games.js?v=4614cc3253';
+import { INSERT_COIN } from '../coin-games.js?v=f71e34cf47';
 import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=7e68c69b33';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 
@@ -38,7 +38,8 @@ export function buildArcade(kit) {
   const known = new Set(
     [...ARCADE, ...BOARD]
       .map(([key]) => key)
-      .concat(['ruggine-89', 'biliardo', 'lavagna-spazio-libero', 'cinema-streamer'])
+      // binotto-gt: i suoi 4 cabinati da guida arrivano con la tappa 3 (docs/binotto-gt.md), per ora nessun cabinato
+      .concat(['ruggine-89', 'biliardo', 'lavagna-spazio-libero', 'cinema-streamer', 'binotto-gt'])
   );
   for (const key of avail) if (key && !known.has(key)) list.push([key, key.replaceAll('-', ' '), '#82becd']);
   let tableLevel = 0.8,

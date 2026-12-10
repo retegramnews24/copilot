@@ -260,6 +260,12 @@ async function route(req, env) {
     return env.ROOMS.get(env.ROOMS.idFromName('moto:' + moto[1])).fetch(
       new Request(u.origin + '/moto-trial/' + moto[2], req)
     );
+  // Binotto GT (docs/binotto-gt.md): i colori dell'auto viaggiano nell'indirizzo del collegamento
+  const gt = u.pathname.match(/^\/api\/binotto-gt\/([a-f0-9-]{36})\/(state|ws)$/);
+  if (gt)
+    return env.ROOMS.get(env.ROOMS.idFromName('gt:' + gt[1])).fetch(
+      new Request(u.origin + '/binotto-gt/' + gt[2] + u.search, req)
+    );
   const lobby = lobbyHub(env);
   if (u.pathname === '/api/chat' && req.method === 'POST')
     return lobby.fetch(new Request(u.origin + '/lobby/chat', req));

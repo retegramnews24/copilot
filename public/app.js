@@ -5,20 +5,20 @@ import {safeInsets,applyInsets,viewportHeight} from './safe-area.js?v=befb02b009
 import {campaignInfo} from './golf/courses.js?v=d38be2cad9';
 import {readAppearance} from './appearance.js?v=784dba932c';
 import './avatar-figure.js?v=431b9b840c';
-import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=29d52b4297';
-import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=4614cc3253';
+import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=de475c0ac7';
+import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=f71e34cf47';
 import {installSwipe} from './swipe.js?v=1e6e396f97';
 import {initWindowMode} from './window-mode.js?v=4861da0434';
 import {pref,setPref,read,save} from './prefs.js?v=bd123656a4';
 import {events,trace,initDebugLog} from './debug-log.js?v=16c37bf5dd';
-import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-info.js?v=73bc3b30d6';
-import {renderMyGames,myTables,timeLeft} from './my-games.js?v=1a702a0cd5';
+import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-info.js?v=a5c9f00cef';
+import {renderMyGames,myTables,timeLeft} from './my-games.js?v=9d605548c7';
 import {pieceNames,pieceSvg,position,checkerSvg,unoNames,unoSymbols,unoCard} from './pieces.js?v=fa35e21be7';
 import {initThemes} from './themes.js?v=b6682dff0c';
 import {initSettings} from './settings.js?v=edb93217b2';
 import {createLobbyLink} from './lobby-link.js?v=8830b3ec85';
 import {initGamesFilter} from './games-filter.js?v=3118189233';
-import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=f16feaa641';
+import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=54a779d1c4';
 import {createCinemaLobby} from './cinema-lobby.js?v=d4a61e8cda';
 import {makeAvatar} from './avatar.js?v=7a059821b4';
 import {createChat} from './chat.js?v=f139a08339';
@@ -27,24 +27,25 @@ import {createNotices} from './notices.js?v=2102e71fed';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
+import {createGTLink} from './binotto-gt-link.js?v=b40271ac74';
 import {createMotoLink} from './moto-link.js?v=de3fca8697';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
 import {createGolfLink} from './golf-link.js?v=9e30ff0f75';
-import {createArcadeLink} from './arcade-link.js?v=8fc783be5a';
+import {createArcadeLink} from './arcade-link.js?v=9dadab609c';
 import {createF1Link} from './f1-link.js?v=3c27f639de';
 import {createBiliardoLink} from './biliardo-link.js?v=af73dc4d62';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=54a1fd49a9';
-import { createLunaparkBridge } from './lunapark-ponte.js?v=a1ec245fff';
+import { createClub3D } from './club-3d.js?v=fde3653979';
+import { createLunaparkBridge } from './lunapark-ponte.js?v=b20e72d7d7';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
-import { createWallet } from './portafoglio-app.js?v=0e54ea66b7';
-import { createPeopleList } from './presenze.js?v=fd25863c51';
-import { createArchive } from './archivio.js?v=5d9e273050';
-import { createTableCreation } from './creazione-tavoli.js?v=b3ef06edb8';
-import { createTableView } from './tavolo-app.js?v=36ee3c627f';
-import { createClassicLobby } from './lobby-classica.js?v=214b025937';
+import { createWallet } from './portafoglio-app.js?v=15fac2e07d';
+import { createPeopleList } from './presenze.js?v=8c72064130';
+import { createArchive } from './archivio.js?v=ba99921683';
+import { createTableCreation } from './creazione-tavoli.js?v=44420d1194';
+import { createTableView } from './tavolo-app.js?v=fdcf31f551';
+import { createClassicLobby } from './lobby-classica.js?v=032a5417a4';
 // The test environment (binottoland-motore-staging) shows a label, so it is never mistaken for the real app.
 if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='staging';
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
@@ -62,7 +63,7 @@ const noticeGame=room=>games.find(g=>g.room===room&&ongoing(g));
 const chat=createChat({me:()=>identity,request,onError:err,refresh:()=>renderSocial()});
 // Lobby bell: personal notices (stored by the server, or made here), outside the chat (see notices.js).
 // «Entra» from the 3D notice board: close the 3D first, like a cabinet does, or the game opens hidden under it (analisi 9.4)
-const openGameRoom=target=>{const g=noticeGame(target);if(!g)return;if(lobby3d?.active){lobby3d.hide();club.leave()}if(g.game==='golf')golf.open(target);else if(g.game==='f1')f1.open(target);else if(g.game==='biliardo')biliardo.open(target);else if(g.game==='pong')arcade.openPong(target);else if(g.game==='moto-trial')moto.open(target);else openRoom(target,false).then(()=>{if(room===target)selectPage('game')})};
+const openGameRoom=target=>{const g=noticeGame(target);if(!g)return;if(lobby3d?.active){lobby3d.hide();club.leave()}if(g.game==='golf')golf.open(target);else if(g.game==='f1')f1.open(target);else if(g.game==='biliardo')biliardo.open(target);else if(g.game==='pong')arcade.openPong(target);else if(g.game==='moto-trial')moto.open(target);else if(g.game==='binotto-gt')gt.open(target);else openRoom(target,false).then(()=>{if(room===target)selectPage('game')})};
 const notices=createNotices({me:()=>identity,isOpen:target=>!!noticeGame(target),open:openGameRoom});
 // Lobby B: chips for games and rooms, game notices inside the chat (see lobby-chips.js).
 createLobbyChips({notice:item=>notices.add(item)});
@@ -70,6 +71,7 @@ const board=createChessBoard({get:()=>({state,mine:state.players.findIndex(p=>p.
 // Overlays with their own iframe and socket (see *-link.js). Dependencies are wrapped: some are defined further down.
 const linkBase={tg,token:()=>session.token(),me:()=>identity,request,onError:err,enterFullscreen:()=>enterFullscreen(),sendPresence:()=>sendPresence(),safeInsets,away:()=>tgAway};
 const moto=createMotoLink(linkBase);
+const gt=createGTLink(linkBase);
 // "Tocca a te" messages from the bot: Lobby invite, Settings switch, opening a table from the message (see turn-alerts.js).
 const alerts=initTurnAlerts({tg,request:(path,data)=>request(path,data),onError:msg=>err(msg)});
 const golf=createGolfLink({...linkBase,games:()=>games,roomClosed:selected=>{games=games.filter(game=>game.room!==selected);renderLobby();selectPage('lobby')}});
@@ -142,8 +144,8 @@ function renderTurnClock(){
  el.textContent='⏳ Tempo per muovere: '+timeLeft(c.deadline-Date.now());el.classList.toggle('late',!!c.reminded);
 }
 setInterval(()=>{if(!$('table').hidden&&state?.clock)renderTurnClock()},60000);
-  const { canSit, ownedGame, renderLobby, renderNow, renderProfile } = createClassicLobby({ $, arcade, biliardo, cinema, f1, golf, loadSimSummary, moto, notices, openGameRoom, refreshDebug, seat, selectPage, tg, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get openRoom() { return openRoom; }, get renderArchive() { return renderArchive; }, get renderSocial() { return renderSocial; }, get room() { return room; }, set room(v) { room = v; }, get simSummary() { return simSummary; }, set simSummary(v) { simSummary = v; } });
-  const { connect, discardResult, leaveRoom, openRoom, render, showLobby, stopRoom } = createTableView({ $, api, arcade, biliardo, board, boardState, canMove, canSit, chat, err, f1, golf, moto, refreshDebug, renderBoard, renderLobby, renderTurnClock, renderTutorial, request, seat, sendPresence, get busy() { return busy; }, set busy(v) { busy = v; }, get credentials() { return credentials; }, set credentials(v) { credentials = v; }, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get loadReplay() { return loadReplay; }, get renderSeries() { return renderSeries; }, get renderSpectators() { return renderSpectators; }, get replayFrames() { return replayFrames; }, set replayFrames(v) { replayFrames = v; }, get replayLoading() { return replayLoading; }, set replayLoading(v) { replayLoading = v; }, get replayPly() { return replayPly; }, set replayPly(v) { replayPly = v; }, get replayRevision() { return replayRevision; }, set replayRevision(v) { replayRevision = v; }, get retry() { return retry; }, set retry(v) { retry = v; }, get room() { return room; }, set room(v) { room = v; }, get roomEpoch() { return roomEpoch; }, set roomEpoch(v) { roomEpoch = v; }, get sessionToken() { return session.token(); }, get state() { return state; }, set state(v) { state = v; }, get stopReplay() { return stopReplay; }, get ws() { return ws; }, set ws(v) { ws = v; } });
+  const { canSit, ownedGame, renderLobby, renderNow, renderProfile } = createClassicLobby({ $, arcade, biliardo, cinema, f1, golf, loadSimSummary, moto, gt, notices, openGameRoom, refreshDebug, seat, selectPage, tg, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get openRoom() { return openRoom; }, get renderArchive() { return renderArchive; }, get renderSocial() { return renderSocial; }, get room() { return room; }, set room(v) { room = v; }, get simSummary() { return simSummary; }, set simSummary(v) { simSummary = v; } });
+  const { connect, discardResult, leaveRoom, openRoom, render, showLobby, stopRoom } = createTableView({ $, api, arcade, biliardo, board, boardState, canMove, canSit, chat, err, f1, golf, moto, gt, refreshDebug, renderBoard, renderLobby, renderTurnClock, renderTutorial, request, seat, sendPresence, get busy() { return busy; }, set busy(v) { busy = v; }, get credentials() { return credentials; }, set credentials(v) { credentials = v; }, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get loadReplay() { return loadReplay; }, get renderSeries() { return renderSeries; }, get renderSpectators() { return renderSpectators; }, get replayFrames() { return replayFrames; }, set replayFrames(v) { replayFrames = v; }, get replayLoading() { return replayLoading; }, set replayLoading(v) { replayLoading = v; }, get replayPly() { return replayPly; }, set replayPly(v) { replayPly = v; }, get replayRevision() { return replayRevision; }, set replayRevision(v) { replayRevision = v; }, get retry() { return retry; }, set retry(v) { retry = v; }, get room() { return room; }, set room(v) { room = v; }, get roomEpoch() { return roomEpoch; }, set roomEpoch(v) { roomEpoch = v; }, get sessionToken() { return session.token(); }, get state() { return state; }, set state(v) { state = v; }, get stopReplay() { return stopReplay; }, get ws() { return ws; }, set ws(v) { ws = v; } });
 // Collegamento della Lobby: apertura, «ping», riapertura solo se chiuso o muto e coda dei messaggi stanno in
 // lobby-link.js (provato in tests/lobby-link.test.mjs); qui solo cosa fa l'app quando succede.
 const lobbyLink=createLobbyLink({
@@ -227,6 +229,7 @@ function fitViewport(){
  const height=viewportHeight(tg,{innerHeight,visualHeight:window.visualViewport?.height,fullscreen:!!document.fullscreenElement});
  const insets=safeInsets(tg);applyInsets(document.documentElement,insets);
  moto.insets(insets);
+ gt.insets(insets);
  arcade.insets(insets);
  golf.insets(insets);
  f1.insets(insets);
@@ -323,7 +326,7 @@ function staleTable(e){trace('ERROR','Stato del tavolo non aggiornato: '+e.messa
 let socialStale=false;
 function sendPresence(away=document.hidden||tgAway){
  if(socialStale&&!lobby3d?.active){socialStale=false;renderSocial()}
- if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:lobby3d?.pose()??lunaparkPonte.lunaPose??null,room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||room,away}));
+ if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:lobby3d?.pose()??lunaparkPonte.lunaPose??null,room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||gt.room()||room,away}));
 }
 
   const { renderSocial, renderSpectators } = createPeopleList({ $, boardState, chat, discardResult, lobbyLink, openRoom, ownedGame, renderThemePreview, request, selectPage, sendPresence, tg, get identity() { return identity; }, set identity(v) { identity = v; }, get lobbyWS() { return lobbyWS; }, set lobbyWS(v) { lobbyWS = v; }, get onlineUsers() { return onlineUsers; }, set onlineUsers(v) { onlineUsers = v; }, get room() { return room; }, set room(v) { room = v; }, get state() { return state; }, set state(v) { state = v; } });
@@ -335,6 +338,7 @@ tg?.onEvent('backButtonClicked',()=>{
  else if(cinema.visible())cinema.leave();
  else if(golf.visible())golf.close();
  else if(moto.visible())moto.close();
+ else if(gt.visible())gt.close();
 });
 
 function renderTutorial(s){const box=$('tutorial-panel'),hint=s.tutorial;box.hidden=!hint;if(!hint)return;$('tutorial-title').textContent=hint.title;$('tutorial-text').textContent=hint.text;$('tutorial-reason').textContent=hint.reason;$('tutorial-move').hidden=!hint.action;$('tutorial-move').disabled=busy;$('tutorial-move').onclick=()=>sendMove({...hint.action,revision:state.revision});}

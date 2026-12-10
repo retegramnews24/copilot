@@ -24,6 +24,13 @@ const PAGES = [
   ['/moto-trial/index.html'],
   ['/ruggine/index.html'],
   ['/lunar-lander-3d/index.html'],
+  // Binotto GT (docs/binotto-gt.md): autodromo disegnato e primo fotogramma fatto
+  ['/binotto-gt/index.html', 'window.binottoGT?.pronto === true'],
+  // Binotto GT in corsa senza server (anteprima/_prova-gt-corsa.html): stanza arrivata nel gioco
+  [
+    '/_prova-gt-corsa.html',
+    '!!document.getElementById("gioco").contentDocument?.querySelector("#stanza-piloti li")'
+  ],
   ['/arcade/acquedotto.html'],
   ['/arcade/number-connect.html'],
   ['/arcade/pong.html'],

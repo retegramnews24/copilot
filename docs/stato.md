@@ -63,6 +63,22 @@ Aggiornato il 10 dicembre 2026.
 
 ## In corso
 
+**Binotto GT, gioco di corse nostro (`docs/binotto-gt.md`). Tappe 1 e 2 fatte (9 e 10 dicembre 2026), provate
+dal proprietario nell'anteprima («va bene») e caricate su staging il 10 dicembre.** Tappa 1: prototipo da soli (Autodromo Binotto di 2,26 km, guida realistica, cronometro coi
+settori). Tappa 2, scelte del proprietario del 10 dicembre (tutte in `docs/binotto-gt.md`): cambio a mano scelto nel
+menu (E/Q), vista dall'abitacolo, gara a giri (3/5/10) o miglior giro (5/10/15 minuti) scelti da chi crea, griglia dal
+più lento al più veloce, 30 secondi dopo il primo, chi arriva tardi guarda (nel miglior giro entra dai box), colori del
+personaggio, gettoni come gli altri giochi (Singolo 1 gettone e record di tutti sul giro; corsa gratis, 5 gettoni a chi
+vince), 4 ruote fuori = giro non valido per il record. Auto in Blender: no, consumerebbe un po' di più (l'auto nel
+codice è stata unita in pochi pezzi: 7 disegni invece di 28). Server `server/games/binotto-gt-server.js` (in
+`worker.js`, `api.js`, `lobby-hub.js`, `table-rules.js`, `backup.js`), collegamento `public/binotto-gt-link.js` (in
+`app.js`, `index.html` con la scheda «Singolo» e «Corsa · gratis», `lobby-classica.js`, `tavolo-app.js`), record da soli
+in `club-wallet.js` (mai sotto 45 s), nessun cabinato per ora (`sala-giochi.js`, tappa 3). Prove nuove
+`tests/binotto-gt.test.mjs`, `binotto-gt-server.test.mjs`, `binotto-gt-runtime.test.mjs` (in
+`test:multiplayer-runtime`), pagina di prova `anteprima/_prova-gt-corsa.html`; passate `npm test`, `test:ui`,
+`test:multiplayer-runtime`, `release:check`, `format:check`, `lint`, `test:pagine`. **Da provare su staging con più
+telefoni** (corsa vera, gettoni, telefono vero). **Prossimo:** tappa 3, i 4 cabinati da guida.
+
 **Passaggio di consegne dell'8 dicembre: tutto chiuso il 9 dicembre con la 1.0.100** (poltroncine del poker,
 personaggio che correva da solo vicino al tablet, analisi di Fable sui tasti messa in pratica). Restano solo in locale,
 da non caricare senza richiesta, i file dei render del proprietario: `blender/sala-poker.blend` (camera

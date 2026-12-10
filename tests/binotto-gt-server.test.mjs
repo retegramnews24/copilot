@@ -1,0 +1,253 @@
+// Binotto GT in più giocatori (server/games/binotto-gt-server.js, docs/binotto-gt.md «Tappa 2»): due piloti finti
+// guidati dal pilota automatico fanno una gara a 3 giri; il server controlla i giri, fa la classifica e dà il premio.
+// Poi i trucchi: giro troppo corto, salto in avanti, orologio sbagliato; e la sfida al miglior giro.
+import assert from 'node:assert/strict';
+import {
+  BinottoGTRoom,
+  ordineGriglia,
+  classifica,
+  leggiPosa,
+  MIN_GIRO,
+  DOPO_PRIMO
+} from '../server/games/binotto-gt-server.js';
+import { costruisciPista, fondo, postoGriglia, urtaBarriere, partenza } from '../public/binotto-gt/pista.js';
+import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/fisica.js';
+import { pilotaAutomatico } from '../public/binotto-gt/pilota.js';
+
+// 1. regole pure
+assert.deepEqual(
+  ordineGriglia([
+    { id: 'a', migliore: 70000 },
+    { id: 'b', migliore: null },
+    { id: 'c', migliore: 90000 }
+  ]),
+  ['b', 'c', 'a'],
+  'griglia: prima chi non ha tempi, poi dal più lento al più veloce'
+);
+assert.deepEqual(
+  classifica('giri', [
+    { id: 'a', giri: 2, arrivo: null, strada: 5000 },
+    { id: 'b', giri: 3, arrivo: 230000 },
+    { id: 'c', giri: 3, arrivo: 220000 }
+  ]).map(r => r.id),
+  ['c', 'b', 'a']
+);
+assert.deepEqual(
+  classifica('tempo', [
+    { id: 'a', giri: 4, migliore: null },
+    { id: 'b', giri: 3, migliore: 71000 },
+    { id: 'c', giri: 5, migliore: 70500 }
+  ]).map(r => r.id),
+  ['c', 'b', 'a']
+);
+assert.equal(leggiPosa({ x: 1, z: 2, h: 0, u: 140, st: 0, t: 0 }), null, 'velocità impossibile');
+assert.equal(leggiPosa({ x: 1, z: 2, h: 0, u: 40, st: 0 }), null, 'senza orologio');
+
+// 2. finta Durable Object
+class FakeSocket {
+  constructor() {
+    this.readyState = 1;
+    this.sent = [];
+    this.att = null;
+  }
+  send(d) {
+    this.sent.push(JSON.parse(d));
+  }
+  serializeAttachment(a) {
+    this.att = structuredClone(a);
+  }
+  deserializeAttachment() {
+    return this.att;
+  }
+  close() {
+    this.readyState = 3;
+  }
+  stato() {
+    return this.sent.filter(m => m.type === 'state').at(-1)?.state;
+  }
+}
+let clock = 5_000_000;
+Date.now = () => clock;
+const sockets = [];
+const memoria = new Map();
+let sveglia = null;
+const ctx = {
+  acceptWebSocket: s => sockets.push(s),
+  getWebSockets: () => sockets.filter(s => s.readyState === 1),
+  blockConcurrencyWhile: fn => fn(),
+  storage: {
+    get: async k => structuredClone(memoria.get(k)),
+    put: async (k, v) => void memoria.set(k, structuredClone(v)),
+    delete: async k => memoria.delete(k),
+    deleteAll: async () => memoria.clear(),
+    setAlarm: async t => void (sveglia = t),
+    deleteAlarm: async () => void (sveglia = null)
+  }
+};
+globalThis.WebSocketPair = class {
+  constructor() {
+    this[0] = {};
+    this[1] = new FakeSocket();
+  }
+};
+const RealResponse = globalThis.Response;
+globalThis.Response = class extends RealResponse {
+  constructor(body, init = {}) {
+    super(body, init.status === 101 ? { status: 200 } : init);
+    if (init.status === 101) this.webSocket = init.webSocket;
+  }
+};
+const lobby = [];
+const env = {
+  ROOMS: {
+    idFromName: n => n,
+    get: () => ({
+      fetch: async (url, init) => {
+        lobby.push({ url: String(url), body: JSON.parse(init.body) });
+        return new RealResponse('{}');
+      }
+    })
+  }
+};
+const room = new BinottoGTRoom(ctx, env);
+const utente = (id, name) => JSON.stringify({ player: 'tg:' + id, id, name });
+const richiesta = (path, id, name, init = {}) =>
+  new Request('https://internal' + path, {
+    ...init,
+    headers: { 'X-Checkmate-User': utente(id, name), Upgrade: 'websocket', ...(init.headers || {}) }
+  });
+await room.fetch(
+  richiesta('/binotto-gt/init', 1, 'Anna', {
+    method: 'POST',
+    body: JSON.stringify({ room: 'r1', number: 4 })
+  })
+);
+const entra = async (id, name, colori = '') => {
+  const r = await room.fetch(richiesta('/binotto-gt/ws' + colori, id, name));
+  assert.ok(r.webSocket, 'collegamento di ' + name + ': ' + r.status + ' ' + (await r.clone().text()));
+  return sockets.at(-1); // il lato del server: quello che riceve i messaggi
+};
+const anna = await entra(1, 'Anna', '?s=%23cf514d&t=%23e5be43');
+const bruno = await entra(2, 'Bruno');
+const manda = (s, p) => room.message(s, JSON.stringify(p));
+assert.equal(bruno.stato().fase, 'attesa');
+assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
+  scocca: '#cf514d',
+  striscia: '#e5be43'
+});
+
+// 3. il «Via!» lo dà chi ha creato la corsa; Anna ha un giro migliore sul telefono, Bruno no → Bruno davanti
+await manda(anna, { type: 'ciao', migliore: 72000 });
+await manda(bruno, { type: 'via', modo: 'giri', giri: 3 });
+assert.equal(anna.stato().fase, 'attesa', 'Bruno non può far partire');
+await manda(anna, { type: 'via', modo: 'giri', giri: 3, minuti: 10 });
+let s = anna.stato();
+assert.equal(s.fase, 'via');
+assert.equal(s.giri, 3);
+assert.equal(s.piloti.find(p => p.id === 'tg:2').griglia, 0, 'Bruno senza tempi parte davanti');
+assert.equal(s.piloti.find(p => p.id === 'tg:1').griglia, 1);
+const viaAt = clock + s.viaTra;
+
+// 4. la gara: tutti e due guidati dal pilota automatico (Bruno più prudente), una posizione ogni 100 ms
+const pista = costruisciPista();
+const suolo = (x, z, i) => fondo(pista, x, z, i);
+const piloti = [
+  { s: anna, prudenza: 0.7, griglia: 1, seq: 0 },
+  { s: bruno, prudenza: 0.6, griglia: 0, seq: 0 }
+];
+for (const p of piloti) {
+  const g = postoGriglia(pista, p.griglia);
+  p.auto = nuovaAuto(g.x, g.z, g.h);
+  p.auto.indice = g.indice;
+}
+clock = viaAt;
+let passi = 0;
+while (anna.stato().fase !== 'fine' && clock < viaAt + 8 * 60000) {
+  for (const p of piloti) {
+    passo(
+      p.auto,
+      { ...pilotaAutomatico(pista, p.auto, p.prudenza), aiuti: { abs: true, trazione: true } },
+      suolo
+    );
+    urtaBarriere(pista, p.auto);
+  }
+  passi++;
+  clock = viaAt + Math.round(passi * PASSO * 1000);
+  if (passi % 24 === 0)
+    for (const p of piloti) {
+      const a = p.auto;
+      await manda(p.s, {
+        type: 'pose',
+        seq: ++p.seq,
+        x: a.x,
+        z: a.z,
+        h: a.h,
+        u: a.u,
+        st: 0,
+        t: clock - viaAt
+      });
+    }
+  if (sveglia !== null && clock >= sveglia) await room.alarm();
+}
+s = anna.stato();
+assert.equal(s.fase, 'fine', 'gara finita');
+const [primo, secondo] = s.classifica;
+assert.equal(primo.id, 'tg:1', 'vince Anna, più veloce');
+assert.equal(primo.giri, 3);
+assert.ok(primo.arrivo > 3 * MIN_GIRO && primo.arrivo < 5 * 60000, 'tempo di gara ' + primo.arrivo);
+assert.ok(
+  secondo.arrivo === null || secondo.arrivo - primo.arrivo <= DOPO_PRIMO,
+  'Bruno dentro i 30 secondi o fuori'
+);
+assert.ok(primo.migliore > 60000 && primo.migliore < 80000, 'giro migliore ' + primo.migliore);
+const premio = lobby.filter(l => l.url.endsWith('/lobby/result'));
+assert.equal(premio.length, 1, 'un premio');
+assert.deepEqual(premio[0].body.winners, [{ id: 'tg:1', name: 'Anna' }]);
+assert.equal(premio[0].body.game, 'binotto-gt');
+// la posizione degli altri arriva a chi corre, col numero di giri contato dal server
+assert.ok(bruno.sent.some(m => m.type === 'pose' && m.id === 'tg:1' && m.p[6] === 3));
+
+// 5. trucchi in una corsa nuova: un salto dal via al traguardo e un orologio lontano da quello del server non contano
+await manda(anna, { type: 'via', modo: 'giri', giri: 3 });
+s = anna.stato();
+const via2 = clock + s.viaTra;
+clock = via2 + 1000;
+const P = pista.punti,
+  n = P.length;
+let seq = 1000;
+const posa = (i, t) => ({ type: 'pose', seq: ++seq, x: P[i].x, z: P[i].z, h: 0, u: 50, st: 0, t });
+await manda(anna, posa(n - 20, 1000));
+clock += 200;
+await manda(anna, posa(Math.round(n / 3) + 5, 1200)); // salto di 750 m in 0,2 s
+clock += 200;
+await manda(anna, posa(Math.round((2 * n) / 3) + 5, 1400));
+clock += 200;
+await manda(anna, posa(5, 1600)); // «traguardo»
+assert.equal(anna.stato().piloti.find(p => p.id === 'tg:1').giri, 0, 'il salto non fa un giro');
+clock += 200;
+await manda(anna, posa(10, 60000)); // orologio avanti di un minuto
+assert.equal(anna.stato().piloti.find(p => p.id === 'tg:1').giri, 0);
+
+// 6. chi entra a gara partita guarda (gara a giri); nel miglior giro entra subito in pista
+const carla = await entra(3, 'Carla');
+assert.equal(carla.stato().piloti.find(p => p.id === 'tg:3').inGara, false, 'Carla guarda');
+for (const sk of [anna, bruno]) sk.close();
+await room.close(anna);
+await room.close(bruno);
+clock += 1000;
+await room.alarm();
+assert.equal(carla.stato().fase, 'fine', 'senza piloti la gara finisce');
+await manda(carla, { type: 'via', modo: 'tempo', minuti: 5 });
+s = carla.stato();
+assert.equal(s.fase, 'via', "Carla fa partire: chi ha creato la corsa non c'è più");
+assert.equal(s.modo, 'tempo');
+clock += s.viaTra + 2000;
+const dario = await entra(4, 'Dario');
+assert.equal(
+  dario.stato().piloti.find(p => p.id === 'tg:4').inGara,
+  true,
+  'miglior giro: Dario entra subito'
+);
+assert.equal(dario.stato().piloti.find(p => p.id === 'tg:4').griglia, null, 'dai box');
+assert.ok(partenza(pista).x < 0);
+console.log('PASS Binotto GT, server della corsa: griglia, giri controllati, classifica, premio e trucchi.');

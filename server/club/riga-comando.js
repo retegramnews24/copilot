@@ -68,7 +68,8 @@ const GIORNO = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: 
 const GAMES = {
   acquedotto: 'Acquedotto! (livello)',
   'lunar-lander-3d': 'Lunar Lander 3D (punti)',
-  'moto-trial': 'Moto Trial da soli (tempo dei 10 circuiti)'
+  'moto-trial': 'Moto Trial da soli (tempo dei 10 circuiti)',
+  'binotto-gt': 'Binotto GT da soli (giro migliore)'
 };
 const time = ms => {
   const s = ms / 1000;
@@ -224,7 +225,11 @@ export async function runCommand(ctx, env, a, testo, now = Date.now()) {
       righe.push(
         title +
           ': ' +
-          (r ? (game === 'moto-trial' ? time(r.score) : n(r.score)) + ' · ' + who(r.id) : 'nessun record')
+          (r
+            ? (game === 'moto-trial' || game === 'binotto-gt' ? time(r.score) : n(r.score)) +
+              ' · ' +
+              who(r.id)
+            : 'nessun record')
       );
     }
     const nc = [...(await ctx.storage.list({ prefix: 'number-connect:' })).values()].sort(

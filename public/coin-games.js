@@ -4,6 +4,7 @@
 export const COIN_GAMES = [
   'pong',
   'moto-trial',
+  'binotto-gt',
   'acquedotto',
   'lunar-lander-3d',
   'number-connect',

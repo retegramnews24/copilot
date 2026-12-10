@@ -587,6 +587,7 @@ export class LobbyHub extends LobbyPresence {
         'briscola',
         'briscola5',
         'moto-trial',
+        'binotto-gt',
         'golf',
         'pong',
         'f1',
@@ -597,7 +598,7 @@ export class LobbyHub extends LobbyPresence {
     if (LEAGUE_GAMES.includes(body.game || 'chess') && !(await hasLeague(this.ctx, user.id)))
       return json({ error: LEAGUE_MSG, league: true }, 402);
     const active = (await this.lobbyList()).filter(activeTable);
-    if (!['moto-trial', 'golf', 'pong', 'f1', 'biliardo'].includes(body.game)) {
+    if (!['moto-trial', 'binotto-gt', 'golf', 'pong', 'f1', 'biliardo'].includes(body.game)) {
       const limit = seatLimit(active, user.player, {
         room: null,
         game: body.game || 'chess',
@@ -629,7 +630,9 @@ export class LobbyHub extends LobbyPresence {
                 ? 'f1:'
                 : body.game === 'biliardo'
                   ? 'biliardo:'
-                  : 'moto:';
+                  : body.game === 'binotto-gt'
+                    ? 'gt:'
+                    : 'moto:';
       const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(prefix + room));
       // chi crea una partita di F1, biliardo o Golf è già un giocatore: il gettone lo scala il server qui (consuma
       // l'ingresso pagato al cabinato), senza gettone INSERT COIN (analisi Fable, area 12, M4). Pong lo scala quando

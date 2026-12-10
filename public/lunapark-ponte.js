@@ -1,4 +1,4 @@
-import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=4614cc3253';
+import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=f71e34cf47';
 import { createServerClock } from './orologio-server.js?v=4cec538b1e';
 import { safeInsets } from './safe-area.js?v=befb02b009';
 

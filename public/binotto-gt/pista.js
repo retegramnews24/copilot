@@ -1,0 +1,250 @@
+// Binotto GT: la pista (docs/binotto-gt.md). Solo conti, niente three.js: la usano anche le prove in node e, più
+// avanti, il server. La pista è una linea di mezzo chiusa (punti di controllo in metri, curva morbida che passa da
+// tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
+// prima delle barriere.
+
+export const LARGHEZZA = 12; // asfalto, da bordo a bordo
+export const CORDOLO = 1.4; // cordoli fuori dall'asfalto, nelle curve
+const PASSO = 2;
+const ERBA = 24; // erba tra il bordo e le barriere, dove c'è posto
+
+// Autodromo Binotto, in senso orario visto dall'alto (x verso destra, z verso il basso della mappa). Si parte sul
+// rettilineo dei box (z = 0) verso +x. Settori a un terzo e due terzi del giro.
+export const AUTODROMO = {
+  nome: 'Autodromo Binotto',
+  punti: [
+    [0, 0],
+    [130, 0],
+    [210, 0],
+    [260, 0],
+    [340, 22],
+    [378, 92],
+    [366, 168],
+    [312, 214],
+    [220, 226],
+    [160, 250],
+    [112, 236],
+    [56, 252],
+    [-4, 300],
+    [-36, 380],
+    [-20, 462],
+    [-50, 530],
+    [-118, 548],
+    [-172, 508],
+    [-186, 432],
+    [-236, 372],
+    [-312, 336],
+    [-376, 268],
+    [-398, 170],
+    [-384, 74],
+    [-334, 14],
+    [-260, 0],
+    [-210, 0],
+    [-130, 0]
+  ],
+  // lato delle tribune e lato dei box sul rettilineo (spazio più stretto: recinzione e muretto dei box)
+  rettilineo: { da: -250, a: 250, tribune: 9, box: 14 }
+};
+
+// Curva di Catmull-Rom centripeta chiusa che passa dai punti di controllo.
+function catmull(p0, p1, p2, p3, t) {
+  const d = (a, b) => Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1]) ** 0.5);
+  const t0 = 0,
+    t1 = t0 + d(p0, p1),
+    t2 = t1 + d(p1, p2),
+    t3 = t2 + d(p2, p3);
+  const u = t1 + (t2 - t1) * t;
+  const mix = (a, b, ta, tb) => [
+    ((tb - u) * a[0] + (u - ta) * b[0]) / (tb - ta),
+    ((tb - u) * a[1] + (u - ta) * b[1]) / (tb - ta)
+  ];
+  const a1 = mix(p0, p1, t0, t1),
+    a2 = mix(p1, p2, t1, t2),
+    a3 = mix(p2, p3, t2, t3);
+  const b1 = mix(a1, a2, t0, t2),
+    b2 = mix(a2, a3, t1, t3);
+  return mix(b1, b2, t1, t2);
+}
+
+export function costruisciPista(def = AUTODROMO) {
+  const P = def.punti,
+    n = P.length;
+  // linea fitta, poi ricampionata a passo fisso
+  const fitta = [];
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k < 40; k++)
+      fitta.push(catmull(P[(i - 1 + n) % n], P[i], P[(i + 1) % n], P[(i + 2) % n], k / 40));
+  const lung = [0];
+  for (let i = 1; i <= fitta.length; i++) {
+    const a = fitta[i - 1],
+      b = fitta[i % fitta.length];
+    lung.push(lung[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  const totale = lung[fitta.length];
+  const quanti = Math.round(totale / PASSO);
+  const passo = totale / quanti;
+  const punti = [];
+  let j = 0;
+  for (let i = 0; i < quanti; i++) {
+    const s = i * passo;
+    while (lung[j + 1] < s) j++;
+    const f = (s - lung[j]) / (lung[j + 1] - lung[j] || 1);
+    const a = fitta[j],
+      b = fitta[(j + 1) % fitta.length];
+    punti.push({ x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, s });
+  }
+  // direzione, sinistra (y in su: sinistra = (tz, -tx)) e curvatura (positiva = curva a sinistra)
+  for (let i = 0; i < quanti; i++) {
+    const a = punti[(i - 1 + quanti) % quanti],
+      b = punti[(i + 1) % quanti],
+      p = punti[i];
+    const tx = b.x - a.x,
+      tz = b.z - a.z,
+      l = Math.hypot(tx, tz) || 1;
+    p.tx = tx / l;
+    p.tz = tz / l;
+    p.sx = p.tz;
+    p.sz = -p.tx;
+  }
+  for (let i = 0; i < quanti; i++) {
+    const a = punti[(i - 3 + quanti) % quanti],
+      b = punti[(i + 3) % quanti];
+    let d = Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz);
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    punti[i].curva = d / (6 * passo);
+  }
+  // spazio di lato: metà della distanza dal pezzo di pista più vicino che non sia lì accanto, al massimo ERBA
+  const lontano = 120 / passo;
+  for (let i = 0; i < quanti; i++) {
+    const p = punti[i];
+    let sx = ERBA,
+      dx = ERBA;
+    for (let k = 0; k < quanti; k++) {
+      let gap = Math.abs(k - i);
+      gap = Math.min(gap, quanti - gap);
+      if (gap < lontano) continue;
+      const q = punti[k],
+        ex = q.x - p.x,
+        ez = q.z - p.z,
+        dist = Math.hypot(ex, ez);
+      if (dist > 2 * (ERBA + LARGHEZZA)) continue;
+      const lim = dist / 2 - LARGHEZZA / 2 - 1;
+      if (ex * p.sx + ez * p.sz > 0) sx = Math.min(sx, lim);
+      else dx = Math.min(dx, lim);
+    }
+    p.erbaSx = Math.max(3, sx);
+    p.erbaDx = Math.max(3, dx);
+  }
+  // rettilineo: tribune a sinistra (verso -z), box a destra
+  const r = def.rettilineo;
+  if (r)
+    for (const p of punti)
+      if (Math.abs(p.z) < 2 && p.x > r.da && p.x < r.a) {
+        p.erbaSx = Math.min(p.erbaSx, r.tribune);
+        p.erbaDx = Math.min(p.erbaDx, r.box);
+        p.rettilineo = true;
+      }
+  // cordoli dove la curva è stretta (raggio sotto 160 m), allungati un po' prima e dopo
+  for (let i = 0; i < quanti; i++)
+    if (Math.abs(punti[i].curva) > 1 / 160)
+      for (let k = -4; k <= 4; k++) punti[(i + k + quanti) % quanti].cordolo = true;
+  return {
+    nome: def.nome,
+    punti,
+    passo,
+    lunghezza: totale,
+    settori: [0, Math.round(quanti / 3), Math.round((2 * quanti) / 3)]
+  };
+}
+
+// Dove si trova un punto rispetto alla pista: campione più vicino (cercato attorno a `vicino` se c'è), distanza dal
+// mezzo verso sinistra (`lat`) e metri percorsi dal traguardo (`s`).
+export function localizza(pista, x, z, vicino) {
+  const P = pista.punti,
+    n = P.length;
+  let best = -1,
+    bestD = Infinity;
+  if (vicino === undefined || vicino < 0) {
+    for (let i = 0; i < n; i++) {
+      const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2;
+      if (d < bestD) ((bestD = d), (best = i));
+    }
+  } else {
+    for (let k = -12; k <= 12; k++) {
+      const i = (vicino + k + n) % n;
+      const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2;
+      if (d < bestD) ((bestD = d), (best = i));
+    }
+  }
+  const p = P[best];
+  const ex = x - p.x,
+    ez = z - p.z;
+  const avanti = ex * p.tx + ez * p.tz;
+  let s = p.s + avanti;
+  if (s < 0) s += pista.lunghezza;
+  if (s >= pista.lunghezza) s -= pista.lunghezza;
+  return { i: best, lat: ex * p.sx + ez * p.sz, s, p };
+}
+
+// Che fondo c'è in un punto: asfalto, cordolo o erba (con la presa delle gomme e il rotolamento).
+export function fondo(pista, x, z, vicino) {
+  const l = localizza(pista, x, z, vicino);
+  const a = Math.abs(l.lat),
+    m = LARGHEZZA / 2;
+  if (a <= m) return { tipo: 'asfalto', presa: 1, rotola: 0.012, i: l.i };
+  if (a <= m + CORDOLO && l.p.cordolo) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i };
+  return { tipo: 'erba', presa: 0.55, rotola: 0.09, i: l.i };
+}
+
+// Barriere: se il mezzo dell'auto va oltre la barriera (meno mezza auto), la rimette dentro e le fa perdere velocità
+// verso il muro (rimbalzo piccolo) e un po' di quella lungo il muro. Torna la forza dell'urto (m/s), 0 se niente.
+export function urtaBarriere(pista, auto) {
+  const l = localizza(pista, auto.x, auto.z, auto.indice);
+  auto.indice = l.i;
+  const p = l.p,
+    mezza = 1.0;
+  const limSx = LARGHEZZA / 2 + p.erbaSx - mezza,
+    limDx = LARGHEZZA / 2 + p.erbaDx - mezza;
+  let fuori = 0,
+    nx = 0,
+    nz = 0;
+  if (l.lat > limSx) ((fuori = l.lat - limSx), (nx = -p.sx), (nz = -p.sz));
+  else if (l.lat < -limDx) ((fuori = -limDx - l.lat), (nx = p.sx), (nz = p.sz));
+  if (!fuori) return 0;
+  auto.x += nx * fuori;
+  auto.z += nz * fuori;
+  // velocità nel mondo
+  const fx = Math.sin(auto.h),
+    fz = Math.cos(auto.h);
+  let vx = fx * auto.u + fz * auto.v,
+    vz = fz * auto.u - fx * auto.v;
+  const vn = vx * nx + vz * nz; // negativa se va contro il muro
+  if (vn >= 0) return 0;
+  vx -= 1.3 * vn * nx;
+  vz -= 1.3 * vn * nz;
+  vx *= 0.9;
+  vz *= 0.9;
+  auto.u = fx * vx + fz * vz;
+  auto.v = fz * vx - fx * vz;
+  auto.r *= 0.5;
+  return -vn;
+}
+
+// Punto di partenza: `metri` prima del traguardo, nel mezzo, guardando avanti.
+export function partenza(pista, metri = 60) {
+  const P = pista.punti,
+    n = P.length;
+  const i = (n - Math.round(metri / pista.passo)) % n;
+  const p = P[i];
+  return { x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: i };
+}
+
+// Posto k in griglia (corsa in più giocatori): dietro il traguardo, a coppie sfalsate a destra e a sinistra.
+export function postoGriglia(pista, k) {
+  const P = pista.punti,
+    n = P.length;
+  const i = (((n - Math.round((10 + 8 * k) / pista.passo)) % n) + n) % n;
+  const p = P[i];
+  const lat = (k % 2 ? -1 : 1) * (LARGHEZZA / 4);
+  return { x: p.x + p.sx * lat, z: p.z + p.sz * lat, h: Math.atan2(p.tx, p.tz), indice: i };
+}

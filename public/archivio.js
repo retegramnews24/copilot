@@ -1,5 +1,5 @@
 import { trace } from './debug-log.js?v=16c37bf5dd';
-import { gameTitle, staged } from './game-info.js?v=73bc3b30d6';
+import { gameTitle, staged } from './game-info.js?v=a5c9f00cef';
 
 export function createArchive(kit) {
   const {

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prova · Binotto GT in corsa</title>
+<style>html,body{margin:0;height:100%;background:#111}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+</head>
+<body>
+<!-- Binotto GT in corsa (docs/binotto-gt.md, «Tappa 2») senza server: questa pagina fa la parte dell'app e del server.
+     Nella stanza ci sono io (Prova, chi ha creato la corsa) e Bruno, guidato dal pilota automatico. «Via!» fa partire
+     una gara a giri (o miglior giro) col semaforo; Bruno parte davanti in griglia e corre davvero, le sue posizioni
+     arrivano 10 volte al secondo come dal server. ?spettatore: entro a corsa partita e guardo. -->
+<iframe id="gioco" src="/binotto-gt/index.html?multiplayer=1"></iframe>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+import { costruisciPista, fondo, postoGriglia, urtaBarriere, localizza } from '/binotto-gt/pista.js';
+import { nuovaAuto, passo, PASSO } from '/binotto-gt/fisica.js';
+import { pilotaAutomatico } from '/binotto-gt/pilota.js';
+import { nuovoGiro, aggiornaGiro } from '/binotto-gt/giro.js';
+
+const frame = document.getElementById('gioco');
+const pista = costruisciPista();
+const spettatore = new URLSearchParams(location.search).has('spettatore');
+const io = 'tg:1';
+let stato = {
+  room: 'prova', number: 7, creatore: io, creatoreNome: 'Prova', fase: 'attesa', modo: 'giri', giri: 3, minuti: 5,
+  corsa: 0, viaTra: null, fineTra: null, classifica: null, vincitori: [],
+  piloti: [
+    { id: io, name: 'Prova', colori: { scocca: '#3c62a3', striscia: '#e5be43' }, inGara: false, griglia: null, giri: 0 },
+    { id: 'tg:2', name: 'Bruno', colori: { scocca: '#529766', striscia: '#f2f0ea' }, inGara: false, griglia: null, giri: 0 }
+  ]
+};
+let viaAt = null, bot = null, giroBot = null;
+const post = (type, data) => frame.contentWindow.postMessage({ type: 'binotto-gt:' + type, ...data }, location.origin);
+const mandaStato = () => {
+  const ora = Date.now();
+  post('state', { state: { ...stato, viaTra: viaAt ? viaAt - ora : null }, player: io, connected: true });
+};
+function parti(p) {
+  stato.modo = p.modo; stato.giri = p.giri; stato.minuti = p.minuti;
+  stato.corsa++; stato.fase = 'via'; stato.classifica = null; stato.vincitori = [];
+  viaAt = Date.now() + 7000;
+  stato.piloti[0] = { ...stato.piloti[0], inGara: !spettatore, griglia: 1, giri: 0 };
+  stato.piloti[1] = { ...stato.piloti[1], inGara: true, griglia: 0, giri: 0 };
+  const g = postoGriglia(pista, 0);
+  bot = nuovaAuto(g.x, g.z, g.h);
+  bot.indice = g.indice;
+  giroBot = nuovoGiro(pista);
+  mandaStato();
+}
+window.binottoProva = { stato: () => stato, parti };
+addEventListener('message', e => {
+  if (e.source !== frame.contentWindow) return;
+  const t = String(e.data?.type || '').replace('binotto-gt:', '');
+  if (t === 'ready') mandaStato();
+  if (t === 'send' && e.data.packet?.type === 'via') parti(e.data.packet);
+  if (t === 'send' && e.data.packet?.type === 'pose') window.ultimaMia = e.data.packet;
+});
+if (spettatore) setTimeout(() => parti({ modo: 'giri', giri: 3, minuti: 5 }), 1500);
+// Bruno corre: fisica a 240 al secondo, posizione al gioco 10 volte al secondo
+const suolo = (x, z, i) => fondo(pista, x, z, i);
+let resto = 0, prima = performance.now(), invio = 0;
+setInterval(() => {
+  const ora = performance.now(), dt = Math.min(0.1, (ora - prima) / 1000);
+  prima = ora;
+  if (!bot) return;
+  if (Date.now() >= viaAt && stato.fase === 'via') stato.fase = 'corsa';
+  resto += dt;
+  while (resto >= PASSO) {
+    resto -= PASSO;
+    if (Date.now() < viaAt) continue;
+    passo(bot, { ...pilotaAutomatico(pista, bot, 0.62), aiuti: { abs: true, trazione: true } }, suolo);
+    urtaBarriere(pista, bot);
+    for (const ev of aggiornaGiro(giroBot, localizza(pista, bot.x, bot.z, bot.indice).s, PASSO))
+      if (ev.tipo === 'giro') stato.piloti[1].giri = giroBot.giri;
+  }
+  if (ora - invio > 100) {
+    invio = ora;
+    post('pose', { id: 'tg:2', p: [bot.x, bot.z, bot.h, bot.u, 0, 0, giroBot.giri] });
+  }
+}, 16);
+</script>
+</body>
+</html>

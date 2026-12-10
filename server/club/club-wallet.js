@@ -120,8 +120,15 @@ export const WIN_GAMES = [
   'luna-calcinculo',
   'luna-autoscontri'
 ];
-export const SCORE_CAP = { acquedotto: 100, 'lunar-lander-3d': 5000, 'moto-trial': 4 * 3600000 };
-export const LOWER_WINS = ['moto-trial']; // record a tempo: vince il più basso
+// Binotto GT da soli (docs/binotto-gt.md): giro migliore pulito in millesimi, vince il più basso, mai sotto i 45 secondi
+export const SCORE_CAP = {
+  acquedotto: 100,
+  'lunar-lander-3d': 5000,
+  'moto-trial': 4 * 3600000,
+  'binotto-gt': 10 * 60000
+};
+export const LOWER_WINS = ['moto-trial', 'binotto-gt']; // record a tempo: vince il più basso
+const SCORE_MIN = { 'binotto-gt': 45000 };
 export const FINAL_GAMES = ['lunar-lander-3d', 'ruggine-89', 'moto-trial'];
 export const FINAL_PRIZE = 10;
 // Number Connect: il record lo controlla il server rifacendo la partita (lobby-hub.js), ma il premio vuole il biglietto
@@ -365,7 +372,7 @@ export function walletCost(b) {
         : null;
     const cap = typeof b.game === 'string' && Object.hasOwn(SCORE_CAP, b.game) ? SCORE_CAP[b.game] : -1;
     // un tempo vale da 1 millesimo in su (0 sarebbe il record imbattibile)
-    const min = LOWER_WINS.includes(b.game) ? 1 : 0;
+    const min = Object.hasOwn(SCORE_MIN, b.game) ? SCORE_MIN[b.game] : LOWER_WINS.includes(b.game) ? 1 : 0;
     return Number.isInteger(b.score) && b.score >= min && b.score <= cap
       ? { btn: 0, gettoni: 0, game: b.game, record: b.score }
       : null;

@@ -1637,14 +1637,16 @@ body {
   width: 65%;
   height: 65%;
 }
-#moto-trial-overlay {
+#moto-trial-overlay,
+#binotto-gt-overlay {
   position: fixed;
   inset: 0;
   z-index: 30;
   background: #263543;
   overflow: hidden;
 }
-#moto-trial-frame {
+#moto-trial-frame,
+#binotto-gt-frame {
   position: absolute;
   inset: 0;
   width: 100%;
