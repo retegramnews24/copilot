@@ -173,6 +173,11 @@ quadri di William e Nike coi lumini): 540 celle cambiate più 4 riempite; dove s
 mobile nuovo il piano a 99 cm. Fatto con Chrome senza finestra su `public/_prova-mappa.html`, che scrive da sé la mappa
 in `gatto-mappa.js` (copiarla a mano la rovina: è lunga 8 KB).
 
+Il 10 dicembre 2026, col quadro di Milky e i tre quadri rimessi in fila, rimisurata solo la striscia lungo la parete
+del biliardo (x da 5,5 a 7, z da -5,2 a -1,6) con `cell` di `_prova-mappa-gatto.js` in Chrome senza finestra: 7 celle,
+le mensoline vecchie tornate pavimento e quelle nuove. La cella davanti alla porta del biliardo (z -1,25) lasciata
+com'era: cambia con la tenda, non coi quadri.
+
 Il 7 dicembre 2026, di nuovo la sala giochi (stesse celle) col tavolo da blackjack (x -12,8, z 4,82) e con roulette,
 tappeto della roulette e flipper spostati dal proprietario: 1844 celle cambiate, 40 buchi riempiti; dove stava il
 bordo del Binotto GT ora c'è pavimento, il panno del blackjack è a 86 cm. `CLOSED` dei flipper spostata con loro

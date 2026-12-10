@@ -1,5 +1,5 @@
 import { readLook } from '../appearance.js?v=784dba932c';
-import { cuoriMiei } from './quadri-memoria.js?v=ed75c4c9e2';
+import { cuoriMiei } from './quadri-memoria.js?v=f9dda03f8c';
 
 export function buildPose(kit) {
   const { cam, cat, cinemaFloor, heldPose, me, pinball, porte, pos, salaGiochi, stools, tableFootball } = kit;

@@ -5,14 +5,17 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 9 dicembre 2026.
+Aggiornato il 10 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.0.101** (9 dicembre, il proprietario: «porta tutto su main»; file di staging portati a mano
-  su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di `docs/controlli-prima-del-rilascio.md` e le
-  prove sul telefono (Plancia, quadri, cuori in due, radio) non sono stati fatti prima del rilascio:** da fare
-  sull'app vera. Da guardare: `/api/health` col numero nuovo.
+- `main` e `staging`: **1.1.2** (10 dicembre, il proprietario: «puoi già fare main e poi allinei staging»; file di
+  staging portati a mano su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di
+  `docs/controlli-prima-del-rilascio.md` e le prove sul telefono (quadri, cuori in due) non sono stati fatti prima del
+  rilascio:** da fare sull'app vera. Da guardare: `/api/health` col numero nuovo. Dal prossimo si torna al solito +1
+  (1.1.3, 1.1.4…; il salto a 1.1.2 l'ha deciso il proprietario il 9 dicembre; niente zeri davanti al numero, npm non li
+  accetta).
+- 1.1.2: il quadro di Milky nell'atrio accanto a William e Nike, i tre quadri rimessi in fila.
 - 1.0.101: i cuori per William e Nike si vedono da tutti quelli nella Lobby 3D.
 - 1.0.100: tasti nuovi «Plancia» scuri e oro nella Lobby 3D, in sala poker e al Lunapark (`docs/tasti.md`); margini di
   Telegram a Lunapark e Zona; i quadri di William e Nike coi lumini e il cuore (`docs/stato.md`, «In corso»); mobile
@@ -104,6 +107,15 @@ fa salire un contatore nella posa (`cuori`, in `posa.js`; il server lo lascia pa
 in `tests/pose.test.mjs`); chi lo vede salire fa nascere gli stessi giri dai quadri (`persone.js` → `cuoriDiAltri`,
 al massimo 5 giri per volta). Provato nell'anteprima con un amico finto; **da provare in due** su due telefoni. Il
 proprietario aggiungerà altro: aspettare le sue richieste.
+**Quadro di Milky (10 dicembre 2026, uscito con la 1.1.2 su `main`; da provare sul telefono).** Terzo quadro,
+«In loving memory of Milky · 2009 – 2026», stessa cornice, lumino rosso e mensolina; foto del proprietario in
+`Documenti\quadri-memoria\milky.webp`, quadro composto `quadro-gatta-milky-v6.png` nella stessa cartella (lì rimesse
+anche le immagini di William e Nike, che mancavano: riprese dal `.glb`). In `blender/sala-giochi.blend` come «Quadro
+Milky (gatta)». Il proprietario ha rimesso in fila i tre quadri sulla parete del biliardo: x 6,82, base a 1,1 m, z
+-4,646 (William), -3,394 (Nike), -2,142 (Milky) in `POSTI_LOBBY`. Cuore sul petto di Milky (un po' a sinistra nel
+dipinto), tasto «❤ Un cuore per William, Nike e Milky». Mappa della gatta rimisurata lungo quella parete (7 celle:
+le mensoline), impronta della Lobby salvata di nuovo (un quadro, una luce in più, il punto del cuore). Modello
+`quadri-memoria.glb` 394 KB. Prove: `release:check`, `format:check`, `test:pagine` (26 pagine) passate.
 
 **Radio della Lobby: zitta in sala poker e volume a passi dell'1% (8 dicembre 2026, chiesto dal proprietario;
 provato su staging, uscito con la 1.0.99 su `main`).** Dentro la sala poker la radio del bancone è a zero dappertutto, anche contro i muri e
