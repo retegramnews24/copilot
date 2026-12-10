@@ -213,6 +213,17 @@ export function createPingPong(
     })();
     return preparando;
   }
+  // si prepara già all'avvio, sotto la schermata di caricamento (il proprietario, 10 dicembre 2026: «tutti i
+  // caricamenti a parte Zona e Lunapark all'inizio»): la Lobby aspetta che sia pronto (è una voce del
+  // DefaultLoadingManager), così i pezzi nascosti del gioco (personaggi con la racchetta, pallina, riga, cerchio)
+  // passano dalla preparazione delle sale (luci.js) e sedendosi al tavolo la prima volta non c'è niente da fare.
+  // I colori dei personaggi si rimettono a ogni partita (giocatori()).
+  THREE.DefaultLoadingManager.itemStart('pingpong-gioco');
+  prepara()
+    .catch(() => {
+      preparando = null; // si riprova sedendosi
+    })
+    .finally(() => THREE.DefaultLoadingManager.itemEnd('pingpong-gioco'));
   function mostraGiocatori(si) {
     if (!G) return;
     G.io.c.root.visible = G.bot.c.root.visible = si;

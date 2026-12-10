@@ -10,7 +10,9 @@
 </head><body>
 <script type="module">
 localStorage.setItem('binottoland-sound', 'off');
-const app = new Proxy({ games: undefined }, { get: (t, k) => (k in t ? t[k] : () => null) });
+// ?admin: si entra come amministratore (si vede il tasto della porta segreta e la si apre, per provarla a piedi)
+const admin = new URLSearchParams(location.search).has('admin');
+const app = new Proxy(admin ? { games: undefined, me: () => ({ security: true }) } : { games: undefined }, { get: (t, k) => (k in t ? t[k] : () => null) });
 const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
 const lobby = createLobby3D(app);
 lobby.show();

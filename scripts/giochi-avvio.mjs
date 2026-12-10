@@ -16,6 +16,10 @@ const OUT = join(pub, 'giochi-avvio.js');
 // cartelle che non sono giochi da scaricare: la Lobby 3D e il personaggio (già all'avvio), vendor (solo i file
 // chiamati), lo splash (all'avvio), e Zona e Lunapark (si scaricano quando si entra: scelta del proprietario)
 const FUORI = new Set(['vendor', 'lobby3d', 'personaggio', 'splash', 'zona', 'lunapark']);
+// file della Lobby 3D che arrivano solo al primo uso: suoni del caminetto, del bar e del balilla (il proprietario, 10
+// dicembre 2026: «tutti i caricamenti a parte Zona e Lunapark all'inizio»). Le mosse del ping pong (pingpong.js) e
+// il resto della Lobby si caricano già all'avvio.
+const LOBBY_PRIMO_USO = /^lobby3d\/sounds\//;
 const CODICE = /\.(m?js|css|html)$/;
 const RIF =
   /["'(`]((?:\.{0,2}\/)?[\w./-]+\.(?:m?js|css|glb|gltf|bin|png|jpe?g|webp|gif|svg|mp3|ogg|wav|m4a|json|woff2?|wasm|txt))(\?v=[\w.-]*)?["')`]/g;
@@ -43,6 +47,8 @@ export function elenco() {
     // i file di codice si aggiungono come li chiamano gli altri (coi timbri), qui sotto; il resto così com'è
     if (!/\.(m?js|css)$/.test(f)) indirizzi.add(url(f));
   }
+  for (const f of tutti(join(pub, 'lobby3d')))
+    if (LOBBY_PRIMO_USO.test(relative(pub, f).replaceAll('\\', '/'))) indirizzi.add(url(f));
   // chi chiama chi: dentro le cartelle dei giochi, con la cartella del file e quella della pagina per i nomi relativi;
   // anche dentro i file comuni che i giochi chiamano (vendor, moduli fuori dalle cartelle), a catena
   const coda = file.filter(x => CODICE.test(x)),

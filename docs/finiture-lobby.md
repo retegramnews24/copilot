@@ -69,6 +69,31 @@ Lobby vale l'85% e i giochi il 15% («File dei giochi: N di M»), e la Lobby è 
 gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli. Anche la pista di Binotto GT per gli
 schermi dal vivo dei cabinati si carica e si disegna una volta all'avvio (`gt-cabinato.js`).
 
+**Stanza segreta senza fermate (10 dicembre 2026, sera; dall'analisi di Fable, scelte del proprietario «a» e «a»).**
+Il proprietario: entrando nella stanza segreta la Lobby si bloccava. Un primo tentativo (3d218af) sul telefono andava
+peggio ed è stato annullato (82dca12). Cause trovate da Fable: la foto a 360° dei riflessi della sala poker si
+rifaceva a ogni ingresso (e disegnava anche le altre sale); la schermata di caricamento si chiudeva a 25 secondi anche
+con la preparazione a metà, e se dei file arrivavano dopo la preparazione non si rifaceva. Ora:
+- **Foto dei riflessi** (`sala-poker.js`): si rifà solo quando la sala è cambiata (luci, tende, caminetto, tavolo
+  arrivato: `chiaveFoto`), mai per il solo ingresso; da dentro, 2,2 secondi dopo l'ultimo cambio; una faccia per
+  fotogramma guardando solo la sala poker (`soloSala`); sfocatura dei riflessi una volta sola, a foto finita.
+- **Sotto la schermata di caricamento** (`luci.js`, `prepara`, con `root.userData.prepara` della sala poker): prima i
+  programmi per disegnare dentro la foto (`compileAsync` sul bersaglio della foto), poi una prima foto intera, poi la
+  preparazione delle sale. La foto va fatta prima perché finché non c'è i materiali della sala non hanno riflessi e,
+  arrivata la foto, i loro programmi andavano rifatti (12 programmi e 99 ms entrando, misurati nell'anteprima).
+- **Preparazione** (`luci.js`): si rifà quando nella scena è arrivato qualcosa di nuovo (`firma`: pezzi e immagini),
+  manda le immagini alla scheda video a gruppi (25 ms di lavoro e una pausa) e dice a che punto è
+  (`avanzamento`): la barra lo mostra («Preparo le sale: N di M»).
+- **Schermata di caricamento** (`splash/intro.js`): dopo 25 secondi aspetta finché la barra avanza, al massimo 60;
+  ferma per 10 secondi, si entra lo stesso. «Vuoi giocare subito?» resta. Avvio scuro fino a 61 secondi
+  (`club-3d.js`).
+- **All'avvio anche** i suoni di caminetto, bar e balilla (`scripts/giochi-avvio.mjs`, `lobby3d/sounds/`) e il gioco
+  del ping pong (`pingpong.js`, voce del `DefaultLoadingManager`); impronta della Lobby salvata di nuovo (89 pezzi
+  nascosti del ping pong in più).
+Misurato nell'anteprima arrivando a piedi dalla sala giochi, aprendo la porta col tasto E ed entrando
+(`/_prova-lobby.html?admin`, che entra come amministratore): nessun programma nuovo e nessun fotogramma oltre 35 ms
+(prima 514 ms). **Da provare sul telefono vero.**
+
 ## Orologio della sala giochi (10 dicembre 2026)
 
 Richiesta del proprietario con la foto di un orologio vero: quadrante bianco con le 12 palle da biliardo al posto dei

@@ -65,6 +65,18 @@ Aggiornato il 10 dicembre 2026.
 
 ## In corso
 
+**Stanza segreta che blocca la Lobby entrando (10 dicembre 2026, sera; fatto, non ancora in un commit; tutto in
+`docs/finiture-lobby.md`, «Stanza segreta senza fermate»).** Il primo tentativo (3d218af) sul telefono andava peggio:
+annullato da 82dca12, caricato su staging. Poi analisi di Fable (sessione «Blocco Lobby 3D in sala poker») e scelte
+del proprietario: foto dei riflessi rifatta solo quando la sala cambia (luci, tende, caminetto), e schermata di
+caricamento che aspetta finché la barra avanza, al massimo 60 secondi. Fatto anche quello che Fable diceva «in ogni
+caso» (preparazione rifatta quando arrivano file nuovi, programmi della foto preparati prima, immagini a gruppi) e
+rimessi ping pong e suoni all'avvio. Nell'anteprima, a piedi dalla sala giochi con la porta aperta col tasto E:
+nessun programma nuovo entrando, nessun fotogramma oltre 35 ms (prima 514). Passate `test:pagine`, `test:ui`,
+`release:check`, `format:check` e le prove della Lobby. **Da provare sul telefono vero** (le tre prove di Fable:
+la barra arriva a «Lobby pronta»?, in Debug «programmi» non sale entrando, un minuto di attesa nell'atrio non cambia
+niente).
+
 **Biliardo: urti al contatto esatto e pausa concordata online (10 dicembre 2026, sera; fatto, non ancora in un
 commit; tutto in `docs/biliardo.md`, «Urti al momento esatto del contatto» e «Pausa concordata online»).** Fisica:
 nei tagli la bilia colpita parte sulla linea di mira (prima fino a 8 gradi fuori), punte delle sponde corrette, linea

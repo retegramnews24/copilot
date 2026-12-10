@@ -46,7 +46,7 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=f9dda03f8c';
 import { createWalls } from './muri.js?v=412d2824a3';
-import { createLights } from './luci.js?v=02a387ede5';
+import { createLights } from './luci.js?v=255576f002';
 import { applicaGrafica } from './grafica.js?v=922e751318';
 import { createStats } from './misure.js?v=cbed239023';
 import { buildBoard } from './bacheca.js?v=759d3d1898';
@@ -59,9 +59,9 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=8b467914f3';
+import { buildMachines } from './macchinette.js?v=4468fa7ea6';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=b34656211b';
+import { buildSecretDoor } from './porta-segreta.js?v=fa002af26f';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=e967b40cfc';
 import { buildArcade } from './sala-giochi.js?v=3c580e6342';
@@ -708,10 +708,13 @@ tableFootball.open(s.team,s.pair);return}
     const models = loading.idle ? 1 : total ? Math.min(1, loading.done / total) : 0;
     const modelsNext = loading.idle ? 1 : total ? Math.min(1, (loading.done + Math.max(1, pending)) / total) : 0.1;
     const lights = loading.warm || (loading.idle && !renderer.compileAsync);
+    // la preparazione delle sale avanza a pezzi (sale e immagini, luci.js): la barra la segue, così la schermata di
+    // caricamento vede che si lavora ancora e aspetta (splash/intro.js)
+    const av = luci.avanzamento, lightsPart = lights ? 1 : loading.idle && av.totale ? Math.min(0.99, av.fatti / av.totale) : 0;
     // filmReady, non «film»: «film» è l'oggetto di film.js (un nome uguale qui lo nascondeva e lo splash si
     // fermava al 99% con un film in proiezione; tests/nomi-oscurati.test.mjs)
     const filmReady = !previewKey || film.projectionReady === previewKey;
-    const progress = 0.1 + models * 0.7 + (lights ? 0.12 : 0) + (filmReady ? 0.08 : 0);
+    const progress = 0.1 + models * 0.7 + lightsPart * 0.12 + (filmReady ? 0.08 : 0);
     // cosa si sta caricando adesso, nello stesso ordine dei pezzi qui sopra
     // next = quanto è caricato più il peso del passo in corso (il film, se pronto, è già contato in progress)
     let step = '', next = 1;
@@ -721,8 +724,8 @@ tableFootball.open(s.team,s.pair);return}
       step = 'Modelli e immagini 3D' + (total ? ': ' + loading.done + ' di ' + total : '') + (name ? ' · ' + name : '');
       next = progress + (modelsNext - models) * 0.7;
     } else if (!lights) {
-      step = 'Preparo le luci delle sale';
-      next = progress + 0.12;
+      step = 'Preparo le sale' + (av.totale ? ': ' + av.fatti + ' di ' + av.totale : '');
+      next = progress + 0.12 * (1 - lightsPart);
     } else if (!filmReady) step = 'Preparo il film del cinema';
     return { progress, next, ready: loading.idle && lights && filmReady, step };
   }

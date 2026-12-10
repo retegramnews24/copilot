@@ -3,9 +3,14 @@ const info = document.getElementById('playground-info');
 // Splash di apertura: almeno 2 secondi. Se si entra nella Lobby 3D resta aperto mentre la Lobby si carica di
 // nascosto (codice, modelli, luci di ogni sala, film del cinema) e la barra ne mostra l'avanzamento vero, scorrendo
 // senza fermarsi (followLobby). Pronta, la
-// Lobby si apre sotto lo splash, che si chiude 2 secondi dopo (al massimo dopo 25 secondi).
+// Lobby si apre sotto lo splash, che si chiude 2 secondi dopo. Se dopo 25 secondi non è ancora pronta, lo splash
+// aspetta finché la barra avanza (scelta del proprietario, 10 dicembre 2026, dall'analisi di Fable: sul telefono a 25
+// secondi la preparazione delle sale era a metà e finiva mentre si camminava), al massimo 60 secondi; se la barra resta
+// ferma 10 secondi si entra lo stesso. Il tasto «Vuoi giocare subito?» c'è sempre.
 const duration = 2000;
 const longest = 25000;
+const longestMoving = 60000;
+const stuck = 10000;
 let timer;
 let poll;
 let frame; // disegno della barra, a ogni fotogramma
@@ -156,7 +161,9 @@ function followLobby(started) {
   } catch {}
   const state = () =>
     window.binottolandLobbyLoading?.() ?? (want3D ? { progress: 0, next: 0.1, ready: false } : null);
-  let readyAt = null;
+  let readyAt = null,
+    lastSign = '',
+    movedAt = 0;
   clearInterval(poll);
   // Barra che scorre sempre: «real» è quanto è davvero caricato, «next» dove arriva quando il passo in corso finisce.
   // A ogni fotogramma la barra raggiunge in fretta il valore vero e intanto avanza piano verso «next», sempre più
@@ -206,10 +213,16 @@ function followLobby(started) {
     next = s.next ?? real;
     full = s.ready;
     subito.hidden = s.ready;
+    // si lavora ancora: la barra vera è salita o il passo scritto sotto è cambiato
+    const sign = Math.floor(real * 1000) + '|' + step.textContent;
+    if (sign !== lastSign) {
+      lastSign = sign;
+      movedAt = now;
+    }
     // pronta: barra piena per 2 secondi, poi si entra
     if (s.ready) readyAt ??= now;
     if (readyAt !== null && now >= readyAt + 2000) fadeOut();
-    else if (now >= longest) closeSplash();
+    else if (now >= longestMoving || (now >= longest && now - movedAt >= stuck)) closeSplash();
   };
   poll = setInterval(tick, 100);
   tick(); // la scritta c'è già quando lo splash si apre

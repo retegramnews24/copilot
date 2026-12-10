@@ -4,7 +4,7 @@
 // anche entrando e uscendo dai giochi. Chiave: '0' = 2D; assente o '1' = 3D.
 // Qui: preparazione (anche durante lo splash), apertura, riapertura da sola quando la Lobby è libera. Cosa collega la
 // 3D al resto dell'app (kit.options) resta in app.js; la 3D vive in kit.lobby3d (la spengono anche Zona e Lunapark).
-import { GIOCHI_FILE } from './giochi-avvio.js?v=1b3483a05e';
+import { GIOCHI_FILE } from './giochi-avvio.js?v=13abacfd1f';
 const KEY = 'binottoland-lobby3d';
 
 // File dei giochi all'avvio (scelta del proprietario, 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e
@@ -64,7 +64,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=58504647c8');
+        const m = await import('./lobby3d/lobby3d.js?v=4df4599655');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;
@@ -121,8 +121,9 @@ export function createClub3D(kit) {
     };
   };
   if (want3D()) makeLobby3D().catch(() => {});
-  // avvio scuro (classe boot): finisce quando la 3D è aperta, scegliendo il 2D, o al massimo dopo 26 secondi
-  setTimeout(() => document.documentElement.classList.remove('boot'), 26000);
+  // avvio scuro (classe boot): finisce quando la 3D è aperta, scegliendo il 2D, o al massimo dopo 61 secondi (lo splash
+  // aspetta la Lobby al massimo 60 secondi se la barra avanza: splash/intro.js)
+  setTimeout(() => document.documentElement.classList.remove('boot'), 61000);
   $('lobby3d-open').onclick = () => {
     failed = false;
     window.binottolandSubito2D = false;
