@@ -69,6 +69,21 @@ Lobby vale l'85% e i giochi il 15% («File dei giochi: N di M»), e la Lobby è 
 gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli. Anche la pista di Binotto GT per gli
 schermi dal vivo dei cabinati si carica e si disegna una volta all'avvio (`gt-cabinato.js`).
 
+**Stanza segreta senza fermate e Lobby tutta all'avvio (10 dicembre 2026, sera; il proprietario: «quando si entra
+nella stanza segreta si blocca per caricare»).** Misurato nell'anteprima, entrando la prima volta nella sala poker:
+un fotogramma da 514 ms e uno da 104. Era la foto a 360° dei riflessi: disegnando dentro la foto la scheda video
+prepara altri programmi grafici per tutta la sala, e `compileAsync` non li fa. Ora la prima foto si fa sotto la
+schermata di caricamento (`root.userData.prepara` in `sala-poker.js`, chiamata da `prepareLights` in `luci.js` con
+le luci della sala) e quando si rifà (entrando, o cambiando luci e tende) va una faccia per fotogramma
+(`fotoFaccia`): entrando ora il fotogramma più lungo è sui 40 ms (prima 514). Le altre sale (giochi, biliardo,
+tavoli, cinema) si aprono senza scatti e senza scaricare niente di nuovo; l'unico file che arriva dopo è lo
+streaming della radio.
+Arrivano all'avvio anche le cose che prima si caricavano al primo uso: i suoni del caminetto, del bar e del balilla
+(`lobby3d/sounds/`, aggiunti all'elenco di `scripts/giochi-avvio.mjs`) e il gioco del ping pong (mosse, personaggi
+con la racchetta, pallina: `pingpong.js` lo prepara subito e la Lobby lo aspetta come una voce del
+`DefaultLoadingManager`; sedersi al tavolo la prima volta non ferma più niente). Impronta della Lobby salvata di nuovo:
+89 pezzi nascosti in più, quelli del ping pong.
+
 ## Orologio della sala giochi (10 dicembre 2026)
 
 Richiesta del proprietario con la foto di un orologio vero: quadrante bianco con le 12 palle da biliardo al posto dei

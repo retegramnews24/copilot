@@ -134,6 +134,22 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
         /* si carica al primo disegno */
       }
     }
+    // i disegni fuori dallo schermo (la foto dei riflessi della sala poker: userData.prepara, sala-poker.js) usano
+    // altri programmi grafici, che compileAsync non prepara: si fanno una volta adesso, con le luci della loro sala
+    const prepara = [];
+    scene.traverse(o => {
+      if (o.userData?.prepara) prepara.push(o.userData.prepara);
+    });
+    for (const p of prepara) {
+      if (isDestroyed()) return;
+      lightRoom(p.room);
+      try {
+        p.fn(renderer);
+      } catch (e) {
+        /* si fa al primo ingresso */
+      }
+      lightRoom(keep);
+    }
   }
   return {
     roomOf,

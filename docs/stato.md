@@ -65,6 +65,13 @@ Aggiornato il 10 dicembre 2026.
 
 ## In corso
 
+**Stanza segreta che si fermava entrando e Lobby tutta all'avvio (10 dicembre 2026, sera; non ancora in un commit;
+`docs/finiture-lobby.md`, «Stanza segreta senza fermate»).** La fermata era la foto dei riflessi della sala poker
+(514 ms la prima volta su un computer): ora si fa sotto la schermata di caricamento e poi una faccia per fotogramma.
+All'avvio anche i suoni di caminetto, bar e balilla e il gioco del ping pong. Provato nell'anteprima (ogni sala,
+ping pong); passate `release:check`, `format:check`, `giochi-avvio`, `lobby3d-urti`, `imports`, `file-sizes`,
+`lint`, `precarica`. **Da guardare sul telefono:** entrare nella stanza segreta la prima volta.
+
 **Biliardo: urti al contatto esatto e pausa concordata online (10 dicembre 2026, sera; fatto, non ancora in un
 commit; tutto in `docs/biliardo.md`, «Urti al momento esatto del contatto» e «Pausa concordata online»).** Fisica:
 nei tagli la bilia colpita parte sulla linea di mira (prima fino a 8 gradi fuori), punte delle sponde corrette, linea
