@@ -10,7 +10,20 @@
 // - chi entra a corsa partita guarda e corre la prossima (nel miglior giro entra subito in pista);
 // - con 4 ruote fuori o l'auto rimessa in pista il giro conta ma non vale come giro migliore;
 // - gratis, 5 gettoni a chi vince (con almeno 2 piloti che hanno fatto un giro).
-import { costruisciPista, localizza } from '../../public/binotto-gt/pista.js';
+// Poi (10 dicembre 2026, sera): 14 piste (public/binotto-gt/circuiti.js) e due tipi, scelti da chi crea: gara singola
+// (pista, gara a giri o miglior giro) o campionato (3, 5 o tutte le gare, in ordine di calendario dalla pista scelta,
+// sempre a giri, punti F1; la gara dopo parte da sola PAUSA_CAMPIONATO dopo la fine; 5 gettoni solo a chi vince il
+// campionato, non le singole gare).
+import { localizza } from '../../public/binotto-gt/pista.js';
+import {
+  PISTA_BASE,
+  PUNTI_F1,
+  calendario,
+  giroMinimo,
+  nomePista,
+  pistaDa,
+  pistaEsiste
+} from '../../public/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, invalida } from '../../public/binotto-gt/giro.js';
 import { userOf, json } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
@@ -18,21 +31,31 @@ import { SalaDalVivo, EMPTY_GRACE } from './sala-dal-vivo.js';
 
 const KEY = 'binotto-gt';
 const LIMIT = 8;
-export const MIN_GIRO = 45000; // un giro dell'Autodromo Binotto non si fa sotto i 45 secondi
+export const MIN_GIRO = 45000; // un giro dell'Autodromo Binotto non si fa sotto i 45 secondi (altre piste: giroMinimo)
 const VEL_MAX = 100; // m/s, l'auto non arriva a 290 km/h
 const ATTESA_VIA = 7000; // dal «Via!» alla luce verde: semaforo negli ultimi 5 secondi
 export const DOPO_PRIMO = 30000;
 const DOPO_TEMPO = 180000; // miglior giro: al massimo 3 minuti per chiudere l'ultimo giro
 export const GIRI = [3, 5, 10];
 export const MINUTI = [5, 10, 15];
+export const GARE = [3, 5, 14]; // campionato: 3, 5 o tutte le gare
+export const PAUSA_CAMPIONATO = 20000;
 
-let pista = null;
-const laPista = () => (pista ??= costruisciPista());
+const laPista = room => pistaDa(pistaEsiste(room?.pista) ? room.pista : PISTA_BASE);
 const colore = c =>
   typeof c === 'string' && /^#?[0-9a-f]{6}$/i.test(c) ? '#' + c.replace('#', '').toLowerCase() : null;
-const tempoOk = v => (Number.isFinite(v) && v >= MIN_GIRO && v < 3600000 ? Math.round(v) : null);
+const tempoOk = (v, min = MIN_GIRO) => (Number.isFinite(v) && v >= min && v < 3600000 ? Math.round(v) : null);
 
 // ordine di partenza: prima chi non ha tempi, poi dal giro più lento al più veloce
+// classifica del campionato: dai punti (a pari punti chi ha più vittorie, poi in ordine di nome)
+export function classificaCampionato(c) {
+  if (!c) return [];
+  return Object.entries(c.punti || {})
+    .map(([id, r]) => ({ id, name: r.name, punti: r.punti, vittorie: r.vittorie || 0 }))
+    .sort((a, b) => b.punti - a.punti || b.vittorie - a.vittorie || String(a.name).localeCompare(b.name))
+    .map((r, i) => ({ ...r, posto: i + 1 }));
+}
+
 export function ordineGriglia(piloti) {
   return [...piloti]
     .sort((a, b) => (b.migliore ?? Infinity) - (a.migliore ?? Infinity) || String(a.id).localeCompare(b.id))
@@ -59,7 +82,8 @@ export function classifica(modo, righe) {
 export function leggiPosa(p) {
   const { x, z, h, u, st, t } = p;
   if (![x, z, h, u, st, t].every(Number.isFinite)) return null;
-  if (Math.abs(x) > 1500 || Math.abs(z) > 1500 || Math.abs(u) > VEL_MAX || Math.abs(st) > 1) return null;
+  // (le piste vere arrivano a 2,2 km di lato dal traguardo)
+  if (Math.abs(x) > 4000 || Math.abs(z) > 4000 || Math.abs(u) > VEL_MAX || Math.abs(st) > 1) return null;
   return {
     x: Math.round(x * 100) / 100,
     z: Math.round(z * 100) / 100,
@@ -110,6 +134,17 @@ export class BinottoGTRoom extends SalaDalVivo {
       modo: room.modo,
       giri: room.giri,
       minuti: room.minuti,
+      pista: pistaEsiste(room.pista) ? room.pista : PISTA_BASE,
+      tipo: room.tipo === 'campionato' ? 'campionato' : 'singola',
+      campionato: room.campionato
+        ? {
+            piste: room.campionato.piste,
+            gara: room.campionato.gara,
+            classifica: classificaCampionato(room.campionato),
+            finito: !!room.campionato.finito,
+            prossimaTra: room.campionato.prossimaAt ? room.campionato.prossimaAt - now : null
+          }
+        : null,
       corsa: room.corsa,
       viaTra: room.viaAt ? room.viaAt - now : null,
       fineTra: room.fineAt ? room.fineAt - now : null,
@@ -128,7 +163,8 @@ export class BinottoGTRoom extends SalaDalVivo {
       phase: 'playing',
       players,
       online: players.length,
-      courseName: 'Autodromo Binotto',
+      courseName:
+        room.tipo === 'campionato' ? 'Campionato · ' + nomePista(room.pista) : nomePista(room.pista),
       capacity: LIMIT,
       expires: null,
       created: room.created,
@@ -155,6 +191,7 @@ export class BinottoGTRoom extends SalaDalVivo {
       if (room.modo === 'giri') tempi.push(room.fineAt ?? room.chiusaAt);
       else tempi.push(now < room.fineAt ? room.fineAt : room.chiusaAt);
     }
+    if (f === 'fine' && room.campionato?.prossimaAt) tempi.push(room.campionato.prossimaAt);
     if (room.vuotaDa) tempi.push(room.vuotaDa + EMPTY_GRACE);
     const quando = Math.min(...tempi.filter(Number.isFinite));
     if (Number.isFinite(quando)) await this.ctx.storage.setAlarm(Math.max(Date.now() + 50, quando));
@@ -179,6 +216,9 @@ export class BinottoGTRoom extends SalaDalVivo {
           modo: 'giri',
           giri: 5,
           minuti: 10,
+          pista: PISTA_BASE,
+          tipo: 'singola',
+          campionato: null,
           corsa: 0,
           created: Date.now(),
           revision: 0,
@@ -298,22 +338,55 @@ export class BinottoGTRoom extends SalaDalVivo {
     });
   }
 
-  // «Via!»: chi ha creato la stanza (o chiunque se non c'è più) fa partire una corsa nuova
+  // «Via!»: chi ha creato la stanza (o chiunque se non c'è più) fa partire una gara singola o un campionato
   async via(room, member, p) {
     const f = this.fase(room);
     if (f !== 'attesa' && f !== 'fine') return;
     const presenti = this.connections();
     if (member.id !== room.creatore && presenti.some(({ member: m }) => m.id === room.creatore)) return;
-    room.modo = p.modo === 'tempo' ? 'tempo' : 'giri';
+    if (pistaEsiste(p.pista)) room.pista = p.pista;
     if (GIRI.includes(p.giri)) room.giri = p.giri;
     if (MINUTI.includes(p.minuti)) room.minuti = p.minuti;
-    const now = Date.now();
-    const piloti = presenti.map(({ member: m }) => ({
+    if (p.tipo === 'campionato') {
+      // campionato: sempre a giri, dalle piste in ordine di calendario a partire da quella scelta
+      const gare = GARE.includes(p.gare) ? p.gare : 3;
+      room.tipo = 'campionato';
+      room.modo = 'giri';
+      room.campionato = {
+        piste: calendario(room.pista, gare),
+        gara: 0,
+        punti: {},
+        finito: false,
+        prossimaAt: null
+      };
+    } else {
+      room.tipo = 'singola';
+      room.modo = p.modo === 'tempo' ? 'tempo' : 'giri';
+      room.campionato = null;
+    }
+    await this.avviaGara(room);
+  }
+
+  // una gara nuova (anche la gara dopo del campionato): griglia, semaforo, tempi
+  async avviaGara(room, now = Date.now()) {
+    if (room.campionato) {
+      room.pista = room.campionato.piste[room.campionato.gara];
+      room.campionato.prossimaAt = null;
+    }
+    const piloti = this.connections().map(({ member: m }) => ({
       id: m.id,
       name: m.name,
-      migliore: room.migliori?.[m.id] ?? m.dichiarato ?? null
+      migliore:
+        room.miglioriPista === room.pista ? (room.migliori?.[m.id] ?? m.dichiarato ?? null) : m.dichiarato
     }));
-    const ordine = ordineGriglia(piloti);
+    // nel campionato la griglia dalla classifica: chi ha meno punti davanti (alla prima gara in ordine di entrata)
+    const ordine = room.campionato
+      ? [...piloti]
+          .sort(
+            (a, b) => (room.campionato.punti[a.id]?.punti ?? 0) - (room.campionato.punti[b.id]?.punti ?? 0)
+          )
+          .map(x => x.id)
+      : ordineGriglia(piloti);
     room.gara = {};
     for (const pil of piloti)
       room.gara[pil.id] = {
@@ -323,6 +396,11 @@ export class BinottoGTRoom extends SalaDalVivo {
         migliore: null,
         ultimo: null
       };
+    // i giri migliori della stanza (per la griglia) valgono per la pista dove sono stati fatti
+    if (room.miglioriPista !== room.pista) {
+      room.migliori = {};
+      room.miglioriPista = room.pista;
+    }
     room.corsa = (room.corsa || 0) + 1;
     room.fase = 'via';
     room.viaAt = now + ATTESA_VIA;
@@ -337,8 +415,8 @@ export class BinottoGTRoom extends SalaDalVivo {
     await this.salva(room);
     this.manda(room);
     await this.sveglia(room);
+    await this.aggiornaLobby(room);
   }
-
   // giro controllato dal server; true se è cambiato qualcosa da dire a tutti
   controllaGiro(room, member, pose, p, now) {
     const f = this.fase(room, now);
@@ -351,7 +429,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     }
     // l'orologio del telefono (millisecondi dalla luce verde) deve stare vicino a quello del server
     if (pose.t < 0 || Math.abs(pose.t - (now - room.viaAt)) > 5000) return false;
-    const P = laPista();
+    const P = laPista(room);
     member.giro ??= nuovoGiro(P);
     const g = member.giro;
     const l = localizza(P, pose.x, pose.z, member.indice);
@@ -376,7 +454,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     for (const e of aggiornaGiro(g, l.s, dt)) {
       if (e.tipo !== 'giro') continue;
       const ms = Math.round(e.tempo * 1000);
-      if (ms < MIN_GIRO) continue;
+      if (ms < giroMinimo(room.pista)) continue;
       rec.giri++;
       rec.ultimo = ms;
       if (e.pulito && (rec.migliore == null || ms < rec.migliore)) rec.migliore = ms;
@@ -432,7 +510,28 @@ export class BinottoGTRoom extends SalaDalVivo {
     const conGiri = tabella.filter(r => r.giri > 0);
     const primo = tabella[0];
     const vale = primo && (room.modo === 'tempo' ? primo.migliore != null : primo.arrivo != null);
-    const vincitori = conGiri.length >= 2 && vale ? [{ id: primo.id, name: primo.name }] : [];
+    let vincitori = conGiri.length >= 2 && vale ? [{ id: primo.id, name: primo.name }] : [];
+    const c = room.campionato;
+    if (c) {
+      // punti F1 a chi ha fatto almeno un giro, nell'ordine della gara; nessun premio per la singola gara
+      tabella.forEach((r, i) => {
+        const prima = c.punti[r.id] || { name: r.name, punti: 0, vittorie: 0 };
+        c.punti[r.id] = {
+          name: r.name,
+          punti: prima.punti + (r.giri > 0 ? PUNTI_F1[i] || 0 : 0),
+          vittorie: prima.vittorie + (i === 0 && r.arrivo != null ? 1 : 0)
+        };
+      });
+      vincitori = [];
+      if (c.gara + 1 < c.piste.length) c.prossimaAt = Date.now() + PAUSA_CAMPIONATO;
+      else {
+        // ultima gara: 5 gettoni a chi vince il campionato (con almeno due piloti a punti)
+        c.finito = true;
+        const tab = classificaCampionato(c).filter(r => r.punti > 0);
+        if (tab.length >= 2 && tab[0].punti > tab[1].punti)
+          vincitori = [{ id: tab[0].id, name: tab[0].name }];
+      }
+    }
     room.fase = 'fine';
     room.esito = {
       classifica: tabella.map(({ id, name, giri, arrivo, migliore, posto }) => ({
@@ -448,7 +547,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     await this.salva(room);
     if (vincitori.length)
       await this.reportResult({
-        key: room.room + ':binotto-gt:' + room.corsa,
+        key: room.room + ':binotto-gt:' + room.corsa + (c ? ':campionato' : ''),
         game: KEY,
         mode: 'people',
         winners: vincitori
@@ -476,6 +575,16 @@ export class BinottoGTRoom extends SalaDalVivo {
       if (!room) return;
       this.room = room;
       if (await this.forseFine(room)) this.manda(room);
+      // campionato: finita la pausa, la gara dopo sulla pista dopo (se c'è ancora qualcuno)
+      const c = room.campionato;
+      if (this.fase(room) === 'fine' && c && !c.finito && c.prossimaAt && Date.now() >= c.prossimaAt - 50) {
+        if (this.connections().length) {
+          c.gara++;
+          await this.avviaGara(room);
+          return;
+        }
+        c.prossimaAt = null;
+      }
       if (room.vuotaDa && Date.now() - room.vuotaDa >= EMPTY_GRACE - 100) {
         if (await this.closeIfEmpty(room, this.summary(room))) {
           await this.ctx.storage.deleteAll();

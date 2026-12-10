@@ -1,14 +1,15 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
 import { buildBalilla } from './balilla.js?v=8c629c7fca';
-import { buildGTCabinets } from './cabinati-gt.js?v=36359754c1';
+import { buildGTCabinets } from './cabinati-gt.js?v=4645808d15';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
-import { INSERT_COIN } from '../coin-games.js?v=f71e34cf47';
+import { INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
 import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=7e68c69b33';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
+import { buildOrologio } from './orologio.js?v=de4a73a5da';
 
 export function buildArcade(kit) {
   const {
@@ -34,6 +35,7 @@ export function buildArcade(kit) {
     volumeControl
   } = kit;
   // ========== SALA ARCADE (x -19…-7) ==========
+  buildOrologio(scene); // l'orologio delle palle da biliardo sul muro sopra il blackjack (orologio.js)
   const list = ARCADE.filter(([k]) => avail.has(k));
   list.push(['ruggine-89', 'Ruggine 89', '#ffb448']);
   const known = new Set(

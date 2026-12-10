@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=940bd89bc5">
+<link rel="stylesheet" href="stile.css?v=b5d7afa70e">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -31,6 +31,7 @@
   </div>
 </header>
 
+<div id="circuito" aria-live="polite"></div>
 <div id="posto" hidden></div>
 <div id="semaforo" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="avviso" aria-live="polite"></div>
@@ -61,6 +62,7 @@
     <p class="marchio">BINOTTOLAND</p>
     <h1>BINOTTO <i>GT</i></h1>
     <p id="sottotitolo">Autodromo Binotto · giro libero col cronometro</p>
+    <label id="riga-pista" class="riga-pista">Pista <select id="scelta-pista" aria-label="Pista"></select></label>
     <div id="opzioni" hidden>
       <label><input type="checkbox" id="abs" checked> ABS (le ruote non si bloccano in frenata)</label>
       <label><input type="checkbox" id="trazione" checked> Controllo di trazione</label>
@@ -82,12 +84,23 @@
     <h2 id="stanza-titolo">In attesa</h2>
     <ol id="stanza-piloti"></ol>
     <p id="stanza-nota" class="aiuto"></p>
+    <ol id="stanza-campionato" class="campionato" hidden></ol>
+    <p id="stanza-prossima" class="aiuto" hidden></p>
     <div id="stanza-scelte" hidden>
+      <div class="scelta tipo">
+        <label><input type="radio" name="tipo" id="tipo-singola" checked> Gara singola</label>
+        <label><input type="radio" name="tipo" id="tipo-campionato"> Campionato</label>
+      </div>
+      <label class="campo"><span id="etichetta-pista">Pista</span> <select id="stanza-pista" aria-label="Pista"></select></label>
+      <div class="scelta" id="riga-gare" hidden>
+        <span>Gare (punti F1)</span>
+        <select id="scelta-gare" aria-label="Gare"><option value="3">3 gare</option><option value="5">5 gare</option><option value="14">Tutte (14)</option></select>
+      </div>
       <div class="scelta">
         <label><input type="radio" name="modo" id="modo-giri" checked> Gara a giri</label>
         <select id="scelta-giri" aria-label="Giri"><option value="3">3 giri</option><option value="5" selected>5 giri</option><option value="10">10 giri</option></select>
       </div>
-      <div class="scelta">
+      <div class="scelta" id="riga-tempo">
         <label><input type="radio" name="modo" id="modo-tempo"> Miglior giro</label>
         <select id="scelta-minuti" aria-label="Minuti"><option value="5">5 minuti</option><option value="10" selected>10 minuti</option><option value="15">15 minuti</option></select>
       </div>
@@ -99,6 +112,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=c175412fa5"></script>
+<script type="module" src="gioco.js?v=0c06089bcc"></script>
 </body>
 </html>

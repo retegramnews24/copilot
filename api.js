@@ -171,7 +171,7 @@ async function route(req, env) {
   if (req.headers.get('Origin') && req.headers.get('Origin') !== u.origin)
     return json({ error: 'Origine non consentita.' }, 403);
   if (u.pathname === '/api/health')
-    return json({ ok: true, version: '1.1.3', env: env.APP_ENV || 'production' });
+    return json({ ok: true, version: '1.1.4', env: env.APP_ENV || 'production' });
 
   if (u.pathname === '/api/session' && req.method === 'POST') return login(req, env);
   const groupMedia = /^\/api\/cinema\/(?:group|inbox)\/media\//.test(u.pathname);
@@ -226,7 +226,7 @@ async function route(req, env) {
     );
 
   const bil = u.pathname.match(
-    /^\/api\/biliardo\/([a-f0-9-]{36})\/(state|join|leave|start|play|close|team|abandon|resa|ws)$/
+    /^\/api\/biliardo\/([a-f0-9-]{36})\/(state|join|leave|start|play|close|team|abandon|resa|pausa|ws)$/
   );
   if (bil)
     return env.ROOMS.get(env.ROOMS.idFromName('biliardo:' + bil[1])).fetch(

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · Link ai cabinati Binotto GT</title>
+<!-- Binotto GT ai cabinati (docs/binotto-gt.md): Link, sala d'attesa, gara singola e campionato, senza server. Questa
+     pagina fa la parte dell'app e del server (in piccolo: giri contati col cronometro del gioco, classifica, punti F1,
+     gara dopo del campionato dopo 10 secondi invece di 20). Tu sei seduto al cabinato 2 col gioco vero; Anna (3) e
+     Bruno (4) sono seduti col Link premuto. Premi «🔗 Link» (L): crei la corsa (sei al cabinato col numero più basso),
+     Anna e Bruno entrano; nella sala d'attesa scegli e premi «Via!». Loro corrono col pilota automatico e i loro schermi
+     sono dal vivo. Apri: http://localhost:8788/_prova-gt-link.html (?giri=1 per gare più corte nelle prove) -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+import { pistaDa, calendario, PUNTI_F1, pistaEsiste } from '/binotto-gt/circuiti.js';
+import { fondo, postoGriglia, urtaBarriere, localizza } from '/binotto-gt/pista.js';
+import { nuovaAuto, passo, PASSO } from '/binotto-gt/fisica.js';
+import { pilotaAutomatico } from '/binotto-gt/pilota.js';
+import { nuovoGiro, aggiornaGiro } from '/binotto-gt/giro.js';
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+const IO = 'io';
+const AMICI = [
+  { id: 'b1', name: 'Anna', slot: 2, shirt: '#cf514d', prudenza: 0.7 },
+  { id: 'b2', name: 'Bruno', slot: 3, shirt: '#3c62a3', prudenza: 0.62 }
+];
+let peers = [];
+let inStanza = false; // Anna e Bruno sono entrati nella mia corsa
+function aggiornaPeers() {
+  peers = AMICI.map(a => ({
+    id: a.id,
+    name: a.name,
+    viewingRoom: inStanza ? 'corsa-prova' : null,
+    clubPose: { station: 'binotto-gt', slot: a.slot, shirt: a.shirt, shorts: '#303745', accent: '#d62828', hair: '#4a2a17', skin: '#d79a6b', ...(inStanza ? {} : { link: 1 }) }
+  }));
+}
+aggiornaPeers();
+
+// ---- la «corsa» finta (come server/games/binotto-gt-server.js, in piccolo)
+const room = { number: 3, creatore: IO, creatoreNome: 'Tu', fase: 'attesa', modo: 'giri', giri: 3, minuti: 5, pista: 'autodromo', tipo: 'singola', campionato: null, corsa: 0, viaAt: 0, fineAt: null, gara: {}, esito: null };
+const piloti = [{ id: IO, name: 'Tu', colori: { scocca: '#66b8cf', striscia: '#303745' } }, ...AMICI.map(a => ({ id: a.id, name: a.name, colori: { scocca: a.shirt, striscia: '#303745' }, bot: a }))];
+const fase = () => (room.fase === 'via' && Date.now() >= room.viaAt ? 'corsa' : room.fase);
+function classificaCamp() {
+  return Object.entries(room.campionato?.punti || {}).map(([id, r]) => ({ id, name: r.name, punti: r.punti })).sort((a, b) => b.punti - a.punti).map((r, i) => ({ ...r, posto: i + 1 }));
+}
+function stato() {
+  const now = Date.now();
+  return {
+    room: 'corsa-prova', number: room.number, creatore: room.creatore, creatoreNome: room.creatoreNome, fase: fase(),
+    modo: room.modo, giri: room.giri, minuti: room.minuti, pista: room.pista, tipo: room.tipo, corsa: room.corsa,
+    campionato: room.campionato ? { piste: room.campionato.piste, gara: room.campionato.gara, classifica: classificaCamp(), finito: room.campionato.finito, prossimaTra: room.campionato.prossimaAt ? room.campionato.prossimaAt - now : null } : null,
+    viaTra: room.viaAt ? room.viaAt - now : null, fineTra: room.fineAt ? room.fineAt - now : null,
+    piloti: piloti.filter(p => p.id === IO || inStanza).map(p => { const g = room.gara[p.id]; return { id: p.id, name: p.name, colori: p.colori, inGara: !!g, griglia: g?.griglia ?? null, giri: g?.giri ?? 0, migliore: g?.migliore ?? null, arrivo: g?.arrivo ?? null, finito: false }; }),
+    classifica: room.esito?.classifica ?? null, vincitori: room.esito?.vincitori ?? []
+  };
+}
+const corti = new URLSearchParams(location.search).get('giri');
+function via(p) {
+  if (!['attesa', 'fine'].includes(fase())) return;
+  if (pistaEsiste(p.pista)) room.pista = p.pista;
+  room.giri = Number(corti) || p.giri || 3;
+  room.minuti = p.minuti || 5;
+  if (p.tipo === 'campionato') {
+    room.tipo = 'campionato'; room.modo = 'giri';
+    room.campionato = { piste: calendario(room.pista, p.gare || 3), gara: 0, punti: {}, finito: false, prossimaAt: null };
+  } else { room.tipo = 'singola'; room.modo = p.modo === 'tempo' ? 'tempo' : 'giri'; room.campionato = null; }
+  avvia();
+}
+function avvia() {
+  if (room.campionato) { room.pista = room.campionato.piste[room.campionato.gara]; room.campionato.prossimaAt = null; }
+  const pista = pistaDa(room.pista);
+  room.gara = {};
+  piloti.forEach((p, i) => {
+    room.gara[p.id] = { griglia: i, giri: 0, migliore: null, arrivo: null, strada: 0, giro: nuovoGiro(pista), indice: -1, ultimaT: null };
+    if (p.bot) { const g = postoGriglia(pista, i); p.auto = nuovaAuto(g.x, g.z, g.h); p.auto.indice = g.indice; }
+  });
+  room.corsa++; room.fase = 'via'; room.viaAt = Date.now() + 7000; room.esito = null;
+  room.fineAt = room.modo === 'tempo' ? room.viaAt + room.minuti * 60000 : null;
+  manda();
+}
+// un giro contato (come controllaGiro del server, senza i controlli sui trucchi)
+function avanza(id, x, z, t) {
+  const r = room.gara[id], pista = pistaDa(room.pista);
+  if (!r || r.arrivo != null || !['via', 'corsa'].includes(fase())) return;
+  const l = localizza(pista, x, z, r.indice);
+  r.indice = l.i;
+  const dt = r.ultimaT === null ? 0 : (t - r.ultimaT) / 1000;
+  r.ultimaT = t;
+  r.strada = r.giri * pista.lunghezza + l.s;
+  for (const e of aggiornaGiro(r.giro, l.s, Math.max(0, dt))) {
+    if (e.tipo !== 'giro') continue;
+    r.giri++;
+    if (e.pulito && (r.migliore == null || e.tempo * 1000 < r.migliore)) r.migliore = Math.round(e.tempo * 1000);
+    if (room.modo === 'giri' && r.giri >= room.giri) { r.arrivo = t; if (room.fineAt == null) room.fineAt = Date.now() + 15000; }
+    manda();
+  }
+}
+function forseFine() {
+  const f = fase();
+  if (f !== 'corsa') return;
+  const tutti = Object.values(room.gara).every(r => r.arrivo != null);
+  if (!(room.fineAt && Date.now() >= room.fineAt) && !tutti) return;
+  const righe = piloti.map(p => ({ id: p.id, name: p.name, ...room.gara[p.id] }));
+  righe.sort((a, b) => room.modo === 'tempo' ? (a.migliore ?? 1e12) - (b.migliore ?? 1e12) : (a.arrivo ?? 1e12) - (b.arrivo ?? 1e12) || b.giri - a.giri || b.strada - a.strada);
+  const classifica = righe.map((r, i) => ({ id: r.id, name: r.name, giri: r.giri, arrivo: r.arrivo, migliore: r.migliore, posto: i + 1 }));
+  let vincitori = classifica[0]?.giri > 0 ? [{ id: classifica[0].id, name: classifica[0].name }] : [];
+  const c = room.campionato;
+  if (c) {
+    classifica.forEach((r, i) => { const v = c.punti[r.id] || { name: r.name, punti: 0 }; c.punti[r.id] = { name: r.name, punti: v.punti + (r.giri > 0 ? PUNTI_F1[i] || 0 : 0) }; });
+    vincitori = [];
+    if (c.gara + 1 < c.piste.length) c.prossimaAt = Date.now() + 10000;
+    else { c.finito = true; const t = classificaCamp(); vincitori = [{ id: t[0].id, name: t[0].name }]; }
+  }
+  room.fase = 'fine'; room.esito = { classifica, vincitori }; room.fineAt = null;
+  manda();
+}
+setInterval(() => {
+  forseFine();
+  const c = room.campionato;
+  if (room.fase === 'fine' && c && !c.finito && c.prossimaAt && Date.now() >= c.prossimaAt) { c.gara++; avvia(); }
+}, 250);
+
+// ---- l'app: il gioco vero dietro la Lobby, come binotto-gt-link.js
+let frame = null, davanti = true, multi = false;
+const ov = document.createElement('section');
+ov.id = 'binotto-gt-overlay';
+ov.hidden = true;
+document.body.append(ov);
+const post = (type, data) => frame?.contentWindow?.postMessage({ type: 'binotto-gt:' + type, ...data }, location.origin);
+const manda = () => { if (multi) post('state', { state: stato(), player: IO, connected: true }); };
+addEventListener('message', e => {
+  if (!frame || e.source !== frame.contentWindow) return;
+  const t = String(e.data?.type || '').replace('binotto-gt:', '');
+  if (t === 'ready') { post('cabinato', { si: true }); manda(); }
+  if (t === 'vista') {
+    davanti = e.data.davanti !== false;
+    ov.classList.toggle('davanti', davanti);
+    if (davanti) { lobby.sleep(); frame.focus(); } else { frame.blur(); window.focus(); lobby.wake(); }
+  }
+  if (t === 'exit') finto.close();
+  if (t === 'send' && e.data.packet?.type === 'via') via(e.data.packet);
+  if (t === 'send' && e.data.packet?.type === 'pose') avanza(IO, e.data.packet.x, e.data.packet.z, e.data.packet.t);
+});
+const finto = {
+  visible: () => !!frame,
+  cabinato: () => (frame ? 1 : null),
+  davanti: () => davanti,
+  schermo: () => frame?.contentWindow?.gtSchermo || null,
+  close() {
+    if (!frame) return;
+    frame.remove(); frame = null; ov.hidden = true; ov.classList.remove('davanti'); lobby.wake();
+  }
+};
+async function apri(modo) {
+  multi = modo === 'corsa';
+  if (multi) { inStanza = true; aggiornaPeers(); }
+  frame = document.createElement('iframe');
+  frame.id = 'binotto-gt-frame';
+  frame.src = '/binotto-gt/index.html' + (multi ? '?multiplayer=1' : '');
+  ov.append(frame);
+  ov.hidden = false;
+  ov.classList.add('davanti');
+  davanti = true;
+  lobby.sleep();
+}
+const app = new Proxy({
+  games: () => ['binotto-gt', 'pong', 'moto-trial'],
+  peers: () => peers,
+  me: () => ({ id: IO }),
+  gt: () => finto,
+  gtGioca: modo => apri(modo),
+  poseChanged: () => {}
+}, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+
+// ---- Anna e Bruno corrono (pilota automatico) e mandano le fotografie ai loro schermi
+let resto = 0, prima = performance.now(), invio = 0;
+setInterval(() => {
+  const ora = performance.now(), dt = Math.min(0.1, (ora - prima) / 1000);
+  prima = ora;
+  const f = fase();
+  if (f !== 'via' && f !== 'corsa') return;
+  const pista = pistaDa(room.pista), suolo = (x, z, i) => fondo(pista, x, z, i);
+  resto += dt;
+  while (resto >= PASSO) {
+    resto -= PASSO;
+    if (Date.now() < room.viaAt) continue;
+    for (const p of piloti) {
+      if (!p.bot || room.gara[p.id]?.arrivo != null) continue;
+      passo(p.auto, { ...pilotaAutomatico(pista, p.auto, p.bot.prudenza), aiuti: { abs: true, trazione: true } }, suolo);
+      urtaBarriere(pista, p.auto);
+    }
+  }
+  if (ora - invio < 66) return;
+  invio = ora;
+  const t = Date.now() - room.viaAt;
+  for (const p of piloti.filter(x => x.bot)) {
+    const a = p.auto;
+    avanza(p.id, a.x, a.z, t);
+    post('pose', { id: p.id, p: [a.x, a.z, a.h, a.u, a.sterzo / 0.55, 0, room.gara[p.id]?.giri ?? 0] });
+    const altre = piloti.filter(x => x !== p && x.auto).flatMap(x => [x.auto.x, x.auto.z, x.auto.h]);
+    dispatchEvent(new CustomEvent('binottoland-gt-live', { detail: { type: 'gt-live', cab: p.bot.slot, from: p.id, s: [a.x, a.z, a.h, Math.hypot(a.u, a.v), a.sterzo / 0.55, 0, a.roll || 0, a.pitch || 0, ...altre].map(v => Math.round(v * 100) / 100) } }));
+  }
+}, 16);
+
+while (!lobby.loading().ready) await pausa(300);
+await pausa(800);
+// seduto al cabinato 2
+lobby.place(-16.6, 1.785, Math.PI / 2, 0.1);
+for (let i = 0; i < 8 && lobby.pose()?.station !== 'binotto-gt'; i++) {
+  await pausa(500);
+  dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+}
+window.prova = { room, stato, via, link: () => dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', key: 'l', bubbles: true })), frame: () => frame };
+window.pronto = true;
+</script>
+</body></html>

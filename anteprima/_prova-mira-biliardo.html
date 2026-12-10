@@ -5,7 +5,8 @@
 <title>Prova: mira dal vivo del biliardo</title>
 <!-- Due finestre del Biliardo online senza server: a sinistra Anna tira, a destra Bruno guarda. Questa pagina fa
      la parte dell'app (biliardo-link.js): manda identità e stato, e gira la mira di Anna a Bruno come farebbe il
-     server (aggiungendo "by"). ?v=snooker (o un'altra specialità) per cambiare tavolo. -->
+     server (aggiungendo "by"). ?v=snooker (o un'altra specialità) per cambiare tavolo. Fa anche la pausa
+     concordata: Anna la chiede dal menu ☰, Bruno accetta o no, tutti e due toccano «Riprendi». -->
 <style>
   body { margin: 0; display: flex; height: 100vh; background: #111; color: #eee; font: 14px sans-serif; }
   div { flex: 1; display: flex; flex-direction: column; }
@@ -42,7 +43,34 @@
       prova.mandate++;
       win('b').postMessage({ type: 'bil:aim', aim: { ...d.aim, type: 'aim', by: 'p-anna' } }, location.origin);
     }
+    // pausa concordata, come pausaMatch in biliardo-server.js (in breve, senza assenze): per provarla nelle due finestre
+    if (d.type === 'bil:action' && d.kind === 'pausa') {
+      const me = who[from].player, other = me === 'p-anna' ? 'p-bruno' : 'p-anna', p = state.pausa, now = Date.now();
+      const news = (msg) => (state.pausaAvviso = { k: (state.pausaAvviso?.k || 0) + 1, msg });
+      const cosa = d.payload?.cosa;
+      if (cosa === 'chiedi' && !p) {
+        state.pausaTurno = state.n;
+        state.pausa = { stato: 'chiesta', da: me, si: [], fino: now + 20000, resto: state.turnAt - now };
+        state.turnAt = null;
+        clearTimeout(prova.scade);
+        prova.scade = setTimeout(() => { if (state.pausa?.stato === 'chiesta') { state.turnAt = Date.now() + state.pausa.resto; state.pausa = null; news('Nessuna risposta alla pausa: si gioca'); send(); } }, 20000);
+      } else if (cosa === 'si' && p?.stato === 'chiesta' && me !== p.da) {
+        state.pausa = { stato: 'attiva', da: p.da, si: [me], ripresa: [], resto: p.resto };
+        state.pauseUsate = { ...state.pauseUsate, [p.da]: (state.pauseUsate?.[p.da] || 0) + 1 };
+        news('⏸ Partita in pausa');
+      } else if (cosa === 'no' && p?.stato === 'chiesta' && me !== p.da) {
+        state.turnAt = now + p.resto; state.pausa = null; news(who[from].name + ' ha detto no alla pausa: si gioca');
+      } else if (cosa === 'riprendi' && p?.stato === 'attiva') {
+        if (!p.ripresa.includes(me)) p.ripresa.push(me);
+        if (p.ripresa.includes(other)) { state.turnAt = now + p.resto; state.pausa = null; news('▶ Si riprende'); }
+      } else return;
+      send();
+    }
   });
+  const send = () => {
+    state.revision++;
+    for (const k of Object.keys(who)) win(k).postMessage({ type: 'bil:state', state: JSON.parse(JSON.stringify(state)), player: who[k].player, skew: 0 }, location.origin);
+  };
 </script>
 </body>
 </html>

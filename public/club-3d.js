@@ -4,7 +4,27 @@
 // anche entrando e uscendo dai giochi. Chiave: '0' = 2D; assente o '1' = 3D.
 // Qui: preparazione (anche durante lo splash), apertura, riapertura da sola quando la Lobby è libera. Cosa collega la
 // 3D al resto dell'app (kit.options) resta in app.js; la 3D vive in kit.lobby3d (la spengono anche Zona e Lunapark).
+import { GIOCHI_FILE } from './giochi-avvio.js?v=13abacfd1f';
 const KEY = 'binottoland-lobby3d';
+
+// File dei giochi all'avvio (scelta del proprietario, 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e
+// Lunapark», e la schermata di caricamento li aspetta): si scaricano subito, quattro alla volta, insieme alla Lobby 3D;
+// aprendo un gioco il browser li ha già (scripts/giochi-avvio.mjs scrive l'elenco). Un file che non arriva non ferma
+// niente: si scaricherà quando il gioco si apre.
+const giochi = { fatti: 0, totale: GIOCHI_FILE.length };
+{
+  const coda = [...GIOCHI_FILE];
+  const lavora = async () => {
+    while (coda.length) {
+      const indirizzo = coda.shift();
+      try {
+        await (await fetch(indirizzo)).arrayBuffer();
+      } catch {}
+      giochi.fatti++;
+    }
+  };
+  for (let i = 0; i < 4; i++) lavora();
+}
 
 export function createClub3D(kit) {
   const { $, err, trace } = kit;
@@ -20,7 +40,9 @@ export function createClub3D(kit) {
     fromGame = false,
     gameSeen = false;
   const want3D = () => {
-    if (failed) return false;
+    // «Vuoi giocare subito?» nello splash (splash/intro.js): per questa volta si resta nella 2D finché non si preme
+    // «Lobby 3D»; la 3D intanto finisce di caricarsi
+    if (failed || window.binottolandSubito2D) return false;
     try {
       return localStorage.getItem(KEY) !== '0';
     } catch {
@@ -42,7 +64,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=a2544d462e');
+        const m = await import('./lobby3d/lobby3d.js?v=a82b4d58a9');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;
@@ -80,14 +102,31 @@ export function createClub3D(kit) {
       step: 'Codice della Lobby 3D'
     };
     if (s.ready && !kit.lobby3d.active && pageFree()) openLobby3D().catch(() => {});
-    const ready = s.ready && !!kit.lobby3d?.active;
-    return { progress: s.progress, next: s.next, ready, step: s.step || (ready ? '' : 'Apro la Lobby') };
+    // la Lobby vale l'85% della barra, i file dei giochi il resto; pronta quando ci sono tutti e due
+    const g = giochi.totale ? giochi.fatti / giochi.totale : 1,
+      giochiPronti = giochi.fatti >= giochi.totale;
+    const ready = s.ready && !!kit.lobby3d?.active && giochiPronti;
+    const step =
+      s.step ||
+      (!giochiPronti
+        ? 'File dei giochi: ' + giochi.fatti + ' di ' + giochi.totale
+        : ready
+          ? ''
+          : 'Apro la Lobby');
+    return {
+      progress: s.progress * 0.85 + g * 0.15,
+      next: Math.min(1, s.next * 0.85 + Math.min(1, g + 4 / Math.max(1, giochi.totale)) * 0.15),
+      ready,
+      step
+    };
   };
   if (want3D()) makeLobby3D().catch(() => {});
-  // avvio scuro (classe boot): finisce quando la 3D è aperta, scegliendo il 2D, o al massimo dopo 26 secondi
-  setTimeout(() => document.documentElement.classList.remove('boot'), 26000);
+  // avvio scuro (classe boot): finisce quando la 3D è aperta, scegliendo il 2D, o al massimo dopo 61 secondi (lo splash
+  // aspetta la Lobby al massimo 60 secondi se la barra avanza: splash/intro.js)
+  setTimeout(() => document.documentElement.classList.remove('boot'), 61000);
   $('lobby3d-open').onclick = () => {
     failed = false;
+    window.binottolandSubito2D = false;
     try {
       sessionStorage.removeItem('binottoland-3d-failed');
     } catch {}
@@ -113,6 +152,8 @@ export function createClub3D(kit) {
     }
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
   setInterval(() => {
+    // «Vuoi giocare subito?» premuto quando la 3D era già aperta sotto lo splash: si torna alla 2D
+    if (window.binottolandSubito2D && kit.lobby3d?.active) kit.lobby3d.hide();
     if (
       !want3D() ||
       kit.lobby3d?.active ||

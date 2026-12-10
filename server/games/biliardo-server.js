@@ -157,6 +157,8 @@ export function playMatch(m, player, body, now, auto = false) {
   m.ptr = m.ptr || [0, 0];
   if (!auto && !m.seats.includes(player)) throw Error('Stai guardando: non sei in questa partita.');
   if (!auto && shooter(m) !== player) throw Error(MSG.notYourTurn);
+  if (m.pausa)
+    throw Error(m.pausa.stato === 'attiva' ? 'La partita è in pausa.' : 'Aspetta la risposta alla pausa.');
   let input;
   if (auto) input = E.autoShot(g);
   else {
@@ -213,6 +215,7 @@ function forfeit(m, side, now, resa = false) {
     : (names.length > 1 ? 'Hanno lasciato la partita: ' : 'Ha lasciato la partita: ') + names.join(', ');
   if (resa) m.resa = true;
   delete m.resaDopo;
+  m.pausa = null; // resa o abbandono anche durante una pausa
   m.phase = 'finished';
   m.finished = now;
   m.turnAt = null;
@@ -223,6 +226,12 @@ function forfeit(m, side, now, resa = false) {
 // absence(id): da quanti ms quel giocatore non si fa sentire (Infinity se ha abbandonato)
 export function advanceMatch(m, now, absence = () => 0) {
   let changed = false;
+  // pausa chiesta o in corso: niente tavolino, niente pilota automatico, il tempo del colpo è fermo
+  if (m.phase === 'playing' && m.pausa) {
+    // (finita adesso: il resto alla prossima volta, con le assenze contate dalla ripresa)
+    const moved = pausaControlla(m, now, absence);
+    if (moved || m.pausa) return moved;
+  }
   if (m.phase === 'playing') {
     const gone = side => E.teamOf(m, side).every(id => absence(id) >= FORFEIT);
     const here = side => E.teamOf(m, side).some(id => absence(id) < AWAY);
@@ -269,6 +278,113 @@ export function surrenderMatch(m, player, now) {
   else m.resaDopo = side;
 }
 
+// ---------- pausa concordata (scelte del proprietario, 10 dicembre 2026, docs/biliardo.md) ----------
+// La chiede solo chi ha il turno (2 a testa per partita, una richiesta per turno); devono accettare entro 20 secondi
+// tutti gli altri giocatori presenti. Dura finché tutti i presenti non toccano «Riprendi», oppure finché tutti i
+// giocatori di una squadra non sono via da 2 minuti. Mentre si chiede e in pausa il tempo del colpo è fermo e non
+// scattano pilota automatico e sconfitta a tavolino; alla ripresa il colpo riparte col tempo che restava e le assenze
+// si contano da lì (m.ripresaAt). m.pausa = { stato: 'chiesta' | 'attiva', da, si, ripresa, fino, resto };
+// m.pauseUsate = { giocatore: quante }; m.pausaAvviso = { k, msg } è l'ultimo esito, da far vedere ai telefoni.
+export const PAUSE_MAX = 2,
+  PAUSA_RISPOSTA = 20000,
+  PAUSA_VIA = 120000;
+const nameOf = (m, id) => m.players.find(p => p.id === id)?.name || '?';
+// chi conta per accettare e per riprendere: nella partita, non arreso, non uscito, presente
+const counts = (m, id, absence) => !m.resi?.includes(id) && !m.gone?.includes(id) && absence(id) < AWAY;
+function pausaAvviso(m, msg) {
+  m.pausaAvviso = { k: (m.pausaAvviso?.k || 0) + 1, msg };
+}
+// fine della richiesta o della pausa: il colpo riparte col tempo che restava
+function pausaFine(m, now, msg, ripresa) {
+  m.turnAt = now + (m.pausa.resto || 0);
+  if (ripresa) m.ripresaAt = now;
+  m.pausa = null;
+  pausaAvviso(m, msg);
+  m.revision++;
+}
+// si guarda se la richiesta è stata accettata da tutti o se la pausa può finire (chiamata a ogni azione e sveglia)
+function pausaControlla(m, now, absence) {
+  const p = m.pausa;
+  if (!p || m.phase !== 'playing') return false;
+  if (p.stato === 'chiesta') {
+    if (now >= p.fino) {
+      pausaFine(m, p.fino, 'Nessuna risposta alla pausa: si gioca');
+      return true;
+    }
+    if (!m.seats.some(id => id !== p.da && counts(m, id, absence) && !p.si.includes(id))) {
+      p.stato = 'attiva';
+      p.ripresa = [];
+      p.dal = now;
+      delete p.fino;
+      m.pauseUsate = { ...(m.pauseUsate || {}), [p.da]: (m.pauseUsate?.[p.da] || 0) + 1 };
+      pausaAvviso(m, '⏸ Partita in pausa');
+      m.revision++;
+      return true;
+    }
+    return false;
+  }
+  for (const side of [0, 1]) {
+    const team = E.teamOf(m, side);
+    if (team.every(id => absence(id) >= PAUSA_VIA)) {
+      const names = team.map(id => nameOf(m, id)).join(', ');
+      pausaFine(m, now, `Pausa finita: ${names} non c'è da 2 minuti`, true);
+      return true;
+    }
+  }
+  const here = m.seats.filter(id => counts(m, id, absence));
+  if (p.ripresa.length && here.every(id => p.ripresa.includes(id))) {
+    pausaFine(m, now, '▶ Si riprende', true);
+    return true;
+  }
+  return false;
+}
+// cosa: 'chiedi' | 'si' | 'no' | 'riprendi'; absence(id) come in advanceMatch
+export function pausaMatch(m, player, cosa, now, absence = () => 0) {
+  if (m.phase !== 'playing') throw Error('La partita non è in corso.');
+  if (!m.seats.includes(player)) throw Error('Stai guardando: non sei in questa partita.');
+  if (m.resi?.includes(player) || m.gone?.includes(player)) throw Error('Non sei più in gioco.');
+  const p = m.pausa;
+  if (cosa === 'chiedi') {
+    if (p) throw Error(p.stato === 'attiva' ? 'La partita è già in pausa.' : 'La pausa è già stata chiesta.');
+    if (shooter(m) !== player) throw Error('La pausa la chiede chi ha il turno.');
+    if ((m.pauseUsate?.[player] || 0) >= PAUSE_MAX) throw Error(`Hai già usato le tue ${PAUSE_MAX} pause.`);
+    if (m.pausaTurno === m.n) throw Error('Una richiesta di pausa per turno.');
+    if (!m.seats.some(id => id !== player && counts(m, id, absence)))
+      throw Error('Non c’è nessuno a cui chiederla.');
+    m.pausaTurno = m.n;
+    m.pausa = {
+      stato: 'chiesta',
+      da: player,
+      si: [],
+      fino: now + PAUSA_RISPOSTA,
+      resto: Math.max(0, (m.turnAt || now) - now)
+    };
+    m.turnAt = null;
+    m.revision++;
+    return true;
+  }
+  if (cosa === 'si' || cosa === 'no') {
+    if (p?.stato !== 'chiesta') throw Error('Nessuna pausa da accettare.');
+    if (player === p.da) throw Error('La pausa l’hai chiesta tu.');
+    if (cosa === 'no') {
+      pausaFine(m, now, `${nameOf(m, player)} ha detto no alla pausa: si gioca`);
+      return true;
+    }
+    if (!p.si.includes(player)) p.si.push(player);
+    m.revision++;
+    pausaControlla(m, now, absence);
+    return true;
+  }
+  if (cosa === 'riprendi') {
+    if (p?.stato !== 'attiva') throw Error('La partita non è in pausa.');
+    if (!p.ripresa.includes(player)) p.ripresa.push(player);
+    m.revision++;
+    pausaControlla(m, now, absence);
+    return true;
+  }
+  throw Error('Azione non valida.');
+}
+
 // ---------- mira dal vivo ----------
 // Chi tira manda la mira al massimo 12 volte al secondo (e solo quando cambia): il server ne accetta una ogni
 // AIM_GAP ms per persona, solo da chi deve tirare e solo per il colpo in corso (n), e la gira agli altri.
@@ -277,7 +393,8 @@ export const AIM_GAP = 60,
   LIVE_MAX = 40; // collegamenti aperti per partita (giocatori e chi guarda)
 const LIVE_TAG = 'biliardo';
 // chi tira adesso e a che colpo siamo (null se la partita non è in corso)
-export const aimTurn = m => (m && m.phase === 'playing' && m.match ? { by: shooter(m), n: m.n } : null);
+export const aimTurn = m =>
+  m && m.phase === 'playing' && m.match && !m.pausa ? { by: shooter(m), n: m.n } : null; // in pausa niente mira
 // la mira che arriva dal telefono di chi tira: solo numeri, nei limiti; null se non va girata
 export function cleanAim(packet, turn, player) {
   if (!turn || !player || turn.by !== player || packet?.n !== turn.n) return null;
@@ -412,10 +529,28 @@ export class BiliardoRoom extends StanzaATurni {
   create(body, user, now) {
     return makeMatch(body.room, body.number, user, now, body);
   }
+  // ai telefoni anche il numero della fisica: chi ha la pagina di prima del rilascio sa che deve riaprire il gioco
+  view(m) {
+    return { ...m, fisica: E.FISICA };
+  }
+  // da quanto manca ognuno: chi si è arreso (resa a squadre, in attesa dei compagni) non tira più, per lui il pilota
+  // automatico; dopo una pausa le assenze si contano dalla ripresa
+  away(m, now) {
+    const absence = this.absence(m, now),
+      since = now - (m.ripresaAt || 0);
+    return id => {
+      const a = m.resi?.includes(id) ? Infinity : absence(id);
+      return a === Infinity ? a : Math.min(a, since);
+    };
+  }
   advance(m, now) {
-    // chi si è arreso (resa a squadre, in attesa dei compagni) non tira più: per lui il pilota automatico
-    const absence = this.absence(m, now);
-    return advanceMatch(m, now, id => (m.resi?.includes(id) ? Infinity : absence(id)));
+    return advanceMatch(m, now, this.away(m, now));
+  }
+  // in pausa la sveglia è la scadenza della richiesta, o un controllo ogni 15 secondi (chi è via da 2 minuti)
+  nextAlarm(m) {
+    if (m.phase === 'playing' && m.pausa)
+      return m.pausa.stato === 'chiesta' ? m.pausa.fino : Date.now() + 15000;
+    return super.nextAlarm(m);
   }
   async act(action, m, user, body, now) {
     if (action === 'join') {
@@ -433,6 +568,7 @@ export class BiliardoRoom extends StanzaATurni {
     else if (action === 'play') playMatch(m, user.player, body, now);
     else if (action === 'abandon') abandonMatch(m, user.player, now);
     else if (action === 'resa') surrenderMatch(m, user.player, now);
+    else if (action === 'pausa') pausaMatch(m, user.player, body.cosa, now, this.away(m, now));
     else return null;
     return true;
   }

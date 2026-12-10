@@ -147,6 +147,11 @@ export async function clubMessage(room, ws, a, b) {
     room.pinballLive?.message(ws, a, b);
     return;
   }
+  // Binotto GT dal vivo: le posizioni delle auto a chi guarda il cabinato da vicino (club-gt-live.js)
+  if (b.type === 'gt-live' || b.type === 'gt-watch') {
+    room.gtLive?.message(ws, a, b);
+    return;
+  }
   if (b.type === 'pinball-start' && a.inClub && !a.closed) {
     const table = b.table === 'gt' ? 'gt' : 'gp';
     let paid = true;

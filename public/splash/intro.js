@@ -3,9 +3,14 @@ const info = document.getElementById('playground-info');
 // Splash di apertura: almeno 2 secondi. Se si entra nella Lobby 3D resta aperto mentre la Lobby si carica di
 // nascosto (codice, modelli, luci di ogni sala, film del cinema) e la barra ne mostra l'avanzamento vero, scorrendo
 // senza fermarsi (followLobby). Pronta, la
-// Lobby si apre sotto lo splash, che si chiude 2 secondi dopo (al massimo dopo 25 secondi).
+// Lobby si apre sotto lo splash, che si chiude 2 secondi dopo. Se dopo 25 secondi non è ancora pronta, lo splash
+// aspetta finché la barra avanza (scelta del proprietario, 10 dicembre 2026, dall'analisi di Fable: sul telefono a 25
+// secondi la preparazione delle sale era a metà e finiva mentre si camminava), al massimo 60 secondi; se la barra resta
+// ferma 10 secondi si entra lo stesso. Il tasto «Vuoi giocare subito?» c'è sempre.
 const duration = 2000;
 const longest = 25000;
+const longestMoving = 60000;
+const stuck = 10000;
 let timer;
 let poll;
 let frame; // disegno della barra, a ogni fotogramma
@@ -34,6 +39,21 @@ step.className = 'bp-step';
 step.style.cssText =
   'min-height:1.3em;font:500 12px system-ui,sans-serif;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
 bar.append(step);
+// «Vuoi giocare subito?» (scelta del proprietario, 10 dicembre 2026): mentre la Lobby 3D si carica, un tasto porta
+// subito alla Lobby 2D, solo per questa volta. La 3D e i giochi finiscono di caricarsi dietro; col tasto «Lobby 3D»
+// ci si torna (club-3d.js, binottolandSubito2D). La volta dopo riparte la 3D.
+const subito = document.createElement('button');
+subito.type = 'button';
+subito.hidden = true;
+subito.innerHTML = 'Vuoi giocare subito? <b>Clicca qui</b>';
+subito.style.cssText =
+  'justify-self:start;margin-top:4px;padding:9px 14px;border-radius:10px;border:1px solid rgba(255,210,63,.7);background:rgba(255,210,63,.14);color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer';
+subito.onclick = () => {
+  window.binottolandSubito2D = true;
+  subito.hidden = true;
+  fadeOut();
+};
+bar.append(subito);
 (splash.querySelector('.bp-copy') || splash).append(bar);
 
 // Passi dell'app. Prima che app.js parta si contano i suoi file precaricati (index.html) già arrivati, poi c'è lo
@@ -74,6 +94,7 @@ window.binottolandAccessError = (message, retry) => {
   bar.hidden = false;
   track.hidden = true;
   step.hidden = true;
+  subito.hidden = true;
   label.hidden = false;
   label.textContent = message;
   label.style.color = '#ffb4a6';
@@ -140,7 +161,9 @@ function followLobby(started) {
   } catch {}
   const state = () =>
     window.binottolandLobbyLoading?.() ?? (want3D ? { progress: 0, next: 0.1, ready: false } : null);
-  let readyAt = null;
+  let readyAt = null,
+    lastSign = '',
+    movedAt = 0;
   clearInterval(poll);
   // Barra che scorre sempre: «real» è quanto è davvero caricato, «next» dove arriva quando il passo in corso finisce.
   // A ogni fotogramma la barra raggiunge in fretta il valore vero e intanto avanza piano verso «next», sempre più
@@ -189,10 +212,17 @@ function followLobby(started) {
     real = Math.max(s.progress, code.total ? (0.08 * code.done) / code.total : 0);
     next = s.next ?? real;
     full = s.ready;
+    subito.hidden = s.ready;
+    // si lavora ancora: la barra vera è salita o il passo scritto sotto è cambiato
+    const sign = Math.floor(real * 1000) + '|' + step.textContent;
+    if (sign !== lastSign) {
+      lastSign = sign;
+      movedAt = now;
+    }
     // pronta: barra piena per 2 secondi, poi si entra
     if (s.ready) readyAt ??= now;
     if (readyAt !== null && now >= readyAt + 2000) fadeOut();
-    else if (now >= longest) closeSplash();
+    else if (now >= longestMoving || (now >= longest && now - movedAt >= stuck)) closeSplash();
   };
   poll = setInterval(tick, 100);
   tick(); // la scritta c'è già quando lo splash si apre

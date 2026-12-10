@@ -62,7 +62,8 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   fallisce su un errore o un file mancante; controlla anche l'impronta della Lobby 3D. Pagina o gioco nuovo: va
   aggiunto all'elenco in `tests/pagine.test.mjs`. Utile anche su staging dopo una modifica a una pagina (circa 1 minuto).
 - Dopo una modifica ai file di `public/` senza rilascio: `npm run stamp` aggiorna i timbri `?v=`, altrimenti
-  `release:check` fallisce.
+  `release:check` fallisce. Rifà anche `public/giochi-avvio.js`, l'elenco dei file dei giochi scaricati all'avvio
+  (tutti tranne Zona e Lunapark; lo controlla `tests/giochi-avvio.test.mjs`).
 - I file elencati in `format:check` si formattano con `npm run format:simulator`.
 - Dopo aver aggiunto, tolto o spostato un modulo importato all'avvio o dalla Lobby 3D: `npm run precarica` aggiorna
   l'elenco dei moduli precaricati in `index.html` (lo controlla `tests/precarica.test.mjs`).
@@ -105,7 +106,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Zona Operativa (sparatutto) | `docs/zona-operativa.md` | `public/zona/`, `server/games/zona-server.js`, `server/games/zona-bots.js` |
 | Golf | `docs/golf.md` | `public/golf/`, `server/games/golf-server.js` |
 | Moto Trial | `docs/moto-trial.md` | `public/moto-trial/`, `server/games/moto-trial-server.js` |
-| Binotto GT (corse in 3D) | `docs/binotto-gt.md` | `public/binotto-gt/`, `public/binotto-gt-link.js`, `server/games/binotto-gt-server.js`, `anteprima/_prova-gt-corsa.html`; cabinati: `blender/cabinato_guida_build.py`, `public/lobby3d/cabinati-gt.js`, `anteprima/_prova-gt-cabinati.html` |
+| Binotto GT (corse in 3D) | `docs/binotto-gt.md` | `public/binotto-gt/`, `public/binotto-gt-link.js`, `server/games/binotto-gt-server.js`, `anteprima/_prova-gt-corsa.html`; cabinati: `blender/cabinato_guida_build.py`, `public/lobby3d/cabinati-gt.js`, `anteprima/_prova-gt-cabinati.html`; piste: `public/binotto-gt/circuiti.js`; gioco dentro la Lobby, Link e dal vivo: `public/lobby3d/gt-cabinato.js`, `server/club/club-gt-live.js`, `anteprima/_prova-gt-amici.html`, `anteprima/_prova-gt-link.html` |
 | Acquedotto! e giochi arcade | `docs/acquedotto.md` | `public/arcade/` |
 | Cabinati della sala giochi | `docs/cabinati.md` | `blender/cabinati.blend`, `public/lobby3d/cabinets.js`, `cabinet-art.js` |
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |

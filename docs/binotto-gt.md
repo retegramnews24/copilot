@@ -64,12 +64,12 @@ collegamento all'app in `public/binotto-gt-link.js`.
 2. **In più giocatori**, fino a 8: fatta il 10 dicembre 2026 (da provare su staging con più telefoni).
 3. **Cabinati nella Lobby 3D**: fatta il 10 dicembre 2026, provata dal proprietario su staging («va bene»; vedi
    «Cabinati nella sala giochi»).
-4. **Altre piste e auto**, assetto, danni, giro fantasma. Idea: i 13 circuiti di Binotto Simulator
-   (`public/simulator/geometry.js`) trasformati in piste 3D.
+4. **Altre piste**: fatte il 10 dicembre 2026 (14 piste, campionato, Link; vedi «Piste, gara singola, campionato e
+   Link»). Restano da fare: altre auto, assetto, danni, giro fantasma.
 
 ## Il gioco
 
-Nella pagina Giochi la scheda Binotto GT ha «Singolo» (1 gettone) e «Corsa · gratis». Anteprima da soli:
+Nella pagina Giochi la scheda Binotto GT ha «Singolo» (gratis dal 10 dicembre 2026) e «Corsa · gratis». Anteprima da soli:
 http://localhost:8788/binotto-gt/index.html (con `?pilota` guida il pilota automatico, i suoi giri non diventano
 record); corsa senza server: http://localhost:8788/_prova-gt-corsa.html (`anteprima/_prova-gt-corsa.html`: io e Bruno
 guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
@@ -152,7 +152,83 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   posa del club: mentre si corre seduti a un cabinato il telefono aggiunge `gt: [x, z, giri]` alla posa al massimo una
   volta al secondo (`conPosa` in `binotto-gt-link.js`, controllato dal server in `server/club/posa.js`).
 - **Prova** nell'anteprima: http://localhost:8788/_prova-gt-cabinati.html (`anteprima/_prova-gt-cabinati.html`:
-  Anna e Bruno finti seduti ai cabinati 1 e 3 e in corsa col pilota automatico).
+  Anna e Bruno finti seduti ai cabinati 1 e 3 e in corsa col pilota automatico; Anna porta il visore).
+
+## Il gioco dentro la Lobby (10 dicembre 2026, richieste del proprietario)
+
+«Il gioco deve girare nei cabinet in lobby in live visibile a tutti allo stesso modo… uno che passa da fuori vede
+qualcuno che sta giocando come nella realtà.» Scelte del proprietario: si parte guardando lo schermo del cabinato e
+con C si va a tutto schermo (col visore) e si torna; entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
+vivo, sempre (anche mentre giochi tu e girando la testa). Lo schermo è piatto e moderno: l'immagine riempie tutta la
+cornice (scelta del proprietario, con la sua foto).
+
+- **Sedersi:** al cabinato ci si siede come su una sedia (spot con `seat` in `cabinati-gt.js`), con la vista libera
+  da seduti come sugli sgabelli; «✕ Esci» o Esc per alzarsi. Gli altri ti vedono sul sedile con le mani sul volante
+  (la posa da seduti è quella del cabinato, `posa.js`).
+- **Giocare:** da seduti «Singolo · gratis» (E) o «🔗 Link» (L, vedi «Link tra cabinati»). Il gioco si apre dietro la Lobby
+  (`binotto-gt-link.js`, `gioca`), parte sulla vista «Schermo del cabinato» e la sua corsa (336 × 288, 30 volte al
+  secondo, con velocità, marcia e tempo in alto, perché in basso c'è il volante) va sullo schermo del cabinato. La tastiera della Lobby passa al
+  gioco; sul telefono ci sono ◀ ▶, FRENO, GAS, 🎥 e ❚❚ (`lobby3d/gt-cabinato.js`).
+- **A tutto schermo:** C (o 🎥) passa da dietro, dal cofano, dall'abitacolo e di nuovo al cabinato. Il riquadro del
+  gioco va davanti alla Lobby (classe `davanti`, la Lobby si ferma) anche col menu (Esc), con la stanza della corsa e
+  prima di partire. A tutto schermo il personaggio porta il visore 3D (nero col filo d'oro e la riga di luce, fascia
+  intorno alla testa), che vedono tutti: `vr: 1` nella posa (`conPosa`, controllato in `server/club/posa.js`).
+- **Chi guarda:** chi gioca seduto a un cabinato manda 15 volte al secondo la fotografia della corsa (posizione,
+  direzione, velocità, sterzo, freno, rollio e beccheggio della sua auto, e le altre auto della corsa) col collegamento
+  della Lobby, anche a tutto schermo; il server (`server/club/club-gt-live.js`, come il flipper dal vivo) la gira solo
+  a chi guarda quel cabinato. Chi è entro 5 m da cabinati dove giocano altri manda «gt-watch» ogni 3 secondi per
+  ognuno; il suo telefono (che ha già la pista del gioco, caricata all'avvio) la ridisegna da dietro l'auto, un attimo
+  indietro, sullo schermo di ognuno, a turno (con tre schermi circa 20 volte al secondo ciascuno); le braccia di chi
+  gioca girano il volante con lo sterzo. Vale anche mentre giochi tu.
+- **Prova** nell'anteprima: http://localhost:8788/_prova-gt-amici.html (`anteprima/_prova-gt-amici.html`): «Tu giochi
+  al cabinato 2» (seduto, gioco vero col pilota automatico sullo schermo) e «Un amico ti guarda» (in piedi dietro la
+  fila: Tu, Bruno e Anna col visore, la corsa ridisegnata sullo schermo). Prova del server `tests/gt-live.test.mjs`.
+- **Schermo** (lender/cabinato_guida_build.py, 10 dicembre): piatto, 56 × 48 cm, cornice sottile di 2 cm, fino alle
+  casse (prima un tubo curvo di 50 × 37,5 cm). **Da guardare:** da dietro le teste dei piloti coprono una parte degli
+  schermi; si vede meglio di lato.
+- **Scelte di Claude da confermare:** E per Singolo e L per Link; aspetto del visore.
+
+## Piste, gara singola, campionato e Link (10 dicembre 2026, sera; scelte del proprietario)
+
+- **14 piste** (`public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
+  Suzuka, Canada, Melbourne, Barcellona, Silverstone, Hockenheim, Nürburgring, Interlagos, Red Bull Ring, Monaco) con
+  la stessa forma (`public/simulator/geometry.js`, disegno 1000 × 650) portata alla lunghezza vera, un punto di
+  controllo ogni 22 m e una media leggera contro il tremolio. Traguardo all'origine e partenza verso +x; il rettilineo
+  dei box lo misura `pista.js` (rettilineo «auto»): tribune e box lunghi quanto lui (Monaco e Imola non hanno un
+  rettilineo al traguardo: lì solo il portale); prato e alberi grandi quanto la pista (`scena.js`). Suzuka si incrocia
+  in piano (niente ponte). Il pilota automatico fa un giro pulito su tutte (da 1:13 all'Autodromo a 3:13 a Spa).
+- **Singolo gratis** («single player free»; `binotto-gt` tolto da `coin-games.js`): nel menu si sceglie la pista. Un
+  **record di tutti per pista** (chiave `binotto-gt:<pista>` in `recordTutti`, `club-wallet.js`): 5 gettoni a chi lo
+  batte, **al massimo un premio al giorno per pista** (senza gettone manca il biglietto che lo limitava: scelta di
+  Claude da confermare). Il record dell'Autodromo di prima passa alla pista. Giro minimo: 45 s all'Autodromo, sulle
+  altre come una media di 216 km/h (`giroMinimo`). Il giro migliore sul telefono è ricordato pista per pista.
+- **Nome del circuito in alto** nel gioco, sotto i tasti (in corsa «Campionato · gara 2/5 · Monza»).
+- **Sala d'attesa** (stanza della corsa): chi crea sceglie **gara singola** (pista; gara a giri 3/5/10 o miglior giro
+  5/10/15 minuti) o **campionato** (dalla pista scelta, 3, 5 o tutte le 14 gare in ordine di calendario, sempre a giri,
+  **punti F1** 25-18-15-12-10-8-6-4-2-1 a chi ha fatto almeno un giro). Nel campionato la griglia va da chi ha meno
+  punti; finita una gara si vedono la classifica della gara e quella del campionato e **la gara dopo parte da sola dopo
+  20 secondi** sulla pista dopo; **5 gettoni solo a chi vince il campionato** (con almeno due piloti a punti e un primo
+  solo), niente premio per le singole gare. Server: `binotto-gt-server.js` (`avviaGara`, `classificaCampionato`).
+- **Link tra cabinati** (`gt-cabinato.js`): seduti, quando a un altro cabinato c'è qualcuno compare «🔗 Link» (L). Chi lo
+  preme è pronto (`link: 1` nella posa, `server/club/posa.js`); gli altri seduti vedono «🔗 Link con Anna!» che
+  lampeggia. Quando sono pronti almeno in due, chi è al cabinato col numero più basso crea la corsa e gli altri pronti
+  entrano nella sua sala d'attesa; se ai cabinati c'è già una corsa aperta, Link entra lì. La corsa dalla pagina Giochi
+  («Corsa · gratis») resta.
+- **Audio** (`suoni.js`, «cura un po' di più l'audio, senza sconvolgere»): motore più pieno (armonica e saturazione
+  leggera) con lo scarico che soffia col gas, calo al cambio marcia, scoppiettii rilasciando il gas ai giri alti, vento
+  con la velocità, fischio delle gomme che cambia tono, bip del semaforo, suoni del settore, del giro e del giro
+  migliore, limitatore in uscita (sul telefono niente suono rotto).
+- **Prova visiva**: http://localhost:8788/_prova-gt-link.html (`anteprima/_prova-gt-link.html`): seduto al cabinato 2
+  con Anna e Bruno pronti al Link; premi L, scegli nella sala d'attesa e «Via!»; loro corrono col pilota automatico e i
+  loro schermi sono dal vivo. Prove: `tests/binotto-gt-campionato.test.mjs` (3 gare su 3 piste, punti, premio finale),
+  `tests/binotto-gt-record.test.mjs` (record per pista), `tests/pose.test.mjs` (link).
+## Tempo e settori sotto i tasti di Telegram (10 dicembre 2026)
+
+Foto del proprietario: a schermo intero sul computer ← di Telegram copriva il tempo e ⋮ ✕ il riquadro dei settori.
+Il gioco leggeva i margini come numeri, ma arrivano come `{ system, content }` (`safe-area.js`), quindi erano sempre
+0; e li ascoltava solo in corsa, non nel Singolo. Ora valgono sempre (`margini` in `gioco.js`, anche ai lati) e, a
+schermo intero, se Telegram non dice quanto è alta la sua fascia i riquadri scendono comunque di 46 px (`pieno` in
+`binotto-gt-link.js`).
 
 ## Prove
 

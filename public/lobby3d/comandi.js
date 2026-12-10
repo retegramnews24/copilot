@@ -95,6 +95,12 @@ export function buildControls(kit) {
     if (e.altKey || e.key === 'Alt') {
       if (e.type === 'keydown') return;
     }
+    // seduti a un cabinato di Binotto GT: col gioco acceso i tasti vanno al gioco; spento, E e R fanno partire
+    // Singolo e Corsa (gt-cabinato.js)
+    if (kit.sedute.seating?.tasti?.(e)) {
+      e.preventDefault();
+      return;
+    }
     if (e.code === 'KeyV') {
       if (e.type === 'keydown' && !e.repeat && !kit.activityView) setFirst(!kit.firstPerson);
       e.preventDefault();
@@ -193,8 +199,10 @@ export function buildControls(kit) {
     const at = performance.now();
     setTimeout(() => {
       if (!document.hasFocus() || document.hidden || blurAt >= at) return;
-      if (kit.sedute.seating) kit.stand();
-      else if (kit.sedute.monitor) kit.stopMonitor();
+      // (al cabinato di Binotto GT col gioco acceso Esc è il menu del gioco: non ci si alza, gt-cabinato.js)
+      if (kit.sedute.seating) {
+        if (!kit.sedute.seating.inGioco?.()) kit.stand();
+      } else if (kit.sedute.monitor) kit.stopMonitor();
     }, 80);
   });
   let lockFailed = false;

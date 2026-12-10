@@ -7,6 +7,7 @@ import { BalillaHub } from './server/club/balilla-hub.js';
 import { AirHockeyHub } from './server/club/airhockey-hub.js';
 import { PingPongHub } from './server/club/pingpong-hub.js';
 import { PinballLive } from './server/club/club-pinball-live.js';
+import { GtLive } from './server/club/club-gt-live.js';
 import { SimulatorLeague } from './simulator/server.js';
 import { memberAccess, telegramAccessTag } from './auth.js';
 import { Blackboard } from './server/blackboard/blackboard-server.js';
@@ -58,6 +59,7 @@ export class Room extends TableRoom {
     this.airhockey = new AirHockeyHub(ctx); // air hockey della sala giochi (docs/air-hockey.md)
     this.pingpong = new PingPongHub(ctx); // ping pong in due (docs/ping-pong.md)
     this.pinballLive = new PinballLive(); // flipper dal vivo (docs/partite-dal-vivo.md)
+    this.gtLive = new GtLive(); // Binotto GT dal vivo sugli schermi dei cabinati (docs/binotto-gt.md)
     this.ctx = ctx;
     this.env = env;
     this.moto = new MotoTrialRoom(ctx, env);
@@ -317,6 +319,7 @@ export class Room extends TableRoom {
       this.airhockey.leave(ws);
       this.pingpong.leave(ws);
       this.pinballLive.leave(ws);
+      this.gtLive.leave(ws);
       attachment.closed = true;
       ws.serializeAttachment(attachment);
       await this.lobbyHub.lobbyBroadcast();

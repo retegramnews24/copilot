@@ -9,11 +9,17 @@ Aggiornato il 10 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.1.3** (10 dicembre, il proprietario: «Sì, su main» dopo la prova dei cabinati su staging;
-  file di staging portati a mano su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di
-  `docs/controlli-prima-del-rilascio.md` non sono stati fatti prima del rilascio:** da fare sull'app vera, insieme a
-  una corsa di Binotto GT in più telefoni coi gettoni. Da guardare: `/api/health` col numero nuovo. Si va avanti col
-  solito +1 (1.1.4…; niente zeri davanti al numero, npm non li accetta).
+- `main` e `staging`: **1.1.4** (10 dicembre, sera; il proprietario: «provato da cellulare va bene, commit e push su
+  main»; tutti i 9 passi delle prove passati; i controlli a mano di `docs/controlli-prima-del-rilascio.md` non fatti).
+- 1.1.4: Binotto GT con 14 piste, «Link» tra i cabinati, campionato, corsa vista dal vivo sui cabinati della Lobby,
+  visore, orologio della sala giochi, Lobby e giochi pronti all'avvio; biliardo coi tagli giusti (urti al contatto
+  esatto, linea di mira con l'effetto) e pausa concordata online; stanza segreta senza blocchi entrando e aprendo la
+  porta (foto dei riflessi solo quando la sala cambia, giro di prova delle sale sotto la schermata di caricamento,
+  schermata che aspetta finché la barra avanza).
+  **Da fare sull'app vera:** i controlli a mano, una corsa di Binotto GT in più telefoni coi gettoni, una partita di
+  biliardo online in due con la pausa; `/api/health` col numero nuovo. Si va avanti col solito +1 (1.1.5…; niente
+  zeri davanti al numero, npm non li accetta).
+- 1.1.3 (10 dicembre): «Sì, su main» dopo la prova dei cabinati su staging; controlli a mano non fatti.
 - 1.1.3: Binotto GT, il gioco di corse in 3D del circolo (da soli col record di tutti sul giro, corsa fino a 8 gratis
   con 5 gettoni a chi vince; `docs/binotto-gt.md`), i 4 cabinati da guida contro il muro dell'ARCADE e la sala giochi
   riordinata dal proprietario (ping pong al centro, air hockey, balilla, roulette, blackjack, slot e sgabelli).
@@ -64,6 +70,72 @@ Aggiornato il 10 dicembre 2026.
   Operativa (`docs/zona-operativa.md`), analisi di Fable aree 1-15 (`docs/analisi-fable.md`). Tutto su `main`.
 
 ## In corso
+
+**Stanza segreta che blocca la Lobby entrando (10 dicembre 2026, sera; correzione su staging nel commit f73ea4e;
+tutto in `docs/finiture-lobby.md`, «Stanza segreta senza fermate»).** Provata dal proprietario sul telefono: con la
+porta lasciata aperta va bene, con la porta chiusa da aprire si bloccava ancora → aggiunto il «giro di prova» (un
+disegno vero da dentro ogni sala sotto la schermata di caricamento, commit 30ceea3). Riprovata dal proprietario sul
+telefono: resta solo un blocco al primo cambio della porta, poi «provato da cellulare va bene»; uscita con la 1.1.4.
+Se il primo cambio della porta dà ancora fastidio: provarlo su Telegram per computer e registrarlo coi DevTools
+(`docs/prove-con-devtools.md`); nell'anteprima quel momento non costa niente. Il primo tentativo (3d218af) sul telefono andava peggio:
+annullato da 82dca12, caricato su staging. Poi analisi di Fable (sessione «Blocco Lobby 3D in sala poker») e scelte
+del proprietario: foto dei riflessi rifatta solo quando la sala cambia (luci, tende, caminetto), e schermata di
+caricamento che aspetta finché la barra avanza, al massimo 60 secondi. Fatto anche quello che Fable diceva «in ogni
+caso» (preparazione rifatta quando arrivano file nuovi, programmi della foto preparati prima, immagini a gruppi) e
+rimessi ping pong e suoni all'avvio. Nell'anteprima, a piedi dalla sala giochi con la porta aperta col tasto E:
+nessun programma nuovo entrando, nessun fotogramma oltre 35 ms (prima 514). Passate `test:pagine`, `test:ui`,
+`release:check`, `format:check` e le prove della Lobby. **Da provare sul telefono vero** (le tre prove di Fable:
+la barra arriva a «Lobby pronta»?, in Debug «programmi» non sale entrando, un minuto di attesa nell'atrio non cambia
+niente).
+
+**Biliardo: urti al contatto esatto e pausa concordata online (10 dicembre 2026, sera; uscito con la 1.1.4; tutto in `docs/biliardo.md`, «Urti al momento esatto del contatto» e «Pausa concordata online»).** Fisica:
+nei tagli la bilia colpita parte sulla linea di mira (prima fino a 8 gradi fuori), punte delle sponde corrette, linea
+di mira con la deviazione dell'effetto, numero della fisica (`FISICA` 2) nello stato; il computer Difficile imbuca di
+più (93% invece di 83% su 60 tavoli). **Cambia l'esito dei colpi:** in una partita online aperta prima del rilascio
+il risultato resta quello del server, ma chi ha la pagina vecchia vede le bilie saltare a fine colpo. Pausa: scelte
+del proprietario (la chiede chi ha il turno, sì di tutti i presenti in 20 s, senza limite finché tutti non toccano
+«Riprendi», si riparte se una squadra è via da 2 minuti, 2 a testa); tre piccole regole decise da Claude, da
+confermare (in `docs/biliardo.md`). Prove: `tests/biliardo.test.js` (prova nuova dei tagli e della pausa),
+`test:table-runtime`, `test:partite-lunghe`, `release:check`, `format:check`, pausa provata nell'anteprima con due
+finestre (`/_prova-mira-biliardo.html`). **Da provare su staging:** una partita online in due con la pausa
+(richiesta, «No», scadenza, ripresa) e qualche taglio contro il computer.
+
+**Binotto GT, menu nuovo, Link tra cabinati e 14 piste (10 dicembre 2026, sera; fatto, non ancora in un commit; tutto in `docs/binotto-gt.md`, «Piste, gara singola, campionato e Link»).** Scelte del proprietario:
+Singolo **gratis** («single player free») con il **record di tutti per pista** (5 gettoni a chi lo batte); **14
+piste**: le 13 di Binotto Simulator (Spa, Monza, Imola, Suzuka, Canada, Melbourne, Barcellona, Silverstone,
+Hockenheim, Nürburgring, Interlagos, Red Bull Ring, Monaco) con forma e lunghezza vere, più l'Autodromo Binotto che
+resta la prima; ai cabinati un tasto **«Link»** quando altri si siedono, si gioca insieme se tutti e due accettano,
+poi **sala d'attesa**; multiplayer **gara singola o campionato**: chi crea sceglie quante gare (3, 5 o tutte) e i
+giri, piste in ordine di calendario, punti F1 (25-18-15-12-10-8-6-4-2-1), 5 gettoni a chi vince il campionato. Il
+menu lo disegna Claude. Nella schermata iniziale **«Vuoi giocare subito? Clicca qui»** porta alla Lobby 2D solo quella
+volta (la 3D finisce di caricarsi dietro). Fatto anche: audio del gioco più curato, nome del circuito
+in alto, tasto «Vuoi giocare subito?» nello splash (`splash/intro.js`, `club-3d.js`). Prove nuove
+`tests/binotto-gt-campionato.test.mjs`, `binotto-gt-record.test.mjs`; prova visiva `anteprima/_prova-gt-link.html`.
+Passate `npm test` (97 file), `test:pagine` (30), `test:multiplayer-runtime`, `release:check`, `format:check`, `lint`.
+**Da confermare:** un premio del record al giorno per pista (scelta di Claude). **Da provare su staging coi telefoni
+(Telegram e Android):** Link in due e campionato, calore con gioco e Lobby insieme, audio sull'altoparlante. Nello
+stesso commit il lavoro del biliardo (qui sopra).
+
+**Binotto GT e Lobby, richieste del 10 dicembre 2026 (sera). Da caricare su staging e provare.** Tutto in
+`docs/binotto-gt.md` («Vista da fuori e visore», «Tempo e settori sotto i tasti di Telegram») e
+`docs/finiture-lobby.md` («Tutto pronto all'avvio», «Orologio della sala giochi»):
+1. tempo e settori del gioco sotto ← e ⋮ ✕ di Telegram (i margini non arrivavano mai al gioco);
+2. Binotto GT dentro la Lobby: ci si siede al cabinato come su una sedia, Singolo (E) o Corsa (R), la corsa gira sullo
+   schermo del cabinato; C a tutto schermo col visore 3D (che vedono tutti) e ritorno; entro 5 m tutti gli schermi
+   accesi dal vivo con le braccia che sterzano; schermo piatto moderno 56 × 48 cm (modello rifatto) (`public/lobby3d/gt-cabinato.js`,
+   `server/club/club-gt-live.js`, prova `tests/gt-live.test.mjs`, pagina `anteprima/_prova-gt-amici.html`). **Da
+   guardare:** da dietro le teste dei piloti coprono gli schermi (bassi nel modello);
+3. Lobby e stanza segreta già pronte all'avvio (niente più fermate entrando in una sala) e i file di tutti i giochi
+   scaricati all'avvio, tranne Zona e Lunapark: la schermata di caricamento li aspetta (scripts/giochi-avvio.mjs,
+   public/giochi-avvio.js, rifatto da `npm run stamp`);
+4. orologio delle palle da biliardo con l'ora italiana sul muro sopra il blackjack (`public/lobby3d/orologio.js`).
+`lobby3d.js` era sopra il tetto di 65 KB: l'impronta è passata in `public/lobby3d/impronta.js` (ora 65,8 KB).
+Provati nell'anteprima (seduti a giocare sul cabinato, un amico che guarda, visore di Anna, orologio, scatti
+misurati); passate `npm test` (95 file), `release:check`, `format:check`, `lint`, `test:pagine` (29), Binotto GT
+col Worker vero. **Non ancora in un commit** (il proprietario: tutto
+insieme dopo). **Da guardare su staging:** Telegram sul computer a schermo intero (tempo e settori), giocare al
+cabinato sul telefono (tasti, calore con la Lobby e il gioco insieme), la corsa vista da un altro telefono vicino,
+il visore, il posto dell'orologio.
 
 **Binotto GT, gioco di corse nostro (`docs/binotto-gt.md`). Tappe 1 e 2 fatte (9 e 10 dicembre 2026), provate
 dal proprietario nell'anteprima («va bene») e caricate su staging il 10 dicembre.** Tappa 1: prototipo da soli (Autodromo Binotto di 2,26 km, guida realistica, cronometro coi
@@ -268,7 +340,8 @@ grafica del Biliardo; di base Media sul telefono e Alta sul computer (la Lobby d
 Bassa = risoluzione 1 e nell'atrio solo le luci dell'atrio. Vale appena si torna nella Lobby. Provato nell'anteprima
 (cambio, ricordo, misure); passate `release:check`, `format:check`, `precarica`, `imports`, `file-sizes`,
 `test:pagine`. **Da guardare sul telefono vero:** quanto scalda e i fotogrammi con Bassa. **Attenzione:**
-`lobby3d.js` è a pochi byte dal tetto di 65 KB di `tests/file-sizes.test.mjs`: la prossima aggiunta va in un modulo.
+`lobby3d.js` è vicino al tetto di 65 KB di `tests/file-sizes.test.mjs` (65,8 KB su 66,5 il 10 dicembre): le aggiunte
+vanno in un modulo.
 
 **Blackjack nella sala giochi (7 dicembre 2026; `docs/blackjack.md`). Il tavolo è nel commit 3a26188; le regole
 complete non ancora in un commit, da provare su staging.** Scelte del proprietario: tavolo a mezzaluna con tappeto come

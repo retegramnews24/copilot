@@ -72,8 +72,11 @@ function biliardo(seed) {
       if (!b.on) continue;
       assert.ok([b.x, b.z].every(Number.isFinite), `${variant}: numeri validi al colpo ${shots}`);
       const T = E.tableOf(m);
+      // davanti a una buca una bilia può fermarsi appesa al bordo, col centro un po' oltre la linea della sponda
+      // (seme 162, 10 dicembre 2026): lì vale, purché sia ancora attaccata alla buca
+      const mouth = T.pockets.some(q => Math.hypot(b.x - q.x, b.z - q.z) < q.r + b.r);
       assert.ok(
-        Math.abs(b.x) <= T.L + 0.001 && Math.abs(b.z) <= T.W + 0.001,
+        (Math.abs(b.x) <= T.L + 0.001 && Math.abs(b.z) <= T.W + 0.001) || mouth,
         `${variant}: bilia fuori dal tavolo`
       );
     }

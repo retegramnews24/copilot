@@ -175,7 +175,10 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     braci = null,
     notte = null,
     cubo = null,
-    cuboRender = null,
+    cuboRender = null, // secondi che mancano alla prossima foto dei riflessi, o null
+    cuboFaccia = null, // la foto in corso: la prossima faccia (0-5), o null
+    fotoChiave = null, // com'era la sala nell'ultima foto (chiaveFoto)
+    fotoVoluta = null, // com'è la sala nella foto che si sta aspettando
     disegnatore = null,
     camera = null,
     tv = null,
@@ -302,8 +305,74 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
           m.needsUpdate = true;
         }
     });
-    cuboRender = 0;
   }
+  // La foto si rifà solo quando la sala è cambiata (scelta del proprietario, 10 dicembre 2026, dall'analisi di Fable):
+  // luci, tende, caminetto, tavolo arrivato. Mai per il solo ingresso: prima si rifaceva a ogni ingresso e sul telefono
+  // la Lobby si fermava. Si fa da dentro la sala (luci e cielo come li vedi tu), una faccia per fotogramma, guardando
+  // solo la sala poker (prima disegnava anche le altre sale attraverso i muri), e la sfocatura dei riflessi (PMREM) si
+  // rifà una volta sola, dopo la sesta faccia.
+  const chiaveFoto = () => {
+    const L = stato.lampadario,
+      A = stato.applique;
+    return [L.c, L.i, A.c, A.i, stato.fuoco, stato.tende, !!tavolo].join();
+  };
+  // durante la foto si vede solo la sala poker: il resto della Lobby (tranne le luci) si nasconde per un attimo
+  function soloSala(fai) {
+    const altri = [];
+    for (const o of scene.children)
+      if (o !== root && !o.isLight && o.visible) {
+        o.visible = false;
+        altri.push(o);
+      }
+    try {
+      fai();
+    } finally {
+      for (const o of altri) o.visible = true;
+    }
+  }
+  // una faccia della foto (come CubeCamera.update di three.js, che le fa tutte e sei insieme)
+  function fotoFaccia(r, i) {
+    const cam = cubo.camera;
+    if (cam.coordinateSystem !== r.coordinateSystem) {
+      cam.coordinateSystem = r.coordinateSystem;
+      cam.updateCoordinateSystem();
+    }
+    cam.updateMatrixWorld(true);
+    const prima = r.getRenderTarget(),
+      faccia = r.getActiveCubeFace(),
+      livello = r.getActiveMipmapLevel();
+    r.setRenderTarget(cubo, i, 0);
+    soloSala(() => r.render(scene, cam.children[i]));
+    r.setRenderTarget(prima, faccia, livello);
+  }
+  // sotto la schermata di caricamento (luci.js, prepareLights, con le luci della sala poker e i pezzi nascosti in
+  // vista): si preparano i programmi grafici per disegnare dentro la foto, che sono diversi da quelli dello schermo e
+  // che la preparazione normale non fa. Senza, la prima foto li compilava tutti insieme entrando (0,5 s su un
+  // computer, secondi sul telefono).
+  root.userData.prepara = {
+    room: 'Sala poker',
+    // una prima foto intera sotto la schermata di caricamento, prima di preparare le sale: finché la foto non c'è i
+    // materiali della sala non hanno riflessi e i loro programmi, arrivata la foto, andavano rifatti tutti entrando;
+    // e intanto i pezzi della sala salgono sulla scheda video (il primo disegno dentro costava 0,1 s su un computer).
+    // Fatta da fuori, con la luce della Lobby: entrando la prima volta si rifà giusta (costa poco).
+    foto(r) {
+      if (!pronto || !cubo) return;
+      for (let i = 0; i < 6; i++) fotoFaccia(r, i);
+      cubo.texture.needsPMREMUpdate = true;
+    },
+    compila(r) {
+      if (!pronto || !cubo) return null;
+      const prima = r.getRenderTarget(),
+        faccia = r.getActiveCubeFace(),
+        livello = r.getActiveMipmapLevel();
+      r.setRenderTarget(cubo, 0, 0);
+      try {
+        return r.compileAsync(root, cubo.camera.children[0], scene);
+      } finally {
+        r.setRenderTarget(prima, faccia, livello);
+      }
+    }
+  };
 
   // ---------- applicare lo stato: colori e intensità delle luci, fuoco ----------
   const colore = c => new THREE.Color(COLORI[c]?.[1] || COLORI[0][1]);
@@ -332,7 +401,6 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     // la luce generale della Lobby (cielo e riflessi d'ambiente) dentro la sala segue le sue luci: tutto spento e
     // tende chiuse = buio totale (scelta del proprietario)
     buio = 0.55 * (L.i / 100) + 0.35 * (A.i / 100) + (stato.fuoco ? 0.12 : 0) + (stato.tende ? 0.08 : 0);
-    cuboRender = 2.2; // riflessi da rifare quando tende e luci si sono fermate (non a ogni passo del cursore)
     pannello?.aggiorna();
   }
   function cambia(diff) {
@@ -780,12 +848,29 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       barman.update(dt, now || 0, { pos: { x: ascolto.x, z: ascolto.z }, seduto });
     }
     if (root.visible) fuocoFx?.update(now || 0, dt);
-    if (root.visible && cubo && cuboRender !== null) {
+    // riflessi: la foto si rifà solo se la sala è cambiata dall'ultima, da dentro, quando tende e luci si sono fermate
+    // (2,2 s dopo l'ultimo cambio, e dopo l'ingresso: il cielo della Lobby dentro si abbassa piano)
+    if (cubo && pronto) {
+      const k = chiaveFoto();
+      if (k !== fotoChiave && k !== fotoVoluta) {
+        fotoVoluta = k;
+        cuboRender = 2.2;
+      }
+    }
+    if (qui && cuboRender !== null) {
       cuboRender -= dt;
-      if (cuboRender <= 0) {
+      if (cuboRender <= 0 && disegnatore) {
         cuboRender = null;
-        if (disegnatore) cubo.camera.update(disegnatore, scene);
-        else cuboRender = 1; // il disegnatore arriva col primo disegno della sala
+        cuboFaccia = 0;
+        fotoChiave = fotoVoluta = chiaveFoto();
+      }
+    }
+    if (qui && cuboFaccia !== null && disegnatore) {
+      fotoFaccia(disegnatore, cuboFaccia);
+      if (cuboFaccia < 5) cuboFaccia++;
+      else {
+        cuboFaccia = null;
+        cubo.texture.needsPMREMUpdate = true; // la sfocatura una volta sola, a foto finita
       }
     }
     // la radio del bancone tace entrando e qui suona la musica della sala (se è accesa), come alla tenda del cinema

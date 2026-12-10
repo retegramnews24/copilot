@@ -50,6 +50,67 @@ three.js per l'app pubblicata) il primo disegno scende a circa 40 ms; il resto s
 La scheda video finisce il suo lavoro per conto suo, senza fermare la pagina. Vale anche per la prima volta che si
 entra in un'altra sala. Per vedere gli errori di un programma grafico si apre la Lobby con `?shader` nell'indirizzo.
 
+**Tutto pronto all'avvio (10 dicembre 2026, chiesto dal proprietario: «controlla che tutta la Lobby e la stanza
+segreta carichino all'avvio»).** Misurato nell'anteprima: i file (modelli, immagini, sala poker compresa) arrivano già
+tutti durante lo splash, ma la prima volta che si entrava in una sala la Lobby si fermava (sala giochi 0,28 s, sala
+poker 0,77 s, biliardo 0,45 s; la seconda volta niente). Erano le immagini, che salgono sulla scheda video solo al
+primo disegno, e i pezzi nascosti (smoking, porta segreta…), che `compileAsync` salta. Ora `prepareLights` fa vedere
+per un attimo anche i pezzi nascosti mentre prepara i programmi di ogni sala (anche quella dove sei) e alla fine manda
+tutte le immagini alla scheda video (`initTexture`). Dopo: sala giochi 42 ms, biliardo 14 ms, sala poker 139 ms (è il
+calcolo dei suoi riflessi, una foto a 360° della sala fatta al primo ingresso: resta così).
+
+**Anche i giochi all'avvio (10 dicembre 2026, scelte del proprietario: «tutto deve caricare all'inizio tranne Zona e
+Lunapark», la schermata di caricamento li aspetta, Binotto Simulator compreso).** `scripts/giochi-avvio.mjs` scrive
+`public/giochi-avvio.js`, l'elenco dei file di tutti i giochi (148 file, circa 8,6 MB; non le pagine `.html` né Zona
+e Lunapark), con gli stessi indirizzi e timbri che usano i giochi; lo rifà `npm run stamp`, lo controlla
+`tests/giochi-avvio.test.mjs`. `club-3d.js` li scarica subito, quattro alla volta, insieme alla Lobby: nella barra la
+Lobby vale l'85% e i giochi il 15% («File dei giochi: N di M»), e la Lobby è «pronta» solo quando ci sono anche loro
+(la schermata si chiude comunque dopo 25 secondi). Il server manda i file senza tempo di cache, quindi aprendo un
+gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli. Anche la pista di Binotto GT per gli
+schermi dal vivo dei cabinati si carica e si disegna una volta all'avvio (`gt-cabinato.js`).
+
+**Stanza segreta senza fermate (10 dicembre 2026, sera; dall'analisi di Fable, scelte del proprietario «a» e «a»).**
+Il proprietario: entrando nella stanza segreta la Lobby si bloccava. Un primo tentativo (3d218af) sul telefono andava
+peggio ed è stato annullato (82dca12). Cause trovate da Fable: la foto a 360° dei riflessi della sala poker si
+rifaceva a ogni ingresso (e disegnava anche le altre sale); la schermata di caricamento si chiudeva a 25 secondi anche
+con la preparazione a metà, e se dei file arrivavano dopo la preparazione non si rifaceva. Ora:
+- **Foto dei riflessi** (`sala-poker.js`): si rifà solo quando la sala è cambiata (luci, tende, caminetto, tavolo
+  arrivato: `chiaveFoto`), mai per il solo ingresso; da dentro, 2,2 secondi dopo l'ultimo cambio; una faccia per
+  fotogramma guardando solo la sala poker (`soloSala`); sfocatura dei riflessi una volta sola, a foto finita.
+- **Sotto la schermata di caricamento** (`luci.js`, `prepara`, con `root.userData.prepara` della sala poker): prima i
+  programmi per disegnare dentro la foto (`compileAsync` sul bersaglio della foto), poi una prima foto intera, poi la
+  preparazione delle sale. La foto va fatta prima perché finché non c'è i materiali della sala non hanno riflessi e,
+  arrivata la foto, i loro programmi andavano rifatti (12 programmi e 99 ms entrando, misurati nell'anteprima).
+- **Preparazione** (`luci.js`): si rifà quando nella scena è arrivato qualcosa di nuovo (`firma`: pezzi e immagini),
+  manda le immagini alla scheda video a gruppi (25 ms di lavoro e una pausa) e dice a che punto è
+  (`avanzamento`): la barra lo mostra («Preparo le sale: N di M»).
+- **Schermata di caricamento** (`splash/intro.js`): dopo 25 secondi aspetta finché la barra avanza, al massimo 60;
+  ferma per 10 secondi, si entra lo stesso. «Vuoi giocare subito?» resta. Avvio scuro fino a 61 secondi
+  (`club-3d.js`).
+- **All'avvio anche** i suoni di caminetto, bar e balilla (`scripts/giochi-avvio.mjs`, `lobby3d/sounds/`) e il gioco
+  del ping pong (`pingpong.js`, voce del `DefaultLoadingManager`); impronta della Lobby salvata di nuovo (89 pezzi
+  nascosti del ping pong in più).
+Misurato nell'anteprima arrivando a piedi dalla sala giochi, aprendo la porta col tasto E ed entrando
+(`/_prova-lobby.html?admin`, che entra come amministratore): nessun programma nuovo e nessun fotogramma oltre 35 ms
+(prima 514 ms).
+- **Giro di prova** (stessa sera, dopo la prova del proprietario sul telefono: «se lascio la porta aperta, esco e
+  rientro funziona; se la porta è chiusa e la devo aprire si blocca per un po'»): sul telefono la scheda video finisce
+  di prepararsi solo al primo disegno vero sullo schermo, e con la porta chiusa la sala poker non si disegnava mai
+  sotto la schermata di caricamento. Ora `prepara` in `luci.js`, finché la Lobby non si vede, fa un disegno vero da
+  dentro ogni sala (`GIRO`: Lobby, biliardo, sala giochi, tavoli, cinema, sala poker; Zona e Lunapark no) in quattro
+  direzioni, con le luci della sala e i pezzi nascosti in vista. Nell'anteprima `/_prova-lobby.html?admin&avvio` (la
+  Lobby si apre solo quando è pronta, come nell'app; `window.provaLuci.giro` dice quali sale ha fatto): tutte e sei
+  le sale prima dell'apertura, entrando nessun programma nuovo. **Da provare sul telefono vero** con la porta chiusa.
+
+## Orologio della sala giochi (10 dicembre 2026)
+
+Richiesta del proprietario con la foto di un orologio vero: quadrante bianco con le 12 palle da biliardo al posto dei
+numeri (1-8 piene, 9-12 a righe), il triangolo, lancette d'ottone e quella rossa dei secondi a scatti. Segna l'ora
+italiana vera (`Europe/Rome`, uguale per tutti). Sul muro sinistro entrando dall'atrio (z 6, quello di flipper,
+blackjack e roulette), a metà, sopra il blackjack, a 2,45 m: davanti al sole del murale. Codice
+`public/lobby3d/orologio.js` (`OROLOGIO` per spostarlo), chiamato da `sala-giochi.js`; 6 pezzi, impronta della Lobby
+salvata di nuovo.
+
 ## Grafica Alta · Media · Bassa (7 dicembre 2026, scelte del proprietario)
 
 Nelle Impostazioni, pagina principale sotto «Aspetto», la riga «🧊 Grafica della Lobby 3D» con i tasti Bassa · Media ·

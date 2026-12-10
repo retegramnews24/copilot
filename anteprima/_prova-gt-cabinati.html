@@ -3,7 +3,7 @@
 <title>Prova · cabinati Binotto GT</title>
 <!-- Binotto GT, tappa 3 (docs/binotto-gt.md): i 4 cabinati da guida nella Lobby 3D senza server. Anna e Bruno, finti,
      sono seduti ai cabinati 1 e 3 e corrono la stessa corsa: le loro auto (pilota automatico) si muovono come
-     puntini sugli schermi. Premendo l'azione davanti al cabinato 2 si vede cosa apre (window.aperto). -->
+     puntini sugli schermi; Anna porta il visore 3D. Premendo l'azione davanti al cabinato 2 si vede cosa apre (window.aperto). -->
 <link rel="stylesheet" href="app.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head><body>
@@ -40,7 +40,10 @@ const suolo = (x, z, i) => fondo(pista, x, z, i);
 setInterval(() => {
   for (const a of auto)
     for (let k = 0; k < 24; k++) passo(a, { ...pilotaAutomatico(pista, a, 0.65), aiuti: { abs: true, trazione: true } }, suolo);
-  peers = [persona('1', 'Anna', 0, '#cf514d', auto[0]), persona('2', 'Bruno', 2, '#3c62a3', auto[1])];
+  // Anna corre col visore 3D (vr: 1, lobby3d/visore.js); Bruno è nella vista da fuori, senza
+  const anna = persona('1', 'Anna', 0, '#cf514d', auto[0]);
+  anna.clubPose.vr = 1;
+  peers = [anna, persona('2', 'Bruno', 2, '#3c62a3', auto[1])];
 }, 100);
 setTimeout(() => lobby.place(-15.0, 2.35, Math.PI / 2, 0.1), 1500); // davanti ai cabinati, sul muro dell'ARCADE
 window.pronto = true;

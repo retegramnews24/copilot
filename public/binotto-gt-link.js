@@ -8,8 +8,26 @@ import { pageUrl } from './page-version.js?v=bb96854e22';
 import { readAppearance } from './appearance.js?v=784dba932c';
 const $ = id => document.getElementById(id);
 
-export function createGTLink({ tg, token, me, request, onError, enterFullscreen, sendPresence, safeInsets }) {
-  let race = null,
+// Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby»): il riquadro del gioco sta
+// dietro la Lobby e la corsa si vede sullo schermo del cabinato (lobby3d/gt-cabinato.js); va davanti (classe
+// «davanti», con la Lobby ferma) quando il gioco lo chiede: viste a tutto schermo, menu, stanza della corsa. A tutto
+// schermo il personaggio porta il visore 3D (vr nella posa). La fotografia della corsa per chi guarda da vicino passa
+// da qui al server della Lobby (liveSend, server/club/club-gt-live.js), anche a tutto schermo.
+export function createGTLink({
+  tg,
+  token,
+  me,
+  request,
+  onError,
+  enterFullscreen,
+  sendPresence,
+  safeInsets,
+  lobby,
+  liveSend
+}) {
+  let cab = null, // numero del cabinato dove si è seduti (null: aperto dalla pagina Giochi)
+    davanti = true,
+    race = null,
     socket = null,
     opening = false,
     retry = 0,
@@ -27,8 +45,18 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
     safeInsets,
     onLoad: () => sendState(),
     on: {
-      ready: () => sendState(),
+      // gioco pronto: anche la posa del club, che ora ha il visore
+      ready: () => {
+        sendState();
+        sendPresence();
+      },
       exit: () => close(),
+      // il gioco dice se deve stare davanti alla Lobby (tutto schermo, menu, stanza) o dietro (schermo del cabinato)
+      vista: data => mettiDavanti(data.davanti !== false),
+      // fotografia della corsa per chi guarda il cabinato da vicino
+      live(data) {
+        if (cab !== null && Array.isArray(data.s)) liveSend?.({ type: 'gt-live', cab, s: data.s });
+      },
       // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri)
       send(data) {
         if (socket?.readyState !== 1 || socket.bufferedAmount >= 16000) return;
@@ -50,13 +78,45 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
       // da soli (docs/gettoni.md): giro migliore pulito, record di tutti (vince il più basso)
       record(data) {
         if (race) return;
+        // record di tutti della pista (circuiti.js); gratis, al massimo un premio al giorno per pista (club-wallet.js)
         if (Number.isSafeInteger(data.score) && data.score > 0)
-          request('/api/record', { game: 'binotto-gt', score: data.score }).catch(() => {});
+          request('/api/record', {
+            game: 'binotto-gt',
+            score: data.score,
+            pista: typeof data.pista === 'string' ? data.pista : undefined
+          }).catch(() => {});
       }
     }
   });
+  // margini con «pieno»: a schermo intero sul computer Telegram non sempre dice quanto è alta la sua fascia dei tasti
+  const insets = (value = safeInsets(tg)) => view.post('insets', { insets: value, pieno: !!tg?.isFullscreen });
+  const overlay = $('binotto-gt-overlay'),
+    frame = $('binotto-gt-frame');
+  // seduti a un cabinato della Lobby 3D aperta (la posa del club dice «binotto-gt»): il suo numero
+  function mioCabinato() {
+    const l = lobby?.();
+    const p = l?.active ? l.pose?.() : null;
+    return p?.station === 'binotto-gt' ? p.slot | 0 : null;
+  }
+  function mettiDavanti(d) {
+    if (cab === null) d = true;
+    if (d === davanti) return;
+    davanti = d;
+    overlay.classList.toggle('davanti', d);
+    // a tutto schermo la Lobby si ferma (non si vede); tornando al cabinato riparte e i tasti tornano a lei
+    if (d) {
+      lobby?.()?.sleep?.();
+      frame.focus();
+    } else {
+      frame.blur();
+      window.focus();
+      lobby?.()?.wake?.();
+    }
+    sendPresence(); // il visore
+  }
   function sendState() {
-    view.insets();
+    insets();
+    view.post('cabinato', { si: cab !== null });
     if (race) view.post('state', { state: race, player: me().player, connected: socket?.readyState === 1 });
   }
   function close() {
@@ -72,13 +132,29 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
     race = null;
     ultima = null;
     view.hide();
+    // dal cabinato: si resta seduti nella Lobby, che riparte; chi guarda torna alla pianta
+    const daCab = cab;
+    if (daCab !== null) {
+      liveSend?.({ type: 'gt-live', cab: daCab, end: true });
+      cab = null;
+      davanti = true;
+      overlay.classList.remove('davanti');
+      lobby?.()?.wake?.();
+      sendPresence();
+      return;
+    }
     if (wasRace) {
       sendPresence();
       $('corsa-binotto-gt').focus();
     } else launch.focus();
   }
-  const show = (multiplayer = false) =>
+  function show(multiplayer = false) {
+    cab = mioCabinato();
+    davanti = true;
+    overlay.classList.add('davanti');
+    if (cab !== null) lobby?.()?.sleep?.();
     view.show(pageUrl('/binotto-gt/index.html', multiplayer ? { multiplayer: 1 } : {}));
+  }
   function connect() {
     if (!race || !token()) return;
     const selected = race.room;
@@ -173,13 +249,30 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
     visible: view.visible,
     room: () => race?.room,
     daCabinato: stanza => (vicino = stanza || null),
-    // posa del club con l'auto (seduti a un cabinato mentre si corre): [x, z, giri]
-    conPosa(pose) {
-      if (!race || !ultima || pose?.station !== 'binotto-gt') return pose;
-      const io = race.piloti?.find(p => p.id === me()?.player);
-      return { ...pose, gt: [ultima[0], ultima[1], io?.giri ?? 0] };
+    // seduti al cabinato (gt-cabinato.js; il gettone del Singolo l'ha già preso la Lobby): «singolo» o «corsa», nella
+    // corsa di chi è seduto agli altri cabinati se c'è (stanza)
+    gioca(modo, stanza) {
+      if (view.visible() || opening) return;
+      vicino = null;
+      if (modo === 'corsa') open(stanza || undefined);
+      else show();
     },
+    // posa del club seduti a un cabinato col gioco aperto: il visore (vr) a tutto schermo e, mentre si corre, l'auto
+    // [x, z, giri]
+    conPosa(pose) {
+      if (pose?.station !== 'binotto-gt' || !view.visible()) return pose;
+      const io = race?.piloti?.find(p => p.id === me()?.player);
+      return {
+        ...pose,
+        ...(race && ultima ? { gt: [ultima[0], ultima[1], io?.giri ?? 0] } : {}),
+        ...(cab !== null && davanti ? { vr: 1 } : {})
+      };
+    },
+    // seduti al cabinato col gioco aperto: la pagina del gioco (window.gtSchermo: tela, sterzo, tasti), o null
+    schermo: () => (cab !== null && view.visible() ? frame.contentWindow?.gtSchermo || null : null),
+    davanti: () => davanti,
+    cabinato: () => cab,
     opening: () => opening,
-    insets: view.insets
+    insets
   };
 }

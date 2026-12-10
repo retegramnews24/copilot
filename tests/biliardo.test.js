@@ -2,6 +2,7 @@
 // Più le quattro specialità giocate dal computer fino alla fine (regole e fisica senza errori).
 import assert from 'node:assert/strict';
 import * as E from '../public/biliardo/engine.js';
+import * as P from '../public/biliardo/physics.js';
 import { plan } from '../public/biliardo/ai.js';
 import {
   makeMatch,
@@ -15,7 +16,12 @@ import {
   teamMatch,
   aimTurn,
   cleanAim,
-  surrenderMatch
+  surrenderMatch,
+  pausaMatch,
+  PAUSE_MAX,
+  PAUSA_RISPOSTA,
+  PAUSA_VIA,
+  AWAY
 } from '../server/games/biliardo-server.js';
 
 const anna = { player: 'p-anna', name: 'Anna' },
@@ -24,6 +30,40 @@ const anna = { player: 'p-anna', name: 'Anna' },
   dario = { player: 'p-dario', name: 'Dario' },
   elena = { player: 'p-elena', name: 'Elena' };
 let now = 1000;
+
+// ---- tagli: la bilia colpita parte sulla linea di mira (analisi dell'8-10 dicembre: prima fino a 8 gradi fuori) ----
+// Tagli di 15, 30, 45 e 60 gradi, più distanze e forze, la bianca spostata di pochi millimetri, con e senza effetto
+// laterale: la linea (castAim lungo shotDir, come aimGuide in main.js) e la bilia colpita devono stare entro 0,2 gradi.
+{
+  const T = P.makeTable('pool'),
+    R = T.R;
+  let worst = 0;
+  for (const cut of [15, 30, 45, 60])
+    for (const dist of [0.12, 0.3, 0.6, 1])
+      for (const speed of [0.6, 2, 4, 6.5])
+        for (const off of [0, 0.0013, 0.0029])
+          for (const sx of [0, 0.8, -0.8]) {
+            // la bianca va lungo il tavolo (+x), la colpita parte a «cut» gradi; con l'effetto la stecca punta un
+            // po' di lato, quanto basta perché la bianca (deviata) vada lungo +x
+            const th = (cut * Math.PI) / 180,
+              ux = 1,
+              uz = sx * 0.025;
+            const o = P.makeBall(1, 0.7, 0, R),
+              c = P.makeBall(0, o.x - 2 * R * Math.cos(th) - dist - off, o.z - 2 * R * Math.sin(th), R);
+            const balls = [c, o];
+            const dir = P.shotDir(ux, uz, sx),
+              hit = P.castAim(T, balls, c, dir.x, dir.z);
+            assert.equal(hit.ball, o, 'la linea trova la bilia');
+            const line = Math.atan2(o.z - (c.z + dir.z * hit.t), o.x - (c.x + dir.x * hit.t));
+            P.strike(c, ux, uz, speed, 0, sx);
+            const ev = [];
+            for (let i = 0; i < 4000 && !ev.some(e => e.t === 'ball'); i++) P.step(T, balls, null, P.H, ev);
+            let d = Math.abs(Math.atan2(o.vz, o.vx) - line);
+            if (d > Math.PI) d = 2 * Math.PI - d;
+            worst = Math.max(worst, (d * 180) / Math.PI);
+          }
+  assert.ok(worst < 0.2, 'nei tagli la bilia colpita parte entro 0,2 gradi dalla linea: ' + worst.toFixed(3));
+}
 
 // ---- mira dal vivo: il server gira agli altri solo la mira di chi tira, per il colpo in corso, nei limiti ----
 {
@@ -310,8 +350,10 @@ for (const [shot, ok] of [
   const g = E.newGame('carambola', two, { cush: 0, target: 10 });
   assert.deepEqual(E.legalFirst(g), [2]);
   Object.assign(g, { breakShot: false });
+  // rosso preso finissimo, così la bianca devia poco e va sulla gialla (con l'urto al contatto esatto, 10 dicembre:
+  // prima il rosso a 5,9 cm faceva deviare di più del vero e la prova contava su quell'errore)
   at(g, 0, -0.8, 0);
-  at(g, 2, -0.5, 0.059);
+  at(g, 2, -0.5, 0.0605);
   at(g, 1, -0.2, 0);
   let r = E.playShot(g, { dx: 1, dz: 0, speed: 2, sy: 0, sx: 0 });
   assert.equal(g.scores[0], 1, 'carambola libera: punto');
@@ -320,7 +362,7 @@ for (const [shot, ok] of [
   const h = E.newGame('carambola', two, { cush: 3, target: 10 });
   Object.assign(h, { breakShot: false });
   at(h, 0, -0.8, 0);
-  at(h, 2, -0.5, 0.059);
+  at(h, 2, -0.5, 0.0605);
   at(h, 1, -0.2, 0);
   r = E.playShot(h, { dx: 1, dz: 0, speed: 2, sy: 0, sx: 0 });
   assert.equal(h.scores[0], 0, 'tre sponde: senza sponde niente punto');
@@ -467,6 +509,126 @@ for (const variant of Object.keys(E.VARIANTS)) {
   if (t.phase === 'playing') playMatch(t, shooter(t), E.autoShot(t.match), 7);
   assert.equal(t.phase, 'finished');
   assert.deepEqual(t.winners.map(p => p.name).sort(), ['Bruno', 'Dario']);
+}
+
+// ---- pausa concordata (scelte del proprietario, 10 dicembre 2026) ----
+{
+  const here = () => 0;
+  const pair = (room, n) => {
+    const m = makeMatch(room, n, anna, 0, { variant: 'otto', seed: 3 });
+    joinMatch(m, bruno);
+    startMatch(m, anna.player, 0); // il colpo scade a 60 s
+    const who = shooter(m);
+    return { m, who, other: m.seats.find(s => s !== who) };
+  };
+  // la chiede solo chi ha il turno, e ci vuole qualcuno a cui chiederla
+  let { m, who, other } = pair('room-p1', 31);
+  assert.throws(() => pausaMatch(m, other, 'chiedi', 1000, here), /chi ha il turno/);
+  assert.throws(() => pausaMatch(m, who, 'chiedi', 1000, id => (id === other ? AWAY : 0)), /nessuno/);
+  assert.throws(() => pausaMatch(m, elena.player, 'chiedi', 1000, here), /Stai guardando/);
+  // richiesta: tempo fermo, niente colpi né mira; poi «No» e si gioca col tempo che restava
+  pausaMatch(m, who, 'chiedi', 10000, here);
+  assert.equal(m.pausa.stato, 'chiesta');
+  assert.equal(m.turnAt, null, 'tempo del colpo fermo');
+  assert.equal(aimTurn(m), null, 'niente mira dal vivo');
+  assert.throws(() => playMatch(m, who, { dx: 1, dz: 0, speed: 1 }, 11000), /risposta alla pausa/);
+  assert.throws(() => pausaMatch(m, who, 'si', 11000, here), /chiesta tu/);
+  pausaMatch(m, other, 'no', 15000, here);
+  assert.equal(m.pausa, null);
+  assert.equal(m.turnAt, 15000 + 50000, 'riparte coi 50 secondi che restavano');
+  assert.match(m.pausaAvviso.msg, /ha detto no/);
+  assert.equal(m.pauseUsate, undefined, 'la richiesta rifiutata non conta');
+  assert.throws(() => pausaMatch(m, who, 'chiedi', 16000, here), /per turno/);
+
+  // nessuna risposta in 20 secondi: la richiesta cade
+  ({ m, who, other } = pair('room-p2', 32));
+  pausaMatch(m, who, 'chiedi', 10000, here);
+  assert.equal(advanceMatch(m, 25000, here), false);
+  assert.equal(m.pausa.stato, 'chiesta');
+  advanceMatch(m, 31000, here);
+  assert.equal(m.pausa, null);
+  assert.equal(m.turnAt, 10000 + PAUSA_RISPOSTA + 50000);
+  assert.match(m.pausaAvviso.msg, /Nessuna risposta/);
+
+  // accettata: niente pilota automatico e niente tavolino finché dura, poi riprendono tutti i presenti
+  ({ m, who, other } = pair('room-p3', 33));
+  pausaMatch(m, who, 'chiedi', 10000, here);
+  pausaMatch(m, other, 'si', 12000, here);
+  assert.equal(m.pausa.stato, 'attiva');
+  assert.equal(m.pauseUsate[who], 1);
+  assert.match(m.pausaAvviso.msg, /in pausa/);
+  const n0 = m.n;
+  // chi deve tirare è via da un minuto: senza pausa tirerebbe il pilota automatico
+  advanceMatch(m, 600000, id => (id === who ? 60000 : 0));
+  assert.equal(m.n, n0, 'niente pilota automatico in pausa');
+  assert.equal(m.phase, 'playing', 'niente tavolino in pausa');
+  pausaMatch(m, who, 'riprendi', 610000, here);
+  assert.equal(m.pausa.stato, 'attiva', 'manca il «Riprendi» di Bruno');
+  assert.throws(() => playMatch(m, who, { dx: 1, dz: 0, speed: 1 }, 611000), /in pausa/);
+  pausaMatch(m, other, 'riprendi', 620000, here);
+  assert.equal(m.pausa, null);
+  assert.equal(m.turnAt, 620000 + 50000, 'il colpo riparte col tempo che restava');
+  assert.equal(m.ripresaAt, 620000, 'le assenze si contano dalla ripresa');
+  assert.deepEqual(aimTurn(m), { by: who, n: m.n });
+
+  // chi è via non conta per riprendere
+  ({ m, who, other } = pair('room-p4', 34));
+  pausaMatch(m, who, 'chiedi', 10000, here);
+  pausaMatch(m, other, 'si', 11000, here);
+  pausaMatch(m, who, 'riprendi', 50000, id => (id === other ? AWAY : 0));
+  assert.equal(m.pausa, null);
+
+  // tutta una squadra via da 2 minuti: la pausa finisce (e poi le regole di sempre, dalla ripresa)
+  ({ m, who, other } = pair('room-p5', 35));
+  pausaMatch(m, who, 'chiedi', 10000, here);
+  pausaMatch(m, other, 'si', 11000, here);
+  advanceMatch(m, 100000, id => (id === other ? PAUSA_VIA - 1 : 0));
+  assert.equal(m.pausa.stato, 'attiva');
+  assert.equal(advanceMatch(m, 200000, id => (id === other ? PAUSA_VIA : 0)), true);
+  assert.equal(m.pausa, null);
+  assert.equal(m.phase, 'playing', 'non perde a tavolino nello stesso momento');
+  assert.match(m.pausaAvviso.msg, /non c'è da 2 minuti/);
+
+  // resa durante la pausa: funziona
+  ({ m, who, other } = pair('room-p6', 36));
+  pausaMatch(m, who, 'chiedi', 10000, here);
+  pausaMatch(m, other, 'si', 11000, here);
+  surrenderMatch(m, other, 12000);
+  assert.equal(m.phase, 'playing', 'Bruno si arrende ma tocca ad Anna: finito il suo colpo');
+  surrenderMatch(m, who, 13000);
+  assert.equal(m.phase, 'finished');
+  assert.equal(m.pausa, null);
+
+  // 2 pause a testa per partita
+  ({ m } = pair('room-p7', 37));
+  let t = 1000,
+    stopped = null;
+  for (let k = 0; k < 40 && m.phase === 'playing' && !stopped; k++) {
+    const s = shooter(m);
+    if ((m.pauseUsate?.[s] || 0) >= PAUSE_MAX) {
+      stopped = s;
+      assert.throws(() => pausaMatch(m, s, 'chiedi', t, here), /già usato/);
+      break;
+    }
+    pausaMatch(m, s, 'chiedi', (t += 100), here);
+    for (const id of m.seats) if (id !== s) pausaMatch(m, id, 'si', (t += 100), here);
+    for (const id of m.seats) if (m.pausa) pausaMatch(m, id, 'riprendi', (t += 100), here);
+    playMatch(m, s, E.autoShot(m.match), (t += 100));
+  }
+  assert.ok(stopped, 'qualcuno ha finito le sue pause');
+
+  // a squadre: devono accettare tutti i presenti, compagni compresi; chi è via o si è arreso non conta
+  const q = makeMatch('room-p8', 38, anna, 0, { variant: 'italiana', players: 4, seed: 2 });
+  for (const p of [bruno, carla, dario]) joinMatch(q, p);
+  startMatch(q, anna.player, 0);
+  const s = shooter(q),
+    rest = q.seats.filter(id => id !== s);
+  pausaMatch(q, s, 'chiedi', 1000, here);
+  pausaMatch(q, rest[0], 'si', 2000, here);
+  pausaMatch(q, rest[1], 'si', 3000, here);
+  assert.equal(q.pausa.stato, 'chiesta', 'manca il terzo');
+  advanceMatch(q, 4000, id => (id === rest[2] ? AWAY : 0));
+  assert.equal(q.pausa.stato, 'attiva', 'chi è via non conta');
 }
 
 console.log('biliardo: ok');

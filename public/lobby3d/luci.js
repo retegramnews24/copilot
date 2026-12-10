@@ -5,7 +5,18 @@ import { inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { inSecurity } from './security-room.js?v=a498de6ad0';
 import { livelloGrafica } from './grafica.js?v=922e751318';
 
-export function createLights({ scene, renderer, camera, isDestroyed }) {
+// Un punto dentro ogni sala per il giro di prova sotto la schermata di caricamento (prepara, qui sotto). Zona e
+// Lunapark no: si caricano quando si entra (scelta del proprietario). La sala poker è al centro della stanza segreta.
+const GIRO = [
+  ['Lobby', 0, 0],
+  ['Sala biliardo', 10.5, 0],
+  ['Sala giochi', -13, 0],
+  ['Sala tavoli', 0, -10],
+  ['Sala cinema', 0, 10],
+  ['Sala poker', -14.7, 9.6]
+];
+
+export function createLights({ scene, renderer, camera, isDestroyed, isShown = () => false }) {
   let onlyRoom = livelloGrafica() === 'bassa';
   // Niente controllo degli errori dei programmi grafici (docs/finiture-lobby.md, «Primo disegno»): al primo uso di
   // ogni programma three.js chiedeva il registro degli errori alla scheda video e la pagina restava ferma finché
@@ -70,7 +81,25 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
         (room === 'Lobby' && where !== 'Sala poker') ||
         (where === 'Lobby' && !onlyRoom && mainLight.get(room) === light);
   }
-  let lightsReady = false;
+  // La preparazione si rifà quando nella scena è arrivato qualcosa di nuovo (prima si faceva una volta sola: se a quel
+  // punto un modello non era ancora arrivato, i suoi programmi e le sue immagini si preparavano entrando nella sala,
+  // tutti insieme; analisi di Fable, 10 dicembre 2026). firma: quanti pezzi e immagini c'erano l'ultima volta.
+  let preparata = '',
+    inCorso = null,
+    ancora = false;
+  // a che punto è (per la schermata di caricamento): sale e immagini fatte su quante
+  const avanzamento = { fatti: 0, totale: 0 };
+  if (location.pathname.includes('/_prova')) window.provaLuci = { avanzamento, giro: [] };
+  function firma() {
+    let pezzi = 0;
+    const immagini = new Set();
+    scene.traverse(o => {
+      pezzi++;
+      for (const m of [].concat(o.material || []))
+        for (const v of Object.values(m)) if (v?.isTexture && !v.isVideoTexture) immagini.add(v);
+    });
+    return { chiave: pezzi + ':' + immagini.size, immagini };
+  }
   // cambio di grafica dalle Impostazioni: luci rifatte e combinazioni da preparare di nuovo (lo fa show() in lobby3d.js)
   function setOnlyRoom(on) {
     if (on === onlyRoom) return;
@@ -78,14 +107,96 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
     const keep = litRoom;
     litRoom = '';
     if (keep) lightRoom(keep);
-    lightsReady = false;
+    preparata = '';
   }
   async function prepareLights() {
     if (isDestroyed()) return;
     collectLights();
-    if (lightsReady || !renderer.compileAsync) return;
-    lightsReady = true;
-    const keep = litRoom;
+    if (!renderer.compileAsync) return;
+    // già in corso: si rifà subito dopo, se nel frattempo è arrivato altro
+    if (inCorso) {
+      ancora = true;
+      return inCorso;
+    }
+    const { chiave, immagini } = firma();
+    if (chiave === preparata) return;
+    inCorso = prepara(immagini);
+    try {
+      await inCorso;
+      preparata = chiave;
+    } finally {
+      inCorso = null;
+    }
+    if (ancora) {
+      ancora = false;
+      return prepareLights();
+    }
+  }
+  // si lascia respirare la pagina (lo splash anima la barra, o la Lobby disegna) ogni 25 ms di lavoro
+  let lena = 0;
+  async function respira() {
+    if (performance.now() - lena < 25) return;
+    await new Promise(r => setTimeout(r, 0));
+    lena = performance.now();
+  }
+  async function prepara(immagini) {
+    lena = performance.now();
+    const fotoDaPreparare = [];
+    scene.traverse(o => {
+      if (o.userData?.prepara) fotoDaPreparare.push(o.userData.prepara);
+    });
+    avanzamento.fatti = 0;
+    avanzamento.totale = 8 + 2 * fotoDaPreparare.length + immagini.size + (isShown() ? 0 : GIRO.length);
+    const mostraNascosti = () => {
+      const lista = [];
+      scene.traverse(o => {
+        if (!o.visible && !o.isLight) lista.push(o);
+      });
+      for (const o of lista) o.visible = true;
+      return lista;
+    };
+    // prima di tutto la foto dei riflessi della sala poker (sala-poker.js, userData.prepara): finché non c'è, i
+    // materiali della sala si preparano senza riflessi e arrivata la foto andrebbero rifatti. Prima i programmi per
+    // disegnare dentro la foto (senza fermare la pagina), poi la foto vera, con le luci della sala e tutto in vista.
+    for (const p of fotoDaPreparare) {
+      if (isDestroyed()) return;
+      let keep = litRoom;
+      lightRoom(p.room);
+      let lista = mostraNascosti();
+      let c = null;
+      try {
+        c = p.compila(renderer);
+      } catch (e) {
+        /* si prepara alla prima foto */
+      }
+      for (const o of lista) o.visible = false;
+      lightRoom(keep);
+      try {
+        await c;
+      } catch (e) {
+        /* idem */
+      }
+      avanzamento.fatti++;
+      await respira();
+      if (isDestroyed()) return;
+      keep = litRoom;
+      lightRoom(p.room);
+      lista = mostraNascosti();
+      try {
+        p.foto(renderer);
+      } catch (e) {
+        /* si fa entrando */
+      }
+      for (const o of lista) o.visible = false;
+      lightRoom(keep);
+      avanzamento.fatti++;
+      await respira();
+    }
+    // anche i pezzi nascosti adesso (smoking, porta segreta aperta, stelline, oggetti che compaiono dopo): per un
+    // attimo visibili, così il loro programma grafico è pronto prima di entrare nella sala (10 dicembre 2026, il
+    // proprietario: «controlla che tutta la Lobby e la stanza segreta carichino all'avvio»)
+    // (la lista si rifà a ogni sala, subito prima: tra una sala e l'altra qualcosa può comparire davvero)
+    const nascosti = [];
     for (const room of [
       'Lobby',
       'Sala biliardo',
@@ -97,19 +208,87 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
       'Sala poker'
     ]) {
       if (isDestroyed()) return;
-      if (room === keep) continue;
+      // (anche la sala dove sei: i suoi pezzi nascosti non sono ancora stati disegnati)
       // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente
+      // (quelle della sala dove sei adesso: dopo lo splash, tra una sala e l'altra, puoi aver cambiato sala)
+      const keep = litRoom;
       lightRoom(room);
-      const done = renderer.compileAsync(scene, camera);
+      nascosti.length = 0;
+      scene.traverse(o => {
+        if (!o.visible && !o.isLight) nascosti.push(o);
+      });
+      for (const o of nascosti) o.visible = true;
+      const done = [renderer.compileAsync(scene, camera)];
+      // i disegni fuori dallo schermo della sala (la foto dei riflessi della sala poker: userData.prepara,
+      // sala-poker.js) usano altri programmi: si preparano qui, con le stesse luci e gli stessi pezzi in vista
+      for (const p of fotoDaPreparare)
+        if (p.room === room)
+          try {
+            const c = p.compila(renderer);
+            if (c) done.push(c);
+          } catch (e) {
+            /* si prepara alla prima foto */
+          }
+      for (const o of nascosti) o.visible = false;
       lightRoom(keep);
       try {
-        await done;
+        await Promise.all(done);
       } catch (e) {
         /* si compila al primo passaggio */
+      }
+      avanzamento.fatti++;
+      await respira();
+    }
+    // le immagini salgono sulla scheda video solo al primo disegno: si mandano adesso, sotto lo splash, così entrando
+    // per la prima volta in una sala la Lobby non si ferma; a gruppi (25 ms di lavoro e poi una pausa), non tutte in
+    // un colpo (572 immagini = 1 s fermo su un computer). Quelle già mandate non costano niente.
+    for (const tx of immagini) {
+      if (isDestroyed()) return;
+      try {
+        renderer.initTexture(tx);
+      } catch (e) {
+        /* si carica al primo disegno */
+      }
+      avanzamento.fatti++;
+      await respira();
+    }
+    // Giro di prova: un disegno vero sullo schermo da dentro ogni sala, in quattro direzioni, con le sue luci e i pezzi
+    // nascosti in vista. Sul telefono la scheda video finisce di prepararsi solo al primo disegno vero (compilare i
+    // programmi non basta): il proprietario, 10 dicembre 2026, «se la porta è chiusa e la devo aprire si blocca per un
+    // po'; se la lascio aperta e rientro funziona», perché così la sala si disegnava già sotto la schermata di
+    // caricamento. Solo finché la Lobby non si vede (sotto la schermata): dopo, si vedrebbe.
+    if (!isShown() && !isDestroyed()) {
+      const occhio = camera.clone();
+      for (const [room, x, z] of GIRO) {
+        const keep = litRoom;
+        lightRoom(room);
+        const lista = [];
+        scene.traverse(o => {
+          if (!o.visible && !o.isLight) lista.push(o);
+        });
+        for (const o of lista) o.visible = true;
+        try {
+          for (let k = 0; k < 4; k++) {
+            const a = (k * Math.PI) / 2;
+            occhio.position.set(x, 1.6, z);
+            occhio.lookAt(x - Math.sin(a), 1.45, z - Math.cos(a));
+            occhio.updateMatrixWorld();
+            renderer.render(scene, occhio);
+          }
+        } catch (e) {
+          /* si disegna entrando */
+        }
+        for (const o of lista) o.visible = false;
+        lightRoom(keep);
+        if (window.provaLuci) window.provaLuci.giro.push(room); // nelle pagine di prova: quali sale ha fatto
+        avanzamento.fatti++;
+        await respira();
+        if (isDestroyed() || isShown()) break;
       }
     }
   }
   return {
+    avanzamento,
     roomOf,
     collectLights,
     lightRoom,

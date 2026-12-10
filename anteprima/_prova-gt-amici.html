@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · corsa tra amici ai cabinati Binotto GT</title>
+<!-- Binotto GT dentro la Lobby (docs/binotto-gt.md, «Il gioco dentro la Lobby»): corsa di prova ai 4 cabinati, senza
+     server. Anna (cabinato 1) corre a tutto schermo col visore, Bruno (3) sullo schermo del cabinato; le loro auto le
+     guida il pilota automatico e le fotografie arrivano come dal server (evento binottoland-gt-live).
+     Tasti in alto: «Tu giochi» (seduto al cabinato 2, gioco vero col pilota automatico sullo schermo, guardi dai tuoi
+     occhi), «Un amico ti guarda» (sei in piedi dietro la fila: vedi «Tu» al cabinato 2 che sterza e la corsa
+     ridisegnata sullo schermo). Apri: http://localhost:8788/_prova-gt-amici.html -->
+<link rel="stylesheet" href="app.css">
+<style>
+  #scelte{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  #scelte button{padding:7px 12px;border-radius:10px;border:1px solid #f2c230;background:#16161bdd;color:#f3efe4;font:600 13px system-ui;cursor:pointer}
+  #scelte button.on{background:#f2c230;color:#14151a}
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<div id="scelte" hidden>
+  <button data-modo="io">Tu giochi al cabinato 2</button>
+  <button data-modo="amico">Un amico ti guarda</button>
+</div>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+import { costruisciPista, fondo, partenza } from '/binotto-gt/pista.js';
+import { nuovaAuto, passo } from '/binotto-gt/fisica.js';
+import { pilotaAutomatico } from '/binotto-gt/pilota.js';
+const pista = costruisciPista();
+const auto = [0, 1, 2].map(i => {
+  const p = partenza(pista, 60 + i * 260);
+  const a = nuovaAuto(p.x, p.z, p.h);
+  a.indice = p.indice;
+  return a;
+});
+const persona = (id, name, slot, shirt, extra = {}) => ({
+  id, name, viewingRoom: 'corsa-prova',
+  clubPose: { station: 'binotto-gt', slot, shirt, shorts: '#303745', accent: '#d62828', hair: '#4a2a17', skin: '#d79a6b', ...extra }
+});
+let peers = [], modoOra = 'io';
+// il gioco vero, aperto dietro la Lobby come fa binotto-gt-link.js (qui senza Telegram e senza server)
+let frame = null, davanti = true;
+const ov = document.createElement('section');
+ov.id = 'binotto-gt-overlay';
+ov.hidden = true;
+document.body.append(ov);
+addEventListener('message', e => {
+  if (!frame || e.source !== frame.contentWindow) return;
+  if (e.data?.type === 'binotto-gt:vista') {
+    davanti = e.data.davanti !== false;
+    ov.classList.toggle('davanti', davanti);
+    if (davanti) { lobby.sleep(); frame.focus(); } else { frame.blur(); window.focus(); lobby.wake(); }
+  }
+});
+const finto = {
+  visible: () => !!frame,
+  cabinato: () => (frame ? 1 : null),
+  davanti: () => davanti,
+  schermo: () => frame?.contentWindow?.gtSchermo || null,
+  close() {
+    if (!frame) return;
+    frame.remove();
+    frame = null;
+    ov.hidden = true;
+    ov.classList.remove('davanti');
+    lobby.wake();
+  }
+};
+async function apriGioco() {
+  frame = document.createElement('iframe');
+  frame.id = 'binotto-gt-frame';
+  frame.src = '/binotto-gt/index.html?pilota';
+  ov.append(frame);
+  ov.hidden = false;
+  ov.classList.add('davanti');
+  await new Promise(r => (frame.onload = r));
+  frame.contentWindow.postMessage({ type: 'binotto-gt:cabinato', si: true }, location.origin);
+  await pausa(900);
+  frame.contentDocument.getElementById('via').click(); // «Gioca»: parte e torna sullo schermo del cabinato
+}
+const app = new Proxy({
+  games: () => ['binotto-gt', 'pong', 'moto-trial'],
+  peers: () => peers,
+  me: () => ({ id: 'io' }),
+  gt: () => finto,
+  gtGioca: () => apriGioco()
+}, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+const suolo = (x, z, i) => fondo(pista, x, z, i);
+// fotografia della corsa come la manda gioco.js: [x, z, h, velocità, sterzo, freno, rollio, beccheggio] + le altre
+const foto = (a, altre) => [a.x, a.z, a.h, Math.hypot(a.u, a.v), a.sterzo / 0.55, 0, a.roll || 0, a.pitch || 0, ...altre.flatMap(b => [b.x, b.z, b.h])].map(v => Math.round(v * 100) / 100);
+setInterval(() => {
+  for (const a of auto)
+    for (let k = 0; k < 8; k++) passo(a, { ...pilotaAutomatico(pista, a, 0.65), aiuti: { abs: true, trazione: true } }, suolo);
+  peers = [
+    persona('1', 'Anna', 0, '#cf514d', { vr: 1 }),
+    persona('2', 'Bruno', 2, '#3c62a3'),
+    ...(modoOra === 'amico' ? [persona('io2', 'Tu', 1, '#66b8cf')] : [])
+  ];
+  const vivo = (cab, from, i) =>
+    dispatchEvent(new CustomEvent('binottoland-gt-live', { detail: { type: 'gt-live', cab, from, s: foto(auto[i], auto.filter((_, j) => j !== i)) } }));
+  vivo(0, '1', 0);
+  vivo(2, '2', 1);
+  if (modoOra === 'amico') vivo(1, 'io2', 2);
+}, 66);
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+while (!lobby.loading().ready) await pausa(300);
+await pausa(800);
+
+async function modo(m) {
+  modoOra = m;
+  for (const b of document.querySelectorAll('#scelte button')) b.classList.toggle('on', b.dataset.modo === m);
+  document.activeElement?.blur?.();
+  const stand = () => dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+  if (m === 'io') {
+    if (frame) return;
+    // davanti al cabinato 2, E per sedersi, poi «Corsa · gratis» (R)
+    lobby.place(-16.6, 1.785, Math.PI / 2, 0.1);
+    for (let i = 0; i < 6 && lobby.pose()?.station !== 'binotto-gt'; i++) {
+      await pausa(500);
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+    }
+    await pausa(500);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR', key: 'r', bubbles: true }));
+    return;
+  }
+  // un amico in piedi dietro la fila, vicino al cabinato 2
+  if (frame) finto.close();
+  stand();
+  await pausa(300);
+  lobby.place(-16.1, 2.55, 1.25, 0.16);
+  if (lobby.el.querySelector('[aria-label="Vista dagli occhi"]')) lobby.el.querySelector('[aria-label="Vista dagli occhi"]').click();
+}
+for (const b of document.querySelectorAll('#scelte button')) b.onclick = () => modo(b.dataset.modo);
+document.getElementById('scelte').hidden = false;
+window.modo = modo;
+await modo('io');
+window.pronto = true;
+</script>
+</body></html>

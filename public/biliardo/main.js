@@ -1,8 +1,8 @@
 // Biliardo: collega sala 3D, fisica, regole delle quattro specialità, computer, comandi e partite online.
-import { Table3D, CLOTHS } from './scene3d.js?v=3ca6246c05';
-import * as P from './physics.js?v=6e759beb46';
-import * as E from './engine.js?v=15c53ce1a5';
-import { plan } from './ai.js?v=7962883bf4';
+import { Table3D, CLOTHS } from './scene3d.js?v=3d6382d631';
+import * as P from './physics.js?v=ac32be3184';
+import * as E from './engine.js?v=701793b28d';
+import { plan } from './ai.js?v=d01ca86ffa';
 import { Sfx } from './sound.js?v=201ebb1be1';
 
 const $ = (id) => document.getElementById(id);
@@ -91,7 +91,7 @@ const clothColor = () => {
 // online
 let me = null;          // { player, name } da Binottoland
 let net = null;         // ultimo stato del server
-let netSkew = 0, netShown = 0, netAfter = null, myShotSent = false;
+let netSkew = 0, netShown = 0, netAfter = null, myShotSent = false, fisicaDetta = false;
 // mira dal vivo: chi tira manda la sua mira all'app (al massimo 12 volte al secondo e solo quando cambia), gli altri
 // la ricevono (aimSeen) e vedono stecca, linea, forza ed effetto muoversi. Il tiro vero arriva sempre dal server.
 const AIM_EVERY = 1000 / 12 - 5; // 12 al secondo: un po' meno di 83 ms, se no a 60 fotogrammi diventano 10
@@ -181,7 +181,7 @@ function hint() {
   } else if (phase === 'cpu' || phase === 'cpuAim') t = 'Il computer sta pensando…';
   else if (phase === 'watch') t = `Tocca a ${shooterName()}…` + (net && mySide() < 0 ? ' · stai guardando' : '');
   $('hint').textContent = t;
-  const can = phase === 'aim';
+  const can = phase === 'aim' && !inPausa();
   $('power').classList.toggle('off', !can);
   $('powLbl').textContent = can ? 'Forza' : '';
 }
@@ -248,6 +248,7 @@ function shotInput(speed) {
 // il giocatore (o il computer) tira: prima la stecca va indietro e avanti, poi parte la bilia
 function shoot(power, speed) {
   if (phase !== 'aim' && phase !== 'cpuAim') return;
+  if (inPausa()) { toast('La partita è in pausa', true); return; }
   if (m.inHand && !E.canPlace(m, cueBall().x, cueBall().z)) { toast('Lì la bilia non si può mettere', true); return; }
   if (E.onEight(m) && aim.call < 0 && phase === 'aim') { toast('Prima chiama la buca della nera: toccala sul tavolo', true); return; }
   const input = shotInput(speed ?? toSpeed(power));
@@ -352,10 +353,12 @@ function cpuStep(dt) {
 function aimGuide() {
   const c = cueBall();
   if (!c) return null;
-  const dx = Math.cos(aim.angle), dz = Math.sin(aim.angle);
+  // la direzione vera del tiro, con la deviazione dell'effetto laterale (la stessa del colpo: P.shotDir); la stecca
+  // resta dove si mira (aim.angle), la linea parte dove andrà davvero la bianca
+  const dir = P.shotDir(Math.cos(aim.angle), Math.sin(aim.angle), aim.spinX), dx = dir.x, dz = dir.z;
   const hit = P.castAim(T, m.balls, c, dx, dz);
   const gx = c.x + dx * hit.t, gz = c.z + dz * hit.t;
-  const a = { x: c.x, z: c.z, r: c.r, angle: aim.angle, len: Math.max(0, hit.t), gx, gz, arrow: !E.usesCue(m), power: aim.power };
+  const a = { x: c.x, z: c.z, r: c.r, angle: Math.atan2(dz, dx), len: Math.max(0, hit.t), gx, gz, arrow: !E.usesCue(m), power: aim.power };
   if (hit.ball) {
     const o = hit.ball, rr = o.r + c.r, nx = (o.x - gx) / rr, nz = (o.z - gz) / rr;
     const cosc = dx * nx + dz * nz;
@@ -584,6 +587,8 @@ function syncMenu() {
   $('closeAll').hidden = !kind;
   $('closeAll').textContent = kind === 'abandon' ? 'Abbandona la partita' : 'Chiudi la partita per tutti';
   $('closeAll').dataset.sure = '';
+  $('pausaB').hidden = !canAskPause();
+  $('pausaB').textContent = `⏸ Chiedi una pausa (${pauseLeft() === 1 ? 'ne resta 1' : 'ne restano ' + pauseLeft()})`;
   $('resaB').hidden = !canSurrender();
   $('resaB').textContent = '🏳️ Arrenditi';
   $('resaB').dataset.sure = '';
@@ -622,6 +627,54 @@ $('resaB').onclick = () => {
   if (phase === 'aim' || phase === 'cpu') concedeLocal(side);
   else { resaDopo = side; toast('Ti arrendi: finito questo colpo la partita è persa'); }
 };
+// ---------- pausa concordata online (scelte del proprietario, 10 dicembre 2026, docs/biliardo.md) ----------
+// La chiede chi ha il turno, a bilie ferme, dal menu; gli altri accettano o no entro 20 secondi; in pausa niente tiro
+// finché tutti i presenti non toccano «Riprendi». Decide tutto il server (pausaMatch in biliardo-server.js).
+const PAUSE_MAX = 2;
+let pausaK = null, pausaRoom = null; // ultimo esito della pausa già detto (pausaAvviso.k) e di quale partita
+const inGioco = () => !!(net && me && net.phase === 'playing' && (net.seats || []).includes(me.player) && !(net.gone || []).includes(me.player) && !(net.resi || []).includes(me.player));
+const inPausa = () => !!(net && net.phase === 'playing' && net.pausa);
+const pauseLeft = () => PAUSE_MAX - ((((net && net.pauseUsate) || {})[me && me.player]) || 0);
+function canAskPause() {
+  return inGioco() && !net.pausa && myTurn() && phase === 'aim' && net.pausaTurno !== net.n && pauseLeft() > 0;
+}
+function showPausa() {
+  const p = inPausa() ? net.pausa : null;
+  $('pausa').hidden = !p;
+  if (!p) return;
+  const mine = !!me && p.da === me.player, player = inGioco(), who = nameOfId(p.da) || '?';
+  if (p.stato === 'chiesta') {
+    const left = Math.max(0, Math.ceil((p.fino - (Date.now() + netSkew)) / 1000));
+    const yes = p.si.map(nameOfId).join(', ');
+    $('pausaT').textContent = mine ? 'Hai chiesto una pausa' : `${who} chiede una pausa`;
+    $('pausaS').textContent = (mine ? 'Aspetto la risposta degli altri.' : !player ? 'Stai guardando.' : p.si.includes(me.player) ? 'Hai accettato: aspetto gli altri.' : 'Il tempo del colpo è fermo.')
+      + (yes ? ` Sì: ${yes}.` : '') + ` ${left} s`;
+    $('pausaRisp').hidden = !player || mine || p.si.includes(me.player);
+    $('pausaRip').hidden = true;
+  } else {
+    const ok = p.ripresa.map(nameOfId).join(', ');
+    $('pausaT').textContent = '⏸ Partita in pausa';
+    $('pausaS').textContent = (!player ? 'Stai guardando.' : p.ripresa.includes(me.player) ? 'Hai toccato «Riprendi»: si riparte quando lo toccano tutti.' : 'Si riparte quando tutti toccano «Riprendi».')
+      + (ok ? ` Pronti: ${ok}.` : '') + ` Chiesta da ${who}.`;
+    $('pausaRisp').hidden = true;
+    $('pausaRip').hidden = !player || p.ripresa.includes(me.player);
+  }
+}
+// l'esito dell'ultima richiesta o pausa (rifiutata, scaduta, in pausa, si riprende), una volta sola
+function pausaNews(st) {
+  const k = (st.pausaAvviso && st.pausaAvviso.k) || 0;
+  if (pausaRoom !== st.room) { pausaRoom = st.room; pausaK = k; return; } // aperta adesso: le notizie vecchie no
+  if (k === pausaK) return;
+  pausaK = k;
+  toast(st.pausaAvviso.msg);
+}
+const pausaAct = (cosa) => toApp('action', { kind: 'pausa', payload: { cosa } });
+$('pausaSi').onclick = () => pausaAct('si');
+$('pausaNo').onclick = () => pausaAct('no');
+$('pausaRip').onclick = () => pausaAct('riprendi');
+$('pausaMenu').onclick = () => toggleMenu();
+$('pausaB').onclick = () => { if (!canAskPause()) return; $('menu').hidden = true; pausaAct('chiedi'); };
+
 function toggleMenu() {
   if (!m || phase === 'menu') return;
   syncMenu();
@@ -784,6 +837,14 @@ function netState(d) {
   if (!st) return;
   net = st;
   netSkew = d.skew || 0;
+  // il server ha un'altra fisica (pagina aperta prima di un rilascio): i colpi si vedrebbero diversi e alla fine le
+  // bilie salterebbero al tavolo giusto del server. Lo si dice una volta.
+  if (typeof st.fisica === 'number' && st.fisica !== P.FISICA && !fisicaDetta) {
+    fisicaDetta = true;
+    toast('È uscita una versione nuova del biliardo: chiudi e riapri il gioco', true);
+  }
+  pausaNews(st);
+  showPausa();
   if (T) table.setCloth(clothColor()); // il panno della partita, non quello scelto su questo telefono
   hideSheetsFor(st);
   if (st.phase === 'waiting') { showWait(st); return; }
@@ -847,7 +908,7 @@ function showWait(st) {
 }
 // la mia mira mentre tocca a me online: all'app, che la gira agli altri
 function sendAim(now) {
-  if (now - aimSentAt < AIM_EVERY) return;
+  if (now - aimSentAt < AIM_EVERY || inPausa()) return; // in pausa il server non la gira
   const r4 = (v) => Math.round(v * 1e4) / 1e4, c = cueBall();
   const a = { n: netShown, a: r4(aim.angle), p: r4(aim.power), sx: r4(aim.spinX), sy: r4(aim.spinY), call: aim.call };
   if (m.inHand) { a.cx = r4(c.x); a.cz = r4(c.z); }
@@ -894,6 +955,12 @@ addEventListener('message', (e) => {
 // conto alla rovescia del turno online
 setInterval(() => {
   const el = $('timer');
+  showPausa(); // i secondi per rispondere alla pausa
+  if (inPausa() && phase !== 'strike' && phase !== 'shot') {
+    el.hidden = false; el.classList.remove('late');
+    el.textContent = net.pausa.stato === 'attiva' ? '⏸ In pausa' : '⏸ Pausa chiesta…';
+    return;
+  }
   if (!net || net.phase !== 'playing' || !net.turnAt || phase === 'strike' || phase === 'shot') { el.hidden = true; return; }
   const left = Math.max(0, Math.round((net.turnAt - (Date.now() + netSkew)) / 1000));
   el.hidden = false; el.textContent = (myTurn() ? 'Il tuo tiro: ' : `${cur().name}: `) + left + ' s';
