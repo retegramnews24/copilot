@@ -105,7 +105,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Zona Operativa (sparatutto) | `docs/zona-operativa.md` | `public/zona/`, `server/games/zona-server.js`, `server/games/zona-bots.js` |
 | Golf | `docs/golf.md` | `public/golf/`, `server/games/golf-server.js` |
 | Moto Trial | `docs/moto-trial.md` | `public/moto-trial/`, `server/games/moto-trial-server.js` |
-| Binotto GT (corse in 3D) | `docs/binotto-gt.md` | `public/binotto-gt/`, `public/binotto-gt-link.js`, `server/games/binotto-gt-server.js`, `anteprima/_prova-gt-corsa.html` |
+| Binotto GT (corse in 3D) | `docs/binotto-gt.md` | `public/binotto-gt/`, `public/binotto-gt-link.js`, `server/games/binotto-gt-server.js`, `anteprima/_prova-gt-corsa.html`; cabinati: `blender/cabinato_guida_build.py`, `public/lobby3d/cabinati-gt.js`, `anteprima/_prova-gt-cabinati.html` |
 | Acquedotto! e giochi arcade | `docs/acquedotto.md` | `public/arcade/` |
 | Cabinati della sala giochi | `docs/cabinati.md` | `blender/cabinati.blend`, `public/lobby3d/cabinets.js`, `cabinet-art.js` |
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |

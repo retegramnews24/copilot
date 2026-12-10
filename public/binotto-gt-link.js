@@ -13,7 +13,10 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
     socket = null,
     opening = false,
     retry = 0,
-    beat = 0;
+    beat = 0,
+    vicino = null, // dal cabinato: la corsa di chi è seduto a un altro cabinato (app.js, gtVicini)
+    ultima = null, // [x, z] della mia auto, per la pianta sugli schermi dei cabinati
+    presenzaAt = 0;
   const launch = $('play-binotto-gt');
   const view = createGameFrame({
     tg,
@@ -31,6 +34,18 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
         if (socket?.readyState !== 1 || socket.bufferedAmount >= 16000) return;
         const packet = JSON.stringify(data.packet);
         if (packet?.length <= 420) socket.send(packet);
+        // seduti a un cabinato: la posizione va anche nella posa del club, al massimo una volta al secondo
+        if (
+          data.packet?.type === 'pose' &&
+          Number.isFinite(data.packet.x) &&
+          Number.isFinite(data.packet.z)
+        ) {
+          ultima = [data.packet.x, data.packet.z];
+          if (Date.now() - presenzaAt > 1000) {
+            presenzaAt = Date.now();
+            sendPresence();
+          }
+        }
       },
       // da soli (docs/gettoni.md): giro migliore pulito, record di tutti (vince il più basso)
       record(data) {
@@ -55,6 +70,7 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
     }
     const wasRace = !!race;
     race = null;
+    ultima = null;
     view.hide();
     if (wasRace) {
       sendPresence();
@@ -142,14 +158,27 @@ export function createGTLink({ tg, token, me, request, onError, enterFullscreen,
     }
   }
   launch.onclick = () => {
+    vicino = null;
     if (!view.visible() && !opening) show();
   };
-  $('corsa-binotto-gt').onclick = () => open();
+  // «Corsa»: dal cabinato si entra nella corsa dei vicini seduti, se c'è; se no se ne crea una
+  $('corsa-binotto-gt').onclick = () => {
+    const stanza = vicino;
+    vicino = null;
+    open(stanza || undefined);
+  };
   return {
     open,
     close,
     visible: view.visible,
     room: () => race?.room,
+    daCabinato: stanza => (vicino = stanza || null),
+    // posa del club con l'auto (seduti a un cabinato mentre si corre): [x, z, giri]
+    conPosa(pose) {
+      if (!race || !ultima || pose?.station !== 'binotto-gt') return pose;
+      const io = race.piloti?.find(p => p.id === me()?.player);
+      return { ...pose, gt: [ultima[0], ultima[1], io?.giri ?? 0] };
+    },
     opening: () => opening,
     insets: view.insets
   };

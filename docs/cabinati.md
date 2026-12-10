@@ -13,6 +13,11 @@ Cabinati dei giochi arcade nella sala giochi della Lobby 3D, rifatti in Blender.
 | Golf | da solo, o fino a 8 online | 4 |
 | Acquedotto!, Lunar Lander 3D, Number Connect, Giulio Simulator, Ruggine 89 | da soli | 1 |
 | Binotto Simulator | gestionale online, ognuno la sua scuderia | postazione a parte |
+| Binotto GT | da solo, o corsa fino a 8 | 4 cabinati da guida col sedile, collegati |
+
+I cabinati da guida di Binotto GT (10 dicembre 2026) sono un modello a parte, col sedile da corsa a vista, fatto con
+`blender/cabinato_guida_build.py` e messo 4 volte da `public/lobby3d/cabinati-gt.js`, contro il muro dell'ARCADE:
+tutto in `docs/binotto-gt.md`, «Cabinati nella sala giochi».
 
 ## Scelte del proprietario (28 novembre 2026)
 

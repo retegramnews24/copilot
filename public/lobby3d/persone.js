@@ -116,6 +116,22 @@ export function buildPeers(kit) {
     } else {
       const station = spots.find(s => s.station === p.station);
       if (!station) return null;
+      // seduti al cabinato da guida di Binotto GT: sul sedile, mani sul volante (cabinati-gt.js)
+      if (station.posti) {
+        const q = station.posti[Math.min(station.posti.length - 1, Math.max(0, p.slot | 0))];
+        if (c !== me) c.walk = null;
+        c.root.position.set(q.x, q.y, q.z);
+        c.root.rotation.set(0, q.yaw, 0);
+        sitJoints(c);
+        for (const e of c.elbows) e.rotation.set(0, 0, 0);
+        c.root.updateMatrixWorld(true);
+        c.arms.forEach((arm, i) => {
+          const tip = c.root.worldToLocal(q.mani[i].clone()).sub(arm.position);
+          arm.quaternion.setFromUnitVectors(downArm, tip.clone().normalize());
+          arm.scale.y = tip.length() / ARM_LEN;
+        });
+        return { x: q.x, z: q.z, yaw: q.yaw };
+      }
       const yaw = station.yaw,
         cs = Math.cos(yaw),
         sn = Math.sin(yaw);

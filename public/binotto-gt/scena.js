@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=39844b9d45';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=cee509897f';
 
 const M = LARGHEZZA / 2;
 

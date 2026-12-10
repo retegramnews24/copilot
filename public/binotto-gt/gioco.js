@@ -3,14 +3,14 @@
 // La guida sta in fisica.js, la pista in pista.js, il cronometro in giro.js, la corsa con gli altri in corsa.js;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { costruisciPista, fondo, localizza, partenza, urtaBarriere } from './pista.js?v=39844b9d45';
+import { costruisciPista, fondo, localizza, partenza, urtaBarriere } from './pista.js?v=cee509897f';
 import { nuovaAuto, passo, PASSO, compressioni, GT } from './fisica.js?v=318751cd47';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=ea0e1df33c';
+import { creaScena } from './scena.js?v=5c1c9acfac';
 import { creaAuto } from './auto3d.js?v=1de55a2424';
 import { creaSuoni } from './suoni.js?v=6f1e88f772';
-import { pilotaAutomatico } from './pilota.js?v=1862d6f3da';
-import { creaCorsa } from './corsa.js?v=8a89da5d3e';
+import { pilotaAutomatico } from './pilota.js?v=b0a85f12af';
+import { creaCorsa } from './corsa.js?v=6dc872d8ef';
 import { readAppearance } from '../appearance.js?v=784dba932c';
 
 const $ = id => document.getElementById(id);

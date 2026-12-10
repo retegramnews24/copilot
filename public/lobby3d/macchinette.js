@@ -246,7 +246,7 @@ export function buildMachines(kit) {
   const SLOT_SCALE = 1.25,
     SLOT_STEP = (0.732 + 0.1 / 1.25) * SLOT_SCALE,
     SLOT_KEYS = ['rossa', 'oro', 'nera'];
-  const SLOTS = { x: -18.63, z: -3.71 };
+  const SLOTS = { x: -18.63, z: -3.98 }; // 10 dicembre: spostato dal proprietario in Blender
   const slotZ = name => SLOTS.z - (SLOT_KEYS.indexOf(name) - 1) * SLOT_STEP;
   const isSlot = m => typeof m === 'string' && m.startsWith('slot-');
   solid(
@@ -279,7 +279,7 @@ export function buildMachines(kit) {
   // Golden Pitstop, Mappa del Deserto, Forziere del Capitano. Misure vere (niente ingrandimento): alte da 2,32 a
   // 2,37 m. Il piano dei comandi sporge fino a 53 cm davanti al dietro. Posto scelto dal proprietario in
   // blender/sala-giochi.blend (6 dicembre 2026): il dietro a 3 cm dal muro, la Golden Pitstop a z -1,29.
-  const MODERN = { x: -18.67, z: -1.29 };
+  const MODERN = { x: -18.67, z: -2.01 }; // 10 dicembre: spostato dal proprietario in Blender
   const modernZ = name => MODERN.z + MODERN_MACHINES.indexOf(name) * MODERN_SPACING;
   const isModern = m => isSlot(m) && MODERN_MACHINES.includes(m.slice(5));
   let modernSlots = null;
@@ -347,7 +347,7 @@ export function buildMachines(kit) {
   // Simulator e le slot moderne, sotto il quadro. Posto e giro scelti dal proprietario in blender/sala-giochi.blend
   // (5 dicembre 2026): la ruota verso il muro di fondo (z +6). Tavolo, poltrone e tappeto a misura vera. Ogni poltrona
   // è un posto: «roulette-0» … «roulette-5».
-  const RT = { x: -16.81, z: 4.13, rot: Math.PI }; // 7 dicembre: spostata dal proprietario in Blender
+  const RT = { x: -14.58, z: 4.09, rot: Math.PI }; // 10 dicembre: spostata dal proprietario in Blender
   const isRoulette = m => typeof m === 'string' && m.startsWith('roulette');
   const RT_SEATS = [
     [-1.06, -0.6],
@@ -422,7 +422,7 @@ export function buildMachines(kit) {
   });
   // Tappeto della roulette (blender/tappeto_roulette_build.py): grande, dal muro di fondo e da quello laterale fino a
   // dove il proprietario aveva provato il separé (poi tolto); nel modello l'origine è al centro
-  const TAPPETO = { x: -16.86, z: 3.73 }; // si sposta con la roulette (7 dicembre, spostato dal proprietario)
+  const TAPPETO = { x: -14.63, z: 3.7 }; // si sposta con la roulette (10 dicembre, spostato dal proprietario)
   new GLTFLoader().load(new URL('models/tappeto-roulette.glb', import.meta.url).href, gltf => {
     gltf.scene.position.set(TAPPETO.x, 0, TAPPETO.z);
     gltf.scene.traverse(o => {
@@ -434,7 +434,7 @@ export function buildMachines(kit) {
   // Air hockey (docs/air-hockey.md, airhockey.js, models/airhockey.glb): nella sala giochi tra la roulette e il calcio
   // balilla (posto scelto dal proprietario in blender/sala-giochi.blend: il centro resta al ping pong), lungo x. Due
   // posti alle teste: «airhockey-0» rosso (x -), «airhockey-1» blu (x +).
-  const AH = { x: -14.86, z: -0.42 }; // 7 dicembre: spostato dal proprietario in Blender
+  const AH = { x: -14.2, z: -3.02 }; // 10 dicembre: spostato dal proprietario in Blender
   const isAirhockey = m => typeof m === 'string' && m.startsWith('airhockey');
   let airhockey = null;
   solid(AH.x - 1.08, AH.x + 1.08, AH.z - 0.63, AH.z + 0.63);
@@ -476,7 +476,7 @@ export function buildMachines(kit) {
   // lasciato libero dal proprietario in blender/sala-giochi.blend. Due posti, uno per testa, con la racchetta sul
   // tavolo: «pingpong-0» dietro la testa verso x +, «pingpong-1» dietro quella verso x -. Da soli contro il computer nel
   // telefono (non vale); in due la partita vera, sul server (server/club/pingpong-hub.js).
-  const PP = { x: -14.84, z: -3.28 }; // 7 dicembre: messo dal proprietario in Blender (arrotondato al centimetro)
+  const PP = { x: -14.19, z: -0.27 }; // 10 dicembre: spostato dal proprietario in Blender (arrotondato al centimetro)
   const isPingpong = m => m === 'pingpong-0' || m === 'pingpong-1';
   let pingpong = null;
   solid(PP.x - 1.37, PP.x + 1.37, PP.z - 0.92, PP.z + 0.92);
@@ -540,7 +540,7 @@ export function buildMachines(kit) {
   // Blackjack (docs/blackjack.md, blackjack.js, models/blackjack.glb): tra la roulette e i flipper, col banco verso il
   // muro di fondo (z +6); posto e giro scelti dal proprietario in blender/sala-giochi.blend. Tavolo, sgabelli e tappeto
   // (stesso disegno di quello della roulette) nello stesso modello. Ogni sgabello è un posto: «blackjack-0» … «-4».
-  const BJ = { x: -12.8, z: 4.82, rot: Math.PI }; // 7 dicembre: messo dal proprietario in Blender
+  const BJ = { x: -11.1, z: 3.18, rot: Math.PI }; // 10 dicembre: spostato dal proprietario in Blender
   const isBlackjack = m => typeof m === 'string' && m.startsWith('blackjack');
   const bjWorld = (x, y) => {
     const c = Math.cos(BJ.rot),

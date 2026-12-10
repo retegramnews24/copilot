@@ -43,12 +43,26 @@ collegamento all'app in `public/binotto-gt-link.js`.
 - **Limiti della pista:** con **tutte e quattro le ruote oltre il cordolo** il giro **non vale per il record**; in gara
   si continua e il giro conta. Lo stesso se si rimette l'auto in pista (R).
 
+10 dicembre 2026, cabinati (tappa 3):
+
+- **Forma: sedile da corsa a vista** su un telaio aperto, con davanti un mobile basso con volante, pedali e schermo a
+  tubo; nero laccato coi neon come gli altri cabinati.
+- **Sedersi:** si sceglie Singolo o Corsa; con Corsa si entra da soli nella corsa di chi è già seduto agli altri
+  cabinati Binotto GT (il primo la crea): così i 4 sono collegati.
+- **Gettoni come nella pagina Giochi:** Singolo 1 gettone, corsa gratis (5 gettoni a chi vince).
+- **Schermo visto da fuori:** mentre si corre la pianta della pista dall'alto coi puntini colorati delle auto e i
+  giri; da fermo titolo e INSERT COIN.
+- **Modello:** «fallo in Blender bello, poi semplicemente duplichi per 4»; poi «più belli: sedile e telaio, mobile e
+  schermo». Corretto lo schienale, che pendeva in avanti: ora è inclinato all'indietro.
+- **Posto:** scelto dal proprietario in `blender/sala-giochi.blend`: in fila contro il muro dell'ARCADE, dopo le slot
+  moderne (spostate con le slot classiche), girati verso la sala. Nello stesso giro ha spostato anche ping pong (al
+  centro), air hockey, calcio balilla, roulette col tappeto, blackjack e quattro sgabelli.
+
 ## Tappe
 
 1. **Prototipo da soli**: fatto il 9 dicembre 2026.
 2. **In più giocatori**, fino a 8: fatta il 10 dicembre 2026 (da provare su staging con più telefoni).
-3. **Cabinati nella Lobby 3D**: 4 cabinati da guida seduti e collegati. Fino ad allora la scheda Binotto GT non fa
-   nascere un cabinato (`sala-giochi.js`, elenco `known`).
+3. **Cabinati nella Lobby 3D**: fatta il 10 dicembre 2026 (da provare su staging; vedi «Cabinati nella sala giochi»).
 4. **Altre piste e auto**, assetto, danni, giro fantasma. Idea: i 13 circuiti di Binotto Simulator
    (`public/simulator/geometry.js`) trasformati in piste 3D.
 
@@ -110,6 +124,35 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   giro migliore pulito), 🏆 e 5 gettoni a chi vince. Chi ha creato la corsa può farne partire un'altra.
 - **Sala vuota** si chiude dopo un minuto, come le altre.
 
+## Cabinati nella sala giochi (tappa 3)
+
+- **Modello** (`blender/cabinato_guida_build.py` → `blender/cabinato-guida.blend` → `public/lobby3d/models/cabinato-guida.glb`,
+  circa 11.000 triangoli; lo script si lancia in un Blender senza finestra: `blender -b --factory-startup --python
+  blender/cabinato_guida_build.py`). Pedana nera col neon, telaio di tubi cromati, roll-bar rosso dietro il sedile,
+  sedile da corsa a guscio inclinato all'indietro con imbottiture, cinture a quattro punti rosse e staffe d'alluminio,
+  leva del cambio col pomello rosso, mobile nero arrotondato col neon lungo il profilo, volante sportivo, pedali
+  d'alluminio, schermo a tubo dentro un tunnel con le casse ai lati, insegna grande inclinata, fessura del gettone
+  accesa. Davanti verso -Y in Blender (+z in three). Nomi che il gioco usa: `schermo`, `insegna`, `fianco_sx`,
+  `fianco_dx`, materiali `neon`, `accento`, `fianco`, `vetro`.
+- **Posto** (`GT_POSTI` in `public/lobby3d/cabinati-gt.js`): x -17,99 (il dietro a 3 cm dal muro dell'ARCADE),
+  z 0,645 · 1,785 · 2,925 · 4,065 (20 cm tra l'uno e l'altro), girati verso la sala. In `blender/sala-giochi.blend`
+  sono i vuoti «Cabinato Binotto GT 1-4».
+- **Nella Lobby 3D** (`cabinati-gt.js`, chiamato da `sala-giochi.js`): i pezzi dei 4 cabinati sono uniti per
+  materiale e messi 4 volte (un disegno per materiale per tutti e 4: circa 16 disegni invece di 108); insegna e fianchi
+  disegnati nel codice (BINOTTO GT con la bandiera a scacchi, strisce rossa e gialla col numero GT).
+- **Sedersi:** davanti a ogni cabinato c'è il suo tasto («Binotto GT · cabinato N»); ci si siede senza pagare
+  (`gratis` nello spot, `lobby3d.js`) e si apre la scelta Singolo (1 gettone) o Corsa (gratis). Con Corsa si entra
+  nella corsa di chi è già seduto a un altro cabinato (`openGT` e `gtVicini` in `app.js`, `daCabinato` in
+  `binotto-gt-link.js`), se no se ne crea una. Il posto è il cabinato davanti a cui si sta (`posto` in
+  `sedute.js`); se c'è già qualcuno il tasto dice «occupato · sta giocando …».
+- **Chi passa** vede chi gioca seduto sul sedile con le mani sul volante (`posti` in `persone.js`) e sullo schermo
+  la pianta della pista coi puntini delle auto di chi è seduto ai cabinati in quella corsa (quella di chi è seduto lì
+  più grande, cerchiata) e il giro; da fermo titolo, pianta e INSERT COIN che lampeggia. Le posizioni arrivano con la
+  posa del club: mentre si corre seduti a un cabinato il telefono aggiunge `gt: [x, z, giri]` alla posa al massimo una
+  volta al secondo (`conPosa` in `binotto-gt-link.js`, controllato dal server in `server/club/posa.js`).
+- **Prova** nell'anteprima: http://localhost:8788/_prova-gt-cabinati.html (`anteprima/_prova-gt-cabinati.html`:
+  Anna e Bruno finti seduti ai cabinati 1 e 3 e in corsa col pilota automatico).
+
 ## Prove
 
 - `tests/binotto-gt.test.mjs`: pista chiusa senza pezzi che si toccano; 0-100 km/h in 4-6 s; velocità massima tra 240
@@ -120,7 +163,8 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   giro con chi entra dai box.
 - `tests/binotto-gt-runtime.test.mjs` (in `test:multiplayer-runtime`): col Worker vero, corsa creata dalla Lobby,
   colori, «Via!», posizioni agli altri.
-- `tests/pagine.test.mjs`: la pagina del gioco e quella della corsa senza server.
+- `tests/pagine.test.mjs`: la pagina del gioco, quella della corsa senza server e quella dei cabinati.
+- `tests/pose.test.mjs`: il campo `gt` della posa (solo seduti a un cabinato, arrotondato, scartato se sbagliato).
 
 ## Da confermare dal proprietario
 
@@ -132,4 +176,7 @@ durante una corsa il menu non ferma l'auto (gli altri continuano a correre).
 ## Da fare
 
 - **Prova su staging con più telefoni** (anche col telefono vero: fotogrammi, calore, tasti a schermo col dito).
-- **Tappa 3:** i 4 cabinati da guida nella sala giochi.
+- **Prova dei cabinati su staging:** sedersi, Singolo e Corsa, la corsa dei vicini, lo schermo coi puntini visto
+  da un altro telefono.
+- **Da guardare:** chi gioca a ping pong dal lato ovest sta vicino ai posti dei cabinati (posto del ping pong verso
+  x -16,2, cabinati verso x -16,7).

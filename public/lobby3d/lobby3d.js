@@ -3,7 +3,7 @@
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
 import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=7e68c69b33';
-import {buildBalilla} from './balilla.js?v=8ddd695cee';
+import {buildBalilla} from './balilla.js?v=8c629c7fca';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=af4667a8de';
-import { createCat } from './gatto.js?v=4a491d7051';
+import { createCat } from './gatto.js?v=185b10096a';
 import { gameTitle } from '../game-info.js?v=a5c9f00cef';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -59,16 +59,16 @@ import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=0edcc45dbe';
+import { buildMachines } from './macchinette.js?v=c54cdba6e4';
 import { buildWallet } from './portafoglio.js?v=3b4106da6a';
 import { buildSecretDoor } from './porta-segreta.js?v=b34656211b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
-import { buildStools } from './sgabelli.js?v=de608b9751';
-import { buildArcade } from './sala-giochi.js?v=fc28d62b9f';
-import { buildPeers } from './persone.js?v=8e7a986b01';
+import { buildStools } from './sgabelli.js?v=e967b40cfc';
+import { buildArcade } from './sala-giochi.js?v=7fd5ea27da';
+import { buildPeers } from './persone.js?v=acb762c8bb';
 import { buildPose } from './posa.js?v=3b7f3afa49';
-import { buildCat } from './gatta-lobby.js?v=3c8d542d44';
-import { buildSeats } from './sedute.js?v=da130ec714';
+import { buildCat } from './gatta-lobby.js?v=f26cf6f19f';
+import { buildSeats } from './sedute.js?v=8afab39faf';
 import { buildMovement } from './movimento.js?v=89d22750c5';
 import { buildControls } from './comandi.js?v=c4fe16330f';
 
@@ -168,7 +168,7 @@ function buildLobby3D(app, life) {
   buildBilliardRoom({ app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std });
 
   // Card room beyond the north doorway. Aisles run between all nine tables.
-  const avail = new Set(app.games ? app.games() : [...ARCADE,...BOARD].map(a=>a[0]).concat(['cinema-streamer','lavagna-spazio-libero','biliardo']));
+  const avail = new Set(app.games ? app.games() : [...ARCADE,...BOARD].map(a=>a[0]).concat(['cinema-streamer','lavagna-spazio-libero','biliardo','binotto-gt']));
   const walnut=std('#583828',.42), brassTrim=std('#c3a064',.32,.64), chairLeather=std('#773e36',.68);
   const sgabelli = buildStools({ actB, app, bacheca, box, brassTrim, collide, dock, el, launch, scene, spots, std, touch, get active() { return active; }, set active(v) { active = v; }, get cam() { return cam; }, get cinemaFloor() { return cinemaFloor; }, get keys() { return keys; }, get near() { return near; }, set near(v) { near = v; }, get playing() { return playing; }, get pos() { return pos; }, get seating() { return sedute.seating; }, set seating(v) { sedute.seating = v; } });
   const { bounceStool, stepStools, stoolRequest, stoolResult, stools, toggleCarry } = sgabelli;
@@ -436,7 +436,7 @@ tableFootball.open(s.team,s.pair);return}
     if(s.vend){enterMachine(s.machine);return} // macchinetta: visuale davanti al pannello, la 3D resta aperta
     // cabinati e biliardo: il gettone si paga PRIMA di chiudere la 3D; senza gettoni si resta qui e si vede «INSERT
     // COIN» (prima la 3D si chiudeva lo stesso e si finiva nella Lobby classica senza avviso)
-    if(!payGame(s.station||s.key))return;
+    if(!s.gratis&&!payGame(s.station||s.key))return;
     if(s.station)parked={station:s.station,slot:freeSeat(s)};
     hide();
     s.act();

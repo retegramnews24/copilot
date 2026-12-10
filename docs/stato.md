@@ -77,7 +77,22 @@ in `club-wallet.js` (mai sotto 45 s), nessun cabinato per ora (`sala-giochi.js`,
 `tests/binotto-gt.test.mjs`, `binotto-gt-server.test.mjs`, `binotto-gt-runtime.test.mjs` (in
 `test:multiplayer-runtime`), pagina di prova `anteprima/_prova-gt-corsa.html`; passate `npm test`, `test:ui`,
 `test:multiplayer-runtime`, `release:check`, `format:check`, `lint`, `test:pagine`. **Da provare su staging con più
-telefoni** (corsa vera, gettoni, telefono vero). **Prossimo:** tappa 3, i 4 cabinati da guida.
+telefoni** (corsa vera, gettoni, telefono vero).
+**Tappa 3, i 4 cabinati da guida (10 dicembre 2026; `docs/binotto-gt.md`, «Cabinati nella sala giochi»). Solo in
+locale, non in un commit.** Scelte del proprietario: sedile da corsa a vista, sedersi e scegliere Singolo (1 gettone) o
+Corsa (gratis, nella corsa di chi è già seduto agli altri cabinati), schermo con la pianta della pista coi puntini
+delle auto, modello «bello» fatto in Blender e messo 4 volte (`blender/cabinato_guida_build.py`, `cabinato-guida.blend`,
+`models/cabinato-guida.glb`; schienale corretto, prima pendeva in avanti). Posto scelto dal proprietario in
+`blender/sala-giochi.blend`: in fila contro il muro dell'ARCADE (x -17,99, z 0,645-4,065). Nello stesso giro il
+proprietario ha spostato ping pong, air hockey, calcio balilla, roulette col tappeto, blackjack, slot classiche e
+moderne e quattro sgabelli: tutto riportato nel codice (`macchinette.js`, `balilla.js`, urto del balilla in
+`sala-giochi.js`, `sgabelli.js`, `server/club/club-stools.js`, `gatta-lobby.js`), mappa della gatta rimisurata nella
+sala giochi (`docs/gatto.md`), impronta della Lobby rifatta. Codice: `public/lobby3d/cabinati-gt.js` (nuovo, 4 cabinati
+in circa 16 disegni), `sedute.js`, `persone.js`, `lobby3d.js`, `app.js`, `binotto-gt-link.js`, `server/club/posa.js`
+(campo `gt` della posa). Prove: `tests/pose.test.mjs` (campo `gt`), pagina `anteprima/_prova-gt-cabinati.html` in
+`tests/pagine.test.mjs`. **Il proprietario deve salvare `blender/sala-giochi.blend`** (aperto in Blender coi suoi
+spostamenti e i 4 cabinati). **Da guardare:** chi gioca a ping pong dal lato ovest sta vicino ai posti dei cabinati.
+**Da provare su staging:** sedersi, Singolo e Corsa, la corsa dei vicini, lo schermo visto da un altro telefono.
 
 **Passaggio di consegne dell'8 dicembre: tutto chiuso il 9 dicembre con la 1.0.100** (poltroncine del poker,
 personaggio che correva da solo vicino al tablet, analisi di Fable sui tasti messa in pratica). Restano solo in locale,

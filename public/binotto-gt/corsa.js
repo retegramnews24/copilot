@@ -3,7 +3,7 @@
 // un po' trasparenti da vicino, col nome sopra), manda 10 volte al secondo la mia posizione, tiene semaforo, posto in
 // classifica, tempo che manca, stanza d'attesa e classifica finale. La guida resta in gioco.js.
 import * as THREE from 'three';
-import { localizza, postoGriglia } from './pista.js?v=39844b9d45';
+import { localizza, postoGriglia } from './pista.js?v=cee509897f';
 import { creaAuto } from './auto3d.js?v=1de55a2424';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
 

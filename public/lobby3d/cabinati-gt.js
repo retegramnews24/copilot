@@ -1,0 +1,305 @@
+// Binotto GT, i 4 cabinati da guida della sala giochi (docs/binotto-gt.md, tappa 3). Modello di Blender
+// (blender/cabinato_guida_build.py → models/cabinato-guida.glb), uno solo, messo 4 volte (scelta del proprietario:
+// «fallo in Blender bello poi semplicemente duplichi per 4»). Posti scelti dal proprietario in
+// blender/sala-giochi.blend (vuoti «Cabinato Binotto GT 1-4»).
+// - Ci si siede senza pagare (gratis nello spot): poi si sceglie Singolo (1 gettone) o Corsa (gratis); con Corsa si
+//   entra nella corsa di chi è già seduto agli altri cabinati (app.openGT, binotto-gt-link.js).
+// - Uno spot per cabinato, tutti col posto «binotto-gt»: il numero del posto è il cabinato (sedute.js, freeSeat) e
+//   gli altri ti vedono seduto lì con le mani sul volante (persone.js, posti).
+// - Schermo: da fermo titolo, pianta della pista e INSERT COIN; mentre si corre la pianta coi puntini delle auto di
+//   chi è seduto ai cabinati in quella corsa (posizioni dalla posa del club, campo gt: server/club/posa.js).
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
+import { costruisciPista } from '../binotto-gt/pista.js?v=cee509897f';
+
+export const GT_KEY = 'binotto-gt';
+const ROSSO = '#c8102e';
+// [x, z, giro]: il centro del cabinato in terra; giro 0 = sedile verso +z (la sala), mobile verso il muro
+// 10 dicembre 2026: in fila contro il muro dell'ARCADE (x -19), girati verso la sala, il dietro a 3 cm dal muro e
+// 20 cm tra l'uno e l'altro (dopo le slot moderne, verso il muro della porta del Lunapark)
+export const GT_POSTI = [
+  [-17.99, 0.645, Math.PI / 2],
+  [-17.99, 1.785, Math.PI / 2],
+  [-17.99, 2.925, Math.PI / 2],
+  [-17.99, 4.065, Math.PI / 2]
+];
+const MEZZA_L = 0.47,
+  MEZZA_P = 0.98; // metà larghezza e profondità della pedana
+
+function tela(w, h, disegna) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  disegna(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return { c, g, t };
+}
+
+function insegna() {
+  return tela(512, 112, (g, w, h) => {
+    g.fillStyle = '#0b0b0d';
+    g.fillRect(0, 0, w, h);
+    for (let x = 0; x < 8; x++)
+      for (let y = 0; y < 4; y++) {
+        g.fillStyle = (x + y) % 2 ? '#f2f0ea' : '#111';
+        g.fillRect(8 + x * 12, 8 + y * 12, 12, 12);
+        g.fillRect(w - 104 + x * 12, h - 56 + y * 12, 12, 12);
+      }
+    g.font = '900 64px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff';
+    g.fillText('BINOTTO', w / 2 - 40, h / 2 + 2);
+    g.fillStyle = ROSSO;
+    g.fillText('GT', w / 2 + 150, h / 2 + 2);
+  }).t;
+}
+
+function fianco() {
+  return tela(256, 512, (g, w, h) => {
+    g.fillStyle = '#101013';
+    g.fillRect(0, 0, w, h);
+    // strisce da corsa e numero
+    g.fillStyle = ROSSO;
+    g.fillRect(40, 0, 46, h);
+    g.fillStyle = '#f2c230';
+    g.fillRect(96, 0, 14, h);
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(170, 150, 56, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#111';
+    g.font = '900 72px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('GT', 170, 154);
+    g.save();
+    g.translate(180, 380);
+    g.rotate(-Math.PI / 2);
+    g.fillStyle = '#ffffff';
+    g.font = '900 40px system-ui, sans-serif';
+    g.fillText('BINOTTO', 0, 0);
+    g.restore();
+  }).t;
+}
+
+export function buildGTCabinets({ scene, spots, solid, app }) {
+  const linea = costruisciPista(undefined, { soloLinea: true }).punti;
+  let minX = Infinity,
+    maxX = -Infinity,
+    minZ = Infinity,
+    maxZ = -Infinity;
+  for (const p of linea) {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minZ = Math.min(minZ, p.z);
+    maxZ = Math.max(maxZ, p.z);
+  }
+  // posti a sedere (uno per cabinato): dove sta il personaggio e dove tiene le mani (sul volante)
+  const posti = GT_POSTI.map(([x, z, ry]) => {
+    const s = Math.sin(ry),
+      c = Math.cos(ry);
+    const loc = (lx, y, lz) => new THREE.Vector3(x + lx * c + lz * s, y, z - lx * s + lz * c);
+    return {
+      x: x + 0.42 * s,
+      z: z + 0.42 * c,
+      y: -0.08,
+      yaw: ry,
+      mani: [loc(-0.15, 0.93, -0.2), loc(0.15, 0.93, -0.2)]
+    };
+  });
+  const schermi = [];
+  GT_POSTI.forEach(([x, z, ry], k) => {
+    const along = Math.abs(Math.sin(ry)) > 0.5;
+    if (along) solid(x - MEZZA_P, x + MEZZA_P, z - MEZZA_L, z + MEZZA_L);
+    else solid(x - MEZZA_L, x + MEZZA_L, z - MEZZA_P, z + MEZZA_P);
+    const fx = x + Math.sin(ry) * (MEZZA_P + 0.35),
+      fz = z + Math.cos(ry) * (MEZZA_P + 0.35);
+    spots.push({
+      x: fx,
+      z: fz,
+      hx: along ? 0.2 : 0.35,
+      hz: along ? 0.35 : 0.2,
+      pad: 0.6,
+      label: 'Binotto GT · cabinato ' + (k + 1),
+      where: 'Sala giochi',
+      station: GT_KEY,
+      seats: GT_POSTI.length,
+      posto: k,
+      posti,
+      gratis: true, // il gettone lo chiede «Singolo»; la corsa è gratis (scelta del proprietario)
+      yaw: ry,
+      act: () => (app.openGT ? app.openGT() : app.open(GT_KEY))
+    });
+    // schermo: tela da ridisegnare (idle o corsa)
+    const s = tela(256, 192, () => {});
+    schermi.push({ ...s, k, chiave: '' });
+  });
+
+  // ---- disegno degli schermi
+  function pianta(g, w, h, y0) {
+    const sc = Math.min((w - 24) / (maxX - minX), (h - y0 - 12) / (maxZ - minZ));
+    const ox = (w - (maxX - minX) * sc) / 2,
+      oy = y0 + (h - y0 - (maxZ - minZ) * sc) / 2;
+    const at = (x, z) => [ox + (x - minX) * sc, oy + (z - minZ) * sc];
+    g.strokeStyle = '#7d8590';
+    g.lineWidth = 5;
+    g.lineJoin = 'round';
+    g.beginPath();
+    linea.forEach((p, i) => (i ? g.lineTo(...at(p.x, p.z)) : g.moveTo(...at(p.x, p.z))));
+    g.closePath();
+    g.stroke();
+    g.strokeStyle = '#f2f0ea';
+    g.lineWidth = 2;
+    const [a, b] = at(linea[0].x, linea[0].z);
+    g.beginPath();
+    g.moveTo(a, b - 6);
+    g.lineTo(a, b + 6);
+    g.stroke();
+    return at;
+  }
+  function disegna(sch, auto, accesa) {
+    const { g, c, t } = sch;
+    const w = c.width,
+      h = c.height;
+    g.fillStyle = '#05070a';
+    g.fillRect(0, 0, w, h);
+    g.font = '900 22px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    g.fillText('BINOTTO', w / 2 - 18, 26);
+    g.fillStyle = ROSSO;
+    g.fillText('GT', w / 2 + 58, 26);
+    const at = pianta(g, w, h, 34);
+    if (auto.length) {
+      for (const a of auto) {
+        const [x, y] = at(a.x, a.z);
+        g.fillStyle = a.colore;
+        g.beginPath();
+        g.arc(x, y, a.mia ? 7 : 5, 0, Math.PI * 2);
+        g.fill();
+        if (a.mia) {
+          g.strokeStyle = '#ffffff';
+          g.lineWidth = 2;
+          g.stroke();
+        }
+      }
+      const mia = auto.find(a => a.mia);
+      if (mia) {
+        g.font = '700 16px ui-monospace, monospace';
+        g.fillStyle = '#f2c230';
+        g.textAlign = 'left';
+        g.fillText('GIRO ' + (mia.giri + 1), 10, h - 10);
+      }
+    } else if (accesa) {
+      g.font = '800 18px ui-monospace, monospace';
+      g.fillStyle = '#f2c230';
+      g.fillText('INSERT COIN', w / 2, h - 14);
+    }
+    t.needsUpdate = true;
+  }
+  // 4 volte al secondo: chi è seduto a ogni cabinato e, se corre, le auto della sua corsa
+  const giro = setInterval(() => {
+    if (document.hidden || !schermi[0].mesh) return;
+    const peers = app.peers?.() || [];
+    const seduti = peers.filter(u => u.clubPose?.station === GT_KEY);
+    const accesa = Math.floor(Date.now() / 600) % 2 === 0;
+    for (const sch of schermi) {
+      const chi = seduti.find(u => (u.clubPose.slot | 0) === sch.k);
+      let auto = [];
+      if (chi?.clubPose?.gt) {
+        const corsa = chi.viewingRoom || chi.game || null;
+        auto = seduti
+          .filter(u => u.clubPose.gt && (u.viewingRoom || u.game || null) === corsa)
+          .map(u => ({
+            x: u.clubPose.gt[0],
+            z: u.clubPose.gt[1],
+            giri: u.clubPose.gt[2] | 0,
+            colore: u.clubPose.shirt || ROSSO,
+            mia: u === chi
+          }));
+      }
+      const chiave = JSON.stringify(auto) + (auto.length ? '' : accesa);
+      if (chiave === sch.chiave) continue;
+      sch.chiave = chiave;
+      disegna(sch, auto, accesa);
+    }
+  }, 250);
+
+  new GLTFLoader().load(new URL('models/cabinato-guida.glb', import.meta.url).href, gltf => {
+    const base = gltf.scene;
+    // UV come quelle di three (v dal basso), come per gli altri cabinati
+    base.traverse(o => {
+      const uv = o.geometry?.attributes.uv;
+      if (uv) {
+        for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+        uv.needsUpdate = true;
+      }
+    });
+    const neon = new THREE.MeshStandardMaterial({
+      color: ROSSO,
+      emissive: ROSSO,
+      emissiveIntensity: 0.75,
+      roughness: 0.3
+    });
+    const scritta = new THREE.MeshBasicMaterial({ map: insegna() });
+    const lato = new THREE.MeshStandardMaterial({ map: fianco(), roughness: 0.45 });
+    base.traverse(o => {
+      if (!o.isMesh) return;
+      const n = o.material?.name;
+      if (n === 'neon') o.material = neon;
+      else if (n === 'fianco') o.material = lato;
+      else if (n === 'vetro')
+        Object.assign(o.material, { transparent: true, opacity: 0.14, depthWrite: false });
+      if (o.name === 'insegna') o.material = scritta;
+    });
+    // Per il telefono: i pezzi fermi dei 4 cabinati, uniti per materiale, sono un disegno solo ciascuno (4 copie dello
+    // stesso disegno messe in 4 posti); gli schermi hanno ognuno il suo disegno. Circa 16 disegni invece di 108.
+    base.updateMatrixWorld(true);
+    const perMateriale = new Map();
+    let scr = null;
+    base.traverse(o => {
+      if (!o.isMesh) return;
+      if (o.name === 'schermo') return void (scr = o);
+      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g.applyMatrix4(o.matrixWorld);
+      if (!o.material.map) g.deleteAttribute('uv');
+      for (const k of Object.keys(g.attributes))
+        if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      if (!perMateriale.has(o.material)) perMateriale.set(o.material, []);
+      perMateriale.get(o.material).push(g);
+    });
+    const posti4 = GT_POSTI.map(([x, z, ry]) =>
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(x, 0, z),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry),
+        new THREE.Vector3(1, 1, 1)
+      )
+    );
+    for (const [mat, geos] of perMateriale) {
+      const geo = mergeGeometries(geos);
+      if (!geo) continue;
+      const im = new THREE.InstancedMesh(geo, mat, posti4.length);
+      posti4.forEach((m, i) => im.setMatrixAt(i, m));
+      im.computeBoundingSphere();
+      scene.add(im);
+    }
+    if (scr) {
+      const g = scr.geometry.clone().applyMatrix4(scr.matrixWorld);
+      posti4.forEach((m, k) => {
+        const mesh = new THREE.Mesh(
+          g,
+          new THREE.MeshBasicMaterial({ map: schermi[k].t, color: new THREE.Color(1.1, 1.1, 1.1) })
+        );
+        mesh.applyMatrix4(m);
+        scene.add(mesh);
+        schermi[k].mesh = mesh;
+        schermi[k].chiave = '';
+      });
+    }
+  });
+  return { stop: () => clearInterval(giro) };
+}

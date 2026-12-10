@@ -66,7 +66,9 @@ function catmull(p0, p1, p2, p3, t) {
   return mix(b1, b2, t1, t2);
 }
 
-export function costruisciPista(def = AUTODROMO) {
+// soloLinea: solo i punti della linea di mezzo (per disegnare la pianta, per esempio sugli schermi dei cabinati),
+// senza lo spazio ai lati che costa di più
+export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
   const P = def.punti,
     n = P.length;
   // linea fitta, poi ricampionata a passo fisso
@@ -93,6 +95,7 @@ export function costruisciPista(def = AUTODROMO) {
       b = fitta[(j + 1) % fitta.length];
     punti.push({ x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, s });
   }
+  if (soloLinea) return { nome: def.nome, punti, passo, lunghezza: totale };
   // direzione, sinistra (y in su: sinistra = (tz, -tx)) e curvatura (positiva = curva a sinistra)
   for (let i = 0; i < quanti; i++) {
     const a = punti[(i - 1 + quanti) % quanti],
