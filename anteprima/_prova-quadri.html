@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Prova dei quadri di William e Nike</title>
+<title>Prova dei quadri di William, Nike e Milky</title>
 <!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): la parete dell'atrio sopra la radio coi
-     quadri di William e Nike e i loro lumini (models/quadri-memoria.glb, public/lobby3d/quadri-memoria.js). Col cursore
+     quadri di William, Nike e Milky e i loro lumini (models/quadri-memoria.glb, public/lobby3d/quadri-memoria.js). Col cursore
      «Distanza» ci si avvicina: da vicino compare il tasto col cuore (come il tasto d'azione oro della Plancia, E sul
-     computer) e, premuto, dal cuore di tutti e due nasce un piccolo cuore che sale ondeggiando fino a sparire.
+     computer) e, premuto, dal cuore di tutti nasce un piccolo cuore che sale ondeggiando fino a sparire.
      Trascinando si guarda a destra e a sinistra. -->
 <style>
   html,body{margin:0;height:100%;background:#000;color:#eee3cc;font:14px system-ui,sans-serif;overflow:hidden;touch-action:none}
@@ -21,15 +21,15 @@
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head><body>
-<div id="pannello"><b>William e Nike</b> · avvicinati: a un metro e mezzo compare il cuore; tienilo premuto (o E)
+<div id="pannello"><b>William, Nike e Milky</b> · avvicinati: a un metro e mezzo compare il cuore; tienilo premuto (o E)
   <label>Distanza <input id="dist" type="range" min="0.8" max="6" step="0.05" value="4"><span id="d"></span></label>
   <label>Luce della sala <input id="luce" type="range" min="0" max="1" step="0.01" value="0.55"></label>
 </div>
-<button id="cuore" type="button" aria-label="Manda un cuore a William e Nike" hidden>❤</button>
+<button id="cuore" type="button" aria-label="Manda un cuore a William, Nike e Milky" hidden>❤</button>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
-import { creaQuadriMemoria, VICINO } from './lobby3d/quadri-memoria.js?x=1';
+import { creaQuadriMemoria, VICINO, POSTI_LOBBY } from './lobby3d/quadri-memoria.js?x=1';
 
 const touch = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -55,15 +55,16 @@ lampada.position.set(3.5, 2.85, -3);
 scene.add(sala, lampada);
 
 // i posti scelti in Blender: base della cornice, girati verso l'atrio (Blender x, y, z → three x, z, -y)
-const posti = { gatto: { x: 6.82, y: 1.099, z: -4.344, yaw: -Math.PI / 2 }, cane: { x: 6.82, y: 1.099, z: -2.736, yaw: -Math.PI / 2 } };
+const posti = POSTI_LOBBY;
 const gltf = await new GLTFLoader().loadAsync('./lobby3d/models/quadri-memoria.glb?x=' + Date.now());
 const quadri = creaQuadriMemoria(THREE, gltf, { scene, posti });
 window.quadri = quadri;
 
-const centro = new THREE.Vector3(6.82, 1.6, (posti.gatto.z + posti.cane.z) / 2);
+const zz = Object.values(posti).map(p => p.z);
+const centro = new THREE.Vector3(6.82, 1.6, (Math.min(...zz) + Math.max(...zz)) / 2);
 let giro = 0;
 const dist = document.getElementById('dist'), luce = document.getElementById('luce'), cuore = document.getElementById('cuore');
-if (!touch) cuore.innerHTML = '❤ <span>Un cuore per William e Nike</span> <kbd>E</kbd>';
+if (!touch) cuore.innerHTML = '❤ <span>Un cuore per William, Nike e Milky</span> <kbd>E</kbd>';
 luce.oninput = () => { sala.intensity = Number(luce.value); lampada.intensity = 11 * Number(luce.value); };
 luce.oninput();
 // tenendo premuto (E o il tasto) i cuori continuano a uscire; lasciando si fermano

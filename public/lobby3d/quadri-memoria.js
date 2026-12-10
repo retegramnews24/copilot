@@ -1,8 +1,9 @@
 // I quadri di William (il gatto) e Nike (il cane) nell'atrio, con un lumino ciascuno (richiesta del proprietario, 9
-// dicembre 2026). Modello models/quadri-memoria.glb (blender/sala-giochi.blend: quadri, mensoline d'ottone, lumini;
-// le immagini dei quadri vengono da blender/quadri-lobby.blend). Le fiammelle tremano e fanno una luce calda; quando ci
-// si avvicina compare il tasto col cuore e, premuto, dal cuore di tutti e due nasce un piccolo cuore che sale
-// ondeggiando fino a sparire. Prova: anteprima/_prova-quadri.html.
+// dicembre 2026), e dal 10 dicembre quello di Milky (la gatta). Modello models/quadri-memoria.glb
+// (blender/sala-giochi.blend: quadri, mensoline d'ottone, lumini; le immagini dei quadri stanno fuori dal repo, in
+// Documenti\quadri-memoria). Le fiammelle tremano e fanno una luce calda; quando ci si avvicina compare il tasto col
+// cuore e, premuto, dal cuore di tutti nasce un piccolo cuore che sale ondeggiando fino a sparire.
+// Prova: anteprima/_prova-quadri.html.
 // creaQuadriMemoria(THREE, gltf, {scene, posti}) → {root, quadri, vicino(x, z), cuori(), tieni(sì/no), update(dt)}.
 // posti: per ogni quadro {x, y, z, yaw} in coordinate three (y = la base della cornice).
 // Scelte del proprietario (9 dicembre 2026): il tasto compare a un metro e mezzo dal quadro (VICINO); tenendo premuto
@@ -10,8 +11,16 @@
 // ingrandiscono un po'.
 export const VICINO = 1.5; // metri dal quadro più vicino
 
-// dove nasce il cuore, rispetto alla base della cornice (al centro, sul petto dell'animale) e quanto davanti al dipinto
-const CUORE_DA = { gatto: 0.6, cane: 0.66 };
+// dove nasce il cuore, rispetto alla base della cornice (sul petto dell'animale): quanto in alto e quanto di lato
+// (Milky nella foto sta un po' a sinistra)
+const CUORE_DA = { gatto: 0.6, cane: 0.66, gatta: 0.7 };
+const CUORE_LATO = { gatta: -0.07 };
+// quale quadro è, dal nome del pezzo nel modello
+const CHI = [
+  [/William|gatto/i, 'gatto'],
+  [/Nike|cane/i, 'cane'],
+  [/Milky|gatta/i, 'gatta']
+];
 const VITA = 3.2; // secondi da quando nasce a quando sparisce
 const SALITA = 0.95; // metri
 const OGNI = 0.4; // tenendo premuto, un cuore nuovo ogni tanti secondi
@@ -79,7 +88,7 @@ export function creaQuadriMemoria(THREE, gltf, { scene, posti, onMiei = () => {}
     cuoreTex = texCuore(THREE);
   const quadri = [];
   for (const nodo of [...gltf.scene.children]) {
-    const chi = /William|gatto/i.test(nodo.name) ? 'gatto' : /Nike|cane/i.test(nodo.name) ? 'cane' : null;
+    const chi = CHI.find(([re]) => re.test(nodo.name))?.[1];
     if (!chi || !posti[chi]) continue;
     const p = posti[chi];
     nodo.position.set(p.x, p.y, p.z);
@@ -123,7 +132,7 @@ export function creaQuadriMemoria(THREE, gltf, { scene, posti, onMiei = () => {}
       const m = new THREE.SpriteMaterial({ map: cuoreTex, transparent: true, depthWrite: false, opacity: 0 });
       const s = new THREE.Sprite(m);
       // davanti al dipinto (il davanti della cornice guarda verso +z del quadro)
-      const da = new THREE.Vector3(0, CUORE_DA[q.chi] ?? 0.5, 0.06);
+      const da = new THREE.Vector3(CUORE_LATO[q.chi] ?? 0, CUORE_DA[q.chi] ?? 0.5, 0.06);
       q.nodo.localToWorld(da);
       s.position.copy(da);
       s.scale.setScalar(0.01);
@@ -191,25 +200,29 @@ export function creaQuadriMemoria(THREE, gltf, { scene, posti, onMiei = () => {}
   return { root, quadri, vicino, cuori, cuoriAltri, tieni, update, volano: () => volo.length };
 }
 
-// Nella Lobby 3D: i posti scelti dal proprietario in blender/sala-giochi.blend il 9 dicembre 2026, sulla parete del
-// biliardo dove prima c'era il mobile della radio (Blender x, y, z → three x, z, -y; girati verso l'atrio).
+// Nella Lobby 3D: i posti scelti dal proprietario in blender/sala-giochi.blend, sulla parete del biliardo dove prima
+// c'era il mobile della radio (Blender x, y, z → three x, z, -y; girati verso l'atrio). Rimessi in fila il 10 dicembre
+// 2026, quando è arrivato il quadro di Milky.
 export const POSTI_LOBBY = {
-  gatto: { x: 6.82, y: 1.099, z: -4.344, yaw: -Math.PI / 2 },
-  cane: { x: 6.82, y: 1.099, z: -2.736, yaw: -Math.PI / 2 }
+  gatto: { x: 6.82, y: 1.099, z: -4.646, yaw: -Math.PI / 2 },
+  cane: { x: 6.82, y: 1.099, z: -3.394, yaw: -Math.PI / 2 },
+  gatta: { x: 6.82, y: 1.099, z: -2.142, yaw: -Math.PI / 2 }
 };
 // Il tasto col cuore è il tasto d'azione della Plancia (spot «cuore», testo in movimento.js): compare a VICINO metri
 // dai quadri; tenendo premuto E, Invio o il tasto, i cuori continuano a uscire. Il clic e la E non passano dal
-// solito «launch» (che per gli altri spot apre giochi, sedie, macchinette).
+// solito «launch» (che per gli altri spot apre giochi, sedie, macchinette). Lo spot copre tutti i quadri, che stanno
+// sulla stessa parete.
 export function quadriNellaLobby({ THREE, GLTFLoader, scene, spots, actB, near }) {
-  const z0 = POSTI_LOBBY.gatto.z,
-    z1 = POSTI_LOBBY.cane.z;
+  const zz = Object.values(POSTI_LOBBY).map(p => p.z);
+  const z0 = Math.min(...zz),
+    z1 = Math.max(...zz);
   const spot = {
     x: POSTI_LOBBY.gatto.x - 0.07,
     z: (z0 + z1) / 2,
     hx: 0.05,
-    hz: Math.abs(z0 - z1) / 2 + 0.45,
+    hz: (z1 - z0) / 2 + 0.45,
     pad: VICINO,
-    label: 'William e Nike',
+    label: 'William, Nike e Milky',
     where: 'Lobby',
     cuore: true,
     act: () => {}

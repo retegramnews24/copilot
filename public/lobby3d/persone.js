@@ -10,7 +10,7 @@ import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { nameTag } from './textures.js?v=0545bdbd8d';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
-import { cuoriDiAltri } from './quadri-memoria.js?v=ed75c4c9e2';
+import { cuoriDiAltri } from './quadri-memoria.js?v=f9dda03f8c';
 
 export function buildPeers(kit) {
   const {

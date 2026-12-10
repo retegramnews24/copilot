@@ -20,7 +20,7 @@ import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=af4667a8de';
-import { createCat } from './gatto.js?v=5219300378';
+import { createCat } from './gatto.js?v=4a491d7051';
 import { gameTitle } from '../game-info.js?v=73bc3b30d6';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -44,7 +44,7 @@ import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOO
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
-import { quadriNellaLobby } from './quadri-memoria.js?v=ed75c4c9e2';
+import { quadriNellaLobby } from './quadri-memoria.js?v=f9dda03f8c';
 import { createWalls } from './muri.js?v=412d2824a3';
 import { createLights } from './luci.js?v=9572c3dac9';
 import { applicaGrafica } from './grafica.js?v=922e751318';
@@ -65,11 +65,11 @@ import { buildSecretDoor } from './porta-segreta.js?v=b34656211b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=de608b9751';
 import { buildArcade } from './sala-giochi.js?v=2c85dc1d97';
-import { buildPeers } from './persone.js?v=0e551735cb';
-import { buildPose } from './posa.js?v=2666d8566c';
-import { buildCat } from './gatta-lobby.js?v=4613ad52e8';
+import { buildPeers } from './persone.js?v=588bc8773f';
+import { buildPose } from './posa.js?v=3b7f3afa49';
+import { buildCat } from './gatta-lobby.js?v=3c8d542d44';
 import { buildSeats } from './sedute.js?v=da130ec714';
-import { buildMovement } from './movimento.js?v=68553bd124';
+import { buildMovement } from './movimento.js?v=89d22750c5';
 import { buildControls } from './comandi.js?v=c4fe16330f';
 
 
@@ -295,7 +295,7 @@ function buildLobby3D(app, life) {
     receiver.remove(radioStandIn);receiver.add(gltf.scene);
   });
   spots.push({x:3.062,z:counterZ+.64,hx:.5,hz:.05,pad:.88,label:'Radio del bancone',radio:true,act:()=>app.tune?.()});
-  quadriNellaLobby({THREE,GLTFLoader,scene,spots,actB,near:()=>near}); // William e Nike, coi lumini e il cuore
+  quadriNellaLobby({THREE,GLTFLoader,scene,spots,actB,near:()=>near}); // William, Nike e Milky, coi lumini e il cuore
   const salaGiochi = buildArcade({ amber, app, avail, box, el, glow, groundTint, mixPanel, notice, plane, point, resetMovement, scene, shadeMap, solid, spots, std, unlockCinemaSound, vendSound, volumeControl, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; } });
   const { banks, demoMaterials, motes, pinball, pinballExit, pinballVolume, playing, reducedMotion, setTableVolume, tableFootball, tableVolume, tables } = salaGiochi;
   const porte = buildDoors({ box, colliders, notice, payGame, plane, scene, solid, spots, wallMeshes, wallX, wallZ, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; }, get peers() { return peers; }, get pos() { return pos; }, get t() { return t; }, set t(v) { t = v; } });

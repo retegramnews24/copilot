@@ -296,9 +296,9 @@ export function buildMovement(kit) {
       const text = 'Accarezza Birzebugia' + (touch ? '' : ' (E)');
       if (actB.textContent !== text) actB.textContent = text;
     }
-    // i quadri di William e Nike: il tasto col cuore (quadri-memoria.js), da tenere premuto per tanti cuori
+    // i quadri di William, Nike e Milky: il tasto col cuore (quadri-memoria.js), da tenere premuto per tanti cuori
     if (kit.near?.cuore) {
-      const text = touch ? '❤' : '❤ Un cuore per William e Nike (E)';
+      const text = touch ? '❤' : '❤ Un cuore per William, Nike e Milky (E)';
       if (actB.textContent !== text) actB.textContent = text;
     }
     if (kit.near?.lunaButton) {
