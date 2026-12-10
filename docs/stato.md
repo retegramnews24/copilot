@@ -9,12 +9,14 @@ Aggiornato il 10 dicembre 2026.
 
 ## Versioni
 
-- `main` e `staging`: **1.1.2** (10 dicembre, il proprietario: «puoi già fare main e poi allinei staging»; file di
-  staging portati a mano su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di
-  `docs/controlli-prima-del-rilascio.md` e le prove sul telefono (quadri, cuori in due) non sono stati fatti prima del
-  rilascio:** da fare sull'app vera. Da guardare: `/api/health` col numero nuovo. Dal prossimo si torna al solito +1
-  (1.1.3, 1.1.4…; il salto a 1.1.2 l'ha deciso il proprietario il 9 dicembre; niente zeri davanti al numero, npm non li
-  accetta).
+- `main` e `staging`: **1.1.3** (10 dicembre, il proprietario: «Sì, su main» dopo la prova dei cabinati su staging;
+  file di staging portati a mano su `main`, tutti i 9 passi delle prove passati). **I controlli a mano di
+  `docs/controlli-prima-del-rilascio.md` non sono stati fatti prima del rilascio:** da fare sull'app vera, insieme a
+  una corsa di Binotto GT in più telefoni coi gettoni. Da guardare: `/api/health` col numero nuovo. Si va avanti col
+  solito +1 (1.1.4…; niente zeri davanti al numero, npm non li accetta).
+- 1.1.3: Binotto GT, il gioco di corse in 3D del circolo (da soli col record di tutti sul giro, corsa fino a 8 gratis
+  con 5 gettoni a chi vince; `docs/binotto-gt.md`), i 4 cabinati da guida contro il muro dell'ARCADE e la sala giochi
+  riordinata dal proprietario (ping pong al centro, air hockey, balilla, roulette, blackjack, slot e sgabelli).
 - 1.1.2: il quadro di Milky nell'atrio accanto a William e Nike, i tre quadri rimessi in fila.
 - 1.0.101: i cuori per William e Nike si vedono da tutti quelli nella Lobby 3D.
 - 1.0.100: tasti nuovi «Plancia» scuri e oro nella Lobby 3D, in sala poker e al Lunapark (`docs/tasti.md`); margini di
@@ -78,8 +80,8 @@ in `club-wallet.js` (mai sotto 45 s), nessun cabinato per ora (`sala-giochi.js`,
 `test:multiplayer-runtime`), pagina di prova `anteprima/_prova-gt-corsa.html`; passate `npm test`, `test:ui`,
 `test:multiplayer-runtime`, `release:check`, `format:check`, `lint`, `test:pagine`. **Da provare su staging con più
 telefoni** (corsa vera, gettoni, telefono vero).
-**Tappa 3, i 4 cabinati da guida (10 dicembre 2026; `docs/binotto-gt.md`, «Cabinati nella sala giochi»). Solo in
-locale, non in un commit.** Scelte del proprietario: sedile da corsa a vista, sedersi e scegliere Singolo (1 gettone) o
+**Tappa 3, i 4 cabinati da guida (10 dicembre 2026; `docs/binotto-gt.md`, «Cabinati nella sala giochi»). Su
+staging nel commit 30f11a3, provata dal proprietario su staging il 10 dicembre: «va bene».** Scelte del proprietario: sedile da corsa a vista, sedersi e scegliere Singolo (1 gettone) o
 Corsa (gratis, nella corsa di chi è già seduto agli altri cabinati), schermo con la pianta della pista coi puntini
 delle auto, modello «bello» fatto in Blender e messo 4 volte (`blender/cabinato_guida_build.py`, `cabinato-guida.blend`,
 `models/cabinato-guida.glb`; schienale corretto, prima pendeva in avanti). Posto scelto dal proprietario in
@@ -92,7 +94,8 @@ in circa 16 disegni), `sedute.js`, `persone.js`, `lobby3d.js`, `app.js`, `binott
 (campo `gt` della posa). Prove: `tests/pose.test.mjs` (campo `gt`), pagina `anteprima/_prova-gt-cabinati.html` in
 `tests/pagine.test.mjs`. **Il proprietario deve salvare `blender/sala-giochi.blend`** (aperto in Blender coi suoi
 spostamenti e i 4 cabinati). **Da guardare:** chi gioca a ping pong dal lato ovest sta vicino ai posti dei cabinati.
-**Da provare su staging:** sedersi, Singolo e Corsa, la corsa dei vicini, lo schermo visto da un altro telefono.
+Pronta per `main` quando il proprietario lo dice (prossimo rilascio 1.1.3, coi controlli a mano di
+`docs/controlli-prima-del-rilascio.md`).
 
 **Passaggio di consegne dell'8 dicembre: tutto chiuso il 9 dicembre con la 1.0.100** (poltroncine del poker,
 personaggio che correva da solo vicino al tablet, analisi di Fable sui tasti messa in pratica). Restano solo in locale,

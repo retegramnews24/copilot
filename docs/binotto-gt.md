@@ -62,7 +62,8 @@ collegamento all'app in `public/binotto-gt-link.js`.
 
 1. **Prototipo da soli**: fatto il 9 dicembre 2026.
 2. **In più giocatori**, fino a 8: fatta il 10 dicembre 2026 (da provare su staging con più telefoni).
-3. **Cabinati nella Lobby 3D**: fatta il 10 dicembre 2026 (da provare su staging; vedi «Cabinati nella sala giochi»).
+3. **Cabinati nella Lobby 3D**: fatta il 10 dicembre 2026, provata dal proprietario su staging («va bene»; vedi
+   «Cabinati nella sala giochi»).
 4. **Altre piste e auto**, assetto, danni, giro fantasma. Idea: i 13 circuiti di Binotto Simulator
    (`public/simulator/geometry.js`) trasformati in piste 3D.
 
@@ -176,7 +177,5 @@ durante una corsa il menu non ferma l'auto (gli altri continuano a correre).
 ## Da fare
 
 - **Prova su staging con più telefoni** (anche col telefono vero: fotogrammi, calore, tasti a schermo col dito).
-- **Prova dei cabinati su staging:** sedersi, Singolo e Corsa, la corsa dei vicini, lo schermo coi puntini visto
-  da un altro telefono.
 - **Da guardare:** chi gioca a ping pong dal lato ovest sta vicino ai posti dei cabinati (posto del ping pong verso
   x -16,2, cabinati verso x -16,7).
