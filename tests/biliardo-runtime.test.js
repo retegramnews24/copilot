@@ -153,8 +153,34 @@ try {
   assert.equal(flag.status, 200, JSON.stringify(flag.data));
   assert.deepEqual(flag.data.state.resi, ['tg:9002']);
   assert.ok(flag.data.state.phase === 'finished' || flag.data.state.resaDopo >= 0);
+  // pausa concordata (10 dicembre 2026): passa da api.js; chi tira la chiede, l'altro accetta, in pausa niente colpi,
+  // riprendono tutti e due e il colpo riparte. Con lo stato arriva anche il numero della fisica.
+  const fourth = await call(9001, '/api/create', { game: 'biliardo', variant: 'otto' });
+  const room4 = fourth.data.state.room;
+  const started = (await call(9002, '/api/biliardo/' + room4 + '/join', {})).data.state;
+  assert.equal(started.fisica, E.FISICA, 'numero della fisica nello stato');
+  const asker = Number(started.seats[started.match.cur].slice(3)),
+    answer = asker === 9001 ? 9002 : 9001;
+  const pausa = (who, cosa) => call(who, '/api/biliardo/' + room4 + '/pausa', { cosa });
+  assert.equal((await pausa(answer, 'chiedi')).status, 409, 'la chiede solo chi ha il turno');
+  const asked = await pausa(asker, 'chiedi');
+  assert.equal(asked.status, 200, JSON.stringify(asked.data));
+  assert.equal(asked.data.state.pausa.stato, 'chiesta');
+  assert.equal(asked.data.state.turnAt, null);
+  const yes = await pausa(answer, 'si');
+  assert.equal(yes.data.state.pausa.stato, 'attiva');
+  assert.equal(
+    (await call(asker, '/api/biliardo/' + room4 + '/play', E.autoShot(started.match))).status,
+    409,
+    'in pausa niente colpi'
+  );
+  await pausa(asker, 'riprendi');
+  const back = await pausa(answer, 'riprendi');
+  assert.equal(back.data.state.pausa, null);
+  assert.ok(back.data.state.turnAt > Date.now(), 'il colpo riparte');
+  assert.equal(back.data.state.pauseUsate['tg:' + asker], 1);
   console.log(
-    'PASS Biliardo runtime: create with specialty, notice, join and auto start, turn guard, server replay, close, abandon, surrender.'
+    'PASS Biliardo runtime: create with specialty, notice, join and auto start, turn guard, server replay, close, abandon, surrender, pause.'
   );
 } finally {
   await mf.dispose();

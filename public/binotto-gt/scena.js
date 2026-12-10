@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=cee509897f';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=8016fb0979';
 
 const M = LARGHEZZA / 2;
 
@@ -148,13 +148,14 @@ export function creaScena(pista, renderer) {
     },
     true
   );
-  erba.repeat.set(140, 140);
+  // prato grande quanto la pista più un chilometro di margine (le piste vere arrivano a 2,2 km di lato)
+  const R = pista.riquadro || { x0: -1000, x1: 1000, z0: -1000, z1: 1000 };
+  const lato = Math.max(2800, Math.max(R.x1 - R.x0, R.z1 - R.z0) + 2000);
+  erba.repeat.set(lato / 20, lato / 20);
   erba.anisotropy = anis;
-  const prato = new THREE.Mesh(
-    new THREE.PlaneGeometry(2800, 2800),
-    new THREE.MeshLambertMaterial({ map: erba })
-  );
+  const prato = new THREE.Mesh(new THREE.PlaneGeometry(lato, lato), new THREE.MeshLambertMaterial({ map: erba }));
   prato.rotation.x = -Math.PI / 2;
+  prato.position.set((R.x0 + R.x1) / 2, 0, (R.z0 + R.z1) / 2);
   scena.add(prato);
 
   // asfalto
@@ -243,18 +244,22 @@ export function creaScena(pista, renderer) {
     )
   );
 
-  // rettilineo: tribune a sinistra (verso -z), box a destra
+  // rettilineo: tribune a sinistra (verso -z), box a destra, lunghi quanto il rettilineo del traguardo (sulle piste
+  // vere lo misura pista.js; Monaco e Imola non ce l'hanno: lì solo il portale)
   const lontanoSx = -(M + 9),
     lontanoDx = M + 14;
-  tribune(scena, lontanoSx);
-  box(scena, lontanoDx);
+  const rett = pista.rettilineo || { da: -250, a: 250 };
+  if (rett.a - rett.da >= 100) {
+    tribune(scena, lontanoSx, rett);
+    box(scena, lontanoDx, rett, pista.nome);
+  }
   portale(scena, p0);
   cartelloni(scena, pista);
   alberi(scena, pista);
   return scena;
 }
 
-function tribune(scena, z0) {
+function tribune(scena, z0, rett) {
   // file di gradini: nel disegno vanno dall'alto in basso (lungo la tribuna), una accanto all'altra (in salita)
   const pubblico = tela(
     256,
@@ -291,7 +296,11 @@ function tribune(scena, z0) {
   const grigio = new THREE.MeshLambertMaterial({ color: 0x8a9098 });
   const gradinate = new THREE.MeshLambertMaterial({ map: pubblico });
   const tetto = new THREE.MeshLambertMaterial({ color: 0xe9ecef, side: THREE.DoubleSide });
-  for (const cx of [-135, -45, 45, 135]) {
+  // tribune da 80 m, al massimo 4, in mezzo al rettilineo (sull'Autodromo da -135 a 135 come prima)
+  const quante = Math.max(1, Math.min(4, Math.floor((rett.a - rett.da - 10) / 90)));
+  const mezzo = (rett.da + rett.a) / 2;
+  for (let k = 0; k < quante; k++) {
+    const cx = mezzo + (k - (quante - 1) / 2) * 90;
     // pezzi dell'estrusione: 0 le due testate, 1 i fianchi (le gradinate sono il fianco in pendenza)
     const t = new THREE.Mesh(geo, [grigio, gradinate]);
     t.position.set(cx - 40, 0, z0 - 1);
@@ -314,7 +323,10 @@ function tribune(scena, z0) {
   }
 }
 
-function box(scena, z0) {
+function box(scena, z0, rett, nome = 'Autodromo Binotto') {
+  // lunghi quanto il rettilineo (al massimo 300 m, sull'Autodromo come prima)
+  const lungo = Math.min(300, rett.a - rett.da),
+    cx = (rett.da + rett.a) / 2;
   const porte = tela(
     128,
     64,
@@ -330,33 +342,33 @@ function box(scena, z0) {
     },
     true
   );
-  porte.repeat.set(16, 1);
+  porte.repeat.set(Math.max(1, Math.round((16 * lungo) / 300)), 1);
   const muro = new THREE.MeshLambertMaterial({ color: 0xd9dde2 });
   const davanti = new THREE.MeshLambertMaterial({ map: porte });
   // pezzi del cubo: +x, -x, +y, -y, +z, -z (la faccia -z guarda la pista)
-  const edificio = new THREE.Mesh(new THREE.BoxGeometry(300, 7, 14), [muro, muro, muro, muro, muro, davanti]);
-  edificio.position.set(0, 3.5, z0 + 14 + 7);
+  const edificio = new THREE.Mesh(new THREE.BoxGeometry(lungo, 7, 14), [muro, muro, muro, muro, muro, davanti]);
+  edificio.position.set(cx, 3.5, z0 + 14 + 7);
   scena.add(edificio);
   const terrazza = new THREE.Mesh(
-    new THREE.BoxGeometry(300, 0.4, 6),
+    new THREE.BoxGeometry(lungo, 0.4, 6),
     new THREE.MeshLambertMaterial({ color: 0x30343b })
   );
-  terrazza.position.set(0, 7.2, z0 + 14 - 1);
+  terrazza.position.set(cx, 7.2, z0 + 14 - 1);
   scena.add(terrazza);
   const scrittaBox = new THREE.Mesh(
-    new THREE.PlaneGeometry(60, 3.2),
-    new THREE.MeshBasicMaterial({ map: scritta('AUTODROMO BINOTTO', null, '#14151a', '#ffffff', 1024, 64) })
+    new THREE.PlaneGeometry(Math.min(60, lungo * 0.8), 3.2),
+    new THREE.MeshBasicMaterial({ map: scritta(nome.toUpperCase(), null, '#14151a', '#ffffff', 1024, 64) })
   );
-  scrittaBox.position.set(0, 8.6, z0 + 14 - 4.05);
+  scrittaBox.position.set(cx, 8.6, z0 + 14 - 4.05);
   scrittaBox.rotation.y = Math.PI;
   scena.add(scrittaBox);
   // corsia dei box in asfalto più chiaro
   const corsia = new THREE.Mesh(
-    new THREE.PlaneGeometry(300, 13),
+    new THREE.PlaneGeometry(lungo, 13),
     new THREE.MeshLambertMaterial({ color: 0x5b5e63, polygonOffset: true, polygonOffsetFactor: -1 })
   );
   corsia.rotation.x = -Math.PI / 2;
-  corsia.position.set(0, 0.015, z0 + 7.5);
+  corsia.position.set(cx, 0.015, z0 + 7.5);
   scena.add(corsia);
 }
 
@@ -429,10 +441,18 @@ function alberi(scena, pista) {
   const r = caso(21);
   const P = pista.punti;
   const posti = [];
-  for (let tentativi = 0; posti.length < 260 && tentativi < 4000; tentativi++) {
-    const x = -650 + r() * 1200,
-      z = -280 + r() * 1100;
-    if (Math.abs(x) < 220 && z > -70 && z < 70) continue; // tribune e box
+  // nel riquadro della pista con 250 m attorno (sull'Autodromo quasi come prima); più alberi sulle piste grandi
+  const R = pista.riquadro || { x0: -400, x1: 380, z0: -30, z1: 570 };
+  const rett = pista.rettilineo || { da: -250, a: 250 };
+  const X0 = R.x0 - 250,
+    W = R.x1 - R.x0 + 500,
+    Z0 = R.z0 - 250,
+    H = R.z1 - R.z0 + 500;
+  const quanti = Math.round(Math.min(600, Math.max(260, (W * H) / 5000)));
+  for (let tentativi = 0; posti.length < quanti && tentativi < quanti * 15; tentativi++) {
+    const x = X0 + r() * W,
+      z = Z0 + r() * H;
+    if (x > rett.da - 30 && x < rett.a + 30 && z > -70 && z < 70) continue; // tribune e box
     let ok = true;
     for (let i = 0; i < P.length && ok; i += 3) {
       const p = P[i];

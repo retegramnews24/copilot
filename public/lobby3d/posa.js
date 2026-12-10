@@ -15,6 +15,14 @@ export function buildPose(kit) {
       Math.hypot(pos.x - kit.pongAnchor.x, pos.z - kit.pongAnchor.z) < 0.24
     )
       return { station: 'pong', slot: kit.pongAnchor.slot || 0 };
+    // seduti a un cabinato di Binotto GT: gli altri ti vedono sul sedile con le mani sul volante (persone.js, posti)
+    // (col «🔗 Link» premuto anche link: 1, gt-cabinato.js)
+    if (kit.seating?.station && Number.isInteger(kit.seating.posto))
+      return {
+        station: kit.seating.station,
+        slot: kit.seating.posto,
+        ...(kit.seating.linkOn ? { link: 1 } : {})
+      };
     // seduto al cinema: gli altri ti vedono seduto sul tuo posto del divano, con la testa che guarda dove guardi
     if (kit.seating) {
       const r = v => Math.round(v * 20) / 20;

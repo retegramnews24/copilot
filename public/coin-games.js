@@ -4,7 +4,7 @@
 export const COIN_GAMES = [
   'pong',
   'moto-trial',
-  'binotto-gt',
+  // (Binotto GT non più: Singolo gratis, scelta del proprietario del 10 dicembre 2026; record per pista, club-wallet.js)
   'acquedotto',
   'lunar-lander-3d',
   'number-connect',

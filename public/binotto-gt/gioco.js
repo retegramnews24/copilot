@@ -3,18 +3,21 @@
 // La guida sta in fisica.js, la pista in pista.js, il cronometro in giro.js, la corsa con gli altri in corsa.js;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { costruisciPista, fondo, localizza, partenza, urtaBarriere } from './pista.js?v=cee509897f';
+import { fondo, localizza, partenza, urtaBarriere } from './pista.js?v=8016fb0979';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=ba3c024494';
 import { nuovaAuto, passo, PASSO, compressioni, GT } from './fisica.js?v=318751cd47';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=5c1c9acfac';
+import { creaScena } from './scena.js?v=01546de2d7';
 import { creaAuto } from './auto3d.js?v=1de55a2424';
-import { creaSuoni } from './suoni.js?v=6f1e88f772';
-import { pilotaAutomatico } from './pilota.js?v=b0a85f12af';
-import { creaCorsa } from './corsa.js?v=6dc872d8ef';
+import { creaSuoni } from './suoni.js?v=129370cb1d';
+import { pilotaAutomatico } from './pilota.js?v=879fcbc2e7';
+import { creaCorsa } from './corsa.js?v=5f87c88f32';
 import { readAppearance } from '../appearance.js?v=784dba932c';
 
 const $ = id => document.getElementById(id);
-const CHIAVE_RECORD = 'binotto-gt-migliore-autodromo';
+// giro migliore ricordato sul dispositivo, pista per pista (l'Autodromo ha la chiave di prima)
+const chiaveRecord = id => 'binotto-gt-migliore-' + id;
+const CHIAVE_PISTA = 'binotto-gt-pista';
 const CHIAVE_AIUTI = 'binotto-gt-aiuti';
 const leggi = (k, base) => {
   try {
@@ -45,8 +48,11 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 $('scena').append(renderer.domElement);
-const pista = costruisciPista();
-const scena = creaScena(pista, renderer);
+// la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 14 piste: circuiti.js)
+// (in corsa decide la stanza: si parte dall'Autodromo finché non arriva lo stato)
+let pistaId = [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
+let pista = pistaDa(pistaId);
+let scena = creaScena(pista, renderer);
 // colori del personaggio: scocca come la maglietta, striscia come i pantaloncini (scelta del proprietario)
 let look = {};
 try {
@@ -57,7 +63,68 @@ try {
 const disegno = creaAuto({ scocca: look.shirt, striscia: look.shorts, abitacolo: true });
 scena.add(disegno.gruppo);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 1600);
+// Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby»): la corsa si disegna piccola,
+// 336 × 288 come lo schermo piatto del cabinato (56 × 48 cm), e si copia su una tela che la Lobby mette sullo schermo del cabinato (lobby3d/gt-cabinato.js legge
+// window.gtSchermo: la tela, quante volte è cambiata, lo sterzo per le braccia sul volante, i tasti a schermo della
+// Lobby e la fotografia della corsa per chi guarda da vicino)
+const video = document.createElement('canvas');
+video.width = 336;
+video.height = 288;
+const videoG = video.getContext('2d');
+const gtSchermo = (window.gtSchermo = {
+  canvas: video,
+  nuovo: 0,
+  sterzo: 0,
+  // tastiera della Lobby (seduti al cabinato la pagina del gioco non ha il fuoco): come un tasto vero qui
+  tastiera(tipo, code, key, repeat = false) {
+    dispatchEvent(new KeyboardEvent(tipo, { code, key, repeat }));
+  },
+  // tasti a schermo della Lobby: sinistra, destra, gas, freno (tenuti), su e giù (marce)
+  tasto(nome, giu) {
+    if (nome === 'su' || nome === 'giu') {
+      if (giu) cambiaMarcia(nome === 'su' ? 1 : -1);
+    } else if (nome in schermo) schermo[nome] = !!giu;
+  },
+  // [x, z, direzione, velocità, sterzo, freno, rollio, beccheggio] della mia auto e [x, z, direzione] delle altre
+  fotografia() {
+    if (!auto) return null;
+    const s = [auto.x, auto.z, auto.h, Math.hypot(auto.u, auto.v), this.sterzo, auto.frena ? 1 : 0, auto.roll || 0, auto.pitch || 0];
+    for (const a of corsa?.altreAuto?.() || []) if (s.length < 8 + 3 * 7) s.push(a.x, a.z, a.h);
+    return s.map(v => Math.round(v * 100) / 100);
+  }
+});
+let videoAcceso = false,
+  videoAt = 0,
+  liveAt = 0;
+// sullo schermo del cabinato: velocità e marcia a sinistra, posto o tempo del giro a destra
+function scritteVideo() {
+  const g = videoG,
+    W = video.width,
+    H = video.height;
+  // in alto: in basso c'è il volante davanti
+  const y = 18;
+  g.fillStyle = 'rgba(8,9,12,0.62)';
+  g.fillRect(0, 0, W, 36);
+  g.font = '700 17px ui-monospace, Menlo, monospace';
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  g.fillStyle = '#f3efe4';
+  g.fillText($('velocita').textContent + ' km/h', 12, y);
+  g.fillStyle = '#f2c230';
+  g.fillText($('marcia').textContent, 114, y);
+  g.textAlign = 'right';
+  g.fillStyle = '#f3efe4';
+  g.fillText($('posto').hidden ? $('tempo').textContent : $('posto').textContent, W - 12, y);
+}
 function misura() {
+  if (videoAcceso) {
+    renderer.setPixelRatio(1);
+    renderer.setSize(video.width, video.height, false);
+    camera.aspect = video.width / video.height;
+    camera.updateProjectionMatrix();
+    return;
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const w = innerWidth,
     h = innerHeight;
   renderer.setSize(w, h);
@@ -86,18 +153,65 @@ function avvisa(testo, tipo = '') {
   avvisoFino = performance.now() + 2600;
 }
 
-const corsa = multi ? creaCorsa({ scena, pista, invia: packet => all('send', { packet }), avvisa }) : null;
+const corsa = multi ? creaCorsa({ scena, pista, invia: packet => all('send', { packet }), avvisa, suoni }) : null;
 
 function mettiAuto(posto) {
   auto = nuovaAuto(posto.x, posto.z, posto.h);
   auto.indice = posto.indice;
-  giro = nuovoGiro(pista, leggi(CHIAVE_RECORD, null));
+  giro = nuovoGiro(pista, leggi(chiaveRecord(pistaId), null));
   aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, 0);
   camPos.set(auto.x - Math.sin(auto.h) * 7, 2.6, auto.z - Math.cos(auto.h) * 7);
   fuoriAvvisato = false;
   scriviCruscotto();
 }
 const nuovaPartenza = () => mettiAuto(partenza(pista));
+
+// --- cambio di pista (menu del Singolo; in corsa la decide la stanza, anche gara per gara nel campionato): scena nuova,
+// auto e altre auto spostate lì, la vecchia liberata, giro migliore di quella pista
+function liberaScena(s) {
+  s.traverse(o => {
+    o.geometry?.dispose?.();
+    for (const m of [].concat(o.material || [])) {
+      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      m.dispose?.();
+    }
+  });
+}
+function scriviPista() {
+  $('sottotitolo').textContent = inPausa
+    ? multi
+      ? 'Menu · gli altri continuano a correre'
+      : 'Pausa · ' + nomePista(pistaId)
+    : nomePista(pistaId) + (multi ? '' : ' · giro libero col cronometro');
+  if ($('scelta-pista')) $('scelta-pista').value = pistaId;
+  // in alto, sotto i tasti: il circuito di adesso (in corsa anche la gara del campionato)
+  $('circuito').textContent = (multi && corsa?.scrittaGara()) || nomePista(pistaId);
+}
+function cambiaPista(id) {
+  if (!pistaEsiste(id) || id === pistaId) return false;
+  pistaId = id;
+  pista = pistaDa(id);
+  const vecchia = scena;
+  scena = creaScena(pista, renderer);
+  scena.add(disegno.gruppo);
+  corsa?.cambia(scena, pista);
+  liberaScena(vecchia);
+  if (!multi) {
+    scrivi(CHIAVE_PISTA, id);
+    nuovaPartenza();
+  }
+  scriviPista();
+  return true;
+}
+window.binottoGTPista = () => pistaId; // per le prove
+// menu del Singolo: le 14 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
+for (const p of PISTE) $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
+$('riga-pista').hidden = multi;
+$('scelta-pista').addEventListener('change', e => {
+  cambiaPista(e.target.value);
+  e.target.blur(); // le frecce tornano a guidare
+});
+scriviPista();
 
 // auto rimessa in mezzo alla pista nel punto più vicino, ferma e dritta; il giro conta ma non vale per il record
 function rimetti() {
@@ -205,13 +319,30 @@ function comandi() {
   return { ...digitale, aiuti: { ...a, sterzoDolce: true }, cambioAMano: aiuti.cambioAMano };
 }
 
-const VISTE = ['Vista da dietro', 'Vista dal cofano', "Vista dall'abitacolo"];
-function cambiaVista() {
-  vista = (vista + 1) % 3;
+// Viste. Seduti a un cabinato della Lobby (lo dice l'app) si parte dalla vista 3, «sullo schermo del cabinato»
+// (scelta del proprietario, 10 dicembre 2026: «il gioco deve girare nei cabinet in lobby, visibile a tutti»): la
+// pagina del gioco sta dietro la Lobby e si guida guardando lo schermo; C passa a tutto schermo (da dietro, dal
+// cofano, dall'abitacolo, col visore 3D sul personaggio) e poi di nuovo al cabinato.
+const VISTE = ['Vista da dietro', 'Vista dal cofano', "Vista dall'abitacolo", 'Schermo del cabinato'];
+let alCabinato = false;
+function mettiVista(v) {
+  vista = v;
   disegno.dentro(vista === 2);
   camera.near = vista === 2 ? 0.05 : 0.3;
   camera.updateProjectionMatrix();
+  videoAcceso = vista === 3;
+  misura();
+}
+function cambiaVista() {
+  mettiVista(alCabinato ? (vista === 3 ? 0 : vista === 2 ? 3 : vista + 1) : (vista + 1) % 3);
   avvisa(VISTE[vista]);
+}
+// la pagina del gioco va davanti alla Lobby (all'app: «vista», binotto-gt-link.js) nelle viste a tutto schermo, col
+// menu, con la stanza della corsa e prima di partire; nella vista del cabinato resta dietro
+let davantiDetto = null;
+function davanti() {
+  const d = !alCabinato || vista !== 3 || !inGioco || inPausa || !$('stanza').hidden;
+  if (d !== davantiDetto) all('vista', { davanti: (davantiDetto = d) });
 }
 
 // --- cruscotto
@@ -223,17 +354,19 @@ function scriviCruscotto() {
 function eventiGiro(eventi) {
   for (const e of eventi) {
     if (e.tipo === 'via') avvisa('VIA!\ncronometro partito');
-    else if (e.tipo === 'settore')
+    else if (e.tipo === 'settore') {
+      suoni.segnale('settore');
       e.delta === null
         ? avvisa('Settore ' + e.settore + '\n' + scriviTempo(e.tempo))
         : avvisa('Settore ' + e.settore + '\n' + scriviDelta(e.delta), e.delta < 0 ? 'meglio' : 'peggio');
-    else if (e.tipo === 'giro') {
+    } else if (e.tipo === 'giro') {
       fuoriAvvisato = false;
+      suoni.segnale(e.record ? 'record' : 'giro');
       if (e.record) {
         if (!automatico) {
-          scrivi(CHIAVE_RECORD, giro.migliore); // il pilota automatico non fa record
+          scrivi(chiaveRecord(pistaId), giro.migliore); // il pilota automatico non fa record
           // da soli: il giro migliore va al record di tutti (5 gettoni a chi lo batte, docs/gettoni.md)
-          if (!multi) all('record', { score: Math.round(e.tempo * 1000) });
+          if (!multi) all('record', { score: Math.round(e.tempo * 1000), pista: pistaId });
           if (multi) all('send', { packet: { type: 'ciao', migliore: Math.round(e.tempo * 1000) } });
         }
         avvisa(
@@ -263,7 +396,7 @@ function pausa(si) {
   $('opzioni').hidden = false;
   $('ricomincia').hidden = multi;
   $('via').textContent = 'Riprendi';
-  $('sottotitolo').textContent = multi ? 'Menu · gli altri continuano a correre' : 'Pausa';
+  scriviPista();
   if (!multi) suoni.pausa(si);
   tasti.clear();
 }
@@ -304,6 +437,33 @@ for (const [id, chiave] of [
   });
 $('suono').addEventListener('change', () => suoni.accendi($('suono').checked));
 
+// --- margini del telefono e di Telegram (da soli e in corsa): ogni lato arriva come { system, content }
+// (safe-area.js). A schermo intero sul computer Telegram mette ← in alto a sinistra e ⋮ ✕ a destra: se non dice quanto
+// è alta la sua fascia, i riquadri del tempo scendono comunque di 46 px, sotto quei tasti.
+function margini(insets, pieno) {
+  const lato = k => {
+    const s = insets[k] || {};
+    return (Number(s.system) || 0) + (Number(s.content) || 0);
+  };
+  for (const k of ['top', 'right', 'bottom', 'left'])
+    document.documentElement.style.setProperty(
+      '--margine-' + k,
+      (k === 'top' && pieno ? Math.max(46, lato(k)) : lato(k)) + 'px'
+    );
+}
+if (inApp)
+  addEventListener('message', event => {
+    if (event.origin !== location.origin || event.source !== parent) return;
+    if (event.data?.type === 'binotto-gt:insets' && event.data.insets)
+      margini(event.data.insets, event.data.pieno);
+    else if (event.data?.type === 'binotto-gt:cabinato') {
+      const si = !!event.data.si;
+      if (si === alCabinato) return;
+      alCabinato = si;
+      mettiVista(si ? 3 : 0);
+    }
+  });
+
 // --- corsa in più giocatori: stanza, griglia, auto degli altri
 if (multi) {
   $('bandiera').hidden = false;
@@ -318,7 +478,10 @@ if (multi) {
     const d = event.data,
       tipo = typeof d?.type === 'string' ? d.type.replace(/^binotto-gt:/, '') : '';
     if (tipo === 'state' && d.state) {
+      // la pista della gara (gara singola scelta da chi crea, o la gara di adesso del campionato)
+      if (pistaEsiste(d.state.pista) && d.state.pista !== pistaId) cambiaPista(d.state.pista);
       const azioni = corsa.nuovoStato(d.state, d.player);
+      scriviPista();
       corsa.collegato(d.connected !== false);
       if (azioni.nuova) {
         mettiAuto(azioni.griglia || partenza(pista));
@@ -331,14 +494,11 @@ if (multi) {
       all('racing', { on: corsa.inGara() });
     } else if (tipo === 'pose') corsa.nuovaPosa(d.id, d.p);
     else if (tipo === 'connection') corsa.collegato(!!d.connected);
-    else if (tipo === 'insets' && d.insets)
-      for (const lato of ['top', 'right', 'bottom', 'left'])
-        document.documentElement.style.setProperty('--margine-' + lato, (Number(d.insets[lato]) || 0) + 'px');
   });
   $('menu').hidden = true;
   $('stanza').hidden = false;
   all('send', {
-    packet: { type: 'ciao', migliore: Math.round((leggi(CHIAVE_RECORD, null)?.tempo ?? 0) * 1000) || null }
+    packet: { type: 'ciao', migliore: Math.round((leggi(chiaveRecord(pistaId), null)?.tempo ?? 0) * 1000) || null }
   });
 }
 
@@ -362,7 +522,7 @@ function muoviCamera(dt) {
   const vel = Math.hypot(auto.u, auto.v);
   const seguita = corsa?.spettatore() ? corsa.autoSeguita() : null;
   if (seguita) inseguimento(seguita.x, seguita.z, seguita.h, dt);
-  else if (vista === 0) inseguimento(auto.x, auto.z, auto.h, dt);
+  else if (vista === 0 || vista === 3) inseguimento(auto.x, auto.z, auto.h, dt);
   else if (vista === 1) {
     avanti.set(Math.sin(auto.h), 0, Math.cos(auto.h));
     camera.position.set(auto.x, 1.12 - auto.pitch * 1.2, auto.z).addScaledVector(avanti, 1.3);
@@ -442,12 +602,29 @@ function ciclo(ora) {
   disegno.aggiorna(auto, compressioni(auto));
   corsa?.aggiorna(dt, auto, giro, inGioco && !guarda);
   muoviCamera(dt);
-  renderer.render(scena, camera);
+  if (!videoAcceso) renderer.render(scena, camera);
+  else if (ora - videoAt > 33) {
+    // sullo schermo del cabinato: la corsa piccola, 30 volte al secondo, con velocità, marcia e tempo in alto
+    videoAt = ora;
+    renderer.render(scena, camera);
+    videoG.drawImage(renderer.domElement, 0, 0, video.width, video.height);
+    scritteVideo();
+    gtSchermo.nuovo++;
+  }
+  gtSchermo.sterzo = Math.max(-1, Math.min(1, auto.sterzo / GT.sterzoMax));
+  if (inApp) davanti();
+  corsa?.contoStanza();
+  // al cabinato: la fotografia della corsa 15 volte al secondo, per chi guarda lo schermo da vicino (anche a tutto
+  // schermo; la manda l'app, binotto-gt-link.js)
+  if (alCabinato && inGioco && ora - liveAt > 66) {
+    liveAt = ora;
+    all('live', { s: gtSchermo.fotografia() });
+  }
 
   const vel = Math.hypot(auto.u, auto.v);
   const scivola = Math.max(...auto.ruote.map(w => w.scivola));
   const sullErba = auto.ruote.filter(w => w.fondo === 'erba').length >= 2;
-  if (corre) suoni.aggiorna(auto.giri, auto.gas, scivola, sullErba, vel);
+  if (corre) suoni.aggiorna(auto.giri, auto.gas, scivola, sullErba, vel, auto.marcia);
   if (ora - ultimoCruscotto > 50) {
     ultimoCruscotto = ora;
     $('tempo').textContent = scriviTempo(giro.iniziato ? giro.tempo : 0);

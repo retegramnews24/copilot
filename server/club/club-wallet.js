@@ -14,6 +14,7 @@
 // (public/lobby-link.js), quindi un numero già visto non si paga due volte. Il saldo va sotto zero solo per il
 // credito della Lega (al massimo -1).
 import { COIN_GAMES } from '../../public/coin-games.js';
+import { PISTA_BASE, giroMinimo, nomePista, pistaEsiste } from '../../public/binotto-gt/circuiti.js';
 import { BUY } from '../../public/roulette-rules.js';
 import {
   JACKPOT_START,
@@ -133,7 +134,10 @@ export const FINAL_GAMES = ['lunar-lander-3d', 'ruggine-89', 'moto-trial'];
 export const FINAL_PRIZE = 10;
 // Number Connect: il record lo controlla il server rifacendo la partita (lobby-hub.js), ma il premio vuole il biglietto
 const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP), ...FINAL_GAMES, 'number-connect'];
-const better = (game, score, top) => (LOWER_WINS.includes(game) ? score < top : score > top);
+// (i record di Binotto GT pista per pista hanno la chiave «binotto-gt:<pista>»: tempi, vince il più basso)
+const better = (game, score, top) =>
+  LOWER_WINS.includes(game) || game.startsWith('binotto-gt:') ? score < top : score > top;
+const DAY = 24 * 3600000;
 export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
 // ...tranne i giochi del parco che si vincono in fretta: al pugno forte un colpo buono al primo tiro arriva 3-4 secondi
 // dopo il gettone, e coi 10 secondi il premio vero veniva rifiutato (analisi Fable, area 13, R3)
@@ -197,7 +201,9 @@ const clean = w => ({
   vassoio: cleanTrays(w?.vassoio),
   // regalo di ogni giorno (giftDaily): l'ultimo giorno avuto e quello col messaggio ancora da far vedere
   regalo: typeof w?.regalo === 'string' ? w.regalo : '',
-  regaloDaLeggere: typeof w?.regaloDaLeggere === 'string' ? w.regaloDaLeggere : ''
+  regaloDaLeggere: typeof w?.regaloDaLeggere === 'string' ? w.regaloDaLeggere : '',
+  // Binotto GT: quando ha preso l'ultimo premio del record, pista per pista (un premio al giorno per pista)
+  gtPremi: w?.gtPremi && typeof w.gtPremi === 'object' ? { ...w.gtPremi } : {}
 });
 // Regalo di ogni giorno (scelta del proprietario, 7 dicembre 2026): dopo mezzanotte (ora italiana) chi entra nell'app
 // almeno una volta riceve 10 BTN nel vassoio della macchinetta del cambio, la cassa della Lobby, e un messaggio di
@@ -370,6 +376,14 @@ export function walletCost(b) {
       return FINAL_GAMES.includes(b.game)
         ? { btn: 0, gettoni: 0, game: b.game, record: -1, final: true }
         : null;
+    // Binotto GT: Singolo gratis e un record di tutti per pista (scelte del proprietario, 10 dicembre 2026)
+    if (b.game === 'binotto-gt') {
+      const pista = pistaEsiste(b.pista) ? b.pista : PISTA_BASE;
+      const min = giroMinimo(pista);
+      return Number.isInteger(b.score) && b.score >= min && b.score <= SCORE_CAP['binotto-gt']
+        ? { btn: 0, gettoni: 0, game: 'binotto-gt', record: b.score, pista }
+        : null;
+    }
     const cap = typeof b.game === 'string' && Object.hasOwn(SCORE_CAP, b.game) ? SCORE_CAP[b.game] : -1;
     // un tempo vale da 1 millesimo in su (0 sarebbe il record imbattibile)
     const min = Object.hasOwn(SCORE_MIN, b.game) ? SCORE_MIN[b.game] : LOWER_WINS.includes(b.game) ? 1 : 0;
@@ -475,6 +489,29 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     if (w.btn < LEAGUE_PRICE) return { ...w, ok: false };
     w.btn -= LEAGUE_PRICE;
     w.lega = { until: now + WEEK };
+  } else if (cost.pista) {
+    // Binotto GT da soli, gratis: record di tutti della pista (chiave «binotto-gt:<pista>»); chi lo supera vince 5
+    // gettoni, al massimo un premio al giorno per pista (senza gettone non c'è il biglietto che lo limita: scelta di
+    // Claude da confermare, docs/binotto-gt.md)
+    const chiave = 'binotto-gt:' + cost.pista;
+    w.gtPremi = w.gtPremi && typeof w.gtPremi === 'object' ? w.gtPremi : {};
+    // il record dell'Autodromo di prima (chiave «binotto-gt») diventa quello della pista, la prima volta
+    if (cost.pista === PISTA_BASE) {
+      const rec = (await ctx.storage.get(RECORDS_KEY)) ?? {};
+      if (!rec[chiave] && rec['binotto-gt']) {
+        rec[chiave] = rec['binotto-gt'];
+        await ctx.storage.put(RECORDS_KEY, rec);
+      }
+    }
+    if (
+      (await beatRecord(ctx, chiave, cost.record, id, now)) &&
+      !(now - (w.gtPremi[cost.pista] || 0) < DAY)
+    ) {
+      w.gtPremi[cost.pista] = now;
+      prize = PRIZE_GETTONI;
+    }
+    if (!Number.isFinite(w.best[chiave]) || cost.record < w.best[chiave]) w.best[chiave] = cost.record;
+    toTray(w, PRIZE_TRAY, prize, 0, 'Binotto GT · record ' + nomePista(cost.pista));
   } else if (cost.record != null) {
     const g = cost.game;
     // una partita vera dura almeno 10 secondi dal gettone (meno per i giochi veloci del parco)

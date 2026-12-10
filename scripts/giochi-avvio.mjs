@@ -1,0 +1,103 @@
+// File dei giochi da scaricare all'avvio (docs/finiture-lobby.md, «Tutto pronto all'avvio»; scelta del proprietario,
+// 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e Lunapark», e la schermata di caricamento li aspetta,
+// Binotto Simulator compreso). Scrive public/giochi-avvio.js con l'elenco degli indirizzi, uguali a quelli che usano
+// i giochi (coi timbri ?v= dove ci sono), così il browser li ha già quando un gioco si apre.
+// L'elenco: ogni file delle cartelle dei giochi (non le pagine .html, che si aprono con la versione dell'app
+// nell'indirizzo) e i file fuori da lì che i giochi chiamano per nome (vendor, moduli in comune).
+//   node scripts/giochi-avvio.mjs          -> riscrive l'elenco (lo fa anche «npm run stamp»)
+//   node scripts/giochi-avvio.mjs --check  -> esce con errore se l'elenco non è aggiornato (tests/giochi-avvio.test.mjs)
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const pub = join(root, 'public');
+const OUT = join(pub, 'giochi-avvio.js');
+// cartelle che non sono giochi da scaricare: la Lobby 3D e il personaggio (già all'avvio), vendor (solo i file
+// chiamati), lo splash (all'avvio), e Zona e Lunapark (si scaricano quando si entra: scelta del proprietario)
+const FUORI = new Set(['vendor', 'lobby3d', 'personaggio', 'splash', 'zona', 'lunapark']);
+const CODICE = /\.(m?js|css|html)$/;
+const RIF =
+  /["'(`]((?:\.{0,2}\/)?[\w./-]+\.(?:m?js|css|glb|gltf|bin|png|jpe?g|webp|gif|svg|mp3|ogg|wav|m4a|json|woff2?|wasm|txt))(\?v=[\w.-]*)?["')`]/g;
+
+function tutti(dir, out = []) {
+  for (const nome of readdirSync(dir)) {
+    const p = join(dir, nome);
+    if (statSync(p).isDirectory()) tutti(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+const url = p => '/' + relative(pub, p).replaceAll('\\', '/');
+const daEscludere = p => {
+  const primo = relative(pub, p).split(/[\\/]/)[0];
+  return FUORI.has(primo) && primo !== 'vendor';
+};
+
+export function elenco() {
+  const cartelle = readdirSync(pub).filter(n => statSync(join(pub, n)).isDirectory() && !FUORI.has(n));
+  const file = cartelle.flatMap(c => tutti(join(pub, c)));
+  const indirizzi = new Set();
+  for (const f of file) {
+    if (/\.html$/.test(f) || /(^|[\\/])_prova/.test(relative(pub, f))) continue;
+    // i file di codice si aggiungono come li chiamano gli altri (coi timbri), qui sotto; il resto così com'è
+    if (!/\.(m?js|css)$/.test(f)) indirizzi.add(url(f));
+  }
+  // chi chiama chi: dentro le cartelle dei giochi, con la cartella del file e quella della pagina per i nomi relativi;
+  // anche dentro i file comuni che i giochi chiamano (vendor, moduli fuori dalle cartelle), a catena
+  const coda = file.filter(x => CODICE.test(x)),
+    visti = new Set(coda);
+  for (let k = 0; k < coda.length; k++) {
+    const f = coda[k];
+    const testo = readFileSync(f, 'utf8');
+    const pagina = join(pub, relative(pub, f).split(/[\\/]/)[0]);
+    for (const m of testo.matchAll(RIF)) {
+      const [, rif, timbro = ''] = m;
+      if (/^\/\//.test(rif)) continue;
+      // codice senza timbro: solo se chiamato davvero (import, src, href), non nominato in un commento
+      if (
+        !timbro &&
+        /\.(m?js|css)$/.test(rif) &&
+        !/(from\s*|import\(\s*|src=|href=)$/.test(testo.slice(Math.max(0, m.index - 12), m.index))
+      )
+        continue;
+      const candidati = rif.startsWith('/')
+        ? [join(pub, rif)]
+        : [resolve(dirname(f), rif), resolve(pagina, rif), join(pub, rif)];
+      const p = candidati.find(c => c.startsWith(pub) && existsSync(c) && statSync(c).isFile());
+      if (!p || daEscludere(p) || /\.html$/.test(p)) continue;
+      indirizzi.add(url(p) + timbro);
+      if (/\.(m?js|css)$/.test(p) && !visti.has(p)) {
+        visti.add(p);
+        coda.push(p);
+      }
+    }
+  }
+  return [...indirizzi].sort();
+}
+
+export function testo(lista = elenco()) {
+  return (
+    '// Generato da scripts/giochi-avvio.mjs: non modificare a mano («npm run stamp» lo rifà).\n' +
+    "// File dei giochi (tranne Zona e Lunapark) da scaricare all'avvio: club-3d.js li fa aspettare alla schermata di\n" +
+    "// caricamento (docs/finiture-lobby.md, «Tutto pronto all'avvio»).\n" +
+    'export const GIOCHI_FILE = [\n' +
+    lista.map(u => "  '" + u + "'").join(',\n') +
+    '\n];\n'
+  );
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const nuovo = testo();
+  const vecchio = existsSync(OUT) ? readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
+  if (process.argv.includes('--check')) {
+    if (vecchio !== nuovo) {
+      console.error('public/giochi-avvio.js non è aggiornato: lancia "npm run stamp".');
+      process.exit(1);
+    }
+    console.log("PASS Giochi all'avvio: " + (nuovo.match(/^ {2}'/gm) || []).length + " file nell'elenco.");
+  } else if (vecchio !== nuovo) {
+    writeFileSync(OUT, nuovo);
+    console.log('Elenco dei file dei giochi scritto: ' + (nuovo.match(/^ {2}'/gm) || []).length + ' file.');
+  }
+}

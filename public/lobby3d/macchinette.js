@@ -14,7 +14,7 @@ import { createBlackjack } from './blackjack.js?v=faaea7d870';
 import { createAirHockey } from './airhockey.js?v=6d3e79226b';
 import { createPingPong } from './pingpong.js?v=312c5dce8b';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
-import { INSERT_COIN } from '../coin-games.js?v=f71e34cf47';
+import { INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
 import { targhette } from './plancia.js?v=30f0f0f653';
 
 export function buildMachines(kit) {

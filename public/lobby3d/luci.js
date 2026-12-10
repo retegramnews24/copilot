@@ -86,6 +86,11 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
     if (lightsReady || !renderer.compileAsync) return;
     lightsReady = true;
     const keep = litRoom;
+    // anche i pezzi nascosti adesso (smoking, porta segreta aperta, stelline, oggetti che compaiono dopo): per un
+    // attimo visibili, così il loro programma grafico è pronto prima di entrare nella sala (10 dicembre 2026, il
+    // proprietario: «controlla che tutta la Lobby e la stanza segreta carichino all'avvio»)
+    // (la lista si rifà a ogni sala, subito prima: tra una sala e l'altra qualcosa può comparire davvero)
+    const nascosti = [];
     for (const room of [
       'Lobby',
       'Sala biliardo',
@@ -97,15 +102,36 @@ export function createLights({ scene, renderer, camera, isDestroyed }) {
       'Sala poker'
     ]) {
       if (isDestroyed()) return;
-      if (room === keep) continue;
+      // (anche la sala dove sei: i suoi pezzi nascosti non sono ancora stati disegnati)
       // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente
       lightRoom(room);
+      nascosti.length = 0;
+      scene.traverse(o => {
+        if (!o.visible && !o.isLight) nascosti.push(o);
+      });
+      for (const o of nascosti) o.visible = true;
       const done = renderer.compileAsync(scene, camera);
+      for (const o of nascosti) o.visible = false;
       lightRoom(keep);
       try {
         await done;
       } catch (e) {
         /* si compila al primo passaggio */
+      }
+    }
+    // le immagini salgono sulla scheda video solo al primo disegno: si mandano tutte adesso, sotto lo splash, così
+    // entrando per la prima volta in sala giochi, sala poker o biliardo la Lobby non si ferma (prima 0,3-0,8 s)
+    const immagini = new Set();
+    scene.traverse(o => {
+      for (const m of [].concat(o.material || []))
+        for (const v of Object.values(m)) if (v?.isTexture && !v.isVideoTexture) immagini.add(v);
+    });
+    for (const tx of immagini) {
+      if (isDestroyed()) return;
+      try {
+        renderer.initTexture(tx);
+      } catch (e) {
+        /* si carica al primo disegno */
       }
     }
   }

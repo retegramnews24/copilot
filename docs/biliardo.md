@@ -89,6 +89,53 @@ niente doppio sul pallino in penitenza dopo un fallo d'acchito (art. 13 a), lanc
   `public/biliardo/main.js`; `biliardo-link.js` lascia passare `resa`. Prove in `tests/biliardo.test.js` e
   `tests/biliardo-runtime.test.js`.
 
+## Pausa concordata online (scelte del proprietario, 10 dicembre 2026)
+
+- La chiede **solo chi ha il turno**, a bilie ferme, dal menu della partita (☰) con «⏸ Chiedi una pausa».
+- Gli altri vedono «Nome chiede una pausa» con «Accetta» e «No»: **20 secondi** per rispondere, poi la richiesta cade
+  e si gioca. Devono accettare **tutti i giocatori presenti**, anche i compagni (chi è assente, arreso o ha
+  abbandonato non conta).
+- **Nessun limite di durata**: la partita riparte quando **tutti i presenti** hanno toccato «▶ Riprendi».
+- Se durante la pausa **tutti i giocatori di una squadra sono via da 2 minuti**, la pausa finisce e valgono le regole
+  di sempre (pilota automatico e sconfitta a tavolino).
+- **2 pause a testa** per partita. Contro il computer e in due sullo stesso telefono non c'è (lì non corre il tempo).
+- Decise da Claude (da confermare): mentre la richiesta aspetta la risposta il tempo del colpo è già fermo; una
+  richiesta rifiutata o scaduta non conta tra le 2 pause, ma se ne fa una sola per turno; serve almeno un altro
+  giocatore presente a cui chiederla; per riprendere serve almeno un «Riprendi».
+- Durante richiesta e pausa: niente colpi né mira dal vivo, niente pilota automatico, niente sconfitta a tavolino.
+  Alla ripresa il colpo riparte col tempo che restava e le assenze si contano dalla ripresa. Resa, abbandono e
+  chiusura funzionano anche in pausa.
+- Codice: `pausaMatch` e `pausaControlla` in `server/games/biliardo-server.js` (azione `pausa` con `cosa`: `chiedi`,
+  `si`, `no`, `riprendi`; rotta in `api.js`; campi `pausa`, `pauseUsate`, `pausaTurno`, `pausaAvviso`, `ripresaAt`
+  della partita; in pausa la sveglia è la scadenza della richiesta o un controllo ogni 15 secondi); nel gioco
+  `canAskPause`, `showPausa`, `pausaNews` in `public/biliardo/main.js`, riquadro `#pausa` e riga «⏸ Chiedi una pausa»
+  in `index.html`; `biliardo-link.js` lascia passare `pausa`. Prove in `tests/biliardo.test.js` e
+  `tests/biliardo-runtime.test.js`; nell'anteprima `/_prova-mira-biliardo.html` (Anna la chiede, Bruno risponde).
+
+## Urti al momento esatto del contatto (10 dicembre 2026)
+
+Analisi dell'8-10 dicembre, misurata con la fisica vera: il passo della simulazione trovava le bilie già una dentro
+l'altra (fino a 0,35 raggi) e prendeva lì la direzione dell'urto, così nei tagli la bilia colpita partiva fuori dalla
+linea di mira: 1,2 gradi in media a 15 gradi di taglio, 2,4 a 30, 3,3 a 45, 3,0 a 60, fino a 8,3; i colpi dritti
+erano giusti. Ora (`physics.js`, `contactTime`) si torna al momento esatto del contatto con un'equazione di secondo
+grado (solo + − × ÷ e `Math.sqrt`), si fa l'urto lì e si va avanti per il resto del passo: errore 0.
+
+- **Sponde:** stesso difetto sulle punte vicino alle buche (in media 11 gradi, fino a 25); sui tratti dritti l'angolo
+  era giusto ma il rimbalzo si spostava fino a 1 cm. Corrette allo stesso modo: ora entro 0,2 gradi e 1 mm.
+- **Birilli:** nessun difetto (il birillo cade nella direzione della bilia, nessuna direzione d'urto da calcolare).
+- **Effetto laterale:** la bianca devia un po' (fino a 1,4 gradi); la linea di mira ora la disegna con la stessa
+  direzione del colpo (`shotDir` in `physics.js`, usata da `strike` e da `aimGuide` in `main.js`, quindi anche dalla
+  mira dal vivo di chi guarda). La stecca resta dove si mira.
+- **Il computer:** sceglie i tiri con la geometria esatta e li prova con la fisica; prima nei tagli molti risultavano
+  sbagliati. Su 60 tavoli di palla 8 a caso imbuca: Facile 40% (prima 40%), Medio 55% (57%), Difficile 93% (83%).
+- **Numero della fisica:** `FISICA` in `physics.js` (ora 2), mandato dal server con lo stato; un telefono con la
+  pagina di prima di un rilascio dice «È uscita una versione nuova del biliardo: chiudi e riapri il gioco». In una
+  partita in corso il risultato è sempre quello del server; chi ha la pagina vecchia vede il colpo un po' diverso e
+  alla fine le bilie saltano al tavolo giusto (le pagine di prima della versione 2 non hanno l'avviso).
+- Prova nuova in `tests/biliardo.test.js`: tagli di 15, 30, 45 e 60 gradi a più distanze e forze, con e senza
+  effetto: la bilia colpita parte entro 0,2 gradi dalla linea. Cambiate due prove che contavano sull'errore: la
+  carambola libera (rosso preso più fino) e le partite lunghe (una bilia ferma appesa alla bocca di una buca vale).
+
 ## Dove è collegato nell'app
 
 Server in `biliardo-server.js` (stanza in `worker.js`, rotte in `api.js`), Lobby e avvisi in `lobby-hub.js`, riassunto in `table-rules.js`,

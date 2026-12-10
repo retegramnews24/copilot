@@ -114,6 +114,14 @@ assert.equal(clubPose({ station: 'walk', x: 0, z: 0, gt: [1, 2, 0] }, opts()).gt
 assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 2] }, opts()).gt, undefined);
 assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 'a', 0] }, opts()).gt, undefined);
 assert.equal(clubPose({ station: 'binotto-gt', gt: [9000, 2, 0] }, opts()).gt, undefined);
+// il visore 3D (lobby3d/visore.js): solo seduti a un cabinato e solo col valore 1
+assert.equal(clubPose({ station: 'binotto-gt', slot: 1, vr: 1 }, opts()).vr, 1);
+assert.equal(clubPose({ station: 'binotto-gt', slot: 1, vr: 'si' }, opts()).vr, undefined);
+assert.equal(clubPose({ station: 'walk', x: 0, z: 0, vr: 1 }, opts()).vr, undefined);
+// il «🔗 Link» dei cabinati (gt-cabinato.js): solo seduti a un cabinato e solo col valore 1
+assert.equal(clubPose({ station: 'binotto-gt', slot: 2, link: 1 }, opts()).link, 1);
+assert.equal(clubPose({ station: 'binotto-gt', slot: 2, link: true }, opts()).link, undefined);
+assert.equal(clubPose({ station: 'walk', x: 0, z: 0, link: 1 }, opts()).link, undefined);
 
 console.log(
   'PASS posa: app nascosta, in giro, seduti, Lunapark e giostre, ore, macchinine, gatta, macchinette, Binotto GT.'

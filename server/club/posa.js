@@ -205,6 +205,10 @@ export function clubPose(pose, { closed, canGuideCat, machineUse }) {
               ]
             }
           : {}),
+        // seduti a un cabinato di Binotto GT nelle viste di gioco: il visore 3D sugli occhi (public/lobby3d/visore.js)
+        ...(pose.station === 'binotto-gt' && pose.vr === 1 ? { vr: 1 } : {}),
+        // seduti a un cabinato di Binotto GT col «🔗 Link» premuto: pronti a correre con gli altri seduti (gt-cabinato.js)
+        ...(pose.station === 'binotto-gt' && pose.link === 1 ? { link: 1 } : {}),
         // prodotto della macchinetta o del carrello in mano e la bibita nell'altra (club-machines.js)
         ...((pose.station === 'walk' || pose.station === 'seat') && heldSnack(pose.snack)
           ? { snack: heldSnack(pose.snack) }

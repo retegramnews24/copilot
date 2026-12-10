@@ -1,8 +1,8 @@
-import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=3ca6246c05';
+import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=3d6382d631';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
-import * as E from '../biliardo/engine.js?v=15c53ce1a5';
+import * as E from '../biliardo/engine.js?v=701793b28d';
 
 export function buildBilliardRoom(kit) {
   const { app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std } = kit;

@@ -14,8 +14,8 @@ import {embedYouTube} from '../cinema/youtube.js?v=c237aa9fc5';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3ca6246c05';
-import * as E from '../biliardo/engine.js?v=15c53ce1a5';
+import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3d6382d631';
+import * as E from '../biliardo/engine.js?v=701793b28d';
 import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
@@ -32,7 +32,7 @@ import { createVending, makeHeld, SNACKS, DRINKS } from './vending.js?v=13238a35
 import { vendingSounds } from '../personaggio/suoni-monete.js?v=7d1f169d5c';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
-import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=f71e34cf47';
+import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
@@ -46,31 +46,33 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=f9dda03f8c';
 import { createWalls } from './muri.js?v=412d2824a3';
-import { createLights } from './luci.js?v=9572c3dac9';
+import { createLights } from './luci.js?v=02a387ede5';
 import { applicaGrafica } from './grafica.js?v=922e751318';
 import { createStats } from './misure.js?v=cbed239023';
 import { buildBoard } from './bacheca.js?v=759d3d1898';
 import { buildAtrium } from './atrio.js?v=0bd7a8df2a';
 import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
-import { buildBilliardRoom } from './sala-biliardo.js?v=adaf7ee1e0';
+import { buildBilliardRoom } from './sala-biliardo.js?v=bd64039368';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
 import { buildFilm } from './film.js?v=5a493f088e';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=c54cdba6e4';
-import { buildWallet } from './portafoglio.js?v=3b4106da6a';
+import { buildMachines } from './macchinette.js?v=8b467914f3';
+import { buildWallet } from './portafoglio.js?v=557253b7b9';
 import { buildSecretDoor } from './porta-segreta.js?v=b34656211b';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=e967b40cfc';
-import { buildArcade } from './sala-giochi.js?v=7fd5ea27da';
+import { buildArcade } from './sala-giochi.js?v=3c580e6342';
 import { buildPeers } from './persone.js?v=acb762c8bb';
-import { buildPose } from './posa.js?v=3b7f3afa49';
+import { buildPose } from './posa.js?v=5b1fffce87';
 import { buildCat } from './gatta-lobby.js?v=f26cf6f19f';
 import { buildSeats } from './sedute.js?v=8afab39faf';
 import { buildMovement } from './movimento.js?v=89d22750c5';
-import { buildControls } from './comandi.js?v=c4fe16330f';
+import { buildControls } from './comandi.js?v=b9cc90116a';
+import { misuraImpronta } from './impronta.js?v=2dd6241568';
+import { creaGtCabinato } from './gt-cabinato.js?v=6fab010e0a';
 
 
 
@@ -587,7 +589,7 @@ tableFootball.open(s.team,s.pair);return}
     if(!helpPanel.hidden)renderHelp(); // l'elenco segue quello che stai facendo
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
-    if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);
+    if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();
     renderer.render(scene, camera);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!sedute.monitor||bacheca.boardOpen||!projection.hidden||joy.id!==null||keys.size>0;
@@ -608,6 +610,8 @@ tableFootball.open(s.team,s.pair);return}
   const sedute = buildSeats({ app, camera, collide, currentPose, dock, el, hide, host, locked, me, pinball, pos, resetMovement, setFirst, sgabelli, stick, stools, tableFootball, touch, get near() { return near; }, set near(v) { near = v; }, get parked() { return parked; }, set parked(v) { parked = v; }, get pongAnchor() { return pongAnchor; }, set pongAnchor(v) { pongAnchor = v; } });
   const { aimAtMonitor, enterButton, freeSeat, helpPanel, renderHelp, seatActions, stand, standButton, stopMonitor, toggleHelp, toggleMonitor } = sedute;
   buildPlancia({ el, touch, dock, actB, topBar, viewButton, mixPanel, helpPanel, toggleHelp });
+  // Binotto GT dentro la Lobby: seduti al cabinato, il gioco sullo schermo, chi guarda da vicino (gt-cabinato.js)
+  const gtCab = creaGtCabinato({ app, camera, el, me, peers, pos, renderer, sedute, spots, touch, payGame, seatActions });
   function show() {
     if (active) return;
     restoreActivityView();
@@ -722,35 +726,8 @@ tableFootball.open(s.team,s.pair);return}
     } else if (!filmReady) step = 'Preparo il film del cinema';
     return { progress, next, ready: loading.idle && lights && filmReady, step };
   }
-  // Impronta della Lobby (docs/pulizia-codice.md, tappa 14.5): quanti oggetti, luci e triangoli, i punti dove si
-  // preme un tasto, gli urti, i muri e la posa in sei punti fissi. Dividendo lobby3d.js deve restare identica.
-  function impronta() {
-    let oggetti = 0, mesh = 0, luci = 0, triangoli = 0;
-    scene.traverse(o => {
-      oggetti++;
-      if (o.isLight) luci++;
-      if (!o.isMesh || !o.geometry) return;
-      mesh++;
-      const g = o.geometry;
-      const n = (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
-      triangoli += Math.round(n * (o.isInstancedMesh ? o.count : 1));
-    });
-    const r = v => Math.round(v * 100) / 100;
-    // la gatta gira per il club: del suo punto conta solo che ci sia
-    const punti = spots.map(s => (s.label === 'Birzebugia' ? [s.label, s.where] : [s.label, s.where, r(s.x), r(s.z)]).join(' '));
-    const urti = colliders.map(c => [c.x0, c.x1, c.z0, c.z1].map(r).join(','));
-    const prima = { x: pos.x, z: pos.z, heading };
-    const pose = [[0, 0], [3, -3], [-4, 6], [6, 8], [-6, -4], [2, 15]].map(([x, z]) => {
-      pos.x = x;
-      pos.z = z;
-      heading = 0;
-      return currentPose();
-    });
-    pos.x = prima.x;
-    pos.z = prima.z;
-    heading = prima.heading;
-    return { oggetti, mesh, luci, triangoli, muri: wallMeshes.length, punti, urti, pose };
-  }
+  // impronta della Lobby (impronta.js)
+  const impronta = () => misuraImpronta({ scene, spots, colliders, wallMeshes, pos, currentPose, get heading() { return heading; }, set heading(v) { heading = v; } });
   const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
   el.lobby3d = api;
   return api;

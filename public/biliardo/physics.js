@@ -76,13 +76,24 @@ export function moving(balls) {
   return false;
 }
 
+// Numero della fisica: cambia quando lo stesso colpo dà un tavolo diverso. Il server lo manda con lo stato e il
+// telefono che ne ha un altro (pagina aperta prima del rilascio) avvisa di riaprire il gioco.
+// 2 (10 dicembre 2026): urti al momento esatto del contatto, linea di mira con la deviazione dell'effetto.
+export const FISICA = 2;
+
+// Direzione in cui parte davvero la bianca: (dx,dz) è dove punta la stecca, sx l'effetto laterale [−1,1].
+// Con l'effetto la bilia devia un po' ("squirt"), al primo ordine: niente trigonometria. La usano il colpo (strike)
+// e la linea di mira (main.js), così la linea è sempre quella del tiro vero.
+export function shotDir(dx, dz, sx) {
+  const a = -(sx || 0) * 0.025;
+  const ex = dx - dz * a, ez = dz + dx * a;
+  const n = len(ex, ez) || 1;
+  return { x: ex / n, z: ez / n };
+}
+
 // Colpo: (dx,dz) direzione (verrà normalizzata), speed m/s, sy = alto(+)/basso(−) in [−1,1], sx = effetto laterale [−1,1]
 export function strike(b, dx, dz, speed, sy, sx) {
-  // piccola deviazione ("squirt") per l'effetto laterale, al primo ordine: niente trigonometria
-  const a = -sx * 0.025;
-  let ex = dx - dz * a, ez = dz + dx * a;
-  const n = len(ex, ez) || 1;
-  ex /= n; ez /= n;
+  const { x: ex, z: ez } = shotDir(dx, dz, sx);
   b.vx = ex * speed; b.vz = ez * speed;
   const k = 1 + 2.5 * sy * 0.5; // u = v·(1 + 2,5·b), b = altezza del punto colpito / R
   b.ux = ex * speed * k; b.uz = ez * speed * k;
@@ -95,6 +106,23 @@ export function step(T, balls, pins, dt, ev) {
   const n = Math.min(40, Math.max(1, Math.ceil((vmax * dt) / (T.R * 0.35))));
   const h = dt / n;
   for (let i = 0; i < n; i++) sub(T, balls, pins, h, ev);
+}
+
+// Da quanto tempo (0..h) due cerchi si toccano: (dx,dz) è la distanza tra i centri adesso, (wx,wz) la velocità
+// dell'uno rispetto all'altro, c = distanza² − (somma dei raggi)² (< 0: sono uno dentro l'altro). Indietro di τ la
+// distanza è (d − w·τ): |d − w·τ|² = raggi² dà w²τ² − 2(d·w)τ + c = 0, la radice positiva è il contatto.
+// 0 se si stanno già allontanando o se erano sovrapposti già prima di questo passo.
+function contactTime(dx, dz, wx, wz, c, h) {
+  const p = dx * wx + dz * wz, w2 = wx * wx + wz * wz;
+  if (c >= 0 || p >= 0 || w2 < 1e-12) return 0;
+  const t = (p + Math.sqrt(p * p - w2 * c)) / w2;
+  return t > 0 && t <= h * 1.000001 ? t : 0;
+}
+
+// dove cade il punto (x,z) lungo la sponda s, da 0 (inizio) a 1 (fine)
+function along(s, ex, ez, l2, x, z) {
+  const t = ((x - s.x1) * ex + (z - s.z1) * ez) / l2;
+  return t < 0 ? 0 : t > 1 ? 1 : t;
 }
 
 function sub(T, balls, pins, h, ev) {
@@ -126,16 +154,35 @@ function sub(T, balls, pins, h, ev) {
     if (len(b.vx, b.vz) < STOP && len(b.ux, b.uz) < STOP) { b.vx = b.vz = b.ux = b.uz = 0; }
     b.x += b.vx * h; b.z += b.vz * h;
   }
-  // bilia contro bilia
+  // bilia contro bilia. Il passo trova le bilie già una dentro l'altra (fino a 0,35 raggi): la direzione dell'urto
+  // presa lì sarebbe storta nei tagli (analisi dell'8-10 dicembre: 2 gradi in media a 30 gradi, fino a 8 a 60).
+  // Quindi si torna indietro al momento esatto del contatto (equazione di secondo grado sulla distanza dei centri),
+  // si fa l'urto lì e si va avanti per il tempo che resta del passo.
   for (let i = 0; i < balls.length; i++) {
     const a = balls[i];
     if (!a.on) continue;
     for (let j = i + 1; j < balls.length; j++) {
       const b = balls[j];
       if (!b.on) continue;
-      const dx = b.x - a.x, dz = b.z - a.z, rr = a.r + b.r;
-      const d2 = dx * dx + dz * dz;
+      let dx = b.x - a.x, dz = b.z - a.z;
+      const rr = a.r + b.r;
+      let d2 = dx * dx + dz * dz;
       if (d2 >= rr * rr || d2 === 0) continue;
+      const back = contactTime(dx, dz, b.vx - a.vx, b.vz - a.vz, d2 - rr * rr, h);
+      if (back > 0) {
+        a.x -= a.vx * back; a.z -= a.vz * back; b.x -= b.vx * back; b.z -= b.vz * back;
+        dx = b.x - a.x; dz = b.z - a.z; d2 = dx * dx + dz * dz;
+        const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
+        const ma = a.r * a.r * a.r, mb = b.r * b.r * b.r, mt = ma + mb;
+        const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+        const jn = (rel * (1 + E_BALL)) / mt;
+        a.vx -= jn * mb * nx; a.vz -= jn * mb * nz;
+        b.vx += jn * ma * nx; b.vz += jn * ma * nz;
+        a.x += a.vx * back; a.z += a.vz * back; b.x += b.vx * back; b.z += b.vz * back;
+        ev.push({ t: 'ball', a: a.id, b: b.id, s: rel });
+        continue;
+      }
+      // già sovrapposte prima di questo passo (bilie a contatto ferme, o dopo un altro urto): si separano e basta
       const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
       const over = rr - d;
       // spinge via in proporzione alla massa (le bilie piccole pesano meno)
@@ -158,26 +205,47 @@ function sub(T, balls, pins, h, ev) {
       const s = T.rails[k];
       const ex = s.x2 - s.x1, ez = s.z2 - s.z1;
       const l2 = ex * ex + ez * ez;
-      let t = ((b.x - s.x1) * ex + (b.z - s.z1) * ez) / l2;
-      t = t < 0 ? 0 : t > 1 ? 1 : t;
-      const px = s.x1 + ex * t, pz = s.z1 + ez * t;
-      const dx = b.x - px, dz = b.z - pz;
-      const d2 = dx * dx + dz * dz;
+      let t = along(s, ex, ez, l2, b.x, b.z);
+      let dx = b.x - (s.x1 + ex * t), dz = b.z - (s.z1 + ez * t);
+      let d2 = dx * dx + dz * dz;
       if (d2 >= R * R || d2 === 0) continue;
-      const d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
-      b.x += nx * (R - d); b.z += nz * (R - d);
+      let d = Math.sqrt(d2), nx = dx / d, nz = dz / d;
+      // anche qui si torna al momento esatto del contatto: sulle punte delle sponde vicino alle buche la direzione
+      // dipende da quanto la bilia è entrata (fino a 25 gradi di errore), sui tratti dritti il rimbalzo si spostava
+      // fino a 1 cm. Tratto dritto: la distanza cresce di |vn| al secondo; punta: equazione di secondo grado.
+      let back = 0;
+      const vn0 = b.vx * nx + b.vz * nz;
+      if (vn0 < 0) {
+        const tl = (R - d) / -vn0, tq = ((b.x - b.vx * tl - s.x1) * ex + (b.z - b.vz * tl - s.z1) * ez) / l2;
+        if (t > 0 && t < 1 && tq >= 0 && tq <= 1) back = tl <= h * 1.000001 ? tl : 0;
+        else {
+          const end = t > 0 && t < 1 ? tq > 1 : t >= 1, ox = end ? s.x2 : s.x1, oz = end ? s.z2 : s.z1;
+          const qx = b.x - ox, qz = b.z - oz;
+          back = contactTime(qx, qz, b.vx, b.vz, qx * qx + qz * qz - R * R, h);
+        }
+      }
+      if (back > 0) {
+        b.x -= b.vx * back; b.z -= b.vz * back;
+        t = along(s, ex, ez, l2, b.x, b.z);
+        dx = b.x - (s.x1 + ex * t); dz = b.z - (s.z1 + ez * t);
+        d2 = dx * dx + dz * dz;
+        if (d2 > 0) { d = Math.sqrt(d2); nx = dx / d; nz = dz / d; }
+        if (d < R) { b.x += nx * (R - d); b.z += nz * (R - d); }
+      } else { b.x += nx * (R - d); b.z += nz * (R - d); }
       const vn = b.vx * nx + b.vz * nz;
-      if (vn >= 0) continue;
-      const tx = -nz, tz = nx;
-      // la rotazione (side·t al punto di contatto) "morde" la sponda: l'attrito spinge al contrario
-      const vt = (b.vx * tx + b.vz * tz - b.side * 0.35) * 0.96;
-      const nvn = -vn * E_RAIL;
-      b.vx = nx * nvn + tx * vt; b.vz = nz * nvn + tz * vt;
-      const ut = b.ux * tx + b.uz * tz;
-      const un = -(b.ux * nx + b.uz * nz) * 0.25;
-      b.ux = nx * un + tx * ut; b.uz = nz * un + tz * ut;
-      b.side *= 0.6;
-      ev.push({ t: 'rail', a: b.id, s: -vn, k }); // k = quale sponda (sul tavolo senza buche: 3 = corta in fondo)
+      if (vn < 0) {
+        const tx = -nz, tz = nx;
+        // la rotazione (side·t al punto di contatto) "morde" la sponda: l'attrito spinge al contrario
+        const vt = (b.vx * tx + b.vz * tz - b.side * 0.35) * 0.96;
+        const nvn = -vn * E_RAIL;
+        b.vx = nx * nvn + tx * vt; b.vz = nz * nvn + tz * vt;
+        const ut = b.ux * tx + b.uz * tz;
+        const un = -(b.ux * nx + b.uz * nz) * 0.25;
+        b.ux = nx * un + tx * ut; b.uz = nz * un + tz * ut;
+        b.side *= 0.6;
+        ev.push({ t: 'rail', a: b.id, s: -vn, k }); // k = quale sponda (sul tavolo senza buche: 3 = corta in fondo)
+      }
+      if (back > 0) { b.x += b.vx * back; b.z += b.vz * back; }
     }
     if (pins) for (const p of pins) {
       if (!p.up) continue;

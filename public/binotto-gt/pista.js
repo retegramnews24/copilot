@@ -138,25 +138,52 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     p.erbaSx = Math.max(3, sx);
     p.erbaDx = Math.max(3, dx);
   }
-  // rettilineo: tribune a sinistra (verso -z), box a destra
-  const r = def.rettilineo;
+  // rettilineo: tribune a sinistra (verso -z), box a destra. Sulle piste vere (circuiti.js, rettilineo «auto») è il
+  // pezzo dritto attorno al traguardo, misurato qui: avanti e indietro dal traguardo finché la pista resta sulla riga
+  // z = 0 (al massimo 300 m per parte)
+  let r = def.rettilineo;
+  if (r === 'auto') {
+    const dritto = p => Math.abs(p.z) < 1.5 && Math.abs(p.tz) < 0.06;
+    let a = 0,
+      da = 0;
+    for (let i = 0; i < quanti && dritto(punti[i]) && punti[i].x < 300; i++) a = punti[i].x;
+    for (let i = quanti - 1; i > 0 && dritto(punti[i]) && punti[i].x > -300; i--) da = punti[i].x;
+    r = { da: da + 10, a: a - 10, tribune: 9, box: 14 };
+  }
   if (r)
-    for (const p of punti)
-      if (Math.abs(p.z) < 2 && p.x > r.da && p.x < r.a) {
+    for (let i = 0; i < quanti; i++) {
+      const p = punti[i];
+      // (solo il pezzo attaccato al traguardo: un altro pezzo di pista che passa per z = 0 non è il rettilineo)
+      const vicinoAlVia = p.s < r.a + 20 || p.s > totale + r.da - 20;
+      if (vicinoAlVia && Math.abs(p.z) < 2 && p.x > r.da && p.x < r.a) {
         p.erbaSx = Math.min(p.erbaSx, r.tribune);
         p.erbaDx = Math.min(p.erbaDx, r.box);
         p.rettilineo = true;
       }
+    }
   // cordoli dove la curva è stretta (raggio sotto 160 m), allungati un po' prima e dopo
   for (let i = 0; i < quanti; i++)
     if (Math.abs(punti[i].curva) > 1 / 160)
       for (let k = -4; k <= 4; k++) punti[(i + k + quanti) % quanti].cordolo = true;
+  // riquadro della pista (per il prato e gli alberi della scena)
+  let x0 = Infinity,
+    x1 = -Infinity,
+    z0 = Infinity,
+    z1 = -Infinity;
+  for (const p of punti) {
+    x0 = Math.min(x0, p.x);
+    x1 = Math.max(x1, p.x);
+    z0 = Math.min(z0, p.z);
+    z1 = Math.max(z1, p.z);
+  }
   return {
     nome: def.nome,
     punti,
     passo,
     lunghezza: totale,
-    settori: [0, Math.round(quanti / 3), Math.round((2 * quanti) / 3)]
+    settori: [0, Math.round(quanti / 3), Math.round((2 * quanti) / 3)],
+    rettilineo: r ? { da: r.da, a: r.a } : null,
+    riquadro: { x0, x1, z0, z1 }
   };
 }
 

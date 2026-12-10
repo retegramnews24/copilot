@@ -28,6 +28,10 @@ const PAGES = [
   ['/binotto-gt/index.html', 'window.binottoGT?.pronto === true'],
   // i 4 cabinati da guida di Binotto GT nella Lobby 3D con due amici finti seduti (anteprima/_prova-gt-cabinati.html)
   ['/_prova-gt-cabinati.html', 'window.pronto === true'],
+  // vista da fuori e visore (anteprima/_prova-gt-amici.html): seduto al cabinato 2, la corsa sullo schermo
+  ['/_prova-gt-amici.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"'],
+  // Link tra cabinati, sala d'attesa, gara singola e campionato (anteprima/_prova-gt-link.html): seduto al cabinato
+  ['/_prova-gt-link.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"'],
   // Binotto GT in corsa senza server (anteprima/_prova-gt-corsa.html): stanza arrivata nel gioco
   [
     '/_prova-gt-corsa.html',

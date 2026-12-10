@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { costruisciPista } from '../binotto-gt/pista.js?v=cee509897f';
+import { costruisciPista } from '../binotto-gt/pista.js?v=8016fb0979';
 
 export const GT_KEY = 'binotto-gt';
 const ROSSO = '#c8102e';
@@ -131,14 +131,45 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
       posto: k,
       posti,
       gratis: true, // il gettone lo chiede «Singolo»; la corsa è gratis (scelta del proprietario)
+      // ci si siede come su una sedia, con la vista libera; da seduti «Singolo» o «Corsa» e il gioco gira sullo
+      // schermo di questo cabinato (gt-cabinato.js). La posa da seduti è quella del cabinato (posa.js)
+      seat: true,
+      px: posti[k].x,
+      pz: posti[k].z,
       yaw: ry,
-      act: () => (app.openGT ? app.openGT() : app.open(GT_KEY))
+      act: () => (app.openGT ? app.openGT() : app.open(GT_KEY)),
+      // vista da fuori (visore.js): la corsa vera sullo schermo di questo cabinato; null torna alla pianta
+      video: tela => video(k, tela),
+      schermo: () => schermi[k]?.mesh || null
     });
     // schermo: tela da ridisegnare (idle o corsa)
-    const s = tela(256, 192, () => {});
+    const s = tela(280, 240, () => {}); // come lo schermo piatto, 56 × 48 cm
     schermi.push({ ...s, k, chiave: '' });
   });
 
+  // la corsa vera sullo schermo k: la tela 336 × 288 del gioco (window.gtSchermo in binotto-gt/gioco.js, chi gioca) o
+  // un'immagine già pronta (chi guarda da vicino, gt-cabinato.js); chi chiama segna needsUpdate sulla tela. Senza
+  // niente torna la pianta
+  function video(k, tela) {
+    const sch = schermi[k];
+    if (!sch?.mesh) return null;
+    if (sch.video && sch.video !== tela && sch.video.image !== tela) {
+      if (!sch.video.pronta) sch.video.dispose();
+      sch.video = null;
+    }
+    if (tela?.isTexture) {
+      sch.video = tela;
+      tela.pronta = true;
+    } else if (tela && !sch.video) {
+      sch.video = new THREE.CanvasTexture(tela);
+      sch.video.colorSpace = THREE.SRGBColorSpace;
+      sch.video.generateMipmaps = false;
+      sch.video.minFilter = THREE.LinearFilter;
+    }
+    sch.mesh.material.map = sch.video || sch.t;
+    sch.mesh.material.needsUpdate = true;
+    return sch.video;
+  }
   // ---- disegno degli schermi
   function pianta(g, w, h, y0) {
     const sc = Math.min((w - 24) / (maxX - minX), (h - y0 - 12) / (maxZ - minZ));
@@ -223,7 +254,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
           }));
       }
       const chiave = JSON.stringify(auto) + (auto.length ? '' : accesa);
-      if (chiave === sch.chiave) continue;
+      if (chiave === sch.chiave || sch.video) continue;
       sch.chiave = chiave;
       disegna(sch, auto, accesa);
     }

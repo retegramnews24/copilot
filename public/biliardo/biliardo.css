@@ -127,3 +127,6 @@ input[type=range] { width: 100%; padding: 0; margin: 0; border: 0; background: n
 #waitList li.team { margin: 4px 0; }
 #waitTeam { width: 100%; }
 
+/* pausa concordata online */
+#pausaS { font-size: 14px; line-height: 1.45; color: #e7dcc6; }
+#pausaRisp button { flex: 1; }

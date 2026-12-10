@@ -346,17 +346,21 @@ for s in (-1, 1):
             lista.append(b)
 oggetto('casse', bm_di(casse), 'griglia', liscio=True)
 oggetto('anelli_casse', bm_di(anelli), 'metallo', liscio=True)
-# cornice attorno al tubo e visiera
+# schermo piatto moderno con la cornice sottile (10 dicembre 2026, il proprietario: «allarga la visuale dello schermo,
+# più spazio, versione schermo moderno»): l'immagine riempie tutta l'apertura fino alle casse, 56 × 48 cm (prima un
+# tubo curvo di 50 × 37,5 dentro una cornice larga 5 cm). Il gioco disegna la corsa nella stessa proporzione.
 inc = math.atan2(0.06, 0.6)  # il davanti dello schermo è inclinato all'indietro
+SW, SH = 0.56, 0.48  # schermo
 cornice = []
-for (sx, sz, cx, cz) in ((0.05, 0.52, -0.285, 1.2), (0.05, 0.52, 0.285, 1.2), (0.62, 0.05, 0, 0.96), (0.62, 0.05, 0, 1.44)):
-    b = scatola(sx, 0.04, sz, (cx, 0, cz - 1.2), 0.012)
+for (sx, sz, cx, cz) in ((0.02, SH + 0.04, -(SW / 2 + 0.01), 1.2), (0.02, SH + 0.04, SW / 2 + 0.01, 1.2),
+                         (SW + 0.04, 0.02, 0, 1.2 - SH / 2 - 0.01), (SW + 0.04, 0.02, 0, 1.2 + SH / 2 + 0.01)):
+    b = scatola(sx, 0.03, sz, (cx, 0, cz - 1.2), 0.006)
     bmesh.ops.rotate(b, cent=(0, 0, 0), matrix=Matrix.Rotation(-inc, 3, 'X'), verts=b.verts)
     bmesh.ops.translate(b, vec=(0, 0.33, 1.2), verts=b.verts)
     cornice.append(b)
 oggetto('cornice_schermo', bm_di(cornice), 'nero_opaco')
-piano_uv('schermo', 0.5, 0.375, 'schermo', (0, 0.335, 1.2), (-inc, 0, 0), curva=0.028, nx=10, ny=8)
-piano_uv('vetro_schermo', 0.54, 0.44, 'vetro', (0, 0.3, 1.2), (-inc, 0, 0))
+piano_uv('schermo', SW, SH, 'schermo', (0, 0.322, 1.2), (-inc, 0, 0))
+piano_uv('vetro_schermo', SW, SH, 'vetro', (0, 0.318, 1.2), (-inc, 0, 0))
 piano_uv('insegna', W - 0.1, 0.3, 'laccato', (0, 0.3, 1.815), (math.radians(13), 0, 0))
 # fianchi da stampare (il davanti del cabinato a sinistra guardando da dx e a destra guardando da sx)
 piano_uv('fianco_dx', 0.42, 0.92, 'fianco', (W / 2 + 0.011, 0.74, 1.12), (0, 0, math.radians(90)))
