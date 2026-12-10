@@ -65,8 +65,11 @@ Aggiornato il 10 dicembre 2026.
 
 ## In corso
 
-**Stanza segreta che blocca la Lobby entrando (10 dicembre 2026, sera; fatto, non ancora in un commit; tutto in
-`docs/finiture-lobby.md`, «Stanza segreta senza fermate»).** Il primo tentativo (3d218af) sul telefono andava peggio:
+**Stanza segreta che blocca la Lobby entrando (10 dicembre 2026, sera; correzione su staging nel commit f73ea4e;
+tutto in `docs/finiture-lobby.md`, «Stanza segreta senza fermate»).** Provata dal proprietario sul telefono: con la
+porta lasciata aperta va bene, con la porta chiusa da aprire si bloccava ancora → aggiunto il «giro di prova» (un
+disegno vero da dentro ogni sala sotto la schermata di caricamento; non ancora in un commit). **Da riprovare sul
+telefono con la porta chiusa.** Il primo tentativo (3d218af) sul telefono andava peggio:
 annullato da 82dca12, caricato su staging. Poi analisi di Fable (sessione «Blocco Lobby 3D in sala poker») e scelte
 del proprietario: foto dei riflessi rifatta solo quando la sala cambia (luci, tende, caminetto), e schermata di
 caricamento che aspetta finché la barra avanza, al massimo 60 secondi. Fatto anche quello che Fable diceva «in ogni

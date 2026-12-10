@@ -46,7 +46,7 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=f9dda03f8c';
 import { createWalls } from './muri.js?v=412d2824a3';
-import { createLights } from './luci.js?v=255576f002';
+import { createLights } from './luci.js?v=f17bc78a12';
 import { applicaGrafica } from './grafica.js?v=922e751318';
 import { createStats } from './misure.js?v=cbed239023';
 import { buildBoard } from './bacheca.js?v=759d3d1898';
@@ -695,7 +695,7 @@ tableFootball.open(s.team,s.pair);return}
   // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
   const place = (x, z, yaw = cam.yaw, pitch = cam.pitch) => { pos.x = x; pos.z = z; cam.yaw = yaw; cam.pitch = pitch; collide(pos); };
   // luci per stanza (luci.js)
-  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed });
+  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il

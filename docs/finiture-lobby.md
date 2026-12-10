@@ -92,7 +92,15 @@ con la preparazione a metà, e se dei file arrivavano dopo la preparazione non s
   nascosti del ping pong in più).
 Misurato nell'anteprima arrivando a piedi dalla sala giochi, aprendo la porta col tasto E ed entrando
 (`/_prova-lobby.html?admin`, che entra come amministratore): nessun programma nuovo e nessun fotogramma oltre 35 ms
-(prima 514 ms). **Da provare sul telefono vero.**
+(prima 514 ms).
+- **Giro di prova** (stessa sera, dopo la prova del proprietario sul telefono: «se lascio la porta aperta, esco e
+  rientro funziona; se la porta è chiusa e la devo aprire si blocca per un po'»): sul telefono la scheda video finisce
+  di prepararsi solo al primo disegno vero sullo schermo, e con la porta chiusa la sala poker non si disegnava mai
+  sotto la schermata di caricamento. Ora `prepara` in `luci.js`, finché la Lobby non si vede, fa un disegno vero da
+  dentro ogni sala (`GIRO`: Lobby, biliardo, sala giochi, tavoli, cinema, sala poker; Zona e Lunapark no) in quattro
+  direzioni, con le luci della sala e i pezzi nascosti in vista. Nell'anteprima `/_prova-lobby.html?admin&avvio` (la
+  Lobby si apre solo quando è pronta, come nell'app; `window.provaLuci.giro` dice quali sale ha fatto): tutte e sei
+  le sale prima dell'apertura, entrando nessun programma nuovo. **Da provare sul telefono vero** con la porta chiusa.
 
 ## Orologio della sala giochi (10 dicembre 2026)
 
