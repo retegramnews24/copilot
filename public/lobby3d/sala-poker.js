@@ -176,7 +176,6 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     notte = null,
     cubo = null,
     cuboRender = null,
-    cuboFaccia = null, // la foto dei riflessi da rifare: la prossima faccia (0-5), o null
     disegnatore = null,
     camera = null,
     tv = null,
@@ -305,35 +304,6 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     });
     cuboRender = 0;
   }
-  // la prima foto dei riflessi si fa sotto la schermata di caricamento (luci.js, prepareLights, con le luci della
-  // sala): la prima volta la scheda video prepara di nuovo i programmi di tutta la sala per disegnarla dentro la foto,
-  // e entrando la prima volta la Lobby si fermava (503 ms su un computer, di più sul telefono; il proprietario, 10
-  // dicembre 2026: «quando si entra nella stanza segreta si blocca per caricare»). Entrando si rifà, ma costa poco.
-  // una faccia della foto (come CubeCamera.update di three.js, che le fa tutte e sei insieme)
-  function fotoFaccia(r, i) {
-    const cam = cubo.camera;
-    if (cam.coordinateSystem !== r.coordinateSystem) {
-      cam.coordinateSystem = r.coordinateSystem;
-      cam.updateCoordinateSystem();
-    }
-    const prima = r.getRenderTarget(),
-      faccia = r.getActiveCubeFace(),
-      livello = r.getActiveMipmapLevel();
-    r.setRenderTarget(cubo, i, 0);
-    r.render(scene, cam.children[i]);
-    r.setRenderTarget(prima, faccia, livello);
-    cubo.texture.needsPMREMUpdate = true;
-  }
-  root.userData.prepara = {
-    room: 'Sala poker',
-    fn: r => {
-      if (!pronto || !cubo) return;
-      const visibile = root.visible;
-      root.visible = true;
-      cubo.camera.update(r, scene);
-      root.visible = visibile;
-    }
-  };
 
   // ---------- applicare lo stato: colori e intensità delle luci, fuoco ----------
   const colore = c => new THREE.Color(COLORI[c]?.[1] || COLORI[0][1]);
@@ -814,14 +784,9 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       cuboRender -= dt;
       if (cuboRender <= 0) {
         cuboRender = null;
-        if (disegnatore) cuboFaccia = 0;
+        if (disegnatore) cubo.camera.update(disegnatore, scene);
         else cuboRender = 1; // il disegnatore arriva col primo disegno della sala
       }
-    }
-    // la foto si rifà una faccia per fotogramma (sei disegni tutti insieme erano 50 ms su un computer: uno scatto)
-    if (root.visible && cuboFaccia !== null && disegnatore) {
-      fotoFaccia(disegnatore, cuboFaccia);
-      cuboFaccia = cuboFaccia < 5 ? cuboFaccia + 1 : null;
     }
     // la radio del bancone tace entrando e qui suona la musica della sala (se è accesa), come alla tenda del cinema
     const dentroQuanto = suoniDentro(pos.x, pos.z, secRoom.aperta?.() || 0);
