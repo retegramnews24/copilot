@@ -55,7 +55,8 @@ let now = 1000;
               hit = P.castAim(T, balls, c, dir.x, dir.z);
             assert.equal(hit.ball, o, 'la linea trova la bilia');
             const line = Math.atan2(o.z - (c.z + dir.z * hit.t), o.x - (c.x + dir.x * hit.t));
-            P.strike(c, ux, uz, speed, 0, sx);
+            // effetto alto 0,8: la bianca parte già rotolando (col colpo al centro, piano e da lontano, non arriva)
+            P.strike(c, ux, uz, speed, 0.8, sx);
             const ev = [];
             for (let i = 0; i < 4000 && !ev.some(e => e.t === 'ball'); i++) P.step(T, balls, null, P.H, ev);
             let d = Math.abs(Math.atan2(o.vz, o.vx) - line);
@@ -63,6 +64,65 @@ let now = 1000;
             worst = Math.max(worst, (d * 180) / Math.PI);
           }
   assert.ok(worst < 0.2, 'nei tagli la bilia colpita parte entro 0,2 gradi dalla linea: ' + worst.toFixed(3));
+}
+
+// ---- effetti come nel vero (11 dicembre 2026): colpo al centro senza rotazione, tiro a ritornare, effetto laterale ----
+{
+  const libero = { ...P.makeTable('carom'), rails: [], L: 1e6, W: 1e6 }, // senza sponde
+    R = P.TABLES.pool.R;
+  // colpo dritto e pieno: dove si ferma la bianca rispetto al punto dell'urto (+ segue, − torna indietro)
+  const dritto = (sy, speed, dist) => {
+    const c = P.makeBall(0, -dist - 2 * R, 0, R),
+      o = P.makeBall(1, 0, 0, R);
+    P.strike(c, 1, 0, speed, sy, 0);
+    for (let i = 0; i < 20000; i++) {
+      P.step(libero, [c, o], null, P.H, []);
+      if (!P.moving([c, o])) break;
+    }
+    return c.x + 2 * R;
+  };
+  assert.ok(Math.abs(dritto(0, 3, 0.3)) < 0.3, 'colpo al centro da vicino: la bianca si ferma quasi sul posto');
+  assert.ok(dritto(-1, 3, 0.3) < -1, 'effetto basso: la bianca torna indietro');
+  assert.ok(dritto(1, 3, 0.3) > 2, 'effetto alto: la bianca segue');
+  assert.ok(dritto(0, 1.5, 1.5) > 0.2, 'piano e da lontano la bianca arriva rotolando e segue un po');
+  // la bianca non accelera da sola dopo il colpo (prima con l'effetto alto passava da 3 a 3,6 m/s)
+  {
+    const c = P.makeBall(0, 0, 0, R);
+    P.strike(c, 1, 0, 3, 1, 0);
+    let vmax = 0;
+    for (let i = 0; i < 240; i++) {
+      P.step(libero, [c], null, P.H, []);
+      vmax = Math.max(vmax, c.vx);
+    }
+    assert.ok(vmax < 3.3, 'effetto alto: al massimo il 7% in più, ' + vmax.toFixed(2));
+  }
+  // effetto laterale: dopo un secondo c'è ancora quasi tutto, e sulla sponda presa dritta la bilia esce di lato
+  // (a destra di chi tira con l'effetto a destra) di 15-35 gradi; senza effetto a 45 gradi esce tra 35 e 50
+  const T = P.makeTable('carom');
+  const sponda = (dx, dz, sx) => {
+    const b = P.makeBall(0, 0, 0, T.R),
+      ev = [];
+    P.strike(b, dx, dz, 1.5, 0.8, sx);
+    const s0 = b.side;
+    let dopo = 0;
+    for (let i = 0; i < 600 && !ev.length; i++) {
+      P.step(T, [b], null, P.H, ev);
+      if (i === 119) dopo = b.side;
+    }
+    for (let i = 0; i < 40; i++) P.step(T, [b], null, P.H, ev); // finisce di strisciare dopo il rimbalzo
+    return { b, resta: s0 ? dopo / s0 : 0 };
+  };
+  const dritta = sponda(0, 1, 1);
+  const storta = (Math.atan2(-dritta.b.vx, -dritta.b.vz) * 180) / Math.PI;
+  assert.ok(storta > 15 && storta < 35, 'effetto laterale sulla sponda: ' + storta.toFixed(1));
+  const lungo = sponda(Math.SQRT1_2, Math.SQRT1_2, 0).b;
+  const uscita = (Math.atan2(-lungo.vz, lungo.vx) * 180) / Math.PI;
+  assert.ok(uscita > 35 && uscita < 50, 'sponda a 45 gradi senza effetto: ' + uscita.toFixed(1));
+  const lento = P.makeBall(0, 0, 0, T.R);
+  P.strike(lento, 1, 0, 1, 0, 1);
+  const s0 = lento.side;
+  for (let i = 0; i < 120; i++) P.step(libero, [lento], null, P.H, []);
+  assert.ok(lento.side / s0 > 0.7, "l'effetto laterale dura: dopo un secondo " + (lento.side / s0).toFixed(2));
 }
 
 // ---- mira dal vivo: il server gira agli altri solo la mira di chi tira, per il colpo in corso, nei limiti ----
@@ -416,7 +476,7 @@ for (const [scores, over] of [
   at(g, 0, 0.066, 0.02);
   at(g, 1, 0.8, 0.02);
   at(g, 2, 0.9, -0.4);
-  const { events, out } = E.playShot(g, { dx: 1, dz: 0, speed: 0.5, sy: 0, sx: 0 });
+  const { events, out } = E.playShot(g, { dx: 1, dz: 0, speed: 0.5, sy: 0.8, sx: 0 }); // piano, già rotolando
   assert.ok(!events.some(e => e.t === 'pin'), 'nessun birillo cade da solo');
   assert.ok(!out.foul, 'colpo regolare');
   assert.deepEqual(g.scores, [0, 0]);

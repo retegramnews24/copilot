@@ -5,7 +5,7 @@ import { EffectComposer } from '../vendor/three/addons/postprocessing/EffectComp
 import { RenderPass } from '../vendor/three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from '../vendor/three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from '../vendor/three/addons/postprocessing/OutputPass.js';
-import { PIN_R } from './physics.js?v=ac32be3184';
+import { PIN_R } from './physics.js?v=dd1cfdd6c3';
 
 export const CLOTHS = {
   verde: { c: '#0c5e38', name: 'Verde' },

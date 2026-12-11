@@ -1,8 +1,8 @@
 // Il computer: prepara tanti colpi candidati (palla fantasma verso le buche, colpi sulla bilia avversaria,
 // accosti al pallino…), li simula con la fisica vera e le stesse regole, e sceglie il migliore.
 // Il livello decide quanto sbaglia la mira.
-import * as P from './physics.js?v=ac32be3184';
-import * as E from './engine.js?v=e1ff7769be';
+import * as P from './physics.js?v=dd1cfdd6c3';
+import * as E from './engine.js?v=1d15273d1b';
 
 const LEVELS = {
   facile: { err: 0.022, pick: 5, spin: false, budget: 24 },

@@ -99,8 +99,18 @@ snooker con la sola nera il primo fallo chiude il frame. File: `public/biliardo/
 `tests/biliardo.test.js`, timbri. Passate `biliardo.test`, `biliardo-runtime`, `partite-lunghe`, `test:pagine`,
 `release:check`, `format:check`, `precarica`, `giochi-avvio`. Il birillo tolto non l'ho guardato nel gioco vero
 (capita di rado): **da guardare su staging** quando succede. **Da decidere col proprietario:** i punti 3, 4 e 5 delle
-regole (birilli col pallino, boccette di sponda, tiro fisso) e la fisica (effetto alto e basso spostati, il tiro a
-ritornare quasi non esiste: correggerla cambia tutti i tiri).
+regole (birilli col pallino, boccette di sponda, tiro fisso).
+
+**Biliardo: effetti e sponde come nel vero (11 dicembre 2026; il proprietario: «correggi anche la fisica dei tiri»;
+in un commit su staging; `docs/biliardo.md`, «Effetti e sponde come nel vero», con la tabella prima e dopo).** Il
+colpo al centro ora parte senza rotazione (da vicino la bianca si ferma), il tiro a ritornare esiste, con l'effetto
+alto la bianca non accelera più, l'effetto laterale dura e lavora sulle sponde, le sponde hanno l'attrito vero, la
+linea della bianca dopo l'urto mostra dove va davvero. Numero della fisica 3: chi ha la pagina vecchia legge di
+riaprire il gioco. Le buche non sono state toccate: rimisurate bene, erano a posto. File: `public/biliardo/physics.js`,
+`engine.js`, `main.js`, `index.html`, `tests/biliardo.test.js`, timbri. Passate `biliardo.test`, `biliardo-runtime`,
+`partite-lunghe`, `test:pagine`, `release:check`, `format:check`; il computer imbuca come prima. Nell'anteprima il
+gioco si apre e tira senza errori, ma **come si sentono i tiri va provato dal proprietario su staging** (colpo
+fermo, ritorno, effetto sulle sponde, linea della bianca), e una partita online in due.
 
 **Biliardo: urti al contatto esatto e pausa concordata online (10 dicembre 2026, sera; uscito con la 1.1.4; tutto in `docs/biliardo.md`, «Urti al momento esatto del contatto» e «Pausa concordata online»).** Fisica:
 nei tagli la bilia colpita parte sulla linea di mira (prima fino a 8 gradi fuori), punte delle sponde corrette, linea

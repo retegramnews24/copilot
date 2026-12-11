@@ -7,7 +7,7 @@
 //   Palla 8: World Standardized Rules WPA (8-Ball). Snooker: Official Rules of Snooker WPBSA.
 //   5 birilli: regole UMB/FIBiS della specialità. Boccette: Regolamento tecnico FIBiS "Boccette 5 birilli" (2017).
 //   Palla 9: World Standardized Rules WPA (9-Ball). Carambola (libera, una sponda, tre sponde): regolamento UMB.
-import * as P from './physics.js?v=ac32be3184';
+import * as P from './physics.js?v=dd1cfdd6c3';
 
 // numero della fisica (physics.js): il server lo manda con lo stato, il telefono lo confronta col suo
 export const FISICA = P.FISICA;
@@ -338,7 +338,7 @@ export function beginShot(m, s) {
   let dx = num(s.dx) ? s.dx : 1;
   const dz = num(s.dz) ? s.dz : 0;
   if (dx === 0 && dz === 0) dx = 1;
-  P.strike(b, dx, dz, sp, cl(s.sy), cl(s.sx));
+  P.strike(b, dx, dz, sp, cl(s.sy), cl(s.sx), !usesCue(m)); // a mano (boccette) la bilia parte rotolando
   return b;
 }
 

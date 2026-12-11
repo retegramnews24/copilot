@@ -128,7 +128,8 @@ grado (solo + − × ÷ e `Math.sqrt`), si fa l'urto lì e si va avanti per il r
   mira dal vivo di chi guarda). La stecca resta dove si mira.
 - **Il computer:** sceglie i tiri con la geometria esatta e li prova con la fisica; prima nei tagli molti risultavano
   sbagliati. Su 60 tavoli di palla 8 a caso imbuca: Facile 40% (prima 40%), Medio 55% (57%), Difficile 93% (83%).
-- **Numero della fisica:** `FISICA` in `physics.js` (ora 2), mandato dal server con lo stato; un telefono con la
+- **Numero della fisica:** `FISICA` in `physics.js` (2 con questa correzione, 3 dall'11 dicembre: «Effetti e sponde
+  come nel vero»), mandato dal server con lo stato; un telefono con la
   pagina di prima di un rilascio dice «È uscita una versione nuova del biliardo: chiudi e riapri il gioco». In una
   partita in corso il risultato è sempre quello del server; chi ha la pagina vecchia vede il colpo un po' diverso e
   alla fine le bilie saltano al tavolo giusto (le pagine di prima della versione 2 non hanno l'avviso).
@@ -140,8 +141,8 @@ grado (solo + − × ÷ e `Math.sqrt`), si fa l'urto lì e si va avanti per il r
 
 Chiesto dal proprietario: «controlla se rispettano le regole ufficiali e se i tiri sono veritieri». Boccette
 confrontate col regolamento FIBiS intero, 5 birilli con la sintesi citata sopra, gli altri con le regole note (testo
-ufficiale non riletto). Fisica misurata con `physics.js` vero. **Corretti i punti 1 e 2** (il proprietario: «Sì,
-correggi»), il resto è da decidere.
+ufficiale non riletto). Fisica misurata con `physics.js` vero. **Corretti i punti 1 e 2** delle regole (il
+proprietario: «Sì, correggi») **e la fisica** (sezione qui sotto); i punti 3, 4 e 5 delle regole sono da decidere.
 
 **Regole, errori trovati (provati con partite costruite a mano):**
 
@@ -169,24 +170,50 @@ rimessa dopo la parità tirata dall'avversario invece che a sorte, niente fallo 
 5 birilli, in un tiro con fallo casin e carambola si perdono invece di andare all'avversario; boccette, nell'acchito
 non si controlla che il pallino sia colpito senza sponde.
 
-**Fisica, cosa è vero:** tagli esatti, bianca che rotola deviata di 36 gradi su mezza bilia (vero: circa 34), urti
-che non creano energia, sponda dritta al 78%, panno veloce ma credibile, stesso colpo sempre uguale.
+**Fisica, cosa era già vero:** tagli esatti, urti che non creano energia, sponda dritta al 78%, panno veloce ma
+credibile, stesso colpo sempre uguale. **Buche: a posto** (rimisurate contando solo la buca mirata: le centrali
+prendono fino a 60 gradi fuori dal loro asse e niente oltre, a ogni forza, come nel vero; quelle d'angolo del pool
+prendono tutto, anche lungo la sponda a tutta forza, quelle dello snooker no. La prima misura, che le dava «strane»,
+era sbagliata: contava anche le bilie finite in un'altra buca dopo un giro del tavolo). Non toccate.
 
-**Fisica, cosa non è vero:**
+## Effetti e sponde come nel vero (11 dicembre 2026, il proprietario: «correggi anche la fisica dei tiri»)
 
-- **Effetto alto e basso spostati** (`strike`, `k = 1 + 2,5·sy·0,5`): il colpo al centro parte già rotolando, quindi
-  la bianca segue sempre (3,5 m a forza media); nel vero striscia e da vicino si ferma. Il tiro a ritornare quasi non
-  esiste (al massimo 11 cm, con la bilia a 30 cm, forza alta e effetto tutto basso). Con l'effetto alto la bianca
-  accelera dopo il colpo (da 3 a 3,6 m/s). Il commento in cima al file dice «5/7 della velocità per un colpo al
-  centro», cioè il comportamento vero: basterebbe togliere l'1, ma cambia tutti i tiri (numero della fisica, computer
-  e prove da rifare).
-- **Effetto laterale debole e breve:** dopo mezzo secondo ne resta il 20%, dopo un secondo il 4%; sulla sponda presa
-  dritta sposta al massimo 9 gradi (nel vero 20-30). Niente effetto passato alle altre bilie.
-- **Sponde sempre «lunghe»:** 45 gradi in entrata, 33 in uscita, uguale a ogni forza (nel vero vicino allo specchio,
-  più stretto tirando forte).
-- **Buche:** d'angolo molto larghe (entra anche lungo la sponda a tutta forza); centrali strane agli angoli stretti (a
-  20 gradi entra forte e non piano, a 10 gradi entra).
-- **Linea della bianca dopo l'urto:** mostra solo la direzione del primo istante, poi la bianca curva in avanti.
+Numero della fisica 3 (`FISICA` in `physics.js`): chi ha la pagina di prima legge l'avviso di riaprire il gioco. Le
+boccette lanciate a mano partono rotolando come prima; per loro cambiano solo le sponde.
+
+| Cosa | Prima | Adesso (misurato) |
+| --- | --- | --- |
+| Colpo al centro, bilia a 30 cm, forza media (3 m/s) | la bianca segue di 3,5 m | si ferma a 19 cm: «colpo fermo» |
+| Tutto effetto basso, stessa bilia | si ferma sul posto | torna indietro di 3,1 m; a 80 cm di 1,6 m; a 1,5 m non torna più |
+| Tutto effetto alto | la bianca accelera da 3 a 3,6 m/s e segue di 14 m | resta a 3,2 m/s, segue di 4,2 m |
+| Piano (1,5 m/s), colpo al centro | rotola e segue | arriva rotolando lo stesso e segue (da 34 a 47 cm) |
+| Taglio di mezza bilia, bianca che rotola | devia di 36 gradi | 34 gradi (regola dei 30 gradi) |
+| Effetto laterale dopo 1 secondo | ne resta il 4% | ne resta il 92% |
+| Sponda presa dritta con tutto l'effetto laterale | esce storta di 3-9 gradi | di 20 gradi se rotola, 27 se arriva strisciando |
+| Sponda a 45 gradi senza effetto | esce a 33 gradi, a ogni forza | piano (rotola) a 39 gradi, forte (striscia) a 51 |
+
+- **Effetto alto e basso** (`strike`): la stecca che colpisce a `b` raggi dal centro dà una rotazione `2,5·b·v`, con
+  `b` al massimo 0,5 (`TIP`). Al centro la bilia parte senza rotazione, striscia e poi rotola ai 5/7 della velocità.
+  Prima c'era un «1 +» di troppo: il colpo al centro partiva già rotolando.
+- **Effetto laterale:** parte più forte (`2,5·0,5·v`), si consuma piano e in modo costante (`SPIN_DECEL`, 0,3 m/s²)
+  invece di sparire in mezzo secondo. Resta senza effetto sulla corsa sul panno e sulle altre bilie (semplificazione).
+- **Sponde:** attrito vero lungo la gomma (`MU_RAIL` 0,25): il punto che tocca striscia a (velocità lungo la sponda +
+  effetto), l'attrito ne toglie fino a 2/7 ma non più di attrito × colpo, e quello che toglie alla velocità lo passa
+  alla rotazione. Così l'effetto allarga o stringe il rimbalzo, una bilia senza effetto ne prende un po' dalla sponda,
+  e chi arriva forte (strisciando) esce più stretto di chi arriva piano (rotolando), come nel vero.
+- **Linea della bianca dopo l'urto** (`cueAfter` in `physics.js`, usata da `aimGuide` in `main.js`): non più la
+  direzione del primo istante, ma dove la bianca va davvero, rifacendo il colpo con la fisica vera, l'effetto scelto e
+  la forza che si sta caricando (a forza non ancora scelta, una forza media). Col colpo fermo la linea sparisce, col
+  tiro a ritornare va indietro. La vede uguale anche chi guarda la mira dal vivo.
+- **Il computer:** prova i tiri con la fisica, quindi si adatta da solo. Su 40 tavoli di palla 8 imbuca: Facile 39%
+  (prima 35%), Medio 68% (51%), Difficile 86% (86%); 80 tiri per livello, quindi qualche punto è caso. Le partite
+  computer contro computer finiscono in tutte e sei le specialità.
+- **Scritta nell'aiuto dell'effetto** (`index.html`): aggiunto «al centro, da vicino, si ferma sul posto».
+- Prove nuove in `tests/biliardo.test.js` (colpo fermo, ritorno, seguire, niente accelerazione, effetto laterale che
+  dura e che lavora sulla sponda, sponda a 45 gradi); due prove adattate perché contavano sul colpo al centro che
+  rotolava subito (tagli e birillo sotto la bilia: ora tirano con un po' di effetto alto).
+- **Non fatto, da decidere:** l'uscita forte dalle sponde non dipende dalla forza in sé (solo da quanto la bilia
+  striscia); niente salti né bilie fuori dal tavolo; le buche d'angolo del pool restano larghe.
 
 ## Dove è collegato nell'app
 
