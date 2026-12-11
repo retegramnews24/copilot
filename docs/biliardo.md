@@ -11,7 +11,7 @@ Pubblicato in Binottoland Playground dalla versione 1.0.35: scheda nel catalogo,
 |---|---|---|
 | Palla 8 | [WPA World Standardized Rules](https://wpapool.com/rules-of-play/) | si chiama solo la buca della nera; dopo uno spacco non valido si rifà sempre il triangolo (niente scelta dell'avversario) |
 | Palla 9 | [WPA World Standardized Rules](https://wpapool.com/rules-of-play/) | niente "push out" dopo lo spacco |
-| Snooker | [WPBSA Official Rules](https://wpbsa.com/rules/) | con la "free ball" (snookerato dopo un fallo); niente "miss" e richiesta di far rigiocare; 6, 10 o 15 rosse |
+| Snooker | [WPBSA Official Rules](https://wpbsa.com/rules/) | con la "free ball" (snookerato dopo un fallo); niente "miss" e richiesta di far rigiocare; 6, 10 o 15 rosse; a parità sull'ultima nera tira l'avversario, senza sorteggio |
 | Carambola | [regolamento UMB](https://www.umb-carom.org/) (libera, una sponda, tre sponde) | niente ripresa di pareggio per il secondo giocatore e niente riquadri della libera; partita a 10/15/25/40 punti |
 | 5 birilli | regole UMB/FIBiS della specialità ([sintesi](https://en.wikipedia.org/wiki/Five-pin_billiards)) | il rosso da solo vale 10 (regola professionistica dal 2013); niente salti e bilie fuori dal tavolo |
 | Boccette | [Regolamento tecnico FIBiS «Boccette 5 birilli» (2017)](https://www.fibisromagna.it/doc/15995Doc_10266.pdf) | niente acchito alla sponda per scegliere chi comincia (sorteggio); il "friso" non è riconosciuto (il "traversino" sì); niente bilie fuori dal tavolo; partita a 50/80/100 punti |
@@ -135,6 +135,58 @@ grado (solo + − × ÷ e `Math.sqrt`), si fa l'urto lì e si va avanti per il r
 - Prova nuova in `tests/biliardo.test.js`: tagli di 15, 30, 45 e 60 gradi a più distanze e forze, con e senza
   effetto: la bilia colpita parte entro 0,2 gradi dalla linea. Cambiate due prove che contavano sull'errore: la
   carambola libera (rosso preso più fino) e le partite lunghe (una bilia ferma appesa alla bocca di una buca vale).
+
+## Controllo di regole e fisica (11 dicembre 2026)
+
+Chiesto dal proprietario: «controlla se rispettano le regole ufficiali e se i tiri sono veritieri». Boccette
+confrontate col regolamento FIBiS intero, 5 birilli con la sintesi citata sopra, gli altri con le regole note (testo
+ufficiale non riletto). Fisica misurata con `physics.js` vero. **Corretti i punti 1 e 2** (il proprietario: «Sì,
+correggi»), il resto è da decidere.
+
+**Regole, errori trovati (provati con partite costruite a mano):**
+
+1. **Bilia ferma sopra la sede di un birillo** (5 birilli e boccette). **Corretto.** A fine tiro il birillo si
+   rimetteva in piedi dentro la bilia e al tiro dopo cadeva da solo al primo istante, contato a quella bilia (fallo da
+   2 punti se era la propria, punti sbagliati se era l'altra); capitava in circa 1 tiro su 80 ai 5 birilli, molto
+   meno alle boccette. Ora, come nel regolamento (boccette art. 13), il birillo resta fuori finché la sede non è
+   libera: `standPins` in `engine.js` lo segna `out` (non in piedi, non contato nei punti, non disegnato:
+   `scene3d.js`, `syncPins`), si ricontrolla a fine tiro e all'inizio del tiro dopo (una bilia in mano spostata
+   libera la sede) e chi gioca legge «Un birillo resta fuori: c'è una bilia sulla sua sede». La fisica non cambia
+   (`FISICA` resta 2): online decide il server, una pagina vecchia vede solo il birillo sdraiato invece che tolto.
+2. **Snooker, ultima nera. Corretto.** Con la sola nera sul tavolo il primo punto o il primo fallo chiude il frame,
+   anche senza nera in buca (prima dopo un fallo si continuava). A parità dopo il fallo la nera torna sul punto e si
+   gioca dalla D; tira l'avversario di chi ha tirato (niente sorteggio: semplificazione).
+3. **5 birilli, birilli col pallino:** se la propria bilia prende l'avversaria e poi il pallino, i birilli abbattuti
+   dal pallino non contano (solo i 4 della carambola); per la sintesi citata valgono. Da decidere.
+4. **Boccette, propria bilia sui birilli dopo una sponda:** per il regolamento è un tiro indiretto regolare (punti
+   all'avversario, doppi se ha toccato la sponda corta in fondo, il tavolo resta così: art. 9.1 d, 9.3 e
+   «direttamente»); nel gioco è irregolare (tutto rimesso com'era, punti semplici). Letto nel codice.
+5. **Boccette, «tiro fisso»** (art. 9.2 c): manca e non è tra le semplificazioni.
+
+Minori: palla 8, con la bianca in mano dietro la linea si può colpire una bilia dietro la linea (WPA lo vieta);
+snooker, penale 4 quando si deve colpire un colore e non si tocca niente (senza colore dichiarato sarebbe 7), nera
+rimessa dopo la parità tirata dall'avversario invece che a sorte, niente fallo per chi si nasconde dietro la free ball;
+5 birilli, in un tiro con fallo casin e carambola si perdono invece di andare all'avversario; boccette, nell'acchito
+non si controlla che il pallino sia colpito senza sponde.
+
+**Fisica, cosa è vero:** tagli esatti, bianca che rotola deviata di 36 gradi su mezza bilia (vero: circa 34), urti
+che non creano energia, sponda dritta al 78%, panno veloce ma credibile, stesso colpo sempre uguale.
+
+**Fisica, cosa non è vero:**
+
+- **Effetto alto e basso spostati** (`strike`, `k = 1 + 2,5·sy·0,5`): il colpo al centro parte già rotolando, quindi
+  la bianca segue sempre (3,5 m a forza media); nel vero striscia e da vicino si ferma. Il tiro a ritornare quasi non
+  esiste (al massimo 11 cm, con la bilia a 30 cm, forza alta e effetto tutto basso). Con l'effetto alto la bianca
+  accelera dopo il colpo (da 3 a 3,6 m/s). Il commento in cima al file dice «5/7 della velocità per un colpo al
+  centro», cioè il comportamento vero: basterebbe togliere l'1, ma cambia tutti i tiri (numero della fisica, computer
+  e prove da rifare).
+- **Effetto laterale debole e breve:** dopo mezzo secondo ne resta il 20%, dopo un secondo il 4%; sulla sponda presa
+  dritta sposta al massimo 9 gradi (nel vero 20-30). Niente effetto passato alle altre bilie.
+- **Sponde sempre «lunghe»:** 45 gradi in entrata, 33 in uscita, uguale a ogni forza (nel vero vicino allo specchio,
+  più stretto tirando forte).
+- **Buche:** d'angolo molto larghe (entra anche lungo la sponda a tutta forza); centrali strane agli angoli stretti (a
+  20 gradi entra forte e non piano, a 10 gradi entra).
+- **Linea della bianca dopo l'urto:** mostra solo la direzione del primo istante, poi la bianca curva in avanti.
 
 ## Dove è collegato nell'app
 

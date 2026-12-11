@@ -91,6 +91,17 @@ nessun programma nuovo entrando, nessun fotogramma oltre 35 ms (prima 514). Pass
 la barra arriva a «Lobby pronta»?, in Debug «programmi» non sale entrando, un minuto di attesa nell'atrio non cambia
 niente).
 
+**Biliardo: controllo di regole e fisica (11 dicembre 2026; in un commit su staging; elenco in `docs/biliardo.md`,
+«Controllo di regole e fisica»).** Trovati 5 errori nelle regole e 5 punti dove i tiri non sono come nel vero.
+**Corretti i due errori certi** (il proprietario: «Sì, correggi»): il birillo con una bilia ferma sulla sua sede
+resta fuori finché la sede non è libera (prima cadeva da solo al tiro dopo: fallo o punti di nessuno), e nello
+snooker con la sola nera il primo fallo chiude il frame. File: `public/biliardo/engine.js`, `scene3d.js`,
+`tests/biliardo.test.js`, timbri. Passate `biliardo.test`, `biliardo-runtime`, `partite-lunghe`, `test:pagine`,
+`release:check`, `format:check`, `precarica`, `giochi-avvio`. Il birillo tolto non l'ho guardato nel gioco vero
+(capita di rado): **da guardare su staging** quando succede. **Da decidere col proprietario:** i punti 3, 4 e 5 delle
+regole (birilli col pallino, boccette di sponda, tiro fisso) e la fisica (effetto alto e basso spostati, il tiro a
+ritornare quasi non esiste: correggerla cambia tutti i tiri).
+
 **Biliardo: urti al contatto esatto e pausa concordata online (10 dicembre 2026, sera; uscito con la 1.1.4; tutto in `docs/biliardo.md`, «Urti al momento esatto del contatto» e «Pausa concordata online»).** Fisica:
 nei tagli la bilia colpita parte sulla linea di mira (prima fino a 8 gradi fuori), punte delle sponde corrette, linea
 di mira con la deviazione dell'effetto, numero della fisica (`FISICA` 2) nello stato; il computer Difficile imbuca di

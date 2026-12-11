@@ -1,8 +1,8 @@
 // Biliardo: collega sala 3D, fisica, regole delle quattro specialità, computer, comandi e partite online.
-import { Table3D, CLOTHS } from './scene3d.js?v=3d6382d631';
+import { Table3D, CLOTHS } from './scene3d.js?v=99b02e6acd';
 import * as P from './physics.js?v=ac32be3184';
-import * as E from './engine.js?v=701793b28d';
-import { plan } from './ai.js?v=d01ca86ffa';
+import * as E from './engine.js?v=e1ff7769be';
+import { plan } from './ai.js?v=70c25ff629';
 import { Sfx } from './sound.js?v=201ebb1be1';
 
 const $ = (id) => document.getElementById(id);

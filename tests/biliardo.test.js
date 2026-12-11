@@ -386,6 +386,58 @@ for (const [shot, ok] of [
   assert.equal(g.freeBall, true, 'free ball assegnata');
   assert.ok(E.legalFirst(g).includes(21), 'con la free ball si può colpire anche un colore');
 }
+// snooker: con la sola nera sul tavolo il primo fallo chiude il frame, anche se la nera non va in buca
+for (const [scores, over] of [
+  [[30, 20], true], // 30 a 27: vince chi era avanti
+  [[27, 20], false] // 27 pari: nera sul punto, bianca nella D, tira l'altro
+]) {
+  const g = E.newGame('snooker', two, { reds: 6 });
+  for (const b of g.balls) if (b.id && b.id !== 21) b.on = false;
+  at(g, 0, 0, 0.3);
+  Object.assign(g, { on: 'clear', inHand: null, cur: 0, scores });
+  const { out } = E.playShot(g, { dx: -1, dz: 0, speed: 1, sy: 0, sx: 0 }); // manca la nera
+  assert.match(out.foul, /Nessuna bilia toccata/);
+  assert.deepEqual(g.scores, [scores[0], 27], '7 punti di penale');
+  assert.equal(g.over, over, 'ultima nera: il fallo chiude il frame, se non è pari');
+  if (over) assert.equal(g.winner, 0);
+  else {
+    assert.equal(g.cur, 1);
+    assert.equal(g.inHand, 'D');
+    assert.deepEqual([g.balls[21].x, g.balls[21].z], [E.snkSpot(E.tableOf(g), 21).x, 0], 'nera sul suo punto');
+    assert.equal(g.freeBall, false);
+  }
+}
+// birilli: una bilia ferma sopra la sede di un birillo lo tiene fuori dal gioco finché non si sposta (prima il
+// birillo tornava in piedi dentro la bilia e al tiro dopo cadeva da solo)
+{
+  // la mia bilia è sopra la sede di un birillo laterale e parte verso l'avversaria: niente fallo, nessun birillo cade
+  const g = E.newGame('italiana', two, {});
+  Object.assign(g, { inHand: null });
+  at(g, 0, 0.066, 0.02);
+  at(g, 1, 0.8, 0.02);
+  at(g, 2, 0.9, -0.4);
+  const { events, out } = E.playShot(g, { dx: 1, dz: 0, speed: 0.5, sy: 0, sx: 0 });
+  assert.ok(!events.some(e => e.t === 'pin'), 'nessun birillo cade da solo');
+  assert.ok(!out.foul, 'colpo regolare');
+  assert.deepEqual(g.scores, [0, 0]);
+  assert.ok(
+    g.pins.every(p => p.up && !p.out),
+    'sede libera: il birillo torna in piedi'
+  );
+  // l'avversaria è ferma sopra la sede del rosso: chi tira la manca, 2 punti di fallo e basta; il rosso resta fuori
+  const h = E.newGame('italiana', two, {});
+  Object.assign(h, { inHand: null });
+  at(h, 0, -1.0, 0.4);
+  at(h, 1, 0.02, 0);
+  at(h, 2, 0.9, -0.4);
+  const r = E.playShot(h, { dx: 0, dz: 1, speed: 0.6, sy: 0, sx: 0 });
+  assert.ok(!r.events.some(e => e.t === 'pin'), 'il birillo sotto la bilia non cade');
+  assert.deepEqual(h.scores, [0, 2]);
+  assert.equal(h.pins[0].out, true, 'il rosso resta fuori');
+  assert.equal(h.pins[0].up, false);
+  assert.equal(h.pins.filter(p => p.up).length, 4);
+  assert.match(r.out.msg, /birillo resta fuori/);
+}
 
 // tutte le specialità giocate fino in fondo dal computer, e online con il pilota automatico
 for (const variant of Object.keys(E.VARIANTS)) {

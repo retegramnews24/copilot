@@ -652,6 +652,9 @@ export class Table3D {
     if (!pins || !this.pinMeshes.length) return;
     pins.forEach((p, i) => {
       const pm = this.pinMeshes[i];
+      // tolto dal gioco finché una bilia è ferma sulla sua sede (engine.js, standPins): non si disegna
+      pm.pivot.visible = !p.out;
+      if (p.out) { pm.t = 0; return; }
       if (p.up) { pm.t = 0; pm.pivot.rotation.set(0, 0, 0); pm.pivot.position.set(p.x, 0, p.z); return; }
       pm.t = Math.min(1, pm.t + dt * 4);
       const k = pm.t * pm.t;
