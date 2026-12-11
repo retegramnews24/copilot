@@ -11,6 +11,9 @@ Aggiornato il 10 dicembre 2026.
 
 - `main` e `staging`: **1.1.4** (10 dicembre, sera; il proprietario: «provato da cellulare va bene, commit e push su
   main»; tutti i 9 passi delle prove passati; i controlli a mano di `docs/controlli-prima-del-rilascio.md` non fatti).
+  Su GitHub la prova «Pagine nel browser» è fallita e la 1.1.4 non è stata pubblicata: le due pagine di prova di
+  Binotto GT che aspettano la Lobby tutta pronta (`_prova-gt-amici`, `_prova-gt-link`) avevano 60 secondi, troppo
+  pochi sulla macchina di GitHub; portati a 150 come `_prova-lobby` (`tests/pagine.test.mjs`).
 - 1.1.4: Binotto GT con 14 piste, «Link» tra i cabinati, campionato, corsa vista dal vivo sui cabinati della Lobby,
   visore, orologio della sala giochi, Lobby e giochi pronti all'avvio; biliardo coi tagli giusti (urti al contatto
   esatto, linea di mira con l'effetto) e pausa concordata online; stanza segreta senza blocchi entrando e aprendo la

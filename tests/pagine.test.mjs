@@ -28,10 +28,16 @@ const PAGES = [
   ['/binotto-gt/index.html', 'window.binottoGT?.pronto === true'],
   // i 4 cabinati da guida di Binotto GT nella Lobby 3D con due amici finti seduti (anteprima/_prova-gt-cabinati.html)
   ['/_prova-gt-cabinati.html', 'window.pronto === true'],
-  // vista da fuori e visore (anteprima/_prova-gt-amici.html): seduto al cabinato 2, la corsa sullo schermo
-  ['/_prova-gt-amici.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"'],
+  // vista da fuori e visore (anteprima/_prova-gt-amici.html): seduto al cabinato 2, la corsa sullo schermo. Come
+  // _prova-lobby.html aspetta la Lobby tutta caricata e preparata: 150 s, perché sulla macchina di GitHub (senza scheda
+  // video) ci vuole di più (con la 1.1.4, preparazione completa delle sale, 45 s qui col disegno senza scheda video)
+  [
+    '/_prova-gt-amici.html',
+    'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"',
+    150000
+  ],
   // Link tra cabinati, sala d'attesa, gara singola e campionato (anteprima/_prova-gt-link.html): seduto al cabinato
-  ['/_prova-gt-link.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"'],
+  ['/_prova-gt-link.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"', 150000],
   // Binotto GT in corsa senza server (anteprima/_prova-gt-corsa.html): stanza arrivata nel gioco
   [
     '/_prova-gt-corsa.html',
