@@ -46,9 +46,9 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
 import { createWalls } from './muri.js?v=8d2905b1c7';
-import { createLights } from './luci.js?v=012496a5b1';
-import { applicaGrafica } from './grafica.js?v=033d8e978b';
-import { creaBagliore } from './bagliore.js?v=da8594e0de';
+import { createLights } from './luci.js?v=b4ec8f9cdf';
+import { applicaGrafica, adattaRisoluzione } from './grafica.js?v=b15865f219';
+import { creaBagliore } from './bagliore.js?v=0650f8a15e';
 import { createStats } from './misure.js?v=cbed239023';
 import { buildBoard } from './bacheca.js?v=acf067a20a';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
@@ -63,7 +63,7 @@ import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
 import { buildMachines } from './macchinette.js?v=2afdb901ea';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=661c6d01bb';
+import { buildSecretDoor } from './porta-segreta.js?v=a109a1d25d';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=abd535bc1a';
@@ -157,7 +157,7 @@ function buildLobby3D(app, life) {
   scene.environmentIntensity = 0.35;
   pm.dispose();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 80);
-  const bagliore = creaBagliore({ renderer, scene, camera }); // bloom solo con la grafica Alta
+  const bagliore = creaBagliore({ renderer, scene, camera, scalda: () => luci.ripara() });
 
   const colliders = [], spots = [], wallMeshes = [], anim = [];
   // attrezzi per costruire, stanze e finiture delle pareti (muri.js)
@@ -493,14 +493,15 @@ tableFootball.open(s.team,s.pair);return}
   const { drags, joy, locked, lookJoy, moves } = comandi;
   const { slowPhone, step } = buildMovement({ COIN, COIN_GAMES, DOG, HELD_SCALE, POP, SLOTS, SLOT_SCALE, VEND, actB, app, bacheca, banks, blob, cam, camera, cat, cinemaFloor, collide, corridor, cupInHolder, demoMaterials, fxSound, holderAt, isAdmin, isSlot, joy, keys, leagueBox, leagueClose, leaguePrompt, lookJoy, lunaDoor, lunaDoorOpen, machineBusy, machineOf, me, motes, mouth, notice, paintBoard, playing, portaSegreta, portafoglio, porte, pos, ray, reducedMotion, resetMovement, ring, seatedCup, secRoom, sitJoints, slotZ, spots, stick, stools, tgt, tmp, toHand, touch, wallMeshes, whereEl, zoneDoorOpen, zoneFade, zoneUnlocked, get atMachine() { return atMachine; }, set atMachine(v) { atMachine = v; }, get crouching() { return crouching; }, set crouching(v) { crouching = v; }, get dog() { return dog; }, set dog(v) { dog = v; }, get drink() { return drink; }, set drink(v) { drink = v; }, get enterButton() { return enterButton; }, get firstPerson() { return firstPerson; }, set firstPerson(v) { firstPerson = v; }, get guarding() { return guarding; }, set guarding(v) { guarding = v; }, get heading() { return heading; }, set heading(v) { heading = v; }, get held() { return held; }, set held(v) { held = v; }, get jumpHeight() { return jumpHeight; }, set jumpHeight(v) { jumpHeight = v; }, get jumpPrep() { return jumpPrep; }, set jumpPrep(v) { jumpPrep = v; }, get lastFoot() { return lastFoot; }, set lastFoot(v) { lastFoot = v; }, get lightRoom() { return lightRoom; }, get moving() { return moving; }, set moving(v) { moving = v; }, get mySip() { return mySip; }, set mySip(v) { mySip = v; }, get near() { return near; }, set near(v) { near = v; }, get place() { return place; }, get pop() { return pop; }, set pop(v) { pop = v; }, get roomOf() { return roomOf; }, get seatActions() { return seatActions; }, get sedute() { return sedute; }, get standButton() { return standButton; }, get t() { return t; }, set t(v) { t = v; }, get vend() { return vend; }, set vend(v) { vend = v; }, get vendMode() { return vendMode; }, set vendMode(v) { vendMode = v; }, get verticalSpeed() { return verticalSpeed; }, set verticalSpeed(v) { verticalSpeed = v; }, get zoneArmed() { return zoneArmed; }, set zoneArmed(v) { zoneArmed = v; }, get zoneLeaving() { return zoneLeaving; }, set zoneLeaving(v) { zoneLeaving = v; } });
   let lastDraw = 0, frameGap = 0, stillSince = 0, drawnAt = 0;
-  // guardia: con la 3D aperta e visibile, se per più di un secondo e mezzo non si è disegnato niente il ciclo riparte
+  // guardia: 3D aperta e visibile ma niente disegnato da 1,5 s: il ciclo riparte
   setInterval(() => { if (active && !document.hidden && !film.asleep && performance.now() - drawnAt > 1500) { cancelAnimationFrame(raf); lastDraw = 0; raf = requestAnimationFrame(frame); } }, 1000);
-  // partite vere sui tavoli: collegate solo con la 3D visibile e tu nella sala tavoli o davanti alla porta (z < -4,5)
+  // partite vere sui tavoli: solo con la 3D visibile e tu in sala tavoli o davanti alla porta
   setInterval(() => tableLive.watch(active && !document.hidden && !film.asleep && pos.z < -4.5 && pos.x > -7.3), 1000);
   const camWas = new THREE.Vector3(), camLook = new THREE.Quaternion();
   function frame(now) {
     if (!active) return;
     if (lastDraw && now >= lastDraw && now - lastDraw < frameGap - 2) { raf = requestAnimationFrame(frame); return; }
+    if (lastDraw) adattaRisoluzione(renderer, now - lastDraw, frameGap, now);
     lastDraw = now; drawnAt = performance.now();
     if (!sedute.seating && !playing() && !sedute.monitor && !bacheca.boardOpen) restoreActivityView();
     raf = requestAnimationFrame(frame);
@@ -699,7 +700,7 @@ tableFootball.open(s.team,s.pair);return}
   // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
   const place = (x, z, yaw = cam.yaw, pitch = cam.pitch) => { pos.x = x; pos.z = z; cam.yaw = yaw; cam.pitch = pitch; collide(pos); };
   // luci per stanza (luci.js)
-  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active });
+  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il

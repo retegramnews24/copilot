@@ -102,6 +102,16 @@ export function creaTv({ schermo, volumeDaCursore }) {
     riquadro.style.transform = 'matrix3d(' + m.elements.join(',') + ')';
   }
 
+  // allineato anche nel momento in cui lo schermo si disegna, con la telecamera già al suo posto per questo
+  // fotogramma: allineato prima (update), il video restava indietro di un fotogramma e camminando «scivolava» un poco
+  // sullo schermo (12 dicembre 2026, il proprietario). Solo con la telecamera di chi guarda (non specchi né foto a 360°).
+  const primaSchermo = schermo.onBeforeRender;
+  schermo.onBeforeRender = function (r, s, cam, ...resto) {
+    primaSchermo?.call(this, r, s, cam, ...resto);
+    if (!cam.parent?.isCubeCamera && !cam.userData.specchio && !r.getRenderTarget()?.isWebGLCubeRenderTarget)
+      allinea(cam);
+  };
+
   return {
     // ogni passo: tv (canale dello stato comune o null), qui (dentro la sala), quanto (0-1 dentro), camera e host
     update(tv, qui, quanto, camera, contenitore) {

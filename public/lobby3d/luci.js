@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { inZone } from './corridor.js?v=d11fffe7f8';
 import { inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { inSecurity } from './security-room.js?v=a498de6ad0';
-import { livelloGrafica } from './grafica.js?v=033d8e978b';
+import { creaControlloProgrammi } from './programmi-rotti.js?v=7921a505cf';
+import { livelloGrafica } from './grafica.js?v=b15865f219';
 
 // Un punto dentro ogni sala per il giro di prova sotto la schermata di caricamento (prepara, qui sotto). Zona e
 // Lunapark no: si caricano quando si entra (scelta del proprietario). La sala poker è al centro della stanza segreta.
@@ -16,13 +17,47 @@ const GIRO = [
   ['Sala poker', -14.7, 9.6]
 ];
 
-export function createLights({ scene, renderer, camera, isDestroyed, isShown = () => false }) {
-  let onlyRoom = livelloGrafica() === 'bassa';
+export function createLights({
+  scene,
+  renderer,
+  camera,
+  isDestroyed,
+  isShown = () => false,
+  bersaglio = () => null
+}) {
+  let onlyRoom = livelloGrafica() === 'bassa',
+    voluto = onlyRoom; // cambio di grafica a tappe: le luci nuove si mettono quando i programmi sono pronti
+  // Con la grafica Alta si disegna in un'immagine intermedia (bagliore.js) e i programmi grafici sono diversi da quelli
+  // per lo schermo: si preparano per quella (12 dicembre 2026, il proprietario: «entrando in ogni stanza la prima volta
+  // si blocca»; con Alta ogni sala li rifaceva al primo ingresso).
+  function suBersaglio(fn) {
+    const rt = bersaglio(),
+      prima = renderer.getRenderTarget();
+    if (rt) renderer.setRenderTarget(rt);
+    try {
+      return fn();
+    } finally {
+      if (rt) renderer.setRenderTarget(prima);
+    }
+  }
+  // accende le luci di una sala come saranno col livello voluto (per preparare), non come sono adesso
+  function accendiPer(room) {
+    const adesso = onlyRoom;
+    onlyRoom = voluto;
+    litRoom = '';
+    lightRoom(room);
+    onlyRoom = adesso;
+  }
+  function rimetti(keep) {
+    litRoom = '';
+    lightRoom(keep);
+  }
   // Niente controllo degli errori dei programmi grafici (docs/finiture-lobby.md, «Primo disegno»): al primo uso di
   // ogni programma three.js chiedeva il registro degli errori alla scheda video e la pagina restava ferma finché
   // quella non aveva finito di prepararlo (primo disegno della Lobby da 240 a 40 ms su un computer, di più sul
   // telefono). Per cercare un errore in un programma si apre la Lobby con «?shader» nell'indirizzo.
   renderer.debug.checkShaderErrors = /[?&]shader/.test(location.search);
+  creaControlloProgrammi({ scene, renderer, isDestroyed }); // se un programma non si monta: materiale semplice
   // Luci per stanza: ogni luce in più pesa su ogni oggetto disegnato (sui telefoni si sente). Si accendono solo
   // quelle della stanza dove sei e dell'atrio; dall'atrio, che vede tutte le porte, la luce principale di ogni sala.
   // Le combinazioni si preparano subito dopo l'apertura, così cambiare stanza non dà scatti.
@@ -98,16 +133,29 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
       for (const m of [].concat(o.material || []))
         for (const v of Object.values(m)) if (v?.isTexture && !v.isVideoTexture) immagini.add(v);
     });
-    return { chiave: pezzi + ':' + immagini.size, immagini };
+    return { chiave: pezzi + ':' + immagini.size + ':' + voluto + ':' + !!bersaglio(), immagini };
   }
-  // cambio di grafica dalle Impostazioni: luci rifatte e combinazioni da preparare di nuovo (lo fa show() in lobby3d.js)
+  // cambio di grafica dalle Impostazioni (lo fa show() in lobby3d.js): le combinazioni si preparano in sottofondo con le
+  // luci nuove e solo alla fine si accendono, così tornando nella Lobby non si ferma (prima si accendevano subito e il
+  // primo disegno preparava tutto di colpo)
   function setOnlyRoom(on) {
-    if (on === onlyRoom) return;
-    onlyRoom = on;
-    const keep = litRoom;
-    litRoom = '';
-    if (keep) lightRoom(keep);
+    if (on === voluto) return;
+    voluto = on;
     preparata = '';
+    if (!renderer.compileAsync) {
+      onlyRoom = on;
+      rimetti(litRoom);
+    }
+  }
+  // tutto da preparare di nuovo (il bagliore è appena pronto: bagliore.js)
+  async function ripara() {
+    preparata = '';
+    // se una preparazione è già in corso si rifà subito dopo: si aspetta anche quella
+    for (let k = 0; k < 3 && !isDestroyed(); k++) {
+      await prepareLights();
+      if (!inCorso && preparata === firma().chiave) break;
+      await inCorso;
+    }
   }
   async function prepareLights() {
     if (isDestroyed()) return;
@@ -126,6 +174,11 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
       preparata = chiave;
     } finally {
       inCorso = null;
+    }
+    // programmi pronti: adesso le luci del livello nuovo
+    if (onlyRoom !== voluto && !isDestroyed()) {
+      onlyRoom = voluto;
+      rimetti(litRoom);
     }
     if (ancora) {
       ancora = false;
@@ -161,7 +214,7 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
     for (const p of fotoDaPreparare) {
       if (isDestroyed()) return;
       let keep = litRoom;
-      lightRoom(p.room);
+      accendiPer(p.room);
       let lista = mostraNascosti();
       let c = null;
       try {
@@ -170,7 +223,7 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
         /* si prepara alla prima foto */
       }
       for (const o of lista) o.visible = false;
-      lightRoom(keep);
+      rimetti(keep);
       try {
         await c;
       } catch (e) {
@@ -180,7 +233,7 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
       await respira();
       if (isDestroyed()) return;
       keep = litRoom;
-      lightRoom(p.room);
+      accendiPer(p.room);
       lista = mostraNascosti();
       try {
         p.foto(renderer);
@@ -188,7 +241,7 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
         /* si fa entrando */
       }
       for (const o of lista) o.visible = false;
-      lightRoom(keep);
+      rimetti(keep);
       avanzamento.fatti++;
       await respira();
     }
@@ -212,13 +265,13 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
       // compileAsync legge le luci subito: si rimettono quelle giuste prima di aspettare, così non si vede niente
       // (quelle della sala dove sei adesso: dopo lo splash, tra una sala e l'altra, puoi aver cambiato sala)
       const keep = litRoom;
-      lightRoom(room);
+      accendiPer(room);
       nascosti.length = 0;
       scene.traverse(o => {
         if (!o.visible && !o.isLight) nascosti.push(o);
       });
       for (const o of nascosti) o.visible = true;
-      const done = [renderer.compileAsync(scene, camera)];
+      const done = [suBersaglio(() => renderer.compileAsync(scene, camera))];
       // i disegni fuori dallo schermo della sala (la foto dei riflessi della sala poker: userData.prepara,
       // sala-poker.js) usano altri programmi: si preparano qui, con le stesse luci e gli stessi pezzi in vista
       for (const p of fotoDaPreparare)
@@ -230,7 +283,7 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
             /* si prepara alla prima foto */
           }
       for (const o of nascosti) o.visible = false;
-      lightRoom(keep);
+      rimetti(keep);
       try {
         await Promise.all(done);
       } catch (e) {
@@ -261,7 +314,7 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
       const occhio = camera.clone();
       for (const [room, x, z] of GIRO) {
         const keep = litRoom;
-        lightRoom(room);
+        accendiPer(room);
         const lista = [];
         scene.traverse(o => {
           if (!o.visible && !o.isLight) lista.push(o);
@@ -273,13 +326,13 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
             occhio.position.set(x, 1.6, z);
             occhio.lookAt(x - Math.sin(a), 1.45, z - Math.cos(a));
             occhio.updateMatrixWorld();
-            renderer.render(scene, occhio);
+            suBersaglio(() => renderer.render(scene, occhio));
           }
         } catch (e) {
           /* si disegna entrando */
         }
         for (const o of lista) o.visible = false;
-        lightRoom(keep);
+        rimetti(keep);
         if (window.provaLuci) window.provaLuci.giro.push(room); // nelle pagine di prova: quali sale ha fatto
         avanzamento.fatti++;
         await respira();
@@ -294,6 +347,7 @@ export function createLights({ scene, renderer, camera, isDestroyed, isShown = (
     lightRoom,
     prepareLights,
     setOnlyRoom,
+    ripara,
     roomLights,
     get litRoom() {
       return litRoom;

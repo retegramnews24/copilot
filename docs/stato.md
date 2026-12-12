@@ -79,7 +79,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   (`docs/cinema.md`); grafica Bassa di base per tutti (`docs/finiture-lobby.md`, «Grafica»); tolta la macchia chiara
   sulla nuca dei capelli spettinati. Analisi delle prestazioni con 8 proposte in `docs/prestazioni.md`; scelta e
   fatta la 1, **compressione dei modelli** (KTX2 + Draco, `scripts/comprimi-modelli.mjs`, `public/caricatore-3d.js`):
-  sala poker da 11,2 a 3 MB, tutti i modelli sopra i 500 KB compressi; le altre proposte aspettano il proprietario.
+  sala poker da 11,2 a 3 MB, tutti i modelli sopra i 500 KB compressi; poi le proposte 2, 3 e 4 (cambio
+  di grafica senza pause, fotogrammi stabili, precarico di Zona e Lunapark), la sala poker più leggera con la Alta, il
+  televisore che non scivola più e il controllo dei programmi grafici rotti (lampadario sparito su Telegram per
+  computer): tutto in `docs/prestazioni.md`. **Da guardare su Telegram per computer** la riga «[Lobby 3D] programma
+  grafico non valido…» nella console, per sapere quale materiale non si monta.
   Provato nell'anteprima (televisore col canale di prova, capelli), `test:pagine`
   con l'impronta nuova. **Da provare sul telefono:** il televisore con un canale vero, quanto scalda il film sempre
   acceso.

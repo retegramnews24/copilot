@@ -31,11 +31,22 @@ const FILM = {
       gl_FragColor=vec4(clamp(c,0.,1.),t.a);}`
 };
 
-export function creaBagliore({ renderer, scene, camera }) {
+// scalda(): prepara di nuovo i programmi grafici di tutte le sale per l'immagine intermedia (luci.js, ripara). Finché
+// non ha finito si disegna come la Media: il bagliore si accende quando è pronto, senza fermare la Lobby (12 dicembre
+// 2026: al primo disegno col bagliore tutta la scena rifaceva i suoi programmi di colpo, 4,4 s fermi su un computer).
+// pronti i programmi per le immagini intermedie (bagliore e specchi della sala poker usano la stessa specie di
+// immagine): gli specchi aspettano questo, se no il loro primo disegno li preparava di colpo (6 s fermi su un computer)
+let intermediPronti = false;
+export const programmiIntermediPronti = () => intermediPronti;
+
+export function creaBagliore({ renderer, scene, camera, scalda = () => null }) {
   let composer = null,
     fxaa = null,
     carica = null,
-    lato = '';
+    lato = '',
+    caldo = false,
+    scaldando = null,
+    livelloOra = '';
   const misura = new THREE.Vector2();
 
   function prepara() {
@@ -72,21 +83,44 @@ export function creaBagliore({ renderer, scene, camera }) {
       .catch(() => {}); // senza i pezzi si disegna come la grafica Media
   }
 
-  // al posto di renderer.render(scene, camera)
-  function disegna(livello) {
-    if (livello !== 'alta') return renderer.render(scene, camera);
-    if (!carica) prepara();
-    if (!composer) return renderer.render(scene, camera);
+  function misuraGiusta() {
     renderer.getSize(misura);
     const k = misura.x + 'x' + misura.y + '@' + renderer.getPixelRatio();
-    if (k !== lato) {
-      lato = k;
-      composer.setPixelRatio(renderer.getPixelRatio());
-      composer.setSize(misura.x, misura.y);
-      const pr = renderer.getPixelRatio();
-      fxaa?.material.uniforms.resolution.value.set(1 / (misura.x * pr), 1 / (misura.y * pr));
+    if (k === lato) return;
+    lato = k;
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(misura.x, misura.y);
+    const pr = renderer.getPixelRatio();
+    fxaa?.material.uniforms.resolution.value.set(1 / (misura.x * pr), 1 / (misura.y * pr));
+  }
+
+  // al posto di renderer.render(scene, camera)
+  function disegna(livello) {
+    livelloOra = livello;
+    if (livello !== 'alta') {
+      caldo = intermediPronti = false; // tornando alla Alta i programmi si preparano di nuovo, prima di accenderlo
+      return renderer.render(scene, camera);
     }
+    if (!carica) prepara();
+    if (composer && !caldo && !scaldando) {
+      // la misura giusta subito (i programmi si preparano su questa immagine), poi i programmi delle sale
+      misuraGiusta();
+      scaldando = Promise.resolve(scalda())
+        .catch(() => {})
+        .finally(() => {
+          scaldando = null;
+          caldo = livelloOra === 'alta';
+          intermediPronti = caldo;
+        });
+    }
+    if (!composer || !caldo) return renderer.render(scene, camera);
+    misuraGiusta();
     composer.render();
+  }
+
+  // l'immagine intermedia su cui si disegna con la Alta (luci.js ci prepara sopra i programmi), o null
+  function bersaglio() {
+    return livelloOra === 'alta' && composer ? composer.renderTarget1 : null;
   }
 
   function libera() {
@@ -96,5 +130,5 @@ export function creaBagliore({ renderer, scene, camera }) {
     composer = null;
   }
 
-  return { disegna, libera };
+  return { disegna, libera, bersaglio };
 }

@@ -24,7 +24,45 @@ export function scegliGrafica(livello) {
 export function applicaGrafica(renderer, luci, prima) {
   const livello = livelloGrafica();
   if (livello === prima) return livello;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RISOLUZIONE[livello]));
-  luci?.setOnlyRoom(livello === 'bassa');
+  massimo = Math.min(window.devicePixelRatio || 1, RISOLUZIONE[livello]);
+  scala = 1;
+  renderer.setPixelRatio(massimo);
+  luci?.setOnlyRoom(livello === 'bassa'); // le luci nuove arrivano quando i programmi sono pronti (luci.js)
   return livello;
+}
+
+// Fotogrammi stabili (docs/prestazioni.md, proposta 3; scelta del proprietario, 12 dicembre 2026): ogni 2 secondi si
+// guarda quanto ci mettono i fotogrammi. Se il telefono non tiene il ritmo voluto (60 al secondo, 30 da fermi:
+// lobby3d.js) la risoluzione scende di un decimo, fino a 6 decimi di quella del livello scelto (mai sotto 0,75);
+// dopo 6 secondi buoni risale. Il livello resta quello scelto: cambia solo quanti punti si disegnano.
+const SCALA_MIN = 0.6,
+  PASSO = 0.1;
+let massimo = 1,
+  scala = 1,
+  somma = 0,
+  conti = 0,
+  inizio = 0,
+  buone = 0;
+export function adattaRisoluzione(renderer, dt, obiettivo, ora = performance.now()) {
+  if (!(dt > 0) || dt > 250) return; // le pause vere (sala nuova, app nascosta) non dicono come gira
+  if (!inizio) inizio = ora;
+  somma += dt;
+  conti++;
+  if (ora - inizio < 2000) return;
+  const media = somma / conti;
+  somma = conti = 0;
+  inizio = ora;
+  let nuova = scala;
+  if (media > obiettivo * 1.25) {
+    nuova = Math.max(SCALA_MIN, scala - PASSO);
+    buone = 0;
+  } else if (media < obiettivo * 1.08 && scala < 1) {
+    if (++buone >= 3) {
+      nuova = Math.min(1, scala + PASSO);
+      buone = 0;
+    }
+  } else buone = 0;
+  if (nuova === scala) return;
+  scala = nuova;
+  renderer.setPixelRatio(Math.max(Math.min(0.75, massimo), massimo * scala));
 }

@@ -8,7 +8,8 @@
 // - Specchi veri, solo con la Alta: il parquet e lo specchio dietro il barman riflettono la sala disegnata una seconda
 //   volta dalla camera specchiata (a metà risoluzione), al posto della foto, con la loro lucidità.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=033d8e978b';
+import { livelloGrafica } from './grafica.js?v=b15865f219';
+import { programmiIntermediPronti } from './bagliore.js?v=0650f8a15e';
 
 // quanto riflette il pavimento rispetto alla foto (il parquet ha i riflessi della foto al 35%: lucidi in sala-poker.js)
 const SPECCHIO = 1;
@@ -158,8 +159,22 @@ export function creaRiflessi({ soloSala }) {
         prima.call(p.pezzo, r, s, c, ...resto);
         // non durante la foto a 360° (si disegna in un cubo) né dentro un altro specchio
         const cubo = r.getRenderTarget()?.isWebGLCubeRenderTarget;
-        if (p.u.specchioForza.value > 0 && dentro && !disegnando && !cubo && c.isPerspectiveCamera)
+        // (12 dicembre 2026, «dentro la sala poker scatta tanto in Alta»): ogni specchio si ridisegna al massimo 30
+        // volte al secondo (a 60 fotogrammi, uno sì e uno no: il riflesso resta, costa la metà) e solo quando i
+        // programmi per le immagini intermedie sono pronti (bagliore.js), se no il primo disegno li preparava di colpo
+        const ora = performance.now();
+        if (
+          p.u.specchioForza.value > 0 &&
+          dentro &&
+          !disegnando &&
+          !cubo &&
+          c.isPerspectiveCamera &&
+          programmiIntermediPronti() &&
+          ora - (p.ultimo || 0) > 30
+        ) {
+          p.ultimo = ora;
           disegnaSpecchio(p, r, s, c);
+        }
       };
     }
   }
@@ -241,7 +256,8 @@ export function creaRiflessi({ soloSala }) {
       livello = livelloGrafica();
     }
     u.scatolaAccesa.value = livello !== 'bassa' ? 1 : 0;
-    for (const p of piani) p.u.specchioForza.value = livello === 'alta' && qui && p.pezzo ? SPECCHIO : 0;
+    const specchiPronti = livello === 'alta' && programmiIntermediPronti();
+    for (const p of piani) p.u.specchioForza.value = specchiPronti && qui && p.pezzo ? SPECCHIO : 0;
   }
 
   function libera() {

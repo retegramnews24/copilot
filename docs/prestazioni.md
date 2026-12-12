@@ -39,6 +39,30 @@ nell'anteprima con Alta («uguale, comprimi tutto»), poi tutti i modelli sopra 
 - Non compressi: `sala-poker-luci.png` (4,4 MB, l'immagine delle luci calcolate, caricata a parte) e i modelli sotto
   i 500 KB.
 
+## Cambio di grafica senza pause, fotogrammi stabili, precarico (12 dicembre 2026 sera, scelte del proprietario)
+
+- **Cambio di grafica a tappe:** la risoluzione cambia subito; le luci del livello nuovo si accendono solo quando
+  i loro programmi grafici sono pronti, preparati in sottofondo (`luci.js`: `setOnlyRoom` aspetta, `accendiPer`
+  prepara con le luci «volute»). Il bagliore della Alta si accende solo dopo aver preparato i programmi di tutte le
+  sale **per l'immagine intermedia** su cui disegna (`bagliore.js`, `scalda` → `luci.ripara`, `bersaglio`): prima il
+  suo primo disegno li rifaceva tutti di colpo (4,4 s fermi su un computer) e con la Alta **ogni sala si bloccava al
+  primo ingresso** (segnalato dal proprietario), perché quelli preparati all'avvio erano per lo schermo.
+- **Fotogrammi stabili** (`grafica.js`, `adattaRisoluzione`): ogni 2 s si guarda il ritmo; se non tiene i 60 (30 da
+  fermi) la risoluzione scende di un decimo fino a 6 decimi del livello (mai sotto 0,75), dopo 6 s buoni risale.
+- **Precarico di Zona e Lunapark** (`club-3d.js`, `SALE_PESANTI` in `giochi-avvio.js`, scritto da
+  `scripts/giochi-avvio.mjs`): 52 file, uno alla volta, 15 s dopo che la Lobby è aperta e i file dei giochi sono
+  arrivati; niente col «risparmio dati» o in 2G; si ferma con l'app nascosta.
+- **Sala poker più leggera** (il proprietario: «dentro la sala poker ancora scatta tanto in alta da pc»): da dentro,
+  a porta chiusa, il resto della Lobby non si disegna (`stanza-chiusa.js`, livelli di three.js: da 2.000 a 400 disegni
+  per fotogramma); gli specchi veri (pavimento, specchio del bar) si ridisegnano al massimo 30 volte al secondo e solo
+  quando i loro programmi sono pronti (prima il primo specchio fermava la pagina per 6 s).
+- **Televisore che «scivolava» camminando:** il riquadro del video ora si allinea mentre lo schermo si disegna, con
+  la telecamera di quel fotogramma (`tv-sala.js`).
+- **Programmi grafici rotti** (il proprietario: «useProgram: program not valid» e «il lampadario è sparito», solo su
+  Telegram per computer): `programmi-rotti.js` guarda ogni 3 s i materiali già usati; se il programma non si è montato
+  il pezzo prende un materiale semplice e nella console resta «[Lobby 3D] programma grafico non valido…» col nome e
+  l'errore della scheda video. Il lampadario (gocce di vetro fisico) è il primo sospettato: da confermare con quella riga.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà
