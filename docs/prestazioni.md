@@ -109,9 +109,26 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
   fotogramma, più circa 1 ms ogni 2 s per rifare l'elenco.
 - Per stare sotto il tetto di 65 KB di `lobby3d.js` i suonini dei cabinati in dimostrazione sono passati, uguali, in
   `suoni-demo.js`.
-- **Da misurare su Telegram per computer** (i numeri veri sono quelli dei DevTools di Telegram, chiesto dal
-  proprietario): caricamento, primi 20 secondi, atrio verso la sala giochi, sala poker. Resta da guardare il vetro vero
-  della sala poker: quando è inquadrato three.js ridisegna tutto il resto in un'immagine in più (~1.500 disegni).
+
+### Misure su Telegram per computer dopo 0400511 (DevTools di Telegram, grafica Alta, 3440×1440 a 144 Hz)
+
+- **Programmi grafici: 170** (prima 908). **Lobby pronta a 6,3 s** dall'avvio della pagina ricaricando (prima la barra
+  arrivava in fondo in circa 20 s). Dopo l'avvio niente più 26 fps: 88-98 fps, 7,4-8,4 ms di lavoro.
+- Porte come finestre, un disegno 1720×720 dalla console (disegni e tempo con la scheda video, prima → dopo): atrio
+  verso la sala giochi 1.623 · 9,0 ms → 1.163 · 6,9 ms; atrio verso il biliardo 609 · 3,5 → 477 · 3,1; biliardo verso
+  ovest 2.160 · 11,7 → 1.144 · 6,3; sala giochi verso l'atrio 1.763 · 8,2 → 1.111 · 6,3; sala tavoli verso l'atrio
+  1.859 · 9,5 → 600 · 3,5; cinema verso l'atrio 2.302 · 11,3 → 735 · 4,1. Nella Lobby vera, atrio verso la sala
+  tavoli: 439 disegni e 6,5 ms invece di 613 e 7,3 (732 pezzi scartati).
+- **Soglia delle porte troppo larga** (corretto dopo): nell'app la telecamera parte dietro al personaggio a 38 cm dalla
+  porta del cinema e `portali.js` la considerava sulla soglia (fino a 45 cm), dove non scarta niente. Ora la soglia è
+  12 cm, 30 cm sopra l'altezza della porta (lì la telecamera entra nel muro sopra la porta e vede di là). Confronto
+  punto per punto nell'anteprima vicino a tutte le porte, telecamera a 1,6, 2,4 e 3,2 m: 336 viste, nessuna diversa.
+- **Fotogrammi oltre il tetto** (corretto dopo, `grafica.js`, `toccaDisegnare`): a 144 Hz, con 8 ms di lavoro, i giri
+  dello schermo arrivavano misti da 6,9 e 13,8 ms (91 al secondo); la media diceva «90 Hz» e si disegnava a ogni giro,
+  90-98 volte al secondo a passi diseguali. Ora il giro è il più corto visto (scende subito, risale piano) e si decide
+  solo col tempo dall'ultimo disegno: simulato, 144 Hz → 72 a passi uguali, 120 → 60, 90 → 90, 60 → 60, da fermi 36 e 30.
+- Resta da guardare il vetro vero della sala poker: quando è inquadrato three.js ridisegna tutto il resto in
+  un'immagine in più (~1.500 disegni). Da misurare entrando nella sala dall'app vera.
 
 ## Proposte, dalla più utile
 

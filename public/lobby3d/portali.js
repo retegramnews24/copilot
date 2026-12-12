@@ -65,7 +65,11 @@ function zonaDelPunto(p) {
     if (!d) continue;
     const lungo = d.asse === 'x' ? p.z : p.x,
       fuori = d.asse === 'x' ? p.x - d.piano : p.z - d.piano;
-    if (Math.abs(fuori) < 0.45 && lungo > d.a - 0.6 && lungo < d.b + 0.6) return null;
+    // solo proprio sul piano della porta lo spicchio non si può fare (prima 0,45 m: nell'app la telecamera parte a
+    // 38 cm dalla porta del cinema e lì non si scartava niente; più vicino lo spicchio è solo molto largo). Più in
+    // alto della porta, a meno di 30 cm, la telecamera entra nel muro sopra la porta e vede di là: tutto in vista
+    const soglia = p.y > DOOR_H ? 0.3 : 0.12;
+    if (Math.abs(fuori) < soglia && lungo > d.a - 0.6 && lungo < d.b + 0.6) return null;
   }
   for (const z of ZONE) if (p.x >= z.x0 && p.x <= z.x1 && p.z >= z.z0 && p.z <= z.z1) return z;
   return null;

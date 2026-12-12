@@ -38,17 +38,21 @@ export function applicaGrafica(renderer, luci, prima) {
 // ogni 4 (36), 60 → ogni 2 (30). Passi sempre uguali: niente salti tra un fotogramma e l'altro.
 // Anche col tempo: se per un attimo girano due cicli di disegno (succede tornando nella Lobby), il secondo non disegna
 // in più (su Telegram per computer la tabella diceva 100 fotogrammi al secondo con il tetto a 60).
+// Il giro dello schermo è il più corto tra quelli visti (12 dicembre 2026 notte, misurato su Telegram per computer):
+// con la Lobby che lavora 8 ms a fotogramma, a 144 Hz i giri arrivano misti da 6,9 e 13,8 ms; la media diceva «90 Hz»
+// e si disegnava a ogni giro, 90-98 volte al secondo a passi diseguali. Ora il giro scende subito verso quello più
+// corto e risale piano (se lo schermo cambia davvero), e si decide solo col tempo passato dall'ultimo disegno, non
+// contando i giri (che con la pagina occupata se ne saltano da soli).
 let giroPrima = 0,
   giroMs = 16.7,
-  saltati = 0,
   disegnato = 0;
 export function toccaDisegnare(ora, tetto) {
   if (ora <= giroPrima) return false; // stesso giro dello schermo: un altro ciclo ha già deciso
-  if (giroPrima) giroMs += (Math.min(ora - giroPrima, 50) - giroMs) * 0.05;
+  const passato = Math.min(ora - giroPrima, 50);
+  if (giroPrima && passato > 3) giroMs += (passato - giroMs) * (passato < giroMs ? 0.3 : 0.01);
   giroPrima = ora;
   const ogni = Math.max(1, Math.floor(tetto / giroMs + 0.05));
-  if (++saltati < ogni || ora - disegnato < ogni * giroMs - giroMs / 2) return false;
-  saltati = 0;
+  if (ora - disegnato < ogni * giroMs - giroMs / 2) return false;
   disegnato = ora;
   return true;
 }

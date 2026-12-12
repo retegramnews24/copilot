@@ -30,8 +30,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   di luci (luci segnaposto spente) e programmi solo per l'immagine del bagliore con la Alta (873 → 164 programmi
   nell'anteprima), porte come finestre (`portali.js`: in media 550 → 351 disegni, nessun punto diverso nell'immagine),
   foto dei riflessi della sala poker senza programmi inutili. Il «73%» chiesto dal proprietario era il riquadro della
-  chat di Claude quasi pieno, non la Lobby. **Da misurare su Telegram per computer coi DevTools:** caricamento, primi
-  20 secondi, fotogrammi nell'atrio verso la sala giochi, sala poker col vetro vero (~1.500 disegni quando inquadrato).
+  chat di Claude quasi pieno, non la Lobby. Misurato su Telegram per computer: 170 programmi, Lobby pronta a 6,3 s,
+  niente scatti dopo l'avvio, disegni dimezzati o meno guardando verso le sale. Poi corretti la soglia delle porte
+  (nell'app la telecamera partiva «sulla soglia» e non si scartava niente) e il ritmo a 144 Hz (si disegnava 90-98
+  volte al secondo a passi diseguali). **Da rimisurare su Telegram:** fotogrammi regolari a 72, pezzi scartati
+  appena aperta la Lobby; **da misurare:** sala poker col vetro vero (~1.500 disegni quando inquadrato).
   **Da chiedere al proprietario:** il lampadario «spento» era il cursore Lampadario del tablet della sala?
 
 - **Biliardo, regole e fisica (11-12 dicembre; commit 8464430, 37ddb88, dd96a99; `docs/biliardo.md`, «Controllo di
