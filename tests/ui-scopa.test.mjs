@@ -23,8 +23,9 @@ const root=process.cwd()+'/public';
 const imports=await build({stdin:{
  // Every name app.js imports is exposed to the evaluated script, so new modules need no change here.
  contents:source.match(importLines).join('\n')+'\nObject.assign(window,{'+[...source.matchAll(/^import\s*\{([^}]*)\}\s*from/gm)].flatMap(m=>m[1].split(',').map(s=>s.trim().split(/\s+as\s+/).pop()).filter(Boolean)).join(',')+'});',
- // la Lobby 3D (caricata a parte da club-3d.js) resta fuori, come quando il caricamento stava in app.js
- resolveDir:root},bundle:true,write:false,format:'iife',platform:'browser',external:['./lobby3d/lobby3d.js*']});
+ // la Lobby 3D (caricata a parte da club-3d.js) resta fuori, come quando il caricamento stava in app.js; fuori anche
+ // il personaggio 3D della pagina del personaggio (avatar-figure.js lo carica a parte e usa «three» della pagina)
+ resolveDir:root},bundle:true,write:false,format:'iife',platform:'browser',external:['./lobby3d/lobby3d.js*','./anteprima-personaggio.js*']});
 // usata dalla parte di Scopa e da quella di Moto Trial
 const raceFixture={room:'22222222-2222-4222-8222-222222222222',number:2,seed:1,courseVersion:8,campaign:true,players:[]};
 // dati della prova usati da più parti (Scopa, Cinema) e dall'anteprima; il gettone di sessione finto ha la forma
@@ -35,7 +36,7 @@ const cinemaMessages=[],cinemaId="cinema-fixture",cinemaRooms=[{id:cinemaId,numb
 await part('Scopa e app',async()=>{
 
 const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));const dom=new JSDOM(await fs.readFile('public/index.html','utf8'),{url:'https://unit.test',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:vc}),w=dom.window;
-w.AbortSignal=AbortSignal;w.matchMedia=()=>({matches:false,addEventListener(){}});w.Telegram={WebApp:{platform:'android',ready(){},expand(){},onEvent(){},initData:'test-fixture'}};
+w.AbortSignal=AbortSignal;w.IntersectionObserver=class{observe(){}disconnect(){}};w.matchMedia=()=>({matches:false,addEventListener(){}});w.Telegram={WebApp:{platform:'android',ready(){},expand(){},onEvent(){},initData:'test-fixture'}};
 let lobbySocket,cinemaSocket,blackboardSocket;
 const blackboardMessages=[];
 w.WebSocket=class{
@@ -86,7 +87,7 @@ const ballColors=()=>['--ball-top','--ball-bottom'].map(name=>golfBall.style.get
 const colorButton=(group,name)=>w.document.querySelector('[aria-label="'+group+' · '+name+'"]');
 assert.deepEqual(ballColors(),['#66b8cf','#3c62a3']);
 assert.equal(golfPalette.hidden,true);
-colorButton('Maglietta','Corallo').click();colorButton('Pantaloncini','Verde').click();
+colorButton('Maglia','Corallo').click();colorButton('Pantaloni','Verde').click();
 assert.deepEqual(ballColors(),['#cf514d','#529766']);
 separateColors.click();
 assert.equal(golfPalette.hidden,false);
@@ -641,7 +642,7 @@ console.log('PASS Golf UI: hub launch, locked left-button aim, granular charge, 
 });
 
 await part('Cinema',async()=>{
-const cinemaBundle=await build({entryPoints:['public/cinema/cinema.js'],bundle:true,write:false,format:'iife',platform:'browser'});
+const cinemaBundle=await build({entryPoints:['public/cinema/cinema.js'],bundle:true,write:false,format:'iife',platform:'browser',external:['./anteprima-personaggio.js*']});
 const cinemaDOM=new JSDOM(await fs.readFile('public/cinema/index.html','utf8'),{url:'https://unit.test/cinema/',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole:new VirtualConsole()});
 const cw=cinemaDOM.window,cinemaElement=id=>cw.document.getElementById(id),frameCommands=[];
 cw.matchMedia=()=>({matches:true,addEventListener(){}});
