@@ -175,6 +175,14 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
   risoluzione 1 (prima 55-60 fps, 14-15 ms, 1.445 disegni, risoluzione ferma a 0,75). Fuori schermo dal centro verso
   l'atrio 816 disegni (prima 1.110), dal fondo 1.058. Con l'ologramma acceso su un canale la sua immagine si ricarica
   a ogni fotogramma: i tempi fuori schermo dal centro salgono anche con pochi disegni.
+- **Tutte le sale dal vivo dopo 87278c4** (Telegram per computer, Alta, 3440×1440; il proprietario nelle sale, misura
+  dalla console): atrio verso la sala giochi 66-71 fps, 10 ms, 999 disegni; sala giochi 59-65 fps, 10-12 ms, 588;
+  biliardo dal fondo verso l'atrio 63-67 fps, 11,6 ms, 1.202; sala tavoli dal fondo 70-72 fps, 8,5 ms, 678; cinema dal
+  fondo 69-72 fps, 9 ms, 798 (tutte a risoluzione 1). **Sala poker** dall'angolo in fondo verso bar e lampadario, porta
+  aperta: 43-51 fps, 17-21 ms, ~2.070 disegni, metà dei passi sopra 22 ms. Per fotogramma: scena 485, vetro vero ~280
+  (60 vetri in vista), specchio del pavimento 139 e del bar 161 (a turno); e la risoluzione che va su e giù (0,8 ↔ 0,9)
+  rifacendo ogni volta le immagini intermedie. Fuori schermo (1720×720, nella vista più pesante): atrio 907 disegni,
+  biliardo 995, sala tavoli 582, cinema 687.
 - **Risoluzione che scende solo se serve** (`grafica.js`): in sala giochi restava a 0,75 con la scheda video quasi
   ferma (il limite era il processore). Dopo ogni discesa la finestra seguente dice se i fotogrammi sono migliorati
   almeno dell'8%; se no torna com'era e per 30 secondi non si riprova. Simulato: limite della scheda video → scende e
