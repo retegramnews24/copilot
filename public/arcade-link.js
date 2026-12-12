@@ -108,10 +108,9 @@ export function createArcadeLink({
       tg?.disableVerticalSwipes?.();
     } catch {}
     arcadeOverlay.hidden = false;
-    arcadeFrame.setAttribute(
-      'sandbox',
-      'allow-scripts allow-same-origin' + (game === 'binotto-simulator' ? ' allow-forms' : '')
-    );
+    // niente «sandbox» (12 dicembre 2026): con allow-scripts e allow-same-origin insieme non proteggeva niente (le
+    // pagine sono le nostre, dallo stesso indirizzo) e il browser lo segnalava in console a ogni riquadro
+    arcadeFrame.removeAttribute('sandbox');
     arcadeFrame.title = title;
     // ogni pagina con la versione dell'app nell'indirizzo: dopo un rilascio si carica quella nuova (page-version.js)
     const standalonePages = {
