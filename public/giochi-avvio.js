@@ -2,6 +2,7 @@
 // File dei giochi (tranne Zona e Lunapark) da scaricare all'avvio: club-3d.js li fa aspettare alla schermata di
 // caricamento (docs/finiture-lobby.md, «Tutto pronto all'avvio»).
 export const GIOCHI_FILE = [
+  '/anteprima-personaggio.js?v=c6eccd6511',
   '/appearance.js?v=44261e149e',
   '/arcade/acquedotto-icon-192.png',
   '/arcade/acquedotto.js?v=a8fe1f0358',
@@ -12,7 +13,7 @@ export const GIOCHI_FILE = [
   '/arcade/pong-physics.js?v=9b8b5172ae',
   '/arcade/pong.css?v=ad30e15ac2',
   '/arcade/pong.js?v=b12111eab4',
-  '/avatar-figure.js?v=2587d88ce0',
+  '/avatar-figure.js?v=286ee53619',
   '/biliardo/ai.js?v=ab420e1272',
   '/biliardo/biliardo.css?v=8fa7e9284f',
   '/biliardo/engine.js?v=d0a5b07be1',
@@ -34,11 +35,11 @@ export const GIOCHI_FILE = [
   '/binotto-gt/stile.css?v=b5d7afa70e',
   '/binotto-gt/suoni.js?v=129370cb1d',
   '/blackboard/board.css?v=7e3b75aa26',
-  '/blackboard/board.js?v=d02ee0bf67',
+  '/blackboard/board.js?v=03ea10226f',
   '/blackboard/chalk.js?v=4027e504f0',
   '/cinema/catalog.js?v=e83d11a028',
   '/cinema/cinema.css?v=e195aed1d8',
-  '/cinema/cinema.js?v=c20043f615',
+  '/cinema/cinema.js?v=d98a12e059',
   '/cinema/lettore.js?v=e2aa5aef1a',
   '/cinema/media.js?v=fb632c8b95',
   '/cinema/mosaic.js?v=0f3394e07e',

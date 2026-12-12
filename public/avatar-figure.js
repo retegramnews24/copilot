@@ -1,20 +1,33 @@
 import {CLOTHES, ACCENTS, HAIRS, SKINS, ACCESSORI, CAPI, OUTFIT_KEY, BALL_STYLE_KEY, BALL_KEY, readAppearance, readLook, normalizeAppearance, readGolfStyle, golfColors} from './appearance.js?v=44261e149e';
 export {readAppearance};
 
+// Pagina «Personaggio e pallina» (13 dicembre 2026, scelta del proprietario: «due colonne»): sul computer a sinistra
+// il personaggio grande (lo stesso della Lobby 3D, anteprima-personaggio.js; si gira col dito) che resta fermo mentre
+// si scorre, a destra le scelte in gruppi che si aprono e chiudono (Vestiti, Colori, Pallina); sul telefono una
+// colonna sola. Ogni riga: il nome a sinistra, i tasti piccoli che vanno a capo.
 const styles=`
-.lab-avatar{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap}
-.lab-avatar-previews{display:flex;align-items:flex-end;gap:14px;flex:none}
-.lab-avatar-preview{display:grid;justify-items:center;gap:3px;margin:0}
-.lab-avatar-preview figcaption{font-size:11px;white-space:nowrap}
-.lab-avatar svg{display:block;width:64px;height:107px}
-.lab-avatar-controls{flex:1 1 240px;min-width:0}
-.lab-avatar .lab-swatches{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 7px}
+.lab-avatar{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+.lab-avatar-previews{display:flex;flex-direction:row;justify-content:center;align-items:flex-end;gap:14px}
+@media (min-width:640px){.lab-avatar{grid-template-columns:minmax(190px,240px) minmax(0,1fr)}.lab-avatar-previews{position:sticky;top:10px;flex-direction:column;align-items:center;gap:12px}}
+.lab-avatar-preview{display:grid;justify-items:center;gap:4px;margin:0}
+.lab-avatar-preview figcaption{font-size:11px;opacity:.75;text-align:center}
+.lab-avatar-figura{width:190px;height:290px;border-radius:14px;background:radial-gradient(ellipse at 50% 92%,#ffffff1c 0,transparent 55%),#00000024;touch-action:pan-y;cursor:grab;overflow:hidden;display:grid;place-items:center}
+.lab-avatar-figura:active{cursor:grabbing}
+.lab-avatar-figura canvas{display:block;width:100%;height:100%}
+.lab-avatar-figura svg{display:block;width:96px;height:160px}
+.lab-avatar-controls{min-width:0}
+.lab-avatar details{border:1px solid #ffffff1f;border-radius:12px;padding:0 12px;margin:0 0 10px}
+.lab-avatar summary{cursor:pointer;padding:11px 2px;font-weight:600}
+.lab-avatar details[open]>summary{border-bottom:1px solid #ffffff17;margin-bottom:10px}
+.lab-avatar .lab-riga{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 10px;align-items:center;margin:0 0 10px}
+.lab-avatar .lab-riga>small{font-size:12px;opacity:.85}
+.lab-avatar .lab-swatches{display:flex;gap:5px;flex-wrap:wrap;margin:0}
 .lab-avatar button.lab-swatch{width:24px;height:24px;min-height:24px;padding:0;border:2px solid transparent;border-radius:50%;background:var(--cloth);box-shadow:inset 0 0 0 1px #ffffff25}
 .lab-avatar button.lab-swatch[aria-pressed=true]{border-color:currentColor;outline:1px solid #777}
 .lab-avatar button.lab-swatch:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .lab-avatar small{font-size:11px}
-.lab-avatar .lab-capi{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 7px}
-.lab-avatar button.lab-capo{min-height:26px;padding:3px 9px;border:1px solid #ffffff30;border-radius:13px;background:transparent;color:inherit;font-size:12px}
+.lab-avatar .lab-capi{display:flex;gap:5px;flex-wrap:wrap;margin:0}
+.lab-avatar button.lab-capo{width:auto;min-height:28px;padding:3px 10px;border:1px solid #ffffff30;border-radius:14px;background:transparent;color:inherit;font-size:12px}
 .lab-avatar button.lab-capo[aria-pressed=true]{border-color:currentColor;background:#ffffff1f;font-weight:600}
 .lab-avatar button.lab-capo:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .lab-avatar-ball{display:block;width:52px;height:52px;margin:0 0 15px;border-radius:50%;background:radial-gradient(circle at 31% 24%,#fffc 0,transparent 43%),linear-gradient(var(--ball-top) 50%,var(--ball-bottom) 50%);box-shadow:inset -4px -5px 10px #12162588,0 4px 10px #0004}
@@ -23,9 +36,14 @@ const styles=`
 .lab-golf-colors{padding-top:5px}
 `;
 
-function swatches(container,label,choose,palette=CLOTHES){
- const title=document.createElement('small'),row=document.createElement('div');
- title.textContent=label;
+// una riga: il nome a sinistra (con la spiegazione nel suggerimento), i tasti a destra
+function riga(container,label,hint){
+ const line=document.createElement('div'),title=document.createElement('small');
+ line.className='lab-riga';title.textContent=label;if(hint)title.title=hint;
+ line.append(title);container.append(line);return line;
+}
+function swatches(container,label,choose,palette=CLOTHES,hint){
+ const line=riga(container,label,hint),row=document.createElement('div');
  row.className='lab-swatches';row.setAttribute('role','group');row.setAttribute('aria-label',label);
  const add=(name,color)=>{
   const button=document.createElement('button');button.type='button';button.className='lab-swatch';
@@ -36,7 +54,7 @@ function swatches(container,label,choose,palette=CLOTHES){
  };
  const buttons=palette.map(([name,color])=>add(name,color));
  let previous=null;
- container.append(title,row);
+ line.append(row);
  return selected=>{
   const listed=buttons.some(button=>button.dataset.color===selected);
   if(previous&&(listed||previous.dataset.color!==selected)){previous.remove();previous=null;}
@@ -46,15 +64,14 @@ function swatches(container,label,choose,palette=CLOTHES){
 }
 // una fila di tasti col nome dei capi di una categoria del guardaroba
 function capoRow(container,label,names,choose){
- const title=document.createElement('small'),row=document.createElement('div');
- title.textContent=label;
+ const line=riga(container,label),row=document.createElement('div');
  row.className='lab-capi';row.setAttribute('role','group');row.setAttribute('aria-label',label);
  const buttons=names.map((name,n)=>{
   const button=document.createElement('button');button.type='button';button.className='lab-capo';
   button.textContent=name;button.onclick=()=>choose(n);row.append(button);
   return button;
  });
- container.append(title,row);
+ line.append(row);
  return selected=>buttons.forEach((button,n)=>button.setAttribute('aria-pressed',String(n===selected)));
 }
 function figure(label,preview){
@@ -76,8 +93,21 @@ export function mountAppearance(root){
  const style=document.createElement('style'),wrap=document.createElement('div');
  style.textContent=styles;wrap.className='lab-avatar';
  const previews=document.createElement('div'),avatar=document.createElement('div'),controls=document.createElement('div');
- previews.className='lab-avatar-previews';controls.className='lab-avatar-controls';
- previews.append(figure('Personaggio',avatar));wrap.append(previews,controls);root.append(style,wrap);
+ previews.className='lab-avatar-previews';controls.className='lab-avatar-controls';avatar.className='lab-avatar-figura';
+ previews.append(figure('Trascina per girarlo',avatar));wrap.append(previews,controls);root.append(style,wrap);
+ // gruppi che si aprono e chiudono: Vestiti aperto, gli altri chiusi
+ const gruppo=(titolo,aperto)=>{
+  const d=document.createElement('details'),s=document.createElement('summary');
+  s.textContent=titolo;d.open=aperto;d.append(s);controls.append(d);return d;
+ };
+ const vestiti=gruppo('Vestiti',true),colori=gruppo('Colori',false);
+ // il personaggio vero (anteprima-personaggio.js) quando la figurina si vede la prima volta; prima, il disegno piatto
+ let anteprima=null;
+ new IntersectionObserver((voci,osserva)=>{
+  if(!voci.some(v=>v.isIntersecting))return;
+  osserva.disconnect();
+  import('./anteprima-personaggio.js?v=c6eccd6511').then(m=>m.creaAnteprima(avatar,outfit)).then(a=>{if(a){anteprima=a;a.aggiorna(outfit);}}).catch(()=>{});
+ }).observe(avatar);
  // readLook: anche i colori del personaggio della Lobby 3D (dettagli, capelli, pelle), salvati insieme
  let outfit=readLook(),golf=readGolfStyle();
  function chooseOutfit(part,color){
@@ -92,16 +122,17 @@ export function mountAppearance(root){
  function chooseCapo(i,n){
   const capi=[...outfit.capi];capi[i]=String(n);chooseOutfit('capi',capi.join(''));
  }
- const shirt=swatches(controls,'Maglietta',color=>chooseOutfit('shirt',color));
- const shorts=swatches(controls,'Pantaloncini',color=>chooseOutfit('shorts',color));
- const accent=swatches(controls,'Dettagli · lacci, righe, scarpe (Lobby 3D)',color=>chooseOutfit('accent',color),ACCENTS);
- const hair=swatches(controls,'Capelli (Lobby 3D)',color=>chooseOutfit('hair',color),HAIRS);
- const skin=swatches(controls,'Pelle (Lobby 3D)',color=>chooseOutfit('skin',color),SKINS);
- const accessori=swatches(controls,'Accessori · cappelli, sciarpe, occhiali (Lobby 3D)',color=>chooseOutfit('accessori',color),ACCESSORI);
- const capi=CAPI.map(([,label,names],i)=>capoRow(controls,label+' (Lobby 3D)',names,n=>chooseCapo(i,n)));
+ const capi=CAPI.map(([,label,names],i)=>capoRow(vestiti,label,names,n=>chooseCapo(i,n)));
+ const shirt=swatches(colori,'Maglia',color=>chooseOutfit('shirt',color),CLOTHES,'Felpa, gilet, canotta, giubbotto, cardigan');
+ const shorts=swatches(colori,'Pantaloni',color=>chooseOutfit('shorts',color));
+ const accent=swatches(colori,'Dettagli',color=>chooseOutfit('accent',color),ACCENTS,'Lacci, righe, polsini, scarpe, fasce dei cappelli');
+ const hair=swatches(colori,'Capelli',color=>chooseOutfit('hair',color),HAIRS,'Capelli e barba');
+ const skin=swatches(colori,'Pelle',color=>chooseOutfit('skin',color),SKINS);
+ const accessori=swatches(colori,'Accessori',color=>chooseOutfit('accessori',color),ACCESSORI,'Cappelli, sciarpe, papillon, cravatte, montature');
  const ball=document.createElement('span'),toggle=document.createElement('input'),separate=document.createElement('div');
  let ballTop,ballBottom;
  if(withGolf){
+  const pallina=gruppo('Pallina',false);
   ball.className='lab-avatar-ball';ball.id='golf-ball-preview';ball.setAttribute('aria-hidden','true');
   previews.append(figure('Pallina',ball));
   const label=document.createElement('label');label.className='lab-golf-toggle';
@@ -109,7 +140,7 @@ export function mountAppearance(root){
   separate.id='golf-ball-colors';separate.className='lab-golf-colors';
   toggle.setAttribute('aria-controls',separate.id);
   label.append(toggle,'Colori separati per la pallina');
-  controls.append(label,separate);
+  pallina.append(label,separate);
   toggle.onchange=()=>{
    golf={separate:toggle.checked,colors:golf.colors??golfColors(outfit,golf)};
    save(BALL_STYLE_KEY,golf);paint();
@@ -122,7 +153,7 @@ export function mountAppearance(root){
   ballBottom=swatches(separate,'Pallina · Sotto',color=>chooseBall(1,color));
  }
  function paint(){
-  avatar.innerHTML=avatarSVG(outfit);
+  if(anteprima)anteprima.aggiorna(outfit);else avatar.innerHTML=avatarSVG(outfit);
   shirt(outfit.shirt);shorts(outfit.shorts);accent(outfit.accent);hair(outfit.hair);skin(outfit.skin);
   accessori(outfit.accessori);capi.forEach((row,i)=>row(+outfit.capi[i]));
   if(withGolf){

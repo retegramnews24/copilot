@@ -25,6 +25,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## In corso (su `main` dalla 1.1.5; da sfoltire quando le prove sono fatte)
 
+- **Pagina «Personaggio e pallina» rifatta (13 dicembre; su staging, non ancora su `main`; `docs/finiture-lobby.md`,
+  «Guardaroba del personaggio»).** Due colonne, il personaggio 3D vero della Lobby con capi e colori (si gira col dito),
+  gruppi Vestiti · Colori · Pallina. Provata nell'anteprima (computer e telefono finto). **Da guardare dal
+  proprietario su staging**, poi su `main` col prossimo rilascio.
+
 - **Lobby più leggera con la Alta (12 dicembre notte; `docs/prestazioni.md`, «Correzioni dopo il cambio a tappe» e
   «Programmi grafici e porte come finestre»).** Dopo 016d4a4: vetro vero che si compila (ab79135), sala poker leggera
   anche a porta aperta (c0ed16a), specchi senza framebuffer rifatti (a74f464), ritmo a 144 Hz e tabella misure giusta
