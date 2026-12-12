@@ -21,6 +21,9 @@ export function creaVetri() {
       if (!nuovi.has(m)) {
         const f = new THREE.MeshPhysicalMaterial();
         THREE.MeshStandardMaterial.prototype.copy.call(f, m);
+        // la copia «standard» rimette defines = { STANDARD } e toglie PHYSICAL: senza, il vetro vero (Alta) cercava
+        // «ior» e non si compilava («program not valid», bicchieri e lampadario spariti; 12 dicembre 2026)
+        f.defines = { STANDARD: '', PHYSICAL: '' };
         f.name = m.name;
         f.ior = 1.5;
         f.specularIntensity = 1;
