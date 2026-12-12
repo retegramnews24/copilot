@@ -7,7 +7,7 @@
 //   Palla 8: World Standardized Rules WPA (8-Ball). Snooker: Official Rules of Snooker WPBSA.
 //   5 birilli: regole UMB/FIBiS della specialità. Boccette: Regolamento tecnico FIBiS "Boccette 5 birilli" (2017).
 //   Palla 9: World Standardized Rules WPA (9-Ball). Carambola (libera, una sponda, tre sponde): regolamento UMB.
-import * as P from './physics.js?v=ac32be3184';
+import * as P from './physics.js?v=dd1cfdd6c3';
 
 // numero della fisica (physics.js): il server lo manda con lo stato, il telefono lo confronta col suo
 export const FISICA = P.FISICA;
@@ -217,7 +217,7 @@ function newRound(m, starter) {
   m.penPallino = null;
   for (const b of m.balls) if (b.id) { b.on = false; b.potted = false; }
   Object.assign(m.balls[0], { x: T.L / 2, z: 0, on: true });
-  for (const p of m.pins) p.up = true;
+  standPins(m);
   nextThrow(m);
 }
 function nextThrow(m) {
@@ -324,6 +324,8 @@ export function beginShot(m, s) {
   if (m.variant === 'boccette' && m.acchito && num(s.qx) && num(s.qz) && canPlacePallino(m, s.qx, s.qz)) { m.balls[0].x = s.qx; m.balls[0].z = s.qz; }
   if (m.inHand && num(s.px) && num(s.pz) && canPlace(m, s.px, s.pz)) { b.x = s.px; b.z = s.pz; }
   b.on = true; b.potted = false;
+  // birilli: una bilia in mano spostata può aver liberato (o la bilia messa in gioco occupato) una sede
+  if (m.pins) standPins(m);
   m.pre = {
     legal: legalFirst(m), cue: id, on: m.on, acchito: !!m.acchito, free: !!m.freeBall,
     target: m.variant === 'snooker' ? snkTarget(m) : 0,
@@ -336,7 +338,7 @@ export function beginShot(m, s) {
   let dx = num(s.dx) ? s.dx : 1;
   const dz = num(s.dz) ? s.dz : 0;
   if (dx === 0 && dz === 0) dx = 1;
-  P.strike(b, dx, dz, sp, cl(s.sy), cl(s.sx));
+  P.strike(b, dx, dz, sp, cl(s.sy), cl(s.sx), !usesCue(m)); // a mano (boccette) la bilia parte rotolando
   return b;
 }
 
@@ -561,24 +563,30 @@ function judgeSnooker(m, events) {
   } else if (colors.length) { m.scores[pi] += valueOn; keep = true; msg = `+${valueOn}`; }
   if (cuePot) placeInD(m);
   else m.inHand = null;
-  // fine del frame: l'ultima nera (imbucata o con un fallo)
-  if (blackDown || (pre.on === 'clear' && pre.target === 21 && foul && potted.includes(21))) {
+  // fine del frame (WPBSA): con la sola nera sul tavolo il primo punto o il primo fallo chiude il frame, anche se la
+  // nera non è andata in buca (prima dopo un fallo senza nera in buca si continuava a giocare)
+  let tie = false;
+  if (pre.on === 'clear' && pre.target === 21 && (blackDown || foul)) {
     const [a, b] = m.scores;
-    if (a !== b) return endGame(m, a > b ? 0 : 1, `Frame finito ${a} a ${b}: vince ${m.players[a > b ? 0 : 1].name}`);
-    // parità: nera di nuovo sul suo punto, si gioca dalla D
+    if (a !== b) {
+      const end = endGame(m, a > b ? 0 : 1, `${foul ? msg + ' · ' : ''}Frame finito ${a} a ${b}: vince ${m.players[a > b ? 0 : 1].name}`);
+      return foul ? { ...end, foul } : end;
+    }
+    // parità: nera di nuovo sul suo punto, si gioca dalla D (tira l'avversario: niente sorteggio)
+    m.balls[0].on = false; // la bianca va comunque nella D: non deve occupare il punto della nera
     respot(m, 21);
     placeInD(m);
-    msg = 'Parità: la nera torna sul tavolo, bianca in mano nella D';
-    keep = false;
+    msg = (foul ? msg + ' · ' : '') + 'Parità: la nera torna sul suo punto, bianca in mano nella D';
+    keep = false; tie = true;
   }
   if (!keep) m.cur = op;
   const left = redsLeft(m);
   if (keep && pre.on === 'red') m.on = 'color';
   else m.on = left ? 'red' : 'clear';
-  if (foul && cuePot) msg += ' · bianca in mano nella D';
+  if (foul && cuePot && !tie) msg += ' · bianca in mano nella D';
   // dopo un fallo: se chi entra non vede entrambi i bordi di nessuna bilia on, ha la free ball
   m.freeBall = false;
-  if (foul && !cuePot && !m.over && snookered(m)) { m.freeBall = true; msg += ` · free ball per ${m.players[m.cur].name}`; }
+  if (foul && !cuePot && !tie && !m.over && snookered(m)) { m.freeBall = true; msg += ` · free ball per ${m.players[m.cur].name}`; }
   return { foul, keep, msg };
 }
 // "snookerato": per nessuna bilia on la bianca può arrivare in linea retta a sfiorarne entrambi i bordi
@@ -606,13 +614,28 @@ export function snookered(m) {
 // --- birilli
 // valore dei birilli abbattuti (filtro: quali contare). Il rosso al centro abbattuto da solo vale `alone`.
 function pinPoints(pins, filter, alone) {
-  const all = pins.filter((p) => !p.up), down = all.filter(filter);
+  const all = pins.filter((p) => !p.up && !p.out), down = all.filter(filter);
   if (!down.length) return 0;
   const red = down.some((p) => p.red), whites = down.filter((p) => !p.red).length;
   if (red && all.length === 1) return alone;
   return whites * 2 + (red ? 4 : 0);
 }
-const standPins = (m) => { for (const p of m.pins) { p.up = true; p.by = -1; } };
+// I birilli tornano in piedi. Se una bilia è ferma sopra la sede di un birillo (lo toccherebbe), quel birillo resta
+// fuori dal gioco (out) finché la sede non è libera, come nel regolamento (FIBiS boccette, art. 13; lo stesso ai 5
+// birilli): prima tornava in piedi dentro la bilia e al tiro dopo cadeva da solo al primo istante, contato a quella
+// bilia (un fallo o dei punti che nessuno aveva fatto). La misura è la stessa dell'urto in physics.js.
+const standPins = (m) => {
+  for (const p of m.pins) {
+    p.out = m.balls.some((b) => b.on && (p.x - b.x) * (p.x - b.x) + (p.z - b.z) * (p.z - b.z) < (b.r + P.PIN_R) * (b.r + P.PIN_R));
+    p.up = !p.out; p.by = -1;
+  }
+};
+// avviso per chi gioca quando un birillo resta fuori
+const pinsOut = (m, msg) => {
+  const n = m.pins.filter((p) => p.out).length;
+  if (!n) return msg;
+  return (msg ? msg + ' · ' : '') + (n === 1 ? 'Un birillo resta fuori: c\'è una bilia sulla sua sede' : `${n} birilli restano fuori: c'è una bilia sulla loro sede`);
+};
 
 // --- 5 birilli (biliardo all'italiana, regole UMB/FIBiS)
 function judgeItaliana(m, events) {
@@ -631,16 +654,19 @@ function judgeItaliana(m, events) {
   else if (m.pins.some((p) => !p.up && p.by === mine)) { foul = 'La tua bilia ha abbattuto i birilli'; pen = pinPoints(m.pins, () => true, 10); }
   let pts = 0, msg = '';
   if (!foul) {
-    // il rosso conta sui birilli solo se l'ha mosso la bilia avversaria
-    let redByOpp = false, bonus = 0, seenOpp = false;
+    let bonus = 0, seenOpp = false;
     for (const e of events) {
       if (e.t !== 'ball') continue;
       const has = (x, y) => (e.a === x && e.b === y) || (e.a === y && e.b === x);
-      if (has(opp, red)) { redByOpp = true; if (!bonus) bonus = 3; } // "casin": l'avversaria sul rosso
+      if (has(opp, red)) { if (!bonus) bonus = 3; } // "casin": l'avversaria sul rosso
       if (has(mine, opp)) seenOpp = true;
       else if (has(mine, red) && seenOpp && !bonus) bonus = 4; // carambola: la tua bilia sul rosso dopo l'avversaria
     }
-    pts = pinPoints(m.pins, (p) => p.by === opp || (p.by === red && redByOpp), 10) + bonus;
+    // i birilli contano se li abbatte la bilia avversaria o il pallino rosso, mosso dall'avversaria (casin) o dalla
+    // propria bilia dopo che ha preso l'avversaria (carambola): scelta del proprietario del 12 dicembre 2026, come
+    // nel regolamento (prima il pallino mosso dalla propria bilia non contava). In un colpo senza fallo il pallino
+    // si muove solo in questi due modi: la propria bilia sul pallino prima dell'avversaria è già un fallo.
+    pts = pinPoints(m.pins, (p) => p.by === opp || p.by === red, 10) + bonus;
     m.scores[pi] += pts;
     msg = pts ? `${m.players[pi].name}: +${pts} punti` : '';
   } else {
@@ -651,6 +677,7 @@ function judgeItaliana(m, events) {
   m.inHand = null;
   if (m.scores[pi] >= m.target) return endGame(m, pi, `${m.players[pi].name} arriva a ${m.scores[pi]} e vince!`);
   if (m.scores[op] >= m.target) return endGame(m, op, `${m.players[op].name} arriva a ${m.scores[op]} e vince!`);
+  msg = pinsOut(m, msg);
   m.cur = op;
   // bilia in mano: nella metà del tavolo opposta alla bilia di chi ha fatto fallo
   if (hand) m.inHand = m.balls[mine].x > 0 ? 'head' : 'foot';
@@ -687,6 +714,22 @@ function judgeBoccette(m, events) {
     if (e.t === 'pin' && e.a === first) { firstDirect = true; break; }
     if ((e.t === 'rail' && e.a === first) || (e.t === 'ball' && (e.a === first || e.b === first))) break;
   }
+  // tiro fisso (art. 9.2 c): la bilia colpita per prima, senza toccare sponde, ne colpisce un'altra (o il pallino) e
+  // questa va dritta sui birilli (il suo primo evento dopo l'urto è un birillo)
+  let fisso = false;
+  if (first !== null) for (let i = firstAt + 1; i < events.length && !fisso; i++) {
+    const e = events[i];
+    if ((e.t === 'pin' || e.t === 'rail') && e.a === first) break;
+    if (e.t !== 'ball' || (e.a !== first && e.b !== first)) continue;
+    const second = e.a === first ? e.b : e.a;
+    if (second === thrown) break;
+    for (let j = i + 1; j < events.length; j++) {
+      const f = events[j];
+      if (f.t === 'pin' && f.a === second) { fisso = true; break; }
+      if ((f.t === 'rail' && f.a === second) || (f.t === 'ball' && (f.a === second || f.b === second))) break;
+    }
+    break;
+  }
   const all = m.pins.filter((p) => !p.up);
   const value = pinPoints(m.pins, () => true, 8);
   const anyOwn = all.some((p) => color(p.by) === pi);
@@ -705,6 +748,8 @@ function judgeBoccette(m, events) {
   const traversino = !wasAcchito && !irregular && longRail && !topRail && first !== null && firstDirect && value > 0;
   // tiro indiretto (doppio), tranne sul pallino messo in penitenza dopo un fallo d'acchito (art. 13a)
   const onPenitenza = m.penPallino && first === 0 && Math.abs(snap.balls[0].x - m.penPallino.x) < 1e-9 && Math.abs(snap.balls[0].z - m.penPallino.z) < 1e-9;
+  // tiro fisso (art. 9.2c, scelta del proprietario del 12 dicembre 2026: «Aggiungerlo»): punti all'avversario
+  const tiroFisso = !wasAcchito && !irregular && !traversino && fisso && value > 0;
   if (wasAcchito && (first !== 0 || pinFirst)) {
     // art. 16: pallino regolarmente posizionato non colpito → punti all'avversario, boccetta annullata, pallino in penitenza
     foul = 'Pallino non colpito nella bocciata d\'acchito';
@@ -722,6 +767,9 @@ function judgeBoccette(m, events) {
     m.balls[thrown].on = false;
   } else if (traversino) {
     toOpp = value;
+  } else if (tiroFisso) {
+    // il tiro vale e il tavolo resta così, ma tutti i punti vanno all'avversario (doppi se il tiro è indiretto)
+    toOpp = value * (topRail && !onPenitenza ? 2 : 1);
   } else if (value) {
     // art. 13: birilli dalle bilie avversarie o dal pallino = positivi; dalle proprie = negativi (anche misti)
     const double = topRail && !onPenitenza ? 2 : 1;
@@ -730,6 +778,7 @@ function judgeBoccette(m, events) {
   m.scores[pi] += toMe; m.scores[op] += toOpp;
   if (foul) msg = `Fallo: ${foul.toLowerCase()}${toOpp ? `. ${toOpp} punti a ${m.players[op].name}` : ''}`;
   else if (traversino) msg = `Tiro di traversino: ${toOpp} punti a ${m.players[op].name}`;
+  else if (tiroFisso) msg = `Tiro fisso: ${toOpp} punti a ${m.players[op].name}`;
   else if (toMe) msg = `${m.players[pi].name}: +${toMe} punti${toMe > value ? ' (tiro indiretto, doppio)' : ''}`;
   else if (toOpp) msg = `Birilli abbattuti con le tue bilie: ${toOpp} punti a ${m.players[op].name}`;
   standPins(m);
@@ -749,7 +798,7 @@ function judgeBoccette(m, events) {
   if (!m.left[next]) next = 1 - next;
   m.cur = next;
   nextThrow(m);
-  return { foul, keep: next === pi, msg };
+  return { foul, keep: next === pi, msg: pinsOut(m, msg) };
 }
 function endRound(m, msg, foul) {
   // art. 12: punti d'accosto alle bilie dello stesso colore più vicine della migliore avversaria
@@ -832,7 +881,7 @@ export const RULES = {
     'Snooker secondo le regole WPBSA, tavolo da 12 piedi: rosse da 1 punto e sei colori (gialla 2, verde 3, marrone 4, blu 5, rosa 6, nera 7). Si può giocare con 6, 10 o 15 rosse.',
     'Si alterna una rossa e un colore: il primo colore che colpisci è quello "chiamato". Finché ci sono rosse i colori imbucati tornano sul loro punto; poi si imbucano in ordine, dalla gialla alla nera.',
     'Fallo (bilia sbagliata colpita o imbucata, bianca in buca, nessun contatto): all\'avversario il valore più alto fra 4, la bilia da giocare e quelle coinvolte. Bianca in buca: si riparte dalla D.',
-    'Quando cade l\'ultima nera vince chi ha più punti; a parità la nera torna sul punto e si gioca dalla D.',
+    'Con la sola nera sul tavolo il primo punto o il primo fallo chiude il frame: vince chi ha più punti; a parità la nera torna sul punto e si gioca dalla D.',
     'Free ball: se dopo un fallo dell\'avversario non puoi colpire in linea retta entrambi i bordi di nessuna bilia on, puoi colpire per prima qualunque bilia; imbucata vale come la bilia on (una rossa = 1) e torna sul suo punto.',
     'Semplificazioni: niente regola del "miss" e niente richiesta di far rigiocare l\'avversario.',
   ],
@@ -854,9 +903,10 @@ export const RULES = {
   italiana: [
     'Biliardo all\'italiana (5 birilli, regole UMB/FIBiS), tavolo da 2,84 × 1,42 m senza buche: bilia bianca, bilia gialla e pallino rosso; cinque birilli a croce al centro.',
     'Si tira un colpo a testa, sempre con la propria bilia, e si deve colpire per prima la bilia dell\'avversario.',
-    'Punti: birillo bianco 2, birillo rosso al centro 4, il rosso abbattuto da solo 10. Bilia avversaria sul pallino ("casin") 3; la tua bilia sul pallino dopo l\'avversaria (carambola) 4: se succedono entrambe conta solo la prima. I birilli contano se li abbatte la bilia avversaria, o il pallino mosso da lei.',
+    'Punti: birillo bianco 2, birillo rosso al centro 4, il rosso abbattuto da solo 10. Bilia avversaria sul pallino ("casin") 3; la tua bilia sul pallino dopo l\'avversaria (carambola) 4: se succedono entrambe conta solo la prima. I birilli contano se li abbatte la bilia avversaria o il pallino, mosso da lei o dalla tua bilia dopo che ha preso l\'avversaria.',
     'Fallo con bilia in mano e 2 punti all\'avversario: mancare la bilia avversaria, colpire prima il pallino, toccare prima i birilli. Se la tua bilia abbatte i birilli dopo il contatto, il loro valore va all\'avversario. Con un fallo non si segnano punti.',
     'Bilia in mano: nella metà del tavolo opposta a quella dell\'altra bilia. Vince chi arriva per primo al punteggio scelto (di solito 60).',
+    'Se una bilia si ferma sopra la sede di un birillo, quel birillo resta fuori finché la sede non è libera.',
   ],
   boccette: [
     'Boccette secondo il regolamento tecnico FIBiS "5 birilli": si gioca a mano, 4 bilie rosse contro 4 bianche, il pallino blu e i cinque birilli al centro.',
@@ -864,7 +914,8 @@ export const RULES = {
     'Si lancia dalla propria zona, dietro la linea: prima del lancio puoi spostare la bilia a destra o a sinistra.',
     'Birilli: laterali 2 punti, centrale 4, il centrale da solo 8. Abbattuti con le bilie avversarie o col pallino sono punti tuoi, con le tue bilie vanno all\'avversario. Tiro indiretto (sponda corta in fondo prima del contatto): doppi, tranne sul pallino messo in penitenza dopo un fallo d\'acchito.',
     'Tiri irregolari (la boccetta è annullata, si rimette tutto com\'era e i punti vanno all\'avversario): abbattere i birilli direttamente con la propria bilia, bocciare una bilia che non ha superato la linea di mezzeria, mancare il pallino nella bocciata d\'acchito; col pallino nella metà bassa, fare l\'accosto senza passare dalla sponda corta in fondo o senza appoggiarsi a una bilia bocciabile.',
-    'Tiro di traversino (sponda lunga, poi una bilia che va dritta sui birilli): il tiro vale ma i punti vanno all\'avversario.',
+    'Tiro di traversino (sponda lunga, poi una bilia che va dritta sui birilli) e tiro fisso (la bilia colpita ne colpisce un\'altra, che va dritta sui birilli): il tiro vale ma i punti vanno all\'avversario.',
+    'Se una bilia o il pallino si fermano sopra la sede di un birillo, quel birillo resta fuori finché la sede non è libera.',
     'Finite le 8 bilie, punti d\'accosto a chi ha le bilie più vicine al pallino: 1 bilia 2 punti, 2 bilie 3, 3 bilie 5, 4 bilie 8. Chi fa l\'accosto rimette in gioco il pallino. Vince chi arriva al punteggio scelto.',
   ],
 };

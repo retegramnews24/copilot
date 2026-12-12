@@ -55,7 +55,8 @@ let now = 1000;
               hit = P.castAim(T, balls, c, dir.x, dir.z);
             assert.equal(hit.ball, o, 'la linea trova la bilia');
             const line = Math.atan2(o.z - (c.z + dir.z * hit.t), o.x - (c.x + dir.x * hit.t));
-            P.strike(c, ux, uz, speed, 0, sx);
+            // effetto alto 0,8: la bianca parte già rotolando (col colpo al centro, piano e da lontano, non arriva)
+            P.strike(c, ux, uz, speed, 0.8, sx);
             const ev = [];
             for (let i = 0; i < 4000 && !ev.some(e => e.t === 'ball'); i++) P.step(T, balls, null, P.H, ev);
             let d = Math.abs(Math.atan2(o.vz, o.vx) - line);
@@ -63,6 +64,65 @@ let now = 1000;
             worst = Math.max(worst, (d * 180) / Math.PI);
           }
   assert.ok(worst < 0.2, 'nei tagli la bilia colpita parte entro 0,2 gradi dalla linea: ' + worst.toFixed(3));
+}
+
+// ---- effetti come nel vero (11 dicembre 2026): colpo al centro senza rotazione, tiro a ritornare, effetto laterale ----
+{
+  const libero = { ...P.makeTable('carom'), rails: [], L: 1e6, W: 1e6 }, // senza sponde
+    R = P.TABLES.pool.R;
+  // colpo dritto e pieno: dove si ferma la bianca rispetto al punto dell'urto (+ segue, − torna indietro)
+  const dritto = (sy, speed, dist) => {
+    const c = P.makeBall(0, -dist - 2 * R, 0, R),
+      o = P.makeBall(1, 0, 0, R);
+    P.strike(c, 1, 0, speed, sy, 0);
+    for (let i = 0; i < 20000; i++) {
+      P.step(libero, [c, o], null, P.H, []);
+      if (!P.moving([c, o])) break;
+    }
+    return c.x + 2 * R;
+  };
+  assert.ok(Math.abs(dritto(0, 3, 0.3)) < 0.3, 'colpo al centro da vicino: la bianca si ferma quasi sul posto');
+  assert.ok(dritto(-1, 3, 0.3) < -1, 'effetto basso: la bianca torna indietro');
+  assert.ok(dritto(1, 3, 0.3) > 2, 'effetto alto: la bianca segue');
+  assert.ok(dritto(0, 1.5, 1.5) > 0.2, 'piano e da lontano la bianca arriva rotolando e segue un po');
+  // la bianca non accelera da sola dopo il colpo (prima con l'effetto alto passava da 3 a 3,6 m/s)
+  {
+    const c = P.makeBall(0, 0, 0, R);
+    P.strike(c, 1, 0, 3, 1, 0);
+    let vmax = 0;
+    for (let i = 0; i < 240; i++) {
+      P.step(libero, [c], null, P.H, []);
+      vmax = Math.max(vmax, c.vx);
+    }
+    assert.ok(vmax < 3.3, 'effetto alto: al massimo il 7% in più, ' + vmax.toFixed(2));
+  }
+  // effetto laterale: dopo un secondo c'è ancora quasi tutto, e sulla sponda presa dritta la bilia esce di lato
+  // (a destra di chi tira con l'effetto a destra) di 15-35 gradi; senza effetto a 45 gradi esce tra 35 e 50
+  const T = P.makeTable('carom');
+  const sponda = (dx, dz, sx) => {
+    const b = P.makeBall(0, 0, 0, T.R),
+      ev = [];
+    P.strike(b, dx, dz, 1.5, 0.8, sx);
+    const s0 = b.side;
+    let dopo = 0;
+    for (let i = 0; i < 600 && !ev.length; i++) {
+      P.step(T, [b], null, P.H, ev);
+      if (i === 119) dopo = b.side;
+    }
+    for (let i = 0; i < 40; i++) P.step(T, [b], null, P.H, ev); // finisce di strisciare dopo il rimbalzo
+    return { b, resta: s0 ? dopo / s0 : 0 };
+  };
+  const dritta = sponda(0, 1, 1);
+  const storta = (Math.atan2(-dritta.b.vx, -dritta.b.vz) * 180) / Math.PI;
+  assert.ok(storta > 15 && storta < 35, 'effetto laterale sulla sponda: ' + storta.toFixed(1));
+  const lungo = sponda(Math.SQRT1_2, Math.SQRT1_2, 0).b;
+  const uscita = (Math.atan2(-lungo.vz, lungo.vx) * 180) / Math.PI;
+  assert.ok(uscita > 35 && uscita < 50, 'sponda a 45 gradi senza effetto: ' + uscita.toFixed(1));
+  const lento = P.makeBall(0, 0, 0, T.R);
+  P.strike(lento, 1, 0, 1, 0, 1);
+  const s0 = lento.side;
+  for (let i = 0; i < 120; i++) P.step(libero, [lento], null, P.H, []);
+  assert.ok(lento.side / s0 > 0.7, "l'effetto laterale dura: dopo un secondo " + (lento.side / s0).toFixed(2));
 }
 
 // ---- mira dal vivo: il server gira agli altri solo la mira di chi tira, per il colpo in corso, nei limiti ----
@@ -254,6 +314,29 @@ for (const [call, winner] of [
   assert.equal(g.scores[0], 3);
   assert.equal(g.cur, 1);
 }
+// 5 birilli: la mia bilia prende l'avversaria e poi il pallino (carambola, 4 punti), e il pallino abbatte due birilli
+// bianchi: contano anche quelli (scelta del proprietario, 12 dicembre 2026; prima solo i 4 della carambola)
+{
+  const g = E.newGame('italiana', two, {});
+  Object.assign(g, { inHand: null });
+  at(g, 0, 0.9, 0.45);
+  at(g, 1, 0.75, 0.304);
+  at(g, 2, 0.45, 0.22);
+  const { events, out } = E.playShot(g, { dx: -0.7461, dz: -0.6658, speed: 2, sy: 0.6, sx: 0 });
+  assert.deepEqual(
+    events.filter(e => e.t !== 'rail').map(e => [e.t, e.a, e.t === 'pin' ? e.p : e.b]),
+    [
+      ['ball', 0, 1],
+      ['ball', 0, 2],
+      ['pin', 2, 2],
+      ['pin', 2, 3]
+    ],
+    "la mia sull'avversaria, poi sul pallino, e il pallino su due birilli"
+  );
+  assert.ok(!out.foul);
+  assert.equal(g.scores[0], 8, 'carambola 4 + due birilli bianchi 4');
+  assert.equal(g.cur, 1);
+}
 // 5 birilli: mancare la bilia avversaria = 2 punti all'avversario e bilia in mano
 {
   const g = E.newGame('italiana', two, {});
@@ -290,6 +373,33 @@ for (const [shot, ok] of [
   assert.equal(g.balls[1].on, false);
   assert.equal(g.cur, 1);
   assert.equal(g.left[0], 3);
+}
+// boccette, art. 9.2 c) tiro fisso: la bilia colpita ne colpisce un'altra che va dritta sui birilli = il tiro vale
+// (niente rimesso com'era, la boccetta resta) ma i punti vanno all'avversario
+{
+  const g = E.newGame('boccette', two, {});
+  Object.assign(g, { acchito: false, left: [3, 4] });
+  at(g, 0, 1.0, -0.5);
+  at(g, 5, 0.06, 0.55); // bianca oltre la metà, presa di taglio dalla bilia lanciata
+  at(g, 6, 0.089, 0.247); // un'altra bianca, tra la prima e i birilli
+  g.cur = 0;
+  g.nextBall = 2;
+  g.inHand = 'throw';
+  const { events, out } = E.playShot(g, { dx: 0.998, dz: -0.0635, speed: 4.2, sy: 0, sx: 0, px: -0.75, pz: 0.66 });
+  const urti = events.filter(e => e.t !== 'rail').slice(0, 3);
+  assert.deepEqual(
+    urti.map(e => [e.t, e.a, e.t === 'pin' ? e.p : e.b]),
+    [
+      ['ball', 2, 5],
+      ['ball', 5, 6],
+      ['pin', 6, 1]
+    ],
+    'lanciata sulla prima, la prima sulla seconda, la seconda dritta su un birillo'
+  );
+  assert.match(out.msg, /Tiro fisso: 2 punti a B/);
+  assert.ok(!out.foul, 'non è un fallo: il tiro vale');
+  assert.deepEqual(g.scores, [0, 2], "i punti vanno all'avversario");
+  assert.equal(g.balls[2].on, true, 'la boccetta resta sul tavolo');
 }
 // boccette: punti d'accosto 2/3/5/8
 {
@@ -385,6 +495,58 @@ for (const [shot, ok] of [
   assert.equal(g.cur, 0);
   assert.equal(g.freeBall, true, 'free ball assegnata');
   assert.ok(E.legalFirst(g).includes(21), 'con la free ball si può colpire anche un colore');
+}
+// snooker: con la sola nera sul tavolo il primo fallo chiude il frame, anche se la nera non va in buca
+for (const [scores, over] of [
+  [[30, 20], true], // 30 a 27: vince chi era avanti
+  [[27, 20], false] // 27 pari: nera sul punto, bianca nella D, tira l'altro
+]) {
+  const g = E.newGame('snooker', two, { reds: 6 });
+  for (const b of g.balls) if (b.id && b.id !== 21) b.on = false;
+  at(g, 0, 0, 0.3);
+  Object.assign(g, { on: 'clear', inHand: null, cur: 0, scores });
+  const { out } = E.playShot(g, { dx: -1, dz: 0, speed: 1, sy: 0, sx: 0 }); // manca la nera
+  assert.match(out.foul, /Nessuna bilia toccata/);
+  assert.deepEqual(g.scores, [scores[0], 27], '7 punti di penale');
+  assert.equal(g.over, over, 'ultima nera: il fallo chiude il frame, se non è pari');
+  if (over) assert.equal(g.winner, 0);
+  else {
+    assert.equal(g.cur, 1);
+    assert.equal(g.inHand, 'D');
+    assert.deepEqual([g.balls[21].x, g.balls[21].z], [E.snkSpot(E.tableOf(g), 21).x, 0], 'nera sul suo punto');
+    assert.equal(g.freeBall, false);
+  }
+}
+// birilli: una bilia ferma sopra la sede di un birillo lo tiene fuori dal gioco finché non si sposta (prima il
+// birillo tornava in piedi dentro la bilia e al tiro dopo cadeva da solo)
+{
+  // la mia bilia è sopra la sede di un birillo laterale e parte verso l'avversaria: niente fallo, nessun birillo cade
+  const g = E.newGame('italiana', two, {});
+  Object.assign(g, { inHand: null });
+  at(g, 0, 0.066, 0.02);
+  at(g, 1, 0.8, 0.02);
+  at(g, 2, 0.9, -0.4);
+  const { events, out } = E.playShot(g, { dx: 1, dz: 0, speed: 0.5, sy: 0.8, sx: 0 }); // piano, già rotolando
+  assert.ok(!events.some(e => e.t === 'pin'), 'nessun birillo cade da solo');
+  assert.ok(!out.foul, 'colpo regolare');
+  assert.deepEqual(g.scores, [0, 0]);
+  assert.ok(
+    g.pins.every(p => p.up && !p.out),
+    'sede libera: il birillo torna in piedi'
+  );
+  // l'avversaria è ferma sopra la sede del rosso: chi tira la manca, 2 punti di fallo e basta; il rosso resta fuori
+  const h = E.newGame('italiana', two, {});
+  Object.assign(h, { inHand: null });
+  at(h, 0, -1.0, 0.4);
+  at(h, 1, 0.02, 0);
+  at(h, 2, 0.9, -0.4);
+  const r = E.playShot(h, { dx: 0, dz: 1, speed: 0.6, sy: 0, sx: 0 });
+  assert.ok(!r.events.some(e => e.t === 'pin'), 'il birillo sotto la bilia non cade');
+  assert.deepEqual(h.scores, [0, 2]);
+  assert.equal(h.pins[0].out, true, 'il rosso resta fuori');
+  assert.equal(h.pins[0].up, false);
+  assert.equal(h.pins.filter(p => p.up).length, 4);
+  assert.match(r.out.msg, /birillo resta fuori/);
 }
 
 // tutte le specialità giocate fino in fondo dal computer, e online con il pilota automatico

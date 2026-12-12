@@ -1,5 +1,5 @@
 import {categories,countryName,loadCatalog,searchChannels} from './catalog.js?v=e83d11a028';
-import {avatarSVG} from '../avatar-figure.js?v=431b9b840c';
+import {avatarSVG} from '../avatar-figure.js?v=2587d88ce0';
 import {youtubeId,youtubeChannelId,positionAt,playStream} from './media.js?v=fb632c8b95';
 import {embedYouTube} from './youtube.js?v=c237aa9fc5';
 import {applyInsets} from '../safe-area.js?v=befb02b009';

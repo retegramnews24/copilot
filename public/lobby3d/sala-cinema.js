@@ -11,7 +11,7 @@ import {
 } from './costanti.js?v=ad27530f7e';
 import * as THREE from 'three';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 
 export function buildCinemaRoom(kit) {
@@ -228,7 +228,7 @@ export function buildCinemaRoom(kit) {
     down.rotation.z = Math.PI;
   }
   let sconceLight = null;
-  new GLTFLoader().load(new URL('models/applique_cinema.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/applique_cinema.glb', import.meta.url).href, gltf => {
     gltf.scene.updateMatrixWorld(true);
     const up = new THREE.Vector3(0, 1, 0),
       one = new THREE.Vector3(1, 1, 1),
@@ -253,7 +253,7 @@ export function buildCinemaRoom(kit) {
   });
   // divanetti reclinabili in pelle nera fatti in Blender (blender/divanetto.blend → models/divanetto.glb):
   // due posti con cuciture a canali, poggiatesta, braccioli con portabicchiere cromato e tasto di regolazione
-  new GLTFLoader().load(new URL('models/divanetto.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/divanetto.glb', import.meta.url).href, gltf => {
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
       dark(o.material);
@@ -285,7 +285,7 @@ export function buildCinemaRoom(kit) {
           CINEMA_END - 0.42 + (i % 2) * 0.12
         )
       );
-  new GLTFLoader().load(new URL('models/tende.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/tende.glb', import.meta.url).href, gltf => {
     const door = gltf.scene.getObjectByName('tenda_porta'),
       wide = gltf.scene.getObjectByName('tenda_schermo');
     gltf.scene.traverse(o => {

@@ -38,8 +38,14 @@ const daEscludere = p => {
   return FUORI.has(primo) && primo !== 'vendor';
 };
 
-export function elenco() {
-  const cartelle = readdirSync(pub).filter(n => statSync(join(pub, n)).isDirectory() && !FUORI.has(n));
+// Sale pesanti (docs/prestazioni.md, proposta 4; scelta del proprietario, 12 dicembre 2026): Zona e Lunapark si
+// scaricano piano DOPO che la Lobby è aperta, uno alla volta, senza far aspettare la schermata di caricamento
+// (club-3d.js). Così entrando il browser li ha già.
+const PESANTI = ['zona', 'lunapark'];
+
+export function elenco(scelte = null) {
+  const cartelle =
+    scelte || readdirSync(pub).filter(n => statSync(join(pub, n)).isDirectory() && !FUORI.has(n));
   const file = cartelle.flatMap(c => tutti(join(pub, c)));
   const indirizzi = new Set();
   for (const f of file) {
@@ -47,8 +53,9 @@ export function elenco() {
     // i file di codice si aggiungono come li chiamano gli altri (coi timbri), qui sotto; il resto così com'è
     if (!/\.(m?js|css)$/.test(f)) indirizzi.add(url(f));
   }
-  for (const f of tutti(join(pub, 'lobby3d')))
-    if (LOBBY_PRIMO_USO.test(relative(pub, f).replaceAll('\\', '/'))) indirizzi.add(url(f));
+  if (!scelte)
+    for (const f of tutti(join(pub, 'lobby3d')))
+      if (LOBBY_PRIMO_USO.test(relative(pub, f).replaceAll('\\', '/'))) indirizzi.add(url(f));
   // chi chiama chi: dentro le cartelle dei giochi, con la cartella del file e quella della pagina per i nomi relativi;
   // anche dentro i file comuni che i giochi chiamano (vendor, moduli fuori dalle cartelle), a catena
   const coda = file.filter(x => CODICE.test(x)),
@@ -71,7 +78,12 @@ export function elenco() {
         ? [join(pub, rif)]
         : [resolve(dirname(f), rif), resolve(pagina, rif), join(pub, rif)];
       const p = candidati.find(c => c.startsWith(pub) && existsSync(c) && statSync(c).isFile());
-      if (!p || daEscludere(p) || /\.html$/.test(p)) continue;
+      if (
+        !p ||
+        /\.html$/.test(p) ||
+        (daEscludere(p) && !(scelte && scelte.includes(relative(pub, p).split(/[\\/]/)[0])))
+      )
+        continue;
       indirizzi.add(url(p) + timbro);
       if (/\.(m?js|css)$/.test(p) && !visti.has(p)) {
         visti.add(p);
@@ -83,12 +95,18 @@ export function elenco() {
 }
 
 export function testo(lista = elenco()) {
+  const giaQui = new Set(lista);
+  const pesanti = elenco(PESANTI).filter(u => !giaQui.has(u) && !/(^|\/)_prova/.test(u));
   return (
     '// Generato da scripts/giochi-avvio.mjs: non modificare a mano («npm run stamp» lo rifà).\n' +
     "// File dei giochi (tranne Zona e Lunapark) da scaricare all'avvio: club-3d.js li fa aspettare alla schermata di\n" +
     "// caricamento (docs/finiture-lobby.md, «Tutto pronto all'avvio»).\n" +
     'export const GIOCHI_FILE = [\n' +
     lista.map(u => "  '" + u + "'").join(',\n') +
+    '\n];\n' +
+    '// Zona e Lunapark: si scaricano piano dopo che la Lobby è aperta (club-3d.js; docs/prestazioni.md, proposta 4).\n' +
+    'export const SALE_PESANTI = [\n' +
+    pesanti.map(u => "  '" + u + "'").join(',\n') +
     '\n];\n'
   );
 }

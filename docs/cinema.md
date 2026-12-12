@@ -22,9 +22,20 @@ La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino 
 
 ## Quando si scarica il film nella Lobby 3D
 
-Il film della sala cinema della Lobby 3D si scarica e gira solo dentro la sala o entro 4 m dalla porta
-(`film.clubInRange` in `public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`); uscendo resta 3 secondi, poi si
-ferma. Il sipario della porta si apre a 2,4 m e l'audio del film arriva a 1 m dalla porta: i 4 m danno un attimo di
+**Dal 12 dicembre 2026 sera (scelta del proprietario: «cinema e TV ologramma lasciali sempre accesi se qualcuno è
+collegato»)** il film gira sempre, ovunque nella Lobby 3D, finché la Lobby è aperta e l'app è in primo piano
+(`filmWanted` in `public/lobby3d/film.js`); si ferma solo con l'app nascosta, la Lobby chiusa o il telefono a riposo.
+Così entrando al cinema o in sala giochi (ologramma, `public/lobby3d/ologramma.js`) è già lì, senza ripartire da capo.
+Si sente solo in sala e vicino alla porta (sotto l'ologramma è muto dal 12 dicembre 2026 notte, scelta del
+proprietario). Lo schermo che non si vede
+(alle spalle, fuori dalla sala) non viene più nascosto: il suo riquadro resta piccolo, trasparente, dietro la scena
+(`parcheggia`, `film.js`), perché un video nascosto o fuori dallo schermo i telefoni possono metterlo in pausa.
+Prima (dalla mattina del 12 dicembre) girava solo in sala cinema, entro 4 m dalla porta e in sala giochi.
+
+Per l'ologramma le immagini del film devono potersi leggere: il lettore (`public/cinema/lettore.js`) apre un video da
+un indirizzo prima «con permesso» (`crossOrigin`); se il sito non lo concede si riapre senza (al cinema si vede come
+prima, l'ologramma scrive «NON DISPONIBILE», come per YouTube). Nella Console resta una riga di errore CORS del primo
+tentativo: è normale. Il sipario della porta si apre a 2,4 m e l'audio del film arriva a 1 m dalla porta: i 4 m danno un attimo di
 vantaggio per farlo partire prima che si veda. Fino al 5 dicembre 2026 valeva tutto il corridoio dell'atrio da z 0,
 compreso il punto dove si comincia (z 1,8): con un canale TV in proiezione il film si scaricava a ogni apertura della
 Lobby 3D senza che si vedesse (2 MB nei primi 5 secondi, visti in una registrazione delle prestazioni dell'app vera).

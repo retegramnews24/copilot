@@ -111,6 +111,105 @@ blackjack e roulette), a metà, sopra il blackjack, a 2,45 m: davanti al sole de
 `public/lobby3d/orologio.js` (`OROLOGIO` per spostarlo), chiamato da `sala-giochi.js`; 6 pezzi, impronta della Lobby
 salvata di nuovo.
 
+## Pannello a tessere sopra il divano (12 dicembre 2026)
+
+Al posto del panorama di montagne sopra il divano sinistro dell'atrio (x -4, a 2,12 m, muro sud), richiesta del
+proprietario con la foto di un muro LED a tessere. Scelte del proprietario: **tessere a rilievo** che escono e
+rientrano, **bordo nero moderno**, e a ciclo **scritte del club, notizie dal vivo, immagini dei giochi e figure
+astratte**. Dopo la prima prova: **ogni scritta e immagine ha sotto le sue tessere in rilievo** (un «quadrato» un po'
+più largo della cosa), **movimenti fluidi**, **più sporgenti** (fino a 30 cm).
+
+- Schermo 4,04 × 1,43 m, 40 × 14 tessere da 10 cm; ogni tessera è una colonna lunga, così anche tutta fuori non si
+  vede il vuoto dietro.
+- Seconda richiesta del proprietario: **via la croce bianca**, **lettere pensate sui quadrati** (non devono sbordare),
+  **la cifra del jackpot di ogni macchinetta**, **animazioni più carine**.
+- Lettere a blocchi: ogni lettera sta su un suo rettangolo di tessere intere (per esempio 3 × 7) e non ne esce; il
+  rettangolo è il «quadrato» che esce dal muro. Le lettere escono una dopo l'altra da sinistra e a fine scena
+  rientrano; le scritte che scorrono vanno avanti una tessera alla volta.
+- Le 8 scene (circa 75 secondi in tutto), con un'onda che passa sulle tessere a ogni cambio: «BINOTTOLAND
+  Playground» · «Benvenuti al club» · «Nel club adesso» coi nomi che scorrono · i giochi della Lobby uno ogni 2,5
+  secondi (icona e nome, con gradini sotto) · record dei flipper Grand Prix e Binotto GT col punteggio che sale da
+  zero · **jackpot di ogni macchinetta** (slot classiche e le tre moderne, 3 secondi l'una: nome e cifra in BTN che sale
+  da zero, monete d'oro che cadono, lampadine sui fianchi; se il server non ha ancora mandato la cifra, quella di
+  partenza, 50) · le immagini `binottoland.jpg` e `corsa-competizione.jpg` (una per giro) · onde di colore e «Scopri il
+  club». Testi e scelte delle scene decisi da Claude: **da confermare**.
+- Terza richiesta («puoi fare di meglio»): le tessere sono **cubetti colorati** (i fianchi prendono il colore di quello
+  che mostrano, il davanti ha un bordino e un riflesso), lettere col **carattere stretto da insegna** (Impact, se il
+  telefono non ce l'ha un altro carattere spesso) con la luce dall'alto e l'ombra, tessere su una **molla** (escono,
+  passano di poco il punto e tornano: un piccolo rimbalzo) e a ogni cambio di scena un'**onda circolare** che parte da
+  un punto a caso.
+- Quarta richiesta, scelte del proprietario: **lettere luminose come neon**, **ogni lettera di un colore diverso**
+  (rosa, giallo, azzurro, verde, arancio, lilla), che sfarfallano un attimo accendendosi; **movimento più lento e
+  morbido, senza rimbalzo** (molla frenata al punto giusto, onda del cambio scena più lenta). Scene e cubetti restano
+  così.
+- Quinta richiesta: **le lettere occupano meno quadrati possibili** (ogni lettera largo solo le colonne che le servono,
+  la I una, e il disegno stirato fino a toccare i bordi del suo blocco); poi «**troppi colori, troppo veloce**»: un
+  colore solo per riga (quello della scena: oro, crema, rosa) al posto di uno per lettera, e tutto il pannello va al
+  55% della velocità (`LENTO`: scene, scritte, onde e nomi che scorrono; le scene durano quasi il doppio).
+- Sesta richiesta: «leggermente più veloce, fluido» (`LENTO` 0,75, tela ridisegnata 30 volte al secondo, lettere
+  disegnate con un passaggio solo, nomi che scorrono in modo continuo); **si alzano solo le tessere che portano
+  un'informazione** (lettere, numeri, icone, monete, lampadine, le parti chiare delle foto): lo sfondo resta piatto,
+  tolte onde di sfondo, gradini e onda del cambio scena; **le prime due scritte animate con le tessere**:
+  BINOTTOLAND con un'onda che alza le lettere una dopo l'altra da sinistra a destra, BENVENUTI AL CLUB con un'onda
+  in diagonale che sale dal basso dentro le lettere.
+- Schermata per schermata (scelte del proprietario): 1 logo, 2 benvenuti, 3 chi c'è e 7 immagini **vanno bene
+  così**; 4 giochi: **tolto «IN LOBBY»**, sotto il nome **la sala dove si trova** (Biliardo in sala biliardo, Cinema
+  in sala cinema, Poker nella stanza segreta, tutto il resto in sala giochi: anche Lunapark, che ha la porta lì, e
+  Golf e Moto Trial, che sono cabinati); 5 record dei flipper **senza il nome**, solo il punteggio grande; 6 jackpot
+  **tutti insieme**: prima «JACKPOT» grande, poi le quattro macchinette una per riga, nome a sinistra e cifra in BTN a
+  destra che sale da zero; 8 onde di colore con **l'ora e la data italiane** (Europe/Rome) al posto di «SCOPRI IL
+  CLUB».
+- Pronto per l'app vera (richieste del proprietario):
+  - **nel caricamento iniziale**: le due immagini si scaricano col caricatore di three, quindi la schermata di
+    caricamento della Lobby le aspetta; il modulo è già tra quelli precaricati;
+  - **tutti vedono la stessa cosa**: il punto del ciclo viene dall'ora vera (`Date.now`), non da quando si apre la
+    Lobby, quindi tutti i telefoni mostrano la stessa schermata nello stesso momento (a meno di un attimo, quanto
+    differiscono gli orologi dei telefoni); i contenuti (giochi, immagini) dipendono dal giro, uguale per tutti;
+  - **immagine di Binottoland ferma sulla testa** del personaggio, al centro del pannello, con un lento avvicinamento
+    (l'altra immagine scorre come prima);
+  - **orologio con le cifre dei display**: ogni cifra 6 × 11 tessere, segmenti di tessere intere con gli angoli
+    pieni, segmenti spenti appena visibili, fascia scura dietro, oro; i due punti lampeggiano col secondo vero.
+- Rilievo: nelle scritte escono i blocchi delle lettere (con un'onda che li fa respirare); nelle immagini quello che è
+  più chiaro dello sfondo, più una fila attorno un po' meno. Le tessere vanno al loro posto rallentando.
+- Costo: un oggetto solo a istanze (2 disegni). Si muove e si ridisegna (tela al massimo 20 volte al secondo) solo
+  quando è nell'inquadratura (`onBeforeRender`).
+- Codice `public/lobby3d/pannello-led.js` (`PANNELLO` per spostarlo), chiamato da `atrio.js`; impronta della Lobby
+  salvata di nuovo.
+
+## Monitor olografico a 360 gradi (12 dicembre 2026, nella sala giochi)
+
+Idea del proprietario: un cilindro di luce appeso al centro della sala giochi che mostra, da ogni lato, il film che
+si sta proiettando nella sala cinema. Nella Lobby vera da questa versione (codice `public/lobby3d/ologramma.js`,
+modello `public/lobby3d/models/ologramma.glb`).
+
+- **Com'è (scelte del proprietario, dopo molte prove):** solo l'ologramma, senza base, vetro né tavolino (provati e
+  tolti), **1,70 m di diametro e 0,675 m di altezza** (16:9 rispetto a 1,20 m; allargato perché visto da sotto la
+  sagoma comprende anche il fondo e sembrava 4:3: da circa 5 m ora è 1,71 volte l'altezza, più vicino diventa più
+  alta). **Appeso a un filo solo** d'ottone fino a un piccolo rosone sul soffitto (provata e tolta una gabbia a
+  lampadario: torna con `CON_GABBIA` nello script).
+- **Il film riempie sempre tutta la sagoma del cilindro** (dopo due prove: film avvolto sul vetro con la linea di
+  chiusura, poi un'immagine sospesa al centro che lasciava vuoti gli angoli): da qualunque lato e altezza dentro c'è
+  solo film, dritto. Come è fatto: un cilindro chiuso; ogni punto della sua sagoma prende il film dalla sua posizione
+  sullo schermo, dentro il riquadro della sagoma, ingrandito finché la copre (16:9, si taglia quello che avanza).
+  Righe sottili, leggero tremolio, ogni tanto un piccolo strappo, bordo di luce azzurra sui lati. Ognuno lo vede dal
+  suo punto di vista. Il pezzo di filo dietro l'ologramma non si vede attraverso il film.
+- **Cosa mostra (scelte del proprietario):** il film del cinema; con YouTube, o un film da un sito che non lascia
+  leggere le immagini, lampeggia la scritta «NON DISPONIBILE»; cinema senza proiezione: ologramma spento (resta il
+  filo). Il film gira su ogni telefono quando il personaggio è al cinema o in sala giochi, nelle altre sale si ferma
+  (`docs/cinema.md`, «Quando si scarica il film»). **Muto** (12 dicembre 2026 notte, il proprietario: «spegni il volume
+  della tv olografica»; prima sotto l'ologramma il film si sentiva piano, al massimo il 30% del volume del cinema).
+- **Posto:** al centro della sala giochi, x -13, z 0 della Lobby, da 2,215 a 2,89 m, filo fino al soffitto (3,40 m).
+  In `blender/sala-giochi.blend`, collezione «Da spostare», vuoto «Monitor olografico» (in basso all'ologramma) con i
+  figli «Monitor olografico · Ologramma» e «· Filo»: se il proprietario lo sposta, si riporta in `OLOGRAMMA` di
+  `ologramma.js`. Una delle strisce di luce del soffitto si vede attraverso l'ologramma.
+- **Modello:** `blender/tavolino-olografico.blend`, rifatto da `blender/tavolino_olografico_build.py` (`Schermo` dà le
+  misure, `Struttura` è il filo; interruttori `SOLO_OLOGRAMMA`, `CON_TAVOLINO`, `CON_GABBIA`), esportato in
+  `public/lobby3d/models/ologramma.glb` e `anteprima/_prova-olografico.glb`.
+- **Prove:** `/_prova-olografico-sala.html` è la Lobby vera con Big Buck Bunny (Blender Foundation, CC BY 3.0, da
+  Wikimedia Commons) proiettato per finta al cinema; `?film=youtube` e `?film=niente` per gli altri due casi; col
+  tasto V la vista dagli occhi. `/_prova-olografico.html` è l'ologramma da solo (`anteprima/_prova-ologramma.js`):
+  la vista gira da sola e riparte 4 secondi dopo l'ultimo tocco. Le due pagine non sono in `tests/pagine.test.mjs`
+  perché scaricano il film da Wikimedia.
 ## Grafica Alta · Media · Bassa (7 dicembre 2026, scelte del proprietario)
 
 Nelle Impostazioni, pagina principale sotto «Aspetto», la riga «🧊 Grafica della Lobby 3D» con i tasti Bassa · Media ·
@@ -119,14 +218,25 @@ e vale appena si torna nella Lobby 3D, senza riaprire l'app. Niente scelta autom
 
 | Livello | Risoluzione del disegno (al massimo) | Luci |
 | --- | --- | --- |
-| Alta | 2 | come prima: nell'atrio anche la luce principale di ogni sala |
-| Media | 1,5 | come Alta |
-| Bassa | 1 | nell'atrio solo le luci dell'atrio (le porte delle sale si vedono più buie) |
+| Alta | 2 | come Media, più il bagliore (bloom) |
+| Media | 1,5 | nell'atrio anche la luce principale di ogni sala; sala poker con le luci calcolate in Blender |
+| Bassa | 1 | nell'atrio solo le luci dell'atrio (le porte delle sale si vedono più buie); la Lobby di prima delle luci calcolate |
 
-- **Di base, come il Biliardo:** Media sul telefono, Alta sul computer. Chi non sceglie vede la Lobby di prima (prima
-  la risoluzione era 1,5 sul telefono e 2 sul computer) e l'impronta della Lobby non cambia.
+**Più realismo (12 dicembre 2026, scelta del proprietario):** la Bassa resta la Lobby di prima; da qui in avanti le
+novità di luce vanno su Media e Alta, il bagliore solo su Alta. Si comincia dalla sala poker (`docs/poker.md`, «Luci
+calcolate»), poi le altre sale se convince.
+- **Bagliore (solo Alta):** le cose molto luminose (lampadine, neon, fuoco, riflessi forti sull'ottone) fanno un alone
+  morbido. `public/lobby3d/bagliore.js`: disegno in un'immagine a mezzi decimali con lo smussamento, poi
+  `UnrealBloomPass` (soglia 2,2, forza 0,14, raggio 0,15: la prima prova a 1 · 0,35 · 0,45 era troppo, «non è
+  realistico», scelta del proprietario) e `OutputPass` (resa «da cinema» e colori dello schermo). I
+  pezzi di three.js si scaricano la prima volta che serve; con Media e Bassa si disegna come prima.
+
+- **Di base: Bassa per tutti** (scelta del proprietario, 12 dicembre 2026 sera: «di default l'app parte in modalità
+  grafica bassa»). Prima era Media sul telefono e Alta sul computer, come il Biliardo. Chi ha già scelto un livello lo
+  tiene.
 - Non scelti per Bassa (proposti, il proprietario non li ha voluti): 30 fotogrammi al secondo, animazioni solo da
-  vicino, niente antialias. La Lobby non ha ombre vere né bagliore, quindi non ci sono da togliere.
+  vicino, niente antialias. La Lobby non ha ombre calcolate dal vivo: le ombre della sala poker sono nell'immagine
+  delle luci calcolate.
 - Codice: `public/lobby3d/grafica.js` (livelli, scelta, `applicaGrafica`), `luci.js` (`setOnlyRoom`: rifà le luci e
   le prepara di nuovo al ritorno nella Lobby), la riga in `public/index.html`, `settings.js`, `app.css`. In Debug →
   «Misure della Lobby 3D» l'ultima riga dice grafica e risoluzione.
@@ -135,6 +245,57 @@ e vale appena si torna nella Lobby 3D, senza riaprire l'app. Niente scelta autom
   Alta e Media, 3 con Bassa; disegni e triangoli uguali (210, 261.000). I fotogrammi al secondo non si sono potuti
   confrontare: il riquadro dell'anteprima era nascosto e il browser rallenta le pagine nascoste. Da guardare sul
   telefono vero.
+
+## Personaggi con gli spigoli smussati (12 dicembre 2026, scelta del proprietario)
+
+Tra le proposte per «persone più realistiche» il proprietario ha scelto solo gli spigoli smussati (non le stoffe con
+la trama, né pelle/occhi/capelli, né l'ombra a terra). Tutti i blocchi del personaggio (`personaggio.glb`, per tutta
+la Lobby, il Lunapark e i giochi che lo usano) hanno gli spigoli arrotondati di 7 mm in due passi, solo dove le facce
+fanno angolo (oltre 30°), con le facce piatte che restano piatte: resta a cubetti, ma la luce scorre sui bordi.
+- `blender/personaggio_smussa.py`: apre `blender/personaggio.blend` senza salvarlo, mette lo smusso ed esporta
+  `public/personaggio/models/personaggio.glb`; con `-- semplice` esporta il personaggio com'è nel file (controllato:
+  identico pezzo per pezzo a quello di prima). Il `.blend` non è cambiato.
+- Da 7.300 a 20.400 triangoli per personaggio (tre passi erano 29.000: troppi con 8-10 persone). Impronta della
+  Lobby: triangoli 1.843.001.
+
+## Guardaroba del personaggio (12 dicembre 2026, scelte del proprietario)
+
+Prima quattro personaggi di prova (barista, sportiva, nonno, rocker), poi la richiesta: venti personaggi a caso e
+tutti i capi da scegliere nelle Impostazioni, ognuno si veste come vuole. Scelte del proprietario: tutte e quattro
+le zone (testa, viso, collo e busto, gambe e piedi); **un colore in più, «Accessori»**, per cappelli, sciarpe,
+papillon, cravatte e montature; i venti solo in Blender; la scelta nelle Impostazioni, sotto i colori.
+- Capi (0 = originale o niente; nomi in `public/appearance.js`, `CAPI`):
+  cappello Niente, Coppola, Cappellino, Berretto di lana, Cilindro, Fascia · capelli Spettinati (gli originali),
+  Pettinati col ciuffo, Coda di cavallo, Lunghi, Cresta, Rasati · occhiali Niente, Da vista, Da sole, Tondi · barba
+  Niente, Baffi, Barba, Pizzetto · collo Niente, Sciarpa, Papillon, Cravatta, Collana · maglia Felpa (l'originale),
+  Camicia e gilet, Canotta col 7, Giubbotto di pelle, Cardigan · pantaloni Lunghi (gli originali), Corti, Jeans coi
+  buchi · scarpe Da ginnastica (le originali), Eleganti, Anfibi, Stivali.
+- Colori: maglia = colore Maglietta (gilet, canotta, giubbotto, cardigan; la camicia sotto il gilet è bianca),
+  pantaloni = Pantaloncini, Dettagli = righe, polsini, maglietta sotto il giubbotto, camicia sotto il cardigan, fasce
+  dei cappelli; barba col colore dei capelli. Fissi: lenti scure, oro (bottoni, collana), argento (zip, borchie),
+  scarpe nere e marroni.
+- `blender/personaggio_guardaroba.py` (lanciato una volta su `personaggio.blend`, già fatto) divide l'originale in
+  capi e aggiunge i nuovi: ogni capo è un figlio del pezzo che lo porta, `<categoria><numero>_<pezzo>`
+  (`cappello2_testa`, `maglia3_braccio_L`, `scarpe1_stinco_R`…). I capelli hanno anche `_sopra`, che sparisce sotto
+  coppola, cappellino, berretto e cilindro (non sotto la fascia). I pezzi con il perno (testa, busto, braccio, avambraccio, coscia,
+  stinco) e i loro nomi non cambiano. Nel `.blend` i capi nuovi sono nascosti: si vede l'originale.
+- `personaggio_smussa.py` esporta tutti i capi (li rende visibili prima). `personaggio.glb` da 0,64 a 1,1 MB;
+  con tutti i capi a 0 il personaggio è lo stesso di prima (20.402 triangoli disegnati); nel file ci sono 44.702
+  triangoli, ma quelli dei capi non scelti non si disegnano. Impronta della Lobby: oggetti 4.502, mesh 3.418,
+  triangoli 1.939.961 (prima 4.022 / 3.062 / 1.843.001: sono i capi nascosti dei 4 personaggi della prova, meno la
+  scatola dei capelli tolta).
+- Gioco: `personaggio.js` mostra solo i capi scelti (`setLook`); lo smoking della sala poker impone felpa, pantaloni
+  lunghi, niente al collo e scarpe eleganti. Salvataggio con i colori (`labyrinth-appearance`: `capi` una cifra per
+  categoria, `accessori`); passa agli altri nella posa (`server/club/posa.js`, `POSE_LOOK` in `app.js` e
+  `lobby-presence.js`) e al Lunapark (`lunapark-ponte.js`, `lunapark/main.js`). Impostazioni: `avatar-figure.js`, una
+  fila di tasti col nome per ogni categoria più la fila «Accessori». La figurina disegnata accanto non mostra i capi.
+- **Capelli spettinati, macchia chiara sulla nuca (segnalata dal proprietario, 12 dicembre 2026 sera):** la calotta
+  dei capelli e il pezzo della nuca avevano la faccia di dietro sullo stesso piano e si «litigavano» il disegno; in più
+  il gioco aggiungeva sopra una scatola tonda un po' più alta e più stretta che faceva un gradino. La calotta è rientrata
+  di 3 mm (`capelli0_testa` in `personaggio.blend` e nei venti di `personaggio_2.blend`) e la scatola del gioco è tolta.
+- `blender/personaggio_venti.py` → `blender/personaggio_2.blend`: venti personaggi a caso coi capi e i colori delle
+  Impostazioni (sempre gli stessi), in file da 5 per 4; i quattro di prova non ci sono più (i loro capi sono nel
+  guardaroba).
 
 ## Fatto in Blender
 

@@ -23,7 +23,7 @@
   <textarea id="valori" readonly></textarea></div>
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from './caricatore-3d.js'; // modelli compressi (docs/prestazioni.md)
 import { createFuoco, FUOCO } from './lobby3d/fuoco.js?x=1';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -57,7 +57,7 @@ renderer.domElement.addEventListener('wheel', e => { dist = Math.max(0.6, Math.m
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 let fuoco = null, acceso = true;
-new GLTFLoader().load('./lobby3d/models/sala-poker.glb', gltf => {
+nuovoCaricatore().load('./lobby3d/models/sala-poker.glb', gltf => {
   const tieni = ['caminetto', 'caminetto_braci', 'caminetto_fiamme', 'quadro_camino', 'pavimento', 'boiserie', 'soffitto'];
   const pezzi = new Map();
   gltf.scene.traverse(o => pezzi.set(o.name, o));

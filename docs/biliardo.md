@@ -11,10 +11,10 @@ Pubblicato in Binottoland Playground dalla versione 1.0.35: scheda nel catalogo,
 |---|---|---|
 | Palla 8 | [WPA World Standardized Rules](https://wpapool.com/rules-of-play/) | si chiama solo la buca della nera; dopo uno spacco non valido si rifà sempre il triangolo (niente scelta dell'avversario) |
 | Palla 9 | [WPA World Standardized Rules](https://wpapool.com/rules-of-play/) | niente "push out" dopo lo spacco |
-| Snooker | [WPBSA Official Rules](https://wpbsa.com/rules/) | con la "free ball" (snookerato dopo un fallo); niente "miss" e richiesta di far rigiocare; 6, 10 o 15 rosse |
+| Snooker | [WPBSA Official Rules](https://wpbsa.com/rules/) | con la "free ball" (snookerato dopo un fallo); niente "miss" e richiesta di far rigiocare; 6, 10 o 15 rosse; a parità sull'ultima nera tira l'avversario, senza sorteggio |
 | Carambola | [regolamento UMB](https://www.umb-carom.org/) (libera, una sponda, tre sponde) | niente ripresa di pareggio per il secondo giocatore e niente riquadri della libera; partita a 10/15/25/40 punti |
 | 5 birilli | regole UMB/FIBiS della specialità ([sintesi](https://en.wikipedia.org/wiki/Five-pin_billiards)) | il rosso da solo vale 10 (regola professionistica dal 2013); niente salti e bilie fuori dal tavolo |
-| Boccette | [Regolamento tecnico FIBiS «Boccette 5 birilli» (2017)](https://www.fibisromagna.it/doc/15995Doc_10266.pdf) | niente acchito alla sponda per scegliere chi comincia (sorteggio); il "friso" non è riconosciuto (il "traversino" sì); niente bilie fuori dal tavolo; partita a 50/80/100 punti |
+| Boccette | [Regolamento tecnico FIBiS «Boccette 5 birilli» (2017)](https://www.fibisromagna.it/doc/15995Doc_10266.pdf) | niente acchito alla sponda per scegliere chi comincia (sorteggio); il "friso" non è riconosciuto (il "traversino" e il "tiro fisso" sì); la propria bilia che abbatte i birilli è sempre tiro irregolare, anche dopo una sponda (scelta del proprietario); niente bilie fuori dal tavolo; partita a 50/80/100 punti |
 
 Punti chiave applicati: misure dei tavoli (9 piedi, 12 piedi, 2,84 × 1,42 m), delle bilie (57,15 / 52,5 / 61,5 mm, pallino 59 mm) e dei birilli (25 mm, croce da 66 mm);
 spacco valido WPA (una bilia in buca o 4 alla sponda); bianca in mano dietro la linea dopo un fallo sullo spacco;
@@ -22,7 +22,7 @@ penali dello snooker (minimo 4, valore più alto in gioco) e free ball quando ch
 palla 9: prima la più bassa, la 9 regolare vince (anche di combinazione o allo spacco), la 9 su fallo torna sul punto, tre falli di fila perdono;
 carambola: apertura UMB (rosso sul punto di fondo, avversaria sul punto di testa, la propria a 18,2 cm sulla linea di testa, prima il rosso), punto se la propria bilia tocca le altre due con 0/1/3 sponde prima della seconda, chi segna continua; 5 birilli: casin 3, carambola 4 (conta solo la prima), birilli 2/4/10, falli con bilia in mano + 2;
 boccette: bocciata d'acchito sul pallino, si boccia solo oltre la mezzeria, accosto 2/3/5/8, birilli 2/4/8 con tiro indiretto doppio,
-birilli abbattuti con le proprie bilie all'avversario, tiri irregolari annullati con la situazione rimessa com'era (art. 9.3 e, p, q), traversino con i punti all'avversario (art. 9.2 b),
+birilli abbattuti con le proprie bilie all'avversario, tiri irregolari annullati con la situazione rimessa com'era (art. 9.3 e, p, q), traversino e tiro fisso con i punti all'avversario (art. 9.2 b, c),
 niente doppio sul pallino in penitenza dopo un fallo d'acchito (art. 13 a), lancio dalla propria zona con la bilia spostabile a destra e sinistra, chi fa l'accosto rimette il pallino.
 
 ## File
@@ -128,13 +128,102 @@ grado (solo + − × ÷ e `Math.sqrt`), si fa l'urto lì e si va avanti per il r
   mira dal vivo di chi guarda). La stecca resta dove si mira.
 - **Il computer:** sceglie i tiri con la geometria esatta e li prova con la fisica; prima nei tagli molti risultavano
   sbagliati. Su 60 tavoli di palla 8 a caso imbuca: Facile 40% (prima 40%), Medio 55% (57%), Difficile 93% (83%).
-- **Numero della fisica:** `FISICA` in `physics.js` (ora 2), mandato dal server con lo stato; un telefono con la
+- **Numero della fisica:** `FISICA` in `physics.js` (2 con questa correzione, 3 dall'11 dicembre: «Effetti e sponde
+  come nel vero»), mandato dal server con lo stato; un telefono con la
   pagina di prima di un rilascio dice «È uscita una versione nuova del biliardo: chiudi e riapri il gioco». In una
   partita in corso il risultato è sempre quello del server; chi ha la pagina vecchia vede il colpo un po' diverso e
   alla fine le bilie saltano al tavolo giusto (le pagine di prima della versione 2 non hanno l'avviso).
 - Prova nuova in `tests/biliardo.test.js`: tagli di 15, 30, 45 e 60 gradi a più distanze e forze, con e senza
   effetto: la bilia colpita parte entro 0,2 gradi dalla linea. Cambiate due prove che contavano sull'errore: la
   carambola libera (rosso preso più fino) e le partite lunghe (una bilia ferma appesa alla bocca di una buca vale).
+
+## Controllo di regole e fisica (11 dicembre 2026)
+
+Chiesto dal proprietario: «controlla se rispettano le regole ufficiali e se i tiri sono veritieri». Boccette
+confrontate col regolamento FIBiS intero, 5 birilli con la sintesi citata sopra, gli altri con le regole note (testo
+ufficiale non riletto). Fisica misurata con `physics.js` vero. **Corretti i punti 1 e 2** delle regole (il
+proprietario: «Sì, correggi») **e la fisica** (sezione qui sotto); i punti 3, 4 e 5 delle regole decisi dal
+proprietario il 12 dicembre (3 corretto, 4 resta com'è, 5 aggiunto).
+
+**Regole, errori trovati (provati con partite costruite a mano):**
+
+1. **Bilia ferma sopra la sede di un birillo** (5 birilli e boccette). **Corretto.** A fine tiro il birillo si
+   rimetteva in piedi dentro la bilia e al tiro dopo cadeva da solo al primo istante, contato a quella bilia (fallo da
+   2 punti se era la propria, punti sbagliati se era l'altra); capitava in circa 1 tiro su 80 ai 5 birilli, molto
+   meno alle boccette. Ora, come nel regolamento (boccette art. 13), il birillo resta fuori finché la sede non è
+   libera: `standPins` in `engine.js` lo segna `out` (non in piedi, non contato nei punti, non disegnato:
+   `scene3d.js`, `syncPins`), si ricontrolla a fine tiro e all'inizio del tiro dopo (una bilia in mano spostata
+   libera la sede) e chi gioca legge «Un birillo resta fuori: c'è una bilia sulla sua sede». La fisica non cambia
+   (`FISICA` resta 2): online decide il server, una pagina vecchia vede solo il birillo sdraiato invece che tolto.
+2. **Snooker, ultima nera. Corretto.** Con la sola nera sul tavolo il primo punto o il primo fallo chiude il frame,
+   anche senza nera in buca (prima dopo un fallo si continuava). A parità dopo il fallo la nera torna sul punto e si
+   gioca dalla D; tira l'avversario di chi ha tirato (niente sorteggio: semplificazione).
+3. **5 birilli, birilli col pallino:** se la propria bilia prende l'avversaria e poi il pallino, i birilli abbattuti
+   dal pallino non contavano (solo i 4 della carambola); per la sintesi citata valgono. **Corretto (12 dicembre 2026):
+   ora contano.** Alla domanda a scelta il proprietario aveva risposto «Non contano», poi, capito che così il gioco
+   restava più severo del regolamento: «e perché non dovrebbero contare». `judgeItaliana` in `engine.js`: i birilli
+   valgono se li abbatte la bilia avversaria o il pallino, mosso dall'avversaria (casin) o dalla propria bilia dopo
+   l'avversaria (carambola). Prova in `tests/biliardo.test.js` (carambola 4 + due birilli 4 = 8).
+4. **Boccette, propria bilia sui birilli dopo una sponda:** per il regolamento è un tiro indiretto regolare (punti
+   all'avversario, doppi se ha toccato la sponda corta in fondo, il tavolo resta così: art. 9.1 d, 9.3 e
+   «direttamente»); nel gioco è irregolare (tutto rimesso com'era, punti semplici). **Deciso dal proprietario (12
+   dicembre 2026): «Resta irregolare»**, scritto tra le semplificazioni.
+5. **Boccette, «tiro fisso»** (art. 9.2 c). **Aggiunto (12 dicembre 2026, il proprietario: «Aggiungerlo»).** La bilia
+   colpita per prima, senza toccare sponde, ne colpisce un'altra (o il pallino) che va dritta sui birilli: il tiro
+   vale e il tavolo resta così, ma tutti i punti vanno all'avversario («Tiro fisso: N punti a …»), doppi se la bilia
+   lanciata aveva toccato la sponda corta in fondo. `judgeBoccette` in `engine.js` (`fisso`, `tiroFisso`); viene
+   dopo i tiri irregolari e il traversino. Prova in `tests/biliardo.test.js`.
+
+Minori: palla 8, con la bianca in mano dietro la linea si può colpire una bilia dietro la linea (WPA lo vieta);
+snooker, penale 4 quando si deve colpire un colore e non si tocca niente (senza colore dichiarato sarebbe 7), nera
+rimessa dopo la parità tirata dall'avversario invece che a sorte, niente fallo per chi si nasconde dietro la free ball;
+5 birilli, in un tiro con fallo casin e carambola si perdono invece di andare all'avversario; boccette, nell'acchito
+non si controlla che il pallino sia colpito senza sponde.
+
+**Fisica, cosa era già vero:** tagli esatti, urti che non creano energia, sponda dritta al 78%, panno veloce ma
+credibile, stesso colpo sempre uguale. **Buche: a posto** (rimisurate contando solo la buca mirata: le centrali
+prendono fino a 60 gradi fuori dal loro asse e niente oltre, a ogni forza, come nel vero; quelle d'angolo del pool
+prendono tutto, anche lungo la sponda a tutta forza, quelle dello snooker no. La prima misura, che le dava «strane»,
+era sbagliata: contava anche le bilie finite in un'altra buca dopo un giro del tavolo). Non toccate.
+
+## Effetti e sponde come nel vero (11 dicembre 2026, il proprietario: «correggi anche la fisica dei tiri»)
+
+Numero della fisica 3 (`FISICA` in `physics.js`): chi ha la pagina di prima legge l'avviso di riaprire il gioco. Le
+boccette lanciate a mano partono rotolando come prima; per loro cambiano solo le sponde.
+
+| Cosa | Prima | Adesso (misurato) |
+| --- | --- | --- |
+| Colpo al centro, bilia a 30 cm, forza media (3 m/s) | la bianca segue di 3,5 m | si ferma a 19 cm: «colpo fermo» |
+| Tutto effetto basso, stessa bilia | si ferma sul posto | torna indietro di 3,1 m; a 80 cm di 1,6 m; a 1,5 m non torna più |
+| Tutto effetto alto | la bianca accelera da 3 a 3,6 m/s e segue di 14 m | resta a 3,2 m/s, segue di 4,2 m |
+| Piano (1,5 m/s), colpo al centro | rotola e segue | arriva rotolando lo stesso e segue (da 34 a 47 cm) |
+| Taglio di mezza bilia, bianca che rotola | devia di 36 gradi | 34 gradi (regola dei 30 gradi) |
+| Effetto laterale dopo 1 secondo | ne resta il 4% | ne resta il 92% |
+| Sponda presa dritta con tutto l'effetto laterale | esce storta di 3-9 gradi | di 20 gradi se rotola, 27 se arriva strisciando |
+| Sponda a 45 gradi senza effetto | esce a 33 gradi, a ogni forza | piano (rotola) a 39 gradi, forte (striscia) a 51 |
+
+- **Effetto alto e basso** (`strike`): la stecca che colpisce a `b` raggi dal centro dà una rotazione `2,5·b·v`, con
+  `b` al massimo 0,5 (`TIP`). Al centro la bilia parte senza rotazione, striscia e poi rotola ai 5/7 della velocità.
+  Prima c'era un «1 +» di troppo: il colpo al centro partiva già rotolando.
+- **Effetto laterale:** parte più forte (`2,5·0,5·v`), si consuma piano e in modo costante (`SPIN_DECEL`, 0,3 m/s²)
+  invece di sparire in mezzo secondo. Resta senza effetto sulla corsa sul panno e sulle altre bilie (semplificazione).
+- **Sponde:** attrito vero lungo la gomma (`MU_RAIL` 0,25): il punto che tocca striscia a (velocità lungo la sponda +
+  effetto), l'attrito ne toglie fino a 2/7 ma non più di attrito × colpo, e quello che toglie alla velocità lo passa
+  alla rotazione. Così l'effetto allarga o stringe il rimbalzo, una bilia senza effetto ne prende un po' dalla sponda,
+  e chi arriva forte (strisciando) esce più stretto di chi arriva piano (rotolando), come nel vero.
+- **Linea della bianca dopo l'urto** (`cueAfter` in `physics.js`, usata da `aimGuide` in `main.js`): non più la
+  direzione del primo istante, ma dove la bianca va davvero, rifacendo il colpo con la fisica vera, l'effetto scelto e
+  la forza che si sta caricando (a forza non ancora scelta, una forza media). Col colpo fermo la linea sparisce, col
+  tiro a ritornare va indietro. La vede uguale anche chi guarda la mira dal vivo.
+- **Il computer:** prova i tiri con la fisica, quindi si adatta da solo. Su 40 tavoli di palla 8 imbuca: Facile 39%
+  (prima 35%), Medio 68% (51%), Difficile 86% (86%); 80 tiri per livello, quindi qualche punto è caso. Le partite
+  computer contro computer finiscono in tutte e sei le specialità.
+- **Scritta nell'aiuto dell'effetto** (`index.html`): aggiunto «al centro, da vicino, si ferma sul posto».
+- Prove nuove in `tests/biliardo.test.js` (colpo fermo, ritorno, seguire, niente accelerazione, effetto laterale che
+  dura e che lavora sulla sponda, sponda a 45 gradi); due prove adattate perché contavano sul colpo al centro che
+  rotolava subito (tagli e birillo sotto la bilia: ora tirano con un po' di effetto alto).
+- **Non fatto, da decidere:** l'uscita forte dalle sponde non dipende dalla forza in sé (solo da quanto la bilia
+  striscia); niente salti né bilie fuori dal tavolo; le buche d'angolo del pool restano larghe.
 
 ## Dove è collegato nell'app
 

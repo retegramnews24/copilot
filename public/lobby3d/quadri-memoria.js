@@ -9,6 +9,7 @@
 // Scelte del proprietario (9 dicembre 2026): il tasto compare a un metro e mezzo dal quadro (VICINO); tenendo premuto
 // E sul computer o il tasto sul telefono i cuori continuano a uscire; partono piccolini e prima di sparire si
 // ingrandiscono un po'.
+
 export const VICINO = 1.5; // metri dal quadro più vicino
 
 // dove nasce il cuore, rispetto alla base della cornice (sul petto dell'animale): quanto in alto e quanto di lato
@@ -212,7 +213,8 @@ export const POSTI_LOBBY = {
 // dai quadri; tenendo premuto E, Invio o il tasto, i cuori continuano a uscire. Il clic e la E non passano dal
 // solito «launch» (che per gli altri spot apre giochi, sedie, macchinette). Lo spot copre tutti i quadri, che stanno
 // sulla stessa parete.
-export function quadriNellaLobby({ THREE, GLTFLoader, scene, spots, actB, near }) {
+// nuovoCaricatore arriva da lobby3d.js (caricatore-3d.js): importato qui, la prova lobby3d-posa (in Node) cercherebbe three
+export function quadriNellaLobby({ THREE, nuovoCaricatore, scene, spots, actB, near }) {
   const zz = Object.values(POSTI_LOBBY).map(p => p.z);
   const z0 = Math.min(...zz),
     z1 = Math.max(...zz);
@@ -230,7 +232,7 @@ export function quadriNellaLobby({ THREE, GLTFLoader, scene, spots, actB, near }
   spots.push(spot);
   let q = null;
   const tieni = on => q?.tieni(on);
-  new GLTFLoader().load(new URL('models/quadri-memoria.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/quadri-memoria.glb', import.meta.url).href, gltf => {
     q = creaQuadriMemoria(THREE, gltf, { scene, posti: POSTI_LOBBY, onMiei: () => cuoriMiei.n++ });
     quadriInLobby = q;
     if (/\/_prova/.test(location.pathname)) window.quadriLobby = { q, spot, near }; // solo nelle pagine di prova

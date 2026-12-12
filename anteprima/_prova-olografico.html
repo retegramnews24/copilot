@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · monitor olografico a 360 gradi</title>
+<!-- Prova del monitor olografico (docs/finiture-lobby.md, «Monitor olografico a 360 gradi»): solo
+     l'ologramma, un cilindro di luce di 1,70 m di diametro e 67,5 cm di altezza appoggiato a terra (senza base, anelli né
+     vetro), da blender/tavolino-olografico.blend (script blender/tavolino_olografico_build.py), esportato in
+     anteprima/_prova-olografico.glb. Dentro gira Big Buck Bunny (Blender Foundation, CC BY 3.0), preso da Wikimedia
+     Commons. Si trascina per girarci intorno, rotella o due
+     dita per avvicinarsi. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #07090c; overflow: hidden; font: 15px system-ui, sans-serif; color: #cfe8f5; }
+  canvas { display: block; touch-action: none; }
+  #barra { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; }
+  button { background: #10202a; color: #bfeaff; border: 1px solid #3aa7d4; border-radius: 8px; padding: 8px 12px; font: inherit; }
+  #nota { position: fixed; right: 12px; bottom: 12px; opacity: .6; font-size: 12px; text-align: right; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<div id="barra"><button id="audio">🔇 Audio</button><button id="pausa">⏸ Pausa</button><span id="stato">Carico il film…</span></div>
+<div id="nota">«Big Buck Bunny» © Blender Foundation, CC BY 3.0</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from './vendor/three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from './vendor/three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './vendor/three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './vendor/three/addons/postprocessing/OutputPass.js';
+import { copertoDallOlogramma, creaOlogramma } from '/_prova-ologramma.js';
+
+const FILM = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scena = new THREE.Scene();
+scena.background = new THREE.Color(0x07090c);
+scena.fog = new THREE.Fog(0x07090c, 4, 9);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 50);
+
+scena.add(new THREE.HemisphereLight(0x8fb4c8, 0x1a1410, 0.6));
+const sole = new THREE.DirectionalLight(0xffe7c8, 1.4);
+sole.position.set(2, 4, 3);
+scena.add(sole);
+const pavimento = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.9 }));
+pavimento.rotation.x = -Math.PI / 2;
+scena.add(pavimento);
+
+// Film
+const video = document.createElement('video');
+Object.assign(video, { src: FILM, crossOrigin: 'anonymous', loop: true, muted: true, playsInline: true, preload: 'auto' });
+const stato = document.getElementById('stato');
+video.addEventListener('playing', () => (stato.textContent = ''));
+video.addEventListener('error', () => (stato.textContent = 'Il film non si carica'));
+video.play().catch(() => (stato.textContent = 'Tocca lo schermo per far partire il film'));
+// l'ologramma (cilindro col film che ne riempie tutta la sagoma) è in _prova-ologramma.js
+let volume = null;
+
+const modello = (await new GLTFLoader().loadAsync('/_prova-olografico.glb')).scene;
+modello.traverse(o => {
+  if (!o.isMesh) return;
+  if (o.name === 'Schermo') {
+    // il tubo del modello non si disegna: dà solo le misure dell'ologramma
+    o.visible = false;
+    o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox;
+    volume = creaOlogramma(THREE, video, { raggio: (b.max.x - b.min.x) / 2, altezza: b.max.y - b.min.y });
+    volume.position.set(0, (b.min.y + b.max.y) / 2, 0);
+  } else if (o.name === 'Vetro') {
+    o.material = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: 0.05, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, clearcoat: 1 });
+    o.renderOrder = 3;
+  } else if (o.name === 'Luce_anelli') {
+    o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 1.6, 2.2) });
+  }
+});
+const struttura = modello.getObjectByName('Struttura');
+if (struttura) copertoDallOlogramma(struttura);
+scena.add(modello);
+scena.add(volume);
+
+// Bagliore (bloom) sulle parti luminose
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scena, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.4, 0.92));
+composer.addPass(new OutputPass());
+
+// Girare intorno: trascinare (mouse o dito), rotella o due dita per la distanza
+const centro = new THREE.Vector3(0, 0.34, 0);
+// La vista gira piano da sola; toccandola si ferma e riparte da sola dopo FERMA secondi senza tocchi, accelerando
+// piano piano (in AVVIO secondi) per non dare uno strappo.
+const FERMA = 4, AVVIO = 1.5, GIRO = 0.15;
+let ang = 0, alt = 0.3, dist = 3.6, ultimoTocco = -Infinity;
+const toccato = () => (ultimoTocco = performance.now() / 1000);
+const tocchi = new Map();
+let distDita = 0;
+const canvas = renderer.domElement;
+canvas.addEventListener('pointerdown', e => {
+  tocchi.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.setPointerCapture(e.pointerId);
+  toccato();
+  if (video.paused && !pausato) video.play().then(() => (stato.textContent = '')).catch(() => {});
+});
+canvas.addEventListener('pointermove', e => {
+  const p = tocchi.get(e.pointerId);
+  if (!p) return;
+  if (tocchi.size === 2) {
+    p.x = e.clientX; p.y = e.clientY;
+    const [a, b] = [...tocchi.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (distDita) dist = THREE.MathUtils.clamp(dist * distDita / d, 0.8, 6);
+    distDita = d;
+    return;
+  }
+  ang -= (e.clientX - p.x) * 0.008;
+  alt = THREE.MathUtils.clamp(alt + (e.clientY - p.y) * 0.004, -0.3, 1.3);
+  p.x = e.clientX; p.y = e.clientY;
+});
+const fine = e => { tocchi.delete(e.pointerId); distDita = 0; toccato(); };
+canvas.addEventListener('pointerup', fine);
+canvas.addEventListener('pointercancel', fine);
+canvas.addEventListener('wheel', e => { toccato(); dist = THREE.MathUtils.clamp(dist * (1 + e.deltaY * 0.001), 0.8, 6); }, { passive: true });
+
+const tastoAudio = document.getElementById('audio');
+tastoAudio.onclick = () => { video.muted = !video.muted; tastoAudio.textContent = video.muted ? '🔇 Audio' : '🔊 Audio'; video.play().catch(() => {}); };
+let pausato = false;
+const tastoPausa = document.getElementById('pausa');
+tastoPausa.onclick = () => { pausato = !pausato; pausato ? video.pause() : video.play(); tastoPausa.textContent = pausato ? '▶ Riprendi' : '⏸ Pausa'; };
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+});
+
+const orologio = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = orologio.getDelta();
+  const fermo = performance.now() / 1000 - ultimoTocco; // secondi dall'ultimo tocco
+  if (!tocchi.size && fermo > FERMA) ang += dt * GIRO * Math.min(1, (fermo - FERMA) / AVVIO);
+  camera.position.set(centro.x + Math.sin(ang) * dist * Math.cos(alt), centro.y + Math.sin(alt) * dist, centro.z + Math.cos(ang) * dist * Math.cos(alt));
+  camera.lookAt(centro);
+  composer.render();
+});
+window.prova = { video, composer, renderer, scena, camera, modello, volume };
+window.pronto = true;
+</script>
+</body></html>

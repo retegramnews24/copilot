@@ -9,7 +9,7 @@
 // - Schermo: da fermo titolo, pianta della pista e INSERT COIN; mentre si corre la pianta coi puntini delle auto di
 //   chi è seduto ai cabinati in quella corsa (posizioni dalla posa del club, campo gt: server/club/posa.js).
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { costruisciPista } from '../binotto-gt/pista.js?v=8016fb0979';
 
@@ -260,7 +260,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     }
   }, 250);
 
-  new GLTFLoader().load(new URL('models/cabinato-guida.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/cabinato-guida.glb', import.meta.url).href, gltf => {
     const base = gltf.scene;
     // UV come quelle di three (v dal basso), come per gli altri cabinati
     base.traverse(o => {

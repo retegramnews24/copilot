@@ -2,6 +2,7 @@
 // Ogni bilia ha velocità v e "velocità di rotolamento" u (= ω × R al punto di contatto):
 // se v ≠ u la bilia striscia e l'attrito la porta verso il rotolamento puro (5/7 della velocità per un colpo al centro).
 // Così escono da sole le cose vere: colpo secco che si ferma, effetto a seguire e a ritornare.
+// L'effetto laterale (side = ω × R attorno all'asse verticale) non cambia la corsa sul panno: lavora sulle sponde.
 //
 // IMPORTANTE (online): qui si usano solo + − × ÷ e Math.sqrt, che danno lo stesso risultato al bit su ogni
 // telefono e sul server. Niente sin/cos/exp/hypot nella simulazione: così lo stesso colpo dà lo stesso tavolo ovunque.
@@ -9,9 +10,11 @@
 const G = 9.81;
 const MU_SLIDE = 0.2;   // attrito di strisciamento sul panno
 const ROLL_DECEL = 0.12; // decelerazione di rotolamento (m/s²)
-const SPIN_DECAY = 3.2;  // smorzamento dell'effetto laterale (1/s)
+const SPIN_DECEL = 0.3;  // l'effetto laterale si consuma piano sul panno (m/s² al bordo della bilia): dura tutto il tiro
+const TIP = 0.5;         // il punto più lontano dal centro dove la stecca può colpire, in raggi (oltre scivolerebbe)
 const E_BALL = 0.94;     // elasticità bilia-bilia
 const E_RAIL = 0.78;     // elasticità sponda
+const MU_RAIL = 0.25;    // attrito della gomma lungo la sponda
 const STOP = 0.004;      // sotto questa velocità la bilia è ferma
 export const H = 1 / 120; // passo fisso (uguale per animazione, computer e server)
 const len = (x, z) => Math.sqrt(x * x + z * z);
@@ -79,7 +82,9 @@ export function moving(balls) {
 // Numero della fisica: cambia quando lo stesso colpo dà un tavolo diverso. Il server lo manda con lo stato e il
 // telefono che ne ha un altro (pagina aperta prima del rilascio) avvisa di riaprire il gioco.
 // 2 (10 dicembre 2026): urti al momento esatto del contatto, linea di mira con la deviazione dell'effetto.
-export const FISICA = 2;
+// 3 (11 dicembre 2026): effetto alto, basso e laterale come nel vero (colpo al centro senza rotazione), effetto
+// laterale che dura, attrito lungo le sponde.
+export const FISICA = 3;
 
 // Direzione in cui parte davvero la bianca: (dx,dz) è dove punta la stecca, sx l'effetto laterale [−1,1].
 // Con l'effetto la bilia devia un po' ("squirt"), al primo ordine: niente trigonometria. La usano il colpo (strike)
@@ -92,12 +97,17 @@ export function shotDir(dx, dz, sx) {
 }
 
 // Colpo: (dx,dz) direzione (verrà normalizzata), speed m/s, sy = alto(+)/basso(−) in [−1,1], sx = effetto laterale [−1,1]
-export function strike(b, dx, dz, speed, sy, sx) {
+// La stecca che colpisce a distanza b·R dal centro dà alla bilia una rotazione ω·R = 2,5·b·v (b al massimo TIP).
+// Al centro la bilia parte senza rotazione: striscia e poi rotola ai 5/7 della velocità, e da vicino si ferma sul
+// posto contro un'altra bilia ("colpo fermo"); in alto segue, in basso torna indietro. Prima il colpo al centro
+// partiva già rotolando (u = v·(1 + 2,5·b)): la bianca seguiva sempre e il tiro a ritornare quasi non esisteva.
+// hand: la bilia lanciata a mano (boccette) parte rotolando.
+export function strike(b, dx, dz, speed, sy, sx, hand) {
   const { x: ex, z: ez } = shotDir(dx, dz, sx);
   b.vx = ex * speed; b.vz = ez * speed;
-  const k = 1 + 2.5 * sy * 0.5; // u = v·(1 + 2,5·b), b = altezza del punto colpito / R
+  const k = (hand ? 1 : 0) + 2.5 * sy * TIP;
   b.ux = ex * speed * k; b.uz = ez * speed * k;
-  b.side = sx * speed * 0.9;   // ω_y·R: a destra (+) la bilia "scalcia" a destra sulle sponde
+  b.side = sx * speed * 2.5 * TIP; // ω_y·R: a destra (+) la bilia "scalcia" a destra sulle sponde
 }
 
 export function step(T, balls, pins, dt, ev) {
@@ -148,9 +158,10 @@ function sub(T, balls, pins, h, ev) {
         b.vx *= f; b.vz *= f; b.ux = b.vx; b.uz = b.vz;
       }
     }
-    const slow = len(b.vx, b.vz) < 0.05;
-    b.side *= Math.max(0, 1 - SPIN_DECAY * h * (slow ? 4 : 1));
-    if (b.side < 1e-3 && b.side > -1e-3) b.side = 0;
+    // l'effetto laterale si consuma piano e in modo costante (attrito del panno sotto la bilia che gira su se stessa);
+    // prima spariva in proporzione, in mezzo secondo
+    const ds = SPIN_DECEL * h;
+    b.side = b.side > ds ? b.side - ds : b.side < -ds ? b.side + ds : 0;
     if (len(b.vx, b.vz) < STOP && len(b.ux, b.uz) < STOP) { b.vx = b.vz = b.ux = b.uz = 0; }
     b.x += b.vx * h; b.z += b.vz * h;
   }
@@ -235,14 +246,22 @@ function sub(T, balls, pins, h, ev) {
       const vn = b.vx * nx + b.vz * nz;
       if (vn < 0) {
         const tx = -nz, tz = nx;
-        // la rotazione (side·t al punto di contatto) "morde" la sponda: l'attrito spinge al contrario
-        const vt = (b.vx * tx + b.vz * tz - b.side * 0.35) * 0.96;
+        // attrito lungo la sponda: il punto della bilia che tocca la gomma striscia a (velocità lungo la sponda +
+        // effetto laterale). L'attrito lo frena fino a farlo "mordere" (toglie 2/7 dello strisciamento), ma non più
+        // di quanto la gomma riesce a spingere (attrito × colpo contro la sponda). Quello che toglie alla velocità
+        // lo passa, 2,5 volte, alla rotazione: così l'effetto laterale allarga o stringe il rimbalzo, e una bilia
+        // senza effetto ne prende un po' dalla sponda, come nel vero.
+        const vt0 = b.vx * tx + b.vz * tz;
+        const lim = MU_RAIL * (1 + E_RAIL) * -vn;
+        let dv = -(vt0 + b.side) * (2 / 7);
+        if (dv > lim) dv = lim; else if (dv < -lim) dv = -lim;
+        const vt = vt0 + dv;
         const nvn = -vn * E_RAIL;
         b.vx = nx * nvn + tx * vt; b.vz = nz * nvn + tz * vt;
         const ut = b.ux * tx + b.uz * tz;
         const un = -(b.ux * nx + b.uz * nz) * 0.25;
         b.ux = nx * un + tx * ut; b.uz = nz * un + tz * ut;
-        b.side *= 0.6;
+        b.side += 2.5 * dv;
         ev.push({ t: 'rail', a: b.id, s: -vn, k }); // k = quale sponda (sul tavolo senza buche: 3 = corta in fondo)
       }
       if (back > 0) { b.x += b.vx * back; b.z += b.vz * back; }
@@ -293,6 +312,25 @@ export function simulate(T, balls, pins, maxT = MAX_SHOT) {
   }
   for (const b of balls) b.vx = b.vz = b.ux = b.uz = b.side = 0;
   return ev;
+}
+
+// Per la linea di mira: dove va davvero la bianca dopo aver preso la bilia o. Rifà il colpo con la fisica vera su un
+// tavolo vuoto (solo le due bilie) e ritorna dove si trova la bianca `len` metri dopo l'urto, o dove si ferma se si
+// ferma prima (colpo fermo); null se con quella forza non arriva alla bilia. Prima la linea mostrava solo la
+// direzione del primo istante (a 90 gradi dalla bilia colpita), ma la bianca che rotola curva in avanti e quella
+// con l'effetto basso torna indietro. Serve solo al disegno, non al gioco. (dx,dz) è dove punta la stecca.
+const FREE = { R: 0.03, rails: [], pockets: [], L: 1e6, W: 1e6 };
+export function cueAfter(c, o, dx, dz, speed, sy, sx, hand, len) {
+  const a = makeBall(0, c.x, c.z, c.r), b = makeBall(1, o.x, o.z, o.r), ev = [];
+  strike(a, dx, dz, speed, sy, sx, hand);
+  let hx = 0, hz = 0, hit = false;
+  for (let i = 0; i < 1800; i++) {
+    step(FREE, [a, b], null, H, ev);
+    if (!hit && ev.length) { hit = true; hx = a.x; hz = a.z; }
+    if (hit && (a.x - hx) * (a.x - hx) + (a.z - hz) * (a.z - hz) >= len * len) break;
+    if (!moving([a])) break;
+  }
+  return hit ? { x: a.x, z: a.z } : null;
 }
 
 // Primo contatto lungo una direzione (per la linea di mira): {t, ball} oppure sponda

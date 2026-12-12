@@ -1,24 +1,10 @@
 import * as THREE from 'three';
 import { parquet, tiles, neonGrid, canvasTex, blackboard, gamesPoster } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
+import { buildPannello } from './pannello-led.js?v=4870421f9d';
 
 export function buildAtrium(kit) {
-  const {
-    app,
-    box,
-    doorWall,
-    finishPiece,
-    frameFor,
-    glow,
-    plane,
-    point,
-    rbox,
-    room,
-    scene,
-    spots,
-    std,
-    wallZ
-  } = kit;
+  const { app, box, doorWall, finishPiece, glow, plane, point, rbox, room, scene, spots, std, wallZ } = kit;
 
   // ========== ATRIO (x -7…7) ==========
   // colori dello stile «Circolo»: atrio crema, biliardo rosso pompeiano, giochi blu notte (la boiserie è in trimWall)
@@ -37,7 +23,7 @@ export function buildAtrium(kit) {
   point('#ffd39b', 4, 0, 2.85, -4, 9);
   // applique d'ottone a tulipano di Blender (finishPiece), mai sopra quadri o lavagna: a nord tra la cassa e la
   // lavagna e a destra del cartellone, a sud a destra dei divani, e sulla parete della sala giochi (al posto di quella
-  // che cadeva sul panorama)
+  // che cadeva sul quadro sopra il divano, oggi il pannello a tessere)
   for (const [x, z, angle] of [
     [-5.6, -6.0, 0],
     [2.667, -6.0, 0], // sopra il mobile della radio (9 dicembre 2026, prima x 4,9, ora c'è il cartellone)
@@ -62,52 +48,8 @@ export function buildAtrium(kit) {
   });
   const groundTint = (x, z, w, d, material) => plane(w, d, material, x, 0.003, z, 0, -Math.PI / 2);
   for (const x of [-3.6, 3.285]) groundTint(x, 5.22, 3.15, 1.75, contact);
-  // A continuous, framed mountain landscape above the seating.
-  const panorama = canvasTex(1024, 256, (g, w, h) => {
-    const sky = g.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#617c88');
-    sky.addColorStop(1, '#efd09d');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f5cf90';
-    g.beginPath();
-    g.arc(710, 76, 35, 0, Math.PI * 2);
-    g.fill();
-    ['#939f99', '#677f78', '#3c5c59', '#293f40'].forEach((c, i) => {
-      g.beginPath();
-      g.moveTo(0, h);
-      for (let x = 0; x <= w; x += 8)
-        g.lineTo(
-          x,
-          112 +
-            i * 29 +
-            28 * Math.sin(x * 0.011 + i) +
-            16 * Math.sin(x * 0.027 + i * 4) +
-            8 * Math.cos(x * 0.059 + i)
-        );
-      g.lineTo(w, h);
-      g.fillStyle = c;
-      g.fill();
-    });
-  });
-  frameFor(
-    'cornice_panorama',
-    box(4.15, 1.55, 0.07, std('#84663e', 0.38, 0.55), -4, 2.12, 5.94),
-    -4,
-    2.12,
-    5.94,
-    Math.PI,
-    0.07
-  );
-  plane(
-    4.04,
-    1.43,
-    new THREE.MeshStandardMaterial({ map: panorama, roughness: 0.92 }),
-    -4,
-    2.12,
-    5.895,
-    Math.PI
-  );
+  // sopra il divano: il pannello a tessere che si muovono (pannello-led.js; prima c'era il panorama di montagne)
+  buildPannello({ app, scene });
   // lampadari
   for (const x of [-3.5, 3.5]) {
     box(0.02, 0.5, 0.02, std('#222', 0.4, 0.8), x, H - 0.25, 0);

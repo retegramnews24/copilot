@@ -44,6 +44,9 @@ export function clubPose(pose, { closed, canGuideCat, machineUse }) {
         accent: /^#[0-9a-f]{6}$/i.test(pose.accent) ? pose.accent : '#d62828',
         hair: /^#[0-9a-f]{6}$/i.test(pose.hair) ? pose.hair : '#4a2a17',
         skin: /^#[0-9a-f]{6}$/i.test(pose.skin) ? pose.skin : '#d79a6b',
+        // guardaroba: colore degli accessori e una cifra per categoria di capi (public/appearance.js, CAPI)
+        accessori: /^#[0-9a-f]{6}$/i.test(pose.accessori) ? pose.accessori : '#1d1f23',
+        capi: typeof pose.capi === 'string' && /^\d{8}$/.test(pose.capi) ? pose.capi : '00000000',
         // in giro per il club (station 'walk') o seduti al cinema ('seat'): posizione e direzione, arrotondate
         ...((pose.station === 'walk' || pose.station === 'seat') &&
         Number.isFinite(pose.x) &&

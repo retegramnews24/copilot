@@ -1,7 +1,7 @@
 // Zona Operativa, tappa 1: poligono di tiro da soli (docs/zona-operativa.md). Niente server: tutto qui nel browser,
 // con le regole di rules.js (le stesse che userà il server dalla tappa 2).
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { WEAPONS, AIM_SPREAD, damage, rng, newGun, tickGun, tryFire, startReload, pelletDirs, rayWorld, newBody, moveStep, eyeHeight, lookDir, targetHit } from './rules.js?v=d4fc18028a';
 import { POLIGONO, TAKE_RADIUS } from './map-poligono.js?v=4f0b9d8f55';
 import { createControls } from './controls.js?v=850958f1b4';
@@ -37,7 +37,7 @@ const { resize, drawLens } = createView({ renderer, camera, scene, vm: () => vm 
 addEventListener('resize', resize);
 
 // ---------- caricamento ----------
-const loader = new GLTFLoader();
+const loader = nuovoCaricatore();
 const load = createLoad(loader);
 
 let vm = null;

@@ -19,6 +19,7 @@ import sala_poker_build as sp
 TERRA = -180.0  # quota della strada: la sala è a un piano alto (circa il 50°), si guarda sopra i tetti
 COL = 'Città (fuori dalle vetrate)'
 OCCHIO = (0.0, -3.0, 1.6)
+TETTI = []  # i tetti dei palazzi costruiti da citta(): x0, x1, y0, y1, z, alto
 PARCO = (330.0, -560.0)  # parco grande davanti alla sala (mezza larghezza, fin dove arriva): si vede lontano  # da dove si fa la foto a 360° (davanti alla vetrata di mezzo, all'altezza degli occhi)
 
 
@@ -170,6 +171,7 @@ def citta(seme=1):
         bpy.data.objects.remove(o, do_unlink=True)
     M = materiali()
     rnd = random.Random(seme)
+    TETTI.clear()
     pal = bmesh.new()
     extra = bmesh.new()
     strade = bmesh.new()
@@ -209,6 +211,8 @@ def citta(seme=1):
                 for liv in range(livelli):
                     hh = h * (0.55 if liv < livelli - 1 else 1.0) if livelli > 1 else h
                     scatola_uv(pal, aa, bb, yy0, yy1, z, z + hh, uoff, voff, larghe)
+                    if liv == livelli - 1:  # il tetto (per i cartelloni: poker_citta_cartelloni.py)
+                        TETTI.append(dict(x0=aa, x1=bb, y0=yy0, y1=yy1, z=z + hh, alto=alto))
                     z += hh
                     h -= hh
                     s = 0.14 * (bb - aa)

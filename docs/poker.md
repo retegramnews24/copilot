@@ -107,6 +107,141 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
   davanti alla porta, `?musica` con la musica accesa).
 - **Il poker** (tappa 4): vedi «Il gioco: torneo di Texas Hold'em» e «Il gioco nel codice» più sotto.
 
+## Luci calcolate (12 dicembre 2026, grafica Media e Alta)
+
+Prima prova di «più realismo» (`docs/finiture-lobby.md`, «Grafica»). Con la Bassa la sala resta quella di prima.
+- **Come funziona:** Blender, con Cycles, calcola quanta luce arriva su ogni punto dei pezzi fermi della sala (muri,
+  pavimento, soffitto, tappeto, bancone, mobili, quadri, sgabelli del bar), con ombre morbide e luce che rimbalza,
+  separatamente per i tre gruppi di luci. Tutto in un'immagine sola, `public/lobby3d/models/sala-poker-luci.png`
+  (2048×2048, 4 MB): rosso lampadario, verde applique e bar, blu caminetto (radice quadrata della luce, il bianco vale
+  i «massimi» di `sala-poker-luci.json`), trasparenza = ombra d'ambiente (angoli e fessure). Le luci in Blender sono
+  bianche: il gioco moltiplica ogni canale per colore e intensità scelti dal tablet e per il tremolio del fuoco, quindi
+  i comandi del tablet e il buio totale funzionano come prima.
+- **Nel gioco** (`public/lobby3d/sala-poker-luci.js`): i pezzi fermi prendono una copia dei loro materiali (un pezzo
+  con più materiali arriva come gruppo col nome del pezzo e un pezzo per materiale, `bancone_1`…: conta il nome del
+  gruppo; fino al 12 dicembre sera prendevano le luci calcolate solo i pezzi con un materiale); la luce
+  diretta delle lampade lascia il posto a quella calcolata, la luce generale scende a metà e prende l'ombra d'ambiente;
+  il riflesso lucido delle lampade (vernice, ottone, marmo) resta quello del gioco. Forza 1,4 (in Blender la luce cala
+  col quadrato della distanza, nel gioco più piano): la sala è luminosa come con la Bassa. Bottiglie, tavolo da poker,
+  poltroncine, tende, persone e barman restano con le luci del gioco (il tavolo e le poltroncine fanno ombra sul
+  tappeto). L'immagine si scarica solo con Media e Alta.
+- **Rifare il calcolo** dopo ogni nuova esportazione di `sala-poker.glb` (che perde la mappa delle luci):
+  `blender -b --factory-startup -P blender/sala_poker_luci.py` (circa 4 minuti con la scheda video). Lo script importa
+  `sala-poker.glb` e `poker.glb` (il tavolo fa ombra), aggiunge ai pezzi fermi la mappa UV «luci» (sui pezzi senza
+  texture è la prima mappa del glb, sugli altri la seconda: il gioco usa quella che c'è), calcola i quattro canali,
+  salva immagine e json e riesporta `sala-poker.glb` (nomi, materiali e triangoli uguali a prima). Le posizioni e la
+  forza delle luci sono quelle di `sala-poker.js` e `fuoco.js` (`GRUPPI` nello script): se cambiano lì, vanno
+  cambiate anche nello script. Dal Blender aperto lavora in una scena a parte, «Luci sala poker».
+
+## Riflessi più veri (12 dicembre 2026, grafica Media e Alta; scelte del proprietario)
+
+Punto due di «più realismo». Con la Bassa i riflessi restano quelli di prima. Codice: `public/lobby3d/sala-poker-riflessi.js`.
+- **Riflessi al loro posto (Media e Alta):** la foto a 360° è fatta da un punto solo; prima ogni pezzo lucido la
+  leggeva come se la stanza fosse lontanissima e i riflessi «scivolavano». Ora la direzione del riflesso arriva fino
+  alle pareti della stanza (la scatola di pavimento e soffitto) e da lì si guarda nella foto: nello specchio dietro il
+  bar, sulla lacca e sul marmo le cose stanno al loro posto. Vale per tutti i pezzi della sala e del tavolo.
+- **Foto più nitida (Media e Alta):** 256 punti per lato invece di 128. La misura si sceglie quando si crea la foto:
+  cambiando grafica vale dalla prossima apertura della Lobby.
+- **Specchi veri (solo Alta, solo da dentro la sala): il parquet e lo specchio dietro il barman.** Per ognuno, nei
+  fotogrammi in cui si vede, la sala si disegna una seconda volta dalla camera specchiata nel suo piano (come il
+  Reflector di three.js, col piano vicino obliquo: dietro lo specchio non si disegna niente), a metà risoluzione, e il
+  materiale la usa al posto della foto, sfocata secondo la sua lucidità (il parquet un po' mosso, il vetro netto). Il
+  piano dello specchio si ricava dalla scatola del pezzo col materiale `sp_specchio`. Con la Media lo specchio usa la
+  foto con i riflessi al loro posto. Nello specchio del pavimento c'è la sala con le persone che ci stanno dentro (i personaggi sono nella
+  scena nel punto dove stanno: `soloSala(fai, true)` li tiene); il resto della Lobby no. Non si disegna durante la
+  foto a 360°.
+
+## Pezzi tondi più lisci (12 dicembre 2026, richiesta del proprietario: «niente spigoli»)
+
+- Sgabelli del bar, bottiglie, bicchieri, secchiello, lampadario, applique, macchina del caffè e gli altri pezzi tondi
+  della sala hanno più lati: con `LISCIO` di `blender/poker_build.py` i solidi di rotazione (`tornio`) e i tubi
+  (`cilindro`) hanno almeno un lato ogni 2,5 cm di giro, mai meno di 24 (12 sotto 1 cm di raggio), al massimo 64.
+  La seduta degli sgabelli ha il fianco tondo (mezza ellisse) al posto della piega che si vedeva come uno spigolo;
+  l'anello poggiapiedi ha 8 lati di sezione invece di 5. La sala passa da 64.000 a 100.000 triangoli (sgabelli da 1.500
+  a 4.200 l'uno, bottiglie da 10 a 24 lati); vale per tutte le grafiche. Il tavolo da poker (`poker.glb`) aveva già 64 lati.
+- **Ricostruire la sala dagli script** (senza toccare `blender/sala-poker.blend`): un Blender vuoto, `pb.LISCIO = True`,
+  poi `sala_poker_build.costruisci()`, `sala_poker_bar.costruisci()`, `sala_poker_arredi.costruisci()`, il materiale
+  `sp_vetro_scuro` sui `vetri` (costruendo tutto in un colpo `mat_bar` gli mette quello dei bicchieri), esportazione
+  della raccolta «Sala poker» come in `sala_poker_build.esporta()`; poi il calcolo delle luci
+  (`blender/sala_poker_luci.py`, sopra). Senza `LISCIO` la ricostruzione è identica pezzo per pezzo alla sala di prima
+  (controllato il 12 dicembre). `blender/sala-poker.blend` ha ancora i pezzi con pochi lati.
+
+## Materiali veri, vetri, televisore e città viva (12 dicembre 2026, punto tre; scelte del proprietario)
+
+- **Materiali veri** (`blender/sala_poker_materiali.py`, per tutte le grafiche): texture fotografiche di Poly Haven
+  (licenza CC0, gratis, in `blender/textures/polyhaven/` a 1K) portate ai colori di prima: parquet a doghe dritte
+  (`wood_floor`, scelta del proprietario), boiserie (`dark_wood`), velluto di sedute degli sgabelli e tende
+  (`velour_velvet`, solo rilievo e ruvidità: il rosso resta). Disegnate dal codice: ottone spazzolato, lacca nera con
+  aloni leggeri, marmo nero con la ruvidità che segue le venature (il marmo di Poly Haven è a piastrelle chiare, non
+  andava). Immagini pronte in `blender/textures/vero_*.jpg`. `sala-poker.glb` passa da 3,7 a 7,8 MB. Le poltroncine
+  del tavolo (`poker.glb`) non sono ancora rifatte.
+- **Ricostruire la sala:** `blender -b --factory-startup -P blender/sala_poker_ricostruisci.py` (pezzi lisci e materiali
+  veri; con `-- semplice` la sala di prima), poi il calcolo delle luci `blender/sala_poker_luci.py`. Il calcolo va
+  rifatto solo quando cambia il modello (forma o materiali); vetri, televisore e città sono nel gioco.
+- **Vetri veri** (`public/lobby3d/sala-poker-vetri.js`): bottiglie, bicchieri e caraffa diventano vetro fisico di
+  three.js. Bassa come prima; Media riflette di più; Alta vetro «transmission» (si vede attraverso con la rifrazione, le
+  bottiglie colorate tingono), che costa un disegno in più quando un vetro è inquadrato. Con la Alta il vetro è a una
+  faccia (12 dicembre 2026 notte, scelta del proprietario: circa 2 ms in meno a fotogramma inquadrando il bar).
+  **Le gocce del lampadario no** (12 dicembre notte, il proprietario: «i vetrini sono neri, non splendono»): sono
+  strisce piatte con le gocce disegnate in un'immagine trasparente, col vetro vero diventavano strisce di vetro scure;
+  restano come nel modello in ogni grafica, bianche e lucide alla luce del lampadario.
+- **Televisore che fa luce:** acceso, una luce davanti allo schermo cambia colore e forza a ogni «cambio di scena» (tra
+  0,4 e 2,6 s, quasi sempre azzurra o bianca, ogni tanto calda; diversa per ognuno, è solo un effetto). Sui pezzi con
+  le luci calcolate è fatta nel programma grafico (`sala-poker-luci.js`, `luciTvPos`/`luciTvCol`). Una luce in più
+  nella Lobby: impronta aggiornata (oggetti 3982, luci 31).
+- **Città viva** (`public/lobby3d/citta-viva.js`, per tutte le grafiche): finestre che ogni tanto si spengono e
+  riaccendono (12%, ognuna coi suoi tempi), qualcuna col tremolio azzurro di una TV, luci rosse dei tetti che
+  lampeggiano. **Cartelloni pubblicitari** veri sui tetti di 10 palazzi tra 400 e 900 m, larghi fino a 60 m, con
+  telaio, gambe e lampade, girati verso la sala (`blender/poker_citta_cartelloni.py`, che rifà la città sempre uguale
+  e fa la foto `models/poker-citta.jpg` e la mappa `models/poker-citta-cartelloni.png`: rosso e verde il punto dello
+  schermo, blu quale cartellone, salvata coi colori dello schermo). Le pubblicità le disegna il gioco: otto, inventate,
+  dei giochi del club (Binotto Cola, Binotto GT, Lunapark, Casinò Binottoland, Zona Operativa, Radio del club, F1 on
+  paper!, Birzebugia); ogni cartellone cambia ogni 12 secondi circa, la nuova entra dall'alto, ogni tanto un
+  riflesso scorre. Prima prova (rettangoli dipinti sulla foto) bocciata dal proprietario: «non hanno senso». Gli
+  schermi sulle facciate dei grattacieli vengono troppo piccoli e non ci sono.
+- **Specchi:** con la vista dagli occhi la propria testa è nascosta; negli specchi (pavimento e specchio del bar) si
+  vede (`soloSala(fai, true)` la mostra per il tempo del riflesso).
+
+## Etichette, testa negli specchi, bordi (12 dicembre 2026, sera)
+
+- **Etichette delle bottiglie** (`public/lobby3d/sala-poker-etichette.js`): il nome della bevanda sulla fascia
+  dell'etichetta, verso la sala (carta chiara con l'inchiostro scuro, o nera con l'oro; sotto, piccolo,
+  «BINOTTOLAND»). Nomi di bevande, nessun marchio vero (Cachaça, Liquore al caffè, Champagne rosé…). Coordinate «a
+  giro» da Blender (`sala_poker_materiali.uv_etichette`); tutte le etichette in una tela sola.
+- **Testa negli specchi:** con la vista dagli occhi la testa del proprio personaggio segue lo sguardo vero (girare,
+  alzare e abbassare), anche da seduti (`movimento.js`); prima da seduti restava dritta verso il bancone e nello
+  specchio «guardava sempre il barman». In terza persona da seduti resta come prima.
+- **Niente «scalini» sui bordi:** con la Alta, dopo il bagliore, un passaggio che smussa i bordi (FXAA, `bagliore.js`);
+  lo specchio del bar si disegna a risoluzione intera e tutti e due gli specchi coi bordi smussati.
+- **Calcolo delle luci:** si fa partendo dalla sala appena ricostruita (`sala_poker_ricostruisci.py`); lo script ora
+  toglie comunque una mappa delle luci vecchia. Non si può riusare l'immagine delle luci dopo una ricostruzione: la
+  disposizione delle coordinate cambia ogni volta.
+
+## Tappeto, poltroncine, bottiglie piene, livelli, vetro vero, colori da film (12 dicembre 2026, sera)
+
+- **Tappeto** (`sala_poker_materiali.tappeto`): immagine a 2048 coi bordi smussati (prima le righe d'oro erano a
+  scalini) e il rilievo della lana.
+- **Velluto vero** (sheen, `KHR_materials_sheen` nel glb): lucentezza morbida e rossa (forza 0,55, tinta #b02030; le
+  tende #901828) su poltroncine, sgabelli e tende. Poltroncine col velluto di Poly Haven e il cuscino col fianco tondo
+  (come gli sgabelli); panno del tavolo col rilievo del feltro; bordo imbottito in pelle vera (`brown_leather` di Poly
+  Haven). Il tavolo si ricostruisce con `blender/poker_ricostruisci.py` (senza toccare `poker.blend`; con `--
+  semplice` è identico a quello di prima). `poker.glb` passa da 1,2 a 4,3 MB.
+- **Bottiglie piene** (`sala_poker_bar.LIQUIDI`): ognuna col liquido del colore della sua bevanda (distillati bianchi
+  e acqua trasparenti), a un livello tra il 55 e il 95% del corpo, sempre lo stesso.
+- **Livello quando si beve** (`barman.js`, `livelloLiquido`): il liquido del modello è il calco dell'interno del
+  bicchiere; si taglia all'altezza giusta con la superficie piatta in cima. Prima si schiacciava (scale.y) e nei
+  calici usciva dalle pareti e scendeva nel gambo. Controllato su tutti i 13 bicchieri dal 95 al 3%. Vale per chi
+  beve, per gli altri, sul tavolo e mentre il barman versa.
+- **Vetro vero:** bicchieri, bottiglie e gocce hanno la trasmissione nel modello (`vetro_vero` in
+  `sala_poker_materiali.py`; sul glb già calcolato `node scripts/vetro-vero-glb.mjs`, che cambia solo i materiali):
+  in Blender si vede attraverso; nel gioco la Alta lo usa, Bassa e Media restano semitrasparenti. Con Media il vetro
+  non ha più la luce «diffusa» (era biancastro) né i riflessi alzati.
+- **Bottiglie quadrate:** con `LISCIO` erano diventate tonde; ora fino a 6 lati la forma resta (`poker_build.lati`).
+- **Colori da film (punto 4, solo Alta, `bagliore.js`):** dopo il bagliore, contrasto 0,12 con la curva morbida
+  delle pellicole, ombre appena fredde e luci appena calde (0,035), saturazione 1,06, vignettatura 0,22 ai bordi;
+  poi lo smussamento dei bordi (FXAA). Valori da guardare col proprietario.
+- Impronta della Lobby: oggetti 4022, mesh 3062, triangoli 1.790.777.
+
 ## Luci, tende, buio e fuoco (8 dicembre 2026)
 
 - **Buio totale** (richiesta del proprietario): luci a zero, caminetto spento e tende chiuse = tutto nero. Per questo:
@@ -128,7 +263,23 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
   valori scelti dal proprietario si scrivono in `FUOCO`.
 - **Sedendosi nella sala il mouse si libera** (per ordinare subito al barman).
 
+## Vetro vero che non si compilava (12 dicembre 2026 sera)
+
+Con la Alta bicchieri, caraffa e gocce del lampadario sparivano («useProgram: program not valid» nella console di
+Telegram per computer). In `sala-poker-vetri.js` il vetro fisico si faceva con la copia dei materiali normali
+(`MeshStandardMaterial.prototype.copy`), che rimette `defines = { STANDARD }` e toglie `PHYSICAL`: il programma del
+vetro vero cercava `ior` e non si compilava. Ora dopo la copia si rimettono `STANDARD` e `PHYSICAL`. Provato a parte:
+prima il programma non si monta, dopo sì. In più `programmi-rotti.js` (`docs/prestazioni.md`) sostituisce da solo,
+con un materiale semplice, qualunque pezzo il cui programma non si monti, e lo scrive nella console.
+
 ## Televisore, stazione, camino al centro (8 dicembre 2026)
+
+- **Corretto il 12 dicembre 2026 sera:** con la grafica Media e Alta il canale si vedeva in una striscia stretta e
+  di lato invece che su tutto lo schermo. Il televisore prendeva la telecamera dall'ultimo disegno del pavimento, che si
+  disegna anche nella foto a 360° dei riflessi e negli specchi: ora prende solo quella di chi guarda
+  (`sala-poker.js`; la telecamera degli specchi ha `userData.specchio`). Provato nell'anteprima col canale di prova:
+  il cartone riempie lo schermo. Il canale ora continua anche quando il televisore è alle spalle (`parcheggia`,
+  `film.js`, come lo schermo del cinema).
 
 - **Televisore** al posto del quadro sopra il camino, più grande del 50% (schermo 16:9 da 1,6 × 0,9 m, pezzi
   `televisore` e `schermo_tv`). Spento mostra il quadro della mano di poker; acceso, il canale scelto dal tablet **tra
@@ -177,7 +328,7 @@ tavolo (il tasto «🍸 Chiedi al barman» c'è ovunque nella sala).
 
 - Menu, ricette (tipo, bicchiere, colore, ghiaccio, guarnizioni, bottiglie), tempi e strada del barman in
   `public/bar-menu.js`, uguali per server e telefono. Il tempo di preparazione è quello dei gesti veri (vedi «Mosse
-  del barman»): da circa 5 s (una spremuta) a 1,5 minuti (il Mojito, con la scala); poi cammina a 1 m/s, appoggia o
+  del barman»): da circa 6 s (champagne) a 33 s (Espresso Martini; prima fino a 1,5 minuti, con la scala); poi cammina a 1 m/s, appoggia o
   porge e torna. Attorno al tavolo gira largo (raggio 1,95 m), esce dal fondo del bancone.
 - Server `server/club/club-bar.js` (messaggio `{type: 'bar', action: 'ordina' | 'annulla', k, g}`): solo da dentro la
   sala, una bevanda per volta a testa, al massimo 12 in fila; annullare solo prima che il barman cominci. La fila
@@ -200,12 +351,39 @@ tavolo (il tasto «🍸 Chiedi al barman» c'è ovunque nella sala).
 - **Bere da seduti** (scelta del proprietario: tasto «Bevi»): seduto al posto dove il barman ti ha lasciato il
   bicchiere compare «🍸 Bevi · nome (F)» (`barman-menu.js`). Ogni sorso (messaggio `{type: 'bar', action: 'sorso'}`, uno
   al secondo) fa calare il liquido (`r`, sorsi rimasti) e il bicchiere sale alla bocca per 1,2 s e torna giù (`ts`, ora
-  del sorso): lo vedono tutti. Vuoto, resta lì finché il barman non ne porta un altro.
+  del sorso): lo vedono tutti. Vuoto, il barman viene a ritirarlo (vedi «Consegna, ripiego e ritiro dei vuoti»).
 - **Posti a sedere:** le 6 poltroncine del tavolo (verso il tavolo) e i 6 sgabelli del bar (verso il bancone), «Siediti».
 - Prova `tests/club-bar.test.mjs`; nell'anteprima `/_prova-sala-poker.html` (`ordinaBruno('negroni', x, z)` fa
   ordinare un cliente finto).
 - **Da guardare:** da seduti sugli sgabelli alti gli altri ti vedono seduto più in basso (la posa «seduto» è quella
   dei divani).
+
+## Consegna, ripiego e ritiro dei vuoti (scelte del proprietario, 12 dicembre 2026)
+
+Questa parte sostituisce «Servizio al posto» qui sopra dove dice il contrario.
+
+- **Dove portarlo si decide quando la bevanda è pronta**, non quando la si ordina: se nel frattempo ti siedi o ti
+  alzi, il barman va dove sei adesso. **Seduto al tavolo** → nel portabicchieri davanti al tuo posto (`t0`…`t5`);
+  **seduto al bar** → sul bancone davanti al tuo sgabello (`b0`…`b5`); **in piedi** (anche vicino al tavolo o agli
+  sgabelli) → te lo porta in mano. Seduto vuol dire la posa `seat` (il server la legge dalla posa di ognuno).
+- **Se te ne sei andato** (non sei più nella sala): al tuo posto al tavolo se sei iscritto al torneo di poker (anche
+  assente), se no sul bancone davanti a uno **sgabello libero** (il più vicino al barman senza nessuno seduto e senza
+  un bicchiere pieno; scelta del proprietario). Se eri in piedi e te ne vai mentre il barman arriva, aspetta un attimo,
+  lo riporta indietro e lo mette lì. Tornando e sedendoti a quello sgabello lo bevi con «Bevi».
+- **Ritiro dei bicchieri vuoti:** finito l'ultimo sorso, il barman va a prendere il bicchiere (dal tavolo con la
+  sinistra, dal bancone sporgendosi) e lo riporta al banco. I ritiri stanno in fondo alla fila: una bevanda nuova passa
+  davanti a quelli non ancora cominciati, e una bevanda in arrivo allo stesso posto si porta via il vuoto da sola.
+- **Nel codice:** `public/bar-menu.js` ha tutte le decisioni, uguali per il server e la pagina di prova (`decidi`,
+  `ripiego`, `mettiInFila`) e il giro del barman per fasi (`cronologia`: `fasi` con i tempi, `posto` dove resta il
+  bicchiere, `preso` per i ritiri). Nella fila un ordine non ha `d` finché non è pronto (`p`: quando parte; `d2`/`p2`:
+  il ripiego di chi era in piedi); un ritiro è `{rit: posto, bic, bk, bg}`. Il server decide (`server/club/club-bar.js`,
+  `aggiorna`) quando costruisce l'elenco della Lobby e quando un telefono nella sala manda `{type: 'bar', action:
+  'tempo'}` (lo manda `barman.js` quando serve, `serveDecidere`). Se nessuno è nella sala la consegna si dà per già
+  fatta.
+- **Pagina di prova** `/_prova-sala-poker.html`: Bruno si vede nella sala; `brunoTavolo(k)`, `brunoBancone(k)`,
+  `brunoInPiedi(x, z)`, `brunoVia()`, `ordinaBruno('negroni', ghiaccio)`, `brunoBeve(true)` (finisce il bicchiere:
+  arriva il ritiro), `statoBar()`. Provato il 12 dicembre: al tavolo, al bancone, in piedi che se ne va (al ripiego
+  sullo sgabello 2), ritiro dal bancone.
 
 ## Mosse del barman (8 dicembre 2026, stile classico elegante: scelta del proprietario)
 
@@ -214,20 +392,40 @@ tavolo (il tasto «🍸 Chiedi al barman» c'è ovunque nella sala).
   dicono la posa del corpo e dove stanno i pugni e i pollici delle due mani; braccio e avambraccio li calcola lo
   script (e gira l'avambraccio sul suo asse, così una bottiglia si inclina come versando davvero). Le cose in mano
   stanno lungo il pollice (prese per ognuna). Le mosse sono sulla linea del tempo una dopo l'altra coi marcatori:
-  riposo, asciuga, bicchiere (e accanto), prendi shaker / mixing glass, ghiaccio, prendi dalla mensola bassa, sali sulla
-  scala (mensola in mezzo e in alto), versa, dosa col jigger, stappa, shaker, mescola, pesta, filtra, guarnisce (e
-  accanto), pronto (e accanto), porta (pose per camminare), porge al bancone, appoggia al tavolo, caffè. Lo script
+  riposo, asciuga, bicchiere (e accanto), prendi shaker / mixing glass, ghiaccio, prendi dalla mensola bassa, prendi
+  sotto il piano, versa, dosa col jigger, stappa, shaker, mescola, pesta, filtra, guarnisce (e accanto), pronto (e
+  accanto), porta (pose per camminare), porge al bancone, appoggia al tavolo, caffè, raffredda, svuota, taglia,
+  taglia_mezzo, spreme, scorza (e accanto). Lo script
   scrive `public/lobby3d/models/barman-mosse.json` (fotogramma per fotogramma, 30 al secondo).
-- **Scala da bar** (scelta del proprietario: il barman non arriva alle mensole alte): barra d'ottone lungo il mobile e
-  scaletta con quattro gradini di mogano (`scala_bar`, `barra_scala` in `sala_poker_bar.py`). Chiusa sta in fondo al
-  bar verso le vetrate; per una bottiglia in mezzo o in alto il barman la spinge fin lì, la apre, sale 2 o 3 gradini,
-  prende la bottiglia, scende e la richiude; finita la bevanda la riporta in fondo.
+- **Niente scaletta** (scelta del proprietario, 12 dicembre 2026; prima c'era una scaletta d'ottone per le mensole
+  alte): **tutte le bottiglie a portata**. Quelle della mensola bassa entro 1,6 m dal posto di lavoro (whisky, amari,
+  grappe) le prende girandosi, con pochi passi; tutte le altre stanno **sotto il piano di lavoro** (rastrelliera e
+  frigo: mossa `prendi_sotto`, si china e la prende), e quelle sulle mensole restano di bellezza (`sottoBanco` in
+  `bar-menu.js`). Nel gioco il pezzo `scala_bar` si nasconde; resta la barra d'ottone. Il modello della sala non è
+  stato rifatto: dallo script esce una sala diversa da quella del `.blend` (mancano gli arredi), quindi la scaletta è
+  ancora in `sala_poker_bar.py` e nel `.glb`.
+- **Passaggi in più** (scelte del proprietario, 12 dicembre 2026), mosse in `barman_mosse.py`:
+  - `raffredda` e `svuota`: per i cocktail serviti in coppa senza ghiaccio (Martini, Manhattan, Margarita, Daiquiri,
+    Whisky Sour, Cosmopolitan, Espresso Martini) mette il ghiaccio nel bicchiere e lo fa girare, poi prima di filtrare
+    lo butta nel pozzetto;
+  - `taglia_mezzo` e `spreme`: il lime (le arance per la spremuta, due metà) si taglia sul tagliere col coltellino e si
+    spreme sopra il recipiente con lo spremiagrumi a mano, invece del succo in bottiglia (`agrumiDi`);
+  - `taglia`: la fetta per la guarnizione (lime, limone, arancia) si taglia sul tagliere prima di guarnire;
+  - `scorza` / `scorza_destra`: Negroni, Americano, Old Fashioned e Manhattan: scorza d'arancia spremuta sopra il
+    bicchiere e un ultimo giro col cucchiaio.
+  - Attrezzi nuovi in `blender/barman_attrezzi.py` → `public/lobby3d/models/barman-attrezzi.glb` (coltellino,
+    spremiagrumi a mano, mezzo agrume colorato dal gioco, scorza; 274 facce), nelle coordinate della sala; lo script
+    delle mosse li crea nella sua scena se mancano.
+  - Tempi: le bevande durano da circa 6 s (champagne) a 33 s (Espresso Martini) invece di fino a 1,5 minuti.
+- **Rifare le mosse senza finestra** (non salva nessun `.blend`, 8 secondi):
+  `blender -b blender/barman-mosse.blend --python blender/barman_mosse.py`; gli attrezzi:
+  `blender -b --factory-startup --python blender/barman_attrezzi.py`.
 - **Posto di lavoro:** gli attrezzi che prende in mano sono pezzi a parte attorno a lui (`attrezzo_shaker`, `_mixing`,
   `_jigger`, `_colino`, `_cucchiaio`, `_pestello`, `_paletta`), il pozzetto del ghiaccio alla sua destra.
 - **Nel gioco** (`public/lobby3d/barman.js`): la sequenza dei gesti di ogni bevanda (`sequenza` in `bar-menu.js`, uguale
-  per server e telefono): bicchiere (e shaker o mixing glass), pesta, ghiaccio, poi per ogni bottiglia va a prenderla
-  (alla mensola bassa o con la scala), torna, dosa o versa, la rimette; shakera o mescola, filtra, guarnisce, prende il
-  bicchiere pronto. Camminando dietro il bancone le gambe vanno e il busto tiene la posa dell'ultima mossa. Il liquido
+  per server e telefono): bicchiere (e shaker o mixing glass), raffredda, taglia e spreme, pesta, ghiaccio, poi per
+  ogni bottiglia la prende (sotto il piano o dalla mensola bassa vicina), dosa o versa, la rimette; shakera o mescola,
+  svuota, filtra, scorza, taglia la fetta, guarnisce, prende il bicchiere pronto. Camminando dietro il bancone le gambe vanno e il busto tiene la posa dell'ultima mossa. Il liquido
   sale mentre versa, il ghiaccio e la guarnizione compaiono quando li mette. Quanto dura ogni mossa sta in `MOSSE`
   (`bar-menu.js`, controllato da `tests/club-bar.test.mjs` sul file di Blender); le bottiglie e la loro mensola in
   `BOTTIGLIE`.

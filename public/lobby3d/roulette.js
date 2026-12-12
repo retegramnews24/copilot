@@ -19,6 +19,7 @@ import { betAt, betSpot } from '../roulette-tavolo.js?v=48e9f7602b';
 import { giro } from '../roulette-fisica.js?v=4c043b6c21';
 import { createRouletteSounds } from './roulette-suoni.js?v=6a75b0e0c4';
 import { compraFiches, targhette } from './plancia.js?v=30f0f0f653';
+import { unisciPerMateriale } from './unisci.js?v=21c43f63d6';
 
 const HEAD = { x: 0, y: 0.86 }; // centro della ruota sul tavolo (coordinate di Blender: y verso la ruota)
 const FELT_Z = 0.76;
@@ -91,6 +92,12 @@ export function createRoulette(
   root.add(dolly);
   const chipsGroup = new THREE.Group();
   root.add(chipsGroup);
+  // i pezzi fermi del tavolo (bordo, gambe, cornici…): un pezzo per materiale (unisci.js; 12 dicembre 2026 notte,
+  // da 38 a 24 disegni, immagine identica). Restano a parte la ruota che gira, la pallina, il panno (si tocca per
+  // puntare), le poltrone girevoli, le fiches da copiare, il segnalino e il tappeto (lo toglie macchinette.js)
+  unisciPerMateriale(root, {
+    lascia: [rotore, pallina, panno, dolly, chipsGroup, part('tappeto'), ...chipSrc, ...chairs.map(c => c?.o)]
+  });
 
   let st = null, // ultimo stato dal server
     clockOff = 0,

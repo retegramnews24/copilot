@@ -1,5 +1,5 @@
 import { BOARD, H } from './costanti.js?v=ad27530f7e';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { createTableLive } from './table-live.js?v=df2df46159';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=a3515bbfe4';
@@ -113,7 +113,7 @@ export function buildCardRoom(kit) {
     });
   });
   // tavolo su colonna centrale e sedia a guscio girevole: tutti a istanze, un oggetto per materiale (pochi da disegnare)
-  new GLTFLoader().load(new URL('models/sala_tavoli.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/sala_tavoli.glb', import.meta.url).href, gltf => {
     gltf.scene.updateMatrixWorld(true);
     const up = new THREE.Vector3(0, 1, 0),
       one = new THREE.Vector3(1, 1, 1),
@@ -147,7 +147,7 @@ export function buildCardRoom(kit) {
   let connectFourBoard = null,
     paintConnectFour = () => {};
   if (connectFour)
-    new GLTFLoader().load(new URL('models/forza4.glb', import.meta.url).href, gltf => {
+    nuovoCaricatore().load(new URL('models/forza4.glb', import.meta.url).href, gltf => {
       const [tx, tz] = connectFour,
         top = 0.834,
         P = 0.06,
@@ -226,7 +226,7 @@ export function buildCardRoom(kit) {
   // carte sui tavoli di UNO, Scopa, Briscola e Briscola in cinque (blender/carte.blend → models/carte.glb): le
   // posizioni sono dati in table-cards.js; per tavolo un atlante delle facce e tre oggetti soltanto
   if (cardGames.length)
-    new GLTFLoader().load(new URL('models/carte.glb', import.meta.url).href, gltf => {
+    nuovoCaricatore().load(new URL('models/carte.glb', import.meta.url).href, gltf => {
       const parts = cardParts(gltf);
       for (const [key, x, z] of cardGames)
         for (const mesh of buildCardTable(parts, CARD_LAYOUTS[key], x, z)) scene.add(mesh);
@@ -234,19 +234,19 @@ export function buildCardRoom(kit) {
   // Scarabeo (blender/scarabeo.blend → models/scarabeo.glb): plancia al centro con le parole, un leggio con le tessere
   // davanti a ciascun giocatore, sacchetto in un angolo; le tessere sono dati in table-scarabeo.js
   if (wordTable)
-    new GLTFLoader().load(new URL('models/scarabeo.glb', import.meta.url).href, gltf => {
+    nuovoCaricatore().load(new URL('models/scarabeo.glb', import.meta.url).href, gltf => {
       for (const o of buildScarabeoTable(gltf, SCARABEO_LAYOUT, ...wordTable)) scene.add(o);
     });
   // Battaglia navale (blender/navale.blend → models/navale.glb): una valigetta aperta davanti a ciascun giocatore,
   // blu e rossa, con i coperchi in piedi schiena contro schiena; flotte e colpi sono dati in table-navale.js
   if (navalTable)
-    new GLTFLoader().load(new URL('models/navale.glb', import.meta.url).href, gltf => {
+    nuovoCaricatore().load(new URL('models/navale.glb', import.meta.url).href, gltf => {
       for (const o of buildNavaleTable(gltf, NAVALE_LAYOUT, ...navalTable)) scene.add(o);
     });
   // Scacchi e Dama (blender/scacchi.blend → models/scacchi.glb): scacchiera di legno intarsiato, pezzi Staunton e
   // pedine bianche e nere; due partite a metà, come dati in table-scacchi.js. Il Bianco siede a x positivo
   if (chessTable || damaTable)
-    new GLTFLoader().load(new URL('models/scacchi.glb', import.meta.url).href, gltf => {
+    nuovoCaricatore().load(new URL('models/scacchi.glb', import.meta.url).href, gltf => {
       if (chessTable) for (const o of buildChessTable(gltf, CHESS_LAYOUT, ...chessTable)) scene.add(o);
       if (damaTable) for (const o of buildDamaTable(gltf, DAMA_LAYOUT, ...damaTable)) scene.add(o);
     });

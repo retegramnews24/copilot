@@ -52,7 +52,7 @@ button.on { border-color: var(--accento); color: var(--accento); }
 <div id="pannello"></div>
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from './caricatore-3d.js'; // modelli compressi (docs/prestazioni.md)
 const F = await import('./pingpong-fisica.js?x=' + Date.now());
 const { TAVOLO, PALLINA, PARAMETRI, avanza, lancio, nuovaPallina, vec } = F;
 const { creaColpo } = await import('./_prova-pingpong-colpo.js?x=' + Date.now());
@@ -144,7 +144,7 @@ for (const [c, x, z, ry, l] of [['#ff2d95', 0, -SALA.z + 0.02, 0, 9], ['#22d3ee'
   scene.add(luce);
 }
 
-const gltf = await new GLTFLoader().loadAsync('./lobby3d/models/pingpong.glb');
+const gltf = await nuovoCaricatore().loadAsync('./lobby3d/models/pingpong.glb');
 const tavolo = gltf.scene.getObjectByName('pingpong');
 // solo gambe e rete fanno ombra; il piano la riceve (niente ombra di sé stesso)
 tavolo.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = /gambe|rete|reggirete/.test(o.name) || /gambe|rete|reggirete/.test(o.parent?.name || ''); } });

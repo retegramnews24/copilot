@@ -4,7 +4,7 @@
 // anche entrando e uscendo dai giochi. Chiave: '0' = 2D; assente o '1' = 3D.
 // Qui: preparazione (anche durante lo splash), apertura, riapertura da sola quando la Lobby è libera. Cosa collega la
 // 3D al resto dell'app (kit.options) resta in app.js; la 3D vive in kit.lobby3d (la spengono anche Zona e Lunapark).
-import { GIOCHI_FILE } from './giochi-avvio.js?v=13abacfd1f';
+import { GIOCHI_FILE, SALE_PESANTI } from './giochi-avvio.js?v=49403c8c98';
 const KEY = 'binottoland-lobby3d';
 
 // File dei giochi all'avvio (scelta del proprietario, 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e
@@ -24,6 +24,31 @@ const giochi = { fatti: 0, totale: GIOCHI_FILE.length };
     }
   };
   for (let i = 0; i < 4; i++) lavora();
+}
+
+// Zona e Lunapark (docs/prestazioni.md, proposta 4; scelta del proprietario, 12 dicembre 2026): si scaricano piano,
+// un file alla volta, solo dopo che i file dei giochi sono arrivati e la Lobby 3D è aperta da 15 secondi, con l'app in
+// primo piano e senza «risparmio dati». Così entrando il browser li ha già. Non fanno aspettare niente; si fermano con
+// l'app nascosta e riprendono dopo.
+function precaricaSalePesanti(lobbyAperta) {
+  if (navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || '')) return;
+  const coda = [...SALE_PESANTI];
+  let apertaDa = 0;
+  const giro = setInterval(async () => {
+    if (giochi.fatti < giochi.totale || document.hidden || !lobbyAperta()) {
+      apertaDa = 0;
+      return;
+    }
+    if (!apertaDa) apertaDa = Date.now();
+    if (Date.now() - apertaDa < 15000) return;
+    clearInterval(giro);
+    while (coda.length) {
+      while (document.hidden) await new Promise(r => setTimeout(r, 2000));
+      try {
+        await (await fetch(coda.shift(), { priority: 'low' })).arrayBuffer();
+      } catch {}
+    }
+  }, 1000);
 }
 
 export function createClub3D(kit) {
@@ -64,7 +89,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=a82b4d58a9');
+        const m = await import('./lobby3d/lobby3d.js?v=12b15ebce2');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;
@@ -121,6 +146,7 @@ export function createClub3D(kit) {
     };
   };
   if (want3D()) makeLobby3D().catch(() => {});
+  precaricaSalePesanti(() => !!kit.lobby3d?.active);
   // avvio scuro (classe boot): finisce quando la 3D è aperta, scegliendo il 2D, o al massimo dopo 61 secondi (lo splash
   // aspetta la Lobby al massimo 60 secondi se la barra avanza: splash/intro.js)
   setTimeout(() => document.documentElement.classList.remove('boot'), 61000);

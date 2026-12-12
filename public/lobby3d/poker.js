@@ -7,7 +7,7 @@
 // creaPoker({tavolo, app}) → {update(dt, posto, vicino), state(msg)}: posto è la poltroncina dove sono seduto (0-5) o
 // -1; vicino: sono nella sala.
 import * as THREE from 'three';
-import { makeCard, ficheBlackjack } from './blackjack.js?v=faaea7d870';
+import { makeCard, ficheBlackjack } from './blackjack.js?v=467167b2cc';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import {
   SEATS,

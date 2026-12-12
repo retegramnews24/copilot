@@ -2,8 +2,9 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=7e68c69b33';
-import {buildBalilla} from './balilla.js?v=8c629c7fca';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=e93902b92e';
+import { nuovoCaricatore, preparaDecodificatori } from '../caricatore-3d.js?v=a3ec3054ef';
+import {buildBalilla} from './balilla.js?v=8949411c63';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -12,15 +13,14 @@ import * as THREE from 'three';
 import {BOARD_WIDTH,BOARD_HEIGHT,CHALKS,ERASER,DEFAULT_SIZE} from '../blackboard/chalk.js?v=4027e504f0';
 import {embedYouTube} from '../cinema/youtube.js?v=c237aa9fc5';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3d6382d631';
-import * as E from '../biliardo/engine.js?v=701793b28d';
-import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
-import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
+import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3a29b613c8';
+import * as E from '../biliardo/engine.js?v=d0a5b07be1';
+import { readAppearance, readLook } from '../appearance.js?v=44261e149e';
+import { buildCabinets } from './cabinets.js?v=8bd21d0840';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
-import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=af4667a8de';
-import { createCat } from './gatto.js?v=185b10096a';
+import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=c9e924cead';
+import { createCat } from './gatto.js?v=74d13ab1a3';
 import { gameTitle } from '../game-info.js?v=a5c9f00cef';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -39,40 +39,44 @@ import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
-import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=a498de6ad0';
+import { buildSecurityRoom, SEC, wallUV } from './security-room.js?v=a498de6ad0';
 import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOOR, DOOR_H, R, ARCADE, BOARD } from './costanti.js?v=ad27530f7e';
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
-import { quadriNellaLobby } from './quadri-memoria.js?v=f9dda03f8c';
-import { createWalls } from './muri.js?v=412d2824a3';
-import { createLights } from './luci.js?v=f17bc78a12';
-import { applicaGrafica } from './grafica.js?v=922e751318';
-import { createStats } from './misure.js?v=cbed239023';
-import { buildBoard } from './bacheca.js?v=759d3d1898';
-import { buildAtrium } from './atrio.js?v=0bd7a8df2a';
-import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
-import { buildBilliardRoom } from './sala-biliardo.js?v=bd64039368';
+import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
+import { createWalls } from './muri.js?v=8d2905b1c7';
+import { createLights } from './luci.js?v=881d274a60';
+import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=612bf61d9c';
+import { creaBagliore } from './bagliore.js?v=113e5d1c58';
+import { creaPortali } from './portali.js?v=0a41f2df7a';
+import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
+import { createStats } from './misure.js?v=c65e35014f';
+import { buildBoard } from './bacheca.js?v=acf067a20a';
+import { buildAtrium } from './atrio.js?v=68f0d66bb4';
+import { buildCardRoom } from './sala-tavoli.js?v=26ea8c1129';
+import { buildBilliardRoom } from './sala-biliardo.js?v=c6cb64c7d7';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
-import { buildProjector } from './proiezione.js?v=c329e58811';
-import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
-import { buildFilm } from './film.js?v=5a493f088e';
+import { buildProjector } from './proiezione.js?v=97f883a814';
+import { buildCinemaRoom } from './sala-cinema.js?v=44291db6fe';
+import { buildFilm } from './film.js?v=d5a71a3a24';
+import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=2e2ba70183';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=4468fa7ea6';
+import { buildMachines } from './macchinette.js?v=e0f7304ce5';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=fa002af26f';
-import { buildDoors } from './porte.js?v=8378adc6d3';
-import { buildStools } from './sgabelli.js?v=e967b40cfc';
-import { buildArcade } from './sala-giochi.js?v=3c580e6342';
-import { buildPeers } from './persone.js?v=acb762c8bb';
-import { buildPose } from './posa.js?v=5b1fffce87';
-import { buildCat } from './gatta-lobby.js?v=f26cf6f19f';
+import { buildSecretDoor } from './porta-segreta.js?v=e691b8e32c';
+import { buildDoors } from './porte.js?v=5649bf9b1a';
+import { buildStools } from './sgabelli.js?v=758262a5db';
+import { buildArcade } from './sala-giochi.js?v=e125e8c532';
+import { buildPeers } from './persone.js?v=c7f593880f';
+import { buildPose } from './posa.js?v=117f6d61ff';
+import { buildCat } from './gatta-lobby.js?v=fb2451b99e';
 import { buildSeats } from './sedute.js?v=8afab39faf';
-import { buildMovement } from './movimento.js?v=89d22750c5';
-import { buildControls } from './comandi.js?v=b9cc90116a';
-import { misuraImpronta } from './impronta.js?v=2dd6241568';
-import { creaGtCabinato } from './gt-cabinato.js?v=6fab010e0a';
+import { buildMovement } from './movimento.js?v=0e8ae72cd0';
+import { buildControls } from './comandi.js?v=4848dbb260';
+import { misuraImpronta } from './impronta.js?v=a9e76efe48';
+import { creaGtCabinato } from './gt-cabinato.js?v=dc7be7a47c';
 
 
 
@@ -141,6 +145,7 @@ function buildLobby3D(app, life) {
   try { renderer = new THREE.WebGLRenderer({ alpha:true, antialias: true, powerPreference: 'high-performance' }); }
   catch (e) { el.remove(); style.remove(); throw Error('grafica 3D non disponibile su questo telefono'); }
   let grafica = applicaGrafica(renderer);
+  preparaDecodificatori(renderer);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -154,6 +159,8 @@ function buildLobby3D(app, life) {
   scene.environmentIntensity = 0.35;
   pm.dispose();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 80);
+  const portali = creaPortali(scene);
+  const bagliore = creaBagliore({ renderer, scene, camera, scalda: () => luci.ripara(), livello: () => grafica, pronti: () => luci.preparataPer() });
 
   const colliders = [], spots = [], wallMeshes = [], anim = [];
   // attrezzi per costruire, stanze e finiture delle pareti (muri.js)
@@ -281,7 +288,7 @@ function buildLobby3D(app, life) {
   // il mobile della radio: credenza di noce anni '60 con ante a doghe, gambe affusolate e filo d'ottone
   // (blender/credenza_radio.blend → models/credenza_radio.glb, stile «Circolo»); finché non arriva, la scatola di prima
   const counterStandIn=[box(2.15,.9,1.14,walnut,counterX,.45,counterZ),box(2.29,.09,1.25,brassTrim,counterX,.94,counterZ)];
-  new GLTFLoader().load(new URL('models/credenza_radio.glb',import.meta.url).href,gltf=>{
+  nuovoCaricatore().load(new URL('models/credenza_radio.glb',import.meta.url).href,gltf=>{
     const credenza=gltf.scene;credenza.position.set(counterX,0,counterZ);credenza.rotation.y=0; // ante verso la stanza
     credenza.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
     scene.add(credenza);for(const o of counterStandIn)scene.remove(o);
@@ -292,12 +299,13 @@ function buildLobby3D(app, life) {
   // radio vintage fatta in Blender (blender/radio.blend → models/radio.glb): cupola in legno, griglia in stoffa,
   // quadrante illuminato, manopole godronate e antenna; finché non arriva, una sagoma semplice
   const radioStandIn=box(.89,.44,.25,walnut,0,.22,0,receiver);
-  new GLTFLoader().load(new URL('models/radio.glb',import.meta.url).href,gltf=>{
+  nuovoCaricatore().load(new URL('models/radio.glb',import.meta.url).href,gltf=>{
     gltf.scene.traverse(o=>{if(o.isMesh&&o.material.name==='rd_dial'){o.material.emissive=new THREE.Color('#ffa040');o.material.emissiveIntensity=1.4;o.material.toneMapped=false}});
     receiver.remove(radioStandIn);receiver.add(gltf.scene);
   });
   spots.push({x:3.062,z:counterZ+.64,hx:.5,hz:.05,pad:.88,label:'Radio del bancone',radio:true,act:()=>app.tune?.()});
-  quadriNellaLobby({THREE,GLTFLoader,scene,spots,actB,near:()=>near}); // William, Nike e Milky, coi lumini e il cuore
+  quadriNellaLobby({THREE,nuovoCaricatore,scene,spots,actB,near:()=>near}); // William, Nike e Milky, coi lumini e il cuore
+  const ologramma = buildOlogramma({ scene });
   const salaGiochi = buildArcade({ amber, app, avail, box, el, glow, groundTint, mixPanel, notice, plane, point, resetMovement, scene, shadeMap, solid, spots, std, unlockCinemaSound, vendSound, volumeControl, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; } });
   const { banks, demoMaterials, motes, pinball, pinballExit, pinballVolume, playing, reducedMotion, setTableVolume, tableFootball, tableVolume, tables } = salaGiochi;
   const porte = buildDoors({ box, colliders, notice, payGame, plane, scene, solid, spots, wallMeshes, wallX, wallZ, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; }, get peers() { return peers; }, get pos() { return pos; }, get t() { return t; }, set t(v) { t = v; } });
@@ -488,14 +496,15 @@ tableFootball.open(s.team,s.pair);return}
   const { drags, joy, locked, lookJoy, moves } = comandi;
   const { slowPhone, step } = buildMovement({ COIN, COIN_GAMES, DOG, HELD_SCALE, POP, SLOTS, SLOT_SCALE, VEND, actB, app, bacheca, banks, blob, cam, camera, cat, cinemaFloor, collide, corridor, cupInHolder, demoMaterials, fxSound, holderAt, isAdmin, isSlot, joy, keys, leagueBox, leagueClose, leaguePrompt, lookJoy, lunaDoor, lunaDoorOpen, machineBusy, machineOf, me, motes, mouth, notice, paintBoard, playing, portaSegreta, portafoglio, porte, pos, ray, reducedMotion, resetMovement, ring, seatedCup, secRoom, sitJoints, slotZ, spots, stick, stools, tgt, tmp, toHand, touch, wallMeshes, whereEl, zoneDoorOpen, zoneFade, zoneUnlocked, get atMachine() { return atMachine; }, set atMachine(v) { atMachine = v; }, get crouching() { return crouching; }, set crouching(v) { crouching = v; }, get dog() { return dog; }, set dog(v) { dog = v; }, get drink() { return drink; }, set drink(v) { drink = v; }, get enterButton() { return enterButton; }, get firstPerson() { return firstPerson; }, set firstPerson(v) { firstPerson = v; }, get guarding() { return guarding; }, set guarding(v) { guarding = v; }, get heading() { return heading; }, set heading(v) { heading = v; }, get held() { return held; }, set held(v) { held = v; }, get jumpHeight() { return jumpHeight; }, set jumpHeight(v) { jumpHeight = v; }, get jumpPrep() { return jumpPrep; }, set jumpPrep(v) { jumpPrep = v; }, get lastFoot() { return lastFoot; }, set lastFoot(v) { lastFoot = v; }, get lightRoom() { return lightRoom; }, get moving() { return moving; }, set moving(v) { moving = v; }, get mySip() { return mySip; }, set mySip(v) { mySip = v; }, get near() { return near; }, set near(v) { near = v; }, get place() { return place; }, get pop() { return pop; }, set pop(v) { pop = v; }, get roomOf() { return roomOf; }, get seatActions() { return seatActions; }, get sedute() { return sedute; }, get standButton() { return standButton; }, get t() { return t; }, set t(v) { t = v; }, get vend() { return vend; }, set vend(v) { vend = v; }, get vendMode() { return vendMode; }, set vendMode(v) { vendMode = v; }, get verticalSpeed() { return verticalSpeed; }, set verticalSpeed(v) { verticalSpeed = v; }, get zoneArmed() { return zoneArmed; }, set zoneArmed(v) { zoneArmed = v; }, get zoneLeaving() { return zoneLeaving; }, set zoneLeaving(v) { zoneLeaving = v; } });
   let lastDraw = 0, frameGap = 0, stillSince = 0, drawnAt = 0;
-  // guardia: con la 3D aperta e visibile, se per più di un secondo e mezzo non si è disegnato niente il ciclo riparte
+  // guardia: 3D aperta e visibile ma niente disegnato da 1,5 s: il ciclo riparte
   setInterval(() => { if (active && !document.hidden && !film.asleep && performance.now() - drawnAt > 1500) { cancelAnimationFrame(raf); lastDraw = 0; raf = requestAnimationFrame(frame); } }, 1000);
-  // partite vere sui tavoli: collegate solo con la 3D visibile e tu nella sala tavoli o davanti alla porta (z < -4,5)
+  // partite vere sui tavoli: solo con la 3D visibile e tu in sala tavoli o davanti alla porta
   setInterval(() => tableLive.watch(active && !document.hidden && !film.asleep && pos.z < -4.5 && pos.x > -7.3), 1000);
   const camWas = new THREE.Vector3(), camLook = new THREE.Quaternion();
   function frame(now) {
     if (!active) return;
-    if (lastDraw && now >= lastDraw && now - lastDraw < frameGap - 2) { raf = requestAnimationFrame(frame); return; }
+    if (lastDraw && !toccaDisegnare(now, frameGap)) { raf = requestAnimationFrame(frame); return; }
+    if (lastDraw) adattaRisoluzione(renderer, now - lastDraw, frameGap, now);
     lastDraw = now; drawnAt = performance.now();
     if (!sedute.seating && !playing() && !sedute.monitor && !bacheca.boardOpen) restoreActivityView();
     raf = requestAnimationFrame(frame);
@@ -503,21 +512,7 @@ tableFootball.open(s.team,s.pair);return}
     last = now; t += dt;
     stepStools(dt);
     step(dt);
-    const listenerYaw=Math.atan2(-camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]);
-    for(const [index,demo] of demoMaterials.entries()){
-      const dx=demo.ax-pos.x,dz=demo.az-pos.z;
-      const distance=Math.hypot(dx,dz),fall=Math.max(0,1-distance);
-      const gain=fall*fall*(3-2*fall);
-      const pan=THREE.MathUtils.clamp((dx*Math.cos(listenerYaw)-dz*Math.sin(listenerYaw))/Math.max(.25,distance),-1,1);
-      if(sedute.monitor?.spot.sweep===demo.sweep){sedute.monitor.frame.contentWindow.cabinetMonitor?.mix(gain,pan);continue}
-      if(gain<=0||!soundAllowed()||audioContext?.state!=='running'||now<(demo.nextTone||0))continue;
-      demo.nextTone=now+420+(index%5)*140;
-      const ac=audioContext,note=ac.createOscillator(),amp=ac.createGain(),stereo=ac.createStereoPanner();
-      note.type=index%2?'triangle':'sine';note.frequency.value=[196,262,330,392][(index+Math.floor(t*1.5))%4];
-      stereo.pan.value=pan;const at=ac.currentTime;amp.gain.setValueAtTime(.0001,at);
-      amp.gain.exponentialRampToValueAtTime(Math.max(.00011,gain*.034),at+.008);amp.gain.exponentialRampToValueAtTime(.0001,at+.10);
-      note.connect(amp).connect(stereo).connect(ac.destination);note.start();note.stop(at+.11);
-    }
+    suonaDemo({ demoMaterials, pos, camera, monitor: sedute.monitor, suonoOk: soundAllowed, ac: audioContext, now, t });
     if(sedute.monitor?.texture && now-sedute.monitor.last>=32){sedute.monitor.texture.needsUpdate=true;sedute.monitor.last=now}
     if(!active)return;
     // la tenda si apre anche quando ci passa Birzebugia (scelta del proprietario, analisi Fable G7)
@@ -525,14 +520,13 @@ tableFootball.open(s.team,s.pair);return}
     const opening=Math.max(THREE.MathUtils.clamp(1-Math.hypot(pos.x,pos.z-6.22)/2.4,0,1),catAt?THREE.MathUtils.clamp(1-Math.hypot(catAt.x,catAt.z-6.22)/1.2,0,1):0);
     for(const panel of curtains)panel.scale.x=THREE.MathUtils.lerp(panel.scale.x,1-opening*.67,1-Math.exp(-dt*7));
     for(const d of doorCurtains)for(const p of d.panels)p.scale.x=.33; // tende delle sale sempre aperte (raccolte ai lati)
-    // film solo in sala o entro 4 m dalla porta (docs/cinema.md, «Quando si scarica il film»)
     const inRange=pos.z>6.15 || (Math.abs(pos.x)<1.65 && Math.hypot(pos.x,pos.z-6.22)<4);
-    film.clubInRange=inRange && Math.abs(pos.x)<7 && pos.z<CINEMA_END-.25;
+    film.clubInRange=inRange && Math.abs(pos.x)<7 && pos.z<CINEMA_END-.25;film.arcadeInRange=inSalaGiochi(pos);
     const depth=pos.z-6.23;
     const signedDistance=depth>0 && Math.abs(pos.x)<7 ? depth : -Math.hypot(Math.max(0,Math.abs(pos.x)-1.45),Math.min(0,depth));
     const blend=THREE.MathUtils.clamp((signedDistance+1)/2,0,1);
     const target=mixer.cinemaLevel*Math.sin(blend*Math.PI/2);
-    mixer.heard=target;
+    mixer.heard=Math.max(target,mixer.cinemaLevel*ologramma.livello(pos));
     window.binottolandClubRadio?.setClubGain?.(blend===1?0:Math.cos(blend*Math.PI/2));
     if(previewVideo){const v=THREE.MathUtils.clamp(mixer.heard,0,1);if(mediaNodes.length&&cinemaGain){cinemaGain.gain.value=v;previewVideo.volume=1}else previewVideo.volume=v}
     const ytLevel=Math.round(mixer.heard*100);
@@ -589,12 +583,13 @@ tableFootball.open(s.team,s.pair);return}
     if(!helpPanel.hidden)renderHelp(); // l'elenco segue quello che stai facendo
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
-    if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();
-    renderer.render(scene, camera);
+    if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();ologramma.tick(t,proiezione,previewKey);
+    portali.passo(camera, false, now);
+    bagliore.disegna(grafica);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!sedute.monitor||bacheca.boardOpen||!projection.hidden||joy.id!==null||keys.size>0;
     frameGap=slowPhone||(!busy&&now-stillSince>1500)?1000/30:1000/60;
-    countStats(now);
+    countStats(now, drawnAt);
   }
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
@@ -626,7 +621,8 @@ tableFootball.open(s.team,s.pair);return}
     grafica = applicaGrafica(renderer, luci, grafica);
     resize();
     lightRoom(roomOf(pos.x, pos.z));
-    renderer.render(scene, camera);
+    portali.mostraTutto();
+    bagliore.disegna(grafica);
     $('.l3d-load').hidden = true;
     raf = requestAnimationFrame(frame);
     // prepara subito le luci di tutte le sale: entrando per la prima volta in una sala non si blocca
@@ -669,7 +665,7 @@ tableFootball.open(s.team,s.pair);return}
     scene.environment?.dispose(); scene.clear();
     const after = { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures };
     try { audioContext?.close(); } catch {}
-    renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
+    bagliore.libera(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     el.remove(); style.remove(); boardStyle.remove();
     return { before, after };
   }
@@ -695,7 +691,7 @@ tableFootball.open(s.team,s.pair);return}
   // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
   const place = (x, z, yaw = cam.yaw, pitch = cam.pitch) => { pos.x = x; pos.z = z; cam.yaw = yaw; cam.pitch = pitch; collide(pos); };
   // luci per stanza (luci.js)
-  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active });
+  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio, attendi: bagliore.attendi });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il

@@ -35,7 +35,7 @@ canvas { display: block; touch-action: none; }
 <button id="salta" type="button">Salta la prova</button>
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from './caricatore-3d.js'; // modelli compressi (docs/prestazioni.md)
 const T = await import('./lobby3d/pingpong-tiro.js?x=' + Date.now());
 const { TAVOLO, F, nuova, tiro, avanza, alPiano, tiroAPortata } = T;
 const { L2, W2, H } = TAVOLO;
@@ -109,7 +109,7 @@ for (const [c, x, z, ry, l] of [['#ff2d95', 0, -SALA.z + 0.02, 0, 9], ['#22d3ee'
   luce.position.set(x * 0.92, 2.5, z * 0.92);
   scene.add(luce);
 }
-const gltf = await new GLTFLoader().loadAsync('./lobby3d/models/pingpong.glb');
+const gltf = await nuovoCaricatore().loadAsync('./lobby3d/models/pingpong.glb');
 const tavolo = gltf.scene.getObjectByName('pingpong');
 tavolo.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = /gambe|rete|reggirete/.test(o.name + (o.parent?.name || '')); } });
 scene.add(tavolo);

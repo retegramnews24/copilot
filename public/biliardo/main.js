@@ -1,8 +1,8 @@
 // Biliardo: collega sala 3D, fisica, regole delle quattro specialità, computer, comandi e partite online.
-import { Table3D, CLOTHS } from './scene3d.js?v=3d6382d631';
-import * as P from './physics.js?v=ac32be3184';
-import * as E from './engine.js?v=701793b28d';
-import { plan } from './ai.js?v=d01ca86ffa';
+import { Table3D, CLOTHS } from './scene3d.js?v=3a29b613c8';
+import * as P from './physics.js?v=dd1cfdd6c3';
+import * as E from './engine.js?v=d0a5b07be1';
+import { plan } from './ai.js?v=ab420e1272';
 import { Sfx } from './sound.js?v=201ebb1be1';
 
 const $ = (id) => document.getElementById(id);
@@ -364,8 +364,12 @@ function aimGuide() {
     const cosc = dx * nx + dz * nz;
     const long = cfg.guide ? 0.5 : 0.16;
     a.obj = { x: o.x, z: o.z, r: o.r, ang: Math.atan2(nz, nx), len: long * Math.max(0.15, cosc) };
-    a.cueAng = Math.atan2(dz - cosc * nz, dx - cosc * nx);
-    a.cueLen = (cfg.guide ? 0.3 : 0.1) * Math.sqrt(Math.max(0, 1 - cosc * cosc));
+    // la linea della bianca dopo l'urto: dove va davvero, con l'effetto scelto e la forza che si sta caricando (a
+    // forza non ancora scelta, una forza media). Con il colpo fermo la linea sparisce, col tiro a ritornare va indietro
+    const long2 = cfg.guide ? 0.3 : 0.1;
+    const end = P.cueAfter(c, o, Math.cos(aim.angle), Math.sin(aim.angle), toSpeed(aim.power > 0.03 ? aim.power : 0.5), aim.spinY, aim.spinX, !E.usesCue(m), long2);
+    a.cueAng = end ? Math.atan2(end.z - gz, end.x - gx) : 0;
+    a.cueLen = end ? Math.min(long2, Math.hypot(end.x - gx, end.z - gz)) : 0;
     const legal = E.legalFirst(m);
     a.bad = !!legal && !legal.includes(o.id);
   }

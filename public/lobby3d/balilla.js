@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
+import { unisciPerMateriale } from './unisci.js?v=21c43f63d6';
 import {
   rows,
   figureZ,
@@ -141,7 +142,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       }
   // tavolo da bar fatto in Blender: mobile nero con gambe squadrate e piedini, sponde blu, campo verde
   // con le righe, rialzi negli angoli, bulloni in ottone, targhette Binottoland e Calcio balilla, uscita della palla
-  new GLTFLoader().load(new URL('models/tavolo-balilla.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/tavolo-balilla.glb', import.meta.url).href, gltf => {
     for (const part of cabinetParts) part.removeFromParent();
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
@@ -171,6 +172,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     return g;
   }
   const grips = [];
+  const fissi = []; // boccole e manicotti: fermi sul tavolo, uniti per materiale qui sotto (unisci.js)
   const sticks = rows.map(row => {
     const dir = row.team ? -1 : 1,
       group = new THREE.Group();
@@ -180,13 +182,13 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     // boccole in ottone nelle due sponde: l'asta ci scorre dentro e non ne esce mai
     // boccole nere sul fianco esterno, rondelle bianche sulla sponda interna (come il tavolo vero)
     for (const side of [-1, 1]) {
-      cylinder(0.022, 0.018, rubber, row.x, AXIS, side * (OUT + 0.009));
-      cylinder(0.016, 0.004, white, row.x, AXIS, side * (W - 0.002));
+      fissi.push(cylinder(0.022, 0.018, rubber, row.x, AXIS, side * (OUT + 0.009)));
+      fissi.push(cylinder(0.016, 0.004, white, row.x, AXIS, side * (W - 0.002)));
     }
     // dal lato opposto alla manopola: manicotto telescopico fisso, lungo quanto tutta la corsa (l'asta ci rientra)
     const sleeve = 2 * t + 0.05;
-    cylinder(0.012, sleeve, chrome, row.x, AXIS, -dir * (RAIL + 0.036 + sleeve / 2));
-    cylinder(0.014, 0.012, rubber, row.x, AXIS, -dir * (RAIL + 0.036 + sleeve));
+    fissi.push(cylinder(0.012, sleeve, chrome, row.x, AXIS, -dir * (RAIL + 0.036 + sleeve / 2)));
+    fissi.push(cylinder(0.014, 0.012, rubber, row.x, AXIS, -dir * (RAIL + 0.036 + sleeve)));
     // asta da 16 mm, sempre dentro tutte e due le boccole: dal fondo del manicotto alla manopola
     const far = -dir * (RAIL + 0.045 + t),
       grip = dir * (RAIL + 0.1 + t);
@@ -208,7 +210,8 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     }
     return group;
   });
-  new GLTFLoader().load(new URL('models/omino.glb', import.meta.url).href, gltf => {
+  unisciPerMateriale(table, { solo: fissi }); // 48 pezzi → 3
+  nuovoCaricatore().load(new URL('models/omino.glb', import.meta.url).href, gltf => {
     const base = gltf.scene;
     const paint = team => {
       const copy = base.clone(true);
@@ -224,6 +227,9 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     };
     const models = [paint(0), paint(1)];
     for (const f of figures) f.holder.clear().add(models[f.team].clone(true));
+    // ogni asta con i suoi omini si muove tutta insieme: un pezzo per materiale (la manopola resta a parte, si
+    // colora quando è la tua). Da 311 a circa 125 disegni per il tavolo (12 dicembre 2026 notte)
+    for (const group of sticks) unisciPerMateriale(group, { tranne: o => grips.includes(o) });
   });
   const ball = mesh(new THREE.SphereGeometry(0.017, 16, 12), white, 0, 0.758, 0);
 

@@ -5,17 +5,24 @@
 // Stato comune sul server (luci in due gruppi, caminetto, musica: messaggio 'sala-poker', server/club/sala-poker.js):
 // lo cambia dal tablet chi è dentro la sala e lo vedono tutti uguale. Il volume della musica è di ognuno.
 // La radio del bancone dentro la sala tace: suona solo Radio Swiss Jazz.
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { creaTv } from './tv-sala.js?v=45f990a0a9';
-import { createFuoco } from './fuoco.js?v=ec5c1b1d36';
-import { creaBarman, barModello } from './barman.js?v=1e8ca62fc5';
-import { formeSmoking, vestiSmoking } from './smoking.js?v=6a05f06ec7';
+import { creaTv } from './tv-sala.js?v=342c8653e0';
+import { createFuoco, FUOCO } from './fuoco.js?v=ec5c1b1d36';
+import { personaggi } from '../personaggio/personaggio.js?v=c9e924cead';
+import { cittaFrammento, disegnaPubblicita } from './citta-viva.js?v=97fbe73739';
+import { creaVetri } from './sala-poker-vetri.js?v=f3a7faecf1';
+import { etichette } from './sala-poker-etichette.js?v=7190e1defb';
+import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=286779628e';
+import { creaLuciCalcolate } from './sala-poker-luci.js?v=a849709b2c';
+import { creaBarman, barModello } from './barman.js?v=7e22482672';
+import { formeSmoking, vestiSmoking } from './smoking.js?v=58204500b1';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaPoker } from './poker.js?v=729abed324';
+import { creaStanzaChiusa } from './stanza-chiusa.js?v=69b8addbf6';
+import { creaPoker } from './poker.js?v=5215801bcf';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
 // dal modello (coordinate della stanza, Blender): tavolo, caminetto, mobiletto col tablet
@@ -61,6 +68,13 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   root.position.set(SP.x, 0, SP.z);
   root.visible = false;
   scene.add(root);
+  const stanzaChiusa = creaStanzaChiusa(
+    scene,
+    new THREE.Box3(new THREE.Vector3(SEC.x0 - 0.4, -1, SEC.z0 - 0.4), new THREE.Vector3(SEC.x1 + 0.4, 6, SEC.z1 + 0.4)),
+    // la sala giochi, che si vede dalla porta aperta (x < -7, tra i muri a z ±6,15)
+    new THREE.Box3(new THREE.Vector3(-40, -1, -6.4), new THREE.Vector3(-7, 6, 6.4)),
+    root
+  );
   // stato: quello del server, e intanto quello che ho appena scelto io
   let stato = {
     lampadario: { c: 0, i: 80 },
@@ -97,7 +111,16 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   // muro ovest (le due applique), muro della porta (quella verso il bar, lontana dalla TV) e bar
   const applique = [luce(-3.6, 1.8, 0, 6.5), luce(1.75, 1.8, -2.75, 6.5), luce(3.55, 2.0, -0.4, 6)];
   const fuocoLuce = luce(CAMINO.x, 0.5, CAMINO.z + 0.45, 6);
+  // il bagliore del televisore acceso sulla stanza (spenta: 0); la mettono a posto lo schermo e aggiornaTv
+  const tvLuce = luce(CAMINO.x, 1.9, CAMINO.z + 0.35, 0);
+  tvLuce.decay = 2;
+  const tvMeta = new THREE.Color('#9fc4ff');
+  let tvCambio = 0,
+    tvForza = 0;
+  const vetri = creaVetri(); // bottiglie e bicchieri di vetro vero (sala-poker-vetri.js)
   fuocoLuce.color.set('#ff8a3a');
+  const luciCalcolate = creaLuciCalcolate(); // grafica Media e Alta (sala-poker-luci.js)
+  const riflessiVeri = creaRiflessi({ soloSala: fai => soloSala(fai, true) }); // anche questi (sala-poker-riflessi.js)
 
   // ---------- urti: mobili e tavolo (coordinate della stanza) ----------
   const blocco = (x0, x1, z0, z1) => solid(SP.x + x0, SP.x + x1, SP.z + z0, SP.z + z1);
@@ -188,8 +211,9 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     poker = null,
     pronto = false;
   const tempo = { value: 0 };
+  const tempoCitta = { value: 0 }; // secondi, per la città viva
   const forzaCitta = { value: Number(localStorage.getItem('sala-poker-citta') ?? 100) / 100 || 1 };
-  const loader = new GLTFLoader();
+  const loader = nuovoCaricatore(); // modello compresso (meshopt e KTX2, docs/prestazioni.md)
   loader.load(new URL('models/sala-poker.glb', import.meta.url).href, gltf => {
     const sala = gltf.scene;
     sala.traverse(o => {
@@ -214,13 +238,27 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     if (pav)
       pav.onBeforeRender = (r, _s, cam) => {
         disegnatore = r;
-        camera = cam;
+        // solo la telecamera di chi guarda: il pavimento si disegna anche nella foto a 360° (cubo) e negli specchi, e
+        // con quelle il televisore finiva in una striscia stretta di lato (12 dicembre 2026)
+        if (!cam.parent?.isCubeCamera && !cam.userData.specchio && !r.getRenderTarget()?.isWebGLCubeRenderTarget)
+          camera = cam;
       };
     tv = pezzi.get('schermo_tv') ? creaTv({ schermo: pezzi.get('schermo_tv'), volumeDaCursore }) : null;
     for (let k = 0; pezzi.get('tenda_' + k); k++) tende.push(pezzi.get('tenda_' + k));
     vetrate();
     fuoco();
+    const schermo = pezzi.get('schermo_tv');
+    if (schermo) tvLuce.position.set(schermo.position.x, schermo.position.y, schermo.position.z + 0.35);
+    vetri.prepara(sala);
+    etichette(sala); // i nomi sulle bottiglie (sala-poker-etichette.js), prima che il barman ne faccia le copie
+    luciCalcolate.prepara(sala);
     riflessi(sala);
+    root.updateMatrixWorld(true);
+    let vetroSpecchio = null; // il vetro dello specchio dietro il barman (il pezzo col materiale sp_specchio)
+    sala.traverse(o => {
+      if (o.isMesh && [].concat(o.material).some(m => m.name === 'sp_specchio')) vetroSpecchio = o;
+    });
+    if (pav && pezzi.get('soffitto')) riflessiVeri.stanza(pav, pezzi.get('soffitto'), cubo.camera, vetroSpecchio);
     if (tavolo) riflessi(tavolo);
     // il barman e il suo menu (barman.js): bicchieri, bottiglie e guarnizioni sono pezzi di questo modello
     formeSmoking(pezzi); // lo smoking di chi entra (prima che il barman si prenda il papillon)
@@ -248,16 +286,24 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     const tex = new THREE.TextureLoader().load(new URL('models/poker-citta.jpg', import.meta.url).href);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
+    // la città viva (citta-viva.js): finestre che si accendono e spengono, luci dei tetti, cartelloni con le
+    // pubblicità (la mappa dice dove si vede lo schermo di ogni cartellone)
+    const mappa = new THREE.TextureLoader().load(new URL('models/poker-citta-cartelloni.png', import.meta.url).href);
+    mappa.colorSpace = THREE.NoColorSpace;
+    mappa.wrapS = THREE.RepeatWrapping;
+    mappa.generateMipmaps = false;
+    mappa.minFilter = THREE.LinearFilter;
     m.material = new THREE.ShaderMaterial({
-      uniforms: { citta: { value: tex }, forza: forzaCitta },
+      uniforms: {
+        citta: { value: tex },
+        mappa: { value: mappa },
+        pubblicita: { value: disegnaPubblicita() },
+        forza: forzaCitta,
+        tempo: tempoCitta
+      },
       vertexShader: `varying vec3 vMondo;
         void main(){vec4 p=modelMatrix*vec4(position,1.);vMondo=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
-      fragmentShader: `uniform sampler2D citta;uniform float forza;varying vec3 vMondo;
-        void main(){vec3 d=normalize(vMondo-cameraPosition);
-          vec2 uv=vec2(.5+atan(-d.x,d.z)/6.2831853,.5+asin(clamp(d.y,-1.,1.))/3.1415927);
-          gl_FragColor=vec4(texture2D(citta,uv).rgb*forza,1.);
-          #include <colorspace_fragment>
-        }`
+      fragmentShader: cittaFrammento
     });
     notte = m;
   }
@@ -281,7 +327,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   // (il parquet sembrava bianco) e a luci spente non resta niente di chiaro.
   function riflessi(cosa) {
     if (!cubo) {
-      cubo = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType });
+      cubo = new THREE.WebGLCubeRenderTarget(fotoLato(), { type: THREE.HalfFloatType }); // 128 Bassa, 256 le altre
       cubo.camera = new THREE.CubeCamera(0.05, 30, cubo);
       cubo.camera.position.set(0.5, 1.5, 0);
       root.add(cubo.camera);
@@ -303,6 +349,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
           m.envMap = cubo.texture;
           m.envMapIntensity = lucidi[m.name] ?? 0.35;
           m.needsUpdate = true;
+          riflessiVeri.prepara(m, o.name); // Media e Alta (sala-poker-riflessi.js)
         }
     });
   }
@@ -317,17 +364,27 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     return [L.c, L.i, A.c, A.i, stato.fuoco, stato.tende, !!tavolo].join();
   };
   // durante la foto si vede solo la sala poker: il resto della Lobby (tranne le luci) si nasconde per un attimo
-  function soloSala(fai) {
-    const altri = [];
+  // con persone: restano anche le cose che stanno dentro la sala (i personaggi, per lo specchio del pavimento)
+  // (negli specchi anche la propria testa, che con la vista dagli occhi è nascosta)
+  function soloSala(fai, persone = false) {
+    const altri = [],
+      teste = [];
     for (const o of scene.children)
-      if (o !== root && !o.isLight && o.visible) {
+      if (o !== root && !o.isLight && o.visible && !(persone && dentroSala(o.position.x, o.position.z))) {
         o.visible = false;
         altri.push(o);
       }
+    if (persone)
+      for (const c of personaggi)
+        if (c.head && !c.head.visible && c.root.parent === scene && dentroSala(c.root.position.x, c.root.position.z)) {
+          c.head.visible = true;
+          teste.push(c.head);
+        }
     try {
       fai();
     } finally {
       for (const o of altri) o.visible = true;
+      for (const h of teste) h.visible = false;
     }
   }
   // una faccia della foto (come CubeCamera.update di three.js, che le fa tutte e sei insieme)
@@ -360,19 +417,40 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       for (let i = 0; i < 6; i++) fotoFaccia(r, i);
       cubo.texture.needsPMREMUpdate = true;
     },
+    // compileAsync(root, …, scene) conta due volte le luci della sala (prima da scene, poi da root: 12 invece di 6) e
+    // preparava programmi che il disegno vero non usa mai (12 dicembre 2026 notte, un centinaio): per quell'attimo la
+    // sala si stacca dalla scena, così le sue luci si contano solo da root e le altre (cielo) da scene
     compila(r) {
       if (!pronto || !cubo) return null;
       const prima = r.getRenderTarget(),
         faccia = r.getActiveCubeFace(),
-        livello = r.getActiveMipmapLevel();
+        livello = r.getActiveMipmapLevel(),
+        posto = scene.children.indexOf(root);
       r.setRenderTarget(cubo, 0, 0);
+      if (posto >= 0) scene.children.splice(posto, 1);
       try {
         return r.compileAsync(root, cubo.camera.children[0], scene);
       } finally {
+        if (posto >= 0) scene.children.splice(posto, 0, root);
         r.setRenderTarget(prima, faccia, livello);
       }
     }
   };
+
+  // la luce del televisore acceso: a ogni «cambio di scena» (tra 0,4 e 2,6 s) un colore e una forza nuovi, quasi
+  // sempre freddi (azzurro, bianco), ogni tanto caldi; spento si spegne piano
+  function aggiornaTv(dt, acceso) {
+    if (acceso && (tvCambio -= dt) <= 0) {
+      tvCambio = 0.4 + Math.random() * 2.2;
+      const caldo = Math.random() < 0.2;
+      tvMeta.setHSL(caldo ? 0.08 : 0.55 + Math.random() * 0.1, caldo ? 0.5 : 0.35, 0.6 + Math.random() * 0.2);
+      tvForza = 1.5 + Math.random() * 2.5;
+    }
+    const k = Math.min(1, dt * 8);
+    tvLuce.color.lerp(tvMeta, k);
+    tvLuce.intensity += ((acceso ? tvForza * (0.94 + 0.06 * Math.random()) : 0) - tvLuce.intensity) * k;
+    if (tvLuce.intensity < 0.001) tvLuce.intensity = 0;
+  }
 
   // ---------- applicare lo stato: colori e intensità delle luci, fuoco ----------
   const colore = c => new THREE.Color(COLORI[c]?.[1] || COLORI[0][1]);
@@ -792,6 +870,8 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       app.salaPokerPref?.({ get: true });
     }
     const qui = dentro(pos);
+    // dentro: il resto della Lobby non si disegna; a porta aperta resta la sala giochi (stanza-chiusa.js)
+    stanzaChiusa.passo(qui, (secRoom.aperta?.() || 0) > 0.02, performance.now());
     vestiSmoking(dentroSala); // dentro la sala tutti in smoking, fuori coi propri colori
     const seduto = qui && posti.some(p => Math.abs(pos.x - p.px) < 0.02 && Math.abs(pos.z - p.pz) < 0.02);
     if (seduto && !eraSeduto && document.pointerLockElement) document.exitPointerLock?.();
@@ -845,9 +925,17 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     ascolto.ok = qui && soundAllowed() && !document.hidden;
     if (barman) {
       barman.mostraTasto(qui);
-      barman.update(dt, now || 0, { pos: { x: ascolto.x, z: ascolto.z }, seduto });
+      barman.update(dt, now || 0, { pos: { x: ascolto.x, z: ascolto.z }, seduto, dentro: qui });
     }
     if (root.visible) fuocoFx?.update(now || 0, dt);
+    riflessiVeri.aggiorna(dt, qui);
+    tempoCitta.value = performance.now() / 1000;
+    if (root.visible)
+      luciCalcolate.aggiorna(
+        { lampadario, applique: applique[0], fuoco: fuocoLuce, fuocoBase: FUOCO.luce, tv: tvLuce },
+        dt
+      );
+    vetri.aggiorna(dt);
     // riflessi: la foto si rifà solo se la sala è cambiata dall'ultima, da dentro, quando tende e luci si sono fermate
     // (2,2 s dopo l'ultimo cambio, e dopo l'ingresso: il cielo della Lobby dentro si abbassa piano)
     if (cubo && pronto) {
@@ -899,6 +987,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     }
     // televisore: il canale dello stato comune, solo dentro la sala
     tv?.update(stato.tv, qui, dentroQuanto, camera, disegnatore?.domElement.parentElement);
+    aggiornaTv(dt, qui && tv?.acceso?.());
     if (radio) suona(radio, musicaOn, volumeDaCursore(volume) * Math.sin((dentroQuanto * Math.PI) / 2));
     if (radio && !musicaOn && radio.paused && dentroQuanto === 0) {
       radio.removeAttribute('src'); // fuori dalla sala lo streaming si chiude (niente dati sprecati)

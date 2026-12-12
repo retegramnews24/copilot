@@ -514,6 +514,7 @@ def cilindro(bm, a, b, r, mi, seg=12):
     """Tubo chiuso dal punto a al punto b."""
     a, b = Vector(a), Vector(b)
     t = bmesh.new()
+    seg = pb.lati(seg, r)
     bmesh.ops.create_cone(t, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=(b - a).length)
     rot = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_matrix()
     bmesh.ops.rotate(t, verts=t.verts[:], cent=Vector(), matrix=rot)
@@ -713,7 +714,7 @@ def sgabelli_bar(M):
                        (0.0, 0.042)], 1, 16)
         pb.tornio(bm, [(0.219, 0.005), (0.227, 0.005), (0.227, 0.015), (0.219, 0.015)], 0, 16)
         pb.tornio(bm, [(0.0, 0.036), (0.028, 0.036), (0.026, PERNO_SG + 0.005), (0.0, PERNO_SG + 0.005)], 0, 20)
-        rr, tr, nA, nB = 0.17, 0.011, 16, 5
+        rr, tr, nA, nB = 0.17, 0.011, pb.lati(16, 0.17), (8 if pb.LISCIO else 5)
         tor = bmesh.new()
         an = [[tor.verts.new(((rr + tr * math.cos(b)) * math.cos(a), (rr + tr * math.cos(b)) * math.sin(a),
                               0.3 + tr * math.sin(b))) for b in (2 * math.pi * j / nB for j in range(nB))]
@@ -730,8 +731,14 @@ def sgabelli_bar(M):
         bm = bmesh.new()
         pb.tornio(bm, [(0.0, 0.0), (0.06, 0.0), (0.06, 0.022), (0.0, 0.022)], 1, 20)
         # cuscino tondo di velluto rosso, gonfio, senza schienale (scelta del proprietario), con l'anello d'ottone
-        pb.tornio(bm, [(0.0, 0.02), (0.17, 0.02), (0.196, 0.03), (0.202, 0.065), (0.194, 0.1), (0.165, 0.113),
-                       (0.08, 0.117), (0.0, 0.118)], 2, 28)
+        if pb.LISCIO:
+            # fianco tondo (mezza ellisse da sotto a sopra), senza la piega che si vedeva come uno spigolo
+            fianco = [(0.172 + 0.03 * math.cos(t), 0.0665 + 0.0465 * math.sin(t))
+                      for t in (math.pi * (k / 12 - 0.5) for k in range(13))]
+            pb.tornio(bm, [(0.0, 0.02)] + fianco + [(0.12, 0.1155), (0.08, 0.117), (0.0, 0.118)], 2, 28)
+        else:
+            pb.tornio(bm, [(0.0, 0.02), (0.17, 0.02), (0.196, 0.03), (0.202, 0.065), (0.194, 0.1), (0.165, 0.113),
+                           (0.08, 0.117), (0.0, 0.118)], 2, 28)
         pb.tornio(bm, [(0.17, 0.012), (0.203, 0.012), (0.203, 0.026), (0.17, 0.026)], 0, 28)
         o = oggetto('sgabello_bar_%d' % k, bm, [M['ottone'], M['nero'], M['velluto']], loc=(x, y, PERNO_SG))
         o.rotation_euler = (0, 0, -math.pi / 2)

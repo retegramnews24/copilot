@@ -1,4 +1,4 @@
-import { campaignInfo } from './golf/courses.js?v=d38be2cad9';
+import { campaignInfo } from './golf/courses.js?v=9eeb7374f6';
 import { pref } from './prefs.js?v=bd123656a4';
 import { gameTitle, staged, gameLimits, ongoing, isLongTurn, LONG_LIMIT } from './game-info.js?v=a5c9f00cef';
 import { renderMyGames, myTables } from './my-games.js?v=9d605548c7';

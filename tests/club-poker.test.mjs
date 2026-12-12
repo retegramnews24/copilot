@@ -20,6 +20,13 @@ import { nuovoTorneo, azione, tempo } from '../public/poker-torneo.js';
 import { pokerMessage, readPoker, POKER_KEY } from '../server/club/club-poker.js';
 import { readWallet } from '../server/club/club-wallet.js';
 
+// Sempre lo stesso caso (13 dicembre 2026, rilascio 1.1.5): il server mescola il mazzo con Math.random, e circa una
+// volta su 15 la mano col giocatore assente andava in modo diverso; nella mano «tutti dentro» Bruno vinceva col suo K-Q
+// e la prova cadeva (356 fiches ad Anna invece di 400), senza nessun guasto nel gioco. Con un seme fisso ogni giro
+// della prova è uguale.
+let semeProva = 20261213;
+Math.random = () => (semeProva = (semeProva * 1103515245 + 12345) % 2147483648) / 2147483648;
+
 // carte: seme = floor(c / 13) (0 picche, 1 cuori, 2 quadri, 3 fiori), c % 13: 0 asso, 1 il 2 … 12 il re
 const C = (v, s = 0) => s * 13 + (v === 14 || v === 1 ? 0 : v - 1);
 const nome = cs => valuta(cs).nome;
