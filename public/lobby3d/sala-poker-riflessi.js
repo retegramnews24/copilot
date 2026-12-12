@@ -189,6 +189,20 @@ export function creaRiflessi({ soloSala }) {
     clip = new THREE.Vector4(),
     q = new THREE.Vector4();
   cam.userData.specchio = true; // la telecamera dei riflessi: non è quella di chi guarda (sala-poker.js, televisore)
+  // i pezzi visibili col vetro vero (transmission), cercati ogni 3 secondi (bicchieri e bottiglie vanno e vengono)
+  let vetriLista = [],
+    vetriQuando = 0;
+  function vetriVeri(scena) {
+    const ora = performance.now();
+    if (ora - vetriQuando > 3000) {
+      vetriQuando = ora;
+      vetriLista = [];
+      scena.traverseVisible(o => {
+        if (o.isMesh && [].concat(o.material).some(m => m?.transmission > 0)) vetriLista.push(o);
+      });
+    }
+    return vetriLista.filter(o => o.visible);
+  }
   // come Reflector.onBeforeRender di three.js (examples/jsm/objects/Reflector.js), col piano dato
   function disegnaSpecchio(p, r, scena, camera) {
     occhio.setFromMatrixPosition(camera.matrixWorld);
@@ -236,11 +250,17 @@ export function creaRiflessi({ soloSala }) {
       vis = p.pezzo.visible;
     disegnando = true;
     p.pezzo.visible = false;
+    // niente vetro vero dentro gli specchi: three.js lì rifaceva da capo le immagini del vetro a ogni disegno (224
+    // in 2 secondi su Telegram per computer, gli scatti della sala poker con la Alta; 12 dicembre 2026). Nel riflesso
+    // mancano solo bicchieri e bottiglie
+    const vetri = vetriVeri(scena);
+    for (const v of vetri) v.visible = false;
     try {
       r.setRenderTarget(p.rt);
       r.clear();
       soloSala(() => r.render(scena, cam));
     } finally {
+      for (const v of vetri) v.visible = true;
       p.pezzo.visible = vis;
       disegnando = false;
       r.setRenderTarget(prima, faccia, liv);
