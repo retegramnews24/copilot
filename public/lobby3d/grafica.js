@@ -31,6 +31,23 @@ export function applicaGrafica(renderer, luci, prima) {
   return livello;
 }
 
+// Ritmo dei fotogrammi (12 dicembre 2026, misurato su Telegram per computer con uno schermo a 144 Hz): prima si
+// disegnava quando erano passati almeno 60 al secondo meno 2 ms, cioè a 144 Hz uno ogni tre giri dello schermo = 48
+// fotogrammi al secondo. Ora si stima il giro dello schermo e si disegna ogni n giri, con n il più piccolo che non
+// supera di troppo il tetto: 144 Hz → ogni 2 (72), 120 → 2 (60), 90 → 1 (90), 60 → 1 (60); da fermi (tetto 30) 144 →
+// ogni 4 (36), 60 → ogni 2 (30). Passi sempre uguali: niente salti tra un fotogramma e l'altro.
+let giroPrima = 0,
+  giroMs = 16.7,
+  saltati = 0;
+export function toccaDisegnare(ora, tetto) {
+  if (giroPrima && ora > giroPrima) giroMs += (Math.min(ora - giroPrima, 50) - giroMs) * 0.05;
+  giroPrima = ora;
+  const ogni = Math.max(1, Math.floor(tetto / giroMs + 0.05));
+  if (++saltati < ogni) return false;
+  saltati = 0;
+  return true;
+}
+
 // Fotogrammi stabili (docs/prestazioni.md, proposta 3; scelta del proprietario, 12 dicembre 2026): ogni 2 secondi si
 // guarda quanto ci mettono i fotogrammi. Se il telefono non tiene il ritmo voluto (60 al secondo, 30 da fermi:
 // lobby3d.js) la risoluzione scende di un decimo, fino a 6 decimi di quella del livello scelto (mai sotto 0,75);

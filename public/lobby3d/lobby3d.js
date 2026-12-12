@@ -46,10 +46,10 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
 import { createWalls } from './muri.js?v=8d2905b1c7';
-import { createLights } from './luci.js?v=b4ec8f9cdf';
-import { applicaGrafica, adattaRisoluzione } from './grafica.js?v=b15865f219';
+import { createLights } from './luci.js?v=dd8449073e';
+import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=b69a2198aa';
 import { creaBagliore } from './bagliore.js?v=0650f8a15e';
-import { createStats } from './misure.js?v=cbed239023';
+import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=acf067a20a';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
 import { buildCardRoom } from './sala-tavoli.js?v=26ea8c1129';
@@ -63,7 +63,7 @@ import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
 import { buildMachines } from './macchinette.js?v=2afdb901ea';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=c56f6adc52';
+import { buildSecretDoor } from './porta-segreta.js?v=46bcc1dffe';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=abd535bc1a';
@@ -500,7 +500,7 @@ tableFootball.open(s.team,s.pair);return}
   const camWas = new THREE.Vector3(), camLook = new THREE.Quaternion();
   function frame(now) {
     if (!active) return;
-    if (lastDraw && now >= lastDraw && now - lastDraw < frameGap - 2) { raf = requestAnimationFrame(frame); return; }
+    if (lastDraw && !toccaDisegnare(now, frameGap)) { raf = requestAnimationFrame(frame); return; }
     if (lastDraw) adattaRisoluzione(renderer, now - lastDraw, frameGap, now);
     lastDraw = now; drawnAt = performance.now();
     if (!sedute.seating && !playing() && !sedute.monitor && !bacheca.boardOpen) restoreActivityView();
@@ -599,7 +599,7 @@ tableFootball.open(s.team,s.pair);return}
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!sedute.monitor||bacheca.boardOpen||!projection.hidden||joy.id!==null||keys.size>0;
     frameGap=slowPhone||(!busy&&now-stillSince>1500)?1000/30:1000/60;
-    countStats(now);
+    countStats(now, drawnAt);
   }
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
