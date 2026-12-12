@@ -1,33 +1,42 @@
 // Stanza chiusa (docs/prestazioni.md, «Sala poker più leggera»; 12 dicembre 2026, il proprietario: «dentro la sala
 // poker ancora scatta tanto in alta da pc»). three.js scarta solo quello che è fuori dall'inquadratura, non quello che
-// sta dietro i muri: da dentro la sala poker disegnava anche mezza Lobby (1.700 disegni per fotogramma con la Alta,
-// in più gli specchi). Con la porta segreta chiusa i pezzi della scena tutti fuori dalla stanza passano al livello 1,
-// che la telecamera (e gli specchi, e la foto a 360°) non guardano: non si disegnano. Non si tocca «visible», che il resto
-// del codice usa per conto suo. Le luci restano come sono. La lista si rifà ogni 2 secondi (chi entra o esce, cose che
-// arrivano); aprendo la porta, o uscendo, tutto torna subito com'era.
+// sta dietro i muri: da dentro la sala poker disegnava tutta la Lobby (3.762 disegni per fotogramma su Telegram per
+// computer con la Alta, contando vetro vero e specchi: 36 fotogrammi al secondo anche con una scheda video potente,
+// perché il limite è il processore). Da dentro, i pezzi della scena fuori dalla stanza passano al livello 1, che la
+// telecamera (e gli specchi, e la foto a 360°) non guardano: non si disegnano. A porta aperta restano anche quelli
+// della sala accanto (si vedono dalla porta). Non si tocca «visible», che il resto del codice usa per conto suo; le
+// luci restano come sono. La lista si rifà ogni 2 secondi (chi entra o esce, cose che arrivano) e subito quando la porta
+// si apre o si chiude; uscendo tutto torna com'era.
 import * as THREE from 'three';
 
-export function creaStanzaChiusa(scene, scatola, propria) {
+// scatola: la stanza; accanto: la sala che si vede dalla porta aperta
+export function creaStanzaChiusa(scene, scatola, accanto, propria) {
   const nascosti = new Map(); // pezzo → livelli di prima
   const b = new THREE.Box3();
-  let prossimo = 0;
+  let prossimo = 0,
+    portaPrima = null;
   function mostraTutto() {
     for (const [o, m] of nascosti) o.layers.mask = m;
     nascosti.clear();
     prossimo = 0;
+    portaPrima = null;
   }
-  // chiusa: io dentro la stanza e la porta chiusa
-  function passo(chiusa, ora) {
-    if (!chiusa) {
+  // dentro: io dentro la stanza; aperta: la porta è aperta (anche solo un poco)
+  function passo(dentro, aperta, ora) {
+    if (!dentro) {
       if (nascosti.size) mostraTutto();
       return;
+    }
+    if (aperta !== portaPrima) {
+      portaPrima = aperta;
+      prossimo = 0;
     }
     if (ora < prossimo) return;
     prossimo = ora + 2000;
     for (const c of scene.children) {
       if (c === propria || c.isLight || c.isCamera) continue;
       b.setFromObject(c);
-      const fuori = !b.isEmpty() && !b.intersectsBox(scatola);
+      const fuori = !b.isEmpty() && !b.intersectsBox(scatola) && !(aperta && b.intersectsBox(accanto));
       c.traverse(o => {
         if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
         if (fuori) {
@@ -42,5 +51,11 @@ export function creaStanzaChiusa(scene, scatola, propria) {
       });
     }
   }
-  return { passo, mostraTutto, get quanti() { return nascosti.size; } };
+  return {
+    passo,
+    mostraTutto,
+    get quanti() {
+      return nascosti.size;
+    }
+  };
 }

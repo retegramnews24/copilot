@@ -259,6 +259,15 @@ Punto due di «più realismo». Con la Bassa i riflessi restano quelli di prima.
   valori scelti dal proprietario si scrivono in `FUOCO`.
 - **Sedendosi nella sala il mouse si libera** (per ordinare subito al barman).
 
+## Vetro vero che non si compilava (12 dicembre 2026 sera)
+
+Con la Alta bicchieri, caraffa e gocce del lampadario sparivano («useProgram: program not valid» nella console di
+Telegram per computer). In `sala-poker-vetri.js` il vetro fisico si faceva con la copia dei materiali normali
+(`MeshStandardMaterial.prototype.copy`), che rimette `defines = { STANDARD }` e toglie `PHYSICAL`: il programma del
+vetro vero cercava `ior` e non si compilava. Ora dopo la copia si rimettono `STANDARD` e `PHYSICAL`. Provato a parte:
+prima il programma non si monta, dopo sì. In più `programmi-rotti.js` (`docs/prestazioni.md`) sostituisce da solo,
+con un materiale semplice, qualunque pezzo il cui programma non si monti, e lo scrive nella console.
+
 ## Televisore, stazione, camino al centro (8 dicembre 2026)
 
 - **Corretto il 12 dicembre 2026 sera:** con la grafica Media e Alta il canale si vedeva in una striscia stretta e

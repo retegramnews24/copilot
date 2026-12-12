@@ -21,7 +21,7 @@ import { creaBarman, barModello } from './barman.js?v=7e22482672';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=58204500b1';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaStanzaChiusa } from './stanza-chiusa.js?v=84b1025b05';
+import { creaStanzaChiusa } from './stanza-chiusa.js?v=32fa7f42cd';
 import { creaPoker } from './poker.js?v=729abed324';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
@@ -71,6 +71,8 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   const stanzaChiusa = creaStanzaChiusa(
     scene,
     new THREE.Box3(new THREE.Vector3(SEC.x0 - 0.4, -1, SEC.z0 - 0.4), new THREE.Vector3(SEC.x1 + 0.4, 6, SEC.z1 + 0.4)),
+    // la sala giochi, che si vede dalla porta aperta (x < -7, tra i muri a z ±6,15)
+    new THREE.Box3(new THREE.Vector3(-40, -1, -6.4), new THREE.Vector3(-7, 6, 6.4)),
     root
   );
   // stato: quello del server, e intanto quello che ho appena scelto io
@@ -862,8 +864,8 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       app.salaPokerPref?.({ get: true });
     }
     const qui = dentro(pos);
-    // dentro, a porta chiusa: il resto della Lobby non si disegna (stanza-chiusa.js)
-    stanzaChiusa.passo(qui && (secRoom.aperta?.() || 0) < 0.02, performance.now());
+    // dentro: il resto della Lobby non si disegna; a porta aperta resta la sala giochi (stanza-chiusa.js)
+    stanzaChiusa.passo(qui, (secRoom.aperta?.() || 0) > 0.02, performance.now());
     vestiSmoking(dentroSala); // dentro la sala tutti in smoking, fuori coi propri colori
     const seduto = qui && posti.some(p => Math.abs(pos.x - p.px) < 0.02 && Math.abs(pos.z - p.pz) < 0.02);
     if (seduto && !eraSeduto && document.pointerLockElement) document.exitPointerLock?.();

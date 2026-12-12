@@ -82,8 +82,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   sala poker da 11,2 a 3 MB, tutti i modelli sopra i 500 KB compressi; poi le proposte 2, 3 e 4 (cambio
   di grafica senza pause, fotogrammi stabili, precarico di Zona e Lunapark), la sala poker più leggera con la Alta, il
   televisore che non scivola più e il controllo dei programmi grafici rotti (lampadario sparito su Telegram per
-  computer): tutto in `docs/prestazioni.md`. **Da guardare su Telegram per computer** la riga «[Lobby 3D] programma
-  grafico non valido…» nella console, per sapere quale materiale non si monta.
+  computer): tutto in `docs/prestazioni.md`. La console di Telegram per computer (guardata da
+  Claude col «computer use») ha detto quale materiale non si montava: il vetro vero della sala poker (Alta),
+  rovinato dalla copia del materiale (`sala-poker-vetri.js`, commit ab79135, `docs/poker.md`). Corretto e ricontrollato
+  su staging dentro Telegram: versione nuova arrivata, nessun programma rotto, nell'atrio fotogrammi regolari
+  (mediana 7 ms, il 95% sotto 14 ms, massimo 21 ms). **Da guardare dal proprietario:** lampadario e bicchieri col vetro
+  vero, e gli scatti dentro la sala poker con la Alta.
   Provato nell'anteprima (televisore col canale di prova, capelli), `test:pagine`
   con l'impronta nuova. **Da provare sul telefono:** il televisore con un canale vero, quanto scalda il film sempre
   acceso.
