@@ -127,8 +127,27 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
   dello schermo arrivavano misti da 6,9 e 13,8 ms (91 al secondo); la media diceva «90 Hz» e si disegnava a ogni giro,
   90-98 volte al secondo a passi diseguali. Ora il giro è il più corto visto (scende subito, risale piano) e si decide
   solo col tempo dall'ultimo disegno: simulato, 144 Hz → 72 a passi uguali, 120 → 60, 90 → 90, 60 → 60, da fermi 36 e 30.
-- Resta da guardare il vetro vero della sala poker: quando è inquadrato three.js ridisegna tutto il resto in
-  un'immagine in più (~1.500 disegni). Da misurare entrando nella sala dall'app vera.
+- Rimisurato su Telegram dopo 72da660, appena aperta la Lobby (telecamera di partenza, verso la sala tavoli): 1.173
+  pezzi scartati, 672 disegni invece di 830, 7,7-8,3 ms di lavoro, **71,3 fotogrammi al secondo**; metà dei passi tra
+  13,6 e 14,1 ms, il 95% sotto 20,3 ms (prima 90-98 al secondo a passi misti).
+- **Sala poker** (il proprietario entra, misure dalla console). Verso il muro dei quadri: 72 fps (il tetto), 6,3 ms,
+  374 disegni, 1.248 pezzi scartati dalla stanza chiusa (prima delle correzioni di oggi 4.480 disegni e 36 fps).
+  Inquadrando bar e lampadario: 46-56 fps, 15-18 ms di lavoro, picchi fino a 58 ms, circa 990 disegni a fotogramma:
+  395 per la scena nell'immagine del bagliore, 232 per il vetro vero (three.js ridisegna il resto in un'immagine in
+  più, sempre a risoluzione piena), 121 per lo specchio del pavimento (metà risoluzione) e 153 per quello del bar.
+- **Vetro vero a una faccia** (`sala-poker-vetri.js`, scelta del proprietario): i 61 vetri (12 materiali) erano a due
+  facce; three.js 170 per i vetri a due facce, a ogni fotogramma, gira il lato del materiale e lo segna da rifare
+  (`needsUpdate`), e ricalcola il programma di ogni vetro due volte. Prova dal vivo a una faccia: 55-60 fps e
+  13,6-15,5 ms invece di 51-54 fps e 15,2-16,3 ms. Si perde solo la parete di dietro del bicchiere vista attraverso
+  quella davanti: **da guardare dal proprietario** su staging.
+- **Risoluzione che scendeva a cascata** (`grafica.js`, `adattaRisoluzione`): ogni cambio rifà tutte le immagini
+  intermedie (bagliore, vetro vero, specchi) e il blocco che ne viene contava come lentezza: 0,9, 0,8, 0,75 di fila.
+  Ora dopo un cambio per 1,5 s non si conta.
+- **Lampadario «spento»**: il cursore del tablet era al 26% (di base 80%), ma anche al 100% le gocce restavano nere.
+  Sono strisce piatte con le gocce disegnate in un'immagine trasparente: col vetro vero three.js non guarda la
+  trasparenza, tutta la striscia diventava vetro e rifrangeva il soffitto buio. Ora restano come nel modello in ogni
+  grafica (`sala-poker-vetri.js`, `docs/poker.md`): provato dal vivo su Telegram, brillano col bagliore. In più il
+  lampadario non fa più scattare il passaggio del vetro vero.
 
 ## Proposte, dalla più utile
 

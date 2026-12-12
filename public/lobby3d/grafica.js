@@ -63,14 +63,19 @@ export function toccaDisegnare(ora, tetto) {
 // dopo 6 secondi buoni risale. Il livello resta quello scelto: cambia solo quanti punti si disegnano.
 const SCALA_MIN = 0.6,
   PASSO = 0.1;
+// Dopo un cambio non si conta per 1,5 s (12 dicembre 2026 notte, sala poker su Telegram per computer): cambiare
+// risoluzione rifà tutte le immagini intermedie (bagliore, vetro vero, specchi) e il blocco che ne viene (fino a 51 ms)
+// faceva scendere ancora la risoluzione: 0,9, 0,8, 0,75 di fila.
 let massimo = 1,
   scala = 1,
   somma = 0,
   conti = 0,
   inizio = 0,
-  buone = 0;
+  buone = 0,
+  fermoFino = 0;
 export function adattaRisoluzione(renderer, dt, obiettivo, ora = performance.now()) {
   if (!(dt > 0) || dt > 250) return; // le pause vere (sala nuova, app nascosta) non dicono come gira
+  if (ora < fermoFino) return;
   if (!inizio) inizio = ora;
   somma += dt;
   conti++;
@@ -90,5 +95,7 @@ export function adattaRisoluzione(renderer, dt, obiettivo, ora = performance.now
   } else buone = 0;
   if (nuova === scala) return;
   scala = nuova;
+  fermoFino = ora + 1500;
+  inizio = 0;
   renderer.setPixelRatio(Math.max(Math.min(0.75, massimo), massimo * scala));
 }

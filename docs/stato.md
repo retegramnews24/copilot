@@ -33,9 +33,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   chat di Claude quasi pieno, non la Lobby. Misurato su Telegram per computer: 170 programmi, Lobby pronta a 6,3 s,
   niente scatti dopo l'avvio, disegni dimezzati o meno guardando verso le sale. Poi corretti la soglia delle porte
   (nell'app la telecamera partiva «sulla soglia» e non si scartava niente) e il ritmo a 144 Hz (si disegnava 90-98
-  volte al secondo a passi diseguali). **Da rimisurare su Telegram:** fotogrammi regolari a 72, pezzi scartati
-  appena aperta la Lobby; **da misurare:** sala poker col vetro vero (~1.500 disegni quando inquadrato).
-  **Da chiedere al proprietario:** il lampadario «spento» era il cursore Lampadario del tablet della sala?
+  volte al secondo a passi diseguali); rimisurato dopo 72da660: 71 fotogrammi al secondo regolari, 672 disegni
+  appena aperta la Lobby invece di 830. Sala poker: 72 fps verso i quadri, 46-56 inquadrando bar e lampadario; vetro
+  vero a una faccia (scelta del proprietario, circa 2 ms in meno) e risoluzione che non scende più a cascata. Il
+  lampadario «spento»: gocce nere col vetro vero (sono disegnate su strisce piatte), ora come nel modello e brillano
+  (provato dal vivo). **Da guardare dal proprietario su staging:** bicchieri e bottiglie a una faccia, il lampadario.
 
 - **Biliardo, regole e fisica (11-12 dicembre; commit 8464430, 37ddb88, dd96a99; `docs/biliardo.md`, «Controllo di
   regole e fisica» e «Effetti e sponde come nel vero»).** Birillo sotto una bilia ferma, ultima nera dello snooker,

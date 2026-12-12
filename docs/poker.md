@@ -178,9 +178,13 @@ Punto due di «più realismo». Con la Bassa i riflessi restano quelli di prima.
 - **Ricostruire la sala:** `blender -b --factory-startup -P blender/sala_poker_ricostruisci.py` (pezzi lisci e materiali
   veri; con `-- semplice` la sala di prima), poi il calcolo delle luci `blender/sala_poker_luci.py`. Il calcolo va
   rifatto solo quando cambia il modello (forma o materiali); vetri, televisore e città sono nel gioco.
-- **Vetri veri** (`public/lobby3d/sala-poker-vetri.js`): bottiglie, bicchieri, caraffa e gocce del lampadario diventano
-  vetro fisico di three.js. Bassa come prima; Media riflette di più; Alta vetro «transmission» (si vede attraverso con
-  la rifrazione, le bottiglie colorate tingono), che costa un disegno in più quando un vetro è inquadrato.
+- **Vetri veri** (`public/lobby3d/sala-poker-vetri.js`): bottiglie, bicchieri e caraffa diventano vetro fisico di
+  three.js. Bassa come prima; Media riflette di più; Alta vetro «transmission» (si vede attraverso con la rifrazione, le
+  bottiglie colorate tingono), che costa un disegno in più quando un vetro è inquadrato. Con la Alta il vetro è a una
+  faccia (12 dicembre 2026 notte, scelta del proprietario: circa 2 ms in meno a fotogramma inquadrando il bar).
+  **Le gocce del lampadario no** (12 dicembre notte, il proprietario: «i vetrini sono neri, non splendono»): sono
+  strisce piatte con le gocce disegnate in un'immagine trasparente, col vetro vero diventavano strisce di vetro scure;
+  restano come nel modello in ogni grafica, bianche e lucide alla luce del lampadario.
 - **Televisore che fa luce:** acceso, una luce davanti allo schermo cambia colore e forza a ogni «cambio di scena» (tra
   0,4 e 2,6 s, quasi sempre azzurra o bianca, ogni tanto calda; diversa per ognuno, è solo un effetto). Sui pezzi con
   le luci calcolate è fatta nel programma grafico (`sala-poker-luci.js`, `luciTvPos`/`luciTvCol`). Una luce in più
