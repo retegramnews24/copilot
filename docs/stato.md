@@ -9,11 +9,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.5** (13 dicembre, richiesta del proprietario: «passiamo tutto su main»). Tutto quello che
-  era su `staging` (le voci di «In corso» qui sotto) è su `main`. Si va avanti col solito +1 (1.1.6…; niente zeri
-  davanti, npm non li accetta). **Da fare sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md`
-  (non fatti dalla 1.0.96), `/api/health` col numero nuovo, le voci «da provare» qui sotto.
-- Uscite: 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
+- `main` e `staging`: **1.1.6** (13 dicembre; la 1.1.5 lo stesso giorno, richiesta del proprietario: «passiamo tutto
+  su main»). Tutto quello che era su `staging` (le voci di «In corso» qui sotto) è su `main`. Si va avanti col solito
+  +1 (1.1.7…; niente zeri davanti, npm non li accetta). **Da fare sull'app vera:** i controlli a mano di
+  `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col numero nuovo, le voci «da
+  provare» qui sotto.
+- Uscite: 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
   ritmo a 144 Hz), sala poker più realistica (luci calcolate, riflessi, materiali e vetro veri, lampadario), guardaroba
   del personaggio, ologramma in sala giochi, pannello a tessere, biliardo con regole e fisica nuove, barman ·
   1.1.4 Binotto GT con 14 piste, Link e campionato, biliardo coi tagli giusti e la pausa, stanza segreta senza
@@ -23,7 +24,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## In corso (su `main` dalla 1.1.5; da sfoltire quando le prove sono fatte)
+## In corso (su `main` dalla 1.1.5 e 1.1.6; da sfoltire quando le prove sono fatte)
+
+- **Pagina «Personaggio e pallina» rifatta (13 dicembre, nella 1.1.6; `docs/finiture-lobby.md`, «Guardaroba del
+  personaggio»).** Due colonne, il personaggio 3D vero della Lobby con capi e colori (si gira col dito), gruppi Vestiti
+  · Colori · Pallina. Provata nell'anteprima (computer e telefono finto). **Da guardare sul telefono** nell'app vera.
 
 - **Lobby più leggera con la Alta (12 dicembre notte; `docs/prestazioni.md`, «Correzioni dopo il cambio a tappe» e
   «Programmi grafici e porte come finestre»).** Dopo 016d4a4: vetro vero che si compila (ab79135), sala poker leggera

@@ -288,7 +288,16 @@ papillon, cravatte e montature; i venti solo in Blender; la scelta nelle Imposta
   lunghi, niente al collo e scarpe eleganti. Salvataggio con i colori (`labyrinth-appearance`: `capi` una cifra per
   categoria, `accessori`); passa agli altri nella posa (`server/club/posa.js`, `POSE_LOOK` in `app.js` e
   `lobby-presence.js`) e al Lunapark (`lunapark-ponte.js`, `lunapark/main.js`). Impostazioni: `avatar-figure.js`, una
-  fila di tasti col nome per ogni categoria più la fila «Accessori». La figurina disegnata accanto non mostra i capi.
+  fila di tasti col nome per ogni categoria più la fila «Accessori».
+- **Pagina «Personaggio e pallina» rifatta** (13 dicembre 2026, il proprietario: «c'è un casino lì dentro» e «se cambi
+  le cose che ha addosso devi cambiare l'anteprima»; scelte sue: due colonne, personaggio fermo che si gira col dito).
+  A sinistra il personaggio vero della Lobby 3D (`public/anteprima-personaggio.js`: lo stesso `personaggio.glb` con
+  capi e colori scelti, di tre quarti, si gira trascinando, si ridisegna solo quando cambia qualcosa; si crea quando la
+  figurina si vede, finché il modello non arriva resta il disegno piatto) e sotto la pallina; sul computer resta ferma
+  mentre si scorre. A destra tre gruppi che si aprono e chiudono: Vestiti (aperto: una riga per categoria, nome a
+  sinistra e tasti piccoli), Colori (Maglia, Pantaloni, Dettagli, Capelli, Pelle, Accessori; la spiegazione nel
+  suggerimento sul nome), Pallina. Sul telefono una colonna sola, personaggio e pallina affiancati. Il disegno piatto
+  (`avatarSVG`) resta per Lavagna e cinema.
 - **Capelli spettinati, macchia chiara sulla nuca (segnalata dal proprietario, 12 dicembre 2026 sera):** la calotta
   dei capelli e il pezzo della nuca avevano la faccia di dietro sullo stesso piano e si «litigavano» il disegno; in più
   il gioco aggiungeva sopra una scatola tonda un po' più alta e più stretta che faceva un gradino. La calotta è rientrata
