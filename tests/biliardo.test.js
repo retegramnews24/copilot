@@ -314,6 +314,29 @@ for (const [call, winner] of [
   assert.equal(g.scores[0], 3);
   assert.equal(g.cur, 1);
 }
+// 5 birilli: la mia bilia prende l'avversaria e poi il pallino (carambola, 4 punti), e il pallino abbatte due birilli
+// bianchi: contano anche quelli (scelta del proprietario, 12 dicembre 2026; prima solo i 4 della carambola)
+{
+  const g = E.newGame('italiana', two, {});
+  Object.assign(g, { inHand: null });
+  at(g, 0, 0.9, 0.45);
+  at(g, 1, 0.75, 0.304);
+  at(g, 2, 0.45, 0.22);
+  const { events, out } = E.playShot(g, { dx: -0.7461, dz: -0.6658, speed: 2, sy: 0.6, sx: 0 });
+  assert.deepEqual(
+    events.filter(e => e.t !== 'rail').map(e => [e.t, e.a, e.t === 'pin' ? e.p : e.b]),
+    [
+      ['ball', 0, 1],
+      ['ball', 0, 2],
+      ['pin', 2, 2],
+      ['pin', 2, 3]
+    ],
+    "la mia sull'avversaria, poi sul pallino, e il pallino su due birilli"
+  );
+  assert.ok(!out.foul);
+  assert.equal(g.scores[0], 8, 'carambola 4 + due birilli bianchi 4');
+  assert.equal(g.cur, 1);
+}
 // 5 birilli: mancare la bilia avversaria = 2 punti all'avversario e bilia in mano
 {
   const g = E.newGame('italiana', two, {});
@@ -350,6 +373,33 @@ for (const [shot, ok] of [
   assert.equal(g.balls[1].on, false);
   assert.equal(g.cur, 1);
   assert.equal(g.left[0], 3);
+}
+// boccette, art. 9.2 c) tiro fisso: la bilia colpita ne colpisce un'altra che va dritta sui birilli = il tiro vale
+// (niente rimesso com'era, la boccetta resta) ma i punti vanno all'avversario
+{
+  const g = E.newGame('boccette', two, {});
+  Object.assign(g, { acchito: false, left: [3, 4] });
+  at(g, 0, 1.0, -0.5);
+  at(g, 5, 0.06, 0.55); // bianca oltre la metà, presa di taglio dalla bilia lanciata
+  at(g, 6, 0.089, 0.247); // un'altra bianca, tra la prima e i birilli
+  g.cur = 0;
+  g.nextBall = 2;
+  g.inHand = 'throw';
+  const { events, out } = E.playShot(g, { dx: 0.998, dz: -0.0635, speed: 4.2, sy: 0, sx: 0, px: -0.75, pz: 0.66 });
+  const urti = events.filter(e => e.t !== 'rail').slice(0, 3);
+  assert.deepEqual(
+    urti.map(e => [e.t, e.a, e.t === 'pin' ? e.p : e.b]),
+    [
+      ['ball', 2, 5],
+      ['ball', 5, 6],
+      ['pin', 6, 1]
+    ],
+    'lanciata sulla prima, la prima sulla seconda, la seconda dritta su un birillo'
+  );
+  assert.match(out.msg, /Tiro fisso: 2 punti a B/);
+  assert.ok(!out.foul, 'non è un fallo: il tiro vale');
+  assert.deepEqual(g.scores, [0, 2], "i punti vanno all'avversario");
+  assert.equal(g.balls[2].on, true, 'la boccetta resta sul tavolo');
 }
 // boccette: punti d'accosto 2/3/5/8
 {

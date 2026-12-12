@@ -2,7 +2,7 @@
 // accosti al pallino…), li simula con la fisica vera e le stesse regole, e sceglie il migliore.
 // Il livello decide quanto sbaglia la mira.
 import * as P from './physics.js?v=dd1cfdd6c3';
-import * as E from './engine.js?v=1d15273d1b';
+import * as E from './engine.js?v=d0a5b07be1';
 
 const LEVELS = {
   facile: { err: 0.022, pick: 5, spin: false, budget: 24 },

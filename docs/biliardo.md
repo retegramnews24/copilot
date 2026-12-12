@@ -14,7 +14,7 @@ Pubblicato in Binottoland Playground dalla versione 1.0.35: scheda nel catalogo,
 | Snooker | [WPBSA Official Rules](https://wpbsa.com/rules/) | con la "free ball" (snookerato dopo un fallo); niente "miss" e richiesta di far rigiocare; 6, 10 o 15 rosse; a parità sull'ultima nera tira l'avversario, senza sorteggio |
 | Carambola | [regolamento UMB](https://www.umb-carom.org/) (libera, una sponda, tre sponde) | niente ripresa di pareggio per il secondo giocatore e niente riquadri della libera; partita a 10/15/25/40 punti |
 | 5 birilli | regole UMB/FIBiS della specialità ([sintesi](https://en.wikipedia.org/wiki/Five-pin_billiards)) | il rosso da solo vale 10 (regola professionistica dal 2013); niente salti e bilie fuori dal tavolo |
-| Boccette | [Regolamento tecnico FIBiS «Boccette 5 birilli» (2017)](https://www.fibisromagna.it/doc/15995Doc_10266.pdf) | niente acchito alla sponda per scegliere chi comincia (sorteggio); il "friso" non è riconosciuto (il "traversino" sì); niente bilie fuori dal tavolo; partita a 50/80/100 punti |
+| Boccette | [Regolamento tecnico FIBiS «Boccette 5 birilli» (2017)](https://www.fibisromagna.it/doc/15995Doc_10266.pdf) | niente acchito alla sponda per scegliere chi comincia (sorteggio); il "friso" non è riconosciuto (il "traversino" e il "tiro fisso" sì); la propria bilia che abbatte i birilli è sempre tiro irregolare, anche dopo una sponda (scelta del proprietario); niente bilie fuori dal tavolo; partita a 50/80/100 punti |
 
 Punti chiave applicati: misure dei tavoli (9 piedi, 12 piedi, 2,84 × 1,42 m), delle bilie (57,15 / 52,5 / 61,5 mm, pallino 59 mm) e dei birilli (25 mm, croce da 66 mm);
 spacco valido WPA (una bilia in buca o 4 alla sponda); bianca in mano dietro la linea dopo un fallo sullo spacco;
@@ -22,7 +22,7 @@ penali dello snooker (minimo 4, valore più alto in gioco) e free ball quando ch
 palla 9: prima la più bassa, la 9 regolare vince (anche di combinazione o allo spacco), la 9 su fallo torna sul punto, tre falli di fila perdono;
 carambola: apertura UMB (rosso sul punto di fondo, avversaria sul punto di testa, la propria a 18,2 cm sulla linea di testa, prima il rosso), punto se la propria bilia tocca le altre due con 0/1/3 sponde prima della seconda, chi segna continua; 5 birilli: casin 3, carambola 4 (conta solo la prima), birilli 2/4/10, falli con bilia in mano + 2;
 boccette: bocciata d'acchito sul pallino, si boccia solo oltre la mezzeria, accosto 2/3/5/8, birilli 2/4/8 con tiro indiretto doppio,
-birilli abbattuti con le proprie bilie all'avversario, tiri irregolari annullati con la situazione rimessa com'era (art. 9.3 e, p, q), traversino con i punti all'avversario (art. 9.2 b),
+birilli abbattuti con le proprie bilie all'avversario, tiri irregolari annullati con la situazione rimessa com'era (art. 9.3 e, p, q), traversino e tiro fisso con i punti all'avversario (art. 9.2 b, c),
 niente doppio sul pallino in penitenza dopo un fallo d'acchito (art. 13 a), lancio dalla propria zona con la bilia spostabile a destra e sinistra, chi fa l'accosto rimette il pallino.
 
 ## File
@@ -142,7 +142,8 @@ grado (solo + − × ÷ e `Math.sqrt`), si fa l'urto lì e si va avanti per il r
 Chiesto dal proprietario: «controlla se rispettano le regole ufficiali e se i tiri sono veritieri». Boccette
 confrontate col regolamento FIBiS intero, 5 birilli con la sintesi citata sopra, gli altri con le regole note (testo
 ufficiale non riletto). Fisica misurata con `physics.js` vero. **Corretti i punti 1 e 2** delle regole (il
-proprietario: «Sì, correggi») **e la fisica** (sezione qui sotto); i punti 3, 4 e 5 delle regole sono da decidere.
+proprietario: «Sì, correggi») **e la fisica** (sezione qui sotto); i punti 3, 4 e 5 delle regole decisi dal
+proprietario il 12 dicembre (3 corretto, 4 resta com'è, 5 aggiunto).
 
 **Regole, errori trovati (provati con partite costruite a mano):**
 
@@ -158,11 +159,20 @@ proprietario: «Sì, correggi») **e la fisica** (sezione qui sotto); i punti 3,
    anche senza nera in buca (prima dopo un fallo si continuava). A parità dopo il fallo la nera torna sul punto e si
    gioca dalla D; tira l'avversario di chi ha tirato (niente sorteggio: semplificazione).
 3. **5 birilli, birilli col pallino:** se la propria bilia prende l'avversaria e poi il pallino, i birilli abbattuti
-   dal pallino non contano (solo i 4 della carambola); per la sintesi citata valgono. Da decidere.
+   dal pallino non contavano (solo i 4 della carambola); per la sintesi citata valgono. **Corretto (12 dicembre 2026):
+   ora contano.** Alla domanda a scelta il proprietario aveva risposto «Non contano», poi, capito che così il gioco
+   restava più severo del regolamento: «e perché non dovrebbero contare». `judgeItaliana` in `engine.js`: i birilli
+   valgono se li abbatte la bilia avversaria o il pallino, mosso dall'avversaria (casin) o dalla propria bilia dopo
+   l'avversaria (carambola). Prova in `tests/biliardo.test.js` (carambola 4 + due birilli 4 = 8).
 4. **Boccette, propria bilia sui birilli dopo una sponda:** per il regolamento è un tiro indiretto regolare (punti
    all'avversario, doppi se ha toccato la sponda corta in fondo, il tavolo resta così: art. 9.1 d, 9.3 e
-   «direttamente»); nel gioco è irregolare (tutto rimesso com'era, punti semplici). Letto nel codice.
-5. **Boccette, «tiro fisso»** (art. 9.2 c): manca e non è tra le semplificazioni.
+   «direttamente»); nel gioco è irregolare (tutto rimesso com'era, punti semplici). **Deciso dal proprietario (12
+   dicembre 2026): «Resta irregolare»**, scritto tra le semplificazioni.
+5. **Boccette, «tiro fisso»** (art. 9.2 c). **Aggiunto (12 dicembre 2026, il proprietario: «Aggiungerlo»).** La bilia
+   colpita per prima, senza toccare sponde, ne colpisce un'altra (o il pallino) che va dritta sui birilli: il tiro
+   vale e il tavolo resta così, ma tutti i punti vanno all'avversario («Tiro fisso: N punti a …»), doppi se la bilia
+   lanciata aveva toccato la sponda corta in fondo. `judgeBoccette` in `engine.js` (`fisso`, `tiroFisso`); viene
+   dopo i tiri irregolari e il traversino. Prova in `tests/biliardo.test.js`.
 
 Minori: palla 8, con la bianca in mano dietro la linea si può colpire una bilia dietro la linea (WPA lo vieta);
 snooker, penale 4 quando si deve colpire un colore e non si tocca niente (senza colore dichiarato sarebbe 7), nera

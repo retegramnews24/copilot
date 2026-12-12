@@ -98,8 +98,20 @@ resta fuori finché la sede non è libera (prima cadeva da solo al tiro dopo: fa
 snooker con la sola nera il primo fallo chiude il frame. File: `public/biliardo/engine.js`, `scene3d.js`,
 `tests/biliardo.test.js`, timbri. Passate `biliardo.test`, `biliardo-runtime`, `partite-lunghe`, `test:pagine`,
 `release:check`, `format:check`, `precarica`, `giochi-avvio`. Il birillo tolto non l'ho guardato nel gioco vero
-(capita di rado): **da guardare su staging** quando succede. **Da decidere col proprietario:** i punti 3, 4 e 5 delle
-regole (birilli col pallino, boccette di sponda, tiro fisso).
+(capita di rado): **da guardare su staging** quando succede.
+
+**Biliardo: decisi i punti 3, 4 e 5 delle regole (12 dicembre 2026, scelte del proprietario; in un commit su
+staging).** Ai 5 birilli i birilli abbattuti dal pallino mosso dalla propria bilia dopo la carambola **ora contano**,
+come nel regolamento (alla domanda aveva risposto «Non contano», poi ci ha ripensato: «e perché non dovrebbero
+contare»); alle boccette la propria bilia sui birilli dopo una sponda **resta tiro irregolare** (resta com'è); il
+**tiro fisso è aggiunto** (la bilia colpita ne colpisce un'altra che va dritta sui birilli: il tiro vale, i punti
+vanno all'avversario). File: `public/biliardo/engine.js`, `tests/biliardo.test.js`, timbri, `docs/biliardo.md`. Non
+riproporre queste tre scelte. Passate `biliardo.test`, `biliardo-runtime`, `release:check`, `format:check`.
+
+**Calcio balilla, trovato di passaggio (12 dicembre 2026, da guardare):** `npm run test:partite-lunghe` fallisce sul
+balilla col seme 792, «palla nel tavolo a 30.45 s» (si rifà con `node tests/partite-lunghe.mjs --seme 792`). Non
+c'entra col biliardo: la prova gira a tempo e quel seme non era mai stato raggiunto prima (di solito si ferma tra 660
+e 790 semi). Il biliardo nella stessa prova passa (811 partite).
 
 **Biliardo: effetti e sponde come nel vero (11 dicembre 2026; il proprietario: «correggi anche la fisica dei tiri»;
 in un commit su staging; `docs/biliardo.md`, «Effetti e sponde come nel vero», con la tabella prima e dopo).** Il

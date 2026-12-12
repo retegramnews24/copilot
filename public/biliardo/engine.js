@@ -654,16 +654,19 @@ function judgeItaliana(m, events) {
   else if (m.pins.some((p) => !p.up && p.by === mine)) { foul = 'La tua bilia ha abbattuto i birilli'; pen = pinPoints(m.pins, () => true, 10); }
   let pts = 0, msg = '';
   if (!foul) {
-    // il rosso conta sui birilli solo se l'ha mosso la bilia avversaria
-    let redByOpp = false, bonus = 0, seenOpp = false;
+    let bonus = 0, seenOpp = false;
     for (const e of events) {
       if (e.t !== 'ball') continue;
       const has = (x, y) => (e.a === x && e.b === y) || (e.a === y && e.b === x);
-      if (has(opp, red)) { redByOpp = true; if (!bonus) bonus = 3; } // "casin": l'avversaria sul rosso
+      if (has(opp, red)) { if (!bonus) bonus = 3; } // "casin": l'avversaria sul rosso
       if (has(mine, opp)) seenOpp = true;
       else if (has(mine, red) && seenOpp && !bonus) bonus = 4; // carambola: la tua bilia sul rosso dopo l'avversaria
     }
-    pts = pinPoints(m.pins, (p) => p.by === opp || (p.by === red && redByOpp), 10) + bonus;
+    // i birilli contano se li abbatte la bilia avversaria o il pallino rosso, mosso dall'avversaria (casin) o dalla
+    // propria bilia dopo che ha preso l'avversaria (carambola): scelta del proprietario del 12 dicembre 2026, come
+    // nel regolamento (prima il pallino mosso dalla propria bilia non contava). In un colpo senza fallo il pallino
+    // si muove solo in questi due modi: la propria bilia sul pallino prima dell'avversaria è già un fallo.
+    pts = pinPoints(m.pins, (p) => p.by === opp || p.by === red, 10) + bonus;
     m.scores[pi] += pts;
     msg = pts ? `${m.players[pi].name}: +${pts} punti` : '';
   } else {
@@ -711,6 +714,22 @@ function judgeBoccette(m, events) {
     if (e.t === 'pin' && e.a === first) { firstDirect = true; break; }
     if ((e.t === 'rail' && e.a === first) || (e.t === 'ball' && (e.a === first || e.b === first))) break;
   }
+  // tiro fisso (art. 9.2 c): la bilia colpita per prima, senza toccare sponde, ne colpisce un'altra (o il pallino) e
+  // questa va dritta sui birilli (il suo primo evento dopo l'urto è un birillo)
+  let fisso = false;
+  if (first !== null) for (let i = firstAt + 1; i < events.length && !fisso; i++) {
+    const e = events[i];
+    if ((e.t === 'pin' || e.t === 'rail') && e.a === first) break;
+    if (e.t !== 'ball' || (e.a !== first && e.b !== first)) continue;
+    const second = e.a === first ? e.b : e.a;
+    if (second === thrown) break;
+    for (let j = i + 1; j < events.length; j++) {
+      const f = events[j];
+      if (f.t === 'pin' && f.a === second) { fisso = true; break; }
+      if ((f.t === 'rail' && f.a === second) || (f.t === 'ball' && (f.a === second || f.b === second))) break;
+    }
+    break;
+  }
   const all = m.pins.filter((p) => !p.up);
   const value = pinPoints(m.pins, () => true, 8);
   const anyOwn = all.some((p) => color(p.by) === pi);
@@ -729,6 +748,8 @@ function judgeBoccette(m, events) {
   const traversino = !wasAcchito && !irregular && longRail && !topRail && first !== null && firstDirect && value > 0;
   // tiro indiretto (doppio), tranne sul pallino messo in penitenza dopo un fallo d'acchito (art. 13a)
   const onPenitenza = m.penPallino && first === 0 && Math.abs(snap.balls[0].x - m.penPallino.x) < 1e-9 && Math.abs(snap.balls[0].z - m.penPallino.z) < 1e-9;
+  // tiro fisso (art. 9.2c, scelta del proprietario del 12 dicembre 2026: «Aggiungerlo»): punti all'avversario
+  const tiroFisso = !wasAcchito && !irregular && !traversino && fisso && value > 0;
   if (wasAcchito && (first !== 0 || pinFirst)) {
     // art. 16: pallino regolarmente posizionato non colpito → punti all'avversario, boccetta annullata, pallino in penitenza
     foul = 'Pallino non colpito nella bocciata d\'acchito';
@@ -746,6 +767,9 @@ function judgeBoccette(m, events) {
     m.balls[thrown].on = false;
   } else if (traversino) {
     toOpp = value;
+  } else if (tiroFisso) {
+    // il tiro vale e il tavolo resta così, ma tutti i punti vanno all'avversario (doppi se il tiro è indiretto)
+    toOpp = value * (topRail && !onPenitenza ? 2 : 1);
   } else if (value) {
     // art. 13: birilli dalle bilie avversarie o dal pallino = positivi; dalle proprie = negativi (anche misti)
     const double = topRail && !onPenitenza ? 2 : 1;
@@ -754,6 +778,7 @@ function judgeBoccette(m, events) {
   m.scores[pi] += toMe; m.scores[op] += toOpp;
   if (foul) msg = `Fallo: ${foul.toLowerCase()}${toOpp ? `. ${toOpp} punti a ${m.players[op].name}` : ''}`;
   else if (traversino) msg = `Tiro di traversino: ${toOpp} punti a ${m.players[op].name}`;
+  else if (tiroFisso) msg = `Tiro fisso: ${toOpp} punti a ${m.players[op].name}`;
   else if (toMe) msg = `${m.players[pi].name}: +${toMe} punti${toMe > value ? ' (tiro indiretto, doppio)' : ''}`;
   else if (toOpp) msg = `Birilli abbattuti con le tue bilie: ${toOpp} punti a ${m.players[op].name}`;
   standPins(m);
@@ -878,7 +903,7 @@ export const RULES = {
   italiana: [
     'Biliardo all\'italiana (5 birilli, regole UMB/FIBiS), tavolo da 2,84 × 1,42 m senza buche: bilia bianca, bilia gialla e pallino rosso; cinque birilli a croce al centro.',
     'Si tira un colpo a testa, sempre con la propria bilia, e si deve colpire per prima la bilia dell\'avversario.',
-    'Punti: birillo bianco 2, birillo rosso al centro 4, il rosso abbattuto da solo 10. Bilia avversaria sul pallino ("casin") 3; la tua bilia sul pallino dopo l\'avversaria (carambola) 4: se succedono entrambe conta solo la prima. I birilli contano se li abbatte la bilia avversaria, o il pallino mosso da lei.',
+    'Punti: birillo bianco 2, birillo rosso al centro 4, il rosso abbattuto da solo 10. Bilia avversaria sul pallino ("casin") 3; la tua bilia sul pallino dopo l\'avversaria (carambola) 4: se succedono entrambe conta solo la prima. I birilli contano se li abbatte la bilia avversaria o il pallino, mosso da lei o dalla tua bilia dopo che ha preso l\'avversaria.',
     'Fallo con bilia in mano e 2 punti all\'avversario: mancare la bilia avversaria, colpire prima il pallino, toccare prima i birilli. Se la tua bilia abbatte i birilli dopo il contatto, il loro valore va all\'avversario. Con un fallo non si segnano punti.',
     'Bilia in mano: nella metà del tavolo opposta a quella dell\'altra bilia. Vince chi arriva per primo al punteggio scelto (di solito 60).',
     'Se una bilia si ferma sopra la sede di un birillo, quel birillo resta fuori finché la sede non è libera.',
@@ -889,7 +914,7 @@ export const RULES = {
     'Si lancia dalla propria zona, dietro la linea: prima del lancio puoi spostare la bilia a destra o a sinistra.',
     'Birilli: laterali 2 punti, centrale 4, il centrale da solo 8. Abbattuti con le bilie avversarie o col pallino sono punti tuoi, con le tue bilie vanno all\'avversario. Tiro indiretto (sponda corta in fondo prima del contatto): doppi, tranne sul pallino messo in penitenza dopo un fallo d\'acchito.',
     'Tiri irregolari (la boccetta è annullata, si rimette tutto com\'era e i punti vanno all\'avversario): abbattere i birilli direttamente con la propria bilia, bocciare una bilia che non ha superato la linea di mezzeria, mancare il pallino nella bocciata d\'acchito; col pallino nella metà bassa, fare l\'accosto senza passare dalla sponda corta in fondo o senza appoggiarsi a una bilia bocciabile.',
-    'Tiro di traversino (sponda lunga, poi una bilia che va dritta sui birilli): il tiro vale ma i punti vanno all\'avversario.',
+    'Tiro di traversino (sponda lunga, poi una bilia che va dritta sui birilli) e tiro fisso (la bilia colpita ne colpisce un\'altra, che va dritta sui birilli): il tiro vale ma i punti vanno all\'avversario.',
     'Se una bilia o il pallino si fermano sopra la sede di un birillo, quel birillo resta fuori finché la sede non è libera.',
     'Finite le 8 bilie, punti d\'accosto a chi ha le bilie più vicine al pallino: 1 bilia 2 punti, 2 bilie 3, 3 bilie 5, 4 bilie 8. Chi fa l\'accosto rimette in gioco il pallino. Vince chi arriva al punteggio scelto.',
   ],

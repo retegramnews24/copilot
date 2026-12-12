@@ -15,7 +15,7 @@ import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnviron
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3a29b613c8';
-import * as E from '../biliardo/engine.js?v=1d15273d1b';
+import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 import { readAppearance, readLook } from '../appearance.js?v=784dba932c';
 import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
@@ -52,7 +52,7 @@ import { createStats } from './misure.js?v=cbed239023';
 import { buildBoard } from './bacheca.js?v=759d3d1898';
 import { buildAtrium } from './atrio.js?v=0bd7a8df2a';
 import { buildCardRoom } from './sala-tavoli.js?v=4b712e0046';
-import { buildBilliardRoom } from './sala-biliardo.js?v=3db4870c69';
+import { buildBilliardRoom } from './sala-biliardo.js?v=c6cb64c7d7';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
