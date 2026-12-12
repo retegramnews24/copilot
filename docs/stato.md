@@ -29,6 +29,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - **Pagina «Personaggio e pallina» rifatta (13 dicembre, nella 1.1.6; `docs/finiture-lobby.md`, «Guardaroba del
   personaggio»).** Due colonne, il personaggio 3D vero della Lobby con capi e colori (si gira col dito), gruppi Vestiti
   · Colori · Pallina. Provata nell'anteprima (computer e telefono finto). **Da guardare sul telefono** nell'app vera.
+  Le prove di GitHub della 1.1.6 su `main` sono cadute a «Interfaccia» (`test:ui`): la prova impacchettava anche il
+  personaggio 3D (non trova «three»), non conosceva `IntersectionObserver` e cercava ancora le righe «Maglietta» e
+  «Pantaloncini» (ora «Maglia» e «Pantaloni»). Corretta `tests/ui-scopa.test.mjs` su `staging` (13 dicembre); **da
+  portare su `main`** con il prossimo rilascio.
 
 - **Lobby più leggera con la Alta (12 dicembre notte; `docs/prestazioni.md`, «Correzioni dopo il cambio a tappe» e
   «Programmi grafici e porte come finestre»).** Dopo 016d4a4: vetro vero che si compila (ab79135), sala poker leggera
