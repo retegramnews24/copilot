@@ -44,7 +44,7 @@ import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOO
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
-import { quadriNellaLobby } from './quadri-memoria.js?v=7b47aad8c0';
+import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
 import { createWalls } from './muri.js?v=8d2905b1c7';
 import { createLights } from './luci.js?v=012496a5b1';
 import { applicaGrafica } from './grafica.js?v=033d8e978b';
@@ -67,8 +67,8 @@ import { buildSecretDoor } from './porta-segreta.js?v=661c6d01bb';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=abd535bc1a';
-import { buildPeers } from './persone.js?v=198179477e';
-import { buildPose } from './posa.js?v=d041151a2a';
+import { buildPeers } from './persone.js?v=c7f593880f';
+import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=fb2451b99e';
 import { buildSeats } from './sedute.js?v=8afab39faf';
 import { buildMovement } from './movimento.js?v=0e8ae72cd0';
@@ -301,7 +301,7 @@ function buildLobby3D(app, life) {
     receiver.remove(radioStandIn);receiver.add(gltf.scene);
   });
   spots.push({x:3.062,z:counterZ+.64,hx:.5,hz:.05,pad:.88,label:'Radio del bancone',radio:true,act:()=>app.tune?.()});
-  quadriNellaLobby({THREE,scene,spots,actB,near:()=>near}); // William, Nike e Milky, coi lumini e il cuore
+  quadriNellaLobby({THREE,nuovoCaricatore,scene,spots,actB,near:()=>near}); // William, Nike e Milky, coi lumini e il cuore
   const ologramma = buildOlogramma({ scene });
   const salaGiochi = buildArcade({ amber, app, avail, box, el, glow, groundTint, mixPanel, notice, plane, point, resetMovement, scene, shadeMap, solid, spots, std, unlockCinemaSound, vendSound, volumeControl, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; } });
   const { banks, demoMaterials, motes, pinball, pinballExit, pinballVolume, playing, reducedMotion, setTableVolume, tableFootball, tableVolume, tables } = salaGiochi;

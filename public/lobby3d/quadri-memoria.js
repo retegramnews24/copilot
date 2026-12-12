@@ -9,7 +9,6 @@
 // Scelte del proprietario (9 dicembre 2026): il tasto compare a un metro e mezzo dal quadro (VICINO); tenendo premuto
 // E sul computer o il tasto sul telefono i cuori continuano a uscire; partono piccolini e prima di sparire si
 // ingrandiscono un po'.
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 
 export const VICINO = 1.5; // metri dal quadro più vicino
 
@@ -214,7 +213,8 @@ export const POSTI_LOBBY = {
 // dai quadri; tenendo premuto E, Invio o il tasto, i cuori continuano a uscire. Il clic e la E non passano dal
 // solito «launch» (che per gli altri spot apre giochi, sedie, macchinette). Lo spot copre tutti i quadri, che stanno
 // sulla stessa parete.
-export function quadriNellaLobby({ THREE, scene, spots, actB, near }) {
+// nuovoCaricatore arriva da lobby3d.js (caricatore-3d.js): importato qui, la prova lobby3d-posa (in Node) cercherebbe three
+export function quadriNellaLobby({ THREE, nuovoCaricatore, scene, spots, actB, near }) {
   const zz = Object.values(POSTI_LOBBY).map(p => p.z);
   const z0 = Math.min(...zz),
     z1 = Math.max(...zz);
