@@ -38,7 +38,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   vero a una faccia (scelta del proprietario, circa 2 ms in meno) e risoluzione che non scende più a cascata. Il
   lampadario «spento»: gocce nere col vetro vero (sono disegnate su strisce piatte), ora come nel modello e brillano
   (provato dal vivo). Poi la porta segreta come finestra: a porta aperta la sala poker scendeva a 35 fps, ora
-  55-60 (provato dal vivo dalla console). **Da guardare dal proprietario su staging:** bicchieri e bottiglie a una
+  55-60 (provato dal vivo dalla console). Misurate dal vivo dopo 5997229: sala giochi 55-60 fps (1.445 disegni, il
+  limite è il processore), biliardo 63, cinema 67-69 (`docs/prestazioni.md`). Poi (scelta del proprietario) pezzi fermi
+  uniti per materiale in balilla e cabinati (`unisci.js`: sala giochi da 1.187 a 854 disegni, provato dal vivo) e
+  risoluzione che scende solo se serve. Restano roulette, blackjack e slot (parti che si muovono da lasciare a parte).
+  **Da guardare dal proprietario su staging:** calcio balilla e cabinati come prima; bicchieri e bottiglie a una
   faccia, il lampadario, la sala giochi vista dalla sala poker a porta aperta.
 
 - **Biliardo, regole e fisica (11-12 dicembre; commit 8464430, 37ddb88, dd96a99; `docs/biliardo.md`, «Controllo di

@@ -4,7 +4,7 @@ import { inZone } from './corridor.js?v=d11fffe7f8';
 import { inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { inSecurity } from './security-room.js?v=a498de6ad0';
 import { creaControlloProgrammi } from './programmi-rotti.js?v=7921a505cf';
-import { livelloGrafica } from './grafica.js?v=691c577476';
+import { livelloGrafica } from './grafica.js?v=612bf61d9c';
 
 // Un punto dentro ogni sala per il giro di prova sotto la schermata di caricamento (prepara, qui sotto). Zona e
 // Lunapark no: si caricano quando si entra (scelta del proprietario). La sala poker è al centro della stanza segreta.

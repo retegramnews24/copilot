@@ -5,7 +5,7 @@
 // Alta costa un disegno in più della sala (quello che sta dietro ai vetri) quando un vetro è inquadrato.
 // Le vetrate no: dietro c'è la città, che è già una foto.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=691c577476';
+import { livelloGrafica } from './grafica.js?v=612bf61d9c';
 
 const VETRI = /^(pk_vetro|sp_vetro_(?!scuro)|sp_gocce)/;
 

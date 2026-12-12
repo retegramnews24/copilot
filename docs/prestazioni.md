@@ -151,6 +151,26 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
   sono più spente. Provato dal vivo su Telegram incollando il modulo nuovo dalla console: confronto punto per punto
   su 64 viste dalla sala poker a porta aperta, da 927 a 454 disegni, nessuna vista diversa; nella Lobby vera 55-60 fps,
   13,9-15,1 ms, ~1.290 disegni.
+- **Tutte le sale dopo 5997229** (Telegram per computer, Alta, 3440×1440). Fuori schermo dalla console, 1720×720,
+  disegni e tempo della scheda video nella vista più pesante di ogni sala, prima → dopo le porte: atrio verso la sala
+  giochi 1.595 · 8,8 ms → 1.134 · 6,4; sala giochi verso l'atrio 1.762 · 7,8 → 1.110 · 5,4; biliardo verso ovest
+  2.197 · 10,6 → 1.149 · 6,9; sala tavoli verso l'atrio 1.858 · 14,5 → 599 · 3,6; cinema verso l'atrio 2.155 · 13,9 →
+  712 · 4,7 (le altre viste 54-557 disegni). Dal vivo, col proprietario che va nelle sale: sala giochi verso l'atrio
+  55-60 fps, 14-15 ms, 1.445 disegni (risoluzione ferma a 0,75); biliardo verso l'atrio 53-68 fps (media 63),
+  10,6-16 ms, 1.147 disegni; cinema verso l'uscita 67-69 fps, 9 ms, 722 disegni.
+- **Pezzi fermi uniti** (`unisci.js`, proposta 5, scelta del proprietario): i pezzi sotto un gruppo che non si
+  muovono tra loro diventano un pezzo per materiale. In sala giochi c'erano 1.187 disegni in vista: calcio balilla 311
+  (22 omini di 6 pezzi, aste con scanalature e paracolpi), flipper 93 e 84, slot 67 e 67, cabinati 27-42. Fatto dove
+  il codice dice cosa si muove: **balilla** (ogni asta con i suoi omini, tranne la manopola che si colora; boccole e
+  manicotti dei fianchi) da 311 a 126; **cabinati** (tutto il modello tranne schermo, insegna, riga e «INSERT COIN»),
+  per esempio 42 → 19. Sala giochi da 1.187 a 854 disegni. Confronto punto per punto su 7 oggetti nell'anteprima:
+  nessuna differenza. Dal vivo su Telegram (sala giochi verso l'atrio): 1.118 → 845 disegni, 10,4-11,6 → 9,6-9,8 ms.
+  Restano da fare, se servirà: roulette (38 → 11), blackjack (39 → 16) e slot, dove ruota, carte e rulli si muovono e
+  vanno lasciati a parte uno per uno. Impronta della Lobby aggiornata (oggetti 4169, pezzi 3085; triangoli uguali).
+- **Risoluzione che scende solo se serve** (`grafica.js`): in sala giochi restava a 0,75 con la scheda video quasi
+  ferma (il limite era il processore). Dopo ogni discesa la finestra seguente dice se i fotogrammi sono migliorati
+  almeno dell'8%; se no torna com'era e per 30 secondi non si riprova. Simulato: limite della scheda video → scende e
+  resta; limite del processore → prova, torna a 1, riprova dopo 30 s.
 - **Lampadario «spento»**: il cursore del tablet era al 26% (di base 80%), ma anche al 100% le gocce restavano nere.
   Sono strisce piatte con le gocce disegnate in un'immagine trasparente: col vetro vero three.js non guarda la
   trasparenza, tutta la striscia diventava vetro e rifrangeva il soffitto buio. Ora restano come nel modello in ogni

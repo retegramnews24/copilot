@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { cabinetScreen, insertCoin } from './textures.js?v=0545bdbd8d';
 import { marqueeArt, sideArt, panelArt, monitorArt } from './cabinet-art.js?v=d84702dd17';
+import { unisciPerMateriale } from './unisci.js?v=11eb1b4e25';
 
 // list: [chiave, nome, colore] dei giochi da mettere; open(chiave) apre il gioco
 export function buildCabinets({ scene, list, spots, solid, groundTint, shadeMap, demoMaterials, open }) {
@@ -65,6 +66,10 @@ export function buildCabinets({ scene, list, spots, solid, groundTint, shadeMap,
       };
       take(muretto ? 'schermo_pista' : 'schermo_' + seats, scr);
       take(muretto ? 'insegna_muretto' : 'insegna_' + seats, mq);
+      // il resto del modello (corpo, fianchi, joystick, tasti, cornici) non si muove mai: un pezzo per materiale
+      // (unisci.js; 12 dicembre 2026 notte: un cabinato da 4 posti da 42 a 19 disegni). Schermo, insegna, riga e
+      // «INSERT COIN» restano a parte: li usano i tasti, il Pong sul monitor e l'animazione
+      unisciPerMateriale(m, { tranne: o => o === scr || o === mq || o === sweep || o === coinText });
       if (muretto) return;
       // riga e scritta seguono il tubo (inclinato 18° più del vetro): centro, sotto e sopra presi dalle UV del modello
       const pos = scr.geometry.attributes.position, uv = scr.geometry.attributes.uv, at = (u, v) => {

@@ -26,6 +26,8 @@ export function applicaGrafica(renderer, luci, prima) {
   if (livello === prima) return livello;
   massimo = Math.min(window.devicePixelRatio || 1, RISOLUZIONE[livello]);
   scala = 1;
+  prova = null;
+  inutileFino = 0;
   renderer.setPixelRatio(massimo);
   luci?.setOnlyRoom(livello === 'bassa'); // le luci nuove arrivano quando i programmi sono pronti (luci.js)
   return livello;
@@ -66,13 +68,19 @@ const SCALA_MIN = 0.6,
 // Dopo un cambio non si conta per 1,5 s (12 dicembre 2026 notte, sala poker su Telegram per computer): cambiare
 // risoluzione rifà tutte le immagini intermedie (bagliore, vetro vero, specchi) e il blocco che ne viene (fino a 51 ms)
 // faceva scendere ancora la risoluzione: 0,9, 0,8, 0,75 di fila.
+// Scende solo se serve (12 dicembre 2026 notte, sala giochi su Telegram per computer: risoluzione ferma a 0,75 con la
+// scheda video quasi ferma, perché il limite erano i 1.445 disegni del processore). Dopo ogni discesa la finestra
+// seguente dice se i fotogrammi sono migliorati almeno dell'8%; se no la risoluzione torna com'era e per 30 secondi
+// non si riprova (lì il limite non è la scheda video).
 let massimo = 1,
   scala = 1,
   somma = 0,
   conti = 0,
   inizio = 0,
   buone = 0,
-  fermoFino = 0;
+  fermoFino = 0,
+  prova = null, // dopo una discesa: { scala, media } di prima
+  inutileFino = 0;
 export function adattaRisoluzione(renderer, dt, obiettivo, ora = performance.now()) {
   if (!(dt > 0) || dt > 250) return; // le pause vere (sala nuova, app nascosta) non dicono come gira
   if (ora < fermoFino) return;
@@ -84,8 +92,17 @@ export function adattaRisoluzione(renderer, dt, obiettivo, ora = performance.now
   somma = conti = 0;
   inizio = ora;
   let nuova = scala;
-  if (media > obiettivo * 1.25) {
-    nuova = Math.max(SCALA_MIN, scala - PASSO);
+  const p = prova;
+  prova = null;
+  if (p && media > p.media * 0.92) {
+    nuova = p.scala; // scendere non è servito
+    inutileFino = ora + 30000;
+    buone = 0;
+  } else if (media > obiettivo * 1.25) {
+    if (ora >= inutileFino && punti(Math.max(SCALA_MIN, scala - PASSO)) < punti(scala) - 0.001) {
+      nuova = Math.max(SCALA_MIN, scala - PASSO);
+      prova = { scala, media };
+    }
     buone = 0;
   } else if (media < obiettivo * 1.08 && scala < 1) {
     if (++buone >= 3) {
@@ -97,5 +114,7 @@ export function adattaRisoluzione(renderer, dt, obiettivo, ora = performance.now
   scala = nuova;
   fermoFino = ora + 1500;
   inizio = 0;
-  renderer.setPixelRatio(Math.max(Math.min(0.75, massimo), massimo * scala));
+  renderer.setPixelRatio(punti(scala));
 }
+// la risoluzione vera per una scala: mai sotto 0,75 (se il livello non è già più basso)
+const punti = s => Math.max(Math.min(0.75, massimo), massimo * s);
