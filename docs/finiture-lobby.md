@@ -111,6 +111,71 @@ blackjack e roulette), a metà, sopra il blackjack, a 2,45 m: davanti al sole de
 `public/lobby3d/orologio.js` (`OROLOGIO` per spostarlo), chiamato da `sala-giochi.js`; 6 pezzi, impronta della Lobby
 salvata di nuovo.
 
+## Pannello a tessere sopra il divano (12 dicembre 2026)
+
+Al posto del panorama di montagne sopra il divano sinistro dell'atrio (x -4, a 2,12 m, muro sud), richiesta del
+proprietario con la foto di un muro LED a tessere. Scelte del proprietario: **tessere a rilievo** che escono e
+rientrano, **bordo nero moderno**, e a ciclo **scritte del club, notizie dal vivo, immagini dei giochi e figure
+astratte**. Dopo la prima prova: **ogni scritta e immagine ha sotto le sue tessere in rilievo** (un «quadrato» un po'
+più largo della cosa), **movimenti fluidi**, **più sporgenti** (fino a 30 cm).
+
+- Schermo 4,04 × 1,43 m, 40 × 14 tessere da 10 cm; ogni tessera è una colonna lunga, così anche tutta fuori non si
+  vede il vuoto dietro.
+- Seconda richiesta del proprietario: **via la croce bianca**, **lettere pensate sui quadrati** (non devono sbordare),
+  **la cifra del jackpot di ogni macchinetta**, **animazioni più carine**.
+- Lettere a blocchi: ogni lettera sta su un suo rettangolo di tessere intere (per esempio 3 × 7) e non ne esce; il
+  rettangolo è il «quadrato» che esce dal muro. Le lettere escono una dopo l'altra da sinistra e a fine scena
+  rientrano; le scritte che scorrono vanno avanti una tessera alla volta.
+- Le 8 scene (circa 75 secondi in tutto), con un'onda che passa sulle tessere a ogni cambio: «BINOTTOLAND
+  Playground» · «Benvenuti al club» · «Nel club adesso» coi nomi che scorrono · i giochi della Lobby uno ogni 2,5
+  secondi (icona e nome, con gradini sotto) · record dei flipper Grand Prix e Binotto GT col punteggio che sale da
+  zero · **jackpot di ogni macchinetta** (slot classiche e le tre moderne, 3 secondi l'una: nome e cifra in BTN che sale
+  da zero, monete d'oro che cadono, lampadine sui fianchi; se il server non ha ancora mandato la cifra, quella di
+  partenza, 50) · le immagini `binottoland.jpg` e `corsa-competizione.jpg` (una per giro) · onde di colore e «Scopri il
+  club». Testi e scelte delle scene decisi da Claude: **da confermare**.
+- Terza richiesta («puoi fare di meglio»): le tessere sono **cubetti colorati** (i fianchi prendono il colore di quello
+  che mostrano, il davanti ha un bordino e un riflesso), lettere col **carattere stretto da insegna** (Impact, se il
+  telefono non ce l'ha un altro carattere spesso) con la luce dall'alto e l'ombra, tessere su una **molla** (escono,
+  passano di poco il punto e tornano: un piccolo rimbalzo) e a ogni cambio di scena un'**onda circolare** che parte da
+  un punto a caso.
+- Quarta richiesta, scelte del proprietario: **lettere luminose come neon**, **ogni lettera di un colore diverso**
+  (rosa, giallo, azzurro, verde, arancio, lilla), che sfarfallano un attimo accendendosi; **movimento più lento e
+  morbido, senza rimbalzo** (molla frenata al punto giusto, onda del cambio scena più lenta). Scene e cubetti restano
+  così.
+- Quinta richiesta: **le lettere occupano meno quadrati possibili** (ogni lettera largo solo le colonne che le servono,
+  la I una, e il disegno stirato fino a toccare i bordi del suo blocco); poi «**troppi colori, troppo veloce**»: un
+  colore solo per riga (quello della scena: oro, crema, rosa) al posto di uno per lettera, e tutto il pannello va al
+  55% della velocità (`LENTO`: scene, scritte, onde e nomi che scorrono; le scene durano quasi il doppio).
+- Sesta richiesta: «leggermente più veloce, fluido» (`LENTO` 0,75, tela ridisegnata 30 volte al secondo, lettere
+  disegnate con un passaggio solo, nomi che scorrono in modo continuo); **si alzano solo le tessere che portano
+  un'informazione** (lettere, numeri, icone, monete, lampadine, le parti chiare delle foto): lo sfondo resta piatto,
+  tolte onde di sfondo, gradini e onda del cambio scena; **le prime due scritte animate con le tessere**:
+  BINOTTOLAND con un'onda che alza le lettere una dopo l'altra da sinistra a destra, BENVENUTI AL CLUB con un'onda
+  in diagonale che sale dal basso dentro le lettere.
+- Schermata per schermata (scelte del proprietario): 1 logo, 2 benvenuti, 3 chi c'è e 7 immagini **vanno bene
+  così**; 4 giochi: **tolto «IN LOBBY»**, sotto il nome **la sala dove si trova** (Biliardo in sala biliardo, Cinema
+  in sala cinema, Poker nella stanza segreta, tutto il resto in sala giochi: anche Lunapark, che ha la porta lì, e
+  Golf e Moto Trial, che sono cabinati); 5 record dei flipper **senza il nome**, solo il punteggio grande; 6 jackpot
+  **tutti insieme**: prima «JACKPOT» grande, poi le quattro macchinette una per riga, nome a sinistra e cifra in BTN a
+  destra che sale da zero; 8 onde di colore con **l'ora e la data italiane** (Europe/Rome) al posto di «SCOPRI IL
+  CLUB».
+- Pronto per l'app vera (richieste del proprietario):
+  - **nel caricamento iniziale**: le due immagini si scaricano col caricatore di three, quindi la schermata di
+    caricamento della Lobby le aspetta; il modulo è già tra quelli precaricati;
+  - **tutti vedono la stessa cosa**: il punto del ciclo viene dall'ora vera (`Date.now`), non da quando si apre la
+    Lobby, quindi tutti i telefoni mostrano la stessa schermata nello stesso momento (a meno di un attimo, quanto
+    differiscono gli orologi dei telefoni); i contenuti (giochi, immagini) dipendono dal giro, uguale per tutti;
+  - **immagine di Binottoland ferma sulla testa** del personaggio, al centro del pannello, con un lento avvicinamento
+    (l'altra immagine scorre come prima);
+  - **orologio con le cifre dei display**: ogni cifra 6 × 11 tessere, segmenti di tessere intere con gli angoli
+    pieni, segmenti spenti appena visibili, fascia scura dietro, oro; i due punti lampeggiano col secondo vero.
+- Rilievo: nelle scritte escono i blocchi delle lettere (con un'onda che li fa respirare); nelle immagini quello che è
+  più chiaro dello sfondo, più una fila attorno un po' meno. Le tessere vanno al loro posto rallentando.
+- Costo: un oggetto solo a istanze (2 disegni). Si muove e si ridisegna (tela al massimo 20 volte al secondo) solo
+  quando è nell'inquadratura (`onBeforeRender`).
+- Codice `public/lobby3d/pannello-led.js` (`PANNELLO` per spostarlo), chiamato da `atrio.js`; impronta della Lobby
+  salvata di nuovo.
+
 ## Grafica Alta · Media · Bassa (7 dicembre 2026, scelte del proprietario)
 
 Nelle Impostazioni, pagina principale sotto «Aspetto», la riga «🧊 Grafica della Lobby 3D» con i tasti Bassa · Media ·
