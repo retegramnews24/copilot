@@ -35,7 +35,45 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   caricamento iniziale. Schermate riviste una per una e scelte dal proprietario nell'anteprima. File
   `public/lobby3d/pannello-led.js`, `atrio.js`, `anteprima/_prova-impronta.json`, timbri. **Da provare su staging sul
   telefono** (scalda? due telefoni vedono la stessa schermata?).
-- **Ologramma a 360 gradi in sala giochi (12 dicembre; nel commit unico con barman e mouse, non ancora caricato;
+- **Grafica più realistica: luci calcolate in sala poker e bagliore (12 dicembre; nel commit del 12 dicembre sera, su staging; `docs/poker.md`, «Luci calcolate», e `docs/finiture-lobby.md`,
+  «Grafica»).** Scelta del proprietario: la Bassa resta la Lobby di prima, le novità di luce su Media e Alta, il
+  bagliore (bloom) solo su Alta. Sala poker con le luci calcolate in Blender (ombre morbide, luce che rimbalza; colori
+  e intensità del tablet come prima). File: `blender/sala_poker_luci.py`, `public/lobby3d/sala-poker-luci.js`,
+  `bagliore.js`, `models/sala-poker-luci.png` e `.json`, `models/sala-poker.glb` riesportato con la mappa delle luci,
+  `sala-poker.js`, `lobby3d.js`, timbri e `index.html` (precarica). Prove leggere e `test:pagine` passano. **Da
+  guardare dal proprietario** nell'anteprima (`/_prova-sala-poker.html`, Alta · Media · Bassa) e **sul telefono**:
+  l'immagine delle luci pesa 4 MB (se è lenta da scaricare, si prova a 1024 punti, 1 MB), quanto scalda il bagliore
+  con Alta. Bagliore già abbassato su richiesta del proprietario (soglia 2,2, forza 0,14, raggio 0,15).
+  **Punto due, riflessi** (`docs/poker.md`, «Riflessi più veri», `public/lobby3d/sala-poker-riflessi.js`): riflessi al
+  loro posto e foto a 360° a 256 punti con Media e Alta, pavimento a specchio solo con Alta. Provato nell'anteprima,
+  prove leggere e `test:pagine` passano. **Da provare sul telefono con Alta** (il pavimento a specchio disegna la sala
+  due volte: scalda?). Nel pavimento a specchio si vedono anche le persone dentro la sala. Riflesso vero anche nello
+  specchio dietro il barman (solo Alta): con pavimento e specchio inquadrati insieme la sala si disegna tre volte.
+  Corretto: le luci calcolate ora arrivano anche ai pezzi con più materiali (bancone, boiserie, caminetto, sgabelli…).
+  **Punto tre** (`docs/poker.md`, «Materiali veri, vetri, televisore e città viva»): texture vere di Poly Haven
+  (parquet a doghe, boiserie, velluto) e disegnate (ottone, lacca, marmo), vetri veri con Alta, luce del televisore,
+  città viva con 10 cartelloni sui tetti e le pubblicità dei giochi del club, testa visibile negli specchi. Provato
+  nell'anteprima, prove leggere e `test:pagine` passano (impronta: oggetti 3982, luci 31). **Da guardare dal
+  proprietario:** le pubblicità (testi e nomi scelti da Claude) e i cartelloni; la luce del televisore non è stata
+  vista accesa (nell'anteprima non c'è un canale). **Da provare sul telefono:** `sala-poker.glb` ora 7,8 MB.
+  Da fare: poltroncine del tavolo col velluto vero (`poker.glb`). Sera: etichette col nome sulle bottiglie, testa che
+  segue lo sguardo negli specchi, bordi smussati con Alta (`docs/poker.md`, «Etichette, testa negli specchi, bordi»);
+  file in più `public/lobby3d/sala-poker-etichette.js`, `movimento.js`. Poi (`docs/poker.md`, «Tappeto, poltroncine,
+  bottiglie piene…»): tappeto nitido con la lana, velluto vero su poltroncine e sgabelli, feltro e pelle al tavolo,
+  bottiglie piene, livello giusto nei bicchieri, vetro vero, colori da film con Alta. File in più
+  `blender/poker_ricostruisci.py`, `scripts/vetro-vero-glb.mjs`, `public/lobby3d/barman.js`, `models/poker.glb`
+  (4,3 MB). **Da guardare dal proprietario:** colori da film e vignettatura; un sorso vero a un calice
+  nell'anteprima (il livello è controllato a parte, non bevendo). Poi i personaggi con gli spigoli smussati
+  (`docs/finiture-lobby.md`, «Personaggi con gli spigoli smussati»; `blender/personaggio_smussa.py`,
+  `public/personaggio/models/personaggio.glb`, da 7.300 a 20.400 triangoli). **Da provare sul telefono** con tante
+  persone nella Lobby. Nel Blender aperto c'è la scena «Sala poker
+  materiali», da togliere e da non salvare in `sala-giochi.blend`.
+  **Pezzi tondi più lisci** (`docs/poker.md`, «Pezzi tondi più lisci»): sgabelli, bottiglie, bicchieri e gli altri
+  pezzi tondi con più lati, seduta degli sgabelli col fianco tondo; sala da 64.000 a 100.000 triangoli,
+  `sala-poker.glb` ricostruito dagli script e luci ricalcolate, impronta della Lobby aggiornata (triangoli 1.778.365).
+  File in più: `blender/poker_build.py`, `sala_poker_build.py`, `anteprima/_prova-impronta.json`.
+  `blender/sala-poker.blend` non è stato toccato (ha ancora i pezzi con pochi lati).
+- **Ologramma a 360 gradi in sala giochi (12 dicembre; commit 4db4925, su staging;
   `docs/finiture-lobby.md`, «Monitor olografico a 360 gradi»).** Cilindro di luce di 1,70 m appeso a un filo
   al centro della sala giochi, mostra il film del cinema (YouTube o film non leggibile: «NON DISPONIBILE»; cinema
   vuoto: spento). Il film ora gira anche in sala giochi (`film.js`, `docs/cinema.md`); il lettore del cinema apre i
@@ -50,14 +88,17 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   (`docs/prove-con-devtools.md`). Le tre prove di Fable sul telefono: la barra arriva a «Lobby pronta», in Debug
   «programmi» non sale entrando, un minuto nell'atrio non cambia niente.
 - **Sala poker, tappa 5 di 5 (`docs/poker.md`):** chiusura, dopo la prova del torneo in due.
-- **Barman della sala poker (12 dicembre; nel commit unico con l'ologramma, non ancora caricato; `docs/poker.md`, «Consegna, ripiego e ritiro dei
+- **Barman della sala poker (12 dicembre; commit 4db4925, su staging; `docs/poker.md`, «Consegna, ripiego e ritiro dei
   vuoti» e «Mosse del barman»).** Consegna decisa quando la bevanda è pronta (seduto al tavolo → tavolo, seduto al bar
   → bancone, in piedi → in mano), ripiego per chi se ne va (posto del torneo, se no sgabello libero), ritiro dei vuoti,
   niente scaletta (bottiglie sotto il piano), passaggi nuovi (raffredda, taglia, spreme, scorza). Scelte già fatte dal
   proprietario: non riproporle. Provato nell'anteprima con Bruno; **da far vedere al proprietario nell'anteprima**
   prima del commit, poi **da provare su staging in due**. Il modello della sala non è stato rifatto (la scaletta è
   solo nascosta nel gioco).
-- **Mouse agganciato alla vista (12 dicembre; nel commit unico con l'ologramma, non ancora caricato; `public/lobby3d/comandi.js`).** Un aggancio
+- **E sui divanetti del cinema (12 dicembre; nel commit del 12 dicembre sera, su staging; `public/lobby3d/comandi.js`).** Da seduti al
+  cinema E fa «Entra nel cinema» (la pagina 2D), come dice il pulsante; prima faceva alzare. Sugli altri posti E fa
+  ancora alzare. Provato nell'anteprima; **da provare sul computer**.
+- **Mouse agganciato alla vista (12 dicembre; commit 4db4925, su staging; `public/lobby3d/comandi.js`).** Un aggancio
   rifiutato dal browser (per esempio un clic subito dopo Esc) bloccava l'aggancio per sempre e la vista si girava solo
   tenendo premuto; ora al clic dopo, passato poco più di un secondo, si riprova. **Da provare sul computer** (Telegram
   per computer e browser).

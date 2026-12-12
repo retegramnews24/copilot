@@ -37,6 +37,60 @@ import { creaMenuBar } from './barman-menu.js?v=6529a266ed';
 let modello = null; // i pezzi della sala (bicchieri, liquidi, guarnizioni, ghiaccio, bottiglie): li mette sala-poker.js
 export const barModello = pezzi => (modello = pezzi);
 
+// Il livello del liquido nel bicchiere (f: 0 vuoto, 1 come nel modello). Il liquido del modello è il «calco»
+// dell'interno del bicchiere fino al suo livello (blender/sala_poker_bar.py, liquido): qui se ne prende il profilo
+// (raggio e altezza lungo un lato) e lo si taglia all'altezza giusta, con la superficie piatta in cima. Prima si
+// schiacciava il liquido verso il basso (scale.y): nei calici usciva dalle pareti dove il vetro si stringe e il fondo
+// scendeva nel gambo (segnalato dal proprietario, 12 dicembre 2026).
+const profili = new WeakMap(); // geometria del modello → { muro: [[r, y], …], giu, su }
+function profilo(geo) {
+  if (!profili.has(geo)) {
+    const p = geo.getAttribute('position'),
+      punti = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i);
+      if (Math.abs(z) < 1e-5 && x >= -1e-6) punti.set(y.toFixed(5) + ':' + x.toFixed(5), [Math.max(0, x), y]);
+    }
+    const tutti = [...punti.values()];
+    const giu = Math.min(...tutti.map(q => q[1])),
+      su = Math.max(...tutti.map(q => q[1]));
+    // il muro: i punti fuori dall'asse, dal basso in alto (in cima il più largo)
+    const muro = tutti.filter(q => q[0] > 1e-4).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    profili.set(geo, { muro, giu, su });
+  }
+  return profili.get(geo);
+}
+export function livelloLiquido(mesh, f) {
+  f = Math.max(0, Math.min(1, f));
+  mesh.visible = f > 0.02;
+  const d = (mesh.userData.livello ??= { base: mesh.geometry, f: 1 });
+  if (Math.abs(d.f - f) < 0.002 || !mesh.visible) return;
+  d.f = f;
+  if (mesh.geometry !== d.base) mesh.geometry.dispose();
+  if (f > 0.998) return void (mesh.geometry = d.base);
+  const { muro, giu, su } = profilo(d.base);
+  const yl = giu + (su - giu) * f,
+    punti = [new THREE.Vector2(0, giu)];
+  // si parte dal centro del fondo: nei calici a cono il liquido si stringe fino alla punta
+  let prima = [0, giu],
+    chiuso = false;
+  for (const [r, y] of muro) {
+    if (y >= yl) {
+      const rr = prima[0] + ((r - prima[0]) * (yl - prima[1])) / Math.max(1e-6, y - prima[1]);
+      punti.push(new THREE.Vector2(rr, yl));
+      chiuso = true;
+      break;
+    }
+    punti.push(new THREE.Vector2(r, y));
+    prima = [r, y];
+  }
+  if (!chiuso) punti.push(new THREE.Vector2(prima[0], yl));
+  punti.push(new THREE.Vector2(0, yl));
+  mesh.geometry = new THREE.LatheGeometry(punti, 24);
+}
+
 // ---------- il bicchiere di una bevanda (vuoto, pieno, col ghiaccio e le guarnizioni) ----------
 // freddo: col ghiaccio per raffreddarlo (si vede solo finché il barman non lo butta)
 function bicchiereDiBevanda(b, ghiaccio, freddo = false) {
@@ -103,7 +157,7 @@ export function heldBar(id) {
       if (left <= 0) return 0;
       left--;
       pulse = 1;
-      parti.liquido.scale.y = Math.max(0.05, left / b.sorsi);
+      livelloLiquido(parti.liquido, Math.max(0.05, left / b.sorsi));
       return left;
     },
     update(dt) {
@@ -333,8 +387,7 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
       }
       // quanto ne resta; a ogni sorso sale alla bocca di chi è seduto lì e torna giù
       const pieno = p.r / (v.b.sorsi || 4);
-      v.parti.liquido.scale.y = Math.max(0.04, pieno);
-      v.parti.liquido.visible = p.r > 0;
+      livelloLiquido(v.parti.liquido, p.r > 0 ? Math.max(0.04, pieno) : 0);
       for (const e of v.parti.ghiacci) e.visible = p.r > 0;
       if (p.ts && p.ts !== v.ts) {
         v.ts = p.ts;
@@ -395,8 +448,7 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
     const b = dati && BEVANDA.get(dati.k);
     const parti = b && bicchiereDiBevanda(b, dati.g);
     if (parti) {
-      parti.liquido.scale.y = 0.04;
-      parti.liquido.visible = false;
+      livelloLiquido(parti.liquido, 0);
       for (const e of parti.extra) e.visible = false;
       parti.g.visible = false;
       root.add(parti.g);
@@ -495,8 +547,7 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
       g.visible = adesso < o.consegna;
       for (const e of cur.parti.extra) e.visible = true;
       if (cur.parti.fresco) cur.parti.fresco.visible = false;
-      cur.parti.liquido.scale.y = 1;
-      cur.parti.liquido.visible = true;
+      livelloLiquido(cur.parti.liquido, 1);
     }
     if (!o.fasi.length || adesso < o.fasi[0].t0) {
       posa(quadro('porta', 0), BANCO_BASE);
@@ -630,8 +681,7 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
         }
         if (cur.recipiente && p.m === 'filtra' && giro && basta)
           liv = Math.max(0, Math.min(1, (f - giro[0]) / (basta[0] - giro[0])));
-        cur.parti.liquido.scale.y = Math.max(0.02, liv);
-        cur.parti.liquido.visible = liv > 0.02;
+        livelloLiquido(cur.parti.liquido, liv);
         if (p.m.startsWith('guarnisce') && f >= 32) guarnito = true;
       }
       if (p.m === 'raffredda' && f >= 42) freddo = true;

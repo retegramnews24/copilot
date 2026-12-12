@@ -33,6 +33,17 @@ if not os.path.isdir(os.path.join(REPO, 'blender')):
     REPO = r'C:\Users\User\Documents\GitHub\copilot'
 TEX = os.path.join(REPO, 'blender', 'textures')
 SMOOTH = math.radians(38)
+# Pezzi tondi più lisci (sala poker, 12 dicembre 2026, richiesta del proprietario: «niente spigoli»): con LISCIO i
+# solidi di rotazione e i tubi hanno almeno un lato ogni 2,5 cm di giro, mai meno di 24 (12 per i pezzi sotto 1 cm di
+# raggio) e al massimo 64. Spento di base: il tavolo da poker ne ha già 64.
+LISCIO = False
+
+
+def lati(seg, r):
+    if not LISCIO or seg <= 6:  # fino a 6 lati la forma è voluta (bottiglie quadrate, esagoni): resta com'è
+        return seg
+    voluti = max(math.ceil(2 * math.pi * r / 0.025), 24 if r >= 0.01 else 12)
+    return max(seg, min(64, voluti))
 
 # ---------------------------------------------------------------- misure
 R_TAV = 0.80  # raggio col bordo (diametro 1,6 m)
@@ -227,6 +238,7 @@ def unisci(bm, tmp, mi):
 def tornio(bm, prof, mi, seg=64, centro=(0, 0, 0)):
     """Solido di rotazione attorno a Z: prof = [(raggio, z), …] chiuso (l'ultimo punto torna al primo). I punti con
     raggio 0 stanno sull'asse e diventano un vertice solo."""
+    seg = lati(seg, max(r for r, _ in prof))
     tmp = bmesh.new()
     cx, cy, cz = centro
     colonne = []
@@ -495,8 +507,13 @@ def poltroncina(M, k, p):
     bm = bmesh.new()
     tornio(bm, [(0.0, 0.0), (0.12, 0.0), (0.12, 0.035), (0.0, 0.035)], 1, 24)  # piastra sotto
     tornio(bm, [(0.0, 0.028), (0.205, 0.028), (0.215, 0.04), (0.0, 0.04)], 1, 40)  # fondo del sedile
-    tornio(bm, [(0.0, 0.032), (0.2, 0.032), (0.226, 0.042), (0.233, 0.07), (0.228, 0.1), (0.2, 0.113),
-                (0.1, 0.117), (0.0, 0.118)], 0, 28)  # cuscino
+    if LISCIO:  # cuscino col fianco tondo (mezza ellisse), senza la piega che si vedeva come uno spigolo
+        fianco = [(0.203 + 0.03 * math.cos(t), 0.0725 + 0.0405 * math.sin(t))
+                  for t in (math.pi * (k / 12 - 0.5) for k in range(13))]
+        tornio(bm, [(0.0, 0.032)] + fianco + [(0.15, 0.1155), (0.1, 0.117), (0.0, 0.118)], 0, 28)
+    else:
+        tornio(bm, [(0.0, 0.032), (0.2, 0.032), (0.226, 0.042), (0.233, 0.07), (0.228, 0.1), (0.2, 0.113),
+                    (0.1, 0.117), (0.0, 0.118)], 0, 28)  # cuscino
     # guscio: sezione (raggio, altezza) fatta girare attorno al dietro (-Y) fino a 128 gradi per parte. Davanti, dove ci
     # si siede, i braccioli scendono un po' e finiscono con una punta arrotondata: le ultime sezioni si stringono verso il
     # loro centro (prima il guscio finiva con un taglio dritto e piatto, spesso 6 cm: segnalato dal proprietario)

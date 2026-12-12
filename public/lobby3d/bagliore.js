@@ -1,0 +1,100 @@
+// Bagliore (bloom) della Lobby 3D, solo con la grafica Alta (grafica.js, docs/finiture-lobby.md, «Grafica»): le cose
+// molto luminose (lampadine, neon, fuoco, riflessi forti) si allargano in un alone morbido, come negli occhi e
+// nelle macchine fotografiche. Le altre grafiche disegnano come prima, senza passaggi in più. I pezzi di three.js
+// per il bagliore si scaricano la prima volta che serve.
+import * as THREE from 'three';
+
+// quanto deve essere luminoso un punto per fare alone (luce prima della resa «da cinema»), quanto è forte e largo
+// (12 dicembre: prima 1 · 0,35 · 0,45, troppo alone per il proprietario: «non è realistico»)
+const SOGLIA = 2.2,
+  FORZA = 0.14,
+  RAGGIO = 0.15;
+
+// colori da film (sui colori dello schermo, dopo la resa «da cinema»): un po' di contrasto con la curva morbida delle
+// pellicole, ombre appena fredde e luci appena calde, colori un filo più pieni, i bordi dello schermo un po' più scuri
+// come in un obiettivo vero. Tutto leggero: CONTRASTO 0 · TONI 0 · SATURA 1 · VIGNETTA 0 = come prima.
+const CONTRASTO = 0.12,
+  TONI = 0.035,
+  SATURA = 1.06,
+  VIGNETTA = 0.22;
+const FILM = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader:
+    'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse;varying vec2 vUv;
+    void main(){vec4 t=texture2D(tDiffuse,vUv);vec3 c=t.rgb;
+      c=mix(c,c*c*(3.-2.*c),${CONTRASTO.toFixed(3)});
+      float l=dot(c,vec3(.2126,.7152,.0722));
+      c+=vec3(-1.,.15,1.)*${TONI.toFixed(3)}*(1.-l)*(1.-l)+vec3(1.,.4,-.6)*${TONI.toFixed(3)}*l*l;
+      c=mix(vec3(l),c,${SATURA.toFixed(3)});
+      vec2 d=vUv-.5;c*=1.-${VIGNETTA.toFixed(3)}*smoothstep(.25,.75,dot(d,d)*2.);
+      gl_FragColor=vec4(clamp(c,0.,1.),t.a);}`
+};
+
+export function creaBagliore({ renderer, scene, camera }) {
+  let composer = null,
+    fxaa = null,
+    carica = null,
+    lato = '';
+  const misura = new THREE.Vector2();
+
+  function prepara() {
+    carica = Promise.all([
+      import('../vendor/three/addons/postprocessing/EffectComposer.js'),
+      import('../vendor/three/addons/postprocessing/RenderPass.js'),
+      import('../vendor/three/addons/postprocessing/UnrealBloomPass.js'),
+      import('../vendor/three/addons/postprocessing/OutputPass.js'),
+      import('../vendor/three/addons/postprocessing/ShaderPass.js'),
+      import('../vendor/three/addons/shaders/FXAAShader.js')
+    ])
+      .then(
+        ([
+          { EffectComposer },
+          { RenderPass },
+          { UnrealBloomPass },
+          { OutputPass },
+          { ShaderPass },
+          { FXAAShader }
+        ]) => {
+          // disegno in mezzi decimali (la luce sopra 1 resta) e con lo smussamento dei bordi, come lo schermo
+          const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+          composer = new EffectComposer(renderer, rt);
+          composer.addPass(new RenderPass(scene, camera));
+          composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), FORZA, RAGGIO, SOGLIA));
+          composer.addPass(new OutputPass()); // resa «da cinema» e colori dello schermo, come renderer.render
+          composer.addPass(new ShaderPass(FILM)); // colori da film e vignettatura (punto 4, 12 dicembre)
+          // bordi smussati alla fine (12 dicembre: «scalini» sulle righe molto luminose, come il bordo delle mensole: lo
+          // smussamento del disegno in mezzi decimali fa la media prima della resa «da cinema» e lì non basta)
+          fxaa = new ShaderPass(FXAAShader);
+          composer.addPass(fxaa);
+        }
+      )
+      .catch(() => {}); // senza i pezzi si disegna come la grafica Media
+  }
+
+  // al posto di renderer.render(scene, camera)
+  function disegna(livello) {
+    if (livello !== 'alta') return renderer.render(scene, camera);
+    if (!carica) prepara();
+    if (!composer) return renderer.render(scene, camera);
+    renderer.getSize(misura);
+    const k = misura.x + 'x' + misura.y + '@' + renderer.getPixelRatio();
+    if (k !== lato) {
+      lato = k;
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(misura.x, misura.y);
+      const pr = renderer.getPixelRatio();
+      fxaa?.material.uniforms.resolution.value.set(1 / (misura.x * pr), 1 / (misura.y * pr));
+    }
+    composer.render();
+  }
+
+  function libera() {
+    composer?.renderTarget1.dispose();
+    composer?.renderTarget2.dispose();
+    for (const p of composer?.passes || []) p.dispose?.();
+    composer = null;
+  }
+
+  return { disegna, libera };
+}

@@ -123,6 +123,7 @@ export function creaTv({ schermo, volumeDaCursore }) {
       if (camera) allinea(camera);
     },
     volume: () => volume,
+    acceso: () => !!canale && !riquadro.hidden, // un canale sullo schermo (per la luce del televisore)
     setVolume(v) {
       volume = v;
       localStorage.setItem(VOLUME_KEY, String(v));

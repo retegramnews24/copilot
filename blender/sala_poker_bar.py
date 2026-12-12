@@ -88,11 +88,33 @@ MAT_BOTTIGLIE = ['ambra', 'scuro', 'verde', 'chiaro', 'rosso', 'giallo', 'aranci
                  'etichetta', 'etichetta_nera', 'tappo', 'oro', 'acciaio']
 
 
-def bottiglia(bm, forma, vetro, etichetta, tappo):
+# il colore di ogni bevanda dentro la sua bottiglia (None: trasparente, acqua e distillati bianchi)
+LIQUIDI = {
+    'scotch': '#b5651d', 'bourbon': '#9a4a12', 'torbato': '#a0601c', 'amaro': '#2a0f08', 'limoncello': '#f2e14a',
+    'grappa_barricata': '#d9a441', 'rum_scuro': '#4a2008', 'tequila': '#e8d9a0', 'cognac': '#9c4a14',
+    'brandy': '#8f4312', 'vermouth': '#6e1020', 'bitter': '#c4101c', 'aperitivo': '#ff5a14',
+    'liquore_caffe': '#1e0c06', 'angostura': '#5a1408', 'succo_lime': '#c8d86a', 'passito': '#d49a2a',
+    'porto': '#4a0a14', 'vino_rosso': '#40060e', 'vino_bianco': '#e8e09a', 'vino_rosato': '#f08a8a',
+    'prosecco': '#ece8a8', 'champagne': '#e8d890', 'champagne_rose': '#f0a0a0', 'ginger_beer': '#d8b070',
+    'cola': '#1a0804', 'chinotto': '#200a06', 'succo_pomodoro': '#a8140c',
+}
+
+
+def liquido_bottiglia(M, nome):
+    """Il materiale della bevanda dentro la bottiglia (pieno, non trasparente: si vede attraverso il vetro)."""
+    c = LIQUIDI.get(nome)
+    return pb.materiale('sp_bevanda_' + nome, c or '#b9c6c6', 0.0, 0.05 if c is None else 0.12)
+
+
+def bottiglia(bm, forma, vetro, etichetta, tappo, liquido=None, livello=0.8):
     """Bottiglia senza marchi (centro del fondo all'origine): vetro colorato, etichetta a fascia e tappo; lo
-    champagne ha la stagnola lunga sul collo."""
+    champagne ha la stagnola lunga sul collo. liquido: indice del materiale della bevanda, che riempie la bottiglia
+    fino a livello (frazione del corpo, sotto la spalla), 3 mm dentro il vetro."""
     r, h, s, rn, top, lati = FORME[forma]
     iv, ie, it = (MAT_BOTTIGLIE.index(x) for x in (vetro, etichetta, tappo))
+    if liquido is not None:
+        ri, zl = r - 0.003, max(0.02, h * livello)
+        pb.tornio(bm, [(0.0, 0.005), (ri, 0.005), (ri, zl), (0.0, zl)], liquido, lati)
     pb.tornio(bm, [(0.0, 0.0), (r - 0.004, 0.0), (r, 0.006), (r, h), (rn + 0.004, s), (rn, s + 0.02), (rn, top),
                    (0.0, top)], iv, lati)
     pb.tornio(bm, [(r - 0.003, h * 0.3), (r + 0.0012, h * 0.3), (r + 0.0012, h * 0.75), (r - 0.003, h * 0.75)],
@@ -121,8 +143,10 @@ def bottiglie(M):
             z, x = 0.931, 3.93
             y = 2.25 + 0.14 * k
         bm = bmesh.new()
-        bottiglia(bm, forma, vetro, et, tappo)
-        sp.oggetto('bottiglia_' + nome, bm, mats, loc=(x, y, z))
+        # piene a livelli diversi (sempre gli stessi: dal nome), tra il 55 e il 95% del corpo
+        livello = 0.55 + 0.4 * ((sum(map(ord, nome)) * 0.618) % 1.0)
+        bottiglia(bm, forma, vetro, et, tappo, len(mats), livello)
+        sp.oggetto('bottiglia_' + nome, bm, mats + [liquido_bottiglia(M, nome)], loc=(x, y, z))
 
 
 # ---------------------------------------------------------------- bicchieri

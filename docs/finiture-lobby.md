@@ -218,14 +218,24 @@ e vale appena si torna nella Lobby 3D, senza riaprire l'app. Niente scelta autom
 
 | Livello | Risoluzione del disegno (al massimo) | Luci |
 | --- | --- | --- |
-| Alta | 2 | come prima: nell'atrio anche la luce principale di ogni sala |
-| Media | 1,5 | come Alta |
-| Bassa | 1 | nell'atrio solo le luci dell'atrio (le porte delle sale si vedono più buie) |
+| Alta | 2 | come Media, più il bagliore (bloom) |
+| Media | 1,5 | nell'atrio anche la luce principale di ogni sala; sala poker con le luci calcolate in Blender |
+| Bassa | 1 | nell'atrio solo le luci dell'atrio (le porte delle sale si vedono più buie); la Lobby di prima delle luci calcolate |
+
+**Più realismo (12 dicembre 2026, scelta del proprietario):** la Bassa resta la Lobby di prima; da qui in avanti le
+novità di luce vanno su Media e Alta, il bagliore solo su Alta. Si comincia dalla sala poker (`docs/poker.md`, «Luci
+calcolate»), poi le altre sale se convince.
+- **Bagliore (solo Alta):** le cose molto luminose (lampadine, neon, fuoco, riflessi forti sull'ottone) fanno un alone
+  morbido. `public/lobby3d/bagliore.js`: disegno in un'immagine a mezzi decimali con lo smussamento, poi
+  `UnrealBloomPass` (soglia 2,2, forza 0,14, raggio 0,15: la prima prova a 1 · 0,35 · 0,45 era troppo, «non è
+  realistico», scelta del proprietario) e `OutputPass` (resa «da cinema» e colori dello schermo). I
+  pezzi di three.js si scaricano la prima volta che serve; con Media e Bassa si disegna come prima.
 
 - **Di base, come il Biliardo:** Media sul telefono, Alta sul computer. Chi non sceglie vede la Lobby di prima (prima
   la risoluzione era 1,5 sul telefono e 2 sul computer) e l'impronta della Lobby non cambia.
 - Non scelti per Bassa (proposti, il proprietario non li ha voluti): 30 fotogrammi al secondo, animazioni solo da
-  vicino, niente antialias. La Lobby non ha ombre vere né bagliore, quindi non ci sono da togliere.
+  vicino, niente antialias. La Lobby non ha ombre calcolate dal vivo: le ombre della sala poker sono nell'immagine
+  delle luci calcolate.
 - Codice: `public/lobby3d/grafica.js` (livelli, scelta, `applicaGrafica`), `luci.js` (`setOnlyRoom`: rifà le luci e
   le prepara di nuovo al ritorno nella Lobby), la riga in `public/index.html`, `settings.js`, `app.css`. In Debug →
   «Misure della Lobby 3D» l'ultima riga dice grafica e risoluzione.
@@ -234,6 +244,18 @@ e vale appena si torna nella Lobby 3D, senza riaprire l'app. Niente scelta autom
   Alta e Media, 3 con Bassa; disegni e triangoli uguali (210, 261.000). I fotogrammi al secondo non si sono potuti
   confrontare: il riquadro dell'anteprima era nascosto e il browser rallenta le pagine nascoste. Da guardare sul
   telefono vero.
+
+## Personaggi con gli spigoli smussati (12 dicembre 2026, scelta del proprietario)
+
+Tra le proposte per «persone più realistiche» il proprietario ha scelto solo gli spigoli smussati (non le stoffe con
+la trama, né pelle/occhi/capelli, né l'ombra a terra). Tutti i blocchi del personaggio (`personaggio.glb`, per tutta
+la Lobby, il Lunapark e i giochi che lo usano) hanno gli spigoli arrotondati di 7 mm in due passi, solo dove le facce
+fanno angolo (oltre 30°), con le facce piatte che restano piatte: resta a cubetti, ma la luce scorre sui bordi.
+- `blender/personaggio_smussa.py`: apre `blender/personaggio.blend` senza salvarlo, mette lo smusso ed esporta
+  `public/personaggio/models/personaggio.glb`; con `-- semplice` esporta il personaggio com'è nel file (controllato:
+  identico pezzo per pezzo a quello di prima). Il `.blend` non è cambiato.
+- Da 7.300 a 20.400 triangoli per personaggio (tre passi erano 29.000: troppi con 8-10 persone). Impronta della
+  Lobby: triangoli 1.843.001.
 
 ## Fatto in Blender
 

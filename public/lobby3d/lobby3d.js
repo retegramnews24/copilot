@@ -48,6 +48,7 @@ import { quadriNellaLobby } from './quadri-memoria.js?v=f9dda03f8c';
 import { createWalls } from './muri.js?v=412d2824a3';
 import { createLights } from './luci.js?v=f17bc78a12';
 import { applicaGrafica } from './grafica.js?v=922e751318';
+import { creaBagliore } from './bagliore.js?v=da8594e0de';
 import { createStats } from './misure.js?v=cbed239023';
 import { buildBoard } from './bacheca.js?v=759d3d1898';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
@@ -60,9 +61,9 @@ import { buildFilm } from './film.js?v=a0238bddd2';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=94fcd7f691';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=9a92620be7';
+import { buildMachines } from './macchinette.js?v=2374f7a93f';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=37595a809c';
+import { buildSecretDoor } from './porta-segreta.js?v=3b5795dd42';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=e967b40cfc';
 import { buildArcade } from './sala-giochi.js?v=3c580e6342';
@@ -70,8 +71,8 @@ import { buildPeers } from './persone.js?v=acb762c8bb';
 import { buildPose } from './posa.js?v=5b1fffce87';
 import { buildCat } from './gatta-lobby.js?v=f26cf6f19f';
 import { buildSeats } from './sedute.js?v=8afab39faf';
-import { buildMovement } from './movimento.js?v=89d22750c5';
-import { buildControls } from './comandi.js?v=6b1eb53fee';
+import { buildMovement } from './movimento.js?v=e34621b84d';
+import { buildControls } from './comandi.js?v=4848dbb260';
 import { misuraImpronta } from './impronta.js?v=2dd6241568';
 import { creaGtCabinato } from './gt-cabinato.js?v=6fab010e0a';
 
@@ -155,6 +156,7 @@ function buildLobby3D(app, life) {
   scene.environmentIntensity = 0.35;
   pm.dispose();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 80);
+  const bagliore = creaBagliore({ renderer, scene, camera }); // bloom solo con la grafica Alta
 
   const colliders = [], spots = [], wallMeshes = [], anim = [];
   // attrezzi per costruire, stanze e finiture delle pareti (muri.js)
@@ -592,7 +594,7 @@ tableFootball.open(s.team,s.pair);return}
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
     if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();ologramma.tick(t,proiezione,previewKey);
-    renderer.render(scene, camera);
+    bagliore.disegna(grafica);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!sedute.monitor||bacheca.boardOpen||!projection.hidden||joy.id!==null||keys.size>0;
     frameGap=slowPhone||(!busy&&now-stillSince>1500)?1000/30:1000/60;
@@ -671,7 +673,7 @@ tableFootball.open(s.team,s.pair);return}
     scene.environment?.dispose(); scene.clear();
     const after = { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures };
     try { audioContext?.close(); } catch {}
-    renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
+    bagliore.libera(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
     el.remove(); style.remove(); boardStyle.remove();
     return { before, after };
   }

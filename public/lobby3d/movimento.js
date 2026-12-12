@@ -156,12 +156,15 @@ export function buildMovement(kit) {
     me.root.position.x = pos.x;
     me.root.position.z = pos.z;
     me.root.rotation.set(0, kit.heading, 0);
-    // collo: in terza persona la testa guarda verso dove guarda la telecamera
+    // collo: in terza persona la testa guarda verso dove guarda la telecamera. Con la vista dagli occhi la testa
+    // segue lo sguardo vero, anche da seduti e in su e in giù: negli specchi della sala poker si vede (prima da seduti
+    // restava dritta verso il bancone)
     {
-      let lk = cam.yaw - kit.heading;
+      const corpo = kit.sedute.seating ? (kit.sedute.seating.yaw ?? kit.heading) : kit.heading;
+      let lk = cam.yaw - corpo;
       lk = Math.atan2(Math.sin(lk), Math.cos(lk));
-      me.lookYaw = kit.sedute.seating ? 0 : Math.max(-0.9, Math.min(0.9, lk));
-      me.lookPitch = 0;
+      me.lookYaw = kit.sedute.seating && !kit.firstPerson ? 0 : Math.max(-0.9, Math.min(0.9, lk));
+      me.lookPitch = kit.firstPerson ? Math.max(-0.5, Math.min(0.5, -cam.pitch)) : 0;
     }
     animateCharacter(me, kit.moving, dt, kit.t);
     // un passo a ogni appoggio del piede (più piano abbassati, più forte correndo)

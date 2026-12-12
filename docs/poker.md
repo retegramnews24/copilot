@@ -107,6 +107,137 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
   davanti alla porta, `?musica` con la musica accesa).
 - **Il poker** (tappa 4): vedi «Il gioco: torneo di Texas Hold'em» e «Il gioco nel codice» più sotto.
 
+## Luci calcolate (12 dicembre 2026, grafica Media e Alta)
+
+Prima prova di «più realismo» (`docs/finiture-lobby.md`, «Grafica»). Con la Bassa la sala resta quella di prima.
+- **Come funziona:** Blender, con Cycles, calcola quanta luce arriva su ogni punto dei pezzi fermi della sala (muri,
+  pavimento, soffitto, tappeto, bancone, mobili, quadri, sgabelli del bar), con ombre morbide e luce che rimbalza,
+  separatamente per i tre gruppi di luci. Tutto in un'immagine sola, `public/lobby3d/models/sala-poker-luci.png`
+  (2048×2048, 4 MB): rosso lampadario, verde applique e bar, blu caminetto (radice quadrata della luce, il bianco vale
+  i «massimi» di `sala-poker-luci.json`), trasparenza = ombra d'ambiente (angoli e fessure). Le luci in Blender sono
+  bianche: il gioco moltiplica ogni canale per colore e intensità scelti dal tablet e per il tremolio del fuoco, quindi
+  i comandi del tablet e il buio totale funzionano come prima.
+- **Nel gioco** (`public/lobby3d/sala-poker-luci.js`): i pezzi fermi prendono una copia dei loro materiali (un pezzo
+  con più materiali arriva come gruppo col nome del pezzo e un pezzo per materiale, `bancone_1`…: conta il nome del
+  gruppo; fino al 12 dicembre sera prendevano le luci calcolate solo i pezzi con un materiale); la luce
+  diretta delle lampade lascia il posto a quella calcolata, la luce generale scende a metà e prende l'ombra d'ambiente;
+  il riflesso lucido delle lampade (vernice, ottone, marmo) resta quello del gioco. Forza 1,4 (in Blender la luce cala
+  col quadrato della distanza, nel gioco più piano): la sala è luminosa come con la Bassa. Bottiglie, tavolo da poker,
+  poltroncine, tende, persone e barman restano con le luci del gioco (il tavolo e le poltroncine fanno ombra sul
+  tappeto). L'immagine si scarica solo con Media e Alta.
+- **Rifare il calcolo** dopo ogni nuova esportazione di `sala-poker.glb` (che perde la mappa delle luci):
+  `blender -b --factory-startup -P blender/sala_poker_luci.py` (circa 4 minuti con la scheda video). Lo script importa
+  `sala-poker.glb` e `poker.glb` (il tavolo fa ombra), aggiunge ai pezzi fermi la mappa UV «luci» (sui pezzi senza
+  texture è la prima mappa del glb, sugli altri la seconda: il gioco usa quella che c'è), calcola i quattro canali,
+  salva immagine e json e riesporta `sala-poker.glb` (nomi, materiali e triangoli uguali a prima). Le posizioni e la
+  forza delle luci sono quelle di `sala-poker.js` e `fuoco.js` (`GRUPPI` nello script): se cambiano lì, vanno
+  cambiate anche nello script. Dal Blender aperto lavora in una scena a parte, «Luci sala poker».
+
+## Riflessi più veri (12 dicembre 2026, grafica Media e Alta; scelte del proprietario)
+
+Punto due di «più realismo». Con la Bassa i riflessi restano quelli di prima. Codice: `public/lobby3d/sala-poker-riflessi.js`.
+- **Riflessi al loro posto (Media e Alta):** la foto a 360° è fatta da un punto solo; prima ogni pezzo lucido la
+  leggeva come se la stanza fosse lontanissima e i riflessi «scivolavano». Ora la direzione del riflesso arriva fino
+  alle pareti della stanza (la scatola di pavimento e soffitto) e da lì si guarda nella foto: nello specchio dietro il
+  bar, sulla lacca e sul marmo le cose stanno al loro posto. Vale per tutti i pezzi della sala e del tavolo.
+- **Foto più nitida (Media e Alta):** 256 punti per lato invece di 128. La misura si sceglie quando si crea la foto:
+  cambiando grafica vale dalla prossima apertura della Lobby.
+- **Specchi veri (solo Alta, solo da dentro la sala): il parquet e lo specchio dietro il barman.** Per ognuno, nei
+  fotogrammi in cui si vede, la sala si disegna una seconda volta dalla camera specchiata nel suo piano (come il
+  Reflector di three.js, col piano vicino obliquo: dietro lo specchio non si disegna niente), a metà risoluzione, e il
+  materiale la usa al posto della foto, sfocata secondo la sua lucidità (il parquet un po' mosso, il vetro netto). Il
+  piano dello specchio si ricava dalla scatola del pezzo col materiale `sp_specchio`. Con la Media lo specchio usa la
+  foto con i riflessi al loro posto. Nello specchio del pavimento c'è la sala con le persone che ci stanno dentro (i personaggi sono nella
+  scena nel punto dove stanno: `soloSala(fai, true)` li tiene); il resto della Lobby no. Non si disegna durante la
+  foto a 360°.
+
+## Pezzi tondi più lisci (12 dicembre 2026, richiesta del proprietario: «niente spigoli»)
+
+- Sgabelli del bar, bottiglie, bicchieri, secchiello, lampadario, applique, macchina del caffè e gli altri pezzi tondi
+  della sala hanno più lati: con `LISCIO` di `blender/poker_build.py` i solidi di rotazione (`tornio`) e i tubi
+  (`cilindro`) hanno almeno un lato ogni 2,5 cm di giro, mai meno di 24 (12 sotto 1 cm di raggio), al massimo 64.
+  La seduta degli sgabelli ha il fianco tondo (mezza ellisse) al posto della piega che si vedeva come uno spigolo;
+  l'anello poggiapiedi ha 8 lati di sezione invece di 5. La sala passa da 64.000 a 100.000 triangoli (sgabelli da 1.500
+  a 4.200 l'uno, bottiglie da 10 a 24 lati); vale per tutte le grafiche. Il tavolo da poker (`poker.glb`) aveva già 64 lati.
+- **Ricostruire la sala dagli script** (senza toccare `blender/sala-poker.blend`): un Blender vuoto, `pb.LISCIO = True`,
+  poi `sala_poker_build.costruisci()`, `sala_poker_bar.costruisci()`, `sala_poker_arredi.costruisci()`, il materiale
+  `sp_vetro_scuro` sui `vetri` (costruendo tutto in un colpo `mat_bar` gli mette quello dei bicchieri), esportazione
+  della raccolta «Sala poker» come in `sala_poker_build.esporta()`; poi il calcolo delle luci
+  (`blender/sala_poker_luci.py`, sopra). Senza `LISCIO` la ricostruzione è identica pezzo per pezzo alla sala di prima
+  (controllato il 12 dicembre). `blender/sala-poker.blend` ha ancora i pezzi con pochi lati.
+
+## Materiali veri, vetri, televisore e città viva (12 dicembre 2026, punto tre; scelte del proprietario)
+
+- **Materiali veri** (`blender/sala_poker_materiali.py`, per tutte le grafiche): texture fotografiche di Poly Haven
+  (licenza CC0, gratis, in `blender/textures/polyhaven/` a 1K) portate ai colori di prima: parquet a doghe dritte
+  (`wood_floor`, scelta del proprietario), boiserie (`dark_wood`), velluto di sedute degli sgabelli e tende
+  (`velour_velvet`, solo rilievo e ruvidità: il rosso resta). Disegnate dal codice: ottone spazzolato, lacca nera con
+  aloni leggeri, marmo nero con la ruvidità che segue le venature (il marmo di Poly Haven è a piastrelle chiare, non
+  andava). Immagini pronte in `blender/textures/vero_*.jpg`. `sala-poker.glb` passa da 3,7 a 7,8 MB. Le poltroncine
+  del tavolo (`poker.glb`) non sono ancora rifatte.
+- **Ricostruire la sala:** `blender -b --factory-startup -P blender/sala_poker_ricostruisci.py` (pezzi lisci e materiali
+  veri; con `-- semplice` la sala di prima), poi il calcolo delle luci `blender/sala_poker_luci.py`. Il calcolo va
+  rifatto solo quando cambia il modello (forma o materiali); vetri, televisore e città sono nel gioco.
+- **Vetri veri** (`public/lobby3d/sala-poker-vetri.js`): bottiglie, bicchieri, caraffa e gocce del lampadario diventano
+  vetro fisico di three.js. Bassa come prima; Media riflette di più; Alta vetro «transmission» (si vede attraverso con
+  la rifrazione, le bottiglie colorate tingono), che costa un disegno in più quando un vetro è inquadrato.
+- **Televisore che fa luce:** acceso, una luce davanti allo schermo cambia colore e forza a ogni «cambio di scena» (tra
+  0,4 e 2,6 s, quasi sempre azzurra o bianca, ogni tanto calda; diversa per ognuno, è solo un effetto). Sui pezzi con
+  le luci calcolate è fatta nel programma grafico (`sala-poker-luci.js`, `luciTvPos`/`luciTvCol`). Una luce in più
+  nella Lobby: impronta aggiornata (oggetti 3982, luci 31).
+- **Città viva** (`public/lobby3d/citta-viva.js`, per tutte le grafiche): finestre che ogni tanto si spengono e
+  riaccendono (12%, ognuna coi suoi tempi), qualcuna col tremolio azzurro di una TV, luci rosse dei tetti che
+  lampeggiano. **Cartelloni pubblicitari** veri sui tetti di 10 palazzi tra 400 e 900 m, larghi fino a 60 m, con
+  telaio, gambe e lampade, girati verso la sala (`blender/poker_citta_cartelloni.py`, che rifà la città sempre uguale
+  e fa la foto `models/poker-citta.jpg` e la mappa `models/poker-citta-cartelloni.png`: rosso e verde il punto dello
+  schermo, blu quale cartellone, salvata coi colori dello schermo). Le pubblicità le disegna il gioco: otto, inventate,
+  dei giochi del club (Binotto Cola, Binotto GT, Lunapark, Casinò Binottoland, Zona Operativa, Radio del club, F1 on
+  paper!, Birzebugia); ogni cartellone cambia ogni 12 secondi circa, la nuova entra dall'alto, ogni tanto un
+  riflesso scorre. Prima prova (rettangoli dipinti sulla foto) bocciata dal proprietario: «non hanno senso». Gli
+  schermi sulle facciate dei grattacieli vengono troppo piccoli e non ci sono.
+- **Specchi:** con la vista dagli occhi la propria testa è nascosta; negli specchi (pavimento e specchio del bar) si
+  vede (`soloSala(fai, true)` la mostra per il tempo del riflesso).
+
+## Etichette, testa negli specchi, bordi (12 dicembre 2026, sera)
+
+- **Etichette delle bottiglie** (`public/lobby3d/sala-poker-etichette.js`): il nome della bevanda sulla fascia
+  dell'etichetta, verso la sala (carta chiara con l'inchiostro scuro, o nera con l'oro; sotto, piccolo,
+  «BINOTTOLAND»). Nomi di bevande, nessun marchio vero (Cachaça, Liquore al caffè, Champagne rosé…). Coordinate «a
+  giro» da Blender (`sala_poker_materiali.uv_etichette`); tutte le etichette in una tela sola.
+- **Testa negli specchi:** con la vista dagli occhi la testa del proprio personaggio segue lo sguardo vero (girare,
+  alzare e abbassare), anche da seduti (`movimento.js`); prima da seduti restava dritta verso il bancone e nello
+  specchio «guardava sempre il barman». In terza persona da seduti resta come prima.
+- **Niente «scalini» sui bordi:** con la Alta, dopo il bagliore, un passaggio che smussa i bordi (FXAA, `bagliore.js`);
+  lo specchio del bar si disegna a risoluzione intera e tutti e due gli specchi coi bordi smussati.
+- **Calcolo delle luci:** si fa partendo dalla sala appena ricostruita (`sala_poker_ricostruisci.py`); lo script ora
+  toglie comunque una mappa delle luci vecchia. Non si può riusare l'immagine delle luci dopo una ricostruzione: la
+  disposizione delle coordinate cambia ogni volta.
+
+## Tappeto, poltroncine, bottiglie piene, livelli, vetro vero, colori da film (12 dicembre 2026, sera)
+
+- **Tappeto** (`sala_poker_materiali.tappeto`): immagine a 2048 coi bordi smussati (prima le righe d'oro erano a
+  scalini) e il rilievo della lana.
+- **Velluto vero** (sheen, `KHR_materials_sheen` nel glb): lucentezza morbida e rossa (forza 0,55, tinta #b02030; le
+  tende #901828) su poltroncine, sgabelli e tende. Poltroncine col velluto di Poly Haven e il cuscino col fianco tondo
+  (come gli sgabelli); panno del tavolo col rilievo del feltro; bordo imbottito in pelle vera (`brown_leather` di Poly
+  Haven). Il tavolo si ricostruisce con `blender/poker_ricostruisci.py` (senza toccare `poker.blend`; con `--
+  semplice` è identico a quello di prima). `poker.glb` passa da 1,2 a 4,3 MB.
+- **Bottiglie piene** (`sala_poker_bar.LIQUIDI`): ognuna col liquido del colore della sua bevanda (distillati bianchi
+  e acqua trasparenti), a un livello tra il 55 e il 95% del corpo, sempre lo stesso.
+- **Livello quando si beve** (`barman.js`, `livelloLiquido`): il liquido del modello è il calco dell'interno del
+  bicchiere; si taglia all'altezza giusta con la superficie piatta in cima. Prima si schiacciava (scale.y) e nei
+  calici usciva dalle pareti e scendeva nel gambo. Controllato su tutti i 13 bicchieri dal 95 al 3%. Vale per chi
+  beve, per gli altri, sul tavolo e mentre il barman versa.
+- **Vetro vero:** bicchieri, bottiglie e gocce hanno la trasmissione nel modello (`vetro_vero` in
+  `sala_poker_materiali.py`; sul glb già calcolato `node scripts/vetro-vero-glb.mjs`, che cambia solo i materiali):
+  in Blender si vede attraverso; nel gioco la Alta lo usa, Bassa e Media restano semitrasparenti. Con Media il vetro
+  non ha più la luce «diffusa» (era biancastro) né i riflessi alzati.
+- **Bottiglie quadrate:** con `LISCIO` erano diventate tonde; ora fino a 6 lati la forma resta (`poker_build.lati`).
+- **Colori da film (punto 4, solo Alta, `bagliore.js`):** dopo il bagliore, contrasto 0,12 con la curva morbida
+  delle pellicole, ombre appena fredde e luci appena calde (0,035), saturazione 1,06, vignettatura 0,22 ai bordi;
+  poi lo smussamento dei bordi (FXAA). Valori da guardare col proprietario.
+- Impronta della Lobby: oggetti 4022, mesh 3062, triangoli 1.790.777.
+
 ## Luci, tende, buio e fuoco (8 dicembre 2026)
 
 - **Buio totale** (richiesta del proprietario): luci a zero, caminetto spento e tende chiuse = tutto nero. Per questo:
