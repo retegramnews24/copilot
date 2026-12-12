@@ -36,15 +36,20 @@ export function applicaGrafica(renderer, luci, prima) {
 // fotogrammi al secondo. Ora si stima il giro dello schermo e si disegna ogni n giri, con n il più piccolo che non
 // supera di troppo il tetto: 144 Hz → ogni 2 (72), 120 → 2 (60), 90 → 1 (90), 60 → 1 (60); da fermi (tetto 30) 144 →
 // ogni 4 (36), 60 → ogni 2 (30). Passi sempre uguali: niente salti tra un fotogramma e l'altro.
+// Anche col tempo: se per un attimo girano due cicli di disegno (succede tornando nella Lobby), il secondo non disegna
+// in più (su Telegram per computer la tabella diceva 100 fotogrammi al secondo con il tetto a 60).
 let giroPrima = 0,
   giroMs = 16.7,
-  saltati = 0;
+  saltati = 0,
+  disegnato = 0;
 export function toccaDisegnare(ora, tetto) {
-  if (giroPrima && ora > giroPrima) giroMs += (Math.min(ora - giroPrima, 50) - giroMs) * 0.05;
+  if (ora <= giroPrima) return false; // stesso giro dello schermo: un altro ciclo ha già deciso
+  if (giroPrima) giroMs += (Math.min(ora - giroPrima, 50) - giroMs) * 0.05;
   giroPrima = ora;
   const ogni = Math.max(1, Math.floor(tetto / giroMs + 0.05));
-  if (++saltati < ogni) return false;
+  if (++saltati < ogni || ora - disegnato < ogni * giroMs - giroMs / 2) return false;
   saltati = 0;
+  disegnato = ora;
   return true;
 }
 

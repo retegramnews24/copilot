@@ -8,7 +8,7 @@
 // - Specchi veri, solo con la Alta: il parquet e lo specchio dietro il barman riflettono la sala disegnata una seconda
 //   volta dalla camera specchiata (a metà risoluzione), al posto della foto, con la loro lucidità.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=b69a2198aa';
+import { livelloGrafica } from './grafica.js?v=7612e79a18';
 import { programmiIntermediPronti } from './bagliore.js?v=0650f8a15e';
 
 // quanto riflette il pavimento rispetto alla foto (il parquet ha i riflessi della foto al 35%: lucidi in sala-poker.js)
