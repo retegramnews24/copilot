@@ -171,6 +171,10 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
   guadagnare: in quelle con la leva rulli, leva e vetro si muovono o si cliccano e ogni pezzo ha il suo materiale (circa
   un pezzo per macchina); in quelle moderne i 5 tasti si premono e il resto ha materiali tutti diversi. Lasciate così.
   Impronta della Lobby aggiornata (oggetti 4146, pezzi 3062; triangoli uguali).
+- **Sala giochi dopo 87278c4** (Telegram per computer, Alta): dal vivo 59-65 fps (media 64), 9,7-12 ms, 588 disegni,
+  risoluzione 1 (prima 55-60 fps, 14-15 ms, 1.445 disegni, risoluzione ferma a 0,75). Fuori schermo dal centro verso
+  l'atrio 816 disegni (prima 1.110), dal fondo 1.058. Con l'ologramma acceso su un canale la sua immagine si ricarica
+  a ogni fotogramma: i tempi fuori schermo dal centro salgono anche con pochi disegni.
 - **Risoluzione che scende solo se serve** (`grafica.js`): in sala giochi restava a 0,75 con la scheda video quasi
   ferma (il limite era il processore). Dopo ogni discesa la finestra seguente dice se i fotogrammi sono migliorati
   almeno dell'8%; se no torna com'era e per 30 secondi non si riprova. Simulato: limite della scheda video → scende e
