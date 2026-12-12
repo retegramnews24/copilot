@@ -7,30 +7,39 @@
 // Come stanza-chiusa.js non si tocca «visible» (il resto del codice lo usa per conto suo): i pezzi scartati passano
 // al livello 3 di three.js, che la telecamera non guarda (livelli 1 = solo il livello 0; 8 = il livello 3). Si toccano
 // solo i pezzi al livello 0 o già al 3: quelli che stanza-chiusa.js ha spostato al livello 1 restano suoi.
-// Fuori dalle cinque zone (sala poker, corridoi della Zona e del Lunapark) o sulla soglia di una porta: tutto in vista.
+// Le zone sono un albero: le sale si aprono sull'atrio, la sala poker sulla sala giochi (porta segreta). Un pezzo si
+// vede solo attraverso tutte le porte del percorso tra la telecamera e lui (12 dicembre 2026 notte: dalla sala poker,
+// a porta segreta aperta, si disegnava tutta la sala giochi, 3.356 disegni a fotogramma e 35 fps su Telegram).
+// Fuori dalle zone (corridoi della Zona e del Lunapark) o sulla soglia di una porta: tutto in vista.
 import * as THREE from 'three';
-import { DOOR, DOOR_H } from './costanti.js?v=ad27530f7e';
+import { DOOR, DOOR_H, H } from './costanti.js?v=ad27530f7e';
+import { SEC } from './security-room.js?v=a498de6ad0';
 
 export const LIVELLO_PORTALI = 8; // maschera dei pezzi scartati (livello 3)
 const MARGINE = 0.25; // la porta un po' più grande: stipiti, spessore del muro, un fotogramma di ritardo
-// zone: x0, x1, z0, z1; porta: sul piano x = px (o z = pz), da a a b sull'altro asse
+// zone: x0, x1, z0, z1; porta: sul piano x = piano (o z = piano), da a a b sull'altro asse, alta fino ad alto;
+// padre: la zona su cui si apre la porta
+const ATRIO = { nome: 'Lobby', x0: -7, x1: 7, z0: -6.15, z1: 6.15 };
+const GIOCHI = {
+  nome: 'Sala giochi',
+  x0: -19.4,
+  x1: -7,
+  z0: -6.15,
+  z1: 6.15,
+  padre: ATRIO,
+  porta: { asse: 'x', piano: -7, a: -DOOR, b: DOOR, alto: DOOR_H }
+};
 const ZONE = [
-  { nome: 'Lobby', x0: -7, x1: 7, z0: -6.15, z1: 6.15 },
-  {
-    nome: 'Sala giochi',
-    x0: -19.4,
-    x1: -7,
-    z0: -6.15,
-    z1: 6.15,
-    porta: { asse: 'x', piano: -7, a: -DOOR, b: DOOR }
-  },
+  ATRIO,
+  GIOCHI,
   {
     nome: 'Sala biliardo',
     x0: 7,
     x1: 19.4,
     z0: -6.15,
     z1: 6.15,
-    porta: { asse: 'x', piano: 7, a: -DOOR, b: DOOR }
+    padre: ATRIO,
+    porta: { asse: 'x', piano: 7, a: -DOOR, b: DOOR, alto: DOOR_H }
   },
   {
     nome: 'Sala tavoli',
@@ -38,7 +47,8 @@ const ZONE = [
     x1: 7.4,
     z0: -18.6,
     z1: -6.15,
-    porta: { asse: 'z', piano: -6.15, a: -DOOR, b: DOOR }
+    padre: ATRIO,
+    porta: { asse: 'z', piano: -6.15, a: -DOOR, b: DOOR, alto: DOOR_H }
   },
   {
     nome: 'Sala cinema',
@@ -46,11 +56,43 @@ const ZONE = [
     x1: 7.4,
     z0: 6.15,
     z1: 21,
-    porta: { asse: 'z', piano: 6.15, a: -1.65, b: 1.65 }
+    padre: ATRIO,
+    porta: { asse: 'z', piano: 6.15, a: -1.65, b: 1.65, alto: DOOR_H }
+  },
+  {
+    // la porta segreta è alta quanto la parete (security-room.js)
+    nome: 'Sala poker',
+    x0: SEC.x0 - 0.3,
+    x1: SEC.x1 + 0.3,
+    z0: SEC.wall,
+    z1: SEC.z1 + 0.4,
+    padre: GIOCHI,
+    porta: { asse: 'z', piano: SEC.wall, a: SEC.x - SEC.door, b: SEC.x + SEC.door, alto: H }
   }
 ];
-const Y0 = -0.9, // il cinema scende di 60 cm
-  Y1 = DOOR_H + MARGINE;
+const Y0 = -0.9; // il cinema scende di 60 cm
+// le zone con la porta da attraversare per vedere dalla zona qui la zona z: si risale l'albero da tutte e due le parti
+// fino alla zona comune (dall'atrio al biliardo: la sua porta; dalla sala poker all'atrio: porta segreta e porta della
+// sala giochi)
+const percorsi = new Map();
+function percorso(qui, z) {
+  const k = qui.nome + '>' + z.nome;
+  if (!percorsi.has(k)) {
+    const catena = x => {
+      const c = [];
+      for (; x; x = x.padre) c.push(x);
+      return c;
+    };
+    const a = catena(qui),
+      b = catena(z);
+    while (a.length && b.length && a.at(-1) === b.at(-1)) {
+      a.pop();
+      b.pop();
+    }
+    percorsi.set(k, [...a, ...b]);
+  }
+  return percorsi.get(k);
+}
 
 // la zona dove sta tutta una sfera (centro c, raggio r), o null
 function zonaDi(c, r) {
@@ -68,7 +110,7 @@ function zonaDelPunto(p) {
     // solo proprio sul piano della porta lo spicchio non si può fare (prima 0,45 m: nell'app la telecamera parte a
     // 38 cm dalla porta del cinema e lì non si scartava niente; più vicino lo spicchio è solo molto largo). Più in
     // alto della porta, a meno di 30 cm, la telecamera entra nel muro sopra la porta e vede di là: tutto in vista
-    const soglia = p.y > DOOR_H ? 0.3 : 0.12;
+    const soglia = p.y > d.alto ? 0.3 : 0.12;
     if (Math.abs(fuori) < soglia && lungo > d.a - 0.6 && lungo < d.b + 0.6) return null;
   }
   for (const z of ZONE) if (p.x >= z.x0 && p.x <= z.x1 && p.z >= z.z0 && p.z <= z.z1) return z;
@@ -92,7 +134,8 @@ export function creaPortali(scene) {
     w = new THREE.Vector3();
   function angoli(d) {
     const a = d.a - MARGINE,
-      b = d.b + MARGINE;
+      b = d.b + MARGINE,
+      Y1 = d.alto + MARGINE;
     return d.asse === 'x'
       ? [
           [d.piano, Y0, a],
@@ -156,8 +199,7 @@ export function creaPortali(scene) {
       elenco();
     }
     attivi = true;
-    const daQui = qui.porta ? spicchio(qui, cam) : null;
-    for (const z of spicchi.keys()) if (z !== qui) spicchio(z, cam);
+    for (const z of spicchi.keys()) spicchio(z, cam);
     for (const p of pezzi) {
       const o = p.o,
         m = o.layers.mask;
@@ -165,11 +207,13 @@ export function creaPortali(scene) {
       centro.copy(p.c).applyMatrix4(o.matrixWorld);
       const z = zonaDi(centro, p.r);
       let vede = true;
-      if (z && z !== qui) {
-        // un'altra sala: attraverso la sua porta; dalla mia sala anche attraverso la mia
-        if (z.porta && !dentro(spicchi.get(z), centro, p.r)) vede = false;
-        else if (daQui && !dentro(daQui, centro, p.r)) vede = false;
-      }
+      // un'altra zona: attraverso tutte le porte del percorso (la sua, la mia, quelle in mezzo)
+      if (z && z !== qui)
+        for (const zz of percorso(qui, z))
+          if (!dentro(spicchi.get(zz), centro, p.r)) {
+            vede = false;
+            break;
+          }
       const voluta = vede ? 1 : LIVELLO_PORTALI;
       if (m !== voluta) o.layers.mask = voluta;
     }

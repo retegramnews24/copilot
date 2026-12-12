@@ -39,7 +39,7 @@ import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
-import { buildSecurityRoom, inSecurity, SEC, wallUV } from './security-room.js?v=a498de6ad0';
+import { buildSecurityRoom, SEC, wallUV } from './security-room.js?v=a498de6ad0';
 import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOOR, DOOR_H, R, ARCADE, BOARD } from './costanti.js?v=ad27530f7e';
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
@@ -49,7 +49,7 @@ import { createWalls } from './muri.js?v=8d2905b1c7';
 import { createLights } from './luci.js?v=58eb041319';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=691c577476';
 import { creaBagliore } from './bagliore.js?v=113e5d1c58';
-import { creaPortali } from './portali.js?v=44cc1486b5';
+import { creaPortali } from './portali.js?v=0a41f2df7a';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=acf067a20a';
@@ -65,7 +65,7 @@ import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
 import { buildMachines } from './macchinette.js?v=2afdb901ea';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=465220a9fb';
+import { buildSecretDoor } from './porta-segreta.js?v=60e59275d7';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=abd535bc1a';
@@ -584,7 +584,7 @@ tableFootball.open(s.team,s.pair);return}
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
     if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();ologramma.tick(t,proiezione,previewKey);
-    portali.passo(camera, inSecurity(pos.x, pos.z), now);
+    portali.passo(camera, false, now);
     bagliore.disegna(grafica);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!sedute.monitor||bacheca.boardOpen||!projection.hidden||joy.id!==null||keys.size>0;

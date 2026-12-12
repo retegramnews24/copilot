@@ -143,6 +143,14 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
 - **Risoluzione che scendeva a cascata** (`grafica.js`, `adattaRisoluzione`): ogni cambio rifà tutte le immagini
   intermedie (bagliore, vetro vero, specchi) e il blocco che ne viene contava come lentezza: 0,9, 0,8, 0,75 di fila.
   Ora dopo un cambio per 1,5 s non si conta.
+- **Rimisurata dopo 7240936** (gocce che brillano, vetri a una faccia) inquadrando bar e lampadario, ma con la porta
+  segreta aperta: 35-39 fps, 23-25 ms, 3.356 disegni. A porta aperta la stanza chiusa lascia in vista tutta la sala
+  giochi e dal fondo della sala, con lo schermo largo, three.js la disegnava quasi tutta (e di nuovo per vetro vero e
+  specchi). **Porta segreta come finestra** (`portali.js`): le zone ora sono un albero (le sale sull'atrio, la sala
+  poker sulla sala giochi) e un pezzo si vede solo attraverso tutte le porte del percorso; in sala poker le porte non
+  sono più spente. Provato dal vivo su Telegram incollando il modulo nuovo dalla console: confronto punto per punto
+  su 64 viste dalla sala poker a porta aperta, da 927 a 454 disegni, nessuna vista diversa; nella Lobby vera 55-60 fps,
+  13,9-15,1 ms, ~1.290 disegni.
 - **Lampadario «spento»**: il cursore del tablet era al 26% (di base 80%), ma anche al 100% le gocce restavano nere.
   Sono strisce piatte con le gocce disegnate in un'immagine trasparente: col vetro vero three.js non guarda la
   trasparenza, tutta la striscia diventava vetro e rifrangeva il soffitto buio. Ora restano come nel modello in ogni

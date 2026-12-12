@@ -21,7 +21,7 @@ import { creaBarman, barModello } from './barman.js?v=7e22482672';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=58204500b1';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaStanzaChiusa } from './stanza-chiusa.js?v=6ac18552da';
+import { creaStanzaChiusa } from './stanza-chiusa.js?v=69b8addbf6';
 import { creaPoker } from './poker.js?v=729abed324';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
