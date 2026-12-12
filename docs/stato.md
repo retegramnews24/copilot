@@ -9,19 +9,21 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.4** (10 dicembre). Su `main` anche la correzione delle prove «Pagine nel browser» (60 → 150
-  secondi per le pagine di Binotto GT). Si va avanti col solito +1 (1.1.5…; niente zeri davanti, npm non li accetta).
-  **Da fare sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96),
-  `/api/health` col numero nuovo.
-- Su `staging` dopo la 1.1.4: i tre commit del biliardo qui sotto («In corso»).
-- Uscite: 1.1.4 Binotto GT con 14 piste, Link e campionato, biliardo coi tagli giusti e la pausa, stanza segreta senza
+- `main` e `staging`: **1.1.5** (13 dicembre, richiesta del proprietario: «passiamo tutto su main»). Tutto quello che
+  era su `staging` (le voci di «In corso» qui sotto) è su `main`. Si va avanti col solito +1 (1.1.6…; niente zeri
+  davanti, npm non li accetta). **Da fare sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md`
+  (non fatti dalla 1.0.96), `/api/health` col numero nuovo, le voci «da provare» qui sotto.
+- Uscite: 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
+  ritmo a 144 Hz), sala poker più realistica (luci calcolate, riflessi, materiali e vetro veri, lampadario), guardaroba
+  del personaggio, ologramma in sala giochi, pannello a tessere, biliardo con regole e fisica nuove, barman ·
+  1.1.4 Binotto GT con 14 piste, Link e campionato, biliardo coi tagli giusti e la pausa, stanza segreta senza
   blocchi · 1.1.3 Binotto GT e i 4 cabinati da guida · 1.1.2 quadro di Milky · 1.0.101 cuori visti da tutti · 1.0.100
   tasti «Plancia» · 1.0.99 radio zitta in sala poker · 1.0.98 sala poker, frigo delle birre · 1.0.97 resa al biliardo ·
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## In corso (su staging, non ancora su `main`)
+## In corso (su `main` dalla 1.1.5; da sfoltire quando le prove sono fatte)
 
 - **Lobby più leggera con la Alta (12 dicembre notte; `docs/prestazioni.md`, «Correzioni dopo il cambio a tappe» e
   «Programmi grafici e porte come finestre»).** Dopo 016d4a4: vetro vero che si compila (ab79135), sala poker leggera
