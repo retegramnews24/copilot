@@ -23,8 +23,16 @@ La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino 
 ## Quando si scarica il film nella Lobby 3D
 
 Il film della sala cinema della Lobby 3D si scarica e gira solo dentro la sala o entro 4 m dalla porta
-(`film.clubInRange` in `public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`); uscendo resta 3 secondi, poi si
-ferma. Il sipario della porta si apre a 2,4 m e l'audio del film arriva a 1 m dalla porta: i 4 m danno un attimo di
+(`film.clubInRange` in `public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`) **e in sala giochi**, dove l'ologramma
+lo mostra (`film.arcadeInRange`, `public/lobby3d/ologramma.js`; scelta del proprietario, 12 dicembre 2026: ogni
+telefono lo fa girare quando il suo personaggio è in una delle due sale, nelle altre si ferma). Uscendo resta 3
+secondi, poi si ferma. In sala giochi il riquadro dello schermo del cinema resta nascosto; il film si sente piano
+sotto l'ologramma.
+
+Per l'ologramma le immagini del film devono potersi leggere: il lettore (`public/cinema/lettore.js`) apre un video da
+un indirizzo prima «con permesso» (`crossOrigin`); se il sito non lo concede si riapre senza (al cinema si vede come
+prima, l'ologramma scrive «NON DISPONIBILE», come per YouTube). Nella Console resta una riga di errore CORS del primo
+tentativo: è normale. Il sipario della porta si apre a 2,4 m e l'audio del film arriva a 1 m dalla porta: i 4 m danno un attimo di
 vantaggio per farlo partire prima che si veda. Fino al 5 dicembre 2026 valeva tutto il corridoio dell'atrio da z 0,
 compreso il punto dove si comincia (z 1,8): con un canale TV in proiezione il film si scaricava a ogni apertura della
 Lobby 3D senza che si vedesse (2 MB nei primi 5 secondi, visti in una registrazione delle prestazioni dell'app vera).

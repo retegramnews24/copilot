@@ -17,25 +17,66 @@ let sala = { lampadario: { c: 0, i: 80 }, applique: { c: 0, i: 60 }, fuoco: true
 let porta = { open: false, n: 1 };
 let preferenze = { musica: 35, tv: 40, citta: 100 };
 window.preferenzeFinte = () => preferenze;
-// fila del barman, come la tiene il server vero (server/club/club-bar.js), con un secondo cliente finto (Bruno)
-const { BEVANDA, SP, consegna, cronologia, conGhiaccio, posatiDa } = await import('./bar-menu.js?x=' + Date.now());
+// fila del barman, come la tiene il server vero (server/club/club-bar.js: stesse decisioni di bar-menu.js), con un
+// secondo cliente finto, Bruno, che si vede nella sala: window.brunoTavolo(k), brunoBancone(k), brunoInPiedi(x, z)
+// (coordinate della Lobby), brunoVia() (esce dalla sala), ordinaBruno('negroni') ordina da dove sta.
+const BM = await import('./bar-menu.js?x=' + Date.now());
+const { BEVANDA, SP, TAVOLO, conGhiaccio, cronologia, daSalvare, decidi, mettiInFila, posatiDa, postoDi } = BM;
 let ordini = [], numero = 0, posati = [], bar = { ora: Date.now(), qui: Date.now(), ordini: [], posati: [], n: 1 };
+let io = null; // dove sono io (dal barman: coordinate della stanza, seduto, dentro la sala)
+let bruno = null; // la posa di Bruno nella Lobby, o null se non è nella sala
+let persone = [];
+const aggiornaPersone = () => (persone = bruno ? [{ id: 2, name: 'Bruno', clubPose: { ...bruno } }] : []);
+function infoFinta() {
+  const dove = u => {
+    if (String(u) === '1') return io?.dentro ? { x: io.pos.x, z: io.pos.z, seduto: !!io.seduto } : null;
+    return bruno ? { x: bruno.x - SP.x, z: bruno.z - SP.z, seduto: bruno.station === 'seat' } : null;
+  };
+  const sgabelli = new Set();
+  for (const u of ['1', '2']) {
+    const p = dove(u), posto = p?.seduto ? postoDi(p) : null;
+    if (posto?.[0] === 'b') sgabelli.add(Number(posto.slice(1)));
+  }
+  const posti = () => { try { return torneo.posti; } catch { return []; } }; // il torneo arriva più sotto
+  return { dove, sgabelli, pokerPosto: u => { const k = posti().findIndex(p => p && String(p.id) === String(u)); return k >= 0 ? k : null; } };
+}
 function tieniBar() {
   const now = Date.now();
   posati = posatiDa(ordini, posati, now); // i bicchieri lasciati al bancone e al tavolo
-  ordini = cronologia(ordini, now).filter(o => o.fine > now).map(({ id, u, nome, k, g, at, d, start }) => ({ id, u, nome, k, g, at, d, s: start }));
+  const r = decidi(ordini, posati, now, infoFinta(), () => ++numero);
+  ordini = cronologia(r.ordini, now).filter(o => o.fine > now).map(daSalvare);
+  // Bruno in piedi: il bicchiere passa in mano a lui
+  const suo = cronologia(ordini).filter(o => o.u === '2' && !o.rit && !o.posto && o.consegna <= now).pop();
+  if (suo && bruno && bruno.drink !== 'bar-' + suo.k + (suo.g ? '-g' : '')) {
+    bruno.drink = 'bar-' + suo.k + (suo.g ? '-g' : '');
+    aggiornaPersone();
+  }
   bar = { ora: now, qui: now, ordini: [...ordini], posati: [...posati], n: bar.n + 1 };
 }
-setInterval(tieniBar, 3000);
-function ordina(u, nome, k, g, x, z) {
+setInterval(tieniBar, 1000);
+function ordina(u, nome, k, g) {
   const b = BEVANDA.get(k);
-  ordini.push({ id: ++numero, u, nome, k, g: conGhiaccio(b, g), at: Date.now(), d: consegna({ x: x - SP.x, z: z - SP.z }) });
+  ordini = mettiInFila(ordini, { id: ++numero, u, nome, k, g: conGhiaccio(b, g), at: Date.now() }, Date.now());
   tieniBar();
 }
-window.ordinaBruno = (k = 'negroni', x = -16.9, z = 9.9) => ordina('2', 'Bruno', k, true, x, z);
-// ordine fatto da un posto preciso della Lobby (per provare il servizio al bancone e al tavolo senza sedersi)
-window.ordinaDa = (k, x, z, u = '1') => ordina(u, u === '1' ? 'Prova' : 'Bruno', k, true, x, z);
+window.ordinaBruno = (k = 'negroni', g = true) => ordina('2', 'Bruno', k, g);
+// Bruno nella sala: alle poltroncine del tavolo (k 0-5), agli sgabelli del bar (k 0-5), in piedi, fuori
+const sedia = k => { const a = -Math.PI / 2 + (Math.PI / 3) * k; return { x: TAVOLO.x + 1.1 * Math.cos(a), z: TAVOLO.z - 1.1 * Math.sin(a) }; };
+window.brunoTavolo = k => { const s = sedia(k); bruno = { station: 'seat', x: SP.x + s.x, z: SP.z + s.z, y: 0.5, yaw: Math.atan2(-(TAVOLO.x - s.x), -(TAVOLO.z - s.z)) }; aggiornaPersone(); };
+window.brunoBancone = k => { bruno = { station: 'seat', x: SP.x + 1.86, z: SP.z + 1.7 - 0.85 * k, y: 0.78, yaw: -Math.PI / 2 }; aggiornaPersone(); };
+window.brunoInPiedi = (x = -16.9, z = 11.6) => { bruno = { station: 'walk', x, z, yaw: 0 }; aggiornaPersone(); };
+window.brunoVia = () => { bruno = null; aggiornaPersone(); };
+// Bruno beve un sorso (tutto = true: lo finisce) dal suo bicchiere al posto: vuoto, il barman viene a ritirarlo
+window.brunoBeve = (tutto = false) => {
+  posati = posatiDa(ordini, posati, Date.now());
+  const p = posati.find(x => x.u === '2' && x.r > 0);
+  if (p) { p.r = tutto ? 0 : p.r - 1; p.ts = Date.now(); }
+  tieniBar();
+};
+window.statoBar = () => ({ ordini: cronologia(ordini).map(o => ({ id: o.id, k: o.k, rit: o.rit, posto: o.posto, d: o.d, d2: o.d2, start: o.start - Date.now(), pronto: o.pronto - Date.now(), fine: o.fine - Date.now() })), posati });
 const finto = {
+  peers: () => persone,
+  barQui: info => (io = info),
   games: undefined,
   me: () => ({ id: 1, name: 'Prova', security: true }),
   wallet: () => ({ btn: 200, gettoni: 5 }),
@@ -49,14 +90,11 @@ const finto = {
     { name: 'Al Jazeera English', url: 'https://live-hls-web-aje.getaj.net/AJE/index.m3u8' }
   ],
   barSend: m => {
-    if (m.action === 'ordina') {
-      const p = window.dove || [-14, 9]; // l'ultimo posto dato con lobby.place (la pagina non sa dove cammini)
-      ordina('1', 'Prova', m.k, m.g, p[0], p[1]);
-    }
-    // un sorso dal mio bicchiere al posto dove sono (come server/club/club-bar.js)
+    if (m.action === 'ordina') ordina('1', 'Prova', m.k, m.g);
+    if (m.action === 'tempo') tieniBar();
+    // un sorso dal mio bicchiere al posto dove sono seduto (come server/club/club-bar.js)
     if (m.action === 'sorso') {
-      const p = window.dove || [-14, 9];
-      const posto = consegna({ x: p[0] - SP.x, z: p[1] - SP.z }).posto;
+      const posto = io?.seduto ? postoDi(io.pos) : null;
       posati = posatiDa(ordini, posati, Date.now());
       const mio = posati.find(x => x.posto === posto && x.u === '1' && x.r > 0);
       if (mio) {
@@ -67,7 +105,7 @@ const finto = {
     }
     if (m.action === 'annulla') {
       const now = Date.now();
-      ordini = cronologia(ordini, now).filter(o => !(o.u === '1' && o.start > now)).map(({ id, u, nome, k, g, at, d, start }) => ({ id, u, nome, k, g, at, d, s: start }));
+      ordini = cronologia(ordini, now).filter(o => !(o.u === '1' && !o.rit && o.start > now)).map(daSalvare);
       tieniBar();
     }
   },

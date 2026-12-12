@@ -16,9 +16,22 @@ function stop() {
   video.load();
 }
 
-function play(url, options = {}) {
+// Le immagini del film servono anche all'ologramma della sala giochi (lobby3d/ologramma.js): un video da un altro sito
+// si può leggere solo se è aperto «con permesso» (crossOrigin) e il sito lo concede. Si prova prima così; se il sito
+// non lo concede il video va in errore prima di partire e si riapre senza permesso (si vede al cinema, l'ologramma
+// scrive «NON DISPONIBILE»). hls.js scarica da sé i pezzi e il suo video si legge sempre.
+let conPermesso = false,
+  partito = false,
+  ultimo = null;
+
+function play(url, options = {}, permesso = true) {
   stop();
   failed = options.failed || null;
+  ultimo = { url, options };
+  conPermesso = permesso;
+  partito = false;
+  if (permesso) video.crossOrigin = 'anonymous';
+  else video.removeAttribute('crossorigin');
   const start = () =>
     video.play().catch(() => {
       // senza un tocco dentro il riquadro il browser può rifiutare il suono: si parte muti, la Lobby lo riaccende
@@ -28,9 +41,12 @@ function play(url, options = {}) {
   hls = playStream(video, url, { started: options.autoplay === false ? null : start, failed: data => failed?.(data?.details) });
 }
 
-// lettore del browser (iPhone, Safari): un errore del video vale come resa
+video.addEventListener('loadeddata', () => (partito = true));
+// lettore del browser (iPhone, Safari): un errore del video vale come resa, salvo il primo tentativo col permesso
 video.addEventListener('error', () => {
-  if (!hls && video.getAttribute('src')) failed?.(video.error?.message || 'errore del video');
+  if (hls || !video.getAttribute('src')) return;
+  if (conPermesso && !partito && ultimo) return play(ultimo.url, ultimo.options, false);
+  failed?.(video.error?.message || 'errore del video');
 });
 
 window.binottolandLettore = {

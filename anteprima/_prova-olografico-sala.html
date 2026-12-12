@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · ologramma nella sala giochi</title>
+<!-- L'ologramma a 360 gradi nella Lobby 3D vera, senza server (docs/finiture-lobby.md, «Monitor olografico a 360
+     gradi»; codice public/lobby3d/ologramma.js). Al cinema si proietta per finta Big Buck Bunny (Blender Foundation,
+     CC BY 3.0, da Wikimedia Commons): l'ologramma della sala giochi mostra lo stesso film.
+     ?film=youtube  al cinema un video di YouTube: l'ologramma fa lampeggiare «NON DISPONIBILE»
+     ?film=niente   cinema senza proiezione: ologramma spento
+     Il personaggio parte in sala giochi davanti all'ologramma; col tasto V la vista dagli occhi. -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+const FILM = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm';
+const modo = new URLSearchParams(location.search).get('film') || 'film';
+const inizio = Date.now();
+const proiezione = {
+  film: { id: 'sala-1', projection: { url: FILM, title: 'Big Buck Bunny', playback: { playing: true, position: 0, updated: inizio } } },
+  youtube: { id: 'sala-1', projection: { youtube: 'aqz-KE-bpKQ', title: 'Big Buck Bunny', playback: { playing: true, position: 0, updated: inizio } } },
+  niente: null
+}[modo];
+const app = new Proxy({
+  games: () => ['pong', 'moto-trial'],
+  peers: () => [],
+  me: () => ({ id: 'io' }),
+  projection: () => proiezione
+}, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+// in sala giochi, 4,5 m più in là dell'ologramma (x -13, z 0), girato verso di lui e con lo sguardo in su
+setTimeout(() => lobby.place(-13, 4.5, 0, -0.25), 1500);
+window.pronto = true;
+</script>
+</body></html>

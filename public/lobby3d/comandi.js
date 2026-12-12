@@ -205,10 +205,14 @@ export function buildControls(kit) {
       } else if (kit.sedute.monitor) kit.stopMonitor();
     }, 80);
   });
-  let lockFailed = false;
-  document.addEventListener('pointerlockerror', () => {
-    lockFailed = true;
-  });
+  // Un aggancio rifiutato dal browser non vale per sempre: Chrome lo rifiuta per circa un secondo dopo Esc (e se la
+  // finestra non ha il fuoco), e prima da lì in poi la vista si girava solo tenendo premuto (12 dicembre 2026). Si
+  // riprova al clic dopo, passato un attimo.
+  let lockRetryAt = 0;
+  const lockFailed = () => {
+    lockRetryAt = performance.now() + 1200;
+  };
+  document.addEventListener('pointerlockerror', lockFailed);
   host.addEventListener('pointerdown', e => {
     if (kit.active && pinball.active) {
       if (pinball.pointer(e)) e.preventDefault();
@@ -220,17 +224,14 @@ export function buildControls(kit) {
       e.pointerType === 'mouse' &&
       !locked() &&
       !bacheca.boardOpen &&
-      !lockFailed &&
+      performance.now() >= lockRetryAt &&
       host.requestPointerLock &&
       !e.target.closest?.('button,input,select,a,label')
     ) {
       try {
-        const r = host.requestPointerLock();
-        r?.catch?.(() => {
-          lockFailed = true;
-        });
+        host.requestPointerLock()?.catch?.(lockFailed);
       } catch (err) {
-        lockFailed = true;
+        lockFailed();
       }
       if (e.button === 0) return;
     }

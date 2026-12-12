@@ -176,6 +176,40 @@ più largo della cosa), **movimenti fluidi**, **più sporgenti** (fino a 30 cm).
 - Codice `public/lobby3d/pannello-led.js` (`PANNELLO` per spostarlo), chiamato da `atrio.js`; impronta della Lobby
   salvata di nuovo.
 
+## Monitor olografico a 360 gradi (12 dicembre 2026, nella sala giochi)
+
+Idea del proprietario: un cilindro di luce appeso al centro della sala giochi che mostra, da ogni lato, il film che
+si sta proiettando nella sala cinema. Nella Lobby vera da questa versione (codice `public/lobby3d/ologramma.js`,
+modello `public/lobby3d/models/ologramma.glb`).
+
+- **Com'è (scelte del proprietario, dopo molte prove):** solo l'ologramma, senza base, vetro né tavolino (provati e
+  tolti), **1,70 m di diametro e 0,675 m di altezza** (16:9 rispetto a 1,20 m; allargato perché visto da sotto la
+  sagoma comprende anche il fondo e sembrava 4:3: da circa 5 m ora è 1,71 volte l'altezza, più vicino diventa più
+  alta). **Appeso a un filo solo** d'ottone fino a un piccolo rosone sul soffitto (provata e tolta una gabbia a
+  lampadario: torna con `CON_GABBIA` nello script).
+- **Il film riempie sempre tutta la sagoma del cilindro** (dopo due prove: film avvolto sul vetro con la linea di
+  chiusura, poi un'immagine sospesa al centro che lasciava vuoti gli angoli): da qualunque lato e altezza dentro c'è
+  solo film, dritto. Come è fatto: un cilindro chiuso; ogni punto della sua sagoma prende il film dalla sua posizione
+  sullo schermo, dentro il riquadro della sagoma, ingrandito finché la copre (16:9, si taglia quello che avanza).
+  Righe sottili, leggero tremolio, ogni tanto un piccolo strappo, bordo di luce azzurra sui lati. Ognuno lo vede dal
+  suo punto di vista. Il pezzo di filo dietro l'ologramma non si vede attraverso il film.
+- **Cosa mostra (scelte del proprietario):** il film del cinema; con YouTube, o un film da un sito che non lascia
+  leggere le immagini, lampeggia la scritta «NON DISPONIBILE»; cinema senza proiezione: ologramma spento (resta il
+  filo). Il film gira su ogni telefono quando il personaggio è al cinema o in sala giochi, nelle altre sale si ferma
+  (`docs/cinema.md`, «Quando si scarica il film»). Sotto l'ologramma il film si sente piano (al massimo il 30% del
+  volume del cinema, sparisce a 6 m).
+- **Posto:** al centro della sala giochi, x -13, z 0 della Lobby, da 2,215 a 2,89 m, filo fino al soffitto (3,40 m).
+  In `blender/sala-giochi.blend`, collezione «Da spostare», vuoto «Monitor olografico» (in basso all'ologramma) con i
+  figli «Monitor olografico · Ologramma» e «· Filo»: se il proprietario lo sposta, si riporta in `OLOGRAMMA` di
+  `ologramma.js`. Una delle strisce di luce del soffitto si vede attraverso l'ologramma.
+- **Modello:** `blender/tavolino-olografico.blend`, rifatto da `blender/tavolino_olografico_build.py` (`Schermo` dà le
+  misure, `Struttura` è il filo; interruttori `SOLO_OLOGRAMMA`, `CON_TAVOLINO`, `CON_GABBIA`), esportato in
+  `public/lobby3d/models/ologramma.glb` e `anteprima/_prova-olografico.glb`.
+- **Prove:** `/_prova-olografico-sala.html` è la Lobby vera con Big Buck Bunny (Blender Foundation, CC BY 3.0, da
+  Wikimedia Commons) proiettato per finta al cinema; `?film=youtube` e `?film=niente` per gli altri due casi; col
+  tasto V la vista dagli occhi. `/_prova-olografico.html` è l'ologramma da solo (`anteprima/_prova-ologramma.js`):
+  la vista gira da sola e riparte 4 secondi dopo l'ultimo tocco. Le due pagine non sono in `tests/pagine.test.mjs`
+  perché scaricano il film da Wikimedia.
 ## Grafica Alta · Media · Bassa (7 dicembre 2026, scelte del proprietario)
 
 Nelle Impostazioni, pagina principale sotto «Aspetto», la riga «🧊 Grafica della Lobby 3D» con i tasti Bassa · Media ·

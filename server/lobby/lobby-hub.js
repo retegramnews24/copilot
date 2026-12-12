@@ -134,7 +134,7 @@ export class LobbyHub extends LobbyPresence {
         ...salaPokerState(await this.ctx.storage.get('salaPoker')),
         base: basePoker(await this.ctx.storage.get('salaPokerBase'))
       },
-      bar: await barState(this.ctx.storage), // fila degli ordini al barman della sala poker (club-bar.js)
+      bar: await barState(this.ctx.storage, Date.now(), this.ctx), // fila del barman della sala poker (club-bar.js)
       stools: (await this.ctx.storage.get('stools')) ?? {},
       pinballTop: (await this.ctx.storage.get('pinballTop')) ?? [],
       pinballTopGT: (await this.ctx.storage.get('pinballTopGT')) ?? [],

@@ -29,17 +29,8 @@ PEZZI = ['busto', 'testa', 'braccio_L', 'braccio_R', 'avambraccio_L', 'avambracc
 LATO = {'dx': 'L', 'sx': 'R'}
 PIANO = 0.9215  # piano di lavoro
 BANCO = (3.32, -0.4)  # il posto del barman (nel gioco BANCO, z = -Y)
-SCALA = dict(x=3.84, z=2.78, fuori=0.48, gradini=(0.35, 0.70, 1.05, 1.40), chiusa=-0.10)
-
-
-def lato_scala(h):
-    """x del montante della scala aperta all'altezza h da terra, rispetto alla barra"""
-    return -SCALA['fuori'] * (1 - h / SCALA['z'])
-
-
-def gradino(h):
-    """centro del gradino all'altezza h (X della sala)"""
-    return SCALA['x'] + lato_scala(h) - 0.075
+TAGLIERE = (3.32, -1.5)  # davanti al tagliere (nel gioco TAGLIERE_Z 1,5): ci taglia gli agrumi
+# (la scaletta per le mensole alte non c'è più, 12 dicembre 2026: le bottiglie stanno a portata, sotto il piano)
 
 
 # ---------------- le cose che il barman prende: copie locali (quelle della sala collegata si nascondono)
@@ -49,8 +40,7 @@ SU_POLLICE = ((1, 0, 0), (0, 0, -1), (0, 1, 0))  # la cosa dritta lungo il polli
 GIU_POLLICE = ((0, 1, 0), (1, 0, 0), (0, 0, -1))  # coricata (lungo X) che punta in giù: -X della cosa → -Y
 PRESE = {
     'bottiglia': ('bottiglia_amaro', (0, -0.11, -0.245), SU_POLLICE),
-    'bottiglia_media': ('bottiglia_vermouth', (0, -0.11, -0.245), SU_POLLICE),
-    'bottiglia_alta': ('bottiglia_prosecco', (0, -0.11, -0.245), SU_POLLICE),
+    'bottiglia_alta': ('bottiglia_prosecco', (0, -0.11, -0.245), SU_POLLICE),  # le bollicine (stappa)
     'bicchiere': ('bicchiere_tumbler', (0, -0.045, -0.245), SU_POLLICE),
     'vecchio': ('bicchiere_tumbler', (0, -0.045, -0.245), SU_POLLICE),  # nel gioco: il whisky del tavolo
     'shaker': ('attrezzo_shaker', (0, -0.09, -0.245), SU_POLLICE),
@@ -62,6 +52,13 @@ PRESE = {
     'paletta': ('attrezzo_paletta', (0, -0.02, -0.335), ((-1, 0, 0), (0, 0, 1), (0, 1, 0))),
     'panno': ('panno_barman', (0, 0, -0.245), SU_POLLICE),
     'guarnizione': ('fetta_arancia', (0, 0.02, -0.25), SU_POLLICE),
+    # gli attrezzi nuovi (barman_attrezzi.py): il coltellino con la lama in avanti lungo l'avambraccio e il filo in
+    # giù (dalla parte opposta al pollice); il mezzo agrume oltre il pugno; lo spremiagrumi coi manici nel pugno e la
+    # coppa avanti, aperta verso il pollice; la scorza tra le dita
+    'coltello': ('attrezzo_coltello', (0, 0, -0.29), ((0, 0, -1), (-1, 0, 0), (0, 1, 0))),
+    'agrume': ('attrezzo_agrume', (0, 0, -0.3), ((1, 0, 0), (0, 1, 0), (0, 0, 1))),
+    'spremino': ('attrezzo_spremino', (0, 0, -0.335), ((0, 0, 1), (1, 0, 0), (0, 1, 0))),
+    'scorza': ('attrezzo_scorza', (0, -0.01, -0.27), SU_POLLICE),
 }
 
 
@@ -126,9 +123,20 @@ def prepara():
             rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
             rgb = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
             b.inputs['Base Color'].default_value = (*rgb, 1)
+    # gli attrezzi nuovi non sono nella sala collegata: si fanno qui (barman_attrezzi.py) e si nascondono come gli altri
+    if not O.get('attrezzo_coltello'):
+        import sys
+        sys.path.insert(0, QUI)
+        import barman_attrezzi
+        for o in barman_attrezzi.crea(bpy.data.collections['barman']):
+            o.hide_set(True)
+        bpy.context.view_layer.update()  # la posizione nel mondo, per le copie qui sotto
     for nome, (sala, _, _) in PRESE.items():
         copia(sala, nome)
-    copia('scala_bar', 'scala')
+    # la scaletta non c'è più: quella della sala collegata si nasconde
+    for o in O:
+        if o.name in ('scala_bar', 'm_scala'):
+            o.hide_set(True)
     sc = bpy.context.scene
     sc.render.fps = FPS
 
@@ -316,47 +324,16 @@ def mosse():
             (40, FERMO, IN_MANO, RIPOSO_SX, None),
             (44, FERMO, IN_MANO, RIPOSO_SX, None)],
             [(22, 'prendi', 'dx', 'bottiglia')], None))
-    # mensole in mezzo e in alto, con la scala: girato verso il mobile la apre, sale, prende, scende, la chiude
-    for nome, alto, passi in (('sali_media', 1.913, 2), ('sali_alta', 2.363, 3)):
-        bot = (-0.645, -0.25, alto + 0.11)
-        cosa = 'bottiglia_media' if passi == 2 else 'bottiglia_alta'
-        stile = lambda h, s: (-(SCALA['x'] + lato_scala(h) - BANCO[0]), s, h)  # montante (s = ±0,2)
-        kk = [(0, FERMO, RIPOSO_DX, RIPOSO_SX, (0, 0)),
-              (8, con(FERMO, gira=180, av=0.18), (stile(1.2, -0.2), SU), (stile(1.2, 0.2), SU), (0, 0)),
-              (16, con(FERMO, gira=180, av=0.16, busto=(4, 0, 0)), (stile(1.2, -0.2), SU), (stile(1.2, 0.2), SU),
-               (0, 1))]
-        f = 16
-        for p in range(1, passi + 1):
-            h = SCALA['gradini'][p - 1]
-            av = -(gradino(h) - BANCO[0]) + 0.02
-            gamba = 'coscia_L' if p % 2 else 'coscia_R'
-            stinco = gamba.replace('coscia', 'stinco')
-            kk.append((f + 4, con(FERMO, gira=180, av=av + 0.05, giu=-(h - 0.2), **{gamba: (60, 0, 0),
-                                                                                 stinco: (-80, 0, 0)}),
-                       (stile(h + 1.25, -0.2), SU), (stile(h + 1.15, 0.2), SU), (0, 1)))
-            kk.append((f + 8, con(FERMO, gira=180, av=av, giu=-h), (stile(h + 1.3, -0.2), SU),
-                       (stile(h + 1.2, 0.2), SU), (0, 1)))
-            f += 8
-        su_ = SCALA['gradini'][passi - 1]
-        av = -(gradino(su_) - BANCO[0]) + 0.02
-        presa_f = f + 10
-        kk += [(f + 8, con(FERMO, gira=180, av=av, giu=-su_, busto=(-14, 0, 0), testa=(-10, 0, 0)), (bot, SU),
-                (stile(su_ + 1.2, 0.2), SU), (0, 1)),
-               (presa_f, con(FERMO, gira=180, av=av, giu=-su_, busto=(-14, 0, 0), testa=(-10, 0, 0)), (bot, SU),
-                (stile(su_ + 1.2, 0.2), SU), (0, 1)),
-               (f + 18, con(FERMO, gira=180, av=av, giu=-su_), ((bot[0] + 0.3, -0.2, bot[2] - 0.1), SU),
-                (stile(su_ + 1.2, 0.2), SU), (0, 1))]
-        f += 18
-        for p in range(passi, 0, -1):
-            h = SCALA['gradini'][p - 2] if p > 1 else 0.0
-            av = -(gradino(h) - BANCO[0]) + 0.02 if p > 1 else 0.16
-            kk.append((f + 8, con(FERMO, gira=180, av=av, giu=-h), ((-0.25, -0.18, h + 1.1), SU),
-                       (stile(h + 1.2, 0.2), SU), (0, 1)))
-            f += 8
-        kk += [(f + 8, con(FERMO, gira=180, av=0.18), ((-0.1, -0.18, 1.15), SU), (stile(1.2, 0.2), SU), (0, 0)),
-               (f + 18, FERMO, IN_MANO, RIPOSO_SX, (0, 0)),
-               (f + 22, FERMO, IN_MANO, RIPOSO_SX, (0, 0))]
-        M.append((nome, bb, {}, kk, [(presa_f, 'prendi', 'dx', cosa)], None))
+    # bottiglie sotto il piano di lavoro (rastrelliera e frigo, scelta del proprietario del 12 dicembre 2026: tutte a
+    # portata, niente scala): si china, la prende e si raddrizza; all'indietro la rimette
+    chinato = con(CHINO, busto=(-34, 0, 0), giu=0.14, **GINOCCHIA)
+    M.append(('prendi_sotto', b0, {}, [
+        (0, FERMO, RIPOSO_DX, RIPOSO_SX, None),
+        (9, chinato, ((0.28, 0.12, 0.6), SU), RIPOSO_SX, None),
+        (13, chinato, ((0.28, 0.12, 0.6), SU), RIPOSO_SX, None),
+        (22, con(FERMO, busto=(-10, 0, 0)), ((0.27, 0.16, 1.02), SU), RIPOSO_SX, None),
+        (28, FERMO, IN_MANO, RIPOSO_SX, None)],
+        [(13, 'prendi', 'dx', 'bottiglia')], None))
     # versa dalla bottiglia nel recipiente al posto (col beccuccio: il collo sopra il bordo)
     M.append(('versa', b0, {'dx': 'bottiglia'}, [
         (0, FERMO, IN_MANO, RIPOSO_SX, None),
@@ -526,20 +503,130 @@ def mosse():
         (96, con(CHINO, gira=180, av=-0.06), (pf, (-0.7, 0.7, 0.3)), None, None),
         (104, con(CHINO, gira=180, av=-0.06), (pf, (-1, 0, 0.3)), None, None),
         (114, FERMO, RIPOSO_DX, RIPOSO_SX, None)], [(40, 'macina'), (86, 'caffe_pronto')], None))
+
+    # ---- passaggi in più (scelte del proprietario, 12 dicembre 2026) ----
+    # raffredda il bicchiere (accanto, a destra): la paletta mette il ghiaccio nel bicchiere, poi lo fa girare
+    giro_f = []
+    for i, f in enumerate(range(68, 93, 4)):
+        a = i * math.pi / 2
+        giro_f.append((f, con(CHINO), ((0.36 + 0.02 * math.cos(a), 0.2 + 0.02 * math.sin(a), PIANO + 0.08),
+                                       (0.12 * math.cos(a), 0.12 * math.sin(a), 1)), RIPOSO_SX, None))
+    M.append(('raffredda', b0, {}, [
+        (0, FERMO, RIPOSO_DX, RIPOSO_SX, None),
+        (10, con(CHINO, de=0.2), (pal, (0, -0.2, 1)), RIPOSO_SX, None),
+        (13, con(CHINO, de=0.2), (pal, (0, -0.2, 1)), RIPOSO_SX, None),
+        (22, con(CHINO, de=0.2, busto=(-26, 0, 0)), ((0.36, 0.5, 1.0), (0.4, -0.3, 0.85)), RIPOSO_SX, None),
+        (28, con(CHINO, de=0.2), ((0.34, 0.48, 1.1), (0, -0.2, 1)), RIPOSO_SX, None),
+        (36, con(CHINO, de=0.12), ((0.36, 0.36, 1.14), (0, -0.2, 1)), RIPOSO_SX, None),
+        (42, con(CHINO, de=0.12), ((0.36, 0.34, 1.12), (0, -0.85, 0.3)), RIPOSO_SX, None),
+        (50, con(CHINO, de=0.2), (pal, (0, -0.2, 1)), RIPOSO_SX, None),
+        (58, con(CHINO), RIPOSO_DX, RIPOSO_SX, None),
+        (64, con(CHINO), (sopra(POSTO_DX, 0.045), SU), RIPOSO_SX, None),
+        *giro_f,
+        (96, con(CHINO), (sopra(POSTO_DX, 0.045), SU), RIPOSO_SX, None),
+        (98, con(CHINO), (sopra(POSTO_DX, 0.045), SU), RIPOSO_SX, None),
+        (106, FERMO, RIPOSO_DX, RIPOSO_SX, None)],
+        [(13, 'prendi', 'dx', 'paletta'), (42, 'ghiaccio'), (50, 'lascia', 'dx', 'riposo'),
+         (64, 'prendi', 'dx', 'bicchiere'), (98, 'lascia', 'dx', 'qui')], (68, 92)))
+    # svuota il ghiaccio del bicchiere raffreddato nel pozzetto, prima di filtrarci il cocktail
+    M.append(('svuota', b0, {}, [
+        (0, FERMO, RIPOSO_DX, RIPOSO_SX, None),
+        (8, con(CHINO), (sopra(POSTO_DX, 0.045), SU), RIPOSO_SX, None),
+        (10, con(CHINO), (sopra(POSTO_DX, 0.045), SU), RIPOSO_SX, None),
+        (18, con(CHINO, de=0.15), ((0.34, 0.45, 1.08), SU), RIPOSO_SX, None),
+        (24, con(CHINO, de=0.15), ((0.34, 0.5, 1.1), (0, 0.7, -0.7)), RIPOSO_SX, None),
+        (30, con(CHINO, de=0.15), ((0.34, 0.5, 1.1), (0, 0.8, -0.6)), RIPOSO_SX, None),
+        (36, con(CHINO, de=0.15), ((0.34, 0.45, 1.08), SU), RIPOSO_SX, None),
+        (44, con(CHINO), (sopra(POSTO_DX, 0.045), SU), RIPOSO_SX, None),
+        (46, con(CHINO), (sopra(POSTO_DX, 0.045), SU), RIPOSO_SX, None),
+        (54, FERMO, RIPOSO_DX, RIPOSO_SX, None)],
+        [(10, 'prendi', 'dx', 'bicchiere'), (26, 'svuota'), (46, 'lascia', 'dx', 'qui')], None))
+    # taglia un agrume sul tagliere (davanti al tagliere, girato verso il bancone): la sinistra lo tiene, la destra
+    # prende il coltellino e taglia; per la spremuta e i succhi (taglia_mezzo) si porta via la metà nella sinistra
+    bt_ = (TAGLIERE[0], TAGLIERE[1], 90.0)
+    vecchia = dict(BASE)
+    BASE.update(x=bt_[0], y=bt_[1], giro=bt_[2])
+    kn = attrezzo('coltello')
+    BASE.update(vecchia)
+    frutto = (0.33, 0.03, 0.9415)  # il mezzo agrume sul tagliere (RIPOSO in barman_attrezzi.py)
+    tiene = ((0.33, -0.02, 1.02), (1, 0, 0))
+    chino_t = con(CHINO, busto=(-26, 0, 0), testa=(18, 0, 0))
+    tagli = []
+    for i, f in enumerate(range(24, 45, 4)):
+        giu_ = i % 2 == 0
+        tagli.append((f, chino_t, ((0.33, 0.07 - 0.004 * i, 1.0 if giu_ else 1.08), SU), tiene, None))
+    for nome, mezzo in (('taglia', False), ('taglia_mezzo', True)):
+        kk = [(0, FERMO, RIPOSO_DX, RIPOSO_SX, None),
+              (10, chino_t, (kn, SU), tiene, None),
+              (12, chino_t, (kn, SU), tiene, None),
+              (20, chino_t, ((0.3, 0.09, 1.1), SU), tiene, None),
+              *tagli,
+              (52, chino_t, (kn, SU), tiene, None),
+              (54, chino_t, (kn, SU), tiene, None)]
+        ev = [(12, 'prendi', 'dx', 'coltello'), (24, 'taglio'), (32, 'taglio'), (40, 'taglio'),
+              (54, 'lascia', 'dx', 'riposo')]
+        if mezzo:
+            kk += [(56, chino_t, RIPOSO_DX, tiene, None),
+                   (64, FERMO, RIPOSO_DX, ((0.28, -0.14, 1.05), (1, 0, 0)), None)]
+            ev.append((56, 'prendi', 'sx', 'agrume'))
+        else:
+            kk += [(62, FERMO, RIPOSO_DX, RIPOSO_SX, None)]
+        M.append((nome, bt_, {}, kk, ev, None))
+    # spreme col spremiagrumi a mano: la destra lo prende (accanto al pozzetto), la sinistra ci mette il mezzo agrume,
+    # spreme sopra il posto (recipiente o bicchiere) e lo rimette
+    BASE.update(x=b0[0], y=b0[1], giro=b0[2])
+    spr = attrezzo('spremino')
+    BASE.update(vecchia)
+    porta_sx = ((0.28, -0.14, 1.05), (1, 0, 0))
+    strizza = []
+    for i, f in enumerate(range(34, 59, 6)):
+        k = i % 2
+        strizza.append((f, con(CHINO), ((0.28, 0.0, 1.15 - 0.025 * k), (0, 0.15 * k, 1)),
+                        ((0.33, -0.03, 1.2 - 0.03 * k), (0, 0, 1)), None))
+    M.append(('spreme', b0, {'sx': 'agrume'}, [
+        (0, FERMO, RIPOSO_DX, porta_sx, None),
+        (10, con(CHINO, de=0.35, busto=(-18, 0, 0)), (spr, SU), porta_sx, None),
+        (13, con(CHINO, de=0.35, busto=(-18, 0, 0)), (spr, SU), porta_sx, None),
+        (22, FERMO, ((0.32, 0.06, 1.12), SU), ((0.3, -0.02, 1.16), (1, 0, 0)), None),
+        (24, FERMO, ((0.32, 0.06, 1.12), SU), ((0.3, -0.02, 1.16), (1, 0, 0)), None),
+        (30, con(CHINO), ((0.28, 0.0, 1.15), SU), ((0.33, -0.03, 1.2), (0, 0, 1)), None),
+        *strizza,
+        (64, FERMO, ((0.32, 0.06, 1.12), SU), RIPOSO_SX, None),
+        (74, con(CHINO, de=0.35, busto=(-18, 0, 0)), (spr, SU), RIPOSO_SX, None),
+        (76, con(CHINO, de=0.35, busto=(-18, 0, 0)), (spr, SU), RIPOSO_SX, None),
+        (84, FERMO, RIPOSO_DX, RIPOSO_SX, None)],
+        [(13, 'prendi', 'dx', 'spremino'), (24, 'lascia', 'sx', 'riposo'), (34, 'versa'), (58, 'basta'),
+         (76, 'lascia', 'dx', 'riposo')], None))
+    # scorza d'arancia spremuta sopra il bicchiere (al posto o accanto) e un ultimo giro col cucchiaio
+    for nome, dove in (('scorza', POSTO), ('scorza_destra', POSTO_DX)):
+        mesc = []
+        for i, f in enumerate(range(63, 85, 3)):
+            a = i * math.pi / 2
+            mesc.append((f, con(CHINO), ((dove[0] + 0.015 * math.cos(a), dove[1] + 0.015 * math.sin(a), 1.22), SU),
+                         RIPOSO_SX, None))
+        M.append((nome, b0, {}, [
+            (0, FERMO, RIPOSO_DX, RIPOSO_SX, None),
+            (12, con(CHINO, de=0.6), ((0.37, 1.12, 0.99), SU), RIPOSO_SX, None),
+            (15, con(CHINO, de=0.6), ((0.37, 1.12, 0.99), SU), RIPOSO_SX, None),
+            (26, con(CHINO), ((dove[0], dove[1], 1.14), (0, -0.3, 0.95)), RIPOSO_SX, None),
+            (30, con(CHINO), ((dove[0], dove[1], 1.13), (0.6, 0, 0.8)), RIPOSO_SX, None),
+            (34, con(CHINO), ((dove[0], dove[1], 1.14), (0, -0.3, 0.95)), RIPOSO_SX, None),
+            (40, con(CHINO), ((dove[0], dove[1] + 0.03, 1.06), SU), RIPOSO_SX, None),
+            (42, con(CHINO), ((dove[0], dove[1] + 0.03, 1.06), SU), RIPOSO_SX, None),
+            (50, girato, (cuc, (-1, 0, 0.2)), RIPOSO_SX, None),
+            (52, girato, (cuc, (-1, 0, 0.2)), RIPOSO_SX, None),
+            (60, con(CHINO), ((dove[0], dove[1], 1.24), SU), RIPOSO_SX, None),
+            *mesc,
+            (88, con(CHINO), ((dove[0], dove[1], 1.26), SU), RIPOSO_SX, None),
+            (96, girato, (cuc, (-1, 0, 0.2)), RIPOSO_SX, None),
+            (98, girato, (cuc, (-1, 0, 0.2)), RIPOSO_SX, None),
+            (106, FERMO, RIPOSO_DX, RIPOSO_SX, None)],
+            [(15, 'prendi', 'dx', 'scorza'), (30, 'scorza'), (42, 'lascia', 'dx', 'riposo'),
+             (52, 'prendi', 'dx', 'cucchiaio'), (98, 'lascia', 'dx', 'riposo')], None))
     return M
 
 
 # ---------------- costruzione sulla linea del tempo
-def scala_in(st):
-    """la scala (copia locale) nella base: destra st[0], apertura st[1] (0 chiusa, 1 aperta)"""
-    s = O.get('m_scala')
-    if not s or st is None:
-        return
-    s.location = nel_mondo((-(SCALA['x'] - BANCO[0]), st[0], SCALA['z']))
-    s.rotation_mode = 'XYZ'
-    s.rotation_euler = (0, SCALA['chiusa'] * (1 - st[1]), 0)
-
-
 def costruisci():
     prepara()
     sc = bpy.context.scene
@@ -565,7 +652,6 @@ def costruisci():
                     err = mano(lato, nel_mondo(h[0]), nel_mondo(h[1], False))
                     if err > 0.01:
                         print('attenzione:', nome, f, lato, 'il pugno non arriva, scarto', round(err, 3))
-            scala_in(st)
             for n in PEZZI:
                 q = O[n].rotation_quaternion
                 if n in ultimo and ultimo[n].dot(q) < 0:
@@ -575,9 +661,6 @@ def costruisci():
                 O[n].keyframe_insert('rotation_quaternion', frame=inizio + f)
             O['personaggio'].keyframe_insert('location', frame=inizio + f)
             O['personaggio'].keyframe_insert('rotation_euler', frame=inizio + f)
-            if st is not None and O.get('m_scala'):
-                O['m_scala'].keyframe_insert('location', frame=inizio + f)
-                O['m_scala'].keyframe_insert('rotation_euler', frame=inizio + f)
         inizio += chiavi[-1][0] + 6
     sc.frame_start, sc.frame_end = 1, inizio
     cose_in_mano(elenco)
@@ -657,15 +740,12 @@ def esporta(elenco):
         m = presa(n)
         p = m.translation
         prese[n] = [round(p.x, 4), round(p.z, 4), round(-p.y, 4)] + in_gioco_q(m.to_quaternion())
-    uscita = {'fps': FPS, 'prese': prese,
-              'scala': {'x': SCALA['x'], 'z': SCALA['z'], 'chiusa': SCALA['chiusa'], 'gradini': SCALA['gradini']},
-              'mosse': {}}
+    uscita = {'fps': FPS, 'prese': prese, 'mosse': {}}
     inizio = 1
     for nome, base, ini, chiavi, eventi, giro in elenco:
         BASE.update(x=base[0], y=base[1], giro=base[2])
         per_f = stati(nome, base, ini, chiavi, eventi)
         quadri = []
-        usa_scala = any(k[4] is not None for k in chiavi)
         for f in range(chiavi[-1][0] + 1):
             sc.frame_set(inizio + f)
             r = O['personaggio']
@@ -674,10 +754,6 @@ def esporta(elenco):
             q = {n: in_gioco_q(O[n].rotation_quaternion) for n in PEZZI}
             qd = {'q': q, 'corpo': [round(av, 4), round(de, 4), round(-su, 4), round(gira, 3)],
                   'mani': [per_f[f]['dx'], per_f[f]['sx']]}
-            if usa_scala and O.get('m_scala'):
-                s = O['m_scala']
-                apertura = 1 - s.rotation_euler.y / SCALA['chiusa']
-                qd['scala'] = [round(nella_base(s.location)[1], 4), round(apertura, 4)]
             quadri.append(qd)
         uscita['mosse'][nome] = {
             'base': {'x': base[0], 'y': base[1], 'giro': base[2]},

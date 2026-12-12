@@ -35,6 +35,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   caricamento iniziale. Schermate riviste una per una e scelte dal proprietario nell'anteprima. File
   `public/lobby3d/pannello-led.js`, `atrio.js`, `anteprima/_prova-impronta.json`, timbri. **Da provare su staging sul
   telefono** (scalda? due telefoni vedono la stessa schermata?).
+- **Ologramma a 360 gradi in sala giochi (12 dicembre; nel commit unico con barman e mouse, non ancora caricato;
+  `docs/finiture-lobby.md`, «Monitor olografico a 360 gradi»).** Cilindro di luce di 1,70 m appeso a un filo
+  al centro della sala giochi, mostra il film del cinema (YouTube o film non leggibile: «NON DISPONIBILE»; cinema
+  vuoto: spento). Il film ora gira anche in sala giochi (`film.js`, `docs/cinema.md`); il lettore del cinema apre i
+  video prima «con permesso» (`public/cinema/lettore.js`). Provato nell'anteprima (`/_prova-olografico-sala.html`),
+  `test:pagine` passa con l'impronta nuova. **Da provare su staging sul telefono:** si vede il film del cinema vero,
+  un canale TV, il suono piano sotto l'ologramma, se scalda di più.
 - **Calcio balilla, guasto trovato di passaggio (12 dicembre):** `npm run test:partite-lunghe` fallisce col seme 792,
   «palla nel tavolo a 30.45 s» (`node tests/partite-lunghe.mjs --seme 792`). Non c'entra col biliardo: quel seme non
   era mai stato raggiunto prima. Da sistemare.
@@ -43,6 +50,17 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   (`docs/prove-con-devtools.md`). Le tre prove di Fable sul telefono: la barra arriva a «Lobby pronta», in Debug
   «programmi» non sale entrando, un minuto nell'atrio non cambia niente.
 - **Sala poker, tappa 5 di 5 (`docs/poker.md`):** chiusura, dopo la prova del torneo in due.
+- **Barman della sala poker (12 dicembre; nel commit unico con l'ologramma, non ancora caricato; `docs/poker.md`, «Consegna, ripiego e ritiro dei
+  vuoti» e «Mosse del barman»).** Consegna decisa quando la bevanda è pronta (seduto al tavolo → tavolo, seduto al bar
+  → bancone, in piedi → in mano), ripiego per chi se ne va (posto del torneo, se no sgabello libero), ritiro dei vuoti,
+  niente scaletta (bottiglie sotto il piano), passaggi nuovi (raffredda, taglia, spreme, scorza). Scelte già fatte dal
+  proprietario: non riproporle. Provato nell'anteprima con Bruno; **da far vedere al proprietario nell'anteprima**
+  prima del commit, poi **da provare su staging in due**. Il modello della sala non è stato rifatto (la scaletta è
+  solo nascosta nel gioco).
+- **Mouse agganciato alla vista (12 dicembre; nel commit unico con l'ologramma, non ancora caricato; `public/lobby3d/comandi.js`).** Un aggancio
+  rifiutato dal browser (per esempio un clic subito dopo Esc) bloccava l'aggancio per sempre e la vista si girava solo
+  tenendo premuto; ora al clic dopo, passato poco più di un secondo, si riprova. **Da provare sul computer** (Telegram
+  per computer e browser).
 - **Quadri di William, Nike e Milky:** il proprietario aggiungerà altro, aspettare le sue richieste.
 - Restano solo in locale, da non caricare senza richiesta: `blender/sala-poker.blend` (camera «inquadratura», 16 mm)
   e `blender/barman-mosse.blend`.

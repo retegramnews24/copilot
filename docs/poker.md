@@ -177,7 +177,7 @@ tavolo (il tasto «🍸 Chiedi al barman» c'è ovunque nella sala).
 
 - Menu, ricette (tipo, bicchiere, colore, ghiaccio, guarnizioni, bottiglie), tempi e strada del barman in
   `public/bar-menu.js`, uguali per server e telefono. Il tempo di preparazione è quello dei gesti veri (vedi «Mosse
-  del barman»): da circa 5 s (una spremuta) a 1,5 minuti (il Mojito, con la scala); poi cammina a 1 m/s, appoggia o
+  del barman»): da circa 6 s (champagne) a 33 s (Espresso Martini; prima fino a 1,5 minuti, con la scala); poi cammina a 1 m/s, appoggia o
   porge e torna. Attorno al tavolo gira largo (raggio 1,95 m), esce dal fondo del bancone.
 - Server `server/club/club-bar.js` (messaggio `{type: 'bar', action: 'ordina' | 'annulla', k, g}`): solo da dentro la
   sala, una bevanda per volta a testa, al massimo 12 in fila; annullare solo prima che il barman cominci. La fila
@@ -200,12 +200,39 @@ tavolo (il tasto «🍸 Chiedi al barman» c'è ovunque nella sala).
 - **Bere da seduti** (scelta del proprietario: tasto «Bevi»): seduto al posto dove il barman ti ha lasciato il
   bicchiere compare «🍸 Bevi · nome (F)» (`barman-menu.js`). Ogni sorso (messaggio `{type: 'bar', action: 'sorso'}`, uno
   al secondo) fa calare il liquido (`r`, sorsi rimasti) e il bicchiere sale alla bocca per 1,2 s e torna giù (`ts`, ora
-  del sorso): lo vedono tutti. Vuoto, resta lì finché il barman non ne porta un altro.
+  del sorso): lo vedono tutti. Vuoto, il barman viene a ritirarlo (vedi «Consegna, ripiego e ritiro dei vuoti»).
 - **Posti a sedere:** le 6 poltroncine del tavolo (verso il tavolo) e i 6 sgabelli del bar (verso il bancone), «Siediti».
 - Prova `tests/club-bar.test.mjs`; nell'anteprima `/_prova-sala-poker.html` (`ordinaBruno('negroni', x, z)` fa
   ordinare un cliente finto).
 - **Da guardare:** da seduti sugli sgabelli alti gli altri ti vedono seduto più in basso (la posa «seduto» è quella
   dei divani).
+
+## Consegna, ripiego e ritiro dei vuoti (scelte del proprietario, 12 dicembre 2026)
+
+Questa parte sostituisce «Servizio al posto» qui sopra dove dice il contrario.
+
+- **Dove portarlo si decide quando la bevanda è pronta**, non quando la si ordina: se nel frattempo ti siedi o ti
+  alzi, il barman va dove sei adesso. **Seduto al tavolo** → nel portabicchieri davanti al tuo posto (`t0`…`t5`);
+  **seduto al bar** → sul bancone davanti al tuo sgabello (`b0`…`b5`); **in piedi** (anche vicino al tavolo o agli
+  sgabelli) → te lo porta in mano. Seduto vuol dire la posa `seat` (il server la legge dalla posa di ognuno).
+- **Se te ne sei andato** (non sei più nella sala): al tuo posto al tavolo se sei iscritto al torneo di poker (anche
+  assente), se no sul bancone davanti a uno **sgabello libero** (il più vicino al barman senza nessuno seduto e senza
+  un bicchiere pieno; scelta del proprietario). Se eri in piedi e te ne vai mentre il barman arriva, aspetta un attimo,
+  lo riporta indietro e lo mette lì. Tornando e sedendoti a quello sgabello lo bevi con «Bevi».
+- **Ritiro dei bicchieri vuoti:** finito l'ultimo sorso, il barman va a prendere il bicchiere (dal tavolo con la
+  sinistra, dal bancone sporgendosi) e lo riporta al banco. I ritiri stanno in fondo alla fila: una bevanda nuova passa
+  davanti a quelli non ancora cominciati, e una bevanda in arrivo allo stesso posto si porta via il vuoto da sola.
+- **Nel codice:** `public/bar-menu.js` ha tutte le decisioni, uguali per il server e la pagina di prova (`decidi`,
+  `ripiego`, `mettiInFila`) e il giro del barman per fasi (`cronologia`: `fasi` con i tempi, `posto` dove resta il
+  bicchiere, `preso` per i ritiri). Nella fila un ordine non ha `d` finché non è pronto (`p`: quando parte; `d2`/`p2`:
+  il ripiego di chi era in piedi); un ritiro è `{rit: posto, bic, bk, bg}`. Il server decide (`server/club/club-bar.js`,
+  `aggiorna`) quando costruisce l'elenco della Lobby e quando un telefono nella sala manda `{type: 'bar', action:
+  'tempo'}` (lo manda `barman.js` quando serve, `serveDecidere`). Se nessuno è nella sala la consegna si dà per già
+  fatta.
+- **Pagina di prova** `/_prova-sala-poker.html`: Bruno si vede nella sala; `brunoTavolo(k)`, `brunoBancone(k)`,
+  `brunoInPiedi(x, z)`, `brunoVia()`, `ordinaBruno('negroni', ghiaccio)`, `brunoBeve(true)` (finisce il bicchiere:
+  arriva il ritiro), `statoBar()`. Provato il 12 dicembre: al tavolo, al bancone, in piedi che se ne va (al ripiego
+  sullo sgabello 2), ritiro dal bancone.
 
 ## Mosse del barman (8 dicembre 2026, stile classico elegante: scelta del proprietario)
 
@@ -214,20 +241,40 @@ tavolo (il tasto «🍸 Chiedi al barman» c'è ovunque nella sala).
   dicono la posa del corpo e dove stanno i pugni e i pollici delle due mani; braccio e avambraccio li calcola lo
   script (e gira l'avambraccio sul suo asse, così una bottiglia si inclina come versando davvero). Le cose in mano
   stanno lungo il pollice (prese per ognuna). Le mosse sono sulla linea del tempo una dopo l'altra coi marcatori:
-  riposo, asciuga, bicchiere (e accanto), prendi shaker / mixing glass, ghiaccio, prendi dalla mensola bassa, sali sulla
-  scala (mensola in mezzo e in alto), versa, dosa col jigger, stappa, shaker, mescola, pesta, filtra, guarnisce (e
-  accanto), pronto (e accanto), porta (pose per camminare), porge al bancone, appoggia al tavolo, caffè. Lo script
+  riposo, asciuga, bicchiere (e accanto), prendi shaker / mixing glass, ghiaccio, prendi dalla mensola bassa, prendi
+  sotto il piano, versa, dosa col jigger, stappa, shaker, mescola, pesta, filtra, guarnisce (e accanto), pronto (e
+  accanto), porta (pose per camminare), porge al bancone, appoggia al tavolo, caffè, raffredda, svuota, taglia,
+  taglia_mezzo, spreme, scorza (e accanto). Lo script
   scrive `public/lobby3d/models/barman-mosse.json` (fotogramma per fotogramma, 30 al secondo).
-- **Scala da bar** (scelta del proprietario: il barman non arriva alle mensole alte): barra d'ottone lungo il mobile e
-  scaletta con quattro gradini di mogano (`scala_bar`, `barra_scala` in `sala_poker_bar.py`). Chiusa sta in fondo al
-  bar verso le vetrate; per una bottiglia in mezzo o in alto il barman la spinge fin lì, la apre, sale 2 o 3 gradini,
-  prende la bottiglia, scende e la richiude; finita la bevanda la riporta in fondo.
+- **Niente scaletta** (scelta del proprietario, 12 dicembre 2026; prima c'era una scaletta d'ottone per le mensole
+  alte): **tutte le bottiglie a portata**. Quelle della mensola bassa entro 1,6 m dal posto di lavoro (whisky, amari,
+  grappe) le prende girandosi, con pochi passi; tutte le altre stanno **sotto il piano di lavoro** (rastrelliera e
+  frigo: mossa `prendi_sotto`, si china e la prende), e quelle sulle mensole restano di bellezza (`sottoBanco` in
+  `bar-menu.js`). Nel gioco il pezzo `scala_bar` si nasconde; resta la barra d'ottone. Il modello della sala non è
+  stato rifatto: dallo script esce una sala diversa da quella del `.blend` (mancano gli arredi), quindi la scaletta è
+  ancora in `sala_poker_bar.py` e nel `.glb`.
+- **Passaggi in più** (scelte del proprietario, 12 dicembre 2026), mosse in `barman_mosse.py`:
+  - `raffredda` e `svuota`: per i cocktail serviti in coppa senza ghiaccio (Martini, Manhattan, Margarita, Daiquiri,
+    Whisky Sour, Cosmopolitan, Espresso Martini) mette il ghiaccio nel bicchiere e lo fa girare, poi prima di filtrare
+    lo butta nel pozzetto;
+  - `taglia_mezzo` e `spreme`: il lime (le arance per la spremuta, due metà) si taglia sul tagliere col coltellino e si
+    spreme sopra il recipiente con lo spremiagrumi a mano, invece del succo in bottiglia (`agrumiDi`);
+  - `taglia`: la fetta per la guarnizione (lime, limone, arancia) si taglia sul tagliere prima di guarnire;
+  - `scorza` / `scorza_destra`: Negroni, Americano, Old Fashioned e Manhattan: scorza d'arancia spremuta sopra il
+    bicchiere e un ultimo giro col cucchiaio.
+  - Attrezzi nuovi in `blender/barman_attrezzi.py` → `public/lobby3d/models/barman-attrezzi.glb` (coltellino,
+    spremiagrumi a mano, mezzo agrume colorato dal gioco, scorza; 274 facce), nelle coordinate della sala; lo script
+    delle mosse li crea nella sua scena se mancano.
+  - Tempi: le bevande durano da circa 6 s (champagne) a 33 s (Espresso Martini) invece di fino a 1,5 minuti.
+- **Rifare le mosse senza finestra** (non salva nessun `.blend`, 8 secondi):
+  `blender -b blender/barman-mosse.blend --python blender/barman_mosse.py`; gli attrezzi:
+  `blender -b --factory-startup --python blender/barman_attrezzi.py`.
 - **Posto di lavoro:** gli attrezzi che prende in mano sono pezzi a parte attorno a lui (`attrezzo_shaker`, `_mixing`,
   `_jigger`, `_colino`, `_cucchiaio`, `_pestello`, `_paletta`), il pozzetto del ghiaccio alla sua destra.
 - **Nel gioco** (`public/lobby3d/barman.js`): la sequenza dei gesti di ogni bevanda (`sequenza` in `bar-menu.js`, uguale
-  per server e telefono): bicchiere (e shaker o mixing glass), pesta, ghiaccio, poi per ogni bottiglia va a prenderla
-  (alla mensola bassa o con la scala), torna, dosa o versa, la rimette; shakera o mescola, filtra, guarnisce, prende il
-  bicchiere pronto. Camminando dietro il bancone le gambe vanno e il busto tiene la posa dell'ultima mossa. Il liquido
+  per server e telefono): bicchiere (e shaker o mixing glass), raffredda, taglia e spreme, pesta, ghiaccio, poi per
+  ogni bottiglia la prende (sotto il piano o dalla mensola bassa vicina), dosa o versa, la rimette; shakera o mescola,
+  svuota, filtra, scorza, taglia la fetta, guarnisce, prende il bicchiere pronto. Camminando dietro il bancone le gambe vanno e il busto tiene la posa dell'ultima mossa. Il liquido
   sale mentre versa, il ghiaccio e la guarnizione compaiono quando li mette. Quanto dura ogni mossa sta in `MOSSE`
   (`bar-menu.js`, controllato da `tests/club-bar.test.mjs` sul file di Blender); le bottiglie e la loro mensola in
   `BOTTIGLIE`.

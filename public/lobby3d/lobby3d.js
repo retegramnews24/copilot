@@ -56,12 +56,13 @@ import { buildBilliardRoom } from './sala-biliardo.js?v=c6cb64c7d7';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=c329e58811';
 import { buildCinemaRoom } from './sala-cinema.js?v=2fbb9b7130';
-import { buildFilm } from './film.js?v=5a493f088e';
+import { buildFilm } from './film.js?v=a0238bddd2';
+import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=94fcd7f691';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=4468fa7ea6';
+import { buildMachines } from './macchinette.js?v=9a92620be7';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=fa002af26f';
+import { buildSecretDoor } from './porta-segreta.js?v=37595a809c';
 import { buildDoors } from './porte.js?v=8378adc6d3';
 import { buildStools } from './sgabelli.js?v=e967b40cfc';
 import { buildArcade } from './sala-giochi.js?v=3c580e6342';
@@ -70,7 +71,7 @@ import { buildPose } from './posa.js?v=5b1fffce87';
 import { buildCat } from './gatta-lobby.js?v=f26cf6f19f';
 import { buildSeats } from './sedute.js?v=8afab39faf';
 import { buildMovement } from './movimento.js?v=89d22750c5';
-import { buildControls } from './comandi.js?v=b9cc90116a';
+import { buildControls } from './comandi.js?v=6b1eb53fee';
 import { misuraImpronta } from './impronta.js?v=2dd6241568';
 import { creaGtCabinato } from './gt-cabinato.js?v=6fab010e0a';
 
@@ -298,6 +299,7 @@ function buildLobby3D(app, life) {
   });
   spots.push({x:3.062,z:counterZ+.64,hx:.5,hz:.05,pad:.88,label:'Radio del bancone',radio:true,act:()=>app.tune?.()});
   quadriNellaLobby({THREE,GLTFLoader,scene,spots,actB,near:()=>near}); // William, Nike e Milky, coi lumini e il cuore
+  const ologramma = buildOlogramma({ scene });
   const salaGiochi = buildArcade({ amber, app, avail, box, el, glow, groundTint, mixPanel, notice, plane, point, resetMovement, scene, shadeMap, solid, spots, std, unlockCinemaSound, vendSound, volumeControl, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; } });
   const { banks, demoMaterials, motes, pinball, pinballExit, pinballVolume, playing, reducedMotion, setTableVolume, tableFootball, tableVolume, tables } = salaGiochi;
   const porte = buildDoors({ box, colliders, notice, payGame, plane, scene, solid, spots, wallMeshes, wallX, wallZ, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; }, get peers() { return peers; }, get pos() { return pos; }, get t() { return t; }, set t(v) { t = v; } });
@@ -527,12 +529,12 @@ tableFootball.open(s.team,s.pair);return}
     for(const d of doorCurtains)for(const p of d.panels)p.scale.x=.33; // tende delle sale sempre aperte (raccolte ai lati)
     // film solo in sala o entro 4 m dalla porta (docs/cinema.md, «Quando si scarica il film»)
     const inRange=pos.z>6.15 || (Math.abs(pos.x)<1.65 && Math.hypot(pos.x,pos.z-6.22)<4);
-    film.clubInRange=inRange && Math.abs(pos.x)<7 && pos.z<CINEMA_END-.25;
+    film.clubInRange=inRange && Math.abs(pos.x)<7 && pos.z<CINEMA_END-.25;film.arcadeInRange=inSalaGiochi(pos);
     const depth=pos.z-6.23;
     const signedDistance=depth>0 && Math.abs(pos.x)<7 ? depth : -Math.hypot(Math.max(0,Math.abs(pos.x)-1.45),Math.min(0,depth));
     const blend=THREE.MathUtils.clamp((signedDistance+1)/2,0,1);
     const target=mixer.cinemaLevel*Math.sin(blend*Math.PI/2);
-    mixer.heard=target;
+    mixer.heard=Math.max(target,mixer.cinemaLevel*ologramma.livello(pos));
     window.binottolandClubRadio?.setClubGain?.(blend===1?0:Math.cos(blend*Math.PI/2));
     if(previewVideo){const v=THREE.MathUtils.clamp(mixer.heard,0,1);if(mediaNodes.length&&cinemaGain){cinemaGain.gain.value=v;previewVideo.volume=1}else previewVideo.volume=v}
     const ytLevel=Math.round(mixer.heard*100);
@@ -589,7 +591,7 @@ tableFootball.open(s.team,s.pair);return}
     if(!helpPanel.hidden)renderHelp(); // l'elenco segue quello che stai facendo
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
-    if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();
+    if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();ologramma.tick(t,proiezione,previewKey);
     renderer.render(scene, camera);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!sedute.monitor||bacheca.boardOpen||!projection.hidden||joy.id!==null||keys.size>0;

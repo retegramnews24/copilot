@@ -2,36 +2,44 @@
 // (camicia bianca, gilet nero, papillon: pezzi barman_gilet e barman_papillon di models/sala-poker.glb) fa i gesti
 // fatti in Blender (classico elegante, scelta del proprietario: blender/barman_mosse.py → models/barman-mosse.json),
 // una bevanda alla volta, quello che si ordina col tasto «Chiedi al barman» (menu in barman-menu.js e ../bar-menu.js).
-// La sequenza dei gesti (bar-menu.js, sequenza) è la stessa per server e telefono: ogni telefono calcola dalla fila
-// del server (server/club/club-bar.js) e dall'ora del server gli stessi gesti negli stessi momenti. Prende il
-// bicchiere, lo shaker o il mixing glass, il ghiaccio con la paletta; va alle bottiglie (in alto con la scaletta
-// d'ottone), versa o dosa col jigger e le rimette; shakera o mescola, filtra, guarnisce; poi porta il bicchiere: al
-// bancone lo appoggia sporgendosi davanti allo sgabello, al tavolo toglie il bicchiere di prima dal portabicchieri e ci
-// mette il nuovo, in piedi te lo porge (evento binottoland-bar, lo prende macchinette.js come la cola). I bicchieri ai
-// posti restano (posati nello stato del bar, mezz'ora) e si bevono a sorsi da seduti (tasto «Bevi»: il bicchiere sale
-// alla bocca, tutti lo vedono). Quando nessuno ordina asciuga un bicchiere col panno. Suoni del bar: suoni-bar.js.
+// La sequenza dei gesti e il giro per la sala (bar-menu.js: sequenza, cronologia) sono gli stessi per server e
+// telefono: ogni telefono calcola dalla fila del server (server/club/club-bar.js) e dall'ora del server gli stessi
+// gesti negli stessi momenti. Prende il bicchiere, lo shaker o il mixing glass; raffredda il bicchiere col ghiaccio;
+// taglia l'agrume sul tagliere e lo spreme col spremiagrumi a mano; prende le bottiglie (sotto il piano di lavoro, o
+// dalla mensola bassa vicina: la scaletta non c'è più), versa o dosa col jigger e le rimette; shakera o mescola, butta
+// il ghiaccio del bicchiere raffreddato, filtra; scorza d'arancia e ultimo giro col cucchiaio; taglia la fetta e
+// guarnisce. Poi porta il bicchiere dove si è deciso quando era pronto (scelta del proprietario, 12 dicembre 2026):
+// al bancone lo appoggia sporgendosi davanti allo sgabello, al tavolo lo mette nel portabicchieri del posto (e toglie
+// quello di prima), in piedi te lo porge (evento binottoland-bar, lo prende macchinette.js come la cola); se te ne sei
+// andato lo mette al ripiego. Quando non ha bevande da fare ritira i bicchieri vuoti. I bicchieri ai posti restano
+// (posati nello stato del bar) e si bevono a sorsi da seduti (tasto «Bevi»: il bicchiere sale alla bocca, tutti lo
+// vedono). Quando è libero asciuga un bicchiere col panno. Suoni del bar: suoni-bar.js.
 import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
 import { makeCharacter } from '../personaggio/personaggio.js?v=af4667a8de';
 import {
   BANCO,
   BEVANDA,
   FPS_MOSSE,
-  SCALA_CASA,
   SORSO,
   bicchiereDi,
   boccaPosto,
-  consegna,
   cronologia,
+  posatiDa,
   postoBicchiere,
-  sequenza
-} from '../bar-menu.js?v=226d4b6ead';
-import { creaMenuBar } from './barman-menu.js?v=6281cd497e';
+  postoDi,
+  sequenza,
+  serveDecidere,
+  sottoBanco
+} from '../bar-menu.js?v=16ab3a6cf4';
+import { creaMenuBar } from './barman-menu.js?v=6529a266ed';
 
 let modello = null; // i pezzi della sala (bicchieri, liquidi, guarnizioni, ghiaccio, bottiglie): li mette sala-poker.js
 export const barModello = pezzi => (modello = pezzi);
 
 // ---------- il bicchiere di una bevanda (vuoto, pieno, col ghiaccio e le guarnizioni) ----------
-function bicchiereDiBevanda(b, ghiaccio) {
+// freddo: col ghiaccio per raffreddarlo (si vede solo finché il barman non lo butta)
+function bicchiereDiBevanda(b, ghiaccio, freddo = false) {
   if (!modello) return null;
   const forma = bicchiereDi(b, ghiaccio);
   const vetro = modello.get('bicchiere_' + forma),
@@ -52,13 +60,17 @@ function bicchiereDiBevanda(b, ghiaccio) {
   g.add(l);
   const ghiacci = [],
     guarnizioni = [];
-  if (ghiaccio && modello.get('ghiaccio')) {
+  const cubetti = scala => {
     const gh = modello.get('ghiaccio').clone();
     gh.position.set(0, 0.02, 0);
-    gh.scale.setScalar(forma === 'highball' || forma === 'tazza_rame' ? 0.9 : 0.75);
+    gh.scale.setScalar(scala);
     g.add(gh);
-    ghiacci.push(gh);
-  }
+    return gh;
+  };
+  if (ghiaccio && modello.get('ghiaccio'))
+    ghiacci.push(cubetti(forma === 'highball' || forma === 'tazza_rame' ? 0.9 : 0.75));
+  const fresco = freddo && modello.get('ghiaccio') ? cubetti(0.6) : null;
+  if (fresco) fresco.visible = false;
   const top = new THREE.Box3().setFromObject(v).max.y;
   for (const [i, nome] of b.u.entries()) {
     const src = modello.get(nome);
@@ -69,7 +81,7 @@ function bicchiereDiBevanda(b, ghiaccio) {
     g.add(u);
     guarnizioni.push(u);
   }
-  return { g, liquido: l, ghiacci, guarnizioni, extra: [...ghiacci, ...guarnizioni] };
+  return { g, liquido: l, ghiacci, guarnizioni, fresco, extra: [...ghiacci, ...guarnizioni] };
 }
 
 // in mano: lo usano macchinette.js (il mio bicchiere) e le persone che lo tengono (id: bar-<bevanda>, -g col ghiaccio)
@@ -120,7 +132,9 @@ const POSTO_DX = { x: 2.96, z: BANCO.z - 0.2 }; // il bicchiere accanto, quando 
 const BANCO_BASE = { x: BANCO.x, z: BANCO.z, giro: 90 };
 // eventi delle mosse che fanno un suono (nome dell'evento nel file → suono del bar)
 // (il versare no: suona solo mentre versa davvero, da «versa» a «basta», vedi prepara)
-const SUONI = { tappo: 'tappo', ghiaccio: 'ghiaccio', macina: 'caffe' };
+const SUONI = { tappo: 'tappo', ghiaccio: 'ghiaccio', svuota: 'ghiaccio', macina: 'caffe' };
+// gli agrumi sul tagliere (attrezzo_agrume di models/barman-attrezzi.glb): colore della buccia e grandezza
+const FRUTTI = { lime: ['#6fae2e', 1], limone: ['#e9cf3a', 1.12], arancia: ['#f08a1a', 1.35] };
 // i tratti in cui versa (fotogrammi): da ogni «versa» al «basta» dopo; senza «basta» (il jigger rovesciato) 6 fotogrammi
 function tratti(eventi) {
   const t = [];
@@ -137,6 +151,7 @@ function tratti(eventi) {
   if (da !== null) t.push([da, da + 6]);
   return t;
 }
+const verso = (dx, dz) => Math.atan2(-dx, -dz); // giro per guardare nella direzione (dx, dz)
 
 // ---------- il barman ----------
 export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
@@ -160,6 +175,8 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
     p.visible = true;
     c.torso.add(p);
   }
+  // la scaletta per le mensole alte non c'è più (scelta del proprietario, 12 dicembre 2026): resta la barra d'ottone
+  if (pezzi.get('scala_bar')) pezzi.get('scala_bar').visible = false;
   const menu = creaMenuBar({ app, notice });
 
   // le mosse di Blender
@@ -196,15 +213,39 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
     o.position.copy(r.p);
     o.quaternion.copy(r.q);
   };
-  const attrezzo = n => pezzi.get('attrezzo_' + n);
+  // gli attrezzi nuovi (coltellino, spremiagrumi a mano, mezzo agrume, scorza): models/barman-attrezzi.glb
+  // (blender/barman_attrezzi.py), nelle stesse coordinate della sala
+  const nuovi = new Map();
+  const NASCOSTI = ['agrume', 'scorza']; // si vedono solo mentre servono
+  new GLTFLoader().load(new URL('models/barman-attrezzi.glb', import.meta.url).href, gltf => {
+    gltf.scene.traverse(o => o.name.startsWith('attrezzo_') && nuovi.set(o.name, o));
+    root.add(gltf.scene);
+    for (const o of nuovi.values()) ricorda(o);
+    for (const n of NASCOSTI) if (nuovi.get('attrezzo_' + n)) nuovi.get('attrezzo_' + n).visible = false;
+    const ag = nuovi.get('attrezzo_agrume');
+    ag?.traverse(o => {
+      if (o.isMesh && o.material?.name === 'agrume_buccia') buccia = o.material = o.material.clone();
+    });
+  });
+  let buccia = null;
+  const attrezzo = n => pezzi.get('attrezzo_' + n) || nuovi.get('attrezzo_' + n);
   for (const n of ['shaker', 'mixing', 'jigger', 'colino', 'cucchiaio', 'pestello', 'paletta'])
     ricorda(attrezzo(n));
   const panno = pezzi.get('panno_barman');
-  const scala = pezzi.get('scala_bar');
   ricorda(panno);
-  ricorda(scala);
-  const chiusa = scala ? scala.rotation.z : 0;
+  // le bottiglie: quelle della mensola bassa vicina dal mobile; le altre sono sotto il piano (una copia uguale, che si
+  // vede solo in mano: quella sulla mensola resta al suo posto)
+  const copie = new Map();
   const bottiglia = n => {
+    if (sottoBanco(n)) {
+      if (!copie.has(n) && pezzi.get('bottiglia_' + n)) {
+        const b = pezzi.get('bottiglia_' + n).clone();
+        b.visible = false;
+        pezzi.get('bottiglia_' + n).parent.add(b);
+        copie.set(n, b);
+      }
+      return copie.get(n);
+    }
     const b = pezzi.get('bottiglia_' + n);
     ricorda(b);
     return b;
@@ -219,7 +260,6 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
   // mettere una cosa nel pugno: la presa (dal file delle mosse) sull'avambraccio
   const mw = new THREE.Matrix4(),
     inv = new THREE.Matrix4(),
-    pq = new THREE.Quaternion(),
     ps = new THREE.Vector3();
   function inMano(o, lato, presa) {
     if (!o || !prese[presa]) return;
@@ -272,37 +312,12 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
     }
     c.root.position.y = 0.015 * Math.abs(Math.cos(f));
   }
-  const verso = (dx, dz) => Math.atan2(-dx, -dz); // giro per guardare nella direzione (dx, dz)
 
   // ---------- i bicchieri appoggiati ai posti (bancone e tavolo), e i sorsi ----------
   const posati = new Map(); // posto → { id, parti, b, ts }
-  let mano1 = null; // il bicchiere di prima, nella sinistra mentre lo porta via: { chi, g }
-  function primaDi(o, lista) {
-    let v = null;
-    for (const p of lista) if (p.posto === o.d.posto && p.id < o.id && !(v?.id > p.id)) v = p;
-    return v;
-  }
   const lv = new THREE.Vector3();
-  function posatiQui(s, fila, adesso, o) {
-    const lista = [
-      ...(s?.posati || []),
-      ...fila
-        .filter(x => x.d?.posto && adesso >= x.consegna)
-        .map(x => ({
-          id: x.id,
-          k: x.k,
-          g: x.g,
-          u: x.u,
-          posto: x.d.posto,
-          r: BEVANDA.get(x.k)?.sorsi ?? 4,
-          ts: 0
-        }))
-    ];
-    const voluti = new Map();
-    for (const p of lista) if (!(voluti.get(p.posto)?.id >= p.id)) voluti.set(p.posto, p);
-    // l'ordine in consegna al tavolo: il bicchiere di prima passa nella sinistra finché il barman torna al banco
-    const preso = o?.d?.posto && o.d.posto[0] === 't' && adesso >= o.arriva + (16 / FPS_MOSSE) * 1000;
-    const vecchio = preso ? primaDi(o, lista) : null;
+  function posatiQui(s, adesso, inMano) {
+    const voluti = new Map(posatiDa(s?.ordini || [], s?.posati || [], adesso).map(p => [p.posto, p]));
     for (const [posto, p] of voluti) {
       let v = posati.get(posto);
       const dove = postoBicchiere(posto);
@@ -333,41 +348,28 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
           lv.set(bocca.x, bocca.y - 0.08, bocca.z),
           Math.sin((sorso / SORSO) * Math.PI) * 0.85
         );
-      v.parti.g.visible = !(preso && vecchio?.id === p.id && o.d.posto === posto);
+      v.parti.g.visible = p.id !== inMano; // quello che il barman ha già preso in mano
     }
     for (const [posto, v] of posati)
       if (!voluti.has(posto)) {
         v.parti.g.removeFromParent();
         posati.delete(posto);
       }
-    const chi = preso && adesso < o.fine && vecchio ? 'c' + vecchio.id : null;
-    if (mano1?.chi !== chi) {
-      mano1?.g.removeFromParent();
-      mano1 = null;
-      const b = chi && BEVANDA.get(vecchio.k);
-      const parti = b && bicchiereDiBevanda(b, vecchio.g);
-      if (parti) {
-        parti.liquido.scale.y = 0.04;
-        for (const e of parti.extra) e.visible = false;
-        root.add(parti.g);
-        mano1 = { chi, g: parti.g };
-      }
-    }
     return voluti;
   }
 
-  // ---------- l'ordine che si sta preparando: il suo bicchiere ----------
+  // ---------- l'ordine che si sta preparando o portando: il suo bicchiere ----------
   let corrente = null; // { id, parti, b, seq, recipiente }
   function ordineCorrente(o) {
     if (corrente?.id === o.id) return corrente;
     if (corrente) corrente.parti?.g.removeFromParent();
     const b = BEVANDA.get(o.k);
-    const parti = b && bicchiereDiBevanda(b, o.g);
+    const seq = b ? sequenza(b, o.g) : { passi: [], durata: 0, versate: 0 };
+    const parti = b && bicchiereDiBevanda(b, o.g, seq.freddo);
     if (parti) {
       root.add(parti.g);
       parti.g.visible = false;
     }
-    const seq = b ? sequenza(b, o.g) : { passi: [], durata: 0 };
     const recipiente = b?.tipo === 'shake' ? 'shaker' : b?.tipo === 'mescola' ? 'mixing' : null;
     corrente = { id: o.id, parti, b, seq, recipiente };
     return corrente;
@@ -375,6 +377,36 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
   function fineOrdine() {
     if (corrente) corrente.parti?.g.removeFromParent();
     corrente = null;
+  }
+  // il bicchiere di prima (tolto dal tavolo o ritirato vuoto), che il barman porta al banco: { chi, g, id }
+  let vecchio = null;
+  function vecchioDi(o, s) {
+    const chi = 'v' + o.id;
+    if (vecchio?.chi === chi) return vecchio;
+    vecchio?.g.removeFromParent();
+    vecchio = null;
+    let dati = null;
+    if (o.rit) dati = { id: o.bic, k: o.bk, g: o.bg };
+    else if (o.posto?.[0] === 't') {
+      // quello che c'era al posto un attimo prima che il barman lo prendesse
+      const f = o.fasi.find(x => x.tipo === 'mossa' && !x.ritiro);
+      if (f) dati = posatiDa(s?.ordini || [], s?.posati || [], f.t0).find(p => p.posto === o.posto);
+    }
+    const b = dati && BEVANDA.get(dati.k);
+    const parti = b && bicchiereDiBevanda(b, dati.g);
+    if (parti) {
+      parti.liquido.scale.y = 0.04;
+      parti.liquido.visible = false;
+      for (const e of parti.extra) e.visible = false;
+      parti.g.visible = false;
+      root.add(parti.g);
+    }
+    vecchio = { chi, g: parti?.g || null, id: dati?.id ?? null };
+    return vecchio;
+  }
+  function senzaVecchio() {
+    vecchio?.g?.removeFromParent();
+    vecchio = null;
   }
 
   // ---------- suoni delle mosse: ogni evento una volta sola ----------
@@ -393,36 +425,49 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
   // ---------- ogni passo ----------
   const ricevuti = new Set();
   let ultimo = Number(localStorage.getItem('bar-ricevuto') || 0);
-  // info: pos (dove sono io, coordinate della stanza) e seduto
+  let chiestoAt = 0;
+  // info: pos (dove sono io, coordinate della stanza), seduto, dentro (sono nella sala)
   function update(dt, t, info = {}) {
     const s = app.bar?.();
     const adesso = Date.now() + (s ? s.ora - s.qui : 0);
-    const fila = s ? cronologia(s.ordini || []) : [];
+    const ordini = s?.ordini || [];
+    const fila = cronologia(ordini);
     const io = String(app.me?.()?.id ?? '');
+    app.barQui?.(info); // solo la pagina di prova: dove sono e se sono seduto (il server lo sa dalla posa)
+    // è ora che il server decida (bevanda pronta, barman arrivato da chi era in piedi): lo chiede chi è nella sala
+    if (info.dentro && s && serveDecidere(ordini, adesso) && Date.now() - chiestoAt > 700) {
+      chiestoAt = Date.now();
+      app.barSend?.({ action: 'tempo' });
+    }
     // il mio bicchiere arriva in mano quando il barman me lo porge (in piedi; al bancone e al tavolo resta al posto)
     for (const o of fila)
-      if (o.u === io && adesso >= o.consegna && o.id > ultimo && !ricevuti.has(o.id)) {
+      if (o.u === io && !o.rit && adesso >= o.consegna && o.id > ultimo && !ricevuti.has(o.id)) {
         ricevuti.add(o.id);
         ultimo = o.id;
         localStorage.setItem('bar-ricevuto', String(o.id));
-        if (!o.d?.posto)
+        if (!o.posto)
           window.dispatchEvent(
             new CustomEvent('binottoland-bar', { detail: { id: 'bar-' + o.k + (o.g ? '-g' : '') } })
           );
       }
     const o = fila.find(x => adesso >= x.start && adesso < x.fine);
-    const voluti = posatiQui(s, fila, adesso, o);
+    // il bicchiere che il barman ha già in mano (tolto dal tavolo o ritirato) non sta più al suo posto
+    const v = o && (o.rit || o.posto?.[0] === 't') ? vecchioDi(o, s) : null;
+    const preso = o?.rit ? adesso >= o.preso : v && manoVecchio(o, adesso);
+    const voluti = posatiQui(s, adesso, preso ? v?.id : null);
     // «Bevi»: seduto al posto dove c'è il mio bicchiere, con ancora da bere
-    const mio = info.seduto && info.pos ? voluti.get(consegna(info.pos).posto) : null;
+    const mio = info.seduto && info.pos ? voluti.get(postoDi(info.pos)) : null;
     menu.bevi(
       mio && mio.u === io && mio.r > 0 ? '🍸 Bevi · ' + (BEVANDA.get(mio.k)?.nome || '') + ' (F)' : ''
     );
     if (!M || !preparaPerni()) return;
     // tutto al suo posto, poi si sposta solo quello che serve adesso
-    for (const ob of riposo.keys()) if (ob !== scala) aRiposo(ob);
+    for (const ob of riposo.keys()) aRiposo(ob);
+    for (const n of NASCOSTI) if (attrezzo(n)) attrezzo(n).visible = false;
+    for (const b of copie.values()) b.visible = false;
     if (asciuga) asciuga.g.visible = false;
-    let scalaZ = SCALA_CASA,
-      apertura = 0;
+    if (v?.g) v.g.visible = false;
+    if (!v) senzaVecchio();
     if (!o) {
       fineOrdine();
       // libero: dietro il bancone asciuga un bicchiere col panno
@@ -431,83 +476,87 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
       posa(fr, BANCO_BASE);
       if (asciuga) inMano(asciuga.g, 'sx', 'bicchiere');
       inMano(panno, 'dx', 'panno');
-      metti(scala, scalaZ, apertura);
+      return;
+    }
+    if (o.rit) {
+      fineOrdine();
+      fuori(o, null, v, adesso);
       return;
     }
     const cur = ordineCorrente(o);
-    const g = cur.parti?.g;
     if (adesso < o.pronto) {
       prepara(o, cur, (adesso - o.start) / 1000);
       return;
     }
-    // ---- porta il bicchiere: cammina, lo appoggia (o lo porge), torna
-    metti(scala, scalaZ, apertura);
+    // ---- pronto: lo porta dove si è deciso (finché il server non decide, lo tiene in mano al banco)
     if (cur.recipiente) aRiposo(attrezzo(cur.recipiente));
+    const g = cur.parti?.g;
     if (g) {
       g.visible = adesso < o.consegna;
       for (const e of cur.parti.extra) e.visible = true;
+      if (cur.parti.fresco) cur.parti.fresco.visible = false;
       cur.parti.liquido.scale.y = 1;
+      cur.parti.liquido.visible = true;
     }
-    const via = o.via,
-      lungo = via.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - via[i].x, p.z - via[i].z), 0);
-    const andata = o.arriva - o.pronto,
-      dare = o.fine - o.arriva - andata;
-    const punto = d => {
-      let resto = Math.max(0, Math.min(lungo, d));
+    if (!o.fasi.length || adesso < o.fasi[0].t0) {
+      posa(quadro('porta', 0), BANCO_BASE);
+      if (g) inMano(g, 'dx', 'bicchiere');
+      return;
+    }
+    fuori(o, g, v, adesso);
+  }
+  // il bicchiere di prima al tavolo è in mano dal fotogramma 16 della mossa che appoggia il nuovo
+  function manoVecchio(o, adesso) {
+    const f = o.fasi.find(x => x.tipo === 'mossa' && !x.ritiro);
+    return !!f && adesso >= f.t0 + (16 / FPS_MOSSE) * 1000;
+  }
+
+  // ---------- il giro per la sala: le fasi calcolate da bar-menu.js (cronologia) ----------
+  // g: il bicchiere nuovo (o null, nel ritiro), v: quello di prima ({g}), in mano dopo averlo preso
+  function fuori(o, g, v, adesso) {
+    const f = o.fasi.find(x => adesso < x.t1) || o.fasi[o.fasi.length - 1];
+    if (!f) return;
+    const k = f.t1 > f.t0 ? Math.max(0, Math.min(1, (adesso - f.t0) / (f.t1 - f.t0))) : 1;
+    const nuovo = g && adesso < o.consegna ? g : null;
+    const vg = v?.g || null;
+    if (f.tipo === 'via') {
+      const via = f.via,
+        lungo = via.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - via[i].x, p.z - via[i].z), 0);
+      let resto = k * lungo,
+        p = { x: via[0].x, z: via[0].z, dx: 0, dz: 1 };
       for (let i = 1; i < via.length; i++) {
         const a = via[i - 1],
           b = via[i],
           l = Math.hypot(b.x - a.x, b.z - a.z);
         if (resto <= l || i === via.length - 1) {
-          const k = l ? Math.min(1, resto / l) : 1;
-          return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, dx: b.x - a.x, dz: b.z - a.z };
+          const q = l ? Math.min(1, resto / l) : 1;
+          p = { x: a.x + (b.x - a.x) * q, z: a.z + (b.z - a.z) * q, dx: b.x - a.x, dz: b.z - a.z };
+          break;
         }
         resto -= l;
       }
-      return { x: via[0].x, z: via[0].z, dx: 0, dz: 1 };
-    };
-    if (adesso < o.arriva) {
-      const d = ((adesso - o.pronto) / andata) * lungo,
-        p = punto(d);
-      cammina(quadro('porta', 0), p.x, p.z, verso(p.dx, p.dz), d);
-      if (g) inMano(g, 'dx', 'bicchiere');
+      const tiene = f.mano === 'nuovo' ? nuovo : f.mano ? vg : null;
+      const presa = f.mano === 'vecchio' && tiene ? 'porta_vecchio' : tiene ? 'porta' : 'riposo';
+      cammina(quadro(presa, 0), p.x, p.z, verso(p.dx, p.dz), k * lungo);
+      if (tiene)
+        inMano(tiene, f.mano === 'vecchio' ? 'sx' : 'dx', f.mano === 'vecchio' ? 'vecchio' : 'bicchiere');
       return;
     }
-    if (adesso < o.arriva + dare) {
-      const f = ((adesso - o.arriva) / 1000) * FPS_MOSSE;
-      const fine = via[via.length - 1],
-        prima = via[via.length - 2] || via[0];
-      if (o.d.banco) {
-        posa(quadro('porge_bancone', f), { x: fine.x, z: fine.z, giro: 90 });
-        if (g && adesso < o.consegna) inMano(g, 'dx', 'bicchiere');
-      } else if (o.d.posto) {
-        const giro = (verso(-1.075 - fine.x, 0.25 - fine.z) * 180) / Math.PI; // verso il centro del tavolo
-        posa(quadro('appoggia_tavolo', f), { x: fine.x, z: fine.z, giro });
-        if (g && adesso < o.consegna) inMano(g, 'dx', 'bicchiere');
-        if (mano1) inMano(mano1.g, 'sx', 'vecchio');
-      } else {
-        // in piedi: si gira verso di te e te lo porge
-        posa(quadro('porta', 0), {
-          x: fine.x,
-          z: fine.z,
-          giro: (verso(fine.x - prima.x, fine.z - prima.z) * 180) / Math.PI
-        });
-        if (g && adesso < o.consegna) inMano(g, 'dx', 'bicchiere');
-      }
+    if (f.tipo === 'porge') {
+      // in piedi: girato verso di te, te lo porge
+      posa(quadro('porta', 0), f.base);
+      if (nuovo) inMano(nuovo, 'dx', 'bicchiere');
       return;
     }
-    // ritorno al banco (col bicchiere vecchio in mano, se c'era)
-    const d = lungo - ((adesso - o.arriva - dare) / andata) * lungo,
-      p = punto(d);
-    cammina(quadro(mano1 ? 'porta_vecchio' : 'riposo', 0), p.x, p.z, verso(-p.dx, -p.dz), d);
-    if (mano1) inMano(mano1.g, 'sx', 'vecchio');
-  }
-
-  // la scala: lungo il mobile (z della stanza) e aperta da 0 (chiusa) a 1 (appoggiata)
-  function metti(s, z, apertura) {
-    if (!s) return;
-    s.position.z = z;
-    s.rotation.z = chiusa * (1 - apertura);
+    const n = M[f.m].quadri.length - 1;
+    const fr = quadro(f.m, f.indietro ? n * (1 - k) : n * k);
+    posa(fr, f.base);
+    const [dx, sx] = fr.mani;
+    if (dx === 'bicchiere') {
+      const cosa = f.ritiro ? (f.indietro ? vg : null) : nuovo;
+      if (cosa) inMano(cosa, 'dx', 'bicchiere');
+    }
+    if (sx === 'vecchio' && vg) inMano(vg, 'sx', 'vecchio');
   }
 
   // ---------- la preparazione: il passo della sequenza adesso ----------
@@ -516,25 +565,28 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
     let i = passi.findIndex(p => tl >= p.s && tl < p.s + p.d);
     if (i < 0) i = passi.length - 1;
     const p = passi[i];
-    // stato delle cose fino a qui: scala, bottiglia in mano, versate finite, bicchiere e recipiente al posto
-    let scalaZ = SCALA_CASA,
-      portata = null,
+    // stato delle cose fino a qui: bottiglia in mano, versate finite, bicchiere e recipiente al posto
+    let portata = null,
       versate = 0,
       bicchiereFuori = false,
       recipienteFuori = false,
       ghiaccio = false,
-      guarnito = false;
+      freddo = false,
+      guarnito = false,
+      frutto = null;
     for (let j = 0; j < i; j++) {
       const q = passi[j];
-      if (q.m === 'spingi') scalaZ = q.z1;
-      if (q.m.startsWith('sali_')) scalaZ = q.base.z;
-      if (q.bott && (q.m === 'prendi_bassa' || q.m.startsWith('sali_'))) portata = q.indietro ? null : q.bott;
+      if (q.bott && (q.m === 'prendi_bassa' || q.m === 'prendi_sotto')) portata = q.indietro ? null : q.bott;
       if (q.versata !== undefined) versate = q.versata + 1;
       if (q.m.startsWith('bicchiere')) bicchiereFuori = true;
       if (q.m.startsWith('prendi_shaker') || q.m.startsWith('prendi_mixing')) recipienteFuori = true;
       if (q.m === 'ghiaccio') ghiaccio = true;
+      if (q.m === 'raffredda') freddo = true;
+      if (q.m === 'svuota') freddo = false;
       if (q.m.startsWith('guarnisce')) guarnito = true;
+      if (q.frutto) frutto = q.frutto;
     }
+    if (p.frutto) frutto = p.frutto;
     const k = Math.max(0, Math.min(1, (tl - p.s) / p.d));
     const g = cur.parti?.g;
     const posto = cur.recipiente ? POSTO_DX : POSTO;
@@ -542,29 +594,29 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
     if (g) g.visible = bicchiereFuori;
     if (g && bicchiereFuori) qui(g, posto);
     if (rec && recipienteFuori) qui(rec, POSTO);
-    let apertura = 0;
+    // il mezzo agrume: colore e grandezza del frutto di adesso
+    const agrume = attrezzo('agrume');
+    if (agrume && frutto && FRUTTI[frutto]) {
+      buccia?.color.set(FRUTTI[frutto][0]);
+      agrume.scale.setScalar(FRUTTI[frutto][1]);
+    }
     let mani = [null, null];
-    if (p.m === 'cammina' || p.m === 'spingi') {
-      // camminando lungo il corridoio dietro il bancone; con la scala la spinge con sé
+    let f = 0;
+    if (p.m === 'cammina') {
+      // camminando lungo il corridoio dietro il bancone
       const z = p.z0 + (p.z1 - p.z0) * k;
-      const prima = [...passi.slice(0, i)].reverse().find(q => q.m !== 'cammina' && q.m !== 'spingi');
+      const prima = [...passi.slice(0, i)].reverse().find(q => q.m !== 'cammina');
       const fr = prima
         ? quadro(prima.m, prima.indietro ? 0 : M[prima.m].quadri.length - 1)
         : quadro('riposo', 0);
       cammina(fr, BANCO.x, z, verso(0, p.z1 - p.z0), Math.abs(z - p.z0));
-      if (p.m === 'spingi') scalaZ = z;
       mani = fr.mani;
     } else {
       const n = M[p.m].quadri.length - 1;
-      const f = p.indietro ? n * (1 - k) : n * k;
+      f = p.indietro ? n * (1 - k) : n * k;
       const fr = quadro(p.m, f);
       posa(fr, p.base);
       mani = fr.mani;
-      if (fr.scala) {
-        const gb = (p.base.giro * Math.PI) / 180;
-        scalaZ = p.base.z - Math.sin(gb) * fr.scala[0];
-        apertura = fr.scala[1];
-      }
       if (!p.indietro) eventi(o.id + ':' + i, p.m, f, p.m === 'caffe' ? { x: 3.9, z: p.base.z } : POSTO);
       // il liquido sale mentre versa (nel bicchiere; con shaker o mixing glass si riempie filtrando)
       if (g) {
@@ -582,15 +634,24 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
         cur.parti.liquido.visible = liv > 0.02;
         if (p.m.startsWith('guarnisce') && f >= 32) guarnito = true;
       }
-      // in giro: lo shaker e il ghiaccio che gira nel mixing glass
+      if (p.m === 'raffredda' && f >= 42) freddo = true;
+      if (p.m === 'svuota') freddo = f < 26;
+      // in giro: lo shaker e il ghiaccio che gira nel mixing glass (e l'ultimo giro col cucchiaio)
       if (p.m === 'shaker') suono('shaker', POSTO, f > 20 && f < 66);
-      if (p.m === 'mescola') suono('mescola', POSTO, f > 20 && f < 62);
+      suono(
+        'mescola',
+        POSTO,
+        (p.m === 'mescola' && f > 20 && f < 62) || (p.m.startsWith('scorza') && f > 62 && f < 86)
+      );
       // il versare: un suono solo, lungo quanto la versata (prima durava 2,7 s e si accavallava: sembrava doppio)
       suono('versa', POSTO, !p.indietro && tratti(M[p.m].eventi).some(([a, b]) => f >= a && f < b));
+      // sul tagliere il mezzo agrume si vede dall'inizio del taglio
+      if (p.m.startsWith('taglia') && agrume) agrume.visible = true;
     }
     if (g) {
       for (const e of cur.parti.ghiacci) e.visible = ghiaccio || p.m === 'ghiaccio';
       for (const e of cur.parti.guarnizioni) e.visible = guarnito;
+      if (cur.parti.fresco) cur.parti.fresco.visible = freddo;
     }
     // le cose in mano (dx, sx)
     ['dx', 'sx'].forEach((lato, j) => {
@@ -605,6 +666,13 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
       } else if (cosa === 'panno') inMano(panno, lato, 'panno');
       else inMano(attrezzo(cosa), lato, cosa);
     });
+    // spremendo: il mezzo agrume sta nella coppa dello spremiagrumi (da quando la sinistra ce lo mette)
+    const spr = attrezzo('spremino');
+    if (p.m === 'spreme' && f >= 24 && f < 76 && agrume && spr) {
+      agrume.position.copy(spr.position);
+      agrume.quaternion.copy(spr.quaternion);
+      agrume.visible = true;
+    }
     // la guarnizione in mano sta nel gruppo del bicchiere: quando torna sul bordo si rimette al suo posto
     if (cur.parti && !mani.includes('guarnizione'))
       cur.parti.guarnizioni.forEach((u, n) => {
@@ -618,9 +686,7 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
         );
       });
     // la bottiglia portata in giro camminando (tra presa e rimessa)
-    if ((p.m === 'cammina' || p.m === 'spingi') && portata && !mani[0])
-      inMano(bottiglia(portata), 'dx', 'bottiglia');
-    metti(scala, scalaZ, apertura);
+    if (p.m === 'cammina' && portata && !mani[0]) inMano(bottiglia(portata), 'dx', 'bottiglia');
   }
 
   return {

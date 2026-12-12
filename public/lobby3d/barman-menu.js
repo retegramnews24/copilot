@@ -1,7 +1,7 @@
 // Il menu del bar della sala poker (docs/poker.md, «Bar»): il tasto «🍸 Chiedi al barman» (dentro la sala), la lista
 // delle bevande per gruppi col ghiaccio a scelta, l'ordine in fila e il suo stato; e il tasto «🍸 Bevi (F)» quando sei
 // seduto al posto dove il barman ti ha lasciato il bicchiere (scelta del proprietario, 8 dicembre 2026).
-import { BEVANDA, GRUPPI, MENU, conGhiaccio, cronologia } from '../bar-menu.js?v=226d4b6ead';
+import { BEVANDA, GRUPPI, MENU, conGhiaccio, cronologia } from '../bar-menu.js?v=16ab3a6cf4';
 import { targhette } from './plancia.js?v=30f0f0f653';
 
 // I due tasti stanno nella Plancia della Lobby 3D (plancia.js, docs/tasti.md): «🍸 Chiedi al barman» tra i tasti
@@ -40,11 +40,11 @@ export function creaMenuBar({ app, notice }) {
     const adesso = Date.now() + (s ? s.ora - s.qui : 0);
     const fila = s ? cronologia(s.ordini || []) : [];
     const io = String(app.me?.()?.id ?? '');
-    const i = fila.findIndex(o => o.u === io && adesso < o.consegna);
+    const i = fila.findIndex(o => o.u === io && !o.rit && adesso < o.consegna);
     if (i < 0) return { testo: '', mio: null };
     const o = fila[i],
       nome = BEVANDA.get(o.k)?.nome || o.k;
-    const davanti = fila.slice(0, i).filter(x => adesso < x.fine).length;
+    const davanti = fila.slice(0, i).filter(x => !x.rit && adesso < x.fine).length; // i ritiri dei vuoti no
     return {
       mio: o,
       testo:

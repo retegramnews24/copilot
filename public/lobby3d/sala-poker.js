@@ -11,7 +11,7 @@ import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { creaTv } from './tv-sala.js?v=45f990a0a9';
 import { createFuoco } from './fuoco.js?v=ec5c1b1d36';
-import { creaBarman, barModello } from './barman.js?v=1e8ca62fc5';
+import { creaBarman, barModello } from './barman.js?v=d4acc008ba';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=6a05f06ec7';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
@@ -845,7 +845,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     ascolto.ok = qui && soundAllowed() && !document.hidden;
     if (barman) {
       barman.mostraTasto(qui);
-      barman.update(dt, now || 0, { pos: { x: ascolto.x, z: ascolto.z }, seduto });
+      barman.update(dt, now || 0, { pos: { x: ascolto.x, z: ascolto.z }, seduto, dentro: qui });
     }
     if (root.visible) fuocoFx?.update(now || 0, dt);
     // riflessi: la foto si rifà solo se la sala è cambiata dall'ultima, da dentro, quando tende e luci si sono fermate

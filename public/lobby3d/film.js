@@ -117,11 +117,13 @@ export function buildFilm(kit) {
       kit.lastYT = 0;
     }
   }
-  let clubInRange = false;
+  let clubInRange = false,
+    arcadeInRange = false;
   let projectionReady = '',
     filmAwayAt = 0,
     asleep = false;
-  // Il film si scarica e si decodifica solo in sala cinema o davanti alla porta (clubInRange), con la 3D aperta e
+  // Il film si scarica e si decodifica solo in sala cinema o davanti alla porta (clubInRange) e in sala giochi, dove
+  // c'è l'ologramma (arcadeInRange, ologramma.js; scelta del proprietario, 12 dicembre 2026), con la 3D aperta e
   // l'app in primo piano; uscendo resta 3 secondi (per non ripartire da capo sulla soglia) e poi si ferma e si libera.
   // Prima girava ovunque nella Lobby, già durante lo splash, e con l'app nascosta era solo azzittito.
   function filmWanted() {
@@ -129,7 +131,7 @@ export function buildFilm(kit) {
       filmAwayAt = 0;
       return false;
     }
-    if (clubInRange) {
+    if (clubInRange || arcadeInRange) {
       filmAwayAt = 0;
       return true;
     }
@@ -141,7 +143,9 @@ export function buildFilm(kit) {
   function playProjection(data) {
     if (!filmWanted()) data = null;
     const share = data?.screenId;
-    const stream = app.clubStream?.(share && kit.active && clubInRange && !document.hidden ? data : null);
+    const stream = app.clubStream?.(
+      share && kit.active && (clubInRange || arcadeInRange) && !document.hidden ? data : null
+    );
     const p = share ? (stream ? { live: true, share, stream } : null) : data?.projection;
     const play = p?.playback;
     currentProgram = p;
@@ -245,6 +249,11 @@ export function buildFilm(kit) {
     viewport = new THREE.Matrix4();
   function alignProjection() {
     if (projection.hidden) return;
+    // in sala giochi il film gira per l'ologramma: il riquadro dello schermo del cinema non si vede (sarebbe sopra i muri)
+    if (!clubInRange) {
+      projection.style.visibility = 'hidden';
+      return;
+    }
     const w = host.clientWidth / 2,
       h = host.clientHeight / 2;
     screenMesh.getWorldPosition(kit.tmp);
@@ -300,6 +309,12 @@ export function buildFilm(kit) {
     },
     set clubInRange(v) {
       clubInRange = v;
+    },
+    get arcadeInRange() {
+      return arcadeInRange;
+    },
+    set arcadeInRange(v) {
+      arcadeInRange = v;
     },
     get projectionReady() {
       return projectionReady;
