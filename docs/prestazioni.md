@@ -165,8 +165,12 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
   manicotti dei fianchi) da 311 a 126; **cabinati** (tutto il modello tranne schermo, insegna, riga e «INSERT COIN»),
   per esempio 42 → 19. Sala giochi da 1.187 a 854 disegni. Confronto punto per punto su 7 oggetti nell'anteprima:
   nessuna differenza. Dal vivo su Telegram (sala giochi verso l'atrio): 1.118 → 845 disegni, 10,4-11,6 → 9,6-9,8 ms.
-  Restano da fare, se servirà: roulette (38 → 11), blackjack (39 → 16) e slot, dove ruota, carte e rulli si muovono e
-  vanno lasciati a parte uno per uno. Impronta della Lobby aggiornata (oggetti 4169, pezzi 3085; triangoli uguali).
+  Poi (scelta del proprietario) **roulette** 38 → 24 (a parte ruota, pallina, panno che si tocca, poltrone girevoli,
+  fiches, segnalino, tappeto) e **blackjack** 39 → 30 (a parte panno, sgabelli girevoli, fiches, carte, tappeto):
+  nessuna differenza nell'immagine, provati anche dal vivo; sala giochi 831 disegni. Le **slot** quasi niente da
+  guadagnare: in quelle con la leva rulli, leva e vetro si muovono o si cliccano e ogni pezzo ha il suo materiale (circa
+  un pezzo per macchina); in quelle moderne i 5 tasti si premono e il resto ha materiali tutti diversi. Lasciate così.
+  Impronta della Lobby aggiornata (oggetti 4146, pezzi 3062; triangoli uguali).
 - **Risoluzione che scende solo se serve** (`grafica.js`): in sala giochi restava a 0,75 con la scheda video quasi
   ferma (il limite era il processore). Dopo ogni discesa la finestra seguente dice se i fotogrammi sono migliorati
   almeno dell'8%; se no torna com'era e per 30 secondi non si riprova. Simulato: limite della scheda video → scende e

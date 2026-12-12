@@ -27,6 +27,7 @@ import {
   insuranceCost
 } from '../blackjack-rules.js?v=b75a9bb4c6';
 import { compraFiches, targhette } from './plancia.js?v=30f0f0f653';
+import { unisciPerMateriale } from './unisci.js?v=21c43f63d6';
 
 const FZ = 0.86; // altezza del panno
 const CHIP_H = 0.0034;
@@ -208,6 +209,13 @@ export function createBlackjack(
   const chipsGroup = new THREE.Group();
   const cardsGroup = new THREE.Group();
   root.add(chipsGroup, cardsGroup);
+  // i pezzi fermi del tavolo: un pezzo per materiale (unisci.js; 12 dicembre 2026 notte, da 39 a 30 disegni,
+  // immagine identica). Restano a parte il panno (si tocca per puntare), gli sgabelli girevoli, le fiches da copiare,
+  // fiches e carte in gioco e i pezzi del tappeto (macchinette.js li cerca per nome)
+  unisciPerMateriale(root, {
+    lascia: [panno, chipsGroup, cardsGroup, ...stools.map(s => s?.o), ...CHIPS.map(v => part('fiche_' + v))],
+    tranne: o => o.name.startsWith('tappeto')
+  });
 
   let st = null,
     clockOff = 0,

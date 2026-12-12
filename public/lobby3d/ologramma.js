@@ -169,10 +169,10 @@ export function buildOlogramma({ scene }) {
   // più alto tra questo e il suono della sala cinema
   // In lobby3d.js: film.arcadeInRange = inSalaGiochi(pos) (il film gira anche in sala giochi), mixer.heard col
   // livello() qui sotto, tick() dopo il proiettore.
-  function livello(p) {
-    if (stato === 'spento') return 0;
-    const d = Math.hypot(p.x - OLOGRAMMA.x, p.z - OLOGRAMMA.z);
-    return 0.3 * THREE.MathUtils.clamp(1 - (d - 1) / 5, 0, 1);
+  // Muto (12 dicembre 2026 notte, il proprietario: «spegni il volume della tv olografica»): il film si vede, non si
+  // sente. Prima: 0,3 del volume del cinema, che si spegneva a 6 m dall'ologramma.
+  function livello() {
+    return 0;
   }
   return {
     tick,

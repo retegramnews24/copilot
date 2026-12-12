@@ -4,7 +4,7 @@
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
 import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=e93902b92e';
 import { nuovoCaricatore, preparaDecodificatori } from '../caricatore-3d.js?v=a3ec3054ef';
-import {buildBalilla} from './balilla.js?v=5a70e2ff8f';
+import {buildBalilla} from './balilla.js?v=8949411c63';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -17,7 +17,7 @@ import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtil
 import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3a29b613c8';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 import { readAppearance, readLook } from '../appearance.js?v=44261e149e';
-import { buildCabinets } from './cabinets.js?v=896644cdd5';
+import { buildCabinets } from './cabinets.js?v=8bd21d0840';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=c9e924cead';
 import { createCat } from './gatto.js?v=74d13ab1a3';
@@ -60,15 +60,15 @@ import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=97f883a814';
 import { buildCinemaRoom } from './sala-cinema.js?v=44291db6fe';
 import { buildFilm } from './film.js?v=d5a71a3a24';
-import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=a0072f04c3';
+import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=2e2ba70183';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=2afdb901ea';
+import { buildMachines } from './macchinette.js?v=e0f7304ce5';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=3db9d1c31d';
+import { buildSecretDoor } from './porta-segreta.js?v=e691b8e32c';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
-import { buildArcade } from './sala-giochi.js?v=745f4bd616';
+import { buildArcade } from './sala-giochi.js?v=e125e8c532';
 import { buildPeers } from './persone.js?v=c7f593880f';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=fb2451b99e';

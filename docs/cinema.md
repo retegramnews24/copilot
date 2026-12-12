@@ -26,7 +26,8 @@ La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino 
 collegato»)** il film gira sempre, ovunque nella Lobby 3D, finché la Lobby è aperta e l'app è in primo piano
 (`filmWanted` in `public/lobby3d/film.js`); si ferma solo con l'app nascosta, la Lobby chiusa o il telefono a riposo.
 Così entrando al cinema o in sala giochi (ologramma, `public/lobby3d/ologramma.js`) è già lì, senza ripartire da capo.
-Si sente solo dove si sentiva prima (in sala, vicino alla porta, piano sotto l'ologramma). Lo schermo che non si vede
+Si sente solo in sala e vicino alla porta (sotto l'ologramma è muto dal 12 dicembre 2026 notte, scelta del
+proprietario). Lo schermo che non si vede
 (alle spalle, fuori dalla sala) non viene più nascosto: il suo riquadro resta piccolo, trasparente, dietro la scena
 (`parcheggia`, `film.js`), perché un video nascosto o fuori dallo schermo i telefoni possono metterlo in pausa.
 Prima (dalla mattina del 12 dicembre) girava solo in sala cinema, entro 4 m dalla porta e in sala giochi.

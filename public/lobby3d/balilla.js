@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
-import { unisciPerMateriale } from './unisci.js?v=11eb1b4e25';
+import { unisciPerMateriale } from './unisci.js?v=21c43f63d6';
 import {
   rows,
   figureZ,

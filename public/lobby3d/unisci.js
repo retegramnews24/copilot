@@ -10,15 +10,18 @@ const FERMO = THREE.Object3D.prototype.onBeforeRender;
 
 // gruppo: dove si attaccano i pezzi uniti. solo: i pezzi da considerare (se no tutti quelli sotto il gruppo);
 // tranne(o): i pezzi da lasciare come sono (che si muovono da soli, cambiano materiale, si nascondono, si cercano per
-// nome). Restituisce quanti disegni ha tolto.
-export function unisciPerMateriale(gruppo, { solo = null, tranne = () => false } = {}) {
+// nome); lascia: oggetti da lasciare come sono con tutto quello che portano sopra (una ruota che gira, una poltrona
+// girevole, il panno che si tocca). Restituisce quanti disegni ha tolto.
+export function unisciPerMateriale(gruppo, { solo = null, tranne = () => false, lascia = [] } = {}) {
   gruppo.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(gruppo.matrixWorld).invert();
   const mucchi = new Map();
+  const via = new Set(lascia.filter(Boolean));
   const vedi = o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material) || tranne(o)) return;
-    // in vista lui e i genitori fino al gruppo; niente forme che si piegano o pezzi con un disegno tutto loro
-    for (let p = o; p && p !== gruppo; p = p.parent) if (!p.visible) return;
+    // in vista lui e i genitori fino al gruppo, nessuno da lasciare; niente forme che si piegano o pezzi con un
+    // disegno tutto loro
+    for (let p = o; p && p !== gruppo; p = p.parent) if (!p.visible || via.has(p)) return;
     if (o.morphTargetInfluences || o.onBeforeRender !== FERMO) return;
     const g = o.geometry,
       m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);

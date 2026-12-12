@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { cabinetScreen, insertCoin } from './textures.js?v=0545bdbd8d';
 import { marqueeArt, sideArt, panelArt, monitorArt } from './cabinet-art.js?v=d84702dd17';
-import { unisciPerMateriale } from './unisci.js?v=11eb1b4e25';
+import { unisciPerMateriale } from './unisci.js?v=21c43f63d6';
 
 // list: [chiave, nome, colore] dei giochi da mettere; open(chiave) apre il gioco
 export function buildCabinets({ scene, list, spots, solid, groundTint, shadeMap, demoMaterials, open }) {

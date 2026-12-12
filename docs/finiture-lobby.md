@@ -196,8 +196,8 @@ modello `public/lobby3d/models/ologramma.glb`).
 - **Cosa mostra (scelte del proprietario):** il film del cinema; con YouTube, o un film da un sito che non lascia
   leggere le immagini, lampeggia la scritta «NON DISPONIBILE»; cinema senza proiezione: ologramma spento (resta il
   filo). Il film gira su ogni telefono quando il personaggio è al cinema o in sala giochi, nelle altre sale si ferma
-  (`docs/cinema.md`, «Quando si scarica il film»). Sotto l'ologramma il film si sente piano (al massimo il 30% del
-  volume del cinema, sparisce a 6 m).
+  (`docs/cinema.md`, «Quando si scarica il film»). **Muto** (12 dicembre 2026 notte, il proprietario: «spegni il volume
+  della tv olografica»; prima sotto l'ologramma il film si sentiva piano, al massimo il 30% del volume del cinema).
 - **Posto:** al centro della sala giochi, x -13, z 0 della Lobby, da 2,215 a 2,89 m, filo fino al soffitto (3,40 m).
   In `blender/sala-giochi.blend`, collezione «Da spostare», vuoto «Monitor olografico» (in basso all'ologramma) con i
   figli «Monitor olografico · Ologramma» e «· Filo»: se il proprietario lo sposta, si riporta in `OLOGRAMMA` di

@@ -41,8 +41,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   55-60 (provato dal vivo dalla console). Misurate dal vivo dopo 5997229: sala giochi 55-60 fps (1.445 disegni, il
   limite è il processore), biliardo 63, cinema 67-69 (`docs/prestazioni.md`). Poi (scelta del proprietario) pezzi fermi
   uniti per materiale in balilla e cabinati (`unisci.js`: sala giochi da 1.187 a 854 disegni, provato dal vivo) e
-  risoluzione che scende solo se serve. Restano roulette, blackjack e slot (parti che si muovono da lasciare a parte).
-  **Da guardare dal proprietario su staging:** calcio balilla e cabinati come prima; bicchieri e bottiglie a una
+  risoluzione che scende solo se serve; poi roulette (38 → 24) e blackjack (39 → 30); le slot non guadagnano quasi
+  niente e restano così. Ologramma della sala giochi muto (scelta del proprietario, `docs/finiture-lobby.md`).
+  **Da guardare dal proprietario su staging:** calcio balilla, cabinati, roulette e blackjack come prima; bicchieri e bottiglie a una
   faccia, il lampadario, la sala giochi vista dalla sala poker a porta aperta.
 
 - **Biliardo, regole e fisica (11-12 dicembre; commit 8464430, 37ddb88, dd96a99; `docs/biliardo.md`, «Controllo di
@@ -124,7 +125,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   vuoto: spento). Il film ora gira anche in sala giochi (`film.js`, `docs/cinema.md`); il lettore del cinema apre i
   video prima «con permesso» (`public/cinema/lettore.js`). Provato nell'anteprima (`/_prova-olografico-sala.html`),
   `test:pagine` passa con l'impronta nuova. **Da provare su staging sul telefono:** si vede il film del cinema vero,
-  un canale TV, il suono piano sotto l'ologramma, se scalda di più.
+  un canale TV, se scalda di più (il suono sotto l'ologramma non c'è più: muto, scelta del proprietario).
 - **Calcio balilla, guasto trovato di passaggio (12 dicembre):** `npm run test:partite-lunghe` fallisce col seme 792,
   «palla nel tavolo a 30.45 s» (`node tests/partite-lunghe.mjs --seme 792`). Non c'entra col biliardo: quel seme non
   era mai stato raggiunto prima. Da sistemare.
