@@ -8,6 +8,7 @@
 // luci restano come sono. La lista si rifà ogni 2 secondi (chi entra o esce, cose che arrivano) e subito quando la porta
 // si apre o si chiude; uscendo tutto torna com'era.
 import * as THREE from 'three';
+import { LIVELLO_PORTALI } from './portali.js?v=b841263510';
 
 // scatola: la stanza; accanto: la sala che si vede dalla porta aperta
 export function creaStanzaChiusa(scene, scatola, accanto, propria) {
@@ -41,7 +42,8 @@ export function creaStanzaChiusa(scene, scatola, accanto, propria) {
         if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
         if (fuori) {
           if (!nascosti.has(o)) {
-            nascosti.set(o, o.layers.mask);
+            // (un pezzo scartato da portali.js torna al livello 0: uscendo lo rimette a posto portali.js)
+            nascosti.set(o, o.layers.mask === LIVELLO_PORTALI ? 1 : o.layers.mask);
             o.layers.mask = 2;
           }
         } else if (nascosti.has(o)) {

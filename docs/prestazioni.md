@@ -63,6 +63,56 @@ nell'anteprima con Alta («uguale, comprimi tutto»), poi tutti i modelli sopra 
   il pezzo prende un materiale semplice e nella console resta «[Lobby 3D] programma grafico non valido…» col nome e
   l'errore della scheda video. Il lampadario (gocce di vetro fisico) è il primo sospettato: da confermare con quella riga.
 
+## Correzioni dopo il cambio a tappe (12 dicembre 2026 sera, misurate su Telegram per computer)
+
+Computer del proprietario: RTX 3080 Ti, schermo 3440×1440 a 144 Hz, grafica Alta, misure coi DevTools di Telegram
+(`docs/prove-con-devtools.md`) e con la tabella delle misure (`localStorage` `binottoland-3d-stats` = 1).
+- **Vetro vero che non si compilava** (ab79135, `sala-poker-vetri.js`): la copia del materiale perdeva le definizioni
+  del vetro fisico; tornano lampadario, bicchieri e caraffa con la Alta.
+- **Sala poker leggera anche a porta aperta** (c0ed16a, `stanza-chiusa.js`): si disegnano solo la sala e la sala giochi.
+- **Specchi senza vetro vero** (a74f464, `sala-poker-riflessi.js`): prima a ogni fotogramma rifacevano le immagini del
+  vetro (224 framebuffer creati in 2 s). Sala poker: da 4.480 disegni per fotogramma e 36 fps a circa 430 disegni.
+- **Ritmo dei fotogrammi a 144 Hz** (ca3ab80, `grafica.js`, `toccaDisegnare`): prima 48 al secondo, ora ogni 2 giri
+  dello schermo (72); la tabella conta tutti i passaggi del bagliore. f2e27db: niente fotogrammi in più quando girano
+  due cicli di disegno (la tabella diceva 100 col tetto a 60).
+- **Riquadri dei giochi senza sabbiera** (be9dc4a): niente avvisi nella console.
+- Misure dopo f2e27db, atrio: 58 fps (tetto 60/72), 9,3 ms di lavoro, 830 disegni, **908 programmi grafici**,
+  risoluzione 0,8; nei primi 20 s dopo l'avvio 26 fps (il bagliore rifaceva tutti i programmi in sottofondo). Barra di
+  caricamento 78 → 89 → 99% in circa 20 s.
+
+## Programmi grafici e porte come finestre (12 dicembre 2026 notte)
+
+Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvio`), contando i programmi di three.js
+(`renderer.info.programs`) e confrontando le immagini punto per punto.
+- **Luci segnaposto** (`luci.js`): three.js fa un programma per ogni materiale **e per ogni numero di luci accese**. Le
+  sale ne avevano 6, 7, 8, 9, 12 o 13 (più 2 faretti nel biliardo): ogni materiale aveva fino a 6 programmi, 12 con
+  quelli per l'immagine del bagliore. Ora con Media e Alta ogni sala ha lo stesso numero di luci per three.js: quelle
+  che mancano sono luci spente (forza 0, lontane), messe prima di ogni disegno (`scene.onBeforeRender`) e di ogni
+  preparazione. Restano a parte la sala poker (6 luci: è la sala più pesante, niente lavoro in più per ogni punto) e
+  la Bassa (sul telefono ogni luce costa). Da 873 a 320 programmi.
+- **Con la Alta, programmi solo per il bagliore** (`bagliore.js`, `luci.js`): i pezzi del bagliore si scaricano subito e
+  la preparazione sotto la schermata di caricamento li aspetta, così i programmi si fanno solo per l'immagine
+  intermedia e non anche per lo schermo (con la Alta non si usa). Il bagliore si accende al primo disegno, senza la
+  seconda preparazione che faceva i primi 20 secondi a scatti. Passando dalla Alta alla Media si disegna ancora col
+  bagliore finché i programmi per lo schermo non sono pronti (nell'anteprima due pause di 0,13 s); dalla Media alla
+  Alta 0,05 s. Da 320 a **164 programmi**; Lobby pronta in 4,3 s invece di 5,7 nell'anteprima.
+- **Foto dei riflessi della sala poker** (`sala-poker.js`, `compila`): `compileAsync(root, …, scene)` di three.js conta
+  due volte le luci della sala (12 invece di 6) e preparava un centinaio di programmi mai usati. Per quell'attimo la
+  sala si stacca dalla scena.
+- **Porte come finestre** (`portali.js`): three.js scarta solo quello fuori dall'inquadratura, non quello dietro i
+  muri. Dall'atrio verso la sala giochi si disegnavano 1.226 pezzi della sala giochi (1.458 disegni in tutto), dal
+  biliardo verso ovest 1.780. Ora un pezzo che sta tutto in un'altra sala si disegna solo se cade nello spicchio che va
+  dalla telecamera ai bordi della porta (e da un'altra sala anche della propria porta). Come `stanza-chiusa.js` usa i
+  livelli di three.js (i pezzi scartati al livello 3), non `visible`; in sala poker, nei corridoi e sulle soglie è
+  spento. Confronto su 312 viste (39 punti × 8 direzioni): in media da 550 a **351 disegni**, nessun punto diverso
+  nell'immagine (solo il rumore delle animazioni, che cambia anche tra due disegni uguali). Costa 0,24 ms a
+  fotogramma, più circa 1 ms ogni 2 s per rifare l'elenco.
+- Per stare sotto il tetto di 65 KB di `lobby3d.js` i suonini dei cabinati in dimostrazione sono passati, uguali, in
+  `suoni-demo.js`.
+- **Da misurare su Telegram per computer** (i numeri veri sono quelli dei DevTools di Telegram, chiesto dal
+  proprietario): caricamento, primi 20 secondi, atrio verso la sala giochi, sala poker. Resta da guardare il vetro vero
+  della sala poker: quando è inquadrato three.js ridisegna tutto il resto in un'immagine in più (~1.500 disegni).
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà

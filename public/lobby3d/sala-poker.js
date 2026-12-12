@@ -15,13 +15,13 @@ import { personaggi } from '../personaggio/personaggio.js?v=c9e924cead';
 import { cittaFrammento, disegnaPubblicita } from './citta-viva.js?v=97fbe73739';
 import { creaVetri } from './sala-poker-vetri.js?v=dad085f28b';
 import { etichette } from './sala-poker-etichette.js?v=7190e1defb';
-import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=c0e2e29208';
+import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=232571ae11';
 import { creaLuciCalcolate } from './sala-poker-luci.js?v=7e5c9607b9';
 import { creaBarman, barModello } from './barman.js?v=7e22482672';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=58204500b1';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaStanzaChiusa } from './stanza-chiusa.js?v=32fa7f42cd';
+import { creaStanzaChiusa } from './stanza-chiusa.js?v=dc770df978';
 import { creaPoker } from './poker.js?v=729abed324';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
@@ -417,15 +417,21 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       for (let i = 0; i < 6; i++) fotoFaccia(r, i);
       cubo.texture.needsPMREMUpdate = true;
     },
+    // compileAsync(root, …, scene) conta due volte le luci della sala (prima da scene, poi da root: 12 invece di 6) e
+    // preparava programmi che il disegno vero non usa mai (12 dicembre 2026 notte, un centinaio): per quell'attimo la
+    // sala si stacca dalla scena, così le sue luci si contano solo da root e le altre (cielo) da scene
     compila(r) {
       if (!pronto || !cubo) return null;
       const prima = r.getRenderTarget(),
         faccia = r.getActiveCubeFace(),
-        livello = r.getActiveMipmapLevel();
+        livello = r.getActiveMipmapLevel(),
+        posto = scene.children.indexOf(root);
       r.setRenderTarget(cubo, 0, 0);
+      if (posto >= 0) scene.children.splice(posto, 1);
       try {
         return r.compileAsync(root, cubo.camera.children[0], scene);
       } finally {
+        if (posto >= 0) scene.children.splice(posto, 0, root);
         r.setRenderTarget(prima, faccia, livello);
       }
     }

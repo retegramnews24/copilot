@@ -23,6 +23,17 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## In corso (su staging, non ancora su `main`)
 
+- **Lobby più leggera con la Alta (12 dicembre notte; `docs/prestazioni.md`, «Correzioni dopo il cambio a tappe» e
+  «Programmi grafici e porte come finestre»).** Dopo 016d4a4: vetro vero che si compila (ab79135), sala poker leggera
+  anche a porta aperta (c0ed16a), specchi senza framebuffer rifatti (a74f464), ritmo a 144 Hz e tabella misure giusta
+  (ca3ab80, f2e27db), riquadri dei giochi senza sabbiera (be9dc4a). Poi, in un commit solo: sale con lo stesso numero
+  di luci (luci segnaposto spente) e programmi solo per l'immagine del bagliore con la Alta (873 → 164 programmi
+  nell'anteprima), porte come finestre (`portali.js`: in media 550 → 351 disegni, nessun punto diverso nell'immagine),
+  foto dei riflessi della sala poker senza programmi inutili. Il «73%» chiesto dal proprietario era il riquadro della
+  chat di Claude quasi pieno, non la Lobby. **Da misurare su Telegram per computer coi DevTools:** caricamento, primi
+  20 secondi, fotogrammi nell'atrio verso la sala giochi, sala poker col vetro vero (~1.500 disegni quando inquadrato).
+  **Da chiedere al proprietario:** il lampadario «spento» era il cursore Lampadario del tablet della sala?
+
 - **Biliardo, regole e fisica (11-12 dicembre; commit 8464430, 37ddb88, dd96a99; `docs/biliardo.md`, «Controllo di
   regole e fisica» e «Effetti e sponde come nel vero»).** Birillo sotto una bilia ferma, ultima nera dello snooker,
   punti 3-5 delle regole decisi dal proprietario (non riproporli), effetti e sponde come nel vero (numero della fisica

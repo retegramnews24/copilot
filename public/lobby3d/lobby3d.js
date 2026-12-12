@@ -46,9 +46,11 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
 import { createWalls } from './muri.js?v=8d2905b1c7';
-import { createLights } from './luci.js?v=1284916676';
+import { createLights } from './luci.js?v=a8426fd946';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=7612e79a18';
-import { creaBagliore } from './bagliore.js?v=0650f8a15e';
+import { creaBagliore } from './bagliore.js?v=113e5d1c58';
+import { creaPortali } from './portali.js?v=b841263510';
+import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=acf067a20a';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
@@ -63,7 +65,7 @@ import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
 import { buildMachines } from './macchinette.js?v=2afdb901ea';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=db2e60b5ac';
+import { buildSecretDoor } from './porta-segreta.js?v=1444e7ee7d';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=abd535bc1a';
@@ -73,7 +75,7 @@ import { buildCat } from './gatta-lobby.js?v=fb2451b99e';
 import { buildSeats } from './sedute.js?v=8afab39faf';
 import { buildMovement } from './movimento.js?v=0e8ae72cd0';
 import { buildControls } from './comandi.js?v=4848dbb260';
-import { misuraImpronta } from './impronta.js?v=2dd6241568';
+import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=dc7be7a47c';
 
 
@@ -157,7 +159,8 @@ function buildLobby3D(app, life) {
   scene.environmentIntensity = 0.35;
   pm.dispose();
   const camera = new THREE.PerspectiveCamera(55, 1, 0.05, 80);
-  const bagliore = creaBagliore({ renderer, scene, camera, scalda: () => luci.ripara() });
+  const portali = creaPortali(scene);
+  const bagliore = creaBagliore({ renderer, scene, camera, scalda: () => luci.ripara(), livello: () => grafica, pronti: () => luci.preparataPer() });
 
   const colliders = [], spots = [], wallMeshes = [], anim = [];
   // attrezzi per costruire, stanze e finiture delle pareti (muri.js)
@@ -509,21 +512,7 @@ tableFootball.open(s.team,s.pair);return}
     last = now; t += dt;
     stepStools(dt);
     step(dt);
-    const listenerYaw=Math.atan2(-camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]);
-    for(const [index,demo] of demoMaterials.entries()){
-      const dx=demo.ax-pos.x,dz=demo.az-pos.z;
-      const distance=Math.hypot(dx,dz),fall=Math.max(0,1-distance);
-      const gain=fall*fall*(3-2*fall);
-      const pan=THREE.MathUtils.clamp((dx*Math.cos(listenerYaw)-dz*Math.sin(listenerYaw))/Math.max(.25,distance),-1,1);
-      if(sedute.monitor?.spot.sweep===demo.sweep){sedute.monitor.frame.contentWindow.cabinetMonitor?.mix(gain,pan);continue}
-      if(gain<=0||!soundAllowed()||audioContext?.state!=='running'||now<(demo.nextTone||0))continue;
-      demo.nextTone=now+420+(index%5)*140;
-      const ac=audioContext,note=ac.createOscillator(),amp=ac.createGain(),stereo=ac.createStereoPanner();
-      note.type=index%2?'triangle':'sine';note.frequency.value=[196,262,330,392][(index+Math.floor(t*1.5))%4];
-      stereo.pan.value=pan;const at=ac.currentTime;amp.gain.setValueAtTime(.0001,at);
-      amp.gain.exponentialRampToValueAtTime(Math.max(.00011,gain*.034),at+.008);amp.gain.exponentialRampToValueAtTime(.0001,at+.10);
-      note.connect(amp).connect(stereo).connect(ac.destination);note.start();note.stop(at+.11);
-    }
+    suonaDemo({ demoMaterials, pos, camera, monitor: sedute.monitor, suonoOk: soundAllowed, ac: audioContext, now, t });
     if(sedute.monitor?.texture && now-sedute.monitor.last>=32){sedute.monitor.texture.needsUpdate=true;sedute.monitor.last=now}
     if(!active)return;
     // la tenda si apre anche quando ci passa Birzebugia (scelta del proprietario, analisi Fable G7)
@@ -595,6 +584,7 @@ tableFootball.open(s.team,s.pair);return}
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
     if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();ologramma.tick(t,proiezione,previewKey);
+    portali.passo(camera, inSecurity(pos.x, pos.z), now);
     bagliore.disegna(grafica);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
     const busy=playing()||pinball.active||tableFootball.active||!!sedute.monitor||bacheca.boardOpen||!projection.hidden||joy.id!==null||keys.size>0;
@@ -631,7 +621,8 @@ tableFootball.open(s.team,s.pair);return}
     grafica = applicaGrafica(renderer, luci, grafica);
     resize();
     lightRoom(roomOf(pos.x, pos.z));
-    renderer.render(scene, camera);
+    portali.mostraTutto();
+    bagliore.disegna(grafica);
     $('.l3d-load').hidden = true;
     raf = requestAnimationFrame(frame);
     // prepara subito le luci di tutte le sale: entrando per la prima volta in una sala non si blocca
@@ -700,7 +691,7 @@ tableFootball.open(s.team,s.pair);return}
   // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
   const place = (x, z, yaw = cam.yaw, pitch = cam.pitch) => { pos.x = x; pos.z = z; cam.yaw = yaw; cam.pitch = pitch; collide(pos); };
   // luci per stanza (luci.js)
-  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio });
+  const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio, attendi: bagliore.attendi });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il

@@ -9,7 +9,7 @@
 //   volta dalla camera specchiata (a metà risoluzione), al posto della foto, con la loro lucidità.
 import * as THREE from 'three';
 import { livelloGrafica } from './grafica.js?v=7612e79a18';
-import { programmiIntermediPronti } from './bagliore.js?v=0650f8a15e';
+import { programmiIntermediPronti } from './bagliore.js?v=113e5d1c58';
 
 // quanto riflette il pavimento rispetto alla foto (il parquet ha i riflessi della foto al 35%: lucidi in sala-poker.js)
 const SPECCHIO = 1;

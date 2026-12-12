@@ -23,8 +23,10 @@ export function createLights({
   camera,
   isDestroyed,
   isShown = () => false,
-  bersaglio = () => null
+  bersaglio = () => null,
+  attendi = () => null // con la Alta: i pezzi del bagliore, prima di preparare (bagliore.js)
 }) {
+  let preparataSu; // l'immagine (o null: lo schermo) per cui è finita l'ultima preparazione; mai finita: undefined
   let onlyRoom = livelloGrafica() === 'bassa',
     voluto = onlyRoom; // cambio di grafica a tappe: le luci nuove si mettono quando i programmi sono pronti
   // Con la grafica Alta si disegna in un'immagine intermedia (bagliore.js) e i programmi grafici sono diversi da quelli
@@ -80,14 +82,63 @@ export function createLights({
                   : 'Lobby';
   const roomLights = [];
   const mainLight = new Map();
-  let litRoom = '';
+  let litRoom = '',
+    pari = false; // luci segnaposto in uso (qui sotto), deciso da lightRoom
+  // Luci segnaposto (12 dicembre 2026 notte, misurato nell'anteprima con la Alta: 873 programmi grafici). three.js fa
+  // un programma per ogni materiale e per ogni numero di luci accese: le sale ne hanno 6, 7, 8, 9, 12 o 13 e ogni
+  // materiale aveva fino a 6 programmi (12 con quelli per l'immagine del bagliore), tutti da preparare sotto la
+  // schermata di caricamento e di nuovo quando si accende il bagliore. Con Media e Alta ogni sala ha lo stesso numero
+  // di luci: quelle che mancano sono luci spente (forza 0, lontane, nessun effetto) e i programmi si preparano una volta.
+  // La sala poker no (6 luci, la sala più pesante: niente lavoro in più), e la Bassa no (sul telefono ogni luce pesa).
+  const segnaposto = { p: [], s: [] };
+  const tetto = { p: 0, s: 0 };
+  // quante luci di ogni tipo si accendono in ogni sala (contate come se tutto fosse in vista: il massimo possibile)
+  function calcolaTetto() {
+    tetto.p = tetto.s = 0;
+    for (const where of [...GIRO.map(g => g[0]), 'Zona operativa', 'Lunapark']) {
+      if (where === 'Sala poker') continue;
+      let p = 0,
+        s = 0;
+      for (const { light, room } of roomLights)
+        if (accesaPer(light, room, where, false)) light.isSpotLight ? s++ : p++;
+      tetto.p = Math.max(tetto.p, p);
+      tetto.s = Math.max(tetto.s, s);
+    }
+    for (const [tipo, lista] of [
+      ['p', segnaposto.p],
+      ['s', segnaposto.s]
+    ])
+      while (lista.length < tetto[tipo]) {
+        const l = tipo === 'p' ? new THREE.PointLight(0, 0, 0.01) : new THREE.SpotLight(0, 0, 0.01);
+        l.position.set(0, -60, 0);
+        l.visible = false;
+        l.userData.segnaposto = true;
+        lista.push(l);
+        scene.add(l);
+      }
+  }
+  // accesa davvero per three.js in questo disegno: lei, i suoi genitori in vista, e sul livello che la telecamera guarda
+  function accesa(light, cam) {
+    if (cam && !light.layers.test(cam.layers)) return false;
+    for (let o = light; o; o = o.parent) if (!o.visible) return false;
+    return true;
+  }
+  // prima di ogni disegno (scene.onBeforeRender) e di ogni preparazione: tante luci segnaposto quante ne mancano
+  function pareggia(cam) {
+    let p = 0,
+      s = 0;
+    if (pari) for (const { light } of roomLights) if (accesa(light, cam)) light.isSpotLight ? s++ : p++;
+    segnaposto.p.forEach((l, i) => (l.visible = pari && i < tetto.p - p));
+    segnaposto.s.forEach((l, i) => (l.visible = pari && i < tetto.s - s));
+  }
+  scene.onBeforeRender = (r, s, cam) => pareggia(cam);
   // l'elenco si rifà quando arrivano i modelli: le luci dei flipper nascono dopo e prima restavano accese ovunque
   function collectLights() {
     roomLights.length = 0;
     mainLight.clear();
     const at = new THREE.Vector3();
     scene.traverse(o => {
-      if (o.isLight && !o.isHemisphereLight) {
+      if (o.isLight && !o.isHemisphereLight && !o.userData.segnaposto) {
         o.getWorldPosition(at);
         roomLights.push({ light: o, room: roomOf(at.x, at.z) });
       }
@@ -100,21 +151,26 @@ export function createLights({
         (!mainLight.has(r.room) || r.light.intensity > mainLight.get(r.room).intensity)
       )
         mainLight.set(r.room, r.light);
+    calcolaTetto();
     const keep = litRoom;
     litRoom = '';
     if (keep) lightRoom(keep);
+  }
+  // nella sala poker anche le luci dell'atrio si spengono: passano attraverso i muri e lì il buio deve essere buio
+  // (luci spente, camino spento e tende chiuse = tutto nero, scelta del proprietario)
+  function accesaPer(light, room, where, soloSala) {
+    return (
+      room === where ||
+      (room === 'Lobby' && where !== 'Sala poker') ||
+      (where === 'Lobby' && !soloSala && mainLight.get(room) === light)
+    );
   }
   collectLights();
   function lightRoom(where) {
     if (where === litRoom) return;
     litRoom = where;
-    // nella sala poker anche le luci dell'atrio si spengono: passano attraverso i muri e lì il buio deve essere buio
-    // (luci spente, camino spento e tende chiuse = tutto nero, scelta del proprietario)
-    for (const { light, room } of roomLights)
-      light.visible =
-        room === where ||
-        (room === 'Lobby' && where !== 'Sala poker') ||
-        (where === 'Lobby' && !onlyRoom && mainLight.get(room) === light);
+    pari = !onlyRoom && where !== 'Sala poker';
+    for (const { light, room } of roomLights) light.visible = accesaPer(light, room, where, onlyRoom);
   }
   // La preparazione si rifà quando nella scena è arrivato qualcosa di nuovo (prima si faceva una volta sola: se a quel
   // punto un modello non era ancora arrivato, i suoi programmi e le sue immagini si preparavano entrando nella sala,
@@ -159,6 +215,14 @@ export function createLights({
   }
   async function prepareLights() {
     if (isDestroyed()) return;
+    // Con la Alta si aspettano i pezzi del bagliore, così i programmi si fanno solo per la sua immagine intermedia e
+    // non anche per lo schermo, che con la Alta non si usa (12 dicembre 2026 notte: erano il doppio)
+    try {
+      await attendi();
+    } catch (e) {
+      /* senza bagliore: per lo schermo */
+    }
+    if (isDestroyed()) return;
     collectLights();
     if (!renderer.compileAsync) return;
     // già in corso: si rifà subito dopo, se nel frattempo è arrivato altro
@@ -168,10 +232,12 @@ export function createLights({
     }
     const { chiave, immagini } = firma();
     if (chiave === preparata) return;
+    const su = bersaglio();
     inCorso = prepara(immagini);
     try {
       await inCorso;
       preparata = chiave;
+      preparataSu = su;
     } finally {
       inCorso = null;
     }
@@ -218,6 +284,7 @@ export function createLights({
       let lista = mostraNascosti();
       let c = null;
       try {
+        pareggia(camera); // compile non passa da scene.onBeforeRender: le luci segnaposto si mettono qui
         c = p.compila(renderer);
       } catch (e) {
         /* si prepara alla prima foto */
@@ -271,6 +338,7 @@ export function createLights({
         if (!o.visible && !o.isLight) nascosti.push(o);
       });
       for (const o of nascosti) o.visible = true;
+      pareggia(camera);
       const done = [suBersaglio(() => renderer.compileAsync(scene, camera))];
       // i disegni fuori dallo schermo della sala (la foto dei riflessi della sala poker: userData.prepara,
       // sala-poker.js) usano altri programmi: si preparano qui, con le stesse luci e gli stessi pezzi in vista
@@ -348,6 +416,7 @@ export function createLights({
     prepareLights,
     setOnlyRoom,
     ripara,
+    preparataPer: () => preparataSu,
     roomLights,
     get litRoom() {
       return litRoom;

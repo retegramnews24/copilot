@@ -9,6 +9,7 @@ export function misuraImpronta(kit) {
     luci = 0,
     triangoli = 0;
   scene.traverse(o => {
+    if (o.userData.segnaposto) return; // luci segnaposto (luci.js): non sono parte della scena
     oggetti++;
     if (o.isLight) luci++;
     if (!o.isMesh || !o.geometry) return;

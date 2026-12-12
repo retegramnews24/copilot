@@ -39,7 +39,16 @@ const FILM = {
 let intermediPronti = false;
 export const programmiIntermediPronti = () => intermediPronti;
 
-export function creaBagliore({ renderer, scene, camera, scalda = () => null }) {
+// livello: la grafica scelta (anche prima del primo disegno); pronti: per quale immagine sono pronti i programmi
+// (luci.js, preparataPer: l'immagine intermedia, null per lo schermo)
+export function creaBagliore({
+  renderer,
+  scene,
+  camera,
+  scalda = () => null,
+  livello = () => '',
+  pronti = () => undefined
+}) {
   let composer = null,
     fxaa = null,
     carica = null,
@@ -94,14 +103,39 @@ export function creaBagliore({ renderer, scene, camera, scalda = () => null }) {
     fxaa?.material.uniforms.resolution.value.set(1 / (misura.x * pr), 1 / (misura.y * pr));
   }
 
+  // Con la Alta scelta i pezzi del bagliore si scaricano subito: la preparazione sotto la schermata di caricamento li
+  // aspetta (luci.js) e fa i programmi solo per l'immagine intermedia, non anche per lo schermo (12 dicembre 2026
+  // notte: con la Alta si preparavano tutti due volte, e la seconda faceva i primi 20 secondi a scatti)
+  function attendi() {
+    if (livello() !== 'alta') return null;
+    if (!carica) prepara();
+    return carica;
+  }
+
   // al posto di renderer.render(scene, camera)
-  function disegna(livello) {
-    livelloOra = livello;
-    if (livello !== 'alta') {
-      caldo = intermediPronti = false; // tornando alla Alta i programmi si preparano di nuovo, prima di accenderlo
+  function disegna(liv) {
+    livelloOra = liv;
+    if (liv !== 'alta') {
+      // dalla Alta a un'altra grafica: si disegna ancora col bagliore finché i programmi per lo schermo non sono
+      // pronti (se la Lobby è partita con la Alta non ci sono), poi senza
+      if (caldo && composer) {
+        if (!scaldando)
+          scaldando = Promise.resolve(scalda())
+            .catch(() => {})
+            .finally(() => {
+              scaldando = null;
+              if (livelloOra !== 'alta') caldo = intermediPronti = false; // tornando alla Alta si preparano di nuovo
+            });
+        misuraGiusta();
+        return composer.render();
+      }
+      caldo = intermediPronti = false;
       return renderer.render(scene, camera);
     }
     if (!carica) prepara();
+    // programmi già pronti per l'immagine intermedia (preparati sotto la schermata di caricamento): subito acceso
+    if (composer && !caldo && !scaldando && pronti() === composer.renderTarget1)
+      caldo = intermediPronti = true;
     if (composer && !caldo && !scaldando) {
       // la misura giusta subito (i programmi si preparano su questa immagine), poi i programmi delle sale
       misuraGiusta();
@@ -120,7 +154,7 @@ export function creaBagliore({ renderer, scene, camera, scalda = () => null }) {
 
   // l'immagine intermedia su cui si disegna con la Alta (luci.js ci prepara sopra i programmi), o null
   function bersaglio() {
-    return livelloOra === 'alta' && composer ? composer.renderTarget1 : null;
+    return (livelloOra || livello()) === 'alta' && composer ? composer.renderTarget1 : null;
   }
 
   function libera() {
@@ -130,5 +164,5 @@ export function creaBagliore({ renderer, scene, camera, scalda = () => null }) {
     composer = null;
   }
 
-  return { disegna, libera, bersaglio };
+  return { disegna, libera, bersaglio, attendi };
 }
