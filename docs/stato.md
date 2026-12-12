@@ -66,8 +66,23 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   nell'anteprima (il livello è controllato a parte, non bevendo). Poi i personaggi con gli spigoli smussati
   (`docs/finiture-lobby.md`, «Personaggi con gli spigoli smussati»; `blender/personaggio_smussa.py`,
   `public/personaggio/models/personaggio.glb`, da 7.300 a 20.400 triangoli). **Da provare sul telefono** con tante
-  persone nella Lobby. Nel Blender aperto c'è la scena «Sala poker
-  materiali», da togliere e da non salvare in `sala-giochi.blend`.
+  persone nella Lobby. La scena «Sala poker materiali» non c'è più nel Blender aperto: chiuso senza salvare,
+  `sala-giochi.blend` non toccato.
+  **Guardaroba del personaggio** (`docs/finiture-lobby.md`, «Guardaroba del personaggio»): nelle Impostazioni si
+  scelgono cappello, capelli, occhiali, barba, collo, maglia, pantaloni, scarpe e il colore degli accessori; gli altri
+  li vedono nella Lobby e nel Lunapark. Venti personaggi a caso in `blender/personaggio_2.blend`. Provato
+  nell'anteprima (capi scelti, salvataggio, impostazioni) e con `test:pagine`; **da provare sul telefono** e da
+  guardare i capi dal vivo (la figurina delle Impostazioni non li mostra).
+  **Sera, televisore, schermi sempre accesi, grafica Bassa di base, capelli:** il televisore della sala poker mostrava
+  il canale in una striscia stretta di lato (con Media e Alta prendeva la telecamera degli specchi; `docs/poker.md`);
+  film del cinema e ologramma accesi sempre con la Lobby aperta, schermi non nascosti quando non si guardano
+  (`docs/cinema.md`); grafica Bassa di base per tutti (`docs/finiture-lobby.md`, «Grafica»); tolta la macchia chiara
+  sulla nuca dei capelli spettinati. Analisi delle prestazioni con 8 proposte in `docs/prestazioni.md`; scelta e
+  fatta la 1, **compressione dei modelli** (KTX2 + Draco, `scripts/comprimi-modelli.mjs`, `public/caricatore-3d.js`):
+  sala poker da 11,2 a 3 MB, tutti i modelli sopra i 500 KB compressi; le altre proposte aspettano il proprietario.
+  Provato nell'anteprima (televisore col canale di prova, capelli), `test:pagine`
+  con l'impronta nuova. **Da provare sul telefono:** il televisore con un canale vero, quanto scalda il film sempre
+  acceso.
   **Pezzi tondi più lisci** (`docs/poker.md`, «Pezzi tondi più lisci»): sgabelli, bottiglie, bicchieri e gli altri
   pezzi tondi con più lati, seduta degli sgabelli col fianco tondo; sala da 64.000 a 100.000 triangoli,
   `sala-poker.glb` ricostruito dagli script e luci ricalcolate, impronta della Lobby aggiornata (triangoli 1.778.365).

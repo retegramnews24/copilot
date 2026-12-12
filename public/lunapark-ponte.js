@@ -27,7 +27,16 @@ export function createLunaparkBridge(kit) {
     const status = $('zona-status'),
       frame = $('zona-frame');
     const p = kit.lobby3d?.pose?.();
-    if (p) lunaLook = { shirt: p.shirt, shorts: p.shorts, accent: p.accent, hair: p.hair, skin: p.skin };
+    if (p)
+      lunaLook = {
+        shirt: p.shirt,
+        shorts: p.shorts,
+        accent: p.accent,
+        hair: p.hair,
+        skin: p.skin,
+        accessori: p.accessori,
+        capi: p.capi
+      };
     status.textContent = 'Spengo la Lobby…';
     status.hidden = false;
     frame.hidden = true;

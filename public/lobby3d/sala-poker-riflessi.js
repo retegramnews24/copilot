@@ -8,7 +8,7 @@
 // - Specchi veri, solo con la Alta: il parquet e lo specchio dietro il barman riflettono la sala disegnata una seconda
 //   volta dalla camera specchiata (a metà risoluzione), al posto della foto, con la loro lucidità.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=922e751318';
+import { livelloGrafica } from './grafica.js?v=033d8e978b';
 
 // quanto riflette il pavimento rispetto alla foto (il parquet ha i riflessi della foto al 35%: lucidi in sala-poker.js)
 const SPECCHIO = 1;
@@ -173,6 +173,7 @@ export function creaRiflessi({ soloSala }) {
     taglio = new THREE.Plane(),
     clip = new THREE.Vector4(),
     q = new THREE.Vector4();
+  cam.userData.specchio = true; // la telecamera dei riflessi: non è quella di chi guarda (sala-poker.js, televisore)
   // come Reflector.onBeforeRender di three.js (examples/jsm/objects/Reflector.js), col piano dato
   function disegnaSpecchio(p, r, scena, camera) {
     occhio.setFromMatrixPosition(camera.matrixWorld);

@@ -15,7 +15,7 @@
 // disegno con la camera che disegna (onBeforeRender). Righe sottili, tremolio, ogni tanto un piccolo strappo, bordo di
 // luce azzurra sui lati; si somma alla luce. Scrive la profondità, così il filo dietro non si vede attraverso il film.
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 
 // posto scelto in blender/sala-giochi.blend (vuoto «Monitor olografico»: x -13, y 0 di Blender, in basso a 2,215 m)
 export const OLOGRAMMA = { x: -13, z: 0, basso: 2.215 };
@@ -88,7 +88,7 @@ export function buildOlogramma({ scene }) {
     pixel = new THREE.Vector2(),
     vista = new THREE.Vector4();
 
-  new GLTFLoader().load(new URL('models/ologramma.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/ologramma.glb', import.meta.url).href, gltf => {
     const schermo = gltf.scene.getObjectByName('Schermo');
     const filo = gltf.scene.getObjectByName('Struttura');
     schermo.geometry.computeBoundingBox();

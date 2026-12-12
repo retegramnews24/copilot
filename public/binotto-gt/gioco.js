@@ -12,7 +12,7 @@ import { creaAuto } from './auto3d.js?v=1de55a2424';
 import { creaSuoni } from './suoni.js?v=129370cb1d';
 import { pilotaAutomatico } from './pilota.js?v=879fcbc2e7';
 import { creaCorsa } from './corsa.js?v=5f87c88f32';
-import { readAppearance } from '../appearance.js?v=784dba932c';
+import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
 // giro migliore ricordato sul dispositivo, pista per pista (l'Autodromo ha la chiave di prima)

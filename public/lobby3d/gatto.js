@@ -5,7 +5,7 @@
 // gatto-strada.js). Un telefono fa da guida (quello con l'id più piccolo tra chi è nel club): decide cosa fa e lo
 // manda agli altri nella sua posa («bbg»); gli altri la mostrano. Le animazioni sono azioni di Blender (24 fps).
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { loadMap } from './gatto-mappa.js?v=656b19fd1a';
 import { makeNav, roomOf } from './gatto-strada.js?v=50008345e1';
 
@@ -66,7 +66,7 @@ export function createCat(scene, { audio = () => null, soundOk = () => false, no
   // da sommare sopra l'azione di base: miagolio, annusata, sbadiglio (una volta), coda e orecchie contente o
   // infastidite (finché dura l'umore)
   const over = {};
-  new GLTFLoader().load(new URL('models/birzebugia.glb', import.meta.url).href, (gltf) => {
+  nuovoCaricatore().load(new URL('models/birzebugia.glb', import.meta.url).href, (gltf) => {
     const model = gltf.scene;
     model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     root.add(model);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 
 export function buildBoard(kit) {
@@ -382,7 +382,7 @@ export function buildBoard(kit) {
     g.position.set(sofaX(sx), 0, 5.3);
     scene.add(g);
     // divani capitonné in pelle a due colori fatti in Blender (blender/divano_lobby.blend): petrolio e senape, bordeaux e crema
-    new GLTFLoader().load(
+    nuovoCaricatore().load(
       new URL(sx < 0 ? 'models/divano_lobby.glb' : 'models/divano_lobby_bordeaux.glb', import.meta.url).href,
       gltf => {
         g.clear();

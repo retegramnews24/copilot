@@ -6,7 +6,7 @@
 // l'intensità scelti dal tablet (e per il tremolio del fuoco) e lo mette al posto della luce diretta delle lampade
 // sui pezzi fermi. Il riflesso lucido delle lampade (vernice, ottone, marmo) resta quello del gioco.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=922e751318';
+import { livelloGrafica } from './grafica.js?v=033d8e978b';
 
 // i pezzi calcolati in Blender (FERMI di blender/sala_poker_luci.py)
 const FERMI = new Set([

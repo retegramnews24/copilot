@@ -11,8 +11,8 @@
 // dalla parte x + («io») e l'altro dalla parte x - («bot»). Per chi guarda «io» è il posto 0 e «bot» il posto 1.
 // createPingPong(gltf, deps) → { root, seat(i), update(dt, pos), view(), tap(x, y, rect), state(msg), leave(), copre() }
 import * as THREE from 'three';
-import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=af4667a8de';
-import { readLook } from '../appearance.js?v=784dba932c';
+import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=c9e924cead';
+import { readLook } from '../appearance.js?v=44261e149e';
 import * as FIS from '../pingpong-fisica.js?v=d697962d72';
 import { creaMosse } from './pingpong-mosse.js?v=0be11573df';
 import {

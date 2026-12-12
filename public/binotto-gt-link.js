@@ -5,7 +5,7 @@
 import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js?v=bb96854e22';
-import { readAppearance } from './appearance.js?v=784dba932c';
+import { readAppearance } from './appearance.js?v=44261e149e';
 const $ = id => document.getElementById(id);
 
 // Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby»): il riquadro del gioco sta

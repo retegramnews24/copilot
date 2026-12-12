@@ -1,4 +1,4 @@
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { targhette } from './plancia.js?v=30f0f0f653';
 
@@ -7,7 +7,7 @@ export function buildStools(kit) {
   // sgabelli in pelle di tutti i colori (blender/sgabello.blend): quando ci si siede il pistone scende con un piccolo rimbalzo
   const stools = [],
     stoolColors = ['#b3101a', '#d2520a', '#e0a412', '#1f7a2a', '#0f8a84', '#1a3fa8', '#5a1c8c', '#d8456f'];
-  new GLTFLoader().load(new URL('models/sgabello.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/sgabello.glb', import.meta.url).href, gltf => {
     stools.forEach((st, i) => {
       const m = gltf.scene.clone(true);
       st.model = m;

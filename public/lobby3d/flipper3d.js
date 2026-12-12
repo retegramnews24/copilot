@@ -6,7 +6,7 @@
 // la leva del lancio con la molla e i pulsanti. La fisica è sul piano inclinato: qui la pallina viene messa sul piano 3D.
 import * as THREE from 'three';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { paintPlayfield, paintBackglass } from './flipper-art.js?v=bfd8725542';
 import { paintPlayfieldGT, paintBackglassGT } from './gt-art.js?v=0105a1455e';
 import * as GP from '../flipper/physics.js?v=5df820844a';
@@ -173,7 +173,7 @@ export function buildFlipper(
     new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 320, 0.002, 6),
     new THREE.MeshStandardMaterial({ color: '#c9d2da', metalness: 0.9, roughness: 0.25 })
   );
-  new GLTFLoader().load(new URL(T.model, import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL(T.model, import.meta.url).href, gltf => {
     root.add(gltf.scene);
     piano = gltf.scene.getObjectByName('piano');
     flips = ['flipper_sx', 'flipper_dx', 'flipper_alto'].map(n => gltf.scene.getObjectByName(n));

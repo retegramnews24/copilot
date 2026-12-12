@@ -10,7 +10,18 @@ export const LUNA_RIDE_MEMORY = 30000;
 // Movimenti (analisi Fable, area 13, R11): i colori del personaggio e il posto (slot, mode, pair) non cambiano a ogni
 // passo, quindi viaggiano con l'elenco intero («chi c'è») e non nei messaggi piccoli dei movimenti. Il telefono li
 // rimette nella posa (POSE_LOOK in public/app.js: le due liste devono restare uguali)
-export const POSE_LOOK = ['shirt', 'shorts', 'accent', 'hair', 'skin', 'slot', 'mode', 'pair'];
+export const POSE_LOOK = [
+  'shirt',
+  'shorts',
+  'accent',
+  'hair',
+  'skin',
+  'accessori',
+  'capi',
+  'slot',
+  'mode',
+  'pair'
+];
 const poseLook = p => (p ? Object.fromEntries(POSE_LOOK.filter(k => k in p).map(k => [k, p[k]])) : null);
 const poseMove = p =>
   p ? Object.fromEntries(Object.entries(p).filter(([k]) => !POSE_LOOK.includes(k))) : null;

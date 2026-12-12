@@ -2,9 +2,9 @@ import {renderScopa} from './scopa-ui.js?v=5b0e88d72b';
 import {renderNaval,renderBriscola} from './sea-cards-ui.js?v=3fbf22acf5';
 import {renderScarabeo} from './board-games-ui.js?v=c61c05266b';
 import {safeInsets,applyInsets,viewportHeight} from './safe-area.js?v=befb02b009';
-import {campaignInfo} from './golf/courses.js?v=d38be2cad9';
-import {readAppearance} from './appearance.js?v=784dba932c';
-import './avatar-figure.js?v=431b9b840c';
+import {campaignInfo} from './golf/courses.js?v=9eeb7374f6';
+import {readAppearance} from './appearance.js?v=44261e149e';
+import './avatar-figure.js?v=2587d88ce0';
 import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=de475c0ac7';
 import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=52bdb21b55';
 import {installSwipe} from './swipe.js?v=1e6e396f97';
@@ -15,7 +15,7 @@ import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-
 import {renderMyGames,myTables,timeLeft} from './my-games.js?v=9d605548c7';
 import {pieceNames,pieceSvg,position,checkerSvg,unoNames,unoSymbols,unoCard} from './pieces.js?v=fa35e21be7';
 import {initThemes} from './themes.js?v=b6682dff0c';
-import {initSettings} from './settings.js?v=edb93217b2';
+import {initSettings} from './settings.js?v=402c115665';
 import {createLobbyLink} from './lobby-link.js?v=8830b3ec85';
 import {initGamesFilter} from './games-filter.js?v=3118189233';
 import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=54a779d1c4';
@@ -27,25 +27,25 @@ import {createNotices} from './notices.js?v=2102e71fed';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
-import {createGTLink} from './binotto-gt-link.js?v=f1c77aabfd';
+import {createGTLink} from './binotto-gt-link.js?v=d63aa5e677';
 import {createMotoLink} from './moto-link.js?v=de3fca8697';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
-import {createGolfLink} from './golf-link.js?v=9e30ff0f75';
+import {createGolfLink} from './golf-link.js?v=3eabbb1ee1';
 import {createArcadeLink} from './arcade-link.js?v=9dadab609c';
 import {createF1Link} from './f1-link.js?v=3c27f639de';
 import {createBiliardoLink} from './biliardo-link.js?v=824ea3c049';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=4e615c6a3d';
-import { createLunaparkBridge } from './lunapark-ponte.js?v=3a5285e017';
+import { createClub3D } from './club-3d.js?v=f9cfb7afa4';
+import { createLunaparkBridge } from './lunapark-ponte.js?v=978e76d766';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=b13400422b';
 import { createPeopleList } from './presenze.js?v=8c72064130';
 import { createArchive } from './archivio.js?v=ba99921683';
 import { createTableCreation } from './creazione-tavoli.js?v=44420d1194';
 import { createTableView } from './tavolo-app.js?v=fdcf31f551';
-import { createClassicLobby } from './lobby-classica.js?v=032a5417a4';
+import { createClassicLobby } from './lobby-classica.js?v=fbde231eef';
 // The test environment (binottoland-motore-staging) shows a label, so it is never mistaken for the real app.
 if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='staging';
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
@@ -169,7 +169,7 @@ const lobbyLink=createLobbyLink({
 });
 const lobbyAlive=()=>lobbyLink.alive(),connectLobby=()=>lobbyLink.connect();
 // colori del personaggio e posto: arrivano con l'elenco intero, non con i movimenti (lobby-hub.js POSE_LOOK, stessa lista)
-const POSE_LOOK=['shirt','shorts','accent','hair','skin','slot','mode','pair'];
+const POSE_LOOK=['shirt','shorts','accent','hair','skin','accessori','capi','slot','mode','pair'];
 const poseLook=p=>p?Object.fromEntries(POSE_LOOK.filter(k=>k in p).map(k=>[k,p[k]])):{};
 function lobbyMessage(raw){
  const e={data:raw};try{const data=JSON.parse(e.data);if(data.type==='stool-result'){lobby3d?.stoolResult(data);return}if(data.type==='club-back'){if(!data.stool)lobby3d?.stoolDisconnected();lobby3d?.lobbyReconnected?.();return}if(data.type==='balilla'){lobby3d?.balillaState(data);return}if(data.type==='roulette'||data.type==='roulette-no'){window.dispatchEvent(new CustomEvent('binottoland-roulette',{detail:data}));return}if(data.type==='blackjack'||data.type==='blackjack-no'){window.dispatchEvent(new CustomEvent('binottoland-blackjack',{detail:data}));return}if(data.type==='poker'||data.type==='poker-no'){window.dispatchEvent(new CustomEvent('binottoland-poker',{detail:data}));return}if(data.type==='airhockey'){window.dispatchEvent(new CustomEvent('binottoland-airhockey',{detail:data}));return}if(data.type==='pingpong'){window.dispatchEvent(new CustomEvent('binottoland-pingpong',{detail:data}));return}if(data.type==='pinball-live'){lobby3d?.pinballLive?.(data);return}if(data.type==='gt-live'){window.dispatchEvent(new CustomEvent('binottoland-gt-live',{detail:data}));return}if(data.type==='sala-poker-pref'){window.dispatchEvent(new CustomEvent('binottoland-sala-pref',{detail:data}));return}if(data.type==='wallet'){setWallet(data);return}if(data.type==='users'){noteServerClock(data.now);setCatInfo(data.cat);onlineUsers=data.users||[];if(lastLobby)lastLobby.users=onlineUsers;sendLunaPeers();if(lobby3d?.active)socialStale=true;else renderSocial();return}

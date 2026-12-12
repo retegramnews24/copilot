@@ -1,5 +1,5 @@
-import { COURSE_VERSION, DEFAULT_CAMPAIGN, CAMPAIGNS, coursesFor, courseFor, validBallColors } from './courses.js?v=d38be2cad9';
-import { motionAt, shotVelocity, simulateBalls, simulateShot } from './physics.js?v=4b0de49454';
+import { COURSE_VERSION, DEFAULT_CAMPAIGN, CAMPAIGNS, coursesFor, courseFor, validBallColors } from './courses.js?v=9eeb7374f6';
+import { motionAt, shotVelocity, simulateBalls, simulateShot } from './physics.js?v=ee6eba881b';
 
 export const CAPACITY=8, LIMIT=10, HOLE_TIME=105000, BREAK=3500;
 const fail=message=>{throw Error(message)};

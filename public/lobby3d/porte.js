@@ -1,6 +1,6 @@
 import { buildCorridor, ZONE, inZone } from './corridor.js?v=d11fffe7f8';
 import { H } from './costanti.js?v=ad27530f7e';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=cb774dc49b';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';
@@ -118,7 +118,7 @@ export function buildDoors(kit) {
     coinSlot: true,
     act: () => {}
   });
-  new GLTFLoader().load(new URL('models/gettoniera.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/gettoniera.glb', import.meta.url).href, gltf => {
     coinSlot = createCoinSlot(gltf);
     const slab = corridor.slab;
     coinSlot.root.position.set(0.38, -slab.position.y, 0.04); // origine a terra, sulla faccia della lastra
@@ -165,7 +165,7 @@ export function buildDoors(kit) {
   // Premuto il pulsante resta aperta 8 s, e finché qualcuno è sulla soglia; da dentro si apre da sola. Gli amici
   // vedono il pulsante premuto e la porta che si apre (lb nella posa, per 8 s dopo che l'hai premuto).
   const lunaDoor = buildLunaparkDoor({ scene, box, plane, solid, colliders, wallMeshes, H });
-  new GLTFLoader().load(new URL('models/porta_lunapark.glb', import.meta.url).href, gltf =>
+  nuovoCaricatore().load(new URL('models/porta_lunapark.glb', import.meta.url).href, gltf =>
     lunaDoor.model(gltf)
   );
   solid(LUNA.button.x - 0.08, LUNA.button.x + 0.08, LUNA.button.z, LUNA.button.z + 0.03);

@@ -75,7 +75,10 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   rovinano le lettere accentate. Usa gli strumenti di modifica, oppure `[IO.File]` con UTF-8 senza BOM.
 - A capo LF.
 - Struttura del codice e regole per le modifiche: `docs/architecture/README.md`.
-- Modelli 3D: sorgenti in `blender/*.blend`, esportati in `.glb` nella cartella `models` del gioco.
+- Modelli 3D: sorgenti in `blender/*.blend`, esportati in `.glb` nella cartella `models` del gioco. Dopo ogni
+  esportazione di un modello sopra i 500 KB: `node scripts/comprimi-modelli.mjs <file.glb>` (immagini KTX2, forme
+  Draco; serve KTX-Software installato, `docs/prestazioni.md`). Nel gioco si caricano con `nuovoCaricatore()`
+  (`public/caricatore-3d.js`), non con `new GLTFLoader()`.
 - Blender (MCP): dopo `read_homefile` il contesto non ha `.object`, quindi costruire con bmesh pezzo per pezzo e
   pulire la scena da `bpy.data`; smussi con `bmesh.ops.bevel(..., clamp_overlap=True)`; tagli booleani uno per volta
   (due sovrapposti nello stesso taglio si annullano). Esportare in GLB con gli oggetti all'origine, `export_yup=True`;
@@ -126,4 +129,5 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Controlli a mano prima di un rilascio | `docs/controlli-prima-del-rilascio.md` | |
 | Tasti a schermo (Plancia, stile «Scuro e oro») | `docs/tasti.md`, `anteprima/_prova-tasti.html` | `public/lobby3d/stile.js`, `public/lunapark/lunapark.css`, `public/zona/zona.css` |
 | Analisi area per area (1-11) | `docs/analisi-fable.md` | |
+| Prestazioni: fotogrammi, compressione, precarico | `docs/prestazioni.md` | `public/lobby3d/grafica.js`, `luci.js` |
 | Pulizia e ordine del codice (Area 14) | `docs/pulizia-codice.md` | |

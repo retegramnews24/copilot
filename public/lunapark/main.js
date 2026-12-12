@@ -3,7 +3,7 @@
 // alleggerite, per quando sono lontane), percorso.json (il binario delle montagne russe, per il treno).
 // In Blender (x, y, z) diventa in three (x, z, -y): il mare è verso -z, l'arrivo dalla Lobby è a (0, 132).
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { makeRuota } from './ruota.js?v=07645710f8';
 import { setClock } from './orologio.js?v=aaca812a4e';
@@ -21,7 +21,7 @@ import { makeTiro } from './tiro.js?v=747753cbe9';
 import { makeChioschi } from './chioschi.js?v=127660d6b9';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
-import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=af4667a8de';
+import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=c9e924cead';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { makeSuoni } from './suoni.js?v=e371778089';
 import { aggiornaSorgenti } from './sorgenti.js?v=6b7424c388';
@@ -91,7 +91,7 @@ scene.add(warm);
 let luci = null;
 
 // ---------- caricamento ----------
-const loader = new GLTFLoader().setDRACOLoader(
+const loader = nuovoCaricatore().setDRACOLoader(
   new DRACOLoader().setDecoderPath(new URL('../vendor/three/addons/libs/draco/gltf/', import.meta.url).href)
 );
 const progress = {};
@@ -164,7 +164,13 @@ function person(look = {}) {
     }
   };
 }
-const pick = l => Object.fromEntries(['shirt', 'shorts', 'accent', 'hair', 'skin'].filter(k => /^#[0-9a-f]{6}$/i.test(l?.[k] || '')).map(k => [k, l[k]]));
+// colori del personaggio più i capi del guardaroba (una cifra per categoria)
+const pick = l => ({
+  ...Object.fromEntries(
+    ['shirt', 'shorts', 'accent', 'hair', 'skin', 'accessori'].filter(k => /^#[0-9a-f]{6}$/i.test(l?.[k] || '')).map(k => [k, l[k]])
+  ),
+  ...(/^\d{8}$/.test(l?.capi || '') ? { capi: l.capi } : {})
+});
 
 // ---------- il parco ----------
 let park = null;

@@ -4,9 +4,10 @@
 // quelli degli altri, ognuno lo vede su ogni telefono dalla posizione), non per il barman. Pezzi dal modello della sala
 // (models/sala-poker.glb): smoking (pettino, revers, bottone) e barman_papillon, attaccati al busto.
 import * as THREE from 'three';
-import { personaggi, setLook } from '../personaggio/personaggio.js?v=af4667a8de';
+import { personaggi, setLook } from '../personaggio/personaggio.js?v=c9e924cead';
 
-const ABITO = { shirt: '#111114', shorts: '#111114', accent: '#0b0b0d' };
+// capi: lo smoking va sopra la felpa e i pantaloni lunghi, con le scarpe eleganti (guardaroba, personaggio.js)
+const ABITO = { shirt: '#111114', shorts: '#111114', accent: '#0b0b0d', capi: { maglia: 0, pantaloni: 0, collo: 0, scarpe: 1 } };
 let forme = null; // [smoking, papillon] dal modello della sala
 const qui = new THREE.Vector3();
 

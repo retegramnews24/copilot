@@ -5,20 +5,20 @@
 // Stato comune sul server (luci in due gruppi, caminetto, musica: messaggio 'sala-poker', server/club/sala-poker.js):
 // lo cambia dal tablet chi è dentro la sala e lo vedono tutti uguale. Il volume della musica è di ognuno.
 // La radio del bancone dentro la sala tace: suona solo Radio Swiss Jazz.
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { creaTv } from './tv-sala.js?v=58fa309c93';
+import { creaTv } from './tv-sala.js?v=f291652d9b';
 import { createFuoco, FUOCO } from './fuoco.js?v=ec5c1b1d36';
-import { personaggi } from '../personaggio/personaggio.js?v=af4667a8de';
+import { personaggi } from '../personaggio/personaggio.js?v=c9e924cead';
 import { cittaFrammento, disegnaPubblicita } from './citta-viva.js?v=97fbe73739';
-import { creaVetri } from './sala-poker-vetri.js?v=9354b67913';
+import { creaVetri } from './sala-poker-vetri.js?v=9c95cbc03c';
 import { etichette } from './sala-poker-etichette.js?v=7190e1defb';
-import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=cb951ce233';
-import { creaLuciCalcolate } from './sala-poker-luci.js?v=723fa18f7e';
-import { creaBarman, barModello } from './barman.js?v=442665c858';
-import { formeSmoking, vestiSmoking } from './smoking.js?v=6a05f06ec7';
+import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=b7757a6a39';
+import { creaLuciCalcolate } from './sala-poker-luci.js?v=59d818f006';
+import { creaBarman, barModello } from './barman.js?v=7e22482672';
+import { formeSmoking, vestiSmoking } from './smoking.js?v=58204500b1';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
 import { creaPoker } from './poker.js?v=729abed324';
@@ -205,7 +205,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   const tempo = { value: 0 };
   const tempoCitta = { value: 0 }; // secondi, per la città viva
   const forzaCitta = { value: Number(localStorage.getItem('sala-poker-citta') ?? 100) / 100 || 1 };
-  const loader = new GLTFLoader();
+  const loader = nuovoCaricatore(); // modello compresso (meshopt e KTX2, docs/prestazioni.md)
   loader.load(new URL('models/sala-poker.glb', import.meta.url).href, gltf => {
     const sala = gltf.scene;
     sala.traverse(o => {
@@ -230,7 +230,10 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     if (pav)
       pav.onBeforeRender = (r, _s, cam) => {
         disegnatore = r;
-        camera = cam;
+        // solo la telecamera di chi guarda: il pavimento si disegna anche nella foto a 360° (cubo) e negli specchi, e
+        // con quelle il televisore finiva in una striscia stretta di lato (12 dicembre 2026)
+        if (!cam.parent?.isCubeCamera && !cam.userData.specchio && !r.getRenderTarget()?.isWebGLCubeRenderTarget)
+          camera = cam;
       };
     tv = pezzi.get('schermo_tv') ? creaTv({ schermo: pezzi.get('schermo_tv'), volumeDaCursore }) : null;
     for (let k = 0; pezzi.get('tenda_' + k); k++) tende.push(pezzi.get('tenda_' + k));

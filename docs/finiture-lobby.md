@@ -231,8 +231,9 @@ calcolate»), poi le altre sale se convince.
   realistico», scelta del proprietario) e `OutputPass` (resa «da cinema» e colori dello schermo). I
   pezzi di three.js si scaricano la prima volta che serve; con Media e Bassa si disegna come prima.
 
-- **Di base, come il Biliardo:** Media sul telefono, Alta sul computer. Chi non sceglie vede la Lobby di prima (prima
-  la risoluzione era 1,5 sul telefono e 2 sul computer) e l'impronta della Lobby non cambia.
+- **Di base: Bassa per tutti** (scelta del proprietario, 12 dicembre 2026 sera: «di default l'app parte in modalità
+  grafica bassa»). Prima era Media sul telefono e Alta sul computer, come il Biliardo. Chi ha già scelto un livello lo
+  tiene.
 - Non scelti per Bassa (proposti, il proprietario non li ha voluti): 30 fotogrammi al secondo, animazioni solo da
   vicino, niente antialias. La Lobby non ha ombre calcolate dal vivo: le ombre della sala poker sono nell'immagine
   delle luci calcolate.
@@ -256,6 +257,45 @@ fanno angolo (oltre 30°), con le facce piatte che restano piatte: resta a cubet
   identico pezzo per pezzo a quello di prima). Il `.blend` non è cambiato.
 - Da 7.300 a 20.400 triangoli per personaggio (tre passi erano 29.000: troppi con 8-10 persone). Impronta della
   Lobby: triangoli 1.843.001.
+
+## Guardaroba del personaggio (12 dicembre 2026, scelte del proprietario)
+
+Prima quattro personaggi di prova (barista, sportiva, nonno, rocker), poi la richiesta: venti personaggi a caso e
+tutti i capi da scegliere nelle Impostazioni, ognuno si veste come vuole. Scelte del proprietario: tutte e quattro
+le zone (testa, viso, collo e busto, gambe e piedi); **un colore in più, «Accessori»**, per cappelli, sciarpe,
+papillon, cravatte e montature; i venti solo in Blender; la scelta nelle Impostazioni, sotto i colori.
+- Capi (0 = originale o niente; nomi in `public/appearance.js`, `CAPI`):
+  cappello Niente, Coppola, Cappellino, Berretto di lana, Cilindro, Fascia · capelli Spettinati (gli originali),
+  Pettinati col ciuffo, Coda di cavallo, Lunghi, Cresta, Rasati · occhiali Niente, Da vista, Da sole, Tondi · barba
+  Niente, Baffi, Barba, Pizzetto · collo Niente, Sciarpa, Papillon, Cravatta, Collana · maglia Felpa (l'originale),
+  Camicia e gilet, Canotta col 7, Giubbotto di pelle, Cardigan · pantaloni Lunghi (gli originali), Corti, Jeans coi
+  buchi · scarpe Da ginnastica (le originali), Eleganti, Anfibi, Stivali.
+- Colori: maglia = colore Maglietta (gilet, canotta, giubbotto, cardigan; la camicia sotto il gilet è bianca),
+  pantaloni = Pantaloncini, Dettagli = righe, polsini, maglietta sotto il giubbotto, camicia sotto il cardigan, fasce
+  dei cappelli; barba col colore dei capelli. Fissi: lenti scure, oro (bottoni, collana), argento (zip, borchie),
+  scarpe nere e marroni.
+- `blender/personaggio_guardaroba.py` (lanciato una volta su `personaggio.blend`, già fatto) divide l'originale in
+  capi e aggiunge i nuovi: ogni capo è un figlio del pezzo che lo porta, `<categoria><numero>_<pezzo>`
+  (`cappello2_testa`, `maglia3_braccio_L`, `scarpe1_stinco_R`…). I capelli hanno anche `_sopra`, che sparisce sotto
+  coppola, cappellino, berretto e cilindro (non sotto la fascia). I pezzi con il perno (testa, busto, braccio, avambraccio, coscia,
+  stinco) e i loro nomi non cambiano. Nel `.blend` i capi nuovi sono nascosti: si vede l'originale.
+- `personaggio_smussa.py` esporta tutti i capi (li rende visibili prima). `personaggio.glb` da 0,64 a 1,1 MB;
+  con tutti i capi a 0 il personaggio è lo stesso di prima (20.402 triangoli disegnati); nel file ci sono 44.702
+  triangoli, ma quelli dei capi non scelti non si disegnano. Impronta della Lobby: oggetti 4.502, mesh 3.418,
+  triangoli 1.939.961 (prima 4.022 / 3.062 / 1.843.001: sono i capi nascosti dei 4 personaggi della prova, meno la
+  scatola dei capelli tolta).
+- Gioco: `personaggio.js` mostra solo i capi scelti (`setLook`); lo smoking della sala poker impone felpa, pantaloni
+  lunghi, niente al collo e scarpe eleganti. Salvataggio con i colori (`labyrinth-appearance`: `capi` una cifra per
+  categoria, `accessori`); passa agli altri nella posa (`server/club/posa.js`, `POSE_LOOK` in `app.js` e
+  `lobby-presence.js`) e al Lunapark (`lunapark-ponte.js`, `lunapark/main.js`). Impostazioni: `avatar-figure.js`, una
+  fila di tasti col nome per ogni categoria più la fila «Accessori». La figurina disegnata accanto non mostra i capi.
+- **Capelli spettinati, macchia chiara sulla nuca (segnalata dal proprietario, 12 dicembre 2026 sera):** la calotta
+  dei capelli e il pezzo della nuca avevano la faccia di dietro sullo stesso piano e si «litigavano» il disegno; in più
+  il gioco aggiungeva sopra una scatola tonda un po' più alta e più stretta che faceva un gradino. La calotta è rientrata
+  di 3 mm (`capelli0_testa` in `personaggio.blend` e nei venti di `personaggio_2.blend`) e la scatola del gioco è tolta.
+- `blender/personaggio_venti.py` → `blender/personaggio_2.blend`: venti personaggi a caso coi capi e i colori delle
+  Impostazioni (sempre gli stessi), in file da 5 per 4; i quattro di prova non ci sono più (i loro capi sono nel
+  guardaroba).
 
 ## Fatto in Blender
 

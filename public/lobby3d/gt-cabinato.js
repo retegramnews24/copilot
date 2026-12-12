@@ -12,7 +12,7 @@
 // - Il visore 3D sugli occhi di chi gioca a tutto schermo lo vedono tutti.
 import * as THREE from 'three';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
-import { ARM_LEN } from '../personaggio/personaggio.js?v=af4667a8de';
+import { ARM_LEN } from '../personaggio/personaggio.js?v=c9e924cead';
 
 const VICINO = 5; // metri: entro qui tutti gli schermi dove gioca qualcuno sono accesi dal vivo
 const RITARDO = 140; // ms: chi guarda disegna un attimo indietro, tra due fotografie

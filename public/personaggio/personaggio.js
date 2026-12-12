@@ -4,13 +4,26 @@
 // Ogni parte ha il suo perno: testa (collo), busto, braccia con il gomito (braccio + avambraccio), gambe con il
 // ginocchio (coscia + stinco). Così cammina piegando le ginocchia, si abbassa, si siede, si para e tiene le manopole.
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { roundBoxGeometry } from '../lobby3d/shapes.js?v=acaec08552';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { CAPI, normalizeCapi } from '../appearance.js?v=44261e149e';
 
 export const SPEED = 3.1;
 export const ARM_LEN = 0.6; // dalla spalla alla punta della mano
 export const EYE_Y = 1.56;
-const DEFAULT = { shirt: '#1d1f23', shorts: '#1d1f23', accent: '#d62828', hair: '#4a2a17', skin: '#d79a6b' };
+const DEFAULT = {
+  shirt: '#1d1f23',
+  shorts: '#1d1f23',
+  accent: '#d62828',
+  hair: '#4a2a17',
+  skin: '#d79a6b',
+  accessori: '#1d1f23',
+  capi: '00000000'
+};
+// Guardaroba (docs/finiture-lobby.md, «Guardaroba del personaggio»): nel modello ogni capo è un pezzo
+// «<categoria><numero>_<parte>»; si vede solo quello scelto. La parte «_sopra» dei capelli sparisce sotto i cappelli
+// (1-4: coppola, cappellino, berretto, cilindro; non la fascia).
+const CAPO = new RegExp('^(' + CAPI.map(([k]) => k).join('|') + ')(\\d)_');
+const CAPPELLI_CHIUSI = [1, 2, 3, 4];
 // nomi dei pezzi nel modello e perni (in metri, personaggio con i piedi a terra, guarda verso -Z)
 const PARTS = {
   coscia_R: ['legs', 0, -0.11, 0.66],
@@ -26,13 +39,13 @@ const COLOR_OF = {
   pg_pants: 'shorts',
   pg_accent: 'accent',
   pg_hair: 'hair',
-  pg_skin: 'skin'
+  pg_skin: 'skin',
+  pg_extra: 'accessori'
 };
 
-const hairBase = roundBoxGeometry(0.453, 0.082, 0.452, 0.022);
 let model = null;
 const waiting = [];
-new GLTFLoader().load(new URL('models/personaggio.glb', import.meta.url).href, gltf => {
+nuovoCaricatore().load(new URL('models/personaggio.glb', import.meta.url).href, gltf => {
   model = gltf.scene;
   for (const c of waiting.splice(0)) fill(c);
 });
@@ -87,6 +100,8 @@ function fill(c) {
     const copy = node.clone(true);
     copy.position.set(0, 0, 0);
     copy.traverse(o => {
+      const capo = CAPO.exec(o.name);
+      if (capo) c.capi.push({ o, cat: capo[1], n: +capo[2], sopra: o.name.endsWith('_sopra') });
       if (!o.isMesh) return;
       const name = o.material.name;
       if (name === 'pg_emblem') {
@@ -114,13 +129,9 @@ function fill(c) {
       }
       o.castShadow = true;
     });
-    if (kind === 'head' && c.mats.pg_hair) {
-      // Una base continua copre la sommità della testa tra le ciocche del modello.
-      const crown = new THREE.Mesh(hairBase.clone(), c.mats.pg_hair);
-      crown.position.set(0, 0.419, 0.002);
-      crown.castShadow = true;
-      copy.add(crown);
-    }
+    // (c'era una «base» dei capelli aggiunta qui, una scatola tonda un po' più alta e più stretta della calotta del
+    // modello: con gli spigoli smussati faceva un gradino chiaro sul bordo. Tolta il 12 dicembre 2026: la calotta del
+    // modello, capelli0_testa, copre già tutta la sommità.)
     pivot.add(copy);
     // ginocchio e gomito: lo stinco è figlio della coscia, l'avambraccio del braccio (perni fatti in Blender)
     const side = index ? 'L' : 'R';
@@ -136,6 +147,11 @@ export function setLook(c, look = {}) {
   c.look = { ...DEFAULT, ...look };
   for (const m of Object.values(c.mats)) m.color.set(c.abito?.[m.userData.part] || c.look[m.userData.part]);
   if (c.emblem) c.emblem.material.color.set('#ffffff');
+  // capi scelti; l'abito (smoking) può imporne alcuni
+  const capi = normalizeCapi(c.look.capi);
+  const scelto = Object.fromEntries(CAPI.map(([k], i) => [k, c.abito?.capi?.[k] ?? +capi[i]]));
+  const chiuso = CAPPELLI_CHIUSI.includes(scelto.cappello);
+  for (const k of c.capi) k.o.visible = k.n === scelto[k.cat] && !(k.sopra && chiuso);
 }
 // tutti i personaggi fatti con makeCharacter (chi esce dalla scena si toglie da solo: smoking.js)
 export const personaggi = new Set();
@@ -157,6 +173,7 @@ export function makeCharacter(look) {
     torso: null,
     head: null,
     mats: {},
+    capi: [],
     look: { ...DEFAULT, ...look },
     phase: 0,
     expressionEnd: 0,

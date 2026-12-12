@@ -1,5 +1,5 @@
-import { readLook } from '../appearance.js?v=784dba932c';
-import { cuoriMiei } from './quadri-memoria.js?v=f9dda03f8c';
+import { readLook } from '../appearance.js?v=44261e149e';
+import { cuoriMiei } from './quadri-memoria.js?v=7b47aad8c0';
 
 export function buildPose(kit) {
   const { cam, cat, cinemaFloor, heldPose, me, pinball, porte, pos, salaGiochi, stools, tableFootball } = kit;
@@ -79,7 +79,9 @@ export function buildPose(kit) {
       shorts: look.shorts,
       accent: look.accent,
       hair: look.hair,
-      skin: look.skin
+      skin: look.skin,
+      accessori: look.accessori,
+      capi: look.capi
     };
   }
   return { currentPose, descriptor };

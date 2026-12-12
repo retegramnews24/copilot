@@ -15,8 +15,8 @@
 // (posati nello stato del bar) e si bevono a sorsi da seduti (tasto «Bevi»: il bicchiere sale alla bocca, tutti lo
 // vedono). Quando è libero asciuga un bicchiere col panno. Suoni del bar: suoni-bar.js.
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
-import { makeCharacter } from '../personaggio/personaggio.js?v=af4667a8de';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { makeCharacter } from '../personaggio/personaggio.js?v=c9e924cead';
 import {
   BANCO,
   BEVANDA,
@@ -271,7 +271,7 @@ export function creaBarman({ root, app, pezzi, notice, suono = () => {} }) {
   // (blender/barman_attrezzi.py), nelle stesse coordinate della sala
   const nuovi = new Map();
   const NASCOSTI = ['agrume', 'scorza']; // si vedono solo mentre servono
-  new GLTFLoader().load(new URL('models/barman-attrezzi.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/barman-attrezzi.glb', import.meta.url).href, gltf => {
     gltf.scene.traverse(o => o.name.startsWith('attrezzo_') && nuovi.set(o.name, o));
     root.add(gltf.scene);
     for (const o of nuovi.values()) ricorda(o);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CINEMA_END, SCREEN_Y, SCREEN_W, SCREEN_H } from './costanti.js?v=ad27530f7e';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 
 export function buildProjector(kit) {
   const { BOOTH_Y, cinemaShade, cinemaWall, hallLights, host, scene, washMat } = kit;
@@ -172,7 +172,7 @@ export function buildProjector(kit) {
     washMat.opacity = on ? 0.075 : 0.165;
     if (kit.sconceLight) kit.sconceLight.emissiveIntensity = on ? 0.15 : 0.3; // applique basse (−70%)
   }
-  new GLTFLoader().load(new URL('models/proiettore.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/proiettore.glb', import.meta.url).href, gltf => {
     const booth = gltf.scene;
     booth.position.set(0, BOOTH_Y, 6.375);
     const pivot = new THREE.Group();

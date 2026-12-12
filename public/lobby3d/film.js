@@ -2,6 +2,16 @@ import * as THREE from 'three';
 import { embedYouTube } from '../cinema/youtube.js?v=c237aa9fc5';
 import { SCREEN_W, SCREEN_H } from './costanti.js?v=ad27530f7e';
 
+// Un riquadro col video che non si deve vedere (schermo alle spalle, fuori dalla sala): resta «visibile» ma piccolo
+// nell'angolo, trasparente e dietro la scena 3D. Con visibility:hidden o fuori dallo schermo i telefoni possono mettere
+// in pausa il video muto (risparmio), e tornando a guardarlo ripartiva da nero (12 dicembre 2026). Lo usa anche il
+// televisore della sala poker (tv-sala.js).
+export function parcheggia(el) {
+  el.style.visibility = '';
+  el.style.opacity = '0';
+  el.style.transform = 'matrix(0.01,0,0,0.01,0,0)';
+}
+
 export function buildFilm(kit) {
   const { aperture, app, camera, host, projection, screenMesh, setProjector, standby, useFilm } = kit;
   // Keep direct sound in stereo; short, asymmetric reflections widen the room.
@@ -120,32 +130,18 @@ export function buildFilm(kit) {
   let clubInRange = false,
     arcadeInRange = false;
   let projectionReady = '',
-    filmAwayAt = 0,
     asleep = false;
-  // Il film si scarica e si decodifica solo in sala cinema o davanti alla porta (clubInRange) e in sala giochi, dove
-  // c'è l'ologramma (arcadeInRange, ologramma.js; scelta del proprietario, 12 dicembre 2026), con la 3D aperta e
-  // l'app in primo piano; uscendo resta 3 secondi (per non ripartire da capo sulla soglia) e poi si ferma e si libera.
-  // Prima girava ovunque nella Lobby, già durante lo splash, e con l'app nascosta era solo azzittito.
+  // Il film del cinema (e quindi l'ologramma della sala giochi) resta acceso finché la Lobby 3D è aperta e l'app è in
+  // primo piano, ovunque si sia nella Lobby: entrando in sala cinema o in sala giochi è già lì, senza ripartire da
+  // capo (scelta del proprietario, 12 dicembre 2026; prima girava solo in sala cinema, davanti alla porta e in sala
+  // giochi). Fuori dalla sala si sente solo dove si sentiva prima (quietProjection, audibleZone).
   function filmWanted() {
-    if (!kit.active || document.hidden || asleep) {
-      filmAwayAt = 0;
-      return false;
-    }
-    if (clubInRange || arcadeInRange) {
-      filmAwayAt = 0;
-      return true;
-    }
-    if (!kit.previewKey) return false;
-    const now = performance.now();
-    if (!filmAwayAt) filmAwayAt = now;
-    return now - filmAwayAt < 3000;
+    return kit.active && !document.hidden && !asleep;
   }
   function playProjection(data) {
     if (!filmWanted()) data = null;
     const share = data?.screenId;
-    const stream = app.clubStream?.(
-      share && kit.active && (clubInRange || arcadeInRange) && !document.hidden ? data : null
-    );
+    const stream = app.clubStream?.(share ? data : null); // data è già null se il film non serve (filmWanted)
     const p = share ? (stream ? { live: true, share, stream } : null) : data?.projection;
     const play = p?.playback;
     currentProgram = p;
@@ -250,18 +246,14 @@ export function buildFilm(kit) {
   function alignProjection() {
     if (projection.hidden) return;
     // in sala giochi il film gira per l'ologramma: il riquadro dello schermo del cinema non si vede (sarebbe sopra i muri)
-    if (!clubInRange) {
-      projection.style.visibility = 'hidden';
-      return;
-    }
+    if (!clubInRange) return parcheggia(projection);
     const w = host.clientWidth / 2,
       h = host.clientHeight / 2;
     screenMesh.getWorldPosition(kit.tmp);
     kit.tmp.project(camera);
     // schermo alle spalle: il film continua (si sente) ma non si vede da nessuna parte (niente riquadro piccolo)
-    const behind = kit.tmp.z > 1 || kit.tmp.z < -1;
-    projection.style.visibility = behind ? 'hidden' : '';
-    if (behind) return;
+    if (kit.tmp.z > 1 || kit.tmp.z < -1) return parcheggia(projection);
+    projection.style.opacity = '';
     pixelPlane.set(
       SCREEN_W / 960,
       0,

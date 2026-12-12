@@ -261,6 +261,13 @@ Punto due di «più realismo». Con la Bassa i riflessi restano quelli di prima.
 
 ## Televisore, stazione, camino al centro (8 dicembre 2026)
 
+- **Corretto il 12 dicembre 2026 sera:** con la grafica Media e Alta il canale si vedeva in una striscia stretta e
+  di lato invece che su tutto lo schermo. Il televisore prendeva la telecamera dall'ultimo disegno del pavimento, che si
+  disegna anche nella foto a 360° dei riflessi e negli specchi: ora prende solo quella di chi guarda
+  (`sala-poker.js`; la telecamera degli specchi ha `userData.specchio`). Provato nell'anteprima col canale di prova:
+  il cartone riempie lo schermo. Il canale ora continua anche quando il televisore è alle spalle (`parcheggia`,
+  `film.js`, come lo schermo del cinema).
+
 - **Televisore** al posto del quadro sopra il camino, più grande del 50% (schermo 16:9 da 1,6 × 0,9 m, pezzi
   `televisore` e `schermo_tv`). Spento mostra il quadro della mano di poker; acceso, il canale scelto dal tablet **tra
   i preferiti del cinema** (`app.cinemaPreferiti()`, dal collegamento al cinema già aperto nella Lobby; YouTube no),

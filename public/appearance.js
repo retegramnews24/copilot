@@ -12,13 +12,29 @@ function read(key){
 export const ACCENTS=[['Rosso','#d62828'],['Bianco','#f2f0ea'],['Giallo','#f2c230'],['Arancio','#ef7d22'],['Rosa','#e36aa5'],['Viola','#8a5ad6'],['Azzurro','#3cc4e6'],['Blu','#2f5fd0'],['Verde','#36b25a'],['Nero','#1d1f23']];
 export const HAIRS=[['Castano','#4a2a17'],['Nero','#1c1612'],['Biondo','#c9a256'],['Rame','#8e3b1f'],['Grigio','#8a8a86'],['Blu','#2d5fa8'],['Rosa','#d56fa0']];
 export const SKINS=[['Chiara','#f1c7a5'],['Rosata','#e9b393'],['Media','#d79a6b'],['Olivastra','#b77b4c'],['Scura','#8d5a3b'],['Molto scura','#5e3a26']];
+// Guardaroba (docs/finiture-lobby.md, «Guardaroba del personaggio»; capi in blender/personaggio_guardaroba.py): per ogni
+// categoria i capi in ordine, 0 = quello del personaggio originale o «niente». Si salva come una cifra per categoria
+// («capi», per esempio '00000000') più il colore degli accessori (cappelli, sciarpe, montature degli occhiali).
+export const CAPI=[
+  ['cappello','Cappello',['Niente','Coppola','Cappellino','Berretto di lana','Cilindro','Fascia']],
+  ['capelli','Capelli',['Spettinati','Pettinati col ciuffo','Coda di cavallo','Lunghi','Cresta','Rasati']],
+  ['occhiali','Occhiali',['Niente','Da vista','Da sole','Tondi']],
+  ['barba','Barba',['Niente','Baffi','Barba','Pizzetto']],
+  ['collo','Collo',['Niente','Sciarpa','Papillon','Cravatta','Collana']],
+  ['maglia','Maglia',['Felpa','Camicia e gilet','Canotta','Giubbotto di pelle','Cardigan']],
+  ['pantaloni','Pantaloni',['Lunghi','Corti','Jeans']],
+  ['scarpe','Scarpe',['Da ginnastica','Eleganti','Anfibi','Stivali']]
+];
+export const ACCESSORI=[['Nero','#1d1f23'],['Grigio','#8a8f96'],['Bianco','#f2f0ea'],['Beige','#cdb48a'],['Marrone','#6b4426'],['Rosso','#b8262b'],['Blu','#2f4f8f'],['Verde','#3f7a4a'],['Giallo','#e2b833'],['Rosa','#d97aa6']];
+export const normalizeCapi=capi=>typeof capi==='string'&&capi.length===CAPI.length&&[...capi].every((d,i)=>/^\d$/.test(d)&&+d<CAPI[i][2].length)?capi:'0'.repeat(CAPI.length);
 const listed=(list,color,fallback)=>list.some(([,value])=>value===color)?color:fallback;
 export function readLook(){
   const raw=read(OUTFIT_KEY);
   return {...normalizeAppearance(raw),...normalizeStyle(raw)};
 }
 function normalizeStyle(raw){
-  return {accent:listed(ACCENTS,raw?.accent,ACCENTS[0][1]),hair:listed(HAIRS,raw?.hair,HAIRS[0][1]),skin:listed(SKINS,raw?.skin,SKINS[2][1])};
+  return {accent:listed(ACCENTS,raw?.accent,ACCENTS[0][1]),hair:listed(HAIRS,raw?.hair,HAIRS[0][1]),skin:listed(SKINS,raw?.skin,SKINS[2][1]),
+    accessori:listed(ACCESSORI,raw?.accessori,ACCESSORI[0][1]),capi:normalizeCapi(raw?.capi)};
 }
 
 export function readAppearance(){

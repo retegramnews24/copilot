@@ -1,7 +1,7 @@
 import {CAMPAIGNS,LEGACY_CAMPAIGN} from './campaigns.js?v=2685d41f38';
 export {CAMPAIGNS};
-import {validBallColors} from '../appearance.js?v=784dba932c';
-export {BALL_KEY,validBallColors} from '../appearance.js?v=784dba932c';
+import {validBallColors} from '../appearance.js?v=44261e149e';
+export {BALL_KEY,validBallColors} from '../appearance.js?v=44261e149e';
 
 const wall = (x, z, toX, toZ) => ({x, z, toX, toZ});
 const water = (x, z, w, h) => ({x, z, w, h});

@@ -1,13 +1,13 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
-import { buildBalilla } from './balilla.js?v=8c629c7fca';
-import { buildGTCabinets } from './cabinati-gt.js?v=4645808d15';
-import { buildCabinets } from './cabinets.js?v=cb09aaf0f2';
+import { buildBalilla } from './balilla.js?v=826135335e';
+import { buildGTCabinets } from './cabinati-gt.js?v=24083711fe';
+import { buildCabinets } from './cabinets.js?v=9bed8a0f01';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { playBalillaSound } from './balilla-sounds.js?v=b6a48f4677';
 import { INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
-import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=7e68c69b33';
+import { buildFlipper, FLIPPER_AT, GT_AT } from './flipper3d.js?v=e93902b92e';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';
 import { buildOrologio } from './orologio.js?v=de4a73a5da';
 

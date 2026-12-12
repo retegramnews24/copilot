@@ -1,10 +1,10 @@
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=13238a35d1';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
 import { createBirre, makeHeldBirra, BIRRE_AT } from './birre.js?v=313ea4aad4';
-import { heldBar } from './barman.js?v=442665c858';
+import { heldBar } from './barman.js?v=7e22482672';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
@@ -12,7 +12,7 @@ import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c
 import { createRoulette } from './roulette.js?v=164e04e7f8';
 import { createBlackjack } from './blackjack.js?v=faaea7d870';
 import { createAirHockey } from './airhockey.js?v=6d3e79226b';
-import { createPingPong } from './pingpong.js?v=eaa6595acc';
+import { createPingPong } from './pingpong.js?v=82b0f8db4d';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
 import { targhette } from './plancia.js?v=30f0f0f653';
@@ -76,7 +76,7 @@ export function buildMachines(kit) {
     machine: 'pop',
     act: () => {}
   });
-  new GLTFLoader().load(new URL('models/macchinetta.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/macchinetta.glb', import.meta.url).href, gltf => {
     kit.vendGltf = gltf;
     kit.vend = createVending(gltf, 'grafite', {
       sound: nearSound(VEND),
@@ -93,7 +93,7 @@ export function buildMachines(kit) {
       }
     });
   });
-  new GLTFLoader().load(new URL('models/popcorn.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/popcorn.glb', import.meta.url).href, gltf => {
     kit.popGltf = gltf;
     kit.pop = createPopcorn(gltf, {
       sound: nearSound(POP),
@@ -123,7 +123,7 @@ export function buildMachines(kit) {
     machine: 'dog',
     act: () => {}
   });
-  new GLTFLoader().load(new URL('models/hotdog.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/hotdog.glb', import.meta.url).href, gltf => {
     kit.dogGltf = gltf;
     kit.dog = createHotdog(gltf, {
       sound: nearSound(DOG),
@@ -159,7 +159,7 @@ export function buildMachines(kit) {
   // il distributore e il suo modello restano qui (li usa solo questo pezzo)
   let birre = null,
     birreGltf = null;
-  new GLTFLoader().load(new URL('models/frigo-birre.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/frigo-birre.glb', import.meta.url).href, gltf => {
     birreGltf = gltf;
     birre = createBirre(gltf, {
       sound: nearSound(BIRRE),
@@ -208,7 +208,7 @@ export function buildMachines(kit) {
     machine: 'coin',
     act: () => {}
   });
-  new GLTFLoader().load(new URL('models/gettoni.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/gettoni.glb', import.meta.url).href, gltf => {
     // back: cambio indietro, i gettoni tornano BTN (5 gettoni = 1 BTN)
     kit.coinBox = createCoinChanger(gltf, {
       sound: nearSound(COIN),
@@ -395,7 +395,7 @@ export function buildMachines(kit) {
       act: () => {}
     });
   });
-  new GLTFLoader().load(new URL('models/roulette.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/roulette.glb', import.meta.url).href, gltf => {
     roulette = createRoulette(gltf, {
       send: msg => app.rouletteSend?.(msg),
       notice,
@@ -423,7 +423,7 @@ export function buildMachines(kit) {
   // Tappeto della roulette (blender/tappeto_roulette_build.py): grande, dal muro di fondo e da quello laterale fino a
   // dove il proprietario aveva provato il separé (poi tolto); nel modello l'origine è al centro
   const TAPPETO = { x: -14.63, z: 3.7 }; // si sposta con la roulette (10 dicembre, spostato dal proprietario)
-  new GLTFLoader().load(new URL('models/tappeto-roulette.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/tappeto-roulette.glb', import.meta.url).href, gltf => {
     gltf.scene.position.set(TAPPETO.x, 0, TAPPETO.z);
     gltf.scene.traverse(o => {
       if (o.isMesh) o.receiveShadow = true;
@@ -452,7 +452,7 @@ export function buildMachines(kit) {
       act: () => {}
     })
   );
-  new GLTFLoader().load(new URL('models/airhockey.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/airhockey.glb', import.meta.url).href, gltf => {
     airhockey = createAirHockey(gltf, {
       send: msg => app.rouletteSend?.(msg), // manda qualsiasi messaggio della Lobby
       notice,
@@ -495,7 +495,7 @@ export function buildMachines(kit) {
     })
   );
   const peerOf = id => (id == null ? null : (app.peers?.() || []).find(u => String(u.id) === String(id)));
-  new GLTFLoader().load(new URL('models/pingpong.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/pingpong.glb', import.meta.url).href, gltf => {
     pingpong = createPingPong(gltf, {
       send: msg => app.rouletteSend?.(msg), // manda qualsiasi messaggio della Lobby
       notice,
@@ -581,7 +581,7 @@ export function buildMachines(kit) {
       act: () => {}
     });
   });
-  new GLTFLoader().load(new URL('models/blackjack.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/blackjack.glb', import.meta.url).href, gltf => {
     blackjack = createBlackjack(gltf, {
       send: msg => app.rouletteSend?.(msg), // manda qualsiasi messaggio della Lobby
       notice,
@@ -608,7 +608,7 @@ export function buildMachines(kit) {
   window.addEventListener('binottoland-blackjack', e => blackjack?.state(e.detail));
   SLOTS.cam = slotCam;
   SLOTS.modernUpdate = modernUpdate;
-  new GLTFLoader().load(new URL('models/slot-moderne.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/slot-moderne.glb', import.meta.url).href, gltf => {
     modernSlots = createModernSlots(gltf, {
       sound: nearSound({ x: MODERN.x, z: modernZ('deserto') }),
       audio: () =>
@@ -663,7 +663,7 @@ export function buildMachines(kit) {
     modernSlots.jackpot(app.slotJackpots?.());
     joinModern();
   });
-  new GLTFLoader().load(new URL('models/slot.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/slot.glb', import.meta.url).href, gltf => {
     kit.slots = createSlots(gltf, {
       sound: nearSound({ x: SLOTS.x, z: SLOTS.z }),
       audio: slotAudio,

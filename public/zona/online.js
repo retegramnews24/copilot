@@ -2,7 +2,7 @@
 // Qui si disegna e si comanda; chi colpisce chi, la salute, le armi a terra e il tempo li decide il server
 // (zona-server.js). Il collegamento passa dall'app (zona-link.js), il movimento si prevede con net.js.
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { Sky } from '../vendor/three/addons/objects/Sky.js';
 import {
@@ -99,7 +99,7 @@ addEventListener('resize', resize);
 
 // ---------- caricamento ----------
 // la mappa del deserto è compressa (Draco): il lettore sta in vendor/three/addons/libs/draco/gltf/
-const loader = new GLTFLoader().setDRACOLoader(
+const loader = nuovoCaricatore().setDRACOLoader(
   new DRACOLoader().setDecoderPath(new URL('../vendor/three/addons/libs/draco/gltf/', import.meta.url).href)
 );
 const load = createLoad(loader);

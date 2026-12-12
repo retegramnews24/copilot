@@ -5,6 +5,7 @@
 // schermo «buca» la scena (materiale che scrive trasparente), così chi passa davanti lo copre davvero. Spento, lo schermo
 // mostra il quadro della mano di poker. Il canale si carica solo dentro la sala.
 import * as THREE from 'three';
+import { parcheggia } from './film.js?v=d5a71a3a24';
 
 const W = 1.6,
   H = 0.9; // schermo del televisore (blender/sala_poker_arredi.py, TV)
@@ -79,17 +80,14 @@ export function creaTv({ schermo, volumeDaCursore }) {
   const mondo = new THREE.Matrix4(),
     pixel = new THREE.Matrix4().set(W / 960, 0, 0, -W / 2, 0, -H / 540, 0, H / 2, 0, 0, 1, 0, 0, 0, 0, 1),
     vista = new THREE.Matrix4(),
-    centro = new THREE.Vector3(),
-    verso = new THREE.Vector3();
+    centro = new THREE.Vector3();
   function allinea(camera) {
     if (!host || riquadro.hidden) return;
     schermo.updateMatrixWorld();
     schermo.getWorldPosition(centro);
-    // schermo alle spalle o visto da dietro: il riquadro non si vede
-    verso.copy(camera.position).sub(centro);
-    const dietro = verso.z <= 0 || centro.clone().project(camera).z > 1;
-    riquadro.style.visibility = dietro ? 'hidden' : '';
-    if (dietro) return;
+    // schermo alle spalle: il riquadro non si vede, ma il canale continua (parcheggia, film.js)
+    if (centro.clone().project(camera).z > 1) return parcheggia(riquadro);
+    riquadro.style.opacity = '';
     const w = host.clientWidth / 2,
       h = host.clientHeight / 2;
     vista.set(w, 0, 0, w, 0, -h, 0, h, 0, 0, 1, 0, 0, 0, 0, 1);

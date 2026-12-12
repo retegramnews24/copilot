@@ -1,9 +1,9 @@
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
-import { CAMPAIGNS, COURSE_VERSION, DEFAULT_CAMPAIGN, campaignInfo, coursesFor, RADIUS, ballColors } from './courses.js?v=d38be2cad9';
-import { makeMatch, startMatch, takeShot, advanceMatch, ballRolling, LIMIT } from './match.js?v=6483056506';
-import { drawCourse } from './render.js?v=af039ff02d';
+import { CAMPAIGNS, COURSE_VERSION, DEFAULT_CAMPAIGN, campaignInfo, coursesFor, RADIUS, ballColors } from './courses.js?v=9eeb7374f6';
+import { makeMatch, startMatch, takeShot, advanceMatch, ballRolling, LIMIT } from './match.js?v=d7bb7fbc06';
+import { drawCourse } from './render.js?v=8f68ed1450';
 import { upright, rollBy } from './roll.js?v=8075529f08';
-import {golfColors,validBallColors} from '../appearance.js?v=784dba932c';
+import {golfColors,validBallColors} from '../appearance.js?v=44261e149e';
 import { applyInsets } from '../safe-area.js?v=befb02b009';
 
 const $=id=>document.getElementById(id), canvas=$('green'), ctx=canvas.getContext('2d',{alpha:false});

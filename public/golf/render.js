@@ -1,6 +1,6 @@
-import { WIDTH, DEPTH, RADIUS, CUP, ballColors, rotorWalls } from './courses.js?v=d38be2cad9';
+import { WIDTH, DEPTH, RADIUS, CUP, ballColors, rotorWalls } from './courses.js?v=9eeb7374f6';
 
-import { estimateRoll } from './physics.js?v=4b0de49454';
+import { estimateRoll } from './physics.js?v=ee6eba881b';
 import { rotateVector } from './roll.js?v=8075529f08';
 
 const NEAR=.35, ORBIT_DISTANCE=Math.hypot(7.3,2.95), ORBIT_OFFSET=Math.atan2(2.95,7.3)-.18;

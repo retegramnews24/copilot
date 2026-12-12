@@ -1,5 +1,5 @@
 import { buildSecurityRoom, SEC } from './security-room.js?v=a498de6ad0';
-import { buildSalaPoker } from './sala-poker.js?v=ecc07187cd';
+import { buildSalaPoker } from './sala-poker.js?v=e36fd8608d';
 import { SVELA_BTN } from '../bar-menu.js?v=16ab3a6cf4';
 import { H } from './costanti.js?v=ad27530f7e';
 import * as THREE from 'three';

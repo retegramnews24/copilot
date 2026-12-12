@@ -1,4 +1,4 @@
-import { animateCharacter, actCharacter, SPEED } from '../personaggio/personaggio.js?v=af4667a8de';
+import { animateCharacter, actCharacter, SPEED } from '../personaggio/personaggio.js?v=c9e924cead';
 import { inZone, ZONE } from './corridor.js?v=d11fffe7f8';
 import { inLuna, LUNA } from './lunapark-door.js?v=cb774dc49b';
 import { H } from './costanti.js?v=ad27530f7e';

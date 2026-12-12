@@ -35,7 +35,12 @@ if not semplice:
         for p in o.data.polygons:
             p.use_smooth = True
 bpy.ops.object.select_all(action="DESELECT")
-for o in [radice] + pezzi:
+# i capi del guardaroba (personaggio_guardaroba.py) sono nascosti nel file: si esportano tutti, li sceglie il gioco
+for o in [radice] + list(radice.children_recursive):
+    o.hide_set(False)
+    o.hide_viewport = False
+    o.hide_render = False
+for o in [radice] + list(radice.children_recursive):
     o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=file, export_format="GLB", use_selection=True, export_yup=True, export_apply=True,
                           export_animations=False, export_cameras=False, export_lights=False, export_extras=False)

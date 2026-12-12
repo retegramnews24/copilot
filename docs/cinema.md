@@ -22,12 +22,14 @@ La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino 
 
 ## Quando si scarica il film nella Lobby 3D
 
-Il film della sala cinema della Lobby 3D si scarica e gira solo dentro la sala o entro 4 m dalla porta
-(`film.clubInRange` in `public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`) **e in sala giochi**, dove l'ologramma
-lo mostra (`film.arcadeInRange`, `public/lobby3d/ologramma.js`; scelta del proprietario, 12 dicembre 2026: ogni
-telefono lo fa girare quando il suo personaggio è in una delle due sale, nelle altre si ferma). Uscendo resta 3
-secondi, poi si ferma. In sala giochi il riquadro dello schermo del cinema resta nascosto; il film si sente piano
-sotto l'ologramma.
+**Dal 12 dicembre 2026 sera (scelta del proprietario: «cinema e TV ologramma lasciali sempre accesi se qualcuno è
+collegato»)** il film gira sempre, ovunque nella Lobby 3D, finché la Lobby è aperta e l'app è in primo piano
+(`filmWanted` in `public/lobby3d/film.js`); si ferma solo con l'app nascosta, la Lobby chiusa o il telefono a riposo.
+Così entrando al cinema o in sala giochi (ologramma, `public/lobby3d/ologramma.js`) è già lì, senza ripartire da capo.
+Si sente solo dove si sentiva prima (in sala, vicino alla porta, piano sotto l'ologramma). Lo schermo che non si vede
+(alle spalle, fuori dalla sala) non viene più nascosto: il suo riquadro resta piccolo, trasparente, dietro la scena
+(`parcheggia`, `film.js`), perché un video nascosto o fuori dallo schermo i telefoni possono metterlo in pausa.
+Prima (dalla mattina del 12 dicembre) girava solo in sala cinema, entro 4 m dalla porta e in sala giochi.
 
 Per l'ologramma le immagini del film devono potersi leggere: il lettore (`public/cinema/lettore.js`) apre un video da
 un indirizzo prima «con permesso» (`crossOrigin`); se il sito non lo concede si riapre senza (al cinema si vede come

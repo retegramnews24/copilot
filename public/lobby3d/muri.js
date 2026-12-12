@@ -1,7 +1,7 @@
 // Attrezzi per costruire la Lobby 3D (materiali, scatole, piani, urti), muri e porte, le stanze e le finiture
 // delle pareti. Prima in lobby3d.js (docs/pulizia-codice.md, tappa 14.14): lobby3d.js li riceve da createWalls.
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { wallFinish } from './textures.js?v=0545bdbd8d';
 import { ZONE } from './corridor.js?v=d11fffe7f8';
@@ -29,7 +29,7 @@ export function createWalls({ scene, colliders, wallMeshes }) {
   // ottone sottile e neon, ognuna alla misura del suo quadro. Si caricano una volta; finché non arrivano resta la
   // cornice semplice (standIn), poi la si sostituisce.
   const frameKit = new Promise(done =>
-    new GLTFLoader().load(
+    nuovoCaricatore().load(
       new URL('models/cornici.glb', import.meta.url).href,
       g => done(g.scene),
       undefined,
@@ -186,7 +186,7 @@ export function createWalls({ scene, colliders, wallMeshes }) {
     boiserie = [];
   // pannello di boiserie, rastrelliera delle stecche e applique (blender/arredi_lobby.blend → models/finiture.glb)
   const finishKit = new Promise(done =>
-    new GLTFLoader().load(
+    nuovoCaricatore().load(
       new URL('models/finiture.glb', import.meta.url).href,
       g => done(g.scene),
       undefined,

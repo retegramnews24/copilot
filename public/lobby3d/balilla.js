@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import {
   rows,
@@ -141,7 +141,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       }
   // tavolo da bar fatto in Blender: mobile nero con gambe squadrate e piedini, sponde blu, campo verde
   // con le righe, rialzi negli angoli, bulloni in ottone, targhette Binottoland e Calcio balilla, uscita della palla
-  new GLTFLoader().load(new URL('models/tavolo-balilla.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/tavolo-balilla.glb', import.meta.url).href, gltf => {
     for (const part of cabinetParts) part.removeFromParent();
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
@@ -208,7 +208,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     }
     return group;
   });
-  new GLTFLoader().load(new URL('models/omino.glb', import.meta.url).href, gltf => {
+  nuovoCaricatore().load(new URL('models/omino.glb', import.meta.url).href, gltf => {
     const base = gltf.scene;
     const paint = team => {
       const copy = base.clone(true);
