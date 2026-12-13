@@ -9,12 +9,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.6** (13 dicembre; la 1.1.5 lo stesso giorno, richiesta del proprietario: «passiamo tutto
-  su main»). Tutto quello che era su `staging` (le voci di «In corso» qui sotto) è su `main`. Si va avanti col solito
-  +1 (1.1.7…; niente zeri davanti, npm non li accetta). **Da fare sull'app vera:** i controlli a mano di
+- `main` e `staging`: **1.1.10** (13 dicembre, numero scelto dal proprietario; prima 1.1.6, la 1.1.5 lo stesso
+  giorno). Tutto quello che era su `staging` (le voci di «In corso» qui sotto) è su `main`. Si va avanti col solito
+  +1 (1.1.11…; niente zeri davanti, npm non li accetta). **Da fare sull'app vera:** i controlli a mano di
   `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col numero nuovo, le voci «da
   provare» qui sotto.
-- Uscite: 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
+- Uscite: 1.1.10 air hockey e ping pong scambiati di posto in sala giochi · 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
   ritmo a 144 Hz), sala poker più realistica (luci calcolate, riflessi, materiali e vetro veri, lampadario), guardaroba
   del personaggio, ologramma in sala giochi, pannello a tessere, biliardo con regole e fisica nuove, barman ·
   1.1.4 Binotto GT con 14 piste, Link e campionato, biliardo coi tagli giusti e la pausa, stanza segreta senza
@@ -25,6 +25,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
 ## In corso (su `main` dalla 1.1.5 e 1.1.6; da sfoltire quando le prove sono fatte)
+
+- **Air hockey e ping pong scambiati di posto (13 dicembre, nella 1.1.10).** Richiesta del proprietario: l'air
+  hockey ora sta al centro della sala giochi (x -14,19, z -0,27), il ping pong dov'era l'air hockey (x -14,2, z -3,02).
+  Cambiati `AH`/`PP` in `macchinette.js`, i riquadri della gatta e l'impronta della Lobby. Visto nell'anteprima: ci
+  stanno tutti e due senza toccare niente. **Da provare** sull'app vera (portato su `main` senza la prova
+  sull'app di prova, scelta del proprietario).
 
 - **Pagina «Personaggio e pallina» rifatta (13 dicembre, nella 1.1.6; `docs/finiture-lobby.md`, «Guardaroba del
   personaggio»).** Due colonne, il personaggio 3D vero della Lobby con capi e colori (si gira col dito), gruppi Vestiti

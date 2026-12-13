@@ -2,8 +2,9 @@
 
 ## Scelte del proprietario (6 dicembre 2026)
 
-- **Dove:** nella sala giochi a x -14,86, z -0,42, lungo x (`AH` in `macchinette.js`, riquadro della gatta in
-  `gatta-lobby.js`). Posto scelto dal proprietario in `blender/sala-giochi.blend` (spostato di nuovo il 7 dicembre).
+- **Dove:** al centro della sala giochi a x -14,19, z -0,27, lungo x (`AH` in `macchinette.js`, riquadro della gatta
+  in `gatta-lobby.js`). Il 13 dicembre il proprietario ha chiesto di scambiarlo col ping pong: prima era a x -14,2,
+  z -3,02 (posto scelto in `blender/sala-giochi.blend`), dove ora c'è il ping pong.
 - **Tavolo da bar**, come la foto di riferimento (solo lo stile, niente marchi): piano bianco con le righe rosse e blu,
   sponde nere con la luce blu, angoli bianchi grandi e arrotondati, gambe inclinate nere col filo bianco, segnapunti
   alto sopra il centro.
