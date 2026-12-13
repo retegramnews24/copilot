@@ -26,7 +26,7 @@ from mathutils import Vector
 
 QUI = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(os.getcwd(), "blender")
 MODELLI = os.path.join(QUI, "..", "public", "lobby3d", "models")
-FILE = {"biliardo": "sala-biliardo-luci"}
+FILE = {"biliardo": "sala-biliardo-luci", "tavoli": "sala-tavoli-luci"}
 
 
 def lum(c):
@@ -98,6 +98,16 @@ def costruisci(d):
         sc.collection.objects.link(o)
         pezzi.append(o)
         saltati.append(buoni)
+    # pezzi che fanno solo ombra (tavoli e sedie a istanze della sala tavoli): nel calcolo ma senza mappa
+    for i, s in enumerate(d.get("ombre", [])):
+        me = bpy.data.meshes.new(f"ombra{i}")
+        tri = np.asarray(s["tri"], dtype=np.int64).reshape(-1, 3)
+        buoni = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])
+        me.from_pydata(b(s["pos"]).tolist(), [], tri[buoni].tolist())
+        me.update()
+        me.materials.append(materiale(s["c"]))
+        o = bpy.data.objects.new(f"ombra{i}", me)
+        sc.collection.objects.link(o)
     for i, e in enumerate(d["emettitori"]):
         me = bpy.data.meshes.new(f"led{i}")
         me.from_pydata(b(e["pos"]).tolist(), [], np.asarray(e["tri"]).reshape(-1, 3).tolist())

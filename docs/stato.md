@@ -32,9 +32,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   Telegram dal proprietario. Tolto il pulviscolo da sala giochi, biliardo e gioco Biliardo; corrette le modanature
   che si sovrapponevano negli angoli (tutte le sale), il retro della rastrelliera e il quadro del clown. Vista che non
   salta più dopo Alt+Tab o staccando il mouse (`comandi.js`). **Da guardare dal proprietario su staging:** angoli,
-  rastrelliera e quadro (cambiati dopo la prova dal vivo), Alt+Tab. **Prossime sale:** atrio, sala tavoli, sala
-  giochi, cinema, una alla volta (`node scripts/sale-luci.mjs <sala> --solo-pezzi`, poi il calcolo nel Blender
-  aperto; ogni sala va aggiunta in `SALE_CALCOLATE`).
+  rastrelliera e quadro (cambiati dopo la prova dal vivo), Alt+Tab. Provati dal vivo dopo il caricamento (7f34611):
+  71 fps, 180 programmi, tutti i 169 pezzi, Alt+Tab a posto.
+- **Sala tavoli, seconda sala (13 dicembre 2026).** Luci calcolate (luce approvata dal vivo), materiali veri
+  (moquette, stoffa, legno, feltro), tavoli e sedie stondati, panno e filo d'ottone con gli angoli tondi. **Da
+  guardare dal proprietario su staging:** materiali, sedie e panni (cambiati di forma, non si potevano provare dalla
+  console). **Prossime sale:** atrio, sala giochi, cinema, una alla volta (`node scripts/sale-luci.mjs <sala>
+  --solo-pezzi`, poi il calcolo nel Blender aperto; ogni sala va aggiunta in `SALE_CALCOLATE`).
 
 ## In corso (su `main` dalla 1.1.5 e 1.1.6; da sfoltire quando le prove sono fatte)
 

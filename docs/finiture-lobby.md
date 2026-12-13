@@ -287,6 +287,17 @@ prima (stessi pezzi, stessi materiali, stesse luci); tutto il resto vale con Med
 - Prova dal vivo senza caricare: un server locale con i permessi per un'altra origine e il modulo importato dalla
   console di Telegram (l'immagine si carica con `ImageBitmapLoader`, che non passa da `https`).
 
+**Sala tavoli (13 dicembre 2026, seconda sala).** Luci calcolate con la stessa forza del biliardo («va bene così»,
+il proprietario dal vivo): la lampada centrale e le tre plafoniere. Tavoli e sedie sono a istanze (lo stesso modello
+nove volte): restano con le luci del gioco ma nel calcolo fanno ombra su moquette e muri (`userData.ombra`, come il
+tavolo della sala poker); i pezzi dei giochi sui tavoli (carte, scacchi, Forza 4…) cambiano con le partite e restano
+con le luci del gioco (`userData.mobile`). Materiali veri: moquette vera al posto dei riquadri disegnati
+(`dettaglio-moquette.jpg`), stoffa sui muri verdi, legno sulla boiserie, feltro sul panno. Richieste del
+proprietario nello stesso giro: **tutto stondato**, cioè tavolo e sedia di `models/sala_tavoli.glb` con gli spigoli
+smussati in Blender (dal modello di prima: facce piatte unite, smusso a 2 segmenti di 6-8 mm sugli spigoli oltre
+35°, di nuovo facce piatte unite; 151 KB, +35.000 triangoli in tutta la Lobby, sedia da 2.472 a 3.744); **panno e filo d'ottone con gli
+angoli tondi** come il piano del tavolo (raggio 12 cm): prima erano rettangoli e negli angoli sbordavano.
+
 ## Personaggi con gli spigoli smussati (12 dicembre 2026, scelta del proprietario)
 
 Tra le proposte per «persone più realistiche» il proprietario ha scelto solo gli spigoli smussati (non le stoffe con

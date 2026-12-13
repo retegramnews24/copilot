@@ -112,8 +112,19 @@ def feltro():
     _salva("feltro", _attorno(0.9 + 0.1 * alt, 0.6), _attorno(0.9 + 0.1 * fine, 0.4), alt)
 
 
+def moquette():
+    """Moquette della sala tavoli: il pelo fitto, la trama della moquette del repo appena accennata."""
+    rng = np.random.default_rng(13)
+    pelo = _morbido(rng.random((N, N)), 1)
+    base = _lum(_scala(os.path.join(spm.TEX, "moquette.png")))
+    base = (base - base.min()) / (np.ptp(base) or 1)
+    alt = 0.6 * (pelo - pelo.min()) / (np.ptp(pelo) or 1) + 0.4 * base
+    _salva("moquette", _attorno(0.85 + 0.15 * alt, 0.9), _attorno(0.9 + 0.1 * pelo, 0.3), alt)
+
+
 if __name__ == "__main__":
-    legno()
-    stoffa()
-    piastrelle()
-    feltro()
+    import sys
+
+    scelti = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["legno", "stoffa", "piastrelle", "feltro"]
+    for nome in scelti:
+        globals()[nome]()

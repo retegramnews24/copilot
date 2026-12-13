@@ -48,6 +48,23 @@ export const SALE_CALCOLATE = {
       },
       { dettaglio: 'piastrelle', scala: 1.2, forza: [1.5, 1.2, 1.6], senzaMappa: true, prende: (m, o) => pavimento(o) }
     ]
+  },
+  // sala tavoli (13 dicembre 2026): tavoli e sedie sono a istanze, restano con le luci del gioco ma fanno ombra nel
+  // calcolo (come il tavolo della sala poker); i pezzi dei giochi sui tavoli si muovono (userData.mobile)
+  tavoli: {
+    file: 'sala-tavoli-luci',
+    zona: [-7.4, 7.4, -18.6, -6.15],
+    scatola: [-7.0, 0, -18.13, 7.0, 3.4, -6.3],
+    foto: [0, 1.5, -12.2],
+    forza: [2.94, 2.52, 2.52], // come il biliardo: «va bene così» (il proprietario dal vivo)
+    materiali: [
+      { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => colore(m, '2f4a3a') },
+      { dettaglio: 'legno', scala: 1.4, forza: [2.55, 1.56, 1.92], prende: m => colore(m, '583828', '5a3a28', '2e1d14') },
+      // i pannelli di Blender della boiserie hanno già il loro legno: solo un po' di rilievo e ruvidità
+      { dettaglio: 'legno', scala: 1.4, forza: [0.8, 1.2, 1.2], prende: m => m.map && m.roughness === 0.84 },
+      { dettaglio: 'feltro', scala: 0.35, forza: [2.4, 1.44, 1.92], prende: m => m.map && m.roughness === 0.86 },
+      { dettaglio: 'moquette', scala: 0.6, forza: [1.5, 1.2, 1.2], senzaMappa: true, prende: (m, o) => pavimento(o) }
+    ]
   }
 };
 function colore(m, ...hex) {

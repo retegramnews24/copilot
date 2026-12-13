@@ -63,7 +63,8 @@ try {
 const file = join(tmpdir(), `sale-luci-${sala}.json`);
 writeFileSync(file, JSON.stringify(dati));
 console.log(
-  `${dati.pezzi.length} pezzi, ${dati.emettitori.length} strisce LED, ${dati.luci.length} luci → ${file}`
+  `${dati.pezzi.length} pezzi, ${dati.ombre.length} solo ombra, ${dati.emettitori.length} strisce LED, ` +
+    `${dati.luci.length} luci → ${file}`
 );
 // --solo-pezzi: il calcolo lo si fa nel Blender aperto (blender/sale_luci.py, tutto(file, sala), in una scena a parte)
 if (process.argv.includes('--solo-pezzi')) process.exit(0);
@@ -145,6 +146,22 @@ async function esporta(sala) {
         : [{ da: 0, n: f.tri.length / 3, c: albedo(mats[0]) }];
       return { k: L.chiave(o), ...f, gruppi };
     });
+  // pezzi a istanze segnati userData.ombra (tavoli e sedie della sala tavoli): solo ombra, ogni istanza a parte
+  const ombre = [];
+  const im = new THREE.Matrix4(),
+    tutto = new THREE.Matrix4();
+  scene.traverse(o => {
+    if (!o.isInstancedMesh || !o.userData.ombra) return;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, im);
+      tutto.multiplyMatrices(o.matrixWorld, im);
+      const p = new THREE.Vector3().setFromMatrixPosition(tutto);
+      if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+      const finto = { geometry: o.geometry, matrixWorld: tutto };
+      const f = forma(finto);
+      ombre.push({ pos: f.pos, tri: f.tri, c: albedo(o.material) });
+    }
+  });
   // strisce LED sotto il soffitto: fanno luce nel calcolo (gruppo B)
   const emettitori = [];
   const box = new THREE.Box3();
@@ -177,5 +194,5 @@ async function esporta(sala) {
     } else Object.assign(l, { tipo: 'punto', gruppo: o.distance && o.distance < 3 ? 2 : 1 });
     luci.push(l);
   });
-  return { sala, zona, pezzi, emettitori, luci };
+  return { sala, zona, pezzi, ombre, emettitori, luci };
 }
