@@ -309,10 +309,16 @@ film (`proiezione.js`, `luceSchermo`) illumina poltrone, muri e corsia davanti a
 **Riflessi vivi** (solo Alta, film acceso, da dentro): la foto a 360° si rifà di continuo, una faccia ogni due
 fotogrammi, così pelle, metalli e corsia riflettono il film. **Materiali veri**, riconosciuti dall'etichetta
 `userData.tipo` messa da `dark()` (il colore cambia col film): velluto, stoffa, moquette e pelle dei divanetti
-(`dettaglio-pelle.jpg`). **Fascio del proiettore vero** (`proiezione.js`; simulato prima in Blender, scena «Fascio
-proiettore»): ogni punto del fascio prende il colore del fotogramma nel punto dello schermo verso cui va il raggio
-(strisce dei colori del film), la forza segue la luminosità dell'immagine con passaggi morbidi; tolto il tremolio a
-caso a ogni fotogramma. Col video non leggibile (YouTube, canali di altri siti) luce calda che cambia piano. **panno e filo d'ottone con gli
+(`dettaglio-pelle.jpg`). **Fascio del proiettore come nella realtà** (`proiezione.js`; studiato prima in Blender, scena «Fascio proiettore»:
+luce spot con la diapositiva e foschia solo dentro la piramide rettangolare, telecamere `studio_fondo`, `studio_lato`,
+`studio_schermo`, `studio_dietro`). Il fascio è la piramide rettangolare dall'obiettivo ai quattro angoli dello
+schermo, chiusa ai due capi. Per ogni punto che si vede, lo sguardo attraversa il fascio in 32 passi (con un rumore
+regolare sul punto di partenza, niente grana) e somma il colore del fotogramma nel raggio che passa di lì, diviso per
+il quadrato della distanza dall'obiettivo: forte vicino all'obiettivo, tenue ma visibile fino allo schermo, raggi
+colorati morbidi (film letto sfumato: «non laser», il proprietario). Confrontato coi render di Blender dagli stessi
+punti. La forza del fascio segue la luminosità del film con passaggi morbidi, senza il tremolio a caso di prima; col
+video non leggibile (YouTube, canali di altri siti) luce calda che cambia piano. Prima di questa versione, provata dal
+vivo e bocciata: il fascio di quattro facce con la luce del film steso sopra (righe e spigoli netti). **panno e filo d'ottone con gli
 angoli tondi** come il piano del tavolo (raggio 12 cm): prima erano rettangoli e negli angoli sbordavano.
 
 ## Personaggi con gli spigoli smussati (12 dicembre 2026, scelta del proprietario)
