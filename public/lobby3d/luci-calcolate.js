@@ -104,10 +104,14 @@ export const SALE_CALCOLATE = {
     foto: [0, 1.5, 0],
     forza: [2.94, 2.52, 2.52],
     emettitori: 'tutti',
-    // i pezzi che si muovono nelle macchinette (prodotti, spirali, tasti, rulli, braccio, flaconi, pentola…): restano con
+    // i quadri di William, Nike e Milky coi lumini: li illuminano i lumini veri del gioco (che tremolano), nel calcolo
+    // erano bui (la foto sta 3 cm dentro la cornice e i lumini sono deboli; 13 dicembre 2026, il proprietario).
+    // I pezzi che si muovono nelle macchinette (prodotti, spirali, tasti, rulli, braccio, flaconi, pentola…): restano con
     // le luci del gioco, se no si porterebbero dietro la luce e l'ombra del posto dove erano nel calcolo
     escludi:
-      /^(prodotto_|spirale|tasto|rullo|wurstel|flacone|braccio|dito_|botola|sportello|punzone|rotolo|pentola|mucchio|lampadine|pila_cartocci|panini_scorta|macchinetta_erogatore)/,
+      /^(prodotto_|spirale|tasto|rullo|wurstel|flacone|braccio|dito_|botola|sportello|punzone|rotolo|pentola|mucchio|lampadine|pila_cartocci|panini_scorta|macchinetta_erogatore|Quadro_|Mensola_|Lumino|radio_bancone)/,
+    // la radio: legno vero e riflessi, ma la luce del gioco (piccola e curva, nella mappa della luce veniva a chiazze)
+    soloVero: /^radio_bancone$/,
     // le vetrine delle tre macchinette: vetro vero con la Alta (si vede attraverso, con la rifrazione), più riflessi con
     // la Media, come prima con la Bassa
     vetri: /^vetro_(macchinetta|hotdog|popcorn)$/,
@@ -137,6 +141,13 @@ export const SALE_CALCOLATE = {
         forza: [2.55, 1.56, 1.92],
         prende: m => colore(m, '5a3a28', '2e1d14', '3b2416') || /^cr_(noce|doghe)$/.test(m.name)
       },
+      // radio: legno vero più fine e più leggero (è piccola: la venatura della boiserie era troppo grossa e scura)
+      {
+        dettaglio: 'legno',
+        scala: 0.45,
+        forza: [1.1, 1.2, 0.8],
+        prende: m => /^rd_(wood|dark|knob)$/.test(m.name)
+      },
       { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => m.userData.tipo === 'velluto' }
     ]
   },
@@ -159,6 +170,13 @@ export const SALE_CALCOLATE = {
     fotoViva: true,
     // i materiali del cinema cambiano colore col film: si riconoscono dall'etichetta (sala-cinema.js, dark)
     materiali: [
+      // radio: legno vero più fine e più leggero (è piccola: la venatura della boiserie era troppo grossa e scura)
+      {
+        dettaglio: 'legno',
+        scala: 0.45,
+        forza: [1.1, 1.2, 0.8],
+        prende: m => /^rd_(wood|dark|knob)$/.test(m.name)
+      },
       { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => m.userData.tipo === 'velluto' },
       { dettaglio: 'stoffa', scala: 1.2, forza: [2.0, 1.2, 1.4], prende: m => m.userData.tipo === 'stoffa' },
       {
@@ -343,7 +361,15 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         else if (nA.y > nA.z) { veroUv = vMondoL.xz; veroT = vec3(1, 0, 0); veroB = vec3(0, 0, 1); }
         else { veroUv = vMondoL.xy; veroT = vec3(1, 0, 0); veroB = vec3(0, 1, 0); }
         veroUv /= veroScala;
-        vec3 veroDet = texture2D(veroMappa, veroUv).rgb;
+        // le tre proiezioni sfumate secondo l'inclinazione della faccia: sulle superfici curve (radio, divani, cornici)
+        // una sola proiezione stirava la venatura a strisce dove cambiava direzione (13 dicembre 2026, il proprietario)
+        vec3 veroW = pow(nA, vec3(4.0));
+        veroW /= veroW.x + veroW.y + veroW.z;
+        vec3 veroDom = texture2D(veroMappa, veroUv).rgb; // la proiezione principale: serve anche al rilievo
+        vec3 veroDet = texture2D(veroMappa, vMondoL.zy / veroScala).rgb * veroW.x
+          + texture2D(veroMappa, vMondoL.xz / veroScala).rgb * veroW.y
+          + texture2D(veroMappa, vMondoL.xy / veroScala).rgb * veroW.z;
+        float veroPeso = max(veroW.x, max(veroW.y, veroW.z)); // dove si sfuma il rilievo cala
         #ifdef VERO_SENZA_MAPPA
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * veroMedia, luciQui);
         #endif
@@ -363,10 +389,12 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         #ifdef VERO
         {
           vec2 veroPx = 1.0 / vec2(textureSize(veroMappa, 0)); // un punto dell'immagine (1024 o 2048)
-          float hx = (texture2D(veroMappa, veroUv + vec2(veroPx.x, 0.0)).b - veroDet.b) / (veroPx.x * 1024.0);
-          float hy = (texture2D(veroMappa, veroUv + vec2(0.0, veroPx.y)).b - veroDet.b) / (veroPx.y * 1024.0);
+          float hx = (texture2D(veroMappa, veroUv + vec2(veroPx.x, 0.0)).b - veroDom.b) / (veroPx.x * 1024.0);
+          float hy = (texture2D(veroMappa, veroUv + vec2(0.0, veroPx.y)).b - veroDom.b) / (veroPx.y * 1024.0);
           vec3 nW = inverseTransformDirection(normal, viewMatrix);
-          nW = normalize(nW - veroForza.z * luciQui * (hx * veroT + hy * veroB));
+          // il rilievo segue la proiezione principale e cala dove le proiezioni si sfumano
+          float veroR = veroForza.z * luciQui * smoothstep(0.5, 0.9, veroPeso);
+          nW = normalize(nW - veroR * (hx * veroT + hy * veroB));
           normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
         }
         #endif`
@@ -374,6 +402,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
+        #ifndef SOLO_VERO
         {
           float acceso = luciQui;
           vec4 luciT = texture2D(luciMappa, vLightMapUv);
@@ -389,18 +418,25 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
           reflectedLight.indirectSpecular *= mix(1.0, luciT.a, acceso);
           reflectedLight.directDiffuse *= 1.0 - acceso;
           reflectedLight.indirectDiffuse += acceso * cotta * material.diffuseColor;
-        }`
+        }
+        #endif`
       );
   }
   const clonati = new Map(), // materiali dei pezzi calcolati
     lucidi = new Map(); // materiali degli altri pezzi della sala (bilie, birilli): solo i riflessi al loro posto
-  function copia(m, o) {
-    if (!clonati.has(m)) {
+  // soloVero: il materiale vero (dettaglio e riflessi) ma la luce del gioco, senza quella calcolata: per i pezzi piccoli
+  // e curvi (la radio), che nella mappa della luce finivano spezzati in pezzetti e si vedevano a chiazze
+  const veri = new Map();
+  function copia(m, o, soloVero = false) {
+    const dove = soloVero ? veri : clonati;
+    if (!dove.has(m)) {
       const c = m.clone();
       // lo stesso colore dell'originale, non una copia: nel cinema i materiali si scuriscono col film (cinemaShade)
       c.color = m.color;
-      c.lightMap = nero; // solo per avere la seconda mappa UV nel programma: la luce la mette cambia()
-      c.lightMapIntensity = 0;
+      if (!soloVero) {
+        c.lightMap = nero; // solo per avere la seconda mappa UV nel programma: la luce la mette cambia()
+        c.lightMapIntensity = 0;
+      }
       const regola = SALE_CALCOLATE[sala].materiali.find(r => r.prende(m, o));
       let vero = null;
       if (regola) {
@@ -418,14 +454,15 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         c.defines = { ...c.defines, VERO: '' };
         if (regola.senzaMappa) c.defines.VERO_SENZA_MAPPA = '';
       }
+      if (soloVero) c.defines = { ...c.defines, SOLO_VERO: '' };
       c.onBeforeCompile = sh => {
         cambia(sh, vero);
         conScatola(sh);
       };
-      c.customProgramCacheKey = () => chiaveProgramma;
-      clonati.set(m, c);
+      c.customProgramCacheKey = () => chiaveProgramma + (soloVero ? '-vero' : '');
+      dove.set(m, c);
     }
-    return clonati.get(m);
+    return dove.get(m);
   }
   function copiaLucida(m) {
     if (!lucidi.has(m)) {
@@ -526,7 +563,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   function riflessi(su) {
     riflessiSu = su;
     u.scatolaAccesa.value = su ? 1 : 0;
-    for (const m of [...clonati.values(), ...lucidi.values()]) {
+    for (const m of [...clonati.values(), ...veri.values(), ...lucidi.values()]) {
       const voluto = su ? cubo.texture : null;
       if (m.envMap === voluto) continue;
       m.envMap = voluto;
@@ -624,6 +661,20 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
       fatti.add(o);
       if (riflessiSu) riflessi(true);
     });
+    // i pezzi col materiale vero ma la luce del gioco (soloVero)
+    const { soloVero } = SALE_CALCOLATE[sala];
+    if (soloVero)
+      scene.traverse(o => {
+        if (!o.isMesh || fatti.has(o) || o.isInstancedMesh || !tocca(o, zona)) return;
+        let segnato = false;
+        for (let p = o; p; p = p.parent) segnato ||= soloVero.test(p.name);
+        if (!segnato || ![].concat(o.material).every(illuminato)) return;
+        o.material = Array.isArray(o.material)
+          ? o.material.map(m => copia(m, o, true))
+          : copia(o.material, o, true);
+        fatti.add(o);
+        if (riflessiSu) riflessi(true);
+      });
     // i vetri della sala
     const { vetri: nomiVetri } = SALE_CALCOLATE[sala];
     if (nomiVetri)

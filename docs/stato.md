@@ -54,8 +54,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   valori», porta di prova tra atrio e sala giochi; luci tutte accese passando da una sala all'altra. Le luci della sala
   poker (lampadario, applique, città) sono passate dal tablet al pannello: **prima di portarlo su `main`** decidere come
   le regola l'amministratore lì (il pannello c'è solo su staging). **Calcolo finale in Blender** di tutte le sale quando
-  il proprietario ha deciso le luci col pannello: con molti più raggi per la luce che rimbalza (8 volte) e il pulitore
-  di Blender (OIDN), per togliere le macchie sul soffitto dell'atrio (scelta del proprietario: «al calcolo finale»). Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
+  il proprietario ha deciso le luci col pannello (`tutto(..., finale=True)`). Il pulitore di Blender (OIDN) è già in
+  ogni calcolo: soffitto e muri senza grana in atrio, sala tavoli, biliardo e cinema (13 dicembre sera). Quadri di
+  William, Nike e Milky coi lumini veri del gioco; macchinetta del cambio laccata; radio di legno vero. Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
   tondo, sedia di velluto a guscio dalla foto del proprietario, `blender/sala_tavoli_*.py`, non nei commit): **lasciati
   stare per ora**, nel gioco restano quelli di 053d568.
 - **Cinema, terza sala (13 dicembre 2026).** Luci calcolate che seguono il film, luce dello schermo sulla sala,

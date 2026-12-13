@@ -12,7 +12,7 @@
 // piccoli contano di più vicino allo spento). I valori restano su questo telefono (localStorage) finché non li rimetti
 // a 50; «Copia i valori» li dà in un testo da incollare in chat.
 import * as THREE from 'three';
-import { regoleSale } from './luci-calcolate.js?v=0f43971167';
+import { regoleSale } from './luci-calcolate.js?v=d158263e75';
 
 const CHIAVE = 'binottoland-pannello-luci';
 const CALCOLATE = {

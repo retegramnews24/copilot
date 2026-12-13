@@ -139,8 +139,7 @@ export function buildOlogramma({ scene }) {
   });
 
   let video = null,
-    texFilm = null,
-    nuovoFotogramma = false;
+    texFilm = null;
   // stato: 'film' (si vede il video), 'scritta' (YouTube o film non leggibile), 'spento' (niente in proiezione)
   let stato = 'spento';
   // a ogni fotogramma da lobby3d.js: t in secondi, proiettore del cinema (proiezione.js: il video del film e se si
@@ -158,28 +157,21 @@ export function buildOlogramma({ scene }) {
       if (video !== filmVideo) {
         texFilm?.dispose();
         video = filmVideo;
-        // non una VideoTexture: quella copia il fotogramma da sola quando il video ne annuncia uno nuovo, anche se nel
-        // frattempo il film sta cambiando o caricando («WebGL: texImage2D: no video» nella console, 13 dicembre 2026).
-        // Qui si copia solo dentro tick, quando il video ha davvero un fotogramma (readyState >= 2, controllato sopra)
-        texFilm = new THREE.Texture(video);
-        texFilm.colorSpace = THREE.SRGBColorSpace;
-        texFilm.minFilter = THREE.LinearFilter;
-        texFilm.generateMipmaps = false;
-        nuovoFotogramma = true;
-        // il video di adesso, fermato in una costante: quando il film si ferma «video» torna null e la richiesta già
-        // fatta non deve chiedere a null (errore nella console, 13 dicembre 2026)
+        // la VideoTexture di three (sa leggere la misura del video), ma copia il fotogramma solo quando il video ne ha
+        // davvero uno: prima la chiedeva anche mentre il film cambiava o caricava («WebGL: texImage2D: no video»).
+        // (13 dicembre 2026: una texture semplice al suo posto non sapeva la misura del video e dava «glTexStorage2D:
+        // dimensions not positive» e centinaia di «glCopySubTextureCHROMIUM» nella console)
         const questo = video;
-        const aspetta = () => {
-          if (video !== questo) return;
-          nuovoFotogramma = true;
-          questo.requestVideoFrameCallback?.(aspetta);
-        };
-        questo.requestVideoFrameCallback?.(aspetta);
-      }
-      // un fotogramma nuovo (o, senza requestVideoFrameCallback, a ogni giro)
-      if (nuovoFotogramma || !video.requestVideoFrameCallback) {
-        texFilm.needsUpdate = true;
-        nuovoFotogramma = false;
+        texFilm = new THREE.VideoTexture(questo);
+        texFilm.colorSpace = THREE.SRGBColorSpace;
+        Object.defineProperty(texFilm, 'needsUpdate', {
+          set(v) {
+            if (v && video === questo && questo.readyState >= 2 && questo.videoWidth > 0) {
+              this.version++;
+              this.source.needsUpdate = true; // come fa three
+            }
+          }
+        });
       }
       uniforms.film.value = texFilm;
       uniforms.luce.value = 1;

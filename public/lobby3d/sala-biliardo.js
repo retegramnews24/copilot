@@ -2,7 +2,7 @@ import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=e437a05d73';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=0f43971167';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=d158263e75';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 
 export function buildBilliardRoom(kit) {

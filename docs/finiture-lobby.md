@@ -343,6 +343,18 @@ arrivano nell'atrio). Mentre il pannello c'è, tutte le luci restano accese pass
 `sempreAccese`). Lampadario, applique e città della sala poker sono passati qui dal tablet. Il calcolo finale in
 Blender si rifà quando le luci sono decise.
 
+**Pulitore della luce** (13 dicembre sera): anche con 8 volte i raggi il soffitto dell'atrio restava a grana (un punto
+su due saltava del 5%). Ora `sale_luci.py` passa ogni mappa nel pulitore di Blender (OIDN, nodo Denoise del compositor,
+scena «Pulitore»), guidato dalla direzione delle superfici (`cuoci(..., "normali")`) così non mescola pezzi vicini
+nella mappa; fuori dalle isole i valori dei vicini, per non scurire i bordi. Rifatte atrio, sala tavoli, biliardo e
+cinema. `tutto(..., finale=True)` fa anche 8 volte i raggi. I quadri di William, Nike e Milky (e mensole e lumini)
+sono fuori dal calcolo: li illuminano i lumini veri del gioco (nel calcolo erano bui). Macchinetta del cambio
+(`gettoni.js`): arancio laccato lucido, il pannello non brilla più piatto. Radio: legno vero (`rd_wood`, `rd_dark`,
+`rd_knob`, più fine) con la luce del gioco (`soloVero`: piccola e curva, nella mappa della luce veniva a chiazze); la
+mesh in `blender/radio.blend` sistemata (i fianchi a D erano due facce da 33 e 35 lati lisciate insieme alla cupola:
+ora triangoli regolari e spigoli vivi oltre 35°) e `radio.glb` rifatto. Il dettaglio vero ora sfuma le tre proiezioni
+secondo l'inclinazione della faccia: sulle superfici curve la venatura non si stira più.
+
 **Fascio del proiettore come nella realtà** (`proiezione.js`; studiato prima in Blender, scena «Fascio proiettore»:
 luce spot con la diapositiva e foschia solo dentro la piramide rettangolare, telecamere `studio_fondo`, `studio_lato`,
 `studio_schermo`, `studio_dietro`). Il fascio è la piramide rettangolare dall'obiettivo ai quattro angoli dello

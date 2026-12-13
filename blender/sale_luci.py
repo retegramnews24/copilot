@@ -273,6 +273,13 @@ def cuoci(pezzi, gruppo, lato, campioni):
     bpy.context.view_layer.objects.active = pezzi[0]
     sc.render.bake.margin = 3
     sc.render.bake.target = "IMAGE_TEXTURES"
+    if gruppo == "normali":
+        # verso dove guarda ogni punto della mappa: guida il pulitore (non mescola pezzi diversi vicini nella mappa)
+        sc.cycles.samples = 1
+        bpy.ops.object.bake(type="NORMAL", normal_space="OBJECT")
+        px = np.empty(lato * lato * 4, dtype=np.float32)
+        im.pixels.foreach_get(px)
+        return px.reshape(lato, lato, 4)[..., :3] * 2 - 1
     if gruppo == "ombra":
         sc.cycles.samples = max(64, campioni // 2)
         sc.world.light_settings.distance = 0.6
@@ -288,6 +295,80 @@ def cuoci(pezzi, gruppo, lato, campioni):
     v = px[..., 0] * 0.2126 + px[..., 1] * 0.7152 + px[..., 2] * 0.0722
     print("cotto", gruppo, "massimo", float(v.max()))
     return v
+
+
+def pulisci(v, normali):
+    """Il pulitore della luce di Blender (OIDN, nodo Denoise del compositor) su una mappa calcolata: toglie la grana
+    che resta anche con molti raggi (13 dicembre 2026, il proprietario: «il disturbo sul tetto c'è sempre, anche sulle
+    pareti»: nelle zone scure del soffitto un punto su due saltava del 5%). Guidato dalla direzione delle superfici,
+    così non mescola la luce di pezzi diversi che stanno vicini nella mappa. Fuori dalle isole resta com'era."""
+    import tempfile
+
+    lato = v.shape[0]
+    valido = np.linalg.norm(normali, axis=2) > 0.5
+    # fuori dalle isole: i valori dei vicini (se no il bordo delle isole si scurisce col nero di fuori)
+    pieno, ok = v.copy(), valido.copy()
+    for _ in range(12):
+        somma = np.zeros_like(pieno)
+        n = np.zeros_like(pieno)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            somma += np.roll(np.roll(np.where(ok, pieno, 0), dy, 0), dx, 1)
+            n += np.roll(np.roll(ok.astype(np.float32), dy, 0), dx, 1)
+        nuovo = ~ok & (n > 0)
+        pieno[nuovo] = somma[nuovo] / n[nuovo]
+        ok |= nuovo
+
+    def immagine(nome, px):
+        im = bpy.data.images.get(nome)
+        if im:
+            bpy.data.images.remove(im)
+        im = bpy.data.images.new(nome, lato, lato, alpha=True, float_buffer=True)
+        im.colorspace_settings.name = "Non-Color"
+        im.pixels.foreach_set(px.astype(np.float32).ravel())
+        return im
+
+    px = np.ones((lato, lato, 4), np.float32)
+    px[..., 0] = px[..., 1] = px[..., 2] = pieno
+    nor = np.ones((lato, lato, 4), np.float32)
+    nor[..., :3] = normali
+    sc = bpy.data.scenes.get("Pulitore") or bpy.data.scenes.new("Pulitore")
+    sc.render.resolution_x = sc.render.resolution_y = lato
+    sc.render.resolution_percentage = 100
+    try:
+        sc.render.engine = "BLENDER_WORKBENCH"  # la scena è vuota: conta solo il compositor
+    except TypeError:
+        pass
+    if not sc.camera:
+        cam = bpy.data.objects.new("cam_pulitore", bpy.data.cameras.new("cam_pulitore"))
+        sc.collection.objects.link(cam)
+        sc.camera = cam
+    ng = bpy.data.node_groups.get("pulitore") or bpy.data.node_groups.new("pulitore", "CompositorNodeTree")
+    ng.nodes.clear()
+    if not any(getattr(s, "in_out", "") == "OUTPUT" for s in ng.interface.items_tree):
+        ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    entra = ng.nodes.new("CompositorNodeImage")
+    entra.image = immagine("pul_luce", px)
+    verso = ng.nodes.new("CompositorNodeImage")
+    verso.image = immagine("pul_normali", nor)
+    den = ng.nodes.new("CompositorNodeDenoise")
+    if "HDR" in den.inputs:
+        den.inputs["HDR"].default_value = True
+    esce = ng.nodes.new("NodeGroupOutput")
+    ng.links.new(entra.outputs[0], den.inputs["Image"])
+    ng.links.new(verso.outputs[0], den.inputs["Normal"])
+    den.inputs["Albedo"].default_value = (1, 1, 1, 1)
+    ng.links.new(den.outputs[0], esce.inputs[0])
+    sc.compositing_node_group = ng
+    sc.render.use_compositing = True
+    bpy.ops.render.render(scene=sc.name)
+    file = os.path.join(tempfile.gettempdir(), "luci_pulite.exr")
+    sc.render.image_settings.file_format = "OPEN_EXR"
+    sc.render.image_settings.color_depth = "32"
+    bpy.data.images["Render Result"].save_render(filepath=file, scene=sc)
+    pi = bpy.data.images.load(file, check_existing=False)
+    r = np.array(pi.pixels[:], np.float32).reshape(lato, lato, 4)[..., 0]
+    bpy.data.images.remove(pi)
+    return np.where(valido, np.maximum(r, 0), v)
 
 
 def colori(d):
@@ -358,14 +439,24 @@ def salva(d, sala, pezzi, saltati, canali):
     print("salvato", nome, "massimi", massimi, "pezzi", len(elenco))
 
 
-def tutto(file, sala, lato=2048, campioni=1024):
+def tutto(file, sala, lato=2048, campioni=1024, finale=False):
+    # finale: il calcolo pulito (13 dicembre 2026, il proprietario: «il disturbo sul tetto c'è sempre, anche sulle
+    # pareti»): 8 volte i raggi per faretti e luci della sala (la luce che rimbalza sul soffitto era a grana), il doppio
+    # per LED e ombra d'ambiente
     # 1024 campioni (256 lasciavano la grana, che si vede sui muri chiari: 13 dicembre 2026)
     with open(file, encoding="utf-8") as f:
         d = json.load(f)
     pezzi, saltati = costruisci(d)
     mappa_uv(pezzi)
     uniti = unisci(pezzi)
-    canali = {g: cuoci(uniti, g, lato, campioni) for g in [0, 1, 2, "ombra"]}
+    volte = {0: 8, 1: 8, 2: 2, "ombra": 2} if finale else {}
+    canali = {g: cuoci(uniti, g, lato, campioni * volte.get(g, 1)) for g in [0, 1, 2, "ombra"]}
+    # il pulitore di Blender su ogni mappa, guidato dalla direzione delle superfici
+    normali = cuoci(uniti, "normali", lato, 1)
+    for g, v in canali.items():
+        if float(v.max()) > 0:
+            canali[g] = pulisci(v, normali)
+            print("pulito", g, flush=True)
     salva(d, sala, pezzi, saltati, canali)
 
 

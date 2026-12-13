@@ -33,7 +33,7 @@ import { vendingSounds } from '../personaggio/suoni-monete.js?v=7d1f169d5c';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=cf8524e9a4';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=4d466d3216';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
-import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
+import { createCoinChanger, COIN_RATE } from './gettoni.js?v=3cac40c83c';
 import { createSlots } from './slot.js?v=5bc86cf13a';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { buildCorridor, inZone, ZONE } from './corridor.js?v=d11fffe7f8';
@@ -54,16 +54,16 @@ import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=73e7d83605';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
-import { buildCardRoom } from './sala-tavoli.js?v=1cdb3884b3';
-import { buildBilliardRoom } from './sala-biliardo.js?v=f5ebd5cbb4';
+import { buildCardRoom } from './sala-tavoli.js?v=36b9e45758';
+import { buildBilliardRoom } from './sala-biliardo.js?v=3075e55b35';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
-import { buildCinemaRoom } from './sala-cinema.js?v=5f7e5bb4f3';
+import { buildCinemaRoom } from './sala-cinema.js?v=3a7f486106';
 import { buildFilm } from './film.js?v=d5a71a3a24';
-import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=ae4b92173c';
+import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=91d0c999cf';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=7459ea048c';
+import { buildMachines } from './macchinette.js?v=fc65b4cf2b';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
 import { buildSecretDoor } from './porta-segreta.js?v=32697f6471';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
@@ -77,8 +77,8 @@ import { buildMovement } from './movimento.js?v=9513011fb1';
 import { buildControls } from './comandi.js?v=7e912781d5';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
-import { creaPannelloLuci } from './pannello-luci.js?v=5e2472dcb4';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=0f43971167';
+import { creaPannelloLuci } from './pannello-luci.js?v=451cf1bd1c';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=d158263e75';
 
 
 
@@ -297,7 +297,7 @@ function buildLobby3D(app, life) {
   });
   solid(counterX-1.15,counterX+1.15,counterZ-.63,counterZ+.63);
   // la radio sul mobile, girata di 9 gradi, dove l'ha messa il proprietario; la macchinetta dei gettoni a sinistra
-  const receiver=new THREE.Group();receiver.position.set(3.062,1.00,-5.405);receiver.rotation.y=-.157;scene.add(receiver);
+  const receiver=new THREE.Group();receiver.name='radio_bancone';receiver.position.set(3.062,1.00,-5.405);receiver.rotation.y=-.157;scene.add(receiver);
   // radio vintage fatta in Blender (blender/radio.blend → models/radio.glb): cupola in legno, griglia in stoffa,
   // quadrante illuminato, manopole godronate e antenna; finché non arriva, una sagoma semplice
   const radioStandIn=box(.89,.44,.25,walnut,0,.22,0,receiver);
