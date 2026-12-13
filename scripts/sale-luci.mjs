@@ -165,14 +165,43 @@ async function esporta(sala) {
   // strisce LED sotto il soffitto: fanno luce nel calcolo (gruppo B)
   const emettitori = [];
   const box = new THREE.Box3();
+  const tutti = L.SALE_CALCOLATE[sala].emettitori === 'tutti'; // cinema: anche quelle in basso
   scene.traverse(o => {
-    if (!o.isMesh || !o.material?.isMeshBasicMaterial || o.material.transparent || o.material.map) return;
+    if (
+      !o.isMesh ||
+      o.isInstancedMesh ||
+      !o.material?.isMeshBasicMaterial ||
+      o.material.transparent ||
+      o.material.map
+    )
+      return;
     for (let p = o; p; p = p.parent) if (!p.visible) return;
     box.setFromObject(o);
-    if (box.min.y < 3.0 || box.max.x < x0 || box.min.x > x1 || box.max.z < z0 || box.min.z > z1) return;
+    if ((!tutti && box.min.y < 3.0) || box.max.x < x0 || box.min.x > x1 || box.max.z < z0 || box.min.z > z1)
+      return;
     const c = o.material.color;
     emettitori.push({ ...forma(o), c: [r5(c.r), r5(c.g), r5(c.b)] });
   });
+  // a istanze che brillano (le applique del cinema: materiale «luce_…»), ogni istanza a parte
+  if (tutti)
+    scene.traverse(o => {
+      if (!o.isInstancedMesh || !/^luce/.test(o.material?.name || '')) return;
+      const m = o.material,
+        c =
+          m.emissive && m.emissiveIntensity > 0
+            ? m.emissive.clone().multiplyScalar(m.emissiveIntensity)
+            : m.color;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, im);
+        tutto.multiplyMatrices(o.matrixWorld, im);
+        const p = new THREE.Vector3().setFromMatrixPosition(tutto);
+        if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+        emettitori.push({
+          ...forma({ geometry: o.geometry, matrixWorld: tutto }),
+          c: [r5(c.r), r5(c.g), r5(c.b)]
+        });
+      }
+    });
   // luci del gioco nella sala: faretti dei tavoli (R), luci della sala (G), lumini (B, con i LED)
   const luci = [];
   const at = new THREE.Vector3(),

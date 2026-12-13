@@ -122,6 +122,13 @@ def moquette():
     _salva("moquette", _attorno(0.85 + 0.15 * alt, 0.9), _attorno(0.9 + 0.1 * pelo, 0.3), alt)
 
 
+def pelle():
+    """Pelle dei divanetti del cinema: la grana della pelle di Poly Haven (ruvidità e rilievo)."""
+    ruv = _scala(os.path.join(spm.PH, "brown_leather_Rough.jpg"))[..., 0]
+    alt = 1 - (ruv - ruv.min()) / (np.ptp(ruv) or 1)  # i pori, più ruvidi, stanno più in basso
+    _salva("pelle", _attorno(0.8 + 0.2 * alt, 0.5), _attorno(ruv, 0.6), _morbido(alt, 1))
+
+
 if __name__ == "__main__":
     import sys
 

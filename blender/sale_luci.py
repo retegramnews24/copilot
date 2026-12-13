@@ -26,7 +26,7 @@ from mathutils import Vector
 
 QUI = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(os.getcwd(), "blender")
 MODELLI = os.path.join(QUI, "..", "public", "lobby3d", "models")
-FILE = {"biliardo": "sala-biliardo-luci", "tavoli": "sala-tavoli-luci"}
+FILE = {"biliardo": "sala-biliardo-luci", "tavoli": "sala-tavoli-luci", "cinema": "sala-cinema-luci"}
 
 
 def lum(c):
@@ -297,8 +297,11 @@ def salva(d, sala, pezzi, saltati, canali):
         for x in parti:
             f.write(x)
     with open(os.path.join(MODELLI, nome + ".json"), "w", encoding="utf-8", newline="\n") as f:
+        # forze: quanta luce (candele per luminosità) c'era nel calcolo per gruppo: il gioco la confronta con le luci
+        # vere a ogni fotogramma (nel cinema col film si abbassano)
+        forze = [round(sum(l["cd"] * lum(l["c"]) for l in d["luci"] if l["gruppo"] == g), 5) for g in range(3)]
         json.dump({"canali": ["faretti", "sala", "led", "ombra"], "lato": lato, "massimi": massimi,
-                   "colori": colori(d), "pezzi": elenco}, f, separators=(",", ":"))
+                   "colori": colori(d), "forze": forze, "pezzi": elenco}, f, separators=(",", ":"))
         f.write("\n")
     print("salvato", nome, "massimi", massimi, "pezzi", len(elenco))
 

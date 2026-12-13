@@ -15,6 +15,14 @@ export function buildProjector(kit) {
   const lensPos = new THREE.Vector3(0, BOOTH_Y, 6.375 - 0.25),
     screenZ = CINEMA_END - 0.57;
   const lensTilt = Math.atan2(BOOTH_Y - SCREEN_Y, screenZ - lensPos.z);
+  // il fotogramma del film per il fascio (la mappa arriva più sotto: lensTexture); schermo: z, bordo basso, larghezza,
+  // altezza
+  const pellicola = {
+    pellicolaMappa: { value: null },
+    pellicolaSu: { value: 0 },
+    pellicolaLente: { value: lensPos.clone() },
+    pellicolaSchermo: { value: new THREE.Vector4(screenZ, SCREEN_Y - SCREEN_H / 2, SCREEN_W, SCREEN_H) }
+  };
   const beam = (() => {
     const a = 0.04,
       b = 0.025,
@@ -54,18 +62,47 @@ export function buildProjector(kit) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     // disegnato prima dello schermo (renderOrder 5): sul film non si vede, il video resta pulito
-    const m = new THREE.Mesh(
-      g,
-      new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.28,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        toneMapped: false
-      })
-    );
+    const mat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    // Fascio vero (13 dicembre 2026, il proprietario: «la luce passa da dietro attraverso la diapositiva»; provato
+    // prima in Blender, scena «Fascio proiettore»): ogni punto del fascio prende il colore del fotogramma nel punto
+    // dello schermo verso cui va il raggio, quindi nel fascio si vedono le strisce dei colori del film.
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, pellicola);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vMondoF;')
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvMondoF = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+        );
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vMondoF; uniform sampler2D pellicolaMappa; uniform float pellicolaSu; uniform vec3 pellicolaLente;
+          uniform vec4 pellicolaSchermo;`
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          {
+            // il raggio dalla lente fino al piano dello schermo; il fotogramma nel canvas è specchiato (obiettivo)
+            vec3 d = vMondoF - pellicolaLente;
+            vec3 q = pellicolaLente + d * ((pellicolaSchermo.x - pellicolaLente.z) / d.z);
+            vec2 uv = vec2(0.5 + q.x / pellicolaSchermo.z, (q.y - pellicolaSchermo.y) / pellicolaSchermo.w);
+            vec3 film = texture2D(pellicolaMappa, clamp(uv, 0.0, 1.0)).rgb * 2.2;
+            diffuseColor.rgb *= mix(vec3(1.0), film, pellicolaSu);
+          }`
+        );
+    };
+    const m = new THREE.Mesh(g, mat);
     m.visible = false;
     m.renderOrder = 4;
     scene.add(m);
@@ -84,6 +121,7 @@ export function buildProjector(kit) {
   const lensCtx = lensCanvas.getContext('2d', { willReadFrequently: true });
   const lensTexture = new THREE.CanvasTexture(lensCanvas);
   lensTexture.colorSpace = THREE.SRGBColorSpace;
+  pellicola.pellicolaMappa.value = lensTexture;
   const lensScreen = new THREE.Mesh(
     new THREE.CircleGeometry(0.08, 32),
     new THREE.MeshBasicMaterial({ map: lensTexture, toneMapped: false })
@@ -94,6 +132,7 @@ export function buildProjector(kit) {
   let filmVideo = null,
     filmReadable = false,
     lastSample = 0,
+    lastTick = 0,
     nextFlicker = 0;
   function sampleFilm() {
     lensCtx.save();
@@ -111,8 +150,9 @@ export function buildProjector(kit) {
     }
     const n = d.length / 64,
       lum = (r + g + b) / (3 * 255 * n);
-    // colore della scena, schiarito (la luce del proiettore è bianca) e più forte nelle scene chiare
-    const k = 0.45 + 1.1 * lum;
+    // colore della scena, schiarito (la luce del proiettore è bianca); la forza segue la luminosità dell'immagine:
+    // scene scure fascio debole, scene chiare forte (13 dicembre 2026, il proprietario)
+    const k = 0.2 + 1.6 * lum;
     beamTarget.setRGB(
       (0.55 + (0.45 * r) / (255 * n)) * k,
       (0.55 + (0.45 * g) / (255 * n)) * k,
@@ -136,15 +176,22 @@ export function buildProjector(kit) {
           lensScreen.visible = false;
         }
       } else if (now > nextFlicker) {
-        // senza video leggibile: luce calda che cambia ogni tanto, come i cambi di scena
-        nextFlicker = now + 400 + Math.random() * 1200;
-        const k = 0.6 + Math.random() * 0.7;
-        beamTarget.setRGB(k, k * (0.9 + Math.random() * 0.08), k * (0.78 + Math.random() * 0.15));
+        // senza video leggibile (YouTube, canali di altri siti): luce calda che cambia piano, ogni 2-5 secondi
+        nextFlicker = now + 2000 + Math.random() * 3000;
+        const k = 0.75 + Math.random() * 0.35;
+        beamTarget.setRGB(k, k * 0.93, k * 0.84);
       }
     }
-    beamNow.lerp(beamTarget, 0.18);
-    const f = 0.96 + Math.random() * 0.08; // tremolio della lampada
-    beam.material.color.copy(beamNow).multiplyScalar(f);
+    // passaggi morbidi (circa un quarto di secondo), uguali a ogni ritmo di fotogrammi; niente più tremolio a caso a
+    // ogni fotogramma, che faceva lampeggiare il fascio (13 dicembre 2026, il proprietario)
+    const dt = lastTick ? Math.min(0.1, (now - lastTick) / 1000) : 0.016;
+    lastTick = now;
+    beamNow.lerp(beamTarget, 1 - Math.exp(-dt * (filmReadable ? 8 : 1.5)));
+    // col film leggibile i colori li dà il fotogramma, raggio per raggio: il materiale porta solo la forza
+    pellicola.pellicolaSu.value = filmReadable ? 1 : 0;
+    if (filmReadable)
+      beam.material.color.setScalar(0.2126 * beamNow.r + 0.7152 * beamNow.g + 0.0722 * beamNow.b);
+    else beam.material.color.copy(beamNow);
     if (lensMat) lensMat.emissive.copy(beamNow);
   }
   function useFilm(video) {
@@ -215,6 +262,10 @@ export function buildProjector(kit) {
     },
     get filmReadable() {
       return filmReadable;
+    },
+    // per la luce dello schermo sulla sala (luci-calcolate.js): accesa col film, col colore del fascio
+    get luceSchermo() {
+      return { acceso: filmOn, colore: beamNow };
     },
     set filmReadable(v) {
       filmReadable = v;

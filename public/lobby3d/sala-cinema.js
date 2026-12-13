@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=70f9bfd92f';
 
 export function buildCinemaRoom(kit) {
   const {
@@ -38,7 +39,9 @@ export function buildCinemaRoom(kit) {
   const CINEMA_DIM = 0.18,
     darkened = new Map();
   // anche il riflesso dell'ambiente scende: i riflessi non dipendono dal colore e la sala sembrava lucida
-  const dark = m => {
+  // tipo: il materiale vero con Media e Alta (luci-calcolate.js): velluto, stoffa, moquette, pelle
+  const dark = (m, tipo) => {
+    if (tipo && m) m.userData.tipo = tipo;
     if (m?.color && !darkened.has(m)) {
       darkened.set(m, m.color.clone());
       m.color.multiplyScalar(CINEMA_DIM);
@@ -49,12 +52,12 @@ export function buildCinemaRoom(kit) {
   const cinemaShade = k => {
     for (const [m, base] of darkened) m.color.copy(base).multiplyScalar(CINEMA_DIM * k);
   };
-  const velvet = dark(std('#6f2033', 0.97)),
-    piping = dark(std('#a5535f', 0.89)),
-    cinemaWall = dark(std('#1b1e2a', 0.98));
+  const velvet = dark(std('#6f2033', 0.97), 'velluto'),
+    piping = dark(std('#a5535f', 0.89), 'velluto'),
+    cinemaWall = dark(std('#1b1e2a', 0.98), 'stoffa');
   const cinemaLen = CINEMA_END - 6.06,
     cinemaMid = (CINEMA_END + 6.06) / 2;
-  plane(14, cinemaLen, dark(std('#4c2935', 0.98)), 0, -CINEMA_DROP, cinemaMid, 0, -Math.PI / 2);
+  plane(14, cinemaLen, dark(std('#4c2935', 0.98), 'moquette'), 0, -CINEMA_DROP, cinemaMid, 0, -Math.PI / 2);
   plane(14, cinemaLen, cinemaWall, 0, CINEMA_H, cinemaMid, 0, Math.PI / 2); // tetto dello stesso colore delle pareti
   // pareti dal pavimento più basso fino al tetto del cinema (wallZ e wallX sono alte H)
   const wallTall = CINEMA_H + CINEMA_DROP,
@@ -70,7 +73,8 @@ export function buildCinemaRoom(kit) {
   const curtains = [],
     doorCurtains = [];
   const curtainMat = dark(
-    new THREE.MeshStandardMaterial({ color: '#791e38', roughness: 0.94, side: THREE.DoubleSide })
+    new THREE.MeshStandardMaterial({ color: '#791e38', roughness: 0.94, side: THREE.DoubleSide }),
+    'velluto'
   );
   for (const side of [-1, 1]) {
     const fabric = new THREE.PlaneGeometry(1, 1, 44, 12),
@@ -89,6 +93,7 @@ export function buildCinemaRoom(kit) {
     fabric.computeVertexNormals();
     const panel = new THREE.Mesh(fabric, curtainMat);
     panel.position.set(side * 1.62, 0, 6.23);
+    panel.userData.mobile = true; // si apre avvicinandosi: niente luci calcolate (luci-calcolate.js)
     scene.add(panel);
     curtains.push(panel);
   }
@@ -104,7 +109,7 @@ export function buildCinemaRoom(kit) {
   for (const side of [-1, 1]) {
     box(5.35, H, 0.07, cinemaWall, side * 4.325, H / 2, 6.34);
     for (let row = 0; row < 5; row++)
-      box(0.09, 1.72, 1.35, dark(std('#241e29', 1)), side * 6.94, 1.85, 8.3 + row * 1.92);
+      box(0.09, 1.72, 1.35, dark(std('#241e29', 1), 'stoffa'), side * 6.94, 1.85, 8.3 + row * 1.92);
   }
   box(3.3, H - DOOR_H, 0.07, cinemaWall, 0, (H + DOOR_H) / 2, 6.34);
   // sopra l'atrio la parete d'ingresso sale fino al tetto del cinema, con il vano della cabina di proiezione
@@ -140,7 +145,7 @@ export function buildCinemaRoom(kit) {
   });
   rugMap.wrapT = THREE.RepeatWrapping;
   rugMap.repeat.y = 5;
-  const aisleMat = dark(new THREE.MeshStandardMaterial({ map: rugMap, roughness: 1 }));
+  const aisleMat = dark(new THREE.MeshStandardMaterial({ map: rugMap, roughness: 1 }), 'moquette');
   // Si entra in piano dalla Lobby (pianerottolo a quota 0), poi una rampa continua, senza gradini, scende di
   // CINEMA_DROP fino alla prima fila; davanti allo schermo il pavimento è in piano
   const RAMP0 = 7.285,
@@ -153,7 +158,7 @@ export function buildCinemaRoom(kit) {
     if (z >= RAMP1) return -CINEMA_DROP;
     return (-CINEMA_DROP * (z - RAMP0)) / (RAMP1 - RAMP0);
   }
-  const tierCarpet = dark(std('#482435', 0.98));
+  const tierCarpet = dark(std('#482435', 0.98), 'moquette');
   box(13.95, CINEMA_DROP, RAMP0 - 6.06, tierCarpet, 0, -CINEMA_DROP / 2, (6.06 + RAMP0) / 2); // pianerottolo d'ingresso
   plane(13.94, rampLen, tierCarpet, 0, -CINEMA_DROP / 2, rampMid, 0, -Math.PI / 2 + rampTilt); // rampa
   // corsie: sul pianerottolo, sulla rampa e in piano davanti allo schermo
@@ -256,7 +261,7 @@ export function buildCinemaRoom(kit) {
   nuovoCaricatore().load(new URL('models/divanetto.glb', import.meta.url).href, gltf => {
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
-      dark(o.material);
+      dark(o.material, o.material.metalness < 0.5 && o.material.name !== 'tasto' ? 'pelle' : null);
       // pelle opaca: niente macchie di luce delle lampade di sala (le parti di metallo restano come sono)
       if (o.material.metalness < 0.5) o.material.roughness = Math.max(o.material.roughness, 0.85);
       if (o.material.name === 'tasto') {
@@ -369,6 +374,9 @@ export function buildCinemaRoom(kit) {
     color: new THREE.Color(0.85, 0.85, 0.85)
   });
   const screenMesh = plane(SCREEN_W, SCREEN_H, standby, 0, SCREEN_Y, CINEMA_END - 0.56, Math.PI);
+  // luci calcolate in Blender con Media e Alta (luci-calcolate.js): seguono le luci di sala e i materiali che col film
+  // si abbassano; con la Bassa la sala resta com'era
+  creaLuciCalcolate(scene, 'cinema', { schermo: () => kit.proiezione?.luceSchermo });
   const aperture = new THREE.MeshBasicMaterial({
     color: 0x000000,
     transparent: true,

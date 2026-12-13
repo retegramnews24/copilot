@@ -57,13 +57,37 @@ export const SALE_CALCOLATE = {
     scatola: [-7.0, 0, -18.13, 7.0, 3.4, -6.3],
     foto: [0, 1.5, -12.2],
     forza: [2.94, 2.52, 2.52], // come il biliardo: «va bene così» (il proprietario dal vivo)
+    // materiali due volte «più marcati» dal vivo (il proprietario, 13 dicembre 2026)
     materiali: [
-      { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => colore(m, '2f4a3a') },
-      { dettaglio: 'legno', scala: 1.4, forza: [2.55, 1.56, 1.92], prende: m => colore(m, '583828', '5a3a28', '2e1d14') },
-      // i pannelli di Blender della boiserie hanno già il loro legno: solo un po' di rilievo e ruvidità
-      { dettaglio: 'legno', scala: 1.4, forza: [0.8, 1.2, 1.2], prende: m => m.map && m.roughness === 0.84 },
-      { dettaglio: 'feltro', scala: 0.35, forza: [2.4, 1.44, 1.92], prende: m => m.map && m.roughness === 0.86 },
-      { dettaglio: 'moquette', scala: 0.6, forza: [1.5, 1.2, 1.2], senzaMappa: true, prende: (m, o) => pavimento(o) }
+      { dettaglio: 'stoffa', scala: 0.9, forza: [6.1, 1.73, 4.1], prende: m => colore(m, '2f4a3a') },
+      { dettaglio: 'legno', scala: 1.4, forza: [5.7, 2.25, 4.9], prende: m => colore(m, '583828', '5a3a28', '2e1d14') },
+      { dettaglio: 'feltro', scala: 0.35, forza: [5.4, 2.07, 4.9], prende: m => m.map && m.roughness === 0.86 },
+      { dettaglio: 'moquette', scala: 0.6, forza: [3.4, 1.73, 3.1], senzaMappa: true, prende: (m, o) => pavimento(o) }
+    ]
+  },
+  // cinema (13 dicembre 2026): pavimento più basso di 60 cm e tetto a 5,5 m; le luci di sala si abbassano col film
+  // e i materiali si scuriscono (sala-cinema.js): le luci calcolate seguono tutte e due
+  cinema: {
+    file: 'sala-cinema-luci',
+    zona: [-7.4, 7.4, 6.15, 21],
+    scatola: [-7.0, -0.6, 6.4, 7.0, 5.5, 20.55],
+    foto: [0, 1.5, 13],
+    // scelte dal proprietario coi cursori dal vivo (13 dicembre 2026): luci di sala ×62, applique e lucine ×14,
+    // schermo ×56 (i materiali del cinema sono scuriti apposta, CINEMA_DIM: servono forze grandi)
+    forza: [2.94, 156.2, 35.3],
+    // fanno luce nel calcolo anche le cose che brillano in basso (strisce della corsia, lucine dello zoccolo) e le
+    // applique (a istanze)
+    emettitori: 'tutti',
+    // la luce dello schermo: colore e forza dell'immagine proiettata (proiezione.js), davanti allo schermo
+    schermo: { pos: [0, 2.6, 19.9], dir: [0, 0, -1], forza: 336 },
+    // con la Alta e il film acceso la foto dei riflessi si rifà di continuo: pelle, metalli e corsia riflettono il film
+    fotoViva: true,
+    // i materiali del cinema cambiano colore col film: si riconoscono dall'etichetta (sala-cinema.js, dark)
+    materiali: [
+      { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => m.userData.tipo === 'velluto' },
+      { dettaglio: 'stoffa', scala: 1.2, forza: [2.0, 1.2, 1.4], prende: m => m.userData.tipo === 'stoffa' },
+      { dettaglio: 'moquette', scala: 0.6, forza: [2.0, 1.3, 1.8], prende: m => m.userData.tipo === 'moquette' },
+      { dettaglio: 'pelle', scala: 0.5, forza: [1.5, 1.4, 1.8], prende: m => m.userData.tipo === 'pelle' }
     ]
   }
 };
@@ -165,7 +189,8 @@ export function pezziDaCuocere(scene, zona) {
   return out;
 }
 
-export function creaLuciCalcolate(scene, sala) {
+// opzioni.schermo: () => { acceso, colore } (cinema: proiezione.js, luceSchermo)
+export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   const { file, zona } = SALE_CALCOLATE[sala];
   const nero = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
   nero.channel = 1; // la seconda mappa UV (uv1), come la mappa vera
@@ -176,7 +201,11 @@ export function creaLuciCalcolate(scene, sala) {
     luciZona: { value: new THREE.Vector4(...zona) },
     luciR: { value: new THREE.Color(0, 0, 0) },
     luciG: { value: new THREE.Color(0, 0, 0) },
-    luciB: { value: new THREE.Color(0, 0, 0) }
+    luciB: { value: new THREE.Color(0, 0, 0) },
+    // luce viva (lo schermo del cinema): posizione, verso dove guarda, colore per forza (0 = spenta)
+    luciVivaPos: { value: new THREE.Vector3(...(SALE_CALCOLATE[sala].schermo?.pos || [0, -99, 0])) },
+    luciVivaDir: { value: new THREE.Vector3(...(SALE_CALCOLATE[sala].schermo?.dir || [0, -1, 0])) },
+    luciVivaCol: { value: new THREE.Color(0, 0, 0) }
   };
   const chiaveProgramma = 'luci-' + sala; // diversa da quella della sala poker: il programma grafico è diverso
   function cambia(sh, vero) {
@@ -196,6 +225,7 @@ export function creaLuciCalcolate(scene, sala) {
         '#include <lightmap_pars_fragment>',
         `#include <lightmap_pars_fragment>
         uniform sampler2D luciMappa; uniform float luciAccese; uniform vec4 luciZona; uniform vec3 luciR, luciG, luciB;
+        uniform vec3 luciVivaPos, luciVivaDir, luciVivaCol;
         varying vec3 vMondoL, vNormV;
         #ifdef VERO
         uniform sampler2D veroMappa; uniform float veroScala; uniform vec3 veroForza, veroMedia;
@@ -223,14 +253,14 @@ export function creaLuciCalcolate(scene, sala) {
         #ifdef VERO_SENZA_MAPPA
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * veroMedia, luciQui);
         #endif
-        diffuseColor.rgb *= mix(1.0, 2.0 * veroDet.r, veroForza.x * luciQui);
+        diffuseColor.rgb *= max(mix(1.0, 2.0 * veroDet.r, veroForza.x * luciQui), 0.0);
         #endif`
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         #ifdef VERO
-        roughnessFactor = clamp(roughnessFactor * mix(1.0, 2.0 * veroDet.g, veroForza.y * luciQui), 0.04, 1.0);
+        roughnessFactor = clamp(roughnessFactor * max(mix(1.0, 2.0 * veroDet.g, veroForza.y * luciQui), 0.0), 0.04, 1.0);
         #endif`
       )
       .replace(
@@ -253,6 +283,13 @@ export function creaLuciCalcolate(scene, sala) {
           float acceso = luciQui;
           vec4 luciT = texture2D(luciMappa, vLightMapUv);
           vec3 cotta = luciR * luciT.r * luciT.r + luciG * luciT.g * luciT.g + luciB * luciT.b * luciT.b;
+          // luce viva: come una luce di three (cala col quadrato della distanza), solo davanti allo schermo, con
+          // l'ombra d'ambiente
+          vec3 vL = luciVivaPos - vMondoL;
+          float vD2 = max(dot(vL, vL), 0.25);
+          vec3 vDir = vL * inversesqrt(vD2);
+          vec3 nMondo = inverseTransformDirection(geometryNormal, viewMatrix);
+          cotta += luciVivaCol * max(dot(nMondo, vDir), 0.0) * max(dot(-vDir, luciVivaDir), 0.0) / vD2 * luciT.a;
           reflectedLight.indirectDiffuse *= mix(1.0, ${AMBIENTE.toFixed(2)} * luciT.a, acceso);
           reflectedLight.indirectSpecular *= mix(1.0, luciT.a, acceso);
           reflectedLight.directDiffuse *= 1.0 - acceso;
@@ -265,6 +302,8 @@ export function creaLuciCalcolate(scene, sala) {
   function copia(m, o) {
     if (!clonati.has(m)) {
       const c = m.clone();
+      // lo stesso colore dell'originale, non una copia: nel cinema i materiali si scuriscono col film (cinemaShade)
+      c.color = m.color;
       c.lightMap = nero; // solo per avere la seconda mappa UV nel programma: la luce la mette cambia()
       c.lightMapIntensity = 0;
       const regola = SALE_CALCOLATE[sala].materiali.find(r => r.prende(m, o));
@@ -294,6 +333,7 @@ export function creaLuciCalcolate(scene, sala) {
   function copiaLucida(m) {
     if (!lucidi.has(m)) {
       const c = m.clone();
+      c.color = m.color;
       c.onBeforeCompile = conScatola;
       c.customProgramCacheKey = () => 'scatola-' + sala;
       lucidi.set(m, c);
@@ -388,8 +428,13 @@ export function creaLuciCalcolate(scene, sala) {
   }
 
   let dati = null, // { pezzi: Map chiave -> {remap, indici, uv} }
-    carica = null,
+    base = null, // colori dei tre gruppi con la forza del calcolo
+    forze = null, // quanta luce c'era nel calcolo per gruppo (json)
+    fotogramma = -1;
+  const lampade = []; // [luce, gruppo]
+  let carica = null,
     controllo = 0,
+    livelloOra = '',
     ultimaFaccia = 0,
     prove = 0;
   const fatti = new WeakSet();
@@ -471,9 +516,21 @@ export function creaLuciCalcolate(scene, sala) {
         }
         const { forza } = SALE_CALCOLATE[sala];
         const col = i => new THREE.Color(...j.colori[i]).multiplyScalar(j.massimi[i] * forza[i]);
-        u.luciR.value.copy(col(0));
-        u.luciG.value.copy(col(1));
-        u.luciB.value.copy(col(2));
+        base = [col(0), col(1), col(2)];
+        u.luciR.value.copy(base[0]);
+        u.luciG.value.copy(base[1]);
+        u.luciB.value.copy(base[2]);
+        // le luci vere della sala, per seguire la loro forza (cinema: col film si abbassano)
+        if (j.forze) {
+          forze = j.forze;
+          const at = new THREE.Vector3();
+          scene.traverse(l => {
+            if (!l.isLight || l.isHemisphereLight || l.userData.segnaposto) return;
+            l.getWorldPosition(at);
+            if (at.x < zona[0] || at.x > zona[1] || at.z < zona[2] || at.z > zona[3]) return;
+            lampade.push([l, l.isSpotLight ? 0 : l.distance && l.distance < 3 ? 2 : 1]);
+          });
+        }
         u.luciMappa.value = tex;
         for (const c of clonati.values()) c.lightMap = tex;
         dati = { pezzi, usate: new Set() };
@@ -489,11 +546,54 @@ export function creaLuciCalcolate(scene, sala) {
 
   // quando un pezzo della sala si disegna: ogni mezzo secondo la grafica (si cambia dalle Impostazioni); la foto dei
   // riflessi una faccia per fotogramma, non dentro un'altra foto o uno specchio
+  // una volta per fotogramma: la luce calcolata segue la forza delle lampade vere (accese o no non conta: dall'atrio
+  // le luci di una sala si spengono per three.js, ma la sala si vede illuminata)
+  function segui(r) {
+    const f = r.info.render.frame;
+    if (f === fotogramma) return;
+    fotogramma = f;
+    // la luce dello schermo: col film acceso, colore e forza dell'immagine
+    const sc = SALE_CALCOLATE[sala].schermo,
+      viva = sc && opzioni.schermo?.();
+    if (sc) {
+      if (viva?.acceso) u.luciVivaCol.value.copy(viva.colore).multiplyScalar(sc.forza * molt[3]);
+      else u.luciVivaCol.value.setRGB(0, 0, 0);
+    }
+    if (!forze || !lampade.length) return;
+    const ora = [0, 0, 0];
+    for (const [l, g] of lampade)
+      ora[g] += l.intensity * (0.2126 * l.color.r + 0.7152 * l.color.g + 0.0722 * l.color.b);
+    // un gruppo senza lampade vere (solo cose che brillano, come le lucine del cinema) resta com'è nel calcolo
+    [u.luciR, u.luciG, u.luciB].forEach((x, g) =>
+      x.value.copy(base[g]).multiplyScalar((forze[g] > 0 ? ora[g] / forze[g] : 1) * molt[g])
+    );
+  }
+  // per le prove dalla console: forza in più per gruppo (faretti, luci della sala, LED, schermo)
+  let molt = [1, 1, 1, 1];
+  function regola(r = 1, g = 1, b = 1, s = 1) {
+    molt = [r, g, b, s];
+    fotogramma = -1;
+    if (base && !forze) [u.luciR, u.luciG, u.luciB].forEach((x, i) => x.value.copy(base[i]).multiplyScalar(molt[i]));
+    return molt;
+  }
   function controlla(r, s, camera) {
+    if (r && dati) segui(r);
     const ora = performance.now();
     const altro = r?.getRenderTarget()?.isWebGLCubeRenderTarget || camera?.userData.specchio || camera?.parent?.isCubeCamera;
-    if (r && !altro && ora - ultimaFaccia > 12) {
-      if (faccia < 0 && fotoDopo && ora > fotoDopo && livelloGrafica() !== 'bassa') {
+    // foto viva (cinema, solo Alta, film acceso, da dentro la sala): si rifà di continuo, una faccia ogni due
+    // fotogrammi circa, così le cose lucide riflettono il film che scorre
+    const viva =
+      SALE_CALCOLATE[sala].fotoViva &&
+      livelloOra === 'alta' &&
+      riflessiSu &&
+      camera &&
+      opzioni.schermo?.()?.acceso &&
+      camera.position.x > zona[0] &&
+      camera.position.x < zona[1] &&
+      camera.position.z > zona[2] &&
+      camera.position.z < zona[3];
+    if (r && !altro && ora - ultimaFaccia > (viva ? 25 : 12)) {
+      if (faccia < 0 && ((fotoDopo && ora > fotoDopo && livelloGrafica() !== 'bassa') || viva)) {
         fotoDopo = 0;
         faccia = 0;
       }
@@ -504,7 +604,7 @@ export function creaLuciCalcolate(scene, sala) {
     }
     if (ora < controllo) return;
     controllo = ora + 500;
-    const livello = livelloGrafica();
+    const livello = (livelloOra = livelloGrafica());
     if (livello !== 'bassa' && !carica) caricaDati();
     u.luciAccese.value = livello !== 'bassa' && dati ? 1 : 0;
     // riflessi: spenti con la Bassa (la sala di prima), riaccesi con Media e Alta se la foto c'è già
@@ -514,5 +614,6 @@ export function creaLuciCalcolate(scene, sala) {
   // finché i file non ci sono: il controllo sui pezzi fatti nel codice, che ci sono già
   for (const o of pezziDaCuocere(scene, zona)) if (!o.onBeforeRender || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) o.onBeforeRender = controlla;
   controlla();
-  return { uniformi: u, applica };
+  if (location.pathname.includes('/_prova') || window.Telegram?.WebApp) (window.luciSale ||= {})[sala] = { regola };
+  return { uniformi: u, applica, regola };
 }

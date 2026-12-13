@@ -67,8 +67,9 @@ export function createWalls({ scene, colliders, wallMeshes }) {
   // muro lungo x (nord/sud) o lungo z (est/ovest), con la collisione
   // i fianchi del muro (dove finisce, alle porte) di colore unito: col murale schiacciato in 30 cm facevano i puntini
   const wallSide = std('#15111f', 0.9);
-  const wallX = (x0, x1, z, m, t = 0.3) => {
-    const o = box(x1 - x0, H, t, [wallSide, wallSide, m, m, m, m], (x0 + x1) / 2, H / 2, z);
+  // mNord: la faccia verso -z, se è un'altra stanza (la sala tavoli dietro l'atrio)
+  const wallX = (x0, x1, z, m, t = 0.3, mNord = m) => {
+    const o = box(x1 - x0, H, t, [wallSide, wallSide, m, m, m, mNord], (x0 + x1) / 2, H / 2, z);
     wallMeshes.push(o);
     solid(x0, x1, z - t / 2, z + t / 2);
   };
@@ -131,10 +132,23 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       roughness: 0.84
     });
     if (x0 === -7) {
-      wallX(x0, -DOOR, -6.15, finish);
-      wallX(DOOR, x1, -6.15, finish);
+      // dal lato della sala tavoli la parete è verde bottiglia come le altre tre (13 dicembre 2026, il proprietario:
+      // prima era crema come l'atrio)
+      const tavoli = std('#2f4a3a', 0.92);
+      wallX(x0, -DOOR, -6.15, finish, 0.3, tavoli);
+      wallX(DOOR, x1, -6.15, finish, 0.3, tavoli);
       // architrave della porta della sala tavoli: anche lui ferma la telecamera
-      wallMeshes.push(box(2 * DOOR, H - DOOR_H, 0.3, wallM, 0, (H + DOOR_H) / 2, -6.15));
+      wallMeshes.push(
+        box(
+          2 * DOOR,
+          H - DOOR_H,
+          0.3,
+          [wallM, wallM, wallM, wallM, wallM, tavoli],
+          0,
+          (H + DOOR_H) / 2,
+          -6.15
+        )
+      );
     } else if (x0 === -19) {
       // sala giochi: la porta blindata della Zona operativa (corridor.js) accanto al quadro «INSERT COIN»
       // i pezzi di muro finiscono 2 cm prima del vano: il fianco resta dietro lo stipite (prima coincidevano e

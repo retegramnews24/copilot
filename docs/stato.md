@@ -37,8 +37,14 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - **Sala tavoli, seconda sala (13 dicembre 2026).** Luci calcolate (luce approvata dal vivo), materiali veri
   (moquette, stoffa, legno, feltro), tavoli e sedie stondati, panno e filo d'ottone con gli angoli tondi. **Da
   guardare dal proprietario su staging:** materiali, sedie e panni (cambiati di forma, non si potevano provare dalla
-  console). **Prossime sale:** atrio, sala giochi, cinema, una alla volta (`node scripts/sale-luci.mjs <sala>
-  --solo-pezzi`, poi il calcolo nel Blender aperto; ogni sala va aggiunta in `SALE_CALCOLATE`).
+  console). Dopo il caricamento (053d568): muro crema intorno alla porta corretto (prendeva il legno) e poi verde;
+  materiali più marcati.
+- **Cinema, terza sala (13 dicembre 2026).** Luci calcolate che seguono il film, luce dello schermo sulla sala,
+  riflessi vivi con la Alta, materiali veri (velluto, stoffa, moquette, pelle), fascio del proiettore coi colori del
+  fotogramma. **Da guardare dal proprietario su staging** col film acceso: fascio, riflessi, materiali.
+  **Prossime sale:** atrio e sala giochi (`node scripts/sale-luci.mjs <sala> --solo-pezzi`, poi il calcolo nel Blender
+  aperto; ogni sala va aggiunta in `SALE_CALCOLATE`). Attenzione per l'atrio: i muri tra atrio e sala tavoli sono un
+  pezzo solo con due facce, già calcolato dalla sala tavoli; un pezzo può prendere le luci di una sala sola.
 
 ## In corso (su `main` dalla 1.1.5 e 1.1.6; da sfoltire quando le prove sono fatte)
 

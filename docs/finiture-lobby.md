@@ -295,7 +295,24 @@ con le luci del gioco (`userData.mobile`). Materiali veri: moquette vera al post
 (`dettaglio-moquette.jpg`), stoffa sui muri verdi, legno sulla boiserie, feltro sul panno. Richieste del
 proprietario nello stesso giro: **tutto stondato**, cioè tavolo e sedia di `models/sala_tavoli.glb` con gli spigoli
 smussati in Blender (dal modello di prima: facce piatte unite, smusso a 2 segmenti di 6-8 mm sugli spigoli oltre
-35°, di nuovo facce piatte unite; 151 KB, +35.000 triangoli in tutta la Lobby, sedia da 2.472 a 3.744); **panno e filo d'ottone con gli
+35°, di nuovo facce piatte unite; 151 KB, +35.000 triangoli in tutta la Lobby, sedia da 2.472 a 3.744); la parete
+della porta, dal lato della sala tavoli, verde come le altre tre (prima crema come l'atrio; `wallX`, `mNord`). Materiali
+due volte «più marcati» scelti dal vivo.
+
+**Cinema (13 dicembre 2026, terza sala).** È una sala viva: col film le luci di sala si abbassano e i materiali si
+scuriscono (`cinemaShade`). Per questo le copie dei materiali tengono lo stesso colore dell'originale (`c.color =
+m.color`) e la luce calcolata segue a ogni fotogramma la forza delle lampade vere (`forze` nel json, `segui`). Nel
+calcolo fanno luce anche le cose che brillano in basso (strisce della corsia, lucine dello zoccolo) e le applique a
+istanze (`emettitori: 'tutti'`). Forze scelte dal proprietario coi cursori dal vivo: luci di sala ×62, applique e
+lucine ×14, schermo ×56 (i materiali sono scuriti apposta, `CINEMA_DIM`). **Luce dello schermo:** il colore medio del
+film (`proiezione.js`, `luceSchermo`) illumina poltrone, muri e corsia davanti allo schermo, solo col film acceso.
+**Riflessi vivi** (solo Alta, film acceso, da dentro): la foto a 360° si rifà di continuo, una faccia ogni due
+fotogrammi, così pelle, metalli e corsia riflettono il film. **Materiali veri**, riconosciuti dall'etichetta
+`userData.tipo` messa da `dark()` (il colore cambia col film): velluto, stoffa, moquette e pelle dei divanetti
+(`dettaglio-pelle.jpg`). **Fascio del proiettore vero** (`proiezione.js`; simulato prima in Blender, scena «Fascio
+proiettore»): ogni punto del fascio prende il colore del fotogramma nel punto dello schermo verso cui va il raggio
+(strisce dei colori del film), la forza segue la luminosità dell'immagine con passaggi morbidi; tolto il tremolio a
+caso a ogni fotogramma. Col video non leggibile (YouTube, canali di altri siti) luce calda che cambia piano. **panno e filo d'ottone con gli
 angoli tondi** come il piano del tavolo (raggio 12 cm): prima erano rettangoli e negli angoli sbordavano.
 
 ## Personaggi con gli spigoli smussati (12 dicembre 2026, scelta del proprietario)
