@@ -1,0 +1,308 @@
+"""Luci calcolate di una sala della Lobby fatta nel codice (docs/finiture-lobby.md, «Luci calcolate nelle altre sale»).
+
+Si usa da `node scripts/sale-luci.mjs <sala>`, che prende i pezzi dalla Lobby dell'anteprima e lancia:
+  blender -b --factory-startup -P blender/sale_luci.py -- <file dei pezzi> <sala> [lato] [campioni]
+
+Costruisce i pezzi fermi della sala (coordinate del mondo, punti e triangoli nello stesso ordine del gioco), le
+strisce LED e le luci del gioco, dà a tutti i pezzi una seconda mappa UV («luci», un solo quadrato) e calcola con
+Cycles quanta luce arriva su ogni punto, un gruppo per canale:
+  R = faretti dei tavoli, G = luci della sala, B = strisce LED e lumini, A = ombra d'ambiente.
+Le luci sono bianche, con la forza della luce del gioco per la luminosità del suo colore: il colore lo mette il gioco
+(colori nel json, la media dei colori del gruppo). Scrive in public/lobby3d/models:
+  <file>.png  l'immagine (radice quadrata della luce; il bianco vale «massimi»)
+  <file>.json massimi, colori e l'elenco dei pezzi (chiave, punti nuovi, indici)
+  <file>.bin  per ogni pezzo: da quale punto vecchio viene ogni punto nuovo (Uint32), i triangoli sui punti nuovi
+              (Uint32, stesso ordine di prima) e la mappa (Uint16, v girata come nei glb)
+"""
+
+import json
+import math
+import os
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+QUI = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(os.getcwd(), "blender")
+MODELLI = os.path.join(QUI, "..", "public", "lobby3d", "models")
+FILE = {"biliardo": "sala-biliardo-luci"}
+
+
+def lum(c):
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def b(v):
+    """Dal gioco (y in alto) a Blender (z in alto): x, -z, y."""
+    a = np.asarray(v, dtype=np.float64).reshape(-1, 3)
+    return np.stack([a[:, 0], -a[:, 2], a[:, 1]], axis=1)
+
+
+def materiale(colore, emette=None):
+    chiave = ("em_" if emette else "m_") + "_".join(f"{x:.4f}" for x in colore)
+    m = bpy.data.materials.get(chiave)
+    if m:
+        return m
+    m = bpy.data.materials.new(chiave)
+    m.use_nodes = True
+    p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    p.inputs["Base Color"].default_value = (*[min(1.0, x) for x in colore], 1)
+    p.inputs["Roughness"].default_value = 1.0
+    p.inputs["Metallic"].default_value = 0.0
+    if emette:
+        p.inputs["Base Color"].default_value = (0, 0, 0, 1)
+        p.inputs["Emission Color"].default_value = (*emette, 1)
+        p.inputs["Emission Strength"].default_value = 1.0
+        m["emette"] = 1
+    return m
+
+
+def scena(sala):
+    """Una scena a parte («Luci sala <sala>»): nel Blender aperto non si tocca niente del resto."""
+    nome = f"Luci sala {sala}"
+    sc = bpy.data.scenes.get(nome) or bpy.data.scenes.new(nome)
+    if bpy.context.window:
+        if bpy.context.object and bpy.context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.context.window.scene = sc
+    return sc
+
+
+def costruisci(d):
+    sc = scena(d["sala"])
+    for o in list(sc.collection.all_objects):
+        bpy.data.objects.remove(o)
+    pezzi, saltati = [], []
+    for i, p in enumerate(d["pezzi"]):
+        v = b(p["pos"])
+        tri = np.asarray(p["tri"], dtype=np.int64).reshape(-1, 3)
+        # triangoli con due angoli sullo stesso punto: in Blender non si fanno (nel gioco non si vedono)
+        buoni = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])
+        me = bpy.data.meshes.new(f"p{i}")
+        me.from_pydata(v.tolist(), [], tri[buoni].tolist())
+        me.update()
+        # materiali per gruppo di triangoli
+        idx = np.zeros(len(tri), dtype=np.int64)
+        for k, g in enumerate(p["gruppi"]):
+            me.materials.append(materiale(g["c"]))
+            idx[g["da"]:g["da"] + g["n"]] = k
+        me.polygons.foreach_set("material_index", idx[buoni])
+        if p["nor"]:
+            me.polygons.foreach_set("use_smooth", np.ones(int(buoni.sum()), dtype=bool))
+            try:
+                me.normals_split_custom_set_from_vertices(b(p["nor"]).tolist())
+            except Exception as e:  # noqa: BLE001
+                print("normali non messe", i, e)
+        o = bpy.data.objects.new(f"p{i}", me)
+        sc.collection.objects.link(o)
+        pezzi.append(o)
+        saltati.append(buoni)
+    for i, e in enumerate(d["emettitori"]):
+        me = bpy.data.meshes.new(f"led{i}")
+        me.from_pydata(b(e["pos"]).tolist(), [], np.asarray(e["tri"]).reshape(-1, 3).tolist())
+        me.update()
+        me.materials.append(materiale([0, 0, 0], emette=e["c"]))
+        o = bpy.data.objects.new(f"led{i}", me)
+        sc.collection.objects.link(o)
+    for k, l in enumerate(d["luci"]):
+        tipo = "SPOT" if l["tipo"] == "faretto" else "POINT"
+        ld = bpy.data.lights.new(f"luce_{l['gruppo']}_{k}", tipo)
+        ld.energy = 4 * math.pi * l["cd"] * lum(l["c"])
+        ld.color = (1, 1, 1)
+        ld.shadow_soft_size = 0.12 if tipo == "SPOT" else (0.1 if l["gruppo"] == 1 else 0.01)
+        lo = bpy.data.objects.new(ld.name, ld)
+        lo.location = Vector(b(l["pos"])[0])
+        if tipo == "SPOT":
+            ld.spot_size = 2 * l["angolo"]
+            ld.spot_blend = l["penombra"]
+            lo.rotation_euler = Vector(b(l["dir"])[0]).to_track_quat("-Z", "Y").to_euler()
+        sc.collection.objects.link(lo)
+    sc.world = sc.world or bpy.data.worlds.new("mondo")
+    sc.world.use_nodes = True
+    bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
+    bg.inputs[1].default_value = 0.0
+    print("costruiti", len(pezzi), "pezzi,", len(d["emettitori"]), "LED,", len(d["luci"]), "luci")
+    return pezzi, saltati
+
+
+def mappa_uv(pezzi, margine=0.002):
+    for o in pezzi:
+        o.data.uv_layers.new(name="luci")
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in pezzi:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = pezzi[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=margine, area_weight=0.0,
+                             correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.uv.pack_islands(rotate=True, margin=margine, shape_method="CONCAVE", margin_method="FRACTION")
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def unisci(pezzi):
+    """Una copia di tutti i pezzi in un pezzo solo, per il calcolo (Cycles calcola un pezzo alla volta: 169 pezzi
+    erano 169 calcoli). La mappa «luci» resta quella di ogni pezzo; i pezzi veri servono solo per salvarla."""
+    sc = bpy.context.scene
+    vecchio = sc.objects.get("tutti_uniti")
+    if vecchio:
+        bpy.data.objects.remove(vecchio)
+    copie = []
+    for o in pezzi:
+        c = o.copy()
+        c.data = o.data.copy()
+        sc.collection.objects.link(c)
+        copie.append(c)
+    bpy.ops.object.select_all(action="DESELECT")
+    for c in copie:
+        c.select_set(True)
+    bpy.context.view_layer.objects.active = copie[0]
+    bpy.ops.object.join()
+    uno = bpy.context.view_layer.objects.active
+    uno.name = "tutti_uniti"
+    for o in pezzi:
+        o.hide_render = True
+    return [uno]
+
+
+def cuoci(pezzi, gruppo, lato, campioni):
+    """gruppo 0, 1, 2 (luci) o «ombra»: valori lato x lato (luminosità)."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    try:
+        p = bpy.context.preferences.addons["cycles"].preferences
+        p.compute_device_type = "OPTIX"
+        p.refresh_devices()
+        for dv in p.devices:
+            dv.use = True
+        sc.cycles.device = "GPU"
+    except Exception:  # noqa: BLE001
+        sc.cycles.device = "CPU"
+    sc.cycles.samples = campioni
+    sc.cycles.use_denoising = False
+    print("dispositivo", sc.cycles.device, bpy.context.preferences.addons["cycles"].preferences.compute_device_type,
+          flush=True)
+    for o in sc.objects:
+        if o.type == "LIGHT":
+            o.hide_render = not o.name.startswith(f"luce_{gruppo}_")
+    for m in bpy.data.materials:
+        if "emette" in m:
+            pr = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            pr.inputs["Emission Strength"].default_value = 1.0 if gruppo == 2 else 0.0
+    im = bpy.data.images.get("luci_cotte")
+    if im and im.size[0] != lato:
+        bpy.data.images.remove(im)
+        im = None
+    if not im:
+        im = bpy.data.images.new("luci_cotte", lato, lato, alpha=False, float_buffer=True)
+    im.colorspace_settings.name = "Non-Color"
+    for m in bpy.data.materials:
+        if "emette" in m or not m.use_nodes:
+            continue
+        nt = m.node_tree
+        n = nt.nodes.get("luci_cotte") or nt.nodes.new("ShaderNodeTexImage")
+        n.name = "luci_cotte"
+        n.image = im
+        nt.nodes.active = n
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in pezzi:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = pezzi[0]
+    sc.render.bake.margin = 3
+    sc.render.bake.target = "IMAGE_TEXTURES"
+    if gruppo == "ombra":
+        sc.cycles.samples = max(64, campioni // 2)
+        sc.world.light_settings.distance = 0.6
+        bpy.ops.object.bake(type="AO")
+    else:
+        sc.render.bake.use_pass_direct = True
+        sc.render.bake.use_pass_indirect = True
+        sc.render.bake.use_pass_color = False
+        bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})
+    px = np.empty(lato * lato * 4, dtype=np.float32)
+    im.pixels.foreach_get(px)
+    px = px.reshape(lato, lato, 4)
+    v = px[..., 0] * 0.2126 + px[..., 1] * 0.7152 + px[..., 2] * 0.0722
+    print("cotto", gruppo, "massimo", float(v.max()))
+    return v
+
+
+def colori(d):
+    """Il colore di ogni gruppo: media dei colori (luminosità 1) pesata con la forza."""
+    out = []
+    for g in range(3):
+        somma, peso = np.zeros(3), 0.0
+        for l in d["luci"]:
+            if l["gruppo"] == g and lum(l["c"]) > 0:
+                w = l["cd"] * lum(l["c"])
+                somma += w * np.asarray(l["c"]) / lum(l["c"])
+                peso += w
+        if g == 2:
+            for e in d["emettitori"]:
+                if lum(e["c"]) > 0:
+                    somma += 10 * np.asarray(e["c"]) / lum(e["c"])
+                    peso += 10
+        out.append([round(float(x), 5) for x in (somma / peso if peso else np.ones(3))])
+    return out
+
+
+def salva(d, sala, pezzi, saltati, canali):
+    nome = FILE[sala]
+    lato = canali["ombra"].shape[0]
+    out = np.zeros((lato, lato, 4), dtype=np.float32)
+    massimi = []
+    for i in range(3):
+        v = canali[i]
+        m = float(np.percentile(v[v > 0], 99.7)) if (v > 0).any() else 1.0
+        massimi.append(round(m, 5))
+        out[..., i] = np.sqrt(np.clip(v / m, 0, 1))
+    out[..., 3] = np.clip(canali["ombra"], 0, 1)
+    im = bpy.data.images.new("luci_png", lato, lato, alpha=True)
+    im.colorspace_settings.name = "Non-Color"
+    im.alpha_mode = "STRAIGHT"
+    im.pixels.foreach_set(out.ravel())
+    im.filepath_raw = os.path.join(MODELLI, nome + ".png")
+    im.file_format = "PNG"
+    im.save()
+    # punti nuovi: un punto per ogni coppia (punto vecchio, posto nella mappa)
+    elenco, parti = [], []
+    for p, o, buoni in zip(d["pezzi"], pezzi, saltati):
+        tri = np.asarray(p["tri"], dtype=np.int64)
+        uv = np.zeros((len(tri), 2), dtype=np.float64)
+        n = len(o.data.loops)
+        luv = np.empty(n * 2, dtype=np.float64)
+        o.data.uv_layers["luci"].data.foreach_get("uv", luv)
+        angoli = np.repeat(buoni, 3)  # gli angoli dei triangoli fatti in Blender, nello stesso ordine
+        uv[angoli] = luv.reshape(-1, 2)
+        qu = np.clip(np.round(uv[:, 0] * 65535), 0, 65535).astype(np.int64)
+        qv = np.clip(np.round((1 - uv[:, 1]) * 65535), 0, 65535).astype(np.int64)
+        chiavi = (tri << 32) | (qu << 16) | qv
+        uniche, indici = np.unique(chiavi, return_inverse=True)
+        remap = (uniche >> 32).astype(np.uint32)
+        uvn = np.stack([(uniche >> 16) & 0xFFFF, uniche & 0xFFFF], axis=1).astype(np.uint16)
+        elenco.append({"k": p["k"], "v": int(len(remap)), "i": int(len(indici))})
+        parti += [remap.tobytes(), indici.astype(np.uint32).tobytes(), uvn.tobytes()]
+    with open(os.path.join(MODELLI, nome + ".bin"), "wb") as f:
+        for x in parti:
+            f.write(x)
+    with open(os.path.join(MODELLI, nome + ".json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"canali": ["faretti", "sala", "led", "ombra"], "lato": lato, "massimi": massimi,
+                   "colori": colori(d), "pezzi": elenco}, f, separators=(",", ":"))
+        f.write("\n")
+    print("salvato", nome, "massimi", massimi, "pezzi", len(elenco))
+
+
+def tutto(file, sala, lato=2048, campioni=256):
+    with open(file, encoding="utf-8") as f:
+        d = json.load(f)
+    pezzi, saltati = costruisci(d)
+    mappa_uv(pezzi)
+    uniti = unisci(pezzi)
+    canali = {g: cuoci(uniti, g, lato, campioni) for g in [0, 1, 2, "ombra"]}
+    salva(d, sala, pezzi, saltati, canali)
+
+
+if __name__ == "__main__" and bpy.app.background:
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    tutto(argv[0], argv[1], int(argv[2]) if len(argv) > 2 else 2048, int(argv[3]) if len(argv) > 3 else 256)

@@ -1,7 +1,8 @@
-import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=3a29b613c8';
+import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=e437a05d73';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=5dee27ca81';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 
 export function buildBilliardRoom(kit) {
@@ -29,6 +30,9 @@ export function buildBilliardRoom(kit) {
     );
     Table3D.prototype.syncBalls.call(view, game.balls, 0, new Map());
     if (game.pins) Table3D.prototype.setPins.call(view, game.pins);
+    // bilie e birilli si muovono: niente luci calcolate (luci-calcolate.js)
+    view.ballGroup.userData.luciNo = true;
+    if (view.pinGroup) view.pinGroup.userData.luciNo = true;
     const hx = T.L + T.cush + T.rail,
       hz = T.W + T.cush + T.rail;
     solid(x - hx, x + hx, z - hz, z + hz);
@@ -146,4 +150,6 @@ export function buildBilliardRoom(kit) {
   jb.position.set(17.9, 0, -5.55);
   scene.add(jb);
   solid(17.4, 18.4, -6, -5.2);
+  // luci calcolate in Blender con Media e Alta (luci-calcolate.js); con la Bassa la sala resta com'era
+  creaLuciCalcolate(scene, 'biliardo');
 }

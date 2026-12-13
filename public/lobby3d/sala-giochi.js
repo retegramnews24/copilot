@@ -291,36 +291,9 @@ export function buildArcade(kit) {
   });
   // Binotto GT: i 4 cabinati da guida (cabinati-gt.js, docs/binotto-gt.md, tappa 3)
   if (avail.has('binotto-gt')) buildGTCabinets({ scene, spots, solid, app });
-  // pulviscolo che galleggia nella luce delle sale (gira piano attorno al centro della stanza)
+  // il pulviscolo che galleggiava nelle sale giochi e biliardo è stato tolto (13 dicembre 2026, il proprietario:
+  // «fastidiosa e inutile»); l'elenco resta vuoto per movimento.js
   const motes = [];
-  for (const [cx, cz, tint] of [
-    [-13, 0, '#c9b6ff'],
-    [13, 0, '#fff0d4']
-  ]) {
-    const n = 320,
-      pts = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      pts[i * 3] = (Math.random() - 0.5) * 11;
-      pts[i * 3 + 1] = 0.3 + Math.random() * (H - 0.5);
-      pts[i * 3 + 2] = (Math.random() - 0.5) * 11;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-    const dots = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({
-        color: tint,
-        size: 0.012,
-        transparent: true,
-        opacity: 0.45,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      })
-    );
-    dots.position.set(cx, 0, cz);
-    scene.add(dots);
-    motes.push(dots);
-  }
   plane(
     3.4,
     0.85,

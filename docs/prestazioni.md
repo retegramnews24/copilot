@@ -193,6 +193,15 @@ Misurato nell'anteprima con la Alta (browser di Claude, `/_prova-lobby.html?avvi
   grafica (`sala-poker-vetri.js`, `docs/poker.md`): provato dal vivo su Telegram, brillano col bagliore. In più il
   lampadario non fa più scattare il passaggio del vetro vero.
 
+## Sala biliardo col realismo (13 dicembre 2026)
+
+Luci calcolate, riflessi e materiali veri nella sala biliardo con Media e Alta (`docs/finiture-lobby.md`, «Luci
+calcolate nelle altre sale»). Misurato dal vivo su Telegram per computer con la Alta: 70-72 fps (il tetto), 5-8 ms di
+lavoro, 450-460 disegni guardando i tavoli; programmi grafici da 170 a circa 200 (i materiali della sala hanno un
+programma loro). Niente luci nuove per three.js: le luci segnaposto restano uguali. Con Media e Alta si scaricano in
+più 6,3 MB (immagine delle luci 4,6, `.bin` 0,6, dettagli dei materiali 1,1); con la Bassa niente. Il calcolo in
+Blender: pezzi uniti in uno solo, 35 secondi con la scheda video.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà

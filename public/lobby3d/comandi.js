@@ -195,11 +195,16 @@ export function buildControls(kit) {
   // il tasto; lo sgancio fatto dal browser con la finestra attiva conta come Esc (un solo Esc: scelta del
   // proprietario, 2 dicembre 2026). Gli sganci fatti da qui (selfUnlockAt) e Alt+Tab (blur) non contano.
   let selfUnlockAt = -1e9,
-    blurAt = -1e9;
+    blurAt = -1e9,
+    fermoDa = -1e9; // l'ultima volta che fuoco o aggancio sono cambiati: la vista non segue il mouse per un attimo
   addEventListener('blur', () => {
-    blurAt = performance.now();
+    blurAt = fermoDa = performance.now();
+    drags.clear(); // un trascinamento a metà non deve continuare al ritorno
   });
+  addEventListener('focus', () => (fermoDa = performance.now()));
+  document.addEventListener('visibilitychange', () => (fermoDa = performance.now()));
   document.addEventListener('pointerlockchange', () => {
+    fermoDa = performance.now();
     if (!kit.active || locked() || performance.now() - selfUnlockAt < 300) return;
     const at = performance.now();
     setTimeout(() => {
@@ -308,6 +313,10 @@ export function buildControls(kit) {
     if (e.pointerId === lookJoy.id) return moveStick(lookJoy, lookKnob, e);
     // mouse agganciato (dopo un clic): la vista lo segue; libero (Esc): si trascina per guardarsi intorno, come prima
     if (e.pointerType === 'mouse' && locked() && !bacheca.boardOpen) {
+      // Alt+Tab, aggancio appena fatto, mouse staccato o riattaccato: Chrome a volte manda un movimento finto enorme
+      // e la vista saltava (13 dicembre 2026, il proprietario). Si ignora per un attimo e quando è troppo grande.
+      if (performance.now() - fermoDa < 200 || Math.abs(e.movementX) > 350 || Math.abs(e.movementY) > 350)
+        return;
       cam.yaw -= e.movementX * 0.0035;
       cam.pitch = Math.max(
         kit.firstPerson ? -0.95 : kit.sedute.seating ? -0.65 : 0.08,
@@ -318,6 +327,12 @@ export function buildControls(kit) {
     }
     const d = drags.get(e.pointerId);
     if (!d) return;
+    // mouse senza tasti premuti: il trascinamento è finito fuori dalla finestra (Alt+Tab) e il tasto alzato non è
+    // arrivato; prima la vista continuava a seguire il mouse
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      drags.delete(e.pointerId);
+      return;
+    }
     if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 5) d.moved = true;
     if (d.paddle) {
       kit.aimAtMonitor(e);

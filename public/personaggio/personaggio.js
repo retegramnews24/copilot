@@ -158,6 +158,7 @@ export const personaggi = new Set();
 
 export function makeCharacter(look) {
   const root = new THREE.Group();
+  root.userData.mobile = true; // si muove: mai nelle luci calcolate delle sale (lobby3d/luci-calcolate.js)
   const group = (x, y) => {
     const g = new THREE.Group();
     g.position.set(x, y, 0);

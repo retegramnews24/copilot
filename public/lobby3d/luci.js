@@ -180,7 +180,8 @@ export function createLights({
     ancora = false;
   // a che punto è (per la schermata di caricamento): sale e immagini fatte su quante
   const avanzamento = { fatti: 0, totale: 0 };
-  if (location.pathname.includes('/_prova')) window.provaLuci = { avanzamento, giro: [] };
+  // la scena serve anche a scripts/sale-luci.mjs, che ne prende i pezzi per il calcolo delle luci in Blender
+  if (location.pathname.includes('/_prova')) window.provaLuci = { avanzamento, giro: [], scene };
   function firma() {
     let pezzi = 0;
     const immagini = new Set();

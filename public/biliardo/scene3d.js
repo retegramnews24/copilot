@@ -264,7 +264,6 @@ export class Table3D {
       }
       if (this.bright) this.setBrightness(this.bright);
     }
-    this.dust.visible = q === 'alta';
     this.resize();
   }
 
@@ -327,11 +326,7 @@ export class Table3D {
       const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.75, 1.32, 32, 1, true), coneMat);
       cone.position.set(x, 0.7, 0); s.add(cone); this.cones.push(cone);
     }
-    const n = 260, pos = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 2.6; pos[i * 3 + 1] = 0.1 + Math.random() * 1.2; pos[i * 3 + 2] = (Math.random() - 0.5) * 1.2; }
-    const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: '#fff3dc', size: 0.005, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
-    s.add(this.dust);
+    // (il pulviscolo nei coni di luce, con la grafica Alta, è stato tolto: 13 dicembre 2026, scelta del proprietario)
 
     // pavimento lucido e tappeto
     const ft = tileTexture(); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(4, 3);
@@ -823,8 +818,7 @@ export class Table3D {
     // la lampada sparisce quando la telecamera ci passa sopra
     this.lamp.visible = c.pitch < 0.8;
     for (const cone of this.cones) cone.visible = this.lamp.visible;
-    // pulviscolo e insegne che respirano
-    if (this.dust.visible) { const a = this.dust.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + dt * 0.02; if (y > 1.3) y = 0.1; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(this.clock * 0.5 + i) * dt * 0.004); } a.needsUpdate = true; }
+    // insegne che respirano
     const f = 1.9 + Math.sin(this.clock * 2.1) * 0.15 + (Math.random() < 0.01 ? -0.8 : 0);
     this.signs[0].material.color.setScalar(f);
     if (this.composer && this.quality !== 'bassa') this.composer.render(dt); else this.renderer.render(this.scene, this.camera);

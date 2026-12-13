@@ -1,0 +1,501 @@
+// Luci calcolate delle sale fatte nel codice (docs/finiture-lobby.md, «Luci calcolate nelle altre sale»), solo con la
+// grafica Media e Alta: la Bassa resta la Lobby di prima. Come in sala poker (sala-poker-luci.js), Blender ha
+// calcolato con Cycles quanta luce arriva su ogni punto dei pezzi fermi della sala, con ombre morbide e luce che
+// rimbalza, e l'ha salvata in un'immagine sola: R lampade dei tavoli (faretti), G luci della sala, B strisce LED e
+// lumini (radice quadrata della luce, il bianco vale «massimi» del json), A ombra d'ambiente.
+// Le sale della Lobby sono costruite nel codice, non in Blender: lo script `node scripts/sale-luci.mjs biliardo`
+// prende i pezzi dalla Lobby dell'anteprima e li porta in Blender (blender/sale_luci.py), che dà a ogni pezzo una
+// seconda mappa UV. Quella mappa non si può mettere sui punti del pezzo così come sono (un punto può finire in due
+// isole della mappa): nel file .bin c'è, pezzo per pezzo, la lista dei punti nuovi (da quale punto vecchio vengono),
+// i triangoli rifatti su quei punti (stesso ordine di prima, quindi i gruppi dei materiali restano giusti) e la mappa.
+// I pezzi si riconoscono dalla chiave: nome, numero di punti e scatola nel mondo al centimetro. Se il codice di una
+// sala cambia, un pezzo che non torna resta com'era (luci del gioco) finché non si rifà il calcolo.
+import * as THREE from 'three';
+import { livelloGrafica } from './grafica.js?v=612bf61d9c';
+
+// zona: x0, x1, z0, z1 della sala; il calcolo vale solo per i punti dentro (un pezzo può continuare in un'altra sala,
+// come le modanature unite di più stanze: fuori dalla zona resta con le luci del gioco)
+// scatola: pavimento, muri e soffitto (min x, y, z, max x, y, z) per i riflessi al loro posto; foto: il punto della foto
+// a 360° della sala
+export const SALE_CALCOLATE = {
+  biliardo: {
+    file: 'sala-biliardo-luci',
+    zona: [7.0, 19.4, -6.15, 6.15],
+    scatola: [7.0, 0, -6.05, 19.0, 3.4, 6.05],
+    foto: [13, 1.5, 0],
+    // forza di faretti, luci della sala e LED (scelta del proprietario dal vivo, 13 dicembre 2026: «più scura»,
+    // penombra con la luce piena solo sui tavoli)
+    forza: [2.94, 2.52, 2.52],
+    // materiali veri (models/dettaglio-*.jpg, blender/sale_materiali.py): quale materiale, che dettaglio, quanti metri
+    // per immagine, forza di colore, ruvidità e rilievo; senzaMappa: al posto del disegno di prima (piastrelle e legno
+    // dei tavoli disegnati dal codice) il suo colore medio, e il dettaglio vero sopra
+    materiali: [
+      // (13 dicembre 2026, scelti dal proprietario dal vivo: due volte «più marcati»)
+      { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => colore(m, '6e2a26') },
+      { dettaglio: 'legno', scala: 1.4, forza: [2.55, 1.56, 1.92], prende: m => colore(m, '3e2519', '22140d') },
+      {
+        dettaglio: 'legno',
+        scala: 1.0,
+        forza: [2.55, 1.56, 1.6],
+        senzaMappa: true,
+        prende: m => m.isMeshPhysicalMaterial && m.map && m.clearcoat > 0.5 && colore(m, 'ffffff', 'b58a6a')
+      },
+      {
+        dettaglio: 'feltro',
+        scala: 0.35,
+        forza: [2.4, 1.44, 1.92],
+        prende: m => colore(m, '0c5e38', '0b5a36', '174c86', '164981')
+      },
+      { dettaglio: 'piastrelle', scala: 1.2, forza: [1.5, 1.2, 1.6], senzaMappa: true, prende: (m, o) => pavimento(o) }
+    ]
+  }
+};
+function colore(m, ...hex) {
+  return hex.includes(m.color?.getHexString());
+}
+// il pavimento: un pezzo piatto e grande a terra
+function pavimento(o) {
+  const g = o.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  scatola.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+  return scatola.max.y < 0.05 && scatola.max.x - scatola.min.x > 8 && scatola.max.z - scatola.min.z > 8;
+}
+// le immagini di dettaglio, una volta sola (grigio neutro finché non arrivano)
+const immagini = new Map();
+function dettagli(nome) {
+  if (!immagini.has(nome)) {
+    const grigio = new THREE.DataTexture(new Uint8Array([128, 128, 0, 255]), 1, 1);
+    grigio.needsUpdate = true;
+    const uni = { value: grigio };
+    immagini.set(nome, uni);
+    new THREE.ImageBitmapLoader()
+      .setOptions({ imageOrientation: 'none', colorSpaceConversion: 'none' })
+      .loadAsync(new URL(`models/dettaglio-${nome}.jpg`, import.meta.url).href)
+      .then(img => {
+        const t = new THREE.Texture(img);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.colorSpace = THREE.NoColorSpace;
+        t.anisotropy = 4;
+        t.needsUpdate = true;
+        uni.value = t;
+      })
+      .catch(() => {});
+  }
+  return immagini.get(nome);
+}
+// il colore medio (lineare) di un'immagine disegnata dal codice
+function mediaMappa(t) {
+  const c = new THREE.Color(1, 1, 1);
+  try {
+    const im = t?.image;
+    if (!im || !(im.width > 0)) return c;
+    const tela = document.createElement('canvas');
+    tela.width = tela.height = 8;
+    const g = tela.getContext('2d');
+    g.drawImage(im, 0, 0, 8, 8);
+    const d = g.getImageData(0, 0, 8, 8).data,
+      s = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k] / 255 / 64;
+    c.setRGB(s[0], s[1], s[2], THREE.SRGBColorSpace);
+  } catch {
+    /* resta bianco */
+  }
+  return c;
+}
+// quanta luce generale della Lobby (cielo e riflessi d'ambiente) resta sui pezzi calcolati
+const AMBIENTE = 0.5;
+
+const scatola = new THREE.Box3();
+const cm = v => Math.round(v * 100);
+// la chiave di un pezzo: uguale nell'esportazione (scripts/sale-luci.mjs) e nel gioco
+export function chiave(o) {
+  const g = o.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  scatola.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+  return [o.name, g.attributes.position.count, ...scatola.min.toArray().map(cm), ...scatola.max.toArray().map(cm)].join(
+    '|'
+  );
+}
+
+// in vista: lui e tutti i genitori
+function inVista(o) {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+// fermo: non sotto un gruppo che si muove (bilie, birilli: userData.luciNo) e non uno sgabello o una tenda
+function fermo(o) {
+  for (let p = o; p; p = p.parent)
+    if (p.userData.luciNo || p.userData.mobile || /^(sgabello|tenda)/.test(p.name)) return false;
+  return true;
+}
+function tocca(o, [x0, x1, z0, z1]) {
+  const g = o.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  scatola.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+  return scatola.max.x > x0 + 0.05 && scatola.min.x < x1 && scatola.max.z > z0 + 0.1 && scatola.min.z < z1 - 0.1;
+}
+const illuminato = m => (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && !m.transparent && !m.transmission;
+
+// i pezzi che ricevono le luci calcolate (e che fanno ombra nel calcolo)
+export function pezziDaCuocere(scene, zona) {
+  const out = [];
+  scene.updateMatrixWorld(true);
+  scene.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry?.attributes.normal) return;
+    if (![].concat(o.material).every(illuminato) || !fermo(o) || !tocca(o, zona)) return;
+    out.push(o);
+  });
+  return out;
+}
+
+export function creaLuciCalcolate(scene, sala) {
+  const { file, zona } = SALE_CALCOLATE[sala];
+  const nero = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
+  nero.channel = 1; // la seconda mappa UV (uv1), come la mappa vera
+  nero.needsUpdate = true;
+  const u = {
+    luciMappa: { value: nero },
+    luciAccese: { value: 0 }, // 0 = sala di prima (Bassa), 1 = luci calcolate
+    luciZona: { value: new THREE.Vector4(...zona) },
+    luciR: { value: new THREE.Color(0, 0, 0) },
+    luciG: { value: new THREE.Color(0, 0, 0) },
+    luciB: { value: new THREE.Color(0, 0, 0) }
+  };
+  const chiaveProgramma = 'luci-' + sala; // diversa da quella della sala poker: il programma grafico è diverso
+  function cambia(sh, vero) {
+    Object.assign(sh.uniforms, u, vero || {});
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMondoL, vNormV;')
+      .replace(
+        '#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\nvNormV = normalize(mat3(modelMatrix) * objectNormal);'
+      )
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvMondoL = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <lightmap_pars_fragment>',
+        `#include <lightmap_pars_fragment>
+        uniform sampler2D luciMappa; uniform float luciAccese; uniform vec4 luciZona; uniform vec3 luciR, luciG, luciB;
+        varying vec3 vMondoL, vNormV;
+        #ifdef VERO
+        uniform sampler2D veroMappa; uniform float veroScala; uniform vec3 veroForza, veroMedia;
+        #endif`
+      )
+      // dentro la sala, con Media e Alta: 1; altrimenti 0 (la sala di prima)
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+        float luciQui = luciAccese * step(luciZona.x, vMondoL.x) * step(vMondoL.x, luciZona.y)
+          * step(luciZona.z, vMondoL.z) * step(vMondoL.z, luciZona.w);`
+      )
+      // materiali veri: il dettaglio steso secondo la posizione nel mondo, sul piano del lato verso cui guarda il pezzo
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        #ifdef VERO
+        vec3 nA = abs(vNormV), veroT, veroB;
+        vec2 veroUv;
+        if (nA.x > nA.y && nA.x > nA.z) { veroUv = vMondoL.zy; veroT = vec3(0, 0, 1); veroB = vec3(0, 1, 0); }
+        else if (nA.y > nA.z) { veroUv = vMondoL.xz; veroT = vec3(1, 0, 0); veroB = vec3(0, 0, 1); }
+        else { veroUv = vMondoL.xy; veroT = vec3(1, 0, 0); veroB = vec3(0, 1, 0); }
+        veroUv /= veroScala;
+        vec3 veroDet = texture2D(veroMappa, veroUv).rgb;
+        #ifdef VERO_SENZA_MAPPA
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * veroMedia, luciQui);
+        #endif
+        diffuseColor.rgb *= mix(1.0, 2.0 * veroDet.r, veroForza.x * luciQui);
+        #endif`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        #ifdef VERO
+        roughnessFactor = clamp(roughnessFactor * mix(1.0, 2.0 * veroDet.g, veroForza.y * luciQui), 0.04, 1.0);
+        #endif`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        #ifdef VERO
+        {
+          float hx = texture2D(veroMappa, veroUv + vec2(1.0 / 1024.0, 0.0)).b - veroDet.b;
+          float hy = texture2D(veroMappa, veroUv + vec2(0.0, 1.0 / 1024.0)).b - veroDet.b;
+          vec3 nW = inverseTransformDirection(normal, viewMatrix);
+          nW = normalize(nW - veroForza.z * luciQui * (hx * veroT + hy * veroB));
+          normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+        }
+        #endif`
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        {
+          float acceso = luciQui;
+          vec4 luciT = texture2D(luciMappa, vLightMapUv);
+          vec3 cotta = luciR * luciT.r * luciT.r + luciG * luciT.g * luciT.g + luciB * luciT.b * luciT.b;
+          reflectedLight.indirectDiffuse *= mix(1.0, ${AMBIENTE.toFixed(2)} * luciT.a, acceso);
+          reflectedLight.indirectSpecular *= mix(1.0, luciT.a, acceso);
+          reflectedLight.directDiffuse *= 1.0 - acceso;
+          reflectedLight.indirectDiffuse += acceso * cotta * material.diffuseColor;
+        }`
+      );
+  }
+  const clonati = new Map(), // materiali dei pezzi calcolati
+    lucidi = new Map(); // materiali degli altri pezzi della sala (bilie, birilli): solo i riflessi al loro posto
+  function copia(m, o) {
+    if (!clonati.has(m)) {
+      const c = m.clone();
+      c.lightMap = nero; // solo per avere la seconda mappa UV nel programma: la luce la mette cambia()
+      c.lightMapIntensity = 0;
+      const regola = SALE_CALCOLATE[sala].materiali.find(r => r.prende(m, o));
+      let vero = null;
+      if (regola) {
+        const scala = regola.scala;
+        vero = {
+          veroMappa: dettagli(regola.dettaglio),
+          veroScala: { value: scala },
+          // il rilievo in proporzione alla misura del dettaglio (l'altezza della mappa vale circa 2 mm)
+          veroForza: { value: new THREE.Vector3(regola.forza[0], regola.forza[1], (regola.forza[2] * 2) / scala) },
+          veroMedia: { value: mediaMappa(m.map) }
+        };
+        c.userData.vero = vero; // per le prove dalla console
+        c.defines = { ...c.defines, VERO: '' };
+        if (regola.senzaMappa) c.defines.VERO_SENZA_MAPPA = '';
+      }
+      c.onBeforeCompile = sh => {
+        cambia(sh, vero);
+        conScatola(sh);
+      };
+      c.customProgramCacheKey = () => chiaveProgramma;
+      clonati.set(m, c);
+    }
+    return clonati.get(m);
+  }
+  function copiaLucida(m) {
+    if (!lucidi.has(m)) {
+      const c = m.clone();
+      c.onBeforeCompile = conScatola;
+      c.customProgramCacheKey = () => 'scatola-' + sala;
+      lucidi.set(m, c);
+    }
+    return lucidi.get(m);
+  }
+
+  // --- Riflessi al loro posto (Media e Alta), come in sala poker (sala-poker-riflessi.js): una foto a 360° della
+  // sala (256 punti per lato) sui pezzi della sala al posto del cielo della Lobby, e la direzione del riflesso che
+  // arriva fino ai muri della stanza (la scatola) prima di guardare nella foto: le cose riflesse stanno al loro posto.
+  const { scatola: sc, foto } = SALE_CALCOLATE[sala];
+  Object.assign(u, {
+    scatolaAccesa: { value: 0 },
+    scatolaMin: { value: new THREE.Vector3(sc[0], sc[1], sc[2]) },
+    scatolaMax: { value: new THREE.Vector3(sc[3], sc[4], sc[5]) },
+    scatolaCentro: { value: new THREE.Vector3(...foto) }
+  });
+  function conScatola(sh) {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMondoR;')
+      .replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvMondoR = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vMondoR; uniform float scatolaAccesa; uniform vec3 scatolaMin, scatolaMax, scatolaCentro;`
+      )
+      .replace(
+        '#include <envmap_physical_pars_fragment>',
+        THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+          'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );',
+          `reflectVec = inverseTransformDirection( reflectVec, viewMatrix );
+          if (scatolaAccesa > 0.5) {
+            vec3 d = normalize(reflectVec);
+            vec3 a = (scatolaMax - vMondoR) / d, b = (scatolaMin - vMondoR) / d;
+            vec3 f = max(a, b);
+            reflectVec = vMondoR + d * min(min(f.x, f.y), f.z) - scatolaCentro;
+          }`
+        )
+      );
+  }
+  // quanto riflette: i metalli (ottone) quasi tutto, le cose lucide (bilie, legno verniciato) di più del resto
+  const lucentezza = m => (m.metalness > 0.5 ? 0.9 : m.roughness < 0.3 ? 0.6 : 0.35);
+  let cubo = null,
+    faccia = -1, // la prossima faccia della foto da fare (-1: nessuna foto in corso)
+    fotoDopo = 0, // quando rifare la foto (0: non serve)
+    riflessiSu = false;
+  function riflessi(su) {
+    riflessiSu = su;
+    u.scatolaAccesa.value = su ? 1 : 0;
+    for (const m of [...clonati.values(), ...lucidi.values()]) {
+      const voluto = su ? cubo.texture : null;
+      if (m.envMap === voluto) continue;
+      m.envMap = voluto;
+      m.envMapIntensity = su ? lucentezza(m) : 1;
+      m.needsUpdate = true;
+    }
+  }
+  // una faccia per fotogramma, mentre un pezzo della sala si disegna (come la foto della sala poker)
+  function fotoFaccia(r) {
+    if (!cubo) {
+      cubo = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+      cubo.camera = new THREE.CubeCamera(0.05, 30, cubo);
+      cubo.camera.position.set(...foto);
+      // anche i pezzi che le porte come finestre e la stanza chiusa tolgono alla vista (livelli 3 e 1)
+      for (const c of cubo.camera.children) c.layers.enable(1), c.layers.enable(3);
+    }
+    const cam = cubo.camera;
+    if (cam.coordinateSystem !== r.coordinateSystem) {
+      cam.coordinateSystem = r.coordinateSystem;
+      cam.updateCoordinateSystem();
+    }
+    cam.updateMatrixWorld(true);
+    const prima = r.getRenderTarget(),
+      f = r.getActiveCubeFace(),
+      liv = r.getActiveMipmapLevel();
+    try {
+      r.setRenderTarget(cubo, faccia, 0);
+      r.render(scene, cam.children[faccia]);
+    } finally {
+      r.setRenderTarget(prima, f, liv);
+    }
+    if (++faccia === 6) {
+      faccia = -1;
+      cubo.texture.needsPMREMUpdate = true;
+      if (!riflessiSu && livelloGrafica() !== 'bassa') riflessi(true);
+    }
+  }
+
+  let dati = null, // { pezzi: Map chiave -> {remap, indici, uv} }
+    carica = null,
+    controllo = 0,
+    ultimaFaccia = 0,
+    prove = 0;
+  const fatti = new WeakSet();
+
+  // la geometria del pezzo con i punti nuovi e la seconda mappa UV
+  function rifai(g, { remap, indici, uv }) {
+    const n = new THREE.BufferGeometry();
+    for (const [nome, a] of Object.entries(g.attributes)) {
+      const k = a.itemSize,
+        arr = new a.array.constructor(remap.length * k);
+      for (let i = 0; i < remap.length; i++) for (let c = 0; c < k; c++) arr[i * k + c] = a.getComponent(remap[i], c);
+      n.setAttribute(nome, new THREE.BufferAttribute(arr, k, a.normalized));
+    }
+    n.setAttribute('uv1', new THREE.BufferAttribute(uv, 2, true));
+    n.setIndex(new THREE.BufferAttribute(indici, 1));
+    for (const gr of g.groups) n.addGroup(gr.start, gr.count, gr.materialIndex);
+    n.boundingBox = g.boundingBox?.clone() || null;
+    n.computeBoundingSphere();
+    return n;
+  }
+
+  // mette le luci calcolate sui pezzi arrivati (i modelli di Blender arrivano dopo i pezzi fatti nel codice)
+  function applica() {
+    if (!dati) return 0;
+    let mancano = 0;
+    for (const o of pezziDaCuocere(scene, zona)) {
+      if (fatti.has(o)) continue;
+      const k = chiave(o),
+        d = dati.pezzi.get(k);
+      if (!d) continue;
+      dati.usate.add(k);
+      const vecchia = o.geometry;
+      o.geometry = rifai(vecchia, d);
+      o.material = Array.isArray(o.material) ? o.material.map(m => copia(m, o)) : copia(o.material, o);
+      o.onBeforeRender = controlla;
+      fatti.add(o);
+      fotoDopo = performance.now() + 1000; // la foto dei riflessi con le luci nuove
+    }
+    // bilie e birilli (i gruppi segnati luciNo): solo i riflessi. Non le persone che passano nella sala
+    scene.traverse(o => {
+      if (!o.isMesh || fatti.has(o) || o.isInstancedMesh || !tocca(o, zona)) return;
+      let segnato = false;
+      for (let p = o; p; p = p.parent) segnato ||= !!p.userData.luciNo;
+      if (!segnato || ![].concat(o.material).every(illuminato)) return;
+      o.material = Array.isArray(o.material) ? o.material.map(copiaLucida) : copiaLucida(o.material);
+      fatti.add(o);
+      if (riflessiSu) riflessi(true);
+    });
+    for (const k of dati.pezzi.keys()) if (!dati.usate.has(k)) mancano++;
+    return mancano;
+  }
+
+  function caricaDati() {
+    const qui = n => new URL('models/' + file + n, import.meta.url).href;
+    carica = Promise.all([
+      fetch(qui('.json')).then(r => r.json()),
+      fetch(qui('.bin')).then(r => r.arrayBuffer()),
+      // come ImageBitmap: niente moltiplicazione per la trasparenza (A è l'ombra d'ambiente) né conversione dei colori
+      new THREE.ImageBitmapLoader()
+        .setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+        .loadAsync(qui('.png'))
+    ])
+      .then(([j, bin, img]) => {
+        const tex = new THREE.Texture(img);
+        tex.flipY = false;
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.channel = 1;
+        tex.needsUpdate = true;
+        const pezzi = new Map();
+        let a = 0;
+        for (const p of j.pezzi) {
+          const remap = new Uint32Array(bin, a, p.v);
+          a += p.v * 4;
+          const indici = new Uint32Array(bin, a, p.i);
+          a += p.i * 4;
+          const uv = new Uint16Array(bin, a, p.v * 2);
+          a += p.v * 4;
+          pezzi.set(p.k, { remap, indici, uv });
+        }
+        const { forza } = SALE_CALCOLATE[sala];
+        const col = i => new THREE.Color(...j.colori[i]).multiplyScalar(j.massimi[i] * forza[i]);
+        u.luciR.value.copy(col(0));
+        u.luciG.value.copy(col(1));
+        u.luciB.value.copy(col(2));
+        u.luciMappa.value = tex;
+        for (const c of clonati.values()) c.lightMap = tex;
+        dati = { pezzi, usate: new Set() };
+        // i pezzi che arrivano dopo (modelli di Blender): si riprova ogni secondo per un minuto
+        const giro = () => {
+          if (applica() && ++prove < 60) setTimeout(giro, 1000);
+        };
+        giro();
+        window.dispatchEvent(new Event('luci-calcolate'));
+      })
+      .catch(() => {}); // senza i file la sala resta quella di prima
+  }
+
+  // quando un pezzo della sala si disegna: ogni mezzo secondo la grafica (si cambia dalle Impostazioni); la foto dei
+  // riflessi una faccia per fotogramma, non dentro un'altra foto o uno specchio
+  function controlla(r, s, camera) {
+    const ora = performance.now();
+    const altro = r?.getRenderTarget()?.isWebGLCubeRenderTarget || camera?.userData.specchio || camera?.parent?.isCubeCamera;
+    if (r && !altro && ora - ultimaFaccia > 12) {
+      if (faccia < 0 && fotoDopo && ora > fotoDopo && livelloGrafica() !== 'bassa') {
+        fotoDopo = 0;
+        faccia = 0;
+      }
+      if (faccia >= 0) {
+        ultimaFaccia = ora;
+        fotoFaccia(r);
+      }
+    }
+    if (ora < controllo) return;
+    controllo = ora + 500;
+    const livello = livelloGrafica();
+    if (livello !== 'bassa' && !carica) caricaDati();
+    u.luciAccese.value = livello !== 'bassa' && dati ? 1 : 0;
+    // riflessi: spenti con la Bassa (la sala di prima), riaccesi con Media e Alta se la foto c'è già
+    if (livello === 'bassa' && riflessiSu) riflessi(false);
+    else if (livello !== 'bassa' && !riflessiSu && cubo && faccia < 0 && !fotoDopo) riflessi(true);
+  }
+  // finché i file non ci sono: il controllo sui pezzi fatti nel codice, che ci sono già
+  for (const o of pezziDaCuocere(scene, zona)) if (!o.onBeforeRender || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) o.onBeforeRender = controlla;
+  controlla();
+  return { uniformi: u, applica };
+}

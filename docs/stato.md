@@ -24,6 +24,18 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## In corso su `staging` (non ancora su `main`)
+
+- **Realismo della sala poker nelle altre sale: fatta la sala biliardo (13 dicembre 2026; `docs/finiture-lobby.md`,
+  «Luci calcolate nelle altre sale»).** Con Media e Alta: luci calcolate in Blender, riflessi al loro posto, materiali
+  veri (piastrelle, stoffa, legno, feltro); Bassa come prima. Forza delle luci e dei materiali scelte dal vivo su
+  Telegram dal proprietario. Tolto il pulviscolo da sala giochi, biliardo e gioco Biliardo; corrette le modanature
+  che si sovrapponevano negli angoli (tutte le sale), il retro della rastrelliera e il quadro del clown. Vista che non
+  salta più dopo Alt+Tab o staccando il mouse (`comandi.js`). **Da guardare dal proprietario su staging:** angoli,
+  rastrelliera e quadro (cambiati dopo la prova dal vivo), Alt+Tab. **Prossime sale:** atrio, sala tavoli, sala
+  giochi, cinema, una alla volta (`node scripts/sale-luci.mjs <sala> --solo-pezzi`, poi il calcolo nel Blender
+  aperto; ogni sala va aggiunta in `SALE_CALCOLATE`).
+
 ## In corso (su `main` dalla 1.1.5 e 1.1.6; da sfoltire quando le prove sono fatte)
 
 - **Air hockey e ping pong scambiati di posto (13 dicembre, nella 1.1.10).** Richiesta del proprietario: l'air

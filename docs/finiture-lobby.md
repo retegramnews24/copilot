@@ -246,6 +246,47 @@ calcolate»), poi le altre sale se convince.
   confrontare: il riquadro dell'anteprima era nascosto e il browser rallenta le pagine nascoste. Da guardare sul
   telefono vero.
 
+## Luci calcolate nelle altre sale (13 dicembre 2026; prima la sala biliardo, scelte del proprietario)
+
+Il realismo della sala poker portato nella sala biliardo, una sala alla volta. Con la Bassa la sala resta quella di
+prima (stessi pezzi, stessi materiali, stesse luci); tutto il resto vale con Media e Alta. Codice:
+`public/lobby3d/luci-calcolate.js` (`SALE_CALCOLATE`: zona, scatola, punto della foto, forza delle luci, materiali).
+- **Luci calcolate:** come in sala poker, ma le sale della Lobby sono fatte nel codice. `node scripts/sale-luci.mjs
+  biliardo --solo-pezzi` apre la Lobby dell'anteprima senza finestra (grafica Bassa) e scrive in un file di passaggio
+  i pezzi fermi della sala (coordinate del mondo, punti e triangoli nell'ordine del gioco), le strisce LED e le luci;
+  poi nel Blender aperto, in una scena a parte «Luci sala biliardo», `blender/sale_luci.py` (`tutto(file, sala)`):
+  costruisce i pezzi, dà a tutti una mappa UV «luci», li **unisce in un pezzo solo** per il calcolo (Cycles calcola un
+  pezzo alla volta: con 169 pezzi ci voleva un quarto d'ora, unito 35 secondi con la scheda video) e scrive
+  `models/sala-biliardo-luci.png` (R faretti dei tavoli, G luci della sala, B strisce LED e lumini, A ombra
+  d'ambiente), `.json` (massimi e colori) e `.bin`. Senza `--solo-pezzi` lo script lancia un Blender suo in sottofondo.
+  Nel `.bin`, pezzo per pezzo, i punti nuovi (da quale punto vecchio vengono), i triangoli nello stesso ordine e la
+  mappa: il gioco rifà la forma del pezzo con la seconda mappa. I pezzi si riconoscono dalla chiave (nome, punti,
+  scatola al centimetro): **dopo ogni modifica alla forma della sala si rifà il calcolo**, se no i pezzi cambiati
+  restano con le luci del gioco. Fermi: tutto tranne bilie e birilli (`userData.luciNo`), sgabelli, tende e persone
+  (`userData.mobile`).
+- **Forza scelta dal vivo** (il proprietario: tre volte «più scura»): faretti 2,94, luci della sala 2,52, LED 2,52;
+  penombra con la luce piena solo sui tavoli.
+- **Riflessi al loro posto:** foto a 360° della sala (256 punti) fatta una faccia per fotogramma dopo l'arrivo delle
+  luci, sui pezzi della sala, bilie e birilli; il riflesso arriva fino ai muri (scatola) come in sala poker. Specchi
+  veri e vetro vero: nella sala biliardo non ci sono specchi né vetri.
+- **Materiali veri** (`blender/sale_materiali.py` → `models/dettaglio-*.jpg`, da foto di Poly Haven già nel repo):
+  un'immagine di dettaglio per materiale (R colore, G ruvidità, B altezza per il rilievo) stesa secondo la posizione
+  nel mondo, sul piano verso cui guarda il pezzo: niente mappe nuove sui pezzi fatti nel codice. Pavimento a piastrelle
+  di pietra da 60 cm con le fughe (al posto del disegno a scacchi), stoffa sui muri rossi, legno vero su boiserie e
+  tavoli (il legno disegnato dal codice lascia il posto al suo colore medio), feltro sul panno. Forza scelta dal vivo
+  («più marcati», due volte).
+- **Tolto il pulviscolo** che galleggiava nelle sale giochi e biliardo (e quello del gioco Biliardo con la Alta): «solo
+  fastidioso e inutile», il proprietario.
+- **Correzioni trovate col realismo:** negli angoli zoccolo, boiserie, battisedia e cornice delle due pareti entravano
+  uno nell'altro e con le luci calcolate tremolavano (`trimWall` in `muri.js`: ora il pezzo della parete lungo z si
+  ferma dove comincia l'altro, in tutte le sale); dietro la rastrelliera delle stecche (aperta dietro) niente
+  battisedia, montanti e pannelli, solo zoccolo e cornice; il quadro del clown 18 cm più su (toccava il battisedia).
+- **Misure dal vivo** (Telegram per computer, Alta, 3440×1440): 70-72 fotogrammi al secondo (il tetto), 5-8 ms di
+  lavoro, programmi grafici da 170 a circa 200. Pesi in più con Media e Alta: immagine delle luci 4,6 MB, `.bin`
+  0,6 MB, dettagli 1,1 MB.
+- Prova dal vivo senza caricare: un server locale con i permessi per un'altra origine e il modulo importato dalla
+  console di Telegram (l'immagine si carica con `ImageBitmapLoader`, che non passa da `https`).
+
 ## Personaggi con gli spigoli smussati (12 dicembre 2026, scelta del proprietario)
 
 Tra le proposte per «persone più realistiche» il proprietario ha scelto solo gli spigoli smussati (non le stoffe con

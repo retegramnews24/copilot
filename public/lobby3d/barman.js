@@ -16,7 +16,7 @@
 // vedono). Quando è libero asciuga un bicchiere col panno. Suoni del bar: suoni-bar.js.
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
-import { makeCharacter } from '../personaggio/personaggio.js?v=c9e924cead';
+import { makeCharacter } from '../personaggio/personaggio.js?v=000cb33fa4';
 import {
   BANCO,
   BEVANDA,

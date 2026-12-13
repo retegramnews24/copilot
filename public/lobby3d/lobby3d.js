@@ -14,12 +14,12 @@ import {BOARD_WIDTH,BOARD_HEIGHT,CHALKS,ERASER,DEFAULT_SIZE} from '../blackboard
 import {embedYouTube} from '../cinema/youtube.js?v=c237aa9fc5';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=3a29b613c8';
+import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=e437a05d73';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 import { readAppearance, readLook } from '../appearance.js?v=44261e149e';
 import { buildCabinets } from './cabinets.js?v=8bd21d0840';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
-import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=c9e924cead';
+import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { createCat } from './gatto.js?v=74d13ab1a3';
 import { gameTitle } from '../game-info.js?v=a5c9f00cef';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
@@ -45,17 +45,17 @@ import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
-import { createWalls } from './muri.js?v=8d2905b1c7';
-import { createLights } from './luci.js?v=881d274a60';
+import { createWalls } from './muri.js?v=9c7bb4770c';
+import { createLights } from './luci.js?v=12367fa30b';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=612bf61d9c';
 import { creaBagliore } from './bagliore.js?v=113e5d1c58';
 import { creaPortali } from './portali.js?v=0a41f2df7a';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
-import { buildBoard } from './bacheca.js?v=acf067a20a';
+import { buildBoard } from './bacheca.js?v=35b9f0eb0e';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
 import { buildCardRoom } from './sala-tavoli.js?v=26ea8c1129';
-import { buildBilliardRoom } from './sala-biliardo.js?v=c6cb64c7d7';
+import { buildBilliardRoom } from './sala-biliardo.js?v=cc94783a43';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=97f883a814';
 import { buildCinemaRoom } from './sala-cinema.js?v=44291db6fe';
@@ -63,20 +63,20 @@ import { buildFilm } from './film.js?v=d5a71a3a24';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=2e2ba70183';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=cbba0e3db7';
+import { buildMachines } from './macchinette.js?v=094dd47dcc';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=e691b8e32c';
+import { buildSecretDoor } from './porta-segreta.js?v=1710dccfc7';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
-import { buildArcade } from './sala-giochi.js?v=e125e8c532';
-import { buildPeers } from './persone.js?v=c7f593880f';
+import { buildArcade } from './sala-giochi.js?v=b56dac77ed';
+import { buildPeers } from './persone.js?v=a445b6c1dd';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=5033dfba5d';
 import { buildSeats } from './sedute.js?v=8afab39faf';
-import { buildMovement } from './movimento.js?v=0e8ae72cd0';
-import { buildControls } from './comandi.js?v=4848dbb260';
+import { buildMovement } from './movimento.js?v=9513011fb1';
+import { buildControls } from './comandi.js?v=1ca60f10f7';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
-import { creaGtCabinato } from './gt-cabinato.js?v=dc7be7a47c';
+import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 
 
 
@@ -331,7 +331,7 @@ function buildLobby3D(app, life) {
   // sala biliardo (x 7…19)
   trimWall(TRIM.pool, 'x', 7.16, 19, -6.0, 1);
   trimWall(TRIM.pool, 'x', 7.16, 19, 6.0, -1);
-  trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1);
+  trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1, [], [[0, .68]]); // dietro la rastrelliera solo zoccolo e cornice
   trimWall(TRIM.pool, 'z', -6.0, 6.0, 7.16, 1, [[0, DOOR]]);
   // sala giochi (x -19…-7)
   trimWall(TRIM.arcade, 'x', -19, -7.16, -6.0, 1, [[ZONE.x, ZONE.door + 0.14], [LUNA.x, LUNA.door + 0.16], [LUNA.button.x, 0.09]]);

@@ -215,17 +215,27 @@ export function createWalls({ scene, colliders, wallMeshes }) {
   };
   // axis 'x': parete lungo x, con la faccia verso la stanza a z = face; 'z': parete lungo z, faccia a x = face.
   // n: verso la stanza (+1 o -1). gaps: porte, come [centro, mezza larghezza].
-  const trimWall = (T, axis, a, b, face, n, gaps = []) => {
-    let cuts = [[a, b]];
-    for (const [c, w] of gaps)
-      cuts = cuts.flatMap(([s, e]) =>
-        c + w <= s || c - w >= e
-          ? [[s, e]]
-          : [
-              [s, c - w],
-              [c + w, e]
-            ].filter(([p, q]) => q - p > 0.05)
-      );
+  // coperti: come gaps, ma solo per la parte bassa (boiserie, montanti, battisedia): zoccolo e cornice continuano
+  // (la rastrelliera delle stecche del biliardo è aperta dietro e lasciava vedere battisedia e pannelli)
+  const trimWall = (T, axis, a, b, face, n, gaps = [], coperti = []) => {
+    const taglia = (lista, buchi) => {
+      for (const [c, w] of buchi)
+        lista = lista.flatMap(([s, e]) =>
+          c + w <= s || c - w >= e
+            ? [[s, e]]
+            : [
+                [s, c - w],
+                [c + w, e]
+              ].filter(([p, q]) => q - p > 0.05)
+        );
+      return lista;
+    };
+    const cuts = taglia([[a, b]], gaps);
+    if (coperti.length && !T.neon) {
+      // prima zoccolo e cornice per tutta la parete, poi il resto saltando i pezzi coperti
+      trimWall({ ...T, soloBordi: true }, axis, a, b, face, n, gaps);
+      return trimWall({ ...T, senzaBordi: true }, axis, a, b, face, n, [...gaps, ...coperti]);
+    }
     // T.base: dove parte la parete (nel cinema il pavimento davanti è più in basso della Lobby)
     const base = T.base ?? 0;
     const put = (m, len, h, depth, y, at, out) =>
@@ -236,14 +246,24 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       const len = e - s,
         mid = (s + e) / 2,
         low = (T.railH - 0.14) / 2 + 0.14;
-      put(T.skirt, len, 0.14, 0.035, 0.07, mid, 0.0175);
-      put(T.crown, len, 0.1, 0.07, (T.top ?? H) - base - 0.05, mid, 0.035);
+      // i pezzi lunghi: negli angoli quelli delle pareti lungo z si fermano dove comincia il pezzo dell'altra parete
+      // (prima entravano uno nell'altro e, con le luci calcolate, la parte nascosta tremolava nera; 13 dicembre 2026)
+      const lungo = (m, h, depth, y, out) => {
+        const p = axis === 'z' && s === a ? depth : 0,
+          q = axis === 'z' && e === b ? depth : 0;
+        put(m, len - p - q, h, depth, y, mid + (p - q) / 2, out);
+      };
+      if (!T.senzaBordi) {
+        lungo(T.skirt, 0.14, 0.035, 0.07, 0.0175);
+        lungo(T.crown, 0.1, 0.07, (T.top ?? H) - base - 0.05, 0.035);
+      }
+      if (T.soloBordi) continue;
       if (T.neon) {
-        put(T.neon, len, 0.035, 0.02, T.railH, mid, 0.01);
+        lungo(T.neon, 0.035, 0.02, T.railH, 0.01);
         continue;
       }
-      put(T.lower, len, T.railH - 0.14, 0.02, low, mid, 0.01);
-      put(T.rail, len, 0.05, 0.045, T.railH, mid, 0.0225);
+      lungo(T.lower, T.railH - 0.14, 0.02, low, 0.01);
+      lungo(T.rail, 0.05, 0.045, T.railH, 0.0225);
       // montanti della boiserie: un riquadro ogni 0,9 m circa
       const panels = Math.max(1, Math.round(len / 0.9));
       for (let k = 0; k <= panels; k++)

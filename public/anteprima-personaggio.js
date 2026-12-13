@@ -6,7 +6,7 @@
 // disegno piatto di prima.
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
-import { makeCharacter, setLook } from './personaggio/personaggio.js?v=c9e924cead';
+import { makeCharacter, setLook } from './personaggio/personaggio.js?v=000cb33fa4';
 
 // box: il riquadro della figurina. Restituisce (quando il modello è pronto) { aggiorna(look) }, o null
 export function creaAnteprima(box, look) {
