@@ -36,8 +36,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   (sala poker 60 s contro 32), e `_prova-gt-amici`/`_prova-gt-link` superavano i 150 s. In locale col disegno senza
   scheda video, anche con 4 processori, 1.1.4 e 1.1.6 sono pari (circa 78 s): il raddoppio si vede solo su GitHub.
   Limiti portati a 300 s (sala poker 150 s) e aggiunte a `tests/pagine.test.mjs` le misure dell'avvio della Lobby
-  (fasi, file più lenti, sale preparate, tipo di disegno). **Da fare:** leggere le misure nel registro di GitHub e
-  trovare la causa (sospetti: modelli compressi KTX2/Draco o la preparazione dei programmi grafici della 1.1.5).
+  (fasi, file più lenti, sale preparate, tipo di disegno). Prove di nuovo verdi su `main` (bd660aa). **Causa** (misure
+  di GitHub, 13 dicembre): nessun peggioramento del codice. Con lo stesso codice la Lobby è pronta in 101 s in una
+  prova e in 148 s in quella prima: le macchine di GitHub cambiano molto. Lì si disegna col processore (SwiftShader, 4
+  processori, senza `KHR_parallel_shader_compile`): i programmi grafici delle 8 sale si fanno uno alla volta, 6–10 s
+  per sala (circa 55 s in tutto), e modelli e immagini prendono 50–80 s. Sui telefoni e sui computer con la scheda video
+  la stessa Lobby è pronta in pochi secondi. Se in una prova futura i tempi salgono, le righe «fasi», «file più
+  lunghi» e «sale» del registro dicono dove.
 
 - **Lobby più leggera con la Alta (12 dicembre notte; `docs/prestazioni.md`, «Correzioni dopo il cambio a tappe» e
   «Programmi grafici e porte come finestre»).** Dopo 016d4a4: vetro vero che si compila (ab79135), sala poker leggera
