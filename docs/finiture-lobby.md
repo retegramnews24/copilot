@@ -309,7 +309,23 @@ film (`proiezione.js`, `luceSchermo`) illumina poltrone, muri e corsia davanti a
 **Riflessi vivi** (solo Alta, film acceso, da dentro): la foto a 360° si rifà di continuo, una faccia ogni due
 fotogrammi, così pelle, metalli e corsia riflettono il film. **Materiali veri**, riconosciuti dall'etichetta
 `userData.tipo` messa da `dark()` (il colore cambia col film): velluto, stoffa, moquette e pelle dei divanetti
-(`dettaglio-pelle.jpg`). **Fascio del proiettore come nella realtà** (`proiezione.js`; studiato prima in Blender, scena «Fascio proiettore»:
+(`dettaglio-pelle.jpg`). **Correzioni del 13 dicembre sera (il proprietario):** muri di biliardo e sala tavoli a intonaco dipinto liscio
+(`dettaglio-intonaco.jpg`; prima la trama del velluto, «le pareti con la moquette dove le hai mai viste?»); moquette
+della sala tavoli a tinta unita (prima il disegno di un tappeto con la cornice, che ripetuto faceva le mattonelle); i
+file delle luci calcolate si scaricano una volta per pagina, così ricreando la Lobby (ritorno da Lunapark o Zona) la
+luce non «ricalcola» davanti agli occhi; sulle poltrone del cinema due pulsanti, «Entra nel cinema» (Q) e «Alzati»
+(E), e dal cinema 2D Esc torna alla Lobby 3D (dal video a tutta pagina prima torna alla sala; scrivendo in chat no).
+Poi, sempre il 13 sera: i muri della sala tavoli diventano **carta da parati crema** (`#e3d7bc`, anche con la Bassa)
+**coi simboli dei giochi marroncini** (semi delle carte, pedone, dado, pedina; `dettaglio-carta-giochi.jpg` fatta da
+`scripts/carta-giochi.mjs`, 2048 punti per 1,4 m, simboli più scuri, satinati e appena in rilievo; con la Media e
+l'Alta). I **puntini chiari** sui muri («lucciole») erano rumore del calcolo in Blender, tolti alla fonte in
+`blender/sale_luci.py`: lampadine di 4 cm invece di punti di 1 cm, materiali del calcolo opachi del tutto (niente
+lucido), strisce LED sempre cercate dal calcolo (prima solo quando un raggio ci capitava per caso; e ognuna col suo
+colore: prima prendevano tutte quello della prima), 1024 campioni (4096 per i LED). Le **immagini dei materiali** si
+vedevano a quadretti: il JPEG di Blender mescolava i tre canali (colore, ruvidità, rilievo); ora `sale_materiali.py`
+scrive un PNG senza perdite e `node scripts/dettagli-jpg.mjs` fa il JPEG coi canali separati (4:4:4).
+
+**Fascio del proiettore come nella realtà** (`proiezione.js`; studiato prima in Blender, scena «Fascio proiettore»:
 luce spot con la diapositiva e foschia solo dentro la piramide rettangolare, telecamere `studio_fondo`, `studio_lato`,
 `studio_schermo`, `studio_dietro`). Il fascio è la piramide rettangolare dall'obiettivo ai quattro angoli dello
 schermo, chiusa ai due capi. Per ogni punto che si vede, lo sguardo attraversa il fascio in 32 passi (con un rumore

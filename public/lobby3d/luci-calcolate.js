@@ -31,7 +31,8 @@ export const SALE_CALCOLATE = {
     // dei tavoli disegnati dal codice) il suo colore medio, e il dettaglio vero sopra
     materiali: [
       // (13 dicembre 2026, scelti dal proprietario dal vivo: due volte «più marcati»)
-      { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => colore(m, '6e2a26') },
+      // muri: intonaco dipinto (13 dicembre 2026: «le pareti con la moquette dove le hai mai viste?», il proprietario)
+      { dettaglio: 'intonaco', scala: 2.0, forza: [0.5, 0.6, 0.4], prende: m => colore(m, '6e2a26') },
       { dettaglio: 'legno', scala: 1.4, forza: [2.55, 1.56, 1.92], prende: m => colore(m, '3e2519', '22140d') },
       {
         dettaglio: 'legno',
@@ -59,10 +60,12 @@ export const SALE_CALCOLATE = {
     forza: [2.94, 2.52, 2.52], // come il biliardo: «va bene così» (il proprietario dal vivo)
     // materiali due volte «più marcati» dal vivo (il proprietario, 13 dicembre 2026)
     materiali: [
-      { dettaglio: 'stoffa', scala: 0.9, forza: [6.1, 1.73, 4.1], prende: m => colore(m, '2f4a3a') },
+      // muri: carta da parati crema coi simboli dei giochi marroncini, satinati (13 dicembre 2026, il proprietario: «togli
+      // quella moquette dai muri, metti una carta da parati con dei simboli dei giochi»)
+      { dettaglio: 'carta-giochi', scala: 1.4, forza: [-1.9, 1.0, 0.6], prende: m => colore(m, 'e3d7bc') },
       { dettaglio: 'legno', scala: 1.4, forza: [5.7, 2.25, 4.9], prende: m => colore(m, '583828', '5a3a28', '2e1d14') },
       { dettaglio: 'feltro', scala: 0.35, forza: [5.4, 2.07, 4.9], prende: m => m.map && m.roughness === 0.86 },
-      { dettaglio: 'moquette', scala: 0.6, forza: [3.4, 1.73, 3.1], senzaMappa: true, prende: (m, o) => pavimento(o) }
+      { dettaglio: 'moquette', scala: 0.6, forza: [1.6, 1.2, 1.5], senzaMappa: true, prende: (m, o) => pavimento(o) }
     ]
   },
   // cinema (13 dicembre 2026): pavimento più basso di 60 cm e tetto a 5,5 m; le luci di sala si abbassano col film
@@ -116,7 +119,7 @@ function dettagli(nome) {
         const t = new THREE.Texture(img);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.colorSpace = THREE.NoColorSpace;
-        t.anisotropy = 4;
+        t.anisotropy = 8; // muri visti di sbieco: la carta da parati resta netta
         t.needsUpdate = true;
         uni.value = t;
       })
@@ -147,6 +150,7 @@ function mediaMappa(t) {
 const AMBIENTE = 0.5;
 
 const scatola = new THREE.Box3();
+const scaricati = new Map(); // file delle luci calcolate già chiesti in questa pagina: file → promessa dei dati
 const cm = v => Math.round(v * 100);
 // la chiave di un pezzo: uguale nell'esportazione (scripts/sale-luci.mjs) e nel gioco
 export function chiave(o) {
@@ -268,8 +272,9 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         `#include <normal_fragment_maps>
         #ifdef VERO
         {
-          float hx = texture2D(veroMappa, veroUv + vec2(1.0 / 1024.0, 0.0)).b - veroDet.b;
-          float hy = texture2D(veroMappa, veroUv + vec2(0.0, 1.0 / 1024.0)).b - veroDet.b;
+          vec2 veroPx = 1.0 / vec2(textureSize(veroMappa, 0)); // un punto dell'immagine (1024 o 2048)
+          float hx = (texture2D(veroMappa, veroUv + vec2(veroPx.x, 0.0)).b - veroDet.b) / (veroPx.x * 1024.0);
+          float hy = (texture2D(veroMappa, veroUv + vec2(0.0, veroPx.y)).b - veroDet.b) / (veroPx.y * 1024.0);
           vec3 nW = inverseTransformDirection(normal, viewMatrix);
           nW = normalize(nW - veroForza.z * luciQui * (hx * veroT + hy * veroB));
           normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
@@ -489,14 +494,23 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
 
   function caricaDati() {
     const qui = n => new URL('models/' + file + n, import.meta.url).href;
-    carica = Promise.all([
-      fetch(qui('.json')).then(r => r.json()),
-      fetch(qui('.bin')).then(r => r.arrayBuffer()),
-      // come ImageBitmap: niente moltiplicazione per la trasparenza (A è l'ombra d'ambiente) né conversione dei colori
-      new THREE.ImageBitmapLoader()
-        .setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
-        .loadAsync(qui('.png'))
-    ])
+    // i file si scaricano una volta per pagina: quando la Lobby si ricrea (ritorno dal Lunapark o dalla Zona) le luci
+    // calcolate sono pronte subito, prima del primo disegno (13 dicembre 2026, il proprietario: «al respawn effetti
+    // di luce strani, come se si ricalcolassero»: la sala si vedeva un attimo con le luci di prima e poi cambiava)
+    if (!scaricati.has(file))
+      scaricati.set(
+        file,
+        Promise.all([
+          fetch(qui('.json')).then(r => r.json()),
+          fetch(qui('.bin')).then(r => r.arrayBuffer()),
+          // come ImageBitmap: niente moltiplicazione per la trasparenza (A è l'ombra d'ambiente) né conversione dei colori
+          new THREE.ImageBitmapLoader()
+            .setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+            .loadAsync(qui('.png'))
+        ])
+      );
+    carica = scaricati
+      .get(file)
       .then(([j, bin, img]) => {
         const tex = new THREE.Texture(img);
         tex.flipY = false;

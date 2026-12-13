@@ -39,6 +39,15 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   guardare dal proprietario su staging:** materiali, sedie e panni (cambiati di forma, non si potevano provare dalla
   console). Dopo il caricamento (053d568): muro crema intorno alla porta corretto (prendeva il legno) e poi verde;
   materiali più marcati.
+- **Poltrone del cinema e materiali, sera del 13 dicembre:** due pulsanti «Entra nel cinema» (Q) e «Alzati» (E);
+  Esc dal cinema 2D torna alla Lobby 3D; muri a intonaco e moquette a tinta unita; luci calcolate senza «ricalcolo»
+  ricreando la Lobby. **Da provare sul computer.** Sala tavoli: carta da parati crema coi simboli dei giochi
+  marroncini (`scripts/carta-giochi.mjs`). Tolti alla fonte i puntini chiari («lucciole») nelle luci calcolate di
+  biliardo, tavoli e cinema (`blender/sale_luci.py`: lampadine di 4 cm, muri opachi, strisce LED sempre cercate, 1024
+  campioni) e i bordi a quadretti delle immagini dei materiali (`scripts/dettagli-jpg.mjs`, JPEG coi canali separati).
+  Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
+  tondo, sedia di velluto a guscio dalla foto del proprietario, `blender/sala_tavoli_*.py`, non nei commit): **lasciati
+  stare per ora**, nel gioco restano quelli di 053d568.
 - **Cinema, terza sala (13 dicembre 2026).** Luci calcolate che seguono il film, luce dello schermo sulla sala,
   riflessi vivi con la Alta, materiali veri (velluto, stoffa, moquette, pelle), fascio del proiettore coi colori del
   fotogramma. **Da guardare dal proprietario su staging** col film acceso: fascio, riflessi, materiali.

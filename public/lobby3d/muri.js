@@ -132,9 +132,9 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       roughness: 0.84
     });
     if (x0 === -7) {
-      // dal lato della sala tavoli la parete è verde bottiglia come le altre tre (13 dicembre 2026, il proprietario:
-      // prima era crema come l'atrio)
-      const tavoli = std('#2f4a3a', 0.92);
+      // dal lato della sala tavoli la parete è come le altre tre: carta da parati crema coi simboli dei giochi
+      // marroncini (luci-calcolate.js; 13 dicembre 2026, il proprietario)
+      const tavoli = std('#e3d7bc', 0.92);
       wallX(x0, -DOOR, -6.15, finish, 0.3, tavoli);
       wallX(DOOR, x1, -6.15, finish, 0.3, tavoli);
       // architrave della porta della sala tavoli: anche lui ferma la telecamera

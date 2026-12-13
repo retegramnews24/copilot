@@ -169,14 +169,16 @@ export function buildControls(kit) {
     }
     const k = e.code === 'ShiftLeft' ? 'sprint' : e.key.toLowerCase();
     if (e.type === 'keydown') {
-      // seduti: E per alzarsi; sui divanetti del cinema E è «Entra nel cinema» (la pagina del cinema), come dice il
-      // pulsante, e ci si alza con Esc o «Alzati» (prima E faceva alzare: 12 dicembre 2026)
+      // seduti: E per alzarsi, dappertutto; sui divanetti del cinema Q è «Entra nel cinema» (la pagina del cinema)
+      // (13 dicembre 2026, il proprietario: due pulsanti, E alzati e Q entra; prima E entrava nel cinema)
+      if (k === 'q' && kit.sedute.seating?.sit) {
+        e.preventDefault();
+        if (!e.repeat) kit.sedute.enterButton.click();
+        return;
+      }
       if ((k === 'e' || k === 'enter') && kit.sedute.seating) {
         e.preventDefault();
-        if (!e.repeat) {
-          if (kit.sedute.seating.sit) kit.sedute.enterButton.click();
-          else kit.stand();
-        }
+        if (!e.repeat) kit.stand();
         return;
       }
       if ((k === 'e' || k === 'enter') && kit.near) {

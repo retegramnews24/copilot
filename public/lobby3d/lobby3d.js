@@ -45,7 +45,7 @@ import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
-import { createWalls } from './muri.js?v=26eb12c751';
+import { createWalls } from './muri.js?v=530286ea76';
 import { createLights } from './luci.js?v=12367fa30b';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=612bf61d9c';
 import { creaBagliore } from './bagliore.js?v=113e5d1c58';
@@ -54,11 +54,11 @@ import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=35b9f0eb0e';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
-import { buildCardRoom } from './sala-tavoli.js?v=006c76ad40';
-import { buildBilliardRoom } from './sala-biliardo.js?v=7906147b53';
+import { buildCardRoom } from './sala-tavoli.js?v=e5905034e5';
+import { buildBilliardRoom } from './sala-biliardo.js?v=bf16a50bb3';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
-import { buildCinemaRoom } from './sala-cinema.js?v=e6279d91bf';
+import { buildCinemaRoom } from './sala-cinema.js?v=3112dbac00';
 import { buildFilm } from './film.js?v=d5a71a3a24';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=2e2ba70183';
 import { buildNotices } from './avvisi.js?v=82c8779215';
@@ -72,9 +72,9 @@ import { buildArcade } from './sala-giochi.js?v=b56dac77ed';
 import { buildPeers } from './persone.js?v=a445b6c1dd';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=5033dfba5d';
-import { buildSeats } from './sedute.js?v=8afab39faf';
+import { buildSeats } from './sedute.js?v=85d8d58a73';
 import { buildMovement } from './movimento.js?v=9513011fb1';
-import { buildControls } from './comandi.js?v=1ca60f10f7';
+import { buildControls } from './comandi.js?v=99882f65dc';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 
@@ -183,7 +183,7 @@ function buildLobby3D(app, life) {
   const { bounceStool, stepStools, stoolRequest, stoolResult, stools, toggleCarry } = sgabelli;
   const darkWood=std('#2b211d',.55);
   box(2.89,.04,.45,brassTrim,0,.002,-6.16);
-  const cardWall=std('#2f4a3a',.92); // verde bottiglia, come il panno dei tavoli
+  const cardWall=std('#e3d7bc',.92); // crema: carta da parati coi simboli dei giochi (13 dicembre 2026)
   const carpet=tiles(157,23,24);carpet.wrapS=carpet.wrapT=THREE.RepeatWrapping;carpet.repeat.set(3,3);
   plane(14,11.85,new THREE.MeshStandardMaterial({map:carpet,roughness:.96}),0,0,-12.2,0,-Math.PI/2);
   plane(14,12,std('#d0bfa6',1),0,H,-12.2,0,Math.PI/2);

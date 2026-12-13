@@ -94,12 +94,22 @@ export function buildSeats(kit) {
   // (plancia.js, data-zona «uscita»), come Esc
   seatActions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;order:3;justify-content:center';
   const enterButton = document.createElement('button'),
-    standButton = document.createElement('button');
-  enterButton.textContent = 'Entra nel cinema' + (touch ? '' : ' (E)');
+    standButton = document.createElement('button'),
+    alzatiButton = document.createElement('button');
+  // sui divanetti del cinema due pulsanti uno accanto all'altro: «Entra nel cinema» (Q) e «Alzati» (E) (13 dicembre
+  // 2026, il proprietario); «Alzati» compare insieme a «Entra nel cinema»
+  enterButton.textContent = 'Entra nel cinema' + (touch ? '' : ' (Q)');
+  alzatiButton.textContent = 'Alzati' + (touch ? '' : ' (E)');
   standButton.textContent = 'Alzati';
   standButton.dataset.zona = 'uscita';
-  seatActions.append(enterButton, standButton);
+  seatActions.append(enterButton, alzatiButton, standButton);
   targhette(enterButton);
+  targhette(alzatiButton);
+  enterButton.hidden = alzatiButton.hidden = true; // nascosti finché non ci si siede al cinema (lobby3d.js, sit)
+  new MutationObserver(() => (alzatiButton.hidden = enterButton.hidden)).observe(enterButton, {
+    attributes: true,
+    attributeFilter: ['hidden']
+  });
   dock.append(seatActions);
   seatActions.hidden = true;
   function stand() {
@@ -196,6 +206,7 @@ export function buildSeats(kit) {
     }
   };
   standButton.onclick = stand;
+  alzatiButton.onclick = stand;
   // primo posto libero al cabinato (gli altri giocatori del club lo occupano con la loro posa); ai cabinati di
   // Binotto GT il posto è il cabinato davanti a cui si sta (posto)
   function freeSeat(s) {

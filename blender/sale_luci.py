@@ -40,7 +40,7 @@ def b(v):
 
 
 def materiale(colore, emette=None):
-    chiave = ("em_" if emette else "m_") + "_".join(f"{x:.4f}" for x in colore)
+    chiave = ("em_" + "_".join(f"{x:.4f}" for x in emette)) if emette else ("m_" + "_".join(f"{x:.4f}" for x in colore))
     m = bpy.data.materials.get(chiave)
     if m:
         return m
@@ -50,11 +50,17 @@ def materiale(colore, emette=None):
     p.inputs["Base Color"].default_value = (*[min(1.0, x) for x in colore], 1)
     p.inputs["Roughness"].default_value = 1.0
     p.inputs["Metallic"].default_value = 0.0
+    # niente lucido: nel calcolo i muri sono opachi del tutto, se no la luce rimbalza come su uno specchio e nascono
+    # le «lucciole» (punti chiari isolati nella mappa, 13 dicembre 2026)
+    if "Specular IOR Level" in p.inputs:
+        p.inputs["Specular IOR Level"].default_value = 0.0
     if emette:
         p.inputs["Base Color"].default_value = (0, 0, 0, 1)
         p.inputs["Emission Color"].default_value = (*emette, 1)
         p.inputs["Emission Strength"].default_value = 1.0
         m["emette"] = 1
+        # le strisce LED si cercano sempre (non solo quando un raggio ci capita per caso): è il rumore a «lucciole»
+        m.cycles.emission_sampling = "FRONT_BACK"
     return m
 
 
@@ -120,7 +126,7 @@ def costruisci(d):
         ld = bpy.data.lights.new(f"luce_{l['gruppo']}_{k}", tipo)
         ld.energy = 4 * math.pi * l["cd"] * lum(l["c"])
         ld.color = (1, 1, 1)
-        ld.shadow_soft_size = 0.12 if tipo == "SPOT" else (0.1 if l["gruppo"] == 1 else 0.01)
+        ld.shadow_soft_size = 0.12 if tipo == "SPOT" else (0.1 if l["gruppo"] == 1 else 0.04)  # lampadine di 4 cm, non punti
         lo = bpy.data.objects.new(ld.name, ld)
         lo.location = Vector(b(l["pos"])[0])
         if tipo == "SPOT":
@@ -189,8 +195,13 @@ def cuoci(pezzi, gruppo, lato, campioni):
         sc.cycles.device = "GPU"
     except Exception:  # noqa: BLE001
         sc.cycles.device = "CPU"
-    sc.cycles.samples = campioni
+    # i LED sono luci deboli e sparse: più campioni, se no il rumore si vede quando la mappa si porta al massimo
+    sc.cycles.samples = campioni * 4 if gruppo == 2 else campioni
     sc.cycles.use_denoising = False
+    # contro le «lucciole»: niente caustiche, riflessi sfocati, e un tetto alla luce di un solo rimbalzo
+    sc.cycles.caustics_reflective = False
+    sc.cycles.caustics_refractive = False
+    sc.cycles.blur_glossy = 1.0
     print("dispositivo", sc.cycles.device, bpy.context.preferences.addons["cycles"].preferences.compute_device_type,
           flush=True)
     for o in sc.objects:
@@ -207,10 +218,14 @@ def cuoci(pezzi, gruppo, lato, campioni):
     if not im:
         im = bpy.data.images.new("luci_cotte", lato, lato, alpha=False, float_buffer=True)
     im.colorspace_settings.name = "Non-Color"
+    # solo i materiali di questo calcolo («m_…»): nel Blender aperto gli altri materiali non si toccano
     for m in bpy.data.materials:
-        if "emette" in m or not m.use_nodes:
+        if "emette" in m or not m.use_nodes or not m.name.startswith("m_"):
             continue
         nt = m.node_tree
+        pr = next((x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"), None)
+        if pr and "Specular IOR Level" in pr.inputs:
+            pr.inputs["Specular IOR Level"].default_value = 0.0  # anche nei materiali già fatti: opachi del tutto
         n = nt.nodes.get("luci_cotte") or nt.nodes.new("ShaderNodeTexImage")
         n.name = "luci_cotte"
         n.image = im
@@ -306,7 +321,8 @@ def salva(d, sala, pezzi, saltati, canali):
     print("salvato", nome, "massimi", massimi, "pezzi", len(elenco))
 
 
-def tutto(file, sala, lato=2048, campioni=256):
+def tutto(file, sala, lato=2048, campioni=1024):
+    # 1024 campioni (256 lasciavano la grana, che si vede sui muri chiari: 13 dicembre 2026)
     with open(file, encoding="utf-8") as f:
         d = json.load(f)
     pezzi, saltati = costruisci(d)
@@ -318,4 +334,4 @@ def tutto(file, sala, lato=2048, campioni=256):
 
 if __name__ == "__main__" and bpy.app.background:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    tutto(argv[0], argv[1], int(argv[2]) if len(argv) > 2 else 2048, int(argv[3]) if len(argv) > 3 else 256)
+    tutto(argv[0], argv[1], int(argv[2]) if len(argv) > 2 else 2048, int(argv[3]) if len(argv) > 3 else 1024)

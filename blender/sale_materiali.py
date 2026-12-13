@@ -6,12 +6,15 @@ Per ogni materiale un'immagine di dettaglio 1024×1024 che si ripete, fatta dall
 (blender/textures/polyhaven, CC0) e dal granito: R = colore (0,5 = il colore di prima, più chiaro o più scuro attorno),
 G = ruvidità (0,5 = quella di prima), B = altezza (per il rilievo). Il gioco (public/lobby3d/luci-calcolate.js) la
 stende secondo la posizione nel mondo, quindi i pezzi fatti nel codice non hanno bisogno di mappe nuove; con la Bassa
-non si usa. Scrive public/lobby3d/models/dettaglio-<nome>.jpg.
+non si usa. Scrive un PNG senza perdite in %TEMP%\dettagli; poi `node scripts/dettagli-jpg.mjs` fa i JPEG in
+public/lobby3d/models/dettaglio-<nome>.jpg tenendo separati i tre canali (4:4:4: col JPEG normale di Blender, 4:2:0,
+colore, ruvidità e rilievo si mescolavano e i bordi venivano a quadretti).
 """
 
 import importlib.util
 import math
 import os
+import tempfile
 
 import bpy
 import numpy as np
@@ -52,9 +55,10 @@ def _salva(nome, r, g, b):
     px[..., 0], px[..., 1], px[..., 2] = r, g, b
     im.colorspace_settings.name = "Non-Color"
     im.pixels.foreach_set(px.ravel())
-    im.filepath_raw = os.path.join(MODELLI, f"dettaglio-{nome}.jpg")
-    im.file_format = "JPEG"
-    bpy.context.scene.render.image_settings.quality = 88
+    cartella = os.path.join(tempfile.gettempdir(), "dettagli")
+    os.makedirs(cartella, exist_ok=True)
+    im.filepath_raw = os.path.join(cartella, f"dettaglio-{nome}.png")
+    im.file_format = "PNG"
     im.save()
     bpy.data.images.remove(im)
     print("salvato", nome)
@@ -113,13 +117,25 @@ def feltro():
 
 
 def moquette():
-    """Moquette della sala tavoli: il pelo fitto, la trama della moquette del repo appena accennata."""
+    """Moquette a pelo fitto, tinta unita: solo il pelo e qualche macchia larga appena più chiara o scura (prima c'era
+    il disegno di un tappeto con la cornice, che ripetuto faceva le mattonelle: bocciato dal proprietario)."""
     rng = np.random.default_rng(13)
     pelo = _morbido(rng.random((N, N)), 1)
-    base = _lum(_scala(os.path.join(spm.TEX, "moquette.png")))
-    base = (base - base.min()) / (np.ptp(base) or 1)
-    alt = 0.6 * (pelo - pelo.min()) / (np.ptp(pelo) or 1) + 0.4 * base
-    _salva("moquette", _attorno(0.85 + 0.15 * alt, 0.9), _attorno(0.9 + 0.1 * pelo, 0.3), alt)
+    pelo = (pelo - pelo.min()) / (np.ptp(pelo) or 1)
+    largo = spm._rumore(N, 3, 21)
+    alt = 0.8 * pelo + 0.2 * largo
+    _salva("moquette", _attorno(0.9 + 0.1 * alt, 0.8), _attorno(0.9 + 0.1 * pelo, 0.3), alt)
+
+
+def intonaco():
+    """Muri: intonaco dipinto, liscio, con una grana fine e ondulazioni larghe appena visibili (prima la trama del
+    velluto, che sembrava moquette sui muri: bocciata dal proprietario)."""
+    rng = np.random.default_rng(31)
+    grana = _morbido(rng.random((N, N)), 2)
+    grana = (grana - grana.min()) / (np.ptp(grana) or 1)
+    onde = spm._rumore(N, 2, 33)
+    alt = 0.35 * grana + 0.65 * onde
+    _salva("intonaco", _attorno(0.95 + 0.05 * alt, 0.6), _attorno(0.95 + 0.05 * grana, 0.3), alt)
 
 
 def pelle():
