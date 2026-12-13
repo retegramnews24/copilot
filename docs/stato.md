@@ -26,6 +26,21 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## In corso su `staging` (non ancora su `main`)
 
+- **Blocco alla porta segreta della sala poker, trovato e corretto (13 dicembre 2026 sera, non ancora in un commit;
+  `docs/prove-con-devtools.md`, riga del 13 dicembre, e `docs/poker.md`, «Luci, tende, buio e fuoco»).** Coi DevTools
+  di Telegram: alla prima entrata 13,9 s fermi per 33 programmi grafici nuovi (0,4 s a cache calda: per questo «non
+  sempre»); la luce del camino restava visibile anche da fuori (`applica()` in `sala-poker.js`) e a porta aperta le
+  luci sforavano il tetto del pareggio (23 invece di 22; su `main` 17 invece di 16). Tolta la riga: la luce resta una
+  delle 6 della sala, a forza 0 quando il camino è spento. Prove leggere passate. **Da provare su staging dal
+  proprietario:** entrare la prima volta dopo il caricamento (anche con la grafica cambiata, che rifà i programmi),
+  fuoco acceso e spento dentro la sala; poi su `main` dove il tetto è 16.
+- **Giro di prova con la Alta su Telegram per computer (13 dicembre 2026 sera, `docs/prove-con-devtools.md`):** tutte le
+  sale a 60-71 fps, i punti lenti (54-61) sono le viste attraverso due porte in fila (atrio dall'angolo del pannello
+  LED, sala tavoli e cinema dal fondo verso la porta); nessun errore in Console; memoria ferma. **Da decidere dal
+  proprietario:** il canale del cinema gira sempre nella Lobby a 1080p (5 Mbit/s, 489 MB in 13 minuti senza entrare al
+  cinema, circa 2,2 GB l'ora sul telefono): un tetto di qualità per il lettore quando sta nella Lobby
+  (`public/cinema/media.js`, per esempio 720p o la misura del riquadro). Script di misura da incollare nella Console:
+  `prove-devtools/misura-fps.js` e `cronometri-gl.js` (fuori da git).
 - **Realismo della sala poker nelle altre sale: fatta la sala biliardo (13 dicembre 2026; `docs/finiture-lobby.md`,
   «Luci calcolate nelle altre sale»).** Con Media e Alta: luci calcolate in Blender, riflessi al loro posto, materiali
   veri (piastrelle, stoffa, legno, feltro); Bassa come prima. Forza delle luci e dei materiali scelte dal vivo su

@@ -251,6 +251,11 @@ Punto due di «più realismo». Con la Bassa i riflessi restano quelli di prima.
   riflessi d'ambiente) dentro la sala segue le sue luci e scende a zero; tutto nella sala riflette la foto a 360°
   della sala stessa, non il cielo chiaro della Lobby (il parquet sembrava bianco). Le sole cose che fanno luce da
   sole: città, fuoco, applique e lampadario.
+- **La luce del camino è sempre una delle 6 luci della sala** (13 dicembre 2026): spenta vale forza 0 (`fuoco.js`),
+  non «invisibile». Prima `applica()` la rendeva visibile o no secondo lo stato, scavalcando `luci.js`: a porta aperta,
+  con la sala in vista dalla sala giochi, le luci in scena diventavano una più del tetto del pareggio e ogni materiale
+  in vista rifaceva il programma grafico, 10-14 s fermi a cache fredda (il «blocco alla porta segreta»,
+  `docs/prove-con-devtools.md`). Il numero di luci va tenuto fisso: 6 dentro, 0 da fuori.
 - **Tende** dal tablet (stato comune `tende`): le sei tende `tenda_0…5` (origine sul lato esterno) si allargano fino al
   centro della vetrata in un paio di secondi.
 - **Colori più forti:** dentro la sala la luce generale è più bassa e prende il colore scelto per lampadario e

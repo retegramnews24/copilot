@@ -490,8 +490,12 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     emette('sp_luce_lampadario', L.c, L.i, 4);
     emette('sp_luce_applique', A.c, A.i, 3);
     emette('sp_luce_mensole', A.c, A.i, 3);
+    // la luce del camino resta sempre una delle 6 luci della sala (fuoco.js la porta a forza 0 quando è spento): chi la
+    // accende e spegne è luci.js per stanza. Prima qui si faceva «visible = stato.fuoco» a ogni stato ricevuto, e la luce
+    // restava accesa anche da fuori: a porta aperta, con la sala in vista dalla sala giochi, le luci diventavano 23 (o
+    // 17 su main) invece del tetto e ogni materiale in vista rifaceva il programma grafico, 10-14 s a cache fredda
+    // (13 dicembre 2026, misurato coi DevTools: docs/prove-con-devtools.md)
     fuocoFx?.acceso(stato.fuoco);
-    fuocoLuce.visible = stato.fuoco;
     // la luce generale della Lobby (cielo e riflessi d'ambiente) dentro la sala segue le sue luci: tutto spento e
     // tende chiuse = buio totale (scelta del proprietario)
     buio = 0.55 * (L.i / 100) + 0.35 * (A.i / 100) + (stato.fuoco ? 0.12 : 0) + (stato.tende ? 0.08 : 0);
