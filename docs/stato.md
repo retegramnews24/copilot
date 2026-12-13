@@ -64,11 +64,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   rovere (`dettaglio-parquet.jpg`), boiserie di legno vero, divani di velluto, vetro vero sulle vetrine di macchinetta,
   hot dog e popcorn (Alta), corpo della macchinetta degli hot dog in metallo satinato. Muri tra atrio e sala
   tavoli/cinema divisi in due mezzi muri; un pezzo sta nella sala del suo centro. **Pannello delle luci** (`💡`,
-  `pannello-luci.js`): solo l'amministratore su staging; ogni sala coi cursori 0-100 (50 = com'è adesso) per luce
-  calcolata, luci del gioco, cose che brillano, immagini piatte, schermi speciali e cielo; «Tutto spento», «Copia i
-  valori»; luci tutte accese passando da una sala all'altra. Le luci della sala
-  poker (lampadario, applique, città) sono passate dal tablet al pannello: **prima di portarlo su `main`** decidere come
-  le regola l'amministratore lì (il pannello c'è solo su staging). **Calcolo finale in Blender** di tutte le sale quando
+  `pannello-luci.js`): solo l'amministratore, dalla sera del 13 dicembre anche su `main` (scelta del proprietario);
+  ogni sala coi cursori 0-100 (50 = com'è nel codice) per luce calcolata, luci del gioco, cose che brillano, immagini
+  piatte, schermi speciali e cielo; «Tutto spento», «Copia i valori»; luci tutte accese passando da una sala
+  all'altra. **Valori base scelti dal proprietario in `public/lobby3d/luci-base.js`** (sera del 13 dicembre, con la
+  Alta): valgono per tutti con Media e Alta, Bassa come prima; per cambiarli: pannello, «Copia i valori», incollare lì.
+  Le luci della sala poker (lampadario, applique, città) sono passate dal tablet al pannello. **Calcolo finale in Blender** di tutte le sale quando
   il proprietario ha deciso le luci col pannello (`tutto(..., finale=True)`). Il pulitore di Blender (OIDN) è già in
   ogni calcolo: soffitto e muri senza grana in atrio, sala tavoli, biliardo e cinema (13 dicembre sera). Quadri di
   William, Nike e Milky coi lumini veri del gioco; macchinetta del cambio laccata; radio di legno vero. **Sala giochi**

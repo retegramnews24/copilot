@@ -334,14 +334,16 @@ scatola; i muri tra l'atrio e la sala tavoli o il cinema sono due mezzi muri (`w
 Nel calcolo (`sale_luci.py`): i paralumi vicino a una lampadina non fermano la luce né la rimandano (come nel gioco), e
 le cose piccole che brillano (lampadine) sono lampadine puntiformi: prima lasciavano la grana sul soffitto.
 
-**Pannello delle luci** (`pannello-luci.js`, tondo «💡»): solo l'amministratore su staging (e le pagine di prova). Per
-la sala scelta: luce calcolata (faretti, luci della sala, LED e lumini, schermo), luci del gioco, cose che brillano,
-immagini piatte, schermi speciali (acceso/spento) e la luce di riempimento («cielo» di three.js, vale per tutta la
-Lobby). Cursori 0-100 a passi di 1 (50 = com'è adesso, la forza va col quadrato: 100 = quattro volte), «Tutto spento»,
-«Questa sala a 50», «Copia i valori», porta di prova tra atrio e sala giochi (chiusa: le luci della sala giochi non
-arrivano nell'atrio). Mentre il pannello c'è, tutte le luci restano accese passando da una sala all'altra (`luci.js`,
-`sempreAccese`). Lampadario, applique e città della sala poker sono passati qui dal tablet. Il calcolo finale in
-Blender si rifà quando le luci sono decise.
+**Pannello delle luci** (`pannello-luci.js`, tondo «💡»): solo l'amministratore, dalla sera del 13 dicembre 2026 anche
+sull'app vera (e le pagine di prova). Per la sala scelta: luce calcolata (faretti, luci della sala, LED e lumini,
+schermo), luci del gioco, cose che brillano, immagini piatte, schermi speciali (acceso/spento) e la luce di
+riempimento («cielo» di three.js, vale per tutta la Lobby). Cursori 0-100 a passi di 1 (50 = com'è nel codice, la
+forza va col quadrato: 100 = quattro volte), «Tutto spento», «Questa sala ai valori base», «Copia i valori». Mentre il
+pannello c'è, tutte le luci restano accese passando da una sala all'altra (`luci.js`, `sempreAccese`). Lampadario,
+applique e città della sala poker sono passati qui dal tablet. **Valori base** (`luci-base.js`, scelti dal proprietario
+la sera del 13 dicembre col pannello): valgono per tutti con Media e Alta (con la Bassa la Lobby resta quella di prima);
+l'amministratore vede i cursori già sui valori base, quello che cambia resta sul suo telefono, «Copia i valori» dà
+base più cambiamenti da incollare in `luci-base.js`. Il calcolo finale in Blender si rifà quando le luci sono decise.
 
 **Pulitore della luce** (13 dicembre sera): anche con 8 volte i raggi il soffitto dell'atrio restava a grana (un punto
 su due saltava del 5%). Ora `sale_luci.py` passa ogni mappa nel pulitore di Blender (OIDN, nodo Denoise del compositor,

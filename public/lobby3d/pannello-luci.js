@@ -1,18 +1,21 @@
 // Pannello delle luci (13 dicembre 2026, il proprietario: «un tasto che mi porta a un'interfaccia coi controlli luce di
 // quella sala, cursori da 0 a 100 che si muovono anche di 1 alla volta, tutte le cose che brillano»). Solo per
-// l'amministratore e solo su staging (e nelle pagine di prova dell'anteprima): serve a fare le prove delle luci, poi i
-// valori scelti si scrivono nel codice. Un tondo «💡» a destra apre il foglio della sala dove sei (o di un'altra).
+// l'amministratore (anche sull'app vera dalla sera del 13 dicembre 2026) e per le pagine di prova dell'anteprima: serve
+// a fare le prove delle luci, poi i valori scelti si incollano in luci-base.js («Copia i valori») e valgono per tutti,
+// con la grafica Media e Alta. Un tondo «💡» a destra apre il foglio della sala dove sei (o di un'altra).
 // Per ogni sala:
 // - luce calcolata (le sale fatte in Blender, luci-calcolate.js): faretti, luci della sala, LED e lumini, schermo;
 // - sala poker: lampadario e applique (uguali per tutti, come prima nel tablet) e le luci della città;
 // - luci del gioco (three.js) della sala, raggruppate per tipo, colore e forza;
 // - cose che brillano (materiali che fanno luce da soli: colore pieno o «emissive»);
 // - immagini piatte (quadri e schermi disegnati senza luce: si vedono accesi anche al buio).
-// Ogni cursore va da 0 a 100: 50 è com'è adesso, 0 spento, 100 quattro volte (la forza va col quadrato, così i passi
-// piccoli contano di più vicino allo spento). I valori restano su questo telefono (localStorage) finché non li rimetti
-// a 50; «Copia i valori» li dà in un testo da incollare in chat.
+// Ogni cursore va da 0 a 100: 50 è com'è nel codice, 0 spento, 100 quattro volte (la forza va col quadrato, così i
+// passi piccoli contano di più vicino allo spento). I valori base del club stanno in luci-base.js e si applicano a
+// tutti; quello che l'amministratore cambia resta sul suo telefono (localStorage) finché non lo rimette al valore
+// base; «Copia i valori» dà il tutto (base più cambiamenti) in un testo da incollare in luci-base.js.
 import * as THREE from 'three';
 import { regoleSale } from './luci-calcolate.js?v=4dfe2c1701';
+import { LUCI_BASE } from './luci-base.js?v=5ae9e8016a';
 
 const CHIAVE = 'binottoland-pannello-luci';
 const CALCOLATE = {
@@ -31,15 +34,17 @@ const GRUPPI = [
 const STANZE = ['Lobby', 'Sala giochi', 'Sala biliardo', 'Sala tavoli', 'Sala cinema', 'Sala poker'];
 const forza = v => (v / 50) ** 2;
 
-export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, sempreAccese }) {
-  const consentito = () =>
-    location.pathname.includes('/_prova') ||
-    (document.documentElement.dataset.env === 'staging' && isAdmin());
+export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, sempreAccese, grafica }) {
+  const consentito = () => location.pathname.includes('/_prova') || isAdmin();
+  // i valori base (luci-base.js) valgono con Media e Alta: con la Bassa la Lobby resta quella di prima
+  const base = () => (grafica?.() === 'Bassa' ? {} : LUCI_BASE);
   let valori = {};
   try {
     valori = JSON.parse(localStorage.getItem(CHIAVE) || '{}');
   } catch {}
   const salva = () => localStorage.setItem(CHIAVE, JSON.stringify(valori));
+  // il valore che vale adesso per una chiave: quello di questo telefono, se no quello base, se no 50
+  const val = k => valori[k] ?? base()[k] ?? 50;
 
   // ---- cosa c'è in ogni sala: luci e materiali che brillano, raggruppati sotto una chiave che resta uguale ----
   const voci = new Map(); // chiave -> { stanza, tipo, nome, colore, bersagli: Set }
@@ -126,7 +131,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
     for (const k of attive) {
       const v = voci.get(k);
       if (!v) continue;
-      const f = forza(valori[k] ?? 50);
+      const f = forza(val(k));
       for (const b of v.bersagli) {
         let t = tracce.get(b);
         if (v.tipo === 'speciale') {
@@ -160,7 +165,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
           b.emissiveIntensity = t.scritto = t.base * f;
         }
       }
-      if ((valori[k] ?? 50) === 50) attive.delete(k); // rimessa com'era: non serve più
+      if (val(k) === 50) attive.delete(k); // rimessa com'era: non serve più
     }
   }
   const prima = scene.onBeforeRender;
@@ -169,22 +174,30 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
     if (attive.size) passo();
   };
   function attiva() {
-    for (const [k, v] of Object.entries(valori))
-      if (v !== 50 && /^(luce|brilla|piatta|speciale|generale)\|/.test(k)) attive.add(k);
-    for (const [sala, r] of Object.entries(regoleSale)) {
-      const m = [0, 1, 2, 3].map(g => forza(valori[`calcolata|${sala}|${g}`] ?? 50));
-      if (m.some(x => x !== 1)) r.regola(...m);
-    }
+    for (const k of new Set([...Object.keys(base()), ...Object.keys(valori)]))
+      if (val(k) !== 50 && /^(luce|brilla|piatta|speciale|generale)\|/.test(k)) attive.add(k);
+    for (const [sala, r] of Object.entries(regoleSale))
+      r.regola(...[0, 1, 2, 3].map(g => forza(val(`calcolata|${sala}|${g}`))));
   }
-  // i valori salvati: appena la Lobby ha i suoi pezzi, e ogni tanto (i modelli arrivano dopo)
+  // i valori base e quelli salvati: appena la Lobby ha i suoi pezzi, e ogni tanto (i modelli arrivano dopo); per
+  // tutti, non solo per chi vede il pannello
   let giri = 0;
   const ancora = () => {
-    if (!consentito()) return;
     cerca();
     attiva();
     if (++giri < 6) setTimeout(ancora, 5000);
   };
   setTimeout(ancora, 4000);
+  // cambio di grafica (Bassa ↔ Media e Alta): i valori base entrano o escono. Le chiavi che tornano a 50 restano in
+  // «attive» finché passo() non le ha rimesse com'erano
+  let graficaVista = grafica?.();
+  const seCambiaGrafica = () => {
+    const g = grafica?.();
+    if (g === graficaVista) return;
+    graficaVista = g;
+    for (const k of Object.keys(LUCI_BASE)) if (voci.size) attive.add(k);
+    attiva();
+  };
 
   // ---- il tondo e il foglio ----
   const tondo = document.createElement('button');
@@ -199,6 +212,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
   // (la porta di prova tra atrio e sala giochi c'era per le prove del buio: tolta, 13 dicembre 2026 sera, il proprietario)
   let accese = false;
   setInterval(() => {
+    seCambiaGrafica();
     const s = consentito();
     if (tondo.hidden === s) tondo.hidden = !s;
     // per le prove: tutte le luci accese sempre, passando da una sala all'altra non si accendono e spengono (luci.js)
@@ -309,8 +323,9 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
     }
     d.append(h);
   }
+  // sul telefono resta solo quello che è diverso dal valore base
   const mettiValore = (k, v) => {
-    if (v === 50) delete valori[k];
+    if (v === (base()[k] ?? 50)) delete valori[k];
     else valori[k] = v;
     salva();
     rifaiFoto();
@@ -338,7 +353,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
     const nota = document.createElement('div');
     nota.style.cssText = 'color:#a99a80;font-size:12px;margin-top:4px';
     nota.textContent =
-      "50 = com'è adesso · 0 spento · 100 quattro volte (nella casella anche di più: 200 = sedici volte). Restano su questo telefono finché non li rimetti a 50.";
+      "50 = com'è nel codice · 0 spento · 100 quattro volte (nella casella anche di più: 200 = sedici volte). I valori base del club sono già messi; quello che cambi resta su questo telefono finché non lo rimetti al valore base. «Copia i valori» dà il tutto da incollare in luci-base.js.";
     d.append(nota);
 
     // il cielo: vale per tutta la Lobby
@@ -351,7 +366,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
         chiave: 'generale|cielo',
         nome: 'Luce di riempimento (finta)',
         colore: voci.get('generale|cielo').colore,
-        valore: valori['generale|cielo'] ?? 50,
+        valore: val('generale|cielo'),
         cambia: v => {
           mettiValore('generale|cielo', v);
           attive.add('generale|cielo');
@@ -369,10 +384,10 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
         riga(d, {
           chiave: k,
           nome: GRUPPI[g],
-          valore: valori[k] ?? 50,
+          valore: val(k),
           cambia: v => {
             mettiValore(k, v);
-            reg.regola(...[0, 1, 2, 3].map(i => forza(valori[`calcolata|${sala}|${i}`] ?? 50)));
+            reg.regola(...[0, 1, 2, 3].map(i => forza(val(`calcolata|${sala}|${i}`))));
           }
         });
       }
@@ -436,9 +451,9 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
           chiave: k,
           nome: v.nome + (v.bersagli.size > 1 ? ` ×${v.bersagli.size}` : ''),
           colore: v.colore,
-          valore: valori[k] ?? 50,
-          cambia: val => {
-            mettiValore(k, val);
+          valore: val(k),
+          cambia: x => {
+            mettiValore(k, x);
             attive.add(k);
           }
         });
@@ -455,7 +470,10 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
       fila.append(b);
     };
     tasto('📋 Copia i valori', () => {
-      const testo = JSON.stringify(valori, null, 1);
+      // tutto quello che vale adesso (base più cambiamenti), pronto per luci-base.js
+      const tutti = {};
+      for (const k of Object.keys({ ...LUCI_BASE, ...valori })) if (val(k) !== 50) tutti[k] = val(k);
+      const testo = JSON.stringify(tutti, null, 1);
       navigator.clipboard?.writeText(testo).catch(() => {});
       const area = document.createElement('textarea');
       area.value = testo;
@@ -469,7 +487,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
     tasto('⏻ Tutto spento (0)', () => {
       if (reg) {
         for (const g of reg.gruppi()) valori[`calcolata|${sala}|${g}`] = 0;
-        reg.regola(...[0, 1, 2, 3].map(i => forza(valori[`calcolata|${sala}|${i}`] ?? 50)));
+        reg.regola(...[0, 1, 2, 3].map(i => forza(val(`calcolata|${sala}|${i}`))));
       }
       // anche il cielo (vale per tutta la Lobby): per provare il buio vero
       for (const [k, v] of voci)
@@ -489,15 +507,15 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
       salva();
       disegna();
     });
-    tasto('↺ Questa sala a 50', () => {
+    // ai valori base (luci-base.js): si tolgono i cambiamenti di questo telefono per questa sala
+    tasto('↺ Questa sala ai valori base', () => {
       for (const k of Object.keys(valori))
         if (k.split('|')[1] === stanza || (sala && k.startsWith(`calcolata|${sala}|`))) {
-          valori[k] = 50;
+          delete valori[k];
           attive.add(k);
         }
-      if (reg) reg.regola(1, 1, 1, 1);
+      if (reg) reg.regola(...[0, 1, 2, 3].map(i => forza(val(`calcolata|${sala}|${i}`))));
       passo();
-      for (const k of Object.keys(valori)) if (valori[k] === 50) delete valori[k];
       salva();
       disegna();
     });

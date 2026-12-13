@@ -77,7 +77,8 @@ import { buildMovement } from './movimento.js?v=9513011fb1';
 import { buildControls } from './comandi.js?v=7e912781d5';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
-import { creaPannelloLuci } from './pannello-luci.js?v=c9cd763abe';
+import { creaSonno } from './sonno.js?v=08b059be81';
+import { creaPannelloLuci } from './pannello-luci.js?v=ab46951bbc';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=4dfe2c1701';
 
 
@@ -688,13 +689,8 @@ tableFootball.open(s.team,s.pair);return}
     place(LUNA.x, LUNA.end + 1.2, Math.PI, 0.12); heading = Math.PI;
     porte.lunaArmed = false;
   }
-  // app nascosta, o mini app ridotta a icona in Telegram (sleep/wake chiamati da app.js): niente disegno, niente film
-  function sleep(){app.clubStream?.(null);quietProjection();playProjection(null);resetMovement();cancelAnimationFrame(raf);last=0}
-  function wake(){if(document.hidden||film.asleep)return;playProjection(app.projection?.());syncTransport(true);if(active){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}}
-  document.addEventListener('visibilitychange', () => { if(document.hidden)sleep();else wake() });
-  // addormentata da Telegram ma qualcuno tocca o preme un tasto: chiaramente la mini app è davanti, si riparte
-  const rouse = () => { if (film.asleep && !document.hidden) { film.asleep = false; wake(); app.awake?.(); } };
-  for (const type of ['pointerdown', 'keydown']) addEventListener(type, rouse, true);
+  // sonno e risveglio: app nascosta o ridotta a icona (sonno.js)
+  const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { cancelAnimationFrame(raf); last = 0; }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
   // Misure (Debug → Misure della Lobby 3D, misure.js)
   const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, grafica, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
   // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
@@ -702,8 +698,8 @@ tableFootball.open(s.team,s.pair);return}
   // luci per stanza (luci.js)
   const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio, attendi: bagliore.attendi });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
-  // il pannello delle luci: solo l'amministratore su staging (pannello-luci.js)
-  creaPannelloLuci({ el, scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, sempreAccese: luci.sempreAccese });
+  // pannello delle luci (amministratore) e valori base per tutti (pannello-luci.js, luci-base.js)
+  creaPannelloLuci({ el, scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, sempreAccese: luci.sempreAccese, grafica: () => grafica });
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
   // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce
