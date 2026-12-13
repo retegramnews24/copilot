@@ -166,12 +166,15 @@ export function buildOlogramma({ scene }) {
         texFilm.minFilter = THREE.LinearFilter;
         texFilm.generateMipmaps = false;
         nuovoFotogramma = true;
-        const aspetta = v => {
-          if (video !== v) return;
+        // il video di adesso, fermato in una costante: quando il film si ferma «video» torna null e la richiesta già
+        // fatta non deve chiedere a null (errore nella console, 13 dicembre 2026)
+        const questo = video;
+        const aspetta = () => {
+          if (video !== questo) return;
           nuovoFotogramma = true;
-          v.requestVideoFrameCallback?.(() => aspetta(v));
+          questo.requestVideoFrameCallback?.(aspetta);
         };
-        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => aspetta(video));
+        questo.requestVideoFrameCallback?.(aspetta);
       }
       // un fotogramma nuovo (o, senza requestVideoFrameCallback, a ogni giro)
       if (nuovoFotogramma || !video.requestVideoFrameCallback) {
