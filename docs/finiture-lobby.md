@@ -355,6 +355,15 @@ mesh in `blender/radio.blend` sistemata (i fianchi a D erano due facce da 33 e 3
 ora triangoli regolari e spigoli vivi oltre 35°) e `radio.glb` rifatto. Il dettaglio vero ora sfuma le tre proiezioni
 secondo l'inclinazione della faccia: sulle superfici curve la venatura non si stira più.
 
+**Sala giochi** (13 dicembre sera, mentre il proprietario era a cena): luci calcolate (`SALE_CALCOLATE.giochi`, 412
+pezzi, neon e luci dei cabinati come cose che brillano), col pulitore. Fuori dal calcolo i pezzi che si muovono
+(racchette e palline del ping pong, flipper, omini del calcio balilla, rulli, leve e ruota di slot e roulette, dischi
+dell'air hockey, poltrone girevoli, ante delle porte, tasti). Materiali veri e vetro: non ancora (da scegliere col
+proprietario). Nel pannello delle luci la sala giochi ha anche la luce calcolata. Il controllo a ogni fotogramma delle
+luci calcolate ora lo fa un segnaposto invisibile per sala (`controllo_luci_<sala>`): prima stava su ogni pezzo, e
+`unisci.js` non univa più i pezzi fermi che lo avevano (56 pezzi in più da disegnare nella sala giochi). Esc dal cinema 2D torna alla Lobby
+3D anche quando la tastiera è rimasta alla pagina sotto (`cinema-lobby.js`).
+
 **Fascio del proiettore come nella realtà** (`proiezione.js`; studiato prima in Blender, scena «Fascio proiettore»:
 luce spot con la diapositiva e foschia solo dentro la piramide rettangolare, telecamere `studio_fondo`, `studio_lato`,
 `studio_schermo`, `studio_dietro`). Il fascio è la piramide rettangolare dall'obiettivo ai quattro angoli dello

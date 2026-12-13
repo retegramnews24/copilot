@@ -54,11 +54,11 @@ import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=73e7d83605';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
-import { buildCardRoom } from './sala-tavoli.js?v=36b9e45758';
-import { buildBilliardRoom } from './sala-biliardo.js?v=3075e55b35';
+import { buildCardRoom } from './sala-tavoli.js?v=1e164a0ee2';
+import { buildBilliardRoom } from './sala-biliardo.js?v=f885d692ca';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
-import { buildCinemaRoom } from './sala-cinema.js?v=3a7f486106';
+import { buildCinemaRoom } from './sala-cinema.js?v=13d04c7ae7';
 import { buildFilm } from './film.js?v=d5a71a3a24';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=91d0c999cf';
 import { buildNotices } from './avvisi.js?v=82c8779215';
@@ -77,8 +77,8 @@ import { buildMovement } from './movimento.js?v=9513011fb1';
 import { buildControls } from './comandi.js?v=7e912781d5';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
-import { creaPannelloLuci } from './pannello-luci.js?v=451cf1bd1c';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=d158263e75';
+import { creaPannelloLuci } from './pannello-luci.js?v=c9cd763abe';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=4dfe2c1701';
 
 
 
@@ -314,6 +314,7 @@ function buildLobby3D(app, life) {
   const { COIN_SLOT, corridor, lunaButton, lunaDoor, lunaDoorOpen, zoneCoin, zoneDoorOpen, zoneSound, zoneUnlocked } = porte;
   // atrio: luci calcolate in Blender con Media e Alta (luci-calcolate.js), dopo tutto quello che ci sta dentro
   creaLuciCalcolate(scene, 'atrio');
+  creaLuciCalcolate(scene, 'giochi'); // sala giochi: come l'atrio
   // ========== rifiniture delle pareti, stanza per stanza (trimWall, stile «Circolo») ==========
   const TRIM = {
     // atrio: crema sopra, boiserie di noce sotto, battisedia d'ottone, cornice avorio

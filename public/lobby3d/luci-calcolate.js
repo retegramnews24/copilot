@@ -151,7 +151,21 @@ export const SALE_CALCOLATE = {
       { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => m.userData.tipo === 'velluto' }
     ]
   },
-  // cinema (13 dicembre 2026): pavimento più basso di 60 cm e tetto a 5,5 m; le luci di sala si abbassano col film
+  // sala giochi (13 dicembre 2026 sera): neon, cabinati, flipper, calcio balilla; le cose che brillano (neon, luci
+  // dei cabinati) fanno luce nel calcolo; i pezzi che si muovono restano con le luci del gioco
+  giochi: {
+    file: 'sala-giochi-luci',
+    zona: [-19.4, -7.0, -6.15, 6.15],
+    scatola: [-19.0, 0, -6.0, -7.16, 3.4, 6.0],
+    foto: [-13, 1.5, 0],
+    forza: [2.94, 2.52, 2.52],
+    emettitori: 'tutti',
+    // racchette e palline del ping pong, flipper, omini del calcio balilla, rulli, leve e ruota della roulette e delle
+    // slot, dischi dell'air hockey, poltrone girevoli, ante delle porte, tasti
+    escludi:
+      /^(racchetta|flipper_mobile|flipper_(alto|dx|sx)|uniti_giocatore|uniti_bal_|Sfera|rullo_|leva|pallina|disco|piattello|pulsante|porta_anta|rotore|tasto|poltrona_)/,
+    materiali: []
+  }, // cinema (13 dicembre 2026): pavimento più basso di 60 cm e tetto a 5,5 m; le luci di sala si abbassano col film
   // e i materiali si scuriscono (sala-cinema.js): le luci calcolate seguono tutte e due
   cinema: {
     file: 'sala-cinema-luci',
@@ -647,7 +661,6 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
       const vecchia = o.geometry;
       o.geometry = rifai(vecchia, d);
       o.material = Array.isArray(o.material) ? o.material.map(m => copia(m, o)) : copia(o.material, o);
-      o.onBeforeRender = controlla;
       fatti.add(o);
       fotoDopo = performance.now() + 1000; // la foto dei riflessi con le luci nuove
     }
@@ -834,10 +847,22 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     if (livello === 'bassa' && riflessiSu) riflessi(false);
     else if (livello !== 'bassa' && !riflessiSu && cubo && faccia < 0 && !fotoDopo) riflessi(true);
   }
-  // finché i file non ci sono: il controllo sui pezzi fatti nel codice, che ci sono già
-  for (const o of pezziDaCuocere(scene, zona, SALE_CALCOLATE[sala].escludi))
-    if (!o.onBeforeRender || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender)
-      o.onBeforeRender = controlla;
+  // il controllo a ogni fotogramma (grafica, foto dei riflessi, luci che seguono le lampade) lo fa un segnaposto
+  // invisibile, uno per sala: prima stava su ogni pezzo della sala, e unisci.js non univa più i pezzi fermi che lo
+  // avevano (sala giochi, 13 dicembre 2026: 56 pezzi in più da disegnare)
+  const sentinella = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(new Float32Array(9), 3)
+    ),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+  );
+  sentinella.name = 'controllo_luci_' + sala;
+  sentinella.frustumCulled = false;
+  sentinella.position.set((zona[0] + zona[1]) / 2, 1, (zona[2] + zona[3]) / 2);
+  sentinella.userData.mobile = true; // fuori dal calcolo e dal pannello delle luci
+  sentinella.onBeforeRender = controlla;
+  scene.add(sentinella);
   controlla();
   if (location.pathname.includes('/_prova') || window.Telegram?.WebApp)
     (window.luciSale ||= {})[sala] = { regola };

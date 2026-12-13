@@ -27,7 +27,7 @@ from mathutils import Vector
 QUI = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(os.getcwd(), "blender")
 MODELLI = os.path.join(QUI, "..", "public", "lobby3d", "models")
 FILE = {"biliardo": "sala-biliardo-luci", "tavoli": "sala-tavoli-luci", "cinema": "sala-cinema-luci",
-        "atrio": "sala-atrio-luci"}
+        "atrio": "sala-atrio-luci", "giochi": "sala-giochi-luci"}
 
 
 def lum(c):

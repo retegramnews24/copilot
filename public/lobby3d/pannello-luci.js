@@ -12,14 +12,15 @@
 // piccoli contano di più vicino allo spento). I valori restano su questo telefono (localStorage) finché non li rimetti
 // a 50; «Copia i valori» li dà in un testo da incollare in chat.
 import * as THREE from 'three';
-import { regoleSale } from './luci-calcolate.js?v=d158263e75';
+import { regoleSale } from './luci-calcolate.js?v=4dfe2c1701';
 
 const CHIAVE = 'binottoland-pannello-luci';
 const CALCOLATE = {
   Lobby: 'atrio',
   'Sala biliardo': 'biliardo',
   'Sala tavoli': 'tavoli',
-  'Sala cinema': 'cinema'
+  'Sala cinema': 'cinema',
+  'Sala giochi': 'giochi'
 };
 const GRUPPI = [
   'Faretti dei tavoli',
@@ -195,22 +196,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
   tondo.hidden = true;
   const pdx = el.querySelector('.l3d-pdx');
   (pdx || el).prepend(tondo);
-  // la porta tra l'atrio e la sala giochi, per le prove del buio (13 dicembre 2026, il proprietario: «metti una porta
-  // per ora tra lobby e arcade, devo testare il buio totale»): chiusa, le luci della sala giochi non arrivano
-  // nell'atrio. Solo per chi ha il pannello; non fa ombra nel calcolo delle luci (userData.mobile)
-  const porta = new THREE.Mesh(
-    new THREE.BoxGeometry(0.08, 2.5, 2.6),
-    new THREE.MeshStandardMaterial({ color: '#3b2416', roughness: 0.6 })
-  );
-  porta.position.set(-7, 1.25, 0);
-  porta.userData.mobile = true;
-  porta.visible = false;
-  scene.add(porta);
-  let portaChiusa = localStorage.getItem(CHIAVE + '-porta') !== '0';
-  const mettiPorta = () => {
-    porta.visible = portaChiusa;
-    sempreAccese?.(true, portaChiusa ? ['Sala giochi'] : []);
-  };
+  // (la porta di prova tra atrio e sala giochi c'era per le prove del buio: tolta, 13 dicembre 2026 sera, il proprietario)
   let accese = false;
   setInterval(() => {
     const s = consentito();
@@ -218,7 +204,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
     // per le prove: tutte le luci accese sempre, passando da una sala all'altra non si accendono e spengono (luci.js)
     if (s && !accese) {
       accese = true;
-      mettiPorta();
+      sempreAccese?.(true);
     }
   }, 1000);
   // cambiate le luci: le foto dei riflessi delle sale si rifanno (dopo un attimo, non a ogni passo del cursore)
@@ -478,13 +464,6 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, s
         'width:100%;height:120px;margin-top:8px;background:#000;color:#eee;border-radius:8px';
       d.append(area);
       area.select();
-    });
-    tasto(portaChiusa ? '🚪 Apri la sala giochi' : '🚪 Chiudi la sala giochi', () => {
-      portaChiusa = !portaChiusa;
-      localStorage.setItem(CHIAVE + '-porta', portaChiusa ? '1' : '0');
-      mettiPorta();
-      rifaiFoto();
-      disegna();
     });
     // tutto spento: ogni cursore di questa sala a 0 (13 dicembre 2026, il proprietario)
     tasto('⏻ Tutto spento (0)', () => {

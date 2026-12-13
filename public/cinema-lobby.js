@@ -267,6 +267,17 @@ export function createCinemaLobby({
     tg?.BackButton?.show();
   }
   $('open-cinema').onclick = () => openCinema();
+  // Esc dal cinema 2D torna alla Lobby (13 dicembre 2026, il proprietario: «non porta indietro con Esc»): aperto il
+  // cinema, la tastiera restava alla pagina sotto e l'Esc della pagina del cinema (cinema.js) non arrivava mai. Ora la
+  // tastiera passa al cinema appena si carica e, se Esc arriva comunque qui, si esce lo stesso
+  $('cinema-frame').addEventListener('load', () => {
+    if (!$('cinema-overlay').hidden) $('cinema-frame').contentWindow?.focus();
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.repeat || $('cinema-overlay').hidden || cinemaMinimized) return;
+    if (event.target?.matches?.('input,textarea,select')) return;
+    leaveCinema();
+  });
   async function lookupCinemaYouTube(id, params) {
     if (!Number.isSafeInteger(id) || !params || typeof params !== 'object') return;
     cinemaLookup?.abort();

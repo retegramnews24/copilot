@@ -51,12 +51,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   tavoli/cinema divisi in due mezzi muri; un pezzo sta nella sala del suo centro. **Pannello delle luci** (`💡`,
   `pannello-luci.js`): solo l'amministratore su staging; ogni sala coi cursori 0-100 (50 = com'è adesso) per luce
   calcolata, luci del gioco, cose che brillano, immagini piatte, schermi speciali e cielo; «Tutto spento», «Copia i
-  valori», porta di prova tra atrio e sala giochi; luci tutte accese passando da una sala all'altra. Le luci della sala
+  valori»; luci tutte accese passando da una sala all'altra. Le luci della sala
   poker (lampadario, applique, città) sono passate dal tablet al pannello: **prima di portarlo su `main`** decidere come
   le regola l'amministratore lì (il pannello c'è solo su staging). **Calcolo finale in Blender** di tutte le sale quando
   il proprietario ha deciso le luci col pannello (`tutto(..., finale=True)`). Il pulitore di Blender (OIDN) è già in
   ogni calcolo: soffitto e muri senza grana in atrio, sala tavoli, biliardo e cinema (13 dicembre sera). Quadri di
-  William, Nike e Milky coi lumini veri del gioco; macchinetta del cambio laccata; radio di legno vero. Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
+  William, Nike e Milky coi lumini veri del gioco; macchinetta del cambio laccata; radio di legno vero. **Sala giochi**
+  con le luci calcolate (sera del 13 dicembre) ed Esc dal cinema 2D che torna alla Lobby; materiali veri e vetro della sala giochi da scegliere col proprietario. Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
   tondo, sedia di velluto a guscio dalla foto del proprietario, `blender/sala_tavoli_*.py`, non nei commit): **lasciati
   stare per ora**, nel gioco restano quelli di 053d568.
 - **Cinema, terza sala (13 dicembre 2026).** Luci calcolate che seguono il film, luce dello schermo sulla sala,
