@@ -47,7 +47,8 @@ export function buildControls(kit) {
     if (!kit.active) return;
     // con un pannello aperto (tablet della sala poker, menu del bar…) i tasti non muovono il personaggio, ma il
     // rilascio conta: prima un tasto tenuto premuto mentre si apriva il pannello restava premuto e si correva da soli
-    if (document.querySelector('dialog[open]')) {
+    // (il pannello delle luci no: si cammina con WASD mentre si provano le luci)
+    if (document.querySelector('dialog[open]:not(.pannello-luci)')) {
       if (e.type === 'keyup') {
         keys.delete(e.code === 'ShiftLeft' ? 'sprint' : e.key.toLowerCase());
         if (e.code === 'ControlLeft') kit.crouching = false;
@@ -141,7 +142,8 @@ export function buildControls(kit) {
     }
     // scrivendo in un campo o muovendo un cursore i tasti non muovono il personaggio; il rilascio però conta sempre
     // (prima un W lasciato sopra un cursore del tablet della sala poker restava premuto e il personaggio correva da solo)
-    if (e.type === 'keydown' && e.target?.matches?.('input,select')) return;
+    // nei campi dove si scrive i tasti sono del campo; i cursori (pannello delle luci) no: WASD continua a muovere
+    if (e.type === 'keydown' && e.target?.matches?.('input:not([type=range]),select')) return;
     if (e.code === 'KeyG' && !kit.sedute.seating) {
       if (e.type === 'keydown' && !e.repeat) toggleCarry();
       return;
@@ -236,6 +238,8 @@ export function buildControls(kit) {
       e.pointerType === 'mouse' &&
       !locked() &&
       !bacheca.boardOpen &&
+      // col pannello delle luci aperto il mouse resta libero: si gira la visuale trascinando e si toccano i cursori
+      !document.querySelector('dialog.pannello-luci[open]') &&
       performance.now() >= lockRetryAt &&
       host.requestPointerLock &&
       !e.target.closest?.('button,input,select,a,label')
@@ -381,7 +385,8 @@ export function buildControls(kit) {
       drag &&
       !drag.moved &&
       e.button === 0 &&
-      !drag.paddle
+      !drag.paddle &&
+      !document.querySelector('dialog.pannello-luci[open]') // col pannello delle luci un clic non tira pugni
     )
       punch();
     if (e.pointerType === 'mouse' && (e.button === 2 || e.type !== 'pointerup')) kit.guarding = false;

@@ -124,7 +124,10 @@ export function buildOlogramma({ scene }) {
         y1 = Math.max(y1, punto.y);
       }
       uniforms.riqMin.value.set(vista.x + ((x0 + 1) / 2) * vista.z, vista.y + ((y0 + 1) / 2) * vista.w);
-      uniforms.riqDim.value.set(Math.max(1, ((x1 - x0) / 2) * vista.z), Math.max(1, ((y1 - y0) / 2) * vista.w));
+      uniforms.riqDim.value.set(
+        Math.max(1, ((x1 - x0) / 2) * vista.z),
+        Math.max(1, ((y1 - y0) / 2) * vista.w)
+      );
     };
     gruppo.add(mesh);
     if (filo) {
@@ -136,22 +139,44 @@ export function buildOlogramma({ scene }) {
   });
 
   let video = null,
-    texFilm = null;
+    texFilm = null,
+    nuovoFotogramma = false;
   // stato: 'film' (si vede il video), 'scritta' (YouTube o film non leggibile), 'spento' (niente in proiezione)
   let stato = 'spento';
   // a ogni fotogramma da lobby3d.js: t in secondi, proiettore del cinema (proiezione.js: il video del film e se si
   // può leggere), previewKey (vuota se il film non gira: cinema senza proiezione o personaggio lontano)
   function tick(t, { filmVideo, filmReadable }, inProiezione) {
     if (!mesh) return;
-    stato = !inProiezione ? 'spento' : filmVideo && filmReadable && filmVideo.readyState >= 2 ? 'film' : 'scritta';
+    stato = !inProiezione
+      ? 'spento'
+      : filmVideo && filmReadable && filmVideo.readyState >= 2
+        ? 'film'
+        : 'scritta';
     mesh.visible = stato !== 'spento';
     uniforms.tempo.value = t;
     if (stato === 'film') {
       if (video !== filmVideo) {
         texFilm?.dispose();
         video = filmVideo;
-        texFilm = new THREE.VideoTexture(video);
+        // non una VideoTexture: quella copia il fotogramma da sola quando il video ne annuncia uno nuovo, anche se nel
+        // frattempo il film sta cambiando o caricando («WebGL: texImage2D: no video» nella console, 13 dicembre 2026).
+        // Qui si copia solo dentro tick, quando il video ha davvero un fotogramma (readyState >= 2, controllato sopra)
+        texFilm = new THREE.Texture(video);
         texFilm.colorSpace = THREE.SRGBColorSpace;
+        texFilm.minFilter = THREE.LinearFilter;
+        texFilm.generateMipmaps = false;
+        nuovoFotogramma = true;
+        const aspetta = v => {
+          if (video !== v) return;
+          nuovoFotogramma = true;
+          v.requestVideoFrameCallback?.(() => aspetta(v));
+        };
+        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => aspetta(video));
+      }
+      // un fotogramma nuovo (o, senza requestVideoFrameCallback, a ogni giro)
+      if (nuovoFotogramma || !video.requestVideoFrameCallback) {
+        texFilm.needsUpdate = true;
+        nuovoFotogramma = false;
       }
       uniforms.film.value = texFilm;
       uniforms.luce.value = 1;

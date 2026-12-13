@@ -73,6 +73,26 @@ export function createWalls({ scene, colliders, wallMeshes }) {
     wallMeshes.push(o);
     solid(x0, x1, z - t / 2, z + t / 2);
   };
+  // muro tra l'atrio e la sala a nord o a sud (z = ±6,15): due mezzi muri da 15 cm, uno per stanza, così ognuno prende
+  // le luci calcolate della sua (luci-calcolate.js: un pezzo sta in una sala sola, quella del suo centro; 13 dicembre
+  // 2026, l'atrio). mAtrio dal lato dell'atrio, mAltra dall'altro
+  const wallX2 = (x0, x1, z, mAtrio, mAltra) => {
+    const s = Math.sign(z); // l'atrio è dal lato verso z = 0
+    for (const [m, dz] of [
+      [mAtrio, -s * 0.075],
+      [mAltra, s * 0.075]
+    ])
+      wallMeshes.push(box(x1 - x0, H, 0.15, [wallSide, wallSide, m, m, m, m], (x0 + x1) / 2, H / 2, z + dz));
+    solid(x0, x1, z - 0.15, z + 0.15);
+  };
+  const architrave2 = (w, z, mAtrio, mAltra) => {
+    const s = Math.sign(z);
+    for (const [m, dz] of [
+      [mAtrio, -s * 0.075],
+      [mAltra, s * 0.075]
+    ])
+      wallMeshes.push(box(w, H - DOOR_H, 0.15, m, 0, (H + DOOR_H) / 2, z + dz));
+  };
   const wallZ = (z0, z1, x, m, t = 0.3) => {
     const o = box(t, H, z1 - z0, m, x, H / 2, (z0 + z1) / 2);
     wallMeshes.push(o);
@@ -135,20 +155,10 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       // dal lato della sala tavoli la parete è come le altre tre: carta da parati crema coi simboli dei giochi
       // marroncini (luci-calcolate.js; 13 dicembre 2026, il proprietario)
       const tavoli = std('#e3d7bc', 0.92);
-      wallX(x0, -DOOR, -6.15, finish, 0.3, tavoli);
-      wallX(DOOR, x1, -6.15, finish, 0.3, tavoli);
+      wallX2(x0, -DOOR, -6.15, finish, tavoli);
+      wallX2(DOOR, x1, -6.15, finish, tavoli);
       // architrave della porta della sala tavoli: anche lui ferma la telecamera
-      wallMeshes.push(
-        box(
-          2 * DOOR,
-          H - DOOR_H,
-          0.3,
-          [wallM, wallM, wallM, wallM, wallM, tavoli],
-          0,
-          (H + DOOR_H) / 2,
-          -6.15
-        )
-      );
+      architrave2(2 * DOOR, -6.15, wallM, tavoli);
     } else if (x0 === -19) {
       // sala giochi: la porta blindata della Zona operativa (corridor.js) accanto al quadro «INSERT COIN»
       // i pezzi di muro finiscono 2 cm prima del vano: il fianco resta dietro lo stipite (prima coincidevano e
@@ -173,9 +183,9 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       }
     }
     if (x0 === -7) {
-      wallX(-7, -1.65, 6.15, finish);
-      wallX(1.65, 7, 6.15, finish);
-      wallMeshes.push(box(3.3, H - DOOR_H, 0.3, wallM, 0, (H + DOOR_H) / 2, 6.15));
+      wallX2(-7, -1.65, 6.15, finish, finish);
+      wallX2(1.65, 7, 6.15, finish, finish);
+      architrave2(3.3, 6.15, wallM, wallM);
     } else if (x0 === -19) {
       // sala giochi, parete sud: dopo il muretto di Binotto Simulator la porta segreta della sala sicurezza
       // (security-room.js); i due pezzi e la porta hanno il murale continuo, così da fuori non si vede niente

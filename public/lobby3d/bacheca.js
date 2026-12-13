@@ -371,6 +371,7 @@ export function buildBoard(kit) {
   // il divano dal lato del biliardo a x 3,285 (8 dicembre 2026, spostato dal proprietario in blender/sala-giochi.blend
   // per far posto al distributore delle birre); quello dal lato della sala giochi resta a -3,6
   const sofaX = sx => (sx < 0 ? -3.6 : 3.285);
+  const velluti = new Map(); // i materiali di velluto dei divani, uno per colore
   for (const sx of [-1, 1]) {
     const g = new THREE.Group();
     // divani morbidi: spigoli tondi e cuscini
@@ -387,6 +388,24 @@ export function buildBoard(kit) {
       new URL(sx < 0 ? 'models/divano_lobby.glb' : 'models/divano_lobby_bordeaux.glb', import.meta.url).href,
       gltf => {
         g.clear();
+        // velluto al posto della pelle, stessi colori (13 dicembre 2026, scelta del proprietario): la lucentezza morbida
+        // del pelo (sheen); con Media e Alta anche la trama del velluto (luci-calcolate.js, userData.tipo)
+        gltf.scene.traverse(o => {
+          if (!o.isMesh || !/^pelle_/.test(o.material.name)) return;
+          const p = o.material;
+          o.material =
+            velluti.get(p.name) ||
+            new THREE.MeshPhysicalMaterial({
+              name: p.name.replace('pelle_', 'velluto_'),
+              color: p.color,
+              roughness: 0.92,
+              sheen: 1,
+              sheenRoughness: 0.45,
+              sheenColor: p.color.clone().lerp(new THREE.Color('#ffffff'), 0.35)
+            });
+          o.material.userData.tipo = 'velluto';
+          velluti.set(p.name, o.material);
+        });
         gltf.scene.rotation.y = Math.PI;
         g.add(gltf.scene);
       }

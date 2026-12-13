@@ -33,7 +33,12 @@ export const SALE_CALCOLATE = {
       // (13 dicembre 2026, scelti dal proprietario dal vivo: due volte «più marcati»)
       // muri: intonaco dipinto (13 dicembre 2026: «le pareti con la moquette dove le hai mai viste?», il proprietario)
       { dettaglio: 'intonaco', scala: 2.0, forza: [0.5, 0.6, 0.4], prende: m => colore(m, '6e2a26') },
-      { dettaglio: 'legno', scala: 1.4, forza: [2.55, 1.56, 1.92], prende: m => colore(m, '3e2519', '22140d') },
+      {
+        dettaglio: 'legno',
+        scala: 1.4,
+        forza: [2.55, 1.56, 1.92],
+        prende: m => colore(m, '3e2519', '22140d')
+      },
       {
         dettaglio: 'legno',
         scala: 1.0,
@@ -47,7 +52,13 @@ export const SALE_CALCOLATE = {
         forza: [2.4, 1.44, 1.92],
         prende: m => colore(m, '0c5e38', '0b5a36', '174c86', '164981')
       },
-      { dettaglio: 'piastrelle', scala: 1.2, forza: [1.5, 1.2, 1.6], senzaMappa: true, prende: (m, o) => pavimento(o) }
+      {
+        dettaglio: 'piastrelle',
+        scala: 1.2,
+        forza: [1.5, 1.2, 1.6],
+        senzaMappa: true,
+        prende: (m, o) => pavimento(o)
+      }
     ]
   },
   // sala tavoli (13 dicembre 2026): tavoli e sedie sono a istanze, restano con le luci del gioco ma fanno ombra nel
@@ -63,9 +74,70 @@ export const SALE_CALCOLATE = {
       // muri: carta da parati crema coi simboli dei giochi marroncini, satinati (13 dicembre 2026, il proprietario: «togli
       // quella moquette dai muri, metti una carta da parati con dei simboli dei giochi»)
       { dettaglio: 'carta-giochi', scala: 1.4, forza: [-1.9, 1.0, 0.6], prende: m => colore(m, 'e3d7bc') },
-      { dettaglio: 'legno', scala: 1.4, forza: [5.7, 2.25, 4.9], prende: m => colore(m, '583828', '5a3a28', '2e1d14') },
-      { dettaglio: 'feltro', scala: 0.35, forza: [5.4, 2.07, 4.9], prende: m => m.map && m.roughness === 0.86 },
-      { dettaglio: 'moquette', scala: 0.6, forza: [1.6, 1.2, 1.5], senzaMappa: true, prende: (m, o) => pavimento(o) }
+      {
+        dettaglio: 'legno',
+        scala: 1.4,
+        forza: [5.7, 2.25, 4.9],
+        prende: m => colore(m, '583828', '5a3a28', '2e1d14')
+      },
+      {
+        dettaglio: 'feltro',
+        scala: 0.35,
+        forza: [5.4, 2.07, 4.9],
+        prende: m => m.map && m.roughness === 0.86
+      },
+      {
+        dettaglio: 'moquette',
+        scala: 0.6,
+        forza: [1.6, 1.2, 1.5],
+        senzaMappa: true,
+        prende: (m, o) => pavimento(o)
+      }
+    ]
+  },
+  // atrio (13 dicembre 2026): le quattro porte aperte sulle altre sale; le cose che brillano (insegne, lampadine dei
+  // lampadari) fanno luce nel calcolo
+  atrio: {
+    file: 'sala-atrio-luci',
+    zona: [-7.0, 7.0, -6.15, 6.15],
+    scatola: [-6.84, 0, -6.0, 6.84, 3.4, 6.0],
+    foto: [0, 1.5, 0],
+    forza: [2.94, 2.52, 2.52],
+    emettitori: 'tutti',
+    // i pezzi che si muovono nelle macchinette (prodotti, spirali, tasti, rulli, braccio, flaconi, pentola…): restano con
+    // le luci del gioco, se no si porterebbero dietro la luce e l'ombra del posto dove erano nel calcolo
+    escludi:
+      /^(prodotto_|spirale|tasto|rullo|wurstel|flacone|braccio|dito_|botola|sportello|punzone|rotolo|pentola|mucchio|lampadine|pila_cartocci|panini_scorta|macchinetta_erogatore)/,
+    // le vetrine delle tre macchinette: vetro vero con la Alta (si vede attraverso, con la rifrazione), più riflessi con
+    // la Media, come prima con la Bassa
+    vetri: /^vetro_(macchinetta|hotdog|popcorn)$/,
+    // materiali veri (13 dicembre 2026, scelte del proprietario): muri a righe, parquet e boiserie di legno, divani di
+    // velluto (bacheca.js)
+    materiali: [
+      // muri: carta da parati crema a righe verticali tono su tono (al posto del disegno di prima)
+      {
+        dettaglio: 'carta-righe',
+        scala: 0.96,
+        forza: [1.0, 1.0, 0.5],
+        senzaMappa: true,
+        prende: m => m.map && m.roughness === 0.84
+      },
+      { dettaglio: 'carta-righe', scala: 0.96, forza: [1.0, 1.0, 0.5], prende: m => colore(m, 'e6d7bc') },
+      // parquet: la foto vera di un pavimento di rovere a doghe al posto del disegno del codice
+      {
+        dettaglio: 'parquet',
+        scala: 1.2,
+        forza: [1.0, 1.0, 1.2],
+        senzaMappa: true,
+        prende: (m, o) => pavimento(o)
+      },
+      {
+        dettaglio: 'legno',
+        scala: 1.4,
+        forza: [2.55, 1.56, 1.92],
+        prende: m => colore(m, '5a3a28', '2e1d14', '3b2416') || /^cr_(noce|doghe)$/.test(m.name)
+      },
+      { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => m.userData.tipo === 'velluto' }
     ]
   },
   // cinema (13 dicembre 2026): pavimento più basso di 60 cm e tetto a 5,5 m; le luci di sala si abbassano col film
@@ -89,7 +161,12 @@ export const SALE_CALCOLATE = {
     materiali: [
       { dettaglio: 'stoffa', scala: 0.9, forza: [2.7, 1.2, 1.6], prende: m => m.userData.tipo === 'velluto' },
       { dettaglio: 'stoffa', scala: 1.2, forza: [2.0, 1.2, 1.4], prende: m => m.userData.tipo === 'stoffa' },
-      { dettaglio: 'moquette', scala: 0.6, forza: [2.0, 1.3, 1.8], prende: m => m.userData.tipo === 'moquette' },
+      {
+        dettaglio: 'moquette',
+        scala: 0.6,
+        forza: [2.0, 1.3, 1.8],
+        prende: m => m.userData.tipo === 'moquette'
+      },
       { dettaglio: 'pelle', scala: 0.5, forza: [1.5, 1.4, 1.8], prende: m => m.userData.tipo === 'pelle' }
     ]
   }
@@ -104,6 +181,10 @@ function pavimento(o) {
   scatola.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
   return scatola.max.y < 0.05 && scatola.max.x - scatola.min.x > 8 && scatola.max.z - scatola.min.z > 8;
 }
+// le sale calcolate già costruite, per il pannello delle luci (pannello-luci.js): sala -> { regola, molt, gruppi }
+export const regoleSale = {};
+// una foto dei riflessi in corso (di qualunque sala): dentro non ne parte un'altra
+let dentroFoto = false;
 // le immagini di dettaglio, una volta sola (grigio neutro finché non arrivano)
 const immagini = new Map();
 function dettagli(nome) {
@@ -157,9 +238,12 @@ export function chiave(o) {
   const g = o.geometry;
   if (!g.boundingBox) g.computeBoundingBox();
   scatola.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
-  return [o.name, g.attributes.position.count, ...scatola.min.toArray().map(cm), ...scatola.max.toArray().map(cm)].join(
-    '|'
-  );
+  return [
+    o.name,
+    g.attributes.position.count,
+    ...scatola.min.toArray().map(cm),
+    ...scatola.max.toArray().map(cm)
+  ].join('|');
 }
 
 // in vista: lui e tutti i genitori
@@ -173,21 +257,27 @@ function fermo(o) {
     if (p.userData.luciNo || p.userData.mobile || /^(sgabello|tenda)/.test(p.name)) return false;
   return true;
 }
+// un pezzo sta in una sala sola: quella dove cade il centro della sua scatola (da x0 compreso a x1 escluso, 1 mm di
+// margine per i pezzi proprio sul confine, come gli stipiti delle porte). Prima bastava toccare la sala: i pezzi tra
+// due sale (muri, stipiti) finivano in tutte e due (13 dicembre 2026, con l'atrio)
+const centro = new THREE.Vector3();
 function tocca(o, [x0, x1, z0, z1]) {
   const g = o.geometry;
   if (!g.boundingBox) g.computeBoundingBox();
-  scatola.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
-  return scatola.max.x > x0 + 0.05 && scatola.min.x < x1 && scatola.max.z > z0 + 0.1 && scatola.min.z < z1 - 0.1;
+  scatola.copy(g.boundingBox).applyMatrix4(o.matrixWorld).getCenter(centro);
+  return centro.x >= x0 - 1e-3 && centro.x < x1 - 1e-3 && centro.z >= z0 - 1e-3 && centro.z < z1 - 1e-3;
 }
-const illuminato = m => (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && !m.transparent && !m.transmission;
+const illuminato = m =>
+  (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) && !m.transparent && !m.transmission;
 
 // i pezzi che ricevono le luci calcolate (e che fanno ombra nel calcolo)
-export function pezziDaCuocere(scene, zona) {
+export function pezziDaCuocere(scene, zona, escludi = null) {
   const out = [];
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry?.attributes.normal) return;
     if (![].concat(o.material).every(illuminato) || !fermo(o) || !tocca(o, zona)) return;
+    if (escludi) for (let p = o; p; p = p.parent) if (escludi.test(p.name)) return;
     out.push(o);
   });
   return out;
@@ -319,7 +409,9 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
           veroMappa: dettagli(regola.dettaglio),
           veroScala: { value: scala },
           // il rilievo in proporzione alla misura del dettaglio (l'altezza della mappa vale circa 2 mm)
-          veroForza: { value: new THREE.Vector3(regola.forza[0], regola.forza[1], (regola.forza[2] * 2) / scala) },
+          veroForza: {
+            value: new THREE.Vector3(regola.forza[0], regola.forza[1], (regola.forza[2] * 2) / scala)
+          },
           veroMedia: { value: mediaMappa(m.map) }
         };
         c.userData.vero = vero; // per le prove dalla console
@@ -344,6 +436,47 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
       lucidi.set(m, c);
     }
     return lucidi.get(m);
+  }
+
+  // --- Vetri (SALE_CALCOLATE[sala].vetri), come in sala poker (sala-poker-vetri.js): al posto del vetro trasparente
+  // semplice uno fisico con gli stessi valori. Con la Alta vetro vero («transmission»: si vede attraverso con la
+  // rifrazione), con la Media più riflessi della sala, con la Bassa come prima
+  const vetri = new Map(); // materiale di prima -> { f, opacita, ruvido, colore, lato }
+  function vetro(m) {
+    if (!vetri.has(m)) {
+      const f = new THREE.MeshPhysicalMaterial();
+      THREE.MeshStandardMaterial.prototype.copy.call(f, m);
+      f.defines = { STANDARD: '', PHYSICAL: '' }; // senza, il vetro vero non si compila (sala-poker-vetri.js)
+      f.name = m.name;
+      f.ior = 1.5;
+      f.specularIntensity = 1;
+      f.thickness = 0.005;
+      f.attenuationColor.copy(m.color);
+      f.attenuationDistance = 0.8;
+      f.onBeforeCompile = conScatola;
+      f.customProgramCacheKey = () => 'vetro-' + sala;
+      vetri.set(m, { f, opacita: m.opacity, ruvido: m.roughness, colore: m.color.clone(), lato: m.side });
+      lucidi.set(m, f); // i riflessi della sala (riflessi())
+    }
+    return vetri.get(m).f;
+  }
+  let livelloVetro = '';
+  function livelloVetri(l) {
+    if (l === livelloVetro) return;
+    livelloVetro = l;
+    for (const v of vetri.values()) {
+      const { f } = v,
+        vero = l === 'alta';
+      f.transmission = vero ? 1 : 0;
+      f.transparent = !vero;
+      f.depthWrite = vero;
+      f.opacity = vero ? 1 : l === 'media' ? Math.min(1, v.opacita * 2.5) : v.opacita;
+      f.roughness = vero ? 0.04 : v.ruvido;
+      f.color.copy(v.colore);
+      // a una faccia sola con la Alta: a due facce three.js rifaceva i vetri a ogni fotogramma (sala-poker-vetri.js)
+      f.side = vero ? THREE.FrontSide : v.lato;
+      f.needsUpdate = true;
+    }
   }
 
   // --- Riflessi al loro posto (Media e Alta), come in sala poker (sala-poker-riflessi.js): una foto a 360° della
@@ -408,7 +541,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
       cubo.camera = new THREE.CubeCamera(0.05, 30, cubo);
       cubo.camera.position.set(...foto);
       // anche i pezzi che le porte come finestre e la stanza chiusa tolgono alla vista (livelli 3 e 1)
-      for (const c of cubo.camera.children) c.layers.enable(1), c.layers.enable(3);
+      for (const c of cubo.camera.children) (c.layers.enable(1), c.layers.enable(3));
     }
     const cam = cubo.camera;
     if (cam.coordinateSystem !== r.coordinateSystem) {
@@ -419,11 +552,13 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     const prima = r.getRenderTarget(),
       f = r.getActiveCubeFace(),
       liv = r.getActiveMipmapLevel();
+    dentroFoto = true;
     try {
       r.setRenderTarget(cubo, faccia, 0);
       r.render(scene, cam.children[faccia]);
     } finally {
       r.setRenderTarget(prima, f, liv);
+      dentroFoto = false;
     }
     if (++faccia === 6) {
       faccia = -1;
@@ -450,7 +585,8 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     for (const [nome, a] of Object.entries(g.attributes)) {
       const k = a.itemSize,
         arr = new a.array.constructor(remap.length * k);
-      for (let i = 0; i < remap.length; i++) for (let c = 0; c < k; c++) arr[i * k + c] = a.getComponent(remap[i], c);
+      for (let i = 0; i < remap.length; i++)
+        for (let c = 0; c < k; c++) arr[i * k + c] = a.getComponent(remap[i], c);
       n.setAttribute(nome, new THREE.BufferAttribute(arr, k, a.normalized));
     }
     n.setAttribute('uv1', new THREE.BufferAttribute(uv, 2, true));
@@ -465,7 +601,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   function applica() {
     if (!dati) return 0;
     let mancano = 0;
-    for (const o of pezziDaCuocere(scene, zona)) {
+    for (const o of pezziDaCuocere(scene, zona, SALE_CALCOLATE[sala].escludi)) {
       if (fatti.has(o)) continue;
       const k = chiave(o),
         d = dati.pezzi.get(k);
@@ -488,6 +624,20 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
       fatti.add(o);
       if (riflessiSu) riflessi(true);
     });
+    // i vetri della sala
+    const { vetri: nomiVetri } = SALE_CALCOLATE[sala];
+    if (nomiVetri)
+      scene.traverse(o => {
+        if (!o.isMesh || fatti.has(o) || !tocca(o, zona)) return;
+        const tutti = [].concat(o.material);
+        if (!tutti.some(m => nomiVetri.test(m.name))) return;
+        const via = tutti.map(m => (nomiVetri.test(m.name) ? vetro(m) : m));
+        o.material = Array.isArray(o.material) ? via : via[0];
+        fatti.add(o);
+        livelloVetro = '';
+        livelloVetri(livelloGrafica());
+        if (riflessiSu) riflessi(true);
+      });
     for (const k of dati.pezzi.keys()) if (!dati.usate.has(k)) mancano++;
     return mancano;
   }
@@ -587,13 +737,20 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   function regola(r = 1, g = 1, b = 1, s = 1) {
     molt = [r, g, b, s];
     fotogramma = -1;
-    if (base && !forze) [u.luciR, u.luciG, u.luciB].forEach((x, i) => x.value.copy(base[i]).multiplyScalar(molt[i]));
+    if (base && !forze)
+      [u.luciR, u.luciG, u.luciB].forEach((x, i) => x.value.copy(base[i]).multiplyScalar(molt[i]));
     return molt;
   }
   function controlla(r, s, camera) {
     if (r && dati) segui(r);
     const ora = performance.now();
-    const altro = r?.getRenderTarget()?.isWebGLCubeRenderTarget || camera?.userData.specchio || camera?.parent?.isCubeCamera;
+    // dentro un altro disegno (la foto di una sala, uno specchio, il pannello a tessere che si disegna da sé): niente
+    // foto, se no la foto ridisegna la sala, che rifà la foto… (giro infinito, 13 dicembre 2026 con l'atrio)
+    const altro =
+      dentroFoto ||
+      r?.getRenderTarget()?.isWebGLCubeRenderTarget ||
+      camera?.userData.specchio ||
+      camera?.parent?.isCubeCamera;
     // foto viva (cinema, solo Alta, film acceso, da dentro la sala): si rifà di continuo, una faccia ogni due
     // fotogrammi circa, così le cose lucide riflettono il film che scorre
     const viva =
@@ -619,6 +776,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     if (ora < controllo) return;
     controllo = ora + 500;
     const livello = (livelloOra = livelloGrafica());
+    livelloVetri(livello);
     if (livello !== 'bassa' && !carica) caricaDati();
     u.luciAccese.value = livello !== 'bassa' && dati ? 1 : 0;
     // riflessi: spenti con la Bassa (la sala di prima), riaccesi con Media e Alta se la foto c'è già
@@ -626,8 +784,24 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     else if (livello !== 'bassa' && !riflessiSu && cubo && faccia < 0 && !fotoDopo) riflessi(true);
   }
   // finché i file non ci sono: il controllo sui pezzi fatti nel codice, che ci sono già
-  for (const o of pezziDaCuocere(scene, zona)) if (!o.onBeforeRender || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender) o.onBeforeRender = controlla;
+  for (const o of pezziDaCuocere(scene, zona, SALE_CALCOLATE[sala].escludi))
+    if (!o.onBeforeRender || o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender)
+      o.onBeforeRender = controlla;
   controlla();
-  if (location.pathname.includes('/_prova') || window.Telegram?.WebApp) (window.luciSale ||= {})[sala] = { regola };
+  if (location.pathname.includes('/_prova') || window.Telegram?.WebApp)
+    (window.luciSale ||= {})[sala] = { regola };
+  // per il pannello delle luci (pannello-luci.js): i gruppi che ci sono in questa sala e la forza in più di ognuno
+  regoleSale[sala] = {
+    regola,
+    // la foto dei riflessi da rifare (cambiate le luci: le cose lucide riflettevano ancora la sala accesa)
+    rifaiFoto: () => {
+      fotoDopo = performance.now() + 200;
+    },
+    molt: () => [...molt],
+    gruppi: () => [
+      ...[0, 1, 2].filter(g => base && base[g].r + base[g].g + base[g].b > 0),
+      ...(SALE_CALCOLATE[sala].schermo ? [3] : [])
+    ]
+  };
   return { uniformi: u, applica, regola };
 }

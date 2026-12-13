@@ -70,7 +70,10 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   scene.add(root);
   const stanzaChiusa = creaStanzaChiusa(
     scene,
-    new THREE.Box3(new THREE.Vector3(SEC.x0 - 0.4, -1, SEC.z0 - 0.4), new THREE.Vector3(SEC.x1 + 0.4, 6, SEC.z1 + 0.4)),
+    new THREE.Box3(
+      new THREE.Vector3(SEC.x0 - 0.4, -1, SEC.z0 - 0.4),
+      new THREE.Vector3(SEC.x1 + 0.4, 6, SEC.z1 + 0.4)
+    ),
     // la sala giochi, che si vede dalla porta aperta (x < -7, tra i muri a z ±6,15)
     new THREE.Box3(new THREE.Vector3(-40, -1, -6.4), new THREE.Vector3(-7, 6, 6.4)),
     root
@@ -113,6 +116,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   const fuocoLuce = luce(CAMINO.x, 0.5, CAMINO.z + 0.45, 6);
   // il bagliore del televisore acceso sulla stanza (spenta: 0); la mettono a posto lo schermo e aggiornaTv
   const tvLuce = luce(CAMINO.x, 1.9, CAMINO.z + 0.35, 0);
+  tvLuce.userData.pannelloNo = true; // si muove da sola a ogni fotogramma (+=): il pannello delle luci non la tocca
   tvLuce.decay = 2;
   const tvMeta = new THREE.Color('#9fc4ff');
   let tvCambio = 0,
@@ -240,7 +244,11 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
         disegnatore = r;
         // solo la telecamera di chi guarda: il pavimento si disegna anche nella foto a 360° (cubo) e negli specchi, e
         // con quelle il televisore finiva in una striscia stretta di lato (12 dicembre 2026)
-        if (!cam.parent?.isCubeCamera && !cam.userData.specchio && !r.getRenderTarget()?.isWebGLCubeRenderTarget)
+        if (
+          !cam.parent?.isCubeCamera &&
+          !cam.userData.specchio &&
+          !r.getRenderTarget()?.isWebGLCubeRenderTarget
+        )
           camera = cam;
       };
     tv = pezzi.get('schermo_tv') ? creaTv({ schermo: pezzi.get('schermo_tv'), volumeDaCursore }) : null;
@@ -258,7 +266,8 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     sala.traverse(o => {
       if (o.isMesh && [].concat(o.material).some(m => m.name === 'sp_specchio')) vetroSpecchio = o;
     });
-    if (pav && pezzi.get('soffitto')) riflessiVeri.stanza(pav, pezzi.get('soffitto'), cubo.camera, vetroSpecchio);
+    if (pav && pezzi.get('soffitto'))
+      riflessiVeri.stanza(pav, pezzi.get('soffitto'), cubo.camera, vetroSpecchio);
     if (tavolo) riflessi(tavolo);
     // il barman e il suo menu (barman.js): bicchieri, bottiglie e guarnizioni sono pezzi di questo modello
     formeSmoking(pezzi); // lo smoking di chi entra (prima che il barman si prenda il papillon)
@@ -288,7 +297,9 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     tex.wrapS = THREE.RepeatWrapping;
     // la città viva (citta-viva.js): finestre che si accendono e spengono, luci dei tetti, cartelloni con le
     // pubblicità (la mappa dice dove si vede lo schermo di ogni cartellone)
-    const mappa = new THREE.TextureLoader().load(new URL('models/poker-citta-cartelloni.png', import.meta.url).href);
+    const mappa = new THREE.TextureLoader().load(
+      new URL('models/poker-citta-cartelloni.png', import.meta.url).href
+    );
     mappa.colorSpace = THREE.NoColorSpace;
     mappa.wrapS = THREE.RepeatWrapping;
     mappa.generateMipmaps = false;
@@ -376,7 +387,12 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
       }
     if (persone)
       for (const c of personaggi)
-        if (c.head && !c.head.visible && c.root.parent === scene && dentroSala(c.root.position.x, c.root.position.z)) {
+        if (
+          c.head &&
+          !c.head.visible &&
+          c.root.parent === scene &&
+          dentroSala(c.root.position.x, c.root.position.z)
+        ) {
           c.head.visible = true;
           teste.push(c.head);
         }
@@ -660,16 +676,12 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     titolo.textContent = 'Sala poker';
     titolo.style.cssText = 'margin:0 0 10px;color:#d9b45a;font-weight:600';
     d.append(titolo);
-    // luci, caminetto, tende, luci della città, valori base: solo l'amministratore (scelta del proprietario); gli altri
-    // accendono o spengono la musica, scelgono stazione e canale dai preferiti e regolano i propri volumi
+    // caminetto, tende, valori base: solo l'amministratore (scelta del proprietario); gli altri accendono o spengono la
+    // musica, scelgono stazione e canale dai preferiti e regolano i propri volumi. Le luci (lampadario, applique, città)
+    // stanno nel pannello delle luci (pannello-luci.js; 13 dicembre 2026, il proprietario: «toglilo dal tablet»)
     const admin = app.me?.()?.security === true;
     const righe = {};
-    for (const [chiave, nome] of admin
-      ? [
-          ['lampadario', 'Lampadario'],
-          ['applique', 'Applique e bar']
-        ]
-      : []) {
+    for (const [chiave, nome] of []) {
       const box = document.createElement('div');
       box.style.margin = '6px 0 12px';
       const lab = document.createElement('div');
@@ -775,7 +787,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     cr.setAttribute('aria-label', 'Luci della città');
     cr.style.cssText = 'width:100%;accent-color:#7fa8ff;margin-bottom:8px';
     cr.oninput = () => personali.metti({ citta: Number(cr.value) });
-    if (admin) d.append(cl, cr);
+    // (la città ora è nel pannello delle luci)
     // volume dello scoppiettio del caminetto: uguale per tutti, come la radio
     const fl = document.createElement('div');
     fl.textContent = 'Volume del caminetto (per tutti)';
@@ -963,7 +975,9 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     }
     // la radio del bancone tace entrando e qui suona la musica della sala (se è accesa), come alla tenda del cinema
     const dentroQuanto = suoniDentro(pos.x, pos.z, secRoom.aperta?.() || 0);
-    window.binottolandClubRadio?.setRoomGain?.(dentroQuanto >= 1 ? 0 : Math.cos((dentroQuanto * Math.PI) / 2));
+    window.binottolandClubRadio?.setRoomGain?.(
+      dentroQuanto >= 1 ? 0 : Math.cos((dentroQuanto * Math.PI) / 2)
+    );
     // la stazione dello stato comune: si cerca il suo indirizzo (radio.js) e il lettore cambia stazione
     if (stato.stazione !== idStazione) {
       idStazione = stato.stazione;
@@ -1004,5 +1018,14 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
   // nelle pagine di prova dell'anteprima (/_prova-…) la sala si guarda dalla console
   if (location.pathname.includes('/_prova'))
     window.salaPokerProva = { root, pezzi, mats, stato: () => stato };
-  return { update, stato: () => stato, root };
+  // per il pannello delle luci (pannello-luci.js): lampadario e applique (uguali per tutti, li cambia l'amministratore)
+  // e le luci della città (le sue, che sono anche quelle base degli altri)
+  const perPannelloLuci = {
+    stato: () => stato,
+    cambia,
+    colori: COLORI,
+    citta: () => Math.round(forzaCitta.value * 100),
+    mettiCitta: v => personali.metti({ citta: v })
+  };
+  return { update, stato: () => stato, root, pannello: perPannelloLuci };
 }

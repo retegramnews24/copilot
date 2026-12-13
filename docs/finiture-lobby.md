@@ -325,6 +325,24 @@ colore: prima prendevano tutte quello della prima), 1024 campioni (4096 per i LE
 vedevano a quadretti: il JPEG di Blender mescolava i tre canali (colore, ruvidità, rilievo); ora `sale_materiali.py`
 scrive un PNG senza perdite e `node scripts/dettagli-jpg.mjs` fa il JPEG coi canali separati (4:4:4).
 
+**Atrio** (13 dicembre sera, scelte del proprietario): luci calcolate, muri a righe crema tono su tono
+(`scripts/carta-righe.mjs`), parquet dalla foto vera di rovere a doghe (`sale_materiali.py parquet()`), boiserie e
+credenza di legno vero, divani di velluto (`bacheca.js`), vetro vero con la Alta sulle vetrine di macchinetta, hot dog
+e popcorn (`SALE_CALCOLATE.atrio.vetri`), corpo della macchinetta degli hot dog in metallo satinato. Pezzi che si
+muovono nelle macchinette fuori dal calcolo (`escludi`). Un pezzo sta in una sala sola, quella del centro della sua
+scatola; i muri tra l'atrio e la sala tavoli o il cinema sono due mezzi muri (`wallX2`, `architrave2` in `muri.js`).
+Nel calcolo (`sale_luci.py`): i paralumi vicino a una lampadina non fermano la luce né la rimandano (come nel gioco), e
+le cose piccole che brillano (lampadine) sono lampadine puntiformi: prima lasciavano la grana sul soffitto.
+
+**Pannello delle luci** (`pannello-luci.js`, tondo «💡»): solo l'amministratore su staging (e le pagine di prova). Per
+la sala scelta: luce calcolata (faretti, luci della sala, LED e lumini, schermo), luci del gioco, cose che brillano,
+immagini piatte, schermi speciali (acceso/spento) e la luce di riempimento («cielo» di three.js, vale per tutta la
+Lobby). Cursori 0-100 a passi di 1 (50 = com'è adesso, la forza va col quadrato: 100 = quattro volte), «Tutto spento»,
+«Questa sala a 50», «Copia i valori», porta di prova tra atrio e sala giochi (chiusa: le luci della sala giochi non
+arrivano nell'atrio). Mentre il pannello c'è, tutte le luci restano accese passando da una sala all'altra (`luci.js`,
+`sempreAccese`). Lampadario, applique e città della sala poker sono passati qui dal tablet. Il calcolo finale in
+Blender si rifà quando le luci sono decise.
+
 **Fascio del proiettore come nella realtà** (`proiezione.js`; studiato prima in Blender, scena «Fascio proiettore»:
 luce spot con la diapositiva e foschia solo dentro la piramide rettangolare, telecamere `studio_fondo`, `studio_lato`,
 `studio_schermo`, `studio_dietro`). Il fascio è la piramide rettangolare dall'obiettivo ai quattro angoli dello

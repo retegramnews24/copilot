@@ -145,6 +145,17 @@ def pelle():
     _salva("pelle", _attorno(0.8 + 0.2 * alt, 0.5), _attorno(ruv, 0.6), _morbido(alt, 1))
 
 
+def parquet():
+    """Parquet dell'atrio: la foto vera di un pavimento di rovere a doghe (Poly Haven, wood_floor): doghe, venature e
+    giunti. Al posto del disegno fatto dal codice (13 dicembre 2026, il proprietario: «il parquet fa schifo»)."""
+    col = _lum(_scala(os.path.join(spm.PH, "wood_floor_Diffuse.jpg")))
+    ruv = _scala(os.path.join(spm.PH, "wood_floor_Rough.jpg"))[..., 0]
+    # altezza: i giunti tra le doghe (scuri nella foto) più in basso, le venature appena
+    alt = (col - col.min()) / (np.ptp(col) or 1)
+    alt = _morbido(np.clip(alt * 1.4 - 0.2, 0, 1), 1)
+    _salva("parquet", _attorno(col, 0.9), _attorno(ruv, 0.6), alt)
+
+
 if __name__ == "__main__":
     import sys
 

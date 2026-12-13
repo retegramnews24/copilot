@@ -53,7 +53,8 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
     marchi).
 - **Birzebugia non entra** nella sala.
 - **Arredi:** credenza nera lucida sul muro ovest coi **tre quadri astratti** (fiches, dadi, semi; oro su nero) e un
-  vaso di rose rosse; **mobiletto accanto alla porta col tablet** delle luci e della musica (al posto del pannello sul
+  vaso di rose rosse; **mobiletto accanto alla porta col tablet** delle luci e della musica (dal 13 dicembre 2026 su
+  staging lampadario, applique e luci della città sono nel pannello delle luci, `pannello-luci.js`, non più nel tablet) (al posto del pannello sul
   muro); vasetto di rose sul bancone; lampadario a tamburo di cristallo; 4 applique d'ottone (due ai lati della
   credenza, due sul muro della porta). Dove stanno oggi porta, camino, mobiletto e applique: «Televisore, stazione,
   camino al centro» più sotto.

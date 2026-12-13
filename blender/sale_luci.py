@@ -26,7 +26,8 @@ from mathutils import Vector
 
 QUI = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(os.getcwd(), "blender")
 MODELLI = os.path.join(QUI, "..", "public", "lobby3d", "models")
-FILE = {"biliardo": "sala-biliardo-luci", "tavoli": "sala-tavoli-luci", "cinema": "sala-cinema-luci"}
+FILE = {"biliardo": "sala-biliardo-luci", "tavoli": "sala-tavoli-luci", "cinema": "sala-cinema-luci",
+        "atrio": "sala-atrio-luci"}
 
 
 def lum(c):
@@ -115,6 +116,22 @@ def costruisci(d):
         o = bpy.data.objects.new(f"ombra{i}", me)
         sc.collection.objects.link(o)
     for i, e in enumerate(d["emettitori"]):
+        # le cose piccole che brillano (lampadine di pochi centimetri) diventano lampadine puntiformi con la stessa
+        # luce (flusso = π × area × luminosità): una superficie piccola e forte il calcolo la trova solo per caso e
+        # lascia la grana (soffitto dell'atrio, 13 dicembre 2026); un punto lo trova sempre
+        v = b(e["pos"])
+        lato = float(np.max(v.max(axis=0) - v.min(axis=0)))
+        if lato < 0.25 and lum(e["c"]) > 0:
+            tri = np.asarray(e["tri"]).reshape(-1, 3)
+            area = float(np.sum(np.linalg.norm(np.cross(v[tri[:, 1]] - v[tri[:, 0]], v[tri[:, 2]] - v[tri[:, 0]]), axis=1)) / 2)
+            ld = bpy.data.lights.new(f"luce_2_e{i}", "POINT")
+            ld.energy = math.pi * area * lum(e["c"])
+            ld.color = tuple(min(1.0, x / lum(e["c"])) for x in e["c"])
+            ld.shadow_soft_size = lato / 2
+            lo = bpy.data.objects.new(ld.name, ld)
+            lo.location = Vector(v.mean(axis=0))
+            sc.collection.objects.link(lo)
+            continue
         me = bpy.data.meshes.new(f"led{i}")
         me.from_pydata(b(e["pos"]).tolist(), [], np.asarray(e["tri"]).reshape(-1, 3).tolist())
         me.update()
@@ -164,12 +181,31 @@ def unisci(pezzi):
     vecchio = sc.objects.get("tutti_uniti")
     if vecchio:
         bpy.data.objects.remove(vecchio)
-    copie = []
+    # i pezzi attaccati a una lampadina (paralumi dei lampadari) restano a parte e non fermano la luce, come nel gioco
+    # (le luci di three non hanno ombre): chiusa nel paralume la luce usciva solo rimbalzando e la mappa veniva granulosa
+    # (atrio, 13 dicembre 2026: 12% di grana contro il 2-5% delle altre sale)
+    lampadine = [o.matrix_world.translation.copy() for o in sc.objects if o.type == "LIGHT"]
+
+    def vicino(o):
+        pts = [o.matrix_world @ Vector(v) for v in o.bound_box]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))) - Vector((0.15,) * 3)
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts))) + Vector((0.15,) * 3)
+        return any(all(lo[i] <= q[i] <= hi[i] for i in range(3)) for q in lampadine)
+
+    copie, aparte = [], []
     for o in pezzi:
         c = o.copy()
         c.data = o.data.copy()
         sc.collection.objects.link(c)
-        copie.append(c)
+        if vicino(o):
+            # né ombra né rimbalzo: illuminati da vicinissimo, rimandavano la luce a caso (grana sul soffitto)
+            c.visible_shadow = False
+            c.visible_diffuse = False
+            c.visible_glossy = False
+            c.visible_transmission = False
+            aparte.append(c)
+        else:
+            copie.append(c)
     bpy.ops.object.select_all(action="DESELECT")
     for c in copie:
         c.select_set(True)
@@ -179,7 +215,8 @@ def unisci(pezzi):
     uno.name = "tutti_uniti"
     for o in pezzi:
         o.hide_render = True
-    return [uno]
+    print("a parte (vicino alle lampadine):", len(aparte))
+    return [uno] + aparte
 
 
 def cuoci(pezzi, gruppo, lato, campioni):

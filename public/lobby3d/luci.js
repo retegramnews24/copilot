@@ -166,11 +166,31 @@ export function createLights({
     );
   }
   collectLights();
+  // per le prove delle luci (pannello-luci.js, solo l'amministratore su staging): tutte le luci accese sempre, così
+  // passando da una sala all'altra non si accendono e spengono (13 dicembre 2026, il proprietario). La sala poker resta
+  // chiusa: dentro solo le sue luci, e le sue non passano i muri verso le altre sale
+  // chiuse: le sale con la porta chiusa (la sala poker sempre; la sala giochi quando il pannello chiude la sua porta):
+  // da dentro solo le loro luci, da fuori le loro luci spente
+  let sempre = false;
+  const chiuse = new Set(['Sala poker']);
+  function sempreAccese(v, altreChiuse = []) {
+    sempre = !!v;
+    chiuse.clear();
+    for (const r of ['Sala poker', ...altreChiuse]) chiuse.add(r);
+    const keep = litRoom;
+    litRoom = '';
+    lightRoom(keep || 'Lobby');
+  }
   function lightRoom(where) {
     if (where === litRoom) return;
     litRoom = where;
     pari = !onlyRoom && where !== 'Sala poker';
-    for (const { light, room } of roomLights) light.visible = accesaPer(light, room, where, onlyRoom);
+    for (const { light, room } of roomLights)
+      light.visible = sempre
+        ? chiuse.has(where)
+          ? room === where
+          : !chiuse.has(room)
+        : accesaPer(light, room, where, onlyRoom);
   }
   // La preparazione si rifà quando nella scena è arrivato qualcosa di nuovo (prima si faceva una volta sola: se a quel
   // punto un modello non era ancora arrivato, i suoi programmi e le sue immagini si preparavano entrando nella sala,
@@ -416,6 +436,7 @@ export function createLights({
     lightRoom,
     prepareLights,
     setOnlyRoom,
+    sempreAccese,
     ripara,
     preparataPer: () => preparataSu,
     roomLights,

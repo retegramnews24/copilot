@@ -28,10 +28,10 @@ import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=a351
 import { NAVALE_LAYOUT, buildNavaleTable } from './table-navale.js?v=d3cd66386e';
 import { CHESS_LAYOUT, DAMA_LAYOUT, buildChessTable, buildDamaTable } from './table-scacchi.js?v=7ecc7d5df1';
 import { createTableLive } from './table-live.js?v=df2df46159';
-import { createVending, makeHeld, SNACKS, DRINKS } from './vending.js?v=13238a35d1';
+import { createVending, makeHeld, SNACKS, DRINKS } from './vending.js?v=4118ab40e8';
 import { vendingSounds } from '../personaggio/suoni-monete.js?v=7d1f169d5c';
-import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=2fece6e79a';
-import { createHotdog, makeHeldHotdog } from './hotdog.js?v=600ecf928f';
+import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=cf8524e9a4';
+import { createHotdog, makeHeldHotdog } from './hotdog.js?v=4d466d3216';
 import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=f71d785635';
 import { createSlots } from './slot.js?v=5bc86cf13a';
@@ -45,27 +45,27 @@ import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
-import { createWalls } from './muri.js?v=530286ea76';
-import { createLights } from './luci.js?v=12367fa30b';
+import { createWalls } from './muri.js?v=f98976c46b';
+import { createLights } from './luci.js?v=8f782f369a';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=612bf61d9c';
 import { creaBagliore } from './bagliore.js?v=113e5d1c58';
 import { creaPortali } from './portali.js?v=0a41f2df7a';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
-import { buildBoard } from './bacheca.js?v=35b9f0eb0e';
+import { buildBoard } from './bacheca.js?v=73e7d83605';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
-import { buildCardRoom } from './sala-tavoli.js?v=e5905034e5';
-import { buildBilliardRoom } from './sala-biliardo.js?v=bf16a50bb3';
+import { buildCardRoom } from './sala-tavoli.js?v=1cdb3884b3';
+import { buildBilliardRoom } from './sala-biliardo.js?v=f5ebd5cbb4';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
-import { buildCinemaRoom } from './sala-cinema.js?v=3112dbac00';
+import { buildCinemaRoom } from './sala-cinema.js?v=5f7e5bb4f3';
 import { buildFilm } from './film.js?v=d5a71a3a24';
-import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=2e2ba70183';
+import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=9ea76643f1';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=094dd47dcc';
+import { buildMachines } from './macchinette.js?v=7459ea048c';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=1710dccfc7';
+import { buildSecretDoor } from './porta-segreta.js?v=32697f6471';
 import { buildDoors } from './porte.js?v=5649bf9b1a';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=b56dac77ed';
@@ -74,9 +74,11 @@ import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=5033dfba5d';
 import { buildSeats } from './sedute.js?v=85d8d58a73';
 import { buildMovement } from './movimento.js?v=9513011fb1';
-import { buildControls } from './comandi.js?v=99882f65dc';
+import { buildControls } from './comandi.js?v=7e912781d5';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
+import { creaPannelloLuci } from './pannello-luci.js?v=5e2472dcb4';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=0f43971167';
 
 
 
@@ -310,6 +312,8 @@ function buildLobby3D(app, life) {
   const { banks, demoMaterials, motes, pinball, pinballExit, pinballVolume, playing, reducedMotion, setTableVolume, tableFootball, tableVolume, tables } = salaGiochi;
   const porte = buildDoors({ box, colliders, notice, payGame, plane, scene, solid, spots, wallMeshes, wallX, wallZ, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; }, get peers() { return peers; }, get pos() { return pos; }, get t() { return t; }, set t(v) { t = v; } });
   const { COIN_SLOT, corridor, lunaButton, lunaDoor, lunaDoorOpen, zoneCoin, zoneDoorOpen, zoneSound, zoneUnlocked } = porte;
+  // atrio: luci calcolate in Blender con Media e Alta (luci-calcolate.js), dopo tutto quello che ci sta dentro
+  creaLuciCalcolate(scene, 'atrio');
   // ========== rifiniture delle pareti, stanza per stanza (trimWall, stile «Circolo») ==========
   const TRIM = {
     // atrio: crema sopra, boiserie di noce sotto, battisedia d'ottone, cornice avorio
@@ -609,6 +613,9 @@ tableFootball.open(s.team,s.pair);return}
   const gtCab = creaGtCabinato({ app, camera, el, me, peers, pos, renderer, sedute, spots, touch, payGame, seatActions });
   function show() {
     if (active) return;
+    // niente testo selezionato rimasto da prima (13 dicembre 2026, il proprietario: «passando alla 2D o ai menu trovo
+    // sempre tutto selezionato»: i tocchi veloci sui tasti dei fogli selezionavano la pagina)
+    window.getSelection?.()?.removeAllRanges();
     restoreActivityView();
     parked=null;playProjection(app.projection?.());syncTransport(true);el.hidden = false; active = true; last = 0;
     classicPage(true);
@@ -635,6 +642,7 @@ tableFootball.open(s.team,s.pair);return}
     for(const node of document.querySelectorAll('#app-shell>nav.tabs,#app-shell>section.page'))node.inert=off;
   }
   function hide() {
+    window.getSelection?.()?.removeAllRanges();
     classicPage(false);toggleHelp(false);
     if (document.pointerLockElement) document.exitPointerLock?.();
     if(sgabelli.carrying!==null||sgabelli.requested)app.stoolSend?.({type:'stool',action:'cancel',id:sgabelli.carrying??sgabelli.requested.id});
@@ -693,6 +701,8 @@ tableFootball.open(s.team,s.pair);return}
   // luci per stanza (luci.js)
   const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio, attendi: bagliore.attendi });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
+  // il pannello delle luci: solo l'amministratore su staging (pannello-luci.js)
+  creaPannelloLuci({ el, scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, sempreAccese: luci.sempreAccese });
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
   // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce

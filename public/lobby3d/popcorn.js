@@ -161,6 +161,7 @@ export function createPopcorn(gltf, { sound = () => {}, pay = () => true } = {})
     glass,
     () =>
       new THREE.MeshStandardMaterial({
+        name: 'vetro_popcorn', // vetro vero con la Alta (luci-calcolate.js, vetri)
         color: '#e4f2f8',
         transparent: true,
         opacity: 0.07,

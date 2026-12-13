@@ -45,7 +45,17 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   marroncini (`scripts/carta-giochi.mjs`). Tolti alla fonte i puntini chiari («lucciole») nelle luci calcolate di
   biliardo, tavoli e cinema (`blender/sale_luci.py`: lampadine di 4 cm, muri opachi, strisce LED sempre cercate, 1024
   campioni) e i bordi a quadretti delle immagini dei materiali (`scripts/dettagli-jpg.mjs`, JPEG coi canali separati).
-  Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
+  **Atrio (13 dicembre 2026 sera):** luci calcolate (`SALE_CALCOLATE.atrio`), muri a righe crema, parquet dalla foto di
+  rovere (`dettaglio-parquet.jpg`), boiserie di legno vero, divani di velluto, vetro vero sulle vetrine di macchinetta,
+  hot dog e popcorn (Alta), corpo della macchinetta degli hot dog in metallo satinato. Muri tra atrio e sala
+  tavoli/cinema divisi in due mezzi muri; un pezzo sta nella sala del suo centro. **Pannello delle luci** (`💡`,
+  `pannello-luci.js`): solo l'amministratore su staging; ogni sala coi cursori 0-100 (50 = com'è adesso) per luce
+  calcolata, luci del gioco, cose che brillano, immagini piatte, schermi speciali e cielo; «Tutto spento», «Copia i
+  valori», porta di prova tra atrio e sala giochi; luci tutte accese passando da una sala all'altra. Le luci della sala
+  poker (lampadario, applique, città) sono passate dal tablet al pannello: **prima di portarlo su `main`** decidere come
+  le regola l'amministratore lì (il pannello c'è solo su staging). **Calcolo finale in Blender** di tutte le sale quando
+  il proprietario ha deciso le luci col pannello: con molti più raggi per la luce che rimbalza (8 volte) e il pulitore
+  di Blender (OIDN), per togliere le macchie sul soffitto dell'atrio (scelta del proprietario: «al calcolo finale»). Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
   tondo, sedia di velluto a guscio dalla foto del proprietario, `blender/sala_tavoli_*.py`, non nei commit): **lasciati
   stare per ora**, nel gioco restano quelli di 053d568.
 - **Cinema, terza sala (13 dicembre 2026).** Luci calcolate che seguono il film, luce dello schermo sulla sala,

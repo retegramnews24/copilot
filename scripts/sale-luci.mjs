@@ -128,7 +128,7 @@ async function esporta(sala) {
     const tri = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i);
     return { pos, nor, tri };
   }
-  const pezzi = L.pezziDaCuocere(scene, zona)
+  const pezzi = L.pezziDaCuocere(scene, zona, L.SALE_CALCOLATE[sala].escludi)
     .filter(o => {
       for (let p = o; p; p = p.parent) if (!p.visible) return false;
       return true;
