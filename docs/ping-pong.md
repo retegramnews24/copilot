@@ -2,8 +2,9 @@
 
 ## Scelte del proprietario (6 dicembre 2026)
 
-- **Dove:** al centro della sala giochi. Per fargli posto il proprietario ha spostato in `blender/sala-giochi.blend`
-  calcio balilla, air hockey e due sgabelli (`docs/stato.md`).
+- **Dove:** nella sala giochi a x -14,2, z -3,02, lungo x (`PP` in `macchinette.js`, riquadro della gatta in
+  `gatta-lobby.js`). Il 13 dicembre il proprietario ha chiesto di scambiarlo con l'air hockey: prima era al centro della
+  sala (x -14,19, z -0,27), dove ora c'è l'air hockey.
 - **Come si fa:** in Blender, un pezzo alla volta, con le misure regolamentari vere; il proprietario guarda nel Blender
   aperto.
 - **Forma** come la foto di riferimento del proprietario (tavolo da esterno con le gambe a pannello curvo, protezioni
@@ -79,8 +80,8 @@ bersagli); il proprietario ha scelto **la fionda**:
 Scelte del proprietario:
 
 - **Due racchette sul tavolo**, una per metà, col manico verso la sua testa; avvicinandosi c'è scritto **«Gioca a ping
-  pong»**. Due posti, uno per testa: `pingpong-0` dietro la testa verso x + (x -12,87) e `pingpong-1` dietro quella
-  verso x - (x -16,81), alla stessa distanza dal centro. Chi si mette a una testa prende la sua racchetta.
+  pong»**. Due posti, uno per testa: `pingpong-0` dietro la testa verso x + (x -12,23) e `pingpong-1` dietro quella
+  verso x - (x -16,17), a 1,97 m dal centro del tavolo. Chi si mette a una testa prende la sua racchetta.
 - **Si gioca solo in due** (7 dicembre, dopo: «togli il bot, a ping pong si gioca solo in due»; prima da soli c'era il
   computer). **Da soli si palleggia:** si batte, la pallina rimbalza nella metà di là e oltre la fine del tavolo torna
   indietro da sola, a portata, verso un punto a caso della mia metà; niente punti, in basso «Palleggio: 7 (meglio 15)».

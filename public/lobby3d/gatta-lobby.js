@@ -36,8 +36,8 @@ export function buildCat(kit) {
       busy.push({ x: at.x, z: at.z, hx: side ? long : wide, hz: side ? wide : long });
     };
     const BALILLA_BOX = { x: -10.49, z: -1.64, hx: 0.6, hz: 0.85 }; // girato di 90 gradi (BALILLA_AT di balilla.js)
-    const AIRHOCKEY_BOX = { x: -14.2, z: -3.02, hx: 1.08, hz: 0.58 }; // AH di macchinette.js
-    const PINGPONG_BOX = { x: -14.19, z: -0.27, hx: 1.4, hz: 0.8 }; // PP di macchinette.js
+    const AIRHOCKEY_BOX = { x: -14.19, z: -0.27, hx: 1.08, hz: 0.58 }; // AH di macchinette.js
+    const PINGPONG_BOX = { x: -14.2, z: -3.02, hx: 1.4, hz: 0.8 }; // PP di macchinette.js
     if (pinball.active) flipperBusy(salaGiochi.pinballKind === 'gt');
     // ping pong: si gioca nel telefono, anche da soli; la gatta non sale sul tavolo mentre io ci gioco (la mia posa dice
     // la macchina che sto usando: «use» di macchinette.js)
