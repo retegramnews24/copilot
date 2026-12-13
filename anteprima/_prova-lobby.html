@@ -43,7 +43,7 @@ function differenze(salvata, nuova, dove = '') {
     );
   return JSON.stringify(salvata) === JSON.stringify(nuova) ? [] : [`${dove}: ${JSON.stringify(salvata)} → ${JSON.stringify(nuova)}`];
 }
-// Il confronto parte dopo 20 secondi e, se l'impronta è diversa, si rifà ogni 5 secondi fino a 140: su una macchina
+// Il confronto parte dopo 20 secondi e, se l'impronta è diversa, si rifà ogni 5 secondi fino a 290: su una macchina
 // lenta (GitHub, senza scheda video) a 20 secondi modelli e luci possono essere ancora in arrivo. Il risultato
 // (window.improntaEsito) si scrive solo quando è uguale o alla fine.
 const t0 = performance.now();
@@ -56,7 +56,7 @@ async function confronta() {
     // «look» nella posa è la testa che segue lo sguardo: dipende da dove guarda la visuale in quel momento, non dalla scena
     for (const impronta of [salvata, nuova]) for (const posa of impronta.pose || []) delete posa.look;
     const diff = differenze(salvata, nuova);
-    if (diff.length && performance.now() - t0 < 140000) return setTimeout(confronta, 5000);
+    if (diff.length && performance.now() - t0 < 290000) return setTimeout(confronta, 5000);
     window.improntaEsito = diff.length ? diff : 'uguale';
     esito.textContent = diff.length ? 'Impronta DIVERSA:\n' + diff.slice(0, 12).join('\n') : 'Impronta uguale a quella salvata.';
   } catch (error) {

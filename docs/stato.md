@@ -31,8 +31,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   · Colori · Pallina. Provata nell'anteprima (computer e telefono finto). **Da guardare sul telefono** nell'app vera.
   Le prove di GitHub della 1.1.6 su `main` sono cadute a «Interfaccia» (`test:ui`): la prova impacchettava anche il
   personaggio 3D (non trova «three»), non conosceva `IntersectionObserver` e cercava ancora le righe «Maglietta» e
-  «Pantaloncini» (ora «Maglia» e «Pantaloni»). Corretta `tests/ui-scopa.test.mjs` su `staging` (13 dicembre); **da
-  portare su `main`** con il prossimo rilascio.
+  «Pantaloncini» (ora «Maglia» e «Pantaloni»). Corretta `tests/ui-scopa.test.mjs` (13 dicembre, su `staging` e `main`).
+  Poi è caduta «Pagine nel browser»: su GitHub la Lobby della 1.1.6 è pronta in 148 s contro gli 82 della 1.1.4
+  (sala poker 60 s contro 32), e `_prova-gt-amici`/`_prova-gt-link` superavano i 150 s. In locale col disegno senza
+  scheda video, anche con 4 processori, 1.1.4 e 1.1.6 sono pari (circa 78 s): il raddoppio si vede solo su GitHub.
+  Limiti portati a 300 s (sala poker 150 s) e aggiunte a `tests/pagine.test.mjs` le misure dell'avvio della Lobby
+  (fasi, file più lenti, sale preparate, tipo di disegno). **Da fare:** leggere le misure nel registro di GitHub e
+  trovare la causa (sospetti: modelli compressi KTX2/Draco o la preparazione dei programmi grafici della 1.1.5).
 
 - **Lobby più leggera con la Alta (12 dicembre notte; `docs/prestazioni.md`, «Correzioni dopo il cambio a tappe» e
   «Programmi grafici e porte come finestre»).** Dopo 016d4a4: vetro vero che si compila (ab79135), sala poker leggera

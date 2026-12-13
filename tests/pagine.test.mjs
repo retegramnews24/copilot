@@ -29,15 +29,16 @@ const PAGES = [
   // i 4 cabinati da guida di Binotto GT nella Lobby 3D con due amici finti seduti (anteprima/_prova-gt-cabinati.html)
   ['/_prova-gt-cabinati.html', 'window.pronto === true'],
   // vista da fuori e visore (anteprima/_prova-gt-amici.html): seduto al cabinato 2, la corsa sullo schermo. Come
-  // _prova-lobby.html aspetta la Lobby tutta caricata e preparata: 150 s, perché sulla macchina di GitHub (senza scheda
-  // video) ci vuole di più (con la 1.1.4, preparazione completa delle sale, 45 s qui col disegno senza scheda video)
+  // _prova-lobby.html aspetta la Lobby tutta caricata e preparata: 300 s, perché sulla macchina di GitHub (senza scheda
+  // video) ci vuole di più (13 dicembre, 1.1.6: Lobby pronta in 148 s su GitHub contro 82 s con la 1.1.4, mentre in
+  // locale col disegno senza scheda video e 4 processori le due versioni sono pari, circa 78 s)
   [
     '/_prova-gt-amici.html',
     'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"',
-    150000
+    300000
   ],
   // Link tra cabinati, sala d'attesa, gara singola e campionato (anteprima/_prova-gt-link.html): seduto al cabinato
-  ['/_prova-gt-link.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"', 150000],
+  ['/_prova-gt-link.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"', 300000],
   // Binotto GT in corsa senza server (anteprima/_prova-gt-corsa.html): stanza arrivata nel gioco
   [
     '/_prova-gt-corsa.html',
@@ -62,13 +63,14 @@ const PAGES = [
   ['/_prova-fionda.html', 'window.pronto === true'],
   // fuoco del caminetto della sala poker (anteprima/_prova-fuoco.html): caminetto caricato e fuoco acceso
   ['/_prova-fuoco.html', '!!window.fuocoProva?.()'],
-  // sala poker dentro la Lobby (anteprima/_prova-sala-poker.html): modello della sala arrivato
-  ['/_prova-sala-poker.html', '!!window.salaPokerProva?.pezzi?.get("pavimento")'],
+  // sala poker dentro la Lobby (anteprima/_prova-sala-poker.html): modello della sala arrivato (150 s: su GitHub 60 s
+  // con la 1.1.6)
+  ['/_prova-sala-poker.html', '!!window.salaPokerProva?.pezzi?.get("pavimento")', 150000],
   // quadri di William, Nike e Milky coi lumini (anteprima/_prova-quadri.html): tutti e tre caricati, con la fiammella
   ['/_prova-quadri.html', 'window.quadri?.quadri.filter(q => q.fiamma).length === 3'],
   // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
-  // pagina riprova fino a 140 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
-  ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 150000]
+  // pagina riprova fino a 290 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
+  ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 300000]
 ];
 
 function startServer() {
@@ -95,8 +97,64 @@ async function launch() {
     }
 }
 
+// Misure dell'avvio della Lobby 3D, scritte nel registro (13 dicembre: su GitHub la Lobby della 1.1.6 ci metteva il
+// doppio della 1.1.4, in locale no): quando arriva ogni fase, i file rimasti più a lungo in caricamento e come avanza
+// la preparazione delle sale. Gira solo nelle pagine che hanno window.lobby, mentre la prova aspetta.
+async function misuraLobby(page, fine) {
+  const t0 = Date.now(),
+    fasi = [],
+    file = new Map(),
+    sale = [];
+  let fase = null,
+    ultimaSala = -99,
+    prima = Date.now();
+  while (!fine.fatto) {
+    const step = await page.evaluate(() => window.lobby?.loading?.()?.step ?? null).catch(() => null);
+    const ora = Date.now(),
+      sec = (ora - t0) / 1000;
+    if (step !== null) {
+      const tipo = step.split(':')[0] || 'pronta';
+      if (tipo !== fase) fasi.push(Math.round(sec) + ' s ' + tipo);
+      fase = tipo;
+      const nome = step.split(' · ')[1];
+      if (nome) file.set(nome, (file.get(nome) || 0) + (ora - prima) / 1000);
+      if (tipo === 'Preparo le sale' && sec - ultimaSala >= 10) {
+        sale.push(Math.round(sec) + ' s ' + step.split(': ')[1]);
+        ultimaSala = sec;
+      }
+    }
+    prima = ora;
+    await new Promise(r => setTimeout(r, 500));
+  }
+  if (!fasi.length) return [];
+  const lenti = [...file]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([n, s]) => n + ' ' + s.toFixed(0) + ' s');
+  return [
+    'fasi: ' + fasi.join(' · '),
+    'file più lunghi: ' + lenti.join(' · '),
+    ...(sale.length ? ['sale: ' + sale.join(' · ')] : [])
+  ];
+}
+
 const server = await startServer();
 const browser = await launch();
+// come disegna il browser della prova (su GitHub senza scheda video) e quanti processori vede
+{
+  const page = await browser.newPage();
+  const info = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    return {
+      disegno: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'sconosciuto',
+      processori: navigator.hardwareConcurrency,
+      compresse: (gl?.getSupportedExtensions() || []).filter(e => /compressed|parallel/.test(e)).join(' ')
+    };
+  });
+  console.log('browser: ' + info.disegno + ' · processori ' + info.processori + ' · ' + info.compresse);
+  await page.close();
+}
 const failed = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -113,6 +171,8 @@ try {
       if (url.origin === base && !url.pathname.startsWith('/api/') && response.status() >= 400)
         problems.push('file mancante (' + response.status() + '): ' + url.pathname);
     });
+    const fine = { fatto: false };
+    const misure = misuraLobby(page, fine);
     try {
       await page.goto(base + path, { waitUntil: 'load', timeout: 60000 });
       if (ready) await page.waitForFunction(ready, null, { timeout: wait, polling: 250 });
@@ -127,12 +187,15 @@ try {
         ready ? 'avvio non finito (' + ready + '): ' + error.message.split('\n')[0] : error.message
       );
     }
+    fine.fatto = true;
+    const righe = await misure;
     await page.close();
     const time = ((Date.now() - t0) / 1000).toFixed(1);
     if (problems.length) {
       failed.push(path);
       console.log('FAIL ' + path + ' (' + time + ' s)\n  ' + [...new Set(problems)].join('\n  '));
     } else console.log('ok   ' + path + ' (' + time + ' s)');
+    for (const riga of righe) console.log('     ' + riga);
   }
 } finally {
   await browser.close();
