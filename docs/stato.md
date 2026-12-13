@@ -9,12 +9,16 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.10** (13 dicembre, numero scelto dal proprietario; prima 1.1.6, la 1.1.5 lo stesso
-  giorno). Tutto quello che era su `staging` (le voci di «In corso» qui sotto) è su `main`. Si va avanti col solito
-  +1 (1.1.11…; niente zeri davanti, npm non li accetta). **Da fare sull'app vera:** i controlli a mano di
-  `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col numero nuovo, le voci «da
-  provare» qui sotto.
-- Uscite: 1.1.10 air hockey e ping pong scambiati di posto in sala giochi · 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
+- `main` e `staging`: **1.1.11** (13 dicembre sera; prima 1.1.10 lo stesso giorno). Tutto quello che era su
+  `staging` (le voci di «In corso» qui sotto) è su `main`, portato su richiesta del proprietario **senza la prova dal
+  vivo su staging** delle sale con le luci calcolate (tavoli, cinema, atrio, sala giochi) e della correzione della
+  porta segreta. Si va avanti col solito +1 (1.1.12…; niente zeri davanti, npm non li accetta). **Da fare sull'app
+  vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col
+  numero nuovo, le voci «da provare» qui sotto.
+- Uscite: 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
+  valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
+  blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
+  1.1.10 air hockey e ping pong scambiati di posto in sala giochi · 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
   ritmo a 144 Hz), sala poker più realistica (luci calcolate, riflessi, materiali e vetro veri, lampadario), guardaroba
   del personaggio, ologramma in sala giochi, pannello a tessere, biliardo con regole e fisica nuove, barman ·
   1.1.4 Binotto GT con 14 piste, Link e campionato, biliardo coi tagli giusti e la pausa, stanza segreta senza
@@ -24,7 +28,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## In corso su `staging` (non ancora su `main`)
+## In corso (su `main` dalla 1.1.11, non provato dal vivo: da guardare dal proprietario)
 
 - **Blocco alla porta segreta della sala poker, trovato e corretto (13 dicembre 2026 sera, non ancora in un commit;
   `docs/prove-con-devtools.md`, riga del 13 dicembre, e `docs/poker.md`, «Luci, tende, buio e fuoco»).** Coi DevTools
