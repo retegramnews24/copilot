@@ -4,7 +4,7 @@ import {
   ARM_LEN,
   setLook,
   makeCharacter
-} from '../personaggio/personaggio.js?v=c9e924cead';
+} from '../personaggio/personaggio.js?v=000cb33fa4';
 import * as THREE from 'three';
 import { gameTitle } from '../game-info.js?v=a5c9f00cef';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';

@@ -246,6 +246,138 @@ calcolate»), poi le altre sale se convince.
   confrontare: il riquadro dell'anteprima era nascosto e il browser rallenta le pagine nascoste. Da guardare sul
   telefono vero.
 
+## Luci calcolate nelle altre sale (13 dicembre 2026; prima la sala biliardo, scelte del proprietario)
+
+Il realismo della sala poker portato nella sala biliardo, una sala alla volta. Con la Bassa la sala resta quella di
+prima (stessi pezzi, stessi materiali, stesse luci); tutto il resto vale con Media e Alta. Codice:
+`public/lobby3d/luci-calcolate.js` (`SALE_CALCOLATE`: zona, scatola, punto della foto, forza delle luci, materiali).
+- **Luci calcolate:** come in sala poker, ma le sale della Lobby sono fatte nel codice. `node scripts/sale-luci.mjs
+  biliardo --solo-pezzi` apre la Lobby dell'anteprima senza finestra (grafica Bassa) e scrive in un file di passaggio
+  i pezzi fermi della sala (coordinate del mondo, punti e triangoli nell'ordine del gioco), le strisce LED e le luci;
+  poi nel Blender aperto, in una scena a parte «Luci sala biliardo», `blender/sale_luci.py` (`tutto(file, sala)`):
+  costruisce i pezzi, dà a tutti una mappa UV «luci», li **unisce in un pezzo solo** per il calcolo (Cycles calcola un
+  pezzo alla volta: con 169 pezzi ci voleva un quarto d'ora, unito 35 secondi con la scheda video) e scrive
+  `models/sala-biliardo-luci.png` (R faretti dei tavoli, G luci della sala, B strisce LED e lumini, A ombra
+  d'ambiente), `.json` (massimi e colori) e `.bin`. Senza `--solo-pezzi` lo script lancia un Blender suo in sottofondo.
+  Nel `.bin`, pezzo per pezzo, i punti nuovi (da quale punto vecchio vengono), i triangoli nello stesso ordine e la
+  mappa: il gioco rifà la forma del pezzo con la seconda mappa. I pezzi si riconoscono dalla chiave (nome, punti,
+  scatola al centimetro): **dopo ogni modifica alla forma della sala si rifà il calcolo**, se no i pezzi cambiati
+  restano con le luci del gioco. Fermi: tutto tranne bilie e birilli (`userData.luciNo`), sgabelli, tende e persone
+  (`userData.mobile`).
+- **Forza scelta dal vivo** (il proprietario: tre volte «più scura»): faretti 2,94, luci della sala 2,52, LED 2,52;
+  penombra con la luce piena solo sui tavoli.
+- **Riflessi al loro posto:** foto a 360° della sala (256 punti) fatta una faccia per fotogramma dopo l'arrivo delle
+  luci, sui pezzi della sala, bilie e birilli; il riflesso arriva fino ai muri (scatola) come in sala poker. Specchi
+  veri e vetro vero: nella sala biliardo non ci sono specchi né vetri.
+- **Materiali veri** (`blender/sale_materiali.py` → `models/dettaglio-*.jpg`, da foto di Poly Haven già nel repo):
+  un'immagine di dettaglio per materiale (R colore, G ruvidità, B altezza per il rilievo) stesa secondo la posizione
+  nel mondo, sul piano verso cui guarda il pezzo: niente mappe nuove sui pezzi fatti nel codice. Pavimento a piastrelle
+  di pietra da 60 cm con le fughe (al posto del disegno a scacchi), stoffa sui muri rossi, legno vero su boiserie e
+  tavoli (il legno disegnato dal codice lascia il posto al suo colore medio), feltro sul panno. Forza scelta dal vivo
+  («più marcati», due volte).
+- **Tolto il pulviscolo** che galleggiava nelle sale giochi e biliardo (e quello del gioco Biliardo con la Alta): «solo
+  fastidioso e inutile», il proprietario.
+- **Correzioni trovate col realismo:** negli angoli zoccolo, boiserie, battisedia e cornice delle due pareti entravano
+  uno nell'altro e con le luci calcolate tremolavano (`trimWall` in `muri.js`: ora il pezzo della parete lungo z si
+  ferma dove comincia l'altro, in tutte le sale); dietro la rastrelliera delle stecche (aperta dietro) niente
+  battisedia, montanti e pannelli, solo zoccolo e cornice; il quadro del clown 18 cm più su (toccava il battisedia).
+- **Misure dal vivo** (Telegram per computer, Alta, 3440×1440): 70-72 fotogrammi al secondo (il tetto), 5-8 ms di
+  lavoro, programmi grafici da 170 a circa 200. Pesi in più con Media e Alta: immagine delle luci 4,6 MB, `.bin`
+  0,6 MB, dettagli 1,1 MB.
+- Prova dal vivo senza caricare: un server locale con i permessi per un'altra origine e il modulo importato dalla
+  console di Telegram (l'immagine si carica con `ImageBitmapLoader`, che non passa da `https`).
+
+**Sala tavoli (13 dicembre 2026, seconda sala).** Luci calcolate con la stessa forza del biliardo («va bene così»,
+il proprietario dal vivo): la lampada centrale e le tre plafoniere. Tavoli e sedie sono a istanze (lo stesso modello
+nove volte): restano con le luci del gioco ma nel calcolo fanno ombra su moquette e muri (`userData.ombra`, come il
+tavolo della sala poker); i pezzi dei giochi sui tavoli (carte, scacchi, Forza 4…) cambiano con le partite e restano
+con le luci del gioco (`userData.mobile`). Materiali veri: moquette vera al posto dei riquadri disegnati
+(`dettaglio-moquette.jpg`), stoffa sui muri verdi, legno sulla boiserie, feltro sul panno. Richieste del
+proprietario nello stesso giro: **tutto stondato**, cioè tavolo e sedia di `models/sala_tavoli.glb` con gli spigoli
+smussati in Blender (dal modello di prima: facce piatte unite, smusso a 2 segmenti di 6-8 mm sugli spigoli oltre
+35°, di nuovo facce piatte unite; 151 KB, +35.000 triangoli in tutta la Lobby, sedia da 2.472 a 3.744); la parete
+della porta, dal lato della sala tavoli, verde come le altre tre (prima crema come l'atrio; `wallX`, `mNord`). Materiali
+due volte «più marcati» scelti dal vivo.
+
+**Cinema (13 dicembre 2026, terza sala).** È una sala viva: col film le luci di sala si abbassano e i materiali si
+scuriscono (`cinemaShade`). Per questo le copie dei materiali tengono lo stesso colore dell'originale (`c.color =
+m.color`) e la luce calcolata segue a ogni fotogramma la forza delle lampade vere (`forze` nel json, `segui`). Nel
+calcolo fanno luce anche le cose che brillano in basso (strisce della corsia, lucine dello zoccolo) e le applique a
+istanze (`emettitori: 'tutti'`). Forze scelte dal proprietario coi cursori dal vivo: luci di sala ×62, applique e
+lucine ×14, schermo ×56 (i materiali sono scuriti apposta, `CINEMA_DIM`). **Luce dello schermo:** il colore medio del
+film (`proiezione.js`, `luceSchermo`) illumina poltrone, muri e corsia davanti allo schermo, solo col film acceso.
+**Riflessi vivi** (solo Alta, film acceso, da dentro): la foto a 360° si rifà di continuo, una faccia ogni due
+fotogrammi, così pelle, metalli e corsia riflettono il film. **Materiali veri**, riconosciuti dall'etichetta
+`userData.tipo` messa da `dark()` (il colore cambia col film): velluto, stoffa, moquette e pelle dei divanetti
+(`dettaglio-pelle.jpg`). **Correzioni del 13 dicembre sera (il proprietario):** muri di biliardo e sala tavoli a intonaco dipinto liscio
+(`dettaglio-intonaco.jpg`; prima la trama del velluto, «le pareti con la moquette dove le hai mai viste?»); moquette
+della sala tavoli a tinta unita (prima il disegno di un tappeto con la cornice, che ripetuto faceva le mattonelle); i
+file delle luci calcolate si scaricano una volta per pagina, così ricreando la Lobby (ritorno da Lunapark o Zona) la
+luce non «ricalcola» davanti agli occhi; sulle poltrone del cinema due pulsanti, «Entra nel cinema» (Q) e «Alzati»
+(E), e dal cinema 2D Esc torna alla Lobby 3D (dal video a tutta pagina prima torna alla sala; scrivendo in chat no).
+Poi, sempre il 13 sera: i muri della sala tavoli diventano **carta da parati crema** (`#e3d7bc`, anche con la Bassa)
+**coi simboli dei giochi marroncini** (semi delle carte, pedone, dado, pedina; `dettaglio-carta-giochi.jpg` fatta da
+`scripts/carta-giochi.mjs`, 2048 punti per 1,4 m, simboli più scuri, satinati e appena in rilievo; con la Media e
+l'Alta). I **puntini chiari** sui muri («lucciole») erano rumore del calcolo in Blender, tolti alla fonte in
+`blender/sale_luci.py`: lampadine di 4 cm invece di punti di 1 cm, materiali del calcolo opachi del tutto (niente
+lucido), strisce LED sempre cercate dal calcolo (prima solo quando un raggio ci capitava per caso; e ognuna col suo
+colore: prima prendevano tutte quello della prima), 1024 campioni (4096 per i LED). Le **immagini dei materiali** si
+vedevano a quadretti: il JPEG di Blender mescolava i tre canali (colore, ruvidità, rilievo); ora `sale_materiali.py`
+scrive un PNG senza perdite e `node scripts/dettagli-jpg.mjs` fa il JPEG coi canali separati (4:4:4).
+
+**Atrio** (13 dicembre sera, scelte del proprietario): luci calcolate, muri a righe crema tono su tono
+(`scripts/carta-righe.mjs`), parquet dalla foto vera di rovere a doghe (`sale_materiali.py parquet()`), boiserie e
+credenza di legno vero, divani di velluto (`bacheca.js`), vetro vero con la Alta sulle vetrine di macchinetta, hot dog
+e popcorn (`SALE_CALCOLATE.atrio.vetri`), corpo della macchinetta degli hot dog in metallo satinato. Pezzi che si
+muovono nelle macchinette fuori dal calcolo (`escludi`). Un pezzo sta in una sala sola, quella del centro della sua
+scatola; i muri tra l'atrio e la sala tavoli o il cinema sono due mezzi muri (`wallX2`, `architrave2` in `muri.js`).
+Nel calcolo (`sale_luci.py`): i paralumi vicino a una lampadina non fermano la luce né la rimandano (come nel gioco), e
+le cose piccole che brillano (lampadine) sono lampadine puntiformi: prima lasciavano la grana sul soffitto.
+
+**Pannello delle luci** (`pannello-luci.js`, tondo «💡»): solo l'amministratore, dalla sera del 13 dicembre 2026 anche
+sull'app vera (e le pagine di prova). Per la sala scelta: luce calcolata (faretti, luci della sala, LED e lumini,
+schermo), luci del gioco, cose che brillano, immagini piatte, schermi speciali (acceso/spento) e la luce di
+riempimento («cielo» di three.js, vale per tutta la Lobby). Cursori 0-100 a passi di 1 (50 = com'è nel codice, la
+forza va col quadrato: 100 = quattro volte), «Tutto spento», «Questa sala ai valori base», «Copia i valori». Mentre il
+pannello c'è, tutte le luci restano accese passando da una sala all'altra (`luci.js`, `sempreAccese`). Lampadario,
+applique e città della sala poker sono passati qui dal tablet. **Valori base** (`luci-base.js`, scelti dal proprietario
+la sera del 13 dicembre col pannello): valgono per tutti con Media e Alta (con la Bassa la Lobby resta quella di prima);
+l'amministratore vede i cursori già sui valori base, quello che cambia resta sul suo telefono, «Copia i valori» dà
+base più cambiamenti da incollare in `luci-base.js`. Il calcolo finale in Blender si rifà quando le luci sono decise.
+
+**Pulitore della luce** (13 dicembre sera): anche con 8 volte i raggi il soffitto dell'atrio restava a grana (un punto
+su due saltava del 5%). Ora `sale_luci.py` passa ogni mappa nel pulitore di Blender (OIDN, nodo Denoise del compositor,
+scena «Pulitore»), guidato dalla direzione delle superfici (`cuoci(..., "normali")`) così non mescola pezzi vicini
+nella mappa; fuori dalle isole i valori dei vicini, per non scurire i bordi. Rifatte atrio, sala tavoli, biliardo e
+cinema. `tutto(..., finale=True)` fa anche 8 volte i raggi. I quadri di William, Nike e Milky (e mensole e lumini)
+sono fuori dal calcolo: li illuminano i lumini veri del gioco (nel calcolo erano bui). Macchinetta del cambio
+(`gettoni.js`): arancio laccato lucido, il pannello non brilla più piatto. Radio: legno vero (`rd_wood`, `rd_dark`,
+`rd_knob`, più fine) con la luce del gioco (`soloVero`: piccola e curva, nella mappa della luce veniva a chiazze); la
+mesh in `blender/radio.blend` sistemata (i fianchi a D erano due facce da 33 e 35 lati lisciate insieme alla cupola:
+ora triangoli regolari e spigoli vivi oltre 35°) e `radio.glb` rifatto. Il dettaglio vero ora sfuma le tre proiezioni
+secondo l'inclinazione della faccia: sulle superfici curve la venatura non si stira più.
+
+**Sala giochi** (13 dicembre sera, mentre il proprietario era a cena): luci calcolate (`SALE_CALCOLATE.giochi`, 412
+pezzi, neon e luci dei cabinati come cose che brillano), col pulitore. Fuori dal calcolo i pezzi che si muovono
+(racchette e palline del ping pong, flipper, omini del calcio balilla, rulli, leve e ruota di slot e roulette, dischi
+dell'air hockey, poltrone girevoli, ante delle porte, tasti). Materiali veri e vetro: non ancora (da scegliere col
+proprietario). Nel pannello delle luci la sala giochi ha anche la luce calcolata. Il controllo a ogni fotogramma delle
+luci calcolate ora lo fa un segnaposto invisibile per sala (`controllo_luci_<sala>`): prima stava su ogni pezzo, e
+`unisci.js` non univa più i pezzi fermi che lo avevano (56 pezzi in più da disegnare nella sala giochi). Esc dal cinema 2D torna alla Lobby
+3D anche quando la tastiera è rimasta alla pagina sotto (`cinema-lobby.js`).
+
+**Fascio del proiettore come nella realtà** (`proiezione.js`; studiato prima in Blender, scena «Fascio proiettore»:
+luce spot con la diapositiva e foschia solo dentro la piramide rettangolare, telecamere `studio_fondo`, `studio_lato`,
+`studio_schermo`, `studio_dietro`). Il fascio è la piramide rettangolare dall'obiettivo ai quattro angoli dello
+schermo, chiusa ai due capi. Per ogni punto che si vede, lo sguardo attraversa il fascio in 32 passi (con un rumore
+regolare sul punto di partenza, niente grana) e somma il colore del fotogramma nel raggio che passa di lì, diviso per
+il quadrato della distanza dall'obiettivo: forte vicino all'obiettivo, tenue ma visibile fino allo schermo, raggi
+colorati morbidi (film letto sfumato: «non laser», il proprietario). Confrontato coi render di Blender dagli stessi
+punti. La forza del fascio segue la luminosità del film con passaggi morbidi, senza il tremolio a caso di prima; col
+video non leggibile (YouTube, canali di altri siti) luce calda che cambia piano. Prima di questa versione, provata dal
+vivo e bocciata: il fascio di quattro facce con la luce del film steso sopra (righe e spigoli netti). **panno e filo d'ottone con gli
+angoli tondi** come il piano del tavolo (raggio 12 cm): prima erano rettangoli e negli angoli sbordavano.
+
 ## Personaggi con gli spigoli smussati (12 dicembre 2026, scelta del proprietario)
 
 Tra le proposte per «persone più realistiche» il proprietario ha scelto solo gli spigoli smussati (non le stoffe con

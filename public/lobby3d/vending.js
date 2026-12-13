@@ -188,6 +188,7 @@ export function createVending(gltf, theme = 'grafite', { sound = () => {}, pay =
     interno_vetrina: new THREE.MeshStandardMaterial({ color: T.inside, roughness: 0.5 }),
     led_macchinetta: new THREE.MeshBasicMaterial({ color: T.led, toneMapped: false }),
     vetro_macchinetta: new THREE.MeshStandardMaterial({
+      name: 'vetro_macchinetta', // vetro vero con la Alta (luci-calcolate.js, vetri)
       color: '#cfe2f0',
       transparent: true,
       opacity: 0.14,
@@ -604,4 +605,3 @@ export function makeHeld(gltf, product) {
     }
   };
 }
-

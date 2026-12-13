@@ -1,5 +1,5 @@
 import {categories,countryName,loadCatalog,searchChannels} from './catalog.js?v=e83d11a028';
-import {avatarSVG} from '../avatar-figure.js?v=286ee53619';
+import {avatarSVG} from '../avatar-figure.js?v=dd2c226130';
 import {youtubeId,youtubeChannelId,positionAt,playStream} from './media.js?v=fb632c8b95';
 import {embedYouTube} from './youtube.js?v=c237aa9fc5';
 import {applyInsets} from '../safe-area.js?v=befb02b009';
@@ -555,7 +555,14 @@ $('screen-full').onclick=async()=>{
   if(fullscreenVideo.webkitEnterFullscreen&&fullscreenVideo.readyState>0){try{fullscreenVideo.webkitEnterFullscreen();return;}catch{}}
   document.body.classList.add('video-full');
 };
-window.addEventListener('keydown',event=>{if(event.key==='Escape')document.body.classList.remove('video-full');});
+// Esc: dal video a tutta pagina torna alla sala; dalla sala torna alla Lobby 3D, come «Esci» (13 dicembre 2026, il
+// proprietario). Scrivendo in chat Esc non fa uscire.
+window.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||event.repeat)return;
+  if(document.body.classList.contains('video-full')){document.body.classList.remove('video-full');return;}
+  if(document.fullscreenElement||event.target?.matches?.('input,textarea,select'))return;
+  send('exit');
+});
 // Picture in picture: the video in a small always-on-top window (TV channels, files and shared windows).
 // YouTube's embedded player cannot be detached from outside: Chrome offers it on a double right-click.
 const pipButton=$('screen-pip'),shareVideo=$('share-video');

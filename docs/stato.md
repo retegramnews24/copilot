@@ -9,12 +9,16 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.10** (13 dicembre, numero scelto dal proprietario; prima 1.1.6, la 1.1.5 lo stesso
-  giorno). Tutto quello che era su `staging` (le voci di «In corso» qui sotto) è su `main`. Si va avanti col solito
-  +1 (1.1.11…; niente zeri davanti, npm non li accetta). **Da fare sull'app vera:** i controlli a mano di
-  `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col numero nuovo, le voci «da
-  provare» qui sotto.
-- Uscite: 1.1.10 air hockey e ping pong scambiati di posto in sala giochi · 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
+- `main` e `staging`: **1.1.11** (13 dicembre sera; prima 1.1.10 lo stesso giorno). Tutto quello che era su
+  `staging` (le voci di «In corso» qui sotto) è su `main`, portato su richiesta del proprietario **senza la prova dal
+  vivo su staging** delle sale con le luci calcolate (tavoli, cinema, atrio, sala giochi) e della correzione della
+  porta segreta. Si va avanti col solito +1 (1.1.12…; niente zeri davanti, npm non li accetta). **Da fare sull'app
+  vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col
+  numero nuovo, le voci «da provare» qui sotto.
+- Uscite: 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
+  valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
+  blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
+  1.1.10 air hockey e ping pong scambiati di posto in sala giochi · 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
   ritmo a 144 Hz), sala poker più realistica (luci calcolate, riflessi, materiali e vetro veri, lampadario), guardaroba
   del personaggio, ologramma in sala giochi, pannello a tessere, biliardo con regole e fisica nuove, barman ·
   1.1.4 Binotto GT con 14 piste, Link e campionato, biliardo coi tagli giusti e la pausa, stanza segreta senza
@@ -23,6 +27,65 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
+
+## In corso (su `main` dalla 1.1.11, non provato dal vivo: da guardare dal proprietario)
+
+- **Blocco alla porta segreta della sala poker, trovato e corretto (13 dicembre 2026 sera, non ancora in un commit;
+  `docs/prove-con-devtools.md`, riga del 13 dicembre, e `docs/poker.md`, «Luci, tende, buio e fuoco»).** Coi DevTools
+  di Telegram: alla prima entrata 13,9 s fermi per 33 programmi grafici nuovi (0,4 s a cache calda: per questo «non
+  sempre»); la luce del camino restava visibile anche da fuori (`applica()` in `sala-poker.js`) e a porta aperta le
+  luci sforavano il tetto del pareggio (23 invece di 22; su `main` 17 invece di 16). Tolta la riga: la luce resta una
+  delle 6 della sala, a forza 0 quando il camino è spento. Prove leggere passate. **Da provare su staging dal
+  proprietario:** entrare la prima volta dopo il caricamento (anche con la grafica cambiata, che rifà i programmi),
+  fuoco acceso e spento dentro la sala; poi su `main` dove il tetto è 16.
+- **Giro di prova con la Alta su Telegram per computer (13 dicembre 2026 sera, `docs/prove-con-devtools.md`):** tutte le
+  sale a 60-71 fps, i punti lenti (54-61) sono le viste attraverso due porte in fila (atrio dall'angolo del pannello
+  LED, sala tavoli e cinema dal fondo verso la porta); nessun errore in Console; memoria ferma. **Da decidere dal
+  proprietario:** il canale del cinema gira sempre nella Lobby a 1080p (5 Mbit/s, 489 MB in 13 minuti senza entrare al
+  cinema, circa 2,2 GB l'ora sul telefono): un tetto di qualità per il lettore quando sta nella Lobby
+  (`public/cinema/media.js`, per esempio 720p o la misura del riquadro). Script di misura da incollare nella Console:
+  `prove-devtools/misura-fps.js` e `cronometri-gl.js` (fuori da git).
+- **Realismo della sala poker nelle altre sale: fatta la sala biliardo (13 dicembre 2026; `docs/finiture-lobby.md`,
+  «Luci calcolate nelle altre sale»).** Con Media e Alta: luci calcolate in Blender, riflessi al loro posto, materiali
+  veri (piastrelle, stoffa, legno, feltro); Bassa come prima. Forza delle luci e dei materiali scelte dal vivo su
+  Telegram dal proprietario. Tolto il pulviscolo da sala giochi, biliardo e gioco Biliardo; corrette le modanature
+  che si sovrapponevano negli angoli (tutte le sale), il retro della rastrelliera e il quadro del clown. Vista che non
+  salta più dopo Alt+Tab o staccando il mouse (`comandi.js`). **Da guardare dal proprietario su staging:** angoli,
+  rastrelliera e quadro (cambiati dopo la prova dal vivo), Alt+Tab. Provati dal vivo dopo il caricamento (7f34611):
+  71 fps, 180 programmi, tutti i 169 pezzi, Alt+Tab a posto.
+- **Sala tavoli, seconda sala (13 dicembre 2026).** Luci calcolate (luce approvata dal vivo), materiali veri
+  (moquette, stoffa, legno, feltro), tavoli e sedie stondati, panno e filo d'ottone con gli angoli tondi. **Da
+  guardare dal proprietario su staging:** materiali, sedie e panni (cambiati di forma, non si potevano provare dalla
+  console). Dopo il caricamento (053d568): muro crema intorno alla porta corretto (prendeva il legno) e poi verde;
+  materiali più marcati.
+- **Poltrone del cinema e materiali, sera del 13 dicembre:** due pulsanti «Entra nel cinema» (Q) e «Alzati» (E);
+  Esc dal cinema 2D torna alla Lobby 3D; muri a intonaco e moquette a tinta unita; luci calcolate senza «ricalcolo»
+  ricreando la Lobby. **Da provare sul computer.** Sala tavoli: carta da parati crema coi simboli dei giochi
+  marroncini (`scripts/carta-giochi.mjs`). Tolti alla fonte i puntini chiari («lucciole») nelle luci calcolate di
+  biliardo, tavoli e cinema (`blender/sale_luci.py`: lampadine di 4 cm, muri opachi, strisce LED sempre cercate, 1024
+  campioni) e i bordi a quadretti delle immagini dei materiali (`scripts/dettagli-jpg.mjs`, JPEG coi canali separati).
+  **Atrio (13 dicembre 2026 sera):** luci calcolate (`SALE_CALCOLATE.atrio`), muri a righe crema, parquet dalla foto di
+  rovere (`dettaglio-parquet.jpg`), boiserie di legno vero, divani di velluto, vetro vero sulle vetrine di macchinetta,
+  hot dog e popcorn (Alta), corpo della macchinetta degli hot dog in metallo satinato. Muri tra atrio e sala
+  tavoli/cinema divisi in due mezzi muri; un pezzo sta nella sala del suo centro. **Pannello delle luci** (`💡`,
+  `pannello-luci.js`): solo l'amministratore, dalla sera del 13 dicembre anche su `main` (scelta del proprietario);
+  ogni sala coi cursori 0-100 (50 = com'è nel codice) per luce calcolata, luci del gioco, cose che brillano, immagini
+  piatte, schermi speciali e cielo; «Tutto spento», «Copia i valori»; luci tutte accese passando da una sala
+  all'altra. **Valori base scelti dal proprietario in `public/lobby3d/luci-base.js`** (sera del 13 dicembre, con la
+  Alta): valgono per tutti con Media e Alta, Bassa come prima; per cambiarli: pannello, «Copia i valori», incollare lì.
+  Le luci della sala poker (lampadario, applique, città) sono passate dal tablet al pannello. **Calcolo finale in Blender** di tutte le sale quando
+  il proprietario ha deciso le luci col pannello (`tutto(..., finale=True)`). Il pulitore di Blender (OIDN) è già in
+  ogni calcolo: soffitto e muri senza grana in atrio, sala tavoli, biliardo e cinema (13 dicembre sera). Quadri di
+  William, Nike e Milky coi lumini veri del gioco; macchinetta del cambio laccata; radio di legno vero. **Sala giochi**
+  con le luci calcolate (sera del 13 dicembre) ed Esc dal cinema 2D che torna alla Lobby; materiali veri e vetro della sala giochi da scegliere col proprietario. Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
+  tondo, sedia di velluto a guscio dalla foto del proprietario, `blender/sala_tavoli_*.py`, non nei commit): **lasciati
+  stare per ora**, nel gioco restano quelli di 053d568.
+- **Cinema, terza sala (13 dicembre 2026).** Luci calcolate che seguono il film, luce dello schermo sulla sala,
+  riflessi vivi con la Alta, materiali veri (velluto, stoffa, moquette, pelle), fascio del proiettore coi colori del
+  fotogramma. **Da guardare dal proprietario su staging** col film acceso: fascio, riflessi, materiali.
+  **Prossime sale:** atrio e sala giochi (`node scripts/sale-luci.mjs <sala> --solo-pezzi`, poi il calcolo nel Blender
+  aperto; ogni sala va aggiunta in `SALE_CALCOLATE`). Attenzione per l'atrio: i muri tra atrio e sala tavoli sono un
+  pezzo solo con due facce, già calcolato dalla sala tavoli; un pezzo può prendere le luci di una sala sola.
 
 ## In corso (su `main` dalla 1.1.5 e 1.1.6; da sfoltire quando le prove sono fatte)
 

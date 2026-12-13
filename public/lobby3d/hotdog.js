@@ -21,12 +21,22 @@ const SAUCES = [
 ];
 export const hotdogProduct = code => {
   const veg = String(code || '').startsWith('v');
-  return { id: 'hotdog-' + cleanCode(code), name: veg ? 'Hot dog vegano' : 'Hot dog', pack: 'carta', bites: 4 };
+  return {
+    id: 'hotdog-' + cleanCode(code),
+    name: veg ? 'Hot dog vegano' : 'Hot dog',
+    pack: 'carta',
+    bites: 4
+  };
 };
 // codice pulito: tipo e salse nell'ordine dei tasti
 export function cleanCode(code) {
   const s = String(code || '');
-  return (s.startsWith('v') ? 'v' : 'c') + SAUCES.filter(x => s.slice(1).includes(x.c)).map(x => x.c).join('');
+  return (
+    (s.startsWith('v') ? 'v' : 'c') +
+    SAUCES.filter(x => s.slice(1).includes(x.c))
+      .map(x => x.c)
+      .join('')
+  );
 }
 const sauceText = code => {
   const list = SAUCES.filter(x => code.slice(1).includes(x.c)).map(x => x.name);
@@ -149,12 +159,29 @@ const BOTTLE_GRIP = 0.05; // il flacone si prende 5 cm sopra il centro; capovolt
 // Le scelte viste da un altro (play) non pagano.
 export function createHotdog(gltf, { sound = () => {}, pay = () => true } = {}) {
   const root = new THREE.Group();
-  const fixed = ['macchina', 'vetro', 'insegna', 'display', 'griglia_vegana', 'punzone', 'panini_scorta', 'sportello'];
+  const fixed = [
+    'macchina',
+    'vetro',
+    'insegna',
+    'display',
+    'griglia_vegana',
+    'punzone',
+    'panini_scorta',
+    'sportello'
+  ];
   for (const n of fixed) root.add(piece(gltf, n));
   const glass = root.getObjectByName('vetro');
   setMaterial(
     glass,
-    () => new THREE.MeshStandardMaterial({ color: '#e4f2f8', transparent: true, opacity: 0.07, depthWrite: false, roughness: 0.03 })
+    () =>
+      new THREE.MeshStandardMaterial({
+        name: 'vetro_hotdog', // vetro vero con la Alta (luci-calcolate.js, vetri)
+        color: '#e4f2f8',
+        transparent: true,
+        opacity: 0.07,
+        depthWrite: false,
+        roughness: 0.03
+      })
   );
   noRay(glass);
   const flap = root.getObjectByName('sportello');
@@ -162,15 +189,47 @@ export function createHotdog(gltf, { sound = () => {}, pay = () => true } = {}) 
   const sign = signTexture(),
     veg = veganTexture();
   const heat = {};
+  const corpo = new THREE.MeshStandardMaterial({
+    name: 'inox',
+    color: '#c4c7cc',
+    metalness: 0.55,
+    roughness: 0.42
+  });
   root.traverse(o => {
     if (!o.isMesh) return;
     const n = o.material.name;
     if (n === 'insegna_hotdog')
-      o.material = new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.4 });
-    if (n === 'verde_vegano') o.material = new THREE.MeshStandardMaterial({ map: veg, emissiveMap: veg, emissive: 0xffffff, emissiveIntensity: 0.3 });
-    if (n === 'fume') o.material = new THREE.MeshStandardMaterial({ color: '#16171a', transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.1 });
+      o.material = new THREE.MeshStandardMaterial({
+        map: sign,
+        emissiveMap: sign,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.45,
+        roughness: 0.4
+      });
+    if (n === 'verde_vegano')
+      o.material = new THREE.MeshStandardMaterial({
+        map: veg,
+        emissiveMap: veg,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.3
+      });
+    // il corpo della macchinetta: metallo semilucido (13 dicembre 2026, il proprietario). Era inox a specchio: in un
+    // angolo poco luminoso rifletteva solo il buio e sembrava nero; satinato e metà metallo prende anche la luce della sala
+    if (n === 'inox') o.material = corpo;
+    if (n === 'fume')
+      o.material = new THREE.MeshStandardMaterial({
+        color: '#16171a',
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        roughness: 0.1
+      });
     if (n.startsWith('resistenza_')) {
-      o.material = new THREE.MeshStandardMaterial({ color: '#3a0c02', emissive: '#ff4a10', emissiveIntensity: 0.6 });
+      o.material = new THREE.MeshStandardMaterial({
+        color: '#3a0c02',
+        emissive: '#ff4a10',
+        emissiveIntensity: 0.6
+      });
       heat[n.slice(11)] = o.material;
     }
   });
@@ -214,7 +273,13 @@ export function createHotdog(gltf, { sound = () => {}, pay = () => true } = {}) 
   for (const key of HOTDOG_KEYS) {
     const b = piece(gltf, 'tasto_' + key);
     const tex = keyTexture(key);
-    const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.2, roughness: 0.4 });
+    const m = new THREE.MeshStandardMaterial({
+      map: tex,
+      emissiveMap: tex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.2,
+      roughness: 0.4
+    });
     setMaterial(b, () => m);
     keyMat[key] = m;
     keyRest[key] = b.position.z;
@@ -505,7 +570,7 @@ export function createHotdog(gltf, { sound = () => {}, pay = () => true } = {}) 
       move(new THREE.Vector3(SPIKE.x, 1.4, SPIKE.z)),
       // il foglio di carta esce dal rotolo; l'hot dog va sul foglio
       call(() => {
-        show('CARTA…', 'incarto l\'hot dog', '');
+        show('CARTA…', "incarto l'hot dog", '');
         sheet.visible = true;
         const from = new THREE.Vector3(TRAY.x, sheetRest.y, -0.12);
         anim(0.9, f => {
@@ -542,7 +607,7 @@ export function createHotdog(gltf, { sound = () => {}, pay = () => true } = {}) 
       wait(0.4, f => (flap.rotation.x = -1.15 * ease(f))),
       call(() => {
         state = 'pronto';
-        show('PRONTO!', veg ? 'hot dog vegano' : 'hot dog', 'tocca l\'hot dog per prenderlo');
+        show('PRONTO!', veg ? 'hot dog vegano' : 'hot dog', "tocca l'hot dog per prenderlo");
         sound('pronto');
         emit();
       })
@@ -568,7 +633,8 @@ export function createHotdog(gltf, { sound = () => {}, pay = () => true } = {}) 
       sound('tasto');
       if (state !== 'scegli') return v;
       const s = SAUCES.find(x => x.key === v.key);
-      if (v.key === 'classico' || v.key === 'vegano') choice = (v.key === 'vegano' ? 'v' : 'c') + choice.slice(1);
+      if (v.key === 'classico' || v.key === 'vegano')
+        choice = (v.key === 'vegano' ? 'v' : 'c') + choice.slice(1);
       else if (s) choice = choice.includes(s.c, 1) ? choice.replace(s.c, '') : choice + s.c;
       if (v.key !== 'prepara') idle();
       else if (pay(1)) play(choice);
@@ -614,12 +680,16 @@ export function createHotdog(gltf, { sound = () => {}, pay = () => true } = {}) 
     // i rulli girano sempre; più svelti mentre prepara
     const spin = dt * (state === 'prepara' ? 5 : 2.2);
     for (const r of rollers) r.rotation.x -= spin;
-    for (const f of franks) if (f.parent === root && carry?.obj !== f && f.position.equals(f.userData.rest)) f.rotation.x += spin * 1.1;
+    for (const f of franks)
+      if (f.parent === root && carry?.obj !== f && f.position.equals(f.userData.rest))
+        f.rotation.x += spin * 1.1;
     // resistenze: la griglia sempre calda, il punzone acceso mentre scalda il panino
     const glow = 0.8 + 0.25 * Math.sin(clock * 4);
     if (heat.griglia) heat.griglia.emissiveIntensity = glow;
     if (heat.vegano) heat.vegano.emissiveIntensity = glow;
-    if (heat.punzone) heat.punzone.emissiveIntensity = state === 'prepara' && heating ? 1.6 + 0.6 * Math.sin(clock * 9) : 0.35;
+    if (heat.punzone)
+      heat.punzone.emissiveIntensity =
+        state === 'prepara' && heating ? 1.6 + 0.6 * Math.sin(clock * 9) : 0.35;
     // passi della preparazione
     let left = dt;
     while (steps.length && left > 0) {

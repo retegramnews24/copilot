@@ -21,7 +21,7 @@ import { makeTiro } from './tiro.js?v=747753cbe9';
 import { makeChioschi } from './chioschi.js?v=127660d6b9';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
-import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=c9e924cead';
+import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { makeSuoni } from './suoni.js?v=e371778089';
 import { aggiornaSorgenti } from './sorgenti.js?v=6b7424c388';

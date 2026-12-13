@@ -4,7 +4,7 @@ import {renderScarabeo} from './board-games-ui.js?v=c61c05266b';
 import {safeInsets,applyInsets,viewportHeight} from './safe-area.js?v=befb02b009';
 import {campaignInfo} from './golf/courses.js?v=9eeb7374f6';
 import {readAppearance} from './appearance.js?v=44261e149e';
-import './avatar-figure.js?v=286ee53619';
+import './avatar-figure.js?v=dd2c226130';
 import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons} from './games-catalog.js?v=de475c0ac7';
 import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=52bdb21b55';
 import {installSwipe} from './swipe.js?v=1e6e396f97';
@@ -19,7 +19,7 @@ import {initSettings} from './settings.js?v=4a227f53a2';
 import {createLobbyLink} from './lobby-link.js?v=8830b3ec85';
 import {initGamesFilter} from './games-filter.js?v=3118189233';
 import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=54a779d1c4';
-import {createCinemaLobby} from './cinema-lobby.js?v=d4a61e8cda';
+import {createCinemaLobby} from './cinema-lobby.js?v=92793e6f9e';
 import {makeAvatar} from './avatar.js?v=7a059821b4';
 import {createChat} from './chat.js?v=f139a08339';
 import {createLobbyChips} from './lobby-chips.js?v=e6f89f74bc';
@@ -37,7 +37,7 @@ import {createBiliardoLink} from './biliardo-link.js?v=824ea3c049';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=e4a079211b';
+import { createClub3D } from './club-3d.js?v=c8a3c628c3';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=978e76d766';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=b13400422b';
@@ -51,7 +51,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.1.10',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.1.11',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});

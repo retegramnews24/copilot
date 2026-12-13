@@ -124,7 +124,10 @@ export function buildOlogramma({ scene }) {
         y1 = Math.max(y1, punto.y);
       }
       uniforms.riqMin.value.set(vista.x + ((x0 + 1) / 2) * vista.z, vista.y + ((y0 + 1) / 2) * vista.w);
-      uniforms.riqDim.value.set(Math.max(1, ((x1 - x0) / 2) * vista.z), Math.max(1, ((y1 - y0) / 2) * vista.w));
+      uniforms.riqDim.value.set(
+        Math.max(1, ((x1 - x0) / 2) * vista.z),
+        Math.max(1, ((y1 - y0) / 2) * vista.w)
+      );
     };
     gruppo.add(mesh);
     if (filo) {
@@ -143,15 +146,32 @@ export function buildOlogramma({ scene }) {
   // può leggere), previewKey (vuota se il film non gira: cinema senza proiezione o personaggio lontano)
   function tick(t, { filmVideo, filmReadable }, inProiezione) {
     if (!mesh) return;
-    stato = !inProiezione ? 'spento' : filmVideo && filmReadable && filmVideo.readyState >= 2 ? 'film' : 'scritta';
+    stato = !inProiezione
+      ? 'spento'
+      : filmVideo && filmReadable && filmVideo.readyState >= 2
+        ? 'film'
+        : 'scritta';
     mesh.visible = stato !== 'spento';
     uniforms.tempo.value = t;
     if (stato === 'film') {
       if (video !== filmVideo) {
         texFilm?.dispose();
         video = filmVideo;
-        texFilm = new THREE.VideoTexture(video);
+        // la VideoTexture di three (sa leggere la misura del video), ma copia il fotogramma solo quando il video ne ha
+        // davvero uno: prima la chiedeva anche mentre il film cambiava o caricava («WebGL: texImage2D: no video»).
+        // (13 dicembre 2026: una texture semplice al suo posto non sapeva la misura del video e dava «glTexStorage2D:
+        // dimensions not positive» e centinaia di «glCopySubTextureCHROMIUM» nella console)
+        const questo = video;
+        texFilm = new THREE.VideoTexture(questo);
         texFilm.colorSpace = THREE.SRGBColorSpace;
+        Object.defineProperty(texFilm, 'needsUpdate', {
+          set(v) {
+            if (v && video === questo && questo.readyState >= 2 && questo.videoWidth > 0) {
+              this.version++;
+              this.source.needsUpdate = true; // come fa three
+            }
+          }
+        });
       }
       uniforms.film.value = texFilm;
       uniforms.luce.value = 1;

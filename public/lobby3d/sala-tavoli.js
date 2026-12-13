@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { buildScarabeoTable, SCARABEO_LAYOUT } from './table-scarabeo.js?v=f4a851f251';
 import { buildNavaleTable, NAVALE_LAYOUT } from './table-navale.js?v=d3cd66386e';
 import { buildChessTable, CHESS_LAYOUT, buildDamaTable, DAMA_LAYOUT } from './table-scacchi.js?v=7ecc7d5df1';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=4dfe2c1701';
 
 export function buildCardRoom(kit) {
   const {
@@ -43,6 +44,30 @@ export function buildCardRoom(kit) {
       g.fillText(title, w / 2, 360);
       // sul panno solo il nome del gioco: su ogni tavolo ci sono i pezzi veri (modelli di Blender, più sotto)
     });
+  // rettangolo w × h con gli angoli tondi di raggio r, centrato
+  const tondo = (w, h, r) => {
+    const s = new THREE.Shape(),
+      a = w / 2,
+      b = h / 2;
+    s.moveTo(-a + r, -b);
+    s.lineTo(a - r, -b);
+    s.absarc(a - r, -b + r, r, -Math.PI / 2, 0);
+    s.lineTo(a, b - r);
+    s.absarc(a - r, b - r, r, 0, Math.PI / 2);
+    s.lineTo(-a + r, b);
+    s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI);
+    s.lineTo(-a, -b + r);
+    s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5);
+    return s;
+  };
+  // il panno steso, con la scritta come prima (coordinate dell'immagine da 0 a 1 su tutto il rettangolo)
+  const pannoTondo = (w, h, r) => {
+    const g = new THREE.ShapeGeometry(tondo(w, h, r), 8);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + 0.5, uv.getY(i) / h + 0.5);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  };
   // tavoli e sedie moderni di Blender (blender/sala_tavoli.blend → models/sala_tavoli.glb), più sotto: queste liste
   // dicono dove vanno; i blocchi di prima (cardStandIns) restano finché il modello non arriva
   const cardTables = [],
@@ -67,17 +92,25 @@ export function buildCardRoom(kit) {
     if (key === 'battaglia-navale') navalTable = [x, z];
     if (key === 'checkmate') chessTable = [x, z];
     if (key === 'dama-italiana') damaTable = [x, z];
-    box(1.91, 0.022, 1.33, brassTrim, x, 0.816, z);
-    plane(
-      1.84,
-      1.27,
-      new THREE.MeshStandardMaterial({ map: tabletop(key, title), roughness: 0.86 }),
-      x,
-      0.834,
-      z,
-      0,
-      -Math.PI / 2
+    // filo d'ottone e panno con gli angoli tondi come il piano del tavolo (raggio 12 cm): prima erano rettangoli e
+    // negli angoli sbordavano (13 dicembre 2026, il proprietario)
+    const filo = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(tondo(1.91, 1.33, 0.1), {
+        depth: 0.022,
+        bevelEnabled: false,
+        curveSegments: 8
+      }),
+      brassTrim
     );
+    filo.geometry.rotateX(-Math.PI / 2);
+    filo.position.set(x, 0.805, z);
+    scene.add(filo);
+    const panno = new THREE.Mesh(
+      pannoTondo(1.84, 1.27, 0.07),
+      new THREE.MeshStandardMaterial({ map: tabletop(key, title), roughness: 0.86 })
+    );
+    panno.position.set(x, 0.834, z);
+    scene.add(panno);
     for (const side of [-1, 1]) {
       cardStandIns.push(
         box(0.46, 0.39, 0.4, walnut, x + side * 1.24, 0.2, z),
@@ -133,6 +166,7 @@ export function buildCardRoom(kit) {
         );
         set.castShadow = true;
         set.receiveShadow = true;
+        set.userData.ombra = true; // tavoli e sedie: fanno ombra nel calcolo delle luci (scripts/sale-luci.mjs)
         scene.add(set);
       });
     };
@@ -144,6 +178,11 @@ export function buildCardRoom(kit) {
   // ognuno dei due giocatori la vede dal suo lato; i gettoni della partita nei fori e quelli di riserva nel vassoio
   // davanti a ciascuno (rossi a sinistra, gialli a destra). Nella griglia la partita vera (table-live.js): la tua, se
   // no quella con l'ultima mossa; senza partite la griglia è vuota. Un solo oggetto: 12 di riserva, poi fino a 42.
+  // i pezzi dei giochi sui tavoli cambiano con le partite: luci del gioco, niente luci calcolate (luci-calcolate.js)
+  const metti = o => {
+    o.userData.mobile = true;
+    scene.add(o);
+  };
   let connectFourBoard = null,
     paintConnectFour = () => {};
   if (connectFour)
@@ -162,13 +201,13 @@ export function buildCardRoom(kit) {
         g.traverse(o => {
           if (o.isMesh) o.castShadow = true;
         });
-        scene.add(g);
+        metti(g);
       }
       for (const side of [-1, 1])
         if (tray) {
           const t = tray.clone();
           t.position.set(tx + side * 0.62, top, tz);
-          scene.add(t);
+          metti(t);
         }
       const discMesh = disc?.isMesh ? disc : disc?.children.find(o => o.isMesh);
       if (!discMesh) return;
@@ -209,7 +248,7 @@ export function buildCardRoom(kit) {
       };
       paintConnectFour(connectFourBoard);
       set.castShadow = true;
-      scene.add(set);
+      metti(set);
     });
   // collegamento alle partite vere, solo nella sala tavoli o davanti alla sua porta (watch, vicino a frame più sotto)
   const tableLive = createTableLive({
@@ -229,26 +268,28 @@ export function buildCardRoom(kit) {
     nuovoCaricatore().load(new URL('models/carte.glb', import.meta.url).href, gltf => {
       const parts = cardParts(gltf);
       for (const [key, x, z] of cardGames)
-        for (const mesh of buildCardTable(parts, CARD_LAYOUTS[key], x, z)) scene.add(mesh);
+        for (const mesh of buildCardTable(parts, CARD_LAYOUTS[key], x, z)) metti(mesh);
     });
   // Scarabeo (blender/scarabeo.blend → models/scarabeo.glb): plancia al centro con le parole, un leggio con le tessere
   // davanti a ciascun giocatore, sacchetto in un angolo; le tessere sono dati in table-scarabeo.js
   if (wordTable)
     nuovoCaricatore().load(new URL('models/scarabeo.glb', import.meta.url).href, gltf => {
-      for (const o of buildScarabeoTable(gltf, SCARABEO_LAYOUT, ...wordTable)) scene.add(o);
+      for (const o of buildScarabeoTable(gltf, SCARABEO_LAYOUT, ...wordTable)) metti(o);
     });
   // Battaglia navale (blender/navale.blend → models/navale.glb): una valigetta aperta davanti a ciascun giocatore,
   // blu e rossa, con i coperchi in piedi schiena contro schiena; flotte e colpi sono dati in table-navale.js
   if (navalTable)
     nuovoCaricatore().load(new URL('models/navale.glb', import.meta.url).href, gltf => {
-      for (const o of buildNavaleTable(gltf, NAVALE_LAYOUT, ...navalTable)) scene.add(o);
+      for (const o of buildNavaleTable(gltf, NAVALE_LAYOUT, ...navalTable)) metti(o);
     });
   // Scacchi e Dama (blender/scacchi.blend → models/scacchi.glb): scacchiera di legno intarsiato, pezzi Staunton e
   // pedine bianche e nere; due partite a metà, come dati in table-scacchi.js. Il Bianco siede a x positivo
   if (chessTable || damaTable)
     nuovoCaricatore().load(new URL('models/scacchi.glb', import.meta.url).href, gltf => {
-      if (chessTable) for (const o of buildChessTable(gltf, CHESS_LAYOUT, ...chessTable)) scene.add(o);
-      if (damaTable) for (const o of buildDamaTable(gltf, DAMA_LAYOUT, ...damaTable)) scene.add(o);
+      if (chessTable) for (const o of buildChessTable(gltf, CHESS_LAYOUT, ...chessTable)) metti(o);
+      if (damaTable) for (const o of buildDamaTable(gltf, DAMA_LAYOUT, ...damaTable)) metti(o);
     });
+  // luci calcolate in Blender con Media e Alta (luci-calcolate.js); con la Bassa la sala resta com'era
+  creaLuciCalcolate(scene, 'tavoli');
   return { tableLive };
 }

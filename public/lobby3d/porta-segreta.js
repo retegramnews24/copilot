@@ -1,5 +1,5 @@
 import { buildSecurityRoom, SEC } from './security-room.js?v=a498de6ad0';
-import { buildSalaPoker } from './sala-poker.js?v=da17a2b582';
+import { buildSalaPoker } from './sala-poker.js?v=c269e9e0cf';
 import { SVELA_BTN } from '../bar-menu.js?v=16ab3a6cf4';
 import { H } from './costanti.js?v=ad27530f7e';
 import * as THREE from 'three';
@@ -98,6 +98,7 @@ export function buildSecretDoor(kit) {
   return {
     isAdmin,
     secRoom,
+    salaPoker: sala,
     get secServer() {
       return secServer;
     },

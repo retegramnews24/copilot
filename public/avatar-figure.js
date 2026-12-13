@@ -106,7 +106,7 @@ export function mountAppearance(root){
  new IntersectionObserver((voci,osserva)=>{
   if(!voci.some(v=>v.isIntersecting))return;
   osserva.disconnect();
-  import('./anteprima-personaggio.js?v=c6eccd6511').then(m=>m.creaAnteprima(avatar,outfit)).then(a=>{if(a){anteprima=a;a.aggiorna(outfit);}}).catch(()=>{});
+  import('./anteprima-personaggio.js?v=f5cac30242').then(m=>m.creaAnteprima(avatar,outfit)).then(a=>{if(a){anteprima=a;a.aggiorna(outfit);}}).catch(()=>{});
  }).observe(avatar);
  // readLook: anche i colori del personaggio della Lobby 3D (dettagli, capelli, pelle), salvati insieme
  let outfit=readLook(),golf=readGolfStyle();

@@ -67,10 +67,31 @@ export function createWalls({ scene, colliders, wallMeshes }) {
   // muro lungo x (nord/sud) o lungo z (est/ovest), con la collisione
   // i fianchi del muro (dove finisce, alle porte) di colore unito: col murale schiacciato in 30 cm facevano i puntini
   const wallSide = std('#15111f', 0.9);
-  const wallX = (x0, x1, z, m, t = 0.3) => {
-    const o = box(x1 - x0, H, t, [wallSide, wallSide, m, m, m, m], (x0 + x1) / 2, H / 2, z);
+  // mNord: la faccia verso -z, se è un'altra stanza (la sala tavoli dietro l'atrio)
+  const wallX = (x0, x1, z, m, t = 0.3, mNord = m) => {
+    const o = box(x1 - x0, H, t, [wallSide, wallSide, m, m, m, mNord], (x0 + x1) / 2, H / 2, z);
     wallMeshes.push(o);
     solid(x0, x1, z - t / 2, z + t / 2);
+  };
+  // muro tra l'atrio e la sala a nord o a sud (z = ±6,15): due mezzi muri da 15 cm, uno per stanza, così ognuno prende
+  // le luci calcolate della sua (luci-calcolate.js: un pezzo sta in una sala sola, quella del suo centro; 13 dicembre
+  // 2026, l'atrio). mAtrio dal lato dell'atrio, mAltra dall'altro
+  const wallX2 = (x0, x1, z, mAtrio, mAltra) => {
+    const s = Math.sign(z); // l'atrio è dal lato verso z = 0
+    for (const [m, dz] of [
+      [mAtrio, -s * 0.075],
+      [mAltra, s * 0.075]
+    ])
+      wallMeshes.push(box(x1 - x0, H, 0.15, [wallSide, wallSide, m, m, m, m], (x0 + x1) / 2, H / 2, z + dz));
+    solid(x0, x1, z - 0.15, z + 0.15);
+  };
+  const architrave2 = (w, z, mAtrio, mAltra) => {
+    const s = Math.sign(z);
+    for (const [m, dz] of [
+      [mAtrio, -s * 0.075],
+      [mAltra, s * 0.075]
+    ])
+      wallMeshes.push(box(w, H - DOOR_H, 0.15, m, 0, (H + DOOR_H) / 2, z + dz));
   };
   const wallZ = (z0, z1, x, m, t = 0.3) => {
     const o = box(t, H, z1 - z0, m, x, H / 2, (z0 + z1) / 2);
@@ -131,10 +152,13 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       roughness: 0.84
     });
     if (x0 === -7) {
-      wallX(x0, -DOOR, -6.15, finish);
-      wallX(DOOR, x1, -6.15, finish);
+      // dal lato della sala tavoli la parete è come le altre tre: carta da parati crema coi simboli dei giochi
+      // marroncini (luci-calcolate.js; 13 dicembre 2026, il proprietario)
+      const tavoli = std('#e3d7bc', 0.92);
+      wallX2(x0, -DOOR, -6.15, finish, tavoli);
+      wallX2(DOOR, x1, -6.15, finish, tavoli);
       // architrave della porta della sala tavoli: anche lui ferma la telecamera
-      wallMeshes.push(box(2 * DOOR, H - DOOR_H, 0.3, wallM, 0, (H + DOOR_H) / 2, -6.15));
+      architrave2(2 * DOOR, -6.15, wallM, tavoli);
     } else if (x0 === -19) {
       // sala giochi: la porta blindata della Zona operativa (corridor.js) accanto al quadro «INSERT COIN»
       // i pezzi di muro finiscono 2 cm prima del vano: il fianco resta dietro lo stipite (prima coincidevano e
@@ -159,9 +183,9 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       }
     }
     if (x0 === -7) {
-      wallX(-7, -1.65, 6.15, finish);
-      wallX(1.65, 7, 6.15, finish);
-      wallMeshes.push(box(3.3, H - DOOR_H, 0.3, wallM, 0, (H + DOOR_H) / 2, 6.15));
+      wallX2(-7, -1.65, 6.15, finish, finish);
+      wallX2(1.65, 7, 6.15, finish, finish);
+      architrave2(3.3, 6.15, wallM, wallM);
     } else if (x0 === -19) {
       // sala giochi, parete sud: dopo il muretto di Binotto Simulator la porta segreta della sala sicurezza
       // (security-room.js); i due pezzi e la porta hanno il murale continuo, così da fuori non si vede niente
@@ -215,17 +239,27 @@ export function createWalls({ scene, colliders, wallMeshes }) {
   };
   // axis 'x': parete lungo x, con la faccia verso la stanza a z = face; 'z': parete lungo z, faccia a x = face.
   // n: verso la stanza (+1 o -1). gaps: porte, come [centro, mezza larghezza].
-  const trimWall = (T, axis, a, b, face, n, gaps = []) => {
-    let cuts = [[a, b]];
-    for (const [c, w] of gaps)
-      cuts = cuts.flatMap(([s, e]) =>
-        c + w <= s || c - w >= e
-          ? [[s, e]]
-          : [
-              [s, c - w],
-              [c + w, e]
-            ].filter(([p, q]) => q - p > 0.05)
-      );
+  // coperti: come gaps, ma solo per la parte bassa (boiserie, montanti, battisedia): zoccolo e cornice continuano
+  // (la rastrelliera delle stecche del biliardo è aperta dietro e lasciava vedere battisedia e pannelli)
+  const trimWall = (T, axis, a, b, face, n, gaps = [], coperti = []) => {
+    const taglia = (lista, buchi) => {
+      for (const [c, w] of buchi)
+        lista = lista.flatMap(([s, e]) =>
+          c + w <= s || c - w >= e
+            ? [[s, e]]
+            : [
+                [s, c - w],
+                [c + w, e]
+              ].filter(([p, q]) => q - p > 0.05)
+        );
+      return lista;
+    };
+    const cuts = taglia([[a, b]], gaps);
+    if (coperti.length && !T.neon) {
+      // prima zoccolo e cornice per tutta la parete, poi il resto saltando i pezzi coperti
+      trimWall({ ...T, soloBordi: true }, axis, a, b, face, n, gaps);
+      return trimWall({ ...T, senzaBordi: true }, axis, a, b, face, n, [...gaps, ...coperti]);
+    }
     // T.base: dove parte la parete (nel cinema il pavimento davanti è più in basso della Lobby)
     const base = T.base ?? 0;
     const put = (m, len, h, depth, y, at, out) =>
@@ -236,14 +270,24 @@ export function createWalls({ scene, colliders, wallMeshes }) {
       const len = e - s,
         mid = (s + e) / 2,
         low = (T.railH - 0.14) / 2 + 0.14;
-      put(T.skirt, len, 0.14, 0.035, 0.07, mid, 0.0175);
-      put(T.crown, len, 0.1, 0.07, (T.top ?? H) - base - 0.05, mid, 0.035);
+      // i pezzi lunghi: negli angoli quelli delle pareti lungo z si fermano dove comincia il pezzo dell'altra parete
+      // (prima entravano uno nell'altro e, con le luci calcolate, la parte nascosta tremolava nera; 13 dicembre 2026)
+      const lungo = (m, h, depth, y, out) => {
+        const p = axis === 'z' && s === a ? depth : 0,
+          q = axis === 'z' && e === b ? depth : 0;
+        put(m, len - p - q, h, depth, y, mid + (p - q) / 2, out);
+      };
+      if (!T.senzaBordi) {
+        lungo(T.skirt, 0.14, 0.035, 0.07, 0.0175);
+        lungo(T.crown, 0.1, 0.07, (T.top ?? H) - base - 0.05, 0.035);
+      }
+      if (T.soloBordi) continue;
       if (T.neon) {
-        put(T.neon, len, 0.035, 0.02, T.railH, mid, 0.01);
+        lungo(T.neon, 0.035, 0.02, T.railH, 0.01);
         continue;
       }
-      put(T.lower, len, T.railH - 0.14, 0.02, low, mid, 0.01);
-      put(T.rail, len, 0.05, 0.045, T.railH, mid, 0.0225);
+      lungo(T.lower, T.railH - 0.14, 0.02, low, 0.01);
+      lungo(T.rail, 0.05, 0.045, T.railH, 0.0225);
       // montanti della boiserie: un riquadro ogni 0,9 m circa
       const panels = Math.max(1, Math.round(len / 0.9));
       for (let k = 0; k <= panels; k++)

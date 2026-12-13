@@ -47,7 +47,8 @@ export function buildControls(kit) {
     if (!kit.active) return;
     // con un pannello aperto (tablet della sala poker, menu del bar…) i tasti non muovono il personaggio, ma il
     // rilascio conta: prima un tasto tenuto premuto mentre si apriva il pannello restava premuto e si correva da soli
-    if (document.querySelector('dialog[open]')) {
+    // (il pannello delle luci no: si cammina con WASD mentre si provano le luci)
+    if (document.querySelector('dialog[open]:not(.pannello-luci)')) {
       if (e.type === 'keyup') {
         keys.delete(e.code === 'ShiftLeft' ? 'sprint' : e.key.toLowerCase());
         if (e.code === 'ControlLeft') kit.crouching = false;
@@ -141,7 +142,8 @@ export function buildControls(kit) {
     }
     // scrivendo in un campo o muovendo un cursore i tasti non muovono il personaggio; il rilascio però conta sempre
     // (prima un W lasciato sopra un cursore del tablet della sala poker restava premuto e il personaggio correva da solo)
-    if (e.type === 'keydown' && e.target?.matches?.('input,select')) return;
+    // nei campi dove si scrive i tasti sono del campo; i cursori (pannello delle luci) no: WASD continua a muovere
+    if (e.type === 'keydown' && e.target?.matches?.('input:not([type=range]),select')) return;
     if (e.code === 'KeyG' && !kit.sedute.seating) {
       if (e.type === 'keydown' && !e.repeat) toggleCarry();
       return;
@@ -169,14 +171,16 @@ export function buildControls(kit) {
     }
     const k = e.code === 'ShiftLeft' ? 'sprint' : e.key.toLowerCase();
     if (e.type === 'keydown') {
-      // seduti: E per alzarsi; sui divanetti del cinema E è «Entra nel cinema» (la pagina del cinema), come dice il
-      // pulsante, e ci si alza con Esc o «Alzati» (prima E faceva alzare: 12 dicembre 2026)
+      // seduti: E per alzarsi, dappertutto; sui divanetti del cinema Q è «Entra nel cinema» (la pagina del cinema)
+      // (13 dicembre 2026, il proprietario: due pulsanti, E alzati e Q entra; prima E entrava nel cinema)
+      if (k === 'q' && kit.sedute.seating?.sit) {
+        e.preventDefault();
+        if (!e.repeat) kit.sedute.enterButton.click();
+        return;
+      }
       if ((k === 'e' || k === 'enter') && kit.sedute.seating) {
         e.preventDefault();
-        if (!e.repeat) {
-          if (kit.sedute.seating.sit) kit.sedute.enterButton.click();
-          else kit.stand();
-        }
+        if (!e.repeat) kit.stand();
         return;
       }
       if ((k === 'e' || k === 'enter') && kit.near) {
@@ -195,11 +199,16 @@ export function buildControls(kit) {
   // il tasto; lo sgancio fatto dal browser con la finestra attiva conta come Esc (un solo Esc: scelta del
   // proprietario, 2 dicembre 2026). Gli sganci fatti da qui (selfUnlockAt) e Alt+Tab (blur) non contano.
   let selfUnlockAt = -1e9,
-    blurAt = -1e9;
+    blurAt = -1e9,
+    fermoDa = -1e9; // l'ultima volta che fuoco o aggancio sono cambiati: la vista non segue il mouse per un attimo
   addEventListener('blur', () => {
-    blurAt = performance.now();
+    blurAt = fermoDa = performance.now();
+    drags.clear(); // un trascinamento a metà non deve continuare al ritorno
   });
+  addEventListener('focus', () => (fermoDa = performance.now()));
+  document.addEventListener('visibilitychange', () => (fermoDa = performance.now()));
   document.addEventListener('pointerlockchange', () => {
+    fermoDa = performance.now();
     if (!kit.active || locked() || performance.now() - selfUnlockAt < 300) return;
     const at = performance.now();
     setTimeout(() => {
@@ -229,6 +238,8 @@ export function buildControls(kit) {
       e.pointerType === 'mouse' &&
       !locked() &&
       !bacheca.boardOpen &&
+      // col pannello delle luci aperto il mouse resta libero: si gira la visuale trascinando e si toccano i cursori
+      !document.querySelector('dialog.pannello-luci[open]') &&
       performance.now() >= lockRetryAt &&
       host.requestPointerLock &&
       !e.target.closest?.('button,input,select,a,label')
@@ -308,6 +319,10 @@ export function buildControls(kit) {
     if (e.pointerId === lookJoy.id) return moveStick(lookJoy, lookKnob, e);
     // mouse agganciato (dopo un clic): la vista lo segue; libero (Esc): si trascina per guardarsi intorno, come prima
     if (e.pointerType === 'mouse' && locked() && !bacheca.boardOpen) {
+      // Alt+Tab, aggancio appena fatto, mouse staccato o riattaccato: Chrome a volte manda un movimento finto enorme
+      // e la vista saltava (13 dicembre 2026, il proprietario). Si ignora per un attimo e quando è troppo grande.
+      if (performance.now() - fermoDa < 200 || Math.abs(e.movementX) > 350 || Math.abs(e.movementY) > 350)
+        return;
       cam.yaw -= e.movementX * 0.0035;
       cam.pitch = Math.max(
         kit.firstPerson ? -0.95 : kit.sedute.seating ? -0.65 : 0.08,
@@ -318,6 +333,12 @@ export function buildControls(kit) {
     }
     const d = drags.get(e.pointerId);
     if (!d) return;
+    // mouse senza tasti premuti: il trascinamento è finito fuori dalla finestra (Alt+Tab) e il tasto alzato non è
+    // arrivato; prima la vista continuava a seguire il mouse
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      drags.delete(e.pointerId);
+      return;
+    }
     if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 5) d.moved = true;
     if (d.paddle) {
       kit.aimAtMonitor(e);
@@ -364,7 +385,8 @@ export function buildControls(kit) {
       drag &&
       !drag.moved &&
       e.button === 0 &&
-      !drag.paddle
+      !drag.paddle &&
+      !document.querySelector('dialog.pannello-luci[open]') // col pannello delle luci un clic non tira pugni
     )
       punch();
     if (e.pointerType === 'mouse' && (e.button === 2 || e.type !== 'pointerup')) kit.guarding = false;

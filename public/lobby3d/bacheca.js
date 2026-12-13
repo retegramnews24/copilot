@@ -347,9 +347,9 @@ export function buildBoard(kit) {
   rim.rotation.copy(rug.rotation);
   rim.position.copy(rug.position);
   scene.add(rim);
-  function framedPrint(map, x, z, yaw) {
+  function framedPrint(map, x, z, yaw, y = 1.82) {
     const frame = new THREE.Group();
-    frame.position.set(x, 1.82, z);
+    frame.position.set(x, y, z);
     frame.rotation.y = yaw;
     scene.add(frame);
     rbox(1.3, 1.3, 0.055, 0.02, brassEdge, 0, 0, 0, frame);
@@ -364,12 +364,14 @@ export function buildBoard(kit) {
     box(0.58, 0.014, 0.09, glow('#ffe0ad', 1.3), 0, 0.696, 0.08, frame);
   }
   framedPrint(clubArt, -18.88, 3.81, Math.PI / 2); // spostato dal proprietario (blender/sala-giochi.blend)
-  framedPrint(racingArt, 18.88, -3.25, -Math.PI / 2);
+  // nel biliardo più su: la cornice toccava il battisedia, che lì è a 1,2 m (13 dicembre 2026, il proprietario)
+  framedPrint(racingArt, 18.88, -3.25, -Math.PI / 2, 2.0);
   const sofaM = std('#3f5d7a', 0.9),
     legM = std('#2a1a12', 0.5);
   // il divano dal lato del biliardo a x 3,285 (8 dicembre 2026, spostato dal proprietario in blender/sala-giochi.blend
   // per far posto al distributore delle birre); quello dal lato della sala giochi resta a -3,6
   const sofaX = sx => (sx < 0 ? -3.6 : 3.285);
+  const velluti = new Map(); // i materiali di velluto dei divani, uno per colore
   for (const sx of [-1, 1]) {
     const g = new THREE.Group();
     // divani morbidi: spigoli tondi e cuscini
@@ -386,6 +388,24 @@ export function buildBoard(kit) {
       new URL(sx < 0 ? 'models/divano_lobby.glb' : 'models/divano_lobby_bordeaux.glb', import.meta.url).href,
       gltf => {
         g.clear();
+        // velluto al posto della pelle, stessi colori (13 dicembre 2026, scelta del proprietario): la lucentezza morbida
+        // del pelo (sheen); con Media e Alta anche la trama del velluto (luci-calcolate.js, userData.tipo)
+        gltf.scene.traverse(o => {
+          if (!o.isMesh || !/^pelle_/.test(o.material.name)) return;
+          const p = o.material;
+          o.material =
+            velluti.get(p.name) ||
+            new THREE.MeshPhysicalMaterial({
+              name: p.name.replace('pelle_', 'velluto_'),
+              color: p.color,
+              roughness: 0.92,
+              sheen: 1,
+              sheenRoughness: 0.45,
+              sheenColor: p.color.clone().lerp(new THREE.Color('#ffffff'), 0.35)
+            });
+          o.material.userData.tipo = 'velluto';
+          velluti.set(p.name, o.material);
+        });
         gltf.scene.rotation.y = Math.PI;
         g.add(gltf.scene);
       }

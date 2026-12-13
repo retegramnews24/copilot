@@ -148,12 +148,30 @@ export function createCoinChanger(gltf, { sound = () => {}, pay = () => true } =
         roughness: 0.5
       })
     );
+  // la scocca arancio laccata e lucida, con la vernice trasparente sopra come una macchinetta vera (13 dicembre 2026,
+  // il proprietario: «sistema meglio la macchinetta del cambio»; prima era arancio piatto)
+  const laccato = new THREE.MeshPhysicalMaterial({
+    name: 'arancio',
+    color: '#f2901e',
+    roughness: 0.32,
+    metalness: 0.15,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08
+  });
   root.traverse(o => {
+    if (o.isMesh && o.material.name === 'arancio') o.material = laccato;
+    // il pannello davanti e i profili «luce arancio»: prima tutti accesi forte (un arancio piatto che brillava);
+    // ora laccati lucidi come la scocca, con appena un filo di luce
     if (o.isMesh && o.material.name === 'luce_arancio')
-      o.material = new THREE.MeshStandardMaterial({
+      o.material = new THREE.MeshPhysicalMaterial({
+        name: 'luce_arancio',
         color: '#ff7a1a',
+        roughness: 0.3,
+        metalness: 0.1,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
         emissive: '#ff6a10',
-        emissiveIntensity: 1.2
+        emissiveIntensity: 0.18
       });
   });
 
@@ -199,10 +217,13 @@ export function createCoinChanger(gltf, { sound = () => {}, pay = () => true } =
   let wallet = null;
   const idle = () =>
     back
-      ? show('GETTONI → BTN', wallet && Number.isInteger(wallet.btn) ? 'HAI ' + wallet.gettoni + ' GETTONI' : '5 GETTONI = 1 BTN')
+      ? show(
+          'GETTONI → BTN',
+          wallet && Number.isInteger(wallet.btn) ? 'HAI ' + wallet.gettoni + ' GETTONI' : '5 GETTONI = 1 BTN'
+        )
       : wallet && Number.isInteger(wallet.btn)
-      ? show('SALDO ' + wallet.btn + ' BTN', wallet.gettoni + ' GETTONI')
-      : show('1 BTN = 5 GETTONI', 'scegli 1 · 5 · 10');
+        ? show('SALDO ' + wallet.btn + ' BTN', wallet.gettoni + ' GETTONI')
+        : show('1 BTN = 5 GETTONI', 'scegli 1 · 5 · 10');
 
   // tasti
   const keys = [];
@@ -247,7 +268,13 @@ export function createCoinChanger(gltf, { sound = () => {}, pay = () => true } =
     flipTex.needsUpdate = true;
   }
   const flipKey = piece(gltf, 'tasto_cambio');
-  const flipMat = new THREE.MeshStandardMaterial({ map: flipTex, emissiveMap: flipTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.4 });
+  const flipMat = new THREE.MeshStandardMaterial({
+    map: flipTex,
+    emissiveMap: flipTex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.35,
+    roughness: 0.4
+  });
   setMaterial(flipKey, flipMat);
   flipKey.userData.coin = { type: 'flip' };
   flipKey.userData.rest = flipKey.position.z;
@@ -287,7 +314,8 @@ export function createCoinChanger(gltf, { sound = () => {}, pay = () => true } =
     job = null,
     clock = 0;
   const listeners = [];
-  const emit = () => listeners.forEach(fn => fn({ state, key: job ? String(job.back ? -job.k : job.k) : null }));
+  const emit = () =>
+    listeners.forEach(fn => fn({ state, key: job ? String(job.back ? -job.k : job.k) : null }));
   idle();
 
   // k: BTN da cambiare; negativo (o '-5') per il cambio indietro
@@ -370,7 +398,11 @@ export function createCoinChanger(gltf, { sound = () => {}, pay = () => true } =
     for (let i = 0; i < g + b; i++) {
       const o = i < b ? btnCoin() : token.clone(true);
       o.visible = true;
-      o.position.set((Math.random() - 0.5) * 2 * TRAY.x, TRAY.y + Math.floor(i / 10) * TRAY.h, TRAY.z0 + Math.random() * (TRAY.z1 - TRAY.z0));
+      o.position.set(
+        (Math.random() - 0.5) * 2 * TRAY.x,
+        TRAY.y + Math.floor(i / 10) * TRAY.h,
+        TRAY.z0 + Math.random() * (TRAY.z1 - TRAY.z0)
+      );
       o.rotation.y = Math.random() * 6;
       tray.add(o);
     }
@@ -388,7 +420,8 @@ export function createCoinChanger(gltf, { sound = () => {}, pay = () => true } =
   // prendi: tutto vola su verso di te e sparisce
   let lifting = [];
   function collect() {
-    for (const o of tray.children) lifting.push({ obj: o, t: -Math.random() * 0.3, from: o.position.clone() });
+    for (const o of tray.children)
+      lifting.push({ obj: o, t: -Math.random() * 0.3, from: o.position.clone() });
     filled = '0:0';
     mine = null;
   }

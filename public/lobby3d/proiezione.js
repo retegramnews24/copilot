@@ -15,13 +15,20 @@ export function buildProjector(kit) {
   const lensPos = new THREE.Vector3(0, BOOTH_Y, 6.375 - 0.25),
     screenZ = CINEMA_END - 0.57;
   const lensTilt = Math.atan2(BOOTH_Y - SCREEN_Y, screenZ - lensPos.z);
+  // il fotogramma del film per il fascio (la mappa arriva più sotto: lensTexture); schermo: z, bordo basso, larghezza,
+  // altezza
+  const pellicola = {
+    pellicolaMappa: { value: null },
+    pellicolaSu: { value: 0 },
+    pellicolaLente: { value: lensPos.clone() },
+    pellicolaSchermo: { value: new THREE.Vector4(screenZ, SCREEN_Y - SCREEN_H / 2, SCREEN_W, SCREEN_H) },
+    fascioForza: { value: 1 } // quanta foschia: quanto si vede il fascio
+  };
   const beam = (() => {
     const a = 0.04,
       b = 0.025,
       sw = SCREEN_W / 2,
-      sh = SCREEN_H / 2,
-      near = 0.3,
-      far = 0.025;
+      sh = SCREEN_H / 2;
     const lens = [
       [-a, -b],
       [a, -b],
@@ -34,38 +41,83 @@ export function buildProjector(kit) {
       [sw, sh],
       [-sw, sh]
     ].map(([x, y]) => [x, SCREEN_Y + y, screenZ]);
-    const pos = [],
-      col = [];
+    // la piramide tronca del fascio, chiusa: le quattro facce e i due tappi (obiettivo e schermo), così il fascio si
+    // vede anche guardandolo per il lungo
+    const pos = [];
+    const tri = (p, q, r) => pos.push(...p, ...q, ...r);
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4;
-      for (const [p, c] of [
-        [lens[i], near],
-        [wall[i], far],
-        [wall[j], far],
-        [lens[i], near],
-        [wall[j], far],
-        [lens[j], near]
-      ]) {
-        pos.push(...p);
-        col.push(c * 0.85, c * 0.9, c);
-      }
+      tri(lens[i], wall[i], wall[j]);
+      tri(lens[i], wall[j], lens[j]);
     }
+    tri(lens[0], lens[1], lens[2]);
+    tri(lens[0], lens[2], lens[3]);
+    tri(wall[0], wall[2], wall[1]);
+    tri(wall[0], wall[3], wall[2]);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     // disegnato prima dello schermo (renderOrder 5): sul film non si vede, il video resta pulito
-    const m = new THREE.Mesh(
-      g,
-      new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.28,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        toneMapped: false
-      })
-    );
+    const mat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      toneMapped: false
+    });
+    // Fascio vero, come nella realtà (13 dicembre 2026, il proprietario; studiato prima in Blender, scena «Fascio
+    // proiettore»: luce spot con la diapositiva e foschia solo dentro la piramide rettangolare). La lampada passa
+    // dietro la diapositiva: ogni raggio porta il colore del fotogramma nel punto dello schermo dove arriva. Qui, per
+    // ogni punto del fascio che si vede, lo sguardo attraversa il fascio a piccoli passi e a ogni passo somma il colore
+    // del film in quel raggio diviso per il quadrato della distanza dall'obiettivo (la luce si allarga): forte vicino
+    // all'obiettivo, tenue ma visibile fino allo schermo, rettangolare, coi raggi colorati del film.
+    mat.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, pellicola);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vMondoF;')
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvMondoF = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+        );
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vMondoF; uniform sampler2D pellicolaMappa; uniform float pellicolaSu, fascioForza;
+          uniform vec3 pellicolaLente; uniform vec4 pellicolaSchermo;`
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          {
+            vec3 A = pellicolaLente;
+            float Lz = pellicolaSchermo.x - A.z;
+            vec3 ro = cameraPosition, rd = vMondoF - cameraPosition;
+            float lun = length(rd);
+            rd /= lun;
+            float passo = lun / 32.0;
+            // il punto di partenza spostato un poco, punto per punto, con un rumore regolare (niente strisce dovute ai
+            // passi e niente grana)
+            float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            vec3 somma = vec3(0.0);
+            for (int i = 0; i < 32; i++) {
+              vec3 d = ro + rd * (passo * (float(i) + j)) - A;
+              if (d.z <= 0.02) continue;
+              // dove arriva sullo schermo il raggio che passa di qui (il canvas del film è specchiato: obiettivo)
+              vec3 q = A + d * (Lz / d.z);
+              vec2 uv = vec2(0.5 + q.x / pellicolaSchermo.z, (q.y - pellicolaSchermo.y) / pellicolaSchermo.w);
+              vec2 b = smoothstep(0.0, 0.02, uv) * smoothstep(0.0, 0.02, 1.0 - uv);
+              if (b.x * b.y <= 0.0) continue;
+              // il film letto sfumato: raggi morbidi, non righe da laser (il proprietario)
+              vec3 film = mix(vec3(1.0), texture2D(pellicolaMappa, uv, 4.0).rgb * 2.0, pellicolaSu);
+              somma += film * (b.x * b.y / (dot(d, d) + 0.4));
+            }
+            diffuseColor.rgb = diffuse * somma * passo * fascioForza;
+          }`
+        );
+    };
+    const m = new THREE.Mesh(g, mat);
+    m.name = 'fascio_proiettore';
+    m.userData.uniformi = pellicola; // per le prove dalla console (film, forza)
     m.visible = false;
     m.renderOrder = 4;
     scene.add(m);
@@ -84,6 +136,7 @@ export function buildProjector(kit) {
   const lensCtx = lensCanvas.getContext('2d', { willReadFrequently: true });
   const lensTexture = new THREE.CanvasTexture(lensCanvas);
   lensTexture.colorSpace = THREE.SRGBColorSpace;
+  pellicola.pellicolaMappa.value = lensTexture;
   const lensScreen = new THREE.Mesh(
     new THREE.CircleGeometry(0.08, 32),
     new THREE.MeshBasicMaterial({ map: lensTexture, toneMapped: false })
@@ -94,6 +147,7 @@ export function buildProjector(kit) {
   let filmVideo = null,
     filmReadable = false,
     lastSample = 0,
+    lastTick = 0,
     nextFlicker = 0;
   function sampleFilm() {
     lensCtx.save();
@@ -111,8 +165,9 @@ export function buildProjector(kit) {
     }
     const n = d.length / 64,
       lum = (r + g + b) / (3 * 255 * n);
-    // colore della scena, schiarito (la luce del proiettore è bianca) e più forte nelle scene chiare
-    const k = 0.45 + 1.1 * lum;
+    // colore della scena, schiarito (la luce del proiettore è bianca); la forza segue la luminosità dell'immagine:
+    // scene scure fascio debole, scene chiare forte (13 dicembre 2026, il proprietario)
+    const k = 0.2 + 1.6 * lum;
     beamTarget.setRGB(
       (0.55 + (0.45 * r) / (255 * n)) * k,
       (0.55 + (0.45 * g) / (255 * n)) * k,
@@ -136,15 +191,22 @@ export function buildProjector(kit) {
           lensScreen.visible = false;
         }
       } else if (now > nextFlicker) {
-        // senza video leggibile: luce calda che cambia ogni tanto, come i cambi di scena
-        nextFlicker = now + 400 + Math.random() * 1200;
-        const k = 0.6 + Math.random() * 0.7;
-        beamTarget.setRGB(k, k * (0.9 + Math.random() * 0.08), k * (0.78 + Math.random() * 0.15));
+        // senza video leggibile (YouTube, canali di altri siti): luce calda che cambia piano, ogni 2-5 secondi
+        nextFlicker = now + 2000 + Math.random() * 3000;
+        const k = 0.75 + Math.random() * 0.35;
+        beamTarget.setRGB(k, k * 0.93, k * 0.84);
       }
     }
-    beamNow.lerp(beamTarget, 0.18);
-    const f = 0.96 + Math.random() * 0.08; // tremolio della lampada
-    beam.material.color.copy(beamNow).multiplyScalar(f);
+    // passaggi morbidi (circa un quarto di secondo), uguali a ogni ritmo di fotogrammi; niente più tremolio a caso a
+    // ogni fotogramma, che faceva lampeggiare il fascio (13 dicembre 2026, il proprietario)
+    const dt = lastTick ? Math.min(0.1, (now - lastTick) / 1000) : 0.016;
+    lastTick = now;
+    beamNow.lerp(beamTarget, 1 - Math.exp(-dt * (filmReadable ? 8 : 1.5)));
+    // col film leggibile i colori li dà il fotogramma, raggio per raggio: il materiale porta solo la forza
+    pellicola.pellicolaSu.value = filmReadable ? 1 : 0;
+    if (filmReadable)
+      beam.material.color.setScalar(0.2126 * beamNow.r + 0.7152 * beamNow.g + 0.0722 * beamNow.b);
+    else beam.material.color.copy(beamNow);
     if (lensMat) lensMat.emissive.copy(beamNow);
   }
   function useFilm(video) {
@@ -215,6 +277,10 @@ export function buildProjector(kit) {
     },
     get filmReadable() {
       return filmReadable;
+    },
+    // per la luce dello schermo sulla sala (luci-calcolate.js): accesa col film, col colore del fascio
+    get luceSchermo() {
+      return { acceso: filmOn, colore: beamNow };
     },
     set filmReadable(v) {
       filmReadable = v;
