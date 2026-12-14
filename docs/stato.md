@@ -9,14 +9,15 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.13** (14 dicembre, notte; prima 1.1.12 la sera). Tutto quello che era su `staging` è su
+- `main` e `staging`: **1.1.14** (15 dicembre, notte; prima 1.1.13 il 14). La 1.1.14 porta Ruggine 89 col telefono in
+  orizzontale e dal cabinato, il giro dei menu e il piano dello standard (`docs/menu-giochi.md`). Tutto quello che era su `staging` è su
   `main`: Ruggine 89 in più giocatori, piste nuove e sparo spento, giochi da tavolo dalla 3D senza la scheda nascosta
   (portati su `main` su richiesta del proprietario **senza la prova su staging**: vanno provati sull'app vera). Si va
-  avanti col solito +1 (1.1.14…; niente zeri davanti, npm non li accetta). **Da fare
+  avanti col solito +1 (1.1.15…; niente zeri davanti, npm non li accetta). **Da fare
   sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96; il 14
   dicembre il proprietario ha provato su staging lavagna, Lobby, simulatore e sala giochi), `/api/health` col numero
   nuovo, le voci «da provare» qui sotto.
-- Uscite: 1.1.13 Ruggine 89 in più giocatori con piste nuove e sparo spento, giochi da tavolo dalla 3D · 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
+- Uscite: 1.1.14 Ruggine 89 in orizzontale e dal cabinato, giro dei menu · 1.1.13 Ruggine 89 in più giocatori con piste nuove e sparo spento, giochi da tavolo dalla 3D · 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
   vetro, pannelli, ardesia, lacca e metallo veri, luci base nuove · 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
   valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
   blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
@@ -46,7 +47,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - Da guardare: la gara gira sul telefono di chi guida (posizioni 10 volte al secondo): se le auto degli altri
   scattano, si può aumentare il ritmo o l'anticipo in `followRemote` (`public/ruggine/main.js`).
 
-## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `staging` senza commit)
+## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `main` dalla 1.1.14)
 
 - Richiesta del proprietario: provare i menu di tutti i giochi e fare uno standard. Giro fatto su computer e telefono
   (verticale e orizzontale) con `anteprima/_prova-menu.js`; tabella, guasti, piano e domande in `docs/menu-giochi.md`.
