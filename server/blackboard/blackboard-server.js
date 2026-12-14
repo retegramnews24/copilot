@@ -4,10 +4,10 @@ import { makeRoomFor } from '../core/socket-limits.js';
 import { MSG } from '../../public/messages.js';
 
 const TAG = 'blackboard';
-const DEFAULT_ROOM = '1';
-// Una lavagna sola (scelta del proprietario, 14 dicembre 2026, dopo il blocco delle righe lette): «nuova lavagna»
-// porta sempre alla 1, l'elenco mostra solo lei, le altre non si aprono (i disegni restano nello spazio).
-const ONLY_ROOM = '1';
+// Una lavagna sola (scelta del proprietario, 14 dicembre 2026, dopo il blocco delle righe lette): la «Sala 1»
+// dell'elenco (onlyBoard). «Apri una sala» porta sempre lì, l'elenco mostra solo lei, non si elimina, le altre non si
+// aprono (i disegni restano nello spazio). Attenzione: la Sala 1 non è per forza la lavagna numero 1 della tabella,
+// che può essere stata eliminata prima; il nome in elenco è COALESCE(display_number, number).
 const WORDS = (
   'aquilone astronauta balena bicicletta binocolo bussola cactus castello ' +
   'cavatappi chitarra coccodrillo corona dinosauro elefante elicottero farfalla faro ' +
@@ -94,21 +94,32 @@ export class Blackboard {
     );
     this.sql.exec('CREATE TABLE IF NOT EXISTS pictionary (room TEXT PRIMARY KEY, state TEXT NOT NULL)');
     this.sql.exec('INSERT OR IGNORE INTO boards (number) VALUES (1)');
+    // nessuna Sala 1 aperta (la 1 eliminata e nessun'altra col suo nome): torna la lavagna numero 1
+    if (!this.onlyBoard())
+      this.sql.exec('UPDATE boards SET deleted = 0, display_number = NULL WHERE number = 1');
     for (const socket of ctx.getWebSockets(TAG)) {
       const peer = socket.deserializeAttachment();
       if (peer && peer.legacy === undefined)
-        socket.serializeAttachment({ ...peer, legacy: true, room: DEFAULT_ROOM });
+        socket.serializeAttachment({ ...peer, legacy: true, room: this.onlyRoom() });
     }
   }
 
-  getRoom(room) {
-    // una lavagna sola, la 1 (scelta del proprietario, 14 dicembre 2026): le altre non si aprono più, ma i loro
-    // disegni restano salvati
-    if (room !== ONLY_ROOM) return null;
+  // la lavagna che resta: quella che in elenco si chiama Sala 1 (una riga sola, dall'indice active_board_number)
+  onlyBoard() {
     return (
-      this.sql.exec('SELECT * FROM boards WHERE number = ? AND deleted = 0', Number(room)).toArray()[0] ??
-      null
+      this.sql
+        .exec('SELECT * FROM boards WHERE deleted = 0 AND COALESCE(display_number, number) = 1')
+        .toArray()[0] ?? null
     );
+  }
+  onlyRoom() {
+    return String(this.onlyBoard()?.number ?? 1);
+  }
+
+  getRoom(room) {
+    // una lavagna sola: le altre non si aprono più, ma i loro disegni restano salvati
+    const only = this.onlyBoard();
+    return only && String(only.number) === room ? only : null;
   }
 
   peers(accessTag, exclude = null) {
@@ -141,12 +152,8 @@ export class Blackboard {
 
   directory(accessTag, exclude = null) {
     const peers = this.peers(accessTag, exclude);
-    const entries = this.sql
-      .exec(
-        'SELECT number AS id, COALESCE(display_number, number) AS display FROM boards WHERE deleted = 0 AND number = ?',
-        Number(ONLY_ROOM)
-      )
-      .toArray();
+    const only = this.onlyBoard();
+    const entries = only ? [{ id: only.number, display: 1 }] : [];
     const rooms = entries.map(({ id, display: number }) => {
       const room = String(id);
       return {
@@ -165,9 +172,8 @@ export class Blackboard {
     const user = JSON.parse(request.headers.get('X-Checkmate-User') || 'null');
     if (!user?.player) return new Response(null, { status: 401 });
     if (request.method === 'POST' && new URL(request.url).pathname === '/blackboard/create') {
-      // niente lavagne nuove (una lavagna sola, ONLY_ROOM): «nuova lavagna» porta alla 1
-      const one = this.getRoom(ONLY_ROOM);
-      return Response.json({ id: ONLY_ROOM, number: one?.display_number ?? Number(ONLY_ROOM) });
+      // niente lavagne nuove (una lavagna sola): «Apri una sala» porta alla Sala 1
+      return Response.json({ id: this.onlyRoom(), number: 1 });
     }
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response(MSG.live, { status: 426 });
@@ -190,7 +196,7 @@ export class Blackboard {
       canPlay: !legacy && query.get('pictionary') === '1',
       outfit: normalizeAppearance({ shirt: query.get('shirt'), shorts: query.get('shorts') })
     });
-    if (legacy) this.enter(socket, DEFAULT_ROOM, Number(query.get('since')));
+    if (legacy) this.enter(socket, this.onlyRoom(), Number(query.get('since')));
     else this.directory(accessTag);
     return new Response(null, {
       status: 101,
@@ -235,7 +241,7 @@ export class Blackboard {
         epoch,
         mode,
         reset: reset || !!game,
-        canDelete: canDeleteBoard(entry, peer.player)
+        canDelete: false // una lavagna sola: niente tasto «elimina»
       });
     if (peer.canPlay) {
       const players = game && this.gamePlayers(this.gamePeers(peer.accessTag, peer.room));
@@ -494,15 +500,15 @@ export class Blackboard {
       // La Lobby 3D la chiede ogni 2 secondi a testa (sala centrale): la lavagna e il suo ultimo tratto restano in
       // memoria finché nessuno disegna o pulisce (galleryChanged): 1-2 righe lette dopo un cambio, poi nessuna.
       // Prima la query leggeva e ordinava tutti i tratti di tutte le lavagne a ogni richiesta (docs/stato.md).
-      // (una lavagna sola: la galleria mostra sempre la 1, ONLY_ROOM; l'indice room, seq parte dal suo ultimo tratto)
+      // (una lavagna sola: la galleria mostra sempre la Sala 1; l'indice room, seq parte dal suo ultimo tratto)
       if (this.galleryPick === undefined) {
-        const board = this.getRoom(ONLY_ROOM);
+        const board = this.onlyBoard();
         const last =
           board &&
           this.sql
             .exec(
               'SELECT seq FROM chalk WHERE room = ? AND seq > ? AND color >= 0 ORDER BY seq DESC LIMIT 1',
-              ONLY_ROOM,
+              String(board.number),
               board.epoch
             )
             .toArray()[0];
@@ -538,17 +544,9 @@ export class Blackboard {
     if (!peer.legacy && command?.type === 'leave') return this.leave(socket);
     const room = this.getRoom(peer.room);
     if (!room) return;
-    if (peer.canPlay && command?.type === 'room-delete' && command.room === peer.room) {
-      if (!canDeleteBoard(room, peer.player)) {
-        return send(socket, { type: 'room-delete-error', message: 'Può eliminarla solo chi l’ha aperta.' });
-      }
-      try {
-        this.deleteRoom(peer, room);
-      } catch {
-        send(socket, { type: 'room-delete-error', message: 'Eliminazione non riuscita. Riprova.' });
-      }
-      return;
-    }
+    // una lavagna sola: non si elimina (si può solo pulire). deleteRoom resta per il giorno in cui tornano più lavagne
+    if (peer.canPlay && command?.type === 'room-delete' && command.room === peer.room)
+      return send(socket, { type: 'room-delete-error', message: 'La lavagna non si elimina: puoi pulirla.' });
     const { player, accessTag } = peer;
     const activeGame = this.game(peer.room);
     const game = peer.canPlay ? activeGame : null;

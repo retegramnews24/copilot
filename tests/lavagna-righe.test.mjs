@@ -137,4 +137,38 @@ assert.deepEqual(
   'nell’elenco solo la 1'
 );
 assert.equal(db.prepare("SELECT COUNT(*) AS n FROM chalk WHERE room = '2'").get().n, 1, 'i disegni restano');
+// come su staging il 14 dicembre: la lavagna numero 1 era stata eliminata e la «Sala 1» dell'elenco è un'altra
+// (numero 2, nome 1). Resta quella: si apre, si disegna, va in galleria e non si elimina
+db.exec('UPDATE boards SET deleted = 1 WHERE number = 1');
+db.exec('UPDATE boards SET display_number = 1 WHERE number = 2');
+const bb4 = new Blackboard(ctx);
+assert.deepEqual(await bb4.fetch(request('/blackboard/create', 'POST')).json(), { id: '2', number: 1 });
+const other = mk('b', null);
+bb4.message(other, JSON.stringify({ type: 'enter', room: '2' }));
+const synced = other.out.find(p => p.type === 'sync');
+assert.equal(synced?.room, '2', 'la Sala 1 si apre: ' + JSON.stringify(other.out));
+assert.equal(synced.number, 1);
+assert.equal(synced.canDelete, false, 'niente tasto elimina');
+bb4.message(
+  other,
+  JSON.stringify({
+    type: 'stroke',
+    id: crypto.randomUUID(),
+    color: 1,
+    points: [[2, 2]],
+    epoch: synced.epoch,
+    mode: 'free'
+  })
+);
+assert.equal(last(other).type, 'stroke');
+viewer.out = [];
+bb4.message(viewer, JSON.stringify({ type: 'gallery' }));
+assert.equal(last(viewer).room, '2', 'la galleria mostra la Sala 1');
+bb4.message(other, JSON.stringify({ type: 'room-delete', room: '2' }));
+assert.equal(last(other).type, 'room-delete-error');
+assert.equal(db.prepare('SELECT deleted FROM boards WHERE number = 2').get().deleted, 0);
+// nessuna Sala 1 aperta: torna la lavagna numero 1
+db.exec('UPDATE boards SET deleted = 1');
+const bb5 = new Blackboard(ctx);
+assert.deepEqual(await bb5.fetch(request('/blackboard/create', 'POST')).json(), { id: '1', number: 1 });
 console.log('lavagna, righe lette e lavagna sola: ok');

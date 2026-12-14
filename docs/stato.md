@@ -57,6 +57,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   (`blackboard-server.js`, `ONLY_ROOM`): «Apri una sala» porta sempre alla 1, l'elenco «Sale Lavagna» mostra solo
   lei, le altre non si aprono e la galleria della sala centrale mostra sempre la 1. Le altre lavagne non sono
   cancellate: i disegni restano nello spazio. Il tetto di 4.000 tratti resta (poi va pulita).
+  Prima prova su staging (14 dicembre, sera): la lavagna si chiudeva subito. Causa probabile: la lavagna numero 1
+  della tabella era stata eliminata tempo fa e la «Sala 1» dell'elenco era un'altra. Ora la lavagna che resta è
+  quella che in elenco si chiama Sala 1 (`onlyBoard`), e non si può eliminare. **Da riprovare su staging.**
 - Prove: unità, tavoli, multigiocatore, simulatore, accesso, formattazione e rilascio passate; prove nuove
   `tests/storage-cache.test.mjs` e `tests/lavagna-righe.test.mjs`. **Da fare:** commit, prova su staging (dopo la
   mezzanotte UTC, quando le righe ripartono), controllare nei giorni dopo le righe lette nel pannello di Cloudflare
