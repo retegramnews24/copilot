@@ -59,7 +59,15 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   cancellate: i disegni restano nello spazio. Il tetto di 4.000 tratti resta (poi va pulita).
   Prima prova su staging (14 dicembre, sera): la lavagna si chiudeva subito. Causa probabile: la lavagna numero 1
   della tabella era stata eliminata tempo fa e la «Sala 1» dell'elenco era un'altra. Ora la lavagna che resta è
-  quella che in elenco si chiama Sala 1 (`onlyBoard`), e non si può eliminare. **Da riprovare su staging.**
+  quella che in elenco si chiama Sala 1 (`onlyBoard`), e non si può eliminare. Riprovato su staging dal
+  proprietario: si apre e va tutto (lavagna, Lobby, simulatore, sala giochi); log di staging senza errori.
+- **Luci base aggiornate (14 dicembre 2026 sera):** i valori del pannello delle luci incollati dal proprietario in
+  `public/lobby3d/luci-base.js` (120 voci: 30 cambiate, 10 nuove, soprattutto sala giochi e sala tavoli).
+- **fps misurati coi DevTools (14 dicembre, grafica Alta, schermo a 72 Hz):** sala tavoli e biliardo 65-72, atrio
+  55-70, sala giochi di solito 50-65 ma 25-32 in fondo verso il Lunapark guardando l'entrata (1.800-2.400 disegni),
+  cinema 41-49. Il calo segue i disegni; causa probabile il vetro vero (transmission) di cabinati, slot, porta del
+  Lunapark e vetrine delle macchinette, che ridisegna la scena dietro. **Scelta del proprietario: lasciamo così**
+  (prova con `vetri(false)` dalla Console non fatta).
 - Prove: unità, tavoli, multigiocatore, simulatore, accesso, formattazione e rilascio passate; prove nuove
   `tests/storage-cache.test.mjs` e `tests/lavagna-righe.test.mjs`. **Da fare:** commit, prova su staging (dopo la
   mezzanotte UTC, quando le righe ripartono), controllare nei giorni dopo le righe lette nel pannello di Cloudflare

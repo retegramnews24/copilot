@@ -78,7 +78,7 @@ import { buildControls } from './comandi.js?v=7e912781d5';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloLuci } from './pannello-luci.js?v=c56e02eebe';
+import { creaPannelloLuci } from './pannello-luci.js?v=4df9aa254e';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=c84c6c7fd3';
 
 

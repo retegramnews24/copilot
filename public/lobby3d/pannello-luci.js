@@ -15,7 +15,7 @@
 // base; «Copia i valori» dà il tutto (base più cambiamenti) in un testo da incollare in luci-base.js.
 import * as THREE from 'three';
 import { regoleSale } from './luci-calcolate.js?v=c84c6c7fd3';
-import { LUCI_BASE } from './luci-base.js?v=5ae9e8016a';
+import { LUCI_BASE } from './luci-base.js?v=d72f2cca53';
 
 const CHIAVE = 'binottoland-pannello-luci';
 const CALCOLATE = {
