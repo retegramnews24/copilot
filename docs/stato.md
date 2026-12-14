@@ -9,13 +9,14 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.11** (13 dicembre sera; prima 1.1.10 lo stesso giorno). Tutto quello che era su
-  `staging` (le voci di «In corso» qui sotto) è su `main`, portato su richiesta del proprietario **senza la prova dal
-  vivo su staging** delle sale con le luci calcolate (tavoli, cinema, atrio, sala giochi) e della correzione della
-  porta segreta. Si va avanti col solito +1 (1.1.12…; niente zeri davanti, npm non li accetta). **Da fare sull'app
-  vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col
-  numero nuovo, le voci «da provare» qui sotto.
-- Uscite: 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
+- `main` e `staging`: **1.1.12** (14 dicembre sera; prima 1.1.11 il 13). Tutto quello che era su `staging` è su
+  `main`: lavagna sola e righe lette ridotte (provate su staging dal proprietario), sala giochi con vetro e materiali
+  veri, luci base nuove. Si va avanti col solito +1 (1.1.13…; niente zeri davanti, npm non li accetta). **Da fare
+  sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96; il 14
+  dicembre il proprietario ha provato su staging lavagna, Lobby, simulatore e sala giochi), `/api/health` col numero
+  nuovo, le voci «da provare» qui sotto.
+- Uscite: 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
+  vetro, pannelli, ardesia, lacca e metallo veri, luci base nuove · 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
   valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
   blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
   1.1.10 air hockey e ping pong scambiati di posto in sala giochi · 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
@@ -28,12 +29,14 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## Righe lette esaurite il 14 dicembre 2026 (su `staging`, non ancora in un commit)
+## Righe lette esaurite il 14 dicembre 2026 (su `main` dalla 1.1.12)
 
 - **Cosa è successo.** Il 14 dicembre l'app (main e staging) rispondeva «Errore interno del server»: nei log
   «Exceeded allowed rows read in Durable Objects free tier». Il piano gratuito dà 5 milioni di righe lette al giorno
   per tutto l'account (main e staging insieme), si azzera alle 00:00 UTC; quel giorno 5,62 milioni con 6.300
-  richieste. La scelta di passare al piano Workers a pagamento resta del proprietario (non decisa).
+  richieste. **Il 14 dicembre sera il proprietario è passato a Workers Paid** (5 $ al mese, 25 miliardi di righe
+  lette comprese): l'app è ripartita subito. Nello stesso momento sono comparsi anche gli abbonamenti «Observability» e
+  «Images Stream Basic», che l'app non usa: da guardare nel pannello (Billing → Subscriptions) se costano e disdirli.
 - **Confermato dal pannello di Cloudflare:** quasi tutte le righe lette nel blocco delle 16 (ora italiana) del 14
   dicembre, sull'oggetto della lavagna (`blackboard-spazio-libero-v1`), con un messaggio ogni ~100 ms (qualcuno che
   disegnava, ~4.000 tratti); primi errori alle 16:29. Il colpevole vero è il punto 2 qui sotto: ogni tratto contava
@@ -53,9 +56,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   4. Binotto Simulator (`simulator/server.js`): lo stato resta in memoria; prima ogni richiesta (ogni 3-15 s a pagina
      aperta) rileggeva tutti i pezzi.
   Nessun allarme che gira a vuoto. Il backup del lunedì legge tutto una volta a settimana: poco.
-- **Una lavagna sola, la 1 (scelta del proprietario, 14 dicembre 2026).** Solo nel server
-  (`blackboard-server.js`, `ONLY_ROOM`): «Apri una sala» porta sempre alla 1, l'elenco «Sale Lavagna» mostra solo
-  lei, le altre non si aprono e la galleria della sala centrale mostra sempre la 1. Le altre lavagne non sono
+- **Una lavagna sola, la «Sala 1» (scelta del proprietario, 14 dicembre 2026).** Solo nel server
+  (`blackboard-server.js`, `onlyBoard`): «Apri una sala» porta sempre alla Sala 1, l'elenco «Sale Lavagna» mostra
+  solo lei, non si elimina, le altre non si aprono e la galleria della sala centrale mostra sempre la Sala 1. Le altre lavagne non sono
   cancellate: i disegni restano nello spazio. Il tetto di 4.000 tratti resta (poi va pulita).
   Prima prova su staging (14 dicembre, sera): la lavagna si chiudeva subito. Causa probabile: la lavagna numero 1
   della tabella era stata eliminata tempo fa e la «Sala 1» dell'elenco era un'altra. Ora la lavagna che resta è
