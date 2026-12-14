@@ -1,7 +1,7 @@
 // Luci per stanza della Lobby 3D (prima in lobby3d.js; docs/pulizia-codice.md, tappa 14.14).
 import * as THREE from 'three';
 import { inZone } from './corridor.js?v=d11fffe7f8';
-import { inLuna } from './lunapark-door.js?v=cb774dc49b';
+import { inLuna } from './lunapark-door.js?v=39fe36dbfb';
 import { inSecurity } from './security-room.js?v=a498de6ad0';
 import { creaControlloProgrammi } from './programmi-rotti.js?v=7921a505cf';
 import { livelloGrafica } from './grafica.js?v=612bf61d9c';

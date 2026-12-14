@@ -9,13 +9,14 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.11** (13 dicembre sera; prima 1.1.10 lo stesso giorno). Tutto quello che era su
-  `staging` (le voci di «In corso» qui sotto) è su `main`, portato su richiesta del proprietario **senza la prova dal
-  vivo su staging** delle sale con le luci calcolate (tavoli, cinema, atrio, sala giochi) e della correzione della
-  porta segreta. Si va avanti col solito +1 (1.1.12…; niente zeri davanti, npm non li accetta). **Da fare sull'app
-  vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96), `/api/health` col
-  numero nuovo, le voci «da provare» qui sotto.
-- Uscite: 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
+- `main` e `staging`: **1.1.12** (14 dicembre sera; prima 1.1.11 il 13). Tutto quello che era su `staging` è su
+  `main`: lavagna sola e righe lette ridotte (provate su staging dal proprietario), sala giochi con vetro e materiali
+  veri, luci base nuove. Si va avanti col solito +1 (1.1.13…; niente zeri davanti, npm non li accetta). **Da fare
+  sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96; il 14
+  dicembre il proprietario ha provato su staging lavagna, Lobby, simulatore e sala giochi), `/api/health` col numero
+  nuovo, le voci «da provare» qui sotto.
+- Uscite: 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
+  vetro, pannelli, ardesia, lacca e metallo veri, luci base nuove · 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
   valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
   blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
   1.1.10 air hockey e ping pong scambiati di posto in sala giochi · 1.1.6 pagina «Personaggio e pallina» col personaggio 3D vero · 1.1.5 Lobby più fluida con la Alta (programmi grafici, porte come finestre, pezzi uniti, modelli compressi,
@@ -27,6 +28,54 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
+
+## Righe lette esaurite il 14 dicembre 2026 (su `main` dalla 1.1.12)
+
+- **Cosa è successo.** Il 14 dicembre l'app (main e staging) rispondeva «Errore interno del server»: nei log
+  «Exceeded allowed rows read in Durable Objects free tier». Il piano gratuito dà 5 milioni di righe lette al giorno
+  per tutto l'account (main e staging insieme), si azzera alle 00:00 UTC; quel giorno 5,62 milioni con 6.300
+  richieste. **Il 14 dicembre sera il proprietario è passato a Workers Paid** (5 $ al mese, 25 miliardi di righe
+  lette comprese): l'app è ripartita subito. Nello stesso momento sono comparsi anche gli abbonamenti «Observability» e
+  «Images Stream Basic», che l'app non usa: da guardare nel pannello (Billing → Subscriptions) se costano e disdirli.
+- **Confermato dal pannello di Cloudflare:** quasi tutte le righe lette nel blocco delle 16 (ora italiana) del 14
+  dicembre, sull'oggetto della lavagna (`blackboard-spazio-libero-v1`), con un messaggio ogni ~100 ms (qualcuno che
+  disegnava, ~4.000 tratti); primi errori alle 16:29. Il colpevole vero è il punto 2 qui sotto: ogni tratto contava
+  tutti i tratti già sulla lavagna (con ~3.300 tratti fanno ~5,5 milioni di righe). La Lobby non aveva picchi.
+- **Le cause trovate nel codice (analisi in sola lettura, poi correzioni chieste dal proprietario: «tutto quello che
+  si può ridurre»).**
+  1. Galleria della lavagna nella sala centrale della Lobby 3D (`public/lobby3d/lobby3d.js`, ogni 2 secondi a
+     persona): la query in `server/blackboard/blackboard-server.js` leggeva e ordinava tutti i tratti di tutte le
+     lavagne (migliaia di righe a richiesta, milioni in un'ora di una persona). Ora si ferma al primo tratto (1-2
+     righe) e la lavagna scelta resta in memoria finché nessuno disegna: senza tratti nuovi 0 righe.
+  2. Tetto dei 4.000 tratti: a ogni tratto si contavano tutti i tratti della lavagna; ora il conteggio è in memoria.
+  3. Tutte le stanze (Lobby compresa): `server/core/storage-cache.js`, memoria davanti allo spazio. Una chiave già
+     letta non si rilegge finché la stanza è sveglia; tavoli della Lobby, risultati, classifiche, avvisi «tocca a
+     te» (`game:`, `result:`, `migrated:`, `number-connect:`, `utente:`, `queue:`, `done:`) si leggono interi una
+     volta sola. Prima ogni giro della Lobby (ingressi, uscite, chat, mosse, bar, slot) rileggeva tavoli e una
+     ventina di chiavi, e le classifiche rileggevano tutti i risultati di sempre.
+  4. Binotto Simulator (`simulator/server.js`): lo stato resta in memoria; prima ogni richiesta (ogni 3-15 s a pagina
+     aperta) rileggeva tutti i pezzi.
+  Nessun allarme che gira a vuoto. Il backup del lunedì legge tutto una volta a settimana: poco.
+- **Una lavagna sola, la «Sala 1» (scelta del proprietario, 14 dicembre 2026).** Solo nel server
+  (`blackboard-server.js`, `onlyBoard`): «Apri una sala» porta sempre alla Sala 1, l'elenco «Sale Lavagna» mostra
+  solo lei, non si elimina, le altre non si aprono e la galleria della sala centrale mostra sempre la Sala 1. Le altre lavagne non sono
+  cancellate: i disegni restano nello spazio. Il tetto di 4.000 tratti resta (poi va pulita).
+  Prima prova su staging (14 dicembre, sera): la lavagna si chiudeva subito. Causa probabile: la lavagna numero 1
+  della tabella era stata eliminata tempo fa e la «Sala 1» dell'elenco era un'altra. Ora la lavagna che resta è
+  quella che in elenco si chiama Sala 1 (`onlyBoard`), e non si può eliminare. Riprovato su staging dal
+  proprietario: si apre e va tutto (lavagna, Lobby, simulatore, sala giochi); log di staging senza errori.
+- **Luci base aggiornate (14 dicembre 2026 sera):** i valori del pannello delle luci incollati dal proprietario in
+  `public/lobby3d/luci-base.js` (120 voci: 30 cambiate, 10 nuove, soprattutto sala giochi e sala tavoli).
+- **fps misurati coi DevTools (14 dicembre, grafica Alta, schermo a 72 Hz):** sala tavoli e biliardo 65-72, atrio
+  55-70, sala giochi di solito 50-65 ma 25-32 in fondo verso il Lunapark guardando l'entrata (1.800-2.400 disegni),
+  cinema 41-49. Il calo segue i disegni; causa probabile il vetro vero (transmission) di cabinati, slot, porta del
+  Lunapark e vetrine delle macchinette, che ridisegna la scena dietro. **Scelta del proprietario: lasciamo così**
+  (prova con `vetri(false)` dalla Console non fatta).
+- Prove: unità, tavoli, multigiocatore, simulatore, accesso, formattazione e rilascio passate; prove nuove
+  `tests/storage-cache.test.mjs` e `tests/lavagna-righe.test.mjs`. **Da fare:** commit, prova su staging (dopo la
+  mezzanotte UTC, quando le righe ripartono), controllare nei giorni dopo le righe lette nel pannello di Cloudflare
+  (Workers → Durable Objects), poi rilascio su `main`.
+- A parte, non corretto: il backup non copia la tabella SQL `chalk` della lavagna (copia solo le chiavi).
 
 ## In corso (su `main` dalla 1.1.11, non provato dal vivo: da guardare dal proprietario)
 
@@ -77,7 +126,14 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   il proprietario ha deciso le luci col pannello (`tutto(..., finale=True)`). Il pulitore di Blender (OIDN) è già in
   ogni calcolo: soffitto e muri senza grana in atrio, sala tavoli, biliardo e cinema (13 dicembre sera). Quadri di
   William, Nike e Milky coi lumini veri del gioco; macchinetta del cambio laccata; radio di legno vero. **Sala giochi**
-  con le luci calcolate (sera del 13 dicembre) ed Esc dal cinema 2D che torna alla Lobby; materiali veri e vetro della sala giochi da scegliere col proprietario. Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
+  con le luci calcolate (sera del 13 dicembre) ed Esc dal cinema 2D che torna alla Lobby; materiali veri e vetro della sala giochi **scelti dal
+  proprietario e fatti (14 dicembre 2026, su staging senza commit; da guardare dal proprietario con Media e Alta)**:
+  vetro vero (Alta) su schermi dei cabinati e slot (materiale `vetro`) e ante della porta del Lunapark
+  (`vetro_porta`); pavimento: resta la griglia neon viola con sotto piastrelle nere opache da 1 m, fughe sotto le
+  righe (`ardesia`); muri blu notte (`#141634`): pannelli di stoffa a riquadri, tre nei 3,4 m (`pannelli`), il
+  murale resta; cabinati: lacca coi segni d'uso (`lacca`), cromo spazzolato (`spazzolato`, `ruvido: 2.5`), carbonio
+  a saia (`carbonio`). Immagini da `blender/sale_materiali.py` (funzioni nuove), regole in `SALE_CALCOLATE.giochi`;
+  nuova opzione `ruvido` delle regole (`luci-calcolate.js`). Le forze si ritoccano lì se servono «più marcati». Tavolo e sedia nuovi della sala tavoli provati in Blender (tavolo
   tondo, sedia di velluto a guscio dalla foto del proprietario, `blender/sala_tavoli_*.py`, non nei commit): **lasciati
   stare per ora**, nel gioco restano quelli di 053d568.
 - **Cinema, terza sala (13 dicembre 2026).** Luci calcolate che seguono il film, luce dello schermo sulla sala,
@@ -352,6 +408,7 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 - Nomi unici: «Impostazioni» e «Lavagna», non «Settings» e «Blackboard».
 - Tolti per scelta: Labyrinth, il flipper a pagina intera, lo Sprint di F1, Cluedo.
+- Una lavagna sola, la 1 (14 dicembre 2026): niente lavagne nuove; le vecchie non si aprono più ma non sono cancellate.
 - Costi e limiti di Cloudflare non interessano: l'app la usano al massimo 7-8 persone.
 - Niente qualità automatica per i telefoni lenti.
 - Per ora poche analisi nuove.

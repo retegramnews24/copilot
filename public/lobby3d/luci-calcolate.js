@@ -164,7 +164,26 @@ export const SALE_CALCOLATE = {
     // slot, dischi dell'air hockey, poltrone girevoli, ante delle porte, tasti
     escludi:
       /^(racchetta|flipper_mobile|flipper_(alto|dx|sx)|uniti_giocatore|uniti_bal_|Sfera|rullo_|leva|pallina|disco|piattello|pulsante|porta_anta|rotore|tasto|poltrona_)/,
-    materiali: []
+    // vetro vero con la Alta (14 dicembre 2026, scelte del proprietario): schermi dei cabinati e slot (materiale «vetro»
+    // dei modelli) e le ante della porta del Lunapark (lunapark-door.js)
+    vetri: /^(vetro|vetro_porta)$/,
+    // materiali veri (14 dicembre 2026, scelte del proprietario; immagini da blender/sale_materiali.py)
+    materiali: [
+      // muri blu notte: pannelli fonoassorbenti di stoffa a riquadri, tre nei 3,4 m del muro (il murale resta)
+      { dettaglio: 'pannelli', scala: 3.4 / 3, forza: [2.0, 1.0, 6.0], prende: m => colore(m, '141634') },
+      // pavimento: la griglia neon resta, sotto piastrelle nere opache da 1 m con le fughe sotto le righe viola
+      { dettaglio: 'ardesia', scala: 1.0, forza: [1.0, 1.0, 2.5], prende: (m, o) => pavimento(o) },
+      // cabinati: lacca lucida con pochi segni d'uso, cromo spazzolato fine, carbonio con la trama vera
+      { dettaglio: 'lacca', scala: 0.5, forza: [1.0, 1.5, 0.3], prende: m => m.name === 'laccato_nero' },
+      {
+        dettaglio: 'spazzolato',
+        scala: 0.3,
+        forza: [0.5, 1.2, 0.05],
+        ruvido: 2.5,
+        prende: m => m.name === 'cromo'
+      },
+      { dettaglio: 'carbonio', scala: 0.06, forza: [1.5, 1.0, 0.1], prende: m => m.name === 'carbonio' }
+    ]
   }, // cinema (13 dicembre 2026): pavimento più basso di 60 cm e tetto a 5,5 m; le luci di sala si abbassano col film
   // e i materiali si scuriscono (sala-cinema.js): le luci calcolate seguono tutte e due
   cinema: {
@@ -354,7 +373,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         uniform vec3 luciVivaPos, luciVivaDir, luciVivaCol;
         varying vec3 vMondoL, vNormV;
         #ifdef VERO
-        uniform sampler2D veroMappa; uniform float veroScala; uniform vec3 veroForza, veroMedia;
+        uniform sampler2D veroMappa; uniform float veroScala, veroRuvido; uniform vec3 veroForza, veroMedia;
         #endif`
       )
       // dentro la sala, con Media e Alta: 1; altrimenti 0 (la sala di prima)
@@ -394,7 +413,8 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         #ifdef VERO
-        roughnessFactor = clamp(roughnessFactor * max(mix(1.0, 2.0 * veroDet.g, veroForza.y * luciQui), 0.0), 0.04, 1.0);
+        roughnessFactor = clamp(roughnessFactor * mix(1.0, veroRuvido, luciQui)
+          * max(mix(1.0, 2.0 * veroDet.g, veroForza.y * luciQui), 0.0), 0.04, 1.0);
         #endif`
       )
       .replace(
@@ -462,7 +482,9 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
           veroForza: {
             value: new THREE.Vector3(regola.forza[0], regola.forza[1], (regola.forza[2] * 2) / scala)
           },
-          veroMedia: { value: mediaMappa(m.map) }
+          veroMedia: { value: mediaMappa(m.map) },
+          // ruvido: quanto più ruvido del materiale di prima (il cromo spazzolato della sala giochi), solo con Media e Alta
+          veroRuvido: { value: regola.ruvido ?? 1 }
         };
         c.userData.vero = vero; // per le prove dalla console
         c.defines = { ...c.defines, VERO: '' };

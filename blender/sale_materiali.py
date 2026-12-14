@@ -156,6 +156,120 @@ def parquet():
     _salva("parquet", _attorno(col, 0.9), _attorno(ruv, 0.6), alt)
 
 
+# --- Sala giochi (14 dicembre 2026, scelte del proprietario): pannelli di stoffa sui muri, piastrelle nere opache sotto
+# la griglia neon, lacca coi segni d'uso, cromo spazzolato, carbonio con la trama vera
+
+
+def _dal_bordo():
+    """Per ogni punto la distanza (in punti dell'immagine) dal bordo più vicino: i bordi sono le fughe tra un pezzo e
+    l'altro (l'immagine si ripete, quindi la fuga è a cavallo dei due lati)."""
+    y, x = np.mgrid[0:N, 0:N]
+    return np.minimum(np.minimum(x, N - 1 - x), np.minimum(y, N - 1 - y)).astype(np.float64)
+
+
+def _passo(d, a, b):
+    t = np.clip((d - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def pannelli():
+    """Muri della sala giochi: pannelli fonoassorbenti imbottiti, rivestiti di stoffa, uno per immagine (l'immagine è
+    1,133 m: tre pannelli nei 3,4 m del muro), coi bordi arrotondati e una fuga scura di circa 1 cm tra un pannello e
+    l'altro."""
+    col = _lum(_scala(os.path.join(spm.PH, "velour_velvet_Diffuse.jpg")))
+    ruv = _scala(os.path.join(spm.PH, "velour_velvet_Rough.jpg"))[..., 0]
+    trama = (col - col.min()) / (np.ptp(col) or 1)
+    d = _dal_bordo()
+    cuscino = _passo(d, 4, 34)  # 0 nella fuga, sale sul bordo arrotondato, 1 sul pannello
+    alt = 0.15 * trama + 0.85 * cuscino
+    r = _attorno(col, 0.2) * (0.45 + 0.55 * _passo(d, 3, 14))
+    g = np.clip(_attorno(ruv, 0.3) + 0.15 * (1 - cuscino), 0, 1)
+    _salva("pannelli", r, g, alt)
+
+
+def ardesia():
+    """Pavimento della sala giochi: piastrelle nere opache da 1 m (una per immagine), allineate con la griglia neon che
+    resta sopra: le fughe stanno sotto le righe viola. Grana fine di pietra, appena visibile, e opaca (G alto: la
+    ruvidità di prima, 0,45, diventa circa 0,8)."""
+    gr = _lum(_scala(os.path.join(spm.TEX, "granito_colore.jpg")))
+    rng = np.random.default_rng(41)
+    grana = _morbido(rng.random((N, N)), 1)
+    grana = (grana - grana.min()) / (np.ptp(grana) or 1)
+    pietra = (gr - gr.min()) / (np.ptp(gr) or 1)
+    onde = spm._rumore(N, 2, 43)
+    d = _dal_bordo()
+    fuga = _passo(d, 3, 7)  # 0 nella fuga (circa 0,7 cm), 1 sulla piastrella
+    alt = (0.3 * grana + 0.2 * pietra + 0.1 * onde) * fuga + 0.4 * fuga
+    r = _attorno(0.85 + 0.1 * pietra + 0.05 * onde, 0.6) * (0.5 + 0.5 * fuga)
+    g = np.clip(0.88 + 0.06 * (grana - 0.5) + 0.06 * (1 - fuga), 0, 1)
+    _salva("ardesia", r, g, alt)
+
+
+def _graffi(quanti, seme, lungo=(20, 160)):
+    """Graffietti sottili dritti in ogni direzione, ripetibili ai bordi: 0 = niente, 1 = graffio pieno."""
+    rng = np.random.default_rng(seme)
+    a = np.zeros((N, N))
+    for _ in range(quanti):
+        x0, y0 = rng.uniform(0, N, 2)
+        ang = rng.uniform(0, math.pi)
+        lung = rng.uniform(*lungo)
+        forza = rng.uniform(0.3, 1.0)
+        t = np.linspace(0, lung, int(lung * 2))
+        xs = (x0 + t * math.cos(ang)).astype(int) % N
+        ys = (y0 + t * math.sin(ang)).astype(int) % N
+        a[ys, xs] = np.maximum(a[ys, xs], forza)
+    return np.clip(_morbido(a, 1) * 2.5, 0, 1)
+
+
+def lacca():
+    """Lacca nera lucida dei cabinati: liscia, con pochi segni d'uso (graffietti fini e qualche zona appena più opaca
+    dove si appoggiano le mani). L'immagine è 0,5 m."""
+    graffi = _graffi(260, 51)
+    opaco = spm._rumore(N, 3, 53)
+    r = 0.5 + 0.06 * graffi
+    g = np.clip(0.5 + 0.35 * graffi + 0.12 * (opaco - 0.5), 0, 1)
+    alt = 0.5 - 0.1 * graffi
+    _salva("lacca", r, g, alt)
+
+
+def spazzolato():
+    """Cromo spazzolato fine: righine orizzontali (lungo x dell'immagine) nella ruvidità e appena nel rilievo.
+    L'immagine è 0,3 m."""
+    rng = np.random.default_rng(61)
+    righe = rng.random(N)
+    righe = (righe + np.roll(righe, 1) + np.roll(righe, -1)) / 3
+    fini = rng.random((N, N))
+    # ogni riga cambia appena lungo la sua lunghezza (la spazzola non è uniforme)
+    lungo = spm._rumore(N, 3, 63, sx=1.0, sy=0.15)
+    v = 0.6 * righe[:, None] + 0.15 * _morbido(fini, 1) + 0.25 * lungo
+    v = (v - v.min()) / (np.ptp(v) or 1)
+    _salva("spazzolato", 0.5 + 0.06 * (v - 0.5), _attorno(0.8 + 0.2 * v, 0.8), v)
+
+
+def carbonio():
+    """Fibra di carbonio a saia 2×2: 12 fasci per lato nell'immagine (a 6 cm, fasci di 5 mm). I fasci in un verso e
+    nell'altro prendono la luce in modo diverso (più chiari e più scuri a scacchi in diagonale), ogni fascio è un po'
+    bombato e ha le fibre fini lungo la sua direzione."""
+    fasci = 12
+    lato = N / fasci
+    y, x = np.mgrid[0:N, 0:N]
+    i, j = (y // lato).astype(int), (x // lato).astype(int)
+    fy, fx = (y % lato) / lato, (x % lato) / lato  # posizione dentro la cella, 0-1
+    sopra_orizz = ((i + j) % 4) < 2  # saia 2×2: il fascio orizzontale sta sopra per due celle, poi quello verticale
+    rng = np.random.default_rng(71)
+    fibre_o = _morbido(rng.random((N, N)), 1)
+    fibre_o = (fibre_o + np.roll(fibre_o, 3, 1) + np.roll(fibre_o, 6, 1) + np.roll(fibre_o, 9, 1)) / 4  # lungo x
+    fibre_v = _morbido(rng.random((N, N)), 1)
+    fibre_v = (fibre_v + np.roll(fibre_v, 3, 0) + np.roll(fibre_v, 6, 0) + np.roll(fibre_v, 9, 0)) / 4  # lungo y
+    bomba = np.where(sopra_orizz, np.sin(math.pi * fy), np.sin(math.pi * fx))
+    fibre = np.where(sopra_orizz, fibre_o, fibre_v)
+    fibre = (fibre - fibre.min()) / (np.ptp(fibre) or 1)
+    r = np.where(sopra_orizz, 0.62, 0.4) + 0.08 * (fibre - 0.5) - 0.12 * (1 - bomba)
+    g = np.clip(0.5 + 0.15 * (fibre - 0.5) + 0.12 * (1 - bomba), 0, 1)
+    alt = 0.75 * bomba + 0.25 * fibre
+    _salva("carbonio", np.clip(r, 0, 1), g, alt)
+
+
 if __name__ == "__main__":
     import sys
 
