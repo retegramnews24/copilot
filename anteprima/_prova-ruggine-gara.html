@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruggine 89 · prova della gara in più giocatori</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #171a18; color: #efe3c8; font: 13px system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { padding: 6px 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  header b { color: #ffba4a; }
+  header button { font: inherit; padding: 4px 10px; }
+  #log { color: #c9bda2; }
+  iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <b>Prova della gara</b> (finta app e finto server: Giulia è un'altra persona che corre, i bot li guida questo telefono)
+  <button id="fine">Fine della gara</button>
+  <button id="via">Giulia pronta</button>
+  <span id="log"></span>
+</header>
+<iframe id="gioco" title="Ruggine 89 · gara"></iframe>
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
+<script type="module">
+  // Fa la parte di public/ruggine-link.js e del server (server/games/ruggine-server.js), senza rete: serve a vedere
+  // schede, partenza, auto degli altri e arrivo nell'anteprima. ?vuoto: nessuna gara che aspetta.
+  import { generatedTrack, N } from '/ruggine/piste.js';
+  import { trackFor } from '/ruggine/world.js';
+  const frame = document.getElementById('gioco'),
+    log = t => (document.getElementById('log').textContent = t);
+  const ME = 'tg:1',
+    GIULIA = 'tg:2';
+  let st = null,
+    tick = 0,
+    giulia = null,
+    pose = 0;
+  const gare = new URLSearchParams(location.search).has('vuoto')
+    ? []
+    : [{ room: 'sala-3', number: 3, courseName: 'Livello 12 · 5 giri · sparo acceso · 2 bot', online: 1, nomi: ['Giulia'] }];
+  const post = (type, data = {}) => frame.contentWindow.postMessage({ type: 'ruggine:' + type, ...data }, location.origin);
+  const state = () => post('state', { state: structuredClone(st), player: ME, connected: true });
+  function sala(s, number = 5) {
+    st = {
+      room: 'sala-' + number,
+      number,
+      creatore: number === 3 ? GIULIA : ME,
+      creatoreNome: 'Tu',
+      capo: number === 3 ? GIULIA : ME,
+      fase: 'attesa',
+      ...s,
+      corsa: 0,
+      viaTra: null,
+      piloti: [
+        { id: ME, name: 'Tu', posto: number === 3 ? 1 : 0, pronto: false, inGara: false },
+        { id: GIULIA, name: 'Giulia', posto: number === 3 ? 0 : 1, pronto: number === 3, inGara: false }
+      ],
+      gara: [],
+      classifica: null,
+      vincitori: []
+    };
+    state();
+  }
+  function forseVia() {
+    if (!st.piloti.every(p => p.pronto)) return state();
+    st.corsa++;
+    st.fase = 'via';
+    st.viaTra = 4500;
+    const bots = Math.min(st.bot, 6);
+    st.gara = [
+      { id: GIULIA, name: 'Giulia', posto: st.piloti[1].posto, griglia: 0, bot: null },
+      { id: ME, name: 'Tu', posto: st.piloti[0].posto, griglia: 1, bot: null },
+      ...Array.from({ length: bots }, (_, k) => ({ id: 'bot' + k, name: 'Bot', bot: k, griglia: 2 + k }))
+    ];
+    for (const p of st.piloti) (p.pronto = false), (p.inGara = true);
+    state();
+    giulia = { s: -6, v: 0, t0: performance.now() + 4500 };
+    setTimeout(() => ((st.fase = 'corsa'), (st.viaTra = -1), state()), 4500);
+  }
+  function fine() {
+    if (!st) return;
+    st.fase = 'fine';
+    st.classifica = [
+      { id: GIULIA, name: 'Giulia', bot: null, arrivo: 61234, posto: 1 },
+      { id: ME, name: 'Tu', bot: null, arrivo: 63010, posto: 2 },
+      ...st.gara.filter(g => g.bot != null).map((g, i) => ({ id: g.id, name: 'Bot', bot: g.bot, arrivo: null, posto: 3 + i }))
+    ];
+    st.vincitori = [{ id: GIULIA, name: 'Giulia' }];
+    giulia = null;
+    state();
+  }
+  document.getElementById('fine').onclick = fine;
+  document.getElementById('via').onclick = () => {
+    if (!st) return;
+    st.piloti[1].pronto = true;
+    forseVia();
+  };
+  addEventListener('message', e => {
+    if (e.source !== frame.contentWindow) return;
+    const d = e.data;
+    if (d.type === 'ruggine:ready') {
+      post('identity', { player: ME });
+      if (st) state();
+      else post('gare', { list: gare });
+    } else if (d.type === 'ruggine:crea') sala(d, 5);
+    else if (d.type === 'ruggine:entra') sala({ livello: 12, giri: 5, sparo: true, bot: 2 }, 3);
+    else if (d.type === 'ruggine:esci') {
+      st = null;
+      giulia = null;
+      post('gare', { list: gare });
+    } else if (d.type === 'ruggine:send') {
+      const p = d.packet;
+      if (p.type === 'pronto') {
+        st.piloti[0].pronto = p.si;
+        forseVia();
+      } else if (p.type === 'imposta') {
+        Object.assign(st, { livello: p.livello, giri: p.giri, sparo: p.sparo, bot: p.bot });
+        for (const q of st.piloti) q.pronto = false;
+        state();
+      } else if (p.type === 'pose') pose++;
+      log('posizioni mandate dal gioco: ' + pose + (p.type === 'bots' ? ' · bot: ' + p.b.length : ''));
+    }
+  });
+  // Giulia corre lungo la pista e spara ogni tanto
+  setInterval(() => {
+    if (!giulia || !st || st.fase === 'fine') return;
+    const now = performance.now();
+    if (now > giulia.t0) giulia.v = Math.min(22, giulia.v + 1.4);
+    giulia.s += (giulia.v * 0.1) / ((st.livello === 1 ? 331 : 440) / N);
+    const P = st.livello === 1 ? trackFor(1) : generatedTrack(st.livello),
+      i = Math.floor(giulia.s),
+      a = P[((i % N) + N) % N],
+      b = P[(((i + 1) % N) + N) % N],
+      f = giulia.s - i,
+      x = a.x + (b.x - a.x) * f,
+      z = a.z + (b.z - a.z) * f,
+      ang = Math.atan2(b.z - a.z, b.x - a.x);
+    post('pose', { id: GIULIA, p: [x, z, ang, giulia.v, 0, Math.round(giulia.s)] });
+    if (st.sparo && ++tick % 30 === 0) post('colpo', { id: GIULIA, x, z, a: ang, v: giulia.v });
+  }, 100);
+  frame.src = '/ruggine/index.html?online=1&livello=1&dev';
+</script>
+</body>
+</html>

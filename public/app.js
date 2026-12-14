@@ -11,14 +11,14 @@ import {installSwipe} from './swipe.js?v=1e6e396f97';
 import {initWindowMode} from './window-mode.js?v=4861da0434';
 import {pref,setPref,read,save} from './prefs.js?v=bd123656a4';
 import {events,trace,initDebugLog} from './debug-log.js?v=16c37bf5dd';
-import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-info.js?v=a5c9f00cef';
-import {renderMyGames,myTables,timeLeft} from './my-games.js?v=9d605548c7';
+import {gameTitle,staged,gameLimits,ongoing,isLongTurn,LONG_LIMIT} from './game-info.js?v=814160fea4';
+import {renderMyGames,myTables,timeLeft} from './my-games.js?v=9f983e91ef';
 import {pieceNames,pieceSvg,position,checkerSvg,unoNames,unoSymbols,unoCard} from './pieces.js?v=fa35e21be7';
 import {initThemes} from './themes.js?v=b6682dff0c';
 import {initSettings} from './settings.js?v=4a227f53a2';
 import {createLobbyLink} from './lobby-link.js?v=8830b3ec85';
 import {initGamesFilter} from './games-filter.js?v=3118189233';
-import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=54a779d1c4';
+import {renderLeaders,createLeaderboardLoader} from './leaderboard.js?v=d21e234cc4';
 import {createCinemaLobby} from './cinema-lobby.js?v=92793e6f9e';
 import {makeAvatar} from './avatar.js?v=7a059821b4';
 import {createChat} from './chat.js?v=f139a08339';
@@ -29,29 +29,30 @@ import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
 import {createGTLink} from './binotto-gt-link.js?v=d63aa5e677';
 import {createMotoLink} from './moto-link.js?v=de3fca8697';
+import {createRuggineLink} from './ruggine-link.js?v=d29e380fc5';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
 import {createGolfLink} from './golf-link.js?v=3eabbb1ee1';
-import {createArcadeLink} from './arcade-link.js?v=3987dbbe5b';
+import {createArcadeLink} from './arcade-link.js?v=13a983c755';
 import {createF1Link} from './f1-link.js?v=3c27f639de';
 import {createBiliardoLink} from './biliardo-link.js?v=824ea3c049';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=25912ace5e';
+import { createClub3D } from './club-3d.js?v=ff38d005b0';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=978e76d766';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=b13400422b';
 import { createPeopleList } from './presenze.js?v=8c72064130';
-import { createArchive } from './archivio.js?v=ba99921683';
-import { createTableCreation } from './creazione-tavoli.js?v=44420d1194';
-import { createTableView } from './tavolo-app.js?v=fdcf31f551';
-import { createClassicLobby } from './lobby-classica.js?v=fbde231eef';
+import { createArchive } from './archivio.js?v=96d86e2754';
+import { createTableCreation } from './creazione-tavoli.js?v=8a08d60674';
+import { createTableView } from './tavolo-app.js?v=a450e09c31';
+import { createClassicLobby } from './lobby-classica.js?v=a09ab5a28a';
 // The test environment (binottoland-motore-staging) shows a label, so it is never mistaken for the real app.
 if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='staging';
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.1.12',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.1.13',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});
@@ -63,14 +64,16 @@ const noticeGame=room=>games.find(g=>g.room===room&&ongoing(g));
 const chat=createChat({me:()=>identity,request,onError:err,refresh:()=>renderSocial()});
 // Lobby bell: personal notices (stored by the server, or made here), outside the chat (see notices.js).
 // «Entra» from the 3D notice board: close the 3D first, like a cabinet does, or the game opens hidden under it (analisi 9.4)
-const openGameRoom=target=>{const g=noticeGame(target);if(!g)return;if(lobby3d?.active){lobby3d.hide();club.leave()}if(g.game==='golf')golf.open(target);else if(g.game==='f1')f1.open(target);else if(g.game==='biliardo')biliardo.open(target);else if(g.game==='pong')arcade.openPong(target);else if(g.game==='moto-trial')moto.open(target);else if(g.game==='binotto-gt')gt.open(target);else openRoom(target,false).then(()=>{if(room===target)selectPage('game')})};
+const openGameRoom=target=>{const g=noticeGame(target);if(!g)return;if(lobby3d?.active){lobby3d.hide();club.leave()}if(g.game==='golf')golf.open(target);else if(g.game==='f1')f1.open(target);else if(g.game==='biliardo')biliardo.open(target);else if(g.game==='pong')arcade.openPong(target);else if(g.game==='moto-trial')moto.open(target);else if(g.game==='binotto-gt')gt.open(target);else if(g.game==='ruggine-89')ruggine.open(target);else openRoom(target,false).then(()=>{if(room===target)selectPage('game')})};
 const notices=createNotices({me:()=>identity,isOpen:target=>!!noticeGame(target),open:openGameRoom});
 // Lobby B: chips for games and rooms, game notices inside the chat (see lobby-chips.js).
 createLobbyChips({notice:item=>notices.add(item)});
 const board=createChessBoard({get:()=>({state,mine:state.players.findIndex(p=>p.id===credentials.player),active:canMove(),replayPly,frame:replayPly!==null&&replayFrames[replayPly]?replayFrames[replayPly]:null}),send:move=>sendMove(move),rerender:()=>renderBoard()});
 // Overlays with their own iframe and socket (see *-link.js). Dependencies are wrapped: some are defined further down.
 const linkBase={tg,token:()=>session.token(),me:()=>identity,request,onError:err,enterFullscreen:()=>enterFullscreen(),sendPresence:()=>sendPresence(),safeInsets,away:()=>tgAway};
-const moto=createMotoLink(linkBase);
+const moto=createMotoLink(linkBase)
+// Ruggine 89 in più giocatori (docs/ruggine-89.md): la gara nel suo riquadro; da soli resta nel riquadro arcade
+const ruggine=createRuggineLink({...linkBase,games:()=>games});
 const gt=createGTLink({...linkBase,lobby:()=>lobby3d,liveSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))}});
 // Binotto GT ai cabinati della Lobby 3D: la corsa di chi è già seduto a un altro cabinato (docs/binotto-gt.md, tappa 3)
 const gtVicini=()=>{const me=String(identity?.id??''),u=(onlineUsers||[]).find(u=>u.clubPose?.station==='binotto-gt'&&String(u.id)!==me&&u.viewingRoom&&games.some(g=>g.room===u.viewingRoom&&g.game==='binotto-gt'));return u?u.viewingRoom:null};
@@ -146,8 +149,8 @@ function renderTurnClock(){
  el.textContent='⏳ Tempo per muovere: '+timeLeft(c.deadline-Date.now());el.classList.toggle('late',!!c.reminded);
 }
 setInterval(()=>{if(!$('table').hidden&&state?.clock)renderTurnClock()},60000);
-  const { canSit, ownedGame, renderLobby, renderNow, renderProfile } = createClassicLobby({ $, arcade, biliardo, cinema, f1, golf, loadSimSummary, moto, gt, notices, openGameRoom, refreshDebug, seat, selectPage, tg, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get openRoom() { return openRoom; }, get renderArchive() { return renderArchive; }, get renderSocial() { return renderSocial; }, get room() { return room; }, set room(v) { room = v; }, get simSummary() { return simSummary; }, set simSummary(v) { simSummary = v; } });
-  const { connect, discardResult, leaveRoom, openRoom, render, showLobby, stopRoom } = createTableView({ $, api, arcade, biliardo, board, boardState, canMove, canSit, chat, err, f1, golf, moto, gt, refreshDebug, renderBoard, renderLobby, renderTurnClock, renderTutorial, request, seat, sendPresence, get busy() { return busy; }, set busy(v) { busy = v; }, get credentials() { return credentials; }, set credentials(v) { credentials = v; }, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get loadReplay() { return loadReplay; }, get renderSeries() { return renderSeries; }, get renderSpectators() { return renderSpectators; }, get replayFrames() { return replayFrames; }, set replayFrames(v) { replayFrames = v; }, get replayLoading() { return replayLoading; }, set replayLoading(v) { replayLoading = v; }, get replayPly() { return replayPly; }, set replayPly(v) { replayPly = v; }, get replayRevision() { return replayRevision; }, set replayRevision(v) { replayRevision = v; }, get retry() { return retry; }, set retry(v) { retry = v; }, get room() { return room; }, set room(v) { room = v; }, get roomEpoch() { return roomEpoch; }, set roomEpoch(v) { roomEpoch = v; }, get sessionToken() { return session.token(); }, get state() { return state; }, set state(v) { state = v; }, get stopReplay() { return stopReplay; }, get ws() { return ws; }, set ws(v) { ws = v; } });
+  const { canSit, ownedGame, renderLobby, renderNow, renderProfile } = createClassicLobby({ $, arcade, biliardo, cinema, f1, golf, loadSimSummary, moto, gt, ruggine, notices, openGameRoom, refreshDebug, seat, selectPage, tg, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get openRoom() { return openRoom; }, get renderArchive() { return renderArchive; }, get renderSocial() { return renderSocial; }, get room() { return room; }, set room(v) { room = v; }, get simSummary() { return simSummary; }, set simSummary(v) { simSummary = v; } });
+  const { connect, discardResult, leaveRoom, openRoom, render, showLobby, stopRoom } = createTableView({ $, api, arcade, biliardo, board, boardState, canMove, canSit, chat, err, f1, golf, moto, gt, ruggine, refreshDebug, renderBoard, renderLobby, renderTurnClock, renderTutorial, request, seat, sendPresence, get busy() { return busy; }, set busy(v) { busy = v; }, get credentials() { return credentials; }, set credentials(v) { credentials = v; }, get games() { return games; }, set games(v) { games = v; }, get identity() { return identity; }, set identity(v) { identity = v; }, get loadReplay() { return loadReplay; }, get renderSeries() { return renderSeries; }, get renderSpectators() { return renderSpectators; }, get replayFrames() { return replayFrames; }, set replayFrames(v) { replayFrames = v; }, get replayLoading() { return replayLoading; }, set replayLoading(v) { replayLoading = v; }, get replayPly() { return replayPly; }, set replayPly(v) { replayPly = v; }, get replayRevision() { return replayRevision; }, set replayRevision(v) { replayRevision = v; }, get retry() { return retry; }, set retry(v) { retry = v; }, get room() { return room; }, set room(v) { room = v; }, get roomEpoch() { return roomEpoch; }, set roomEpoch(v) { roomEpoch = v; }, get sessionToken() { return session.token(); }, get state() { return state; }, set state(v) { state = v; }, get stopReplay() { return stopReplay; }, get ws() { return ws; }, set ws(v) { ws = v; } });
 // Collegamento della Lobby: apertura, «ping», riapertura solo se chiuso o muto e coda dei messaggi stanno in
 // lobby-link.js (provato in tests/lobby-link.test.mjs); qui solo cosa fa l'app quando succede.
 const lobbyLink=createLobbyLink({
@@ -231,6 +234,7 @@ function fitViewport(){
  const height=viewportHeight(tg,{innerHeight,visualHeight:window.visualViewport?.height,fullscreen:!!document.fullscreenElement});
  const insets=safeInsets(tg);applyInsets(document.documentElement,insets);
  moto.insets(insets);
+ ruggine.insets(insets);
  gt.insets(insets);
  arcade.insets(insets);
  golf.insets(insets);
@@ -328,7 +332,7 @@ function staleTable(e){trace('ERROR','Stato del tavolo non aggiornato: '+e.messa
 let socialStale=false;
 function sendPresence(away=document.hidden||tgAway){
  if(socialStale&&!lobby3d?.active){socialStale=false;renderSocial()}
- if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:gt.conPosa(lobby3d?.pose()??lunaparkPonte.lunaPose??null),room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||gt.room()||room,away}));
+ if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify({type:'presence',inClub:!!lobby3d?.active,pose:gt.conPosa(lobby3d?.pose()??lunaparkPonte.lunaPose??null),room:arcade.pongRoom()||golf.room()||f1.room()||biliardo.room()||moto.room()||gt.room()||ruggine.room()||room,away}));
 }
 
   const { renderSocial, renderSpectators } = createPeopleList({ $, boardState, chat, discardResult, lobbyLink, openRoom, ownedGame, renderThemePreview, request, selectPage, sendPresence, tg, get identity() { return identity; }, set identity(v) { identity = v; }, get lobbyWS() { return lobbyWS; }, set lobbyWS(v) { lobbyWS = v; }, get onlineUsers() { return onlineUsers; }, set onlineUsers(v) { onlineUsers = v; }, get room() { return room; }, set room(v) { room = v; }, get state() { return state; }, set state(v) { state = v; } });
@@ -341,6 +345,7 @@ tg?.onEvent('backButtonClicked',()=>{
  else if(golf.visible())golf.close();
  else if(moto.visible())moto.close();
  else if(gt.visible())gt.close();
+ else if(ruggine.visible())ruggine.close();
 });
 
 function renderTutorial(s){const box=$('tutorial-panel'),hint=s.tutorial;box.hidden=!hint;if(!hint)return;$('tutorial-title').textContent=hint.title;$('tutorial-text').textContent=hint.text;$('tutorial-reason').textContent=hint.reason;$('tutorial-move').hidden=!hint.action;$('tutorial-move').disabled=busy;$('tutorial-move').onclick=()=>sendMove({...hint.action,revision:state.revision});}

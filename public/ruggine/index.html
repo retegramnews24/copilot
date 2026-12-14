@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#171a18">
 <title>Ruggine 89</title>
-<link rel="stylesheet" href="ruggine.css?v=67fb5040fd">
+<link rel="stylesheet" href="ruggine.css?v=51fbb834f3">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -24,13 +24,17 @@
   <div id="speed"><b id="kmh">0</b><span>km/h</span><div id="nitro"><i></i></div></div>
   <div id="signal" role="status"></div>
   <div id="sheet" hidden>
-    <div class="card">
+    <div class="card" id="soloCard">
       <h2 id="sheetT">GP della Raffineria</h2>
       <p id="sheetS"></p>
       <ol id="results"></ol>
+      <label>SPARO</label>
+      <div class="scelta"><button type="button" data-sparo="1">Acceso</button><button type="button" data-sparo="0">Spento · corsa pulita</button></div>
       <button id="sheetGo" class="go">Corri</button>
       <button id="levelOne" class="alt" type="button" hidden>Ricomincia dal livello 1</button>
     </div>
+    <!-- gara in più giocatori: scelta, nuova gara, sala d'attesa, arrivo (online-ui.js) -->
+    <div class="card" id="netCard" hidden></div>
   </div>
 </main>
 <footer>
@@ -53,6 +57,6 @@ document.getElementById('exitB').onclick=()=>{
 };
 </script>
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="main.js?v=eea43b4d6f"></script>
+<script type="module" src="main.js?v=6c036dbe94"></script>
 </body>
 </html>

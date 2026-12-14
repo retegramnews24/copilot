@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruggine 89 · gara in più giocatori (esempio)</title>
+<link rel="stylesheet" href="/ruggine/ruggine.css">
+<style>
+  html, body { overflow: auto; height: auto; display: block; user-select: auto; }
+  body { padding: 14px 18px 30px; background: #836046; }
+  .titolo { color: #fff3cf; font-weight: 900; font-style: italic; margin: 18px 0 8px; text-shadow: 0 2px 0 #5a3c22; }
+  .titolo small { display: block; font-style: normal; letter-spacing: 0; color: #2b1d12; font-size: 13px; }
+  .fila { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  .card { min-width: 300px; max-width: 360px; }
+  .scelta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 10px; }
+  .scelta.tre { grid-template-columns: 1fr 1fr 1fr; }
+  .scelta button { padding: 8px 6px; font-size: 13px; }
+  .scelta button.on { background: #ffb443; color: #211b12; border-color: #ffb443; }
+  .riga { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; }
+  .riga label { letter-spacing: 1px; }
+  .pista { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+  .pista canvas { width: 150px; height: 90px; background: rgba(23, 26, 24, 0.55); border: 1px solid #8e663d; border-radius: 6px; }
+  .pista button { padding: 8px 12px; }
+  .pista b { flex: 1; text-align: center; font-size: 15px; }
+  ul.piloti { list-style: none; margin: 0 0 12px; padding: 0; font: bold 14px monospace; }
+  ul.piloti li { display: flex; justify-content: space-between; padding: 5px 8px; border-bottom: 1px solid #3a3a30; }
+  ul.piloti li i { font-style: normal; }
+  ul.piloti .ok { color: #3dff6a; }
+  ul.piloti .no { color: #d4b992; }
+  ul.piloti .bot { color: #9fb7b0; }
+  .gare button { display: block; width: 100%; text-align: left; margin: 0 0 6px; font-size: 13px; }
+  .gare button span { display: block; font-weight: 400; color: #d4b992; }
+  .avviso { background: #1e2421; border: 1px solid #6b5a3a; border-radius: 10px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; max-width: 520px; color: #efe3c8; font: 14px system-ui, sans-serif; }
+  .avviso button { flex: none; }
+  .nota { font-size: 12px; color: #d4b992; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h2 class="titolo">1 · Si apre il gioco<small>Pagina Giochi: «Singolo · 1 gettone» e «Gara · gratis». Dal «Singolo» si arriva qui; lo sparo si sceglie prima di correre.</small></h2>
+<div class="fila">
+  <div class="card">
+    <h2>Raffineria · livello 4</h2>
+    <p>Livello 4: 3 avversari, più veloci. Sei la gialla n. 89. WASD o frecce per guidare, Spazio per sparare, Shift per il nitro.</p>
+    <div class="riga"><label>SPARO</label></div>
+    <div class="scelta"><button class="on">Acceso</button><button>Spento · corsa pulita</button></div>
+    <button class="go">Corri</button>
+    <button class="alt">Ricomincia dal livello 1</button>
+  </div>
+  <div class="card">
+    <h2>Raffineria · livello 4</h2>
+    <p>Sparo spento: niente colpi e niente bidoni del nitro, conta solo la guida. Il tasto Colpo sparisce.</p>
+    <div class="riga"><label>SPARO</label></div>
+    <div class="scelta"><button>Acceso</button><button class="on">Spento · corsa pulita</button></div>
+    <button class="go">Corri</button>
+    <button class="alt">Ricomincia dal livello 1</button>
+  </div>
+</div>
+
+<h2 class="titolo">2 · «Gara · gratis»: entri in una gara che aspetta, o ne crei una<small>Se una gara aspetta piloti la vedi in cima; se no si apre subito «Nuova gara».</small></h2>
+<div class="fila">
+  <div class="card">
+    <h2>Gare in più giocatori</h2>
+    <div class="gare">
+      <button>Sala 3 · Livello 12 · 5 giri · sparo acceso<span>Marco aspetta · 2/8 piloti + 2 bot</span></button>
+      <button>Sala 5 · GP della Raffineria · 3 giri · sparo spento<span>Luca aspetta · 1/8 piloti</span></button>
+    </div>
+    <button class="go">Nuova gara</button>
+  </div>
+  <div class="card">
+    <h2>Nuova gara</h2>
+    <div class="pista"><button>◀</button><canvas id="mini1" width="300" height="180"></canvas><button>▶</button></div>
+    <p style="text-align:center"><b>Livello 12</b> · 419 m · tutte le piste aperte</p>
+    <div class="riga"><label>GIRI</label></div>
+    <div class="scelta tre"><button>3</button><button class="on">5</button><button>10</button></div>
+    <div class="riga"><label>SPARO</label></div>
+    <div class="scelta"><button class="on">Acceso</button><button>Spento · corsa pulita</button></div>
+    <div class="riga"><label>BOT</label><span>◀ <b>2</b> ▶</span></div>
+    <button class="go">Apri la sala d'attesa</button>
+  </div>
+</div>
+
+<h2 class="titolo">3 · Sala d'attesa<small>Tutti premono «Pronto»: quando sono pronti tutti si parte (semaforo). Chi ha creato può ancora cambiare pista, giri, sparo e bot; se cambia qualcosa i «Pronto» si azzerano.</small></h2>
+<div class="fila">
+  <div class="card">
+    <h2>Sala 3 · in attesa</h2>
+    <p>Livello 12 · 5 giri · sparo acceso · al massimo 8 auto</p>
+    <ul class="piloti">
+      <li><span>🟡 Marco (ha creato)</span><i class="ok">✓ pronto</i></li>
+      <li><span>🔵 Tu</span><i class="no">… non pronto</i></li>
+      <li><span>🟢 Giulia</span><i class="ok">✓ pronto</i></li>
+      <li><span class="bot">🤖 Scorpione</span><i class="bot">bot</i></li>
+      <li><span class="bot">🤖 Avvoltoio</span><i class="bot">bot</i></li>
+    </ul>
+    <button class="go">Pronto</button>
+    <button class="alt">Esci dalla sala</button>
+    <p class="nota">Si parte quando sono pronti tutti. Chi entra a gara partita guarda e corre la prossima.</p>
+  </div>
+  <div class="card">
+    <h2>Arrivo · Sala 3</h2>
+    <p>Livello 12 · 5 giri · sparo acceso</p>
+    <ol>
+      <li>Giulia · 1:42.3 · +5 gettoni</li>
+      <li class="me">Tu · 1:44.0</li>
+      <li>Scorpione · 1:46.8</li>
+      <li>Marco · 1:51.2</li>
+      <li>Avvoltoio · in gara</li>
+    </ol>
+    <button class="go">Pronto per la rivincita</button>
+    <button class="alt">Esci dalla sala</button>
+  </div>
+</div>
+
+<h2 class="titolo">4 · Bacheca della Lobby 3D e campanella<small>Come F1 on paper!: l'avviso resta finché la sala è aperta.</small></h2>
+<div class="avviso"><span>Marco ha aperto Ruggine 89 · sala 3 · Livello 12 · 5 giri · sparo acceso · cerca piloti (2/8 + 2 bot)</span><button class="go">Entra</button></div>
+
+<script type="module">
+  import { generatedTrack } from '/ruggine/piste.js';
+  const P = generatedTrack(12),
+    c = document.getElementById('mini1'),
+    g = c.getContext('2d');
+  const s = Math.min(300 / 230, 180 / 190);
+  g.lineJoin = 'round';
+  for (const [col, lw] of [['rgba(0,0,0,0.55)', 9], ['#d9c9a6', 5]]) {
+    g.beginPath();
+    P.forEach((p, i) => (i ? g.lineTo(150 + p.x * s, 90 + p.z * s) : g.moveTo(150 + p.x * s, 90 + p.z * s)));
+    g.closePath();
+    g.strokeStyle = col;
+    g.lineWidth = lw;
+    g.stroke();
+  }
+  g.fillStyle = '#ffba4a';
+  g.fillRect(150 + P[0].x * s - 2, 90 + P[0].z * s - 5, 4, 10);
+</script>
+</body>
+</html>

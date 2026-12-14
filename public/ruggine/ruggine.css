@@ -41,6 +41,31 @@ body.touch #pads { display: flex; }
 .card ol li.me { color: #ffd35a; }
 .card .go { width: 100%; font-size: 17px; }
 .card .alt { width: 100%; margin-top: 8px; font-size: 13px; background: transparent; color: #d6d6c9; border: 1px solid #8e663d; }
+/* scheda: se è più alta dello schermo si scorre */
+.card { max-height: calc(100% - 16px); overflow: auto; max-width: min(420px, 94vw); }
+.card label { display: block; margin: 4px 0 4px; }
+.scelta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 10px; }
+.scelta.tre { grid-template-columns: 1fr 1fr 1fr; }
+.scelta button { padding: 8px 6px; font-size: 13px; }
+.scelta button.on { background: #ffb443; color: #211b12; border-color: #ffb443; }
+/* gara in più giocatori (online-ui.js) */
+.card .riga { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 10px; }
+.card .riga span { display: flex; align-items: center; gap: 6px; }
+.card button.freccia { flex: none; width: auto; margin: 0; padding: 8px 14px; }
+.card .pista { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.card canvas.mappa { flex: 1; min-width: 0; width: 100%; aspect-ratio: 5 / 3; background: rgba(23, 26, 24, 0.55); border: 1px solid #8e663d; border-radius: 6px; }
+.card .centro { text-align: center; }
+.card .gare button { display: block; width: 100%; text-align: left; margin: 0 0 6px; font-size: 13px; }
+.card .gare button span { display: block; font-weight: 400; color: #d4b992; margin-top: 2px; }
+.card ul.piloti { list-style: none; margin: 0 0 12px; padding: 0; font: bold 14px monospace; }
+.card ul.piloti li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-bottom: 1px solid #3a3a30; }
+.card ul.piloti i { font-style: normal; }
+.card ul.piloti .ok { color: #3dff6a; }
+.card ul.piloti .no { color: #d4b992; }
+.card ul.piloti .bot { color: #9fb7b0; }
+.card .nota { font-size: 12px; color: #d4b992; margin: 8px 0 0; }
+.card .errore { color: #ff8a6a; }
+.card .alt + .alt { margin-top: 6px; }
 @media (max-width: 560px) {
   header, footer { padding: 6px 10px; }
   header small { font-size: 12px; }

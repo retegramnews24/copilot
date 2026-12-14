@@ -1,5 +1,5 @@
 import { trace } from './debug-log.js?v=16c37bf5dd';
-import { gameTitle, staged, gameLimits, ongoing } from './game-info.js?v=a5c9f00cef';
+import { gameTitle, staged, gameLimits, ongoing } from './game-info.js?v=814160fea4';
 
 export function createTableView(kit) {
   const {
@@ -17,6 +17,7 @@ export function createTableView(kit) {
     golf,
     moto,
     gt,
+    ruggine,
     refreshDebug,
     renderBoard,
     renderLobby,
@@ -84,6 +85,7 @@ export function createTableView(kit) {
     if (kit.games.find(g => g.room === nextRoom)?.game === 'biliardo') return biliardo.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'moto-trial') return moto.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'binotto-gt') return gt.open(nextRoom);
+    if (kit.games.find(g => g.room === nextRoom)?.game === 'ruggine-89') return ruggine.open(nextRoom);
     if (kit.busy) return;
     if (nextRoom !== kit.room) discardResult();
     stopRoom();

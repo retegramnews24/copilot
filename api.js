@@ -171,7 +171,7 @@ async function route(req, env) {
   if (req.headers.get('Origin') && req.headers.get('Origin') !== u.origin)
     return json({ error: 'Origine non consentita.' }, 403);
   if (u.pathname === '/api/health')
-    return json({ ok: true, version: '1.1.12', env: env.APP_ENV || 'production' });
+    return json({ ok: true, version: '1.1.13', env: env.APP_ENV || 'production' });
 
   if (u.pathname === '/api/session' && req.method === 'POST') return login(req, env);
   const groupMedia = /^\/api\/cinema\/(?:group|inbox)\/media\//.test(u.pathname);
@@ -265,6 +265,12 @@ async function route(req, env) {
   if (gt)
     return env.ROOMS.get(env.ROOMS.idFromName('gt:' + gt[1])).fetch(
       new Request(u.origin + '/binotto-gt/' + gt[2] + u.search, req)
+    );
+  // Ruggine 89 in più giocatori (docs/ruggine-89.md)
+  const ruggine = u.pathname.match(/^\/api\/ruggine\/([a-f0-9-]{36})\/(state|ws)$/);
+  if (ruggine)
+    return env.ROOMS.get(env.ROOMS.idFromName('ruggine:' + ruggine[1])).fetch(
+      new Request(u.origin + '/ruggine/' + ruggine[2], req)
     );
   const lobby = lobbyHub(env);
   if (u.pathname === '/api/chat' && req.method === 'POST')
