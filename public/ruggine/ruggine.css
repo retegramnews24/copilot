@@ -41,8 +41,13 @@ body.touch #pads { display: flex; }
 .card ol li.me { color: #ffd35a; }
 .card .go { width: 100%; font-size: 17px; }
 .card .alt { width: 100%; margin-top: 8px; font-size: 13px; background: transparent; color: #d6d6c9; border: 1px solid #8e663d; }
-/* scheda: se è più alta dello schermo si scorre */
-.card { max-height: calc(100% - 16px); overflow: auto; max-width: min(420px, 94vw); }
+/* scheda: se è più alta dello schermo si scorre, anche col dito partendo da un tasto (i tasti di guida invece non
+   scorrono: touch-action none) */
+.card { max-height: calc(100% - 16px); overflow: auto; overscroll-behavior: contain; max-width: min(420px, 94vw); }
+.card button { touch-action: manipulation; }
+/* con la scheda aperta i tasti di guida non servono: più posto alla scheda (main.js, classe menu) */
+body.touch.menu #pads { display: none; }
+body.touch.menu { grid-template-rows: auto minmax(0, 1fr) auto; padding-bottom: var(--sb); }
 .card label { display: block; margin: 4px 0 4px; }
 .scelta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 10px; }
 .scelta.tre { grid-template-columns: 1fr 1fr 1fr; }
@@ -53,7 +58,7 @@ body.touch #pads { display: flex; }
 .card .riga span { display: flex; align-items: center; gap: 6px; }
 .card button.freccia { flex: none; width: auto; margin: 0; padding: 8px 14px; }
 .card .pista { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
-.card canvas.mappa { flex: 1; min-width: 0; width: 100%; aspect-ratio: 5 / 3; background: rgba(23, 26, 24, 0.55); border: 1px solid #8e663d; border-radius: 6px; }
+.card canvas.mappa { flex: 1 1 auto; min-width: 0; width: 100%; max-height: 40vh; object-fit: contain; aspect-ratio: 5 / 3; background: rgba(23, 26, 24, 0.55); border: 1px solid #8e663d; border-radius: 6px; }
 .card .centro { text-align: center; }
 .card .gare button { display: block; width: 100%; text-align: left; margin: 0 0 6px; font-size: 13px; }
 .card .gare button span { display: block; font-weight: 400; color: #d4b992; margin-top: 2px; }
@@ -76,8 +81,35 @@ body.touch #pads { display: flex; }
   .tools button { padding: 8px 9px; font-size: 13px; }
 }
 @media (max-height: 480px) {
+  .card { padding: 10px 14px; }
+  .card h2 { font-size: 18px; margin-bottom: 4px; }
+  .card p { font-size: 12px; margin-bottom: 6px; }
+  .card .go { font-size: 15px; padding: 8px 12px; }
+  .card .alt { margin-top: 5px; padding: 6px 10px; }
+  .scelta { margin-bottom: 6px; }
+  .scelta button { padding: 6px; }
+  .card canvas.mappa { max-height: 26vh; }
   header { padding-top: 4px; padding-bottom: 4px; }
   footer { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
   #hint { display: none; }
   #pads button { min-height: 44px; }
+}
+/* telefono in orizzontale: «Nuova gara» su due colonne, la pista a sinistra e le scelte a destra */
+@media (max-height: 480px) and (min-width: 560px) {
+  #netCard[data-vista='nuova'] { display: grid; grid-template-columns: minmax(0, 45%) minmax(0, 1fr); column-gap: 14px; grid-auto-flow: dense; max-width: min(640px, 96vw); align-items: start; }
+  #netCard[data-vista='nuova'] > * { grid-column: 2; }
+  #netCard[data-vista='nuova'] > h2, #netCard[data-vista='nuova'] > .pista, #netCard[data-vista='nuova'] > .centro { grid-column: 1; }
+  #netCard[data-vista='nuova'] > h2 { grid-row: 1; }
+  #netCard[data-vista='nuova'] > .pista { grid-row: 2 / span 3; align-self: center; }
+  #netCard[data-vista='nuova'] > .centro { grid-row: 5; }
+  #netCard[data-vista='nuova'] > .alt { grid-column: 1; grid-row: 6; margin-top: 0; }
+  #netCard[data-vista='nuova'] canvas.mappa { max-height: 40vh; }
+  #netCard[data-vista='nuova'] > label { margin-top: 0; }
+  /* sala d'attesa e arrivo: chi c'è a sinistra, i tasti sempre in vista a destra */
+  #netCard[data-vista='sala'], #netCard[data-vista='arrivo'] { display: grid; grid-template-columns: minmax(0, 55%) minmax(0, 1fr); column-gap: 14px; grid-auto-flow: dense; max-width: min(640px, 96vw); align-items: start; }
+  #netCard[data-vista='sala'] > *, #netCard[data-vista='arrivo'] > * { grid-column: 2; }
+  #netCard[data-vista='sala'] > h2, #netCard[data-vista='arrivo'] > h2 { grid-column: 1; grid-row: 1; }
+  #netCard[data-vista='sala'] > p:not(.nota), #netCard[data-vista='arrivo'] > p:not(.nota) { grid-column: 1; grid-row: 2; }
+  #netCard[data-vista='sala'] > ul, #netCard[data-vista='arrivo'] > ol { grid-column: 1; grid-row: 3 / span 5; margin-bottom: 0; }
+  #netCard[data-vista='sala'] > .go, #netCard[data-vista='arrivo'] > .go { margin-top: 0; }
 }

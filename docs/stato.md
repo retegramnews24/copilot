@@ -46,6 +46,15 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - Da guardare: la gara gira sul telefono di chi guida (posizioni 10 volte al secondo): se le auto degli altri
   scattano, si può aumentare il ritmo o l'anticipo in `followRemote` (`public/ruggine/main.js`).
 
+## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `staging` senza commit)
+
+- Richiesta del proprietario: provare i menu di tutti i giochi e fare uno standard. Giro fatto su computer e telefono
+  (verticale e orizzontale) con `anteprima/_prova-menu.js`; tabella, guasti, piano e domande in `docs/menu-giochi.md`.
+- Corretti: Ruggine 89 col telefono in orizzontale (tasti sotto la scheda, non si scorreva) e dal cabinato (usciva il
+  foglio vecchio, ora parte subito da soli). **Scelte del proprietario fatte** (stessa notte): in `docs/menu-giochi.md`,
+  «Scelte del proprietario» e «Tappe» (menu «Da solo / Online» nella 3D senza mai la 2D, nomi, gettoni a «Gioca» e
+  premio 5, via «Rivincita», biliardo all'italiana da ricontrollare).
+
 ## Giochi da tavolo aperti dalla Lobby 3D (14 dicembre 2026, su `main` dalla 1.1.13)
 
 - **Guasto segnalato dal proprietario:** entrando in un gioco da tavolo dalla 3D (Scopa e gli altri) la scheda «crea il

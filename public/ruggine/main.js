@@ -34,7 +34,7 @@ import {
 } from './cars.js?v=a0a1a5da15';
 import { FX } from './fx.js?v=c05c5dd7b1';
 import { Sfx } from './sound.js?v=0c4c3b1461';
-import { createNetUI, nomeCorsa } from './online-ui.js?v=bdb5c468af';
+import { createNetUI, nomeCorsa } from './online-ui.js?v=bf20fba693';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 
 const $ = id => document.getElementById(id);
@@ -885,6 +885,13 @@ function soloText() {
         (touch ? '' : ' WASD o frecce per guidare, V per la vista.'));
 }
 applySparo(sparo);
+// scheda aperta: niente tasti di guida sotto, più posto alla scheda (telefono in orizzontale)
+const sheetEl = $('sheet');
+new MutationObserver(() => document.body.classList.toggle('menu', !sheetEl.hidden)).observe(sheetEl, {
+  attributes: true,
+  attributeFilter: ['hidden']
+});
+document.body.classList.toggle('menu', !sheetEl.hidden);
 if (ONLINE) {
   // gara in più giocatori: la scheda la disegna online-ui.js; si aspetta lo stato (o l'elenco delle gare) dall'app
   $('soloCard').hidden = true;
