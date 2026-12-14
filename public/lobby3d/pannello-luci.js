@@ -14,7 +14,7 @@
 // tutti; quello che l'amministratore cambia resta sul suo telefono (localStorage) finché non lo rimette al valore
 // base; «Copia i valori» dà il tutto (base più cambiamenti) in un testo da incollare in luci-base.js.
 import * as THREE from 'three';
-import { regoleSale } from './luci-calcolate.js?v=4dfe2c1701';
+import { regoleSale } from './luci-calcolate.js?v=c84c6c7fd3';
 import { LUCI_BASE } from './luci-base.js?v=5ae9e8016a';
 
 const CHIAVE = 'binottoland-pannello-luci';

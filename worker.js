@@ -38,6 +38,7 @@ import { LobbyHub } from './server/lobby/lobby-hub.js';
 import { handleRequest } from './api.js';
 import { BackupHub, exportStorage, importStorage, encode, decode } from './server/core/backup.js';
 import { TableRoom } from './server/games/board/tavolo.js';
+import { withStorageCache } from './server/core/storage-cache.js';
 import { MSG } from './public/messages.js';
 
 export default {
@@ -54,7 +55,9 @@ export default {
 
 export class Room extends TableRoom {
   constructor(ctx, env) {
-    super(ctx, env);
+    super(ctx, env); // la classe base di Cloudflare vuole il ctx vero
+    // da qui in poi lo spazio passa dalla memoria: chiavi già lette non si rileggono (righe lette, storage-cache.js)
+    ctx = withStorageCache(ctx);
     this.balilla = new BalillaHub(ctx);
     this.airhockey = new AirHockeyHub(ctx); // air hockey della sala giochi (docs/air-hockey.md)
     this.pingpong = new PingPongHub(ctx); // ping pong in due (docs/ping-pong.md)

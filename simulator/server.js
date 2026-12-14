@@ -53,16 +53,38 @@ export class SimulatorLeague {
       else await this.ctx.storage.delete('simulator:prizeQueue');
     }
   }
+  // Lo stato salvato resta in memoria (testo in `saved`) finché l'oggetto è sveglio: la pagina chiede ogni 3-15
+  // secondi e prima ogni richiesta rileggeva tutti i pezzi (righe lette del piano gratuito, docs/stato.md). La
+  // memoria cambia solo quando la transazione è andata a buon fine; se fallisce si rilegge.
+  async transact(closure) {
+    try {
+      const out = await this.ctx.storage.transaction(closure);
+      if (this.pending !== undefined) this.saved = this.pending;
+      return out;
+    } catch (e) {
+      this.saved = undefined;
+      throw e;
+    } finally {
+      this.pending = undefined;
+    }
+  }
   async load(tx, now) {
+    if (this.saved !== undefined) return JSON.parse(this.saved);
     const count = await tx.get('simulator:parts');
     if (!count) return initial(now);
     const keys = Array.from({ length: count }, (_, i) => 'simulator:part:' + i);
     const pieces = await tx.get(keys);
-    return JSON.parse(keys.map(k => pieces.get(k)).join(''));
+    const text = keys.map(k => pieces.get(k)).join('');
+    this.saved = text;
+    return JSON.parse(text);
   }
   async save(tx, s, now, data = JSON.stringify(s)) {
     const parts = Math.ceil(data.length / 40000),
-      old = (await tx.get('simulator:parts')) || 0;
+      old =
+        this.saved !== undefined
+          ? Math.ceil(this.saved.length / 40000)
+          : (await tx.get('simulator:parts')) || 0;
+    this.pending = data;
     const values = { 'simulator:parts': parts };
     for (let i = 0; i < parts; i++) values['simulator:part:' + i] = data.slice(i * 40000, (i + 1) * 40000);
     await tx.put(values);
@@ -80,7 +102,7 @@ export class SimulatorLeague {
     if (path === '/simulator/summary') {
       if (req.method !== 'GET') return json({ error: MSG.method }, 405);
       const now = Date.now(),
-        s = await this.ctx.storage.transaction(tx => this.load(tx, now));
+        s = await this.transact(tx => this.load(tx, now));
       return json(lobbySummary(s, u.id, now));
     }
     if (!['/simulator/state', '/simulator/action'].includes(path)) return json({ error: MSG.notFound }, 404);
@@ -99,7 +121,7 @@ export class SimulatorLeague {
       }
       let notices = [],
         prizes = [];
-      const response = await this.ctx.storage.transaction(async tx => {
+      const response = await this.transact(async tx => {
         const now = Date.now(),
           s = await this.load(tx, now),
           before = JSON.stringify(s);
@@ -133,7 +155,7 @@ export class SimulatorLeague {
   async alarm() {
     let notices = [],
       prizes = [];
-    await this.ctx.storage.transaction(async tx => {
+    await this.transact(async tx => {
       const now = Date.now(),
         s = await this.load(tx, now);
       advance(s, now);

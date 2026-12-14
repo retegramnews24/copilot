@@ -197,6 +197,7 @@ export function buildLunaparkDoor({ scene, box, plane, solid, colliders, wallMes
     opacity: 0.18,
     depthWrite: false
   });
+  glass.name = 'vetro_porta'; // vetro vero con la Alta (luci-calcolate.js, SALE_CALCOLATE.giochi.vetri)
   const block = { x0: x - door, x1: x + door, z0: -6.42, z1: -6.0 };
   colliders.push(block);
   return {

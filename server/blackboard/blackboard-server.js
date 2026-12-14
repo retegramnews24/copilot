@@ -5,6 +5,9 @@ import { MSG } from '../../public/messages.js';
 
 const TAG = 'blackboard';
 const DEFAULT_ROOM = '1';
+// Una lavagna sola (scelta del proprietario, 14 dicembre 2026, dopo il blocco delle righe lette): «nuova lavagna»
+// porta sempre alla 1, l'elenco mostra solo lei, le altre non si aprono (i disegni restano nello spazio).
+const ONLY_ROOM = '1';
 const WORDS = (
   'aquilone astronauta balena bicicletta binocolo bussola cactus castello ' +
   'cavatappi chitarra coccodrillo corona dinosauro elefante elicottero farfalla faro ' +
@@ -99,7 +102,9 @@ export class Blackboard {
   }
 
   getRoom(room) {
-    if (typeof room !== 'string' || !/^[1-9][0-9]{0,14}$/.test(room)) return null;
+    // una lavagna sola, la 1 (scelta del proprietario, 14 dicembre 2026): le altre non si aprono più, ma i loro
+    // disegni restano salvati
+    if (room !== ONLY_ROOM) return null;
     return (
       this.sql.exec('SELECT * FROM boards WHERE number = ? AND deleted = 0', Number(room)).toArray()[0] ??
       null
@@ -138,7 +143,8 @@ export class Blackboard {
     const peers = this.peers(accessTag, exclude);
     const entries = this.sql
       .exec(
-        'SELECT number AS id, COALESCE(display_number, number) AS display FROM boards WHERE deleted = 0 ORDER BY COALESCE(display_number, number)'
+        'SELECT number AS id, COALESCE(display_number, number) AS display FROM boards WHERE deleted = 0 AND number = ?',
+        Number(ONLY_ROOM)
       )
       .toArray();
     const rooms = entries.map(({ id, display: number }) => {
@@ -159,39 +165,9 @@ export class Blackboard {
     const user = JSON.parse(request.headers.get('X-Checkmate-User') || 'null');
     if (!user?.player) return new Response(null, { status: 401 });
     if (request.method === 'POST' && new URL(request.url).pathname === '/blackboard/create') {
-      const mine = this.sql
-        .exec('SELECT COUNT(*) AS n FROM boards WHERE deleted = 0 AND owner = ?', user.player)
-        .one().n;
-      const all = this.sql.exec('SELECT COUNT(*) AS n FROM boards WHERE deleted = 0').one().n;
-      if (mine >= BOARD_LIMITS.perPerson)
-        return Response.json(
-          { error: 'Hai già ' + BOARD_LIMITS.perPerson + ' lavagne aperte: eliminane una.' },
-          { status: 429 }
-        );
-      if (all >= BOARD_LIMITS.total)
-        return Response.json({ error: 'Troppe lavagne aperte. Riprova più tardi.' }, { status: 429 });
-      const entry = this.ctx.storage.transactionSync(() => {
-        let number = 1;
-        const active = this.sql
-          .exec(
-            'SELECT COALESCE(display_number, number) AS display FROM boards WHERE deleted = 0 ORDER BY COALESCE(display_number, number)'
-          )
-          .toArray();
-        for (const { display } of active) {
-          if (display > number) break;
-          number++;
-        }
-        const { id } = this.sql
-          .exec(
-            'INSERT INTO boards (owner, display_number) VALUES (?, ?) RETURNING number AS id',
-            user.player,
-            number
-          )
-          .one();
-        return { id: String(id), number };
-      });
-      this.directory(accessTag);
-      return Response.json(entry);
+      // niente lavagne nuove (una lavagna sola, ONLY_ROOM): «nuova lavagna» porta alla 1
+      const one = this.getRoom(ONLY_ROOM);
+      return Response.json({ id: ONLY_ROOM, number: one?.display_number ?? Number(ONLY_ROOM) });
     }
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response(MSG.live, { status: 426 });
@@ -341,7 +317,14 @@ export class Blackboard {
       )
       .one();
     this.sql.exec('DELETE FROM chalk WHERE room = ? AND seq < ?', surface, seq);
+    this.strokeCounts?.delete(surface);
+    if (!surface.startsWith('pictionary:')) this.galleryChanged();
     return seq;
+  }
+
+  // la lavagna della galleria e il suo ultimo tratto vanno ricalcolati (tratto nuovo, pulizia, lavagna eliminata)
+  galleryChanged() {
+    this.galleryPick = undefined;
   }
 
   nextTurn(room, player, sockets, previous, result) {
@@ -389,6 +372,7 @@ export class Blackboard {
       this.sql.exec('DELETE FROM pictionary WHERE room = ?', room);
       this.sql.exec('DELETE FROM chalk WHERE room = ? AND color >= 0', 'pictionary:' + room);
     });
+    this.strokeCounts?.delete('pictionary:' + room);
     const entry = this.getRoom(room);
     for (const socket of sockets) {
       this.sendBoard(socket, entry, 0, null, true);
@@ -474,6 +458,8 @@ export class Blackboard {
       // Keep sequence markers so new chalk strokes never reuse a live cursor.
       this.sql.exec('DELETE FROM chalk WHERE room IN (?, ?) AND color >= 0', room, 'pictionary:' + room);
     });
+    this.strokeCounts?.delete('pictionary:' + room);
+    this.galleryChanged();
     for (const client of this.roomPeers(accessTag, room)) {
       const attached = client.deserializeAttachment();
       client.serializeAttachment({ ...attached, room: null });
@@ -505,25 +491,41 @@ export class Blackboard {
     }
     const peer = socket.deserializeAttachment();
     if (!peer.legacy && command?.type === 'gallery' && !peer.room) {
-      // Only free-drawing surfaces from open rooms, ordered by latest mark.
-      const picked = this.sql
-        .exec(
-          'SELECT b.number,b.epoch FROM chalk c JOIN boards b ON c.room=CAST(b.number AS TEXT) WHERE b.deleted=0 AND c.color>=0 AND c.seq>b.epoch ORDER BY c.seq DESC LIMIT 1'
-        )
-        .toArray()[0];
+      // La Lobby 3D la chiede ogni 2 secondi a testa (sala centrale): la lavagna e il suo ultimo tratto restano in
+      // memoria finché nessuno disegna o pulisce (galleryChanged): 1-2 righe lette dopo un cambio, poi nessuna.
+      // Prima la query leggeva e ordinava tutti i tratti di tutte le lavagne a ogni richiesta (docs/stato.md).
+      // (una lavagna sola: la galleria mostra sempre la 1, ONLY_ROOM; l'indice room, seq parte dal suo ultimo tratto)
+      if (this.galleryPick === undefined) {
+        const board = this.getRoom(ONLY_ROOM);
+        const last =
+          board &&
+          this.sql
+            .exec(
+              'SELECT seq FROM chalk WHERE room = ? AND seq > ? AND color >= 0 ORDER BY seq DESC LIMIT 1',
+              ONLY_ROOM,
+              board.epoch
+            )
+            .toArray()[0];
+        this.galleryPick = last ? { number: board.number, epoch: board.epoch, last: last.seq } : null;
+      }
+      const picked = this.galleryPick;
       if (!picked) return send(socket, { type: 'gallery', room: null, strokes: [] });
       const room = String(picked.number);
       const cursor =
         command.room === room && command.epoch === picked.epoch && Number.isSafeInteger(command.since)
           ? Math.max(picked.epoch, command.since)
           : picked.epoch;
-      const rows = this.sql
-        .exec(
-          'SELECT seq,color,size,points FROM chalk WHERE room=? AND seq>? AND color>=0 ORDER BY seq LIMIT 64',
-          room,
-          cursor
-        )
-        .toArray();
+      // già aggiornato: niente da leggere
+      const rows =
+        cursor >= picked.last
+          ? []
+          : this.sql
+              .exec(
+                'SELECT seq,color,size,points FROM chalk WHERE room=? AND seq>? AND color>=0 ORDER BY seq LIMIT 64',
+                room,
+                cursor
+              )
+              .toArray();
       return send(socket, {
         type: 'gallery',
         room,
@@ -589,10 +591,24 @@ export class Blackboard {
     // freno sui tratti e tetto per lavagna (dall'ultima pulizia): oltre, la lavagna va pulita
     if (tooFast(socket, 'stroke', BOARD_LIMITS.strokesPerSecond))
       return send(socket, { type: 'rejected', id });
-    const used = this.sql
-      .exec('SELECT COUNT(*) AS n FROM chalk WHERE room = ? AND seq > ? AND color >= 0', surface, boardEpoch)
-      .one().n;
-    if (used >= BOARD_LIMITS.strokes) return send(socket, { type: 'rejected', id, full: true });
+    // tratti già sulla lavagna: contati una volta (dopo un risveglio o una pulizia), poi in memoria; prima si
+    // rileggeva tutta la lavagna a ogni tratto (fino a 4.000 righe lette per tratto)
+    this.strokeCounts ??= new Map();
+    let counted = this.strokeCounts.get(surface);
+    if (counted?.epoch !== boardEpoch) {
+      counted = {
+        epoch: boardEpoch,
+        n: this.sql
+          .exec(
+            'SELECT COUNT(*) AS n FROM chalk WHERE room = ? AND seq > ? AND color >= 0',
+            surface,
+            boardEpoch
+          )
+          .one().n
+      };
+      this.strokeCounts.set(surface, counted);
+    }
+    if (counted.n >= BOARD_LIMITS.strokes) return send(socket, { type: 'rejected', id, full: true });
     try {
       const rows = this.sql
         .exec(
@@ -606,6 +622,10 @@ export class Blackboard {
         )
         .toArray();
       if (!rows.length) return send(socket, { type: 'ack', id });
+      counted.n++;
+      // un tratto libero nuovo è per forza l'ultimo della galleria: si aggiorna senza rileggere (quelli del Pictionary
+      // non vanno in galleria)
+      if (!game) this.galleryPick = { number: room.number, epoch: boardEpoch, last: rows[0].seq };
       const packet = { type: 'stroke', seq: rows[0].seq, id, color, points, size };
       for (const client of peers()) {
         if (color !== ERASER || !client.deserializeAttachment().legacy) send(client, packet);
