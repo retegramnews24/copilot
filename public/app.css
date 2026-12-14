@@ -3579,6 +3579,10 @@ html[data-env='staging'] body::before {
   animation: card-flash 1.4s ease-out;
 }
 /* Bottom sheet with the game's modes, description and favourite star. */
+/* scheda della 2D fatta partire dalla Lobby 3D con le scelte di base: non si vede (games-catalog.js, giocaModo) */
+.modal-backdrop.dalla-3d {
+  visibility: hidden;
+}
 .game-sheet {
   position: fixed;
   inset: 0;

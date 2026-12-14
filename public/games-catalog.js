@@ -37,13 +37,19 @@ export function migrateKeys(state) {
   const to = key => RENAMED[key] || key;
   const unique = list => [...new Set((list || []).map(to))];
   const recent = {};
-  for (const [key, at] of Object.entries(state.recent || {})) recent[to(key)] = Math.max(recent[to(key)] || 0, at);
+  for (const [key, at] of Object.entries(state.recent || {}))
+    recent[to(key)] = Math.max(recent[to(key)] || 0, at);
   return { ...state, fav: unique(state.fav), order: unique(state.order), recent };
 }
 const read = () => {
   try {
     // order: the Giochi icons in the order chosen by dragging (this device only).
-    return migrateKeys({ fav: [], recent: {}, order: [], ...JSON.parse(localStorage.getItem(STORE) || '{}') });
+    return migrateKeys({
+      fav: [],
+      recent: {},
+      order: [],
+      ...JSON.parse(localStorage.getItem(STORE) || '{}')
+    });
   } catch {
     return { fav: [], recent: {}, order: [] };
   }
@@ -60,6 +66,7 @@ let cards = [];
 // Dalla Lobby 3D il gettone è già pagato: openGame(chiave, {paid: true}).
 let payGate = () => true,
   paidKey = null;
+const CABINET_SOLO = { 'ruggine-89': 'play-ruggine-89' };
 export function setPayGate(fn) {
   payGate = fn;
 }
@@ -187,10 +194,53 @@ function closeSheet() {
   if (back?.isConnected) back.focus({ preventScroll: true });
 }
 // Tap on a game: one mode → start it at once; several modes (or not ready yet) → bottom sheet with the buttons.
+// Menu standard della Lobby 3D (docs/menu-giochi.md, scelte del proprietario del 14 dicembre 2026): «Da solo» e
+// «Online» di ogni gioco, presi dai tasti della sua scheda. Nella 3D non si passa dalla 2D: niente foglio della pagina
+// Giochi, e i tavoli e il Golf partono con le scelte di base senza mostrare la loro scheda.
+const modoDi = b =>
+  b.dataset.creationKind === 'solo' || /^play-/.test(b.id)
+    ? 'solo'
+    : b.dataset.creationKind === 'people' || /^(create|corsa)-/.test(b.id)
+      ? 'online'
+      : null;
+// giochi con un tasto solo che hanno l'online nel loro menu
+const ONLINE_DENTRO = new Set(['f1-on-paper', 'biliardo']);
+export function modiGioco(key) {
+  const card = cards.find(c => c.dataset.game === key);
+  if (!card) return null;
+  const list = actions(card);
+  const solo = list.find(b => modoDi(b) === 'solo'),
+    online = list.find(b => modoDi(b) === 'online') || (ONLINE_DENTRO.has(key) ? solo : null);
+  return solo || online ? { solo: solo || null, online: online || null } : null;
+}
+// paid: il gettone l'ha già preso la Lobby 3D (Da solo)
+export function giocaModo(key, modo, paid = false) {
+  const b = modiGioco(key)?.[modo];
+  if (!b || b.disabled) return false;
+  paidKey = paid ? key : null;
+  b.click();
+  const scheda = b.dataset.createGame
+      ? document.getElementById('creation-dialog')
+      : key === 'golf-with-your-gay-friends'
+        ? document.getElementById('golf-setup')
+        : null,
+    conferma = scheda?.querySelector('#confirm-creation, #golf-setup-confirm');
+  if (scheda && !scheda.hidden && conferma) {
+    // la scheda resta invisibile mentre si crea la partita; se dopo 4 secondi è ancora aperta (un errore) si mostra
+    scheda.classList.add('dalla-3d');
+    conferma.click();
+    setTimeout(() => scheda.classList.remove('dalla-3d'), 4000);
+  }
+  return true;
+}
 export function openGame(key, { options = false, paid = false } = {}) {
   const card = cards.find(c => c.dataset.game === key);
   if (!visible(card)) return;
   paidKey = paid ? key : null;
+  // dal cabinato della Lobby 3D questi giochi partono subito da soli, senza il foglio della pagina Giochi (scelta del
+  // proprietario, 14 dicembre 2026: per una gara di Ruggine 89 si entra dall'avviso in bacheca)
+  const solo = paid && CABINET_SOLO[key] && card.querySelector('#' + CABINET_SOLO[key]);
+  if (solo && !solo.disabled) return solo.click();
   const list = actions(card);
   if (!options && list.length === 1 && !list[0].disabled) return list[0].click();
   closeSheet();

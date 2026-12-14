@@ -97,6 +97,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | --- | --- | --- |
 | Stato dei lavori e decisioni | `docs/stato.md` | |
 | Accesso e sessioni | `docs/accesso.md` | `auth.js` |
+| Menu dei giochi: giro di controllo e piano dello standard | `docs/menu-giochi.md` | `anteprima/_prova-menu.js`, `anteprima/_prova-tavolo.html`, `public/games-catalog.js` |
 | Lobby classica e pagina Giochi | `README.md` | `public/app.js`, `public/games-catalog.js`, `server/lobby/lobby-hub.js` |
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
 | Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |

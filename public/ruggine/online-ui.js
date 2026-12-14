@@ -70,17 +70,21 @@ function drawPista(canvas, level) {
 }
 
 export function createNetUI(card) {
+  // ogni schermata riparte dall'alto (prima la sala d'attesa restava scorsa dove era la scheda di prima)
   const show = (...kids) => {
     card.replaceChildren(...kids);
     card.hidden = false;
+    card.scrollTop = 0;
   };
   return {
     hide: () => (card.hidden = true),
     attesa(text) {
+      card.dataset.vista = 'attesa';
       show(el('h2', { text: 'Gara in più giocatori' }), el('p', { text }));
     },
     // gare che aspettano piloti, più «Nuova gara»
     scelta(list, { entra, nuova, errore }) {
+      card.dataset.vista = 'scelta';
       show(
         el('h2', { text: 'Gare in più giocatori' }),
         ...(errore ? [el('p', { class: 'errore', text: errore })] : []),
@@ -107,6 +111,7 @@ export function createNetUI(card) {
       const s = { ...init };
       const canvas = el('canvas', { width: 300, height: 180, class: 'mappa' });
       const draw = () => {
+        card.dataset.vista = 'nuova';
         show(
           el('h2', { text: testo === 'cambia' ? 'Cambia la gara' : 'Nuova gara' }),
           el(
@@ -142,6 +147,7 @@ export function createNetUI(card) {
     },
     // sala d'attesa: chi c'è, chi è pronto, i bot; «Pronto», «Cambia la gara» (solo il capo), «Esci dalla sala»
     sala(st, me, { pronto, cambia, esci }) {
+      card.dataset.vista = 'sala';
       const io = st.piloti.find(p => p.id === me),
         bots = Math.max(0, Math.min(st.bot, 8 - st.piloti.length));
       show(
@@ -180,6 +186,7 @@ export function createNetUI(card) {
     },
     // arrivo: classifica del server, premio a chi vince; «Pronto per la rivincita» riporta in sala d'attesa
     arrivo(st, me, { pronto, cambia, esci }) {
+      card.dataset.vista = 'arrivo';
       const io = st.piloti.find(p => p.id === me),
         vinto = new Set((st.vincitori || []).map(v => v.id));
       show(
