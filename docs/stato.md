@@ -9,13 +9,14 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.12** (14 dicembre sera; prima 1.1.11 il 13). Tutto quello che era su `staging` è su
-  `main`: lavagna sola e righe lette ridotte (provate su staging dal proprietario), sala giochi con vetro e materiali
-  veri, luci base nuove. Si va avanti col solito +1 (1.1.13…; niente zeri davanti, npm non li accetta). **Da fare
+- `main` e `staging`: **1.1.13** (14 dicembre, notte; prima 1.1.12 la sera). Tutto quello che era su `staging` è su
+  `main`: Ruggine 89 in più giocatori, piste nuove e sparo spento, giochi da tavolo dalla 3D senza la scheda nascosta
+  (portati su `main` su richiesta del proprietario **senza la prova su staging**: vanno provati sull'app vera). Si va
+  avanti col solito +1 (1.1.14…; niente zeri davanti, npm non li accetta). **Da fare
   sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96; il 14
   dicembre il proprietario ha provato su staging lavagna, Lobby, simulatore e sala giochi), `/api/health` col numero
   nuovo, le voci «da provare» qui sotto.
-- Uscite: 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
+- Uscite: 1.1.13 Ruggine 89 in più giocatori con piste nuove e sparo spento, giochi da tavolo dalla 3D · 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
   vetro, pannelli, ardesia, lacca e metallo veri, luci base nuove · 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
   valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
   blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
@@ -29,7 +30,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## Ruggine 89 in più giocatori e piste nuove (14 dicembre 2026, su `staging` senza commit)
+## Ruggine 89 in più giocatori e piste nuove (14 dicembre 2026, su `main` dalla 1.1.13)
 
 - **Fatto** (scelte del proprietario in `docs/ruggine-89.md`, «Scelte del proprietario»): sparo acceso o spento (corsa
   pulita) da soli e online; gara fino a 8 persone più bot (al massimo 8 auto), pista e giri a scelta, sala d'attesa
@@ -39,13 +40,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   `tests/ruggine-runtime.test.mjs`, `anteprima/_prova-ruggine-piste.html`, `_prova-ruggine-sala.html`,
   `_prova-ruggine-gara.html`. Provato nell'anteprima (da soli con lo sparo spento; gara finta con sala, partenza,
   auto degli altri, bot, arrivo) e col server vero in `tests/ruggine-runtime.test.mjs`.
-- **Da provare su staging dal proprietario:** una gara in due telefoni (meglio con un bot), colpi e bidoni visti
+- **Da provare sull'app vera dal proprietario:** una gara in due telefoni (meglio con un bot), colpi e bidoni visti
   dall'altro, avviso in bacheca con «Entra», premio di 5 gettoni a chi vince; da soli lo sparo spento e qualche
   livello nuovo (le piste sono più grandi: la vista dall'alto le inquadra tutte?).
 - Da guardare: la gara gira sul telefono di chi guida (posizioni 10 volte al secondo): se le auto degli altri
   scattano, si può aumentare il ritmo o l'anticipo in `followRemote` (`public/ruggine/main.js`).
 
-## Giochi da tavolo aperti dalla Lobby 3D (14 dicembre 2026, su `staging` senza commit)
+## Giochi da tavolo aperti dalla Lobby 3D (14 dicembre 2026, su `main` dalla 1.1.13)
 
 - **Guasto segnalato dal proprietario:** entrando in un gioco da tavolo dalla 3D (Scopa e gli altri) la scheda «crea il
   tavolo» restava sotto la Lobby 3D, che si riapriva da sola dopo un attimo (dalla 2D andava bene). Causa: la 3D si
@@ -53,7 +54,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   non contavano. Corretto in `public/club-3d.js` (`modalOpen`). Provato nell'anteprima con
   `anteprima/_prova-tavolo.html` (app con una Scopa contro il computer finta): per tutti i 9 giochi da tavolo la
   scheda resta in vista, `Annulla` riporta nella 3D, il tavolo di Scopa si apre senza la 3D sopra. Passano
-  `test:ui` e `test:table-runtime`. **Da provare su staging dal proprietario** dalla sala tavoli.
+  `test:ui` e `test:table-runtime`. **Da provare sull'app vera dal proprietario** dalla sala tavoli.
 
 ## Righe lette esaurite il 14 dicembre 2026 (su `main` dalla 1.1.12)
 
