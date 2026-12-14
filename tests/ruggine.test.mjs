@@ -65,7 +65,7 @@ for (const seed of SEEDS) {
 
 // 1b. livelli: ogni pista generata rispetta le regole (curve non più strette del minimo, le parti lontane non si
 // toccano, la raffineria resta nel prato) e tutte le auto, con gli avversari e la bravura del livello, finiscono
-const LEVELS = 20;
+const LEVELS = 30;
 for (let level = 1; level <= LEVELS; level++) {
   W.useLevel(level);
   const P = W.track;
@@ -133,6 +133,59 @@ assert.equal(hits.length, 2, 'after the guard second it can be hit again');
 setRandom(null);
 assert.ok(N > 400);
 
+// 4. gara in più giocatori: un urto sposta solo le auto guidate da questo telefono; i giri si scelgono
+const mia = car('mia', 200, 0, 1),
+  altra = car('altra', 201, 0, 1);
+altra.local = false;
+mia.local = true;
+const prima = { x: altra.x, z: altra.z };
+bump([mia, altra], null, c => c.local);
+assert.deepEqual({ x: altra.x, z: altra.z }, prima, "l'auto di un altro telefono non si sposta");
+assert.ok(Math.hypot(mia.x - altra.x, mia.z - altra.z) >= 2.09, 'la propria si stacca tutta');
+const { setLaps } = await import('../public/ruggine/cars.js');
+setLaps(5);
+const giri = car('giri', 3 * N + 10, 0, 1);
+drive(giri, { steer: 0, gas: true, brake: false }, DT, [giri]);
+assert.ok(!giri.finish, 'con 5 giri dopo il terzo non è finita');
+giri.progress = 5 * N + 1;
+drive(giri, { steer: 0, gas: true, brake: false }, DT, [giri]);
+assert.ok(giri.finish);
+setLaps(3);
+
+// 5. il server della gara: impostazioni nei limiti, classifica, posizioni lette
+const S = await import('../server/games/ruggine-server.js');
+assert.deepEqual(S.impostazioni({ livello: 99, giri: 4, sparo: 'no', bot: 9 }), {
+  livello: 1,
+  giri: 3,
+  sparo: true,
+  bot: 0
+});
+assert.deepEqual(S.impostazioni({ livello: 30, giri: 10, sparo: false, bot: 5 }), {
+  livello: 30,
+  giri: 10,
+  sparo: false,
+  bot: 5
+});
+assert.equal(
+  S.nomeCorsa({ livello: 1, giri: 3, sparo: false }),
+  'GP della Raffineria · 3 giri · sparo spento'
+);
+assert.deepEqual(
+  S.classifica([
+    { id: 'a', strada: 900 },
+    { id: 'b', arrivo: 61000, strada: 1560 },
+    { id: 'c', strada: 1200 },
+    { id: 'd', arrivo: 59000, strada: 1560 }
+  ]).map(r => r.id + r.posto),
+  ['d1', 'b2', 'c3', 'a4']
+);
+assert.equal(S.leggiPosa({ x: 1, z: 2, a: 0, v: 99, s: 0 }), null);
+assert.deepEqual(
+  S.leggiPosa({ x: 1.234, z: 2, a: 0.12345, v: 20.04, st: 1, s: 12.6 }),
+  [1.23, 2, 0.123, 20, 1, 13]
+);
+assert.equal(S.PUNTI, N, 'il server conta i punti del tracciato come il gioco');
+
 console.log(
-  `PASS Ruggine 89: ${SEEDS.length} races with three cars driven by the game all finish, a stopped car restarts, one second without hits after a stun.`
+  `PASS Ruggine 89: ${SEEDS.length} races with three cars driven by the game all finish, the ${LEVELS} level tracks follow the rules, a stopped car restarts, one second without hits after a stun, online bumps and laps, race server rules.`
 );

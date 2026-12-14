@@ -23,6 +23,11 @@ const PAGES = [
   ['/golf/index.html'],
   ['/moto-trial/index.html'],
   ['/ruggine/index.html'],
+  // Ruggine 89 in più giocatori senza server (anteprima/_prova-ruggine-gara.html): scheda «Nuova gara» nel gioco
+  [
+    '/_prova-ruggine-gara.html?vuoto',
+    '!!document.getElementById("gioco").contentDocument?.querySelector("#netCard canvas.mappa")'
+  ],
   ['/lunar-lander-3d/index.html'],
   // Binotto GT (docs/binotto-gt.md): autodromo disegnato e primo fotogramma fatto
   ['/binotto-gt/index.html', 'window.binottoGT?.pronto === true'],

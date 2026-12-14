@@ -20,6 +20,7 @@ import { F1Room } from './server/games/f1-server.js';
 import { BiliardoRoom } from './server/games/biliardo-server.js';
 import { MotoTrialRoom } from './server/games/moto-trial-server.js';
 import { BinottoGTRoom } from './server/games/binotto-gt-server.js';
+import { RuggineRoom } from './server/games/ruggine-server.js';
 import { PongRoom } from './server/games/pong-server.js';
 import { ZonaRoom } from './server/games/zona-server.js';
 import { TurnNotices } from './server/lobby/turn-notices.js';
@@ -67,6 +68,7 @@ export class Room extends TableRoom {
     this.env = env;
     this.moto = new MotoTrialRoom(ctx, env);
     this.gt = new BinottoGTRoom(ctx, env); // Binotto GT in più giocatori (docs/binotto-gt.md)
+    this.ruggine = new RuggineRoom(ctx, env); // Ruggine 89 in più giocatori (docs/ruggine-89.md)
     this.pong = new PongRoom(ctx, env);
     this.golf = new GolfRoom(ctx, env);
     this.f1 = new F1Room(ctx, env);
@@ -159,6 +161,7 @@ export class Room extends TableRoom {
     if (new URL(req.url).pathname.startsWith('/biliardo/')) return this.biliardo.fetch(req);
     if (new URL(req.url).pathname.startsWith('/moto-trial/')) return this.moto.fetch(req);
     if (path.startsWith('/binotto-gt/')) return this.gt.fetch(req);
+    if (path.startsWith('/ruggine/')) return this.ruggine.fetch(req);
     // amministrazione (solo da /api/admin/pinball, con ADMIN_TOKEN): toglie un punteggio falso dalla classifica
     if (path === '/pinball/remove' && req.method === 'POST') {
       const { table, id } = await req.json().catch(() => ({}));
@@ -225,6 +228,7 @@ export class Room extends TableRoom {
     if (a?.kind === 'cinema') return this.cinema.message(ws, message);
     if (a?.kind === 'moto-trial') return this.moto.message(ws, message);
     if (a?.kind === 'binotto-gt') return this.gt.message(ws, message);
+    if (a?.kind === 'ruggine') return this.ruggine.message(ws, message);
     if (a?.kind === 'pong') return this.pong.message(ws, message);
     if (a?.kind === 'zona') return this.zona.message(ws, message);
     if (a?.kind === 'biliardo') return this.biliardo.message(ws, message); // mira dal vivo (biliardo-server.js)
@@ -313,6 +317,8 @@ export class Room extends TableRoom {
       await this.moto.close(ws);
     } else if (attachment?.kind === 'binotto-gt') {
       await this.gt.close(ws);
+    } else if (attachment?.kind === 'ruggine') {
+      await this.ruggine.close(ws);
     } else if (attachment?.kind === 'zona') {
       this.zona.close(ws);
     } else if (attachment?.kind === 'pong') {
@@ -353,6 +359,7 @@ export class Room extends TableRoom {
     if (kind === 'cinema') return this.cinema.close(ws);
     if (kind === 'moto-trial') return this.moto.close(ws);
     if (kind === 'binotto-gt') return this.gt.close(ws);
+    if (kind === 'ruggine') return this.ruggine.close(ws);
     if (kind === 'pong') return this.pong.close(ws);
     if (kind === 'zona') return this.zona.close(ws);
     ws.close(1011, 'Riconnettersi.');
@@ -371,6 +378,7 @@ export class Room extends TableRoom {
     if (await this.ctx.storage.get('biliardo')) return this.biliardo.alarm();
     if (await this.ctx.storage.get('moto-trial')) return this.moto.alarm();
     if (await this.ctx.storage.get('binotto-gt')) return this.gt.alarm();
+    if (await this.ctx.storage.get('ruggine')) return this.ruggine.alarm();
     if (await this.ctx.storage.get('pong')) return this.pong.alarm();
     if (this.ctx.id.toString() === this.env.ROOMS.idFromName('checkmate-lobby-v1').toString())
       return this.lobbyHub.alarm();

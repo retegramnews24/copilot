@@ -1,6 +1,6 @@
 // Le auto di Ruggine 89: modelli 3D (telaio, roll-bar, ruote che girano e sterzano), guida arcade, avversari, colpi.
 import * as THREE from 'three';
-import { N, HALF, WALL, at, frame, nearest } from './world.js?v=ef9bc19a2d';
+import { N, HALF, WALL, at, frame, nearest } from './world.js?v=0de256b499';
 
 // Numeri del gioco provati in tests/ruggine.test.mjs. Il caso (corsie, colpi) passa da random(): la prova mette un
 // generatore con seme, così ogni corsa di prova è sempre la stessa.
@@ -10,6 +10,11 @@ export const MIN_TARGET = 6,
 let random = Math.random;
 export function setRandom(fn) {
   random = fn || Math.random;
+}
+// giri della corsa: 3 da soli, 3, 5 o 10 nella gara in più giocatori (main.js)
+export let LAPS = 3;
+export function setLaps(n) {
+  LAPS = n;
 }
 
 const box = new THREE.BoxGeometry(1, 1, 1);
@@ -264,12 +269,12 @@ export function drive(c, input, dt, cars) {
   const step = ((idx - c.idx + N * 1.5) % N) - N / 2;
   c.progress += step;
   c.idx = idx;
-  if (c.progress >= 3 * N && !c.finish) c.finish = true;
+  if (c.progress >= LAPS * N && !c.finish) c.finish = true;
 }
 
 // Difficoltà per livello: ogni tre livelli un avversario in più (fino a cinque), e a ogni livello avversari un po'
 // più veloci e più pronti a sparare. Al livello 1 è la corsa di sempre: Scorpione e Avvoltoio.
-const RIVALS = [
+export const RIVALS = [
   [0x23a7ae, 7, 'Scorpione'],
   [0xdd5244, 13, 'Avvoltoio'],
   [0x7cb342, 21, 'Iena'],
@@ -284,6 +289,8 @@ const GRID = [
   [-46, 1.8]
 ];
 export const PLAYER_START = [-14, 1.8];
+// gara in più giocatori: fino a 8 auto, a coppie ogni 8 punti del tracciato (la casella 0 è la più avanti)
+export const gridSlot = i => [-6 - 8 * i, i % 2 ? 1.8 : -1.8];
 export function levelSetup(level) {
   const count = Math.min(RIVALS.length, 2 + Math.floor((level - 1) / 3));
   return RIVALS.slice(0, count).map(([color, num, name], r) => ({
@@ -331,7 +338,8 @@ export function aiInput(c, cars, dt) {
 }
 
 // urti fra auto: si spingono e si scambiano un po' di velocità
-export function bump(cars, onHit) {
+// isLocal (gara in più giocatori): si spostano solo le auto guidate da questo telefono; le altre le muove chi le guida
+export function bump(cars, onHit, isLocal = null) {
   for (let a = 0; a < cars.length; a++)
     for (let b = a + 1; b < cars.length; b++) {
       const c = cars[a],
@@ -340,19 +348,30 @@ export function bump(cars, onHit) {
         dz = o.z - c.z,
         d = Math.hypot(dx, dz);
       if (d >= 2.1 || d < 0.001) continue;
+      const lc = !isLocal || isLocal(c),
+        lo = !isLocal || isLocal(o);
+      if (!lc && !lo) continue;
       const nx = dx / d,
         nz = dz / d,
-        push = (2.1 - d) / 2;
-      c.x -= nx * push;
-      c.z -= nz * push;
-      o.x += nx * push;
-      o.z += nz * push;
-      const rel = (c.vx - o.vx) * nx + (c.vz - o.vz) * nz;
+        push = (2.1 - d) / (lc && lo ? 2 : 1);
+      if (lc) {
+        c.x -= nx * push;
+        c.z -= nz * push;
+      }
+      if (lo) {
+        o.x += nx * push;
+        o.z += nz * push;
+      }
+      const rel = ((c.vx || 0) - (o.vx || 0)) * nx + ((c.vz || 0) - (o.vz || 0)) * nz;
       if (rel > 0) {
-        c.vx -= nx * rel * 0.6;
-        c.vz -= nz * rel * 0.6;
-        o.vx += nx * rel * 0.6;
-        o.vz += nz * rel * 0.6;
+        if (lc) {
+          c.vx -= nx * rel * 0.6;
+          c.vz -= nz * rel * 0.6;
+        }
+        if (lo) {
+          o.vx += nx * rel * 0.6;
+          o.vz += nz * rel * 0.6;
+        }
         onHit && onHit((c.x + o.x) / 2, (c.z + o.z) / 2, rel);
       }
     }
@@ -379,7 +398,19 @@ export class Shots {
     this.list.push({ mesh, owner: c, dx, dz, life: 0.75, v: 52 + Math.max(0, c.v) });
     return true;
   }
-  update(dt, cars, onHit) {
+  // un colpo sparato su un altro telefono (gara in più giocatori): stessa forma, da dove era l'auto che ha sparato
+  fireFrom(owner, x, z, a, v) {
+    const dx = Math.cos(a),
+      dz = Math.sin(a);
+    const mesh = new THREE.Mesh(shotGeo, shotMat);
+    mesh.position.set(x + 2.2 * dx, 0.95, z + 2.2 * dz);
+    mesh.rotation.y = -a;
+    this.scene.add(mesh);
+    this.list.push({ mesh, owner, dx, dz, life: 0.75, v: 52 + Math.max(0, v) });
+  }
+  // canHit (gara in più giocatori): solo le auto guidate da qui si possono stordire; sulle altre il colpo sparisce e
+  // lo stordimento lo decide il telefono di chi le guida
+  update(dt, cars, onHit, canHit = null) {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const s = this.list[i],
         p = s.mesh.position;
@@ -388,7 +419,7 @@ export class Shots {
       s.life -= dt;
       const hit = cars.find(c => c !== s.owner && !c.finish && Math.hypot(c.x - p.x, c.z - p.z) < 1.6);
       // dopo uno stordimento un secondo senza colpi: prima un avversario allineato dietro ti teneva fermo a lungo
-      if (hit && (hit.stun > 0 || hit.guard > 0)) {
+      if (hit && (hit.stun > 0 || hit.guard > 0 || (canHit && !canHit(hit)))) {
         this.scene.remove(s.mesh);
         this.list.splice(i, 1);
         continue;

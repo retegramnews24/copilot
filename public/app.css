@@ -1638,7 +1638,8 @@ body {
   height: 65%;
 }
 #moto-trial-overlay,
-#binotto-gt-overlay {
+#binotto-gt-overlay,
+#ruggine-overlay {
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -1651,7 +1652,8 @@ body {
   z-index: 70;
 }
 #moto-trial-frame,
-#binotto-gt-frame {
+#binotto-gt-frame,
+#ruggine-frame {
   position: absolute;
   inset: 0;
   width: 100%;

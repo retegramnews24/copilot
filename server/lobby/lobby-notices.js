@@ -30,6 +30,9 @@ export function tableNotice(user, game, number, room, summary = null) {
       (summary.bots ? summary.bots + ' bot, ' : '') +
       summary.laps +
       (summary.laps === 1 ? ' giro)' : ' giri)');
+  // Ruggine 89: la corsa (pista, giri, sparo, bot) e quanti piloti cerca (docs/ruggine-89.md)
+  if (game === 'ruggine-89' && summary?.courseName)
+    where += ' · ' + summary.courseName + ' · cerca piloti (fino a ' + (summary.capacity || 8) + ' auto)';
   // Biliardo: the specialty, the teams (from 3 players: teams chosen by the players, up to 8) and the players wanted
   if (game === 'biliardo' && summary?.variant) {
     const cap = summary.capacity || 2;

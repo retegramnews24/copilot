@@ -23,6 +23,7 @@ const ARCADE_PREFIX = {
   pong: 'pong:',
   'moto-trial': 'moto:',
   'binotto-gt': 'gt:',
+  'ruggine-89': 'ruggine:',
   f1: 'f1:',
   biliardo: 'biliardo:'
 };

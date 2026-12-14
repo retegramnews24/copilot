@@ -266,6 +266,12 @@ async function route(req, env) {
     return env.ROOMS.get(env.ROOMS.idFromName('gt:' + gt[1])).fetch(
       new Request(u.origin + '/binotto-gt/' + gt[2] + u.search, req)
     );
+  // Ruggine 89 in più giocatori (docs/ruggine-89.md)
+  const ruggine = u.pathname.match(/^\/api\/ruggine\/([a-f0-9-]{36})\/(state|ws)$/);
+  if (ruggine)
+    return env.ROOMS.get(env.ROOMS.idFromName('ruggine:' + ruggine[1])).fetch(
+      new Request(u.origin + '/ruggine/' + ruggine[2], req)
+    );
   const lobby = lobbyHub(env);
   if (u.pathname === '/api/chat' && req.method === 'POST')
     return lobby.fetch(new Request(u.origin + '/lobby/chat', req));

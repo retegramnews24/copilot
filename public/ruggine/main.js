@@ -1,4 +1,6 @@
-// Ruggine 89: corsa con combattimento nel deserto. Tre auto, tre giri, colpi che stordiscono, bidoni di nitro.
+// Ruggine 89: corsa con combattimento nel deserto. Da soli: tu e gli avversari del livello, tre giri, colpi che
+// stordiscono, bidoni di nitro. Con ?online: gara in più giocatori (docs/ruggine-89.md), il collegamento lo tiene
+// l'app (ruggine-link.js) e qui arrivano stato, posizioni, colpi e bidoni degli altri.
 import * as THREE from 'three';
 import { EffectComposer } from '../vendor/three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/three/addons/postprocessing/RenderPass.js';
@@ -9,26 +11,51 @@ import {
   HALF,
   frame,
   at,
+  nearest,
   buildWorld,
   drawTrack,
+  trackBox,
   rnd,
   LEVEL,
   MAX_LEVEL,
   LEVEL_KEY
-} from './world.js?v=ef9bc19a2d';
-import { Car, drive, aiInput, bump, Shots, levelSetup, PLAYER_START } from './cars.js?v=7b1562fbc6';
+} from './world.js?v=0de256b499';
+import {
+  Car,
+  drive,
+  aiInput,
+  bump,
+  Shots,
+  levelSetup,
+  PLAYER_START,
+  RIVALS,
+  gridSlot,
+  setLaps
+} from './cars.js?v=a0a1a5da15';
 import { FX } from './fx.js?v=c05c5dd7b1';
 import { Sfx } from './sound.js?v=0c4c3b1461';
+import { createNetUI, nomeCorsa } from './online-ui.js?v=bdb5c468af';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 
 const $ = id => document.getElementById(id);
-const LAPS = 3;
+const ONLINE = new URLSearchParams(location.search).has('online');
+let laps = 3;
 // livello: pista e avversari cambiano a ogni livello (world.js, cars.js); il livello 1 è il GP della Raffineria
 const RACE_NAME = LEVEL === 1 ? 'GP della Raffineria' : 'Raffineria · livello ' + LEVEL;
 const rivals = levelSetup(LEVEL);
 // telefono o computer: deciso in un solo punto per tutta l'app (touch-device.js, analisi 10.12)
 const touch = isTouchDevice();
 document.body.classList.toggle('touch', touch);
+// sparo acceso o spento (corsa pulita: niente colpi, niente bidoni del nitro). Da soli resta ricordato sul telefono;
+// nella gara in più giocatori lo decide chi crea (scelta del proprietario, 14 dicembre 2026)
+const SPARO_KEY = 'ruggine.sparo';
+let sparo = true;
+if (!ONLINE)
+  try {
+    sparo = localStorage.getItem(SPARO_KEY) !== '0';
+  } catch {
+    /* niente memoria: acceso */
+  }
 
 // ---------- margini del telefono: li manda Binottoland (arcade-link.js); il gioco non parla più con Telegram ----------
 const px = v => (Number.isFinite(+v) ? Math.max(0, Math.min(200, +v)) : 0);
@@ -94,12 +121,28 @@ trackImg.height = mini.height;
 const toMini = drawTrack(trackImg.getContext('2d'), mini.width, mini.height);
 
 // ---------- auto ----------
-const cars = [
-  new Car(scene, 0xffbd20, 89, 'Tu', false),
-  ...rivals.map(r => new Car(scene, r.color, r.num, r.name, true))
-];
-const player = cars[0];
+// da soli: tu e gli avversari del livello; nella gara in più giocatori le auto le mette buildRace
+let cars = ONLINE
+  ? []
+  : [
+      new Car(scene, 0xffbd20, 89, 'Tu', false),
+      ...rivals.map(r => new Car(scene, r.color, r.num, r.name, true))
+    ];
+let player = ONLINE ? null : cars[0];
 const shots = new Shots(scene);
+// colore e numero delle persone nella gara in più giocatori, per posto in sala (i bot hanno i loro, cars.js)
+const COLORI = [
+  [0xffbd20, 89],
+  [0x3a6fd8, 12],
+  [0xe05fa0, 27],
+  [0xe8e4d8, 52],
+  [0x3b3b3b, 64],
+  [0xb6e03c, 71],
+  [0x8a5a2b, 38],
+  [0x6ec6ff, 95]
+];
+// guidata da questo telefono: da soli tutte; in gara la propria e, per chi guida i bot, i bot
+const isLocal = c => !ONLINE || c.local;
 
 // bidoni di nitro sul tracciato: si raccolgono passandoci sopra, ricompaiono dopo un po'
 const canGeo = new THREE.BoxGeometry(0.7, 0.9, 0.45);
@@ -133,6 +176,25 @@ const pickups = [70, 150, 260, 340, 430].map((i, k) => {
   return { g, can, x: g.position.x, z: g.position.z, wait: 0 };
 });
 
+// sparo spento: niente tasto Colpo, niente bidoni, niente colpi in volo
+function applySparo(on) {
+  sparo = on;
+  document.querySelector('[data-key="fire"]').hidden = !on;
+  for (const p of pickups) p.g.visible = on && p.wait <= 0;
+  if (!on) shots.clear();
+  for (const b of document.querySelectorAll('[data-sparo]'))
+    b.classList.toggle('on', (b.dataset.sparo === '1') === on);
+  hint();
+}
+function hint() {
+  const car = ONLINE && player ? 'Sei la n. ' + player.mesh.userData.num : 'Sei la gialla';
+  $('hint').textContent = touch
+    ? car + (sparo ? ' · Colpo per stordire · doppio tocco su Gas = nitro' : ' · corsa pulita')
+    : car +
+      ' · WASD o frecce per guidare' +
+      (sparo ? ' · Spazio per sparare · Shift = nitro' : ' · corsa pulita');
+}
+
 // ---------- stato della gara ----------
 let mode = 'grid',
   beforePause = 'race',
@@ -152,13 +214,13 @@ function reset() {
   });
   for (const p of pickups) {
     p.wait = 0;
-    p.g.visible = true;
+    p.g.visible = sparo;
   }
   count = 3.2;
   time = 0;
   finishOrder = [];
   mode = 'count';
-  $('title').textContent = 'GP della Raffineria';
+  $('title').textContent = RACE_NAME;
   $('action').textContent = 'Pausa';
   $('action').disabled = false;
   $('sheet').hidden = true;
@@ -220,7 +282,9 @@ document.querySelectorAll('[data-key]').forEach(btn => {
 });
 addEventListener('pointerdown', () => sfx.unlock(), { capture: true });
 
+// in gara con gli altri non ci si ferma: la corsa va avanti per tutti
 function pause() {
+  if (ONLINE) return;
   if (mode === 'race' || mode === 'count') {
     beforePause = mode;
     mode = 'pause';
@@ -232,6 +296,7 @@ function pause() {
 }
 function action() {
   sfx.unlock();
+  if (ONLINE) return;
   if (mode === 'pause') {
     mode = beforePause;
     $('action').textContent = 'Pausa';
@@ -247,6 +312,7 @@ $('sheetGo').onclick = () => {
   reset();
 };
 // cambia livello ricaricando la pagina con ?livello=N: strada, muri e minimappa si costruiscono sulla pista nuova
+// (nella gara in più giocatori l'indirizzo tiene anche ?online)
 function goToLevel(level) {
   const u = new URL(location.href);
   u.searchParams.set('livello', String(level));
@@ -260,6 +326,18 @@ $('levelOne').onclick = () => {
   }
   goToLevel(1);
 };
+// sparo acceso o spento, da soli: si sceglie sulla scheda prima di correre
+for (const b of document.querySelectorAll('[data-sparo]'))
+  b.onclick = () => {
+    if (ONLINE) return;
+    applySparo(b.dataset.sparo === '1');
+    try {
+      localStorage.setItem(SPARO_KEY, sparo ? '1' : '0');
+    } catch {
+      /* niente memoria: vale per questa volta */
+    }
+    soloText();
+  };
 function toggleView() {
   view = view === 'follow' ? 'top' : 'follow';
   $('viewB').textContent = view === 'follow' ? 'Vista' : 'Segui';
@@ -281,8 +359,8 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- gara ----------
 const kmh = v => Math.round(Math.abs(v) * 7.2);
-function hud() {
-  const order = cars
+function standings() {
+  return cars
     .slice()
     .sort((a, b) =>
       b.finish && a.finish
@@ -293,12 +371,16 @@ function hud() {
             ? -1
             : b.progress - a.progress
     );
-  const place = order.indexOf(player) + 1;
-  $('lap').textContent = Math.min(LAPS, Math.max(1, 1 + Math.floor(player.progress / N))) + '/' + LAPS;
-  $('pos').textContent = place + '/3';
+}
+function hud() {
+  const order = standings();
+  const me = player || order[0];
+  const place = player ? order.indexOf(player) + 1 : 0;
+  if (me) $('lap').textContent = Math.min(laps, Math.max(1, 1 + Math.floor(me.progress / N))) + '/' + laps;
+  $('pos').textContent = (place || '-') + '/' + cars.length;
   $('clock').textContent = Math.floor(time / 60) + ':' + (time % 60).toFixed(1).padStart(4, '0');
-  $('kmh').textContent = kmh(player.v);
-  $('nitro').firstElementChild.style.width = Math.min(100, (player.nitro || 0) * 100) + '%';
+  $('kmh').textContent = kmh(player?.v || 0);
+  $('nitro').firstElementChild.style.width = Math.min(100, (player?.nitro || 0) * 100) + '%';
   return place;
 }
 function step(dt) {
@@ -306,7 +388,7 @@ function step(dt) {
     const before = Math.ceil(count);
     count -= dt;
     const n = Math.ceil(count);
-    if (n !== before && n > 0) {
+    if (n !== before && n > 0 && n <= 3) {
       sfx.beep(false);
       setLamps(4 - n);
     }
@@ -320,8 +402,13 @@ function step(dt) {
   }
   if (mode !== 'race' && mode !== 'end') return;
   time += dt;
-  if (time > 1.2 && mode === 'race') $('signal').textContent = '';
+  if (time > 1.2 && mode === 'race' && $('signal').textContent === 'VIA!') $('signal').textContent = '';
   for (const c of cars) {
+    if (!isLocal(c)) {
+      fx.wheels(c, dt);
+      fx.exhaust(c);
+      continue;
+    }
     let input;
     if (c === player && mode === 'race') {
       input = {
@@ -341,9 +428,11 @@ function step(dt) {
       c.boost = 2.2;
       c.nitro = 0;
     }
-    if (input.fire && shots.fire(c)) {
+    if (input.fire && sparo && shots.fire(c)) {
       sfx.shot(c === player ? 1 : 0.4);
       fx.burst(c.x + Math.cos(c.a) * 2.2, 0.95, c.z + Math.sin(c.a) * 2.2, 6, 0.4);
+      if (ONLINE)
+        send({ type: 'colpo', x: c.x, z: c.z, a: c.a, v: c.v, ...(c.ai ? { bot: c.botIndex } : {}) });
     }
     const wasLap = Math.floor(c.progress / N);
     drive(c, input, dt, cars);
@@ -352,7 +441,7 @@ function step(dt) {
       if (c === player) sfx.crash(c.hitWall);
     }
     if (Math.floor(c.progress / N) > wasLap && c.progress > 0 && c === player && !c.finish)
-      $('signal').textContent = `GIRO ${Math.min(LAPS, wasLap + 2)}`;
+      $('signal').textContent = `GIRO ${Math.min(laps, wasLap + 2)}`;
     if (c.finish && !c.finishTime) {
       c.finishTime = time;
       finishOrder.push(c);
@@ -360,29 +449,39 @@ function step(dt) {
     fx.wheels(c, dt);
     fx.exhaust(c);
   }
-  bump(cars, (x, z, s) => {
-    if (s > 3) {
-      fx.burst(x, 0.7, z, 10, 0.6);
-      sfx.crash(s);
-    }
-  });
-  shots.update(dt, cars, (c, x, z) => {
-    fx.burst(x, 1, z, 26, 1);
-    sfx.hit();
-    if (c === player) shake = 0.4;
-  });
-  // nitro
-  for (const p of pickups) {
+  bump(
+    cars,
+    (x, z, s) => {
+      if (s > 3) {
+        fx.burst(x, 0.7, z, 10, 0.6);
+        sfx.crash(s);
+      }
+    },
+    ONLINE ? isLocal : null
+  );
+  shots.update(
+    dt,
+    cars,
+    (c, x, z) => {
+      fx.burst(x, 1, z, 26, 1);
+      sfx.hit();
+      if (c === player) shake = 0.4;
+    },
+    ONLINE ? isLocal : null
+  );
+  // nitro (solo con lo sparo acceso); nella gara il bidone preso lo vedono sparire tutti
+  for (const [k, p] of sparo ? pickups.entries() : []) {
     if (p.wait > 0) {
       p.wait -= dt;
       if (p.wait <= 0) p.g.visible = true;
       continue;
     }
-    const c = cars.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 1.8);
+    const c = cars.find(o => isLocal(o) && Math.hypot(o.x - p.x, o.z - p.z) < 1.8);
     if (c) {
       c.nitro = 1;
       p.wait = 7;
       p.g.visible = false;
+      if (ONLINE) send({ type: 'bidone', k });
       if (c === player) {
         sfx.pickup();
         $('signal').textContent = touch ? 'NITRO!' : 'NITRO! (Shift)';
@@ -393,12 +492,16 @@ function step(dt) {
     }
   }
   const place = hud();
-  if (player.finish && mode === 'race') {
+  if (player?.finish && mode === 'race') {
     mode = 'end';
     $('signal').textContent = place === 1 ? 'VITTORIA!' : 'TRAGUARDO';
+    if (place === 1) sfx.win();
+    if (ONLINE) {
+      $('title').textContent = 'Arrivo in ' + place + 'ª posizione · aspetta gli altri';
+      return;
+    }
     $('title').textContent = 'Arrivo in ' + place + 'ª posizione';
     $('action').textContent = 'Rivincita';
-    if (place === 1) sfx.win();
     setTimeout(showResults, 2200);
   }
 }
@@ -409,7 +512,14 @@ function showResults() {
     .sort((a, b) => (a.finishTime || 1e9) - (b.finishTime || 1e9) || b.progress - a.progress);
   $('sheetT').textContent =
     order[0] === player ? 'Hai vinto il GP!' : `Sei arrivato ${order.indexOf(player) + 1}º`;
-  $('sheetS').textContent = RACE_NAME + ' · ' + LAPS + ' giri · ' + (cars.length - 1) + ' avversari';
+  $('sheetS').textContent =
+    RACE_NAME +
+    ' · ' +
+    laps +
+    ' giri · ' +
+    (cars.length - 1) +
+    ' avversari' +
+    (sparo ? '' : ' · corsa pulita');
   $('results').innerHTML = order
     .map(
       c =>
@@ -433,23 +543,281 @@ function showResults() {
   $('sheet').hidden = false;
 }
 
+// ---------- gara in più giocatori ----------
+// i messaggi vanno all'app (ruggine-link.js), che li passa al server della gara (ruggine-server.js)
+const tell = (type, data = {}) =>
+  window.parent !== window && parent.postMessage({ type: 'ruggine:' + type, ...data }, location.origin);
+const send = packet => tell('send', { packet });
+const net = {
+  me: null,
+  st: null,
+  corsa: 0,
+  capo: null,
+  seq: 0,
+  botSeq: 0,
+  sendAt: 0,
+  gare: [],
+  errore: '',
+  view: ''
+};
+const ui = createNetUI($('netCard'));
+const r1 = v => Math.round(v * 10) / 10,
+  r2 = v => Math.round(v * 100) / 100,
+  r3 = v => Math.round(v * 1000) / 1000;
+// le auto della gara, sulla griglia: persone in ordine casuale (deciso dal server), bot in fondo
+function buildRace(st) {
+  for (const c of cars) scene.remove(c.mesh);
+  shots.clear();
+  const capo = st.capo === net.me;
+  cars = [...st.gara]
+    .sort((a, b) => a.griglia - b.griglia)
+    .map(e => {
+      let c;
+      if (e.bot != null) {
+        const [color, num, name] = RIVALS[e.bot];
+        c = new Car(scene, color, num, name, true);
+        c.botIndex = e.bot;
+        c.local = capo;
+        c.id = 'bot' + e.bot;
+      } else {
+        const [color, num] = COLORI[(e.posto ?? 0) % COLORI.length];
+        c = new Car(scene, color, num, e.id === net.me ? 'Tu' : e.name, false);
+        c.local = e.id === net.me;
+        c.id = e.id;
+      }
+      c.mesh.userData.num = c.ai ? null : COLORI[(e.posto ?? 0) % COLORI.length][1];
+      c.place(...gridSlot(e.griglia));
+      // i bot guidano come gli avversari del livello della pista
+      c.skill = c.ai ? Math.min(1.15, 0.99 + e.bot * 0.02 + (LEVEL - 1) * 0.012) : 1;
+      c.aggr = c.ai ? Math.min(1.8, 1 + (LEVEL - 1) * 0.05) : 1;
+      c.finishTime = 0;
+      c.nitro = 0;
+      return c;
+    });
+  player = cars.find(c => c.id === net.me) || null;
+  for (const p of pickups) {
+    p.wait = 0;
+    p.g.visible = sparo;
+  }
+  time = 0;
+  finishOrder = [];
+  count = Math.max(0, (st.viaTra ?? 0) / 1000);
+  mode = st.fase === 'via' ? 'count' : 'race';
+  setLamps(0, mode === 'race');
+  $('signal').textContent = player ? '' : 'GARA IN CORSO';
+  $('title').textContent = 'Sala ' + st.number + ' · ' + nomeCorsa(st);
+  hint();
+  hud();
+}
+// chi guida i bot è cambiato (è uscito il capo): i bot passano da «visti» a «guidati da qui», o il contrario
+function botDriver(st) {
+  const mine = st.capo === net.me;
+  for (const c of cars)
+    if (c.ai && c.local !== mine) {
+      c.local = mine;
+      if (mine) {
+        c.idx = nearest(c.x, c.z);
+        c.vx = Math.cos(c.a) * c.v;
+        c.vz = Math.sin(c.a) * c.v;
+        c.stun = 0;
+      }
+    }
+}
+function onState(st) {
+  // la pista è un'altra: si ricarica la pagina sulla pista nuova (l'app rimanda lo stato)
+  if (st.livello !== LEVEL) return goToLevel(st.livello);
+  net.st = st;
+  net.errore = '';
+  laps = st.giri;
+  setLaps(laps);
+  if (st.sparo !== sparo) applySparo(st.sparo);
+  const capoPrima = net.capo;
+  net.capo = st.capo;
+  const f = st.fase;
+  if (f === 'via' || f === 'corsa') {
+    if (st.corsa !== net.corsa) {
+      net.corsa = st.corsa;
+      buildRace(st);
+    } else if (capoPrima !== st.capo) botDriver(st);
+    if (f === 'via' && mode === 'count') count = Math.max(0, st.viaTra / 1000);
+    net.view = '';
+    ui.hide();
+    $('sheet').hidden = true;
+    return;
+  }
+  if (mode === 'race' || mode === 'count') mode = 'end';
+  if (net.view === 'cambia') return; // il capo sta cambiando la gara: la scheda resta la sua
+  $('sheet').hidden = false;
+  $('soloCard').hidden = true;
+  const azioni = { pronto: si => send({ type: 'pronto', si }), cambia, esci };
+  if (f === 'fine') ui.arrivo(st, net.me, azioni);
+  else ui.sala(st, net.me, azioni);
+}
+function cambia() {
+  const st = net.st;
+  net.view = 'cambia';
+  ui.nuova(
+    { livello: st.livello, giri: st.giri, sparo: st.sparo, bot: st.bot },
+    {
+      testo: 'cambia',
+      conferma: s => {
+        net.view = '';
+        send({ type: 'imposta', ...s });
+      },
+      indietro: () => {
+        net.view = '';
+        onState(net.st);
+      }
+    }
+  );
+}
+function esci() {
+  net.st = null;
+  net.corsa = 0;
+  net.view = '';
+  for (const c of cars) scene.remove(c.mesh);
+  cars = [];
+  player = null;
+  mode = 'grid';
+  ui.attesa('Esco dalla sala…');
+  tell('esci');
+}
+// fuori da una sala: le gare che aspettano piloti, o subito «Nuova gara» se non ce ne sono
+// (force: con «Indietro» o dopo un errore si mostra l'elenco anche vuoto)
+function scelta(force = false) {
+  if (net.st || (!force && (net.view === 'nuova' || net.view === 'entra'))) return;
+  $('sheet').hidden = false;
+  $('soloCard').hidden = true;
+  if (!force && !net.gare.length && !net.view) return nuova();
+  net.view = 'scelta';
+  ui.scelta(net.gare, {
+    entra: room => {
+      net.view = 'entra';
+      ui.attesa('Entro nella sala…');
+      tell('entra', { room });
+    },
+    nuova,
+    errore: net.errore
+  });
+}
+function nuova() {
+  net.view = 'nuova';
+  ui.nuova(
+    { livello: LEVEL, giri: 3, sparo: true, bot: 0 },
+    {
+      conferma: s => {
+        net.view = 'entra';
+        ui.attesa('Apro la sala d’attesa…');
+        tell('crea', s);
+      },
+      indietro: () => scelta(true)
+    }
+  );
+}
+function onPose(id, p) {
+  const c = cars.find(o => o.id === id);
+  if (!c || c.local || !Array.isArray(p)) return;
+  c.net = { x: p[0], z: p[1], a: p[2], v: p[3], st: p[4], s: p[5], at: performance.now() };
+}
+// le auto degli altri: verso l'ultima posizione arrivata, spinta un po' avanti con la sua velocità
+function followRemote(c, dt) {
+  const n = c.net;
+  if (!n) return;
+  const age = Math.min(0.25, (performance.now() - n.at) / 1000),
+    tx = n.x + Math.cos(n.a) * n.v * age,
+    tz = n.z + Math.sin(n.a) * n.v * age,
+    k = 1 - Math.exp(-dt * 14);
+  if (Math.hypot(tx - c.x, tz - c.z) > 12) {
+    c.x = tx;
+    c.z = tz;
+  } else {
+    c.x += (tx - c.x) * k;
+    c.z += (tz - c.z) * k;
+  }
+  c.a += Math.atan2(Math.sin(n.a - c.a), Math.cos(n.a - c.a)) * k;
+  c.v = n.v;
+  c.vx = Math.cos(c.a) * c.v;
+  c.vz = Math.sin(c.a) * c.v;
+  c.slide = 0;
+  c.stun = n.st ? ((performance.now() / 1000) % 1) + 0.01 : 0; // stordita: lampeggia
+  c.progress = n.s;
+  c.finish = n.s >= laps * N;
+}
+// 10 volte al secondo: la propria auto e, per chi li guida, i bot
+function sendNet(now) {
+  const f = net.st?.fase;
+  if (!ONLINE || (f !== 'via' && f !== 'corsa') || now - net.sendAt < 100) return;
+  net.sendAt = now;
+  if (player)
+    send({
+      type: 'pose',
+      seq: ++net.seq,
+      x: r2(player.x),
+      z: r2(player.z),
+      a: r3(player.a),
+      v: r1(player.v),
+      st: player.stun > 0 ? 1 : 0,
+      s: Math.round(player.progress)
+    });
+  const bots = cars.filter(c => c.ai && c.local).sort((a, b) => a.botIndex - b.botIndex);
+  if (bots.length)
+    send({
+      type: 'bots',
+      seq: ++net.botSeq,
+      b: bots.map(c => [r2(c.x), r2(c.z), r3(c.a), r1(c.v), c.stun > 0 ? 1 : 0, Math.round(c.progress)])
+    });
+}
+if (ONLINE)
+  addEventListener('message', e => {
+    if (e.source !== window.parent || e.origin !== location.origin) return;
+    const d = e.data;
+    if (d?.type === 'ruggine:identity') net.me = d.player;
+    else if (d?.type === 'ruggine:state') {
+      net.me = d.player ?? net.me;
+      onState(d.state);
+    } else if (d?.type === 'ruggine:gare') {
+      net.gare = Array.isArray(d.list) ? d.list : [];
+      if (net.view === 'scelta' || !net.view) scelta();
+    } else if (d?.type === 'ruggine:errore') {
+      net.st = null;
+      net.view = '';
+      net.errore = String(d.message || '');
+      scelta(true);
+    } else if (d?.type === 'ruggine:pose') onPose(d.id, d.p);
+    else if (d?.type === 'ruggine:bots' && Array.isArray(d.b)) d.b.forEach((p, k) => onPose('bot' + k, p));
+    else if (d?.type === 'ruggine:colpo') {
+      const owner = cars.find(c => c.id === d.id);
+      if (!owner || !sparo || ![d.x, d.z, d.a, d.v].every(Number.isFinite)) return;
+      shots.fireFrom(owner, d.x, d.z, d.a, d.v);
+      sfx.shot(0.4);
+    } else if (d?.type === 'ruggine:bidone' && pickups[d.k]) {
+      pickups[d.k].wait = 7;
+      pickups[d.k].g.visible = false;
+    } else if (d?.type === 'ruggine:connection' && d.connected === false)
+      $('hint').textContent = 'Collegamento perso, riprovo…';
+  });
+
 // ---------- telecamera ----------
 let shake = 0;
 const camPos = new THREE.Vector3(0, 120, 60),
   camLook = new THREE.Vector3();
+const box = trackBox();
 function updateCamera(dt) {
   const k = 1 - Math.exp(-dt * 3.2);
+  const top = view === 'top' || mode === 'grid' || !player;
   let tp, tl;
-  if (view === 'top' || mode === 'grid') {
-    // tutto il circuito nello schermo, in orizzontale o in verticale
-    // (in verticale la telecamera guarda da un fianco, così il lato lungo del circuito va lungo lo schermo)
+  if (top) {
+    // tutto il circuito nello schermo, in orizzontale o in verticale (in verticale la telecamera guarda da un
+    // fianco, così il lato lungo del circuito va lungo lo schermo); le piste dei livelli hanno grandezze diverse
     const portrait = camera.aspect < 0.9;
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-      hx = portrait ? 40 : 70,
-      hz = portrait ? 68 : 42;
+      hx = portrait ? box.hz + 6 : box.hx + 6,
+      hz = portrait ? box.hx + 8 : box.hz + 8;
     const d = Math.max(hz / t, hx / (t * camera.aspect)) * 1.05;
-    tp = portrait ? new THREE.Vector3(-d * 0.44, d * 0.9, 0) : new THREE.Vector3(0, d * 0.9, d * 0.44);
-    tl = new THREE.Vector3(0, 0, 3);
+    tp = portrait
+      ? new THREE.Vector3(box.x - d * 0.44, d * 0.9, box.z)
+      : new THREE.Vector3(box.x, d * 0.9, box.z + d * 0.44);
+    tl = new THREE.Vector3(box.x, 0, box.z + (portrait ? 0 : 3));
   } else {
     // dall'alto e un po' dietro, sempre orientata a nord (come un gioco da sala); più veloce = più lontana
     const sp = Math.min(1, Math.abs(player.v) / 28);
@@ -479,7 +847,7 @@ function updateCamera(dt) {
   world.sun.target.position.set(camLook.x, 0, camLook.z);
   world.sun.position.set(camLook.x - 70, 85, camLook.z - 45);
   const sc = world.sun.shadow.camera,
-    half = view === 'top' || mode === 'grid' ? 85 : 42;
+    half = top ? Math.max(box.hx, box.hz) + 10 : 42;
   if (sc.right !== half) {
     sc.left = -half;
     sc.right = half;
@@ -505,27 +873,46 @@ function drawMini() {
 }
 
 // ---------- avvio ----------
-reset();
-mode = 'grid';
-$('action').textContent = 'Parti';
-$('signal').textContent = '';
-$('sheetT').textContent = RACE_NAME;
-$('levelOne').hidden = LEVEL === 1;
-$('sheetS').textContent =
-  (LEVEL > 1 ? 'Livello ' + LEVEL + ': ' + (cars.length - 1) + ' avversari, più veloci. ' : '') +
-  (touch
-    ? 'Sei la gialla n. 89. Gas e sterzo insieme per partire; Colpo stordisce chi hai davanti; i bidoni rossi danno il nitro (tocca Gas due volte per usarlo).'
-    : 'Sei la gialla n. 89. WASD o frecce per guidare, Spazio per sparare, Shift per il nitro (prendi i bidoni rossi), V per la vista.');
-$('results').innerHTML = '';
-$('sheetGo').textContent = 'Corri';
-$('sheet').hidden = false;
-if (touch) $('hint').textContent = 'Sei la gialla · Colpo per stordire · doppio tocco su Gas = nitro';
+// testo della scheda da soli (cambia con lo sparo)
+function soloText() {
+  $('sheetS').textContent =
+    (LEVEL > 1 ? 'Livello ' + LEVEL + ': ' + (cars.length - 1) + ' avversari, più veloci. ' : '') +
+    (sparo
+      ? touch
+        ? 'Sei la gialla n. 89. Gas e sterzo insieme per partire; Colpo stordisce chi hai davanti; i bidoni rossi danno il nitro (tocca Gas due volte per usarlo).'
+        : 'Sei la gialla n. 89. WASD o frecce per guidare, Spazio per sparare, Shift per il nitro (prendi i bidoni rossi), V per la vista.'
+      : 'Sei la gialla n. 89. Corsa pulita: niente colpi e niente bidoni del nitro, conta solo la guida.' +
+        (touch ? '' : ' WASD o frecce per guidare, V per la vista.'));
+}
+applySparo(sparo);
+if (ONLINE) {
+  // gara in più giocatori: la scheda la disegna online-ui.js; si aspetta lo stato (o l'elenco delle gare) dall'app
+  $('soloCard').hidden = true;
+  $('action').hidden = true;
+  $('sheet').hidden = false;
+  $('title').textContent = 'Gara in più giocatori';
+  $('lap').textContent = '-';
+  $('pos').textContent = '-';
+  ui.attesa('Collegamento alla gara…');
+  tell('ready');
+} else {
+  reset();
+  mode = 'grid';
+  $('action').textContent = 'Parti';
+  $('signal').textContent = '';
+  $('sheetT').textContent = RACE_NAME;
+  $('levelOne').hidden = LEVEL === 1;
+  soloText();
+  $('results').innerHTML = '';
+  $('sheetGo').textContent = 'Corri';
+  $('sheet').hidden = false;
+}
 
 // sul telefono il nitro si usa con un doppio tocco su Gas
 let lastGas = 0;
 document.querySelector('[data-key="up"]').addEventListener('pointerdown', () => {
   const now = performance.now();
-  if (now - lastGas < 320 && player.nitro >= 1 && mode === 'race') {
+  if (player && now - lastGas < 320 && player.nitro >= 1 && mode === 'race') {
     player.boost = 2.2;
     player.nitro = 0;
     sfx.pickup();
@@ -542,10 +929,12 @@ function loop(now) {
   last = now;
   clock += real;
   acc += real;
+  for (const c of cars) if (!isLocal(c)) followRemote(c, real);
   while (acc >= 1 / 60) {
     step(1 / 60);
     acc -= 1 / 60;
   }
+  if (ONLINE) sendNet(now);
   for (const c of cars) c.pose(real);
   // fiaccole che tremolano, fumo dei camini, bidoni che girano
   for (const f of world.flames) {
@@ -561,25 +950,29 @@ function loop(now) {
   fx.update(real);
   updateCamera(real);
   sfx.engine(
-    player.v,
-    active('up') && mode === 'race',
-    player.slide || 0,
-    mode === 'race' || mode === 'count' || mode === 'end'
+    player?.v || 0,
+    !!player && active('up') && mode === 'race',
+    player?.slide || 0,
+    !!player && (mode === 'race' || mode === 'count' || mode === 'end')
   );
   drawMini();
   composer.render(real);
 }
 requestAnimationFrame(loop);
 
-// per provare dalla console
 // aggancio per le prove a mano, solo con ?dev (come nella Gara)
 if (new URLSearchParams(location.search).has('dev'))
   window.ruggine = {
-    cars,
-    player,
+    get cars() {
+      return cars;
+    },
+    get player() {
+      return player;
+    },
     get mode() {
       return mode;
     },
+    net,
     reset,
     scene,
     camera,

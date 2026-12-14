@@ -29,6 +29,32 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Ruggine 89 in più giocatori e piste nuove (14 dicembre 2026, su `staging` senza commit)
+
+- **Fatto** (scelte del proprietario in `docs/ruggine-89.md`, «Scelte del proprietario»): sparo acceso o spento (corsa
+  pulita) da soli e online; gara fino a 8 persone più bot (al massimo 8 auto), pista e giri a scelta, sala d'attesa
+  coi «Pronto» di tutti, gratis con 5 gettoni a chi vince; «Gara · gratis» nella pagina Giochi, avviso in campanella e
+  bacheca con «Entra»; piste nuove dal livello 2 (approvate nella pagina delle piste). File nuovi:
+  `server/games/ruggine-server.js`, `public/ruggine-link.js`, `public/ruggine/piste.js`, `online-ui.js`,
+  `tests/ruggine-runtime.test.mjs`, `anteprima/_prova-ruggine-piste.html`, `_prova-ruggine-sala.html`,
+  `_prova-ruggine-gara.html`. Provato nell'anteprima (da soli con lo sparo spento; gara finta con sala, partenza,
+  auto degli altri, bot, arrivo) e col server vero in `tests/ruggine-runtime.test.mjs`.
+- **Da provare su staging dal proprietario:** una gara in due telefoni (meglio con un bot), colpi e bidoni visti
+  dall'altro, avviso in bacheca con «Entra», premio di 5 gettoni a chi vince; da soli lo sparo spento e qualche
+  livello nuovo (le piste sono più grandi: la vista dall'alto le inquadra tutte?).
+- Da guardare: la gara gira sul telefono di chi guida (posizioni 10 volte al secondo): se le auto degli altri
+  scattano, si può aumentare il ritmo o l'anticipo in `followRemote` (`public/ruggine/main.js`).
+
+## Giochi da tavolo aperti dalla Lobby 3D (14 dicembre 2026, su `staging` senza commit)
+
+- **Guasto segnalato dal proprietario:** entrando in un gioco da tavolo dalla 3D (Scopa e gli altri) la scheda «crea il
+  tavolo» restava sotto la Lobby 3D, che si riapriva da sola dopo un attimo (dalla 2D andava bene). Causa: la 3D si
+  riapre quando la Lobby è «libera», e le finestre della pagina (`.modal-backdrop`: creazione del tavolo, Golf, patta)
+  non contavano. Corretto in `public/club-3d.js` (`modalOpen`). Provato nell'anteprima con
+  `anteprima/_prova-tavolo.html` (app con una Scopa contro il computer finta): per tutti i 9 giochi da tavolo la
+  scheda resta in vista, `Annulla` riporta nella 3D, il tavolo di Scopa si apre senza la 3D sopra. Passano
+  `test:ui` e `test:table-runtime`. **Da provare su staging dal proprietario** dalla sala tavoli.
+
 ## Righe lette esaurite il 14 dicembre 2026 (su `main` dalla 1.1.12)
 
 - **Cosa è successo.** Il 14 dicembre l'app (main e staging) rispondeva «Errore interno del server»: nei log
@@ -489,7 +515,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 - Ping pong: solo in due, niente computer; da soli si palleggia (`docs/ping-pong.md`).
 - Binotto GT: Singolo gratis col record di tutti per pista, 14 piste, Link tra i cabinati, gara singola o campionato
   coi punti F1; auto fatta nel codice, non in Blender (`docs/binotto-gt.md`).
-- Ruggine 89: piste create dal codice; Blender eventualmente solo per i modelli. È un gioco originale.
+- Ruggine 89: piste create dal codice; Blender eventualmente solo per i modelli. È un gioco originale. Gara in più
+  giocatori, sparo spento e piste nuove: scelte del 14 dicembre 2026 in `docs/ruggine-89.md`.
 - Zona Operativa: tutte le scelte (nome, modalità, 8 persone più bot, 5 minuti, armi a terra, 4 armi più coltello,
   deserto, low-poly, comandi, menù) stanno in `docs/zona-operativa.md`. Niente di Counter-Strike, nemmeno la pianta
   delle sue mappe.
