@@ -23,8 +23,12 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   inglese (richiesta del proprietario, da non dimenticare mai). Parole semplici. Mentre lavori scrivi poco; il dettaglio va alla fine.
 - Consumi: una sessione per ogni lavoro. Nel browser leggi la pagina come testo; screenshot solo quando servono a
   chi guarda. Raggruppa i controlli in pochi comandi.
-- Regole di gioco, comandi e nomi li decide il proprietario: proponi con domande a scelta. Le scelte già fatte
-  stanno nel documento del gioco e in `docs/stato.md`: non riproporle.
+- **Lavoro a giri** (scelta del proprietario, 15 dicembre 2026): il proprietario dà una lista di cose; Claude le fa
+  tutte di fila, le prova da solo nell'anteprima (pagine di prova in `anteprima/`, giro dei menu
+  `anteprima/_prova-menu.js`) e solo alla fine dice cosa provare. Mai «fatto» senza averlo visto funzionare.
+- **Meno domande**: grafica, menu e posizione dei tasti li decide Claude seguendo gli standard già scritti
+  (`docs/menu-giochi.md`, `docs/tasti.md`). Al proprietario si chiedono solo regole di gioco, nomi e soldi (gettoni,
+  premi), con domande a scelta. Le scelte già fatte stanno nel documento del gioco e in `docs/stato.md`: non riproporle.
 - A fine lavoro aggiorna `docs/stato.md`, e il documento del gioco se è cambiata una regola.
 - Una sola sessione alla volta modifica il codice: le analisi (per esempio quelle di Fable) sono in sola lettura
   mentre un'altra sessione lavora.
@@ -34,16 +38,20 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - Si lavora su `staging`, in questa cartella. `main` è nella cartella accanto, `..\copilot-main`.
 - `staging` non si unisce mai in `main`: le modifiche si portano a mano (`docs/ambiente-di-prova.md`).
 - Su `main` si porta solo dopo che la modifica è stata provata su staging e c'è l'ok.
-- Rilascio su `main`: versione +1 con `npm run release`, tutti i 9 passi delle prove, poi `staging` prende lo
-  stesso numero (`npm run release -- 1.0.xx`) e `node scripts/branch-diff.mjs` deve dire «Nessuna differenza».
-- Prima di `main` ci sono anche i controlli a mano di `docs/controlli-prima-del-rilascio.md`.
+- **Rilascio su `main` con un comando solo**: `node scripts/rilascio-main.mjs` (con `--prova` dice solo cosa farebbe).
+  Porta l'albero di staging nella cartella di `main`, versione +1, timbri, commit su `main`, staging allo stesso
+  numero con commit, controllo «Nessuna differenza». Poi il push di `main` (col sì del proprietario) e di staging.
+  Le prove lunghe (i 9 passi) le fa GitHub dopo il push (azione «Test»): se una cade si corregge subito e si rilascia
+  di nuovo. In locale prima del rilascio bastano le prove leggere.
+- Controlli a mano di `docs/controlli-prima-del-rilascio.md`: quando li chiede il proprietario.
 
 ## Commit e push
 
-- Commit solo quando viene chiesto, pochi e che raggruppano più passi.
-- Push solo con la conferma del proprietario in chat: prima si scrive cosa si carica e su quale ramo, poi si aspetta
-  il sì. Una conferma vale per un push solo. Su `main` solo dopo la prova su staging e l'ok (vedi sopra). Mai push
-  forzati. L'accesso a GitHub è quello salvato in Windows (Git Credential Manager), il push si fa con il git di
+- **Staging senza chiedere** (scelta del proprietario, 15 dicembre 2026): quando un giro è pronto e provato
+  nell'anteprima, Claude fa da solo commit e push su `staging` (un commit per giro, che raggruppa i passi) e dice
+  cosa è caricato. I file che non sono della sessione (per esempio `blender/`) restano fuori.
+- **Push su `main` solo col sì del proprietario in chat**: prima si scrive cosa si carica, poi si aspetta il sì; un sì
+  vale per un rilascio (`main` e poi staging riallineato). Mai push forzati. L'accesso a GitHub è quello salvato in Windows (Git Credential Manager), il push si fa con il git di
   GitHub Desktop.
 - Messaggio in italiano, che dice cosa cambia per chi gioca. Se contiene virgolette: `git commit -F file`.
 - Git non è nel PATH. Usa quello di GitHub Desktop, nella cartella `app-*` con il numero più alto:
@@ -56,8 +64,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 
 - Su `staging` prove leggere: i file di prova che riguardano i file cambiati, più `npm run release:check` e
   `npm run format:check`.
-- Prima di `main` tutti i 9 passi di `.github/workflows/tests.yml`: `release:check`, `format:check`, `test`,
-  `test:ui`, `test:simulator`, `test:access`, `test:table-runtime`, `test:multiplayer-runtime`, `test:pagine`.
+- I 9 passi di `.github/workflows/tests.yml` (`release:check`, `format:check`, `test`, `test:ui`,
+  `test:simulator`, `test:access`, `test:table-runtime`, `test:multiplayer-runtime`, `test:pagine`) li fa GitHub
+  dopo il push su `main`; in locale si lanciano solo quelli che servono al giro (o tutti se il proprietario lo chiede).
 - `test:pagine` apre le pagine dei giochi e dell'app in Chrome o Edge senza finestra (Playwright, `playwright-core`) e
   fallisce su un errore o un file mancante; controlla anche l'impronta della Lobby 3D. Pagina o gioco nuovo: va
   aggiunto all'elenco in `tests/pagine.test.mjs`. Utile anche su staging dopo una modifica a una pagina (circa 1 minuto).

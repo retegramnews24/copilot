@@ -47,6 +47,20 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - Da guardare: la gara gira sul telefono di chi guida (posizioni 10 volte al secondo): se le auto degli altri
   scattano, si può aumentare il ritmo o l'anticipo in `followRemote` (`public/ruggine/main.js`).
 
+## Menu «Da solo / Online» nella Lobby 3D (15 dicembre 2026, notte, su `staging`)
+
+- Il proprietario non vedeva la gara di Ruggine 89 dalla 3D: con la 1.1.14 il cabinato partiva diretto da soli. Fatto
+  il menu standard nella 3D (`public/lobby3d/menu-gioco.js`, agganciato in `lobby3d.js` prima del gettone): davanti a
+  un gioco con due modi «Gioca» apre «Da solo» (oro) · «Online» · «✕»; poi parte il gioco con `app.gioca`
+  (`giocaModo` in `games-catalog.js`: tavoli e Golf con le scelte di base, senza le schede della 2D). Visto dal
+  proprietario al cabinato di Ruggine; spariva dopo un attimo (si chiudeva quando cambiava il gioco «vicino»), corretto:
+  ora si chiude solo allontanandosi di 2,5 m, con ✕ o Esc. Provato nell'anteprima: resta aperto, Online senza gettone
+  apre «Nuova gara» di Ruggine, Da solo col gettone apre la corsa da soli. **Da provare dal proprietario su staging:**
+  Ruggine dal cabinato, poi Moto Trial, Golf, i tavoli, F1 e Biliardo dalla 3D.
+- **Metodo nuovo** (scelte del proprietario, 15 dicembre 2026, in `CLAUDE.md`): lavoro a giri, staging caricato da
+  Claude senza chiedere, rilascio su `main` con `node scripts/rilascio-main.mjs` (prove lunghe fatte da GitHub dopo il
+  push), meno domande (grafica e menu li decide Claude secondo gli standard).
+
 ## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `main` dalla 1.1.14)
 
 - Richiesta del proprietario: provare i menu di tutti i giochi e fare uno standard. Giro fatto su computer e telefono
@@ -451,8 +465,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 - Per ora poche analisi nuove.
 - Avvisi dei giochi nella campanella, non nella chat (dalla 1.0.30). Nella Lobby 3D stanno sulla bacheca: aperta
   con «Apri», ogni avviso ha il suo tasto (Entra, Riprendi…), come nella campanella (dalla 1.0.44).
-- Commit solo quando lo chiede il proprietario; il push lo fa Claude solo dopo il suo sì in chat, uno per volta
-  (o lui da GitHub Desktop).
+- Staging: commit e push li fa Claude da solo a ogni giro pronto e provato; `main`: push solo col sì del
+  proprietario, un sì per rilascio (15 dicembre 2026; prima si chiedeva anche per staging).
 - Le informazioni di lavoro su Binottoland stanno solo qui nel repo (`CLAUDE.md`, questo file, i documenti dei
   giochi), non nelle note di Claude.
 - Pagine di prova in git nella cartella `anteprima/`, fuori da `public/`.

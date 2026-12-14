@@ -53,6 +53,7 @@ import { creaPortali } from './portali.js?v=0a41f2df7a';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=73e7d83605';
+import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
 import { buildAtrium } from './atrio.js?v=68f0d66bb4';
 import { buildCardRoom } from './sala-tavoli.js?v=c9abb95bb3';
 import { buildBilliardRoom } from './sala-biliardo.js?v=3d684607cb';
@@ -452,13 +453,14 @@ tableFootball.open(s.team,s.pair);return}
     if(s.vend){enterMachine(s.machine);return} // macchinetta: visuale davanti al pannello, la 3D resta aperta
     // cabinati e biliardo: il gettone si paga PRIMA di chiudere la 3D; senza gettoni si resta qui e si vede «INSERT
     // COIN» (prima la 3D si chiudeva lo stesso e si finiva nella Lobby classica senza avviso)
+    if(menuGioco.apri(s))return;
     if(!s.gratis&&!payGame(s.station||s.key))return;
     if(s.station)parked={station:s.station,slot:freeSeat(s)};
     hide();
     s.act();
-    // anche Ruggine 89 passa da app.open (margini di Telegram, tasto Indietro, 3D ferma): analisi 10.7
     if (app.launched) app.launched(s);
   }
+  const menuGioco=createMenuGioco({dock,app,pos:()=>pos,payGame,hide,park:s=>parked={station:s.station,slot:freeSeat(s)}});
   // ---------- comandi ----------
   const keys = new Set();
   let firstPerson=false,parked=null,pongAnchor=null,localPose=null,lastPoseKey='',lastPoseSent=0,peerList=null;
