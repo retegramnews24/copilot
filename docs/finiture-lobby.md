@@ -370,6 +370,11 @@ prima (i valori scelti non cambiano); cambia solo quello che si vede:
   non ha niente valgono quelli di `luci-base.js`. Prova `tests/luci-lobby.test.mjs`.
 - Il 💡 ora solo con `app.me().security` (prima `isAdmin`, che vale anche per chi ha i BTN della porta segreta).
   Lunapark e Zona Operativa sono nell'elenco delle sale.
+- **Dalla sera del 15 dicembre è la zona «💡 Luci» del pannello di amministrazione** (`pannello-admin.js`, tondo «🛠»;
+  le altre zone: Terminale, Persone, Server, in `docs/riga-di-comando.md`). `pannello-luci.js` non ha più tondo né
+  finestra: dà la zona (`zona`) e `apri()`.
+- I valori base valgono con tutte le grafiche: il controllo per la Bassa confrontava «Bassa» con «bassa» e non è mai
+  scattato; lasciato così (è quello che tutti vedono). Con la Bassa la luce calcolata non c'è e non si mostra.
 
 **Pulitore della luce** (13 dicembre sera): anche con 8 volte i raggi il soffitto dell'atrio restava a grana (un punto
 su due saltava del 5%). Ora `sale_luci.py` passa ogni mappa nel pulitore di Blender (OIDN, nodo Denoise del compositor,

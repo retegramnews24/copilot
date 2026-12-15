@@ -1,10 +1,11 @@
 // Valori base delle luci della Lobby 3D, scelti dal proprietario col pannello delle luci (💡, pannello-luci.js) il 13 e
-// aggiornati il 14 dicembre 2026 su staging con la grafica Alta, e incollati qui da «Copia i valori». Valgono per tutti, con la
-// grafica Media e Alta (con la Bassa la Lobby resta quella di prima, senza luci calcolate). Ogni voce va da 0 a 100:
+// aggiornati il 14 dicembre 2026 su staging con la grafica Alta, e incollati qui da «Copia i valori». Valgono per tutti e
+// con tutte le grafiche (con la Bassa non ci sono le luci calcolate; il codice voleva escludere la Bassa ma non l'ha
+// mai fatto, e resta così per non cambiare quello che si vede: 15 dicembre 2026). Ogni voce va da 0 a 100:
 // 50 = com'è nel codice, 0 spento, 100 quattro volte (la forza va col quadrato). Le chiavi sono quelle del pannello:
 // tipo|sala|nome|colore (luce del gioco, cosa che brilla, immagine piatta, schermo speciale), «calcolata|sala|gruppo»
 // per la luce calcolata in Blender (0 faretti, 1 luci della sala, 2 LED e lumini, 3 schermo) e «generale|cielo».
-// Dal 15 dicembre 2026 si cambiano dal pannello delle luci (solo l'amministratore) con «Salva sul server»: quelli salvati
+// Dal 15 dicembre 2026 si cambiano dal pannello di amministrazione (🛠, zona Luci) con «Salva sul server»: quelli salvati
 // sul server (server/club/luci-lobby.js) valgono al posto di questi, che restano il valore di partenza.
 export const LUCI_BASE = {
   'piatta|Sala cinema|senza nome|#ededed': 0,

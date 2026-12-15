@@ -1,6 +1,6 @@
 import { setPayGate, markCoinButtons } from './games-catalog.js?v=fe730aca00';
 import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=52bdb21b55';
-import { createCommandLine } from './riga-comando.js?v=b3be3f5871';
+import { createCommandLine } from './riga-comando.js?v=8142d7d8b7';
 
 export function createWallet(kit) {
   const { $, request, tg } = kit;
@@ -132,6 +132,7 @@ export function createWallet(kit) {
   });
   markCoinButtons(key => COIN_GAMES.includes(key));
   return {
+    commandLine, // anche la zona Terminale del pannello di amministrazione (lobby3d/pannello-admin.js)
     paidWallet,
     setCatInfo,
     setSecretDoor,

@@ -19,6 +19,14 @@ function risposta(testo) {
   if (!admin) return { ok: false, righe: ['Comando non permesso.'] };
   if (/^\/aiuto/i.test(t)) return { ok: true, righe: ['Comandi:', '/load N btn @utente · N BTN nella cassa di quella persona (la macchinetta del cambio)', '/registro · gli ultimi 50 comandi', '/aiuto · questo elenco', 'Esc o ` chiude la riga di comando.'] };
   if (/^\/registro/i.test(t)) return { ok: true, righe: window.__comandi.length ? window.__comandi.map(c => 'adesso · Prova · ' + c) : ['Il registro è vuoto.'] };
+  // per il pannello di amministrazione (zone Persone e Server): come il server vero, coi dati in ordine
+  if (/^\/chi$/i.test(t)) return { ok: true, righe: ['Collegati adesso (3):', 'Anna @anna_prova · Lobby 3D, a piedi', 'Bruno @bruno_prova · cinema, seduto', 'Prova @prova_capo · Lobby 3D, a piedi'], dati: { persone: [{ id: '2', nome: 'Anna', utente: '@anna_prova', dove: 'Lobby 3D, a piedi' }, { id: '3', nome: 'Bruno', utente: '@bruno_prova', dove: 'cinema, seduto' }, { id: '1', nome: 'Prova', utente: '@prova_capo', dove: 'Lobby 3D, a piedi' }] } };
+  if (/^\/stato$/i.test(t)) return { ok: true, righe: ['Binottoland 1.1.15 · staging', 'Collegati adesso: 3', 'Giochi e macchine in uso: nessuno'], dati: { stato: { versione: '1.1.15', ambiente: 'staging', collegati: 3, inUso: [] } } };
+  const s = t.match(/^\/saldo\s+@?([A-Za-z0-9_]{3,40})$/i);
+  if (s) return { ok: true, righe: ['@' + s[1] + ' · 120 BTN · 4 gettoni', 'Nella cassa da ritirare: niente', 'Lega Giochi: non iscritto'], dati: { saldo: { utente: '@' + s[1], btn: 120, gettoni: 4, cassa: { btn: 0, gettoni: 0 }, lega: 0 } } };
+  if (/^\/premi\s/i.test(t)) return { ok: true, righe: [t.split(' ')[1] + ': nessun premio ricordato.'] };
+  if (/^\/record$/i.test(t)) return { ok: true, righe: ['Record di tutti:', 'Flipper Grand Prix: 12.400 · Anna'] };
+  if (/^\/(backup|annuncio|sblocca)\b/i.test(t)) { window.__comandi.push(t); return { ok: true, righe: ['Fatto (server finto): ' + t] }; }
   window.__comandi.push(t);
   if (!/^\/load\b/i.test(t)) return { ok: false, righe: ['Comando sconosciuto: ' + t.split(' ')[0] + ' · scrivi /aiuto'] };
   if (!m || !(+m[1] > 0)) return { ok: false, righe: ['Scrivi così: /load 50 btn @utente'] };
@@ -41,7 +49,7 @@ window.WebSocket = class {
   send(raw) {
     if (raw === 'ping') return setTimeout(() => this.onmessage?.({ data: 'pong' }), 5);
     let b; try { b = JSON.parse(raw); } catch { return; }
-    if (b.type === 'comando') setTimeout(() => this.onmessage?.({ data: JSON.stringify({ ...wallet, comando: risposta(b.testo) }) }), 60);
+    if (b.type === 'comando') setTimeout(() => this.onmessage?.({ data: JSON.stringify({ ...wallet, comando: { ...risposta(b.testo), ...(Number.isInteger(b.rif) ? { rif: b.rif } : {}) } }) }), 60);
   }
   close() { this.readyState = 3; }
   addEventListener() {}

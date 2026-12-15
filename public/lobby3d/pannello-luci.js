@@ -1,7 +1,8 @@
 // Pannello delle luci (13 dicembre 2026, il proprietario: «un tasto che mi porta a un'interfaccia coi controlli luce di
 // quella sala, cursori da 0 a 100 che si muovono anche di 1 alla volta, tutte le cose che brillano»). Solo per
 // l'amministratore vero (app.me().security, non chi ha i BTN per la porta segreta) e per le pagine di prova
-// dell'anteprima. Un tondo «💡» a destra apre il foglio della sala dove sei (o di un'altra).
+// dell'anteprima. Dal 15 dicembre 2026 è la zona «Luci» del pannello di amministrazione (pannello-admin.js, il tondo
+// «🛠» a destra): si apre sulla sala dove sei (o su un'altra).
 // Per ogni sala:
 // - luce calcolata (le sale fatte in Blender, luci-calcolate.js): faretti, luci della sala, LED e lumini, schermo;
 // - sala poker: lampadario e applique (uguali per tutti, come prima nel tablet) e le luci della città;
@@ -17,11 +18,11 @@
 // fa lampeggiare quando vuoi.
 // Valori base: quelli salvati sul server dall'amministratore («Salva sul server», chiave luciBase,
 // server/club/luci-lobby.js), che arrivano a tutti con l'elenco della Lobby; se il server non ha niente valgono quelli
-// di luci-base.js. Valgono con la grafica Media e Alta. Quello che l'amministratore cambia resta sul suo telefono
+// di luci-base.js. Valgono con tutte le grafiche (la luce calcolata solo con Media e Alta). Quello che l'amministratore cambia resta sul suo telefono
 // (localStorage) finché non lo salva sul server o lo rimette al valore base.
 import * as THREE from 'three';
 import { regoleSale } from './luci-calcolate.js?v=c84c6c7fd3';
-import { LUCI_BASE } from './luci-base.js?v=8c2b8b0c5d';
+import { LUCI_BASE } from './luci-base.js?v=f620806d87';
 
 const CHIAVE = 'binottoland-pannello-luci';
 const CHIAVE_LAMPO = 'binottoland-pannello-luci-lampeggio';
@@ -279,7 +280,7 @@ function posto(c, stanza, sparso) {
   return [alto, dove].filter(Boolean).join(', ');
 }
 
-export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, app, sempreAccese, grafica }) {
+export function creaPannelloLuci({ scene, roomOf, pos, salaPoker, isAdmin, app, sempreAccese, grafica }) {
   // solo l'amministratore vero (isAdmin vale anche per chi ha i BTN per aprire la porta segreta)
   const admin = () => (app ? app.me?.()?.security === true : isAdmin());
   const consentito = () => PROVA || admin();
@@ -287,8 +288,10 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
   let serverBase = null,
     serverQuando = 0;
   const baseVera = () => serverBase ?? LUCI_BASE;
-  // valgono con Media e Alta: con la Bassa la Lobby resta quella di prima
-  const base = () => (grafica?.() === 'Bassa' ? {} : baseVera());
+  // valgono con tutte le grafiche. (Dal 13 dicembre il codice voleva escludere la Bassa, ma confrontava «Bassa» con
+  // «bassa» e non è mai successo: i valori che tutti vedono sono questi anche con la Bassa, e restano così; 15 dicembre)
+  const base = () => baseVera();
+  const bassa = () => String(grafica?.() || '').toLowerCase() === 'bassa';
   let valori = {};
   try {
     valori = JSON.parse(localStorage.getItem(CHIAVE) || '{}');
@@ -632,7 +635,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
       if (!k.startsWith('calcolata|')) attive.add(k);
     attiva();
     rifaiFoto();
-    if (d.open && !trascina) disegna();
+    if (aperto() && !trascina) disegna();
   }
   // i valori base e quelli salvati: appena la Lobby ha i suoi pezzi, e ogni tanto (i modelli arrivano dopo); per
   // tutti, non solo per chi vede il pannello
@@ -643,13 +646,13 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
     if (++giri < 6) setTimeout(ancora, 5000);
   };
   setTimeout(ancora, 4000);
-  // cambio di grafica (Bassa ↔ Media e Alta): i valori base entrano o escono
+  // cambio di grafica: con la Bassa la luce calcolata non c'è (il foglio aperto si ridisegna)
   let graficaVista = grafica?.();
   const seCambiaGrafica = () => {
     const g = grafica?.();
     if (g === graficaVista) return;
     graficaVista = g;
-    riapplica(Object.keys(baseVera()));
+    if (aperto() && !trascina) disegna();
   };
   // valori base salvati sul server: arrivano con l'elenco della Lobby (app.luciBase, portafoglio-app.js)
   const seCambiaServer = () => {
@@ -668,22 +671,12 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
     }
   };
 
-  // ---- il tondo e il foglio ----
-  const tondo = document.createElement('button');
-  tondo.type = 'button';
-  tondo.className = 'tondo';
-  tondo.textContent = '💡';
-  tondo.title = 'Pannello delle luci';
-  tondo.setAttribute('aria-label', 'Pannello delle luci');
-  tondo.hidden = true;
-  const pdx = el.querySelector('.l3d-pdx');
-  (pdx || el).prepend(tondo);
+  // ---- la zona «Luci» del pannello di amministrazione (pannello-admin.js: il tondo e la finestra) ----
   let accese = false;
   setInterval(() => {
     seCambiaGrafica();
     seCambiaServer();
     const s = consentito();
-    if (tondo.hidden === s) tondo.hidden = !s;
     // per le prove: tutte le luci accese sempre, passando da una sala all'altra non si accendono e spengono (luci.js)
     if (s && !accese) {
       accese = true;
@@ -699,30 +692,25 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
     fotoT = setTimeout(() => Object.values(regoleSale).forEach(r => r.rifaiFoto?.()), Math.max(700, resta));
   };
 
-  const d = document.createElement('dialog');
-  d.className = 'pannello-luci';
-  d.style.cssText =
-    'background:#111014;color:#eee3cc;border:1px solid #8a6d32;border-radius:14px;padding:14px 16px;width:min(94vw,460px);max-height:86vh;overflow:auto;font:14px system-ui,sans-serif;user-select:none;-webkit-user-select:none;position:fixed;top:56px;right:10px;left:auto;margin:0;z-index:100';
-  document.body.append(d);
+  const d = document.createElement('div');
+  d.className = 'zona-luci';
+  const aperto = () => !!d.closest('dialog')?.open;
   let stanza = 'Lobby';
   let trascina = false; // mentre un cursore si trascina il foglio non si ridisegna
   d.addEventListener('pointerdown', () => (trascina = true));
   addEventListener('pointerup', () => (trascina = false));
   addEventListener('pointercancel', () => (trascina = false));
-  tondo.onclick = () => {
-    if (document.pointerLockElement) document.exitPointerLock?.();
+  // la zona si apre sulla sala dove sei
+  const apri = () => {
     const p = pos();
     stanza = roomOf(p.x, p.z);
     if (!STANZE.includes(stanza)) stanza = 'Lobby';
-    window.getSelection?.()?.removeAllRanges();
     cerca();
     disegna();
-    // non bloccante: resta aperto di lato e intanto si gira la visuale col mouse (comandi.js non aggancia il mouse)
-    d.show();
   };
 
   const stileTasto =
-    'border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc;border-radius:8px;height:28px;cursor:pointer;padding:0 6px';
+    'width:auto;min-height:0;margin:0;font-weight:400;border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc;border-radius:8px;height:28px;cursor:pointer;padding:0 6px';
   // una riga: in alto il nome (con il tondo del colore e «👁»), sotto − cursore + e il numero
   function riga(box, { chiave, nome, sotto = '', colore, valore, cambia, occhio = false }) {
     const r = document.createElement('div');
@@ -772,7 +760,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
     s.step = '1';
     s.value = String(Math.min(valore, 100));
     s.setAttribute('aria-label', nome);
-    s.style.cssText = 'width:100%;accent-color:#d9b45a';
+    s.style.cssText = 'width:100%;margin:0;min-height:0;padding:0;accent-color:#d9b45a';
     // il numero si può anche scrivere, oltre 100 (fino a 1000): il cursore si ferma a 100 (13 dicembre 2026, il
     // proprietario: «oltre al 100% dai la possibilità di immettere un valore più alto»)
     const num = document.createElement('input');
@@ -783,7 +771,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
     num.value = String(valore);
     num.setAttribute('aria-label', nome + ': numero');
     num.style.cssText =
-      'width:100%;box-sizing:border-box;padding:3px 4px;border-radius:6px;border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc;text-align:right;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text';
+      'width:100%;margin:0;min-height:0;box-sizing:border-box;padding:3px 4px;border-radius:6px;border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc;text-align:right;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text';
     let ora = valore;
     const metti = v => {
       if (!Number.isFinite(v)) return;
@@ -895,12 +883,10 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
     for (const v of voci.values()) delete v.dati; // cosa è nascosto adesso può essere cambiato
     const testa = document.createElement('div');
     testa.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
-    const h = document.createElement('h3');
-    h.textContent = '💡 Luci';
-    h.style.cssText = 'margin:0;color:#d9b45a;font-weight:600;flex:1';
     const scelta = document.createElement('select');
+    scelta.setAttribute('aria-label', 'Sala');
     scelta.style.cssText =
-      'padding:6px;border-radius:8px;border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc';
+      'flex:1;width:auto;margin:0;min-height:0;padding:6px;border-radius:8px;border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc';
     for (const n of STANZE) scelta.append(new Option(nomeStanza(n), n));
     scelta.value = stanza;
     scelta.onchange = () => {
@@ -921,7 +907,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
       if (!lampeggio) fineLampo();
       disegna();
     };
-    testa.append(h, lamp, scelta);
+    testa.append(scelta, lamp);
     d.append(testa);
     const nota = document.createElement('div');
     nota.style.cssText = 'color:#a99a80;font-size:12px;margin-top:4px';
@@ -931,8 +917,8 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
         ? `Valori base salvati sul server${serverQuando > 1 ? ' il ' + new Date(serverQuando).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : ''}.`
         : 'Valori base del file luci-base.js (il server non ne ha).') +
       ' Quello che cambi resta su questo telefono finché non tocchi «Salva sul server».' +
-      (grafica?.() === 'Bassa'
-        ? ' Con la grafica Bassa i valori base non valgono: prova con Media o Alta.'
+      (bassa()
+        ? " Con la grafica Bassa la luce calcolata in Blender non c'è: per quella prova con Media o Alta."
         : '');
     d.append(nota);
 
@@ -958,7 +944,7 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
     // luce calcolata (con la Bassa non c'è: la sala resta quella di prima)
     const sala = CALCOLATE[stanza],
       reg = sala && regoleSale[sala];
-    if (reg && grafica?.() !== 'Bassa') {
+    if (reg && !bassa()) {
       titolo(d, 'Luce calcolata in Blender', 'vale con la grafica Media e Alta');
       for (const g of reg.gruppi()) {
         const k = `calcolata|${sala}|${g}`;
@@ -1157,7 +1143,6 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
       salva();
       disegna();
     });
-    tasto('Chiudi', () => d.close());
     d.append(fila);
     righeEsito = document.createElement('div');
     righeEsito.style.cssText = 'color:#d9b45a;font-size:12.5px;margin-top:8px;min-height:1em';
@@ -1166,5 +1151,5 @@ export function creaPannelloLuci({ el, scene, roomOf, pos, salaPoker, isAdmin, a
   }
   if (PROVA)
     window.pannelloLuciProva = { voci, cerca, dati, mostra, val, scene, roomOf, tuttiIValori, attive };
-  return { tondo, apri: () => tondo.onclick() };
+  return { zona: d, apri, consentito };
 }

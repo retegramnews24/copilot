@@ -198,6 +198,16 @@ export async function runCommand(ctx, env, a, testo, now = Date.now()) {
     const cassa = w.vassoio?.coin;
     return {
       ok: true,
+      // per il pannello di amministrazione (zona Persone): gli stessi numeri, in ordine
+      dati: {
+        saldo: {
+          utente: '@' + who.username,
+          btn: w.btn | 0,
+          gettoni: w.gettoni | 0,
+          cassa: { btn: cassa?.btn | 0, gettoni: cassa?.gettoni | 0 },
+          lega: w.lega?.until > now ? w.lega.until : 0
+        }
+      },
       righe: [
         who.label + ' · ' + n(w.btn) + ' BTN · ' + n(w.gettoni) + ' gettoni',
         'Nella cassa da ritirare: ' +
@@ -246,16 +256,36 @@ export async function runCommand(ctx, env, a, testo, now = Date.now()) {
     if (cmd === '/stato')
       return {
         ok: true,
+        // per il pannello di amministrazione (zona Server)
+        dati: {
+          stato: {
+            versione: VERSION,
+            ambiente: env?.APP_ENV || 'production',
+            collegati: list.length,
+            inUso: [...new Set(inUse)]
+          }
+        },
         righe: [
           'Binottoland ' + VERSION + ' · ' + (env?.APP_ENV || 'production'),
           'Collegati adesso: ' + list.length,
           'Giochi e macchine in uso: ' + (inUse.length ? [...new Set(inUse)].join(', ') : 'nessuno')
         ]
       };
-    if (!list.length) return { ok: true, righe: ['Nessuno collegato adesso.'] };
+    if (!list.length) return { ok: true, dati: { persone: [] }, righe: ['Nessuno collegato adesso.'] };
     const names = await namesById(ctx);
     return {
       ok: true,
+      // per il pannello di amministrazione (zona Persone): id, nome, @utente (se ha aperto l'app) e dove sta
+      dati: {
+        persone: list
+          .map(s => ({
+            id: String(s.a.user.id),
+            nome: String(s.a.user.name || 'Giocatore').slice(0, 30),
+            utente: names.get(String(s.a.user.id)) || null,
+            dove: where(s.a)
+          }))
+          .sort((x, y) => x.nome.localeCompare(y.nome))
+      },
       righe: [
         'Collegati adesso (' + list.length + '):',
         ...list
@@ -398,7 +428,14 @@ export async function commandMessage(room, ws, a, b) {
     return r;
   });
   const w = await readWallet(room.ctx, a);
-  if (w) ws.send(JSON.stringify(walletMessage(w, { comando: { ok: out.ok, righe: out.righe } })));
+  // rif: il numero che il telefono ha dato al comando (il pannello di amministrazione sa così a chi va la risposta)
+  const comando = {
+    ok: out.ok,
+    righe: out.righe,
+    ...(out.dati ? { dati: out.dati } : {}),
+    ...(Number.isInteger(b.rif) ? { rif: b.rif } : {})
+  };
+  if (w) ws.send(JSON.stringify(walletMessage(w, { comando })));
   if (out.to) await room.lobbyHub?.tellWallets?.([out.to]);
   if (out.annuncio || out.dopo === 'classifica' || out.dopo === 'presenze')
     await room.lobbyHub?.lobbyBroadcast?.();

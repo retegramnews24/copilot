@@ -77,14 +77,25 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   lampeggio solo nel disegno (il gioco e le foto dei riflessi non lo vedono), interruttore, salvataggio, valori del
   server che arrivano a un altro telefono e il ritorno a quelli del file; impronta della Lobby uguale; prove leggere,
   `test:pagine` e la prova nuova `tests/luci-lobby.test.mjs` passate.
-- **Da provare dal proprietario su staging:** aprire 💡, guardare i nomi sala per sala, «👁», «Salva sul server» e
+- **Da provare dal proprietario su staging:** aprire 🛠 → «💡 Luci», guardare i nomi sala per sala, «👁», «Salva sul server» e
   poi controllare da un altro telefono (o dopo aver ricaricato) che i valori restino.
 - Da sapere: le luci del gioco hanno nella chiave la forza della prima volta che si vedono; lumini e luci della sala
   poker a volte partono a 0 e la chiave cambia (es. `luce|Sala poker|Luce|#ffd9a0|0` invece di `…|1920`): un valore
   salvato con una chiave può non valere la volta dopo. C'era già prima; da sistemare a parte se dà fastidio.
-- **Da decidere col proprietario: pannello di amministrazione** (richiesta del 15 dicembre 2026): il pannello delle
-  luci diventerà un pannello con più zone: luci, terminale (la riga di comando di `docs/riga-di-comando.md` con
-  completamento dei comandi e cronologia con le frecce), altre zone da definire.
+- **Pannello di amministrazione (15 dicembre 2026, sera; zone scelte dal proprietario: Luci, Terminale, Persone,
+  Server).** Il tondo ora è «🛠» (`public/lobby3d/pannello-admin.js`); le luci sono la zona «💡 Luci». Terminale: la
+  riga di comando dentro la finestra, anche sul telefono, Tab completa comando e @nome (suggerimenti toccabili),
+  cronologia con le frecce che resta sul telefono. Persone: chi è collegato (`/chi`), saldo, premi, «📍 Vai da lui»,
+  «Sblocca» (due tocchi), «+ BTN» e «+ Gettoni» che scrivono il comando nel terminale (il numero lo metti tu). Server:
+  versione, ambiente, collegati, cosa è in uso (`/stato`), fotogrammi del telefono, registro, record, backup e
+  annuncio a tutti (due tocchi). Solo comandi che c'erano già; il server ora rimanda anche i dati in ordine (`dati`
+  di `/chi`, `/stato`, `/saldo`) e il numero del comando (`rif`). Provato in `/_prova-comando.html` (server finto
+  ampliato): zone, Tab, cronologia, due tocchi, ` che apre ancora la riga in alto; prove leggere, `test:pagine`,
+  `test:ui` passate. **Da provare dal proprietario su staging** (dal telefono e dal computer).
+- **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
+  e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). Lasciato
+  così per non cambiare quello che si vede; tolto il controllo che non scattava. Con la Bassa la zona Luci non mostra
+  la luce calcolata (lì non c'è).
 
 ## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `main` dalla 1.1.14)
 
