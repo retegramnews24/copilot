@@ -93,8 +93,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   ampliato): zone, Tab, cronologia, due tocchi, ` che apre ancora la riga in alto; prove leggere, `test:pagine`,
   `test:ui` passate. **Da provare dal proprietario su staging** (dal telefono e dal computer).
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
-  e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). Lasciato
-  così per non cambiare quello che si vede; tolto il controllo che non scattava. Con la Bassa la zona Luci non mostra
+  e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
+  del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo
+  che non scattava. Con la Bassa la zona Luci non mostra
   la luce calcolata (lì non c'è).
 
 ## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `main` dalla 1.1.14)
