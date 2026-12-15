@@ -78,6 +78,19 @@ const PAGES = [
   ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 300000]
 ];
 
+// Su GitHub le pagine si dividono in tre lavori che girano insieme (PAGINE_PARTE=1, 2 o 3, in
+// .github/workflows/tests.yml; 15 dicembre 2026, il proprietario: «facciamo di meglio»): le tre che aspettano tutta
+// la Lobby 3D (circa 2,5 minuti l'una sulla macchina di GitHub) una per parte, le altre a turno. Senza PAGINE_PARTE
+// (in locale) tutte.
+const PARTI = 3;
+const parte = Number(process.env.PAGINE_PARTE) || 0;
+let leggere = 0,
+  pesanti = 0;
+const DA_APRIRE = PAGES.filter(([, , wait = 60000]) => {
+  const p = wait >= 300000 ? pesanti++ % PARTI : leggere++ % PARTI;
+  return !parte || p === parte - 1;
+});
+
 function startServer() {
   const server = spawn(process.execPath, [join(root, 'scripts/anteprima.mjs'), String(PORT)], {
     stdio: ['ignore', 'pipe', 'inherit']
@@ -165,7 +178,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addInitScript(() => localStorage.setItem('binottoland-sound', 'off'));
   // 60 secondi per pagina: la macchina di GitHub, senza scheda video, è molto più lenta di un computer di casa
-  for (const [path, ready, wait = 60000] of PAGES) {
+  for (const [path, ready, wait = 60000] of DA_APRIRE) {
     const t0 = Date.now();
     const page = await context.newPage();
     const problems = [];
@@ -212,6 +225,8 @@ if (failed.length) {
 }
 console.log(
   '\nPASS Pagine: ' +
-    PAGES.length +
-    ' pagine aperte in un browser vero, nessun errore e nessun file mancante.'
+    DA_APRIRE.length +
+    ' pagine aperte in un browser vero' +
+    (parte ? ' (parte ' + parte + ' di ' + PARTI + ')' : '') +
+    ', nessun errore e nessun file mancante.'
 );

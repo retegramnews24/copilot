@@ -1,5 +1,5 @@
 // Partite lunghe a caso con seme fisso: calcio balilla e biliardo (analisi 7.13). Non è un file *.test: npm test non
-// lo fa girare. Su GitHub è un passo in più che non blocca (continue-on-error in .github/workflows/tests.yml): se
+// lo fa girare. Su GitHub è un lavoro a parte che non blocca (continue-on-error in .github/workflows/tests.yml): se
 // trova qualcosa lo dice, con il seme per rifare la stessa partita.
 //   npm run test:partite-lunghe               (circa 2 minuti)
 //   node tests/partite-lunghe.mjs --minuti 10  (più a lungo)
