@@ -14,6 +14,9 @@ const PORT = 8797;
 const base = 'http://localhost:' + PORT;
 
 // pagina → segno che l'avvio è finito (facoltativo) e quanto aspettarlo
+// le pagine che aspettano tutta la Lobby 3D: 420 s (15 dicembre 2026: sulla macchina di GitHub, 4 processori e niente
+// scheda video, la Lobby della 1.1.20 è stata pronta a 267 s e _prova-gt-amici non ha fatto in tempo a sedersi entro 300)
+const PESANTE = 420000;
 const PAGES = [
   ['/zona/index.html', 'typeof globalThis.zonaStato === "function"'],
   ['/zona/index.html?online', 'typeof globalThis.zonaStato === "function"'],
@@ -34,16 +37,20 @@ const PAGES = [
   // i 4 cabinati da guida di Binotto GT nella Lobby 3D con due amici finti seduti (anteprima/_prova-gt-cabinati.html)
   ['/_prova-gt-cabinati.html', 'window.pronto === true'],
   // vista da fuori e visore (anteprima/_prova-gt-amici.html): seduto al cabinato 2, la corsa sullo schermo. Come
-  // _prova-lobby.html aspetta la Lobby tutta caricata e preparata: 300 s, perché sulla macchina di GitHub (senza scheda
+  // _prova-lobby.html aspetta la Lobby tutta caricata e preparata: PESANTE (420 s), perché sulla macchina di GitHub (senza scheda
   // video) ci vuole di più (13 dicembre, 1.1.6: Lobby pronta in 148 s su GitHub contro 82 s con la 1.1.4, mentre in
   // locale col disegno senza scheda video e 4 processori le due versioni sono pari, circa 78 s)
   [
     '/_prova-gt-amici.html',
     'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"',
-    300000
+    PESANTE
   ],
   // Link tra cabinati, sala d'attesa, gara singola e campionato (anteprima/_prova-gt-link.html): seduto al cabinato
-  ['/_prova-gt-link.html', 'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"', 300000],
+  [
+    '/_prova-gt-link.html',
+    'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"',
+    PESANTE
+  ],
   // Binotto GT in corsa senza server (anteprima/_prova-gt-corsa.html): stanza arrivata nel gioco
   [
     '/_prova-gt-corsa.html',
@@ -74,8 +81,8 @@ const PAGES = [
   // quadri di William, Nike e Milky coi lumini (anteprima/_prova-quadri.html): tutti e tre caricati, con la fiammella
   ['/_prova-quadri.html', 'window.quadri?.quadri.filter(q => q.fiamma).length === 3'],
   // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
-  // pagina riprova fino a 290 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
-  ['/_prova-lobby.html', 'window.improntaEsito !== undefined', 300000]
+  // pagina riprova fino a 410 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
+  ['/_prova-lobby.html', 'window.improntaEsito !== undefined', PESANTE]
 ];
 
 // Su GitHub le pagine si dividono in tre lavori che girano insieme (PAGINE_PARTE=1, 2 o 3, in
@@ -87,7 +94,7 @@ const parte = Number(process.env.PAGINE_PARTE) || 0;
 let leggere = 0,
   pesanti = 0;
 const DA_APRIRE = PAGES.filter(([, , wait = 60000]) => {
-  const p = wait >= 300000 ? pesanti++ % PARTI : leggere++ % PARTI;
+  const p = wait >= PESANTE ? pesanti++ % PARTI : leggere++ % PARTI;
   return !parte || p === parte - 1;
 });
 
