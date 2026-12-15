@@ -120,6 +120,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   «PLAYGROUND» (`lobby3d/atrio.js`). Tutti e due leggono `#app-version`, che aggiorna ogni rilascio
   (`scrittaVersione()` in `page-version.js`); su staging «v1.1.19 dev» (richiesta del proprietario).
   `/_prova-lobby.html?versione=1.1.19&dev` per vedere la scritta del muro nell'anteprima.
+- **1.1.20 ferma alle prove di GitHub (15 dicembre 2026, sera):** cadeva solo `_prova-gt-amici` (parte 1 delle
+  pagine) per tempo: sulla macchina di GitHub (4 processori, niente scheda video) la Lobby è stata pronta a 267 s e
+  sedersi al cabinato non è stato in tempo entro 300 s (il 13 dicembre la Lobby ci metteva 148 s). Nessun errore.
+  Limite delle tre pagine che aspettano tutta la Lobby portato a 420 s (`PESANTE` in `tests/pagine.test.mjs`,
+  `_prova-lobby.html` riprova fino a 410 s). `PAGINE_SENZA_SCHEDA=1` per provare in locale senza scheda video
+  (qui la Lobby è pronta a 74 s). Da guardare a parte: la Lobby su GitHub è sempre più lenta da preparare.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo
