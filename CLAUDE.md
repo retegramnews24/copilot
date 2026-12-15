@@ -42,7 +42,9 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   Porta l'albero di staging nella cartella di `main`, versione +1, timbri, commit su `main`, staging allo stesso
   numero con commit, controllo «Nessuna differenza». Poi il push di `main` (col sì del proprietario) e di staging.
   Le prove lunghe (i 9 passi) le fa GitHub dopo il push (azione «Test»): se una cade si corregge subito e si rilascia
-  di nuovo. In locale prima del rilascio bastano le prove leggere.
+  di nuovo. In locale prima del rilascio bastano le prove leggere. Non serve aspettarle: Cloudflare pubblica `main` da
+  solo quando sono verdi (o dopo 12 minuti con le prove principali fatte da sé, `scripts/deploy-gate.mjs`). Per
+  sapere com'è andata: la pagina delle Actions di GitHub, non l'API senza accesso (60 richieste l'ora, finiscono).
 - Controlli a mano di `docs/controlli-prima-del-rilascio.md`: quando li chiede il proprietario.
 
 ## Commit e push
@@ -67,6 +69,8 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - I 9 passi di `.github/workflows/tests.yml` (`release:check`, `format:check`, `test`, `test:ui`,
   `test:simulator`, `test:access`, `test:table-runtime`, `test:multiplayer-runtime`, `test:pagine`) li fa GitHub
   dopo il push su `main`; in locale si lanciano solo quelli che servono al giro (o tutti se il proprietario lo chiede).
+  Su GitHub girano insieme su più macchine (dal 15 dicembre 2026): i primi otto in un lavoro, `test:pagine` diviso in
+  tre parti (`PAGINE_PARTE`, una Lobby 3D intera per parte), le partite lunghe a parte (non bloccano).
 - `test:pagine` apre le pagine dei giochi e dell'app in Chrome o Edge senza finestra (Playwright, `playwright-core`) e
   fallisce su un errore o un file mancante; controlla anche l'impronta della Lobby 3D. Pagina o gioco nuovo: va
   aggiunto all'elenco in `tests/pagine.test.mjs`. Utile anche su staging dopo una modifica a una pagina (circa 1 minuto).
