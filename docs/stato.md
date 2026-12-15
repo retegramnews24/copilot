@@ -9,15 +9,17 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.14** (15 dicembre, notte; prima 1.1.13 il 14). La 1.1.14 porta Ruggine 89 col telefono in
+- `main` e `staging`: **1.1.15** (15 dicembre; prima 1.1.14 la notte). La 1.1.15 porta il menu «Da solo / Online»
+  nella Lobby 3D davanti ai giochi con due modi (`public/lobby3d/menu-gioco.js`) e il rilascio con un comando solo
+  (`scripts/rilascio-main.mjs`), portati su `main` su richiesta del proprietario. La 1.1.14 portava Ruggine 89 col telefono in
   orizzontale e dal cabinato, il giro dei menu e il piano dello standard (`docs/menu-giochi.md`). Tutto quello che era su `staging` è su
   `main`: Ruggine 89 in più giocatori, piste nuove e sparo spento, giochi da tavolo dalla 3D senza la scheda nascosta
   (portati su `main` su richiesta del proprietario **senza la prova su staging**: vanno provati sull'app vera). Si va
-  avanti col solito +1 (1.1.15…; niente zeri davanti, npm non li accetta). **Da fare
+  avanti col solito +1 (1.1.16…; niente zeri davanti, npm non li accetta). **Da fare
   sull'app vera:** i controlli a mano di `docs/controlli-prima-del-rilascio.md` (non fatti dalla 1.0.96; il 14
   dicembre il proprietario ha provato su staging lavagna, Lobby, simulatore e sala giochi), `/api/health` col numero
   nuovo, le voci «da provare» qui sotto.
-- Uscite: 1.1.14 Ruggine 89 in orizzontale e dal cabinato, giro dei menu · 1.1.13 Ruggine 89 in più giocatori con piste nuove e sparo spento, giochi da tavolo dalla 3D · 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
+- Uscite: 1.1.15 menu «Da solo / Online» nella 3D · 1.1.14 Ruggine 89 in orizzontale e dal cabinato, giro dei menu · 1.1.13 Ruggine 89 in più giocatori con piste nuove e sparo spento, giochi da tavolo dalla 3D · 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
   vetro, pannelli, ardesia, lacca e metallo veri, luci base nuove · 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
   valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
   blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
@@ -46,6 +48,20 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   livello nuovo (le piste sono più grandi: la vista dall'alto le inquadra tutte?).
 - Da guardare: la gara gira sul telefono di chi guida (posizioni 10 volte al secondo): se le auto degli altri
   scattano, si può aumentare il ritmo o l'anticipo in `followRemote` (`public/ruggine/main.js`).
+
+## Menu «Da solo / Online» nella Lobby 3D (15 dicembre 2026, su `main` dalla 1.1.15)
+
+- Il proprietario non vedeva la gara di Ruggine 89 dalla 3D: con la 1.1.14 il cabinato partiva diretto da soli. Fatto
+  il menu standard nella 3D (`public/lobby3d/menu-gioco.js`, agganciato in `lobby3d.js` prima del gettone): davanti a
+  un gioco con due modi «Gioca» apre «Da solo» (oro) · «Online» · «✕»; poi parte il gioco con `app.gioca`
+  (`giocaModo` in `games-catalog.js`: tavoli e Golf con le scelte di base, senza le schede della 2D). Visto dal
+  proprietario al cabinato di Ruggine; spariva dopo un attimo (si chiudeva quando cambiava il gioco «vicino»), corretto:
+  ora si chiude solo allontanandosi di 2,5 m, con ✕ o Esc. Provato nell'anteprima: resta aperto, Online senza gettone
+  apre «Nuova gara» di Ruggine, Da solo col gettone apre la corsa da soli. **Da provare dal proprietario su staging:**
+  Ruggine dal cabinato, poi Moto Trial, Golf, i tavoli, F1 e Biliardo dalla 3D.
+- **Metodo nuovo** (scelte del proprietario, 15 dicembre 2026, in `CLAUDE.md`): lavoro a giri, staging caricato da
+  Claude senza chiedere, rilascio su `main` con `node scripts/rilascio-main.mjs` (prove lunghe fatte da GitHub dopo il
+  push), meno domande (grafica e menu li decide Claude secondo gli standard).
 
 ## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `main` dalla 1.1.14)
 
@@ -451,8 +467,8 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 - Per ora poche analisi nuove.
 - Avvisi dei giochi nella campanella, non nella chat (dalla 1.0.30). Nella Lobby 3D stanno sulla bacheca: aperta
   con «Apri», ogni avviso ha il suo tasto (Entra, Riprendi…), come nella campanella (dalla 1.0.44).
-- Commit solo quando lo chiede il proprietario; il push lo fa Claude solo dopo il suo sì in chat, uno per volta
-  (o lui da GitHub Desktop).
+- Staging: commit e push li fa Claude da solo a ogni giro pronto e provato; `main`: push solo col sì del
+  proprietario, un sì per rilascio (15 dicembre 2026; prima si chiedeva anche per staging).
 - Le informazioni di lavoro su Binottoland stanno solo qui nel repo (`CLAUDE.md`, questo file, i documenti dei
   giochi), non nelle note di Claude.
 - Pagine di prova in git nella cartella `anteprima/`, fuori da `public/`.
