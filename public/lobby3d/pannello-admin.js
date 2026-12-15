@@ -2,7 +2,9 @@
 // amministrazione»; zone scelte da lui: Luci, Terminale, Persone, Server). Solo l'amministratore vero
 // (app.me().security) e le pagine di prova dell'anteprima. Un tondo «🛠» a destra apre la finestra di lato, non
 // bloccante: si cammina e si gira la visuale mentre è aperta (comandi.js lascia passare i tasti con la classe
-// pannello-luci). L'ultima zona aperta resta sul telefono.
+// pannello-luci). Si apre sul cruscotto (scelta del proprietario, proposta 2): quattro riquadri coi numeri del momento
+// (luci salvate, persone collegate, versione del server, ultimo comando) e gli ultimi comandi; un tocco entra nella zona,
+// «←» torna al cruscotto.
 // - Luci: pannello-luci.js (cursori, lampeggio, «Salva sul server»).
 // - Terminale: la riga di comando (public/riga-comando.js, docs/riga-di-comando.md) dentro la finestra, anche sul
 //   telefono: Tab completa, frecce per la cronologia.
@@ -10,9 +12,8 @@
 //   BTN e gettoni già scritti nel terminale (il numero lo mette l'amministratore).
 // - Server: versione e persone collegate (/stato), registro dei comandi, record, annuncio a tutti e backup (due tocchi).
 // Le zone Persone e Server usano solo i comandi che c'erano già: il server controlla che sia l'amministratore.
-import { creaPannelloLuci } from './pannello-luci.js?v=51a089653a';
+import { creaPannelloLuci } from './pannello-luci.js?v=03996ec480';
 
-const CHIAVE_ZONA = 'binottoland-pannello-admin-zona';
 const PROVA = location.pathname.includes('/_prova');
 const ZONE = [
   ['luci', '💡 Luci'],
@@ -95,54 +96,130 @@ export function creaPannelloAdmin({ el, app, place, ...perLuci }) {
   d.setAttribute('aria-label', 'Pannello di amministrazione');
   d.style.cssText = `background:#111014;color:${TESTO};border:1px solid ${BORDO};border-radius:14px;padding:10px 14px 14px;width:min(94vw,500px);max-height:86vh;overflow:auto;font:14px system-ui,sans-serif;user-select:none;-webkit-user-select:none;position:fixed;top:56px;right:10px;left:auto;margin:0;z-index:100`;
   document.body.append(d);
+  // in alto: «←» (dentro una zona: torna al cruscotto), il titolo, «✕»
   const testa = pezzo(
     'div',
-    'display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:-10px;background:#111014;padding:4px 0 8px;margin-bottom:4px;border-bottom:1px solid #2b2620;z-index:1'
+    'display:flex;gap:8px;align-items:center;position:sticky;top:-10px;background:#111014;padding:4px 0 8px;margin-bottom:6px;border-bottom:1px solid #2b2620;z-index:1'
   );
-  const linguette = new Map();
-  for (const [z, nome] of ZONE) {
-    const b = tasto(nome, () => mostra(z), 'padding:6px 9px');
-    b.setAttribute('role', 'tab');
-    linguette.set(z, b);
-    testa.append(b);
-  }
-  const chiudi = tasto('✕', () => d.close(), 'margin-left:auto;padding:6px 10px');
+  const indietro = tasto('←', () => mostra('cruscotto'), 'padding:6px 12px');
+  indietro.setAttribute('aria-label', 'Torna al cruscotto');
+  const titolo = pezzo('div', `flex:1;color:${ORO};font-weight:600;font-size:16px`);
+  const chiudi = tasto('✕', () => d.close(), 'padding:6px 12px');
   chiudi.setAttribute('aria-label', 'Chiudi il pannello');
-  testa.append(chiudi);
+  testa.append(indietro, titolo, chiudi);
   const corpo = pezzo('div');
   d.append(testa, corpo);
   const zone = {
+    cruscotto: pezzo('div'),
     luci: luci.zona,
     terminale: pezzo('div'),
     persone: pezzo('div'),
     server: pezzo('div')
   };
-  let zona = localStorage.getItem(CHIAVE_ZONA);
-  if (!zone[zona]) zona = 'luci';
+  let zona = 'cruscotto';
 
   function mostra(z) {
     zona = z;
-    localStorage.setItem(CHIAVE_ZONA, z);
-    for (const [k, b] of linguette) {
-      b.setAttribute('aria-selected', String(k === z));
-      b.style.background = k === z ? ORO : FONDO;
-      b.style.color = k === z ? '#111' : TESTO;
-      b.style.fontWeight = k === z ? '600' : '400';
-    }
+    indietro.hidden = z === 'cruscotto';
+    titolo.textContent = z === 'cruscotto' ? 'Amministrazione' : ZONE.find(([k]) => k === z)[1];
     corpo.replaceChildren(zone[z]);
-    if (z === 'luci') luci.apri();
+    d.scrollTop = 0;
+    if (z === 'cruscotto') disegnaCruscotto();
+    else if (z === 'luci') luci.apri();
     else if (z === 'terminale') disegnaTerminale();
     else if (z === 'persone') disegnaPersone();
     else disegnaServer();
   }
+  // si apre sempre sul cruscotto (scelta del proprietario, 15 dicembre 2026: proposta 2 «Cruscotto a riquadri»)
   tondo.onclick = () => {
     if (d.open) return d.close();
     if (document.pointerLockElement) document.exitPointerLock?.();
     window.getSelection?.()?.removeAllRanges();
     // non bloccante: resta aperto di lato e intanto si gira la visuale col mouse
     d.show();
-    mostra(zona);
+    mostra('cruscotto');
   };
+
+  // ---- Cruscotto: quattro riquadri coi numeri del momento, poi gli ultimi comandi ----
+  function riquadro(z, icona, nome, numero, sotto, coloreSotto = GRIGIO) {
+    const r = document.createElement('button');
+    r.type = 'button';
+    r.className = 'riquadro-' + z;
+    r.setAttribute('aria-label', nome + ': ' + numero + ', ' + sotto);
+    r.style.cssText = `width:auto;min-height:0;margin:0;text-align:left;display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid ${BORDO};border-radius:12px;background:${FONDO};color:${TESTO};cursor:pointer;font:inherit;font-weight:400`;
+    r.append(
+      pezzo('div', 'font-size:14px', icona + ' ' + nome),
+      pezzo(
+        'div',
+        `font-size:22px;font-weight:600;color:${ORO};white-space:nowrap;overflow:hidden;text-overflow:ellipsis`,
+        numero
+      ),
+      pezzo('div', `font-size:12px;color:${coloreSotto}`, sotto)
+    );
+    r.onclick = () => mostra(z);
+    return r;
+  }
+  async function disegnaCruscotto() {
+    const box = zone.cruscotto,
+      t = terminale();
+    const griglia = pezzo('div', 'display:grid;grid-template-columns:1fr 1fr;gap:10px');
+    const sotto = pezzo('div', 'margin-top:14px');
+    box.replaceChildren(griglia, sotto);
+    const disegna = (chi, stato, registro) => {
+      const l = luci.riassunto();
+      const ultimo = t?.ultimo?.();
+      griglia.replaceChildren(
+        riquadro(
+          'luci',
+          '💡',
+          'Luci',
+          String(l.voci),
+          (l.server ? 'valori sul server' : 'valori del file') +
+            (l.cambiate ? ` · ${l.cambiate} da salvare` : '')
+        ),
+        riquadro(
+          'persone',
+          '👥',
+          'Persone',
+          chi === undefined ? '…' : chi ? String(chi.length) : '—',
+          chi === undefined ? 'chiedo al server' : chi ? 'collegate adesso' : 'serve il server'
+        ),
+        riquadro(
+          'server',
+          '🖥',
+          'Server',
+          stato === undefined ? '…' : stato ? stato.versione : '—',
+          stato === undefined
+            ? 'chiedo al server'
+            : stato
+              ? (stato.ambiente === 'staging' ? 'staging (prova)' : stato.ambiente) + ' · risponde'
+              : t
+                ? 'non risponde'
+                : 'serve il server',
+          stato ? '#9be08f' : stato === null && t ? '#ff8a7a' : GRIGIO
+        ),
+        riquadro(
+          'terminale',
+          '⌨️',
+          'Terminale',
+          ultimo ? ultimo.split(' ')[0] : '—',
+          ultimo ? ultimo : 'nessun comando ancora'
+        )
+      );
+      sotto.replaceChildren();
+      if (registro?.length) {
+        sotto.append(pezzo('div', `color:${GRIGIO};font-size:12.5px;margin-bottom:4px`, 'Ultimi comandi'));
+        for (const r of registro.slice(-4).reverse())
+          sotto.append(pezzo('div', 'font-size:12.5px;padding:5px 0;border-bottom:1px solid #2b2620', r));
+      }
+    };
+    disegna();
+    if (!t) return disegna(null, null);
+    const [c1, c2, c3] = await Promise.all([t.esegui('/chi'), t.esegui('/stato'), t.esegui('/registro')]);
+    if (zona !== 'cruscotto') return;
+    const registro = c3?.ok && !/vuoto/.test(c3.righe?.[0] || '') ? c3.righe : [];
+    disegna(c1?.dati?.persone ?? null, c2?.dati?.stato ?? null, registro);
+  }
 
   const senzaServer = box =>
     box.replaceChildren(
@@ -188,20 +265,20 @@ export function creaPannelloAdmin({ el, app, place, ...perLuci }) {
     if (zona !== 'persone') return;
     box.replaceChildren();
     const su = pezzo('div', 'display:flex;gap:8px;align-items:center;margin:6px 0 10px');
-    const titolo = pezzo('div', `flex:1;color:${ORO};font-weight:600`);
+    const intesta = pezzo('div', `flex:1;color:${ORO};font-weight:600`);
     su.append(
-      titolo,
+      intesta,
       tasto('↻ Aggiorna', () => disegnaPersone())
     );
     box.append(su);
     const persone = c?.dati?.persone;
     if (!Array.isArray(persone)) {
-      titolo.textContent = 'Persone collegate';
+      intesta.textContent = 'Persone collegate';
       const r = pezzo('div');
       righe(r, c);
       box.append(r);
     } else {
-      titolo.textContent = `Collegati adesso: ${persone.length}`;
+      intesta.textContent = `Collegati adesso: ${persone.length}`;
       if (!persone.length) box.append(pezzo('div', `color:${GRIGIO}`, 'Nessuno collegato adesso.'));
       for (const p of persone) box.append(scheda(p, t));
     }

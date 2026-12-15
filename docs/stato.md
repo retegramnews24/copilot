@@ -25,9 +25,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   (nessun errore). Succede sulle macchine lente di GitHub (pagine 14 minuti invece di 9; già il 14 dicembre, due
   volte): tetto alzato a 30 minuti con la 1.1.17 (prove verdi in 23 minuti). Poi (richiesta del proprietario: «facciamo
   di meglio») le prove girano su più macchine insieme: prove principali, pagine in tre parti (`PAGINE_PARTE` in
-  `tests/pagine.test.mjs`) e partite lunghe a parte; tetto di nuovo a 20 minuti per lavoro. Atteso: giro intero in
-  circa 7-10 minuti, così Cloudflare trova le prove finite prima dei suoi 12 minuti di attesa.
-- Uscite: 1.1.16 pannello di amministrazione e luci pulite · 1.1.15 menu «Da solo / Online» nella 3D · 1.1.14 Ruggine 89 in orizzontale e dal cabinato, giro dei menu · 1.1.13 Ruggine 89 in più giocatori con piste nuove e sparo spento, giochi da tavolo dalla 3D · 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
+  `tests/pagine.test.mjs`) e partite lunghe a parte; tetto di nuovo a 20 minuti per lavoro. **1.1.18 su `main`: prove
+  verdi in 5 minuti e 45 secondi** (prima 16-23): Cloudflare le trova finite prima dei suoi 12 minuti di attesa.
+- Uscite: 1.1.18 prove di GitHub in parallelo (5¾ minuti) · 1.1.17 tetto delle prove a 30 minuti · 1.1.16 pannello di amministrazione e luci pulite · 1.1.15 menu «Da solo / Online» nella 3D · 1.1.14 Ruggine 89 in orizzontale e dal cabinato, giro dei menu · 1.1.13 Ruggine 89 in più giocatori con piste nuove e sparo spento, giochi da tavolo dalla 3D · 1.1.12 una lavagna sola, server che rilegge molte meno righe (memoria davanti allo spazio), sala giochi con
   vetro, pannelli, ardesia, lacca e metallo veri, luci base nuove · 1.1.11 luci calcolate e materiali veri in tutte le sale (biliardo, tavoli, cinema, atrio, sala giochi),
   valori base delle luci scelti dal proprietario e pannello delle luci per l'amministratore, porta segreta senza il
   blocco alla prima entrata, poltrone del cinema con Q/E, carta da parati della sala tavoli ·
@@ -100,6 +100,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   di `/chi`, `/stato`, `/saldo`) e il numero del comando (`rif`). Provato in `/_prova-comando.html` (server finto
   ampliato): zone, Tab, cronologia, due tocchi, ` che apre ancora la riga in alto; prove leggere, `test:pagine`,
   `test:ui` passate. **Da provare dal proprietario su staging** (dal telefono e dal computer).
+- **Cruscotto a riquadri (15 dicembre 2026, sera, scelta del proprietario tra tre proposte):** il pannello 🛠 si apre
+  su quattro riquadri (Luci, Persone, Server, Terminale) coi numeri del momento e gli ultimi comandi; un tocco entra
+  nella zona, «←» torna (`docs/riga-di-comando.md`). Provato in `/_prova-comando.html` sul computer e sul telefono;
+  su `staging`. **Da provare dal proprietario**, poi su `main` col suo sì.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo

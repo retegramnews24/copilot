@@ -1151,5 +1151,11 @@ export function creaPannelloLuci({ scene, roomOf, pos, salaPoker, isAdmin, app, 
   }
   if (PROVA)
     window.pannelloLuciProva = { voci, cerca, dati, mostra, val, scene, roomOf, tuttiIValori, attive };
-  return { zona: d, apri, consentito };
+  // per il cruscotto del pannello di amministrazione: quante voci, da dove, quante cambiate e non salvate
+  const riassunto = () => ({
+    voci: Object.keys(tuttiIValori()).length,
+    server: !!serverBase,
+    cambiate: Object.keys(valori).length
+  });
+  return { zona: d, apri, consentito, riassunto };
 }
