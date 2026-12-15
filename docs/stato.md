@@ -102,8 +102,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   `test:ui` passate. **Da provare dal proprietario su staging** (dal telefono e dal computer).
 - **Cruscotto a riquadri (15 dicembre 2026, sera, scelta del proprietario tra tre proposte):** il pannello 🛠 si apre
   su quattro riquadri (Luci, Persone, Server, Terminale) coi numeri del momento e gli ultimi comandi; un tocco entra
-  nella zona, «←» torna (`docs/riga-di-comando.md`). Provato in `/_prova-comando.html` sul computer e sul telefono;
-  su `staging`. **Da provare dal proprietario**, poi su `main` col suo sì.
+  nella zona, «←» torna (`docs/riga-di-comando.md`). Provato in `/_prova-comando.html` sul computer e sul telefono.
+  **Su `main` con la 1.1.19** (sì del proprietario; prove di GitHub verdi alle 18:42 UTC). La pubblicazione di
+  staging della 1.1.19 è fallita su Cloudflare all'ultimo passo (attivare la versione: «unknown error», codice 10013,
+  dopo aver caricato i file): guasto passeggero di Cloudflare, rifatta con un push nuovo. Se ricapita: «Retry build»
+  nel pannello di Cloudflare o un push qualsiasi su `staging`.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo
