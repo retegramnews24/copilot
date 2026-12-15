@@ -20,7 +20,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30 minuti: sulle macchine lente di GitHub le pagine nel browser durano 14 minuti invece di 9 e con 20 il lavoro
+    # veniva fermato a metà senza errori (14 e 15 dicembre 2026)
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
