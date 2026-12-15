@@ -27,18 +27,18 @@ import {createNotices} from './notices.js?v=2102e71fed';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
-import {createGTLink} from './binotto-gt-link.js?v=d63aa5e677';
-import {createMotoLink} from './moto-link.js?v=de3fca8697';
-import {createRuggineLink} from './ruggine-link.js?v=d29e380fc5';
+import {createGTLink} from './binotto-gt-link.js?v=572939842e';
+import {createMotoLink} from './moto-link.js?v=126e87e339';
+import {createRuggineLink} from './ruggine-link.js?v=84397aba98';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
-import {createGolfLink} from './golf-link.js?v=3eabbb1ee1';
-import {createArcadeLink} from './arcade-link.js?v=13a983c755';
-import {createF1Link} from './f1-link.js?v=3c27f639de';
-import {createBiliardoLink} from './biliardo-link.js?v=824ea3c049';
+import {createGolfLink} from './golf-link.js?v=ad26df5cf6';
+import {createArcadeLink} from './arcade-link.js?v=d6a4ad9432';
+import {createF1Link} from './f1-link.js?v=acf28c29c6';
+import {createBiliardoLink} from './biliardo-link.js?v=e8ee30f0e3';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=5610f28e6c';
+import { createClub3D } from './club-3d.js?v=f138a418c0';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=978e76d766';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=38aee97790';
@@ -52,7 +52,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.1.19',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.1.20',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});

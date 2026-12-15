@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { parquet, tiles, neonGrid, canvasTex, blackboard, gamesPoster } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { buildPannello } from './pannello-led.js?v=4870421f9d';
+import { scrittaVersione } from '../page-version.js?v=c4ea7ab270';
 
 export function buildAtrium(kit) {
   const { app, box, doorWall, finishPiece, glow, plane, point, rbox, room, scene, spots, std, wallZ } = kit;
@@ -112,6 +113,15 @@ export function buildAtrium(kit) {
           g.fillStyle = '#c07a2c';
           g.font = 'bold 66px Arial, sans-serif';
           g.fillText('P L A Y G R O U N D', 12, 200, w - 24);
+          // dopo «Playground», più piccolo, il numero di versione (15 dicembre 2026, il proprietario); preso da quello
+          // della pagina (#app-version, page-version.js): nelle pagine di prova senza l'app non c'è
+          const versione = scrittaVersione(); // «v1.1.19», o «v1.1.19 dev» su staging
+          if (versione) {
+            const dopo = Math.min(g.measureText('P L A Y G R O U N D').width, w - 24) + 12 + 26;
+            g.fillStyle = '#8a6a4a';
+            g.font = 'bold 40px Arial, sans-serif';
+            g.fillText(versione, dopo, 206, Math.max(60, w - dopo - 8));
+          }
         }),
         transparent: true
       }),

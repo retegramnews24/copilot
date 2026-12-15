@@ -4,7 +4,7 @@ import { blackboardLink } from './blackboard/link.js?v=bb859dccee';
 import { telegramHaptic } from './haptic.js?v=c280753040';
 import { renderNumberLeaders } from './leaderboard.js?v=d21e234cc4';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
-import { pageUrl } from './page-version.js?v=bb96854e22';
+import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);
 
 export function createArcadeLink({

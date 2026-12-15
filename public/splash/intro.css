@@ -90,6 +90,26 @@
   letter-spacing: -.075em;
   padding-top: .07em;
 }
+/* il numero di versione, piccolo, sotto «Playground» e allineato alla fine della «d» (15 dicembre 2026, il
+   proprietario, con la foto segnata): sta dentro la riga di «Playground», larga quanto la parola */
+/* la «d» in corsivo sporge di circa .135em (del titolo) oltre il suo spazio: il numero sporge altrettanto, così finisce
+   dove finisce l'inchiostro. --sporge è registrata come lunghezza: si calcola sul titolo e passa già in pixel */
+@property --sporge { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.bp-copy h2 span { width: fit-content; --sporge: .135em; }
+.bp-version {
+  display: block;
+  margin-top: .45rem;
+  margin-right: calc(-1 * var(--sporge) - .08em); /* e l'ultimo spazio tra le lettere */
+  text-align: right;
+  color: #f0e4e0b8;
+  font-size: clamp(.75rem, 1.2vw, .9rem);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  text-shadow: none;
+}
+.bp-version:empty { display: none; }
 .bp-copy p {
   max-width: 36ch;
   margin: clamp(.9rem, 3vh, 1.55rem) 0 0;

@@ -373,6 +373,28 @@ prima (i valori scelti non cambiano); cambia solo quello che si vede:
 - **Dalla sera del 15 dicembre è la zona «💡 Luci» del pannello di amministrazione** (`pannello-admin.js`, tondo «🛠»;
   le altre zone: Terminale, Persone, Server, in `docs/riga-di-comando.md`). `pannello-luci.js` non ha più tondo né
   finestra: dà la zona (`zona`) e `apri()`.
+- **Solo combinazioni (15 dicembre 2026, più tardi; il proprietario: «mi vanno bene se aggiungi altri 3 bei preset
+  studiati, puoi togliere tutti i setting per le luci, mi bastano quelli, un generale off e on, salva sul server e
+  basta»).** La zona Luci ora ha solo: la sala, «Attuale» e **sei** combinazioni per sala, «⏻ Spegni tutto» /
+  «💡 Riaccendi» (tutta la Lobby al buio, solo sul telefono dell'amministratore, niente si scrive) e «☁️ Salva sul
+  server» (due tocchi; col buio non salva). Tolti cursori, nomi delle voci, lampeggio, «Copia i valori», «Tutto spento»
+  e «Ai valori base» per sala, lampadario e applique della sala poker (restano nel tablet della sala). Le tre nuove:
+  atrio Lampadari protagonisti, Vetrine accese, Mattina presto; sala giochi Luna park, Torneo, Ultima partita;
+  biliardo Fumo e whisky, Finale del torneo, Neon del bar; sala tavoli Circolo del pomeriggio, Notte di poker, Lampade
+  basse; cinema Sala d'epoca, Titoli di coda, Luci al massimo; sala poker Mezzanotte, Lusso, Dopo il torneo. Il tasto
+  acceso è quello della combinazione che si vede adesso (se i valori sono misti, nessuno). Quello che resta del
+  «Tutto, ma pulito» qui sopra: le chiavi, i doppioni assorbiti, «Salva sul server».
+- **Combinazioni per sala** (15 dicembre 2026, sera; il proprietario: «teniamo buono tutto, studia come sono i valori
+  adesso e proponimi delle alternative»). In cima alla zona Luci, per atrio, sala giochi, biliardo, sala tavoli,
+  cinema e sala poker: «Attuale» e tre variazioni (`COMBINAZIONI` in `pannello-luci.js`). Ognuna moltiplica la forza
+  di ogni gruppo della sala (faretti, luci della sala, LED e lumini, schermo, luci del gioco, cose che brillano,
+  immagini) partendo dai valori base di adesso: non si sommano tra loro, «Attuale» torna com'era. Restano sul
+  telefono dell'amministratore finché non tocca «Salva sul server». Atrio: Accoglienza calda, Giorno pieno, Sera da
+  club. Sala giochi: Arcade al neon, Più morbida, Anni Ottanta. Biliardo: Solo il tavolo, Club inglese, Piena luce.
+  Sala tavoli: Partita a carte, Salotto caldo, Piena luce. Cinema: Film in corso, Prima del film, Intervallo. Sala
+  poker: Serata al tavolo, Fuoco e candele, Luce piena (lampadario e applique della sala poker restano quelli del
+  tablet, uguali per tutti). Valori di partenza studiati: atrio vicino al normale, sala giochi la più accesa (sala e
+  LED a 100), biliardo coi faretti alti, sala tavoli con la sala bassa e le lampade dei tavoli alte, cinema quasi buio.
 - I valori base valgono con tutte le grafiche: il controllo per la Bassa confrontava «Bassa» con «bassa» e non è mai
   scattato; lasciato così (è quello che tutti vedono). Con la Bassa la luce calcolata non c'è e non si mostra.
 

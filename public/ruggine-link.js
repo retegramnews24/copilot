@@ -4,7 +4,7 @@
 // Da soli il gioco si apre invece nel riquadro dei giochi arcade (arcade-link.js), col gettone.
 import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
-import { pageUrl } from './page-version.js?v=bb96854e22';
+import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);
 const LIMIT = 8;
 

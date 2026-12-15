@@ -1,5 +1,13 @@
+import { scrittaVersione } from '../page-version.js?v=c4ea7ab270';
+
 const splash = document.getElementById('playground-intro');
 const info = document.getElementById('playground-info');
+// il numero di versione sotto il titolo, preso da quello della pagina (#app-version, lo aggiorna ogni rilascio;
+// 15 dicembre 2026, il proprietario: «scrivi sempre nello splash in piccolo il numero di versione»)
+// («v1.1.19», e su staging «v1.1.19 dev»: page-version.js)
+const versione = scrittaVersione();
+const rigaVersione = document.getElementById('playground-version');
+if (versione && rigaVersione) rigaVersione.textContent = versione;
 // Splash di apertura: almeno 2 secondi. Se si entra nella Lobby 3D resta aperto mentre la Lobby si carica di
 // nascosto (codice, modelli, luci di ogni sala, film del cinema) e la barra ne mostra l'avanzamento vero, scorrendo
 // senza fermarsi (followLobby). Pronta, la
