@@ -108,7 +108,12 @@ async function launch() {
       return await chromium.launch({
         channel,
         headless: true,
-        args: ['--enable-unsafe-swiftshader', '--mute-audio']
+        // PAGINE_SENZA_SCHEDA=1: disegno senza scheda video anche in locale, come sulle macchine di GitHub
+        args: [
+          '--enable-unsafe-swiftshader',
+          '--mute-audio',
+          ...(process.env.PAGINE_SENZA_SCHEDA ? ['--disable-gpu', '--use-angle=swiftshader'] : [])
+        ]
       });
     } catch (error) {
       if (channel === channels.at(-1)) throw error;
