@@ -4,7 +4,7 @@
 // I colori dell'auto sono quelli del personaggio: scocca come la maglietta, striscia come i pantaloncini.
 import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
-import { pageUrl } from './page-version.js?v=bb96854e22';
+import { pageUrl } from './page-version.js?v=c4ea7ab270';
 import { readAppearance } from './appearance.js?v=44261e149e';
 const $ = id => document.getElementById(id);
 

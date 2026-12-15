@@ -4,7 +4,7 @@
 // joins, keeps the race in sync by polling and sends the moves; the iframe only shows and asks.
 // Riquadro, Telegram e giro di aggiornamento stanno nella base comune (gioco-link.js).
 import { createGameFrame, createPoller } from './gioco-link.js?v=bf8e9a46a9';
-import { pageUrl } from './page-version.js?v=bb96854e22';
+import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);
 
 export function createF1Link({

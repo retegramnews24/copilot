@@ -6,7 +6,7 @@ import { createGameFrame, createPoller } from './gioco-link.js?v=bf8e9a46a9';
 import { CAMPAIGNS, DEFAULT_CAMPAIGN } from './golf/courses.js?v=9eeb7374f6';
 import { golfColors } from './appearance.js?v=44261e149e';
 import { read, save } from './prefs.js?v=bd123656a4';
-import { pageUrl } from './page-version.js?v=bb96854e22';
+import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);
 
 export function createGolfLink({

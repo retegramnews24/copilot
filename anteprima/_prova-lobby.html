@@ -12,6 +12,17 @@
 localStorage.setItem('binottoland-sound', 'off');
 // ?admin: si entra come amministratore (si vede il tasto della porta segreta e la si apre, per provarla a piedi)
 const admin = new URLSearchParams(location.search).has('admin');
+// ?versione=1.1.19: il numero di versione come nell'app vera (#app-version), per vedere la scritta dell'atrio;
+// con &dev anche come sull'ambiente di prova («v1.1.19 dev»)
+const versioneProva = new URLSearchParams(location.search).get('versione');
+if (new URLSearchParams(location.search).has('dev')) document.documentElement.dataset.env = 'staging';
+if (versioneProva) {
+  const s = document.createElement('span');
+  s.id = 'app-version';
+  s.hidden = true;
+  s.textContent = 'Binottoland Playground ' + versioneProva;
+  document.body.append(s);
+}
 const app = new Proxy(admin ? { games: undefined, me: () => ({ security: true }) } : { games: undefined }, { get: (t, k) => (k in t ? t[k] : () => null) });
 const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
 const lobby = createLobby3D(app);

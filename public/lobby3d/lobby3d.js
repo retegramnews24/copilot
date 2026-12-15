@@ -54,7 +54,7 @@ import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=73e7d83605';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
-import { buildAtrium } from './atrio.js?v=68f0d66bb4';
+import { buildAtrium } from './atrio.js?v=87cada2713';
 import { buildCardRoom } from './sala-tavoli.js?v=c9abb95bb3';
 import { buildBilliardRoom } from './sala-biliardo.js?v=3d684607cb';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
@@ -79,7 +79,7 @@ import { buildControls } from './comandi.js?v=fcb02af78b';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloAdmin } from './pannello-admin.js?v=755e4ffcbf';
+import { creaPannelloAdmin } from './pannello-admin.js?v=ef27847539';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=c84c6c7fd3';
 
 

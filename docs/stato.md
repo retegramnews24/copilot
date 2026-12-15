@@ -113,6 +113,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   @nome) V, C e H venivano presi dalla Lobby (vista, gatta, comandi) e non si scrivevano (`comandi.js`). Provati
   nell'anteprima con la tastiera vera e con la grafica Alta. **Da provare dal proprietario su staging:** le
   combinazioni sala per sala, poi scegliere e salvare quelle che piacciono.
+- **Luci solo a combinazioni e numero di versione (15 dicembre 2026, tarda sera, su `staging`):** la zona Luci ha
+  solo sei combinazioni per sala più «Attuale», spegni/riaccendi e «Salva sul server» (`docs/finiture-lobby.md`,
+  «Solo combinazioni»). Numero di versione sempre in vista: nello splash «v1.1.19» piccolo sotto «Playground», con la
+  fine allineata alla «d» (`public/index.html`, `splash/intro.css`, `intro.js`), e sul muro dell'atrio dopo
+  «PLAYGROUND» (`lobby3d/atrio.js`). Tutti e due leggono `#app-version`, che aggiorna ogni rilascio
+  (`scrittaVersione()` in `page-version.js`); su staging «v1.1.19 dev» (richiesta del proprietario).
+  `/_prova-lobby.html?versione=1.1.19&dev` per vedere la scritta del muro nell'anteprima.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo

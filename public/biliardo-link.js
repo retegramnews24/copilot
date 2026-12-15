@@ -3,7 +3,7 @@
 // apre la partita (il server mette l'avviso con la specialità), entra, tiene lo stato aggiornato e manda i colpi;
 // l'iframe mostra e chiede. Riquadro, Telegram e giro di aggiornamento stanno nella base comune (gioco-link.js).
 import { createGameFrame, createPoller } from './gioco-link.js?v=bf8e9a46a9';
-import { pageUrl } from './page-version.js?v=bb96854e22';
+import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);
 
 export function createBiliardoLink({
