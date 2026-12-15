@@ -100,6 +100,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   di `/chi`, `/stato`, `/saldo`) e il numero del comando (`rif`). Provato in `/_prova-comando.html` (server finto
   ampliato): zone, Tab, cronologia, due tocchi, ` che apre ancora la riga in alto; prove leggere, `test:pagine`,
   `test:ui` passate. **Da provare dal proprietario su staging** (dal telefono e dal computer).
+- **Cruscotto a riquadri (15 dicembre 2026, sera, scelta del proprietario tra tre proposte):** il pannello 🛠 si apre
+  su quattro riquadri (Luci, Persone, Server, Terminale) coi numeri del momento e gli ultimi comandi; un tocco entra
+  nella zona, «←» torna (`docs/riga-di-comando.md`). Provato in `/_prova-comando.html` sul computer e sul telefono;
+  su `staging`. **Da provare dal proprietario**, poi su `main` col suo sì.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo

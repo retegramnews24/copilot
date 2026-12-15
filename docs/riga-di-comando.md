@@ -54,7 +54,15 @@ da confermare.
 ## Pannello di amministrazione (15 dicembre 2026)
 
 Il proprietario ha scelto un pannello con le zone **Luci, Terminale, Persone, Server** (`public/lobby3d/pannello-admin.js`,
-tondo «🛠» a destra nella Lobby 3D, solo l'amministratore). Grafica e disposizione le ha decise Claude.
+tondo «🛠» a destra nella Lobby 3D, solo l'amministratore).
+
+- **Cruscotto a riquadri** (scelta del proprietario, 15 dicembre 2026, sera, tra tre proposte: schermo intero a
+  schede, cruscotto a riquadri, console a tendina; le linguette di prima non gli piacevano): il pannello si apre sempre
+  su quattro riquadri coi numeri del momento: 💡 Luci (quante voci, se dal server o dal file, quante cambiate e non
+  salvate), 👥 Persone (collegate adesso), 🖥 Server (versione, ambiente, se risponde), ⌨️ Terminale (l'ultimo comando
+  scritto); sotto gli ultimi comandi del registro. Un tocco entra nella zona, «←» torna al cruscotto. Resta una
+  finestra di lato che non blocca la 3D (le luci si regolano guardando la scena). Il cruscotto chiede `/chi`,
+  `/stato` e `/registro` insieme, ognuno col suo `rif`.
 
 - **Terminale:** la stessa riga di comando, spostata dentro la finestra (`monta()` in `public/riga-comando.js`); va
   anche sul telefono. **Tab** completa il comando (`/sa` → `/saldo `) o il @nome utente (quelli visti con `/chi` o già

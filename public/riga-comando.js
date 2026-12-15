@@ -42,6 +42,7 @@ export function createCommandLine({ me, send, win = globalThis.window, doc = glo
       apri() {},
       chiudi() {},
       aperta: () => false,
+      ultimo: () => null,
       monta() {},
       esegui: async () => null,
       scrivi() {},
@@ -265,7 +266,6 @@ export function createCommandLine({ me, send, win = globalThis.window, doc = glo
   }
   function risposta(c) {
     if (!c || !Array.isArray(c.righe)) return;
-    clearTimeout(wait);
     if (!corpo) crea();
     for (const r of c.righe) riga(String(r), c.ok ? '#9be08f' : '#ff8a7a');
     for (const p of c.dati?.persone || []) if (p.utente) conosciuti.add(p.utente);
@@ -273,6 +273,7 @@ export function createCommandLine({ me, send, win = globalThis.window, doc = glo
     const n = Number.isInteger(c.rif) ? c.rif : attese.keys().next().value;
     attese.get(n)?.(c);
     attese.delete(n);
+    if (!attese.size) clearTimeout(wait); // con più comandi in attesa il tempo vale per l'ultimo
   }
   // scrive un comando nella riga senza mandarlo (per esempio «/load  btn @anna»: il numero lo mette l'amministratore)
   function scrivi(testo, cursore = testo.length) {
@@ -302,6 +303,7 @@ export function createCommandLine({ me, send, win = globalThis.window, doc = glo
     apri,
     chiudi,
     aperta: () => !!box?.open,
+    ultimo: () => storia.at(-1) ?? null, // per il cruscotto del pannello di amministrazione
     monta,
     esegui,
     scrivi,
