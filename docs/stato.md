@@ -9,9 +9,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.16** (15 dicembre, sera, col sì del proprietario: pannello di amministrazione 🛠 con
-  Luci, Terminale, Persone e Server; luci coi nomi veri, lampeggio e «Salva sul server»; **non provato su staging dal
-  proprietario**: da guardare sull'app vera). Prima la 1.1.15 (15 dicembre) portava il menu «Da solo / Online»
+- `main` e `staging`: **1.1.21** (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC).
+  Porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
+  (sei per sala, spegni/riaccendi, «Salva sul server»), il numero di versione nello splash e sull'atrio («dev» su
+  staging), le lettere V, C e H che si scrivono nei campi del pannello e le prove di GitHub in parallelo. La 1.1.20 non
+  è mai arrivata sull'app vera (prove ferme per tempo, sopra). Staging controllato col DevTools dal vivo (11 su 11),
+  l'app vera no: **da guardare dal proprietario**. Prima la 1.1.15 (15 dicembre) portava il menu «Da solo / Online»
   nella Lobby 3D davanti ai giochi con due modi (`public/lobby3d/menu-gioco.js`) e il rilascio con un comando solo
   (`scripts/rilascio-main.mjs`), portati su `main` su richiesta del proprietario. La 1.1.14 portava Ruggine 89 col telefono in
   orizzontale e dal cabinato, il giro dei menu e il piano dello standard (`docs/menu-giochi.md`). Tutto quello che era su `staging` è su
