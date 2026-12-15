@@ -75,11 +75,11 @@ import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=5033dfba5d';
 import { buildSeats } from './sedute.js?v=85d8d58a73';
 import { buildMovement } from './movimento.js?v=e722a7066c';
-import { buildControls } from './comandi.js?v=7e912781d5';
+import { buildControls } from './comandi.js?v=fcb02af78b';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloAdmin } from './pannello-admin.js?v=5e775d3eb5';
+import { creaPannelloAdmin } from './pannello-admin.js?v=755e4ffcbf';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=c84c6c7fd3';
 
 

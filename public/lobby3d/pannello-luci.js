@@ -40,6 +40,94 @@ const GRUPPI = [
   'Strisce LED, lumini e cose che brillano',
   'Luce dello schermo'
 ];
+// ---- combinazioni di luci per sala (15 dicembre 2026, il proprietario: «teniamo buono tutto, studia come sono i
+// valori adesso e proponimi delle alternative di combinazione di luci per stanza») ----
+// Ogni combinazione moltiplica la forza di ogni gruppo della sala partendo dai valori base di adesso (server o
+// luci-base.js), così «Attuale» resta quella scelta e le altre sono variazioni. Gruppi: luce calcolata (faretti, sala,
+// led, schermo), luci del gioco (luci), cose che brillano (brilla), immagini piatte (piatte). Un gruppo che manca vale
+// 1 (resta com'è). Si provano sul telefono dell'amministratore; per tutti solo con «Salva sul server».
+const COMBINAZIONI = {
+  Lobby: [
+    [
+      'Accoglienza calda',
+      'luce della sala più bassa, lampade e insegne più calde e accese',
+      { sala: 0.7, led: 1.2, luci: 0.8, brilla: 1.2 }
+    ],
+    [
+      'Giorno pieno',
+      'tutto più chiaro, come di pomeriggio',
+      { sala: 1.6, faretti: 1.3, led: 1.1, luci: 1.3, piatte: 1.1 }
+    ],
+    [
+      'Sera da club',
+      'sala in penombra, risaltano lampade, neon e insegne',
+      { sala: 0.4, faretti: 1.2, led: 1.5, luci: 0.6, brilla: 1.5, piatte: 1.1 }
+    ]
+  ],
+  'Sala giochi': [
+    [
+      'Arcade al neon',
+      'sala più scura, neon, cabinati e schermi che spiccano',
+      { sala: 0.35, faretti: 0.8, led: 1.4, luci: 1.3, brilla: 1.5, piatte: 1.2 }
+    ],
+    ['Più morbida', 'la stessa sala con meno luce bianca addosso', { sala: 0.6, faretti: 0.8, brilla: 1.1 }],
+    [
+      'Anni Ottanta',
+      'quasi buio: la luce viene solo da neon, cabinati e slot',
+      { sala: 0.15, faretti: 0.5, led: 1.6, luci: 1.5, brilla: 1.8, piatte: 1.4 }
+    ]
+  ],
+  'Sala biliardo': [
+    [
+      'Solo il tavolo',
+      'luce sul panno, il resto in penombra',
+      { sala: 0.35, faretti: 1.5, led: 0.8, luci: 0.5 }
+    ],
+    [
+      'Club inglese',
+      'calda e raccolta, applique e insegne più accese',
+      { sala: 0.7, faretti: 1.1, led: 1.2, luci: 0.9, brilla: 1.3 }
+    ],
+    ['Piena luce', 'tutta la sala chiara', { sala: 1.6, faretti: 1.2, luci: 1.4 }]
+  ],
+  'Sala tavoli': [
+    [
+      'Partita a carte',
+      'luce sui tavoli, sala più bassa',
+      { sala: 0.5, faretti: 1.4, led: 1.1, luci: 0.8, brilla: 1.1 }
+    ],
+    [
+      'Salotto caldo',
+      "più lampade e applique, meno luce dall'alto",
+      { sala: 0.8, led: 1.3, luci: 0.9, brilla: 1.3 }
+    ],
+    ['Piena luce', 'tutta la sala chiara', { sala: 1.8, faretti: 1.2, luci: 1.4 }]
+  ],
+  'Sala cinema': [
+    [
+      'Film in corso',
+      'sala quasi buia, restano gradini e corridoio',
+      { sala: 0.15, led: 1.2, schermo: 1.3, luci: 0.3 }
+    ],
+    [
+      'Prima del film',
+      'penombra calda, gradini e applique accesi',
+      { sala: 0.6, led: 1.3, luci: 0.7, brilla: 1.2 }
+    ],
+    ['Intervallo', 'luci in sala accese, si vede tutto', { sala: 2.5, schermo: 0.8 }]
+  ],
+  'Sala poker': [
+    ['Serata al tavolo', 'luci più basse e calde, lampade più accese', { luci: 0.7, brilla: 1.2 }],
+    ['Fuoco e candele', 'quasi solo il caminetto e le lampade', { luci: 0.4, brilla: 1.5 }],
+    ['Luce piena', 'tutta la sala chiara', { luci: 1.6 }]
+  ]
+};
+const GRUPPO_CALCOLATO = ['faretti', 'sala', 'led', 'schermo'];
+// il gruppo di una chiave del pannello
+const gruppoDi = k =>
+  k.startsWith('calcolata|')
+    ? GRUPPO_CALCOLATO[Number(k.split('|')[2])]
+    : { luce: 'luci', brilla: 'brilla', piatta: 'piatte' }[k.split('|')[0]];
 const STANZE = [
   'Lobby',
   'Sala giochi',
@@ -831,6 +919,38 @@ export function creaPannelloLuci({ scene, roomOf, pos, salaPoker, isAdmin, app, 
     if (righeEsito?.isConnected) righeEsito.textContent = testo;
   };
 
+  // le chiavi della sala che le combinazioni cambiano: luce calcolata (con Media e Alta), luci del gioco, cose che
+  // brillano e immagini che si vedono in questa sala (come nelle righe del foglio)
+  function chiaviDellaSala() {
+    const sala = CALCOLATE[stanza],
+      reg = sala && regoleSale[sala],
+      out = [];
+    if (reg && !bassa()) for (const g of reg.gruppi()) out.push(`calcolata|${sala}|${g}`);
+    for (const [k, v] of voci) {
+      if (!v.bersagli.size || !['luce', 'brilla', 'piatta'].includes(v.tipo)) continue;
+      const x = dati(k, v);
+      if (!x.nero && (v.stanza === stanza || x.stanze.has(stanza))) out.push(k);
+    }
+    return out;
+  }
+  const combinazioni = {}; // sala → combinazione scelta (solo per segnare il tasto)
+  function applicaCombinazione(nome, molt) {
+    const sala = CALCOLATE[stanza],
+      reg = sala && regoleSale[sala];
+    for (const k of chiaviDellaSala()) {
+      const b = baseVera()[k] ?? 50;
+      const v = Math.max(0, Math.min(1000, Math.round(b * Math.sqrt(molt?.[gruppoDi(k)] ?? 1))));
+      if (v === b) delete valori[k];
+      else valori[k] = v;
+      if (!k.startsWith('calcolata|')) attive.add(k);
+    }
+    if (reg) reg.regola(...[0, 1, 2, 3].map(i => forza(val(`calcolata|${sala}|${i}`))));
+    combinazioni[stanza] = nome;
+    salva();
+    rifaiFoto();
+    disegna();
+  }
+
   // tutto quello che vale adesso (base vera più cambiamenti), senza le voci rimaste vuote (doppioni assorbiti)
   function tuttiIValori() {
     const tutti = {};
@@ -872,6 +992,7 @@ export function creaPannelloLuci({ scene, roomOf, pos, salaPoker, isAdmin, app, 
       }, 10000);
     }
     valori = {};
+    for (const s of Object.keys(combinazioni)) delete combinazioni[s]; // la scelta ora è la base
     salva();
     riapplica(vecchie);
     disegna();
@@ -921,6 +1042,40 @@ export function creaPannelloLuci({ scene, roomOf, pos, salaPoker, isAdmin, app, 
         ? " Con la grafica Bassa la luce calcolata in Blender non c'è: per quella prova con Media o Alta."
         : '');
     d.append(nota);
+
+    // combinazioni della sala: «Attuale» e tre variazioni da provare con un tocco
+    const combo = COMBINAZIONI[stanza];
+    if (combo) {
+      titolo(
+        d,
+        'Combinazioni',
+        "partono dai valori di adesso; le vedi solo tu finché non tocchi «Salva sul server» · «Attuale» torna com'era"
+      );
+      const fila = document.createElement('div');
+      fila.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px';
+      const scelta = combinazioni[stanza] || 'Attuale';
+      for (const [nome, cosa, molt] of [['Attuale', 'i valori base di adesso', null], ...combo]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = nome;
+        b.title = cosa;
+        b.setAttribute('aria-pressed', String(nome === scelta));
+        b.style.cssText =
+          stileTasto +
+          ';height:32px;padding:0 10px' +
+          (nome === scelta ? ';background:#d9b45a;color:#111;font-weight:600;border-color:#d9b45a' : '');
+        b.onclick = () => applicaCombinazione(nome, molt);
+        fila.append(b);
+      }
+      d.append(fila);
+      const spiega = document.createElement('div');
+      spiega.style.cssText = 'color:#a99a80;font-size:12px;margin:2px 0 4px';
+      spiega.textContent =
+        scelta === 'Attuale'
+          ? 'Attuale: i valori base di adesso.'
+          : scelta + ': ' + combo.find(([n]) => n === scelta)[1] + '.';
+      d.append(spiega);
+    }
 
     // il cielo: vale per tutta la Lobby
     if (voci.has('generale|cielo')) {
@@ -1139,6 +1294,7 @@ export function creaPannelloLuci({ scene, roomOf, pos, salaPoker, isAdmin, app, 
           attive.add(k);
         }
       if (reg) reg.regola(...[0, 1, 2, 3].map(i => forza(val(`calcolata|${sala}|${i}`))));
+      delete combinazioni[stanza];
       passo();
       salva();
       disegna();

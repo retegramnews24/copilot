@@ -55,6 +55,14 @@ export function buildControls(kit) {
       }
       return;
     }
+    // scrivendo in un campo (il terminale del pannello di amministrazione, un nome…) le lettere sono del campo, prima
+    // di tutto: prima V, C e H (vista, gatta, comandi) venivano prese dalla Lobby e nel terminale non si scrivevano
+    // (15 dicembre 2026, il proprietario). Il rilascio dei tasti invece conta sempre.
+    if (
+      e.type === 'keydown' &&
+      (e.target?.isContentEditable || e.target?.matches?.('input:not([type=range]),select,textarea'))
+    )
+      return;
     // bacheca aperta: si scrive nella chat; Esc la chiude
     if (bacheca.boardOpen) {
       if (e.type === 'keydown' && e.code === 'Escape') closeBoard();

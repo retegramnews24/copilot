@@ -373,6 +373,17 @@ prima (i valori scelti non cambiano); cambia solo quello che si vede:
 - **Dalla sera del 15 dicembre è la zona «💡 Luci» del pannello di amministrazione** (`pannello-admin.js`, tondo «🛠»;
   le altre zone: Terminale, Persone, Server, in `docs/riga-di-comando.md`). `pannello-luci.js` non ha più tondo né
   finestra: dà la zona (`zona`) e `apri()`.
+- **Combinazioni per sala** (15 dicembre 2026, sera; il proprietario: «teniamo buono tutto, studia come sono i valori
+  adesso e proponimi delle alternative»). In cima alla zona Luci, per atrio, sala giochi, biliardo, sala tavoli,
+  cinema e sala poker: «Attuale» e tre variazioni (`COMBINAZIONI` in `pannello-luci.js`). Ognuna moltiplica la forza
+  di ogni gruppo della sala (faretti, luci della sala, LED e lumini, schermo, luci del gioco, cose che brillano,
+  immagini) partendo dai valori base di adesso: non si sommano tra loro, «Attuale» torna com'era. Restano sul
+  telefono dell'amministratore finché non tocca «Salva sul server». Atrio: Accoglienza calda, Giorno pieno, Sera da
+  club. Sala giochi: Arcade al neon, Più morbida, Anni Ottanta. Biliardo: Solo il tavolo, Club inglese, Piena luce.
+  Sala tavoli: Partita a carte, Salotto caldo, Piena luce. Cinema: Film in corso, Prima del film, Intervallo. Sala
+  poker: Serata al tavolo, Fuoco e candele, Luce piena (lampadario e applique della sala poker restano quelli del
+  tablet, uguali per tutti). Valori di partenza studiati: atrio vicino al normale, sala giochi la più accesa (sala e
+  LED a 100), biliardo coi faretti alti, sala tavoli con la sala bassa e le lampade dei tavoli alte, cinema quasi buio.
 - I valori base valgono con tutte le grafiche: il controllo per la Bassa confrontava «Bassa» con «bassa» e non è mai
   scattato; lasciato così (è quello che tutti vedono). Con la Bassa la luce calcolata non c'è e non si mostra.
 

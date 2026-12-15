@@ -107,6 +107,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   staging della 1.1.19 è fallita su Cloudflare all'ultimo passo (attivare la versione: «unknown error», codice 10013,
   dopo aver caricato i file): guasto passeggero di Cloudflare, rifatta con un push nuovo. Se ricapita: «Retry build»
   nel pannello di Cloudflare o un push qualsiasi su `staging`.
+- **Combinazioni di luci per sala e tasti nel terminale (15 dicembre 2026, sera, su `staging`):** nella zona Luci,
+  per ogni sala, «Attuale» e tre variazioni da provare con un tocco (`docs/finiture-lobby.md`, «Combinazioni per
+  sala»); si salvano per tutti solo con «Salva sul server». Corretto: nei campi del pannello (terminale, annuncio,
+  @nome) V, C e H venivano presi dalla Lobby (vista, gatta, comandi) e non si scrivevano (`comandi.js`). Provati
+  nell'anteprima con la tastiera vera e con la grafica Alta. **Da provare dal proprietario su staging:** le
+  combinazioni sala per sala, poi scegliere e salvare quelle che piacciono.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo
