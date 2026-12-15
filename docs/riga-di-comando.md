@@ -51,6 +51,28 @@ da confermare.
 - **Non fatto: `/errori`.** Gli errori oggi finiscono solo nei log di Cloudflare (`docs/backup-ed-errori.md`); per
   leggerli dalla riga di comando bisognerebbe prima salvarne gli ultimi in un archivio del server.
 
+## Pannello di amministrazione (15 dicembre 2026)
+
+Il proprietario ha scelto un pannello con le zone **Luci, Terminale, Persone, Server** (`public/lobby3d/pannello-admin.js`,
+tondo «🛠» a destra nella Lobby 3D, solo l'amministratore). Grafica e disposizione le ha decise Claude.
+
+- **Terminale:** la stessa riga di comando, spostata dentro la finestra (`monta()` in `public/riga-comando.js`); va
+  anche sul telefono. **Tab** completa il comando (`/sa` → `/saldo `) o il @nome utente (quelli visti con `/chi` o già
+  scritti); sotto compaiono i comandi possibili con come si scrivono, e si possono toccare. Frecce su e giù: la
+  cronologia, che ora resta sul telefono (ultimi 50, `binottoland-comandi-storia`). Il tasto ` apre ancora la riga in
+  alto (dal computer).
+- **Persone:** chi è collegato adesso (`/chi`): nome, @utente, dove sta; tasti «Saldo» (BTN, gettoni, cassa, Lega),
+  «Premi», «📍 Vai da lui» (solo se cammina nella Lobby 3D), «+ BTN» e «+ Gettoni» (scrivono `/load  btn @utente` o
+  `/gettoni  @utente` nel terminale col cursore dove va il numero: si manda con Invio), «Sblocca» (due tocchi). Sotto,
+  «Un'altra persona»: saldo e premi di chi non è collegato.
+- **Server:** versione, ambiente, collegati e cosa è in uso (`/stato`), fotogrammi al secondo di questo telefono,
+  «Registro dei comandi», «Record», «Backup adesso» (due tocchi), annuncio a tutti (due tocchi, al massimo 160 lettere).
+- Usa solo i comandi di sopra: il server controlla l'amministratore come sempre. Per disegnare le zone il server
+  rimanda anche i dati in ordine (`dati.persone` di `/chi`, `dati.stato` di `/stato`, `dati.saldo` di `/saldo`) e il
+  numero del comando (`rif`), così ogni risposta torna al tasto che l'ha chiesta.
+- Prova nell'anteprima: `/_prova-comando.html` (il server finto risponde anche a `/chi`, `/stato`, `/saldo`, `/premi`,
+  `/record`, `/backup`, `/annuncio`, `/sblocca`).
+
 ## Come funziona
 
 - **La persona si trova dal nome utente Telegram.** Il server se lo segna ogni volta che qualcuno apre l'app (chiave

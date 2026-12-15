@@ -19,6 +19,7 @@ import {
   salaPokerState
 } from './sala-poker.js';
 import { barMessage } from './club-bar.js';
+import { luciPulite } from './luci-lobby.js';
 import { SVELA_BTN } from '../../public/bar-menu.js';
 
 export const NOT_MINE = Symbol('non è del club');
@@ -129,6 +130,19 @@ export async function clubMessage(room, ws, a, b) {
     a.pokerPrefAt = now;
     ws.serializeAttachment(a);
     await room.ctx.storage.put(chiave, cambiaPersonali(vecchie, b, come));
+    return;
+  }
+  // valori base delle luci della Lobby 3D (pannello delle luci, luci-lobby.js): li salva solo l'amministratore, al
+  // massimo uno al secondo, e valgono subito per tutti
+  if (b.type === 'luci-base' && a.inClub && !a.closed) {
+    const now = Date.now();
+    if (!adminSala(room, a) || now - (a.luciAt || 0) < 1000) return;
+    const valori = luciPulite(b.valori);
+    if (!valori) return;
+    a.luciAt = now;
+    ws.serializeAttachment(a);
+    await room.ctx.storage.put('luciBase', { valori, quando: now });
+    await room.lobbyHub.lobbyBroadcast();
     return;
   }
   // bar della sala poker: ordini al barman (club-bar.js)

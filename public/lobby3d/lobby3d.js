@@ -79,7 +79,7 @@ import { buildControls } from './comandi.js?v=7e912781d5';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloLuci } from './pannello-luci.js?v=4df9aa254e';
+import { creaPannelloAdmin } from './pannello-admin.js?v=2c5adb99f9';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=c84c6c7fd3';
 
 
@@ -700,8 +700,9 @@ tableFootball.open(s.team,s.pair);return}
   // luci per stanza (luci.js)
   const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio, attendi: bagliore.attendi });
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
-  // pannello delle luci (amministratore) e valori base per tutti (pannello-luci.js, luci-base.js)
-  creaPannelloLuci({ el, scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, sempreAccese: luci.sempreAccese, grafica: () => grafica });
+  // pannello di amministrazione (luci, terminale, persone, server; pannello-admin.js) e valori base delle luci per tutti
+  // (pannello-luci.js, luci-base.js)
+  creaPannelloAdmin({ el, app, place: (x, z) => place(x, z), scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, sempreAccese: luci.sempreAccese, grafica: () => grafica });
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
   // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce

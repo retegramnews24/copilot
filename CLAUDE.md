@@ -133,6 +133,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Radio | `docs/radio.md` | `public/radio.js`, `server/radio/` |
 | Lavagna | | `public/blackboard/`, `server/blackboard/` |
 | Riga di comando dell'amministratore (tasto `) | `docs/riga-di-comando.md` | `public/riga-comando.js`, `server/club/riga-comando.js` |
+| Pannello di amministrazione (🛠: Luci, Terminale, Persone, Server) | `docs/riga-di-comando.md`, `docs/finiture-lobby.md` | `public/lobby3d/pannello-admin.js`, `pannello-luci.js`, `luci-base.js`, `server/club/luci-lobby.js`, `anteprima/_prova-comando.html` |
 | Avvisi «tocca a te» | `docs/avvisi-turni.md` | `server/lobby/turn-notices.js` |
 | Backup ed errori | `docs/backup-ed-errori.md` | `server/core/backup.js`, `scripts/backup.mjs` |
 | Ambiente di prova | `docs/ambiente-di-prova.md` | |

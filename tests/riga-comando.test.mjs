@@ -161,6 +161,12 @@ righe = await ok('/premi @anna_prova');
 assert.match(righe[1], /\+5 gettoni · amministratore$/, 'il più recente in cima');
 assert.match(righe.at(-1), /\+50 BTN · amministratore$/);
 assert.match(await no2('/saldo'), /^Scrivi così: \/saldo @utente/);
+// per il pannello di amministrazione: gli stessi numeri in ordine (dati) e il numero del comando (rif) che torna
+let c = (await say(admin, '/saldo @anna_prova')).comando;
+assert.deepEqual(c.dati, {
+  saldo: { utente: '@anna_prova', btn: WALLET_START, gettoni: 0, cassa: { btn: 58, gettoni: 5 }, lega: 0 }
+});
+assert.equal(c.rif, undefined, 'senza rif niente rif');
 // /togli N btn: dal saldo, mai sotto zero
 assert.match((await ok('/togli 3 btn @anna_prova'))[0], new RegExp('ora ' + (WALLET_START - 3) + ' BTN'));
 assert.match(await no2('/togli 100000 btn @anna_prova'), /ha solo 97 BTN: non ho tolto niente/);
@@ -205,6 +211,17 @@ righe = await ok('/stato');
 assert.match(righe[0], /^Binottoland \d+\.\d+\.\d+ · production$/);
 assert.equal(righe[1], 'Collegati adesso: 2');
 assert.equal(righe[2], 'Giochi e macchine in uso: flipper-gp');
+c = (await say(admin, '/chi')).comando;
+assert.deepEqual(c.dati.persone, [
+  { id: '11', nome: 'Anna', utente: '@anna_prova', dove: 'Lobby 3D · flipper-gp' },
+  { id: '12', nome: 'Bruno', utente: null, dove: 'Lobby 3D, a piedi' }
+]);
+c = (await say(admin, '/stato')).comando;
+assert.equal(c.dati.stato.collegati, 2);
+assert.deepEqual(c.dati.stato.inUso, ['flipper-gp']);
+assert.equal(c.dati.stato.ambiente, 'production');
+await clubMessage(room, admin, admin.deserializeAttachment(), { type: 'comando', testo: '/chi', rif: 7 });
+assert.equal(admin.got.at(-1).comando.rif, 7, 'il numero del comando torna indietro');
 assert.match((await ok('/sblocca @anna_prova'))[0], /^Fatto: chiusi 1 collegamenti di @anna_prova/);
 assert.deepEqual(closed, [['11', 1012]]);
 // /annuncio: nella campanella di tutti
