@@ -4,7 +4,8 @@
 // 50 = com'è nel codice, 0 spento, 100 quattro volte (la forza va col quadrato). Le chiavi sono quelle del pannello:
 // tipo|sala|nome|colore (luce del gioco, cosa che brilla, immagine piatta, schermo speciale), «calcolata|sala|gruppo»
 // per la luce calcolata in Blender (0 faretti, 1 luci della sala, 2 LED e lumini, 3 schermo) e «generale|cielo».
-// Per cambiarli: pannello delle luci (solo l'amministratore), «Copia i valori», incollare qui.
+// Dal 15 dicembre 2026 si cambiano dal pannello delle luci (solo l'amministratore) con «Salva sul server»: quelli salvati
+// sul server (server/club/luci-lobby.js) valgono al posto di questi, che restano il valore di partenza.
 export const LUCI_BASE = {
   'piatta|Sala cinema|senza nome|#ededed': 0,
   'piatta|Sala cinema|senza nome|#ffffff': 42,

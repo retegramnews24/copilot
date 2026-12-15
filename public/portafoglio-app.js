@@ -95,11 +95,15 @@ export function createWallet(kit) {
       secretDoorState = { open: data.secretDoor, n: (secretDoorState?.n || 0) + 1 };
     if (data?.salaPoker && typeof data.salaPoker === 'object')
       salaPokerState = { ...data.salaPoker, n: (salaPokerState?.n || 0) + 1 };
+    // valori base delle luci della Lobby 3D salvati sul server (pannello-luci.js); valori null = quelli del file
+    if (data && 'luciBase' in data)
+      luciBaseState = data.luciBase && typeof data.luciBase === 'object' ? data.luciBase : { valori: null };
     // fila del barman: con l'ora del server e quella di qui, per sapere che ora è sul server (club-bar.js)
     if (data?.bar && Array.isArray(data.bar.ordini))
       barState = { ...data.bar, qui: Date.now(), n: (barState?.n || 0) + 1 };
   }
   let barState = null;
+  let luciBaseState = null;
   // risposta di /api/pay: il saldo vero, solo se c'è davvero
   function paidWallet(w) {
     if (Number.isInteger(w?.btn) && Number.isInteger(w?.gettoni)) setWallet(w);
@@ -146,6 +150,9 @@ export function createWallet(kit) {
     },
     get barState() {
       return barState;
+    },
+    get luciBaseState() {
+      return luciBaseState;
     },
     set secretDoorState(v) {
       secretDoorState = v;

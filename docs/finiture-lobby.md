@@ -343,7 +343,33 @@ pannello c'è, tutte le luci restano accese passando da una sala all'altra (`luc
 applique e città della sala poker sono passati qui dal tablet. **Valori base** (`luci-base.js`, scelti dal proprietario
 la sera del 13 dicembre col pannello): valgono per tutti con Media e Alta (con la Bassa la Lobby resta quella di prima);
 l'amministratore vede i cursori già sui valori base, quello che cambia resta sul suo telefono, «Copia i valori» dà
-base più cambiamenti da incollare in `luci-base.js`. Il calcolo finale in Blender si rifà quando le luci sono decise.
+base più cambiamenti come testo. Il calcolo finale in Blender si rifà quando le luci sono decise.
+
+**«Tutto, ma pulito» e «Salva sul server»** (15 dicembre 2026, scelta del proprietario). Le chiavi restano quelle di
+prima (i valori scelti non cambiano); cambia solo quello che si vede:
+- **Nomi in italiano:** tabella `PER_CHIAVE` (voci senza nome conosciute: «Neon sopra la porta della sala biliardo»,
+  «Ombre finte sul pavimento») e `PER_NOME` (nomi interni di Blender e del codice: `tasto_ketchup` → «Macchina degli
+  hot dog: tasto ketchup»; `DI_CHI` dice di chi sono i pezzi comuni come «tasti» e «lucine del piano»). Per il resto
+  un nome dal tipo (neon, lampadina, immagine, riflesso sul vetro…) e dal colore, e sotto il posto nella sala visto
+  entrando dalla porta (`PORTE`: «in alto, in fondo a destra»; nell'atrio «lato sala biliardo»). Nomi uguali nella
+  stessa sala si distinguono con posto, colore o numero. Il nome interno resta nel suggerimento (tieni il dito o il
+  mouse sul nome).
+- **Righe tolte:** colore nero (moltiplicato resta nero), voci rimaste vuote e doppioni: un materiale usato in più sale
+  stava in una riga per sala e vinceva l'ultima con un valore nell'ordine dei valori base; ora sta solo in quella
+  (stesso aspetto) e la riga compare in tutte le sale dove si vede, con «anche: …». Le cose nascoste adesso (sala
+  poker vista da fuori, fascio del proiettore senza film, ologramma spento) stanno in fondo in «Nascoste adesso»,
+  chiuse. Con la grafica Bassa la luce calcolata non c'è e non si mostra.
+- **Lampeggio:** «👁» accanto al nome, o il primo tocco di un cursore (non mentre lo muovi, così si vede l'effetto),
+  fa lampeggiare la cosa per 1,3 secondi (spenta e forte) con un riquadro giallo che si vede anche dietro i muri.
+  Vale solo per il disegno sullo schermo: prima di ogni disegno si cambia e dopo si rimette, così il gioco, i cursori e
+  le foto dei riflessi (CubeCamera) non lo vedono. «✨ Lampeggio: sì/no» lo spegne per i cursori (resta sul telefono).
+- **Salva sul server** (due tocchi, solo l'amministratore vero): messaggio `luci-base` → `server/club/luci-lobby.js`
+  (solo chiavi del pannello e numeri 0-1000, al massimo 2.000 voci, uno al secondo), chiave `luciBase` = `{ valori,
+  quando }`, arriva a tutti con l'elenco della Lobby (`lobby-hub.js` → `portafoglio-app.js`, `app.luciBase`). I
+  cambiamenti del telefono diventano base e si svuotano; le voci assorbite dai doppioni non si salvano. Se il server
+  non ha niente valgono quelli di `luci-base.js`. Prova `tests/luci-lobby.test.mjs`.
+- Il 💡 ora solo con `app.me().security` (prima `isAdmin`, che vale anche per chi ha i BTN della porta segreta).
+  Lunapark e Zona Operativa sono nell'elenco delle sale.
 
 **Pulitore della luce** (13 dicembre sera): anche con 8 volte i raggi il soffitto dell'atrio restava a grana (un punto
 su due saltava del 5%). Ora `sale_luci.py` passa ogni mappa nel pulitore di Blender (OIDN, nodo Denoise del compositor,

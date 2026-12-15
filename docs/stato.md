@@ -63,6 +63,29 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   Claude senza chiedere, rilascio su `main` con `node scripts/rilascio-main.mjs` (prove lunghe fatte da GitHub dopo il
   push), meno domande (grafica e menu li decide Claude secondo gli standard).
 
+## Pannello delle luci «Tutto, ma pulito» e «Salva sul server» (15 dicembre 2026, su `staging`)
+
+- **Fatto** (scelta del proprietario «Tutto, ma pulito»; `docs/finiture-lobby.md`, «Pannello delle luci»): nomi in
+  italiano (tabella in `pannello-luci.js`, se no tipo, colore e posto: «in alto, in fondo a destra»); tolte le righe
+  senza effetto (colore nero) e i doppioni (un materiale usato in più sale era una riga per sala: resta solo quella
+  che già vinceva, così l'aspetto non cambia); le cose nascoste adesso in fondo, chiuse; «👁» e il cursore fanno
+  lampeggiare la cosa nella 3D con un riquadro giallo, «✨ Lampeggio: sì/no» lo spegne (richiesta del proprietario);
+  aggiunte le voci di Lunapark e Zona Operativa. **«☁️ Salva sul server»** (due tocchi): i valori vanno nel server
+  della Lobby (`luciBase`, `server/club/luci-lobby.js`, solo l'amministratore) e valgono subito per tutti; niente
+  più copia in `luci-base.js` né commit (resta il valore di partenza se il server non ha niente). Il 💡 ora solo per
+  l'amministratore vero (prima anche per chi aveva i 150 BTN della porta segreta). Provato nell'anteprima: nomi,
+  lampeggio solo nel disegno (il gioco e le foto dei riflessi non lo vedono), interruttore, salvataggio, valori del
+  server che arrivano a un altro telefono e il ritorno a quelli del file; impronta della Lobby uguale; prove leggere,
+  `test:pagine` e la prova nuova `tests/luci-lobby.test.mjs` passate.
+- **Da provare dal proprietario su staging:** aprire 💡, guardare i nomi sala per sala, «👁», «Salva sul server» e
+  poi controllare da un altro telefono (o dopo aver ricaricato) che i valori restino.
+- Da sapere: le luci del gioco hanno nella chiave la forza della prima volta che si vedono; lumini e luci della sala
+  poker a volte partono a 0 e la chiave cambia (es. `luce|Sala poker|Luce|#ffd9a0|0` invece di `…|1920`): un valore
+  salvato con una chiave può non valere la volta dopo. C'era già prima; da sistemare a parte se dà fastidio.
+- **Da decidere col proprietario: pannello di amministrazione** (richiesta del 15 dicembre 2026): il pannello delle
+  luci diventerà un pannello con più zone: luci, terminale (la riga di comando di `docs/riga-di-comando.md` con
+  completamento dei comandi e cronologia con le frecce), altre zone da definire.
+
 ## Menu dei giochi: giro di controllo e piano dello standard (14 dicembre 2026, notte, su `main` dalla 1.1.14)
 
 - Richiesta del proprietario: provare i menu di tutti i giochi e fare uno standard. Giro fatto su computer e telefono
@@ -174,7 +197,8 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   ogni sala coi cursori 0-100 (50 = com'è nel codice) per luce calcolata, luci del gioco, cose che brillano, immagini
   piatte, schermi speciali e cielo; «Tutto spento», «Copia i valori»; luci tutte accese passando da una sala
   all'altra. **Valori base scelti dal proprietario in `public/lobby3d/luci-base.js`** (sera del 13 dicembre, con la
-  Alta): valgono per tutti con Media e Alta, Bassa come prima; per cambiarli: pannello, «Copia i valori», incollare lì.
+  Alta): valgono per tutti con Media e Alta, Bassa come prima; dal 15 dicembre si cambiano col pannello, «Salva sul
+  server» (il file resta il valore di partenza).
   Le luci della sala poker (lampadario, applique, città) sono passate dal tablet al pannello. **Calcolo finale in Blender** di tutte le sale quando
   il proprietario ha deciso le luci col pannello (`tutto(..., finale=True)`). Il pulitore di Blender (OIDN) è già in
   ogni calcolo: soffitto e muri senza grana in atrio, sala tavoli, biliardo e cinema (13 dicembre sera). Quadri di
