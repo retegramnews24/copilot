@@ -205,8 +205,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   risoluzione 1, grafica Alta; script in `prove-devtools/misura-avvio.js`, `misura-sale.js`, `misura-rete.js`, fuori
   da git):** avvio con i file già sul telefono (501 file, 0,1 MB scaricati) Lobby pronta in meno di 9 s; i file più
   grossi sono le mappe della luce (sala giochi 7,5 + 6 MB, atrio 5 MB, cinema 4 + 3,4 MB). Fotogrammi: atrio 72 fps
-  (peggior secondo 29), sala tavoli 72, cinema 45 (peggiore 34, passo al 95% 42 ms; come il 14 dicembre). Non misurati
-  (il proprietario aveva bisogno del PC): sala giochi, biliardo, avvio a freddo e la rete (messaggi della Lobby).
+  (peggior secondo 29), sala tavoli 72, cinema 45 (peggiore 34, passo al 95% 42 ms; come il 14 dicembre).
+  **Rimandate a domani (17 dicembre, scelta del proprietario):** sala giochi, biliardo, avvio a freddo e rete
+  (messaggi della Lobby). Come rifarle: Telegram Desktop, DevTools dell'app vera (Ctrl+Maiusc+I, finestra
+  sull'altro monitor), incollare gli script; il personaggio si muove dalla Console mandando W A S D alla pagina
+  (con la tastiera vera la finestra perde il fuoco), a circa 4,6 m/s in avanti.
 - **fps misurati coi DevTools (14 dicembre, grafica Alta, schermo a 72 Hz):** sala tavoli e biliardo 65-72, atrio
   55-70, sala giochi di solito 50-65 ma 25-32 in fondo verso il Lunapark guardando l'entrata (1.800-2.400 disegni),
   cinema 41-49. Il calo segue i disegni; causa probabile il vetro vero (transmission) di cabinati, slot, porta del
