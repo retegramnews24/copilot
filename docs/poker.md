@@ -60,8 +60,11 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
   camino al centro» più sotto.
 - **Porta invisibile anche da dentro:** chiusa, boiserie, riquadri, filetto, stoffa e cornice continuano sopra la
   porta come sul resto del muro (pezzo `porta_boiserie`, attaccato alla lastra che si apre). **Aperta, la lastra
-  scorre verso ovest** (a sinistra guardando la porta da dentro), non più verso est; il pulsante della porta va a
-  destra della porta e il mobiletto col tablet nell'angolo a ovest.
+  arretra e scorre verso est**, contro il muro tra la porta e il caminetto (dall'8 dicembre la porta è nell'angolo
+  ovest, `security-room.js`). **Stesso colore del muro** (16 dicembre 2026): il pezzo sta sulla lastra, fuori dal
+  modello della sala, e non prendeva la foto dei riflessi della sala: rifletteva il cielo chiaro della Lobby e veniva
+  più chiaro e grigio del muro, chiusa e aperta. Ora `sala-poker.js` gliela dà (`riflessi(portaB)`). Non ha le luci
+  calcolate (non è tra i pezzi `FERMI`): misurata accanto al muro, la differenza è di 1-2 punti su 255.
 - **Caminetto classico di marmo nero** (lo stesso marmo del bancone) a destra della porta, da dentro: lesene,
   architrave, mensola col filetto d'ottone, bocca bordata d'ottone, alari e legna, piano di marmo a terra. **Acceso o
   spento dal tablet, uguale per tutti** (stato sul server): fiamme che si muovono, braci, luce calda tremolante e

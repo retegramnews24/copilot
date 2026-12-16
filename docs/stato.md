@@ -9,9 +9,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.16** (15 dicembre, sera, col sì del proprietario: pannello di amministrazione 🛠 con
-  Luci, Terminale, Persone e Server; luci coi nomi veri, lampeggio e «Salva sul server»; **non provato su staging dal
-  proprietario**: da guardare sull'app vera). Prima la 1.1.15 (15 dicembre) portava il menu «Da solo / Online»
+- `main` e `staging`: **1.1.21** (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC).
+  Porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
+  (sei per sala, spegni/riaccendi, «Salva sul server»), il numero di versione nello splash e sull'atrio («dev» su
+  staging), le lettere V, C e H che si scrivono nei campi del pannello e le prove di GitHub in parallelo. La 1.1.20 non
+  è mai arrivata sull'app vera (prove ferme per tempo, sopra). Staging controllato col DevTools dal vivo (11 su 11),
+  l'app vera no: **da guardare dal proprietario**. Prima la 1.1.15 (15 dicembre) portava il menu «Da solo / Online»
   nella Lobby 3D davanti ai giochi con due modi (`public/lobby3d/menu-gioco.js`) e il rilascio con un comando solo
   (`scripts/rilascio-main.mjs`), portati su `main` su richiesta del proprietario. La 1.1.14 portava Ruggine 89 col telefono in
   orizzontale e dal cabinato, il giro dei menu e il piano dello standard (`docs/menu-giochi.md`). Tutto quello che era su `staging` è su
@@ -40,6 +43,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
+
+## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su staging)
+
+- **Fatto:** da dentro la sala il pannello della porta segreta (chiusa e aperta) veniva più chiaro e grigio del muro:
+  rifletteva il cielo della Lobby invece della sala. Corretto in `public/lobby3d/sala-poker.js` (`docs/poker.md`,
+  «Porta invisibile anche da dentro»). Provato nell'anteprima con Bassa e Alta, porta chiusa e aperta, luci al
+  massimo, basse, colorate, col fuoco. **Da guardare dal proprietario su staging.**
 
 ## Ruggine 89 in più giocatori e piste nuove (14 dicembre 2026, su `main` dalla 1.1.13)
 
