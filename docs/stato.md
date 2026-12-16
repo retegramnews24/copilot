@@ -9,8 +9,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.21** (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC).
-  Porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
+- `main` e `staging`: **1.1.22** (16 dicembre: pannello della porta segreta del colore del muro, sotto; caricata su
+  `main` col sì del proprietario, prove di GitHub e numero sull'app vera **da controllare**). Prima la **1.1.21**
+  (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC), che
+  porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
   (sei per sala, spegni/riaccendi, «Salva sul server»), il numero di versione nello splash e sull'atrio («dev» su
   staging), le lettere V, C e H che si scrivono nei campi del pannello e le prove di GitHub in parallelo. La 1.1.20 non
   è mai arrivata sull'app vera (prove ferme per tempo, sopra). Staging controllato col DevTools dal vivo (11 su 11),
@@ -44,12 +46,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su staging)
+## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su `main` dalla 1.1.22)
 
 - **Fatto:** da dentro la sala il pannello della porta segreta (chiusa e aperta) veniva più chiaro e grigio del muro:
   rifletteva il cielo della Lobby invece della sala. Corretto in `public/lobby3d/sala-poker.js` (`docs/poker.md`,
   «Porta invisibile anche da dentro»). Provato nell'anteprima con Bassa e Alta, porta chiusa e aperta, luci al
-  massimo, basse, colorate, col fuoco. **Da guardare dal proprietario su staging.**
+  massimo, basse, colorate, col fuoco. **Da guardare dal proprietario sull'app vera** (portato su `main` senza la
+  prova su staging dal vivo).
 
 ## Ruggine 89 in più giocatori e piste nuove (14 dicembre 2026, su `main` dalla 1.1.13)
 
