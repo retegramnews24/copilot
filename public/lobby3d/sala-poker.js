@@ -261,6 +261,9 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     etichette(sala); // i nomi sulle bottiglie (sala-poker-etichette.js), prima che il barman ne faccia le copie
     luciCalcolate.prepara(sala);
     riflessi(sala);
+    // la boiserie della porta sta sulla lastra, fuori dal modello: senza la foto della sala rifletteva il cielo chiaro
+    // della Lobby e veniva più chiara e grigia del muro accanto (16 dicembre 2026)
+    if (portaB) riflessi(portaB);
     root.updateMatrixWorld(true);
     let vetroSpecchio = null; // il vetro dello specchio dietro il barman (il pezzo col materiale sp_specchio)
     sala.traverse(o => {

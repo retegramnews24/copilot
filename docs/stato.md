@@ -44,6 +44,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su staging)
+
+- **Fatto:** da dentro la sala il pannello della porta segreta (chiusa e aperta) veniva più chiaro e grigio del muro:
+  rifletteva il cielo della Lobby invece della sala. Corretto in `public/lobby3d/sala-poker.js` (`docs/poker.md`,
+  «Porta invisibile anche da dentro»). Provato nell'anteprima con Bassa e Alta, porta chiusa e aperta, luci al
+  massimo, basse, colorate, col fuoco. **Da guardare dal proprietario su staging.**
+
 ## Ruggine 89 in più giocatori e piste nuove (14 dicembre 2026, su `main` dalla 1.1.13)
 
 - **Fatto** (scelte del proprietario in `docs/ruggine-89.md`, «Scelte del proprietario»): sparo acceso o spento (corsa
