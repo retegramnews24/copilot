@@ -50,6 +50,18 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Portale e scivolo nella Lobby 3D (17 dicembre 2026, su `staging`)
+
+- Idea del proprietario: un portale che appare ogni 3-10 minuti in un punto a caso (pavimento o muro), entra uno solo,
+  scivolo chiuso colorato, si esce da un altro portale a caso, niente premi, nessun nome né avviso. Tubo e portale
+  scelti in Blender (`blender/portale-scivolo.blend`), discesa portata al triplo di +50% (circa 5,5 s). Tutto in
+  `docs/portale.md`.
+- **Fatto:** il gioco (`public/portale-orario.js`, `public/lobby3d/scivolo*.js`, `server/club/club-portale.js`,
+  `tests/scivolo.test.mjs`). Provato nell'anteprima (`/_prova-lobby.html?portale`): portale sul pavimento e sul muro,
+  risucchio, discesa intera, spostamento sulle pareti, uscita in un altro posto, posa che torna «walk».
+  **Da provare dal proprietario su staging:** aspettare un portale (o più telefoni), la discesa sul telefono, che
+  l'altro telefono veda il portale chiudersi.
+
 ## Sala giochi: la stampa «Binottoland» sulla parete del murale (17 dicembre 2026, su `staging`)
 
 - **Fatto:** il quadro col pilota, che stava dietro i cabinati di Binotto GT, è sulla parete del murale, nel punto

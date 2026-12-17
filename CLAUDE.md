@@ -128,6 +128,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Cabinati della sala giochi | `docs/cabinati.md` | `blender/cabinati.blend`, `public/lobby3d/cabinets.js`, `cabinet-art.js` |
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |
 | Birzebugia, la gatta del club | `docs/gatto.md` | `blender/birzebugia_blocchi.blend`, `public/lobby3d/gatto*.js` |
+| Portale e scivolo | `docs/portale.md` | `public/portale-orario.js`, `public/lobby3d/scivolo*.js`, `server/club/club-portale.js`, `blender/portale_scivolo_build.py`, `blender/portale-scivolo.blend` |
 | Sala della sicurezza (stanza segreta) | `docs/sala-sicurezza.md` | `public/lobby3d/security-room.js` |
 | Sala poker, bar e barman (nella stanza segreta) | `docs/poker.md` | `blender/sala_poker*.py`, `blender/poker_build.py`, `blender/barman_mosse.py`, `public/lobby3d/sala-poker.js`, `barman.js`, `public/bar-menu.js`, `server/club/sala-poker.js`, `club-bar.js` |
 | Slot machine | `docs/slot.md` | `public/lobby3d/slot.js`, `public/slot-rules.js`, `server/club/club-wallet.js` |

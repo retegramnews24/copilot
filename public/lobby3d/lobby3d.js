@@ -82,6 +82,7 @@ import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=0a63d93ca2';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=f7e459e124';
 import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
+import { creaScivolo } from './scivolo.js?v=5139510445';
 
 
 
@@ -500,7 +501,7 @@ tableFootball.open(s.team,s.pair);return}
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now; t += dt;
     stepStools(dt);
-    step(dt);
+    if(!scivolo.tick(dt))step(dt);
     suonaDemo({ demoMaterials, pos, camera, monitor: sedute.monitor, suonoOk: soundAllowed, ac: audioContext, now, t });
     if(sedute.monitor?.texture && now-sedute.monitor.last>=32){sedute.monitor.texture.needsUpdate=true;sedute.monitor.last=now}
     if(!active)return;
@@ -557,9 +558,9 @@ tableFootball.open(s.team,s.pair);return}
     const anchor=modelPose(me,localPose);
     me.head.visible=!firstPerson;
     // al calcio balilla il tuo personaggio non copre il tavolo nella tua vista (gli altri lo vedono alle manopole)
-    if(!sedute.seating&&!vendMode)me.root.visible=!playing()&&!bacheca.boardOpen;
+    if(!sedute.seating&&!vendMode&&!scivolo.attivo)me.root.visible=!playing()&&!bacheca.boardOpen;
     // al calcio balilla la telecamera la decide il tavolo (dal tuo lato, o dall'alto sullo stesso telefono)
-    if(firstPerson&&!sedute.seating&&!playing()&&!bacheca.boardOpen){
+    if(firstPerson&&!sedute.seating&&!playing()&&!bacheca.boardOpen&&!scivolo.attivo){
       const yaw=anchor?.yaw??cam.yaw;
       if(!anchor)me.root.rotation.y=yaw;
       const eyeY=anchor?EYE_Y:me.root.position.y+EYE_Y;
@@ -686,6 +687,8 @@ tableFootball.open(s.team,s.pair);return}
   // pannello di amministrazione (luci, terminale, persone, server; pannello-admin.js) e valori base delle luci per tutti
   // (pannello-luci.js, luci-base.js)
   creaPannelloAdmin({ el, app, place: (x, z) => place(x, z), scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, grafica: () => grafica });
+  // portale e scivolo (scivolo.js, docs/portale.md)
+  const scivolo=creaScivolo({app,scene,camera,me,pos,keys,joy,zoneFade,collide,colliders,spots,wallMeshes,roomOf,place,resetMovement,libero:()=>!sedute.seating&&!playing()&&!vendMode&&!bacheca.boardOpen,get parked(){return parked},set parked(v){parked=v},get near(){return near},set near(v){near=v},get heading(){return heading},set heading(v){heading=v}});
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
   // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce
@@ -720,7 +723,7 @@ tableFootball.open(s.team,s.pair);return}
   }
   // impronta della Lobby (impronta.js)
   const impronta = () => misuraImpronta({ scene, spots, colliders, wallMeshes, pos, currentPose, get heading() { return heading; }, set heading(v) { heading = v; } });
-  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, portale: scivolo, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }
