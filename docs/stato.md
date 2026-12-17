@@ -468,6 +468,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   tenendo premuto; ora al clic dopo, passato poco più di un secondo, si riprova. **Da provare sul computer** (Telegram
   per computer e browser).
 - **Quadri di William, Nike e Milky:** il proprietario aggiungerà altro, aspettare le sue richieste.
+- **Quadri delle corse in sala biliardo (17 dicembre; su staging; `docs/finiture-lobby.md`):** quattro foto del
+  proprietario sulla parete a destra entrando, tra «CARAMBOLA» e l'applique. Visti nell'anteprima; **da guardare su
+  staging dal proprietario** (misura, altezza, ordine). I listelli entrano nel calcolo delle luci al prossimo giro.
+- **`tests/file-sizes.test.mjs` cade dal commit 8434a48 (1.1.23):** `public/lobby3d/lobby3d.js` è 65,2 KB, tetto 65.
+  Va alleggerito (un pezzo in un modulo, `docs/pulizia-codice.md`) prima del prossimo rilascio su `main`.
 - Restano solo in locale, da non caricare senza richiesta: `blender/sala-poker.blend` (camera «inquadratura», 16 mm)
   e `blender/barman-mosse.blend`.
 

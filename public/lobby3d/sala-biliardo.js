@@ -140,6 +140,55 @@ export function buildBilliardRoom(kit) {
   // applique anche qui, ai lati della porta (pareti nord e sud)
   finishPiece('applique', 9.5, 2.05, -6.0, 0);
   finishPiece('applique', 9.5, 2.05, 6.0, Math.PI);
+  // Quadri delle corse (richiesta del proprietario, 17 dicembre 2026): quattro sue foto in fila sulla parete sud (a
+  // destra entrando), tra il poster «CARAMBOLA» e l'applique, nell'ordine in cui le ha date da sinistra a destra per
+  // chi le guarda. Foto di 1,19 × 0,79 m (models/quadro-corse-N.jpg, 1280 × 854 punti), listello d'oro brunito di
+  // 4 cm come il battisedia, centro a 2,15 m come il poster. La foto si vede sempre uguale, come i poster.
+  {
+    const FW = 1.19,
+      FH = (FW * 854) / 1280,
+      L = 0.04;
+    const forma = new THREE.Shape();
+    forma.moveTo(-FW / 2 - L, -FH / 2 - L);
+    forma.lineTo(FW / 2 + L, -FH / 2 - L);
+    forma.lineTo(FW / 2 + L, FH / 2 + L);
+    forma.lineTo(-FW / 2 - L, FH / 2 + L);
+    forma.closePath();
+    const buco = new THREE.Path();
+    buco.moveTo(-FW / 2, -FH / 2);
+    buco.lineTo(-FW / 2, FH / 2);
+    buco.lineTo(FW / 2, FH / 2);
+    buco.lineTo(FW / 2, -FH / 2);
+    buco.closePath();
+    forma.holes.push(buco);
+    // listello smussato, spesso 3,6 cm; la foto sta un centimetro dentro
+    const listello = new THREE.ExtrudeGeometry(forma, {
+      depth: 0.028,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.008,
+      bevelSegments: 2
+    });
+    const oro = std('#8a6a3a', 0.35, 0.6);
+    const foto = [
+      new URL('models/quadro-corse-1.jpg', import.meta.url).href,
+      new URL('models/quadro-corse-2.jpg', import.meta.url).href,
+      new URL('models/quadro-corse-3.jpg', import.meta.url).href,
+      new URL('models/quadro-corse-4.jpg', import.meta.url).href
+    ];
+    foto.forEach((url, i) => {
+      const x = 14.685 - i * 1.42;
+      const cornice = new THREE.Mesh(listello, oro);
+      cornice.name = 'cornice_corse';
+      cornice.position.set(x, 2.15, 5.999);
+      cornice.rotation.y = Math.PI;
+      scene.add(cornice);
+      const map = new THREE.TextureLoader().load(url);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8; // viste di sbieco camminando lungo la parete
+      plane(FW, FH, new THREE.MeshBasicMaterial({ map }), x, 2.15, 5.988, Math.PI).name = 'quadro_corse';
+    });
+  }
   const jb = new THREE.Group();
   box(0.9, 1.4, 0.55, std('#3a0d22', 0.4, 0.3), 0, 0.7, 0, jb);
   ['#ff2bd6', '#ffd23f', '#22d3ee'].forEach((c, i) => {
