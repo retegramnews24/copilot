@@ -6,8 +6,9 @@
 //   - film del cinema leggibile (video del lettore, canale, finestra condivisa): lo stesso video del cinema;
 //   - YouTube, o un canale che non lascia leggere le immagini: lampeggia la scritta «NON DISPONIBILE»;
 //   - cinema senza proiezione: ologramma spento (resta il filo).
-// Il film gira su ogni telefono quando il personaggio è al cinema o in sala giochi (filmWanted in film.js); qui sotto
-// si sente piano e si abbassa allontanandosi (livello()).
+// Dal 17 dicembre 2026 il film gira solo col personaggio nel cinema o vicino alla porta (filmWanted in film.js, scelta
+// del proprietario per i dati scaricati): in sala giochi l'ologramma resta spento come senza proiezione. Quando il film
+// c'è, qui sotto si sente piano e si abbassa allontanandosi (livello()).
 //
 // Il film riempie sempre tutta la sagoma del cilindro, da qualunque lato e altezza lo si guardi: si disegnano le
 // facce davanti di un cilindro chiuso e il film si prende dalla posizione sullo schermo dentro il riquadro della
@@ -187,7 +188,7 @@ export function buildOlogramma({ scene }) {
   }
   // quanto si sente il film sotto l'ologramma (0..1 del volume del cinema): piano, si spegne a 6 m. lobby3d.js usa il
   // più alto tra questo e il suono della sala cinema
-  // In lobby3d.js: film.arcadeInRange = inSalaGiochi(pos) (il film gira anche in sala giochi), mixer.heard col
+  // In lobby3d.js: film.arcadeInRange = inSalaGiochi(pos) (dal 17 dicembre il film non gira più in sala giochi), mixer.heard col
   // livello() qui sotto, tick() dopo il proiettore.
   // Muto (12 dicembre 2026 notte, il proprietario: «spegni il volume della tv olografica»): il film si vede, non si
   // sente. Prima: 0,3 del volume del cinema, che si spegneva a 6 m dall'ologramma.

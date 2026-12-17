@@ -207,7 +207,15 @@ async function esporta(sala) {
   const at = new THREE.Vector3(),
     to = new THREE.Vector3();
   scene.traverse(o => {
-    if (!o.isLight || o.isHemisphereLight || o.userData.segnaposto || !(o.intensity > 0)) return;
+    // fuoriCalcolo: luce di riempimento senza lampada (atrio.js), che nel calcolo lascerebbe una chiazza dal nulla
+    if (
+      !o.isLight ||
+      o.isHemisphereLight ||
+      o.userData.segnaposto ||
+      o.userData.fuoriCalcolo ||
+      !(o.intensity > 0)
+    )
+      return;
     o.getWorldPosition(at);
     if (at.x < x0 || at.x > x1 || at.z < z0 || at.z > z1) return;
     const l = { pos: at.toArray().map(r5), c: [o.color.r, o.color.g, o.color.b].map(r5), cd: o.intensity };

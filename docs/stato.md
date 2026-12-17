@@ -9,8 +9,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.21** (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC).
-  Porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
+- `main` e `staging`: **1.1.23** (17 dicembre, col sì del proprietario: film del cinema solo vicino al cinema, Esc
+  dalle Impostazioni torna alla Lobby 3D, tolta la chiazza sul soffitto dell'atrio, l'amministratore vede le luci come
+  tutti; prove di GitHub e numero sull'app vera **da controllare**). Prima la **1.1.22** (16 dicembre: pannello della
+  porta segreta del colore del muro; app vera alla 1.1.22 vista col DevTools il 17 dicembre). Prima la **1.1.21**
+  (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC), che
+  porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
   (sei per sala, spegni/riaccendi, «Salva sul server»), il numero di versione nello splash e sull'atrio («dev» su
   staging), le lettere V, C e H che si scrivono nei campi del pannello e le prove di GitHub in parallelo. La 1.1.20 non
   è mai arrivata sull'app vera (prove ferme per tempo, sopra). Staging controllato col DevTools dal vivo (11 su 11),
@@ -44,12 +48,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su staging)
+## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su `main` dalla 1.1.22)
 
 - **Fatto:** da dentro la sala il pannello della porta segreta (chiusa e aperta) veniva più chiaro e grigio del muro:
   rifletteva il cielo della Lobby invece della sala. Corretto in `public/lobby3d/sala-poker.js` (`docs/poker.md`,
   «Porta invisibile anche da dentro»). Provato nell'anteprima con Bassa e Alta, porta chiusa e aperta, luci al
-  massimo, basse, colorate, col fuoco. **Da guardare dal proprietario su staging.**
+  massimo, basse, colorate, col fuoco. **Da guardare dal proprietario sull'app vera** (portato su `main` senza la
+  prova su staging dal vivo).
 
 ## Ruggine 89 in più giocatori e piste nuove (14 dicembre 2026, su `main` dalla 1.1.13)
 
@@ -136,6 +141,24 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   Limite delle tre pagine che aspettano tutta la Lobby portato a 420 s (`PESANTE` in `tests/pagine.test.mjs`,
   `_prova-lobby.html` riprova fino a 410 s). `PAGINE_SENZA_SCHEDA=1` per provare in locale senza scheda video
   (qui la Lobby è pronta a 74 s). Da guardare a parte: la Lobby su GitHub è sempre più lenta da preparare.
+- **Film del cinema solo vicino al cinema, Esc dalle Impostazioni (17 dicembre 2026, su `staging` in locale, SENZA
+  commit: il proprietario ha chiesto di aspettare).** Il film gira solo nel cinema o entro 5 m dalla porta, si ferma
+  oltre 7 (`docs/cinema.md`); in sala giochi l'ologramma resta spento. Esc dalle Impostazioni (e informazioni,
+  archivio, debug) o dalla pagina Giochi torna alla Lobby 3D (`public/club-3d.js`). Provati nell'anteprima
+  (`/_prova-lobby.html?film`, `/_prova-app.html` con `window.club3dProva`).
+- **Riflesso sul soffitto dell'atrio sopra la porta della sala tavoli (domanda del proprietario, 17 dicembre):** è nella
+  luce calcolata in Blender, gruppo «luci della sala» (spegnendo quel gruppo sparisce; spegnendo la luce del gioco no).
+  Il calcolo (`blender/sale_luci.py`) mette una lampadina di 10 cm al posto di ogni luce del gioco: la «Luce sopra il
+  bancone» (x 0, alta 2,9, z -4) sta a mezzo metro dal soffitto e non ha una lampada sotto, quindi resta una chiazza
+  chiara che sembra venire dal nulla. **Tolta** (il proprietario: «toglilo il riflesso che non corrisponde ad una luce
+  presente e reale»): la luce è segnata `fuoriCalcolo` in `atrio.js`, `sale-luci.mjs` la salta e la luce calcolata
+  dell'atrio è rifatta (`node scripts/sale-luci.mjs atrio`, 17 dicembre). Nel gioco resta per la Bassa e i pezzi mobili;
+  con Media e Alta la luce calcolata della sala non la segue più (`luci-calcolate.js`). Soffitto uniforme, provato.
+- **Muri e luci (17 dicembre, il proprietario: «controlla che i muri non facciano passare la luce o i riflessi»):** per
+  l'amministratore il pannello delle luci teneva accese le luci di tutte le sale (`sempreAccese`, per le prove coi
+  cursori): le luci di three.js passano i muri e lui vedeva in ogni sala la luce delle altre. Tolto. Come per tutti
+  (luci della sala dove sei più quelle dell'atrio), spegnendo le luci delle altre sale l'immagine non cambia: con la Alta
+  identica in tavoli, biliardo, sala giochi, cinema e atrio; con la Bassa cambia solo l'atrio visto dalla porta.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo
@@ -198,6 +221,23 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   proprietario: si apre e va tutto (lavagna, Lobby, simulatore, sala giochi); log di staging senza errori.
 - **Luci base aggiornate (14 dicembre 2026 sera):** i valori del pannello delle luci incollati dal proprietario in
   `public/lobby3d/luci-base.js` (120 voci: 30 cambiate, 10 nuove, soprattutto sala giochi e sala tavoli).
+- **Misure sull'app vera 1.1.22 coi DevTools (16 dicembre 2026, computer del proprietario, schermo 3440×1440,
+  risoluzione 1, grafica Alta; script in `prove-devtools/misura-avvio.js`, `misura-sale.js`, `misura-rete.js`, fuori
+  da git):** avvio con i file già sul telefono (501 file, 0,1 MB scaricati) Lobby pronta in meno di 9 s; i file più
+  grossi sono le mappe della luce (sala giochi 7,5 + 6 MB, atrio 5 MB, cinema 4 + 3,4 MB). Fotogrammi: atrio 72 fps
+  (peggior secondo 29), sala tavoli 72, cinema 45 (peggiore 34, passo al 95% 42 ms; come il 14 dicembre).
+  **Finite il 17 dicembre:** sala giochi 47 fps (1.615 disegni, 1,35 milioni di triangoli: la più pesante), biliardo
+  68 fps (464 disegni), atrio 61-72 secondo dove si guarda. Avvio a freddo (come dopo un rilascio, «Disable cache»):
+  Lobby pronta in circa 10 s, 62 MB scaricati in 501 file; i più lenti sono alcune immagini `.svg` dai nomi lunghi
+  (2-4 s l'una, da guardare: probabilmente le foto del profilo) e le mappe della luce della sala giochi. Memoria
+  subito dopo l'avvio 188 MB. Rete, messaggi della Lobby in un minuto: 182 movimenti (38 KB), 29 galleria, 2 persone,
+  3 saldo: in tutto circa 42 KB al minuto, poco. **Ma il canale del cinema scarica video di continuo anche stando
+  fermi nell'atrio: 20 MB al minuto, circa 1,2 GB l'ora** (pezzi `.ts` da 350-960 KB; vedi sotto, «Da decidere dal
+  proprietario»: tetto di qualità del lettore nella Lobby). Una volta nella notte il collegamento del cinema
+  (`/api/cinema/ws`) è stato rifiutato con 503 e poi si è ricollegato da solo. Come rifarle: Telegram Desktop,
+  DevTools dell'app vera (Ctrl+Maiusc+I, finestra sull'altro monitor), incollare gli script; il personaggio si muove
+  dalla Console mandando W A S D alla pagina (con la tastiera vera la finestra perde il fuoco), a circa 4,6 m/s;
+  i video del cinema si vedono solo nel pannello Network (non nell'elenco dei file letto dagli script).
 - **fps misurati coi DevTools (14 dicembre, grafica Alta, schermo a 72 Hz):** sala tavoli e biliardo 65-72, atrio
   55-70, sala giochi di solito 50-65 ma 25-32 in fondo verso il Lunapark guardando l'entrata (1.800-2.400 disegni),
   cinema 41-49. Il calo segue i disegni; causa probabile il vetro vero (transmission) di cabinati, slot, porta del

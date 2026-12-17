@@ -775,7 +775,8 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
           forze = j.forze;
           const at = new THREE.Vector3();
           scene.traverse(l => {
-            if (!l.isLight || l.isHemisphereLight || l.userData.segnaposto) return;
+            // (fuoriCalcolo: non era nel calcolo, sale-luci.mjs)
+            if (!l.isLight || l.isHemisphereLight || l.userData.segnaposto || l.userData.fuoriCalcolo) return;
             l.getWorldPosition(at);
             if (at.x < zona[0] || at.x > zona[1] || at.z < zona[2] || at.z > zona[3]) return;
             lampade.push([l, l.isSpotLight ? 0 : l.distance && l.distance < 3 ? 2 : 1]);

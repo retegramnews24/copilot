@@ -46,7 +46,7 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
 import { createWalls } from './muri.js?v=f0a1affe10';
-import { createLights } from './luci.js?v=543d95e3ea';
+import { createLights } from './luci.js?v=f1702fa8db';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=612bf61d9c';
 import { creaBagliore } from './bagliore.js?v=113e5d1c58';
 import { creaPortali } from './portali.js?v=0a41f2df7a';
@@ -54,19 +54,19 @@ import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=73e7d83605';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
-import { buildAtrium } from './atrio.js?v=87cada2713';
-import { buildCardRoom } from './sala-tavoli.js?v=c9abb95bb3';
-import { buildBilliardRoom } from './sala-biliardo.js?v=3d684607cb';
+import { buildAtrium } from './atrio.js?v=b8923ed210';
+import { buildCardRoom } from './sala-tavoli.js?v=3221008c94';
+import { buildBilliardRoom } from './sala-biliardo.js?v=8c15e1bde3';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
-import { buildCinemaRoom } from './sala-cinema.js?v=bbb1373a74';
-import { buildFilm } from './film.js?v=d5a71a3a24';
-import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=91d0c999cf';
+import { buildCinemaRoom } from './sala-cinema.js?v=2e41712270';
+import { buildFilm } from './film.js?v=66b5fb9161';
+import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=75fcae6cdb';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
 import { buildMachines } from './macchinette.js?v=fc65b4cf2b';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=26cc399803';
+import { buildSecretDoor } from './porta-segreta.js?v=4383098a4f';
 import { buildDoors } from './porte.js?v=473a670969';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=b56dac77ed';
@@ -79,8 +79,8 @@ import { buildControls } from './comandi.js?v=fcb02af78b';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloAdmin } from './pannello-admin.js?v=ef27847539';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=c84c6c7fd3';
+import { creaPannelloAdmin } from './pannello-admin.js?v=0a63d93ca2';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=f7e459e124';
 
 
 
@@ -530,6 +530,8 @@ tableFootball.open(s.team,s.pair);return}
     for(const d of doorCurtains)for(const p of d.panels)p.scale.x=.33; // tende delle sale sempre aperte (raccolte ai lati)
     const inRange=pos.z>6.15 || (Math.abs(pos.x)<1.65 && Math.hypot(pos.x,pos.z-6.22)<4);
     film.clubInRange=inRange && Math.abs(pos.x)<7 && pos.z<CINEMA_END-.25;film.arcadeInRange=inSalaGiochi(pos);
+    // il film gira solo nel cinema o vicino alla porta: si accende entro 5 m, si ferma oltre 7 (film.js, filmWanted)
+    film.vicino=(pos.z>6.15&&Math.abs(pos.x)<7)||Math.hypot(pos.x,pos.z-6.22)<(film.vicino?7:5);
     const depth=pos.z-6.23;
     const signedDistance=depth>0 && Math.abs(pos.x)<7 ? depth : -Math.hypot(Math.max(0,Math.abs(pos.x)-1.45),Math.min(0,depth));
     const blend=THREE.MathUtils.clamp((signedDistance+1)/2,0,1);
@@ -702,7 +704,7 @@ tableFootball.open(s.team,s.pair);return}
   const { roomOf, collectLights, lightRoom, prepareLights } = luci;
   // pannello di amministrazione (luci, terminale, persone, server; pannello-admin.js) e valori base delle luci per tutti
   // (pannello-luci.js, luci-base.js)
-  creaPannelloAdmin({ el, app, place: (x, z) => place(x, z), scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, sempreAccese: luci.sempreAccese, grafica: () => grafica });
+  creaPannelloAdmin({ el, app, place: (x, z) => place(x, z), scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, grafica: () => grafica });
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
   // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce

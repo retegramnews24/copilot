@@ -94,7 +94,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=8d8b6d5709');
+        const m = await import('./lobby3d/lobby3d.js?v=e4206c2a08');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;
@@ -199,6 +199,21 @@ export function createClub3D(kit) {
       reopen();
     }
   }, 700);
+  // Esc dalle Impostazioni (e dalle loro pagine: informazioni, archivio, debug) o dalla pagina Giochi torna subito
+  // nella Lobby 3D, se la si usa (17 dicembre 2026, il proprietario: «quando si entra su impostazioni si possa tornare
+  // in lobby 3d semplicemente con esc»). Con una finestra aperta Esc chiude prima quella.
+  const PAGINE_ESC = ['page-settings', 'page-info', 'page-archive', 'page-debug', 'page-games'];
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.repeat || !want3D() || !kit.lobby3d || kit.lobby3d.active) return;
+    if (document.querySelector('dialog[open]') || modalOpen()) return;
+    if (!PAGINE_ESC.some(id => $(id) && !$(id).hidden)) return;
+    e.preventDefault();
+    $('tab-game')?.click();
+    idle = 0;
+    reopen();
+  });
+  // pagine di prova dell'anteprima: la Lobby 3D dalla Console (per provare l'Esc qui sopra senza camminare)
+  if (location.pathname.includes('/_prova')) window.club3dProva = { lobby: () => kit.lobby3d };
   return {
     makeLobby3D,
     // la 3D si chiude per aprire qualcosa sopra (avviso «Entra», gioco da un cabinato): si aspetta prima di riaprirla

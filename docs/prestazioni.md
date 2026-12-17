@@ -202,6 +202,25 @@ programma loro). Niente luci nuove per three.js: le luci segnaposto restano ugua
 più 6,3 MB (immagine delle luci 4,6, `.bin` 0,6, dettagli dei materiali 1,1); con la Bassa niente. Il calcolo in
 Blender: pezzi uniti in uno solo, 35 secondi con la scheda video.
 
+## Misure dell'app vera 1.1.22 (16 e 17 dicembre 2026)
+
+DevTools di Telegram per computer, grafica Alta, schermo 3440×1440, risoluzione 1; script in `prove-devtools/`
+(`misura-avvio.js`, `misura-sale.js`, `misura-rete.js`, fuori da git).
+
+| Cosa | Misura |
+| --- | --- |
+| Avvio coi file già sul telefono | Lobby pronta in meno di 9 s, 0,1 MB scaricati |
+| Avvio a freddo (come dopo un rilascio) | Lobby pronta in circa 10 s, 62 MB in 501 file |
+| File più grossi | mappe della luce: sala giochi 7,5 + 6 MB, atrio 5 MB, cinema 4 + 3,4 MB, biliardo 3,4 MB |
+| Memoria subito dopo l'avvio | 188 MB |
+| Fotogrammi | atrio 61-72 · sala tavoli 72 · biliardo 68 (464 disegni) · cinema 45 · sala giochi 47 (1.615 disegni, 1,35 milioni di triangoli) |
+| Messaggi della Lobby | circa 42 KB al minuto (soprattutto i movimenti) |
+| Video del canale del cinema stando nell'atrio | **20 MB al minuto, circa 1,2 GB l'ora** |
+
+Il consumo più grosso non è la Lobby ma il canale del cinema, che gira anche fuori dalla sala (`docs/stato.md`, «Da
+decidere dal proprietario»). Sul computer i fotogrammi vanno bene ovunque tranne sala giochi e cinema, come il 14
+dicembre.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà

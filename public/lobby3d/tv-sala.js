@@ -5,7 +5,7 @@
 // schermo «buca» la scena (materiale che scrive trasparente), così chi passa davanti lo copre davvero. Spento, lo schermo
 // mostra il quadro della mano di poker. Il canale si carica solo dentro la sala.
 import * as THREE from 'three';
-import { parcheggia } from './film.js?v=d5a71a3a24';
+import { parcheggia } from './film.js?v=66b5fb9161';
 
 const W = 1.6,
   H = 0.9; // schermo del televisore (blender/sala_poker_arredi.py, TV)

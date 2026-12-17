@@ -130,13 +130,16 @@ export function buildFilm(kit) {
   let clubInRange = false,
     arcadeInRange = false;
   let projectionReady = '',
-    asleep = false;
-  // Il film del cinema (e quindi l'ologramma della sala giochi) resta acceso finché la Lobby 3D è aperta e l'app è in
-  // primo piano, ovunque si sia nella Lobby: entrando in sala cinema o in sala giochi è già lì, senza ripartire da
-  // capo (scelta del proprietario, 12 dicembre 2026; prima girava solo in sala cinema, davanti alla porta e in sala
-  // giochi). Fuori dalla sala si sente solo dove si sentiva prima (quietProjection, audibleZone).
+    asleep = false,
+    vicino = false;
+  // Il film del cinema gira solo col personaggio nel cinema o vicino alla sua porta (vicino, deciso da lobby3d.js: entro
+  // 5 m dalla porta si accende, oltre 7 si ferma), con la Lobby 3D aperta e l'app in primo piano (scelta del
+  // proprietario, 17 dicembre 2026: misurato sull'app vera, acceso ovunque scaricava circa 1,2 GB l'ora anche fermi
+  // nell'atrio). Dal 12 al 17 dicembre restava acceso in tutta la Lobby, anche per l'ologramma della sala giochi, che
+  // ora senza film mostra il suo aspetto di riposo. Fuori dalla sala si sente solo dove si sentiva prima
+  // (quietProjection, audibleZone).
   function filmWanted() {
-    return kit.active && !document.hidden && !asleep;
+    return kit.active && !document.hidden && !asleep && vicino;
   }
   function playProjection(data) {
     if (!filmWanted()) data = null;
@@ -301,6 +304,12 @@ export function buildFilm(kit) {
     },
     set clubInRange(v) {
       clubInRange = v;
+    },
+    get vicino() {
+      return vicino;
+    },
+    set vicino(v) {
+      vicino = v;
     },
     get arcadeInRange() {
       return arcadeInRange;
