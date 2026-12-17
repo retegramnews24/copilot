@@ -8,7 +8,16 @@
 // intanto non ti vedono (posa «scivolo»).
 import * as THREE from 'three';
 import { APERTO, eventoAdesso } from '../portale-orario.js?v=40ca64e936';
-import { GIUNTO, PARTENZA, PASSO, R, SOPRA_FONDO, VELOCITA, avanza, percorso } from './scivolo-percorso.js?v=186e533496';
+import {
+  GIUNTO,
+  PARTENZA,
+  PASSO,
+  R,
+  SOPRA_FONDO,
+  VELOCITA,
+  avanza,
+  percorso
+} from './scivolo-percorso.js?v=186e533496';
 import { MURI, PAVIMENTO } from './scivolo-posti.js?v=14bc4318cc';
 
 const LIVELLO = 4; // livello della telecamera del tubo (1 e 3 li usano stanza-chiusa.js e portali.js)
@@ -340,6 +349,8 @@ export function creaScivolo(kit) {
       return stato === 'attesa';
     }
     if (vuoi && posto && apertura > 0.6 && kit.libero() && dentro(posto)) {
+      // il portale di prova (forza, turno sotto zero) non lo conosce il server: si parte subito, solo per te
+      if (k < 0) return (parti(), true);
       stato = 'attesa';
       attesaFino = performance.now() + 3000;
       kit.resetMovement();
@@ -349,7 +360,8 @@ export function creaScivolo(kit) {
     return false;
   }
 
-  // per le prove nell'anteprima: lobby.portale.forza() apre un portale adesso (n: quale posto, muro: sul muro)
+  // per le prove (anteprima o console dell'app): lobby.portale.forza() apre un portale adesso, solo sul tuo telefono
+  // (n: quale posto, muro: sul muro); entrandoci lo scivolo parte senza chiedere al server
   function forza(n = 0, muro = false) {
     const elenco = muro ? MURI : PAVIMENTO;
     const p = elenco[n % Math.max(elenco.length, 1)];

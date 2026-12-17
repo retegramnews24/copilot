@@ -65,6 +65,9 @@ a 1,5 (prima della seconda scelta).
 - **Prove**: `tests/scivolo.test.mjs` (orario, percorso, posti, server). Nell'anteprima
   `/_prova-lobby.html?portale` (server finto che dice subito «tuo»); dalla console `lobby.portale.forza(n)` apre un
   portale sul pavimento, `lobby.portale.forza(n, true)` sul muro; `lobby.portale.corsa` dice a che punto è la discesa.
+  Nell'app vera (console dei DevTools, non la riga di comando col tasto `) è
+  `document.querySelector('.l3d').lobby3d.portale.forza(0)`: il portale di prova si vede solo sul proprio telefono e
+  lo scivolo parte senza chiedere al server (che non lo conosce e lo chiuderebbe: visto dal proprietario su staging).
   Senza `?portale` il portale non si apre mai, così l'impronta della Lobby non cambia.
 
 ## Da guardare

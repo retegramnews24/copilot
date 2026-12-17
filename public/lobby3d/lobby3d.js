@@ -82,7 +82,7 @@ import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=0a63d93ca2';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=f7e459e124';
 import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
-import { creaScivolo } from './scivolo.js?v=5139510445';
+import { creaScivolo } from './scivolo.js?v=336137e819';
 
 
 
