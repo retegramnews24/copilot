@@ -118,8 +118,8 @@ export function percorso() {
 
 // un passo della discesa: s (metri dall'entrata), v (m/s), dt in secondi veri. La pendenza viene dalla direzione del
 // tubo; il tempo dello scivolo corre VELOCITA volte più svelto (scelta del proprietario)
-export function avanza(stato, dt, giu) {
-  const h = (dt * VELOCITA) / 4;
+export function avanza(stato, dt, giu, vel = VELOCITA) {
+  const h = (dt * vel) / 4;
   for (let i = 0; i < 4; i++) {
     const acc = G * giu - G * ATTRITO - ARIA * stato.v * stato.v;
     stato.v = Math.max(0.6, stato.v + acc * h);
@@ -129,12 +129,12 @@ export function avanza(stato, dt, giu) {
 }
 
 // quanto dura la discesa, in secondi veri (per le prove e per il documento)
-export function durata(perc = percorso()) {
+export function durata(perc = percorso(), vel = VELOCITA) {
   const st = { s: 0, v: PARTENZA };
   let tempo = 0;
   while (st.s < perc.lunghezza && tempo < 120) {
     const i = Math.min(Math.round(st.s / PASSO), perc.t.length - 1);
-    avanza(st, 1 / 60, -perc.t[i][1]);
+    avanza(st, 1 / 60, -perc.t[i][1], vel);
     tempo += 1 / 60;
   }
   return tempo;

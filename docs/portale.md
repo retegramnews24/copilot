@@ -68,6 +68,11 @@ a 1,5 (prima della seconda scelta).
   Nell'app vera (console dei DevTools, non la riga di comando col tasto `) è
   `document.querySelector('.l3d').lobby3d.portale.forza(0)`: il portale di prova si vede solo sul proprio telefono e
   lo scivolo parte senza chiedere al server (che non lo conosce e lo chiuderebbe: visto dal proprietario su staging).
+  `forza()` senza numeri lo apre 1,8 m davanti a dove guardi e mostra in alto il **cursore della velocità**
+  (richiesta del proprietario, per sceglierla): da ×0,5 a ×9, con la durata della discesa, «Riprova» che riapre il
+  portale davanti a te e ✕. Il valore resta salvato sul telefono (`binottoland-scivolo-velocita` in localStorage) e
+  vale anche per i portali veri su quel telefono. **Quando il proprietario sceglie**, il valore va in `VELOCITA`
+  (`scivolo-percorso.js`) e il cursore si toglie, insieme alla chiave salvata.
   Senza `?portale` il portale non si apre mai, così l'impronta della Lobby non cambia.
 
 ## Da guardare

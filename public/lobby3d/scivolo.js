@@ -16,8 +16,9 @@ import {
   SOPRA_FONDO,
   VELOCITA,
   avanza,
+  durata,
   percorso
-} from './scivolo-percorso.js?v=186e533496';
+} from './scivolo-percorso.js?v=8e4c77d8ba';
 import { MURI, PAVIMENTO } from './scivolo-posti.js?v=14bc4318cc';
 
 const LIVELLO = 4; // livello della telecamera del tubo (1 e 3 li usano stanza-chiusa.js e portali.js)
@@ -139,6 +140,48 @@ function creaTubo(perc) {
 export function creaScivolo(kit) {
   const { app, scene, camera, me, pos, keys, joy, zoneFade } = kit;
   const perc = percorso();
+  // velocità di prova (cursore che compare con forza(), richiesta del proprietario per sceglierla): resta salvata sul
+  // telefono finché non si sceglie quella per tutti (VELOCITA in scivolo-percorso.js)
+  const CHIAVE = 'binottoland-scivolo-velocita';
+  let vel = Number(localStorage.getItem(CHIAVE)) || VELOCITA;
+  let cursore = null;
+  function mostraCursore() {
+    if (cursore) return (cursore.hidden = false);
+    cursore = document.createElement('div');
+    cursore.style.cssText =
+      'position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;white-space:nowrap;max-width:94vw;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:#141210e6;border:1px solid #c9a24a;color:#f2e6c4;font:600 14px/1.2 system-ui;touch-action:none';
+    const scritta = document.createElement('span');
+    const barra = document.createElement('input');
+    barra.type = 'range';
+    barra.setAttribute('aria-label', 'Velocità dello scivolo');
+    barra.min = '0.5';
+    barra.max = '9';
+    barra.step = '0.25';
+    barra.value = String(vel);
+    barra.style.cssText = 'width:min(46vw,260px);accent-color:#c9a24a';
+    const chiudi = document.createElement('button');
+    chiudi.textContent = '✕';
+    chiudi.setAttribute('aria-label', 'Chiudi il cursore della velocità');
+    chiudi.style.cssText = 'background:none;border:0;color:#f2e6c4;font:600 16px system-ui;cursor:pointer';
+    const scrivi = () =>
+      (scritta.textContent = `Velocità ×${vel.toFixed(2).replace('.', ',')} · ${durata(perc, vel).toFixed(1).replace('.', ',')} s`);
+    barra.oninput = () => {
+      vel = Number(barra.value);
+      localStorage.setItem(CHIAVE, String(vel));
+      scrivi();
+    };
+    for (const tipo of ['pointerdown', 'keydown', 'wheel'])
+      cursore.addEventListener(tipo, e => e.stopPropagation());
+    chiudi.onclick = () => (cursore.hidden = true);
+    const riprova = document.createElement('button');
+    riprova.textContent = 'Riprova';
+    riprova.style.cssText =
+      'background:#c9a24a;border:0;border-radius:8px;padding:6px 10px;color:#141210;font:700 13px system-ui;cursor:pointer';
+    riprova.onclick = () => forza();
+    scrivi();
+    cursore.append(scritta, barra, riprova, chiudi);
+    zoneFade.parentElement.append(cursore);
+  }
   const portale = creaPortale();
   const uscita = creaPortale();
   const lampada = new THREE.PointLight(0xfff0dc, 2.5, 9, 2);
@@ -193,7 +236,7 @@ export function creaScivolo(kit) {
       g.position.set(p.x + p.nx * 0.02, ALTO_MURO, p.z + p.nz * 0.02);
       g.lookAt(p.x + p.nx * 2, ALTO_MURO, p.z + p.nz * 2);
     } else {
-      g.position.set(p.x, 0.015, p.z);
+      g.position.set(p.x, 0.05, p.z); // sopra i tappeti
       g.rotation.set(-Math.PI / 2, 0, 0);
     }
   }
@@ -254,7 +297,7 @@ export function creaScivolo(kit) {
     kit.parked = { station: 'scivolo' };
     const i = Math.min(Math.round(corsa.s / PASSO), perc.t.length - 1);
     T.fromArray(perc.t[i]);
-    avanza(corsa, dt, -T.y);
+    avanza(corsa, dt, -T.y, vel);
     if (corsa.s >= perc.lunghezza - 0.2) {
       stato = 'esce';
       t0 = performance.now();
@@ -267,7 +310,7 @@ export function creaScivolo(kit) {
     a.set(0, -G, 0).addScaledVector(K, -corsa.v * corsa.v);
     a.addScaledVector(T, -a.dot(T));
     const forza = a.length();
-    const dts = dt * VELOCITA; // il tempo dello scivolo (più svelto di quello vero)
+    const dts = dt * vel; // il tempo dello scivolo (più svelto di quello vero)
     if (forza > 1) giu.lerp(a.divideScalar(forza), 1 - Math.exp(-dts * 4));
     giu.addScaledVector(T, -giu.dot(T)).normalize();
     // destra e sinistra: ci si sposta sulle pareti; lasciando, si torna giù piano
@@ -360,11 +403,14 @@ export function creaScivolo(kit) {
     return false;
   }
 
-  // per le prove (anteprima o console dell'app): lobby.portale.forza() apre un portale adesso, solo sul tuo telefono
-  // (n: quale posto, muro: sul muro); entrandoci lo scivolo parte senza chiedere al server
-  function forza(n = 0, muro = false) {
+  // per le prove (anteprima o console dell'app): lobby.portale.forza() apre un portale adesso, solo sul tuo telefono:
+  // senza numeri sul pavimento 1,8 m davanti a te, con n il posto n dell'elenco (muro: sul muro). Entrandoci lo
+  // scivolo parte senza chiedere al server. Compare anche il cursore della velocità, col tasto «Riprova»
+  function forza(n, muro = false) {
     const elenco = muro ? MURI : PAVIMENTO;
-    const p = elenco[n % Math.max(elenco.length, 1)];
+    const v = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); // dove guardi
+    const p =
+      n === undefined ? [pos.x + v.x * 1.8, pos.z + v.z * 1.8] : elenco[n % Math.max(elenco.length, 1)];
     const ora = Date.now();
     forzato = {
       k: -++nForza,
@@ -372,6 +418,8 @@ export function creaScivolo(kit) {
       fine: ora + APERTO,
       fisso: p && { x: p[0], z: p[1], nx: p[2] || 0, nz: p[3] || 0 }
     };
+    k = null;
+    mostraCursore();
     return forzato.fisso;
   }
   // per rifare scivolo-posti.js: posti lontani da mobili, porte e punti d'azione; muri pieni
@@ -459,7 +507,17 @@ export function creaScivolo(kit) {
     },
     // per le prove: a che punto è la discesa
     get corsa() {
-      return { stato, s: corsa.s, v: corsa.v, phi, raggio };
+      return {
+        stato,
+        s: corsa.s,
+        v: corsa.v,
+        phi,
+        raggio,
+        apertura,
+        posto,
+        inScena: !!portale.parent,
+        y: portale.position.y
+      };
     }
   };
 }
