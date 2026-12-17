@@ -8,8 +8,9 @@ export const GIUNTO = 2; // lunghezza di un pezzo colorato, con la flangia
 export const SOPRA_FONDO = 0.3; // gli occhi di chi scivola, sopra la plastica
 export const ATTRITO = 0.15; // frenata della plastica (in proporzione a g)
 export const ARIA = 0.04; // frenata dell'aria (in proporzione a v²)
-// scelte del proprietario (17 dicembre 2026): prima più veloce del 50% (1,5), poi il triplo di così (4,5): circa 5,5 s
-export const VELOCITA = 4.5;
+// scelta del proprietario (17 dicembre 2026), provando col cursore su staging: ×3,25, circa 7,4 s di discesa
+// (prima +50%, poi il triplo: 4,5)
+export const VELOCITA = 3.25;
 export const PARTENZA = 5.6; // velocità entrando dal portale (come dopo 1,6 m di caduta)
 const G = 9.81;
 

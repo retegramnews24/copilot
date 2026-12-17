@@ -9,8 +9,11 @@ in uno scivolo chiuso e colorato (tubo da parco acquatico), con la sensazione di
 - **Lo vedono tutti, ma entra uno solo**: il primo che ci entra lo chiude dietro di sé.
 - Chi entra **cade a picco** e poi fa **curve e giri** dentro il tubo; il personaggio **si può muovere** (a destra e a
   sinistra sulle pareti del tubo).
-- Velocità: la discesa doveva durare 20-30 secondi; dopo il primo video **più veloce del 50%**, poi, provandola,
-  **il triplo di così**: circa **5,5 secondi** (`VELOCITA` 4,5).
+- Velocità: la discesa doveva durare 20-30 secondi; dopo il primo video più veloce del 50%, poi il triplo, poi
+  **scelta col cursore su staging: ×3,25, circa 7,4 secondi** (`VELOCITA` in `scivolo-percorso.js`; il cursore non
+  c'è più e il valore salvato sui telefoni si cancella da solo).
+- **Si vede il pupazzo** che cade e scivola (vista da dietro, non dagli occhi): sdraiato sulla schiena, piedi avanti,
+  e si sposta sulle pareti con destra e sinistra.
 - Alla fine **sbuca da un altro portale in un punto a caso della Lobby**.
 - **Niente premi né costi**: è solo uno scherzo.
 - **Nessun nome e nessun avviso**: il portale appare in silenzio, chi lo trova lo trova.
@@ -58,7 +61,9 @@ a 1,5 (prima della seconda scelta).
   viaggia anche nel pacchetto della Lobby (`portale`), per chi arriva dopo.
 - **La discesa** (`public/lobby3d/scivolo.js`): risucchio verso il centro del portale con lo schermo che diventa nero,
   poi il tubo, che sta 400 m sotto la Lobby su un livello suo della telecamera (livello 4: la Lobby intanto non si
-  disegna), con le sue luci; si costruisce la prima volta che serve. Destra e sinistra (A/D, frecce, joystick) spostano
+  disegna), con le sue luci; si costruisce la prima volta che serve. Nel tubo scivola un pupazzo uguale al tuo
+  (`makeCharacter` con i tuoi vestiti, sul livello 4), sdraiato coi piedi avanti; la telecamera sta 3,4 m dietro i
+  piedi, dalla parte opposta alla parete, e guarda le gambe. Destra e sinistra (A/D, frecce, joystick) lo spostano
   sulle pareti; lasciando si torna giù piano. Gli altri non ti vedono (posa «scivolo»). In fondo il vortice d'uscita;
   si esce da un altro posto a caso (sul muro davanti al muro, sul pavimento dal centro) con una piccola spinta, e il
   portale d'uscita (solo tuo) si richiude dopo 2 s.
@@ -68,11 +73,7 @@ a 1,5 (prima della seconda scelta).
   Nell'app vera (console dei DevTools, non la riga di comando col tasto `) è
   `document.querySelector('.l3d').lobby3d.portale.forza(0)`: il portale di prova si vede solo sul proprio telefono e
   lo scivolo parte senza chiedere al server (che non lo conosce e lo chiuderebbe: visto dal proprietario su staging).
-  `forza()` senza numeri lo apre 1,8 m davanti a dove guardi e mostra in alto il **cursore della velocità**
-  (richiesta del proprietario, per sceglierla): da ×0,5 a ×9, con la durata della discesa, «Riprova» che riapre il
-  portale davanti a te e ✕. Il valore resta salvato sul telefono (`binottoland-scivolo-velocita` in localStorage) e
-  vale anche per i portali veri su quel telefono. **Quando il proprietario sceglie**, il valore va in `VELOCITA`
-  (`scivolo-percorso.js`) e il cursore si toglie, insieme alla chiave salvata.
+  `forza()` senza numeri lo apre 1,8 m davanti a dove guardi.
   Senza `?portale` il portale non si apre mai, così l'impronta della Lobby non cambia.
 
 ## Da guardare

@@ -27,7 +27,7 @@ assert.deepEqual(eventoAdesso(e.fine - 1), e);
 assert.equal(eventoAdesso(e.fine), null);
 assert.equal(eventoAdesso(e.inizio - 1), null);
 
-// percorso: il tubo non si tocca, la discesa dura quanto scelto dal proprietario (circa 5,5 s)
+// percorso: il tubo non si tocca, la discesa dura quanto scelto dal proprietario (×3,25: circa 7,4 s)
 const p = percorso();
 assert.ok(p.lunghezza > 130 && p.lunghezza < 140, `lunghezza ${p.lunghezza}`);
 let vicino = Infinity;
@@ -36,7 +36,7 @@ for (let i = 0; i < p.p.length; i += 2)
     vicino = Math.min(vicino, Math.hypot(...p.p[i].map((v, n) => v - p.p[j][n])));
 assert.ok(vicino > 4 * R, `due tratti del tubo a ${vicino.toFixed(2)} m`);
 const d = durata(p);
-assert.ok(d > 4.5 && d < 6.5, `discesa di ${d.toFixed(1)} s`);
+assert.ok(d > 6.9 && d < 7.9, `discesa di ${d.toFixed(1)} s`);
 
 // posti: dentro le sale, muri con la direzione verso la sala
 assert.ok(PAVIMENTO.length >= 20 && MURI.length >= 10);

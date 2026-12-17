@@ -8,23 +8,16 @@
 // intanto non ti vedono (posa «scivolo»).
 import * as THREE from 'three';
 import { APERTO, eventoAdesso } from '../portale-orario.js?v=40ca64e936';
-import {
-  GIUNTO,
-  PARTENZA,
-  PASSO,
-  R,
-  SOPRA_FONDO,
-  VELOCITA,
-  avanza,
-  durata,
-  percorso
-} from './scivolo-percorso.js?v=8e4c77d8ba';
+import { GIUNTO, PARTENZA, PASSO, R, VELOCITA, avanza, percorso } from './scivolo-percorso.js?v=2957a08b20';
 import { MURI, PAVIMENTO } from './scivolo-posti.js?v=14bc4318cc';
+import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=000cb33fa4';
 
 const LIVELLO = 4; // livello della telecamera del tubo (1 e 3 li usano stanza-chiusa.js e portali.js)
 const SOTTO = new THREE.Vector3(0, -400, 0); // dove sta il tubo
 const G = 9.81;
 const ALTO_MURO = 1.0; // centro del portale sui muri
+const SCHIENA = 0.14; // il pupazzo sdraiato: dalla schiena al suo centro
+const DIETRO = 3.4; // la telecamera, metri dietro i piedi del pupazzo (1,6 m dietro la testa), verso l'alto del tubo
 // i quattro colori del tubo e del vortice, come in Blender (valori lineari)
 const COLORI = [
   [0.85, 0.08, 0.06],
@@ -140,48 +133,9 @@ function creaTubo(perc) {
 export function creaScivolo(kit) {
   const { app, scene, camera, me, pos, keys, joy, zoneFade } = kit;
   const perc = percorso();
-  // velocità di prova (cursore che compare con forza(), richiesta del proprietario per sceglierla): resta salvata sul
-  // telefono finché non si sceglie quella per tutti (VELOCITA in scivolo-percorso.js)
-  const CHIAVE = 'binottoland-scivolo-velocita';
-  let vel = Number(localStorage.getItem(CHIAVE)) || VELOCITA;
-  let cursore = null;
-  function mostraCursore() {
-    if (cursore) return (cursore.hidden = false);
-    cursore = document.createElement('div');
-    cursore.style.cssText =
-      'position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;white-space:nowrap;max-width:94vw;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:#141210e6;border:1px solid #c9a24a;color:#f2e6c4;font:600 14px/1.2 system-ui;touch-action:none';
-    const scritta = document.createElement('span');
-    const barra = document.createElement('input');
-    barra.type = 'range';
-    barra.setAttribute('aria-label', 'Velocità dello scivolo');
-    barra.min = '0.5';
-    barra.max = '9';
-    barra.step = '0.25';
-    barra.value = String(vel);
-    barra.style.cssText = 'width:min(46vw,260px);accent-color:#c9a24a';
-    const chiudi = document.createElement('button');
-    chiudi.textContent = '✕';
-    chiudi.setAttribute('aria-label', 'Chiudi il cursore della velocità');
-    chiudi.style.cssText = 'background:none;border:0;color:#f2e6c4;font:600 16px system-ui;cursor:pointer';
-    const scrivi = () =>
-      (scritta.textContent = `Velocità ×${vel.toFixed(2).replace('.', ',')} · ${durata(perc, vel).toFixed(1).replace('.', ',')} s`);
-    barra.oninput = () => {
-      vel = Number(barra.value);
-      localStorage.setItem(CHIAVE, String(vel));
-      scrivi();
-    };
-    for (const tipo of ['pointerdown', 'keydown', 'wheel'])
-      cursore.addEventListener(tipo, e => e.stopPropagation());
-    chiudi.onclick = () => (cursore.hidden = true);
-    const riprova = document.createElement('button');
-    riprova.textContent = 'Riprova';
-    riprova.style.cssText =
-      'background:#c9a24a;border:0;border-radius:8px;padding:6px 10px;color:#141210;font:700 13px system-ui;cursor:pointer';
-    riprova.onclick = () => forza();
-    scrivi();
-    cursore.append(scritta, barra, riprova, chiudi);
-    zoneFade.parentElement.append(cursore);
-  }
+  // la velocità è quella scelta dal proprietario (VELOCITA); il cursore di prova non c'è più: via il valore salvato
+  localStorage.removeItem('binottoland-scivolo-velocita');
+  const vel = VELOCITA;
   const portale = creaPortale();
   const uscita = creaPortale();
   const lampada = new THREE.PointLight(0xfff0dc, 2.5, 9, 2);
@@ -210,7 +164,12 @@ export function creaScivolo(kit) {
     T = new THREE.Vector3(),
     K = new THREE.Vector3(),
     a = new THREE.Vector3(),
-    dir = new THREE.Vector3();
+    dir = new THREE.Vector3(),
+    X = new THREE.Vector3(),
+    Y = new THREE.Vector3(),
+    Q2 = new THREE.Vector3(),
+    base = new THREE.Matrix4();
+  let pupazzo = null; // un pupazzo uguale al tuo, solo per il tubo (livello 4)
 
   // il server: «tuo» a chi entra, agli altri che il portale si è chiuso (anche nel pacchetto della Lobby, a chi arriva)
   window.addEventListener('binottoland-portale', e => {
@@ -275,7 +234,17 @@ export function creaScivolo(kit) {
     camera.lookAt(portale.position);
     if (f < 1) return;
     tubo ??= creaTubo(perc);
-    scene.add(tubo, lampada);
+    // il pupazzo: stessi vestiti e colori del tuo; sdraiato con le gambe dritte e le mani sulla pancia
+    pupazzo ??= makeCharacter(me.look);
+    setLook(pupazzo, me.look);
+    for (let j = 0; j < 2; j++) {
+      pupazzo.legs[j].rotation.set(0, 0, 0);
+      pupazzo.knees[j].rotation.set(0, 0, 0);
+      pupazzo.arms[j].rotation.set(0.5, 0, j ? -0.25 : 0.25);
+      pupazzo.elbows[j].rotation.set(1.3, 0, 0);
+    }
+    pupazzo.root.traverse(o => o.layers.set(LIVELLO));
+    scene.add(tubo, lampada, pupazzo.root);
     camera.layers.set(LIVELLO);
     camera.fov = 72;
     camera.updateProjectionMatrix();
@@ -321,20 +290,31 @@ export function creaScivolo(kit) {
     if (Math.abs(lr) > 0.1) phi = THREE.MathUtils.clamp(phi - lr * 2.2 * dt, -1.25, 1.25);
     else phi *= Math.exp(-dt * 0.7);
     dir.copy(giu).applyAxisAngle(T, phi);
-    raggio = THREE.MathUtils.lerp(raggio, (R - SOPRA_FONDO) * Math.min(forza / G, 1), 1 - Math.exp(-dts * 3));
-    punto(corsa.s, P).add(SOTTO).addScaledVector(dir, raggio);
-    camera.position.copy(P);
-    punto(corsa.s + 3.5, P)
+    // il pupazzo (richiesta del proprietario: si deve vedere cadere e muoversi): sdraiato sulla schiena, piedi avanti,
+    // appoggiato alla parete dove lo spinge il tubo (nella caduta a picco sta al centro, in piedi che cade)
+    raggio = THREE.MathUtils.lerp(raggio, (R - SCHIENA) * Math.min(forza / G, 1), 1 - Math.exp(-dts * 3));
+    const piedi = punto(corsa.s, P).add(SOTTO).addScaledVector(dir, raggio);
+    pupazzo.root.position.copy(piedi);
+    Y.copy(T).negate(); // la testa indietro
+    X.crossVectors(Y, dir); // la schiena (z del pupazzo) verso la parete
+    base.makeBasis(X, Y, dir);
+    pupazzo.root.quaternion.setFromRotationMatrix(base);
+    pupazzo.head.rotation.x = 0.45; // guarda verso i piedi
+    // la telecamera dietro la testa, dalla parte opposta alla parete, e guarda le gambe: il pupazzo in mezzo
+    punto(corsa.s - DIETRO, camera.position)
+      .add(SOTTO)
+      .addScaledVector(dir, -0.2);
+    punto(corsa.s + 0.3, Q2)
       .add(SOTTO)
       .addScaledVector(dir, raggio * 0.6);
     camera.up.copy(dir).negate();
-    camera.lookAt(P);
+    camera.lookAt(Q2);
     lampada.position.copy(camera.position);
   }
   // fuori da un altro portale, in un altro posto a caso; ti spinge fuori per mezzo secondo
   function esci() {
     if (performance.now() - t0 < 260) return;
-    scene.remove(tubo, lampada);
+    scene.remove(tubo, lampada, pupazzo.root);
     camera.layers.mask = salvato.mask;
     camera.fov = salvato.fov;
     camera.updateProjectionMatrix();
@@ -405,7 +385,7 @@ export function creaScivolo(kit) {
 
   // per le prove (anteprima o console dell'app): lobby.portale.forza() apre un portale adesso, solo sul tuo telefono:
   // senza numeri sul pavimento 1,8 m davanti a te, con n il posto n dell'elenco (muro: sul muro). Entrandoci lo
-  // scivolo parte senza chiedere al server. Compare anche il cursore della velocità, col tasto «Riprova»
+  // scivolo parte senza chiedere al server
   function forza(n, muro = false) {
     const elenco = muro ? MURI : PAVIMENTO;
     const v = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); // dove guardi
@@ -419,7 +399,6 @@ export function creaScivolo(kit) {
       fisso: p && { x: p[0], z: p[1], nx: p[2] || 0, nz: p[3] || 0 }
     };
     k = null;
-    mostraCursore();
     return forzato.fisso;
   }
   // per rifare scivolo-posti.js: posti lontani da mobili, porte e punti d'azione; muri pieni
