@@ -469,8 +469,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   per computer e browser).
 - **Quadri di William, Nike e Milky:** il proprietario aggiungerà altro, aspettare le sue richieste.
 - **Quadri delle corse in sala biliardo (17 dicembre; su staging; `docs/finiture-lobby.md`):** quattro foto del
-  proprietario sulla parete a destra entrando, tra «CARAMBOLA» e l'applique. Visti nell'anteprima; **da guardare su
-  staging dal proprietario** (misura, altezza, ordine). I listelli entrano nel calcolo delle luci al prossimo giro.
+  proprietario nei posti segnati da lui (una per lato dopo le applique, due ai lati della porta), con la targhetta
+  «Imola '26» sotto; posti, misura più grande, altezza più bassa e scritta decisi dal proprietario guardando
+  l'anteprima. **Da guardare su staging.** I listelli entrano nel calcolo delle luci al prossimo giro.
 - **`lobby3d.js` di nuovo sotto il tetto (17 dicembre; su staging):** dal commit 8434a48 (1.1.23) era 65,2 KB, tetto
   65, e `tests/file-sizes.test.mjs` cadeva (su GitHub fa parte di `npm test`: **le prove della 1.1.23 su `main` sono
   da controllare**). Staccato il mobile della radio in `public/lobby3d/credenza-radio.js`: ora 63,4 KB, impronta
