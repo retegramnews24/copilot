@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=b5d7afa70e">
+<link rel="stylesheet" href="stile.css?v=d6f19e01ea">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -68,6 +68,7 @@
       <label><input type="checkbox" id="trazione" checked> Controllo di trazione</label>
       <label><input type="checkbox" id="cambio-mano"> Cambio a mano (E sale, Q scende)</label>
       <label><input type="checkbox" id="suono" checked> Suono</label>
+      <label class="volume">Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
     </div>
     <button type="button" id="via">Gioca</button>
     <button type="button" id="ricomincia" class="secondo" hidden>Ricomincia dal via</button>
@@ -112,6 +113,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=f0dca4b9dd"></script>
+<script type="module" src="gioco.js?v=15a7c8249f"></script>
 </body>
 </html>

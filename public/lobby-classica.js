@@ -1,7 +1,7 @@
 import { campaignInfo } from './golf/courses.js?v=9eeb7374f6';
 import { pref } from './prefs.js?v=bd123656a4';
-import { gameTitle, staged, gameLimits, ongoing, isLongTurn, LONG_LIMIT } from './game-info.js?v=814160fea4';
-import { renderMyGames, myTables } from './my-games.js?v=9f983e91ef';
+import { gameTitle, staged, gameLimits, ongoing, isLongTurn, LONG_LIMIT } from './game-info.js?v=e67d2c802f';
+import { renderMyGames, myTables } from './my-games.js?v=0395460321';
 import { makeAvatar } from './avatar.js?v=7a059821b4';
 
 export function createClassicLobby(kit) {
@@ -15,6 +15,7 @@ export function createClassicLobby(kit) {
     loadSimSummary,
     moto,
     gt,
+    rally,
     ruggine,
     notices,
     openGameRoom,
@@ -32,6 +33,7 @@ export function createClassicLobby(kit) {
         g.game !== 'biliardo' &&
         g.game !== 'moto-trial' &&
         g.game !== 'binotto-gt' &&
+        g.game !== 'binotto-rally' &&
         g.game !== 'ruggine-89' &&
         g.game !== 'pong' &&
         !isLongTurn(g) &&
@@ -67,7 +69,16 @@ export function createClassicLobby(kit) {
             (turn ? 'Tocca a te · ' : '') +
             gameTitle(g) +
             ' · ' +
-            (['golf', 'pong', 'moto-trial', 'binotto-gt', 'ruggine-89', 'f1', 'biliardo'].includes(g.game)
+            ([
+              'golf',
+              'pong',
+              'moto-trial',
+              'binotto-gt',
+              'binotto-rally',
+              'ruggine-89',
+              'f1',
+              'biliardo'
+            ].includes(g.game)
               ? 'sala '
               : 'Tavolo ') +
             g.number,
@@ -94,6 +105,7 @@ export function createClassicLobby(kit) {
     $('create-golf').disabled = !kit.identity || golf.pending();
     $('create-moto-trial').disabled = !kit.identity || moto.opening();
     $('corsa-binotto-gt').disabled = !kit.identity || gt.opening();
+    $('create-binotto-rally').disabled = !kit.identity || rally.opening();
     $('corsa-ruggine-89').disabled = !kit.identity || ruggine.opening();
     ruggine.gare(); // il gioco aperto sulla scelta delle gare vede quelle nuove
     $('create-pong').disabled = !kit.identity || arcade.pongOpening();
@@ -220,7 +232,12 @@ export function createClassicLobby(kit) {
         $('games').append(card);
         continue;
       }
-      if (game.game === 'moto-trial' || game.game === 'binotto-gt' || game.game === 'ruggine-89') {
+      if (
+        game.game === 'moto-trial' ||
+        game.game === 'binotto-gt' ||
+        game.game === 'binotto-rally' ||
+        game.game === 'ruggine-89'
+      ) {
         const card = document.createElement('article'),
           title = document.createElement('strong'),
           info = document.createElement('p'),
@@ -228,9 +245,16 @@ export function createClassicLobby(kit) {
         card.className = 'table-card';
         info.className = 'turn-note';
         const isGT = game.game === 'binotto-gt',
+          isRally = game.game === 'binotto-rally',
           isRuggine = game.game === 'ruggine-89';
         title.textContent =
-          (isGT ? 'Binotto GT · corsa ' : isRuggine ? 'Ruggine 89 · gara ' : 'Corsa ') +
+          (isGT
+            ? 'Binotto GT · corsa '
+            : isRally
+              ? 'Binotto Rally · corsa '
+              : isRuggine
+                ? 'Ruggine 89 · gara '
+                : 'Corsa ') +
           game.number +
           ' · ' +
           (game.courseName || 'Moto Trial');
@@ -243,7 +267,7 @@ export function createClassicLobby(kit) {
         const mine = game.players.some(p => p.id === kit.identity?.player);
         enter.disabled = !kit.identity || (!mine && game.online >= game.capacity);
         enter.textContent = enter.disabled && kit.identity ? 'Al completo' : mine ? 'Riprendi' : 'Entra';
-        enter.onclick = () => (isGT ? gt : isRuggine ? ruggine : moto).open(game.room);
+        enter.onclick = () => (isGT ? gt : isRally ? rally : isRuggine ? ruggine : moto).open(game.room);
         card.append(title, info, enter);
         $('games').append(card);
         continue;
@@ -330,7 +354,18 @@ export function createClassicLobby(kit) {
     const items = [],
       me = id => seat(id).player;
     for (const game of kit.games.filter(ongoing)) {
-      if (['golf', 'pong', 'moto-trial', 'binotto-gt', 'ruggine-89', 'f1', 'biliardo'].includes(game.game))
+      if (
+        [
+          'golf',
+          'pong',
+          'moto-trial',
+          'binotto-gt',
+          'binotto-rally',
+          'ruggine-89',
+          'f1',
+          'biliardo'
+        ].includes(game.game)
+      )
         continue;
       const mine = game.players.some(p => p.id === me(game.room)),
         full = staged(game) && game.players.length >= gameLimits(game).max;

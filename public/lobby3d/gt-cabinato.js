@@ -72,7 +72,11 @@ function sterza(c, q, sterzo) {
   asse.set(-sn, -0.35, -cs).normalize(); // il volante guarda il pilota, un po' inclinato
   c.root.updateMatrixWorld(true);
   c.arms.forEach((arm, i) => {
-    mano.copy(q.mani[i]).sub(centro).applyAxisAngle(asse, -sterzo * 1.75).add(centro);
+    mano
+      .copy(q.mani[i])
+      .sub(centro)
+      .applyAxisAngle(asse, -sterzo * 1.75)
+      .add(centro);
     punta.copy(c.root.worldToLocal(mano)).sub(arm.position);
     arm.quaternion.setFromUnitVectors(GIU, punta.clone().normalize());
     arm.scale.y = punta.length() / ARM_LEN;
@@ -88,12 +92,22 @@ function tasto(testo, titolo) {
 }
 
 // kit: { app, el, me, peers, pos, renderer, sedute, spots, touch, payGame, notice }
+// cabinati da guida 3 e 4 (numeri 2 e 3): Binotto Rally (docs/binotto-rally.md, scelta del proprietario: due cabinati
+// per gioco, col Link tra i due e le stesse viste di GT); 1 e 2 Binotto GT
+export const RALLY_CAB = [2, 3];
+const coppia = posto => (RALLY_CAB.includes(posto | 0) ? RALLY_CAB : [0, 1]);
+
 export function creaGtCabinato(kit) {
-  const gt = () => kit.app.gt?.();
+  // il gioco del cabinato dove si è seduti (GT o Rally; da in piedi GT, per chi guarda da vicino)
+  const gt = () => {
+    const s = kit.sedute.seating;
+    return s?.station === 'binotto-gt' && RALLY_CAB.includes(s.posto) ? kit.app.rally?.() : kit.app.gt?.();
+  };
   const seduto = () => {
     const s = kit.sedute.seating;
     return s?.station === 'binotto-gt' && s.posti ? s : null;
   };
+  const alRally = () => RALLY_CAB.includes(seduto()?.posto);
   const cabinati = () => kit.spots.filter(s => s.station === 'binotto-gt' && s.posti);
 
   // ---- da seduti (accanto ad «Alzati» nella Plancia; scelte del proprietario, 10 dicembre 2026): «Singolo · gratis»
@@ -105,12 +119,16 @@ export function creaGtCabinato(kit) {
   link.style.cssText = 'border-color:#f2c230';
   function gioca(modo) {
     if (!seduto() || gt()?.visible?.()) return;
-    kit.app.gtGioca?.(modo);
+    if (alRally()) kit.app.rallyGioca?.(modo);
+    else kit.app.gtGioca?.(modo);
   }
-  // gli altri seduti ai cabinati (dall'elenco del club: posa e corsa aperta)
+  // gli altri seduti ai cabinati dello stesso gioco (dall'elenco del club: posa e corsa aperta)
   const altriSeduti = () => {
-    const io = String(kit.app.me?.()?.id ?? '');
-    return (kit.app.peers?.() || []).filter(u => u.clubPose?.station === 'binotto-gt' && String(u.id) !== io);
+    const io = String(kit.app.me?.()?.id ?? ''),
+      miei = coppia(seduto()?.posto);
+    return (kit.app.peers?.() || []).filter(
+      u => u.clubPose?.station === 'binotto-gt' && miei.includes(u.clubPose.slot | 0) && String(u.id) !== io
+    );
   };
   function premiLink() {
     const s = seduto();
@@ -142,7 +160,9 @@ export function creaGtCabinato(kit) {
     const inCorsa = altri.find(u => u.viewingRoom);
     const nomi = l => l.map(u => u.name || 'un amico').join(' e ');
     if (!s.linkOn) {
-      link.textContent = pronti.length ? '🔗 Link con ' + nomi(pronti) + '!' : '🔗 Link' + (kit.touch ? '' : ' (L)');
+      link.textContent = pronti.length
+        ? '🔗 Link con ' + nomi(pronti) + '!'
+        : '🔗 Link' + (kit.touch ? '' : ' (L)');
       link.classList.toggle('l3d-gt-chiama', pronti.length > 0);
       return;
     }
@@ -298,7 +318,9 @@ export function creaGtCabinato(kit) {
       a = c[k - 1] || b;
     const f = b.t > a.t ? Math.max(0, Math.min(1.3, (quando - a.t) / (b.t - a.t))) : 1;
     return b.s.map((x, i) =>
-      i === 2 || (i >= 8 && (i - 8) % 3 === 2) ? angolo(a.s[i] ?? x, x, f) : (a.s[i] ?? x) + (x - (a.s[i] ?? x)) * f
+      i === 2 || (i >= 8 && (i - 8) % 3 === 2)
+        ? angolo(a.s[i] ?? x, x, f)
+        : (a.s[i] ?? x) + (x - (a.s[i] ?? x)) * f
     );
   }
   function spegniSchermo(cab) {
@@ -325,7 +347,16 @@ export function creaGtCabinato(kit) {
       P.scena.add(S.auto.gruppo);
     }
     S.angolo += (s[3] / 0.33) * dt;
-    S.auto.aggiorna({ x: s[0], z: s[1], h: s[2], sterzo: s[4] * 0.3, angolo: S.angolo, frena: s[5], roll: s[6], pitch: s[7] });
+    S.auto.aggiorna({
+      x: s[0],
+      z: s[1],
+      h: s[2],
+      sterzo: s[4] * 0.3,
+      angolo: S.angolo,
+      frena: s[5],
+      roll: s[6],
+      pitch: s[7]
+    });
     const n = (s.length - 8) / 3;
     while (S.altre.length < n) {
       const a = P.creaAuto({});
@@ -371,7 +402,9 @@ export function creaGtCabinato(kit) {
       const s = seduto(),
         partita = gt(),
         g = s ? partita?.schermo?.() : null;
-      // alzati mentre il gioco era acceso (Esc, «✕ Esci»): il gioco si chiude
+      // alzati mentre il gioco era acceso (Esc, «✕ Esci»): il gioco si chiude (GT o Rally)
+      for (const p of [kit.app.gt?.(), kit.app.rally?.()])
+        if (p && p !== partita && p.cabinato?.() != null && p.visible?.()) p.close();
       if (!s && partita?.cabinato?.() != null && partita.visible?.()) partita.close();
       singolo.hidden = !s || !!partita?.visible?.();
       if (s) controllaLink(s, ora);
@@ -432,7 +465,17 @@ export function creaGtCabinato(kit) {
         if (!S) {
           const rt = new THREE.WebGLRenderTarget(336, 288);
           rt.texture.colorSpace = THREE.SRGBColorSpace;
-          S = { spot: sp, rt, auto: null, colori: '', altre: [], pos: new THREE.Vector3(), guarda: new THREE.Vector3(), angolo: 0, at: 0 };
+          S = {
+            spot: sp,
+            rt,
+            auto: null,
+            colori: '',
+            altre: [],
+            pos: new THREE.Vector3(),
+            guarda: new THREE.Vector3(),
+            angolo: 0,
+            at: 0
+          };
           schermi.set(sp.posto, S);
         }
         S.chi = chi;

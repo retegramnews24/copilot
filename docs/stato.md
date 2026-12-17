@@ -60,8 +60,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   (fotogrammi, tasti col dito, premio del record).
 - Decisi dal proprietario: nome **Binotto Rally**, online **tutti insieme coi fantasmi**, **anche il campionato**,
   gettoni e premi **come Binotto GT**, **due cabinati per gioco** (1 e 2 GT, 3 e 4 Rally: numeri di Claude).
-- **Prossimo giro:** online (stanza, partenza insieme, fantasmi) e cabinati 3 e 4 del rally nella Lobby 3D. L'aspetto
-  si sceglie ancora nella pagina di prova coi cursori (http://localhost:8788/_prova-rally.html, «Copia le scelte»).
+- **Online e cabinati 3 e 4** (17 dicembre, notte, su `staging`): stanza «Online · gratis» (tutti insieme, fantasmi,
+  prova o campionato, 5 gettoni a chi vince), cabinati 3 e 4 col rally, Link tra 3 e 4 e le stesse viste di GT
+  (schermo del cabinato, C a tutto schermo col visore), volume in Rally e GT. Collegamento comune con GT
+  (`binotto-gt-link.js`). **Da provare su staging:** due telefoni in una corsa, i cabinati 3 e 4 (Singolo e Link), GT
+  ai cabinati 1 e 2 come prima. Prova senza server: http://localhost:8788/_prova-rally-corsa.html. L'aspetto si
+  sceglie ancora nella pagina coi cursori (http://localhost:8788/_prova-rally.html, «Copia le scelte»).
 - **Binotto GT, nome sopra le auto degli altri** (richiesta del proprietario): era un cartello di 3,2 m che tra 6 e 15 m
   copriva la strada davanti; ora è piccolo e di grandezza fissa, più in alto, e sfuma tra 16 e 10 m
   (`public/binotto-gt/corsa.js`, timbri aggiornati). Provato in `_prova-gt-corsa.html`; **da guardare su staging**.

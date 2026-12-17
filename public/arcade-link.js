@@ -2,7 +2,7 @@
 // the Blackboard rooms share one iframe. Online Pong and the Blackboard keep their authenticated sockets here.
 import { blackboardLink } from './blackboard/link.js?v=bb859dccee';
 import { telegramHaptic } from './haptic.js?v=c280753040';
-import { renderNumberLeaders } from './leaderboard.js?v=d21e234cc4';
+import { renderNumberLeaders } from './leaderboard.js?v=246fe35460';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);
@@ -116,8 +116,7 @@ export function createArcadeLink({
     const standalonePages = {
       blackboard: '/blackboard/index.html',
       'lunar-lander-3d': '/lunar-lander-3d/',
-      'ruggine-89': '/ruggine/',
-      'binotto-rally': '/binotto-rally/'
+      'ruggine-89': '/ruggine/'
     };
     arcadeFrame.src = pageUrl(
       standalonePages[game] ?? '/arcade/' + game + '.html',
@@ -147,7 +146,6 @@ export function createArcadeLink({
     ['acquedotto', 'Acquedotto!'],
     ['lunar-lander-3d', 'Lunar Lander 3D'],
     ['ruggine-89', 'Ruggine 89'],
-    ['binotto-rally', 'Binotto Rally'],
     ['pong', 'Pong'],
     ['giulio-simulator', 'Giulio Simulator'],
     ['binotto-simulator', 'Binotto Simulator']
@@ -301,12 +299,6 @@ export function createArcadeLink({
           '/api/record',
           win === true ? { game, win: true } : final === true ? { game, final: true } : { game, score }
         ).catch(() => {});
-    } else if (event.data?.type === 'rally:record') {
-      // Binotto Rally (docs/binotto-rally.md): tempo di una prova speciale finita, record di tutti della prova; gratis,
-      // 5 gettoni a chi lo batte, al massimo un premio al giorno per prova (club-wallet.js)
-      const { prova, score } = event.data;
-      if (typeof prova === 'string' && Number.isSafeInteger(score) && score > 0)
-        request('/api/record', { game: 'binotto-rally', score, prova }).catch(() => {});
     } else if (event.data?.type === 'arcade:haptic') {
       // games in the arcade frame (Acquedotto!) ask the app for Telegram's vibration
       telegramHaptic(tg, event.data.kind, event.data.style);

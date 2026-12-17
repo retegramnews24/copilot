@@ -82,7 +82,9 @@ const ruotaGeo = mergeGeometries([
 const matMio = toon({ vertexColors: true });
 
 export function creaAuto({ livrea = 'rosso', numero = 21, fantasma = false } = {}) {
-  const L = LIVREE[livrea] || LIVREE.rosso;
+  // livrea: un nome di LIVREE o i colori (online: scocca come la maglietta, striscia come i pantaloncini)
+  const L =
+    typeof livrea === 'object' && livrea ? { ...LIVREE.rosso, ...livrea } : LIVREE[livrea] || LIVREE.rosso;
   // il fantasma ha un materiale suo, perché da vicino diventa trasparente
   const matCorpo = fantasma ? toon({ vertexColors: true }) : matMio;
   const matAdesivi = adesiviDi(numero, fantasma);

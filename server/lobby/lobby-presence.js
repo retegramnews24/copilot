@@ -70,17 +70,19 @@ export class LobbyPresence {
                   ? 'Moto Trial '
                   : watching.game === 'binotto-gt'
                     ? 'Binotto GT '
-                    : watching.game === 'ruggine-89'
-                      ? 'Ruggine 89 '
-                      : watching.game === 'golf'
-                        ? 'Golf '
-                        : watching.game === 'pong'
-                          ? 'Pong '
-                          : watching.game === 'f1'
-                            ? 'F1 on paper! '
-                            : watching.game === 'biliardo'
-                              ? 'Biliardo '
-                              : 'Guarda ') + watching.number
+                    : watching.game === 'binotto-rally'
+                      ? 'Binotto Rally '
+                      : watching.game === 'ruggine-89'
+                        ? 'Ruggine 89 '
+                        : watching.game === 'golf'
+                          ? 'Golf '
+                          : watching.game === 'pong'
+                            ? 'Pong '
+                            : watching.game === 'f1'
+                              ? 'F1 on paper! '
+                              : watching.game === 'biliardo'
+                                ? 'Biliardo '
+                                : 'Guarda ') + watching.number
               : 'In Lobby',
           game: own?.room || null,
           viewingRoom: watching?.room || null

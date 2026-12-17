@@ -179,6 +179,38 @@ button {
     height: 92px;
   }
 }
+/* semaforo della partenza online: cinque luci rosse che si accendono, poi via */
+#semaforo {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(10, 10, 12, 0.85);
+  border-radius: 14px;
+  pointer-events: none;
+}
+#semaforo i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #3a0d0d;
+}
+#semaforo i.on {
+  background: #ff2a1f;
+  box-shadow: 0 0 12px #ff2a1f;
+}
+#semaforo.verde i {
+  background: #2fd35a;
+  box-shadow: 0 0 12px #2fd35a;
+}
+.scheda h2 {
+  margin: 4px 0 8px;
+  font-size: 20px;
+  color: #f3efe4;
+}
 /* menu e schede */
 .velo {
   position: fixed;
@@ -312,6 +344,15 @@ button {
 }
 .opzioni input {
   accent-color: var(--oro);
+}
+.opzioni .volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.opzioni .volume input {
+  flex: 1;
 }
 .elenco {
   text-align: left;

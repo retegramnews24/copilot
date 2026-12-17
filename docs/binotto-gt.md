@@ -229,6 +229,12 @@ cornice (scelta del proprietario, con la sua foto).
 ha `creaSuoni({ scoppiGiro })` (3 per il sei cilindri di GT, 2 per il quattro cilindri del rally). Per GT non cambia
 niente: stessi tempi del pilota automatico (1:11.8) in `tests/binotto-gt.test.mjs`.
 
+## Cabinati 3 e 4 al rally, volume (17 dicembre 2026, notte)
+
+Scelta del proprietario: due cabinati per gioco. I cabinati 1 e 2 restano Binotto GT (Link solo tra loro), i 3 e 4
+sono di Binotto Rally (`docs/binotto-rally.md`, tappa 3). `binotto-gt-link.js` serve tutti e due i giochi (tabella
+`GIOCHI`). Nel menu di pausa c'è il cursore «Volume» (ricordato sul dispositivo).
+
 ## Nome sopra le auto degli altri (17 dicembre 2026, richiesta del proprietario)
 
 «Il nome non deve oscurare la vista dell'altro.» Era un cartello largo 3,2 m a 2,1 m da terra, nascosto solo sotto i

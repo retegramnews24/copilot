@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prova · Binotto Rally online</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #111;
+      }
+      iframe {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Binotto Rally online (docs/binotto-rally.md) senza server: questa pagina fa la parte dell'app
+     (binotto-gt-link.js) e del server (server/games/binotto-rally-server.js), in piccolo. Nella stanza ci sono io
+     (Prova, chi ha creato la corsa) e Bruno, guidato dal pilota automatico: «Via!» fa partire tutti insieme col
+     semaforo, Bruno corre davvero e le sue posizioni arrivano 10 volte al secondo. La classifica arriva quando
+     arrivano tutti e due (o 60 s dopo il primo). ?spettatore: entro a corsa partita e guardo. -->
+    <iframe id="gioco" src="/binotto-rally/index.html?multiplayer=1"></iframe>
+    <script type="module">
+      localStorage.setItem('binottoland-sound', 'off');
+      import { nuovaAuto, passo, PASSO } from '/binotto-gt/fisica.js';
+      import { localizza, urtaBarriere } from '/binotto-gt/pista.js';
+      import { PROVE, costruisciStrada, LARGHEZZA, BORDO } from '/binotto-rally/prove.js';
+      import { RALLY, aiutoDerapata, pilota } from '/binotto-rally/auto-rally.js';
+
+      const frame = document.getElementById('gioco');
+      const spettatore = new URLSearchParams(location.search).has('spettatore');
+      const io = 'tg:1';
+      let stato = {
+        room: 'prova',
+        number: 3,
+        creatore: io,
+        creatoreNome: 'Prova',
+        fase: 'attesa',
+        tipo: 'singola',
+        prova: 'bosco-pini',
+        corsa: 0,
+        viaTra: null,
+        fineTra: null,
+        classifica: null,
+        vincitori: [],
+        campionato: null,
+        piloti: [
+          {
+            id: io,
+            name: 'Prova',
+            colori: { scocca: '#c8102e', striscia: '#e8c35a' },
+            inGara: false,
+            arrivo: null,
+            penalita: 0,
+            strada: 0,
+            finito: false
+          },
+          {
+            id: 'tg:2',
+            name: 'Bruno',
+            colori: { scocca: '#2f6fb5', striscia: '#f1eee6' },
+            inGara: false,
+            arrivo: null,
+            penalita: 0,
+            strada: 0,
+            finito: false
+          }
+        ]
+      };
+      let viaAt = null,
+        fineAt = null,
+        bot = null,
+        strada = null,
+        mia = null;
+      const post = (type, data) =>
+        frame.contentWindow.postMessage({ type: 'binotto-rally:' + type, ...data }, location.origin);
+      const mandaStato = () => {
+        const ora = Date.now();
+        post('state', {
+          state: { ...stato, viaTra: viaAt ? viaAt - ora : null, fineTra: fineAt ? fineAt - ora : null },
+          player: io,
+          connected: true
+        });
+      };
+      function parti(p) {
+        stato.tipo = 'singola';
+        stato.prova = PROVE.some(x => x.id === p.prova) ? p.prova : 'bosco-pini';
+        strada = costruisciStrada(stato.prova);
+        stato.corsa++;
+        stato.fase = 'via';
+        stato.classifica = null;
+        stato.vincitori = [];
+        viaAt = Date.now() + 7000;
+        fineAt = null;
+        stato.piloti = stato.piloti.map(x => ({
+          ...x,
+          inGara: x.id === io ? !spettatore : true,
+          arrivo: null,
+          penalita: 0,
+          strada: 0,
+          finito: false
+        }));
+        // Bruno al posto 1 (accanto a me)
+        const i = Math.round((strada.via - 6) / strada.passo),
+          q = strada.punti[i];
+        bot = nuovaAuto(q.x - q.sx * 1.6, q.z - q.sz * 1.6, Math.atan2(q.tx, q.tz), RALLY);
+        bot.indice = i;
+        mia = { s: 0 };
+        mandaStato();
+      }
+      function arrivato(id, ms) {
+        const p = stato.piloti.find(x => x.id === id);
+        if (!p || p.finito) return;
+        p.arrivo = Math.round(ms);
+        p.finito = true;
+        if (!fineAt) fineAt = Date.now() + 60000;
+        if (stato.piloti.filter(x => x.inGara).every(x => x.finito)) chiudi();
+        else mandaStato();
+      }
+      function chiudi() {
+        stato.fase = 'fine';
+        viaAt = null;
+        fineAt = null;
+        const righe = stato.piloti
+          .filter(x => x.inGara)
+          .map(x => ({ id: x.id, name: x.name, tempo: x.arrivo, penalita: x.penalita, strada: x.strada }));
+        righe.sort((a, b) => (a.tempo ?? Infinity) - (b.tempo ?? Infinity) || b.strada - a.strada);
+        stato.classifica = righe.map((r, i) => ({ ...r, posto: i + 1 }));
+        stato.vincitori = righe.filter(r => r.tempo != null).length >= 2 ? [righe[0].id] : [];
+        mandaStato();
+      }
+      window.rallyProvaCorsa = { stato: () => stato, parti, chiudi };
+      addEventListener('message', e => {
+        if (e.source !== frame.contentWindow) return;
+        const t = String(e.data?.type || '').replace('binotto-rally:', '');
+        if (t === 'ready') {
+          post('cabinato', { si: false });
+          mandaStato();
+        }
+        if (t === 'send' && e.data.packet?.type === 'via') parti(e.data.packet);
+        if (t === 'send' && e.data.packet?.type === 'pose' && strada && stato.fase !== 'fine') {
+          const p = e.data.packet;
+          window.ultimaMia = p;
+          const me = stato.piloti.find(x => x.id === io);
+          if (p.r) me.penalita += 10;
+          const l = localizza(strada, p.x, p.z, mia.i);
+          mia.i = l.i;
+          me.strada = Math.round(l.s - strada.via);
+          if (l.s >= strada.arrivo && Date.now() > viaAt) arrivato(io, p.t + me.penalita * 1000);
+        }
+      });
+      if (spettatore) setTimeout(() => parti({ prova: 'bosco-pini' }), 1500);
+      // Bruno corre: fisica a 240 al secondo, posizione al gioco 10 volte al secondo
+      const fondo = (x, z, vicino) => {
+        const l = localizza(strada, x, z, vicino),
+          d = Math.abs(l.lat),
+          presa = PROVE.find(p => p.id === stato.prova).presa;
+        if (d <= LARGHEZZA / 2) return { tipo: 'sterrato', presa, rotola: 0.022, i: l.i };
+        if (d <= LARGHEZZA / 2 + BORDO) return { tipo: 'bordo', presa: presa * 0.88, rotola: 0.05, i: l.i };
+        return { tipo: 'erba', presa: Math.min(presa, 0.6), rotola: 0.1, i: l.i };
+      };
+      let resto = 0,
+        prima = performance.now(),
+        invio = 0;
+      setInterval(() => {
+        const ora = performance.now(),
+          dt = Math.min(0.1, (ora - prima) / 1000);
+        prima = ora;
+        if (!bot) return;
+        if (stato.fase === 'via' && Date.now() >= viaAt) ((stato.fase = 'corsa'), mandaStato());
+        if (fineAt && Date.now() >= fineAt && stato.fase === 'corsa') chiudi();
+        resto += dt;
+        const brunoFinito = stato.piloti[1].finito;
+        while (resto >= PASSO) {
+          resto -= PASSO;
+          if (stato.fase !== 'corsa') continue;
+          const c = brunoFinito
+            ? { sterzo: 0, gas: 0, freno: 0.6 }
+            : pilota(strada, bot, PROVE.find(p => p.id === stato.prova).presa);
+          c.aiuti = { abs: true, trazione: true };
+          passo(bot, c, fondo);
+          aiutoDerapata(bot, c, PASSO);
+          urtaBarriere(strada, bot);
+        }
+        if (stato.fase === 'corsa' && !brunoFinito) {
+          const l = localizza(strada, bot.x, bot.z, bot.indice);
+          stato.piloti[1].strada = Math.round(l.s - strada.via);
+          if (l.s >= strada.arrivo) arrivato('tg:2', Date.now() - viaAt);
+        }
+        if (ora - invio > 100 && stato.fase !== 'attesa') {
+          invio = ora;
+          post('pose', { id: 'tg:2', p: [bot.x, bot.z, bot.h, bot.u, bot.sterzo / 0.6, 0] });
+        }
+      }, 16);
+    </script>
+  </body>
+</html>

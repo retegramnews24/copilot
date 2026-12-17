@@ -8,6 +8,39 @@ import { pageUrl } from './page-version.js?v=c4ea7ab270';
 import { readAppearance } from './appearance.js?v=44261e149e';
 const $ = id => document.getElementById(id);
 
+// Lo stesso collegamento serve Binotto GT e Binotto Rally (docs/binotto-rally.md, 17 dicembre 2026: «stesso tipo di
+// visuali» ai cabinati): cambiano la pagina, la stanza sul server, i tasti della pagina Giochi, i cabinati da guida
+// (GT 1 e 2, Rally 3 e 4: numeri 0-1 e 2-3 nella posa) e il record da soli (pista o prova). La fotografia dal vivo
+// per chi guarda da vicino c'è solo per GT (gt-cabinato.js ridisegna la sua pista).
+const GIOCHI = {
+  'binotto-gt': {
+    pagina: '/binotto-gt/index.html',
+    api: '/api/binotto-gt/',
+    singolo: 'play-binotto-gt',
+    corsa: 'corsa-binotto-gt',
+    cabinati: [0, 1],
+    dalVivo: true,
+    record: d => ({
+      game: 'binotto-gt',
+      score: d.score,
+      pista: typeof d.pista === 'string' ? d.pista : undefined
+    })
+  },
+  'binotto-rally': {
+    pagina: '/binotto-rally/index.html',
+    api: '/api/binotto-rally/',
+    singolo: 'play-binotto-rally',
+    corsa: 'create-binotto-rally',
+    cabinati: [2, 3],
+    dalVivo: false,
+    record: d => ({
+      game: 'binotto-rally',
+      score: d.score,
+      prova: typeof d.prova === 'string' ? d.prova : undefined
+    })
+  }
+};
+
 // Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby»): il riquadro del gioco sta
 // dietro la Lobby e la corsa si vede sullo schermo del cabinato (lobby3d/gt-cabinato.js); va davanti (classe
 // «davanti», con la Lobby ferma) quando il gioco lo chiede: viste a tutto schermo, menu, stanza della corsa. A tutto
@@ -23,8 +56,10 @@ export function createGTLink({
   sendPresence,
   safeInsets,
   lobby,
-  liveSend
+  liveSend,
+  gioco = 'binotto-gt'
 }) {
+  const G = GIOCHI[gioco];
   let cab = null, // numero del cabinato dove si è seduti (null: aperto dalla pagina Giochi)
     davanti = true,
     race = null,
@@ -35,12 +70,12 @@ export function createGTLink({
     vicino = null, // dal cabinato: la corsa di chi è seduto a un altro cabinato (app.js, gtVicini)
     ultima = null, // [x, z] della mia auto, per la pianta sugli schermi dei cabinati
     presenzaAt = 0;
-  const launch = $('play-binotto-gt');
+  const launch = $(G.singolo);
   const view = createGameFrame({
     tg,
-    prefix: 'binotto-gt',
-    overlay: $('binotto-gt-overlay'),
-    frame: $('binotto-gt-frame'),
+    prefix: gioco,
+    overlay: $(gioco + '-overlay'),
+    frame: $(gioco + '-frame'),
     enterFullscreen,
     safeInsets,
     onLoad: () => sendState(),
@@ -55,7 +90,8 @@ export function createGTLink({
       vista: data => mettiDavanti(data.davanti !== false),
       // fotografia della corsa per chi guarda il cabinato da vicino
       live(data) {
-        if (cab !== null && Array.isArray(data.s)) liveSend?.({ type: 'gt-live', cab, s: data.s });
+        if (G.dalVivo && cab !== null && Array.isArray(data.s))
+          liveSend?.({ type: 'gt-live', cab, s: data.s });
       },
       // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri)
       send(data) {
@@ -78,25 +114,24 @@ export function createGTLink({
       // da soli (docs/gettoni.md): giro migliore pulito, record di tutti (vince il più basso)
       record(data) {
         if (race) return;
-        // record di tutti della pista (circuiti.js); gratis, al massimo un premio al giorno per pista (club-wallet.js)
+        // record di tutti della pista (GT, circuiti.js) o della prova (Rally, prove.js); gratis, al massimo un premio
+        // al giorno per pista o prova (club-wallet.js)
         if (Number.isSafeInteger(data.score) && data.score > 0)
-          request('/api/record', {
-            game: 'binotto-gt',
-            score: data.score,
-            pista: typeof data.pista === 'string' ? data.pista : undefined
-          }).catch(() => {});
+          request('/api/record', G.record(data)).catch(() => {});
       }
     }
   });
   // margini con «pieno»: a schermo intero sul computer Telegram non sempre dice quanto è alta la sua fascia dei tasti
-  const insets = (value = safeInsets(tg)) => view.post('insets', { insets: value, pieno: !!tg?.isFullscreen });
-  const overlay = $('binotto-gt-overlay'),
-    frame = $('binotto-gt-frame');
-  // seduti a un cabinato della Lobby 3D aperta (la posa del club dice «binotto-gt»): il suo numero
+  const insets = (value = safeInsets(tg)) =>
+    view.post('insets', { insets: value, pieno: !!tg?.isFullscreen });
+  const overlay = $(gioco + '-overlay'),
+    frame = $(gioco + '-frame');
+  // seduti a un cabinato di questo gioco nella Lobby 3D aperta (la posa del club dice «binotto-gt» per tutti e 4 i
+  // cabinati da guida): il suo numero
   function mioCabinato() {
     const l = lobby?.();
     const p = l?.active ? l.pose?.() : null;
-    return p?.station === 'binotto-gt' ? p.slot | 0 : null;
+    return p?.station === 'binotto-gt' && G.cabinati.includes(p.slot | 0) ? p.slot | 0 : null;
   }
   function mettiDavanti(d) {
     if (cab === null) d = true;
@@ -135,7 +170,7 @@ export function createGTLink({
     // dal cabinato: si resta seduti nella Lobby, che riparte; chi guarda torna alla pianta
     const daCab = cab;
     if (daCab !== null) {
-      liveSend?.({ type: 'gt-live', cab: daCab, end: true });
+      if (G.dalVivo) liveSend?.({ type: 'gt-live', cab: daCab, end: true });
       cab = null;
       davanti = true;
       overlay.classList.remove('davanti');
@@ -145,7 +180,7 @@ export function createGTLink({
     }
     if (wasRace) {
       sendPresence();
-      $('corsa-binotto-gt').focus();
+      $(G.corsa).focus();
     } else launch.focus();
   }
   function show(multiplayer = false) {
@@ -153,7 +188,7 @@ export function createGTLink({
     davanti = true;
     overlay.classList.add('davanti');
     if (cab !== null) lobby?.()?.sleep?.();
-    view.show(pageUrl('/binotto-gt/index.html', multiplayer ? { multiplayer: 1 } : {}));
+    view.show(pageUrl(G.pagina, multiplayer ? { multiplayer: 1 } : {}));
   }
   function connect() {
     if (!race || !token()) return;
@@ -162,7 +197,7 @@ export function createGTLink({
     const colori =
       '?s=' + encodeURIComponent(look.shirt || '') + '&t=' + encodeURIComponent(look.shorts || '');
     const ws = (socket = new WebSocket(
-      location.origin.replace(/^http/, 'ws') + '/api/binotto-gt/' + selected + '/ws' + colori,
+      location.origin.replace(/^http/, 'ws') + G.api + selected + '/ws' + colori,
       ['checkmate', token()]
     ));
     ws.onopen = () => {
@@ -193,7 +228,7 @@ export function createGTLink({
         return;
       }
       try {
-        const { state } = await request('/api/binotto-gt/' + selected + '/state');
+        const { state } = await request(G.api + selected + '/state');
         if (ws !== socket) return;
         if (state.piloti.length >= 8 && !state.piloti.some(p => p.id === me().player)) {
           close();
@@ -215,11 +250,11 @@ export function createGTLink({
     const identity = me();
     if (!identity || opening || view.visible()) return;
     opening = true;
-    $('corsa-binotto-gt').disabled = true;
+    $(G.corsa).disabled = true;
     try {
       const { state } = selected
-        ? await request('/api/binotto-gt/' + selected + '/state')
-        : await request('/api/create', { game: 'binotto-gt' });
+        ? await request(G.api + selected + '/state')
+        : await request('/api/create', { game: gioco });
       if (state.piloti.length >= 8 && !state.piloti.some(p => p.id === identity.player))
         throw Error('Corsa al completo.');
       race = state;
@@ -230,7 +265,7 @@ export function createGTLink({
       onError(e.message);
     } finally {
       opening = false;
-      $('corsa-binotto-gt').disabled = !me();
+      $(G.corsa).disabled = !me();
     }
   }
   launch.onclick = () => {
@@ -238,7 +273,7 @@ export function createGTLink({
     if (!view.visible() && !opening) show();
   };
   // «Corsa»: dal cabinato si entra nella corsa dei vicini seduti, se c'è; se no se ne crea una
-  $('corsa-binotto-gt').onclick = () => {
+  $(G.corsa).onclick = () => {
     const stanza = vicino;
     vicino = null;
     open(stanza || undefined);

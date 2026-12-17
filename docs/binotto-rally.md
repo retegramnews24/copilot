@@ -28,6 +28,43 @@ non si prende niente da giochi esistenti (la foto del proprietario era solo un e
 - **Il nome sopra le auto degli altri non deve coprire la vista**, sia in Binotto GT sia nel rally (vedi «Nomi sopra
   le auto»).
 
+## Tappa 3: online e cabinati 3 e 4 (17 dicembre 2026, notte)
+
+Richieste del proprietario: online come Binotto GT, **due cabinati per gioco** (1 e 2 GT, 3 e 4 Rally), «anche il link
+deve essere per 3 e 4», «stesso tipo di visuali», **volume regolabile** in tutti e due i giochi.
+
+- **Collegamento comune** (`public/binotto-gt-link.js`): lo stesso di GT, con una tabella per gioco (pagina, stanza sul
+  server, tasti della pagina Giochi, cabinati 0-1 o 2-3, record da soli con pista o prova). In `app.js` ci sono `gt` e
+  `rally` (riquadro `#binotto-rally-overlay`); il gioco parla con messaggi «binotto-rally:<nome>» come GT. Il rally da
+  soli dalla pagina Giochi si apre ora nel suo riquadro (prima in quello dei giochi della sala).
+- **Pagina Giochi:** scheda con «Singolo» e «Online · gratis»; le stanze aperte stanno nella Lobby come quelle di GT
+  («Binotto Rally · corsa N · prova», Entra/Riprendi), nella campanella e nell'avviso in bacheca.
+- **Server** (`server/games/binotto-rally-server.js`, sulla base delle sale dal vivo come GT; prova
+  `tests/binotto-rally-server.test.mjs`): fino a 8 piloti; chi ha creato la stanza sceglie **prova speciale** o
+  **campionato** (3 prove o tutte e 5, in ordine dalla prova scelta) e preme «Via!»; **tutti partono insieme** (due per
+  fila, 7 m tra le file), semaforo di 5 luci, le auto si attraversano. Il server segue ogni pilota sulla strada: il
+  tempo vale se è passato dall'intermedio, non è sotto il tempo minimo e l'orologio del telefono è giusto; un salto più
+  veloce di 60 m/s senza «rimetti in strada» annulla la prova; ogni rimessa +10 s. Quando arriva il primo gli altri
+  hanno **60 s**; al massimo 8 minuti. Classifica: arrivati per tempo, poi per strada fatta. **5 gettoni a chi vince**
+  con almeno 2 arrivati; nel campionato i tempi si sommano (chi non arriva prende il tempo dell'ultimo arrivato più
+  30 s, anche chi entra a campionato iniziato), la prova dopo parte da sola dopo 20 s e i 5 gettoni vanno solo a chi
+  vince il campionato (a pari totale nessuno). Chi entra a prova partita guarda (la telecamera segue un'altra auto) e
+  corre la prossima.
+- **Nel gioco** (`public/binotto-rally/corsa.js`): sala d'attesa (piloti, scelte di chi crea, «Via!», poi classifica
+  della prova e del campionato e «Nuova corsa»), 🏁 o Esc per riaprirla, auto degli altri coi colori del personaggio
+  (scocca come la maglietta, striscia come i pantaloncini), un attimo indietro, trasparenti da vicino e col nome
+  piccolo sopra che sparisce sotto i 10 m; la mia posizione 10 volte al secondo.
+- **Cabinati 3 e 4** (`lobby3d/cabinati-gt.js`, `gt-cabinato.js`): insegna «BINOTTO RALLY» con pino e polvere,
+  fianchi rosso e oro col 21, neon ocra; schermo da fermi col titolo del rally e «AL VOLANTE: nome» o INSERT COIN.
+  Seduti: «Singolo · gratis» (E) e «🔗 Link» (L) come a GT, ma il Link unisce solo i cabinati 3 e 4 (quello di GT solo
+  1 e 2). **Stesse viste di GT:** il gioco gira dietro la Lobby e si guida guardando lo schermo del cabinato; C passa a
+  tutto schermo (da dietro, dal cofano, alta) col visore sul personaggio e poi torna al cabinato. Restano a GT: la
+  fotografia dal vivo per chi guarda da vicino (sugli schermi del rally chi passa vede titolo e nome di chi guida).
+- **Volume** (`suoni.js`, `regolaVolume`): cursore «Volume» nel menu del rally e nel menu di pausa di GT, ricordato
+  sul dispositivo.
+- **Prova senza server:** http://localhost:8788/_prova-rally-corsa.html (`anteprima/_prova-rally-corsa.html`: io e
+  Bruno col pilota automatico, «Via!», semaforo, classifica; `?spettatore` per entrare a corsa partita).
+
 ## Tappa 2: il gioco vero, da soli (17 dicembre 2026)
 
 Anteprima: http://localhost:8788/binotto-rally/index.html (`?pilota` guida il pilota automatico, `?prova=<id>` parte da
@@ -182,5 +219,6 @@ e luce a 3 gradini.
 1. **Pagina di prova coi cursori**: fatta il 17 dicembre 2026 (sopra); da guardare dal proprietario.
 2. **Gioco vero da soli**: fatto il 17 dicembre 2026 (sopra), su staging; da provare dal proprietario (anche sul
    telefono vero: fotogrammi e tasti col dito). Restano: crepitio della ghiaia e sassolini nel suono.
-3. Online (stanza, partenza tutti insieme coi fantasmi, server come `binotto-gt-server.js`) e cabinati 3 e 4 trasformati
-   in cabinati del rally.
+3. **Online e cabinati 3 e 4**: fatti il 17 dicembre 2026, notte (sopra); da provare su staging con due telefoni e ai
+   cabinati. Restano: la corsa dal vivo sugli schermi del rally per chi guarda da vicino, prova del Worker vero
+   (`test:multiplayer-runtime`), crepitio della ghiaia nel suono.

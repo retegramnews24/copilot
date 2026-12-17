@@ -266,6 +266,12 @@ async function route(req, env) {
     return env.ROOMS.get(env.ROOMS.idFromName('gt:' + gt[1])).fetch(
       new Request(u.origin + '/binotto-gt/' + gt[2] + u.search, req)
     );
+  // Binotto Rally (docs/binotto-rally.md): come Binotto GT, i colori dell'auto (s e t) nell'indirizzo
+  const rally = u.pathname.match(/^\/api\/binotto-rally\/([a-f0-9-]{36})\/(state|ws)$/);
+  if (rally)
+    return env.ROOMS.get(env.ROOMS.idFromName('rally:' + rally[1])).fetch(
+      new Request(u.origin + '/binotto-rally/' + rally[2] + u.search, req)
+    );
   // Ruggine 89 in più giocatori (docs/ruggine-89.md)
   const ruggine = u.pathname.match(/^\/api\/ruggine\/([a-f0-9-]{36})\/(state|ws)$/);
   if (ruggine)

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto Rally · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=5824a26561">
+<link rel="stylesheet" href="stile.css?v=760b92b44b">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -20,6 +20,7 @@
     <small>MIGLIORE <b id="migliore">–</b></small>
   </div>
   <div id="tasti-alto">
+    <button type="button" id="t-stanza" aria-label="Sala della corsa" hidden>🏁</button>
     <button type="button" id="t-rimetti" aria-label="Rimetti in strada (10 secondi in più)">↺</button>
     <button type="button" id="t-vista" aria-label="Cambia vista">🎥</button>
     <button type="button" id="t-menu" aria-label="Menu">❚❚</button>
@@ -61,6 +62,7 @@
       <label><input type="checkbox" id="abs" checked> ABS</label>
       <label><input type="checkbox" id="trazione"> Controllo di trazione</label>
       <label><input type="checkbox" id="suono" checked> Suono</label>
+      <label class="volume">Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
     </div>
     <button type="button" id="riprendi" class="secondo" hidden>Riprendi</button>
     <button type="button" id="gioca">Gioca</button>
@@ -82,7 +84,30 @@
   </div>
 </section>
 
+<!-- online (corsa.js): sala d'attesa, partenza tutti insieme, classifica della prova e del campionato -->
+<section id="stanza" class="velo" hidden>
+  <div class="scheda">
+    <p class="marchio" id="stanza-marchio">BINOTTO RALLY · ONLINE</p>
+    <h2 id="stanza-titolo">In attesa</h2>
+    <ol id="stanza-piloti" class="elenco"></ol>
+    <div id="stanza-scelte" hidden>
+      <div class="modi" role="radiogroup" aria-label="Tipo di corsa">
+        <label><input type="radio" name="stanza-tipo" id="stanza-singola" checked> Prova speciale</label>
+        <label><input type="radio" name="stanza-tipo" id="stanza-campionato"> Campionato</label>
+      </div>
+      <label class="campo"><span id="stanza-etichetta">Prova</span> <select id="stanza-prova" aria-label="Prova"></select></label>
+      <label class="campo" id="stanza-riga-prove" hidden>Prove <select id="stanza-prove" aria-label="Quante prove">
+        <option value="3">3 prove</option><option value="5">Tutte e 5</option></select></label>
+    </div>
+    <p id="stanza-nota" class="aiuto"></p>
+    <ol id="stanza-classifica" class="elenco" hidden></ol>
+    <button type="button" id="stanza-via" hidden>Via!</button>
+    <button type="button" id="stanza-esci" class="secondo">✕ Esci dalla corsa</button>
+  </div>
+</section>
+<div id="semaforo" hidden><i></i><i></i><i></i><i></i><i></i></div>
+
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=8c0536fd6b"></script>
+<script type="module" src="gioco.js?v=308c2a4a15"></script>
 </body>
 </html>

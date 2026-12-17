@@ -300,6 +300,16 @@ h1 i {
   margin-right: 6px;
   accent-color: #f2c230;
 }
+#opzioni .volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#opzioni .volume input {
+  flex: 1;
+  width: auto;
+  margin: 0;
+}
 #via,
 .secondo {
   display: block;
