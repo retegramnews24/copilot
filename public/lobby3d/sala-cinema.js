@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=c84c6c7fd3';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=f7e459e124';
 
 export function buildCinemaRoom(kit) {
   const {

@@ -9,7 +9,7 @@ import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { creaTv } from './tv-sala.js?v=342c8653e0';
+import { creaTv } from './tv-sala.js?v=e0b84f9512';
 import { createFuoco, FUOCO } from './fuoco.js?v=ec5c1b1d36';
 import { personaggi } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { cittaFrammento, disegnaPubblicita } from './citta-viva.js?v=97fbe73739';

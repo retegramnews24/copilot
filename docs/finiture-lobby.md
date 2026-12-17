@@ -339,7 +339,9 @@ sull'app vera (e le pagine di prova). Per la sala scelta: luce calcolata (farett
 schermo), luci del gioco, cose che brillano, immagini piatte, schermi speciali (acceso/spento) e la luce di
 riempimento («cielo» di three.js, vale per tutta la Lobby). Cursori 0-100 a passi di 1 (50 = com'è nel codice, la
 forza va col quadrato: 100 = quattro volte), «Tutto spento», «Questa sala ai valori base», «Copia i valori». Mentre il
-pannello c'è, tutte le luci restano accese passando da una sala all'altra (`luci.js`, `sempreAccese`). Lampadario,
+pannello c'è, tutte le luci restano accese passando da una sala all'altra (`luci.js`, `sempreAccese`; **tolto il 17
+dicembre 2026**: le luci del gioco passano i muri e l'amministratore vedeva in ogni sala la luce delle altre; senza
+cursori non serviva più, ora vede le luci come tutti). Lampadario,
 applique e città della sala poker sono passati qui dal tablet. **Valori base** (`luci-base.js`, scelti dal proprietario
 la sera del 13 dicembre col pannello): valgono per tutti con Media e Alta (con la Bassa la Lobby resta quella di prima);
 l'amministratore vede i cursori già sui valori base, quello che cambia resta sul suo telefono, «Copia i valori» dà

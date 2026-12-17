@@ -16,7 +16,7 @@
 // scelta del proprietario). Una combinazione provata resta sul telefono dell'amministratore (localStorage) finché non
 // la salva o torna ad «Attuale».
 import * as THREE from 'three';
-import { regoleSale } from './luci-calcolate.js?v=c84c6c7fd3';
+import { regoleSale } from './luci-calcolate.js?v=f7e459e124';
 import { LUCI_BASE } from './luci-base.js?v=f620806d87';
 
 const CHIAVE = 'binottoland-pannello-luci';
@@ -207,7 +207,7 @@ const ORO = '#d9b45a',
 const stileTasto =
   'width:auto;min-height:0;margin:0;font-weight:400;border:1px solid #8a6d32;background:#1d1a17;color:#eee3cc;border-radius:10px;cursor:pointer;font:inherit';
 
-export function creaPannelloLuci({ scene, roomOf, pos, isAdmin, app, sempreAccese, grafica }) {
+export function creaPannelloLuci({ scene, roomOf, pos, isAdmin, app, grafica }) {
   // solo l'amministratore vero (isAdmin vale anche per chi ha i BTN per aprire la porta segreta)
   const admin = () => (app ? app.me?.()?.security === true : isAdmin());
   const consentito = () => PROVA || admin();
@@ -425,15 +425,9 @@ export function creaPannelloLuci({ scene, roomOf, pos, isAdmin, app, sempreAcces
       esito('✓ Salvato sul server: vale per tutti.');
     }
   };
-  let accese = false;
-  setInterval(() => {
-    seCambiaServer();
-    // per le prove: tutte le luci accese sempre, passando da una sala all'altra non si accendono e spengono (luci.js)
-    if (consentito() && !accese) {
-      accese = true;
-      sempreAccese?.(true);
-    }
-  }, 1000);
+  // (fino al 17 dicembre 2026 per l'amministratore restavano accese le luci di tutte le sale, per le prove coi cursori:
+  // passavano i muri e lui vedeva in ogni sala la luce delle altre. Ora le vede come tutti, luci.js)
+  setInterval(seCambiaServer, 1000);
   // cambiate le luci: le foto dei riflessi delle sale si rifanno (dopo un attimo)
   let fotoT = 0;
   const rifaiFoto = () => {

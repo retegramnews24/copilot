@@ -22,6 +22,13 @@ La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino 
 
 ## Quando si scarica il film nella Lobby 3D
 
+**Dal 17 dicembre 2026 (scelta del proprietario: «fermalo fuori»)** il film gira solo col personaggio nel cinema o
+vicino alla sua porta: si accende entro 5 m dalla porta (0; 6,22), si ferma oltre 7 m (`film.vicino` in
+`public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`). Misurato sull'app vera il 17 dicembre: acceso ovunque, stando
+fermi nell'atrio, il canale scaricava 20 MB al minuto, circa 1,2 GB l'ora. In sala giochi l'ologramma resta spento come
+senza proiezione. Si prova con `/_prova-lobby.html?film` (proiezione finta, `window.filmProva()` conta i video).
+Quello che segue era la regola dal 12 al 17 dicembre.
+
 **Dal 12 dicembre 2026 sera (scelta del proprietario: «cinema e TV ologramma lasciali sempre accesi se qualcuno è
 collegato»)** il film gira sempre, ovunque nella Lobby 3D, finché la Lobby è aperta e l'app è in primo piano
 (`filmWanted` in `public/lobby3d/film.js`); si ferma solo con l'app nascosta, la Lobby chiusa o il telefono a riposo.

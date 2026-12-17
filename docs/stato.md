@@ -139,6 +139,24 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   Limite delle tre pagine che aspettano tutta la Lobby portato a 420 s (`PESANTE` in `tests/pagine.test.mjs`,
   `_prova-lobby.html` riprova fino a 410 s). `PAGINE_SENZA_SCHEDA=1` per provare in locale senza scheda video
   (qui la Lobby è pronta a 74 s). Da guardare a parte: la Lobby su GitHub è sempre più lenta da preparare.
+- **Film del cinema solo vicino al cinema, Esc dalle Impostazioni (17 dicembre 2026, su `staging` in locale, SENZA
+  commit: il proprietario ha chiesto di aspettare).** Il film gira solo nel cinema o entro 5 m dalla porta, si ferma
+  oltre 7 (`docs/cinema.md`); in sala giochi l'ologramma resta spento. Esc dalle Impostazioni (e informazioni,
+  archivio, debug) o dalla pagina Giochi torna alla Lobby 3D (`public/club-3d.js`). Provati nell'anteprima
+  (`/_prova-lobby.html?film`, `/_prova-app.html` con `window.club3dProva`).
+- **Riflesso sul soffitto dell'atrio sopra la porta della sala tavoli (domanda del proprietario, 17 dicembre):** è nella
+  luce calcolata in Blender, gruppo «luci della sala» (spegnendo quel gruppo sparisce; spegnendo la luce del gioco no).
+  Il calcolo (`blender/sale_luci.py`) mette una lampadina di 10 cm al posto di ogni luce del gioco: la «Luce sopra il
+  bancone» (x 0, alta 2,9, z -4) sta a mezzo metro dal soffitto e non ha una lampada sotto, quindi resta una chiazza
+  chiara che sembra venire dal nulla. **Tolta** (il proprietario: «toglilo il riflesso che non corrisponde ad una luce
+  presente e reale»): la luce è segnata `fuoriCalcolo` in `atrio.js`, `sale-luci.mjs` la salta e la luce calcolata
+  dell'atrio è rifatta (`node scripts/sale-luci.mjs atrio`, 17 dicembre). Nel gioco resta per la Bassa e i pezzi mobili;
+  con Media e Alta la luce calcolata della sala non la segue più (`luci-calcolate.js`). Soffitto uniforme, provato.
+- **Muri e luci (17 dicembre, il proprietario: «controlla che i muri non facciano passare la luce o i riflessi»):** per
+  l'amministratore il pannello delle luci teneva accese le luci di tutte le sale (`sempreAccese`, per le prove coi
+  cursori): le luci di three.js passano i muri e lui vedeva in ogni sala la luce delle altre. Tolto. Come per tutti
+  (luci della sala dove sei più quelle dell'atrio), spegnendo le luci delle altre sale l'immagine non cambia: con la Alta
+  identica in tavoli, biliardo, sala giochi, cinema e atrio; con la Bassa cambia solo l'atrio visto dalla porta.
 - **Trovato:** il pannello delle luci voleva i valori base solo con Media e Alta, ma confrontava «Bassa» con «bassa»
   e non è mai successo: i valori base valgono da sempre anche con la Bassa (quella di partenza per tutti). **Scelta
   del proprietario (15 dicembre 2026): resta così**, i valori base valgono con tutte le grafiche; tolto il controllo

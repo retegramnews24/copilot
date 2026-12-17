@@ -21,7 +21,10 @@ export function buildAtrium(kit) {
   doorWall(-7, arcadeWall, atriumWall);
   point('#ffe0b3', 7, -3.5, 2.85, 0, 12);
   point('#ffe1ba', 7, 3.5, 2.85, 0, 12);
-  point('#ffd39b', 4, 0, 2.85, -4, 9);
+  // luce di riempimento senza lampada: fuori dal calcolo di Blender (sale-luci.mjs), dove lasciava sul soffitto sopra la
+  // porta della sala tavoli una chiazza chiara che non veniva da nessuna lampada (17 dicembre 2026, il proprietario:
+  // «toglilo il riflesso che non corrisponde ad una luce presente e reale»). Resta per la grafica Bassa e i pezzi mobili.
+  point('#ffd39b', 4, 0, 2.85, -4, 9).userData.fuoriCalcolo = true;
   // applique d'ottone a tulipano di Blender (finishPiece), mai sopra quadri o lavagna: a nord tra la cassa e la
   // lavagna e a destra del cartellone, a sud a destra dei divani, e sulla parete della sala giochi (al posto di quella
   // che cadeva sul quadro sopra il divano, oggi il pannello a tessere)
