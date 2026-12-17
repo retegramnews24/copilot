@@ -6,6 +6,9 @@
 // 3. lancia Blender in sottofondo (blender/sale_luci.py), che calcola le luci con Cycles e scrive
 //    public/lobby3d/models/<sala>-luci.png, .json e .bin.
 // Va rifatto quando cambia la forma della sala nel codice (un pezzo che non torna resta con le luci del gioco).
+// --luci-codice: le luci con la forza scritta nel codice, senza i valori base del pannello delle luci (luci-base.js).
+//   Serve per rifare una sala calcolata prima di quei valori senza cambiarle la tinta (sala giochi, 17 dicembre 2026:
+//   spostato un quadro, la luce ambra raddoppiata dopo il calcolo scaldava tutti i muri).
 // Blender: quello in «C:\Program Files\Blender Foundation», o il percorso in BLENDER.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
@@ -55,7 +58,7 @@ try {
     timeout: 180000
   });
   await page.waitForTimeout(3000); // i modelli arrivati per ultimi al loro posto
-  dati = await page.evaluate(esporta, sala);
+  dati = await page.evaluate(esporta, [sala, process.argv.includes('--luci-codice')]);
 } finally {
   await browser.close();
   server.kill();
@@ -77,7 +80,7 @@ const b = spawn(
 b.on('exit', code => process.exit(code || 0));
 
 // --- nella pagina: i pezzi della sala nelle coordinate del mondo
-async function esporta(sala) {
+async function esporta([sala, luciCodice]) {
   const THREE = await import('three');
   const L = await import('/lobby3d/luci-calcolate.js');
   const scene = window.provaLuci.scene;
@@ -208,17 +211,14 @@ async function esporta(sala) {
     to = new THREE.Vector3();
   scene.traverse(o => {
     // fuoriCalcolo: luce di riempimento senza lampada (atrio.js), che nel calcolo lascerebbe una chiazza dal nulla
-    if (
-      !o.isLight ||
-      o.isHemisphereLight ||
-      o.userData.segnaposto ||
-      o.userData.fuoriCalcolo ||
-      !(o.intensity > 0)
-    )
+    // --luci-codice: la forza scritta nel codice (userData.forzaPannello, pannello-luci.js), non quella dei valori base
+    // scelti dopo: una luce sola più forte sposta il colore medio di tutta la sala
+    const cd = luciCodice ? (o.userData.forzaPannello ?? o.intensity) : o.intensity;
+    if (!o.isLight || o.isHemisphereLight || o.userData.segnaposto || o.userData.fuoriCalcolo || !(cd > 0))
       return;
     o.getWorldPosition(at);
     if (at.x < x0 || at.x > x1 || at.z < z0 || at.z > z1) return;
-    const l = { pos: at.toArray().map(r5), c: [o.color.r, o.color.g, o.color.b].map(r5), cd: o.intensity };
+    const l = { pos: at.toArray().map(r5), c: [o.color.r, o.color.g, o.color.b].map(r5), cd };
     if (o.isSpotLight) {
       o.target.getWorldPosition(to);
       Object.assign(l, {

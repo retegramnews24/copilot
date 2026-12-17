@@ -50,6 +50,16 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Sala giochi: la stampa «Binottoland» sulla parete del murale (17 dicembre 2026, su `staging`)
+
+- **Fatto:** il quadro col pilota, che stava dietro i cabinati di Binotto GT, è sulla parete del murale, nel punto
+  segnato dal proprietario su una foto (`framedPrint` in `public/lobby3d/bacheca.js`, x -15,45, centro a 1,95 m).
+  Luci calcolate della sala giochi rifatte (`node scripts/sale-luci.mjs giochi --luci-codice`): sul muro di prima
+  restavano l'ombra e l'alone della lampadina («occhio all'alone ancora nel muro di prima», il proprietario).
+  `--luci-codice` è nuova: calcola con le luci com'erano nel calcolo del 13 dicembre, così la tinta della sala non
+  cambia (`docs/finiture-lobby.md`, «Luci calcolate nelle altre sale»). Provato nell'anteprima con Bassa e Alta.
+  **Da guardare dal proprietario su staging;** il posto del quadro in `blender/sala-giochi.blend` non è aggiornato.
+
 ## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su `main` dalla 1.1.22)
 
 - **Fatto:** da dentro la sala il pannello della porta segreta (chiusa e aperta) veniva più chiaro e grigio del muro:
