@@ -50,12 +50,20 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Cinema acceso in tutta la Lobby, a bassa qualità lontano (17 dicembre 2026, sera, su `staging`)
+
+- Il proprietario: «il cinema non deve spegnersi, passa a bassa risoluzione, se no si spegne la tv olografica». Il film
+  gira di nuovo ovunque nella Lobby 3D; oltre 7 m dal cinema i canali HLS vanno al livello più leggero (`docs/cinema.md`).
+  Provato nell'anteprima (film finto acceso in cinema, sala giochi e biliardo, ologramma acceso); il cambio di qualità
+  con un canale vero no. **Da guardare dal proprietario su staging:** l'ologramma col film acceso stando lontano; da
+  misurare quanto scarica il canale nell'atrio.
+
 ## Portale e scivolo nella Lobby 3D (17 dicembre 2026, su `staging`)
 
 - Idea del proprietario: un portale che appare ogni 3-10 minuti in un punto a caso (pavimento o muro), entra uno solo,
   scivolo chiuso colorato, si esce da un altro portale a caso, niente premi, nessun nome né avviso. Tubo e portale
-  scelti in Blender (`blender/portale-scivolo.blend`), discesa portata al triplo di +50% (circa 5,5 s). Tutto in
-  `docs/portale.md`.
+  scelti in Blender (`blender/portale-scivolo.blend`); velocità scelta col cursore su staging (×3,25, circa 7,4 s);
+  nel tubo si vede il pupazzo, visto da dietro. Tutto in `docs/portale.md`.
 - **Fatto:** il gioco (`public/portale-orario.js`, `public/lobby3d/scivolo*.js`, `server/club/club-portale.js`,
   `tests/scivolo.test.mjs`). Provato nell'anteprima (`/_prova-lobby.html?portale`): portale sul pavimento e sul muro,
   risucchio, discesa intera, spostamento sulle pareti, uscita in un altro posto, posa che torna «walk».

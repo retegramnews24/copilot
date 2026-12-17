@@ -132,14 +132,13 @@ export function buildFilm(kit) {
   let projectionReady = '',
     asleep = false,
     vicino = false;
-  // Il film del cinema gira solo col personaggio nel cinema o vicino alla sua porta (vicino, deciso da lobby3d.js: entro
-  // 5 m dalla porta si accende, oltre 7 si ferma), con la Lobby 3D aperta e l'app in primo piano (scelta del
-  // proprietario, 17 dicembre 2026: misurato sull'app vera, acceso ovunque scaricava circa 1,2 GB l'ora anche fermi
-  // nell'atrio). Dal 12 al 17 dicembre restava acceso in tutta la Lobby, anche per l'ologramma della sala giochi, che
-  // ora senza film mostra il suo aspetto di riposo. Fuori dalla sala si sente solo dove si sentiva prima
-  // (quietProjection, audibleZone).
+  // Il film del cinema gira in tutta la Lobby 3D aperta con l'app in primo piano, anche per l'ologramma della sala
+  // giochi; lontano dal cinema (vicino, deciso da lobby3d.js: entro 5 m dalla porta, oltre 7 lontano) i canali passano
+  // alla qualità più bassa (cinema/lettore.js, qualita). Scelta del proprietario, 17 dicembre 2026: prima (1.1.23) il
+  // film si fermava lontano dal cinema per i circa 1,2 GB l'ora misurati sull'app vera, ma così si spegneva l'ologramma.
+  // Fuori dalla sala si sente solo dove si sentiva prima (quietProjection, audibleZone).
   function filmWanted() {
-    return kit.active && !document.hidden && !asleep && vicino;
+    return kit.active && !document.hidden && !asleep;
   }
   function playProjection(data) {
     if (!filmWanted()) data = null;
@@ -239,6 +238,7 @@ export function buildFilm(kit) {
       if (!lettore) return restart('lettore non caricato');
       filmPlayer = lettore;
       setup(lettore.video);
+      lettore.qualita?.(!vicino);
       lettore.play(p.url, { autoplay: play?.playing !== false, failed: restart });
     };
     projection.append(frame);
@@ -309,6 +309,7 @@ export function buildFilm(kit) {
       return vicino;
     },
     set vicino(v) {
+      if (v !== vicino) filmPlayer?.qualita?.(!v);
       vicino = v;
     },
     get arcadeInRange() {
