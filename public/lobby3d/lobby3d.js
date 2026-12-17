@@ -81,6 +81,7 @@ import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
 import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=0a63d93ca2';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=f7e459e124';
+import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
 
 
 
@@ -287,27 +288,7 @@ function buildLobby3D(app, life) {
   const portafoglio = buildWallet({ app, el, notice, vendSound, get atMachine() { return atMachine; }, set atMachine(v) { atMachine = v; }, get machineOf() { return machineOf; }, get slotButtons() { return slotButtons; } });
   const { COIN_GAMES, leagueBox, leagueClose, leaguePrompt, payGame, spend, takeTray, trayAdd, trayOf, walletShow, walletUpdate } = portafoglio;
   const { COIN, COUNTER_THIRD, SLOTS, SLOT_SCALE, cupInHolder, drinkCola, eat, enterMachine, exitVend, heldPose, holderAt, isSlot, machineBusy, machineOf, mouth, peerDrink, peerMachines, peerSnack, seatedCup, slotBet, slotButtons, slotPull, slotZ, toHand } = buildMachines({ CUP_SCALE, DOG, HELD_SCALE, POP, VEND, actB, app, camera, cinemaSofas, dock, el, host, notice, resetMovement, restoreActivityView, scene, solid, spend, spots, stick, takeTray, touch, trayAdd, trayOf, vendSound, walletShow, get atMachine() { return atMachine; }, set atMachine(v) { atMachine = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; }, get coinBox() { return portafoglio.coinBox; }, set coinBox(v) { portafoglio.coinBox = v; }, get dog() { return dog; }, set dog(v) { dog = v; }, get dogGltf() { return dogGltf; }, set dogGltf(v) { dogGltf = v; }, get drink() { return drink; }, set drink(v) { drink = v; }, get drinkSips() { return drinkSips; }, set drinkSips(v) { drinkSips = v; }, get held() { return held; }, set held(v) { held = v; }, get heldBites() { return heldBites; }, set heldBites(v) { heldBites = v; }, get me() { return me; }, get mySip() { return mySip; }, set mySip(v) { mySip = v; }, get near() { return near; }, set near(v) { near = v; }, get peerDt() { return persone.peerDt; }, set peerDt(v) { persone.peerDt = v; }, get peers() { return peers; }, get pop() { return pop; }, set pop(v) { pop = v; }, get popGltf() { return popGltf; }, set popGltf(v) { popGltf = v; }, get pos() { return pos; }, get seating() { return sedute.seating; }, set seating(v) { sedute.seating = v; }, get slotUi() { return portafoglio.slotUi; }, set slotUi(v) { portafoglio.slotUi = v; }, get slotWallet() { return portafoglio.slotWallet; }, set slotWallet(v) { portafoglio.slotWallet = v; }, get slots() { return portafoglio.slots; }, set slots(v) { portafoglio.slots = v; }, get useK() { return useK; }, set useK(v) { useK = v; }, get useN() { return useN; }, set useN(v) { useN = v; }, get useT() { return useT; }, set useT(v) { useT = v; }, get vend() { return vend; }, set vend(v) { vend = v; }, get vendGltf() { return vendGltf; }, set vendGltf(v) { vendGltf = v; }, get vendMode() { return vendMode; }, set vendMode(v) { vendMode = v; }, get wallet() { return portafoglio.wallet; }, set wallet(v) { portafoglio.wallet = v; } });
-  // mobile della radio sulla parete della sala tavoli (spostato dal proprietario il 9 dicembre 2026, sala-giochi.blend)
-  const counterX=2.576,counterZ=-5.443;
-  // il mobile della radio: credenza di noce anni '60 con ante a doghe, gambe affusolate e filo d'ottone
-  // (blender/credenza_radio.blend → models/credenza_radio.glb, stile «Circolo»); finché non arriva, la scatola di prima
-  const counterStandIn=[box(2.15,.9,1.14,walnut,counterX,.45,counterZ),box(2.29,.09,1.25,brassTrim,counterX,.94,counterZ)];
-  nuovoCaricatore().load(new URL('models/credenza_radio.glb',import.meta.url).href,gltf=>{
-    const credenza=gltf.scene;credenza.position.set(counterX,0,counterZ);credenza.rotation.y=0; // ante verso la stanza
-    credenza.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-    scene.add(credenza);for(const o of counterStandIn)scene.remove(o);
-  });
-  solid(counterX-1.15,counterX+1.15,counterZ-.63,counterZ+.63);
-  // la radio sul mobile, girata di 9 gradi, dove l'ha messa il proprietario; la macchinetta dei gettoni a sinistra
-  const receiver=new THREE.Group();receiver.name='radio_bancone';receiver.position.set(3.062,1.00,-5.405);receiver.rotation.y=-.157;scene.add(receiver);
-  // radio vintage fatta in Blender (blender/radio.blend → models/radio.glb): cupola in legno, griglia in stoffa,
-  // quadrante illuminato, manopole godronate e antenna; finché non arriva, una sagoma semplice
-  const radioStandIn=box(.89,.44,.25,walnut,0,.22,0,receiver);
-  nuovoCaricatore().load(new URL('models/radio.glb',import.meta.url).href,gltf=>{
-    gltf.scene.traverse(o=>{if(o.isMesh&&o.material.name==='rd_dial'){o.material.emissive=new THREE.Color('#ffa040');o.material.emissiveIntensity=1.4;o.material.toneMapped=false}});
-    receiver.remove(radioStandIn);receiver.add(gltf.scene);
-  });
-  spots.push({x:3.062,z:counterZ+.64,hx:.5,hz:.05,pad:.88,label:'Radio del bancone',radio:true,act:()=>app.tune?.()});
+  buildRadioCounter({ app, box, brassTrim, scene, solid, spots, walnut });
   quadriNellaLobby({THREE,nuovoCaricatore,scene,spots,actB,near:()=>near}); // William, Nike e Milky, coi lumini e il cuore
   const ologramma = buildOlogramma({ scene });
   const salaGiochi = buildArcade({ amber, app, avail, box, el, glow, groundTint, mixPanel, notice, plane, point, resetMovement, scene, shadeMap, solid, spots, std, unlockCinemaSound, vendSound, volumeControl, get active() { return active; }, set active(v) { active = v; }, get audioContext() { return audioContext; }, set audioContext(v) { audioContext = v; } });

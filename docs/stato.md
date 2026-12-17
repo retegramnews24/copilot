@@ -471,8 +471,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - **Quadri delle corse in sala biliardo (17 dicembre; su staging; `docs/finiture-lobby.md`):** quattro foto del
   proprietario sulla parete a destra entrando, tra «CARAMBOLA» e l'applique. Visti nell'anteprima; **da guardare su
   staging dal proprietario** (misura, altezza, ordine). I listelli entrano nel calcolo delle luci al prossimo giro.
-- **`tests/file-sizes.test.mjs` cade dal commit 8434a48 (1.1.23):** `public/lobby3d/lobby3d.js` è 65,2 KB, tetto 65.
-  Va alleggerito (un pezzo in un modulo, `docs/pulizia-codice.md`) prima del prossimo rilascio su `main`.
+- **`lobby3d.js` di nuovo sotto il tetto (17 dicembre; su staging):** dal commit 8434a48 (1.1.23) era 65,2 KB, tetto
+  65, e `tests/file-sizes.test.mjs` cadeva (su GitHub fa parte di `npm test`: **le prove della 1.1.23 su `main` sono
+  da controllare**). Staccato il mobile della radio in `public/lobby3d/credenza-radio.js`: ora 63,4 KB, impronta
+  uguale. Va su `main` col prossimo rilascio.
 - Restano solo in locale, da non caricare senza richiesta: `blender/sala-poker.blend` (camera «inquadratura», 16 mm)
   e `blender/barman-mosse.blend`.
 
