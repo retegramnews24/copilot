@@ -50,6 +50,15 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
+
+1. **Corsa dal vivo sugli schermi dei cabinati del rally (3 e 4)**, come per GT: chi guarda da vicino vede la corsa di
+   chi gioca (oggi vede solo titolo e «AL VOLANTE: nome»). Strada: fotografia della corsa dal gioco del rally
+   (`gtSchermo.fotografia`, oggi null), `G.dalVivo` per il rally in `binotto-gt-link.js`, ridisegno della prova del
+   rally per chi guarda in `lobby3d/gt-cabinato.js` (oggi ridisegna solo la pista di GT).
+2. **Poi rilascio su `main`** (Rally da soli, online, cabinati 3 e 4, volume, nome sopra le auto di GT): prima si scrive
+   cosa si carica e si aspetta il sì del proprietario in chat.
+
 ## Binotto Rally, gioco da soli (17 dicembre 2026, su `staging`)
 
 - Gioco di rally nostro (`docs/binotto-rally.md`), **su staging**: scheda «Binotto Rally» nella pagina Giochi
