@@ -431,6 +431,7 @@ export class LobbyHub extends LobbyPresence {
         game: body.game,
         score: body.score,
         pista: body.pista, // Binotto GT: un record di tutti per pista (club-wallet.js)
+        prova: body.prova, // Binotto Rally: un record di tutti per prova speciale
         win: body.win === true,
         final: body.final === true
       }

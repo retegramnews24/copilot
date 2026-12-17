@@ -5,7 +5,7 @@
 // porte e volante, che si vedono solo dalla vista da dentro.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { GT } from './fisica.js?v=318751cd47';
+import { GT } from './fisica.js?v=fadb298910';
 
 let condivisi = null; // ruota, ombra e cerchio uguali per tutte le auto
 function pezziComuni() {

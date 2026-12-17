@@ -5,13 +5,13 @@
 import * as THREE from 'three';
 import { fondo, localizza, partenza, urtaBarriere } from './pista.js?v=8016fb0979';
 import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=ba3c024494';
-import { nuovaAuto, passo, PASSO, compressioni, GT } from './fisica.js?v=318751cd47';
+import { nuovaAuto, passo, PASSO, compressioni, GT } from './fisica.js?v=fadb298910';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { creaScena } from './scena.js?v=01546de2d7';
-import { creaAuto } from './auto3d.js?v=1de55a2424';
-import { creaSuoni } from './suoni.js?v=129370cb1d';
-import { pilotaAutomatico } from './pilota.js?v=879fcbc2e7';
-import { creaCorsa } from './corsa.js?v=5f87c88f32';
+import { creaAuto } from './auto3d.js?v=9a06b8ebda';
+import { creaSuoni } from './suoni.js?v=883efaa339';
+import { pilotaAutomatico } from './pilota.js?v=99e3a5b80f';
+import { creaCorsa } from './corsa.js?v=67b373c86d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);

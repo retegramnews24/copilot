@@ -268,7 +268,7 @@ export function creaGtCabinato(kit) {
       const [{ costruisciPista }, { creaScena }, { creaAuto }] = await Promise.all([
         import('../binotto-gt/pista.js?v=8016fb0979'),
         import('../binotto-gt/scena.js?v=01546de2d7'),
-        import('../binotto-gt/auto3d.js?v=1de55a2424')
+        import('../binotto-gt/auto3d.js?v=9a06b8ebda')
       ]);
       const scena = creaScena(costruisciPista(), kit.renderer);
       pista = { scena, camera: new THREE.PerspectiveCamera(60, 336 / 288, 0.3, 1600), creaAuto };

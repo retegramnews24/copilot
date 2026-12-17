@@ -4,7 +4,7 @@
 // classifica, tempo che manca, stanza d'attesa e classifica finale. La guida resta in gioco.js.
 import * as THREE from 'three';
 import { localizza, postoGriglia } from './pista.js?v=8016fb0979';
-import { creaAuto } from './auto3d.js?v=1de55a2424';
+import { creaAuto } from './auto3d.js?v=9a06b8ebda';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
 import { PISTE, nomePista } from './circuiti.js?v=ba3c024494';
 
@@ -29,9 +29,13 @@ function etichetta(nome) {
   g.fillText(nome, 128, 33, 224);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true }));
-  s.scale.set(3.2, 0.8, 1);
-  s.position.y = 2.1;
+  // grandezza fissa sullo schermo (piccola, non cresce da vicino) e più in alto del tetto, così non copre la strada
+  // davanti; da vicino sfuma e sparisce (aggiorna)
+  const s = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true, sizeAttenuation: false })
+  );
+  s.scale.set(0.24, 0.06, 1);
+  s.position.y = 2.6;
   return s;
 }
 
@@ -125,7 +129,10 @@ export function creaCorsa(opzioni) {
       a.disegno.gruppo.visible = ora - b.t < 5000; // chi non manda più niente sparisce
       const vicino = Math.hypot(a.x - mia.x, a.z - mia.z);
       a.disegno.trasparenza(inGioco && vicino < 12 ? 0.45 : 1);
-      a.nome.visible = vicino > 6;
+      // il nome sfuma tra 16 e 10 m e sotto i 10 m sparisce: da vicino l'auto si vede già
+      const chiaro = Math.max(0, Math.min(1, (vicino - 10) / 6));
+      a.nome.visible = chiaro > 0;
+      a.nome.material.opacity = chiaro;
       const l = localizza(pista, a.x, a.z, a.indice);
       a.indice = l.i;
       a.s = l.s;

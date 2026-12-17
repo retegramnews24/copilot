@@ -50,6 +50,22 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Binotto Rally, gioco da soli (17 dicembre 2026, su `staging`)
+
+- Gioco di rally nostro (`docs/binotto-rally.md`), **su staging**: scheda «Binotto Rally» nella pagina Giochi
+  (Singolo, gratis), 5 prove speciali col loro paesaggio, prova singola o campionato (3 o 5 prove, tempi sommati, +10 s
+  quando ci si fa rimettere in strada), record di tutti per prova con 5 gettoni (come Binotto GT), trazione integrale
+  75/25 che scoda (scelta del proprietario), suono col quattro cilindri. Anteprima:
+  http://localhost:8788/binotto-rally/index.html. **Da provare dal proprietario su staging**, anche sul telefono vero
+  (fotogrammi, tasti col dito, premio del record).
+- Decisi dal proprietario: nome **Binotto Rally**, online **tutti insieme coi fantasmi**, **anche il campionato**,
+  gettoni e premi **come Binotto GT**, **due cabinati per gioco** (1 e 2 GT, 3 e 4 Rally: numeri di Claude).
+- **Prossimo giro:** online (stanza, partenza insieme, fantasmi) e cabinati 3 e 4 del rally nella Lobby 3D. L'aspetto
+  si sceglie ancora nella pagina di prova coi cursori (http://localhost:8788/_prova-rally.html, «Copia le scelte»).
+- **Binotto GT, nome sopra le auto degli altri** (richiesta del proprietario): era un cartello di 3,2 m che tra 6 e 15 m
+  copriva la strada davanti; ora è piccolo e di grandezza fissa, più in alto, e sfuma tra 16 e 10 m
+  (`public/binotto-gt/corsa.js`, timbri aggiornati). Provato in `_prova-gt-corsa.html`; **da guardare su staging**.
+
 ## Cinema acceso in tutta la Lobby, a bassa qualità lontano (17 dicembre 2026, sera, su `staging`)
 
 - Il proprietario: «il cinema non deve spegnersi, passa a bassa risoluzione, se no si spegne la tv olografica». Il film

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101114">
+<title>Prova · Binotto Rally</title>
+<!-- Binotto Rally, prima tappa (docs/binotto-rally.md): una prova speciale corta nel bosco, grafica leggera low-poly
+     in stile cartone, cursori per scegliere l'aspetto. Fisica di Binotto GT (public/binotto-gt/fisica.js) coi numeri
+     di un'auto da rally anni '70 e la presa dello sterrato. ?pilota: guida il pilota automatico (per misurare i
+     fotogrammi). -->
+<style>
+  :root { --oro: #e8c35a; --scuro: rgba(16, 17, 20, 0.82); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #f3efe4;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none;
+    -webkit-user-select: none; }
+  #scena { position: fixed; inset: 0; }
+  #scena canvas { display: block; }
+  .riquadro { position: fixed; top: max(10px, env(safe-area-inset-top)); background: var(--scuro);
+    border: 1px solid rgba(232, 195, 90, 0.55); border-radius: 12px; padding: 6px 12px; line-height: 1.15;
+    pointer-events: none; }
+  .riquadro small { display: block; font-size: 11px; letter-spacing: 0.08em; color: #b9b3a3; }
+  .riquadro strong { display: block; font-size: 24px; font-variant-numeric: tabular-nums; color: var(--oro); }
+  #tempi { left: max(10px, env(safe-area-inset-left)); }
+  #tempi .diff { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #tempi .meglio { color: #6fd38a; } #tempi .peggio { color: #ff8070; }
+  #tachimetro { right: max(10px, env(safe-area-inset-right)); text-align: right; }
+  #tachimetro strong { font-size: 30px; }
+  #tasti-alto { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; }
+  #tasti-alto button, .scheda button, #pannello button { font: inherit; cursor: pointer; }
+  #tasti-alto button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(232, 195, 90, 0.55);
+    background: var(--scuro); color: var(--oro); font-size: 19px; }
+  #conto { position: fixed; top: 34%; left: 0; right: 0; text-align: center; font-size: 86px; font-weight: 900;
+    color: var(--oro); text-shadow: 0 4px 0 #000, 0 0 24px rgba(0, 0, 0, 0.6); pointer-events: none; }
+  #avviso { position: fixed; top: 22%; left: 0; right: 0; text-align: center; font-size: 22px; font-weight: 800;
+    text-shadow: 0 2px 0 #000; pointer-events: none; }
+  #misure { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: 8px; font-size: 11px;
+    color: #d8d2c0; text-shadow: 0 1px 0 #000; pointer-events: none; font-variant-numeric: tabular-nums; }
+  /* tasti a schermo, come Binotto GT: sterzo a sinistra, gas, freno e freno a mano a destra */
+  #comandi { position: fixed; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; }
+  #comandi[hidden] { display: none; }
+  #comandi .gruppo { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
+  #comandi button { width: 76px; height: 76px; border-radius: 18px; border: 2px solid rgba(232, 195, 90, 0.6);
+    background: rgba(16, 17, 20, 0.55); color: #f3efe4; font-size: 26px; font-weight: 800; touch-action: none; }
+  #comandi button.gas { height: 108px; background: rgba(46, 125, 62, 0.55); font-size: 15px; }
+  #comandi button.freno { background: rgba(176, 40, 32, 0.55); font-size: 15px; }
+  #comandi button.mano { width: 64px; height: 56px; font-size: 13px; background: rgba(90, 70, 30, 0.6); }
+  #comandi button.premuto { background: rgba(232, 195, 90, 0.65); color: #14151a; }
+  @media (max-height: 460px) { #comandi button { width: 64px; height: 64px; } #comandi button.gas { height: 92px; } }
+  .velo { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(8, 8, 10, 0.45); }
+  .velo[hidden] { display: none; }
+  .scheda { width: min(420px, 90vw); max-height: 90vh; overflow: auto; background: #15161a; border: 1px solid var(--oro);
+    border-radius: 16px; padding: 18px 20px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
+  .scheda .marchio { margin: 0; font-size: 11px; letter-spacing: 0.3em; color: #b9b3a3; }
+  .scheda h1 { margin: 4px 0 2px; font-size: 34px; letter-spacing: 0.04em; color: var(--oro); }
+  .scheda h1 i { font-style: normal; color: #f3efe4; }
+  .scheda p { margin: 6px 0; font-size: 14px; color: #d8d2c0; }
+  .scheda .grande { font-size: 30px; font-weight: 900; color: var(--oro); font-variant-numeric: tabular-nums; }
+  .scheda button { display: block; width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 0;
+    background: var(--oro); color: #14151a; font-size: 17px; font-weight: 800; }
+  .scheda .aiuto { font-size: 12px; color: #a49e8f; }
+  /* pannello dei cursori (solo nella prova) */
+  #pannello { position: fixed; top: 0; right: 0; bottom: 0; width: min(300px, 86vw); overflow: auto;
+    background: rgba(16, 17, 20, 0.94); border-left: 1px solid var(--oro); padding: 10px 12px 30px; font-size: 13px;
+    box-sizing: border-box; touch-action: pan-y; }
+  #pannello[hidden] { display: none; }
+  #pannello h2 { margin: 2px 0 6px; font-size: 15px; color: var(--oro); display: flex; justify-content: space-between; }
+  #pannello h3 { margin: 12px 0 4px; font-size: 12px; letter-spacing: 0.12em; color: #b9b3a3; }
+  #pannello label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; margin: 5px 0; }
+  #pannello label input[type='range'] { grid-column: 1 / 3; width: 100%; accent-color: var(--oro); }
+  #pannello label output { color: var(--oro); font-variant-numeric: tabular-nums; }
+  #pannello select, #pannello input[type='color'] { background: #222; color: #f3efe4; border: 1px solid #555;
+    border-radius: 6px; padding: 2px 4px; }
+  #pannello .colori { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; font-size: 11px; }
+  #pannello .colori label { display: block; margin: 0; }
+  #pannello .colori input { width: 100%; height: 28px; padding: 0; }
+  #pannello button { margin: 6px 4px 0 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--oro);
+    background: #222; color: var(--oro); }
+  #pannello pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; color: #d8d2c0; }
+</style>
+</head>
+<body>
+<div id="scena" aria-hidden="true"></div>
+
+<div id="tempi" class="riquadro">
+  <small>TEMPO</small>
+  <strong id="tempo">0:00.00</strong>
+  <small id="intermedio">INTERMEDIO –</small>
+  <small>MIGLIORE <b id="migliore">–</b></small>
+</div>
+<div id="tachimetro" class="riquadro">
+  <strong id="velocita">0</strong>
+  <small>km/h · <b id="marcia">1</b></small>
+</div>
+<div id="tasti-alto">
+  <button type="button" id="t-rimetti" aria-label="Rimetti in strada">↺</button>
+  <button type="button" id="t-vista" aria-label="Cambia vista">🎥</button>
+  <button type="button" id="t-pannello" aria-label="Cursori della prova">⚙</button>
+</div>
+<div id="conto" aria-live="polite"></div>
+<div id="avviso" aria-live="polite"></div>
+<div id="misure"></div>
+
+<div id="comandi" hidden>
+  <div class="gruppo">
+    <button type="button" data-tasto="sinistra" aria-label="Sterza a sinistra">◀</button>
+    <button type="button" data-tasto="destra" aria-label="Sterza a destra">▶</button>
+  </div>
+  <div class="gruppo">
+    <button type="button" data-tasto="mano" class="mano" aria-label="Freno a mano">MANO</button>
+    <button type="button" data-tasto="freno" class="freno" aria-label="Freno">FRENO</button>
+    <button type="button" data-tasto="gas" class="gas" aria-label="Gas">GAS</button>
+  </div>
+</div>
+
+<section id="inizio" class="velo">
+  <div class="scheda">
+    <p class="marchio">BINOTTOLAND · PROVA</p>
+    <h1>BINOTTO <i>RALLY</i></h1>
+    <p>Prova speciale 1 · Bosco dei Pini · sterrato</p>
+    <button type="button" id="gioca">Gioca</button>
+    <p class="aiuto">Frecce o WASD: sterzo, gas e freno · Spazio: freno a mano · R: rimetti in strada · C: vista ·
+      Invio: riparti · H: cursori</p>
+    <p class="aiuto">Telefono: meglio in orizzontale. A sinistra lo sterzo, a destra gas, freno e freno a mano.</p>
+  </div>
+</section>
+
+<section id="arrivo" class="velo" hidden>
+  <div class="scheda">
+    <p class="marchio">ARRIVO · PROVA SPECIALE 1</p>
+    <p class="grande" id="arrivo-tempo">0:00.00</p>
+    <p id="arrivo-nota"></p>
+    <button type="button" id="riparti">Riparti</button>
+  </div>
+</section>
+
+<aside id="pannello" hidden>
+  <h2>Cursori della prova <button type="button" id="chiudi-pannello">✕</button></h2>
+  <h3>STILE</h3>
+  <label>Contorni (pixel) <output data-per="contorno"></output><input type="range" id="contorno" min="0" max="4" step="0.25"></label>
+  <label>Colore dei contorni <select id="coloreContorno">
+    <option value="#0d0b0a">Nero</option><option value="#3a2414">Marrone scuro</option><option value="#16213a">Blu notte</option></select></label>
+  <label>Gradini della luce <select id="gradini">
+    <option value="2">2 (cartone netto)</option><option value="3">3</option><option value="4">4</option><option value="0">Liscia</option></select></label>
+  <label>Luce del sole <output data-per="sole"></output><input type="range" id="sole" min="0.5" max="2" step="0.05"></label>
+  <h3>COLORI</h3>
+  <label>Tavolozza <select id="tavolozza">
+    <option value="estate">Estate</option><option value="autunno">Autunno</option><option value="sera">Sera</option><option value="inverno">Inverno</option></select></label>
+  <div class="colori">
+    <label>Sterrato<input type="color" id="cSterrato"></label>
+    <label>Prato<input type="color" id="cPrato"></label>
+    <label>Alberi<input type="color" id="cAlberi"></label>
+    <label>Cielo<input type="color" id="cCielo"></label>
+  </div>
+  <label>Livrea dell'auto <select id="livrea">
+    <option value="rosso">Rosso Binotto e oro</option><option value="bianco">Bianca, rosso e oro</option>
+    <option value="nero">Nera e oro</option><option value="azzurro">Azzurra e oro</option></select></label>
+  <h3>BOSCO</h3>
+  <label>Alberi <output data-per="alberi"></output><input type="range" id="alberi" min="0" max="5000" step="100"></label>
+  <label>Sassi <output data-per="sassi"></output><input type="range" id="sassi" min="0" max="400" step="20"></label>
+  <label>Staccionate e balle di fieno <select id="staccionate"><option value="1">Sì</option><option value="0">No</option></select></label>
+  <label>Nebbia (metri) <output data-per="nebbia"></output><input type="range" id="nebbia" min="120" max="900" step="20"></label>
+  <h3>POLVERE E SEGNI</h3>
+  <label>Polvere <output data-per="polvere"></output><input type="range" id="polvere" min="0" max="2" step="0.1"></label>
+  <label>Segni delle gomme <output data-per="segni"></output><input type="range" id="segni" min="0" max="1" step="0.05"></label>
+  <label>Suono <select id="suono"><option value="1">Sì</option><option value="0">No</option></select></label>
+  <h3>IN DUE (COME SARÀ L'ONLINE)</h3>
+  <label>Avversario fantasma (Bruno) <select id="fantasma"><option value="1">Sì</option><option value="0">No</option></select></label>
+  <h3>GUIDA</h3>
+  <label>Presa sullo sterrato <output data-per="presa"></output><input type="range" id="presa" min="0.45" max="1" step="0.01"></label>
+  <label>Aiuto al controsterzo <output data-per="controsterzo"></output><input type="range" id="controsterzo" min="0" max="1.5" step="0.05"></label>
+  <label>Aiuto alla derapata (0 = fisica pura) <output data-per="derapata"></output><input type="range" id="derapata" min="0" max="1" step="0.05"></label>
+  <label>Controllo di trazione <select id="trazione"><option value="1">Acceso</option><option value="0">Spento (derapate col gas)</option></select></label>
+  <label>ABS <select id="abs"><option value="0">Spento</option><option value="1">Acceso</option></select></label>
+  <h3>PRESTAZIONI</h3>
+  <label>Risoluzione massima <output data-per="risoluzione"></output><input type="range" id="risoluzione" min="0.75" max="2" step="0.25"></label>
+  <button type="button" id="misura">Misura 10 s</button>
+  <button type="button" id="predefiniti">Valori di prima</button>
+  <button type="button" id="copia">Copia le scelte</button>
+  <pre id="esito"></pre>
+  <p class="aiuto">Le scelte restano su questo dispositivo. «Copia le scelte» le mette negli appunti, da incollare a Claude.</p>
+</aside>
+
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
+<script type="module" src="/_prova-rally.js"></script>
+</body>
+</html>

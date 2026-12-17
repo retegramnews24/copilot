@@ -116,7 +116,8 @@ export function createArcadeLink({
     const standalonePages = {
       blackboard: '/blackboard/index.html',
       'lunar-lander-3d': '/lunar-lander-3d/',
-      'ruggine-89': '/ruggine/'
+      'ruggine-89': '/ruggine/',
+      'binotto-rally': '/binotto-rally/'
     };
     arcadeFrame.src = pageUrl(
       standalonePages[game] ?? '/arcade/' + game + '.html',
@@ -146,6 +147,7 @@ export function createArcadeLink({
     ['acquedotto', 'Acquedotto!'],
     ['lunar-lander-3d', 'Lunar Lander 3D'],
     ['ruggine-89', 'Ruggine 89'],
+    ['binotto-rally', 'Binotto Rally'],
     ['pong', 'Pong'],
     ['giulio-simulator', 'Giulio Simulator'],
     ['binotto-simulator', 'Binotto Simulator']
@@ -299,6 +301,12 @@ export function createArcadeLink({
           '/api/record',
           win === true ? { game, win: true } : final === true ? { game, final: true } : { game, score }
         ).catch(() => {});
+    } else if (event.data?.type === 'rally:record') {
+      // Binotto Rally (docs/binotto-rally.md): tempo di una prova speciale finita, record di tutti della prova; gratis,
+      // 5 gettoni a chi lo batte, al massimo un premio al giorno per prova (club-wallet.js)
+      const { prova, score } = event.data;
+      if (typeof prova === 'string' && Number.isSafeInteger(score) && score > 0)
+        request('/api/record', { game: 'binotto-rally', score, prova }).catch(() => {});
     } else if (event.data?.type === 'arcade:haptic') {
       // games in the arcade frame (Acquedotto!) ask the app for Telegram's vibration
       telegramHaptic(tg, event.data.kind, event.data.style);

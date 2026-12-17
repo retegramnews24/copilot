@@ -19,7 +19,8 @@ function curva(k = 2.2, n = 1024) {
   return c;
 }
 
-export function creaSuoni() {
+// scoppiGiro: scoppi del motore a ogni giro (3 = sei cilindri di Binotto GT; 2 = quattro cilindri di Binotto Rally)
+export function creaSuoni({ scoppiGiro = 3 } = {}) {
   let ctx = null,
     uscita,
     motore,
@@ -175,7 +176,7 @@ export function creaSuoni() {
     aggiorna(giri, gas, scivola, sullErba, vel, marcia) {
       if (!ctx || !acceso) return;
       const t = ctx.currentTime;
-      const f = giri / 20; // sei cilindri: tre scoppi a giro
+      const f = (giri * scoppiGiro) / 60; // sei cilindri: tre scoppi a giro
       motore.frequency.setTargetAtTime(f, t, 0.02);
       basso.frequency.setTargetAtTime(f / 2, t, 0.02);
       armonica.frequency.setTargetAtTime(f * 2, t, 0.02);

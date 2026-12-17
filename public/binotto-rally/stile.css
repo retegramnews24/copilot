@@ -1,0 +1,357 @@
+/* Binotto Rally (docs/binotto-rally.md): stile «Scuro e oro» come i menu standard e i tasti di Binotto GT. */
+:root {
+  --oro: #e8c35a;
+  --scuro: rgba(16, 17, 20, 0.82);
+  --inset-top: 0px;
+  --inset-right: 0px;
+  --inset-bottom: 0px;
+  --inset-left: 0px;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #111;
+  color: #f3efe4;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#scena {
+  position: fixed;
+  inset: 0;
+}
+#scena canvas {
+  display: block;
+}
+[hidden] {
+  display: none !important;
+}
+.riquadro {
+  background: var(--scuro);
+  border: 1px solid rgba(232, 195, 90, 0.55);
+  border-radius: 12px;
+  padding: 6px 12px;
+  line-height: 1.15;
+  pointer-events: none;
+}
+.riquadro small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #b9b3a3;
+}
+.riquadro strong {
+  display: block;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  color: var(--oro);
+}
+#cruscotto {
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + var(--inset-top));
+  left: calc(max(10px, env(safe-area-inset-left)) + var(--inset-left));
+  right: calc(max(10px, env(safe-area-inset-right)) + var(--inset-right));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+#tempi .diff {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#tempi .meglio {
+  color: #6fd38a;
+}
+#tempi .peggio {
+  color: #ff8070;
+}
+#tachimetro {
+  text-align: right;
+}
+#tachimetro strong {
+  font-size: 30px;
+}
+#tasti-alto {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+#tasti-alto button {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 195, 90, 0.55);
+  background: var(--scuro);
+  color: var(--oro);
+  font-size: 18px;
+}
+#conto {
+  position: fixed;
+  top: 34%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 86px;
+  font-weight: 900;
+  color: var(--oro);
+  text-shadow:
+    0 4px 0 #000,
+    0 0 24px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+#avviso {
+  position: fixed;
+  top: 24%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  text-shadow: 0 2px 0 #000;
+  pointer-events: none;
+}
+/* tasti a schermo, come Binotto GT: sterzo a sinistra, freno a mano, freno e gas a destra */
+#comandi {
+  position: fixed;
+  left: calc(max(10px, env(safe-area-inset-left)) + var(--inset-left));
+  right: calc(max(10px, env(safe-area-inset-right)) + var(--inset-right));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+#comandi .gruppo {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+#comandi button {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  border: 2px solid rgba(232, 195, 90, 0.6);
+  background: rgba(16, 17, 20, 0.55);
+  color: #f3efe4;
+  font-size: 26px;
+  font-weight: 800;
+  touch-action: none;
+}
+#comandi button.gas {
+  height: 108px;
+  background: rgba(46, 125, 62, 0.55);
+  font-size: 15px;
+}
+#comandi button.freno {
+  background: rgba(176, 40, 32, 0.55);
+  font-size: 15px;
+}
+#comandi button.mano {
+  width: 64px;
+  height: 56px;
+  font-size: 13px;
+  background: rgba(90, 70, 30, 0.6);
+}
+#comandi button.premuto {
+  background: rgba(232, 195, 90, 0.65);
+  color: #14151a;
+}
+@media (max-height: 460px) {
+  #comandi button {
+    width: 64px;
+    height: 64px;
+  }
+  #comandi button.gas {
+    height: 92px;
+  }
+}
+/* menu e schede */
+.velo {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 8, 10, 0.5);
+  padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
+  touch-action: pan-y;
+}
+.scheda {
+  position: relative;
+  width: min(420px, 88vw);
+  max-height: 88vh;
+  overflow: auto;
+  box-sizing: border-box;
+  background: #15161a;
+  border: 1px solid var(--oro);
+  border-radius: 16px;
+  padding: 16px 18px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.scheda .marchio {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: #b9b3a3;
+}
+.scheda h1 {
+  margin: 4px 0 8px;
+  font-size: 32px;
+  letter-spacing: 0.04em;
+  color: var(--oro);
+}
+.scheda h1 i {
+  font-style: normal;
+  color: #f3efe4;
+}
+.scheda p {
+  margin: 6px 0;
+  font-size: 14px;
+  color: #d8d2c0;
+}
+.scheda .grande {
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--oro);
+  font-variant-numeric: tabular-nums;
+}
+.scheda button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--oro);
+  color: #14151a;
+  font-size: 17px;
+  font-weight: 800;
+}
+.scheda button.secondo {
+  background: transparent;
+  border: 1px solid rgba(232, 195, 90, 0.6);
+  color: var(--oro);
+  font-weight: 700;
+}
+.scheda button.esci {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: auto;
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid rgba(232, 195, 90, 0.6);
+  color: var(--oro);
+}
+.scheda .aiuto {
+  font-size: 12px;
+  color: #a49e8f;
+}
+.modi {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 6px 0;
+}
+.modi label {
+  flex: 1;
+  padding: 8px 6px;
+  border: 1px solid rgba(232, 195, 90, 0.5);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.modi label:has(input:checked) {
+  background: rgba(232, 195, 90, 0.2);
+  color: var(--oro);
+}
+.modi input {
+  accent-color: var(--oro);
+}
+.campo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.campo select {
+  flex: 1;
+  max-width: 70%;
+  padding: 6px;
+  border-radius: 8px;
+  background: #222;
+  color: #f3efe4;
+  border: 1px solid #555;
+  font: inherit;
+}
+.opzioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  justify-content: center;
+  font-size: 13px;
+  margin: 8px 0 2px;
+}
+.opzioni input {
+  accent-color: var(--oro);
+}
+.elenco {
+  text-align: left;
+  margin: 8px 0;
+  padding-left: 22px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.elenco li {
+  margin: 2px 0;
+}
+.elenco b {
+  color: var(--oro);
+}
+.solo-telefono {
+  display: none;
+}
+@media (pointer: coarse) {
+  .solo-telefono {
+    display: block;
+  }
+  .solo-computer {
+    display: none;
+  }
+}
+/* telefono in orizzontale: scheda più bassa, tasti sempre in vista */
+@media (max-height: 460px) {
+  .scheda {
+    max-height: 94vh;
+    padding: 10px 14px;
+  }
+  .scheda h1 {
+    font-size: 24px;
+    margin: 2px 0 4px;
+  }
+  .scheda button {
+    padding: 9px;
+    margin-top: 6px;
+  }
+  .scheda .aiuto {
+    display: none;
+  }
+}

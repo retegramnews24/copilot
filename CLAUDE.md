@@ -124,6 +124,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Golf | `docs/golf.md` | `public/golf/`, `server/games/golf-server.js` |
 | Moto Trial | `docs/moto-trial.md` | `public/moto-trial/`, `server/games/moto-trial-server.js` |
 | Binotto GT (corse in 3D) | `docs/binotto-gt.md` | `public/binotto-gt/`, `public/binotto-gt-link.js`, `server/games/binotto-gt-server.js`, `anteprima/_prova-gt-corsa.html`; cabinati: `blender/cabinato_guida_build.py`, `public/lobby3d/cabinati-gt.js`, `anteprima/_prova-gt-cabinati.html`; piste: `public/binotto-gt/circuiti.js`; gioco dentro la Lobby, Link e dal vivo: `public/lobby3d/gt-cabinato.js`, `server/club/club-gt-live.js`, `anteprima/_prova-gt-amici.html`, `anteprima/_prova-gt-link.html` |
+| Binotto Rally (rally su sterrato, grafica a cartone) | `docs/binotto-rally.md` | `public/binotto-rally/` (prove in `prove.js`, auto e aiuti in `auto-rally.js`), fisica e suono di `public/binotto-gt/`, `server/club/club-wallet.js` (record per prova), `tests/binotto-rally.test.mjs`; pagina di prova coi cursori `anteprima/_prova-rally.html` |
 | Acquedotto! e giochi arcade | `docs/acquedotto.md` | `public/arcade/` |
 | Cabinati della sala giochi | `docs/cabinati.md` | `blender/cabinati.blend`, `public/lobby3d/cabinets.js`, `cabinet-art.js` |
 | Binotto Simulator | `docs/binotto-simulator.md`, `docs/circuit-pits.md` | `simulator/`, `public/simulator/` |

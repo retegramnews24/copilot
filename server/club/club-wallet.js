@@ -15,6 +15,7 @@
 // credito della Lega (al massimo -1).
 import { COIN_GAMES } from '../../public/coin-games.js';
 import { PISTA_BASE, giroMinimo, nomePista, pistaEsiste } from '../../public/binotto-gt/circuiti.js';
+import { nomeProva, provaEsiste, tempoMinimo } from '../../public/binotto-rally/prove.js';
 import { BUY } from '../../public/roulette-rules.js';
 import {
   JACKPOT_START,
@@ -134,9 +135,13 @@ export const FINAL_GAMES = ['lunar-lander-3d', 'ruggine-89', 'moto-trial'];
 export const FINAL_PRIZE = 10;
 // Number Connect: il record lo controlla il server rifacendo la partita (lobby-hub.js), ma il premio vuole il biglietto
 const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP), ...FINAL_GAMES, 'number-connect'];
-// (i record di Binotto GT pista per pista hanno la chiave «binotto-gt:<pista>»: tempi, vince il più basso)
+// (i record di Binotto GT pista per pista hanno la chiave «binotto-gt:<pista>», quelli di Binotto Rally prova per
+// prova «binotto-rally:<prova>»: tempi, vince il più basso)
 const better = (game, score, top) =>
-  LOWER_WINS.includes(game) || game.startsWith('binotto-gt:') ? score < top : score > top;
+  LOWER_WINS.includes(game) || game.startsWith('binotto-gt:') || game.startsWith('binotto-rally:')
+    ? score < top
+    : score > top;
+const RALLY_MAX = 15 * 60000; // una prova speciale in più di 15 minuti non è un record
 const DAY = 24 * 3600000;
 export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
 // ...tranne i giochi del parco che si vincono in fretta: al pugno forte un colpo buono al primo tiro arriva 3-4 secondi
@@ -203,7 +208,9 @@ const clean = w => ({
   regalo: typeof w?.regalo === 'string' ? w.regalo : '',
   regaloDaLeggere: typeof w?.regaloDaLeggere === 'string' ? w.regaloDaLeggere : '',
   // Binotto GT: quando ha preso l'ultimo premio del record, pista per pista (un premio al giorno per pista)
-  gtPremi: w?.gtPremi && typeof w.gtPremi === 'object' ? { ...w.gtPremi } : {}
+  gtPremi: w?.gtPremi && typeof w.gtPremi === 'object' ? { ...w.gtPremi } : {},
+  // Binotto Rally: lo stesso, prova per prova
+  rallyPremi: w?.rallyPremi && typeof w.rallyPremi === 'object' ? { ...w.rallyPremi } : {}
 });
 // Regalo di ogni giorno (scelta del proprietario, 7 dicembre 2026): dopo mezzanotte (ora italiana) chi entra nell'app
 // almeno una volta riceve 10 BTN nel vassoio della macchinetta del cambio, la cassa della Lobby, e un messaggio di
@@ -384,6 +391,14 @@ export function walletCost(b) {
         ? { btn: 0, gettoni: 0, game: 'binotto-gt', record: b.score, pista }
         : null;
     }
+    // Binotto Rally: gratis come Binotto GT, un record di tutti per prova speciale (scelta del proprietario, 17
+    // dicembre 2026); il tempo non può essere sotto il minimo della prova (150 km/h di media, prove.js)
+    if (b.game === 'binotto-rally') {
+      if (!provaEsiste(b.prova)) return null;
+      return Number.isInteger(b.score) && b.score >= tempoMinimo(b.prova) && b.score <= RALLY_MAX
+        ? { btn: 0, gettoni: 0, game: 'binotto-rally', record: b.score, prova: b.prova }
+        : null;
+    }
     const cap = typeof b.game === 'string' && Object.hasOwn(SCORE_CAP, b.game) ? SCORE_CAP[b.game] : -1;
     // un tempo vale da 1 millesimo in su (0 sarebbe il record imbattibile)
     const min = Object.hasOwn(SCORE_MIN, b.game) ? SCORE_MIN[b.game] : LOWER_WINS.includes(b.game) ? 1 : 0;
@@ -512,6 +527,20 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     }
     if (!Number.isFinite(w.best[chiave]) || cost.record < w.best[chiave]) w.best[chiave] = cost.record;
     toTray(w, PRIZE_TRAY, prize, 0, 'Binotto GT · record ' + nomePista(cost.pista));
+  } else if (cost.prova) {
+    // Binotto Rally da soli, gratis: record di tutti della prova (chiave «binotto-rally:<prova>»); chi lo supera vince
+    // 5 gettoni, al massimo un premio al giorno per prova (come Binotto GT)
+    const chiave = 'binotto-rally:' + cost.prova;
+    w.rallyPremi = w.rallyPremi && typeof w.rallyPremi === 'object' ? w.rallyPremi : {};
+    if (
+      (await beatRecord(ctx, chiave, cost.record, id, now)) &&
+      !(now - (w.rallyPremi[cost.prova] || 0) < DAY)
+    ) {
+      w.rallyPremi[cost.prova] = now;
+      prize = PRIZE_GETTONI;
+    }
+    if (!Number.isFinite(w.best[chiave]) || cost.record < w.best[chiave]) w.best[chiave] = cost.record;
+    toTray(w, PRIZE_TRAY, prize, 0, 'Binotto Rally · record ' + nomeProva(cost.prova));
   } else if (cost.record != null) {
     const g = cost.game;
     // una partita vera dura almeno 10 secondi dal gettone (meno per i giochi veloci del parco)

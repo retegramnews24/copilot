@@ -1,4 +1,4 @@
-import { setPayGate, markCoinButtons } from './games-catalog.js?v=fe730aca00';
+import { setPayGate, markCoinButtons } from './games-catalog.js?v=cb0001bb01';
 import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=52bdb21b55';
 import { createCommandLine } from './riga-comando.js?v=dbeae0d423';
 

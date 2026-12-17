@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101114">
+<title>Binotto Rally · Binottoland</title>
+<link rel="stylesheet" href="stile.css?v=5824a26561">
+<!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
+<script src="../frame-errors.js?v=42f44db1ac"></script>
+</head>
+<body>
+<div id="scena" aria-hidden="true"></div>
+
+<header id="cruscotto" hidden>
+  <div id="tempi" class="riquadro">
+    <small id="nome-prova">PROVA</small>
+    <strong id="tempo">0:00.00</strong>
+    <small id="intermedio">INTERMEDIO –</small>
+    <small>MIGLIORE <b id="migliore">–</b></small>
+  </div>
+  <div id="tasti-alto">
+    <button type="button" id="t-rimetti" aria-label="Rimetti in strada (10 secondi in più)">↺</button>
+    <button type="button" id="t-vista" aria-label="Cambia vista">🎥</button>
+    <button type="button" id="t-menu" aria-label="Menu">❚❚</button>
+  </div>
+  <div id="tachimetro" class="riquadro">
+    <strong id="velocita">0</strong>
+    <small>km/h · <b id="marcia">1</b></small>
+  </div>
+</header>
+<div id="conto" aria-live="polite"></div>
+<div id="avviso" aria-live="polite"></div>
+
+<div id="comandi" hidden>
+  <div class="gruppo">
+    <button type="button" data-tasto="sinistra" aria-label="Sterza a sinistra">◀</button>
+    <button type="button" data-tasto="destra" aria-label="Sterza a destra">▶</button>
+  </div>
+  <div class="gruppo">
+    <button type="button" data-tasto="mano" class="mano" aria-label="Freno a mano">MANO</button>
+    <button type="button" data-tasto="freno" class="freno" aria-label="Freno">FRENO</button>
+    <button type="button" data-tasto="gas" class="gas" aria-label="Gas">GAS</button>
+  </div>
+</div>
+
+<section id="menu" class="velo">
+  <div class="scheda">
+    <button type="button" id="esci" class="esci" aria-label="Esci">✕ Esci</button>
+    <p class="marchio">BINOTTOLAND</p>
+    <h1>BINOTTO <i>RALLY</i></h1>
+    <div class="modi" role="radiogroup" aria-label="Modo">
+      <label><input type="radio" name="modo" id="modo-prova" checked> Prova speciale</label>
+      <label><input type="radio" name="modo" id="modo-campionato"> Campionato</label>
+    </div>
+    <label class="campo" id="riga-prova">Prova <select id="scelta-prova" aria-label="Prova speciale"></select></label>
+    <label class="campo" id="riga-campionato" hidden>Prove <select id="scelta-campionato" aria-label="Campionato">
+      <option value="corto">3 prove</option><option value="lungo">Tutte e 5</option></select></label>
+    <p id="record" class="aiuto"></p>
+    <div class="opzioni">
+      <label><input type="checkbox" id="abs" checked> ABS</label>
+      <label><input type="checkbox" id="trazione"> Controllo di trazione</label>
+      <label><input type="checkbox" id="suono" checked> Suono</label>
+    </div>
+    <button type="button" id="riprendi" class="secondo" hidden>Riprendi</button>
+    <button type="button" id="gioca">Gioca</button>
+    <p class="aiuto solo-computer">Frecce o WASD: sterzo, gas e freno · Spazio: freno a mano · R: rimetti in strada
+      (10 s in più) · C: vista · Esc: menu · Joypad: levetta, grilletti, A freno a mano</p>
+    <p class="aiuto solo-telefono">Meglio col telefono in orizzontale. A sinistra lo sterzo, a destra freno a mano,
+      freno e gas.</p>
+  </div>
+</section>
+
+<section id="arrivo" class="velo" hidden>
+  <div class="scheda">
+    <p class="marchio" id="arrivo-titolo">ARRIVO</p>
+    <p class="grande" id="arrivo-tempo">0:00.00</p>
+    <p id="arrivo-nota"></p>
+    <ol id="arrivo-elenco" class="elenco" hidden></ol>
+    <button type="button" id="avanti">Riparti</button>
+    <button type="button" id="al-menu" class="secondo">Menu</button>
+  </div>
+</section>
+
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
+<script type="module" src="gioco.js?v=8c0536fd6b"></script>
+</body>
+</html>
