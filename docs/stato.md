@@ -9,8 +9,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.22** (16 dicembre: pannello della porta segreta del colore del muro, sotto; caricata su
-  `main` col sì del proprietario, prove di GitHub e numero sull'app vera **da controllare**). Prima la **1.1.21**
+- `main` e `staging`: **1.1.23** (17 dicembre, col sì del proprietario: film del cinema solo vicino al cinema, Esc
+  dalle Impostazioni torna alla Lobby 3D, tolta la chiazza sul soffitto dell'atrio, l'amministratore vede le luci come
+  tutti; prove di GitHub e numero sull'app vera **da controllare**). Prima la **1.1.22** (16 dicembre: pannello della
+  porta segreta del colore del muro; app vera alla 1.1.22 vista col DevTools il 17 dicembre). Prima la **1.1.21**
   (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC), che
   porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
   (sei per sala, spegni/riaccendi, «Salva sul server»), il numero di versione nello splash e sull'atrio («dev» su
