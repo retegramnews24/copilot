@@ -206,10 +206,18 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   da git):** avvio con i file già sul telefono (501 file, 0,1 MB scaricati) Lobby pronta in meno di 9 s; i file più
   grossi sono le mappe della luce (sala giochi 7,5 + 6 MB, atrio 5 MB, cinema 4 + 3,4 MB). Fotogrammi: atrio 72 fps
   (peggior secondo 29), sala tavoli 72, cinema 45 (peggiore 34, passo al 95% 42 ms; come il 14 dicembre).
-  **Rimandate a domani (17 dicembre, scelta del proprietario):** sala giochi, biliardo, avvio a freddo e rete
-  (messaggi della Lobby). Come rifarle: Telegram Desktop, DevTools dell'app vera (Ctrl+Maiusc+I, finestra
-  sull'altro monitor), incollare gli script; il personaggio si muove dalla Console mandando W A S D alla pagina
-  (con la tastiera vera la finestra perde il fuoco), a circa 4,6 m/s in avanti.
+  **Finite il 17 dicembre:** sala giochi 47 fps (1.615 disegni, 1,35 milioni di triangoli: la più pesante), biliardo
+  68 fps (464 disegni), atrio 61-72 secondo dove si guarda. Avvio a freddo (come dopo un rilascio, «Disable cache»):
+  Lobby pronta in circa 10 s, 62 MB scaricati in 501 file; i più lenti sono alcune immagini `.svg` dai nomi lunghi
+  (2-4 s l'una, da guardare: probabilmente le foto del profilo) e le mappe della luce della sala giochi. Memoria
+  subito dopo l'avvio 188 MB. Rete, messaggi della Lobby in un minuto: 182 movimenti (38 KB), 29 galleria, 2 persone,
+  3 saldo: in tutto circa 42 KB al minuto, poco. **Ma il canale del cinema scarica video di continuo anche stando
+  fermi nell'atrio: 20 MB al minuto, circa 1,2 GB l'ora** (pezzi `.ts` da 350-960 KB; vedi sotto, «Da decidere dal
+  proprietario»: tetto di qualità del lettore nella Lobby). Una volta nella notte il collegamento del cinema
+  (`/api/cinema/ws`) è stato rifiutato con 503 e poi si è ricollegato da solo. Come rifarle: Telegram Desktop,
+  DevTools dell'app vera (Ctrl+Maiusc+I, finestra sull'altro monitor), incollare gli script; il personaggio si muove
+  dalla Console mandando W A S D alla pagina (con la tastiera vera la finestra perde il fuoco), a circa 4,6 m/s;
+  i video del cinema si vedono solo nel pannello Network (non nell'elenco dei file letto dagli script).
 - **fps misurati coi DevTools (14 dicembre, grafica Alta, schermo a 72 Hz):** sala tavoli e biliardo 65-72, atrio
   55-70, sala giochi di solito 50-65 ma 25-32 in fondo verso il Lunapark guardando l'entrata (1.800-2.400 disegni),
   cinema 41-49. Il calo segue i disegni; causa probabile il vetro vero (transmission) di cabinati, slot, porta del
