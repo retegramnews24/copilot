@@ -1,23 +1,27 @@
 // Portale e scivolo (docs/portale.md). Ogni 3-10 minuti un portale a colori si apre in un punto a caso della Lobby,
 // sul pavimento o su un muro: lo stesso per tutti, deciso dall'ora (public/portale-orario.js, posti in
 // scivolo-posti.js); niente nome, niente avvisi. Il primo che ci entra lo prende (il server fa da arbitro,
-// server/club/club-portale.js) e cade nello scivolo: il tubo colorato scelto dal proprietario in
-// blender/portale-scivolo.blend, con la stessa fisica (scivolo-percorso.js). Il tubo sta sotto la Lobby su un livello
-// suo della telecamera (la Lobby intanto non si disegna) e si costruisce la prima volta che serve. Nel tubo ci si
-// sposta sulle pareti con destra e sinistra; alla fine si esce da un altro portale, in un altro punto a caso. Gli altri
-// intanto non ti vedono (posa «scivolo»).
+// server/club/club-portale.js) e ci cade dentro davvero, col suo pupazzo: il tunnel colorato scelto dal proprietario in
+// blender/portale-scivolo.blend (allargato a 2,8 m), con la stessa fisica (scivolo-percorso.js). Il tunnel sta sotto la
+// Lobby su un livello suo della telecamera (la Lobby intanto non si disegna) e si costruisce la prima volta che serve.
+// Nel tunnel il pupazzo si muove coi comandi di sempre mentre lo scivolo lo trascina; la vista è ferma, dall'alto e da
+// dietro. Alla fine si esce da un altro portale, in un altro punto a caso. Gli altri intanto non ti vedono (posa
+// «scivolo»).
 import * as THREE from 'three';
 import { APERTO, eventoAdesso } from '../portale-orario.js?v=40ca64e936';
-import { GIUNTO, PARTENZA, PASSO, R, VELOCITA, avanza, percorso } from './scivolo-percorso.js?v=2957a08b20';
+import { GIUNTO, PARTENZA, PASSO, R, VELOCITA, avanza, percorso } from './scivolo-percorso.js?v=d954430930';
 import { MURI, PAVIMENTO } from './scivolo-posti.js?v=14bc4318cc';
-import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { animateCharacter } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
+import { creaSuoniScivolo } from './scivolo-suoni.js?v=04001dd339';
 
 const LIVELLO = 4; // livello della telecamera del tubo (1 e 3 li usano stanza-chiusa.js e portali.js)
 const SOTTO = new THREE.Vector3(0, -400, 0); // dove sta il tubo
 const G = 9.81;
 const ALTO_MURO = 1.0; // centro del portale sui muri
-const SCHIENA = 0.14; // il pupazzo sdraiato: dalla schiena al suo centro
-const DIETRO = 3.4; // la telecamera, metri dietro i piedi del pupazzo (1,6 m dietro la testa), verso l'alto del tubo
+const CAMMINA = 2.4; // camminando nel tunnel, m/s in più o in meno sullo scivolo
+const ALTO_CAM = 2.4; // la telecamera: sopra i piedi, verso il soffitto del tunnel (alto 2,8 m)…
+const DIETRO_CAM = 2.6; // …e dietro, lungo lo scivolo
 // i quattro colori del tubo e del vortice, come in Blender (valori lineari)
 const COLORI = [
   [0.85, 0.08, 0.06],
@@ -68,7 +72,7 @@ function creaPortale(raggio = 0.85) {
 
 // il tubo: anelli ogni PASSO lungo il percorso, pezzi da 2 m nei quattro colori con la flangia più scura
 function creaTubo(perc) {
-  const LATI = 32;
+  const LATI = 48;
   const n = perc.p.length;
   const pos = new Float32Array(n * (LATI + 1) * 3);
   const nor = new Float32Array(pos.length);
@@ -138,7 +142,7 @@ export function creaScivolo(kit) {
   const vel = VELOCITA;
   const portale = creaPortale();
   const uscita = creaPortale();
-  const lampada = new THREE.PointLight(0xfff0dc, 2.5, 9, 2);
+  const lampada = new THREE.PointLight(0xfff0dc, 3, 12, 2);
   lampada.layers.set(LIVELLO);
   let tubo = null;
   let stato = 'fuori'; // fuori · attesa (aspetta il sì del server) · entra · giu · esce
@@ -157,6 +161,8 @@ export function creaScivolo(kit) {
   let spinta = null;
   let phi = 0;
   let raggio = 0;
+  let passo = 0; // la camminata dentro il tunnel (m/s, avanti o indietro)
+  let ultimoGiunto = 0;
   const corsa = { s: 0, v: 0 };
   const giu = new THREE.Vector3(-1, 0, 0);
   const P = new THREE.Vector3(),
@@ -165,11 +171,18 @@ export function creaScivolo(kit) {
     K = new THREE.Vector3(),
     a = new THREE.Vector3(),
     dir = new THREE.Vector3(),
+    U = new THREE.Vector3(), // su per il pupazzo: dai piedi verso il centro del tunnel
+    F = new THREE.Vector3(), // avanti lungo il tunnel
+    D = new THREE.Vector3(), // dove guarda il pupazzo
+    W = new THREE.Vector3(),
     X = new THREE.Vector3(),
-    Y = new THREE.Vector3(),
-    Q2 = new THREE.Vector3(),
+    Z = new THREE.Vector3(),
+    camVoluta = new THREE.Vector3(),
+    camSu = new THREE.Vector3(1, 0, 0),
+    mira = new THREE.Vector3(),
     base = new THREE.Matrix4();
-  let pupazzo = null; // un pupazzo uguale al tuo, solo per il tubo (livello 4)
+  const livelli = new Map(); // i livelli del tuo personaggio, rimessi all'uscita
+  const suoni = creaSuoniScivolo(() => (soundAllowed() && kit.ac?.state === 'running' ? kit.ac : null));
 
   // il server: «tuo» a chi entra, agli altri che il portale si è chiuso (anche nel pacchetto della Lobby, a chi arriva)
   window.addEventListener('binottoland-portale', e => {
@@ -214,6 +227,20 @@ export function creaScivolo(kit) {
     if (f > 0 && !g.parent) scene.add(g);
     if (f === 0 && g.parent) scene.remove(g);
   }
+  // comandi di sempre: avanti e indietro, destra e sinistra (tasti o joystick)
+  function comandi() {
+    let ix = 0,
+      iz = 0;
+    if (keys.has('w') || keys.has('arrowup')) iz -= 1;
+    if (keys.has('s') || keys.has('arrowdown')) iz += 1;
+    if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
+    if (keys.has('d') || keys.has('arrowright')) ix += 1;
+    if (joy.id !== null) {
+      ix += joy.x || 0;
+      iz += joy.y || 0;
+    }
+    return [THREE.MathUtils.clamp(ix, -1, 1), THREE.MathUtils.clamp(iz, -1, 1)];
+  }
 
   function parti() {
     stato = 'entra';
@@ -222,39 +249,63 @@ export function creaScivolo(kit) {
     kit.parked = { station: 'scivolo' };
     kit.near = null;
     kit.resetMovement();
-    salvato = { fov: camera.fov, mask: camera.layers.mask, da: camera.position.clone() };
-    zoneFade.textContent = '';
-    zoneFade.style.transition = 'opacity .35s';
-    zoneFade.style.opacity = '1';
+    salvato = {
+      fov: camera.fov,
+      mask: camera.layers.mask,
+      da: camera.position.clone(),
+      piedi: me.root.position.clone()
+    };
+    suoni.risucchio();
   }
-  // risucchio: la vista va verso il centro del portale mentre lo schermo diventa nero, poi giù nel tubo
+  // il pupazzo cade davvero nel portale (richiesta del proprietario): sprofonda nel buco del pavimento (o entra nel
+  // muro) con le braccia in alto, la vista va sopra il buco; poi un lampo nero e si continua a cadere nel pozzo
   function entra() {
-    const f = Math.min(1, (performance.now() - t0) / 380);
-    camera.position.lerpVectors(salvato.da, portale.position, f * f * 0.8);
-    camera.lookAt(portale.position);
-    if (f < 1) return;
-    tubo ??= creaTubo(perc);
-    // il pupazzo: stessi vestiti e colori del tuo; sdraiato con le gambe dritte e le mani sulla pancia
-    pupazzo ??= makeCharacter(me.look);
-    setLook(pupazzo, me.look);
-    for (let j = 0; j < 2; j++) {
-      pupazzo.legs[j].rotation.set(0, 0, 0);
-      pupazzo.knees[j].rotation.set(0, 0, 0);
-      pupazzo.arms[j].rotation.set(0.5, 0, j ? -0.25 : 0.25);
-      pupazzo.elbows[j].rotation.set(1.3, 0, 0);
+    const f = Math.min(1, (performance.now() - t0) / 650);
+    const p = posto;
+    const muro = p.nx || p.nz;
+    const sopra = Q.set(p.x, 0, p.z);
+    if (muro) {
+      me.root.position.set(
+        THREE.MathUtils.lerp(salvato.piedi.x, p.x - p.nx * 0.9, f * f),
+        0.2 * f,
+        THREE.MathUtils.lerp(salvato.piedi.z, p.z - p.nz * 0.9, f * f)
+      );
+      sopra.set(p.x + p.nx * 3, 2.6, p.z + p.nz * 3);
+    } else {
+      me.root.position.set(p.x, -2.2 * f * f, p.z);
+      sopra.set(p.x + 0.01, 3.4, p.z + 0.6);
     }
-    pupazzo.root.traverse(o => o.layers.set(LIVELLO));
-    scene.add(tubo, lampada, pupazzo.root);
+    for (let j = 0; j < 2; j++) me.arms[j].rotation.set(THREE.MathUtils.lerp(0, 2.9, f), 0, j ? -0.3 : 0.3);
+    camera.position.lerpVectors(salvato.da, sopra, 1 - (1 - f) * (1 - f));
+    camera.lookAt(muro ? Q.set(p.x, 1, p.z) : Q.set(p.x, -0.6, p.z));
+    if (f > 0.8) {
+      zoneFade.textContent = '';
+      zoneFade.style.transition = 'opacity .12s';
+      zoneFade.style.opacity = '1';
+    }
+    if (f < 1) return;
+    // nel pozzo del tunnel, che sta sotto la Lobby su un livello suo; il pupazzo è il tuo, portato sul livello 4
+    tubo ??= creaTubo(perc);
+    scene.add(tubo, lampada);
+    livelli.clear();
+    me.root.traverse(o => {
+      livelli.set(o, o.layers.mask);
+      o.layers.set(LIVELLO);
+    });
+    me.root.visible = true;
+    me.head.visible = true;
     camera.layers.set(LIVELLO);
-    camera.fov = 72;
-    camera.updateProjectionMatrix();
-    me.root.visible = false;
     corsa.s = 0;
     corsa.v = PARTENZA;
     phi = 0;
     raggio = 0;
+    passo = 0;
+    ultimoGiunto = 0;
     giu.set(-1, 0, 0);
+    camSu.set(1, 0, 0);
     stato = 'giu';
+    scendi(0, true);
+    zoneFade.style.transition = 'opacity .25s';
     zoneFade.style.opacity = '0';
   }
   function punto(s, out) {
@@ -262,59 +313,91 @@ export function creaScivolo(kit) {
     const i = Math.floor(f);
     return out.fromArray(perc.p[i]).lerp(Q.fromArray(perc.p[i + 1]), f - i);
   }
-  function scendi(dt) {
+  function scendi(dt, subito = false) {
     kit.parked = { station: 'scivolo' };
     const i = Math.min(Math.round(corsa.s / PASSO), perc.t.length - 1);
     T.fromArray(perc.t[i]);
     avanza(corsa, dt, -T.y, vel);
-    if (corsa.s >= perc.lunghezza - 0.2) {
+    const [ix, iz] = comandi();
+    // camminare dentro il tunnel: avanti e indietro rispetto allo scivolo, come nella Lobby
+    passo = THREE.MathUtils.lerp(passo, -iz * CAMMINA, 1 - Math.exp(-dt * 8));
+    corsa.s = Math.max(0, corsa.s + passo * dt);
+    if (corsa.s >= perc.lunghezza - 0.3) {
+      suoni.fuori();
       stato = 'esce';
       t0 = performance.now();
-      zoneFade.style.transition = 'opacity .25s';
+      zoneFade.style.transition = 'opacity .2s';
       zoneFade.style.opacity = '1';
       return;
     }
-    // dove ti spinge il tubo: la gravità più la forza della curva (in curva si sale sulla parete di fuori)
+    // dove ti spinge il tunnel: la gravità più la forza della curva (in curva si sale sulla parete di fuori)
     K.fromArray(perc.k[i]);
     a.set(0, -G, 0).addScaledVector(K, -corsa.v * corsa.v);
     a.addScaledVector(T, -a.dot(T));
     const forza = a.length();
-    const dts = dt * vel; // il tempo dello scivolo (più svelto di quello vero)
-    if (forza > 1) giu.lerp(a.divideScalar(forza), 1 - Math.exp(-dts * 4));
+    const dts = dt * vel;
+    if (forza > 1) giu.lerp(a.divideScalar(forza), subito ? 1 : 1 - Math.exp(-dts * 4));
     giu.addScaledVector(T, -giu.dot(T)).normalize();
-    // destra e sinistra: ci si sposta sulle pareti; lasciando, si torna giù piano
-    const lr =
-      (keys.has('d') || keys.has('arrowright') ? 1 : 0) -
-      (keys.has('a') || keys.has('arrowleft') ? 1 : 0) +
-      (joy.id !== null ? joy.x || 0 : 0);
-    if (Math.abs(lr) > 0.1) phi = THREE.MathUtils.clamp(phi - lr * 2.2 * dt, -1.25, 1.25);
-    else phi *= Math.exp(-dt * 0.7);
+    // destra e sinistra: si cammina di lato sulla parete; lasciando, si torna giù piano
+    if (Math.abs(ix) > 0.1) phi = THREE.MathUtils.clamp(phi - ix * 1.6 * dt, -1.1, 1.1);
+    else phi *= Math.exp(-dt * 0.6);
     dir.copy(giu).applyAxisAngle(T, phi);
-    // il pupazzo (richiesta del proprietario: si deve vedere cadere e muoversi): sdraiato sulla schiena, piedi avanti,
-    // appoggiato alla parete dove lo spinge il tubo (nella caduta a picco sta al centro, in piedi che cade)
-    raggio = THREE.MathUtils.lerp(raggio, (R - SCHIENA) * Math.min(forza / G, 1), 1 - Math.exp(-dts * 3));
+    raggio = THREE.MathUtils.lerp(raggio, R * Math.min(forza / G, 1), subito ? 1 : 1 - Math.exp(-dts * 3));
+    const k1 = raggio / R; // 0 nella caduta a picco (in piedi che cade), 1 coi piedi sulla parete
+    U.copy(T).negate().lerp(Q.copy(dir).negate(), k1).normalize();
+    F.copy(T); // avanti lungo lo scivolo (nella caduta a picco: in basso)
+    // il pupazzo guarda dove cammina (girandosi), se no avanti lungo lo scivolo
+    W.copy(F).multiplyScalar(-iz).addScaledVector(X.crossVectors(F, U), ix);
+    if (W.lengthSq() > 0.02) D.lerp(W.normalize(), 1 - Math.exp(-dt * 10));
+    else D.lerp(F, 1 - Math.exp(-dt * 3));
+    D.addScaledVector(U, -D.dot(U));
+    // nella caduta a picco avanti è in basso: il pupazzo, in piedi, guarda dove andrà la curva
+    if (D.lengthSq() < 1e-3) D.copy(dir).negate().addScaledVector(U, dir.dot(U));
+    D.normalize();
+    // il tuo pupazzo, con la sua camminata; fermo sta in piedi a braccia larghe, come sul surf
     const piedi = punto(corsa.s, P).add(SOTTO).addScaledVector(dir, raggio);
-    pupazzo.root.position.copy(piedi);
-    Y.copy(T).negate(); // la testa indietro
-    X.crossVectors(Y, dir); // la schiena (z del pupazzo) verso la parete
-    base.makeBasis(X, Y, dir);
-    pupazzo.root.quaternion.setFromRotationMatrix(base);
-    pupazzo.head.rotation.x = 0.45; // guarda verso i piedi
-    // la telecamera dietro la testa, dalla parte opposta alla parete, e guarda le gambe: il pupazzo in mezzo
-    punto(corsa.s - DIETRO, camera.position)
-      .add(SOTTO)
-      .addScaledVector(dir, -0.2);
-    punto(corsa.s + 0.3, Q2)
-      .add(SOTTO)
-      .addScaledVector(dir, raggio * 0.6);
-    camera.up.copy(dir).negate();
-    camera.lookAt(Q2);
+    Z.copy(D).negate();
+    X.crossVectors(U, Z);
+    base.makeBasis(X, U, Z);
+    me.root.quaternion.setFromRotationMatrix(base);
+    animateCharacter(me, Math.abs(passo) + Math.hypot(ix, iz) * 0.5, dt, tempo);
+    const salto = me.root.position.y; // il dondolio della camminata (animateCharacter)
+    me.root.position.copy(piedi).addScaledVector(U, salto);
+    if (Math.abs(passo) < 0.3 && Math.hypot(ix, iz) < 0.1)
+      for (let j = 0; j < 2; j++)
+        me.arms[j].rotation.set(0.15, 0, (j ? -1 : 1) * (1.15 + Math.sin(tempo * 7) * 0.08));
+    // la telecamera: ferma, dall'alto e da dietro, vicino al soffitto del tunnel (nel pozzo guarda giù dall'alto);
+    // segue con un po' di ritardo, si allarga con la velocità e trema un poco: il senso del movimento
+    const veloce = corsa.v * vel * 0.4;
+    camVoluta.copy(piedi).addScaledVector(U, ALTO_CAM).addScaledVector(F, -DIETRO_CAM);
+    if (veloce > 6) camVoluta.addScaledVector(dir, (Math.random() - 0.5) * 0.04 * Math.min(veloce / 12, 1.5));
+    camera.position.lerp(camVoluta, subito ? 1 : 1 - Math.exp(-dt * 9));
+    mira.copy(piedi).addScaledVector(F, 1.8).addScaledVector(U, 0.5);
+    W.copy(mira).sub(camera.position).normalize();
+    X.copy(U).addScaledVector(W, -U.dot(W));
+    if (X.lengthSq() > 0.04) camSu.lerp(X.normalize(), subito ? 1 : 1 - Math.exp(-dt * 6)).normalize();
+    camera.up.copy(camSu);
+    camera.lookAt(mira);
+    const fov = 66 + Math.min(16, veloce * 0.7);
+    if (Math.abs(camera.fov - fov) > 0.2) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     lampada.position.copy(camera.position);
+    // suoni: il fruscio segue la velocità, un colpetto a ogni giunto
+    suoni.scivola(veloce);
+    const pezzo = Math.floor(corsa.s / GIUNTO);
+    if (pezzo !== ultimoGiunto) {
+      ultimoGiunto = pezzo;
+      suoni.giunto();
+    }
   }
   // fuori da un altro portale, in un altro posto a caso; ti spinge fuori per mezzo secondo
   function esci() {
-    if (performance.now() - t0 < 260) return;
-    scene.remove(tubo, lampada, pupazzo.root);
+    if (performance.now() - t0 < 220) return;
+    scene.remove(tubo, lampada);
+    for (const [o, m] of livelli) o.layers.mask = m;
+    livelli.clear();
     camera.layers.mask = salvato.mask;
     camera.fov = salvato.fov;
     camera.updateProjectionMatrix();
@@ -329,6 +412,9 @@ export function creaScivolo(kit) {
     const yaw = Math.atan2(-nx, -nz);
     kit.place(p.x + nx * (muro ? 0.45 : 0), p.z + nz * (muro ? 0.45 : 0), yaw, 0.15);
     kit.heading = yaw;
+    me.root.quaternion.identity();
+    me.root.rotation.set(0, yaw, 0);
+    me.root.position.set(pos.x, 0, pos.z);
     metti(uscita, p);
     uscitaFino = performance.now() + 2600;
     spinta = { nx, nz, resta: 0.5 };
@@ -337,7 +423,6 @@ export function creaScivolo(kit) {
     zoneFade.style.transition = 'opacity .5s';
     zoneFade.style.opacity = '0';
   }
-
   function tick(dt) {
     tempo += dt;
     portale.userData.mat.uniforms.tempo.value = tempo;

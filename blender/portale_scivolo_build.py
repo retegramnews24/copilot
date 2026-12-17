@@ -455,7 +455,7 @@ OCCHI = 1.6  # si parte in piedi sul portale
 SOPRA_FONDO = 0.3  # da quanto sopra il fondo del tubo guarda chi scivola
 ATTRITO = 0.15  # frenata della plastica (in proporzione a g): con ARIA tiene la spirale intorno ai 5 m/s
 ARIA = 0.04  # frenata dell'aria (in proporzione a v²)
-VELOCITA = 3.25  # scelta del proprietario (17 dicembre 2026) col cursore su staging (come scivolo-percorso.js)
+VELOCITA = 4.0  # scelta del proprietario (17 dicembre 2026), come scivolo-percorso.js
 
 
 def discesa(coll, punti, tang):

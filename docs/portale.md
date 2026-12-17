@@ -10,10 +10,16 @@ in uno scivolo chiuso e colorato (tubo da parco acquatico), con la sensazione di
 - Chi entra **cade a picco** e poi fa **curve e giri** dentro il tubo; il personaggio **si può muovere** (a destra e a
   sinistra sulle pareti del tubo).
 - Velocità: la discesa doveva durare 20-30 secondi; dopo il primo video più veloce del 50%, poi il triplo, poi
-  **scelta col cursore su staging: ×3,25, circa 7,4 secondi** (`VELOCITA` in `scivolo-percorso.js`; il cursore non
-  c'è più e il valore salvato sui telefoni si cancella da solo).
-- **Si vede il pupazzo** che cade e scivola (vista da dietro, non dagli occhi): sdraiato sulla schiena, piedi avanti,
-  e si sposta sulle pareti con destra e sinistra.
+  scelta col cursore su staging ×3,25 (circa 7,4 secondi), poi col pupazzo vero nel tunnel «aumentiamo un po'»:
+  **×4, circa 6 secondi** (`VELOCITA` in `scivolo-percorso.js`; il cursore non c'è più e il valore salvato sui
+  telefoni si cancella da solo).
+- **Il pupazzo vero cade davvero** (richieste del proprietario, 17 dicembre 2026 sera: «si doveva vedere il pupazzo
+  cadere e potersi muovere dentro», «il pupazzo rimane con la realtà della Lobby, dentro il tunnel può muoversi,
+  tranne la visuale bloccata dall'alto con un po' di senso di movimento»): sprofonda nel portale, cade nel pozzo e
+  nel tunnel cammina e si gira coi comandi di sempre mentre lo scivolo lo trascina. Per starci in piedi il tunnel è
+  largo **2,8 m** (in Blender il tubo era da 1,1 m). Vista ferma dall'alto e da dietro, con un po' di movimento.
+- **Suoni** (richiesta del proprietario: «metti un suono carino»): risucchio entrando, fruscio della scivolata con un
+  colpetto a ogni giunto, «pop» e rimbalzo all'uscita (`scivolo-suoni.js`, fatti con Web Audio).
 - Alla fine **sbuca da un altro portale in un punto a caso della Lobby**.
 - **Niente premi né costi**: è solo uno scherzo.
 - **Nessun nome e nessun avviso**: il portale appare in silenzio, chi lo trova lo trova.
@@ -61,10 +67,14 @@ a 1,5 (prima della seconda scelta).
   viaggia anche nel pacchetto della Lobby (`portale`), per chi arriva dopo.
 - **La discesa** (`public/lobby3d/scivolo.js`): risucchio verso il centro del portale con lo schermo che diventa nero,
   poi il tubo, che sta 400 m sotto la Lobby su un livello suo della telecamera (livello 4: la Lobby intanto non si
-  disegna), con le sue luci; si costruisce la prima volta che serve. Nel tubo scivola un pupazzo uguale al tuo
-  (`makeCharacter` con i tuoi vestiti, sul livello 4), sdraiato coi piedi avanti; la telecamera sta 3,4 m dietro i
-  piedi, dalla parte opposta alla parete, e guarda le gambe. Destra e sinistra (A/D, frecce, joystick) lo spostano
-  sulle pareti; lasciando si torna giù piano. Gli altri non ti vedono (posa «scivolo»). In fondo il vortice d'uscita;
+  disegna), con le sue luci; si costruisce la prima volta che serve. Entrando, il tuo personaggio sprofonda nel
+  portale (o entra nel muro) con le braccia in alto e la vista che va sopra il buco; poi un lampo nero e il tuo stesso
+  personaggio (portato sul livello 4, rimesso com'era all'uscita) cade nel pozzo e scivola nel tunnel in piedi, coi
+  piedi sulla parete dove lo spinge lo scivolo (in curva sale su quella di fuori). Comandi di sempre (WASD, frecce,
+  joystick): avanti e indietro camminano lungo lo scivolo (±2,4 m/s), destra e sinistra di lato sulla parete; si gira
+  verso dove cammina, con la sua camminata; fermo sta a braccia larghe come sul surf. La telecamera è ferma: 2,4 m
+  sopra i piedi (vicino al soffitto) e 2,6 m dietro, nel pozzo guarda giù dall'alto; segue con un po' di ritardo, si
+  allarga con la velocità e trema un poco. Gli altri non ti vedono (posa «scivolo»). In fondo il vortice d'uscita;
   si esce da un altro posto a caso (sul muro davanti al muro, sul pavimento dal centro) con una piccola spinta, e il
   portale d'uscita (solo tuo) si richiude dopo 2 s.
 - **Prove**: `tests/scivolo.test.mjs` (orario, percorso, posti, server). Nell'anteprima

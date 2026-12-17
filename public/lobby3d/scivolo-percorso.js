@@ -2,15 +2,17 @@
 // dove il proprietario l'ha scelto guardando la discesa: caduta a picco di 11 m, curva morbida (raggio 7 m), spirale
 // di tre giri e mezzo, curve a S, rettilineo d'uscita di 14 m. Solo conti, niente three: lo provano anche le prove
 // (tests/scivolo.test.mjs). Le coordinate sono quelle del gioco (y in alto); in Blender erano (x, -z, y).
-export const R = 0.55; // raggio del tubo (1,1 m di diametro)
+// raggio del tunnel: 2,8 m di diametro, per starci in piedi e camminarci (richiesta del proprietario: il pupazzo vero
+// dentro il tunnel; in Blender era un tubo da 1,1 m)
+export const R = 1.4;
 export const PASSO = 0.25; // distanza tra gli anelli del tubo
 export const GIUNTO = 2; // lunghezza di un pezzo colorato, con la flangia
 export const SOPRA_FONDO = 0.3; // gli occhi di chi scivola, sopra la plastica
 export const ATTRITO = 0.15; // frenata della plastica (in proporzione a g)
 export const ARIA = 0.04; // frenata dell'aria (in proporzione a v²)
-// scelta del proprietario (17 dicembre 2026), provando col cursore su staging: ×3,25, circa 7,4 s di discesa
-// (prima +50%, poi il triplo: 4,5)
-export const VELOCITA = 3.25;
+// scelte del proprietario (17 dicembre 2026): ×3,25 provando col cursore su staging, poi «aumentiamo un po'» col
+// pupazzo vero nel tunnel: ×4, circa 6 s di discesa (prima ancora +50%, poi il triplo: 4,5)
+export const VELOCITA = 4;
 export const PARTENZA = 5.6; // velocità entrando dal portale (come dopo 1,6 m di caduta)
 const G = 9.81;
 

@@ -62,8 +62,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 - Idea del proprietario: un portale che appare ogni 3-10 minuti in un punto a caso (pavimento o muro), entra uno solo,
   scivolo chiuso colorato, si esce da un altro portale a caso, niente premi, nessun nome né avviso. Tubo e portale
-  scelti in Blender (`blender/portale-scivolo.blend`); velocità scelta col cursore su staging (×3,25, circa 7,4 s);
-  nel tubo si vede il pupazzo, visto da dietro. Tutto in `docs/portale.md`.
+  scelti in Blender (`blender/portale-scivolo.blend`); il tuo pupazzo vero cade nel portale e cammina nel tunnel
+  (largo 2,8 m) coi comandi di sempre, vista ferma dall'alto e da dietro, suoni; velocità ×4 (circa 6 s). Tutto in
+  `docs/portale.md`.
 - **Fatto:** il gioco (`public/portale-orario.js`, `public/lobby3d/scivolo*.js`, `server/club/club-portale.js`,
   `tests/scivolo.test.mjs`). Provato nell'anteprima (`/_prova-lobby.html?portale`): portale sul pavimento e sul muro,
   risucchio, discesa intera, spostamento sulle pareti, uscita in un altro posto, posa che torna «walk».
