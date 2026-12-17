@@ -590,3 +590,7 @@ Poi il rilascio unico su `main` (sezione «Staging e main» sopra).
   - **7.13:** `tests/partite-lunghe.mjs` (`--minuti`, `--seme`), `npm run test:partite-lunghe`, passo «Partite
     lunghe a caso (non blocca)» con `continue-on-error` in `.github/workflows/tests.yml`. Mezzo minuto: 188 partite
     di balilla e 188 di biliardo senza problemi.
+- **17 dicembre 2026:** `lobby3d.js` era risalito a 65,2 KB (tetto 65, `tests/file-sizes.test.mjs` cadeva dal commit
+  8434a48). Con `scripts/stacca-pezzo.mjs 290 310 credenza-radio.js buildRadioCounter` staccato il mobile della radio
+  con la radio sopra (`public/lobby3d/credenza-radio.js`): `lobby3d.js` a 63,4 KB, tetto sempre 65. **Impronta
+  identica**; `npm run precarica` rifatto (216 moduli).

@@ -140,6 +140,92 @@ export function buildBilliardRoom(kit) {
   // applique anche qui, ai lati della porta (pareti nord e sud)
   finishPiece('applique', 9.5, 2.05, -6.0, 0);
   finishPiece('applique', 9.5, 2.05, 6.0, Math.PI);
+  // Quadri delle corse (richiesta del proprietario, 17 dicembre 2026): quattro sue foto nei posti che ha segnato lui
+  // sullo schermo, attorno alla porta dell'atrio: una sulla parete sud e una sulla nord, subito dopo le applique, e
+  // due ai lati della porta. Foto di 1,5 × 1 m (models/quadro-corse-N.jpg, 1280 × 854 punti), listello d'oro brunito
+  // di 4 cm come il battisedia, centro a 2 m («abbassale un po'»); sotto ognuna la targhetta d'ottone «Imola '26».
+  // Foto e targhetta si vedono sempre uguali, come i poster.
+  {
+    const FW = 1.5,
+      FH = (FW * 854) / 1280,
+      L = 0.04,
+      Y = 2.0;
+    const forma = new THREE.Shape();
+    forma.moveTo(-FW / 2 - L, -FH / 2 - L);
+    forma.lineTo(FW / 2 + L, -FH / 2 - L);
+    forma.lineTo(FW / 2 + L, FH / 2 + L);
+    forma.lineTo(-FW / 2 - L, FH / 2 + L);
+    forma.closePath();
+    const buco = new THREE.Path();
+    buco.moveTo(-FW / 2, -FH / 2);
+    buco.lineTo(-FW / 2, FH / 2);
+    buco.lineTo(FW / 2, FH / 2);
+    buco.lineTo(FW / 2, -FH / 2);
+    buco.closePath();
+    forma.holes.push(buco);
+    // listello smussato, spesso 3,6 cm; la foto sta un centimetro dentro
+    const listello = new THREE.ExtrudeGeometry(forma, {
+      depth: 0.028,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.008,
+      bevelSegments: 2
+    });
+    const oro = std('#8a6a3a', 0.35, 0.6);
+    // la targhetta: ottone satinato col bordo, due viti e la scritta incisa, 40 × 9 cm
+    const tela = document.createElement('canvas');
+    tela.width = 512;
+    tela.height = 112;
+    const g = tela.getContext('2d');
+    const ottone = g.createLinearGradient(0, 0, 0, 112);
+    ottone.addColorStop(0, '#e2c486');
+    ottone.addColorStop(0.5, '#c9a45e');
+    ottone.addColorStop(1, '#a37d3c');
+    g.fillStyle = ottone;
+    g.fillRect(0, 0, 512, 112);
+    g.strokeStyle = '#5d4520';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, 506, 106);
+    g.fillStyle = '#6b5026';
+    for (const vx of [30, 482]) {
+      g.beginPath();
+      g.arc(vx, 56, 7, 0, 7);
+      g.fill();
+    }
+    g.fillStyle = '#2a1c0c';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'italic bold 66px Georgia, serif';
+    g.fillText('Imola ’26', 256, 60);
+    const scritta = new THREE.CanvasTexture(tela);
+    scritta.colorSpace = THREE.SRGBColorSpace;
+    scritta.anisotropy = 8;
+    const targhetta = new THREE.MeshBasicMaterial({ map: scritta });
+    // foto, x, z e verso della parete: da sinistra a destra per chi guarda la porta dell'atrio da dentro la sala
+    const posti = [
+      [new URL('models/quadro-corse-1.jpg', import.meta.url).href, 10.6, 6.0, Math.PI],
+      [new URL('models/quadro-corse-2.jpg', import.meta.url).href, 7.16, 3.35, Math.PI / 2],
+      [new URL('models/quadro-corse-3.jpg', import.meta.url).href, 7.16, -3.35, Math.PI / 2],
+      [new URL('models/quadro-corse-4.jpg', import.meta.url).href, 10.6, -6.0, 0]
+    ];
+    for (const [url, x, z, verso] of posti) {
+      // quanto staccato dal muro, verso la stanza
+      const fuori = d => [x + d * Math.sin(verso), z + d * Math.cos(verso)];
+      const cornice = new THREE.Mesh(listello, oro);
+      cornice.name = 'cornice_corse';
+      const [cx, cz] = fuori(0.001);
+      cornice.position.set(cx, Y, cz);
+      cornice.rotation.y = verso;
+      scene.add(cornice);
+      const map = new THREE.TextureLoader().load(url);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8; // viste di sbieco camminando lungo la parete
+      const [fx, fz] = fuori(0.012);
+      plane(FW, FH, new THREE.MeshBasicMaterial({ map }), fx, Y, fz, verso).name = 'quadro_corse';
+      const [tx, tz] = fuori(0.004);
+      plane(0.4, 0.0875, targhetta, tx, Y - FH / 2 - L - 0.08, tz, verso).name = 'targhetta_corse';
+    }
+  }
   const jb = new THREE.Group();
   box(0.9, 1.4, 0.55, std('#3a0d22', 0.4, 0.3), 0, 0.7, 0, jb);
   ['#ff2bd6', '#ffd23f', '#22d3ee'].forEach((c, i) => {

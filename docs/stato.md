@@ -9,9 +9,11 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.23** (17 dicembre, col sì del proprietario: film del cinema solo vicino al cinema, Esc
+- `main` e `staging`: **1.1.24** (17 dicembre, col sì del proprietario: quattro quadri delle corse in sala biliardo
+  con la targhetta «Imola '26», `lobby3d.js` di nuovo sotto il tetto; prove di GitHub e numero sull'app vera **da
+  controllare**). Porta sull'app vera anche la **1.1.23** (17 dicembre: film del cinema solo vicino al cinema, Esc
   dalle Impostazioni torna alla Lobby 3D, tolta la chiazza sul soffitto dell'atrio, l'amministratore vede le luci come
-  tutti; prove di GitHub e numero sull'app vera **da controllare**). Prima la **1.1.22** (16 dicembre: pannello della
+  tutti), che era rimasta nella cartella di `main` senza push e con la prova delle misure dei file che cadeva. Prima la **1.1.22** (16 dicembre: pannello della
   porta segreta del colore del muro; app vera alla 1.1.22 vista col DevTools il 17 dicembre). Prima la **1.1.21**
   (15 dicembre, notte; prove di GitHub verdi e app vera alla 1.1.21 alle 20:17 UTC), che
   porta il pannello di amministrazione 🛠 a cruscotto (Luci, Terminale, Persone, Server), le luci a sole combinazioni
@@ -468,6 +470,13 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   tenendo premuto; ora al clic dopo, passato poco più di un secondo, si riprova. **Da provare sul computer** (Telegram
   per computer e browser).
 - **Quadri di William, Nike e Milky:** il proprietario aggiungerà altro, aspettare le sue richieste.
+- **Quadri delle corse in sala biliardo (17 dicembre; 1.1.24; `docs/finiture-lobby.md`):** quattro foto del
+  proprietario nei posti segnati da lui (una per lato dopo le applique, due ai lati della porta), con la targhetta
+  «Imola '26» sotto; posti, misura più grande, altezza più bassa e scritta decisi dal proprietario guardando
+  l'anteprima. **Da guardare sull'app vera.** I listelli entrano nel calcolo delle luci al prossimo giro.
+- **`lobby3d.js` di nuovo sotto il tetto (17 dicembre; 1.1.24):** dal commit 8434a48 (1.1.23) era 65,2 KB, tetto
+  65, e `tests/file-sizes.test.mjs` cadeva. Staccato il mobile della radio in `public/lobby3d/credenza-radio.js`:
+  ora 63,4 KB, impronta uguale.
 - Restano solo in locale, da non caricare senza richiesta: `blender/sala-poker.blend` (camera «inquadratura», 16 mm)
   e `blender/barman-mosse.blend`.
 
