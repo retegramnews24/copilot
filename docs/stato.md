@@ -9,7 +9,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.25** (18 dicembre, col sì del proprietario dopo la sua prova su staging: Binotto Rally da
+- `main` e `staging`: **1.1.26** (18 dicembre, notte, su richiesta del proprietario, «porta su main tutto», **senza la
+  prova su staging**: sala bowling nella Lobby 3D col gioco da soli e da 2 a 8, anche a squadre; tiro col modo 2).
+  Prove di GitHub e numero sull'app vera **da controllare**; il bowling **da provare sull'app vera**, meglio in due.
+- Prima la **1.1.25** (18 dicembre, col sì del proprietario dopo la sua prova su staging: Binotto Rally da
   soli, online, cabinati 3 e 4 col Link e la corsa dal vivo; volume in GT e Rally; nome piccolo sopra le auto in GT;
   portale e scivolo nella Lobby 3D; cinema acceso in tutta la Lobby; quadro di Binottoland sulla parete del murale).
   Prove di GitHub e numero sull'app vera **da controllare**.
