@@ -60,6 +60,23 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
    GT ai cabinati 1 e 2 come prima (`_prova-gt-amici.html`, che ora preme E per Singolo invece di R).
 2. **Rilascio su `main`**: fatto, **1.1.25** (sopra, «Versioni»).
 
+## Sala bowling (18 dicembre 2026; la sala è su staging, il gioco è da fare)
+
+- Richiesta del proprietario: la sala biliardo diventa «biliardo e bowling», porta ad arco sul muro di fondo verso
+  una sala nuova col bowling. Fatta prima in Blender guardando la sua foto (`blender/sala-biliardo-bowling.blend`,
+  solo la sala con l'arco; `blender/bowling_build.py`): 8 piste vere, divani dritti uno di fronte all'altro col
+  tavolino, caricatori a rastrelliera col cofano, schermi a gruppi di tre, neon lungo le piste, muro LED, luci
+  tarate sulla foto. Fisica provata con tiri simulati (`blender/bowling_fisica.py`). Tutto in `docs/bowling.md`.
+- **Nella Lobby 3D su staging** (18 dicembre, sera: «adesso dobbiamo integrare su staging, avrò i controlli luce di
+  questa sala pure, poi implementiamo il gioco», «includerla nel caricamento iniziale»): si entra dall'arco a destra
+  della rastrelliera del biliardo; muri, urti, boiserie e luci nel codice (`public/lobby3d/sala-bowling.js`), il resto
+  dal modello di Blender (`models/bowling.glb`, 220 KB); nel pannello Luci c'è «Sala bowling» con sei combinazioni;
+  la sala è nel caricamento iniziale e nel giro di preparazione. Luci calcolate del biliardo rifatte (il suo muro di
+  fondo è cambiato), impronta della Lobby riscritta. Provata nell'anteprima con Media e Alta.
+- **Da fare**: il gioco (regole, gettoni e premi, come si tira da telefono e computer: da chiedere al proprietario);
+  luci calcolate e riflessi veri anche per la sala bowling (oggi ha solo le luci del gioco: le piste non riflettono
+  birilli e muro LED come in Blender); cosa mostrano muro LED e televisori.
+
 ## Binotto Rally (17-18 dicembre 2026, su `main` dalla 1.1.25)
 
 - Gioco di rally nostro (`docs/binotto-rally.md`), **su staging**: scheda «Binotto Rally» nella pagina Giochi

@@ -20,7 +20,8 @@ import { livelloGrafica } from './grafica.js?v=612bf61d9c';
 export const SALE_CALCOLATE = {
   biliardo: {
     file: 'sala-biliardo-luci',
-    zona: [7.0, 19.4, -6.15, 6.15],
+    // fino a metà del muro di fondo (x 19,15: il mezzo muro verso il biliardo; l'altra metà è della sala bowling)
+    zona: [7.0, 19.16, -6.15, 6.15],
     scatola: [7.0, 0, -6.05, 19.0, 3.4, 6.05],
     foto: [13, 1.5, 0],
     // forza di faretti, luci della sala e LED (scelta del proprietario dal vivo, 13 dicembre 2026: «più scura»,

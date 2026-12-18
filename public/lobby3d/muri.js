@@ -98,6 +98,16 @@ export function createWalls({ scene, colliders, wallMeshes }) {
     wallMeshes.push(o);
     solid(x - t / 2, x + t / 2, z0, z1);
   };
+  // muro lungo z tra due sale (il fondo del biliardo: dietro c'è il bowling): due mezzi muri da 15 cm, uno per sala,
+  // come wallX2, così ognuno prende le luci calcolate della sua. mOvest dal lato verso −x, mEst dall'altro
+  const wallZ2 = (z0, z1, x, mOvest, mEst) => {
+    for (const [m, dx] of [
+      [mOvest, -0.075],
+      [mEst, 0.075]
+    ])
+      wallMeshes.push(box(0.15, H, z1 - z0, m, x + dx, H / 2, (z0 + z1) / 2));
+    solid(x - 0.15, x + 0.15, z0, z1);
+  };
   // parete tra due stanze con la porta in mezzo: due facce, una per stanza
   const doorWall = (x, mA, mB) => {
     for (const [m, off] of [
@@ -321,6 +331,7 @@ export function createWalls({ scene, colliders, wallMeshes }) {
     wallSide,
     wallX,
     wallZ,
+    wallZ2,
     doorWall,
     room,
     trimGeo,
