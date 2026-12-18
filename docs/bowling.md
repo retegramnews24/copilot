@@ -271,10 +271,34 @@ il gioco.**
 - **Per provare senza dita** (dalla Console): `prova.auto({ mira, forza, effetto, piedi, quando })` fa un tiro intero
   e risponde coi birilli; `prova.salta(quando, secondi)` manda avanti il gioco senza aspettare i fotogrammi;
   `prova.vedi('rilascio', 1)` ferma tutto e mostra una posa di fianco (`prova.fermo = false` riparte);
-  `prova.tiroDiProva()` è il tiro che fa `tests/pagine.test.mjs` (dieci birilli).
+  `prova.tiroDiProva()` è il tiro che fa `tests/pagine.test.mjs` (dieci birilli); `prova.vista()` dice durante il
+  tiro dove sta la palla sullo schermo, se three la disegna, se il personaggio la copre e quanto è grande.
 - Provato nell'anteprima (computer e telefono finto): i tre modi con tasti e dita finte, strike dalla tasca, tiro
   piano lasciando presto, secondo tiro sui birilli rimasti, fallo passando la linea (con e senza palla), palle che
   scorrono e tornano, pose viste di fianco. **Non provato con un dito vero**: lo fa il proprietario.
+
+### Modo scelto: il 2, col tocco (18 dicembre 2026, notte)
+
+Il proprietario ha scelto il **modo 2** e chiesto: alla fine basta un clic (niente striscio), l'effetto deve
+funzionare, la palla si deve vedere per tutto il tiro, telecamera più vicina alla palla per vedere il colpo sui birilli.
+
+- **Come si tira ora**: ◀ ▶ per i piedi; il pallino dell'effetto sulla barra in basso si sposta col dito (o ← →),
+  prima e durante la rincorsa («curva a sinistra / a destra / dritta»); «Vai» e il personaggio corre da solo; **un
+  tocco sulla pista** lascia la palla: va verso il punto toccato (la riga dalla mano al punto, allungata fino ai
+  birilli, come mirando alle frecce), e la forza è quanto è avanti la rincorsa (più tardi, più forte; oltre il rosso è
+  fallo). Col mouse la riga azzurra segue il puntatore; Spazio tira dove punta la riga. Lo striscio di prima resta
+  nei cursori («Come si lascia: 1 = striscio»).
+- **Telecamera**: stacca dietro la palla appena è 2,6 m oltre la linea, le sta a 2,3 m e bassa (0,85-1,2 m), si
+  ferma a 3,2 m dal birillo di testa e segue la palla di traverso anche in canalina.
+- **Palla che spariva vicino ai birilli (trovato e corretto):** le 40 palle della sala sono un pezzo solo
+  (`sala.palle`, a istanze) e three lo disegna solo se la sfera che le contiene è in vista; la sfera era calcolata una
+  volta, intorno ai caricatori. Con la telecamera dietro la palla in fondo alla pista i caricatori sono alle spalle e
+  non si disegnava nessuna palla. Ora `disegnaPalle` rifà la sfera a ogni passo. **Nel gioco vero vale lo stesso**:
+  chi muove le palle (o i birilli) rifà `computeBoundingSphere()`.
+- Provato nell'anteprima con computer (1024×768) e telefono in verticale: tiri dritti e con effetto ±0,5 e ±0,8 (curva
+  dalla parte giusta), palla disegnata e nello schermo in ogni passo dal lancio alla fossa; coperta solo per un
+  dodicesimo di secondo dalla mano che la lascia. Pallino dell'effetto, «Vai» e tocco sulla pista provati anche con
+  clic veri. **Da provare dal proprietario col dito vero.**
 
 ## Giri dopo (quando il tiro è scelto)
 
@@ -286,5 +310,6 @@ sul corpo: per il tiro vanno attaccate al busto (`preparaTiratore`) e rimesse do
 
 ## Da decidere col proprietario
 
-- **Come si tira**: uno dei tre modi della pagina di prova (o un misto), coi valori dei cursori.
+- **Come si tira**: scelto il modo 2 col tocco (sopra); restano da confermare i valori dei cursori dopo la prova
+  col dito.
 - Cosa mostra il muro LED (proiezioni: film del cinema, punti, altro) e i televisori in mezzo agli schermi.

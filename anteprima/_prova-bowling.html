@@ -54,7 +54,11 @@
   #effetto b { position: absolute; top: -5px; left: 50%; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%;
     background: var(--oro); box-shadow: 0 0 8px #000; }
   #effetto span { position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-size: 11px; color: #d8d2c0;
-    text-shadow: 0 1px 0 #000; }
+    text-shadow: 0 1px 0 #000; white-space: nowrap; }
+  /* nel modo 2 il pallino dell'effetto si sposta col dito: più grande, con una fascia larga da toccare */
+  #effetto.mobile { pointer-events: auto; cursor: ew-resize; touch-action: none; }
+  #effetto.mobile::after { content: ''; position: absolute; inset: -16px -14px; }
+  #effetto.mobile b { top: -8px; width: 26px; height: 26px; margin-left: -13px; }
   #tasti { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex;
     justify-content: center; align-items: center; gap: 10px; pointer-events: none; }
   #tasti button { pointer-events: auto; height: 64px; border-radius: 18px; border: 2px solid rgba(232, 195, 90, 0.65);
@@ -87,7 +91,7 @@
 <body>
 <div id="modi">
   <button data-modo="A">1 · Tieni e lascia<small>corri tenendo, lascia in tempo</small></button>
-  <button data-modo="B">2 · Lancio col dito<small>striscia in avanti alla fine</small></button>
+  <button data-modo="B">2 · Lancio col dito<small>corre da solo, tocca la pista</small></button>
   <button data-modo="C">3 · Tre tocchi<small>mira, forza, effetto</small></button>
 </div>
 <button id="ingranaggio" title="Cursori">⚙</button>
@@ -125,8 +129,9 @@ const N_PISTA = 4,
 
 // ---------------- valori solo della prova (gli altri sono TIRO, in lobby3d/bowling-tiro.js)
 const PROVA = {
-  modo: 'A',
-  ditoForza: 3.0, // modo 2: schermate al secondo del dito per la forza piena
+  modo: 'B', // il modo scelto dal proprietario (18 dicembre 2026, notte): il secondo
+  dito2: 0, // modo 2, come si lascia: 0 = un tocco sulla pista (scelta del proprietario), 1 = lo striscio col dito
+  ditoForza: 3.0, // modo 2 con lo striscio: schermate al secondo del dito per la forza piena
   ditoMira: 1.6, // modo 2: metri di mira ai birilli per ogni radiante di inclinazione del dito
   ditoCurva: 0.5, // modo 2: radianti di curva del dito per tutto l'effetto
   barre: 0.9, // modo 3: quante volte al secondo le barre vanno e tornano
@@ -241,6 +246,10 @@ function disegnaPalle(dt) {
   });
   for (const b of palle) sala.palle.setMatrixAt(b.k, M4.compose(b.p, b.q, b.via ? ZERO : UNO));
   sala.palle.instanceMatrix.needsUpdate = true;
+  // le 40 palle sono un pezzo solo: three lo disegna solo se la sfera che le contiene è in vista, e quella sfera è
+  // calcolata una volta, intorno ai caricatori. Con la palla in fondo alla pista e i caricatori alle spalle della
+  // telecamera spariva anche la palla tirata: la sfera si rifà a ogni passo (40 palle, poco)
+  sala.palle.computeBoundingSphere();
 }
 
 // ---------------- birilli e tiro
@@ -338,6 +347,11 @@ const AIUTO = {
     'Tieni premuto: corre e la forza sale. Sposta il dito di lato per l’effetto. Lascia prima del rosso!'
   ],
   B: [
+    '◀ ▶ (A D): i piedi. Sposta il pallino dell’effetto (← →). Poi «Vai».',
+    'Tocca la pista dove vuoi mandare la palla: più tardi tocchi, più forte tira. Prima del rosso!'
+  ],
+  // modo 2 con lo striscio al posto del tocco (cursore «Modo 2: come si lascia»)
+  Bdito: [
     '◀ ▶ (A D): i piedi. Poi «Vai».',
     'Quando arriva vicino alla linea, striscia il dito in avanti: veloce = forte, storto = mira, curvo = effetto.'
   ],
@@ -356,19 +370,54 @@ function premi(px = innerWidth / 2) {
   audio();
   if (pronto()) return T.prendi();
   if (T.fase === 'pronto') {
-    scelta.effetto = 0;
     if (PROVA.modo === 'A') {
+      scelta.effetto = 0;
       tenuto = true;
       xGiu = px;
       scelta.forza = 0;
       T.parti(scelta.mira);
-    } else if (PROVA.modo === 'B') T.parti(0);
-    else {
+    } else if (PROVA.modo === 'B') {
+      // l'effetto resta quello messo sulla barra; la mira parte dritta dalla mano, poi la dà il tocco sulla pista
+      if (PROVA.dito2) scelta.effetto = 0;
+      scelta.mira = T.z - ZP + MANO.lato;
+      scelta.forza = 0;
+      T.parti(0);
+    } else {
+      scelta.effetto = 0;
       tocchi = 1;
       scelta.forza = 0;
       T.parti(scelta.mira);
     }
   } else if (T.fase === 'rincorsa' && PROVA.modo === 'C' && tocchi < 3) tocchi++;
+  else if (T.fase === 'rincorsa' && PROVA.modo === 'B' && !PROVA.dito2) lasciaB(); // Spazio: tira dove punta la riga
+}
+// modo 2: la palla parte adesso, verso la mira scelta; la forza è quanto è avanti la rincorsa
+const lasciaB = () => T.lascia({ ...scelta, forza: stringi(T.avanti(), 0, 1) });
+// modo 2: dal punto toccato sullo schermo alla mira ai birilli. Il punto sulla pista (o, sopra l'orizzonte, sul piano
+// dei birilli) e la mano fanno una riga: dove arriva ai birilli è la mira, come mirando alle frecce della pista
+const raggio = new THREE.Raycaster(),
+  PUNTO = new THREE.Vector2();
+function miraDa(e) {
+  PUNTO.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  raggio.setFromCamera(PUNTO, camera);
+  const o = raggio.ray.origin,
+    d = raggio.ray.direction;
+  const x0 = T.x + MANO.avanti - XF,
+    z0 = T.z + MANO.lato - ZP;
+  let xl = -1,
+    zl = 0;
+  if (d.y < -1e-4) {
+    const t = -o.y / d.y;
+    xl = o.x + d.x * t - XF;
+    zl = o.z + d.z * t - ZP;
+  }
+  if (xl < x0 + 2 || xl > F.PISTA.lunga) {
+    // troppo vicino ai piedi o oltre i birilli: vale il punto sul piano dei birilli
+    if (d.x < 1e-4) return;
+    const t = (XF + F.PISTA.lunga - o.x) / d.x;
+    return (scelta.mira = stringi(o.z + d.z * t - ZP, -TIRO.mira, TIRO.mira));
+  }
+  scelta.mira = stringi(z0 + ((zl - z0) * (F.PISTA.lunga - x0)) / (xl - x0), -TIRO.mira, TIRO.mira);
 }
 function molla() {
   if (PROVA.modo === 'A' && tenuto && T.fase === 'rincorsa') T.lascia({ ...scelta, forza: stringi(T.avanti(), 0, 1) });
@@ -405,28 +454,49 @@ for (const n of ['pointerup', 'pointercancel'])
     tasto.classList.remove('premuto');
     molla();
   });
-// la scena: trascinare per la mira (modo 1), strisciare per tirare (modo 2), toccare (modo 3)
+// la scena: trascinare per la mira (modo 1), toccare dove tirare (modo 2; o strisciare, se scelto), toccare (modo 3)
+const tocca2 = () => PROVA.modo === 'B' && !PROVA.dito2 && T.fase === 'rincorsa';
 tela.addEventListener('pointerdown', e => {
   tela.setPointerCapture(e.pointerId);
   audio();
   traccia = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
   if (PROVA.modo === 'C' && (T.fase === 'pronto' || T.fase === 'rincorsa')) premi();
+  if (tocca2()) miraDa(e);
 });
 tela.addEventListener('pointermove', e => {
+  // modo 2: la riga della mira segue il mouse (anche senza premere) o il dito tenuto giù
+  if (tocca2() && (traccia || e.pointerType === 'mouse')) miraDa(e);
   if (!traccia) return;
   const prima = traccia[traccia.length - 1];
   traccia.push({ x: e.clientX, y: e.clientY, t: performance.now() });
   if (PROVA.modo === 'A' && T.fase === 'pronto')
     scelta.mira = stringi(scelta.mira + ((e.clientX - prima.x) / innerWidth) * 1.6, -TIRO.mira, TIRO.mira);
 });
-for (const n of ['pointerup', 'pointercancel'])
-  tela.addEventListener(n, () => {
-    if (traccia && PROVA.modo === 'B' && T.fase === 'rincorsa') {
-      const s = dalDito(traccia);
-      if (s) T.lascia(Object.assign(scelta, s));
-    }
-    traccia = null;
-  });
+tela.addEventListener('pointerup', e => {
+  if (traccia && tocca2()) {
+    // un tocco (o il dito tenuto e poi alzato): la palla parte verso il punto toccato
+    miraDa(e);
+    lasciaB();
+  } else if (traccia && PROVA.modo === 'B' && T.fase === 'rincorsa') {
+    const s = dalDito(traccia);
+    if (s) T.lascia(Object.assign(scelta, s));
+  }
+  traccia = null;
+});
+tela.addEventListener('pointercancel', () => (traccia = null));
+// la barra dell'effetto si sposta col dito (modo 2): a sinistra la palla curva a sinistra
+const barraEffetto = $('effetto');
+const mettiEffetto = e => {
+  if (PROVA.modo !== 'B' || PROVA.dito2 || (T.fase !== 'pronto' && T.fase !== 'rincorsa' && !pronto())) return;
+  const r = barraEffetto.getBoundingClientRect();
+  const v = stringi(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+  scelta.effetto = Math.abs(v) < 0.08 ? 0 : v;
+};
+barraEffetto.addEventListener('pointerdown', e => {
+  barraEffetto.setPointerCapture(e.pointerId);
+  mettiEffetto(e);
+});
+barraEffetto.addEventListener('pointermove', e => e.buttons && mettiEffetto(e));
 // i piedi
 const passo = d => T.fase === 'pronto' && T.mettiPiedi(T.piedi + d);
 $('sx').onclick = () => passo(-0.1);
@@ -454,6 +524,9 @@ function tastiera(dt) {
   if (!lato) return;
   if (T.fase === 'pronto' && PROVA.modo === 'A') scelta.mira = stringi(scelta.mira + lato * 0.5 * dt, -TIRO.mira, TIRO.mira);
   if (T.fase === 'rincorsa' && PROVA.modo === 'A') scelta.effetto = stringi(scelta.effetto + lato * 1.8 * dt, -1, 1);
+  // modo 2: le frecce spostano il pallino dell'effetto, prima e durante la rincorsa
+  if (PROVA.modo === 'B' && !PROVA.dito2 && (T.fase === 'pronto' || T.fase === 'rincorsa'))
+    scelta.effetto = stringi(scelta.effetto + lato * 1.4 * dt, -1, 1);
 }
 
 // ---------------- suoni piccoli (fatti qui): rotolare, birilli, canalina
@@ -510,7 +583,8 @@ const CURSORI = [
   ['Modo 1 · Tieni e lascia'],
   [PROVA, 'effettoDito', 'Dito di lato per tutto l’effetto (schermo)', 0.08, 0.5, 0.01],
   ['Modo 2 · Lancio col dito'],
-  [PROVA, 'ditoForza', 'Velocità del dito per la forza piena', 1.2, 6, 0.1],
+  [PROVA, 'dito2', 'Come si lascia: 0 = un tocco, 1 = striscio', 0, 1, 1],
+  [PROVA, 'ditoForza', 'Striscio: velocità del dito per la forza piena', 1.2, 6, 0.1],
   [PROVA, 'ditoMira', 'Quanto conta il dito storto (mira)', 0.4, 4, 0.1],
   [PROVA, 'ditoCurva', 'Curva del dito per tutto l’effetto', 0.15, 1.2, 0.05],
   ['Modo 3 · Tre tocchi'],
@@ -563,19 +637,26 @@ const occhio = new THREE.Vector3(XF - 8, 2, ZP),
   versoGuarda = new THREE.Vector3();
 let finoA = 0, // dopo il tiro la telecamera resta sui birilli ancora un po'
   seguiva = false;
-const PALLA_AVANTI = 4.5; // la telecamera va dietro alla palla quando è a 4,5 m dalla linea: prima si vede il tiro
+// La telecamera va dietro alla palla appena è 2,6 m oltre la linea (prima si vede il tiro da sopra la spalla), le sta
+// vicina e bassa (il proprietario: «avvicina un po' la camera alla pallina per far vedere meglio il colpo sui
+// birilli») e si ferma a 3,2 m dal birillo di testa, appena più alta: si vede il colpo e quali restano. 1,2 m è il
+// massimo da cui i birilli in fondo si vedono sotto il bordo della macchina
+const PALLA_AVANTI = 2.6,
+  DIETRO = 2.3,
+  AI_BIRILLI = 3.2;
+let pzVista = 0; // di traverso la telecamera segue la palla anche dopo che è caduta nella fossa
 function telecamera(dt, subito) {
   const p = tiro?.palla;
   if (tiro) finoA = adesso + 1.6;
   if (tiro && p.px > PALLA_AVANTI) {
-    const px = Math.min(p.via ? 99 : p.px, F.PISTA.lunga - 1);
-    // dietro la palla, poi più in alto sopra i birilli: si vede quali restano
-    const su = 1.15 + 0.6 * stringi((px - 9) / 6, 0, 1);
-    versoOcchio.set(XF + Math.max(0.8, Math.min(px - 3.4, F.PISTA.lunga - 5)), su, ZP + p.pz * 0.25);
-    versoGuarda.set(XF + Math.max(px + 3, F.PISTA.lunga + 0.2), 0.1, ZP + p.pz * 0.5);
+    const px = Math.min(p.via ? 99 : p.px, F.PISTA.lunga - 0.6);
+    if (!p.via) pzVista = p.pz;
+    const su = 0.85 + 0.35 * stringi((px - 11) / 5, 0, 1);
+    versoOcchio.set(XF + Math.max(0.5, Math.min(px - DIETRO, F.PISTA.lunga - AI_BIRILLI)), su, ZP + pzVista * 0.6);
+    versoGuarda.set(XF + Math.max(px + 2.5, F.PISTA.lunga + 0.3), 0.12, ZP + pzVista * 0.7);
   } else if (adesso < finoA && !tiro) {
-    versoOcchio.set(XF + F.PISTA.lunga - 5, 1.75, ZP);
-    versoGuarda.set(XF + F.PISTA.lunga + 0.2, 0.1, ZP);
+    versoOcchio.set(XF + F.PISTA.lunga - AI_BIRILLI, 1.2, ZP + pzVista * 0.6);
+    versoGuarda.set(XF + F.PISTA.lunga + 0.3, 0.12, ZP + pzVista * 0.7);
   } else {
     // sopra la spalla destra: il personaggio resta a sinistra e davanti si vedono la pista e la linea della mira
     const stretto = innerWidth < innerHeight;
@@ -622,7 +703,8 @@ function passoGioco(dt) {
       if (T.avanti() >= 0.97) T.lascia({ ...scelta });
     }
   }
-  if (PROVA.modo === 'A' && T.fase === 'rincorsa') scelta.forza = stringi(T.avanti(), 0, 1);
+  const tocco2 = PROVA.modo === 'B' && !PROVA.dito2;
+  if ((PROVA.modo === 'A' || tocco2) && T.fase === 'rincorsa') scelta.forza = stringi(T.avanti(), 0, 1);
   T.aggiorna(dt);
   // la fisica del tiro
   if (tiro) {
@@ -646,14 +728,15 @@ function passoGioco(dt) {
   }
   disegnaPalle(dt);
   disegnaBirilli();
-  // la linea della mira: da dove partirà la palla al punto dei birilli scelto (non nel modo 2: lì la mira è il dito)
-  const vedi = PROVA.modo !== 'B' && (T.fase === 'pronto' || T.fase === 'rincorsa');
+  // la linea della mira: da dove partirà la palla al punto dei birilli scelto (non con lo striscio del modo 2: lì la
+  // mira è il dito). Nel modo 2 prima della rincorsa va dritta dalla mano: serve a mettersi coi piedi
+  const vedi = !(PROVA.modo === 'B' && PROVA.dito2) && (T.fase === 'pronto' || T.fase === 'rincorsa');
   linea.visible = freccia.visible = vedi;
   if (vedi) {
     const z0 = T.z + MANO.lato,
       x0 = XF + 0.1,
       x1 = XF + F.PISTA.lunga,
-      z1 = ZP + scelta.mira;
+      z1 = tocco2 && T.fase === 'pronto' ? z0 : ZP + scelta.mira;
     linea.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2);
     linea.scale.x = Math.hypot(x1 - x0, z1 - z0);
     linea.rotation.y = freccia.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
@@ -664,10 +747,13 @@ function passoGioco(dt) {
   // dopo il «lascia» la barra resta dov'era
   const quanto = PROVA.modo === 'C' || T.fase === 'lascia' ? scelta.forza : corre ? T.avanti() : 0;
   $('barra').querySelector('b').style.height = stringi(quanto / 1.15, 0, 1) * 100 + '%';
-  $('barra-nome').textContent = PROVA.modo === 'C' ? 'forza' : PROVA.modo === 'A' ? 'forza' : 'rincorsa';
+  $('barra-nome').textContent = PROVA.modo === 'B' && PROVA.dito2 ? 'rincorsa' : 'forza';
   $('barra').querySelector('i').style.display = PROVA.modo === 'C' ? 'none' : '';
   $('effetto').querySelector('b').style.left = 50 + scelta.effetto * 46 + '%';
-  $('effetto').style.visibility = PROVA.modo === 'B' && !corre ? 'hidden' : '';
+  $('effetto').style.visibility = PROVA.modo === 'B' && PROVA.dito2 && !corre ? 'hidden' : '';
+  $('effetto').classList.toggle('mobile', tocco2);
+  $('effetto').querySelector('span').textContent =
+    'effetto' + (scelta.effetto < -0.07 ? ': curva a sinistra' : scelta.effetto > 0.07 ? ': curva a destra' : tocco2 ? ': dritta (sposta il pallino)' : '');
   const m = PROVA.modo;
   let scritta = '…',
     spento = true;
@@ -676,12 +762,13 @@ function passoGioco(dt) {
     [scritta, spento] = [m === 'A' ? 'Tieni premuto: corri' : m === 'B' ? 'Vai!' : 'Tocca: ferma la mira', false];
   else if (T.fase === 'rincorsa')
     [scritta, spento] = [
-      m === 'A' ? 'Lascia!' : m === 'B' ? 'Striscia in avanti!' : tocchi === 1 ? 'Tocca: forza' : tocchi === 2 ? 'Tocca: effetto' : '…',
+      m === 'A' ? 'Lascia!' : m === 'B' ? (tocco2 ? 'Tocca la pista!' : 'Striscia in avanti!') : tocchi === 1 ? 'Tocca: forza' : tocchi === 2 ? 'Tocca: effetto' : '…',
       m === 'B' || (m === 'C' && tocchi > 2)
     ];
   if (tasto.textContent !== scritta) tasto.textContent = scritta;
   tasto.disabled = spento && !tenuto;
-  $('aiuto').textContent = T.fase === 'pronto' ? AIUTO[m][0] : T.fase === 'rincorsa' ? AIUTO[m][1] : '';
+  const aiuto = AIUTO[m === 'B' && PROVA.dito2 ? 'Bdito' : m];
+  $('aiuto').textContent = T.fase === 'pronto' ? aiuto[0] : T.fase === 'rincorsa' ? aiuto[1] : '';
   $('sx').style.visibility = $('dx').style.visibility = T.fase === 'pronto' ? '' : 'hidden';
   $('stato').innerHTML =
     `Tiro <b>${nTiro}</b> · in piedi <b>${conta(inPiedi)}</b>` +
@@ -717,6 +804,35 @@ window.prova = {
     let t = 0;
     for (; t < sec && !quando(); t += 1 / 60) passoGioco(1 / 60);
     return +t.toFixed(2);
+  },
+  // la palla si vede? Dov'è sullo schermo (da −1 a 1), quanto è grande (frazione dell'altezza) e se il personaggio
+  // la copre. null quando non c'è una palla in pista
+  vista() {
+    if (!tiro || tiro.palla.via || !inPista) return null;
+    camera.updateMatrixWorld(true);
+    const p = inPista.p.clone(),
+      s = p.clone().project(camera),
+      d = camera.position.distanceTo(p);
+    raggio.set(camera.position, p.clone().sub(camera.position).normalize());
+    raggio.far = d - F.PALLA.r;
+    const coperta = raggio.intersectObject(c.root, true).length > 0;
+    raggio.far = Infinity;
+    // three disegna le palle solo se la sfera che le contiene tutte è in vista (vedi disegnaPalle)
+    const vede = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    );
+    if (!sala.palle.boundingSphere) sala.palle.computeBoundingSphere();
+    const disegnata = vede.intersectsSphere(sala.palle.boundingSphere.clone().applyMatrix4(sala.palle.matrixWorld));
+    return {
+      x: +s.x.toFixed(2),
+      y: +s.y.toFixed(2),
+      dentro: disegnata && Math.abs(s.x) < 0.97 && Math.abs(s.y) < 0.97 && s.z < 1,
+      disegnata,
+      coperta,
+      grande: +(F.PALLA.r / d / Math.tan((camera.fov * Math.PI) / 360)).toFixed(3),
+      px: +tiro.palla.px.toFixed(2),
+      pz: +tiro.palla.pz.toFixed(3)
+    };
   },
   // un tiro intero a passi, senza fotogrammi e senza dita (lo usa tests/pagine.test.mjs): dice quanti birilli cadono
   tiroDiProva() {

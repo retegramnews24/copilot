@@ -60,7 +60,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
    GT ai cabinati 1 e 2 come prima (`_prova-gt-amici.html`, che ora preme E per Singolo invece di R).
 2. **Rilascio su `main`**: fatto, **1.1.25** (sopra, «Versioni»).
 
-## Sala bowling (18 dicembre 2026; la sala è su staging, del gioco è fatto il giro 1: il tiro da provare)
+## Sala bowling (18 dicembre 2026; la sala è su staging, del gioco è fatto il giro 1 e scelto il tiro, modo 2)
 
 - **Giro 1 del gioco, su `staging` (18 dicembre, notte): fisica e pagina di prova del tiro.** Fisica del gioco in
   `public/bowling-fisica.js` (motore nostro, stesso risultato al bit su telefono e server, prova
@@ -69,6 +69,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   http://localhost:8788/_prova-bowling.html, i tre modi di tirare (1 Tieni e lascia, 2 Lancio col dito, 3 Tre tocchi)
   e i cursori (⚙), anche col dito sul telefono; **poi sceglie il modo e i valori** («Copia le scelte») e si va avanti
   con partita, turni, gettoni e schermi (`docs/bowling.md`, «Il tiro: pagina di prova» e «Giri dopo»).
+- **Modo scelto dal proprietario: il 2, col tocco (18 dicembre, notte; su `staging`).** «Vai», corre da solo, un
+  tocco sulla pista lascia la palla verso quel punto (forza = quanto è avanti la rincorsa); pallino dell'effetto che
+  si sposta col dito; telecamera più vicina e bassa dietro la palla. Trovato e corretto: vicino ai birilli la palla
+  spariva (le 40 palle sono un pezzo solo e three non lo disegnava coi caricatori alle spalle; `docs/bowling.md`,
+  «Modo scelto»). Provato nell'anteprima, computer e telefono finto. **Da provare dal proprietario col dito vero**
+  (http://localhost:8788/_prova-bowling.html), poi i valori dei cursori e si passa a partita, turni, gettoni e schermi.
 - **Palle di marmo, vena del legno, soffitto a pannelli** (il proprietario: «non ci sono le texture di Blender su
   palle etc»): i disegni fatti coi nodi di Blender non entrano nel modello, rifatti nel codice della sala
   (`sala-bowling.js`). Visti nella pagina di prova; **da guardare dal proprietario su staging** nella Lobby.
