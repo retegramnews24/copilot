@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101114">
+<title>Prova · Bowling</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): il tiro del bowling (docs/bowling.md,
+     «Il tiro»). La sala vera (lobby3d/sala-bowling.js, senza il resto della Lobby), la pista 5, il personaggio che
+     prende una palla dal caricatore, fa la rincorsa, si abbassa e la lascia (lobby3d/bowling-tiro.js), la fisica del
+     gioco (bowling-fisica.js). Tre modi di dare mira, forza ed effetto, da telefono e da computer, e i cursori per
+     regolarli: sceglie il proprietario, poi si scrive il gioco.
+     window.prova: per provare senza dita (prova.auto({ mira, forza, effetto }) fa un tiro intero). -->
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<style>
+  :root { --oro: #e8c35a; --scuro: rgba(16, 17, 20, 0.84); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b10; color: #f3efe4;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; touch-action: none; user-select: none;
+    -webkit-user-select: none; overscroll-behavior: none; }
+  canvas { display: block; position: fixed; inset: 0; touch-action: none; }
+  button { font: inherit; cursor: pointer; touch-action: none; }
+  #modi { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex;
+    gap: 6px; max-width: calc(100% - 16px); }
+  #modi button { padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(232, 195, 90, 0.55); background: var(--scuro);
+    color: #f3efe4; font-size: 13px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+  #modi button small { display: block; font-size: 10px; font-weight: 500; color: #b9b3a3; }
+  #modi button.scelto { background: var(--oro); color: #14151a; }
+  #modi button.scelto small { color: #3a3320; }
+  /* sul telefono in verticale: i tre modi a sinistra dell'ingranaggio, senza la seconda riga */
+  @media (max-width: 620px) {
+    #modi { left: max(8px, env(safe-area-inset-left)); right: 58px; transform: none; gap: 4px; }
+    #modi button { flex: 1; padding: 9px 2px; font-size: 12px; white-space: normal; }
+    #modi button small { display: none; }
+  }
+  #esito { position: fixed; top: 21%; left: 0; right: 0; text-align: center; font-size: 46px; font-weight: 900;
+    color: var(--oro); text-shadow: 0 3px 0 #000, 0 0 22px rgba(0, 0, 0, 0.7); pointer-events: none; transition: opacity 0.3s; }
+  #esito small { display: block; font-size: 16px; font-weight: 700; color: #f3efe4; }
+  #stato { position: fixed; top: max(64px, calc(env(safe-area-inset-top) + 56px)); left: max(10px, env(safe-area-inset-left));
+    background: var(--scuro); border: 1px solid rgba(232, 195, 90, 0.4); border-radius: 12px; padding: 6px 10px;
+    font-size: 12px; line-height: 1.4; pointer-events: none; font-variant-numeric: tabular-nums; }
+  #stato b { color: var(--oro); }
+  /* la barra: nella rincorsa quanto si è avanti (e la forza), in cima il rosso del fallo */
+  #barra { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: 150px; width: 22px; height: 38vh;
+    max-height: 300px; border-radius: 11px; border: 2px solid rgba(232, 195, 90, 0.7); background: rgba(16, 17, 20, 0.6);
+    overflow: hidden; pointer-events: none; }
+  #barra i { position: absolute; left: 0; right: 0; top: 0; height: 13%; background: rgba(214, 40, 40, 0.75); }
+  #barra b { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(#ffe9a0, #d99a1c); }
+  #barra-nome { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: 128px; font-size: 11px; color: #d8d2c0;
+    text-shadow: 0 1px 0 #000; pointer-events: none; }
+  /* l'effetto: il pallino va a sinistra o a destra */
+  #effetto { position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%); width: min(260px, 60vw); height: 14px;
+    border-radius: 7px; border: 2px solid rgba(232, 195, 90, 0.7); background: rgba(16, 17, 20, 0.6); pointer-events: none; }
+  #effetto::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: rgba(255, 255, 255, 0.5); }
+  #effetto b { position: absolute; top: -5px; left: 50%; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%;
+    background: var(--oro); box-shadow: 0 0 8px #000; }
+  #effetto span { position: absolute; top: -20px; left: 0; right: 0; text-align: center; font-size: 11px; color: #d8d2c0;
+    text-shadow: 0 1px 0 #000; white-space: nowrap; }
+  /* nel modo 2 il pallino dell'effetto si sposta col dito: più grande, con una fascia larga da toccare */
+  #effetto.mobile { pointer-events: auto; cursor: ew-resize; touch-action: none; }
+  #effetto.mobile::after { content: ''; position: absolute; inset: -16px -14px; }
+  #effetto.mobile b { top: -8px; width: 26px; height: 26px; margin-left: -13px; }
+  #tasti { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex;
+    justify-content: center; align-items: center; gap: 10px; pointer-events: none; }
+  #tasti button { pointer-events: auto; height: 64px; border-radius: 18px; border: 2px solid rgba(232, 195, 90, 0.65);
+    background: rgba(16, 17, 20, 0.7); color: #f3efe4; font-size: 22px; font-weight: 800; }
+  #tasti .lato { width: 60px; }
+  #tira { min-width: min(250px, 52vw); padding: 0 16px; background: var(--oro) !important; color: #14151a !important;
+    font-size: 18px !important; }
+  #tira:disabled { opacity: 0.45; }
+  #tira.premuto { background: #fff2c0 !important; }
+  #aiuto { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
+    box-sizing: border-box; text-align: center; font-size: 12px; color: #d8d2c0; text-shadow: 0 1px 0 #000;
+    pointer-events: none; }
+  #ingranaggio { position: fixed; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+    width: 42px; height: 42px; border-radius: 12px; border: 1px solid rgba(232, 195, 90, 0.55); background: var(--scuro);
+    color: var(--oro); font-size: 19px; }
+  #pannello { position: fixed; top: 0; right: 0; bottom: 0; width: min(310px, 88vw); overflow: auto; box-sizing: border-box;
+    background: rgba(16, 17, 20, 0.95); border-left: 1px solid var(--oro); padding: 10px 12px 30px; font-size: 13px;
+    touch-action: pan-y; }
+  #pannello[hidden] { display: none; }
+  #pannello h2 { margin: 2px 0 8px; font-size: 15px; color: var(--oro); display: flex; justify-content: space-between; }
+  #pannello h3 { margin: 12px 0 4px; font-size: 12px; letter-spacing: 0.06em; color: #b9b3a3; text-transform: uppercase; }
+  #pannello label { display: grid; grid-template-columns: 1fr 52px; gap: 2px 8px; margin: 6px 0; }
+  #pannello label input { grid-column: 1 / 3; width: 100%; touch-action: pan-x; }
+  #pannello label output { text-align: right; color: var(--oro); font-variant-numeric: tabular-nums; }
+  #pannello button { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--oro); background: transparent; color: var(--oro); }
+  #pannello textarea { width: 100%; height: 90px; box-sizing: border-box; margin-top: 8px; background: #0c0d10; color: #d8d2c0;
+    border: 1px solid #3a3d48; border-radius: 8px; font: 11px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<div id="modi">
+  <button data-modo="A">1 · Tieni e lascia<small>corri tenendo, lascia in tempo</small></button>
+  <button data-modo="B">2 · Lancio col dito<small>corre da solo, tocca la pista</small></button>
+  <button data-modo="C">3 · Tre tocchi<small>mira, forza, effetto</small></button>
+</div>
+<button id="ingranaggio" title="Cursori">⚙</button>
+<div id="stato"></div>
+<div id="esito"></div>
+<div id="barra"><i></i><b></b></div>
+<div id="barra-nome">forza</div>
+<div id="effetto"><span>effetto</span><b></b></div>
+<div id="aiuto"></div>
+<div id="tasti">
+  <button class="lato" id="sx" title="Un passo a sinistra (A)">◀</button>
+  <button id="tira">…</button>
+  <button class="lato" id="dx" title="Un passo a destra (D)">▶</button>
+</div>
+<div id="pannello" hidden></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
+const x = '?x=' + Date.now();
+const { buildBowlingRoom } = await import('./lobby3d/sala-bowling.js' + x);
+const { ARCO, BOWL, postiBirilli, postiPalle } = await import('./lobby3d/bowling-misure.js');
+const { H } = await import('./lobby3d/costanti.js');
+const { makeCharacter } = await import('./personaggio/personaggio.js');
+// F: la fisica (bowling-fisica.js), la stessa copia che usa il tiratore
+const { FISICA: F, POSE, TIRO, creaTiratore, mettiPosa, misuraMano, preparaTiratore } = await import('./lobby3d/bowling-tiro.js' + x);
+const $ = id => document.getElementById(id);
+const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------------- la pista della prova: la 5, col caricatore fra la 5 e la 6
+const N_PISTA = 4,
+  N_COPPIA = 2,
+  ZP = BOWL.piste[N_PISTA],
+  ZC = BOWL.coppie[N_COPPIA],
+  XF = BOWL.xf;
+
+// ---------------- valori solo della prova (gli altri sono TIRO, in lobby3d/bowling-tiro.js)
+const PROVA = {
+  modo: 'B', // il modo scelto dal proprietario (18 dicembre 2026, notte): il secondo
+  dito2: 0, // modo 2, come si lascia: 0 = un tocco sulla pista (scelta del proprietario), 1 = lo striscio col dito
+  ditoForza: 3.0, // modo 2 con lo striscio: schermate al secondo del dito per la forza piena
+  ditoMira: 1.6, // modo 2: metri di mira ai birilli per ogni radiante di inclinazione del dito
+  ditoCurva: 0.5, // modo 2: radianti di curva del dito per tutto l'effetto
+  barre: 0.9, // modo 3: quante volte al secondo le barre vanno e tornano
+  effettoDito: 0.22, // modo 1: frazione della larghezza dello schermo per tutto l'effetto
+  tempo: 1 // rallentatore, per guardare il movimento (1 = vero)
+};
+const TIRO_BASE = { ...TIRO },
+  PROVA_BASE = { ...PROVA };
+try {
+  const s = JSON.parse(localStorage.getItem('prova-bowling') || '{}');
+  Object.assign(TIRO, s.TIRO);
+  Object.assign(PROVA, s.PROVA);
+} catch {}
+const salva = () => localStorage.setItem('prova-bowling', JSON.stringify({ TIRO, PROVA }));
+
+// ---------------- scena: la sala bowling vera, con gli attrezzi che nella Lobby arrivano da muri.js
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+document.body.prepend(renderer.domElement);
+const tela = renderer.domElement;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#050508');
+const camera = new THREE.PerspectiveCamera(58, 1, 0.08, 70);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.3;
+scene.add(new THREE.HemisphereLight('#c8c4ff', '#30202c', 0.9));
+const std = (c, r = 0.7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+const glow = (c, k = 2) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) });
+const box = (sx, sy, sz, m, px, py, pz) => {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
+  o.position.set(px, py, pz);
+  scene.add(o);
+  return o;
+};
+const plane = (w, h, m, px, py, pz, ry = 0, rx = 0) => {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  o.position.set(px, py, pz);
+  o.rotation.set(rx, ry, 0);
+  scene.add(o);
+  return o;
+};
+const point = (c, i, px, py, pz, d = 12) => {
+  const l = new THREE.PointLight(c, i, d, 1.5);
+  l.position.set(px, py, pz);
+  scene.add(l);
+  return l;
+};
+const sala = buildBowlingRoom({
+  glow,
+  plane,
+  point,
+  scene,
+  solid: () => {},
+  std,
+  wallMeshes: [],
+  wallX: (x0, x1, z, m, t = 0.3) => box(x1 - x0, H, t, m, (x0 + x1) / 2, H / 2, z),
+  wallZ: (z0, z1, px, m, t = 0.3) => box(t, H, z1 - z0, m, px, H / 2, (z0 + z1) / 2)
+});
+box(0.3, H, 12.6, std('#4a1c1e', 0.85), ARCO.x, H / 2, 0); // il muro d'ingresso (qui senza l'arco)
+for (let i = 0; i < 400 && !(sala.palle && sala.birilli.length); i++) await new Promise(ok => setTimeout(ok, 25));
+
+// la linea della mira sulla pista e il segno di dove fermarsi
+// azzurro acceso: sul legno chiaro e rosa della pista il giallo sembrava un riflesso
+const giallo = new THREE.MeshBasicMaterial({ color: '#12d8ff', transparent: true, opacity: 0.85, depthWrite: false });
+const linea = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.07), giallo);
+linea.rotation.x = -Math.PI / 2;
+linea.rotation.order = 'YXZ';
+// una freccia grande sulla linea, all'altezza delle frecce della pista (4,5 m): è lì che si guarda per mirare
+const freccia = new THREE.Mesh(new THREE.BufferGeometry(), giallo);
+freccia.geometry.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute([0.25, 0, 0, -0.2, 0, -0.11, -0.2, 0, 0.11], 3)
+);
+freccia.rotation.order = 'YXZ';
+scene.add(linea, freccia);
+
+// ---------------- personaggio e tiratore
+const c = await preparaTiratore(makeCharacter({}));
+scene.add(c.root);
+const MANO = misuraMano(c); // dove sta la palla al rilascio rispetto ai piedi
+const XP = BOWL.xa + 0.8; // il piatto del caricatore
+const luogo = {
+  xf: XF,
+  z: ZP,
+  presa: { x: XP + 0.1, z: ZC - 0.33 - 0.36, yaw: Math.PI }, // di fianco al piatto, girato verso il caricatore
+  attesa: { x: BOWL.xa + 0.5, z: ZP - 0.1 }
+};
+
+// ---------------- le palle della fila dalla parte della pista 5 (a istanze: sala.palle), una in mano o in pista
+const POSTI = postiPalle(ZC)
+  .filter(p => p.lato < 0)
+  .map(p => new THREE.Vector3(...p.p));
+const palle = [0, 1, 2, 3, 4].map(i => ({ k: N_COPPIA * 10 + i, p: POSTI[i].clone(), q: new THREE.Quaternion() }));
+let fila = [...palle]; // dal piatto verso il cofano
+let inMano = null, // la palla presa: { palla, da: quanto manca perché arrivi nella mano }
+  inPista = null; // la palla tirata
+const M4 = new THREE.Matrix4(),
+  UNO = new THREE.Vector3(1, 1, 1),
+  ZERO = new THREE.Vector3(0, 0, 0),
+  V = new THREE.Vector3(),
+  Q = new THREE.Quaternion();
+function disegnaPalle(dt) {
+  fila.forEach((b, i) => {
+    // le palle della fila scorrono fino al loro posto, rotolando
+    const d = V.copy(POSTI[i]).sub(b.p),
+      l = d.length();
+    if (l > 1e-4) {
+      const passo = Math.min(l, 0.9 * dt);
+      b.p.addScaledVector(d, passo / l);
+      b.q.premultiply(Q.setFromAxisAngle(V.set(0, 0, 1), passo / BOWL.raggioPalla));
+    }
+  });
+  for (const b of palle) sala.palle.setMatrixAt(b.k, M4.compose(b.p, b.q, b.via ? ZERO : UNO));
+  sala.palle.instanceMatrix.needsUpdate = true;
+  // le 40 palle sono un pezzo solo: three lo disegna solo se la sfera che le contiene è in vista, e quella sfera è
+  // calcolata una volta, intorno ai caricatori. Con la palla in fondo alla pista e i caricatori alle spalle della
+  // telecamera spariva anche la palla tirata: la sfera si rifà a ogni passo (40 palle, poco)
+  sala.palle.computeBoundingSphere();
+}
+
+// ---------------- birilli e tiro
+let tiro = null, // lo stato della fisica del tiro in corso
+  inPiedi = 1023, // i birilli in piedi (bit 0 = birillo 1)
+  nTiro = 1,
+  ultimo = null, // l'ultimo tiro finito: { giu, canalina, fallo, kmh }
+  falloTiro = false;
+const posti = postiBirilli(ZP);
+function disegnaBirilli() {
+  for (let i = 0; i < 10; i++) {
+    const b = tiro?.birilli[i];
+    if (b) M4.compose(V.set(XF + b.px, b.py, ZP + b.pz), Q.set(b.qx, b.qy, b.qz, b.qw), b.via ? ZERO : UNO);
+    else M4.compose(V.set(...posti[i]), Q.identity(), (inPiedi >> i) & 1 ? UNO : ZERO);
+    for (const m of sala.birilli) m.setMatrixAt(N_PISTA * 10 + i, M4);
+  }
+  for (const m of sala.birilli) m.instanceMatrix.needsUpdate = true;
+}
+function mostra(testo, sotto = '', quanto = 2600) {
+  $('esito').innerHTML = testo + (sotto ? `<small>${sotto}</small>` : '');
+  $('esito').style.opacity = 1;
+  clearTimeout(mostra.t);
+  mostra.t = setTimeout(() => ($('esito').style.opacity = 0), quanto);
+}
+function fineTiro() {
+  const giu = falloTiro ? [] : F.abbattuti(tiro);
+  const restano = falloTiro ? inPiedi : F.inPiedi(tiro);
+  ultimo = { giu, canalina: tiro.canalina, fallo: falloTiro, kmh: ultimo?.kmh, tiro: nTiro, restano };
+  if (falloTiro) mostra('FALLO', 'oltre la linea: il tiro non conta');
+  else if (restano === 0) mostra(nTiro === 1 ? 'STRIKE!' : 'SPARE!', 'tutti giù');
+  else if (tiro.canalina) mostra('Canalina', 'nessun birillo');
+  else mostra(giu.length + (giu.length === 1 ? ' birillo' : ' birilli'), restano ? 'ne restano ' + conta(restano) : '');
+  // la spazzola: i caduti spariscono, quelli in piedi tornano al loro posto; dopo due tiri (o uno strike) tutti nuovi
+  const nuovi = restano === 0 || nTiro === 2;
+  inPiedi = nuovi ? 1023 : restano;
+  nTiro = nuovi ? 1 : 2;
+  tiro = null;
+  // la palla torna dal cofano in fondo alla fila
+  if (inPista) {
+    ritorno = { palla: inPista, quando: adesso + 1.2 };
+    inPista = null;
+  }
+}
+let ritorno = null;
+function tornaPalla() {
+  if (!ritorno || adesso < ritorno.quando) return;
+  const b = ritorno.palla;
+  ritorno = null;
+  b.via = false;
+  b.p.copy(POSTI[4]).add(V.set(0.75, 0.05, 0));
+  fila.push(b);
+}
+const conta = m => {
+  let n = 0;
+  for (let i = 0; i < 10; i++) n += (m >> i) & 1;
+  return n;
+};
+
+// ---------------- il tiratore e quello che gli succede
+const scelta = { mira: 0, forza: 0.6, effetto: 0 };
+const T = creaTiratore(c, luogo, (evento, dati) => {
+  if (evento === 'presa') inMano = { palla: fila.shift(), da: 0.14 };
+  if (evento === 'lancio') {
+    inPista = inMano.palla;
+    inMano = null;
+    tiro = F.nuovoTiro({ birilli: inPiedi });
+    F.lancia(tiro, dati.q);
+    falloTiro = dati.fallo;
+    const v = Math.hypot(dati.q.vx, dati.q.vz) / 1000;
+    ultimo = { kmh: v * 3.6 };
+    suona('lancio', 0.5);
+  }
+  if (evento === 'fallo') {
+    falloTiro = true;
+    if (!dati.tira) {
+      // fallo con la palla in mano: il tiro è perso
+      mostra('FALLO', 'hai passato la linea con la palla in mano');
+      ultimo = { giu: [], fallo: true, tiro: nTiro, restano: inPiedi };
+      nTiro = nTiro === 1 ? 2 : 1;
+      if (nTiro === 1) inPiedi = 1023;
+    }
+  }
+  if (evento === 'libero' && T.conPalla) T.torna(); // dopo il fallo con la palla in mano: di nuovo alla partenza
+});
+T.aggiorna(0);
+
+// ---------------- i tre modi
+let tocchi = 0, // modo 3: quanti tocchi sono stati dati
+  tenuto = false, // modo 1: il tasto è premuto
+  xGiu = 0,
+  traccia = null; // modo 2: il dito sulla scena
+const AIUTO = {
+  A: [
+    'Trascina sulla pista (o ← →): la mira. ◀ ▶ (A D): i piedi.',
+    'Tieni premuto: corre e la forza sale. Sposta il dito di lato per l’effetto. Lascia prima del rosso!'
+  ],
+  B: [
+    '◀ ▶ (A D): i piedi. Sposta il pallino dell’effetto (← →). Poi «Vai».',
+    'Tocca la pista dove vuoi mandare la palla: più tardi tocchi, più forte tira. Prima del rosso!'
+  ],
+  // modo 2 con lo striscio al posto del tocco (cursore «Modo 2: come si lascia»)
+  Bdito: [
+    '◀ ▶ (A D): i piedi. Poi «Vai».',
+    'Quando arriva vicino alla linea, striscia il dito in avanti: veloce = forte, storto = mira, curvo = effetto.'
+  ],
+  C: ['◀ ▶ (A D): i piedi. Tocca per fermare la mira: parte la rincorsa.', 'Tocca per fermare la forza, poi l’effetto.']
+};
+function scegliModo(m) {
+  PROVA.modo = m;
+  salva();
+  for (const b of $('modi').children) b.classList.toggle('scelto', b.dataset.modo === m);
+}
+for (const b of $('modi').children) b.onclick = () => T.fase !== 'rincorsa' && T.fase !== 'lascia' && scegliModo(b.dataset.modo);
+scegliModo(PROVA.modo);
+
+const pronto = () => T.fase === 'libero' && !T.conPalla && !tiro && fila.length === 5;
+function premi(px = innerWidth / 2) {
+  audio();
+  if (pronto()) return T.prendi();
+  if (T.fase === 'pronto') {
+    if (PROVA.modo === 'A') {
+      scelta.effetto = 0;
+      tenuto = true;
+      xGiu = px;
+      scelta.forza = 0;
+      T.parti(scelta.mira);
+    } else if (PROVA.modo === 'B') {
+      // l'effetto resta quello messo sulla barra; la mira parte dritta dalla mano, poi la dà il tocco sulla pista
+      if (PROVA.dito2) scelta.effetto = 0;
+      scelta.mira = T.z - ZP + MANO.lato;
+      scelta.forza = 0;
+      T.parti(0);
+    } else {
+      scelta.effetto = 0;
+      tocchi = 1;
+      scelta.forza = 0;
+      T.parti(scelta.mira);
+    }
+  } else if (T.fase === 'rincorsa' && PROVA.modo === 'C' && tocchi < 3) tocchi++;
+  else if (T.fase === 'rincorsa' && PROVA.modo === 'B' && !PROVA.dito2) lasciaB(); // Spazio: tira dove punta la riga
+}
+// modo 2: la palla parte adesso, verso la mira scelta; la forza è quanto è avanti la rincorsa
+const lasciaB = () => T.lascia({ ...scelta, forza: stringi(T.avanti(), 0, 1) });
+// modo 2: dal punto toccato sullo schermo alla mira ai birilli. Il punto sulla pista (o, sopra l'orizzonte, sul piano
+// dei birilli) e la mano fanno una riga: dove arriva ai birilli è la mira, come mirando alle frecce della pista
+const raggio = new THREE.Raycaster(),
+  PUNTO = new THREE.Vector2();
+function miraDa(e) {
+  PUNTO.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+  raggio.setFromCamera(PUNTO, camera);
+  const o = raggio.ray.origin,
+    d = raggio.ray.direction;
+  const x0 = T.x + MANO.avanti - XF,
+    z0 = T.z + MANO.lato - ZP;
+  let xl = -1,
+    zl = 0;
+  if (d.y < -1e-4) {
+    const t = -o.y / d.y;
+    xl = o.x + d.x * t - XF;
+    zl = o.z + d.z * t - ZP;
+  }
+  if (xl < x0 + 2 || xl > F.PISTA.lunga) {
+    // troppo vicino ai piedi o oltre i birilli: vale il punto sul piano dei birilli
+    if (d.x < 1e-4) return;
+    const t = (XF + F.PISTA.lunga - o.x) / d.x;
+    return (scelta.mira = stringi(o.z + d.z * t - ZP, -TIRO.mira, TIRO.mira));
+  }
+  scelta.mira = stringi(z0 + ((zl - z0) * (F.PISTA.lunga - x0)) / (xl - x0), -TIRO.mira, TIRO.mira);
+}
+function molla() {
+  if (PROVA.modo === 'A' && tenuto && T.fase === 'rincorsa') T.lascia({ ...scelta, forza: stringi(T.avanti(), 0, 1) });
+  tenuto = false;
+}
+// modo 2: dal segno lasciato dal dito a mira, forza ed effetto
+function dalDito(tr) {
+  const a = tr[0],
+    b = tr[tr.length - 1],
+    m = tr[Math.floor(tr.length / 2)];
+  const lungo = Math.hypot(b.x - a.x, b.y - a.y),
+    tempo = Math.max(0.03, (b.t - a.t) / 1000);
+  if (lungo < 30 || a.y - b.y < 20) return null; // un tocco, o non verso l'alto
+  const verso = (p, q) => Math.atan2(q.x - p.x, p.y - q.y);
+  const piega = tr.length > 4 ? verso(m, b) - verso(a, m) : 0;
+  return {
+    forza: stringi((lungo / innerHeight / tempo - 0.5) / (PROVA.ditoForza - 0.5), 0, 1),
+    mira: T.z - ZP + MANO.lato + verso(a, b) * PROVA.ditoMira,
+    effetto: stringi(piega / PROVA.ditoCurva, -1, 1)
+  };
+}
+// il tasto grande
+const tasto = $('tira');
+tasto.addEventListener('pointerdown', e => {
+  tasto.setPointerCapture(e.pointerId);
+  tasto.classList.add('premuto');
+  premi(e.clientX);
+});
+tasto.addEventListener('pointermove', e => {
+  if (tenuto) scelta.effetto = stringi((e.clientX - xGiu) / (innerWidth * PROVA.effettoDito), -1, 1);
+});
+for (const n of ['pointerup', 'pointercancel'])
+  tasto.addEventListener(n, () => {
+    tasto.classList.remove('premuto');
+    molla();
+  });
+// la scena: trascinare per la mira (modo 1), toccare dove tirare (modo 2; o strisciare, se scelto), toccare (modo 3)
+const tocca2 = () => PROVA.modo === 'B' && !PROVA.dito2 && T.fase === 'rincorsa';
+tela.addEventListener('pointerdown', e => {
+  tela.setPointerCapture(e.pointerId);
+  audio();
+  traccia = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+  if (PROVA.modo === 'C' && (T.fase === 'pronto' || T.fase === 'rincorsa')) premi();
+  if (tocca2()) miraDa(e);
+});
+tela.addEventListener('pointermove', e => {
+  // modo 2: la riga della mira segue il mouse (anche senza premere) o il dito tenuto giù
+  if (tocca2() && (traccia || e.pointerType === 'mouse')) miraDa(e);
+  if (!traccia) return;
+  const prima = traccia[traccia.length - 1];
+  traccia.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  if (PROVA.modo === 'A' && T.fase === 'pronto')
+    scelta.mira = stringi(scelta.mira + ((e.clientX - prima.x) / innerWidth) * 1.6, -TIRO.mira, TIRO.mira);
+});
+tela.addEventListener('pointerup', e => {
+  if (traccia && tocca2()) {
+    // un tocco (o il dito tenuto e poi alzato): la palla parte verso il punto toccato
+    miraDa(e);
+    lasciaB();
+  } else if (traccia && PROVA.modo === 'B' && T.fase === 'rincorsa') {
+    const s = dalDito(traccia);
+    if (s) T.lascia(Object.assign(scelta, s));
+  }
+  traccia = null;
+});
+tela.addEventListener('pointercancel', () => (traccia = null));
+// la barra dell'effetto si sposta col dito (modo 2): a sinistra la palla curva a sinistra
+const barraEffetto = $('effetto');
+const mettiEffetto = e => {
+  if (PROVA.modo !== 'B' || PROVA.dito2 || (T.fase !== 'pronto' && T.fase !== 'rincorsa' && !pronto())) return;
+  const r = barraEffetto.getBoundingClientRect();
+  const v = stringi(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
+  scelta.effetto = Math.abs(v) < 0.08 ? 0 : v;
+};
+barraEffetto.addEventListener('pointerdown', e => {
+  barraEffetto.setPointerCapture(e.pointerId);
+  mettiEffetto(e);
+});
+barraEffetto.addEventListener('pointermove', e => e.buttons && mettiEffetto(e));
+// i piedi
+const passo = d => T.fase === 'pronto' && T.mettiPiedi(T.piedi + d);
+$('sx').onclick = () => passo(-0.1);
+$('dx').onclick = () => passo(0.1);
+// la tastiera
+const giu = new Set();
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) premi();
+  }
+  if (e.code === 'KeyE' && !e.repeat) premi();
+  if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) $('modi').children[Number(e.code.slice(5)) - 1].click();
+  giu.add(e.code);
+});
+addEventListener('keyup', e => {
+  if (e.code === 'Space') molla();
+  giu.delete(e.code);
+});
+function tastiera(dt) {
+  const lato = (giu.has('ArrowRight') ? 1 : 0) - (giu.has('ArrowLeft') ? 1 : 0),
+    piedi = (giu.has('KeyD') ? 1 : 0) - (giu.has('KeyA') ? 1 : 0);
+  if (piedi) passo(piedi * 0.6 * dt);
+  if (!lato) return;
+  if (T.fase === 'pronto' && PROVA.modo === 'A') scelta.mira = stringi(scelta.mira + lato * 0.5 * dt, -TIRO.mira, TIRO.mira);
+  if (T.fase === 'rincorsa' && PROVA.modo === 'A') scelta.effetto = stringi(scelta.effetto + lato * 1.8 * dt, -1, 1);
+  // modo 2: le frecce spostano il pallino dell'effetto, prima e durante la rincorsa
+  if (PROVA.modo === 'B' && !PROVA.dito2 && (T.fase === 'pronto' || T.fase === 'rincorsa'))
+    scelta.effetto = stringi(scelta.effetto + lato * 1.4 * dt, -1, 1);
+}
+
+// ---------------- suoni piccoli (fatti qui): rotolare, birilli, canalina
+let ac = null,
+  rombo = null;
+function audio() {
+  if (ac || localStorage.getItem('binottoland-sound') === 'off') return;
+  ac = new AudioContext();
+  const n = ac.sampleRate * 2,
+    buf = ac.createBuffer(1, n, ac.sampleRate),
+    d = buf.getChannelData(0);
+  let b = 0;
+  for (let i = 0; i < n; i++) d[i] = b = (b + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  const f = ac.createBiquadFilter();
+  f.type = 'lowpass';
+  f.frequency.value = 260;
+  rombo = ac.createGain();
+  rombo.gain.value = 0;
+  src.connect(f).connect(rombo).connect(ac.destination);
+  src.start();
+}
+function suona(cosa, forza) {
+  if (!ac) return;
+  const t = ac.currentTime,
+    g = ac.createGain(),
+    o = ac.createOscillator();
+  const [tono, lungo, vol] = cosa === 'birillo' ? [650 + Math.random() * 500, 0.09, 0.22] : cosa === 'lancio' ? [90, 0.18, 0.5] : [120, 0.3, 0.4];
+  o.type = cosa === 'birillo' ? 'triangle' : 'sine';
+  o.frequency.setValueAtTime(tono, t);
+  o.frequency.exponentialRampToValueAtTime(tono * 0.6, t + lungo);
+  g.gain.setValueAtTime(vol * stringi(forza, 0.15, 1), t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + lungo);
+  o.connect(g).connect(ac.destination);
+  o.start(t);
+  o.stop(t + lungo);
+}
+
+// ---------------- cursori
+const CURSORI = [
+  ['Rincorsa'],
+  [TIRO, 'corsa', 'Velocità della corsa (m/s)', 2, 5, 0.1],
+  [TIRO, 'lunga', 'Lunghezza della rincorsa (m)', 2.4, 4, 0.1],
+  [TIRO, 'lascio', 'Dal «lascia» alla palla che parte (s)', 0.14, 0.5, 0.01],
+  [TIRO, 'frenata', 'Scivolata per fermarsi (s)', 0.25, 0.9, 0.05],
+  ['Forza ed effetto'],
+  [TIRO, 'forzaMin', 'Palla più piano (m/s)', 3, 6.5, 0.1],
+  [TIRO, 'forzaMax', 'Palla più forte (m/s)', 7, 11, 0.1],
+  [TIRO, 'giri', 'Giri al secondo con tutto l’effetto', 0, 9, 0.5],
+  [TIRO, 'lato', 'Asse girato con tutto l’effetto', 0, 0.8, 0.05],
+  [TIRO, 'mira', 'Mira di lato ai birilli (m)', 0.3, 0.9, 0.05],
+  ['Modo 1 · Tieni e lascia'],
+  [PROVA, 'effettoDito', 'Dito di lato per tutto l’effetto (schermo)', 0.08, 0.5, 0.01],
+  ['Modo 2 · Lancio col dito'],
+  [PROVA, 'dito2', 'Come si lascia: 0 = un tocco, 1 = striscio', 0, 1, 1],
+  [PROVA, 'ditoForza', 'Striscio: velocità del dito per la forza piena', 1.2, 6, 0.1],
+  [PROVA, 'ditoMira', 'Quanto conta il dito storto (mira)', 0.4, 4, 0.1],
+  [PROVA, 'ditoCurva', 'Curva del dito per tutto l’effetto', 0.15, 1.2, 0.05],
+  ['Modo 3 · Tre tocchi'],
+  [PROVA, 'barre', 'Velocità delle barre (al secondo)', 0.4, 2.5, 0.1],
+  ['Per guardare'],
+  [PROVA, 'tempo', 'Rallentatore (1 = vero)', 0.1, 1, 0.05]
+];
+function pannello() {
+  const p = $('pannello');
+  p.innerHTML = '<h2>Cursori del tiro <button id="chiudi">✕</button></h2>';
+  for (const riga of CURSORI) {
+    if (riga.length === 1) {
+      p.insertAdjacentHTML('beforeend', `<h3>${riga[0]}</h3>`);
+      continue;
+    }
+    const [o, k, nome, min, max, st] = riga;
+    const l = document.createElement('label');
+    l.innerHTML = `<span>${nome}</span><output>${o[k]}</output><input type="range" min="${min}" max="${max}" step="${st}" value="${o[k]}">`;
+    l.querySelector('input').oninput = e => {
+      o[k] = Number(e.target.value);
+      l.querySelector('output').textContent = o[k];
+      salva();
+    };
+    p.append(l);
+  }
+  p.insertAdjacentHTML(
+    'beforeend',
+    '<p><button id="copia">Copia le scelte</button> <button id="base">Valori di partenza</button></p><textarea id="scelte" readonly></textarea>'
+  );
+  $('chiudi').onclick = () => (p.hidden = true);
+  $('copia').onclick = () => {
+    const t = JSON.stringify({ modo: PROVA.modo, TIRO, PROVA }, null, 1);
+    $('scelte').value = t;
+    navigator.clipboard?.writeText(t).catch(() => {});
+  };
+  $('base').onclick = () => {
+    Object.assign(TIRO, TIRO_BASE);
+    Object.assign(PROVA, PROVA_BASE, { modo: PROVA.modo });
+    salva();
+    pannello();
+  };
+}
+pannello();
+$('ingranaggio').onclick = () => ($('pannello').hidden = !$('pannello').hidden);
+
+// ---------------- telecamera: dietro il personaggio, poi dietro la palla fino ai birilli
+const occhio = new THREE.Vector3(XF - 8, 2, ZP),
+  guarda = new THREE.Vector3(XF, 0.5, ZP),
+  versoOcchio = new THREE.Vector3(),
+  versoGuarda = new THREE.Vector3();
+let finoA = 0, // dopo il tiro la telecamera resta sui birilli ancora un po'
+  seguiva = false;
+// La telecamera va dietro alla palla appena è 2,6 m oltre la linea (prima si vede il tiro da sopra la spalla), le sta
+// vicina e bassa (il proprietario: «avvicina un po' la camera alla pallina per far vedere meglio il colpo sui
+// birilli») e si ferma a 3,2 m dal birillo di testa, appena più alta: si vede il colpo e quali restano. 1,2 m è il
+// massimo da cui i birilli in fondo si vedono sotto il bordo della macchina
+const PALLA_AVANTI = 2.6,
+  DIETRO = 2.3,
+  AI_BIRILLI = 3.2;
+let pzVista = 0; // di traverso la telecamera segue la palla anche dopo che è caduta nella fossa
+function telecamera(dt, subito) {
+  const p = tiro?.palla;
+  if (tiro) finoA = adesso + 1.6;
+  if (tiro && p.px > PALLA_AVANTI) {
+    const px = Math.min(p.via ? 99 : p.px, F.PISTA.lunga - 0.6);
+    if (!p.via) pzVista = p.pz;
+    const su = 0.85 + 0.35 * stringi((px - 11) / 5, 0, 1);
+    versoOcchio.set(XF + Math.max(0.5, Math.min(px - DIETRO, F.PISTA.lunga - AI_BIRILLI)), su, ZP + pzVista * 0.6);
+    versoGuarda.set(XF + Math.max(px + 2.5, F.PISTA.lunga + 0.3), 0.12, ZP + pzVista * 0.7);
+  } else if (adesso < finoA && !tiro) {
+    versoOcchio.set(XF + F.PISTA.lunga - AI_BIRILLI, 1.2, ZP + pzVista * 0.6);
+    versoGuarda.set(XF + F.PISTA.lunga + 0.3, 0.12, ZP + pzVista * 0.7);
+  } else {
+    // sopra la spalla destra: il personaggio resta a sinistra e davanti si vedono la pista e la linea della mira
+    const stretto = innerWidth < innerHeight;
+    versoOcchio.set(T.x - (stretto ? 4.4 : 3.2), stretto ? 2.35 : 1.9, T.z + (stretto ? 0.8 : 0.7));
+    versoGuarda.set(T.x + 8, 0.3, ZP + 0.1 + (T.z - ZP) * 0.3);
+  }
+  // quando comincia a seguire la palla (e quando torna dal personaggio) la telecamera stacca: non gli passa attraverso
+  const segue = !!(tiro && p.px > PALLA_AVANTI) || (adesso < finoA && !tiro);
+  const k = subito || segue !== seguiva ? 1 : Math.min(1, dt * 4.5);
+  seguiva = segue;
+  occhio.lerp(versoOcchio, k);
+  guarda.lerp(versoGuarda, k);
+  camera.position.copy(occhio);
+  camera.lookAt(guarda);
+}
+function misura() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', misura);
+misura();
+
+// ---------------- il giro
+let adesso = 0,
+  prima = performance.now();
+function giro(ora) {
+  const dt = Math.min(0.05, (ora - prima) / 1000) * PROVA.tempo;
+  prima = ora;
+  if (!window.prova?.fermo) passoGioco(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(giro);
+}
+function passoGioco(dt) {
+  adesso += dt;
+  tastiera(dt);
+  // modo 3: le barre che vanno e tornano finché non si toccano
+  if (PROVA.modo === 'C') {
+    const onda = Math.sin(adesso * PROVA.barre * Math.PI * 2);
+    if (T.fase === 'pronto') scelta.mira = onda * TIRO.mira * 0.8;
+    if (T.fase === 'rincorsa') {
+      if (tocchi === 1) scelta.forza = 0.5 + 0.5 * onda;
+      if (tocchi === 2) scelta.effetto = onda;
+      if (T.avanti() >= 0.97) T.lascia({ ...scelta });
+    }
+  }
+  const tocco2 = PROVA.modo === 'B' && !PROVA.dito2;
+  if ((PROVA.modo === 'A' || tocco2) && T.fase === 'rincorsa') scelta.forza = stringi(T.avanti(), 0, 1);
+  T.aggiorna(dt);
+  // la fisica del tiro
+  if (tiro) {
+    F.avanza(tiro, dt);
+    for (const e of tiro.eventi.splice(0)) suona(e.e, e.forza / 6);
+    const p = tiro.palla;
+    if (inPista) {
+      inPista.via = p.via;
+      inPista.p.set(XF + p.px, p.py, ZP + p.pz);
+      inPista.q.set(p.qx, p.qy, p.qz, p.qw);
+    }
+    if (rombo) rombo.gain.value = p.via || p.py > F.PALLA.r + 0.01 ? 0 : Math.min(0.5, Math.hypot(p.vx, p.vz) / 14);
+    if (tiro.fase === 'fine') fineTiro();
+  } else if (rombo) rombo.gain.value = 0;
+  tornaPalla();
+  // la palla in mano
+  if (inMano) {
+    c.mano.getWorldPosition(V);
+    inMano.da = Math.max(0, inMano.da - dt);
+    inMano.palla.p.lerp(V, inMano.da > 0 ? Math.min(1, dt / inMano.da) : 1);
+  }
+  disegnaPalle(dt);
+  disegnaBirilli();
+  // la linea della mira: da dove partirà la palla al punto dei birilli scelto (non con lo striscio del modo 2: lì la
+  // mira è il dito). Nel modo 2 prima della rincorsa va dritta dalla mano: serve a mettersi coi piedi
+  const vedi = !(PROVA.modo === 'B' && PROVA.dito2) && (T.fase === 'pronto' || T.fase === 'rincorsa');
+  linea.visible = freccia.visible = vedi;
+  if (vedi) {
+    const z0 = T.z + MANO.lato,
+      x0 = XF + 0.1,
+      x1 = XF + F.PISTA.lunga,
+      z1 = tocco2 && T.fase === 'pronto' ? z0 : ZP + scelta.mira;
+    linea.position.set((x0 + x1) / 2, 0.006, (z0 + z1) / 2);
+    linea.scale.x = Math.hypot(x1 - x0, z1 - z0);
+    linea.rotation.y = freccia.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+    freccia.position.set(XF + 4.5, 0.008, z0 + ((z1 - z0) * (4.5 - 0.1)) / (x1 - x0));
+  }
+  // barre, tasto e scritte
+  const corre = T.fase === 'rincorsa' || T.fase === 'lascia';
+  // dopo il «lascia» la barra resta dov'era
+  const quanto = PROVA.modo === 'C' || T.fase === 'lascia' ? scelta.forza : corre ? T.avanti() : 0;
+  $('barra').querySelector('b').style.height = stringi(quanto / 1.15, 0, 1) * 100 + '%';
+  $('barra-nome').textContent = PROVA.modo === 'B' && PROVA.dito2 ? 'rincorsa' : 'forza';
+  $('barra').querySelector('i').style.display = PROVA.modo === 'C' ? 'none' : '';
+  $('effetto').querySelector('b').style.left = 50 + scelta.effetto * 46 + '%';
+  $('effetto').style.visibility = PROVA.modo === 'B' && PROVA.dito2 && !corre ? 'hidden' : '';
+  $('effetto').classList.toggle('mobile', tocco2);
+  $('effetto').querySelector('span').textContent =
+    'effetto' + (scelta.effetto < -0.07 ? ': curva a sinistra' : scelta.effetto > 0.07 ? ': curva a destra' : tocco2 ? ': dritta (sposta il pallino)' : '');
+  const m = PROVA.modo;
+  let scritta = '…',
+    spento = true;
+  if (pronto()) [scritta, spento] = ['Prendi la palla', false];
+  else if (T.fase === 'pronto')
+    [scritta, spento] = [m === 'A' ? 'Tieni premuto: corri' : m === 'B' ? 'Vai!' : 'Tocca: ferma la mira', false];
+  else if (T.fase === 'rincorsa')
+    [scritta, spento] = [
+      m === 'A' ? 'Lascia!' : m === 'B' ? (tocco2 ? 'Tocca la pista!' : 'Striscia in avanti!') : tocchi === 1 ? 'Tocca: forza' : tocchi === 2 ? 'Tocca: effetto' : '…',
+      m === 'B' || (m === 'C' && tocchi > 2)
+    ];
+  if (tasto.textContent !== scritta) tasto.textContent = scritta;
+  tasto.disabled = spento && !tenuto;
+  const aiuto = AIUTO[m === 'B' && PROVA.dito2 ? 'Bdito' : m];
+  $('aiuto').textContent = T.fase === 'pronto' ? aiuto[0] : T.fase === 'rincorsa' ? aiuto[1] : '';
+  $('sx').style.visibility = $('dx').style.visibility = T.fase === 'pronto' ? '' : 'hidden';
+  $('stato').innerHTML =
+    `Tiro <b>${nTiro}</b> · in piedi <b>${conta(inPiedi)}</b>` +
+    (ultimo?.kmh ? `<br>ultima palla <b>${ultimo.kmh.toFixed(1)}</b> km/h` : '') +
+    (ultimo?.giu ? `<br>ultimo tiro: <b>${ultimo.fallo ? 'fallo' : ultimo.giu.length + ' giù'}</b>` : '');
+  telecamera(dt, adesso < 0.1);
+}
+requestAnimationFrame(giro);
+
+// ---------------- per le prove senza dita
+const aspetta = async (quando, fino = 30000) => {
+  const t0 = performance.now();
+  while (!quando()) {
+    if (performance.now() - t0 > fino) throw new Error('tempo scaduto: ' + quando);
+    await new Promise(ok => setTimeout(ok, 30));
+  }
+};
+window.prova = {
+  T,
+  TIRO,
+  PROVA,
+  F,
+  c,
+  sala,
+  scelta,
+  camera,
+  stato: () => ({ fase: T.fase, modo: PROVA.modo, conPalla: T.conPalla, tiro: tiro?.fase || null, inPiedi, nTiro, ultimo, fila: fila.length }),
+  premi,
+  molla,
+  pronto,
+  // manda avanti il gioco senza aspettare i fotogrammi (60 passi al secondo) finché «quando» è vero, al più sec secondi
+  salta(quando = () => false, sec = 30) {
+    let t = 0;
+    for (; t < sec && !quando(); t += 1 / 60) passoGioco(1 / 60);
+    return +t.toFixed(2);
+  },
+  // la palla si vede? Dov'è sullo schermo (da −1 a 1), quanto è grande (frazione dell'altezza) e se il personaggio
+  // la copre. null quando non c'è una palla in pista
+  vista() {
+    if (!tiro || tiro.palla.via || !inPista) return null;
+    camera.updateMatrixWorld(true);
+    const p = inPista.p.clone(),
+      s = p.clone().project(camera),
+      d = camera.position.distanceTo(p);
+    raggio.set(camera.position, p.clone().sub(camera.position).normalize());
+    raggio.far = d - F.PALLA.r;
+    const coperta = raggio.intersectObject(c.root, true).length > 0;
+    raggio.far = Infinity;
+    // three disegna le palle solo se la sfera che le contiene tutte è in vista (vedi disegnaPalle)
+    const vede = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    );
+    if (!sala.palle.boundingSphere) sala.palle.computeBoundingSphere();
+    const disegnata = vede.intersectsSphere(sala.palle.boundingSphere.clone().applyMatrix4(sala.palle.matrixWorld));
+    return {
+      x: +s.x.toFixed(2),
+      y: +s.y.toFixed(2),
+      dentro: disegnata && Math.abs(s.x) < 0.97 && Math.abs(s.y) < 0.97 && s.z < 1,
+      disegnata,
+      coperta,
+      grande: +(F.PALLA.r / d / Math.tan((camera.fov * Math.PI) / 360)).toFixed(3),
+      px: +tiro.palla.px.toFixed(2),
+      pz: +tiro.palla.pz.toFixed(3)
+    };
+  },
+  // un tiro intero a passi, senza fotogrammi e senza dita (lo usa tests/pagine.test.mjs): dice quanti birilli cadono
+  tiroDiProva() {
+    if (this.fatto !== undefined) return this.fatto;
+    this.fermo = true;
+    scegliModo('A');
+    T.prendi();
+    this.salta(() => T.fase === 'pronto', 20);
+    scelta.mira = 0.06;
+    premi();
+    this.salta(() => T.avanti() >= 0.9, 10);
+    molla();
+    this.salta(() => !tiro && T.fase === 'libero' && !!ultimo?.giu, 30);
+    this.fermo = false;
+    return (this.fatto = ultimo?.giu?.length ?? -1);
+  },
+  // ferma tutto e mostra una posa di fianco (per controllare le pose): prova.vedi('rilascio', 1); prova.fermo = false
+  vedi(nome, affondo = 0, daDove = [0.6, 1.0, -2.6]) {
+    window.prova.fermo = true;
+    mettiPosa(c, POSE[nome], { affondo });
+    if (inMano) inMano.palla.p.copy(c.mano.getWorldPosition(V));
+    disegnaPalle(0);
+    camera.position.set(T.x + daDove[0], daDove[1], T.z + daDove[2]);
+    camera.lookAt(T.x + 0.2, 0.75, T.z);
+    return c.mano.getWorldPosition(new THREE.Vector3()).toArray().map(n => +n.toFixed(2));
+  },
+  // un tiro intero: prende la palla, va alla partenza, corre e lascia quando la rincorsa è a «quando» (1 = al limite)
+  async auto({ mira = 0, forza = 0.7, effetto = 0, piedi = 0, quando = 0.9 } = {}) {
+    await aspetta(pronto);
+    T.prendi();
+    await aspetta(() => T.fase === 'pronto');
+    T.mettiPiedi(piedi);
+    await aspetta(() => Math.abs(T.z - (ZP + piedi)) < 0.01);
+    T.parti(mira);
+    await aspetta(() => T.avanti() >= quando || T.fase !== 'rincorsa');
+    T.lascia({ mira, forza, effetto });
+    await aspetta(() => !tiro && T.fase === 'libero' && ultimo?.giu);
+    return ultimo;
+  }
+};
+window.pronto = true;
+</script>
+</body>
+</html>

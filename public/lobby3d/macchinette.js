@@ -13,6 +13,7 @@ import { createRoulette } from './roulette.js?v=d883da6112';
 import { createBlackjack } from './blackjack.js?v=467167b2cc';
 import { createAirHockey } from './airhockey.js?v=6d3e79226b';
 import { createPingPong } from './pingpong.js?v=dc6d1b00ec';
+import { createBowling } from './bowling.js?v=3a5cff1803';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
 import { targhette } from './plancia.js?v=30f0f0f653';
@@ -309,6 +310,7 @@ export function buildMachines(kit) {
     if (isBlackjack(m)) return blackjack?.view(Number(m.slice(10))) || null;
     if (isAirhockey(m)) return airhockey?.view(Number(m.slice(10))) || null;
     if (isPingpong(m)) return pingpong?.view() || null;
+    if (isBowling(m)) return bowling.view();
     if (!isModern(m)) return null;
     return { x: MODERN.x, z: modernZ(m.slice(5)) };
   }
@@ -324,6 +326,7 @@ export function buildMachines(kit) {
       birre.update(dt);
     airhockey?.update(dt, kit.pos);
     pingpong?.update(dt, kit.pos);
+    bowling.update(dt, kit.pos);
     if (
       blackjack &&
       ((kit.vendMode && isBlackjack(kit.atMachine)) || Math.hypot(kit.pos.x - BJ.x, kit.pos.z - BJ.z) < 14)
@@ -527,6 +530,25 @@ export function buildMachines(kit) {
     scene.add(pingpong.root);
   });
   window.addEventListener('binottoland-pingpong', e => pingpong?.state(e.detail));
+  // Bowling (docs/bowling.md, bowling.js): un posto al tablet di ogni pista, «bowling-0» … «bowling-7»; da soli
+  // allenamento, in più la partita sul server (server/club/bowling-hub.js)
+  const isBowling = m => typeof m === 'string' && m.startsWith('bowling-');
+  const bowling = createBowling({
+    scene,
+    camera,
+    el,
+    dock,
+    touch,
+    send: msg => app.rouletteSend?.(msg),
+    notice,
+    audio: () => (soundAllowed() && kit.audioContext?.state === 'running' ? kit.audioContext : null),
+    lookOf: id => peerOf(id)?.clubPose || null,
+    nameOf: id => peerOf(id)?.name || '',
+    myId: () => String(app.me?.()?.id ?? ''),
+    exit: () => exitVend()
+  });
+  spots.push(...bowling.spots);
+  window.addEventListener('binottoland-bowling', e => bowling.state(e.detail));
   // il barman della sala poker mi porge il bicchiere (barman.js): va nella mano sinistra come la cola
   window.addEventListener('binottoland-bar', e => {
     const item = heldBar(String(e.detail?.id || ''));
@@ -710,21 +732,23 @@ export function buildMachines(kit) {
       ? airhockey?.seat(Number(m.slice(10)) || 0) || null
       : isPingpong(m)
         ? pingpong?.seat(Number(m.slice(9)) || 0) || null
-        : isRoulette(m)
-          ? roulette?.seat(Number(m.slice(9)) || 0) || null
-          : isBlackjack(m)
-            ? blackjack?.seat(Number(m.slice(10)) || 0) || null
-            : isSlot(m)
-              ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
-              : m === 'pop'
-                ? kit.pop
-                : m === 'dog'
-                  ? kit.dog
-                  : m === 'birre'
-                    ? birre
-                    : m === 'coin'
-                      ? kit.coinBox
-                      : kit.vend;
+        : isBowling(m)
+          ? bowling.seat(Number(m.slice(8)) || 0)
+          : isRoulette(m)
+            ? roulette?.seat(Number(m.slice(9)) || 0) || null
+            : isBlackjack(m)
+              ? blackjack?.seat(Number(m.slice(10)) || 0) || null
+              : isSlot(m)
+                ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
+                : m === 'pop'
+                  ? kit.pop
+                  : m === 'dog'
+                    ? kit.dog
+                    : m === 'birre'
+                      ? birre
+                      : m === 'coin'
+                        ? kit.coinBox
+                        : kit.vend;
   const vendExit = document.createElement('button'),
     eatButton = document.createElement('button'),
     drinkButton = document.createElement('button');
@@ -852,7 +876,7 @@ export function buildMachines(kit) {
     if (m === 'birre' ? kit.drink : m !== 'pop' && m !== 'coin' && !isSlot(m) && kit.held) return;
     if (document.pointerLockElement) document.exitPointerLock?.();
     kit.atMachine = m;
-    if (isRoulette(m) || isBlackjack(m) || isAirhockey(m) || isPingpong(m)) machine.enter();
+    if (isRoulette(m) || isBlackjack(m) || isAirhockey(m) || isPingpong(m) || isBowling(m)) machine.enter();
     kit.useK = '';
     myPlay = null;
     // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
@@ -873,6 +897,7 @@ export function buildMachines(kit) {
     if (isBlackjack(kit.atMachine)) blackjack?.leave();
     if (isAirhockey(kit.atMachine)) airhockey?.leave();
     if (isPingpong(kit.atMachine)) pingpong?.leave();
+    if (isBowling(kit.atMachine)) bowling.leave();
     // andando via mentre prepara (o col prodotto pronto) l'ordine resta: la macchinetta finisce e lo tiene lì
     const machine = machineOf(kit.atMachine);
     // (i gettoni no: sono già nel saldo, la macchinetta finisce di farli cadere e poi svuota la vaschetta)
@@ -907,6 +932,9 @@ export function buildMachines(kit) {
       // ping pong: il tocco è la battuta o il colpo, dove punta sul tavolo (pingpong.js)
       if (isPingpong(kit.atMachine))
         return pingpong?.tap(e.clientX, e.clientY, e.target.getBoundingClientRect(), e.button);
+      // bowling: nella rincorsa il tocco sulla pista lascia la palla verso quel punto (bowling.js)
+      if (isBowling(kit.atMachine))
+        return bowling.tap(e.clientX, e.clientY, e.target.getBoundingClientRect());
       const b = host.getBoundingClientRect();
       vendNDC.set((2 * (e.clientX - b.left)) / b.width - 1, 1 - (2 * (e.clientY - b.top)) / b.height);
       vendRay.setFromCamera(vendNDC, camera);
@@ -1234,6 +1262,8 @@ export function buildMachines(kit) {
     // no (persone.js le ha appena rese visibili, poi chiama questa)
     if (pingpong?.copre())
       for (const c of kit.peers.values()) if (/^pingpong-/.test(c.useWanted?.m || '')) c.root.visible = false;
+    // bowling: chi gioca (o si allena) lo disegna bowling.js, col suo tiro
+    for (const [id, c] of kit.peers) if (bowling.copre(id)) c.root.visible = false;
     for (const m of Object.keys(remote)) {
       const machine = machineOf(m);
       if (!machine) continue;

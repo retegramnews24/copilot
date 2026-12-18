@@ -16,7 +16,7 @@
 // scelta del proprietario). Una combinazione provata resta sul telefono dell'amministratore (localStorage) finché non
 // la salva o torna ad «Attuale».
 import * as THREE from 'three';
-import { regoleSale } from './luci-calcolate.js?v=f7e459e124';
+import { regoleSale } from './luci-calcolate.js?v=c5b906bcb0';
 import { LUCI_BASE } from './luci-base.js?v=f620806d87';
 
 const CHIAVE = 'binottoland-pannello-luci';
@@ -124,6 +124,28 @@ const COMBINAZIONI = {
       'Neon del bar',
       "il tavolo in ombra, risaltano l'insegna ad anelli e le strisce luminose",
       { sala: 0.4, faretti: 0.9, led: 1.3, luci: 0.7, brilla: 1.8 }
+    ]
+  ],
+  // sala bowling (18 dicembre 2026): tre luci del gioco (piste vicine, piste lontane, divani), i neon lungo le piste
+  // e i faretti (brilla), il muro LED e gli schermi (piatte)
+  'Sala bowling': [
+    [
+      'Sala al neon',
+      'sala più scura, neon delle piste e muro LED che spiccano',
+      { luci: 0.55, brilla: 1.5, piatte: 1.2 }
+    ],
+    ['Piena luce', 'tutta la sala chiara, per guardarla bene', { luci: 1.8, brilla: 1, piatte: 0.9 }],
+    [
+      'Serata disco',
+      'quasi buio: restano i neon, il muro LED e gli schermi',
+      { luci: 0.25, brilla: 1.9, piatte: 1.5 }
+    ],
+    ['Torneo', 'piste ben illuminate e schermi dei punti leggibili', { luci: 1.4, brilla: 0.9, piatte: 1.3 }],
+    ['Neon bassi', 'luce morbida, i neon delle piste appena accesi', { luci: 0.9, brilla: 0.6, piatte: 0.8 }],
+    [
+      'Solo il muro LED',
+      'sala in penombra e muro LED al massimo, per le proiezioni',
+      { luci: 0.4, brilla: 0.7, piatte: 1.9 }
     ]
   ],
   'Sala tavoli': [

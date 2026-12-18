@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { DOOR, DOOR_H, H } from './costanti.js?v=ad27530f7e';
 import { SEC } from './security-room.js?v=a498de6ad0';
+import { ARCO } from './bowling-misure.js?v=7b46a3a3d0';
 
 export const LIVELLO_PORTALI = 8; // maschera dei pezzi scartati (livello 3)
 const MARGINE = 0.25; // la porta un po' più grande: stipiti, spessore del muro, un fotogramma di ritardo
@@ -29,17 +30,29 @@ const GIOCHI = {
   padre: ATRIO,
   porta: { asse: 'x', piano: -7, a: -DOOR, b: DOOR, alto: DOOR_H }
 };
+const BILIARDO = {
+  nome: 'Sala biliardo',
+  x0: 7,
+  x1: 19.3,
+  z0: -6.15,
+  z1: 6.15,
+  padre: ATRIO,
+  porta: { asse: 'x', piano: 7, a: -DOOR, b: DOOR, alto: DOOR_H }
+};
 const ZONE = [
   ATRIO,
   GIOCHI,
+  BILIARDO,
   {
-    nome: 'Sala biliardo',
-    x0: 7,
-    x1: 19.4,
-    z0: -6.15,
-    z1: 6.15,
-    padre: ATRIO,
-    porta: { asse: 'x', piano: 7, a: -DOOR, b: DOOR, alto: DOOR_H }
+    // sala bowling: si apre sul biliardo dalla porta ad arco. La zona è molto più larga della sala (lì intorno non
+    // c'è altro): i pezzi di Blender sono uniti per materiale e grandi quanto la sala, e devono starci tutti dentro
+    nome: 'Sala bowling',
+    x0: 19.3,
+    x1: 80,
+    z0: -30,
+    z1: 30,
+    padre: BILIARDO,
+    porta: { asse: 'x', piano: ARCO.x, a: ARCO.z - ARCO.mezza, b: ARCO.z + ARCO.mezza, alto: ARCO.alto }
   },
   {
     nome: 'Sala tavoli',

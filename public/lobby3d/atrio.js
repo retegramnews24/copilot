@@ -3,9 +3,25 @@ import { parquet, tiles, neonGrid, canvasTex, blackboard, gamesPoster } from './
 import { H } from './costanti.js?v=ad27530f7e';
 import { buildPannello } from './pannello-led.js?v=4870421f9d';
 import { scrittaVersione } from '../page-version.js?v=c4ea7ab270';
+import { ARCO, MURO_BOWLING } from './bowling-misure.js?v=7b46a3a3d0';
 
 export function buildAtrium(kit) {
-  const { app, box, doorWall, finishPiece, glow, plane, point, rbox, room, scene, spots, std, wallZ } = kit;
+  const {
+    app,
+    box,
+    doorWall,
+    finishPiece,
+    glow,
+    plane,
+    point,
+    rbox,
+    room,
+    scene,
+    spots,
+    std,
+    wallZ,
+    wallZ2
+  } = kit;
 
   // ========== ATRIO (x -7…7) ==========
   // colori dello stile «Circolo»: atrio crema, biliardo rosso pompeiano, giochi blu notte (la boiserie è in trimWall)
@@ -15,7 +31,11 @@ export function buildAtrium(kit) {
   room(-7, 7, parquet(), [3.5, 3], atriumWall, '#efe6d6');
   room(7, 19, tiles(158, 19, 21), [3, 3], billiardWall, '#0b070d');
   room(-19, -7, neonGrid(), [3, 3], arcadeWall, '#07050c');
-  wallZ(-6.3, 6.3, 19.15, billiardWall);
+  // muro di fondo del biliardo, con la porta ad arco della sala bowling (il pezzo sopra l'arco: sala-bowling.js)
+  // due mezzi muri: verso il biliardo col suo rosso e le sue luci calcolate, verso il bowling col rosso di quella sala
+  const bowlingWall = new THREE.MeshStandardMaterial({ color: MURO_BOWLING, roughness: 0.85 });
+  wallZ2(-6.3, ARCO.z - ARCO.mezza, ARCO.x, billiardWall, bowlingWall);
+  wallZ2(ARCO.z + ARCO.mezza, 6.3, ARCO.x, billiardWall, bowlingWall);
   wallZ(-6.3, 6.3, -19.15, arcadeWall);
   doorWall(7, atriumWall, billiardWall);
   doorWall(-7, arcadeWall, atriumWall);

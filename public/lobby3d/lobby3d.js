@@ -45,28 +45,30 @@ import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
-import { createWalls } from './muri.js?v=f0a1affe10';
-import { createLights } from './luci.js?v=f1702fa8db';
+import { createWalls } from './muri.js?v=469973718a';
+import { createLights } from './luci.js?v=cfecf6a73b';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=612bf61d9c';
 import { creaBagliore } from './bagliore.js?v=113e5d1c58';
-import { creaPortali } from './portali.js?v=0a41f2df7a';
+import { creaPortali } from './portali.js?v=40574bc066';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=a98d257d26';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
-import { buildAtrium } from './atrio.js?v=b8923ed210';
-import { buildCardRoom } from './sala-tavoli.js?v=3221008c94';
-import { buildBilliardRoom } from './sala-biliardo.js?v=d3d78a1c62';
+import { buildAtrium } from './atrio.js?v=9237da9505';
+import { buildCardRoom } from './sala-tavoli.js?v=b33b410481';
+import { buildBilliardRoom } from './sala-biliardo.js?v=447b44d990';
+import { buildBowlingRoom } from './sala-bowling.js?v=f68e183b7f';
+import { ARCO, BOWL } from './bowling-misure.js?v=7b46a3a3d0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
-import { buildCinemaRoom } from './sala-cinema.js?v=2e41712270';
+import { buildCinemaRoom } from './sala-cinema.js?v=e3e595875b';
 import { buildFilm } from './film.js?v=db2713ae86';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=75fcae6cdb';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=fc65b4cf2b';
+import { buildMachines } from './macchinette.js?v=1ebcabecbd';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=4859aaf091';
+import { buildSecretDoor } from './porta-segreta.js?v=ecbb432310';
 import { buildDoors } from './porte.js?v=473a670969';
 import { buildStools } from './sgabelli.js?v=758262a5db';
 import { buildArcade } from './sala-giochi.js?v=016c00780a';
@@ -79,8 +81,8 @@ import { buildControls } from './comandi.js?v=fcb02af78b';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
 import { creaGtCabinato } from './gt-cabinato.js?v=949704c8ef';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloAdmin } from './pannello-admin.js?v=0a63d93ca2';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=f7e459e124';
+import { creaPannelloAdmin } from './pannello-admin.js?v=ecac9db4c7';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=c5b906bcb0';
 import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
 import { creaScivolo } from './scivolo.js?v=56623386eb';
 
@@ -171,16 +173,18 @@ function buildLobby3D(app, life) {
   const colliders = [], spots = [], wallMeshes = [], anim = [];
   // attrezzi per costruire, stanze e finiture delle pareti (muri.js)
   const muri = createWalls({ scene, colliders, wallMeshes });
-  const { std, glow, rbox, box, frameFor, solid, plane, wallSide, wallX, wallZ, doorWall, room, trimGeo, trimMeshes, boiserie, finishKit, finishPiece, trimPiece, trimWall } = muri;
+  const { std, glow, rbox, box, frameFor, solid, plane, wallSide, wallX, wallZ, wallZ2, doorWall, room, trimGeo, trimMeshes, boiserie, finishKit, finishPiece, trimPiece, trimWall } = muri;
 
   // --- luci di base
   scene.add(new THREE.HemisphereLight('#fff4e6', '#1a1020', 0.55));
   const point = (c, i, x, y, z, d = 12) => { const l = new THREE.PointLight(c, i, d, 1.5); l.position.set(x, y, z); scene.add(l); return l; };
-  const { contact, gpX, groundTint, shadeMap } = buildAtrium({ app, box, doorWall, finishPiece, frameFor, glow, plane, point, rbox, room, scene, spots, std, wallZ });
+  const { contact, gpX, groundTint, shadeMap } = buildAtrium({ app, box, doorWall, finishPiece, frameFor, glow, plane, point, rbox, room, scene, spots, std, wallZ, wallZ2 });
   spots.push({ x: gpX, z: -5.6, hx: 0.75, hz: 0.3, pad: 1.1, label: 'Tutti i giochi', where: 'Lobby', act: () => app.openGames() });
   const bacheca = buildBoard({ actB, app, box, camera, contact, el, glow, groundTint, host, plane, rbox, renderer, resetMovement, scene, solid, spots, std });
   const { boardStyle, closeBoard, doorSign, focusBoard, paintBoard } = bacheca;
   buildBilliardRoom({ app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std });
+  // sala bowling, dietro il muro di fondo del biliardo (docs/bowling.md)
+  buildBowlingRoom({ glow, plane, point, scene, solid, std, wallMeshes, wallX, wallZ });
 
   // Card room beyond the north doorway. Aisles run between all nine tables.
   const avail = new Set(app.games ? app.games() : [...ARCADE,...BOARD].map(a=>a[0]).concat(['cinema-streamer','lavagna-spazio-libero','biliardo','binotto-gt']));
@@ -307,6 +311,8 @@ function buildLobby3D(app, life) {
     cards: { wood: '#583828', lower: std('#583828', 0.5), rail: std('#c3a064', 0.32, 0.64), skirt: std('#2e1d14', 0.55), crown: std('#5a3a28', 0.5), railH: 1.0 },
     // biliardo: rosso pompeiano, boiserie scura più alta (le stecche ci si appoggiano), oro brunito
     pool: { wood: '#3e2519', lower: std('#3e2519', 0.5), rail: std('#8a6a3a', 0.35, 0.6), skirt: std('#22140d', 0.55), crown: std('#8a6a3a', 0.4, 0.5), railH: 1.2 },
+    // bowling: come il biliardo (scelta del proprietario), ma con materiali suoi: i pezzi uniti restano di una sala sola
+    bowling: { wood: '#3e2519', lower: std('#3e2519', 0.5), rail: std('#8a6a3a', 0.35, 0.6), skirt: std('#22140d', 0.55), crown: std('#8a6a3a', 0.4, 0.5), railH: 1.2 },
     // sala giochi: niente legno, una riga di neon azzurro a metà parete e lo zoccolo che brilla
     arcade: { neon: glow('#33e1ff', 1.6), skirt: glow('#ff4fd8', 1.3), crown: std('#0b0a18', 0.6), railH: 1.0 },
     // cinema: pannelli in velluto come le poltrone, lucine di cortesia nello zoccolo
@@ -320,7 +326,11 @@ function buildLobby3D(app, life) {
   // sala biliardo (x 7…19)
   trimWall(TRIM.pool, 'x', 7.16, 19, -6.0, 1);
   trimWall(TRIM.pool, 'x', 7.16, 19, 6.0, -1);
-  trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1, [], [[0, .68]]); // dietro la rastrelliera solo zoccolo e cornice
+  trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1, [[ARCO.z, ARCO.mezza + 0.1]], [[0, .68]]); // la porta ad arco del bowling; dietro la rastrelliera solo zoccolo e cornice
+  // sala bowling (x 19,3…50,5): i muri lunghi fino ai birilli (dopo è nero), il muro d'ingresso con l'arco
+  trimWall(TRIM.bowling, 'x', BOWL.x0, BOWL.xh - 0.55, -BOWL.lato, 1);
+  trimWall(TRIM.bowling, 'x', BOWL.x0, BOWL.xh - 0.55, BOWL.lato, -1);
+  trimWall(TRIM.bowling, 'z', -BOWL.lato, BOWL.lato, BOWL.x0, 1, [[ARCO.z, ARCO.mezza + 0.1]]);
   trimWall(TRIM.pool, 'z', -6.0, 6.0, 7.16, 1, [[0, DOOR]]);
   // sala giochi (x -19…-7)
   trimWall(TRIM.arcade, 'x', -19, -7.16, -6.0, 1, [[ZONE.x, ZONE.door + 0.14], [LUNA.x, LUNA.door + 0.16], [LUNA.button.x, 0.09]]);

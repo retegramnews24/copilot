@@ -5,12 +5,14 @@ import { inLuna } from './lunapark-door.js?v=39fe36dbfb';
 import { inSecurity } from './security-room.js?v=a498de6ad0';
 import { creaControlloProgrammi } from './programmi-rotti.js?v=7921a505cf';
 import { livelloGrafica } from './grafica.js?v=612bf61d9c';
+import { inBowling } from './bowling-misure.js?v=7b46a3a3d0';
 
 // Un punto dentro ogni sala per il giro di prova sotto la schermata di caricamento (prepara, qui sotto). Zona e
 // Lunapark no: si caricano quando si entra (scelta del proprietario). La sala poker è al centro della stanza segreta.
 const GIRO = [
   ['Lobby', 0, 0],
   ['Sala biliardo', 10.5, 0],
+  ['Sala bowling', 26, 0],
   ['Sala giochi', -13, 0],
   ['Sala tavoli', 0, -10],
   ['Sala cinema', 0, 10],
@@ -71,15 +73,17 @@ export function createLights({
         ? 'Lunapark'
         : inSecurity(x, z)
           ? 'Sala poker'
-          : z > 6.15
-            ? 'Sala cinema'
-            : z < -6.15
-              ? 'Sala tavoli'
-              : x > 7
-                ? 'Sala biliardo'
-                : x < -7
-                  ? 'Sala giochi'
-                  : 'Lobby';
+          : inBowling(x, z)
+            ? 'Sala bowling'
+            : z > 6.15
+              ? 'Sala cinema'
+              : z < -6.15
+                ? 'Sala tavoli'
+                : x > 7
+                  ? 'Sala biliardo'
+                  : x < -7
+                    ? 'Sala giochi'
+                    : 'Lobby';
   const roomLights = [];
   const mainLight = new Map();
   let litRoom = '',
@@ -323,6 +327,7 @@ export function createLights({
     for (const room of [
       'Lobby',
       'Sala biliardo',
+      'Sala bowling',
       'Sala giochi',
       'Sala tavoli',
       'Sala cinema',
