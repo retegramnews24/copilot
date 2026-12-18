@@ -1,9 +1,9 @@
 # Bowling
 
 Sala nuova dietro la sala biliardo, che diventa «biliardo e bowling» (richiesta del proprietario, 18 dicembre 2026).
-La sala è fatta in Blender ed è nella Lobby 3D (su staging dal 18 dicembre 2026). Il gioco si scrive a giri: fatto il
-giro 1 (fisica del gioco e pagina di prova del tiro, più sotto «Il tiro: pagina di prova»); il proprietario sceglie
-come si tira, poi partita, turni, gettoni e schermi.
+La sala è fatta in Blender ed è nella Lobby 3D (su staging dal 18 dicembre 2026). Il gioco: giro 1 fisica e pagina
+di prova del tiro («Il tiro: pagina di prova»), giro 2 il gioco vero nella Lobby, da soli e da 2 a 8 anche a squadre
+(«Il gioco nella Lobby»).
 
 ## Nella Lobby 3D
 
@@ -51,7 +51,7 @@ sala pure, poi implementiamo il gioco», «includerla ovviamente nel caricamento
   Lobby riscritta (`node scripts/impronta-lobby.mjs`: 75 oggetti, 3 luci, 10 muri e 23 urti in più, 202 mila
   triangoli; i cabinati 3 e 4 erano ancora segnati «Binotto GT» invece di «Binotto Rally»).
 - **Da fare**: luci calcolate e riflessi veri per la sala bowling (oggi le piste non riflettono birilli e muro LED
-  come in Blender); il gioco.
+  come in Blender); cosa mostrano muro LED e televisori.
 
 ## Blender
 
@@ -239,6 +239,18 @@ Chieste con le domande a scelta; il gioco si scrive a giri (fatto il giro 1: fis
 - Vale la fisica già provata in Blender (più sopra): i valori sono portati nel gioco, uguali per telefono e server
   («Fisica del gioco»).
 
+**Cambiate dal proprietario il 18 dicembre 2026, notte** (al posto di «fino a 4 sulla stessa pista» e del gettone da
+soli; parole sue: «multiplayer da 2 a 8 giocatori e fino a 4 nella stessa squadra»):
+
+- **Da 2 a 8 giocatori.** Da soli, ognuno sulla sua pista (fino a 8, le piste sono 8), oppure **a squadre** da 2 a 4:
+  4 squadre da 2, 3 squadre da 2 o 3, 2 squadre da 4; al massimo 8 giocatori. Ogni squadra sulla sua pista.
+- **Squadre: una partita sola a frame alterni** (formato «Baker»): il frame 1 lo tira il primo della squadra, il 2 il
+  secondo e così via, il decimo chi tocca.
+- **In più giocatori: gratis, 5 gettoni a chi vince**; a squadre 5 a ognuno della squadra che vince (come le gare
+  online di Ruggine 89 e Binotto Rally).
+- **Da soli è allenamento: gratis, senza record** né premio.
+- Il tablet della pista dice «Benvenuti al bowling di Binottoland».
+
 ## Il tiro: pagina di prova (giro 1, 18 dicembre 2026, notte)
 
 `anteprima/_prova-bowling.html` (http://localhost:8788/_prova-bowling.html): la sala vera, la pista 5, il personaggio
@@ -300,13 +312,49 @@ funzionare, la palla si deve vedere per tutto il tiro, telecamera più vicina al
   dodicesimo di secondo dalla mano che la lascia. Pallino dell'effetto, «Vai» e tocco sulla pista provati anche con
   clic veri. **Da provare dal proprietario col dito vero.**
 
-## Giri dopo (quando il tiro è scelto)
+## Il gioco nella Lobby (giro 2, 18 dicembre 2026, notte)
 
-Partita a 10 frame col punteggio vero in un modulo di regole con la sua prova; turni fino a 4 sulla stessa pista e
-stato della pista sul server (il server rifà il tiro con `simula` dai numeri interi); 1 gettone a partita e record di
-tutti con 5 gettoni; schermi dei punti e tablet con la partita vera; chi è in sala vede tirare gli altri; punto
-d'azione «Bowling» ai caricatori; menu e tasti secondo gli standard. Nella Lobby braccia e testa del personaggio stanno
-sul corpo: per il tiro vanno attaccate al busto (`preparaTiratore`) e rimesse dopo (`liberaTiratore`).
+Il proprietario, davanti al tablet della pista 5: «ma come lo faccio partire il gioco???». Ora si gioca nella Lobby.
+
+- **Come si parte**: si va sulla rincorsa di una pista, davanti al tablet: «Gioca a bowling · pista N» (E, o il tasto
+  d'azione sul telefono). Si apre il menu standard: **«Da solo»** (oro) · **«Online»** · ✕.
+  - **Da solo** = allenamento: gratis, senza record, 10 frame col tabellone; la pista diventa tua (gli altri la vedono
+    occupata e ti vedono tirare).
+  - **Online** apre la **sala d'attesa** (o ci entra, se c'è: «Online · entra (n/8)»). Chi l'ha aperta sceglie
+    «Ognuno per sé» o 2, 3, 4 squadre e preme **«Via!»** quando va bene; gli altri scelgono la squadra (si entra in
+    quella con meno persone). Il «Via!» si accende solo se le regole tornano: almeno 2 giocatori, a squadre almeno 2
+    e al massimo 4 per squadra. Si gioca anche da piste diverse: la partita dà a ognuno (o a ogni squadra) la sua
+    pista, da sinistra, prima quelle libere (chi si allena su una pista che serve la lascia).
+- **Il tiro** è quello scelto (modo 2): quando tocca a te il personaggio va da solo a prendere la palla e si mette
+  alla partenza; ◀ ▶ (A D) i piedi, pallino dell'effetto (← →), «Vai» (Spazio), poi un tocco (o clic) sulla pista.
+- **A squadre** (formato «Baker», scelta del proprietario): una partita sola per squadra, frame alterni; i compagni
+  aspettano uno di fianco all'altro sulla rincorsa.
+- **Chi vince**: punti più alti fra chi è ancora in gioco (pari merito: tutti); **5 gettoni** nel vassoio della
+  macchinetta del cambio a chi vince, a squadre a ognuno della squadra. Premio solo se alla fine in gioco sono rimasti
+  almeno in due (o due squadre).
+- **Tempi**: un minuto per tirare (dopo che il tiro prima ha finito di rotolare), poi il tiro vale zero. Chi va via
+  dal tablet esce dalla partita; chi ha il telefono fermo 20 secondi esce (la squadra continua coi compagni; un lato
+  senza nessuno è fuori e non vince). Chi ha già finito i suoi 10 frame resta nel tabellone anche se va via.
+- **Schermi**: sopra ogni pista il tabellone (chi gioca, i 10 frame coi segni X / - F e i totali, il totale, a chi
+  tocca o «partita finita»); il tablet dice «Benvenuti al bowling di Binottoland» e «pista pronta» o «pista
+  occupata». Sul telefono il tabellone di tutti i giocatori in alto a sinistra.
+- **Gli altri si vedono tirare**: il loro tiro arriva coi numeri interi del lancio; il telefono fa fare al loro
+  personaggio presa, rincorsa e rilascio e rifà la palla con la stessa fisica (stesso risultato al bit), quindi i
+  birilli cadono uguali su tutti i telefoni. Il server conta i birilli rifacendo il tiro (`simula`).
+- **Codice**: regole e punteggio `public/bowling-regole.js` (prova `tests/bowling-regole.test.mjs`); sala, sala
+  d'attesa e partita `public/bowling-partita.js` (in `public/` perché la usa anche la pagina di prova), il server vero
+  `server/club/bowling-hub.js` (aggiunge il premio; prova `tests/bowling-hub.test.mjs`), messaggio `{type:
+  'bowling'}`; il gioco nella Lobby `public/lobby3d/bowling.js` (agganciato in `macchinette.js` come ping pong e air
+  hockey, posti «bowling-0» … «bowling-7»), schermi e tablet `public/lobby3d/bowling-schermi.js`. I personaggi del
+  bowling sono suoi (`makeCharacter`), come quelli del ping pong: la figura della Lobby di chi gioca si nasconde.
+- **Pagina di prova**: `anteprima/_prova-bowling-lobby.html` (http://localhost:8788/_prova-bowling-lobby.html): la
+  Lobby vera col server del bowling vero dentro la pagina e «Carla», un'amica finta. Dalla console:
+  `prova.vai(0)` (davanti al tablet della pista 1, E), `prova.tiro({ mira, effetto, quando })` (il mio tiro senza dita),
+  `prova.carla.entra()`, `prova.carla.allena(2)`, `prova.carla.squadra(1)`.
+- Provato nell'anteprima: menu, allenamento (tre strike di fila, frame e tabellone), sala d'attesa con le squadre e
+  il «Via!», partita contro Carla col suo tiro visto sulla sua pista, fine con «HAI VINTO!», schermi delle piste e
+  tablet, telefono in verticale col tocco vero. Le prove del server coprono squadre a frame alterni, tiro saltato e
+  uscite. **Da provare dal proprietario su staging**, meglio in due telefoni.
 
 ## Da decidere col proprietario
 

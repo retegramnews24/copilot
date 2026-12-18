@@ -9,6 +9,10 @@ import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { canvasTex, neonText, parquet } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { ARCO, BOWL, MURO_BOWLING, postiBirilli, postiPalle } from './bowling-misure.js?v=7b46a3a3d0';
+import { puntiSu, tabletSu } from './bowling-schermi.js?v=58f24fdcc4';
+
+// la sala costruita (per il gioco, bowling.js: birilli, palle e schermi)
+export const SALA_BOWLING = { sala: null };
 
 // numeri a caso sempre uguali (il muro LED è lo stesso per tutti)
 function caso(seme) {
@@ -63,51 +67,9 @@ function disegnoLed() {
   });
 }
 
-// schermo dei punti a riposo: a sinistra il riquadro col numero della pista, a destra il campo chiaro, sotto la barra
-function disegnoPunti(n) {
-  return canvasTex(512, 296, (g, w, h) => {
-    g.fillStyle = '#e9eef6';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#f6f9ff';
-    g.fillRect(0, 0, 164, h - 30);
-    g.fillStyle = '#9aa6bb';
-    g.fillRect(164, 0, 2, h - 30);
-    g.fillStyle = '#10307a';
-    g.fillRect(0, h - 30, w, 30);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = '#4a5878';
-    g.font = 'bold 22px Arial, sans-serif';
-    g.fillText('PISTA', 82, 30);
-    g.font = 'bold 150px Arial, sans-serif';
-    g.fillText(String(n), 82, 150);
-    g.font = '20px Arial, sans-serif';
-    g.fillText('pista libera', 338, 133);
-    g.fillStyle = '#ffffff';
-    g.font = '15px Arial, sans-serif';
-    g.textAlign = 'right';
-    g.fillText('tocca il tablet per giocare', w - 14, h - 14);
-  });
-}
-
-// tablet del caricatore: scuro, col numero grande e le scritte chiare
-function disegnoTablet(n) {
-  return canvasTex(320, 248, (g, w, h) => {
-    g.fillStyle = '#142033';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#eaf2ff';
-    g.textBaseline = 'middle';
-    g.textAlign = 'center';
-    g.font = 'bold 120px Arial, sans-serif';
-    g.fillText(String(n), 66, h / 2 + 22);
-    g.font = '20px Arial, sans-serif';
-    g.fillText('Benvenuti al', 210, 62);
-    g.font = 'bold 24px Arial, sans-serif';
-    g.fillText('BINOTTOLAND', 210, 94);
-    g.font = '18px Arial, sans-serif';
-    g.fillText('pista pronta', 210, 168);
-  });
-}
+// schermo dei punti a riposo e tablet del caricatore: i disegni sono in bowling-schermi.js (li rifà il gioco)
+const disegnoPunti = n => canvasTex(512, 296, (g, w, h) => puntiSu(g, w, h, n));
+const disegnoTablet = n => canvasTex(320, 248, (g, w, h) => tabletSu(g, w, h, n));
 
 // legno a doghe lungo la pista: 8 doghe per immagine, con le giunte sfalsate
 function doghe(chiaro, scuro, giunta) {
@@ -342,6 +304,7 @@ export function buildBowlingRoom(kit) {
 
   // ---------- i pezzi di Blender ----------
   const sala = { birilli: [], palle: null, schermi: new Map() };
+  SALA_BOWLING.sala = sala;
   const tvSpenta = std('#020308', 0.15);
   const materiali = {
     // piste chiare e lucide, rincorsa satinata

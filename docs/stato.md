@@ -60,7 +60,16 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
    GT ai cabinati 1 e 2 come prima (`_prova-gt-amici.html`, che ora preme E per Singolo invece di R).
 2. **Rilascio su `main`**: fatto, **1.1.25** (sopra, «Versioni»).
 
-## Sala bowling (18 dicembre 2026; la sala è su staging, del gioco è fatto il giro 1 e scelto il tiro, modo 2)
+## Sala bowling (18 dicembre 2026; sala e gioco su staging)
+
+- **Il gioco nella Lobby, giro 2 (18 dicembre, notte; su `staging`).** Il proprietario non sapeva come farlo partire:
+  ora al tablet di ogni pista «Gioca a bowling · pista N» apre «Da solo» (allenamento: gratis, senza record) o
+  «Online» (sala d'attesa da 2 a 8, «Ognuno per sé» o 2-4 squadre a frame alterni, «Via!» di chi l'ha aperta; gratis,
+  5 gettoni a chi vince, a squadre a ognuno). **Regole nuove decise dal proprietario** (al posto di «fino a 4 sulla
+  stessa pista» e del gettone da soli): `docs/bowling.md`, «Il gioco» e «Il gioco nella Lobby». Tablet con «Benvenuti
+  al bowling di Binottoland», tabellone sugli schermi delle piste. Provato nell'anteprima con un'amica finta
+  (`_prova-bowling-lobby.html`). **Da provare dal proprietario su staging, meglio in due telefoni:** allenamento,
+  partita online, a squadre, che l'altro telefono veda tirare e cadere i birilli uguali, premio di 5 gettoni.
 
 - **Giro 1 del gioco, su `staging` (18 dicembre, notte): fisica e pagina di prova del tiro.** Fisica del gioco in
   `public/bowling-fisica.js` (motore nostro, stesso risultato al bit su telefono e server, prova
@@ -93,8 +102,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - **Regole del gioco decise** (18 dicembre, sera; `docs/bowling.md`, «Il gioco»): 10 frame veri; da soli o a turni
   fino a 4 sulla stessa pista; 1 gettone a partita e 5 a chi supera il record di tutti, come il flipper; il tiro lo
   fa il personaggio («deve poter prendere una palla e deve correre, abbassarsi e tirare»).
-- **Da fare**: il resto del gioco dopo la scelta del tiro (sopra);
-  luci calcolate e riflessi veri anche per la sala bowling (oggi ha solo le luci del gioco: le piste non riflettono
+- **Da fare**: luci calcolate e riflessi veri anche per la sala bowling (oggi ha solo le luci del gioco: le piste non riflettono
   birilli e muro LED come in Blender); cosa mostrano muro LED e televisori.
 
 ## Binotto Rally (17-18 dicembre 2026, su `main` dalla 1.1.25)
