@@ -9,9 +9,12 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Versioni
 
-- `main` e `staging`: **1.1.24** (17 dicembre, col sì del proprietario: quattro quadri delle corse in sala biliardo
-  con la targhetta «Imola '26», `lobby3d.js` di nuovo sotto il tetto; prove di GitHub e numero sull'app vera **da
-  controllare**). Porta sull'app vera anche la **1.1.23** (17 dicembre: film del cinema solo vicino al cinema, Esc
+- `main` e `staging`: **1.1.25** (18 dicembre, col sì del proprietario dopo la sua prova su staging: Binotto Rally da
+  soli, online, cabinati 3 e 4 col Link e la corsa dal vivo; volume in GT e Rally; nome piccolo sopra le auto in GT;
+  portale e scivolo nella Lobby 3D; cinema acceso in tutta la Lobby; quadro di Binottoland sulla parete del murale).
+  Prove di GitHub e numero sull'app vera **da controllare**.
+- Prima la **1.1.24** (17 dicembre: quattro quadri delle corse in sala biliardo con la targhetta «Imola '26»,
+  `lobby3d.js` di nuovo sotto il tetto). Porta sull'app vera anche la **1.1.23** (17 dicembre: film del cinema solo vicino al cinema, Esc
   dalle Impostazioni torna alla Lobby 3D, tolta la chiazza sul soffitto dell'atrio, l'amministratore vede le luci come
   tutti), che era rimasta nella cartella di `main` senza push e con la prova delle misure dei file che cadeva. Prima la **1.1.22** (16 dicembre: pannello della
   porta segreta del colore del muro; app vera alla 1.1.22 vista col DevTools il 17 dicembre). Prima la **1.1.21**
@@ -55,10 +58,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 1. **Corsa dal vivo sugli schermi dei cabinati del rally (3 e 4)**: fatta e su `staging` (`docs/binotto-rally.md`,
    tappa 3). Provata in `_prova-rally-amici.html` (schermo del 3 con la corsa di Carla ridisegnata, gioco vero al 4);
    GT ai cabinati 1 e 2 come prima (`_prova-gt-amici.html`, che ora preme E per Singolo invece di R).
-2. **Poi rilascio su `main`** (Rally da soli, online, cabinati 3 e 4, volume, nome sopra le auto di GT): prima si scrive
-   cosa si carica e si aspetta il sì del proprietario in chat.
+2. **Rilascio su `main`**: fatto, **1.1.25** (sopra, «Versioni»).
 
-## Binotto Rally, gioco da soli (17 dicembre 2026, su `staging`)
+## Binotto Rally (17-18 dicembre 2026, su `main` dalla 1.1.25)
 
 - Gioco di rally nostro (`docs/binotto-rally.md`), **su staging**: scheda «Binotto Rally» nella pagina Giochi
   (Singolo, gratis), 5 prove speciali col loro paesaggio, prova singola o campionato (3 o 5 prove, tempi sommati, +10 s
@@ -78,7 +80,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   copriva la strada davanti; ora è piccolo e di grandezza fissa, più in alto, e sfuma tra 16 e 10 m
   (`public/binotto-gt/corsa.js`, timbri aggiornati). Provato in `_prova-gt-corsa.html`; **da guardare su staging**.
 
-## Cinema acceso in tutta la Lobby, a bassa qualità lontano (17 dicembre 2026, sera, su `staging`)
+## Cinema acceso in tutta la Lobby, a bassa qualità lontano (17 dicembre 2026, sera, su `main` dalla 1.1.25)
 
 - Il proprietario: «il cinema non deve spegnersi, passa a bassa risoluzione, se no si spegne la tv olografica». Il film
   gira di nuovo ovunque nella Lobby 3D; oltre 7 m dal cinema i canali HLS vanno al livello più leggero (`docs/cinema.md`).
@@ -86,7 +88,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   con un canale vero no. **Da guardare dal proprietario su staging:** l'ologramma col film acceso stando lontano; da
   misurare quanto scarica il canale nell'atrio.
 
-## Portale e scivolo nella Lobby 3D (17 dicembre 2026, su `staging`)
+## Portale e scivolo nella Lobby 3D (17 dicembre 2026, su `main` dalla 1.1.25)
 
 - Idea del proprietario: un portale che appare ogni 3-10 minuti in un punto a caso (pavimento o muro), entra uno solo,
   scivolo chiuso colorato, si esce da un altro portale a caso, niente premi, nessun nome né avviso. Tubo e portale
@@ -99,7 +101,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   **Da provare dal proprietario su staging:** aspettare un portale (o più telefoni), la discesa sul telefono, che
   l'altro telefono veda il portale chiudersi.
 
-## Sala giochi: la stampa «Binottoland» sulla parete del murale (17 dicembre 2026, su `staging`)
+## Sala giochi: la stampa «Binottoland» sulla parete del murale (17 dicembre 2026, su `main` dalla 1.1.25)
 
 - **Fatto:** il quadro col pilota, che stava dietro i cabinati di Binotto GT, è sulla parete del murale, nel punto
   segnato dal proprietario su una foto (`framedPrint` in `public/lobby3d/bacheca.js`, x -15,45, centro a 1,95 m).
