@@ -80,6 +80,9 @@ const PAGES = [
   ['/_prova-pingpong.html', 'window.pronto === true'],
   // ping pong «La fionda» (anteprima/_prova-fionda.html): tavolo, personaggi e tiro calcolato
   ['/_prova-fionda.html', 'window.pronto === true'],
+  // il tiro del bowling (anteprima/_prova-bowling.html): sala e personaggio caricati, e un tiro intero senza dita
+  // (prende la palla, rincorsa, la lascia nella tasca): dieci birilli giù
+  ['/_prova-bowling.html', 'window.pronto === true && window.prova.tiroDiProva() === 10'],
   // fuoco del caminetto della sala poker (anteprima/_prova-fuoco.html): caminetto caricato e fuoco acceso
   ['/_prova-fuoco.html', '!!window.fuocoProva?.()'],
   // sala poker dentro la Lobby (anteprima/_prova-sala-poker.html): modello della sala arrivato (150 s: su GitHub 60 s

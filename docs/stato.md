@@ -60,7 +60,18 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
    GT ai cabinati 1 e 2 come prima (`_prova-gt-amici.html`, che ora preme E per Singolo invece di R).
 2. **Rilascio su `main`**: fatto, **1.1.25** (sopra, «Versioni»).
 
-## Sala bowling (18 dicembre 2026; la sala è su staging, il gioco è da fare)
+## Sala bowling (18 dicembre 2026; la sala è su staging, del gioco è fatto il giro 1: il tiro da provare)
+
+- **Giro 1 del gioco, su `staging` (18 dicembre, notte): fisica e pagina di prova del tiro.** Fisica del gioco in
+  `public/bowling-fisica.js` (motore nostro, stesso risultato al bit su telefono e server, prova
+  `tests/bowling-fisica.test.mjs`: strike dalla tasca, canalina, gancio, secondo tiro). Il personaggio che prende la
+  palla, fa la rincorsa, si abbassa e la lascia in `public/lobby3d/bowling-tiro.js`. **Da provare dal proprietario:**
+  http://localhost:8788/_prova-bowling.html, i tre modi di tirare (1 Tieni e lascia, 2 Lancio col dito, 3 Tre tocchi)
+  e i cursori (⚙), anche col dito sul telefono; **poi sceglie il modo e i valori** («Copia le scelte») e si va avanti
+  con partita, turni, gettoni e schermi (`docs/bowling.md`, «Il tiro: pagina di prova» e «Giri dopo»).
+- **Palle di marmo, vena del legno, soffitto a pannelli** (il proprietario: «non ci sono le texture di Blender su
+  palle etc»): i disegni fatti coi nodi di Blender non entrano nel modello, rifatti nel codice della sala
+  (`sala-bowling.js`). Visti nella pagina di prova; **da guardare dal proprietario su staging** nella Lobby.
 
 - Richiesta del proprietario: la sala biliardo diventa «biliardo e bowling», porta ad arco sul muro di fondo verso
   una sala nuova col bowling. Fatta prima in Blender guardando la sua foto (`blender/sala-biliardo-bowling.blend`,
@@ -76,7 +87,7 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 - **Regole del gioco decise** (18 dicembre, sera; `docs/bowling.md`, «Il gioco»): 10 frame veri; da soli o a turni
   fino a 4 sulla stessa pista; 1 gettone a partita e 5 a chi supera il record di tutti, come il flipper; il tiro lo
   fa il personaggio («deve poter prendere una palla e deve correre, abbassarsi e tirare»).
-- **Da fare**: il gioco, cominciando da una pagina di prova per il tiro del personaggio (mira, forza ed effetto);
+- **Da fare**: il resto del gioco dopo la scelta del tiro (sopra);
   luci calcolate e riflessi veri anche per la sala bowling (oggi ha solo le luci del gioco: le piste non riflettono
   birilli e muro LED come in Blender); cosa mostrano muro LED e televisori.
 

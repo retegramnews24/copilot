@@ -119,7 +119,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Lobby 3D | `docs/finiture-lobby.md` | `public/lobby3d/` |
 | Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |
 | Ping pong | `docs/ping-pong.md` | `blender/pingpong*.blend`, `public/lobby3d/pingpong*.js`, `public/pingpong-fisica.js`, `anteprima/_prova-fionda.html` |
-| Bowling (sala dietro il biliardo: nella Lobby c'è la sala, il gioco è da fare) | `docs/bowling.md` | `public/lobby3d/sala-bowling.js`, `bowling-misure.js`, `models/bowling.glb`; in Blender `blender/bowling_build.py` (sala ed `esporta()`), `blender/bowling_esporta.py`, `blender/bowling_fisica.py`, `blender/sala-biliardo-bowling.blend` |
+| Bowling (sala dietro il biliardo: nella Lobby c'è la sala; del gioco ci sono la fisica e la pagina di prova del tiro) | `docs/bowling.md` | `public/lobby3d/sala-bowling.js`, `bowling-misure.js`, `models/bowling.glb`; gioco: `public/bowling-fisica.js`, `public/lobby3d/bowling-tiro.js`, `anteprima/_prova-bowling.html`, `tests/bowling-fisica.test.mjs`; in Blender `blender/bowling_build.py` (sala ed `esporta()`), `blender/bowling_esporta.py`, `blender/bowling_fisica.py`, `blender/sala-biliardo-bowling.blend` |
 | Air hockey | `docs/air-hockey.md` | `blender/airhockey_build.py`, `public/airhockey-fisica.js`, `public/lobby3d/airhockey.js`, `server/club/airhockey-hub.js` |
 | Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
 | Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |

@@ -1,7 +1,9 @@
 # Bowling
 
 Sala nuova dietro la sala biliardo, che diventa «biliardo e bowling» (richiesta del proprietario, 18 dicembre 2026).
-La sala è fatta in Blender ed è nella Lobby 3D (su staging dal 18 dicembre 2026); il gioco viene dopo.
+La sala è fatta in Blender ed è nella Lobby 3D (su staging dal 18 dicembre 2026). Il gioco si scrive a giri: fatto il
+giro 1 (fisica del gioco e pagina di prova del tiro, più sotto «Il tiro: pagina di prova»); il proprietario sceglie
+come si tira, poi partita, turni, gettoni e schermi.
 
 ## Nella Lobby 3D
 
@@ -26,6 +28,13 @@ sala pure, poi implementiamo il gioco», «includerla ovviamente nel caricamento
 - **Birilli e palle** sono un pezzo solo ripetuto (a istanze: 80 birilli, 40 palle coi loro colori): li muoverà il
   gioco. **Schermi e muro LED li disegna il codice** (i pezzi di Blender hanno la mappa da 0 a 1): schermi dei
   punti, tablet, muro LED coi trattini e i numeri delle piste; i televisori in mezzo sono spenti.
+- **I disegni fatti coi nodi di Blender non entrano nel modello** (il proprietario, 18 dicembre notte: «non ci sono
+  le texture di Blender su palle etc»): il file `.glb` porta colori e immagini, non i nodi (rumore, mattoni). Rifatti
+  nel codice della sala: le **palle di marmo a due colori** (lo stesso rumore di `palla_marmo`, calcolato dal
+  programma grafico della palla: primo colore dell'istanza, secondo colore e «seme» in più per istanza, così ogni
+  palla ha le sue macchie; colori di Blender), la **vena del legno** sulle doghe di piste e rincorsa, il **soffitto a
+  pannelli da 60 cm** con la fuga scura. Un disegno nuovo fatto coi nodi in Blender va rifatto così, o cotto in
+  un'immagine prima di esportare.
 - **Urti**: oltre la linea di fallo non si cammina; divani, tavolini e caricatori fermano.
 - **Luci**: tre luci del gioco (rosa sulle piste vicine, arancio sulle lontane, blu-viola su divani e rincorsa),
   forti perché la sala è lunga 31 m; neon, faretti, muro LED e schermi brillano da soli. I muri hanno il rosso del
@@ -166,9 +175,56 @@ prima fai delle simulazioni». Corpi rigidi di Blender (Bullet), 60 fotogrammi a
 
 - L'effetto curva come una palla vera: 5 giri al secondo con l'asse girato a metà fanno circa 55 cm di curva in 18 m.
 
+## Fisica del gioco (`public/bowling-fisica.js`, 18 dicembre 2026, notte)
+
+La stessa fisica, scritta per il gioco: un modulo senza grafica, uguale per telefono e server (prova:
+`tests/bowling-fisica.test.mjs`).
+
+- **Un motore nostro, piccolo, niente librerie** (in `public/vendor/` ci sono solo three e hls; una libreria di fisica
+  pesa centinaia di KB e non dà lo stesso risultato su ogni dispositivo). La palla è una sfera, il birillo è il suo
+  **profilo vero** girato attorno all'asse (quello di `bowling_build.py`, col collo: in Blender era la forma convessa),
+  col baricentro a 14,5 cm e le masse girate calcolate dal profilo. Urti a impulsi con attrito e rimbalzo, 960 passi
+  al secondo, 6 giri del risolutore a passo. Un tiro intero si calcola in circa 0,15 s.
+- **Stesso risultato al bit su telefono e server**: nei passi ci sono solo somme, prodotti, divisioni e radici
+  quadrate (niente `sin`, `cos`, `hypot`, numeri a caso); il tiro parte da **numeri interi** (millimetri, mm/s,
+  millesimi di radiante al secondo: `rilascio()` e `quantizza()`), che sono quelli da mandare al server; il telefono
+  va avanti a passi interi (`avanza`) e il server fa tutto il tiro in un colpo (`simula`). La prova confronta le due
+  strade numero per numero. `lancioValido()` è il controllo del server sui numeri che arrivano.
+- **Valori**: quelli di Blender (palla-legno 0,04 con l'olio e 0,13 asciutto, palla-birillo 0,12 e rimbalzo 0,61,
+  birillo-legno 0,40, birillo-birillo 0,36 e 0,56; sponde, canaline, fossa e tenda coi loro). In più: un birillo
+  steso che rotola sul legno si ferma (in Blender rotolava per secondi) e 4,5 s dopo il primo birillo toccato «scende
+  la spazzola» e si contano. Giù = inclinato più di 30°, steso, in canalina o nella fossa; un birillo spostato ma in
+  piedi resta in piedi. Per il secondo tiro `nuovoTiro({ birilli })` rimette solo quelli rimasti, al loro posto.
+- **La pista**: legno, olio sui primi 12,19 m, canaline (la conca vera, larga 23,5 cm e fonda 6,5), copertura fra le
+  piste, ringhiera col neon, sponde nere ai lati dei birilli, fine del legno, fossa, tenda, macchina sopra il mazzo.
+  Uguale per tutte le piste e a specchio (le sponde stanno a 83,8 cm dal centro da tutte e due le parti; nel modello
+  dal lato del ritorno palle sono 6 cm più in là: non si vede e così nessuna pista è più facile).
+- **La palla torna con Blender**: stessa velocità ai birilli, stesso tempo, stessa curva. I birilli no, numero per
+  numero: è un altro motore, e il bowling amplifica ogni differenza. Tiri sulla pista (birilli giù su 10):
+
+| Tiro | Birilli giù | Velocità (m/s) partenza → ai birilli | Tempo ai birilli |
+| --- | --- | --- | --- |
+| Dritto nella tasca 1-3, senza giri | 10 (strike) | 8,00 → 6,28 (Blender 6,27) | 2,40 s (2,42) |
+| Dritto nella tasca 1-3, rotola a 5 giri/s | 10 (strike) | 8,00 → 6,69 (6,67) | |
+| Nella tasca 1-2 | 10 | | |
+| Lenta (5,5 m/s) nella tasca | 10 | 5,50 → 3,93 (3,92) | 3,81 s (3,83) |
+| In pieno sul birillo 1, perfetto al centro | 10 (caso a specchio) | 8,00 → 6,28 | |
+| In pieno, 1 o 2 cm fuori centro | 9 (resta il 7 o il 10) · 7 (restano 2-4-7 o 3-6-10) | | |
+| Fuori dalla tasca, 10-15 cm dal centro | 8 o 9 (restano 5 e 8, o uno dei due) | | |
+| Di lato, 22 cm dal centro | 7 (restano 1, 2, 4) | | |
+| In canalina | 0 (la palla resta nella canalina fino alla fossa) | | |
+| Gancio da destrorso (5 giri/s, effetto −0,45), nella tasca | 10 (strike) | 8,00 → 6,49 (6,47) | |
+| Gancio che passa dall'altra parte del birillo 1 | 7 (restano 3, 6, 10) | | |
+
+- Effetto: 5 giri al secondo con l'asse girato a metà curvano di **56 cm in 18 m** (Blender: circa 55).
+- La tasca è larga: dritta a 8 m/s lo strike viene da 3 a 9 cm dal centro (da tutte e due le parti). Differenza da
+  Blender: lì il tiro in pieno sul birillo 1 ne lasciava quattro (4, 6, 7, 10); qui il centro perfetto li abbatte
+  tutti e appena fuori centro ne restano da uno a tre. Se il gioco risulta troppo facile, si stringe da qui (attriti e
+  rimbalzi dei birilli in cima a `bowling-fisica.js`), rifacendo la prova.
+
 ## Il gioco: regole decise dal proprietario (18 dicembre 2026, sera)
 
-Chieste con le domande a scelta; il gioco è ancora da scrivere.
+Chieste con le domande a scelta; il gioco si scrive a giri (fatto il giro 1: fisica e pagina di prova del tiro).
 
 - **Partita: 10 frame veri**, come il bowling: due tiri a frame, strike e spare che contano coi tiri dopo, tiro in
   più al decimo. Massimo 300 punti.
@@ -180,9 +236,55 @@ Chieste con le domande a scelta; il gioco è ancora da scrivere.
   nella Lobby, non un comando astratto: va al caricatore e prende una palla, fa la rincorsa, si abbassa e la lascia.
   Da decidere facendo (prima in una pagina di prova, come per la fionda del ping pong): come si danno mira, forza ed
   effetto durante la rincorsa, da telefono e da computer.
-- Vale la fisica già provata in Blender (più sotto): i valori vanno portati nel gioco, uguali per telefono e server.
+- Vale la fisica già provata in Blender (più sopra): i valori sono portati nel gioco, uguali per telefono e server
+  («Fisica del gioco»).
+
+## Il tiro: pagina di prova (giro 1, 18 dicembre 2026, notte)
+
+`anteprima/_prova-bowling.html` (http://localhost:8788/_prova-bowling.html): la sala vera, la pista 5, il personaggio
+di Binottoland che tira, la fisica del gioco. **Il proprietario prova i tre modi e i cursori e sceglie; poi si scrive
+il gioco.**
+
+- **Cosa fa il personaggio** (`public/lobby3d/bowling-tiro.js`): «Prendi la palla» → va al caricatore, si china sul
+  piatto, prende la prima palla della fila (le altre scorrono avanti) e va al punto di partenza con la palla al
+  petto; rincorsa: la palla va avanti, scende, il braccio va dietro; al «lascia» si abbassa scivolando sul piede
+  sinistro (gamba destra dietro di traverso) e la palla parte quando il braccio passa in basso, a circa 18 cm da
+  terra; poi il braccio sale e resta a guardare. La palla tirata torna dal cofano in fondo alla fila. Si tira con la
+  destra; alla partenza sta 25 cm a sinistra del centro, così la mano è sulla tasca 1-3.
+- **Fallo**: il piede davanti (32 cm più avanti dei fianchi) non deve passare la linea, né prima né dopo aver
+  lasciato. Tiro con fallo: zero, i birilli tornano com'erano. Passare la linea con la palla in mano: tiro perso.
+- **Tre modi di dare mira, forza ed effetto** (telefono e computer):
+  1. **Tieni e lascia**: la mira si sceglie prima (trascinando sulla pista, o ← →; la riga azzurra sulla pista); si
+     tiene premuto il tasto (o Spazio): il personaggio corre e la forza sale con la rincorsa; spostando il dito di
+     lato si dà l'effetto; si lascia per tirare. Più tardi si lascia più forte è il tiro, ma oltre il rosso è fallo.
+  2. **Lancio col dito**: «Vai» e il personaggio corre da solo; vicino alla linea si striscia il dito in avanti:
+     veloce = forte, storto = mira, curvo = effetto. Chi non striscia in tempo passa la linea (fallo).
+  3. **Tre tocchi**: mira, forza ed effetto vanno e tornano da soli; un tocco ferma la mira (e parte la rincorsa), uno
+     la forza, uno l'effetto; la palla la lascia da solo nel punto giusto (qui il fallo non c'è).
+  In tutti: ◀ ▶ (A, D) spostano i piedi prima della rincorsa.
+- **Cursori** (⚙): velocità e lunghezza della rincorsa, tempo dal «lascia» alla palla, scivolata, forza minima e
+  massima (4,5-9 m/s, cioè 16-32 km/h), giri e asse dell'effetto, quanto si può mirare di lato, sensibilità del dito
+  nei modi 1 e 2, velocità delle barre nel modo 3, rallentatore per guardare il movimento. «Copia le scelte» mette
+  negli appunti modo e valori; restano anche nel browser. I valori di partenza sono `TIRO` in `bowling-tiro.js`.
+- **Telecamera** (solo della prova, nel gioco si decide con la Lobby): sopra la spalla destra, poi stacca dietro la
+  palla e si alza sui birilli. Tiri 1 e 2 come in un frame (dopo due tiri, o uno strike, birilli nuovi).
+- **Per provare senza dita** (dalla Console): `prova.auto({ mira, forza, effetto, piedi, quando })` fa un tiro intero
+  e risponde coi birilli; `prova.salta(quando, secondi)` manda avanti il gioco senza aspettare i fotogrammi;
+  `prova.vedi('rilascio', 1)` ferma tutto e mostra una posa di fianco (`prova.fermo = false` riparte);
+  `prova.tiroDiProva()` è il tiro che fa `tests/pagine.test.mjs` (dieci birilli).
+- Provato nell'anteprima (computer e telefono finto): i tre modi con tasti e dita finte, strike dalla tasca, tiro
+  piano lasciando presto, secondo tiro sui birilli rimasti, fallo passando la linea (con e senza palla), palle che
+  scorrono e tornano, pose viste di fianco. **Non provato con un dito vero**: lo fa il proprietario.
+
+## Giri dopo (quando il tiro è scelto)
+
+Partita a 10 frame col punteggio vero in un modulo di regole con la sua prova; turni fino a 4 sulla stessa pista e
+stato della pista sul server (il server rifà il tiro con `simula` dai numeri interi); 1 gettone a partita e record di
+tutti con 5 gettoni; schermi dei punti e tablet con la partita vera; chi è in sala vede tirare gli altri; punto
+d'azione «Bowling» ai caricatori; menu e tasti secondo gli standard. Nella Lobby braccia e testa del personaggio stanno
+sul corpo: per il tiro vanno attaccate al busto (`preparaTiratore`) e rimesse dopo (`liberaTiratore`).
 
 ## Da decidere col proprietario
 
-- Come si danno mira, forza ed effetto mentre il personaggio corre (si prova in una pagina dell'anteprima).
+- **Come si tira**: uno dei tre modi della pagina di prova (o un misto), coi valori dei cursori.
 - Cosa mostra il muro LED (proiezioni: film del cinema, punti, altro) e i televisori in mezzo agli schermi.

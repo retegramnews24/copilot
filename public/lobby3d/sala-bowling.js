@@ -117,6 +117,17 @@ function doghe(chiaro, scuro, giunta) {
       const y = (d * h) / 8;
       g.fillStyle = d % 2 ? chiaro : scuro;
       g.fillRect(0, y, w, h / 8);
+      // la vena del legno, lungo la doga (in Blender un rumore stirato sopra le doghe)
+      for (let v = 0; v < 7; v++) {
+        const yv = y + 2 + r() * (h / 8 - 4),
+          onda = (r() - 0.5) * 5;
+        g.strokeStyle = r() > 0.5 ? 'rgba(70,40,20,0.10)' : 'rgba(255,240,220,0.10)';
+        g.lineWidth = 1 + r() * 1.5;
+        g.beginPath();
+        g.moveTo(0, yv);
+        g.bezierCurveTo(w * 0.3, yv + onda, w * 0.7, yv - onda, w, yv);
+        g.stroke();
+      }
       g.fillStyle = giunta;
       g.fillRect(0, y, w, 1);
       g.fillRect(Math.floor(r() * w), y, 2, h / 8);
@@ -129,11 +140,71 @@ function doghe(chiaro, scuro, giunta) {
   return t;
 }
 
-// colori delle palle, dal piatto verso il cofano: la fila dalla parte della pista dispari e quella della pari
+// Le palle sono di «marmo» a due colori come in Blender (bowling_build.py, palla_marmo): lì il disegno è fatto coi
+// nodi (un rumore che mescola i due colori), e i nodi non entrano nel file del modello; qui lo stesso rumore lo fa il
+// programma grafico della palla. Colori di Blender, dal piatto verso il cofano: la fila dalla parte della pista
+// dispari (arancio, rossa, blu, azzurra, verde acqua) e quella della pari (verde, corallo, viola, azzurra, verde).
+const ARANCIO = [1.0, 0.35, 0.02, 0.9, 0.12, 0.02],
+  ROSSA = [0.85, 0.02, 0.05, 0.35, 0.0, 0.02],
+  BLU = [0.05, 0.25, 1.0, 0.02, 0.05, 0.35],
+  AZZURRA = [0.8, 0.88, 1.0, 0.08, 0.3, 0.9],
+  ACQUA = [0.0, 0.6, 0.55, 0.0, 0.25, 0.3],
+  VERDE = [0.25, 0.8, 0.05, 0.02, 0.35, 0.05],
+  CORALLO = [1.0, 0.25, 0.1, 0.7, 0.05, 0.02],
+  VIOLA = [0.55, 0.1, 0.9, 0.15, 0.02, 0.35];
 const PALLE = [
-  ['#ff5a0a', '#c8101a', '#1440e0', '#bcd4ff', '#0a8f86'],
-  ['#58c818', '#ff4a22', '#7a22d8', '#bcd4ff', '#58c818']
+  [ARANCIO, ROSSA, BLU, AZZURRA, ACQUA],
+  [VERDE, CORALLO, VIOLA, AZZURRA, VERDE]
 ];
+// il materiale delle palle: il primo colore è quello dell'istanza, il secondo e il «seme» (ogni palla ha le sue
+// macchie) sono due valori in più per istanza; il rumore è calcolato sul punto della palla, come in Blender
+function materialePalle() {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.12, envMapIntensity: 1.6 });
+  m.name = 'bowling_palla_marmo';
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute vec3 colore2;\nattribute float seme;\nvarying vec3 vColore2;\nvarying vec3 vMarmo;'
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvColore2 = colore2;\nvMarmo = position * 3.0 + vec3(seme * 7.3, seme * 3.1, seme * 5.7);'
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vColore2;
+varying vec3 vMarmo;
+float casoMarmo(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+float rumoreMarmo(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(casoMarmo(i), casoMarmo(i + vec3(1, 0, 0)), f.x),
+        mix(casoMarmo(i + vec3(0, 1, 0)), casoMarmo(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(casoMarmo(i + vec3(0, 0, 1)), casoMarmo(i + vec3(1, 0, 1)), f.x),
+        mix(casoMarmo(i + vec3(0, 1, 1)), casoMarmo(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z);
+}
+float ondeMarmo(vec3 p) {
+  return (rumoreMarmo(p) + 0.5 * rumoreMarmo(p * 2.0) + 0.25 * rumoreMarmo(p * 4.0) + 0.125 * rumoreMarmo(p * 8.0)) / 1.875;
+}`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+vec3 piega = vec3(rumoreMarmo(vMarmo + 11.0), rumoreMarmo(vMarmo + 23.0), rumoreMarmo(vMarmo + 37.0)) - 0.5;
+diffuseColor.rgb = mix(vColor, vColore2, smoothstep(0.42, 0.58, ondeMarmo(vMarmo + 3.0 * piega)));`
+      );
+  };
+  return m;
+}
 
 export function buildBowlingRoom(kit) {
   const { glow, plane, point, scene, solid, std, wallMeshes, wallX, wallZ } = kit;
@@ -192,7 +263,33 @@ export function buildBowlingRoom(kit) {
   legno(xfondo - xa, lato - mezza, (xa + xfondo) / 2, (lato + mezza) / 2);
   // sotto piste e canaline un fondo scuro: dalle fessure non si vede il vuoto
   plane(xfondo - xa, 2 * mezza, std('#050506', 1), (xa + xfondo) / 2, -0.12, 0, 0, -Math.PI / 2);
-  plane(lunga, 2 * lato, std('#6a4458', 1), x0 + lunga / 2, H, 0, 0, Math.PI / 2);
+  // soffitto a pannelli da 60 cm con la fuga scura, come in Blender (_quadrotti): due pannelli per lato nell'immagine
+  const pannelli = canvasTex(256, 256, (g, w) => {
+    for (let i = 0; i < 2; i++)
+      for (let j = 0; j < 2; j++) {
+        g.fillStyle = (i + j) % 2 ? '#ffffff' : '#f2f0f1';
+        g.fillRect((i * w) / 2, (j * w) / 2, w / 2, w / 2);
+      }
+    g.fillStyle = '#4a4648';
+    for (const p of [0, w / 2]) {
+      g.fillRect(p - 1, 0, 3, w);
+      g.fillRect(0, p - 1, w, 3);
+    }
+    g.fillRect(w - 1, 0, 1, w);
+    g.fillRect(0, w - 1, w, 1);
+  });
+  pannelli.wrapS = pannelli.wrapT = THREE.RepeatWrapping;
+  pannelli.repeat.set(lunga / 1.2, (2 * lato) / 1.2);
+  plane(
+    lunga,
+    2 * lato,
+    new THREE.MeshStandardMaterial({ color: '#6a4458', map: pannelli, roughness: 1 }),
+    x0 + lunga / 2,
+    H,
+    0,
+    0,
+    Math.PI / 2
+  );
 
   // ---------- urti: oltre la linea di fallo non si cammina; divani, tavolini e caricatori ----------
   solid(xf, xfondo, -lato, lato);
@@ -308,16 +405,19 @@ export function buildBowlingRoom(kit) {
     const [palla] = forme('palla');
     if (palla) {
       const dove = BOWL.coppie.flatMap(z => postiPalle(z));
-      const tutte = new THREE.InstancedMesh(
-        palla.geometry,
-        new THREE.MeshStandardMaterial({ roughness: 0.15, envMapIntensity: 1.6 }),
-        dove.length
-      );
-      const tinta = new THREE.Color();
+      const tutte = new THREE.InstancedMesh(palla.geometry, materialePalle(), dove.length);
+      const tinta = new THREE.Color(),
+        secondo = new Float32Array(dove.length * 3),
+        seme = new Float32Array(dove.length);
       dove.forEach(({ lato, i, p }, k) => {
+        const c = PALLE[lato < 0 ? 0 : 1][i];
         tutte.setMatrixAt(k, m4.makeTranslation(p[0], p[1], p[2]));
-        tutte.setColorAt(k, tinta.set(PALLE[lato < 0 ? 0 : 1][i]));
+        tutte.setColorAt(k, tinta.setRGB(c[0], c[1], c[2]));
+        secondo.set(c.slice(3), k * 3);
+        seme[k] = k;
       });
+      palla.geometry.setAttribute('colore2', new THREE.InstancedBufferAttribute(secondo, 3));
+      palla.geometry.setAttribute('seme', new THREE.InstancedBufferAttribute(seme, 1));
       tutte.name = 'palle_bowling';
       tutte.userData.mobile = true;
       sala.palle = tutte;
