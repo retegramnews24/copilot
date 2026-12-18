@@ -275,6 +275,7 @@ export function creaGtCabinato(kit) {
     if (!Array.isArray(d.s) || d.s.length < 8) return;
     let v = dalVivo.get(d.cab);
     if (!v || v.from !== d.from) dalVivo.set(d.cab, (v = { from: d.from, campioni: [] }));
+    v.p = Number.isInteger(d.p) ? d.p : 0; // la prova del rally (cabinati 3 e 4)
     v.campioni.push({ t: performance.now(), s: d.s });
     if (v.campioni.length > 8) v.campioni.shift();
   });
@@ -307,6 +308,49 @@ export function creaGtCabinato(kit) {
     }
     caricando = false;
   }
+  // la prova del rally per chi guarda i cabinati 3 e 4 (docs/binotto-rally.md, tappa 3): una scena sola, col paesaggio
+  // leggero della prova di chi gioca (rifatto quando cambia la prova), luci e contorni come nel gioco
+  let rally = null,
+    caricandoRally = false;
+  async function caricaRally() {
+    caricandoRally = true;
+    try {
+      const [prove, mondo, auto3d, grafica] = await Promise.all([
+        import('../binotto-rally/prove.js?v=d2f999ef4a'),
+        import('../binotto-rally/mondo.js?v=bb4134ed73'),
+        import('../binotto-rally/auto3d.js?v=452bda3986'),
+        import('../binotto-rally/grafica.js?v=de5f3a054b')
+      ]);
+      const scena = new THREE.Scene();
+      const cielo = new THREE.HemisphereLight(0xffffff, 0x8a7a60, 1.3),
+        sole = new THREE.DirectionalLight(0xfff4e0, 2.4);
+      sole.position.set(-0.55, 1, 0.35);
+      scena.add(cielo, sole);
+      grafica.contorno.uniforms.schermo.value.set(336, 288);
+      grafica.contorno.uniforms.spessore.value = 2;
+      rally = { scena, cielo, prove, mondo, auto3d, id: null, paesaggio: null };
+      rally.camera = new THREE.PerspectiveCamera(62, 336 / 288, 0.3, 1600);
+    } catch {
+      /* si riprova alla prossima occasione */
+    }
+    caricandoRally = false;
+  }
+  function provaRally(p) {
+    const { prove } = rally;
+    const id = prove.PROVE[p]?.id || prove.PROVA_BASE;
+    if (rally.id === id) return;
+    rally.paesaggio?.togli();
+    rally.id = id;
+    rally.paesaggio = rally.mondo.creaMondo(
+      rally.scena,
+      prove.costruisciStrada(id),
+      prove.datiProva(id).tavolozza,
+      {
+        leggero: true
+      }
+    );
+    rally.cielo.color.set(rally.paesaggio.tavolozza.cielo).lerp(new THREE.Color('#ffffff'), 0.6);
+  }
   const angolo = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * f;
   // la fotografia del momento (un attimo indietro, tra le due più vicine)
   function adesso(v) {
@@ -335,14 +379,24 @@ export function creaGtCabinato(kit) {
   // una corsa sullo schermo del suo cabinato: la sua auto e le altre si mostrano solo durante il suo disegno
   function disegnaPista(S, v, ora) {
     const s = adesso(v),
-      P = pista,
+      R = RALLY_CAB.includes(S.spot.posto), // cabinati 3 e 4: la prova del rally
+      P = R ? rally : pista,
       dt = Math.min(0.15, (ora - (S.at || ora)) / 1000);
+    if (R) provaRally(v.p);
+    // auto: GT o rally, coi colori del personaggio (scocca come la maglietta, striscia come i pantaloncini)
+    const nuovaAuto = (scocca, striscia) =>
+      R
+        ? rally.auto3d.creaAuto({
+            livrea: scocca ? { scocca, striscia: striscia || '#e8c35a', tetto: scocca } : 'azzurro',
+            numero: 21
+          })
+        : pista.creaAuto({ scocca, striscia });
     S.at = ora;
     const chi = S.chi;
     const colori = (chi?.pose?.shirt || '') + (chi?.pose?.shorts || '');
     if (!S.auto || S.colori !== colori) {
       S.auto?.togli();
-      S.auto = P.creaAuto({ scocca: chi?.pose?.shirt, striscia: chi?.pose?.shorts });
+      S.auto = nuovaAuto(chi?.pose?.shirt, chi?.pose?.shorts);
       S.colori = colori;
       P.scena.add(S.auto.gruppo);
     }
@@ -359,7 +413,7 @@ export function creaGtCabinato(kit) {
     });
     const n = (s.length - 8) / 3;
     while (S.altre.length < n) {
-      const a = P.creaAuto({});
+      const a = nuovaAuto();
       P.scena.add(a.gruppo);
       S.altre.push(a);
     }
@@ -373,7 +427,7 @@ export function creaGtCabinato(kit) {
     // telecamera da dietro, come la vista del gioco sullo schermo del cabinato
     const sn = Math.sin(s[2]),
       cs = Math.cos(s[2]);
-    const voluto = new THREE.Vector3(s[0] - 6.6 * sn, 2.3, s[1] - 6.6 * cs);
+    const voluto = new THREE.Vector3(s[0] - (R ? 6.4 : 6.6) * sn, R ? 2.5 : 2.3, s[1] - (R ? 6.4 : 6.6) * cs);
     if (S.pos.distanceTo(voluto) > 40) S.pos.copy(voluto);
     S.pos.lerp(voluto, 1 - Math.exp(-dt * 7));
     S.guarda.set(s[0] + 3 * sn, 1, s[1] + 3 * cs);
@@ -456,10 +510,12 @@ export function creaGtCabinato(kit) {
       }
       for (const cab of [...schermi.keys()]) if (!accesi.some(x => x.sp.posto === cab)) spegniSchermo(cab);
       if (!accesi.length) return;
-      if (!pista) {
-        if (!caricando) caricaPista();
-        return;
-      }
+      // la pista di GT o la prova del rally, secondo i cabinati accesi (si caricano la prima volta che servono)
+      const vuoleRally = accesi.some(x => RALLY_CAB.includes(x.sp.posto)),
+        vuoleGT = accesi.some(x => !RALLY_CAB.includes(x.sp.posto));
+      if (vuoleRally && !rally && !caricandoRally) caricaRally();
+      if (vuoleGT && !pista && !caricando) caricaPista();
+      if ((vuoleRally && !rally) || (vuoleGT && !pista)) return;
       for (const { sp, chi } of accesi) {
         let S = schermi.get(sp.posto);
         if (!S) {

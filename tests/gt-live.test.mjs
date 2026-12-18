@@ -3,7 +3,12 @@
 import assert from 'node:assert/strict';
 import { GtLive, validGtLive, GT_LIVE_GAP, GT_WATCH_FOR } from '../server/club/club-gt-live.js';
 
-const ws = () => ({ inbox: [], send(t) { this.inbox.push(JSON.parse(t)); } });
+const ws = () => ({
+  inbox: [],
+  send(t) {
+    this.inbox.push(JSON.parse(t));
+  }
+});
 const seduto = (id, slot) => ({ user: { id }, inClub: true, clubPose: { station: 'binotto-gt', slot } });
 const foto = [1, 2, 0.5, 30, 0.1, 0, 0, 0];
 
@@ -31,7 +36,12 @@ assert.equal(io.inbox.length, 0); // a chi gioca non torna
 // troppo presto, cabinato sbagliato, non seduto lì: niente
 live.message(io, chi, { type: 'gt-live', cab: 1, s: foto }, t + GT_LIVE_GAP - 1);
 live.message(io, chi, { type: 'gt-live', cab: 2, s: foto }, (t += 200));
-live.message(io, { user: { id: 8 }, clubPose: { station: 'walk' } }, { type: 'gt-live', cab: 1, s: foto }, (t += 200));
+live.message(
+  io,
+  { user: { id: 8 }, clubPose: { station: 'walk' } },
+  { type: 'gt-live', cab: 1, s: foto },
+  (t += 200)
+);
 assert.equal(amico.inbox.length, 1);
 
 // chi arriva dopo riceve subito l'ultima fotografia
@@ -64,9 +74,20 @@ assert.deepEqual(
   [1, 3, 3]
 );
 
+// Binotto Rally ai cabinati 3 e 4 (numeri 2 e 3): con la fotografia arriva la prova (p); un p sbagliato si lascia fuori
+const rally = seduto(10, 2),
+  guarda = ws();
+live.message(guarda, { inClub: true }, { type: 'gt-watch', cab: 2 }, (t += 10));
+live.message(ws(), rally, { type: 'gt-live', cab: 2, s: foto, p: 3 }, (t += 100));
+assert.deepEqual(guarda.inbox.at(-1), { type: 'gt-live', cab: 2, from: '10', s: foto, p: 3 });
+live.message(ws(), rally, { type: 'gt-live', cab: 2, s: foto, p: 'x' }, (t += 100));
+assert.equal('p' in guarda.inbox.at(-1), false);
+
 // chi guarda e non si fa più sentire esce dall'elenco
 const prima = amico.inbox.length;
 live.message(io, chi, { type: 'gt-live', cab: 1, s: foto }, (t += GT_WATCH_FOR + 1000));
 assert.equal(amico.inbox.length, prima);
 
-console.log('PASS Binotto GT dal vivo: fotografie solo a chi guarda quel cabinato, ultima a chi arriva, fine partita.');
+console.log(
+  'PASS Binotto GT dal vivo: fotografie solo a chi guarda quel cabinato, ultima a chi arriva, fine partita.'
+);

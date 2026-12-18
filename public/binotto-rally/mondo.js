@@ -38,7 +38,10 @@ const liscia = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-export function creaMondo(scena, strada, nomeTavolozza) {
+// leggero: meno alberi e sassi (gli schermi dei cabinati del rally nella Lobby 3D, gt-cabinato.js)
+export function creaMondo(scena, strada, nomeTavolozza, { leggero = false } = {}) {
+  const quantiAlberi = leggero ? 500 : ALBERI,
+    quantiSassi = leggero ? 40 : SASSI;
   const T = TAVOLOZZE[nomeTavolozza] || TAVOLOZZE.estate;
   const SP = strada.punti,
     NS = SP.length;
@@ -164,7 +167,7 @@ export function creaMondo(scena, strada, nomeTavolozza) {
     tondi = [];
   {
     let prove = 0;
-    while (pini.length + tondi.length < ALBERI && prove++ < 100000) {
+    while (pini.length + tondi.length < quantiAlberi && prove++ < 100000) {
       const x = R.x0 - 230 + caso() * (R.x1 - R.x0 + 460),
         z = R.z0 - 230 + caso() * (R.z1 - R.z0 + 460);
       const d = distStrada(x, z);
@@ -228,9 +231,9 @@ export function creaMondo(scena, strada, nomeTavolozza) {
   const sassi = new THREE.InstancedMesh(
     piatta(new THREE.DodecahedronGeometry(0.7, 0)),
     toon({ color: 0x9a948a }),
-    SASSI
+    quantiSassi
   );
-  for (let i = 0; i < SASSI;) {
+  for (let i = 0; i < quantiSassi;) {
     const p = SP[Math.floor(caso() * NS)];
     const lato = (caso() < 0.5 ? -1 : 1) * (W / 2 + BORDO + 0.4 + caso() * 9);
     const x = p.x + p.sx * lato,

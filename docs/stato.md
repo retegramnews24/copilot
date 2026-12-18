@@ -52,10 +52,9 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 
-1. **Corsa dal vivo sugli schermi dei cabinati del rally (3 e 4)**, come per GT: chi guarda da vicino vede la corsa di
-   chi gioca (oggi vede solo titolo e «AL VOLANTE: nome»). Strada: fotografia della corsa dal gioco del rally
-   (`gtSchermo.fotografia`, oggi null), `G.dalVivo` per il rally in `binotto-gt-link.js`, ridisegno della prova del
-   rally per chi guarda in `lobby3d/gt-cabinato.js` (oggi ridisegna solo la pista di GT).
+1. **Corsa dal vivo sugli schermi dei cabinati del rally (3 e 4)**: fatta e su `staging` (`docs/binotto-rally.md`,
+   tappa 3). Provata in `_prova-rally-amici.html` (schermo del 3 con la corsa di Carla ridisegnata, gioco vero al 4);
+   GT ai cabinati 1 e 2 come prima (`_prova-gt-amici.html`, che ora preme E per Singolo invece di R).
 2. **Poi rilascio su `main`** (Rally da soli, online, cabinati 3 e 4, volume, nome sopra le auto di GT): prima si scrive
    cosa si carica e si aspetta il sì del proprietario in chat.
 

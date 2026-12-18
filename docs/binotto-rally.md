@@ -58,8 +58,16 @@ deve essere per 3 e 4», «stesso tipo di visuali», **volume regolabile** in tu
   fianchi rosso e oro col 21, neon ocra; schermo da fermi col titolo del rally e «AL VOLANTE: nome» o INSERT COIN.
   Seduti: «Singolo · gratis» (E) e «🔗 Link» (L) come a GT, ma il Link unisce solo i cabinati 3 e 4 (quello di GT solo
   1 e 2). **Stesse viste di GT:** il gioco gira dietro la Lobby e si guida guardando lo schermo del cabinato; C passa a
-  tutto schermo (da dietro, dal cofano, alta) col visore sul personaggio e poi torna al cabinato. Restano a GT: la
-  fotografia dal vivo per chi guarda da vicino (sugli schermi del rally chi passa vede titolo e nome di chi guida).
+  tutto schermo (da dietro, dal cofano, alta) col visore sul personaggio e poi torna al cabinato.
+- **Corsa dal vivo per chi guarda** (18 dicembre 2026, come GT): chi gioca seduto al 3 o al 4 manda 15 volte al
+  secondo la fotografia della corsa (sua auto e quelle degli altri in corsa) col numero della prova (`p`, che
+  `server/club/club-gt-live.js` fa passare); chi è entro 5 m ridisegna quella prova sullo schermo del cabinato
+  (`gt-cabinato.js`: una scena sola col paesaggio **leggero**, 500 alberi e 40 sassi, rifatto quando cambia la prova;
+  auto coi colori del personaggio; telecamera da dietro), a turno con gli altri schermi accesi. Da fermi o senza
+  fotografia: titolo e «AL VOLANTE: nome». Prova: http://localhost:8788/_prova-rally-amici.html
+  (`anteprima/_prova-rally-amici.html`: Carla corre su Colle Rosso al cabinato 3; «Tu giochi al cabinato 4» col gioco
+  vero sullo schermo, «Un amico ti guarda»). Da dietro la testa di chi gioca copre lo schermo come per GT: si vede
+  meglio di lato.
 - **Volume** (`suoni.js`, `regolaVolume`): cursore «Volume» nel menu del rally e nel menu di pausa di GT, ricordato
   sul dispositivo.
 - **Prova senza server:** http://localhost:8788/_prova-rally-corsa.html (`anteprima/_prova-rally-corsa.html`: io e
@@ -220,5 +228,5 @@ e luce a 3 gradini.
 2. **Gioco vero da soli**: fatto il 17 dicembre 2026 (sopra), su staging; da provare dal proprietario (anche sul
    telefono vero: fotogrammi e tasti col dito). Restano: crepitio della ghiaia e sassolini nel suono.
 3. **Online e cabinati 3 e 4**: fatti il 17 dicembre 2026, notte (sopra); da provare su staging con due telefoni e ai
-   cabinati. Restano: la corsa dal vivo sugli schermi del rally per chi guarda da vicino, prova del Worker vero
+   cabinati. Corsa dal vivo sugli schermi del 3 e del 4: fatta il 18 dicembre 2026. Restano: prova del Worker vero
    (`test:multiplayer-runtime`), crepitio della ghiaia nel suono.

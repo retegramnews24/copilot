@@ -27,7 +27,7 @@ import {createNotices} from './notices.js?v=2102e71fed';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
-import {createGTLink} from './binotto-gt-link.js?v=6af4c0dc46';
+import {createGTLink} from './binotto-gt-link.js?v=bd8a44d0ac';
 import {createMotoLink} from './moto-link.js?v=126e87e339';
 import {createRuggineLink} from './ruggine-link.js?v=84397aba98';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
@@ -38,7 +38,7 @@ import {createBiliardoLink} from './biliardo-link.js?v=e8ee30f0e3';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=6683f9640d';
+import { createClub3D } from './club-3d.js?v=f6b3f8e42b';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=978e76d766';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=fa012b4c3a';
@@ -76,7 +76,7 @@ const moto=createMotoLink(linkBase)
 const ruggine=createRuggineLink({...linkBase,games:()=>games});
 const gt=createGTLink({...linkBase,lobby:()=>lobby3d,liveSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))}});
 // Binotto Rally: stesso collegamento di GT (cabinati da guida 3 e 4, docs/binotto-rally.md)
-const rally=createGTLink({...linkBase,lobby:()=>lobby3d,gioco:'binotto-rally'});
+const rally=createGTLink({...linkBase,lobby:()=>lobby3d,liveSend:msg=>{if(lobbyWS?.readyState===1)lobbyWS.send(JSON.stringify(msg))},gioco:'binotto-rally'});
 // Binotto GT ai cabinati della Lobby 3D: la corsa di chi è già seduto a un altro cabinato (docs/binotto-gt.md, tappa 3)
 // (cabinati 1 e 2 per GT, 3 e 4 per il rally: numeri 0-1 e 2-3 nella posa)
 const vicini=(gioco,cab)=>{const me=String(identity?.id??''),u=(onlineUsers||[]).find(u=>u.clubPose?.station==='binotto-gt'&&cab.includes(u.clubPose.slot|0)&&String(u.id)!==me&&u.viewingRoom&&games.some(g=>g.room===u.viewingRoom&&g.game===gioco));return u?u.viewingRoom:null};

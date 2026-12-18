@@ -23,7 +23,7 @@ import {
   provaEsiste
 } from './prove.js?v=d2f999ef4a';
 import { RALLY, aiutoDerapata, conControsterzo, pilota } from './auto-rally.js?v=ccdd5c4b2a';
-import { creaMondo } from './mondo.js?v=f76d302503';
+import { creaMondo } from './mondo.js?v=bb4134ed73';
 import { creaAuto } from './auto3d.js?v=452bda3986';
 import { creaEffetti } from './effetti.js?v=f5bf0449c7';
 import { misureContorno } from './grafica.js?v=de5f3a054b';
@@ -77,7 +77,8 @@ video.width = 336;
 video.height = 288;
 const videoG = video.getContext('2d');
 let videoAcceso = false,
-  videoAt = 0;
+  videoAt = 0,
+  liveAt = 0;
 window.gtSchermo = {
   canvas: video,
   nuovo: 0,
@@ -88,7 +89,24 @@ window.gtSchermo = {
   tasto(nome, giu) {
     if (nome in tasti) tasti[nome] = giu ? 1 : 0;
   },
-  fotografia: () => null // la fotografia dal vivo per chi guarda c'è solo per GT
+  // per chi guarda da vicino (come GT): [x, z, direzione, velocità, sterzo, freno, rollio, beccheggio] della mia
+  // auto e [x, z, direzione] delle altre in corsa; la prova va a parte (indice in PROVE)
+  fotografia() {
+    if (!auto) return null;
+    const s = [
+      auto.x,
+      auto.z,
+      auto.h,
+      Math.hypot(auto.u, auto.v),
+      this.sterzo,
+      auto.frena ? 1 : 0,
+      auto.roll || 0,
+      auto.pitch || 0
+    ];
+    for (const a of corsa?.altreAuto?.() || [])
+      if (Number.isFinite(a.x) && s.length < 8 + 3 * 7) s.push(a.x, a.z, a.h);
+    return s.map(v => Math.round(v * 100) / 100);
+  }
 };
 function ridimensiona() {
   if (videoAcceso) {
@@ -742,6 +760,13 @@ function ciclo(ora) {
     window.gtSchermo.nuovo++;
   }
   if (auto) window.gtSchermo.sterzo = Math.max(-1, Math.min(1, auto.sterzo / RALLY.sterzoMax));
+  // al cabinato: la fotografia della corsa 15 volte al secondo per chi guarda lo schermo da vicino (anche a tutto
+  // schermo), col numero della prova
+  if (alCabinato && ['conto', 'prova', 'arrivo'].includes(stato) && ora - liveAt > 66) {
+    liveAt = ora;
+    const s = window.gtSchermo.fotografia();
+    if (s) all('live', { s, p: PROVE.findIndex(p => p.id === idProva) });
+  }
   if (inApp) davanti();
   window.rallyGioco.pronto = true; // primo fotogramma fatto (tests/pagine.test.mjs)
   if (auto && stato !== 'menu') {

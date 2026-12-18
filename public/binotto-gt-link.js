@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id);
 // Lo stesso collegamento serve Binotto GT e Binotto Rally (docs/binotto-rally.md, 17 dicembre 2026: «stesso tipo di
 // visuali» ai cabinati): cambiano la pagina, la stanza sul server, i tasti della pagina Giochi, i cabinati da guida
 // (GT 1 e 2, Rally 3 e 4: numeri 0-1 e 2-3 nella posa) e il record da soli (pista o prova). La fotografia dal vivo
-// per chi guarda da vicino c'è solo per GT (gt-cabinato.js ridisegna la sua pista).
+// per chi guarda da vicino c'è per tutti e due (gt-cabinato.js ridisegna la pista di GT o la prova del rally).
 const GIOCHI = {
   'binotto-gt': {
     pagina: '/binotto-gt/index.html',
@@ -32,7 +32,7 @@ const GIOCHI = {
     singolo: 'play-binotto-rally',
     corsa: 'create-binotto-rally',
     cabinati: [2, 3],
-    dalVivo: false,
+    dalVivo: true, // col numero della prova (p): chi guarda ridisegna quella prova (gt-cabinato.js)
     record: d => ({
       game: 'binotto-rally',
       score: d.score,
@@ -91,7 +91,7 @@ export function createGTLink({
       // fotografia della corsa per chi guarda il cabinato da vicino
       live(data) {
         if (G.dalVivo && cab !== null && Array.isArray(data.s))
-          liveSend?.({ type: 'gt-live', cab, s: data.s });
+          liveSend?.({ type: 'gt-live', cab, s: data.s, ...(Number.isInteger(data.p) ? { p: data.p } : {}) });
       },
       // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri)
       send(data) {

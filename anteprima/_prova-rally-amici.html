@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Prova · Binotto Rally ai cabinati 3 e 4</title>
+    <!-- Binotto Rally ai cabinati da guida 3 e 4 (docs/binotto-rally.md, tappa 3 e corsa dal vivo), senza server: come
+     _prova-gt-amici.html. Carla (cabinato 3) corre su Colle Rosso col pilota automatico; la sua fotografia arriva come
+     dal server (evento binottoland-gt-live, con la prova p). Tasti in alto: «Tu giochi al cabinato 4» (seduto, «Singolo»
+     col gioco vero e il pilota automatico sullo schermo del cabinato) e «Un amico ti guarda» (in piedi davanti ai
+     cabinati 3 e 4: le corse ridisegnate sugli schermi). Apri: http://localhost:8788/_prova-rally-amici.html -->
+    <link rel="stylesheet" href="app.css" />
+    <style>
+      #scelte {
+        position: fixed;
+        top: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 99;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      #scelte button {
+        padding: 7px 12px;
+        border-radius: 10px;
+        border: 1px solid #f2c230;
+        background: #16161bdd;
+        color: #f3efe4;
+        font: 600 13px system-ui;
+        cursor: pointer;
+      }
+      #scelte button.on {
+        background: #f2c230;
+        color: #14151a;
+      }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <div id="scelte" hidden>
+      <button data-modo="io">Tu giochi al cabinato 4</button>
+      <button data-modo="amico">Un amico ti guarda</button>
+    </div>
+    <script type="module">
+      localStorage.setItem('binottoland-sound', 'off');
+      import { nuovaAuto, passo, PASSO } from '/binotto-gt/fisica.js';
+      import { localizza } from '/binotto-gt/pista.js';
+      import { PROVE, costruisciStrada, LARGHEZZA, BORDO } from '/binotto-rally/prove.js';
+      import { RALLY, aiutoDerapata, pilota } from '/binotto-rally/auto-rally.js';
+      const P = 1; // Colle Rosso
+      const strada = costruisciStrada(PROVE[P].id);
+      const presa = PROVE[P].presa;
+      const fondo = (x, z, vicino) => {
+        const l = localizza(strada, x, z, vicino),
+          d = Math.abs(l.lat);
+        if (d <= LARGHEZZA / 2) return { tipo: 'sterrato', presa, rotola: 0.022, i: l.i };
+        if (d <= LARGHEZZA / 2 + BORDO) return { tipo: 'bordo', presa: presa * 0.88, rotola: 0.05, i: l.i };
+        return { tipo: 'erba', presa: Math.min(presa, 0.6), rotola: 0.1, i: l.i };
+      };
+      function partenza() {
+        const i = Math.round((strada.via - 6) / strada.passo),
+          q = strada.punti[i];
+        const a = nuovaAuto(q.x, q.z, Math.atan2(q.tx, q.tz), RALLY);
+        a.indice = i;
+        return a;
+      }
+      let carla = partenza();
+      const persona = (id, name, slot, shirt, extra = {}) => ({
+        id,
+        name,
+        viewingRoom: null,
+        clubPose: {
+          station: 'binotto-gt',
+          slot,
+          shirt,
+          shorts: '#303745',
+          accent: '#d62828',
+          hair: '#4a2a17',
+          skin: '#d79a6b',
+          ...extra
+        }
+      });
+      let peers = [],
+        modoOra = 'io';
+      // il gioco vero del rally, aperto dietro la Lobby come fa binotto-gt-link.js (qui senza Telegram e senza server)
+      let frame = null,
+        davanti = true;
+      const ov = document.createElement('section');
+      ov.id = 'binotto-rally-overlay';
+      ov.hidden = true;
+      document.body.append(ov);
+      addEventListener('message', e => {
+        if (!frame || e.source !== frame.contentWindow) return;
+        if (e.data?.type === 'binotto-rally:vista') {
+          davanti = e.data.davanti !== false;
+          ov.classList.toggle('davanti', davanti);
+          if (davanti) {
+            lobby.sleep();
+            frame.focus();
+          } else {
+            frame.blur();
+            window.focus();
+            lobby.wake();
+          }
+        }
+      });
+      const finto = {
+        visible: () => !!frame,
+        cabinato: () => (frame ? 3 : null),
+        davanti: () => davanti,
+        schermo: () => frame?.contentWindow?.gtSchermo || null,
+        close() {
+          if (!frame) return;
+          frame.remove();
+          frame = null;
+          ov.hidden = true;
+          ov.classList.remove('davanti');
+          lobby.wake();
+        }
+      };
+      async function apriGioco() {
+        frame = document.createElement('iframe');
+        frame.id = 'binotto-rally-frame';
+        frame.src = '/binotto-rally/index.html?pilota&prova=lago-scuro';
+        ov.append(frame);
+        ov.hidden = false;
+        ov.classList.add('davanti');
+        await new Promise(r => (frame.onload = r));
+        frame.contentWindow.postMessage({ type: 'binotto-rally:cabinato', si: true }, location.origin);
+      }
+      const app = new Proxy(
+        {
+          games: () => ['binotto-gt', 'binotto-rally', 'pong'],
+          peers: () => peers,
+          me: () => ({ id: 'io' }),
+          rally: () => finto,
+          rallyGioca: () => apriGioco()
+        },
+        { get: (t, k) => (k in t ? t[k] : () => null) }
+      );
+      const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+      const lobby = createLobby3D(app);
+      lobby.show();
+      window.lobby = lobby;
+      // fotografia come la manda gioco.js del rally: [x, z, h, velocità, sterzo, freno, rollio, beccheggio]
+      const foto = a =>
+        [a.x, a.z, a.h, Math.hypot(a.u, a.v), a.sterzo / 0.6, 0, a.roll || 0, a.pitch || 0].map(
+          v => Math.round(v * 100) / 100
+        );
+      let resto = 0,
+        prima = performance.now();
+      setInterval(() => {
+        const ora = performance.now();
+        resto = Math.min(0.2, resto + (ora - prima) / 1000);
+        prima = ora;
+        while (resto >= PASSO) {
+          resto -= PASSO;
+          const c = { ...pilota(strada, carla, presa), aiuti: { abs: true, trazione: true } };
+          passo(carla, c, fondo);
+          aiutoDerapata(carla, c, PASSO);
+        }
+        if (localizza(strada, carla.x, carla.z, carla.indice).s > strada.arrivo) carla = partenza();
+        peers = [
+          persona('3', 'Carla', 2, '#2f6fb5'),
+          ...(modoOra === 'amico' ? [persona('io2', 'Tu', 3, '#c8102e')] : [])
+        ];
+        dispatchEvent(
+          new CustomEvent('binottoland-gt-live', {
+            detail: { type: 'gt-live', cab: 2, from: '3', s: foto(carla), p: P }
+          })
+        );
+      }, 66);
+      const pausa = ms => new Promise(r => setTimeout(r, ms));
+      while (!lobby.loading().ready) await pausa(300);
+      await pausa(800);
+
+      async function modo(m) {
+        modoOra = m;
+        for (const b of document.querySelectorAll('#scelte button'))
+          b.classList.toggle('on', b.dataset.modo === m);
+        document.activeElement?.blur?.();
+        const stand = () =>
+          dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+        if (m === 'io') {
+          if (frame) return;
+          // davanti al cabinato 4, E per sedersi, poi «Singolo» (E)
+          lobby.place(-16.6, 4.065, Math.PI / 2, 0.1);
+          for (let i = 0; i < 6 && lobby.pose()?.station !== 'binotto-gt'; i++) {
+            await pausa(500);
+            dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+          }
+          await pausa(500);
+          dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+          return;
+        }
+        // in piedi davanti ai cabinati 3 e 4
+        if (frame) finto.close();
+        stand();
+        await pausa(300);
+        lobby.place(-15.9, 3.5, Math.PI / 2 + 0.25, 0.16);
+        if (lobby.el.querySelector('[aria-label="Vista dagli occhi"]'))
+          lobby.el.querySelector('[aria-label="Vista dagli occhi"]').click();
+      }
+      for (const b of document.querySelectorAll('#scelte button')) b.onclick = () => modo(b.dataset.modo);
+      document.getElementById('scelte').hidden = false;
+      window.modo = modo;
+      await modo('io');
+      window.pronto = true;
+    </script>
+  </body>
+</html>
