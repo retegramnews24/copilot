@@ -166,8 +166,23 @@ prima fai delle simulazioni». Corpi rigidi di Blender (Bullet), 60 fotogrammi a
 
 - L'effetto curva come una palla vera: 5 giri al secondo con l'asse girato a metà fanno circa 55 cm di curva in 18 m.
 
+## Il gioco: regole decise dal proprietario (18 dicembre 2026, sera)
+
+Chieste con le domande a scelta; il gioco è ancora da scrivere.
+
+- **Partita: 10 frame veri**, come il bowling: due tiri a frame, strike e spare che contano coi tiri dopo, tiro in
+  più al decimo. Massimo 300 punti.
+- **Giocatori: da soli o a turni**, fino a 4 sulla stessa pista, come al bowling vero. Chi è in sala vede la partita.
+- **Gettoni: come il flipper.** 1 gettone a partita; 5 gettoni a chi supera il record di tutti, anche di 1 punto
+  (`docs/gettoni.md`, «Record di tutti»).
+- **Come si tira** (parole sue, al posto delle tre scelte proposte: lancio col dito, fionda, tre tocchi): «il
+  personaggio deve poter prendere una palla e deve correre, abbassarsi e tirare». Quindi il tiro lo fa il personaggio
+  nella Lobby, non un comando astratto: va al caricatore e prende una palla, fa la rincorsa, si abbassa e la lascia.
+  Da decidere facendo (prima in una pagina di prova, come per la fionda del ping pong): come si danno mira, forza ed
+  effetto durante la rincorsa, da telefono e da computer.
+- Vale la fisica già provata in Blender (più sotto): i valori vanno portati nel gioco, uguali per telefono e server.
+
 ## Da decidere col proprietario
 
-- Regole del gioco, gettoni e premi.
-- Come si tira dal telefono e dal computer (direzione, forza, effetto).
-- Cosa mostra il muro LED (proiezioni: film del cinema, punti, altro).
+- Come si danno mira, forza ed effetto mentre il personaggio corre (si prova in una pagina dell'anteprima).
+- Cosa mostra il muro LED (proiezioni: film del cinema, punti, altro) e i televisori in mezzo agli schermi.

@@ -73,7 +73,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   dal modello di Blender (`models/bowling.glb`, 220 KB); nel pannello Luci c'è «Sala bowling» con sei combinazioni;
   la sala è nel caricamento iniziale e nel giro di preparazione. Luci calcolate del biliardo rifatte (il suo muro di
   fondo è cambiato), impronta della Lobby riscritta. Provata nell'anteprima con Media e Alta.
-- **Da fare**: il gioco (regole, gettoni e premi, come si tira da telefono e computer: da chiedere al proprietario);
+- **Regole del gioco decise** (18 dicembre, sera; `docs/bowling.md`, «Il gioco»): 10 frame veri; da soli o a turni
+  fino a 4 sulla stessa pista; 1 gettone a partita e 5 a chi supera il record di tutti, come il flipper; il tiro lo
+  fa il personaggio («deve poter prendere una palla e deve correre, abbassarsi e tirare»).
+- **Da fare**: il gioco, cominciando da una pagina di prova per il tiro del personaggio (mira, forza ed effetto);
   luci calcolate e riflessi veri anche per la sala bowling (oggi ha solo le luci del gioco: le piste non riflettono
   birilli e muro LED come in Blender); cosa mostrano muro LED e televisori.
 
