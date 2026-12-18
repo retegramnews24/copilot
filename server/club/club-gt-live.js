@@ -32,7 +32,7 @@ export class GtLive {
     this.last = new Array(GT_CABINATI).fill(null); // ultima fotografia di ogni cabinato: { from, text, at }
     this.sentAt = new WeakMap();
   }
-  // b: {type: 'gt-watch', cab, off?} oppure {type: 'gt-live', cab, s} / {…, end: true}
+  // b: {type: 'gt-watch', cab, off?} oppure {type: 'gt-live', cab, s, p?} / {…, end: true}
   message(ws, a, b, now = Date.now()) {
     const cab = Number.isInteger(b.cab) && b.cab >= 0 && b.cab < GT_CABINATI ? b.cab : null;
     if (cab === null || !a || a.closed) return;
@@ -63,7 +63,15 @@ export class GtLive {
     }
     if (!seduto || now - (this.sentAt.get(ws) || 0) < GT_LIVE_GAP || !validGtLive(b.s)) return;
     this.sentAt.set(ws, now);
-    const text = JSON.stringify({ type: 'gt-live', cab, from, s: b.s.map(v => Math.round(v * 100) / 100) });
+    // p: la prova di Binotto Rally (cabinati 3 e 4, indice in public/binotto-rally/prove.js); GT non lo manda
+    const p = Number.isInteger(b.p) && b.p >= 0 && b.p < 16 ? { p: b.p } : {};
+    const text = JSON.stringify({
+      type: 'gt-live',
+      cab,
+      from,
+      s: b.s.map(v => Math.round(v * 100) / 100),
+      ...p
+    });
     this.last[cab] = { from, text, at: now };
     this.relay(cab, ws, text, now);
   }

@@ -1,6 +1,6 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=ad27530f7e';
 import { buildBalilla } from './balilla.js?v=8949411c63';
-import { buildGTCabinets } from './cabinati-gt.js?v=24083711fe';
+import { buildGTCabinets } from './cabinati-gt.js?v=7d7030bc69';
 import { buildCabinets } from './cabinets.js?v=8bd21d0840';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
@@ -41,8 +41,16 @@ export function buildArcade(kit) {
   const known = new Set(
     [...ARCADE, ...BOARD]
       .map(([key]) => key)
-      // binotto-gt: i suoi 4 cabinati da guida arrivano con la tappa 3 (docs/binotto-gt.md), per ora nessun cabinato
-      .concat(['ruggine-89', 'biliardo', 'lavagna-spazio-libero', 'cinema-streamer', 'binotto-gt'])
+      // binotto-gt: i suoi 4 cabinati da guida (cabinati-gt.js); binotto-rally: andrà nei cabinati da guida 3 e 4
+      // (docs/binotto-rally.md), nessun cabinato suo
+      .concat([
+        'ruggine-89',
+        'biliardo',
+        'lavagna-spazio-libero',
+        'cinema-streamer',
+        'binotto-gt',
+        'binotto-rally'
+      ])
   );
   for (const key of avail) if (key && !known.has(key)) list.push([key, key.replaceAll('-', ' '), '#82becd']);
   let tableLevel = 0.8,

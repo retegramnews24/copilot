@@ -21,7 +21,7 @@ import { buildCabinets } from './cabinets.js?v=8bd21d0840';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
 import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { createCat } from './gatto.js?v=74d13ab1a3';
-import { gameTitle } from '../game-info.js?v=814160fea4';
+import { gameTitle } from '../game-info.js?v=e67d2c802f';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
 import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=a3515bbfe4';
@@ -52,7 +52,7 @@ import { creaBagliore } from './bagliore.js?v=113e5d1c58';
 import { creaPortali } from './portali.js?v=0a41f2df7a';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
-import { buildBoard } from './bacheca.js?v=73e7d83605';
+import { buildBoard } from './bacheca.js?v=a98d257d26';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
 import { buildAtrium } from './atrio.js?v=b8923ed210';
 import { buildCardRoom } from './sala-tavoli.js?v=3221008c94';
@@ -60,28 +60,29 @@ import { buildBilliardRoom } from './sala-biliardo.js?v=d3d78a1c62';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
 import { buildCinemaRoom } from './sala-cinema.js?v=2e41712270';
-import { buildFilm } from './film.js?v=66b5fb9161';
+import { buildFilm } from './film.js?v=db2713ae86';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=75fcae6cdb';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
 import { buildMachines } from './macchinette.js?v=fc65b4cf2b';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=4383098a4f';
+import { buildSecretDoor } from './porta-segreta.js?v=4859aaf091';
 import { buildDoors } from './porte.js?v=473a670969';
 import { buildStools } from './sgabelli.js?v=758262a5db';
-import { buildArcade } from './sala-giochi.js?v=b56dac77ed';
-import { buildPeers } from './persone.js?v=8aea39ffbd';
+import { buildArcade } from './sala-giochi.js?v=016c00780a';
+import { buildPeers } from './persone.js?v=ae2759424c';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=5033dfba5d';
 import { buildSeats } from './sedute.js?v=85d8d58a73';
 import { buildMovement } from './movimento.js?v=e722a7066c';
 import { buildControls } from './comandi.js?v=fcb02af78b';
 import { misuraImpronta } from './impronta.js?v=a9e76efe48';
-import { creaGtCabinato } from './gt-cabinato.js?v=680ee7ad72';
+import { creaGtCabinato } from './gt-cabinato.js?v=949704c8ef';
 import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=0a63d93ca2';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=f7e459e124';
 import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
+import { creaScivolo } from './scivolo.js?v=56623386eb';
 
 
 
@@ -500,7 +501,7 @@ tableFootball.open(s.team,s.pair);return}
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now; t += dt;
     stepStools(dt);
-    step(dt);
+    if(!scivolo.tick(dt))step(dt);
     suonaDemo({ demoMaterials, pos, camera, monitor: sedute.monitor, suonoOk: soundAllowed, ac: audioContext, now, t });
     if(sedute.monitor?.texture && now-sedute.monitor.last>=32){sedute.monitor.texture.needsUpdate=true;sedute.monitor.last=now}
     if(!active)return;
@@ -555,11 +556,11 @@ tableFootball.open(s.team,s.pair);return}
     if(fullKey!==lastPoseKey&&nowMs-lastPoseSent>=200){lastPoseKey=fullKey;lastPoseSent=nowMs;app.poseChanged?.()}
     if(!localPose||localPose.station==='walk')for(const arm of me.arms){arm.scale.y=1;arm.rotation.y=0}
     const anchor=modelPose(me,localPose);
-    me.head.visible=!firstPerson;
+    me.head.visible=!firstPerson||scivolo.attivo;
     // al calcio balilla il tuo personaggio non copre il tavolo nella tua vista (gli altri lo vedono alle manopole)
-    if(!sedute.seating&&!vendMode)me.root.visible=!playing()&&!bacheca.boardOpen;
+    if(!sedute.seating&&!vendMode&&!scivolo.attivo)me.root.visible=!playing()&&!bacheca.boardOpen;
     // al calcio balilla la telecamera la decide il tavolo (dal tuo lato, o dall'alto sullo stesso telefono)
-    if(firstPerson&&!sedute.seating&&!playing()&&!bacheca.boardOpen){
+    if(firstPerson&&!sedute.seating&&!playing()&&!bacheca.boardOpen&&!scivolo.attivo){
       const yaw=anchor?.yaw??cam.yaw;
       if(!anchor)me.root.rotation.y=yaw;
       const eyeY=anchor?EYE_Y:me.root.position.y+EYE_Y;
@@ -686,6 +687,8 @@ tableFootball.open(s.team,s.pair);return}
   // pannello di amministrazione (luci, terminale, persone, server; pannello-admin.js) e valori base delle luci per tutti
   // (pannello-luci.js, luci-base.js)
   creaPannelloAdmin({ el, app, place: (x, z) => place(x, z), scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, grafica: () => grafica });
+  // portale e scivolo (scivolo.js, docs/portale.md)
+  const scivolo=creaScivolo({app,scene,camera,me,pos,keys,joy,zoneFade,collide,colliders,spots,wallMeshes,roomOf,place,resetMovement,libero:()=>!sedute.seating&&!playing()&&!vendMode&&!bacheca.boardOpen,get ac(){return audioContext},get parked(){return parked},set parked(v){parked=v},get near(){return near},set near(v){near=v},get heading(){return heading},set heading(v){heading=v}});
   // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
   // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
   // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce
@@ -720,7 +723,7 @@ tableFootball.open(s.team,s.pair);return}
   }
   // impronta della Lobby (impronta.js)
   const impronta = () => misuraImpronta({ scene, spots, colliders, wallMeshes, pos, currentPose, get heading() { return heading; }, set heading(v) { heading = v; } });
-  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, get active() { return active; }, el };
+  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, portale: scivolo, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }

@@ -41,9 +41,13 @@ export const GT = {
   rollio: { k: 120000, c: 7700, i: 500 },
   mollaRuota: 32000
 };
+const GT_BASE = GT;
 
-export function nuovaAuto(x = 0, z = 0, h = 0) {
+// def: i numeri dell'auto (GT di base; Binotto Rally passa la sua, public/binotto-rally/auto-rally.js). L'auto se li
+// porta dietro (auto.def) e passo e compressioni usano quelli.
+export function nuovaAuto(x = 0, z = 0, h = 0, def = GT) {
   return {
+    def,
     x,
     z,
     h,
@@ -62,8 +66,8 @@ export function nuovaAuto(x = 0, z = 0, h = 0) {
     chiesta: 0, // col cambio a mano: +1 sali, -1 scendi (la fa passo appena può)
     giri: 900,
     ruote: [0, 1, 2, 3].map(i => ({
-      dx: i < 2 ? GT.a : -GT.b,
-      dy: i % 2 ? -GT.carreggiata / 2 : GT.carreggiata / 2,
+      dx: i < 2 ? def.a : -def.b,
+      dy: i % 2 ? -def.carreggiata / 2 : def.carreggiata / 2,
       carico: 0,
       giro: 0, // velocità di rotazione (rad/s), solo da vedere
       angolo: 0,
@@ -80,7 +84,7 @@ const B = 19,
   C = 1.3;
 const gomma = alpha => Math.sin(C * Math.atan(B * alpha));
 
-function coppiaA(giri) {
+function coppiaDi(giri, GT) {
   const t = GT.coppia;
   if (giri <= t[0][0]) return t[0][1];
   for (let i = 1; i < t.length; i++)
@@ -92,11 +96,15 @@ function coppiaA(giri) {
   return t.at(-1)[1];
 }
 
-const rapporto = marcia => (marcia < 0 ? -GT.retro : GT.rapporti[marcia - 1]) * GT.finale;
+const rapportoDi = (GT, marcia) => (marcia < 0 ? -GT.retro : GT.rapporti[marcia - 1]) * GT.finale;
 
 // Un passo di guida. comandi: { sterzo -1..1 (positivo = sinistra), gas 0..1, freno 0..1, manoFreno, aiuti: {abs,
 // trazione, sterzoDolce} }. fondo(x, z, vicino) dice per ogni ruota { presa, rotola, tipo, i }.
 export function passo(auto, comandi, fondo, dt = PASSO) {
+  // i numeri dell'auto (GT di base): qui sotto «GT» è l'auto che si guida
+  const GT = auto.def || GT_BASE;
+  const rapporto = marcia => rapportoDi(GT, marcia);
+  const coppiaA = giri => coppiaDi(giri, GT);
   const { massa: m, a, b, carreggiata: t, altezza: hc } = GT;
   const vel = Math.hypot(auto.u, auto.v);
   const aiuti = comandi.aiuti || {};
@@ -211,15 +219,16 @@ export function passo(auto, comandi, fondo, dt = PASSO) {
     // forza laterale dalla deriva
     const alpha = Math.atan2(vt, Math.max(Math.abs(vl), 4));
     let lat = -tiene * gomma(alpha);
-    // spinta (dietro) e frenata
-    let lon = 0;
-    if (!davanti) lon += spinta / 2;
+    // spinta e frenata: la spinta va dietro (GT), o in parte anche davanti con la trazione integrale
+    // (trazioneDavanti = parte della spinta sulle ruote davanti; Binotto Rally 0,25: 75% dietro e 25% davanti)
+    const td = GT.trazioneDavanti || 0;
+    let lon = ((davanti ? td : 1 - td) * spinta) / 2;
     const quota = davanti ? GT.ripartizione : 1 - GT.ripartizione;
     let fr = (frenoTot * quota) / 2;
     if (aiuti.abs) fr = Math.min(fr, 0.8 * tiene);
     if (fr > 0) lon -= Math.abs(vl) > 0.4 ? Math.sign(vl) * fr : (vl / 0.4) * fr;
     // controllo di trazione: la spinta prende solo la tenuta che la curva lascia libera
-    if (aiuti.trazione && !davanti && lon > 0)
+    if (aiuti.trazione && (!davanti || td > 0) && lon > 0)
       lon = Math.min(lon, Math.max(0.2 * tiene, 0.9 * Math.sqrt(Math.max(0, tiene * tiene - lat * lat))));
     // rotolamento ed erba
     lon -= Math.sign(vl) * Math.min(1, Math.abs(vl)) * f.rotola * Fz;
@@ -280,6 +289,7 @@ export function passo(auto, comandi, fondo, dt = PASSO) {
 
 // Compressione di ogni molla (metri, positiva = schiacciata) rispetto all'auto ferma: per far vedere le sospensioni.
 export function compressioni(auto) {
-  const fermo = [(GT.massa * G * GT.b) / (GT.a + GT.b) / 2, (GT.massa * G * GT.a) / (GT.a + GT.b) / 2];
-  return auto.ruote.map((w, i) => (w.carico - fermo[i < 2 ? 0 : 1]) / GT.mollaRuota);
+  const D = auto.def || GT;
+  const fermo = [(D.massa * G * D.b) / (D.a + D.b) / 2, (D.massa * G * D.a) / (D.a + D.b) / 2];
+  return auto.ruote.map((w, i) => (w.carico - fermo[i < 2 ? 0 : 1]) / D.mollaRuota);
 }

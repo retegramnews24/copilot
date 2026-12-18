@@ -222,6 +222,26 @@ cornice (scelta del proprietario, con la sua foto).
   con Anna e Bruno pronti al Link; premi L, scegli nella sala d'attesa e «Via!»; loro corrono col pilota automatico e i
   loro schermi sono dal vivo. Prove: `tests/binotto-gt-campionato.test.mjs` (3 gare su 3 piste, punti, premio finale),
   `tests/binotto-gt-record.test.mjs` (record per pista), `tests/pose.test.mjs` (link).
+## Fisica e suono in comune con Binotto Rally (17 dicembre 2026)
+
+`fisica.js` riceve l'auto come parametro (`nuovaAuto(x, z, h, def)`, l'auto se la porta dietro in `auto.def`; di base
+`GT`) e sa fare la trazione integrale (`trazioneDavanti`: parte della spinta sulle ruote davanti, per GT 0). `suoni.js`
+ha `creaSuoni({ scoppiGiro })` (3 per il sei cilindri di GT, 2 per il quattro cilindri del rally). Per GT non cambia
+niente: stessi tempi del pilota automatico (1:11.8) in `tests/binotto-gt.test.mjs`.
+
+## Cabinati 3 e 4 al rally, volume (17 dicembre 2026, notte)
+
+Scelta del proprietario: due cabinati per gioco. I cabinati 1 e 2 restano Binotto GT (Link solo tra loro), i 3 e 4
+sono di Binotto Rally (`docs/binotto-rally.md`, tappa 3). `binotto-gt-link.js` serve tutti e due i giochi (tabella
+`GIOCHI`). Nel menu di pausa c'è il cursore «Volume» (ricordato sul dispositivo).
+
+## Nome sopra le auto degli altri (17 dicembre 2026, richiesta del proprietario)
+
+«Il nome non deve oscurare la vista dell'altro.» Era un cartello largo 3,2 m a 2,1 m da terra, nascosto solo sotto i
+6 m: tra 6 e 15 m copriva buona parte della strada davanti. Ora (`etichetta` in `corsa.js`) ha grandezza fissa sullo
+schermo (piccola), sta a 2,6 m e sfuma tra 16 e 10 m; sotto i 10 m non c'è (l'auto vicina è già trasparente). Uguale in
+Binotto Rally (`docs/binotto-rally.md`).
+
 ## Tempo e settori sotto i tasti di Telegram (10 dicembre 2026)
 
 Foto del proprietario: a schermo intero sul computer ← di Telegram copriva il tempo e ⋮ ✕ il riquadro dei settori.

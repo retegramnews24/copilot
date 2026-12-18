@@ -34,6 +34,13 @@ const PAGES = [
   ['/lunar-lander-3d/index.html'],
   // Binotto GT (docs/binotto-gt.md): autodromo disegnato e primo fotogramma fatto
   ['/binotto-gt/index.html', 'window.binottoGT?.pronto === true'],
+  // Binotto Rally (docs/binotto-rally.md): menu col Bosco dei Pini dietro, primo fotogramma fatto
+  ['/binotto-rally/index.html', 'window.rallyGioco?.pronto === true'],
+  // Binotto Rally online senza server (anteprima/_prova-rally-corsa.html): sala d'attesa con Bruno
+  [
+    '/_prova-rally-corsa.html',
+    'document.getElementById("gioco").contentWindow?.rallyGioco?.pronto === true && !document.getElementById("gioco").contentDocument.getElementById("stanza").hidden'
+  ],
   // i 4 cabinati da guida di Binotto GT nella Lobby 3D con due amici finti seduti (anteprima/_prova-gt-cabinati.html)
   ['/_prova-gt-cabinati.html', 'window.pronto === true'],
   // vista da fuori e visore (anteprima/_prova-gt-amici.html): seduto al cabinato 2, la corsa sullo schermo. Come

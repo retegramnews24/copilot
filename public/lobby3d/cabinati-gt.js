@@ -15,6 +15,11 @@ import { costruisciPista } from '../binotto-gt/pista.js?v=8016fb0979';
 
 export const GT_KEY = 'binotto-gt';
 const ROSSO = '#c8102e';
+// cabinati 3 e 4 (numeri 2 e 3): Binotto Rally, coi suoi colori (come RALLY_CAB in gt-cabinato.js; scelta del
+// proprietario, 17 dicembre 2026: due cabinati per gioco). Tutti e 4 restano col posto «binotto-gt».
+const RALLY_CAB = [2, 3];
+const OCRA = '#d9892b',
+  ORO = '#e8c35a';
 // [x, z, giro]: il centro del cabinato in terra; giro 0 = sedile verso +z (la sala), mobile verso il muro
 // 10 dicembre 2026: in fila contro il muro dell'ARCADE (x -19), girati verso la sala, il dietro a 3 cm dal muro e
 // 20 cm tra l'uno e l'altro (dopo le slot moderne, verso il muro della porta del Lunapark)
@@ -86,6 +91,70 @@ function fianco() {
   }).t;
 }
 
+// insegna e fianchi del rally: BINOTTO RALLY con un pino e una nuvola di polvere; strisce rosse e oro col 21
+function insegnaRally() {
+  return tela(512, 112, (g, w, h) => {
+    g.fillStyle = '#0b0b0d';
+    g.fillRect(0, 0, w, h);
+    // pino e polvere ai lati
+    g.fillStyle = '#3f8c4c';
+    for (const [x, y, r] of [
+      [36, 30, 16],
+      [36, 52, 22],
+      [36, 76, 28]
+    ]) {
+      g.beginPath();
+      g.moveTo(x, y - r);
+      g.lineTo(x + r, y + r * 0.6);
+      g.lineTo(x - r, y + r * 0.6);
+      g.fill();
+    }
+    g.fillStyle = '#c69a63';
+    for (const [x, y, r] of [
+      [476, 70, 18],
+      [454, 80, 12],
+      [494, 84, 10]
+    ]) {
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.font = '900 56px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff';
+    g.fillText('BINOTTO', w / 2 - 70, h / 2 + 2);
+    g.fillStyle = OCRA;
+    g.fillText('RALLY', w / 2 + 120, h / 2 + 2);
+  }).t;
+}
+function fiancoRally() {
+  return tela(256, 512, (g, w, h) => {
+    g.fillStyle = '#101013';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = ROSSO;
+    g.fillRect(40, 0, 46, h);
+    g.fillStyle = ORO;
+    g.fillRect(96, 0, 14, h);
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(170, 150, 56, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#111';
+    g.font = '900 64px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('21', 170, 154);
+    g.save();
+    g.translate(180, 380);
+    g.rotate(-Math.PI / 2);
+    g.fillStyle = OCRA;
+    g.font = '900 40px system-ui, sans-serif';
+    g.fillText('RALLY', 0, 0);
+    g.restore();
+  }).t;
+}
+
 export function buildGTCabinets({ scene, spots, solid, app }) {
   const linea = costruisciPista(undefined, { soloLinea: true }).punti;
   let minX = Infinity,
@@ -124,7 +193,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
       hx: along ? 0.2 : 0.35,
       hz: along ? 0.35 : 0.2,
       pad: 0.6,
-      label: 'Binotto GT · cabinato ' + (k + 1),
+      label: (RALLY_CAB.includes(k) ? 'Binotto Rally' : 'Binotto GT') + ' · cabinato ' + (k + 1),
       where: 'Sala giochi',
       station: GT_KEY,
       seats: GT_POSTI.length,
@@ -137,7 +206,8 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
       px: posti[k].x,
       pz: posti[k].z,
       yaw: ry,
-      act: () => (app.openGT ? app.openGT() : app.open(GT_KEY)),
+      act: () =>
+        RALLY_CAB.includes(k) ? app.open('binotto-rally') : app.openGT ? app.openGT() : app.open(GT_KEY),
       // vista da fuori (visore.js): la corsa vera sullo schermo di questo cabinato; null torna alla pianta
       video: tela => video(k, tela),
       schermo: () => schermi[k]?.mesh || null
@@ -192,6 +262,43 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     g.stroke();
     return at;
   }
+  // schermo dei cabinati del rally da fermi o visto da chi passa: titolo, pino, chi è al volante o INSERT COIN
+  function disegnaRally(sch, chi, accesa) {
+    const { g, c, t } = sch;
+    const w = c.width,
+      h = c.height;
+    g.fillStyle = '#0b1210';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#c69a63';
+    g.fillRect(0, h * 0.62, w, h * 0.38);
+    g.fillStyle = '#3f8c4c';
+    for (const x of [30, 70, 210, 250]) {
+      g.beginPath();
+      g.moveTo(x, h * 0.3);
+      g.lineTo(x + 22, h * 0.62);
+      g.lineTo(x - 22, h * 0.62);
+      g.fill();
+    }
+    g.font = '900 24px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    g.fillText('BINOTTO', w / 2, 34);
+    g.fillStyle = OCRA;
+    g.fillText('RALLY', w / 2, 62);
+    g.font = '800 17px ui-monospace, monospace';
+    g.fillStyle = ORO;
+    if (chi)
+      g.fillText(
+        'AL VOLANTE: ' +
+          String(chi.name || '')
+            .slice(0, 14)
+            .toUpperCase(),
+        w / 2,
+        h - 16
+      );
+    else if (accesa) g.fillText('INSERT COIN', w / 2, h - 16);
+    t.needsUpdate = true;
+  }
   function disegna(sch, auto, accesa) {
     const { g, c, t } = sch;
     const w = c.width,
@@ -240,6 +347,14 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     const accesa = Math.floor(Date.now() / 600) % 2 === 0;
     for (const sch of schermi) {
       const chi = seduti.find(u => (u.clubPose.slot | 0) === sch.k);
+      if (RALLY_CAB.includes(sch.k)) {
+        const chiave = 'rally' + (chi ? chi.name : accesa);
+        if (chiave !== sch.chiave && !sch.video) {
+          sch.chiave = chiave;
+          disegnaRally(sch, chi, accesa);
+        }
+        continue;
+      }
       let auto = [];
       if (chi?.clubPose?.gt) {
         const corsa = chi.viewingRoom || chi.game || null;
@@ -278,6 +393,20 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     });
     const scritta = new THREE.MeshBasicMaterial({ map: insegna() });
     const lato = new THREE.MeshStandardMaterial({ map: fianco(), roughness: 0.45 });
+    // i cabinati del rally: stessi pezzi, con insegna, fianchi e neon loro
+    const delRally = new Map([
+      [
+        neon,
+        new THREE.MeshStandardMaterial({
+          color: OCRA,
+          emissive: OCRA,
+          emissiveIntensity: 0.75,
+          roughness: 0.3
+        })
+      ],
+      [scritta, new THREE.MeshBasicMaterial({ map: insegnaRally() })],
+      [lato, new THREE.MeshStandardMaterial({ map: fiancoRally(), roughness: 0.45 })]
+    ]);
     base.traverse(o => {
       if (!o.isMesh) return;
       const n = o.material?.name;
@@ -313,10 +442,19 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     for (const [mat, geos] of perMateriale) {
       const geo = mergeGeometries(geos);
       if (!geo) continue;
-      const im = new THREE.InstancedMesh(geo, mat, posti4.length);
-      posti4.forEach((m, i) => im.setMatrixAt(i, m));
-      im.computeBoundingSphere();
-      scene.add(im);
+      // insegna, fianchi e neon: due disegni (GT ai cabinati 1 e 2, Rally ai 3 e 4); il resto uno per tutti e 4
+      const gruppi = delRally.has(mat)
+        ? [
+            [mat, posti4.filter((m, i) => !RALLY_CAB.includes(i))],
+            [delRally.get(mat), posti4.filter((m, i) => RALLY_CAB.includes(i))]
+          ]
+        : [[mat, posti4]];
+      for (const [materiale, matrici] of gruppi) {
+        const im = new THREE.InstancedMesh(geo, materiale, matrici.length);
+        matrici.forEach((m, i) => im.setMatrixAt(i, m));
+        im.computeBoundingSphere();
+        scene.add(im);
+      }
     }
     if (scr) {
       const g = scr.geometry.clone().applyMatrix4(scr.matrixWorld);

@@ -263,7 +263,11 @@ prima (stessi pezzi, stessi materiali, stesse luci); tutto il resto vale con Med
   mappa: il gioco rifà la forma del pezzo con la seconda mappa. I pezzi si riconoscono dalla chiave (nome, punti,
   scatola al centimetro): **dopo ogni modifica alla forma della sala si rifà il calcolo**, se no i pezzi cambiati
   restano con le luci del gioco. Fermi: tutto tranne bilie e birilli (`userData.luciNo`), sgabelli, tende e persone
-  (`userData.mobile`).
+  (`userData.mobile`). **`--luci-codice`** (17 dicembre 2026): il calcolo prende le luci con la forza scritta nel
+  codice, non con i valori base del pannello delle luci (`luci-base.js`). Il gioco segue già da sé la forza delle luci
+  vere, ma il colore della luce calcolata è uno solo per gruppo (la media): una luce resa più forte dopo (l'ambra
+  della sala giochi, da 4 a 8,3) sposta la tinta di tutti i muri. Per rifare una sala senza cambiarle l'atmosfera
+  (un quadro spostato, un mobile nuovo) si usa questa opzione; senza, la sala prende la tinta delle luci di oggi.
 - **Forza scelta dal vivo** (il proprietario: tre volte «più scura»): faretti 2,94, luci della sala 2,52, LED 2,52;
   penombra con la luce piena solo sui tavoli.
 - **Riflessi al loro posto:** foto a 360° della sala (256 punti) fatta una faccia per fotogramma dopo l'arrivo delle
@@ -497,6 +501,12 @@ papillon, cravatte e montature; i venti solo in Blender; la scelta nelle Imposta
 
 - Mobile della radio: credenza di noce anni '60, ante a doghe, pomelli e filo d'ottone, gambe affusolate con i puntali (`blender/credenza_radio.blend` → `public/lobby3d/models/credenza_radio.glb`, circa 4.100 triangoli). Stesse misure del bancone di prima: la radio resta alla stessa altezza.
 - Cornici dei quadri (`blender/cornici.blend` → `public/lobby3d/models/cornici.glb`, una per misura): cassetta dorata a gradini con la perla per il panorama dell'atrio e il poster del biliardo (alzato a 2,15 m, sopra il battisedia a 1,2 m), ottone sottile per sala tavoli e cinema, neon magenta per la sala giochi. `frameFor` in `lobby3d.js` le mette al posto della cornice semplice quando sono arrivate.
+- Stampa «Binottoland» della sala giochi (`framedPrint` in `public/lobby3d/bacheca.js`, 1,3 × 1,3 m con la lampadina
+  sopra): dal 17 dicembre 2026 sulla parete del murale (sud), centro a x -15,45 e a 1,95 m, tra la cima grande delle
+  montagne e l'orologio (posto segnato dal proprietario su una foto); prima stava sulla parete ovest (z 3,81), dietro i
+  cabinati di Binotto GT che la coprivano. Spostare un quadro lascia sul muro di prima l'ombra e l'alone della lampadina
+  delle luci calcolate: dopo lo spostamento si rifà il calcolo della sala (`node scripts/sale-luci.mjs giochi
+  --luci-codice`, vedi «Luci calcolate nelle altre sale»).
 - Quadri delle corse in sala biliardo (17 dicembre 2026, richiesta del proprietario; `public/lobby3d/sala-biliardo.js`): quattro sue foto nei posti che ha segnato lui sullo schermo, attorno alla porta dell'atrio: una sulla parete sud e una sulla nord, subito dopo le applique (x 10,6), e due ai lati della porta (z ±3,35); da sinistra a destra, guardando la porta da dentro, nell'ordine in cui le ha date. Foto di 1,5 × 1 m (`public/lobby3d/models/quadro-corse-1…4.jpg`, 1280 × 854 punti, senza i dati della fotocamera), listello d'oro brunito di 4 cm fatto nel codice, centro a 2 m («abbassale un po'»); sotto ognuna una targhetta d'ottone di 40 × 9 cm con la scritta «Imola '26» (scelta del proprietario). Foto e targhette si vedono sempre uguali, come i poster; i listelli non sono nel calcolo delle luci della sala (prendono le luci del gioco) finché non si rifà (`node scripts/sale-luci.mjs biliardo`).
 
 - Pannello di boiserie, rastrelliera delle stecche e applique d'ottone (`blender/arredi_lobby.blend` → `public/lobby3d/models/finiture.glb`, 140 KB). I pannelli (cornice e specchiatura in rilievo) sono tutti in un oggetto a istanze, ognuno alla misura del suo riquadro e con il legno della sua stanza; quelli piatti di `trimWall` restano finché il modello non arriva. Rastrelliera sulla parete di fondo del biliardo (8 stecche, mensola a coppette); applique: 4 nell'atrio, 2 nella sala tavoli, 2 nel biliardo.

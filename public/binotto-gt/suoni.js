@@ -19,7 +19,8 @@ function curva(k = 2.2, n = 1024) {
   return c;
 }
 
-export function creaSuoni() {
+// scoppiGiro: scoppi del motore a ogni giro (3 = sei cilindri di Binotto GT; 2 = quattro cilindri di Binotto Rally)
+export function creaSuoni({ scoppiGiro = 3 } = {}) {
   let ctx = null,
     uscita,
     motore,
@@ -36,6 +37,7 @@ export function creaSuoni() {
     vento,
     rumore;
   let acceso = soundAllowed();
+  let livello = 1; // volume scelto nel menu (0-1), per GT e per Binotto Rally (richiesta del proprietario)
   let marciaPrima = null,
     gasPrima = 0,
     scoppiAt = 0;
@@ -52,7 +54,7 @@ export function creaSuoni() {
     limita.attack.value = 0.004;
     limita.release.value = 0.2;
     uscita = ctx.createGain();
-    uscita.gain.value = acceso ? VOLUME : 0;
+    uscita.gain.value = acceso ? VOLUME * livello : 0;
     uscita.connect(limita).connect(ctx.destination);
     // motore: dente di sega + quadra un'ottava sotto + triangolo un'ottava sopra (appena stonato), una saturazione
     // leggera e un passa-basso che si apre col gas
@@ -164,7 +166,15 @@ export function creaSuoni() {
     },
     accendi(si) {
       acceso = si;
-      if (ctx) uscita.gain.setTargetAtTime(si ? VOLUME : 0, ctx.currentTime, 0.05);
+      if (ctx) uscita.gain.setTargetAtTime(si ? VOLUME * livello : 0, ctx.currentTime, 0.05);
+    },
+    // volume da 0 a 1 (cursore «Volume» nel menu del gioco)
+    get volume() {
+      return livello;
+    },
+    regolaVolume(v) {
+      livello = Math.max(0, Math.min(1, Number(v) || 0));
+      if (ctx) uscita.gain.setTargetAtTime(acceso ? VOLUME * livello : 0, ctx.currentTime, 0.05);
     },
     pausa(si) {
       if (!ctx) return;
@@ -175,7 +185,7 @@ export function creaSuoni() {
     aggiorna(giri, gas, scivola, sullErba, vel, marcia) {
       if (!ctx || !acceso) return;
       const t = ctx.currentTime;
-      const f = giri / 20; // sei cilindri: tre scoppi a giro
+      const f = (giri * scoppiGiro) / 60; // sei cilindri: tre scoppi a giro
       motore.frequency.setTargetAtTime(f, t, 0.02);
       basso.frequency.setTargetAtTime(f / 2, t, 0.02);
       armonica.frequency.setTargetAtTime(f * 2, t, 0.02);
@@ -200,7 +210,8 @@ export function creaSuoni() {
       if (gasPrima > 0.6 && gas < 0.1 && giri > 5200 && performance.now() - scoppiAt > 900) {
         scoppiAt = performance.now();
         const n = 2 + Math.floor(Math.random() * 2);
-        for (let k = 0; k < n; k++) colpo(t + 0.05 + k * (0.07 + Math.random() * 0.05), 140 + Math.random() * 90, 0.08);
+        for (let k = 0; k < n; k++)
+          colpo(t + 0.05 + k * (0.07 + Math.random() * 0.05), 140 + Math.random() * 90, 0.08);
       }
       gasPrima = gas;
     },
@@ -225,7 +236,8 @@ export function creaSuoni() {
       if (tipo === 'giro') {
         nota(t, 784, 0.16);
         nota(t + 0.14, 1047, 0.22);
-      } else if (tipo === 'record') [784, 988, 1319].forEach((f, i) => nota(t + i * 0.12, f, 0.3, 0.14, 'triangle'));
+      } else if (tipo === 'record')
+        [784, 988, 1319].forEach((f, i) => nota(t + i * 0.12, f, 0.3, 0.14, 'triangle'));
       else if (tipo === 'settore') nota(t, 1175, 0.1, 0.06);
       else if (tipo === 'semaforo') nota(t, 440, 0.25, 0.12, 'square');
       else if (tipo === 'via') nota(t, 880, 0.5, 0.14, 'square');

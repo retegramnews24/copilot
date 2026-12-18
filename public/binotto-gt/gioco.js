@@ -5,13 +5,13 @@
 import * as THREE from 'three';
 import { fondo, localizza, partenza, urtaBarriere } from './pista.js?v=8016fb0979';
 import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=ba3c024494';
-import { nuovaAuto, passo, PASSO, compressioni, GT } from './fisica.js?v=318751cd47';
+import { nuovaAuto, passo, PASSO, compressioni, GT } from './fisica.js?v=fadb298910';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { creaScena } from './scena.js?v=01546de2d7';
-import { creaAuto } from './auto3d.js?v=1de55a2424';
-import { creaSuoni } from './suoni.js?v=129370cb1d';
-import { pilotaAutomatico } from './pilota.js?v=879fcbc2e7';
-import { creaCorsa } from './corsa.js?v=5f87c88f32';
+import { creaAuto } from './auto3d.js?v=9a06b8ebda';
+import { creaSuoni } from './suoni.js?v=3ded27617e';
+import { pilotaAutomatico } from './pilota.js?v=99e3a5b80f';
+import { creaCorsa } from './corsa.js?v=67b373c86d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -50,7 +50,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 $('scena').append(renderer.domElement);
 // la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 14 piste: circuiti.js)
 // (in corsa decide la stanza: si parte dall'Autodromo finché non arriva lo stato)
-let pistaId = [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
+let pistaId =
+  [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
 let pista = pistaDa(pistaId);
 let scena = creaScena(pista, renderer);
 // colori del personaggio: scocca come la maglietta, striscia come i pantaloncini (scelta del proprietario)
@@ -88,7 +89,16 @@ const gtSchermo = (window.gtSchermo = {
   // [x, z, direzione, velocità, sterzo, freno, rollio, beccheggio] della mia auto e [x, z, direzione] delle altre
   fotografia() {
     if (!auto) return null;
-    const s = [auto.x, auto.z, auto.h, Math.hypot(auto.u, auto.v), this.sterzo, auto.frena ? 1 : 0, auto.roll || 0, auto.pitch || 0];
+    const s = [
+      auto.x,
+      auto.z,
+      auto.h,
+      Math.hypot(auto.u, auto.v),
+      this.sterzo,
+      auto.frena ? 1 : 0,
+      auto.roll || 0,
+      auto.pitch || 0
+    ];
     for (const a of corsa?.altreAuto?.() || []) if (s.length < 8 + 3 * 7) s.push(a.x, a.z, a.h);
     return s.map(v => Math.round(v * 100) / 100);
   }
@@ -153,7 +163,9 @@ function avvisa(testo, tipo = '') {
   avvisoFino = performance.now() + 2600;
 }
 
-const corsa = multi ? creaCorsa({ scena, pista, invia: packet => all('send', { packet }), avvisa, suoni }) : null;
+const corsa = multi
+  ? creaCorsa({ scena, pista, invia: packet => all('send', { packet }), avvisa, suoni })
+  : null;
 
 function mettiAuto(posto) {
   auto = nuovaAuto(posto.x, posto.z, posto.h);
@@ -205,7 +217,8 @@ function cambiaPista(id) {
 }
 window.binottoGTPista = () => pistaId; // per le prove
 // menu del Singolo: le 14 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
-for (const p of PISTE) $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
+for (const p of PISTE)
+  $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
 $('riga-pista').hidden = multi;
 $('scelta-pista').addEventListener('change', e => {
   cambiaPista(e.target.value);
@@ -436,6 +449,21 @@ for (const [id, chiave] of [
     mostraMarce();
   });
 $('suono').addEventListener('change', () => suoni.accendi($('suono').checked));
+// volume (richiesta del proprietario, 17 dicembre 2026), ricordato sul dispositivo
+{
+  let v = 1;
+  try {
+    v = Number(localStorage.getItem('binotto-gt:volume') ?? 1);
+  } catch {}
+  suoni.regolaVolume(v);
+  $('volume').value = suoni.volume;
+  $('volume').addEventListener('input', () => {
+    suoni.regolaVolume($('volume').value);
+    try {
+      localStorage.setItem('binotto-gt:volume', String(suoni.volume));
+    } catch {}
+  });
+}
 
 // --- margini del telefono e di Telegram (da soli e in corsa): ogni lato arriva come { system, content }
 // (safe-area.js). A schermo intero sul computer Telegram mette ← in alto a sinistra e ⋮ ✕ a destra: se non dice quanto
@@ -498,7 +526,10 @@ if (multi) {
   $('menu').hidden = true;
   $('stanza').hidden = false;
   all('send', {
-    packet: { type: 'ciao', migliore: Math.round((leggi(chiaveRecord(pistaId), null)?.tempo ?? 0) * 1000) || null }
+    packet: {
+      type: 'ciao',
+      migliore: Math.round((leggi(chiaveRecord(pistaId), null)?.tempo ?? 0) * 1000) || null
+    }
   });
 }
 

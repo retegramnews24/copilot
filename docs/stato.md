@@ -50,6 +50,65 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
+
+1. **Corsa dal vivo sugli schermi dei cabinati del rally (3 e 4)**: fatta e su `staging` (`docs/binotto-rally.md`,
+   tappa 3). Provata in `_prova-rally-amici.html` (schermo del 3 con la corsa di Carla ridisegnata, gioco vero al 4);
+   GT ai cabinati 1 e 2 come prima (`_prova-gt-amici.html`, che ora preme E per Singolo invece di R).
+2. **Poi rilascio su `main`** (Rally da soli, online, cabinati 3 e 4, volume, nome sopra le auto di GT): prima si scrive
+   cosa si carica e si aspetta il sì del proprietario in chat.
+
+## Binotto Rally, gioco da soli (17 dicembre 2026, su `staging`)
+
+- Gioco di rally nostro (`docs/binotto-rally.md`), **su staging**: scheda «Binotto Rally» nella pagina Giochi
+  (Singolo, gratis), 5 prove speciali col loro paesaggio, prova singola o campionato (3 o 5 prove, tempi sommati, +10 s
+  quando ci si fa rimettere in strada), record di tutti per prova con 5 gettoni (come Binotto GT), trazione integrale
+  75/25 che scoda (scelta del proprietario), suono col quattro cilindri. Anteprima:
+  http://localhost:8788/binotto-rally/index.html. **Da provare dal proprietario su staging**, anche sul telefono vero
+  (fotogrammi, tasti col dito, premio del record).
+- Decisi dal proprietario: nome **Binotto Rally**, online **tutti insieme coi fantasmi**, **anche il campionato**,
+  gettoni e premi **come Binotto GT**, **due cabinati per gioco** (1 e 2 GT, 3 e 4 Rally: numeri di Claude).
+- **Online e cabinati 3 e 4** (17 dicembre, notte, su `staging`): stanza «Online · gratis» (tutti insieme, fantasmi,
+  prova o campionato, 5 gettoni a chi vince), cabinati 3 e 4 col rally, Link tra 3 e 4 e le stesse viste di GT
+  (schermo del cabinato, C a tutto schermo col visore), volume in Rally e GT. Collegamento comune con GT
+  (`binotto-gt-link.js`). **Da provare su staging:** due telefoni in una corsa, i cabinati 3 e 4 (Singolo e Link), GT
+  ai cabinati 1 e 2 come prima. Prova senza server: http://localhost:8788/_prova-rally-corsa.html. L'aspetto si
+  sceglie ancora nella pagina coi cursori (http://localhost:8788/_prova-rally.html, «Copia le scelte»).
+- **Binotto GT, nome sopra le auto degli altri** (richiesta del proprietario): era un cartello di 3,2 m che tra 6 e 15 m
+  copriva la strada davanti; ora è piccolo e di grandezza fissa, più in alto, e sfuma tra 16 e 10 m
+  (`public/binotto-gt/corsa.js`, timbri aggiornati). Provato in `_prova-gt-corsa.html`; **da guardare su staging**.
+
+## Cinema acceso in tutta la Lobby, a bassa qualità lontano (17 dicembre 2026, sera, su `staging`)
+
+- Il proprietario: «il cinema non deve spegnersi, passa a bassa risoluzione, se no si spegne la tv olografica». Il film
+  gira di nuovo ovunque nella Lobby 3D; oltre 7 m dal cinema i canali HLS vanno al livello più leggero (`docs/cinema.md`).
+  Provato nell'anteprima (film finto acceso in cinema, sala giochi e biliardo, ologramma acceso); il cambio di qualità
+  con un canale vero no. **Da guardare dal proprietario su staging:** l'ologramma col film acceso stando lontano; da
+  misurare quanto scarica il canale nell'atrio.
+
+## Portale e scivolo nella Lobby 3D (17 dicembre 2026, su `staging`)
+
+- Idea del proprietario: un portale che appare ogni 3-10 minuti in un punto a caso (pavimento o muro), entra uno solo,
+  scivolo chiuso colorato, si esce da un altro portale a caso, niente premi, nessun nome né avviso. Tubo e portale
+  scelti in Blender (`blender/portale-scivolo.blend`); il tuo pupazzo vero cade nel portale e cammina nel tunnel
+  (largo 2,8 m) coi comandi di sempre, vista ferma dall'alto e da dietro, suoni; velocità ×4 (circa 6 s). Tutto in
+  `docs/portale.md`.
+- **Fatto:** il gioco (`public/portale-orario.js`, `public/lobby3d/scivolo*.js`, `server/club/club-portale.js`,
+  `tests/scivolo.test.mjs`). Provato nell'anteprima (`/_prova-lobby.html?portale`): portale sul pavimento e sul muro,
+  risucchio, discesa intera, spostamento sulle pareti, uscita in un altro posto, posa che torna «walk».
+  **Da provare dal proprietario su staging:** aspettare un portale (o più telefoni), la discesa sul telefono, che
+  l'altro telefono veda il portale chiudersi.
+
+## Sala giochi: la stampa «Binottoland» sulla parete del murale (17 dicembre 2026, su `staging`)
+
+- **Fatto:** il quadro col pilota, che stava dietro i cabinati di Binotto GT, è sulla parete del murale, nel punto
+  segnato dal proprietario su una foto (`framedPrint` in `public/lobby3d/bacheca.js`, x -15,45, centro a 1,95 m).
+  Luci calcolate della sala giochi rifatte (`node scripts/sale-luci.mjs giochi --luci-codice`): sul muro di prima
+  restavano l'ombra e l'alone della lampadina («occhio all'alone ancora nel muro di prima», il proprietario).
+  `--luci-codice` è nuova: calcola con le luci com'erano nel calcolo del 13 dicembre, così la tinta della sala non
+  cambia (`docs/finiture-lobby.md`, «Luci calcolate nelle altre sale»). Provato nell'anteprima con Bassa e Alta.
+  **Da guardare dal proprietario su staging;** il posto del quadro in `blender/sala-giochi.blend` non è aggiornato.
+
 ## Sala poker: pannello della porta del colore del muro (16 dicembre 2026, su `main` dalla 1.1.22)
 
 - **Fatto:** da dentro la sala il pannello della porta segreta (chiusa e aperta) veniva più chiaro e grigio del muro:

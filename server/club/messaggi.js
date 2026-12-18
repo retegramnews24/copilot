@@ -19,6 +19,7 @@ import {
   salaPokerState
 } from './sala-poker.js';
 import { barMessage } from './club-bar.js';
+import { portaleMessage } from './club-portale.js';
 import { luciPulite } from './luci-lobby.js';
 import { SVELA_BTN } from '../../public/bar-menu.js';
 
@@ -230,6 +231,33 @@ export async function clubMessage(room, ws, a, b) {
         all: m => {
           for (const s of sockets()) {
             const x = att(s);
+            if (x?.inClub && !x.closed) out(s, m);
+          }
+        }
+      })
+    );
+  }
+  // portale della Lobby 3D (club-portale.js, docs/portale.md): chi entra per primo; al massimo un tentativo al secondo
+  if (b.type === 'portale' && a.inClub && !a.closed) {
+    const now = Date.now();
+    if (now - (a.portaleAt || 0) < 1000) return;
+    a.portaleAt = now;
+    ws.serializeAttachment(a);
+    const out = (s, m) => {
+      try {
+        s.send(JSON.stringify(m));
+      } catch {}
+    };
+    return room.ctx.blockConcurrencyWhile(() =>
+      portaleMessage(room.ctx, a, b, {
+        send: m => out(ws, m),
+        altri: m => {
+          for (const s of room.ctx.getWebSockets()) {
+            if (s === ws) continue;
+            let x = null;
+            try {
+              x = s.deserializeAttachment();
+            } catch {}
             if (x?.inClub && !x.closed) out(s, m);
           }
         }

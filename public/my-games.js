@@ -1,7 +1,7 @@
 // Lobby "Le tue partite": every open board-game table where you sit, the ones waiting for your move first.
-import { gameTitle, ongoing } from './game-info.js?v=814160fea4';
+import { gameTitle, ongoing } from './game-info.js?v=e67d2c802f';
 
-const ARCADE = ['golf', 'pong', 'moto-trial', 'binotto-gt', 'ruggine-89', 'f1', 'biliardo'];
+const ARCADE = ['golf', 'pong', 'moto-trial', 'binotto-gt', 'binotto-rally', 'ruggine-89', 'f1', 'biliardo'];
 // Time left to move, short: "3 g 20 h", "5 h 10 min", "12 min".
 export function timeLeft(ms) {
   if (!(ms > 0)) return 'scaduto';

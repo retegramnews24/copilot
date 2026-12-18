@@ -22,12 +22,18 @@ La coda riproduce video MP4/WebM, foto, GIF e audio nei formati supportati fino 
 
 ## Quando si scarica il film nella Lobby 3D
 
-**Dal 17 dicembre 2026 (scelta del proprietario: «fermalo fuori»)** il film gira solo col personaggio nel cinema o
-vicino alla sua porta: si accende entro 5 m dalla porta (0; 6,22), si ferma oltre 7 m (`film.vicino` in
-`public/lobby3d/lobby3d.js`, `filmWanted` in `film.js`). Misurato sull'app vera il 17 dicembre: acceso ovunque, stando
-fermi nell'atrio, il canale scaricava 20 MB al minuto, circa 1,2 GB l'ora. In sala giochi l'ologramma resta spento come
-senza proiezione. Si prova con `/_prova-lobby.html?film` (proiezione finta, `window.filmProva()` conta i video).
-Quello che segue era la regola dal 12 al 17 dicembre.
+**Dal 17 dicembre 2026 sera (scelta del proprietario: «il cinema non deve spegnersi, passa a bassa risoluzione, se no
+si spegne la tv olografica»)** il film gira di nuovo in tutta la Lobby 3D (`filmWanted` in `film.js`), ma lontano dal
+cinema i canali passano alla qualità più bassa: oltre 7 m dalla porta (0; 6,22) `film.vicino` diventa falso e il
+lettore (`public/cinema/lettore.js`, `qualita`) tiene hls.js sul livello più leggero del canale
+(`autoLevelCapping = 0`); entro 5 m torna alla qualità normale. Vale per i canali HLS a più livelli letti da hls.js
+(quelli che pesavano: circa 1,2 GB l'ora misurati il 17 dicembre stando fermi nell'atrio); il lettore di iPhone e
+Safari, i video da un indirizzo semplice, YouTube e lo schermo condiviso restano come sono. **Da misurare sull'app
+vera:** quanto scarica adesso il canale stando nell'atrio (pannello Network dei DevTools). Si prova con
+`/_prova-lobby.html?film` (proiezione finta, `window.filmProva()` conta i video).
+
+Dalla 1.1.23 (17 dicembre, «fermalo fuori») al giro dopo il film si fermava oltre 7 m dal cinema e l'ologramma della
+sala giochi restava spento. Quello che segue era la regola dal 12 al 17 dicembre.
 
 **Dal 12 dicembre 2026 sera (scelta del proprietario: «cinema e TV ologramma lasciali sempre accesi se qualcuno è
 collegato»)** il film gira sempre, ovunque nella Lobby 3D, finché la Lobby è aperta e l'app è in primo piano

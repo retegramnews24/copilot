@@ -363,7 +363,9 @@ export function buildBoard(kit) {
     box(0.65, 0.04, 0.11, brassEdge, 0, 0.72, 0.08, frame);
     box(0.58, 0.014, 0.09, glow('#ffe0ad', 1.3), 0, 0.696, 0.08, frame);
   }
-  framedPrint(clubArt, -18.88, 3.81, Math.PI / 2); // spostato dal proprietario (blender/sala-giochi.blend)
+  // sala giochi: sulla parete del murale (sud), tra la roulette e i flipper; prima stava dietro i cabinati di Binotto
+  // GT, che lo coprivano (17 dicembre 2026, il proprietario)
+  framedPrint(clubArt, -15.45, 5.97, Math.PI, 1.95);
   // nel biliardo più su: la cornice toccava il battisedia, che lì è a 1,2 m (13 dicembre 2026, il proprietario)
   framedPrint(racingArt, 18.88, -3.25, -Math.PI / 2, 2.0);
   const sofaM = std('#3f5d7a', 0.9),

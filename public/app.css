@@ -1639,6 +1639,7 @@ body {
 }
 #moto-trial-overlay,
 #binotto-gt-overlay,
+#binotto-rally-overlay,
 #ruggine-overlay {
   position: fixed;
   inset: 0;
@@ -1648,11 +1649,13 @@ body {
 }
 /* Binotto GT seduti a un cabinato della Lobby 3D (z-index 60): il gioco gira dietro e si vede sullo schermo del
    cabinato; davanti solo a tutto schermo, col menu e con la stanza della corsa (binotto-gt-link.js) */
-#binotto-gt-overlay.davanti {
+#binotto-gt-overlay.davanti,
+#binotto-rally-overlay.davanti {
   z-index: 70;
 }
 #moto-trial-frame,
 #binotto-gt-frame,
+#binotto-rally-frame,
 #ruggine-frame {
   position: absolute;
   inset: 0;

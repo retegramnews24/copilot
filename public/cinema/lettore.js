@@ -5,7 +5,16 @@ import { playStream } from './media.js?v=fb632c8b95';
 
 const video = document.getElementById('video');
 let hls = null,
-  failed = null;
+  failed = null,
+  bassa = false;
+
+// Qualità bassa quando il personaggio è lontano dal cinema (scelta del proprietario, 17 dicembre 2026: il film non si
+// ferma, così l'ologramma della sala giochi resta acceso, ma consuma meno): hls.js resta sul livello più leggero del
+// canale. Vale solo coi canali a più livelli letti da hls.js (il lettore di iPhone e Safari sceglie da solo).
+function qualita(b) {
+  bassa = !!b;
+  if (hls) hls.autoLevelCapping = bassa ? 0 : -1;
+}
 
 function stop() {
   hls?.destroy();
@@ -39,6 +48,7 @@ function play(url, options = {}, permesso = true) {
       video.play().catch(() => {});
     });
   hls = playStream(video, url, { started: options.autoplay === false ? null : start, failed: data => failed?.(data?.details) });
+  qualita(bassa);
 }
 
 video.addEventListener('loadeddata', () => (partito = true));
@@ -53,5 +63,6 @@ window.binottolandLettore = {
   video,
   play,
   stop,
+  qualita,
   live: () => hls?.latestLevelDetails?.live ?? !Number.isFinite(video.duration)
 };
