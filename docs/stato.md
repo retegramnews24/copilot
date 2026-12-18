@@ -11,7 +11,10 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
 
 - `main` e `staging`: **1.1.26** (18 dicembre, notte, su richiesta del proprietario, «porta su main tutto», **senza la
   prova su staging**: sala bowling nella Lobby 3D col gioco da soli e da 2 a 8, anche a squadre; tiro col modo 2).
-  Prove di GitHub e numero sull'app vera **da controllare**; il bowling **da provare sull'app vera**, meglio in due.
+  **Prove di GitHub verdi** (run 161, 11 minuti e mezzo; le pagine in tre parti tutte passate); numero sull'app vera
+  da guardare; il bowling **da provare sull'app vera**, meglio in due. La 1.1.25 sull'app vera non c'è mai arrivata:
+  le sue prove erano cadute in «Pagine nel browser (parte 3)» (quale pagina non si è visto: il registro di GitHub si
+  legge solo da collegati) e il cancello di Cloudflare (`deploy-gate.mjs`) l'ha fermata; arriva ora con la 1.1.26.
 - Prima la **1.1.25** (18 dicembre, col sì del proprietario dopo la sua prova su staging: Binotto Rally da
   soli, online, cabinati 3 e 4 col Link e la corsa dal vivo; volume in GT e Rally; nome piccolo sopra le auto in GT;
   portale e scivolo nella Lobby 3D; cinema acceso in tutta la Lobby; quadro di Binottoland sulla parete del murale).
