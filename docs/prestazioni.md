@@ -221,6 +221,89 @@ Il consumo più grosso non è la Lobby ma il canale del cinema, che gira anche f
 decidere dal proprietario»). Sul computer i fotogrammi vanno bene ovunque tranne sala giochi e cinema, come il 14
 dicembre.
 
+## Giro 1 del 19 dicembre 2026: inventario di tutta la Lobby
+
+Richiesta del proprietario: «analizzare tutto Binottoland, ridurre i pezzi che non si muovono unificandoli, più fps,
+stabilità, calcolo e bake finale per luci e oggetti su Blender». Giro 1 = solo misure, niente cambiato nel gioco.
+Pagina nuova `anteprima/_prova-misure.html` (`/_prova-misure.html?grafica=alta|media|bassa`, `&viste=parola` per
+rifare solo alcune viste): apre la Lobby come `_prova-lobby.html`, aspetta che sia pronta, guarda 8 s cosa si muove e
+poi fa il giro delle viste; conta ogni disegno agganciandosi al disegnatore, senza toccare il codice del gioco.
+Misurato nell'anteprima di Claude, riquadro 452×1006 (come un telefono in verticale); i tempi del processore sono di
+questo computer, contano i rapporti. Attenzione: `place()` non guarda i muri, il punto deve stare dentro una sala.
+
+**Viste** (disegni a fotogramma, tutti i passaggi · pezzi diversi · ms del processore per fotogramma):
+
+| Vista | Alta | Bassa |
+| --- | --- | --- |
+| Atrio verso la sala giochi | 1.248 · 601 · 10,3 | 633 · 597 · 5,1 |
+| Atrio verso biliardo / tavoli / cinema | 340 / 204 / 268 | 324 / 188 / 252 |
+| Sala giochi dal centro verso l'atrio | 1.257 · 569 · 10,9 | 647 · 566 · 6,2 |
+| Sala giochi dal fondo verso l'atrio | 1.346 · 636 · 9,7 | 694 · 633 · 4,8 |
+| **Ritorno dal Lunapark, telecamera nel corridoio** | **2.168 · 1.086 · 15,3** | |
+| Corridoio della Zona verso la sala giochi | 1.330 · 659 · 9,3 | |
+| Biliardo dal fondo verso l'atrio | 1.461 · 679 · 9,2 | 748 · 676 · 4,6 |
+| Sala tavoli dal fondo verso l'atrio | 846 · 381 · 7,6 | 442 · 381 · 3,9 |
+| Cinema dal fondo verso l'atrio | 472 · 399 · 6,5 | 458 · 397 · 4,5 |
+| Sala bowling verso le piste | 122 · 100 · 1,7 | 106 · 96 · 1,6 |
+| Sala poker verso la porta / il fondo | 221 / 173 | 147 / 114 |
+
+Lobby pronta: **Alta 4,7 s con 250 programmi grafici, Bassa 10,1 s con 514**.
+
+**Cosa dicono**
+1. **Corridoi del Lunapark e della Zona fuori dalle porte come finestre.** Nei corridoi la telecamera non sta in
+   nessuna zona di `portali.js` e non si scarta niente: al ritorno dal Lunapark si disegna quasi tutta la sala giochi
+   (1.583 disegni solo lei). Probabile parte dello scatto «al ritorno dal Lunapark» (`docs/stato.md`).
+2. **Con la Alta il vetro vero raddoppia i disegni.** Quando un vetro vero è in vista (schermi dei cabinati, slot,
+   vetrine) three.js ridisegna tutti i pezzi non trasparenti in un'immagine in più: atrio verso la sala giochi 1.248
+   disegni per 601 pezzi, biliardo dal fondo 1.461 per 679. Senza vetro in vista i disegni sono quasi uguali ai
+   pezzi (biliardo dall'atrio 340 per 302). Il bagliore aggiunge 16 passaggi a schermo intero, ma pochi disegni.
+3. **Pezzi fermi da unire** (inventario con la Alta, pezzi in vista che non si muovono in 8 s, unendo per sala e per
+   materiale; tra parentesi mettendo insieme anche i materiali che sono copie uguali):
+
+   | Sala | Disegni | Fermi | Uniti | (con le copie) | Triangoli | Materiali (diversi) |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | Sala giochi | 871 | 848 | 569 | (492) | 635.000 | 537 (413) |
+   | Atrio | 532 | 481 | 302 | (292) | 524.000 | 303 (293) |
+   | Sala biliardo | 343 | 343 | 173 | (168) | 186.000 | 132 (125) |
+   | Sala cinema | 186 | 176 | 67 | (66) | 213.000 | 53 (52) |
+   | Sala tavoli | 125 | 125 | 78 | (75) | 92.000 | 66 (63) |
+   | Corridoi, Lunapark, Zona | 109 | 109 | 79 | (31) | 6.000 | 79 (31) |
+   | Sala bowling | 65 | 65 | 52 | (52) | 83.000 | 51 (51) |
+
+   In tutto da **2.147 a circa 1.320 disegni fermi (−40%)**, 1.180 con le copie dei materiali messe insieme. La sala
+   poker si prepara solo da vicino: dentro 138-173 disegni, quasi tutti già pochi. Oggetti ripetuti (candidati a un
+   disegno solo con l'«instancing»): atrio tasti ×42, scatole dei prodotti ×21 della stessa forma, cabine ×13; sala
+   giochi un pezzo ×71 e «piano» ×51, tasti delle slot ×12 per tre; cinema parti delle poltrone ×20, ×20, ×16, ×8;
+   biliardo pezzi ×40 e ×38; corridoi ×52 della stessa forma.
+4. **Memoria delle immagini sulla scheda video: circa 375 MB, anche con la Bassa** (stima: larghezza × altezza × 4
+   byte, più un terzo per le mipmap; 1 byte a punto per le compresse). **280 immagini disegnate dal codice (tele:
+   insegne, schermi, etichette, rulli) fanno 261 MB**; le compresse in KTX2 (40) 58 MB; le altre (18: quadri, foto)
+   56 MB. Le tele più grosse: «piano» della sala giochi 1024×2088 due volte (11 MB l'una), un'etichetta di bottiglia
+   della sala poker 1024×2048 (11 MB), molte 2048×512 e 1024×1024 (5 MB l'una). Ogni tela tiene in più la sua copia
+   nella memoria del telefono. Con Media e Alta si aggiungono le 6 mappe della luce (2048×2048 PNG, circa 22 MB l'una
+   sulla scheda, 134 MB) e i dettagli dei materiali (1024×1024, circa 80 MB): non sono nella stima sopra (sono
+   «uniform» dei programmi, non mappe dei materiali).
+5. **Programmi grafici con la Bassa: 514** (Alta 250) e Lobby pronta in 10 s invece di 5: nella Bassa le sale hanno
+   un numero di luci diverso e ogni materiale si prepara per ogni numero (le luci segnaposto ci sono solo con Media e
+   Alta, «Programmi grafici e porte come finestre» sopra).
+6. **Grafica persa** (contesto WebGL perso, `WEBGL_lose_context` nell'anteprima): three.js la riprende da solo,
+   l'immagine torna praticamente uguale, nessun errore. Nel codice dell'app nessuno ascolta l'evento: va bene così.
+7. Nessun errore nella console durante i giri.
+
+**Piano dei giri dopo** (deciso da Claude, in quest'ordine; quello che cambia l'aspetto si mostra prima in una pagina):
+- **Giro 2, senza cambiare l'aspetto:** corridoi del Lunapark e della Zona come zone di `portali.js` (figli della sala
+  giochi); pezzi fermi uniti per sala e materiale in tutta la Lobby (`unisci.js` allargato, dopo le luci calcolate:
+  i pezzi uniti tengono la loro seconda mappa UV nella stessa immagine della sala), con le copie uguali dei materiali
+  messe insieme; instancing degli oggetti ripetuti dove non hanno la luce calcolata; tele più piccole o senza mipmap
+  dove non si vedono da vicino. Controllo punto per punto nell'anteprima come per il balilla e impronta della Lobby.
+- **Giro 3, da far scegliere al proprietario in una pagina di prova:** vetro vero solo dove dietro si vede qualcosa
+  (gli schermi dei cabinati e delle slot hanno dietro solo lo schermo: un vetro coi riflessi senza rifrazione sembra
+  uguale e toglie il passaggio in più); mappe della luce compresse (KTX2) o più piccole; luci segnaposto anche con la
+  Bassa (da misurare sul telefono vero: lì ogni luce costa).
+- **Giro 4, calcolo finale in Blender** di tutte le sale, sala bowling compresa (le luci del pannello sono definitive,
+  il proprietario il 19 dicembre 2026), dopo il giro 2: se cambiano le forme dei pezzi le luci vanno ricalcolate.
+- Misura sul telefono vero (Debug → «Misure della Lobby 3D») prima e dopo, se il proprietario può.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà

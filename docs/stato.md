@@ -5,7 +5,8 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei commit e nei documenti dei giochi).
+Aggiornato il 19 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+giochi).
 
 ## Versioni
 
@@ -58,6 +59,20 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
+
+## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
+
+- Richiesta del proprietario: unire i pezzi che non si muovono, più fotogrammi, stabilità, calcolo finale delle luci
+  in Blender. Quattro giri (`docs/prestazioni.md`, «Giro 1 del 19 dicembre 2026»): 1 misure, 2 unioni e porte senza
+  cambiare l'aspetto, 3 scelte da mostrare in una pagina di prova, 4 calcolo finale in Blender.
+- **Giro 1 fatto** (solo misure, gioco non toccato): pagina `anteprima/_prova-misure.html`. Trovati: corridoi del
+  Lunapark e della Zona senza le porte come finestre (al ritorno dal Lunapark 2.168 disegni), vetro vero che con la
+  Alta raddoppia i disegni quando è in vista, pezzi fermi da 2.147 a circa 1.320 disegni unendoli, circa 375 MB di
+  immagini sulla scheda video (261 MB sono tele disegnate dal codice), 514 programmi e 10 s di preparazione con la
+  Bassa. La grafica persa si riprende da sola.
+- **Deciso dal proprietario (19 dicembre 2026): le luci del pannello sono quelle definitive**, si può fare il calcolo
+  finale in Blender (`tutto(..., finale=True)`), dopo il giro 2.
+- **Prossimo: giro 2.**
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 
