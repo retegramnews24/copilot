@@ -89,6 +89,9 @@ const PAGES = [
   // il bowling dentro la Lobby 3D col server finto e un'amica finta (anteprima/_prova-bowling-lobby.html): Lobby
   // pronta e gioco del bowling agganciato. Aspetta tutta la Lobby: PESANTE
   ['/_prova-bowling-lobby.html', 'window.pronto === true && !!globalThis.bowlingProva?.piste', PESANTE],
+  // le freccette dentro la Lobby 3D col server finto e un'amica finta (anteprima/_prova-freccette-lobby.html): Lobby
+  // pronta e gioco delle freccette agganciato. Aspetta tutta la Lobby: PESANTE
+  ['/_prova-freccette-lobby.html', 'window.pronto === true && !!globalThis.freccetteProva?.stato', PESANTE],
   // fuoco del caminetto della sala poker (anteprima/_prova-fuoco.html): caminetto caricato e fuoco acceso
   ['/_prova-fuoco.html', '!!window.fuocoProva?.()'],
   // sala poker dentro la Lobby (anteprima/_prova-sala-poker.html): modello della sala arrivato (150 s: su GitHub 60 s
@@ -106,8 +109,8 @@ const PAGES = [
 // la Lobby 3D (circa 2,5 minuti l'una sulla macchina di GitHub) una per parte, le altre a turno. Senza PAGINE_PARTE
 // (in locale) tutte. Le parti sono tante quante le pagine pesanti (19 dicembre 2026: arrivata la quarta, la prova del
 // bowling nella Lobby, la parte 1 ne aveva due e il giro passava da 6 a 11 minuti): se se ne aggiunge una, una parte in
-// più anche in .github/workflows/tests.yml (matrix.parte)
-const PARTI = 4;
+// più anche in .github/workflows/tests.yml (matrix.parte). 19 dicembre 2026: la quinta, le freccette nella Lobby
+const PARTI = 5;
 const parte = Number(process.env.PAGINE_PARTE) || 0;
 let leggere = 0,
   pesanti = 0;

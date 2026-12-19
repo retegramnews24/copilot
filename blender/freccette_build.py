@@ -386,8 +386,9 @@ def disco(bm, raggio, y, cz, lati=128, verso=-1, mat=0, cx=0.0):
 
 
 def lastra(bm, x0, x1, z0, z1, y, mat=0):
-    """Rettangolo piatto nel piano y che guarda -y."""
-    vs = [bm.verts.new((x0, y, z0)), bm.verts.new((x0, y, z1)), bm.verts.new((x1, y, z1)), bm.verts.new((x1, y, z0))]
+    """Rettangolo piatto nel piano y che guarda -y (la stanza). Fino al 19 dicembre 2026 guardava il muro: lo schermo
+    nella Lobby non si vedeva (materiale a una faccia)."""
+    vs = [bm.verts.new((x1, y, z0)), bm.verts.new((x1, y, z1)), bm.verts.new((x0, y, z1)), bm.verts.new((x0, y, z0))]
     bm.faces.new(vs).material_index = mat
 
 

@@ -149,8 +149,13 @@ giochi).
   campione 102), sala e partita online (`public/freccette-partita.js`, `server/club/freccette-hub.js`, agganciato in
   `worker.js`, premio di 5 gettoni). Pagina di prova con «Allenamento» e le tre bravure. **Da provare dal
   proprietario** nella pagina di prova (http://localhost:8788/_prova-freccette.html, ricaricare); **da confermare** le
-  scelte di Claude: 40 s per freccia, comincia chi crea, chi esce perde il turno a metà. **Prossimo passo:** giro 3,
-  le freccette nella Lobby 3D (sala biliardo, quadro «Carambola» spostato, partita online dal telefono).
+  scelte di Claude: 40 s per freccia, comincia chi crea, chi esce perde il turno a metà.
+- **Giro 3 fatto, le freccette nella Lobby 3D** (`docs/freccette.md`, «Giro 3»): angolo in sala biliardo, quadro
+  «Carambola» a x 14,4, cassa d'angolo tolta, sgabello spostato, luci calcolate del biliardo rifatte; gioco alla pedana
+  da soli e online. Provato nell'anteprima col server finto (`_prova-freccette-lobby.html`). **Da provare dal
+  proprietario su staging**, meglio in due telefoni: allenamento, computer, partita online, che l'altro telefono veda
+  le freccette e lo schermo, premio di 5 gettoni. Sull'app vera lo sgabello sud del biliardo può restare davanti al
+  bersaglio (posizione salvata): basta spostarlo.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

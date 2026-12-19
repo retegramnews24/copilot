@@ -57,7 +57,7 @@ import { buildBoard } from './bacheca.js?v=a98d257d26';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
 import { buildAtrium } from './atrio.js?v=474be69c61';
 import { buildCardRoom } from './sala-tavoli.js?v=2e6e875a07';
-import { buildBilliardRoom } from './sala-biliardo.js?v=723a4a6229';
+import { buildBilliardRoom } from './sala-biliardo.js?v=e31278af34';
 import { buildBowlingRoom } from './sala-bowling.js?v=a075570983';
 import { ARCO, BOWL } from './bowling-misure.js?v=7b46a3a3d0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
@@ -67,12 +67,12 @@ import { buildFilm } from './film.js?v=db2713ae86';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=75fcae6cdb';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=3cbcb03731';
+import { buildMachines } from './macchinette.js?v=a460892ad1';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
 import { buildSecretDoor } from './porta-segreta.js?v=b545ab06c5';
 import { buildDoors } from './porte.js?v=473a670969';
-import { buildStools } from './sgabelli.js?v=a79dfe64a3';
-import { buildArcade } from './sala-giochi.js?v=016c00780a';
+import { buildStools } from './sgabelli.js?v=aed7007ca4';
+import { buildArcade } from './sala-giochi.js?v=32dd59d79c';
 import { buildPeers } from './persone.js?v=ae2759424c';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=5033dfba5d';
@@ -85,7 +85,7 @@ import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=fb2b4a2e72';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
-import { creaScivolo } from './scivolo.js?v=56623386eb';
+import { creaScivolo } from './scivolo.js?v=2029e7bd61';
 
 
 
@@ -256,7 +256,7 @@ function buildLobby3D(app, life) {
     spots.push({x:6.65,z:3.6,hx:.12,hz:.95,pad:1,label:'Lavagna',act:()=>app.enterGallery?app.enterGallery(boardRoom):app.open('lavagna-spazio-libero')});
   }
   poster(-17.85,-5.95,0,'INSERT COIN','ARCADE CLUB',['#18182e','#8bd9d5','#d16699'],'vector','cornice_neon');
-  poster(16.2,5.94,Math.PI,'CARAMBOLA','SALA BILIARDO',['#23433d','#eadaad','#bd8f50'],'pool','cornice_dorata',2.15);
+  poster(14.4,5.94,Math.PI,'CARAMBOLA','SALA BILIARDO',['#23433d','#eadaad','#bd8f50'],'pool','cornice_dorata',2.15);
   const salaCinema = buildCinemaRoom({ app, box, brassTrim, darkWood, doorSign, glow, plane, point, scene, solid, spots, std, wallMeshes, get proiezione() { return proiezione; }, get setProjector() { return setProjector; } });
   const { BOOTH_Y, amber, aperture, cinemaFloor, cinemaShade, cinemaSofas, cinemaWall, curtains, dark, doorCurtains, hallLights, screenMesh, standby, washMat } = salaCinema;
   const proiezione = buildProjector({ BOOTH_Y, cinemaShade, cinemaWall, hallLights, host, scene, washMat, get loc() { return loc; }, get locandinaTick() { return locandinaTick; }, get sconceLight() { return salaCinema.sconceLight; }, set sconceLight(v) { salaCinema.sconceLight = v; } });
@@ -326,8 +326,8 @@ function buildLobby3D(app, life) {
   trimWall(TRIM.atrium, 'z', -6.0, 6.0, -6.84, 1, [[0, DOOR]]);
   // sala biliardo (x 7…19)
   trimWall(TRIM.pool, 'x', 7.16, 19, -6.0, 1);
-  trimWall(TRIM.pool, 'x', 7.16, 19, 6.0, -1);
-  trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1, [[ARCO.z, ARCO.mezza + 0.1]], [[0, .68]]); // la porta ad arco del bowling; dietro la rastrelliera solo zoccolo e cornice
+  trimWall(TRIM.pool, 'x', 7.16, 19, 6.0, -1, [], [[17.375, 1.575]]);
+  trimWall(TRIM.pool, 'z', -6.0, 6.0, 19.0, -1, [[ARCO.z, ARCO.mezza + 0.1]], [[0, .68]]); // arco del bowling; rastrelliera: solo zoccolo e cornice
   // sala bowling (x 19,3…50,5): i muri lunghi fino ai birilli (dopo è nero), il muro d'ingresso con l'arco
   trimWall(TRIM.bowling, 'x', BOWL.x0, BOWL.xh - 0.55, -BOWL.lato, 1);
   trimWall(TRIM.bowling, 'x', BOWL.x0, BOWL.xh - 0.55, BOWL.lato, -1);

@@ -70,7 +70,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   `test:simulator`, `test:access`, `test:table-runtime`, `test:multiplayer-runtime`, `test:pagine`) li fa GitHub
   dopo il push su `main`; in locale si lanciano solo quelli che servono al giro (o tutti se il proprietario lo chiede).
   Su GitHub girano insieme su più macchine (dal 15 dicembre 2026): i primi otto in un lavoro, `test:pagine` diviso in
-  quattro parti (`PAGINE_PARTE`, una pagina con la Lobby 3D intera per parte: con una pagina così in più, una parte in
+  cinque parti (`PAGINE_PARTE`, una pagina con la Lobby 3D intera per parte: con una pagina così in più, una parte in
   più in `tests.yml` e `PARTI` in `tests/pagine.test.mjs`), le partite lunghe a parte (non bloccano).
 - `test:pagine` apre le pagine dei giochi e dell'app in Chrome o Edge senza finestra (Playwright, `playwright-core`) e
   fallisce su un errore o un file mancante; controlla anche l'impronta della Lobby 3D. Pagina o gioco nuovo: va
@@ -121,7 +121,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Calcio balilla | `docs/balilla.md` | `public/lobby3d/balilla*.js`, `server/club/balilla-hub.js` |
 | Ping pong | `docs/ping-pong.md` | `blender/pingpong*.blend`, `public/lobby3d/pingpong*.js`, `public/pingpong-fisica.js`, `anteprima/_prova-fionda.html` |
 | Bowling (sala dietro il biliardo, gioco da soli e da 2 a 8 anche a squadre) | `docs/bowling.md` | `public/lobby3d/sala-bowling.js`, `bowling-misure.js`, `models/bowling.glb`; gioco: `public/bowling-fisica.js`, `public/bowling-regole.js`, `public/bowling-partita.js`, `server/club/bowling-hub.js`, `public/lobby3d/bowling.js`, `bowling-tiro.js`, `bowling-schermi.js`, `anteprima/_prova-bowling.html`, `anteprima/_prova-bowling-lobby.html`, `tests/bowling-*.test.mjs`; in Blender `blender/bowling_build.py` (sala ed `esporta()`), `blender/bowling_esporta.py`, `blender/bowling_fisica.py`, `blender/sala-biliardo-bowling.blend` |
-| Freccette (studio, modello, regole, computer e server; nella Lobby da fare) | `docs/freccette.md` | `blender/freccette_build.py`, `blender/freccette.blend`, `blender/textures/freccette_*.jpg`; gioco: `public/freccette-regole.js`, `public/freccette-volo.js`, `public/freccette-partita.js`, `server/club/freccette-hub.js`, `tests/freccette-*.test.mjs`, `anteprima/_prova-freccette.html` e `.glb` |
+| Freccette (angolo in sala biliardo, da soli e online da 2 a 8) | `docs/freccette.md` | `blender/freccette_build.py`, `blender/freccette.blend`, `blender/textures/freccette_*.jpg`, `public/lobby3d/sala-freccette.js`, `public/lobby3d/freccette.js`, `models/freccette.glb`, `anteprima/_prova-freccette-lobby.html`; gioco: `public/freccette-regole.js`, `public/freccette-volo.js`, `public/freccette-partita.js`, `server/club/freccette-hub.js`, `tests/freccette-*.test.mjs`, `anteprima/_prova-freccette.html` e `.glb` |
 | Air hockey | `docs/air-hockey.md` | `blender/airhockey_build.py`, `public/airhockey-fisica.js`, `public/lobby3d/airhockey.js`, `server/club/airhockey-hub.js` |
 | Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
 | Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |

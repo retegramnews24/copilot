@@ -7,7 +7,7 @@
 <title>Prova · Freccette</title>
 <!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): le freccette da soli (docs/freccette.md,
      «Il tiro: pagina di prova» e «Giro 2»). L'angolo «locale moderno» di Blender (blender/freccette.blend, esportato e
-     compresso in _prova-freccette.glb), il volo (public/freccette-volo.js), le regole e il computer
+     compresso in lobby3d/models/freccette.glb, lo stesso della Lobby), il volo (public/freccette-volo.js), le regole e il computer
      (public/freccette-regole.js): allenamento o partita contro il computer (principiante, da pub, campione), 501 o 301
      sullo schermo automatico. Il tiro col modo scelto dal proprietario, il 3 «Un tocco»; gli altri due restano nel
      pannello ⚙ coi cursori.
@@ -206,7 +206,7 @@ sala.position.set(0.3, 3.0, 3.2);
 scene.add(sala);
 
 // ---------------- il modello di Blender
-const gltf = await nuovoCaricatore().loadAsync('./_prova-freccette.glb');
+const gltf = await nuovoCaricatore().loadAsync('./lobby3d/models/freccette.glb');
 scene.add(gltf.scene);
 let schermo = null,
   frecciaModello = null;
@@ -232,7 +232,7 @@ const tex = new THREE.CanvasTexture(tela);
 tex.colorSpace = THREE.SRGBColorSpace;
 tex.flipY = false;
 tex.anisotropy = 8;
-schermo.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+schermo.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }); // la faccia guarda il muro
 
 // freccette coi colori delle alette: rosse le tue, blu quelle del computer
 function nuovaFreccia(colore) {

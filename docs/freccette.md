@@ -217,9 +217,36 @@ prova i tre modi e i cursori e sceglie; poi si scrive il gioco.**
   s, sballato, chiusura col premio, compagni che si danno il cambio, uscite). Nella pagina di prova: partite intere
   contro le tre bravure. Passano anche tutte le prove normali, il worker impacchettato e le 36 pagine.
 
+## Giro 3: le freccette nella Lobby 3D (19 dicembre 2026)
+
+- **L'angolo** (`public/lobby3d/sala-freccette.js`, chiamato da `sala-biliardo.js`): `models/freccette.glb` (0,75 MB,
+  compresso) girato verso la stanza col bersaglio a x 17,75 sul muro sud (z 6); la nicchia va da x 15,80 a 18,95. Le
+  freccette e i conti del volo stanno dentro il gruppo del modello (`ANGOLO.root`): stesse coordinate della pagina di
+  prova. Urti: la nicchia (sporge 13 cm). Lo schermo `tabellone_schermo` è una tela disegnata dal gioco.
+- **Intorno**: quadro «Carambola» a x 14,4 (`lobby3d.js`, `poster`); dietro la nicchia tolte boiserie, montanti e
+  battisedia (`trimWall` col tratto «coperto» x 15,8-18,95: zoccolo e cornice restano); tolta la cassa acustica
+  dell'angolo sud-est del biliardo, che pendeva davanti alle doghe (`sala-giochi.js`); lo sgabello sud a x 17 parte
+  da x 16,4, fuori dalla corsia di tiro (`sgabelli.js` e `server/club/club-stools.js`; sull'app vera uno sgabello già
+  salvato lì resta dov'è finché qualcuno non lo sposta); tolti due posti del portale sul tappeto (`scivolo-posti.js`).
+  Luci calcolate del biliardo rifatte (`node scripts/sale-luci.mjs biliardo 2048 1024 --luci-codice --finale`).
+- **Il gioco** (`public/lobby3d/freccette.js`, agganciato in `macchinette.js` come il bowling; i messaggi del server
+  arrivano da `app.js`, evento `binottoland-freccette`): alla pedana «Usa · Gioca a freccette» → «Da solo» (Allenamento,
+  Principiante, Da pub, Campione; 501 o 301) o «Online» (sala d'attesa: 501/301 e formato li sceglie chi crea, le
+  squadre ognuno, «Via!» di chi crea). Si gioca dagli occhi dietro la pedana, con la vista stretta sul bersaglio, il
+  mirino che gira (trascinando, o con le frecce), «Tira (Spazio)» e lo schermo piccolo in alto a destra; dopo il tiro
+  la vista si avvicina un momento. Le freccette di chi tira le vedono tutti (anche l'allenamento e il computer degli
+  altri). Il bersaglio lo usano in tanti (partita online): per le freccette niente «occupato» delle macchinette, decide
+  il server. Chi guarda vede lo schermo della nicchia: invito, allenamento di qualcuno, sala d'attesa, partita (da 3 a 8
+  una riga per lato), chi vince.
+- **Pagina di prova**: `anteprima/_prova-freccette-lobby.html` (server vero nella pagina e «Carla», un'amica finta che
+  tira attorno alla tripla 20). `prova.vai()`, `prova.tasto('Online')`, `prova.carla.entra()`, `prova.tiro(x, y)`.
+  Nella prova delle pagine (pesante: le parti sono diventate cinque, anche in `.github/workflows/tests.yml`).
+- Provato nell'anteprima (telefono finto): menu, allenamento coi tre tiri e la vista vicina, partita online a 301 con
+  Carla fino a «Hai vinto! +5 gettoni». Trovato e corretto: col server che risponde subito la mia freccia dopo restava
+  bloccata (l'attesa della risposta si scriveva dopo l'invio).
+
 ## Giri dopo
 
 1. Pagina di prova del tiro: fatta (sopra); scelto il modo 3, «Un tocco».
 2. Regole, computer e partita online: fatto (sopra).
-3. Nella Lobby 3D: modello esportato e compresso, bersaglio sul muro, tabellone disegnato dal gioco, quadro «Carambola»
-   spostato, luci calcolate e impronta rifatte, prova in `tests/pagine.test.mjs`.
+3. Nella Lobby 3D: fatto (sopra). **Da provare dal proprietario su staging**, meglio in due telefoni.
