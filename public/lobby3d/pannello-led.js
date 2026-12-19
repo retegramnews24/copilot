@@ -678,7 +678,9 @@ export function buildPannello(kit) {
   // ---------- il ciclo ----------
   let quale = 0,
     ultimoDisegno = -1,
-    ultimaPosa = -1;
+    ultimaPosa = -1,
+    letture = 0,
+    lettaScena = -1;
   const MOLLA = 14,
     FRENO = 2 * Math.sqrt(MOLLA), // frenata critica: nessun rimbalzo
     // tutto il pannello va a questa velocità (il proprietario: «troppo veloce»): scene, scritte, onde e nomi che
@@ -705,20 +707,27 @@ export function buildPannello(kit) {
       g.restore();
       g.drawImage(vetro, 0, 0); // bordino e riflesso di ogni tessera
       mappa.needsUpdate = true;
-      // la tela in piccolo, una cella per tessera: il colore dei fianchi e, per le foto, quanto è chiara ogni tessera
-      gp.clearRect(0, 0, COLS, ROWS);
-      gp.drawImage(tela, 0, 0, COLS, ROWS);
-      const d = gp.getImageData(0, 0, COLS, ROWS).data;
-      let media = 0;
-      for (let i = 0; i < chiaro.length; i++) {
-        chiaro[i] = (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255;
-        media += chiaro[i];
-        // i fianchi prendono il colore della tessera (in lineare, come vuole three), un po' più scuro del davanti
-        for (let j = 0; j < 3; j++) tintaVuole[i * 3 + j] = 0.04 + 0.85 * Math.pow(d[i * 4 + j] / 255, 2.2);
+      // la tela in piccolo, una cella per tessera: il colore dei fianchi e, per le foto, quanto è chiara ogni tessera.
+      // Una volta su quattro (circa 8 al secondo) e subito a ogni schermata nuova: rileggere i punti della tela fa
+      // aspettare la scheda video (19 dicembre 2026, coi DevTools di Telegram e il processore rallentato 4 volte la
+      // copia e la lettura erano il 14% del tempo nell'atrio); tessere e colori ci vanno incontro piano su una molla,
+      // quindi a vederlo non cambia
+      if (++letture % 4 === 0 || quale !== lettaScena) {
+        lettaScena = quale;
+        gp.clearRect(0, 0, COLS, ROWS);
+        gp.drawImage(tela, 0, 0, COLS, ROWS);
+        const d = gp.getImageData(0, 0, COLS, ROWS).data;
+        let media = 0;
+        for (let i = 0; i < chiaro.length; i++) {
+          chiaro[i] = (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255;
+          media += chiaro[i];
+          // i fianchi prendono il colore della tessera (in lineare, come vuole three), un po' più scuro del davanti
+          for (let j = 0; j < 3; j++) tintaVuole[i * 3 + j] = 0.04 + 0.85 * Math.pow(d[i * 4 + j] / 255, 2.2);
+        }
+        media /= chiaro.length;
+        // nelle foto escono solo le parti più chiare dello sfondo, non il loro contorno
+        for (let i = 0; i < chiaro.length; i++) luce[i] = liscia((chiaro[i] - media - 0.05) / 0.28);
       }
-      media /= chiaro.length;
-      // nelle foto escono solo le parti più chiare dello sfondo, non il loro contorno
-      for (let i = 0; i < chiaro.length; i++) luce[i] = liscia((chiaro[i] - media - 0.05) / 0.28);
     }
     if (vero - ultimaPosa < 1 / 61) return;
     const dt = ultimaPosa < 0 ? 0.05 : Math.min(0.1, vero - ultimaPosa);

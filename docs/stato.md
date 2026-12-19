@@ -93,8 +93,9 @@ giochi).
 - **Giro 5 (19 dicembre 2026, su `staging`, `e7d53e9`): l'app vera coi DevTools di Telegram** (`docs/prestazioni.md`,
   «Giro 5»). Grafica Alta sul computer del proprietario: tutte le sale a 70-72 fps (il tetto). Col processore rallentato
   4 volte (telefono medio) trovati e corretti il ricalcolo degli stili della pagina (15% del tempo: «hidden» e barrette
-  della radio riscritti a ogni fotogramma) e le porte come finestre (13%). **Da rimisurare** col processore rallentato
-  dopo la pubblicazione di staging (riaprire la Mini App e i DevTools).
+  della radio riscritti a ogni fotogramma) e le porte come finestre (13%). Rimisurato sull'app vera: stili e
+  impaginazione da 1.059 a 53 ms su 7 s, porte al 4,9%; poi il pannello a tessere dell'atrio rilegge la sua tela 8 volte
+  al secondo invece di 30 (era il 14%).
 - **Quadri delle corse in sala biliardo (19 dicembre 2026, richiesta del proprietario con la sua foto):** «Monza ’26»
   sulle targhette del primo e del terzo quadro (da sinistra guardando la porta dell'atrio), il secondo ha la sua foto
   della Ferrari hypercar da vicino (`sala-biliardo.js`, `models/quadro-corse-2.jpg`). Visto nell'anteprima.

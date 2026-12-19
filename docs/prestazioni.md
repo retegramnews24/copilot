@@ -441,6 +441,14 @@ giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
   un pezzo si ricalcola solo se si è spostato di più di 1 cm, percorsi fra le zone in mappe di oggetti (prima una
   scritta nuova per pezzo a fotogramma); confronto delle immagini come prima. I pezzi uniti (nascosti) non ricalcolano
   più la loro matrice (`matrixAutoUpdate`).
+- **Rimisurato sull'app vera dopo `e7d53e9`** (processore rallentato 4 volte, profilo di 6,8 s nell'atrio): la voce
+  «Rendering» (stili e impaginazione) da 1.059 ms a 53 ms, il ricalcolo degli stili sparito dalle prime voci; porte
+  come finestre dal 13,4% al 4,9% del tempo. In cima ora: `drawImage` 9,8% e `getImageData` 4%, cioè il pannello a
+  tessere dell'atrio (`pannello-led.js`), che 30 volte al secondo copiava la tela in piccolo e ne rileggeva i punti (fa
+  aspettare la scheda video) per colore dei fianchi e rilievo delle tessere. **Corretto:** la lettura una volta su
+  quattro (circa 8 al secondo) e subito a ogni schermata nuova; tessere e colori ci vanno incontro piano su una molla,
+  a vederlo uguale (visto nell'anteprima). Restano le matrici di tutti i pezzi a ogni fotogramma (circa 15%): renderle
+  ferme vorrebbe dire accorgersi a ogni fotogramma di chi si sposta, che costa uguale; lasciate così.
 - `lobby3d.js` è a 66.553 byte, 7 sotto il tetto di 65 KB: le prossime aggiunte vanno in un modulo.
 - Attenzione: mai ricaricare la pagina dalla Console, la Mini App perde l'accesso di Telegram
   (`docs/prove-con-devtools.md`).
