@@ -142,7 +142,11 @@ internet come sono fatti tabelloni etc»). Si usano tre sistemi:
 - **Gettoni come il bowling**: da solo gratis e senza premi; online gratis e 5 gettoni a chi vince (a squadre a
   ognuno della squadra che vince).
 - **Da solo: contro il computer**, con tre bravure (principiante, da pub, campione), più l'allenamento libero.
-- Da decidere ancora: **come si tira sul telefono**, nella pagina di prova qui sotto.
+- **Come si tira: il modo 3, «Un tocco»** (scelta del proprietario dopo la pagina di prova, 19 dicembre 2026): il
+  mirino gira da solo a otto attorno al punto scelto trascinando, un tocco su «Tira» (o Spazio) lancia quando passa
+  dove si vuole; la forza è sempre giusta. Valori di partenza quelli della pagina (giro di 22 mm, 0,45 giri al
+  secondo, tremolio di 5 mm, errore della mano di 4 mm): si ritoccano provando il gioco. Le tre bravure del computer
+  si fanno con l'errore della mano (più grande per il principiante).
 
 ## Il tiro: pagina di prova (19 dicembre 2026)
 
@@ -181,7 +185,7 @@ prova i tre modi e i cursori e sceglie; poi si scrive il gioco.**
 
 ## Giri dopo
 
-1. Pagina di prova del tiro: fatta (sopra); il proprietario sceglie modo e valori.
+1. Pagina di prova del tiro: fatta (sopra); scelto il modo 3, «Un tocco».
 2. Regole e punteggi in un file comune a telefono e server, con le prove; partita da soli e online.
 3. Nella Lobby 3D: modello esportato e compresso, bersaglio sul muro, tabellone disegnato dal gioco, quadro «Carambola»
    spostato, luci calcolate e impronta rifatte, prova in `tests/pagine.test.mjs`.

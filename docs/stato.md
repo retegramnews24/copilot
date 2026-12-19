@@ -141,8 +141,10 @@ giochi).
 - **Pagina di prova del tiro fatta** (`docs/freccette.md`, «Il tiro: pagina di prova»):
   http://localhost:8788/_prova-freccette.html, l'angolo vero di Blender, la fisica vera del volo, il 501 da soli sullo
   schermo automatico, tre modi (1 scatto col dito, 2 tieni e lascia con la barra, 3 un tocco col mirino che gira) e i
-  cursori. Provata nell'anteprima (computer e telefono finto), `test:pagine` passa. **Da provare dal proprietario col
-  dito vero, poi sceglie modo e valori** («Copia le scelte»).
+  cursori. Provata nell'anteprima (computer e telefono finto), `test:pagine` passa.
+- **Modo scelto dal proprietario: il 3, «Un tocco»** (mirino che gira a otto, un tocco per tirare; valori di partenza
+  della pagina). **Prossimo passo:** giro 2, regole e punteggi in un file comune a telefono e server, partita da soli
+  contro il computer e online (`docs/freccette.md`, «Giri dopo»).
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 
