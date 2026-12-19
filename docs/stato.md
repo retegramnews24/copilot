@@ -134,9 +134,11 @@ giochi).
   bersaglio, schermo da 43 pollici automatico (i punti li scrive il gioco), insegna al neon «Freccette» sulle doghe,
   mensola col portafreccette, pedana con le viti e la misura incisa. Niente cornici né lampada a braccio. Ricerca,
   stile e pezzi in `docs/freccette.md`.
-- **Da guardare dal proprietario in Blender** (il file è aperto), poi le scelte del gioco (modi, giocatori, gettoni) e
-  la pagina di prova del tiro (`docs/freccette.md`, «Giri dopo»). Modello approvato dal proprietario («va bene,
-  carica») e caricato su `staging`.
+- Modello approvato dal proprietario («va bene, carica») e caricato su `staging`.
+- **Regole del gioco decise** (19 dicembre 2026; `docs/freccette.md`, «Il gioco: scelte del proprietario»): 501 e 301,
+  online da 2 a 8 anche a squadre, gettoni come il bowling (da solo gratis, online gratis e 5 a chi vince), da solo
+  contro il computer con tre bravure più l'allenamento. **Prossimo passo:** pagina di prova del tiro
+  (`anteprima/_prova-freccette.html`) coi modi di tirare e i cursori, dove il proprietario sceglie.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

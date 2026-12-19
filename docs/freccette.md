@@ -132,10 +132,17 @@ internet come sono fatti tabelloni etc»). Si usano tre sistemi:
   in un Blender in sottofondo. Prova fatta: 2,8 MB (quasi tutto l'immagine del bersaglio): va compressa con
   `node scripts/comprimi-modelli.mjs`.
 
-## Da decidere col proprietario (prima del gioco)
+## Il gioco: scelte del proprietario (19 dicembre 2026)
 
-- Modi di gioco (501, 301, Cricket, Giro dell'orologio), quanti giocatori, gettoni e premi, come si tira sul telefono
-  (si sceglierà in una pagina di prova coi cursori, come per il bowling).
+- **Giochi: 501 e 301** (Cricket e Giro dell'orologio no). Tutti e due con la chiusura sulla doppia (o sul bull) e lo
+  «sballato»; il 301 senza la doppia per cominciare (scelta di Claude: partite più semplici, si cambia se serve).
+- **Online da 2 a 8, anche a squadre**, come il bowling: «Ognuno per sé» o a squadre, a turni di tre freccette, «Via!»
+  di chi apre la partita. A squadre un punteggio solo per squadra e i giocatori della squadra si danno il cambio a ogni
+  turno, come nelle gare a coppie vere (scelta di Claude).
+- **Gettoni come il bowling**: da solo gratis e senza premi; online gratis e 5 gettoni a chi vince (a squadre a
+  ognuno della squadra che vince).
+- **Da solo: contro il computer**, con tre bravure (principiante, da pub, campione), più l'allenamento libero.
+- Da decidere ancora: **come si tira sul telefono**, in una pagina di prova coi cursori, come per il bowling.
 
 ## Giri dopo
 
