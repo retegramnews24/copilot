@@ -160,7 +160,9 @@ giochi).
   nell'app». Corretti: giro dimezzato (0,22 al secondo), mirino disegnato sul bersaglio invece che sopra la pagina
   (`docs/freccette.md`, «Prima prova del proprietario»). Seconda prova: «aumenta velocità e movimento» (giro 0,32 al
   secondo, largo 34 mm) e bersaglio nero con Media e Alta (luci calcolate: ora il bersaglio ne è fuori, calcolo del
-  biliardo rifatto). **Da riprovare sull'app.**
+  biliardo rifatto). Terza prova sull'app (19 dicembre 2026): «funziona, ora il bersaglio si vede»; mirino a 0,32
+  giri al secondo, largo 34 mm, accettato. **Resta da provare:** la partita online con due telefoni (l'altro che vede
+  le freccette e lo schermo, il premio di 5 gettoni), poi il rilascio su `main` col sì del proprietario.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 
