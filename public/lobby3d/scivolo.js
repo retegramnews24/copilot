@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { APERTO, eventoAdesso } from '../portale-orario.js?v=40ca64e936';
 import { GIUNTO, PARTENZA, PASSO, R, VELOCITA, avanza, percorso } from './scivolo-percorso.js?v=d954430930';
-import { MURI, PAVIMENTO } from './scivolo-posti.js?v=14bc4318cc';
+import { MURI, PAVIMENTO } from './scivolo-posti.js?v=d5996aed1f';
 import { animateCharacter } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { creaSuoniScivolo } from './scivolo-suoni.js?v=04001dd339';

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · Freccette nella Lobby</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): le freccette dentro la Lobby 3D vera
+     (docs/freccette.md, «Giro 3»), senza Telegram e senza server. Il server delle freccette è quello vero
+     (public/freccette-partita.js) dentro la pagina; «Carla» è un'amica finta che si allena o gioca online con me.
+     window.prova: vai() porta alla pedana e preme E; carla.allena(), carla.crea(gioco), carla.entra(),
+     carla.squadra(k), carla.via(); tiro() fa il mio tiro senza dita (freccetteProva in lobby3d/freccette.js). -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+const { FreccetteHub } = await import('./freccette-partita.js');
+const { puntoDiMira, decimi } = await import('./freccette-regole.js');
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+
+// il server finto: la sala vera, due «telefoni» (il mio e quello di Carla)
+const hub = new FreccetteHub();
+const io = { send: m => dispatchEvent(new CustomEvent('binottoland-freccette', { detail: JSON.parse(m) })) };
+let perCarla = null,
+  carlaAllena = false,
+  carlaUltimo = 0;
+const carlaWs = { send: m => (perCarla = JSON.parse(m)) };
+const daCarla = b => hub.message(carlaWs, '2', { type: 'freccette', ...b });
+setInterval(() => daCarla({ action: carlaAllena ? 'allena' : 'watch' }), 3000);
+
+const peers = [
+  {
+    id: '2',
+    name: 'Carla',
+    clubPose: { station: 'walk', x: 16.9, z: 3.2, shirt: '#cf514d', shorts: '#303745', hair: '#4a2a17', skin: '#d79a6b' }
+  }
+];
+const app = new Proxy(
+  {
+    games: undefined,
+    peers: () => peers,
+    me: () => ({ id: 'io', name: 'Tu' }),
+    rouletteSend: msg => {
+      if (msg?.type === 'freccette') hub.message(io, 'io', msg);
+      return true;
+    }
+  },
+  { get: (t, k) => (k in t ? t[k] : () => null) }
+);
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+while (!lobby.loading().ready) await pausa(300);
+
+// Carla: tira da sola quando tocca a lei (online) o ogni tanto (allenamento), attorno alla tripla 20
+const tiroCarla = () => {
+  const q = puntoDiMira(20, 3);
+  return { x: decimi(q.x + (Math.random() - 0.5) * 0.04), y: decimi(q.y + (Math.random() - 0.5) * 0.04), cosa: 'bersaglio' };
+};
+setInterval(() => {
+  const s = perCarla;
+  if (!s || Date.now() - carlaUltimo < 2200) return;
+  if (s.partita?.fase === 'gioco' && s.partita.tocca === '2') {
+    carlaUltimo = Date.now();
+    daCarla({ action: 'tiro', ...tiroCarla() });
+  } else if (carlaAllena && !s.partita) {
+    carlaUltimo = Date.now();
+    daCarla({ action: 'tiroAllena', ...tiroCarla() });
+  }
+}, 300);
+
+window.prova = {
+  hub,
+  // alla pedana e E
+  async vai() {
+    lobby.place(17.75, 3.25, Math.PI, 0);
+    await pausa(400);
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+    await pausa(300);
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', key: 'e', bubbles: true }));
+  },
+  // il mio tiro senza dita, quando posso: mira al punto (metri dal centro) e tira
+  async tiro(x = 0, y = 0.103) {
+    const F = globalThis.freccetteProva;
+    for (let i = 0; i < 200 && !F.stato().possoTirare; i++) await pausa(100);
+    Object.assign(F.mira, { x, y });
+    F.tira();
+  },
+  // tocca un tasto della Lobby col suo testo
+  tasto(t) {
+    const b = [...document.querySelectorAll('.l3d-mosse button')].find(b => b.offsetParent && b.textContent.trim() === t);
+    b?.click();
+    return !!b;
+  },
+  carla: {
+    allena: () => ((carlaAllena = true), daCarla({ action: 'allena' })),
+    libera: () => ((carlaAllena = false), daCarla({ action: 'libera' })),
+    crea: (gioco = 501, squadre = 0) => daCarla({ action: 'crea', gioco, squadre }),
+    entra: () => daCarla({ action: 'entra' }),
+    squadra: k => daCarla({ action: 'squadra', s: k }),
+    via: () => daCarla({ action: 'via' }),
+    stato: () => perCarla
+  }
+};
+window.pronto = true;
+</script>
+</body></html>

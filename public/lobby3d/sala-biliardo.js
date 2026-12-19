@@ -4,6 +4,7 @@ import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
+import { buildFreccette } from './sala-freccette.js?v=53e30c21a4';
 
 export function buildBilliardRoom(kit) {
   const { app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std } = kit;
@@ -244,6 +245,8 @@ export function buildBilliardRoom(kit) {
   jb.position.set(17.9, 0, -5.55);
   scene.add(jb);
   solid(17.4, 18.4, -6, -5.2);
+  // l'angolo delle freccette sul muro sud (sala-freccette.js; il gioco è freccette.js)
+  buildFreccette({ scene, solid });
   // luci calcolate in Blender con Media e Alta (luci-calcolate.js); con la Bassa la sala resta com'era
   creaLuciCalcolate(scene, 'biliardo');
 }

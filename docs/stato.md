@@ -24,7 +24,9 @@ giochi).
   con una sola pagina pesante. **Causa vera:** dopo la condizione di pronto la prova aspetta la «rete ferma»
   (`networkidle`) con lo stesso limite della pagina (420 s), e nella pagina degli amici al cabinato GT Playwright non la
   segnalava mai, anche senza richieste aperte (provato): 445,7 s anche in locale. Ora al massimo 20 s
-  (`tests/pagine.test.mjs`): la pagina 45 s, la parte 1 in locale 1,1 minuti. **1.1.29** con questa correzione.
+  (`tests/pagine.test.mjs`): la pagina 45 s, la parte 1 in locale 1,1 minuti. **1.1.29 su `main`, prove verdi (run
+  164):** prove principali 6m 44s (ora il lavoro più lungo), pagine parte 1 3m 49s, parte 2 4m 59s, parte 3 5m 5s,
+  parte 4 3m 9s: il giro torna sui 6-7 minuti.
 - **Monitor del bowling che tremolavano a dentelli** (foto del proprietario dall'arco, 19 dicembre 2026): gli schermi
   stanno quasi sul davanti del monitor e da lontano si contendevano gli stessi punti; ora `polygonOffset` come i segni
   sulle piste (`sala-bowling.js`). Visti dall'arco nell'anteprima: puliti. **Da guardare dal proprietario.**
@@ -117,6 +119,50 @@ giochi).
 - **Quadri delle corse in sala biliardo (19 dicembre 2026, richiesta del proprietario con la sua foto):** «Monza ’26»
   sulle targhette del primo e del terzo quadro (da sinistra guardando la porta dell'atrio), il secondo ha la sua foto
   della Ferrari hypercar da vicino (`sala-biliardo.js`, `models/quadro-corse-2.jpg`). Visto nell'anteprima.
+
+## Freccette (19 dicembre 2026, giro 1: studio e Blender, su `staging`)
+
+- Richiesta del proprietario con la sua foto segnata: il gioco delle freccette; prima regole, misure, distanza e
+  fisica ufficiali e tutto in Blender, poi il gioco sul muro sud della sala biliardo tra l'arco del bowling e il quadro
+  «Carambola», con la lavagna dei punti al posto del quadro e il quadro spostato più a destra. Tutto in
+  `docs/freccette.md`.
+- **Fatto:** studio (misure WDF, regole di 501, 301, Cricket, Giro dell'orologio, fisica del tiro col conto di
+  esempio) e modello in `blender/freccette.blend` da `blender/freccette_build.py`. Non ancora nel gioco.
+- **Terzo giro del modello, «Locale moderno»** (le cornici dorate dei primi due giri non sono piaciute; dopo la ricerca
+  su come sono fatti gli angoli veri, scelta del proprietario tra mobile da pub, da gara e locale moderno): parete a
+  doghe di noce con la stoffa nera e la striscia LED calda, anello di luce a 360° con tre telecamere attorno al
+  bersaglio, schermo da 43 pollici automatico (i punti li scrive il gioco), insegna al neon «Freccette» sulle doghe,
+  mensola col portafreccette, pedana con le viti e la misura incisa. Niente cornici né lampada a braccio. Ricerca,
+  stile e pezzi in `docs/freccette.md`.
+- Modello approvato dal proprietario («va bene, carica») e caricato su `staging`.
+- **Regole del gioco decise** (19 dicembre 2026; `docs/freccette.md`, «Il gioco: scelte del proprietario»): 501 e 301,
+  online da 2 a 8 anche a squadre, gettoni come il bowling (da solo gratis, online gratis e 5 a chi vince), da solo
+  contro il computer con tre bravure più l'allenamento.
+- **Pagina di prova del tiro fatta** (`docs/freccette.md`, «Il tiro: pagina di prova»):
+  http://localhost:8788/_prova-freccette.html, l'angolo vero di Blender, la fisica vera del volo, il 501 da soli sullo
+  schermo automatico, tre modi (1 scatto col dito, 2 tieni e lascia con la barra, 3 un tocco col mirino che gira) e i
+  cursori. Provata nell'anteprima (computer e telefono finto), `test:pagine` passa.
+- **Modo scelto dal proprietario: il 3, «Un tocco»** (mirino che gira a otto, un tocco per tirare; valori di partenza
+  della pagina).
+- **Giro 2 fatto** (`docs/freccette.md`, «Giro 2»): regole comuni a telefono e server (`public/freccette-regole.js`),
+  volo (`public/freccette-volo.js`), computer con tre bravure misurate (principiante circa 33 a turno, da pub 48,
+  campione 102), sala e partita online (`public/freccette-partita.js`, `server/club/freccette-hub.js`, agganciato in
+  `worker.js`, premio di 5 gettoni). Pagina di prova con «Allenamento» e le tre bravure. **Da provare dal
+  proprietario** nella pagina di prova (http://localhost:8788/_prova-freccette.html, ricaricare); **da confermare** le
+  scelte di Claude: 40 s per freccia, comincia chi crea, chi esce perde il turno a metà.
+- **Giro 3 fatto, le freccette nella Lobby 3D** (`docs/freccette.md`, «Giro 3»): angolo in sala biliardo, quadro
+  «Carambola» a x 14,4, cassa d'angolo tolta, sgabello spostato, luci calcolate del biliardo rifatte; gioco alla pedana
+  da soli e online. Provato nell'anteprima col server finto (`_prova-freccette-lobby.html`). **Da provare dal
+  proprietario su staging**, meglio in due telefoni: allenamento, computer, partita online, che l'altro telefono veda
+  le freccette e lo schermo, premio di 5 gettoni. Sull'app vera lo sgabello sud del biliardo può restare davanti al
+  bersaglio (posizione salvata): basta spostarlo.
+- **Prima prova del proprietario su staging** (19 dicembre 2026): «il mirino gira troppo veloce» e «non lo vedo
+  nell'app». Corretti: giro dimezzato (0,22 al secondo), mirino disegnato sul bersaglio invece che sopra la pagina
+  (`docs/freccette.md`, «Prima prova del proprietario»). Seconda prova: «aumenta velocità e movimento» (giro 0,32 al
+  secondo, largo 34 mm) e bersaglio nero con Media e Alta (luci calcolate: ora il bersaglio ne è fuori, calcolo del
+  biliardo rifatto). Terza prova sull'app (19 dicembre 2026): «funziona, ora il bersaglio si vede»; mirino a 0,32
+  giri al secondo, largo 34 mm, accettato. **Resta da provare:** la partita online con due telefoni (l'altro che vede
+  le freccette e lo schermo, il premio di 5 gettoni), poi il rilascio su `main` col sì del proprietario.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

@@ -14,6 +14,7 @@ import { createBlackjack } from './blackjack.js?v=467167b2cc';
 import { createAirHockey } from './airhockey.js?v=6d3e79226b';
 import { createPingPong } from './pingpong.js?v=dc6d1b00ec';
 import { createBowling } from './bowling.js?v=b48505babd';
+import { createFreccette } from './freccette.js?v=2b7fd38018';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
 import { targhette } from './plancia.js?v=30f0f0f653';
@@ -311,6 +312,7 @@ export function buildMachines(kit) {
     if (isAirhockey(m)) return airhockey?.view(Number(m.slice(10))) || null;
     if (isPingpong(m)) return pingpong?.view() || null;
     if (isBowling(m)) return bowling.view();
+    if (isFreccette(m)) return freccette.view();
     if (!isModern(m)) return null;
     return { x: MODERN.x, z: modernZ(m.slice(5)) };
   }
@@ -327,6 +329,7 @@ export function buildMachines(kit) {
     airhockey?.update(dt, kit.pos);
     pingpong?.update(dt, kit.pos);
     bowling.update(dt, kit.pos);
+    freccette.update(dt, kit.pos);
     if (
       blackjack &&
       ((kit.vendMode && isBlackjack(kit.atMachine)) || Math.hypot(kit.pos.x - BJ.x, kit.pos.z - BJ.z) < 14)
@@ -549,6 +552,22 @@ export function buildMachines(kit) {
   });
   spots.push(...bowling.spots);
   window.addEventListener('binottoland-bowling', e => bowling.state(e.detail));
+  // Freccette (docs/freccette.md, freccette.js): un posto alla pedana, «freccette-0», che possono usare in tanti (la
+  // partita online); da soli allenamento o contro il computer, in più la partita sul server (freccette-hub.js)
+  const isFreccette = m => m === 'freccette-0';
+  const freccette = createFreccette({
+    scene,
+    camera,
+    el,
+    dock,
+    send: msg => app.rouletteSend?.(msg),
+    notice,
+    nameOf: id => peerOf(id)?.name || '',
+    myId: () => String(app.me?.()?.id ?? ''),
+    exit: () => exitVend()
+  });
+  spots.push(...freccette.spots);
+  window.addEventListener('binottoland-freccette', e => freccette.state(e.detail));
   // il barman della sala poker mi porge il bicchiere (barman.js): va nella mano sinistra come la cola
   window.addEventListener('binottoland-bar', e => {
     const item = heldBar(String(e.detail?.id || ''));
@@ -734,21 +753,23 @@ export function buildMachines(kit) {
         ? pingpong?.seat(Number(m.slice(9)) || 0) || null
         : isBowling(m)
           ? bowling.seat(Number(m.slice(8)) || 0)
-          : isRoulette(m)
-            ? roulette?.seat(Number(m.slice(9)) || 0) || null
-            : isBlackjack(m)
-              ? blackjack?.seat(Number(m.slice(10)) || 0) || null
-              : isSlot(m)
-                ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
-                : m === 'pop'
-                  ? kit.pop
-                  : m === 'dog'
-                    ? kit.dog
-                    : m === 'birre'
-                      ? birre
-                      : m === 'coin'
-                        ? kit.coinBox
-                        : kit.vend;
+          : isFreccette(m)
+            ? freccette.seat(0)
+            : isRoulette(m)
+              ? roulette?.seat(Number(m.slice(9)) || 0) || null
+              : isBlackjack(m)
+                ? blackjack?.seat(Number(m.slice(10)) || 0) || null
+                : isSlot(m)
+                  ? kit.slots?.machines[m.slice(5)] || modernSlots?.machines[m.slice(5)] || null
+                  : m === 'pop'
+                    ? kit.pop
+                    : m === 'dog'
+                      ? kit.dog
+                      : m === 'birre'
+                        ? birre
+                        : m === 'coin'
+                          ? kit.coinBox
+                          : kit.vend;
   const vendExit = document.createElement('button'),
     eatButton = document.createElement('button'),
     drinkButton = document.createElement('button');
@@ -861,6 +882,7 @@ export function buildMachines(kit) {
   }
   // chi sta usando una macchinetta (un altro): il suo nome, o null
   function machineBusy(m) {
+    if (m === 'freccette-0') return null; // il bersaglio lo usano in tanti (partita online): decide freccette.js
     for (const c of kit.peers.values()) if (c.useWanted?.m === m) return c.userName || 'un amico';
     return null;
   }
@@ -876,7 +898,8 @@ export function buildMachines(kit) {
     if (m === 'birre' ? kit.drink : m !== 'pop' && m !== 'coin' && !isSlot(m) && kit.held) return;
     if (document.pointerLockElement) document.exitPointerLock?.();
     kit.atMachine = m;
-    if (isRoulette(m) || isBlackjack(m) || isAirhockey(m) || isPingpong(m) || isBowling(m)) machine.enter();
+    if (isRoulette(m) || isBlackjack(m) || isAirhockey(m) || isPingpong(m) || isBowling(m) || isFreccette(m))
+      machine.enter();
     kit.useK = '';
     myPlay = null;
     // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
@@ -898,6 +921,7 @@ export function buildMachines(kit) {
     if (isAirhockey(kit.atMachine)) airhockey?.leave();
     if (isPingpong(kit.atMachine)) pingpong?.leave();
     if (isBowling(kit.atMachine)) bowling.leave();
+    if (isFreccette(kit.atMachine)) freccette.leave();
     // andando via mentre prepara (o col prodotto pronto) l'ordine resta: la macchinetta finisce e lo tiene lì
     const machine = machineOf(kit.atMachine);
     // (i gettoni no: sono già nel saldo, la macchinetta finisce di farli cadere e poi svuota la vaschetta)
@@ -935,6 +959,8 @@ export function buildMachines(kit) {
       // bowling: nella rincorsa il tocco sulla pista lascia la palla verso quel punto (bowling.js)
       if (isBowling(kit.atMachine))
         return bowling.tap(e.clientX, e.clientY, e.target.getBoundingClientRect());
+      // freccette: il tocco comincia a spostare la mira (freccette.js)
+      if (isFreccette(kit.atMachine)) return freccette.tap(e.clientX, e.clientY);
       const b = host.getBoundingClientRect();
       vendNDC.set((2 * (e.clientX - b.left)) / b.width - 1, 1 - (2 * (e.clientY - b.top)) / b.height);
       vendRay.setFromCamera(vendNDC, camera);

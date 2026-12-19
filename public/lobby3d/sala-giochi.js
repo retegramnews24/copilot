@@ -251,6 +251,8 @@ export function buildArcade(kit) {
   ]) {
     for (const side of [-1, 1])
       for (const end of [-1, 1]) {
+        // in sala biliardo l'angolo sud-est è la nicchia delle freccette (sala-freccette.js): lì niente cassa
+        if (cx === 13 && side === 1 && end === 1) continue;
         const x = cx + side * halfX,
           z = cz + end * halfZ;
         const g = new THREE.Group();
