@@ -90,6 +90,11 @@ giochi).
   luci calcolate e i riflessi al loro posto** (prima solo le luci del gioco). `docs/prestazioni.md`, «Giro 4». **Da
   guardare dal proprietario su staging con Media o Alta:** la sala bowling (piste, muri, divani), e che le altre sale
   siano come prima ma senza grana.
+- **Giro 5 (19 dicembre 2026, su `staging`, `e7d53e9`): l'app vera coi DevTools di Telegram** (`docs/prestazioni.md`,
+  «Giro 5»). Grafica Alta sul computer del proprietario: tutte le sale a 70-72 fps (il tetto). Col processore rallentato
+  4 volte (telefono medio) trovati e corretti il ricalcolo degli stili della pagina (15% del tempo: «hidden» e barrette
+  della radio riscritti a ogni fotogramma) e le porte come finestre (13%). **Da rimisurare** col processore rallentato
+  dopo la pubblicazione di staging (riaprire la Mini App e i DevTools).
 - **Quadri delle corse in sala biliardo (19 dicembre 2026, richiesta del proprietario con la sua foto):** «Monza ’26»
   sulle targhette del primo e del terzo quadro (da sinistra guardando la porta dell'atrio), il secondo ha la sua foto
   della Ferrari hypercar da vicino (`sala-biliardo.js`, `models/quadro-corse-2.jpg`). Visto nell'anteprima.

@@ -420,6 +420,31 @@ video, OptiX; `--finale` passa `finale` a `blender/sale_luci.py`: 8 volte i ragg
   Un pezzo con altri oggetti attaccati sotto non si unisce. Confronto delle immagini come al giro 2 (al massimo 31
   punti diversi su 230.400).
 
+## Giro 5 del 19 dicembre 2026: l'app vera coi DevTools di Telegram
+
+Il proprietario: «prova tu stesso, ho aperto anche dev tools, ottimizziamo tutto quello che si può». Staging dopo i
+giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
+- **Grafica Alta, processore normale** (`prove-devtools/giro-sale.js`, giro automatico): tutte le sale a 70-72 fps (il
+  tetto), lavoro del processore 4,7-7,9 ms, 120-399 disegni; nessun errore, 257 programmi fermi. Il 16 dicembre sala
+  giochi e cinema erano a 45-47 fps. Sul computer non c'è più niente che limita.
+- **Grafica Media, processore rallentato 4 volte** (come un telefono medio; DevTools → Performance → CPU «4×
+  slowdown»): 13-29 fps, ogni fotogramma 35-110 ms di processore. Profilo di 7,2 s (Bottom-up): **ricalcolo degli stili
+  della pagina 0,95 s (15%)**, aggiornamento delle matrici di tutti i pezzi (`updateMatrixWorld`, `applyMatrix4`,
+  `copy`, `multiplyMatrices`) circa 1,3 s (20%), **porte come finestre (`portali.passo`) 0,87 s (13%)**, il resto il
+  disegno di three.js. Con un osservatore dei cambi della pagina (3 s): 1.388 cambi di stile alle barrette della radio
+  (18 a fotogramma), «hidden» riscritto uguale a ogni fotogramma su joystick, tasto azione, frecce, tasti del poker,
+  guida di Binotto GT e barra dello sgabello, «data-mode» della radio.
+- **Corretto:** `public/lobby3d/vedi.js` (`vedi`, `scrivi`: si scrive solo se cambia) in `lobby3d.js`, `poker.js`
+  (`tastiera` decide prima cosa si vede, poi tocca solo quello che cambia), `gt-cabinato.js`, `sgabelli.js`,
+  `sedute.js`; barrette della radio al massimo 30 volte al secondo e solo quelle che cambiano (`radio.js`). Nell'anteprima
+  da 1.400 cambi in 3 s a 2. Porte come finestre (`portali.js`): niente pezzi nascosti (anche quelli uniti), la zona di
+  un pezzo si ricalcola solo se si è spostato di più di 1 cm, percorsi fra le zone in mappe di oggetti (prima una
+  scritta nuova per pezzo a fotogramma); confronto delle immagini come prima. I pezzi uniti (nascosti) non ricalcolano
+  più la loro matrice (`matrixAutoUpdate`).
+- `lobby3d.js` è a 66.553 byte, 7 sotto il tetto di 65 KB: le prossime aggiunte vanno in un modulo.
+- Attenzione: mai ricaricare la pagina dalla Console, la Mini App perde l'accesso di Telegram
+  (`docs/prove-con-devtools.md`).
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà
