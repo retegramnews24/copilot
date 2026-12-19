@@ -339,6 +339,40 @@ Lobby pronta: **Alta 4,7 s con 250 programmi grafici, Bassa 10,1 s con 514**.
   dal Lunapark 504 (prima del giro, nel corridoio, circa 1.090). Impronta della Lobby: oggetti 4.244 → 3.946, pezzi
   3.158 → 2.860, triangoli uguali.
 
+## Giro 3 del 19 dicembre 2026: vetri e mappe delle luci (da scegliere)
+
+Pagina di prova `anteprima/_prova-giro3.html` (http://localhost:8788/_prova-giro3.html): la Lobby vera con la Alta,
+un pannello con le due scelte, «Dove guardare» (cabinati, slot e vetrine da vicino in prima persona, le sale), il tasto
+O (o il pulsante) che passa da «oggi» alle scelte e ritorno, i numeri dal vivo e «Copia le scelte». Nel codice
+l'aspetto di oggi non cambia finché il proprietario non sceglie: `vetroVero()` in `luci-calcolate.js` (acceso di base)
+e, solo per le prove, `luciSale[sala].cambiaMappa()`.
+
+1. **Vetri con la Alta** (cabinati, slot, porta del Lunapark, vetrine dell'atrio; non la sala poker). Il vetro vero fa
+   ridisegnare a three.js tutti i pezzi non trasparenti in un'immagine in più ogni volta che un vetro è in vista, anche
+   da un'altra sala attraverso una porta. **Finto**: niente rifrazione, niente colore né velo, solo i riflessi della
+   sala sommati a quello che sta dietro. Visto da vicino davanti a Pong, a una slot e alla macchinetta del caffè: quasi
+   uguale (nelle vetrine i prodotti un filo più nitidi). La prima prova, «come la Media», copriva gli schermi di un velo
+   rosato: scartata. Misure alla stessa misura dello schermo (1890×1290, Alta), vero → finto: atrio verso la sala
+   giochi 1.412 → 731 disegni e 13,5 → 8,0 ms del processore; sala giochi dal fondo 1.944 → 1.025 e 13,6 → 9,3; biliardo
+   dal fondo 1.562 → 823 e 14,7 → 8,2; sala tavoli dal fondo 1.118 → 593 e 10,7 → 6,3; cinema dal fondo 1.138 → 598 e
+   9,6 → 6,4; ritorno dal Lunapark 1.218 → 642; da vicino Pong 610 → 330, slot 226 → 125, vetrine 460 → 247. Sala poker
+   uguale (ha i suoi vetri).
+2. **Mappe delle luci** (atrio, sala giochi, biliardo, tavoli, cinema; 2048×2048 RGBA, dentro tre gruppi di luce e
+   l'ombra d'ambiente, non colori). Oggi PNG: 22,5 MB da scaricare, circa 107 MB sulla scheda video. **KTX2 compressa**
+   (UASTC con le mipmap, sulla scheda diventa BC7 sul computer e ASTC sui telefoni): 13 MB da scaricare, 27 MB sulla
+   scheda. **PNG 1024**: circa 6 MB e 27 MB, più sfocata. Confronto punto per punto nello stesso punto di vista
+   (differenza media per punto su 255; il «rumore» è quanto cambia da sola l'immagine per le animazioni nei 0,6 s tra
+   una foto e l'altra): KTX2 0,26-0,81, PNG 1024 0,29-1,21, rumore 0,05-0,59; in sala giochi, la più fine, KTX2 0,81 e
+   1024 1,21. Le KTX2 di prova sono in `public/_prova-luci-<sala>.ktx2`, solo su questo computer, fatte con
+   `toktx --t2 --encode uastc --uastc_quality 2 --zcmp 18 --assign_oetf linear --assign_primaries none --genmipmap`
+   (KTX-Software 4.4.2; `--assign_oetf linear` serve: senza, la scheda video le leggerebbe come colori sRGB).
+3. **Luci segnaposto con la Bassa** (514 programmi e 10 s di preparazione invece di 250 e 5): non cambia l'aspetto ma su
+   un telefono ogni luce costa a ogni punto dello schermo; da decidere con una misura sul telefono vero.
+
+**Proposta di Claude:** vetro finto e mappe KTX2. Dopo la scelta: KTX2 anche nel calcolo (`scripts/sale-luci.mjs`
+scrive anche la `.ktx2`) e nel gioco (`luci-calcolate.js` la carica col caricatore di `caricatore-3d.js`), e il vetro
+finto di base con la Alta.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà

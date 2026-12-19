@@ -97,6 +97,8 @@ await new Promise(ok => {
 const pronta = Math.round(performance.now() - da);
 lobby.show();
 const dorme = ms => new Promise(ok => setTimeout(ok, ms));
+// ?vetrofinto: con la Alta i vetri delle sale senza rifrazione (giro 3, luci-calcolate.js, vetroVero)
+if (q.has('vetrofinto')) Object.values(window.luciSale || {})[0]?.vetroVero(false);
 
 // le viste: yaw 0 guarda verso -z (sala tavoli), π verso +z (cinema), π/2 verso -x (sala giochi), -π/2 verso +x
 // (biliardo). Posizioni del personaggio: la telecamera sta 4,6 m dietro di lui (meno se c'è un muro), quindi la vista è

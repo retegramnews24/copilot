@@ -12,7 +12,7 @@
 //   BTN e gettoni già scritti nel terminale (il numero lo mette l'amministratore).
 // - Server: versione e persone collegate (/stato), registro dei comandi, record, annuncio a tutti e backup (due tocchi).
 // Le zone Persone e Server usano solo i comandi che c'erano già: il server controlla che sia l'amministratore.
-import { creaPannelloLuci } from './pannello-luci.js?v=74ee45fc17';
+import { creaPannelloLuci } from './pannello-luci.js?v=592c20f397';
 
 const PROVA = location.pathname.includes('/_prova');
 const ZONE = [

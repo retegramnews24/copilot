@@ -79,8 +79,11 @@ giochi).
   impronta della Lobby riscritta (oggetti 4.244 → 3.946). **Da provare dal proprietario su staging:** giocare come
   sempre in tutte le sale (macchinette, cabinati, flipper, balilla, biliardo, cinema), tornare dal Lunapark, cambiare
   grafica da Bassa ad Alta a Lobby aperta; se qualcosa sembra fermo o fuori posto, dirlo.
-- **Prossimo: giro 3** (pagina di prova da far scegliere: vetro finto sugli schermi dei cabinati e delle slot, mappe
-  della luce più leggere, luci segnaposto con la Bassa), poi il giro 4 col calcolo finale in Blender.
+- **Giro 3: pagina di prova pronta, da scegliere dal proprietario**: http://localhost:8788/_prova-giro3.html
+  (`docs/prestazioni.md`, «Giro 3»). Vetro finto con la Alta (quasi uguale a vederlo, disegni quasi dimezzati dove un
+  vetro è in vista) e mappe delle luci KTX2 (un quarto della memoria, 13 MB da scaricare invece di 22,5) o PNG 1024.
+  Proposta di Claude: vetro finto e KTX2. Nel gioco non cambia niente finché non si sceglie. Poi il giro 4 col calcolo
+  finale in Blender.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

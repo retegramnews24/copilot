@@ -151,5 +151,5 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Controlli a mano prima di un rilascio | `docs/controlli-prima-del-rilascio.md` | |
 | Tasti a schermo (Plancia, stile «Scuro e oro») | `docs/tasti.md`, `anteprima/_prova-tasti.html` | `public/lobby3d/stile.js`, `public/lunapark/lunapark.css`, `public/zona/zona.css` |
 | Analisi area per area (1-11) | `docs/analisi-fable.md` | |
-| Prestazioni: fotogrammi, compressione, precarico | `docs/prestazioni.md` | `public/lobby3d/grafica.js`, `luci.js`, pezzi fermi uniti `unisci-sale.js`, porte come finestre `portali.js`; misure sala per sala e confronto delle immagini `anteprima/_prova-misure.html` |
+| Prestazioni: fotogrammi, compressione, precarico | `docs/prestazioni.md` | `public/lobby3d/grafica.js`, `luci.js`, pezzi fermi uniti `unisci-sale.js`, porte come finestre `portali.js`; misure sala per sala e confronto delle immagini `anteprima/_prova-misure.html`, vetri e mappe delle luci `anteprima/_prova-giro3.html` |
 | Pulizia e ordine del codice (Area 14) | `docs/pulizia-codice.md` | |

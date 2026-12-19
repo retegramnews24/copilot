@@ -285,6 +285,15 @@ const AMBIENTE = 0.5;
 
 const scatola = new THREE.Box3();
 const scaricati = new Map(); // file delle luci calcolate già chiesti in questa pagina: file → promessa dei dati
+// vetro vero (rifrazione) con la Alta. Spento, i vetri sono quelli della Media: con la Alta three.js ridisegna tutti i
+// pezzi non trasparenti in un'immagine in più quando un vetro vero è in vista (giro 3 delle prestazioni, 19 dicembre
+// 2026, anteprima/_prova-giro3.html). giroVetri: cambia a ogni scelta, così ogni sala rifà i suoi vetri
+let vetroVeroAlta = true,
+  giroVetri = 0;
+export function vetroVero(acceso) {
+  vetroVeroAlta = acceso;
+  giroVetri++;
+}
 const cm = v => Math.round(v * 100);
 // la chiave di un pezzo: uguale nell'esportazione (scripts/sale-luci.mjs) e nel gioco
 export function chiave(o) {
@@ -537,19 +546,24 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   }
   let livelloVetro = '';
   function livelloVetri(l) {
-    if (l === livelloVetro) return;
-    livelloVetro = l;
+    if (l + giroVetri === livelloVetro) return;
+    livelloVetro = l + giroVetri;
     for (const v of vetri.values()) {
+      // finto (Alta senza vetro vero): niente colore né velo, solo i riflessi sommati a quello che sta dietro. Visto
+      // davanti ai cabinati quasi uguale al vetro vero; la prima prova «come la Media» copriva gli schermi di un velo
       const { f } = v,
-        vero = l === 'alta';
+        vero = l === 'alta' && vetroVeroAlta,
+        finto = l === 'alta' && !vetroVeroAlta;
       f.transmission = vero ? 1 : 0;
       f.transparent = !vero;
       f.depthWrite = vero;
-      f.opacity = vero ? 1 : l === 'media' ? Math.min(1, v.opacita * 2.5) : v.opacita;
-      f.roughness = vero ? 0.04 : v.ruvido;
-      f.color.copy(v.colore);
+      f.blending = finto ? THREE.AdditiveBlending : THREE.NormalBlending;
+      f.opacity = vero || finto ? 1 : l === 'media' ? Math.min(1, v.opacita * 2.5) : v.opacita;
+      f.roughness = vero || finto ? 0.04 : v.ruvido;
+      if (finto) f.color.setRGB(0, 0, 0);
+      else f.color.copy(v.colore);
       // a una faccia sola con la Alta: a due facce three.js rifaceva i vetri a ogni fotogramma (sala-poker-vetri.js)
-      f.side = vero ? THREE.FrontSide : v.lato;
+      f.side = vero || finto ? THREE.FrontSide : v.lato;
       f.needsUpdate = true;
     }
   }
@@ -912,7 +926,17 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   scene.add(sentinella);
   controlla();
   if (location.pathname.includes('/_prova') || window.Telegram?.WebApp)
-    (window.luciSale ||= {})[sala] = { regola, unione };
+    (window.luciSale ||= {})[sala] = {
+      regola,
+      unione,
+      vetroVero,
+      // per la prova delle mappe delle luci più leggere (anteprima/_prova-giro3.html): l'immagine in uso e lo scambio
+      mappa: () => u.luciMappa.value,
+      cambiaMappa: t => {
+        u.luciMappa.value = t;
+        for (const c of clonati.values()) c.lightMap = t;
+      }
+    };
   // per il pannello delle luci (pannello-luci.js): i gruppi che ci sono in questa sala e la forza in più di ognuno
   regoleSale[sala] = {
     regola,
