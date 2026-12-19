@@ -15,6 +15,8 @@ import * as THREE from 'three';
 import { DOOR, DOOR_H, H } from './costanti.js?v=ad27530f7e';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { ARCO } from './bowling-misure.js?v=7b46a3a3d0';
+import { LUNA } from './lunapark-door.js?v=39fe36dbfb';
+import { ZONE as ZONA_OP } from './corridor.js?v=d11fffe7f8';
 
 export const LIVELLO_PORTALI = 8; // maschera dei pezzi scartati (livello 3)
 const MARGINE = 0.25; // la porta un po' più grande: stipiti, spessore del muro, un fotogramma di ritardo
@@ -71,6 +73,29 @@ const ZONE = [
     z1: 21,
     padre: ATRIO,
     porta: { asse: 'z', piano: 6.15, a: -1.65, b: 1.65, alto: DOOR_H }
+  },
+  // i due corridoi dietro la parete nord della sala giochi (19 dicembre 2026, giro 2 delle prestazioni): prima la
+  // telecamera lì non stava in nessuna zona e si disegnava tutto (al ritorno dal Lunapark 2.168 disegni). Il vialetto
+  // del Lunapark ha ai lati i cieli dipinti (fino a x -14,85 e -11,5), il corridoio della Zona muri di cemento: da lì la
+  // Lobby si vede solo dalla porta. Le zone arrivano alla faccia della parete dalla parte della sala giochi
+  {
+    nome: 'Vialetto del Lunapark',
+    x0: -14.85,
+    x1: -11.5,
+    // fino a 3,5 m oltre il fondo: tornando dal Lunapark la telecamera parte 4,6 m dietro il personaggio (fromLunapark)
+    z0: LUNA.z1 - 3.5,
+    z1: -6.15,
+    padre: GIOCHI,
+    porta: { asse: 'z', piano: -6.15, a: LUNA.x - LUNA.door, b: LUNA.x + LUNA.door, alto: LUNA.doorH }
+  },
+  {
+    nome: 'Corridoio della Zona',
+    x0: ZONA_OP.x - ZONA_OP.half - 0.4,
+    x1: -14.85,
+    z0: ZONA_OP.z1 - 3.5,
+    z1: -6.15,
+    padre: GIOCHI,
+    porta: { asse: 'z', piano: -6.15, a: ZONA_OP.x - ZONA_OP.door, b: ZONA_OP.x + ZONA_OP.door, alto: ZONA_OP.doorH }
   },
   {
     // la porta segreta è alta quanto la parete (security-room.js)

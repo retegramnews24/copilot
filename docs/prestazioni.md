@@ -304,6 +304,41 @@ Lobby pronta: **Alta 4,7 s con 250 programmi grafici, Bassa 10,1 s con 514**.
   il proprietario il 19 dicembre 2026), dopo il giro 2: se cambiano le forme dei pezzi le luci vanno ricalcolate.
 - Misura sul telefono vero (Debug → «Misure della Lobby 3D») prima e dopo, se il proprietario può.
 
+## Giro 2 del 19 dicembre 2026: corridoi e pezzi fermi uniti (aspetto identico)
+
+- **Corridoi come zone delle porte come finestre** (`portali.js`): «Vialetto del Lunapark» e «Corridoio della Zona»,
+  figli della sala giochi, lunghi fino a 3,5 m oltre il fondo (tornando dal Lunapark la telecamera parte 4,6 m dietro
+  il personaggio). Ritorno dal Lunapark da 2.168 a 987 disegni, corridoio della Zona da 1.330 a 640.
+- **Pezzi fermi uniti per sala** (`unisci-sale.js`, chiamato da `luci-calcolate.js` per atrio, sala giochi, biliardo,
+  tavoli e cinema): si uniscono solo i pezzi che le luci calcolate considerano fermi (`pezziDaCuocere`, con le
+  esclusioni di ogni sala), per materiale e a riquadri di 4 m (three.js e le porte scartano ancora quello che non si
+  vede). Si aspetta che la sala abbia finito di arrivare (stesso numero di pezzi per due controlli di fila) e, con
+  Media e Alta, che i pezzi abbiano preso la luce calcolata. I pezzi uniti escono dalla scena ma restano da parte:
+  ogni mezzo secondo si guarda se qualcuno li ha spostati, nascosti, cambiati di materiale o forma (o se si è mosso o
+  nascosto un gruppo sopra di loro); se sì, quell'unione si scioglie, i pezzi tornano al loro posto e quel pezzo non
+  si unisce più. Passando dalla Bassa alla Media o Alta si sciolgono tutte, i pezzi prendono la luce calcolata e si
+  riuniscono. Provato nell'anteprima: pezzo spostato e pezzo nascosto tornano subito in scena; Bassa → Alta, tutti i
+  425 pezzi uniti con la luce calcolata. **Tolti 301 disegni con la Alta** (sala giochi 106, biliardo 89, cinema 69,
+  atrio 28, tavoli 9) e 269 con la Bassa.
+- Perché non di più (l'inventario del giro 1 diceva circa 800): dei pezzi fermi, molti sono esclusi apposta perché si
+  muovono quando si usano (tasti, prodotti e rulli delle macchinette, sgabelli che si spostano, bilie, omini) o sono
+  neon e schermi (materiali senza luce calcolata); gli altri hanno quasi tutti un materiale loro. Unire anche quelli
+  vorrebbe dire vederli fermi per mezzo secondo quando si muovono: non fatto. Per lo stesso motivo niente «instancing»
+  in più (gli oggetti ripetuti col materiale in comune sono già uniti dai riquadri). Tele doppie: solo 30 su 280, 13 MB:
+  lasciate.
+- **Confronto delle immagini** (`/_prova-misure.html?confronta`): per ogni vista si disegna la scena coi pezzi uniti,
+  poi nello stesso istante coi pezzi di prima, e con e senza i pezzi scartati dalle porte. Unione: 0 punti diversi in
+  quasi tutte le viste, al massimo 23-31 su 230.400 (biliardo e cinema: facce sovrapposte che cambiano ordine); porte e
+  corridoi: solo il «rumore» delle animazioni (le stesse differenze che escono disegnando due volte la stessa cosa).
+  Con `?nonunire` la Lobby non unisce niente (per confrontare a mano).
+- **Disegni a fotogramma con la Alta, prima → dopo** (stesse viste del giro 1): atrio verso la sala giochi 1.248 →
+  1.102; atrio verso biliardo, tavoli, cinema 340/204/268 → 299/197/200; sala giochi dal centro 1.257 → 1.087; dal fondo
+  1.346 → 1.140; ritorno dal Lunapark 2.168 → 987; corridoio della Zona 1.330 → 640; biliardo dal fondo 1.461 → 1.223;
+  sala tavoli dal fondo 846 → 760; cinema dal fondo 472 → 411. Con la Bassa: atrio verso la sala giochi 633 → 560,
+  verso il cinema 252 → 184; sala giochi dal centro 647 → 562, dal fondo 694 → 591; biliardo dal fondo 748 → 629; ritorno
+  dal Lunapark 504 (prima del giro, nel corridoio, circa 1.090). Impronta della Lobby: oggetti 4.244 → 3.946, pezzi
+  3.158 → 2.860, triangoli uguali.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà

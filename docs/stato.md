@@ -72,7 +72,15 @@ giochi).
   Bassa. La grafica persa si riprende da sola.
 - **Deciso dal proprietario (19 dicembre 2026): le luci del pannello sono quelle definitive**, si può fare il calcolo
   finale in Blender (`tutto(..., finale=True)`), dopo il giro 2.
-- **Prossimo: giro 2.**
+- **Giro 2 fatto, su `staging`** (aspetto identico, `docs/prestazioni.md`, «Giro 2»): corridoi del Lunapark e della
+  Zona nelle porte come finestre (ritorno dal Lunapark da 2.168 a 987 disegni), pezzi fermi uniti sala per sala
+  (`public/lobby3d/unisci-sale.js`: 301 disegni in meno con la Alta, le viste pesanti dal 10 al 20% in meno), che si
+  sciolgono da soli se qualcuno tocca un pezzo. Confronto delle immagini a 0 punti diversi (al massimo 31 su 230.400);
+  impronta della Lobby riscritta (oggetti 4.244 → 3.946). **Da provare dal proprietario su staging:** giocare come
+  sempre in tutte le sale (macchinette, cabinati, flipper, balilla, biliardo, cinema), tornare dal Lunapark, cambiare
+  grafica da Bassa ad Alta a Lobby aperta; se qualcosa sembra fermo o fuori posto, dirlo.
+- **Prossimo: giro 3** (pagina di prova da far scegliere: vetro finto sugli schermi dei cabinati e delle slot, mappe
+  della luce più leggere, luci segnaposto con la Bassa), poi il giro 4 col calcolo finale in Blender.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

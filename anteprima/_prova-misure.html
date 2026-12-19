@@ -62,7 +62,7 @@ function aggancia(r) {
   const disegna = r.render.bind(r);
   r.render = (scene, camera) => {
     apri();
-    if (scene?.isScene && scene.fog) scena = scene; // la scena della Lobby ha la nebbia; gli specchi e il bagliore no
+    if (scene?.isScene && scene.fog) scena = window.scenaLobby = scene; // la scena della Lobby ha la nebbia
     contatore.passaggi = (contatore.passaggi || 0) + 1;
     const t0 = performance.now();
     const esito = disegna(scene, camera);
@@ -97,6 +97,95 @@ await new Promise(ok => {
 const pronta = Math.round(performance.now() - da);
 lobby.show();
 const dorme = ms => new Promise(ok => setTimeout(ok, ms));
+
+// le viste: yaw 0 guarda verso -z (sala tavoli), π verso +z (cinema), π/2 verso -x (sala giochi), -π/2 verso +x
+// (biliardo). Posizioni del personaggio: la telecamera sta 4,6 m dietro di lui (meno se c'è un muro), quindi la vista è
+// da lì. Attenzione: place() non guarda i muri, il punto deve stare dentro una sala
+const P = Math.PI;
+const VISTE = [
+  ['Atrio verso la sala giochi', -2, 0, P / 2],
+  ['Atrio verso il biliardo', 2, 0, -P / 2],
+  ['Atrio verso la sala tavoli', 0, -2, 0],
+  ['Atrio verso il cinema', 0, 2, P],
+  ['Sala giochi dal centro verso l\'atrio', -12, 0, -P / 2],
+  ['Sala giochi dal fondo verso l\'atrio', -14.8, -3, -P / 2],
+  ['Sala giochi verso il fondo', -13, 0, P / 2],
+  // al ritorno dal Lunapark (fromLunapark in lobby3d.js): telecamera nel corridoio
+  ['Ritorno dal Lunapark, nel corridoio', -13.75, -15.7, P],
+  ['Corridoio della Zona verso la sala giochi', -15.95, -12, P],
+  ['Biliardo dal fondo verso l\'atrio', 14, -3, P / 2],
+  ['Sala bowling verso le piste', 26, 1.6, -P / 2],
+  ['Sala tavoli dal fondo verso l\'atrio', 0, -13, P],
+  ['Cinema dal fondo verso l\'atrio', 0, 15, 0],
+  ['Sala poker verso la porta', -14.7, 9, 0],
+  ['Sala poker verso il fondo', -14.7, 10, P]
+];
+// ?viste=parola: solo le viste col nome che la contiene (per rifarne una in fretta)
+const solo = q.get('viste')?.toLowerCase();
+const vistePerProva = VISTE.filter(([n]) => !solo || n.toLowerCase().includes(solo));
+
+// ---------- ?confronta: immagini uguali con e senza pezzi uniti, con e senza porte come finestre ----------
+// Nello stesso istante (niente animazioni in mezzo): si disegna la vista in un'immagine a parte, poi si rimettono al
+// loro posto i pezzi di prima (unione.confronto, unisci-sale.js) e si ridisegna; per le porte, la stessa telecamera
+// con e senza il livello dei pezzi scartati (portali.js, livello 3). Conta i punti diversi di più di 3 su 255.
+if (q.has('confronta')) {
+  const unioni = () => Object.values(window.luciSale || {}).map(s => s.unione).filter(Boolean);
+  scrivi('Confronto: aspetto che i pezzi si uniscano…');
+  let tolti = -1;
+  for (let fermo = 0, t = 0; t < 120 && fermo < 6; t++) {
+    await dorme(1000);
+    const n = unioni().reduce((a, u) => a + u.disegniTolti, 0);
+    fermo = n === tolti && n > 0 ? fermo + 1 : 0;
+    tolti = n;
+  }
+  const W = 360, H = 640;
+  const rt = new THREE.WebGLRenderTarget(W, H);
+  const foto = (cam, mask) => {
+    const c = cam.clone();
+    c.aspect = W / H;
+    c.updateProjectionMatrix();
+    c.layers.mask = mask;
+    renderer.setRenderTarget(rt);
+    renderer.render(scena, c);
+    renderer.setRenderTarget(null);
+    const px = new Uint8Array(W * H * 4);
+    renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+    return px;
+  };
+  const diversi = (a, b) => {
+    let n = 0, max = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+      if (d > 3) n++;
+      if (d > max) max = d;
+    }
+    return { punti: n, max };
+  };
+  const esito = [];
+  for (const [nome, x, z, yaw] of vistePerProva) {
+    scrivi(`Confronto: «${nome}»…`);
+    lobby.place(x, z, yaw, 0.08);
+    await dorme(2000);
+    await new Promise(requestAnimationFrame);
+    const cam = window.telecameraLobby;
+    const tutto = 1 | 8; // anche i pezzi scartati dalle porte
+    const unita = foto(cam, tutto);
+    for (const u of unioni()) u.confronto(true);
+    const prima = foto(cam, tutto);
+    for (const u of unioni()) u.confronto(false);
+    const conPorte = foto(cam, 1);
+    const senzaPorte = foto(cam, tutto);
+    const vuota = unita.every(v => v === 0);
+    esito.push({ nome, unione: diversi(prima, unita), porte: diversi(senzaPorte, conPorte), rumore: diversi(unita, senzaPorte), vuota });
+  }
+  window.confrontoEsito = { disegniTolti: tolti, esito };
+  scrivi(
+    [`Confronto: ${tolti} disegni tolti unendo. Punti diversi (su ${W * H}): unione · porte · rumore (stessa foto due volte)`]
+      .concat(esito.map(e => `${e.nome}: ${e.unione.punti} (max ${e.unione.max}) · ${e.porte.punti} (max ${e.porte.max}) · ${e.rumore.punti}${e.vuota ? ' · VUOTA' : ''}`))
+      .join('\n')
+  );
+  await new Promise(() => {}); // qui la pagina si ferma: niente misure
+}
 
 // ---------- sale ----------
 const SALE = [
@@ -272,31 +361,8 @@ for (const i of elenco) {
 for (const t of Object.values(perTipo)) t.mb = Math.round(t.mb);
 
 // ---------- 2. giro delle viste ----------
-// yaw: 0 guarda verso -z (sala tavoli), π verso +z (cinema), π/2 verso -x (sala giochi), -π/2 verso +x (biliardo).
-// Posizioni del personaggio: la telecamera sta 4,6 m dietro di lui (meno se c'è un muro), quindi la vista è da lì
-const P = Math.PI;
-const VISTE = [
-  ['Atrio verso la sala giochi', -2, 0, P / 2],
-  ['Atrio verso il biliardo', 2, 0, -P / 2],
-  ['Atrio verso la sala tavoli', 0, -2, 0],
-  ['Atrio verso il cinema', 0, 2, P],
-  ['Sala giochi dal centro verso l\'atrio', -12, 0, -P / 2],
-  ['Sala giochi dal fondo verso l\'atrio', -14.8, -3, -P / 2],
-  ['Sala giochi verso il fondo', -13, 0, P / 2],
-  // al ritorno dal Lunapark (fromLunapark in lobby3d.js): telecamera nel corridoio, fuori dalle zone di portali.js
-  ['Ritorno dal Lunapark, nel corridoio', -13.75, -15.7, P],
-  ['Corridoio della Zona verso la sala giochi', -15.95, -12, P],
-  ['Biliardo dal fondo verso l\'atrio', 14, -3, P / 2],
-  ['Sala bowling verso le piste', 26, 1.6, -P / 2],
-  ['Sala tavoli dal fondo verso l\'atrio', 0, -13, P],
-  ['Cinema dal fondo verso l\'atrio', 0, 15, 0],
-  ['Sala poker verso la porta', -14.7, 9, 0],
-  ['Sala poker verso il fondo', -14.7, 10, P]
-];
-// ?viste=parola: solo le viste col nome che la contiene (per rifarne una in fretta)
-const solo = q.get('viste')?.toLowerCase();
 const viste = [];
-for (const [nome, x, z, yaw] of VISTE.filter(([n]) => !solo || n.toLowerCase().includes(solo))) {
+for (const [nome, x, z, yaw] of vistePerProva) {
   scrivi(`Misure: vista «${nome}»…`);
   lobby.place(x, z, yaw, 0.08); // attenzione: place() non guarda i muri, il punto deve stare dentro una sala
   await dorme(1800);

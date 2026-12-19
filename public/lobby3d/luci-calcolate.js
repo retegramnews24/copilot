@@ -12,6 +12,7 @@
 // sala cambia, un pezzo che non torna resta com'era (luci del gioco) finché non si rifà il calcolo.
 import * as THREE from 'three';
 import { livelloGrafica } from './grafica.js?v=612bf61d9c';
+import { creaUnione } from './unisci-sale.js?v=4a820ce22c';
 
 // zona: x0, x1, z0, z1 della sala; il calcolo vale solo per i punti dentro (un pezzo può continuare in un'altra sala,
 // come le modanature unite di più stanze: fuori dalla zona resta con le luci del gioco)
@@ -653,6 +654,23 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     prove = 0;
   const fatti = new WeakSet();
 
+  // pezzi fermi della sala uniti per materiale (unisci-sale.js, 19 dicembre 2026): quando la sala ha finito di arrivare
+  // (lo stesso numero di pezzi per due controlli di fila) e, con Media e Alta, dopo le luci calcolate. Poi ogni 10 s
+  const unione = creaUnione(scene, sala);
+  let prossimaUnione = 0,
+    quantiPrima = -1;
+  function passoUnione(ora, livello) {
+    unione.controlla();
+    if (ora < prossimaUnione || (livello !== 'bassa' && !dati)) return;
+    const pezzi = pezziDaCuocere(scene, zona, SALE_CALCOLATE[sala].escludi).filter(
+      o => !dati || fatti.has(o) || !dati.pezzi.has(chiave(o)) // le luci calcolate prima, se il pezzo le ha
+    );
+    const fermi = pezzi.length === quantiPrima;
+    quantiPrima = pezzi.length;
+    prossimaUnione = ora + (fermi ? 10000 : 2000);
+    if (fermi && unione.unisci(pezzi)) quantiPrima = -1;
+  }
+
   // la geometria del pezzo con i punti nuovi e la seconda mappa UV
   function rifai(g, { remap, indici, uv }) {
     const n = new THREE.BufferGeometry();
@@ -786,6 +804,9 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         u.luciMappa.value = tex;
         for (const c of clonati.values()) c.lightMap = tex;
         dati = { pezzi, usate: new Set() };
+        // i pezzi uniti tornano al loro posto per prendere le luci (si riuniscono dopo, passoUnione)
+        unione.sciogliTutto();
+        quantiPrima = -1;
         // i pezzi che arrivano dopo (modelli di Blender): si riprova ogni secondo per un minuto
         const giro = () => {
           if (applica() && ++prove < 60) setTimeout(giro, 1000);
@@ -870,6 +891,8 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     // riflessi: spenti con la Bassa (la sala di prima), riaccesi con Media e Alta se la foto c'è già
     if (livello === 'bassa' && riflessiSu) riflessi(false);
     else if (livello !== 'bassa' && !riflessiSu && cubo && faccia < 0 && !fotoDopo) riflessi(true);
+    // finito il disegno in corso: unire o sciogliere cambia la scena, non va fatto a metà di un disegno
+    queueMicrotask(() => passoUnione(ora, livello));
   }
   // il controllo a ogni fotogramma (grafica, foto dei riflessi, luci che seguono le lampade) lo fa un segnaposto
   // invisibile, uno per sala: prima stava su ogni pezzo della sala, e unisci.js non univa più i pezzi fermi che lo
@@ -889,7 +912,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   scene.add(sentinella);
   controlla();
   if (location.pathname.includes('/_prova') || window.Telegram?.WebApp)
-    (window.luciSale ||= {})[sala] = { regola };
+    (window.luciSale ||= {})[sala] = { regola, unione };
   // per il pannello delle luci (pannello-luci.js): i gruppi che ci sono in questa sala e la forza in più di ognuno
   regoleSale[sala] = {
     regola,
