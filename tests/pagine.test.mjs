@@ -225,7 +225,10 @@ try {
       const impronta = await page.evaluate(() => window.improntaEsito);
       if (impronta !== undefined && impronta !== 'uguale')
         problems.push('impronta della Lobby 3D diversa: ' + JSON.stringify(impronta).slice(0, 800));
-      else await page.waitForLoadState('networkidle', { timeout: wait }).catch(() => {});
+      // la rete ferma serve solo a raccogliere gli errori arrivati tardi: al massimo 20 s (19 dicembre 2026: nella
+      // pagina degli amici al cabinato GT Playwright non la segnalava mai, anche senza richieste, e la prova aspettava
+      // in silenzio tutti i 420 s della pagina: la parte 1 su GitHub durava 11 minuti invece di 4)
+      else await page.waitForLoadState('networkidle', { timeout: Math.min(wait, 20000) }).catch(() => {});
       await page.waitForTimeout(1500); // ancora un attimo per gli errori arrivati subito dopo l'avvio
     } catch (error) {
       problems.push(
