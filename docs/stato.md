@@ -127,10 +127,16 @@ giochi).
   «Carambola», con la lavagna dei punti al posto del quadro e il quadro spostato più a destra. Tutto in
   `docs/freccette.md`.
 - **Fatto:** studio (misure WDF, regole di 501, 301, Cricket, Giro dell'orologio, fisica del tiro col conto di
-  esempio) e modello in `blender/freccette.blend` da `blender/freccette_build.py`: pannello di noce e sughero,
-  bersaglio con le misure vere, lampada, lavagna, tappeto con la pedana a 2,37 m, freccia. Non ancora nel gioco.
+  esempio) e modello in `blender/freccette.blend` da `blender/freccette_build.py`. Non ancora nel gioco.
+- **Terzo giro del modello, «Locale moderno»** (le cornici dorate dei primi due giri non sono piaciute; dopo la ricerca
+  su come sono fatti gli angoli veri, scelta del proprietario tra mobile da pub, da gara e locale moderno): parete a
+  doghe di noce con la stoffa nera e la striscia LED calda, anello di luce a 360° con tre telecamere attorno al
+  bersaglio, schermo da 43 pollici automatico (i punti li scrive il gioco), insegna al neon «Freccette» sulle doghe,
+  mensola col portafreccette, pedana con le viti e la misura incisa. Niente cornici né lampada a braccio. Ricerca,
+  stile e pezzi in `docs/freccette.md`.
 - **Da guardare dal proprietario in Blender** (il file è aperto), poi le scelte del gioco (modi, giocatori, gettoni) e
-  la pagina di prova del tiro (`docs/freccette.md`, «Giri dopo»).
+  la pagina di prova del tiro (`docs/freccette.md`, «Giri dopo»). Modello approvato dal proprietario («va bene,
+  carica») e caricato su `staging`.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 
