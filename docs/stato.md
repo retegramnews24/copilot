@@ -10,7 +10,12 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.27** (19 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a
+- `main` e `staging`: **1.1.30** (19 dicembre 2026, col sì del proprietario, «porta su main», dopo le sue prove su
+  staging di allenamento, mirino e bersaglio): le freccette nella Lobby 3D (`docs/freccette.md`). `main` becbd91,
+  staging 1963327. Prove di GitHub ora in cinque parti per le pagine. **Da guardare:** prove di GitHub e numero
+  sull'app vera; **da provare sull'app vera:** la partita online di freccette con due telefoni (non ancora provata da
+  nessuno con due telefoni veri).
+- Prima la **1.1.27** (19 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a
   posto»): prestazioni giri 1-5 (pezzi fermi uniti, corridoi nelle porte come finestre, vetro finto con la Alta, mappe
   delle luci a 1024, calcolo finale delle luci in tutte le sale, sala bowling con le luci calcolate, meno lavoro per il
   processore), quadri di Monza in sala biliardo. `main` 1e6139c, staging c331ffd. Prove di GitHub (run 162): principali
@@ -162,7 +167,7 @@ giochi).
   secondo, largo 34 mm) e bersaglio nero con Media e Alta (luci calcolate: ora il bersaglio ne è fuori, calcolo del
   biliardo rifatto). Terza prova sull'app (19 dicembre 2026): «funziona, ora il bersaglio si vede»; mirino a 0,32
   giri al secondo, largo 34 mm, accettato. **Resta da provare:** la partita online con due telefoni (l'altro che vede
-  le freccette e lo schermo, il premio di 5 gettoni), poi il rilascio su `main` col sì del proprietario.
+  le freccette e lo schermo, il premio di 5 gettoni). Su `main` con la 1.1.30 (sopra, «Versioni»).
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 
