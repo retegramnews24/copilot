@@ -120,7 +120,7 @@ const PROVA = {
   v0: V.V0, // m/s, velocità giusta della freccia (studi: 5,2-5,5)
   mano: 4, // mm: errore a caso di ogni tiro (anche perfetto), sul bersaglio
   tremolio: 5, // mm: quanto trema il mirino
-  tremolioHz: 0.6, // quante volte al secondo trema
+  tremolioHz: 0.4, // quante volte al secondo trema (come nella Lobby: il proprietario lo voleva più lento)
   rimbalzo: 25, // %: tiri che toccano un filo e rimbalzano fuori
   inquadra: 0.75, // m: quanto bersaglio si vede in larghezza (o in altezza, il più stretto)
   occhi: 1.65, // m: altezza degli occhi
@@ -139,7 +139,7 @@ const PROVA = {
   barraForza: 0.35,
   // modo 3: il mirino che gira
   giroMm: 22,
-  giroHz: 0.45
+  giroHz: 0.22 // giri al secondo (prima 0,45: «il mirino gira troppo veloce», il proprietario)
 };
 const PROVA_BASE = { ...PROVA };
 try {

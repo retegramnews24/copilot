@@ -245,6 +245,15 @@ prova i tre modi e i cursori e sceglie; poi si scrive il gioco.**
   Carla fino a «Hai vinto! +5 gettoni». Trovato e corretto: col server che risponde subito la mia freccia dopo restava
   bloccata (l'attesa della risposta si scriveva dopo l'invio).
 
+### Prima prova del proprietario sull'app (19 dicembre 2026)
+
+- «Il mirino gira troppo veloce, rallentalo»: giro da 0,45 a **0,22 giri al secondo** (un otto ogni 4,5 s) e tremolio
+  da 0,6 a 0,4 volte al secondo, nella Lobby (`TIRO` in `freccette.js`) e nella pagina di prova.
+- «Non lo vedo nell'app»: il mirino era un cerchio sopra la pagina, messo con la misura del riquadro della Lobby; nell'app
+  di Telegram la tela della scena non coincide col riquadro e il cerchio finiva fuori posto. Ora è **disegnato sul
+  bersaglio, dentro la scena** (anello bianco col bordo nero, croce, sempre davanti al bersaglio): si vede in ogni
+  schermo. Provato nell'anteprima col telefono finto.
+
 ## Giri dopo
 
 1. Pagina di prova del tiro: fatta (sopra); scelto il modo 3, «Un tocco».

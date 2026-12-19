@@ -156,6 +156,9 @@ giochi).
   proprietario su staging**, meglio in due telefoni: allenamento, computer, partita online, che l'altro telefono veda
   le freccette e lo schermo, premio di 5 gettoni. Sull'app vera lo sgabello sud del biliardo può restare davanti al
   bersaglio (posizione salvata): basta spostarlo.
+- **Prima prova del proprietario su staging** (19 dicembre 2026): «il mirino gira troppo veloce» e «non lo vedo
+  nell'app». Corretti: giro dimezzato (0,22 al secondo), mirino disegnato sul bersaglio invece che sopra la pagina
+  (`docs/freccette.md`, «Prima prova del proprietario»). **Da riprovare sull'app.**
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

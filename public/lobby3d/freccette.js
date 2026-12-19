@@ -17,7 +17,9 @@ const DOPO_TIRO = 1.6, // s: come il server (freccette-partita.js, DOPO_TIRO e C
   CAMBIO = 3.6;
 // il tiro scelto dal proprietario: giro del mirino, tremolio, errore della mano, rimbalzi sul filo (valori della
 // pagina di prova)
-const TIRO = { giroMm: 22, giroHz: 0.45, tremolio: 5, tremolioHz: 0.6, mano: 4, rimbalzo: 25, mmPx: 0.55, inquadra: 0.75 };
+// giro e tremolio più lenti della pagina di prova (il proprietario sull'app, 19 dicembre 2026: «il mirino gira troppo
+// veloce, rallentalo»)
+const TIRO = { giroMm: 22, giroHz: 0.22, tremolio: 5, tremolioHz: 0.4, mano: 4, rimbalzo: 25, mmPx: 0.55, inquadra: 0.75 };
 const COLORI = ['#d22a33', '#2a62d8', '#2fa35a', '#e8a21a', '#a24ad6', '#e05a9a', '#2fb8c4', '#f2f2f2'];
 const NOMI_BRAVURE = { principiante: 'Principiante', pub: 'Da pub', campione: 'Campione' };
 const SQUADRE = ['A', 'B', 'C', 'D'];
@@ -30,12 +32,7 @@ const STILE = `
 .l3d-frec-esito{position:absolute;left:0;right:0;top:22%;text-align:center;font:900 42px system-ui,sans-serif;color:#ffd257;
  text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.7);pointer-events:none;transition:opacity .3s;z-index:2}
 .l3d-frec-esito small{display:block;font-size:16px;color:#f3efe4}
-.l3d-frec-esito[hidden],.l3d-frec-mirino[hidden],.l3d-frec-tv[hidden]{display:none}
-.l3d-frec-mirino{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:2;
- border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000}
-.l3d-frec-mirino:before,.l3d-frec-mirino:after{content:'';position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px #000}
-.l3d-frec-mirino:before{left:50%;top:-9px;bottom:-9px;width:2px;margin-left:-1px}
-.l3d-frec-mirino:after{top:50%;left:-9px;right:-9px;height:2px;margin-top:-1px}
+.l3d-frec-esito[hidden],.l3d-frec-tv[hidden]{display:none}
 .l3d-frec-tv{position:absolute;top:calc(var(--st,0px) + 56px);right:calc(var(--sr,0px) + 8px);width:min(220px,36vw);
  border-radius:8px;border:2px solid #111;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;z-index:2}
 .l3d button.l3d-frec-sq{border-width:2px}
@@ -247,15 +244,40 @@ export function createFreccette({
   const esito = document.createElement('div');
   esito.className = 'l3d-frec-esito';
   esito.hidden = true;
-  const mirino = document.createElement('div');
-  mirino.className = 'l3d-frec-mirino';
-  mirino.hidden = true;
+  // il mirino è disegnato sul bersaglio, dentro la scena (19 dicembre 2026: sopra la pagina, nell'app di Telegram non si
+  // vedeva: la tela della scena non coincide col riquadro della Lobby): anello bianco col bordo nero, croce e puntino,
+  // sempre davanti al bersaglio
+  let mirino3d = null;
+  function creaMirino() {
+    const g = new THREE.Group();
+    g.userData.mobile = g.userData.luciNo = true;
+    const mat = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, depthWrite: false, transparent: true });
+    const nero = mat('#000000'),
+      bianco = mat('#ffffff');
+    const pezzo = (geo, m, o) => {
+      const x = new THREE.Mesh(geo, m);
+      x.renderOrder = 999 + o;
+      g.add(x);
+    };
+    pezzo(new THREE.RingGeometry(0.0255, 0.0345, 48), nero, 0);
+    pezzo(new THREE.RingGeometry(0.0275, 0.0325, 48), bianco, 1);
+    for (const [w, h] of [
+      [0.1, 0.007],
+      [0.007, 0.1]
+    ]) {
+      pezzo(new THREE.PlaneGeometry(w, h), nero, 0);
+      pezzo(new THREE.PlaneGeometry(Math.max(0.003, w - 0.004), Math.max(0.003, h - 0.004)), bianco, 1);
+    }
+    g.visible = false;
+    ANGOLO.root.add(g);
+    return g;
+  }
   const copiaTv = document.createElement('canvas'); // lo schermo piccolo in alto a destra mentre si gioca
   copiaTv.width = 640;
   copiaTv.height = 360;
   copiaTv.className = 'l3d-frec-tv';
   copiaTv.hidden = true;
-  el.append(esito, mirino, copiaTv);
+  el.append(esito, copiaTv);
   let esitoT = 0;
   function mostra(testo, sotto = '', ms = 2600) {
     esito.textContent = testo;
@@ -789,14 +811,13 @@ export function createFreccette({
     if (togliAt && adesso >= togliAt && !voli.length) togliTutte();
     if (vicinoT > 0) vicinoT = Math.max(0, vicinoT - dt);
     if (seduto) telecamera(dt);
-    // il mirino sullo schermo
-    mirino.hidden = !(seduto && gioca() && toccaAMe() && inMano);
-    if (!mirino.hidden) {
+    // il mirino sul bersaglio
+    if (!mirino3d && ANGOLO.root) mirino3d = creaMirino();
+    const vedoMirino = !!(seduto && gioca() && toccaAMe() && inMano);
+    if (mirino3d) mirino3d.visible = vedoMirino;
+    if (vedoMirino && mirino3d) {
       const m = miraVera();
-      const w = new THREE.Vector3(m.x, H_BULL + m.y, Z_FACCIA);
-      ANGOLO.root.localToWorld(w).project(camera);
-      const r = el.getBoundingClientRect();
-      mirino.style.transform = `translate(${(w.x * 0.5 + 0.5) * r.width}px, ${(-w.y * 0.5 + 0.5) * r.height}px)`;
+      mirino3d.position.set(m.x, H_BULL + m.y, Z_FACCIA + 0.004);
     }
     copiaTv.hidden = !(seduto && gioca());
     if (esitoT > 0 && (esitoT -= dt) <= 0) esito.hidden = true;
@@ -883,7 +904,8 @@ export function createFreccette({
     trascina = null;
     vicinoT = 0;
     rimettiFov();
-    info.hidden = esito.hidden = mirino.hidden = copiaTv.hidden = true;
+    info.hidden = esito.hidden = copiaTv.hidden = true;
+    if (mirino3d) mirino3d.visible = false;
     scriviTutto();
   }
   return {
