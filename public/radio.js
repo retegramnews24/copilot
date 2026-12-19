@@ -308,9 +308,20 @@
     silentFrames = 0;
   const peaks = CENTERS.map(() => 0.12),
     floors = CENTERS.map(() => 0);
+  // (19 dicembre 2026: ogni cambio di stile costringe il browser a ricalcolare gli stili della pagina; col processore
+  // rallentato 4 volte nei DevTools la pagina passava il 15% del tempo lì, e queste barre erano 18 cambi a fotogramma.
+  // Ora al massimo 30 volte al secondo e solo le barre che cambiano davvero)
   const setBars = values => {
-    for (const set of bars) set.forEach((bar, i) => (bar.style.transform = `scaleY(${values[i]})`));
+    for (const set of bars)
+      set.forEach((bar, i) => {
+        const t = `scaleY(${values[i]})`;
+        if (bar.style.transform !== t) bar.style.transform = t;
+      });
   };
+  const setMode = mode => {
+    for (const v of vizzes) if (v.dataset.mode !== mode) v.dataset.mode = mode;
+  };
+  let lastViz = 0;
   // When the sound cannot be analysed: a simulated spectrum shaped like music, a kick every beat (~120 bpm)
   // in the bass, a snare on the off-beat in the mids, lively treble; fast rise and slow fall like a real meter.
   const fake = CENTERS.map(() => 0.2);
@@ -342,9 +353,14 @@
       return fake[i].toFixed(3);
     });
   }
-  function drawViz() {
+  function drawViz(now = performance.now()) {
     frame = 0;
     if (!vizzes.length) return;
+    if (now - lastViz < 32) {
+      frame = requestAnimationFrame(drawViz);
+      return;
+    }
+    lastViz = now;
     if (++tick % 60 === 0) applyColors();
     const live = wantsPlay && !pending && !document.hidden;
     if (live && audio === fx && analyser) {
@@ -372,13 +388,13 @@
           return (0.18 + 0.82 * Math.pow(level, 1.3)).toFixed(3);
         })
       );
-      for (const v of vizzes) v.dataset.mode = 'live';
+      setMode('live');
     } else if (live) {
       setBars(fakeBars(performance.now()));
-      for (const v of vizzes) v.dataset.mode = 'beat';
+      setMode('beat');
     } else {
       setBars(CENTERS.map(() => 0.25));
-      for (const v of vizzes) v.dataset.mode = '';
+      setMode('');
       return;
     }
     frame = requestAnimationFrame(drawViz);

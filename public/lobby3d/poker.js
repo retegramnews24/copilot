@@ -22,6 +22,7 @@ import {
   mosse
 } from '../poker-rules.js?v=57a099359e';
 import { targhette } from './plancia.js?v=30f0f0f653';
+import { vedi, scrivi } from './vedi.js?v=a9002036de';
 
 const CHIP_H = 0.0034;
 const PERCHE = {
@@ -261,44 +262,50 @@ export function creaPoker({ tavolo, app }) {
     }
     return r;
   }
+  // i tasti del tavolo: prima si decide cosa si vede (V: tasto → nascosto), poi si tocca solo quello che cambia (vedi.js:
+  // riscritti uguali a ogni fotogramma facevano ricalcolare gli stili della pagina)
   function tastiera() {
+    const V = new Map(
+      [...tIscrivi, tPronto, tRientra, tLascia, tChiama, tPunta, tAllin, tMostra, rilancioBox].map(b => [b, true])
+    );
+    decidiTasti(V);
+    for (const [b, nascosto] of V) vedi(b, nascosto);
+  }
+  function decidiTasti(V) {
     const io = mioIscritto();
     const seduto = mioPosto >= 0;
-    for (const b of [...tIscrivi, tPronto, tRientra, tLascia, tChiama, tPunta, tAllin, tMostra])
-      b.hidden = true;
-    rilancioBox.hidden = true;
     if (!seduto || !st) return;
     const t = now();
     if (st.fase === 'iscrizioni') {
       if (io < 0 && !st.posti[mioPosto]) {
         const qs = st.quota ? [st.quota] : QUOTE;
         tIscrivi.forEach((b, i) => {
-          b.hidden = !qs.includes(QUOTE[i]);
-          b.textContent = (st.quota ? 'Iscriviti · ' : '') + QUOTE[i] + ' BTN';
+          V.set(b, !qs.includes(QUOTE[i]));
+          scrivi(b, (st.quota ? 'Iscriviti · ' : '') + QUOTE[i] + ' BTN');
         });
       } else if (io >= 0) {
-        tPronto.hidden = false;
-        tPronto.textContent = st.posti[io].pronto ? 'Non sono pronto' : 'Pronto';
+        V.set(tPronto, false);
+        scrivi(tPronto, st.posti[io].pronto ? 'Non sono pronto' : 'Pronto');
       }
       return;
     }
     if (st.fase !== 'torneo' || io < 0) return;
     const p = st.posti[io];
     if (p.fiches === 0 && !p.fuori && !p.rientri && t < st.inizio + RIENTRO) {
-      tRientra.hidden = false;
-      tRientra.textContent = 'Rientra · ' + st.quota + ' BTN';
+      V.set(tRientra, false);
+      scrivi(tRientra, 'Rientra · ' + st.quota + ' BTN');
     }
     const m = st.mano;
-    if (m?.fine && !m.fine.showdown && m.fine.vinto[io] && !m.fine.mostra?.[io]) tMostra.hidden = false;
+    if (m?.fine && !m.fine.showdown && m.fine.vinto[io] && !m.fine.mostra?.[io]) V.set(tMostra, false);
     if (!tocca()) return;
     const mv = mieMosse();
-    tLascia.hidden = false;
-    tChiama.hidden = false;
-    tChiama.textContent = (mv.check ? 'Check' : 'Chiama ' + mv.chiama) + kb('K');
-    tAllin.hidden = false;
+    V.set(tLascia, false);
+    V.set(tChiama, false);
+    scrivi(tChiama, (mv.check ? 'Check' : 'Chiama ' + mv.chiama) + kb('K'));
+    V.set(tAllin, false);
     if (mv.rilancio) {
-      tPunta.hidden = false;
-      rilancioBox.hidden = false;
+      V.set(tPunta, false);
+      V.set(rilancioBox, false);
       scorri.min = String(mv.rilancio.min);
       scorri.max = String(mv.rilancio.max);
       scorri.step = '1';
@@ -568,9 +575,9 @@ export function creaPoker({ tavolo, app }) {
       send({ action: 'tempo' });
     }
     // la riga: seduti al tavolo, o vicini se c'è un torneo
-    box.hidden = !(mioPosto >= 0 || (st && st.fase !== 'iscrizioni'));
+    vedi(box, !(mioPosto >= 0 || (st && st.fase !== 'iscrizioni')));
     if (!box.hidden) {
-      riga.textContent = Date.now() < avvisoFino ? avviso : testoRiga();
+      scrivi(riga, Date.now() < avvisoFino ? avviso : testoRiga());
       tastiera();
     }
   }

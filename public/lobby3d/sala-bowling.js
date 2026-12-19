@@ -10,7 +10,7 @@ import { canvasTex, neonText, parquet } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { ARCO, BOWL, MURO_BOWLING, postiBirilli, postiPalle } from './bowling-misure.js?v=7b46a3a3d0';
 import { puntiSu, tabletSu } from './bowling-schermi.js?v=58f24fdcc4';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=b04ef60cae';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 
 // la sala costruita (per il gioco, bowling.js: birilli, palle e schermi)
 export const SALA_BOWLING = { sala: null };

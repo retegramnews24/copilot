@@ -126,6 +126,10 @@ export function creaUnione(scene, nome = '') {
           }
         });
         o.userData.unito = true; // luci.js non lo mostra nei suoi giri di preparazione
+        // fermo e nascosto: three.js non ricalcola più la sua matrice a ogni fotogramma (controlla() guarda comunque
+        // posizione, rotazione e scala, e sciogliendo l'unione torna com'era)
+        x.auto = o.matrixAutoUpdate;
+        o.matrixAutoUpdate = false;
         lotto.membri.push(x);
         uniti.set(o, lotto);
       }
@@ -148,6 +152,8 @@ export function creaUnione(scene, nome = '') {
     for (const x of lotto.membri) {
       uniti.delete(x.o);
       delete x.o.userData.unito;
+      x.o.matrixAutoUpdate = x.auto;
+      if (x.auto) x.o.updateMatrix();
       // di nuovo un «visible» normale, col valore che il codice voleva
       Object.defineProperty(x.o, 'visible', { value: x.vero, writable: true, enumerable: true, configurable: true });
     }

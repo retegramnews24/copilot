@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { livelloGrafica } from './grafica.js?v=612bf61d9c';
 import { BOWL } from './bowling-misure.js?v=7b46a3a3d0';
-import { creaUnione } from './unisci-sale.js?v=559c2368ea';
+import { creaUnione } from './unisci-sale.js?v=9b27a3469d';
 
 // zona: x0, x1, z0, z1 della sala; il calcolo vale solo per i punti dentro (un pezzo può continuare in un'altra sala,
 // come le modanature unite di più stanze: fuori dalla zona resta con le luci del gioco)

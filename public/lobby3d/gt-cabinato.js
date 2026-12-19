@@ -12,6 +12,7 @@
 // - Il visore 3D sugli occhi di chi gioca a tutto schermo lo vedono tutti.
 import * as THREE from 'three';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
+import { vedi } from './vedi.js?v=a9002036de';
 import { ARM_LEN } from '../personaggio/personaggio.js?v=000cb33fa4';
 
 const VICINO = 5; // metri: entro qui tutti gli schermi dove gioca qualcuno sono accesi dal vivo
@@ -150,7 +151,7 @@ export function creaGtCabinato(kit) {
   let linkAt = 0;
   function controllaLink(s, ora) {
     const altri = altriSeduti();
-    link.hidden = !altri.length || !!gt()?.visible?.();
+    vedi(link, !altri.length || !!gt()?.visible?.());
     if (link.hidden) {
       s.linkOn = false;
       return;
@@ -460,10 +461,11 @@ export function creaGtCabinato(kit) {
       for (const p of [kit.app.gt?.(), kit.app.rally?.()])
         if (p && p !== partita && p.cabinato?.() != null && p.visible?.()) p.close();
       if (!s && partita?.cabinato?.() != null && partita.visible?.()) partita.close();
-      singolo.hidden = !s || !!partita?.visible?.();
+      // (vedi.js: solo quando cambia, se no a ogni fotogramma si ricalcolavano gli stili della pagina)
+      vedi(singolo, !s || !!partita?.visible?.());
       if (s) controllaLink(s, ora);
-      else link.hidden = true;
-      guida.hidden = !kit.touch || !g;
+      else vedi(link, true);
+      vedi(guida, !kit.touch || !g);
       // il mio schermo: la corsa del mio gioco
       if (s && g?.canvas) {
         if (!mio || mio.spot !== s) {

@@ -106,7 +106,9 @@ export function buildSeats(kit) {
   targhette(enterButton);
   targhette(alzatiButton);
   enterButton.hidden = alzatiButton.hidden = true; // nascosti finché non ci si siede al cinema (lobby3d.js, sit)
-  new MutationObserver(() => (alzatiButton.hidden = enterButton.hidden)).observe(enterButton, {
+  new MutationObserver(() => {
+    if (alzatiButton.hidden !== enterButton.hidden) alzatiButton.hidden = enterButton.hidden;
+  }).observe(enterButton, {
     attributes: true,
     attributeFilter: ['hidden']
   });

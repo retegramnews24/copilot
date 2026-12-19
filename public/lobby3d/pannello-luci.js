@@ -16,7 +16,7 @@
 // scelta del proprietario). Una combinazione provata resta sul telefono dell'amministratore (localStorage) finché non
 // la salva o torna ad «Attuale».
 import * as THREE from 'three';
-import { regoleSale } from './luci-calcolate.js?v=b04ef60cae';
+import { regoleSale } from './luci-calcolate.js?v=865c4c5040';
 import { LUCI_BASE } from './luci-base.js?v=f620806d87';
 
 const CHIAVE = 'binottoland-pannello-luci';
