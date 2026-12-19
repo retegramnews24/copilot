@@ -24,7 +24,9 @@ giochi).
   con una sola pagina pesante. **Causa vera:** dopo la condizione di pronto la prova aspetta la «rete ferma»
   (`networkidle`) con lo stesso limite della pagina (420 s), e nella pagina degli amici al cabinato GT Playwright non la
   segnalava mai, anche senza richieste aperte (provato): 445,7 s anche in locale. Ora al massimo 20 s
-  (`tests/pagine.test.mjs`): la pagina 45 s, la parte 1 in locale 1,1 minuti. **1.1.29** con questa correzione.
+  (`tests/pagine.test.mjs`): la pagina 45 s, la parte 1 in locale 1,1 minuti. **1.1.29 su `main`, prove verdi (run
+  164):** prove principali 6m 44s (ora il lavoro più lungo), pagine parte 1 3m 49s, parte 2 4m 59s, parte 3 5m 5s,
+  parte 4 3m 9s: il giro torna sui 6-7 minuti.
 - **Monitor del bowling che tremolavano a dentelli** (foto del proprietario dall'arco, 19 dicembre 2026): gli schermi
   stanno quasi sul davanti del monitor e da lontano si contendevano gli stessi punti; ora `polygonOffset` come i segni
   sulle piste (`sala-bowling.js`). Visti dall'arco nell'anteprima: puliti. **Da guardare dal proprietario.**
@@ -117,6 +119,18 @@ giochi).
 - **Quadri delle corse in sala biliardo (19 dicembre 2026, richiesta del proprietario con la sua foto):** «Monza ’26»
   sulle targhette del primo e del terzo quadro (da sinistra guardando la porta dell'atrio), il secondo ha la sua foto
   della Ferrari hypercar da vicino (`sala-biliardo.js`, `models/quadro-corse-2.jpg`). Visto nell'anteprima.
+
+## Freccette (19 dicembre 2026, giro 1: studio e Blender, su `staging`)
+
+- Richiesta del proprietario con la sua foto segnata: il gioco delle freccette; prima regole, misure, distanza e
+  fisica ufficiali e tutto in Blender, poi il gioco sul muro sud della sala biliardo tra l'arco del bowling e il quadro
+  «Carambola», con la lavagna dei punti al posto del quadro e il quadro spostato più a destra. Tutto in
+  `docs/freccette.md`.
+- **Fatto:** studio (misure WDF, regole di 501, 301, Cricket, Giro dell'orologio, fisica del tiro col conto di
+  esempio) e modello in `blender/freccette.blend` da `blender/freccette_build.py`: pannello di noce e sughero,
+  bersaglio con le misure vere, lampada, lavagna, tappeto con la pedana a 2,37 m, freccia. Non ancora nel gioco.
+- **Da guardare dal proprietario in Blender** (il file è aperto), poi le scelte del gioco (modi, giocatori, gettoni) e
+  la pagina di prova del tiro (`docs/freccette.md`, «Giri dopo»).
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 
