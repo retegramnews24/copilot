@@ -14,7 +14,7 @@ import sharp from 'sharp';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const LATO = 1024;
-export const SALE = ['atrio', 'giochi', 'biliardo', 'tavoli', 'cinema'];
+export const SALE = ['atrio', 'giochi', 'biliardo', 'tavoli', 'cinema', 'bowling'];
 
 export async function rimpicciolisci(sala) {
   const file = join(root, 'public/lobby3d/models', `sala-${sala}-luci.png`);

@@ -12,7 +12,7 @@ import { makeCharacter } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { readLook } from '../appearance.js?v=44261e149e';
 import { FISICA as F, TIRO, creaTiratore, misuraMano, preparaTiratore } from './bowling-tiro.js?v=a6cf15870a';
 import { BOWL, postiBirilli, postiPalle } from './bowling-misure.js?v=7b46a3a3d0';
-import { SALA_BOWLING } from './sala-bowling.js?v=f68e183b7f';
+import { SALA_BOWLING } from './sala-bowling.js?v=364ec80768';
 import { aChePunto, finita, punteggio } from '../bowling-regole.js?v=c9fcf0cf0f';
 import { disegnaSchermo, disegnaTablet } from './bowling-schermi.js?v=58f24fdcc4';
 

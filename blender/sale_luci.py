@@ -27,7 +27,7 @@ from mathutils import Vector
 QUI = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.path.join(os.getcwd(), "blender")
 MODELLI = os.path.join(QUI, "..", "public", "lobby3d", "models")
 FILE = {"biliardo": "sala-biliardo-luci", "tavoli": "sala-tavoli-luci", "cinema": "sala-cinema-luci",
-        "atrio": "sala-atrio-luci", "giochi": "sala-giochi-luci"}
+        "atrio": "sala-atrio-luci", "giochi": "sala-giochi-luci", "bowling": "sala-bowling-luci"}
 
 
 def lum(c):
@@ -462,4 +462,6 @@ def tutto(file, sala, lato=2048, campioni=1024, finale=False):
 
 if __name__ == "__main__" and bpy.app.background:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    tutto(argv[0], argv[1], int(argv[2]) if len(argv) > 2 else 2048, int(argv[3]) if len(argv) > 3 else 1024)
+    # «finale» in fondo (scripts/sale-luci.mjs --finale): il calcolo pulito, 19 dicembre 2026 (giro 4 delle prestazioni)
+    tutto(argv[0], argv[1], int(argv[2]) if len(argv) > 2 else 2048, int(argv[3]) if len(argv) > 3 else 1024,
+          finale="finale" in argv[4:])

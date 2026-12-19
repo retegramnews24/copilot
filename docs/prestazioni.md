@@ -313,7 +313,8 @@ Lobby pronta: **Alta 4,7 s con 250 programmi grafici, Bassa 10,1 s con 514**.
   tavoli e cinema): si uniscono solo i pezzi che le luci calcolate considerano fermi (`pezziDaCuocere`, con le
   esclusioni di ogni sala), per materiale e a riquadri di 4 m (three.js e le porte scartano ancora quello che non si
   vede). Si aspetta che la sala abbia finito di arrivare (stesso numero di pezzi per due controlli di fila) e, con
-  Media e Alta, che i pezzi abbiano preso la luce calcolata. I pezzi uniti escono dalla scena ma restano da parte:
+  Media e Alta, che i pezzi abbiano preso la luce calcolata. I pezzi uniti escono dalla scena ma restano da parte (dal
+  giro 4 restano nella scena, nascosti: vedi sotto):
   ogni mezzo secondo si guarda se qualcuno li ha spostati, nascosti, cambiati di materiale o forma (o se si è mosso o
   nascosto un gruppo sopra di loro); se sì, quell'unione si scioglie, i pezzi tornano al loro posto e quel pezzo non
   si unisce più. Passando dalla Bassa alla Media o Alta si sciolgono tutte, i pezzi prendono la luce calcolata e si
@@ -381,6 +382,43 @@ differenza»; Claude proponeva KTX2). Fatto:
   sala poker (`sala-poker-luci.png`, altro modulo) è rimasta a 2048.
 - Provato nell'anteprima con la Alta: sala giochi, biliardo, atrio con le mappe a 1024 e il vetro finto; la pagina di
   prova resta per confrontare col vetro vero di prima (tasto O) e con le KTX2.
+
+## Giro 4 del 19 dicembre 2026: calcolo finale delle luci in Blender
+
+Le luci del pannello sono definitive (il proprietario, 19 dicembre 2026). Calcolo finale di tutte le sale fatte nel
+codice: `node scripts/sale-luci.mjs <sala> 2048 1024 [--luci-codice] --finale` (Blender in sottofondo con la scheda
+video, OptiX; `--finale` passa `finale` a `blender/sale_luci.py`: 8 volte i raggi per faretti e luci della sala, cioè
+8.192, il doppio per LED e ombra d'ambiente; poi il pulitore OIDN e l'immagine a 1024, `scripts/luci-1024.mjs`).
+- **Stesse forze delle luci del calcolo di prima**, così la tinta delle sale non cambia: confrontate le `forze` dei
+  `.json` di prima coi due modi dello script. Sala giochi, biliardo, tavoli e cinema erano calcolati coi valori scritti
+  nel codice (`--luci-codice`), l'atrio coi valori base del pannello; la sala bowling (nuova) coi valori base. Il gioco
+  poi segue da solo la forza delle lampade vere (`segui` in `luci-calcolate.js`), quindi le combinazioni del pannello
+  valgono come prima.
+- **Trovato e corretto:** dopo il giro 2 lo script leggeva i pezzi già uniti per materiale (atrio 131 invece di 159,
+  biliardo 86 invece di 174): le luci si sarebbero legate ai pezzi uniti e nel gioco non si sarebbero ritrovate. Ora la
+  pagina del calcolo si apre con `?nonunire` e i pezzi uniti non sono mai «fermi» per le luci calcolate (`fermo()`).
+- **Sala bowling** con le luci calcolate e i riflessi al loro posto (`SALE_CALCOLATE.bowling`, `sala-bowling.js`): dal
+  mezzo muro dell'arco (x 19,16) al muro di fondo; birilli e palle restano fuori (a istanze, li muove il gioco), i neon
+  lungo le piste fanno luce nel calcolo. Niente materiali veri per ora.
+- Tempi con la scheda video (OptiX), 1024 campioni di base: tavoli 1,8 minuti, cinema 1,0, biliardo 1,5, sala giochi
+  3,2, atrio 5,5, bowling 1,8. Pezzi uguali al calcolo di prima (atrio 159, sala giochi 356, biliardo 174, tavoli 49,
+  cinema 131; bowling 36).
+- **Controllo dopo il calcolo** (luce media di ogni gruppo sui punti delle isole, prima → dopo): faretti e luci della
+  sala uguali entro l'1% in tutte le sale; LED uguali in atrio, sala giochi e biliardo, ma 2,34 volte più forti nei
+  tavoli e 3,26 nel cinema (calcolati il 13 dicembre, prima che le strisce brillassero di più). Le forze dei LED di
+  quelle due sale (`forza[2]`) sono state divise per lo stesso numero, così la luce resta quella approvata (tavoli 2,52
+  → 1,075; cinema 35,3 → 10,84).
+- **Sala bowling:** con le forze del biliardo era tutta magenta e chiara; scelte nell'anteprima con la Alta luci della
+  sala al 30% e LED al 50% (`forza: [2.94, 0.76, 1.26]`): scura come nella foto del proprietario, con i rimbalzi morbidi.
+- **Unione dei pezzi rifatta (difetto del giro 2 trovato qui):** i pezzi uniti uscivano dalla scena; se il codice poi
+  toglieva da sé un suo pezzo provvisorio non lo si vedeva e il pezzo unito restava come un fantasma (al primo
+  caricamento lento: sala tavoli e cinema con 85 pezzi e 1.020 triangoli in più). Ora i pezzi uniti restano nella scena
+  al loro posto, nascosti: «visible» risponde sempre di no e ricorda quello che il codice ci scrive; toglierli, spostarli
+  o scriverci sopra scioglie l'unione. `luci.js` nei suoi giri di preparazione salta i pezzi uniti (`userData.unito`):
+  mostrandoli per un attimo scioglieva le unioni a caso. L'impronta della Lobby non conta i pezzi uniti ma quelli di
+  prima: non dipende più da quando le sale si uniscono (oggetti 4.245, triangoli 2.175.272; tre giri di fila uguali).
+  Un pezzo con altri oggetti attaccati sotto non si unisce. Confronto delle immagini come al giro 2 (al massimo 31
+  punti diversi su 230.400).
 
 ## Proposte, dalla più utile
 

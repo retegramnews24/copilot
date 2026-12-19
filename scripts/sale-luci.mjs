@@ -10,6 +10,8 @@
 // --luci-codice: le luci con la forza scritta nel codice, senza i valori base del pannello delle luci (luci-base.js).
 //   Serve per rifare una sala calcolata prima di quei valori senza cambiarle la tinta (sala giochi, 17 dicembre 2026:
 //   spostato un quadro, la luce ambra raddoppiata dopo il calcolo scaldava tutti i muri).
+// --finale: il calcolo pulito (blender/sale_luci.py, tutto(..., finale=True): 8 volte i raggi per faretti e luci della
+//   sala, il doppio per LED e ombra d'ambiente). Giro 4 delle prestazioni, 19 dicembre 2026: con 1024 campioni.
 // Blender: quello in «C:\Program Files\Blender Foundation», o il percorso in BLENDER.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
@@ -55,7 +57,8 @@ try {
     localStorage.setItem('binottoland-sound', 'off');
     localStorage.setItem('binottoland-lobby3d-grafica', 'bassa');
   });
-  await page.goto(`http://localhost:${PORT}/_prova-lobby.html?avvio`);
+  // nonunire: i pezzi come sono nel codice, non uniti per materiale (unisci-sale.js): le luci si legano a ogni pezzo
+  await page.goto(`http://localhost:${PORT}/_prova-lobby.html?avvio&nonunire`);
   await page.waitForFunction(() => window.provaAvvio?.pronta && window.provaLuci?.scene, null, {
     timeout: 180000
   });
@@ -76,7 +79,18 @@ if (process.argv.includes('--solo-pezzi')) process.exit(0);
 
 const b = spawn(
   blender(),
-  ['-b', '--factory-startup', '-P', join(root, 'blender/sale_luci.py'), '--', file, sala, lato, campioni],
+  [
+    '-b',
+    '--factory-startup',
+    '-P',
+    join(root, 'blender/sale_luci.py'),
+    '--',
+    file,
+    sala,
+    lato,
+    campioni,
+    ...(process.argv.includes('--finale') ? ['finale'] : [])
+  ],
   { stdio: 'inherit' }
 );
 // poi l'immagine a 1024 punti per lato (scripts/luci-1024.mjs, scelta del proprietario del 19 dicembre 2026)

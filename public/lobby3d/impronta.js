@@ -10,6 +10,9 @@ export function misuraImpronta(kit) {
     triangoli = 0;
   scene.traverse(o => {
     if (o.userData.segnaposto) return; // luci segnaposto (luci.js): non sono parte della scena
+    // pezzi fermi uniti per materiale (unisci-sale.js): non contano, i pezzi di prima restano nella scena (nascosti) e
+    // contano loro: così l'impronta non dipende da quando le sale si sono unite (19 dicembre 2026)
+    if (o.userData.unione) return;
     oggetti++;
     if (o.isLight) luci++;
     if (!o.isMesh || !o.geometry) return;

@@ -84,8 +84,15 @@ giochi).
   dell'atrio non rifrangono più (disegni quasi dimezzati dove un vetro è in vista: atrio verso la sala giochi da 1.412 a
   731); mappe delle luci da 22,5 a 6,8 MB da scaricare e da 107 a 27 MB sulla scheda video. Sala poker non toccata.
   **Da guardare dal proprietario su staging con la Alta:** cabinati, slot, vetrine, e le ombre dei muri nelle sale.
-- **Prossimo: giro 4**, calcolo finale in Blender di tutte le sale con le luci definitive (anche la sala bowling, che
-  oggi ha solo le luci del gioco); le mappe escono a 1024 da sole (`scripts/sale-luci.mjs`).
+- Staging provato dal proprietario dopo i giri 2 e 3: «tutto a posto» (19 dicembre 2026).
+- **Giro 4 (19 dicembre 2026, su `staging`):** calcolo finale in Blender di atrio, sala giochi, biliardo, tavoli e
+  cinema con le stesse forze delle luci di prima (la tinta non cambia), più raggi e il pulitore; **sala bowling con le
+  luci calcolate e i riflessi al loro posto** (prima solo le luci del gioco). `docs/prestazioni.md`, «Giro 4». **Da
+  guardare dal proprietario su staging con Media o Alta:** la sala bowling (piste, muri, divani), e che le altre sale
+  siano come prima ma senza grana.
+- **Quadri delle corse in sala biliardo (19 dicembre 2026, richiesta del proprietario con la sua foto):** «Monza ’26»
+  sulle targhette del primo e del terzo quadro (da sinistra guardando la porta dell'atrio), il secondo ha la sua foto
+  della Ferrari hypercar da vicino (`sala-biliardo.js`, `models/quadro-corse-2.jpg`). Visto nell'anteprima.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

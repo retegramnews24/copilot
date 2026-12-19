@@ -2,7 +2,7 @@ import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=e437a05d73';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=4b84ffa3d9';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=b04ef60cae';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 
 export function buildBilliardRoom(kit) {
@@ -143,7 +143,7 @@ export function buildBilliardRoom(kit) {
   // Quadri delle corse (richiesta del proprietario, 17 dicembre 2026): quattro sue foto nei posti che ha segnato lui
   // sullo schermo, attorno alla porta dell'atrio: una sulla parete sud e una sulla nord, subito dopo le applique, e
   // due ai lati della porta. Foto di 1,5 × 1 m (models/quadro-corse-N.jpg, 1280 × 854 punti), listello d'oro brunito
-  // di 4 cm come il battisedia, centro a 2 m («abbassale un po'»); sotto ognuna la targhetta d'ottone «Imola '26».
+  // di 4 cm come il battisedia, centro a 2 m («abbassale un po'»); sotto ognuna la targhetta d'ottone col circuito.
   // Foto e targhetta si vedono sempre uguali, come i poster.
   {
     const FW = 1.5,
@@ -172,43 +172,51 @@ export function buildBilliardRoom(kit) {
       bevelSegments: 2
     });
     const oro = std('#8a6a3a', 0.35, 0.6);
-    // la targhetta: ottone satinato col bordo, due viti e la scritta incisa, 40 × 9 cm
-    const tela = document.createElement('canvas');
-    tela.width = 512;
-    tela.height = 112;
-    const g = tela.getContext('2d');
-    const ottone = g.createLinearGradient(0, 0, 0, 112);
-    ottone.addColorStop(0, '#e2c486');
-    ottone.addColorStop(0.5, '#c9a45e');
-    ottone.addColorStop(1, '#a37d3c');
-    g.fillStyle = ottone;
-    g.fillRect(0, 0, 512, 112);
-    g.strokeStyle = '#5d4520';
-    g.lineWidth = 6;
-    g.strokeRect(3, 3, 506, 106);
-    g.fillStyle = '#6b5026';
-    for (const vx of [30, 482]) {
-      g.beginPath();
-      g.arc(vx, 56, 7, 0, 7);
-      g.fill();
+    // la targhetta: ottone satinato col bordo, due viti e la scritta incisa, 40 × 9 cm; una per scritta
+    const targhette = new Map();
+    function targhettaDi(testo) {
+      if (targhette.has(testo)) return targhette.get(testo);
+      const tela = document.createElement('canvas');
+      tela.width = 512;
+      tela.height = 112;
+      const g = tela.getContext('2d');
+      const ottone = g.createLinearGradient(0, 0, 0, 112);
+      ottone.addColorStop(0, '#e2c486');
+      ottone.addColorStop(0.5, '#c9a45e');
+      ottone.addColorStop(1, '#a37d3c');
+      g.fillStyle = ottone;
+      g.fillRect(0, 0, 512, 112);
+      g.strokeStyle = '#5d4520';
+      g.lineWidth = 6;
+      g.strokeRect(3, 3, 506, 106);
+      g.fillStyle = '#6b5026';
+      for (const vx of [30, 482]) {
+        g.beginPath();
+        g.arc(vx, 56, 7, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = '#2a1c0c';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = 'italic bold 66px Georgia, serif';
+      g.fillText(testo, 256, 60);
+      const scritta = new THREE.CanvasTexture(tela);
+      scritta.colorSpace = THREE.SRGBColorSpace;
+      scritta.anisotropy = 8;
+      targhette.set(testo, new THREE.MeshBasicMaterial({ map: scritta }));
+      return targhette.get(testo);
     }
-    g.fillStyle = '#2a1c0c';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = 'italic bold 66px Georgia, serif';
-    g.fillText('Imola ’26', 256, 60);
-    const scritta = new THREE.CanvasTexture(tela);
-    scritta.colorSpace = THREE.SRGBColorSpace;
-    scritta.anisotropy = 8;
-    const targhetta = new THREE.MeshBasicMaterial({ map: scritta });
-    // foto, x, z e verso della parete: da sinistra a destra per chi guarda la porta dell'atrio da dentro la sala
+    // foto, x, z, verso della parete e scritta: da sinistra a destra per chi guarda la porta dell'atrio da dentro la
+    // sala. 19 dicembre 2026, il proprietario: la prima e la terza sono di Monza, e la seconda è la sua foto della
+    // Ferrari hypercar da vicino (prima un gruppo di auto in curva)
     const posti = [
-      [new URL('models/quadro-corse-1.jpg', import.meta.url).href, 10.6, 6.0, Math.PI],
-      [new URL('models/quadro-corse-2.jpg', import.meta.url).href, 7.16, 3.35, Math.PI / 2],
-      [new URL('models/quadro-corse-3.jpg', import.meta.url).href, 7.16, -3.35, Math.PI / 2],
-      [new URL('models/quadro-corse-4.jpg', import.meta.url).href, 10.6, -6.0, 0]
+      [new URL('models/quadro-corse-1.jpg', import.meta.url).href, 10.6, 6.0, Math.PI, 'Monza ’26'],
+      [new URL('models/quadro-corse-2.jpg', import.meta.url).href, 7.16, 3.35, Math.PI / 2, 'Imola ’26'],
+      [new URL('models/quadro-corse-3.jpg', import.meta.url).href, 7.16, -3.35, Math.PI / 2, 'Monza ’26'],
+      [new URL('models/quadro-corse-4.jpg', import.meta.url).href, 10.6, -6.0, 0, 'Imola ’26']
     ];
-    for (const [url, x, z, verso] of posti) {
+    for (const [url, x, z, verso, testo] of posti) {
+      const targhetta = targhettaDi(testo);
       // quanto staccato dal muro, verso la stanza
       const fuori = d => [x + d * Math.sin(verso), z + d * Math.cos(verso)];
       const cornice = new THREE.Mesh(listello, oro);

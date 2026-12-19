@@ -12,13 +12,29 @@
 // sala cambia, un pezzo che non torna resta com'era (luci del gioco) finché non si rifà il calcolo.
 import * as THREE from 'three';
 import { livelloGrafica } from './grafica.js?v=612bf61d9c';
-import { creaUnione } from './unisci-sale.js?v=4a820ce22c';
+import { BOWL } from './bowling-misure.js?v=7b46a3a3d0';
+import { creaUnione } from './unisci-sale.js?v=559c2368ea';
 
 // zona: x0, x1, z0, z1 della sala; il calcolo vale solo per i punti dentro (un pezzo può continuare in un'altra sala,
 // come le modanature unite di più stanze: fuori dalla zona resta con le luci del gioco)
 // scatola: pavimento, muri e soffitto (min x, y, z, max x, y, z) per i riflessi al loro posto; foto: il punto della foto
 // a 360° della sala
 export const SALE_CALCOLATE = {
+  // sala bowling (19 dicembre 2026, giro 4 delle prestazioni: «da fare: luci calcolate e riflessi veri anche per la
+  // sala bowling»). Dal mezzo muro dell'arco (x 19,16, l'altra metà è del biliardo) al muro di fondo; birilli e palle
+  // sono a istanze e li muove il gioco (fuori da sé). Fanno luce anche i neon lungo le piste (emettitori: 'tutti').
+  // Forze: quelle del biliardo accendevano tutta la sala di magenta (le tre luci della sala sono forti e colorate);
+  // provate nell'anteprima con la Alta, luci della sala al 30% e LED al 50%: la sala resta scura come nella foto del
+  // proprietario, con la luce che rimbalza morbida su soffitto, pavimento e divani
+  bowling: {
+    file: 'sala-bowling-luci',
+    zona: [19.16, BOWL.xfondo + 0.3, -BOWL.lato - 0.3, BOWL.lato + 0.3],
+    scatola: [19.3, 0, -BOWL.lato, BOWL.xfondo, 3.4, BOWL.lato],
+    foto: [BOWL.xa + 2, 1.5, 0],
+    forza: [2.94, 0.76, 1.26],
+    emettitori: 'tutti',
+    materiali: []
+  },
   biliardo: {
     file: 'sala-biliardo-luci',
     // fino a metà del muro di fondo (x 19,15: il mezzo muro verso il biliardo; l'altra metà è della sala bowling)
@@ -70,7 +86,9 @@ export const SALE_CALCOLATE = {
     zona: [-7.4, 7.4, -18.6, -6.15],
     scatola: [-7.0, 0, -18.13, 7.0, 3.4, -6.3],
     foto: [0, 1.5, -12.2],
-    forza: [2.94, 2.52, 2.52], // come il biliardo: «va bene così» (il proprietario dal vivo)
+    // come il biliardo: «va bene così» (il proprietario dal vivo). LED 2,52 × 0,4266: il calcolo finale del 19 dicembre
+    // 2026 ha i LED 2,34 volte più forti di quello del 13 (le strisce brillano di più da allora): stessa luce di prima
+    forza: [2.94, 2.52, 1.075],
     // materiali due volte «più marcati» dal vivo (il proprietario, 13 dicembre 2026)
     materiali: [
       // muri: carta da parati crema coi simboli dei giochi marroncini, satinati (13 dicembre 2026, il proprietario: «togli
@@ -195,7 +213,9 @@ export const SALE_CALCOLATE = {
     foto: [0, 1.5, 13],
     // scelte dal proprietario coi cursori dal vivo (13 dicembre 2026): luci di sala ×62, applique e lucine ×14,
     // schermo ×56 (i materiali del cinema sono scuriti apposta, CINEMA_DIM: servono forze grandi)
-    forza: [2.94, 156.2, 35.3],
+    // LED 35,3 × 0,307 dal calcolo finale del 19 dicembre 2026: lì i LED sono 3,26 volte più forti di quello del 13
+    // (su cui il proprietario aveva scelto 35,3): stessa luce di prima
+    forza: [2.94, 156.2, 10.84],
     // fanno luce nel calcolo anche le cose che brillano in basso (strisce della corsia, lucine dello zoccolo) e le
     // applique (a istanze)
     emettitori: 'tutti',
@@ -314,8 +334,10 @@ function inVista(o) {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
 }
-// fermo: non sotto un gruppo che si muove (bilie, birilli: userData.luciNo) e non uno sgabello o una tenda
+// fermo: non sotto un gruppo che si muove (bilie, birilli: userData.luciNo) e non uno sgabello o una tenda. I pezzi
+// uniti (unisci-sale.js) no: le luci calcolate si legano ai pezzi di prima, che li formano
 function fermo(o) {
+  if (o.userData.unione) return false;
   for (let p = o; p; p = p.parent)
     if (p.userData.luciNo || p.userData.mobile || /^(sgabello|tenda)/.test(p.name)) return false;
   return true;
