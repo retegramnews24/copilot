@@ -20,7 +20,14 @@ giochi).
   Actions (Usage di ogni corsa) la parte 1 delle pagine passava da 4 a 11 minuti, le altre ferme a 4. Con la prova del
   bowling nella Lobby (1.1.26) le pagine che aspettano tutta la Lobby sono diventate quattro su tre parti: la parte 1 ne
   aveva due. **Corretto su `staging`:** quattro parti (`tests.yml`, `PARTI` in `tests/pagine.test.mjs`), una pagina
-  pesante per parte; arriva su `main` col prossimo rilascio. Atteso: giro di circa 6 minuti.
+  pesante per parte. **1.1.28 su `main`** (prove verdi, 11m 31s): parti 2-4 in 2-4 minuti, ma la parte 1 ancora 11m 7s
+  con una sola pagina pesante. **Causa vera:** dopo la condizione di pronto la prova aspetta la «rete ferma»
+  (`networkidle`) con lo stesso limite della pagina (420 s), e nella pagina degli amici al cabinato GT Playwright non la
+  segnalava mai, anche senza richieste aperte (provato): 445,7 s anche in locale. Ora al massimo 20 s
+  (`tests/pagine.test.mjs`): la pagina 45 s, la parte 1 in locale 1,1 minuti. **1.1.29** con questa correzione.
+- **Monitor del bowling che tremolavano a dentelli** (foto del proprietario dall'arco, 19 dicembre 2026): gli schermi
+  stanno quasi sul davanti del monitor e da lontano si contendevano gli stessi punti; ora `polygonOffset` come i segni
+  sulle piste (`sala-bowling.js`). Visti dall'arco nell'anteprima: puliti. **Da guardare dal proprietario.**
 - `main` e `staging`: **1.1.26** (18 dicembre, notte, su richiesta del proprietario, «porta su main tutto», **senza la
   prova su staging**: sala bowling nella Lobby 3D col gioco da soli e da 2 a 8, anche a squadre; tiro col modo 2).
   **Prove di GitHub verdi** (run 161, 11 minuti e mezzo; le pagine in tre parti tutte passate); numero sull'app vera

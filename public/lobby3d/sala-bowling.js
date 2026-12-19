@@ -401,6 +401,11 @@ export function buildBowlingRoom(kit) {
           o.material.name = s[1] === 'punti' ? 'schermo_punti' : 'schermo_tablet';
           sala.schermi.set(o.name, t);
         }
+        // lo schermo sta quasi sul davanti del monitor: da lontano (dall'arco) i due si contendevano gli stessi punti e
+        // l'immagine tremolava a dentelli (19 dicembre 2026, foto del proprietario). Come i segni sulle piste: davanti
+        o.material.polygonOffset = true;
+        o.material.polygonOffsetFactor = -2;
+        o.material.polygonOffsetUnits = -2;
         return;
       }
       const nome = o.material.name;
