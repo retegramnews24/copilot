@@ -10,6 +10,17 @@ giochi).
 
 ## Versioni
 
+- `main` e `staging`: **1.1.27** (19 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a
+  posto»): prestazioni giri 1-5 (pezzi fermi uniti, corridoi nelle porte come finestre, vetro finto con la Alta, mappe
+  delle luci a 1024, calcolo finale delle luci in tutte le sale, sala bowling con le luci calcolate, meno lavoro per il
+  processore), quadri di Monza in sala biliardo. `main` 1e6139c, staging c331ffd. Prove di GitHub (run 162): principali
+  5m 40s, pagine parte 2 e 3 circa 4 minuti, la parte 1 ancora in corso quando guardato; partite lunghe rosse (non
+  bloccano: il guasto noto del balilla). **Numero sull'app vera da guardare.**
+- **Prove di GitHub da 6 a 11 minuti dalla 1.1.25-26 (19 dicembre 2026, domanda del proprietario):** dalla pagina
+  Actions (Usage di ogni corsa) la parte 1 delle pagine passava da 4 a 11 minuti, le altre ferme a 4. Con la prova del
+  bowling nella Lobby (1.1.26) le pagine che aspettano tutta la Lobby sono diventate quattro su tre parti: la parte 1 ne
+  aveva due. **Corretto su `staging`:** quattro parti (`tests.yml`, `PARTI` in `tests/pagine.test.mjs`), una pagina
+  pesante per parte; arriva su `main` col prossimo rilascio. Atteso: giro di circa 6 minuti.
 - `main` e `staging`: **1.1.26** (18 dicembre, notte, su richiesta del proprietario, «porta su main tutto», **senza la
   prova su staging**: sala bowling nella Lobby 3D col gioco da soli e da 2 a 8, anche a squadre; tiro col modo 2).
   **Prove di GitHub verdi** (run 161, 11 minuti e mezzo; le pagine in tre parti tutte passate); numero sull'app vera

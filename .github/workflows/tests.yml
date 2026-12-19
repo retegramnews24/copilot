@@ -47,14 +47,16 @@ jobs:
         run: npm run test:table-runtime && npm run test:multiplayer-runtime
 
   # Le pagine dei giochi e dell'app aperte in un browser vero: Chrome è già sulla macchina di GitHub, Playwright
-  # (playwright-core) lo guida senza scaricare altri browser. Tre parti insieme, una Lobby 3D intera per parte.
+  # (playwright-core) lo guida senza scaricare altri browser. Quattro parti insieme, una Lobby 3D intera per parte.
   pagine:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        parte: [1, 2, 3]
+        # quattro parti, una pagina con la Lobby 3D intera per parte (19 dicembre 2026: con la prova del bowling nella
+        # Lobby le pagine pesanti sono quattro, e con tre parti la prima ne aveva due: 11 minuti invece di 4)
+        parte: [1, 2, 3, 4]
     name: Pagine nel browser (parte ${{ matrix.parte }})
     steps:
       - uses: actions/checkout@v4
