@@ -83,6 +83,9 @@ const PAGES = [
   // il tiro del bowling (anteprima/_prova-bowling.html): sala e personaggio caricati, e un tiro intero senza dita
   // (prende la palla, rincorsa, la lascia nella tasca): dieci birilli giù
   ['/_prova-bowling.html', 'window.pronto === true && window.prova.tiroDiProva() === 10'],
+  // il tiro delle freccette (anteprima/_prova-freccette.html): angolo di Blender caricato e un tiro perfetto mirato
+  // alla tripla 20 che vale 60
+  ['/_prova-freccette.html', 'window.pronto === true && window.prova.colpo(0, 0.103).punti === 60'],
   // il bowling dentro la Lobby 3D col server finto e un'amica finta (anteprima/_prova-bowling-lobby.html): Lobby
   // pronta e gioco del bowling agganciato. Aspetta tutta la Lobby: PESANTE
   ['/_prova-bowling-lobby.html', 'window.pronto === true && !!globalThis.bowlingProva?.piste', PESANTE],

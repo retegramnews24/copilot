@@ -137,8 +137,12 @@ giochi).
 - Modello approvato dal proprietario («va bene, carica») e caricato su `staging`.
 - **Regole del gioco decise** (19 dicembre 2026; `docs/freccette.md`, «Il gioco: scelte del proprietario»): 501 e 301,
   online da 2 a 8 anche a squadre, gettoni come il bowling (da solo gratis, online gratis e 5 a chi vince), da solo
-  contro il computer con tre bravure più l'allenamento. **Prossimo passo:** pagina di prova del tiro
-  (`anteprima/_prova-freccette.html`) coi modi di tirare e i cursori, dove il proprietario sceglie.
+  contro il computer con tre bravure più l'allenamento.
+- **Pagina di prova del tiro fatta** (`docs/freccette.md`, «Il tiro: pagina di prova»):
+  http://localhost:8788/_prova-freccette.html, l'angolo vero di Blender, la fisica vera del volo, il 501 da soli sullo
+  schermo automatico, tre modi (1 scatto col dito, 2 tieni e lascia con la barra, 3 un tocco col mirino che gira) e i
+  cursori. Provata nell'anteprima (computer e telefono finto), `test:pagine` passa. **Da provare dal proprietario col
+  dito vero, poi sceglie modo e valori** («Copia le scelte»).
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

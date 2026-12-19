@@ -142,11 +142,46 @@ internet come sono fatti tabelloni etc»). Si usano tre sistemi:
 - **Gettoni come il bowling**: da solo gratis e senza premi; online gratis e 5 gettoni a chi vince (a squadre a
   ognuno della squadra che vince).
 - **Da solo: contro il computer**, con tre bravure (principiante, da pub, campione), più l'allenamento libero.
-- Da decidere ancora: **come si tira sul telefono**, in una pagina di prova coi cursori, come per il bowling.
+- Da decidere ancora: **come si tira sul telefono**, nella pagina di prova qui sotto.
+
+## Il tiro: pagina di prova (19 dicembre 2026)
+
+`anteprima/_prova-freccette.html` (http://localhost:8788/_prova-freccette.html): l'angolo di Blender esportato e
+compresso solo per la prova (`anteprima/_prova-freccette.glb`, 0,75 MB; nel gioco andrà in `public/` col suo nome),
+la vista dagli occhi di chi tira dietro la pedana, la fisica vera del volo e il 501 (o 301) da soli. **Il proprietario
+prova i tre modi e i cursori e sceglie; poi si scrive il gioco.**
+
+- **Il volo**: la mano lascia la freccia 45 cm oltre la pedana, a 1,56 m da terra; la velocità giusta (5,5 m/s) con
+  la parabola bassa porta la freccia esattamente sul punto mirato (passo esatto della parabola, niente errore di
+  calcolo). Forza sbagliata = la freccia arriva più alta o più bassa come nel vero: ±10% di velocità sono circa
+  ±12 cm sul bersaglio. In volo la freccia segue la direzione e oscilla un po', poi si raddrizza; si pianta di 9 mm.
+  Fuori dal bersaglio: si pianta nell'anello di gomma (0 punti), rimbalza sull'anello di luce o sul legno e cade.
+  Vicino a un filo (entro 1,2 mm) può rimbalzare fuori (cursore). Ogni tiro ha anche un piccolo errore a caso della
+  mano, e il mirino trema.
+- **Tre modi** (telefono e computer):
+  1. **Scatto col dito**: si trascina piano per mirare (col mouse il mirino segue il mouse), poi uno scatto veloce in
+     su e si lascia: la velocità dello scatto è la forza (giusta attorno a 2,2 altezze di schermo al secondo, con la
+     tolleranza), lo scatto storto manda la freccia di lato.
+  2. **Tieni e lascia**: si mira trascinando (o col mouse, o con le frecce); si tiene premuto «Tira» (o Spazio) e la
+     barra della forza sale e scende: lasciando sul verde la forza è giusta.
+  3. **Un tocco**: il mirino gira da solo a otto attorno al punto scelto; un tocco su «Tira» (o Spazio) quando passa
+     dove si vuole. La forza è sempre giusta.
+- **Schermo automatico**: lo schermo del modello scrive i punti che mancano, le tre freccette del turno col totale,
+  «SBALLATO» e «CHIUSO IN N FRECCETTE»; una copia piccola sta in alto a destra, perché mirando lo schermo vero è fuori
+  vista. Dopo il tiro la vista si avvicina al bersaglio (cursore).
+- **Cursori** (⚙): velocità giusta, errore della mano, tremolio, rimbalzi sul filo, quanto si muove la mira col dito,
+  quanto si vede, altezza degli occhi, vista vicina, rallentatore, e quelli di ogni modo. «Copia le scelte» mette negli
+  appunti modo e valori; restano anche nel browser. «Partita nuova», 501 o 301.
+- **Per provare senza dita** (dalla Console): `prova.colpo(x, y)` dice dove arriva e quanto vale un tiro perfetto
+  mirato al punto (metri dal centro; `prova.colpo(0, 0.103)` è la tripla 20, 60 punti: è la prova di
+  `tests/pagine.test.mjs`); `prova.tira(x, y, { forza, lato })` fa un tiro vero; `prova.stato()`.
+- Provato nell'anteprima: punti di bull, 25, triple e doppie; i tre modi con gesti finti (scatto, Spazio tenuto,
+  tocco) e il conto del 501 (501 − 60 − 20 − 20 − 20 = 381, turno nuovo dopo tre freccette); sul telefono finto il
+  tasto «Tira» col dito. **Non provato con un dito vero**: lo fa il proprietario.
 
 ## Giri dopo
 
-1. Pagina di prova del tiro (`anteprima/_prova-freccette.html`) coi modi di tirare e i cursori; il proprietario sceglie.
+1. Pagina di prova del tiro: fatta (sopra); il proprietario sceglie modo e valori.
 2. Regole e punteggi in un file comune a telefono e server, con le prove; partita da soli e online.
 3. Nella Lobby 3D: modello esportato e compresso, bersaglio sul muro, tabellone disegnato dal gioco, quadro «Carambola»
    spostato, luci calcolate e impronta rifatte, prova in `tests/pagine.test.mjs`.
