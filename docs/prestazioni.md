@@ -369,9 +369,18 @@ e, solo per le prove, `luciSale[sala].cambiaMappa()`.
 3. **Luci segnaposto con la Bassa** (514 programmi e 10 s di preparazione invece di 250 e 5): non cambia l'aspetto ma su
    un telefono ogni luce costa a ogni punto dello schermo; da decidere con una misura sul telefono vero.
 
-**Proposta di Claude:** vetro finto e mappe KTX2. Dopo la scelta: KTX2 anche nel calcolo (`scripts/sale-luci.mjs`
-scrive anche la `.ktx2`) e nel gioco (`luci-calcolate.js` la carica col caricatore di `caricatore-3d.js`), e il vetro
-finto di base con la Alta.
+**Scelta del proprietario (19 dicembre 2026): vetro finto e PNG a 1024** («alla fine visivamente non è tutta sta
+differenza»; Claude proponeva KTX2). Fatto:
+- vetro finto di base con la Alta (`vetroVeroAlta = false` in `luci-calcolate.js`); la sala poker tiene i suoi vetri
+  veri;
+- mappe delle luci delle cinque sale a 1024 punti per lato (`scripts/luci-1024.mjs`): media esatta di ogni quadratino
+  2×2, canale per canale (il filtro di sharp mescolava ai bordi delle isole i punti vuoti, che sono quasi metà
+  dell'immagine). Da scaricare 6,8 MB invece di 22,5, sulla scheda video 27 MB invece di 107. Blender continua a
+  calcolare a 2048 (più pulito): `scripts/sale-luci.mjs` rimpicciolisce da solo dopo il calcolo; dopo un calcolo fatto
+  nel Blender aperto (`--solo-pezzi`, `tutto(...)`) va lanciato `node scripts/luci-1024.mjs <sala>`. La mappa della
+  sala poker (`sala-poker-luci.png`, altro modulo) è rimasta a 2048.
+- Provato nell'anteprima con la Alta: sala giochi, biliardo, atrio con le mappe a 1024 e il vetro finto; la pagina di
+  prova resta per confrontare col vetro vero di prima (tasto O) e con le KTX2.
 
 ## Proposte, dalla più utile
 

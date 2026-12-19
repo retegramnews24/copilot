@@ -285,10 +285,11 @@ const AMBIENTE = 0.5;
 
 const scatola = new THREE.Box3();
 const scaricati = new Map(); // file delle luci calcolate già chiesti in questa pagina: file → promessa dei dati
-// vetro vero (rifrazione) con la Alta. Spento, i vetri sono quelli della Media: con la Alta three.js ridisegna tutti i
-// pezzi non trasparenti in un'immagine in più quando un vetro vero è in vista (giro 3 delle prestazioni, 19 dicembre
-// 2026, anteprima/_prova-giro3.html). giroVetri: cambia a ogni scelta, così ogni sala rifà i suoi vetri
-let vetroVeroAlta = true,
+// vetro vero (rifrazione) con la Alta: spento dal 19 dicembre 2026 (scelta del proprietario nel giro 3 delle
+// prestazioni, anteprima/_prova-giro3.html). Col vetro vero in vista three.js ridisegnava tutti i pezzi non trasparenti
+// in un'immagine in più (disegni quasi dimezzati senza); il vetro finto (livelloVetri) a vederlo è quasi uguale. I vetri
+// della sala poker restano veri (sala-poker-vetri.js). giroVetri: cambia a ogni scelta, così ogni sala rifà i suoi vetri
+let vetroVeroAlta = false,
   giroVetri = 0;
 export function vetroVero(acceso) {
   vetroVeroAlta = acceso;

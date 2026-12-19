@@ -4,7 +4,8 @@
 // 2. prende i pezzi fermi della sala (pezziDaCuocere di public/lobby3d/luci-calcolate.js), le strisce LED e le luci,
 //    tutto nelle coordinate del mondo, e li scrive in un file di passaggio;
 // 3. lancia Blender in sottofondo (blender/sale_luci.py), che calcola le luci con Cycles e scrive
-//    public/lobby3d/models/<sala>-luci.png, .json e .bin.
+//    public/lobby3d/models/<sala>-luci.png, .json e .bin;
+// 4. rimpicciolisce l'immagine a 1024 punti per lato (scripts/luci-1024.mjs).
 // Va rifatto quando cambia la forma della sala nel codice (un pezzo che non torna resta con le luci del gioco).
 // --luci-codice: le luci con la forza scritta nel codice, senza i valori base del pannello delle luci (luci-base.js).
 //   Serve per rifare una sala calcolata prima di quei valori senza cambiarle la tinta (sala giochi, 17 dicembre 2026:
@@ -16,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { rimpicciolisci } from './luci-1024.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const [sala = 'biliardo', lato = '2048', campioni = '128'] = process.argv
@@ -77,7 +79,11 @@ const b = spawn(
   ['-b', '--factory-startup', '-P', join(root, 'blender/sale_luci.py'), '--', file, sala, lato, campioni],
   { stdio: 'inherit' }
 );
-b.on('exit', code => process.exit(code || 0));
+// poi l'immagine a 1024 punti per lato (scripts/luci-1024.mjs, scelta del proprietario del 19 dicembre 2026)
+b.on('exit', async code => {
+  if (!code) console.log(await rimpicciolisci(sala));
+  process.exit(code || 0);
+});
 
 // --- nella pagina: i pezzi della sala nelle coordinate del mondo
 async function esporta([sala, luciCodice]) {

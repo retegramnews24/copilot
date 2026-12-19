@@ -79,11 +79,13 @@ giochi).
   impronta della Lobby riscritta (oggetti 4.244 → 3.946). **Da provare dal proprietario su staging:** giocare come
   sempre in tutte le sale (macchinette, cabinati, flipper, balilla, biliardo, cinema), tornare dal Lunapark, cambiare
   grafica da Bassa ad Alta a Lobby aperta; se qualcosa sembra fermo o fuori posto, dirlo.
-- **Giro 3: pagina di prova pronta, da scegliere dal proprietario**: http://localhost:8788/_prova-giro3.html
-  (`docs/prestazioni.md`, «Giro 3»). Vetro finto con la Alta (quasi uguale a vederlo, disegni quasi dimezzati dove un
-  vetro è in vista) e mappe delle luci KTX2 (un quarto della memoria, 13 MB da scaricare invece di 22,5) o PNG 1024.
-  Proposta di Claude: vetro finto e KTX2. Nel gioco non cambia niente finché non si sceglie. Poi il giro 4 col calcolo
-  finale in Blender.
+- **Giro 3 fatto, su `staging`. Scelta del proprietario (19 dicembre 2026): vetro finto e mappe delle luci PNG a
+  1024** (`docs/prestazioni.md`, «Giro 3»). Con la Alta i vetri di cabinati, slot, porta del Lunapark e vetrine
+  dell'atrio non rifrangono più (disegni quasi dimezzati dove un vetro è in vista: atrio verso la sala giochi da 1.412 a
+  731); mappe delle luci da 22,5 a 6,8 MB da scaricare e da 107 a 27 MB sulla scheda video. Sala poker non toccata.
+  **Da guardare dal proprietario su staging con la Alta:** cabinati, slot, vetrine, e le ombre dei muri nelle sale.
+- **Prossimo: giro 4**, calcolo finale in Blender di tutte le sale con le luci definitive (anche la sala bowling, che
+  oggi ha solo le luci del gioco); le mappe escono a 1024 da sole (`scripts/sale-luci.mjs`).
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

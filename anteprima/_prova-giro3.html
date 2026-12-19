@@ -11,7 +11,10 @@
         lato: un quarto della memoria, più sfocata).
      Le KTX2 di prova stanno in public/_prova-luci-<sala>.ktx2, solo su questo computer (fatte con toktx, UASTC:
      «toktx --t2 --encode uastc --uastc_quality 2 --zcmp 18 --assign_oetf linear --assign_primaries none --genmipmap»).
-     Senza Telegram e senza server, come _prova-lobby.html. «Copia le scelte» copia le scelte fatte. -->
+     Senza Telegram e senza server, come _prova-lobby.html. «Copia le scelte» copia le scelte fatte.
+     Scelte del proprietario (19 dicembre 2026): vetro finto e PNG a 1024, ora nel gioco; la pagina resta per
+     confrontare col vetro vero di prima (tasto O) e con le KTX2. -->
+
 <link rel="stylesheet" href="app.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <style>
@@ -34,14 +37,13 @@
   <div id="corpo">
     <h3>Vetri con la Alta</h3>
     <div class="riga" data-scelta="vetri">
-      <button data-v="vero" aria-pressed="true">Vero (oggi)</button>
-      <button data-v="finto">Finto (solo riflessi)</button>
+      <button data-v="vero">Vero (prima)</button>
+      <button data-v="finto" aria-pressed="true">Finto (scelto)</button>
     </div>
     <h3>Mappe delle luci</h3>
     <div class="riga" data-scelta="mappe">
-      <button data-v="png2048" aria-pressed="true">PNG 2048 (oggi)</button>
-      <button data-v="ktx2">KTX2 compressa</button>
-      <button data-v="png1024">PNG 1024</button>
+      <button data-v="png2048" aria-pressed="true">PNG del gioco (1024, scelta)</button>
+      <button data-v="ktx2">KTX2 compressa (2048)</button>
     </div>
     <h3>Dove guardare</h3>
     <div class="riga" id="viste"></div>
@@ -136,14 +138,16 @@ async function prepara(tipo) {
     mappe[tipo].set(nome, t);
   }
 }
-const MB = { png2048: (2048 * 2048 * 4 * 4) / 3 / 1048576, ktx2: (2048 * 2048 * 4) / 3 / 1048576, png1024: (1024 * 1024 * 4 * 4) / 3 / 1048576 };
-const SCARICO = { png2048: '22,5 MB', ktx2: '13,0 MB', png1024: 'circa 6 MB' };
+const MB = { png2048: (1024 * 1024 * 4 * 4) / 3 / 1048576, ktx2: (2048 * 2048 * 4) / 3 / 1048576, png1024: (1024 * 1024 * 4 * 4) / 3 / 1048576 };
+const SCARICO = { png2048: '7,4 MB', ktx2: '13,0 MB', png1024: '7,4 MB' };
 
 // ---------- scelte ----------
-const scelte = { vetri: 'vero', mappe: 'png2048' };
+// 19 dicembre 2026: scelti vetro finto e PNG a 1024 (scripts/luci-1024.mjs); «png2048» ora è la mappa del gioco così
+// com'è (1024) e «vero» il vetro di prima. Le KTX2 di prova restano quelle a 2048
+const scelte = { vetri: 'finto', mappe: 'png2048' };
 let mostraOggi = false; // tasto A
 async function applica() {
-  const v = mostraOggi ? 'vero' : scelte.vetri;
+  const v = mostraOggi ? 'finto' : scelte.vetri;
   const m = mostraOggi ? 'png2048' : scelte.mappe;
   for (const [, s] of sale) s.vetroVero(v === 'vero');
   await prepara(m);

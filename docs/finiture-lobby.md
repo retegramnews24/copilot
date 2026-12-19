@@ -332,7 +332,8 @@ scrive un PNG senza perdite e `node scripts/dettagli-jpg.mjs` fa il JPEG coi can
 **Atrio** (13 dicembre sera, scelte del proprietario): luci calcolate, muri a righe crema tono su tono
 (`scripts/carta-righe.mjs`), parquet dalla foto vera di rovere a doghe (`sale_materiali.py parquet()`), boiserie e
 credenza di legno vero, divani di velluto (`bacheca.js`), vetro vero con la Alta sulle vetrine di macchinetta, hot dog
-e popcorn (`SALE_CALCOLATE.atrio.vetri`), corpo della macchinetta degli hot dog in metallo satinato. Pezzi che si
+e popcorn (`SALE_CALCOLATE.atrio.vetri`; dal 19 dicembre 2026 finto, solo riflessi, come i vetri di cabinati, slot e
+porta del Lunapark: scelta del proprietario, `docs/prestazioni.md`, «Giro 3»), corpo della macchinetta degli hot dog in metallo satinato. Pezzi che si
 muovono nelle macchinette fuori dal calcolo (`escludi`). Un pezzo sta in una sala sola, quella del centro della sua
 scatola; i muri tra l'atrio e la sala tavoli o il cinema sono due mezzi muri (`wallX2`, `architrave2` in `muri.js`).
 Nel calcolo (`sale_luci.py`): i paralumi vicino a una lampadina non fermano la luce né la rimandano (come nel gioco), e
