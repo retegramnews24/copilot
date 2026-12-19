@@ -143,8 +143,14 @@ giochi).
   schermo automatico, tre modi (1 scatto col dito, 2 tieni e lascia con la barra, 3 un tocco col mirino che gira) e i
   cursori. Provata nell'anteprima (computer e telefono finto), `test:pagine` passa.
 - **Modo scelto dal proprietario: il 3, «Un tocco»** (mirino che gira a otto, un tocco per tirare; valori di partenza
-  della pagina). **Prossimo passo:** giro 2, regole e punteggi in un file comune a telefono e server, partita da soli
-  contro il computer e online (`docs/freccette.md`, «Giri dopo»).
+  della pagina).
+- **Giro 2 fatto** (`docs/freccette.md`, «Giro 2»): regole comuni a telefono e server (`public/freccette-regole.js`),
+  volo (`public/freccette-volo.js`), computer con tre bravure misurate (principiante circa 33 a turno, da pub 48,
+  campione 102), sala e partita online (`public/freccette-partita.js`, `server/club/freccette-hub.js`, agganciato in
+  `worker.js`, premio di 5 gettoni). Pagina di prova con «Allenamento» e le tre bravure. **Da provare dal
+  proprietario** nella pagina di prova (http://localhost:8788/_prova-freccette.html, ricaricare); **da confermare** le
+  scelte di Claude: 40 s per freccia, comincia chi crea, chi esce perde il turno a metà. **Prossimo passo:** giro 3,
+  le freccette nella Lobby 3D (sala biliardo, quadro «Carambola» spostato, partita online dal telefono).
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

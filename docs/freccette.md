@@ -183,9 +183,43 @@ prova i tre modi e i cursori e sceglie; poi si scrive il gioco.**
   tocco) e il conto del 501 (501 − 60 − 20 − 20 − 20 = 381, turno nuovo dopo tre freccette); sul telefono finto il
   tasto «Tira» col dito. **Non provato con un dito vero**: lo fa il proprietario.
 
+## Giro 2: regole, computer e partita online (19 dicembre 2026)
+
+- **`public/freccette-regole.js`** (telefono e server): punti del bersaglio da un punto in decimi di millimetro interi
+  (solo numeri interi e seno e coseno scritti a mano: stesso risultato su ogni telefono e sul server, anche sul filo),
+  la freccia nel turno (`freccia`: avanti, fine turno, sballato, chiuso), la partita a turni (`nuovaPartita`,
+  `chiTocca`, `segna`, `esce`, `media`), la mira del computer (`miraDelComputer`, `puntoDiMira`, `BRAVURE`).
+- **`public/freccette-volo.js`**: misure dell'angolo e parabola dalla mano al bersaglio (`lancio`, `vola`, `inVolo`),
+  per disegnare il tiro.
+- **Partita a turni** (scelte di Claude, da confermare): i lati tirano uno dopo l'altro perché il bersaglio è uno
+  solo; comincia chi ha creato la sala; a squadre il compagno cambia a ogni turno della squadra; chi esce durante il
+  suo turno perde il turno a metà; se resta in gioco un lato solo la partita finisce senza vincitori (come al bowling).
+  **40 secondi per freccia**: poi vale zero. Fra una freccia e l'altra 1,5 s (il volo), a fine turno 3,5 s (si
+  tolgono le freccette).
+- **Il computer** (da soli): mira come un giocatore vero (tripla 20 per fare punti, poi i resti che lasciano una
+  doppia comoda: 32, 40, 16…; mai uno sballato se tira perfetto, provato su tutti i resti da 2 a 170) e sbaglia
+  quanto la sua bravura: errore della mano di **50 mm** il principiante (media circa 33 a turno, 501 in circa 77
+  freccette), **22 mm** da pub (circa 48, 501 in circa 37), **8 mm** il campione (circa 102, tripla 20 quasi 4 volte
+  su 10, 501 in circa 17: come i più forti delle gare). Misurato con 30.000 tiri simulati.
+- **Online**: `public/freccette-partita.js` (la sala d'attesa e la partita, come `bowling-partita.js`) e
+  `server/club/freccette-hub.js` (il premio di 5 gettoni a ognuno di chi vince), agganciato in `worker.js` coi
+  messaggi `{type: 'freccette'}` (elenco in cima a `freccette-partita.js`). Da soli il server tiene solo il bersaglio
+  occupato (uno alla volta; durante una partita online niente allenamento) e manda i tiri a chi guarda. Chi tira manda
+  il punto in cui la freccia si è piantata e cosa ha preso (bersaglio, anello di gomma, anello di luce, legno, terra,
+  rimbalzo): il server conta i punti. Come al bowling, il tiro lo calcola il telefono di chi tira.
+- **Pagina di prova**: in alto «Allenamento», «Principiante», «Da pub», «Campione»; lo schermo mostra i due resti,
+  la media e le freccette tirate; le freccette del computer hanno le alette blu. I modi di tirare sono nel pannello ⚙
+  (il 3 già scelto). `prova.salta(secondi, tuo)` manda avanti il gioco senza aspettare i fotogrammi (anche a scheda
+  nascosta).
+- **Prove**: `tests/freccette-regole.test.mjs` (punti di ogni zona e sui fili, sballato e chiusura, turni anche a
+  squadre, chi esce, il computer che chiude da ogni resto, il volo che arriva dove si mira) e
+  `tests/freccette-hub.test.mjs` (allenamento, sala con 501/301 e squadre, tiro fuori turno, freccia saltata dopo 40
+  s, sballato, chiusura col premio, compagni che si danno il cambio, uscite). Nella pagina di prova: partite intere
+  contro le tre bravure. Passano anche tutte le prove normali, il worker impacchettato e le 36 pagine.
+
 ## Giri dopo
 
 1. Pagina di prova del tiro: fatta (sopra); scelto il modo 3, «Un tocco».
-2. Regole e punteggi in un file comune a telefono e server, con le prove; partita da soli e online.
+2. Regole, computer e partita online: fatto (sopra).
 3. Nella Lobby 3D: modello esportato e compresso, bersaglio sul muro, tabellone disegnato dal gioco, quadro «Carambola»
    spostato, luci calcolate e impronta rifatte, prova in `tests/pagine.test.mjs`.

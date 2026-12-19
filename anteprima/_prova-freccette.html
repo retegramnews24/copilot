@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Prova · Freccette</title>
-<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): il tiro delle freccette (docs/freccette.md,
-     «Il tiro: pagina di prova»). L'angolo «locale moderno» di Blender (blender/freccette.blend, esportato e compresso
-     in _prova-freccette.glb), la fisica vera del volo (parabola, 5,5 m/s dalla mano a 2 m dal bersaglio), i punti
-     ufficiali e il 501 (o 301) da soli sullo schermo automatico. Tre modi di tirare, da telefono e da computer, e i
-     cursori per regolarli: sceglie il proprietario, poi si scrive il gioco.
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): le freccette da soli (docs/freccette.md,
+     «Il tiro: pagina di prova» e «Giro 2»). L'angolo «locale moderno» di Blender (blender/freccette.blend, esportato e
+     compresso in _prova-freccette.glb), il volo (public/freccette-volo.js), le regole e il computer
+     (public/freccette-regole.js): allenamento o partita contro il computer (principiante, da pub, campione), 501 o 301
+     sullo schermo automatico. Il tiro col modo scelto dal proprietario, il 3 «Un tocco»; gli altri due restano nel
+     pannello ⚙ coi cursori.
      window.prova: prova.colpo(x, y) dice dove arriva e quanto vale un tiro perfetto mirato al punto (x, y) del
-     bersaglio (metri dal centro); prova.tira(x, y, { forza, lato }) fa un tiro vero; prova.stato(). -->
+     bersaglio (metri dal centro); prova.tira(x, y, { forza, lato }) fa un tiro vero; prova.avversario('pub');
+     prova.stato(). -->
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <style>
   :root { --oro: #e8c35a; --scuro: rgba(16, 17, 20, 0.84); }
@@ -20,17 +22,17 @@
     -webkit-user-select: none; overscroll-behavior: none; }
   canvas { display: block; position: fixed; inset: 0; touch-action: none; }
   button { font: inherit; cursor: pointer; touch-action: none; }
-  #modi { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex;
+  #avversari { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex;
     gap: 6px; max-width: calc(100% - 16px); z-index: 3; }
-  #modi button { padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(232, 195, 90, 0.55); background: var(--scuro);
+  #avversari button { padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(232, 195, 90, 0.55); background: var(--scuro);
     color: #f3efe4; font-size: 13px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
-  #modi button small { display: block; font-size: 10px; font-weight: 500; color: #b9b3a3; }
-  #modi button.scelto { background: var(--oro); color: #14151a; }
-  #modi button.scelto small { color: #3a3320; }
+  #avversari button small { display: block; font-size: 10px; font-weight: 500; color: #b9b3a3; }
+  #avversari button.scelto { background: var(--oro); color: #14151a; }
+  #avversari button.scelto small { color: #3a3320; }
   @media (max-width: 620px) {
-    #modi { left: max(8px, env(safe-area-inset-left)); right: 58px; transform: none; gap: 4px; }
-    #modi button { flex: 1; padding: 9px 2px; font-size: 12px; white-space: normal; }
-    #modi button small { display: none; }
+    #avversari { left: max(8px, env(safe-area-inset-left)); right: 58px; transform: none; gap: 4px; }
+    #avversari button { flex: 1; padding: 9px 2px; font-size: 11px; white-space: normal; }
+    #avversari button small { display: none; }
   }
   #mirino { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none;
     border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; z-index: 2; }
@@ -43,7 +45,7 @@
   #esito small { display: block; font-size: 16px; font-weight: 700; color: #f3efe4; }
   #stato { position: fixed; top: max(64px, calc(env(safe-area-inset-top) + 56px)); left: max(10px, env(safe-area-inset-left));
     background: var(--scuro); border: 1px solid rgba(232, 195, 90, 0.4); border-radius: 12px; padding: 6px 10px;
-    font-size: 12px; line-height: 1.4; pointer-events: none; font-variant-numeric: tabular-nums; z-index: 2; }
+    font-size: 12px; line-height: 1.4; pointer-events: none; font-variant-numeric: tabular-nums; z-index: 2; max-width: 46vw; }
   #stato b { color: var(--oro); }
   #barra { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: 150px; width: 22px; height: 36vh;
     max-height: 280px; border-radius: 11px; border: 2px solid rgba(232, 195, 90, 0.7); background: rgba(16, 17, 20, 0.6);
@@ -51,13 +53,12 @@
   #barra i { position: absolute; left: 0; right: 0; background: rgba(60, 210, 110, 0.75); }
   #barra b { position: absolute; left: -2px; right: -2px; height: 4px; background: #fff; box-shadow: 0 0 6px #000; }
   #barra[hidden] { display: none; }
-  #barra-nome { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: 128px; font-size: 11px; color: #d8d2c0;
-    text-shadow: 0 1px 0 #000; pointer-events: none; z-index: 2; }
   #tasti { position: fixed; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex;
     justify-content: center; gap: 10px; pointer-events: none; z-index: 3; }
   #tira { pointer-events: auto; height: 64px; min-width: min(250px, 56vw); padding: 0 16px; border-radius: 18px;
     border: 2px solid rgba(232, 195, 90, 0.65); background: var(--oro); color: #14151a; font-size: 18px; font-weight: 800; }
   #tira[hidden] { display: none; }
+  #tira:disabled { opacity: 0.45; }
   #tira.premuto { background: #fff2c0; }
   #aiuto { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
     box-sizing: border-box; text-align: center; font-size: 12px; color: #d8d2c0; text-shadow: 0 1px 0 #000;
@@ -86,17 +87,17 @@
 </head>
 <body>
 <div id="carica">Carico l'angolo delle freccette…</div>
-<div id="modi">
-  <button data-modo="A">1 · Scatto col dito<small>mira trascinando, poi uno scatto in su</small></button>
-  <button data-modo="B">2 · Tieni e lascia<small>mira, tieni premuto, lascia sul verde</small></button>
-  <button data-modo="C">3 · Un tocco<small>il mirino gira, tocca al momento giusto</small></button>
+<div id="avversari">
+  <button data-avv="">Allenamento<small>da soli, il 501 contro te stesso</small></button>
+  <button data-avv="principiante">Principiante<small>il computer, alle prime armi</small></button>
+  <button data-avv="pub">Da pub<small>il computer, uno che gioca al bar</small></button>
+  <button data-avv="campione">Campione<small>il computer, da gara</small></button>
 </div>
 <button id="ingranaggio" title="Cursori">⚙</button>
 <div id="stato"></div>
 <div id="esito"></div>
 <div id="mirino" hidden></div>
 <div id="barra" hidden><i></i><b></b></div>
-<div id="barra-nome"></div>
 <div id="aiuto"></div>
 <div id="tasti"><button id="tira" hidden>Tira</button></div>
 <div id="pannello" hidden></div>
@@ -104,29 +105,19 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 import { nuovoCaricatore, preparaDecodificatori } from './caricatore-3d.js';
+import * as R from './freccette-regole.js';
+import * as V from './freccette-volo.js';
 const $ = id => document.getElementById(id);
 const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
-
-// ---------------- misure (metri, coordinate di three: muro su z = 0, stanza verso +z, centro del bersaglio a x = 0)
-// Sono quelle di blender/freccette_build.py (Blender x, y, z = three x, -z, y).
-const H_BULL = 1.73,
-  Z_FACCIA = 0.078, // faccia del bersaglio (7,8 cm dal muro)
-  Z_CONTORNO = 0.07, // anello nero di gomma
-  Z_LUCE = 0.126, // bordo davanti dell'anello di luce
-  Z_DOGHE = 0.03,
-  Z_OCHE = Z_FACCIA + 2.37, // lato della pedana dove stanno le punte dei piedi
-  R_BERSAGLIO = 0.2255,
-  R_CONTORNO = 0.36,
-  R_LUCE = [0.364, 0.392],
-  ANELLI = [0.0127 / 2, 0.0318 / 2, 0.099, 0.107, 0.162, 0.17], // bull, 25, tripla, doppia (dentro e fuori)
-  NUMERI = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5],
-  G = 9.81;
+const { H_BULL, Z_FACCIA, Z_OCHE, G } = V;
+const v3 = p => new THREE.Vector3(p.x, p.y, p.z);
 
 // ---------------- valori da scegliere (cursori); restano nel browser, «Copia le scelte» li dà al proprietario
 const PROVA = {
   modo: 'C', // il modo scelto dal proprietario (19 dicembre 2026): il terzo, un tocco
   gioco: 501,
-  v0: 5.5, // m/s, velocità giusta della freccia (studi: 5,2-5,5)
+  avversario: '', // '' allenamento, oppure la bravura del computer (freccette-regole.js, BRAVURE)
+  v0: V.V0, // m/s, velocità giusta della freccia (studi: 5,2-5,5)
   mano: 4, // mm: errore a caso di ogni tiro (anche perfetto), sul bersaglio
   tremolio: 5, // mm: quanto trema il mirino
   tremolioHz: 0.6, // quante volte al secondo trema
@@ -136,18 +127,19 @@ const PROVA = {
   mmPx: 0.55, // mm di mira per ogni punto trascinato col dito
   vicino: 1, // 1 = dopo il tiro la vista si avvicina al bersaglio
   tempo: 1, // rallentatore (1 = vero)
+  computerPausa: 1.1, // secondi fra un tiro e l'altro del computer
   // modo 1: lo scatto
-  scattoGiusto: 2.2, // altezze di schermo al secondo dello scatto che dà la velocità giusta
-  scattoTolleranza: 0.15, // ± quanto si può sbagliare lo scatto senza perdere niente
-  scattoForza: 0.45, // quanto cambia la velocità sbagliando lo scatto
-  scattoLato: 0.2, // gradi di tiro storto per ogni grado di scatto storto
+  scattoGiusto: 2.2,
+  scattoTolleranza: 0.15,
+  scattoForza: 0.45,
+  scattoLato: 0.2,
   // modo 2: la barra
-  barraHz: 0.8, // quante volte al secondo la barra sale e scende
-  barraVerde: 0.12, // larghezza della zona verde (da 0 a 1)
-  barraForza: 0.35, // quanto cambia la velocità fuori dal verde
+  barraHz: 0.8,
+  barraVerde: 0.12,
+  barraForza: 0.35,
   // modo 3: il mirino che gira
-  giroMm: 22, // raggio del giro del mirino
-  giroHz: 0.45 // giri al secondo
+  giroMm: 22,
+  giroHz: 0.45
 };
 const PROVA_BASE = { ...PROVA };
 try {
@@ -160,7 +152,6 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
@@ -216,27 +207,25 @@ scene.add(sala);
 
 // ---------------- il modello di Blender
 const gltf = await nuovoCaricatore().loadAsync('./_prova-freccette.glb');
-const angolo = gltf.scene;
-scene.add(angolo);
+scene.add(gltf.scene);
 let schermo = null,
   frecciaModello = null;
-angolo.traverse(o => {
+gltf.scene.traverse(o => {
   if (o.isMesh) {
     o.receiveShadow = true;
     // gomma e guscio dell'anello di luce: neri opachi (nel modello hanno un filo di vernice che qui luccica troppo)
     for (const m of Array.isArray(o.material) ? o.material : [o.material])
       if (/freccette_contorno|freccette_nero_opaco/.test(m.name)) Object.assign(m, { roughness: 0.92, metalness: 0, envMapIntensity: 0.3 });
-    if (/bersaglio|contorno|doghe|telecamere|luce_anello/.test(o.name)) o.castShadow = /telecamere|luce_anello/.test(o.name);
+    if (/telecamere|luce_anello/.test(o.name)) o.castShadow = true;
   }
   if (o.name === 'tabellone_schermo') schermo = o;
   if (o.name === 'freccia') frecciaModello = o;
 });
 frecciaModello.removeFromParent();
-// la tela dello schermo automatico: la scrive la prova (nel gioco lo farà il gioco)
+// la tela dello schermo automatico; la stessa, piccola, in alto a destra (mirando lo schermo vero è fuori vista)
 const tela = document.createElement('canvas');
 tela.width = 1280;
 tela.height = 720;
-// la stessa tela, piccola, in alto a destra: chi mira vede i punti anche se lo schermo è fuori dall'inquadratura
 tela.id = 'schermino';
 document.body.append(tela);
 const tex = new THREE.CanvasTexture(tela);
@@ -245,141 +234,62 @@ tex.flipY = false;
 tex.anisotropy = 8;
 schermo.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 
-// freccette: una per tiro, con le alette del giocatore (qui rosse)
-const coloreAlette = '#d22a33';
-function nuovaFreccia() {
+// freccette coi colori delle alette: rosse le tue, blu quelle del computer
+function nuovaFreccia(colore) {
   const f = frecciaModello.clone(true);
   f.traverse(o => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      const nuovi = mats.map(m => (m.name === 'freccia_alette' ? Object.assign(m.clone(), { side: THREE.DoubleSide }) : m));
-      nuovi.forEach(m => m.name === 'freccia_alette' && m.color.set(coloreAlette));
-      o.material = Array.isArray(o.material) ? nuovi : nuovi[0];
-    }
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const nuovi = mats.map(m => {
+      if (m.name !== 'freccia_alette') return m;
+      const c = m.clone();
+      c.side = THREE.DoubleSide;
+      c.color.set(colore);
+      return c;
+    });
+    o.material = Array.isArray(o.material) ? nuovi : nuovi[0];
   });
   scene.add(f);
   return f;
 }
 const CODA_MODELLO = new THREE.Vector3(0, 0, -1); // nel modello la freccia va dalla punta (origine) verso -z
+const COLORI = ['#d22a33', '#2a62d8'];
+const NOMI_BRAVURE = { principiante: 'Principiante', pub: 'Da pub', campione: 'Campione' };
 
-// ---------------- punti
-function punteggio(x, y) {
-  // x, y: metri dal centro del bersaglio (y in su). Ritorna { punti, molt, numero, nome }
-  const r = Math.hypot(x, y);
-  if (r > ANELLI[5]) return { punti: 0, molt: 0, numero: 0, nome: r > R_BERSAGLIO ? 'Fuori' : 'Fuori dalla doppia' };
-  if (r <= ANELLI[0]) return { punti: 50, molt: 2, numero: 25, nome: 'Bull' };
-  if (r <= ANELLI[1]) return { punti: 25, molt: 1, numero: 25, nome: '25' };
-  const ang = (Math.atan2(y, x) * 180) / Math.PI;
-  const numero = NUMERI[Math.floor((((90 - ang) % 360) + 360 + 9) / 18) % 20];
-  const molt = r > ANELLI[4] ? 2 : r > ANELLI[2] && r <= ANELLI[3] ? 3 : 1;
-  return { punti: numero * molt, molt, numero, nome: (molt === 3 ? 'Tripla ' : molt === 2 ? 'Doppia ' : '') + numero };
-}
-const corto = p => (p.numero === 25 ? (p.molt === 2 ? 'BULL' : '25') : p.punti === 0 ? '—' : (p.molt === 3 ? 'T' : p.molt === 2 ? 'D' : '') + p.numero);
-// quanto è vicino a un filo (per il rimbalzo)
+// ---------------- punti (freccette-regole.js lavora in decimi di millimetro interi)
+const puntiDi = (x, y) => R.punti(R.decimi(x), R.decimi(y));
+// quanto è vicino a un filo (per il rimbalzo), in metri
 function vicinoAlFilo(x, y) {
+  const A = Object.values(R.RAGGI).map(r => r / 10000);
   const r = Math.hypot(x, y);
-  let d = Math.min(...ANELLI.map(a => Math.abs(r - a)));
-  if (r > ANELLI[1] && r < ANELLI[5]) {
-    // i fili dei raggi stanno a 9° + 18° k dal 20 in alto: gradi dal filo più vicino
+  let d = Math.min(...A.map(a => Math.abs(r - a)));
+  if (r > A[1] && r < A[5]) {
     const ang = (((90 - (Math.atan2(y, x) * 180) / Math.PI) % 360) + 360) % 360;
     const dopo = (((ang - 9) % 18) + 18) % 18;
     d = Math.min(d, r * Math.sin((Math.min(dopo, 18 - dopo) * Math.PI) / 180));
   }
   return d;
 }
+const campana = () => V.campana();
 
-// ---------------- il volo: dalla mano al bersaglio
-const MANO = new THREE.Vector3(0.13, 1.56, Z_OCHE - 0.43); // dove la mano lascia la freccia (45 cm oltre la pedana)
-// la velocità che porta la freccia nel punto mirato (parabola bassa), con forza (1 = giusta) e lato/alto in gradi
-function lancio(ax, ay, forza = 1, lato = 0, alto = 0) {
-  const T = new THREE.Vector3(ax, H_BULL + ay, Z_FACCIA);
-  const dx = T.x - MANO.x,
-    dz = T.z - MANO.z,
-    D = Math.hypot(dx, dz),
-    dy = T.y - MANO.y,
-    V = PROVA.v0,
-    k = (G * D * D) / (2 * V * V),
-    disc = D * D - 4 * k * (k + dy);
-  let th = disc >= 0 ? Math.atan((D - Math.sqrt(disc)) / (2 * k)) : Math.PI / 4;
-  th += (alto * Math.PI) / 180;
-  const psi = Math.atan2(dx, -dz) + (lato * Math.PI) / 180,
-    v = V * forza;
-  return new THREE.Vector3(Math.sin(psi) * v * Math.cos(th), v * Math.sin(th), -Math.cos(psi) * v * Math.cos(th));
-}
-// dove va a finire (senza disegnare): { cosa: 'bersaglio' | 'contorno' | 'luce' | 'doghe' | 'terra', x, y, t, punto, vel }
-function vola(vel, passo = 1 / 480) {
-  const p = MANO.clone(),
-    v = vel.clone();
-  for (let t = 0; t < 3; t += passo) {
-    const prima = p.clone();
-    p.addScaledVector(v, passo); // passo esatto della parabola: la gravità conta mezzo passo
-    p.y -= (G * passo * passo) / 2;
-    v.y -= G * passo;
-    const r = (z, q = p) => {
-      const f = (prima.z - z) / (prima.z - q.z);
-      return { x: prima.x + (q.x - prima.x) * f, y: prima.y + (q.y - prima.y) * f };
-    };
-    if (prima.z > Z_LUCE && p.z <= Z_LUCE) {
-      const c = r(Z_LUCE),
-        rr = Math.hypot(c.x, c.y - H_BULL);
-      if (rr >= R_LUCE[0] && rr <= R_LUCE[1]) return { cosa: 'luce', x: c.x, y: c.y - H_BULL, t, punto: new THREE.Vector3(c.x, c.y, Z_LUCE), vel: v };
-    }
-    if (prima.z > Z_FACCIA && p.z <= Z_FACCIA) {
-      const c = r(Z_FACCIA),
-        rr = Math.hypot(c.x, c.y - H_BULL);
-      if (rr <= R_BERSAGLIO) return { cosa: 'bersaglio', x: c.x, y: c.y - H_BULL, t, punto: new THREE.Vector3(c.x, c.y, Z_FACCIA), vel: v };
-    }
-    if (prima.z > Z_CONTORNO && p.z <= Z_CONTORNO) {
-      const c = r(Z_CONTORNO),
-        rr = Math.hypot(c.x, c.y - H_BULL);
-      if (rr <= R_CONTORNO) return { cosa: 'contorno', x: c.x, y: c.y - H_BULL, t, punto: new THREE.Vector3(c.x, c.y, Z_CONTORNO), vel: v };
-    }
-    if (prima.z > Z_DOGHE && p.z <= Z_DOGHE) {
-      const c = r(Z_DOGHE);
-      return { cosa: 'doghe', x: c.x, y: c.y - H_BULL, t, punto: new THREE.Vector3(c.x, c.y, Z_DOGHE), vel: v };
-    }
-    if (p.y <= 0) return { cosa: 'terra', x: p.x, y: -H_BULL, t, punto: p.clone(), vel: v };
-  }
-  return { cosa: 'terra', x: p.x, y: p.y - H_BULL, t: 3, punto: p.clone(), vel: v };
-}
-// un numero a caso con la campana (per l'errore della mano)
-const campana = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-
-// ---------------- partita da soli: 501 (o 301) con la chiusura sulla doppia
-const P = { resto: PROVA.gioco, inizioTurno: PROVA.gioco, turno: [], freccette: 0, messaggio: '', fatte: [] };
+// ---------------- la partita da soli: allenamento (un lato) o contro il computer (due lati)
+let P = null;
+const ioLato = 0;
 function nuovaPartita() {
-  Object.assign(P, { resto: PROVA.gioco, inizioTurno: PROVA.gioco, turno: [], freccette: 0, messaggio: '' });
-  scriviSchermo();
-}
-// segna un tiro: ritorna 'avanti' | 'fine turno' | 'sballato' | 'chiuso'
-function segna(p) {
-  P.turno.push(p);
-  P.freccette++;
-  const nuovo = P.resto - p.punti;
-  if (nuovo < 0 || nuovo === 1 || (nuovo === 0 && p.molt !== 2)) {
-    P.resto = P.inizioTurno;
-    P.messaggio = 'SBALLATO';
-    return 'sballato';
-  }
-  P.resto = nuovo;
-  if (nuovo === 0) {
-    P.messaggio = 'CHIUSO IN ' + P.freccette + ' FRECCETTE';
-    return 'chiuso';
-  }
-  return P.turno.length >= 3 ? 'fine turno' : 'avanti';
-}
-function nuovoTurno() {
-  P.turno = [];
-  P.inizioTurno = P.resto;
+  P = R.nuovaPartita(PROVA.gioco, PROVA.avversario ? [['tu'], ['computer']] : [['tu']]);
   P.messaggio = '';
+  P.tirate = [0, 0];
   scriviSchermo();
 }
-// lo schermo automatico: punti che mancano, le tre freccette del turno, il totale
+const tocca = () => R.chiTocca(P);
+const toccaAMe = () => tocca()?.id === 'tu';
+// lo schermo automatico
 function scriviSchermo() {
-  const g = tela.getContext('2d');
-  const W = tela.width,
-    H = tela.height;
+  const g = tela.getContext('2d'),
+    W = tela.width,
+    H = tela.height,
+    font = (peso, px) => `${peso} ${px}px Bahnschrift, "Segoe UI", sans-serif`;
   const sf = g.createLinearGradient(0, 0, 0, H);
   sf.addColorStop(0, '#0b1733');
   sf.addColorStop(1, '#050a18');
@@ -391,34 +301,55 @@ function scriviSchermo() {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = '#ffc24a';
-  g.font = '700 46px Bahnschrift, "Segoe UI", sans-serif';
-  g.fillText(PROVA.gioco + ' · DOPPIO IN USCITA · ALLENAMENTO', W / 2, 50);
-  g.fillStyle = '#f4f1e6';
-  g.font = '700 300px Bahnschrift, "Segoe UI", sans-serif';
-  g.fillText(String(P.resto), W / 2, 330);
-  g.font = '600 40px Bahnschrift, "Segoe UI", sans-serif';
-  g.fillStyle = '#9fb3d9';
-  g.fillText(P.messaggio || (P.resto <= 170 && P.resto > 1 ? 'SI PUÒ CHIUDERE' : 'FRECCETTE TIRATE: ' + P.freccette), W / 2, 530);
-  const tot = P.turno.reduce((s, p) => s + p.punti, 0);
+  g.font = font(700, 44);
+  g.fillText(P.gioco + ' · DOPPIO IN USCITA · ' + (PROVA.avversario ? 'CONTRO IL COMPUTER' : 'ALLENAMENTO'), W / 2, 50);
+  const t = tocca(),
+    nomi = ['TU', 'COMPUTER · ' + (NOMI_BRAVURE[PROVA.avversario] || '').toUpperCase()];
+  const lati = P.lati.length;
+  P.lati.forEach((l, k) => {
+    const cx = lati === 1 ? W / 2 : W * (k === 0 ? 0.27 : 0.73);
+    const suo = t?.lato === k;
+    if (lati > 1 && suo) {
+      g.fillStyle = 'rgba(255, 194, 74, 0.12)';
+      g.fillRect(cx - W * 0.22, 112, W * 0.44, 430);
+    }
+    g.fillStyle = suo || lati === 1 ? '#ffc24a' : '#9fb3d9';
+    g.font = font(700, 40);
+    g.fillText((suo && lati > 1 ? '› ' : '') + nomi[k], cx, 150);
+    g.fillStyle = '#f4f1e6';
+    g.font = font(700, lati === 1 ? 300 : 220);
+    g.fillText(String(l.resto), cx, lati === 1 ? 340 : 330);
+    g.fillStyle = '#9fb3d9';
+    g.font = font(600, 34);
+    g.fillText('MEDIA ' + R.media(l).toFixed(1) + ' · FRECCETTE ' + P.tirate[k], cx, 500);
+  });
+  // il turno in corso (o l'ultimo): le tre freccette e il totale
+  const lt = t ? t.lato : P.vincitori[0] ?? 0;
+  const fr = t ? P.turno.freccette : P.lati[lt].turni.at(-1) || [];
   for (let i = 0; i < 3; i++) {
-    const x = W * (0.2 + i * 0.2);
-    g.fillStyle = i < P.turno.length ? '#ffc24a' : '#3a4a6e';
-    g.font = '700 60px Bahnschrift, "Segoe UI", sans-serif';
-    g.fillText(i < P.turno.length ? corto(P.turno[i]) : '•', x, H - 60);
+    g.fillStyle = i < fr.length ? '#ffc24a' : '#3a4a6e';
+    g.font = font(700, 60);
+    g.fillText(i < fr.length ? R.sigla(fr[i]) : '•', W * (0.2 + i * 0.2), H - 60);
   }
   g.fillStyle = '#f4f1e6';
-  g.fillText('= ' + tot, W * 0.82, H - 60);
+  g.fillText('= ' + fr.reduce((s, x) => s + x.punti, 0), W * 0.82, H - 60);
+  if (P.messaggio) {
+    g.fillStyle = 'rgba(5, 10, 24, 0.85)';
+    g.fillRect(0, 250, W, 170);
+    g.fillStyle = '#ffc24a';
+    g.font = font(800, 88);
+    g.fillText(P.messaggio, W / 2, 337);
+  }
   tex.needsUpdate = true;
 }
 
-// ---------------- la mira
-const MIRA = { x: 0, y: (ANELLI[2] + ANELLI[3]) / 2, cx: 0, cy: (ANELLI[2] + ANELLI[3]) / 2 }; // si parte sulla tripla 20
+// ---------------- la mira (solo i tuoi tiri)
+const MIRA = { x: 0, y: (R.RAGGI.tripla + R.RAGGI.triplaFuori) / 20000 }; // si parte sulla tripla 20
 let ora = 0; // secondi della prova (col rallentatore)
-// dove punta davvero ora: la mira scelta più il tremolio (e nel modo 3 il giro)
 function miraVera() {
   const a = PROVA.tremolio / 1000,
     f = PROVA.tremolioHz * 2 * Math.PI;
-  let x = MIRA.x + a * (0.7 * Math.sin(f * ora * 1.0 + 1.3) + 0.3 * Math.sin(f * ora * 2.3 + 0.4)),
+  let x = MIRA.x + a * (0.7 * Math.sin(f * ora + 1.3) + 0.3 * Math.sin(f * ora * 2.3 + 0.4)),
     y = MIRA.y + a * (0.7 * Math.sin(f * ora * 0.83 + 2.1) + 0.3 * Math.sin(f * ora * 1.9 + 3.3));
   if (PROVA.modo === 'C') {
     const r = PROVA.giroMm / 1000,
@@ -428,11 +359,10 @@ function miraVera() {
   }
   return { x, y };
 }
-const proietta = (x, y, z = Z_FACCIA) => {
-  const v = new THREE.Vector3(x, H_BULL + y, z).project(camera);
+const proietta = (x, y) => {
+  const v = new THREE.Vector3(x, H_BULL + y, Z_FACCIA).project(camera);
   return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight];
 };
-// dal punto dello schermo al punto del bersaglio (per il mouse, che mira dove sta)
 const raggio = new THREE.Raycaster(),
   pianoBersaglio = new THREE.Plane(new THREE.Vector3(0, 0, 1), -Z_FACCIA);
 function sulBersaglio(px, py) {
@@ -445,56 +375,85 @@ const limita = () => {
   MIRA.y = stringi(MIRA.y, -0.4, 0.4);
 };
 
-// ---------------- stati: 'mira' (freccia in mano), 'volo', 'ferma' (piantata, si guarda), 'via' (si tolgono)
-const S = { stato: 'mira', volo: null, piantate: [], inMano: null, vista: 0, barra: 0, tieni: false, tieniDa: 0, ultimo: null };
-function prendiFreccia() {
-  S.inMano = nuovaFreccia();
-  S.stato = 'mira';
+// ---------------- stati: 'mira' (tocca a te, freccia in mano), 'computer' (tira lui), 'volo', 'ferma' (si guarda)
+const S = { stato: 'mira', volo: null, piantate: [], aTerra: [], inMano: null, vista: 0, barra: 0, tieni: false, ultimo: null };
+function prossimo() {
+  if (!tocca()) return;
+  if (toccaAMe()) {
+    S.inMano = nuovaFreccia(COLORI[ioLato]);
+    S.stato = 'mira';
+  } else {
+    S.stato = 'computer';
+    S.computerDa = ora;
+  }
+  aggiornaTasti();
 }
-// tira davvero: forza 1 = giusta, lato e alto in gradi
-function tira(ax, ay, forza = 1, lato = 0, alto = 0, conErrore = true) {
-  if (S.stato !== 'mira' || !S.inMano) return null;
-  const d = Math.hypot(MANO.z - Z_FACCIA, MANO.y - H_BULL);
-  const e = conErrore ? ((PROVA.mano / 1000) / d) * (180 / Math.PI) : 0;
-  const vel = lancio(ax, ay, forza, lato + e * campana(), alto + e * campana());
-  const fine = vola(vel);
-  S.volo = { f: S.inMano, pos: MANO.clone(), vel, t: 0, fine, forza, lato };
-  S.inMano = null;
+// lancia una freccia: vel = velocità di partenza (freccette-volo.js); chi = lato
+function lanciaFreccia(f, vel, chi) {
+  const fine = V.vola(vel, V.MANO);
+  S.volo = { f, vel, t: 0, fine, chi };
   S.stato = 'volo';
-  S.ultimo = { forza, lato, fine };
+  aggiornaTasti();
+  return fine;
+}
+// il tuo tiro: forza 1 = giusta, lato e alto in gradi; l'errore della mano a caso (si toglie con esatto)
+function tira(ax, ay, forza = 1, lato = 0, alto = 0, esatto = false) {
+  if (S.stato !== 'mira' || !S.inMano) return null;
+  const d = Math.hypot(V.MANO.z - Z_FACCIA, V.MANO.y - H_BULL);
+  const e = esatto ? 0 : ((PROVA.mano / 1000) / d) * (180 / Math.PI);
+  const vel = V.lancio(ax, ay, forza, lato + e * campana(), alto + e * campana(), PROVA.v0);
+  const f = S.inMano;
+  S.inMano = null;
+  S.ultimo = { forza, lato };
+  const fine = lanciaFreccia(f, vel, ioLato);
+  S.ultimo.fine = fine;
   aggiornaStato();
   return fine;
 }
+// il tiro del computer: mira alla zona giusta (freccette-regole.js) e sbaglia quanto la sua bravura
+function tiroDelComputer() {
+  const t = tocca(),
+    rimaste = R.FRECCETTE - P.turno.freccette.length;
+  const m = R.miraDelComputer(P.lati[t.lato].resto, rimaste);
+  const q = R.puntoDiMira(m.numero, m.molt),
+    s = R.BRAVURE[PROVA.avversario] / 1000;
+  const x = q.x + s * campana(),
+    y = q.y + s * campana();
+  S.mieMira = { ...m };
+  return lanciaFreccia(nuovaFreccia(COLORI[1]), V.lancio(x, y, 1, 0, 0, PROVA.v0), t.lato);
+}
 function atterra() {
-  const { f, fine } = S.volo;
-  let p = { punti: 0, molt: 0, numero: 0, nome: 'Fuori' };
+  const { f, fine, chi } = S.volo;
+  let pf = R.ZERO,
+    scritta = 'Fuori';
   let resta = fine.cosa === 'bersaglio' || fine.cosa === 'contorno';
   if (fine.cosa === 'bersaglio') {
-    p = punteggio(fine.x, fine.y);
+    pf = puntiDi(fine.x, fine.y);
+    scritta = R.nome(pf);
     if (vicinoAlFilo(fine.x, fine.y) < 0.0012 && Math.random() * 100 < PROVA.rimbalzo) {
       resta = false;
-      p = { punti: 0, molt: 0, numero: 0, nome: 'Rimbalzata sul filo' };
+      pf = R.ZERO;
+      scritta = 'Rimbalzata sul filo';
     }
-  } else if (fine.cosa === 'luce') p.nome = "Sull'anello di luce";
-  else if (fine.cosa === 'doghe') p.nome = 'Sul legno';
-  else if (fine.cosa === 'terra') p.nome = 'Corta';
-  const dir = fine.vel.clone().normalize();
+  } else if (fine.cosa === 'luce') scritta = "Sull'anello di luce";
+  else if (fine.cosa === 'doghe') scritta = 'Sul legno';
+  else if (fine.cosa === 'terra') scritta = 'Corta';
+  const dir = v3(fine.vel).normalize();
   if (resta) {
-    f.position.copy(fine.punto).addScaledVector(dir, 0.009); // la punta entra di 9 mm
+    f.position.copy(v3(fine.punto)).addScaledVector(dir, 0.009); // la punta entra di 9 mm
     f.quaternion.setFromUnitVectors(CODA_MODELLO, dir.clone().negate());
     S.piantate.push(f);
-  } else {
-    // rimbalza e cade a terra
-    S.cade = { f, pos: fine.punto.clone(), vel: new THREE.Vector3(fine.vel.x * 0.1, 0.4, 0.9), giro: 9 };
-  }
+  } else S.cade = { f, pos: v3(fine.punto), vel: new THREE.Vector3(fine.vel.x * 0.1, 0.4, 0.9), giro: 9 };
   S.volo = null;
-  const esito = segna(p);
-  mostraEsito(p.nome, p.punti ? p.punti + ' punti' : '');
+  P.tirate[chi]++;
+  const esito = R.segna(P, pf);
+  P.messaggio = esito === 'sballato' ? 'SBALLATO' : esito === 'chiuso' ? (chi === ioLato ? 'HAI VINTO!' : 'VINCE IL COMPUTER') : '';
+  mostraEsito(scritta, (chi !== ioLato ? 'computer · ' : '') + (pf.punti ? pf.punti + ' punti' : ''));
   scriviSchermo();
   S.stato = 'ferma';
   S.fermaDa = ora;
   S.esito = esito;
-  if (PROVA.vicino) S.vistaVerso = { x: fine.cosa === 'terra' ? 0 : fine.x, y: fine.cosa === 'terra' ? 0 : fine.y };
+  if (PROVA.vicino && chi === ioLato) S.vistaVerso = { x: fine.cosa === 'terra' ? 0 : fine.x, y: fine.cosa === 'terra' ? 0 : fine.y };
 }
 function mostraEsito(t, piccolo) {
   $('esito').innerHTML = t + (piccolo ? '<small>' + piccolo + '</small>' : '');
@@ -503,21 +462,28 @@ function mostraEsito(t, piccolo) {
   mostraEsito.t = setTimeout(() => ($('esito').style.opacity = 0), 1300);
 }
 function togliFreccette() {
-  for (const f of S.piantate) f.removeFromParent();
+  for (const f of [...S.piantate, ...S.aTerra]) f.removeFromParent();
   S.piantate = [];
+  S.aTerra = [];
   if (S.cade) {
     S.cade.f.removeFromParent();
     S.cade = null;
   }
-  for (const f of S.aTerra || []) f.removeFromParent();
-  S.aTerra = [];
+}
+function ricomincia() {
+  togliFreccette();
+  S.inMano?.removeFromParent();
+  S.inMano = null;
+  S.volo?.f.removeFromParent();
+  S.volo = null;
+  nuovaPartita();
+  prossimo();
 }
 
 // ---------------- dita, mouse e tasti
 const dita = { attivo: false, id: null, campioni: [], scatto: false, mouse: false };
 const el = renderer.domElement;
 el.addEventListener('pointerdown', e => {
-  if (S.stato !== 'mira') return;
   dita.attivo = true;
   dita.id = e.pointerId;
   dita.mouse = e.pointerType === 'mouse';
@@ -530,22 +496,22 @@ el.addEventListener('pointerdown', e => {
   } catch {}
 });
 el.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse' && !dita.attivo && S.stato === 'mira' && PROVA.modo !== 'C') {
+  if (e.pointerType === 'mouse' && !dita.attivo && PROVA.modo !== 'C') {
     const q = sulBersaglio(e.clientX, e.clientY);
-    if (q) Object.assign(MIRA, { x: q.x, y: q.y });
+    if (q) Object.assign(MIRA, q);
     return;
   }
   if (!dita.attivo || e.pointerId !== dita.id) return;
   const t = performance.now();
   dita.campioni.push([t, e.clientX, e.clientY]);
   while (dita.campioni.length > 2 && t - dita.campioni[0][0] > 90) dita.campioni.shift();
-  const [t0, x0, y0] = dita.campioni[0];
-  const vy = ((e.clientY - y0) / Math.max(1, t - t0)) * 1000 / innerHeight; // altezze di schermo al secondo
-  if (PROVA.modo === 'A' && vy < -0.9) dita.scatto = true; // un movimento veloce in su: è il lancio, la mira si ferma
+  const [t0, , y0] = dita.campioni[0];
+  const vy = (((e.clientY - y0) / Math.max(1, t - t0)) * 1000) / innerHeight; // altezze di schermo al secondo
+  if (PROVA.modo === 'A' && vy < -0.9) dita.scatto = true; // un movimento veloce in su: è il lancio
   if (!dita.scatto) {
     if (dita.mouse && PROVA.modo !== 'C') {
       const q = sulBersaglio(e.clientX, e.clientY);
-      if (q) Object.assign(MIRA, { x: q.x, y: q.y });
+      if (q) Object.assign(MIRA, q);
     } else {
       const k = PROVA.mmPx / 1000;
       MIRA.x += (e.clientX - dita.x) * k;
@@ -560,7 +526,6 @@ function fineDito(e) {
   if (!dita.attivo || e.pointerId !== dita.id) return;
   dita.attivo = false;
   if (PROVA.modo !== 'A' || !dita.scatto) return;
-  // lo scatto: velocità e direzione negli ultimi 90 ms
   const c = dita.campioni,
     [t0, x0, y0] = c[0],
     [t1, x1, y1] = c[c.length - 1],
@@ -571,18 +536,14 @@ function fineDito(e) {
   let forza = 1;
   if (Math.abs(rapporto - 1) > PROVA.scattoTolleranza)
     forza = 1 + (rapporto - 1 - Math.sign(rapporto - 1) * PROVA.scattoTolleranza) * PROVA.scattoForza;
-  forza = stringi(forza, 0.6, 1.45);
-  const storto = (Math.atan2(vx, vy) * 180) / Math.PI;
   const m = miraVera();
   S.scattoVisto = rapporto;
-  tira(m.x, m.y, forza, storto * PROVA.scattoLato);
+  tira(m.x, m.y, stringi(forza, 0.6, 1.45), ((Math.atan2(vx, vy) * 180) / Math.PI) * PROVA.scattoLato);
 }
 el.addEventListener('pointerup', fineDito);
 el.addEventListener('pointercancel', e => {
   if (e.pointerId === dita.id) dita.attivo = false;
 });
-
-// tasto «Tira» (modi 2 e 3) e Spazio
 function giuTira() {
   if (S.stato !== 'mira') return;
   if (PROVA.modo === 'B') {
@@ -591,7 +552,7 @@ function giuTira() {
     $('tira').classList.add('premuto');
   } else if (PROVA.modo === 'C') {
     const m = miraVera();
-    tira(m.x, m.y, 1, 0);
+    tira(m.x, m.y);
   }
 }
 function suTira() {
@@ -604,7 +565,7 @@ function suTira() {
   let forza = 1;
   if (Math.abs(b - verde) > w) forza = 1 + (b - verde - Math.sign(b - verde) * w) * PROVA.barraForza * 2;
   const m = miraVera();
-  tira(m.x, m.y, forza, 0);
+  tira(m.x, m.y, forza);
 }
 $('tira').addEventListener('pointerdown', e => {
   e.stopPropagation();
@@ -617,8 +578,8 @@ addEventListener('keydown', e => {
     e.preventDefault();
     giuTira();
   }
-  const k = PROVA.tremolio > 0 ? 0.002 : 0.001;
   if (S.stato === 'mira' && PROVA.modo !== 'A') {
+    const k = 0.002;
     if (e.key === 'ArrowLeft') MIRA.x -= k;
     if (e.key === 'ArrowRight') MIRA.x += k;
     if (e.key === 'ArrowUp') MIRA.y += k;
@@ -629,34 +590,42 @@ addEventListener('keyup', e => {
   if (e.code === 'Space') suTira();
 });
 
-// ---------------- modi, scritte, pannello
+// ---------------- avversario, modo, scritte, pannello
 const AIUTI = {
-  A: 'Trascina piano per mirare, poi uno scatto veloce in su e lascia: la velocità dello scatto è la forza, lo scatto storto va di lato. Col mouse: il mirino segue il mouse, premi e tira su di scatto.',
-  B: 'Trascina (o muovi il mouse, o le frecce) per mirare. Tieni premuto «Tira» (o Spazio): la barra sale e scende; lascia sul verde.',
+  A: 'Trascina piano per mirare, poi uno scatto veloce in su e lascia: la velocità dello scatto è la forza.',
+  B: 'Trascina per mirare. Tieni premuto «Tira» (o Spazio): la barra sale e scende; lascia sul verde.',
   C: 'Il mirino gira da solo attorno al punto scelto (trascina per spostarlo): tocca «Tira» (o Spazio) quando passa dove vuoi.'
 };
+function scegliAvversario(a) {
+  PROVA.avversario = a in R.BRAVURE ? a : '';
+  salva();
+  for (const b of document.querySelectorAll('#avversari button')) b.classList.toggle('scelto', b.dataset.avv === PROVA.avversario);
+  ricomincia();
+}
+for (const b of document.querySelectorAll('#avversari button')) b.addEventListener('click', () => scegliAvversario(b.dataset.avv));
 function scegliModo(m) {
   PROVA.modo = m;
   salva();
-  for (const b of document.querySelectorAll('#modi button')) b.classList.toggle('scelto', b.dataset.modo === m);
-  $('tira').hidden = m === 'A';
-  $('tira').textContent = m === 'B' ? 'Tieni per tirare' : 'Tira';
-  $('barra').hidden = m !== 'B';
-  $('barra-nome').textContent = m === 'B' ? 'forza' : '';
-  $('aiuto').textContent = AIUTI[m];
-  if (m === 'C') Object.assign(MIRA, { x: MIRA.cx, y: MIRA.cy });
+  aggiornaTasti();
 }
-for (const b of document.querySelectorAll('#modi button')) b.addEventListener('click', () => scegliModo(b.dataset.modo));
+function aggiornaTasti() {
+  const m = PROVA.modo,
+    mio = S.stato === 'mira';
+  $('tira').hidden = m === 'A';
+  $('tira').disabled = !mio;
+  $('tira').textContent = !tocca() ? 'Partita finita' : !mio && S.stato !== 'ferma' && !toccaAMe() ? 'Tira il computer…' : m === 'B' ? 'Tieni per tirare' : 'Tira';
+  $('barra').hidden = m !== 'B';
+  $('aiuto').textContent = AIUTI[m];
+}
 function aggiornaStato() {
-  const m = miraVera(),
-    p = punteggio(m.x, m.y);
-  let s = 'Mira: <b>' + p.nome + '</b>';
-  if (S.ultimo) {
+  let s = '';
+  if (S.stato === 'mira') s = 'Mira: <b>' + R.nome(puntiDi(miraVera().x, miraVera().y)) + '</b>';
+  else if (S.stato === 'computer' || (S.volo && S.volo.chi !== ioLato)) s = 'Tira il <b>computer</b>' + (S.mieMira ? ': mira a ' + R.nome({ ...S.mieMira, punti: 1 }) : '');
+  const t = tocca();
+  if (t && P.lati.length > 1) s += '<br>Resta: tu <b>' + P.lati[0].resto + '</b> · computer <b>' + P.lati[1].resto + '</b>';
+  if (S.ultimo?.fine) {
     const f = S.ultimo.forza;
-    s += '<br>Ultimo tiro: forza <b>' + Math.round(f * 100) + '%</b>' + (f > 1.02 ? ' (alto)' : f < 0.98 ? ' (basso)' : ' (giusta)');
-    s += ', ' + (S.ultimo.forza * PROVA.v0).toFixed(1) + ' m/s, volo ' + S.ultimo.fine.t.toFixed(2) + ' s';
-    if (Math.abs(S.ultimo.lato) > 0.05) s += '<br>Di lato: <b>' + S.ultimo.lato.toFixed(1) + '°</b>';
-    if (PROVA.modo === 'A' && S.scattoVisto) s += '<br>Scatto: <b>' + Math.round(S.scattoVisto * 100) + '%</b> di quello giusto';
+    s += '<br>Tuo ultimo tiro: forza <b>' + Math.round(f * 100) + '%</b>, ' + (f * PROVA.v0).toFixed(1) + ' m/s, volo ' + S.ultimo.fine.t.toFixed(2) + ' s';
   }
   $('stato').innerHTML = s;
 }
@@ -668,11 +637,15 @@ const CURSORI = [
   ['tremolioHz', 'Velocità del tremolio (volte al secondo)', 0.1, 2, 0.05],
   ['rimbalzo', 'Rimbalzi sul filo (%)', 0, 100, 1],
   ['mmPx', 'Mira col dito (mm per punto)', 0.1, 2, 0.05],
+  ['computerPausa', 'Pausa fra i tiri del computer (s)', 0.4, 3, 0.1],
   ['Vista'],
   ['inquadra', 'Quanto si vede (m)', 0.45, 2.5, 0.05],
   ['occhi', 'Altezza degli occhi (m)', 1.4, 1.9, 0.01],
   ['vicino', 'Vista vicina dopo il tiro (0 no, 1 sì)', 0, 1, 1],
   ['tempo', 'Rallentatore (1 = vero)', 0.1, 1, 0.05],
+  ['Modo 3 · Un tocco (scelto)'],
+  ['giroMm', 'Raggio del giro del mirino (mm)', 4, 80, 1],
+  ['giroHz', 'Velocità del giro (al secondo)', 0.1, 1.5, 0.05],
   ['Modo 1 · Scatto col dito'],
   ['scattoGiusto', 'Scatto giusto (schermi al secondo)', 0.8, 5, 0.1],
   ['scattoTolleranza', 'Tolleranza dello scatto (±)', 0, 0.5, 0.01],
@@ -681,15 +654,13 @@ const CURSORI = [
   ['Modo 2 · Tieni e lascia'],
   ['barraHz', 'Velocità della barra (al secondo)', 0.3, 2, 0.05],
   ['barraVerde', 'Larghezza del verde', 0.02, 0.4, 0.01],
-  ['barraForza', 'Quanto pesa uscire dal verde', 0.1, 1, 0.05],
-  ['Modo 3 · Un tocco'],
-  ['giroMm', 'Raggio del giro del mirino (mm)', 4, 80, 1],
-  ['giroHz', 'Velocità del giro (al secondo)', 0.1, 1.5, 0.05]
+  ['barraForza', 'Quanto pesa uscire dal verde', 0.1, 1, 0.05]
 ];
 function pannello() {
   const p = $('pannello');
   let h = '<h2>Cursori <button id="chiudi" style="margin:0">✕</button></h2>';
   h += '<div>Gioco: <button data-gioco="501">501</button><button data-gioco="301">301</button></div>';
+  h += '<div>Modo di tirare: <button data-modo="C">3 · Un tocco</button><button data-modo="A">1 · Scatto</button><button data-modo="B">2 · Barra</button></div>';
   for (const c of CURSORI) {
     if (c.length === 1) {
       h += '<h3>' + c[0] + '</h3>';
@@ -712,8 +683,14 @@ function pannello() {
     b.addEventListener('click', () => {
       PROVA.gioco = Number(b.dataset.gioco);
       salva();
-      togliFreccette();
-      nuovaPartita();
+      ricomincia();
+      pannello();
+    });
+  }
+  for (const b of p.querySelectorAll('[data-modo]')) {
+    b.classList.toggle('scelto', b.dataset.modo === PROVA.modo);
+    b.addEventListener('click', () => {
+      scegliModo(b.dataset.modo);
       pannello();
     });
   }
@@ -724,16 +701,13 @@ function pannello() {
     navigator.clipboard?.writeText(t).catch(() => {});
   };
   $('base').onclick = () => {
-    Object.assign(PROVA, PROVA_BASE, { modo: PROVA.modo });
+    Object.assign(PROVA, PROVA_BASE, { avversario: PROVA.avversario, gioco: PROVA.gioco });
     salva();
     pannello();
     adatta();
+    aggiornaTasti();
   };
-  $('nuova').onclick = () => {
-    togliFreccette();
-    nuovaPartita();
-    if (S.stato !== 'mira') prendiFreccia();
-  };
+  $('nuova').onclick = ricomincia;
 }
 $('ingranaggio').onclick = () => {
   const p = $('pannello');
@@ -741,7 +715,7 @@ $('ingranaggio').onclick = () => {
   if (!p.hidden) pannello();
 };
 
-// ---------------- telecamera: dagli occhi di chi tira, dietro la pedana; dopo il tiro (se si vuole) vicino al bersaglio
+// ---------------- telecamera: dagli occhi di chi tira, dietro la pedana; dopo il tuo tiro vicino al bersaglio
 const OCCHI = () => new THREE.Vector3(0.04, PROVA.occhi, Z_OCHE + 0.2);
 // dove si vede la freccia in mano prima del tiro: in basso a destra, dentro l'inquadratura qualunque sia lo zoom
 function MANO_VISTA() {
@@ -753,7 +727,6 @@ function MANO_VISTA() {
 function adatta() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
-  // tutto il «quanto si vede» in larghezza e in altezza, a distanza del bersaglio
   const d = OCCHI().z - Z_FACCIA,
     w = PROVA.inquadra;
   const fovH = 2 * Math.atan(w / 2 / d),
@@ -767,49 +740,49 @@ addEventListener('resize', adatta);
 // ---------------- giro dei fotogrammi
 const orologio = new THREE.Clock();
 const dove = new THREE.Vector3(),
-  guarda = new THREE.Vector3(),
-  su = new THREE.Vector3();
+  guarda = new THREE.Vector3();
 function fotogramma() {
-  const dtVero = Math.min(orologio.getDelta(), 0.05);
+  avanza(Math.min(orologio.getDelta(), 0.05));
+  disegna();
+  requestAnimationFrame(fotogramma);
+}
+// il gioco che va avanti di dtVero secondi (senza disegnare: lo usa anche prova.salta)
+function avanza(dtVero) {
   const dt = dtVero * PROVA.tempo;
   ora += dt;
   // la freccia in mano: davanti, in basso a destra, punta verso il mirino
   if (S.stato === 'mira' && S.inMano) {
-    const m = miraVera();
-    const inMano = MANO_VISTA();
+    const m = miraVera(),
+      inMano = MANO_VISTA();
     const verso = new THREE.Vector3(m.x, H_BULL + m.y, Z_FACCIA).sub(inMano).normalize();
     S.inMano.position.copy(inMano);
     S.inMano.quaternion.setFromUnitVectors(CODA_MODELLO, verso.negate());
   }
+  // il computer tira dopo una pausa
+  if (S.stato === 'computer' && ora - S.computerDa > PROVA.computerPausa * PROVA.tempo) tiroDelComputer();
   // la barra del modo 2
   if (S.tieni) {
     const fase = (ora - S.tieniDa) * PROVA.barraHz;
-    S.barra = 1 - Math.abs(((fase % 2) + 2) % 2 - 1); // 0 → 1 → 0
-  } else if (PROVA.modo === 'B') S.barra = 0;
+    S.barra = 1 - Math.abs((((fase % 2) + 2) % 2) - 1);
+  } else S.barra = 0;
   // il volo
   if (S.volo) {
-    const V = S.volo;
-    let resto = dt;
-    while (resto > 0 && S.volo) {
-      const h = Math.min(resto, 1 / 480);
-      resto -= h;
-      V.t += h;
-      V.pos.addScaledVector(V.vel, h);
-      V.pos.y -= (G * h * h) / 2;
-      V.vel.y -= G * h;
-      if (V.t >= V.fine.t) atterra();
-    }
-    if (S.volo) {
-      // la freccia segue il volo, con l'oscillazione che si spegne (le alette la raddrizzano); nei primi 60 ms passa
-      // dalla mano che si vede al punto vero in cui parte
-      const dir = V.vel.clone().normalize();
-      V.f.position.copy(V.pos);
-      if (V.t < 0.06) V.f.position.lerpVectors(MANO_VISTA(), V.pos, V.t / 0.06);
-      V.f.quaternion.setFromUnitVectors(CODA_MODELLO, dir.clone().negate());
+    const Vl = S.volo;
+    Vl.t += dt;
+    if (Vl.t >= Vl.fine.t) atterra();
+    else {
+      // la freccia segue il volo con l'oscillazione che si spegne (le alette la raddrizzano); i tuoi tiri nei primi
+      // 60 ms passano dalla mano che si vede al punto vero in cui parte la freccia
+      const q = V.inVolo(Vl.vel, Vl.t, V.MANO);
+      const pos = v3(q.pos),
+        dir = v3(q.vel).normalize();
+      Vl.f.position.copy(pos);
+      if (Vl.chi === ioLato && Vl.t < 0.06) Vl.f.position.lerpVectors(MANO_VISTA(), pos, Vl.t / 0.06);
+      Vl.f.quaternion.setFromUnitVectors(CODA_MODELLO, dir.clone().negate());
       const lato = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
-      const osc = 0.1 * Math.exp(-V.t / 0.12) * Math.sin(2 * Math.PI * 7 * V.t);
-      V.f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(lato, osc));
-      V.f.rotateOnAxis(new THREE.Vector3(0, 0, 1), V.t * 25); // gira su se stessa
+      const osc = 0.1 * Math.exp(-Vl.t / 0.12) * Math.sin(2 * Math.PI * 7 * Vl.t);
+      Vl.f.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(lato, osc));
+      Vl.f.rotateOnAxis(new THREE.Vector3(0, 0, 1), Vl.t * 25);
     }
   }
   // freccia che rimbalza e cade
@@ -823,31 +796,34 @@ function fotogramma() {
       C.pos.y = 0.004;
       C.f.position.copy(C.pos);
       C.f.quaternion.setFromEuler(new THREE.Euler(0, Math.random() * 6, Math.PI / 2));
-      (S.aTerra ||= []).push(C.f);
+      S.aTerra.push(C.f);
       S.cade = null;
     }
   }
-  // dopo il tiro: si guarda, poi freccia nuova (o si tolgono, a fine turno)
-  if (S.stato === 'ferma' && ora - S.fermaDa > 0.9 * PROVA.tempo + (S.esito === 'avanti' ? 0 : 0.9)) {
-    if (S.esito === 'avanti') prendiFreccia();
-    else {
-      togliFreccette();
-      if (S.esito === 'chiuso') nuovaPartita();
-      nuovoTurno();
-      prendiFreccia();
-    }
+  // dopo il tiro: si guarda, poi la prossima freccia; a fine turno si tolgono; a fine partita se ne comincia un'altra
+  const pausa = S.esito === 'avanti' ? 0.9 : S.esito === 'chiuso' ? 3.2 : 1.8;
+  if (S.stato === 'ferma' && ora - S.fermaDa > pausa * PROVA.tempo) {
     S.vistaVerso = null;
+    if (S.esito !== 'avanti') togliFreccette();
+    if (S.esito === 'chiuso') nuovaPartita();
+    else {
+      P.messaggio = '';
+      scriviSchermo();
+    }
+    S.stato = 'pronto';
+    prossimo();
   }
   // telecamera
-  const occhi = OCCHI();
   const vicino = S.stato === 'ferma' && S.vistaVerso;
   S.vista += ((vicino ? 1 : 0) - S.vista) * Math.min(1, dtVero * 5);
-  const vv = S.vistaVerso || S.ultimaVista || { x: 0, y: 0 };
   if (S.vistaVerso) S.ultimaVista = S.vistaVerso;
-  dove.lerpVectors(occhi, new THREE.Vector3(vv.x * 0.6, H_BULL + vv.y * 0.6 + 0.05, Z_FACCIA + 0.95), S.vista);
+  const vv = S.vistaVerso || S.ultimaVista || { x: 0, y: 0 };
+  dove.lerpVectors(OCCHI(), new THREE.Vector3(vv.x * 0.6, H_BULL + vv.y * 0.6 + 0.05, Z_FACCIA + 0.95), S.vista);
   guarda.lerpVectors(new THREE.Vector3(0, H_BULL - 0.02, 0), new THREE.Vector3(vv.x * 0.8, H_BULL + vv.y * 0.8, 0), S.vista);
   camera.position.copy(dove);
   camera.lookAt(guarda);
+}
+function disegna() {
   renderer.render(scene, camera);
   // mirino sullo schermo
   const mir = $('mirino');
@@ -863,35 +839,52 @@ function fotogramma() {
     $('barra').querySelector('i').style.cssText = `bottom:${(verde - w) * 100}%;height:${w * 200}%`;
     $('barra').querySelector('b').style.bottom = `calc(${S.barra * 100}% - 2px)`;
   }
-  if (S.stato === 'mira') aggiornaStato();
-  requestAnimationFrame(fotogramma);
+  aggiornaStato();
 }
 
 // ---------------- via
 adatta();
-scegliModo(PROVA.modo);
+for (const b of document.querySelectorAll('#avversari button')) b.classList.toggle('scelto', b.dataset.avv === PROVA.avversario);
 nuovaPartita();
-prendiFreccia();
+prossimo();
 $('carica').remove();
 requestAnimationFrame(fotogramma);
 window.pronto = true;
 // per provare senza dita (dalla Console o da tests/pagine.test.mjs)
 window.prova = {
   PROVA,
-  punteggio,
   // dove arriva e quanto vale un tiro perfetto (senza errore) mirato a (x, y)
   colpo(x, y, forza = 1, lato = 0, alto = 0) {
-    const f = vola(lancio(x, y, forza, lato, alto));
-    return { ...f, punto: undefined, vel: undefined, ...(f.cosa === 'bersaglio' ? punteggio(f.x, f.y) : { punti: 0, nome: f.cosa }) };
+    const f = V.vola(V.lancio(x, y, forza, lato, alto, PROVA.v0));
+    const pf = f.cosa === 'bersaglio' ? puntiDi(f.x, f.y) : R.ZERO;
+    return { cosa: f.cosa, x: f.x, y: f.y, t: f.t, ...pf, nome: f.cosa === 'bersaglio' ? R.nome(pf) : f.cosa };
   },
-  // un tiro vero, animato (senza l'errore della mano se esatto = true)
+  // un tuo tiro vero, animato (senza l'errore della mano se esatto = true)
   tira(x, y, { forza = 1, lato = 0, esatto = true } = {}) {
-    const f = tira(x, y, forza, lato, 0, !esatto);
+    const f = tira(x, y, forza, lato, 0, esatto);
     return f && { cosa: f.cosa, x: f.x, y: f.y, t: f.t };
   },
-  stato: () => ({ stato: S.stato, resto: P.resto, turno: P.turno.map(corto), freccette: P.freccette, messaggio: P.messaggio, piantate: S.piantate.length }),
-  mira: () => miraVera(),
-  scegliModo
+  stato: () => ({
+    stato: S.stato,
+    avversario: PROVA.avversario,
+    resti: P.lati.map(l => l.resto),
+    tocca: tocca()?.id ?? null,
+    turno: P.turno.freccette.map(R.sigla),
+    tirate: [...P.tirate],
+    vincitori: [...P.vincitori],
+    piantate: S.piantate.length
+  }),
+  avversario: scegliAvversario,
+  scegliModo,
+  // manda avanti il gioco di «secondi» senza aspettare i fotogrammi (anche a scheda nascosta); a ogni passo, se tocca
+  // a te e c'è, chiama tuo() (per esempio per tirare)
+  salta(secondi, tuo = null) {
+    for (let t = 0; t < secondi; t += 1 / 60) {
+      if (tuo && S.stato === 'mira') tuo();
+      avanza(1 / 60);
+    }
+    return this.stato();
+  }
 };
 </script>
 </body>
