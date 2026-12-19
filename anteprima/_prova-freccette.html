@@ -119,8 +119,8 @@ const PROVA = {
   avversario: '', // '' allenamento, oppure la bravura del computer (freccette-regole.js, BRAVURE)
   v0: V.V0, // m/s, velocità giusta della freccia (studi: 5,2-5,5)
   mano: 4, // mm: errore a caso di ogni tiro (anche perfetto), sul bersaglio
-  tremolio: 5, // mm: quanto trema il mirino
-  tremolioHz: 0.4, // quante volte al secondo trema (come nella Lobby: il proprietario lo voleva più lento)
+  tremolio: 7, // mm: quanto trema il mirino
+  tremolioHz: 0.5, // quante volte al secondo trema (come nella Lobby)
   rimbalzo: 25, // %: tiri che toccano un filo e rimbalzano fuori
   inquadra: 0.75, // m: quanto bersaglio si vede in larghezza (o in altezza, il più stretto)
   occhi: 1.65, // m: altezza degli occhi
@@ -138,8 +138,8 @@ const PROVA = {
   barraVerde: 0.12,
   barraForza: 0.35,
   // modo 3: il mirino che gira
-  giroMm: 22,
-  giroHz: 0.22 // giri al secondo (prima 0,45: «il mirino gira troppo veloce», il proprietario)
+  giroMm: 34,
+  giroHz: 0.32 // giri al secondo (come nella Lobby: prima 0,45 troppo veloce, poi 0,22 troppo lento)
 };
 const PROVA_BASE = { ...PROVA };
 try {

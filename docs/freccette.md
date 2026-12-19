@@ -253,6 +253,12 @@ prova i tre modi e i cursori e sceglie; poi si scrive il gioco.**
   di Telegram la tela della scena non coincide col riquadro e il cerchio finiva fuori posto. Ora è **disegnato sul
   bersaglio, dentro la scena** (anello bianco col bordo nero, croce, sempre davanti al bersaglio): si vede in ogni
   schermo. Provato nell'anteprima col telefono finto.
+- Seconda prova (foto dall'app): mirino visto, ma «aumenta velocità e movimento»: giro **0,32 al secondo, largo 34 mm**,
+  tremolio 7 mm a 0,5 al secondo (Lobby e pagina di prova). Nella foto il **bersaglio era nero** (solo fili e numeri):
+  con Media e Alta le luci calcolate lo scurivano (nel calcolo sta dentro l'anello di luce e la sala gli dà pochissima
+  luce). Bersaglio, fili, numeri, anello di gomma, anello di luce e telecamere sono ora fuori dal calcolo
+  (`userData.mobile` in `sala-freccette.js`) e hanno la luce del gioco; luci calcolate del biliardo rifatte senza di
+  loro. Provato con la grafica Alta nell'anteprima: colori del bersaglio a posto.
 
 ## Giri dopo
 

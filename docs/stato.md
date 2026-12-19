@@ -158,7 +158,9 @@ giochi).
   bersaglio (posizione salvata): basta spostarlo.
 - **Prima prova del proprietario su staging** (19 dicembre 2026): «il mirino gira troppo veloce» e «non lo vedo
   nell'app». Corretti: giro dimezzato (0,22 al secondo), mirino disegnato sul bersaglio invece che sopra la pagina
-  (`docs/freccette.md`, «Prima prova del proprietario»). **Da riprovare sull'app.**
+  (`docs/freccette.md`, «Prima prova del proprietario»). Seconda prova: «aumenta velocità e movimento» (giro 0,32 al
+  secondo, largo 34 mm) e bersaglio nero con Media e Alta (luci calcolate: ora il bersaglio ne è fuori, calcolo del
+  biliardo rifatto). **Da riprovare sull'app.**
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

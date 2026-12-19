@@ -39,6 +39,10 @@ export function buildFreccette({ scene, solid }) {
     m.traverse(o => {
       if (o.name === 'freccia') ANGOLO.freccia = o;
       if (!o.isMesh) return;
+      // il bersaglio e il suo anello restano con la luce del gioco, fuori dalle luci calcolate (luci-calcolate.js
+      // salta i pezzi «mobile»): nel calcolo stava dentro l'anello di luce, la sala gli dava pochissima luce e con
+      // Media e Alta veniva nero (19 dicembre 2026, foto del proprietario dall'app)
+      if (/^(bersaglio|contorno|luce_anello|telecamere)/.test(o.name)) o.userData.mobile = true;
       // gomma e guscio dell'anello di luce: neri opachi (nel modello hanno un filo di vernice che luccica troppo)
       for (const mat of [].concat(o.material))
         if (/freccette_contorno|freccette_nero_opaco/.test(mat.name))

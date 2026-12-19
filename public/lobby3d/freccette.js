@@ -10,16 +10,16 @@
 import * as THREE from 'three';
 import * as R from '../freccette-regole.js?v=83eb097f83';
 import * as V from '../freccette-volo.js?v=5ac5b2bf11';
-import { ANGOLO } from './sala-freccette.js?v=e1ab2b23de';
+import { ANGOLO } from './sala-freccette.js?v=53e30c21a4';
 
 const { H_BULL, Z_FACCIA, Z_CONTORNO, Z_OCHE, G } = V;
 const DOPO_TIRO = 1.6, // s: come il server (freccette-partita.js, DOPO_TIRO e CAMBIO), con un filo di margine
   CAMBIO = 3.6;
 // il tiro scelto dal proprietario: giro del mirino, tremolio, errore della mano, rimbalzi sul filo (valori della
 // pagina di prova)
-// giro e tremolio più lenti della pagina di prova (il proprietario sull'app, 19 dicembre 2026: «il mirino gira troppo
-// veloce, rallentalo»)
-const TIRO = { giroMm: 22, giroHz: 0.22, tremolio: 5, tremolioHz: 0.4, mano: 4, rimbalzo: 25, mmPx: 0.55, inquadra: 0.75 };
+// giro e tremolio: il proprietario sull'app, 19 dicembre 2026, prima «il mirino gira troppo veloce, rallentalo» (da 0,45 a
+// 0,22 giri al secondo), poi «aumenta velocità e movimento» (0,32 giri al secondo, giro di 34 mm, tremolio di 7 mm)
+const TIRO = { giroMm: 34, giroHz: 0.32, tremolio: 7, tremolioHz: 0.5, mano: 4, rimbalzo: 25, mmPx: 0.55, inquadra: 0.75 };
 const COLORI = ['#d22a33', '#2a62d8', '#2fa35a', '#e8a21a', '#a24ad6', '#e05a9a', '#2fb8c4', '#f2f2f2'];
 const NOMI_BRAVURE = { principiante: 'Principiante', pub: 'Da pub', campione: 'Campione' };
 const SQUADRE = ['A', 'B', 'C', 'D'];

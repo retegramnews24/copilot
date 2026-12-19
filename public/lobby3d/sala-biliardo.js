@@ -4,7 +4,7 @@ import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
-import { buildFreccette } from './sala-freccette.js?v=e1ab2b23de';
+import { buildFreccette } from './sala-freccette.js?v=53e30c21a4';
 
 export function buildBilliardRoom(kit) {
   const { app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std } = kit;
