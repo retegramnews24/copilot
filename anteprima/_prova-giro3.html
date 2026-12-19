@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Giro 3: vetri e mappe delle luci</title>
+<!-- Pagina di prova del giro 3 delle prestazioni (19 dicembre 2026, docs/prestazioni.md, «Giro 3»): la Lobby 3D vera con
+     la grafica Alta e due scelte da fare guardando.
+     1. Vetri di cabinati, slot, porta del Lunapark e vetrine dell'atrio con la Alta: «vero» (oggi: rifrazione; quando è
+        in vista three.js ridisegna tutta la scena una volta in più) o «finto» (niente rifrazione: solo i riflessi
+        della sala sommati a quello che sta dietro). I vetri della sala poker non cambiano.
+     2. Mappe delle luci calcolate (atrio, sala giochi, biliardo, tavoli, cinema): PNG 2048 (oggi), KTX2 compressa 2048
+        (sale sulla scheda video già compressa: un quarto della memoria, scarica 13 MB invece di 22,5) o PNG 1024 (metà
+        lato: un quarto della memoria, più sfocata).
+     Le KTX2 di prova stanno in public/_prova-luci-<sala>.ktx2, solo su questo computer (fatte con toktx, UASTC:
+     «toktx --t2 --encode uastc --uastc_quality 2 --zcmp 18 --assign_oetf linear --assign_primaries none --genmipmap»).
+     Senza Telegram e senza server, come _prova-lobby.html. «Copia le scelte» copia le scelte fatte.
+     Scelte del proprietario (19 dicembre 2026): vetro finto e PNG a 1024, ora nel gioco; la pagina resta per
+     confrontare col vetro vero di prima (tasto O) e con le KTX2. -->
+
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<style>
+  #giro3 { position: fixed; top: 8px; right: 8px; z-index: 99; width: min(330px, 92vw); max-height: 92vh; overflow: auto;
+    background: #14110ce8; color: #f3e6c4; font: 13px system-ui, sans-serif; border: 1px solid #c9a24a; border-radius: 12px;
+    padding: 10px 12px; box-shadow: 0 6px 24px #000a; }
+  #giro3 h3 { margin: 10px 0 5px; font-size: 13px; color: #e0b95a; }
+  #giro3 h3:first-child { margin-top: 0; }
+  #giro3 .riga { display: flex; flex-wrap: wrap; gap: 5px; }
+  #giro3 button { flex: 1 1 auto; padding: 6px 8px; border-radius: 8px; border: 1px solid #6b5a33; background: #241e14;
+    color: #f3e6c4; font: inherit; cursor: pointer; }
+  #giro3 button[aria-pressed=true] { background: #c9a24a; color: #1a1408; border-color: #c9a24a; font-weight: 700; }
+  #giro3 .nota { color: #bba981; font-size: 12px; margin: 4px 0 0; }
+  #giro3 pre { margin: 6px 0 0; white-space: pre-wrap; font: 12px ui-monospace, monospace; color: #fff; }
+  #giro3 .chiudi { position: absolute; top: 6px; right: 8px; flex: none; padding: 2px 8px; }
+</style>
+</head><body>
+<div id="giro3" hidden>
+  <button class="chiudi" id="riduci" title="Riduci">–</button>
+  <div id="corpo">
+    <h3>Vetri con la Alta</h3>
+    <div class="riga" data-scelta="vetri">
+      <button data-v="vero">Vero (prima)</button>
+      <button data-v="finto" aria-pressed="true">Finto (scelto)</button>
+    </div>
+    <h3>Mappe delle luci</h3>
+    <div class="riga" data-scelta="mappe">
+      <button data-v="png2048" aria-pressed="true">PNG del gioco (1024, scelta)</button>
+      <button data-v="ktx2">KTX2 compressa (2048)</button>
+    </div>
+    <h3>Dove guardare</h3>
+    <div class="riga" id="viste"></div>
+    <p class="nota">Tasto O (o il pulsante): passa da «oggi» alle scelte fatte e ritorno, per vedere la differenza.</p>
+    <div class="riga"><button id="oggi">Oggi ⇄ scelte (O)</button></div>
+    <pre id="numeri">Preparo la Lobby…</pre>
+    <div class="riga" style="margin-top:8px"><button id="copia">Copia le scelte</button></div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { KTX2Loader } from './vendor/three/addons/loaders/KTX2Loader.js';
+localStorage.setItem('binottoland-sound', 'off');
+localStorage.setItem('binottoland-lobby3d-grafica', 'alta');
+const $ = id => document.getElementById(id);
+
+// ---------- disegni e tempo del processore (come _prova-misure.html) ----------
+let renderer = null, scena = null;
+const conta = { disegni: 0, cpu: 0, n: 0, aperto: false };
+const media = { disegni: 0, cpu: 0 };
+function aggancia(r) {
+  renderer = r;
+  const diretto = r.renderBufferDirect.bind(r);
+  r.renderBufferDirect = (...a) => {
+    apri();
+    conta.disegni++;
+    return diretto(...a);
+  };
+  const disegna = r.render.bind(r);
+  r.render = (scene, camera) => {
+    apri();
+    if (scene?.isScene && scene.fog) scena = window.scenaLobby = scene;
+    const t0 = performance.now();
+    const esito = disegna(scene, camera);
+    conta.cpu += performance.now() - t0;
+    return esito;
+  };
+}
+function apri() {
+  if (conta.aperto) return;
+  conta.aperto = true;
+  queueMicrotask(() => {
+    conta.aperto = false;
+    // media mobile sugli ultimi fotogrammi
+    media.disegni += (conta.disegni - media.disegni) * 0.1;
+    media.cpu += (conta.cpu - media.cpu) * 0.1;
+    conta.disegni = conta.cpu = 0;
+  });
+}
+const primo = THREE.Object3D.prototype.onBeforeRender;
+THREE.Object3D.prototype.onBeforeRender = function (r, ...resto) {
+  if (!renderer) aggancia(r);
+  return primo.call(this, r, ...resto);
+};
+
+// ---------- la Lobby ----------
+const app = new Proxy({ games: undefined }, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+window.lobby = lobby;
+await new Promise(ok => {
+  const aspetta = setInterval(() => lobby.loading().ready && (clearInterval(aspetta), ok()), 100);
+});
+lobby.show();
+$('giro3').hidden = false;
+const dorme = ms => new Promise(ok => setTimeout(ok, ms));
+// le luci calcolate arrivano poco dopo
+for (let i = 0; i < 60 && Object.values(window.luciSale || {}).filter(s => s.mappa?.()?.image?.width > 1).length < 5; i++) await dorme(500);
+const sale = Object.entries(window.luciSale || {}).filter(([, s]) => s.cambiaMappa);
+
+// ---------- mappe delle luci ----------
+const mappe = { png2048: new Map(), ktx2: new Map(), png1024: new Map() };
+for (const [nome, s] of sale) mappe.png2048.set(nome, s.mappa());
+const ktx2 = new KTX2Loader().setTranscoderPath('./vendor/three/addons/libs/basis/').detectSupport(renderer);
+let formatoKtx = '';
+async function prepara(tipo) {
+  if (mappe[tipo].size === sale.length) return;
+  for (const [nome] of sale) {
+    if (mappe[tipo].has(nome)) continue;
+    let t;
+    if (tipo === 'ktx2') {
+      t = await ktx2.loadAsync(`/_prova-luci-${nome}.ktx2`);
+      formatoKtx = { 36492: 'BC7', 37808: 'ASTC 4×4', 37496: 'ETC2 RGBA', 33779: 'BC3', 32856: 'RGBA (non compressa)' }[t.format] || 'formato ' + t.format;
+    } else {
+      const im = mappe.png2048.get(nome).image;
+      t = new THREE.Texture(await createImageBitmap(im, { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));
+      t.flipY = false;
+      t.needsUpdate = true;
+    }
+    t.colorSpace = THREE.NoColorSpace;
+    t.channel = 1;
+    mappe[tipo].set(nome, t);
+  }
+}
+const MB = { png2048: (1024 * 1024 * 4 * 4) / 3 / 1048576, ktx2: (2048 * 2048 * 4) / 3 / 1048576, png1024: (1024 * 1024 * 4 * 4) / 3 / 1048576 };
+const SCARICO = { png2048: '7,4 MB', ktx2: '13,0 MB', png1024: '7,4 MB' };
+
+// ---------- scelte ----------
+// 19 dicembre 2026: scelti vetro finto e PNG a 1024 (scripts/luci-1024.mjs); «png2048» ora è la mappa del gioco così
+// com'è (1024) e «vero» il vetro di prima. Le KTX2 di prova restano quelle a 2048
+const scelte = { vetri: 'finto', mappe: 'png2048' };
+let mostraOggi = false; // tasto A
+async function applica() {
+  const v = mostraOggi ? 'finto' : scelte.vetri;
+  const m = mostraOggi ? 'png2048' : scelte.mappe;
+  for (const [, s] of sale) s.vetroVero(v === 'vero');
+  await prepara(m);
+  for (const [nome, s] of sale) s.cambiaMappa(mappe[m].get(nome));
+  for (const riga of document.querySelectorAll('[data-scelta]'))
+    for (const b of riga.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === (riga.dataset.scelta === 'vetri' ? v : m)));
+}
+for (const riga of document.querySelectorAll('[data-scelta]'))
+  riga.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    scelte[riga.dataset.scelta] = b.dataset.v;
+    mostraOggi = false;
+    applica();
+  });
+const alterna = () => {
+  mostraOggi = !mostraOggi;
+  $('oggi').setAttribute('aria-pressed', String(mostraOggi));
+  applica();
+};
+addEventListener('keydown', e => e.code === 'KeyO' && !e.repeat && alterna());
+$('oggi').onclick = alterna;
+$('copia').onclick = () =>
+  navigator.clipboard.writeText(`Giro 3: vetri ${scelte.vetri}, mappe delle luci ${scelte.mappe}`).then(() => ($('copia').textContent = 'Copiate!'));
+$('riduci').onclick = () => {
+  $('corpo').hidden = !$('corpo').hidden;
+  $('riduci').textContent = $('corpo').hidden ? '+' : '–';
+};
+
+// ---------- dove guardare ----------
+// i vetri: dal nome del materiale (luci-calcolate.js, SALE_CALCOLATE[sala].vetri) e del gruppo sopra
+function trova(prova, salaX) {
+  let migliore = null;
+  scena.traverse(o => {
+    if (!o.isMesh || migliore) return;
+    const m = [].concat(o.material)[0];
+    if (!/^vetro/.test(m?.name || '')) return;
+    let nomi = '';
+    for (let p = o; p; p = p.parent) nomi += ' ' + p.name;
+    if (prova.test(nomi)) migliore = o;
+  });
+  return migliore;
+}
+const vec = new THREE.Vector3(), box = new THREE.Box3(), dim = new THREE.Vector3();
+// si mette a 1,3 m dal vetro, dalla parte del centro della sala, e guarda il vetro (in prima persona)
+function davanti(o, centro) {
+  box.setFromObject(o).getCenter(vec);
+  box.getSize(dim);
+  const lungoX = dim.x < dim.z; // il vetro è sottile lungo x: si guarda da x
+  const dx = lungoX ? Math.sign(centro[0] - vec.x) || 1 : 0;
+  const dz = lungoX ? 0 : Math.sign(centro[1] - vec.z) || 1;
+  const x = vec.x + dx * 1.3, z = vec.z + dz * 1.3;
+  return [x, z, Math.atan2(dx, dz), 0.12];
+}
+const VISTE = [
+  ['Cabinati', () => davanti(trova(/cabin|arcade/i), [-13, 0])],
+  ['Slot', () => davanti(trova(/slot/i), [-13, 0])],
+  ['Vetrine dell\'atrio', () => davanti(trova(/macchinetta|hotdog|popcorn/i), [0, 0])],
+  ['Atrio verso la sala giochi', () => [-2, 0, Math.PI / 2, 0.08]],
+  ['Sala giochi dal centro', () => [-12, 0, -Math.PI / 2, 0.08]],
+  ['Biliardo (muri e luci)', () => [14, -3, Math.PI / 2, 0.08]],
+  ['Sala tavoli', () => [0, -13, Math.PI, 0.08]],
+  ['Cinema', () => [0, 15, 0, 0.08]],
+  ['Atrio', () => [0, 2, Math.PI, 0.08]]
+];
+let primaPersona = false;
+const vista = $('viste');
+for (const [nome, dove] of VISTE) {
+  const b = document.createElement('button');
+  b.textContent = nome;
+  b.onclick = () => {
+    const p = dove();
+    if (!p || p.some(Number.isNaN)) return;
+    const vicino = /Cabinati|Slot|Vetrine/.test(nome);
+    if (vicino !== primaPersona) {
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV', key: 'v' }));
+      dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyV', key: 'v' }));
+      primaPersona = vicino;
+    }
+    lobby.place(...p);
+  };
+  vista.append(b);
+}
+
+// ---------- numeri ----------
+setInterval(() => {
+  const m = mostraOggi ? 'png2048' : scelte.mappe;
+  $('numeri').textContent =
+    `${mostraOggi ? 'OGGI (tasto O)' : 'Le tue scelte'}\n` +
+    `Disegni a fotogramma: ${Math.round(media.disegni)}\n` +
+    `Processore: ${media.cpu.toFixed(1)} ms a fotogramma\n` +
+    `Mappe delle luci: ${Math.round(MB[m] * sale.length)} MB sulla scheda, ${SCARICO[m]} da scaricare` +
+    (m === 'ktx2' && formatoKtx ? `\n(qui diventano ${formatoKtx})` : '') +
+    `\nProgrammi grafici: ${renderer?.info.programs?.length ?? '?'}`;
+}, 500);
+</script>
+</body></html>

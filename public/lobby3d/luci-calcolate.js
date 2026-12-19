@@ -12,12 +12,29 @@
 // sala cambia, un pezzo che non torna resta com'era (luci del gioco) finché non si rifà il calcolo.
 import * as THREE from 'three';
 import { livelloGrafica } from './grafica.js?v=612bf61d9c';
+import { BOWL } from './bowling-misure.js?v=7b46a3a3d0';
+import { creaUnione } from './unisci-sale.js?v=9b27a3469d';
 
 // zona: x0, x1, z0, z1 della sala; il calcolo vale solo per i punti dentro (un pezzo può continuare in un'altra sala,
 // come le modanature unite di più stanze: fuori dalla zona resta con le luci del gioco)
 // scatola: pavimento, muri e soffitto (min x, y, z, max x, y, z) per i riflessi al loro posto; foto: il punto della foto
 // a 360° della sala
 export const SALE_CALCOLATE = {
+  // sala bowling (19 dicembre 2026, giro 4 delle prestazioni: «da fare: luci calcolate e riflessi veri anche per la
+  // sala bowling»). Dal mezzo muro dell'arco (x 19,16, l'altra metà è del biliardo) al muro di fondo; birilli e palle
+  // sono a istanze e li muove il gioco (fuori da sé). Fanno luce anche i neon lungo le piste (emettitori: 'tutti').
+  // Forze: quelle del biliardo accendevano tutta la sala di magenta (le tre luci della sala sono forti e colorate);
+  // provate nell'anteprima con la Alta, luci della sala al 30% e LED al 50%: la sala resta scura come nella foto del
+  // proprietario, con la luce che rimbalza morbida su soffitto, pavimento e divani
+  bowling: {
+    file: 'sala-bowling-luci',
+    zona: [19.16, BOWL.xfondo + 0.3, -BOWL.lato - 0.3, BOWL.lato + 0.3],
+    scatola: [19.3, 0, -BOWL.lato, BOWL.xfondo, 3.4, BOWL.lato],
+    foto: [BOWL.xa + 2, 1.5, 0],
+    forza: [2.94, 0.76, 1.26],
+    emettitori: 'tutti',
+    materiali: []
+  },
   biliardo: {
     file: 'sala-biliardo-luci',
     // fino a metà del muro di fondo (x 19,15: il mezzo muro verso il biliardo; l'altra metà è della sala bowling)
@@ -69,7 +86,9 @@ export const SALE_CALCOLATE = {
     zona: [-7.4, 7.4, -18.6, -6.15],
     scatola: [-7.0, 0, -18.13, 7.0, 3.4, -6.3],
     foto: [0, 1.5, -12.2],
-    forza: [2.94, 2.52, 2.52], // come il biliardo: «va bene così» (il proprietario dal vivo)
+    // come il biliardo: «va bene così» (il proprietario dal vivo). LED 2,52 × 0,4266: il calcolo finale del 19 dicembre
+    // 2026 ha i LED 2,34 volte più forti di quello del 13 (le strisce brillano di più da allora): stessa luce di prima
+    forza: [2.94, 2.52, 1.075],
     // materiali due volte «più marcati» dal vivo (il proprietario, 13 dicembre 2026)
     materiali: [
       // muri: carta da parati crema coi simboli dei giochi marroncini, satinati (13 dicembre 2026, il proprietario: «togli
@@ -194,7 +213,9 @@ export const SALE_CALCOLATE = {
     foto: [0, 1.5, 13],
     // scelte dal proprietario coi cursori dal vivo (13 dicembre 2026): luci di sala ×62, applique e lucine ×14,
     // schermo ×56 (i materiali del cinema sono scuriti apposta, CINEMA_DIM: servono forze grandi)
-    forza: [2.94, 156.2, 35.3],
+    // LED 35,3 × 0,307 dal calcolo finale del 19 dicembre 2026: lì i LED sono 3,26 volte più forti di quello del 13
+    // (su cui il proprietario aveva scelto 35,3): stessa luce di prima
+    forza: [2.94, 156.2, 10.84],
     // fanno luce nel calcolo anche le cose che brillano in basso (strisce della corsia, lucine dello zoccolo) e le
     // applique (a istanze)
     emettitori: 'tutti',
@@ -284,6 +305,16 @@ const AMBIENTE = 0.5;
 
 const scatola = new THREE.Box3();
 const scaricati = new Map(); // file delle luci calcolate già chiesti in questa pagina: file → promessa dei dati
+// vetro vero (rifrazione) con la Alta: spento dal 19 dicembre 2026 (scelta del proprietario nel giro 3 delle
+// prestazioni, anteprima/_prova-giro3.html). Col vetro vero in vista three.js ridisegnava tutti i pezzi non trasparenti
+// in un'immagine in più (disegni quasi dimezzati senza); il vetro finto (livelloVetri) a vederlo è quasi uguale. I vetri
+// della sala poker restano veri (sala-poker-vetri.js). giroVetri: cambia a ogni scelta, così ogni sala rifà i suoi vetri
+let vetroVeroAlta = false,
+  giroVetri = 0;
+export function vetroVero(acceso) {
+  vetroVeroAlta = acceso;
+  giroVetri++;
+}
 const cm = v => Math.round(v * 100);
 // la chiave di un pezzo: uguale nell'esportazione (scripts/sale-luci.mjs) e nel gioco
 export function chiave(o) {
@@ -303,8 +334,10 @@ function inVista(o) {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
 }
-// fermo: non sotto un gruppo che si muove (bilie, birilli: userData.luciNo) e non uno sgabello o una tenda
+// fermo: non sotto un gruppo che si muove (bilie, birilli: userData.luciNo) e non uno sgabello o una tenda. I pezzi
+// uniti (unisci-sale.js) no: le luci calcolate si legano ai pezzi di prima, che li formano
 function fermo(o) {
+  if (o.userData.unione) return false;
   for (let p = o; p; p = p.parent)
     if (p.userData.luciNo || p.userData.mobile || /^(sgabello|tenda)/.test(p.name)) return false;
   return true;
@@ -536,19 +569,24 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   }
   let livelloVetro = '';
   function livelloVetri(l) {
-    if (l === livelloVetro) return;
-    livelloVetro = l;
+    if (l + giroVetri === livelloVetro) return;
+    livelloVetro = l + giroVetri;
     for (const v of vetri.values()) {
+      // finto (Alta senza vetro vero): niente colore né velo, solo i riflessi sommati a quello che sta dietro. Visto
+      // davanti ai cabinati quasi uguale al vetro vero; la prima prova «come la Media» copriva gli schermi di un velo
       const { f } = v,
-        vero = l === 'alta';
+        vero = l === 'alta' && vetroVeroAlta,
+        finto = l === 'alta' && !vetroVeroAlta;
       f.transmission = vero ? 1 : 0;
       f.transparent = !vero;
       f.depthWrite = vero;
-      f.opacity = vero ? 1 : l === 'media' ? Math.min(1, v.opacita * 2.5) : v.opacita;
-      f.roughness = vero ? 0.04 : v.ruvido;
-      f.color.copy(v.colore);
+      f.blending = finto ? THREE.AdditiveBlending : THREE.NormalBlending;
+      f.opacity = vero || finto ? 1 : l === 'media' ? Math.min(1, v.opacita * 2.5) : v.opacita;
+      f.roughness = vero || finto ? 0.04 : v.ruvido;
+      if (finto) f.color.setRGB(0, 0, 0);
+      else f.color.copy(v.colore);
       // a una faccia sola con la Alta: a due facce three.js rifaceva i vetri a ogni fotogramma (sala-poker-vetri.js)
-      f.side = vero ? THREE.FrontSide : v.lato;
+      f.side = vero || finto ? THREE.FrontSide : v.lato;
       f.needsUpdate = true;
     }
   }
@@ -652,6 +690,23 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     ultimaFaccia = 0,
     prove = 0;
   const fatti = new WeakSet();
+
+  // pezzi fermi della sala uniti per materiale (unisci-sale.js, 19 dicembre 2026): quando la sala ha finito di arrivare
+  // (lo stesso numero di pezzi per due controlli di fila) e, con Media e Alta, dopo le luci calcolate. Poi ogni 10 s
+  const unione = creaUnione(scene, sala);
+  let prossimaUnione = 0,
+    quantiPrima = -1;
+  function passoUnione(ora, livello) {
+    unione.controlla();
+    if (ora < prossimaUnione || (livello !== 'bassa' && !dati)) return;
+    const pezzi = pezziDaCuocere(scene, zona, SALE_CALCOLATE[sala].escludi).filter(
+      o => !dati || fatti.has(o) || !dati.pezzi.has(chiave(o)) // le luci calcolate prima, se il pezzo le ha
+    );
+    const fermi = pezzi.length === quantiPrima;
+    quantiPrima = pezzi.length;
+    prossimaUnione = ora + (fermi ? 10000 : 2000);
+    if (fermi && unione.unisci(pezzi)) quantiPrima = -1;
+  }
 
   // la geometria del pezzo con i punti nuovi e la seconda mappa UV
   function rifai(g, { remap, indici, uv }) {
@@ -786,6 +841,9 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         u.luciMappa.value = tex;
         for (const c of clonati.values()) c.lightMap = tex;
         dati = { pezzi, usate: new Set() };
+        // i pezzi uniti tornano al loro posto per prendere le luci (si riuniscono dopo, passoUnione)
+        unione.sciogliTutto();
+        quantiPrima = -1;
         // i pezzi che arrivano dopo (modelli di Blender): si riprova ogni secondo per un minuto
         const giro = () => {
           if (applica() && ++prove < 60) setTimeout(giro, 1000);
@@ -870,6 +928,8 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     // riflessi: spenti con la Bassa (la sala di prima), riaccesi con Media e Alta se la foto c'è già
     if (livello === 'bassa' && riflessiSu) riflessi(false);
     else if (livello !== 'bassa' && !riflessiSu && cubo && faccia < 0 && !fotoDopo) riflessi(true);
+    // finito il disegno in corso: unire o sciogliere cambia la scena, non va fatto a metà di un disegno
+    queueMicrotask(() => passoUnione(ora, livello));
   }
   // il controllo a ogni fotogramma (grafica, foto dei riflessi, luci che seguono le lampade) lo fa un segnaposto
   // invisibile, uno per sala: prima stava su ogni pezzo della sala, e unisci.js non univa più i pezzi fermi che lo
@@ -889,7 +949,17 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
   scene.add(sentinella);
   controlla();
   if (location.pathname.includes('/_prova') || window.Telegram?.WebApp)
-    (window.luciSale ||= {})[sala] = { regola };
+    (window.luciSale ||= {})[sala] = {
+      regola,
+      unione,
+      vetroVero,
+      // per la prova delle mappe delle luci più leggere (anteprima/_prova-giro3.html): l'immagine in uso e lo scambio
+      mappa: () => u.luciMappa.value,
+      cambiaMappa: t => {
+        u.luciMappa.value = t;
+        for (const c of clonati.values()) c.lightMap = t;
+      }
+    };
   // per il pannello delle luci (pannello-luci.js): i gruppi che ci sono in questa sala e la forza in più di ognuno
   regoleSale[sala] = {
     regola,

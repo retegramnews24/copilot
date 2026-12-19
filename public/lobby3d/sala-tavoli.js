@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildScarabeoTable, SCARABEO_LAYOUT } from './table-scarabeo.js?v=f4a851f251';
 import { buildNavaleTable, NAVALE_LAYOUT } from './table-navale.js?v=d3cd66386e';
 import { buildChessTable, CHESS_LAYOUT, buildDamaTable, DAMA_LAYOUT } from './table-scacchi.js?v=7ecc7d5df1';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=c5b906bcb0';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 
 export function buildCardRoom(kit) {
   const {

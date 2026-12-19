@@ -273,10 +273,12 @@ export function createLights({
     });
     avanzamento.fatti = 0;
     avanzamento.totale = 8 + 2 * fotoDaPreparare.length + immagini.size + (isShown() ? 0 : GIRO.length);
+    // (userData.unito: pezzi fermi nascosti perché uniti in uno solo, unisci-sale.js: non si mostrano, il loro programma
+    // lo prepara il pezzo unito, che ha lo stesso materiale; mostrarli scioglieva l'unione)
     const mostraNascosti = () => {
       const lista = [];
       scene.traverse(o => {
-        if (!o.visible && !o.isLight) lista.push(o);
+        if (!o.visible && !o.isLight && !o.userData.unito) lista.push(o);
       });
       for (const o of lista) o.visible = true;
       return lista;
@@ -343,7 +345,7 @@ export function createLights({
       accendiPer(room);
       nascosti.length = 0;
       scene.traverse(o => {
-        if (!o.visible && !o.isLight) nascosti.push(o);
+        if (!o.visible && !o.isLight && !o.userData.unito) nascosti.push(o);
       });
       for (const o of nascosti) o.visible = true;
       pareggia(camera);
@@ -393,7 +395,7 @@ export function createLights({
         accendiPer(room);
         const lista = [];
         scene.traverse(o => {
-          if (!o.visible && !o.isLight) lista.push(o);
+          if (!o.visible && !o.isLight && !o.userData.unito) lista.push(o);
         });
         for (const o of lista) o.visible = true;
         try {

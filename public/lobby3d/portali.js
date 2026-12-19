@@ -15,6 +15,8 @@ import * as THREE from 'three';
 import { DOOR, DOOR_H, H } from './costanti.js?v=ad27530f7e';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { ARCO } from './bowling-misure.js?v=7b46a3a3d0';
+import { LUNA } from './lunapark-door.js?v=39fe36dbfb';
+import { ZONE as ZONA_OP } from './corridor.js?v=d11fffe7f8';
 
 export const LIVELLO_PORTALI = 8; // maschera dei pezzi scartati (livello 3)
 const MARGINE = 0.25; // la porta un po' più grande: stipiti, spessore del muro, un fotogramma di ritardo
@@ -72,6 +74,29 @@ const ZONE = [
     padre: ATRIO,
     porta: { asse: 'z', piano: 6.15, a: -1.65, b: 1.65, alto: DOOR_H }
   },
+  // i due corridoi dietro la parete nord della sala giochi (19 dicembre 2026, giro 2 delle prestazioni): prima la
+  // telecamera lì non stava in nessuna zona e si disegnava tutto (al ritorno dal Lunapark 2.168 disegni). Il vialetto
+  // del Lunapark ha ai lati i cieli dipinti (fino a x -14,85 e -11,5), il corridoio della Zona muri di cemento: da lì la
+  // Lobby si vede solo dalla porta. Le zone arrivano alla faccia della parete dalla parte della sala giochi
+  {
+    nome: 'Vialetto del Lunapark',
+    x0: -14.85,
+    x1: -11.5,
+    // fino a 3,5 m oltre il fondo: tornando dal Lunapark la telecamera parte 4,6 m dietro il personaggio (fromLunapark)
+    z0: LUNA.z1 - 3.5,
+    z1: -6.15,
+    padre: GIOCHI,
+    porta: { asse: 'z', piano: -6.15, a: LUNA.x - LUNA.door, b: LUNA.x + LUNA.door, alto: LUNA.doorH }
+  },
+  {
+    nome: 'Corridoio della Zona',
+    x0: ZONA_OP.x - ZONA_OP.half - 0.4,
+    x1: -14.85,
+    z0: ZONA_OP.z1 - 3.5,
+    z1: -6.15,
+    padre: GIOCHI,
+    porta: { asse: 'z', piano: -6.15, a: ZONA_OP.x - ZONA_OP.door, b: ZONA_OP.x + ZONA_OP.door, alto: ZONA_OP.doorH }
+  },
   {
     // la porta segreta è alta quanto la parete (security-room.js)
     nome: 'Sala poker',
@@ -87,10 +112,13 @@ const Y0 = -0.9; // il cinema scende di 60 cm
 // le zone con la porta da attraversare per vedere dalla zona qui la zona z: si risale l'albero da tutte e due le parti
 // fino alla zona comune (dall'atrio al biliardo: la sua porta; dalla sala poker all'atrio: porta segreta e porta della
 // sala giochi)
+// (in due mappe una dentro l'altra: prima la chiave era una scritta nuova per ogni pezzo a ogni fotogramma, 19 dicembre
+// 2026: col processore rallentato 4 volte le porte erano il 13% del tempo della pagina)
 const percorsi = new Map();
 function percorso(qui, z) {
-  const k = qui.nome + '>' + z.nome;
-  if (!percorsi.has(k)) {
+  let da = percorsi.get(qui);
+  if (!da) percorsi.set(qui, (da = new Map()));
+  if (!da.has(z)) {
     const catena = x => {
       const c = [];
       for (; x; x = x.padre) c.push(x);
@@ -102,9 +130,9 @@ function percorso(qui, z) {
       a.pop();
       b.pop();
     }
-    percorsi.set(k, [...a, ...b]);
+    da.set(z, [...a, ...b]);
   }
-  return percorsi.get(k);
+  return da.get(z);
 }
 
 // la zona dove sta tutta una sfera (centro c, raggio r), o null
@@ -179,10 +207,12 @@ export function creaPortali(scene) {
   }
   const dentro = (piani, c, r) => piani.every(p => p.distanceToPoint(c) >= -r);
   // l'elenco dei pezzi si rifà ogni 2 secondi (arrivano modelli, persone)
+  // (i pezzi nascosti no, compresi quelli uniti in uno solo da unisci-sale.js: non si disegnano comunque. Se uno compare
+  // dopo, fino al prossimo elenco resta in vista: mostraTutto lo ha appena rimesso al livello normale)
   function elenco() {
     pezzi.length = 0;
     scene.traverse(o => {
-      if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || o.frustumCulled === false) return;
+      if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || o.frustumCulled === false || !o.visible) return;
       let s = null;
       if (o.isInstancedMesh) {
         if (!o.boundingSphere) o.computeBoundingSphere();
@@ -193,7 +223,8 @@ export function creaPortali(scene) {
         s = o.geometry.boundingSphere;
       }
       if (!s || !Number.isFinite(s.radius)) return;
-      pezzi.push({ o, c: s.center, r: s.radius * o.matrixWorld.getMaxScaleOnAxis() });
+      // w: l'ultimo centro nel mondo e z la sua zona (si rifà solo se il pezzo si è spostato)
+      pezzi.push({ o, c: s.center, r: s.radius * o.matrixWorld.getMaxScaleOnAxis(), w: null, z: null });
     });
   }
   function mostraTutto() {
@@ -218,7 +249,11 @@ export function creaPortali(scene) {
         m = o.layers.mask;
       if (m !== 1 && m !== LIVELLO_PORTALI) continue;
       centro.copy(p.c).applyMatrix4(o.matrixWorld);
-      const z = zonaDi(centro, p.r);
+      if (!p.w || p.w.distanceToSquared(centro) > 1e-4) {
+        (p.w ||= new THREE.Vector3()).copy(centro);
+        p.z = zonaDi(centro, p.r);
+      }
+      const z = p.z;
       let vede = true;
       // un'altra zona: attraverso tutte le porte del percorso (la sua, la mia, quelle in mezzo)
       if (z && z !== qui)

@@ -1,6 +1,7 @@
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { targhette } from './plancia.js?v=30f0f0f653';
+import { vedi, scrivi } from './vedi.js?v=a9002036de';
 
 export function buildStools(kit) {
   const { actB, app, bacheca, box, brassTrim, collide, dock, launch, scene, spots, std, touch } = kit;
@@ -177,11 +178,12 @@ export function buildStools(kit) {
     }
     const showCarry =
       !kit.seating && (carrying !== null || kit.near?.stool != null) && !kit.playing() && !bacheca.boardOpen;
-    stoolBar.style.display = mine ? 'flex' : 'none';
-    carryButton.hidden = !showCarry;
-    const carryText = (carrying === null ? 'Prendi' : 'Posa') + (touch ? '' : ' (G)');
-    if (carryButton.textContent !== carryText) carryButton.textContent = carryText;
-    lower.hidden = raise.hidden = rock.hidden = !mine;
+    // (solo quando cambia: riscritti a ogni fotogramma facevano ricalcolare gli stili della pagina, vedi.js)
+    const display = mine ? 'flex' : 'none';
+    if (stoolBar.style.display !== display) stoolBar.style.display = display;
+    vedi(carryButton, !showCarry);
+    scrivi(carryButton, (carrying === null ? 'Prendi' : 'Posa') + (touch ? '' : ' (G)'));
+    for (const b of [lower, raise, rock]) vedi(b, !mine);
   }
   return {
     bounceStool,

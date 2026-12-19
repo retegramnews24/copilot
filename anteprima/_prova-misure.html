@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Misure della Lobby 3D</title>
+<!-- Pagina di misura dell'anteprima locale (cartella anteprima/, mai online), giro 1 delle prestazioni (19 dicembre
+     2026, docs/prestazioni.md, «Inventario dei pezzi»). Apre la Lobby 3D come _prova-lobby.html (senza Telegram e
+     senza server), aspetta che sia pronta e poi:
+     1. inventario: pezzi, disegni e triangoli sala per sala; quanti pezzi stanno fermi (8 s di Lobby accesa) e in
+        quanti disegni si ridurrebbero unendo i fermi della stessa sala per materiale; forme ripetute (candidati a un
+        disegno solo con «instancing»); immagini con misura, tipo e memoria stimata sulla scheda video;
+     2. giro delle viste: in ogni sala la vista più pesante; per ogni vista disegni, triangoli e tempo del processore
+        per fotogramma (tutti i passaggi: bagliore, vetro vero, specchi), con i disegni divisi per sala.
+     Il codice del gioco non si tocca: il disegnatore si prende dal primo pezzo disegnato (onBeforeRender) e si conta
+     ogni disegno (renderBufferDirect). ?grafica=bassa|media|alta (di base alta). Risultato in window.misureEsito e in
+     alto a sinistra; «Copia» lo copia intero. Serve il riquadro dell'anteprima in vista (i fotogrammi si fermano se è
+     nascosto). -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+localStorage.setItem('binottoland-sound', 'off');
+const q = new URLSearchParams(location.search);
+const livello = q.get('grafica') || 'alta';
+localStorage.setItem('binottoland-lobby3d-grafica', livello);
+
+// ---------- aggancio al disegnatore ----------
+let renderer = null, scena = null;
+const contatore = { aperto: false, disegni: 0, triangoli: 0, cpu: 0, perSala: {} };
+const fotogrammi = []; // un elemento per fotogramma della Lobby
+const salaDi = new WeakMap(); // pezzo → sala (dopo l'inventario)
+function chiudiFotogramma() {
+  contatore.aperto = false;
+  fotogrammi.push({ disegni: contatore.disegni, unici: contatore.unici?.size || 0, principale: contatore.principale || 0, passaggi: contatore.passaggi || 0, triangoli: contatore.triangoli, cpu: contatore.cpu, perSala: contatore.perSala });
+  contatore.disegni = contatore.triangoli = contatore.cpu = contatore.principale = contatore.passaggi = 0;
+  contatore.unici = null;
+  contatore.perSala = {};
+}
+function apri() {
+  if (contatore.aperto) return;
+  contatore.aperto = true;
+  queueMicrotask(chiudiFotogramma); // la Lobby disegna tutto il fotogramma in una volta sola
+}
+function aggancia(r) {
+  renderer = r;
+  const diretto = r.renderBufferDirect.bind(r);
+  r.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
+    apri();
+    contatore.disegni++;
+    (contatore.unici ||= new Set()).add(object); // lo stesso pezzo disegnato più volte (vetro vero, bagliore, specchi)
+    const conta = group ? group.count : geometry.index ? geometry.index.count : geometry.attributes.position?.count || 0;
+    const t = (conta / 3) * (object.isInstancedMesh ? object.count : 1);
+    contatore.triangoli += t;
+    const s = salaDi.get(object) || 'altro';
+    contatore.perSala[s] = (contatore.perSala[s] || 0) + 1;
+    // la telecamera della Lobby ha la vista larga (55-68°); specchi, foto dei riflessi e bagliore finale no
+    if (camera?.isPerspectiveCamera && camera.fov >= 55) {
+      contatore.principale = (contatore.principale || 0) + 1;
+      window.telecameraLobby = camera;
+    }
+    return diretto(camera, scene, geometry, material, object, group);
+  };
+  const disegna = r.render.bind(r);
+  r.render = (scene, camera) => {
+    apri();
+    if (scene?.isScene && scene.fog) scena = window.scenaLobby = scene; // la scena della Lobby ha la nebbia
+    contatore.passaggi = (contatore.passaggi || 0) + 1;
+    const t0 = performance.now();
+    const esito = disegna(scene, camera);
+    contatore.cpu += performance.now() - t0;
+    return esito;
+  };
+}
+const primoDisegno = THREE.Object3D.prototype.onBeforeRender;
+THREE.Object3D.prototype.onBeforeRender = function (r, ...resto) {
+  if (!renderer) aggancia(r);
+  return primoDisegno.call(this, r, ...resto);
+};
+
+// ---------- la Lobby, come _prova-lobby.html?avvio ----------
+const app = new Proxy({ games: undefined }, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+window.lobby = lobby;
+const scritta = document.createElement('pre');
+scritta.style.cssText = 'position:fixed;top:6px;left:6px;z-index:99;margin:0;padding:6px 9px;max-width:80vw;max-height:90vh;overflow:auto;white-space:pre-wrap;background:#000d;color:#fff;font:12px ui-monospace,monospace;border-radius:8px';
+document.body.append(scritta);
+const scrivi = s => (scritta.textContent = s);
+scrivi('Misure: aspetto la Lobby…');
+const da = performance.now();
+await new Promise(ok => {
+  const aspetta = setInterval(() => {
+    if (!lobby.loading().ready) return;
+    clearInterval(aspetta);
+    ok();
+  }, 100);
+});
+const pronta = Math.round(performance.now() - da);
+lobby.show();
+const dorme = ms => new Promise(ok => setTimeout(ok, ms));
+// ?vetrofinto: con la Alta i vetri delle sale senza rifrazione (giro 3, luci-calcolate.js, vetroVero)
+if (q.has('vetrofinto')) Object.values(window.luciSale || {})[0]?.vetroVero(false);
+
+// le viste: yaw 0 guarda verso -z (sala tavoli), π verso +z (cinema), π/2 verso -x (sala giochi), -π/2 verso +x
+// (biliardo). Posizioni del personaggio: la telecamera sta 4,6 m dietro di lui (meno se c'è un muro), quindi la vista è
+// da lì. Attenzione: place() non guarda i muri, il punto deve stare dentro una sala
+const P = Math.PI;
+const VISTE = [
+  ['Atrio verso la sala giochi', -2, 0, P / 2],
+  ['Atrio verso il biliardo', 2, 0, -P / 2],
+  ['Atrio verso la sala tavoli', 0, -2, 0],
+  ['Atrio verso il cinema', 0, 2, P],
+  ['Sala giochi dal centro verso l\'atrio', -12, 0, -P / 2],
+  ['Sala giochi dal fondo verso l\'atrio', -14.8, -3, -P / 2],
+  ['Sala giochi verso il fondo', -13, 0, P / 2],
+  // al ritorno dal Lunapark (fromLunapark in lobby3d.js): telecamera nel corridoio
+  ['Ritorno dal Lunapark, nel corridoio', -13.75, -15.7, P],
+  ['Corridoio della Zona verso la sala giochi', -15.95, -12, P],
+  ['Biliardo dal fondo verso l\'atrio', 14, -3, P / 2],
+  ['Sala bowling verso le piste', 26, 1.6, -P / 2],
+  ['Sala tavoli dal fondo verso l\'atrio', 0, -13, P],
+  ['Cinema dal fondo verso l\'atrio', 0, 15, 0],
+  ['Sala poker verso la porta', -14.7, 9, 0],
+  ['Sala poker verso il fondo', -14.7, 10, P]
+];
+// ?viste=parola: solo le viste col nome che la contiene (per rifarne una in fretta)
+const solo = q.get('viste')?.toLowerCase();
+const vistePerProva = VISTE.filter(([n]) => !solo || n.toLowerCase().includes(solo));
+
+// ---------- ?confronta: immagini uguali con e senza pezzi uniti, con e senza porte come finestre ----------
+// Nello stesso istante (niente animazioni in mezzo): si disegna la vista in un'immagine a parte, poi si rimettono al
+// loro posto i pezzi di prima (unione.confronto, unisci-sale.js) e si ridisegna; per le porte, la stessa telecamera
+// con e senza il livello dei pezzi scartati (portali.js, livello 3). Conta i punti diversi di più di 3 su 255.
+if (q.has('confronta')) {
+  const unioni = () => Object.values(window.luciSale || {}).map(s => s.unione).filter(Boolean);
+  scrivi('Confronto: aspetto che i pezzi si uniscano…');
+  let tolti = -1;
+  for (let fermo = 0, t = 0; t < 120 && fermo < 6; t++) {
+    await dorme(1000);
+    const n = unioni().reduce((a, u) => a + u.disegniTolti, 0);
+    fermo = n === tolti && n > 0 ? fermo + 1 : 0;
+    tolti = n;
+  }
+  const W = 360, H = 640;
+  const rt = new THREE.WebGLRenderTarget(W, H);
+  const foto = (cam, mask) => {
+    const c = cam.clone();
+    c.aspect = W / H;
+    c.updateProjectionMatrix();
+    c.layers.mask = mask;
+    renderer.setRenderTarget(rt);
+    renderer.render(scena, c);
+    renderer.setRenderTarget(null);
+    const px = new Uint8Array(W * H * 4);
+    renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+    return px;
+  };
+  const diversi = (a, b) => {
+    let n = 0, max = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      const d = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]));
+      if (d > 3) n++;
+      if (d > max) max = d;
+    }
+    return { punti: n, max };
+  };
+  const esito = [];
+  for (const [nome, x, z, yaw] of vistePerProva) {
+    scrivi(`Confronto: «${nome}»…`);
+    lobby.place(x, z, yaw, 0.08);
+    await dorme(2000);
+    await new Promise(requestAnimationFrame);
+    const cam = window.telecameraLobby;
+    const tutto = 1 | 8; // anche i pezzi scartati dalle porte
+    const unita = foto(cam, tutto);
+    for (const u of unioni()) u.confronto(true);
+    const prima = foto(cam, tutto);
+    for (const u of unioni()) u.confronto(false);
+    const conPorte = foto(cam, 1);
+    const senzaPorte = foto(cam, tutto);
+    const vuota = unita.every(v => v === 0);
+    esito.push({ nome, unione: diversi(prima, unita), porte: diversi(senzaPorte, conPorte), rumore: diversi(unita, senzaPorte), vuota });
+  }
+  window.confrontoEsito = { disegniTolti: tolti, esito };
+  scrivi(
+    [`Confronto: ${tolti} disegni tolti unendo. Punti diversi (su ${W * H}): unione · porte · rumore (stessa foto due volte)`]
+      .concat(esito.map(e => `${e.nome}: ${e.unione.punti} (max ${e.unione.max}) · ${e.porte.punti} (max ${e.porte.max}) · ${e.rumore.punti}${e.vuota ? ' · VUOTA' : ''}`))
+      .join('\n')
+  );
+  await new Promise(() => {}); // qui la pagina si ferma: niente misure
+}
+
+// ---------- sale ----------
+const SALE = [
+  ['Sala poker', p => p.z > 6.15 && p.x > -19.2 && p.x < -10.2 && p.z < 13.5],
+  ['Atrio', p => p.x >= -7 && p.x <= 7 && p.z >= -6.15 && p.z <= 6.15],
+  ['Sala giochi', p => p.x >= -19.6 && p.x < -7 && p.z >= -6.3 && p.z <= 6.3],
+  ['Sala biliardo', p => p.x > 7 && p.x <= 19.3 && p.z >= -6.3 && p.z <= 6.3],
+  ['Sala bowling', p => p.x > 19.3],
+  ['Sala tavoli', p => p.z < -6.15 && p.x >= -7.6 && p.x <= 7.6],
+  ['Sala cinema', p => p.z > 6.15 && p.x >= -7.6 && p.x <= 7.6]
+];
+const nomeSala = p => (SALE.find(([, dentro]) => dentro(p)) || ['Fuori (corridoi, Lunapark, Zona)'])[0];
+const visibile = o => {
+  for (let x = o; x; x = x.parent) if (!x.visible) return false;
+  return true;
+};
+const disegnabile = o => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.geometry;
+const triangoliDi = o => {
+  const g = o.geometry;
+  const n = g.index ? g.index.count : g.attributes.position?.count || 0;
+  return (n / 3) * (o.isInstancedMesh ? o.count : 1);
+};
+const materialiDi = o => [].concat(o.material || []);
+// firma di un materiale: due materiali con la stessa firma sono copie uguali (si potrebbero usare come uno solo)
+const firme = new WeakMap();
+function firmaMateriale(m) {
+  if (firme.has(m)) return firme.get(m);
+  const parti = [m.type];
+  for (const [k, v] of Object.entries(m)) {
+    if (k === 'uuid' || k === 'name' || k === 'id' || k === 'version' || k === 'userData' || k.startsWith('_')) continue;
+    if (v?.isTexture) parti.push(k + '=' + (v.source?.uuid || v.uuid) + v.offset.toArray() + v.repeat.toArray());
+    else if (v?.isColor) parti.push(k + '=' + v.getHexString());
+    else if (typeof v === 'number') parti.push(k + '=' + Math.round(v * 1000) / 1000);
+    else if (typeof v === 'boolean' || typeof v === 'string') parti.push(k + '=' + v);
+  }
+  if (m.onBeforeCompile && m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) parti.push('obc=' + m.uuid); // programma suo
+  const f = parti.join('|');
+  firme.set(m, f);
+  return f;
+}
+// il primo nome che si trova risalendo
+const nomeDi = o => {
+  for (let x = o; x; x = x.parent) if (x.name) return x.name;
+  return '?';
+};
+const disegniDi = o => (Array.isArray(o.material) ? Math.max(1, o.geometry.groups.length) : 1);
+
+// immagini: memoria stimata sulla scheda video (con le mipmap, ×4/3)
+const MAPPE = ['map', 'lightMap', 'aoMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'envMap', 'specularMap', 'clearcoatNormalMap', 'sheenColorMap', 'transmissionMap'];
+function byteImmagine(t) {
+  const im = t.image || t.source?.data;
+  const w = im?.width || im?.[0]?.width || 0, h = im?.height || im?.[0]?.height || 0;
+  if (!w || !h) return { w, h, byte: 0, tipo: t.isVideoTexture ? 'video' : t.isCanvasTexture ? 'tela' : '?' };
+  let perPunto = 4;
+  let tipo = 'normale';
+  if (t.isCompressedTexture) {
+    tipo = 'compressa';
+    perPunto = 1; // ETC2/ASTC/BC7 ≈ 1 byte a punto (ETC1/BC1 0,5)
+  } else if (t.isDataTexture) tipo = t.type === THREE.HalfFloatType ? 'dati 16 bit' : t.type === THREE.FloatType ? 'dati 32 bit' : 'dati';
+  if (t.type === THREE.HalfFloatType) perPunto = 8;
+  if (t.type === THREE.FloatType) perPunto = 16;
+  if (t.isCanvasTexture) tipo = 'tela';
+  if (t.isVideoTexture) tipo = 'video';
+  const mip = t.generateMipmaps || t.mipmaps?.length > 1 ? 4 / 3 : 1;
+  return { w, h, byte: Math.round(w * h * perPunto * mip), tipo };
+}
+
+// ---------- 1. inventario ----------
+scrivi('Misure: Lobby pronta, guardo cosa si muove (8 s)…');
+await dorme(2000);
+const pezzi = [];
+scena.updateMatrixWorld(true);
+scena.traverse(o => {
+  if (disegnabile(o)) pezzi.push({ o, prima: o.matrixWorld.clone() });
+});
+await dorme(8000);
+const sfera = new THREE.Sphere();
+const sale = {};
+const nuovaSala = () => ({ pezzi: 0, visibili: 0, disegni: 0, triangoli: 0, fermi: 0, disegniFermi: 0, chiavi: new Set(), chiaviFirma: new Set(), forme: new Map(), materiali: new Set(), firmeMateriali: new Set(), istanze: 0, trasparenti: 0 });
+for (const { o, prima } of pezzi) {
+  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+  sfera.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+  const nome = sfera.radius > 25 ? 'Grandi (più sale)' : nomeSala(sfera.center);
+  salaDi.set(o, nome);
+  const s = (sale[nome] ||= nuovaSala());
+  s.pezzi++;
+  if (!visibile(o)) continue;
+  s.visibili++;
+  const d = disegniDi(o);
+  s.disegni += d;
+  s.triangoli += triangoliDi(o);
+  if (o.isInstancedMesh) s.istanze++;
+  const mats = materialiDi(o);
+  for (const m of mats) {
+    s.materiali.add(m.uuid);
+    s.firmeMateriali.add(firmaMateriale(m));
+  }
+  const fermo = o.matrixWorld.equals(prima) && !o.isSkinnedMesh && !o.morphTargetInfluences;
+  const trasparente = mats.some(m => m.transparent || m.transmission > 0);
+  if (trasparente) s.trasparenti += d;
+  if (!fermo) continue;
+  s.fermi++;
+  s.disegniFermi += d;
+  // unendo i fermi della sala per materiale (e per tipo: punti, linee, pezzi): un disegno per chiave. I trasparenti
+  // restano a parte (vanno disegnati in ordine), come i pezzi già a «istanze»
+  if (trasparente || o.isInstancedMesh || o.isPoints || o.isLine || o.isSprite)
+    for (let i = 0; i < d; i++) {
+      s.chiavi.add(o.uuid + i);
+      s.chiaviFirma.add(o.uuid + i);
+    }
+  else
+    for (const m of mats) {
+      s.chiavi.add(m.uuid + '|' + o.layers.mask);
+      s.chiaviFirma.add(firmaMateriale(m) + '|' + o.layers.mask); // e con le copie uguali dei materiali messe insieme
+    }
+  // forme ripetute: stessa forma (o stessi vertici) e stesso materiale
+  const g = o.geometry;
+  const firma = (g.attributes.position?.count || 0) + ':' + (g.index?.count || 0) + ':' + mats.map(m => m.name || m.type).join(',');
+  const f = s.forme.get(firma) || { volte: 0, nome: nomeDi(o), stessaForma: new Set(), disegni: 0 };
+  f.volte++;
+  f.disegni += d;
+  f.stessaForma.add(g.uuid);
+  s.forme.set(firma, f);
+}
+const inventario = {};
+for (const [nome, s] of Object.entries(sale)) {
+  const ripetute = [...s.forme.values()].filter(f => f.volte >= 3).sort((a, b) => b.disegni - a.disegni);
+  inventario[nome] = {
+    pezzi: s.pezzi,
+    visibili: s.visibili,
+    disegni: s.disegni,
+    triangoli: Math.round(s.triangoli),
+    materiali: s.materiali.size,
+    materialiDiversi: s.firmeMateriali.size,
+    trasparenti: s.trasparenti,
+    giàIstanze: s.istanze,
+    fermi: s.fermi,
+    disegniFermi: s.disegniFermi,
+    disegniFermiUniti: s.chiavi.size,
+    disegniFermiUnitiCopie: s.chiaviFirma.size,
+    ripetute: ripetute.slice(0, 8).map(f => `${f.nome || '?'} ×${f.volte} (${f.disegni} disegni${f.stessaForma.size === 1 ? ', stessa forma' : ''})`)
+  };
+}
+// immagini
+const immagini = new Map();
+scena.traverse(o => {
+  if (!disegnabile(o)) return;
+  for (const m of materialiDi(o))
+    for (const k of MAPPE) {
+      const t = m[k];
+      // la stessa immagine usata da più materiali (o più copie della texture) sta una volta sola sulla scheda
+      const id = t?.source?.uuid || t?.uuid;
+      if (!t?.isTexture || immagini.has(id)) continue;
+      immagini.set(id, { nome: t.name || t.source?.data?.src?.split('/').pop()?.split('?')[0] || nomeDi(o), campo: k, sala: salaDi.get(o) || '?', ...byteImmagine(t) });
+    }
+});
+const elenco = [...immagini.values()].sort((a, b) => b.byte - a.byte);
+const memoria = {};
+for (const i of elenco) {
+  const m = (memoria[i.sala] ||= { immagini: 0, mb: 0, normali: 0, compresse: 0 });
+  m.immagini++;
+  m.mb += i.byte / 1048576;
+  if (i.tipo === 'compressa') m.compresse++;
+  else m.normali++;
+}
+for (const m of Object.values(memoria)) m.mb = Math.round(m.mb * 10) / 10;
+const perTipo = {};
+for (const i of elenco) {
+  const t = (perTipo[i.tipo] ||= { immagini: 0, mb: 0 });
+  t.immagini++;
+  t.mb += i.byte / 1048576;
+}
+for (const t of Object.values(perTipo)) t.mb = Math.round(t.mb);
+
+// ---------- 2. giro delle viste ----------
+const viste = [];
+for (const [nome, x, z, yaw] of vistePerProva) {
+  scrivi(`Misure: vista «${nome}»…`);
+  lobby.place(x, z, yaw, 0.08); // attenzione: place() non guarda i muri, il punto deve stare dentro una sala
+  await dorme(1800);
+  fotogrammi.length = 0;
+  await dorme(2500);
+  const f = fotogrammi.filter(x => x.disegni > 0);
+  if (!f.length) {
+    viste.push({ nome, errore: 'nessun fotogramma (riquadro nascosto?)' });
+    continue;
+  }
+  const media = k => Math.round(f.reduce((a, x) => a + x[k], 0) / f.length);
+  const perSala = {};
+  for (const x of f) for (const [s, n] of Object.entries(x.perSala)) perSala[s] = (perSala[s] || 0) + n / f.length;
+  const dove = lobby.where();
+  viste.push({
+    nome,
+    dove: `${dove.x.toFixed(1)}, ${dove.z.toFixed(1)}`,
+    telecamera: window.telecameraLobby?.position.toArray().map(v => v.toFixed(2)).join(', '),
+    fotogrammi: f.length,
+    disegni: media('disegni'),
+    conLaTelecamera: media('principale'),
+    pezziDiversi: media('unici'),
+    passaggi: media('passaggi'),
+    triangoli: media('triangoli'),
+    cpuMs: Math.round((f.reduce((a, x) => a + x.cpu, 0) / f.length) * 10) / 10,
+    cpuMsPeggiore: Math.round(Math.max(...f.map(x => x.cpu)) * 10) / 10,
+    perSala: Object.fromEntries(Object.entries(perSala).sort((a, b) => b[1] - a[1]).map(([s, n]) => [s, Math.round(n)]))
+  });
+}
+
+// ---------- risultato ----------
+const info = renderer.info;
+window.misureEsito = {
+  data: new Date().toISOString(),
+  grafica: livello,
+  prontaMs: pronta,
+  schermo: `${renderer.domElement.width}×${renderer.domElement.height}`,
+  programmi: info.programs?.length,
+  memoriaScheda: { ...info.memory },
+  inventario,
+  memoriaImmagini: memoria,
+  immaginiPerTipo: perTipo,
+  immaginiPiùGrandi: elenco.slice(0, 60).map(i => `${(i.byte / 1048576).toFixed(1)} MB · ${i.w}×${i.h} · ${i.tipo} · ${i.campo} · ${i.sala} · ${i.nome}`),
+  viste
+};
+const mbImmagini = Math.round(elenco.reduce((a, i) => a + i.byte, 0) / 1048576);
+const righe = [`Misure, grafica ${livello}: Lobby pronta in ${(pronta / 1000).toFixed(1)} s, ${info.programs?.length} programmi, immagini ~${mbImmagini} MB sulla scheda`, '', 'Sala: disegni (fermi → uniti → uniti con le copie) · triangoli · materiali (diversi)'];
+for (const [n, s] of Object.entries(inventario).sort((a, b) => b[1].disegni - a[1].disegni))
+  righe.push(`${n}: ${s.disegni} (${s.disegniFermi} → ${s.disegniFermiUniti} → ${s.disegniFermiUnitiCopie}) · ${Math.round(s.triangoli / 1000)}k · ${s.materiali} (${s.materialiDiversi})`);
+righe.push('', 'Vista: disegni (pezzi diversi) · passaggi · triangoli · ms del processore');
+for (const v of viste) righe.push(v.errore ? `${v.nome}: ${v.errore}` : `${v.nome}: ${v.disegni} (${v.pezziDiversi}) · ${v.passaggi} · ${Math.round(v.triangoli / 1000)}k · ${v.cpuMs} (peggiore ${v.cpuMsPeggiore})`);
+scrivi(righe.join('\n'));
+const copia = document.createElement('button');
+copia.textContent = 'Copia';
+copia.style.cssText = 'position:fixed;top:6px;right:6px;z-index:99';
+copia.onclick = () => navigator.clipboard.writeText(JSON.stringify(window.misureEsito, null, 2));
+document.body.append(copia);
+</script>
+</body></html>

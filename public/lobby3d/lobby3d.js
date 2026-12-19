@@ -43,46 +43,47 @@ import { buildSecurityRoom, SEC, wallUV } from './security-room.js?v=a498de6ad0'
 import { H, CINEMA_H, CINEMA_END, CINEMA_DROP, SCREEN_W, SCREEN_H, SCREEN_Y, DOOR, DOOR_H, R, ARCADE, BOARD } from './costanti.js?v=ad27530f7e';
 import { collideBoxes } from './urti.js?v=46a6400a12';
 import { CSS, HTML } from './stile.js?v=66767f36f6';
+import { vedi } from './vedi.js?v=a9002036de';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
 import { createWalls } from './muri.js?v=469973718a';
-import { createLights } from './luci.js?v=cfecf6a73b';
+import { createLights } from './luci.js?v=8eb28bd350';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=612bf61d9c';
 import { creaBagliore } from './bagliore.js?v=113e5d1c58';
-import { creaPortali } from './portali.js?v=40574bc066';
+import { creaPortali } from './portali.js?v=b415bb96f5';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
 import { buildBoard } from './bacheca.js?v=a98d257d26';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
-import { buildAtrium } from './atrio.js?v=9237da9505';
-import { buildCardRoom } from './sala-tavoli.js?v=b33b410481';
-import { buildBilliardRoom } from './sala-biliardo.js?v=447b44d990';
-import { buildBowlingRoom } from './sala-bowling.js?v=f68e183b7f';
+import { buildAtrium } from './atrio.js?v=474be69c61';
+import { buildCardRoom } from './sala-tavoli.js?v=2e6e875a07';
+import { buildBilliardRoom } from './sala-biliardo.js?v=723a4a6229';
+import { buildBowlingRoom } from './sala-bowling.js?v=d2326f2afd';
 import { ARCO, BOWL } from './bowling-misure.js?v=7b46a3a3d0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
 import { buildProjector } from './proiezione.js?v=6733dbf921';
-import { buildCinemaRoom } from './sala-cinema.js?v=e3e595875b';
+import { buildCinemaRoom } from './sala-cinema.js?v=4e7dfa37d9';
 import { buildFilm } from './film.js?v=db2713ae86';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=75fcae6cdb';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=1ebcabecbd';
+import { buildMachines } from './macchinette.js?v=50f58a33ea';
 import { buildWallet } from './portafoglio.js?v=557253b7b9';
-import { buildSecretDoor } from './porta-segreta.js?v=ecbb432310';
+import { buildSecretDoor } from './porta-segreta.js?v=b545ab06c5';
 import { buildDoors } from './porte.js?v=473a670969';
-import { buildStools } from './sgabelli.js?v=758262a5db';
+import { buildStools } from './sgabelli.js?v=a79dfe64a3';
 import { buildArcade } from './sala-giochi.js?v=016c00780a';
 import { buildPeers } from './persone.js?v=ae2759424c';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=5033dfba5d';
-import { buildSeats } from './sedute.js?v=85d8d58a73';
+import { buildSeats } from './sedute.js?v=07178e75f3';
 import { buildMovement } from './movimento.js?v=e722a7066c';
 import { buildControls } from './comandi.js?v=fcb02af78b';
-import { misuraImpronta } from './impronta.js?v=a9e76efe48';
-import { creaGtCabinato } from './gt-cabinato.js?v=949704c8ef';
+import { misuraImpronta } from './impronta.js?v=e85e9a7ad6';
+import { creaGtCabinato } from './gt-cabinato.js?v=e06a1aa707';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloAdmin } from './pannello-admin.js?v=ecac9db4c7';
-import { creaLuciCalcolate } from './luci-calcolate.js?v=c5b906bcb0';
+import { creaPannelloAdmin } from './pannello-admin.js?v=fb2b4a2e72';
+import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
 import { creaScivolo } from './scivolo.js?v=56623386eb';
 
@@ -580,8 +581,8 @@ tableFootball.open(s.team,s.pair);return}
         camera.lookAt(target);
       }else camera.lookAt(camera.position.x-Math.sin(yaw),eyeY-Math.tan(cam.pitch),camera.position.z-Math.cos(yaw));
     }
-    if(playing()){stick.hidden=true;actB.hidden=true}else if(!sedute.seating){stick.hidden=!touch||bacheca.boardOpen||vendMode;actB.hidden=!near||bacheca.boardOpen}
-    moves.hidden=!touch||sedute.seating||playing()||bacheca.boardOpen||!!parked||vendMode; // a una macchinetta niente cerchi, come seduti
+    if(playing()){vedi(stick,true);vedi(actB,true)}else if(!sedute.seating){vedi(stick,!touch||bacheca.boardOpen||vendMode);vedi(actB,!near||bacheca.boardOpen)}
+    vedi(moves,!touch||!!sedute.seating||playing()||bacheca.boardOpen||!!parked||vendMode); // a una macchinetta niente cerchi, come seduti
     if(!helpPanel.hidden)renderHelp(); // l'elenco segue quello che stai facendo
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}

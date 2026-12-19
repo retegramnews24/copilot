@@ -5,11 +5,18 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei commit e nei documenti dei giochi).
+Aggiornato il 19 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.25** (18 dicembre, col sì del proprietario dopo la sua prova su staging: Binotto Rally da
+- `main` e `staging`: **1.1.26** (18 dicembre, notte, su richiesta del proprietario, «porta su main tutto», **senza la
+  prova su staging**: sala bowling nella Lobby 3D col gioco da soli e da 2 a 8, anche a squadre; tiro col modo 2).
+  **Prove di GitHub verdi** (run 161, 11 minuti e mezzo; le pagine in tre parti tutte passate); numero sull'app vera
+  da guardare; il bowling **da provare sull'app vera**, meglio in due. La 1.1.25 sull'app vera non c'è mai arrivata:
+  le sue prove erano cadute in «Pagine nel browser (parte 3)» (quale pagina non si è visto: il registro di GitHub si
+  legge solo da collegati) e il cancello di Cloudflare (`deploy-gate.mjs`) l'ha fermata; arriva ora con la 1.1.26.
+- Prima la **1.1.25** (18 dicembre, col sì del proprietario dopo la sua prova su staging: Binotto Rally da
   soli, online, cabinati 3 e 4 col Link e la corsa dal vivo; volume in GT e Rally; nome piccolo sopra le auto in GT;
   portale e scivolo nella Lobby 3D; cinema acceso in tutta la Lobby; quadro di Binottoland sulla parete del murale).
   Prove di GitHub e numero sull'app vera **da controllare**.
@@ -52,6 +59,46 @@ Aggiornato il 12 dicembre 2026 (sfoltito: la storia dei lavori chiusi è nei com
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
+
+## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
+
+- Richiesta del proprietario: unire i pezzi che non si muovono, più fotogrammi, stabilità, calcolo finale delle luci
+  in Blender. Quattro giri (`docs/prestazioni.md`, «Giro 1 del 19 dicembre 2026»): 1 misure, 2 unioni e porte senza
+  cambiare l'aspetto, 3 scelte da mostrare in una pagina di prova, 4 calcolo finale in Blender.
+- **Giro 1 fatto** (solo misure, gioco non toccato): pagina `anteprima/_prova-misure.html`. Trovati: corridoi del
+  Lunapark e della Zona senza le porte come finestre (al ritorno dal Lunapark 2.168 disegni), vetro vero che con la
+  Alta raddoppia i disegni quando è in vista, pezzi fermi da 2.147 a circa 1.320 disegni unendoli, circa 375 MB di
+  immagini sulla scheda video (261 MB sono tele disegnate dal codice), 514 programmi e 10 s di preparazione con la
+  Bassa. La grafica persa si riprende da sola.
+- **Deciso dal proprietario (19 dicembre 2026): le luci del pannello sono quelle definitive**, si può fare il calcolo
+  finale in Blender (`tutto(..., finale=True)`), dopo il giro 2.
+- **Giro 2 fatto, su `staging`** (aspetto identico, `docs/prestazioni.md`, «Giro 2»): corridoi del Lunapark e della
+  Zona nelle porte come finestre (ritorno dal Lunapark da 2.168 a 987 disegni), pezzi fermi uniti sala per sala
+  (`public/lobby3d/unisci-sale.js`: 301 disegni in meno con la Alta, le viste pesanti dal 10 al 20% in meno), che si
+  sciolgono da soli se qualcuno tocca un pezzo. Confronto delle immagini a 0 punti diversi (al massimo 31 su 230.400);
+  impronta della Lobby riscritta (oggetti 4.244 → 3.946). **Da provare dal proprietario su staging:** giocare come
+  sempre in tutte le sale (macchinette, cabinati, flipper, balilla, biliardo, cinema), tornare dal Lunapark, cambiare
+  grafica da Bassa ad Alta a Lobby aperta; se qualcosa sembra fermo o fuori posto, dirlo.
+- **Giro 3 fatto, su `staging`. Scelta del proprietario (19 dicembre 2026): vetro finto e mappe delle luci PNG a
+  1024** (`docs/prestazioni.md`, «Giro 3»). Con la Alta i vetri di cabinati, slot, porta del Lunapark e vetrine
+  dell'atrio non rifrangono più (disegni quasi dimezzati dove un vetro è in vista: atrio verso la sala giochi da 1.412 a
+  731); mappe delle luci da 22,5 a 6,8 MB da scaricare e da 107 a 27 MB sulla scheda video. Sala poker non toccata.
+  **Da guardare dal proprietario su staging con la Alta:** cabinati, slot, vetrine, e le ombre dei muri nelle sale.
+- Staging provato dal proprietario dopo i giri 2 e 3: «tutto a posto» (19 dicembre 2026).
+- **Giro 4 (19 dicembre 2026, su `staging`):** calcolo finale in Blender di atrio, sala giochi, biliardo, tavoli e
+  cinema con le stesse forze delle luci di prima (la tinta non cambia), più raggi e il pulitore; **sala bowling con le
+  luci calcolate e i riflessi al loro posto** (prima solo le luci del gioco). `docs/prestazioni.md`, «Giro 4». **Da
+  guardare dal proprietario su staging con Media o Alta:** la sala bowling (piste, muri, divani), e che le altre sale
+  siano come prima ma senza grana.
+- **Giro 5 (19 dicembre 2026, su `staging`, `e7d53e9`): l'app vera coi DevTools di Telegram** (`docs/prestazioni.md`,
+  «Giro 5»). Grafica Alta sul computer del proprietario: tutte le sale a 70-72 fps (il tetto). Col processore rallentato
+  4 volte (telefono medio) trovati e corretti il ricalcolo degli stili della pagina (15% del tempo: «hidden» e barrette
+  della radio riscritti a ogni fotogramma) e le porte come finestre (13%). Rimisurato sull'app vera: stili e
+  impaginazione da 1.059 a 53 ms su 7 s, porte al 4,9%; poi il pannello a tessere dell'atrio rilegge la sua tela 8 volte
+  al secondo invece di 30 (era il 14%).
+- **Quadri delle corse in sala biliardo (19 dicembre 2026, richiesta del proprietario con la sua foto):** «Monza ’26»
+  sulle targhette del primo e del terzo quadro (da sinistra guardando la porta dell'atrio), il secondo ha la sua foto
+  della Ferrari hypercar da vicino (`sala-biliardo.js`, `models/quadro-corse-2.jpg`). Visto nell'anteprima.
 
 ## Programma del 18 dicembre 2026 (chiesto dal proprietario la notte del 17)
 

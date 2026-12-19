@@ -8,7 +8,7 @@
 // luci restano come sono. La lista si rifà ogni 2 secondi (chi entra o esce, cose che arrivano) e subito quando la porta
 // si apre o si chiude; uscendo tutto torna com'era.
 import * as THREE from 'three';
-import { LIVELLO_PORTALI } from './portali.js?v=40574bc066';
+import { LIVELLO_PORTALI } from './portali.js?v=b415bb96f5';
 
 // scatola: la stanza; accanto: la sala che si vede dalla porta aperta
 export function creaStanzaChiusa(scene, scatola, accanto, propria) {

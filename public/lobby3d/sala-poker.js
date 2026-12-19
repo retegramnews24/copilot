@@ -21,8 +21,8 @@ import { creaBarman, barModello } from './barman.js?v=8969001577';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=508c175729';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaStanzaChiusa } from './stanza-chiusa.js?v=e85b6c1388';
-import { creaPoker } from './poker.js?v=5215801bcf';
+import { creaStanzaChiusa } from './stanza-chiusa.js?v=79c3c22874';
+import { creaPoker } from './poker.js?v=e8c970db6e';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
 // dal modello (coordinate della stanza, Blender): tavolo, caminetto, mobiletto col tablet
