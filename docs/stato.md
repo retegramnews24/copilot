@@ -10,6 +10,11 @@ giochi).
 
 ## Versioni
 
+- `main` e `staging`: **1.1.27** (19 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a
+  posto»): prestazioni giri 1-5 (pezzi fermi uniti, corridoi nelle porte come finestre, vetro finto con la Alta, mappe
+  delle luci a 1024, calcolo finale delle luci in tutte le sale, sala bowling con le luci calcolate, meno lavoro per il
+  processore), quadri di Monza in sala biliardo. `main` 1e6139c, staging c331ffd. **Prove di GitHub e numero sull'app
+  vera da guardare.**
 - `main` e `staging`: **1.1.26** (18 dicembre, notte, su richiesta del proprietario, «porta su main tutto», **senza la
   prova su staging**: sala bowling nella Lobby 3D col gioco da soli e da 2 a 8, anche a squadre; tiro col modo 2).
   **Prove di GitHub verdi** (run 161, 11 minuti e mezzo; le pagine in tre parti tutte passate); numero sull'app vera
