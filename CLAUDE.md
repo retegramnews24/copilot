@@ -70,7 +70,8 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   `test:simulator`, `test:access`, `test:table-runtime`, `test:multiplayer-runtime`, `test:pagine`) li fa GitHub
   dopo il push su `main`; in locale si lanciano solo quelli che servono al giro (o tutti se il proprietario lo chiede).
   Su GitHub girano insieme su più macchine (dal 15 dicembre 2026): i primi otto in un lavoro, `test:pagine` diviso in
-  tre parti (`PAGINE_PARTE`, una Lobby 3D intera per parte), le partite lunghe a parte (non bloccano).
+  quattro parti (`PAGINE_PARTE`, una pagina con la Lobby 3D intera per parte: con una pagina così in più, una parte in
+  più in `tests.yml` e `PARTI` in `tests/pagine.test.mjs`), le partite lunghe a parte (non bloccano).
 - `test:pagine` apre le pagine dei giochi e dell'app in Chrome o Edge senza finestra (Playwright, `playwright-core`) e
   fallisce su un errore o un file mancante; controlla anche l'impronta della Lobby 3D. Pagina o gioco nuovo: va
   aggiunto all'elenco in `tests/pagine.test.mjs`. Utile anche su staging dopo una modifica a una pagina (circa 1 minuto).

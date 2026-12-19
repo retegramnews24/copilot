@@ -101,8 +101,10 @@ const PAGES = [
 // Su GitHub le pagine si dividono in tre lavori che girano insieme (PAGINE_PARTE=1, 2 o 3, in
 // .github/workflows/tests.yml; 15 dicembre 2026, il proprietario: «facciamo di meglio»): le tre che aspettano tutta
 // la Lobby 3D (circa 2,5 minuti l'una sulla macchina di GitHub) una per parte, le altre a turno. Senza PAGINE_PARTE
-// (in locale) tutte.
-const PARTI = 3;
+// (in locale) tutte. Le parti sono tante quante le pagine pesanti (19 dicembre 2026: arrivata la quarta, la prova del
+// bowling nella Lobby, la parte 1 ne aveva due e il giro passava da 6 a 11 minuti): se se ne aggiunge una, una parte in
+// più anche in .github/workflows/tests.yml (matrix.parte)
+const PARTI = 4;
 const parte = Number(process.env.PAGINE_PARTE) || 0;
 let leggere = 0,
   pesanti = 0;
