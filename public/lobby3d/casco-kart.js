@@ -1,12 +1,12 @@
 // Sbinno Kart in sala biliardo (docs/kart.md, «Il posto nella Lobby 3D»; richiesta del proprietario, 24 dicembre 2026):
-// sulla parete di fronte alle freccette, tra l'«8» al neon e il jukebox, un casco appeso con l'insegna al neon sopra.
+// sulla parete di fronte alle freccette, tra l'«8» al neon (accanto a «Biliardo») e il jukebox, un casco appeso con l'insegna al neon sopra.
 // Avvicinandosi compare il tasto, che apre la scelta «Da solo» / «Online» (menu-gioco.js). Il casco viene da Blender
 // (blender/casco_kart_build.py): muro su z = 0, davanti verso +z, altezze vere da terra.
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 
-export const POSTO_CASCO = { x: 16.86, z: -6 };
+export const POSTO_CASCO = { x: 15.8, z: -6 };
 
 export function buildCascoKart({ app, plane, scene, solid, spots }) {
   const { x, z } = POSTO_CASCO;

@@ -127,12 +127,12 @@ come quelle di GT e Rally.
 
 ### Il posto nella Lobby 3D
 
-- Parete nord della sala biliardo, tra l'«8» al neon e il jukebox (centro a x 16,86): `public/lobby3d/casco-kart.js`.
+- Parete nord della sala biliardo, tra l'«8» al neon e il jukebox (centro a x 15,8): `public/lobby3d/casco-kart.js`.
   Il tasto «Apri · Sbinno Kart» apre la scelta «Da solo» / «Online»; uscendo dal gioco si torna nella Lobby 3D.
 - Il casco è quello del kart, appeso per il cinturino: `blender/casco_kart_build.py` →
   `public/lobby3d/models/casco-kart.glb`. Resta con la luce del gioco, quindi le luci calcolate della sala non si rifanno.
-- Lo sgabello che stava lì sotto è passato da x 17 a x 15,4 (`sgabelli.js` e `server/club/club-stools.js`). Dove il
-  server ha già salvato una posizione vale quella: se è rimasto sotto il casco, si sposta a mano.
+- 24 dicembre 2026, il proprietario su una foto: tutto più a sinistra, l'«8» subito dopo «Biliardo» (x 14,05) e casco e
+  scritta dove c'era l'«8». Gli sgabelli sono quelli di prima.
 
 ### Rete
 

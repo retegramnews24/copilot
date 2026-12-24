@@ -99,6 +99,16 @@ giochi).
 - **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
   realistico come quello dei kart.
 
+## Jukebox vero in sala biliardo (chiesto il 24 dicembre 2026, per dopo)
+
+- Il proprietario: il jukebox resta dov'è, accanto al casco dei kart, ma deve diventare «un vero jukebox»: i dischi
+  dentro che si muovono e le canzoni che si possono scegliere; schermo in alto e scritta «Jukebox» sul davanti (dalla
+  sua foto). «Al jukebox pensiamo dopo»: non ancora cominciato. Oggi è una cassa nel codice (`sala-biliardo.js`, `jb`).
+- Musica, idea del proprietario: chi apre il jukebox entra col suo account Spotify e la musica gira da lì, senza
+  caricare niente. **Da controllare prima di cominciare** (sulle regole aggiornate): serve Spotify Premium, il lettore
+  dentro Telegram sul telefono, quanti account ammette un'app non approvata, come farla sentire a tutti insieme.
+  Alternativa da confrontare: i video di YouTube, senza account.
+
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 
 - Richiesta del proprietario: unire i pezzi che non si muovono, più fotogrammi, stabilità, calcolo finale delle luci

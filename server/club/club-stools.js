@@ -1,9 +1,8 @@
 // The socket holds the reservation. Storage holds the last confirmed placement.
 const start = Array.from({ length: 12 }, (_, i) =>
   i < 8
-    ? // quello sud a x 17 sta a x 16,4: davanti al bersaglio delle freccette c'è la corsia di tiro (docs/freccette.md);
-      // quello nord a x 15,4: a 17 finiva sotto il casco di Sbinno Kart (docs/kart.md)
-      { x: i === 7 ? 16.4 : i === 6 ? 15.4 : [9, 11.6, 14.4, 17][i >> 1], z: i % 2 ? 5.6 : -5.6 }
+    ? // quello sud a x 17 sta a x 16,4: davanti al bersaglio delle freccette c'è la corsia di tiro (docs/freccette.md)
+      { x: i === 7 ? 16.4 : [9, 11.6, 14.4, 17][i >> 1], z: i % 2 ? 5.6 : -5.6 }
     : // sala giochi, come public/lobby3d/sgabelli.js (posti scelti in blender/sala-giochi.blend, 6 dicembre 2026)
       [
         { x: -17.35, z: -3.72 },
