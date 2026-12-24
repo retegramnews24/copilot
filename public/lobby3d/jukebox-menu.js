@@ -8,13 +8,13 @@ const STILE = `
  padding:calc(var(--st,0px) + 12px) calc(var(--sr,0px) + 14px) calc(var(--sb,0px) + 12px) 14px;border:0;border-left:1px solid #8a6d32;
  background:rgba(17,14,22,.95);color:#f3efe4;font:15px system-ui,sans-serif;display:flex;flex-direction:column;gap:10px;overflow:hidden}
 .l3d-juke:not([open]){display:none}
-.l3d-juke.sotto{inset:auto 0 0 0;width:100%;height:52%;border-left:0;border-top:1px solid #8a6d32;border-radius:18px 18px 0 0;padding-left:calc(var(--sl,0px) + 14px);padding-top:12px}
+.l3d-juke.sotto{inset:auto 0 0 0;width:100%;height:54%;border-left:0;border-top:1px solid #8a6d32;border-radius:18px 18px 0 0;padding-left:calc(var(--sl,0px) + 14px);padding-top:12px}
 .l3d-juke::backdrop{background:transparent}
 .l3d-juke header{display:flex;align-items:center;gap:10px}
-.l3d-juke h3{margin:0;flex:1;font-size:18px;color:#ffd257}
+.l3d-juke h3{margin:0;font-size:18px;color:#ffd257}
 .l3d-juke h4{margin:12px 0 4px;font-size:13px;color:#ffd257;font-weight:700}
-.l3d-juke .ora{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
-.l3d-juke .ora>div{flex:1 1 150px;min-width:0}
+.l3d-juke .ora{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
+.l3d-juke .ora>div{flex:1;min-width:0}
 .l3d-juke strong,.l3d-juke small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .l3d-juke small{color:#bfb6cc;font-size:12.5px}
 .l3d-juke form{display:flex;gap:8px}
@@ -25,11 +25,11 @@ const STILE = `
 .l3d-juke .voce{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.09)}
 .l3d-juke .voce>div{flex:1;min-width:0}
 .l3d-juke .voce b{flex:none;width:34px;color:#ffd257;font-size:14px}
-.l3d-juke .voce button,.l3d-juke .ora button{padding:0 14px;font-size:14px}
-.l3d-juke .vol{display:flex;align-items:center;gap:8px;font-size:14px}
-.l3d-juke .vol input{flex:1;accent-color:#ffd257}
+.l3d-juke .voce button,.l3d-juke .ora button{flex:none;padding:0 12px;font-size:14px}
+.l3d-juke .vol{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:14px}
+.l3d-juke .vol input{flex:1;min-width:0;accent-color:#ffd257}
 /* telefono in orizzontale: poco posto in altezza, scorre tutto il menu e non solo la lista */
-@media (max-height:480px){.l3d-juke:not(.sotto){overflow:auto}.l3d-juke:not(.sotto) .liste{flex:none;overflow:visible}.l3d-juke:not(.sotto) .vol{order:1}.l3d-juke:not(.sotto) .liste{order:2}}
+@media (max-height:480px){.l3d-juke:not(.sotto){overflow:auto}.l3d-juke:not(.sotto) .liste{flex:none;overflow:visible}}
 `;
 
 // col menu aperto i tasti della Lobby sotto spariscono
@@ -97,7 +97,8 @@ export function creaMenuJukebox({ app, el, touch, manda, stato, volume, setVolum
     cursore.setAttribute('aria-label', 'Volume del jukebox, solo per te');
     cursore.oninput = () => setVolume(Number(cursore.value));
     vol.append(cursore);
-    d.append(testa, ora, form, avviso, liste, vol);
+    testa.insertBefore(vol, x);
+    d.append(testa, ora, form, avviso, liste);
     // toccando fuori si chiude; i tasti e i tocchi dentro non arrivano alla Lobby
     d.addEventListener('click', e => {
       if (e.target === d && !dentro(e)) chiudi();
