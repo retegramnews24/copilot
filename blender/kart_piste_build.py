@@ -215,6 +215,7 @@ def barriere():
         for i in range(da, a + 12):
             esterni[-v].add(i % n)
     g, b, neon = Pezzo(), Pezzo(), Pezzo()
+    posti = []  # pile di gomme: x, z, colore della cima (1 bianca); il gioco le ripete da un modello solo
     for lato, L in BARRIERE.items():
         vic = np.linalg.norm(P[:, None] - L[None], axis=2).argmin(0)
         N = len(L)
@@ -224,6 +225,7 @@ def barriere():
                 c = B(L[k])
                 gruppo = (k // 4) % 2
                 r = 0.29
+                posti += [round(float(L[k][0]), 2), round(float(L[k][1]), 2), gruppo]
                 fila = [(-0.07, r), (0.28, r), (0.315, r * 0.84), (0.35, r), (0.61, r), (0.64, r * 0.84)]
                 g.tornio(fila, M['gomma'], c, 'z', 6, chiuso=False)
                 g.tornio([(0.64, r * 0.84), (0.67, r), (0.93, r)], M['gomma_bianca' if gruppo else 'barr_a'], c, 'z', 6)
@@ -244,7 +246,7 @@ def barriere():
             if NOTTE:
                 neon.tubo([a_ + Vector((0, 0, 0.66)), z_ + Vector((0, 0, 0.66))], 0.035, M['oro'], lati=4)
             k = q
-    g.oggetto('gomme', PISTA)
+    g.oggetto('gomme', PISTA)['posti'] = [float(x) for x in posti]
     b.oggetto('barriere', PISTA, liscio=0)
     if NOTTE:
         neon.oggetto('neon_barriere', PISTA)

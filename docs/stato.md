@@ -80,12 +80,17 @@ giochi).
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## Sbinno Kart (24 dicembre 2026, tappa 1: Blender)
+## Sbinno Kart (24 dicembre 2026, tappe 1 e 2: Blender e prova di guida)
 
 - Richiesta del proprietario: un gioco di kart in stile Karting Superstars, prima piste e kart in Blender, poi il gioco
   su un cabinato nuovo (a cui si pensa dopo). Tutto in `docs/kart.md`.
 - **Fatto, sul ramo `claude/epic-ride-ohgwcm` (non su `staging`):** kart col casco e tre piste (Kartodromo Binotto, Porto Vecchio, Notte al Luna
   Park). Niente ancora nel gioco. **Da guardare dal proprietario in Blender**: forma del kart, tracciati, paesaggi.
+- **Fatta la prova di guida** (`/_prova-kart.html`, stesso ramo): gara contro il computer, guida nuova con la
+  derapata, controller, suono di un due tempi simulato. **Da provare dal proprietario**: quanto va di traverso (cursore
+  «Scivolata»), il suono (Claude non può ascoltarlo, l'ha controllato solo coi numeri), un controller vero.
+- **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
+  realistico come quello dei kart.
 - **Nome deciso dal proprietario: Sbinno Kart.** Gettoni, piloti, urti e cabinati si chiedono prima della tappa 3.
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
