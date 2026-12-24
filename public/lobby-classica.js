@@ -1,7 +1,7 @@
 import { campaignInfo } from './golf/courses.js?v=9eeb7374f6';
 import { pref } from './prefs.js?v=bd123656a4';
-import { gameTitle, staged, gameLimits, ongoing, isLongTurn, LONG_LIMIT } from './game-info.js?v=eca5492c78';
-import { renderMyGames, myTables } from './my-games.js?v=8088d8e9c8';
+import { gameTitle, staged, gameLimits, ongoing, isLongTurn, LONG_LIMIT } from './game-info.js?v=1daa19ee97';
+import { renderMyGames, myTables } from './my-games.js?v=7dc97694da';
 import { makeAvatar } from './avatar.js?v=7a059821b4';
 
 export function createClassicLobby(kit) {
@@ -9,6 +9,7 @@ export function createClassicLobby(kit) {
     $,
     arcade,
     biliardo,
+    risiko,
     cinema,
     f1,
     golf,
@@ -32,6 +33,7 @@ export function createClassicLobby(kit) {
         g.game !== 'golf' &&
         g.game !== 'f1' &&
         g.game !== 'biliardo' &&
+        g.game !== 'risiko' &&
         g.game !== 'moto-trial' &&
         g.game !== 'binotto-gt' &&
         g.game !== 'binotto-rally' &&
@@ -80,7 +82,8 @@ export function createClassicLobby(kit) {
               'sbinno-kart',
               'ruggine-89',
               'f1',
-              'biliardo'
+              'biliardo',
+              'risiko'
             ].includes(g.game)
               ? 'sala '
               : 'Tavolo ') +
@@ -162,7 +165,7 @@ export function createClassicLobby(kit) {
         $('games').append(card);
         continue;
       }
-      if (game.game === 'biliardo') {
+      if (game.game === 'biliardo' || game.game === 'risiko') {
         const card = document.createElement('article'),
           title = document.createElement('strong'),
           info = document.createElement('p'),
@@ -175,6 +178,7 @@ export function createClassicLobby(kit) {
           '/' +
           game.capacity +
           ' giocatori' +
+          (game.bots ? ' + ' + game.bots + ' computer' : '') +
           (game.phase === 'waiting' ? ' · In attesa' : ' · In gioco');
         const mine = game.players.some(p => p.id === kit.identity?.player);
         enter.disabled = !kit.identity;
@@ -183,7 +187,7 @@ export function createClassicLobby(kit) {
           : game.phase === 'waiting' && game.players.length < game.capacity
             ? 'Entra'
             : 'Guarda';
-        enter.onclick = () => biliardo.open(game.room);
+        enter.onclick = () => (game.game === 'risiko' ? risiko : biliardo).open(game.room);
         card.append(title, info, enter);
         $('games').append(card);
         continue;
@@ -373,7 +377,8 @@ export function createClassicLobby(kit) {
           'sbinno-kart',
           'ruggine-89',
           'f1',
-          'biliardo'
+          'biliardo',
+          'risiko'
         ].includes(game.game)
       )
         continue;

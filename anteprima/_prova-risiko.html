@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prova · Risiko online</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #111;
+        color: #eee;
+        font: 15px system-ui;
+      }
+      body.due {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 4px;
+      }
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      section {
+        position: fixed;
+        inset: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Risiko online (docs/risiko.md) senza Cloudflare: due telefoni affiancati, Anna e Bea, ognuno col collegamento
+     vero dell'app (public/risiko-link.js), e la stanza vera (server/games/risiko-server.js) che gira in questa
+     pagina. Anna crea dal menu («Online»), Bea entra con «Gioca». ?via: la partita c'è già, Bea è già entrata. -->
+    <script type="module">
+      const Q = new URLSearchParams(location.search),
+        CHI = { a: { player: 'p-anna', name: 'Anna' }, b: { player: 'p-bea', name: 'Bea' } },
+        io = Q.get('chi');
+      if (io) {
+        // un telefono: il tasto «Gioca» e il riquadro del gioco, come nell'app
+        document.body.innerHTML = `<p id="riga" style="padding:20px">${CHI[io].name} · <button id="play-risiko">Gioca a Risiko</button> <span id="err"></span></p>
+          <section id="risiko-overlay" hidden><iframe id="risiko-frame"></iframe></section>`;
+        const { createRisikoLink } = await import('/risiko-link.js');
+        window.link = createRisikoLink({
+          me: () => CHI[io],
+          request: (path, data) => parent.richiesta(io, path, data),
+          onError: m => (document.getElementById('err').textContent = m),
+          enterFullscreen() {},
+          sendPresence() {},
+          roomClosed() {},
+          safeInsets: () =>
+            Object.fromEntries(['top', 'bottom', 'left', 'right'].map(k => [k, { system: 0, content: 0 }])),
+          games: () => parent.partite()
+        });
+        parent.pronto?.(io);
+      } else {
+        document.body.className = 'due';
+        const { RisikoRoom } = await import('/server/games/risiko-server.js');
+        const memoria = new Map();
+        let sveglia = 0,
+          elenco = [],
+          fila = Promise.resolve(),
+          stanza = null;
+        const nuova = () => {
+          const ctx = {
+            storage: {
+              get: async k => structuredClone(memoria.get(k)),
+              put: async (k, v) => void memoria.set(k, structuredClone(v)),
+              deleteAll: async () => memoria.clear(),
+              deleteAlarm: async () => clearTimeout(sveglia),
+              setAlarm: async t => {
+                clearTimeout(sveglia);
+                sveglia = setTimeout(() => stanza.alarm(), Math.max(0, t - Date.now()));
+              }
+            },
+            // una richiesta per volta, come nella Durable Object
+            blockConcurrencyWhile: f => (fila = fila.catch(() => {}).then(f))
+          };
+          stanza = new RisikoRoom(ctx, {});
+          stanza.lobby = async (cosa, dati) => {
+            if (cosa === 'update') elenco = [dati];
+            if (cosa === 'remove') elenco = [];
+            if (cosa === 'result') window.risultato = dati;
+            return new Response('{}');
+          };
+          return stanza;
+        };
+        nuova();
+        window.partite = () => elenco;
+        window.salvata = () => memoria.get('risiko');
+        window.richiesta = async (chi, path, data) => {
+          const crea = path === '/api/create';
+          const r = await stanza.fetch(
+            new Request('https://prova' + (crea ? '/risiko/init' : path), {
+              method: data ? 'POST' : 'GET',
+              headers: { 'X-Checkmate-User': JSON.stringify({ id: chi, ...CHI[chi] }) },
+              body: data
+                ? JSON.stringify(crea ? { ...data, room: crypto.randomUUID(), number: 1 } : data)
+                : undefined
+            })
+          );
+          const o = await r.json();
+          if (!r.ok) throw Object.assign(Error(o.error), { status: r.status });
+          if (crea) elenco = [o.summary];
+          return o;
+        };
+        if (Q.has('via')) {
+          await richiesta('a', '/api/create', {
+            conf: { mappa: Q.get('via') || 'sicilia', persone: 2, computer: 1, livello: 'medio' }
+          });
+          await richiesta('b', '/risiko/join', {});
+        }
+        window.pronto = chi =>
+          Q.has('via') &&
+          document.getElementById(chi).contentWindow.document.getElementById('play-risiko').click();
+        for (const chi of ['a', 'b']) {
+          const f = document.createElement('iframe');
+          f.id = chi;
+          f.src = '?chi=' + chi;
+          document.body.append(f);
+        }
+      }
+    </script>
+  </body>
+</html>

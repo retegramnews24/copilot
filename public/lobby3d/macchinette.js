@@ -13,10 +13,10 @@ import { createRoulette } from './roulette.js?v=d883da6112';
 import { createBlackjack } from './blackjack.js?v=467167b2cc';
 import { createAirHockey } from './airhockey.js?v=6d3e79226b';
 import { createPingPong } from './pingpong.js?v=dc6d1b00ec';
-import { createBowling } from './bowling.js?v=b48505babd';
+import { createBowling } from './bowling.js?v=2c54efc510';
 import { createFreccette } from './freccette.js?v=2b7fd38018';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
-import { INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
+import { INSERT_COIN } from '../coin-games.js?v=8eefaeaccc';
 import { targhette } from './plancia.js?v=30f0f0f653';
 
 export function buildMachines(kit) {

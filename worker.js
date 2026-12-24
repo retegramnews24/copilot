@@ -20,6 +20,7 @@ import { readCinemaMedia } from './server/cinema/cinema-media.js';
 import { GolfRoom } from './server/games/golf-server.js';
 import { F1Room } from './server/games/f1-server.js';
 import { BiliardoRoom } from './server/games/biliardo-server.js';
+import { RisikoRoom } from './server/games/risiko-server.js';
 import { MotoTrialRoom } from './server/games/moto-trial-server.js';
 import { BinottoGTRoom } from './server/games/binotto-gt-server.js';
 import { BinottoRallyRoom } from './server/games/binotto-rally-server.js';
@@ -81,6 +82,7 @@ export class Room extends TableRoom {
     this.golf = new GolfRoom(ctx, env);
     this.f1 = new F1Room(ctx, env);
     this.biliardo = new BiliardoRoom(ctx, env);
+    this.risiko = new RisikoRoom(ctx, env);
     this.cinema = new Cinema(ctx);
   }
   // Controllo dei collegamenti in diretta (sessione scaduta, uscito dal gruppo). Sulle richieste normali (poche) si fa
@@ -167,6 +169,7 @@ export class Room extends TableRoom {
     if (new URL(req.url).pathname.startsWith('/golf/')) return this.golf.fetch(req);
     if (new URL(req.url).pathname.startsWith('/f1/')) return this.f1.fetch(req);
     if (new URL(req.url).pathname.startsWith('/biliardo/')) return this.biliardo.fetch(req);
+    if (path.startsWith('/risiko/')) return this.risiko.fetch(req);
     if (new URL(req.url).pathname.startsWith('/moto-trial/')) return this.moto.fetch(req);
     if (path.startsWith('/binotto-gt/')) return this.gt.fetch(req);
     if (path.startsWith('/binotto-rally/')) return this.rally.fetch(req);
@@ -402,6 +405,7 @@ export class Room extends TableRoom {
     if (await this.ctx.storage.get('golf')) return this.golf.alarm();
     if (await this.ctx.storage.get('f1')) return this.f1.alarm();
     if (await this.ctx.storage.get('biliardo')) return this.biliardo.alarm();
+    if (await this.ctx.storage.get('risiko')) return this.risiko.alarm();
     if (await this.ctx.storage.get('moto-trial')) return this.moto.alarm();
     if (await this.ctx.storage.get('binotto-gt')) return this.gt.alarm();
     if (await this.ctx.storage.get('binotto-rally')) return this.rally.alarm();

@@ -41,7 +41,7 @@ export class StanzaATurni {
   advance() {
     return false;
   }
-  // quello che vedono i telefoni (url: la richiesta, null alla creazione)
+  // quello che vedono i telefoni (url: la richiesta, null alla creazione; user: chi chiede, per le carte segrete)
   view(m) {
     return m;
   }
@@ -141,7 +141,7 @@ export class StanzaATurni {
         if (action === 'init' && !m && req.method === 'POST') {
           m = await this.create(await req.json(), user, now);
           await this.save(m);
-          return json({ state: this.view(m, null), summary: this.summary(m), now });
+          return json({ state: this.view(m, null, user), summary: this.summary(m), now });
         }
         if (!m) return json({ error: this.config.closed }, 404);
         await this.prepare();
@@ -152,7 +152,7 @@ export class StanzaATurni {
             return json(
               url.searchParams.get('after') === String(m.revision)
                 ? { now }
-                : { state: this.view(m, url), now }
+                : { state: this.view(m, url, user), now }
             );
           const other = this.read(action, m);
           if (other) return other;
@@ -172,7 +172,7 @@ export class StanzaATurni {
         if (done === null) return json({ error: MSG.unknownAction }, 404);
         if (done) await this.save(m);
         if (done === true) await this.update(m);
-        return json({ state: this.view(m, url), now });
+        return json({ state: this.view(m, url, user), now });
       } catch (error) {
         return failure(error, 409, this.config.game);
       }

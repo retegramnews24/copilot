@@ -28,7 +28,7 @@ import {
 } from '../club/club-wallet.js';
 import { rememberUser } from '../club/riga-comando.js';
 import { resetRecordsOnce } from '../club/club-pinball.js';
-import { INSERT_COIN } from '../../public/coin-games.js';
+import { INSERT_COIN, LEAGUE_MSG } from '../../public/coin-games.js';
 import { LobbyPresence, LUNA_RIDE_MEMORY, POSE_LOOK, rosterKey, poseMap } from './lobby-presence.js';
 import { tableNotice, winNotice } from './lobby-notices.js';
 export { POSE_LOOK, tableNotice, winNotice };
@@ -64,9 +64,9 @@ const LEAGUE_GAMES = [
   'scopa',
   'naval',
   'briscola',
-  'briscola5'
+  'briscola5',
+  'risiko'
 ];
-export const LEAGUE_MSG = 'Per giocare ai tavoli iscriviti alla Lega Giochi Binottoland (1 BTN a settimana).';
 
 export const CREATE_LIMIT = { count: 20, windowMs: 10 * 60000 };
 export function createTooFast(hub, player, now = Date.now()) {
@@ -470,6 +470,8 @@ export class LobbyHub extends LobbyPresence {
   async chargeRoute(req, path, body) {
     const id = walletId(body.player ?? body.id);
     if (!id || typeof body.game !== 'string') return json({ ok: false }, 400);
+    // Risiko non costa gettoni: serve la Lega, come agli altri tavoli (risiko-server.js)
+    if (body.game === 'risiko') return json({ ok: await hasLeague(this.ctx, id) });
     if (body.refund === true) return json({ ok: await refundGame(this.ctx, id, body.game) });
     return json({ ok: await enterGame(this.ctx, id, body.game) });
   }
@@ -599,7 +601,8 @@ export class LobbyHub extends LobbyPresence {
         'golf',
         'pong',
         'f1',
-        'biliardo'
+        'biliardo',
+        'risiko'
       ].includes(body.game)
     )
       return json({ error: MSG.noGame }, 400);
@@ -616,7 +619,8 @@ export class LobbyHub extends LobbyPresence {
         'golf',
         'pong',
         'f1',
-        'biliardo'
+        'biliardo',
+        'risiko'
       ].includes(body.game)
     ) {
       const limit = seatLimit(active, user.player, {
@@ -650,20 +654,26 @@ export class LobbyHub extends LobbyPresence {
                 ? 'f1:'
                 : body.game === 'biliardo'
                   ? 'biliardo:'
-                  : body.game === 'binotto-gt'
-                    ? 'gt:'
-                    : body.game === 'binotto-rally'
-                      ? 'rally:' // Binotto Rally (api.js, /api/binotto-rally/)
-                      : body.game === 'sbinno-kart'
-                        ? 'kart:'
-                        : body.game === 'ruggine-89'
-                          ? 'ruggine:'
-                          : 'moto:';
+                  : body.game === 'risiko'
+                    ? 'risiko:'
+                    : body.game === 'binotto-gt'
+                      ? 'gt:'
+                      : body.game === 'binotto-rally'
+                        ? 'rally:' // Binotto Rally (api.js, /api/binotto-rally/)
+                        : body.game === 'sbinno-kart'
+                          ? 'kart:'
+                          : body.game === 'ruggine-89'
+                            ? 'ruggine:'
+                            : 'moto:';
       const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(prefix + room));
       // chi crea una partita di F1, biliardo o Golf è già un giocatore: il gettone lo scala il server qui (consuma
       // l'ingresso pagato al cabinato), senza gettone INSERT COIN (analisi Fable, area 12, M4). Pong lo scala quando
       // ci si siede (pong-server.js)
-      const coin = { f1: 'f1-on-paper', biliardo: 'biliardo', golf: 'golf-with-your-gay-friends' }[body.game];
+      const coin = {
+        f1: 'f1-on-paper',
+        biliardo: 'biliardo',
+        golf: 'golf-with-your-gay-friends'
+      }[body.game];
       if (coin && !(await enterGame(this.ctx, user.id, coin)))
         return json({ error: INSERT_COIN, coin: true }, 402);
       const response = await stub.fetch(
@@ -693,6 +703,8 @@ export class LobbyHub extends LobbyPresence {
                   cush: body.cush
                 }
               : {}),
+            // Risiko: mappa, persone, computer e regole scelte da chi crea (risiko-server.js)
+            ...(body.game === 'risiko' ? { conf: body.conf } : {}),
             // Ruggine 89: pista (livello), giri, sparo e bot, scelti da chi crea (ruggine-server.js)
             ...(body.game === 'ruggine-89'
               ? { livello: body.livello, giri: body.giri, sparo: body.sparo, bot: body.bot }

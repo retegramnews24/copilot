@@ -8,7 +8,7 @@ import {
   SCREEN_H,
   SCREEN_Y,
   DOOR
-} from './costanti.js?v=ad27530f7e';
+} from './costanti.js?v=92ebdb680b';
 import * as THREE from 'three';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';

@@ -6,7 +6,7 @@ import {
   makeCharacter
 } from '../personaggio/personaggio.js?v=000cb33fa4';
 import * as THREE from 'three';
-import { gameTitle } from '../game-info.js?v=eca5492c78';
+import { gameTitle } from '../game-info.js?v=1daa19ee97';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { nameTag } from './textures.js?v=0545bdbd8d';
 import { blip } from '../suoni-brevi.js?v=2938b5dc93';

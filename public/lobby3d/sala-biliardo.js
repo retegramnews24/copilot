@@ -1,7 +1,7 @@
 import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=e437a05d73';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
-import { H } from './costanti.js?v=ad27530f7e';
+import { H } from './costanti.js?v=92ebdb680b';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 import { buildCascoKart } from './casco-kart.js?v=c38f714b3a';
