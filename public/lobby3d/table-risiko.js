@@ -1,26 +1,46 @@
-// Risiko sul suo tavolo della sala tavoli (docs/risiko.md): il tabellone col mondo (le stesse figure della mappa del
-// gioco), le armate dei quattro colori sui territori, i dadi e il mazzo delle carte. È una partita a metà, sempre la
+// Risiko sul suo tavolo della sala tavoli (docs/risiko.md): il tabellone aperto col mondo (le stesse figure della mappa del
+// gioco) e la scritta RISIKO, i carri armati dei quattro colori sui territori, i dadi e il mazzo delle carte. È una partita a metà, sempre la
 // stessa: le armate sono dati qui sotto, un oggetto a istanze per tutte.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { MAPPE } from '../risiko/mappe.js?v=d80fc49ae6';
-import { forme, TINTE, tintaZona } from '../risiko/mappa-vista.js?v=a08a607df5';
+import { forme, TINTE, tintaZona } from '../risiko/mappa-vista.js?v=fb57c013db';
 
 const PANNO = 0.835,
   LARGO = 1.5, // il tabellone, in metri
   SPESSO = 0.008,
-  SU = 0.05; // un po' più in là del centro: davanti resta la scritta col nome del gioco
+  FASCIA = 112, // la fascia col nome, in punti dell'immagine
+  SU = 0.1; // un po' più in là del centro: davanti resta la scritta col nome del gioco
 
 function figura(F) {
   const c = document.createElement('canvas');
   c.width = 1024;
   const k = 984 / F.w;
-  c.height = Math.round(F.h * k + 40);
+  c.height = Math.round(F.h * k + 40) + FASCIA;
   const g = c.getContext('2d');
   g.fillStyle = '#c9a45c';
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = '#1d5468';
   g.fillRect(10, 10, c.width - 20, c.height - 20);
+  // la fascia col nome, dal lato di chi si siede
+  const su = c.height - FASCIA;
+  g.fillStyle = '#7d1f1a';
+  g.fillRect(10, su, c.width - 20, FASCIA - 10);
+  g.fillStyle = '#c9a45c';
+  g.fillRect(10, su, c.width - 20, 4);
+  g.font = '900 84px Georgia, "Times New Roman", serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 8;
+  g.lineJoin = 'round';
+  g.strokeStyle = '#2a0d0a';
+  g.fillStyle = '#ffd766';
+  [...'RISIKO'].forEach((l, i) => {
+    const lx = c.width / 2 + (i - 2.5) * 118;
+    g.strokeText(l, lx, su + FASCIA / 2);
+    g.fillText(l, lx, su + FASCIA / 2);
+  });
+  g.save();
   g.translate(20, 20);
   g.scale(k, k);
   g.lineJoin = 'round';
@@ -32,19 +52,26 @@ function figura(F) {
     g.lineWidth = 1.2 / k;
     g.stroke(p);
   });
+  g.restore();
+  // la piega: il tabellone si apre in due metà
+  g.fillStyle = '#0008';
+  g.fillRect(c.width / 2 - 1.5, 0, 3, c.height);
+  g.fillStyle = '#fff3';
+  g.fillRect(c.width / 2 + 1.5, 0, 1.5, c.height);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return { tex: t, alto: (LARGO * c.height) / c.width, k: LARGO / c.width, scala: k };
 }
-// una pedina: base tonda, corpo a cono e testa
-function pedina() {
-  const pezzi = [
-    new THREE.CylinderGeometry(0.0115, 0.0125, 0.005, 12).translate(0, 0.0025, 0),
-    new THREE.CylinderGeometry(0.004, 0.0095, 0.021, 10).translate(0, 0.0155, 0),
-    new THREE.SphereGeometry(0.0068, 10, 8).translate(0, 0.029, 0)
-  ];
-  return mergeGeometries(pezzi);
+// un carro armato: cingoli, scafo, torretta e cannone (il davanti verso +x)
+function carro() {
+  return mergeGeometries([
+    new THREE.BoxGeometry(0.03, 0.007, 0.005).translate(0, 0.0035, 0.0075),
+    new THREE.BoxGeometry(0.03, 0.007, 0.005).translate(0, 0.0035, -0.0075),
+    new THREE.BoxGeometry(0.026, 0.007, 0.012).translate(0, 0.0065, 0),
+    new THREE.CylinderGeometry(0.005, 0.0068, 0.006, 12).translate(-0.002, 0.013, 0),
+    new THREE.CylinderGeometry(0.0013, 0.0013, 0.018, 8).rotateZ(Math.PI / 2).translate(0.011, 0.0135, 0)
+  ]);
 }
 function facciaDado(n, colore) {
   const c = document.createElement('canvas');
@@ -83,30 +110,31 @@ export async function buildRisikoTable(x, z) {
   piano.castShadow = piano.receiveShadow = true;
   fuori.push(piano);
   const cima = PANNO + SPESSO;
-  // le armate: a ogni territorio un colore e da 1 a 4 pedine, sempre uguali (niente caso, così l'impronta non cambia)
+  // le armate: a ogni territorio un colore e da 1 a 3 carri, sempre uguali (niente caso, così l'impronta non cambia)
   const COLORI = [TINTE.rosso, TINTE.blu, TINTE.verde, TINTE.giallo].map(c => new THREE.Color(c)),
     posti = [];
   F.c.forEach(([mx, my], i) => {
     const chi = (MAPPE.mondo.zona[i] * 3 + ((i * 7) % 5 > 2 ? 1 : 0)) % 4,
-      n = 1 + ((i * 5 + 2) % 4);
+      n = 1 + ((i * 5 + 2) % 3);
     for (let j = 0; j < n; j++) {
       const a = i + (j * Math.PI * 2) / n,
-        r = n === 1 ? 0 : 0.0155;
+        r = n === 1 ? 0 : 0.018;
       posti.push([
         x - LARGO / 2 + (20 + mx * scala) * k + r * Math.cos(a),
         z - SU - alto / 2 + (20 + my * scala) * k + r * Math.sin(a),
-        chi
+        chi,
+        a * 1.7
       ]);
     }
   });
   const armate = new THREE.InstancedMesh(
-      pedina(),
+      carro(),
       new THREE.MeshStandardMaterial({ roughness: 0.38 }),
       posti.length
     ),
     m = new THREE.Matrix4();
-  posti.forEach(([px, pz, chi], i) => {
-    armate.setMatrixAt(i, m.makeTranslation(px, cima, pz));
+  posti.forEach(([px, pz, chi, giro], i) => {
+    armate.setMatrixAt(i, m.makeRotationY(giro).setPosition(px, cima, pz));
     armate.setColorAt(i, COLORI[chi]);
   });
   armate.castShadow = true;

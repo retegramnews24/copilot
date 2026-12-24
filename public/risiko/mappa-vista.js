@@ -229,7 +229,8 @@ export function creaMappa(dove, { tocca, muove }) {
       c.style.fill = s.tinte[s.di[i]];
       c.style.stroke = s.capitali?.has(i) ? '#ffd766' : '#fff';
       c.style.strokeWidth = s.capitali?.has(i) ? 3.6 : 1.5;
-      if (n.textContent && n.textContent !== testo) {
+      if (s.posa && n.textContent && +testo > +n.textContent) carro(g, s.tinte[s.di[i]]);
+      else if (n.textContent && n.textContent !== testo) {
         g.classList.remove('colpo');
         void g.getBoundingClientRect();
         g.classList.add('colpo');
@@ -253,6 +254,16 @@ export function creaMappa(dove, { tocca, muove }) {
       scelta = s.scelta;
       applica();
     }
+  }
+  // un carro armato che scende sul territorio (schieramento)
+  function carro(g, tinta) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = el('g', { class: 'carro' }, g);
+    el('path', { d: 'M-13 3h26l-3 7h-20zM-10-3h19l3 6h-24zM-5-9h9l2 6h-12zM5-8h12v2.6h-12z', fill: tinta }, c);
+    c.animate(
+      [{ transform: 'translateY(-46px) scale(1.5)', opacity: 0 }, { transform: 'translateY(-4px) scale(1.25)', opacity: 1, offset: 0.4 }, { transform: 'translateY(-4px) scale(1.25)', opacity: 1, offset: 0.7 }, { transform: 'translateY(0) scale(0.6)', opacity: 0 }],
+      { duration: 620, easing: 'ease-out' }
+    ).onfinish = () => c.remove();
   }
   // una freccia da un territorio all'altro, che sparisce da sola
   function freccia(da, a, tempo = 900) {

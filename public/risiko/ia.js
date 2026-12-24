@@ -1,7 +1,7 @@
 // Il computer di Risiko (docs/risiko.md): una mossa per volta, con le regole di regole.js. Lo usano il telefono (da
 // soli) e il server (posti del computer, chi è assente o ha abbandonato).
 // Guarda solo quello che vede un giocatore: le carte degli altri contate, mai i loro obiettivi.
-import { mappaDi, trisPossibili, zoneDi, obiettivoVero, quanteCarte } from './regole.js?v=8d3c8e8fe0';
+import { mappaDi, trisPossibili, zoneDi, obiettivoVero, quanteCarte } from './regole.js?v=55ebadf912';
 
 // probabilità di conquistare con a armate che attaccano (senza quella che resta) contro d, dadi fino in fondo
 const tavole = new Map();
@@ -113,10 +113,10 @@ export function mossaIA(g, chi, livello = 'medio', rnd = Math.random) {
   };
 
   if (g.fase === 'schiera') {
-    const k = Math.min(3, g.riserve[chi]);
-    if (facile || !fronte.length) return { tipo: 'schiera', dove: Array.from({ length: k }, () => caso(miei)) };
-    const m = attacchi(4)[0].da;
-    return { tipo: 'schiera', dove: Array.from({ length: k }, (_, i) => (i < 2 ? m : caso(fronte))) };
+    if (facile || !fronte.length) return { tipo: 'schiera', t: caso(miei) };
+    const cap = g.gioc[chi].cap;
+    if (cap !== undefined && rnd() < 0.25) return { tipo: 'schiera', t: cap };
+    return { tipo: 'schiera', t: rnd() < 0.5 ? attacchi(4)[0].da : caso(fronte) };
   }
   if (g.fase === 'rinforzi') {
     const tris = trisPossibili(g, chi)[0],

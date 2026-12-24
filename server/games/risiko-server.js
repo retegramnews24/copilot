@@ -10,6 +10,7 @@ import { LEAGUE_MSG } from '../../public/coin-games.js';
 import { StanzaATurni, AWAY } from './stanza-a-turni.js';
 
 export const TEMPO = 150000, // per ogni mossa: poi il turno lo finisce il computer
+  TEMPO_CARRO = 40000, // per mettere un carro nello schieramento: poi i suoi li mette tutti il computer
   PASSO = 1300, // tra una mossa del computer e l'altra, così sui telefoni si vede
   LONTANO = 60000, // chi non chiede lo stato da un minuto: il suo turno lo gioca subito il computer
   VUOTA = 1800000; // nessuno guarda: la partita si ferma, e dopo 30 minuti si chiude senza vincitori
@@ -85,11 +86,22 @@ export function comincia(m, player, now, rnd = Math.random) {
     rnd
   );
   m.phase = 'playing';
+  carriDeiComputer(m, rnd);
   tempi(m, now);
   m.revision++;
 }
+// nello schieramento i computer mettono il loro carro subito, appena tocca a loro
+function carriDeiComputer(m, rnd) {
+  while (m.match.fase === 'schiera' && m.match.gioc[m.match.turno].ia)
+    m.match = R.gioca(
+      m.match,
+      m.match.turno,
+      mossaIA(m.match, m.match.turno, m.match.gioc[m.match.turno].ia, rnd),
+      rnd
+    );
+}
 function tempi(m, now) {
-  m.turnAt = now + TEMPO;
+  m.turnAt = now + (m.match?.fase === 'schiera' ? TEMPO_CARRO : TEMPO);
   m.nextAt = now + PASSO;
 }
 function finita(m, now, vince = null) {
@@ -101,9 +113,10 @@ function finita(m, now, vince = null) {
   m.winners = p && m.players.length > 1 && !m.gone.includes(p.id) ? [p] : [];
 }
 function applica(m, chi, mossa, now, rnd) {
-  const prima = m.match.turno;
+  const { turno, fase } = m.match;
   m.match = R.gioca(m.match, chi, mossa, rnd);
-  if (m.match.turno !== prima) m.guida = false;
+  carriDeiComputer(m, rnd);
+  if (m.match.turno !== turno || (fase === 'schiera' && m.match.fase !== fase)) m.guida = false;
   tempi(m, now);
   m.revision++;
   if (m.match.fase === 'fine') finita(m, now, m.match.vince);
@@ -154,7 +167,11 @@ export function vaiAvanti(m, now, assenza, guarda, rnd = Math.random) {
     cambiato = true;
   }
   if ((p.ia || m.guida) && now >= m.nextAt) {
-    applica(m, chi, mossaIA(m.match, chi, p.ia || 'medio', rnd), now, rnd);
+    const mossa =
+      m.guida && m.match.fase === 'schiera'
+        ? { tipo: 'schiera', resto: true }
+        : mossaIA(m.match, chi, p.ia || 'medio', rnd);
+    applica(m, chi, mossa, now, rnd);
     cambiato = true;
   }
   return cambiato;

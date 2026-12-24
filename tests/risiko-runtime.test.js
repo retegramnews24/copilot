@@ -84,9 +84,11 @@ try {
       altro = chi === 9101 ? 9102 : 9101;
     assert.equal((await call(altro, path + 'mossa', { tipo: 'basta' })).status, 409);
     const mossa =
-      m.fase === 'rinforzi'
-        ? { tipo: 'rinforza', t: m.di.indexOf(m.turno), n: m.daMettere }
-        : { tipo: m.fase === 'attacco' ? 'basta' : 'passa' };
+      m.fase === 'schiera'
+        ? { tipo: 'schiera', ...(mosse < 2 ? { t: m.di.indexOf(m.turno) } : { resto: true }) }
+        : m.fase === 'rinforzi'
+          ? { tipo: 'rinforza', t: m.di.indexOf(m.turno), n: m.daMettere }
+          : { tipo: m.fase === 'attacco' ? 'basta' : 'passa' };
     const r = await call(chi, path + 'mossa', mossa);
     assert.equal(r.status, 200, JSON.stringify(r.data));
     mosse++;

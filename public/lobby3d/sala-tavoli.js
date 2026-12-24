@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildScarabeoTable, SCARABEO_LAYOUT } from './table-scarabeo.js?v=f4a851f251';
 import { buildNavaleTable, NAVALE_LAYOUT } from './table-navale.js?v=d3cd66386e';
 import { buildChessTable, CHESS_LAYOUT, buildDamaTable, DAMA_LAYOUT } from './table-scacchi.js?v=7ecc7d5df1';
-import { buildRisikoTable } from './table-risiko.js?v=ce7cc2ac44';
+import { buildRisikoTable } from './table-risiko.js?v=5c76ddd7be';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 
 export function buildCardRoom(kit) {
@@ -42,7 +42,7 @@ export function buildCardRoom(kit) {
       g.fillStyle = '#e1c995';
       g.textAlign = 'center';
       g.font = 'bold 26px Georgia';
-      g.fillText(title, w / 2, 360);
+      if (title !== 'Risiko') g.fillText(title, w / 2, 360); // Risiko ha già il nome sul tabellone
       // sul panno solo il nome del gioco: su ogni tavolo ci sono i pezzi veri (modelli di Blender, più sotto)
     });
   // rettangolo w × h con gli angoli tondi di raggio r, centrato

@@ -15,6 +15,7 @@ import {
   vaiAvanti,
   vistaSala,
   TEMPO,
+  TEMPO_CARRO,
   PASSO,
   LONTANO,
   VUOTA
@@ -61,7 +62,6 @@ for (const [k, modo] of R.MODI.entries())
       {
         mappa,
         modo,
-        schiera: k % 2 ? 'mano' : 'auto',
         gioc: Array.from({ length: n }, (_, i) => ({ nome: 'P' + i, ia: R.LIVELLI[i % 3] }))
       },
       rnd
@@ -85,6 +85,24 @@ for (const [k, modo] of R.MODI.entries())
     altro = (io + 1) % 3,
     mio = g.di.indexOf(io),
     suo = g.di.indexOf(altro);
+  // lo schieramento: un carro alla volta, a giro, e si parte solo quando sono tutti sulla mappa
+  assert.equal(g.fase, 'schiera');
+  assert.throws(() => R.gioca(g, io, { tipo: 'basta' }));
+  assert.throws(() => R.gioca(g, io, { tipo: 'schiera', t: suo }), /tuo territorio/);
+  assert.throws(() => R.gioca(g, altro, { tipo: 'schiera', t: suo }), /Non tocca a te/);
+  const carri = g.riserve.reduce((a, b) => a + b),
+    inTutto = g.ar.reduce((a, b) => a + b);
+  for (let k = 0; k < carri; k++) {
+    assert.equal(g.fase, 'schiera');
+    assert.equal(g.turno, (io + k) % 3);
+    g = R.gioca(g, g.turno, { tipo: 'schiera', t: g.di.indexOf(g.turno) }, rnd);
+    assert.equal(
+      g.ar.reduce((a, b) => a + b),
+      inTutto + k + 1
+    );
+  }
+  assert.equal(g.fase, 'rinforzi');
+  assert.equal(g.turno, io);
   assert.throws(() => R.gioca(g, altro, { tipo: 'basta' }), /Non tocca a te/);
   assert.throws(() => R.gioca(g, io, { tipo: 'rinforza', t: suo, n: 1 }), /tuo territorio/);
   assert.throws(() => R.gioca(g, io, { tipo: 'rinforza', t: mio, n: g.daMettere + 1 }), /armate/);
@@ -145,6 +163,18 @@ const qui = () => 0;
   // il computer aspetta il suo momento, poi muove; chi non muove in tempo viene guidato fino a fine turno
   let ora = 0,
     guidato = 0;
+  // schieramento: mai fermi sul computer; chi non mette il suo carro in tempo se li vede mettere tutti
+  muovi(m, m.match.gioc[m.match.turno].id, { tipo: 'schiera', t: m.match.di.indexOf(m.match.turno) }, 0, rnd);
+  assert.equal(m.turnAt, TEMPO_CARRO);
+  for (let k = 0; k < 2; k++) {
+    const chi = m.match.turno;
+    assert.ok(!m.match.gioc[chi].ia && m.match.fase === 'schiera');
+    vaiAvanti(m, (ora = m.turnAt), qui, true, rnd);
+    vaiAvanti(m, (ora += PASSO), qui, true, rnd);
+    assert.equal(m.match.riserve[chi], 0);
+  }
+  assert.equal(m.match.fase, 'rinforzi');
+  assert.equal(m.guida, false);
   for (let i = 0; i < 4000 && m.phase === 'playing' && guidato < 3; i++) {
     const p = m.match.gioc[m.match.turno],
       n = m.match.n;
@@ -177,7 +207,7 @@ const qui = () => 0;
   comincia(m, 'a', 0, rnd);
   const chi = m.match.gioc[m.match.turno].id;
   assert.equal(
-    vaiAvanti(m, PASSO, id => (id === chi ? LONTANO : 0), true, rnd),
+    vaiAvanti(m, PASSO - 1, id => (id === chi ? LONTANO : 0), true, rnd),
     true
   );
   assert.ok(m.guida);
@@ -185,7 +215,7 @@ const qui = () => 0;
   const n = m.match.n;
   assert.equal(vaiAvanti(m, 5000 + VUOTA - 1, qui, false, rnd), false);
   assert.equal(vaiAvanti(m, 9000, qui, true, rnd), true); // qualcuno torna
-  assert.equal(m.turnAt, 9000 + TEMPO);
+  assert.equal(m.turnAt, 9000 + TEMPO_CARRO);
   assert.equal(m.match.n, n);
   vaiAvanti(m, 10000, qui, false, rnd);
   vaiAvanti(m, 10000 + VUOTA, qui, false, rnd);

@@ -3,9 +3,9 @@
 // tiene il server (server/games/risiko-server.js): l'app (risiko-link.js) manda qui lo stato e porta via le mosse coi
 // messaggi «ris:…».
 import { MAPPE } from './mappe.js?v=d80fc49ae6';
-import * as R from './regole.js?v=8d3c8e8fe0';
-import { mossaIA, probabilita } from './ia.js?v=bdd0cb2792';
-import { creaMappa, anteprima, TINTE } from './mappa-vista.js?v=a08a607df5';
+import * as R from './regole.js?v=55ebadf912';
+import { mossaIA, probabilita } from './ia.js?v=c54da518c5';
+import { creaMappa, anteprima, TINTE } from './mappa-vista.js?v=fb57c013db';
 import { suona, acceso, accendi } from './suoni.js?v=d2ad02357a';
 
 const $ = id => document.getElementById(id);
@@ -40,7 +40,7 @@ const PARTITA = 'binottoland-risiko-partita',
 
 const cfg = {
   mappa: 'mondo', come: 'solo', persone: 2, computer: 3, livello: 'medio', modo: 'obiettivi', perc: 60,
-  carte: 'fisse', schiera: 'auto', difesa: 3, passo: 'normale',
+  carte: 'fisse', difesa: 3, passo: 'normale',
   ...leggi(SCELTE, {})
 };
 if (!Object.hasOwn(MAPPE, cfg.mappa)) cfg.mappa = 'mondo';
@@ -67,6 +67,7 @@ const tinta = i => TINTE[g.gioc[i].colore];
 const vicini = t => MAPPE[g.mappa].vicini[t];
 const umani = () => g.gioc.filter(p => !p.ia);
 const messi = () => Object.values(U.piu).reduce((a, b) => a + b, 0);
+const POSA = { lento: 420, normale: 190, veloce: 60 }; // un carro del computer, mentre si schiera
 const PAUSE = { lento: 1500, normale: 800, veloce: 230 };
 
 const mappa = creaMappa($('mappa'), { tocca: t => tocca(t) });
@@ -128,11 +129,12 @@ function prossimo() {
   if (p.ia) {
     if (controllaFuori()) return;
     const lancio = ['attacca', 'conquista', 'fuori'].includes(g.ultimo?.tipo) ? 1.6 : 1;
-    giro = setTimeout(computer, PAUSE[cfg.passo] * lancio);
+    giro = setTimeout(computer, g.fase === 'schiera' ? POSA[cfg.passo] : PAUSE[cfg.passo] * lancio);
   } else if (io !== g.turno) {
     io = g.turno;
     U = nuovaU();
-    if (umani().length > 1) passaTelefono();
+    // mentre si schiera il telefono resta in mezzo: niente passaggio a ogni carro
+    if (umani().length > 1 && g.fase !== 'schiera') passaTelefono();
     else disegna();
   }
 }
@@ -176,6 +178,8 @@ function racconta(u) {
     suona(u.preso ? 'conquista' : 'dadi');
     if (mio || u.dif === io) haptic('impact', u.preso ? 'medium' : 'light');
   }
+  if (u.tipo === 'schiera' && mio) suona('metti');
+  if (u.via) avviso('Tutti i carri armati sono sulla mappa: si comincia!');
   if (u.tipo === 'rinforza') {
     suona('metti');
     if (!mio) mappa.mostra(...u.dove.map(x => x[0]));
@@ -190,7 +194,7 @@ function racconta(u) {
   if (u.tipo === 'turno' && g.turno === io && !g.gioc[io]?.ia) {
     suona('turno');
     haptic('notification', 'success');
-    if (come !== 'insieme' || umani().length < 2) avviso('Tocca a te: ' + g.daMettere + ' armate nuove');
+    if (come !== 'insieme' || umani().length < 2) avviso((u.via ? 'Si comincia! ' : '') + 'Tocca a te: ' + g.daMettere + ' armate nuove');
   }
 }
 const PALLINI = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -219,7 +223,7 @@ function disegna() {
   if (U.meta !== null) bersagli.add(U.meta);
   if (g.occupa) bersagli.add(g.occupa.a);
   mappa.disegna({
-    di: g.di, ar: g.ar, tinte: g.gioc.map((_, i) => tinta(i)), piu: U.piu, scelta: U.scelta, bersagli,
+    di: g.di, ar: g.ar, tinte: g.gioc.map((_, i) => tinta(i)), piu: U.piu, scelta: U.scelta, bersagli, posa: g.fase === 'schiera' || !!g.ultimo?.via,
     capitali: g.modo === 'capitali' ? new Set(g.gioc.map(p => p.cap)) : null,
     soloZone: $('zoneB').classList.contains('attivo')
   });
@@ -228,7 +232,7 @@ function disegna() {
       const terre = g.di.filter(d => d === i).length,
         arm = g.ar.reduce((s, a, t) => s + (g.di[t] === i ? a : 0), 0);
       return `<div class="pers${i === g.turno && g.fase !== 'fine' ? ' tocca' : ''}${p.vivo ? '' : ' fuori'}" style="--c:${tinta(i)}"><b>${esc(p.nome)}${i === io && come !== 'insieme' && p.nome !== 'Tu' ? ' (tu)' : ''}</b>${
-        p.vivo ? `<span title="Territori">⚑ ${terre}</span><span title="Armate">♟ ${arm}</span>${g.opz.carte === 'no' ? '' : `<span title="Carte">🂠 ${R.quanteCarte(p)}</span>`}` : 'eliminato'
+        p.vivo ? `<span title="Territori">⚑ ${terre}</span><span title="Armate">♟ ${arm}</span>${g.fase === 'schiera' ? `<span title="Carri da mettere">+${g.riserve[i]}</span>` : g.opz.carte === 'no' ? '' : `<span title="Carte">🂠 ${R.quanteCarte(p)}</span>`}` : 'eliminato'
       }</div>`;
     })
     .join('');
@@ -251,7 +255,7 @@ function plancia() {
     const p = g.gioc[g.turno],
       resta = net?.turnAt && !p.ia ? ` · <span id="tempo"></span>` : '';
     return (
-      testata(pt(g.turno) + ' ' + esc(p.nome), attesa ? 'Mando la mossa…' : ({ schiera: 'schiera le armate', rinforzi: 'mette i rinforzi', attacco: 'attacca', occupa: 'entra nel territorio', sposta: 'sposta le armate' }[g.fase] || '') + resta) +
+      testata(pt(g.turno) + ' ' + esc(p.nome), attesa ? 'Mando la mossa…' : ({ schiera: 'mette un carro armato', rinforzi: 'mette i rinforzi', attacco: 'attacca', occupa: 'entra nel territorio', sposta: 'sposta le armate' }[g.fase] || '') + resta) +
       (come !== 'online' && p.ia ? '<div class="tasti"><button data-a="salta">Vai avanti ▸▸</button></div>' : '')
     );
   }
@@ -260,9 +264,9 @@ function plancia() {
     tastoCarte = g.opz.carte !== 'no' && carte ? `<button data-a="carte">Carte · ${carte}</button>` : '';
   switch (g.fase) {
     case 'schiera': {
-      const tot = Math.min(3, g.riserve[io]);
-      return testata('Schieramento', 'Tocca i tuoi territori. Ne restano ' + g.riserve[io] + ' in tutto' + resta, tot - messi()) +
-        `<div class="tasti"><button data-a="togli" ${messi() ? '' : 'disabled'}>Togli</button><button data-a="confermaS" class="oro" ${messi() === tot ? '' : 'disabled'}>Conferma</button></div>`;
+      const n = g.riserve[io];
+      return testata((come === 'insieme' ? pt(io) + ' ' + esc(g.gioc[io].nome) + ': ' : '') + 'metti un carro armato', 'Tocca un tuo territorio. Uno a testa, a giro' + resta, n) +
+        `<div class="tasti"><button data-a="resto">Metti da soli i ${n} che restano</button></div>`.replace('i 1 che restano', 'l’ultimo');
     }
     case 'rinforzi': {
       const n = g.daMettere - messi(),
@@ -340,8 +344,12 @@ function tocca(t) {
   const mio = g.di[t] === io;
   if (g.fase === 'schiera' || g.fase === 'rinforzi') {
     if (!mio) return informa(t);
-    if (g.fase === 'rinforzi' && R.devePosare(g)) return apriCarte();
-    const tot = g.fase === 'schiera' ? Math.min(3, g.riserve[io]) : g.daMettere;
+    if (g.fase === 'schiera') {
+      haptic('selection');
+      return faccio({ tipo: 'schiera', t });
+    }
+    if (R.devePosare(g)) return apriCarte();
+    const tot = g.daMettere;
     if (messi() >= tot) return avviso('Le hai già messe tutte: conferma, oppure togli.');
     U.piu[t] = (U.piu[t] || 0) + 1;
     U.ultimo = t;
@@ -408,7 +416,7 @@ $('plancia').addEventListener('click', e => {
       disegna();
     },
     confermaR: () => faccio({ tipo: 'rinforza', dove }),
-    confermaS: () => faccio({ tipo: 'schiera', dove: dove.flatMap(([t, n]) => Array(n).fill(t)) }),
+    resto: () => faccio({ tipo: 'schiera', resto: true }),
     annulla() {
       if (U.meta !== null) U.meta = null;
       else U.scelta = null;
@@ -556,6 +564,7 @@ function registro() {
 function regole(torna) {
   foglio(
     `<h2>Regole</h2><ul class="testo">
+      <li><b>Schieramento.</b> I territori si danno a caso. Poi ognuno mette un carro armato alla volta, a giro, su un suo territorio: quando sono tutti sulla mappa si parte.</li>
       <li><b>Rinforzi.</b> A ogni turno un’armata ogni 3 territori (almeno 3), più il bonus delle zone tutte tue. Il tasto 🗺️ mostra zone e bonus.</li>
       <li><b>Attacco.</b> Da un territorio con almeno 2 armate a uno confinante, anche lungo le rotte di mare tratteggiate. Fino a 3 dadi contro 3 (o 2, se scelto): si confrontano dal più alto, a parità vince chi difende.</li>
       <li><b>Conquista.</b> Entrano almeno le armate che hanno tirato i dadi.</li>
@@ -608,7 +617,7 @@ function menu() {
     anteprima($('anteprima'), M.id).catch(e => ($('mappaInfo').textContent = e.message));
   }
   $('mappaInfo').textContent = `${M.nome}: ${M.territori.length} territori in ${M.zone.length} zone, da 2 a ${max} giocatori`;
-  for (const k of ['come', 'modo', 'livello', 'perc', 'carte', 'schiera', 'difesa'])
+  for (const k of ['come', 'modo', 'livello', 'perc', 'carte', 'difesa'])
     for (const b of $(k).children) b.classList.toggle('on', b.dataset.v === String(cfg[k]));
   const passo = (k, v) => ($(k).innerHTML = `<button data-d="-1" aria-label="Uno in meno">−</button><b>${v}</b><button data-d="1" aria-label="Uno in più">+</button>`);
   passo('persone', cfg.persone);
@@ -640,7 +649,7 @@ $('mappe').onclick = e => {
   if (v) cfg.mappa = v;
   menu();
 };
-for (const k of ['come', 'modo', 'livello', 'perc', 'carte', 'schiera', 'difesa'])
+for (const k of ['come', 'modo', 'livello', 'perc', 'carte', 'difesa'])
   $(k).onclick = e => {
     const v = e.target.closest('button')?.dataset.v;
     if (!v) return;
@@ -680,8 +689,8 @@ $('gioca').onclick = async () => {
   if (cfg.come === 'online') {
     $('gioca').disabled = true;
     setTimeout(() => ($('gioca').disabled = false), 4000);
-    const { mappa, persone, computer, livello, modo, perc, carte, schiera, difesa } = cfg;
-    return toApp('create', { conf: { mappa, persone, computer, livello, modo, perc, carte, schiera, difesa } });
+    const { mappa, persone, computer, livello, modo, perc, carte, difesa } = cfg;
+    return toApp('create', { conf: { mappa, persone, computer, livello, modo, perc, carte, difesa } });
   }
   const n = cfg.come === 'solo' ? 1 : cfg.persone;
   const gioc = [

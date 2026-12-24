@@ -35,7 +35,9 @@ si scrivono a mano nella definizione.
 - Si vince in tre modi, a scelta: **obiettivo segreto** (zone, territori o un colore da eliminare, fatti sulla mappa),
   **conquista** del 60, 80 o 100% (in due il 60 diventa 80, se no dura due giri), **capitali** (tieni la tua e prendi
   metà di quelle in gioco).
-- Schieramento automatico (di base) o a mano, 3 armate a testa per volta.
+- **Schieramento** (regola del proprietario, 24 dicembre 2026): i territori si danno a caso, poi ognuno mette **un carro
+  armato alla volta, a giro**; quando sono tutti sulla mappa si parte. Un tocco sul territorio basta. Il tasto «Metti da
+  soli i N che restano» è facoltativo. Online: 40 secondi per carro, poi i suoi li mette tutti il computer.
 - Computer: facile, medio, difficile (il difficile vince circa 7 partite su 10 contro due medi).
 
 ## Online
@@ -53,7 +55,7 @@ si scrivono a mano nella definizione.
 ## Nella Lobby 3D
 
 Decimo tavolo della sala tavoli (richiesta del proprietario, 24 dicembre 2026), da solo in fondo al centro sotto la
-locandina: tabellone col mondo, armate dei quattro colori, dadi e mazzo (`public/lobby3d/table-risiko.js`, tutto dal
+locandina: tabellone aperto (con la piega) con tutto il mondo e la scritta RISIKO, carri armati dei quattro colori, dadi e mazzo (`public/lobby3d/table-risiko.js`, tutto dal
 codice). Per fargli posto le file sono passate da 3,55 a 2,8 m l'una dall'altra (prima fila a z -8): spostati anche i
 tavoli nella mappa della gatta e rifatto il calcolo delle luci della sala.
 

@@ -1,7 +1,7 @@
 // Regole di Risiko (docs/risiko.md), uguali sul telefono e sul server: solo conti, niente pagina.
 // La partita (g) è un oggetto semplice che si salva com'è:
 //   di[t] padrone, ar[t] armate del territorio t; gioc: i giocatori; turno: di chi è; fase:
-//   schiera (all'inizio, 3 armate a testa per volta) → rinforzi → attacco (→ occupa) → sposta → fine.
+//   schiera (all'inizio, un'armata a testa per volta, a giro) → rinforzi → attacco (→ occupa) → sposta → fine.
 // Le carte sono i numeri dei territori (simbolo = numero % 3: fante, cavaliere, cannone) più due jolly (-1 e -2).
 import { MAPPE } from './mappe.js?v=d80fc49ae6';
 
@@ -123,7 +123,7 @@ export function avanzamento(g, i) {
 }
 export const capitaliServono = g => Math.ceil(g.gioc.length / 2);
 
-// --- una partita nuova. conf: { mappa, modo, carte: fisse|crescenti|no, difesa: 3|2, schiera: auto|mano, perc,
+// --- una partita nuova. conf: { mappa, modo, carte: fisse|crescenti|no, difesa: 3|2, perc,
 //   gioc: [{ nome, id?, ia? }] }
 export function nuovaPartita(conf, rnd = Math.random) {
   const M = Object.hasOwn(MAPPE, String(conf.mappa)) ? MAPPE[conf.mappa] : err('Mappa sconosciuta.');
@@ -164,17 +164,7 @@ export function nuovaPartita(conf, rnd = Math.random) {
     });
   const quante = Math.max(Math.round((ARMATE[n] * T) / 42), Math.ceil(T / n) + 4);
   g.riserve = g.gioc.map((_, i) => quante - territoriDi(g, i).length);
-  if (g.opz.schiera === 'mano') g.fase = 'schiera';
-  else {
-    g.gioc.forEach((_, i) => {
-      const mie = territoriDi(g, i),
-        fronte = mie.filter(t => M.vicini[t].some(v => g.di[v] !== i)),
-        dove = fronte.length ? fronte : mie;
-      if (g.gioc[i].cap !== undefined) for (let k = 0; k < 6 && g.riserve[i]; k++, g.riserve[i]--) g.ar[g.gioc[i].cap]++;
-      for (; g.riserve[i] > 0; g.riserve[i]--) g.ar[dove[Math.floor(rnd() * dove.length)]]++;
-    });
-    iniziaTurno(g);
-  }
+  g.fase = 'schiera'; // un carro armato alla volta, a giro, finché sono tutti sulla mappa
   return g;
 }
 export function opzioni(c) {
@@ -183,10 +173,25 @@ export function opzioni(c) {
     opz: {
       carte: ['fisse', 'crescenti', 'no'].includes(c.carte) ? c.carte : 'fisse',
       difesa: c.difesa === 2 ? 2 : 3,
-      schiera: c.schiera === 'mano' ? 'mano' : 'auto',
       perc: [60, 80, 100].includes(c.perc) ? c.perc : 60
     }
   };
+}
+
+// tutte le armate che restano a uno, sparse lungo i suoi confini (prima un po' sulla capitale)
+function posaResto(g, i, rnd) {
+  const M = mappaDi(g),
+    mie = territoriDi(g, i),
+    fronte = mie.filter(t => M.vicini[t].some(v => g.di[v] !== i)),
+    posti = fronte.length ? fronte : mie,
+    cap = g.gioc[i].cap,
+    dove = [];
+  for (let k = 0; g.riserve[i] > 0; k++, g.riserve[i]--) {
+    const t = cap !== undefined && k < 6 ? cap : posti[Math.floor(rnd() * posti.length)];
+    g.ar[t]++;
+    dove.push(t);
+  }
+  return dove;
 }
 
 // --- i turni
@@ -293,17 +298,19 @@ export function gioca(vecchia, chi, a, rnd = Math.random) {
   switch (a?.tipo) {
     case 'schiera': {
       if (g.fase !== 'schiera') err('Lo schieramento è finito.');
-      const quante = Math.min(3, g.riserve[chi]),
-        dove = Array.isArray(a.dove) ? a.dove : [];
-      if (dove.length !== quante) err('Metti ' + quante + ' armate.');
-      dove.forEach(mio);
-      dove.forEach(t => g.ar[t]++);
-      g.riserve[chi] -= quante;
-      segna(g, 'schiera', { dove });
+      if (a.resto === true) {
+        const dove = posaResto(g, chi, rnd);
+        segna(g, 'schiera', { dove, resto: true });
+      } else {
+        mio(a.t);
+        g.ar[a.t]++;
+        g.riserve[chi]--;
+        segna(g, 'schiera', { dove: [a.t] });
+      }
       if (g.riserve.every(r => r <= 0)) {
         g.turno = g.primo;
         iniziaTurno(g);
-        segna(g, 'turno', { armate: g.daMettere });
+        segna(g, 'turno', { armate: g.daMettere, via: true });
       } else
         do g.turno = (g.turno + 1) % g.gioc.length;
         while (g.riserve[g.turno] <= 0);
