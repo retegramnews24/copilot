@@ -23,6 +23,7 @@ export const VEICOLI = {
     ...base,
     nome: 'GT',
     detto: 'veloce e precisa',
+    guida: { scivolata: 0.3, peso: 0.7 }, // scelti dal proprietario
     massa: 1300,
     inerzia: 1900,
     a: 1.24,

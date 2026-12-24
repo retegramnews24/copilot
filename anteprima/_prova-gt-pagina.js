@@ -12,7 +12,9 @@ import { nuovaAuto, passo, PASSO, compressioni, GUIDA, CURSORI, pilota } from '.
 import { creaSuoni } from './_prova-gt-suono.js';
 
 const $ = id => document.getElementById(id);
-const BASE = { ...GUIDA };
+// ogni veicolo ha i suoi valori: di base quelli scelti dal proprietario, poi quelli dei cursori
+const valoriDi = k => ({ ...GUIDA, ...VEICOLI[k].guida });
+const valori = Object.fromEntries(Object.keys(VEICOLI).map(k => [k, valoriDi(k)]));
 const COLORI = {
   gt: '#c8102e',
   muscle: '#1f4fa3',
@@ -134,6 +136,7 @@ function mettiAuto(posto = partenza(pista)) {
     ? oggi.nuovaAuto(posto.x, posto.z, posto.h)
     : nuovaAuto(posto.x, posto.z, posto.h, VEICOLI[chi]);
   auto.indice = posto.indice;
+  auto.guida = valori[chi];
   camPos.set(auto.x - Math.sin(auto.h) * 7, 2.6, auto.z - Math.cos(auto.h) * 7);
   camH = auto.h;
 }
@@ -168,6 +171,8 @@ function scriviPannello() {
   for (const b of $('veicoli').children) b.classList.toggle('scelto', b.dataset.k === chi);
   $('nuova').classList.toggle('scelto', !vecchia);
   $('vecchia').classList.toggle('scelto', vecchia);
+  $('valori').textContent = '';
+  scritte.forEach(f => f());
 }
 for (const [k, D] of Object.entries(VEICOLI)) {
   const b = document.createElement('button');
@@ -200,21 +205,25 @@ for (const [k, nome, da, a, passetto] of CURSORI) {
   l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="${da}" max="${a}" step="${passetto}">`;
   const i = l.querySelector('input'),
     scrivi = () => (
-      (i.value = GUIDA[k]),
-      (l.querySelector('b').textContent = Math.round(GUIDA[k] * 100) + '%')
+      (i.value = valori[chi][k]),
+      (l.querySelector('b').textContent = Math.round(valori[chi][k] * 100) + '%')
     );
-  i.oninput = () => ((GUIDA[k] = Number(i.value)), scrivi());
+  i.oninput = () => ((valori[chi][k] = Number(i.value)), scrivi());
   i.onchange = () => i.blur();
   scritte.push(scrivi);
   scrivi();
   $('cursori').append(l);
 }
-$('base').onclick = e => (Object.assign(GUIDA, BASE), scritte.forEach(f => f()), e.currentTarget.blur());
+$('base').onclick = e => (
+  Object.assign(valori[chi], valoriDi(chi)),
+  scritte.forEach(f => f()),
+  e.currentTarget.blur()
+);
 $('copia').onclick = async e => {
   const b = e.currentTarget,
     testo =
       `Binotto GT, ${VEICOLI[chi].nome}: ` +
-      CURSORI.map(([k, nome]) => `${nome} ${Math.round(GUIDA[k] * 100)}%`).join(', ');
+      CURSORI.map(([k, nome]) => `${nome} ${Math.round(valori[chi][k] * 100)}%`).join(', ');
   try {
     await navigator.clipboard.writeText(testo);
     b.textContent = 'Copiati';

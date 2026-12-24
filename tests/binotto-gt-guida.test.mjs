@@ -54,6 +54,23 @@ for (const [k, D] of Object.entries(VEICOLI)) {
     assert.ok(a.traverso < 0.06, k + ' alla fine è dritto');
   }
 
+  // 3b. frenando a fondo si gira lo stesso (richiesta del proprietario: coi tasti il freno è sempre tutto)
+  const lato = (quanto, freno) => {
+    a = partita(D, 40);
+    a.guida.frenaGira = quanto;
+    let somma = 0;
+    guida(a, { sterzo: 1, freno }, 1.2, (_, s) => s > 0.4 && (somma += (Math.abs(a.ay) * PASSO) / 0.8));
+    return somma;
+  };
+  const libera = lato(1, 0),
+    prima = lato(0, 1),
+    ora = lato(1, 1);
+  const detto = [libera, prima, ora].map(x => x.toFixed(1)).join(' / ');
+  assert.ok(
+    ora > prima * 1.1 && ora > libera * 0.8,
+    k + ' gira frenando (senza freno / prima / ora): ' + detto
+  );
+
   // 4. un giro intero pulito
   const via = partenza(pista),
     g = nuovoGiro(pista);

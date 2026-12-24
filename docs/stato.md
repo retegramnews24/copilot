@@ -122,7 +122,8 @@ giochi).
 
 - Richiesta del proprietario; `docs/binotto-gt.md`, «Guida nuova, veicoli e suoni nuovi». Guardie e ladri dopo.
 - **Fatto:** guida e suoni nuovi con 5 veicoli, solo nella pagina di prova `anteprima/_prova-gt-guida.html`; il gioco vero
-  non è toccato. **Aspetta la prova del proprietario** (guida e suoni, veicolo per veicolo).
+  non è toccato. GT provata dal proprietario: valori scelti e audio approvato; corretto lo sterzo in
+  frenata. **Aspetta la sua prova:** sterzo in frenata, gli altri quattro veicoli.
 - **Poi:** modelli delle auto in Blender, piste, e infine nel gioco (con online, cabinati e record).
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)

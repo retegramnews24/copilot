@@ -15,10 +15,20 @@ const G = 9.81,
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // si regolano nella pagina di prova; 1 = com'è scritto il veicolo
-export const GUIDA = { presa: 1, sterzo: 1, scivolata: 1, uscita: 1, motore: 1, freno: 1, peso: 1 };
+export const GUIDA = {
+  presa: 1,
+  sterzo: 1,
+  frenaGira: 1,
+  scivolata: 1,
+  uscita: 1,
+  motore: 1,
+  freno: 1,
+  peso: 1
+};
 export const CURSORI = [
   ['presa', 'Presa', 0.7, 1.4, 0.02],
   ['sterzo', 'Prontezza sterzo', 0.5, 1.7, 0.05],
+  ['frenaGira', 'Sterzo in frenata', 0, 1.3, 0.05],
   ['scivolata', 'Scivolata', 0, 2, 0.05],
   ['uscita', 'Aiuto in uscita', 0, 2, 0.1],
   ['motore', 'Potenza', 0.6, 1.6, 0.05],
@@ -29,6 +39,7 @@ export const CURSORI = [
 export function nuovaAuto(x = 0, z = 0, h = 0, def = VEICOLI.gt) {
   return {
     def,
+    guida: { ...GUIDA, ...def.guida }, // i valori scelti dal proprietario per questo veicolo
     x,
     z,
     h,
@@ -85,7 +96,7 @@ function gomma(alfa, picco, cala) {
 
 // comandi: { sterzo -1..1 (+ = sinistra), gas, freno 0..1, manoFreno, cambioAMano, aiuti: {abs, trazione, sterzoDolce} }
 // fondo(x, z, vicino): { presa, rotola, tipo, i }. sterzoDolce = tasti (il volante si muove a passi, non di colpo)
-export function passo(auto, c, fondo, dt = PASSO, K = GUIDA) {
+export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   const D = auto.def,
     m = D.massa,
     L = D.a + D.b,
@@ -239,7 +250,12 @@ export function passo(auto, c, fondo, dt = PASSO, K = GUIDA) {
       lon = Math.min(lon, Math.max((0.35 + 0.35 * Math.min(1, apre)) * tiene, 0.94 * libera));
     }
     let fr = (frenoTot * (d ? D.ripartizione : 1 - D.ripartizione)) / 2;
-    if (aiuti.abs) fr = Math.min(fr, 0.82 * tiene);
+    if (aiuti.abs) {
+      // coi tasti il freno è sempre a fondo: sterzando l'ABS ne lascia andare una parte, così le gomme possono girare
+      // (gira: parte della presa che resta per girare; 0,57 è quella che lasciava prima)
+      const gira = Math.min(0.96, 0.57 + 0.35 * K.frenaGira * Math.abs(auto.volante));
+      fr = Math.min(fr, tiene * Math.sqrt(1 - gira * gira));
+    }
     if (fr > 0) lon -= Math.abs(vl) > 0.4 ? Math.sign(vl) * fr : (vl / 0.4) * fr;
     lon -= Math.sign(vl) * Math.min(1, Math.abs(vl)) * f.rotola * Fz;
     let scivola;
@@ -387,7 +403,7 @@ export function pilota(pista, auto, localizza, prudenza = 0.72) {
     fz = Math.cos(h);
   const ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz),
     curva = (2 * Math.sin(ang)) / Math.hypot(dx, dz);
-  const g = G * D.presa * GUIDA.presa;
+  const g = G * D.presa * auto.guida.presa;
   const piano = (curva * (D.a + D.b)) / D.sterzoMax,
     chiede = (vel * vel * curva) / g,
     // la gomma sale come 1,5x - 0,5x³: si torna indietro a occhio
