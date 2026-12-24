@@ -268,8 +268,8 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 - **Sterzo in frenata** (il proprietario, 24 dicembre: «quando freno l'auto non gira»): coi tasti il freno è sempre a
   fondo e si mangiava la presa. Sterzando, l'ABS ne lascia una parte alle gomme: si gira circa una volta e mezza di
   più e ci si ferma più lunghi solo mentre si sterza. Cursore «Sterzo in frenata» (serve l'ABS acceso).
-- **GT, scelti dal proprietario:** scivolata 30%, quanto si piega 70%, il resto 100% (`guida` in `_prova-gt-veicoli.js`);
-  audio della GT approvato («perfetta»). Gli altri quattro veicoli non li ha ancora provati.
+- **GT approvata dal proprietario** (24 dicembre): sterzo in frenata 130%, scivolata 30%, quanto si piega 70%, il resto 100% (`guida` in `_prova-gt-veicoli.js`);
+  audio della GT approvato («perfetta»). Gli altri quattro veicoli li sta provando.
 - **Suono:** motori simulati scoppio per scoppio come sui kart, a sei regimi, gas aperto e chiuso; turbo, scoppiettii,
   innesto, gomme, vento.
 
