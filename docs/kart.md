@@ -13,6 +13,11 @@ kart, piste, nomi e aspetto sono inventati da noi.
 - «Creare una cosa simile su Binottoland»: **prima Blender (piste, kart), poi il gioco su un nuovo cabinato**, a cui si
   pensa dopo.
 - **Nome: Sbinno Kart.**
+- **La guida non è quella di Binotto GT** (non gli piace, e più avanti va cambiata anche là): si segue quella di
+  Karting Superstars.
+- **I kart si guidano molto di traverso.**
+- Controller come negli altri giochi di corse.
+- **Suono realistico, non da «8 bit»**; lo stesso lavoro si farà poi per Binotto GT.
 
 Da chiedere prima del gioco: gettoni e premi, numero di piloti, urti tra kart o kart che si attraversano, quanti
 cabinati.
@@ -32,7 +37,7 @@ riportate nel programma):
 - `blender/kart_build.py`: il kart. Va lanciato per primo, le piste lo mettono in griglia.
 - `blender/kart_piste_build.py -- kartodromo` (o `porto`, `luna-park`): una pista.
 - `blender/kart_piste.json`: i punti delle piste, **stesso formato e stessi assi di `public/binotto-gt/pista.js`** (la
-  curva è la stessa), così il gioco può usare la fisica di GT con gli stessi punti.
+  curva è la stessa). La guida invece è un'altra (tappa 2).
 - `blender/kart_tracciato.py`: i conti (traiettoria, curve, cordoli, barriere); lanciato da solo controlla raggi e
   distanze. `blender/kart_attrezzi.py`: attrezzi comuni.
 
@@ -56,8 +61,47 @@ vanno uniti per materiale e i kart lontani vanno semplificati.
   alleggerisce quando si fa il gioco (oggetti ripetuti disegnati insieme, Draco).
 - Controllato: nessun oggetto sotto i 3,2 m di altezza invade la pista.
 
+## Tappa 2: prova di guida (24 dicembre 2026, da provare dal proprietario)
+
+`http://localhost:8788/_prova-kart.html`. Tre piste, da solo o in gara in 8 contro il computer, semaforo, classifica,
+record salvato sul dispositivo. Sta tutta in `anteprima/`, quindi non va online col sito.
+
+| File | Cosa |
+| --- | --- |
+| `anteprima/_prova-kart.html`, `_prova-kart.js` | pagina, grafica, comandi, telecamera, gara |
+| `anteprima/_prova-kart-fisica.js` | la guida: solo conti, niente pagina, così potrà girare anche sul server |
+| `anteprima/_prova-kart-suono.js` | i suoni |
+| `anteprima/_prova-kart-*.glb`, `.json` | kart e piste, scritti da `blender/kart_esporta.py` |
+| `tests/sbinno-kart.test.mjs` | velocità, derapata, salto sui cordoli, un giro del computer su ogni pista |
+
+Dopo una modifica in Blender: `blender/kart_esporta.py -- kart` (o `kartodromo`, `porto`, `luna-park`), poi
+`node node_modules/@gltf-transform/cli/bin/cli.js quantize file.glb file.glb`.
+
+### Guida
+
+- 108 km/h, 113 abbassati. Conta lo slancio: sterzare a fondo costa velocità. Scia, pista che si gomma, gomme sporche
+  dopo l'erba, saltelli sui cordoli, urti tra kart e rimbalzo sulle barriere.
+- **Di traverso**: il dietro parte se si sterza deciso mentre si frena, si lascia il gas o si tira il freno a mano,
+  oppure con un colpo di sterzo da una parte all'altra. Sterzo dentro = più angolo, dritto = lo tiene, controsterzo =
+  si raddrizza; il gas lo mantiene. L'angolo ha un tetto (circa 34°, con punte vicine a 40), quindi niente testacoda.
+- Il bottone «Guida» apre i cursori (presa, agilità, scivolata, velocità, ripresa, freno, cordoli); «Copia i valori» li
+  mette negli appunti. I valori scelti dal proprietario vanno riportati in `GUIDA`, in `_prova-kart-fisica.js`.
+- I piloti del computer fanno la traiettoria pulita, mai di traverso.
+
+### Comandi
+
+Tastiera: frecce o WASD, Spazio freno a mano, Shift abbassati, C vista, R rimetti in pista, Esc menu. Controller:
+levetta o croce, RT gas, LT freno, A freno a mano, LB o RB abbassati, Y vista, Indietro rimetti in pista, Start menu;
+vibra su cordoli, erba e urti. Sul telefono tasti a schermo. Quattro viste: da dietro, vicina, dal casco, dall'alto.
+
+### Suono
+
+Nessuna onda da sintetizzatore: all'avvio si simula un monocilindrico a due tempi, scoppio per scoppio (sbuffo mai
+uguale, marmitta a espansione che risuona, aspirazione, cassa, catena), a otto regimi, col gas aperto e chiuso. Le
+sedici registrazioni si sfumano tra loro seguendo i giri. I tre kart più vicini si sentono dal loro lato, col tono che
+cambia quando passano. Stesso metodo da riusare per Binotto GT, col suo motore.
+
 ## Tappe dopo
 
-2. Prova di guida in una pagina di anteprima (fisica di GT coi numeri del kart).
 3. Il gioco da soli, poi online.
 4. Il cabinato nuovo.
