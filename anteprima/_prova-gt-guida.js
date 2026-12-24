@@ -72,6 +72,8 @@ export function nuovaAuto(x = 0, z = 0, h = 0, def = VEICOLI.gt) {
       carico: 0,
       giro: 0,
       angolo: 0,
+      vista: 0, // angolo da disegnare
+      slitta: 0, // gira più svelta della strada (0-1)
       scivola: 0,
       fondo: 'asfalto',
       indice: -1
@@ -216,6 +218,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     Fy = 0,
     Mz = 0,
     slitta = 0,
+    avanza = 0, // spinta che le ruote davanti non reggono e che passa dietro (quattro ruote motrici)
     tieneTot = 0;
   const frenoTot = freno * D.frenata * K.freno * (m * G + giu);
   for (let i = 0; i < 4; i++) {
@@ -243,6 +246,14 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     let lat = -tiene * gomma(alfa, D.picco, D.cala);
     const quota = d ? D.davanti : 1 - D.davanti;
     let lon = (quota * spinta) / 2;
+    if (lon > 0 && D.davanti > 0 && D.davanti < 1) {
+      // quattro ruote motrici: il differenziale in mezzo dà davanti solo quello che regge in curva, il resto va dietro
+      if (d) {
+        const regge = Math.min(lon, 0.85 * Math.sqrt(Math.max(0, tiene * tiene - lat * lat)));
+        avanza += lon - regge;
+        lon = regge;
+      } else lon += avanza / 2;
+    }
     if (lon > 0 && aiuti.trazione) {
       // controllo di trazione: lascia al dietro la presa della curva; di traverso apre la mano, se no il traverso muore
       const libera = Math.sqrt(Math.max(0, tiene * tiene - lat * lat));
@@ -258,7 +269,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     }
     if (fr > 0) lon -= Math.abs(vl) > 0.4 ? Math.sign(vl) * fr : (vl / 0.4) * fr;
     lon -= Math.sign(vl) * Math.min(1, Math.abs(vl)) * f.rotola * Fz;
-    let scivola;
+    let scivola,
+      vuoto = 0;
     if (!d && c.manoFreno && vel > 0.5) {
       const vv = Math.hypot(vl, vt) || 1,
         blocca = 0.62; // bloccate strisciano: il dietro si allarga e basta poco a riprenderlo
@@ -267,7 +279,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       scivola = 1;
     } else if (Math.abs(lon) > tiene) {
       // la ruota slitta: spinge un po' meno e di lato tiene solo quello che resta
-      if (quota && lon > 0) slitta = Math.max(slitta, limita(Math.abs(lon) / Math.max(1, tiene) - 1, 0.3, 1));
+      if (quota && lon > 0) vuoto = limita(Math.abs(lon) / Math.max(1, tiene) - 1, 0.3, 1);
+      slitta = Math.max(slitta, vuoto);
       lon = Math.sign(lon) * 0.86 * tiene;
       lat = limita(lat, -0.5 * tiene, 0.5 * tiene);
       scivola = 1;
@@ -276,14 +289,23 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       lat = limita(lat, -resta, resta);
       scivola = limita((Math.abs(alfa) - D.picco * 0.95) / (D.picco * 1.1), 0, 1);
     }
-    w.scivola = vel > 3 ? scivola : slitta;
+    w.scivola = vel > 3 ? scivola : vuoto;
+    w.slitta += (vuoto - w.slitta) * Math.min(1, dt * 14);
     const fx = cd * lon - sd * lat,
       fy = sd * lon + cd * lat;
     Fx += fx;
     Fy += fy;
     Mz += w.dx * fy - w.dy * fx;
-    w.giro = !d && c.manoFreno ? 0 : (vl / D.raggio) * (1 + (quota ? slitta * 0.6 : 0));
+    w.giro =
+      !d && c.manoFreno
+        ? 0
+        : vl / D.raggio + w.slitta * (12 + 0.4 * Math.abs(vl / D.raggio)) * (lon < 0 ? -1 : 1);
     w.angolo += w.giro * dt;
+    // da disegnare: coi giri veri, sopra i 45 km/h i raggi andrebbero più in fretta dei fotogrammi e la ruota
+    // sembrerebbe girare piano o all'indietro. Così invece chi slitta si vede sempre girare di più
+    const strada = vl / D.raggio;
+    w.vista +=
+      (w.giro ? (12 * strada) / (12 + Math.abs(strada)) + 13 * w.slitta * (lon < 0 ? -1 : 1) : 0) * dt;
   }
   auto.slitta += (slitta - auto.slitta) * Math.min(1, dt * 14);
 

@@ -71,6 +71,26 @@ for (const [k, D] of Object.entries(VEICOLI)) {
     k + ' gira frenando (senza freno / prima / ora): ' + detto
   );
 
+  // 3c. senza controllo di trazione slittano le ruote che spingono (la berlina, a quattro, dietro), e a schermo si
+  // vedono girare più delle altre; col controllo acceso non slitta nessuna
+  for (const trazione of [false, true]) {
+    a = partita(D, 14);
+    const slitta = [0, 0];
+    guida(a, { sterzo: 1, gas: 1, aiuti: { ...aiuti, trazione } }, 1.5, () =>
+      a.ruote.forEach((w, i) => (slitta[i < 2 ? 0 : 1] += w.slitta))
+    );
+    const [tira, libere] = D.davanti === 1 ? [0, 1] : [1, 0];
+    if (trazione) assert.ok(slitta[0] + slitta[1] < 1, k + ': il controllo di trazione tiene');
+    else {
+      assert.ok(
+        slitta[tira] > 20 && slitta[libere] < 1,
+        k + ' slitta con le ruote giuste: ' + slitta.map(Math.round)
+      );
+      const gira = i => Math.max(a.ruote[i].vista, a.ruote[i + 1].vista);
+      assert.ok(gira(tira * 2) > gira(libere * 2) + 1, k + ': a schermo si vede quali slittano');
+    }
+  }
+
   // 4. un giro intero pulito
   const via = partenza(pista),
     g = nuovoGiro(pista);

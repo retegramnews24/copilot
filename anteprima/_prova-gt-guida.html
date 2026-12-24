@@ -10,6 +10,9 @@
   body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; overflow: hidden; }
   #scena { position: relative; overflow: hidden; min-height: 0; }
   #scena canvas { display: block; width: 100%; height: 100%; }
+  #specchio { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(320px, 42%); aspect-ratio: 3.6; border: 3px solid #14120f; border-radius: 10px; box-shadow: 0 0 0 1px #c9a24a88; pointer-events: none; }
+  #specchio[hidden] { display: none; }
+  #scena canvas { touch-action: none; }
   #tempi, #strumenti { position: absolute; background: #14120fcc; border: 1px solid #c9a24a55; border-radius: 8px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
   #tempi { left: 10px; top: 10px; }
   #strumenti { right: 10px; bottom: 10px; text-align: right; }
@@ -37,6 +40,8 @@
   #dita button { width: 58px; height: 58px; border-radius: 12px; border: 1px solid #c9a24a88; background: #14120faa; color: inherit; font-size: 13px; touch-action: none; user-select: none; }
   @media (pointer: coarse) { #dita { display: flex; } }
   @media (max-width: 760px) {
+    #specchio { width: 56%; }
+    #tempi { top: calc(20px + 56vw / 3.6); }
     body { grid-template-columns: 1fr; grid-template-rows: 58% 42%; }
     #pannello { border-left: 0; border-top: 1px solid #c9a24a55; }
   }
@@ -46,9 +51,10 @@
 <body>
 <main id="scena">
   <div id="tempi">Giro <b id="tempo">0:00.000</b><br>Migliore <b id="migliore">–</b></div>
+  <div id="specchio"></div>
   <div id="strumenti"><b id="kmh">0</b> km/h <i id="marcia">1</i><br><span id="angolo">in linea</span><div id="barra"><div></div></div></div>
   <div id="dita"><div><button data-t="ArrowLeft">◀</button> <button data-t="ArrowRight">▶</button></div><div><button data-t="Space">MANO</button> <button data-t="ArrowDown">FRENO</button> <button data-t="ArrowUp">GAS</button></div></div>
-  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano</span></button>
+  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br>Controller: levetta destra per guardarsi intorno</span></button>
 </main>
 <aside id="pannello">
   <h1>Binotto GT · guida nuova</h1>
@@ -67,6 +73,8 @@
   <label><input type="checkbox" id="trazione" checked> Controllo di trazione</label>
   <label><input type="checkbox" id="abs" checked> ABS</label>
   <label><input type="checkbox" id="mano"> Cambio a mano (E sale, Q scende)</label>
+  <h2>Vista</h2>
+  <label><input type="checkbox" id="retro" checked> Specchietto retrovisore</label>
   <h2>Suono</h2>
   <label class="cursore"><span>Volume <b id="vol">80%</b></span><input type="range" id="volume" min="0" max="1" step="0.05" value="0.8"></label>
 </aside>

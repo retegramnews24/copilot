@@ -239,7 +239,7 @@ $('volume').oninput = () => (
   ($('vol').textContent = Math.round($('volume').value * 100) + '%')
 );
 $('volume').onchange = () => $('volume').blur();
-for (const id of ['trazione', 'abs', 'mano']) $(id).onchange = () => $(id).blur();
+for (const id of ['trazione', 'abs', 'mano', 'retro']) $(id).onchange = () => $(id).blur();
 
 // --- comandi
 const tasti = new Set();
@@ -314,6 +314,88 @@ function comandi() {
   return { ...c, ...comune, aiuti: { ...aiuti, sterzoDolce: true } };
 }
 
+// --- guardarsi intorno: mouse premuto e trascinato (o dito), B per guardare dietro, levetta destra del controller.
+// Positivo = a sinistra; lasciando si torna avanti
+let trascina = null,
+  mouse = 0,
+  sguardo = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  trascina = e.clientX;
+  mouse = sguardo;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (trascina === null) return;
+  // un terzo della scena = guardare di lato; due terzi = dietro
+  mouse = Math.max(
+    -Math.PI,
+    Math.min(Math.PI, mouse - ((e.clientX - trascina) / renderer.domElement.clientWidth) * 4.7)
+  );
+  trascina = e.clientX;
+});
+for (const nome of ['pointerup', 'pointercancel'])
+  renderer.domElement.addEventListener(nome, () => (trascina = null));
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+function muoviSguardo(dt) {
+  const p = controller(),
+    x = p?.axes[2] || 0,
+    y = p?.axes[3] || 0;
+  let voluto = 0;
+  if (trascina !== null) voluto = mouse;
+  else if (giu('KeyB')) voluto = Math.PI;
+  // la levetta si punta dove si vuole guardare: sinistra, destra, giù = dietro
+  else if (Math.hypot(x, y) > 0.35) voluto = Math.atan2(-x, -y);
+  // da un lato all'altro passando per dietro si prende la strada corta
+  let manca = voluto - sguardo;
+  if (Math.abs(manca) > Math.PI && voluto) manca -= Math.sign(manca) * 2 * Math.PI;
+  sguardo += manca * (1 - Math.exp(-dt * 11));
+  if (Math.abs(sguardo) > Math.PI) sguardo -= Math.sign(sguardo) * 2 * Math.PI;
+}
+
+// --- specchietto: quello che c'è dietro, disegnato a parte e rovesciato come in uno specchio vero
+const RS = 3.6;
+const immagine = new THREE.WebGLRenderTarget(576, 160, { samples: 4, type: THREE.HalfFloatType });
+const dietro = new THREE.PerspectiveCamera(24, RS, 0.3, 900);
+const vetro = new THREE.Scene(),
+  piatta = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+{
+  const forma = new THREE.PlaneGeometry(2, 2),
+    uv = forma.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+  vetro.add(new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ map: immagine.texture, depthTest: false })));
+}
+let pari = false;
+function disegnaSpecchio() {
+  const si = $('retro').checked && Math.abs(sguardo) < 1.2;
+  $('specchio').hidden = !si;
+  if (!si) return;
+  // un fotogramma sì e uno no: in uno specchietto non si nota e costa metà
+  if ((pari = !pari)) {
+    const sh = Math.sin(auto.h),
+      ch = Math.cos(auto.h),
+      alto = 1.15 * Math.max(1, VEICOLI[chi].corpo[1] * 0.9);
+    dietro.position.set(auto.x - sh * 1.2, alto, auto.z - ch * 1.2);
+    dietro.lookAt(auto.x - sh * 20, alto - 0.9, auto.z - ch * 20);
+    const vista3d = disegno.gruppo.visible;
+    disegno.gruppo.visible = false;
+    renderer.setRenderTarget(immagine);
+    renderer.render(scena, dietro);
+    renderer.setRenderTarget(null);
+    disegno.gruppo.visible = vista3d;
+  }
+  const s = $('scena').getBoundingClientRect(),
+    r = $('specchio').getBoundingClientRect(),
+    dove = [r.left - s.left + 3, s.bottom - r.bottom + 3, r.width - 6, r.height - 6];
+  renderer.autoClear = false;
+  renderer.setScissorTest(true);
+  renderer.setScissor(...dove);
+  renderer.setViewport(...dove);
+  renderer.render(vetro, piatta);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, s.width, s.height);
+  renderer.autoClear = true;
+}
+
 // --- telecamera: guarda dove va l'auto, non dove punta il muso, così il traverso si vede
 const avanti = new THREE.Vector3();
 function muoviCamera(dt) {
@@ -321,22 +403,24 @@ function muoviCamera(dt) {
   if (vista === 0) {
     const verso = auto.h + (vel > 4 && auto.u > 0 ? Math.atan2(auto.v, auto.u) * 0.65 : 0);
     camH += Math.atan2(Math.sin(verso - camH), Math.cos(verso - camH)) * (1 - Math.exp(-dt * 6));
-    avanti.set(Math.sin(camH), 0, Math.cos(camH));
+    avanti.set(Math.sin(camH + sguardo), 0, Math.cos(camH + sguardo));
     const alta = 1.5 + VEICOLI[chi].corpo[1] * 0.85;
     camPos.set(auto.x, alta, auto.z).addScaledVector(avanti, -5.9 - vel * 0.022);
-    camGuarda.set(auto.x, 1, auto.z).addScaledVector(avanti, 4);
+    camGuarda.set(auto.x, 1, auto.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
   } else {
     avanti.set(Math.sin(auto.h), 0, Math.cos(auto.h));
     const su = vista === 1 ? 1.15 : 1.3;
     camPos
       .set(auto.x, (su - auto.pitch) * Math.max(1, VEICOLI[chi].corpo[1] * 0.95), auto.z)
       .addScaledVector(avanti, vista === 1 ? 1.2 : 2.35);
+    // guardandosi intorno dal cofano la testa sta in mezzo all'auto
+    avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
     camGuarda.copy(camPos).addScaledVector(avanti, 20);
     camGuarda.y -= 0.6 + auto.pitch * 20;
   }
   camera.position.copy(camPos);
   camera.lookAt(camGuarda);
-  if (vista) camera.rotateZ(-auto.roll * 0.6);
+  if (vista) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo));
   camera.fov += (60 + Math.min(16, vel * 0.22) - camera.fov) * Math.min(1, dt * 4);
   camera.updateProjectionMatrix();
 }
@@ -374,6 +458,10 @@ function quadro(ora) {
   const vel = Math.hypot(auto.u, auto.v);
   disegno.aggiorna(auto, vecchia ? oggi.compressioni(auto) : compressioni(auto));
   disegno.gruppo.visible = vista === 0;
+  if (!vecchia)
+    disegno.gruppo.children
+      .filter(o => o.isGroup && o !== disegno.corpo)
+      .forEach((perno, i) => (perno.children[0].rotation.x = auto.ruote[i].vista));
   $('tempo').textContent = scriviTempo(giro.tempo);
   $('kmh').textContent = Math.round(vel * 3.6);
   $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
@@ -381,8 +469,10 @@ function quadro(ora) {
   $('angolo').textContent = gradi > 9 ? `di traverso ${Math.round(gradi)}°` : 'in linea';
   const limite = vecchia ? oggi.GT.limitatore : auto.def.limitatore;
   $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';
+  muoviSguardo(dt);
   muoviCamera(dt);
   renderer.render(scena, camera);
+  disegnaSpecchio();
 }
 vestiAuto();
 ricomincia();
@@ -393,6 +483,9 @@ window.provaGT = {
   pronto: true,
   scegli,
   suoni,
+  get sguardo() {
+    return sguardo;
+  },
   get auto() {
     return auto;
   }

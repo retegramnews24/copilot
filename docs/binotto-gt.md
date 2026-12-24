@@ -269,7 +269,15 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
   fondo e si mangiava la presa. Sterzando, l'ABS ne lascia una parte alle gomme: si gira circa una volta e mezza di
   più e ci si ferma più lunghi solo mentre si sterza. Cursore «Sterzo in frenata» (serve l'ABS acceso).
 - **GT approvata dal proprietario** (24 dicembre): sterzo in frenata 130%, scivolata 30%, quanto si piega 70%, il resto 100% (`guida` in `_prova-gt-veicoli.js`);
-  audio della GT approvato («perfetta»). Gli altri quattro veicoli li sta provando.
+  audio della GT approvato («perfetta»).
+- **Approvati anche gli altri quattro** (25 dicembre): muscle car e furgone coi valori di base; utilitaria con quanto si
+  piega 75%, berlina 70%.
+- **Controllo di trazione** (il proprietario: «se lo disattivo slittano le ruote anteriori di tutte le auto»): la
+  berlina slittava davvero davanti (ora il differenziale in mezzo passa dietro quello che il davanti non regge); sulle
+  altre slittavano le ruote giuste ma a schermo sembrava il contrario, perché i raggi giravano più in fretta dei
+  fotogrammi (`vista` di ogni ruota: chi slitta si vede sempre girare di più).
+- **Guardarsi intorno e specchietto** (richiesta del proprietario): mouse premuto e trascinato, levetta destra del
+  controller (giù = dietro), B per guardare dietro; specchietto in alto al centro, si spegne dal pannello.
 - **Suono:** motori simulati scoppio per scoppio come sui kart, a sei regimi, gas aperto e chiuso; turbo, scoppiettii,
   innesto, gomme, vento.
 
