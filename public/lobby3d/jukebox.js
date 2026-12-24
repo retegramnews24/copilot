@@ -11,7 +11,7 @@ import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { embedYouTube } from '../cinema/youtube.js?v=c237aa9fc5';
 import * as M from '../jukebox-meccanica.js?v=87c016ce4d';
 import { parcheggia } from './film.js?v=db2713ae86';
-import { creaMenuJukebox } from './jukebox-menu.js?v=9da4eeb001';
+import { creaMenuJukebox } from './jukebox-menu.js?v=9b0fc58eaf';
 import { suoniJukebox } from './jukebox-suoni.js?v=b829cbb68a';
 
 export const POSTO = { x: 17.9, z: -5.66 };
