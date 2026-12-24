@@ -1,0 +1,474 @@
+// Binotto GT, i suoni nuovi (docs/binotto-gt.md, «Suono nuovo»). Stesso metodo di Sbinno Kart: nessuna nota da
+// sintetizzatore, all'avvio si simula il motore scoppio per scoppio e si registrano pezzi a più regimi, col gas aperto e
+// chiuso, che il gioco sfuma seguendo i giri. Qui i motori sono a quattro tempi con più cilindri: contano l'ordine degli
+// scoppi, i due scarichi (il borbottio del V8 nasce da lì), l'aspirazione, il turbo e il battito del diesel.
+const STATI = [1, 0];
+
+// angoli: quando scoppia ogni cilindro nei due giri del ciclo (0-1); banco: in quale scarico finisce
+const pari = n => Array.from({ length: n }, (_, i) => i / n);
+// diversi: quanto i cilindri sono diversi tra loro (la ruvidezza)
+export const MOTORI = {
+  gt: {
+    nome: 'sei cilindri',
+    diversi: 0.75,
+    angoli: pari(6),
+    banco: [0, 1, 0, 1, 0, 1],
+    regimi: [1100, 2300, 3600, 5000, 6500, 8000],
+    tubi: [1.5, 1.62],
+    sbuffo: 0.0021,
+    ruvido: 0.35,
+    casse: [
+      [170, 1.6, 1.1],
+      [420, 1.8, 1.2],
+      [980, 2, 1.25],
+      [2300, 1.8, 0.8],
+      [4300, 1.6, 0.35]
+    ],
+    aria: 0.8,
+    grinta: 1.8,
+    scoppietta: 1
+  },
+  v8: {
+    nome: 'V8',
+    diversi: 0.5,
+    // albero a croce: su ogni bancata gli scoppi non sono a distanza uguale, da qui il «blub blub»
+    angoli: pari(8),
+    banco: [0, 1, 1, 0, 1, 0, 0, 1],
+    regimi: [800, 1700, 2700, 3800, 5000, 6300],
+    tubi: [2.3, 2.55],
+    sbuffo: 0.0034,
+    ruvido: 0.45,
+    casse: [
+      [85, 1.5, 1.7],
+      [190, 1.6, 1.4],
+      [430, 1.8, 1],
+      [1100, 1.8, 0.55],
+      [2600, 1.6, 0.25]
+    ],
+    aria: 0.6,
+    grinta: 2.1,
+    scoppietta: 0.8
+  },
+  tre: {
+    nome: 'tre cilindri',
+    diversi: 0.35,
+    angoli: pari(3),
+    banco: [0, 0, 0],
+    regimi: [950, 1900, 3000, 4200, 5500, 6800],
+    tubi: [1.7],
+    sbuffo: 0.0026,
+    ruvido: 0.3,
+    casse: [
+      [210, 2, 1.2],
+      [520, 2.2, 1.3],
+      [1250, 2.2, 0.9],
+      [2900, 2, 0.45]
+    ],
+    aria: 0.9,
+    grinta: 1.2,
+    scoppietta: 0
+  },
+  turbo: {
+    nome: 'quattro cilindri turbo',
+    diversi: 0.45,
+    angoli: pari(4),
+    banco: [0, 0, 0, 0],
+    regimi: [950, 1900, 3000, 4200, 5500, 6700],
+    tubi: [1.9],
+    sbuffo: 0.0028,
+    ruvido: 0.4,
+    casse: [
+      [120, 1.6, 1.4],
+      [300, 1.8, 1.3],
+      [760, 1.8, 0.9],
+      [1900, 1.8, 0.4]
+    ],
+    aria: 0.5,
+    grinta: 1.5,
+    turbo: 0.05,
+    scoppietta: 0.5
+  },
+  diesel: {
+    nome: 'diesel',
+    diversi: 0.4,
+    angoli: pari(4),
+    banco: [0, 0, 0, 0],
+    regimi: [800, 1450, 2100, 2850, 3600, 4400],
+    tubi: [2.6],
+    sbuffo: 0.0038,
+    ruvido: 0.35,
+    casse: [
+      [95, 1.5, 1.5],
+      [230, 1.8, 1.1],
+      [620, 2, 0.6]
+    ],
+    aria: 0.35,
+    grinta: 1.3,
+    turbo: 0.03,
+    battito: 0.85, // il ticchettio dell'accensione
+    scoppietta: 0
+  }
+};
+
+function caso(seme) {
+  let a = seme >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function risonanza(f, q, sr) {
+  const w = (2 * Math.PI * f) / sr,
+    al = Math.sin(w) / (2 * q),
+    a0 = 1 + al,
+    b0 = al / a0,
+    a1 = (-2 * Math.cos(w)) / a0,
+    a2 = (1 - al) / a0;
+  let x1 = 0,
+    x2 = 0,
+    y1 = 0,
+    y2 = 0;
+  return x => {
+    const y = b0 * (x - x2) - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
+}
+
+// una registrazione del motore, che si ripete senza stacchi
+export function registraMotore(M, giri, gas, sr = 44100, secondi = 1.3) {
+  const rnd = caso(Math.round(giri) * 7 + gas * 13 + M.angoli.length * 101);
+  const ciclo = (120 / giri) * sr, // quattro tempi: due giri
+    cicli = Math.max(6, Math.round((secondi * sr) / ciclo)),
+    lungo = Math.round(cicli * ciclo),
+    coda = Math.round(sr * 0.14),
+    N = lungo + 2 * coda;
+  // ogni cilindro ha il suo carattere, sempre lo stesso; ogni scoppio è un po' diverso dal precedente
+  const indole = M.angoli.map(() => ({
+    f: 1 + (rnd() - 0.5) * M.diversi,
+    t: (rnd() - 0.5) * 0.02 * M.diversi
+  }));
+  const scarichi = M.tubi.map((metri, k) => ({
+    scoppi: [],
+    k: 0,
+    tubo: new Float32Array(Math.max(8, Math.round((sr * 2 * metri) / 560))),
+    p: 0,
+    lp: 0,
+    soffio: 0,
+    banco: k
+  }));
+  for (let i = -1; i * ciclo < N; i++)
+    M.angoli.forEach((ang, c) => {
+      const s = scarichi[Math.min(M.banco[c], scarichi.length - 1)];
+      const vivo = gas ? 0.9 + rnd() * 0.2 : 0.2 + rnd() * 0.32; // a gas chiuso scoppi deboli e irregolari
+      s.scoppi.push({
+        t: (i + ang + indole[c].t + (rnd() - 0.5) * (gas ? 0.004 : 0.012)) * ciclo,
+        f: indole[c].f * vivo
+      });
+    });
+  const casse = M.casse.map(([f, q, peso]) => ({ via: risonanza(f, q, sr), peso }));
+  const bocca = risonanza(260 + giri * 0.03, 1.2, sr),
+    ferro = [risonanza(2100, 5, sr), risonanza(3700, 6, sr)],
+    ingranaggi = risonanza(Math.min(6000, (giri / 60) * 23), 9, sr);
+  const passo = ciclo / M.angoli.length,
+    dura = Math.min(M.sbuffo * sr, passo * 0.75),
+    apre = dura * 0.09;
+  const out = new Float32Array(N);
+  let prima = 0,
+    dcx = 0,
+    dc = 0,
+    aspira = 0;
+  for (let n = 0; n < N; n++) {
+    const bianco = rnd() * 2 - 1;
+    let x = 0,
+      colpi = 0;
+    for (const s of scarichi) {
+      while (s.k + 1 < s.scoppi.length && s.scoppi[s.k + 1].t <= n) s.k++;
+      let sb = 0;
+      // anche la coda dello scoppio prima: ai giri alti si accavallano
+      for (let j = Math.max(0, s.k - 1); j <= s.k; j++) {
+        const d = n - s.scoppi[j].t;
+        if (d >= 0) sb += s.scoppi[j].f * (1 - Math.exp(-d / apre)) * Math.exp(-d / dura);
+        if (d >= 0 && d < sr * 0.004) colpi += s.scoppi[j].f * Math.exp(-d / (sr * 0.0007));
+      }
+      s.soffio += (bianco - s.soffio) * 0.4;
+      const torna = s.tubo[s.p];
+      s.lp += (torna - s.lp) * 0.32;
+      const onda = sb * (1 + s.soffio * M.ruvido * (0.6 + 0.6 * gas)) + s.soffio * 0.02 - 0.52 * s.lp;
+      s.tubo[s.p] = onda;
+      s.p = (s.p + 1) % s.tubo.length;
+      x += onda;
+    }
+    x /= Math.sqrt(scarichi.length);
+    // aspirazione: risucchio a ogni valvola che apre
+    aspira = 0.5 + 0.5 * Math.sin((2 * Math.PI * n) / passo);
+    let y = x * 0.35 + (x - prima) * 0.9;
+    prima = x;
+    for (const c of casse) y += c.via(x) * c.peso;
+    y += bocca(aspira * (0.4 + bianco * 0.6)) * M.aria * (gas ? 1 : 0.2);
+    y += ingranaggi(bianco) * 0.05;
+    if (M.battito)
+      y += (ferro[0](colpi * bianco) + 0.7 * ferro[1](colpi * bianco)) * M.battito * (gas ? 1.6 : 2);
+    y = Math.tanh(y * (gas ? M.grinta : 0.9));
+    dc = y - dcx + 0.996 * dc;
+    dcx = y;
+    out[n] = dc;
+  }
+  const giro = new Float32Array(lungo);
+  let somma = 0;
+  for (let n = 0; n < lungo; n++) {
+    let y = out[n + coda];
+    const m = n - (lungo - coda);
+    if (m >= 0) {
+      const a = m / coda;
+      y = y * Math.cos((a * Math.PI) / 2) + out[m] * Math.sin((a * Math.PI) / 2);
+    }
+    giro[n] = y;
+    somma += y * y;
+  }
+  // tutte allo stesso livello, senza picchi tagliati
+  let alto = 0;
+  for (const y of giro) alto = Math.max(alto, Math.abs(y));
+  const k0 = Math.min(0.2 / Math.sqrt(somma / lungo), 0.98 / alto);
+  for (let n = 0; n < lungo; n++) giro[n] = Math.max(-1, Math.min(1, giro[n] * k0));
+  return giro;
+}
+
+// quanto pesa ogni registrazione ai giri dati: le due vicine, a potenza costante
+export function mescola(regimi, giri) {
+  const pesi = regimi.map(() => 0),
+    g = Math.max(regimi[0], Math.min(regimi.at(-1), giri)),
+    i = regimi.findIndex(r => r >= g);
+  if (i <= 0) pesi[0] = 1;
+  else {
+    const a = (g - regimi[i - 1]) / (regimi[i] - regimi[i - 1]);
+    pesi[i - 1] = Math.cos((a * Math.PI) / 2);
+    pesi[i] = Math.sin((a * Math.PI) / 2);
+  }
+  return pesi;
+}
+
+export function creaSuoni() {
+  let ctx = null,
+    uscita,
+    bus,
+    motore = null,
+    scelto = 'gt',
+    gomme,
+    terra,
+    vento,
+    turbo,
+    rombo,
+    livello = 0.8,
+    marcia = null,
+    gasPrima = 0,
+    spinta = 0,
+    scoppiAt = 0;
+  const memo = {};
+  const filtro = (tipo, f, q = 0.7) => {
+    const b = ctx.createBiquadFilter();
+    b.type = tipo;
+    b.frequency.value = f;
+    b.Q.value = q;
+    return b;
+  };
+  function rumore(secondi, colore) {
+    const n = Math.round(ctx.sampleRate * secondi),
+      b = ctx.createBuffer(1, n, ctx.sampleRate),
+      d = b.getChannelData(0);
+    let l = 0;
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 2 - 1;
+      l += (w - l) * colore;
+      d[i] = colore < 1 ? (l * 0.6) / Math.sqrt(colore) : w;
+    }
+    for (let i = 0; i < 2000; i++) d[n - 2000 + i] = d[n - 2000 + i] * (1 - i / 2000) + d[i] * (i / 2000);
+    return b;
+  }
+  function ciclo(buffer, dove) {
+    const s = ctx.createBufferSource(),
+      g = ctx.createGain();
+    s.buffer = buffer;
+    s.loop = true;
+    g.gain.value = 0;
+    s.connect(g).connect(dove);
+    s.start(0, Math.random() * buffer.duration);
+    return { s, g: g.gain, r: s.playbackRate };
+  }
+  // le registrazioni si fanno una per volta, per non fermare il gioco, e una volta sola per motore
+  function prepara(chi, fatto) {
+    if (memo[chi]) return fatto(memo[chi]);
+    const M = MOTORI[chi],
+      lista = M.regimi.flatMap((giri, i) => STATI.map(gas => ({ giri, gas, i }))),
+      voci = [];
+    const fai = () => {
+      const v = lista.shift();
+      if (!v) return fatto((memo[chi] = voci));
+      const dati = registraMotore(M, v.giri, v.gas, ctx.sampleRate);
+      const buffer = ctx.createBuffer(1, dati.length, ctx.sampleRate);
+      buffer.copyToChannel(dati, 0);
+      voci.push({ ...v, buffer });
+      setTimeout(fai, 0);
+    };
+    fai();
+  }
+  function monta(chi) {
+    prepara(chi, voci => {
+      if (chi !== scelto) return;
+      const vecchio = motore;
+      const lp = filtro('lowpass', 7000),
+        vol = ctx.createGain();
+      vol.gain.value = 0;
+      lp.connect(vol).connect(bus);
+      motore = { chi, lp, vol: vol.gain, giri: 900, voci: voci.map(v => ({ ...v, ...ciclo(v.buffer, lp) })) };
+      if (vecchio) {
+        vecchio.vol.setTargetAtTime(0, ctx.currentTime, 0.04);
+        setTimeout(() => vecchio.voci.forEach(v => v.s.stop()), 300);
+      }
+    });
+  }
+  // colpo secco di aria (scoppiettio, urto, innesto): rumore filtrato che si spegne
+  function botto(t, f, forza, dura, q = 1.2) {
+    const s = ctx.createBufferSource(),
+      g = ctx.createGain(),
+      lp = filtro('bandpass', f, q);
+    s.buffer = rombo;
+    g.gain.setValueAtTime(forza, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dura);
+    s.connect(lp).connect(g).connect(bus);
+    s.start(t, Math.random());
+    s.stop(t + dura + 0.02);
+  }
+  return {
+    get contesto() {
+      return ctx;
+    },
+    get pronto() {
+      return !!motore && motore.chi === scelto;
+    },
+    avvia() {
+      if (ctx) return void ctx.resume();
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      ctx = new Audio();
+      uscita = ctx.createGain();
+      uscita.gain.value = livello;
+      const limite = ctx.createDynamicsCompressor();
+      limite.threshold.value = -12;
+      limite.ratio.value = 5;
+      limite.attack.value = 0.004;
+      uscita.connect(limite).connect(ctx.destination);
+      bus = ctx.createGain();
+      bus.connect(uscita);
+      // aria aperta: quello che torna da muri e tribune
+      const eco = ctx.createConvolver(),
+        n = Math.round(ctx.sampleRate * 0.6),
+        ir = ctx.createBuffer(2, n, ctx.sampleRate),
+        ecoVol = ctx.createGain();
+      for (let c = 0; c < 2; c++) {
+        const d = ir.getChannelData(c);
+        for (let i = 900; i < n; i++)
+          d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.1)) * 0.5;
+      }
+      eco.buffer = ir;
+      ecoVol.gain.value = 0.12;
+      bus.connect(eco).connect(ecoVol).connect(uscita);
+      const bianco = rumore(2.3, 1),
+        scuro = rumore(2.9, 0.06);
+      rombo = rumore(1.7, 0.35);
+      const a = filtro('bandpass', 900, 7),
+        b = filtro('bandpass', 1400, 9);
+      a.connect(bus);
+      b.connect(bus);
+      gomme = { ...ciclo(bianco, a), a, b, c: ciclo(bianco, b) };
+      const ft = filtro('lowpass', 480);
+      ft.connect(bus);
+      terra = ciclo(scuro, ft);
+      const fv = filtro('bandpass', 620, 0.5);
+      fv.connect(uscita);
+      vento = { ...ciclo(bianco, fv), f: fv };
+      const fi = filtro('bandpass', 5000, 14);
+      fi.connect(bus);
+      turbo = { ...ciclo(bianco, fi), f: fi };
+      monta(scelto);
+    },
+    veicolo(chi) {
+      scelto = chi;
+      marcia = null;
+      if (ctx) monta(chi);
+    },
+    aggiorna(a) {
+      if (!ctx || !motore) return;
+      const t = ctx.currentTime,
+        M = MOTORI[motore.chi],
+        V = Math.hypot(a.u, a.v);
+      const gas = a.cambio > 0 ? 0 : a.gas;
+      motore.giri += (a.giri - motore.giri) * 0.45;
+      const pesi = mescola(M.regimi, motore.giri);
+      for (const v of motore.voci) {
+        v.g.setTargetAtTime(pesi[v.i] * (v.gas ? Math.sqrt(gas) : 0.6 * Math.sqrt(1 - gas)), t, 0.025);
+        v.r.setTargetAtTime(motore.giri / v.giri, t, 0.02);
+      }
+      motore.vol.setTargetAtTime(0.5 + 0.2 * gas, t, 0.04);
+      motore.lp.frequency.setTargetAtTime(1500 + gas * 5500 + motore.giri * 0.25, t, 0.05);
+      // turbo: sale in ritardo sul gas e soffia quando lo si lascia
+      const meta = gas * Math.min(1, a.giri / 2600);
+      spinta += (meta - spinta) * (meta > spinta ? 0.035 : 0.12);
+      turbo.g.setTargetAtTime((M.turbo || 0) * spinta * spinta * 9, t, 0.05);
+      turbo.f.frequency.setTargetAtTime(2400 + spinta * 4200, t, 0.05);
+      if (M.turbo && gasPrima > 0.6 && gas < 0.2 && spinta > 0.55) botto(t, 2600, M.turbo * 9, 0.28, 0.8);
+      // cambio: l'innesto si sente appena
+      if (marcia !== null && marcia !== a.marcia && V > 3) botto(t, 160, 0.35, 0.07);
+      marcia = a.marcia;
+      // gas lasciato ai giri alti: benzina che scoppia nello scarico
+      if (
+        M.scoppietta &&
+        gasPrima > 0.6 &&
+        gas < 0.1 &&
+        a.giri > M.regimi.at(-1) * 0.6 &&
+        t - scoppiAt > 0.7
+      ) {
+        scoppiAt = t;
+        for (let k = 0, q = t + 0.04; k < 2 + Math.random() * 4; k++, q += 0.04 + Math.random() * 0.09)
+          botto(
+            q,
+            240 + Math.random() * 380,
+            M.scoppietta * (0.5 + Math.random() * 0.8),
+            0.05 + Math.random() * 0.05
+          );
+      }
+      gasPrima = gas;
+      // gomme: stridono sull'asfalto, sull'erba no
+      const dura = a.ruote.filter(w => w.fondo !== 'erba'),
+        fuori = 4 - dura.length;
+      const stride =
+        (dura.reduce((s, w) => s + w.scivola, 0) / 4) * Math.min(1, Math.max(V, a.slitta * 10) / 9);
+      const balla = Math.sin(t * 23) * 40 + Math.sin(t * 61) * 25;
+      gomme.g.setTargetAtTime(stride * 0.75, t, 0.04);
+      gomme.c.g.setTargetAtTime(stride * stride * 0.55, t, 0.04);
+      gomme.a.frequency.setTargetAtTime(640 + V * 6 + balla, t, 0.02);
+      gomme.b.frequency.setTargetAtTime(1080 + V * 9 + balla * 1.6, t, 0.02);
+      terra.g.setTargetAtTime(Math.min(1, V / 16) * (0.1 + fuori * 0.28), t, 0.05);
+      terra.r.setTargetAtTime(0.7 + V / 55, t, 0.05);
+      vento.g.setTargetAtTime(Math.min(0.3, (V / 70) ** 2 * 0.26), t, 0.1);
+      vento.f.frequency.setTargetAtTime(380 + V * 13, t, 0.1);
+      if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
+    },
+    urto(forza) {
+      if (ctx && rombo && forza > 1)
+        botto(ctx.currentTime, 260 + forza * 40, Math.min(3, forza * 0.25), 0.25, 0.6);
+    },
+    volume(v) {
+      livello = v;
+      if (ctx) uscita.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+    },
+    zitto(si) {
+      if (ctx) uscita.gain.setTargetAtTime(si ? 0 : livello, ctx.currentTime, 0.05);
+    }
+  };
+}

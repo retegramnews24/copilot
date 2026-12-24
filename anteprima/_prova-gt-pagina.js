@@ -1,0 +1,381 @@
+// Pagina di prova della guida e dei suoni nuovi di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il
+// pannello con veicolo, pista, cursori, aiuti e confronto con la guida di oggi. Non tocca il gioco vero.
+import * as THREE from 'three';
+import { fondo, localizza, partenza, urtaBarriere } from '/binotto-gt/pista.js';
+import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
+import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
+import { creaScena } from '/binotto-gt/scena.js';
+import { creaAuto } from '/binotto-gt/auto3d.js';
+import * as oggi from '/binotto-gt/fisica.js';
+import { VEICOLI } from './_prova-gt-veicoli.js';
+import { nuovaAuto, passo, PASSO, compressioni, GUIDA, CURSORI, pilota } from './_prova-gt-guida.js';
+import { creaSuoni } from './_prova-gt-suono.js';
+
+const $ = id => document.getElementById(id);
+const BASE = { ...GUIDA };
+const COLORI = {
+  gt: '#c8102e',
+  muscle: '#1f4fa3',
+  utilitaria: '#e0b631',
+  berlina: '#e9e9ea',
+  furgone: '#5d7f63'
+};
+const automatico = new URLSearchParams(location.search).has('pilota');
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
+$('scena').prepend(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
+const suoni = creaSuoni();
+// il prato sta 2 cm sotto l'asfalto e da vicino gli passava davanti: qui scende un po' di più
+function nuovaScena() {
+  const s = creaScena(pista, renderer);
+  const prato = s.children.find(o => o.geometry?.parameters?.width >= 2800);
+  if (prato) prato.position.y = -0.06;
+  return s;
+}
+
+let chi = 'gt',
+  vecchia = false,
+  pista = pistaDa(PISTE[0].id),
+  scena = nuovaScena(),
+  auto,
+  giro,
+  disegno,
+  vista = 0,
+  accesa = automatico,
+  fumo;
+
+// --- segni delle gomme e fumo: pochi pezzi che si riusano
+function creaTracce(dove) {
+  const N = 900,
+    M = 60;
+  const segni = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.24, 0.75).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({
+      color: 0x0b0b0b,
+      transparent: true,
+      opacity: 0.33,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -8
+    }),
+    N
+  );
+  segni.frustumCulled = false;
+  const nuvole = new THREE.InstancedMesh(
+    new THREE.IcosahedronGeometry(0.5, 1),
+    new THREE.MeshLambertMaterial({ color: 0xe6e6e6, transparent: true, opacity: 0.16, depthWrite: false }),
+    M
+  );
+  nuvole.frustumCulled = false;
+  const O = new THREE.Object3D(),
+    zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < N; i++) segni.setMatrixAt(i, zero);
+  for (let i = 0; i < M; i++) nuvole.setMatrixAt(i, zero);
+  dove.add(segni, nuvole);
+  const vive = Array.from({ length: M }, () => ({ t: 9 }));
+  let s = 0,
+    n = 0,
+    prossima = 0;
+  return {
+    passo(a, dt) {
+      const vel = Math.hypot(a.u, a.v),
+        dir = a.h + (vel > 2 ? Math.atan2(a.v, a.u) : 0),
+        sh = Math.sin(a.h),
+        ch = Math.cos(a.h);
+      prossima -= dt;
+      for (const w of a.ruote) {
+        const forte = w.scivola * Math.min(1, (vel + (a.slitta || 0) * 8) / 10);
+        if (forte < 0.35 || w.fondo === 'erba') continue;
+        const x = a.x + sh * w.dx + ch * w.dy,
+          z = a.z + ch * w.dx - sh * w.dy;
+        O.rotation.set(0, dir, 0);
+        O.scale.set(1, 1, Math.max(1, vel * dt * 1.5));
+        O.position.set(x, 0.045, z);
+        O.updateMatrix();
+        segni.setMatrixAt(s++ % N, O.matrix);
+        segni.instanceMatrix.needsUpdate = true;
+        if (forte > 0.6 && prossima < 0) Object.assign(vive[n++ % M], { x, z, t: 0 });
+      }
+      if (prossima < 0) prossima = 0.045;
+      vive.forEach((v, i) => {
+        if (v.t > 1.2) return;
+        v.t += dt;
+        O.rotation.set(0, i, 0);
+        O.scale.setScalar(v.t > 1.2 ? 0 : 0.5 + v.t * 2.6 * (1.25 - v.t));
+        O.position.set(v.x, 0.3 + v.t * 0.9, v.z);
+        O.updateMatrix();
+        nuvole.setMatrixAt(i, O.matrix);
+      });
+      nuvole.instanceMatrix.needsUpdate = true;
+    }
+  };
+}
+fumo = creaTracce(scena);
+
+// per ora tutti i veicoli usano la forma della GT stirata sulle loro misure: i modelli veri si fanno in Blender
+function vestiAuto() {
+  disegno?.togli();
+  disegno = creaAuto({ scocca: COLORI[chi], striscia: '#14120f', abitacolo: true });
+  const D = VEICOLI[chi];
+  disegno.corpo.scale.set(...D.corpo);
+  disegno.gruppo.children
+    .filter(o => o.isGroup && o !== disegno.corpo)
+    .forEach((perno, i) => {
+      perno.position.set((i % 2 ? -1 : 1) * D.carreggiata * 0.5, D.raggio, i < 2 ? D.a : -D.b);
+      perno.scale.setScalar(D.raggio / 0.33);
+    });
+  scena.add(disegno.gruppo);
+}
+function mettiAuto(posto = partenza(pista)) {
+  auto = vecchia
+    ? oggi.nuovaAuto(posto.x, posto.z, posto.h)
+    : nuovaAuto(posto.x, posto.z, posto.h, VEICOLI[chi]);
+  auto.indice = posto.indice;
+  camPos.set(auto.x - Math.sin(auto.h) * 7, 2.6, auto.z - Math.cos(auto.h) * 7);
+  camH = auto.h;
+}
+const camPos = new THREE.Vector3(),
+  camGuarda = new THREE.Vector3();
+let camH = 0;
+function ricomincia() {
+  mettiAuto();
+  giro = nuovoGiro(pista, null);
+  aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, 0);
+  $('migliore').textContent = '–';
+}
+function rimetti() {
+  const p = pista.punti[localizza(pista, auto.x, auto.z).i];
+  mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: pista.punti.indexOf(p) });
+  sporca(giro);
+}
+
+// --- pannello
+function scegli(k) {
+  chi = k;
+  if (k !== 'gt') vecchia = false;
+  scriviPannello();
+  suoni.veicolo(VEICOLI[k].motore);
+  vestiAuto();
+  ricomincia();
+}
+function scriviPannello() {
+  const D = VEICOLI[chi];
+  $('detto').textContent =
+    `${D.nome}: ${D.detto}. ${D.massa} kg, trazione ${D.davanti === 1 ? 'davanti' : D.davanti ? 'su tutte e quattro' : 'dietro'}.`;
+  for (const b of $('veicoli').children) b.classList.toggle('scelto', b.dataset.k === chi);
+  $('nuova').classList.toggle('scelto', !vecchia);
+  $('vecchia').classList.toggle('scelto', vecchia);
+}
+for (const [k, D] of Object.entries(VEICOLI)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.k = k;
+  b.textContent = D.nome;
+  b.onclick = () => (scegli(k), b.blur());
+  $('veicoli').append(b);
+}
+for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
+$('pista').onchange = () => {
+  pista = pistaDa($('pista').value);
+  scena = nuovaScena();
+  fumo = creaTracce(scena);
+  vestiAuto();
+  ricomincia();
+  $('pista').blur();
+};
+$('nuova').onclick = e => ((vecchia = false), scriviPannello(), ricomincia(), e.currentTarget.blur());
+// la guida di oggi esiste solo per la GT
+$('vecchia').onclick = e => (
+  (vecchia = true),
+  chi === 'gt' ? (scriviPannello(), ricomincia()) : ((chi = 'gt'), scegli('gt')),
+  e.currentTarget.blur()
+);
+const scritte = [];
+for (const [k, nome, da, a, passetto] of CURSORI) {
+  const l = document.createElement('label');
+  l.className = 'cursore';
+  l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="${da}" max="${a}" step="${passetto}">`;
+  const i = l.querySelector('input'),
+    scrivi = () => (
+      (i.value = GUIDA[k]),
+      (l.querySelector('b').textContent = Math.round(GUIDA[k] * 100) + '%')
+    );
+  i.oninput = () => ((GUIDA[k] = Number(i.value)), scrivi());
+  i.onchange = () => i.blur();
+  scritte.push(scrivi);
+  scrivi();
+  $('cursori').append(l);
+}
+$('base').onclick = e => (Object.assign(GUIDA, BASE), scritte.forEach(f => f()), e.currentTarget.blur());
+$('copia').onclick = async e => {
+  const b = e.currentTarget,
+    testo =
+      `Binotto GT, ${VEICOLI[chi].nome}: ` +
+      CURSORI.map(([k, nome]) => `${nome} ${Math.round(GUIDA[k] * 100)}%`).join(', ');
+  try {
+    await navigator.clipboard.writeText(testo);
+    b.textContent = 'Copiati';
+  } catch {
+    prompt('Copia da qui:', testo);
+  }
+  setTimeout(() => (b.textContent = 'Copia i valori'), 1500);
+  b.blur();
+};
+$('volume').oninput = () => (
+  suoni.volume(Number($('volume').value)),
+  ($('vol').textContent = Math.round($('volume').value * 100) + '%')
+);
+$('volume').onchange = () => $('volume').blur();
+for (const id of ['trazione', 'abs', 'mano']) $(id).onchange = () => $(id).blur();
+
+// --- comandi
+const tasti = new Set();
+function ferma() {
+  if (automatico) return;
+  accesa = false;
+  tasti.clear();
+  $('via').hidden = false;
+  suoni.zitto(true);
+}
+$('via').onclick = () => {
+  $('via').hidden = accesa = true;
+  $('via').blur();
+  suoni.avvia();
+  suoni.zitto(false);
+};
+$('via').hidden = automatico;
+addEventListener('blur', ferma);
+addEventListener('keydown', e => {
+  if (!accesa || e.target.matches?.('select')) return;
+  if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  tasti.add(e.code);
+  if (e.code === 'KeyC') vista = (vista + 1) % 3;
+  if (e.code === 'KeyR') rimetti();
+  if (e.code === 'KeyE') auto.chiesta = 1;
+  if (e.code === 'KeyQ') auto.chiesta = -1;
+  if (e.code === 'Escape') ferma();
+});
+addEventListener('keyup', e => tasti.delete(e.code));
+for (const b of document.querySelectorAll('#dita button')) {
+  b.onpointerdown = e => (b.setPointerCapture(e.pointerId), tasti.add(b.dataset.t));
+  b.onpointerup = b.onpointercancel = () => tasti.delete(b.dataset.t);
+}
+const giu = (...k) => k.some(x => tasti.has(x));
+let padPrima = [];
+function comandi() {
+  const aiuti = { trazione: $('trazione').checked, abs: $('abs').checked };
+  const comune = { aiuti, cambioAMano: $('mano').checked };
+  if (automatico) return { ...pilota(pista, auto, localizza), ...comune };
+  const p = [...(navigator.getGamepads?.() || [])].find(Boolean);
+  const c = {
+    sterzo: (giu('ArrowLeft', 'KeyA') ? 1 : 0) - (giu('ArrowRight', 'KeyD') ? 1 : 0),
+    gas: giu('ArrowUp', 'KeyW') ? 1 : 0,
+    freno: giu('ArrowDown', 'KeyS') ? 1 : 0,
+    manoFreno: giu('Space')
+  };
+  if (p) {
+    const x = p.axes[0] || 0,
+      morta = 0.1,
+      s = Math.abs(x) < morta ? 0 : (x - Math.sign(x) * morta) / (1 - morta);
+    const premuti = p.buttons.map(b => b.pressed),
+      appena = i => premuti[i] && !padPrima[i];
+    if (appena(3)) vista = (vista + 1) % 3;
+    if (appena(8)) rimetti();
+    if (appena(5)) auto.chiesta = 1;
+    if (appena(4)) auto.chiesta = -1;
+    padPrima = premuti;
+    const gas = p.buttons[7]?.value || 0,
+      freno = p.buttons[6]?.value || 0;
+    if (s || gas || freno || premuti[0])
+      return { sterzo: -Math.sign(s) * Math.abs(s) ** 1.4, gas, freno, manoFreno: premuti[0], ...comune };
+  }
+  return { ...c, ...comune, aiuti: { ...aiuti, sterzoDolce: true } };
+}
+
+// --- telecamera: guarda dove va l'auto, non dove punta il muso, così il traverso si vede
+const avanti = new THREE.Vector3();
+function muoviCamera(dt) {
+  const vel = Math.hypot(auto.u, auto.v);
+  if (vista === 0) {
+    const verso = auto.h + (vel > 4 && auto.u > 0 ? Math.atan2(auto.v, auto.u) * 0.65 : 0);
+    camH += Math.atan2(Math.sin(verso - camH), Math.cos(verso - camH)) * (1 - Math.exp(-dt * 6));
+    avanti.set(Math.sin(camH), 0, Math.cos(camH));
+    const alta = 1.5 + VEICOLI[chi].corpo[1] * 0.85;
+    camPos.set(auto.x, alta, auto.z).addScaledVector(avanti, -5.9 - vel * 0.022);
+    camGuarda.set(auto.x, 1, auto.z).addScaledVector(avanti, 4);
+  } else {
+    avanti.set(Math.sin(auto.h), 0, Math.cos(auto.h));
+    const su = vista === 1 ? 1.15 : 1.3;
+    camPos
+      .set(auto.x, (su - auto.pitch) * Math.max(1, VEICOLI[chi].corpo[1] * 0.95), auto.z)
+      .addScaledVector(avanti, vista === 1 ? 1.2 : 2.35);
+    camGuarda.copy(camPos).addScaledVector(avanti, 20);
+    camGuarda.y -= 0.6 + auto.pitch * 20;
+  }
+  camera.position.copy(camPos);
+  camera.lookAt(camGuarda);
+  if (vista) camera.rotateZ(-auto.roll * 0.6);
+  camera.fov += (60 + Math.min(16, vel * 0.22) - camera.fov) * Math.min(1, dt * 4);
+  camera.updateProjectionMatrix();
+}
+function misura() {
+  const r = $('scena').getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height);
+}
+new ResizeObserver(misura).observe($('scena'));
+
+let prima = performance.now(),
+  resto = 0;
+function quadro(ora) {
+  requestAnimationFrame(quadro);
+  const dt = Math.min(0.05, (ora - prima) / 1000);
+  prima = ora;
+  if (accesa) {
+    const c = comandi();
+    resto += dt;
+    const F = vecchia ? oggi : { passo, PASSO };
+    while (resto >= PASSO) {
+      resto -= PASSO;
+      F.passo(auto, c, (x, z, i) => fondo(pista, x, z, i), PASSO);
+      const botta = urtaBarriere(pista, auto);
+      if (botta > 1) suoni.urto(botta);
+      if (auto.ruote.every(w => w.fondo === 'erba')) sporca(giro);
+      for (const e of aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, PASSO))
+        if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
+    }
+    auto.frena = c.freno > 0.05;
+    if (vecchia) Object.assign(auto, { gas: c.gas, slitta: 0 });
+    suoni.aggiorna(auto);
+    fumo.passo(auto, dt);
+  }
+  const vel = Math.hypot(auto.u, auto.v);
+  disegno.aggiorna(auto, vecchia ? oggi.compressioni(auto) : compressioni(auto));
+  disegno.gruppo.visible = vista === 0;
+  $('tempo').textContent = scriviTempo(giro.tempo);
+  $('kmh').textContent = Math.round(vel * 3.6);
+  $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
+  const gradi = vel > 4 && auto.u > 0 ? Math.abs(Math.atan2(auto.v, auto.u)) * 57.3 : 0;
+  $('angolo').textContent = gradi > 9 ? `di traverso ${Math.round(gradi)}°` : 'in linea';
+  const limite = vecchia ? oggi.GT.limitatore : auto.def.limitatore;
+  $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';
+  muoviCamera(dt);
+  renderer.render(scena, camera);
+}
+vestiAuto();
+ricomincia();
+scriviPannello();
+misura();
+requestAnimationFrame(quadro);
+window.provaGT = {
+  pronto: true,
+  scegli,
+  suoni,
+  get auto() {
+    return auto;
+  }
+};

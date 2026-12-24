@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Binotto GT · prova della guida nuova</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #14120f; color: #f3ead6; font: 14px/1.35 system-ui, sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; overflow: hidden; }
+  #scena { position: relative; overflow: hidden; min-height: 0; }
+  #scena canvas { display: block; width: 100%; height: 100%; }
+  #tempi, #strumenti { position: absolute; background: #14120fcc; border: 1px solid #c9a24a55; border-radius: 8px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
+  #tempi { left: 10px; top: 10px; }
+  #strumenti { right: 10px; bottom: 10px; text-align: right; }
+  #strumenti b { font-size: 30px; line-height: 1; }
+  #strumenti i { font-style: normal; font-size: 20px; color: #e8c46b; margin-left: 8px; }
+  #barra { width: 150px; height: 6px; background: #000; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  #barra div { height: 100%; width: 0; background: #e8c46b; }
+  #via { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; text-align: center; background: #14120f99; cursor: pointer; border: 0; color: inherit; font: inherit; width: 100%; }
+  #via strong { font-size: 24px; color: #e8c46b; }
+  #via[hidden] { display: none; }
+  #pannello { overflow-y: auto; padding: 12px; border-left: 1px solid #c9a24a55; background: #1d1a15; }
+  h1 { font-size: 17px; margin: 0 0 2px; color: #e8c46b; }
+  h2 { font-size: 13px; margin: 14px 0 6px; color: #e8c46b; }
+  p { margin: 0 0 6px; color: #c9bfa9; }
+  .fila { display: flex; flex-wrap: wrap; gap: 6px; }
+  #pannello button, select { background: #2a251d; color: inherit; border: 1px solid #c9a24a66; border-radius: 6px; padding: 7px 9px; font: inherit; cursor: pointer; }
+  #pannello button.scelto { background: #c9a24a; color: #14120f; font-weight: 600; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  select { width: 100%; }
+  label { display: block; margin: 6px 0; }
+  label.cursore span { display: flex; justify-content: space-between; }
+  input[type='range'] { width: 100%; accent-color: #c9a24a; }
+  input[type='checkbox'] { accent-color: #c9a24a; }
+  #dita { position: absolute; left: 0; right: 0; bottom: 64px; display: none; justify-content: space-between; padding: 0 10px; }
+  #dita button { width: 58px; height: 58px; border-radius: 12px; border: 1px solid #c9a24a88; background: #14120faa; color: inherit; font-size: 13px; touch-action: none; user-select: none; }
+  @media (pointer: coarse) { #dita { display: flex; } }
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 58% 42%; }
+    #pannello { border-left: 0; border-top: 1px solid #c9a24a55; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
+</head>
+<body>
+<main id="scena">
+  <div id="tempi">Giro <b id="tempo">0:00.000</b><br>Migliore <b id="migliore">–</b></div>
+  <div id="strumenti"><b id="kmh">0</b> km/h <i id="marcia">1</i><br><span id="angolo">in linea</span><div id="barra"><div></div></div></div>
+  <div id="dita"><div><button data-t="ArrowLeft">◀</button> <button data-t="ArrowRight">▶</button></div><div><button data-t="Space">MANO</button> <button data-t="ArrowDown">FRENO</button> <button data-t="ArrowUp">GAS</button></div></div>
+  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano</span></button>
+</main>
+<aside id="pannello">
+  <h1>Binotto GT · guida nuova</h1>
+  <p id="detto"></p>
+  <h2>Veicolo</h2>
+  <div class="fila" id="veicoli"></div>
+  <h2>Pista</h2>
+  <select id="pista" aria-label="Pista"></select>
+  <h2>Confronto</h2>
+  <div class="fila"><button type="button" id="nuova" class="scelto">Guida nuova</button><button type="button" id="vecchia">Com'è oggi</button></div>
+  <h2>Regola la guida</h2>
+  <div id="cursori"></div>
+  <div class="fila"><button type="button" id="copia">Copia i valori</button><button type="button" id="base">Torna alla base</button></div>
+  <h2>Aiuti</h2>
+  <label><input type="checkbox" id="trazione" checked> Controllo di trazione</label>
+  <label><input type="checkbox" id="abs" checked> ABS</label>
+  <label><input type="checkbox" id="mano"> Cambio a mano (E sale, Q scende)</label>
+  <h2>Suono</h2>
+  <label class="cursore"><span>Volume <b id="vol">80%</b></span><input type="range" id="volume" min="0" max="1" step="0.05" value="0.8"></label>
+</aside>
+<script type="module" src="/_prova-gt-pagina.js"></script>
+</body>
+</html>

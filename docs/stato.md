@@ -118,6 +118,13 @@ giochi).
 - **Deciso dal proprietario: gratis**, niente gettone. Scelte di Claude, dette al proprietario: 3 canzoni in coda a
   testa, salta e spegne chiunque nella sala.
 
+## Binotto GT rifatto: guida, suoni, veicoli, piste (24 dicembre 2026, in corso)
+
+- Richiesta del proprietario; `docs/binotto-gt.md`, «Guida nuova, veicoli e suoni nuovi». Guardie e ladri dopo.
+- **Fatto:** guida e suoni nuovi con 5 veicoli, solo nella pagina di prova `anteprima/_prova-gt-guida.html`; il gioco vero
+  non è toccato. **Aspetta la prova del proprietario** (guida e suoni, veicolo per veicolo).
+- **Poi:** modelli delle auto in Blender, piste, e infine nel gioco (con online, cabinati e record).
+
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 
 - Richiesta del proprietario: unire i pezzi che non si muovono, più fotogrammi, stabilità, calcolo finale delle luci

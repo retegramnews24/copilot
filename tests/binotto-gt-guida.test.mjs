@@ -1,0 +1,91 @@
+// Binotto GT, guida e suoni nuovi (docs/binotto-gt.md, «Guida nuova»), ancora in anteprima: ogni veicolo ha i suoi
+// numeri, in curva non ondeggia, di traverso ci va solo se lo si chiede, ne esce senza ripartire dall'altra parte.
+import assert from 'node:assert/strict';
+import { VEICOLI } from '../anteprima/_prova-gt-veicoli.js';
+import { nuovaAuto, passo, PASSO, pilota } from '../anteprima/_prova-gt-guida.js';
+import { MOTORI, registraMotore, mescola } from '../anteprima/_prova-gt-suono.js';
+import { costruisciPista, fondo, localizza, partenza, urtaBarriere } from '../public/binotto-gt/pista.js';
+import { nuovoGiro, aggiornaGiro } from '../public/binotto-gt/giro.js';
+
+const piano = () => ({ tipo: 'asfalto', presa: 1, rotola: 0.012, i: -1 });
+const aiuti = { abs: true, trazione: true, sterzoDolce: true };
+const guida = (a, c, secondi, ogni) => {
+  for (let i = 0; i < secondi / PASSO; i++) {
+    passo(a, { sterzo: 0, gas: 0, freno: 0, aiuti, ...c }, piano);
+    ogni?.(a, i * PASSO);
+  }
+};
+const beta = a => Math.atan2(a.v, a.u);
+const partita = (D, u) => Object.assign(nuovaAuto(0, 0, 0, D), { u, marcia: 2 });
+const pista = costruisciPista();
+const cento = {};
+
+for (const [k, D] of Object.entries(VEICOLI)) {
+  // 1. scatto e velocità massima
+  let a = nuovaAuto(0, 0, 0, D),
+    t = 0;
+  guida(a, { gas: 1 }, 60, () => {
+    t += PASSO;
+    if (!cento[k] && a.u >= 100 / 3.6) cento[k] = t;
+  });
+  assert.ok(cento[k] && Math.abs(a.x) < 0.01, k + ' va dritto');
+
+  // 2. curva lunga a fondo sterzo: resta in linea e il muso non ondeggia
+  a = Object.assign(nuovaAuto(0, 0, 0, D), { u: 25, marcia: 3 });
+  let min = 9,
+    max = 0;
+  guida(a, { sterzo: 1, gas: 0.35 }, 3, (_, s) => {
+    if (s > 1.6) ((min = Math.min(min, a.r)), (max = Math.max(max, a.r)));
+  });
+  assert.ok(a.traverso < 0.18, k + ' con la sola sterzata resta in linea: ' + a.traverso.toFixed(2));
+  assert.ok(max - min < 0.09, k + ' non ondeggia: ' + (max - min).toFixed(3));
+
+  // 3. freno a mano: va di traverso, mai in testacoda; a sterzo dritto e in controsterzo si raddrizza senza ripartire
+  for (const esce of [0, -1]) {
+    a = partita(D, 22);
+    let punta = 0,
+      altra = 0;
+    guida(a, { sterzo: 1, manoFreno: true }, 0.5, () => (punta = Math.max(punta, a.traverso)));
+    guida(a, { sterzo: 0.7, gas: 1 }, 1.5, () => (punta = Math.max(punta, a.traverso)));
+    guida(a, { sterzo: esce }, 0.45);
+    guida(a, { gas: 1 }, 1.5, () => (altra = Math.max(altra, beta(a))));
+    assert.ok(punta > 0.24 && punta < 0.95, k + ' di traverso ' + punta.toFixed(2));
+    assert.ok(altra < 0.17, k + ' non riparte dall’altra parte: ' + altra.toFixed(2));
+    assert.ok(a.traverso < 0.06, k + ' alla fine è dritto');
+  }
+
+  // 4. un giro intero pulito
+  const via = partenza(pista),
+    g = nuovoGiro(pista);
+  a = nuovaAuto(via.x, via.z, via.h, D);
+  a.indice = via.indice;
+  let giro = null,
+    urti = 0;
+  for (let s = 0; s < 200 && !giro; s += PASSO) {
+    passo(a, { ...pilota(pista, a, localizza), aiuti: { abs: true, trazione: true } }, (x, z, i) =>
+      fondo(pista, x, z, i)
+    );
+    if (urtaBarriere(pista, a) > 0.5) urti++;
+    giro = aggiornaGiro(g, localizza(pista, a.x, a.z, a.indice).s, PASSO).find(e => e.tipo === 'giro');
+  }
+  assert.ok(giro && !urti, k + ' fa un giro senza urti');
+}
+assert.ok(cento.gt < cento.berlina && cento.berlina < cento.muscle, 'la GT scatta più di tutte');
+assert.ok(cento.muscle < cento.utilitaria && cento.utilitaria < cento.furgone, 'il furgone è il più lento');
+
+// 5. suoni: un motore per veicolo, numeri sani, niente picchi tagliati, giunta senza scalino
+for (const D of Object.values(VEICOLI)) {
+  const M = MOTORI[D.motore];
+  assert.ok(M && M.regimi.at(-1) >= D.limitatore * 0.98, D.nome + ': registrazioni fino al limitatore');
+  for (const gas of [1, 0]) {
+    const d = registraMotore(M, M.regimi[2], gas, 22050, 0.5);
+    assert.ok(
+      d.every(x => Number.isFinite(x) && Math.abs(x) < 1),
+      D.nome + ': suono sano'
+    );
+    assert.ok(Math.abs(d[0] - d.at(-1)) < 0.35, D.nome + ': si ripete senza stacchi');
+  }
+  const pesi = mescola(M.regimi, (M.regimi[1] + M.regimi[2]) / 2);
+  assert.ok(Math.abs(pesi.reduce((s, x) => s + x * x, 0) - 1) < 1e-9);
+}
+console.log('PASS Binotto GT, guida nuova: 5 veicoli, curva, traverso, uscita, giro e motori.');

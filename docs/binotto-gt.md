@@ -250,6 +250,36 @@ Il gioco leggeva i margini come numeri, ma arrivano come `{ system, content }` (
 schermo intero, se Telegram non dice quanto è alta la sua fascia i riquadri scendono comunque di 46 px (`pieno` in
 `binotto-gt-link.js`).
 
+## Guida nuova, veicoli e suoni nuovi (24 dicembre 2026, in prova, non ancora nel gioco)
+
+Richiesta del proprietario: rifare Binotto GT in sé (guida, modelli delle auto, suoni e piste), con altri veicoli
+ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fanno in Blender e si guardano in Blender.
+
+- **Pagina di prova:** http://localhost:8788/_prova-gt-guida.html: si guida a sinistra, a destra il pannello con
+  veicolo, pista, «Guida nuova» / «Com'è oggi», cursori, aiuti e volume. In un file solo, da mandare in chat:
+  `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html>`.
+- **File** (in `anteprima/`, il gioco vero non li usa): `_prova-gt-guida.js` (la guida), `_prova-gt-veicoli.js` (i numeri
+  dei veicoli), `_prova-gt-suono.js` (i motori), `_prova-gt-pagina.js`. Stessi nomi e assi di `fisica.js`, così dopo l'ok
+  prendono il suo posto. **Binotto Rally resta com'è** (usa `fisica.js` e `suoni.js` di oggi).
+- **Guida:** quattro ruote col loro carico, come prima, ma lo sterzo comanda quanto tirano le gomme davanti e le ruote
+  seguono da sole la strada. Dai kart: di traverso ci si va se lo si chiede (freno a mano, frenata o gas lasciato a
+  sterzo girato, troppa potenza dietro), l'angolo lo decide chi guida e ha un tetto, e uscendo il dietro non riparte
+  dall'altra parte.
+- **Suono:** motori simulati scoppio per scoppio come sui kart, a sei regimi, gas aperto e chiuso; turbo, scoppiettii,
+  innesto, gomme, vento.
+
+| Veicolo | Trazione | 0-100 | Massima | Giro Autodromo (pilota di prova) | Motore |
+| --- | --- | --- | --- | --- | --- |
+| GT | dietro | 3,8 s | 288 | 1:08 | sei cilindri |
+| Muscle car | dietro | 5,7 s | 273 | 1:16 | V8 |
+| Berlina | 60% dietro, 40% davanti | 4,6 s | 266 | 1:14 | quattro cilindri turbo |
+| Utilitaria | davanti | 7,7 s | 189 | 1:20 | tre cilindri |
+| Furgone | dietro | 10,9 s | 161 | 1:28 | diesel |
+
+Scelta di Claude da confermare: quali veicoli e i loro numeri. Nella pagina hanno tutti la forma della GT stirata: i
+modelli veri sono il prossimo passo. Entrando nel gioco i record attuali non sono più confrontabili (da decidere allora).
+Prova: `tests/binotto-gt-guida.test.mjs`.
+
 ## Prove
 
 - `tests/binotto-gt.test.mjs`: pista chiusa senza pezzi che si toccano; 0-100 km/h in 4-6 s; velocità massima tra 240
