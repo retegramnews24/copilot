@@ -42,14 +42,15 @@ export function buildArcade(kit) {
     [...ARCADE, ...BOARD]
       .map(([key]) => key)
       // binotto-gt: i suoi 4 cabinati da guida (cabinati-gt.js); binotto-rally: andrà nei cabinati da guida 3 e 4
-      // (docs/binotto-rally.md), nessun cabinato suo
+      // (docs/binotto-rally.md), nessun cabinato suo; sbinno-kart: casco in sala biliardo (casco-kart.js)
       .concat([
         'ruggine-89',
         'biliardo',
         'lavagna-spazio-libero',
         'cinema-streamer',
         'binotto-gt',
-        'binotto-rally'
+        'binotto-rally',
+        'sbinno-kart'
       ])
   );
   for (const key of avail) if (key && !known.has(key)) list.push([key, key.replaceAll('-', ' '), '#82becd']);

@@ -18,6 +18,8 @@ Scelte del proprietario (3 dicembre 2026):
   porta aperta (quanto è aperta) e torna uscendo. Al suo posto si sente la musica della sala, che da fuori lungo i muri
   non si sente (`suoniDentro` in `lobby3d/sala-poker.js`, `setRoomGain`). Prima si abbassava con la distanza dal muro
   nord (1,5 m), così lungo tutto quel muro la radio della Lobby restava accesa.
+- **Tace in tutte le sale mentre suona il jukebox** (24 dicembre 2026, `docs/jukebox.md`) e torna quando ha finito
+  (`setJukeGain`). Nel Lunapark il jukebox non si sente e resta la radio.
 - **Un volume solo**, ricordato sul dispositivo (`club-radio-volume`, all'inizio 0,5; chi aveva già scelto un volume nel
   parco riparte da quello). Lo muovono il cursore «Radio» della Lobby 3D (compare mentre scegli la radio al bancone),
   quello del pannello della radio e il cursore 📻 in basso a destra nel Lunapark.

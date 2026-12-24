@@ -171,7 +171,7 @@ async function route(req, env) {
   if (req.headers.get('Origin') && req.headers.get('Origin') !== u.origin)
     return json({ error: 'Origine non consentita.' }, 403);
   if (u.pathname === '/api/health')
-    return json({ ok: true, version: '1.1.30', env: env.APP_ENV || 'production' });
+    return json({ ok: true, version: '1.1.31', env: env.APP_ENV || 'production' });
 
   if (u.pathname === '/api/session' && req.method === 'POST') return login(req, env);
   const groupMedia = /^\/api\/cinema\/(?:group|inbox)\/media\//.test(u.pathname);
@@ -271,6 +271,12 @@ async function route(req, env) {
   if (rally)
     return env.ROOMS.get(env.ROOMS.idFromName('rally:' + rally[1])).fetch(
       new Request(u.origin + '/binotto-rally/' + rally[2] + u.search, req)
+    );
+  // Sbinno Kart in più giocatori (docs/kart.md): i colori del kart (s e t) nell'indirizzo
+  const kart = u.pathname.match(/^\/api\/sbinno-kart\/([a-f0-9-]{36})\/(state|ws)$/);
+  if (kart)
+    return env.ROOMS.get(env.ROOMS.idFromName('kart:' + kart[1])).fetch(
+      new Request(u.origin + '/sbinno-kart/' + kart[2] + u.search, req)
     );
   // Ruggine 89 in più giocatori (docs/ruggine-89.md)
   const ruggine = u.pathname.match(/^\/api\/ruggine\/([a-f0-9-]{36})\/(state|ws)$/);

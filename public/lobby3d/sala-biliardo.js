@@ -4,6 +4,7 @@ import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
+import { buildCascoKart } from './casco-kart.js?v=c38f714b3a';
 import { buildFreccette } from './sala-freccette.js?v=53e30c21a4';
 
 export function buildBilliardRoom(kit) {
@@ -115,11 +116,11 @@ export function buildBilliardRoom(kit) {
       depthWrite: false,
       color: new THREE.Color(2, 2, 2)
     }),
-    15.8,
+    14.05, // subito dopo «Biliardo»: a 15,8 ora ci sono il casco e l'insegna di Sbinno Kart (casco-kart.js)
     2.6,
     -5.99
   );
-  // strisce LED, rastrelliera delle stecche, jukebox
+  // strisce LED, rastrelliera delle stecche
   for (const [c, z] of [
     ['#ffc880', -5.96],
     ['#cca272', 5.96]
@@ -235,18 +236,11 @@ export function buildBilliardRoom(kit) {
       plane(0.4, 0.0875, targhetta, tx, Y - FH / 2 - L - 0.08, tz, verso).name = 'targhetta_corse';
     }
   }
-  const jb = new THREE.Group();
-  box(0.9, 1.4, 0.55, std('#3a0d22', 0.4, 0.3), 0, 0.7, 0, jb);
-  ['#ff2bd6', '#ffd23f', '#22d3ee'].forEach((c, i) => {
-    const t = new THREE.Mesh(new THREE.TorusGeometry(0.4 - i * 0.06, 0.014, 8, 32, Math.PI), glow(c, 3));
-    t.position.set(0, 1.4, 0.28);
-    jb.add(t);
-  });
-  jb.position.set(17.9, 0, -5.55);
-  scene.add(jb);
-  solid(17.4, 18.4, -6, -5.2);
+  // il jukebox (x 17,9) è in jukebox.js, creato da lobby3d.js
   // l'angolo delle freccette sul muro sud (sala-freccette.js; il gioco è freccette.js)
   buildFreccette({ scene, solid });
+  // di fronte: il casco e l'insegna di Sbinno Kart (casco-kart.js)
+  buildCascoKart({ app, plane, scene, solid, spots });
   // luci calcolate in Blender con Media e Alta (luci-calcolate.js); con la Bassa la sala resta com'era
   creaLuciCalcolate(scene, 'biliardo');
 }

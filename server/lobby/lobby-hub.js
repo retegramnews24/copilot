@@ -430,7 +430,7 @@ export class LobbyHub extends LobbyPresence {
         type: 'wallet-record',
         game: body.game,
         score: body.score,
-        pista: body.pista, // Binotto GT: un record di tutti per pista (club-wallet.js)
+        pista: body.pista, // Binotto GT e Sbinno Kart: un record di tutti per pista (club-wallet.js)
         prova: body.prova, // Binotto Rally: un record di tutti per prova speciale
         win: body.win === true,
         final: body.final === true
@@ -594,6 +594,7 @@ export class LobbyHub extends LobbyPresence {
         'moto-trial',
         'binotto-gt',
         'binotto-rally', // Binotto Rally in più giocatori (binotto-rally-server.js)
+        'sbinno-kart', // Sbinno Kart in più giocatori (sbinno-kart-server.js)
         'ruggine-89',
         'golf',
         'pong',
@@ -606,9 +607,17 @@ export class LobbyHub extends LobbyPresence {
       return json({ error: LEAGUE_MSG, league: true }, 402);
     const active = (await this.lobbyList()).filter(activeTable);
     if (
-      !['moto-trial', 'binotto-gt', 'binotto-rally', 'ruggine-89', 'golf', 'pong', 'f1', 'biliardo'].includes(
-        body.game
-      )
+      ![
+        'moto-trial',
+        'binotto-gt',
+        'binotto-rally',
+        'sbinno-kart',
+        'ruggine-89',
+        'golf',
+        'pong',
+        'f1',
+        'biliardo'
+      ].includes(body.game)
     ) {
       const limit = seatLimit(active, user.player, {
         room: null,
@@ -645,9 +654,11 @@ export class LobbyHub extends LobbyPresence {
                     ? 'gt:'
                     : body.game === 'binotto-rally'
                       ? 'rally:' // Binotto Rally (api.js, /api/binotto-rally/)
-                      : body.game === 'ruggine-89'
-                        ? 'ruggine:'
-                        : 'moto:';
+                      : body.game === 'sbinno-kart'
+                        ? 'kart:'
+                        : body.game === 'ruggine-89'
+                          ? 'ruggine:'
+                          : 'moto:';
       const stub = this.env.ROOMS.get(this.env.ROOMS.idFromName(prefix + room));
       // chi crea una partita di F1, biliardo o Golf è già un giocatore: il gettone lo scala il server qui (consuma
       // l'ingresso pagato al cabinato), senza gettone INSERT COIN (analisi Fable, area 12, M4). Pong lo scala quando

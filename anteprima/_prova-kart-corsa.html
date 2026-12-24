@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Prova · Sbinno Kart online</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #111;
+      }
+      body {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 4px;
+      }
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Sbinno Kart online (docs/kart.md) senza Cloudflare: due giochi affiancati, Anna (che ha creato la gara) e Bea,
+     collegati alla stanza vera (server/games/sbinno-kart-server.js) che gira in questa pagina. Ognuno si guida
+     cliccandoci sopra. ?rete=80: millesimi di ritardo per ogni viaggio (con un po' di tremolio); ?pilota=ab: Anna e
+     Bea guidate dal computer; ?via=porto: parte da sola; ?uno: solo Anna. -->
+    <script type="module">
+      import { SbinnoKartRoom } from '/server/games/sbinno-kart-server.js';
+      const Q = new URLSearchParams(location.search),
+        RETE = Number(Q.get('rete') ?? 60),
+        piloti = Q.get('pilota') || '';
+      // la Durable Object finta: collegamenti e salvataggio nella pagina
+      const prese = [],
+        memoria = new Map();
+      let sveglia = 0;
+      class Presa {
+        readyState = 1;
+        coda = 0;
+        // i messaggi arrivano dopo RETE ms, in ordine
+        dopo(fai) {
+          const ora = performance.now();
+          this.coda = Math.max(this.coda, ora + RETE * (0.85 + Math.random() * 0.3));
+          setTimeout(fai, this.coda - ora);
+        }
+        send(d) {
+          this.dopo(() => this.ricevi?.(JSON.parse(d)));
+        }
+        serializeAttachment(a) {
+          this.att = structuredClone(a);
+        }
+        deserializeAttachment() {
+          return structuredClone(this.att);
+        }
+        close() {
+          this.readyState = 3;
+        }
+      }
+      window.WebSocketPair = class {
+        constructor() {
+          this[0] = {};
+          this[1] = new Presa();
+        }
+      };
+      const Vera = window.Response;
+      window.Response = class extends Vera {
+        constructor(corpo, init = {}) {
+          super(corpo, init.status === 101 ? { status: 200 } : init);
+        }
+      };
+      let fila = Promise.resolve();
+      const ctx = {
+        acceptWebSocket: s => prese.push(s),
+        getWebSockets: () => prese.filter(s => s.readyState === 1),
+        blockConcurrencyWhile: fn => fn(),
+        storage: {
+          get: async k => structuredClone(memoria.get(k)),
+          put: async (k, v) => void memoria.set(k, structuredClone(v)),
+          deleteAll: async () => memoria.clear(),
+          setAlarm: async t => {
+            clearTimeout(sveglia);
+            sveglia = setTimeout(() => stanza.alarm(), t - Date.now());
+          },
+          deleteAlarm: async () => clearTimeout(sveglia)
+        }
+      };
+      const lobby = (window.lobby = []);
+      const env = {
+        ROOMS: {
+          idFromName: n => n,
+          get: () => ({
+            fetch: async (url, init) => (lobby.push([String(url), JSON.parse(init.body)]), new Vera('{}'))
+          })
+        }
+      };
+      const stanza = (window.stanza = new SbinnoKartRoom(ctx, env));
+      const chiedi = (path, u, init = {}) =>
+        stanza.fetch({
+          url: 'https://prova/sbinno-kart' + path,
+          method: init.method || 'GET',
+          headers: new Headers({ 'X-Checkmate-User': JSON.stringify(u), Upgrade: 'websocket' }),
+          json: async () => init.corpo
+        });
+      const gente = [
+        { player: 'tg:1', id: '1', name: 'Anna', colori: '?s=%23d62828&t=%23f4f1ea' },
+        { player: 'tg:2', id: '2', name: 'Bea', colori: '?s=%232a5fae&t=%23ffcf4a' }
+      ].slice(0, Q.has('uno') ? 1 : 2);
+      await chiedi('/init', gente[0], { method: 'POST', corpo: { room: 'prova', number: 1 } });
+      window.giochi = gente.map((u, i) => {
+        const f = document.createElement('iframe');
+        f.title = u.name;
+        const post = (tipo, dati) =>
+          f.contentWindow.postMessage({ type: 'sbinno-kart:' + tipo, ...dati }, location.origin);
+        let presa = null;
+        addEventListener('message', async e => {
+          if (e.source !== f.contentWindow) return;
+          const tipo = String(e.data?.type || '').replace('sbinno-kart:', '');
+          if (tipo === 'ready' && !presa) {
+            await chiedi('/ws' + u.colori, u);
+            presa = prese.at(-1);
+            presa.ricevi = p =>
+              p.type === 'state'
+                ? post('state', { state: p.state, player: u.player, connected: true })
+                : post(p.type, { d: p });
+            post('state', { state: stanza.state(stanza.room), player: u.player, connected: true });
+          } else if (tipo === 'send' && presa) {
+            const testo = JSON.stringify(e.data.packet);
+            window.piuLungo = Math.max(window.piuLungo || 0, testo.length);
+            if (testo.length <= 900) presa.dopo(() => stanza.message(presa, testo));
+          } else if (tipo === 'exit' && presa) {
+            presa.close();
+            stanza.close(presa);
+            f.remove();
+          }
+        });
+        f.src = '/sbinno-kart/index.html?multiplayer=1' + (piloti.includes('ab'[i]) ? '&pilota' : '');
+        document.body.append(f);
+        return f;
+      });
+      if (Q.has('via'))
+        setTimeout(
+          () =>
+            stanza.message(
+              prese[0],
+              JSON.stringify({ type: 'via', pista: Q.get('via'), giri: 3, computer: !Q.has('soli'), bravura: 0.93 })
+            ),
+          Number(Q.get('attesa') || 6000)
+        );
+    </script>
+  </body>
+</html>

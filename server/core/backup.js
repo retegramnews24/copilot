@@ -24,6 +24,7 @@ const ARCADE_PREFIX = {
   'moto-trial': 'moto:',
   'binotto-gt': 'gt:',
   'binotto-rally': 'rally:', // Binotto Rally in più giocatori (binotto-rally-server.js)
+  'sbinno-kart': 'kart:', // Sbinno Kart in più giocatori (sbinno-kart-server.js)
   'ruggine-89': 'ruggine:',
   f1: 'f1:',
   biliardo: 'biliardo:'

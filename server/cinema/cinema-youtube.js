@@ -117,6 +117,8 @@ export class YouTubeCatalog {
     };
     if (type !== 'channel') params.videoEmbeddable = 'true';
     if (type === 'live') params.eventType = 'live';
+    // jukebox (docs/jukebox.md): solo musica, solo video che si possono vedere fuori da YouTube
+    if (type === 'music') Object.assign(params, { videoCategoryId: '10', videoSyndicated: 'true' });
     const results = await this.api('search', params);
     const items = results.flatMap(item => {
       const { id, snippet } = item ?? {};
@@ -200,7 +202,7 @@ export class YouTubeCatalog {
     const searching = mode === 'search';
     if (
       searching
-        ? !q || q.length < 2 || q.length > 80 || !['video', 'channel', 'live'].includes(type)
+        ? !q || q.length < 2 || q.length > 80 || !['video', 'channel', 'live', 'music'].includes(type)
         : mode !== 'channel' ||
           (!validYouTubeChannelId(id) && !/^@[\p{L}\p{N}._·-]{2,40}$/u.test(handle ?? '')) ||
           (id && !validYouTubeChannelId(id))
@@ -211,7 +213,9 @@ export class YouTubeCatalog {
       return response(
         {
           error:
-            'Ricerca YouTube per nome in attesa di attivazione. Puoi usare un link video o un link /channel/ del canale.'
+            type === 'music'
+              ? 'Qui la ricerca per nome è spenta: scegli un disco o incolla il link di un video di YouTube.'
+              : 'Ricerca YouTube per nome in attesa di attivazione. Puoi usare un link video o un link /channel/ del canale.'
         },
         503
       );
@@ -237,7 +241,10 @@ export class YouTubeCatalog {
           .then(result => {
             if (result.items.length || result.channel) {
               if (this.cache.size >= 100) this.cache.delete(this.cache.keys().next().value);
-              this.cache.set(key, { result, expires: Date.now() + (type === 'live' ? 90000 : 600000) });
+              this.cache.set(key, {
+                result,
+                expires: Date.now() + (type === 'live' ? 90000 : type === 'music' ? 86400000 : 600000)
+              });
             }
             return result;
           })

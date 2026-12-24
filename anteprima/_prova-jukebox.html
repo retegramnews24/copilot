@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova jukebox</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): il jukebox nella Lobby 3D, davanti alla
+     macchina, con un server finto in pagina (docs/jukebox.md). Il video è quello vero di YouTube: incollare un link nel
+     menu. La ricerca per nome qui non c'è. Le prove automatiche mettono al suo posto il server vero (window.jukeServer). -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+const titoli = ['Primo disco', 'Un titolo molto lungo che non ci sta tutto quanto', 'Terzo', 'Quarto', 'Quinto', 'Sesto', 'Settimo', 'Ottavo', 'Nono', 'Decimo', 'Undicesimo', 'Dodicesimo'];
+const s = { type: 'jukebox', brano: null, coda: [], dischi: titoli.map((titolo, p) => ({ p, id: 'provaprova' + 'abcdefghilmn'[p], titolo, autore: 'Cantante ' + (p + 1) })) };
+let n = 0, inizio = null;
+const di = d => dispatchEvent(new CustomEvent('binottoland-jukebox', { detail: structuredClone(d) }));
+const avanti = () => { const b = s.coda.shift(); inizio = null; s.brano = b ? { ...b, n: ++n, s: null, da: null } : null; };
+function finto(m) {
+  if (m.fa === 'metti') {
+    if (!s.dischi.some(d => d.id === m.id)) s.dischi.push({ p: s.dischi.length % 30, id: m.id, titolo: m.titolo || 'Video ' + m.id, autore: m.autore || '' });
+    s.coda.push({ ...s.dischi.find(d => d.id === m.id), k: Math.random(), nome: 'Tu', tua: true });
+    if (!s.brano) avanti();
+  }
+  if (m.fa === 'togli') s.coda = s.coda.filter(c => c.k !== m.k);
+  if (m.fa === 'spegni') s.coda = [];
+  if (['salta', 'spegni', 'fine', 'rotto'].includes(m.fa)) avanti();
+  if (m.fa === 'parte' && s.brano && inizio === null) { inizio = Date.now(); s.brano.s = m.s; }
+  if (s.brano) s.brano.da = inizio === null ? null : (Date.now() - inizio) / 1000;
+  di(s);
+}
+const base = { games: undefined, me: () => ({ id: 1, name: 'Tu' }), jukeboxSend: m => (window.jukeServer ? window.jukeServer(m).then(l => l.forEach(di)) : setTimeout(() => finto(m), 60), true) };
+const app = new Proxy(base, { get: (t, k) => (k in t ? t[k] : () => null) });
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+setTimeout(() => lobby.place(17.9, -4.2, 0, 0.12), 800);
+</script></body></html>

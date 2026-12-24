@@ -1,5 +1,5 @@
 import { trace } from './debug-log.js?v=16c37bf5dd';
-import { gameTitle, gameLimits } from './game-info.js?v=e67d2c802f';
+import { gameTitle, gameLimits } from './game-info.js?v=eca5492c78';
 
 export function createTableCreation(kit) {
   const {
