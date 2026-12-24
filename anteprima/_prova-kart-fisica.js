@@ -10,6 +10,7 @@ export const GUIDA = {
   presa: 20, // accelerazione di lato massima sull'asfalto (m/s²)
   agilita: 1, // prontezza dello sterzo e del kart
   scivolata: 1, // quanto il dietro si allarga quando si esagera
+  uscita: 1, // aiuto in uscita di curva: quanto il dietro aspetta prima di partire dall'altra parte (0 = niente aiuto)
   punta: 31, // velocità massima da dritti (m/s)
   ripresa: 7.5, // spinta massima (m/s²)
   freno: 12.5, // frenata massima (m/s²)
@@ -19,6 +20,7 @@ export const CURSORI = [
   ['presa', 'Presa', 14, 26, 0.5],
   ['agilita', 'Agilità', 0.6, 1.6, 0.05],
   ['scivolata', 'Scivolata', 0, 2.5, 0.1],
+  ['uscita', 'Aiuto in uscita', 0, 2, 0.1],
   ['punta', 'Velocità massima', 22, 40, 0.5],
   ['ripresa', 'Ripresa', 5, 11, 0.25],
   ['freno', 'Freno', 8, 18, 0.5],
@@ -122,7 +124,10 @@ export function nuovoKart(x = 0, z = 0, h = 0) {
     traverso: 0,
     verso: 0,
     angolo: 0,
-    pendolo: 0, // di traverso: quanto (0-1), da che parte si gira, angolo (radianti)
+    pendolo: 0,
+    daQuanto: 0,
+    uscita: 0,
+    versoUscita: 0, // di traverso: quanto (0-1), da che parte si gira, angolo (radianti)
     scivola: 0,
     urto: 0,
     indice: -1,
@@ -263,29 +268,41 @@ export function passo(k, c, p, G = GUIDA, dt = PASSO) {
 // I kart si guidano di traverso (richiesta del proprietario). Il dietro parte se, andando, si sterza deciso mentre si
 // frena, si lascia il gas o si tira il freno a mano, oppure con un colpo di sterzo da una parte all'altra. Poi l'angolo
 // lo comanda chi guida: sterzo dentro = più angolo, dritto = lo tiene, controsterzo = si raddrizza; il gas lo mantiene.
+// Raddrizzare non deve far partire il dietro dall'altra parte (richiesta del proprietario): in controsterzo, e per poco
+// dopo, lasciare il gas non basta, e il freno conta solo se si insiste. Il freno a mano invece vale sempre.
 // L'angolo ha sempre un tetto: di traverso sì, in testacoda no.
 function intraversa(k, c, G, r, muLat, sterzoPrima, V, dt) {
   k.pendolo = Math.max(0, k.pendolo - dt);
   if (Math.abs(sterzoPrima) > 0.5) k.ultimoLato = Math.sign(sterzoPrima);
   if (k.ultimoLato && c.sterzo * k.ultimoLato < -0.6) k.pendolo = 0.45;
+  // da quanto si sterza da questa parte, e se si sta uscendo da una derapata dall'altra
+  k.daQuanto = Math.abs(k.sterzo) > 0.45 && k.sterzo * sterzoPrima > 0 ? k.daQuanto + dt : 0;
+  if (k.traverso > 0.3) ((k.uscita = 0.7 * G.uscita), (k.versoUscita = k.verso));
+  else if (!(k.sterzo * k.versoUscita < -0.3 && k.daQuanto < 1.2)) k.uscita = Math.max(0, k.uscita - dt);
+  const raddrizza = k.uscita > 0 && k.sterzo * k.versoUscita < 0;
   const deciso = Math.abs(k.sterzo) > 0.45 && c.sterzo * k.sterzo > 0;
   const parte =
     !c.pulito &&
     deciso &&
     V > 7.5 &&
     G.scivolata > 0 &&
-    (c.mano || c.freno > 0.25 || c.gas < 0.1 || (k.pendolo > 0 && Math.abs(k.sterzo) > 0.75));
+    (c.mano ||
+      (c.freno > 0.25 && k.daQuanto >= (raddrizza ? 0.2 : 0.06) * G.uscita) ||
+      (c.gas < 0.1 && !raddrizza && k.daQuanto >= 0.12 * G.uscita) ||
+      (k.pendolo > 0 && Math.abs(k.sterzo) > 0.75 && !raddrizza && k.daQuanto >= 0.3 * G.uscita));
   if (parte && k.traverso < 0.15) k.verso = Math.sign(k.sterzo);
   k.angolo = k.verso && k.u > 0 ? k.verso * Math.atan2(-k.v, k.u) : 0;
   const s = k.verso * k.sterzo;
   if (parte && s > 0) k.traverso = Math.min(1, k.traverso + dt * (c.mano ? 8 : 5));
   else {
     const tiene = V > 5.5 && (c.gas > 0.15 || c.freno > 0.1 || c.mano) && (s > 0.12 || k.angolo > 0.13);
-    if (!tiene) k.traverso = Math.max(0, k.traverso - dt * 3.2);
+    if (!tiene || (parte && s < 0)) k.traverso = Math.max(0, k.traverso - dt * (parte && s < 0 ? 10 : 3.2));
   }
   if (!k.traverso) return r;
   const tetto = Math.min(0.8, 0.6 * Math.sqrt(G.scivolata)); // 34° con la scivolata a 1
-  const voglio = s >= 0 ? tetto * (0.45 + 0.55 * s) : tetto * 0.45 * Math.max(-0.15, 1 + 1.5 * s);
+  // a sterzo dritto il kart si rimette in linea da solo; basta poco sterzo dentro per tenere l'angolo
+  const molla = 1 - 0.8 * Math.min(1, G.uscita) * Math.max(0, 1 - s / 0.25);
+  const voglio = s >= 0 ? tetto * (0.45 + 0.55 * s) * molla : tetto * 0.45 * Math.max(-0.15, molla + 1.5 * s);
   const strada = (muLat * Math.min(1, Math.abs(k.v) * 1.2)) / Math.max(5, V); // quanto gira da sola la traiettoria
   const troppo = Math.max(0, k.angolo - tetto); // oltre il tetto il muso torna indietro con forza
   const giro = k.verso * (strada + 5 * G.agilita * (voglio - k.angolo) - 14 * troppo);
