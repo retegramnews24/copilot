@@ -17,6 +17,9 @@ kart, piste, nomi e aspetto sono inventati da noi.
   Karting Superstars.
 - **I kart si guidano molto di traverso.**
 - Controller come negli altri giochi di corse.
+- La derapata va bene; in uscita di curva e nei cambi di direzione il kart non deve ripartire di traverso dall'altra
+  parte mentre si raddrizza.
+- **Ci vuole il multiplayer** (tappa 3, dopo che la guida è approvata).
 - **Suono realistico, non da «8 bit»**; lo stesso lavoro si farà poi per Binotto GT.
 
 Da chiedere prima del gioco: gettoni e premi, numero di piloti, urti tra kart o kart che si attraversano, quanti
@@ -82,9 +85,13 @@ Dopo una modifica in Blender: `blender/kart_esporta.py -- kart` (o `kartodromo`,
 - 108 km/h, 113 abbassati. Conta lo slancio: sterzare a fondo costa velocità. Scia, pista che si gomma, gomme sporche
   dopo l'erba, saltelli sui cordoli, urti tra kart e rimbalzo sulle barriere.
 - **Di traverso**: il dietro parte se si sterza deciso mentre si frena, si lascia il gas o si tira il freno a mano,
-  oppure con un colpo di sterzo da una parte all'altra. Sterzo dentro = più angolo, dritto = lo tiene, controsterzo =
-  si raddrizza; il gas lo mantiene. L'angolo ha un tetto (circa 34°, con punte vicine a 40), quindi niente testacoda.
-- Il bottone «Guida» apre i cursori (presa, agilità, scivolata, velocità, ripresa, freno, cordoli); «Copia i valori» li
+  oppure con un colpo di sterzo da una parte all'altra. Sterzo dentro = più angolo, controsterzo = si raddrizza,
+  dritto = si raddrizza da solo in meno di un secondo; il gas lo mantiene. L'angolo ha un tetto (circa 34°, con punte vicine a 40), quindi niente testacoda.
+- **In uscita** (corretto dopo la prima prova): lasciare il gas mentre si controsterza veniva preso per l'inizio di una
+  derapata opposta (fino a 36°). Ora, in controsterzo e per poco dopo, il gas non conta e il freno conta solo se si
+  insiste; col freno a mano, o con una staccata dall'altra parte, il cambio di lato voluto resta. Cursore «Aiuto in
+  uscita»: a 0 è come prima.
+- Il bottone «Guida» apre i cursori (presa, agilità, scivolata, aiuto in uscita, velocità, ripresa, freno, cordoli); «Copia i valori» li
   mette negli appunti. I valori scelti dal proprietario vanno riportati in `GUIDA`, in `_prova-kart-fisica.js`.
 - I piloti del computer fanno la traiettoria pulita, mai di traverso.
 

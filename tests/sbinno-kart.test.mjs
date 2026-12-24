@@ -75,6 +75,60 @@ console.log(
 assert.ok(ingresso > 15 && tenuto > 18 && tenuto < 42, 'si guida di traverso');
 assert.ok(vTenuto > vIngresso * 0.75, 'di traverso col gas non ci si pianta');
 assert.ok(Math.abs(dopo) < 10, 'col controsterzo si raddrizza');
+// uscita di curva: comunque si controsterzi (a lungo o poco, col gas o senza, subito o tardi) il dietro non riparte
+// dall'altra parte; chi lo vuole davvero (staccata o freno a mano dall'altra parte) ci riesce
+const uscita = (fasi, G) => {
+  const k = guida(0.6, { sterzo: 1, gas: 0, freno: 0.6 }, guida(5, dritto));
+  guida(0.8, { sterzo: 0.7, gas: 1, freno: 0 }, k);
+  let opposto = 0,
+    riparte = false;
+  for (const [t, c] of fasi)
+    for (let i = 0; i < t; i += F.PASSO)
+      (F.passo(k, c, piazzaUscita, G),
+        (opposto = Math.min(opposto, gradi(k))),
+        (riparte ||= k.traverso > 0 && k.verso < 0));
+  return { opposto, riparte, fine: gradi(k) };
+};
+const piazzaUscita = libero();
+const peggio = G => {
+  let x = 0;
+  for (const sterzo of [-1, -0.6])
+    for (const t of [0.15, 0.3, 0.5, 0.8, 1.1])
+      for (const gas of [0, 0.5, 1])
+        for (const poi of [0, 1])
+          x = Math.min(
+            x,
+            uscita(
+              [
+                [t, { sterzo, gas, freno: 0 }],
+                [0.7, { sterzo: 0, gas: poi, freno: 0 }]
+              ],
+              G
+            ).opposto
+          );
+  return x;
+};
+const conAiuto = peggio(F.GUIDA),
+  senza = peggio({ ...F.GUIDA, uscita: 0 });
+const daSolo = uscita([[0.8, dritto]], F.GUIDA).fine;
+const voluta = ['freno', 'mano'].map(
+  q =>
+    uscita([[0.8, { sterzo: -1, gas: 0, freno: q === 'freno' ? 0.7 : 0, mano: q === 'mano' }]], F.GUIDA)
+      .opposto
+);
+console.log(
+  `uscita: verso l'altra parte ${conAiuto.toFixed(0)}° (senza aiuto ${senza.toFixed(0)}°), a sterzo dritto ${daSolo.toFixed(0)}° dopo 0,8 s, voluta col freno ${voluta[0].toFixed(0)}°, col freno a mano ${voluta[1].toFixed(0)}°`
+);
+// una curva normale a fondo sterzo, senza gas, sta già di traverso di qualche grado: oltre non si deve andare
+const normale = -gradi(guida(0.4, { sterzo: 1, gas: 0, freno: 0 }, guida(2.2, dritto)));
+console.log('curva normale senza gas: ' + normale.toFixed(0) + '°');
+assert.ok(
+  !uscita([[1.1, { sterzo: -1, gas: 0, freno: 0 }]], F.GUIDA).riparte,
+  'controsterzo senza gas: nessuna derapata opposta'
+);
+assert.ok(conAiuto > -12, 'raddrizzando non riparte dall altra parte: ' + conAiuto.toFixed(0) + '°');
+assert.ok(daSolo < 8, 'a sterzo dritto si raddrizza da solo: ' + daSolo.toFixed(0) + '°');
+assert.ok(Math.max(...voluta) < -18, 'il cambio di lato voluto resta: ' + voluta.map(Math.round));
 const tM = guida(0.6, { sterzo: 1, gas: 1, freno: 0, mano: true }, guida(5, dritto));
 assert.ok(gradi(tM) > 18, 'freno a mano: ' + gradi(tM).toFixed(0) + '°');
 // una curva a fondo di sterzo costa slancio
