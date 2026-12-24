@@ -82,15 +82,14 @@ giochi).
 
 ## Sbinno Kart (24 dicembre 2026, tappe 1-3: Blender, guida, gioco online)
 
-- Richiesta del proprietario: un gioco di kart in stile Karting Superstars, prima piste e kart in Blender, poi il gioco
-  su un cabinato nuovo (a cui si pensa dopo). Tutto in `docs/kart.md`.
+- Richiesta del proprietario: un gioco di kart in stile Karting Superstars, prima piste e kart in Blender, poi il gioco. Tutto in `docs/kart.md`.
 - **Fatto, sul ramo `claude/epic-ride-ohgwcm` (non su `staging`):** kart e tre piste (Kartodromo Binotto, Porto Vecchio,
   Notte al Luna Park), guida con la derapata **approvata dal proprietario**, controller, suono di un due tempi
-  simulato; gioco nella pagina Giochi, da soli e **online fino a 8** con urti e kart del computer.
+  simulato; gioco da soli e **online fino a 8** con urti e kart del computer, dalla pagina Giochi e dal **casco
+  appeso in sala biliardo**, di fronte alle freccette (al posto del cabinato); avviso in bacheca.
 - **Da provare**: online con telefoni veri e amici (serve `staging`), suono, controller vero.
 - **Decisi dal proprietario**: nome Sbinno Kart; kart che si urtano; fino a 8; computer nei posti vuoti a scelta di chi
   crea; gettoni come GT e Rally.
-- **Rimandato**: il cabinato nuovo (quanti e di che forma: da chiedere).
 - **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
   realistico come quello dei kart.
 

@@ -2,7 +2,7 @@
 
 [← Binottoland](../README.md)
 
-Gioco di kart nostro, su un cabinato nuovo della sala giochi. Riferimento indicato dal proprietario: Karting Superstars
+Gioco di kart nostro, col suo posto in sala biliardo. Riferimento indicato dal proprietario: Karting Superstars
 (corse di kart in terza persona, guida a metà tra arcade e simulazione). Come per GT e Rally si prende solo l'idea:
 kart, piste, nomi e aspetto sono inventati da noi.
 
@@ -26,7 +26,8 @@ kart, piste, nomi e aspetto sono inventati da noi.
   crea la gara**; **gettoni come GT e Rally** (si gioca gratis; 5 gettoni a chi vince online se arrivano almeno due
   persone; 5 a chi batte il record di tutti su una pista, una volta al giorno per pista).
 
-Da chiedere prima del cabinato: quanti cabinati e che forma.
+- **Il posto nella Lobby 3D**: di fronte alle freccette, un casco appeso con una scritta al neon sopra; avvicinandosi
+  compare il pulsante per entrare. Creata la gara, il messaggio arriva sempre in bacheca e gli altri entrano da lì.
 
 ## Tappa 1: Blender (24 dicembre 2026, prima versione da guardare)
 
@@ -124,6 +125,15 @@ come quelle di GT e Rally.
 - La guida è quella approvata per tutti: i cursori non esistono online e il record coi cursori non vale. Non vale
   nemmeno un giro con una rimessa in pista. Il primo tempo su una pista fissa il record, i gettoni vanno a chi lo batte.
 
+### Il posto nella Lobby 3D
+
+- Parete nord della sala biliardo, tra l'«8» al neon e il jukebox (centro a x 16,86): `public/lobby3d/casco-kart.js`.
+  Il tasto «Apri · Sbinno Kart» apre la scelta «Da solo» / «Online»; uscendo dal gioco si torna nella Lobby 3D.
+- Il casco è quello del kart, appeso per il cinturino: `blender/casco_kart_build.py` →
+  `public/lobby3d/models/casco-kart.glb`. Resta con la luce del gioco, quindi le luci calcolate della sala non si rifanno.
+- Lo sgabello che stava lì sotto è passato da x 17 a x 15,4 (`sgabelli.js` e `server/club/club-stools.js`). Dove il
+  server ha già salvato una posizione vale quella: se è rimasto sotto il casco, si sposta a mano.
+
 ### Rete
 
 | File | Cosa |
@@ -142,11 +152,7 @@ come quelle di GT e Rally.
 ### Prove
 
 - `tests/sbinno-kart-server.test.mjs` (gara intera, trucchi, premio), `tests/sbinno-kart-rete.test.mjs` (due telefoni
-  col ritardo: scarto medio degli altri kart 7 cm a 50 ms e 15 cm a 120 ms; tamponamento sentito una volta sola),
+  col ritardo: scarto medio degli altri kart 7 cm a 50 ms, 15 cm a 120 ms e 33 cm a 240 ms; tamponamento sentito una volta sola),
   `tests/sbinno-kart-runtime.test.mjs` (Worker vero).
 - `anteprima/_prova-kart-corsa.html`: due giochi affiancati col server vero dentro la pagina (`?rete=80` ritardo,
   `?pilota=ab` guidano da soli, `?via=porto` parte da sola).
-
-## Tappe dopo
-
-4. Il cabinato nuovo.
