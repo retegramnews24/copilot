@@ -64,7 +64,7 @@ vanno uniti per materiale e i kart lontani vanno semplificati.
   alleggerisce quando si fa il gioco (oggetti ripetuti disegnati insieme, Draco).
 - Controllato: nessun oggetto sotto i 3,2 m di altezza invade la pista.
 
-## Tappa 2: prova di guida (24 dicembre 2026, da provare dal proprietario)
+## Tappa 2: prova di guida (24 dicembre 2026, **guida approvata dal proprietario** coi valori di base)
 
 `http://localhost:8788/_prova-kart.html`. Tre piste, da solo o in gara in 8 contro il computer, semaforo, classifica,
 record salvato sul dispositivo. Sta tutta in `anteprima/`, quindi non va online col sito.
