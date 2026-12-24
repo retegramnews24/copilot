@@ -137,8 +137,8 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
 
 - Richiesta del proprietario; `docs/binotto-gt.md`, «Guida nuova, veicoli e suoni nuovi». Guardie e ladri dopo.
 - **Fatto:** guida e suoni nuovi con 5 veicoli, solo nella pagina di prova `anteprima/_prova-gt-guida.html`; il gioco vero
-  non è toccato. **I cinque veicoli sono approvati dal proprietario.** **Aspetta la sua prova:** ruote
-  che slittano senza controllo di trazione, sguardo con mouse e levetta destra, specchietto.
+  non è toccato. **I cinque veicoli sono approvati dal proprietario.** Approvati anche ruote che slittano,
+  sguardo e specchietto («ora perfetto»; specchietto poi ingrandito).
 - **Poi:** modelli delle auto in Blender, piste, e infine nel gioco (con online, cabinati e record).
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)

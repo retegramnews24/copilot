@@ -29,11 +29,14 @@ renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
 $('scena').prepend(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
 const suoni = creaSuoni();
-// il prato sta 2 cm sotto l'asfalto e da vicino gli passava davanti: qui scende un po' di più
+// il prato sta 2 cm sotto l'asfalto e da vicino gli passava davanti: si disegna per primo e non copre niente
 function nuovaScena() {
   const s = creaScena(pista, renderer);
   const prato = s.children.find(o => o.geometry?.parameters?.width >= 2800);
-  if (prato) prato.position.y = -0.06;
+  if (prato) {
+    prato.renderOrder = -10;
+    prato.material.depthWrite = false;
+  }
   return s;
 }
 
@@ -353,8 +356,8 @@ function muoviSguardo(dt) {
 }
 
 // --- specchietto: quello che c'è dietro, disegnato a parte e rovesciato come in uno specchio vero
-const RS = 3.6;
-const immagine = new THREE.WebGLRenderTarget(576, 160, { samples: 4, type: THREE.HalfFloatType });
+const RS = 3.3;
+const immagine = new THREE.WebGLRenderTarget(924, 280, { samples: 4, type: THREE.HalfFloatType });
 const dietro = new THREE.PerspectiveCamera(24, RS, 0.3, 900);
 const vetro = new THREE.Scene(),
   piatta = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

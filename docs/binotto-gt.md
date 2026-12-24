@@ -277,7 +277,8 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
   altre slittavano le ruote giuste ma a schermo sembrava il contrario, perché i raggi giravano più in fretta dei
   fotogrammi (`vista` di ogni ruota: chi slitta si vede sempre girare di più).
 - **Guardarsi intorno e specchietto** (richiesta del proprietario): mouse premuto e trascinato, levetta destra del
-  controller (giù = dietro), B per guardare dietro; specchietto in alto al centro, si spegne dal pannello.
+  controller (giù = dietro), B per guardare dietro; specchietto in alto al centro (largo quasi due terzi della
+  scena, «più grande»), si spegne dal pannello.
 - **Suono:** motori simulati scoppio per scoppio come sui kart, a sei regimi, gas aperto e chiuso; turbo, scoppiettii,
   innesto, gomme, vento.
 
