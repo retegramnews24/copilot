@@ -15,8 +15,8 @@ giochi).
   «Biliardo». **Da provare sull'app vera:** video e audio del jukebox (anche iPhone, in due), ricerca per nome; kart
   online con telefoni veri. Prove di GitHub (run 51677327044): la prima volta è caduta
   l'impronta della Lobby su una macchina lentissima (133 s di caricamento contro 65; causa precisa non trovata, in
-  locale sempre uguale), rilanciata tutta verde. La prima pubblicazione di Cloudflare si è quindi fermata: va fatta
-  ripartire con «Retry build» su `binottoland-motore`. Ora la pagina smette di riprovare a 370 s, così se ricapita il
+  locale sempre uguale), rilanciata tutta verde. La prima pubblicazione di Cloudflare si è quindi fermata; ripartita
+  con «Retry build» premuto dal proprietario, **pubblicata il 24 dicembre alle 22:40 UTC**. Ora la pagina smette di riprovare a 370 s, così se ricapita il
   registro dice cosa è diverso.
 - Prima la **1.1.30** (19 dicembre 2026, col sì del proprietario, «porta su main», dopo le sue prove su
   staging di allenamento, mirino e bersaglio): le freccette nella Lobby 3D (`docs/freccette.md`). `main` becbd91,
