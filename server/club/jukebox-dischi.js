@@ -1,0 +1,31 @@
+// I dischi già nella giostra la prima volta che si accende il jukebox (docs/jukebox.md): [video YouTube, titolo, autore].
+// Poi entrano quelli scelti da chi gioca, al posto di quelli fermi da più tempo.
+export const DISCHI_BASE = [
+  ['DeCQpbwNBkY', 'Azzurro', 'Adriano Celentano'],
+  ['HgzGwKwLmgM', "Don't Stop Me Now", 'Queen'],
+  ['JqtSuL3H2xs', 'Caruso', 'Lucio Dalla'],
+  ['v2AC41dglnM', 'Thunderstruck', 'AC/DC'],
+  ['gVx2hMLuY_4', 'Gli anni', '883'],
+  ['xFrGuyw1V8s', 'Dancing Queen', 'ABBA'],
+  ['sURek0ZaupE', 'Certe notti', 'Ligabue'],
+  ['djV11Xbc914', 'Take On Me', 'a-ha'],
+  ['TYtdYslLY9I', "L'italiano", 'Toto Cutugno'],
+  ['btPJPFnesV4', 'Eye of the Tiger', 'Survivor'],
+  ['rfaihaFlcSg', 'Ma il cielo è sempre più blu', 'Rino Gaetano'],
+  ['PpsUOOfb-vE', 'Jailhouse Rock', 'Elvis Presley'],
+  ['i5y1-Ru3Jpc', "A far l'amore comincia tu", 'Raffaella Carrà'],
+  ['lDK9QqIzhwk', "Livin' On A Prayer", 'Bon Jovi'],
+  ['Gvh0jzJm2Go', 'Baila (Sexy Thing)', 'Zucchero'],
+  ['CS9OO0S5w2k', 'YMCA', 'Village People'],
+  ['8Zs7VWqNGHg', 'Gloria', 'Umberto Tozzi'],
+  ['9jK-NcRmVcw', 'The Final Countdown', 'Europe'],
+  ['QN1odfjtMoo', 'Zitti e buoni', 'Måneskin'],
+  ['6dYWe1c3OyU', 'I Will Survive', 'Gloria Gaynor'],
+  ['xoco58gF8h0', 'Bello e impossibile', 'Gianna Nannini'],
+  ['Y-9Y4CCIWnM', 'Johnny B. Goode', 'Chuck Berry'],
+  ['j6-1zCMvwuw', 'Con il nastro rosa', 'Lucio Battisti'],
+  ['p3l7fgvrEKM', 'Freed from Desire', 'Gala'],
+  ['IzlY6eehBoE', 'Sarà perché ti amo', 'Ricchi e Poveri'],
+  ['68ugkg9RePc', 'Blue (Da Ba Dee)', 'Eiffel 65'],
+  ['oNsdAF_sUFc', 'Sotto casa', 'Max Gazzè']
+];
