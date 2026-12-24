@@ -4,6 +4,7 @@ import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
+import { buildCascoKart } from './casco-kart.js?v=98cd63a8b8';
 import { buildFreccette } from './sala-freccette.js?v=53e30c21a4';
 
 export function buildBilliardRoom(kit) {
@@ -247,6 +248,8 @@ export function buildBilliardRoom(kit) {
   solid(17.4, 18.4, -6, -5.2);
   // l'angolo delle freccette sul muro sud (sala-freccette.js; il gioco è freccette.js)
   buildFreccette({ scene, solid });
+  // di fronte: il casco e l'insegna di Sbinno Kart (casco-kart.js)
+  buildCascoKart({ app, plane, scene, solid, spots });
   // luci calcolate in Blender con Media e Alta (luci-calcolate.js); con la Bassa la sala resta com'era
   creaLuciCalcolate(scene, 'biliardo');
 }

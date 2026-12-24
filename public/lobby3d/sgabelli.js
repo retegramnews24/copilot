@@ -50,8 +50,9 @@ export function buildStools(kit) {
   };
   for (const x of [9, 11.6, 14.4, 17])
     for (const side of [-1, 1])
-      // quello sud a x 17 a x 16,4, fuori dalla corsia delle freccette (come server/club/club-stools.js)
-      addStool(x === 17 && side > 0 ? 16.4 : x, side * 5.6, side > 0 ? 0 : Math.PI, 'Sala biliardo');
+      // quello sud a x 17 a x 16,4, fuori dalla corsia delle freccette; quello nord a x 15,4, non sotto il casco di
+      // Sbinno Kart (come server/club/club-stools.js)
+      addStool(x === 17 ? (side > 0 ? 16.4 : 15.4) : x, side * 5.6, side > 0 ? 0 : Math.PI, 'Sala biliardo');
   // sala giochi: uno davanti alla slot oro, uno libero verso il muro davanti e due davanti ai cabinati del muro
   // della porta, in fila a x -8,7 (posti scelti dal proprietario in blender/sala-giochi.blend, 6 dicembre 2026).
   // Stesse posizioni di partenza in server/club/club-stools.js.
