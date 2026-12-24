@@ -5,12 +5,16 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 19 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 24 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.30** (19 dicembre 2026, col sì del proprietario, «porta su main», dopo le sue prove su
+- `main` e `staging`: **1.1.31** (24 dicembre 2026, col sì del proprietario, «Porta tutti e due»): jukebox con YouTube
+  (`docs/jukebox.md`), Sbinno Kart da soli e online (`docs/kart.md`), parete della sala biliardo con l'«8» accanto a
+  «Biliardo». **Da provare sull'app vera:** video e audio del jukebox (anche iPhone, in due), ricerca per nome; kart
+  online con telefoni veri. Prove di GitHub e numero sull'app vera da guardare.
+- Prima la **1.1.30** (19 dicembre 2026, col sì del proprietario, «porta su main», dopo le sue prove su
   staging di allenamento, mirino e bersaglio): le freccette nella Lobby 3D (`docs/freccette.md`). `main` becbd91,
   staging 1963327. Prove di GitHub ora in cinque parti per le pagine. **Da guardare:** prove di GitHub e numero
   sull'app vera; **da provare sull'app vera:** la partita online di freccette con due telefoni (non ancora provata da
@@ -88,25 +92,25 @@ giochi).
 ## Sbinno Kart (24 dicembre 2026, tappe 1-3: Blender, guida, gioco online)
 
 - Richiesta del proprietario: un gioco di kart in stile Karting Superstars, prima piste e kart in Blender, poi il gioco. Tutto in `docs/kart.md`.
-- **Fatto, su `staging` dal 24 dicembre 2026 (non su `main`):** kart e tre piste (Kartodromo Binotto, Porto Vecchio,
+- **Fatto, su `main` dalla 1.1.31 (24 dicembre 2026):** kart e tre piste (Kartodromo Binotto, Porto Vecchio,
   Notte al Luna Park), guida con la derapata **approvata dal proprietario**, controller, suono di un due tempi
   simulato; gioco da soli e **online fino a 8** con urti e kart del computer, dalla pagina Giochi e dal **casco
   appeso in sala biliardo**, di fronte alle freccette (al posto del cabinato); avviso in bacheca.
-- **Da provare su `staging`**: online con telefoni veri e amici, suono, controller vero. Poi il rilascio su `main` col
-  sì del proprietario.
+- **Da provare sull'app vera**: online con telefoni veri e amici, suono, controller vero.
 - **Decisi dal proprietario**: nome Sbinno Kart; kart che si urtano; fino a 8; computer nei posti vuoti a scelta di chi
   crea; gettoni come GT e Rally.
 - **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
   realistico come quello dei kart.
 
-## Jukebox vero in sala biliardo (24 dicembre 2026, su staging)
+## Jukebox vero in sala biliardo (24 dicembre 2026, su `main` dalla 1.1.31)
 
 - Fatto con YouTube, come chiesto dal proprietario: mobile e meccanismo in Blender, dischi che si muovono, schermo col
   video, scelta delle canzoni, coda, musica in tutte le sale come la radio, che tace (`docs/jukebox.md`).
 - Provato nell'anteprima col server vero e un lettore finto; il lettore vero si collega e dà la durata, ma il flusso del
-  video dalla sessione in cloud è bloccato. **Da provare su staging:** video e audio veri, telefono (anche iPhone), due
+  video dalla sessione in cloud è bloccato. **Da provare sull'app vera:** video e audio veri, telefono (anche iPhone), due
   persone insieme.
-- **Manca su staging** il segreto `YOUTUBE_API_KEY`: senza, lì niente ricerca per nome (dischi e link sì).
+- Su staging non c'è il segreto `YOUTUBE_API_KEY`: lì niente ricerca per nome (dischi e link sì). Al proprietario va bene
+  così.
 - **Deciso dal proprietario: gratis**, niente gettone. Scelte di Claude, dette al proprietario: 3 canzoni in coda a
   testa, salta e spegne chiunque nella sala.
 
