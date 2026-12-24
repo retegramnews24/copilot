@@ -1,4 +1,4 @@
-# Gioco dei kart: i conti delle piste (docs/kart.md). Solo numeri, niente Blender: la linea di mezzo dai punti di
+# Sbinno Kart: i conti delle piste (docs/kart.md). Solo numeri, niente Blender: la linea di mezzo dai punti di
 # blender/kart_piste.json, la traiettoria, i cordoli e le barriere. Stessa curva e stessi assi di
 # public/binotto-gt/pista.js (x a destra, z in giù sulla mappa, partenza verso +x), così il gioco potrà usare gli
 # stessi punti. Controllo delle misure:  python blender/kart_tracciato.py
