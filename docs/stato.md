@@ -92,9 +92,9 @@ giochi).
 - **Fatto, sul ramo `claude/epic-ride-ohgwcm` (non su `staging`):** kart col casco e tre piste (Kartodromo Binotto, Porto Vecchio, Notte al Luna
   Park). Niente ancora nel gioco. **Da guardare dal proprietario in Blender**: forma del kart, tracciati, paesaggi.
 - **Fatta la prova di guida** (`/_prova-kart.html`, stesso ramo): gara contro il computer, guida nuova con la
-  derapata, controller, suono di un due tempi simulato. **Da provare dal proprietario**: l'uscita di curva corretta (cursore
-  «Aiuto in uscita»; la derapata in sé gli va bene), il suono (Claude non può ascoltarlo, l'ha controllato solo coi numeri), un controller vero.
-- **Chiesto dal proprietario: il multiplayer** (tappa 3), appena la guida è approvata.
+  derapata, controller, suono di un due tempi simulato. **Guida approvata dal
+  proprietario**, compresa l'uscita di curva. Da sentire ancora: suono e controller vero.
+- **Chiesto dal proprietario: il multiplayer** (tappa 3): è il prossimo lavoro.
 - **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
   realistico come quello dei kart.
 - **Nome deciso dal proprietario: Sbinno Kart.** Gettoni, piloti, urti e cabinati si chiedono prima della tappa 3.
