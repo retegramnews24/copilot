@@ -1,4 +1,4 @@
-# Gioco dei kart: le piste (docs/kart.md). Una pista per file, dai punti di blender/kart_piste.json.
+# Sbinno Kart: le piste (docs/kart.md). Una pista per file, dai punti di blender/kart_piste.json.
 #   blender -b --factory-startup --python blender/kart_piste_build.py -- kartodromo   (o porto, luna-park)
 # Salva blender/kart-<pista>.blend. Assi: x a destra, y = -z della mappa, terra a z = 0 (l'asfalto).
 # Raccolte: «Pista» (asfalto, cordoli, barriere, terreno: seguono i punti), «Impianto» (portale, tribune, box),

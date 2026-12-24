@@ -1,4 +1,4 @@
-# Gioco dei kart: attrezzi comuni a kart_build.py e kart_piste_build.py (docs/kart.md). Un «Pezzo» raccoglie scatole,
+# Sbinno Kart: attrezzi comuni a kart_build.py e kart_piste_build.py (docs/kart.md). Un «Pezzo» raccoglie scatole,
 # tubi, torniti e superfici in una sola mesh con più materiali: nel gioco ogni materiale è un disegno.
 import math
 

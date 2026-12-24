@@ -1,4 +1,4 @@
-# Gioco dei kart: il kart (docs/kart.md). Kart da pista a misure vere, forme semplici e colori pieni.
+# Sbinno Kart: il kart (docs/kart.md). Kart da pista a misure vere, forme semplici e colori pieni.
 #   blender -b --factory-startup --python blender/kart_build.py
 # Salva blender/kart.blend. Davanti verso -Y (diventa +z in three), ruote a terra (z = 0), centro in mezzo al passo.
 # La sinistra di chi guida è +X. Il motore è a destra, il freno a sinistra, come nei kart veri.

@@ -1,4 +1,4 @@
-# Gioco dei kart (nome da scegliere)
+# Sbinno Kart
 
 [← Binottoland](../README.md)
 
@@ -12,8 +12,9 @@ kart, piste, nomi e aspetto sono inventati da noi.
 
 - «Creare una cosa simile su Binottoland»: **prima Blender (piste, kart), poi il gioco su un nuovo cabinato**, a cui si
   pensa dopo.
+- **Nome: Sbinno Kart.**
 
-Da chiedere prima del gioco: nome, gettoni e premi, numero di piloti, urti tra kart o kart che si attraversano, quanti
+Da chiedere prima del gioco: gettoni e premi, numero di piloti, urti tra kart o kart che si attraversano, quanti
 cabinati.
 
 ## Tappa 1: Blender (24 dicembre 2026, prima versione da guardare)
