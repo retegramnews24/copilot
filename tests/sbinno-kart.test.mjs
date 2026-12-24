@@ -3,14 +3,14 @@
 // saltellare, la pista si gomma; otto kart del computer finiscono i giri su tutte le piste senza restare bloccati.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as F from '../anteprima/_prova-kart-fisica.js';
+import * as F from '../public/sbinno-kart/fisica.js';
 
-const testo = readFileSync(new URL('../anteprima/_prova-kart-fisica.js', import.meta.url), 'utf8');
+const testo = readFileSync(new URL('../public/sbinno-kart/fisica.js', import.meta.url), 'utf8');
 assert.ok(!/from\s+['"].*binotto-gt/.test(testo), 'niente fisica di Binotto GT');
-const carica = q =>
-  F.creaPista(
-    JSON.parse(readFileSync(new URL(`../anteprima/_prova-kart-${q}.json`, import.meta.url), 'utf8'))
-  );
+const DATI = {};
+for (const q of ['kartodromo', 'porto', 'luna-park'])
+  DATI[q] = (await import(`../public/sbinno-kart/pista-${q}.js`)).default;
+const carica = q => F.creaPista(DATI[q]);
 
 // una piazza larghissima, per provare la guida da sola
 const piazza = {

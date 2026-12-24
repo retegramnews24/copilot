@@ -1,6 +1,6 @@
 // Leaderboards: the compact top 5 in the Lobby, plus the full lists (wins against the AI, between people,
 // Number Connect points) kept in the Giochi page markup.
-import { gameTitle } from './game-info.js?v=e67d2c802f';
+import { gameTitle } from './game-info.js?v=eca5492c78';
 import { makeAvatar } from './avatar.js?v=7a059821b4';
 const $ = id => document.getElementById(id);
 

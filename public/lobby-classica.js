@@ -1,7 +1,7 @@
 import { campaignInfo } from './golf/courses.js?v=9eeb7374f6';
 import { pref } from './prefs.js?v=bd123656a4';
-import { gameTitle, staged, gameLimits, ongoing, isLongTurn, LONG_LIMIT } from './game-info.js?v=e67d2c802f';
-import { renderMyGames, myTables } from './my-games.js?v=0395460321';
+import { gameTitle, staged, gameLimits, ongoing, isLongTurn, LONG_LIMIT } from './game-info.js?v=eca5492c78';
+import { renderMyGames, myTables } from './my-games.js?v=8088d8e9c8';
 import { makeAvatar } from './avatar.js?v=7a059821b4';
 
 export function createClassicLobby(kit) {
@@ -16,6 +16,7 @@ export function createClassicLobby(kit) {
     moto,
     gt,
     rally,
+    kart,
     ruggine,
     notices,
     openGameRoom,
@@ -34,6 +35,7 @@ export function createClassicLobby(kit) {
         g.game !== 'moto-trial' &&
         g.game !== 'binotto-gt' &&
         g.game !== 'binotto-rally' &&
+        g.game !== 'sbinno-kart' &&
         g.game !== 'ruggine-89' &&
         g.game !== 'pong' &&
         !isLongTurn(g) &&
@@ -75,6 +77,7 @@ export function createClassicLobby(kit) {
               'moto-trial',
               'binotto-gt',
               'binotto-rally',
+              'sbinno-kart',
               'ruggine-89',
               'f1',
               'biliardo'
@@ -106,6 +109,7 @@ export function createClassicLobby(kit) {
     $('create-moto-trial').disabled = !kit.identity || moto.opening();
     $('corsa-binotto-gt').disabled = !kit.identity || gt.opening();
     $('create-binotto-rally').disabled = !kit.identity || rally.opening();
+    $('create-sbinno-kart').disabled = !kit.identity || kart.opening();
     $('corsa-ruggine-89').disabled = !kit.identity || ruggine.opening();
     ruggine.gare(); // il gioco aperto sulla scelta delle gare vede quelle nuove
     $('create-pong').disabled = !kit.identity || arcade.pongOpening();
@@ -236,6 +240,7 @@ export function createClassicLobby(kit) {
         game.game === 'moto-trial' ||
         game.game === 'binotto-gt' ||
         game.game === 'binotto-rally' ||
+        game.game === 'sbinno-kart' ||
         game.game === 'ruggine-89'
       ) {
         const card = document.createElement('article'),
@@ -246,15 +251,18 @@ export function createClassicLobby(kit) {
         info.className = 'turn-note';
         const isGT = game.game === 'binotto-gt',
           isRally = game.game === 'binotto-rally',
+          isKart = game.game === 'sbinno-kart',
           isRuggine = game.game === 'ruggine-89';
         title.textContent =
           (isGT
             ? 'Binotto GT · corsa '
             : isRally
               ? 'Binotto Rally · corsa '
-              : isRuggine
-                ? 'Ruggine 89 · gara '
-                : 'Corsa ') +
+              : isKart
+                ? 'Sbinno Kart · gara '
+                : isRuggine
+                  ? 'Ruggine 89 · gara '
+                  : 'Corsa ') +
           game.number +
           ' · ' +
           (game.courseName || 'Moto Trial');
@@ -267,7 +275,8 @@ export function createClassicLobby(kit) {
         const mine = game.players.some(p => p.id === kit.identity?.player);
         enter.disabled = !kit.identity || (!mine && game.online >= game.capacity);
         enter.textContent = enter.disabled && kit.identity ? 'Al completo' : mine ? 'Riprendi' : 'Entra';
-        enter.onclick = () => (isGT ? gt : isRally ? rally : isRuggine ? ruggine : moto).open(game.room);
+        enter.onclick = () =>
+          (isGT ? gt : isRally ? rally : isKart ? kart : isRuggine ? ruggine : moto).open(game.room);
         card.append(title, info, enter);
         $('games').append(card);
         continue;
@@ -361,6 +370,7 @@ export function createClassicLobby(kit) {
           'moto-trial',
           'binotto-gt',
           'binotto-rally',
+          'sbinno-kart',
           'ruggine-89',
           'f1',
           'biliardo'

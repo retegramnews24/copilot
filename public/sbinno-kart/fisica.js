@@ -31,7 +31,7 @@ export const MEZZO = 0.68; // mezza larghezza del kart
 
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 
-// dati: il file _prova-kart-<pista>.json (blender/kart_esporta.py)
+// dati: il file pista-<nome>.js (blender/kart_esporta.py)
 export function creaPista(dati) {
   const punti = dati.punti.map(([x, z, tx, tz, curva, linea, sx, dx, segni], i) => ({
     i,

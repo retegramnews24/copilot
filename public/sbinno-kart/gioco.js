@@ -1,18 +1,33 @@
-// Sbinno Kart, prova di guida (docs/kart.md, tappa 2): pista, kart, comandi, telecamera, gara. La guida sta in
-// _prova-kart-fisica.js, i suoni in _prova-kart-suono.js; piste e kart vengono da Blender (blender/kart_esporta.py).
-// ?pilota: guida il computer (per le prove da soli). ?pista=porto&modo=solo&via: parte subito.
+// Sbinno Kart (docs/kart.md): pista, kart, comandi, telecamera e gara. La guida sta in fisica.js, i suoni in suono.js,
+// la gara online in corsa.js; piste e kart vengono da Blender (blender/kart_esporta.py). Nell'app sta in un riquadro
+// e parla con lei a messaggi «sbinno-kart:<nome>» (public/binotto-gt-link.js); si apre anche da solo.
+// Per le prove: ?pilota guida il computer; ?pista=porto&modo=solo&via parte subito; ?regola apre i cursori della guida.
 import * as THREE from 'three';
-import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
-import * as F from './_prova-kart-fisica.js';
-import { creaSuoni } from './_prova-kart-suono.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
+import * as F from './fisica.js?v=72f4a49c5d';
+import { creaSuoni } from './suono.js?v=afa29ea4e7';
+import { PISTE, PISTA_BASE, pistaEsiste } from './piste.js?v=84c1a8e9ee';
+import { creaCorsa } from './corsa.js?v=26db149efb';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
-const ELENCO = [
-  ['kartodromo', 'Kartodromo Binotto'],
-  ['porto', 'Porto Vecchio'],
-  ['luna-park', 'Notte al Luna Park']
-];
+const DATI = {
+  kartodromo: () => import('./pista-kartodromo.js?v=aa744499b0'),
+  porto: () => import('./pista-porto.js?v=39d608554f'),
+  'luna-park': () => import('./pista-luna-park.js?v=fe8810625c')
+};
+const MODELLI = {
+  kart: './models/kart.glb',
+  kartodromo: './models/kartodromo.glb',
+  porto: './models/porto.glb',
+  'luna-park': './models/luna-park.glb'
+};
+const inApp = parent !== window,
+  multi = Q.has('multiplayer'),
+  regola = Q.has('regola') && !multi;
+const all = (tipo, dati = {}) =>
+  inApp && parent.postMessage({ type: 'sbinno-kart:' + tipo, ...dati }, location.origin);
 const PILOTI = [
   ['Tu', '#d62828', '#f4f1ea'],
   ['Bruno', '#2a5fae', '#ffcf4a'],
@@ -75,7 +90,8 @@ const memoria = {
     }
   }
 };
-const G = { ...F.GUIDA, ...memoria.leggi('guida', {}) };
+// i cursori della guida servono solo a provare: nelle gare vere vale per tutti quella approvata
+const G = { ...F.GUIDA, ...(regola ? memoria.leggi('guida', {}) : {}) };
 const suoni = creaSuoni();
 
 // ---------------------------------------------------------------- scena
@@ -167,7 +183,7 @@ const DOPPIO = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.D
 const VERNICE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.05 });
 const brilla = m => m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) > 0.3;
 
-const caricatore = new GLTFLoader();
+const caricatore = nuovoCaricatore();
 async function scarica(nome, avanti) {
   const r = await fetch(nome);
   if (!r.ok) throw new Error(nome + ': ' + r.status);
@@ -197,10 +213,7 @@ let pista = null,
   ruotaGiro = null,
   cabine = [];
 async function caricaPista(id, avanti) {
-  const [dati, m3] = await Promise.all([
-    fetch(`_prova-kart-${id}.json`).then(r => r.json()),
-    modello(`_prova-kart-${id}.glb`, avanti)
-  ]);
+  const [dati, m3] = await Promise.all([DATI[id]().then(m => m.default), modello(MODELLI[id], avanti)]);
   const g = new THREE.Group();
   m3.updateMatrixWorld(true);
   const mucchi = new Map(),
@@ -368,7 +381,7 @@ function disegnaMappa(ctx, larga = 7) {
 let stampo = null;
 const SOPRA = /^(busto|maglia\d_|collo\d_|braccio_|avambraccio_|casco)/;
 async function caricaKart() {
-  const s = await modello('_prova-kart-kart.glb');
+  const s = await modello(MODELLI.kart);
   s.updateMatrixWorld(true);
   const gruppi = { corpo: [], sopra: [], ruota_ant_sx: [], ruota_ant_dx: [], assale: [], volante: [] },
     perni = {};
@@ -621,9 +634,11 @@ function leggiJoypad() {
     premuti.set(i, giu);
   };
   una(9, pausa);
-  una(0, () =>
-    stato === 'fine' ? $('ancora').click() : stato === 'menu' && !$('via').disabled && $('via').click()
-  );
+  una(0, () => {
+    if (multi) return void (!$('stanza').hidden && !$('stanza-via').hidden && $('stanza-via').click());
+    if (stato === 'fine') $('ancora').click();
+    else if (stato === 'menu' && !$('via').disabled) $('via').click();
+  });
   if (stato === 'corsa') {
     una(3, cambiaVista);
     una(8, rimetti);
@@ -668,7 +683,6 @@ function comandi(pad) {
 
 // ---------------------------------------------------------------- gara
 let stato = 'carico',
-  prima = 'corsa',
   corridori = [],
   io = null,
   tempo = 0,
@@ -677,7 +691,11 @@ let stato = 'carico',
   solo = false,
   resto = 0,
   avvisoA = 0,
-  scelta = 'kartodromo',
+  scelta = PISTA_BASE,
+  rimesso = false, // giro con una rimessa in pista: non vale per il record
+  corsa = null, // la gara online (corsa.js)
+  sonoArbitro = false,
+  guardo = false,
   cadenza = 0;
 const scrivi = s => {
   const d = Math.floor(s * 100 + 1e-6);
@@ -693,60 +711,130 @@ function dici(t, secondi = 1.4) {
   $('grande').textContent = t;
   avvisoA = performance.now() + secondi * 1000;
 }
-function prepara() {
-  for (const c of corridori)
-    (scena.remove(c.g),
-      c.g.userData.ombra.material.dispose(),
-      Object.values(c.g.userData.pezzi).forEach(m => m.geometry.dispose()));
+// nome sopra il kart (online): grandezza fissa sullo schermo, sparisce da vicino
+function etichetta(nome, computer) {
+  const tela = Object.assign(document.createElement('canvas'), { width: 256, height: 64 }),
+    g = tela.getContext('2d');
+  g.font = '800 30px system-ui, sans-serif';
+  const lw = Math.min(244, g.measureText(nome).width + 28);
+  g.fillStyle = 'rgba(16,17,20,0.8)';
+  g.beginPath();
+  g.roundRect((256 - lw) / 2, 8, lw, 48, 14);
+  g.fill();
+  g.fillStyle = computer ? '#d8d2c0' : '#ffcf4a';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(nome, 128, 33, 224);
+  const s = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(tela),
+      depthWrite: false,
+      transparent: true,
+      fog: false,
+      sizeAttenuation: false
+    })
+  );
+  s.scale.set(0.22, 0.055, 1);
+  s.position.y = 1.75;
+  s.renderOrder = 3;
+  return s;
+}
+// online: lo stato della stanza coi kart in griglia e il mio nome; da soli niente
+function prepara(online = null, giocatore = null) {
+  for (const c of corridori) {
+    scena.remove(c.g);
+    c.g.userData.ombra.material.dispose();
+    c.cartello?.material.map.dispose();
+    c.cartello?.material.dispose();
+    Object.values(c.g.userData.pezzi).forEach(m => m.geometry.dispose());
+  }
   F.pulisciGomma(pista);
   velocita = F.tabellaVelocita(pista, G);
-  solo = $('modo').value === 'solo';
-  giriGara = Number($('giri').value);
-  const brav = Number($('bravura').value),
+  solo = !online && $('modo').value === 'solo';
+  giriGara = online ? online.giri : Number($('giri').value);
+  sonoArbitro = !!online && online.arbitro === giocatore;
+  const brav = online ? online.bravura : Number($('bravura').value),
     quanti = solo ? 1 : 8,
     mioPosto = solo ? 0 : 5;
-  corridori = PILOTI.slice(0, quanti).map(([nome, c1, c2], i) => {
-    const posto = i === 0 ? mioPosto : i <= mioPosto ? i - 1 : i;
+  const griglia = online
+    ? online.griglia.map((q, posto) => {
+        const p = q.computer && PILOTI.find(([nome]) => nome === q.name);
+        return {
+          id: q.id,
+          nome: q.name,
+          computer: q.computer,
+          c1: p ? p[1] : q.colori?.scocca || '#d62828',
+          c2: p ? p[2] : q.colori?.striscia || '#f4f1ea',
+          posto
+        };
+      })
+    : PILOTI.slice(0, quanti).map(([nome, c1, c2], i) => ({
+        id: i ? 'computer:' + i : 'io',
+        nome,
+        computer: i > 0,
+        c1,
+        c2,
+        posto: i === 0 ? mioPosto : i <= mioPosto ? i - 1 : i
+      }));
+  const mioId = online ? giocatore : 'io';
+  corridori = griglia.map(({ id, nome, computer, c1, c2, posto }, i) => {
     const k = F.inGriglia(pista, posto),
-      g = faiKart(c1, c2);
+      g = faiKart(c1, c2),
+      cartello = online && id !== mioId ? etichetta(nome, computer) : null;
+    if (cartello) g.add(cartello);
     scena.add(g);
     return {
+      id,
       nome,
+      computer,
+      cartello,
       colore: c1,
       k,
       g,
       strada: k.indice - pista.n,
       giri: [],
       fine: 0,
-      io: i === 0,
-      guida: F.pilota(pista, velocita, i === 0 ? 0.99 : brav - (i % 4) * 0.012 + 0.012),
+      io: id === mioId,
+      remoto: !!online && id !== mioId && !(computer && sonoArbitro),
+      guida: F.pilota(pista, velocita, id === mioId ? 0.99 : brav - (i % 4) * 0.012 + 0.012),
       fermo: 0,
       prima: { x: k.x, z: k.z, h: k.h }
     };
   });
-  io = corridori[0];
+  guardo = !corridori.some(c => c.io);
+  io = corridori.find(c => c.io) || corridori[0];
   gs.attributes.position.array.fill(0);
   gs.attributes.position.needsUpdate = true;
   tempo = 0;
   conto = 0;
   resto = 0;
+  rimesso = false;
   stato = 'corsa';
   camPos.set(0, 0, 0);
   mostra();
   $('luci').hidden = false;
-  dici('');
+  dici(guardo ? 'Guardi ' + io.nome : '');
 }
 function mostra() {
   const gioca = stato === 'corsa';
-  $('menu').hidden = !(stato === 'menu' || stato === 'pausa');
+  $('menu').hidden = multi || !(stato === 'menu' || stato === 'pausa');
   $('in-pausa').hidden = stato !== 'pausa';
-  $('fine').hidden = stato !== 'fine';
+  $('fine').hidden = multi || stato !== 'fine';
   for (const id of ['gara', 'vel', 'mappa', 'alto']) $(id).hidden = !gioca;
-  $('comandi').hidden = !(gioca && tocco);
+  $('comandi').hidden = !(gioca && tocco && !guardo);
+  $('b-stanza').hidden = !multi;
+  $('b-pausa').hidden = multi;
+  $('b-regola').hidden = !regola;
+  all('racing', { on: gioca });
   if (!gioca) (($('luci').hidden = true), ($('regola').hidden = true));
   suoni.zitto(!gioca && stato !== 'fine');
 }
 function pausa() {
+  // online non ci si ferma: si apre la scheda della gara
+  if (multi) {
+    if (stato === 'corsa') $('stanza').hidden = !$('stanza').hidden;
+    return;
+  }
   if (stato === 'corsa') stato = 'pausa';
   else if (stato === 'pausa') stato = 'corsa';
   else return;
@@ -758,6 +846,13 @@ function cambiaVista() {
   dici(VISTE[vista], 0.9);
 }
 function rimetti(c = io) {
+  if (c === io && guardo) {
+    // chi guarda passa a un altro kart
+    io = corridori[(corridori.indexOf(io) + 1) % corridori.length];
+    camPos.set(0, 0, 0);
+    return dici('Guardi ' + io.nome);
+  }
+  if (c.io) rimesso = true;
   const p = pista.punti[c.k.indice],
     n = F.nuovoKart(p.x + p.sx * p.linea, p.z + p.sz * p.linea, Math.atan2(p.tx, p.tz));
   n.indice = c.k.indice;
@@ -766,17 +861,40 @@ function rimetti(c = io) {
   if (c.io) camPos.set(0, 0, 0);
 }
 const ordine = () => [...corridori].sort((a, b) => (a.fine || 1e9) - (b.fine || 1e9) || b.strada - a.strada);
+function avanza(c, da) {
+  let d = c.k.indice - da;
+  if (d > pista.n / 2) d -= pista.n;
+  if (d < -pista.n / 2) d += pista.n;
+  c.strada += d;
+}
+// kart guidato da un altro telefono: dove sta adesso, e a che punto della pista
+function lontano(c, dt) {
+  const k = c.k,
+    da = k.indice;
+  corsa.muovi(c, tempo, dt);
+  let l = F.localizza(pista, k.x, k.z, k.indice);
+  if (Math.hypot(k.x - l.q.x, k.z - l.q.z) > 15) l = F.localizza(pista, k.x, k.z);
+  k.indice = l.i;
+  k.lat = l.lat;
+  k.s = l.s;
+  k.tipo = F.fondo(pista, l).tipo;
+  avanza(c, da);
+  if (c.strada >= pista.n * c.giri.length && c.strada >= 0) c.giri.push(tempo);
+}
 function passo(mie) {
   const dt = F.PASSO;
   const partiti = conto >= 6;
   const kk = corridori.map(c => c.k);
-  const ordini = corridori.map(c => (c.io && !Q.has('pilota') && !c.fine ? mie : c.guida(c.k, kk)));
+  const ordini = corridori.map(c =>
+    c.remoto ? null : c.io && !Q.has('pilota') && !c.fine ? mie : c.guida(c.k, kk)
+  );
   corridori.forEach((c, i) => {
     const k = c.k;
     c.prima.x = k.x;
     c.prima.z = k.z;
     c.prima.h = k.h;
     let o = ordini[i];
+    if (c.remoto) return partiti ? lontano(c, dt) : void 0;
     if (!partiti) {
       k.gas = c.io ? o.gas : 0.5; // si dà gas a vuoto aspettando il via
       return;
@@ -785,10 +903,7 @@ function passo(mie) {
     const da = k.indice;
     F.misuraScia(k, kk);
     F.passo(k, o, pista, G);
-    let d = k.indice - da;
-    if (d > pista.n / 2) d -= pista.n;
-    if (d < -pista.n / 2) d += pista.n;
-    c.strada += d;
+    avanza(c, da);
     if (c.strada >= pista.n * c.giri.length && c.strada >= 0) {
       // passaggi sul traguardo: il primo è la partenza
       c.giri.push(tempo);
@@ -809,16 +924,31 @@ function passo(mie) {
   if (!partiti) return;
   for (let a = 0; a < corridori.length; a++)
     for (let b = a + 1; b < corridori.length; b++) {
-      const f = F.contatto(kk[a], kk[b]);
-      if (f > 0.8 && a === 0)
-        (suoni.urto(f * 0.8), vibra(f / 7, 0.4, 120), (scossa = Math.min(0.3, scossa + f * 0.02)));
+      let A = corridori[a],
+        B = corridori[b];
+      if (A.remoto && B.remoto) continue; // l'urto lo sente chi li guida
+      if (A.remoto) [A, B] = [B, A];
+      if (B.muto || (B.remoto && !B.rete)) continue;
+      const era = B.remoto ? { x: B.k.x, z: B.k.z, vx: B.k.vx, vz: B.k.vz, r: B.k.r } : null;
+      const f = F.contatto(A.k, B.k);
+      if (era && f) corsa.urtato(A, B, era);
+      if (f > 0.8 && (A.io || B.io)) sentiUrto(f);
     }
   tempo += dt;
+}
+function sentiUrto(f) {
+  suoni.urto(f * 0.8);
+  vibra(f / 7, 0.4, 120);
+  scossa = Math.min(0.3, scossa + f * 0.02);
 }
 const chiaveRecord = () => 'record:' + scelta;
 function giroFatto(c) {
   const t = c.giri.at(-1) - c.giri.at(-2),
     r = memoria.leggi(chiaveRecord(), 0);
+  // record di tutti: solo da soli, con la guida di tutti e senza rimesse in pista (server/club/club-wallet.js)
+  if (solo && !regola && !rimesso && !Q.has('pilota'))
+    all('record', { score: Math.round(t * 1000), pista: scelta });
+  rimesso = false;
   if ((!r || t < r) && !Q.has('pilota'))
     (memoria.scrivi(chiaveRecord(), t), dici('Giro record ' + scrivi(t), 2.4));
   else
@@ -830,6 +960,7 @@ function giroFatto(c) {
 function finisci() {
   const mio = ordine().indexOf(io) + 1;
   dici(solo ? 'Arrivo!' : mio === 1 ? 'Hai vinto!' : mio + '° posto', 2.6);
+  if (multi) return; // la classifica arriva dal server
   setTimeout(() => {
     if (stato !== 'corsa') return;
     stato = 'fine';
@@ -992,7 +1123,9 @@ function fotogramma(ora) {
     // semaforo: cinque luci rosse, poi si spengono tutte insieme
     if (conto < 6) {
       const c0 = Math.floor(conto);
-      conto += dt * 1.15;
+      // online il semaforo segue l'orologio comune: l'ultima luce si spegne a zero
+      const via = multi ? corsa.adesso() : null;
+      conto = multi ? Math.max(0, Math.min(6, 6 + (via ?? -6))) : conto + dt * 1.15;
       const c1 = Math.min(6, Math.floor(conto));
       if (c1 !== c0)
         c1 <= 5 ? suoni.bip(false) : (suoni.bip(true), dici('Via!', 1), ($('luci').hidden = true));
@@ -1003,11 +1136,21 @@ function fotogramma(ora) {
         lucine.forEach((m, i) => m.material.color.set(i < n ? '#ff3524' : '#3a1512'));
       }
     }
-    resto += dt;
+    if (multi && conto >= 6) {
+      // il tempo è quello dalla luce verde; dopo un buco lungo (pagina nascosta) si riprende da adesso
+      const ora = corsa.adesso() ?? tempo + dt;
+      if (ora - tempo > 0.6) tempo = ora - F.PASSO;
+      resto = Math.max(0, ora - tempo);
+    } else resto += dt;
     const mie = comandi(pad);
     let fatti = 0;
     while (resto >= F.PASSO && fatti++ < 14) (passo(mie), (resto -= F.PASSO));
-    if (fatti >= 14) resto = 0;
+    if (fatti >= 14 && !multi) resto = 0;
+    if (multi)
+      corsa.manda(
+        corridori.filter(c => !c.remoto),
+        corsa.adesso() ?? 0
+      );
     const a = resto / F.PASSO;
     for (const c of corridori) {
       const k = c.k,
@@ -1024,8 +1167,11 @@ function fotogramma(ora) {
     // chi sta tra la telecamera e il mio kart non si disegna: coprirebbe la vista
     const mio = camera.position.distanceTo(io.g.position);
     for (const c of corridori)
-      if (!c.io)
-        c.g.visible = vista > 1 || c.g.position.distanceTo(camera.position) > Math.min(3, mio * 0.75);
+      if (!c.io) {
+        const lontano = c.g.position.distanceTo(camera.position);
+        c.g.visible = !c.assente && (vista > 1 || lontano > Math.min(3, mio * 0.75));
+        if (c.cartello) c.cartello.material.opacity = Math.max(0, Math.min(1, (lontano - 7) / 4));
+      }
     cruscotto();
     suoni.aggiorna(io.k, G.punta, viciniMiei());
     const k = io.k,
@@ -1087,7 +1233,7 @@ async function scegli(id) {
   }
 }
 async function miniature() {
-  for (const [id, nome] of ELENCO) {
+  for (const { id, nome } of PISTE) {
     const b = document.createElement('button');
     b.type = 'button';
     b.dataset.id = id;
@@ -1095,9 +1241,8 @@ async function miniature() {
     b.append(c, Object.assign(document.createElement('span'), { textContent: nome }));
     b.addEventListener('click', () => (id !== scelta || $('via').disabled ? scegli(id) : 0));
     $('piste').append(b);
-    fetch(`_prova-kart-${id}.json`)
-      .then(r => r.json())
-      .then(d => {
+    DATI[id]()
+      .then(({ default: d }) => {
         const P = d.punti,
           x = P.map(p => p[0]),
           z = P.map(p => p[1]);
@@ -1144,7 +1289,7 @@ function cursori() {
   );
 }
 $('via').addEventListener('click', () => (suoni.avvia(), prepara()));
-$('ancora').addEventListener('click', prepara);
+$('ancora').addEventListener('click', () => prepara());
 $('cambia').addEventListener(
   'click',
   () => ((stato = 'menu'), corridori.forEach(c => (c.g.visible = false)), camPos.set(1e4, 0, 0), mostra())
@@ -1179,14 +1324,14 @@ $('r-copia').addEventListener('click', async e => {
 });
 $('volume').value = memoria.leggi('volume', 0.8);
 const volume = () => (
-  suoni.regola(true, Number($('volume').value)),
+  suoni.regola(soundAllowed(), Number($('volume').value)),
   memoria.scrivi('volume', Number($('volume').value))
 );
 $('volume').addEventListener('input', () => (volume(), suoni.zitto(stato !== 'corsa')));
 volume();
 document.addEventListener(
   'visibilitychange',
-  () => document.hidden && stato === 'corsa' && !Q.has('pilota') && pausa()
+  () => document.hidden && stato === 'corsa' && !multi && !Q.has('pilota') && pausa()
 );
 $('aiuto-tasti').textContent = tocco
   ? 'Telefono in orizzontale. GIÙ: abbassati in rettilineo. MANO: freno a mano.'
@@ -1194,11 +1339,107 @@ $('aiuto-tasti').textContent = tocco
 for (const k of ['modo', 'giri']) if (Q.has(k)) $(k).value = Q.get(k);
 cursori();
 miniature();
-const iniziale = Q.get('pista') || memoria.leggi('pista', 'kartodromo');
-scegli(ELENCO.some(([i]) => i === iniziale) ? iniziale : 'kartodromo').then(() => Q.has('via') && prepara());
+// ---------------------------------------------------------------- online e messaggi con l'app
+let pronta = null; // la pista che si sta caricando
+function aggiornaStanza(s) {
+  sonoArbitro = s.arbitro === giocatoreMio;
+  const presenti = new Set(s.piloti.map(p => p.id));
+  for (const c of corridori) {
+    const q = s.griglia.find(g => g.id === c.id);
+    if (q?.arrivo != null && !c.io) c.fine = q.arrivo / 1000;
+    c.assente = !c.computer && !presenti.has(c.id);
+    if (c.assente) c.muto = true;
+    if (!c.computer) continue;
+    // l'arbitro è cambiato: i kart del computer passano a questo telefono (o lo lasciano) da dove sono
+    c.remoto = !sonoArbitro;
+    if (sonoArbitro) c.rete = null;
+  }
+}
+let giocatoreMio = null;
+if (multi) {
+  corsa = creaCorsa({
+    invia: pacchetto => all('send', { packet: pacchetto }),
+    tempo: () => tempo,
+    avvisa: testo => dici(testo, 2.5),
+    esci: () => all('exit'),
+    aggiorna: aggiornaStanza,
+    fine() {
+      if (stato !== 'corsa') return;
+      stato = 'fine';
+      mostra();
+    },
+    async parti(s, giocatore) {
+      giocatoreMio = giocatore;
+      ultimoStato = s;
+      if (scelta !== s.pista || !pista) pronta = scegli(s.pista);
+      await pronta;
+      const f = corsa.fase();
+      if (ultimoStato !== s || (f !== 'via' && f !== 'corsa')) return;
+      prepara(s, giocatore);
+      if (corsa.ultimo) aggiornaStanza(corsa.ultimo());
+    }
+  });
+  addEventListener('pointerdown', () => suoni.avvia(), { capture: true });
+  addEventListener('keydown', () => suoni.avvia(), { capture: true });
+  $('b-stanza').addEventListener('click', e => (pausa(), e.currentTarget.blur()));
+}
+let ultimoStato = null;
+$('esci').hidden = !inApp || multi;
+$('esci').addEventListener('click', () => all('exit'));
+if (inApp)
+  addEventListener('message', e => {
+    if (e.source !== parent || e.origin !== location.origin) return;
+    const d = e.data,
+      tipo = typeof d?.type === 'string' && d.type.startsWith('sbinno-kart:') ? d.type.slice(12) : '';
+    if (tipo === 'insets' && d.insets) {
+      // margini di Telegram; a schermo intero sul computer la fascia dei tasti in alto è almeno 46 px
+      for (const lato of ['top', 'right', 'bottom', 'left']) {
+        const { system, content } = d.insets[lato] ?? {};
+        let px = [system, content].reduce(
+          (s, v) => s + (Number.isFinite(v) ? Math.max(0, Math.min(180, v)) : 0),
+          0
+        );
+        if (lato === 'top' && d.pieno) px = Math.max(46, px);
+        document.documentElement.style.setProperty('--inset-' + lato, px + 'px');
+      }
+    }
+    if (!corsa) return;
+    if (tipo === 'state' && d.state) corsa.nuovoStato(d.state, d.player, d.connected);
+    else if (tipo === 'connection') corsa.connessione(!!d.connected);
+    else if (tipo === 'ora') corsa.ora(d.d);
+    else if (tipo === 'pose' && stato === 'corsa') {
+      for (const [id, p] of Object.entries(d.d.k)) {
+        const c = corridori.find(q => q.id === id);
+        if (c?.remoto) corsa.ricevi(c, p, d.d.t / 1000, tempo);
+      }
+    } else if (tipo === 'urto' && stato === 'corsa') {
+      const c = corridori.find(q => q.id === d.d.a && !q.remoto),
+        f = corsa.urtoDaFuori(c, d.d.da, d.d);
+      if (f > 0.4 && c.io) sentiUrto(f * 1.6);
+    }
+  });
+const iniziale = Q.get('pista') || memoria.leggi('pista', PISTA_BASE);
+pronta = scegli(pistaEsiste(iniziale) ? iniziale : PISTA_BASE);
+pronta.then(() => Q.has('via') && !multi && prepara());
+all('ready');
 requestAnimationFrame(fotogramma);
 // per le prove automatiche
+window.kartGioco = {
+  get pronto() {
+    return stato !== 'carico';
+  }
+};
 window.__kart = () => ({
+  rete: corsa?.rete(),
+  altri: corridori.map(c => [
+    c.id,
+    c.k.x,
+    c.k.z,
+    c.remoto ? 1 : 0,
+    c.k.vx,
+    c.k.vz,
+    c.rete ? tempo - c.rete.t : 0
+  ]),
   stato,
   tempo,
   cadenza: Math.round(cadenza),

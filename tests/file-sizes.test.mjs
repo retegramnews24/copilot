@@ -22,13 +22,19 @@ const BIG = {
   'public/app.css': 81,
   // index.html è per due terzi l'elenco dei moduli precaricati (npm run precarica, una riga per modulo: 211 il 13
   // dicembre 2026): cresce di una riga per ogni modulo nuovo della Lobby (63 dal 18 dicembre 2026: i moduli del gioco
-  // del bowling)
-  'public/index.html': 63
+  // del bowling; 64 dal 24 dicembre 2026: la scheda di Sbinno Kart nella pagina Giochi)
+  'public/index.html': 64
   // public/app.js: era 77 KB, dopo le tappe 14.22-14.23 è 40 KB e vale il tetto normale
   // worker.js: era 59,8 KB, dopo le tappe 14.10-14.12 è 15,6 KB e vale il tetto normale
 };
 // File di soli dati.
-const DATA = new Set(['public/simulator/geometry.js', 'public/zona/map-deserto.js']);
+const DATA = new Set([
+  'public/simulator/geometry.js',
+  'public/zona/map-deserto.js',
+  'public/sbinno-kart/pista-kartodromo.js',
+  'public/sbinno-kart/pista-porto.js',
+  'public/sbinno-kart/pista-luna-park.js'
+]);
 
 const SKIP = new Set(['vendor', 'node_modules']);
 function walk(dir, deep, out) {
