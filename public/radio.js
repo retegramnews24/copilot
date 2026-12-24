@@ -961,11 +961,12 @@
   }
   let clubVolume = 0.7,
     clubGain = 1,
-    roomGain = 1; // 0 nella sala poker: lì suona solo la sua musica (docs/poker.md)
+    roomGain = 1, // 0 nella sala poker: lì suona solo la sua musica (docs/poker.md)
+    jukeGain = 1; // 0 mentre suona il jukebox (docs/jukebox.md)
   function setClubVolume(value) {
     clubVolume = Math.max(0, Math.min(1, value));
     volume.value = String(cursoreDaVolume(clubVolume));
-    setFx(clubVolume * clubGain * roomGain);
+    setFx(clubVolume * clubGain * roomGain * jukeGain);
     setPlain(fxLevel);
   }
   let selector = null,
@@ -1010,7 +1011,7 @@
       if (value === clubGain) return;
       clubGain = value;
       if (sharedMode) {
-        setFx(clubVolume * clubGain * roomGain);
+        setFx(clubVolume * clubGain * roomGain * jukeGain);
         setPlain(fxLevel);
       }
     },
@@ -1019,7 +1020,18 @@
       if (value === roomGain) return;
       roomGain = value;
       if (sharedMode) {
-        setFx(clubVolume * clubGain * roomGain);
+        setFx(clubVolume * clubGain * roomGain * jukeGain);
+        setPlain(fxLevel);
+      }
+    },
+    // quanto della radio si sente mentre suona il jukebox (lobby3d/jukebox.js)
+    // quanto si sente la musica del club dove sono: 0 al cinema e nella sala poker (la segue il jukebox)
+    ambiente: () => clubGain * roomGain,
+    setJukeGain(value) {
+      if (value === jukeGain) return;
+      jukeGain = value;
+      if (sharedMode) {
+        setFx(clubVolume * clubGain * roomGain * jukeGain);
         setPlain(fxLevel);
       }
     },

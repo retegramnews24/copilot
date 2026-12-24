@@ -57,7 +57,7 @@ import { buildBoard } from './bacheca.js?v=a98d257d26';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
 import { buildAtrium } from './atrio.js?v=474be69c61';
 import { buildCardRoom } from './sala-tavoli.js?v=2e6e875a07';
-import { buildBilliardRoom } from './sala-biliardo.js?v=1fd4d99ea7';
+import { buildBilliardRoom } from './sala-biliardo.js?v=74ffc7afa8';
 import { buildBowlingRoom } from './sala-bowling.js?v=a075570983';
 import { ARCO, BOWL } from './bowling-misure.js?v=7b46a3a3d0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
@@ -80,6 +80,7 @@ import { buildSeats } from './sedute.js?v=07178e75f3';
 import { buildMovement } from './movimento.js?v=e722a7066c';
 import { buildControls } from './comandi.js?v=fcb02af78b';
 import { misuraImpronta } from './impronta.js?v=e85e9a7ad6';
+import { creaJukebox } from './jukebox.js?v=fcb1b94440';
 import { creaGtCabinato } from './gt-cabinato.js?v=e06a1aa707';
 import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=fb2b4a2e72';
@@ -587,6 +588,7 @@ tableFootball.open(s.team,s.pair);return}
     el.classList.toggle('l3d-gioca',touch&&playing()); // da telefono al calcio balilla e al flipper la Plancia sparisce
     if(lookStick.hidden!==stick.hidden){lookStick.hidden=stick.hidden;if(stick.hidden){lookJoy.id=null;lookJoy.x=lookJoy.y=0;lookKnob.style.transform=''}}
     if(bacheca.boardOpen)focusBoard();alignProjection();projectorTick(now);gtCab.tick();ologramma.tick(t,proiezione,previewKey);
+    jukebox.tick(t, dt);
     portali.passo(camera, false, now);
     bagliore.disegna(grafica);
     if(camWas.distanceToSquared(camera.position)>1e-8||1-Math.abs(camLook.dot(camera.quaternion))>1e-8){camWas.copy(camera.position);camLook.copy(camera.quaternion);stillSince=now}
@@ -610,10 +612,10 @@ tableFootball.open(s.team,s.pair);return}
   buildPlancia({ el, touch, dock, actB, topBar, viewButton, mixPanel, helpPanel, toggleHelp });
   // Binotto GT dentro la Lobby: seduti al cabinato, il gioco sullo schermo, chi guarda da vicino (gt-cabinato.js)
   const gtCab = creaGtCabinato({ app, camera, el, me, peers, pos, renderer, sedute, spots, touch, payGame, seatActions });
+  const jukebox = creaJukebox({ app, camera, el, host, me, notice, pos, scene, solid, spots, touch, get ac() { return audioContext; } });
   function show() {
     if (active) return;
-    // niente testo selezionato rimasto da prima (13 dicembre 2026, il proprietario: «passando alla 2D o ai menu trovo
-    // sempre tutto selezionato»: i tocchi veloci sui tasti dei fogli selezionavano la pagina)
+    // niente testo selezionato rimasto da prima (i tocchi veloci sui tasti selezionavano la pagina)
     window.getSelection?.()?.removeAllRanges();
     restoreActivityView();
     parked=null;playProjection(app.projection?.());syncTransport(true);el.hidden = false; active = true; last = 0;
@@ -652,10 +654,9 @@ tableFootball.open(s.team,s.pair);return}
     resetMovement(); drags.clear(); joy.id = null; joy.x = joy.y = 0; knob.style.transform = '';
     el.hidden = true;
   }
-  // Spegnimento vero (in fondo al corridoio della Zona operativa): via tutto, perché il gioco abbia il telefono per
-  // sé. Ascoltatori e intervalli (annotati in createLobby3D), collegamenti, film, audio, poi geometrie, materiali e
-  // texture e infine la grafica stessa (contesto WebGL perso apposta). Dopo, questa Lobby non si usa più: per
-  // tornare app.js ne costruisce una nuova. Restituisce quanta memoria grafica c'era e quanta ne resta.
+  // Spegnimento vero (in fondo al corridoio della Zona operativa), perché il gioco abbia il telefono per sé: ascoltatori
+  // e intervalli (annotati in createLobby3D), collegamenti, film, audio, forme, materiali, texture e contesto WebGL.
+  // Per tornare app.js ne costruisce una nuova. Restituisce la memoria grafica prima e dopo.
   function destroy() {
     if (destroyed) return null;
     hide(); destroyed = true; active = false;
@@ -690,7 +691,7 @@ tableFootball.open(s.team,s.pair);return}
   const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { cancelAnimationFrame(raf); last = 0; }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
   // Misure (Debug → Misure della Lobby 3D, misure.js)
   const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, grafica, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
-  // place(): sposta il personaggio (per le prove), near(): cosa si può aprire adesso
+  // per le prove: place() sposta il personaggio, near() dice cosa si può aprire
   const place = (x, z, yaw = cam.yaw, pitch = cam.pitch) => { pos.x = x; pos.z = z; cam.yaw = yaw; cam.pitch = pitch; collide(pos); };
   // luci per stanza (luci.js)
   const luci = createLights({ scene, renderer, camera, isDestroyed: () => destroyed, isShown: () => active, bersaglio: bagliore.bersaglio, attendi: bagliore.attendi });
@@ -734,7 +735,7 @@ tableFootball.open(s.team,s.pair);return}
   }
   // impronta della Lobby (impronta.js)
   const impronta = () => misuraImpronta({ scene, spots, colliders, wallMeshes, pos, currentPose, get heading() { return heading; }, set heading(v) { heading = v; } });
-  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, portale: scivolo, get active() { return active; }, el };
+  const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, portale: scivolo, jukebox, get active() { return active; }, el };
   el.lobby3d = api;
   return api;
 }

@@ -99,17 +99,15 @@ giochi).
 - **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
   realistico come quello dei kart.
 
-## Jukebox vero in sala biliardo (chiesto il 24 dicembre 2026, per dopo)
+## Jukebox vero in sala biliardo (24 dicembre 2026, su staging)
 
-- Il proprietario: il jukebox resta dov'è, accanto al casco dei kart, ma deve diventare «un vero jukebox»: i dischi
-  dentro che si muovono e le canzoni che si possono scegliere; schermo in alto e scritta «Jukebox» sul davanti (dalla
-  sua foto). «Al jukebox pensiamo dopo»: non ancora cominciato. Oggi è una cassa nel codice (`sala-biliardo.js`, `jb`).
-- **Musica: si preferisce YouTube** (idea del proprietario, «magari è più semplice»): nessun account, tutti possono
-  scegliere. Il video deve restare visibile, quindi va nello schermo del jukebox; può esserci pubblicità e qualche
-  canzone non si riproduce fuori da YouTube. Da controllare prima di cominciare: regole aggiornate e prova dentro
-  Telegram sul telefono.
-- Alternativa, prima idea del proprietario: ognuno entra col suo Spotify (serve Premium, pochi account per un'app non
-  approvata, difficile farla sentire a tutti insieme).
+- Fatto con YouTube, come chiesto dal proprietario: mobile e meccanismo in Blender, dischi che si muovono, schermo col
+  video, scelta delle canzoni, coda, musica in tutte le sale come la radio, che tace (`docs/jukebox.md`).
+- Provato nell'anteprima col server vero e un lettore finto; il lettore vero si collega e dà la durata, ma il flusso del
+  video dalla sessione in cloud è bloccato. **Da provare su staging:** video e audio veri, telefono (anche iPhone), due
+  persone insieme.
+- **Manca su staging** il segreto `YOUTUBE_API_KEY`: senza, lì niente ricerca per nome (dischi e link sì).
+- Da confermare dal proprietario: gratis, 3 canzoni in coda a testa, salta e spegne chiunque nella sala.
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 

@@ -20,6 +20,7 @@ import {
 } from './sala-poker.js';
 import { barMessage } from './club-bar.js';
 import { portaleMessage } from './club-portale.js';
+import { jukeboxMessage } from './club-jukebox.js';
 import { luciPulite } from './luci-lobby.js';
 import { SVELA_BTN } from '../../public/bar-menu.js';
 
@@ -263,6 +264,30 @@ export async function clubMessage(room, ws, a, b) {
         }
       })
     );
+  }
+  // jukebox della sala biliardo (club-jukebox.js, docs/jukebox.md): canzone, coda e dischi uguali per tutti
+  if (b.type === 'jukebox' && a.inClub && !a.closed) {
+    const now = Date.now();
+    if (now - (a.jukeAt || 0) < 300) return;
+    a.jukeAt = now;
+    ws.serializeAttachment(a);
+    const out = (s, m) => {
+      try {
+        s.send(JSON.stringify(m));
+      } catch {}
+    };
+    return jukeboxMessage(room.ctx, a, b, {
+      send: m => out(ws, m),
+      ognuno: per => {
+        for (const s of room.ctx.getWebSockets()) {
+          let x = null;
+          try {
+            x = s.deserializeAttachment();
+          } catch {}
+          if (x?.inClub && !x.closed) out(s, per(String(x.user?.id ?? '')));
+        }
+      }
+    });
   }
   // poker della sala segreta (club-poker.js, docs/poker.md): a ognuno lo stato del tavolo e solo le sue carte coperte
   if (b.type === 'poker' && a.inClub && !a.closed) {
