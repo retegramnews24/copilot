@@ -104,10 +104,12 @@ giochi).
 - Il proprietario: il jukebox resta dov'è, accanto al casco dei kart, ma deve diventare «un vero jukebox»: i dischi
   dentro che si muovono e le canzoni che si possono scegliere; schermo in alto e scritta «Jukebox» sul davanti (dalla
   sua foto). «Al jukebox pensiamo dopo»: non ancora cominciato. Oggi è una cassa nel codice (`sala-biliardo.js`, `jb`).
-- Musica, idea del proprietario: chi apre il jukebox entra col suo account Spotify e la musica gira da lì, senza
-  caricare niente. **Da controllare prima di cominciare** (sulle regole aggiornate): serve Spotify Premium, il lettore
-  dentro Telegram sul telefono, quanti account ammette un'app non approvata, come farla sentire a tutti insieme.
-  Alternativa da confrontare: i video di YouTube, senza account.
+- **Musica: si preferisce YouTube** (idea del proprietario, «magari è più semplice»): nessun account, tutti possono
+  scegliere. Il video deve restare visibile, quindi va nello schermo del jukebox; può esserci pubblicità e qualche
+  canzone non si riproduce fuori da YouTube. Da controllare prima di cominciare: regole aggiornate e prova dentro
+  Telegram sul telefono.
+- Alternativa, prima idea del proprietario: ognuno entra col suo Spotify (serve Premium, pochi account per un'app non
+  approvata, difficile farla sentire a tutti insieme).
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 
