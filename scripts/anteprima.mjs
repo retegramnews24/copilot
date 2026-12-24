@@ -35,6 +35,9 @@ http
     const path = decodeURIComponent(req.url.split('?')[0]);
     let file = join(root, path);
     if (/^\/_prova-[\w.-]+$/.test(path) && existsSync(join(prove, path))) file = join(prove, path);
+    // le pagine di prova online fanno girare nella pagina il server vero (server/…, che chiama ../../public/…)
+    else if (/^\/server\/[\w/-]+\.js$/.test(path)) file = join(root, '..', path);
+    else if (/^\/public\/[\w./-]+\.js$/.test(path) && !path.includes('..')) file = join(root, '..', path);
     else if (file !== root && !file.startsWith(root + sep)) {
       res.writeHead(403);
       return res.end();

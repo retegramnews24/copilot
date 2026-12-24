@@ -16,6 +16,7 @@
 import { COIN_GAMES } from '../../public/coin-games.js';
 import { PISTA_BASE, giroMinimo, nomePista, pistaEsiste } from '../../public/binotto-gt/circuiti.js';
 import { nomeProva, provaEsiste, tempoMinimo } from '../../public/binotto-rally/prove.js';
+import * as KART from '../../public/sbinno-kart/piste.js';
 import { BUY } from '../../public/roulette-rules.js';
 import {
   JACKPOT_START,
@@ -136,11 +137,12 @@ export const FINAL_PRIZE = 10;
 // Number Connect: il record lo controlla il server rifacendo la partita (lobby-hub.js), ma il premio vuole il biglietto
 const TICKET_GAMES = [...WIN_GAMES, ...Object.keys(SCORE_CAP), ...FINAL_GAMES, 'number-connect'];
 // (i record di Binotto GT pista per pista hanno la chiave «binotto-gt:<pista>», quelli di Binotto Rally prova per
-// prova «binotto-rally:<prova>»: tempi, vince il più basso)
+// prova «binotto-rally:<prova>», quelli di Sbinno Kart «sbinno-kart:<pista>»: tempi, vince il più basso)
 const better = (game, score, top) =>
-  LOWER_WINS.includes(game) || game.startsWith('binotto-gt:') || game.startsWith('binotto-rally:')
+  LOWER_WINS.includes(game) || /^(binotto-gt|binotto-rally|sbinno-kart):/.test(game)
     ? score < top
     : score > top;
+const KART_MAX = 5 * 60000; // un giro di kart in più di 5 minuti non è un record
 const RALLY_MAX = 15 * 60000; // una prova speciale in più di 15 minuti non è un record
 const DAY = 24 * 3600000;
 export const MIN_PLAY = 10000; // tra il gettone e la vittoria (o il record) passano almeno 10 secondi
@@ -210,7 +212,9 @@ const clean = w => ({
   // Binotto GT: quando ha preso l'ultimo premio del record, pista per pista (un premio al giorno per pista)
   gtPremi: w?.gtPremi && typeof w.gtPremi === 'object' ? { ...w.gtPremi } : {},
   // Binotto Rally: lo stesso, prova per prova
-  rallyPremi: w?.rallyPremi && typeof w.rallyPremi === 'object' ? { ...w.rallyPremi } : {}
+  rallyPremi: w?.rallyPremi && typeof w.rallyPremi === 'object' ? { ...w.rallyPremi } : {},
+  // Sbinno Kart: lo stesso, pista per pista
+  kartPremi: w?.kartPremi && typeof w.kartPremi === 'object' ? { ...w.kartPremi } : {}
 });
 // Regalo di ogni giorno (scelta del proprietario, 7 dicembre 2026): dopo mezzanotte (ora italiana) chi entra nell'app
 // almeno una volta riceve 10 BTN nel vassoio della macchinetta del cambio, la cassa della Lobby, e un messaggio di
@@ -399,6 +403,14 @@ export function walletCost(b) {
         ? { btn: 0, gettoni: 0, game: 'binotto-rally', record: b.score, prova: b.prova }
         : null;
     }
+    // Sbinno Kart: gratis, un record di tutti per pista (scelta del proprietario, 24 dicembre 2026); il giro non può
+    // stare sotto il minimo della pista (piste.js)
+    if (b.game === 'sbinno-kart') {
+      if (!KART.pistaEsiste(b.pista)) return null;
+      return Number.isInteger(b.score) && b.score >= KART.giroMinimo(b.pista) && b.score <= KART_MAX
+        ? { btn: 0, gettoni: 0, game: 'sbinno-kart', record: b.score, kart: b.pista }
+        : null;
+    }
     const cap = typeof b.game === 'string' && Object.hasOwn(SCORE_CAP, b.game) ? SCORE_CAP[b.game] : -1;
     // un tempo vale da 1 millesimo in su (0 sarebbe il record imbattibile)
     const min = Object.hasOwn(SCORE_MIN, b.game) ? SCORE_MIN[b.game] : LOWER_WINS.includes(b.game) ? 1 : 0;
@@ -541,6 +553,20 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     }
     if (!Number.isFinite(w.best[chiave]) || cost.record < w.best[chiave]) w.best[chiave] = cost.record;
     toTray(w, PRIZE_TRAY, prize, 0, 'Binotto Rally · record ' + nomeProva(cost.prova));
+  } else if (cost.kart) {
+    // Sbinno Kart da soli, gratis: record di tutti della pista (chiave «sbinno-kart:<pista>»); chi lo supera vince 5
+    // gettoni, al massimo un premio al giorno per pista (come Binotto GT e Rally)
+    const chiave = 'sbinno-kart:' + cost.kart;
+    w.kartPremi = w.kartPremi && typeof w.kartPremi === 'object' ? w.kartPremi : {};
+    if (
+      (await beatRecord(ctx, chiave, cost.record, id, now)) &&
+      !(now - (w.kartPremi[cost.kart] || 0) < DAY)
+    ) {
+      w.kartPremi[cost.kart] = now;
+      prize = PRIZE_GETTONI;
+    }
+    if (!Number.isFinite(w.best[chiave]) || cost.record < w.best[chiave]) w.best[chiave] = cost.record;
+    toTray(w, PRIZE_TRAY, prize, 0, 'Sbinno Kart · record ' + KART.nomePista(cost.kart));
   } else if (cost.record != null) {
     const g = cost.game;
     // una partita vera dura almeno 10 secondi dal gettone (meno per i giochi veloci del parco)

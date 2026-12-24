@@ -1,5 +1,5 @@
 import { trace } from './debug-log.js?v=16c37bf5dd';
-import { gameTitle, staged, gameLimits, ongoing } from './game-info.js?v=e67d2c802f';
+import { gameTitle, staged, gameLimits, ongoing } from './game-info.js?v=eca5492c78';
 
 export function createTableView(kit) {
   const {
@@ -86,6 +86,7 @@ export function createTableView(kit) {
     if (kit.games.find(g => g.room === nextRoom)?.game === 'moto-trial') return moto.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'binotto-gt') return gt.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'binotto-rally') return kit.rally.open(nextRoom);
+    if (kit.games.find(g => g.room === nextRoom)?.game === 'sbinno-kart') return kit.kart.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'ruggine-89') return ruggine.open(nextRoom);
     if (kit.busy) return;
     if (nextRoom !== kit.room) discardResult();

@@ -41,6 +41,12 @@ const PAGES = [
     '/_prova-rally-corsa.html',
     'document.getElementById("gioco").contentWindow?.rallyGioco?.pronto === true && !document.getElementById("gioco").contentDocument.getElementById("stanza").hidden'
   ],
+  // Sbinno Kart (docs/kart.md): menu con la pista dietro; online con due giochi e il server vero nella pagina
+  ['/sbinno-kart/index.html', 'window.kartGioco?.pronto === true'],
+  [
+    '/_prova-kart-corsa.html',
+    'window.giochi?.length === 2 && window.giochi.every(f => f.contentWindow?.kartGioco?.pronto === true && !f.contentDocument.getElementById("stanza").hidden)'
+  ],
   // i 4 cabinati da guida di Binotto GT nella Lobby 3D con due amici finti seduti (anteprima/_prova-gt-cabinati.html)
   ['/_prova-gt-cabinati.html', 'window.pronto === true'],
   // vista da fuori e visore (anteprima/_prova-gt-amici.html): seduto al cabinato 2, la corsa sullo schermo. Come

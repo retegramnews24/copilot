@@ -22,8 +22,11 @@ kart, piste, nomi e aspetto sono inventati da noi.
 - **Ci vuole il multiplayer** (tappa 3, dopo che la guida è approvata).
 - **Suono realistico, non da «8 bit»**; lo stesso lavoro si farà poi per Binotto GT.
 
-Da chiedere prima del gioco: gettoni e premi, numero di piloti, urti tra kart o kart che si attraversano, quanti
-cabinati.
+- Scelte per il multiplayer: i kart **si urtano**; **fino a 8 piloti**; i posti vuoti col computer **li sceglie chi
+  crea la gara**; **gettoni come GT e Rally** (si gioca gratis; 5 gettoni a chi vince online se arrivano almeno due
+  persone; 5 a chi batte il record di tutti su una pista, una volta al giorno per pista).
+
+Da chiedere prima del cabinato: quanti cabinati e che forma.
 
 ## Tappa 1: Blender (24 dicembre 2026, prima versione da guardare)
 
@@ -66,19 +69,20 @@ vanno uniti per materiale e i kart lontani vanno semplificati.
 
 ## Tappa 2: prova di guida (24 dicembre 2026, **guida approvata dal proprietario** coi valori di base)
 
-`http://localhost:8788/_prova-kart.html`. Tre piste, da solo o in gara in 8 contro il computer, semaforo, classifica,
-record salvato sul dispositivo. Sta tutta in `anteprima/`, quindi non va online col sito.
+`http://localhost:8788/sbinno-kart/index.html` (con `?regola` ci sono anche i cursori della guida). Tre piste, da solo o
+in gara in 8 contro il computer, semaforo, classifica, record salvato sul dispositivo.
 
-| File | Cosa |
+| File (`public/sbinno-kart/`) | Cosa |
 | --- | --- |
-| `anteprima/_prova-kart.html`, `_prova-kart.js` | pagina, grafica, comandi, telecamera, gara |
-| `anteprima/_prova-kart-fisica.js` | la guida: solo conti, niente pagina, così potrà girare anche sul server |
-| `anteprima/_prova-kart-suono.js` | i suoni |
-| `anteprima/_prova-kart-*.glb`, `.json` | kart e piste, scritti da `blender/kart_esporta.py` |
+| `index.html`, `gioco.js` | pagina, grafica, comandi, telecamera, gara |
+| `fisica.js` | la guida: solo conti, niente pagina |
+| `suono.js` | i suoni |
+| `piste.js` | nomi delle piste, giro minimo credibile, giri, bravura e nomi del computer (anche per il server) |
+| `pista-*.js`, `models/*.glb` | tracciati e modelli, scritti da `blender/kart_esporta.py` |
 | `tests/sbinno-kart.test.mjs` | velocità, derapata, salto sui cordoli, un giro del computer su ogni pista |
 
-Dopo una modifica in Blender: `blender/kart_esporta.py -- kart` (o `kartodromo`, `porto`, `luna-park`), poi
-`node node_modules/@gltf-transform/cli/bin/cli.js quantize file.glb file.glb`.
+Dopo una modifica in Blender: `blender/kart_esporta.py -- kart` (o `kartodromo`, `porto`, `luna-park`), poi il GLB va
+compresso in Draco e si rilancia `npm run stamp`.
 
 ### Guida
 
@@ -91,8 +95,8 @@ Dopo una modifica in Blender: `blender/kart_esporta.py -- kart` (o `kartodromo`,
   derapata opposta (fino a 36°). Ora, in controsterzo e per poco dopo, il gas non conta e il freno conta solo se si
   insiste; col freno a mano, o con una staccata dall'altra parte, il cambio di lato voluto resta. Cursore «Aiuto in
   uscita»: a 0 è come prima.
-- Il bottone «Guida» apre i cursori (presa, agilità, scivolata, aiuto in uscita, velocità, ripresa, freno, cordoli); «Copia i valori» li
-  mette negli appunti. I valori scelti dal proprietario vanno riportati in `GUIDA`, in `_prova-kart-fisica.js`.
+- Con `?regola` il bottone «Guida» apre i cursori (presa, agilità, scivolata, aiuto in uscita, velocità, ripresa, freno, cordoli); «Copia i valori» li
+  mette negli appunti. I valori scelti dal proprietario vanno riportati in `GUIDA`, in `fisica.js`.
 - I piloti del computer fanno la traiettoria pulita, mai di traverso.
 
 ### Comandi
@@ -108,7 +112,41 @@ uguale, marmitta a espansione che risuona, aspirazione, cassa, catena), a otto r
 sedici registrazioni si sfumano tra loro seguendo i giri. I tre kart più vicini si sentono dal loro lato, col tono che
 cambia quando passano. Stesso metodo da riusare per Binotto GT, col suo motore.
 
+## Tappa 3: nell'app e online (24 dicembre 2026, da provare con gli amici)
+
+Dalla pagina Giochi: «Singolo» (da soli o contro il computer) e «Online · gratis». La gara online compare nella Lobby
+come quelle di GT e Rally.
+
+- **Sala d'attesa**: chi ha creato la gara sceglie pista, giri (3, 5, 10), computer nei posti vuoti e la sua bravura,
+  poi preme «Via!». Griglia a sorte. Chi entra a gara iniziata guarda (tasto Indietro: cambia kart) e corre la prossima.
+- Finita la gara: classifica e «Ancora». Dopo il primo arrivato gli altri hanno 60 secondi.
+- Online non c'è pausa: il tasto «Gara» apre la scheda mentre si continua a correre.
+- La guida è quella approvata per tutti: i cursori non esistono online e il record coi cursori non vale. Non vale
+  nemmeno un giro con una rimessa in pista. Il primo tempo su una pista fissa il record, i gettoni vanno a chi lo batte.
+
+### Rete
+
+| File | Cosa |
+| --- | --- |
+| `public/sbinno-kart/corsa.js` | sala d'attesa, orologio comune, kart degli altri, urti |
+| `server/games/sbinno-kart-server.js` | la stanza: griglia, giri, arrivi, premio, controlli |
+| `public/binotto-gt-link.js` | collegamento con l'app, lo stesso di GT e Rally |
+
+- Ogni telefono guida il suo kart e manda la posizione ogni 80 ms. Gli altri kart si mettono dove sono **adesso**
+  (ultima posizione, velocità e giro ricevuti), non dove erano: così gli urti si sentono nel posto giusto.
+- **Urti**: li calcola chi li vede sul suo telefono e li racconta all'altro, che li applica solo se non li ha già
+  sentiti da sé. Il server scarta spinte troppo forti o tra kart lontani.
+- **Kart del computer**: li guida il telefono di chi ha creato la gara; se esce, passano a un altro da dove sono.
+- Il server segue i kart lungo la pista e conta lui i giri: un salto o una scorciatoia non valgono.
+
+### Prove
+
+- `tests/sbinno-kart-server.test.mjs` (gara intera, trucchi, premio), `tests/sbinno-kart-rete.test.mjs` (due telefoni
+  col ritardo: scarto medio degli altri kart 7 cm a 50 ms e 15 cm a 120 ms; tamponamento sentito una volta sola),
+  `tests/sbinno-kart-runtime.test.mjs` (Worker vero).
+- `anteprima/_prova-kart-corsa.html`: due giochi affiancati col server vero dentro la pagina (`?rete=80` ritardo,
+  `?pilota=ab` guidano da soli, `?via=porto` parte da sola).
+
 ## Tappe dopo
 
-3. Il gioco da soli, poi online.
 4. Il cabinato nuovo.

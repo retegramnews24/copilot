@@ -12,6 +12,8 @@ const $ = id => document.getElementById(id);
 // visuali» ai cabinati): cambiano la pagina, la stanza sul server, i tasti della pagina Giochi, i cabinati da guida
 // (GT 1 e 2, Rally 3 e 4: numeri 0-1 e 2-3 nella posa) e il record da soli (pista o prova). La fotografia dal vivo
 // per chi guarda da vicino c'è per tutti e due (gt-cabinato.js ridisegna la pista di GT o la prova del rally).
+// Anche Sbinno Kart (docs/kart.md) passa di qui: niente cabinati per ora, e i messaggi della sua rete (posizioni di
+// tutti, urti, orologio) arrivano al gioco interi (inoltra).
 const GIOCHI = {
   'binotto-gt': {
     pagina: '/binotto-gt/index.html',
@@ -37,6 +39,21 @@ const GIOCHI = {
       game: 'binotto-rally',
       score: d.score,
       prova: typeof d.prova === 'string' ? d.prova : undefined
+    })
+  },
+  'sbinno-kart': {
+    pagina: '/sbinno-kart/index.html',
+    api: '/api/sbinno-kart/',
+    singolo: 'play-sbinno-kart',
+    corsa: 'create-sbinno-kart',
+    cabinati: [],
+    dalVivo: false,
+    lungo: 900, // chi guida anche i kart del computer manda le posizioni di tutti insieme
+    inoltra: ['pose', 'urto', 'ora'],
+    record: d => ({
+      game: 'sbinno-kart',
+      score: d.score,
+      pista: typeof d.pista === 'string' ? d.pista : undefined
     })
   }
 };
@@ -93,11 +110,11 @@ export function createGTLink({
         if (G.dalVivo && cab !== null && Array.isArray(data.s))
           liveSend?.({ type: 'gt-live', cab, s: data.s, ...(Number.isInteger(data.p) ? { p: data.p } : {}) });
       },
-      // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri)
+      // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri, o G.lungo)
       send(data) {
         if (socket?.readyState !== 1 || socket.bufferedAmount >= 16000) return;
         const packet = JSON.stringify(data.packet);
-        if (packet?.length <= 420) socket.send(packet);
+        if (packet?.length <= (G.lungo || 420)) socket.send(packet);
         // seduti a un cabinato: la posizione va anche nella posa del club, al massimo una volta al secondo
         if (
           data.packet?.type === 'pose' &&
@@ -215,7 +232,8 @@ export function createGTLink({
         if (packet.type === 'state') {
           race = packet.state;
           sendState();
-        } else if (packet.type === 'pose') view.post('pose', { id: packet.id, p: packet.p });
+        } else if (G.inoltra?.includes(packet.type)) view.post(packet.type, { d: packet });
+        else if (packet.type === 'pose') view.post('pose', { id: packet.id, p: packet.p });
       } catch {}
     };
     ws.onclose = async event => {

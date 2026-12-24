@@ -1,6 +1,6 @@
 # Sbinno Kart: esporta kart e piste per la prova di guida (docs/kart.md). Prima vanno rifatti i .blend.
 #   blender -b --factory-startup --python blender/kart_esporta.py -- kart        (o kartodromo, porto, luna-park)
-# Scrive anteprima/_prova-kart-<nome>.glb e, per le piste, anteprima/_prova-kart-<nome>.json coi conti già fatti
+# Scrive public/sbinno-kart/models/<nome>.glb e, per le piste, public/sbinno-kart/pista-<nome>.js coi conti già fatti
 # (linea di mezzo, traiettoria, cordoli, vie di fuga, distanza delle barriere): il gioco usa le stesse misure dei modelli.
 import json
 import math
@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 
 QUI = os.path.dirname(os.path.abspath(__file__))
-FUORI = os.path.join(os.path.dirname(QUI), 'anteprima')
+FUORI = os.path.join(os.path.dirname(QUI), 'public', 'sbinno-kart')
 sys.path.insert(0, QUI)
 import kart_tracciato  # noqa: E402
 
@@ -23,7 +23,7 @@ def glb(oggetti):
     for o in oggetti:
         o.hide_set(False)
         o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(FUORI, f'_prova-kart-{nome}.glb'), export_format='GLB',
+    bpy.ops.export_scene.gltf(filepath=os.path.join(FUORI, 'models', f'{nome}.glb'), export_format='GLB',
                               use_selection=True, export_yup=True, export_texcoords=False, export_animations=False)
 
 
@@ -73,6 +73,8 @@ else:
     assert math.isclose(dati['passo'], 1, abs_tol=0.01)
     bpy.ops.wm.open_mainfile(filepath=os.path.join(QUI, f'kart-{nome}.blend'))
     dati['gomme'] = [round(x, 2) for x in bpy.data.objects['gomme']['posti']]
-    json.dump(dati, open(os.path.join(FUORI, f'_prova-kart-{nome}.json'), 'w', encoding='utf-8'), separators=(',', ':'))
+    with open(os.path.join(FUORI, f'pista-{nome}.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('// Generato da blender/kart_esporta.py: non modificare a mano. Punti della pista, cordoli, barriere e gomme '
+                '(docs/kart.md).\nexport default ' + json.dumps(dati, ensure_ascii=False, separators=(',', ':')) + ';\n')
     glb([o for c in ('Pista', 'Impianto', 'Paesaggio') for o in bpy.data.collections[c].objects if o.name != 'gomme'])
 print('esportato', nome)

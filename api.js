@@ -272,6 +272,12 @@ async function route(req, env) {
     return env.ROOMS.get(env.ROOMS.idFromName('rally:' + rally[1])).fetch(
       new Request(u.origin + '/binotto-rally/' + rally[2] + u.search, req)
     );
+  // Sbinno Kart in più giocatori (docs/kart.md): i colori del kart (s e t) nell'indirizzo
+  const kart = u.pathname.match(/^\/api\/sbinno-kart\/([a-f0-9-]{36})\/(state|ws)$/);
+  if (kart)
+    return env.ROOMS.get(env.ROOMS.idFromName('kart:' + kart[1])).fetch(
+      new Request(u.origin + '/sbinno-kart/' + kart[2] + u.search, req)
+    );
   // Ruggine 89 in più giocatori (docs/ruggine-89.md)
   const ruggine = u.pathname.match(/^\/api\/ruggine\/([a-f0-9-]{36})\/(state|ws)$/);
   if (ruggine)

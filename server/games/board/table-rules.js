@@ -319,6 +319,7 @@ export function tableSummary(s) {
     ...(s.game === 'moto-trial' ||
     s.game === 'binotto-gt' ||
     s.game === 'binotto-rally' || // Binotto Rally: piloti presenti, posti e prova (binotto-rally-server.js)
+    s.game === 'sbinno-kart' || // Sbinno Kart: piloti presenti, posti e pista (sbinno-kart-server.js)
     s.game === 'ruggine-89'
       ? { online: s.online, capacity: s.capacity, courseName: s.courseName }
       : s.game === 'golf'
@@ -341,6 +342,7 @@ export const isArcade = game =>
   game === 'moto-trial' ||
   game === 'binotto-gt' ||
   game === 'binotto-rally' || // Binotto Rally in più giocatori (binotto-rally-server.js)
+  game === 'sbinno-kart' || // Sbinno Kart in più giocatori (sbinno-kart-server.js)
   game === 'ruggine-89' ||
   game === 'golf' ||
   game === 'pong' ||
