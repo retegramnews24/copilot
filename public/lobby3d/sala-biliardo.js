@@ -4,7 +4,7 @@ import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=ad27530f7e';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
-import { buildCascoKart } from './casco-kart.js?v=98cd63a8b8';
+import { buildCascoKart } from './casco-kart.js?v=c38f714b3a';
 import { buildFreccette } from './sala-freccette.js?v=53e30c21a4';
 
 export function buildBilliardRoom(kit) {
@@ -116,7 +116,7 @@ export function buildBilliardRoom(kit) {
       depthWrite: false,
       color: new THREE.Color(2, 2, 2)
     }),
-    15.8,
+    14.05, // subito dopo «Biliardo»: a 15,8 ora ci sono il casco e l'insegna di Sbinno Kart (casco-kart.js)
     2.6,
     -5.99
   );
