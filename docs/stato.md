@@ -13,7 +13,11 @@ giochi).
 - `main` e `staging`: **1.1.31** (24 dicembre 2026, col sì del proprietario, «Porta tutti e due»): jukebox con YouTube
   (`docs/jukebox.md`), Sbinno Kart da soli e online (`docs/kart.md`), parete della sala biliardo con l'«8» accanto a
   «Biliardo». **Da provare sull'app vera:** video e audio del jukebox (anche iPhone, in due), ricerca per nome; kart
-  online con telefoni veri. Prove di GitHub e numero sull'app vera da guardare.
+  online con telefoni veri. Prove di GitHub (run 51677327044): la prima volta è caduta
+  l'impronta della Lobby su una macchina lentissima (133 s di caricamento contro 65; causa precisa non trovata, in
+  locale sempre uguale), rilanciata tutta verde. La prima pubblicazione di Cloudflare si è quindi fermata: va fatta
+  ripartire con «Retry build» su `binottoland-motore`. Ora la pagina smette di riprovare a 370 s, così se ricapita il
+  registro dice cosa è diverso.
 - Prima la **1.1.30** (19 dicembre 2026, col sì del proprietario, «porta su main», dopo le sue prove su
   staging di allenamento, mirino e bersaglio): le freccette nella Lobby 3D (`docs/freccette.md`). `main` becbd91,
   staging 1963327. Prove di GitHub ora in cinque parti per le pagine. **Da guardare:** prove di GitHub e numero
