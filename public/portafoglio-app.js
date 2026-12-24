@@ -1,5 +1,5 @@
-import { setPayGate, markCoinButtons } from './games-catalog.js?v=9f3d4b4d66';
-import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=52bdb21b55';
+import { setPayGate, markCoinButtons } from './games-catalog.js?v=c3d59ede84';
+import { COIN_GAMES, INSERT_COIN } from './coin-games.js?v=8eefaeaccc';
 import { createCommandLine } from './riga-comando.js?v=dbeae0d423';
 
 export function createWallet(kit) {
@@ -137,6 +137,7 @@ export function createWallet(kit) {
     setCatInfo,
     setSecretDoor,
     setWallet,
+    inLega: () => !walletState || !!walletState.lega, // saldo non ancora arrivato: decide il server
     get catInfo() {
       return catInfo;
     },

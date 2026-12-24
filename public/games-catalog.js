@@ -11,6 +11,7 @@ const COVERS = {
   'battaglia-navale': '#2f6f9f',
   briscola: '#8c4b8a',
   'briscola-in-cinque': '#6b4a9a',
+  risiko: '#a8402e',
   'moto-trial': '#e07b39',
   'binotto-gt': '#c8102e',
   'binotto-rally': '#b9845a',
@@ -206,7 +207,7 @@ const modoDi = b =>
       ? 'online'
       : null;
 // giochi con un tasto solo che hanno l'online nel loro menu
-const ONLINE_DENTRO = new Set(['f1-on-paper', 'biliardo']);
+const ONLINE_DENTRO = new Set(['f1-on-paper', 'biliardo', 'risiko']);
 export function modiGioco(key) {
   const card = cards.find(c => c.dataset.game === key);
   if (!card) return null;

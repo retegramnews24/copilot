@@ -334,7 +334,9 @@ export function tableSummary(s) {
           ? { capacity: s.capacity, laps: s.laps }
           : s.game === 'biliardo'
             ? { capacity: s.capacity, variant: s.variant }
-            : {})
+            : s.game === 'risiko'
+              ? { capacity: s.capacity, bots: s.bots, mappa: s.mappa }
+              : {})
   };
 }
 // Which tables count where (Lobby list, one-table rule, finished tables).
@@ -347,7 +349,8 @@ export const isArcade = game =>
   game === 'golf' ||
   game === 'pong' ||
   game === 'f1' ||
-  game === 'biliardo';
+  game === 'biliardo' ||
+  game === 'risiko';
 // One open table per person, except long-turn tables (Scacchi, Dama, Forza 4, Scarabeo between people):
 // up to LONG_LIMIT of those at once, alongside the one other table. Returns 'long', 'other' or null.
 export function seatLimit(tables, player, target) {

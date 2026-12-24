@@ -89,6 +89,19 @@ giochi).
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
+## Risiko (24 dicembre 2026, giro 1, sul ramo `claude/charming-hypatia-trynh5`, non ancora su `staging`)
+
+Richiesta del proprietario: un Risiko come quello di yura.net con tante mappe, anche le regioni italiane, e un tavolo in
+più nella sala tavoli. Tutto in `docs/risiko.md`.
+
+- **Fatto:** 26 mappe, da soli, stesso telefono, online con la stanza sul server, decimo tavolo nella sala tavoli (file
+  più vicine, mappa della gatta spostata), scheda nella pagina Giochi, avviso in bacheca.
+- **Deciso dalle regole che c'erano:** serve la Lega Giochi (è un gioco della sala tavoli), niente gettoni; premio 5
+  gettoni a chi vince online se si era almeno in due persone.
+- **Da provare dal proprietario:** una partita intera col telefono, la partita online con due telefoni veri, il tavolo
+  nuovo e le luci della sala tavoli rifatte.
+- **Da fare:** portarlo su `staging` quando l'altra sessione ha finito.
+
 ## Sbinno Kart (24 dicembre 2026, tappe 1-3: Blender, guida, gioco online)
 
 - Richiesta del proprietario: un gioco di kart in stile Karting Superstars, prima piste e kart in Blender, poi il gioco. Tutto in `docs/kart.md`.

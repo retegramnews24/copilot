@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d1a22">
+<title>Risiko</title>
+<link rel="icon" type="image/svg+xml" href="icona.svg">
+<link rel="stylesheet" href="risiko.css?v=b62ae0b9ed">
+<script src="../frame-errors.js?v=42f44db1ac"></script>
+</head>
+<body>
+<div id="app">
+  <div id="mappa"></div>
+
+  <div id="hud" hidden>
+    <div id="giocatori" aria-label="Giocatori"></div>
+    <div id="lato">
+      <button id="menuB" class="ico" aria-label="Menu">☰</button>
+      <button id="obB" class="ico" aria-label="Il tuo obiettivo">🎯</button>
+      <button id="zoneB" class="ico" aria-label="Mostra le zone e i bonus">🗺️</button>
+      <button id="tuttaB" class="ico" aria-label="Mappa intera">⤢</button>
+    </div>
+    <div id="battaglia" hidden aria-live="polite"></div>
+    <div id="plancia"></div>
+  </div>
+
+  <div id="avviso" role="status"></div>
+
+  <div id="menu" class="foglio">
+    <div class="scheda larga">
+      <div class="testa"><button id="esci" class="piano">✕ Esci</button><h1>Risiko</h1><button id="regoleB" class="piano">Regole</button></div>
+      <div class="corpo">
+        <div class="col">
+          <div class="schedine" id="gruppi" role="tablist"></div>
+          <div class="scelte" id="mappe"></div>
+          <div id="anteprima"></div>
+          <p id="mappaInfo" class="fioco"></p>
+        </div>
+        <div class="col">
+          <button id="riprendi" class="largo" hidden></button>
+          <div class="seg" id="come"><button data-v="solo">Da solo</button><button data-v="insieme">Stesso telefono</button><button data-v="online">Online</button></div>
+          <div id="sale" hidden></div>
+        <div class="riga" id="rPersone"><span>Persone</span><span class="passo" id="persone"></span></div>
+          <div class="riga" id="rComputer"><span>Avversari del computer</span><span class="passo" id="computer"></span></div>
+          <div class="riga" id="rLivello"><span>Computer</span><div class="seg piccolo" id="livello"><button data-v="facile">Facile</button><button data-v="medio">Medio</button><button data-v="difficile">Difficile</button></div></div>
+          <div class="seg" id="modo"><button data-v="obiettivi">Obiettivo segreto</button><button data-v="dominio">Conquista</button><button data-v="capitali">Capitali</button></div>
+          <p id="modoInfo" class="fioco"></p>
+          <div class="riga" id="rPerc"><span>Territori per vincere</span><div class="seg piccolo" id="perc"><button data-v="60">60%</button><button data-v="80">80%</button><button data-v="100">Tutti</button></div></div>
+          <details><summary>Altre regole</summary>
+            <div class="riga"><span>Tris di carte</span><div class="seg piccolo" id="carte"><button data-v="fisse">Fissi</button><button data-v="crescenti">Crescenti</button><button data-v="no">Senza</button></div></div>
+            <div class="riga"><span>Schieramento</span><div class="seg piccolo" id="schiera"><button data-v="auto">Da solo</button><button data-v="mano">A mano</button></div></div>
+            <div class="riga"><span>Dadi di chi difende</span><div class="seg piccolo" id="difesa"><button data-v="3">3</button><button data-v="2">2</button></div></div>
+          </details>
+        </div>
+      </div>
+      <button id="gioca" class="oro largo">Gioca</button>
+    </div>
+  </div>
+
+  <div id="foglio" class="foglio" hidden><div class="scheda" id="foglioC" role="dialog" aria-modal="true"></div></div>
+</div>
+<script type="module" src="main.js?v=b37875eda8"></script>
+</body>
+</html>

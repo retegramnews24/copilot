@@ -1,5 +1,5 @@
 import { trace } from './debug-log.js?v=16c37bf5dd';
-import { gameTitle, staged, gameLimits, ongoing } from './game-info.js?v=eca5492c78';
+import { gameTitle, staged, gameLimits, ongoing } from './game-info.js?v=1daa19ee97';
 
 export function createTableView(kit) {
   const {
@@ -7,6 +7,7 @@ export function createTableView(kit) {
     api,
     arcade,
     biliardo,
+    risiko,
     board,
     boardState,
     canMove,
@@ -83,6 +84,7 @@ export function createTableView(kit) {
     if (kit.games.find(g => g.room === nextRoom)?.game === 'golf') return golf.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'f1') return f1.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'biliardo') return biliardo.open(nextRoom);
+    if (kit.games.find(g => g.room === nextRoom)?.game === 'risiko') return risiko.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'moto-trial') return moto.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'binotto-gt') return gt.open(nextRoom);
     if (kit.games.find(g => g.room === nextRoom)?.game === 'binotto-rally') return kit.rally.open(nextRoom);

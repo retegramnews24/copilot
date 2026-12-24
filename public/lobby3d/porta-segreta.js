@@ -1,7 +1,7 @@
 import { buildSecurityRoom, SEC } from './security-room.js?v=a498de6ad0';
-import { buildSalaPoker } from './sala-poker.js?v=920119af81';
+import { buildSalaPoker } from './sala-poker.js?v=6d5e95e49c';
 import { SVELA_BTN } from '../bar-menu.js?v=16ab3a6cf4';
-import { H } from './costanti.js?v=ad27530f7e';
+import { H } from './costanti.js?v=92ebdb680b';
 import * as THREE from 'three';
 
 export function buildSecretDoor(kit) {

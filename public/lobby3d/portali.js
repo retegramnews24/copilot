@@ -12,7 +12,7 @@
 // a porta segreta aperta, si disegnava tutta la sala giochi, 3.356 disegni a fotogramma e 35 fps su Telegram).
 // Fuori dalle zone (corridoi della Zona e del Lunapark) o sulla soglia di una porta: tutto in vista.
 import * as THREE from 'three';
-import { DOOR, DOOR_H, H } from './costanti.js?v=ad27530f7e';
+import { DOOR, DOOR_H, H } from './costanti.js?v=92ebdb680b';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { ARCO } from './bowling-misure.js?v=7b46a3a3d0';
 import { LUNA } from './lunapark-door.js?v=39fe36dbfb';

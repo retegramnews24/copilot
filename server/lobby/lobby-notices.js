@@ -44,6 +44,14 @@ export function tableNotice(user, game, number, room, summary = null) {
       (cap - 1) +
       (cap === 2 ? ' giocatore' : ' giocatori');
   }
+  // Risiko: la mappa e quanti giocatori cerca (i computer sono in più)
+  if (game === 'risiko' && summary?.mappa)
+    where +=
+      ' · ' +
+      summary.mappa +
+      ' · cerca ' +
+      (summary.capacity - 1) +
+      (summary.capacity === 2 ? ' giocatore' : ' giocatori');
   return {
     id: id(),
     notice: 'table',
