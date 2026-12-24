@@ -124,6 +124,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 | Freccette (angolo in sala biliardo, da soli e online da 2 a 8) | `docs/freccette.md` | `blender/freccette_build.py`, `blender/freccette.blend`, `blender/textures/freccette_*.jpg`, `public/lobby3d/sala-freccette.js`, `public/lobby3d/freccette.js`, `models/freccette.glb`, `anteprima/_prova-freccette-lobby.html`; gioco: `public/freccette-regole.js`, `public/freccette-volo.js`, `public/freccette-partita.js`, `server/club/freccette-hub.js`, `tests/freccette-*.test.mjs`, `anteprima/_prova-freccette.html` e `.glb` |
 | Air hockey | `docs/air-hockey.md` | `blender/airhockey_build.py`, `public/airhockey-fisica.js`, `public/lobby3d/airhockey.js`, `server/club/airhockey-hub.js` |
 | Giochi da tavolo | `docs/giochi-da-tavolo.md` | `server/games/board/` |
+| Risiko (26 mappe: mondo, Italia e le 20 regioni; da soli, stesso telefono e online) | `docs/risiko.md` | `public/risiko/` (regole in `regole.js`, computer in `ia.js`), `public/risiko-link.js`, `server/games/risiko-server.js`, mappe da `scripts/risiko/`, tavolo in `public/lobby3d/table-risiko.js`, `tests/risiko*.test.*`, `anteprima/_prova-risiko.html` |
 | Biliardo | `docs/biliardo.md` | `public/biliardo/`, `server/games/biliardo-server.js` |
 | F1 on paper! | `docs/f1-on-paper.md` | `public/gara/`, `server/games/f1-server.js`, `public/f1-link.js` |
 | Ruggine 89 | `docs/ruggine-89.md` | `public/ruggine/` |

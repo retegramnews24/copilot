@@ -1666,6 +1666,7 @@ body {
   border: 0;
 }
 #f1-overlay,
+#risiko-overlay,
 #biliardo-overlay {
   position: fixed;
   inset: 0;
@@ -1677,6 +1678,7 @@ body {
   background: #07050a;
 }
 #f1-frame,
+#risiko-frame,
 #biliardo-frame {
   position: absolute;
   inset: 0;

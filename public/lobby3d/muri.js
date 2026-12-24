@@ -7,7 +7,7 @@ import { wallFinish } from './textures.js?v=0545bdbd8d';
 import { ZONE } from './corridor.js?v=d11fffe7f8';
 import { LUNA } from './lunapark-door.js?v=39fe36dbfb';
 import { SEC, wallUV } from './security-room.js?v=a498de6ad0';
-import { H, DOOR, DOOR_H } from './costanti.js?v=ad27530f7e';
+import { H, DOOR, DOOR_H } from './costanti.js?v=92ebdb680b';
 
 export function createWalls({ scene, colliders, wallMeshes }) {
   const std = (c, r = 0.7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });

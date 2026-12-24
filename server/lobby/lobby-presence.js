@@ -84,7 +84,9 @@ export class LobbyPresence {
                                 ? 'F1 on paper! '
                                 : watching.game === 'biliardo'
                                   ? 'Biliardo '
-                                  : 'Guarda ') + watching.number
+                                  : watching.game === 'risiko'
+                                    ? 'Risiko '
+                                    : 'Guarda ') + watching.number
               : 'In Lobby',
           game: own?.room || null,
           viewingRoom: watching?.room || null

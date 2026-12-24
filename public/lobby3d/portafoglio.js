@@ -1,4 +1,4 @@
-import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=52bdb21b55';
+import { COIN_GAMES as COIN_LIST, INSERT_COIN } from '../coin-games.js?v=8eefaeaccc';
 
 export function buildWallet(kit) {
   const { app, el, notice, vendSound } = kit;

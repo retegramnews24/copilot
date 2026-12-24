@@ -218,3 +218,8 @@ dicembre), esclusi con `.git/info/exclude`, che vale solo in quella cartella.
   scultura a mano sopra la foto, oppure un modello generato dalla foto 4 con Hunyuan3D-2 o TRELLIS su Hugging Face
   (gratis). Tripo scartato (per scaricare chiede l'abbonamento). Lezione: le pose fatte a mano via codice vengono
   male; si parte da pose scolpite o da animazioni fatte da un animatore.
+
+## Mappa della sala tavoli (24 dicembre 2026)
+
+Con il decimo tavolo (Risiko) le file si sono avvicinate: i tavoli nella mappa delle altezze (`gatto-mappa.js`) sono stati
+spostati per calcolo, non rimisurati.

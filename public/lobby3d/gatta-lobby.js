@@ -1,7 +1,7 @@
-import { createCat } from './gatto.js?v=74d13ab1a3';
+import { createCat } from './gatto.js?v=326b512c87';
 import * as THREE from 'three';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { SCREEN_Y, CINEMA_END } from './costanti.js?v=ad27530f7e';
+import { SCREEN_Y, CINEMA_END } from './costanti.js?v=92ebdb680b';
 import { GT_AT, FLIPPER_AT } from './flipper3d.js?v=e93902b92e';
 
 export function buildCat(kit) {

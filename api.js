@@ -232,6 +232,13 @@ async function route(req, env) {
     return env.ROOMS.get(env.ROOMS.idFromName('biliardo:' + bil[1])).fetch(
       new Request(u.origin + '/biliardo/' + bil[2] + u.search, req)
     );
+  const risiko = u.pathname.match(
+    /^\/api\/risiko\/([a-f0-9-]{36})\/(state|join|leave|start|mossa|close|abandon)$/
+  );
+  if (risiko)
+    return env.ROOMS.get(env.ROOMS.idFromName('risiko:' + risiko[1])).fetch(
+      new Request(u.origin + '/risiko/' + risiko[2] + u.search, req)
+    );
   const f1 = u.pathname.match(
     /^\/api\/f1\/([a-f0-9-]{36})\/(state|track|join|leave|bots|start|play|close|abandon)$/
   );
