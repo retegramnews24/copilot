@@ -219,7 +219,8 @@ $('copia').onclick = async e => {
     await navigator.clipboard.writeText(testo);
     b.textContent = 'Copiati';
   } catch {
-    prompt('Copia da qui:', testo);
+    // appunti vietati (riquadro dell'app Claude): i valori si leggono e si copiano a mano
+    $('valori').textContent = testo;
   }
   setTimeout(() => (b.textContent = 'Copia i valori'), 1500);
   b.blur();
@@ -266,11 +267,19 @@ for (const b of document.querySelectorAll('#dita button')) {
 }
 const giu = (...k) => k.some(x => tasti.has(x));
 let padPrima = [];
+// nel riquadro dell'app Claude il controller è vietato e il browser dà errore: si guida coi tasti
+function controller() {
+  try {
+    return [...(navigator.getGamepads?.() || [])].find(Boolean);
+  } catch {
+    return null;
+  }
+}
 function comandi() {
   const aiuti = { trazione: $('trazione').checked, abs: $('abs').checked };
   const comune = { aiuti, cambioAMano: $('mano').checked };
   if (automatico) return { ...pilota(pista, auto, localizza), ...comune };
-  const p = [...(navigator.getGamepads?.() || [])].find(Boolean);
+  const p = controller();
   const c = {
     sterzo: (giu('ArrowLeft', 'KeyA') ? 1 : 0) - (giu('ArrowRight', 'KeyD') ? 1 : 0),
     gas: giu('ArrowUp', 'KeyW') ? 1 : 0,
