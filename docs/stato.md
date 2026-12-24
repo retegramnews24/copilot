@@ -107,7 +107,8 @@ giochi).
   video dalla sessione in cloud è bloccato. **Da provare su staging:** video e audio veri, telefono (anche iPhone), due
   persone insieme.
 - **Manca su staging** il segreto `YOUTUBE_API_KEY`: senza, lì niente ricerca per nome (dischi e link sì).
-- Da confermare dal proprietario: gratis, 3 canzoni in coda a testa, salta e spegne chiunque nella sala.
+- **Deciso dal proprietario: gratis**, niente gettone. Scelte di Claude, dette al proprietario: 3 canzoni in coda a
+  testa, salta e spegne chiunque nella sala.
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 
