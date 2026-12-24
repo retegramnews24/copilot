@@ -4,7 +4,7 @@
 // anche entrando e uscendo dai giochi. Chiave: '0' = 2D; assente o '1' = 3D.
 // Qui: preparazione (anche durante lo splash), apertura, riapertura da sola quando la Lobby è libera. Cosa collega la
 // 3D al resto dell'app (kit.options) resta in app.js; la 3D vive in kit.lobby3d (la spengono anche Zona e Lunapark).
-import { GIOCHI_FILE, SALE_PESANTI } from './giochi-avvio.js?v=46f9e6ff96';
+import { GIOCHI_FILE, SALE_PESANTI } from './giochi-avvio.js?v=c9baa2fa62';
 const KEY = 'binottoland-lobby3d';
 
 // File dei giochi all'avvio (scelta del proprietario, 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e

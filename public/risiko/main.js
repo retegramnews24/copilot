@@ -10,7 +10,14 @@ import { suona, acceso, accendi } from './suoni.js?v=d2ad02357a';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const embedded = window.parent !== window;
+// dentro l'app solo se la pagina attorno è dello stesso sito: in un riquadro di altri (l'anteprima) si gioca da soli
+const embedded = (() => {
+  try {
+    return window.parent !== window && location.origin !== 'null' && window.parent.location.origin === location.origin;
+  } catch {
+    return false;
+  }
+})();
 const online = new URLSearchParams(location.search).has('online');
 const toApp = (type, data = {}) => embedded && window.parent.postMessage({ type: 'ris:' + type, ...data }, location.origin);
 const haptic = (kind, style) => toApp('haptic', { kind, style });
@@ -662,6 +669,7 @@ $('sale').onclick = e => {
   const room = e.target.closest('button')?.dataset.r;
   if (room) toApp('entra', { room });
 };
+$('esci').hidden = !embedded && window.parent !== window; // nel riquadro di altri non c'è dove uscire
 $('esci').onclick = () => (embedded ? toApp('exit') : history.back());
 $('regoleB').onclick = () => regole();
 $('riprendi').onclick = () => {

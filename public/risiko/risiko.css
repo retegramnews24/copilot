@@ -102,6 +102,7 @@ input[type='range'] { flex: 1; min-width: 0; height: 36px; accent-color: var(--o
 .scheda { width: 100%; max-width: 440px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: #1a1612; border: 1px solid var(--linea); }
 .scheda.larga { max-width: 900px; overflow: hidden; }
 .testa { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.testa > #esci[hidden] { display: block; visibility: hidden; }
 .testa > :last-child { justify-self: end; }
 .testa > :first-child { justify-self: start; }
 .corpo { overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; min-height: 0; flex: 1; }
