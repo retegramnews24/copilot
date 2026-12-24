@@ -213,7 +213,9 @@ export class YouTubeCatalog {
       return response(
         {
           error:
-            'Ricerca YouTube per nome in attesa di attivazione. Puoi usare un link video o un link /channel/ del canale.'
+            type === 'music'
+              ? 'Qui la ricerca per nome è spenta: scegli un disco o incolla il link di un video di YouTube.'
+              : 'Ricerca YouTube per nome in attesa di attivazione. Puoi usare un link video o un link /channel/ del canale.'
         },
         503
       );
