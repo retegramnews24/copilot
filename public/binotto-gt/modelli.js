@@ -1,9 +1,11 @@
 // Binotto GT, i modelli veri dei cinque veicoli (docs/binotto-gt.md, «Guida nuova»): fatti in Blender e approvati dal
 // proprietario, in public/binotto-gt/models/. Davanti verso +z, ruote a terra (y = 0). Stessi nomi in tutti i file:
 // carrozzeria, parti, cromature (se ci sono), vetri, scritte, fari, stop, volante, ruota_AS, ruota_AD, ruota_PS, ruota_PD.
-// Stesso disegno di auto3d.js verso chi lo usa (gruppo, corpo, dentro, aggiorna, togli), così dopo l'ok prende il suo posto.
+// Se un file non arriva si usa l'auto fatta nel codice (auto3d.js).
 import * as THREE from 'three';
-import { nuovoCaricatore } from '/caricatore-3d.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { creaAuto } from './auto3d.js?v=9a06b8ebda';
+import { VEICOLI } from './veicoli.js?v=6da56f558b';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
@@ -80,25 +82,27 @@ function materialeGioco(m, renderer) {
 export function caricaVeicolo(chi, renderer) {
   if (!pronti.has(chi)) {
     caricatore ??= nuovoCaricatore();
-    const attesa = caricatore.loadAsync(`/binotto-gt/models/${chi}.glb`).then(({ scene }) => {
-      const pezzi = {};
-      scene.updateMatrixWorld(true);
-      scene.traverse(o => {
-        if (!o.isMesh) return;
-        o.material = materialeGioco(o.material, renderer);
-        pezzi[o.name] = o;
+    const attesa = caricatore
+      .loadAsync(new URL(`models/${chi}.glb`, import.meta.url).href)
+      .then(({ scene }) => {
+        const pezzi = {};
+        scene.updateMatrixWorld(true);
+        scene.traverse(o => {
+          if (!o.isMesh) return;
+          o.material = materialeGioco(o.material, renderer);
+          pezzi[o.name] = o;
+        });
+        for (const n of [...RUOTE, 'carrozzeria', 'vetri', 'stop', 'volante'])
+          if (!pezzi[n]) throw Error(`${chi}: manca il pezzo ${n}`);
+        return pezzi;
       });
-      for (const n of [...RUOTE, 'carrozzeria', 'vetri', 'stop', 'volante'])
-        if (!pezzi[n]) throw Error(`${chi}: manca il pezzo ${n}`);
-      return pezzi;
-    });
     pronti.set(chi, attesa);
     attesa.catch(() => pronti.delete(chi));
   }
   return pronti.get(chi);
 }
 
-export async function creaVeicolo(chi, def, renderer) {
+async function creaVeicolo(chi, def, renderer) {
   const pezzi = await caricaVeicolo(chi, renderer);
   const gruppo = new THREE.Group(),
     corpo = new THREE.Group(), // beccheggia e rolla
@@ -135,12 +139,31 @@ export async function creaVeicolo(chi, def, renderer) {
   sotto.position.set(0, 0.03, (misura.min.z + misura.max.z) / 2);
   sotto.renderOrder = 1;
   gruppo.add(sotto);
+  // auto che si attraversa: un po' trasparente. Forme e colori sono in comune, quindi si cambia una copia dei colori
+  let velata = null;
+  function trasparenza(alfa) {
+    if (alfa < 1 === !!velata) return;
+    if (velata) {
+      for (const [o, m] of velata) (o.material.dispose(), (o.material = m));
+      velata = null;
+      return;
+    }
+    velata = [];
+    gruppo.traverse(o => {
+      if (!o.isMesh || o === sotto) return;
+      velata.push([o, o.material]);
+      o.material = o.material.clone();
+      o.material.transparent = true;
+      o.material.opacity *= alfa;
+    });
+  }
 
   return {
     gruppo,
     corpo,
     testa,
     ruote,
+    trasparenza,
     // dal posto di guida i vetri quasi spariscono, se no la strada si vede scura
     dentro(si) {
       vetri.opacity = si ? 0.08 : scuro;
@@ -154,17 +177,66 @@ export async function creaVeicolo(chi, def, renderer) {
       corpo.position.y = -media * 0.6 + (stato.trema || 0);
       ruote.forEach((r, i) => {
         r.perno.rotation.y = i < 2 ? stato.sterzo || 0 : 0;
-        r.ruota.rotation.x = stato.ruote ? (stato.ruote[i].vista ?? stato.ruote[i].angolo) : 0;
+        r.ruota.rotation.x = stato.ruote
+          ? (stato.ruote[i].vista ?? stato.ruote[i].angolo)
+          : (stato.angolo ?? 0);
       });
       gira.setFromAxisAngle(asse, -Math.max(-2.4, Math.min(2.4, (stato.sterzo || 0) * 12)));
       copia.volante.quaternion.copy(fermo).multiply(gira);
-      stop.emissiveIntensity = stato.frena ? 2.2 : spento * 0.4;
+      copia.stop.material.emissiveIntensity = stato.frena ? 2.2 : spento * 0.4;
     },
     // forme e colori restano in memoria: tornando a quel veicolo è già pronto
     togli() {
       gruppo.removeFromParent();
+      trasparenza(1);
       stop.dispose();
       vetri.dispose();
+    }
+  };
+}
+
+// un'auto pronta da mettere in scena: il file arriva da solo, intanto il gruppo è vuoto. colori: solo per l'auto di
+// riserva fatta nel codice
+export function vestiAuto(chi, renderer, colori = {}) {
+  const def = VEICOLI[chi],
+    gruppo = new THREE.Group(),
+    occhi = new THREE.Object3D();
+  occhi.position.set(...def.occhi);
+  gruppo.add(occhi);
+  let d = null,
+    tolta = false,
+    dentro = false,
+    alfa = 1;
+  const pronta = creaVeicolo(chi, def, renderer)
+    .catch(e => {
+      console.warn('Binotto GT, modello non arrivato: ' + chi, e);
+      return creaAuto({ ...colori, abitacolo: true });
+    })
+    .then(nuova => {
+      if (tolta) return nuova.togli();
+      d = nuova;
+      d.dentro(dentro);
+      d.trasparenza(alfa);
+      gruppo.add(d.gruppo);
+    });
+  return {
+    chi,
+    def,
+    gruppo,
+    pronta,
+    get testa() {
+      return d?.testa ?? occhi;
+    },
+    get corpo() {
+      return d?.corpo ?? gruppo;
+    },
+    dentro: si => (d?.dentro((dentro = si)), undefined),
+    trasparenza: a => (d?.trasparenza((alfa = a)), undefined),
+    aggiorna: (stato, molle) => d?.aggiorna(stato, molle),
+    togli() {
+      tolta = true;
+      gruppo.removeFromParent();
+      d?.togli();
     }
   };
 }

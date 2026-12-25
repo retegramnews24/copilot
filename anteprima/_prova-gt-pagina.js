@@ -1,16 +1,16 @@
-// Pagina di prova della guida e dei suoni nuovi di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il
-// pannello con veicolo, pista, cursori, aiuti e confronto con la guida di oggi. Non tocca il gioco vero.
+// Pagina di prova della guida e dei suoni di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il pannello
+// con veicolo, pista, cursori, aiuti e confronto con la guida di prima. Usa gli stessi file del gioco.
 import * as THREE from 'three';
 import { fondo, localizza, partenza, urtaBarriere } from '/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
 import { creaScena } from '/binotto-gt/scena.js';
-import { creaAuto } from '/binotto-gt/auto3d.js';
 import * as oggi from '/binotto-gt/fisica.js';
-import { VEICOLI } from './_prova-gt-veicoli.js';
-import { nuovaAuto, passo, PASSO, compressioni, GUIDA, CURSORI, pilota } from './_prova-gt-guida.js';
-import { creaSuoni } from './_prova-gt-suono.js';
-import { creaVeicolo } from './_prova-gt-modelli.js';
+import { VEICOLI } from '/binotto-gt/veicoli.js';
+import { nuovaAuto, passo, PASSO, compressioni, GUIDA, CURSORI, pilota } from '/binotto-gt/guida.js';
+import { creaSuoni } from '/binotto-gt/motori.js';
+import { vestiAuto } from '/binotto-gt/modelli.js';
+import { creaTracce, creaSguardo, creaSpecchio } from '/binotto-gt/viste.js';
 
 const $ = id => document.getElementById(id);
 // ogni veicolo ha i suoi valori: di base quelli scelti dal proprietario, poi quelli dei cursori
@@ -30,21 +30,10 @@ renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
 $('scena').prepend(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
 const suoni = creaSuoni();
-// il prato sta 2 cm sotto l'asfalto e da vicino gli passava davanti: si disegna per primo e non copre niente
-function nuovaScena() {
-  const s = creaScena(pista, renderer);
-  const prato = s.children.find(o => o.geometry?.parameters?.width >= 2800);
-  if (prato) {
-    prato.renderOrder = -10;
-    prato.material.depthWrite = false;
-  }
-  return s;
-}
-
 let chi = 'gt',
   vecchia = false,
   pista = pistaDa(PISTE[0].id),
-  scena = nuovaScena(),
+  scena = creaScena(pista, renderer),
   auto,
   giro,
   disegno,
@@ -52,88 +41,11 @@ let chi = 'gt',
   accesa = automatico,
   fumo;
 
-// --- segni delle gomme e fumo: pochi pezzi che si riusano
-function creaTracce(dove) {
-  const N = 900,
-    M = 60;
-  const segni = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(0.24, 0.75).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({
-      color: 0x0b0b0b,
-      transparent: true,
-      opacity: 0.33,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -8
-    }),
-    N
-  );
-  segni.frustumCulled = false;
-  const nuvole = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(0.5, 1),
-    new THREE.MeshLambertMaterial({ color: 0xe6e6e6, transparent: true, opacity: 0.16, depthWrite: false }),
-    M
-  );
-  nuvole.frustumCulled = false;
-  const O = new THREE.Object3D(),
-    zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  for (let i = 0; i < N; i++) segni.setMatrixAt(i, zero);
-  for (let i = 0; i < M; i++) nuvole.setMatrixAt(i, zero);
-  dove.add(segni, nuvole);
-  const vive = Array.from({ length: M }, () => ({ t: 9 }));
-  let s = 0,
-    n = 0,
-    prossima = 0;
-  return {
-    passo(a, dt) {
-      const vel = Math.hypot(a.u, a.v),
-        dir = a.h + (vel > 2 ? Math.atan2(a.v, a.u) : 0),
-        sh = Math.sin(a.h),
-        ch = Math.cos(a.h);
-      prossima -= dt;
-      for (const w of a.ruote) {
-        const forte = w.scivola * Math.min(1, (vel + (a.slitta || 0) * 8) / 10);
-        if (forte < 0.35 || w.fondo === 'erba') continue;
-        const x = a.x + sh * w.dx + ch * w.dy,
-          z = a.z + ch * w.dx - sh * w.dy;
-        O.rotation.set(0, dir, 0);
-        O.scale.set(1, 1, Math.max(1, vel * dt * 1.5));
-        O.position.set(x, 0.045, z);
-        O.updateMatrix();
-        segni.setMatrixAt(s++ % N, O.matrix);
-        segni.instanceMatrix.needsUpdate = true;
-        if (forte > 0.6 && prossima < 0) Object.assign(vive[n++ % M], { x, z, t: 0 });
-      }
-      if (prossima < 0) prossima = 0.045;
-      vive.forEach((v, i) => {
-        if (v.t > 1.2) return;
-        v.t += dt;
-        O.rotation.set(0, i, 0);
-        O.scale.setScalar(v.t > 1.2 ? 0 : 0.5 + v.t * 2.6 * (1.25 - v.t));
-        O.position.set(v.x, 0.3 + v.t * 0.9, v.z);
-        O.updateMatrix();
-        nuvole.setMatrixAt(i, O.matrix);
-      });
-      nuvole.instanceMatrix.needsUpdate = true;
-    }
-  };
-}
 fumo = creaTracce(scena);
 
-// il modello arriva da un file: finché non c'è resta quello di prima; se il file manca si usa l'auto fatta nel codice
-async function vestiAuto() {
-  const k = chi;
-  let nuovo;
-  try {
-    nuovo = await creaVeicolo(k, VEICOLI[k], renderer);
-  } catch (e) {
-    console.error(e);
-    nuovo = creaAuto({ scocca: COLORI[k], striscia: '#14120f', abitacolo: true });
-  }
-  if (k !== chi) return nuovo.togli(); // intanto si è scelto un altro veicolo
+function vesti() {
   disegno?.togli();
-  disegno = nuovo;
+  disegno = vestiAuto(chi, renderer, { scocca: COLORI[chi], striscia: '#14120f' });
   scena.add(disegno.gruppo);
 }
 function mettiAuto(posto = partenza(pista)) {
@@ -166,7 +78,7 @@ function scegli(k) {
   if (k !== 'gt') vecchia = false;
   scriviPannello();
   suoni.veicolo(VEICOLI[k].motore);
-  vestiAuto();
+  vesti();
   ricomincia();
 }
 function scriviPannello() {
@@ -190,7 +102,7 @@ for (const [k, D] of Object.entries(VEICOLI)) {
 for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
 $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
-  scena = nuovaScena();
+  scena = creaScena(pista, renderer);
   fumo = creaTracce(scena);
   if (disegno) scena.add(disegno.gruppo);
   ricomincia();
@@ -240,7 +152,7 @@ $('copia').onclick = async e => {
   b.blur();
 };
 $('volume').oninput = () => (
-  suoni.volume(Number($('volume').value)),
+  suoni.regolaVolume($('volume').value),
   ($('vol').textContent = Math.round($('volume').value * 100) + '%')
 );
 $('volume').onchange = () => $('volume').blur();
@@ -253,13 +165,13 @@ function ferma() {
   accesa = false;
   tasti.clear();
   $('via').hidden = false;
-  suoni.zitto(true);
+  suoni.pausa(true);
 }
 $('via').onclick = () => {
   $('via').hidden = accesa = true;
   $('via').blur();
+  suoni.pausa(false);
   suoni.avvia();
-  suoni.zitto(false);
 };
 $('via').hidden = automatico;
 addEventListener('blur', ferma);
@@ -319,91 +231,13 @@ function comandi() {
   return { ...c, ...comune, aiuti: { ...aiuti, sterzoDolce: true } };
 }
 
-// --- guardarsi intorno: mouse premuto e trascinato (o dito), B per guardare dietro, levetta destra del controller.
-// Positivo = a sinistra; lasciando si torna avanti
-let trascina = null,
-  mouse = 0,
-  sguardo = 0;
-renderer.domElement.addEventListener('pointerdown', e => {
-  trascina = e.clientX;
-  mouse = sguardo;
-  renderer.domElement.setPointerCapture(e.pointerId);
-});
-renderer.domElement.addEventListener('pointermove', e => {
-  if (trascina === null) return;
-  // un terzo della scena = guardare di lato; due terzi = dietro
-  mouse = Math.max(
-    -Math.PI,
-    Math.min(Math.PI, mouse - ((e.clientX - trascina) / renderer.domElement.clientWidth) * 4.7)
-  );
-  trascina = e.clientX;
-});
-for (const nome of ['pointerup', 'pointercancel'])
-  renderer.domElement.addEventListener(nome, () => (trascina = null));
-renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-function muoviSguardo(dt) {
-  const p = controller(),
-    x = p?.axes[2] || 0,
-    y = p?.axes[3] || 0;
-  let voluto = 0;
-  if (trascina !== null) voluto = mouse;
-  else if (giu('KeyB')) voluto = Math.PI;
-  // la levetta si punta dove si vuole guardare: sinistra, destra, giù = dietro
-  else if (Math.hypot(x, y) > 0.35) voluto = Math.atan2(-x, -y);
-  // da un lato all'altro passando per dietro si prende la strada corta
-  let manca = voluto - sguardo;
-  if (Math.abs(manca) > Math.PI && voluto) manca -= Math.sign(manca) * 2 * Math.PI;
-  sguardo += manca * (1 - Math.exp(-dt * 11));
-  if (Math.abs(sguardo) > Math.PI) sguardo -= Math.sign(sguardo) * 2 * Math.PI;
-}
-
-// --- specchietto: quello che c'è dietro, disegnato a parte e rovesciato come in uno specchio vero
-const RS = 3.3;
-const immagine = new THREE.WebGLRenderTarget(924, 280, { samples: 4, type: THREE.HalfFloatType });
-const dietro = new THREE.PerspectiveCamera(24, RS, 0.3, 900);
-const vetro = new THREE.Scene(),
-  piatta = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-{
-  const forma = new THREE.PlaneGeometry(2, 2),
-    uv = forma.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
-  vetro.add(new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ map: immagine.texture, depthTest: false })));
-}
-let pari = false;
-function disegnaSpecchio() {
-  const si = $('retro').checked && Math.abs(sguardo) < 1.2;
-  $('specchio').hidden = !si;
-  if (!si) return;
-  // un fotogramma sì e uno no: in uno specchietto non si nota e costa metà
-  if ((pari = !pari)) {
-    const sh = Math.sin(auto.h),
-      ch = Math.cos(auto.h),
-      alto = 1.15 * Math.max(1, VEICOLI[chi].alto * 0.9);
-    dietro.position.set(auto.x - sh * 1.2, alto, auto.z - ch * 1.2);
-    dietro.lookAt(auto.x - sh * 20, alto - 0.9, auto.z - ch * 20);
-    const vista3d = disegno?.gruppo.visible;
-    if (disegno) disegno.gruppo.visible = false;
-    renderer.setRenderTarget(immagine);
-    renderer.render(scena, dietro);
-    renderer.setRenderTarget(null);
-    if (disegno) disegno.gruppo.visible = vista3d;
-  }
-  const s = $('scena').getBoundingClientRect(),
-    r = $('specchio').getBoundingClientRect(),
-    dove = [r.left - s.left + 3, s.bottom - r.bottom + 3, r.width - 6, r.height - 6];
-  renderer.autoClear = false;
-  renderer.setScissorTest(true);
-  renderer.setScissor(...dove);
-  renderer.setViewport(...dove);
-  renderer.render(vetro, piatta);
-  renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, s.width, s.height);
-  renderer.autoClear = true;
-}
+const occhi = creaSguardo(renderer.domElement, { dietro: () => giu('KeyB'), controller }),
+  specchio = creaSpecchio(renderer, $('specchio'));
 
 // --- telecamera: guarda dove va l'auto, non dove punta il muso, così il traverso si vede
 const avanti = new THREE.Vector3();
 function muoviCamera(dt) {
+  const sguardo = occhi.angolo;
   const vel = Math.hypot(auto.u, auto.v);
   if (vista === 0) {
     const verso = auto.h + (vel > 4 && auto.u > 0 ? Math.atan2(auto.v, auto.u) * 0.65 : 0);
@@ -481,12 +315,12 @@ function quadro(ora) {
   $('angolo').textContent = gradi > 9 ? `di traverso ${Math.round(gradi)}°` : 'in linea';
   const limite = vecchia ? oggi.GT.limitatore : auto.def.limitatore;
   $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';
-  muoviSguardo(dt);
+  occhi.muovi(dt);
   muoviCamera(dt);
   renderer.render(scena, camera);
-  disegnaSpecchio();
+  specchio.disegna(scena, auto, disegno?.gruppo, $('retro').checked && Math.abs(occhi.angolo) < 1.2);
 }
-vestiAuto();
+vesti();
 ricomincia();
 scriviPannello();
 misura();
@@ -508,7 +342,7 @@ window.provaGT = {
   scegli,
   suoni,
   get sguardo() {
-    return sguardo;
+    return occhi.angolo;
   },
   get auto() {
     return auto;

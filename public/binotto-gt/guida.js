@@ -6,9 +6,8 @@
 // - di traverso l'angolo lo decide chi guida (sterzo dentro = di più, controsterzo = di meno, gas = lo tiene) e ha un
 //   tetto: niente testacoda;
 // - raddrizzandosi il dietro non riparte dall'altra parte («aiuto in uscita»).
-// Stessi nomi e assi di public/binotto-gt/fisica.js, così al posto di quella si può mettere questa: x avanti, y a
-// sinistra; nel mondo avanti = (sin h, cos h), sinistra = (cos h, -sin h); r positiva = verso sinistra.
-import { VEICOLI } from './_prova-gt-veicoli.js';
+// Stessi nomi e assi di fisica.js (la guida di prima, che resta a Binotto Rally): x avanti, y a sinistra; nel mondo avanti = (sin h, cos h), sinistra = (cos h, -sin h); r positiva = verso sinistra.
+import { VEICOLI } from './veicoli.js?v=6da56f558b';
 export const PASSO = 1 / 240;
 const G = 9.81,
   GIRI = 60 / (2 * Math.PI);
@@ -409,7 +408,7 @@ export function compressioni(auto) {
   return auto.ruote.map((w, i) => ((w.carico - fermo[i < 2 ? 0 : 1]) / fermo[i < 2 ? 0 : 1]) * 0.05);
 }
 
-// pilota di prova: come public/binotto-gt/pilota.js, ma per ogni veicolo. Lo sterzo è una richiesta di tiro
+// pilota di prova: come pilota.js, ma per ogni veicolo. Lo sterzo è una richiesta di tiro
 export function pilota(pista, auto, localizza, prudenza = 0.72) {
   const D = auto.def,
     P = pista.punti,

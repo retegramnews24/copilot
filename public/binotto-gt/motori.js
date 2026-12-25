@@ -1,8 +1,12 @@
-// Binotto GT, i suoni nuovi (docs/binotto-gt.md, «Suono nuovo»). Stesso metodo di Sbinno Kart: nessuna nota da
+// Binotto GT, i suoni (docs/binotto-gt.md, «Guida nuova»; quelli di prima, suoni.js, restano a Binotto Rally). Rispetta
+// il suono spento dell'app (sound-pref.js). Stesso metodo di Sbinno Kart: nessuna nota da
 // sintetizzatore, all'avvio si simula il motore scoppio per scoppio e si registrano pezzi a più regimi, col gas aperto e
 // chiuso, che il gioco sfuma seguendo i giri. Qui i motori sono a quattro tempi con più cilindri: contano l'ordine degli
 // scoppi, i due scarichi (il borbottio del V8 nasce da lì), l'aspirazione, il turbo e il battito del diesel.
+import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
+
 const STATI = [1, 0];
+const VOLUME = 0.8;
 
 // angoli: quando scoppia ogni cilindro nei due giri del ciclo (0-1); banco: in quale scarico finisce
 const pari = n => Array.from({ length: n }, (_, i) => i / n);
@@ -264,7 +268,9 @@ export function creaSuoni() {
     vento,
     turbo,
     rombo,
-    livello = 0.8,
+    livello = 1, // volume scelto nel menu (0-1)
+    acceso = soundAllowed(),
+    fermo = false, // gioco in pausa
     marcia = null,
     gasPrima = 0,
     spinta = 0,
@@ -332,6 +338,21 @@ export function creaSuoni() {
       }
     });
   }
+  const forza = () => (acceso ? VOLUME * livello : 0);
+  const alza = () => ctx && uscita.gain.setTargetAtTime(forza(), ctx.currentTime, 0.05);
+  // una nota breve (semaforo, settori, giro)
+  function nota(t, f, dura, quanto = 0.12, tipo = 'sine') {
+    const o = ctx.createOscillator(),
+      g = ctx.createGain();
+    o.type = tipo;
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(quanto, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+    o.connect(g).connect(uscita);
+    o.start(t);
+    o.stop(t + dura + 0.02);
+  }
   // colpo secco di aria (scoppiettio, urto, innesto): rumore filtrato che si spegne
   function botto(t, f, forza, dura, q = 1.2) {
     const s = ctx.createBufferSource(),
@@ -351,13 +372,15 @@ export function creaSuoni() {
     get pronto() {
       return !!motore && motore.chi === scelto;
     },
+    // al primo tocco o tasto (i browser fanno partire il suono solo dopo un gesto)
     avvia() {
-      if (ctx) return void ctx.resume();
+      if (!acceso || fermo) return;
+      if (ctx) return void (ctx.state === 'suspended' && ctx.resume());
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio) return;
       ctx = new Audio();
       uscita = ctx.createGain();
-      uscita.gain.value = livello;
+      uscita.gain.value = forza();
       const limite = ctx.createDynamicsCompressor();
       limite.threshold.value = -12;
       limite.ratio.value = 5;
@@ -398,6 +421,7 @@ export function creaSuoni() {
       monta(scelto);
     },
     veicolo(chi) {
+      if (chi === scelto) return;
       scelto = chi;
       marcia = null;
       if (ctx) monta(chi);
@@ -463,12 +487,43 @@ export function creaSuoni() {
       if (ctx && rombo && forza > 1)
         botto(ctx.currentTime, 260 + forza * 40, Math.min(3, forza * 0.25), 0.25, 0.6);
     },
-    volume(v) {
-      livello = v;
-      if (ctx) uscita.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+    get acceso() {
+      return acceso;
     },
+    accendi(si) {
+      acceso = si;
+      if (si) this.avvia();
+      alza();
+    },
+    get volume() {
+      return livello;
+    },
+    regolaVolume(v) {
+      livello = Math.max(0, Math.min(1, Number(v) || 0));
+      alza();
+    },
+    // chi guarda la corsa non sente il motore della sua auto ferma
     zitto(si) {
-      if (ctx) uscita.gain.setTargetAtTime(si ? 0 : livello, ctx.currentTime, 0.05);
+      if (!ctx) return;
+      bus.gain.setTargetAtTime(si ? 0 : 1, ctx.currentTime, 0.05);
+      if (si) vento.g.setTargetAtTime(0, ctx.currentTime, 0.05);
+    },
+    pausa(si) {
+      fermo = si;
+      if (si) ctx?.suspend();
+      else if (acceso) ctx?.resume();
+    },
+    segnale(tipo) {
+      if (!ctx || !acceso) return;
+      const t = ctx.currentTime;
+      if (tipo === 'giro') {
+        nota(t, 784, 0.16);
+        nota(t + 0.14, 1047, 0.22);
+      } else if (tipo === 'record')
+        [784, 988, 1319].forEach((f, i) => nota(t + i * 0.12, f, 0.3, 0.14, 'triangle'));
+      else if (tipo === 'settore') nota(t, 1175, 0.1, 0.06);
+      else if (tipo === 'semaforo') nota(t, 440, 0.25, 0.12, 'square');
+      else if (tipo === 'via') nota(t, 880, 0.5, 0.14, 'square');
     }
   };
 }

@@ -1,9 +1,9 @@
-// Binotto GT, guida e suoni nuovi (docs/binotto-gt.md, «Guida nuova»), ancora in anteprima: ogni veicolo ha i suoi
+// Binotto GT, guida e suoni nuovi (docs/binotto-gt.md, «Guida nuova»): ogni veicolo ha i suoi
 // numeri, in curva non ondeggia, di traverso ci va solo se lo si chiede, ne esce senza ripartire dall'altra parte.
 import assert from 'node:assert/strict';
-import { VEICOLI } from '../anteprima/_prova-gt-veicoli.js';
-import { nuovaAuto, passo, PASSO, pilota } from '../anteprima/_prova-gt-guida.js';
-import { MOTORI, registraMotore, mescola } from '../anteprima/_prova-gt-suono.js';
+import { VEICOLI } from '../public/binotto-gt/veicoli.js';
+import { nuovaAuto, passo, PASSO, pilota } from '../public/binotto-gt/guida.js';
+import { MOTORI, registraMotore, mescola } from '../public/binotto-gt/motori.js';
 import { costruisciPista, fondo, localizza, partenza, urtaBarriere } from '../public/binotto-gt/pista.js';
 import { nuovoGiro, aggiornaGiro } from '../public/binotto-gt/giro.js';
 

@@ -14,8 +14,8 @@
 localStorage.setItem('binottoland-sound', 'off');
 import { pistaDa, calendario, PUNTI_F1, pistaEsiste } from '/binotto-gt/circuiti.js';
 import { fondo, postoGriglia, urtaBarriere, localizza } from '/binotto-gt/pista.js';
-import { nuovaAuto, passo, PASSO } from '/binotto-gt/fisica.js';
-import { pilotaAutomatico } from '/binotto-gt/pilota.js';
+import { nuovaAuto, passo, PASSO, pilota } from '/binotto-gt/guida.js';
+import { VEICOLI } from '/binotto-gt/veicoli.js';
 import { nuovoGiro, aggiornaGiro } from '/binotto-gt/giro.js';
 const pausa = ms => new Promise(r => setTimeout(r, ms));
 const IO = 'io';
@@ -36,7 +36,7 @@ function aggiornaPeers() {
 aggiornaPeers();
 
 // ---- la «corsa» finta (come server/games/binotto-gt-server.js, in piccolo)
-const room = { number: 3, creatore: IO, creatoreNome: 'Tu', fase: 'attesa', modo: 'giri', giri: 3, minuti: 5, pista: 'autodromo', tipo: 'singola', campionato: null, corsa: 0, viaAt: 0, fineAt: null, gara: {}, esito: null };
+const room = { number: 3, creatore: IO, creatoreNome: 'Tu', fase: 'attesa', modo: 'giri', giri: 3, minuti: 5, pista: 'autodromo', auto: 'gt', tipo: 'singola', campionato: null, corsa: 0, viaAt: 0, fineAt: null, gara: {}, esito: null };
 const piloti = [{ id: IO, name: 'Tu', colori: { scocca: '#66b8cf', striscia: '#303745' } }, ...AMICI.map(a => ({ id: a.id, name: a.name, colori: { scocca: a.shirt, striscia: '#303745' }, bot: a }))];
 const fase = () => (room.fase === 'via' && Date.now() >= room.viaAt ? 'corsa' : room.fase);
 function classificaCamp() {
@@ -46,7 +46,7 @@ function stato() {
   const now = Date.now();
   return {
     room: 'corsa-prova', number: room.number, creatore: room.creatore, creatoreNome: room.creatoreNome, fase: fase(),
-    modo: room.modo, giri: room.giri, minuti: room.minuti, pista: room.pista, tipo: room.tipo, corsa: room.corsa,
+    modo: room.modo, giri: room.giri, minuti: room.minuti, pista: room.pista, auto: room.auto, tipo: room.tipo, corsa: room.corsa,
     campionato: room.campionato ? { piste: room.campionato.piste, gara: room.campionato.gara, classifica: classificaCamp(), finito: room.campionato.finito, prossimaTra: room.campionato.prossimaAt ? room.campionato.prossimaAt - now : null } : null,
     viaTra: room.viaAt ? room.viaAt - now : null, fineTra: room.fineAt ? room.fineAt - now : null,
     piloti: piloti.filter(p => p.id === IO || inStanza).map(p => { const g = room.gara[p.id]; return { id: p.id, name: p.name, colori: p.colori, inGara: !!g, griglia: g?.griglia ?? null, giri: g?.giri ?? 0, migliore: g?.migliore ?? null, arrivo: g?.arrivo ?? null, finito: false }; }),
@@ -57,6 +57,7 @@ const corti = new URLSearchParams(location.search).get('giri');
 function via(p) {
   if (!['attesa', 'fine'].includes(fase())) return;
   if (pistaEsiste(p.pista)) room.pista = p.pista;
+  if (VEICOLI[p.auto]) room.auto = p.auto;
   room.giri = Number(corti) || p.giri || 3;
   room.minuti = p.minuti || 5;
   if (p.tipo === 'campionato') {
@@ -71,7 +72,7 @@ function avvia() {
   room.gara = {};
   piloti.forEach((p, i) => {
     room.gara[p.id] = { griglia: i, giri: 0, migliore: null, arrivo: null, strada: 0, giro: nuovoGiro(pista), indice: -1, ultimaT: null };
-    if (p.bot) { const g = postoGriglia(pista, i); p.auto = nuovaAuto(g.x, g.z, g.h); p.auto.indice = g.indice; }
+    if (p.bot) { const g = postoGriglia(pista, i); p.auto = nuovaAuto(g.x, g.z, g.h, VEICOLI[room.auto]); p.auto.indice = g.indice; }
   });
   room.corsa++; room.fase = 'via'; room.viaAt = Date.now() + 7000; room.esito = null;
   room.fineAt = room.modo === 'tempo' ? room.viaAt + room.minuti * 60000 : null;
@@ -138,6 +139,7 @@ addEventListener('message', e => {
   }
   if (t === 'exit') finto.close();
   if (t === 'send' && e.data.packet?.type === 'via') via(e.data.packet);
+  if (t === 'send' && e.data.packet?.type === 'ora') post('ora', { d: { c: e.data.packet.c, v: room.viaAt ? Date.now() - room.viaAt : null } });
   if (t === 'send' && e.data.packet?.type === 'pose') avanza(IO, e.data.packet.x, e.data.packet.z, e.data.packet.t);
 });
 const finto = {
@@ -189,7 +191,7 @@ setInterval(() => {
     if (Date.now() < room.viaAt) continue;
     for (const p of piloti) {
       if (!p.bot || room.gara[p.id]?.arrivo != null) continue;
-      passo(p.auto, { ...pilotaAutomatico(pista, p.auto, p.bot.prudenza), aiuti: { abs: true, trazione: true } }, suolo);
+      passo(p.auto, { ...pilota(pista, p.auto, localizza, p.bot.prudenza), aiuti: { abs: true, trazione: true } }, suolo);
       urtaBarriere(pista, p.auto);
     }
   }
@@ -199,9 +201,9 @@ setInterval(() => {
   for (const p of piloti.filter(x => x.bot)) {
     const a = p.auto;
     avanza(p.id, a.x, a.z, t);
-    post('pose', { id: p.id, p: [a.x, a.z, a.h, a.u, a.sterzo / 0.55, 0, room.gara[p.id]?.giri ?? 0] });
+    post('pose', { id: p.id, p: [a.x, a.z, a.h, a.u, a.sterzo / 0.6, 0, room.gara[p.id]?.giri ?? 0, a.v, a.r, t, 0] });
     const altre = piloti.filter(x => x !== p && x.auto).flatMap(x => [x.auto.x, x.auto.z, x.auto.h]);
-    dispatchEvent(new CustomEvent('binottoland-gt-live', { detail: { type: 'gt-live', cab: p.bot.slot, from: p.id, s: [a.x, a.z, a.h, Math.hypot(a.u, a.v), a.sterzo / 0.55, 0, a.roll || 0, a.pitch || 0, ...altre].map(v => Math.round(v * 100) / 100) } }));
+    dispatchEvent(new CustomEvent('binottoland-gt-live', { detail: { type: 'gt-live', cab: p.bot.slot, from: p.id, p: Object.keys(VEICOLI).indexOf(room.auto), s: [a.x, a.z, a.h, Math.hypot(a.u, a.v), a.volante, 0, a.roll || 0, a.pitch || 0, ...altre].map(v => Math.round(v * 100) / 100) } }));
   }
 }, 16);
 

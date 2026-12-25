@@ -39,4 +39,21 @@ assert.equal(gettoniVassoio(w), PRIZE_GETTONI, 'Bruno batte Anna a Monza');
 // il giorno dopo Anna può vincere di nuovo all'Autodromo
 w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'binotto-gt', score: 67000, pista: 'autodromo' }, (T += 25 * 3600000));
 assert.equal(gettoniVassoio(w), 2 * PRIZE_GETTONI);
-console.log('PASS Binotto GT, record per pista: gratis, 5 gettoni a chi lo batte, un premio al giorno per pista.');
+// guida nuova: un record per pista e veicolo, da zero; quelli di prima restano
+const nuovo = (chi, score, auto, quando) =>
+  useWallet(ctx, chi, { type: 'wallet-record', game: 'binotto-gt', score, pista: 'autodromo', auto }, quando);
+const prima = gettoniVassoio(w);
+T += 25 * 3600000;
+w = await nuovo(anna, 80000, 'gt', T);
+assert.equal(gettoniVassoio(w), prima, 'il primo tempo fissa il record e basta');
+w = await nuovo(anna, 79000, 'gt', (T += 1000));
+assert.equal(gettoniVassoio(w), prima + PRIZE_GETTONI);
+// un altro veicolo ha il suo record, ma il premio resta uno al giorno per pista
+w = await nuovo(anna, 95000, 'furgone', (T += 1000));
+w = await nuovo(anna, 94000, 'furgone', (T += 1000));
+assert.equal(gettoniVassoio(w), prima + PRIZE_GETTONI);
+const tutti = store.get(RECORDS_KEY);
+assert.equal(tutti['binotto-gt:autodromo'].score, 67000, 'il record della guida di prima resta');
+assert.equal(tutti['binotto-gt:autodromo:gt'].score, 79000);
+assert.equal(tutti['binotto-gt:autodromo:furgone'].score, 94000);
+console.log('PASS Binotto GT, record per pista e veicolo: gratis, 5 gettoni a chi lo batte, un premio al giorno per pista.');

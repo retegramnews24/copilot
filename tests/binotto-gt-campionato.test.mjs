@@ -3,10 +3,10 @@
 // il server cambia pista da solo dopo la pausa, dà i punti F1 e i 5 gettoni solo a chi vince il campionato.
 import assert from 'node:assert/strict';
 import { BinottoGTRoom, classificaCampionato, PAUSA_CAMPIONATO } from '../server/games/binotto-gt-server.js';
-import { fondo, postoGriglia, urtaBarriere } from '../public/binotto-gt/pista.js';
+import { fondo, postoGriglia, urtaBarriere, localizza } from '../public/binotto-gt/pista.js';
 import { pistaDa, calendario, giroMinimo } from '../public/binotto-gt/circuiti.js';
-import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/fisica.js';
-import { pilotaAutomatico } from '../public/binotto-gt/pilota.js';
+import { nuovaAuto, passo, PASSO, pilota } from '../public/binotto-gt/guida.js';
+import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
 assert.deepEqual(calendario('monaco', 3), ['monaco', 'autodromo', 'spa'], 'calendario: si ricomincia da capo');
 assert.equal(calendario('spa', 14).length, 14);
@@ -103,7 +103,7 @@ const anna = await entra(1, 'Anna');
 const bruno = await entra(2, 'Bruno');
 const manda = (s, p) => room.message(s, JSON.stringify(p));
 
-await manda(anna, { type: 'via', tipo: 'campionato', gare: 3, giri: 3, pista: 'monaco' });
+await manda(anna, { type: 'via', tipo: 'campionato', gare: 3, giri: 3, pista: 'monaco', auto: 'utilitaria' });
 let s = anna.stato();
 assert.equal(s.tipo, 'campionato');
 assert.equal(s.pista, 'monaco');
@@ -114,6 +114,7 @@ async function gara(atteso) {
   s = anna.stato();
   assert.equal(s.fase, 'via');
   assert.equal(s.pista, atteso, 'pista della gara');
+  assert.equal(s.auto, 'utilitaria', 'stessa auto per tutto il campionato');
   const pista = pistaDa(s.pista),
     suolo = (x, z, i) => fondo(pista, x, z, i);
   const viaAt = clock + s.viaTra;
@@ -123,7 +124,7 @@ async function gara(atteso) {
   ];
   for (const p of piloti) {
     const g = postoGriglia(pista, s.piloti.find(x => x.id === p.id).griglia);
-    p.auto = nuovaAuto(g.x, g.z, g.h);
+    p.auto = nuovaAuto(g.x, g.z, g.h, VEICOLI[s.auto]);
     p.auto.indice = g.indice;
     p.seq = 1e6 * (s.corsa || 1);
   }
@@ -131,7 +132,7 @@ async function gara(atteso) {
   let passi = 0;
   while (anna.stato().fase !== 'fine' && clock < viaAt + 20 * 60000) {
     for (const p of piloti) {
-      passo(p.auto, { ...pilotaAutomatico(pista, p.auto, p.prudenza), aiuti: { abs: true, trazione: true } }, suolo);
+      passo(p.auto, { ...pilota(pista, p.auto, localizza, p.prudenza), aiuti: { abs: true, trazione: true } }, suolo);
       urtaBarriere(pista, p.auto);
     }
     passi++;

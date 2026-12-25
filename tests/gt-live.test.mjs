@@ -83,6 +83,11 @@ assert.deepEqual(guarda.inbox.at(-1), { type: 'gt-live', cab: 2, from: '10', s: 
 live.message(ws(), rally, { type: 'gt-live', cab: 2, s: foto, p: 'x' }, (t += 100));
 assert.equal('p' in guarda.inbox.at(-1), false);
 
+// Binotto GT: p è il numero del veicolo
+live.message(amico, { inClub: true }, { type: 'gt-watch', cab: 1 }, (t += 10));
+live.message(io, chi, { type: 'gt-live', cab: 1, s: foto, p: 4 }, (t += 100));
+assert.equal(amico.inbox.at(-1).p, 4);
+
 // chi guarda e non si fa più sentire esce dall'elenco
 const prima = amico.inbox.length;
 live.message(io, chi, { type: 'gt-live', cab: 1, s: foto }, (t += GT_WATCH_FOR + 1000));

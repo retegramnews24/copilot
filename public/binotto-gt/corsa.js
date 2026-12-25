@@ -1,18 +1,24 @@
 // Binotto GT, corsa in più giocatori dentro il gioco (docs/binotto-gt.md, «Tappa 2»). Riceve dall'app lo stato della
-// stanza e le posizioni degli altri (binotto-gt-link.js), disegna le auto degli altri come fantasmi (si attraversano,
-// un po' trasparenti da vicino, col nome sopra), manda 10 volte al secondo la mia posizione, tiene semaforo, posto in
-// classifica, tempo che manca, stanza d'attesa e classifica finale. La guida resta in gioco.js.
+// stanza e le posizioni degli altri (binotto-gt-link.js), manda 10 volte al secondo la mia, tiene semaforo, posto in
+// classifica coi nomi, tempo che manca, stanza d'attesa e classifica finale. Tutti hanno la stessa auto, scelta da chi
+// crea la corsa. In gara le auto si toccano (contatti.js; richiesta del proprietario, 25 dicembre 2026): per questo
+// quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
+// attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { localizza, postoGriglia } from './pista.js?v=8016fb0979';
-import { creaAuto } from './auto3d.js?v=9a06b8ebda';
+import { vestiAuto } from './modelli.js?v=05f717e9d7';
+import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
+import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=f2c3ddc349';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
 import { PISTE, nomePista } from './circuiti.js?v=ba3c024494';
 
 const $ = id => document.getElementById(id);
-const RITARDO = 140; // ms: le auto degli altri si disegnano un attimo indietro, così il moto è morbido
 const OGNI = 100; // ms tra due posizioni mandate
+const LIBERA = 2500; // ms: chi è stato appena rimesso in pista non si tocca
+const limita = (x, a, b) => Math.max(a, Math.min(b, x));
+const tondo = (x, k = 100) => Math.round(x * k) / k;
 
-function etichetta(nome) {
+function etichetta(nome, colore) {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 64;
@@ -23,6 +29,10 @@ function etichetta(nome) {
   g.beginPath();
   g.roundRect((256 - w) / 2, 10, w, 44, 14);
   g.fill();
+  // le auto sono tutte uguali: il filo intorno al nome ha il colore del personaggio
+  g.strokeStyle = colore || '#f2c230';
+  g.lineWidth = 4;
+  g.stroke();
   g.fillStyle = '#ffffff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -35,14 +45,14 @@ function etichetta(nome) {
     new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true, sizeAttenuation: false })
   );
   s.scale.set(0.24, 0.06, 1);
-  s.position.y = 2.6;
+  s.layers.set(1);
   return s;
 }
 
 export function creaCorsa(opzioni) {
   // scena e pista cambiano a ogni gara del campionato (cambia, qui sotto)
-  let { scena, pista } = opzioni;
-  const { invia, avvisa, suoni } = opzioni;
+  let { scena, pista, veicolo } = opzioni;
+  const { invia, avvisa, suoni, renderer } = opzioni;
   let luciSentite = -1; // semaforo: un bip a ogni luce che si accende e uno più alto al via
   let stato = null,
     io = null,
@@ -54,21 +64,49 @@ export function creaCorsa(opzioni) {
     rimessa = false,
     corsaVista = null,
     seguito = null,
-    collegato = false;
-  const altri = new Map(); // id → { disegno, nome, campioni, giri, s, indice, angolo, x, z, h, st }
+    collegato = false,
+    miaLibera = 0, // fino a quando la mia auto non si tocca (rimessa in pista)
+    orologio = null, // corsa di cui si è misurato l'orologio
+    viaggio = Infinity, // andata e ritorno più corto di un messaggio «ora»
+    chiestoAt = -1e9,
+    ordineAt = 0,
+    ordineScritto = '';
+  // id → l'auto di un altro: { x, z, h, vx, vz, u, v, r, def } dov'è adesso, q l'ultimo pacchetto, scarto quanto la si
+  // vedeva lontana da lì (sfuma), solida se si tocca, disegno, nome, giri, s, indice, angolo, st, fr
+  const altri = new Map();
 
   function auto(id) {
     let a = altri.get(id);
     if (a) return a;
     const pil = stato?.piloti.find(p => p.id === id);
-    const disegno = creaAuto(pil?.colori || {});
-    const nome = etichetta(pil?.name || 'Pilota');
-    disegno.gruppo.add(nome);
-    disegno.gruppo.visible = false;
-    scena.add(disegno.gruppo);
-    a = { disegno, nome, campioni: [], giri: 0, indice: -1, angolo: 0 };
+    a = {
+      nome: etichetta(pil?.name || 'Pilota', pil?.colori?.scocca),
+      colori: pil?.colori || {},
+      q: null,
+      scarto: { x: 0, z: 0, h: 0 },
+      visto: 0,
+      libera: 0,
+      toccato: -1e9,
+      detto: -1e9,
+      solida: false,
+      giri: 0,
+      indice: -1,
+      angolo: 0,
+      st: 0
+    };
+    mettiDisegno(a);
     altri.set(id, a);
     return a;
+  }
+
+  function mettiDisegno(a) {
+    a.nome.removeFromParent();
+    a.disegno?.togli();
+    a.def = VEICOLI[veicolo];
+    a.disegno = vestiAuto(veicolo, renderer, a.colori);
+    a.disegno.gruppo.add(a.nome);
+    a.disegno.gruppo.visible = false;
+    scena.add(a.disegno.gruppo);
   }
 
   // stato della stanza arrivato: torna cosa deve fare il gioco ({ griglia: posto, box: true } a una corsa nuova)
@@ -76,13 +114,18 @@ export function creaCorsa(opzioni) {
     const prima = stato;
     stato = s;
     const ora = performance.now();
-    viaAt = Number.isFinite(s.viaTra) ? ora + s.viaTra : null;
+    // luce verde: provvisoria finché non risponde l'orologio del server (ora, qui sotto)
+    if (orologio !== s.corsa) ((orologio = s.corsa), (viaggio = Infinity), (chiestoAt = -1e9));
+    if (!Number.isFinite(s.viaTra)) viaAt = null;
+    else if (viaggio === Infinity) viaAt = ora + s.viaTra;
     fineAt = Number.isFinite(s.fineTra) ? ora + s.fineTra : null;
     io = s.piloti.find(p => p.id === player) || null;
     // chi non c'è più sparisce
     for (const [id, a] of altri)
       if (id === player || !s.piloti.some(p => p.id === id)) {
         a.disegno.togli();
+        a.nome.material.map.dispose();
+        a.nome.material.dispose();
         altri.delete(id);
       }
     const azioni = {};
@@ -98,40 +141,140 @@ export function creaCorsa(opzioni) {
     return azioni;
   }
 
-  function nuovaPosa(id, p) {
-    if (!Array.isArray(p) || p.length < 7) return;
-    const a = auto(id);
-    a.campioni.push({ t: performance.now(), x: p[0], z: p[1], h: p[2], u: p[3], st: p[4], fr: p[5] });
-    if (a.campioni.length > 12) a.campioni.shift();
-    a.giri = p[6];
+  // risposta del server: a metà del viaggio di andata e ritorno erano passati v millesimi dalla luce verde. Vale la
+  // misura col viaggio più corto (come Sbinno Kart)
+  function oraDalServer({ c, v }) {
+    const adesso = performance.now(),
+      quanto = adesso - c;
+    if (!Number.isFinite(v) || !(quanto >= 0) || quanto > viaggio + 4) return;
+    viaggio = quanto;
+    viaAt = adesso - quanto / 2 - v;
   }
 
-  const angolo = (a, b, f) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * f;
+  const angolo = x => Math.atan2(Math.sin(x), Math.cos(x));
+  // posizione arrivata: [x, z, h, u, sterzo, freno, giri, v, rotazione, millisecondi dalla luce verde, rimessa]
+  function nuovaPosa(id, p) {
+    if (!Array.isArray(p) || p.length < 7) return;
+    const a = auto(id),
+      ora = performance.now(),
+      suo = viaAt === null || !Number.isFinite(p[9]) ? NaN : viaAt + p[9],
+      t = (Math.abs(ora - suo) < 1500 ? suo : ora - 60) / 1000;
+    if (a.q && t <= a.q.t && a.q.t - t < 1) return; // arrivata in ritardo
+    const nuova = !a.q || ora / 1000 - a.q.t > 1.5;
+    a.q = nelMondo({ t, x: p[0], z: p[1], h: p[2], u: p[3], v: p[7] || 0, r: p[8] || 0 });
+    a.st = p[4];
+    a.fr = p[5];
+    a.giri = p[6];
+    // si tiene lo scarto da dove la si vedeva, che poi sfuma: niente scatti
+    const n = prevedi(a.q, ora / 1000);
+    a.scarto = nuova ? { x: 0, z: 0, h: 0 } : { x: a.x - n.x, z: a.z - n.z, h: angolo(a.h - n.h) };
+    const salto = Math.hypot(a.scarto.x, a.scarto.z) > 8;
+    if (salto) a.scarto = { x: 0, z: 0, h: 0 };
+    if (salto || p[10]) a.libera = ora + LIBERA;
+    a.visto = ora / 1000;
+    muovi(a, ora / 1000);
+  }
+  // l'auto di un altro dov'è all'istante t (secondi)
+  function muovi(a, t) {
+    const n = prevedi(a.q, t),
+      via = Math.exp(-Math.max(0, t - a.visto) * 7),
+      s = a.scarto;
+    a.visto = Math.max(a.visto, t);
+    s.x *= via;
+    s.z *= via;
+    s.h *= via;
+    a.x = n.x + s.x;
+    a.z = n.z + s.z;
+    a.h = n.h + s.h;
+    a.vx = n.vx;
+    a.vz = n.vz;
+    a.r = a.q.r;
+    nellAuto(a);
+  }
+
+  // --- urti. A ogni passo della guida: la mia auto contro quelle che si toccano. Torna la forza (m/s)
+  const corre = p => !!p?.inGara && p.arrivo == null && !p.finito;
+  function urti(mia, t) {
+    let forte = 0;
+    for (const [id, a] of altri) {
+      if (!a.solida || (a.x - mia.x) ** 2 + (a.z - mia.z) ** 2 > 400) continue;
+      muovi(a, t);
+      const { x, z, vx, vz, r } = a;
+      nelMondo(mia);
+      forte = Math.max(forte, contatto(mia, a));
+      nellAuto(mia);
+      a.scarto.x += a.x - x;
+      a.scarto.z += a.z - z;
+      const dx = a.vx - vx,
+        dz = a.vz - vz;
+      if (Math.hypot(dx, dz) < 0.25) continue;
+      // la spinta che ha preso l'altro si vede subito qui e gliela si racconta
+      const ora = performance.now(),
+        manca = limita(t - a.q.t, -0.1, AVANTI);
+      a.toccato = ora;
+      a.q.vx += dx;
+      a.q.vz += dz;
+      a.scarto.x -= dx * manca;
+      a.scarto.z -= dz * manca;
+      if (ora - a.detto < 120) continue;
+      a.detto = ora;
+      invia({ type: 'urto', a: id, x: tondo(dx), z: tondo(dz), r: tondo(limita(a.r - r, -3, 3)) });
+    }
+    return forte;
+  }
+  // l'altro telefono ha visto un urto con me: se l'ho già sentito qui non si conta due volte
+  function urtoDaFuori(mia, d) {
+    const a = altri.get(d.da),
+      ora = performance.now();
+    if (!a || fase() !== 'corsa' || !corre(io) || ora < miaLibera || ora - a.toccato < 300) return 0;
+    if (![d.x, d.z, d.r].every(Number.isFinite)) return 0;
+    a.toccato = ora;
+    nelMondo(mia);
+    mia.vx += d.x;
+    mia.vz += d.z;
+    mia.r = limita(mia.r + d.r, -4, 4);
+    nellAuto(mia);
+    return Math.hypot(d.x, d.z);
+  }
 
   // ogni fotogramma: auto degli altri, invio della mia posizione, cruscotto della corsa
   function aggiorna(dt, mia, giro, inGioco) {
-    const ora = performance.now(),
-      quando = ora - RITARDO;
-    for (const a of altri.values()) {
-      const c = a.campioni;
-      if (!c.length) continue;
-      let k = c.length - 1;
-      while (k > 0 && c[k - 1].t > quando) k--;
-      const b = c[k],
-        pr = c[k - 1] || b;
-      const f = b.t > pr.t ? Math.max(0, Math.min(1.5, (quando - pr.t) / (b.t - pr.t))) : 1;
-      a.x = pr.x + (b.x - pr.x) * f;
-      a.z = pr.z + (b.z - pr.z) * f;
-      a.h = angolo(pr.h, b.h, f);
-      a.st = pr.st + (b.st - pr.st) * f;
-      a.angolo += (b.u / 0.33) * dt;
-      a.disegno.aggiorna({ x: a.x, z: a.z, h: a.h, sterzo: a.st * 0.3, angolo: a.angolo, frena: b.fr });
-      a.disegno.gruppo.visible = ora - b.t < 5000; // chi non manda più niente sparisce
+    const ora = performance.now();
+    if (viaAt !== null && collegato && inGara() && ora - chiestoAt > (ora < viaAt ? 700 : 5000)) {
+      chiestoAt = ora;
+      invia({ type: 'ora', c: Math.round(ora) });
+    }
+    for (const [id, a] of altri) {
+      if (!a.q) continue;
+      muovi(a, ora / 1000);
+      const eta = ora / 1000 - a.q.t;
+      // si tocca chi è in gara come me e manda la posizione; mai da un momento all'altro mentre si è uno sull'altro
+      const puo =
+        inGioco &&
+        fase() === 'corsa' &&
+        corre(io) &&
+        corre(stato.piloti.find(p => p.id === id)) &&
+        eta < 1.5 &&
+        ora > miaLibera &&
+        ora > a.libera;
+      a.solida = puo && (a.solida || !tocco(mia, a));
+      a.angolo += (a.u / a.def.raggio) * dt;
+      a.disegno.aggiorna({
+        x: a.x,
+        z: a.z,
+        h: a.h,
+        sterzo: a.st * a.def.sterzoMax,
+        angolo: a.angolo,
+        frena: a.fr,
+        roll: limita((a.r * a.u) / 9.81, -1, 1) * a.def.molle.piega * (a.def.guida?.peso ?? 1)
+      });
+      a.disegno.gruppo.visible = eta < 5; // chi non manda più niente sparisce
       const vicino = Math.hypot(a.x - mia.x, a.z - mia.z);
-      a.disegno.trasparenza(inGioco && vicino < 12 ? 0.45 : 1);
+      a.disegno.trasparenza(inGioco && !a.solida && !ferma() && vicino < 12 ? 0.45 : 1);
       // il nome sfuma tra 16 e 10 m e sotto i 10 m sparisce: da vicino l'auto si vede già
       const chiaro = Math.max(0, Math.min(1, (vicino - 10) / 6));
       a.nome.visible = chiaro > 0;
+      a.nome.position.set(a.x, 1.6 + a.def.alto, a.z);
       a.nome.material.opacity = chiaro;
       const l = localizza(pista, a.x, a.z, a.indice);
       a.indice = l.i;
@@ -142,11 +285,13 @@ export function creaCorsa(opzioni) {
       invia({
         type: 'pose',
         seq: ++seq,
-        x: mia.x,
-        z: mia.z,
-        h: mia.h,
-        u: Math.hypot(mia.u, mia.v) * Math.sign(mia.u || 1),
-        st: Math.max(-1, Math.min(1, mia.sterzo / 0.55)),
+        x: tondo(mia.x),
+        z: tondo(mia.z),
+        h: tondo(angolo(mia.h), 1000),
+        u: tondo(mia.u),
+        v: tondo(mia.v),
+        w: tondo(limita(mia.r, -9, 9)),
+        st: tondo(limita(mia.sterzo / mia.def.sterzoMax, -1, 1)),
         fr: mia.frena ? 1 : 0,
         t: Math.round(tempoCorsa()),
         f: fuori ? 1 : 0,
@@ -189,30 +334,17 @@ export function creaCorsa(opzioni) {
       }
     } else sem.hidden = true;
     const info = $('posto');
-    if (!stato || fase() === 'attesa' || fase() === 'fine' || !io?.inGara) {
+    const gara = !!stato && (fase() === 'via' || fase() === 'corsa');
+    if (!gara || ora - ordineAt > 200) scriviOrdine(gara ? ordine(mia, giro) : [], ora);
+    if (!gara || !io?.inGara) {
       info.textContent = spettatore() ? 'Guardi la corsa · corri la prossima' : '';
       info.hidden = !info.textContent;
       return;
     }
-    // posto: giri fatti e strada nel giro, i miei dal mio cronometro e quelli degli altri dal server; prima del primo
-    // passaggio sul traguardo (in griglia, dietro la linea) la strada conta in negativo
-    const L = pista.lunghezza;
-    const miaS = localizza(pista, mia.x, mia.z, mia.indice).s;
-    const mie = giro.iniziato ? giro.giri * L + miaS : miaS > L / 2 ? miaS - L : miaS;
-    let posto = 1,
-      quanti = 1;
-    for (const [id, a] of altri) {
-      if (!stato.piloti.find(p => p.id === id)?.inGara) continue;
-      quanti++;
-      if (a.corsa !== stato.corsa) ((a.corsa = stato.corsa), (a.partito = false));
-      if (fase() === 'corsa' && a.s < 300) a.partito = true;
-      const sue = a.partito ? (a.giri || 0) * L + (a.s || 0) : (a.s || 0) > L / 2 ? a.s - L : a.s || 0;
-      if (sue > mie) posto++;
-    }
     let testo;
     if (stato.modo === 'giri')
       testo =
-        'P' + posto + '/' + quanti + ' · Giro ' + Math.min(stato.giri, giro.giri + 1) + '/' + stato.giri;
+        mioPosto + '° su ' + quanti + ' · giro ' + Math.min(stato.giri, giro.giri + 1) + ' di ' + stato.giri;
     else {
       const resta = fineAt === null ? 0 : Math.max(0, (fineAt - ora) / 1000);
       testo =
@@ -224,9 +356,71 @@ export function creaCorsa(opzioni) {
     info.hidden = false;
   }
 
+  // chi è davanti e chi dietro. Gara a giri: chi è arrivato, poi giri fatti e strada nel giro (i miei dal mio
+  // cronometro, quelli degli altri dal server); prima del primo passaggio sul traguardo (in griglia, dietro la linea) la
+  // strada conta in negativo. Miglior giro: dal tempo più basso, contato dal server
+  let mioPosto = 1,
+    quanti = 1;
+  function ordine(mia, giro) {
+    const L = pista.lunghezza,
+      righe = [];
+    for (const p of stato.piloti) {
+      if (!p.inGara) continue;
+      const a = altri.get(p.id);
+      let strada = -L;
+      if (p.id === io?.id) {
+        const s = localizza(pista, mia.x, mia.z, mia.indice).s;
+        strada = giro.iniziato ? giro.giri * L + s : s > L / 2 ? s - L : s;
+      } else if (a?.s !== undefined) {
+        if (a.corsa !== stato.corsa) ((a.corsa = stato.corsa), (a.partito = false));
+        if (a.giri > 0 || (fase() === 'corsa' && a.s < 300)) a.partito = true;
+        strada = a.partito ? (a.giri || 0) * L + a.s : a.s > L / 2 ? a.s - L : a.s;
+      }
+      righe.push({
+        id: p.id,
+        name: p.name,
+        strada,
+        arrivo: p.arrivo ?? Infinity,
+        migliore: p.migliore ?? Infinity
+      });
+    }
+    const meno = (a, b) => (a === b ? 0 : a - b);
+    righe.sort((a, b) =>
+      stato.modo === 'tempo' ? meno(a.migliore, b.migliore) : meno(a.arrivo, b.arrivo) || b.strada - a.strada
+    );
+    return righe;
+  }
+  function scriviOrdine(righe, ora) {
+    ordineAt = ora;
+    quanti = righe.length;
+    mioPosto = righe.findIndex(r => r.id === io?.id) + 1 || 1;
+    const tempo = r =>
+        stato.modo === 'tempo' && r.migliore < Infinity ? scriviTempo(r.migliore / 1000) : '',
+      scritto = righe.map(r => r.id + tempo(r)).join('|') + '|' + io?.id;
+    if (scritto === ordineScritto) return;
+    ordineScritto = scritto;
+    const lista = $('ordine');
+    lista.hidden = !righe.length;
+    lista.replaceChildren(
+      ...righe.map((r, i) => {
+        const li = document.createElement('li');
+        for (const [tipo, testo] of [
+          ['span', i + 1 + '°'],
+          ['b', r.name],
+          ['small', tempo(r)]
+        ])
+          if (testo) li.append(Object.assign(document.createElement(tipo), { textContent: testo }));
+        if (r.id === io?.id) li.className = 'io';
+        return li;
+      })
+    );
+  }
+
   // stanza d'attesa e classifica (stessa scheda). Chi crea sceglie: gara singola (pista; gara a giri o miglior giro)
   // o campionato (dalla pista scelta, 3, 5 o tutte le gare a giri, punti F1); gli altri vedono cosa ha scelto.
   for (const p of PISTE) $('stanza-pista').add(new Option(p.nome, p.id));
+  for (const id of ELENCO_VEICOLI)
+    $('stanza-auto').add(new Option(VEICOLI[id].nome + ' · ' + VEICOLI[id].detto, id));
   function campionatoScelto() {
     return $('tipo-campionato').checked;
   }
@@ -303,7 +497,8 @@ export function creaCorsa(opzioni) {
     // in pausa tra due gare del campionato niente scelte: la gara dopo parte da sola
     $('stanza-scelte').hidden = !capo || pausa;
     $('stanza-via').hidden = !capo || pausa;
-    $('stanza-via').textContent = s.fase === 'fine' ? (c?.finito ? 'Nuovo campionato o gara' : 'Nuova corsa') : 'Via!';
+    $('stanza-via').textContent =
+      s.fase === 'fine' ? (c?.finito ? 'Nuovo campionato o gara' : 'Nuova corsa') : 'Via!';
     if (s.fase === 'attesa' || s.fase === 'fine') {
       const modo = s.modo === 'tempo' ? 'tempo' : 'giri';
       if (!box.dataset.toccato) {
@@ -311,13 +506,19 @@ export function creaCorsa(opzioni) {
         $('scelta-giri').value = String(s.giri);
         $('scelta-minuti').value = String(s.minuti);
         $('stanza-pista').value = s.pista || 'autodromo';
+        $('stanza-auto').value = veicolo;
         $('tipo-' + (s.tipo === 'campionato' ? 'campionato' : 'singola')).checked = true;
         mostraScelte();
       }
     }
     if (!capo && (s.fase === 'attesa' || s.fase === 'fine') && !pausa)
       $('stanza-nota').textContent +=
-        (s.tipo === 'campionato' ? ' Campionato' : ' Gara singola') + ' · ' + nomePista(s.pista) + '.';
+        (s.tipo === 'campionato' ? ' Campionato' : ' Gara singola') +
+        ' · ' +
+        nomePista(s.pista) +
+        ' · tutti con: ' +
+        nomeVeicolo(s.auto) +
+        '.';
   }
   // conto alla rovescia della gara dopo del campionato (a ogni fotogramma, dal ciclo del gioco)
   function contoStanza() {
@@ -334,6 +535,7 @@ export function creaCorsa(opzioni) {
       type: 'via',
       tipo: campionato ? 'campionato' : 'singola',
       pista: $('stanza-pista').value,
+      auto: $('stanza-auto').value,
       gare: Number($('scelta-gare').value),
       modo: !campionato && $('modo-tempo').checked ? 'tempo' : 'giri',
       giri: Number($('scelta-giri').value),
@@ -347,6 +549,7 @@ export function creaCorsa(opzioni) {
     'scelta-giri',
     'scelta-minuti',
     'stanza-pista',
+    'stanza-auto',
     'scelta-gare',
     'tipo-singola',
     'tipo-campionato'
@@ -368,12 +571,20 @@ export function creaCorsa(opzioni) {
   function autoSeguita() {
     if (!seguito || !altri.has(seguito)) cambiaSeguito(1);
     const a = altri.get(seguito);
-    return a?.x === undefined ? null : a;
+    return a?.q ? a : null;
   }
 
   return {
     nuovoStato,
     nuovaPosa,
+    ora: oraDalServer,
+    urti,
+    urtoDaFuori,
+    // chi crea la corsa ha scelto un altro veicolo: cambiano le auto di tutti
+    vesti(id) {
+      veicolo = id;
+      for (const a of altri.values()) mettiDisegno(a);
+    },
     aggiorna,
     contoStanza,
     scrittaGara: () => (stato ? scrittaGara(stato) : ''),
@@ -384,7 +595,9 @@ export function creaCorsa(opzioni) {
         a.disegno.gruppo.removeFromParent();
         s.add(a.disegno.gruppo);
         a.indice = -1;
-        a.campioni.length = 0;
+        a.q = null;
+        a.s = undefined;
+        a.disegno.gruppo.visible = false;
       }
       scena = s;
       pista = p;
@@ -402,7 +615,7 @@ export function creaCorsa(opzioni) {
       collegato = si;
     },
     segnaFuori: () => (fuori = true),
-    segnaRimessa: () => (rimessa = true),
+    segnaRimessa: () => ((rimessa = true), (miaLibera = performance.now() + LIBERA)),
     cambiaSeguito,
     autoSeguita
   };

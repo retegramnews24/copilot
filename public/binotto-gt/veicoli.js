@@ -1,5 +1,6 @@
-// Binotto GT, veicoli della guida nuova (docs/binotto-gt.md, «Guida nuova»). Solo numeri: ogni veicolo ha peso, trazione,
-// motore, marce, gomme e molle suoi; la guida (_prova-gt-guida.js) è la stessa per tutti.
+// Binotto GT, i cinque veicoli (docs/binotto-gt.md, «Guida nuova»). Solo numeri: ogni veicolo ha peso, trazione, motore,
+// marce, gomme e molle suoi; la guida (guida.js) è la stessa per tutti. Li legge anche il server (nomi e record).
+// sagoma: metri dal centro al muso e alla coda, e larghezza senza specchietti (urti tra le auto, contatti.js).
 const base = {
   retro: 3.2,
   rendimento: 0.88,
@@ -50,6 +51,7 @@ export const VEICOLI = {
     molle: { affonda: 0.022, piega: 0.028, becco: 4.2, rollio: 4.4, smorza: 0.55 },
     motore: 'gt',
     occhi: [0.33, 1.0, -0.1], // di chi guida, nel modello
+    sagoma: { davanti: 2.35, dietro: 2.36, largo: 1.9 },
     alto: 1 // altezza rispetto alla GT, per le viste da fuori
   },
   muscle: {
@@ -89,6 +91,7 @@ export const VEICOLI = {
     motore: 'v8',
     occhi: [0.4, 1.09, -0.22],
     volante: 0.295, // la forma del volante è già inclinata: serve per farlo girare sul suo perno
+    sagoma: { davanti: 2.18, dietro: 2.53, largo: 1.84 },
     alto: 1.06
   },
   utilitaria: {
@@ -124,6 +127,7 @@ export const VEICOLI = {
     molle: { affonda: 0.05, piega: 0.085, becco: 3, rollio: 3, smorza: 0.42 },
     motore: 'tre',
     occhi: [0.33, 1.13, -0.2],
+    sagoma: { davanti: 1.61, dietro: 1.88, largo: 1.7 },
     alto: 1.22
   },
   berlina: {
@@ -159,6 +163,7 @@ export const VEICOLI = {
     molle: { affonda: 0.035, piega: 0.055, becco: 3.2, rollio: 3.2, smorza: 0.5 },
     motore: 'turbo',
     occhi: [0.37, 1.11, -0.2],
+    sagoma: { davanti: 2.18, dietro: 2.57, largo: 1.9 },
     alto: 1.15
   },
   furgone: {
@@ -194,6 +199,12 @@ export const VEICOLI = {
     molle: { affonda: 0.055, piega: 0.15, becco: 2.2, rollio: 2.0, smorza: 0.36 },
     motore: 'diesel',
     occhi: [0.42, 1.62, 0.78],
+    sagoma: { davanti: 2.27, dietro: 2.67, largo: 2.04 },
     alto: 1.75
   }
 };
+// l'ordine è anche il numero dell'auto nelle fotografie dei cabinati (gt-cabinato.js): i nuovi si aggiungono in fondo
+export const ELENCO_VEICOLI = Object.keys(VEICOLI);
+export const VEICOLO_BASE = 'gt';
+export const veicoloEsiste = id => typeof id === 'string' && Object.hasOwn(VEICOLI, id);
+export const nomeVeicolo = id => VEICOLI[veicoloEsiste(id) ? id : VEICOLO_BASE].nome;

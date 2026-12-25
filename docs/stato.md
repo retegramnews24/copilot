@@ -126,8 +126,6 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
 - **Da provare sull'app vera**: online con telefoni veri e amici, suono, controller vero.
 - **Decisi dal proprietario**: nome Sbinno Kart; kart che si urtano; fino a 8; computer nei posti vuoti a scelta di chi
   crea; gettoni come GT e Rally.
-- **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
-  realistico come quello dei kart.
 
 ## Jukebox vero in sala biliardo (24 dicembre 2026, su `main` dalla 1.1.31)
 
@@ -144,12 +142,13 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
 ## Binotto GT rifatto: guida, suoni, veicoli, piste (24 dicembre 2026, in corso)
 
 - Richiesta del proprietario; `docs/binotto-gt.md`, «Guida nuova, veicoli e suoni nuovi». Guardie e ladri dopo.
-- **Fatto:** guida e suoni nuovi con 5 veicoli, solo nella pagina di prova `anteprima/_prova-gt-guida.html`; il gioco vero
-  non è toccato. **I cinque veicoli sono approvati dal proprietario.** Approvati anche ruote che slittano,
+- **Nel gioco vero, solo su `staging`** (25 dicembre 2026): guida, suoni e 5 veicoli nuovi; in corsa tutti con la stessa
+  auto scelta da chi la crea, auto che si urtano, posizione coi nomi, record nuovi per veicolo e pista, cabinati. **Da
+  provare su staging:** due telefoni in corsa (urti), consumo con più auto, cabinati 1 e 2. **I cinque veicoli sono approvati dal proprietario.** Approvati anche ruote che slittano,
   sguardo e specchietto («ora perfetto»; specchietto poi ingrandito).
 - **Modelli delle cinque auto fatti in Blender e approvati** (25 dicembre 2026): nella pagina di prova coi modelli veri e la
   vista dal posto di guida; misure del furgone cambiate, guida uguale. **Da provare:** il consumo su un telefono vero.
-- **Poi:** piste, e infine nel gioco (con online, cabinati e record).
+- **Poi:** piste.
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 
