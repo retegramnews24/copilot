@@ -49,7 +49,8 @@ export const VEICOLI = {
     frenata: 1.35,
     molle: { affonda: 0.022, piega: 0.028, becco: 4.2, rollio: 4.4, smorza: 0.55 },
     motore: 'gt',
-    corpo: [1, 1, 1]
+    occhi: [0.33, 1.0, -0.1], // di chi guida, nel modello
+    alto: 1 // altezza rispetto alla GT, per le viste da fuori
   },
   muscle: {
     ...base,
@@ -86,7 +87,9 @@ export const VEICOLI = {
     cambiata: 0.26,
     molle: { affonda: 0.06, piega: 0.095, becco: 2.6, rollio: 2.6, smorza: 0.35 },
     motore: 'v8',
-    corpo: [1.03, 1.06, 1.08]
+    occhi: [0.4, 1.09, -0.22],
+    volante: 0.295, // la forma del volante è già inclinata: serve per farlo girare sul suo perno
+    alto: 1.06
   },
   utilitaria: {
     ...base,
@@ -120,7 +123,8 @@ export const VEICOLI = {
     rollioDavanti: 0.45,
     molle: { affonda: 0.05, piega: 0.085, becco: 3, rollio: 3, smorza: 0.42 },
     motore: 'tre',
-    corpo: [0.86, 1.22, 0.76]
+    occhi: [0.33, 1.13, -0.2],
+    alto: 1.22
   },
   berlina: {
     ...base,
@@ -154,7 +158,8 @@ export const VEICOLI = {
     frenata: 1.15,
     molle: { affonda: 0.035, piega: 0.055, becco: 3.2, rollio: 3.2, smorza: 0.5 },
     motore: 'turbo',
-    corpo: [1, 1.15, 1.06]
+    occhi: [0.37, 1.11, -0.2],
+    alto: 1.15
   },
   furgone: {
     ...base,
@@ -162,11 +167,11 @@ export const VEICOLI = {
     detto: 'pesante, si piega, ci vuole anticipo',
     massa: 2300,
     inerzia: 4900,
-    a: 1.45,
-    b: 1.75,
-    carreggiata: 1.72,
+    a: 1.22,
+    b: 1.48,
+    carreggiata: 1.62,
     altezza: 0.84,
-    raggio: 0.34,
+    raggio: 0.36,
     presa: 0.94,
     dietro: 1.04,
     picco: 0.17,
@@ -188,6 +193,7 @@ export const VEICOLI = {
     cambiata: 0.32,
     molle: { affonda: 0.055, piega: 0.15, becco: 2.2, rollio: 2.0, smorza: 0.36 },
     motore: 'diesel',
-    corpo: [1.08, 1.75, 1.2]
+    occhi: [0.42, 1.62, 0.78],
+    alto: 1.75
   }
 };

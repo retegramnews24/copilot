@@ -279,9 +279,20 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 - **Guardarsi intorno e specchietto** (richiesta del proprietario): mouse premuto e trascinato, levetta destra del
   controller (giù = dietro), B per guardare dietro; specchietto in alto al centro (largo quasi due terzi della
   scena, «più grande»), si spegne dal pannello.
-- **Modelli in Blender:** la forma la decide il proprietario («voglio darti io l'input di come farla»), guardando il
-  lavoro dal vivo nel suo Blender. `blender/gt_auto_build.py` → `blender/gt-auto.blend` è solo una **bozza** della GT,
-  non approvata (circa 19.000 triangoli da ridurre, specchietti da rifare): si può cambiare o buttare.
+- **Modelli veri, tutti e cinque approvati dal proprietario** (25 dicembre 2026), nella pagina di prova al posto della GT
+  stirata: `public/binotto-gt/models/<veicolo>.glb`, tra 18.000 e 21.000 triangoli e tra 108 e 232 KB l'uno. Li carica
+  `anteprima/_prova-gt-modelli.js`, che verso chi lo usa si comporta come `auto3d.js`. Nomi dei pezzi in tutti i file:
+  `carrozzeria`, `parti`, `cromature` (solo muscle), `vetri`, `scritte`, `fari`, `stop`, `volante`, `ruota_AS`,
+  `ruota_AD`, `ruota_PS`, `ruota_PD`; volante e ruote hanno l'origine sul perno. Muscle car partita da un modello CC0
+  («1968 Mustang GT Fastback» di Tryder, Blend Swap); le altre costruite da zero. Se un file manca torna l'auto fatta nel
+  codice.
+- **Vista dal posto di guida** in più (C): occhi di ogni veicolo in `occhi` (`_prova-gt-veicoli.js`), volante che gira.
+- **Furgone, misure nuove** come il modello: assi a 1,22 e 1,48 m, carreggiata 1,62, ruote da 0,36 (prima 1,45, 1,75,
+  1,72 e 0,34). La guida approvata resta quella: 0-100 in 10,8 s (prima 10,9), massima 162 (161), frenata da 100 un metro
+  e mezzo più lunga, giro uguale.
+- **Consumo:** un'auto vera costa 11-12 disegni più l'ombra, contro i 7 di quella nel codice: con 9 auto in vista 141
+  disegni e 206.000 triangoli (con una 29 e 44.000). **Da provare su un telefono vero** prima di metterle nel gioco.
+- `blender/gt-auto.blend` e `gt_auto_build.py` sono la vecchia bozza della GT, superata.
 - **Suono:** motori simulati scoppio per scoppio come sui kart, a sei regimi, gas aperto e chiuso; turbo, scoppiettii,
   innesto, gomme, vento.
 
@@ -293,8 +304,8 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 | Utilitaria | davanti | 7,7 s | 189 | 1:20 | tre cilindri |
 | Furgone | dietro | 10,9 s | 161 | 1:28 | diesel |
 
-Scelta di Claude da confermare: quali veicoli e i loro numeri. Nella pagina hanno tutti la forma della GT stirata: i
-modelli veri sono il prossimo passo. Entrando nel gioco i record attuali non sono più confrontabili (da decidere allora).
+Entrando nel gioco i record attuali non sono più confrontabili (da decidere allora), e va deciso come si sceglie il veicolo
+nelle corse in più giocatori.
 Prova: `tests/binotto-gt-guida.test.mjs`.
 
 ## Prove

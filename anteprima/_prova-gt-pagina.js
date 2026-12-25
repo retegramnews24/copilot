@@ -10,6 +10,7 @@ import * as oggi from '/binotto-gt/fisica.js';
 import { VEICOLI } from './_prova-gt-veicoli.js';
 import { nuovaAuto, passo, PASSO, compressioni, GUIDA, CURSORI, pilota } from './_prova-gt-guida.js';
 import { creaSuoni } from './_prova-gt-suono.js';
+import { creaVeicolo } from './_prova-gt-modelli.js';
 
 const $ = id => document.getElementById(id);
 // ogni veicolo ha i suoi valori: di base quelli scelti dal proprietario, poi quelli dei cursori
@@ -120,18 +121,19 @@ function creaTracce(dove) {
 }
 fumo = creaTracce(scena);
 
-// per ora tutti i veicoli usano la forma della GT stirata sulle loro misure: i modelli veri si fanno in Blender
-function vestiAuto() {
+// il modello arriva da un file: finché non c'è resta quello di prima; se il file manca si usa l'auto fatta nel codice
+async function vestiAuto() {
+  const k = chi;
+  let nuovo;
+  try {
+    nuovo = await creaVeicolo(k, VEICOLI[k], renderer);
+  } catch (e) {
+    console.error(e);
+    nuovo = creaAuto({ scocca: COLORI[k], striscia: '#14120f', abitacolo: true });
+  }
+  if (k !== chi) return nuovo.togli(); // intanto si è scelto un altro veicolo
   disegno?.togli();
-  disegno = creaAuto({ scocca: COLORI[chi], striscia: '#14120f', abitacolo: true });
-  const D = VEICOLI[chi];
-  disegno.corpo.scale.set(...D.corpo);
-  disegno.gruppo.children
-    .filter(o => o.isGroup && o !== disegno.corpo)
-    .forEach((perno, i) => {
-      perno.position.set((i % 2 ? -1 : 1) * D.carreggiata * 0.5, D.raggio, i < 2 ? D.a : -D.b);
-      perno.scale.setScalar(D.raggio / 0.33);
-    });
+  disegno = nuovo;
   scena.add(disegno.gruppo);
 }
 function mettiAuto(posto = partenza(pista)) {
@@ -190,7 +192,7 @@ $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
   scena = nuovaScena();
   fumo = creaTracce(scena);
-  vestiAuto();
+  if (disegno) scena.add(disegno.gruppo);
   ricomincia();
   $('pista').blur();
 };
@@ -266,7 +268,7 @@ addEventListener('keydown', e => {
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
   tasti.add(e.code);
-  if (e.code === 'KeyC') vista = (vista + 1) % 3;
+  if (e.code === 'KeyC') vista = (vista + 1) % 4;
   if (e.code === 'KeyR') rimetti();
   if (e.code === 'KeyE') auto.chiesta = 1;
   if (e.code === 'KeyQ') auto.chiesta = -1;
@@ -304,7 +306,7 @@ function comandi() {
       s = Math.abs(x) < morta ? 0 : (x - Math.sign(x) * morta) / (1 - morta);
     const premuti = p.buttons.map(b => b.pressed),
       appena = i => premuti[i] && !padPrima[i];
-    if (appena(3)) vista = (vista + 1) % 3;
+    if (appena(3)) vista = (vista + 1) % 4;
     if (appena(8)) rimetti();
     if (appena(5)) auto.chiesta = 1;
     if (appena(4)) auto.chiesta = -1;
@@ -376,15 +378,15 @@ function disegnaSpecchio() {
   if ((pari = !pari)) {
     const sh = Math.sin(auto.h),
       ch = Math.cos(auto.h),
-      alto = 1.15 * Math.max(1, VEICOLI[chi].corpo[1] * 0.9);
+      alto = 1.15 * Math.max(1, VEICOLI[chi].alto * 0.9);
     dietro.position.set(auto.x - sh * 1.2, alto, auto.z - ch * 1.2);
     dietro.lookAt(auto.x - sh * 20, alto - 0.9, auto.z - ch * 20);
-    const vista3d = disegno.gruppo.visible;
-    disegno.gruppo.visible = false;
+    const vista3d = disegno?.gruppo.visible;
+    if (disegno) disegno.gruppo.visible = false;
     renderer.setRenderTarget(immagine);
     renderer.render(scena, dietro);
     renderer.setRenderTarget(null);
-    disegno.gruppo.visible = vista3d;
+    if (disegno) disegno.gruppo.visible = vista3d;
   }
   const s = $('scena').getBoundingClientRect(),
     r = $('specchio').getBoundingClientRect(),
@@ -407,14 +409,21 @@ function muoviCamera(dt) {
     const verso = auto.h + (vel > 4 && auto.u > 0 ? Math.atan2(auto.v, auto.u) * 0.65 : 0);
     camH += Math.atan2(Math.sin(verso - camH), Math.cos(verso - camH)) * (1 - Math.exp(-dt * 6));
     avanti.set(Math.sin(camH + sguardo), 0, Math.cos(camH + sguardo));
-    const alta = 1.5 + VEICOLI[chi].corpo[1] * 0.85;
+    const alta = 1.5 + VEICOLI[chi].alto * 0.85;
     camPos.set(auto.x, alta, auto.z).addScaledVector(avanti, -5.9 - vel * 0.022);
     camGuarda.set(auto.x, 1, auto.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
+  } else if (vista === 3 && disegno) {
+    // dal posto di guida: gli occhi stanno dentro la scocca e si muovono con lei
+    disegno.gruppo.updateMatrixWorld(true);
+    disegno.testa.getWorldPosition(camPos);
+    avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
+    camGuarda.copy(camPos).addScaledVector(avanti, 20);
+    camGuarda.y -= 1.2 + auto.pitch * 20;
   } else {
     avanti.set(Math.sin(auto.h), 0, Math.cos(auto.h));
     const su = vista === 1 ? 1.15 : 1.3;
     camPos
-      .set(auto.x, (su - auto.pitch) * Math.max(1, VEICOLI[chi].corpo[1] * 0.95), auto.z)
+      .set(auto.x, (su - auto.pitch) * Math.max(1, VEICOLI[chi].alto * 0.95), auto.z)
       .addScaledVector(avanti, vista === 1 ? 1.2 : 2.35);
     // guardandosi intorno dal cofano la testa sta in mezzo all'auto
     avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
@@ -425,6 +434,7 @@ function muoviCamera(dt) {
   camera.lookAt(camGuarda);
   if (vista) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo));
   camera.fov += (60 + Math.min(16, vel * 0.22) - camera.fov) * Math.min(1, dt * 4);
+  camera.near = vista === 3 ? 0.06 : 0.3; // dentro, volante e montanti sono vicini
   camera.updateProjectionMatrix();
 }
 function misura() {
@@ -459,12 +469,11 @@ function quadro(ora) {
     fumo.passo(auto, dt);
   }
   const vel = Math.hypot(auto.u, auto.v);
-  disegno.aggiorna(auto, vecchia ? oggi.compressioni(auto) : compressioni(auto));
-  disegno.gruppo.visible = vista === 0;
-  if (!vecchia)
-    disegno.gruppo.children
-      .filter(o => o.isGroup && o !== disegno.corpo)
-      .forEach((perno, i) => (perno.children[0].rotation.x = auto.ruote[i].vista));
+  if (disegno) {
+    disegno.aggiorna(auto, vecchia ? oggi.compressioni(auto) : compressioni(auto));
+    disegno.gruppo.visible = vista === 0 || vista === 3;
+    disegno.dentro(vista === 3);
+  }
   $('tempo').textContent = scriviTempo(giro.tempo);
   $('kmh').textContent = Math.round(vel * 3.6);
   $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
@@ -484,6 +493,18 @@ misura();
 requestAnimationFrame(quadro);
 window.provaGT = {
   pronto: true,
+  renderer,
+  camera,
+  VEICOLI,
+  set vista(n) {
+    vista = n;
+  },
+  get disegno() {
+    return disegno;
+  },
+  get scena() {
+    return scena;
+  },
   scegli,
   suoni,
   get sguardo() {

@@ -147,7 +147,9 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
 - **Fatto:** guida e suoni nuovi con 5 veicoli, solo nella pagina di prova `anteprima/_prova-gt-guida.html`; il gioco vero
   non è toccato. **I cinque veicoli sono approvati dal proprietario.** Approvati anche ruote che slittano,
   sguardo e specchietto («ora perfetto»; specchietto poi ingrandito).
-- **Poi:** modelli delle auto in Blender, piste, e infine nel gioco (con online, cabinati e record).
+- **Modelli delle cinque auto fatti in Blender e approvati** (25 dicembre 2026): nella pagina di prova coi modelli veri e la
+  vista dal posto di guida; misure del furgone cambiate, guida uguale. **Da provare:** il consumo su un telefono vero.
+- **Poi:** piste, e infine nel gioco (con online, cabinati e record).
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 
