@@ -279,6 +279,9 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 - **Guardarsi intorno e specchietto** (richiesta del proprietario): mouse premuto e trascinato, levetta destra del
   controller (giù = dietro), B per guardare dietro; specchietto in alto al centro (largo quasi due terzi della
   scena, «più grande»), si spegne dal pannello.
+- **Modelli in Blender:** la forma la decide il proprietario («voglio darti io l'input di come farla»), guardando il
+  lavoro dal vivo nel suo Blender. `blender/gt_auto_build.py` → `blender/gt-auto.blend` è solo una **bozza** della GT,
+  non approvata (circa 19.000 triangoli da ridurre, specchietti da rifare): si può cambiare o buttare.
 - **Suono:** motori simulati scoppio per scoppio come sui kart, a sei regimi, gas aperto e chiuso; turbo, scoppiettii,
   innesto, gomme, vento.
 
