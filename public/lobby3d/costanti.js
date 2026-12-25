@@ -34,5 +34,6 @@ export const BOARD = [
   ['scopa', 'Scopa'],
   ['battaglia-navale', 'Battaglia navale'],
   ['briscola', 'Briscola'],
-  ['briscola-in-cinque', 'Briscola in cinque']
+  ['briscola-in-cinque', 'Briscola in cinque'],
+  ['risiko', 'Risiko']
 ];

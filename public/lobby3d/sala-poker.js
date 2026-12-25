@@ -9,7 +9,7 @@ import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { creaTv } from './tv-sala.js?v=d4059f9b8e';
+import { creaTv } from './tv-sala.js?v=d5059de00c';
 import { createFuoco, FUOCO } from './fuoco.js?v=ec5c1b1d36';
 import { personaggi } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { cittaFrammento, disegnaPubblicita } from './citta-viva.js?v=97fbe73739';
@@ -21,7 +21,7 @@ import { creaBarman, barModello } from './barman.js?v=8969001577';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=508c175729';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaStanzaChiusa } from './stanza-chiusa.js?v=79c3c22874';
+import { creaStanzaChiusa } from './stanza-chiusa.js?v=8515a76dc3';
 import { creaPoker } from './poker.js?v=e8c970db6e';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)

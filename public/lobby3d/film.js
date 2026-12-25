@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { embedYouTube } from '../cinema/youtube.js?v=c237aa9fc5';
-import { SCREEN_W, SCREEN_H } from './costanti.js?v=ad27530f7e';
+import { SCREEN_W, SCREEN_H } from './costanti.js?v=92ebdb680b';
 
 // Un riquadro col video che non si deve vedere (schermo alle spalle, fuori dalla sala): resta «visibile» ma piccolo
 // nell'angolo, trasparente e dietro la scena 3D. Con visibility:hidden o fuori dallo schermo i telefoni possono mettere

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CINEMA_END, SCREEN_Y, SCREEN_W, SCREEN_H } from './costanti.js?v=ad27530f7e';
+import { CINEMA_END, SCREEN_Y, SCREEN_W, SCREEN_H } from './costanti.js?v=92ebdb680b';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 
 export function buildProjector(kit) {

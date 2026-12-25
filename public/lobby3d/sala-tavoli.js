@@ -1,4 +1,4 @@
-import { BOARD, H } from './costanti.js?v=ad27530f7e';
+import { BOARD, H } from './costanti.js?v=92ebdb680b';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { createTableLive } from './table-live.js?v=df2df46159';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { buildScarabeoTable, SCARABEO_LAYOUT } from './table-scarabeo.js?v=f4a851f251';
 import { buildNavaleTable, NAVALE_LAYOUT } from './table-navale.js?v=d3cd66386e';
 import { buildChessTable, CHESS_LAYOUT, buildDamaTable, DAMA_LAYOUT } from './table-scacchi.js?v=7ecc7d5df1';
+import { buildRisikoTable } from './table-risiko.js?v=5c76ddd7be';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
 
 export function buildCardRoom(kit) {
@@ -41,7 +42,7 @@ export function buildCardRoom(kit) {
       g.fillStyle = '#e1c995';
       g.textAlign = 'center';
       g.font = 'bold 26px Georgia';
-      g.fillText(title, w / 2, 360);
+      if (title !== 'Risiko') g.fillText(title, w / 2, 360); // Risiko ha già il nome sul tabellone
       // sul panno solo il nome del gioco: su ogni tavolo ci sono i pezzi veri (modelli di Blender, più sotto)
     });
   // rettangolo w × h con gli angoli tondi di raggio r, centrato
@@ -79,10 +80,13 @@ export function buildCardRoom(kit) {
   let navalTable = null; // [x, z] del tavolo di Battaglia navale, se c'è
   let chessTable = null,
     damaTable = null; // [x, z] dei tavoli di Scacchi e Dama, se ci sono
+  let risikoTable = null; // [x, z] del tavolo di Risiko, se c'è
   BOARD.forEach(([key, title], i) => {
     if (!avail.has(key)) return;
-    const x = ((i % 3) - 1) * 4.1,
-      z = -8.8 - Math.floor(i / 3) * 3.55;
+    // tre file da tre e, in fondo sotto la locandina, Risiko da solo al centro (24 dicembre 2026: per fargli posto le
+    // file sono passate da 3,55 a 2,8 m l'una dall'altra; tra un tavolo e l'altro si cammina in 1,36 m)
+    const x = key === 'risiko' ? 0 : ((i % 3) - 1) * 4.1,
+      z = -8 - Math.floor(i / 3) * 2.8;
     groundTint(x, z, 2.75, 2.35, contact);
     cardStandIns.push(box(0.48, 0.63, 0.48, darkWood, x, 0.34, z), box(1.98, 0.13, 1.4, walnut, x, 0.74, z));
     cardTables.push([x, z, 0]);
@@ -92,6 +96,7 @@ export function buildCardRoom(kit) {
     if (key === 'battaglia-navale') navalTable = [x, z];
     if (key === 'checkmate') chessTable = [x, z];
     if (key === 'dama-italiana') damaTable = [x, z];
+    if (key === 'risiko') risikoTable = [x, z];
     // filo d'ottone e panno con gli angoli tondi come il piano del tavolo (raggio 12 cm): prima erano rettangoli e
     // negli angoli sbordavano (13 dicembre 2026, il proprietario)
     const filo = new THREE.Mesh(
@@ -289,6 +294,12 @@ export function buildCardRoom(kit) {
       if (chessTable) for (const o of buildChessTable(gltf, CHESS_LAYOUT, ...chessTable)) metti(o);
       if (damaTable) for (const o of buildDamaTable(gltf, DAMA_LAYOUT, ...damaTable)) metti(o);
     });
+  // Risiko: tabellone, armate, dadi e carte (table-risiko.js). Senza rete il tavolo resta col solo panno
+  if (risikoTable)
+    buildRisikoTable(...risikoTable).then(
+      pezzi => pezzi.forEach(metti),
+      () => {}
+    );
   // luci calcolate in Blender con Media e Alta (luci-calcolate.js); con la Bassa la sala resta com'era
   creaLuciCalcolate(scene, 'tavoli');
   return { tableLive };

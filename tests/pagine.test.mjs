@@ -23,6 +23,7 @@ const PAGES = [
   ['/lunapark/index.html'],
   ['/gara/index.html'],
   ['/biliardo/index.html'],
+  ['/risiko/index.html'],
   ['/golf/index.html'],
   ['/moto-trial/index.html'],
   ['/ruggine/index.html'],

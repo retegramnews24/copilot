@@ -27,7 +27,8 @@ const ARCADE_PREFIX = {
   'sbinno-kart': 'kart:', // Sbinno Kart in più giocatori (sbinno-kart-server.js)
   'ruggine-89': 'ruggine:',
   f1: 'f1:',
-  biliardo: 'biliardo:'
+  biliardo: 'biliardo:',
+  risiko: 'risiko:'
 };
 
 // Storage values are plain data, sometimes bytes: JSON with bytes as base64.

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { parquet, tiles, neonGrid, canvasTex, blackboard, gamesPoster } from './textures.js?v=0545bdbd8d';
-import { H } from './costanti.js?v=ad27530f7e';
+import { H } from './costanti.js?v=92ebdb680b';
 import { buildPannello } from './pannello-led.js?v=1e51fa7a96';
 import { scrittaVersione } from '../page-version.js?v=c4ea7ab270';
 import { ARCO, MURO_BOWLING } from './bowling-misure.js?v=7b46a3a3d0';

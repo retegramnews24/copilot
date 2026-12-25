@@ -10,6 +10,10 @@ giochi).
 
 ## Versioni
 
+- `main`: **1.1.32** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a posto, porta su
+  main», «porta solo risiko»): Risiko con 26 mappe, da soli, sullo stesso telefono e online (`docs/risiko.md`), decimo
+  tavolo nella sala tavoli con le luci rifatte. Portati a mano solo i due commit di Risiko; il lavoro su Binotto GT è
+  rimasto su `staging`, che è ancora alla 1.1.31: **da riallineare** quando quella sessione ha finito.
 - `main` e `staging`: **1.1.31** (24 dicembre 2026, col sì del proprietario, «Porta tutti e due»): jukebox con YouTube
   (`docs/jukebox.md`), Sbinno Kart da soli e online (`docs/kart.md`), parete della sala biliardo con l'«8» accanto a
   «Biliardo». **Da provare sull'app vera:** video e audio del jukebox (anche iPhone, in due), ricerca per nome; kart
@@ -88,6 +92,20 @@ giochi).
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
+
+## Risiko (24-25 dicembre 2026, giro 1, su `main` dalla 1.1.32)
+
+Richiesta del proprietario: un Risiko come quello di yura.net con tante mappe, anche le regioni italiane, e un tavolo in
+più nella sala tavoli. Tutto in `docs/risiko.md`.
+
+- **Fatto:** 26 mappe, da soli, stesso telefono, online con la stanza sul server, decimo tavolo nella sala tavoli (file
+  più vicine, mappa della gatta spostata), scheda nella pagina Giochi, avviso in bacheca.
+- **Deciso dalle regole che c'erano:** serve la Lega Giochi (è un gioco della sala tavoli), niente gettoni; premio 5
+  gettoni a chi vince online se si era almeno in due persone.
+- **Da provare dal proprietario:** una partita intera col telefono, la partita online con due telefoni veri, il tavolo
+  nuovo nella sala tavoli.
+- **Schieramento** (regola del proprietario): un carro armato alla volta, a giro, poi si parte.
+- **Luci della sala tavoli rifatte** coi tavoli nei posti nuovi (25 dicembre 2026): da guardare dal proprietario.
 
 ## Sbinno Kart (24 dicembre 2026, tappe 1-3: Blender, guida, gioco online)
 

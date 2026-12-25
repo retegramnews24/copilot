@@ -29,4 +29,6 @@ export const COIN_GAMES = [
   'luna-anelli',
   'luna-pugno'
 ];
+// tavoli della sala tavoli, Risiko compreso (docs/gettoni.md)
+export const LEAGUE_MSG = 'Per giocare ai tavoli iscriviti alla Lega Giochi Binottoland (1 BTN a settimana).';
 export const INSERT_COIN = 'INSERT COIN · servono gettoni: cambiali alla macchinetta sul mobile della radio';
