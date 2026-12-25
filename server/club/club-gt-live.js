@@ -63,7 +63,8 @@ export class GtLive {
     }
     if (!seduto || now - (this.sentAt.get(ws) || 0) < GT_LIVE_GAP || !validGtLive(b.s)) return;
     this.sentAt.set(ws, now);
-    // p: la prova di Binotto Rally (cabinati 3 e 4, indice in public/binotto-rally/prove.js); GT non lo manda
+    // p: la prova di Binotto Rally (cabinati 3 e 4, indice in public/binotto-rally/prove.js) o il veicolo di Binotto GT
+    // (cabinati 1 e 2, indice in public/binotto-gt/veicoli.js)
     const p = Number.isInteger(b.p) && b.p >= 0 && b.p < 16 ? { p: b.p } : {};
     const text = JSON.stringify({
       type: 'gt-live',

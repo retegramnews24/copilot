@@ -48,9 +48,8 @@
     </div>
     <script type="module">
       localStorage.setItem('binottoland-sound', 'off');
-      import { costruisciPista, fondo, partenza } from '/binotto-gt/pista.js';
-      import { nuovaAuto, passo } from '/binotto-gt/fisica.js';
-      import { pilotaAutomatico } from '/binotto-gt/pilota.js';
+      import { costruisciPista, fondo, partenza, localizza } from '/binotto-gt/pista.js';
+      import { nuovaAuto, passo, pilota } from '/binotto-gt/guida.js';
       const pista = costruisciPista();
       const auto = [0, 1, 2].map(i => {
         const p = partenza(pista, 60 + i * 260);
@@ -145,7 +144,7 @@
           a.z,
           a.h,
           Math.hypot(a.u, a.v),
-          a.sterzo / 0.55,
+          a.volante,
           0,
           a.roll || 0,
           a.pitch || 0,
@@ -154,7 +153,7 @@
       setInterval(() => {
         for (const a of auto)
           for (let k = 0; k < 8; k++)
-            passo(a, { ...pilotaAutomatico(pista, a, 0.65), aiuti: { abs: true, trazione: true } }, suolo);
+            passo(a, { ...pilota(pista, a, localizza, 0.65), aiuti: { abs: true, trazione: true } }, suolo);
         peers = [
           persona('1', 'Anna', 0, '#cf514d', { vr: 1 }),
           persona('2', 'Bruno', 2, '#3c62a3'),
@@ -167,6 +166,7 @@
                 type: 'gt-live',
                 cab,
                 from,
+                p: Number(new URLSearchParams(location.search).get('p')) || 0, // numero del veicolo (veicoli.js)
                 s: foto(
                   auto[i],
                   auto.filter((_, j) => j !== i)

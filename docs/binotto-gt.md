@@ -16,7 +16,7 @@ collegamento all'app in `public/binotto-gt-link.js`.
   se si esagera col gas in uscita di curva l'auto va di traverso, frenando in curva si perde il dietro.
 - **Prima pista inventata:** un **autodromo chiuso** in piano, con tribune, box e cartelloni del circolo.
 - **Telefono: tasti a schermo** (sterzo a sinistra, gas e freno a destra).
-- **In più giocatori le auto si attraversano** (auto fantasma); gli urti tra auto in una tappa dopo.
+- In più giocatori le auto si attraversavano: **dal 25 dicembre 2026 si urtano** (vedi «Auto uguali per tutti e urti»).
 - **Nella Lobby 3D: 4 cabinati da guida seduti** (sedile, volante e pedali), neri laccati coi neon e lo schermo a tubo
   come gli altri cabinati (`docs/cabinati.md`), collegati per correre insieme.
 
@@ -79,12 +79,12 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   l'ultima curva che riporta sul rettilineo. Cordoli bianchi e rossi nelle curve, erba ai lati (meno aderenza),
   barriere di gomme dove finisce l'erba. La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
   a coppie sfalsate (`postoGriglia`).
-- **Auto** (`auto3d.js`): una GT fatta nel codice, coi colori del personaggio, alettone, fari, luci che si accendono
+- **Auto di prima** (`auto3d.js`, ora solo di riserva se un modello non arriva; vedi «Guida nuova»): una GT fatta nel codice, coi colori del personaggio, alettone, fari, luci che si accendono
   in frenata; ruote che girano e sterzano, scocca che si piega con le sospensioni. **Consumo:** i pezzi della scocca
   sono uniti in un solo disegno coi colori nei vertici, così un'auto costa 7 disegni per fotogramma (prima 28): 8 auto
   in pista sono 56. Un'auto fatta in Blender, a parità di disegni, avrebbe più triangoli e un file in più da scaricare:
   consumerebbe un po' di più, quindi per ora **niente Blender** (scelta del proprietario: solo se consuma meno).
-- **Guida** (`fisica.js`): auto da 1.300 kg a trazione posteriore, circa 330 CV, 6 marce. Gomme dietro più larghe delle
+- **Guida di prima** (`fisica.js`, ora solo per Binotto Rally; quella di GT è in «Guida nuova»): auto da 1.300 kg a trazione posteriore, circa 330 CV, 6 marce. Gomme dietro più larghe delle
   davanti. Ogni ruota ha il suo carico, che cambia col peso che si sposta (frenata, accelerazione, curva) attraverso
   molle e ammortizzatori; le gomme tengono in base al carico e allo scivolamento (curva della gomma che sale, ha un
   massimo e poi cala), e la forza di spinta o di frenata si mangia la tenuta laterale (cerchio di aderenza). Aria e
@@ -104,7 +104,7 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   sinistro freno, A freno a mano, Y vista, dorsali marce, Back rimette in pista, Start menu.
 - **Telefono**: tasti a schermo, a sinistra ◀ ▶, a destra GAS e FRENO (e ▲ ▼ col cambio a mano); in alto 🏁 (stanza
   della corsa), vista, «rimetti in pista» e menu.
-- **Suono** (`suoni.js`): motore che sale di giri, gomme che fischiano, rombo sull'erba, colpo sulle barriere.
+- **Suono di prima** (`suoni.js`, ora solo per Binotto Rally; GT usa `motori.js`): motore che sale di giri, gomme che fischiano, rombo sull'erba, colpo sulle barriere.
 - **Leggero per il telefono**: niente ombre vere, materiali semplici, alberi e tribune ripetuti con un solo disegno,
   risoluzione al massimo 1,5.
 
@@ -115,8 +115,8 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   «Via!» (se se ne va, può farlo chiunque). Intanto si può girare in pista («Guida intanto»).
 - **Partenza:** tutti in griglia, auto ferme, semaforo con cinque luci rosse negli ultimi 5 secondi, poi via.
 - **In pista:** ogni telefono manda 10 volte al secondo posizione, direzione, velocità, sterzo e freno; le auto degli
-  altri si disegnano un attimo indietro (140 ms) così si muovono morbide, diventano un po' trasparenti da vicino (si
-  attraversano) e hanno il nome sopra. A schermo posto e giro («P2/5 · Giro 3/5») o il tempo che manca.
+  altri si mettono dove sono adesso e hanno il nome sopra; in gara si toccano (vedi «Auto uguali per tutti e urti»).
+  A schermo «2° su 5 · giro 3 di 5» (o il tempo che manca) e sotto l'elenco dei piloti in ordine, coi nomi.
 - **Controllo sul server** (`binotto-gt-server.js`): stessa pista e stesso cronometro del telefono; un giro vale solo
   coi settori in ordine, almeno 45 secondi, senza salti più veloci di 100 m/s (un salto senza «rimetti in pista»
   annulla il giro) e con l'orologio del telefono a meno di 5 secondi da quello del server. Il server rimanda a tutti i
@@ -249,6 +249,85 @@ Il gioco leggeva i margini come numeri, ma arrivano come `{ system, content }` (
 0; e li ascoltava solo in corsa, non nel Singolo. Ora valgono sempre (`margini` in `gioco.js`, anche ai lati) e, a
 schermo intero, se Telegram non dice quanto è alta la sua fascia i riquadri scendono comunque di 46 px (`pieno` in
 `binotto-gt-link.js`).
+
+## Auto uguali per tutti e urti (25 dicembre 2026, richieste del proprietario)
+
+La guida, i suoni e i cinque veicoli nuovi sono nel gioco (e nei cabinati 1 e 2). Binotto Rally resta com'è.
+
+- **Si corre sempre tutti con la stessa auto, la sceglie chi crea la corsa** (nella stanza, «Auto per tutti»): vale per la
+  gara singola, il miglior giro, tutto il campionato e chi entra dopo. Da soli la sceglie chi gioca, nel menu (ricordata
+  sul dispositivo). Il server la tiene nella stanza (`auto`) e scarta i nomi che non esistono.
+- **Le auto si toccano e si spingono** (`contatti.js`): rettangoli grandi come i modelli (`sagoma` in `veicoli.js`), spinta
+  secondo peso e punto toccato. Come in Sbinno Kart ogni telefono calcola i suoi urti e racconta all'altro la spinta che
+  ha preso (messaggio `urto`, solo tra due in gara e vicini, con un tetto); un urto sentito da tutti e due conta una volta.
+  Per questo le auto degli altri si disegnano dove sono adesso, con l'orologio della corsa misurato col messaggio `ora`.
+- **Si attraversano ancora**, un po' trasparenti: prima della gara, per 2,5 secondi dopo «rimetti in pista», dopo l'arrivo e
+  se un telefono smette di mandare la posizione.
+- **Posizione coi nomi**: scritta come in Sbinno Kart («2° su 5 · giro 3 di 5») e sotto l'elenco dei piloti in ordine, il
+  proprio in giallo; nel miglior giro anche il tempo. Intorno al nome sopra l'auto c'è il colore della maglietta, perché le
+  auto sono uguali.
+- **Record nuovi da zero, uno per veicolo e per pista** (`binotto-gt:<pista>:<veicolo>`); quelli della guida di prima restano
+  salvati ma non si confrontano. Il premio resta uno al giorno per pista. Giri minimi controllati con la GT al massimo su
+  tutte le piste: c'è margine ovunque.
+- **Specchietto** acceso di base sul computer e spento sul telefono (menu); B guarda dietro.
+- **Da provare:** consumo con 8 auto su un telefono vero e gli urti tra telefoni veri.
+- Prove: `tests/binotto-gt-contatti.test.mjs` (urti), `-server` (auto uguale, urti, orologio), `-record`.
+
+## Guida nuova, veicoli e suoni nuovi (24 dicembre 2026; nel gioco dal 25 dicembre)
+
+Richiesta del proprietario: rifare Binotto GT in sé (guida, modelli delle auto, suoni e piste), con altri veicoli
+ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fanno in Blender e si guardano in Blender.
+
+- **Pagina di prova:** http://localhost:8788/_prova-gt-guida.html: si guida a sinistra, a destra il pannello con
+  veicolo, pista, «Guida nuova» / «Com'è oggi», cursori, aiuti e volume. In un file solo, da mandare in chat:
+  `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html>`.
+- **File** (in `public/binotto-gt/`): `guida.js` (la guida), `veicoli.js` (i numeri dei veicoli), `motori.js` (i suoni),
+  `modelli.js` (i modelli), `viste.js` (segni delle gomme, sguardo, specchietto), `contatti.js` (urti); la pagina di prova è
+  `anteprima/_prova-gt-pagina.js`. **Binotto Rally resta com'è** (usa `fisica.js` e `suoni.js`).
+- **Guida:** quattro ruote col loro carico, come prima, ma lo sterzo comanda quanto tirano le gomme davanti e le ruote
+  seguono da sole la strada. Dai kart: di traverso ci si va se lo si chiede (freno a mano, frenata o gas lasciato a
+  sterzo girato, troppa potenza dietro), l'angolo lo decide chi guida e ha un tetto, e uscendo il dietro non riparte
+  dall'altra parte.
+- **Sterzo in frenata** (il proprietario, 24 dicembre: «quando freno l'auto non gira»): coi tasti il freno è sempre a
+  fondo e si mangiava la presa. Sterzando, l'ABS ne lascia una parte alle gomme: si gira circa una volta e mezza di
+  più e ci si ferma più lunghi solo mentre si sterza. Cursore «Sterzo in frenata» (serve l'ABS acceso).
+- **GT approvata dal proprietario** (24 dicembre): sterzo in frenata 130%, scivolata 30%, quanto si piega 70%, il resto 100% (`guida` in `veicoli.js`);
+  audio della GT approvato («perfetta»).
+- **Approvati anche gli altri quattro** (25 dicembre): muscle car e furgone coi valori di base; utilitaria con quanto si
+  piega 75%, berlina 70%.
+- **Controllo di trazione** (il proprietario: «se lo disattivo slittano le ruote anteriori di tutte le auto»): la
+  berlina slittava davvero davanti (ora il differenziale in mezzo passa dietro quello che il davanti non regge); sulle
+  altre slittavano le ruote giuste ma a schermo sembrava il contrario, perché i raggi giravano più in fretta dei
+  fotogrammi (`vista` di ogni ruota: chi slitta si vede sempre girare di più).
+- **Guardarsi intorno e specchietto** (richiesta del proprietario): mouse premuto e trascinato, levetta destra del
+  controller (giù = dietro), B per guardare dietro; specchietto in alto al centro (largo quasi due terzi della
+  scena, «più grande»), si spegne dal pannello.
+- **Modelli veri, tutti e cinque approvati dal proprietario** (25 dicembre 2026), nella pagina di prova al posto della GT
+  stirata: `public/binotto-gt/models/<veicolo>.glb`, tra 18.000 e 21.000 triangoli e tra 108 e 232 KB l'uno. Li carica
+  `modelli.js`, che verso chi lo usa si comporta come `auto3d.js`. Nomi dei pezzi in tutti i file:
+  `carrozzeria`, `parti`, `cromature` (solo muscle), `vetri`, `scritte`, `fari`, `stop`, `volante`, `ruota_AS`,
+  `ruota_AD`, `ruota_PS`, `ruota_PD`; volante e ruote hanno l'origine sul perno. Muscle car partita da un modello CC0
+  («1968 Mustang GT Fastback» di Tryder, Blend Swap); le altre costruite da zero. Se un file manca torna l'auto fatta nel
+  codice.
+- **Vista dal posto di guida** in più (C): occhi di ogni veicolo in `occhi` (`veicoli.js`), volante che gira.
+- **Furgone, misure nuove** come il modello: assi a 1,22 e 1,48 m, carreggiata 1,62, ruote da 0,36 (prima 1,45, 1,75,
+  1,72 e 0,34). La guida approvata resta quella: 0-100 in 10,8 s (prima 10,9), massima 162 (161), frenata da 100 un metro
+  e mezzo più lunga, giro uguale.
+- **Consumo:** un'auto vera costa 11-12 disegni più l'ombra, contro i 7 di quella nel codice: con 9 auto in vista 141
+  disegni e 206.000 triangoli (con una 29 e 44.000). **Da provare su un telefono vero.**
+- `blender/gt-auto.blend` e `gt_auto_build.py` sono la vecchia bozza della GT, superata.
+- **Suono:** motori simulati scoppio per scoppio come sui kart, a sei regimi, gas aperto e chiuso; turbo, scoppiettii,
+  innesto, gomme, vento.
+
+| Veicolo | Trazione | 0-100 | Massima | Giro Autodromo (pilota di prova) | Motore |
+| --- | --- | --- | --- | --- | --- |
+| GT | dietro | 3,8 s | 288 | 1:08 | sei cilindri |
+| Muscle car | dietro | 5,7 s | 273 | 1:16 | V8 |
+| Berlina | 60% dietro, 40% davanti | 4,6 s | 266 | 1:14 | quattro cilindri turbo |
+| Utilitaria | davanti | 7,7 s | 189 | 1:20 | tre cilindri |
+| Furgone | dietro | 10,9 s | 161 | 1:28 | diesel |
+
+Prova: `tests/binotto-gt-guida.test.mjs`.
 
 ## Prove
 

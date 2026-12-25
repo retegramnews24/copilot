@@ -10,18 +10,26 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.33** (25 dicembre 2026, su richiesta del proprietario, «commit e push su entrambi e
+- `main` e `staging`: **1.1.34** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto ok, fai i
+  controlli completi e mettilo online»): Binotto GT con cinque auto, guida e suoni nuovi, auto uguali per tutti in corsa,
+  urti, posizione coi nomi, record nuovi per auto e pista (`docs/binotto-gt.md`). Controlli completi passati anche in
+  locale. I due rami sono di nuovo uguali. **Da guardare:** prove di GitHub e numero sull'app vera.
+- Prima la **1.1.33** (25 dicembre 2026, su richiesta del proprietario, «commit e push su entrambi e
   riallineamento», **senza la prova su staging**): tabellone delle freccette più grande (`docs/freccette.md`). Portato a
   mano: il lavoro nuovo su Binotto GT resta solo su `staging` («lascia sempre fuori il lavoro binottogt»), quindi niente
-  `scripts/rilascio-main.mjs`, che porterebbe tutto l'albero. **Da guardare:** prove di GitHub e numero sull'app vera.
-- `main`: **1.1.32** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a posto, porta su
-  main», «porta solo risiko»): Risiko con 26 mappe, da soli, sullo stesso telefono e online (`docs/risiko.md`), decimo
-  tavolo nella sala tavoli con le luci rifatte. Portati a mano solo i due commit di Risiko; il lavoro su Binotto GT è
-  rimasto su `staging`, che è ancora alla 1.1.31: **da riallineare** quando quella sessione ha finito.
-- `main` e `staging`: **1.1.31** (24 dicembre 2026, col sì del proprietario, «Porta tutti e due»): jukebox con YouTube
+  `scripts/rilascio-main.mjs`, che porterebbe tutto l'albero.
+- Prima la **1.1.32** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a posto,
+  porta su main», «porta solo risiko»): Risiko con 26 mappe, da soli, sullo stesso telefono e online (`docs/risiko.md`),
+  decimo tavolo nella sala tavoli con le luci rifatte. Prove di GitHub verdi e pubblicata sull'app vera (partite lunghe
+  rosse, non bloccano: balilla, seme 792).
+- Prima la **1.1.31** (24 dicembre 2026, col sì del proprietario, «Porta tutti e due»): jukebox con YouTube
   (`docs/jukebox.md`), Sbinno Kart da soli e online (`docs/kart.md`), parete della sala biliardo con l'«8» accanto a
   «Biliardo». **Da provare sull'app vera:** video e audio del jukebox (anche iPhone, in due), ricerca per nome; kart
-  online con telefoni veri. Prove di GitHub e numero sull'app vera da guardare.
+  online con telefoni veri. Prove di GitHub (run 51677327044): la prima volta è caduta
+  l'impronta della Lobby su una macchina lentissima (133 s di caricamento contro 65; causa precisa non trovata, in
+  locale sempre uguale), rilanciata tutta verde. La prima pubblicazione di Cloudflare si è quindi fermata; ripartita
+  con «Retry build» premuto dal proprietario, **pubblicata il 24 dicembre alle 22:40 UTC**. Ora la pagina smette di riprovare a 370 s, così se ricapita il
+  registro dice cosa è diverso.
 - Prima la **1.1.30** (19 dicembre 2026, col sì del proprietario, «porta su main», dopo le sue prove su
   staging di allenamento, mirino e bersaglio): le freccette nella Lobby 3D (`docs/freccette.md`). `main` becbd91,
   staging 1963327. Prove di GitHub ora in cinque parti per le pagine. **Da guardare:** prove di GitHub e numero
@@ -121,8 +129,6 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
 - **Da provare sull'app vera**: online con telefoni veri e amici, suono, controller vero.
 - **Decisi dal proprietario**: nome Sbinno Kart; kart che si urtano; fino a 8; computer nei posti vuoti a scelta di chi
   crea; gettoni come GT e Rally.
-- **Decisi per dopo, su Binotto GT**: la fisica va cambiata (al proprietario non piace) e il suono va rifatto
-  realistico come quello dei kart.
 
 ## Jukebox vero in sala biliardo (24 dicembre 2026, su `main` dalla 1.1.31)
 
@@ -135,6 +141,17 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
   così.
 - **Deciso dal proprietario: gratis**, niente gettone. Scelte di Claude, dette al proprietario: 3 canzoni in coda a
   testa, salta e spegne chiunque nella sala.
+
+## Binotto GT rifatto: guida, suoni, veicoli, piste (24 dicembre 2026, in corso)
+
+- Richiesta del proprietario; `docs/binotto-gt.md`, «Guida nuova, veicoli e suoni nuovi». Guardie e ladri dopo.
+- **Nel gioco vero, su `main` dalla 1.1.34** (25 dicembre 2026): guida, suoni e 5 veicoli nuovi; in corsa tutti con la stessa
+  auto scelta da chi la crea, auto che si urtano, posizione coi nomi, record nuovi per veicolo e pista, cabinati. Provato
+  dal proprietario su staging («tutto ok»). **I cinque veicoli sono approvati dal proprietario.** Approvati anche ruote che slittano,
+  sguardo e specchietto («ora perfetto»; specchietto poi ingrandito).
+- **Modelli delle cinque auto fatti in Blender e approvati** (25 dicembre 2026): nella pagina di prova coi modelli veri e la
+  vista dal posto di guida; misure del furgone cambiate, guida uguale. **Da provare:** il consumo su un telefono vero.
+- **Poi:** piste.
 
 ## Prestazioni di tutta la Lobby (19 dicembre 2026, in corso)
 

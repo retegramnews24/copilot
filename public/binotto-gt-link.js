@@ -21,11 +21,13 @@ const GIOCHI = {
     singolo: 'play-binotto-gt',
     corsa: 'corsa-binotto-gt',
     cabinati: [0, 1],
-    dalVivo: true,
+    dalVivo: true, // col numero del veicolo (p): chi guarda vede quell'auto (gt-cabinato.js)
+    inoltra: ['urto', 'ora'], // urti tra le auto e orologio della corsa: al gioco interi
     record: d => ({
       game: 'binotto-gt',
       score: d.score,
-      pista: typeof d.pista === 'string' ? d.pista : undefined
+      pista: typeof d.pista === 'string' ? d.pista : undefined,
+      auto: typeof d.auto === 'string' ? d.auto : undefined
     })
   },
   'binotto-rally': {

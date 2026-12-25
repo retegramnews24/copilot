@@ -8,11 +8,19 @@ import {
   classifica,
   leggiPosa,
   MIN_GIRO,
-  DOPO_PRIMO
+  DOPO_PRIMO,
+  URTO_MAX
 } from '../server/games/binotto-gt-server.js';
-import { costruisciPista, fondo, postoGriglia, urtaBarriere, partenza } from '../public/binotto-gt/pista.js';
-import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/fisica.js';
-import { pilotaAutomatico } from '../public/binotto-gt/pilota.js';
+import {
+  costruisciPista,
+  fondo,
+  postoGriglia,
+  urtaBarriere,
+  partenza,
+  localizza
+} from '../public/binotto-gt/pista.js';
+import { nuovaAuto, passo, PASSO, pilota } from '../public/binotto-gt/guida.js';
+import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
 // 1. regole pure
 assert.deepEqual(
@@ -140,8 +148,11 @@ assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
 await manda(anna, { type: 'ciao', migliore: 72000 });
 await manda(bruno, { type: 'via', modo: 'giri', giri: 3 });
 assert.equal(anna.stato().fase, 'attesa', 'Bruno non può far partire');
-await manda(anna, { type: 'via', modo: 'giri', giri: 3, minuti: 10 });
+assert.equal(anna.stato().auto, 'gt', 'di base la GT');
+await manda(anna, { type: 'via', modo: 'giri', giri: 3, minuti: 10, auto: 'berlina' });
 let s = anna.stato();
+assert.equal(s.auto, 'berlina', "l'auto la sceglie chi crea");
+assert.equal(bruno.stato().auto, 'berlina', 'ed è la stessa per tutti');
 assert.equal(s.fase, 'via');
 assert.equal(s.giri, 3);
 assert.equal(s.piloti.find(p => p.id === 'tg:2').griglia, 0, 'Bruno senza tempi parte davanti');
@@ -157,7 +168,7 @@ const piloti = [
 ];
 for (const p of piloti) {
   const g = postoGriglia(pista, p.griglia);
-  p.auto = nuovaAuto(g.x, g.z, g.h);
+  p.auto = nuovaAuto(g.x, g.z, g.h, VEICOLI[s.auto]);
   p.auto.indice = g.indice;
 }
 clock = viaAt;
@@ -166,7 +177,7 @@ while (anna.stato().fase !== 'fine' && clock < viaAt + 8 * 60000) {
   for (const p of piloti) {
     passo(
       p.auto,
-      { ...pilotaAutomatico(pista, p.auto, p.prudenza), aiuti: { abs: true, trazione: true } },
+      { ...pilota(pista, p.auto, localizza, p.prudenza), aiuti: { abs: true, trazione: true } },
       suolo
     );
     urtaBarriere(pista, p.auto);
@@ -183,6 +194,8 @@ while (anna.stato().fase !== 'fine' && clock < viaAt + 8 * 60000) {
         z: a.z,
         h: a.h,
         u: a.u,
+        v: a.v,
+        w: a.r,
         st: 0,
         t: clock - viaAt
       });
@@ -206,15 +219,20 @@ assert.deepEqual(premio[0].body.winners, [{ id: 'tg:1', name: 'Anna' }]);
 assert.equal(premio[0].body.game, 'binotto-gt');
 // la posizione degli altri arriva a chi corre, col numero di giri contato dal server
 assert.ok(bruno.sent.some(m => m.type === 'pose' && m.id === 'tg:1' && m.p[6] === 3));
+assert.ok(
+  bruno.sent.some(m => m.type === 'pose' && m.p.length === 11 && m.p[9] > 0),
+  'con velocità di lato e orologio'
+);
 
 // 5. trucchi in una corsa nuova: un salto dal via al traguardo e un orologio lontano da quello del server non contano
-await manda(anna, { type: 'via', modo: 'giri', giri: 3 });
+await manda(anna, { type: 'via', modo: 'giri', giri: 3, auto: 'astronave' });
 s = anna.stato();
+assert.equal(s.auto, 'berlina', "un'auto che non esiste non conta: resta quella di prima");
 const via2 = clock + s.viaTra;
 clock = via2 + 1000;
 const P = pista.punti,
   n = P.length;
-let seq = 1000;
+let seq = 1e6; // più alto di quelli della gara, se no il server li scarta come vecchi
 const posa = (i, t) => ({ type: 'pose', seq: ++seq, x: P[i].x, z: P[i].z, h: 0, u: 50, st: 0, t });
 await manda(anna, posa(n - 20, 1000));
 clock += 200;
@@ -228,6 +246,31 @@ clock += 200;
 await manda(anna, posa(10, 60000)); // orologio avanti di un minuto
 assert.equal(anna.stato().piloti.find(p => p.id === 'tg:1').giri, 0);
 
+// 5b. urti: la spinta arriva solo a chi l'ha presa; troppo forte, a sé stessi, da lontano o a raffica no
+const urti = sk => sk.sent.filter(m => m.type === 'urto');
+const vicine = async (da, db) => {
+  clock += 200;
+  await manda(anna, { ...posa(da, clock - via2), h: 0 });
+  await manda(bruno, { ...posa(db, clock - via2), h: 0 });
+};
+await vicine(10, 11);
+await manda(anna, { type: 'urto', a: 'tg:2', x: 2, z: -1.234, r: 0.5 });
+assert.deepEqual(urti(bruno), [{ type: 'urto', da: 'tg:1', x: 2, z: -1.23, r: 0.5 }]);
+assert.equal(urti(anna).length, 0, 'a chi lo racconta non torna');
+await manda(anna, { type: 'urto', a: 'tg:2', x: 2, z: 0, r: 0 });
+assert.equal(urti(bruno).length, 1, 'a raffica no');
+clock += 200;
+await manda(anna, { type: 'urto', a: 'tg:2', x: URTO_MAX + 1, z: 0, r: 0 });
+await manda(anna, { type: 'urto', a: 'tg:2', x: 1, z: 0 });
+await manda(anna, { type: 'urto', a: 'tg:1', x: 1, z: 0, r: 0 });
+await manda(anna, { type: 'urto', a: 'tg:99', x: 1, z: 0, r: 0 });
+await vicine(10, 60);
+await manda(anna, { type: 'urto', a: 'tg:2', x: 1, z: 0, r: 0 });
+assert.equal(urti(bruno).length, 1, 'spinte sbagliate o da lontano no');
+// orologio della corsa
+await manda(bruno, { type: 'ora', c: 123 });
+assert.deepEqual(bruno.sent.at(-1), { type: 'ora', c: 123, v: clock - via2 });
+
 // 6. chi entra a gara partita guarda (gara a giri); nel miglior giro entra subito in pista
 const carla = await entra(3, 'Carla');
 assert.equal(carla.stato().piloti.find(p => p.id === 'tg:3').inGara, false, 'Carla guarda');
@@ -237,6 +280,7 @@ await room.close(bruno);
 clock += 1000;
 await room.alarm();
 assert.equal(carla.stato().fase, 'fine', 'senza piloti la gara finisce');
+assert.equal(carla.stato().auto, 'berlina', 'chi entra dopo ha la stessa auto');
 await manda(carla, { type: 'via', modo: 'tempo', minuti: 5 });
 s = carla.stato();
 assert.equal(s.fase, 'via', "Carla fa partire: chi ha creato la corsa non c'è più");
@@ -250,4 +294,6 @@ assert.equal(
 );
 assert.equal(dario.stato().piloti.find(p => p.id === 'tg:4').griglia, null, 'dai box');
 assert.ok(partenza(pista).x < 0);
-console.log('PASS Binotto GT, server della corsa: griglia, giri controllati, classifica, premio e trucchi.');
+console.log(
+  'PASS Binotto GT, server della corsa: griglia, giri controllati, classifica, premio, trucchi, auto uguale per tutti e urti.'
+);

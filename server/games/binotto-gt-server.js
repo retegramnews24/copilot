@@ -1,6 +1,6 @@
 // Binotto GT in più giocatori (docs/binotto-gt.md, «Tappa 2»), sulla base comune delle sale dal vivo
 // (sala-dal-vivo.js). Ogni telefono guida la sua auto e manda 10 volte al secondo dove si trova; il server rimanda le
-// posizioni agli altri (le auto si attraversano: niente urti) e controlla i giri con la stessa pista e lo stesso
+// posizioni agli altri, gira gli urti (chi ne vede uno lo racconta all'altro, come Sbinno Kart) e controlla i giri con la stessa pista e lo stesso
 // cronometro del telefono (public/binotto-gt/pista.js, giro.js): settori in ordine, almeno MIN_GIRO, niente salti più
 // veloci di VEL_MAX, orologio del telefono vicino a quello del server. Scelte del proprietario (10 dicembre 2026):
 // - due modi, li sceglie chi crea: gara a giri (3, 5 o 10) o miglior giro in 5, 10 o 15 minuti;
@@ -14,6 +14,8 @@
 // (pista, gara a giri o miglior giro) o campionato (3, 5 o tutte le gare, in ordine di calendario dalla pista scelta,
 // sempre a giri, punti F1; la gara dopo parte da sola PAUSA_CAMPIONATO dopo la fine; 5 gettoni solo a chi vince il
 // campionato, non le singole gare).
+// Poi (25 dicembre 2026): si corre sempre tutti con la stessa auto (public/binotto-gt/veicoli.js), la sceglie chi crea
+// la corsa e vale anche per tutto il campionato.
 import { localizza } from '../../public/binotto-gt/pista.js';
 import {
   PISTA_BASE,
@@ -24,6 +26,7 @@ import {
   pistaDa,
   pistaEsiste
 } from '../../public/binotto-gt/circuiti.js';
+import { VEICOLO_BASE, veicoloEsiste } from '../../public/binotto-gt/veicoli.js';
 import { nuovoGiro, aggiornaGiro, sporca, invalida } from '../../public/binotto-gt/giro.js';
 import { userOf, json } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
@@ -33,6 +36,8 @@ const KEY = 'binotto-gt';
 const LIMIT = 8;
 export const MIN_GIRO = 45000; // un giro dell'Autodromo Binotto non si fa sotto i 45 secondi (altre piste: giroMinimo)
 const VEL_MAX = 100; // m/s, l'auto non arriva a 290 km/h
+export const URTO_MAX = 25; // m/s: spinta più forte che un urto può raccontare
+const URTO_LONTANO = 25; // metri tra le due auto (le posizioni qui sono vecchie di un attimo)
 const ATTESA_VIA = 7000; // dal «Via!» alla luce verde: semaforo negli ultimi 5 secondi
 export const DOPO_PRIMO = 30000;
 const DOPO_TEMPO = 180000; // miglior giro: al massimo 3 minuti per chiudere l'ultimo giro
@@ -42,6 +47,8 @@ export const GARE = [3, 5, 14]; // campionato: 3, 5 o tutte le gare
 export const PAUSA_CAMPIONATO = 20000;
 
 const laPista = room => pistaDa(pistaEsiste(room?.pista) ? room.pista : PISTA_BASE);
+const lAuto = room => (veicoloEsiste(room?.auto) ? room.auto : VEICOLO_BASE);
+const tondo = (x, k) => Math.round(x * k) / k;
 const colore = c =>
   typeof c === 'string' && /^#?[0-9a-f]{6}$/i.test(c) ? '#' + c.replace('#', '').toLowerCase() : null;
 const tempoOk = (v, min = MIN_GIRO) => (Number.isFinite(v) && v >= min && v < 3600000 ? Math.round(v) : null);
@@ -84,6 +91,9 @@ export function leggiPosa(p) {
   if (![x, z, h, u, st, t].every(Number.isFinite)) return null;
   // (le piste vere arrivano a 2,2 km di lato dal traguardo)
   if (Math.abs(x) > 4000 || Math.abs(z) > 4000 || Math.abs(u) > VEL_MAX || Math.abs(st) > 1) return null;
+  // velocità di lato e rotazione: servono agli altri per mettere l'auto dov'è adesso
+  const v = Number.isFinite(p.v) && Math.abs(p.v) <= VEL_MAX ? p.v : 0,
+    w = Number.isFinite(p.w) && Math.abs(p.w) <= 10 ? p.w : 0;
   return {
     x: Math.round(x * 100) / 100,
     z: Math.round(z * 100) / 100,
@@ -91,6 +101,8 @@ export function leggiPosa(p) {
     u: Math.round(u * 10) / 10,
     st: Math.round(st * 100) / 100,
     fr: p.fr ? 1 : 0,
+    v: tondo(v, 10),
+    w: tondo(w, 100),
     t: Math.round(t)
   };
 }
@@ -135,6 +147,7 @@ export class BinottoGTRoom extends SalaDalVivo {
       giri: room.giri,
       minuti: room.minuti,
       pista: pistaEsiste(room.pista) ? room.pista : PISTA_BASE,
+      auto: lAuto(room),
       tipo: room.tipo === 'campionato' ? 'campionato' : 'singola',
       campionato: room.campionato
         ? {
@@ -217,6 +230,7 @@ export class BinottoGTRoom extends SalaDalVivo {
           giri: 5,
           minuti: 10,
           pista: PISTA_BASE,
+          auto: VEICOLO_BASE,
           tipo: 'singola',
           campionato: null,
           corsa: 0,
@@ -305,6 +319,13 @@ export class BinottoGTRoom extends SalaDalVivo {
         socket.serializeAttachment(member);
         return;
       }
+      if (p?.type === 'ora') {
+        // orologio: il telefono misura andata e ritorno e sa quanto manca (o quanto è passato) dalla luce verde
+        if (Number.isFinite(p.c))
+          this.send(socket, { type: 'ora', c: p.c, v: room.viaAt ? now - room.viaAt : null });
+        return;
+      }
+      if (p?.type === 'urto') return this.urto(room, member, p, now);
       if (p?.type === 'via') return this.via(room, member, p);
       if (p?.type !== 'pose' || !Number.isSafeInteger(p.seq) || p.seq <= member.seq) return;
       if (now - member.sentAt < 60) return;
@@ -320,7 +341,19 @@ export class BinottoGTRoom extends SalaDalVivo {
         {
           type: 'pose',
           id: member.id,
-          p: [pose.x, pose.z, pose.h, pose.u, pose.st, pose.fr, rec?.giri ?? 0]
+          p: [
+            pose.x,
+            pose.z,
+            pose.h,
+            pose.u,
+            pose.st,
+            pose.fr,
+            rec?.giri ?? 0,
+            pose.v,
+            pose.w,
+            pose.t,
+            p.r ? 1 : 0
+          ]
         },
         undefined,
         socket
@@ -338,6 +371,32 @@ export class BinottoGTRoom extends SalaDalVivo {
     });
   }
 
+  // un urto visto da un telefono: la spinta va solo a chi l'ha presa, se sono tutti e due in gara e vicini
+  urto(room, member, p, now) {
+    const corre = id => {
+      const r = room.gara?.[id];
+      return r && r.arrivo == null && !r.finito;
+    };
+    if (this.fase(room, now) !== 'corsa' || p.a === member.id || !corre(member.id) || !corre(p.a)) return;
+    if (![p.x, p.z, p.r].every(Number.isFinite) || Math.hypot(p.x, p.z) > URTO_MAX || Math.abs(p.r) > 4)
+      return;
+    const lui = this.connections().find(({ member: m }) => m.id === p.a),
+      a = member.pose,
+      b = lui?.member.pose;
+    if (!a || !b || Math.hypot(a.x - b.x, a.z - b.z) > URTO_LONTANO) return;
+    const freni = (this.freniUrto ??= new Map()),
+      chiave = member.id + '>' + p.a;
+    if (now - (freni.get(chiave) || 0) < 100) return;
+    freni.set(chiave, now);
+    this.send(lui.socket, {
+      type: 'urto',
+      da: member.id,
+      x: tondo(p.x, 100),
+      z: tondo(p.z, 100),
+      r: tondo(p.r, 100)
+    });
+  }
+
   // «Via!»: chi ha creato la stanza (o chiunque se non c'è più) fa partire una gara singola o un campionato
   async via(room, member, p) {
     const f = this.fase(room);
@@ -345,6 +404,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     const presenti = this.connections();
     if (member.id !== room.creatore && presenti.some(({ member: m }) => m.id === room.creatore)) return;
     if (pistaEsiste(p.pista)) room.pista = p.pista;
+    if (veicoloEsiste(p.auto)) room.auto = p.auto;
     if (GIRI.includes(p.giri)) room.giri = p.giri;
     if (MINUTI.includes(p.minuti)) room.minuti = p.minuti;
     if (p.tipo === 'campionato') {
@@ -373,11 +433,12 @@ export class BinottoGTRoom extends SalaDalVivo {
       room.pista = room.campionato.piste[room.campionato.gara];
       room.campionato.prossimaAt = null;
     }
+    // i giri migliori della stanza (per la griglia) valgono per la pista e il veicolo con cui sono stati fatti
+    const chiave = room.pista + ':' + lAuto(room);
     const piloti = this.connections().map(({ member: m }) => ({
       id: m.id,
       name: m.name,
-      migliore:
-        room.miglioriPista === room.pista ? (room.migliori?.[m.id] ?? m.dichiarato ?? null) : m.dichiarato
+      migliore: room.miglioriPista === chiave ? (room.migliori?.[m.id] ?? m.dichiarato ?? null) : m.dichiarato
     }));
     // nel campionato la griglia dalla classifica: chi ha meno punti davanti (alla prima gara in ordine di entrata)
     const ordine = room.campionato
@@ -396,10 +457,9 @@ export class BinottoGTRoom extends SalaDalVivo {
         migliore: null,
         ultimo: null
       };
-    // i giri migliori della stanza (per la griglia) valgono per la pista dove sono stati fatti
-    if (room.miglioriPista !== room.pista) {
+    if (room.miglioriPista !== chiave) {
       room.migliori = {};
-      room.miglioriPista = room.pista;
+      room.miglioriPista = chiave;
     }
     room.corsa = (room.corsa || 0) + 1;
     room.fase = 'via';

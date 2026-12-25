@@ -15,6 +15,7 @@
 // credito della Lega (al massimo -1).
 import { COIN_GAMES } from '../../public/coin-games.js';
 import { PISTA_BASE, giroMinimo, nomePista, pistaEsiste } from '../../public/binotto-gt/circuiti.js';
+import { nomeVeicolo, veicoloEsiste } from '../../public/binotto-gt/veicoli.js';
 import { nomeProva, provaEsiste, tempoMinimo } from '../../public/binotto-rally/prove.js';
 import * as KART from '../../public/sbinno-kart/piste.js';
 import { BUY } from '../../public/roulette-rules.js';
@@ -387,12 +388,21 @@ export function walletCost(b) {
       return FINAL_GAMES.includes(b.game)
         ? { btn: 0, gettoni: 0, game: b.game, record: -1, final: true }
         : null;
-    // Binotto GT: Singolo gratis e un record di tutti per pista (scelte del proprietario, 10 dicembre 2026)
+    // Binotto GT: Singolo gratis e un record di tutti per pista (scelte del proprietario, 10 dicembre 2026); con la
+    // guida nuova (25 dicembre 2026) per pista e veicolo. Senza veicolo è un gioco rimasto aperto con la guida di
+    // prima: il suo tempo va al record vecchio e non tocca quelli nuovi
     if (b.game === 'binotto-gt') {
       const pista = pistaEsiste(b.pista) ? b.pista : PISTA_BASE;
       const min = giroMinimo(pista);
       return Number.isInteger(b.score) && b.score >= min && b.score <= SCORE_CAP['binotto-gt']
-        ? { btn: 0, gettoni: 0, game: 'binotto-gt', record: b.score, pista }
+        ? {
+            btn: 0,
+            gettoni: 0,
+            game: 'binotto-gt',
+            record: b.score,
+            pista,
+            ...(veicoloEsiste(b.auto) ? { auto: b.auto } : {})
+          }
         : null;
     }
     // Binotto Rally: gratis come Binotto GT, un record di tutti per prova speciale (scelta del proprietario, 17
@@ -517,13 +527,14 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     w.btn -= LEAGUE_PRICE;
     w.lega = { until: now + WEEK };
   } else if (cost.pista) {
-    // Binotto GT da soli, gratis: record di tutti della pista (chiave «binotto-gt:<pista>»); chi lo supera vince 5
+    // Binotto GT da soli, gratis: record di tutti della pista col veicolo (chiave «binotto-gt:<pista>:<veicolo>»; quelle
+    // «binotto-gt:<pista>» sono della guida di prima e restano come sono); il primo tempo lo fissa e basta, chi lo supera vince 5
     // gettoni, al massimo un premio al giorno per pista (senza gettone non c'è il biglietto che lo limita: scelta di
     // Claude da confermare, docs/binotto-gt.md)
-    const chiave = 'binotto-gt:' + cost.pista;
+    const chiave = 'binotto-gt:' + cost.pista + (cost.auto ? ':' + cost.auto : '');
     w.gtPremi = w.gtPremi && typeof w.gtPremi === 'object' ? w.gtPremi : {};
     // il record dell'Autodromo di prima (chiave «binotto-gt») diventa quello della pista, la prima volta
-    if (cost.pista === PISTA_BASE) {
+    if (cost.pista === PISTA_BASE && !cost.auto) {
       const rec = (await ctx.storage.get(RECORDS_KEY)) ?? {};
       if (!rec[chiave] && rec['binotto-gt']) {
         rec[chiave] = rec['binotto-gt'];
@@ -538,7 +549,13 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
       prize = PRIZE_GETTONI;
     }
     if (!Number.isFinite(w.best[chiave]) || cost.record < w.best[chiave]) w.best[chiave] = cost.record;
-    toTray(w, PRIZE_TRAY, prize, 0, 'Binotto GT · record ' + nomePista(cost.pista));
+    toTray(
+      w,
+      PRIZE_TRAY,
+      prize,
+      0,
+      'Binotto GT · record ' + nomePista(cost.pista) + (cost.auto ? ' · ' + nomeVeicolo(cost.auto) : '')
+    );
   } else if (cost.prova) {
     // Binotto Rally da soli, gratis: record di tutti della prova (chiave «binotto-rally:<prova>»); chi lo supera vince
     // 5 gettoni, al massimo un premio al giorno per prova (come Binotto GT)

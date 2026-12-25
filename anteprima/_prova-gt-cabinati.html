@@ -9,9 +9,8 @@
 </head><body>
 <script type="module">
 localStorage.setItem('binottoland-sound', 'off');
-import { costruisciPista, fondo, partenza } from '/binotto-gt/pista.js';
-import { nuovaAuto, passo, PASSO } from '/binotto-gt/fisica.js';
-import { pilotaAutomatico } from '/binotto-gt/pilota.js';
+import { costruisciPista, fondo, partenza, localizza } from '/binotto-gt/pista.js';
+import { nuovaAuto, passo, PASSO, pilota } from '/binotto-gt/guida.js';
 const pista = costruisciPista();
 const auto = [0, 1].map(i => {
   const p = partenza(pista, 60 + i * 300);
@@ -39,7 +38,7 @@ window.lobby = lobby;
 const suolo = (x, z, i) => fondo(pista, x, z, i);
 setInterval(() => {
   for (const a of auto)
-    for (let k = 0; k < 24; k++) passo(a, { ...pilotaAutomatico(pista, a, 0.65), aiuti: { abs: true, trazione: true } }, suolo);
+    for (let k = 0; k < 24; k++) passo(a, { ...pilota(pista, a, localizza, 0.65), aiuti: { abs: true, trazione: true } }, suolo);
   // Anna corre col visore 3D (vr: 1, lobby3d/visore.js); Bruno è nella vista da fuori, senza
   const anna = persona('1', 'Anna', 0, '#cf514d', auto[0]);
   anna.clubPose.vr = 1;

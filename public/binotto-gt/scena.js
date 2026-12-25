@@ -156,6 +156,9 @@ export function creaScena(pista, renderer) {
   const prato = new THREE.Mesh(new THREE.PlaneGeometry(lato, lato), new THREE.MeshLambertMaterial({ map: erba }));
   prato.rotation.x = -Math.PI / 2;
   prato.position.set((R.x0 + R.x1) / 2, 0, (R.z0 + R.z1) / 2);
+  // sta poco sotto l'asfalto e da vicino gli passava davanti: si disegna per primo e non copre niente
+  prato.renderOrder = -10;
+  prato.material.depthWrite = false;
   scena.add(prato);
 
   // asfalto

@@ -59,6 +59,60 @@ button {
   background: rgba(12, 13, 16, 0.72);
   border: 1px solid rgba(242, 194, 48, 0.35);
 }
+.sinistra {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+/* chi è davanti e chi dietro, coi nomi (come la classifica di Sbinno Kart) */
+#ordine {
+  margin: 0;
+  padding: 5px 10px;
+  list-style: none;
+  border-radius: 10px;
+  background: rgba(12, 13, 16, 0.6);
+  font:
+    600 13px/1.4 system-ui,
+    sans-serif;
+}
+#ordine[hidden] {
+  display: none;
+}
+#ordine li {
+  display: flex;
+  gap: 7px;
+}
+#ordine li.io {
+  color: #f2c230;
+  font-weight: 800;
+}
+#ordine span {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+}
+#ordine b {
+  max-width: 130px;
+  overflow: hidden;
+  font-weight: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* lo specchietto si disegna sulla scena (viste.js): qui solo il posto e la cornice */
+#specchio {
+  position: fixed;
+  top: calc(max(8px, env(safe-area-inset-top), var(--margine-top, 0px)) + 74px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, 44%);
+  aspect-ratio: 3.3;
+  border: 3px solid #14120f;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(201, 162, 74, 0.55);
+  pointer-events: none;
+}
+#specchio[hidden] {
+  display: none;
+}
 .riquadro.destra {
   text-align: right;
 }
@@ -359,6 +413,11 @@ h1 i {
   .riquadro strong {
     font-size: 18px;
   }
+  #ordine {
+    padding: 3px 8px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
 }
 
 /* il circuito di adesso, in alto in mezzo sotto i tasti (e la gara del campionato) */
@@ -408,20 +467,13 @@ h1 i {
 
 /* corsa in più giocatori: posto, semaforo, chi si guarda, marce, stanza e classifica */
 #posto {
-  position: fixed;
-  top: calc(max(8px, env(safe-area-inset-top), var(--margine-top, 0px)) + 74px);
-  left: 50%;
-  transform: translateX(-50%);
   padding: 4px 12px;
   border-radius: 10px;
   background: rgba(12, 13, 16, 0.72);
   font:
-    700 18px/1.2 ui-monospace,
-    'Cascadia Mono',
-    Menlo,
-    monospace;
+    700 14px/1.3 system-ui,
+    sans-serif;
   white-space: nowrap;
-  pointer-events: none;
 }
 #posto[hidden],
 #semaforo[hidden],

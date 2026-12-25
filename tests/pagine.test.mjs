@@ -107,7 +107,7 @@ const PAGES = [
   // quadri di William, Nike e Milky coi lumini (anteprima/_prova-quadri.html): tutti e tre caricati, con la fiammella
   ['/_prova-quadri.html', 'window.quadri?.quadri.filter(q => q.fiamma).length === 3'],
   // la Lobby 3D da sola: confronta l'impronta della scena con quella salvata (anteprima/_prova-impronta.json); la
-  // pagina riprova fino a 410 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
+  // pagina riprova fino a 370 s, perché sulla macchina di GitHub (senza scheda video) la Lobby si carica piano
   ['/_prova-lobby.html', 'window.improntaEsito !== undefined', PESANTE]
 ];
 

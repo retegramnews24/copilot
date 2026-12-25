@@ -5,18 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=d6f19e01ea">
+<link rel="stylesheet" href="stile.css?v=86f7ef3a30">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
 <body>
 <div id="scena" aria-hidden="true"></div>
+<div id="specchio" aria-hidden="true" hidden></div>
 
 <header id="cruscotto" hidden>
+  <div class="sinistra">
   <div class="riquadro">
     <small>GIRO <b id="giro">–</b></small>
     <strong id="tempo">0:00.000</strong>
     <small>ULTIMO <b id="ultimo">–:––.–––</b></small>
+  </div>
+  <div id="posto" hidden></div>
+  <ol id="ordine" aria-label="Posizioni in gara" hidden></ol>
   </div>
   <div class="tasti-alto">
     <button type="button" id="bandiera" aria-label="Stanza della corsa" hidden>🏁</button>
@@ -32,7 +37,6 @@
 </header>
 
 <div id="circuito" aria-live="polite"></div>
-<div id="posto" hidden></div>
 <div id="semaforo" hidden><i></i><i></i><i></i><i></i><i></i></div>
 <div id="avviso" aria-live="polite"></div>
 <div id="guardi" hidden>Guardi <b id="guardi-nome"></b> · ◀ ▶ per cambiare</div>
@@ -62,11 +66,13 @@
     <p class="marchio">BINOTTOLAND</p>
     <h1>BINOTTO <i>GT</i></h1>
     <p id="sottotitolo">Autodromo Binotto · giro libero col cronometro</p>
+    <label id="riga-auto" class="riga-pista">Auto <select id="scelta-auto" aria-label="Auto"></select></label>
     <label id="riga-pista" class="riga-pista">Pista <select id="scelta-pista" aria-label="Pista"></select></label>
     <div id="opzioni" hidden>
       <label><input type="checkbox" id="abs" checked> ABS (le ruote non si bloccano in frenata)</label>
       <label><input type="checkbox" id="trazione" checked> Controllo di trazione</label>
       <label><input type="checkbox" id="cambio-mano"> Cambio a mano (E sale, Q scende)</label>
+      <label><input type="checkbox" id="retro"> Specchietto retrovisore</label>
       <label><input type="checkbox" id="suono" checked> Suono</label>
       <label class="volume">Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
     </div>
@@ -74,7 +80,7 @@
     <button type="button" id="ricomincia" class="secondo" hidden>Ricomincia dal via</button>
     <button type="button" id="esci" class="secondo" hidden>✕ Esci</button>
     <p class="aiuto solo-computer">Frecce o WASD: sterzo, gas e freno · Spazio: freno a mano · R: rimetti in pista ·
-      C: vista · E/Q: marce (col cambio a mano) · Esc: menu · Joypad: levetta, grilletti e dorsali</p>
+      C: vista · B: guarda dietro · E/Q: marce (col cambio a mano) · Esc: menu · Joypad: levetta, grilletti e dorsali</p>
     <p class="aiuto solo-telefono">Meglio col telefono in orizzontale. A sinistra lo sterzo, a destra gas e freno.</p>
   </div>
 </section>
@@ -92,6 +98,7 @@
         <label><input type="radio" name="tipo" id="tipo-singola" checked> Gara singola</label>
         <label><input type="radio" name="tipo" id="tipo-campionato"> Campionato</label>
       </div>
+      <label class="campo"><span style="white-space: nowrap">Auto per tutti</span> <select id="stanza-auto" aria-label="Auto per tutti"></select></label>
       <label class="campo"><span id="etichetta-pista">Pista</span> <select id="stanza-pista" aria-label="Pista"></select></label>
       <div class="scelta" id="riga-gare" hidden>
         <span>Gare (punti F1)</span>
@@ -113,6 +120,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=15a7c8249f"></script>
+<script type="module" src="gioco.js?v=0f81e47b62"></script>
 </body>
 </html>
