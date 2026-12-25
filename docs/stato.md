@@ -5,7 +5,7 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 24 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 25 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## Versioni
@@ -92,6 +92,13 @@ giochi).
   1.0.96 premi gioco per gioco, flipper col salva pallina una volta · 1.0.95 ping pong in due, blackjack, 10 BTN al
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
+
+## Freccette: grandezza del tabellone (25 dicembre 2026)
+
+- Richiesta del proprietario: in più persone il tabellone (lo schermo piccolo dei punti in alto a destra) è troppo
+  piccolo. Messo un **cursore di prova** a destra mentre si gioca (`public/lobby3d/freccette.js`, «DI PROVA»): dal 15 al
+  100% della larghezza, la scelta resta nel telefono. **Aspetta la scelta del proprietario** (telefono e computer): poi
+  la misura si scrive nello `STILE` (`.l3d-frec-tv`) e il cursore si toglie prima di andare su `main`.
 
 ## Risiko (24-25 dicembre 2026, giro 1, su `main` dalla 1.1.32)
 
