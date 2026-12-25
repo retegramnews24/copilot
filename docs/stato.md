@@ -105,8 +105,7 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
 - **Da provare dal proprietario:** una partita intera col telefono, la partita online con due telefoni veri, il tavolo
   nuovo nella sala tavoli.
 - **Schieramento** (regola del proprietario): un carro armato alla volta, a giro, poi si parte.
-- **In corso:** luci della sala tavoli da ricalcolare (i tavoli sono più vicini): finché non arrivano, a terra restano le
-  ombre dei posti di prima.
+- **Luci della sala tavoli rifatte** coi tavoli nei posti nuovi (25 dicembre 2026): da guardare dal proprietario.
 
 ## Sbinno Kart (24 dicembre 2026, tappe 1-3: Blender, guida, gioco online)
 
