@@ -28,13 +28,16 @@ const OCCHI = new THREE.Vector3(0.04, 1.65, Z_OCHE + 0.2); // dietro la pedana (
 const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
 const v3 = p => new THREE.Vector3(p.x, p.y, p.z);
 
+// lo schermo piccolo dei punti: tutta la larghezza col telefono in verticale, 32% in orizzontale e sul computer (scelta
+// del proprietario, 25 dicembre 2026)
 const STILE = `
 .l3d-frec-esito{position:absolute;left:0;right:0;top:22%;text-align:center;font:900 42px system-ui,sans-serif;color:#ffd257;
  text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.7);pointer-events:none;transition:opacity .3s;z-index:2}
 .l3d-frec-esito small{display:block;font-size:16px;color:#f3efe4}
 .l3d-frec-esito[hidden],.l3d-frec-tv[hidden]{display:none}
-.l3d-frec-tv{position:absolute;top:calc(var(--st,0px) + 56px);right:calc(var(--sr,0px) + 8px);width:min(220px,36vw);
+.l3d-frec-tv{position:absolute;top:calc(var(--st,0px) + 56px);right:calc(var(--sr,0px) + 8px);width:32vw;
  border-radius:8px;border:2px solid #111;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;z-index:2}
+@media(orientation:portrait){.l3d-frec-tv{width:calc(100% - var(--sl,0px) - var(--sr,0px) - 16px)}}
 .l3d button.l3d-frec-sq{border-width:2px}
 .l3d button.l3d-frec-sq.scelto{background:var(--c);color:#14151a}
 `;
@@ -273,8 +276,8 @@ export function createFreccette({
     return g;
   }
   const copiaTv = document.createElement('canvas'); // lo schermo piccolo in alto a destra mentre si gioca
-  copiaTv.width = 640;
-  copiaTv.height = 360;
+  copiaTv.width = 1280; // grande sullo schermo: con meno punti le scritte verrebbero sfocate
+  copiaTv.height = 720;
   copiaTv.className = 'l3d-frec-tv';
   copiaTv.hidden = true;
   el.append(esito, copiaTv);

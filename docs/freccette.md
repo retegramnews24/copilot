@@ -265,3 +265,9 @@ prova i tre modi e i cursori e sceglie; poi si scrive il gioco.**
 1. Pagina di prova del tiro: fatta (sopra); scelto il modo 3, «Un tocco».
 2. Regole, computer e partita online: fatto (sopra).
 3. Nella Lobby 3D: fatto (sopra). **Da provare dal proprietario su staging**, meglio in due telefoni.
+
+## Grandezza del tabellone (25 dicembre 2026)
+
+Scelta del proprietario («in multiplayer il tabellone è troppo piccolo»): lo schermo piccolo dei punti in alto a destra è
+largo il 100% della pagina col telefono in verticale e il 32% sul computer e col telefono in orizzontale (`.l3d-frec-tv`
+in `public/lobby3d/freccette.js`).

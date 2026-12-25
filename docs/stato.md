@@ -5,11 +5,15 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 24 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 25 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## Versioni
 
+- `main` e `staging`: **1.1.33** (25 dicembre 2026, su richiesta del proprietario, «commit e push su entrambi e
+  riallineamento», **senza la prova su staging**): tabellone delle freccette più grande (`docs/freccette.md`). Portato a
+  mano: il lavoro nuovo su Binotto GT resta solo su `staging` («lascia sempre fuori il lavoro binottogt»), quindi niente
+  `scripts/rilascio-main.mjs`, che porterebbe tutto l'albero. **Da guardare:** prove di GitHub e numero sull'app vera.
 - `main` e `staging`: **1.1.32** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a posto,
   porta su main», «porta solo risiko»): Risiko con 26 mappe, da soli, sullo stesso telefono e online (`docs/risiko.md`),
   decimo tavolo nella sala tavoli con le luci rifatte. Prove di GitHub verdi e pubblicata sull'app vera (partite lunghe
