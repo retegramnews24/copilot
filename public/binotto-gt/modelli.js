@@ -230,8 +230,15 @@ export function vestiAuto(chi, renderer, colori = {}) {
     get corpo() {
       return d?.corpo ?? gruppo;
     },
-    dentro: si => (d?.dentro((dentro = si)), undefined),
-    trasparenza: a => (d?.trasparenza((alfa = a)), undefined),
+    // ricordati anche se il modello non è ancora arrivato
+    dentro(si) {
+      dentro = si;
+      d?.dentro(si);
+    },
+    trasparenza(a) {
+      alfa = a;
+      d?.trasparenza(a);
+    },
     aggiorna: (stato, molle) => d?.aggiorna(stato, molle),
     togli() {
       tolta = true;

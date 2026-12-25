@@ -11,10 +11,10 @@ import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=47ec
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { creaScena } from './scena.js?v=286ff6c85e';
-import { vestiAuto } from './modelli.js?v=05f717e9d7';
+import { vestiAuto } from './modelli.js?v=61e9a1e21e';
 import { creaSuoni } from './motori.js?v=3545aee425';
 import { creaTracce, creaSguardo, creaSpecchio } from './viste.js?v=e50ecf2f64';
-import { creaCorsa } from './corsa.js?v=42ede088f9';
+import { creaCorsa } from './corsa.js?v=2248e392ff';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);

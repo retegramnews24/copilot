@@ -6,7 +6,7 @@
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { localizza, postoGriglia } from './pista.js?v=8016fb0979';
-import { vestiAuto } from './modelli.js?v=05f717e9d7';
+import { vestiAuto } from './modelli.js?v=61e9a1e21e';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=f2c3ddc349';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
