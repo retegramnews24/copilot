@@ -95,10 +95,9 @@ giochi).
 
 ## Freccette: grandezza del tabellone (25 dicembre 2026)
 
-- Richiesta del proprietario: in più persone il tabellone (lo schermo piccolo dei punti in alto a destra) è troppo
-  piccolo. Messo un **cursore di prova** a destra mentre si gioca (`public/lobby3d/freccette.js`, «DI PROVA»): dal 15 al
-  100% della larghezza, la scelta resta nel telefono. **Aspetta la scelta del proprietario** (telefono e computer): poi
-  la misura si scrive nello `STILE` (`.l3d-frec-tv`) e il cursore si toglie prima di andare su `main`.
+- **Deciso dal proprietario:** lo schermo piccolo dei punti è largo il 100% col telefono in verticale e il 32% sul
+  computer (Claude: 32% anche col telefono in orizzontale). Cursore di prova tolto. Sta sul ramo
+  `claude/fervent-gates-61np79`: **da portare su `staging`** quando lo dice il proprietario, poi da provare.
 
 ## Risiko (24-25 dicembre 2026, giro 1, su `main` dalla 1.1.32)
 

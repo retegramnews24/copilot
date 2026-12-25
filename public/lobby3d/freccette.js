@@ -28,18 +28,16 @@ const OCCHI = new THREE.Vector3(0.04, 1.65, Z_OCHE + 0.2); // dietro la pedana (
 const stringi = (v, a, b) => Math.max(a, Math.min(b, v));
 const v3 = p => new THREE.Vector3(p.x, p.y, p.z);
 
+// lo schermo piccolo dei punti: tutta la larghezza col telefono in verticale, 32% in orizzontale e sul computer (scelta
+// del proprietario, 25 dicembre 2026)
 const STILE = `
 .l3d-frec-esito{position:absolute;left:0;right:0;top:22%;text-align:center;font:900 42px system-ui,sans-serif;color:#ffd257;
  text-shadow:0 3px 0 #000,0 0 22px rgba(0,0,0,.7);pointer-events:none;transition:opacity .3s;z-index:2}
 .l3d-frec-esito small{display:block;font-size:16px;color:#f3efe4}
 .l3d-frec-esito[hidden],.l3d-frec-tv[hidden]{display:none}
-.l3d-frec-tv{position:absolute;top:calc(var(--st,0px) + 56px);right:calc(var(--sr,0px) + 8px);width:min(220px,36vw);
+.l3d-frec-tv{position:absolute;top:calc(var(--st,0px) + 56px);right:calc(var(--sr,0px) + 8px);width:32vw;
  border-radius:8px;border:2px solid #111;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none;z-index:2}
-.l3d-frec-misura{position:absolute;right:calc(var(--sr,0px) + 8px);bottom:calc(var(--sb,0px) + 150px);width:min(210px,52vw);box-sizing:border-box;
- padding:8px 12px;border-radius:12px;background:rgba(18,14,28,.82);color:#f3efe4;font:600 13px system-ui,sans-serif;
- text-align:right;pointer-events:auto;z-index:4}
-.l3d-frec-misura[hidden]{display:none}
-.l3d-frec-misura input{display:block;width:100%;height:32px;margin:2px 0 0;accent-color:#ffc24a;touch-action:none}
+@media(orientation:portrait){.l3d-frec-tv{width:calc(100% - var(--sl,0px) - var(--sr,0px) - 16px)}}
 .l3d button.l3d-frec-sq{border-width:2px}
 .l3d button.l3d-frec-sq.scelto{background:var(--c);color:#14151a}
 `;
@@ -278,50 +276,11 @@ export function createFreccette({
     return g;
   }
   const copiaTv = document.createElement('canvas'); // lo schermo piccolo in alto a destra mentre si gioca
-  copiaTv.width = 1280; // si può ingrandire: con meno punti le scritte verrebbero sfocate
+  copiaTv.width = 1280; // grande sullo schermo: con meno punti le scritte verrebbero sfocate
   copiaTv.height = 720;
   copiaTv.className = 'l3d-frec-tv';
   copiaTv.hidden = true;
-  // DI PROVA (25 dicembre 2026, richiesta del proprietario: in più persone il tabellone è troppo piccolo): il cursore a
-  // destra ne cambia la grandezza, in centesimi della larghezza della Lobby; scelta la misura si scrive nello STILE e il
-  // cursore si toglie. La scelta resta nel telefono; senza una scelta vale la misura di sempre
-  const CHIAVE_TV = 'binottoland-freccette-tv';
-  const misura = document.createElement('label'),
-    misuraTesto = document.createElement('span'),
-    cursore = document.createElement('input');
-  misura.className = 'l3d-frec-misura';
-  misura.hidden = true;
-  Object.assign(cursore, { type: 'range', min: '15', max: '100', step: '1' });
-  cursore.setAttribute('aria-label', 'Grandezza del tabellone');
-  misura.append(misuraTesto, cursore);
-  function misuraTv(v) {
-    // mai fuori dallo schermo: né di lato né sotto
-    copiaTv.style.width = `min(${v}vw, 100% - var(--sl,0px) - var(--sr,0px) - 16px, (100vh - var(--st,0px) - 64px) * 16 / 9)`;
-    misuraTesto.textContent = 'Tabellone ' + v + '%';
-  }
-  let sceltaTv = null;
-  try {
-    sceltaTv = Number(localStorage.getItem(CHIAVE_TV)) || null;
-  } catch {}
-  if (sceltaTv) misuraTv((sceltaTv = stringi(Math.round(sceltaTv), 15, 100)));
-  cursore.oninput = () => {
-    sceltaTv = Number(cursore.value);
-    misuraTv(sceltaTv);
-    try {
-      localStorage.setItem(CHIAVE_TV, String(sceltaTv));
-    } catch {}
-  };
-  // il dito sul cursore non sposta la mira
-  for (const t of ['pointerdown', 'click']) misura.addEventListener(t, e => e.stopPropagation());
-  function mostraTv(si) {
-    if (copiaTv.hidden === !si) return;
-    copiaTv.hidden = misura.hidden = !si;
-    if (!si) return;
-    const v = sceltaTv || Math.round((copiaTv.offsetWidth / innerWidth) * 100);
-    cursore.value = String(v);
-    misuraTesto.textContent = 'Tabellone ' + v + '%';
-  }
-  el.append(esito, copiaTv, misura);
+  el.append(esito, copiaTv);
   let esitoT = 0;
   function mostra(testo, sotto = '', ms = 2600) {
     esito.textContent = testo;
@@ -863,7 +822,7 @@ export function createFreccette({
       const m = miraVera();
       mirino3d.position.set(m.x, H_BULL + m.y, Z_FACCIA + 0.004);
     }
-    mostraTv(seduto && gioca());
+    copiaTv.hidden = !(seduto && gioca());
     if (esitoT > 0 && (esitoT -= dt) <= 0) esito.hidden = true;
     scriviTutto();
   }
@@ -948,8 +907,7 @@ export function createFreccette({
     trascina = null;
     vicinoT = 0;
     rimettiFov();
-    info.hidden = esito.hidden = true;
-    mostraTv(false);
+    info.hidden = esito.hidden = copiaTv.hidden = true;
     if (mirino3d) mirino3d.visible = false;
     scriviTutto();
   }
