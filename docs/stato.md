@@ -10,7 +10,12 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.31** (24 dicembre 2026, col sì del proprietario, «Porta tutti e due»): jukebox con YouTube
+- `main` e `staging`: **1.1.32** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto a posto,
+  porta su main», «porta solo risiko»): Risiko con 26 mappe, da soli, sullo stesso telefono e online (`docs/risiko.md`),
+  decimo tavolo nella sala tavoli con le luci rifatte. Prove di GitHub verdi e pubblicata sull'app vera (partite lunghe
+  rosse, non bloccano: balilla, seme 792). **Stesso numero, contenuto diverso:** il lavoro su Binotto GT sta solo su
+  `staging`; finché è così il comando di rilascio lo porterebbe su `main`.
+- Prima la **1.1.31** (24 dicembre 2026, col sì del proprietario, «Porta tutti e due»): jukebox con YouTube
   (`docs/jukebox.md`), Sbinno Kart da soli e online (`docs/kart.md`), parete della sala biliardo con l'«8» accanto a
   «Biliardo». **Da provare sull'app vera:** video e audio del jukebox (anche iPhone, in due), ricerca per nome; kart
   online con telefoni veri. Prove di GitHub (run 51677327044): la prima volta è caduta
@@ -93,7 +98,7 @@ giochi).
   giorno, riga di comando · 1.0.94 roulette, air hockey · 1.0.93 slot moderne, 100 BTN iniziali · prima: cinema,
   partite dal vivo, Birzebugia, Lunapark, Zona Operativa, analisi di Fable 1-15. Tutto su `main`.
 
-## Risiko (24 dicembre 2026, giro 1, su `staging` col sì del proprietario)
+## Risiko (24-25 dicembre 2026, giro 1, su `main` dalla 1.1.32)
 
 Richiesta del proprietario: un Risiko come quello di yura.net con tante mappe, anche le regioni italiane, e un tavolo in
 più nella sala tavoli. Tutto in `docs/risiko.md`.
