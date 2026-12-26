@@ -11,8 +11,9 @@ giochi).
 ## Versioni
 
 - `main` e `staging`: **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
-  della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. **Da guardare:** prove di
-  GitHub e numero sull'app vera.
+  della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. Prove di
+  GitHub verdi (anche la parte 5) e pubblicata da Cloudflare il 26 dicembre alle 00:53 UTC. **Da guardare:** numero
+  sull'app vera.
 - Prima la **1.1.34** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto ok, fai i
   controlli completi e mettilo online»): Binotto GT con cinque auto, guida e suoni nuovi, auto uguali per tutti in corsa,
   urti, posizione coi nomi, record nuovi per auto e pista (`docs/binotto-gt.md`). Controlli completi passati anche in
