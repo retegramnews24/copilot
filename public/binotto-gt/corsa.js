@@ -10,7 +10,7 @@ import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
-import { PISTE, nomePista } from './circuiti.js?v=b60058cfdd';
+import { PISTE, nomePista } from './circuiti.js?v=16c3b8dbec';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate

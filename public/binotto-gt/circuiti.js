@@ -28,6 +28,8 @@ export const PISTE = [
 ];
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
+// piste con le salite vere: hanno record nuovi, quelli della pista piana non si confrontano (club-wallet.js, gioco.js)
+export const conSalite = id => Object.hasOwn(QUOTE, id);
 // giro più veloce possibile (millisecondi): sull'Autodromo 45 secondi (come prima), sulle altre come una media di
 // 216 km/h, che nessuno tiene davvero (controllo dei giri sul server e dei record, club-wallet.js)
 export function giroMinimo(id) {

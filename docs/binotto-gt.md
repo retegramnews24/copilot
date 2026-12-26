@@ -369,7 +369,10 @@ resta in piano.
   del previsto dentro la prima curva di Interlagos, nell'erba lontana dalla strada.
 - **Da chiedere al proprietario:** il traguardo a Silverstone (2788 m) e Monaco (856 m) non è dove partono le Formula 1.
   Le quote sono già al posto giusto; spostarlo o no è una sua scelta.
-- **Da decidere dal proprietario:** azzerare i record delle piste con le salite (sono della pista piana; consigliato).
+- **Record delle 13 piste con le salite: da zero** (scelta del proprietario, 26 dicembre 2026, «Azzera i record»), di
+  tutti (chiave `binotto-gt:<pista>:<veicolo>:salite`) e sul dispositivo (`…-salite`). Succede da solo quando le salite
+  arrivano online; i tempi della pista piana restano salvati ma non si confrontano più. L'Autodromo, piano, tiene i suoi.
+  Pista nuova in `quote.js`: record da zero anche lì, senza fare altro.
 - Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
   porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
 

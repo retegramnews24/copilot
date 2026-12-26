@@ -6,7 +6,7 @@
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
 import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=efbb6ff123';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=b60058cfdd';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=16c3b8dbec';
 import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8f1b1aa6be';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
@@ -14,13 +14,15 @@ import { creaScena } from './scena.js?v=3ba7284afc';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
 import { creaSuoni } from './motori.js?v=3545aee425';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=8b02dbb34f';
-import { creaCorsa } from './corsa.js?v=f7f3b41f28';
+import { creaCorsa } from './corsa.js?v=06485e108f';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
 // giro migliore ricordato sul dispositivo, per veicolo e per pista. Quelli della guida di prima (chiavi
-// «binotto-gt-migliore-<pista>») restano lì ma non si confrontano: i tempi nuovi sono altri
-const chiaveRecord = () => 'binotto-gt-giro-' + autoId + '-' + pistaId;
+// «binotto-gt-migliore-<pista>») e quelli delle piste ancora piane (senza «-salite») restano lì ma non si confrontano: i
+// tempi nuovi sono altri
+const chiaveRecord = () =>
+  'binotto-gt-giro-' + autoId + '-' + pistaId + (conSalite(pistaId) ? '-salite' : '');
 const CHIAVE_AUTO = 'binotto-gt-auto';
 const CHIAVE_PISTA = 'binotto-gt-pista';
 const CHIAVE_AIUTI = 'binotto-gt-aiuti';
@@ -439,7 +441,13 @@ function eventiGiro(eventi) {
           scrivi(chiaveRecord(), giro.migliore); // il pilota automatico non fa record
           // da soli: il giro migliore va al record di tutti (5 gettoni a chi lo batte, docs/gettoni.md)
           if (multi) dichiara();
-          else all('record', { score: Math.round(e.tempo * 1000), pista: pistaId, auto: autoId });
+          else
+            all('record', {
+              score: Math.round(e.tempo * 1000),
+              pista: pistaId,
+              auto: autoId,
+              salite: conSalite(pistaId)
+            });
         }
         avvisa(
           'GIRO MIGLIORE\n' + scriviTempo(e.tempo) + (e.delta !== null ? '  ' + scriviDelta(e.delta) : ''),
