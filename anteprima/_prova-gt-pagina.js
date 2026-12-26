@@ -8,6 +8,7 @@ import { creaScena } from '/binotto-gt/scena.js';
 import { VEICOLI } from '/binotto-gt/veicoli.js';
 import * as gioco from '/binotto-gt/guida.js';
 import * as pistaF from '/_prova-gt-fisica.js';
+import { EFFETTI, PRONTI, creaVelocita } from '/_prova-gt-velocita.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from '/binotto-gt/viste.js';
@@ -49,7 +50,12 @@ let chi = 'gt',
   fumo;
 
 const sotto = (x, z) => terreno(pista, x, z, auto?.indice),
-  pendio = creaPendio();
+  pendio = creaPendio(),
+  velocita = creaVelocita(renderer);
+let effetti = { ...PRONTI.Medio },
+  effettiSi = true;
+const conEffetti = () => (effettiSi ? effetti : PRONTI.Niente);
+velocita.monta(scena);
 fumo = creaTracce(scena, sotto);
 
 function vesti() {
@@ -118,6 +124,7 @@ $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
   scena = creaScena(pista, renderer);
   fumo = creaTracce(scena, sotto);
+  velocita.monta(scena);
   disegnaProfilo();
   if (disegno) scena.add(disegno.gruppo);
   ricomincia();
@@ -155,6 +162,39 @@ function mettiCursori() {
     $('cursori').append(l);
   }
 }
+// --- sensazione di velocità: un cursore per effetto e quattro scelte pronte
+function mettiEffetti() {
+  $('pronti').textContent = $('effetti').textContent = '';
+  for (const nome of Object.keys(PRONTI)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = nome;
+    b.classList.toggle(
+      'scelto',
+      EFFETTI.every(([k]) => conEffetti()[k] === PRONTI[nome][k])
+    );
+    b.onclick = () => ((effetti = { ...PRONTI[nome] }), (effettiSi = true), mettiEffetti());
+    $('pronti').append(b);
+  }
+  for (const [k, nome] of EFFETTI) {
+    const l = document.createElement('label');
+    l.className = 'cursore';
+    l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="0" max="1" step="0.05">`;
+    const i = l.querySelector('input'),
+      scrivi = () => (l.querySelector('b').textContent = Math.round(i.value * 100) + '%');
+    i.value = conEffetti()[k];
+    i.oninput = () => {
+      if (!effettiSi) ((effetti = { ...PRONTI.Niente }), (effettiSi = true));
+      effetti[k] = Number(i.value);
+      scrivi();
+    };
+    i.onchange = () => (i.blur(), mettiEffetti());
+    scrivi();
+    $('effetti').append(l);
+  }
+}
+const alternaEffetti = () => ((effettiSi = !effettiSi), mettiEffetti());
+mettiEffetti();
 $('base').onclick = e => (
   Object.assign(ora(), valoriDi(chi)[vecchia ? 'gioco' : 'pista']),
   mettiCursori(),
@@ -166,7 +206,9 @@ $('copia').onclick = async e => {
       `Binotto GT, ${VEICOLI[chi].nome}, ${vecchia ? 'com’è nel gioco' : 'fisica nuova'}: ` +
       manopole()
         .map(([k, nome]) => `${nome} ${Math.round(ora()[k] * 100)}%`)
-        .join(', ');
+        .join(', ') +
+      '. Velocità: ' +
+      EFFETTI.map(([k, nome]) => `${nome} ${Math.round(conEffetti()[k] * 100)}%`).join(', ');
   try {
     await navigator.clipboard.writeText(testo);
     b.textContent = 'Copiati';
@@ -254,6 +296,7 @@ addEventListener('keydown', e => {
   tasti.add(e.code);
   if (e.code === 'KeyC') vista = (vista + 1) % 4;
   if (e.code === 'KeyR') rimetti();
+  if (e.code === 'KeyV') alternaEffetti();
   if (e.code === 'KeyF') cambiaFisica(!vecchia);
   if (e.code === 'KeyE') auto.chiesta = 1;
   if (e.code === 'KeyQ') auto.chiesta = -1;
@@ -300,6 +343,7 @@ function comandi() {
       appena = i => premuti[i] && !padPrima[i];
     if (appena(3)) vista = (vista + 1) % 4;
     if (appena(8)) rimetti();
+    if (appena(1)) alternaEffetti();
     if (appena(2)) cambiaFisica(!vecchia);
     if (appena(5)) auto.chiesta = 1;
     if (appena(4)) auto.chiesta = -1;
@@ -332,13 +376,15 @@ const avanti = new THREE.Vector3();
 function muoviCamera(dt) {
   const sguardo = occhi.angolo;
   const vel = Math.hypot(auto.u, auto.v);
+  let campo = velocita.campoDentro(conEffetti());
   if (vista === 0) {
     const verso = auto.h + (vel > 4 && auto.u > 0 ? Math.atan2(auto.v, auto.u) * 0.65 : 0);
     camH += Math.atan2(Math.sin(verso - camH), Math.cos(verso - camH)) * (1 - Math.exp(-dt * 6));
     avanti.set(Math.sin(camH + sguardo), 0, Math.cos(camH + sguardo));
-    const alta = 1.5 + VEICOLI[chi].alto * 0.85;
-    camPos.set(auto.x, alta, auto.z).addScaledVector(avanti, -5.9 - vel * 0.022);
-    camGuarda.set(auto.x, 1, auto.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
+    const t = velocita.daDietro(1.5 + VEICOLI[chi].alto * 0.85, conEffetti());
+    campo = t.campo;
+    camPos.set(auto.x, t.alta, auto.z).addScaledVector(avanti, -t.dietro);
+    camGuarda.set(auto.x, t.guarda, auto.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
     pendio.daDietro(auto, dt, camPos, camGuarda, terreno(pista, camPos.x, camPos.z, auto.indice).y);
   } else if (vista === 3 && disegno) {
     // dal posto di guida: gli occhi stanno dentro la scocca e si muovono con lei
@@ -361,7 +407,8 @@ function muoviCamera(dt) {
   camera.position.copy(camPos);
   camera.lookAt(camGuarda);
   if (vista) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo) - pendio.fianco(auto, sguardo));
-  camera.fov += (60 + Math.min(16, vel * 0.22) - camera.fov) * Math.min(1, dt * 4);
+  velocita.trema(camera, auto, conEffetti(), vista === 3);
+  camera.fov = campo;
   camera.near = vista === 3 ? 0.06 : 0.3; // dentro, volante e montanti sono vicini
   camera.updateProjectionMatrix();
 }
@@ -413,8 +460,10 @@ function quadro(ora) {
   const limite = auto.def.limitatore;
   $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';
   occhi.muovi(dt);
+  velocita.muovi(auto, dt, conEffetti(), pista, !accesa);
   muoviCamera(dt);
-  renderer.render(scena, camera);
+  camera.updateMatrixWorld();
+  velocita.disegna(scena, camera, auto, conEffetti());
   specchio.disegna(scena, auto, disegno?.gruppo, $('retro').checked && Math.abs(occhi.angolo) < 1.2);
 }
 vesti();
@@ -438,6 +487,12 @@ window.provaGT = {
   },
   scegli,
   cambiaFisica,
+  velocita,
+  effetti(k) {
+    effetti = { ...PRONTI.Niente, ...(PRONTI[k] || k) };
+    effettiSi = true;
+    mettiEffetti();
+  },
   vaiA,
   suoni,
   get sguardo() {

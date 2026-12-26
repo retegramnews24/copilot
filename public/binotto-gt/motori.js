@@ -265,7 +265,6 @@ export function creaSuoni() {
     scelto = 'gt',
     gomme,
     terra,
-    vento,
     turbo,
     rombo,
     livello = 1, // volume scelto nel menu (0-1)
@@ -412,9 +411,6 @@ export function creaSuoni() {
       const ft = filtro('lowpass', 480);
       ft.connect(bus);
       terra = ciclo(scuro, ft);
-      const fv = filtro('bandpass', 620, 0.5);
-      fv.connect(uscita);
-      vento = { ...ciclo(bianco, fv), f: fv };
       const fi = filtro('bandpass', 5000, 14);
       fi.connect(bus);
       turbo = { ...ciclo(bianco, fi), f: fi };
@@ -479,8 +475,6 @@ export function creaSuoni() {
       gomme.b.frequency.setTargetAtTime(1080 + V * 9 + balla * 1.6, t, 0.02);
       terra.g.setTargetAtTime(Math.min(1, V / 16) * (0.1 + fuori * 0.28), t, 0.05);
       terra.r.setTargetAtTime(0.7 + V / 55, t, 0.05);
-      vento.g.setTargetAtTime(Math.min(0.3, (V / 70) ** 2 * 0.26), t, 0.1);
-      vento.f.frequency.setTargetAtTime(380 + V * 13, t, 0.1);
       if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
     },
     urto(forza) {
@@ -506,7 +500,6 @@ export function creaSuoni() {
     zitto(si) {
       if (!ctx) return;
       bus.gain.setTargetAtTime(si ? 0 : 1, ctx.currentTime, 0.05);
-      if (si) vento.g.setTargetAtTime(0, ctx.currentTime, 0.05);
     },
     pausa(si) {
       fermo = si;

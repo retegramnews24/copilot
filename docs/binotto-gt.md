@@ -346,6 +346,13 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   l'auto e l'avvallamento la schiaccia. Provata a Spa.
 - **Pagina di prova:** X sul pad (o F) passa dalla fisica nuova a quella del gioco restando nello stesso punto; il pad
   vibra al limite delle gomme, sui cordoli e sull'erba.
+- **Il proprietario (26 dicembre): «la fisica mi piace».** Sospensioni troppo morbide per una GT vera: cursore
+  «Sospensioni», si parte da 200% (100% = la prima versione); il valore giusto lo dà lui. **Rumore del vento tolto** da
+  `motori.js` (dava fastidio): vale anche per il gioco quando questo lavoro ci arriva.
+- **Sensazione di velocità** (`anteprima/_prova-gt-velocita.js`): **la telecamera non si allontana con la velocità**, dava
+  fastidio (proprietario). Sei effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto
+  resta nitida), telecamera bassa, il mondo che si allarga con l'auto grande uguale, vibrazione, scie nell'aria, paletti
+  a bordo pista (si attraversano). B sul pad o V: effetti sì o no. **Da scegliere dal proprietario.**
 - Prova: `tests/binotto-gt-fisica-pista.test.mjs`.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)

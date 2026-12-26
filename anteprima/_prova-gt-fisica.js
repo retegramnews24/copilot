@@ -42,7 +42,8 @@ export const VALORI = {
   stabile: 1,
   motore: 1,
   freno: 1,
-  peso: 1
+  peso: 1,
+  molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
 };
 export const MANOPOLE = [
   ['presa', 'Presa', 0.7, 1.4, 0.02],
@@ -52,6 +53,7 @@ export const MANOPOLE = [
   ['stabile', 'Aiuto contro il testacoda', 0, 2, 0.1],
   ['motore', 'Potenza', 0.6, 1.6, 0.05],
   ['freno', 'Freno', 0.6, 1.5, 0.05],
+  ['molle', 'Sospensioni (più alto = più dure)', 0.5, 5, 0.1],
   ['peso', 'Quanto si sposta il peso', 0.5, 1.8, 0.05]
 ];
 
@@ -185,16 +187,20 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   auto.sterzo += limita(voluto - auto.sterzo, -7 * dt, 7 * dt);
 
   // --- peso che si sposta: la scocca sta sulle molle e il carico delle ruote la segue
-  const wp = 2 * Math.PI * D.molle.becco * 0.5,
-    wr = 2 * Math.PI * D.molle.rollio * 0.5,
+  // molle più dure: la scocca si inclina meno e risponde più in fretta; quanto peso si sposta non cambia
+  const dure = Math.max(0.3, K.molle ?? 1),
+    wp = Math.PI * D.molle.becco * Math.sqrt(dure),
+    wr = Math.PI * D.molle.rollio * Math.sqrt(dure),
+    affonda = D.molle.affonda / dure,
+    piega = D.molle.piega / dure,
     sm = D.molle.smorza;
-  auto.pitchV += (wp * wp * ((-auto.ax / G) * D.molle.affonda - auto.pitch) - 2 * sm * wp * auto.pitchV) * dt;
+  auto.pitchV += (wp * wp * ((-auto.ax / G) * affonda - auto.pitch) - 2 * sm * wp * auto.pitchV) * dt;
   auto.pitch += auto.pitchV * dt;
-  auto.rollV += (wr * wr * ((auto.ay / G) * D.molle.piega - auto.roll) - 2 * sm * wr * auto.rollV) * dt;
+  auto.rollV += (wr * wr * ((auto.ay / G) * piega - auto.roll) - 2 * sm * wr * auto.rollV) * dt;
   auto.roll += auto.rollV * dt;
   const sposta = D.altezza * K.peso;
-  const versoDavanti = ((m * G * auto.pitch) / D.molle.affonda) * (sposta / L),
-    versoDestra = ((m * G * auto.roll) / D.molle.piega) * (sposta / D.carreggiata);
+  const versoDavanti = ((m * G * auto.pitch) / affonda) * (sposta / L),
+    versoDestra = ((m * G * auto.roll) / piega) * (sposta / D.carreggiata);
   // salite, discese e dossi: la strada che si alza sotto le ruote schiaccia l'auto, quella che scende l'alleggerisce
   const qui = fondo(auto.x, auto.z, auto.indice);
   const sh = Math.sin(auto.h),
@@ -369,10 +375,11 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
 
 export function compressioni(auto) {
   const D = auto.def,
-    L = D.a + D.b;
+    L = D.a + D.b,
+    dure = auto.guida.molle || 1;
   return auto.ruote.map((w, i) => {
     const fermo = (D.massa * G * (i < 2 ? D.b : D.a)) / L / 2;
-    return ((w.carico - fermo) / fermo) * 0.05;
+    return ((w.carico - fermo) / fermo) * (0.05 / dure);
   });
 }
 
