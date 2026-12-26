@@ -6,6 +6,7 @@
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 export const CORDOLO = 1.4; // cordoli fuori dall'asfalto, nelle curve
 const PASSO = 2;
+const ALTO_PONTE = 4.5; // due pezzi di pista incrociati con almeno questo dislivello: uno passa sopra l'altro
 const ERBA = 24; // erba tra il bordo e le barriere, dove c'è posto
 
 // Autodromo Binotto, in senso orario visto dall'alto (x verso destra, z verso il basso della mappa). Si parte sul
@@ -142,6 +143,25 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     p.pend = q.pend;
     p.dosso = q.dosso;
   }
+  // dove la pista passa sopra sé stessa (il ponte di Suzuka): { sotto, sopra } sono i due punti all'incrocio
+  const ponti = [];
+  if (def.quote)
+    for (let i = 0; i < quanti; i++)
+      for (let k = i + Math.round(200 / passo); k < quanti; k++) {
+        const a = punti[i],
+          b = punti[k];
+        if (Math.abs(a.x - b.x) > 2 * passo) continue;
+        const dist = Math.hypot(a.x - b.x, a.z - b.z);
+        if (dist > 2 * passo || Math.abs(a.y - b.y) < ALTO_PONTE) continue;
+        const gia = ponti.find(q => Math.abs(q.i - i) < 20 && Math.abs(q.k - k) < 20);
+        if (!gia) ponti.push({ i, k, dist });
+        else if (dist < gia.dist) Object.assign(gia, { i, k, dist });
+      }
+  const incrocio = (i, k) =>
+    ponti.some(q => {
+      const vicini = (a, b) => Math.abs(a - b) * passo < 60;
+      return (vicini(i, q.i) && vicini(k, q.k)) || (vicini(i, q.k) && vicini(k, q.i));
+    });
   // spazio di lato: metà della distanza dal pezzo di pista più vicino che non sia lì accanto, al massimo ERBA
   const lontano = 120 / passo;
   for (let i = 0; i < quanti; i++) {
@@ -157,6 +177,7 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         ez = q.z - p.z,
         dist = Math.hypot(ex, ez);
       if (dist > 2 * (ERBA + LARGHEZZA)) continue;
+      if (incrocio(i, k)) continue;
       const lim = dist / 2 - LARGHEZZA / 2 - 1;
       if (ex * p.sx + ez * p.sz > 0) sx = Math.min(sx, lim);
       else dx = Math.min(dx, lim);
@@ -166,7 +187,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     // che c'è davvero (per il prato sotto tribune e box, rilievo.js)
     if (def.quote) {
       let vSx = 60,
-        vDx = 60;
+        vDx = 60,
+        minimo = 3;
       for (let k = 0; k < quanti; k += 2) {
         const q = punti[k],
           ex = q.x - p.x,
@@ -174,18 +196,27 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
           dist2 = ex * ex + ez * ez;
         if (dist2 > 22000) continue; // oltre 148 m non stringe
         const lat = ex * p.sx + ez * p.sz;
-        if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05) continue;
+        if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05 || incrocio(i, k)) continue;
         const lim = (0.45 * dist2) / Math.abs(lat) - LARGHEZZA / 2;
+        // nel tornante di Monaco i due rami stanno a 15 m, uno molto più in alto: tra loro c'è posto per un metro
+        if (dist2 < 400 && Math.abs(q.y - p.y) > 3) minimo = 1;
         if (lat > 0) vSx = Math.min(vSx, lim);
         else vDx = Math.min(vDx, lim);
       }
       sx = Math.min(sx, vSx);
       dx = Math.min(dx, vDx);
-      p.liberoSx = Math.max(3, vSx);
-      p.liberoDx = Math.max(3, vDx);
+      // e sulla punta, più stretta della strada, il muro interno ne mangia un pezzo: oltre comincia l'altro ramo
+      if (Math.min(vSx, vDx) < 0) minimo = 1.5 - LARGHEZZA / 2;
+      p.stretto = minimo < 3;
+      p.liberoSx = Math.max(minimo, vSx);
+      p.liberoDx = Math.max(minimo, vDx);
+      // sul ponte e lì sotto barriere vicine: la campata resta corta
+      if (ponti.some(q => Math.min(Math.abs(i - q.i), Math.abs(i - q.k)) * passo < 16)) sx = dx = 3;
+      sx = Math.max(minimo, sx);
+      dx = Math.max(minimo, dx);
     }
-    p.erbaSx = Math.max(3, sx);
-    p.erbaDx = Math.max(3, dx);
+    p.erbaSx = def.quote ? sx : Math.max(3, sx);
+    p.erbaDx = def.quote ? dx : Math.max(3, dx);
   }
   // e le barriere si avvicinano piano, senza gradini
   if (def.quote)
@@ -208,7 +239,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     for (let i = quanti - 1; i > 0 && dritto(punti[i]) && punti[i].x > -300; i--) da = punti[i].x;
     r = { da: da + 10, a: a - 10, tribune: 9, box: 14 };
   }
-  if (r)
+  // (troppo corto per tribune e box, come a Imola e Monaco: le barriere restano dove sono)
+  if (r && r.a - r.da >= 100)
     for (let i = 0; i < quanti; i++) {
       const p = punti[i];
       // (solo il pezzo attaccato al traguardo: un altro pezzo di pista che passa per z = 0 non è il rettilineo)
@@ -240,6 +272,9 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     passo,
     lunghezza: totale,
     salite: !!def.quote,
+    ponti: ponti.map(({ i, k }) =>
+      punti[i].y < punti[k].y ? { sotto: i, sopra: k } : { sotto: k, sopra: i }
+    ),
     altitudine: base, // del traguardo, sul livello del mare
     settori: [0, Math.round(quanti / 3), Math.round((2 * quanti) / 3)],
     rettilineo: r ? { da: r.da, a: r.a } : null,

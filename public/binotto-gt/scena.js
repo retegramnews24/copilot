@@ -3,8 +3,8 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=528e48f160';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=efbb6ff123';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=6c74d15f4f';
 
 const M = LARGHEZZA / 2;
 
@@ -51,6 +51,34 @@ function asfalto(anisotropia) {
   t.anisotropy = anisotropia;
   return t;
 }
+
+// muri di sostegno: cemento a pannelli di 4 m, con le fughe e le colature
+function cementoArmato() {
+  return tela(
+    128,
+    128,
+    (g, w, h) => {
+      g.fillStyle = '#a3a49f';
+      g.fillRect(0, 0, w, h);
+      const r = caso(9);
+      for (let i = 0; i < 1200; i++) {
+        g.fillStyle = r() > 0.5 ? 'rgba(70,70,66,0.12)' : 'rgba(230,230,222,0.12)';
+        g.fillRect(r() * w, r() * h, 2, 2);
+      }
+      for (let i = 0; i < 9; i++) {
+        g.fillStyle = 'rgba(60,60,54,0.1)';
+        g.fillRect(r() * w, 0, 2 + r() * 5, h);
+      }
+      g.fillStyle = '#7d7e7a';
+      g.fillRect(0, 0, 2, h);
+      g.fillRect(0, 0, w, 2);
+    },
+    true
+  );
+}
+
+// asfalto e cordoli si fermano alla barriera: conta solo nel tornante di Monaco, dove il muro interno entra nella strada
+const entro = (p, lat) => Math.max(-M - p.erbaDx, Math.min(M + p.erbaSx, lat));
 
 // striscia lungo la pista tra due distanze dal mezzo (lat: positivo a sinistra), alta y sopra la pista; v = metri / lungo
 function striscia(pista, da, a, latA, latB, y, lungo) {
@@ -164,6 +192,14 @@ export function creaScena(pista, renderer) {
     const verde = new THREE.MeshLambertMaterial({ map: erba });
     scena.add(new THREE.Mesh(rilievo.colline, verde));
     for (const g of rilievo.prati) scena.add(new THREE.Mesh(g, verde));
+    // il ponte di Suzuka e i muri tra due pezzi di pista vicini a quote diverse
+    if (rilievo.muri.attributes.position.count)
+      scena.add(
+        new THREE.Mesh(
+          rilievo.muri,
+          new THREE.MeshLambertMaterial({ map: cementoArmato(), side: THREE.DoubleSide })
+        )
+      );
   } else pratoPiano();
   function pratoPiano() {
     erba.repeat.set(lato / 20, lato / 20);
@@ -182,7 +218,15 @@ export function creaScena(pista, renderer) {
   // asfalto
   const n = pista.punti.length;
   const strada = new THREE.Mesh(
-    striscia(pista, 0, n, M, -M, 0.02, 10),
+    striscia(
+      pista,
+      0,
+      n,
+      p => entro(p, M),
+      p => entro(p, -M),
+      0.02,
+      10
+    ),
     new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
   );
   scena.add(strada);
@@ -208,7 +252,15 @@ export function creaScena(pista, renderer) {
     for (const verso of [1, -1])
       scena.add(
         new THREE.Mesh(
-          striscia(pista, i, j % n, verso > 0 ? M + CORDOLO : -M, verso > 0 ? M : -M - CORDOLO, 0.035, 3),
+          striscia(
+            pista,
+            i,
+            j % n,
+            p => entro(p, verso > 0 ? M + CORDOLO : -M),
+            p => entro(p, verso > 0 ? M : -M - CORDOLO),
+            0.035,
+            3
+          ),
           matCordolo
         )
       );

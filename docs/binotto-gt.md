@@ -332,8 +332,9 @@ Prova: `tests/binotto-gt-guida.test.mjs`.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
-«L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa finita e approvata** dal proprietario. Le
-altre 12 hanno le quote, ma la scena non è ancora stata guardata; l'Autodromo è inventato e resta in piano.
+«L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12
+finite e guardate da Claude una per una, aspettano la sua prova** (pagina unica qui sotto). L'Autodromo è inventato e
+resta in piano.
 
 - **Quote:** `public/binotto-gt/quote.js`, un numero ogni 10 m (centimetri sul livello del mare). Le scrive
   `node scripts/quote-piste.mjs <pista>` (`--prova`: dice soltanto) dalla posizione vera delle auto di Formula 1 in pista
@@ -353,19 +354,24 @@ altre 12 hanno le quote, ma la scena non è ancora stata guardata; l'Autodromo �
   (0,99), Suzuka 40,3 (0,99), Canada 5,2 (0,73), Melbourne 2,5 (0,56), Barcellona 29,9 (0,98), Silverstone 11,3 (0,99),
   Hockenheim 4,2 (0,86), Nürburgring 56,3 (1,00), Interlagos 43,1 (1,00), Red Bull Ring 63,5 (1,00), Monaco 41,8 (0,91).
   Dove è basso la pista è quasi piatta, o ha alberi e palazzi che il satellite conta come terreno.
-- **Pilota di prova sulle 12, GT e furgone, piana e vera:** zero urti, mai fuori; al massimo 1,9 s in più (furgone, Imola).
-- **Da fare sulle 12:**
-  1. **Suzuka, il ponte:** la pista passa sopra sé stessa a 2293 m (sotto) e 4640 m (sopra), 6,2 m più in alto. Oggi
-     `terreno()` e `rilievo.js` conoscono un solo piano: servono campata, prato che non copra la strada sotto, e la quota
-     del ramo giusto per auto, telecamera e tracce (usare l'indice dell'auto).
-  2. **Monaco:** tratti a meno di 30 m l'uno dall'altro con 13,4 m di dislivello: guardare prato, muri e barriere.
-  3. Guardare la scena di ognuna (prato sulla strada, tribune, box, barriere), poi le foto dei punti più ripidi:
-     Interlagos -15% a 350 m, Red Bull Ring -14% a 4150 m, Suzuka -13% a 5490 m.
-  4. Traguardo: a Silverstone (2788 m) e Monaco (856 m) quello del gioco non è dove partono le Formula 1. Le quote sono
-     già al posto giusto; spostarlo o no è da chiedere al proprietario.
-  5. Pagina unica con tutte le piste per la prova finale: `_prova-gt-guida.html?pista=<id>`, o la scelta nella pagina.
+- **Pilota di prova:** tutte e 14 le piste con le cinque auto, giri interi con zero urti e mai fuori.
+- **Il ponte di Suzuka:** `pista.js` trova da solo dove la pista passa sopra sé stessa (`ponti`: punto di sotto, 2293 m, e
+  di sopra, 4640 m, sei metri più in alto). `rilievo.js` fa campata, spalle e muri in cemento; lì le barriere stanno a
+  3 m. Ognuno resta alla quota del suo ramo perché `terreno()` cerca vicino all'indice dell'auto: passare sempre
+  l'indice. Un'auto sopra e una sotto non si toccano (`contatti.js`).
+- **Monaco, il tornante:** i due rami stanno a 15 m, il secondo fino a 9 m più in basso, e la punta è più stretta della
+  strada. Prima si poteva tagliare da un ramo all'altro; ora in mezzo c'è un muro (`stretto` in `pista.js`: barriere a
+  1 m dall'asfalto, e sulla punta il muro entra nella strada, dove resta larga almeno 9 m).
+- **Muri in cemento** al posto dell'erba solo dove c'è un altro pezzo di pista vicino e molto più in alto o in basso
+  (`accanto` in `rilievo.js`): oggi Monaco e il ponte di Suzuka.
+- **Imola e Monaco** non hanno tribune: tolto lo scalino delle barriere al traguardo, che serviva solo a quelle.
+- **Controllo della scena:** niente prato, muri o alberi sopra l'asfalto su tutte e 13; al massimo 40 cm di prato più alto
+  del previsto dentro la prima curva di Interlagos, nell'erba lontana dalla strada.
+- **Da chiedere al proprietario:** il traguardo a Silverstone (2788 m) e Monaco (856 m) non è dove partono le Formula 1.
+  Le quote sono già al posto giusto; spostarlo o no è una sua scelta.
 - **Da decidere dal proprietario:** azzerare i record delle piste con le salite (sono della pista piana; consigliato).
-- Prova: `_prova-gt-guida.html` parte da Spa e a destra ha il profilo (un clic porta in quel punto).
+- Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
+  porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
 
 ## Prove
 

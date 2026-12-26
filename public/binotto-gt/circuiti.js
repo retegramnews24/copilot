@@ -3,8 +3,8 @@
 // bacinger/f1-circuits, licenza MIT) e la lunghezza vera. Solo conti: la usano il gioco, la Lobby e il server.
 // Salite e discese vere in quote.js (scripts/quote-piste.mjs); chi non c'è resta piana, come l'Autodromo.
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
-import { QUOTE } from './quote.js';
-import { AUTODROMO, costruisciPista } from './pista.js?v=528e48f160';
+import { QUOTE } from './quote.js?v=84d0966da5';
+import { AUTODROMO, costruisciPista } from './pista.js?v=efbb6ff123';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [

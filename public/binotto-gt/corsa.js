@@ -5,12 +5,12 @@
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
-import { localizza, postoGriglia, terreno } from './pista.js?v=528e48f160';
+import { localizza, postoGriglia, terreno } from './pista.js?v=efbb6ff123';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
-import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=f2c3ddc349';
+import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
-import { PISTE, nomePista } from './circuiti.js?v=674e318f12';
+import { PISTE, nomePista } from './circuiti.js?v=b60058cfdd';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate
@@ -284,7 +284,8 @@ export function creaCorsa(opzioni) {
       a.nome.position.set(a.x, a.y + 1.6 + a.def.alto, a.z);
       a.nome.material.opacity = chiaro;
       const l = localizza(pista, a.x, a.z, a.indice);
-      a.indice = l.i;
+      // se dopo un vuoto della rete è finita altrove si ricerca su tutta la pista, se no resterebbe alla quota di lì
+      a.indice = Math.hypot(a.x - l.p.x, a.z - l.p.z) > 45 ? -1 : l.i;
       a.s = l.s;
     }
     if (inGioco && collegato && ora - ultimoInvio >= OGNI) {

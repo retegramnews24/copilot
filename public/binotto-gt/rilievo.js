@@ -2,7 +2,7 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { LARGHEZZA } from './pista.js?v=528e48f160';
+import { LARGHEZZA } from './pista.js?v=efbb6ff123';
 
 const M = LARGHEZZA / 2;
 const CELLA = 12; // metri tra due punti della griglia vicino alla pista
@@ -98,13 +98,113 @@ export function creaRilievo(pista, largo) {
   colline.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   colline.setIndex(idx);
   colline.computeVertexNormals();
-  return { colline, quota, prati: [1, -1].map(lato => prato(pista, lato, largo, quota)) };
+  const muri = [];
+  const prati = [1, -1].map(lato => prato(pista, lato, largo, quota, muri));
+  return {
+    colline,
+    quota,
+    prati,
+    muri: unisci([...muri, ...pista.ponti.map(q => ponte(pista, q, largo, quota))])
+  };
+}
+
+const SPESSO = 1.1; // campata del ponte, dall'asfalto a sotto
+
+// di quanto un punto della pista di sopra sta sopra la strada di sotto (vero = lì c'è la campata, non il terrapieno)
+function sullaCampata(pista, p, larga = 0) {
+  return pista.ponti.some(q => {
+    const s = pista.punti[q.sotto];
+    if (p.y - s.y < 3 || (p.x - s.x) ** 2 + (p.z - s.z) ** 2 > 3600) return false;
+    // la strada di sotto lì è dritta: conta la distanza dal suo mezzo, anche ai due bordi del ponte
+    return [1, 0, -1].some(l => {
+      const x = p.x + p.sx * l * larga - s.x,
+        z = p.z + p.sz * l * larga - s.z;
+      return Math.abs(x * s.sx + z * s.sz) < M + Math.max(s.erbaSx, s.erbaDx) + OLTRE + 2;
+    });
+  });
+}
+
+// quadrilateri in cemento: ogni pezzo è [a, b, c, d], quattro punti in giro; si vedono da tutte e due le parti
+function cemento(pezzi) {
+  const pos = [],
+    uv = [];
+  for (const q of pezzi) {
+    const lungo = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]);
+    const alto = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]);
+    const u = [
+      [0, 0],
+      [lungo / 4, 0],
+      [lungo / 4, alto / 4],
+      [0, alto / 4]
+    ];
+    for (const k of [0, 1, 2, 0, 2, 3]) {
+      pos.push(...q[k]);
+      uv.push(...u[k]);
+    }
+  }
+  return { pos, uv };
+}
+
+function unisci(pezzi) {
+  const pos = [],
+    uv = [];
+  for (const p of pezzi) {
+    for (const v of p.pos) pos.push(v);
+    for (const v of p.uv) uv.push(v);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// il ponte: soletta, travi ai due lati, spalle dove finisce il terrapieno
+function ponte(pista, { sopra }, largo, quota) {
+  const P = pista.punti,
+    n = P.length,
+    su = i => {
+      const p = P[(i + n) % n];
+      return sullaCampata(pista, p, largo(p, 1));
+    };
+  let a = sopra,
+    b = sopra;
+  while (su(a - 1) && sopra - a < 40) a--;
+  while (su(b + 1) && b - sopra < 40) b++;
+  const punto = (i, lato, y) => {
+    const p = P[(i + n) % n],
+      l = lato * (largo(p, lato) + 0.05);
+    return [p.x + p.sx * l, p.y + y, p.z + p.sz * l];
+  };
+  const pezzi = [];
+  for (let i = a - 1; i <= b; i++) {
+    pezzi.push([
+      punto(i, 1, -SPESSO),
+      punto(i + 1, 1, -SPESSO),
+      punto(i + 1, -1, -SPESSO),
+      punto(i, -1, -SPESSO)
+    ]);
+    for (const lato of [1, -1])
+      pezzi.push([
+        punto(i, lato, -SPESSO),
+        punto(i + 1, lato, -SPESSO),
+        punto(i + 1, lato, 0.02),
+        punto(i, lato, 0.02)
+      ]);
+  }
+  for (const i of [a - 1, b + 1]) {
+    const [s, d] = [punto(i, 1, -SPESSO), punto(i, -1, -SPESSO)],
+      giu = q => [q[0], Math.min(q[1], quota(q[0], q[2])) - 8, q[2]];
+    pezzi.push([giu(s), giu(d), d, s]);
+  }
+  return cemento(pezzi);
 }
 
 // il prato di un lato: dal bordo dell'asfalto a oltre la barriera, poi la scarpata fin sotto il terreno
-function prato(pista, lato, largo, quota) {
+function prato(pista, lato, largo, quota, muri) {
   const P = pista.punti,
     n = P.length,
+    alti = [],
     pos = [],
     uv = [],
     idx = [];
@@ -117,12 +217,17 @@ function prato(pista, lato, largo, quota) {
         pos.push(x, y ?? Math.min(p.y, quota(x, z)) - 0.8, z);
         uv.push(x / 20, -z / 20);
       };
-    punto(M - 0.1, p.y - 0.02);
+    punto(Math.min(M - 0.1, fin), p.y - 0.02);
     punto(fin, p.y - 0.02);
     punto(fin, p.y - 0.02); // ripetuto: lo spigolo resta netto
-    punto(fin + 0.6);
+    punto(fin + (p.stretto ? 0.05 : 0.6));
     if (!j) continue;
-    for (const a of [0, 2]) {
+    // sul ponte niente scarpata; dove il salto è alto e lì accanto c'è un altro pezzo di pista, muro invece che erba
+    const campata = [p, P[j - 1]].some(q => sullaCampata(pista, q, largo(q, lato))),
+      k = 12 * j,
+      muro = pos[k + 7] - pos[k + 10] > 2 && accanto(pista, p, j % n);
+    if (muro && !campata) alti.push([-3, 9, 6, -6].map(v => pos.slice(k + v, k + v + 3)));
+    for (const a of campata || muro ? [0] : [0, 2]) {
       const b = 4 * j + a,
         c = b - 4;
       if (lato > 0) idx.push(c, b, c + 1, c + 1, b, b + 1);
@@ -134,12 +239,27 @@ function prato(pista, lato, largo, quota) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
+  muri.push(cemento(alti));
   return geo;
+}
+
+// c'è un altro pezzo di pista a meno di 60 m, tanto più in alto o in basso che un prato in pendenza non ci starebbe?
+function accanto(pista, p, j) {
+  const P = pista.punti,
+    n = P.length;
+  for (let k = 0; k < n; k += 3) {
+    const q = P[k];
+    if (Math.abs(q.x - p.x) > 60 || Math.abs(q.z - p.z) > 60 || Math.abs(q.y - p.y) < 3) continue;
+    const via = Math.abs(k - j),
+      dist = Math.hypot(q.x - p.x, q.z - p.z);
+    if (Math.min(via, n - via) > 20 && dist < 60 && Math.abs(q.y - p.y) > 0.32 * dist) return true;
+  }
+  return false;
 }
 
 // quanto è largo il prato della pista: fino a poco oltre la barriera; sul rettilineo anche sotto tribune e box
 export const largoPrato = conCase => (p, lato) => {
-  const barriera = M + (lato > 0 ? p.erbaSx : p.erbaDx) + OLTRE;
+  const barriera = M + (lato > 0 ? p.erbaSx : p.erbaDx) + (p.stretto ? 0.3 : OLTRE);
   if (!conCase || !p.rettilineo) return barriera;
   return Math.max(barriera, lato > 0 ? Math.min(34, M + p.liberoSx) : Math.min(43, M + p.liberoDx));
 };
