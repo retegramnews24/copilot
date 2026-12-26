@@ -1,5 +1,5 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=92ebdb680b';
-import { buildBalilla } from './balilla.js?v=8949411c63';
+import { buildBalilla } from './balilla.js?v=9f73a067ad';
 import { buildGTCabinets } from './cabinati-gt.js?v=7d7030bc69';
 import { buildCabinets } from './cabinets.js?v=8bd21d0840';
 import * as THREE from 'three';
