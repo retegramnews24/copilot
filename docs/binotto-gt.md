@@ -388,10 +388,14 @@ reali presenti nei vari circuiti, cerca online.»
   barriera**, perché tutto quello che cade dentro le barriere è già stato tolto o spostato fuori.
 - **Codice:** `particolari.js` costruisce la scena da `luoghi.js` e i simboli fatti a mano; `disegni.js` le immagini su
   canvas; monti e letti dei laghi in `rilievo.js`. Solo da vedere: guida e urti non cambiano, tranne le barriere del
-  tunnel. L'Autodromo Binotto resta com'era.
+  tunnel e di Monaco. L'Autodromo Binotto resta com'era.
 - **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 595 a 950 m dal nostro
   traguardo): lì le barriere stanno a 3 m dalla strada, parete verso la montagna, pilastri e porto dall'altra parte,
   luci sul soffitto e l'albergo sopra.
+- **Monaco coi muri vicini** (26 dicembre 2026, scelta del proprietario: «Stringi Monaco»): barriere a 4 m dalla strada
+  su tutto il giro invece di 24, più larghe solo nelle tre vie di fuga (Mirabeau 11 m, chicane del porto e Sainte-Dévote
+  14 m): `MURI` in `circuiti.js`. La strada resta larga 12 m. Così i palazzi veri stanno accanto alla pista. Una corsa col
+  pilota di prova: zero urti con tutti e cinque i veicoli.
 - **Ponti sopra la pista:** Spa, Monza (due passerelle e la sopraelevata), Imola, Montréal, Barcellona, Silverstone,
   Hockenheim, Nürburgring (quello coperto sul traguardo), Interlagos, Monaco. Suzuka ha il suo incrocio.
 - **Simboli fatti a mano:** Monza l'anello di alta velocità con le curve sopraelevate (raggio e posto ricavati dai suoi

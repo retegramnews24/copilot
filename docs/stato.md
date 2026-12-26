@@ -12,8 +12,8 @@ giochi).
 
 - **Luoghi veri attorno alle piste di Binotto GT (26 dicembre 2026):** tunnel di Monaco, ponti, tribune, edifici, laghi,
   boschi e simboli di ogni circuito (`docs/binotto-gt.md`, «Luoghi veri»). Fatto sul ramo delle salite, aspetta la prova
-  del proprietario con la pagina unica; su staging e main niente. Da chiedergli: a Monaco le barriere sono a 24 m dalla
-  strada (nel vero a pochi metri), se stringerle su tutto il giro.
+  del proprietario con la pagina unica; su staging e main niente. A Monaco
+  barriere a 4 m dalla strada su tutto il giro (scelta del proprietario), con tre vie di fuga.
 - **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa approvata dal proprietario; le altre 12
   finite (ponte di Suzuka, muro nel tornante di Monaco) e **aspettano la sua prova**, tutte insieme in una pagina sola
   (`docs/binotto-gt.md`, «Salite e discese»). Il lavoro è sul ramo `claude/peaceful-turing-qoij67` (parte da

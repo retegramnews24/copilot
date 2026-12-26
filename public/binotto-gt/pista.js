@@ -215,6 +215,16 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       sx = Math.max(minimo, sx);
       dx = Math.max(minimo, dx);
     }
+    // circuito cittadino (Monaco): muri vicini su tutto il giro, più larghi solo nelle vie di fuga
+    if (def.muri) {
+      const largo = lato =>
+        Math.max(
+          def.muri.metri,
+          ...def.muri.fughe.filter(f => f[2] === lato && p.s >= f[0] && p.s <= f[1]).map(f => f[3])
+        );
+      sx = Math.min(sx, largo('sx'));
+      dx = Math.min(dx, largo('dx'));
+    }
     // in galleria (il tunnel di Monaco) i muri stanno a due passi dalla strada
     p.galleria = (def.gallerie || []).some(([da, a]) => p.s >= da && p.s <= a);
     if (p.galleria) sx = dx = 3;
