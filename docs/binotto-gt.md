@@ -349,10 +349,11 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Il proprietario (26 dicembre): «la fisica mi piace».** Sospensioni troppo morbide per una GT vera: cursore
   «Sospensioni», si parte da 200% (100% = la prima versione); il valore giusto lo dà lui. **Rumore del vento tolto** da
   `motori.js` (dava fastidio): vale anche per il gioco quando questo lavoro ci arriva.
-- **Valori scelti dal proprietario (26 dicembre, secondo giro: «in strada ci siamo»):** presa 120%, quanto scoda 160%,
-  severità oltre il limite 200%, potenza 105%, severità fuori pista 60%, trail braking 120%, sospensioni 200%,
-  **controsterzo e aiuto contro il testacoda a 0**, il resto 100%; effetti: sfocatura 60, telecamera bassa 50, il mondo si
-  allarga 100, vibrazione 10, scie 30, paletti 5 (`PRONTI.Tuo`). Sono quelli di partenza (`VALORI`).
+- **Valori scelti dal proprietario (26 dicembre, terzo giro: più realistica ma più semplice, «per alcuni può essere
+  complicato»):** presa 128%, quanto scoda 120%, severità oltre il limite 140%, potenza 105%, severità fuori pista 60%,
+  trail braking 120%, sospensioni 200%, **controsterzo e aiuto contro il testacoda a 0**, il resto 100%; effetti:
+  sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione 10, scie 30, paletti 5 (`PRONTI.Tuo`), schizzi
+  sullo schermo 100. Sono quelli di partenza (`VALORI`).
 - **Trail braking** (sua richiesta): il freno portato in curva dà presa, soprattutto davanti, e segue il peso della
   scocca (circa 1,6 g contro 1,43); col freno oltre metà a sterzo quasi pieno si perde il dietro, e mollando in tempo si
   riprende. Cursore «Trail braking» e scritta a schermo, verde o rossa. **Approvato («perfetto»): non
@@ -360,19 +361,26 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Staccate:** l'auto girava sempre a destra anche a sterzo dritto, per un errore nel conto del differenziale (una ruota
   usava i giri già nuovi dell'altra). Ora è simmetrica, e nelle frenate forti il freno passa davanti insieme al peso, così il
   dietro si muove ma meno.
-- **Severità oltre il limite:** al 100% una scodata col gas si salvava anche a 60-75 gradi; al 200%, scelto dal proprietario,
-  chi esagera si gira.
+- **Severità oltre il limite:** al 100% una scodata col gas si salvava anche a 60-75 gradi; più sale, prima ci si gira.
+- **Una ruota sola fuori** (sua richiesta; cursore «Una ruota fuori: quanto tira», 100% da provare): con una ruota davanti
+  sull'erba l'auto va da quella parte (circa 2 m in 1,5 secondi, sulla ghiaia di più) e va tenuta con lo sterzo; con quella
+  dietro all'esterno, in curva, si perde il dietro.
 - **Fuori pista** (cursore; 0 = com'era): erba con poca presa e buche; **vie di fuga in ghiaia** all'esterno delle curve
   strette (`_prova-gt-ghiaia.js`), che frenano l'auto. **Da fermi si riparte** (era troppo penalizzante, proprietario): col gas
   e sotto i 60 km/h le ruote affondano meno e trovano appiglio; 0-40 in circa 3 secondi (erano oltre 5), sull'asfalto 1,6.
 - **Gomme sporche** (regola del proprietario): tornando in pista nei primi 100 m resta quasi tutto, tra 100 e 200 se ne va
   il grosso, tra 200 e 400 il resto, piano piano. Presa e pezzetti visibili sulle gomme seguono lo stesso numero
-  (`ruote[].sporca`; `.sassi` = quanto è ghiaia).
+  (`ruote[].sporca`; `.sassi` = quanto è ghiaia). **I metri sono quelli della gomma**, non dell'auto: alla strada fatta si
+  somma quella strisciata (`ruote[].striscia`), quindi le ruote dietro che slittano si puliscono prima.
 - **Terra e ghiaia da vedere** (`_prova-gt-sporco.js`): pezzetti e velo di polvere sulle ruote, sassi e zolle che volano,
-  polvere, e schizzi leggeri sullo schermo (cursore). **Da provare.**
+  polvere, e schizzi leggeri sullo schermo (cursore). **Approvati («perfetto»).**
 - **Suoni** in `motori.js`: stridolio delle gomme (una nota davanti, una dietro), erba, ghiaia. Registrati nel codice come i
   motori. Secondo giro: gomme più piene e cupe e un po' più basse di volume; ghiaia ed erba rifatte (coi colpi intonati
-  sembravano «acqua in 8 bit»: ora è solo rumore a colpetti) e molto più basse. Un cursore di volume ciascuno. **Da ascoltare.**
+  sembravano «acqua in 8 bit»: ora è solo rumore a colpetti). Volume del fuori pista scelto dal proprietario (il suo 150%
+  ora è il 100%). **Approvati («perfetto»): non toccarli.**
+- **Menu di pausa** (`_prova-gt-pausa.js`, sua richiesta): Options sul pad, Esc o P, in qualsiasi momento. Campo visivo da
+  dietro e da dentro, sedile in alto e in basso, avanti e indietro; si vede subito l'effetto e i valori restano salvati.
+  **Nel gioco vanno nel menu di pausa vero.**
 - **Quando entra nel gioco:** il controllo di trazione (spento, leggero, pieno) resta scelta di chi gioca, nel menu.
 - **Sensazione di velocità** (`anteprima/_prova-gt-velocita.js`): **la telecamera non si allontana con la velocità**, dava
   fastidio (proprietario). Sei effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto

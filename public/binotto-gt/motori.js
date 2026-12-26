@@ -630,9 +630,9 @@ export function creaSuoni() {
       terra.g.setTargetAtTime(Math.min(1, V / 16) * 0.1, t, 0.05);
       terra.r.setTargetAtTime(0.7 + V / 55, t, 0.05);
       erba.f.frequency.setTargetAtTime(900 + 3600 * Math.min(1, V / 40), t, 0.08);
-      erba.g.setTargetAtTime(0.45 * quanto.fuori * Math.sqrt(quante('erba')) * passa, t, 0.07);
+      erba.g.setTargetAtTime(0.68 * quanto.fuori * Math.sqrt(quante('erba')) * passa, t, 0.07);
       erba.r.setTargetAtTime(0.88 + 0.2 * Math.min(1, V / 50), t, 0.08);
-      ghiaia.g.setTargetAtTime(0.42 * quanto.fuori * Math.sqrt(quante('ghiaia')) * passa, t, 0.06);
+      ghiaia.g.setTargetAtTime(0.63 * quanto.fuori * Math.sqrt(quante('ghiaia')) * passa, t, 0.06);
       ghiaia.r.setTargetAtTime(0.86 + 0.2 * Math.min(1, V / 40), t, 0.08);
       if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
     },

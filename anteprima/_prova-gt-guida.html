@@ -24,6 +24,14 @@
   #via { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; text-align: center; background: #14120f99; cursor: pointer; border: 0; color: inherit; font: inherit; width: 100%; }
   #via strong { font-size: 24px; color: #e8c46b; }
   #via[hidden] { display: none; }
+  #pausa { position: absolute; left: 12px; top: 12px; width: min(330px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; padding: 14px; background: #14120fe6; border: 1px solid #c9a24a88; border-radius: 10px; }
+  #pausa[hidden] { display: none; }
+  #pausa h1 { font-size: 22px; margin-bottom: 8px; }
+  #pausa p { margin: 10px 0 0; font-size: 12px; }
+  #pausa button { display: block; width: 100%; margin-top: 8px; background: #2a251d; color: inherit; border: 1px solid #c9a24a66; border-radius: 6px; padding: 9px; font: inherit; cursor: pointer; }
+  #pausa button:focus { background: #c9a24a; color: #14120f; font-weight: 600; }
+  #pausa label { padding: 5px 7px; margin: 3px -7px; border-radius: 6px; }
+  #pausa label:focus-within { background: #c9a24a33; box-shadow: 0 0 0 1px #c9a24a; }
   #pannello { overflow-y: auto; padding: 12px; border-left: 1px solid #c9a24a55; background: #1d1a15; }
   h1 { font-size: 17px; margin: 0 0 2px; color: #e8c46b; }
   h2 { font-size: 13px; margin: 14px 0 6px; color: #e8c46b; }
@@ -57,7 +65,8 @@
   <div id="specchio"></div>
   <div id="strumenti"><b id="kmh">0</b> km/h <i id="marcia">1</i><br><span id="angolo">in linea</span><div id="barra"><div></div></div></div>
   <div id="dita"><div><button data-t="ArrowLeft">◀</button> <button data-t="ArrowRight">▶</button></div><div><button data-t="Space">MANO</button> <button data-t="ArrowDown">FRENO</button> <button data-t="ArrowUp">GAS</button></div></div>
-  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br>X cambia fisica · B effetti di velocità sì o no</span></button>
+  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br><b>Options</b> (Start), Esc o P: menu di pausa con campo visivo e sedile<br>X cambia fisica · B effetti di velocità sì o no</span></button>
+  <section id="pausa" aria-label="Pausa" hidden></section>
 </main>
 <aside id="pannello">
   <h1>Binotto GT · fisica nuova</h1>
@@ -92,7 +101,7 @@
   <label class="cursore"><span>Stridolio delle gomme <b id="volgommen"></b></span><input type="range" id="volgomme" min="0" max="2" step="0.05" value="1"></label>
   <label class="cursore"><span>Rumore fuori pista <b id="volfuorin"></b></span><input type="range" id="volfuori" min="0" max="2" step="0.05" value="1"></label>
   <h2>Terra e ghiaia</h2>
-  <label class="cursore"><span>Schizzi sullo schermo <b id="sporcon"></b></span><input type="range" id="sporco" min="0" max="1" step="0.05" value="0.6"></label>
+  <label class="cursore"><span>Schizzi sullo schermo <b id="sporcon"></b></span><input type="range" id="sporco" min="0" max="1" step="0.05" value="1"></label>
 </aside>
 <script type="module" src="/_prova-gt-pagina.js"></script>
 </body>

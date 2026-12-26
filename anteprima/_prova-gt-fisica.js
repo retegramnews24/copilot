@@ -12,6 +12,7 @@ const G = 9.81,
   PREMIO = 0.15, // presa in più davanti col freno portato bene in curva
   SEGUE = 0.12, // e dietro
   PENA = 0.3, // presa che il dietro perde esagerando
+  TIRA = 7, // quanto forte: misurato, l'auto va di lato con circa 0,2 g
   CEDE = 0.2, // quanto molla l'aiuto contro il testacoda durante il trail
   FETTE = 2; // le ruote sono leggere e svelte: i conti si fanno due volte per passo
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -39,10 +40,11 @@ export const PISTA = {
   }
 };
 // di base i valori scelti dal proprietario sulla GT (26 dicembre)
-// fuori pista: poca presa, ruote che affondano (rotola), buche che scaricano ora una ruota ora l'altra (buche)
+// fuori pista: poca presa, ruote che affondano (rotola), buche che scaricano ora una ruota ora l'altra (buche), e quanto una
+// ruota sola sul molle porta fuori l'auto (tira)
 const FUORI = {
-  erba: { presa: 0.32, rotola: 0.1, buche: 0.35 },
-  ghiaia: { presa: 0.4, rotola: 0.36, buche: 0.5 }
+  erba: { presa: 0.32, rotola: 0.1, buche: 0.35, tira: 0.85 },
+  ghiaia: { presa: 0.4, rotola: 0.36, buche: 0.5, tira: 1.15 }
 };
 // gomme sporche: nei primi 100 metri sull'asfalto resta quasi tutto, tra 100 e 200 se ne va il grosso, il resto piano piano
 // fino a 400. Quanto se ne va in un metro, secondo quanto ce n'è ancora
@@ -57,16 +59,17 @@ const pulisce = sporca => {
   return (PULITA[i - 1][1] - PULITA[i][1]) / (PULITA[i][0] - PULITA[i - 1][0]);
 };
 export const VALORI = {
-  presa: 1.2,
+  presa: 1.28,
   sterzo: 1,
-  coda: 1.6,
+  coda: 1.2,
   contro: 0,
   stabile: 0,
-  limite: 2, // 1 = la prima versione: scodate col gas troppo facili da salvare
+  limite: 1.4, // 1 = la prima versione: scodate col gas troppo facili da salvare
   motore: 1.05,
   freno: 1,
   peso: 1,
   fuori: 0.6,
+  tira: 1,
   trail: 1.2,
   molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
 };
@@ -80,6 +83,7 @@ export const MANOPOLE = [
   ['motore', 'Potenza', 0.6, 1.6, 0.05],
   ['freno', 'Freno', 0.6, 1.5, 0.05],
   ['fuori', 'Severità fuori pista', 0, 1.6, 0.1],
+  ['tira', 'Una ruota fuori: quanto tira', 0, 2, 0.1],
   ['trail', 'Trail braking', 0, 2, 0.1],
   ['molle', 'Sospensioni (più alto = più dure)', 0.5, 5, 0.1],
   ['peso', 'Quanto si sposta il peso', 0.5, 1.8, 0.05]
@@ -131,6 +135,8 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
       molla: 1, // quanto freno lascia passare l'ABS
       sporca: 0, // terra e ghiaia rimaste sulla gomma (0-1): tornando in pista tiene meno finché non si pulisce
       sassi: 0, // di quello che c'è sulla gomma, quanto è ghiaia (0 = terra, 1 = ghiaia)
+      tira: 0, // quanto il fondo cedevole sotto questa ruota si porta via l'auto
+      striscia: 0, // m/s tra gomma e strada: slittando, bloccata o di traverso
       morbido: 0, // partendo sul fondo cedevole: 0-1
       fondo: 'asfalto',
       indice: -1
@@ -218,7 +224,11 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   // aiuto: quando il dietro parte, le ruote davanti girano da sole una parte del controsterzo
   const oltre = Math.max(0, Math.abs(coda) - D.picco * 0.75);
   const parte = 0.55 * K.contro * Math.min(1, oltre / 0.12);
-  const voluto = limita(auto.volante * corsa + parte * muso, -D.sterzoMax, D.sterzoMax);
+  // una ruota davanti sul molle affonda e si tira dietro lo sterzo dalla sua parte: chi guida deve tenere l'auto. È come una
+  // curva da circa 0,2 g, a ogni velocità; con tutte e due fuori non tira più da nessuna parte
+  const strappo =
+    (auto.ruote[0].tira - auto.ruote[1].tira) * Math.min(0.04, (TIRA * L) / Math.max(1, vel * vel));
+  const voluto = limita(auto.volante * corsa + parte * muso + strappo, -D.sterzoMax, D.sterzoMax);
   auto.sterzo += limita(voluto - auto.sterzo, -7 * dt, 7 * dt);
 
   // --- peso che si sposta: la scocca sta sulle molle e il carico delle ruote la segue
@@ -297,6 +307,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       w.rotola = f.rotola + (T.rotola * (0.45 + 0.55 * Math.min(1, vel / 14)) - f.rotola) * K.fuori;
       const buca =
         Math.sin(wx * 2.3 + wz * 0.9) * Math.sin(wz * 1.7 - wx * 1.1) + 0.5 * Math.sin(wx * 0.7 - wz * 0.8);
+      w.tira = T.tira * K.tira * Math.min(1, vel / 10) * Math.max(0.2, 1 + 0.5 * buca);
       w.carico *= Math.max(0.1, 1 + T.buche * K.fuori * buca * Math.min(1, vel / 12));
       w.morbido = spunto;
       tiene *= 1 + 0.35 * spunto;
@@ -305,8 +316,9 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       w.sporca = Math.min(1, w.sporca + presi);
       w.sassi += ((f.tipo === 'ghiaia' ? 1 : 0) - w.sassi) * presi;
     } else {
-      w.morbido = 0;
-      w.sporca = Math.max(0, w.sporca - vel * dt * pulisce(w.sporca));
+      w.morbido = w.tira = 0;
+      // la gomma si pulisce per la strada che fa e per quella che striscia: slittando sul posto si pulisce lo stesso
+      w.sporca = Math.max(0, w.sporca - (vel + w.striscia) * dt * pulisce(w.sporca));
       tiene *= 1 - 0.2 * K.fuori * w.sporca;
     }
     // più è carica, meno tiene in proporzione: per questo spostare il peso cambia l'equilibrio dell'auto
@@ -392,6 +404,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       FY += (sd * lon + cd * lat) / FETTE;
       MZ += (w.dx * (sd * lon + cd * lat) - w.dy * (cd * lon - sd * lat)) / FETTE;
       if (k < FETTE - 1) continue;
+
+      w.striscia = Math.hypot(w.giro * D.raggio - vl, vt);
 
       // ABS: molla il freno appena la ruota sta per bloccarsi, e di più se intanto si gira
       const troppo = -Math.sign(vl) * qx > 0.95 - 0.45 * Math.min(1, Math.abs(qy));

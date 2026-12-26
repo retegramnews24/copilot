@@ -234,9 +234,10 @@ export function creaVelocita(renderer) {
     },
     // telecamera da dietro: distanza fissa. Più bassa col cursore, uguale a ogni velocità. «Il mondo si allarga»: l'obiettivo
     // si apre e la telecamera si avvicina quanto basta perché l'auto resti grande uguale
-    daDietro(alta, K) {
-      const campo = 60 + 15 * K.campo * s,
-        k = Math.tan(Math.PI / 6) / Math.tan((campo * Math.PI) / 360);
+    // base = campo visivo scelto da chi gioca
+    daDietro(alta, K, base = 60) {
+      const campo = base + 15 * K.campo * s,
+        k = Math.tan((base * Math.PI) / 360) / Math.tan((campo * Math.PI) / 360);
       const bassa = alta - 0.6 * K.bassa;
       return {
         campo,
@@ -245,7 +246,7 @@ export function creaVelocita(renderer) {
         guarda: 1 + 0.12 * K.bassa
       };
     },
-    campoDentro: K => 62 + 13 * K.campo * s,
+    campoDentro: (K, base = 62) => base + 13 * K.campo * s,
     // piccoli colpi della strada, più svelti e più forti con la velocità; cordoli ed erba di più
     trema(camera, auto, K, dentro) {
       if (!K.trema || s < 0.02) return;

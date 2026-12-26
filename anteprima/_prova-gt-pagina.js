@@ -10,6 +10,7 @@ import * as gioco from '/binotto-gt/guida.js';
 import * as pistaF from '/_prova-gt-fisica.js';
 import { conGhiaia } from '/_prova-gt-ghiaia.js';
 import { creaSporco } from '/_prova-gt-sporco.js';
+import { creaPausa } from '/_prova-gt-pausa.js';
 import { EFFETTI, PRONTI, creaVelocita } from '/_prova-gt-velocita.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
@@ -218,7 +219,8 @@ $('copia').onclick = async e => {
         .join(', ') +
       '. Velocità: ' +
       EFFETTI.map(([k, nome]) => `${nome} ${Math.round(conEffetti()[k] * 100)}%`).join(', ') +
-      `. Gomme ${$('volgommen').textContent}, fuori pista ${$('volfuorin').textContent}, sporco sullo schermo ${$('sporcon').textContent}`;
+      `. Gomme ${$('volgommen').textContent}, fuori pista ${$('volfuorin').textContent}, sporco sullo schermo ${$('sporcon').textContent}` +
+      `. Campo visivo da dietro ${pausa.valori.fuori}°, da dentro ${pausa.valori.dentro}°, sedile alto ${pausa.valori.alto} cm, avanti ${pausa.valori.avanti} cm`;
   try {
     await navigator.clipboard.writeText(testo);
     b.textContent = 'Copiati';
@@ -297,13 +299,31 @@ disegnaProfilo();
 const tasti = new Set();
 function ferma() {
   if (automatico) return;
+  if (!iniziata || pausa.aperto) return;
   accesa = false;
   tasti.clear();
-  $('via').hidden = false;
+  vistaMia = vista;
   suoni.pausa(true);
+  pausa.apri(true);
+}
+let iniziata = automatico,
+  vistaMia = 0; // regolando la visuale il menu ne mostra un'altra: riprendendo torna la sua
+const pausa = creaPausa($('pausa'), {
+  mostra: v => (vista = v),
+  riprendi,
+  rimetti: () => (rimetti(), riprendi())
+});
+function riprendi() {
+  if (!pausa.aperto) return;
+  pausa.apri(false);
+  vista = vistaMia;
+  accesa = true;
+  padPrima = controller()?.buttons.map(b => b.pressed) || []; // la A che conferma non deve fare altro
+  suoni.pausa(false);
+  suoni.avvia();
 }
 $('via').onclick = () => {
-  $('via').hidden = accesa = true;
+  $('via').hidden = accesa = iniziata = true;
   $('via').blur();
   suoni.pausa(false);
   suoni.avvia();
@@ -311,6 +331,10 @@ $('via').onclick = () => {
 $('via').hidden = automatico;
 addEventListener('blur', ferma);
 addEventListener('keydown', e => {
+  if (pausa.aperto) {
+    if (e.code === 'Escape' || e.code === 'KeyP') riprendi();
+    return pausa.tasto(e);
+  }
   if (!accesa || e.target.matches?.('select')) return;
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
   if (e.repeat) return;
@@ -321,7 +345,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyF') cambiaFisica(!vecchia);
   if (e.code === 'KeyE') auto.chiesta = 1;
   if (e.code === 'KeyQ') auto.chiesta = -1;
-  if (e.code === 'Escape') ferma();
+  if (e.code === 'Escape' || e.code === 'KeyP') ferma();
 });
 addEventListener('keyup', e => tasti.delete(e.code));
 for (const b of document.querySelectorAll('#dita button')) {
@@ -397,12 +421,12 @@ const avanti = new THREE.Vector3();
 function muoviCamera(dt) {
   const sguardo = occhi.angolo;
   const vel = Math.hypot(auto.u, auto.v);
-  let campo = velocita.campoDentro(conEffetti());
+  let campo = velocita.campoDentro(conEffetti(), pausa.valori.dentro);
   if (vista === 0) {
     const verso = auto.h + (vel > 4 && auto.u > 0 ? Math.atan2(auto.v, auto.u) * 0.65 : 0);
     camH += Math.atan2(Math.sin(verso - camH), Math.cos(verso - camH)) * (1 - Math.exp(-dt * 6));
     avanti.set(Math.sin(camH + sguardo), 0, Math.cos(camH + sguardo));
-    const t = velocita.daDietro(1.5 + VEICOLI[chi].alto * 0.85, conEffetti());
+    const t = velocita.daDietro(1.5 + VEICOLI[chi].alto * 0.85, conEffetti(), pausa.valori.fuori);
     campo = t.campo;
     camPos.set(auto.x, t.alta, auto.z).addScaledVector(avanti, -t.dietro);
     camGuarda.set(auto.x, t.guarda, auto.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
@@ -410,7 +434,8 @@ function muoviCamera(dt) {
   } else if (vista === 3 && disegno) {
     // dal posto di guida: gli occhi stanno dentro la scocca e si muovono con lei
     disegno.gruppo.updateMatrixWorld(true);
-    disegno.testa.getWorldPosition(camPos);
+    // il sedile si alza, si abbassa e scorre: gli occhi vanno con lui
+    disegno.testa.localToWorld(camPos.set(0, pausa.valori.alto / 100, pausa.valori.avanti / 100));
     avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
     camGuarda.copy(camPos).addScaledVector(pendio.lungo(auto, avanti), 20);
     camGuarda.y -= 1.2 + auto.pitch * 20;
@@ -447,11 +472,18 @@ function sotto4(x, z, i) {
   return conGhiaia(pista, f, Math.abs(lat) - LARGHEZZA / 2, lat > 0 ? 0 : 1);
 }
 let prima = performance.now(),
-  resto = 0;
+  resto = 0,
+  startPrima = false;
 function quadro(ora) {
   requestAnimationFrame(quadro);
   const dt = Math.min(0.05, (ora - prima) / 1000);
   prima = ora;
+  // Options (o Start) apre e chiude il menu di pausa in qualsiasi momento
+  const p = controller(),
+    start = !!p?.buttons[9]?.pressed;
+  if (start && !startPrima) (pausa.aperto ? riprendi : ferma)();
+  startPrima = start;
+  if (pausa.aperto) pausa.pad(p, ora);
   if (accesa) {
     const c = comandi();
     resto += dt;
@@ -528,6 +560,7 @@ window.provaGT = {
   cambiaFisica,
   velocita,
   sporco,
+  pausa,
   effetti(k) {
     effetti = { ...PRONTI.Niente, ...(PRONTI[k] || k) };
     effettiSi = true;

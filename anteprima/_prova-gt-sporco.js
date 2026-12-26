@@ -260,7 +260,7 @@ export function creaSporco(tela) {
           const forza = Math.min(1, corre * (0.5 + 0.5 * Math.max(w.scivola, w.slitta)));
           if (Math.random() < dt * 48 * forza) lancia(a, w, ghiaia, forza, sh, ch);
           if (Math.random() < dt * (ghiaia ? 20 : 10) * forza) polvere(a, w, ghiaia, forza, sh, ch);
-        } else if (sporca > 0.02 && vel > 4 && Math.random() < dt * 0.5 * vel * sporca)
+        } else if (sporca > 0.02 && Math.random() < dt * 0.5 * (vel + (w.striscia || 0)) * sporca)
           lancia(a, w, Math.random() < w.sassi, 0.35 * corre, sh, ch); // si stacca dalla gomma
       });
 

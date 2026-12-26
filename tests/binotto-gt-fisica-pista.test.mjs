@@ -64,7 +64,7 @@ assert.ok(girata, 'tenendo il freno a mano ci si gira');
 // trail braking: un po' di freno portato in curva la chiude di più e l'auto resta composta; troppo freno a sterzo pieno
 // fa perdere il dietro, ma mollando il freno in tempo si riprende. Dritti la frenata non cambia
 // (coi valori con cui il proprietario l'ha approvato: scodando di più il dietro si muove anche qui)
-const APPROVATO = { coda: 1, limite: 1.4, motore: 1 };
+const APPROVATO = { presa: 1.2, coda: 1, limite: 1.4, motore: 1 };
 const entra = (freno, trail = 1) => {
   const x = auto(45, 4, { ...APPROVATO, trail });
   let scivola = 0;
@@ -135,6 +135,36 @@ for (const suono of [registraStridio(660, 22050), registraGhiaia(22050), registr
   assert.ok(
     suono.every(y => Number.isFinite(y) && Math.abs(y) < 1) && Math.abs(suono[0] - suono.at(-1)) < 0.2
   );
+
+// slittando sul posto le gomme dietro si puliscono anche senza fare strada, quelle davanti molto meno
+a = nuovaAuto(0, 0, 0, VEICOLI.gt);
+for (const w of a.ruote) w.sporca = 1;
+guida(a, { gas: 1, aiuti: { abs: true, trazione: 0 }, cambioAMano: true }, 3);
+assert.ok(
+  1 - a.ruote[2].sporca > 2 * (1 - a.ruote[0].sporca) && a.z < 40,
+  `slittando si puliscono: ${a.ruote[2].sporca} ${a.ruote[0].sporca} in ${a.z} m`
+);
+
+// una ruota davanti sull'erba porta l'auto da quella parte; quella dietro all'esterno, in curva, la fa girare
+const ruote = quali => {
+  let k = 0; // la prima domanda è sotto il centro dell'auto, poi le quattro ruote
+  return () => (quali.includes((k++ % 5) - 1) ? su('erba')() : piano());
+};
+const tira = quali => guida(auto(45, 4), { gas: 0.5 }, 1.5, null, ruote(quali)).x;
+assert.ok(tira([0]) > 1.2 && Math.abs(tira([0]) + tira([1])) < 1.5 && tira([1]) < -1.2, 'tira fuori');
+assert.ok(Math.abs(tira([0, 1])) < 1, 'con tutte e due davanti non tira di lato');
+const dietro = quali => {
+  let largo = 0;
+  guida(
+    auto(33, 3),
+    { sterzo: 0.5, gas: 0.5 },
+    1.5,
+    x => (largo = Math.max(largo, x.traverso)),
+    ruote(quali)
+  );
+  return largo;
+};
+assert.ok(dietro([3]) > 0.5 && dietro([]) < 0.15, 'dietro si perde');
 
 // dossi e salite
 const strada = (pend, dosso) => () => ({ ...piano(), p: { pend, dosso, tx: 0, tz: 1 } });
