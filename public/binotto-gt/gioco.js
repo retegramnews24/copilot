@@ -5,16 +5,16 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=d42923f79c';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=ebb728ab46';
+import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=136881bcd0';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=a08b049a96';
 import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8f1b1aa6be';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=0516c631ad';
+import { creaScena } from './scena.js?v=3347ccab3c';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
-import { creaSuoni } from './motori.js?v=3545aee425';
-import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=8b02dbb34f';
-import { creaCorsa } from './corsa.js?v=1f5e1705bc';
+import { creaSuoni } from './motori.js?v=84809bcece';
+import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=d95965fca6';
+import { creaCorsa } from './corsa.js?v=43da23f403';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -702,7 +702,7 @@ function ciclo(ora) {
         botta = Math.max(toccata, urtaBarriere(pista, auto));
       if (botta > 1) suoni.urto(botta);
       // limiti della pista: quattro ruote oltre il cordolo, il giro non vale per il record
-      if (giro.iniziato && auto.ruote.every(w => w.fondo === 'erba')) {
+      if (giro.iniziato && auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) {
         sporca(giro);
         corsa?.segnaFuori();
         if (!fuoriAvvisato) {
@@ -755,7 +755,10 @@ function ciclo(ora) {
   }
 
   const vel = Math.hypot(auto.u, auto.v);
-  if (corre) suoni.aggiorna(auto);
+  if (corre) {
+    suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
+    suoni.aggiorna(auto);
+  }
   if (ora - ultimoCruscotto > 50) {
     ultimoCruscotto = ora;
     $('tempo').textContent = scriviTempo(giro.iniziato ? giro.tempo : 0);

@@ -3,8 +3,8 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { LARGHEZZA } from './pista.js?v=d42923f79c';
-import { LUOGHI } from './luoghi.js?v=9a544698dd';
+import { CORDOLO, LARGHEZZA } from './pista.js?v=136881bcd0';
+import { LUOGHI } from './luoghi.js?v=08d7d92502';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -296,7 +296,8 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
   edifici(K);
   for (const t of L.tr || []) tribuna(K, t);
   for (const p of L.po || []) ponte(K, p);
-  ghiaia(K);
+  fughe(K);
+  cartelliFrenata(K);
   if (P.some(p => p.galleria)) galleria(K);
   for (const q of L.ot || []) ottovolante(K, q);
   SIMBOLI[pista.id]?.(K);
@@ -605,57 +606,146 @@ function ponte(K, [x, z, gradi, largo, tipo]) {
   }
 }
 
-// vie di fuga in ghiaia, stese sul prato della pista
-function ghiaia({ L, P, n, scena }) {
+// cartelli 200, 150, 100 e 50 metri prima delle frenate vere (pista.frenate), all'esterno della curva appena oltre la
+// barriera, girati verso chi arriva. Un disegno solo per tutti
+function cartelliFrenata({ pista, P, n, scena, pieni, largo }) {
   const pos = [],
     uv = [];
-  for (const [lato, i0, ...q] of L.gh || [])
-    for (let k = 0; k + 3 < q.length; k += 2) {
-      const v = (i, l) => {
-        const p = P[i % n],
-          x = p.x + p.sx * lato * l,
-          z = p.z + p.sz * lato * l;
-        return [x, p.y + 0.012, z];
-      };
-      const i = i0 + (k / 2) * 3,
-        j = i + 3,
-        giro = [v(i, q[k]), v(j, q[k + 2]), v(j, q[k + 3]), v(i, q[k + 1])];
-      for (const t of lato > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+  for (const { i, lato } of pista.frenate)
+    [200, 150, 100, 50].forEach((metri, k) => {
+      const p = P[(((i - Math.round(metri / pista.passo)) % n) + n) % n],
+        l = largo(p, lato) + (p.galleria ? -1 : 1.9),
+        x = p.x + p.sx * lato * l,
+        z = p.z + p.sz * lato * l,
+        y = p.y + (p.galleria ? 1.1 : 1.3),
+        v = (t, su) => [x + p.sx * t - p.tx * 0.1, y + su, z + p.sz * t - p.tz * 0.1];
+      // (da chi arriva la sinistra è verso +s)
+      const giro = [v(1.5, 0), v(-1.5, 0), v(-1.5, 2.4), v(1.5, 2.4)],
+        q = [
+          [0, 1 - (k + 1) / 4],
+          [1, 1 - (k + 1) / 4],
+          [1, 1 - k / 4],
+          [0, 1 - k / 4]
+        ];
+      for (const t of [0, 1, 2, 0, 2, 3]) {
         pos.push(...giro[t]);
-        uv.push(giro[t][0] / 6, giro[t][2] / 6);
+        uv.push(...q[t]);
       }
-    }
+      pieni.asta([x, p.y - 1, z], [x, y + 2.4, z], 0.16, '#3a3d42');
+    });
   if (!pos.length) return;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals();
-  const sassi = tela(
-    128,
-    128,
-    (c, w, h) => {
-      c.fillStyle = '#c9b48c';
-      c.fillRect(0, 0, w, h);
-      const r = caso(41);
-      for (let i = 0; i < 2600; i++) {
-        c.fillStyle = r() > 0.5 ? 'rgba(120,98,62,0.35)' : 'rgba(244,232,204,0.4)';
-        c.fillRect(r() * w, r() * h, 1.6, 1.6);
+  const numeri = tela(128, 512, c => {
+    ['200', '150', '100', '50'].forEach((t, k) => {
+      c.fillStyle = '#f6f6f2';
+      c.fillRect(0, k * 128, 128, 128);
+      c.strokeStyle = '#111';
+      c.lineWidth = 6;
+      c.strokeRect(5, k * 128 + 5, 118, 118);
+      c.fillStyle = '#111';
+      c.font = 'bold 74px Arial, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(t, 64, k * 128 + 68, 112);
+    });
+  });
+  scena.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: numeri, side: THREE.DoubleSide })));
+}
+
+// vie di fuga: asfalto (anche dipinto) e ghiaia stesi sul prato, negli stessi punti in cui li sentono le gomme (pista.js)
+const TINTE_FUGA = { 6: '#6b6d70', 1: '#8b8d8f', 3: '#b9564c', 4: '#4f7fae', 5: '#5f9378' };
+function fughe({ P, n, scena, largo }) {
+  const pezzi = { asfalto: { pos: [], uv: [], col: [] }, ghiaia: { pos: [], uv: [], col: [] } },
+    c = new THREE.Color();
+  const quadro = (giro, lato, dove, tinta) => {
+    const G = pezzi[dove];
+    c.set(tinta);
+    for (const t of lato > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) {
+      G.pos.push(...giro[t]);
+      G.uv.push(giro[t][0] / 6, giro[t][2] / 6);
+      G.col.push(c.r, c.g, c.b);
+    }
+  };
+  for (let i = 0; i < n; i++)
+    for (const lato of [1, -1])
+      for (const [tipo, da, fino, numero] of P[i].fasce[lato]) {
+        const p = P[i],
+          q = P[(i + 1) % n],
+          dopo = q.fasce[lato].find(f => f[3] === numero);
+        if (!dopo) continue;
+        const v = (o, l, su = 0.012) => {
+          const m = Math.min(M + Math.max(l, o.cordolo ? CORDOLO : 0), largo(o, lato));
+          return [o.x + o.sx * lato * m, o.y + su, o.z + o.sz * lato * m];
+        };
+        if (tipo === 6) {
+          // la corsia dei box ha le righe bianche ai lati e sta sopra alle altre fasce
+          for (const [a0, a1, b0, b1] of [
+            [da, da + 0.2, dopo[1], dopo[1] + 0.2],
+            [fino - 0.2, fino, dopo[2] - 0.2, dopo[2]]
+          ])
+            quadro(
+              [v(p, a0, 0.03), v(q, b0, 0.03), v(q, b1, 0.03), v(p, a1, 0.03)],
+              lato,
+              'asfalto',
+              '#ffffff'
+            );
+          quadro(
+            [v(p, da, 0.02), v(q, dopo[1], 0.02), v(q, dopo[2], 0.02), v(p, fino, 0.02)],
+            lato,
+            'asfalto',
+            TINTE_FUGA[6]
+          );
+          continue;
+        }
+        quadro(
+          [v(p, da), v(q, dopo[1]), v(q, dopo[2]), v(p, fino)],
+          lato,
+          tipo === 2 ? 'ghiaia' : 'asfalto',
+          TINTE_FUGA[tipo] || '#ffffff'
+        );
       }
-    },
-    true
-  );
-  scena.add(
-    new THREE.Mesh(
-      g,
-      new THREE.MeshLambertMaterial({
-        map: sassi,
-        side: THREE.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -2
-      })
-    )
-  );
+  const grana = (base, scuro, chiaro, semi) =>
+    tela(
+      128,
+      128,
+      (g, w, h) => {
+        g.fillStyle = base;
+        g.fillRect(0, 0, w, h);
+        const r = caso(semi);
+        for (let i = 0; i < 2600; i++) {
+          g.fillStyle = r() > 0.5 ? scuro : chiaro;
+          g.fillRect(r() * w, r() * h, 1.6, 1.6);
+        }
+      },
+      true
+    );
+  const disegni = {
+    asfalto: () => grana('#dddddd', 'rgba(90,90,90,0.3)', 'rgba(255,255,255,0.3)', 43),
+    ghiaia: () => grana('#c9b48c', 'rgba(120,98,62,0.35)', 'rgba(244,232,204,0.4)', 41)
+  };
+  for (const [nome, { pos, uv, col }] of Object.entries(pezzi)) {
+    if (!pos.length) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    scena.add(
+      new THREE.Mesh(
+        g,
+        new THREE.MeshLambertMaterial({
+          map: disegni[nome](),
+          vertexColors: true,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -2
+        })
+      )
+    );
+  }
 }
 
 const SOFFITTO = 6.4;

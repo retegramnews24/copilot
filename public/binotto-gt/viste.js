@@ -45,7 +45,7 @@ export function creaTracce(dove, terreno = () => ({ y: 0, gx: 0, gz: 0 })) {
       prossima -= dt;
       for (const w of a.ruote) {
         const forte = w.scivola * Math.min(1, (vel + (a.slitta || 0) * 8) / 10);
-        if (forte < 0.35 || w.fondo === 'erba') continue;
+        if (forte < 0.35 || w.fondo === 'erba' || w.fondo === 'ghiaia') continue;
         const x = a.x + sh * w.dx + ch * w.dy,
           z = a.z + ch * w.dx - sh * w.dy;
         const T = terreno(x, z);
