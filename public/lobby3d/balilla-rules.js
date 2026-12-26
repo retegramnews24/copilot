@@ -19,8 +19,10 @@ const SLIDE = 0.66;
 const MAX_SPEED = 6; // solo un limite di sicurezza: la palla esce veloce quanto ruotava il piede al tocco
 export const TUNING_LIMITS = {
   ball: { min: 50, max: 150, step: 5, initial: 150 }, // velocità della pallina fissata al 150%
-  slide: { min: 0.2, max: 1.2, step: 0.01, initial: 0.9 }, // asta dentro/fuori: 0,9 m/s
-  spin: { min: 6, max: 28, step: 0.5, initial: 21.5 } // rotazione dell'asta: 21,5 rad/s
+  // Il tetto è quello di un polso vero, non un freno: con 0,9 m/s e 21,5 rad/s chi muoveva il mouse veloce vedeva la
+  // stecca restare indietro e rincorrere (proprietario, 26 dicembre 2026). La velocità la decide la mano (comanda)
+  slide: { min: 0.2, max: 4, step: 0.1, initial: 3.5 }, // asta dentro/fuori, m/s
+  spin: { min: 6, max: 60, step: 1, initial: 55 } // rotazione dell'asta, rad/s
 };
 export function tableTuning(values = {}) {
   return Object.fromEntries(
@@ -168,6 +170,26 @@ export function control(f, team, attack, slide, angle) {
     if (row.team !== team || (attack !== null && row.attack !== attack)) return;
     f.rods[i].tShift = s;
     f.rods[i].tAngle = a;
+    f.rods[i].mano = null;
+  });
+}
+// Lo stesso per una persona: ogni comando dice in quanto tempo la mano ha fatto quel pezzo (d, secondi) e la stecca
+// gira e scorre alla stessa velocità: piano se la mano va piano, forte se va forte, con qualunque computer e rete (due
+// comandi arrivati insieme non contano doppio). Se è rimasta indietro recupera in RECUPERO secondi.
+const RECUPERO = 0.06;
+export const tempoMano = d => Math.max(1 / 125, Math.min(0.05, Number(d) || 1 / 60));
+export function comanda(f, team, attack, slide, angle, d) {
+  const tempo = tempoMano(d),
+    prima = f.rods.map(r => [r.tShift, r.tAngle]);
+  control(f, team, attack, slide, angle);
+  rows.forEach((row, i) => {
+    if (row.team !== team || (attack !== null && row.attack !== attack)) return;
+    const r = f.rods[i],
+      vel = (ora, era, dove) => Math.max(Math.abs(ora - era) / tempo, Math.abs(ora - dove) / RECUPERO);
+    r.mano = {
+      s: vel(r.tShift * row.travel, prima[i][0] * row.travel, r.shift),
+      a: vel(r.tAngle, prima[i][1], r.angle)
+    };
   });
 }
 // Una figura può arrivare alla palla?
@@ -193,7 +215,7 @@ export function rodTurnStep(current, target, dt, spin = SPIN) {
   // Una correzione piccola muove il piede piano, un gesto ampio può raggiungere il limite.
   const error = target - current;
   if (Math.abs(error) < 0.0002) return target;
-  const speed = (48 * error * spin) / SPIN;
+  const speed = (48 * error * Math.min(spin, 21.5)) / SPIN;
   return rodStep(current, target, Math.min(spin, Math.abs(speed)) * dt);
 }
 export { SLIDE, SPIN };
@@ -203,8 +225,13 @@ function moveRods(f, dt) {
     const ts = r.tShift * row.travel,
       s0 = r.shift,
       a0 = r.angle;
-    r.shift = rodStep(r.shift, ts, f.tuning.slide * dt);
-    r.angle = rodTurnStep(r.angle, r.tAngle, dt, f.tuning.spin);
+    if (r.mano) {
+      r.shift = rodStep(r.shift, ts, Math.min(f.tuning.slide, r.mano.s) * dt);
+      r.angle = rodStep(r.angle, r.tAngle, Math.min(f.tuning.spin, r.mano.a) * dt);
+    } else {
+      r.shift = rodStep(r.shift, ts, f.tuning.slide * dt);
+      r.angle = rodTurnStep(r.angle, r.tAngle, dt, f.tuning.spin);
+    }
     r.vs = (r.shift - s0) / dt;
     r.va = (r.angle - a0) / dt;
   });
@@ -351,15 +378,17 @@ function moveBall(f, dt) {
   // fondo campo e porte
   if (Math.abs(b.x) > L - R) {
     const s = Math.sign(b.x);
-    if (Math.abs(b.z) < GOAL - R * 0.4) {
+    if (Math.abs(b.z) <= GOAL - R * 0.4) {
       // gol quando il centro supera la riga di un terzo del raggio; oltre la riga il fondo della porta scende un poco
       // e tira dentro la palla lenta (prima una palla ferma appena oltre la riga non era gol e veniva rimessa)
       if (Math.abs(b.x) > L + R / 3) return s > 0 ? 0 : 1; // gol: squadra che segna
       if (Math.abs(b.x) > L) b.vx += s * 0.8 * dt;
     } else if (Math.abs(b.x) < L + R * 0.5) {
       // pali: la palla rimbalza sullo spigolo della porta
+      // (oltre lo spigolo c'è il fondo piatto: prima lì una palla rasente al palo lo attraversava ed entrava in porta
+      // di lato, o usciva dal tavolo: partite lunghe, seme 792, 26 dicembre 2026)
       const post = Math.sign(b.z) * GOAL;
-      if (Math.abs(b.z) < GOAL + R) {
+      if (Math.abs(b.z) < GOAL) {
         const dx = b.x - s * L,
           dz = b.z - post,
           d = Math.hypot(dx, dz) || 1;

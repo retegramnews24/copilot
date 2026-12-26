@@ -8,11 +8,28 @@ qui resta al massimo una riga.
 Aggiornato il 26 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
+## In corso
+
+- **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
+  sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
+  (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.
+  **Da provare:** mouse e sensibilità su un computer vero, in due col server vero, il
+  premio, i suoni.
+- **Punteggio dentro i tavoli di air hockey e calcio balilla (26 dicembre 2026), nella 1.1.36:** via quello
+  a schermo, display a LED di fronte a chi gioca (`public/lobby3d/segnapunti-tavolo.js`). Provato nell'anteprima, anche
+  nella Lobby vera. **Da provare:** in due col server vero.
+- **Grafica dei due tavoli: resta com'è** (deciso dal proprietario, 26 dicembre 2026: «non modifichiamo più le grafiche di
+  entrambi»). Non riproporla. **Il telefono non conta** (proprietario): si progetta solo per il computer.
+
 ## Versioni
 
-- `main` e `staging`: **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
-  della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. **Da guardare:** prove di
-  GitHub e numero sull'app vera.
+- `main` e `staging`: **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
+  rinfrescati, col punteggio solo nel tavolo. La prova in due col server vero non risulta fatta. **Da guardare:** prove
+  di GitHub e numero sull'app vera.
+- Prima la **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
+  della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. Prove di
+  GitHub verdi (anche la parte 5) e pubblicata da Cloudflare il 26 dicembre alle 00:53 UTC. **Da guardare:** numero
+  sull'app vera.
 - Prima la **1.1.34** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto ok, fai i
   controlli completi e mettilo online»): Binotto GT con cinque auto, guida e suoni nuovi, auto uguali per tutti in corsa,
   urti, posizione coi nomi, record nuovi per auto e pista (`docs/binotto-gt.md`). Controlli completi passati anche in
@@ -746,9 +763,8 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
   video prima «con permesso» (`public/cinema/lettore.js`). Provato nell'anteprima (`/_prova-olografico-sala.html`),
   `test:pagine` passa con l'impronta nuova. **Da provare su staging sul telefono:** si vede il film del cinema vero,
   un canale TV, se scalda di più (il suono sotto l'ologramma non c'è più: muto, scelta del proprietario).
-- **Calcio balilla, guasto trovato di passaggio (12 dicembre):** `npm run test:partite-lunghe` fallisce col seme 792,
-  «palla nel tavolo a 30.45 s» (`node tests/partite-lunghe.mjs --seme 792`). Non c'entra col biliardo: quel seme non
-  era mai stato raggiunto prima. Da sistemare.
+- **Calcio balilla, seme 792: corretto (26 dicembre).** Rasente al palo la palla attraversava il fondo, e sul bordo
+  esatto della porta il gol non era visto. Quasi 2.000 partite a caso senza più palle fuori.
 - **Stanza segreta (uscita con la 1.1.4; `docs/finiture-lobby.md`, «Stanza segreta senza fermate»):** resta un blocco
   al primo cambio della porta. Se dà fastidio: provarlo su Telegram per computer coi DevTools
   (`docs/prove-con-devtools.md`). Le tre prove di Fable sul telefono: la barra arriva a «Lobby pronta», in Debug

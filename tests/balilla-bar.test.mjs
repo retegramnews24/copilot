@@ -8,6 +8,7 @@ import {
   GOAL,
   rows,
   control,
+  comanda,
   newField,
   simulate,
   cornerHeight,
@@ -236,5 +237,43 @@ test('La taratura cambia la fisica in singolo e si azzera al secondo ingresso', 
   assert.deepEqual(hub.field.tuning, { ball: 100, slide: 1.1, spin: 20 });
   send(b, 'join', { mode: 2, slot: 2, bar: true });
   send(a, 'tune', { values: { ball: 50 } });
-  assert.deepEqual(hub.field.tuning, { ball: 150, slide: 0.9, spin: 21.5 });
+  assert.deepEqual(hub.field.tuning, { ball: 150, slide: 3.5, spin: 55 });
+});
+
+test('La stecca segue la mano: colpo piano, medio e forte, anche con due comandi arrivati insieme', () => {
+  const tiro = (vel, insieme = 1) => {
+    const f = newField();
+    f.phase = 'play';
+    Object.assign(f.rods[0], { angle: -0.9, tAngle: -0.9 });
+    Object.assign(f.ball, { x: rows[0].x + 0.03, z: 0, vx: 0, vz: 0 });
+    let a = -0.9,
+      max = 0;
+    for (let i = 0; i < 90; i += insieme) {
+      for (let j = 0; j < insieme; j++) {
+        a = Math.min(1, a + vel / 60);
+        comanda(f, 0, 0, 0, a, 1 / 60);
+      }
+      simulate(f, insieme / 60);
+      max = Math.max(max, f.ball.vx);
+    }
+    return max;
+  };
+  const [piano, medio, forte] = [3, 12, 45].map(v => tiro(v));
+  assert.ok(piano > 0.2 && piano < medio * 0.6, piano + ' ' + medio);
+  assert.ok(medio < forte * 0.7, medio + ' ' + forte);
+  assert.ok(tiro(3, 2) < medio * 0.8, 'la rete a scatti non raddoppia il colpo');
+});
+
+test('Rasente al palo la palla non attraversa il fondo', () => {
+  for (const z of [0.0935, 0.1, 0.105, 0.112, 0.1169, 0.12]) {
+    const f = newField({ target: 5 });
+    f.phase = 'play';
+    for (const r of f.rods) Object.assign(r, { angle: Math.PI, tAngle: 3.14 });
+    Object.assign(f.ball, { x: -0.55, z, vx: -1.04, vz: 0 });
+    for (let i = 0; i < 60; i++) {
+      simulate(f, 1 / 60);
+      assert.ok(Math.abs(f.ball.x) < 0.63, 'fuori dal tavolo da z ' + z);
+      if (f.phase !== 'play') break;
+    }
+  }
 });
