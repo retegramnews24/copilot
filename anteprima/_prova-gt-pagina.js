@@ -218,104 +218,104 @@ function vaiA(s) {
 // i punti da guardare di ogni pista: un tasto porta lì, 60 m prima
 const PUNTI = {
   spa: [
-    ['Uscita box GT', 620],
-    ['Frenata Source', 20],
-    ['Ghiaia Source', 228],
-    ['Ponte', 680],
-    ['Tribuna Raidillon', 960],
-    ['Raidillon', 1010]
+    ['Uscita box GT', 644],
+    ['Frenata Source', 36],
+    ['Ghiaia Source', 244],
+    ['Ponte', 704],
+    ['Tribuna Raidillon', 986],
+    ['Raidillon', 1036]
   ],
   monza: [
-    ['Uscita box', 330],
-    ['Frenata 1', 390],
-    ['Sopraelevata', 3200],
-    ['Podio e box', 5475],
-    ['Discesa', 3087]
+    ['Uscita box', 328],
+    ['Frenata 1', 388],
+    ['Sopraelevata', 3222],
+    ['Podio e box', 5505],
+    ['Discesa', 3110]
   ],
   imola: [
     ['Uscita box', 400],
-    ['Ghiaia Tosa', 1240],
-    ['Ponte', 3896],
-    ['Torre e tribune', 4700],
-    ['Discesa', 2524],
-    ['Salita', 2868]
+    ['Ghiaia Tosa', 1244],
+    ['Ponte', 3928],
+    ['Torre e tribune', 4740],
+    ['Discesa', 2542],
+    ['Salita', 2892]
   ],
   suzuka: [
-    ['Uscita box', 200],
-    ['Ghiaia curva 1', 400],
-    ['Ruota e tribuna', 5520],
-    ['Sotto il ponte', 2293],
-    ['Sopra il ponte', 4640],
-    ['Discesa 13%', 5490]
+    ['Uscita box', 134],
+    ['Ghiaia curva 1', 334],
+    ['Ruota e tribuna', 5507],
+    ['Sotto il ponte', 2248],
+    ['Sopra il ponte', 4615],
+    ['Discesa 13%', 5477]
   ],
   canada: [
-    ['Entrata box', 3950],
-    ['Frenata tornante', 1940],
-    ['Ponte e Biosfera', 2094],
-    ['Bacino', 3400],
-    ['Dosso', 629],
-    ['Tornante', 2857]
+    ['Entrata box', 3806],
+    ['Frenata tornante', 1776],
+    ['Ponte e Biosfera', 1930],
+    ['Bacino', 3254],
+    ['Dosso', 450],
+    ['Tornante', 2706]
   ],
   melbourne: [
-    ['Uscita box', 120],
-    ['Ghiaia curva 3', 990],
-    ['Lago', 2900],
-    ['Grattacieli', 3500],
-    ['Dosso', 1009]
+    ['Uscita box', 158],
+    ['Ghiaia curva 3', 1034],
+    ['Lago', 2962],
+    ['Grattacieli', 3564],
+    ['Dosso', 1052]
   ],
   barcellona: [
-    ['Uscita box', 500],
-    ['Ghiaia curva 4', 1480],
-    ['Torre', 330],
-    ['Stadio', 3600],
-    ['Salita', 2491],
-    ['Discesa', 4487]
+    ['Uscita box', 502],
+    ['Ghiaia curva 4', 1490],
+    ['Torre', 332],
+    ['Stadio', 3638],
+    ['Salita', 2518],
+    ['Discesa', 4534]
   ],
   silverstone: [
-    ['Entrata box', 2750],
-    ['Frenata', 2440],
-    ['La Wing', 3150],
-    ['Ponte', 1657],
-    ['Discesa', 2403]
+    ['Entrata box', 5474],
+    ['Frenata', 5154],
+    ['La Wing', 5876],
+    ['Ponte', 4370],
+    ['Discesa', 5118]
   ],
   hockenheim: [
-    ['Uscita box', 330],
-    ['Frenata tornante', 1850],
-    ['Stadio', 4200],
-    ['Ponte', 550],
-    ['Tornante', 2088]
+    ['Uscita box', 332],
+    ['Frenata tornante', 1862],
+    ['Stadio', 4252],
+    ['Ponte', 552],
+    ['Tornante', 2110]
   ],
   nurburgring: [
-    ['Uscita box', 380],
-    ['Frenata 1', 400],
-    ['Ponte coperto', 5],
-    ['Discesa', 1794],
-    ['Salita', 2792]
+    ['Uscita box', 130],
+    ['Frenata 1', 150],
+    ['Ponte coperto', 4889],
+    ['Discesa', 1574],
+    ['Salita', 2586]
   ],
   interlagos: [
-    ['Entrata box', 3760],
+    ['Entrata box', 3801],
     ['Uscita box', 440],
-    ['Ponte', 262],
-    ['Discesa 15%', 350],
-    ['Salita', 3341]
+    ['Ponte', 254],
+    ['Discesa 15%', 346],
+    ['Salita', 3381]
   ],
   redbullring: [
-    ['Uscita box', 220],
-    ['Ghiaia', 2440],
-    ['Toro', 2200],
-    ['Tribune', 4200],
-    ['Salita 13%', 1230],
-    ['Discesa 14%', 4150]
+    ['Uscita box', 218],
+    ['Ghiaia', 2459],
+    ['Toro', 2220],
+    ['Tribune', 4231],
+    ['Salita 13%', 1234],
+    ['Discesa 14%', 4181]
   ],
   monaco: [
-    ['Frenata Dévote', 2310],
-    ['Tunnel', 560],
-    ['Chicane del porto', 1060],
-    ['Sainte-Dévote', 2460],
-    ['Casinò', 3080],
-    ['Tornante', 340],
-    ['Sotto il muro', 1300],
-    ['Salita', 2804]
+    ['Frenata Dévote', 3279],
+    ['Tunnel', 1490],
+    ['Chicane del porto', 1992],
+    ['Sainte-Dévote', 122],
+    ['Casinò', 750],
+    ['Tornante', 1238],
+    ['Sotto il muro', 2239],
+    ['Salita', 472]
   ]
 };
 const girate = new Set();

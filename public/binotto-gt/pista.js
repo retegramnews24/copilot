@@ -173,6 +173,18 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       if (primo + k < quanti) punti[primo + k].fasce[lato].push([tipo, tra(a), tra(a + 1), numero]);
     }
   });
+  // le misure finiscono qualche metro prima del traguardo: le fasce che ricominciano subito dopo si allungano fin lì
+  for (const lato of [1, -1])
+    for (const [tipo, da, a, numero] of [...punti[0].fasce[lato]]) {
+      let i = quanti - 1;
+      while (i > quanti - 12 && !punti[i].fasce[lato].some(f => f[0] === tipo)) i--;
+      const f = punti[i].fasce[lato].find(f => f[0] === tipo);
+      if (f)
+        for (let k = i; k < quanti; k++) {
+          const t = (k - i) / (quanti - i);
+          punti[k].fasce[lato].push([tipo, f[1] + (da - f[1]) * t, f[2] + (a - f[2]) * t, numero]);
+        }
+    }
   if (def.muri?.asfalto)
     for (const p of punti) for (const lato of [1, -1]) p.fasce[lato].push([1, 0, 60, lato]);
   // la corsia dei box: larga 8 m, 5 m di lato alla strada; all'entrata e all'uscita ci si sposta in 70 m. Dove c'è lei
@@ -238,8 +250,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         const lat = ex * p.sx + ez * p.sz;
         if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05 || incrocio(i, k)) continue;
         const lim = (0.45 * dist2) / Math.abs(lat) - LARGHEZZA / 2;
-        // nel tornante di Monaco i due rami stanno a 15 m, uno molto più in alto: tra loro c'è posto per un metro
-        if (dist2 < 400 && Math.abs(q.y - p.y) > 3) minimo = 1;
+        // nel tornante di Monaco i due rami stanno a 15 m, uno molto più in alto: tra loro c'è posto per mezzo metro
+        if (dist2 < 400 && Math.abs(q.y - p.y) > 3) minimo = 0.6;
         if (lat > 0) vSx = Math.min(vSx, lim);
         else vDx = Math.min(vDx, lim);
       }

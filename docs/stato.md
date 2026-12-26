@@ -22,8 +22,9 @@ giochi).
   finite (ponte di Suzuka, muro nel tornante di Monaco) e **aspettano la sua prova**, tutte insieme in una pagina sola
   (`docs/binotto-gt.md`, «Salite e discese»). Il lavoro è sul ramo `claude/peaceful-turing-qoij67` (parte da
   `claude/zealous-einstein-wtca5f`): **niente su `staging` o `main` prima della sua prova**. I record di quelle
-  13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). Da chiedergli: traguardo di
-  Silverstone e Monaco. Un'altra sessione lavora alla fisica delle auto: questo giro non ha toccato
+  13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). Traguardi e forma delle curve
+  rifatti dai dati veri su sua richiesta («Traguardo e forma delle curve»); cartelli
+  tutti visibili («Cartelli che si vedono»). Un'altra sessione lavora alla fisica delle auto: questo giro non ha toccato
   `guida.js`, ma quello delle salite di Spa sì: attenzione quando si uniscono.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
