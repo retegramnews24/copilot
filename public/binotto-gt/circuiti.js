@@ -4,7 +4,8 @@
 // Salite e discese vere in quote.js (scripts/quote-piste.mjs); chi non c'è resta piana, come l'Autodromo.
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=84d0966da5';
-import { AUTODROMO, costruisciPista } from './pista.js?v=d42923f79c';
+import { FUGHE } from './fughe.js?v=6041c2ffe1';
+import { AUTODROMO, costruisciPista } from './pista.js?v=136881bcd0';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -50,11 +51,30 @@ export const nomePista = id => PISTE.find(p => p.id === id)?.nome || 'Autodromo 
 
 // tratti in galleria, in metri dal traguardo: quello di Monaco è il tunnel vero, dal Portier alla chicane del porto
 const GALLERIE = { monaco: [[595, 950]] };
+// corsia dei box vera: dove si entra e dove si torna in pista (metri dal nostro traguardo, negativi prima) e da che lato.
+// Misurate sulle foto dal satellite (scripts/fughe-piste.py), a una ventina di metri. A Spa è quella delle gare GT, che
+// dopo i box della Formula 1 gira dentro la Source e scende per i box endurance fin quasi all'Eau Rouge: 994 m.
+// Monaco non c'è: tra la strada e i muri restano 4 m, la corsia vera sta dietro il muro
+const BOX = {
+  spa: [-190, 804, 'dx'],
+  monza: [-560, 430, 'dx'],
+  imola: [-330, 500, 'dx'],
+  suzuka: [-350, 330, 'dx'],
+  canada: [-270, 480, 'sx'],
+  melbourne: [-430, 230, 'dx'],
+  barcellona: [-310, 640, 'dx'],
+  silverstone: [2790, 3560, 'dx'],
+  hockenheim: [-190, 430, 'dx'],
+  nurburgring: [-170, 500, 'dx'],
+  interlagos: [-420, 560, 'sx'],
+  redbullring: [-300, 330, 'dx']
+};
 // circuiti cittadini: metri tra la strada e i muri, e le vie di fuga più larghe (da, a, lato, metri). A Monaco sono
 // quelle vere: il Mirabeau, la chicane del porto e Sainte-Dévote, tutte dritte davanti a chi arriva lungo
 const MURI = {
   monaco: {
     metri: 4,
+    asfalto: true, // erba non ce n'è: dalla strada ai muri è tutto asfalto
     fughe: [
       [196, 262, 'sx', 11],
       [1112, 1180, 'dx', 14],
@@ -117,7 +137,9 @@ export function definizione(id) {
     rettilineo: 'auto',
     quote: QUOTE[id],
     gallerie: GALLERIE[id],
-    muri: MURI[id]
+    muri: MURI[id],
+    fughe: FUGHE[id],
+    box: BOX[id]
   };
 }
 

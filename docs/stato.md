@@ -10,6 +10,10 @@ giochi).
 
 ## In corso
 
+- **Erba, ghiaia, vie di fuga, corsia dei box, cartelli delle frenate e suono del tunnel in Binotto GT (26 dicembre
+  2026):** su tutte le 13 piste vere, dalle foto dal satellite (`docs/binotto-gt.md`). Stesso ramo delle salite,
+  **aspetta la prova del proprietario** (pagina unica). Ghiaia e asfalto di fuga cambiano la guida: dirlo alla sessione
+  che lavora alla fisica (toccati `pista.js`, `motori.js`, `viste.js`, non `guida.js`).
 - **Luoghi veri attorno alle piste di Binotto GT (26 dicembre 2026):** tunnel di Monaco, ponti, tribune, edifici, laghi,
   boschi e simboli di ogni circuito (`docs/binotto-gt.md`, «Luoghi veri»). Fatto sul ramo delle salite, aspetta la prova
   del proprietario con la pagina unica; su staging e main niente. A Monaco
@@ -879,6 +883,9 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 ## Rimandato
 
+- **Binotto GT, pezzi in Blender** (proprietario, 26 dicembre 2026: «molto dopo», in una sessione unica, a lavoro delle
+  piste chiuso): non le piste intere, ma i pezzi che si riconoscono (Wing di Silverstone, podio di Monza, ruota di
+  Suzuka, tribune e box).
 - Zona Operativa: richieste del proprietario (più armi a terra, da dove arriva uno sparo, audio migliore) in
   `docs/zona-operativa.md`, «Richieste del proprietario ancora da fare».
 - Sala tavoli: la partita vera anche sugli altri tavoli dopo Forza 4 (Scacchi, Dama, carte, Scarabeo, Battaglia

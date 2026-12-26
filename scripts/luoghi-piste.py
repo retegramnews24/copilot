@@ -256,23 +256,6 @@ def fai(k):
         po.append([I(sum(a[0] for a in g)/len(g)),I(sum(a[1] for a in g)/len(g)),ang[0][2]%180,w,I(sum(a[4] for a in g)/len(g)),m[5],m[6]])
     o['po']=po
     if k=='monza': po[:]=[a for a in po if not 3200<a[4]<3320] # è il ponte della sopraelevata, fatto in particolari.js
-    # ghiaia delle vie di fuga: strisce per lato, ogni 4 punti della pista [indice, dentro, fuori]
-    Sa=[r['g'].buffer(0) for r in carica(k,'land') if r['class']=='sand' and r['g'].geom_type in('Polygon','MultiPolygon') and r['g'].distance(L)<40]
-    gh=[]
-    if Sa:
-        S_=sh.unary_union(Sa);Sp=sh.prepared.prep(S_)
-        for lato in(1,-1):
-            cur=None
-            for i in range(0,len(pp),3):
-                p=pp[i];fine=M+(p[4] if lato>0 else p[5])-.4;ins=[]
-                for l in np.arange(M+1.8,fine,1):
-                    if Sp.contains(sh.Point(p[0]+p[2]*lato*l,p[1]+p[3]*lato*l)): ins.append(l)
-                if len(ins)>=2:
-                    if cur is None: cur=[lato,i];gh.append(cur)
-                    cur+= [I(ins[0]),I(ins[-1]+1)]
-                else: cur=None
-        gh=[g for g in gh if len(g)>=8]
-    o['gh']=gh
     # linee: sopraelevata, montagne russe
     li=[]
     o['ot']=[piattoL(r['g'].simplify(1)) for r in carica(k,'infrastructure') if r['class']=='roller_coaster' and r['g'].geom_type=='LineString' and r['g'].length>40]
@@ -296,11 +279,11 @@ def fai(k):
         o['ed']=[e for e in o['ed'] if e[0]==3 or poly(e).intersection(T).area<.12*poly(e).area]
         T=T.buffer(3);n_=[(o['al'][j],o['al'][j+1]) for j in range(0,len(o['al']),2) if not T.contains(sh.Point(o['al'][j],o['al'][j+1]))];o['al']=[v for a in n_ for v in a]
     s=json.dumps({x:o[x] for x in o },separators=(',',':'))
-    print(k,'ed',len(o['ed']),'di',len(ed),'tr',len(tr),'ac',len(ac),'bo',len(o['bo']),'al',len(al),'gh',len(o['gh']),'KB',len(s)//1024,'\n   ponti',po)
+    print(k,'ed',len(o['ed']),'di',len(ed),'tr',len(tr),'ac',len(ac),'bo',len(o['bo']),'al',len(al),'KB',len(s)//1024,'\n   ponti',po)
     return k,o
 if __name__=='__main__':
     R=dict(fai(k) for k in P)
-    out=["// Binotto GT, i luoghi veri attorno alle 13 piste (docs/binotto-gt.md, «Luoghi veri»): file scritto da","// scripts/luoghi-piste.py, non si modifica a mano. Dati © OpenStreetMap contributors e Overture Maps Foundation,","// licenza ODbL 1.0 (openstreetmap.org/copyright). Metri interi, nelle coordinate della pista (circuiti.js).","// ed: edifici [tipo, alto, x, z, ...]; tr: tribune [x, z, lunga, fonda, gradi, alta, tetto]; ac: acqua e bo: boschi","// [contorno, buchi...]; al: alberi [x, z, ...]; po: ponti sopra la pista [x, z, gradi, largo, fatto di];","// gh: ghiaia [lato, indice, dentro, fuori, ...]; ot: montagne russe","// prettier-ignore","export const LUOGHI = {"]
+    out=["// Binotto GT, i luoghi veri attorno alle 13 piste (docs/binotto-gt.md, «Luoghi veri»): file scritto da","// scripts/luoghi-piste.py, non si modifica a mano. Dati © OpenStreetMap contributors e Overture Maps Foundation,","// licenza ODbL 1.0 (openstreetmap.org/copyright). Metri interi, nelle coordinate della pista (circuiti.js).","// ed: edifici [tipo, alto, x, z, ...]; tr: tribune [x, z, lunga, fonda, gradi, alta, tetto]; ac: acqua e bo: boschi","// [contorno, buchi...]; al: alberi [x, z, ...]; po: ponti sopra la pista [x, z, gradi, largo, fatto di];","// ot: montagne russe","// prettier-ignore","export const LUOGHI = {"]
     for k in P:
         o=R[k];o['po']=[a[:4]+[0 if a[5] in('footway','path','pedestrian','cycleway','steps') or a[3]<7 else 2 if a[5]=='covered' else 1] for a in o['po']]
         out.append('  '+k+': '+json.dumps({x:v for x,v in o.items() if v},separators=(',',':')).replace('"','')+',')

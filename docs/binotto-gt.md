@@ -376,6 +376,27 @@ resta in piano.
 - Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
   porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
 
+## Erba, ghiaia, vie di fuga, box e cartelli (26 dicembre 2026)
+
+- **Da dove vengono:** `scripts/fughe-piste.py` guarda le foto dal satellite Sentinel-2 del 2026 (dove è verde tutto
+  l'anno è erba, dove è grigio è asfalto) e prende la ghiaia dalle mappe OpenStreetMap; scrive `fughe.js`, a fasce di
+  metri dal bordo della strada, per lato. Un punto della foto è 10 m: il bordo può sbagliare di qualche metro. A
+  Melbourne la ghiaia (curve 3, 6, 10, 11 e 12) è messa a mano, perché le mappe non ce l'hanno. Montréal e Interlagos
+  non ne hanno. Monaco: asfalto dalla strada ai muri.
+- **Come si guida** (`fondo()` in `pista.js`): la via di fuga d'asfalto tiene quasi come la strada, l'erba scivola, la
+  ghiaia scivola e frena il triplo dell'asfalto, senza bloccare l'auto. **Il giro non vale** se tutte le ruote sono fuori da
+  strada e cordoli, anche sull'asfalto di fuga e nella corsia dei box.
+- **Barriere:** 24 m, fino a 42 all'esterno delle curve dove la via di fuga vera è più profonda; si avvicinano piano,
+  senza scalini, anche dove comincia il rettilineo dei box.
+- **Corsia dei box** (`BOX` in `circuiti.js`): entrata, uscita e lato misurati sulle foto. **Spa è quella delle gare
+  GT**: 994 m, gira dentro la Source (lì si stringe) e scende fin quasi all'Eau Rouge. Per ora si vede e ci si può
+  passare: niente soste né limite di velocità. Monaco non ce l'ha: starebbe dietro il muro.
+- **Cartelli 200, 150, 100, 50** (`pista.frenate`): dove una GT deve togliere almeno 45 km/h, contati dal punto in cui
+  comincia la curva, all'esterno, dietro la barriera. Due frenate a meno di 210 m: solo la prima.
+- **Suono nel tunnel** (`galleria()` in `motori.js`): echi di soffitto e muri, coda lunga sempre più cupa, bassi più
+  forti, meno vento; cresce in 20 m entrando e all'uscita il motore torna asciutto mentre la coda si spegne.
+- Prova: `tests/binotto-gt-fughe.test.mjs`.
+
 ## Luoghi veri (26 dicembre 2026, richiesta del proprietario)
 
 «Aggiungi eventuali tunnel tipo a Monaco e trova particolari per ogni pista, popola un po' di più la mappa con dettagli
@@ -406,7 +427,6 @@ reali presenti nei vari circuiti, cerca online.»
 - **Fatti a occhio, non misurati:** il punto preciso delle due statue di Imola e della torre di Barcellona, le tribune
   provvisorie di Suzuka, Montréal, Melbourne, Monaco e Interlagos (la mappa non le ha), le sagome delle città lontane,
   l'altezza degli edifici che sulla mappa non ce l'hanno.
-- **La ghiaia si vede e basta:** frena come l'erba.
 
 ## Prove
 
