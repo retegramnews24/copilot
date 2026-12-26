@@ -4,7 +4,7 @@
 // Salite e discese vere in quote.js (scripts/quote-piste.mjs); chi non c'è resta piana, come l'Autodromo.
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=84d0966da5';
-import { AUTODROMO, costruisciPista } from './pista.js?v=6bfc3f7aba';
+import { AUTODROMO, costruisciPista } from './pista.js?v=d42923f79c';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -50,6 +50,18 @@ export const nomePista = id => PISTE.find(p => p.id === id)?.nome || 'Autodromo 
 
 // tratti in galleria, in metri dal traguardo: quello di Monaco è il tunnel vero, dal Portier alla chicane del porto
 const GALLERIE = { monaco: [[595, 950]] };
+// circuiti cittadini: metri tra la strada e i muri, e le vie di fuga più larghe (da, a, lato, metri). A Monaco sono
+// quelle vere: il Mirabeau, la chicane del porto e Sainte-Dévote, tutte dritte davanti a chi arriva lungo
+const MURI = {
+  monaco: {
+    metri: 4,
+    fughe: [
+      [196, 262, 'sx', 11],
+      [1112, 1180, 'dx', 14],
+      [2508, 2580, 'sx', 14]
+    ]
+  }
+};
 
 const CONTROLLO = 22; // metri tra i punti di controllo: la curva morbida passa da tutti e toglie il tremolio del GPS
 
@@ -99,7 +111,14 @@ export function definizione(id) {
       dz = z - z0;
     return [Math.round((dx * c - dz * s) * 10) / 10, Math.round((dx * s + dz * c) * 10) / 10];
   });
-  return { nome: info.nome, punti, rettilineo: 'auto', quote: QUOTE[id], gallerie: GALLERIE[id] };
+  return {
+    nome: info.nome,
+    punti,
+    rettilineo: 'auto',
+    quote: QUOTE[id],
+    gallerie: GALLERIE[id],
+    muri: MURI[id]
+  };
 }
 
 const fatte = new Map();

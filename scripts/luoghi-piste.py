@@ -209,6 +209,7 @@ def fai(k):
         for q in poli(q.buffer(0)):
             fori=[sh.Polygon(i) for i in q.interiors];fori=[f for f in fori if f.area>1500]
             ac.append([piatto(q)]+[piatto(f) for f in fori])
+    if k=='monaco': ac=[max(ac,key=lambda a:sh.Polygon(np.array(a[0]).reshape(-1,2)).area)] # solo il mare: tra i due rami della pista c'è la piscina
     o['ac']=ac
     # boschi
     F=[r['g'].buffer(0) for ty in('land','land_use') for r in carica(k,ty) if r['class'] in('forest','wood','orchard') and r['g'].geom_type in('Polygon','MultiPolygon')]

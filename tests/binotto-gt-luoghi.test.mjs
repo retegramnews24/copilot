@@ -60,6 +60,17 @@ assert.ok(
   tunnel.every(p => p.erbaSx <= 3 && p.erbaDx <= 3),
   'muri a 3 m dalla strada'
 );
+// circuito cittadino: muri a 4 m su tutto il giro, più larghi (al massimo 14 m) solo nelle tre vie di fuga
+assert.ok(
+  monaco.every(p => p.erbaSx <= 14 && p.erbaDx <= 14),
+  'Monaco: muri vicini'
+);
+const larghi = monaco.filter(p => p.erbaSx > 4.01 || p.erbaDx > 4.01);
+assert.ok(
+  larghi.length * 2 > 150 && larghi.length * 2 < 380,
+  'Monaco: vie di fuga ' + larghi.length * 2 + ' m'
+);
+assert.equal(LUOGHI.monaco.ac.length, 1, 'Monaco: solo il mare');
 for (let i = 1; i < monaco.length; i++)
   assert.ok(
     monaco[i].erbaSx - monaco[i - 1].erbaSx < 1 && monaco[i].erbaDx - monaco[i - 1].erbaDx < 1,

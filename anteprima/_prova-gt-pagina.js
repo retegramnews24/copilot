@@ -284,8 +284,9 @@ const PUNTI = {
   ],
   monaco: [
     ['Tunnel', 560],
-    ['Porto', 1000],
-    ['Casinò', 3170],
+    ['Chicane del porto', 1060],
+    ['Sainte-Dévote', 2460],
+    ['Casinò', 3080],
     ['Tornante', 340],
     ['Sotto il muro', 1300],
     ['Salita', 2804]

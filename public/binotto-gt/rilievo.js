@@ -2,8 +2,8 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { LARGHEZZA } from './pista.js?v=6bfc3f7aba';
-import { modellaTerreno, stileDi } from './particolari.js?v=2ed1362bbc';
+import { LARGHEZZA } from './pista.js?v=d42923f79c';
+import { modellaTerreno, stileDi } from './particolari.js?v=0300f0d198';
 
 const M = LARGHEZZA / 2;
 const CELLA = 12; // metri tra due punti della griglia vicino alla pista
@@ -225,6 +225,7 @@ function ponte(pista, { sopra }, largo, quota) {
 function prato(pista, lato, largo, quota, muri) {
   const P = pista.punti,
     n = P.length,
+    citta = stileDi(pista)?.pietra, // in città sempre muro
     alti = [],
     pos = [],
     uv = [],
@@ -246,7 +247,7 @@ function prato(pista, lato, largo, quota, muri) {
     // sul ponte niente scarpata; dove il salto è alto e lì accanto c'è un altro pezzo di pista, muro invece che erba
     const campata = [p, P[j - 1]].some(q => sullaCampata(pista, q, largo(q, lato))),
       k = 12 * j,
-      muro = pos[k + 7] - pos[k + 10] > 2 && accanto(pista, p, j % n);
+      muro = pos[k + 7] - pos[k + 10] > 2 && (citta || accanto(pista, p, j % n));
     if (muro && !campata) alti.push([-3, 9, 6, -6].map(v => pos.slice(k + v, k + v + 3)));
     for (const a of campata || muro ? [0] : [0, 2]) {
       const b = 4 * j + a,

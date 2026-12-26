@@ -4,9 +4,9 @@
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
-import { aggiungiLuoghi, luoghiDi, postiAlberi, stileDi } from './particolari.js?v=2ed1362bbc';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=6bfc3f7aba';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=430a5d7f16';
+import { aggiungiLuoghi, luoghiDi, postiAlberi, stileDi } from './particolari.js?v=0300f0d198';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=d42923f79c';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=6dcf685b8e';
 
 const M = LARGHEZZA / 2;
 
