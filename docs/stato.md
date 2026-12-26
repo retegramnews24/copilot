@@ -24,8 +24,8 @@ giochi).
   **Punteggio dentro il tavolo, per tutti e due (idea del proprietario, 26 dicembre 2026):** oggi nell'hockey il
   punteggio a schermo copre la porta in fondo. Proposta di Claude: hockey, tabellone a LED basso e inclinato dietro la
   porta in fondo, uno per lato, al posto dell'arco; balilla, display a LED nel bordo lungo di fronte a chi gioca, uno
-  per lato, tenendo le palline segnapunti; scritte del momento in basso. Da chiedere: se il punteggio a schermo sparisce
-  del tutto. **Il telefono non conta** (proprietario): si progetta solo per il computer.
+  per lato, tenendo le palline segnapunti; scritte del momento in basso. **Deciso dal proprietario:** resta solo il
+  segnapunti del tavolo, quello a schermo sparisce del tutto (quando c'è il modello nuovo). **Il telefono non conta** (proprietario): si progetta solo per il computer.
 
 ## Versioni
 
