@@ -76,8 +76,11 @@
   messaggio il telefono rifà la stessa fisica fino ad adesso, coi comandi che il server non ha ancora visto (`n`, e il
   server risponde `k` e `ka`). Decide sempre il server; la differenza si riassorbe in un attimo.
 - **Visuale** calcolata: tutto il tavolo nello schermo con qualunque finestra. Da seduti l'arco col segnapunti non si
-  disegna (starebbe davanti al campo) e il punteggio è grande in alto. Il modello non cambia: le luci calcolate
-  riconoscono i pezzi dalla forma.
+  disegna (starebbe davanti al campo). Il modello non cambia: le luci calcolate riconoscono i pezzi dalla forma.
+- **Punteggio solo nel tavolo** (scelta del proprietario, 26 dicembre 2026; `public/lobby3d/segnapunti-tavolo.js`, comune
+  col balilla): sullo schermo non c'è più. Chi gioca vede un display a LED basso e inclinato dietro la porta in fondo
+  (punti, «IN DUE» o «COMPUTER», a quanto si arriva, i 5 gettoni, chi vince); c'è solo mentre si gioca. Chi guarda vede
+  l'arco, come prima. «GOL!» e «HAI VINTO!» sono in basso.
 - **Effetti** (`public/lobby3d/effetti-tavolo.js`, comuni col balilla): scia nei tiri, cerchi dei colpi, «GOL!», coriandoli,
   strisce luminose che lampeggiano del colore di chi segna, vibrazione, suoni nuovi, soffio dell'aria per chi gioca.
 - **Sensibilità**: «🎚» in basso a destra o tasti + e -, salvata sul dispositivo.

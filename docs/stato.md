@@ -11,21 +11,15 @@ giochi).
 ## In corso
 
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
-  sensibilità, punteggio grande, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
+  sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Su `staging` dal 26 dicembre 2026, non su `main`.
   **Da provare:** mouse e sensibilità su un computer vero, in due col server vero, il
   premio, i suoni.
-- **Dopo: grafica nuova dei due tavoli (richiesta del proprietario, 26 dicembre 2026), dal suo computer con Blender:**
-  materiali, luci, riflessi e modelli più dettagliati, anche con più poligoni. Sorgenti `blender/airhockey_build.py`,
-  `blender/airhockey.blend`, `blender/tavolo-balilla.blend`, `blender/omino.blend`. Da ricordare: rifare lì i rialzi ai
-  lati delle porte del balilla; nel gioco l'hockey cerca per nome `tavolo`, `piano`, `schermo_a`, `schermo_b`, `disco`,
-  `piattello_*` e il materiale `led_blu`, il balilla `bal_campo` e `bal_sponda`; cambiando i pezzi fermi va rifatto il
-  calcolo delle luci della sala giochi (`scripts/sale-luci.mjs`) e l'impronta (`scripts/impronta-lobby.mjs`).
-  **Punteggio dentro il tavolo, per tutti e due (idea del proprietario, 26 dicembre 2026):** oggi nell'hockey il
-  punteggio a schermo copre la porta in fondo. Proposta di Claude: hockey, tabellone a LED basso e inclinato dietro la
-  porta in fondo, uno per lato, al posto dell'arco; balilla, display a LED nel bordo lungo di fronte a chi gioca, uno
-  per lato, tenendo le palline segnapunti; scritte del momento in basso. **Deciso dal proprietario:** resta solo il
-  segnapunti del tavolo, quello a schermo sparisce del tutto (quando c'è il modello nuovo). **Il telefono non conta** (proprietario): si progetta solo per il computer.
+- **Punteggio dentro i tavoli di air hockey e calcio balilla (26 dicembre 2026), su `staging`, non su `main`:** via quello
+  a schermo, display a LED di fronte a chi gioca (`public/lobby3d/segnapunti-tavolo.js`). Provato nell'anteprima, anche
+  nella Lobby vera. **Da provare:** in due col server vero.
+- **Grafica dei due tavoli: resta com'è** (deciso dal proprietario, 26 dicembre 2026: «non modifichiamo più le grafiche di
+  entrambi»). Non riproporla. **Il telefono non conta** (proprietario): si progetta solo per il computer.
 
 ## Versioni
 

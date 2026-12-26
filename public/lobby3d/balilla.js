@@ -21,7 +21,8 @@ import {
   tableTuning
 } from './balilla-rules.js?v=4ae4a167b7';
 import { creaAnticipo, adesso, RIPETI } from './anticipo.js?v=3279d0611f';
-import { creaEffetti, creaTabellone, creaSensibilita, vibra, TINTE } from './effetti-tavolo.js?v=f55866b4e1';
+import { creaEffetti, creaScritte, creaSensibilita, vibra, TINTE } from './effetti-tavolo.js?v=d2c0cf070c';
+import { creaDisegno, creaDisplay } from './segnapunti-tavolo.js?v=11cb74485b';
 // chi guarda (non seduto) vede il tavolo VIEW_DELAY ms indietro, con palla e aste mosse tra due messaggi già
 // arrivati: niente salti quando la rete arriva a scatti (docs/partite-dal-vivo.md)
 const VIEW_DELAY = 80;
@@ -208,6 +209,11 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     box(0.17, 0.003, 0.003, chrome, sign * (L - 0.1), 0.912, RAIL);
     return list;
   });
+  // segnapunti a LED sul bordo lungo di fronte a chi gioca (segnapunti-tavolo.js): uno per i rossi, uno per i blu
+  const board = creaDisegno(TINTE);
+  const bassi = [1, -1].map(dir =>
+    creaDisplay(table, board.tex, { largo: 0.66, at: [0, 0.897, -dir * 0.385], gira: dir > 0 ? 0 : Math.PI })
+  );
   // omino fatto in Blender (blender/omino.blend → models/omino.glb); finché non arriva, figure semplici
   const figures = [];
   function placeholder(team) {
@@ -331,10 +337,10 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   exitChip.dataset.zona = 'uscita';
   exitChip.hidden = true;
   el.append(exitChip);
-  // riga di stato sempre visibile al tavolo (telefono e computer): punteggio, lato e coppia, pausa, chi fa uscire la
+  // riga di stato sempre visibile al tavolo (telefono e computer): lato e coppia, pausa, chi fa uscire la
   // pallina. Prima non c'era niente: chi arrivava a un lato pieno non capiva perché le aste non rispondevano.
-  // Dal 26 dicembre 2026 il punteggio è grande, come all'air hockey (effetti-tavolo.js)
-  const tab = creaTabellone(el);
+  // Il punteggio sta solo sul display del tavolo (26 dicembre 2026, scelta del proprietario)
+  const tab = creaScritte(el);
   // telefono: «🔄 Cambia coppia» e «⚙ Taratura» dietro il «?» della Plancia (scelta del proprietario: al tavolo in
   // vista solo «✕» e «?» ai lati; plancia.js, data-zona «aiuto»), pad di gioco sotto il tavolo e, ai lati, i pad
   // stretti per inclinare la visuale e per lo zoom, dentro i margini e lontani da «✕» e «?»
@@ -455,7 +461,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     ],
     avviso: t => {
       clearTimeout(sensAvviso);
-      tab.scrivi(['Rossi', 'Blu'], net?.field.score || [0, 0], t);
+      tab.scrivi(t);
       sensAvviso = setTimeout(renderStatus, 1200);
     }
   });
@@ -536,7 +542,8 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   function renderStatus() {
     tab.mostra(active);
     if (!active) return;
-    if (!net) return tab.scrivi(['Rossi', 'Blu'], [0, 0], 'Collegamento al tavolo…');
+    segna();
+    if (!net) return tab.scrivi('Collegamento al tavolo…');
     const f = net.field,
       side = team ? 'Blu' : 'Rossi';
     const out = touchUI ? 'tocca il centro del campo' : 'premi Spazio';
@@ -554,11 +561,18 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     else if (f.phase === 'throw') line = side + ' · pallina nel buco: ' + out;
     else line = side + ' · ' + (pair ? 'attacco' : 'difesa') + (mate() ? '' : touchUI ? '' : ' (Q cambia)');
     if (!touchUI && seated() && !mouseLocked()) line += ' · clicca sul campo per giocare col mouse';
-    tab.scrivi(
-      ['Rossi', 'Blu'],
-      f.score,
-      line + (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo')
-    );
+    tab.scrivi(line + (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo'));
+  }
+  function segna() {
+    const f = net?.field,
+      punti = f?.score || [0, 0],
+      primo = punti[1] > punti[0] ? 1 : 0;
+    board.scrivi({
+      punti,
+      sopra: f?.finished ? 'VINCONO I ' + (primo ? 'BLU' : 'ROSSI') : net?.paused ? 'IN PAUSA' : 'ROSSI · BLU',
+      tinta: f?.finished ? TINTE[primo] : undefined,
+      sotto: f?.finished ? 'FINE PARTITA' : net && alone() ? 'ALLENAMENTO' : 'A ' + (f?.target || 10)
+    });
   }
   function serve() {
     if (!seated()) return;
@@ -573,6 +587,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     active = watching = dirty = false;
     exitChip.hidden = true;
     tab.mostra(false);
+    bassi.forEach(b => b.mostra(false));
     sensitivity.mostra(false);
     ant.azzera();
     fx.segui(null);
@@ -825,7 +840,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     const io = chi === team;
     vibra('notification', io ? 'success' : 'warning');
     if (f.finished)
-      tab.grida((mate() ? 'AVETE ' : 'HAI ') + (io ? 'VINTO!' : 'PERSO'), f.score[0] + ' a ' + f.score[1], TINTE[chi], 2800);
+      tab.grida((mate() ? 'AVETE ' : 'HAI ') + (io ? 'VINTO!' : 'PERSO'), '', TINTE[chi], 2800);
     else tab.grida('GOL!', chi ? 'Punto ai blu' : 'Punto ai rossi', TINTE[chi], 1200);
   }
   function draw(f, dt) {
@@ -885,6 +900,27 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       })
     );
   }
+  // Sul computer: quanto stare lontani perché il display di fronte resti tutto sotto la targhetta della sala, in alto
+  const prova = new THREE.PerspectiveCamera(),
+    cima = new THREE.Vector3();
+  let misura = '',
+    lontano = 0;
+  function distanza(camera, d, pitch) {
+    const chi = [innerWidth, innerHeight, camera.fov, d].join();
+    if (chi === misura) return lontano;
+    misura = chi;
+    prova.fov = camera.fov;
+    prova.aspect = innerWidth / innerHeight;
+    prova.updateProjectionMatrix();
+    for (lontano = d; lontano < d * 2; lontano *= 1.02) {
+      prova.position.set(0, TOP + lontano * Math.sin(pitch), FUOCO + lontano * Math.cos(pitch));
+      prova.lookAt(0, TOP, FUOCO);
+      prova.updateMatrixWorld();
+      if (cima.set(0, 1.02, -0.5).project(prova).y < 1 - (2 * 58) / innerHeight) break;
+    }
+    return lontano;
+  }
+  const FUOCO = touchUI ? 0.05 : 0; // m verso chi gioca
   function placeCamera(camera) {
     const w = innerWidth,
       h = innerHeight,
@@ -895,8 +931,9 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     const dir = team === 0 ? 1 : -1;
     const pitch = THREE.MathUtils.degToRad(localSettings.cameraPitch);
     if (touchUI) localSettings.cameraPitch = tune.pitch;
-    const d = Math.max(1.2, (L + 0.16) / Math.tan(hf / 2)) * (touchUI ? tune.zoom : 1);
-    const focusZ = dir * 0.05;
+    let d = Math.max(1.2, (L + 0.16) / Math.tan(hf / 2)) * (touchUI ? tune.zoom : 1);
+    if (!touchUI) d = distanza(camera, d, pitch);
+    const focusZ = dir * FUOCO;
     camera.position.copy(toWorld(0, TOP + d * Math.sin(pitch), focusZ + dir * d * Math.cos(pitch)));
     camera.lookAt(toWorld(0, TOP, focusZ));
   }
@@ -945,6 +982,7 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     open(side, pairIndex) {
       active = watching = true;
       team = side;
+      bassi.forEach((b, i) => b.mostra(i === side)); // quello di fronte a me
       if (matchMedia('(any-pointer: fine)').matches || mouseLocked()) lockMouse();
       selectPair(pairIndex);
       exitChip.hidden = false; // il «✕ Esci» della Plancia lascia il tavolo, anche sul computer

@@ -63,7 +63,10 @@ a fine partita non riparte). Dettagli in `docs/gettoni.md`.
 - **Sensibilità** di rotazione e spostamento separate, salvate sul dispositivo: «🎚» in basso a destra, oppure + e -
   (rotazione) e frecce su e giù (spostamento) mentre si gioca. Sul telefono in cima a «⚙ Sensibilità e vista», nel «?».
 - **Tiro subito anche con la rete lenta**: `anticipo.js`, come all'air hockey (`docs/air-hockey.md`). Stessi effetti:
-  scia, «GOL!», coriandoli, punteggio grande; panno a fasce e pallina a toppe che si vede rotolare.
+  scia, «GOL!», coriandoli; panno a fasce e pallina a toppe che si vede rotolare.
+- **Punteggio solo nel tavolo** (scelta del proprietario, 26 dicembre 2026; `segnapunti-tavolo.js`): display a LED sul
+  bordo lungo di fronte a chi gioca, c'è solo mentre si gioca; restano le palline segnapunti. Sullo schermo resta solo la
+  riga che dice cosa fare, in basso. Sul computer la telecamera sta quanto serve perché il display si veda intero.
 - **Dito o mouse**: su e giù sposta l'asta, uno scatto in avanti tira (più veloce = tiro più forte). PC: mouse e clic, o tastiera.
 - **1 contro 1**: si muovono sempre le due aste più vicine alla palla, cambiano da sole.
 - **Vista** dal proprio lato del tavolo, inclinata, con il personaggio alle manopole (stesso telefono: dall'alto).

@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { TABLE, PUCK, MALLET, TARGET, TARGETS, malletBox, mano, step, unpack } from '../airhockey-fisica.js?v=3daccca271';
 import { creaAnticipo, adesso, RIPETI } from './anticipo.js?v=3279d0611f';
-import { creaEffetti, creaTabellone, creaSensibilita, vibra, TINTE } from './effetti-tavolo.js?v=f55866b4e1';
+import { creaEffetti, creaScritte, creaSensibilita, vibra, TINTE } from './effetti-tavolo.js?v=d2c0cf070c';
+import { creaDisegno, creaDisplay } from './segnapunti-tavolo.js?v=11cb74485b';
 import { targhette } from './plancia.js?v=30f0f0f653';
 
 const COLORS = TINTE;
@@ -29,81 +30,31 @@ export function createAirHockey(
   part('piano')?.traverse(o => {
     if (o.isMesh && o.material?.map) o.material.map.anisotropy = 16;
   });
-  // ---------- segnapunti: un disegno sui due display ----------
-  const board = document.createElement('canvas');
-  board.width = 1024;
-  board.height = 192;
-  const boardTex = new THREE.CanvasTexture(board);
-  boardTex.colorSpace = THREE.SRGBColorSpace;
-  boardTex.flipY = false; // come le immagini dei modelli glTF: altrimenti scritte e numeri vengono sottosopra
+  // ---------- segnapunti (segnapunti-tavolo.js): lo stesso disegno sui due display dell'arco, per chi guarda, e su
+  // quello basso dietro la porta in fondo, per chi gioca ----------
+  const board = creaDisegno(COLORS);
   for (const n of ['schermo_a', 'schermo_b']) {
     const o = part(n);
-    if (o) o.material = new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false });
+    if (o) o.material = new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false });
   }
-  let shownScore = '';
+  const bassi = [1, -1].map(s =>
+    creaDisplay(root, board.tex, { largo: 0.96, at: [s * 1.03, TABLE.Z + 0.072, 0], gira: (-s * Math.PI) / 2 })
+  );
   function drawBoard(g, occupied) {
-    const key = g.score.join('-') + g.phase + g.winner + g.target + occupied.join();
-    if (key === shownScore) return;
-    shownScore = key;
-    const c = board.getContext('2d');
-    c.fillStyle = '#05060a';
-    c.fillRect(0, 0, 1024, 192);
-    for (const s of [0, 1]) {
-      const cx = s ? 842 : 182,
-        fondo = c.createRadialGradient(cx, 96, 10, cx, 96, 190);
-      fondo.addColorStop(0, s ? 'rgba(59,139,255,.22)' : 'rgba(255,75,62,.22)');
-      fondo.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = fondo;
-      c.fillRect(s ? 512 : 0, 0, 512, 192);
-      const cifre = String(g.score[s]).padStart(2, '0');
-      [...cifre].forEach((n, i) => cifra(c, cx - 82 + i * 94, 36, 120, Number(n), COLORS[s]));
-    }
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.font = 'bold 46px system-ui, sans-serif';
-    c.fillStyle = g.phase === 'end' ? COLORS[g.winner] : '#ffe9a8';
-    const who = occupied.length === 2 ? 'IN DUE' : occupied.length === 1 ? 'COMPUTER' : 'AIR HOCKEY';
-    c.fillText(g.phase === 'end' ? 'VINCE ' + NAMES[g.winner].toUpperCase() : who, 512, 66);
-    c.fillStyle = '#9fb3c8';
-    c.font = 'bold 40px system-ui, sans-serif';
-    c.fillText('A ' + g.target, 512, 134);
-    boardTex.needsUpdate = true;
-  }
-
-  // cifre a sette segmenti, anche quelli spenti come sui segnapunti veri
-  function cifra(c, x, y, h, n, colore) {
-    const w = h * 0.52,
-      s = h * 0.1,
-      m = h / 2;
-    const acceso = [0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f][n];
-    const segmenti = [
-      [0, 0, 1],
-      [0, 0, 0],
-      [w, 0, 0],
-      [0, m, 1],
-      [0, m, 0],
-      [w, m, 0],
-      [0, h, 1]
-    ]; // alto, alto sx, alto dx, mezzo, basso sx, basso dx, basso
-    segmenti.forEach(([a, b, steso], i) => {
-      const su = (acceso >> i) & 1;
-      c.fillStyle = su ? colore : 'rgba(255,255,255,.055)';
-      c.shadowBlur = su ? 18 : 0;
-      c.shadowColor = colore;
-      c.beginPath();
-      const l = (steso ? w : m) - s * 0.5,
-        p = (u, v) => (steso ? [x + a + s * 0.25 + u, y + b + v] : [x + a + v, y + b + s * 0.25 + u]);
-      [
-        [0, 0],
-        [s / 2, -s / 2],
-        [l - s / 2, -s / 2],
-        [l, 0],
-        [l - s / 2, s / 2],
-        [s / 2, s / 2]
-      ].forEach(([u, v], j) => c[j ? 'lineTo' : 'moveTo'](...p(u, v)));
-      c.fill();
+    const due = occupied.length === 2;
+    board.scrivi({
+      punti: g.score,
+      sopra:
+        g.phase === 'end'
+          ? 'VINCE ' + NAMES[g.winner].toUpperCase()
+          : due
+            ? 'IN DUE'
+            : occupied.length === 1
+              ? 'COMPUTER'
+              : 'AIR HOCKEY',
+      tinta: g.phase === 'end' ? COLORS[g.winner] : undefined,
+      sotto: 'A ' + g.target + (due ? ' · 5 GETTONI' : '')
     });
-    c.shadowBlur = 0;
   }
 
   // ---------- stato dal server ----------
@@ -134,7 +85,7 @@ export function createAirHockey(
     const nuovo = { t: (msg.t || Date.now()) / 1000, g };
     occupied = msg.occupied || [];
     const was = mySlot;
-    // un messaggio partito prima dell'uscita e arrivato dopo non rimette seduti (restava il punteggio sullo schermo)
+    // un messaggio partito prima dell'uscita e arrivato dopo non rimette seduti (restavano i tasti sullo schermo)
     mySlot = dentro ? msg.slot : -1;
     if (mySlot >= 0) pending = -1;
     scelta = !!msg.scelta;
@@ -205,7 +156,7 @@ export function createAirHockey(
     vibra('notification', io ? 'success' : 'warning');
     if (g.phase === 'end') {
       play({ e: io ? 'vinto' : 'perso' });
-      tab.grida(io ? 'HAI VINTO!' : 'HAI PERSO', g.score[mySlot] + ' a ' + g.score[1 - mySlot], COLORS[chi], 2800);
+      tab.grida(io ? 'HAI VINTO!' : 'HAI PERSO', '', COLORS[chi], 2800);
     } else tab.grida('GOL!', io ? 'Punto tuo' : 'Punto ' + (occupied.length > 1 ? 'dell’altro' : 'del computer'), COLORS[chi], 1200);
   }
 
@@ -334,9 +285,9 @@ export function createAirHockey(
   addEventListener('keyup', e => keys.delete(e.code));
 
   // ---------- tasti e scritte ----------
-  // in alto il punteggio (effetti-tavolo.js); nella Plancia (plancia.js, docs/tasti.md) la scelta dei gol, finché la
+  // «GOL!» e chi vince in basso (effetti-tavolo.js); nella Plancia (plancia.js, docs/tasti.md) la scelta dei gol, finché la
   // partita non è cominciata davvero, e «Di nuovo», l'azione oro in fondo
-  const tab = creaTabellone(el);
+  const tab = creaScritte(el);
   const sens = creaSensibilita(el, {
     voci: [{ id: 'mano', nome: 'Sensibilità', chiave: 'airhockey.sensibilita' }],
     avviso: t => notice(t, 'info')
@@ -382,18 +333,6 @@ export function createAirHockey(
       b.classList.toggle('scelto', TARGETS[i] === next);
       b.setAttribute('aria-pressed', String(TARGETS[i] === next));
     });
-    const s = side(),
-      due = occupied.includes(1 - s),
-      nomi = [0, 1].map(i => (i === s ? 'Tu' : due ? NAMES[i] : 'Computer'));
-    tab.scrivi(
-      nomi,
-      g.score,
-      g.phase === 'end'
-        ? g.winner === s
-          ? 'Hai vinto!'
-          : 'Hai perso'
-        : 'Si vince a ' + g.target + (due ? ' · chi vince prende 5 gettoni' : ' · allenamento col computer, senza premio')
-    );
   }
 
   // ---------- animazione ----------
@@ -562,6 +501,7 @@ export function createAirHockey(
       Object.assign(mio, aim);
       el.dataset.gioco = 'airhockey'; // per il «?» (sedute.js)
       senzaArco(true);
+      bassi.forEach((b, j) => b.mostra(j === i)); // quello di fronte a me
       if (tela && !touch) tela.style.cursor = 'none'; // si guarda il piattello, non la freccia
       send({ type: 'airhockey', action: 'join', slot: i, target });
       notice(touch ? 'Muovi il dito sul tavolo' : 'Muovi il mouse sul tavolo (o le frecce)', 'info');
@@ -583,6 +523,7 @@ export function createAirHockey(
     if (seated()) send({ type: 'airhockey', action: 'leave' });
     if (seated()) delete el.dataset.gioco;
     senzaArco(false);
+    bassi.forEach(b => b.mostra(false));
     if (tela) tela.style.cursor = '';
     mySlot = pending = -1;
     dentro = false;
@@ -590,7 +531,7 @@ export function createAirHockey(
     keys.clear();
     buttons();
   }
-  // Da seduti l'arco col segnapunti non si disegna (il punteggio è in alto sullo schermo): starebbe davanti al campo, e
+  // Da seduti l'arco col segnapunti non si disegna (il punteggio è sul display basso di fronte): starebbe davanti al campo, e
   // così si può guardare il tavolo più dall'alto. Agli altri non cambia niente. Il modello resta com'è (le luci
   // calcolate riconoscono i pezzi dalla forma): si toglie solo dall'elenco delle facce, finché si gioca.
   let tolti = [];
@@ -623,7 +564,7 @@ export function createAirHockey(
       o.geometry = ridotta;
     });
   }
-  // Da dietro la propria porta, dall'alto. La distanza si calcola: tutto il tavolo nello schermo, sotto il punteggio e
+  // Da dietro la propria porta, dall'alto. La distanza si calcola: tutto il tavolo e il display di fronte nello schermo,
   // sopra i tasti, con qualunque finestra (più in alto quando è stretta).
   const eye = new THREE.Vector3(),
     look = new THREE.Vector3(),
@@ -643,7 +584,7 @@ export function createAirHockey(
     prova.fov = camera?.fov || 60;
     prova.aspect = aspetto;
     prova.updateProjectionMatrix();
-    const su = Math.min(0.24, (touch ? 70 : 122) / h),
+    const su = Math.min(0.24, (touch ? 70 : 62) / h),
       giu = Math.min(0.16, 66 / h);
     let dist = 2.5,
       cx = 0;
@@ -654,8 +595,13 @@ export function createAirHockey(
       let x1 = 0,
         y0 = 9,
         y1 = -9;
-      for (const ax of [-1.07, 1.07]) {
-        punto.set(ax, TABLE.Z + 0.06, 0.57).project(prova);
+      // le due teste del tavolo e il bordo in alto del display in fondo
+      for (const [ax, ay, az] of [
+        [1.07, 0.06, 0.57],
+        [-1.07, 0.06, 0.57],
+        [-1.17, 0.24, 0.5]
+      ]) {
+        punto.set(s * ax, TABLE.Z + ay, az).project(prova);
         x1 = Math.max(x1, Math.abs(punto.x));
         y0 = Math.min(y0, punto.y);
         y1 = Math.max(y1, punto.y);

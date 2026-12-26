@@ -1,5 +1,5 @@
 // Effetti dei giochi al tavolo (air hockey e calcio balilla): scia, cerchi dei colpi e coriandoli del gol sul tavolo,
-// punteggio grande e scritta «GOL!» sullo schermo di chi gioca, vibrazione, sensibilità. I pezzi 3D nascono al primo
+// riga di stato e scritta «GOL!» sullo schermo di chi gioca, vibrazione, sensibilità. I pezzi 3D nascono al primo
 // colpo: finché nessuno gioca il tavolo non costa niente in più. Niente luci nuove (rifarebbero i programmi grafici).
 import * as THREE from 'three';
 import { telegramHaptic } from '../haptic.js?v=c280753040';
@@ -145,18 +145,12 @@ export function creaEffetti(gruppo, { y, largo, colore = '#ffffff' }) {
 
 // ---------- sullo schermo di chi gioca ----------
 const STILE = `
-.tav-punti{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ui-safe-top,0px) + 58px);z-index:4;pointer-events:none;text-align:center;color:#fff;font:600 13px/1.35 system-ui,sans-serif;max-width:92vw}
-.tav-punti[hidden]{display:none}
-.tav-riga{display:inline-flex;align-items:stretch;border-radius:12px;overflow:hidden;background:rgba(10,8,16,.82);border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 18px rgba(0,0,0,.45)}
-.tav-nome{display:flex;align-items:center;justify-content:center;min-width:92px;padding:0 14px;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
-.tav-riga b{min-width:44px;padding:3px 8px;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;background:rgba(0,0,0,.45)}
-.tav-riga b+b{border-left:1px solid rgba(255,255,255,.18)}
-.tav-sotto{margin:5px auto 0;width:fit-content;max-width:100%;padding:3px 10px;border-radius:9px;background:rgba(10,8,16,.66);white-space:pre-line}
-.tav-sotto:empty{display:none}
-.tav-grande{position:absolute;left:0;right:0;top:34%;z-index:4;pointer-events:none;text-align:center;font:900 clamp(56px,11vw,150px)/1 system-ui,sans-serif;letter-spacing:.02em;color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.35);opacity:0}
-.tav-grande small{display:block;margin-top:8px;font:700 clamp(16px,2vw,26px)/1.2 system-ui,sans-serif;letter-spacing:0;-webkit-text-stroke:0;text-shadow:0 2px 8px #000}
-.l3d-touch .tav-punti{top:calc(var(--ui-safe-top,0px) + 8px)}
-.l3d-touch:has(.tav-punti:not([hidden])) .l3d-top{visibility:hidden}
+.tav-stato{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--ui-safe-bottom,0px) + 16px);z-index:4;pointer-events:none;width:max-content;max-width:min(92vw,calc(100vw - 260px));padding:4px 12px;border-radius:9px;background:rgba(10,8,16,.66);text-align:center;color:#fff;font:600 13px/1.35 system-ui,sans-serif}
+.tav-stato[hidden],.tav-stato:empty{display:none}
+.tav-grande{position:absolute;left:0;right:0;bottom:calc(var(--ui-safe-bottom,0px) + 116px);z-index:4;pointer-events:none;text-align:center;font:900 clamp(44px,7vw,96px)/1 system-ui,sans-serif;letter-spacing:.02em;color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.35);opacity:0}
+.tav-grande small{display:block;margin-top:6px;font:700 clamp(15px,1.7vw,22px)/1.2 system-ui,sans-serif;letter-spacing:0;-webkit-text-stroke:0;text-shadow:0 2px 8px #000}
+.l3d-touch .tav-stato{top:calc(var(--ui-safe-top,0px) + 8px);bottom:auto;max-width:92vw}
+.l3d-touch:has(.tav-stato:not([hidden]):not(:empty)) .l3d-top{visibility:hidden}
 .tav-sens{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;text-align:center;font:600 14px system-ui,sans-serif}
 `;
 function stile() {
@@ -168,25 +162,14 @@ function stile() {
 }
 export const TINTE = ['#ff4b3e', '#3b8bff'];
 
-export function creaTabellone(el) {
+// Le scritte del momento, in basso: una riga che dice cosa fare e «GOL!» grande. Il punteggio no: sta solo nel display
+// del tavolo (segnapunti-tavolo.js)
+export function creaScritte(el) {
   stile();
   const box = document.createElement('div');
-  box.className = 'tav-punti';
+  box.className = 'tav-stato';
   box.hidden = true;
   box.setAttribute('role', 'status');
-  const riga = document.createElement('div');
-  riga.className = 'tav-riga';
-  const nomi = TINTE.map(c => {
-    const s = document.createElement('span');
-    s.className = 'tav-nome';
-    s.style.background = `linear-gradient(180deg,${c},color-mix(in srgb,${c} 68%,#000))`;
-    return s;
-  });
-  const punti = [0, 1].map(() => document.createElement('b'));
-  const sotto = document.createElement('div');
-  sotto.className = 'tav-sotto';
-  riga.append(nomi[0], punti[0], punti[1], nomi[1]);
-  box.append(riga, sotto);
   const grande = document.createElement('div');
   grande.className = 'tav-grande';
   grande.setAttribute('aria-hidden', 'true');
@@ -196,16 +179,8 @@ export function creaTabellone(el) {
       box.hidden = !si;
       if (!si) grande.getAnimations?.().forEach(a => a.cancel());
     },
-    scrivi(nome, score, testo) {
-      [0, 1].forEach(i => {
-        if (nomi[i].textContent !== nome[i]) nomi[i].textContent = nome[i];
-        const t = String(score[i]);
-        if (punti[i].textContent === t) return;
-        if (punti[i].textContent && !calmo())
-          punti[i].animate?.([{ transform: 'scale(1.5)', color: '#ffd257' }, { transform: 'none', color: '#fff' }], 500);
-        punti[i].textContent = t;
-      });
-      if (sotto.textContent !== testo) sotto.textContent = testo;
+    scrivi(testo) {
+      if (box.textContent !== testo) box.textContent = testo;
     },
     grida(testo, sottotesto, colore, ms = 1300) {
       grande.textContent = testo;
