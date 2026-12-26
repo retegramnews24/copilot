@@ -178,6 +178,9 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       group = new THREE.Group();
     table.add(group);
     group.position.set(row.x, AXIS, 0);
+    // finché non arrivano gli omini l'asta resta fuori dall'unione della sala (unisci-sale.js): se passava prima lei (rete
+    // o macchina lenta) nascondeva i pezzi e qui sotto non si univano più, 56 disegni in più (26 dicembre 2026)
+    group.userData.nonUnire = true;
     const t = row.travel;
     // boccole in ottone nelle due sponde: l'asta ci scorre dentro e non ne esce mai
     // boccole nere sul fianco esterno, rondelle bianche sulla sponda interna (come il tavolo vero)
@@ -229,7 +232,10 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     for (const f of figures) f.holder.clear().add(models[f.team].clone(true));
     // ogni asta con i suoi omini si muove tutta insieme: un pezzo per materiale (la manopola resta a parte, si
     // colora quando è la tua). Da 311 a circa 125 disegni per il tavolo (12 dicembre 2026 notte)
-    for (const group of sticks) unisciPerMateriale(group, { tranne: o => grips.includes(o) });
+    for (const group of sticks) {
+      unisciPerMateriale(group, { tranne: o => grips.includes(o) });
+      delete group.userData.nonUnire;
+    }
   });
   const ball = mesh(new THREE.SphereGeometry(0.017, 16, 12), white, 0, 0.758, 0);
 

@@ -4,7 +4,7 @@
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
 import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=e93902b92e';
 import { nuovoCaricatore, preparaDecodificatori } from '../caricatore-3d.js?v=a3ec3054ef';
-import {buildBalilla} from './balilla.js?v=8949411c63';
+import {buildBalilla} from './balilla.js?v=9f73a067ad';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=1e45bf9360';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -72,7 +72,7 @@ import { buildWallet } from './portafoglio.js?v=4b33bff606';
 import { buildSecretDoor } from './porta-segreta.js?v=f3f1036531';
 import { buildDoors } from './porte.js?v=47409c14b0';
 import { buildStools } from './sgabelli.js?v=aed7007ca4';
-import { buildArcade } from './sala-giochi.js?v=cccc068b92';
+import { buildArcade } from './sala-giochi.js?v=7077a979c5';
 import { buildPeers } from './persone.js?v=e09555f9c9';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=1eb293fa88';

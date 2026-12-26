@@ -5,7 +5,7 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 25 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 26 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## Versioni
@@ -13,7 +13,13 @@ giochi).
 - `main` e `staging`: **1.1.34** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto ok, fai i
   controlli completi e mettilo online»): Binotto GT con cinque auto, guida e suoni nuovi, auto uguali per tutti in corsa,
   urti, posizione coi nomi, record nuovi per auto e pista (`docs/binotto-gt.md`). Controlli completi passati anche in
-  locale. I due rami sono di nuovo uguali. **Da guardare:** prove di GitHub e numero sull'app vera.
+  locale. **Mai arrivata sull'app vera** (resta la 1.1.33): su GitHub è caduta due volte «Pagine nel browser (parte 5)»,
+  impronta della Lobby con 56 pezzi in più (4344 → 4400), e Cloudflare si è fermato.
+- **Corretto su `staging` (26 dicembre 2026), aspetta il sì per `main` (1.1.35):** non c'entrava Binotto GT. Se gli
+  omini del calcio balilla (`omino.glb`) arrivavano tardi, l'unione della sala (`unisci-sale.js`) nascondeva prima i
+  pezzi delle aste e `unisci.js` non li univa più: 56 disegni in più, anche per chi gioca con rete o telefono lenti. Ora
+  le aste restano fuori (`userData.nonUnire`) finché gli omini non ci sono (`balilla.js`). Riprodotto ritardando il file
+  di 25 s: prima 4400, ora uguale all'impronta. Forse è lo stesso guasto della 1.1.31 (non verificato).
 - Prima la **1.1.33** (25 dicembre 2026, su richiesta del proprietario, «commit e push su entrambi e
   riallineamento», **senza la prova su staging**): tabellone delle freccette più grande (`docs/freccette.md`). Portato a
   mano: il lavoro nuovo su Binotto GT resta solo su `staging` («lascia sempre fuori il lavoro binottogt»), quindi niente
