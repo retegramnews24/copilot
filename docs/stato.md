@@ -24,8 +24,9 @@ giochi).
 ## Versioni
 
 - `main` e `staging`: **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
-  rinfrescati, col punteggio solo nel tavolo. La prova in due col server vero non risulta fatta. **Da guardare:** prove
-  di GitHub e numero sull'app vera.
+  rinfrescati, col punteggio solo nel tavolo. Prove di GitHub verdi, sull'app vera dal 26 dicembre alle 03:11 UTC. **Da
+  provare:** la partita in due col server vero. Partite lunghe rosse per un arrotondamento nella prova (palla ferma al
+  limite di 9 m/s), non nel gioco: corretta su `staging`, arriva su `main` col prossimo rilascio.
 - Prima la **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
   della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. Prove di
   GitHub verdi (anche la parte 5) e pubblicata da Cloudflare il 26 dicembre alle 00:53 UTC. **Da guardare:** numero

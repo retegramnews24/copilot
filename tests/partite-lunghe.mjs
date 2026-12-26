@@ -46,7 +46,8 @@ function balilla(seed) {
       Math.abs(b.x) < B.L + 0.1 && Math.abs(b.z) < B.W + 0.05,
       'palla nel tavolo a ' + t.toFixed(2) + ' s'
     );
-    assert.ok(Math.hypot(b.vx, b.vz) <= 9, 'palla troppo veloce a ' + t.toFixed(2) + ' s');
+    // il gioco ferma la palla proprio a 9 m/s: un pelo di margine per gli arrotondamenti (seme 75, 26 dicembre 2026)
+    assert.ok(Math.hypot(b.vx, b.vz) <= 9 + 1e-6, 'palla troppo veloce a ' + t.toFixed(2) + ' s');
     assert.ok(
       f.score.every(s => Number.isInteger(s) && s >= 0 && s <= f.target),
       'punteggio valido'
