@@ -14,6 +14,14 @@ giochi).
   pista»): riferimento GRID Legends, pensata per il pad, per ora solo la GT. Al proprietario piace;
   trail braking approvato. **Da provare:**
   staccate dritte, severità oltre il limite, fuori pista con la ghiaia, suoni delle gomme e del terreno.
+  - **Si riparte da qui** (chat «Fisica Binotto GT pt.2»): ramo `claude/relaxed-hypatia-gfqckf`, niente su `staging`. Il
+    proprietario prova col pad (DualSense) un file unico mandato in chat, aperto in Chrome: `node scripts/pagina-sola.mjs
+    _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Aspetta il suo giudizio sull'ultimo file
+    (`binotto-gt-fuoripista.html`): severità 140%, ghiaia, volume e realismo dei suoni, mai ascoltati da Claude.
+  - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
+    passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
+  - **Attenzione:** `motori.js`, `viste.js` e le piste con le salite su questo ramo sono già file del gioco. Le altre 12
+    piste le finisce un'altra chat sul ramo `claude/zealous-einstein-wtca5f`.
   Spa con le elevazioni già dentro (unito il ramo `claude/zealous-einstein-wtca5f`). Dopo: gli altri quattro veicoli.
 - **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa provata e approvata dal proprietario. Le
   altre 12 («vai avanti da solo senza test a destra, poi li provo tutti assieme») hanno le quote ma **non sono finite**:
