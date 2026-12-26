@@ -57,7 +57,27 @@ assert.ok(Math.abs(spa.length * 2 - 994) < 6);
 const fine = Math.max(...spa.filter(p => p.s < 3000).map(p => p.s));
 assert.ok(fine > 780 && fine < 856);
 const T = pistaDa('monaco').punti;
-assert.equal(T[380].chiuso, 1);
+assert.equal(T[852].chiuso, 1);
 for (let i = 0; i < T.length; i++)
   assert.ok(Math.abs(T[(i + 1) % T.length].chiuso - T[i].chiuso) < 0.2, 'senza salti');
+// il traguardo dov'è davvero: metri da lì a dove comincia la prima curva (il primo cartello è 200 m prima)
+for (const [id, prima] of Object.entries({
+  spa: 240,
+  suzuka: 346,
+  canada: 240,
+  nurburgring: 366,
+  silverstone: 252,
+  monaco: 158
+})) {
+  const s = pistaDa(id).frenate[0].i * pistaDa(id).passo;
+  assert.ok(Math.abs(s - prima) < 25, `${id}: prima frenata a ${s.toFixed(0)} m dal traguardo`);
+}
+// le curve non si accorciano: ogni giro è lungo come quello vero (Monaco era 123 m più corta) e la S dopo il tunnel di
+// Monaco c'è: sinistra, poi destra
+for (const { id, km } of PISTE.slice(1))
+  assert.ok(Math.abs(pistaDa(id).lunghezza / (km * 1000) - 1) < 0.012, id + ': giro lungo come quello vero');
+const esse = T.filter(p => p.s > 2040 && p.s < 2170).map(p => p.curva);
+const sinistra = esse.indexOf(Math.max(...esse)),
+  destra = esse.indexOf(Math.min(...esse));
+assert.ok(esse[sinistra] > 1 / 40 && esse[destra] < -1 / 40 && sinistra < destra, 'la S dopo il tunnel');
 console.log('Binotto GT, erba ghiaia e vie di fuga: ok');

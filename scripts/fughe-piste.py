@@ -92,7 +92,7 @@ for k,v in ids.items():
 M=6;PASSI=4 # una misura ogni 4 punti della pista, 8 m
 LAT=np.arange(1,44,2.) # metri dal bordo della strada
 # curve con ghiaia che la mappa non ha, messe a mano da notizie e guide (Melbourne: curve 3, 6, 10, 11 e 12): da, a, lato
-A_MANO={'melbourne':[(1030,1130,1),(1810,1890,1),(3385,3450,1),(4045,4120,1),(4300,4400,1)]}
+A_MANO={'melbourne':[(1074,1180,1),(1866,1950,1),(3448,3514,1),(4110,4188,1),(4370,4470,1)]}
 def moda(a,k):
     b=np.stack([np.roll(a,j,0) for j in range(-k,k+1)]);return np.array([(b==v).sum(0) for v in range(4)]).argmax(0)
 def fai(k):

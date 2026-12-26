@@ -3,8 +3,8 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { CORDOLO, LARGHEZZA } from './pista.js?v=136881bcd0';
-import { LUOGHI } from './luoghi.js?v=08d7d92502';
+import { CORDOLO, LARGHEZZA } from './pista.js?v=916f05b862';
+import { LUOGHI } from './luoghi.js?v=6601bcb225';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -31,7 +31,7 @@ const STILE = {
   nurburgring: { case: 'bosco', alberi: 'cct', monti: 60, onde: 1.2 },
   interlagos: { case: 'mattoni', alberi: 'ttp', monti: 10, onde: 0.6 },
   redbullring: { case: 'bosco', alberi: 'ccct', monti: 230, onde: 1.6 },
-  monaco: { case: 'mare', alberi: 'ptp', monti: 260, onde: 0.6, verso: [-0.35, -0.94], pietra: true }
+  monaco: { case: 'mare', alberi: 'ptp', monti: 260, onde: 0.6, verso: [0.01, -1], pietra: true }
 };
 export const stileDi = pista => (luoghiDi(pista) ? STILE[pista.id] : null);
 
@@ -297,7 +297,6 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
   for (const t of L.tr || []) tribuna(K, t);
   for (const p of L.po || []) ponte(K, p);
   fughe(K);
-  cartelliFrenata(K);
   if (P.some(p => p.galleria)) galleria(K);
   for (const q of L.ot || []) ottovolante(K, q);
   SIMBOLI[pista.id]?.(K);
@@ -513,6 +512,14 @@ function tribuna({ folla, pieni, luci, suolo, P, vicinoA }, [x, z, lunga, fonda,
     pieni.asta(v(l, -f - 0.6, sotto), v(l, -f - 0.6, su), 0.5, '#6f757c');
 }
 
+// una passerella appena prima della linea (Silverstone) coprirebbe il portale: fa lei da portale
+const VICINO = 40;
+export const ponteTraguardo = pista =>
+  (luoghiDi(pista)?.po || []).some(([x, z]) => {
+    const p = pista.punti[0],
+      d = (x - p.x) * p.tx + (z - p.z) * p.tz;
+    return d > -VICINO && d < 0 && Math.abs((x - p.x) * p.sx + (z - p.z) * p.sz) < 15;
+  });
 // ponti che passano sopra la pista: passerelle (0), strade (1), coperti (2)
 function ponte(K, [x, z, gradi, largo, tipo]) {
   const { pieni, luci, scena, P, suolo, vicinoA, sullaPista } = K;
@@ -590,7 +597,9 @@ function ponte(K, [x, z, gradi, largo, tipo]) {
   const lungo = Math.min(28, (a2 - da) * 0.7),
     alto = tipo === 0 ? 1.5 : 1.7,
     tex = scritta(
-      'BINOTTO GT',
+      ponteTraguardo(K.pista) && vicinoA(x, z) > K.n - VICINO / K.pista.passo
+        ? 'BINOTTO GT · TRAGUARDO'
+        : 'BINOTTO GT',
       null,
       tipo === 0 ? '#c8102e' : '#14151a',
       tipo === 0 ? '#ffffff' : '#f2c230',
@@ -602,56 +611,14 @@ function ponte(K, [x, z, gradi, largo, tipo]) {
     const [cx, cy, cz] = v((da + a2) / 2, l * (m + 0.08), sotto + 0.2 + alto / 2);
     c.position.set(cx, cy, cz);
     c.rotation.y = Math.atan2(l * fx, l * fz);
+    if (
+      l * (fx * p.tx + fz * p.tz) < 0 &&
+      ponteTraguardo(K.pista) &&
+      vicinoA(x, z) > K.n - VICINO / K.pista.passo
+    )
+      c.name = 'portale';
     scena.add(c);
   }
-}
-
-// cartelli 200, 150, 100 e 50 metri prima delle frenate vere (pista.frenate), all'esterno della curva appena oltre la
-// barriera, girati verso chi arriva. Un disegno solo per tutti
-function cartelliFrenata({ pista, P, n, scena, pieni, largo }) {
-  const pos = [],
-    uv = [];
-  for (const { i, lato } of pista.frenate)
-    [200, 150, 100, 50].forEach((metri, k) => {
-      const p = P[(((i - Math.round(metri / pista.passo)) % n) + n) % n],
-        l = largo(p, lato) + (p.galleria ? -1 : 1.9),
-        x = p.x + p.sx * lato * l,
-        z = p.z + p.sz * lato * l,
-        y = p.y + (p.galleria ? 1.1 : 1.3),
-        v = (t, su) => [x + p.sx * t - p.tx * 0.1, y + su, z + p.sz * t - p.tz * 0.1];
-      // (da chi arriva la sinistra è verso +s)
-      const giro = [v(1.5, 0), v(-1.5, 0), v(-1.5, 2.4), v(1.5, 2.4)],
-        q = [
-          [0, 1 - (k + 1) / 4],
-          [1, 1 - (k + 1) / 4],
-          [1, 1 - k / 4],
-          [0, 1 - k / 4]
-        ];
-      for (const t of [0, 1, 2, 0, 2, 3]) {
-        pos.push(...giro[t]);
-        uv.push(...q[t]);
-      }
-      pieni.asta([x, p.y - 1, z], [x, y + 2.4, z], 0.16, '#3a3d42');
-    });
-  if (!pos.length) return;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const numeri = tela(128, 512, c => {
-    ['200', '150', '100', '50'].forEach((t, k) => {
-      c.fillStyle = '#f6f6f2';
-      c.fillRect(0, k * 128, 128, 128);
-      c.strokeStyle = '#111';
-      c.lineWidth = 6;
-      c.strokeRect(5, k * 128 + 5, 118, 118);
-      c.fillStyle = '#111';
-      c.font = 'bold 74px Arial, sans-serif';
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText(t, 64, k * 128 + 68, 112);
-    });
-  });
-  scena.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: numeri, side: THREE.DoubleSide })));
 }
 
 // vie di fuga: asfalto (anche dipinto) e ghiaia stesi sul prato, negli stessi punti in cui li sentono le gomme (pista.js)
@@ -974,9 +941,12 @@ const SIMBOLI = {
         Math.min(1, k / 14, (160 - k) / 14)
       ]);
     }
-    const incrocio = P[vicinoA(702, 561)];
-    const righe = linea.map(([x, z, fx, fz, banco]) => {
-      const via = Math.hypot(x - 702, z - 561),
+    const incrocio = P[vicinoA(707, 552)];
+    // (coordinate della prima mappa: ora il rettilineo è girato di 0,7 gradi)
+    const gira = (x, z) => [x + z * 0.0127, z - x * 0.0127];
+    const righe = linea.map(([x0, z0, fx, fz, banco]) => {
+      const [x, z] = gira(x0 - 2, z0);
+      const via = Math.hypot(x - 707, z - 552),
         su = via < 45 ? 1 : Math.max(0, 1 - (via - 45) / 110),
         y = suolo(x, z) + 0.15,
         base = y + (Math.max(y, incrocio.y + 7.2) - y) * su * su * (3 - 2 * su);
@@ -1026,7 +996,7 @@ const SIMBOLI = {
       }
     }
     // il podio sospeso sopra la corsia dei box
-    const q = K.accanto(5475, -1, 1);
+    const q = K.accanto(5505, -1, 1);
     pieni.asta([q.x, q.y - 1, q.z], [q.x, q.y + 6, q.z], 1, '#c8102e');
     pieni.forma(new THREE.CylinderGeometry(6, 5, 0.8, 24), posa(q.x, q.y + 6.4, q.z), '#e9ecef');
     pieni.forma(new THREE.CylinderGeometry(6.1, 6.1, 1, 24, 1, true), posa(q.x, q.y + 7.2, q.z), '#c8102e');
@@ -1034,13 +1004,13 @@ const SIMBOLI = {
   imola(K) {
     // la statua di Senna dentro la curva del Tamburello e il monumento a Villeneuve
     statua(K, K.accanto(640, 1, 4), '#6b4a2a');
-    statua(K, K.accanto(1345, 1, 6), '#8c2a20');
+    statua(K, K.accanto(1350, 1, 6), '#8c2a20');
   },
   suzuka(K) {
     // la ruota panoramica del parco, dove sta davvero
     const { pieni, suolo } = K,
-      x = -349,
-      z = -58,
+      x = -416,
+      z = -59,
       R = 23,
       y = suolo(x, z) + R + 6,
       a = 0.5,
@@ -1068,8 +1038,8 @@ const SIMBOLI = {
   },
   canada(K) {
     const { scena, suolo, pieni } = K,
-      x = -1461,
-      z = 336,
+      x = -1645,
+      z = 377,
       y = suolo(x, z);
     // la Biosfera dell'Expo 67: una cupola a triangoli di 76 m, alta 62
     const g = new THREE.IcosahedronGeometry(38, 5),
@@ -1094,17 +1064,17 @@ const SIMBOLI = {
     // le corsie del bacino dei Giochi del 1976: boe a file, lungo il tratto di ritorno
     const w = K.L.ac
       .map((q, i) => [q[0], K.livelli[i]])
-      .find(([q]) => dentro(q, -700, -60) || dentro(q, -900, -50));
+      .find(([q]) => dentro(q, -893, -45) || dentro(q, -1093, -32));
     if (w)
       for (let i = 0; i < 260; i++) {
-        const p = K.P[K.indiceA(3100 + i * 3.2)],
+        const p = K.P[K.indiceA(2954 + i * 3.2)],
           l = 45 + (i % 4) * 13,
           bx = p.x + p.sx * l,
           bz = p.z + p.sz * l;
         if (dentro(w[0], bx, bz))
           pieni.scatola(bx, w[1] - 0.2, bz, 0.7, 0.8, 0.7, 0, i % 4 ? '#f2c230' : '#d8432f');
       }
-    orizzonte(K, -663, 3496, 46, 170);
+    orizzonte(K, -767, 3520, 46, 170);
   },
   melbourne(K) {
     const { r, L, livelli, pieni } = K;
@@ -1126,7 +1096,7 @@ const SIMBOLI = {
         ['#ffffff', '#f2c230', '#d8432f', '#ffffff'][(r() * 4) | 0]
       );
     });
-    orizzonte(K, 2875, 2581, 60, 230);
+    orizzonte(K, 2945, 2549, 60, 230);
   },
   barcellona(K) {
     // la torre segnapunti all'uscita dei box, di fronte alla tribuna J
@@ -1156,7 +1126,7 @@ const SIMBOLI = {
   nurburgring(K) {
     // il castello di Nürburg in cima alla sua collina
     const { pieni, suolo } = K,
-      x = -1032,
+      x = -1285,
       z = 560,
       y = suolo(x, z) - 3;
     pieni.forma(new THREE.CylinderGeometry(6, 6.6, 34, 14), posa(x, y + 17, z), '#b3a998');
@@ -1177,8 +1147,8 @@ const SIMBOLI = {
     const { pieni, suolo } = K;
     // le torri dell'acqua e la città che arriva fino all'orizzonte
     for (const [x, z] of [
-      [-799, -545],
-      [-679, -50]
+      [-810, -544],
+      [-689, -49]
     ]) {
       const y = suolo(x, z);
       pieni.forma(new THREE.CylinderGeometry(2, 2.4, 20, 10), posa(x, y + 9, z), '#cfd6da');
@@ -1234,22 +1204,22 @@ const SIMBOLI = {
       q,
       120,
       9,
-      (x, z) => barca(pieni, x, y, z, 0.35 + (r() > 0.5 ? Math.PI : 0) + r() * 0.1, 9 + r() * 12, 1.6),
-      [-690, -310, -170, 110]
+      (x, z) => barca(pieni, x, y, z, -0.02 + (r() > 0.5 ? Math.PI : 0) + r() * 0.1, 9 + r() * 12, 1.6),
+      [-252, 115, 205, 377]
     );
-    spargi(K, q, 14, 32, (x, z) => barca(pieni, x, y, z, 1.9, 34 + r() * 22, 3.4), [-660, -300, -100, 330]);
+    spargi(K, q, 14, 32, (x, z) => barca(pieni, x, y, z, 1.53, 34 + r() * 22, 3.4), [-303, 191, 189, 723]);
     // le due torri del Casinò, dalla parte della piazza
     for (const [x, z] of [
-      [-8, 74],
-      [22, 70]
+      [402, 587],
+      [432, 594]
     ]) {
       const b = suolo(x, z);
-      pieni.scatola(x, b - 1, z, 7, 24, 7, 0.1, '#f3e3c3');
-      pieni.forma(new THREE.ConeGeometry(5, 7, 4), posa(x, b + 26.5, z, 0.88), '#5f8f86');
+      pieni.scatola(x, b - 1, z, 7, 24, 7, -0.27, '#f3e3c3');
+      pieni.forma(new THREE.ConeGeometry(5, 7, 4), posa(x, b + 26.5, z, 0.51), '#5f8f86');
       pieni.asta([x, b + 29, z], [x, b + 34, z], 0.3, '#c9a24a');
     }
     // la piscina del porto, tra i due rami della pista
-    const c = K.accanto(1690, -1, 7),
+    const c = K.accanto(2637, -1, 7),
       y0 = Math.max(...[-14, 0, 14].map(t => suolo(c.x + c.p.tx * t, c.z + c.p.tz * t))) + 0.4;
     pieni.scatola(c.x, y0 - 3, c.z, 36, 3, 10, c.gira, '#e6e0d2');
     pieni.scatola(c.x, y0 - 2.9, c.z, 32, 2.96, 7, c.gira, '#38b6d8');

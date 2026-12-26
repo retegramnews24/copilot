@@ -129,7 +129,7 @@ def poli(g):
 def piatto(g): 
     c=list(sh.geometry.polygon.orient(g,1).exterior.coords)[:-1];return [I(v) for q in c for v in q]
 def piattoL(g): return [I(v) for q in g.coords for v in q]
-MANO={'suzuka':[(200,1,70),(330,1,60),(560,1,60),(1240,-1,60),(2860,1,50),(3790,-1,60),(5030,1,60)],'canada':[(120,-1,80),(480,-1,50),(620,1,50),(2790,1,60),(2950,1,60),(3950,1,60),(4180,-1,50)],'melbourne':[(60,1,80),(160,1,60),(380,-1,50),(1010,1,50),(1900,-1,50),(4030,1,50),(4700,1,50),(5080,1,60)],'monaco':[(1560,1,50),(1650,1,50),(1770,-1,40),(1930,1,36)],'interlagos':[(330,-1,60),(2150,1,50),(4080,1,60)]}
+MANO={'suzuka':[(134,1,70),(264,1,60),(494,1,60),(1182,-1,60),(2828,1,50),(3763,-1,60),(5005,1,60)],'canada':[(4280,-1,80),(294,-1,50),(442,1,50),(2632,1,60),(2804,1,60),(3806,1,60),(4042,-1,50)],'melbourne':[(98,1,80),(198,1,60),(422,-1,50),(1054,1,50),(1960,-1,50),(4094,1,50),(4780,1,50),(5162,1,60)],'monaco':[(2503,1,50),(2595,1,50),(2723,-1,40),(2887,1,36)],'interlagos':[(324,-1,60),(2158,1,50),(4123,1,60)]}
 STR={'monaco':(320,520),'interlagos':(170,330),'melbourne':(330,330),'canada':(420,300)}
 def fai(k):
     L=linea(k);C=corridoio(k,1.6);Cp=sh.prepared.prep(C);pp=P[k]['P'];o={}
@@ -179,7 +179,7 @@ def fai(k):
             continue
         if not h: h=4 if g.area<90 else 6 if g.area<500 else 9 if g.area<6000 else 11
         galleria=False
-        if k=='monaco' and any(sh.Point(p[0],p[1]).within(g) for i,p in enumerate(pp) if 600<i*P[k]['passo']<945): galleria=True
+        if k=='monaco' and any(sh.Point(p[0],p[1]).within(g) for i,p in enumerate(pp) if 1532<i*P[k]['passo']<1878): galleria=True
         for q in poli(g):
             if not galleria:
                 z=q.difference(C) if Cp.intersects(q) else q
@@ -255,7 +255,7 @@ def fai(k):
         w=max(max(a[3] for a in g),g[-1][4]-g[0][4]+(4 if len(g)>1 else 0));m=max(g,key=lambda a:a[3]);ang=[a for a in g if a[5]!='bridge'] or g
         po.append([I(sum(a[0] for a in g)/len(g)),I(sum(a[1] for a in g)/len(g)),ang[0][2]%180,w,I(sum(a[4] for a in g)/len(g)),m[5],m[6]])
     o['po']=po
-    if k=='monza': po[:]=[a for a in po if not 3200<a[4]<3320] # è il ponte della sopraelevata, fatto in particolari.js
+    if k=='monza': po[:]=[a for a in po if not 3222<a[4]<3342] # è il ponte della sopraelevata, fatto in particolari.js
     # linee: sopraelevata, montagne russe
     li=[]
     o['ot']=[piattoL(r['g'].simplify(1)) for r in carica(k,'infrastructure') if r['class']=='roller_coaster' and r['g'].geom_type=='LineString' and r['g'].length>40]

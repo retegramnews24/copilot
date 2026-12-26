@@ -367,7 +367,6 @@ resta in piano.
 - **Imola e Monaco** non hanno tribune: tolto lo scalino delle barriere al traguardo, che serviva solo a quelle.
 - **Controllo della scena:** niente prato, muri o alberi sopra l'asfalto su tutte e 13; al massimo 40 cm di prato più alto
   del previsto dentro la prima curva di Interlagos, nell'erba lontana dalla strada.
-- **Da chiedere al proprietario:** il traguardo a Silverstone (2788 m) e Monaco (856 m) non è dove partono le Formula 1.
   Le quote sono già al posto giusto; spostarlo o no è una sua scelta.
 - **Record delle 13 piste con le salite: da zero** (scelta del proprietario, 26 dicembre 2026, «Azzera i record»), di
   tutti (chiave `binotto-gt:<pista>:<veicolo>:salite`) e sul dispositivo (`…-salite`). Succede da solo quando le salite
@@ -375,6 +374,36 @@ resta in piano.
   Pista nuova in `quote.js`: record da zero anche lì, senza fare altro.
 - Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
   porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
+
+## Traguardo e forma delle curve (26 dicembre 2026)
+
+- **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
+  mappa: sbagliato di 878 m a Monaco, di quasi mezzo giro a Silverstone (rettilineo vecchio), 250 m al Nürburgring, 190
+  in Canada, 67 a Suzuka, 10-40 a Melbourne, Spa e Interlagos; giusto (entro 10 m) sulle altre cinque.
+- **Come è misurato:** posizioni delle Formula 1 in griglia al via e all'inizio dei giri di qualifica (TracingInsights),
+  confrontate con le linee dell'Università Tecnica di Monaco (TUMFTM/racetrack-database, solo per controllo: non è
+  copiato niente) e con la differenza ufficiale tra le due linee.
+- **Partenza e arrivo:** su molte piste sono due linee diverse (Monza 309 m, Suzuka 300, Nürburgring 263). Nel gioco ce n'è
+  una sola, per griglia e tempi: quella di **partenza**.
+- **Curve:** la forma si ammorbidiva troppo e tagliava le curve strette fino a 10 m (la S dopo il tunnel di Monaco quasi
+  spariva; il giro di Monaco era 123 m più corto). Ora si sta entro circa 3 m dalla mappa e il giro è lungo il giusto;
+  le curve larghe si ammorbidiscono di più, le strette no (`definizione()`).
+- **Tutto è in metri dal traguardo:** se si sposta `VIA` o cambia la forma vanno rifatti, in quest'ordine, `quote.js`,
+  `fughe.js`, `luoghi.js`, e riviste a mano `BOX`, `MURI`, `GALLERIE`, i simboli di `particolari.js`, `MANO` e `A_MANO` negli
+  script e i tasti della pagina di prova.
+
+## Cartelli che si vedono (26 dicembre 2026)
+
+Chiesto dal proprietario: niente cartelloni dentro palazzi, tribune o scarpate. I numeri delle frenate e i cartelloni del
+circolo stanno in `public/binotto-gt/cartelli.js`: ognuno prende il primo posto dove chi guida lo vede.
+
+- **Numeri 200, 150, 100, 50:** dietro la barriera all'esterno della curva; se lì sono coperti, sopra il guardrail, poi
+  dall'altra parte. Se tra il numero e la frenata c'è un'altra curva stretta (tornante di Monaco) il numero non si mette.
+- **Cartelloni del circolo:** se un posto è coperto o in una scarpata si passa al successivo (fino a 10 per pista).
+- **Alberi:** non crescono tra gli occhi di chi guida e un cartello.
+- **Silverstone:** una passerella vera sta 7 m prima della linea e copriva il portale: fa lei da portale.
+- **Controllo:** raggi dagli occhi del pilota a 80, 60, 40 e 25 m verso 9 punti di ogni cartello, nella scena vera delle 13
+  piste: visti tutti (almeno 7 punti su 9 da due distanze).
 
 ## Erba, ghiaia, vie di fuga, box e cartelli (26 dicembre 2026)
 

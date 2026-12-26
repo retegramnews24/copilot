@@ -3,10 +3,17 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
+import { cartelli, davanti } from './cartelli.js?v=e8262a268d';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
-import { aggiungiLuoghi, luoghiDi, postiAlberi, stileDi } from './particolari.js?v=3f5f04a853';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=136881bcd0';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=2169c17b32';
+import {
+  aggiungiLuoghi,
+  luoghiDi,
+  ponteTraguardo,
+  postiAlberi,
+  stileDi
+} from './particolari.js?v=5c9190bf60';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=916f05b862';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=23f8fa9458';
 
 const M = LARGHEZZA / 2;
 
@@ -325,9 +332,8 @@ export function creaScena(pista, renderer) {
     scena.add(case_);
   }
   if (veri) aggiungiLuoghi(scena, pista, suolo, livelli);
-  portale(scena, p0);
-  cartelloni(scena, pista);
-  alberi(scena, pista, suolo);
+  if (!ponteTraguardo(pista)) portale(scena, p0);
+  alberi(scena, pista, suolo, cartelli(scena, pista, suolo, luoghiDi(pista)));
   return scena;
 }
 
@@ -451,7 +457,10 @@ function portale(scena, p) {
       new THREE.MeshBasicMaterial({ map: tex })
     );
     cartello.position.set(0, 7.2, verso * 0.42);
-    if (verso < 0) cartello.rotation.y = Math.PI;
+    if (verso < 0) {
+      cartello.rotation.y = Math.PI;
+      cartello.name = 'portale'; // il lato che vede chi arriva
+    }
     gruppo.add(cartello);
   }
   gruppo.position.set(p.x, p.y, p.z);
@@ -459,48 +468,11 @@ function portale(scena, p) {
   scena.add(gruppo);
 }
 
-function cartelloni(scena, pista) {
-  const testi = [
-    ['BINOTTOLAND', 'il circolo', '#14151a', '#f2c230'],
-    ['BINOTTO GT', null, '#c8102e', '#ffffff'],
-    ['CIRCOLO BINOTTO', 'dal 1998 in pista', '#f2f0ea', '#14151a'],
-    ['GETTONI', 'alla cassa', '#1f5fbf', '#ffffff']
-  ].map(t => scritta(...t));
-  const P = pista.punti,
-    n = P.length;
-  const grigio = new THREE.MeshLambertMaterial({ color: 0x2a2d33 });
-  let fatti = 0;
-  for (let i = 0; i < n && fatti < 10; i += 5) {
-    const p = P[i];
-    if (Math.abs(p.curva) < 1 / 90 || p.rettilineo) continue;
-    // fuori dalla curva, dietro la barriera
-    const fuori = p.curva > 0 ? -1 : 1;
-    const lat = fuori * (M + (fuori > 0 ? p.erbaSx : p.erbaDx) + 3);
-    const c = new THREE.Group();
-    const tavola = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 3),
-      new THREE.MeshLambertMaterial({ map: testi[fatti % testi.length], side: THREE.DoubleSide })
-    );
-    tavola.position.y = 3.2;
-    c.add(tavola);
-    for (const x of [-4.5, 4.5]) {
-      const palo = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 0.25), grigio);
-      palo.position.set(x, 1.6, 0);
-      c.add(palo);
-    }
-    c.position.set(p.x + p.sx * lat, p.y, p.z + p.sz * lat);
-    // guarda verso la pista
-    c.lookAt(p.x, p.y, p.z);
-    scena.add(c);
-    fatti++;
-    i += 60; // un cartellone ogni tanto
-  }
-}
-
-function alberi(scena, pista, suolo) {
+function alberi(scena, pista, suolo, sguardi) {
   const r = caso(21);
   const P = pista.punti;
-  const posti = luoghiDi(pista) ? postiAlberi(pista, suolo) : [];
+  // (niente alberi davanti ai cartelli)
+  const posti = luoghiDi(pista) ? postiAlberi(pista, suolo).filter(([x, z]) => !davanti(sguardi, x, z)) : [];
   // nel riquadro della pista con 250 m attorno (sull'Autodromo quasi come prima); più alberi sulle piste grandi
   const R = pista.riquadro || { x0: -400, x1: 380, z0: -30, z1: 570 };
   const rett = pista.rettilineo || { da: -250, a: 250 };
@@ -519,7 +491,7 @@ function alberi(scena, pista, suolo) {
       const lim = M + Math.max(p.erbaSx, p.erbaDx) + 8;
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < lim * lim) ok = false;
     }
-    if (ok) posti.push([x, z, 0.8 + r() * 0.6, suolo(x, z)]);
+    if (ok && !davanti(sguardi, x, z)) posti.push([x, z, 0.8 + r() * 0.6, suolo(x, z)]);
   }
   // t: tondi (latifoglie), c: conifere, p: palme
   const forme = {
