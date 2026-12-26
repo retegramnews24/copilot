@@ -38,6 +38,8 @@
   input[type='checkbox'] { accent-color: #c9a24a; }
   #dita { position: absolute; left: 0; right: 0; bottom: 96px; display: none; justify-content: space-between; padding: 0 10px; }
   #dita button { width: 58px; height: 58px; border-radius: 12px; border: 1px solid #c9a24a88; background: #14120faa; color: inherit; font-size: 13px; touch-action: none; user-select: none; }
+  #profilo { display: block; width: 100%; background: #14120f; border-radius: 6px; cursor: pointer; }
+  #pendenza { float: right; font-variant-numeric: tabular-nums; color: #f3ead6; }
   @media (pointer: coarse) { #dita { display: flex; } }
   @media (max-width: 760px) {
     #specchio { width: 84%; }
@@ -62,6 +64,7 @@
   <div class="fila" id="veicoli"></div>
   <h2>Pista</h2>
   <select id="pista" aria-label="Pista"></select>
+  <div id="salite"><h2>Salite e discese <b id="pendenza"></b></h2><svg id="profilo" role="img" aria-label="Quota lungo il giro"></svg><p id="dislivello"></p></div>
   <h2>Confronto</h2>
   <div class="fila"><button type="button" id="nuova" class="scelto">Guida nuova</button><button type="button" id="vecchia">Com'è oggi</button></div>
   <h2>Regola la guida</h2>

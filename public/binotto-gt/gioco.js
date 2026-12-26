@@ -5,16 +5,16 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, urtaBarriere } from './pista.js?v=8016fb0979';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=ba3c024494';
-import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=47ec81f44d';
+import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=528e48f160';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=674e318f12';
+import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8f1b1aa6be';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=286ff6c85e';
-import { vestiAuto } from './modelli.js?v=61e9a1e21e';
+import { creaScena } from './scena.js?v=da9f4a8513';
+import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
 import { creaSuoni } from './motori.js?v=3545aee425';
-import { creaTracce, creaSguardo, creaSpecchio } from './viste.js?v=e50ecf2f64';
-import { creaCorsa } from './corsa.js?v=2248e392ff';
+import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=8b02dbb34f';
+import { creaCorsa } from './corsa.js?v=11bfe7c760';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -59,7 +59,8 @@ let pistaId =
   [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
 let pista = pistaDa(pistaId);
 let scena = creaScena(pista, renderer);
-let tracce = creaTracce(scena);
+const sotto = (x, z) => terreno(pista, x, z, auto?.indice); // il terreno vicino alla mia auto
+let tracce = creaTracce(scena, sotto);
 // il veicolo: come la pista
 let autoId =
   [parametri.get('auto'), multi ? null : leggi(CHIAVE_AUTO, null)].find(veicoloEsiste) || VEICOLO_BASE;
@@ -204,6 +205,8 @@ function mettiAuto(posto) {
   giro = nuovoGiro(pista, leggi(chiaveRecord(), null));
   aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, 0);
   camH = auto.h;
+  Object.assign(auto, sotto(auto.x, auto.z), { i: undefined });
+  pendio.riparti(auto);
   fuoriAvvisato = false;
   scriviCruscotto();
 }
@@ -238,7 +241,7 @@ function cambiaPista(id) {
   pista = pistaDa(id);
   const vecchia = scena;
   scena = creaScena(pista, renderer);
-  tracce = creaTracce(scena);
+  tracce = creaTracce(scena, sotto);
   scena.add(disegno.gruppo);
   corsa?.cambia(scena, pista);
   liberaScena(vecchia);
@@ -607,7 +610,8 @@ if (multi) {
 // intorno trascinando sulla scena, con B (dietro) o con la levetta destra; lo specchietto si spegne dal menu
 const occhi = creaSguardo(renderer.domElement, { dietro: () => tasti.has('KeyB'), controller: () => joypad }),
   specchio = creaSpecchio(renderer, $('specchio')),
-  avanti = new THREE.Vector3();
+  avanti = new THREE.Vector3(),
+  pendio = creaPendio();
 function daDietro(a, dt, sguardo) {
   const vel = Math.hypot(a.u, a.v),
     verso = a.h + (vel > 4 && a.u > 0 ? Math.atan2(a.v, a.u) * 0.65 : 0);
@@ -617,6 +621,7 @@ function daDietro(a, dt, sguardo) {
     .set(a.x, 1.5 + VEICOLI[autoId].alto * 0.85, a.z)
     .addScaledVector(avanti, -5.9 - Math.min(80, vel) * 0.022);
   camGuarda.set(a.x, 1, a.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
+  pendio.daDietro(a, dt, camPos, camGuarda, terreno(pista, camPos.x, camPos.z, a.indice).y);
 }
 function muoviCamera(dt) {
   const seguita = corsa?.spettatore() ? corsa.autoSeguita() : null,
@@ -628,20 +633,20 @@ function muoviCamera(dt) {
     if (vista === 1) {
       avanti.set(Math.sin(auto.h), 0, Math.cos(auto.h));
       camPos
-        .set(auto.x, (1.15 - auto.pitch) * Math.max(1, VEICOLI[autoId].alto * 0.95), auto.z)
-        .addScaledVector(avanti, 1.2);
+        .set(auto.x, auto.y + (1.15 - auto.pitch) * Math.max(1, VEICOLI[autoId].alto * 0.95), auto.z)
+        .addScaledVector(pendio.lungo(auto, avanti), 1.2);
     } else {
       // dagli occhi di chi guida: la vista si muove con la scocca
       disegno.gruppo.updateMatrixWorld(true);
       disegno.testa.getWorldPosition(camPos);
     }
     avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
-    camGuarda.copy(camPos).addScaledVector(avanti, 20);
+    camGuarda.copy(camPos).addScaledVector(pendio.lungo(auto, avanti), 20);
     camGuarda.y -= (vista === 1 ? 0.6 : 1.2) + auto.pitch * 20;
   }
   camera.position.copy(camPos);
   camera.lookAt(camGuarda);
-  if (!fuori) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo));
+  if (!fuori) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo) - pendio.fianco(auto, sguardo));
   // un po' più largo quando si va forte; col telefono in verticale di più, per vedere le curve
   const fov = (camera.aspect < 1 ? (fuori ? 78 : 70) : 60) + Math.min(16, vel * 0.22);
   if (Math.abs(camera.fov - fov) > 0.05) {
@@ -706,6 +711,7 @@ function ciclo(ora) {
   auto.trema = auto.ruote.some(w => w.fondo === 'cordolo')
     ? (Math.random() - 0.5) * 0.02 * Math.min(1, Math.abs(auto.u) / 15)
     : 0;
+  auto.y = sotto(auto.x, auto.z).y;
   // dal cofano la propria auto non si disegna
   disegno.gruppo.visible = !guarda && vista !== 1;
   disegno.aggiorna(auto, compressioni(auto));
