@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const STAGING = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAIN = resolve(STAGING, '..', 'copilot-main');
-const FIRMA = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
+const FIRMA = 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>';
 
 // git: quello del PATH se c'è, se no quello di GitHub Desktop (cartella app-* col numero più alto), come branch-diff.mjs
 function findGit() {

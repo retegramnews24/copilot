@@ -12,10 +12,10 @@ giochi).
 
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
-  (`docs/air-hockey.md`, `docs/balilla.md`). Su `staging` dal 26 dicembre 2026, non su `main`.
+  (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.
   **Da provare:** mouse e sensibilità su un computer vero, in due col server vero, il
   premio, i suoni.
-- **Punteggio dentro i tavoli di air hockey e calcio balilla (26 dicembre 2026), su `staging`, non su `main`:** via quello
+- **Punteggio dentro i tavoli di air hockey e calcio balilla (26 dicembre 2026), nella 1.1.36:** via quello
   a schermo, display a LED di fronte a chi gioca (`public/lobby3d/segnapunti-tavolo.js`). Provato nell'anteprima, anche
   nella Lobby vera. **Da provare:** in due col server vero.
 - **Grafica dei due tavoli: resta com'è** (deciso dal proprietario, 26 dicembre 2026: «non modifichiamo più le grafiche di
@@ -23,7 +23,10 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
+- `main` e `staging`: **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
+  rinfrescati, col punteggio solo nel tavolo. La prova in due col server vero non risulta fatta. **Da guardare:** prove
+  di GitHub e numero sull'app vera.
+- Prima la **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
   della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. Prove di
   GitHub verdi (anche la parte 5) e pubblicata da Cloudflare il 26 dicembre alle 00:53 UTC. **Da guardare:** numero
   sull'app vera.
