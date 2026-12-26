@@ -376,6 +376,34 @@ resta in piano.
 - Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
   porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
 
+## Luoghi veri (26 dicembre 2026, richiesta del proprietario)
+
+«Aggiungi eventuali tunnel tipo a Monaco e trova particolari per ogni pista, popola un po' di più la mappa con dettagli
+reali presenti nei vari circuiti, cerca online.»
+
+- **Da dove vengono:** edifici, tribune, laghi e mare, boschi, alberi, ghiaia e ponti sono quelli delle mappe
+  (OpenStreetMap, distribuite da Overture Maps, licenza ODbL: il nome della fonte sta in testa a `luoghi.js` e nel menu
+  del gioco), messi al loro posto con circa 5 metri di errore. `scripts/luoghi-piste.py` li scarica e scrive
+  `public/binotto-gt/luoghi.js` (200 KB, 80 compressi): **va rilanciato se cambia la forma di una pista o una
+  barriera**, perché tutto quello che cade dentro le barriere è già stato tolto o spostato fuori.
+- **Codice:** `particolari.js` costruisce la scena da `luoghi.js` e i simboli fatti a mano; `disegni.js` le immagini su
+  canvas; monti e letti dei laghi in `rilievo.js`. Solo da vedere: guida e urti non cambiano, tranne le barriere del
+  tunnel. L'Autodromo Binotto resta com'era.
+- **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 595 a 950 m dal nostro
+  traguardo): lì le barriere stanno a 3 m dalla strada, parete verso la montagna, pilastri e porto dall'altra parte,
+  luci sul soffitto e l'albergo sopra.
+- **Ponti sopra la pista:** Spa, Monza (due passerelle e la sopraelevata), Imola, Montréal, Barcellona, Silverstone,
+  Hockenheim, Nürburgring (quello coperto sul traguardo), Interlagos, Monaco. Suzuka ha il suo incrocio.
+- **Simboli fatti a mano:** Monza l'anello di alta velocità con le curve sopraelevate (raggio e posto ricavati dai suoi
+  tre ponti) e il podio sui box; Imola le statue di Senna e Villeneuve; Suzuka ruota panoramica e montagne russe;
+  Montréal la Biosfera, le boe del bacino e la città in fondo; Melbourne vele sul lago e grattacieli; Barcellona la torre
+  segnapunti; Silverstone il tetto della Wing; Nürburgring il castello e le montagne russe; Interlagos torri dell'acqua e
+  città; Red Bull Ring il toro nell'arco e le montagne; Monaco barche, Casinò, piscina, monti.
+- **Fatti a occhio, non misurati:** il punto preciso delle due statue di Imola e della torre di Barcellona, le tribune
+  provvisorie di Suzuka, Montréal, Melbourne, Monaco e Interlagos (la mappa non le ha), le sagome delle città lontane,
+  l'altezza degli edifici che sulla mappa non ce l'hanno.
+- **La ghiaia si vede e basta:** frena come l'erba.
+
 ## Prove
 
 - `tests/binotto-gt.test.mjs`: pista chiusa senza pezzi che si toccano; 0-100 km/h in 4-6 s; velocità massima tra 240

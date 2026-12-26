@@ -215,6 +215,9 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       sx = Math.max(minimo, sx);
       dx = Math.max(minimo, dx);
     }
+    // in galleria (il tunnel di Monaco) i muri stanno a due passi dalla strada
+    p.galleria = (def.gallerie || []).some(([da, a]) => p.s >= da && p.s <= a);
+    if (p.galleria) sx = dx = 3;
     p.erbaSx = def.quote ? sx : Math.max(3, sx);
     p.erbaDx = def.quote ? dx : Math.max(3, dx);
   }
