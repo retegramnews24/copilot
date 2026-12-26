@@ -349,11 +349,23 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Il proprietario (26 dicembre): «la fisica mi piace».** Sospensioni troppo morbide per una GT vera: cursore
   «Sospensioni», si parte da 200% (100% = la prima versione); il valore giusto lo dà lui. **Rumore del vento tolto** da
   `motori.js` (dava fastidio): vale anche per il gioco quando questo lavoro ci arriva.
-- **Valori scelti dal proprietario (26 dicembre):** presa 120%, sospensioni 200%, il resto 100%, «quasi perfetta»; effetti:
-  sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione 10, scie 50, paletti 5 (`PRONTI.Tuo`).
+- **Valori scelti dal proprietario (26 dicembre):** presa 120%, sospensioni 200%, trail braking 120%, **controsterzo e aiuto
+  contro il testacoda a 0**, il resto 100%; effetti: sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione
+  10, scie 30, paletti 5 (`PRONTI.Tuo`).
 - **Trail braking** (sua richiesta): il freno portato in curva dà presa, soprattutto davanti, e segue il peso della
   scocca (circa 1,6 g contro 1,43); col freno oltre metà a sterzo quasi pieno si perde il dietro, e mollando in tempo si
-  riprende. Cursore «Trail braking» e scritta a schermo, verde o rossa. **Da provare.**
+  riprende. Cursore «Trail braking» e scritta a schermo, verde o rossa. **Approvato («perfetto»): non
+  toccarlo**; `node tests/binotto-gt-fisica-pista.test.mjs` lo controlla.
+- **Staccate:** l'auto girava sempre a destra anche a sterzo dritto, per un errore nel conto del differenziale (una ruota
+  usava i giri già nuovi dell'altra). Ora è simmetrica, e nelle frenate forti il freno passa davanti insieme al peso, così il
+  dietro si muove ma meno.
+- **Severità oltre il limite** (cursore, consigliato 140%; 100% = quella già guidata): senza aiuti una scodata col gas si
+  salvava anche a 60-75 gradi reagendo dopo un secondo; ora oltre circa 0,7 secondi ci si gira. **Da scegliere.**
+- **Fuori pista** (cursore «Severità fuori pista»; 0 = com'era): erba con metà presa e buche; **vie di fuga in ghiaia**
+  all'esterno delle curve strette (`_prova-gt-ghiaia.js`), che frenano l'auto; tornando in pista le gomme sporche tengono
+  meno per circa 100 m. Da 140 km/h si frena in circa 145 m invece di 91.
+- **Suoni nuovi** in `motori.js`: stridolio delle gomme (una nota davanti, una dietro), erba, ghiaia. Registrati nel codice
+  come i motori. **Da ascoltare.**
 - **Quando entra nel gioco:** il controllo di trazione (spento, leggero, pieno) resta scelta di chi gioca, nel menu.
 - **Sensazione di velocità** (`anteprima/_prova-gt-velocita.js`): **la telecamera non si allontana con la velocità**, dava
   fastidio (proprietario). Sei effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto

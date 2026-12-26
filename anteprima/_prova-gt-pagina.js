@@ -1,13 +1,14 @@
 // Pagina di prova della guida e dei suoni di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il pannello
 // con veicolo, pista, cursori, aiuti e confronto con la guida di prima. Usa gli stessi file del gioco.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
+import { LARGHEZZA, fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
 import { creaScena } from '/binotto-gt/scena.js';
 import { VEICOLI } from '/binotto-gt/veicoli.js';
 import * as gioco from '/binotto-gt/guida.js';
 import * as pistaF from '/_prova-gt-fisica.js';
+import { conGhiaia } from '/_prova-gt-ghiaia.js';
 import { EFFETTI, PRONTI, creaVelocita } from '/_prova-gt-velocita.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
@@ -55,7 +56,7 @@ const sotto = (x, z) => terreno(pista, x, z, auto?.indice),
 let effetti = { ...PRONTI.Tuo },
   effettiSi = true;
 const conEffetti = () => (effettiSi ? effetti : PRONTI.Niente);
-velocita.monta(scena);
+velocita.monta(scena, pista);
 fumo = creaTracce(scena, sotto);
 
 function vesti() {
@@ -124,7 +125,7 @@ $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
   scena = creaScena(pista, renderer);
   fumo = creaTracce(scena, sotto);
-  velocita.monta(scena);
+  velocita.monta(scena, pista);
   disegnaProfilo();
   if (disegno) scena.add(disegno.gruppo);
   ricomincia();
@@ -419,6 +420,12 @@ function misura() {
 }
 new ResizeObserver(misura).observe($('scena'));
 
+// il fondo sotto una ruota, con le vie di fuga in ghiaia
+function sotto4(x, z, i) {
+  const f = fondo(pista, x, z, i),
+    lat = (x - f.p.x) * f.p.sx + (z - f.p.z) * f.p.sz;
+  return conGhiaia(pista, f, Math.abs(lat) - LARGHEZZA / 2, lat > 0 ? 0 : 1);
+}
 let prima = performance.now(),
   resto = 0;
 function quadro(ora) {
@@ -432,10 +439,10 @@ function quadro(ora) {
       PASSO = F.PASSO;
     while (resto >= PASSO) {
       resto -= PASSO;
-      F.passo(auto, c, (x, z, i) => fondo(pista, x, z, i), PASSO);
+      F.passo(auto, c, sotto4, PASSO);
       const botta = urtaBarriere(pista, auto);
       if (botta > 1) suoni.urto(botta);
-      if (auto.ruote.every(w => w.fondo === 'erba')) sporca(giro);
+      if (auto.ruote.every(w => w.fondo === 'erba' || w.fondo === 'ghiaia')) sporca(giro);
       for (const e of aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, PASSO))
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }

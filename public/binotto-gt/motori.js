@@ -243,6 +243,120 @@ export function registraMotore(M, giri, gas, sr = 44100, secondi = 1.3) {
   return giro;
 }
 
+// --- gomme e fuori pista, registrati come i motori: anelli da ripetere, tutti allo stesso livello
+// caso = numeri a caso sempre uguali, così ogni telefono sente lo stesso suono
+const dado = seme => () => {
+  seme = (seme + 0x6d2b79f5) | 0;
+  let t = Math.imul(seme ^ (seme >>> 15), 1 | seme);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+function anello(out, coda, fs) {
+  // sotto i 50 Hz le casse non suonano niente e si perde solo volume
+  for (let giro = 0; giro < 2; giro++) {
+    let l = 0;
+    const k = 1 - Math.exp((-2 * Math.PI * 50) / fs);
+    for (let i = 0; i < out.length; i++) out[i] -= l += (out[i] - l) * k;
+  }
+  const n = out.length - coda,
+    giro = out.slice(0, n);
+  for (let i = 0; i < coda; i++) {
+    const a = ((i / coda) * Math.PI) / 2;
+    giro[i] = out[i] * Math.sin(a) + out[n + i] * Math.cos(a);
+  }
+  let somma = 0,
+    alto = 0;
+  for (const y of giro) ((somma += y * y), (alto = Math.max(alto, Math.abs(y))));
+  const k = Math.min(0.2 / Math.sqrt(somma / n), 0.97 / alto);
+  return giro.map(y => y * k);
+}
+// stridolio: la gomma che striscia vibra intorno a una nota, ma non è mai una nota pulita. Ogni armonica è un fruscio
+// stretto e la nota si muove di continuo
+export function registraStridio(nota, fs, seme = 1, secondi = 2.6) {
+  const r = dado(seme),
+    coda = Math.round(fs * 0.2),
+    out = new Float32Array(Math.round(fs * secondi) + coda);
+  const forze = [1, 0.55, 0.42, 0.2, 0.1],
+    lenti = forze.map(() => [0, 0]);
+  let fase = 0,
+    gira = 0,
+    ruvido = 0,
+    soffio = 0;
+  const k = 1 - Math.exp((-2 * Math.PI * 38) / fs);
+  for (let i = 0; i < out.length; i++) {
+    gira += (r() * 2 - 1 - gira) * (25 / fs) * 6;
+    ruvido += (r() * 2 - 1 - ruvido) * (90 / fs) * 6;
+    const t = i / fs;
+    fase += (2 * Math.PI * nota * (1 + 1.4 * gira + 0.012 * Math.sin(t * 11.3))) / fs;
+    let y = 0;
+    forze.forEach((f, h) => {
+      const l = lenti[h];
+      l[0] += (r() * 2 - 1 - l[0]) * k;
+      l[1] += (r() * 2 - 1 - l[1]) * k;
+      y += f * ((0.035 + l[0]) * Math.cos(fase * (h + 1)) + l[1] * Math.sin(fase * (h + 1)));
+    });
+    soffio += (r() * 2 - 1 - soffio) * 0.35;
+    out[i] = y * (1 + 3 * ruvido) + soffio * 0.012;
+  }
+  return anello(out, coda, fs);
+}
+// ghiaia: tanti sassolini che scrocchiano, qualche sasso che batte sotto la scocca e il rombo delle ruote che affondano
+export function registraGhiaia(fs, seme = 2, secondi = 3.1) {
+  const r = dado(seme),
+    coda = Math.round(fs * 0.2),
+    out = new Float32Array(Math.round(fs * secondi) + coda);
+  const sasso = (quando, f, forza, dura) => {
+    const n = Math.min(out.length - quando, Math.round(fs * dura * 6)),
+      p = r() * 6;
+    for (let i = 0; i < n; i++)
+      out[quando + i] += forza * Math.exp(-i / (fs * dura)) * Math.sin((2 * Math.PI * f * i) / fs + p);
+  };
+  const quanti = q => Math.round((q * out.length) / fs);
+  for (let k = quanti(900); k--;)
+    sasso(Math.floor(r() * out.length), 1100 + r() * 3800, 0.06 + 0.5 * r() ** 4, 0.0007 + r() * 0.0015);
+  for (let k = quanti(16); k--;)
+    sasso(Math.floor(r() * out.length), 170 + r() * 480, 0.3 + 0.7 * r() ** 2, 0.006 + r() * 0.012);
+  let basso = 0,
+    b2 = 0,
+    medio = 0;
+  for (let i = 0; i < out.length; i++) {
+    const w = r() * 2 - 1;
+    basso += (w - basso) * 0.02;
+    b2 += (basso - b2) * 0.03;
+    medio += (w - medio) * 0.3;
+    out[i] += b2 * 1.6 + (medio - basso) * 0.13;
+  }
+  return anello(out, coda, fs);
+}
+// erba: fruscio morbido contro la scocca e colpi sordi delle zolle
+export function registraErba(fs, seme = 3, secondi = 3.3) {
+  const r = dado(seme),
+    coda = Math.round(fs * 0.2),
+    out = new Float32Array(Math.round(fs * secondi) + coda);
+  let a = 0,
+    b = 0,
+    basso = 0,
+    b2 = 0,
+    onda = 0;
+  for (let i = 0; i < out.length; i++) {
+    const w = r() * 2 - 1;
+    a += (w - a) * 0.16;
+    b += (a - b) * 0.035;
+    basso += (w - basso) * 0.012;
+    b2 += (basso - b2) * 0.02;
+    onda += (r() * 2 - 1 - onda) * (60 / fs);
+    out[i] = (a - b) * 0.75 * Math.max(0.25, 1 + 12 * onda) + b2 * 2.2;
+  }
+  for (let k = Math.round((9 * out.length) / fs); k--;) {
+    const quando = Math.floor(r() * out.length),
+      f = 55 + r() * 50,
+      forza = 0.12 + 0.28 * r();
+    for (let i = 0; i < fs * 0.12 && quando + i < out.length; i++)
+      out[quando + i] += forza * Math.exp(-i / (fs * 0.025)) * Math.sin((2 * Math.PI * f * i) / fs);
+  }
+  return anello(out, coda, fs);
+}
+
 // quanto pesa ogni registrazione ai giri dati: le due vicine, a potenza costante
 export function mescola(regimi, giri) {
   const pesi = regimi.map(() => 0),
@@ -265,6 +379,8 @@ export function creaSuoni() {
     scelto = 'gt',
     gomme,
     terra,
+    erba,
+    ghiaia,
     turbo,
     rombo,
     livello = 1, // volume scelto nel menu (0-1)
@@ -403,11 +519,20 @@ export function creaSuoni() {
       const bianco = rumore(2.3, 1),
         scuro = rumore(2.9, 0.06);
       rombo = rumore(1.7, 0.35);
-      const a = filtro('bandpass', 900, 7),
-        b = filtro('bandpass', 1400, 9);
-      a.connect(bus);
-      b.connect(bus);
-      gomme = { ...ciclo(bianco, a), a, b, c: ciclo(bianco, b) };
+      const registra = dati => {
+        const b = ctx.createBuffer(1, dati.length, ctx.sampleRate);
+        b.copyToChannel(dati, 0);
+        return b;
+      };
+      // davanti e dietro stridono con note diverse: si sente quale delle due coppie sta cedendo
+      const morbido = filtro('lowpass', 4200);
+      morbido.connect(bus);
+      gomme = [
+        ciclo(registra(registraStridio(790, ctx.sampleRate, 11)), morbido),
+        ciclo(registra(registraStridio(640, ctx.sampleRate, 12)), morbido)
+      ];
+      erba = ciclo(registra(registraErba(ctx.sampleRate)), bus);
+      ghiaia = ciclo(registra(registraGhiaia(ctx.sampleRate)), bus);
       const ft = filtro('lowpass', 480);
       ft.connect(bus);
       terra = ciclo(scuro, ft);
@@ -463,18 +588,29 @@ export function creaSuoni() {
           );
       }
       gasPrima = gas;
-      // gomme: stridono sull'asfalto, sull'erba no
-      const dura = a.ruote.filter(w => w.fondo !== 'erba'),
-        fuori = 4 - dura.length;
-      const stride =
-        (dura.reduce((s, w) => s + w.scivola, 0) / 4) * Math.min(1, Math.max(V, a.slitta * 10) / 9);
-      const balla = Math.sin(t * 23) * 40 + Math.sin(t * 61) * 25;
-      gomme.g.setTargetAtTime(stride * 0.75, t, 0.04);
-      gomme.c.g.setTargetAtTime(stride * stride * 0.55, t, 0.04);
-      gomme.a.frequency.setTargetAtTime(640 + V * 6 + balla, t, 0.02);
-      gomme.b.frequency.setTargetAtTime(1080 + V * 9 + balla * 1.6, t, 0.02);
-      terra.g.setTargetAtTime(Math.min(1, V / 16) * (0.1 + fuori * 0.28), t, 0.05);
+      // gomme: stridono solo sull'asfalto, quando strisciano. Restano sotto il motore
+      const corre = Math.min(1, Math.max(V, (a.slitta || 0) * 12) / 10);
+      gomme.forEach((g, k) => {
+        const due = a.ruote
+          .slice(k * 2, k * 2 + 2)
+          .filter(w => w.fondo === 'asfalto' || w.fondo === 'cordolo');
+        const striscia = Math.max(0, ...due.map(w => w.scivola));
+        g.g.setTargetAtTime(
+          0.42 * Math.min(1, striscia * 1.4) ** 0.8 * corre,
+          t,
+          striscia > 0.05 ? 0.05 : 0.09
+        );
+        // più si va forte più la nota sale; le ruote che slittano da ferme raschiano più in basso
+        g.r.setTargetAtTime(0.82 + 0.22 * Math.min(1, V / 55) + 0.1 * striscia, t, 0.06);
+      });
+      const quante = tipo => a.ruote.filter(w => w.fondo === tipo).length / 4;
+      const passa = Math.min(1, V / 22);
+      terra.g.setTargetAtTime(Math.min(1, V / 16) * 0.1, t, 0.05);
       terra.r.setTargetAtTime(0.7 + V / 55, t, 0.05);
+      erba.g.setTargetAtTime(Math.sqrt(quante('erba')) * passa * 0.95, t, 0.05);
+      erba.r.setTargetAtTime(0.75 + 0.5 * Math.min(1, V / 50), t, 0.05);
+      ghiaia.g.setTargetAtTime(Math.sqrt(quante('ghiaia')) * passa * 1.25, t, 0.04);
+      ghiaia.r.setTargetAtTime(0.7 + 0.5 * Math.min(1, V / 40), t, 0.05);
       if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
     },
     urto(forza) {

@@ -3,6 +3,7 @@
 // suo cursore e a zero non costa niente.
 import * as THREE from 'three';
 import { LARGHEZZA, CORDOLO } from '/binotto-gt/pista.js';
+import { ghiaiaDi } from '/_prova-gt-ghiaia.js';
 
 export const EFFETTI = [
   ['scia', 'Sfocatura di movimento'],
@@ -13,13 +14,63 @@ export const EFFETTI = [
   ['paletti', 'Paletti a bordo pista']
 ];
 export const PRONTI = {
-  Tuo: { scia: 0.6, bassa: 0.5, campo: 1, trema: 0.1, aria: 0.5, paletti: 0.05 }, // scelto dal proprietario, 26 dicembre
+  Tuo: { scia: 0.6, bassa: 0.5, campo: 1, trema: 0.1, aria: 0.3, paletti: 0.05 }, // scelto dal proprietario, 26 dicembre
   Niente: { scia: 0, bassa: 0, campo: 0, trema: 0, aria: 0, paletti: 0 },
   Leggero: { scia: 0.35, bassa: 0.3, campo: 0, trema: 0.25, aria: 0, paletti: 0.5 },
   Medio: { scia: 0.6, bassa: 0.5, campo: 0.4, trema: 0.5, aria: 0, paletti: 0.5 },
   Forte: { scia: 1, bassa: 1, campo: 1, trema: 1, aria: 0.8, paletti: 1 }
 };
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// le vie di fuga in ghiaia, disegnate appena sopra il prato
+export function letti(pista) {
+  const g = ghiaiaDi(pista),
+    P = pista.punti,
+    n = P.length,
+    punti = [],
+    colori = [],
+    facce = [];
+  g.lati.forEach((larga, lato) => {
+    const segno = lato ? -1 : 1;
+    let aperta = false;
+    for (let k = 0; k <= n; k++) {
+      const i = k % n,
+        p = P[i];
+      if (larga[i] <= g.da) {
+        aperta = false;
+        continue;
+      }
+      const base = punti.length / 3;
+      for (let c = 0; c < 4; c++) {
+        const l = segno * (LARGHEZZA / 2 + g.da + ((larga[i] - g.da) * c) / 3),
+          t = 0.86 + 0.14 * Math.random();
+        punti.push(p.x + p.sx * l, (p.y || 0) + 0.04, p.z + p.sz * l);
+        colori.push(0.56 * t, 0.49 * t, 0.36 * t);
+      }
+      if (aperta)
+        for (let c = 0; c < 3; c++)
+          facce.push(base + c, base + c + 1, base + c - 4, base + c + 1, base + c - 3, base + c - 4);
+      aperta = true;
+    }
+  });
+  const forma = new THREE.BufferGeometry();
+  forma.setAttribute('position', new THREE.Float32BufferAttribute(punti, 3));
+  forma.setAttribute('color', new THREE.Float32BufferAttribute(colori, 3));
+  forma.setIndex(facce);
+  const m = new THREE.Mesh(
+    forma,
+    new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -4
+    })
+  );
+  m.frustumCulled = false;
+  m.renderOrder = -1;
+  return m;
+}
 
 export function creaVelocita(renderer) {
   let scena = null,
@@ -148,11 +199,11 @@ export function creaVelocita(renderer) {
       return s;
     },
     // scena o pista nuova
-    monta(nuova) {
+    monta(nuova, pista) {
       scena = nuova;
       paletti = null;
       quanti = -1;
-      scena.add(scie);
+      scena.add(scie, letti(pista));
     },
     muovi(auto, dt, K, pista, ferma) {
       const vel = Math.hypot(auto.u, auto.v),

@@ -12,7 +12,8 @@ giochi).
 
 - **Binotto GT, fisica nuova da zero (26 dicembre 2026), solo nella pagina di prova** (`docs/binotto-gt.md`, «Fisica da
   pista»): riferimento GRID Legends, pensata per il pad, per ora solo la GT. Al proprietario piace;
-  valori ed effetti scelti. **Da provare: il trail braking.**
+  trail braking approvato. **Da provare:**
+  staccate dritte, severità oltre il limite, fuori pista con la ghiaia, suoni delle gomme e del terreno.
   Spa con le elevazioni già dentro (unito il ramo `claude/zealous-einstein-wtca5f`). Dopo: gli altri quattro veicoli.
 - **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa provata e approvata dal proprietario. Le
   altre 12 («vai avanti da solo senza test a destra, poi li provo tutti assieme») hanno le quote ma **non sono finite**:
