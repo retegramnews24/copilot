@@ -280,7 +280,8 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 
 - **Pagina di prova:** http://localhost:8788/_prova-gt-guida.html: si guida a sinistra, a destra il pannello con
   veicolo, pista, «Guida nuova» / «Com'è oggi», cursori, aiuti e volume. In un file solo, da mandare in chat:
-  `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html>`.
+  `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html>`. Il riquadro dell'app taglia i file
+  grandi (con 3,4 MB non partiva niente): la pagina viaggia compressa, col solo modello della GT (altri: nomi in fondo).
 - **File** (in `public/binotto-gt/`): `guida.js` (la guida), `veicoli.js` (i numeri dei veicoli), `motori.js` (i suoni),
   `modelli.js` (i modelli), `viste.js` (segni delle gomme, sguardo, specchietto), `contatti.js` (urti); la pagina di prova è
   `anteprima/_prova-gt-pagina.js`. **Binotto Rally resta com'è** (usa `fisica.js` e `suoni.js`).
@@ -341,11 +342,48 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   esagera si gira. A levetta piena le ruote arrivano al punto in cui la gomma tiene di più, a ogni velocità.
 - **Aiuti, ognuno a zero se si vuole:** un po' di controsterzo, freno alla rotazione quando il traverso è già largo, ABS,
   controllo di trazione a tre livelli (di base leggero: col gas si scoda piano).
-- **Pendenze:** `fondo()` può dare `pendeX` e `pendeZ` (salita per metro lungo x e z del mondo): la salita frena, la
-  discesa spinge, il dosso alleggerisce l'auto. Oggi le piste sono piane; pronta per la Spa con le elevazioni.
+- **Pendenze:** le stesse di `guida.js` («Salite e discese»): la salita frena, la discesa spinge, il dosso alleggerisce
+  l'auto e l'avvallamento la schiaccia. Provata a Spa.
 - **Pagina di prova:** X sul pad (o F) passa dalla fisica nuova a quella del gioco restando nello stesso punto; il pad
   vibra al limite delle gomme, sui cordoli e sull'erba.
 - Prova: `tests/binotto-gt-fisica-pista.test.mjs`.
+
+## Salite e discese (26 dicembre 2026, richiesta del proprietario)
+
+«L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa finita e approvata** dal proprietario. Le
+altre 12 hanno le quote, ma la scena non è ancora stata guardata; l'Autodromo è inventato e resta in piano.
+
+- **Quote:** `public/binotto-gt/quote.js`, un numero ogni 10 m (centimetri sul livello del mare). Le scrive
+  `node scripts/quote-piste.mjs <pista>` (`--prova`: dice soltanto) dalla posizione vera delle auto di Formula 1 in pista
+  (TracingInsights su GitHub, licenza MIT): 40 giri sovrapposti alla forma del gioco. Pista nuova: aggiungere la gara in
+  `GARE` e il dislivello vero in `tests/binotto-gt-salite.test.mjs`. Dietro un proxy: `NODE_USE_ENV_PROXY=1`.
+- **Spa controllata con due fonti:** 102,4 m tra il punto più basso (365) e il più alto (468), contro i 102,2 di
+  Formula1.com; satellite Copernicus uguale (media 36 cm di differenza). Raidillon 15%, discesa più ripida 9%.
+- **Pista** (`pista.js`): ogni punto ha `y` (dal traguardo), `pend` e `dosso`; `terreno()` dà quota e pendenza sotto un
+  punto. Di traverso la pista è in piano (le curve inclinate non ci sono). Posizioni, giri e server restano in pianta.
+- **Guida** (`guida.js`): il peso tira verso valle, negli avvallamenti c'è più carico e presa, sui dossi meno; non si vola.
+  Le auto restano com'erano: in piano non cambia niente.
+- **Scena** (`rilievo.js`): prato alla quota della pista fino a oltre le barriere, scarpata, colline (inventate, non quelle
+  vere); tribune e box seguono il rettilineo. Le barriere si stringono dentro i tornanti.
+- **Giro del pilota di prova a Spa, prima e dopo:** GT 184,1 → 184,5 s, muscle 201,0 → 201,8, berlina 199,1 → 199,4,
+  utilitaria 219,8 → 223,1, furgone 245,5 → 249,3.
+- **Quote delle altre 12** (dislivello; somiglianza col profilo del satellite, 1 = uguale): Monza 12,4 m (0,79), Imola 34,5
+  (0,99), Suzuka 40,3 (0,99), Canada 5,2 (0,73), Melbourne 2,5 (0,56), Barcellona 29,9 (0,98), Silverstone 11,3 (0,99),
+  Hockenheim 4,2 (0,86), Nürburgring 56,3 (1,00), Interlagos 43,1 (1,00), Red Bull Ring 63,5 (1,00), Monaco 41,8 (0,91).
+  Dove è basso la pista è quasi piatta, o ha alberi e palazzi che il satellite conta come terreno.
+- **Pilota di prova sulle 12, GT e furgone, piana e vera:** zero urti, mai fuori; al massimo 1,9 s in più (furgone, Imola).
+- **Da fare sulle 12:**
+  1. **Suzuka, il ponte:** la pista passa sopra sé stessa a 2293 m (sotto) e 4640 m (sopra), 6,2 m più in alto. Oggi
+     `terreno()` e `rilievo.js` conoscono un solo piano: servono campata, prato che non copra la strada sotto, e la quota
+     del ramo giusto per auto, telecamera e tracce (usare l'indice dell'auto).
+  2. **Monaco:** tratti a meno di 30 m l'uno dall'altro con 13,4 m di dislivello: guardare prato, muri e barriere.
+  3. Guardare la scena di ognuna (prato sulla strada, tribune, box, barriere), poi le foto dei punti più ripidi:
+     Interlagos -15% a 350 m, Red Bull Ring -14% a 4150 m, Suzuka -13% a 5490 m.
+  4. Traguardo: a Silverstone (2788 m) e Monaco (856 m) quello del gioco non è dove partono le Formula 1. Le quote sono
+     già al posto giusto; spostarlo o no è da chiedere al proprietario.
+  5. Pagina unica con tutte le piste per la prova finale: `_prova-gt-guida.html?pista=<id>`, o la scelta nella pagina.
+- **Da decidere dal proprietario:** azzerare i record delle piste con le salite (sono della pista piana; consigliato).
+- Prova: `_prova-gt-guida.html` parte da Spa e a destra ha il profilo (un clic porta in quel punto).
 
 ## Prove
 

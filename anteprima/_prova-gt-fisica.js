@@ -83,7 +83,9 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
     slitta: 0, // ruote motrici che girano a vuoto (0-1)
     traverso: 0,
     taglio: 1, // quanto gas lascia passare il controllo di trazione
-    dosso: 0, // quanto la strada schiaccia (+) o alleggerisce (-) l'auto, in g
+    gx: 0, // pendenza sotto l'auto lungo x e z del mondo, come in guida.js
+    gz: 0,
+    dosso: 0, // quanto si incurva in verticale la strada (1/m; + avvallamento, - dosso)
     indice: -1,
     ruote: [0, 1, 2, 3].map(i => ({
       dx: i < 2 ? def.a : -def.b,
@@ -147,8 +149,8 @@ function cambia(auto, c, vel) {
 }
 
 // comandi: { sterzo -1..1 (+ = sinistra), gas, freno 0..1, manoFreno, cambioAMano, aiuti: {abs, trazione, sterzoDolce} }
-// trazione: 0 spento, 1 leggero (si può scodare col gas), 2 pieno. fondo(x, z, vicino): { presa, rotola, tipo, i } e, dove
-// la strada sale, pendeX e pendeZ (metri di salita per metro lungo x e lungo z del mondo)
+// trazione: 0 spento, 1 leggero (si può scodare col gas), 2 pieno. fondo(x, z, vicino): { presa, rotola, tipo, i, p }
+// come in pista.js; p = punto della pista con pendenza (pend) e dosso, senza si va in piano
 export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   const D = auto.def,
     m = D.massa,
@@ -197,15 +199,17 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   const qui = fondo(auto.x, auto.z, auto.indice);
   const sh = Math.sin(auto.h),
     ch = Math.cos(auto.h);
-  const saleX = qui.pendeX || 0,
-    saleZ = qui.pendeZ || 0;
-  const saleU = saleX * sh + saleZ * ch,
-    saleV = saleX * ch - saleZ * sh;
-  const sale = saleU * auto.u + saleV * auto.v; // m/s verso l'alto
-  const spintaSu = auto.sale === undefined ? 0 : (sale - auto.sale) / dt;
-  auto.sale = sale;
-  auto.dosso += (limita(spintaSu / G, -0.85, 1.5) - auto.dosso) * Math.min(1, dt * 14);
-  const preme = 1 + auto.dosso;
+  const P = qui.p,
+    ha = P?.pend !== undefined;
+  auto.gx = ha ? P.pend * P.tx : 0;
+  auto.gz = ha ? P.pend * P.tz : 0;
+  // molle e gomme mangiano i dossi più corti di qualche metro; preso di traverso un dosso si sente meno
+  const incurva = ha ? P.dosso * (sh * P.tx + ch * P.tz) ** 2 : 0;
+  auto.dosso += (incurva - auto.dosso) * Math.min(1, (dt * vel) / 6);
+  const saleU = auto.gx * sh + auto.gz * ch,
+    saleV = auto.gx * ch - auto.gz * sh,
+    dritto = 1 / Math.sqrt(1 + auto.gx ** 2 + auto.gz ** 2);
+  const preme = limita(dritto + (auto.dosso * vel * vel) / G, 0.2, 2.2); // mai a zero: non si vola
   const giu = 0.6 * D.deportanza * vel * vel;
   const fermo = [(m * G * D.b) / L / 2, (m * G * D.a) / L / 2];
   auto.ruote.forEach((w, i) => {
@@ -348,8 +352,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   auto.ay = FY / m;
   const u = auto.u;
   // in salita e in discesa il peso tira indietro o avanti, sulle strade inclinate di lato tira verso il basso
-  auto.u += (auto.ax - G * saleU + auto.r * auto.v) * dt;
-  auto.v += (auto.ay - G * saleV - auto.r * u) * dt;
+  auto.u += (auto.ax - G * dritto * saleU + auto.r * auto.v) * dt;
+  auto.v += (auto.ay - G * dritto * saleV - auto.r * u) * dt;
   auto.r += gira * dt;
   if (!gas && vel < 0.08 && Math.abs(auto.r) < 0.08) {
     auto.u = auto.v = auto.r = 0;
@@ -406,14 +410,22 @@ export function pilota(pista, auto, localizza, prudenza = 0.72) {
   const corsa = Math.min(D.sterzoMax, (g * L) / Math.max(1, vel * vel) + D.picco * 0.8);
   const chiede = limita((vel * vel * piega) / g, -1, 1);
   const angolo = piega * L + chiede * (0.45 + 0.55 * chiede * chiede) * D.picco * 0.25;
-  let limite = 90;
+  let limite = 90,
+    scende = 0;
   for (let k = 1; k < 140; k++) {
-    const vc = Math.sqrt((g * prudenza) / Math.max(1e-4, Math.abs(P[(l.i + k) % n].curva)));
-    limite = Math.min(limite, Math.sqrt(vc * vc + 2 * 8 * k * pista.passo));
+    const p = P[(l.i + k) % n];
+    const vc = Math.sqrt(
+      (g * prudenza) / Math.max(1e-4, Math.abs(p.curva) - Math.min(0, p.dosso || 0) * 0.7)
+    );
+    scende += (p.pend || 0) * pista.passo;
+    limite = Math.min(limite, Math.sqrt(Math.max(25, vc * vc + 2 * (8 * k * pista.passo + G * scende))));
   }
+  // il gas si dosa: meno sterzo e meno traverso, più gas
+  const sterzo = limita(angolo / corsa, -1, 1);
+  const piede = limita(1.5 - Math.abs(sterzo) - 3 * Math.max(0, auto.traverso - 0.06), 0.15, 1);
   return {
-    sterzo: limita(angolo / corsa, -1, 1),
-    gas: vel < limite - 1 ? 1 : vel < limite ? 0.35 : 0,
+    sterzo,
+    gas: vel < limite - 1 ? piede : vel < limite ? 0.35 * piede : 0,
     freno: vel > limite + 1.2 ? 0.9 : 0,
     manoFreno: false
   };

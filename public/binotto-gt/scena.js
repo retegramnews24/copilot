@@ -3,7 +3,8 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=8016fb0979';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=528e48f160';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js';
 
 const M = LARGHEZZA / 2;
 
@@ -51,7 +52,7 @@ function asfalto(anisotropia) {
   return t;
 }
 
-// striscia lungo la pista tra due distanze dal mezzo (lat: positivo a sinistra), alta y; v = metri / lungo
+// striscia lungo la pista tra due distanze dal mezzo (lat: positivo a sinistra), alta y sopra la pista; v = metri / lungo
 function striscia(pista, da, a, latA, latB, y, lungo) {
   const P = pista.punti,
     n = P.length;
@@ -65,7 +66,7 @@ function striscia(pista, da, a, latA, latB, y, lungo) {
     const s = j >= n ? p.s + pista.lunghezza : p.s;
     const la = typeof latA === 'function' ? latA(p) : latA,
       lb = typeof latB === 'function' ? latB(p) : latB;
-    pos.push(p.x + p.sx * la, y, p.z + p.sz * la, p.x + p.sx * lb, y, p.z + p.sz * lb);
+    pos.push(p.x + p.sx * la, p.y + y, p.z + p.sz * la, p.x + p.sx * lb, p.y + y, p.z + p.sz * lb);
     uv.push(0, s / lungo, 1, s / lungo);
     if (k) idx.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k - 1, 2 * k + 1, 2 * k);
     k++;
@@ -91,7 +92,7 @@ function muro(pista, lat, alto) {
     const x = p.x + p.sx * l,
       z = p.z + p.sz * l;
     const s = j === n ? pista.lunghezza : p.s;
-    pos.push(x, 0, z, x, alto, z);
+    pos.push(x, p.y - 0.05, z, x, p.y + alto, z);
     uv.push(s / 4, 0, s / 4, 1);
     if (j) idx.push(2 * j - 2, 2 * j, 2 * j - 1, 2 * j - 1, 2 * j, 2 * j + 1);
   }
@@ -151,15 +152,32 @@ export function creaScena(pista, renderer) {
   // prato grande quanto la pista più un chilometro di margine (le piste vere arrivano a 2,2 km di lato)
   const R = pista.riquadro || { x0: -1000, x1: 1000, z0: -1000, z1: 1000 };
   const lato = Math.max(2800, Math.max(R.x1 - R.x0, R.z1 - R.z0) + 2000);
-  erba.repeat.set(lato / 20, lato / 20);
   erba.anisotropy = anis;
-  const prato = new THREE.Mesh(new THREE.PlaneGeometry(lato, lato), new THREE.MeshLambertMaterial({ map: erba }));
-  prato.rotation.x = -Math.PI / 2;
-  prato.position.set((R.x0 + R.x1) / 2, 0, (R.z0 + R.z1) / 2);
-  // sta poco sotto l'asfalto e da vicino gli passava davanti: si disegna per primo e non copre niente
-  prato.renderOrder = -10;
-  prato.material.depthWrite = false;
-  scena.add(prato);
+  // tribune e box solo se il rettilineo del traguardo è abbastanza lungo (Monaco e Imola non ce l'hanno: lì solo il
+  // portale)
+  const rett = pista.rettilineo || { da: -250, a: 250 },
+    conCase = rett.a - rett.da >= 100;
+  let suolo = () => 0; // quota del terreno fuori dalla pista
+  if (pista.salite) {
+    const rilievo = creaRilievo(pista, largoPrato(conCase));
+    suolo = rilievo.quota;
+    const verde = new THREE.MeshLambertMaterial({ map: erba });
+    scena.add(new THREE.Mesh(rilievo.colline, verde));
+    for (const g of rilievo.prati) scena.add(new THREE.Mesh(g, verde));
+  } else pratoPiano();
+  function pratoPiano() {
+    erba.repeat.set(lato / 20, lato / 20);
+    const prato = new THREE.Mesh(
+      new THREE.PlaneGeometry(lato, lato),
+      new THREE.MeshLambertMaterial({ map: erba })
+    );
+    prato.rotation.x = -Math.PI / 2;
+    prato.position.set((R.x0 + R.x1) / 2, 0, (R.z0 + R.z1) / 2);
+    // sta poco sotto l'asfalto e da vicino gli passava davanti: si disegna per primo e non copre niente
+    prato.renderOrder = -10;
+    prato.material.depthWrite = false;
+    scena.add(prato);
+  }
 
   // asfalto
   const n = pista.punti.length;
@@ -210,8 +228,8 @@ export function creaScena(pista, renderer) {
     new THREE.MeshLambertMaterial({ map: scacchi, ...davanti })
   );
   const p0 = P[0];
-  linea.rotation.set(-Math.PI / 2, 0, Math.atan2(p0.tx, p0.tz));
-  linea.position.set(p0.x, 0.04, p0.z);
+  linea.rotation.set(-Math.PI / 2 - Math.atan(p0.pend), Math.atan2(p0.tx, p0.tz), 0, 'YXZ');
+  linea.position.set(p0.x, p0.y + 0.04, p0.z);
   scena.add(linea);
 
   // barriere di gomme dove finisce l'erba
@@ -247,18 +265,19 @@ export function creaScena(pista, renderer) {
     )
   );
 
-  // rettilineo: tribune a sinistra (verso -z), box a destra, lunghi quanto il rettilineo del traguardo (sulle piste
-  // vere lo misura pista.js; Monaco e Imola non ce l'hanno: lì solo il portale)
+  // rettilineo: tribune a sinistra (verso -z), box a destra, lunghi quanto il rettilineo del traguardo
   const lontanoSx = -(M + 9),
     lontanoDx = M + 14;
-  const rett = pista.rettilineo || { da: -250, a: 250 };
-  if (rett.a - rett.da >= 100) {
-    tribune(scena, lontanoSx, rett);
-    box(scena, lontanoDx, rett, pista.nome);
+  if (conCase) {
+    const case_ = new THREE.Group();
+    tribune(case_, lontanoSx, rett);
+    box(case_, lontanoDx, rett, pista.nome);
+    if (pista.salite) seguiPista(case_, pista);
+    scena.add(case_);
   }
   portale(scena, p0);
   cartelloni(scena, pista);
-  alberi(scena, pista);
+  alberi(scena, pista, suolo);
   return scena;
 }
 
@@ -329,7 +348,8 @@ function tribune(scena, z0, rett) {
 function box(scena, z0, rett, nome = 'Autodromo Binotto') {
   // lunghi quanto il rettilineo (al massimo 300 m, sull'Autodromo come prima)
   const lungo = Math.min(300, rett.a - rett.da),
-    cx = (rett.da + rett.a) / 2;
+    cx = (rett.da + rett.a) / 2,
+    pezzi = Math.ceil(lungo / 15); // per seguire la salita del rettilineo
   const porte = tela(
     128,
     64,
@@ -349,11 +369,18 @@ function box(scena, z0, rett, nome = 'Autodromo Binotto') {
   const muro = new THREE.MeshLambertMaterial({ color: 0xd9dde2 });
   const davanti = new THREE.MeshLambertMaterial({ map: porte });
   // pezzi del cubo: +x, -x, +y, -y, +z, -z (la faccia -z guarda la pista)
-  const edificio = new THREE.Mesh(new THREE.BoxGeometry(lungo, 7, 14), [muro, muro, muro, muro, muro, davanti]);
+  const edificio = new THREE.Mesh(new THREE.BoxGeometry(lungo, 7, 14, pezzi), [
+    muro,
+    muro,
+    muro,
+    muro,
+    muro,
+    davanti
+  ]);
   edificio.position.set(cx, 3.5, z0 + 14 + 7);
   scena.add(edificio);
   const terrazza = new THREE.Mesh(
-    new THREE.BoxGeometry(lungo, 0.4, 6),
+    new THREE.BoxGeometry(lungo, 0.4, 6, pezzi),
     new THREE.MeshLambertMaterial({ color: 0x30343b })
   );
   terrazza.position.set(cx, 7.2, z0 + 14 - 1);
@@ -367,7 +394,7 @@ function box(scena, z0, rett, nome = 'Autodromo Binotto') {
   scena.add(scrittaBox);
   // corsia dei box in asfalto più chiaro
   const corsia = new THREE.Mesh(
-    new THREE.PlaneGeometry(lungo, 13),
+    new THREE.PlaneGeometry(lungo, 13, pezzi),
     new THREE.MeshLambertMaterial({ color: 0x5b5e63, polygonOffset: true, polygonOffsetFactor: -1 })
   );
   corsia.rotation.x = -Math.PI / 2;
@@ -397,7 +424,7 @@ function portale(scena, p) {
     if (verso < 0) cartello.rotation.y = Math.PI;
     gruppo.add(cartello);
   }
-  gruppo.position.set(p.x, 0, p.z);
+  gruppo.position.set(p.x, p.y, p.z);
   gruppo.rotation.y = h;
   scena.add(gruppo);
 }
@@ -431,16 +458,16 @@ function cartelloni(scena, pista) {
       palo.position.set(x, 1.6, 0);
       c.add(palo);
     }
-    c.position.set(p.x + p.sx * lat, 0, p.z + p.sz * lat);
+    c.position.set(p.x + p.sx * lat, p.y, p.z + p.sz * lat);
     // guarda verso la pista
-    c.lookAt(p.x, 0, p.z);
+    c.lookAt(p.x, p.y, p.z);
     scena.add(c);
     fatti++;
     i += 60; // un cartellone ogni tanto
   }
 }
 
-function alberi(scena, pista) {
+function alberi(scena, pista, suolo) {
   const r = caso(21);
   const P = pista.punti;
   const posti = [];
@@ -462,7 +489,7 @@ function alberi(scena, pista) {
       const lim = M + Math.max(p.erbaSx, p.erbaDx) + 8;
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < lim * lim) ok = false;
     }
-    if (ok) posti.push([x, z, 0.8 + r() * 0.6]);
+    if (ok) posti.push([x, z, 0.8 + r() * 0.6, suolo(x, z)]);
   }
   const tronco = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.25, 0.35, 3, 6),
@@ -479,10 +506,10 @@ function alberi(scena, pista) {
     s = new THREE.Vector3(),
     v = new THREE.Vector3();
   const colore = new THREE.Color();
-  posti.forEach(([x, z, k], i) => {
+  posti.forEach(([x, z, k, y], i) => {
     s.set(k, k, k);
-    tronco.setMatrixAt(i, m.compose(v.set(x, 1.5 * k, z), q, s));
-    chioma.setMatrixAt(i, m.compose(v.set(x, (3 + 4) * k, z), q, s));
+    tronco.setMatrixAt(i, m.compose(v.set(x, y + 1.5 * k, z), q, s));
+    chioma.setMatrixAt(i, m.compose(v.set(x, y + (3 + 4) * k, z), q, s));
     chioma.setColorAt(i, colore.setHSL(0.3 + r() * 0.06, 0.45, 0.24 + r() * 0.1));
   });
   scena.add(tronco, chioma);

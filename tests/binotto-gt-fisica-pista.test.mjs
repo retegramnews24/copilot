@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 import { costruisciPista, fondo, localizza, partenza, urtaBarriere } from '../public/binotto-gt/pista.js';
+import { pistaDa } from '../public/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro } from '../public/binotto-gt/giro.js';
 import { nuovaAuto, passo, PASSO, pilota } from '../anteprima/_prova-gt-fisica.js';
 
@@ -53,35 +54,29 @@ guida(auto(22, 3), { sterzo: 1, manoFreno: true }, 3, x => (girata ||= x.u < 0))
 assert.ok(girata, 'tenendo il freno a mano ci si gira');
 
 // dossi e salite
-let leggero = 0;
-guida(
-  auto(40, 4),
-  { gas: 0.5 },
-  2,
-  x => (leggero = Math.min(leggero, x.dosso)),
-  (x, z) => ({
-    ...piano(),
-    pendeX: 0,
-    pendeZ: 0.12 * Math.cos(z / 25)
-  })
-);
-assert.ok(leggero < -0.3, 'sul dosso si alleggerisce');
-const salita = p => guida(auto(30, 3), { gas: 1 }, 3, null, () => ({ ...piano(), pendeX: 0, pendeZ: p })).u;
+const strada = (pend, dosso) => () => ({ ...piano(), p: { pend, dosso, tx: 0, tz: 1 } });
+const peso = dosso => {
+  const x = guida(auto(40, 4), { gas: 0.3 }, 1, null, strada(0, dosso));
+  return x.ruote.reduce((s, w) => s + w.carico, 0);
+};
+assert.ok(peso(-0.003) < peso(0) * 0.8 && peso(0.003) > peso(0) * 1.2, 'dosso leggero, avvallamento pesante');
+const salita = p => guida(auto(30, 3), { gas: 1 }, 3, null, strada(p, 0)).u;
 assert.ok(salita(0.1) < salita(0) - 1 && salita(-0.1) > salita(0) + 1, 'salita e discesa');
 
 // un giro intero senza urti
-const pista = costruisciPista(),
-  via = partenza(pista),
-  g = nuovoGiro(pista);
-a = nuovaAuto(via.x, via.z, via.h, VEICOLI.gt);
-a.indice = via.indice;
-let giro = null;
-for (let s = 0; s < 120 && !giro; s += PASSO) {
-  passo(a, { ...pilota(pista, a, localizza), aiuti: { abs: true, trazione: 2 } }, (x, z, i) =>
-    fondo(pista, x, z, i)
-  );
-  assert.ok(urtaBarriere(pista, a) < 0.5, 'niente urti');
-  giro = aggiornaGiro(g, localizza(pista, a.x, a.z, a.indice).s, PASSO).find(e => e.tipo === 'giro');
+for (const pista of [costruisciPista(), pistaDa('spa')]) {
+  const via = partenza(pista),
+    g = nuovoGiro(pista);
+  const a = nuovaAuto(via.x, via.z, via.h, VEICOLI.gt);
+  a.indice = via.indice;
+  let giro = null;
+  for (let s = 0; s < 260 && !giro; s += PASSO) {
+    passo(a, { ...pilota(pista, a, localizza), aiuti: { abs: true, trazione: 2 } }, (x, z, i) =>
+      fondo(pista, x, z, i)
+    );
+    assert.ok(urtaBarriere(pista, a) < 0.5, 'niente urti');
+    giro = aggiornaGiro(g, localizza(pista, a.x, a.z, a.indice).s, PASSO).find(e => e.tipo === 'giro');
+  }
+  assert.ok(giro, 'finisce il giro');
 }
-assert.ok(giro, 'finisce il giro');
-console.log('PASS Binotto GT, fisica da pista: curva, scodata, testacoda, dossi e un giro.');
+console.log('PASS Binotto GT, fisica da pista: curva, scodata, testacoda, dossi e un giro anche a Spa.');
