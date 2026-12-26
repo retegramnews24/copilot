@@ -65,7 +65,7 @@
   <div id="specchio"></div>
   <div id="strumenti"><b id="kmh">0</b> km/h <i id="marcia">1</i><br><span id="angolo">in linea</span><div id="barra"><div></div></div></div>
   <div id="dita"><div><button data-t="ArrowLeft">◀</button> <button data-t="ArrowRight">▶</button></div><div><button data-t="Space">MANO</button> <button data-t="ArrowDown">FRENO</button> <button data-t="ArrowUp">GAS</button></div></div>
-  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br><b>Options</b> (Start), Esc o P: menu di pausa con campo visivo e sedile<br>X cambia fisica · B effetti di velocità sì o no</span></button>
+  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br><b>Options</b> (Start), Esc o P: menu di pausa con visuale, effetti e volumi<br><b>Burnout</b>: da fermo, freno e gas insieme; lasciando il freno si parte<br>X cambia fisica · B effetti di velocità sì o no</span></button>
   <section id="pausa" aria-label="Pausa" hidden></section>
 </main>
 <aside id="pannello">
@@ -93,7 +93,7 @@
   <label><input type="checkbox" id="mano" checked> Cambio a mano (E sale, Q scende)</label>
   <h2>Pad</h2>
   <p id="pad">Nessun pad: premi un tasto qualsiasi del pad.</p>
-  <label class="cursore"><span>Vibrazione <b id="vib">100%</b></span><input type="range" id="vibrazione" min="0" max="1" step="0.1" value="1"></label>
+  <label class="cursore"><span>Vibrazione <b id="vib">100%</b></span><input type="range" id="vibrazione" min="0" max="2" step="0.1" value="1"></label>
   <h2>Vista</h2>
   <label><input type="checkbox" id="retro" checked> Specchietto retrovisore</label>
   <h2>Suono</h2>
@@ -101,7 +101,9 @@
   <label class="cursore"><span>Stridolio delle gomme <b id="volgommen"></b></span><input type="range" id="volgomme" min="0" max="2" step="0.05" value="1"></label>
   <label class="cursore"><span>Rumore fuori pista <b id="volfuorin"></b></span><input type="range" id="volfuori" min="0" max="2" step="0.05" value="1"></label>
   <h2>Terra e ghiaia</h2>
-  <label class="cursore"><span>Schizzi sullo schermo <b id="sporcon"></b></span><input type="range" id="sporco" min="0" max="1" step="0.05" value="1"></label>
+  <label class="cursore"><span>Schizzi sullo schermo <b id="sporcon"></b></span><input type="range" id="sporco" min="0" max="2" step="0.05" value="1"></label>
+  <label class="cursore"><span>Sassi, zolle e polvere <b id="alzan"></b></span><input type="range" id="alza" min="0" max="2" step="0.05" value="1"></label>
+  <label class="cursore"><span>Fumo delle gomme <b id="fumon"></b></span><input type="range" id="fumo" min="0" max="2" step="0.05" value="1"></label>
 </aside>
 <script type="module" src="/_prova-gt-pagina.js"></script>
 </body>

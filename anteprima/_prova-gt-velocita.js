@@ -5,13 +5,14 @@ import * as THREE from 'three';
 import { LARGHEZZA, CORDOLO } from '/binotto-gt/pista.js';
 import { ghiaiaDi } from '/_prova-gt-ghiaia.js';
 
+// nome, scritta, fin dove si può alzare (1 = 100%)
 export const EFFETTI = [
-  ['scia', 'Sfocatura di movimento'],
-  ['bassa', 'Telecamera bassa'],
-  ['campo', 'Il mondo si allarga'],
-  ['trema', 'Vibrazione della telecamera'],
-  ['aria', 'Scie nell’aria'],
-  ['paletti', 'Paletti a bordo pista']
+  ['scia', 'Sfocatura di movimento', 2],
+  ['bassa', 'Telecamera bassa', 1.2],
+  ['campo', 'Il mondo si allarga', 2],
+  ['trema', 'Vibrazione della telecamera', 2],
+  ['aria', 'Scie nell’aria', 2],
+  ['paletti', 'Paletti a bordo pista', 1]
 ];
 export const PRONTI = {
   Tuo: { scia: 0.6, bassa: 0.5, campo: 1, trema: 0.1, aria: 0.3, paletti: 0.05 }, // scelto dal proprietario, 26 dicembre

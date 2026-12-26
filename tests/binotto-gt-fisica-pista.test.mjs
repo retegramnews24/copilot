@@ -141,9 +141,21 @@ a = nuovaAuto(0, 0, 0, VEICOLI.gt);
 for (const w of a.ruote) w.sporca = 1;
 guida(a, { gas: 1, aiuti: { abs: true, trazione: 0 }, cambioAMano: true }, 3);
 assert.ok(
-  1 - a.ruote[2].sporca > 2 * (1 - a.ruote[0].sporca) && a.z < 40,
+  a.ruote[2].sporca < 0.3 && a.ruote[0].sporca > 0.9 && a.z < 40,
   `slittando si puliscono: ${a.ruote[2].sporca} ${a.ruote[0].sporca} in ${a.z} m`
 );
+
+// burnout: da fermo, freno e gas insieme bloccano davanti e fanno slittare dietro, col cambio a mano o automatico; dietro si
+// pulisce in un paio di secondi. Lasciando il freno si parte. In corsa freno e gas insieme non lo fanno partire
+for (const cambioAMano of [true, false]) {
+  a = nuovaAuto(0, 0, 0, VEICOLI.gt);
+  for (const w of a.ruote) w.sporca = 1;
+  guida(a, { gas: 1, freno: 1, cambioAMano }, 2.5);
+  assert.ok(a.burnout && a.ruote[0].giro === 0 && a.ruote[2].giro * a.def.raggio > 15, 'burnout');
+  assert.ok(Math.hypot(a.x, a.z) < 0.6 && a.ruote[2].sporca < 0.05 && a.ruote[0].sporca > 0.95, 'sta ferma');
+  assert.ok(guida(a, { gas: 1, cambioAMano }, 2).u > 8, 'e poi parte');
+}
+guida(auto(40, 4), { gas: 1, freno: 0.6 }, 1, x => assert.ok(!x.burnout, 'in corsa niente burnout'));
 
 // una ruota davanti sull'erba porta l'auto da quella parte; quella dietro all'esterno, in curva, la fa girare
 const ruote = quali => {

@@ -5,8 +5,8 @@ import * as THREE from 'three';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'],
   PEZZI = 150, // per ruota
-  VOLO = 220,
-  NUVOLE = 70;
+  VOLO = 400,
+  NUVOLE = 300;
 const TERRA = ['#4a3420', '#5d4228', '#3a2918', '#6b4e30', '#56682f'], // l'ultimo è erba
   GHIAIA = ['#a89a80', '#8d8069', '#c2b69c', '#77705f', '#988d78'];
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -109,7 +109,10 @@ export function creaSporco(tela) {
       uniforms: { alto: { value: 600 } },
       vertexShader: `attribute vec3 tinta; attribute vec2 stato; varying vec4 c; uniform float alto;
         void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); c = vec4(tinta, stato.y);
-          gl_Position = projectionMatrix * p; gl_PointSize = min(alto * 0.6, stato.x * alto * projectionMatrix[1][1] / max(0.5, -p.z)); }`,
+          gl_Position = projectionMatrix * p;
+          // un po' più vicina di dov'è: se no l'asfalto la taglia con una riga netta
+          vec4 q = projectionMatrix * vec4(p.xy, min(-0.4, p.z + stato.x * 0.45), 1.0); gl_Position.z = q.z / q.w * gl_Position.w;
+          gl_PointSize = min(alto * 0.6, stato.x * alto * projectionMatrix[1][1] / max(0.5, -p.z)); }`,
       fragmentShader: `varying vec4 c;
         void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = c.a * (1.0 - smoothstep(0.1, 1.0, d));
           if (a < 0.004) discard; gl_FragColor = vec4(c.rgb, a);
@@ -125,6 +128,7 @@ export function creaSporco(tela) {
   ])
     nuvole.geometry.setAttribute(nome, new THREE.BufferAttribute(new Float32Array(NUVOLE * n), n));
   const fumi = Array.from({ length: NUVOLE }, () => ({ t: 9, dura: 1 }));
+  const bianco = new THREE.Color('#dcdcdc');
   let nv = 0,
     nf = 0;
 
@@ -152,7 +156,7 @@ export function creaSporco(tela) {
       bordo: Array.from({ length: 9 }, () => caso(0.55, 1.15)),
       gocce: Array.from({ length: ghiaia ? 1 : 3 }, () => [caso(-3, 3), caso(-3, 3), caso(0.15, 0.4)])
     });
-    if (macchie.length > 45) macchie.shift();
+    if (macchie.length > 90) macchie.shift();
   }
   function schermo(dt, quanto) {
     if (!macchie.length) {
@@ -171,7 +175,8 @@ export function creaSporco(tela) {
         r = m.grande * W,
         x = m.x * W,
         y = m.y * H + 14 * (m.t / m.dura); // cola appena
-      pennello.globalAlpha = quanto * m.forza * Math.min(1, m.t / 0.05) * Math.min(1, resta * 1.6);
+      pennello.globalAlpha =
+        Math.min(1, quanto) * m.forza * Math.min(1, m.t / 0.05) * Math.min(1, resta * 1.6);
       pennello.fillStyle = m.colore;
       pennello.beginPath();
       const punti = m.bordo.map((b, i) => {
@@ -223,7 +228,29 @@ export function creaSporco(tela) {
       vx: sh * a.u * 0.25,
       vz: ch * a.u * 0.25,
       forza: (ghiaia ? 0.22 : 0.15) * forza,
+      largo: 0.7,
+      cresce: 1.9,
+      sale: 0.5,
       tinta: new THREE.Color(ghiaia ? '#b3a68b' : '#7a6448')
+    });
+  }
+  // fumo bianco delle gomme che strisciano: più slittano, più è fitto. Nel burnout riempie tutto dietro l'auto
+  function fumo(a, w, forza, sh, ch) {
+    const indietro = a.burnout ? -caso(0.5, 2.6) : a.u * 0.3,
+      lato = caso(-0.7, 0.7);
+    Object.assign(fumi[nf++ % NUVOLE], {
+      t: 0,
+      dura: caso(1.1, 1.9) * (a.burnout ? 1.5 : 1),
+      x: a.x + sh * (w.dx - 0.25) + ch * (w.dy + caso(-0.15, 0.15)),
+      y: a.y + 0.2,
+      z: a.z + ch * (w.dx - 0.25) - sh * (w.dy + caso(-0.15, 0.15)),
+      vx: sh * indietro + ch * lato,
+      vz: ch * indietro - sh * lato,
+      forza: 0.19 * forza,
+      largo: 0.5,
+      cresce: a.burnout ? 3.4 : 2.3,
+      sale: a.burnout ? 1.5 : 0.8,
+      tinta: bianco
     });
   }
 
@@ -241,7 +268,8 @@ export function creaSporco(tela) {
       });
       montate = null;
     },
-    passo(a, gruppo, dt, quanto) {
+    // quanto = schizzi sullo schermo, alza = sassi, zolle e polvere, gomme = fumo delle gomme (0-2, 1 = normale)
+    passo(a, gruppo, dt, { quanto, alza, gomme }) {
       montate ??= gruppo && a.ruote[0].sporca !== undefined ? attacca(gruppo) : null;
       const vel = Math.hypot(a.u, a.v),
         sh = Math.sin(a.h),
@@ -258,11 +286,23 @@ export function creaSporco(tela) {
           fuori += corre / 4;
           if (ghiaia) sassi++;
           const forza = Math.min(1, corre * (0.5 + 0.5 * Math.max(w.scivola, w.slitta)));
-          if (Math.random() < dt * 48 * forza) lancia(a, w, ghiaia, forza, sh, ch);
-          if (Math.random() < dt * (ghiaia ? 20 : 10) * forza) polvere(a, w, ghiaia, forza, sh, ch);
-        } else if (sporca > 0.02 && Math.random() < dt * 0.5 * (vel + (w.striscia || 0)) * sporca)
+          if (Math.random() < dt * 48 * forza * alza) lancia(a, w, ghiaia, forza, sh, ch);
+          if (Math.random() < dt * (ghiaia ? 20 : 10) * forza * alza) polvere(a, w, ghiaia, forza, sh, ch);
+        } else if (sporca > 0.02 && Math.random() < dt * 0.5 * (vel + (w.striscia || 0)) * sporca * alza)
           lancia(a, w, Math.random() < w.sassi, 0.35 * corre, sh, ch); // si stacca dalla gomma
       });
+
+      for (const w of a.ruote) {
+        const forte = (w.scivola || 0) * Math.min(1, (w.striscia ?? vel) / 9);
+        if (
+          gomme &&
+          forte > 0.45 &&
+          w.fondo !== 'erba' &&
+          w.fondo !== 'ghiaia' &&
+          Math.random() < dt * 38 * forte
+        )
+          fumo(a, w, Math.min(2.2, forte * gomme), sh, ch);
+      }
 
       let mosse = false;
       voli.forEach((v, i) => {
@@ -297,9 +337,9 @@ export function creaSporco(tela) {
         const k = f.t / f.dura;
         f.x += f.vx * dt * (1 - k);
         f.z += f.vz * dt * (1 - k);
-        position.setXYZ(i, f.x, f.y + 0.5 * k, f.z);
+        position.setXYZ(i, f.x, f.y + f.sale * k, f.z);
         colore.setXYZ(i, f.tinta.r, f.tinta.g, f.tinta.b);
-        stato.setXY(i, 0.7 + 1.9 * Math.sqrt(k), f.forza * Math.min(1, k * 8) * Math.max(0, 1 - k));
+        stato.setXY(i, f.largo + f.cresce * Math.sqrt(k), f.forza * Math.min(1, k * 8) * Math.max(0, 1 - k));
       });
       position.needsUpdate = colore.needsUpdate = stato.needsUpdate = true;
 

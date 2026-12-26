@@ -14,6 +14,7 @@ const G = 9.81,
   PENA = 0.3, // presa che il dietro perde esagerando
   TIRA = 7, // quanto forte: misurato, l'auto va di lato con circa 0,2 g
   CEDE = 0.2, // quanto molla l'aiuto contro il testacoda durante il trail
+  SFREGA = 9, // un metro slittato pulisce la gomma come tanti metri di strada
   FETTE = 2; // le ruote sono leggere e svelte: i conti si fanno due volte per passo
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -114,6 +115,7 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
     giri: def.minimo,
     gas: 0,
     freno: 0,
+    burnout: false, // freno e gas insieme da fermi: davanti bloccate, dietro che slittano
     trail: 0, // freno portato in curva: 0-1, quanto grip in più ha il davanti
     esagera: 0, // troppo freno con troppo sterzo: 0-1, quanto il dietro si perde
     slitta: 0, // ruote motrici che girano a vuoto (0-1)
@@ -136,6 +138,7 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
       sporca: 0, // terra e ghiaia rimaste sulla gomma (0-1): tornando in pista tiene meno finché non si pulisce
       sassi: 0, // di quello che c'è sulla gomma, quanto è ghiaia (0 = terra, 1 = ghiaia)
       tira: 0, // quanto il fondo cedevole sotto questa ruota si porta via l'auto
+      lavora: 0, // quanta della sua presa usa per spingere o frenare (0-1)
       striscia: 0, // m/s tra gomma e strada: slittando, bloccata o di traverso
       morbido: 0, // partendo sul fondo cedevole: 0-1
       fondo: 'asfalto',
@@ -176,6 +179,7 @@ function cambia(auto, c, vel) {
   }
   auto.chiesta = 0;
   if (auto.marcia < 0) {
+    if (vel < 0.8 && c.gas > 0.4 && c.freno > 0.3) auto.marcia = 1; // freno e gas insieme da fermi: burnout
     if (vel < 0.8 && c.gas > 0.3 && c.freno < 0.1) auto.marcia = 1;
     return;
   }
@@ -207,6 +211,10 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   const scambia = auto.marcia < 0 && !c.cambioAMano; // in retromarcia il freno è il gas
   const gas = (auto.gas = scambia ? c.freno : c.gas),
     freno = (auto.freno = scambia ? c.gas : c.freno);
+
+  // --- burnout: solo da quasi fermi, in corsa freno e gas insieme restano quelli di sempre (trail braking). Il freno stringe
+  // solo davanti e il controllo di trazione si fa da parte; lasciando il freno si parte
+  auto.burnout = auto.marcia > 0 && gas > 0.4 && freno > 0.3 && vel < (auto.burnout ? 7 : 2.5);
 
   // --- mani: con la levetta seguono quasi subito, coi tasti ci mettono un attimo
   const chiesto = limita(c.sterzo || 0, -1, 1);
@@ -317,12 +325,16 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       w.sassi += ((f.tipo === 'ghiaia' ? 1 : 0) - w.sassi) * presi;
     } else {
       w.morbido = w.tira = 0;
-      // la gomma si pulisce per la strada che fa e per quella che striscia: slittando sul posto si pulisce lo stesso
-      w.sporca = Math.max(0, w.sporca - (vel + w.striscia) * dt * pulisce(w.sporca));
+      // la gomma si pulisce per la strada che fa e per quella che striscia; quando slitta davvero sfrega, e in un paio di
+      // secondi è pulita anche da ferma. Spingere o frenare forte la pulisce un po' prima anche senza slittare
+      const metri =
+        vel * (1 + 2 * Math.max(0, w.lavora - 0.25)) + w.striscia * (1 + (SFREGA - 1) * w.scivola);
+      w.sporca = Math.max(0, w.sporca - metri * dt * pulisce(w.sporca));
       tiene *= 1 - 0.2 * K.fuori * w.sporca;
     }
     // più è carica, meno tiene in proporzione: per questo spostare il peso cambia l'equilibrio dell'auto
     w.tiene =
+      (auto.burnout && !d ? 0.55 : 1) * // la gomma che fuma si scioglie: spinge poco e le ruote davanti reggono l'auto
       D.presa *
       K.presa *
       (d ? premio : pena * segue * D.dietro * (1 - 0.1 * (K.coda - 1))) *
@@ -345,7 +357,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     if (vel > 1) coppia -= (1 - gas) * 0.16 * coppiaA(D, giri) * (giri / D.limitatore);
   }
   const allaRuota = coppia * rapporto * D.rendimento;
-  const frenoTot = freno * D.frenata * K.freno * m * G * D.raggio;
+  const frenoTot = (auto.burnout ? 1.3 : freno) * D.frenata * K.freno * m * G * D.raggio;
 
   // --- gomme e ruote. Più il peso va davanti, più il freno ci va dietro a lui: nelle staccate forti il dietro, scarico, non
   // frena oltre quello che regge e l'auto resta dritta
@@ -393,7 +405,11 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       if (quota) spinge += limita(D.blocco * (giriPrima[i ^ 1] - giriPrima[i]), -900, 900);
       const cede = (forza * D.raggio * D.raggio) / (D.piccoLungo * base);
       let nuovo = w.giro + ((spinge - lon * D.raggio) * s) / (inerzia + cede * s);
-      let ferma = ((frenoTot * (d ? davanti : 1 - davanti)) / 2) * (aiuti.abs ? w.molla : 1);
+      let ferma = auto.burnout
+        ? d
+          ? frenoTot / 2
+          : 0
+        : ((frenoTot * (d ? davanti : 1 - davanti)) / 2) * (aiuti.abs ? w.molla : 1);
       if (!d && c.manoFreno) ferma += 0.95 * m * G * D.raggio;
       ferma += w.rotola * w.carico * D.raggio;
       const taglia = (ferma * s) / (inerzia + cede * s);
@@ -405,6 +421,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       MZ += (w.dx * (sd * lon + cd * lat) - w.dy * (cd * lon - sd * lat)) / FETTE;
       if (k < FETTE - 1) continue;
 
+      w.lavora = w.tiene > 0 ? Math.min(1, Math.abs(lon) / w.tiene) : 0;
       w.striscia = Math.hypot(w.giro * D.raggio - vl, vt);
 
       // ABS: molla il freno appena la ruota sta per bloccarsi, e di più se intanto si gira
@@ -428,7 +445,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   const concede = livello > 1 ? 1.2 : 1.9 + 1.4 * limita((auto.traverso - 0.1) / 0.2, 0, 1);
   const meta = livello && vuoto > concede ? -9 * Math.min(1.5, vuoto - concede) : 4;
   auto.taglio = limita(auto.taglio + meta * dt, 0.15, 1);
-  if (!livello) auto.taglio = 1;
+  if (!livello || auto.burnout) auto.taglio = 1;
   auto.slitta = Math.max(...auto.ruote.map(w => w.slitta));
 
   // --- aria

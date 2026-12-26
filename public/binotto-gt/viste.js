@@ -4,7 +4,8 @@ import * as THREE from 'three';
 
 // segni delle gomme e fumo: pochi pezzi che si riusano
 // terreno(x, z): { y, gx, gz } sotto un punto
-export function creaTracce(dove, terreno = () => ({ y: 0, gx: 0, gz: 0 })) {
+// conFumo = false: solo i segni
+export function creaTracce(dove, terreno = () => ({ y: 0, gx: 0, gz: 0 }), conFumo = true) {
   const N = 900,
     M = 60;
   const segni = new THREE.InstancedMesh(
@@ -31,8 +32,10 @@ export function creaTracce(dove, terreno = () => ({ y: 0, gx: 0, gz: 0 })) {
     zero = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < N; i++) segni.setMatrixAt(i, zero);
   for (let i = 0; i < M; i++) nuvole.setMatrixAt(i, zero);
-  dove.add(segni, nuvole);
-  const vive = Array.from({ length: M }, () => ({ t: 9 }));
+  dove.add(segni);
+  if (conFumo) dove.add(nuvole);
+  const vive = Array.from({ length: M }, () => ({ t: 9 })),
+    ultimi = [];
   let s = 0,
     n = 0,
     prossima = 0;
@@ -48,6 +51,10 @@ export function creaTracce(dove, terreno = () => ({ y: 0, gx: 0, gz: 0 })) {
         if (forte < 0.35 || w.fondo === 'erba' || w.fondo === 'ghiaia') continue;
         const x = a.x + sh * w.dx + ch * w.dy,
           z = a.z + ch * w.dx - sh * w.dy;
+        // slittando sul posto un segno basta: se no si mangerebbe tutti quelli lasciati prima
+        const k = a.ruote.indexOf(w);
+        if (ultimi[k] && Math.hypot(x - ultimi[k][0], z - ultimi[k][1]) < 0.05) continue;
+        ultimi[k] = [x, z];
         const T = terreno(x, z);
         O.rotation.set(-Math.atan(Math.sin(dir) * T.gx + Math.cos(dir) * T.gz), dir, 0, 'YXZ');
         O.scale.set(1, 1, Math.max(1, vel * dt * 1.5));

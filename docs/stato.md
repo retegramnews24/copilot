@@ -12,12 +12,12 @@ giochi).
 
 - **Binotto GT, fisica nuova da zero (26 dicembre 2026), solo nella pagina di prova** (`docs/binotto-gt.md`, «Fisica da
   pista»): riferimento GRID Legends, pensata per il pad, per ora solo la GT. Al proprietario piace;
-  trail braking approvato, suoni ed effetti di terra e ghiaia «perfetti». **Da provare:** una ruota sola fuori che
-  tira l'auto, gomme che si puliscono anche slittando, menu di pausa con campo visivo e sedile.
+  trail braking approvato, suoni ed effetti di terra e ghiaia «perfetti». una ruota sola fuori «tira giusto». **Da provare:**
+  gomme che slittando si puliscono in circa 2 secondi, burnout, effetti e volumi nel menu di pausa.
   - **Si riparte da qui** (chat «Fisica Binotto GT pt.2»): ramo `claude/relaxed-hypatia-gfqckf`, niente su `staging`. Il
     proprietario prova col pad (DualSense) un file unico mandato in chat, aperto in Chrome: `node scripts/pagina-sola.mjs
     _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Aspetta il suo giudizio sull'ultimo file
-    (`binotto-gt-pausa-e-visuale.html`).
+    (`binotto-gt-burnout.html`).
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
   - **Attenzione:** `motori.js`, `viste.js` e le piste con le salite su questo ramo sono già file del gioco. Le altre 12

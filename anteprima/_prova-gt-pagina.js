@@ -61,7 +61,7 @@ let effetti = { ...PRONTI.Tuo },
 const conEffetti = () => (effettiSi ? effetti : PRONTI.Niente);
 velocita.monta(scena, pista);
 sporco.monta(scena);
-fumo = creaTracce(scena, sotto);
+fumo = creaTracce(scena, sotto, false);
 
 function vesti() {
   sporco.vesti();
@@ -129,7 +129,7 @@ $('pista').value = pista.id;
 $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
   scena = creaScena(pista, renderer);
-  fumo = creaTracce(scena, sotto);
+  fumo = creaTracce(scena, sotto, false);
   velocita.monta(scena, pista);
   sporco.monta(scena);
   disegnaProfilo();
@@ -186,10 +186,10 @@ function mettiEffetti() {
     b.onclick = () => ((effetti = { ...PRONTI[nome] }), (effettiSi = true), mettiEffetti());
     $('pronti').append(b);
   }
-  for (const [k, nome] of EFFETTI) {
+  for (const [k, nome, massimo] of EFFETTI) {
     const l = document.createElement('label');
     l.className = 'cursore';
-    l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="0" max="1" step="0.05">`;
+    l.innerHTML = `<span>${nome} <b></b></span><input type="range" id="ef-${k}" min="0" max="${massimo}" step="0.05">`;
     const i = l.querySelector('input'),
       scrivi = () => (l.querySelector('b').textContent = Math.round(i.value * 100) + '%');
     i.value = conEffetti()[k];
@@ -219,7 +219,7 @@ $('copia').onclick = async e => {
         .join(', ') +
       '. Velocità: ' +
       EFFETTI.map(([k, nome]) => `${nome} ${Math.round(conEffetti()[k] * 100)}%`).join(', ') +
-      `. Gomme ${$('volgommen').textContent}, fuori pista ${$('volfuorin').textContent}, sporco sullo schermo ${$('sporcon').textContent}` +
+      `. Gomme ${$('volgommen').textContent}, fuori pista ${$('volfuorin').textContent}, sporco sullo schermo ${$('sporcon').textContent}, sassi e polvere ${$('alzan').textContent}, fumo ${$('fumon').textContent}` +
       `. Campo visivo da dietro ${pausa.valori.fuori}°, da dentro ${pausa.valori.dentro}°, sedile alto ${pausa.valori.alto} cm, avanti ${pausa.valori.avanti} cm`;
   try {
     await navigator.clipboard.writeText(testo);
@@ -237,11 +237,11 @@ $('volume').oninput = () => (
 );
 // volumi delle gomme e del fuori pista, e quanto sporco arriva sullo schermo
 const scriviMisti = () => {
-  for (const k of ['volgomme', 'volfuori', 'sporco'])
+  for (const k of ['volgomme', 'volfuori', 'sporco', 'alza', 'fumo'])
     $(k + 'n').textContent = Math.round($(k).value * 100) + '%';
   suoni.mescola({ gomme: Number($('volgomme').value), fuori: Number($('volfuori').value) });
 };
-for (const k of ['volgomme', 'volfuori', 'sporco']) {
+for (const k of ['volgomme', 'volfuori', 'sporco', 'alza', 'fumo']) {
   $(k).oninput = scriviMisti;
   $(k).onchange = () => $(k).blur();
 }
@@ -309,7 +309,28 @@ function ferma() {
 let iniziata = automatico,
   vistaMia = 0; // regolando la visuale il menu ne mostra un'altra: riprendendo torna la sua
 const pausa = creaPausa($('pausa'), {
-  mostra: v => (vista = v),
+  mostra: v => (vista = v ?? vistaMia),
+  // gli stessi cursori del pannello a destra
+  gruppi: [
+    [
+      'Effetti',
+      [
+        ...EFFETTI.map(([k, nome]) => ['ef-' + k, nome]),
+        ['sporco', 'Schizzi sullo schermo'],
+        ['alza', 'Sassi, zolle e polvere'],
+        ['fumo', 'Fumo delle gomme'],
+        ['vibrazione', 'Vibrazione del pad']
+      ]
+    ],
+    [
+      'Volume',
+      [
+        ['volume', 'Tutto'],
+        ['volgomme', 'Stridolio delle gomme'],
+        ['volfuori', 'Rumore fuori pista']
+      ]
+    ]
+  ],
   riprendi,
   rimetti: () => (rimetti(), riprendi())
 });
@@ -408,7 +429,7 @@ function trema(ora) {
   if (vecchia || !forza || ora < tremaDopo) return;
   tremaDopo = ora + 60;
   const motore = controller()?.vibrationActuator;
-  const [strongMagnitude, weakMagnitude] = pistaF.vibra(auto).map(x => x * forza);
+  const [strongMagnitude, weakMagnitude] = pistaF.vibra(auto).map(x => Math.min(1, x * forza));
   if (motore?.playEffect && (strongMagnitude > 0.02 || weakMagnitude > 0.02))
     motore.playEffect('dual-rumble', { duration: 90, strongMagnitude, weakMagnitude }).catch(() => {});
 }
@@ -502,7 +523,11 @@ function quadro(ora) {
     trema(ora);
     suoni.aggiorna(auto);
     fumo.passo(auto, dt);
-    sporco.passo(auto, disegno?.gruppo, dt, Number($('sporco').value));
+    sporco.passo(auto, disegno?.gruppo, dt, {
+      quanto: Number($('sporco').value),
+      alza: Number($('alza').value),
+      gomme: Number($('fumo').value)
+    });
   }
   const vel = Math.hypot(auto.u, auto.v);
   auto.y = sotto(auto.x, auto.z).y;
@@ -520,13 +545,15 @@ function quadro(ora) {
   const curva = Math.abs(auto.volante) > 0.25 && vel > 8,
     errore = auto.esagera > 0.3,
     bene = curva && auto.freno > 0.02 && auto.trail > 0.3 && !errore;
-  $('angolo').textContent = errore
-    ? 'troppo freno'
-    : bene
-      ? 'trail braking'
-      : gradi > 9
-        ? `di traverso ${Math.round(gradi)}°`
-        : 'in linea';
+  $('angolo').textContent = auto.burnout
+    ? 'burnout'
+    : errore
+      ? 'troppo freno'
+      : bene
+        ? 'trail braking'
+        : gradi > 9
+          ? `di traverso ${Math.round(gradi)}°`
+          : 'in linea';
   $('angolo').style.color = errore ? '#ff7a66' : bene ? '#7fd88a' : '';
   const limite = auto.def.limitatore;
   $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';

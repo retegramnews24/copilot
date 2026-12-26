@@ -1,4 +1,4 @@
-// Binotto GT, menu di pausa con campo visivo e sedile (docs/binotto-gt.md, «Fisica da pista»): per ora solo nella pagina di
+// Binotto GT, menu di pausa con visuale, effetti e volumi (docs/binotto-gt.md, «Fisica da pista»): per ora solo nella pagina di
 // prova. Si usa col pad, coi tasti o col mouse; la scena resta in vista e cambia mentre si sposta un cursore. I valori
 // restano salvati su questo computer.
 const CHIAVE = 'binotto-gt-prova-vista';
@@ -26,12 +26,13 @@ function leggi() {
 }
 
 // riquadro = dove si mette il menu; mostra(vista) = telecamera da far vedere; riprendi, rimetti = cosa fanno i tasti
-export function creaPausa(riquadro, { mostra, riprendi, rimetti }) {
+// gruppi = [titolo, [[id, scritta], …]]: cursori che stanno già nella pagina e si possono muovere anche da qui, in percento
+export function creaPausa(riquadro, { mostra, riprendi, rimetti, gruppi }) {
   const valori = leggi(),
     campi = {};
   riquadro.innerHTML =
     '<h1>Pausa</h1><button type="button" data-fa="riprendi">Riprendi</button><h2>Visuale</h2><div></div>' +
-    '<button type="button" data-fa="base">Visuale di base</button><button type="button" data-fa="rimetti">Rimetti in pista</button>' +
+    '<button type="button" data-fa="base">Visuale di base</button><div></div><button type="button" data-fa="baseEffetti">Effetti e volumi di base</button><button type="button" data-fa="rimetti">Rimetti in pista</button>' +
     '<p>Pad: croce su e giù per scegliere, destra e sinistra per regolare, ✕ (A) conferma, Options riprende.<br>Tasti: frecce, Invio, Esc.</p>';
   const scrivi = k => {
     const { i, b, unita, conSegno } = campi[k];
@@ -61,11 +62,65 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti }) {
     scrivi(k);
     riquadro.querySelector('div').append(l);
   }
+  // --- effetti e volumi: comanda il cursore della pagina, qui c'è il suo gemello
+  const altri = {},
+    pagina = id => document.getElementById(id),
+    percento = id => Math.round(pagina(id).value * 100);
+  function muovi(id, v) {
+    const p = pagina(id);
+    p.value = v / 100;
+    p.dispatchEvent(new Event('input'));
+    p.dispatchEvent(new Event('change'));
+    rileggi(id);
+  }
+  function rileggi(id) {
+    const { i, b } = altri[id];
+    i.value = percento(id);
+    b.textContent = i.value + '%';
+  }
+  const ricorda = () => {
+    try {
+      const tutti = Object.fromEntries(Object.keys(altri).map(id => [id, percento(id)]));
+      localStorage.setItem(CHIAVE + '-effetti', JSON.stringify(tutti));
+    } catch {
+      // memoria del browser vietata
+    }
+  };
+  const posto = riquadro.querySelectorAll('div')[1];
+  for (const [titolo, lista] of gruppi) {
+    const h = document.createElement('h2');
+    h.textContent = titolo;
+    posto.append(h);
+    for (const [id, nome] of lista) {
+      const l = document.createElement('label'),
+        p = pagina(id);
+      l.className = 'cursore';
+      l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="0" max="${Math.round(p.max * 100)}" step="5">`;
+      const i = l.querySelector('input');
+      altri[id] = { i, b: l.querySelector('b'), base: percento(id) };
+      i.dataset.altro = id;
+      i.oninput = () => (muovi(id, Number(i.value)), ricorda());
+      i.onfocus = () => mostra(null);
+      rileggi(id);
+      posto.append(l);
+    }
+  }
+  try {
+    const salvati = JSON.parse(localStorage.getItem(CHIAVE + '-effetti')) || {};
+    for (const id of Object.keys(altri))
+      if (Number.isFinite(salvati[id])) muovi(id, Math.max(0, Math.min(altri[id].i.max, salvati[id])));
+  } catch {
+    // memoria del browser vietata
+  }
   const fai = {
     riprendi,
     rimetti,
     base() {
-      for (const k of Object.keys(BASE)) ((valori[k] = BASE[k]), cambia(k, BASE[k]));
+      for (const k of Object.keys(BASE)) cambia(k, BASE[k]);
+    },
+    baseEffetti() {
+      for (const k of Object.keys(altri)) muovi(k, altri[k].base);
+      ricorda();
     }
   };
   const voci = [...riquadro.querySelectorAll('button, input')];
@@ -77,7 +132,11 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti }) {
   };
   const regola = verso => {
     const i = document.activeElement;
-    if (i?.dataset.k && voci.includes(i)) cambia(i.dataset.k, valori[i.dataset.k] + verso);
+    if (!voci.includes(i)) return;
+    if (i.dataset.altro) {
+      i.value = Number(i.value) + 5 * verso;
+      i.oninput();
+    } else if (i.dataset.k) cambia(i.dataset.k, valori[i.dataset.k] + verso);
   };
   let tenuto = null,
     dopo = 0,
@@ -90,6 +149,7 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti }) {
     apri(si) {
       riquadro.hidden = !si;
       aPrima = true; // la A già premuta entrando non conta
+      if (si) for (const id of Object.keys(altri)) rileggi(id);
       if (si) voci[0].focus();
       else document.activeElement?.blur();
     },

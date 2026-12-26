@@ -362,7 +362,7 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   usava i giri già nuovi dell'altra). Ora è simmetrica, e nelle frenate forti il freno passa davanti insieme al peso, così il
   dietro si muove ma meno.
 - **Severità oltre il limite:** al 100% una scodata col gas si salvava anche a 60-75 gradi; più sale, prima ci si gira.
-- **Una ruota sola fuori** (sua richiesta; cursore «Una ruota fuori: quanto tira», 100% da provare): con una ruota davanti
+- **Una ruota sola fuori** (sua richiesta; cursore «Una ruota fuori: quanto tira», 100%: **«tira giusto»**): con una ruota davanti
   sull'erba l'auto va da quella parte (circa 2 m in 1,5 secondi, sulla ghiaia di più) e va tenuta con lo sterzo; con quella
   dietro all'esterno, in curva, si perde il dietro.
 - **Fuori pista** (cursore; 0 = com'era): erba con poca presa e buche; **vie di fuga in ghiaia** all'esterno delle curve
@@ -371,7 +371,11 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Gomme sporche** (regola del proprietario): tornando in pista nei primi 100 m resta quasi tutto, tra 100 e 200 se ne va
   il grosso, tra 200 e 400 il resto, piano piano. Presa e pezzetti visibili sulle gomme seguono lo stesso numero
   (`ruote[].sporca`; `.sassi` = quanto è ghiaia). **I metri sono quelli della gomma**, non dell'auto: alla strada fatta si
-  somma quella strisciata (`ruote[].striscia`), quindi le ruote dietro che slittano si puliscono prima.
+  somma quella strisciata (`ruote[].striscia`). Slittando davvero ogni metro ne vale 9 (`SFREGA`): dietro sono pulite in circa
+  2 secondi; anche spingere o frenare forte pulisce un po' prima. **Da provare.**
+- **Burnout** (sua richiesta): da fermo, freno e gas insieme bloccano le ruote davanti e fanno slittare quelle dietro;
+  lasciando il freno si parte. Solo sotto i 9 km/h: in corsa freno e gas insieme restano quelli del trail braking.
+  Fumo bianco delle gomme in `_prova-gt-sporco.js` (nel gioco c'è ancora quello di `viste.js`). **Da provare.**
 - **Terra e ghiaia da vedere** (`_prova-gt-sporco.js`): pezzetti e velo di polvere sulle ruote, sassi e zolle che volano,
   polvere, e schizzi leggeri sullo schermo (cursore). **Approvati («perfetto»).**
 - **Suoni** in `motori.js`: stridolio delle gomme (una nota davanti, una dietro), erba, ghiaia. Registrati nel codice come i
@@ -379,7 +383,8 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   sembravano «acqua in 8 bit»: ora è solo rumore a colpetti). Volume del fuori pista scelto dal proprietario (il suo 150%
   ora è il 100%). **Approvati («perfetto»): non toccarli.**
 - **Menu di pausa** (`_prova-gt-pausa.js`, sua richiesta): Options sul pad, Esc o P, in qualsiasi momento. Campo visivo da
-  dietro e da dentro, sedile in alto e in basso, avanti e indietro; si vede subito l'effetto e i valori restano salvati.
+  dietro e da dentro, sedile in alto e in basso, avanti e indietro (**corse approvate**); effetti e volumi, gli effetti anche
+  oltre il 100%. Si vede subito l'effetto e i valori restano salvati.
   **Nel gioco vanno nel menu di pausa vero.**
 - **Quando entra nel gioco:** il controllo di trazione (spento, leggero, pieno) resta scelta di chi gioca, nel menu.
 - **Sensazione di velocità** (`anteprima/_prova-gt-velocita.js`): **la telecamera non si allontana con la velocità**, dava
