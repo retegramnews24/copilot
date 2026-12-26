@@ -44,17 +44,29 @@ const FUORI = {
   erba: { presa: 0.32, rotola: 0.1, buche: 0.35 },
   ghiaia: { presa: 0.4, rotola: 0.36, buche: 0.5 }
 };
+// gomme sporche: nei primi 100 metri sull'asfalto resta quasi tutto, tra 100 e 200 se ne va il grosso, il resto piano piano
+// fino a 400. Quanto se ne va in un metro, secondo quanto ce n'è ancora
+const PULITA = [
+  [0, 1],
+  [100, 0.85],
+  [200, 0.3],
+  [400, 0]
+];
+const pulisce = sporca => {
+  const i = sporca > PULITA[1][1] ? 1 : sporca > PULITA[2][1] ? 2 : 3;
+  return (PULITA[i - 1][1] - PULITA[i][1]) / (PULITA[i][0] - PULITA[i - 1][0]);
+};
 export const VALORI = {
   presa: 1.2,
   sterzo: 1,
-  coda: 1,
+  coda: 1.6,
   contro: 0,
   stabile: 0,
-  limite: 1.4, // 1 = quella guidata dal proprietario: scodate col gas troppo facili da salvare
-  motore: 1,
+  limite: 2, // 1 = la prima versione: scodate col gas troppo facili da salvare
+  motore: 1.05,
   freno: 1,
   peso: 1,
-  fuori: 1,
+  fuori: 0.6,
   trail: 1.2,
   molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
 };
@@ -117,7 +129,9 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
       slitta: 0,
       scivola: 0,
       molla: 1, // quanto freno lascia passare l'ABS
-      sporca: 0, // erba e terra rimaste sulla gomma (0-1): tornando in pista tiene meno per un po'
+      sporca: 0, // terra e ghiaia rimaste sulla gomma (0-1): tornando in pista tiene meno finché non si pulisce
+      sassi: 0, // di quello che c'è sulla gomma, quanto è ghiaia (0 = terra, 1 = ghiaia)
+      morbido: 0, // partendo sul fondo cedevole: 0-1
       fondo: 'asfalto',
       indice: -1
     }))
@@ -254,6 +268,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   const premio = 1 + PREMIO * quanto,
     segue = 1 + SEGUE * quanto,
     pena = 1 - Math.min(0.6, PENA * K.trail * auto.esagera);
+  // sul fondo cedevole la ruota che gira a vuoto scava e trova appiglio: da fermi si riparte, oltre i 60 km/h non conta più
+  const spunto = gas * Math.max(0, 1 - vel / 17);
   auto.ruote.forEach((w, i) => {
     const d = i < 2;
     w.carico = Math.max(
@@ -282,9 +298,15 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       const buca =
         Math.sin(wx * 2.3 + wz * 0.9) * Math.sin(wz * 1.7 - wx * 1.1) + 0.5 * Math.sin(wx * 0.7 - wz * 0.8);
       w.carico *= Math.max(0.1, 1 + T.buche * K.fuori * buca * Math.min(1, vel / 12));
-      w.sporca = Math.min(1, w.sporca + (vel * dt) / 15);
+      w.morbido = spunto;
+      tiene *= 1 + 0.35 * spunto;
+      w.rotola *= 1 - 0.6 * spunto;
+      const presi = Math.min(1, (Math.max(vel, Math.abs(w.giro) * D.raggio * 0.5) * dt) / 15);
+      w.sporca = Math.min(1, w.sporca + presi);
+      w.sassi += ((f.tipo === 'ghiaia' ? 1 : 0) - w.sassi) * presi;
     } else {
-      w.sporca = Math.max(0, w.sporca - (vel * dt) / 110); // si pulisce in un centinaio di metri
+      w.morbido = 0;
+      w.sporca = Math.max(0, w.sporca - vel * dt * pulisce(w.sporca));
       tiene *= 1 - 0.2 * K.fuori * w.sporca;
     }
     // più è carica, meno tiene in proporzione: per questo spostare il peso cambia l'equilibrio dell'auto
@@ -346,7 +368,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       const q = Math.hypot(qx, qy) || 1e-6;
       // quanto della strisciata è di lato: strisciando di lato la gomma tiene di più che slittando
       const diLato = Math.abs(qy) / q;
-      const cala = D.calaLungo * (1 - diLato) + (d ? D.cala : D.calaDietro * K.coda) * diLato;
+      const cala =
+        D.calaLungo * (1 - w.morbido) * (1 - diLato) + (d ? D.cala : D.calaDietro * K.coda) * diLato;
       const forza = (w.tiene * curva(q, cala * (0.35 + 0.65 * K.limite), 0.55 * K.limite)) / q;
       const lon = forza * qx,
         lat = -forza * qy;

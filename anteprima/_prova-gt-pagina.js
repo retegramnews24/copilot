@@ -9,6 +9,7 @@ import { VEICOLI } from '/binotto-gt/veicoli.js';
 import * as gioco from '/binotto-gt/guida.js';
 import * as pistaF from '/_prova-gt-fisica.js';
 import { conGhiaia } from '/_prova-gt-ghiaia.js';
+import { creaSporco } from '/_prova-gt-sporco.js';
 import { EFFETTI, PRONTI, creaVelocita } from '/_prova-gt-velocita.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
@@ -52,14 +53,17 @@ let chi = 'gt',
 
 const sotto = (x, z) => terreno(pista, x, z, auto?.indice),
   pendio = creaPendio(),
-  velocita = creaVelocita(renderer);
+  velocita = creaVelocita(renderer),
+  sporco = creaSporco($('schizzi'));
 let effetti = { ...PRONTI.Tuo },
   effettiSi = true;
 const conEffetti = () => (effettiSi ? effetti : PRONTI.Niente);
 velocita.monta(scena, pista);
+sporco.monta(scena);
 fumo = creaTracce(scena, sotto);
 
 function vesti() {
+  sporco.vesti();
   disegno?.togli();
   disegno = vestiAuto(chi, renderer, { scocca: COLORI[chi], striscia: '#14120f' });
   scena.add(disegno.gruppo);
@@ -126,6 +130,7 @@ $('pista').onchange = () => {
   scena = creaScena(pista, renderer);
   fumo = creaTracce(scena, sotto);
   velocita.monta(scena, pista);
+  sporco.monta(scena);
   disegnaProfilo();
   if (disegno) scena.add(disegno.gruppo);
   ricomincia();
@@ -141,7 +146,10 @@ function cambiaFisica(v) {
   camPos.copy(cam[0]);
   camH = cam[1];
   for (const k of ['u', 'v', 'r', 'marcia', 'giri', 'sterzo', 'volante']) auto[k] = p[k];
-  auto.ruote.forEach((w, i) => ((w.giro = auto.u / auto.def.raggio), (w.vista = p.ruote[i].vista)));
+  auto.ruote.forEach((w, i) => {
+    w.giro = auto.u / auto.def.raggio;
+    w.vista = p.ruote[i].vista;
+  });
   scriviPannello();
 }
 $('nuova').onclick = e => (cambiaFisica(false), e.currentTarget.blur());
@@ -209,7 +217,8 @@ $('copia').onclick = async e => {
         .map(([k, nome]) => `${nome} ${Math.round(ora()[k] * 100)}%`)
         .join(', ') +
       '. Velocità: ' +
-      EFFETTI.map(([k, nome]) => `${nome} ${Math.round(conEffetti()[k] * 100)}%`).join(', ');
+      EFFETTI.map(([k, nome]) => `${nome} ${Math.round(conEffetti()[k] * 100)}%`).join(', ') +
+      `. Gomme ${$('volgommen').textContent}, fuori pista ${$('volfuorin').textContent}, sporco sullo schermo ${$('sporcon').textContent}`;
   try {
     await navigator.clipboard.writeText(testo);
     b.textContent = 'Copiati';
@@ -224,6 +233,17 @@ $('volume').oninput = () => (
   suoni.regolaVolume($('volume').value),
   ($('vol').textContent = Math.round($('volume').value * 100) + '%')
 );
+// volumi delle gomme e del fuori pista, e quanto sporco arriva sullo schermo
+const scriviMisti = () => {
+  for (const k of ['volgomme', 'volfuori', 'sporco'])
+    $(k + 'n').textContent = Math.round($(k).value * 100) + '%';
+  suoni.mescola({ gomme: Number($('volgomme').value), fuori: Number($('volfuori').value) });
+};
+for (const k of ['volgomme', 'volfuori', 'sporco']) {
+  $(k).oninput = scriviMisti;
+  $(k).onchange = () => $(k).blur();
+}
+scriviMisti();
 $('vibrazione').oninput = () => ($('vib').textContent = Math.round($('vibrazione').value * 100) + '%');
 $('vibrazione').onchange = () => $('vibrazione').blur();
 $('volume').onchange = () => $('volume').blur();
@@ -450,6 +470,7 @@ function quadro(ora) {
     trema(ora);
     suoni.aggiorna(auto);
     fumo.passo(auto, dt);
+    sporco.passo(auto, disegno?.gruppo, dt, Number($('sporco').value));
   }
   const vel = Math.hypot(auto.u, auto.v);
   auto.y = sotto(auto.x, auto.z).y;
@@ -506,6 +527,7 @@ window.provaGT = {
   scegli,
   cambiaFisica,
   velocita,
+  sporco,
   effetti(k) {
     effetti = { ...PRONTI.Niente, ...(PRONTI[k] || k) };
     effettiSi = true;

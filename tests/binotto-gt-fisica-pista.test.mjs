@@ -63,8 +63,10 @@ assert.ok(girata, 'tenendo il freno a mano ci si gira');
 
 // trail braking: un po' di freno portato in curva la chiude di più e l'auto resta composta; troppo freno a sterzo pieno
 // fa perdere il dietro, ma mollando il freno in tempo si riprende. Dritti la frenata non cambia
+// (coi valori con cui il proprietario l'ha approvato: scodando di più il dietro si muove anche qui)
+const APPROVATO = { coda: 1, limite: 1.4, motore: 1 };
 const entra = (freno, trail = 1) => {
-  const x = auto(45, 4, { trail });
+  const x = auto(45, 4, { ...APPROVATO, trail });
   let scivola = 0;
   guida(x, { sterzo: 0.8, freno }, 1.2, y => (scivola = Math.max(scivola, y.traverso)));
   return { gira: Math.abs(x.h), scivola };
@@ -75,7 +77,7 @@ assert.ok(
   entra(1).scivola > 0.35 && entra(1).scivola > entra(1, 0).scivola * 1.2,
   'esagerando si perde il dietro ' + entra(1).scivola + ' ' + entra(1, 0).scivola
 );
-a = guida(auto(45, 4), { sterzo: 0.9, freno: 0.9 }, 0.45);
+a = guida(auto(45, 4, APPROVATO), { sterzo: 0.9, freno: 0.9 }, 0.45);
 guida(a, { sterzo: -0.3 }, 0.4);
 guida(a, {}, 1.8);
 assert.ok(a.u > 0 && a.traverso < 0.1, 'mollando in tempo si riprende: ' + a.traverso.toFixed(2));
@@ -96,18 +98,40 @@ const su = tipo => () => ({
   i: -1
 });
 const [asfalto, erba, ghiaia] = ['asfalto', 'erba', 'ghiaia'].map(t => ({
-  frena: guida(auto(39, 4), { freno: 1 }, 2, null, su(t)).u,
-  gira: Math.abs(guida(auto(30, 3), { sterzo: 0.5 }, 1.5, null, su(t)).h),
-  corre: guida(auto(39, 4), {}, 3, null, su(t)).u
+  frena: guida(auto(39, 4, { ...APPROVATO, fuori: 1 }), { freno: 1 }, 2, null, su(t)).u,
+  gira: Math.abs(guida(auto(30, 3, { ...APPROVATO, fuori: 1 }), { sterzo: 0.5 }, 1.5, null, su(t)).h),
+  corre: guida(auto(39, 4, { ...APPROVATO, fuori: 1 }), {}, 3, null, su(t)).u
 }));
 assert.ok(erba.frena > asfalto.frena + 10 && erba.gira < asfalto.gira * 0.6, 'erba scivolosa');
 assert.ok(ghiaia.corre < erba.corre - 4, 'la ghiaia frena');
-a = guida(auto(30, 3), {}, 1, null, su('erba'));
-assert.ok(
-  a.ruote[0].sporca > 0.9 && guida(a, { gas: 0.5 }, 6).ruote[0].sporca < 0.05,
-  'gomme sporche, poi pulite'
-);
-for (const suono of [registraStridio(790, 22050), registraGhiaia(22050), registraErba(22050)])
+// da fermi si riparte, anche senza controllo di trazione
+for (const tipo of ['erba', 'ghiaia'])
+  for (const trazione of [0, 1]) {
+    let venti = 0;
+    guida(
+      auto(0, 1),
+      { gas: 1, aiuti: { abs: true, trazione } },
+      4,
+      (x, t) => (venti ||= x.u > 20 / 3.6 ? t : 0),
+      su(tipo)
+    );
+    assert.ok(venti > 1 && venti < 2, `${tipo}, 0-20 in ${venti.toFixed(1)}`);
+  }
+// le gomme si sporcano e si puliscono piano: il grosso tra 100 e 200 metri, il resto entro 400
+for (const tipo of ['erba', 'ghiaia']) {
+  a = guida(auto(30, 3), {}, 1, null, su(tipo));
+  assert.ok(a.ruote[0].sporca > 0.95 && a.ruote[0].sassi > 0.6 === (tipo === 'ghiaia'), 'gomme sporche');
+  const da = a.z,
+    metri = {};
+  guida(a, { gas: 0.4 }, 16, x => {
+    for (const m of [100, 200, 300, 400]) if (x.z - da >= m) metri[m] ??= x.ruote[0].sporca;
+  });
+  assert.ok(
+    metri[100] > 0.8 && metri[200] > 0.25 && metri[200] < 0.35 && metri[300] > 0.1 && metri[400] < 0.02,
+    'gomme che si puliscono: ' + JSON.stringify(metri)
+  );
+}
+for (const suono of [registraStridio(660, 22050), registraGhiaia(22050), registraErba(22050)])
   assert.ok(
     suono.every(y => Number.isFinite(y) && Math.abs(y) < 1) && Math.abs(suono[0] - suono.at(-1)) < 0.2
   );

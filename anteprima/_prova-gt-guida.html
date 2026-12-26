@@ -10,6 +10,7 @@
   body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; overflow: hidden; }
   #scena { position: relative; overflow: hidden; min-height: 0; }
   #scena canvas { display: block; width: 100%; height: 100%; }
+  #schizzi { position: absolute; inset: 0; pointer-events: none; }
   #specchio { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: min(520px, 64%); aspect-ratio: 3.3; border: 3px solid #14120f; border-radius: 10px; box-shadow: 0 0 0 1px #c9a24a88; pointer-events: none; }
   #specchio[hidden] { display: none; }
   #scena canvas { touch-action: none; }
@@ -51,6 +52,7 @@
 </head>
 <body>
 <main id="scena">
+  <canvas id="schizzi"></canvas>
   <div id="tempi">Giro <b id="tempo">0:00.000</b><br>Migliore <b id="migliore">–</b></div>
   <div id="specchio"></div>
   <div id="strumenti"><b id="kmh">0</b> km/h <i id="marcia">1</i><br><span id="angolo">in linea</span><div id="barra"><div></div></div></div>
@@ -87,6 +89,10 @@
   <label><input type="checkbox" id="retro" checked> Specchietto retrovisore</label>
   <h2>Suono</h2>
   <label class="cursore"><span>Volume <b id="vol">100%</b></span><input type="range" id="volume" min="0" max="1" step="0.05" value="1"></label>
+  <label class="cursore"><span>Stridolio delle gomme <b id="volgommen"></b></span><input type="range" id="volgomme" min="0" max="2" step="0.05" value="1"></label>
+  <label class="cursore"><span>Rumore fuori pista <b id="volfuorin"></b></span><input type="range" id="volfuori" min="0" max="2" step="0.05" value="1"></label>
+  <h2>Terra e ghiaia</h2>
+  <label class="cursore"><span>Schizzi sullo schermo <b id="sporcon"></b></span><input type="range" id="sporco" min="0" max="1" step="0.05" value="0.6"></label>
 </aside>
 <script type="module" src="/_prova-gt-pagina.js"></script>
 </body>
