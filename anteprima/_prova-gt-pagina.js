@@ -52,7 +52,7 @@ let chi = 'gt',
 const sotto = (x, z) => terreno(pista, x, z, auto?.indice),
   pendio = creaPendio(),
   velocita = creaVelocita(renderer);
-let effetti = { ...PRONTI.Medio },
+let effetti = { ...PRONTI.Tuo },
   effettiSi = true;
 const conEffetti = () => (effettiSi ? effetti : PRONTI.Niente);
 velocita.monta(scena);
@@ -320,7 +320,7 @@ function controller() {
 function comandi() {
   const livello = Number($('trazione').value);
   const aiuti = { trazione: vecchia ? livello > 0 : livello, abs: $('abs').checked };
-  const comune = { aiuti, cambioAMano: $('mano').checked };
+  const comune = { aiuti, cambioAMano: $('mano').checked && !automatico };
   if (automatico) return { ...(vecchia ? gioco : pistaF).pilota(pista, auto, localizza), ...comune };
   const p = controller();
   if (!!p !== padVisto) {
@@ -456,7 +456,18 @@ function quadro(ora) {
   $('kmh').textContent = Math.round(vel * 3.6);
   $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
   const gradi = vel > 4 && auto.u > 0 ? Math.abs(Math.atan2(auto.v, auto.u)) * 57.3 : 0;
-  $('angolo').textContent = gradi > 9 ? `di traverso ${Math.round(gradi)}°` : 'in linea';
+  // trail braking: verde quando il freno portato in curva dà presa, rosso quando è troppo
+  const curva = Math.abs(auto.volante) > 0.25 && vel > 8,
+    errore = auto.esagera > 0.3,
+    bene = curva && auto.freno > 0.02 && auto.trail > 0.3 && !errore;
+  $('angolo').textContent = errore
+    ? 'troppo freno'
+    : bene
+      ? 'trail braking'
+      : gradi > 9
+        ? `di traverso ${Math.round(gradi)}°`
+        : 'in linea';
+  $('angolo').style.color = errore ? '#ff7a66' : bene ? '#7fd88a' : '';
   const limite = auto.def.limitatore;
   $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';
   occhi.muovi(dt);

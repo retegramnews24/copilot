@@ -13,6 +13,7 @@ export const EFFETTI = [
   ['paletti', 'Paletti a bordo pista']
 ];
 export const PRONTI = {
+  Tuo: { scia: 0.6, bassa: 0.5, campo: 1, trema: 0.1, aria: 0.5, paletti: 0.05 }, // scelto dal proprietario, 26 dicembre
   Niente: { scia: 0, bassa: 0, campo: 0, trema: 0, aria: 0, paletti: 0 },
   Leggero: { scia: 0.35, bassa: 0.3, campo: 0, trema: 0.25, aria: 0, paletti: 0.5 },
   Medio: { scia: 0.6, bassa: 0.5, campo: 0.4, trema: 0.5, aria: 0, paletti: 0.5 },

@@ -9,6 +9,10 @@
 export const PASSO = 1 / 240;
 const G = 9.81,
   GIRI = 60 / (2 * Math.PI),
+  PREMIO = 0.15, // presa in più davanti col freno portato bene in curva
+  SEGUE = 0.12, // e dietro
+  PENA = 0.3, // presa che il dietro perde esagerando
+  CEDE = 0.2, // quanto molla l'aiuto contro il testacoda durante il trail
   FETTE = 2; // le ruote sono leggere e svelte: i conti si fanno due volte per passo
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -34,8 +38,9 @@ export const PISTA = {
     molle: { affonda: 0.03, piega: 0.036, becco: 2.9, rollio: 3.1, smorza: 0.5 }
   }
 };
+// di base i valori scelti dal proprietario sulla GT (26 dicembre)
 export const VALORI = {
-  presa: 1,
+  presa: 1.2,
   sterzo: 1,
   coda: 1,
   contro: 1,
@@ -43,6 +48,7 @@ export const VALORI = {
   motore: 1,
   freno: 1,
   peso: 1,
+  trail: 1,
   molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
 };
 export const MANOPOLE = [
@@ -53,6 +59,7 @@ export const MANOPOLE = [
   ['stabile', 'Aiuto contro il testacoda', 0, 2, 0.1],
   ['motore', 'Potenza', 0.6, 1.6, 0.05],
   ['freno', 'Freno', 0.6, 1.5, 0.05],
+  ['trail', 'Trail braking', 0, 2, 0.1],
   ['molle', 'Sospensioni (più alto = più dure)', 0.5, 5, 0.1],
   ['peso', 'Quanto si sposta il peso', 0.5, 1.8, 0.05]
 ];
@@ -82,6 +89,8 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
     giri: def.minimo,
     gas: 0,
     freno: 0,
+    trail: 0, // freno portato in curva: 0-1, quanto grip in più ha il davanti
+    esagera: 0, // troppo freno con troppo sterzo: 0-1, quanto il dietro si perde
     slitta: 0, // ruote motrici che girano a vuoto (0-1)
     traverso: 0,
     taglio: 1, // quanto gas lascia passare il controllo di trazione
@@ -218,6 +227,21 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   const preme = limita(dritto + (auto.dosso * vel * vel) / G, 0.2, 2.2); // mai a zero: non si vola
   const giu = 0.6 * D.deportanza * vel * vel;
   const fermo = [(m * G * D.b) / L / 2, (m * G * D.a) / L / 2];
+  // trail braking: il peso portato davanti dal freno schiaccia le gomme davanti, che girano di più. Segue la scocca, quindi
+  // resta un attimo mentre si rilascia il pedale. Con troppo freno e troppo sterzo insieme il dietro, scarico, si perde:
+  // non di colpo, c'è il tempo di mollare
+  auto.trail =
+    avanza && freno > 0.02 ? limita(versoDavanti / (0.09 * m * G), 0, 1) : auto.trail * (1 - 5 * dt);
+  const troppo =
+    avanza && vel > 8
+      ? limita((freno - 0.45) / 0.4, 0, 1) * limita((Math.abs(auto.volante) - 0.4) / 0.45, 0, 1)
+      : 0;
+  auto.esagera += (troppo - auto.esagera) * Math.min(1, dt * (troppo > auto.esagera ? 3.5 : 7));
+  // dritti non c'è premio: la frenata resta lunga uguale. Un po' ne arriva anche al dietro, se no si scoda invece di girare
+  const quanto = K.trail * auto.trail * (1 - auto.esagera) * limita(Math.abs(auto.volante) / 0.35, 0, 1);
+  const premio = 1 + PREMIO * quanto,
+    segue = 1 + SEGUE * quanto,
+    pena = 1 - Math.min(0.6, PENA * K.trail * auto.esagera);
   auto.ruote.forEach((w, i) => {
     const d = i < 2;
     w.carico = Math.max(
@@ -239,7 +263,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     w.tiene =
       D.presa *
       K.presa *
-      (d ? 1 : D.dietro * (1 - 0.1 * (K.coda - 1))) *
+      (d ? premio : pena * segue * D.dietro * (1 - 0.1 * (K.coda - 1))) *
       f.presa *
       limita(1.1 - 0.1 * (w.carico / fermo[d ? 0 : 1]), 0.75, 1.1) *
       w.carico;
@@ -346,7 +370,10 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     const lato = -Math.sign(beta) || 1;
     const apre = Math.max(0, lato * scarto);
     const largo = limita((auto.traverso - 0.1) / 0.35, 0, 1);
-    const mano = c.manoFreno ? 0.25 : 1;
+    // l'aiuto non deve spegnere la rotazione che si cerca col freno, né salvare chi esagera
+    const mano =
+      (c.manoFreno ? 0.25 : 1) *
+      Math.max(0.15, 1 - Math.min(1, K.trail) * (CEDE * auto.trail + 0.7 * auto.esagera));
     gira -= lato * K.stabile * mano * apre * (1.6 + 5 * largo);
     // raddrizzandosi troppo in fretta il dietro ripartirebbe dall'altra parte: si smorza un po'
     const chiude = Math.max(0, -lato * scarto - 0.5);

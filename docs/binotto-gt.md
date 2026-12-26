@@ -349,10 +349,16 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Il proprietario (26 dicembre): «la fisica mi piace».** Sospensioni troppo morbide per una GT vera: cursore
   «Sospensioni», si parte da 200% (100% = la prima versione); il valore giusto lo dà lui. **Rumore del vento tolto** da
   `motori.js` (dava fastidio): vale anche per il gioco quando questo lavoro ci arriva.
+- **Valori scelti dal proprietario (26 dicembre):** presa 120%, sospensioni 200%, il resto 100%, «quasi perfetta»; effetti:
+  sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione 10, scie 50, paletti 5 (`PRONTI.Tuo`).
+- **Trail braking** (sua richiesta): il freno portato in curva dà presa, soprattutto davanti, e segue il peso della
+  scocca (circa 1,6 g contro 1,43); col freno oltre metà a sterzo quasi pieno si perde il dietro, e mollando in tempo si
+  riprende. Cursore «Trail braking» e scritta a schermo, verde o rossa. **Da provare.**
+- **Quando entra nel gioco:** il controllo di trazione (spento, leggero, pieno) resta scelta di chi gioca, nel menu.
 - **Sensazione di velocità** (`anteprima/_prova-gt-velocita.js`): **la telecamera non si allontana con la velocità**, dava
   fastidio (proprietario). Sei effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto
   resta nitida), telecamera bassa, il mondo che si allarga con l'auto grande uguale, vibrazione, scie nell'aria, paletti
-  a bordo pista (si attraversano). B sul pad o V: effetti sì o no. **Da scegliere dal proprietario.**
+  a bordo pista (si attraversano). B sul pad o V: effetti sì o no.
 - Prova: `tests/binotto-gt-fisica-pista.test.mjs`.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)

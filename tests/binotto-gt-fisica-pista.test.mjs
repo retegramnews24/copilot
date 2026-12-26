@@ -36,11 +36,17 @@ let a = guida(auto(25, 3), { sterzo: 1, gas: 0.3 }, 3);
 assert.ok(a.traverso < 0.12 && Math.abs(a.r * a.u) > 8.5, 'curva: ' + a.traverso.toFixed(2));
 
 // col gas pieno in curva: trazione piena in linea, leggera scoda piano, spenta va di traverso davvero
-const scoda = trazione =>
-  guida(auto(16, 2), { sterzo: 1, gas: 1, aiuti: { abs: true, trazione } }, 3).traverso;
+// (in seconda tenuta a mano: in terza la potenza non basta più a rompere la presa)
+const scoda = trazione => {
+  const c = { sterzo: 1, cambioAMano: true, aiuti: { abs: true, trazione } };
+  let largo = 0;
+  const x = guida(auto(16, 2), { ...c, gas: 0.3 }, 0.4);
+  guida(x, { ...c, gas: 1 }, 2.1, y => (largo = Math.max(largo, y.traverso)));
+  return largo;
+};
 const [spenta, leggera, piena] = [0, 1, 2].map(scoda);
 assert.ok(
-  piena < 0.1 && leggera > piena && leggera < 0.35 && spenta > 0.5,
+  piena < 0.08 && leggera > piena * 1.2 && leggera < 0.3 && spenta > 0.35,
   [spenta, leggera, piena].join(' ')
 );
 
@@ -52,6 +58,23 @@ assert.ok(punta > 0.3 && punta < 1 && a.traverso < 0.05, 'si riprende da ' + pun
 let girata = false;
 guida(auto(22, 3), { sterzo: 1, manoFreno: true }, 3, x => (girata ||= x.u < 0));
 assert.ok(girata, 'tenendo il freno a mano ci si gira');
+
+// trail braking: un po' di freno portato in curva la chiude di più e l'auto resta composta; troppo freno a sterzo pieno
+// fa perdere il dietro, ma mollando il freno in tempo si riprende. Dritti la frenata non cambia
+const entra = (freno, trail = 1) => {
+  const x = auto(45, 4, { trail });
+  let scivola = 0;
+  guida(x, { sterzo: 0.8, freno }, 1.2, y => (scivola = Math.max(scivola, y.traverso)));
+  return { gira: Math.abs(x.h), scivola };
+};
+assert.ok(entra(0.25).gira > entra(0.25, 0).gira * 1.06, 'il freno in curva fa girare di più');
+assert.ok(entra(0.25).gira > entra(0).gira * 1.12 && entra(0.25).scivola < 0.25, 'e l’auto resta composta');
+assert.ok(entra(1).scivola > 0.35 && entra(1, 0).scivola < 0.25, 'esagerando si perde il dietro');
+a = guida(auto(45, 4), { sterzo: 0.9, freno: 0.9 }, 0.8);
+guida(a, { sterzo: -0.3 }, 2.5);
+assert.ok(a.u > 0 && a.traverso < 0.1, 'mollando in tempo si riprende: ' + a.traverso.toFixed(2));
+const frena = trail => guida(auto(40, 4, { trail }), { freno: 0.8 }, 1.5).z;
+assert.ok(Math.abs(frena(1) - frena(0)) < 0.01, 'dritti la frenata è uguale');
 
 // dossi e salite
 const strada = (pend, dosso) => () => ({ ...piano(), p: { pend, dosso, tx: 0, tz: 1 } });
