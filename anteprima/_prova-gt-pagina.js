@@ -217,41 +217,75 @@ function vaiA(s) {
 }
 // i punti da guardare di ogni pista: un tasto porta lì, 60 m prima
 const PUNTI = {
-  spa: [['Raidillon', 1010]],
-  monza: [['Discesa', 3087]],
+  spa: [
+    ['Ponte', 680],
+    ['Tribuna Raidillon', 960],
+    ['Raidillon', 1010]
+  ],
+  monza: [
+    ['Sopraelevata', 3200],
+    ['Podio e box', 5475],
+    ['Discesa', 3087]
+  ],
   imola: [
+    ['Ponte', 3896],
+    ['Torre e tribune', 4700],
     ['Discesa', 2524],
     ['Salita', 2868]
   ],
   suzuka: [
+    ['Ruota e tribuna', 5520],
     ['Sotto il ponte', 2293],
     ['Sopra il ponte', 4640],
     ['Discesa 13%', 5490]
   ],
   canada: [
+    ['Ponte e Biosfera', 2094],
+    ['Bacino', 3400],
     ['Dosso', 629],
     ['Tornante', 2857]
   ],
-  melbourne: [['Dosso', 1009]],
+  melbourne: [
+    ['Lago', 2900],
+    ['Grattacieli', 3500],
+    ['Dosso', 1009]
+  ],
   barcellona: [
+    ['Torre', 330],
+    ['Stadio', 3600],
     ['Salita', 2491],
     ['Discesa', 4487]
   ],
-  silverstone: [['Discesa', 2403]],
-  hockenheim: [['Tornante', 2088]],
+  silverstone: [
+    ['La Wing', 3150],
+    ['Ponte', 1657],
+    ['Discesa', 2403]
+  ],
+  hockenheim: [
+    ['Stadio', 4200],
+    ['Ponte', 550],
+    ['Tornante', 2088]
+  ],
   nurburgring: [
+    ['Ponte coperto', 5],
     ['Discesa', 1794],
     ['Salita', 2792]
   ],
   interlagos: [
+    ['Ponte', 262],
     ['Discesa 15%', 350],
     ['Salita', 3341]
   ],
   redbullring: [
+    ['Toro', 2200],
+    ['Tribune', 4200],
     ['Salita 13%', 1230],
     ['Discesa 14%', 4150]
   ],
   monaco: [
+    ['Tunnel', 560],
+    ['Porto', 1000],
+    ['Casinò', 3170],
     ['Tornante', 340],
     ['Sotto il muro', 1300],
     ['Salita', 2804]

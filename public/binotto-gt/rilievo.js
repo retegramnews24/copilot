@@ -2,7 +2,8 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { LARGHEZZA } from './pista.js?v=efbb6ff123';
+import { LARGHEZZA } from './pista.js?v=6bfc3f7aba';
+import { modellaTerreno, stileDi } from './particolari.js?v=2ed1362bbc';
 
 const M = LARGHEZZA / 2;
 const CELLA = 12; // metri tra due punti della griglia vicino alla pista
@@ -30,6 +31,7 @@ export function creaRilievo(pista, largo) {
     Z = righe(R.z0 - 120, R.z1 + 120),
     nx = X.length,
     h = new Float32Array(nx * Z.length);
+  const mosse = stileDi(pista)?.onde ?? 1; // colline lontane: alte come sono lì attorno davvero
   Z.forEach((z, j) =>
     X.forEach((x, i) => {
       let somma = 0,
@@ -45,7 +47,7 @@ export function creaRilievo(pista, largo) {
       // lontano dalla pista le colline continuano per conto loro
       const via = Math.min(1, Math.max(0, Math.sqrt(vicino) - 70) / 500);
       const onde = Math.sin(x / 210 + 1.3) * Math.cos(z / 260) + 0.6 * Math.sin((x + z) / 130 + 0.4);
-      h[j * nx + i] = somma / pesi + via * (12 + 16 * onde);
+      h[j * nx + i] = somma / pesi + mosse * via * (12 + 16 * onde);
     })
   );
   const trova = (r, v) => {
@@ -73,6 +75,7 @@ export function creaRilievo(pista, largo) {
       for (const c of [k, k + 1, k + nx, k + nx + 1]) h[c] -= y - abbassa;
     return y;
   }
+  const livelli = modellaTerreno(pista, X, Z, h, quota); // monti e laghi dei luoghi veri
   // il terreno non passa mai sopra la pista e il suo prato: dove sale troppo si abbassa
   for (const p of P)
     for (const lato of [1, -1]) {
@@ -93,7 +96,24 @@ export function creaRilievo(pista, largo) {
       uv.set([X[i] / 20, -Z[j] / 20], k * 2);
       if (i && j) idx.push(k - nx - 1, k - 1, k - nx, k - nx, k - 1, k);
     }
+  // a Monaco fuori dalle barriere c'è la città: vicino pietra chiara, sui monti la macchia
+  let tinte;
+  if (stileDi(pista)?.pietra) {
+    tinte = new Float32Array(h.length * 3);
+    const vicino = new THREE.Color('#b3aa9a'),
+      monte = new THREE.Color('#7f9468'),
+      c = new THREE.Color();
+    for (let k = 0; k < h.length; k++) {
+      const x = pos[k * 3],
+        z = pos[k * 3 + 2];
+      let d = Infinity;
+      for (let i = 0; i < n; i += 12) d = Math.min(d, (P[i].x - x) ** 2 + (P[i].z - z) ** 2);
+      c.lerpColors(vicino, monte, Math.min(1, Math.max(0, Math.sqrt(d) - 260) / 260));
+      tinte.set([c.r, c.g, c.b], k * 3);
+    }
+  }
   const colline = new THREE.BufferGeometry();
+  if (tinte) colline.setAttribute('color', new THREE.BufferAttribute(tinte, 3));
   colline.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   colline.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   colline.setIndex(idx);
@@ -103,6 +123,7 @@ export function creaRilievo(pista, largo) {
   return {
     colline,
     quota,
+    livelli,
     prati,
     muri: unisci([...muri, ...pista.ponti.map(q => ponte(pista, q, largo, quota))])
   };
