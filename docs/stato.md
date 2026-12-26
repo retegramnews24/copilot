@@ -10,6 +10,9 @@ giochi).
 
 ## In corso
 
+- **Binotto GT, fisica nuova da zero (26 dicembre 2026), solo nella pagina di prova** (`docs/binotto-gt.md`, «Fisica da
+  pista»): riferimento GRID Legends, pensata per il pad, per ora solo la GT. **Da provare dal proprietario** col pad.
+  Dopo: Spa con le elevazioni (la fa un'altra sessione), poi gli altri quattro veicoli.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.

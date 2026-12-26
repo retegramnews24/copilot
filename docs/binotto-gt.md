@@ -329,6 +329,24 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 
 Prova: `tests/binotto-gt-guida.test.mjs`.
 
+## Fisica da pista (26 dicembre 2026, solo nella pagina di prova)
+
+Richiesta del proprietario: cambiare radicalmente la fisica, **senza partire da quella di oggi**; riferimento per la
+sensazione: **GRID Legends** (i suoi numeri non sono pubblici: si imita la sensazione). **Si gioca soprattutto col pad.** Tutto
+si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si chiede anche dei record.
+
+- **File:** `anteprima/_prova-gt-fisica.js` (fuori da `public/` finché non è approvata). Per ora solo la GT (`PISTA`).
+- **Com'è fatta:** ruote davanti con un angolo vero; ogni ruota ha i suoi giri (si blocca, slitta); la gomma divide la
+  presa tra spingere e girare; il peso si sposta con le molle; differenziale dietro. Il traverso nasce da qui, e chi
+  esagera si gira. A levetta piena le ruote arrivano al punto in cui la gomma tiene di più, a ogni velocità.
+- **Aiuti, ognuno a zero se si vuole:** un po' di controsterzo, freno alla rotazione quando il traverso è già largo, ABS,
+  controllo di trazione a tre livelli (di base leggero: col gas si scoda piano).
+- **Pendenze:** `fondo()` può dare `pendeX` e `pendeZ` (salita per metro lungo x e z del mondo): la salita frena, la
+  discesa spinge, il dosso alleggerisce l'auto. Oggi le piste sono piane; pronta per la Spa con le elevazioni.
+- **Pagina di prova:** X sul pad (o F) passa dalla fisica nuova a quella del gioco restando nello stesso punto; il pad
+  vibra al limite delle gomme, sui cordoli e sull'erba.
+- Prova: `tests/binotto-gt-fisica-pista.test.mjs`.
+
 ## Prove
 
 - `tests/binotto-gt.test.mjs`: pista chiusa senza pezzi che si toccano; 0-100 km/h in 4-6 s; velocità massima tra 240

@@ -1,0 +1,420 @@
+// Binotto GT, fisica nuova da zero (docs/binotto-gt.md, «Fisica da pista»): per ora solo nella pagina di prova. Il
+// riferimento per la sensazione, scelto dal proprietario, è GRID Legends: l'auto pesa, scivola in modo progressivo e
+// perdona, ma se si esagera ci si gira. Pensata per il pad (levetta e grilletti a corsa piena). Solo conti, si prova in node.
+//
+// Differenze dalla guida di oggi (guida.js): le ruote davanti girano di un angolo vero, ogni ruota ha i suoi giri (si blocca, slitta),
+// la gomma divide la sua presa tra spingere e girare con una formula sola, il traverso nasce da qui e non è comandato.
+// Gli aiuti (controsterzo, stabilità, ABS, trazione) si sommano sopra e ognuno si può portare a zero.
+// Assi come guida.js: x avanti, y a sinistra; nel mondo avanti = (sin h, cos h), sinistra = (cos h, -sin h).
+export const PASSO = 1 / 240;
+const G = 9.81,
+  GIRI = 60 / (2 * Math.PI),
+  FETTE = 2; // le ruote sono leggere e svelte: i conti si fanno due volte per passo
+const limita = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// numeri della fisica nuova, sopra quelli di veicoli.js. Un veicolo alla volta: gli altri dopo l'ok sulla GT
+export const PISTA = {
+  gt: {
+    presa: 1.28,
+    dietro: 1.09, // presa del dietro rispetto al davanti
+    picco: 0.135, // deriva (radianti) a cui la gomma tiene di più
+    piccoLungo: 0.11, // lo stesso, per la ruota che slitta o si blocca
+    cala: 0.2, // presa persa strisciando, davanti
+    calaDietro: 0.13, // e dietro: meno, così il traverso è progressivo
+    calaLungo: 0.24, // e quando slitta o si blocca
+    sterzoMax: 0.58,
+    altezza: 0.5,
+    giuDietro: 0.6, // parte della spinta dell'aria che va sul dietro: da forte l'auto è più ferma
+    rollioDavanti: 0.6,
+    frenata: 1.42,
+    ripartizione: 0.57,
+    inerziaRuota: 1.5,
+    inerziaMotore: 0.13,
+    blocco: 90, // differenziale: quanto le due ruote dietro girano insieme (Nm per rad/s)
+    molle: { affonda: 0.03, piega: 0.036, becco: 2.9, rollio: 3.1, smorza: 0.5 }
+  }
+};
+export const VALORI = {
+  presa: 1,
+  sterzo: 1,
+  coda: 1,
+  contro: 1,
+  stabile: 1,
+  motore: 1,
+  freno: 1,
+  peso: 1
+};
+export const MANOPOLE = [
+  ['presa', 'Presa', 0.7, 1.4, 0.02],
+  ['sterzo', 'Prontezza sterzo', 0.5, 1.7, 0.05],
+  ['coda', 'Quanto scoda', 0.5, 1.6, 0.05],
+  ['contro', 'Aiuto controsterzo', 0, 1.8, 0.1],
+  ['stabile', 'Aiuto contro il testacoda', 0, 2, 0.1],
+  ['motore', 'Potenza', 0.6, 1.6, 0.05],
+  ['freno', 'Freno', 0.6, 1.5, 0.05],
+  ['peso', 'Quanto si sposta il peso', 0.5, 1.8, 0.05]
+];
+
+export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
+  const def = { ...veicolo, ...PISTA[chi] };
+  return {
+    def,
+    guida: { ...VALORI },
+    x,
+    z,
+    h,
+    u: 0,
+    v: 0,
+    r: 0,
+    ax: 0,
+    ay: 0,
+    pitch: 0,
+    pitchV: 0,
+    roll: 0,
+    rollV: 0,
+    volante: 0, // -1..1, dove sono le mani
+    sterzo: 0, // angolo delle ruote davanti
+    marcia: 1,
+    cambio: 0,
+    chiesta: 0,
+    giri: def.minimo,
+    gas: 0,
+    freno: 0,
+    slitta: 0, // ruote motrici che girano a vuoto (0-1)
+    traverso: 0,
+    taglio: 1, // quanto gas lascia passare il controllo di trazione
+    dosso: 0, // quanto la strada schiaccia (+) o alleggerisce (-) l'auto, in g
+    indice: -1,
+    ruote: [0, 1, 2, 3].map(i => ({
+      dx: i < 2 ? def.a : -def.b,
+      dy: ((i % 2 ? -1 : 1) * def.carreggiata) / 2,
+      carico: 0,
+      giro: 0, // rad/s
+      angolo: 0,
+      vista: 0,
+      slitta: 0,
+      scivola: 0,
+      molla: 1, // quanto freno lascia passare l'ABS
+      fondo: 'asfalto',
+      indice: -1
+    }))
+  };
+}
+
+const coppiaA = (D, giri) => {
+  const t = D.coppia;
+  if (giri <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++)
+    if (giri <= t[i][0])
+      return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (giri - t[i - 1][0])) / (t[i][0] - t[i - 1][0]);
+  return t.at(-1)[1];
+};
+// presa secondo quanto striscia la gomma (1 = il punto in cui tiene di più): sale morbida, poi cala piano
+const curva = (q, cala) => (q < 1 ? q * (1.5 - 0.5 * q * q) : 1 - cala * (1 - Math.exp(-(q - 1) * 0.55)));
+
+function cambia(auto, c, vel) {
+  const D = auto.def,
+    n = D.rapporti.length;
+  const giriIn = m => (Math.abs(auto.u) / D.raggio) * (m < 0 ? D.retro : D.rapporti[m - 1]) * D.finale * GIRI;
+  if (auto.cambio > 0) return void (auto.cambio -= PASSO);
+  if (c.cambioAMano) {
+    if (auto.chiesta > 0) {
+      if (auto.marcia < 0) auto.marcia = 1;
+      else if (auto.marcia < n) (auto.marcia++, (auto.cambio = D.cambiata));
+    } else if (auto.chiesta < 0) {
+      if (auto.marcia > 1 && giriIn(auto.marcia - 1) < D.limitatore * 1.03)
+        (auto.marcia--, (auto.cambio = D.cambiata * 0.8));
+      else if (auto.marcia === 1 && vel < 1) auto.marcia = -1;
+    }
+    auto.chiesta = 0;
+    return;
+  }
+  auto.chiesta = 0;
+  if (auto.marcia < 0) {
+    if (vel < 0.8 && c.gas > 0.3 && c.freno < 0.1) auto.marcia = 1;
+    return;
+  }
+  if (vel < 0.8 && c.freno > 0.5 && c.gas < 0.1) return void (auto.marcia = -1);
+  // in curva piena o di traverso non si cambia in su: il motore resta in tiro e l'auto non riceve colpi
+  const fermo = auto.traverso > 0.2 || Math.abs(auto.ay) > 0.9 * G;
+  const su = D.limitatore * (fermo ? 0.96 : 0.74 + 0.21 * c.gas);
+  if (auto.marcia < n && giriIn(auto.marcia) > su) (auto.marcia++, (auto.cambio = D.cambiata));
+  else if (
+    auto.marcia > 1 &&
+    giriIn(auto.marcia - 1) < D.limitatore * (0.44 + 0.2 * Math.max(c.gas, c.freno))
+  )
+    (auto.marcia--, (auto.cambio = D.cambiata * 0.6));
+}
+
+// comandi: { sterzo -1..1 (+ = sinistra), gas, freno 0..1, manoFreno, cambioAMano, aiuti: {abs, trazione, sterzoDolce} }
+// trazione: 0 spento, 1 leggero (si può scodare col gas), 2 pieno. fondo(x, z, vicino): { presa, rotola, tipo, i } e, dove
+// la strada sale, pendeX e pendeZ (metri di salita per metro lungo x e lungo z del mondo)
+export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
+  const D = auto.def,
+    m = D.massa,
+    L = D.a + D.b,
+    aiuti = c.aiuti || {};
+  const vel = Math.hypot(auto.u, auto.v),
+    avanza = vel > 3 && auto.u > 0;
+  const beta = avanza ? Math.atan2(auto.v, auto.u) : 0;
+  auto.traverso = Math.abs(beta);
+  cambia(auto, c, vel);
+  const scambia = auto.marcia < 0 && !c.cambioAMano; // in retromarcia il freno è il gas
+  const gas = (auto.gas = scambia ? c.freno : c.gas),
+    freno = (auto.freno = scambia ? c.gas : c.freno);
+
+  // --- mani: con la levetta seguono quasi subito, coi tasti ci mettono un attimo
+  const chiesto = limita(c.sterzo || 0, -1, 1);
+  const torna = Math.abs(chiesto) < Math.abs(auto.volante) || chiesto * auto.volante < 0;
+  const svelto = K.sterzo * (aiuti.sterzoDolce ? (torna ? 7 : 4.2 / (1 + vel / 60)) : torna ? 11 : 8);
+  auto.volante += limita(chiesto - auto.volante, -svelto * dt, svelto * dt);
+
+  // --- angolo delle ruote davanti. A levetta piena si arriva al punto in cui la gomma tiene di più, a ogni
+  // velocità: così tutta la corsa della levetta serve. Dalla parte del controsterzo c'è tutto l'angolo che serve
+  const muso = avanza ? Math.atan2(auto.v + auto.r * D.a, auto.u) : 0; // dove va davvero il davanti
+  const coda = avanza ? Math.atan2(auto.v - auto.r * D.b, auto.u) : 0; // e il dietro
+  const giraMax = (D.presa * K.presa * G * L) / Math.max(1, vel * vel);
+  let corsa = Math.min(D.sterzoMax, giraMax + D.picco * 0.8);
+  if (auto.volante * beta > 0) corsa = Math.min(D.sterzoMax, corsa + Math.abs(beta));
+  // aiuto: quando il dietro parte, le ruote davanti girano da sole una parte del controsterzo
+  const oltre = Math.max(0, Math.abs(coda) - D.picco * 0.75);
+  const parte = 0.55 * K.contro * Math.min(1, oltre / 0.12);
+  const voluto = limita(auto.volante * corsa + parte * muso, -D.sterzoMax, D.sterzoMax);
+  auto.sterzo += limita(voluto - auto.sterzo, -7 * dt, 7 * dt);
+
+  // --- peso che si sposta: la scocca sta sulle molle e il carico delle ruote la segue
+  const wp = 2 * Math.PI * D.molle.becco * 0.5,
+    wr = 2 * Math.PI * D.molle.rollio * 0.5,
+    sm = D.molle.smorza;
+  auto.pitchV += (wp * wp * ((-auto.ax / G) * D.molle.affonda - auto.pitch) - 2 * sm * wp * auto.pitchV) * dt;
+  auto.pitch += auto.pitchV * dt;
+  auto.rollV += (wr * wr * ((auto.ay / G) * D.molle.piega - auto.roll) - 2 * sm * wr * auto.rollV) * dt;
+  auto.roll += auto.rollV * dt;
+  const sposta = D.altezza * K.peso;
+  const versoDavanti = ((m * G * auto.pitch) / D.molle.affonda) * (sposta / L),
+    versoDestra = ((m * G * auto.roll) / D.molle.piega) * (sposta / D.carreggiata);
+  // salite, discese e dossi: la strada che si alza sotto le ruote schiaccia l'auto, quella che scende l'alleggerisce
+  const qui = fondo(auto.x, auto.z, auto.indice);
+  const sh = Math.sin(auto.h),
+    ch = Math.cos(auto.h);
+  const saleX = qui.pendeX || 0,
+    saleZ = qui.pendeZ || 0;
+  const saleU = saleX * sh + saleZ * ch,
+    saleV = saleX * ch - saleZ * sh;
+  const sale = saleU * auto.u + saleV * auto.v; // m/s verso l'alto
+  const spintaSu = auto.sale === undefined ? 0 : (sale - auto.sale) / dt;
+  auto.sale = sale;
+  auto.dosso += (limita(spintaSu / G, -0.85, 1.5) - auto.dosso) * Math.min(1, dt * 14);
+  const preme = 1 + auto.dosso;
+  const giu = 0.6 * D.deportanza * vel * vel;
+  const fermo = [(m * G * D.b) / L / 2, (m * G * D.a) / L / 2];
+  auto.ruote.forEach((w, i) => {
+    const d = i < 2;
+    w.carico = Math.max(
+      0,
+      fermo[d ? 0 : 1] * preme +
+        (giu * (d ? 1 - D.giuDietro : D.giuDietro)) / 2 +
+        ((d ? 1 : -1) * versoDavanti) / 2 +
+        (i % 2 ? 1 : -1) * versoDestra * (d ? D.rollioDavanti : 1 - D.rollioDavanti)
+    );
+    const f = fondo(
+      auto.x + sh * w.dx + ch * w.dy,
+      auto.z + ch * w.dx - sh * w.dy,
+      w.indice >= 0 ? w.indice : auto.indice
+    );
+    w.indice = f.i;
+    w.fondo = f.tipo;
+    w.rotola = f.rotola;
+    // più è carica, meno tiene in proporzione: per questo spostare il peso cambia l'equilibrio dell'auto
+    w.tiene =
+      D.presa *
+      K.presa *
+      (d ? 1 : D.dietro * (1 - 0.1 * (K.coda - 1))) *
+      f.presa *
+      limita(1.1 - 0.1 * (w.carico / fermo[d ? 0 : 1]), 0.75, 1.1) *
+      w.carico;
+  });
+
+  // --- motore
+  const rapporto = (auto.marcia < 0 ? -D.retro : D.rapporti[auto.marcia - 1]) * D.finale;
+  const motrici = auto.ruote.filter((_, i) => (i < 2 ? D.davanti > 0 : D.davanti < 1));
+  const giriRuote =
+    (Math.abs(motrici.reduce((s, w) => s + w.giro, 0)) / motrici.length) * Math.abs(rapporto) * GIRI;
+  const frizione = D.minimo + gas * (D.limitatore * 0.45 - D.minimo) * Math.max(0, 1 - vel / 9);
+  const giri = Math.max(frizione, giriRuote);
+  let coppia = 0;
+  if (auto.cambio <= 0) {
+    if (giriRuote < D.limitatore) coppia = coppiaA(D, giri) * gas * K.motore * auto.taglio;
+    // freno motore: lasciando il gas in curva il peso va davanti e il dietro si alleggerisce
+    if (vel > 1) coppia -= (1 - gas) * 0.16 * coppiaA(D, giri) * (giri / D.limitatore);
+  }
+  const allaRuota = coppia * rapporto * D.rendimento;
+  const frenoTot = freno * D.frenata * K.freno * m * G * D.raggio;
+
+  // --- gomme e ruote
+  let FX = 0,
+    FY = 0,
+    MZ = 0,
+    vuoto = 0;
+  const s = dt / FETTE;
+  for (const w of auto.ruote) w.lungo = 0;
+  for (let k = 0; k < FETTE; k++)
+    for (let i = 0; i < 4; i++) {
+      const w = auto.ruote[i],
+        d = i < 2,
+        altra = auto.ruote[i ^ 1];
+      const vx = auto.u - auto.r * w.dy,
+        vy = auto.v + auto.r * w.dx;
+      const cd = d ? Math.cos(auto.sterzo) : 1,
+        sd = d ? Math.sin(auto.sterzo) : 0;
+      const vl = cd * vx + sd * vy,
+        vt = -sd * vx + cd * vy;
+      const base = Math.max(Math.abs(vl), 3.5);
+      const qx = (w.giro * D.raggio - vl) / base / D.piccoLungo,
+        qy = Math.atan2(vt, base) / D.picco;
+      const q = Math.hypot(qx, qy) || 1e-6;
+      // quanto della strisciata è di lato: strisciando di lato la gomma tiene di più che slittando
+      const diLato = Math.abs(qy) / q;
+      const cala = D.calaLungo * (1 - diLato) + (d ? D.cala : D.calaDietro * K.coda) * diLato;
+      const forza = (w.tiene * curva(q, cala)) / q;
+      const lon = forza * qx,
+        lat = -forza * qy;
+
+      // giri della ruota: motore, freno e strada. La strada si conta «in avanti», se no i conti tremano
+      const quota = d ? D.davanti : 1 - D.davanti;
+      const inerzia = D.inerziaRuota + (quota ? D.inerziaMotore * rapporto * rapporto * quota * 0.5 : 0);
+      let spinge = (quota * allaRuota) / 2;
+      if (quota) spinge += limita(D.blocco * (altra.giro - w.giro), -900, 900);
+      const cede = (forza * D.raggio * D.raggio) / (D.piccoLungo * base);
+      let nuovo = w.giro + ((spinge - lon * D.raggio) * s) / (inerzia + cede * s);
+      let ferma = ((frenoTot * (d ? D.ripartizione : 1 - D.ripartizione)) / 2) * (aiuti.abs ? w.molla : 1);
+      if (!d && c.manoFreno) ferma += 0.95 * m * G * D.raggio;
+      ferma += w.rotola * w.carico * D.raggio;
+      const taglia = (ferma * s) / (inerzia + cede * s);
+      nuovo = Math.abs(nuovo) <= taglia ? 0 : nuovo - Math.sign(nuovo) * taglia;
+      w.giro = nuovo;
+
+      FX += (cd * lon - sd * lat) / FETTE;
+      FY += (sd * lon + cd * lat) / FETTE;
+      MZ += (w.dx * (sd * lon + cd * lat) - w.dy * (cd * lon - sd * lat)) / FETTE;
+      if (k < FETTE - 1) continue;
+
+      // ABS: molla il freno appena la ruota sta per bloccarsi, e di più se intanto si gira
+      const troppo = -Math.sign(vl) * qx > 0.95 - 0.45 * Math.min(1, Math.abs(qy));
+      w.molla = limita(w.molla + (troppo ? -22 : 7) * dt, 0.12, 1);
+      const gira = Math.sign(rapporto) * qx;
+      if (quota && gas > 0.05 && gira > 0.3) vuoto = Math.max(vuoto, Math.hypot(gira, 0.9 * qy));
+      w.slitta +=
+        (limita((gira - 1.4) / 4, 0, 1) * (quota && gas > 0.05 ? 1 : 0) - w.slitta) * Math.min(1, dt * 14);
+      w.scivola = vel > 3 || w.slitta > 0.1 ? limita((q - 1.05) / 1.6, 0, 1) : 0;
+      w.angolo += w.giro * dt;
+      // da disegnare: sopra i 45 km/h i raggi andrebbero più in fretta dei fotogrammi (come in guida.js)
+      const strada = vl / D.raggio;
+      w.vista +=
+        (w.giro ? (12 * strada) / (12 + Math.abs(strada)) + 13 * w.slitta * Math.sign(rapporto) : 0) * dt;
+    }
+
+  // controllo di trazione leggero: lascia slittare un po', e di più se chi guida sta tenendo il traverso
+  const livello = Number(aiuti.trazione || 0);
+  const concede = livello > 1 ? 1.2 : 1.9 + 1.4 * limita((auto.traverso - 0.1) / 0.2, 0, 1);
+  const meta = livello && vuoto > concede ? -9 * Math.min(1.5, vuoto - concede) : 4;
+  auto.taglio = limita(auto.taglio + meta * dt, 0.15, 1);
+  if (!livello) auto.taglio = 1;
+  auto.slitta = Math.max(...auto.ruote.map(w => w.slitta));
+
+  // --- aria
+  const aria = 0.6 * D.cx * vel;
+  FX -= aria * auto.u;
+  FY -= aria * auto.v;
+
+  // --- aiuto contro il testacoda: frena solo la rotazione che ALLARGA il traverso, e solo quando è già largo.
+  // Non raddrizza l'auto e non decide l'angolo: a chi insiste, o tira il freno a mano, la lascia girare
+  let gira = MZ / D.inerzia;
+  if (avanza) {
+    const strada = (FY * Math.cos(beta) - FX * Math.sin(beta)) / (m * vel);
+    const scarto = auto.r - strada; // il muso gira più della strada che si fa
+    const lato = -Math.sign(beta) || 1;
+    const apre = Math.max(0, lato * scarto);
+    const largo = limita((auto.traverso - 0.1) / 0.35, 0, 1);
+    const mano = c.manoFreno ? 0.25 : 1;
+    gira -= lato * K.stabile * mano * apre * (1.6 + 5 * largo);
+    // raddrizzandosi troppo in fretta il dietro ripartirebbe dall'altra parte: si smorza un po'
+    const chiude = Math.max(0, -lato * scarto - 0.5);
+    gira += lato * K.stabile * mano * chiude * 3 * (1 - largo);
+  }
+
+  // --- moto
+  auto.ax = FX / m;
+  auto.ay = FY / m;
+  const u = auto.u;
+  // in salita e in discesa il peso tira indietro o avanti, sulle strade inclinate di lato tira verso il basso
+  auto.u += (auto.ax - G * saleU + auto.r * auto.v) * dt;
+  auto.v += (auto.ay - G * saleV - auto.r * u) * dt;
+  auto.r += gira * dt;
+  if (!gas && vel < 0.08 && Math.abs(auto.r) < 0.08) {
+    auto.u = auto.v = auto.r = 0;
+    for (const w of auto.ruote) w.giro = 0;
+  }
+  auto.h += auto.r * dt;
+  auto.x += (sh * auto.u + ch * auto.v) * dt;
+  auto.z += (ch * auto.u - sh * auto.v) * dt;
+  auto.giri +=
+    (Math.min(D.limitatore * 1.01, giri) - auto.giri) * Math.min(1, dt * (auto.cambio > 0 ? 22 : 18));
+  return auto;
+}
+
+export function compressioni(auto) {
+  const D = auto.def,
+    L = D.a + D.b;
+  return auto.ruote.map((w, i) => {
+    const fermo = (D.massa * G * (i < 2 ? D.b : D.a)) / L / 2;
+    return ((w.carico - fermo) / fermo) * 0.05;
+  });
+}
+
+// quanto deve tremare il pad: [motore forte, motore leggero], 0-1. È da qui che si sente arrivare il limite
+export function vibra(auto) {
+  const vel = Math.hypot(auto.u, auto.v);
+  if (vel < 2) return [0, 0];
+  const [a, b, c, d] = auto.ruote;
+  const cordoli = auto.ruote.filter(w => w.fondo === 'cordolo').length,
+    erba = auto.ruote.filter(w => w.fondo === 'erba').length;
+  const passa = Math.min(1, vel / 25);
+  return [
+    limita((cordoli * 0.16 + erba * 0.1) * passa + 0.35 * Math.max(c.scivola, d.scivola), 0, 1),
+    limita(0.45 * Math.max(a.scivola, b.scivola) + 0.3 * auto.slitta + cordoli * 0.1 * passa, 0, 1)
+  ];
+}
+
+// pilota di prova: guida come una persona col pad, guardando avanti lungo la pista
+export function pilota(pista, auto, localizza, prudenza = 0.72) {
+  const D = auto.def,
+    P = pista.punti,
+    n = P.length;
+  const l = localizza(pista, auto.x, auto.z, auto.indice),
+    vel = Math.hypot(auto.u, auto.v);
+  const q = P[(l.i + Math.round((6 + vel * 0.42) / pista.passo)) % n];
+  const dx = q.x - auto.x,
+    dz = q.z - auto.z;
+  const h = auto.h + (vel > 3 ? Math.atan2(auto.v, auto.u) : 0),
+    fx = Math.sin(h),
+    fz = Math.cos(h);
+  const ang = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz),
+    piega = (2 * Math.sin(ang)) / Math.hypot(dx, dz);
+  const g = G * D.presa * auto.guida.presa,
+    L = D.a + D.b;
+  const corsa = Math.min(D.sterzoMax, (g * L) / Math.max(1, vel * vel) + D.picco * 0.8);
+  const chiede = limita((vel * vel * piega) / g, -1, 1);
+  const angolo = piega * L + chiede * (0.45 + 0.55 * chiede * chiede) * D.picco * 0.25;
+  let limite = 90;
+  for (let k = 1; k < 140; k++) {
+    const vc = Math.sqrt((g * prudenza) / Math.max(1e-4, Math.abs(P[(l.i + k) % n].curva)));
+    limite = Math.min(limite, Math.sqrt(vc * vc + 2 * 8 * k * pista.passo));
+  }
+  return {
+    sterzo: limita(angolo / corsa, -1, 1),
+    gas: vel < limite - 1 ? 1 : vel < limite ? 0.35 : 0,
+    freno: vel > limite + 1.2 ? 0.9 : 0,
+    manoFreno: false
+  };
+}

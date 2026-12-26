@@ -5,16 +5,20 @@ import { fondo, localizza, partenza, urtaBarriere } from '/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
 import { creaScena } from '/binotto-gt/scena.js';
-import * as oggi from '/binotto-gt/fisica.js';
 import { VEICOLI } from '/binotto-gt/veicoli.js';
-import { nuovaAuto, passo, PASSO, compressioni, GUIDA, CURSORI, pilota } from '/binotto-gt/guida.js';
+import * as gioco from '/binotto-gt/guida.js';
+import * as pistaF from '/_prova-gt-fisica.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
 import { creaTracce, creaSguardo, creaSpecchio } from '/binotto-gt/viste.js';
 
 const $ = id => document.getElementById(id);
 // ogni veicolo ha i suoi valori: di base quelli scelti dal proprietario, poi quelli dei cursori
-const valoriDi = k => ({ ...GUIDA, ...VEICOLI[k].guida });
+// due fisiche: quella del gioco (guida.js, tutti i veicoli) e quella nuova (_prova-gt-fisica.js, per ora solo la GT)
+const valoriDi = k => ({
+  gioco: { ...gioco.GUIDA, ...VEICOLI[k].guida },
+  pista: { ...pistaF.VALORI }
+});
 const valori = Object.fromEntries(Object.keys(VEICOLI).map(k => [k, valoriDi(k)]));
 const COLORI = {
   gt: '#c8102e',
@@ -32,6 +36,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
 const suoni = creaSuoni();
 let chi = 'gt',
   vecchia = false,
+  padVisto = false,
   pista = pistaDa(PISTE[0].id),
   scena = creaScena(pista, renderer),
   auto,
@@ -49,11 +54,9 @@ function vesti() {
   scena.add(disegno.gruppo);
 }
 function mettiAuto(posto = partenza(pista)) {
-  auto = vecchia
-    ? oggi.nuovaAuto(posto.x, posto.z, posto.h)
-    : nuovaAuto(posto.x, posto.z, posto.h, VEICOLI[chi]);
+  auto = (vecchia ? gioco : pistaF).nuovaAuto(posto.x, posto.z, posto.h, VEICOLI[chi], chi);
   auto.indice = posto.indice;
-  auto.guida = valori[chi];
+  auto.guida = valori[chi][vecchia ? 'gioco' : 'pista'];
   camPos.set(auto.x - Math.sin(auto.h) * 7, 2.6, auto.z - Math.cos(auto.h) * 7);
   camH = auto.h;
 }
@@ -75,7 +78,7 @@ function rimetti() {
 // --- pannello
 function scegli(k) {
   chi = k;
-  if (k !== 'gt') vecchia = false;
+  vecchia = !pistaF.PISTA[k]; // gli altri veicoli hanno per ora solo la guida del gioco
   scriviPannello();
   suoni.veicolo(VEICOLI[k].motore);
   vesti();
@@ -89,7 +92,11 @@ function scriviPannello() {
   $('nuova').classList.toggle('scelto', !vecchia);
   $('vecchia').classList.toggle('scelto', vecchia);
   $('valori').textContent = '';
-  scritte.forEach(f => f());
+  $('nuova').disabled = !pistaF.PISTA[chi];
+  $('confronto').textContent = pistaF.PISTA[chi]
+    ? 'X sul pad o F sulla tastiera: si passa dall’una all’altra mentre si guida.'
+    : 'Per ora la fisica nuova c’è solo sulla GT.';
+  mettiCursori();
 }
 for (const [k, D] of Object.entries(VEICOLI)) {
   const b = document.createElement('button');
@@ -108,39 +115,50 @@ $('pista').onchange = () => {
   ricomincia();
   $('pista').blur();
 };
-$('nuova').onclick = e => ((vecchia = false), scriviPannello(), ricomincia(), e.currentTarget.blur());
-// la guida di oggi esiste solo per la GT
-$('vecchia').onclick = e => (
-  (vecchia = true),
-  chi === 'gt' ? (scriviPannello(), ricomincia()) : ((chi = 'gt'), scegli('gt')),
-  e.currentTarget.blur()
-);
-const scritte = [];
-for (const [k, nome, da, a, passetto] of CURSORI) {
-  const l = document.createElement('label');
-  l.className = 'cursore';
-  l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="${da}" max="${a}" step="${passetto}">`;
-  const i = l.querySelector('input'),
-    scrivi = () => (
-      (i.value = valori[chi][k]),
-      (l.querySelector('b').textContent = Math.round(valori[chi][k] * 100) + '%')
-    );
-  i.oninput = () => ((valori[chi][k] = Number(i.value)), scrivi());
-  i.onchange = () => i.blur();
-  scritte.push(scrivi);
-  scrivi();
-  $('cursori').append(l);
+// si cambia fisica restando dove si è, con la stessa velocità: così si confronta la stessa curva
+function cambiaFisica(v) {
+  if (v === vecchia || !pistaF.PISTA[chi]) return;
+  vecchia = v;
+  const p = auto,
+    cam = [camPos.clone(), camH];
+  mettiAuto(p);
+  camPos.copy(cam[0]);
+  camH = cam[1];
+  for (const k of ['u', 'v', 'r', 'marcia', 'giri', 'sterzo', 'volante']) auto[k] = p[k];
+  auto.ruote.forEach((w, i) => ((w.giro = auto.u / auto.def.raggio), (w.vista = p.ruote[i].vista)));
+  scriviPannello();
+}
+$('nuova').onclick = e => (cambiaFisica(false), e.currentTarget.blur());
+$('vecchia').onclick = e => (cambiaFisica(true), e.currentTarget.blur());
+const manopole = () => (vecchia ? gioco.CURSORI : pistaF.MANOPOLE),
+  ora = () => valori[chi][vecchia ? 'gioco' : 'pista'];
+function mettiCursori() {
+  $('cursori').textContent = '';
+  for (const [k, nome, da, a, passetto] of manopole()) {
+    const l = document.createElement('label');
+    l.className = 'cursore';
+    l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="${da}" max="${a}" step="${passetto}">`;
+    const i = l.querySelector('input'),
+      scrivi = () => (l.querySelector('b').textContent = Math.round(ora()[k] * 100) + '%');
+    i.value = ora()[k];
+    i.oninput = () => ((ora()[k] = Number(i.value)), scrivi());
+    i.onchange = () => i.blur();
+    scrivi();
+    $('cursori').append(l);
+  }
 }
 $('base').onclick = e => (
-  Object.assign(valori[chi], valoriDi(chi)),
-  scritte.forEach(f => f()),
+  Object.assign(ora(), valoriDi(chi)[vecchia ? 'gioco' : 'pista']),
+  mettiCursori(),
   e.currentTarget.blur()
 );
 $('copia').onclick = async e => {
   const b = e.currentTarget,
     testo =
-      `Binotto GT, ${VEICOLI[chi].nome}: ` +
-      CURSORI.map(([k, nome]) => `${nome} ${Math.round(valori[chi][k] * 100)}%`).join(', ');
+      `Binotto GT, ${VEICOLI[chi].nome}, ${vecchia ? 'com’è nel gioco' : 'fisica nuova'}: ` +
+      manopole()
+        .map(([k, nome]) => `${nome} ${Math.round(ora()[k] * 100)}%`)
+        .join(', ');
   try {
     await navigator.clipboard.writeText(testo);
     b.textContent = 'Copiati';
@@ -155,6 +173,8 @@ $('volume').oninput = () => (
   suoni.regolaVolume($('volume').value),
   ($('vol').textContent = Math.round($('volume').value * 100) + '%')
 );
+$('vibrazione').oninput = () => ($('vib').textContent = Math.round($('vibrazione').value * 100) + '%');
+$('vibrazione').onchange = () => $('vibrazione').blur();
 $('volume').onchange = () => $('volume').blur();
 for (const id of ['trazione', 'abs', 'mano', 'retro']) $(id).onchange = () => $(id).blur();
 
@@ -182,6 +202,7 @@ addEventListener('keydown', e => {
   tasti.add(e.code);
   if (e.code === 'KeyC') vista = (vista + 1) % 4;
   if (e.code === 'KeyR') rimetti();
+  if (e.code === 'KeyF') cambiaFisica(!vecchia);
   if (e.code === 'KeyE') auto.chiesta = 1;
   if (e.code === 'KeyQ') auto.chiesta = -1;
   if (e.code === 'Escape') ferma();
@@ -202,10 +223,17 @@ function controller() {
   }
 }
 function comandi() {
-  const aiuti = { trazione: $('trazione').checked, abs: $('abs').checked };
+  const livello = Number($('trazione').value);
+  const aiuti = { trazione: vecchia ? livello > 0 : livello, abs: $('abs').checked };
   const comune = { aiuti, cambioAMano: $('mano').checked };
-  if (automatico) return { ...pilota(pista, auto, localizza), ...comune };
+  if (automatico) return { ...(vecchia ? gioco : pistaF).pilota(pista, auto, localizza), ...comune };
   const p = controller();
+  if (!!p !== padVisto) {
+    padVisto = !!p;
+    $('pad').textContent = p
+      ? 'Pad collegato: ' + p.id.split('(')[0].trim()
+      : 'Nessun pad: premi un tasto qualsiasi del pad.';
+  }
   const c = {
     sterzo: (giu('ArrowLeft', 'KeyA') ? 1 : 0) - (giu('ArrowRight', 'KeyD') ? 1 : 0),
     gas: giu('ArrowUp', 'KeyW') ? 1 : 0,
@@ -220,6 +248,7 @@ function comandi() {
       appena = i => premuti[i] && !padPrima[i];
     if (appena(3)) vista = (vista + 1) % 4;
     if (appena(8)) rimetti();
+    if (appena(2)) cambiaFisica(!vecchia);
     if (appena(5)) auto.chiesta = 1;
     if (appena(4)) auto.chiesta = -1;
     padPrima = premuti;
@@ -229,6 +258,18 @@ function comandi() {
       return { sterzo: -Math.sign(s) * Math.abs(s) ** 1.4, gas, freno, manoFreno: premuti[0], ...comune };
   }
   return { ...c, ...comune, aiuti: { ...aiuti, sterzoDolce: true } };
+}
+
+// il pad trema quando le gomme arrivano al limite, sui cordoli e sull'erba
+let tremaDopo = 0;
+function trema(ora) {
+  const forza = Number($('vibrazione').value);
+  if (vecchia || !forza || ora < tremaDopo) return;
+  tremaDopo = ora + 60;
+  const motore = controller()?.vibrationActuator;
+  const [strongMagnitude, weakMagnitude] = pistaF.vibra(auto).map(x => x * forza);
+  if (motore?.playEffect && (strongMagnitude > 0.02 || weakMagnitude > 0.02))
+    motore.playEffect('dual-rumble', { duration: 90, strongMagnitude, weakMagnitude }).catch(() => {});
 }
 
 const occhi = creaSguardo(renderer.domElement, { dietro: () => giu('KeyB'), controller }),
@@ -287,7 +328,8 @@ function quadro(ora) {
   if (accesa) {
     const c = comandi();
     resto += dt;
-    const F = vecchia ? oggi : { passo, PASSO };
+    const F = vecchia ? gioco : pistaF,
+      PASSO = F.PASSO;
     while (resto >= PASSO) {
       resto -= PASSO;
       F.passo(auto, c, (x, z, i) => fondo(pista, x, z, i), PASSO);
@@ -298,13 +340,13 @@ function quadro(ora) {
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }
     auto.frena = c.freno > 0.05;
-    if (vecchia) Object.assign(auto, { gas: c.gas, slitta: 0 });
+    trema(ora);
     suoni.aggiorna(auto);
     fumo.passo(auto, dt);
   }
   const vel = Math.hypot(auto.u, auto.v);
   if (disegno) {
-    disegno.aggiorna(auto, vecchia ? oggi.compressioni(auto) : compressioni(auto));
+    disegno.aggiorna(auto, (vecchia ? gioco : pistaF).compressioni(auto));
     disegno.gruppo.visible = vista === 0 || vista === 3;
     disegno.dentro(vista === 3);
   }
@@ -313,7 +355,7 @@ function quadro(ora) {
   $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
   const gradi = vel > 4 && auto.u > 0 ? Math.abs(Math.atan2(auto.v, auto.u)) * 57.3 : 0;
   $('angolo').textContent = gradi > 9 ? `di traverso ${Math.round(gradi)}°` : 'in linea';
-  const limite = vecchia ? oggi.GT.limitatore : auto.def.limitatore;
+  const limite = auto.def.limitatore;
   $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';
   occhi.muovi(dt);
   muoviCamera(dt);
@@ -340,6 +382,7 @@ window.provaGT = {
     return scena;
   },
   scegli,
+  cambiaFisica,
   suoni,
   get sguardo() {
     return occhi.angolo;
