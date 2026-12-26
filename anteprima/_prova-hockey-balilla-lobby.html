@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · Hockey e balilla nella Lobby</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): air hockey e calcio balilla dentro la Lobby
+     3D vera, coi server veri dentro la pagina (?ritardo=100: ms di rete finta). window.prova: vai('hockey'|'balilla')
+     porta al tavolo e preme E; hockey e balilla sono i server. Senza Lobby, più leggera: _prova-hockey-balilla.html. -->
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body>
+<script type="module">
+localStorage.setItem('binottoland-sound', 'off');
+const { AirHockeyHub } = await import('./server/club/airhockey-hub.js');
+const { BalillaHub } = await import('./server/club/balilla-hub.js');
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+const ritardo = Number(new URLSearchParams(location.search).get('ritardo') || 0) / 2;
+const poi = fn => m => setTimeout(() => fn(m), ritardo);
+const hockey = new AirHockeyHub(),
+  balilla = new BalillaHub();
+const wsH = { send: poi(m => dispatchEvent(new CustomEvent('binottoland-airhockey', { detail: JSON.parse(m) }))) },
+  wsB = { send: poi(m => window.lobby?.balillaState(JSON.parse(m))) };
+const suH = poi(m => hockey.message(wsH, 'io', m)),
+  suB = poi(m => balilla.message(wsB, 'io', m));
+const app = new Proxy(
+  {
+    games: undefined,
+    peers: () => [],
+    me: () => ({ id: 'io', name: 'Tu' }),
+    rouletteSend: m => (m?.type === 'airhockey' && suH(m), true),
+    balillaSend: m => (suB(m), true)
+  },
+  { get: (t, k) => (k in t ? t[k] : () => null) }
+);
+const { createLobby3D } = await import('./lobby3d/lobby3d.js?x=' + Date.now());
+const lobby = createLobby3D(app);
+lobby.show();
+window.lobby = lobby;
+while (!lobby.loading().ready) await pausa(300);
+const E = tipo => dispatchEvent(new KeyboardEvent(tipo, { code: 'KeyE', key: 'e', bubbles: true }));
+window.prova = {
+  hockey,
+  balilla,
+  async vai(gioco) {
+    const { x, z, g } = gioco === 'hockey' ? { x: -15.6, z: -0.27, g: -Math.PI / 2 } : { x: -11.5, z: -1.64, g: -Math.PI / 2 };
+    lobby.place(x, z, g, 0);
+    await pausa(500);
+    const vicino = lobby.near();
+    E('keydown');
+    await pausa(300);
+    E('keyup');
+    return vicino;
+  }
+};
+window.pronto = true;
+</script>
+</body></html>

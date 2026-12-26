@@ -9,7 +9,9 @@
 export const TABLE = { PX: 0.99, PY: 0.495, GOAL: 0.13, Z: 0.79 };
 export const PUCK = { r: 0.0318, h: 0.0055 };
 export const MALLET = { r: 0.0475, vmax: 7 }; // mano: fino a 7 m/s
-export const TARGET = 7; // vince chi arriva a 7
+export const TARGET = 7; // vince chi arriva a 7, se chi apre il tavolo non sceglie altro
+export const TARGETS = [5, 7, 10]; // scelta di chi apre il tavolo (proprietario, 26 dicembre 2026)
+const RECUPERO = 0.06; // s (vedi mano)
 const G = 9.81;
 const MU = 0.004; // attrito sul cuscino d'aria (rallenta di circa 4 cm/s ogni secondo)
 const DRAG = 0.012; // resistenza dell'aria (per metro): conta solo a velocità alte
@@ -55,6 +57,22 @@ export function aim(g, side, x, y) {
   const b = malletBox(side);
   g.m[side].tx = clamp(Number(x) || 0, b.x0, b.x1);
   g.m[side].ty = clamp(Number(y) || 0, -b.y, b.y);
+  g.m[side].v = Infinity;
+}
+// Lo stesso per una persona: ogni comando dice in quanto tempo la mano ha fatto quel pezzo (d, secondi) e il piattello
+// ci va alla stessa velocità. Prima ci saltava sempre a 7 m/s e poi stava fermo: un tocco piano poteva diventare un tiro
+// fortissimo, e i colpi non si dosavano (26 dicembre 2026). Se è rimasto indietro recupera in RECUPERO secondi.
+export function mano(g, side, x, y, d) {
+  const m = g.m[side],
+    px = m.tx,
+    py = m.ty,
+    tempo = clamp(Number(d) || 1 / 60, 1 / 125, 0.05);
+  aim(g, side, x, y);
+  m.v = Math.max(
+    0.2,
+    Math.hypot(m.tx - px, m.ty - py) / tempo,
+    Math.hypot(m.tx - m.x, m.ty - m.y) / RECUPERO
+  );
 }
 
 function moveMallet(g, side, h) {
@@ -63,7 +81,7 @@ function moveMallet(g, side, h) {
   let dx = m.tx - m.x,
     dy = m.ty - m.y;
   const d = Math.hypot(dx, dy),
-    max = m.vmax * h;
+    max = Math.min(m.vmax, m.v ?? Infinity) * h;
   if (d > max) {
     dx *= max / d;
     dy *= max / d;

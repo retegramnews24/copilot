@@ -79,7 +79,10 @@ export const HELP = [
       ],
       ['Difesa o attacco', 'Q cambia, oppure 1 e 2'],
       ['Pallina', 'Spazio la butta in campo (anche dopo un gol)'],
-      ['Velocità delle stecche', '+ e -'],
+      [
+        'Sensibilità',
+        '🎚 in basso a destra; mentre giochi + e - per la rotazione, frecce su e giù per lo spostamento'
+      ],
       ['Liberare il mouse', 'Esc'],
       ['Lasciare il tavolo', 'E, o Esc col mouse libero']
     ],
@@ -91,8 +94,25 @@ export const HELP = [
       ['Difesa o attacco', '🔄 in basso a sinistra'],
       ['Pallina', 'tocco veloce al centro del campo (anche dopo un gol)'],
       ['Vista e zoom', 'trascina su e giù i riquadri «Vista» e «Zoom»'],
-      ['Taratura', '⚙ in alto a sinistra'],
+      ['Sensibilità e vista', '«⚙» qui sopra'],
       ['Lasciare il tavolo', '✕ in basso a destra']
+    ]
+  },
+  {
+    key: 'airhockey',
+    title: 'Air hockey',
+    pc: [
+      ['Giocare', 'muovi il mouse: il piattello lo segue; oppure le frecce o WASD'],
+      ['Quanti gol', '5, 7 o 10: li sceglie chi apre il tavolo, prima del primo gol'],
+      ['Sensibilità', '🎚 in basso a destra, oppure + e -'],
+      ['Premio', 'in due, chi vince prende 5 gettoni nel vassoio della macchinetta del cambio'],
+      ['Di nuovo', 'Spazio a partita finita']
+    ],
+    touch: [
+      ['Giocare', 'muovi il dito sul tavolo: il piattello sta appena sopra'],
+      ['Quanti gol', '5, 7 o 10: li sceglie chi apre il tavolo, prima del primo gol'],
+      ['Sensibilità', '🎚 in basso a destra'],
+      ['Premio', 'in due, chi vince prende 5 gettoni nel vassoio della macchinetta del cambio']
     ]
   },
   {

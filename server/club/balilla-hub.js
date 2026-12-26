@@ -7,7 +7,7 @@ import {
   newField,
   simulate,
   throwIn,
-  control,
+  comanda,
   swapSides,
   tuneField,
   packBallRods,
@@ -136,7 +136,17 @@ export class BalillaHub {
     }
     member.seenAt = Date.now();
     // chi è seduto e muove o rimette la pallina: il tavolo riparte se si era fermato per inattività
-    if (member.slot >= 0 && (b.action === 'input' || b.action === 'ready')) {
+    // (con le aste ferme il telefono ripete il comando per misurare la rete: quello non conta)
+    const comando = b.action === 'input' && [b.pair, b.slide, b.angle].join(),
+      ripetuto = comando && comando === member.comando;
+    if (comando) {
+      member.comando = comando;
+      if (Number.isInteger(b.n)) {
+        member.k = b.n;
+        member.kt = Date.now();
+      }
+    }
+    if (member.slot >= 0 && ((comando && !ripetuto) || b.action === 'ready')) {
       this.lastInput = Date.now();
       if (!this.timer && !this.field.finished) this.start();
     }
@@ -261,6 +271,7 @@ export class BalillaHub {
       Number.isFinite(b.slide) &&
       Number.isFinite(b.angle)
     ) {
+      this.avanza(); // il comando vale da quando arriva, non dal prossimo giro del server
       const team = Math.floor(member.slot / 2),
         mate = this.field.bar && this.mate(member),
         pair = this.mode === 4 || mate ? member.slot % 2 : b.pair === 0 ? 0 : 1;
@@ -273,7 +284,7 @@ export class BalillaHub {
           rod.tAngle = rod.angle;
         });
       }
-      control(this.field, team, pair, b.slide, b.angle);
+      comanda(this.field, team, pair, b.slide, b.angle, b.d / 1000);
     } else if (member.slot >= 0 && b.action === 'again' && this.field.finished && !this.charging) {
       // nuova partita a partita finita (il punteggio non si azzera più a metà: niente comando «reset»).
       // Un gettone solo, di chi la chiede (scelta del proprietario, 30 novembre 2026: come un balilla vero); senza
@@ -336,18 +347,28 @@ export class BalillaHub {
     else if (was && !this.field.practice) tuneField(this.field);
     if (seated.length) this.start();
   }
+  // la partita fino ad adesso, a passi di 1/240 di secondo
+  avanza(now = Date.now()) {
+    if (!this.timer || this.paused(now)) return;
+    this.resto += Math.min(0.12, (now - this.ultimo) / 1000);
+    this.ultimo = now;
+    while (this.resto >= 1 / 240) {
+      simulate(this.field, 1 / 240);
+      this.resto -= 1 / 240;
+    }
+  }
   start() {
     if (this.timer || (this.field.bar ? !this.seated().length : this.seated().length !== this.mode)) return;
-    let last = Date.now(),
-      carry = 0;
-    this.lastInput = Math.max(this.lastInput || 0, last);
+    this.ultimo = Date.now();
+    this.resto = 0;
+    this.lastInput = Math.max(this.lastInput || 0, this.ultimo);
     this.timer = setInterval(() => {
       const now = Date.now();
       this.sweep(now);
       if (!this.timer) return;
       if (this.paused(now)) {
-        last = now;
-        carry = 0;
+        this.ultimo = now;
+        this.resto = 0;
         this.broadcast();
         return;
       }
@@ -357,12 +378,7 @@ export class BalillaHub {
         this.stop();
         return;
       }
-      carry += Math.min(0.12, (now - last) / 1000);
-      last = now;
-      while (carry >= 1 / 120) {
-        simulate(this.field, 1 / 120);
-        carry -= 1 / 120;
-      }
+      this.avanza(now);
       if (this.field.swap !== this.swap) {
         this.swap = this.field.swap;
         if (this.mode === 4) this.changeSides();
@@ -403,10 +419,15 @@ export class BalillaHub {
   }
   // elsewhere: la stessa persona è già seduta da un altro dispositivo (il telefono lo scrive invece di «Aspetto il
   // posto…», analisi 9.7)
-  payload(slot, field, occupied, local, elsewhere = false) {
+  // k e ka: l'ultimo comando di chi riceve e da quanti ms è arrivato (public/lobby3d/anticipo.js)
+  payload(m, field, occupied) {
+    const { slot, local } = m,
+      elsewhere = this.elsewhere(m),
+      now = Date.now(),
+      tuoi = m.k ? `"k":${m.k},"ka":${now - m.kt},` : '';
     // t: ora del server, per chi guarda (ridisegna il tavolo tra due messaggi, docs/partite-dal-vivo.md); fuori dal
     // campo, così un tavolo fermo non si rimanda (broadcast confronta il campo)
-    return `{"type":"balilla","t":${Date.now()},"mode":${this.mode},"slot":${slot},"occupied":${occupied},"playing":${!!this.timer},"paused":${!!this.timer && this.paused()},"busy":${this.busy() && !local},"elsewhere":${elsewhere},"field":${field}}`;
+    return `{"type":"balilla","t":${now},${tuoi}"mode":${this.mode},"slot":${slot},"occupied":${occupied},"playing":${!!this.timer},"paused":${!!this.timer && this.paused()},"busy":${this.busy() && !local},"elsewhere":${elsewhere},"field":${field}}`;
   }
   elsewhere(m) {
     return m.slot < 0 && m.id != null && this.seated().some(v => v.id === m.id);
@@ -415,11 +436,9 @@ export class BalillaHub {
     try {
       ws.send(
         this.payload(
-          m.slot,
+          m,
           JSON.stringify(publicField(this.field)),
-          JSON.stringify(this.seated().map(v => v.slot)),
-          m.local,
-          this.elsewhere(m)
+          JSON.stringify(this.seated().map(v => v.slot))
         )
       );
     } catch {}
@@ -433,7 +452,7 @@ export class BalillaHub {
     this.last = key;
     for (const [ws, m] of this.viewers)
       try {
-        ws.send(this.payload(m.slot, field, occupied, m.local, this.elsewhere(m)));
+        ws.send(this.payload(m, field, occupied));
       } catch {}
   }
 }

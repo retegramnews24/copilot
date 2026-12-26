@@ -12,8 +12,11 @@
   verde, bianca e rossa, sui due fianchi e sulle due teste.
 - **Fisica vera:** aria, piattello, attrito come un tavolo vero.
 - **Giocatori:** in due dal vivo (ognuno dal suo telefono, come il calcio balilla) e da soli contro il computer.
-- **Regole:** vince chi arriva a 7; dopo un gol il disco va a chi l'ha subito.
-- **Gratis**, come il calcio balilla.
+- **Regole:** chi apre il tavolo sceglie se arrivare a 5, 7 o 10 (26 dicembre 2026; prima sempre 7), finché non c'è
+  il primo gol o a partita finita; dopo un gol il disco va a chi l'ha subito.
+- **Gratis.** Chi vince una partita **in due** prende **5 gettoni** nel vassoio della macchinetta del cambio (26 dicembre
+  2026), come al ping pong; contro il computer niente premio, e se uno va via la partita non vale più.
+- **Si gioca quasi sempre dal computer** (proprietario, 26 dicembre 2026): mouse e inquadratura vengono prima del telefono.
 
 ## Modello (`blender/airhockey_build.py` → `blender/airhockey.blend`, `public/lobby3d/models/airhockey.glb`)
 
@@ -55,8 +58,8 @@
 - **Lobby 3D** (`public/lobby3d/airhockey.js`, posto in `macchinette.js`, `AH`): tavolo a x -13, z 0 lungo x; i posti
   «Air hockey · Rosso» e «Air hockey · Blu» alle teste (`airhockey-0`, `airhockey-1`, anche nell'elenco delle macchine
   della posa: gli altri vedono «la sta usando…»). Da seduti la visuale è da dietro la propria porta, in alto; il
-  proprio piattello segue subito il dito o il mouse sul piano (o le frecce / WASD), e va al server al massimo 30 volte al
-  secondo. Chi gioca vede il disco più nuovo mandato avanti per il tempo passato, chi guarda il tavolo 80 ms indietro
+  proprio piattello segue subito il dito o il mouse sul piano (o le frecce / WASD), e va al server al massimo 60 volte al
+  secondo. Chi gioca vede il disco previsto (qui sotto), chi guarda il tavolo 80 ms indietro
   mosso tra due messaggi. Segnapunti sui due display (rosso a sinistra, blu a destra, «COMPUTER» o «IN DUE», a fine
   partita chi vince); «Di nuovo» (Spazio) a partita finita. Suoni fatti al volo: colpo di plastica, sponda, disco nella
   porta con il segnale.
@@ -64,6 +67,22 @@
 - Prove: `tests/airhockey.test.mjs` (attrito, sponde, gol e porta, tiro e metà campo, partite del computer, messaggio,
   server). Provato in un browser senza finestra con il server dentro la pagina: seduti al rosso contro il computer, il
   piattello segue il mouse, il computer segna, con Bruno al blu si riparte in due.
+
+## Rinfrescata del 26 dicembre 2026
+
+- **Colpi dosati** (`mano` in `airhockey-fisica.js`): ogni comando dice in quanto tempo la mano ha fatto quel pezzo e il
+  piattello ci va a quella velocità. Prima scattava sempre a 7 m/s: anche un tocco piano poteva essere un tiro forte.
+- **Colpo subito, anche con la rete lenta** (`public/lobby3d/anticipo.js`, anche per il calcio balilla): dall'ultimo
+  messaggio il telefono rifà la stessa fisica fino ad adesso, coi comandi che il server non ha ancora visto (`n`, e il
+  server risponde `k` e `ka`). Decide sempre il server; la differenza si riassorbe in un attimo.
+- **Visuale** calcolata: tutto il tavolo nello schermo con qualunque finestra. Da seduti l'arco col segnapunti non si
+  disegna (starebbe davanti al campo) e il punteggio è grande in alto. Il modello non cambia: le luci calcolate
+  riconoscono i pezzi dalla forma.
+- **Effetti** (`public/lobby3d/effetti-tavolo.js`, comuni col balilla): scia nei tiri, cerchi dei colpi, «GOL!», coriandoli,
+  strisce luminose che lampeggiano del colore di chi segna, vibrazione, suoni nuovi, soffio dell'aria per chi gioca.
+- **Sensibilità**: «🎚» in basso a destra o tasti + e -, salvata sul dispositivo.
+- Prove: `anteprima/_prova-hockey-balilla.html` (tavolo da solo, ritardo di rete finto) e
+  `anteprima/_prova-hockey-balilla-lobby.html` (nella Lobby vera).
 
 ## Da fare
 

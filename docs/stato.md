@@ -8,6 +8,20 @@ qui resta al massimo una riga.
 Aggiornato il 26 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
+## In corso
+
+- **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
+  sensibilità, punteggio grande, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
+  (`docs/air-hockey.md`, `docs/balilla.md`). Su `staging` dal 26 dicembre 2026, non su `main`.
+  **Da provare:** mouse e sensibilità su un computer vero, in due col server vero, il
+  premio, i suoni.
+- **Dopo: grafica nuova dei due tavoli (richiesta del proprietario, 26 dicembre 2026), dal suo computer con Blender:**
+  materiali, luci, riflessi e modelli più dettagliati, anche con più poligoni. Sorgenti `blender/airhockey_build.py`,
+  `blender/airhockey.blend`, `blender/tavolo-balilla.blend`, `blender/omino.blend`. Da ricordare: rifare lì i rialzi ai
+  lati delle porte del balilla; nel gioco l'hockey cerca per nome `tavolo`, `piano`, `schermo_a`, `schermo_b`, `disco`,
+  `piattello_*` e il materiale `led_blu`, il balilla `bal_campo` e `bal_sponda`; cambiando i pezzi fermi va rifatto il
+  calcolo delle luci della sala giochi (`scripts/sale-luci.mjs`) e l'impronta (`scripts/impronta-lobby.mjs`).
+
 ## Versioni
 
 - `main` e `staging`: **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
@@ -747,9 +761,8 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
   video prima «con permesso» (`public/cinema/lettore.js`). Provato nell'anteprima (`/_prova-olografico-sala.html`),
   `test:pagine` passa con l'impronta nuova. **Da provare su staging sul telefono:** si vede il film del cinema vero,
   un canale TV, se scalda di più (il suono sotto l'ologramma non c'è più: muto, scelta del proprietario).
-- **Calcio balilla, guasto trovato di passaggio (12 dicembre):** `npm run test:partite-lunghe` fallisce col seme 792,
-  «palla nel tavolo a 30.45 s» (`node tests/partite-lunghe.mjs --seme 792`). Non c'entra col biliardo: quel seme non
-  era mai stato raggiunto prima. Da sistemare.
+- **Calcio balilla, seme 792: corretto (26 dicembre).** Rasente al palo la palla attraversava il fondo, e sul bordo
+  esatto della porta il gol non era visto. Quasi 2.000 partite a caso senza più palle fuori.
 - **Stanza segreta (uscita con la 1.1.4; `docs/finiture-lobby.md`, «Stanza segreta senza fermate»):** resta un blocco
   al primo cambio della porta. Se dà fastidio: provarlo su Telegram per computer coi DevTools
   (`docs/prove-con-devtools.md`). Le tre prove di Fable sul telefono: la barra arriva a «Lobby pronta», in Debug
