@@ -71,6 +71,8 @@ function angoliDentro(A, B, trovati) {
 // due auto si toccano? { nx, nz: da A verso B, dentro: metri, x, z: dove } o null
 export function tocco(a, b) {
   if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > 36) return null;
+  // al ponte di Suzuka una passa sopra e l'altra sotto
+  if (Math.abs((a.y || 0) - (b.y || 0)) > 3) return null;
   const A = rettangolo(a),
     B = rettangolo(b),
     dx = B.x - A.x,

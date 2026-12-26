@@ -10,11 +10,12 @@ giochi).
 
 ## In corso
 
-- **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa provata e approvata dal proprietario. Le
-  altre 12 («vai avanti da solo senza test a destra, poi li provo tutti assieme») hanno le quote ma **non sono finite**:
-  resta l'elenco «Da fare» in `docs/binotto-gt.md`, «Salite e discese» (prima di tutto il ponte di Suzuka e i muri di
-  Monaco). Il lavoro è sul ramo `claude/zealous-einstein-wtca5f`, non ancora su `staging`. Un'altra sessione lavora alla
-  fisica delle auto: attenzione a `guida.js` quando si uniscono.
+- **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa approvata dal proprietario; le altre 12
+  finite (ponte di Suzuka, muro nel tornante di Monaco) e **aspettano la sua prova**, tutte insieme in una pagina sola
+  (`docs/binotto-gt.md`, «Salite e discese»). Il lavoro è sul ramo `claude/peaceful-turing-qoij67` (parte da
+  `claude/zealous-einstein-wtca5f`): **niente su `staging` o `main` prima della sua prova**. Da chiedergli: record da
+  azzerare, traguardo di Silverstone e Monaco. Un'altra sessione lavora alla fisica delle auto: questo giro non ha toccato
+  `guida.js`, ma quello delle salite di Spa sì: attenzione quando si uniscono.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.

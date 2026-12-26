@@ -73,7 +73,7 @@ function ricomincia() {
   $('migliore').textContent = '–';
 }
 function rimetti() {
-  const p = pista.punti[localizza(pista, auto.x, auto.z).i];
+  const p = pista.punti[localizza(pista, auto.x, auto.z, auto.indice).i];
   mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: pista.punti.indexOf(p) });
   sporca(giro);
 }
@@ -109,9 +109,16 @@ for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
 $('pista').value = pista.id;
 $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
+  // la pista di prima si libera: girandole tutte la memoria della scheda si riempirebbe
+  disegno?.gruppo.removeFromParent();
+  scena.traverse(o => {
+    o.geometry?.dispose();
+    for (const m of [o.material].flat()) (m?.map?.dispose(), m?.dispose());
+  });
   scena = creaScena(pista, renderer);
   fumo = creaTracce(scena, sotto);
   disegnaProfilo();
+  scriviPunti();
   if (disegno) scena.add(disegno.gruppo);
   ricomincia();
   $('pista').blur();
@@ -208,7 +215,69 @@ function vaiA(s) {
   mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: i });
   sporca(giro);
 }
+// i punti da guardare di ogni pista: un tasto porta lì, 60 m prima
+const PUNTI = {
+  spa: [['Raidillon', 1010]],
+  monza: [['Discesa', 3087]],
+  imola: [
+    ['Discesa', 2524],
+    ['Salita', 2868]
+  ],
+  suzuka: [
+    ['Sotto il ponte', 2293],
+    ['Sopra il ponte', 4640],
+    ['Discesa 13%', 5490]
+  ],
+  canada: [
+    ['Dosso', 629],
+    ['Tornante', 2857]
+  ],
+  melbourne: [['Dosso', 1009]],
+  barcellona: [
+    ['Salita', 2491],
+    ['Discesa', 4487]
+  ],
+  silverstone: [['Discesa', 2403]],
+  hockenheim: [['Tornante', 2088]],
+  nurburgring: [
+    ['Discesa', 1794],
+    ['Salita', 2792]
+  ],
+  interlagos: [
+    ['Discesa 15%', 350],
+    ['Salita', 3341]
+  ],
+  redbullring: [
+    ['Salita 13%', 1230],
+    ['Discesa 14%', 4150]
+  ],
+  monaco: [
+    ['Tornante', 340],
+    ['Sotto il muro', 1300],
+    ['Salita', 2804]
+  ]
+};
+const girate = new Set();
+function scriviPunti() {
+  girate.add(pista.id);
+  $('viste').textContent = `Piste aperte: ${girate.size} di ${PISTE.length}`;
+  $('punti').replaceChildren(
+    ...(PUNTI[pista.id] || []).map(([nome, s]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = nome;
+      b.onclick = () => (vaiA(s - 60), b.blur());
+      return b;
+    })
+  );
+}
+$('dopo').onclick = e => {
+  $('pista').selectedIndex = ($('pista').selectedIndex + 1) % PISTE.length;
+  $('pista').onchange();
+  e.currentTarget.blur();
+};
 disegnaProfilo();
+scriviPunti();
 
 // --- comandi
 const tasti = new Set();
