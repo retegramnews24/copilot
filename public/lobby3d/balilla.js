@@ -13,16 +13,20 @@ import {
   ROD_H,
   ROD_R,
   MAX_ANGLE,
-  TUNING_LIMITS,
-  rodTurnStep,
-  rodStep,
   cornerHeight,
   cornerPlanes,
-  readField
-} from './balilla-rules.js?v=ac648ae934';
+  readField,
+  comanda,
+  simulate,
+  tableTuning
+} from './balilla-rules.js?v=4ae4a167b7';
+import { creaAnticipo, adesso, RIPETI } from './anticipo.js?v=3279d0611f';
+import { creaEffetti, creaTabellone, creaSensibilita, vibra, TINTE } from './effetti-tavolo.js?v=f55866b4e1';
 // chi guarda (non seduto) vede il tavolo VIEW_DELAY ms indietro, con palla e aste mosse tra due messaggi già
 // arrivati: niente salti quando la rete arriva a scatti (docs/partite-dal-vivo.md)
 const VIEW_DELAY = 80;
+const GIRA = 0.0105, // radianti per pixel di mouse: mezzo giro in 30 cm di schermo scarsi (300 pixel)
+  SCORRE = 0.0041; // corsa della stecca per pixel (1 = metà corsa)
 
 // posizione del tavolo nella sala giochi: messo dal proprietario in blender/sala-giochi.blend (6 dicembre 2026, poi
 // spostato verso la porta per fare posto al ping pong), girato di 90 gradi (il campo lungo z). Tutto il resto
@@ -85,6 +89,46 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     box(2 * END, 0.016, 0.013, brass, 0, 0.585, (RAIL + 0.032) * sign);
     for (const x of [-(L - 0.01), L - 0.01]) box(0.1, 0.2, 0.013, chrome, x, 0.675, (RAIL + 0.033) * sign);
   }
+  // panno da stadio: fasce chiare e scure tagliate a macchina, grana fine, bordi un po' più scuri. La stessa immagine
+  // copre campo e rialzi, stesa dall'alto con le coordinate del tavolo (stendi)
+  const prato = document.createElement('canvas');
+  prato.width = 1024;
+  prato.height = 600;
+  {
+    const c = prato.getContext('2d');
+    for (let i = 0; i < 10; i++) {
+      c.fillStyle = i % 2 ? '#ffffff' : '#d3dccf';
+      c.fillRect((i * 1024) / 10, 0, 103, 600);
+    }
+    let seme = 7;
+    const caso = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26000; i++) {
+      c.fillStyle = caso() < 0.5 ? 'rgba(0,30,0,.07)' : 'rgba(255,255,220,.08)';
+      c.fillRect(caso() * 1024, caso() * 600, 1.5, 3);
+    }
+    const bordo = c.createRadialGradient(512, 300, 250, 512, 300, 640);
+    bordo.addColorStop(0, 'rgba(0,20,5,0)');
+    bordo.addColorStop(1, 'rgba(0,20,5,.42)');
+    c.fillStyle = bordo;
+    c.fillRect(0, 0, 1024, 600);
+  }
+  const pratoTex = new THREE.CanvasTexture(prato);
+  pratoTex.colorSpace = THREE.SRGBColorSpace;
+  pratoTex.anisotropy = 8;
+  function stendi(o) {
+    table.updateMatrixWorld(true);
+    o.updateWorldMatrix(true, false);
+    const m = table.matrixWorld.clone().invert().multiply(o.matrixWorld),
+      pos = o.geometry.attributes.position,
+      uv = new Float32Array(pos.count * 2),
+      v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      uv.set([(v.x + L) / (2 * L), (v.z + W) / (2 * W)], i * 2);
+    }
+    o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
+  pitch.map = pratoTex;
   const fallbackLines = [];
   box(2 * L, 0.014, 2 * W, pitch, 0, TOP, 0);
   for (const s of [-1, 1]) {
@@ -138,18 +182,22 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
         geometry.computeVertexNormals();
-        mesh(geometry, pitch, 0, TOP + 0.0085, 0);
+        stendi(mesh(geometry, pitch, 0, TOP + 0.0085, 0));
       }
   // tavolo da bar fatto in Blender: mobile nero con gambe squadrate e piedini, sponde blu, campo verde
   // con le righe, rialzi negli angoli, bulloni in ottone, targhette Binottoland e Calcio balilla, uscita della palla
   nuovoCaricatore().load(new URL('models/tavolo-balilla.glb', import.meta.url).href, gltf => {
     for (const part of cabinetParts) part.removeFromParent();
+    table.add(gltf.scene);
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
-      if (o.material.name === 'bal_campo') o.material.color.copy(pitch.color);
+      if (o.material.name === 'bal_campo') {
+        o.material.color.copy(pitch.color);
+        o.material.map = pratoTex;
+        stendi(o);
+      }
       if (o.material.name === 'bal_sponda') o.material.color.copy(railLining.color);
     });
-    table.add(gltf.scene);
   });
   // pallottoliere del punteggio sulla sponda dal lato dei rossi: 10 palline per squadra
   const beads = [0, 1].map(team => {
@@ -237,7 +285,41 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       delete group.userData.nonUnire;
     }
   });
-  const ball = mesh(new THREE.SphereGeometry(0.017, 16, 12), white, 0, 0.758, 0);
+  // pallina bianca con le toppe scure: si vede rotolare
+  const pelle = document.createElement('canvas');
+  pelle.width = 256;
+  pelle.height = 128;
+  {
+    const c = pelle.getContext('2d');
+    c.fillStyle = '#fbfaf4';
+    c.fillRect(0, 0, 256, 128);
+    c.fillStyle = '#23262c';
+    // sei toppe: due ai poli e quattro attorno
+    c.fillRect(0, 0, 256, 13);
+    c.fillRect(0, 115, 256, 13);
+    for (let i = 0; i < 4; i++) {
+      c.beginPath();
+      c.ellipse(32 + i * 64, 64, 13, 13, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  const pelleTex = new THREE.CanvasTexture(pelle);
+  pelleTex.colorSpace = THREE.SRGBColorSpace;
+  const ball = mesh(
+    new THREE.SphereGeometry(0.017, 24, 16),
+    new THREE.MeshStandardMaterial({ map: pelleTex, roughness: 0.35 }),
+    0,
+    0.758,
+    0
+  );
+  const asse = new THREE.Vector3(),
+    giro = new THREE.Quaternion();
+  function rotola(dx, dz) {
+    const d = Math.hypot(dx, dz);
+    if (d < 1e-5 || d > 0.2) return;
+    ball.quaternion.premultiply(giro.setFromAxisAngle(asse.set(dz / d, 0, -dx / d), d / R));
+  }
+  const fx = creaEffetti(table, { y: TOP + 0.009, largo: R * 0.85, colore: '#ffffff' });
 
   // niente pannello: sul computer tasti (Spazio, Q, E, + e -), sul telefono gesti sul tavolo
   // col dito si trascina per giocare, un tocco veloce butta la pallina, l'asta più vicina al dito sceglie difesa o attacco
@@ -251,14 +333,8 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   el.append(exitChip);
   // riga di stato sempre visibile al tavolo (telefono e computer): punteggio, lato e coppia, pausa, chi fa uscire la
   // pallina. Prima non c'era niente: chi arrivava a un lato pieno non capiva perché le aste non rispondevano.
-  const statusBar = document.createElement('div');
-  statusBar.setAttribute('role', 'status');
-  statusBar.style.cssText =
-    'position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--ui-safe-top,0px) + ' +
-    (touchUI ? 12 : 58) +
-    'px);max-width:92vw;padding:6px 12px;border-radius:10px;background:rgba(10,8,16,.72);color:#fff;font:600 13px/1.35 system-ui,sans-serif;text-align:center;pointer-events:none;z-index:4;white-space:pre-line';
-  statusBar.hidden = true;
-  el.append(statusBar);
+  // Dal 26 dicembre 2026 il punteggio è grande, come all'air hockey (effetti-tavolo.js)
+  const tab = creaTabellone(el);
   // telefono: «🔄 Cambia coppia» e «⚙ Taratura» dietro il «?» della Plancia (scelta del proprietario: al tavolo in
   // vista solo «✕» e «?» ai lati; plancia.js, data-zona «aiuto»), pad di gioco sotto il tavolo e, ai lati, i pad
   // stretti per inclinare la visuale e per lo zoom, dentro i margini e lontani da «✕» e «?»
@@ -300,8 +376,8 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     } catch {}
   };
   const gear = document.createElement('button');
-  gear.textContent = '⚙ Taratura';
-  gear.setAttribute('aria-label', 'Taratura');
+  gear.textContent = '⚙ Sensibilità e vista';
+  gear.setAttribute('aria-label', 'Sensibilità e vista');
   gear.dataset.zona = 'aiuto';
   const tunePanel = document.createElement('div');
   tunePanel.style.cssText =
@@ -368,50 +444,38 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
   for (const c of touchControls) el.append(c);
   el.append(tunePanel);
   showTouch(false);
-  // sensibilità del mouse (tasti + e -), ricordata sul computer
-  const sensitivity = {
-    value: 1,
-    step(d) {
-      this.value = Math.round(Math.max(0.3, Math.min(2.5, this.value + d)) * 10) / 10;
-      try {
-        localStorage.setItem('balilla.sensitivity', String(this.value));
-      } catch {}
+  // sensibilità (mouse e dito), rotazione e spostamento per conto loro, ricordate su questo dispositivo: tondo «🎚» in
+  // basso a destra, oppure + e - (rotazione) e frecce su e giù (spostamento) mentre si gioca; sul telefono sono in cima
+  // alla taratura, dietro il «?»
+  let sensAvviso = 0;
+  const sensitivity = creaSensibilita(el, {
+    voci: [
+      { id: 'gira', nome: 'Rotazione', chiave: 'balilla.rotazione' },
+      { id: 'scorre', nome: 'Spostamento', chiave: 'balilla.spostamento' }
+    ],
+    avviso: t => {
+      clearTimeout(sensAvviso);
+      tab.scrivi(['Rossi', 'Blu'], net?.field.score || [0, 0], t);
+      sensAvviso = setTimeout(renderStatus, 1200);
     }
-  };
-  try {
-    sensitivity.value = Number(localStorage.getItem('balilla.sensitivity')) || 1;
-  } catch {}
+  });
+  tunePanel.prepend(sensitivity.righe());
   const host = el.querySelector('.l3d-gl') || el;
   let active = false,
     watching = false,
     team = 0,
     pair = 0,
     net = null,
-    netBall = null;
+    lastPhase = '',
+    mossa = 0;
   let lastWatch = 0,
     dirty = false,
     lastInput = 0,
     finger = null,
     tap = null,
     lastCamera = null;
-  // valori fissi del tavolo (tarati a mano): nessuna zona morta, vista inclinata di 60° verso il campo
-  const localSettings = { deadSlide: 0, deadSpin: 0, cameraPitch: 60 };
-  const deadState = { deadSlide: { sum: 0, time: -Infinity }, deadSpin: { sum: 0, time: -Infinity } };
-  function deadZone(key, delta, now) {
-    const limit = localSettings[key];
-    if (!limit || !delta) return delta;
-    const state = deadState[key];
-    if (now - state.time > 120) {
-      state.sum = 0;
-      state.passed = false;
-    }
-    state.time = now;
-    if (state.passed) return delta;
-    state.sum += delta;
-    if (Math.abs(state.sum) <= limit) return 0;
-    state.passed = true;
-    return state.sum - Math.sign(state.sum) * limit;
-  }
+  // vista inclinata di 60° verso il campo (sul telefono la cambia la taratura)
+  const localSettings = { cameraPitch: 60 };
   const mouseLocked = () => document.pointerLockElement === host;
   let hadLock = false,
     blurredAt = -1e9;
@@ -422,12 +486,14 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       return;
     }
     try {
-      host.requestPointerLock?.()?.then?.(
-        () => {
-          if (!active && mouseLocked()) document.exitPointerLock();
-        },
-        () => {}
-      );
+      // senza l'accelerazione del sistema (Windows, macOS), se il browser lo permette: la stecca segue la mano vera
+      const libero = () => {
+        if (!active && mouseLocked()) document.exitPointerLock();
+      };
+      const chiesto = host.requestPointerLock?.({ unadjustedMovement: true });
+      chiesto?.then?.(libero, e => {
+        if (e?.name === 'NotSupportedError') host.requestPointerLock()?.then?.(libero, () => {});
+      });
     } catch {}
   }
   document.addEventListener('pointerlockchange', () => {
@@ -468,18 +534,11 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     renderStatus();
   }
   function renderStatus() {
-    if (!active) {
-      statusBar.hidden = true;
-      return;
-    }
-    statusBar.hidden = false;
-    if (!net) {
-      statusBar.textContent = 'Collegamento al tavolo…';
-      return;
-    }
+    tab.mostra(active);
+    if (!active) return;
+    if (!net) return tab.scrivi(['Rossi', 'Blu'], [0, 0], 'Collegamento al tavolo…');
     const f = net.field,
-      side = team ? 'Blu' : 'Rossi',
-      score = 'Rossi ' + f.score[0] + ' – ' + f.score[1] + ' Blu';
+      side = team ? 'Blu' : 'Rossi';
     const out = touchUI ? 'tocca il centro del campo' : 'premi Spazio';
     let line;
     if (!seated())
@@ -495,11 +554,11 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     else if (f.phase === 'throw') line = side + ' · pallina nel buco: ' + out;
     else line = side + ' · ' + (pair ? 'attacco' : 'difesa') + (mate() ? '' : touchUI ? '' : ' (Q cambia)');
     if (!touchUI && seated() && !mouseLocked()) line += ' · clicca sul campo per giocare col mouse';
-    statusBar.textContent =
-      score +
-      '\n' +
-      line +
-      (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo');
+    tab.scrivi(
+      ['Rossi', 'Blu'],
+      f.score,
+      line + (touchUI ? '' : mouseLocked() ? ' · E lascia il tavolo' : ' · E o Esc lascia il tavolo')
+    );
   }
   function serve() {
     if (!seated()) return;
@@ -513,9 +572,12 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     if (watching) post('leave');
     active = watching = dirty = false;
     exitChip.hidden = true;
-    statusBar.hidden = true;
+    tab.mostra(false);
+    sensitivity.mostra(false);
+    ant.azzera();
+    fx.segui(null);
     showTouch(false);
-    net = netBall = finger = tap = null;
+    net = finger = tap = null;
     grips.forEach(g => (g.material = rubber));
   }
   exitChip.onclick = close;
@@ -542,9 +604,9 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     finger.y = e.clientY;
     const t = targets[pair],
       side = team ? -1 : 1;
-    t.slide = clamp(t.slide + (dy / Math.max(60, finger.pad.height)) * 2 * tune.slide * side, 1);
+    t.slide = clamp(t.slide + (dy / Math.max(60, finger.pad.height)) * 2 * tune.slide * sensitivity.valore('scorre') * side, 1);
     t.angle = clamp(
-      t.angle + (dx / Math.max(60, finger.pad.width)) * 3 * Math.PI * tune.spin * side,
+      t.angle + (dx / Math.max(60, finger.pad.width)) * 3 * Math.PI * tune.spin * sensitivity.valore('gira') * side,
       MAX_ANGLE
     );
     dirty = true;
@@ -595,11 +657,11 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       finger.x = e.clientX;
       finger.y = e.clientY;
     }
+    // diretto: tanti pixel, tanto movimento, a qualunque velocità (niente freni né accelerazioni)
     const t = targets[pair],
-      gain = sensitivity.value * (team ? -1 : 1);
-    const now = performance.now();
-    t.slide = clamp(t.slide + (deadZone('deadSlide', dy, now) * gain * 0.7) / 170, 1);
-    t.angle = clamp(t.angle + (deadZone('deadSpin', dx, now) * gain * 0.7 * Math.PI) / 210, MAX_ANGLE);
+      lato = team ? -1 : 1;
+    t.slide = clamp(t.slide + dy * lato * sensitivity.valore('scorre') * SCORRE, 1);
+    t.angle = clamp(t.angle + dx * lato * sensitivity.valore('gira') * GIRA, MAX_ANGLE);
     dirty = true;
   }
   host.addEventListener('mousemove', e => {
@@ -654,7 +716,9 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     } else if (e.code === 'KeyQ' && seated()) selectPair(1 - pair);
     else if (e.code === 'Digit1' || e.code === 'Digit2') selectPair(Number(e.code.slice(-1)) - 1);
     else if (e.key === '+' || e.key === '-') {
-      sensitivity.step(e.key === '+' ? 0.1 : -0.1);
+      sensitivity.passo('gira', e.key === '+' ? 0.1 : -0.1);
+    } else if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+      sensitivity.passo('scorre', e.code === 'ArrowUp' ? 0.1 : -0.1);
     } else if (e.code === 'Space') serve();
     else return false;
     return true;
@@ -697,7 +761,75 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       }))
     };
   }
+  // La pallina di chi gioca (anticipo.js): dall'ultimo messaggio si rifà la stessa fisica del server fino ad adesso, coi
+  // propri comandi che lui non ha ancora visto: il tiro parte quando il piede tocca la palla, anche con la rete lenta
+  const ant = creaAnticipo();
+  let da = 0,
+    fatto = 0,
+    errore = { x: 0, z: 0 };
+  const applica = (f, c) => {
+    comanda(f, team, c.pair, c.slide, c.angle, c.d / 1000);
+    if (!mate())
+      rows.forEach((row, i) => {
+        const r = f.rods[i];
+        if (row.team === team && row.attack !== c.pair)
+          Object.assign(r, { tShift: r.shift / row.travel, tAngle: r.angle });
+      });
+  };
+  function prevedi(ora, suoni = false) {
+    const n = net.field;
+    if (n.phase !== 'play' || net.paused) return n.ball;
+    const f = {
+      ...n,
+      bar: true,
+      practice: false,
+      target: 99,
+      tuning: tableTuning(n.tuning),
+      score: [0, 0],
+      games: [0, 0],
+      hit: 0,
+      dead: 0,
+      hold: 0,
+      holdTeam: -1,
+      timer: 9,
+      ball: { ...n.ball },
+      rods: n.rods.map((r, i) => ({ ...r, vs: 0, va: 0, tShift: r.shift / rows[i].travel, tAngle: r.angle }))
+    };
+    const c = ant.comandi;
+    let i = c.findLastIndex(x => x.c <= da);
+    if (i >= 0) applica(f, c[i]);
+    for (let t = da; t < ora - 1e-4 && f.phase === 'play'; ) {
+      const h = Math.min(1 / 120, ora - t),
+        colpi = f.hit;
+      while (c[i + 1] && c[i + 1].c <= t) applica(f, c[++i]);
+      if (!c[i + 1] && dirty && t > ora - 1 / 60) applica(f, { pair, ...targets[pair] });
+      simulate(f, h);
+      t += h;
+      if (suoni && t > fatto && f.hit > colpi && f.sound !== 'goal' && f.sound !== 'throw')
+        if (ant.previsto(f.sound, ora)) colpo(f.sound, f.power, f.ball);
+    }
+    if (suoni) fatto = ora;
+    return f.ball;
+  }
+  function colpo(suono, forza, dove) {
+    playSound?.(suono, forza);
+    if (forza > 0.12 && suono !== 'stop') fx.colpo(dove.x, dove.z, forza * 0.6, '#ffffff');
+    if (seated() && suono === 'kick') vibra('impact', forza > 0.5 ? 'medium' : 'light');
+  }
+  // chi ha segnato si legge dalla porta dov'è finita la palla (vale anche in allenamento, coi punti fermi)
+  function segnato(f) {
+    const chi = f.ball.x > 0 ? 0 : 1;
+    playSound?.('goal', f.power);
+    fx.gol((chi ? -1 : 1) * L, f.ball.z, TINTE[chi]);
+    if (!seated()) return;
+    const io = chi === team;
+    vibra('notification', io ? 'success' : 'warning');
+    if (f.finished)
+      tab.grida((mate() ? 'AVETE ' : 'HAI ') + (io ? 'VINTO!' : 'PERSO'), f.score[0] + ' a ' + f.score[1], TINTE[chi], 2800);
+    else tab.grida('GOL!', chi ? 'Punto ai blu' : 'Punto ai rossi', TINTE[chi], 1200);
+  }
   function draw(f, dt) {
+    fx.update(dt);
     const smooth = 1 - Math.exp(-dt * 30);
     if (!f) {
       ball.visible = false;
@@ -708,32 +840,33 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       return;
     }
     ball.visible = true;
-    let bx = f.ball.x,
-      bz = f.ball.z;
-    // chi guarda: tra due messaggi arrivati; chi gioca: subito (la palla prosegue con la sua velocità)
-    const view = seated() ? null : replay();
-    if (view) {
-      bx = view.x;
-      bz = view.z;
-    } else if (netBall) {
-      // online: tra un aggiornamento e l'altro la palla continua con la sua velocità
-      const e = Math.min(0.033, (performance.now() - netBall.t) / 1000);
-      if (f.phase === 'play') {
-        bx = netBall.x + netBall.vx * e;
-        bz = Math.max(-W + 0.017, Math.min(W - 0.017, netBall.z + netBall.vz * e));
-      }
-    }
-    const k = view ? 1 : 1 - Math.exp(-dt * 40);
-    ball.position.x += (bx - ball.position.x) * k;
-    ball.position.z += (bz - ball.position.z) * k;
+    // chi guarda: tra due messaggi arrivati; chi gioca: la previsione
+    const view = seated() ? null : replay(),
+      prima = { x: ball.position.x, z: ball.position.z };
+    if (view) Object.assign(ball.position, { x: view.x, z: view.z });
+    else if (seated()) {
+      const p = prevedi(adesso(), true),
+        cala = Math.exp(-dt * 24);
+      errore.x *= cala;
+      errore.z *= cala;
+      ball.position.x = p.x + errore.x;
+      ball.position.z = p.z + errore.z;
+      if (f.phase === 'play') ball.position.z = clamp(ball.position.z, W - R);
+    } else Object.assign(ball.position, { x: f.ball.x, z: f.ball.z });
+    const bx = ball.position.x,
+      bz = ball.position.z;
+    rotola(bx - prima.x, bz - prima.z);
+    if (f.phase === 'play') fx.segui(bx, bz);
+    else fx.segui(null);
     ball.position.y = TOP + 0.007 + R + (Math.abs(bz) <= W ? cornerHeight(bx, bz) : 0);
     sticks.forEach((s, i) => {
       const row = rows[i];
       if (seated() && row.team === team && row.attack === pair) {
         const target = targets[pair];
-        const slide = f.tuning?.slide ?? TUNING_LIMITS.slide.initial;
-        s.position.z = rodStep(s.position.z, target.slide * row.travel, slide * dt);
-        s.rotation.z = rodTurnStep(s.rotation.z, target.angle, dt, f.tuning?.spin);
+        // la mia stecca va dove dice la mano, in 2 centesimi di secondo come sul server
+        const k = 1 - Math.exp(-dt / 0.01);
+        s.position.z += (target.slide * row.travel - s.position.z) * k;
+        s.rotation.z += (target.angle - s.rotation.z) * k;
         return;
       }
       if (view) {
@@ -812,11 +945,12 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
     open(side, pairIndex) {
       active = watching = true;
       team = side;
-      for (const state of Object.values(deadState)) state.time = -Infinity;
       if (matchMedia('(any-pointer: fine)').matches || mouseLocked()) lockMouse();
       selectPair(pairIndex);
       exitChip.hidden = false; // il «✕ Esci» della Plancia lascia il tavolo, anche sul computer
       showTouch(touchUI);
+      sensitivity.mostra(!touchUI);
+      ant.azzera();
       renderStatus();
       lastWatch = performance.now();
       post('watch');
@@ -849,9 +983,22 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
       remember(data);
       const wasSeated = seated(),
         old = net?.field;
-      if (old && data.field.hit > old.hit) playSound?.(data.field.sound, data.field.power);
+      // la palla non salta quando il server corregge la previsione: la differenza si riassorbe in un attimo
+      const ora = adesso(),
+        prima = wasSeated && old.phase === 'play' && data.field.phase === 'play' ? prevedi(ora) : null;
       net = data;
-      netBall = { ...data.field.ball, t: performance.now() };
+      da = ant.arrivato(data, ora);
+      if (prima && seated()) {
+        const dopo = prevedi(ora);
+        errore.x += prima.x - dopo.x;
+        errore.z += prima.z - dopo.z;
+        if (Math.hypot(errore.x, errore.z) > 0.5) errore = { x: 0, z: 0 };
+      } else errore = { x: 0, z: 0 };
+      const f = data.field;
+      if (old && f.hit > old.hit && f.sound !== 'goal' && !(seated() && ant.giaSentito(f.sound)))
+        colpo(f.sound, f.power, f.ball);
+      if (old && lastPhase === 'play' && f.sound === 'goal' && f.phase !== 'play') segnato(f);
+      lastPhase = f.phase;
       if (!active) return;
       if ((!wasSeated && seated()) || (mate() && pair !== net.slot % 2)) selectPair(pair);
       renderStatus();
@@ -868,8 +1015,13 @@ export function buildBalilla(scene, el, send, playSound, noCoin = () => {}) {
         post('watch');
         if (active && !seated()) join();
       }
-      if (dirty && seated() && now - lastInput >= 1000 / 60) {
-        post('input', { pair, ...targets[pair] });
+      // a mani ferme il comando si ripete ogni tanto, per misurare la rete (anticipo.js)
+      const ripeti = net?.field.phase === 'play' && now - lastInput > RIPETI * 1000;
+      mossa = dirty ? mossa + dt : 0; // in quanto tempo la mano ha fatto il pezzo che si manda
+      if ((dirty || ripeti) && seated() && now - lastInput >= 14) {
+        const comando = { pair, ...targets[pair], d: Math.round(1000 * Math.min(0.05, mossa || dt)) };
+        mossa = 0;
+        post('input', { ...comando, n: ant.manda(comando) });
         dirty = false;
         lastInput = now;
       }

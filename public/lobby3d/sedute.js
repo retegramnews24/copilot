@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { helpFor, helpList } from './help.js?v=1e45bf9360';
+import { helpFor, helpList } from './help.js?v=ca5034ac47';
 import { targhette } from './plancia.js?v=30f0f0f653';
 
 export function buildSeats(kit) {
@@ -157,9 +157,11 @@ export function buildSeats(kit) {
         ? 'pinball'
         : monitor
           ? 'pong'
-          : seating?.stool != null || sgabelli.carrying !== null || kit.near?.stool != null
-            ? 'stool'
-            : 'walk';
+          : el.dataset.gioco === 'airhockey'
+            ? 'airhockey'
+            : seating?.stool != null || sgabelli.carrying !== null || kit.near?.stool != null
+              ? 'stool'
+              : 'walk';
   }
   function renderHelp() {
     const key = helpContext();

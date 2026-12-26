@@ -1,6 +1,6 @@
 // Air hockey (docs/air-hockey.md): fisica (public/airhockey-fisica.js), computer e server (server/club/airhockey-hub.js).
 import assert from 'node:assert/strict';
-import { newGame, step, aim, computer, pack, unpack, malletBox, TABLE, PUCK, MALLET } from '../public/airhockey-fisica.js';
+import { newGame, step, aim, mano, computer, pack, unpack, malletBox, TABLE, PUCK, MALLET } from '../public/airhockey-fisica.js';
 import { AirHockeyHub } from '../server/club/airhockey-hub.js';
 
 const run = (g, sec, each = () => {}) => {
@@ -127,4 +127,66 @@ assert.ok(hub.timer, 'resta Bruno contro il computer');
 hub.message(bruno, 2, { action: 'leave' });
 assert.equal(hub.timer, null);
 hub.stop();
+
+// ---------- la mano: tocco piano, colpo piano (prima il piattello scattava sempre a 7 m/s) ----------
+const tiro = v => {
+  const g = newGame({ serve: 0 });
+  Object.assign(g.m[1], { y: TABLE.PY - 0.1, ty: TABLE.PY - 0.1 });
+  Object.assign(g.m[0], { x: -0.7, tx: -0.7, y: 0, ty: 0 });
+  let max = 0;
+  for (let t = 0, x = -0.7; t < 0.8; t += 1 / 60) {
+    x = Math.min(-0.35, x + v / 60);
+    mano(g, 0, x, 0, 1 / 60);
+    step(g, 1 / 60);
+    max = Math.max(max, g.puck.vx);
+  }
+  return max;
+};
+const [piano, forte] = [tiro(0.5), tiro(3)];
+assert.ok(piano > 0.5 && piano < 1.6, 'colpo piano ' + piano);
+assert.ok(forte > 4 && forte < 7, 'colpo forte ' + forte);
+
+// ---------- scelta dei gol e premio di 5 gettoni, solo in due ----------
+{
+  const h = new AirHockeyHub(),
+    premi = [];
+  h.premio = id => premi.push(id);
+  const finita = vince => {
+    h.game.score = vince ? [0, h.game.target - 1] : [h.game.target - 1, 0];
+    h.game.m[0].y = h.game.m[1].y = h.game.m[0].ty = h.game.m[1].ty = 0.4;
+    h.game.phase = 'play';
+    h.game.puck = { x: (vince ? -1 : 1) * 0.97, y: 0, vx: (vince ? -1 : 1) * 5, vy: 0 };
+    h.ultimo = Date.now() - 100;
+    h.avanza();
+    assert.equal(h.game.phase, 'end');
+  };
+  h.message(anna, 1, { action: 'join', slot: 0, target: 5 });
+  assert.equal(h.game.target, 5);
+  assert.equal(lastMsg(anna).scelta, true);
+  finita(0);
+  assert.deepEqual(premi, [], 'contro il computer niente premio');
+  h.message(bruno, 2, { action: 'join', slot: 1, target: 10 });
+  assert.equal(h.game.target, 5, 'sceglie chi ha aperto il tavolo');
+  h.message(bruno, 2, { action: 'target', target: 10 });
+  assert.equal(h.game.target, 5);
+  h.message(anna, 1, { action: 'target', target: 10 });
+  h.message(anna, 1, { action: 'target', target: 3 });
+  assert.equal(h.game.target, 10);
+  finita(1);
+  h.ultimo = Date.now() - 100;
+  h.avanza();
+  assert.deepEqual(premi, ['2'], 'un premio solo, a chi vince');
+  h.message(anna, 1, { action: 'again' });
+  h.game.score = [1, 0];
+  h.message(anna, 1, { action: 'target', target: 5 });
+  assert.equal(h.game.target, 10, 'a partita cominciata non si cambia');
+  h.message(bruno, 2, { action: 'leave' });
+  finita(0);
+  assert.deepEqual(premi, ['2'], 'se l’altro se ne va niente premio');
+  // il server dice quale comando ha visto (anticipo del telefono)
+  h.message(anna, 1, { action: 'input', x: -0.5, y: 0, d: 16, n: 41 });
+  h.broadcast();
+  assert.equal(lastMsg(anna).k, 41);
+  h.stop();
+}
 console.log('air hockey: ok');

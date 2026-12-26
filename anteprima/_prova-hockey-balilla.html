@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · Air hockey e calcio balilla</title>
+<!-- Pagina di prova dell'anteprima locale (cartella anteprima/, mai online): i due tavoli veri della sala giochi in una
+     stanza vuota, col server vero dentro la pagina (server/club/airhockey-hub.js e balilla-hub.js) e un ritardo di rete
+     finto. Indirizzo: ?gioco=hockey|balilla, ritardo=100 (ms in tutto, andata e ritorno), scatti=20 (ms a caso in più),
+     posto=0|1, due=1 (un'amica finta dall'altra parte). window.prova: hub, tavolo, vicino(v) (telecamera da vicino). -->
+<link rel="stylesheet" href="app.css">
+<style>body{margin:0;background:#111;overflow:hidden}.l3d-gl,.l3d-gl canvas{position:absolute;inset:0;touch-action:none}
+#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;display:flex;gap:8px;z-index:5;flex-wrap:wrap;justify-content:center}
+.l3d-stato{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#0a0810cc;color:#fff;font:600 13px system-ui;padding:6px 12px;border-radius:10px;z-index:5}
+#avviso{position:absolute;top:60px;left:50%;transform:translateX(-50%);color:#ffe9a8;font:600 14px system-ui;z-index:5;text-align:center}</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head><body><div id="el" style="position:absolute;inset:0"><div class="l3d-gl"></div><div id="dock"></div><div id="avviso"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search),
+  gioco = q.get('gioco') || 'hockey',
+  ritardo = Number(q.get('ritardo') || 0) / 2,
+  scatti = Number(q.get('scatti') || 0),
+  posto = Number(q.get('posto') || 0);
+const el = document.getElementById('el'),
+  host = el.querySelector('.l3d-gl'),
+  touch = matchMedia('(pointer: coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+host.append(renderer.domElement);
+const scene = new THREE.Scene(),
+  camera = new THREE.PerspectiveCamera(60, 1, 0.05, 40);
+scene.background = new THREE.Color('#1c1714');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+const misura = () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+};
+addEventListener('resize', misura);
+misura();
+const pavimento = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: '#4a2f1d', roughness: 0.6 }));
+pavimento.rotation.x = -Math.PI / 2;
+pavimento.receiveShadow = true;
+scene.add(pavimento);
+const luce = new THREE.SpotLight('#ffe6c0', 40, 9, 0.8, 0.6);
+luce.castShadow = true;
+luce.shadow.mapSize.set(1024, 1024);
+scene.add(luce, luce.target);
+// la rete finta: ogni messaggio arriva dopo il ritardo, sempre in ordine
+const rete = fn => {
+  let ultimo = 0;
+  return m => {
+    const at = Math.max(ultimo, performance.now() + ritardo + Math.random() * scatti);
+    ultimo = at;
+    setTimeout(() => fn(m), at - performance.now());
+  };
+};
+const avviso = t => (document.getElementById('avviso').textContent = t);
+const stato = { suoni: [] };
+let tavolo, hub, aggiorna, visuale, centro;
+if (gioco === 'hockey') {
+  const { AirHockeyHub } = await import('./server/club/airhockey-hub.js');
+  const { createAirHockey } = await import('./lobby3d/airhockey.js');
+  const { nuovoCaricatore } = await import('./caricatore-3d.js');
+  hub = new AirHockeyHub();
+  const giu = rete(m => tavolo.state(JSON.parse(m)));
+  const ws = { send: giu },
+    su = rete(m => hub.message(ws, 'io', m));
+  const gltf = await nuovoCaricatore().loadAsync('lobby3d/models/airhockey.glb');
+  tavolo = createAirHockey(gltf, { send: su, notice: avviso, el, dock: document.getElementById('dock'), touch, camera, audio: () => null });
+  scene.add(tavolo.root);
+  centro = new THREE.Vector3(0, 0.8, 0);
+  if (!q.has('fuori')) tavolo.seat(posto).enter();
+  aggiorna = dt => tavolo.update(dt, { x: 0, z: 1 });
+  visuale = () => {
+    const v = tavolo.view(posto);
+    camera.position.copy(v.eye);
+    camera.lookAt(v.look);
+  };
+  if (q.get('due')) {
+    const lei = { send() {} };
+    hub.message(lei, 'lei', { action: 'join', slot: 1 - posto });
+    setInterval(() => hub.message(lei, 'lei', { action: 'input', x: (posto ? -1 : 1) * 0.8, y: Math.sin(Date.now() / 400) * 0.15 }), 33);
+  }
+} else {
+  const { BalillaHub } = await import('./server/club/balilla-hub.js');
+  const B = await import('./lobby3d/balilla.js');
+  hub = new BalillaHub();
+  const giu = rete(m => tavolo.receive(JSON.parse(m)));
+  const ws = { send: giu },
+    su = rete(m => hub.message(ws, 'io', m));
+  tavolo = B.buildBalilla(scene, el, su, (s, p) => stato.suoni.push([s, p]));
+  centro = tavolo.center;
+  pavimento.position.set(centro.x, 0, centro.z);
+  if (!q.has('fuori')) tavolo.open(posto, 1);
+  addEventListener('keydown', e => tavolo.input(e));
+  aggiorna = dt => tavolo.update(camera, dt, true);
+  visuale = () => {};
+  if (q.get('due')) {
+    const lei = { send() {} };
+    hub.message(lei, 'lei', { action: 'watch' });
+    setTimeout(() => {
+      hub.message(lei, 'lei', { action: 'join', slot: (1 - posto) * 2, mode: 2, target: 10, bar: true });
+      setInterval(() => hub.message(lei, 'lei', { action: 'input', pair: 0, slide: Math.sin(Date.now() / 300), angle: 0 }), 33);
+    }, ritardo * 2 + 200);
+  }
+}
+luce.position.set(centro.x + 0.3, 3, centro.z + 0.5);
+luce.target.position.copy(centro);
+let da = null,
+  prima = performance.now();
+const passo = () => {
+  const ora = performance.now(),
+    dt = Math.min(0.1, (ora - prima) / 1000);
+  prima = ora;
+  visuale();
+  aggiorna(dt);
+  if (da) {
+    camera.position.copy(centro).add(da);
+    camera.lookAt(centro);
+  }
+  renderer.render(scene, camera);
+  stato.disegni = renderer.info.render.calls;
+};
+renderer.setAnimationLoop(passo);
+window.prova = { hub, tavolo, stato, scene, camera, renderer, passo, vicino: (x, y, z) => (da = x == null ? null : new THREE.Vector3(x, y, z)) };
+window.pronto = true;
+</script>
+</body></html>
