@@ -21,6 +21,11 @@ giochi).
   lati delle porte del balilla; nel gioco l'hockey cerca per nome `tavolo`, `piano`, `schermo_a`, `schermo_b`, `disco`,
   `piattello_*` e il materiale `led_blu`, il balilla `bal_campo` e `bal_sponda`; cambiando i pezzi fermi va rifatto il
   calcolo delle luci della sala giochi (`scripts/sale-luci.mjs`) e l'impronta (`scripts/impronta-lobby.mjs`).
+  **Punteggio dentro il tavolo, per tutti e due (idea del proprietario, 26 dicembre 2026):** oggi nell'hockey il
+  punteggio a schermo copre la porta in fondo. Proposta di Claude: hockey, tabellone a LED basso e inclinato dietro la
+  porta in fondo, uno per lato, al posto dell'arco; balilla, display a LED nel bordo lungo di fronte a chi gioca, uno
+  per lato, tenendo le palline segnapunti; scritte del momento in basso. Da chiedere: se il punteggio a schermo sparisce
+  del tutto. **Il telefono non conta** (proprietario): si progetta solo per il computer.
 
 ## Versioni
 
