@@ -10,12 +10,15 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.34** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto ok, fai i
+- `main` e `staging`: **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
+  della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. **Da guardare:** prove di
+  GitHub e numero sull'app vera.
+- Prima la **1.1.34** (25 dicembre 2026, col sì del proprietario dopo la sua prova su staging, «tutto ok, fai i
   controlli completi e mettilo online»): Binotto GT con cinque auto, guida e suoni nuovi, auto uguali per tutti in corsa,
   urti, posizione coi nomi, record nuovi per auto e pista (`docs/binotto-gt.md`). Controlli completi passati anche in
   locale. **Mai arrivata sull'app vera** (resta la 1.1.33): su GitHub è caduta due volte «Pagine nel browser (parte 5)»,
   impronta della Lobby con 56 pezzi in più (4344 → 4400), e Cloudflare si è fermato.
-- **Corretto su `staging` (26 dicembre 2026), aspetta il sì per `main` (1.1.35):** non c'entrava Binotto GT. Se gli
+- **Corretto con la 1.1.35 (26 dicembre 2026):** non c'entrava Binotto GT. Se gli
   omini del calcio balilla (`omino.glb`) arrivavano tardi, l'unione della sala (`unisci-sale.js`) nascondeva prima i
   pezzi delle aste e `unisci.js` non li univa più: 56 disegni in più, anche per chi gioca con rete o telefono lenti. Ora
   le aste restano fuori (`userData.nonUnire`) finché gli omini non ci sono (`balilla.js`). Riprodotto ritardando il file
