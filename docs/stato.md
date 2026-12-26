@@ -10,6 +10,11 @@ giochi).
 
 ## In corso
 
+- **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa provata e approvata dal proprietario. Le
+  altre 12 («vai avanti da solo senza test a destra, poi li provo tutti assieme») hanno le quote ma **non sono finite**:
+  resta l'elenco «Da fare» in `docs/binotto-gt.md`, «Salite e discese» (prima di tutto il ponte di Suzuka e i muri di
+  Monaco). Il lavoro è sul ramo `claude/zealous-einstein-wtca5f`, non ancora su `staging`. Un'altra sessione lavora alla
+  fisica delle auto: attenzione a `guida.js` quando si uniscono.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.

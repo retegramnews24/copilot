@@ -107,6 +107,17 @@ const scatola = (x, y, z) => new THREE.BoxGeometry(x, y, z);
 export const TESTA = [0.38, 1.07, -0.45];
 const VOLANTE = [0.38, 0.87, 0.02];
 
+// l'auto sulla strada: alla quota del terreno (stato.y) e inclinata come lui (stato.gx e gz, metri in su per metro verso
+// x e z). Senza questi numeri è in piano (Binotto Rally)
+export function appoggia(gruppo, { x, y = 0, z, h, gx = 0, gz = 0 }) {
+  const s = Math.sin(h),
+    c = Math.cos(h),
+    sale = s * gx + c * gz, // davanti
+    fianco = c * gx - s * gz; // a sinistra
+  gruppo.position.set(x, y, z);
+  gruppo.rotation.set(-Math.atan(sale), h, Math.atan(fianco * Math.cos(Math.atan(sale))), 'YXZ');
+}
+
 export function creaAuto({ scocca = '#c8102e', striscia = '#f2c230', abitacolo = false } = {}) {
   const comuni = pezziComuni();
   const auto = new THREE.Group();
@@ -246,8 +257,7 @@ export function creaAuto({ scocca = '#c8102e', striscia = '#f2c230', abitacolo =
     },
     // auto della fisica (o ricostruita dalla rete) → disegno
     aggiorna(stato, compressioni) {
-      auto.position.set(stato.x, 0, stato.z);
-      auto.rotation.y = stato.h;
+      appoggia(auto, stato);
       // la scocca si piega un po' più del vero, così si vede il peso che si sposta; sui cordoli trema
       corpo.rotation.set((stato.pitch || 0) * 1.4, 0, (stato.roll || 0) * 1.4, 'YXZ');
       const media = compressioni ? compressioni.reduce((a, b) => a + b, 0) / 4 : 0;

@@ -66,6 +66,24 @@ function catmull(p0, p1, p2, p3, t) {
   return mix(b1, b2, t1, t2);
 }
 
+// Quote (centimetri sul livello del mare, a passo uguale lungo il giro) → curva morbida che non ha scalini nemmeno
+// nella pendenza e nei dossi (B-spline cubica): torna quota, pendenza (metri in su per metro avanti) e curvatura in
+// verticale (positiva = avvallamento, negativa = dosso) a una parte t del giro (0-1).
+function quotaA(q, t, lunghezza) {
+  const n = q.length,
+    x = t * n,
+    i = Math.floor(x),
+    f = x - i,
+    g = 1 - f,
+    [a, b, c, d] = [-1, 0, 1, 2].map(k => q[(i + k + n) % n] / 100),
+    passo = lunghezza / n;
+  return {
+    y: (g ** 3 * a + (3 * f ** 3 - 6 * f * f + 4) * b + (3 * g ** 3 - 6 * g * g + 4) * c + f ** 3 * d) / 6,
+    pend: (-g * g * a + (3 * f * f - 4 * f) * b + (1 + 2 * f - 3 * f * f) * c + f * f * d) / 2 / passo,
+    dosso: (g * (a - 2 * b + c) + f * (b - 2 * c + d)) / passo ** 2
+  };
+}
+
 // soloLinea: solo i punti della linea di mezzo (per disegnare la pianta, per esempio sugli schermi dei cabinati),
 // senza lo spazio ai lati che costa di più
 export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
@@ -116,6 +134,14 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     d = Math.atan2(Math.sin(d), Math.cos(d));
     punti[i].curva = d / (6 * passo);
   }
+  // salite e discese: quota di ogni punto rispetto al traguardo (che resta a 0). Senza quote la pista è piana
+  const base = def.quote ? quotaA(def.quote, 0, totale).y : 0;
+  for (const p of punti) {
+    const q = def.quote ? quotaA(def.quote, p.s / totale, totale) : { y: 0, pend: 0, dosso: 0 };
+    p.y = q.y - base;
+    p.pend = q.pend;
+    p.dosso = q.dosso;
+  }
   // spazio di lato: metà della distanza dal pezzo di pista più vicino che non sia lì accanto, al massimo ERBA
   const lontano = 120 / passo;
   for (let i = 0; i < quanti; i++) {
@@ -135,9 +161,41 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       if (ex * p.sx + ez * p.sz > 0) sx = Math.min(sx, lim);
       else dx = Math.min(dx, lim);
     }
+    // con le salite il prato si ferma prima del punto in cui è più vicino un altro pezzo di pista, anche della stessa
+    // curva: dentro un tornante due prati a quote diverse finirebbero uno sull'altro. liberoSx e liberoDx: lo spazio
+    // che c'è davvero (per il prato sotto tribune e box, rilievo.js)
+    if (def.quote) {
+      let vSx = 60,
+        vDx = 60;
+      for (let k = 0; k < quanti; k += 2) {
+        const q = punti[k],
+          ex = q.x - p.x,
+          ez = q.z - p.z,
+          dist2 = ex * ex + ez * ez;
+        if (dist2 > 22000) continue; // oltre 148 m non stringe
+        const lat = ex * p.sx + ez * p.sz;
+        if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05) continue;
+        const lim = (0.45 * dist2) / Math.abs(lat) - LARGHEZZA / 2;
+        if (lat > 0) vSx = Math.min(vSx, lim);
+        else vDx = Math.min(vDx, lim);
+      }
+      sx = Math.min(sx, vSx);
+      dx = Math.min(dx, vDx);
+      p.liberoSx = Math.max(3, vSx);
+      p.liberoDx = Math.max(3, vDx);
+    }
     p.erbaSx = Math.max(3, sx);
     p.erbaDx = Math.max(3, dx);
   }
+  // e le barriere si avvicinano piano, senza gradini
+  if (def.quote)
+    for (const lato of ['erbaSx', 'erbaDx'])
+      for (const verso of [1, -1])
+        for (let k = 0; k < 2 * quanti; k++) {
+          const i = (((verso * k) % quanti) + quanti) % quanti,
+            prima = punti[(i - verso + quanti) % quanti];
+          punti[i][lato] = Math.min(punti[i][lato], prima[lato] + 0.4 * passo);
+        }
   // rettilineo: tribune a sinistra (verso -z), box a destra. Sulle piste vere (circuiti.js, rettilineo «auto») è il
   // pezzo dritto attorno al traguardo, misurato qui: avanti e indietro dal traguardo finché la pista resta sulla riga
   // z = 0 (al massimo 300 m per parte)
@@ -181,6 +239,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     punti,
     passo,
     lunghezza: totale,
+    salite: !!def.quote,
+    altitudine: base, // del traguardo, sul livello del mare
     settori: [0, Math.round(quanti / 3), Math.round((2 * quanti) / 3)],
     rettilineo: r ? { da: r.da, a: r.a } : null,
     riquadro: { x0, x1, z0, z1 }
@@ -216,14 +276,24 @@ export function localizza(pista, x, z, vicino) {
   return { i: best, lat: ex * p.sx + ez * p.sz, s, p };
 }
 
-// Che fondo c'è in un punto: asfalto, cordolo o erba (con la presa delle gomme e il rotolamento).
+// Il terreno sotto un punto: quota (rispetto al traguardo) e da che parte sale (metri in su per metro verso x e z).
+// Di traverso la pista è in piano; prato e barriere stanno alla quota della pista lì accanto.
+export function terreno(pista, x, z, vicino) {
+  const { p, i } = localizza(pista, x, z, vicino);
+  const avanti = (x - p.x) * p.tx + (z - p.z) * p.tz;
+  return { y: p.y + limita(avanti, 4) * p.pend, gx: p.pend * p.tx, gz: p.pend * p.tz, i };
+}
+const limita = (v, m) => Math.max(-m, Math.min(m, v));
+
+// Che fondo c'è in un punto: asfalto, cordolo o erba (con la presa delle gomme e il rotolamento);
+// p è il punto della pista lì accanto, con la sua pendenza.
 export function fondo(pista, x, z, vicino) {
   const l = localizza(pista, x, z, vicino);
   const a = Math.abs(l.lat),
     m = LARGHEZZA / 2;
-  if (a <= m) return { tipo: 'asfalto', presa: 1, rotola: 0.012, i: l.i };
-  if (a <= m + CORDOLO && l.p.cordolo) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i };
-  return { tipo: 'erba', presa: 0.55, rotola: 0.09, i: l.i };
+  if (a <= m) return { tipo: 'asfalto', presa: 1, rotola: 0.012, i: l.i, p: l.p };
+  if (a <= m + CORDOLO && l.p.cordolo) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p };
+  return { tipo: 'erba', presa: 0.55, rotola: 0.09, i: l.i, p: l.p };
 }
 
 // Barriere: se il mezzo dell'auto va oltre la barriera (meno mezza auto), la rimette dentro e le fa perdere velocità

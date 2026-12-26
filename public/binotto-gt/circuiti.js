@@ -1,8 +1,10 @@
 // Binotto GT, le piste (docs/binotto-gt.md, «Piste»; scelta del proprietario, 10 dicembre 2026): l'Autodromo Binotto
 // e le 13 piste di Binotto Simulator, con la stessa forma (linee vere dei circuiti, public/simulator/geometry.js,
 // bacinger/f1-circuits, licenza MIT) e la lunghezza vera. Solo conti: la usano il gioco, la Lobby e il server.
+// Salite e discese vere in quote.js (scripts/quote-piste.mjs); chi non c'è resta piana, come l'Autodromo.
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
-import { AUTODROMO, costruisciPista } from './pista.js?v=8016fb0979';
+import { QUOTE } from './quote.js';
+import { AUTODROMO, costruisciPista } from './pista.js?v=528e48f160';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -34,7 +36,10 @@ export function giroMinimo(id) {
 }
 // calendario del campionato: da una pista, le n dopo nell'ordine delle piste (si ricomincia dall'inizio)
 export function calendario(da, n) {
-  const i = Math.max(0, PISTE.findIndex(p => p.id === da));
+  const i = Math.max(
+    0,
+    PISTE.findIndex(p => p.id === da)
+  );
   return Array.from({ length: Math.min(n, PISTE.length) }, (_, k) => PISTE[(i + k) % PISTE.length].id);
 }
 // punti F1 dal primo al decimo (scelta del proprietario, 10 dicembre 2026)
@@ -89,7 +94,7 @@ export function definizione(id) {
       dz = z - z0;
     return [Math.round((dx * c - dz * s) * 10) / 10, Math.round((dx * s + dz * c) * 10) / 10];
   });
-  return { nome: info.nome, punti, rettilineo: 'auto' };
+  return { nome: info.nome, punti, rettilineo: 'auto', quote: QUOTE[id] };
 }
 
 const fatte = new Map();
