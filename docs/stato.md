@@ -10,22 +10,20 @@ giochi).
 
 ## In corso
 
-- **Erba, ghiaia, vie di fuga, corsia dei box, cartelli delle frenate e suono del tunnel in Binotto GT (26 dicembre
-  2026):** su tutte le 13 piste vere, dalle foto dal satellite (`docs/binotto-gt.md`). Stesso ramo delle salite,
-  **aspetta la prova del proprietario** (pagina unica). Ghiaia e asfalto di fuga cambiano la guida: dirlo alla sessione
-  che lavora alla fisica (toccati `pista.js`, `motori.js`, `viste.js`, non `guida.js`).
-- **Luoghi veri attorno alle piste di Binotto GT (26 dicembre 2026):** tunnel di Monaco, ponti, tribune, edifici, laghi,
-  boschi e simboli di ogni circuito (`docs/binotto-gt.md`, «Luoghi veri»). Fatto sul ramo delle salite, aspetta la prova
-  del proprietario con la pagina unica; su staging e main niente. A Monaco
-  barriere a 4 m dalla strada su tutto il giro (scelta del proprietario), con tre vie di fuga.
-- **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa approvata dal proprietario; le altre 12
-  finite (ponte di Suzuka, muro nel tornante di Monaco) e **aspettano la sua prova**, tutte insieme in una pagina sola
-  (`docs/binotto-gt.md`, «Salite e discese»). Il lavoro è sul ramo `claude/peaceful-turing-qoij67` (parte da
-  `claude/zealous-einstein-wtca5f`): **niente su `staging` o `main` prima della sua prova**. I record di quelle
-  13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). Traguardi e forma delle curve
-  rifatti dai dati veri su sua richiesta («Traguardo e forma delle curve»); cartelli
-  tutti visibili («Cartelli che si vedono»). Un'altra sessione lavora alla fisica delle auto: questo giro non ha toccato
-  `guida.js`, ma quello delle salite di Spa sì: attenzione quando si uniscono.
+- **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
+  salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
+  tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di
+  quelle 13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). **Da provare** su staging,
+  insieme alla fisica nuova. Per `main` serve un altro sì.
+- **Unire la fisica nuova con le piste (per la chat della fisica, ramo `claude/relaxed-hypatia-gfqckf`):** unire
+  **`origin/claude/peaceful-turing-qoij67`** nel ramo della fisica: ha gli stessi file di `staging` e una storia in
+  comune (`staging` no: git rifiuta). Provata l'unione il 26 dicembre 2026, `guida.js` e `pista.js` si uniscono da soli.
+  - Scontro vero solo in `public/binotto-gt/motori.js`: suoni di gomme, erba e ghiaia fatti in tutte e due le chat. Tenere
+    quelli della fisica, senza perdere l'eco del tunnel (`chiuso`, che abbassa anche il vento).
+  - Gli altri scontri sono timbri (`npm run stamp`, `npm run precarica`), `docs/stato.md` e la pagina di prova.
+  - Ora la ghiaia e l'asfalto delle vie di fuga ci sono davvero su tutte le piste, e i metri di ogni punto sono cambiati
+    (traguardi spostati): rivedere i punti scritti a mano nelle prove e nella pagina di prova. Poi rifare le prove di
+    `tests/binotto-gt*.test.mjs`.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.
