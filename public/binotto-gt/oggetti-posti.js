@@ -152,6 +152,18 @@ const SITI = {
       }
     ];
   },
+  // la torre panoramica coi tubi rossi che diventano la tettoia del palco, dov'è nella foto aerea
+  austin: () => [
+    {
+      file: 'torre-austin',
+      x: -16.4,
+      z: -324.2,
+      gira: 1.261,
+      cambio: 260,
+      pianta: [-20, 20, -70, 8],
+      base: '#b9b4a8'
+    }
+  ],
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },

@@ -451,6 +451,31 @@ del proprietario, «Lusail come Melbourne». È una pista normale, 5,419 km, gir
 - **Mancano:** il muretto dei box, il disegno vero dell'edificio dei box, i motivi disegnati dentro le zone dipinte, le luci di notte.
 - Prova: `_prova-gt-guida.html?pista=lusail`, coi tasti dei punti famosi.
 
+## Austin (27 dicembre 2026, richiesta del proprietario)
+
+La terza pista del mondiale endurance (Texas). Pista normale, 5,513 km, giri 3, 5 o 10. La forma e tutto il resto stanno in
+`austin.js` e `models/austin-fuori.png`, scritti da `scripts/austin.py` (`scarica`, `linea`, `lati`, poi `npm run stamp`).
+**Le foto ci sono:** TxGIO (Texas), 15 cm a punto, 3-4 gennaio 2021, pubblico dominio; rilievo laser del 2021, un punto ogni 30 cm.
+È la prima pista col disegno per terra di **tutto il giro** copiato dalla foto (come l'Eau Rouge: `fuori-3d.js`); per questo non è in
+`fughe.js`.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Linea e larghezza (da 12,5 a 29,5 m, di solito 14) | **misurate** sulla foto; 5.491 m contro i 5.513 ufficiali, il gioco la porta a quelli |
+| Salite (31 m; +12,9% prima della curva 1) | **misurate** col laser; controllate con le Formula 1 del 2024: 30,3 m e +14,5% nello stesso punto |
+| Strisce, stelle, bandiera, prato, ghiaia | **misurati**: colori della foto, 35 cm a punto; via le macchie sotto i 5 m² |
+| Cordoli (45) | larghezza misurata; inizio e fine **letti a occhio sulla foto** (2 m d'errore); altezza e forma dalle norme FIA |
+| Muri e guardrail | posizione **letta a occhio sulla foto** (1 m d'errore); materiale a regola |
+| Corsia e muretto dei box, boschi | **letti a occhio sulla foto** |
+| Edifici, tribune, laghi, passerelle | mappa |
+
+- **La foto è del 2021:** non ci sono le modifiche venute dopo (nel 2024, tra le altre, ghiaia fissata con la resina alla curva 11 e prato sintetico
+  all'interno di alcune curve).
+- **In Blender** la torre panoramica rossa, dentro la curva 17 (`docs/oggetti-piste.md`).
+- **Pilota automatico:** @@PILOTA@@
+- **Mancano:** le scritte per terra, il disegno vero dell'edificio dei box, il luna park e le luci.
+- Prova: `_prova-gt-guida.html?pista=austin`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -521,6 +546,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Nürburgring GP, intero, Nordschleife | misurate sulle foto aeree (20 cm a punto); a regola dove gli alberi coprono | norme FIA |
 | Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
 | Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m); all'Eau Rouge larghezze misurate | norme FIA, più i dati pubblicati (`NOTE`) |
+| Austin (15 cm, 2021) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (0,9-1,6 m) | norme FIA |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |

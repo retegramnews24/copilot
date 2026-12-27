@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { costruisciPista } from '../binotto-gt/pista.js?v=e7c4129e7a';
+import { costruisciPista } from '../binotto-gt/pista.js?v=33a200066f';
 
 export const GT_KEY = 'binotto-gt';
 const ROSSO = '#c8102e';

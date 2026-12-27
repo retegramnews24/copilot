@@ -10,7 +10,8 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 2. [x] Lusail (nel gioco; pista e palazzo in Blender approvati). Foto aeree libere non risultano: OpenAerialMap non ha
    niente lì, il servizio pubblico del Qatar (services.gisqatar.org.qa) ha la cartella delle immagini vuota e il sito dice
    «tutti i diritti riservati». Cordoli e larghezza sono a regola
-3. [ ] COTA, Austin (anche GT America e Intercontinental GT)
+3. [x] COTA, Austin (nel gioco; pista e torre in Blender **da approvare**). Foto aeree e rilievo laser liberi: TxGIO, archivio
+   `tnris-data-warehouse` (`scripts/austin.py`)
 4. [ ] Fuji (anche GT Asia)
 5. [ ] Bahrain
 
@@ -26,9 +27,9 @@ L'ordine tra questi campionati lo decide il proprietario.
 - **GT World Challenge Australia (6):** Phillip Island, The Bend, Sydney, Queensland Raceway, Bathurst (anche
   Intercontinental GT), Adelaide (cittadino)
 
-In tutto ne mancano 32: 3 del WEC e 29 degli altri.
+In tutto ne mancano 31: 2 del WEC e 29 degli altri.
 
-## Già nel gioco (18)
+## Già nel gioco (19)
 
 | Pista | km | Nel 2027 la usano |
 | --- | ---: | --- |
@@ -50,6 +51,7 @@ In tutto ne mancano 32: 3 del WEC e 29 degli altri.
 | Monaco | 3,337 | |
 | Le Mans | 13,626 | WEC |
 | Lusail | 5,419 | WEC |
+| Austin (COTA) | 5,513 | WEC, GT America, Intercontinental |
 
 I calendari 2027 vengono dai riassunti della ricerca del 27 dicembre 2026, alcuni ancora provvisori: ricontrollarli prima di
 cominciare una serie nuova. «World GT» è inteso come GT World Challenge più Intercontinental GT Challenge.

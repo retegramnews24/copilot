@@ -15,7 +15,9 @@ giochi).
 - **Lusail in Binotto GT (27 dicembre 2026, pista e palazzo approvati, su `staging`):** senza foto aeree, col metodo di Melbourne scelto dal
   proprietario (`docs/binotto-gt.md`, «Lusail»). Provata nell'anteprima col pilota automatico. Non su
   `main`: serve un altro sì.
-- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Austin.
+- **Austin in Binotto GT (27 dicembre 2026, da provare e approvare, pista e torre rossa):** copiata da foto a 15 cm e rilievo
+  laser (`docs/binotto-gt.md`, «Austin»). Provata nell'anteprima e coi cinque veicoli in automatico.
+- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Fuji.
 - **GT/Porsche:** è di un'altra sessione (ramo `claude/relaxed-hypatia-gfqckf`: `gt.glb`, `modelli.js`, `motori.js`, `guida.js`,
   `viste.js`, `auto3d.js`): chi fa le piste non tocca quei file.
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia

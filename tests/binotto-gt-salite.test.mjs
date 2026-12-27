@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
 import { QUOTE } from '../public/binotto-gt/quote.js';
+import { AUSTIN } from '../public/binotto-gt/austin.js';
 import { fondo, terreno, localizza, partenza, urtaBarriere, LARGHEZZA } from '../public/binotto-gt/pista.js';
 import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/guida.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
@@ -23,9 +24,11 @@ const DISLIVELLO = {
   interlagos: 43.1,
   redbullring: 63.5,
   monaco: 41.8,
-  lusail: 4.2
+  lusail: 4.2,
+  austin: 31
 };
-assert.deepEqual(Object.keys(QUOTE).sort(), Object.keys(DISLIVELLO).sort());
+const CON_QUOTE = { ...QUOTE, austin: AUSTIN.quote }; // Austin ha le sue, dal rilievo laser (scripts/austin.py)
+assert.deepEqual(Object.keys(CON_QUOTE).sort(), Object.keys(DISLIVELLO).sort());
 
 for (const [id, vero] of Object.entries(DISLIVELLO)) {
   const pista = pistaDa(id),
@@ -40,8 +43,9 @@ for (const [id, vero] of Object.entries(DISLIVELLO)) {
       id + ': la pendenza è quella della quota, senza scalini, a ' + p.s.toFixed(0) + ' m'
     );
     assert.ok(Math.abs(p.pend) < 0.2 && Math.abs(p.dosso) < 0.004, id + ': pendenze da pista vera');
-    // solo nel tornante di Monaco il muro interno è più vicino di 3 m
-    assert.ok(p.stretto ? id === 'monaco' && p.s > 1110 && p.s < 1350 : p.erbaSx >= 3 && p.erbaDx >= 3);
+    // solo nel tornante di Monaco il muro interno è più vicino di 3 m (e giusto 3 sulla punta della curva 12 di Austin)
+    const [da, a] = { monaco: [1110, 1350], austin: [3480, 3490] }[id] || [0, 0];
+    assert.ok(p.stretto ? p.s > da && p.s < a : p.erbaSx >= 3 && p.erbaDx >= 3);
   });
 }
 // le piste lunghe: la Nordschleife (nordschleife.js) scende e risale di 293 m, Le Mans (lemans.js) di 38. Qui il guardrail è
@@ -66,7 +70,7 @@ for (const { id } of PISTE.filter(p => p.lunga)) {
   const ripida = id === 'lemans' ? [-0.05, 0.05] : [-0.13, 0.14];
   assert.ok(Math.min(...P.map(p => p.pend)) < ripida[0] && Math.max(...P.map(p => p.pend)) > ripida[1], id + ': ripida');
 }
-for (const { id } of PISTE.filter(p => !QUOTE[p.id] && !p.lunga))
+for (const { id } of PISTE.filter(p => !CON_QUOTE[p.id] && !p.lunga))
   assert.ok(!pistaDa(id).salite && pistaDa(id).punti.every(p => p.y === 0 && p.pend === 0), id + ' piana');
 
 // il ponte di Suzuka, l'unico: la pista passa sopra sé stessa e ognuno resta alla quota del suo ramo

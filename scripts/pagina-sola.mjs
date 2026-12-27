@@ -8,7 +8,7 @@ import draco from 'draco3dgltf';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +20,7 @@ const [pagina, uscita, ...veicoli] = process.argv.slice(2);
 if (!veicoli.length) veicoli.push('gt');
 if (!pagina || !uscita)
   throw new Error('uso: node scripts/pagina-sola.mjs <pagina di anteprima> <file di uscita>');
+const pista = process.argv.includes('--pista') ? process.argv[process.argv.indexOf('--pista') + 1] : '';
 const html = await readFile(join(radice, 'anteprima', pagina), 'utf8');
 const [tag, modulo] = html.match(/<script type="module" src="([^"]+)"><\/script>/);
 
@@ -53,6 +54,30 @@ const percorsi = {
           ) +
           ';const OGGETTI_DENTRO = ' +
           JSON.stringify(dentro)
+      };
+    });
+    // --pista nome: la pagina parte da lì, con dentro il suo disegno per terra se ce l'ha (fuori-3d.js)
+    b.onLoad({ filter: /binotto-gt[\\/]fuori-3d\.js$/ }, async ({ path }) => {
+      let codice = await readFile(path, 'utf8');
+      const png = join(radice, `public/binotto-gt/models/${pista}-fuori.png`),
+        chiama = `new URL('models/${pista}-fuori.png', import.meta.url).href`;
+      if (pista && existsSync(png)) {
+        if (!codice.includes(chiama)) throw new Error('fuori-3d.js è cambiato: rivedere pagina-sola.mjs');
+        codice = codice.replace(
+          chiama,
+          `'data:image/png;base64,${(await readFile(png)).toString('base64')}'`
+        );
+      }
+      return { contents: codice, resolveDir: dirname(path) };
+    });
+    b.onLoad({ filter: /_prova-gt-pagina\.js$/ }, async ({ path }) => {
+      const codice = await readFile(path, 'utf8'),
+        chiama = ": 'spa'),";
+      if (pista && !codice.includes(chiama))
+        throw new Error('_prova-gt-pagina.js è cambiato: rivedere pagina-sola.mjs');
+      return {
+        contents: pista ? codice.replace(chiama, `: '${pista}'),`) : codice,
+        resolveDir: dirname(path)
       };
     });
     // i modelli delle auto di Binotto GT viaggiano dentro la pagina (gli altri file .glb no), senza la

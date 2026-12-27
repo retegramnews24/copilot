@@ -9,9 +9,10 @@ import { QUOTE } from './quote.js?v=adb500ebe3';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { LEMANS } from './lemans.js?v=5834f55479';
 import { LUSAIL } from './lusail.js?v=4c0b22a8a7';
+import { AUSTIN } from './austin.js';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=e7c4129e7a';
+import { AUTODROMO, costruisciPista } from './pista.js?v=33a200066f';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -49,11 +50,15 @@ PISTE.push({ id: 'lemans', nome: 'Le Mans', km: 13.626, lunga: true, pezzi: ['gi
 // Lusail, in Qatar (la seconda del mondiale endurance, scelta del proprietario, 27 dicembre 2026): una pista normale con la
 // forma in un file suo, perché foto aeree libere non ce ne sono (docs/binotto-gt.md, «Lusail»)
 PISTE.push({ id: 'lusail', nome: 'Lusail', km: 5.419, linea: LUSAIL });
+// Austin, il Circuit of the Americas (la terza del mondiale endurance, richiesta del proprietario, 27 dicembre 2026): una pista
+// normale, ma con larghezza, quote, cordoli e lati misurati (austin.js, scritto da scripts/austin.py)
+PISTE.push({ id: 'austin', nome: 'Austin', km: 5.513, linea: AUSTIN.linea });
+const MISURATE = { austin: AUSTIN };
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
 // piste con le salite vere: hanno record nuovi, quelli della pista piana non si confrontano (club-wallet.js, gioco.js)
-export const conSalite = id => Object.hasOwn(QUOTE, id) || lunga(id);
+export const conSalite = id => Object.hasOwn(QUOTE, id) || Object.hasOwn(MISURATE, id) || lunga(id);
 // giro più veloce possibile (millisecondi): sull'Autodromo 45 secondi (come prima), sulle altre come una media di
 // 216 km/h, che nessuno tiene davvero (controllo dei giri sul server e dei record, club-wallet.js)
 export function giroMinimo(id) {
@@ -120,12 +125,27 @@ export const BOX = {
   // cui si staccano dalla pista e ci rientrano sono a una ventina di metri
   // prettier-ignore
   lusail: [-470, 330, 'dx', [[-470, 0, 0.6], [-445, 0.5, 6], [-415, 5, 11.4], [165, 5, 11.2], [197, 3.4, 9.6], [227, 0.6, 6.6], [260, 0, 5], [330, 0, 0.6]]],
+  // Austin, letta sulla foto: si stacca prima dell'ultima curva, la taglia all'interno, e rientra prima della curva 1
+  // prettier-ignore
+  austin: [-553, 255, 'sx', [[-553, 0, 0.6], [-528, 0.5, 6.5], [-503, 5, 12], [-423, 5, 12], [-398, 3.6, 10.5], [130, 3.6, 10.5], [150, 1.5, 8.5], [172, 0, 6.5], [240, 0, 2], [255, 0, 0.6]]],
   redbullring: [-302, 330, 'dx']
 };
 // il muretto tra la pista e la corsia dei box, letto sulla foto aerea: da che lato, poi [metro, distanza dal bordo della
 // strada, spessore]; morbido: i cuscini in testa e in coda [da, a, colore]. Quello di Spa va dall'uscita della Source a
 // prima dell'Eau Rouge; davanti ai box endurance è largo, perché ci stanno le squadre
 const MURETTI = {
+  // (da dopo l'ultima curva alla fine della corsia, coi muretti delle squadre)
+  austin: {
+    lato: 1,
+    profilo: [
+      [-398, 1.4, 0.6],
+      [-325, 1.4, 0.6],
+      [-315, 1.4, 1.8],
+      [120, 1.4, 1.8],
+      [130, 1.4, 0.6]
+    ],
+    morbido: []
+  },
   // (con le postazioni delle squadre)
   lemans: {
     lato: -1,
@@ -324,7 +344,9 @@ export function definizione(id) {
     }),
     MORBIDO
   );
+  // (una linea misurata sulla foto è già pulita: resta com'è)
   const liscia = stretta.map((p, i) => {
+    if (MISURATE[id]) return linea[i];
     const q = quanta[i][0];
     return [p[0] * q + larga[i][0] * (1 - q), p[1] * q + larga[i][1] * (1 - q)];
   });
@@ -346,11 +368,12 @@ export function definizione(id) {
     nome: info.nome,
     punti,
     rettilineo: 'auto',
-    quote: QUOTE[id],
+    quote: MISURATE[id]?.quote || QUOTE[id],
+    larga: MISURATE[id]?.larga,
     gallerie: GALLERIE[id],
     muri: MURI[id],
     fughe: FUGHE[id],
-    fuori: FUORI[id],
+    fuori: MISURATE[id]?.fuori || FUORI[id],
     box: BOX[id],
     muretto: MURETTI[id]
   };

@@ -22,7 +22,7 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')
@@ -159,6 +159,8 @@ def piatto(g):
 def piattoL(g): return [I(v) for q in g.coords for v in q]
 MANO={'suzuka':[(134,1,70),(264,1,60),(494,1,60),(1182,-1,60),(2828,1,50),(3763,-1,60),(5005,1,60)],'canada':[(4280,-1,80),(294,-1,50),(442,1,50),(2632,1,60),(2804,1,60),(3806,1,60),(4042,-1,50)],'melbourne':[(98,1,80),(198,1,60),(422,-1,50),(1054,1,50),(1960,-1,50),(4094,1,50),(4780,1,50),(5162,1,60)],'monaco':[(2503,1,50),(2595,1,50),(2723,-1,40),(2887,1,36)],'interlagos':[(324,-1,60),(2158,1,50),(4123,1,60)]}
 STR={'nordschleife':(230,520),'lemans':(230,520),'monaco':(320,520),'interlagos':(170,330),'melbourne':(330,330),'canada':(420,300)}
+# Austin: sulla mappa i boschi non ci sono, letti a occhio sulla foto aerea di scripts/austin.py (metri del gioco)
+BOSCHI={'austin':[[-1172,-501,-766,-776,-700,-688,-602,-701,-550,-571,-657,-490,-662,-334,-583,-86,-626,222],[-570,-924,-348,-954,-164,-955,-95,-884,-354,-719,-484,-728,-590,-787],[710,-1077,805,-1256,951,-1306,1121,-1081,908,-997,742,-994],[419,-812,512,-913,646,-937,732,-803,681,-749,510,-712],[418,-244,688,-294,820,-301,758,23,500,170,446,57],[855,-865,1202,-973,1305,-837,857,-759],[-97,-1373,59,-1491,141,-1384,-13,-1283]]}
 def fai(k):
     L=linea(k);C=corridoio(k,1.6);Cp=sh.prepared.prep(C);pp=P[k]['P'];o={}
     quasi=L if k in LUNGHE else sh.LineString([(p[0],p[1]) for p in pp])
@@ -244,6 +246,7 @@ def fai(k):
     V=quasi.buffer(330 if k not in LUNGHE else 150);B=sh.unary_union(F).intersection(V).difference(U) if F else sh.Polygon()
     B=B.buffer(-3).buffer(3).simplify(9 if k not in LUNGHE else 14)
     o['bo']=[[piatto(q)]+[piatto(sh.Polygon(i)) for i in q.interiors if sh.Polygon(i).area>2500] for q in poli(B) if q.area>900]
+    o['bo']+=[[q] for q in BOSCHI.get(k,[])]
     al=[]
     pa=sh.prepared.prep(sh.unary_union([sh.Polygon(np.array(e[2:]).reshape(-1,2)).buffer(1) for e in o['ed']]).union(corridoio(k,2.5)))
     for r in carica(k,'land'):

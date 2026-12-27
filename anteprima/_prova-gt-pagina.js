@@ -304,6 +304,19 @@ const PUNTI = {
     ['Ultima curva', 4620],
     ['Entrata box', 4920]
   ],
+  austin: [
+    ['Partenza e box', 5480],
+    ['Curva 1, Big Red', 200],
+    ['Le esse', 820],
+    ['Stelle curva 6', 980],
+    ['Curva 11', 2180],
+    ['Dritto', 2700],
+    ['Bandiera curva 12', 3400],
+    ['Stadio, curva 15', 3900],
+    ['Stelle e torre', 4180],
+    ['Curva 19', 4660],
+    ['Ultima curva e box', 4930]
+  ],
   lemans: [
     ['Box e tribune', 60],
     ['Curva e ponte Dunlop', 480],

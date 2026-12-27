@@ -2,7 +2,7 @@
 // terra, steso dal bordo della strada al muro, i muri colorati veri (blocchi rossi e gialli, muro verde) e il muretto
 // dei box. I guardrail sono quelli di tutte le piste (barriere-3d.js).
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=12d5f8be22';
+import { largoCordolo, rialzo } from './cordoli.js?v=2bab7f22b8';
 import { tela } from './disegni.js?v=59702b44c3';
 
 // questo punto della pista, da questo lato, è copiato dalla foto?
@@ -11,6 +11,11 @@ function copiato(pista, p, lato) {
   return !!z && p.s >= z.da && p.s <= z.a;
 }
 const largo = (p, lato) => (lato > 0 ? p.erbaSx : p.erbaDx);
+
+const DISEGNI = {
+  'spa-fuori.png': new URL('models/spa-fuori.png', import.meta.url).href,
+  'austin-fuori.png': new URL('models/austin-fuori.png', import.meta.url).href
+};
 
 export function fuori3d(pista, anisotropia) {
   const F = pista.fuori,
@@ -23,30 +28,43 @@ export function fuori3d(pista, anisotropia) {
       giu = Math.min(0, rialzo(p, lato * (m + 1e-4)).h); // dietro i cordoli che scendono
     return [p.x + p.sx * lato * m, p.y + giu + su, p.z + p.sz * lato * m];
   };
+  const L = pista.lunghezza,
+    // il disegno di un giro intero (Austin) è a righe una sotto l'altra: ognuna `riga` metri di pista
+    R = F.righe || 1,
+    lungo = F.lungo || F.a - F.da;
   for (const lato of [1, -1]) {
     // (un punto prima: lì finiscono le fasce di particolari.js, e resterebbe un buco d'erba)
-    const punti = P.filter((p, i) => copiato(pista, p, lato) || copiato(pista, P[(i + 1) % P.length], lato)),
-      base = pos.length / 3;
-    punti.forEach((p, k) => {
+    const punti = P.filter(
+      (p, i) => copiato(pista, p, lato) || copiato(pista, P[(i + 1) % P.length], lato)
+    ).map(p => [p, p.s]);
+    if (F.righe) punti.push([P[0], L]); // si richiude sul traguardo
+    // un taglio: i tre punti dal cordolo al muro. Nel disegno il lato sinistro è la metà di sopra; ogni metà va dal bordo
+    // della strada in fuori
+    const taglio = ([p, s], riga) => {
       const fine = largo(p, lato),
-        c = Math.min(fine, largoCordolo(p, lato)),
-        colonne = [c, Math.min(fine, c + 2), fine]; // (dietro un cordolo il terreno torna su in 2 m)
-      for (const d of colonne) {
+        c = Math.min(fine, largoCordolo(p, lato));
+      // (dietro un cordolo il terreno torna su in 2 m)
+      for (const d of [c, Math.min(fine, c + 2), fine]) {
         pos.push(...metti(p, lato, d, 0.012));
-        // nel disegno il lato sinistro è la metà di sopra; ogni metà va dal bordo della strada in fuori
         const v = (Math.min(d, F.fondo - 0.2) + 0.05) / F.fondo / 2 + (lato > 0 ? 0 : 0.5);
-        uv.push((p.s - F.da) / (F.a - F.da), 1 - v);
+        uv.push((s - F.da - riga * (F.riga || 0)) / lungo, 1 - (riga + v) / R);
       }
-      if (!k) return;
-      for (const j of [0, 1]) {
-        const a = base + 3 * k + j,
-          q = [a - 3, a - 2, a, a + 1];
-        if (lato > 0) idx.push(q[0], q[2], q[1], q[1], q[2], q[3]);
-        else idx.push(q[0], q[1], q[2], q[1], q[3], q[2]);
+    };
+    let riga = 0;
+    punti.forEach((q, k) => {
+      if (!k) return taglio(q, 0);
+      const a = pos.length / 3;
+      taglio(q, riga);
+      for (const j of [a, a + 1]) {
+        const t = [j - 3, j - 2, j, j + 1];
+        if (lato > 0) idx.push(t[0], t[2], t[1], t[1], t[2], t[3]);
+        else idx.push(t[0], t[1], t[2], t[1], t[3], t[2]);
       }
+      const dopo = F.righe ? Math.min(R - 1, Math.floor((q[1] - F.da) / F.riga)) : 0;
+      if (dopo !== riga) taglio(q, (riga = dopo));
     });
   }
-  const disegno = new THREE.TextureLoader().load(new URL('models/spa-fuori.png', import.meta.url).href);
+  const disegno = new THREE.TextureLoader().load(DISEGNI[F.disegno]);
   disegno.colorSpace = THREE.SRGBColorSpace;
   disegno.anisotropy = anisotropia;
   const terra = new THREE.Mesh(
@@ -140,7 +158,7 @@ function muri(pista) {
 export function muretto3d(pista) {
   const { lato, morbido } = pista.muretto,
     ALTO = 1.05,
-    punti = pista.punti.filter(p => p.muretto),
+    punti = pista.punti.filter(p => p.muretto).sort((a, b) => a.muretto.m - b.muretto.m),
     pos = [],
     uv = [],
     col = [],
@@ -158,7 +176,7 @@ export function muretto3d(pista) {
     for (const [i, v] of facce) {
       const l = lato * (p.mezza + angoli[i][0]);
       pos.push(p.x + p.sx * l, p.y + angoli[i][1], p.z + p.sz * l);
-      uv.push(p.s / 4, v);
+      uv.push(p.muretto.m / 4, v);
       col.push(c.r, c.g, c.b);
     }
   };
@@ -173,7 +191,7 @@ export function muretto3d(pista) {
   for (let k = 1; k < punti.length; k++) {
     const p = punti[k - 1],
       q = punti[k],
-      mezzo = (p.s + q.s) / 2,
+      mezzo = (p.muretto.m + q.muretto.m) / 2,
       base = pos.length / 3;
     c.set(morbido.find(([da, a]) => mezzo >= da && mezzo <= a)?.[2] || '#e6e3da');
     sezione(p, GIRO);

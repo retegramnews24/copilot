@@ -2,7 +2,11 @@
 // Ogni cordolo ha un inizio e una fine in metri dal traguardo, un lato (1 sinistra, -1 destra), una larghezza e un tipo, cioè
 // la forma di traverso. Dove una pista è stata misurata sulle foto aeree valgono le misure (cordoli-misure.js); dove no, i
 // cordoli si mettono curva per curva con le regole qui sotto e con le misure pubblicate di quel circuito (NOTE).
-import { MISURE } from './cordoli-misure.js?v=91282a87d7';
+import { MISURE as LETTE } from './cordoli-misure.js?v=91282a87d7';
+import { AUSTIN } from './austin.js';
+
+// (Austin ha le sue misure nel suo file)
+const MISURE = { ...LETTE, austin: { cordoli: AUSTIN.cordoli, buio: [], colore: 2.4, certa: true } };
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle
 // delle norme FIA per i disegni dei circuiti: «Vallelunga» sale piano fino a 5 cm (interno delle curve), «smussato» sale

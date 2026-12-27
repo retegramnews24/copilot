@@ -25,7 +25,9 @@ const GARE = {
   interlagos: ['2024', 'São Paulo Grand Prix'],
   redbullring: ['2024', 'Austrian Grand Prix', -44],
   monaco: ['2024', 'Monaco Grand Prix', -43],
-  lusail: ['2024', 'Qatar Grand Prix', -2]
+  lusail: ['2024', 'Qatar Grand Prix', -2],
+  // Austin ha le quote del rilievo laser (austin.py): qui solo con --prova, come seconda fonte
+  austin: ['2024', 'United States Grand Prix']
 };
 const OGNI = 10; // metri tra una quota e l'altra
 const LISCIO = 60; // quanto si tolgono i dentini: di più = dossi più dolci (scelto su Spa)

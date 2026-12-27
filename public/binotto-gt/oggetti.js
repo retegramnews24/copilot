@@ -2,7 +2,7 @@
 // Ogni file in models/ ha per ogni oggetto una forma da vicino e una da lontano (`nome_vicino`, `nome_lontano`), metri,
 // terra a y = 0, davanti verso +z. Si caricano solo quelli della pista aperta. Solo da vedere: urti e guida non cambiano.
 import * as THREE from 'three';
-import { PASSO, R_MONZA, contorno, curveMonza, fuori, sitiDi } from './oggetti-posti.js?v=3ce049401b';
+import { PASSO, R_MONZA, contorno, curveMonza, fuori, sitiDi } from './oggetti-posti.js?v=c382b22430';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 
 // quota(x, z): il piano della curva; ogni pezzo si inclina per seguirla

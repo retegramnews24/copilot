@@ -3,7 +3,7 @@
 // tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
 // prima delle barriere.
 
-import { mettiCordoli, rialzo } from './cordoli.js?v=12d5f8be22';
+import { mettiCordoli, rialzo } from './cordoli.js?v=2bab7f22b8';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 const PASSO = 2;
@@ -408,10 +408,14 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       if (p.s < z.da || p.s > z.a) continue;
       const v = (p.s - z.da) / 2,
         i = Math.min(z.muro.length - 2, Math.floor(v)),
-        q = z.liscio[Math.min(z.liscio.length - 1, Math.round(v / 2))];
+        k4 = Math.min(z.liscio.length - 1, Math.round(v / 2));
       p[dove] = z.muro[i] + (z.muro[i + 1] - z.muro[i]) * (v - i);
       p.fasce[lato] = [];
-      for (let k = 0; k < q.length; k += 2) p.fasce[lato].push([1, q[k], q[k + 1], 'foto']);
+      for (const [tipo, q] of [
+        [1, z.liscio[k4]],
+        [2, z.ghiaia?.[k4] || []]
+      ])
+        for (let k = 0; k < q.length; k += 2) p.fasce[lato].push([tipo, q[k], q[k + 1], 'foto']);
     }
   // quanto si è dentro una galleria, per il rimbombo dei suoni: 1 dentro, cresce nei primi 20 m; davanti alla bocca si
   // sente già un poco
@@ -440,20 +444,23 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       inizio = T[0][0],
       fine = T.at(-1)[0];
     for (const p of punti) {
-      if (p.s < inizio || p.s > fine) continue;
+      // (comincia anche prima del traguardo, coi metri negativi)
+      const m = p.s > fine ? p.s - totale : p.s;
+      if (m < inizio || m > fine) continue;
       const j = Math.max(
           1,
-          T.findIndex(q => q[0] >= p.s)
+          T.findIndex(q => q[0] >= m)
         ),
         [m0, d0, g0] = T[j - 1],
         [m1, d1, g1] = T[j],
-        t = (p.s - m0) / (m1 - m0),
+        t = (m - m0) / (m1 - m0),
         da = d0 + (d1 - d0) * t;
       p.muretto = {
         lato,
+        m,
         da,
         a: da + g0 + (g1 - g0) * t,
-        largo: Math.min(1, (p.s - inizio) / 10, (fine - p.s) / 10)
+        largo: Math.min(1, (m - inizio) / 10, (fine - m) / 10)
       };
     }
   }

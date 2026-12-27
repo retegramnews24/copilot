@@ -9,8 +9,8 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  // le due piste lunghe hanno le loro in nordschleife.js
-  assert.equal(!!FUGHE[id], id !== 'monaco' && !lunga, id + ': vie di fuga misurate');
+  // le piste lunghe hanno le loro in nordschleife.js, Austin tutto il giro copiato dalla foto in austin.js
+  assert.equal(!!FUGHE[id], id !== 'monaco' && id !== 'austin' && !lunga, id + ': vie di fuga misurate');
   for (let i = 0; i < n; i += 4)
     for (const lato of [1, -1]) {
       const p = pista.punti[i];
@@ -131,6 +131,21 @@ for (const p of spa) {
   assert.equal(che(1000, -8), 'erba', "prato tra la pista e l'uscita dei box");
   assert.equal(che(1000, -18), 'fuga', 'uscita dei box');
   assert.equal(che(890, 8), 'erba');
+}
+// Austin copiata dalla foto: strisce e stelle dove si guida come sull'asfalto, poi la ghiaia vera; ai box è cemento
+{
+  const pista = pistaDa('austin'),
+    che = (s, d) => {
+      const p = pista.punti[Math.round(s / pista.passo)],
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, pista.punti.indexOf(p)).tipo;
+    };
+  assert.equal(che(4430, 12), 'fuga', 'strisce blu della curva 17');
+  assert.equal(che(4350, 40), 'ghiaia', 'ghiaia dietro le strisce');
+  assert.equal(che(1050, 35), 'ghiaia');
+  assert.equal(che(1980, -23), 'ghiaia');
+  assert.equal(che(3680, -5), 'erba');
+  for (let s = 5270; s < 5500; s += 10) assert.notEqual(che(s, 15), 'ghiaia', 'cemento ai box a ' + s + ' m');
 }
 const T = pistaDa('monaco').punti;
 assert.equal(T[852].chiuso, 1);
