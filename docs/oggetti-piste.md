@@ -38,6 +38,10 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 27 | Palazzo bianco coi balconi | Brands Hatch | **approvato** (27 dicembre 2026), nel gioco (`brandshatch_build.py`, `palazzo-brandshatch.blend`) |
 | 28 | Box con la palazzina a punta | Misano | **approvato** (27 dicembre 2026), nel gioco (`misano_build.py`, `box-misano.blend`) |
 | 29 | Ponte pedonale bianco | Misano | **approvato** (27 dicembre 2026), nel gioco (`misano_build.py`, `ponte-misano.blend`) |
+| 30 | Box e torre dell'orologio | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `box-autodromo.blend`) |
+| 31 | Tribuna centrale | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `tribuna-autodromo.blend`) |
+| 32 | Passerella ad arco | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `passerella-autodromo.blend`) |
+| 33 | Statua di Birzebugia | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `gatta-autodromo.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -375,6 +379,28 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 - **Misurato** (foto): percorso, pieghe, larghezza (3,9 m), scale. **Dalle ombre:** altezza (il bordo sopra a circa 8 m). **A occhio:** pannelli,
   pile (messe fuori dalle barriere del gioco), pendenza delle scale, pannello verde col nome del circolo.
 - 6.495 triangoli, da lontano 1.419.
+
+## 30. Box e torre dell'orologio dell'Autodromo Binotto
+
+- `blender/box-autodromo.blend`, fatto da `blender/autodromo_build.py`: 28 box numerati, terrazza col podio e la scritta «BINOTTOLAND»,
+  insegna «AUTODROMO BINOTTO» sul tetto, torre della direzione gara con l'orologio. Tutto inventato.
+- 6.968 triangoli, da lontano 2.212.
+
+## 31. Tribuna centrale dell'Autodromo Binotto
+
+- `blender/tribuna-autodromo.blend`, stesso script: 172 m, archi in pietra, seggiolini oro, rossi e neri, pubblico, tetto a onde.
+- 7.128 triangoli, da lontano 2.598.
+
+## 32. Passerella ad arco dell'Autodromo Binotto
+
+- `blender/passerella-autodromo.blend`, stesso script: arco di legno sopra la pista a 836 m, due torrette, striscione «BINOTTOLAND».
+- 2.622 triangoli.
+
+## 33. Statua di Birzebugia
+
+- `blender/gatta-autodromo.blend`, stesso script: la gatta del circolo (`birzebugia_blocchi.blend`) seduta, alta 24 m, col nome sul
+  basamento. Sta dietro il tornante: la si ha davanti per tutta la discesa.
+- 8.154 triangoli, da lontano 2.599.
 
 ## Versioni leggere (vicino e lontano)
 

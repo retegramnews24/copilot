@@ -34,6 +34,10 @@ giochi).
   (`docs/binotto-gt.md`, «Brands Hatch»). Provata nell'anteprima e coi cinque veicoli in automatico.
   Non su `main`: serve un altro sì. **Da provare:** un giro con la GT,
   soprattutto i cordoli (a occhio: foto libere non ce ne sono).
+- **Autodromo Binotto rifatto (27 dicembre 2026, su `staging`, non su `main`):** la pista inventata ha salite (41 m), vie di fuga, corsia
+  dei box, paese, vigne, lago e quattro oggetti in Blender (`docs/binotto-gt.md`, «Autodromo Binotto»). Tracciato uguale a prima,
+  record da zero. Provata nell'anteprima e coi cinque veicoli in automatico. **Da approvare:** box con la torre, tribuna, passerella, statua
+  di Birzebugia. **Da provare su staging:** un giro con la GT, soprattutto la discesa al tornante.
 - **Misano in Binotto GT (27 dicembre 2026, box con la palazzina a punta e ponte pedonale approvati, su `staging`):** terza del GT World Challenge Europe, copiata da foto a 20 cm e rilievo laser della Regione
   Emilia-Romagna (`docs/binotto-gt.md`, «Misano»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su
   `main`: serve un altro sì. **Da provare:** un

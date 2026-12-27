@@ -6,6 +6,7 @@ import { AUSTIN } from '../public/binotto-gt/austin.js';
 import { FUJI } from '../public/binotto-gt/fuji.js';
 import { BAHRAIN } from '../public/binotto-gt/bahrain.js';
 import { PAULRICARD } from '../public/binotto-gt/paulricard.js';
+import { AUTODROMO } from '../public/binotto-gt/autodromo.js';
 import { BRANDSHATCH } from '../public/binotto-gt/brandshatch.js';
 import { MISANO } from '../public/binotto-gt/misano.js';
 import { fondo, terreno, localizza, partenza, urtaBarriere, LARGHEZZA } from '../public/binotto-gt/pista.js';
@@ -35,9 +36,11 @@ const DISLIVELLO = {
   bahrain: 16.7,
   paulricard: 29.7,
   brandshatch: 35,
-  misano: 8.3
+  misano: 8.3,
+  autodromo: 41.3
 };
-// (le loro stanno nel loro file: scripts/austin.py, fuji.py, bahrain.py, paulricard.py, brandshatch.py e misano.py)
+// (le loro stanno nel loro file: scripts/austin.py, fuji.py, bahrain.py, paulricard.py, brandshatch.py e misano.py; l'Autodromo è
+// inventato: autodromo.js)
 const CON_QUOTE = {
   ...QUOTE,
   austin: AUSTIN.quote,
@@ -45,7 +48,8 @@ const CON_QUOTE = {
   bahrain: BAHRAIN.quote,
   paulricard: PAULRICARD.quote,
   brandshatch: BRANDSHATCH.quote,
-  misano: MISANO.quote
+  misano: MISANO.quote,
+  autodromo: AUTODROMO.quote
 };
 assert.deepEqual(Object.keys(CON_QUOTE).sort(), Object.keys(DISLIVELLO).sort());
 

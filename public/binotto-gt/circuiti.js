@@ -1,7 +1,7 @@
 // Binotto GT, le piste (docs/binotto-gt.md, «Piste»; scelta del proprietario, 10 dicembre 2026): l'Autodromo Binotto
 // e le 13 piste di Binotto Simulator, con la stessa forma (linee vere dei circuiti, public/simulator/geometry.js,
 // bacinger/f1-circuits, licenza MIT) e la lunghezza vera. Solo conti: la usano il gioco, la Lobby e il server.
-// Salite e discese vere in quote.js (scripts/quote-piste.mjs); chi non c'è resta piana, come l'Autodromo.
+// Salite e discese vere in quote.js (scripts/quote-piste.mjs); quelle dell'Autodromo, inventate, in autodromo.js.
 // Dal 27 dicembre 2026 anche le due piste lunghe del Nürburgring: intero (Grand Prix e Nordschleife, come la 24 Ore) e
 // Nordschleife da sola, misurate sul rilievo laser e sulle foto aeree (nordschleife.js).
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
@@ -17,7 +17,8 @@ import { BRANDSHATCH } from './brandshatch.js?v=627ba1d6a0';
 import { MISANO } from './misano.js?v=b0da2f2d17';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=227856f31b';
+import { AUTODROMO } from './autodromo.js?v=1958518afd';
+import { costruisciPista } from './pista.js?v=b092770387';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -77,8 +78,9 @@ const MISURATE = { austin: AUSTIN, fuji: FUJI, bahrain: BAHRAIN, paulricard: PAU
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
-// piste con le salite vere: hanno record nuovi, quelli della pista piana non si confrontano (club-wallet.js, gioco.js)
-export const conSalite = id => Object.hasOwn(QUOTE, id) || Object.hasOwn(MISURATE, id) || lunga(id);
+// piste con le salite: hanno record nuovi, quelli della pista piana non si confrontano (club-wallet.js, gioco.js)
+export const conSalite = id =>
+  id === PISTA_BASE || Object.hasOwn(QUOTE, id) || Object.hasOwn(MISURATE, id) || lunga(id);
 // giro più veloce possibile (millisecondi): sull'Autodromo 45 secondi (come prima), sulle altre come una media di
 // 216 km/h, che nessuno tiene davvero (controllo dei giri sul server e dei record, club-wallet.js)
 export function giroMinimo(id) {

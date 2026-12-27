@@ -3,12 +3,13 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=a071cb3484';
-import { LARGHEZZA, alzata } from './pista.js?v=227856f31b';
+import { largoCordolo, rialzo } from './cordoli.js?v=2b858045a2';
+import { LARGHEZZA, alzata } from './pista.js?v=b092770387';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
+import { CAMION, CHIESA, LUOGHI_AUTODROMO, PIAZZALE, VIGNE } from './autodromo.js?v=1958518afd';
 import { LUOGHI } from './luoghi.js?v=d52e9fb3f8';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=929285531c';
-import { faiPosto, R_MONZA, sitiDi } from './oggetti-posti.js?v=07354ddffa';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4816d6c2ec';
+import { faiPosto, R_MONZA, sitiDi } from './oggetti-posti.js?v=3e3edf9550';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -21,7 +22,9 @@ export function luoghiDi(pista) {
       ? gira(LUOGHI[pista.mappa.luoghi], pista.mappa)
       : Object.hasOwn(LUOGHI, id)
         ? LUOGHI[id]
-        : null;
+        : id === 'autodromo'
+          ? LUOGHI_AUTODROMO
+          : null;
     pronti.set(id, L && faiPosto(pista, L)); // via le case dove stanno gli oggetti famosi (oggetti.js)
   }
   return pronti.get(id);
@@ -65,6 +68,7 @@ const CASE = {
   mattoni: ['#c98a62', '#d9a27c', '#e2c7a4', '#cfd6d0', '#b8745a', '#e8d9b8', '#a9c0c9']
 };
 const STILE = {
+  autodromo: { case: 'mattoni', alberi: 'tct', monti: 46, onde: 1.1 }, // colline di vigne e cipressi
   spa: { case: 'bosco', alberi: 'cct', monti: 45, onde: 1.4 },
   monza: { case: 'citta', alberi: 'ttt', monti: 0, onde: 0.1 },
   imola: { case: 'mattoni', alberi: 'ttc', monti: 30, onde: 0.9 },
@@ -128,6 +132,13 @@ export function modellaTerreno(pista, X, Z, h, quota) {
         // la collina del castello di Nürburg
         if (pista.id === 'nurburgring')
           h[j * nx + i] += 75 * Math.exp(-((x + 1032) ** 2 + (z - 560) ** 2) / 45000);
+      })
+    );
+  // il colle del paese, all'Autodromo Binotto
+  if (pista.id === 'autodromo')
+    Z.forEach((z, j) =>
+      X.forEach((x, i) => {
+        h[j * nx + i] += 24 * Math.exp(-((x - CHIESA.x - 10) ** 2 + (z - CHIESA.z) ** 2) / 9000);
       })
     );
   return (L.ac || []).map(gruppo => {
@@ -1054,6 +1065,98 @@ function statua({ pieni }, { x, y, z, gira }, colore) {
 }
 
 const SIMBOLI = {
+  // Autodromo Binotto: la chiesa col campanile nel paese in cima, i camion nel paddock, i filari delle vigne e il pontile
+  autodromo({ pieni, suolo, livelli }) {
+    const { x, z, gira } = CHIESA,
+      c = Math.cos(gira),
+      s = Math.sin(gira),
+      y = suolo(x, z) - 1,
+      v = (a, su, d) => [x + a * c + d * s, y + su, z - a * s + d * c],
+      INTONACO = '#ead9b6',
+      COPPI = '#b5654a';
+    pieni.scatola(...v(0, 0, 0), 12, 11, 24, gira, INTONACO);
+    for (const k of [-1, 1])
+      pieni.faccia(
+        [v(k * 6.6, 10.8, 12.6), v(k * 6.6, 10.8, -12.6), v(0, 15, -12.6), v(0, 15, 12.6)],
+        null,
+        COPPI
+      );
+    for (const d of [12, -12]) pieni.faccia([v(-6, 11, d), v(6, 11, d), v(0, 14.8, d)], null, INTONACO);
+    pieni.scatola(...v(0, 0, 12.1), 2.4, 4.6, 0.3, gira, '#5a3c28');
+    pieni.scatola(...v(0, 7.4, 12.1), 1.8, 1.8, 0.3, gira, '#33485a');
+    pieni.scatola(...v(9.5, 0, -7), 5, 25, 5, gira, INTONACO);
+    for (const h of [8, 16, 25]) pieni.scatola(...v(9.5, h, -7), 5.6, 0.5, 5.6, gira, '#d3bd92');
+    for (const [a, d, l, f] of [
+      [0, 2.55, 1.6, 0.1],
+      [0, -2.55, 1.6, 0.1],
+      [2.55, 0, 0.1, 1.6],
+      [-2.55, 0, 0.1, 1.6]
+    ])
+      pieni.scatola(...v(9.5 + a, 18, d - 7), l, 4.6, f, gira, '#3a3f47');
+    const cima = v(9.5, 32, -7),
+      q = [
+        [-2.9, -2.9],
+        [2.9, -2.9],
+        [2.9, 2.9],
+        [-2.9, 2.9]
+      ].map(([a, d]) => v(9.5 + a, 25.5, d - 7));
+    q.forEach((p, i) => pieni.faccia([p, q[(i + 1) % 4], cima], null, COPPI));
+    // il piazzale del paddock, steso sul terreno, coi camion delle squadre
+    const [px0, pz0, px1, pz1] = PIAZZALE,
+      sopra = (a, d) => [a, suolo(a, d) + 0.3, d];
+    for (let a = px0; a < px1; a += 10)
+      for (let d = pz0; d < pz1; d += 8)
+        pieni.faccia([sopra(a, d), sopra(a, d + 8), sopra(a + 10, d + 8), sopra(a + 10, d)], null, '#77797c');
+    CAMION.forEach(([a, d], i) => {
+      const b = suolo(a, d),
+        tinta = ['#c8102e', '#22242a', '#e5b52c', '#f1efe8', '#3f6fa8'][i % 5];
+      pieni.scatola(a, b + 1.1, d + 1.5, 2.6, 2.9, 13, 0, tinta);
+      pieni.scatola(a, b + 2, d + 1.5, 2.66, 0.5, 13.06, 0, i % 5 === 2 ? '#22242a' : '#e5b52c');
+      pieni.scatola(a, b + 0.7, d - 7, 2.5, 2.9, 2.6, 0, tinta);
+      pieni.scatola(a, b + 2.2, d - 8.32, 2.2, 1, 0.1, 0, '#22303a');
+      for (const r of [-7, 3.4, 4.8, 6.2]) pieni.scatola(a, b + 0.05, d + r, 2.5, 1, 1, 0, '#1b1c1f');
+    });
+    // le vigne: ogni filare segue il terreno
+    for (const [x0, z0, x1, z1] of VIGNE)
+      for (let f = z0; f <= z1; f += 5)
+        for (let a = x0; a < x1; a += 13) {
+          const b = Math.min(x1, a + 13),
+            ya = suolo(a, f),
+            yb = suolo(b, f),
+            tinta = (a + f) % 3 ? '#7f9c45' : '#8aa84d';
+          for (const l of [-0.75, 0.75])
+            pieni.faccia(
+              [
+                [a, ya + 0.5, f + l],
+                [b, yb + 0.5, f + l],
+                [b, yb + 2, f + l * 0.6],
+                [a, ya + 2, f + l * 0.6]
+              ],
+              null,
+              tinta
+            );
+          pieni.faccia(
+            [
+              [a, ya + 2, f - 0.45],
+              [a, ya + 2, f + 0.45],
+              [b, yb + 2, f + 0.45],
+              [b, yb + 2, f - 0.45]
+            ],
+            null,
+            '#a3bd5c'
+          );
+        }
+    // il pontile davanti alle case dei pescatori, coi pali fino in fondo
+    const acqua = livelli[0] ?? 0;
+    pieni.scatola(-150, acqua + 0.7, 262, 26, 0.25, 2.4, -0.75, '#8a6a48');
+    for (let k = -2; k <= 2; k++)
+      pieni.asta(
+        [-150 + k * 5.5 * Math.cos(0.75), acqua - 2.5, 262 + k * 5.5 * Math.sin(0.75)],
+        [-150 + k * 5.5 * Math.cos(0.75), acqua + 1.6, 262 + k * 5.5 * Math.sin(0.75)],
+        0.3,
+        '#6b4f33'
+      );
+  },
   // Le Mans: fasce azzurre, blu, gialle e verdi dipinte fuori dalle curve e portali a traliccio (il ponte a forma di gomma e i
   // box sono modelli di Blender, oggetti-posti.js)
   lemans({ pieni, scena, P, pista, suolo }) {
