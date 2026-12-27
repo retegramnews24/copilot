@@ -1,0 +1,726 @@
+# Binotto GT, livree della GT nuova. Si lancia dopo gt_nuova_build.py (lo chiama lui, in fondo) e non cambia la forma.
+# Ogni livrea e' un disegno solo (textures/gt-livrea-NOME.png) piu' una lista di colori per i pezzi non verniciati.
+# Il colore si decide punto per punto sull'auto vera (x, y, z), poi si stende sul disegno: cosi' le righe continuano da un pezzo
+# all'altro e le scritte sono dritte su tutti e due i lati. x positivo = sinistra, y negativo = davanti, metri.
+#   metti_livrea('menta')      cambia livrea all'auto (il disegno deve gia' esserci)
+#   disegna_livrea('menta')    rifa' il disegno
+import math
+import os
+import struct
+import zlib
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+LATO = globals().get('LATO_LIVREA', 8192)
+K = LATO / 8192 * 1400  # punti del disegno per metro
+CARTELLA = os.path.join(os.path.dirname(bpy.data.filepath), 'textures')
+GT = bpy.data.collections['GT_NUOVA']
+
+
+def tinta(nome, colore, ruvido=.4, metallo=0.0):  # materiale in tinta unita
+    m = bpy.data.materials.get(nome) or bpy.data.materials.new(nome)
+    if m.node_tree is None:
+        m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Base Color'].default_value = (*colore, 1)
+    b.inputs['Roughness'].default_value = ruvido
+    b.inputs['Metallic'].default_value = metallo
+    m.diffuse_color = (*colore, 1)
+    m.roughness, m.metallic = ruvido, metallo
+    return m
+
+
+def con_disegno(m, im):  # il colore del materiale viene dal disegno
+    nodi = m.node_tree.nodes
+    t = next((k for k in nodi if k.type == 'TEX_IMAGE'), None) or nodi.new('ShaderNodeTexImage')
+    t.image = im
+    m.node_tree.links.new(t.outputs['Color'], next(k for k in nodi if k.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+    nodi.active = t
+
+
+def scrivi_png(file, A):  # A: righe dal basso, 3 colori da 0 a 255
+    h, w = A.shape[:2]
+    grezzo = np.zeros((h, 1 + w * 3), np.uint8)
+    grezzo[:, 1:] = A[::-1].reshape(h, -1)
+    grezzo[:, 1:][:, 3:] -= A[::-1].reshape(h, -1)[:, :-3].copy()
+    grezzo[:, 0] = 1
+    pezzo = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    with open(file, 'wb') as f:
+        f.write(b'\x89PNG\r\n\x1a\n' + pezzo(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + pezzo(b'IDAT', zlib.compress(grezzo.tobytes(), 6)) + pezzo(b'IEND', b''))
+
+
+def carica(nome):
+    im = bpy.data.images.get(nome)
+    if im is None:
+        im = bpy.data.images.load(os.path.join(CARTELLA, nome + '.png'))
+        im.name = nome
+    else:
+        if im.packed_file:
+            im.unpack(method='REMOVE')
+        im.source = 'FILE'
+        im.filepath = os.path.join(CARTELLA, nome + '.png')
+        im.reload()
+    im.pack()
+    im.filepath = '//textures/' + nome + '.png'
+    im.use_fake_user = True  # resta nel file anche quando l'auto ne porta un'altra
+    return im
+
+
+# --- riquadri del disegno: nome -> (asse guardato, verso di chi guarda, asse u, asse v, inizio u, inizio v, largo m, alto m, posto x, posto y)
+VISTE = {
+    'sin': (0, 1, 1, 2, -2.42, -.10, 4.72, 1.36, 0, 0),
+    'des': (0, -1, 1, 2, -2.42, -.10, 4.72, 1.36, 0, 1904),
+    'alto': (2, 1, 1, 0, -2.42, -1.03, 4.72, 2.06, 0, 3808),
+    'dav': (1, -1, 0, 2, -1.03, .0, 2.06, 1.0714, 0, 6692),
+    'die': (1, 1, 0, 2, -1.03, .0, 2.06, 1.0714, 2884, 6692),
+    'ala_su': (2, 1, 1, 0, 1.98, -.95, .42, 1.90, 6608, 0),
+    'ala_giu': (2, -1, 1, 0, 1.98, -.95, .42, 1.90, 7196, 0),
+    'par_se': (0, 1, 1, 2, 1.95, .97, .46, .27, 6608, 2660),
+    'par_si': (0, -1, 1, 2, 1.95, .97, .46, .27, 7252, 2660),
+    'par_de': (0, -1, 1, 2, 1.95, .97, .46, .27, 6608, 3038),
+    'par_di': (0, 1, 1, 2, 1.95, .97, .46, .27, 7252, 3038),
+    'spe_s': (1, -1, 0, 2, .68, .72, .35, .21, 6608, 3416),
+    'spe_d': (1, -1, 0, 2, -1.03, .72, .35, .21, 7098, 3416),
+}
+CORPO = ('sin', 'des', 'alto', 'dav', 'die')
+
+
+# --- maschere: contorni -> quanto e' coperto ogni punto, coi bordi lisci
+def maschera(E, w, h, sotto=4):  # E: lati (n, 2, 2) in punti; dentro = numero dispari di bordi
+    H = h * sotto
+    A = np.zeros((H, w + 2), np.float32)
+    a, b = E[:, 0] * (1, sotto), E[:, 1] * (1, sotto)
+    giu = a[:, 1] > b[:, 1]
+    a[giu], b[giu] = b[giu].copy(), a[giu].copy()
+    r0 = np.clip(np.ceil(a[:, 1] - .5), 0, H).astype(int)
+    r1 = np.clip(np.ceil(b[:, 1] - .5), 0, H).astype(int)
+    n = np.maximum(r1 - r0, 0)
+    if n.sum() == 0:
+        return np.zeros((h, w), np.float32)
+    k = np.repeat(np.arange(len(E)), n)
+    riga = np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n) + r0[k]
+    x = a[k, 0] + (riga + .5 - a[k, 1]) / (b[k, 1] - a[k, 1]) * (b[k, 0] - a[k, 0])
+    x = np.clip(x, 0, w)
+    o = np.lexsort((x, riga))
+    riga, x = riga[o], x[o]
+    primo = np.r_[True, riga[1:] != riga[:-1]]
+    inizio = np.maximum.accumulate(np.where(primo, np.arange(len(riga)), 0))
+    segno = np.where((np.arange(len(riga)) - inizio) % 2 == 0, 1.0, -1.0)
+    i = np.floor(x).astype(int)
+    f = x - i
+    np.add.at(A, (riga, i), segno * (1 - f))
+    np.add.at(A, (riga, i + 1), segno * f)
+    return np.clip(np.cumsum(A, 1)[:, :w].reshape(h, sotto, w).mean(1), 0, 1)
+
+
+def lati(*giri):
+    return np.concatenate([np.stack([np.asarray(g, float), np.roll(np.asarray(g, float), -1, 0)], 1) for g in giri])
+
+
+def cerchio(cx, cy, r, n=64):
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    return np.stack([cx + r * np.cos(t), cy + r * np.sin(t)], 1)
+
+
+BARRE = [[(.20 + .21 * i, .26), (.33 + .21 * i, .26), (.43 + .21 * i, .74), (.30 + .21 * i, .74)] for i in range(3)]
+# lettere nostre, larghe e squadrate; la O ha dentro le tre strisce di Binottoland
+SEGNI = {
+    'B': (.92, [(0, 0), (.80, 0), (.92, .12), (.92, .42), (.84, .51), (.92, .60), (.92, .88), (.80, 1), (0, 1)], [(.27, .22), (.64, .22), (.64, .40), (.27, .40)], [(.27, .61), (.64, .61), (.64, .78), (.27, .78)]),
+    'I': (.28, [(0, 0), (.28, 0), (.28, 1), (0, 1)]),
+    'N': (.95, [(0, 0), (.27, 0), (.27, .52), (.62, 0), (.95, 0), (.95, 1), (.68, 1), (.68, .48), (.33, 1), (0, 1)]),
+    'T': (.85, [(.29, 0), (.56, 0), (.56, .76), (.85, .76), (.85, 1), (0, 1), (0, .76), (.29, .76)]),
+    'L': (.72, [(0, 0), (.72, 0), (.72, .24), (.27, .24), (.27, 1), (0, 1)]),
+    'A': (1.02, [(0, 0), (.28, 0), (.34, .18), (.68, .18), (.74, 0), (1.02, 0), (.68, 1), (.34, 1)], [(.42, .40), (.60, .40), (.51, .72)]),
+    'D': (.95, [(0, 0), (.75, 0), (.95, .2), (.95, .8), (.75, 1), (0, 1)], [(.27, .23), (.62, .23), (.68, .3), (.68, .7), (.62, .77), (.27, .77)]),
+    'O': (1.0, cerchio(.5, .5, .5), *BARRE),
+    'G': (.98, [(.14, 0), (.98, 0), (.98, .56), (.52, .56), (.52, .36), (.71, .36), (.71, .23), (.27, .23), (.27, .77), (.96, .77), (.96, 1), (.14, 1), (0, .86), (0, .14)]),
+    '4': (1.10, [(.62, 0), (.90, 0), (.90, .20), (1.10, .20), (1.10, .42), (.90, .42), (.90, 1), (.55, 1), (0, .42), (0, .20), (.62, .20)], [(.30, .42), (.62, .42), (.62, .76)]),
+    '6': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .50), (.91, .63), (.28, .63), (.28, .77), (1.0, .77), (1.0, 1), (.14, 1), (0, .86), (0, .14)], [(.28, .22), (.77, .22), (.77, .42), (.28, .42)]),
+    ' ': (.45,),
+}
+
+
+def parola(testo, spazio=.11, pende=0):  # con le lettere nostre: lati e larghezza, alta 1
+    x, E = 0, []
+    for c in testo:
+        largo, *giri = SEGNI[c]
+        if giri:
+            E.append(lati(*giri) + (x, 0))
+        x += largo + spazio
+    E = np.concatenate(E)
+    E[..., 0] += pende * E[..., 1]
+    return E, x - spazio + max(pende, 0)
+
+
+FONTI = {}
+
+
+def testo_f(testo, fonte='ariblk.ttf', pende=0, largo=1):  # con un carattere del computer: serve solo a disegnare, non resta nel file
+    if (testo, fonte) not in FONTI:
+        cu = bpy.data.curves.new('tmp_scritta', 'FONT')
+        f = None
+        try:
+            f = bpy.data.fonts.load(os.path.join(os.environ.get('WINDIR', 'C:\\Windows'), 'Fonts', fonte))
+            cu.font = f
+        except RuntimeError:
+            pass
+        cu.body, cu.size, cu.resolution_u = testo, 1, 6
+        ob = bpy.data.objects.new('tmp_scritta', cu)
+        me = bpy.data.meshes.new_from_object(ob)
+        usi = {}
+        for p in me.polygons:
+            for k in p.edge_keys:
+                usi[k] = usi.get(k, 0) + 1
+        V = np.array([v.co[:2] for v in me.vertices])
+        E = np.array([[V[a], V[b]] for (a, b), n in usi.items() if n == 1])
+        bpy.data.objects.remove(ob)
+        bpy.data.curves.remove(cu)
+        bpy.data.meshes.remove(me)
+        if f:
+            bpy.data.fonts.remove(f)
+        FONTI[testo, fonte] = (E - (E[..., 0].min(), E[..., 1].min())) / np.ptp(E[..., 1])
+    E = FONTI[testo, fonte].copy()
+    E[..., 0] = E[..., 0] * largo + pende * E[..., 1]
+    return E, E[..., 0].max()
+
+
+def rett(l, a, t=0):  # riquadro centrato, angoli tondi
+    if not t:
+        return lati([(-l / 2, -a / 2), (l / 2, -a / 2), (l / 2, a / 2), (-l / 2, a / 2)])
+    g = np.linspace(0, np.pi / 2, 7)
+    P = [(sx * (l / 2 - t) + t * np.cos(w + q), sy * (a / 2 - t) + t * np.sin(w + q)) for sx, sy, q in ((1, 1, 0), (-1, 1, np.pi / 2), (-1, -1, np.pi), (1, -1, 1.5 * np.pi)) for w in g]
+    return lati(P)
+
+
+def piuma(a, b, c, d, largo, punta=0.0):  # fascia curva che si apre e finisce a punta; punta = quanto e' larga dove nasce
+    t = np.linspace(0, 1, 70)[:, None]
+    P = (1 - t) ** 3 * np.array(a) + 3 * (1 - t) ** 2 * t * np.array(b) + 3 * (1 - t) * t * t * np.array(c) + t ** 3 * np.array(d)
+    T = np.gradient(P, axis=0)
+    N = np.stack([-T[:, 1], T[:, 0]], 1) / np.linalg.norm(T, axis=1)[:, None]
+    s = np.maximum(np.sin(np.pi * t ** .75), punta * (1 - t)) * largo / 2
+    return lati(np.vstack([P + N * s, (P - N * s)[::-1]]))
+
+
+# --- lavagna: i punti dell'auto che si stanno colorando
+class Lavagna:
+    def __init__(self, P):
+        self.x, self.y, self.z = P[:, 0], P[:, 1], P[:, 2]
+        self.C = np.zeros((len(P), 3), np.float32)
+
+    # come si guarda: (verso destra, verso l'alto, dove vale)
+    def piano(self, come):
+        x, y, z = self.x, self.y, self.z
+        return {
+            'sin': lambda: (y, z, x > .45), 'des': lambda: (-y, z, x < -.45),
+            'dav': lambda: (x, z, y < -1.5), 'die': lambda: (-x, z, y > 1.6),
+            'su_dav': lambda: (x, y, z > .40), 'su_die': lambda: (-x, -y, z > .40),
+            'fianco_s': lambda: (y, self.alza(), x > .45), 'fianco_d': lambda: (y, self.alza(), x < -.45),
+        }[come]()
+
+    def alza(self):  # altezza lungo la pelle: sui parafanghi dietro continua anche dove la lamiera si sdraia
+        t = np.clip((self.z - .55) / .15, 0, 1)
+        return self.z + .8 * t * np.clip(.97 - abs(self.x), 0, .5)
+
+    def quanto(self, come, E, dove=(0, 0), alto=1, giro=0, solo=None):  # E in unita' sue, alto = metri per unita'
+        a, b, vale = self.piano(come)
+        E = np.asarray(E, float) * alto
+        if giro:
+            c, s = math.cos(math.radians(giro)), math.sin(math.radians(giro))
+            E = E @ np.array([[c, s], [-s, c]])
+        E = E + np.array(dove)
+        lo, hi = E.reshape(-1, 2).min(0) - 2 / K, E.reshape(-1, 2).max(0) + 2 / K
+        i = np.flatnonzero(vale & (a > lo[0]) & (a < hi[0]) & (b > lo[1]) & (b < hi[1]))
+        if solo is not None:
+            i = i[solo[i]]
+        if not len(i):
+            return i, None
+        w, h = np.ceil((hi - lo) * K).astype(int) + 2
+        M = maschera((E - lo) * K, w, h)
+        u, v = np.clip((a[i] - lo[0]) * K - .5, 0, w - 1.001), np.clip((b[i] - lo[1]) * K - .5, 0, h - 1.001)
+        p, q = u.astype(int), v.astype(int)
+        fu, fv = u - p, v - q
+        return i, ((M[q, p] * (1 - fu) + M[q, p + 1] * fu) * (1 - fv) + (M[q + 1, p] * (1 - fu) + M[q + 1, p + 1] * fu) * fv).astype(np.float32)
+
+    def dipingi(self, colore, come, E, **k):
+        i, m = self.quanto(come, E, **k)
+        if m is not None:
+            c = colore[i] if isinstance(colore, np.ndarray) and colore.ndim == 2 else np.array(colore, np.float32)
+            self.C[i] += (c - self.C[i]) * m[:, None]
+
+    def scrivi(self, colore, come, parole, dove, alto, largo=None, giro=0, **k):  # parole = (lati, larghezza); centrata in dove
+        E, l = parole
+        s = alto if largo is None else min(alto, largo / l)
+        self.dipingi(colore, come, (E - (l / 2, .5)), dove=dove, alto=s, giro=giro, **k)
+        return l * s
+
+    def tinta(self, colore, m):
+        self.C += (np.array(colore, np.float32) - self.C) * m[:, None]
+
+
+def liscio(d):  # distanza con segno (metri) -> 0..1, bordo di un punto
+    return np.clip(d * K + .5, 0, 1).astype(np.float32)
+
+
+def carbonio(a, b):  # trama leggera per i pezzi in carbonio a vista
+    q = .0045
+    i, j = np.floor(a / q).astype(int), np.floor(b / q).astype(int)
+    return np.where((i + j) % 4 < 2, .155, .10)[:, None] * np.ones(3, np.float32)
+
+
+CORALLO, ARANCIO, GIALLO = (1, .373, .373), (1, .569, .314), (1, .820, .478)  # le tre strisce di Binottoland
+NERO_L, BIANCO_L = (.055, .058, .065), (.965, .972, .968)
+
+
+def strisce3(q, come, dove, alto, giro=0, colori=(CORALLO, ARANCIO, GIALLO), **k):  # il segno di Binottoland
+    for i, c in enumerate(colori):
+        E = lati([(.62 * i - .95, -.5), (.62 * i - .5, -.5), (.62 * i - .05, .5), (.62 * i - .5, .5)])
+        q.dipingi(c, come, E, dove=dove, alto=alto, giro=giro, **k)
+
+
+def scudo(q, come, dove, alto):  # stemma nostro: scudo scuro con la B e le tre strisce
+    P = [(-.42, .5), (.42, .5), (.42, -.05), (.30, -.30), (0, -.5), (-.30, -.30), (-.42, -.05)]
+    q.dipingi((.86, .68, .32), come, lati(P), dove=dove, alto=alto)
+    q.dipingi((.063, .067, .102), come, lati(np.array(P) * .88), dove=dove, alto=alto)
+    strisce3(q, come, (dove[0], dove[1] + alto * .29), alto * .17)
+    q.scrivi((1, .973, .925), come, parola('B'), (dove[0], dove[1] - alto * .08), alto * .42)
+
+
+# ------------------------------------------------------------------ LIVREA 1, «menta»: ispirata alla vincitrice della 24 Ore di Spa 2026
+# Bianca e verde menta divise in diagonale (non e' uguale sui due lati), specchietti viola, ala e fondo in carbonio.
+MENTA, MENTA_S, VIOLA = (.635, .805, .750), (.335, .545, .488), (.430, .130, .680)
+ROSSO_L, GIALLO_L, ROSA_L = (.80, .07, .09), (.985, .775, .06), (.86, .20, .50)
+
+BOCCA_NERA = [(-.812, .05), (-.805, .16), (-.785, .27), (-.755, .335), (-.705, .368), (-.62, .378), (.62, .378), (.705, .368), (.755, .335), (.785, .27), (.805, .16), (.812, .05)]
+
+PIUME = [
+    piuma((.36, .24), (.80, .30), (.70, .83), (1.58, .845), .060),
+    piuma((.56, .235), (.93, .33), (.86, .765), (1.44, .765), .036),
+    piuma((.60, .765), (.86, .96), (1.20, .955), (1.86, .885), .060),
+    piuma((.72, .905), (.98, 1.055), (1.32, 1.04), (1.98, .955), .046),
+]
+CODA_P = [
+    piuma((1.36, .620), (1.75, .625), (1.95, .60), (2.20, .565), .040, 1),
+    piuma((1.53, .525), (1.78, .525), (1.95, .50), (2.16, .455), .044, 1),
+    piuma((1.57, .420), (1.76, .420), (1.92, .39), (2.10, .335), .046, 1),
+    piuma((1.58, .315), (1.74, .310), (1.86, .28), (2.00, .220), .040, 1),
+]
+
+
+def bordo_fascia():  # contorno della fascia in cima al parabrezza, visto dall'alto
+    me = bpy.data.objects['gtn_parabrezza'].data
+    k = [i for i, m in enumerate(me.materials) if m and m.name == VERNICIATI]
+    conta = {}
+    for p in me.polygons:
+        if p.material_index in k and p.normal.z > 0:
+            for e in p.edge_keys:
+                conta[e] = conta.get(e, 0) + 1
+    E = np.array([[me.vertices[a].co[:2], me.vertices[b].co[:2]] for (a, b), n in conta.items() if n == 1])
+    E[..., 0] += np.sign(E[..., 0]) * .002 * (abs(E[..., 0]) > .5)  # 2 mm oltre il bordo del vetro, dentro alla fuga
+    return E
+
+
+def menta_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    # davanti: bianco dal lato destro, menta dal sinistro, con la riga che attraversa il cofano
+    g = np.interp(y, [-2.32, -2.10, -1.90, -1.70, -1.50, -1.30, -1.10, -.95, -.80, -.70], [-.84, -.66, -.55, -.43, -.24, .02, .34, .62, .92, 1.10])
+    g = g - .22 * np.clip(.42 - z, 0, .4) * (y < -1.55)
+    menta = liscio((x - g) * .74)
+    # tetto e coda: il bianco finisce in diagonale
+    h = np.interp(x, [-1.0, -.9, -.60, 0, .50, .75, .95, 1.02], [.62, .66, .84, 1.10, 1.32, 1.46, 1.66, 1.70]) + np.where(x > 0, .55, -.72) * np.clip(.80 - z, 0, .6) * np.clip((abs(x) - .7) / .15, 0, 1)
+    menta = np.maximum(menta, liscio((y - h) * .85))
+    # porta sinistra: la menta del parafango scende in diagonale fino al sottoporta
+    s = (x > .60) & (z < .81) & (y < .5)
+    menta = np.where(s, np.maximum(menta, liscio((-.66 + (.80 - z) * .72 - y) * .81)), menta)
+    # porta destra: fascia in diagonale
+    d = (x < -.60) & (z < .83) & (y < .56)
+    a, b = .36 - (.80 - z) * .72, -.04 - (.80 - z) * .72
+    menta = np.where(d, np.maximum(menta, np.minimum(liscio((a - y) * .81), liscio((y - b) * .81))), menta)
+    # sottoporta
+    sotto = (z < .2125) & (abs(x) > .75) & (y > -.96) & (y < .98)
+    menta = np.where(sotto & (x > 0), 1, np.where(sotto, np.minimum(liscio(y + .60 + (z - .15)), liscio(.72 - y - (z - .15))), menta))
+    # piume: scambiano i due colori
+    for come in ('fianco_s', 'fianco_d'):
+        F = np.zeros(len(x), np.float32)
+        for E in PIUME + CODA_P:
+            i, m = q.quanto(come, E, solo=~sotto & (z > .19))
+            if m is not None:
+                F[i] = np.maximum(F[i], m)
+        menta = menta * (1 - F) + (1 - menta) * F
+    # tetto: la B grande con la criniera di piume che va sul lunotto
+    F = np.zeros(len(x), np.float32)
+    tetto = (z > .93) & (abs(x) < .60) & (y > -.18) & (y < 1.6)
+    B, l = parola('B', pende=.22)
+    segni = [('su_die', B - (l / 2, .5), (0, -.36), .40)]
+    for a_, b_, c_, d_, w_ in (((-.37, -.06), (-.52, -.60), (-.16, -.75), (.52, -.83), .056), ((-.44, -.20), (-.50, -.66), (-.14, -.82), (.46, -1.00), .056),
+                               ((-.50, -.36), (-.50, -.82), (-.20, -.98), (.40, -1.22), .052), ((.30, -.20), (.36, -.44), (.40, -.58), (.53, -.66), .036)):
+        segni.append(('su_die', piuma(a_, b_, c_, d_, w_), (0, 0), 1))
+    for u, v, k in ((-.40, .10, 1), (-.27, .02, .8), (-.36, -.10, .8), (.34, .12, .9), (.42, 0, .7), (.29, -.07, 1), (.40, -.20, .8), (-.42, -.24, .7), (-.16, .13, .8), (.17, .14, .7)):
+        for j in range(3):
+            segni.append(('su_die', lati([(.012 * j, 0), (.020 * j / 2 + .007 + .002 * j, 0), (.012 * j + .017, .026), (.012 * j + .010, .026)]) * k, (u, v), 1))
+    for come, E, dove, alto in segni:
+        i, m = q.quanto(come, E, dove=dove, alto=alto, solo=tetto)
+        if m is not None:
+            F[i] = np.maximum(F[i], m)
+    menta = menta * (1 - F) + (1 - menta) * F
+    q.C[:] = np.array(BIANCO_L, np.float32) + (np.array(MENTA, np.float32) - np.array(BIANCO_L, np.float32)) * menta[:, None]
+    rovescio = np.array(MENTA_S, np.float32) + (np.array(BIANCO_L, np.float32) - np.array(MENTA_S, np.float32)) * menta[:, None]  # colore delle scritte: bianche sulla menta, verdi scure sul bianco
+
+    # le tre strisce di Binottoland lungo la diagonale delle porte
+    for j, c in enumerate((CORALLO, ARANCIO, GIALLO)):
+        o = .030 + .031 * j
+        for come, solo, r in (('sin', s, lambda k: [(-.66 + k, .80), (-.66 + .72 * .59 + k, .21)]), ('des', d, lambda k: [(-(.36 + k), .80), (-(.36 - .72 * .59 + k), .21)])):
+            (a0, z0), (a1, z1) = r(o)
+            q.dipingi(c, come, lati([(a0 - .009, z0), (a0 + .009, z0), (a1 + .009, z1), (a1 - .009, z1)]), solo=solo & (z > .2125) & (z < .805))
+
+    # cofano, muso
+    q.scrivi(rovescio, 'su_dav', parola('BINOTTO'), (.01, -1.968), .095, .70)
+    q.dipingi((.97, .97, .97), 'su_dav', rett(.36, .150, .012), dove=(.02, -1.150), solo=z > .6)
+    q.scrivi(NERO_L, 'su_dav', parola('46'), (.02, -1.152), .086)
+    q.scrivi(ROSSO_L, 'su_dav', testo_f('BINOTTO GT', pende=.2), (.02, -1.092), .015)
+    muso = (y < -1.9) & (z > .05)
+    q.dipingi((.060, .062, .068), 'dav', lati(BOCCA_NERA), solo=muso)
+    for lato_ in (-1, 1):
+        q.scrivi((.92, .92, .92), 'dav', testo_f('SBINNO', 'bahnschrift.ttf'), (lato_ * .715, .185), .024, .105, solo=muso)
+        strisce3(q, 'dav', (lato_ * .715, .222), .024, solo=muso)
+    q.dipingi((.97, .97, .97), 'dav', rett(.30, .046, .004), dove=(-.02, .405), solo=muso)
+    strisce3(q, 'dav', (-.138, .405), .026, solo=muso)
+    q.scrivi(NERO_L, 'dav', parola('BINOTTO GT', .13), (.015, .405), .024, .21, solo=muso)
+    scudo(q, 'su_dav', (0, -2.165), .062)
+
+    # bocca di uscita del radiatore, in carbonio, e taglio sotto al bordo delle porte
+    bocca = (abs(x) < .5) & (z < .80) & (y > -1.9) & (y < -1.4)
+    q.dipingi((.050, .051, .055), 'su_dav', lati([(v * a, b) for v, giro in ((1, 1), (-1, -1)) for a, b in ((.296, -1.803), (.343, -1.67), (.380, -1.565), (.330, -1.520), (.24, -1.497), (.01, -1.487))[::giro]]), solo=bocca)
+    lama = (z < .098) & (abs(x) > .75) & (y > -.96) & (y < 1.0)
+    q.C[lama] = (.10, .10, .105)
+
+    # fascia nera del parabrezza
+    fascia = (y > -.40) & (y < -.17) & (z > 1.02) & (abs(x) < .66)
+    q.dipingi(NERO_L, 'su_dav', bordo_fascia(), solo=fascia)  # solo sul vetro: montanti e tetto restano bianchi
+    F_ = parola('GT', .12, .25)
+    q.scrivi((.93, .10, .11), 'su_dav', F_, (-.385, -.276), .074, solo=fascia)
+    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO', .11, .25), (.115, -.276), .066, .70, solo=fascia)
+
+    # portabagagli
+    q.scrivi(rovescio, 'su_die', parola('BINOTTO'), (0, -1.692), .070, .66, solo=(z > .7) & (y > 1.6))
+    q.scrivi(BIANCO_L, 'su_die', testo_f('BINOTTOLAND', 'bahnschrift.ttf'), (0, -1.790), .030, solo=(z > .7) & (y > 1.6))
+
+    # fiancate
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = (x * v > .6)
+        q.scrivi(rovescio, come, parola('BINOTTO'), (.045 if v > 0 else .005, .731), .080, .84, solo=lato_ & (y > -.72) & (y < .53))
+        c = v * -.515  # tabella col numero
+        q.dipingi(MENTA_S, come, rett(.283, .293, .013), dove=(c, .520), solo=lato_)
+        q.dipingi((.97, .97, .97), come, rett(.275, .285, .010), dove=(c, .520), solo=lato_)
+        q.scrivi(NERO_L, come, parola('46'), (c, .500), .108, solo=lato_)
+        q.scrivi(ROSSO_L, come, testo_f('BINOTTO GT', pende=.2), (c, .628), .020, solo=lato_)
+        # sottoporta
+        for t, a in (('SBINNO KART', -.30), ('BINOTTOLAND', .26)):
+            q.scrivi(BIANCO_L, come, testo_f(t, 'bahnschrift.ttf'), (v * a, .150), .027, solo=lato_ & sotto)
+        # muso di lato: adesivo giallo e scritta
+        davanti = lato_ & (y < -1.60)
+        q.dipingi(GIALLO_L, come, rett(.165, .050, .003), dove=(v * -1.835, .462), solo=davanti)
+        q.scrivi(ROSSO_L, come, testo_f('SBINNO', pende=.15), (v * -1.835, .462), .032, .15, solo=davanti)
+        q.scrivi(rovescio, come, parola('BINOTTO'), (v * -1.835, .412), .023, .15, solo=davanti)
+        # sopra ai finestrini: bandiera e nome
+        alto_ = lato_ * 0 + (x * v > .45) & (z > 1.05)
+        for j, c_ in enumerate(((.0, .55, .27), (.97, .97, .97), (.80, .10, .14))):
+            q.dipingi(c_, come, rett(.013, .024), dove=(v * -.02 + (j - 1) * .013 - .115, 1.137), solo=alto_)
+        q.scrivi(NERO_L, come, testo_f('BINOTTO', 'bahnschrift.ttf'), (v * -.02 + .012, 1.137), .024, solo=alto_)
+
+    # dietro
+    q.scrivi(rovescio, 'die', parola('BINOTTO'), (0, .628), .058, .62, solo=y > 1.9)
+    basso = y > 1.9
+    q.dipingi((.97, .97, .97), 'die', rett(.25, .054, .003), dove=(-.145, .545), solo=basso)
+    strisce3(q, 'die', (-.237, .545), .030, solo=basso)
+    q.scrivi(NERO_L, 'die', testo_f('BINOTTOLAND', 'bahnschrift.ttf'), (-.112, .545), .024, .160, solo=basso)
+    q.scrivi(ROSA_L, 'die', parola('46'), (.045, .545), .044, solo=basso)
+    q.dipingi((.97, .97, .97), 'die', rett(.155, .054, .003), dove=(.178, .545), solo=basso)
+    q.scrivi(NERO_L, 'die', parola('GT', .12), (.178, .545), .036, solo=basso)
+    for v in (-1, 1):
+        q.dipingi(GIALLO_L, 'die', rett(.150, .046, .003), dove=(v * .735, .560), solo=basso)
+        q.scrivi(ROSSO_L, 'die', testo_f('SBINNO', pende=.15), (v * .735, .560), .029, .135, solo=basso)
+    return q.C
+
+
+def menta_ala(P, vista):
+    q = Lavagna(P)
+    if vista.startswith('ala'):
+        q.C[:] = carbonio(q.x, q.y)
+        if vista == 'ala_giu':
+            q.C *= .55
+            E, l = parola('BINOTTOLAND', .12, .25)
+            # da sotto: si legge guardando l'auto da davanti
+            i, m = Lavagna(np.stack([q.x, -q.y, q.z], 1)).quanto('su_die', E - (l / 2, .5), dove=(0, 2.115), alto=min(.105, 1.45 / l))
+            if m is not None:
+                q.C[i] += (np.array(BIANCO_L, np.float32) - q.C[i]) * m[:, None]
+    elif vista.startswith('par'):
+        q.C[:] = NERO_L
+        if vista[-1] == 'e':
+            come, v = ('sin', 1) if vista == 'par_se' else ('des', -1)
+            strisce3(q, come, (v * 2.215, 1.150), .034)
+            q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * 2.195, 1.090), .038, .24)
+    else:
+        q.C[:] = VIOLA
+        E = testo_f('SBINNO', pende=.2)
+        v = 1 if vista == 'spe_s' else -1
+        a = Lavagna(np.stack([q.x, q.y - 9, q.z], 1))
+        for colore, parole, dove, alto in ((BIANCO_L, E, (v * .915, .832), .020),):
+            i, m = a.quanto('dav', parole[0] - (parole[1] / 2, .5), dove=dove, alto=alto)
+            if m is not None:
+                q.C[i] += (np.array(colore, np.float32) - q.C[i]) * m[:, None]
+    return q.C
+
+
+LIVREE = {
+    'menta': {
+        'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
+        'corpo': menta_corpo, 'pezzi': menta_ala,
+        # pezzi in tinta: (colore, ruvido, metallo); None = fibra di carbonio
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45)},
+    },
+}
+
+
+# ------------------------------------------------------------------ preparare l'auto: pezzi interi, coordinate, materiali per la livrea
+VERNICIATI = 'gtn_livrea'
+
+
+def pezzo_intero(ob):  # lo specchio diventa vero: serve per avere due lati diversi
+    if not any(m.type == 'MIRROR' for m in ob.modifiers):
+        return
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()), preserve_all_data_layers=True, depsgraph=bpy.context.evaluated_depsgraph_get())
+    vecchia, nome = ob.data, ob.data.name
+    ob.modifiers.clear()
+    ob.data = me
+    if vecchia.users == 0:
+        bpy.data.meshes.remove(vecchia)
+    me.name = nome
+
+
+def cambia_materiale(ob, da, a):
+    for s in ob.material_slots:
+        if s.material and s.material.name == da:
+            s.material = a
+
+
+def leggi(ob):
+    me = ob.data
+    nl, nf = len(me.loops), len(me.polygons)
+    co, vi, no, lt, ls, mi, ce = np.empty(len(me.vertices) * 3), np.empty(nl, int), np.empty(nf * 3), np.empty(nf, int), np.empty(nf, int), np.empty(nf, int), np.empty(nf * 3)
+    me.vertices.foreach_get('co', co)
+    me.loops.foreach_get('vertex_index', vi)
+    for campo, dove in (('normal', no), ('loop_total', lt), ('loop_start', ls), ('material_index', mi), ('center', ce)):
+        me.polygons.foreach_get(campo, dove)
+    M = np.array(ob.matrix_world)
+    gira = lambda V: V.reshape(-1, 3) @ M[:3, :3].T
+    fa = np.empty(nl, int)
+    fa[np.concatenate([np.arange(a, a + b) for a, b in zip(ls, lt)])] = np.repeat(np.arange(nf), lt)
+    return gira(co) + M[:3, 3], vi, gira(no), mi, gira(ce) + M[:3, 3], fa
+
+
+def strato_uv(me):
+    return me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name='trama')
+
+
+GRIGLIA_M = .004
+FONDI = {}
+
+
+def fondale(vista, oggetti, mats):  # per ogni riquadro: quanto e' lontana la pelle, su una griglia di 4 mm
+    asse, verso, ua, va, u0, v0, lu, lv = VISTE[vista][:8]
+    V, F, n = [], [], 0
+    for ob in oggetti:
+        me = ob.data
+        co, vi, no, mi, ce, fa = leggi(ob)
+        buoni = {i for i, m in enumerate(me.materials) if m and m.name in mats}
+        V.append(co)
+        F += [[k + n for k in p.vertices] for p in me.polygons if p.material_index in buoni]
+        n += len(co)
+    bv = BVHTree.FromPolygons(np.concatenate(V).tolist(), F)
+    nu, nv = int(lu / GRIGLIA_M) + 1, int(lv / GRIGLIA_M) + 1
+    D = np.full((nv, nu), np.nan)
+    d = Vector((0, 0, 0))
+    d[asse] = -verso
+    o = Vector((0, 0, 0))
+    o[asse] = 6 * verso
+    if vista in ('par_si', 'par_di'):  # le facce interne delle paratie si guardano dal centro
+        o[asse] = 0
+        d[asse] = 1 if vista == 'par_si' else -1
+    for j in range(nv):
+        o[va] = v0 + j * GRIGLIA_M
+        for i in range(nu):
+            o[ua] = u0 + i * GRIGLIA_M
+            c = bv.ray_cast(o, d)[0]
+            if c is not None:
+                D[j, i] = c[asse]
+    # i vuoti prendono il valore piu' vicino
+    vuoto = np.isnan(D)
+    for _ in range(max(D.shape)):
+        if not vuoto.any():
+            break
+        S, N = np.zeros_like(D), np.zeros_like(D)
+        Z = np.where(vuoto, 0, D)
+        for k, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
+            S += np.roll(Z, k, ax) * ~np.roll(vuoto, k, ax)
+            N += ~np.roll(vuoto, k, ax)
+        nuovi = vuoto & (N > 0)
+        if not nuovi.any():
+            D[vuoto] = 0
+            break
+        D[nuovi] = S[nuovi] / N[nuovi]
+        vuoto = vuoto & ~nuovi
+    return D
+
+
+def leggi_fondo(D, u, v):  # valore tra i punti della griglia
+    a, b = np.clip(u / GRIGLIA_M, 0, D.shape[1] - 1.001), np.clip(v / GRIGLIA_M, 0, D.shape[0] - 1.001)
+    i, j = a.astype(int), b.astype(int)
+    a, b = a - i, b - j
+    return (D[j, i] * (1 - a) + D[j, i + 1] * a) * (1 - b) + (D[j + 1, i] * (1 - a) + D[j + 1, i + 1] * a) * b
+
+
+def stendi(ob, viste, mats):  # ogni faccia va sul riquadro da dove si vede meglio
+    me = ob.data
+    co, vi, no, mi, ce, fa = leggi(ob)
+    voti = []
+    for n in viste:
+        asse, verso, ua, va, u0, v0 = VISTE[n][:6]
+        s = -verso if n in ('par_si', 'par_di') else verso
+        if n in ('par_si', 'par_di'):
+            s = -1 if n == 'par_si' else 1
+        voto = no[:, asse] * s
+        if n in FONDI:
+            voto = voto - np.minimum(abs(leggi_fondo(FONDI[n], ce[:, ua] - u0, ce[:, va] - v0) - ce[:, asse]) * 12, 1.5)
+        if n in ('par_se', 'par_si', 'spe_s'):
+            voto = np.where(ce[:, 0] > 0, voto + 3, voto - 9)
+        if n in ('par_de', 'par_di', 'spe_d'):
+            voto = np.where(ce[:, 0] < 0, voto + 3, voto - 9)
+        if (n == 'dav') or (n == 'die'):  # davanti e dietro valgono solo per muso e coda
+            voto = voto - .6 * (ce[:, 1] * s < (1.85 if n == 'dav' else 1.75))
+        voti.append(voto)
+    scelta = np.argmax(np.array(voti), 0)
+    uv = np.empty(len(vi) * 2, np.float32)
+    strato = strato_uv(me)
+    strato.data.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2)
+    buoni = np.isin(mi, [i for i, m in enumerate(me.materials) if m and m.name in mats])
+    P = co[vi]
+    for k, n in enumerate(viste):
+        ua, va, u0, v0, lu, lv, px, py = VISTE[n][2:]
+        t = buoni[fa] & (scelta[fa] == k)
+        uv[t, 0] = (px + np.clip(P[t, ua] - u0, .001, lu - .001) * 1400) / 8192
+        uv[t, 1] = (py + np.clip(P[t, va] - v0, .001, lv - .001) * 1400) / 8192
+    strato.data.foreach_set('uv', uv.ravel())
+
+
+def fai_gomma():  # scritte gialle sul fianco delle gomme
+    n = 2048
+    u = (np.arange(n) + .5) / n * .72 - .36
+    X, Y = np.meshgrid(u, u)
+    R, T = np.hypot(X, Y), np.arctan2(X, Y)  # angolo dall'alto, in senso orario
+    A = np.ones((n, n, 3), np.float32) * .165
+    for parole, centro in ((parola('BINOTTO', .14), 0), (testo_f('SBINNO CORSA'), 90), (parola('BINOTTO', .14), 180), (testo_f('SBINNO CORSA'), 270)):
+        E, l = parole
+        alto, raggio = .026, .298
+        k = 3000 * alto
+        M = maschera(E * k + 3, int(l * k) + 6, int(k) + 7)
+        d = (T - math.radians(centro) + np.pi) % (2 * np.pi) - np.pi
+        a, b = (d * raggio / alto + l / 2) * k + 3, (R - raggio + alto / 2) / alto * k + 3
+        i = (a > 0) & (a < M.shape[1] - 1) & (b > 0) & (b < M.shape[0] - 1)
+        m = np.zeros((n, n), np.float32)
+        m[i] = M[b[i].astype(int), a[i].astype(int)]
+        A += (np.array((.93, .72, .16), np.float32) - A) * m[..., None]
+    filo_ = np.clip((.0022 - abs(R - .259)) * n / .72 + .5, 0, 1)
+    A += (np.array((.62, .48, .18), np.float32) - A) * filo_[..., None]
+    A[:8, :8] = .165
+    scrivi_png(os.path.join(CARTELLA, 'gt-gomma.png'), (A * 255 + .5).astype(np.uint8))
+    con_disegno(bpy.data.materials['gtn_gomma'], carica('gt-gomma'))
+    for sigla in ('as', 'ad', 'ps', 'pd'):
+        ob = bpy.data.objects['gtn_ruota_' + sigla]
+        v = 1 if sigla[1] == 's' else -1
+        co, vi, no, mi, ce, fa = leggi(ob)
+        c = np.array(ob.matrix_world.translation)
+        fuori = (no[:, 0] * v > .35)[fa]
+        P = co[vi] - c
+        uv = np.where(fuori[:, None], np.stack([P[:, 1] * v, P[:, 2]], 1) / .72 + .5, 2 / n)
+        strato_uv(ob.data).data.foreach_set('uv', uv.astype(np.float32).ravel())
+
+
+def prepara_livrea():
+    livrea_ = tinta(VERNICIATI, (.8, .8, .8), .26)
+    lucido = tinta('gtn_livrea_carbonio', (.1, .1, .1), .32)  # ala: stesso disegno, un po' meno lucido
+    col = {n: tinta(n, (.02, .02, .022), .4) for n in ('gtn_col_pannello', 'gtn_col_lamelle', 'gtn_col_spoiler', 'gtn_col_attacchi', 'gtn_int_gabbia')}
+    ob = bpy.data.objects
+    for n, da, a in (('pannello_dietro', 'gtn_rosso', col['gtn_col_pannello']), ('sfogo_lato', 'gtn_rosso', col['gtn_col_lamelle']), ('portabagagli', 'gtn_rosso', col['gtn_col_spoiler']),
+                     ('ala_montanti', 'gtn_vernice', col['gtn_col_attacchi']), ('gabbia', 'gtn_int_vernice', col['gtn_int_gabbia']), ('gabbia_lati', 'gtn_int_vernice', col['gtn_int_gabbia']),
+                     ('ala', 'gtn_vernice', lucido), ('ala_paratie', 'gtn_rosso', lucido), ('ala_paratie', 'gtn_faro_nero', lucido), ('maniglie', 'gtn_rosso', livrea_)):
+        cambia_materiale(ob['gtn_' + n], da, a)
+    for o in list(GT.objects):
+        cambia_materiale(o, 'gtn_vernice', livrea_)
+    # la conca del cofano e il bordo sotto alle porte sono verniciati: la parte in carbonio la decide il disegno
+    for n in ('cofano', 'bordo_porte'):
+        cambia_materiale(ob['gtn_' + n], 'gtn_carbonio', livrea_)
+    corpo = [o for o in GT.objects if o.type == 'MESH' and any(s.material and s.material.name == VERNICIATI for s in o.material_slots) and o.name != 'gtn_specchietti']
+    for o in corpo + [ob['gtn_specchietti'], ob['gtn_ala_paratie']]:
+        pezzo_intero(o)
+    # trama vera su tutta la fibra di carbonio di fuori
+    con_disegno(bpy.data.materials['gtn_carbonio'], bpy.data.images['gt-carbonio'])
+    bpy.data.materials['gtn_carbonio']['lato_trama'] = .0165
+    con_disegno(col['gtn_col_pannello'], bpy.data.images['gt-carbonio'])
+    col['gtn_col_pannello']['lato_trama'] = .0165
+    for o in GT.objects:
+        if o.type == 'MESH' and any(s.material and s.material.name in ('gtn_carbonio', 'gtn_col_pannello') for s in o.material_slots):
+            co, vi, no, mi, ce, fa = leggi(o)
+            A = np.argmax(abs(no) * (1, 1.05, 1.02), 1)[fa]
+            P = co[vi] / .0165
+            uv = np.where((A == 0)[:, None], P[:, [1, 2]], np.where((A == 1)[:, None], P[:, [0, 2]], P[:, [0, 1]]))
+            strato_uv(o.data).data.foreach_set('uv', uv.astype(np.float32).ravel())
+    grandi = [o for o in corpo if o.name not in ('gtn_maniglie', 'gtn_viti_tetto', 'gtn_passaruota', 'gtn_presa_lato')]
+    m1, m2 = (VERNICIATI,), ('gtn_livrea_carbonio',)
+    for n in CORPO:
+        FONDI[n] = fondale(n, grandi, m1)
+    for n in ('ala_su', 'ala_giu'):
+        FONDI[n] = fondale(n, [ob['gtn_ala']], m2)
+    for o in corpo:
+        stendi(o, ('sin', 'des') if o.name in ('gtn_bordo_porte', 'gtn_sottoporta') else ('alto',) if o.name == 'gtn_cofano' else CORPO, m1)  # il cofano solo dall'alto: conca e presa restano pulite
+    stendi(ob['gtn_ala'], ('ala_su', 'ala_giu'), m2)
+    stendi(ob['gtn_ala_paratie'], ('par_se', 'par_si', 'par_de', 'par_di'), m2)
+    stendi(ob['gtn_specchietti'], ('spe_s', 'spe_d'), m1)
+    fai_gomma()
+    return len(corpo)
+
+
+def disegna_livrea(nome):
+    L = LIVREE[nome]
+    A = np.full((LATO, LATO, 3), 128, np.uint8)
+    for n, (asse, verso, ua, va, u0, v0, lu, lv, px, py) in VISTE.items():
+        s = LATO / 8192
+        w, h, x0, y0 = round(lu * 1400 * s), round(lv * 1400 * s), round(px * s), round(py * s)
+        for r in range(0, h, 400):
+            v, u = np.meshgrid((np.arange(r, min(r + 400, h)) + .5) / K, (np.arange(w) + .5) / K, indexing='ij')
+            u, v = u.ravel(), v.ravel()
+            P = np.zeros((len(u), 3), np.float32)
+            P[:, ua], P[:, va] = u + u0, v + v0
+            P[:, asse] = leggi_fondo(FONDI[n], u, v) if n in FONDI else {'par': .92, 'spe': .9}[n[:3]] * (1 if n[4] == 's' else -1) if n[:3] == 'par' else -.4
+            C = L['corpo'](P) if n in CORPO else L['pezzi'](P, n)
+            q = min(r + 400, h) - r
+            A[y0 + r:y0 + r + q, x0:x0 + w] = (np.clip(C, 0, 1) * 255 + .5).astype(np.uint8).reshape(q, w, 3)
+    scrivi_png(os.path.join(CARTELLA, 'gt-livrea-%s.png' % nome), A)
+
+
+def metti_livrea(nome):
+    L = LIVREE[nome]
+    im = carica('gt-livrea-' + nome)
+    for m in (VERNICIATI, 'gtn_livrea_carbonio'):
+        con_disegno(bpy.data.materials[m], im)
+    for m, t in L['tinte'].items():
+        if t:
+            tinta(m, *t)
+    GT['livrea'] = nome
+    return L['titolo']

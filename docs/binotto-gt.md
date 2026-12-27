@@ -475,8 +475,9 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 
 ## GT più bella (27 dicembre 2026, richieste del proprietario)
 
-Luci e fluidità ad Alto **approvate dal proprietario** nella pagina di prova, poi portate nel gioco in `luci.js`. Il modello è
-quello di sempre: la GT rifatta sulle foto è stata bocciata ed è nel ramo `claude/relaxed-hypatia-gfqckf`.
+Luci e fluidità ad Alto **approvate dal proprietario** nella pagina di prova, poi portate nel gioco in `luci.js`. Il modello
+allora era quello di sempre (dal 28 dicembre c'è la «GT nuova», qui sotto); una prima GT rifatta sulle foto, bocciata, è nel
+ramo `claude/relaxed-hypatia-gfqckf`.
 
 - **Dettaglio grafico** (menu, «Grafica e luci»; `aspetto()` in `modelli.js`): Basso è il disegno di prima; Medio ha vernice
   lucida, ombra vera dell'auto e riflessi fermi del cielo; Alto ha anche il trasparente sulla vernice, l'ombra più fine e i
@@ -491,6 +492,23 @@ quello di sempre: la GT rifatta sulle foto è stata bocciata ed è nel ramo `cla
 - **Stop con l'ABS:** pulsano 4,5 volte al secondo mentre l'ABS lavora (`absAttacca`, `PULSA`). **Velocità approvata.** In curva
   conta l'ABS vero, in rettilineo la staccata forte sopra i 60 km/h. Solo sulla GT di chi gioca; con l'ABS spento restano fissi.
 - Gli aloni si mettono da soli in mezzo ai pezzi `fari` e `stop` del modello: la GT nuova deve avere gli stessi nomi.
+
+## GT nuova (28 dicembre 2026, richiesta del proprietario)
+
+La GT costruita con lui in Blender ha preso il posto di quella di prima. **Velocità e guida non cambiano**: cambiano
+l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`: 2,40 m davanti, 2,38 dietro, larga 2,02).
+
+- **File Blender:** `blender/gt-nuova.blend`, costruita da `gt_nuova_build.py` e vestita da `gt_livree.py` (livrea «menta»).
+  L'originale ha 1.778.000 triangoli e non si tocca.
+- **Copia per il gioco:** `blender/gt_nuova_esporta.py` (il comando è in cima al file) scrive `gt.glb`, con due versioni:
+  da vicino circa 150.000 triangoli, da lontano circa 23.000 (nomi con `_lontana`). `modelli.js` passa dall'una all'altra a
+  14, 22 o 30 metri secondo il dettaglio grafico (`METRI`), per ogni telecamera.
+- **Livrea in un disegno a parte** (`gt-livrea-menta.webp`): un'altra livrea è un altro file con le stesse misure, la forma
+  non cambia. La scelta prima di entrare in gioco è da fare, insieme alle altre livree (`DISEGNI` in `modelli.js`).
+- **Pezzi in più** rispetto agli altri veicoli: `carbonio`, `cromature`, `spie` (schermo e tasti, accesi anche di notte),
+  `cerchio_…` attaccato alla gomma, `pinza_…` che sterza ma non gira.
+- **Pagina di prova:** `anteprima/_prova-gt-auto.html`, l'auto ferma da girare col mouse (anche `?dentro`, `?lontana`, `?luci=1`).
+- **Da provare su un telefono vero**: pesa più di quella di prima, soprattutto da vicino.
 
 ## Asfalto (27 dicembre 2026)
 

@@ -50,8 +50,9 @@ export const VEICOLI = {
     frenata: 1.35,
     molle: { affonda: 0.022, piega: 0.028, becco: 4.2, rollio: 4.4, smorza: 0.55 },
     motore: 'gt',
-    occhi: [0.33, 1.0, -0.1], // di chi guida, nel modello
-    sagoma: { davanti: 2.35, dietro: 2.36, largo: 1.9 },
+    occhi: [0.325, 0.98, -0.1], // di chi guida, nel modello
+    volante: 0.23, // inclinazione, già nella forma
+    sagoma: { davanti: 2.4, dietro: 2.38, largo: 2.02 }, // splitter, ala e fianchi della GT nuova
     alto: 1 // altezza rispetto alla GT, per le viste da fuori
   },
   muscle: {

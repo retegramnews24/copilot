@@ -1,14 +1,20 @@
 // Binotto GT, i modelli veri dei cinque veicoli (docs/binotto-gt.md, «Guida nuova»): fatti in Blender e approvati dal
 // proprietario, in public/binotto-gt/models/. Davanti verso +z, ruote a terra (y = 0). Stessi nomi in tutti i file:
 // carrozzeria, parti, cromature (se ci sono), vetri, scritte, fari, stop, volante, ruota_AS, ruota_AD, ruota_PS, ruota_PD.
+// La GT nuova (blender/gt_nuova_esporta.py) ha in più: carbonio, cromature, spie, pinza_AS…, i disegni a parte (livrea, trama
+// del carbonio, scritte delle gomme) e una versione leggera di ogni pezzo per quando è lontana (nomi con «_lontana»).
 // Se un file non arriva si usa l'auto fatta nel codice (auto3d.js).
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
-import { VEICOLI } from './veicoli.js?v=6da56f558b';
+import { VEICOLI } from './veicoli.js?v=94dddd2b22';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
+// materiale -> disegno. La livrea è un disegno solo: per averne altre basta un altro file con le stesse misure
+const DISEGNI = { gt: { carrozzeria: 'gt-livrea-menta', carbonio: 'gt-carbonio', ruota: 'gt-gomma' } };
+const LONTANA = '_lontana',
+  METRI = { basso: 14, medio: 22, alto: 30 }; // da qui in poi si disegna la versione leggera
 const pronti = new Map(); // veicolo e livello -> modello caricato (una volta sola)
 let caricatore, riflesso, ombra;
 
@@ -27,7 +33,10 @@ export function aspetto(nuovo) {
 const VERNICE = {
   carrozzeria: { roughness: 0.38, metalness: 0, envMapIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.03 },
   vetri: { roughness: 0.04, metalness: 0, envMapIntensity: 1.3 },
-  parti: { roughness: 0.45, metalness: 0, envMapIntensity: 0.75 },
+  parti: { roughness: 0.5, metalness: 0, envMapIntensity: 0.6 },
+  carbonio: { roughness: 0.36, metalness: 0, envMapIntensity: 0.8 },
+  cromature: { roughness: 0.28, metalness: 0.85, envMapIntensity: 1 },
+  cerchio: { roughness: 0.34, metalness: 0.35, envMapIntensity: 0.9 },
   ruota: { roughness: 0.62, metalness: 0.1, envMapIntensity: 0.5 }
 };
 function vernice(m, renderer) {
@@ -36,6 +45,7 @@ function vernice(m, renderer) {
     n = new (clearcoat && livello === 'alto' ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
       name: m.name,
       color: m.color,
+      map: m.map,
       vertexColors: m.vertexColors,
       emissive: m.emissive,
       transparent: trasparente,
@@ -154,6 +164,11 @@ function ombraSotto() {
 }
 
 function materialeGioco(m, renderer, curato) {
+  // tasti e schermate: accesi da soli, anche di notte
+  if (m.name === 'spie')
+    return Object.assign(new THREE.MeshBasicMaterial({ name: m.name, vertexColors: true, side: m.side }), {
+      userData: { fisso: true }
+    });
   if (curato && VERNICE[m.name]) return vernice(m, renderer);
   if (LUCIDI.includes(m.name)) {
     m.envMap = cieloRiflesso(renderer);
@@ -173,25 +188,53 @@ function materialeGioco(m, renderer, curato) {
   });
 }
 
+// i disegni di un veicolo, una volta sola: { materiale: immagine }
+const disegniPronti = {};
+function caricaDisegni(chi, renderer) {
+  return (disegniPronti[chi] ??= Promise.all(
+    Object.entries(DISEGNI[chi] || {}).map(async ([materiale, file]) => {
+      const t = await new THREE.TextureLoader().loadAsync(
+        new URL(`models/${file}.webp`, import.meta.url).href
+      );
+      t.flipY = false; // come nei file glb
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      if (materiale === 'carbonio') t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      return [materiale, t];
+    })
+  ).then(Object.fromEntries, e => {
+    delete disegniPronti[chi];
+    throw e;
+  }));
+}
+
 export function caricaVeicolo(chi, renderer) {
   const curato = chi === 'gt' && livello !== 'basso',
     chiave = curato ? `${chi} ${livello}` : chi;
   if (!pronti.has(chiave)) {
     caricatore ??= nuovoCaricatore();
-    const attesa = caricatore
-      .loadAsync(new URL(`models/${chi}.glb`, import.meta.url).href)
-      .then(({ scene }) => {
-        const pezzi = {};
-        scene.updateMatrixWorld(true);
-        scene.traverse(o => {
-          if (!o.isMesh) return;
-          o.material = materialeGioco(o.material, renderer, curato);
-          pezzi[o.name] = o;
-        });
-        for (const n of [...RUOTE, 'carrozzeria', 'vetri', 'stop', 'volante'])
-          if (!pezzi[n]) throw Error(`${chi}: manca il pezzo ${n}`);
-        return pezzi;
+    const attesa = Promise.all([
+      caricatore.loadAsync(new URL(`models/${chi}.glb`, import.meta.url).href),
+      caricaDisegni(chi, renderer)
+    ]).then(([{ scene }, disegni]) => {
+      const pezzi = {},
+        fatti = new Map(); // da vicino e da lontano lo stesso materiale
+      scene.updateMatrixWorld(true);
+      scene.traverse(o => {
+        if (!o.isMesh) return;
+        const m = o.material;
+        if (!fatti.has(m)) {
+          if (disegni[m.name]) m.map = disegni[m.name];
+          fatti.set(m, materialeGioco(m, renderer, curato));
+        }
+        o.material = fatti.get(m);
+        // un pezzo attaccato a un altro (il cerchio alla gomma, i tasti al volante) viaggia con lui
+        if (!o.parent?.isMesh) pezzi[o.name] = o;
       });
+      for (const n of [...RUOTE, 'carrozzeria', 'vetri', 'stop', 'volante'])
+        if (!pezzi[n]) throw Error(`${chi}: manca il pezzo ${n}`);
+      return pezzi;
+    });
     pronti.set(chiave, attesa);
     attesa.catch(() => pronti.delete(chiave));
   }
@@ -215,6 +258,15 @@ function mezzoLuce(o, davanti) {
   return [somma.x / n, somma.y / n, z];
 }
 
+// da vicino il pezzo intero, da lontano quello leggero: sceglie three per ogni telecamera (specchietto e riflessi compresi)
+function dueDettagli(vicino, lontano) {
+  if (!lontano) return vicino;
+  const l = new THREE.LOD();
+  l.addLevel(vicino, 0);
+  l.addLevel(lontano, METRI[livello], 0.1);
+  return l;
+}
+
 async function creaVeicolo(chi, def, renderer) {
   const curato = chi === 'gt' && livello !== 'basso',
     pezzi = await caricaVeicolo(chi, renderer);
@@ -224,27 +276,38 @@ async function creaVeicolo(chi, def, renderer) {
   gruppo.add(corpo);
   testa.position.set(...def.occhi);
   corpo.add(testa);
-  const copia = {};
+  const copia = {},
+    vicina = new THREE.Group(),
+    lontana = new THREE.Group();
   for (const [nome, o] of Object.entries(pezzi)) {
-    if (RUOTE.includes(nome)) continue;
-    corpo.add((copia[nome] = o.clone()));
+    if (/^(ruota|pinza)_/.test(nome)) continue;
+    (nome.endsWith(LONTANA) ? lontana : vicina).add((copia[nome] = o.clone()));
   }
+  corpo.add(dueDettagli(vicina, lontana.children.length ? lontana : null));
   const stop = (copia.stop.material = copia.stop.material.clone()),
     vetri = (copia.vetri.material = copiaDi(copia.vetri.material)),
     fari = copia.fari && (copia.fari.material = copia.fari.material.clone()),
     spento = stop.emissiveIntensity,
     diurne = fari?.emissiveIntensity,
     scuro = vetri.opacity;
+  for (const nome of ['stop', 'vetri', 'fari'])
+    if (copia[nome + LONTANA]) copia[nome + LONTANA].material = copia[nome].material;
   // il volante gira sul suo perno: l'inclinazione è nel modello o, se la forma è già inclinata, in def.volante
   const fermo = copia.volante.quaternion.clone(),
     asse = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), def.volante || 0),
     gira = new THREE.Quaternion();
   const ruote = RUOTE.map(nome => {
     const perno = new THREE.Group(), // sterza
-      ruota = pezzi[nome].clone();
-    perno.position.copy(ruota.position);
-    ruota.position.set(0, 0, 0);
+      sola = n => {
+        const o = pezzi[n]?.clone();
+        o?.position.set(0, 0, 0);
+        return o;
+      },
+      ruota = dueDettagli(sola(nome), sola(nome + LONTANA)),
+      pinza = sola(nome.replace('ruota', 'pinza')); // sterza con la ruota ma non gira
+    perno.position.copy(pezzi[nome].position);
     perno.add(ruota);
+    if (pinza) perno.add(dueDettagli(pinza, new THREE.Group()));
     gruppo.add(perno);
     return { perno, ruota };
   });
@@ -278,7 +341,8 @@ async function creaVeicolo(chi, def, renderer) {
   }
   if (curato)
     gruppo.traverse(o => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = !/^(vetri|fari|stop)$/.test(o.name);
+      if (o.isMesh)
+        o.castShadow = o.receiveShadow = !/^(vetri|fari|stop|spie|volante_spie)(_lontana)?$/.test(o.name);
     });
   const sotto = new THREE.Mesh(ombraSotto().forma, ombraSotto().materiale),
     misura = new THREE.Box3().setFromObject(corpo),

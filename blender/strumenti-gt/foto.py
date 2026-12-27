@@ -37,7 +37,7 @@ def foto(nome, da, a, scala=None, lente=50, ris=(1400, 800), nascondi=(), mostra
     sh.light = 'MATCAP' if matcap else 'STUDIO'
     if matcap:
         sh.studio_light = matcap
-    sh.color_type = 'SINGLE' if matcap else 'MATERIAL'
+    sh.color_type = 'SINGLE' if matcap else 'TEXTURE'
     sh.single_color = (0.8, 0.8, 0.8)
     sh.show_cavity = cavita
     sc.render.resolution_x, sc.render.resolution_y = ris

@@ -210,28 +210,28 @@ GRADI = (-54, -36, -18, 0, 18, 36, 54)
 LATO = {
     1: [(.895, -1.815, .507), (.926, -1.735, .548), (.952, -1.662, .588), (.971, -1.592, .630), (.982, -1.522, .670),
         (.986, -1.430, .708), (.987, -1.336, .727), (.987, -1.240, .735), (.984, -1.145, .730), (.974, -1.050, .713),
-        (.957, -.958, .682), (.924, -.862, .655), (.876, -.752, .640), (.877, -.660, .636),
+        (.957, -.958, .682), (.932, -.862, .655), (.876, -.752, .640), (.877, -.660, .636),
         (.879, -.33, .634), (.876, .03, .633), (.873, .28, .634), (.873, .55, .636), (.908, .79, .660), (.965, .950, .700),
         (.975, 1.040, .728), (.981, 1.130, .744), (.983, 1.220, .748), (.983, 1.310, .742), (.980, 1.400, .720), (.977, 1.492, .683),
         (.960, 1.575, .648), (.946, 1.640, .624), (.931, 1.698, .603), (.916, 1.745, .585), (.901, 1.787, .570), (.886, 1.830, .559),
         (.875, 1.866, .552)],
     2: [(.900, -1.845, .437), (.938, -1.768, .462), (.970, -1.700, .498), (.989, -1.632, .538)]
        + [arco(ASSE_A, g, x) for g, x in zip(GRADI, (.998, .999, .999, .999, .999, .998, .995))]
-       + [(.953, -.858, .556), (.881, -.752, .545), (.882, -.660, .540),
+       + [(.972, -.822, .556), (.881, -.752, .545), (.882, -.660, .540),
           (.884, -.33, .538), (.880, .03, .537), (.877, .28, .538), (.878, .55, .540), (.948, .78, .556)]
        + [arco(ASSE_P, g, x) for g, x in zip(GRADI, (1.000, 1.005, 1.006, 1.006, 1.006, 1.006, 1.005))]
        + [(.986, 1.598, .560), (.971, 1.662, .532), (.953, 1.722, .511), (.935, 1.765, .498), (.918, 1.803, .490), (.900, 1.838, .484),
           (.880, 1.876, .480)],
     3: [(.900, -1.850, .357), (.943, -1.772, .368), (.975, -1.700, .388), (.993, -1.640, .422), (.999, -1.597, .460),
         None, None, None, None, None,
-        (.997, -.838, .449), (.934, -.795, .443), (.877, -.742, .436), (.879, -.660, .434),
+        (.996, -.860, .449), (.970, -.783, .443), (.877, -.742, .436), (.879, -.660, .434),
         (.880, -.33, .432), (.875, .03, .432), (.872, .28, .433), (.888, .55, .436), (.972, .76, .446), (1.004, .867, .460),
         None, None, None, None, None,
         (1.002, 1.575, .460), (.992, 1.624, .441), (.975, 1.672, .425), (.952, 1.724, .414), (.934, 1.763, .408), (.917, 1.798, .404),
         (.899, 1.832, .402), (.879, 1.864, .400)],
     4: [(.900, -1.842, .267), (.944, -1.768, .277), (.977, -1.702, .291), (.994, -1.658, .306), (.999, -1.628, .320),
         None, None, None, None, None,
-        (.990, -.790, .326), (.922, -.762, .322), (.862, -.734, .320), (.868, -.660, .320),
+        (.994, -.853, .285), (.971, -.811, .285), (.861, -.7328, .285), (.868, -.660, .320),
         (.868, -.33, .320), (.864, .03, .320), (.862, .28, .320), (.902, .55, .320), (.980, .745, .320), (1.004, .832, .325),
         None, None, None, None, None,
         (.996, 1.608, .325), (.985, 1.643, .322), (.969, 1.682, .320), (.947, 1.727, .320), (.929, 1.763, .320), (.912, 1.795, .320),
@@ -438,6 +438,8 @@ for i in range(27, 31):
 for r in range(2, 6):
     for i, k in ((12, 0.45),):
         segna(('l', r, i), ('l', r + 1, i), k)  # fine del parafango davanti
+segna(('l', 3, 11), ('l', 4, 11), .90)  # sotto allo sfogo il parafango resta dritto fino allo spigolo, poi gira verso la porta (foto vere)
+segna(('l', 2, 11), ('l', 3, 11), .60)
 angoli = bm.verts.layers.float.get('crease_vert') or bm.verts.layers.float.new('crease_vert')
 for k in (('l', 6, 4), ('l', 6, 12), ('l', 6, 19), ('l', 6, 25), ('l', 4, 10), ('l', 4, 12)):
     bm.verts[num[k]][angoli] = 1.0
@@ -2098,7 +2100,7 @@ GIUNTO_3 = [(.940, -1.6695, .5688), (.955, -1.6465, .5686), (.970, -1.6260, .568
 # tra parafango e porta: base del montante (x, y), poi la linea della porta (y, z)
 PORTA_1 = [(.7145, -.7450), (.7177, -.7300), (.7222, -.7120), (.7305, -.6850), (.7430, -.6530)]
 PORTA_2 = [(-.6430, .790), (-.6742, .760), (-.7036, .730), (-.7245, .700), (-.7355, .670), (-.7408, .640), (-.7438, .610), (-.7453, .580), (-.7455, .550),
-           (-.7446, .520), (-.7432, .490), (-.7414, .460), (-.7393, .430), (-.7371, .400), (-.7362, .370), (-.7362, .345), (-.7365, .3195)]
+           (-.7446, .520), (-.7432, .490), (-.7414, .460), (-.7393, .430), (-.7371, .400), (-.7362, .370), (-.7362, .345), (-.7365, .3195), (-.7365, .2850)]
 GRADINO_L = [(0, -2.1985), (.0696, -2.1965), (.1413, -2.1890), (.2155, -2.1740), (.2944, -2.1508), (.3400, -2.1330), (.3738, -2.1120), (.4022, -2.0816), (.4240, -2.0440), (.4423, -2.0020), (.4560, -1.9600)]
 GRADINO_H = [(-.0240, 0), (-.0210, .0004), (-.0180, .0016), (-.0150, .0036), (-.0120, .0062), (-.0090, .0090), (-.0060, .0105), (-.0030, .0098), (0, .0060), (.0030, .0026), (.0060, .0007), (.0090, 0)]
 GRADINO_A = [(0, 1), (.30, 1), (.38, .88), (.42, .72), (.445, .42), (.456, 0)]  # quanto e' alto, secondo x
@@ -3732,8 +3734,10 @@ SOTTO_P = [(.355, .2985), (.320, .2775), (.265, .2540), (.170, .2350), (.05, .22
 ANGOLO_P = [(-.95, .7830), (-.70, .7840), (-.655, .7860), (-.634, .7910), (-.618, .8030), (-.600, .8225)]  # davanti: dal vetro all'angolo della fuga del parafango
 MONTANTE_B = [(.4700, .8215), (.5560, 1.0880)]  # tra finestrino e vetrino dietro
 ZONA_NERA = [(-.405, .858), (-.300, .930), (-.165, 1.018), (-.045, 1.060), (.12, 1.077), (.30, 1.075), (.44, 1.064), (.492, 1.040), (.452, .858)]  # la parte trasparente
-SFOGO_L = [(-.60, .7010, 1), (-.72, .6990, 0), (-.80, .6955, 0), (-.848, .6915, 0), (-.873, .6825, 0), (-.888, .6620, 0), (-.8855, .6350, 0), (-.8660, .5830, 0),
-           (-.8400, .5240, 0), (-.8235, .4850, 0), (-.8080, .4350, 0), (-.7985, .4000, 0), (-.7880, .3800, 0), (-.7680, .3735, 0), (-.60, .3735, 1)]
+SFOGO_L = [(-.60, .7010, 1), (-.72, .6990, 0), (-.80, .6955, 0), (-.845, .6915, 0), (-.868, .6820, 0), (-.880, .6640, 0), (-.876, .6400, 0), (-.861, .6100, 0),
+           (-.838, .5650, 0), (-.8175, .5150, 0), (-.8015, .4650, 0), (-.790, .4200, 0), (-.783, .3900, 0), (-.776, .3785, 0), (-.760, .3735, 0), (-.60, .3735, 1)]
+ORLO_X = [(.33, .9690), (.39, .9715), (.42, .9730), (.465, .9725), (.515, .9690), (.565, .9620), (.61, .9525), (.64, .9430), (.664, .9320), (.70, .9120)]  # quanto sporge il parafango lungo il labbro (z, x): una curva sola
+PUNTE_L = [(.643, -.843), (.598, -.815), (.553, -.792), (.509, -.775)]  # bordo dietro di ogni aletta, dalla parte interna (z, y), da due foto incrociate
 ORLO_PANN = [(.36, -.7670), (.40, -.7680), (.495, -.7760), (.52, -.7815), (.57, -.7900), (.628, -.8050), (.692, -.8360), (.71, -.846)]  # dove finisce il pannello incassato (z, y)
 PRESA_L = [(.6000, .7190, 1), (.68, .7200, 0), (.745, .7200, 0), (.778, .7130, 0), (.7955, .6920, 0), (.7930, .6480, 0), (.7560, .5766, 0), (.6860, .4750, 0), (.6100, .4180, 0), (.5400, .3930, 0),
            (.4960, .3890, 1), (.5080, .4080, 0), (.5340, .4470, 0), (.5630, .5020, 0), (.5850, .5640, 0), (.5970, .6300, 0)]
@@ -4045,19 +4049,28 @@ def ducts(pelle):  # sul vetrino: due bocchette per l'aria e il comando rosso
     aggiungi_pezzo('bocchette_lato', p, [CARBONIO, BUIO, ROSSO, FARO_NERO, ACCIAIO], True)
 
 
-def fai_sfogo_lato():  # dietro la ruota davanti: apertura nel parafango, quattro lamelle rosse e il pannello incassato fino alla porta
+def fai_sfogo_lato():  # dietro la ruota davanti: apertura nel parafango, quattro alette rosse orizzontali e il pannello incassato fino alla porta
     ob = bpy.data.objects['gtn_parafanghi']
-    prima, vano = alberi('gtn_parafanghi'), alberi('gtn_passaruota')
+    prima, vano, porta = alberi('gtn_parafanghi'), alberi('gtn_passaruota'), alberi('gtn_carrozzeria')
     C = giro_orario(contorno(SFOGO_L, True, .004))
-    G = np.array([(y, z) for y in np.arange(-.93, -.735, .008) for z in np.arange(.35, .73, .009)])
-    G = G[[(y - ASSE_A) ** 2 + (z - Z_ARCO) ** 2 > .412 ** 2 for y, z in G]]
-    pelle, err_ = fondo_liscio(prima, G, 5)
-    avanti = np.array([q for q in C if q[0] < -.79 and q[1] < .69])
+    avanti = np.array([q for q in C if q[0] < -.775 and q[1] < .69])
     avanti = avanti[np.argsort(avanti[:, 1])]
+    taglio = lambda z: float(tabella([(b, a) for a, b in PORTA_2[::-1] if b < .761], z)) - MEZZA
+    orlo_p = lambda z: float(tabella(ORLO_PANN, z))
+    labbro_ = lambda z: float(np.interp(z, avanti[:, 1], avanti[:, 0]))
+    # profondita' della porta lungo la fuga e pelle del parafango lungo il labbro, come curve lisce
+    zz = np.linspace(.36, .71, 50)
+    cp = np.polyfit(zz - .53, [pelle_x(porta, taglio(z) + .008, z) for z in zz], 6)
+    com_e = np.array([pelle_x(prima, labbro_(z) - .001, z) for z in zz])
+    orlo_x = lambda z: float(tabella(ORLO_X, z))
+    scarto = np.where((zz > .385) & (zz < .670), [orlo_x(z) - x for z, x in zip(zz, com_e)], np.nan)
+    buoni_ = np.isfinite(scarto)
+    scarto = liscia(np.interp(zz, np.r_[.35, zz[buoni_], .705], np.r_[0, scarto[buoni_], 0])[:, None], 6)[:, 0]
+    fondo_ = lambda z: float(np.polyval(cp, z - .53))
 
-    def quota(Q, b):  # il labbro davanti sporge un filo, poi gira dentro
-        d = lontano_da(Q, avanti, False)
-        return b + .0190 * (1 - morbido(d / .062)) * morbido((.700 - Q[:, 1]) / .13) * morbido((Q[:, 1] - .325) / .09) - smussato(np.maximum(col_segno(Q, C), 0), .0040) * sfuma_(Q)
+    def quota(Q, b):  # lungo il labbro la pelle segue ORLO_X, poi gira il bordo
+        k = (1 - morbido(lontano_da(Q, avanti, False) / .060)) * np.interp(Q[:, 1], zz, scarto, 0, 0)
+        return b + k - smussato(np.maximum(col_segno(Q, C), 0), .0040) * sfuma_(Q)
 
     tondi, sfuma_ = anelli(C, (.0062, .0040, .0026, .0014, .0005, 0), prima, 0, .008)
 
@@ -4065,45 +4078,75 @@ def fai_sfogo_lato():  # dietro la ruota davanti: apertura nel parafango, quattr
         h = vano.ray_cast(Vector((x + .25, y, z)), Vector((-1, 0, 0)))[0]
         return max(x, h.x + aria) if h and h.x < x + .06 else x
 
-    pav = lambda q: np.array([dentro_vano(y, z, pelle(min(y, -.742), z) - .030, .004) for y, z in q])
+    parete_x = lambda z: fondo_(z) - .0120  # la parete nera in fondo, dove si attaccano le alette
+
+    def filo_l(y, z):  # la pelle lungo il contorno, col bordo gia' girato
+        h = pelle_x(prima, y, z)
+        return float((quota(np.array([(y, z)]), np.array([h]))[0])) if np.isfinite(h) else np.nan
+
+    orlo_c = np.array([filo_l(*q) for q in C])
+    pav = lambda q: np.where(np.isfinite(orlo_c), np.nan_to_num(orlo_c) - .0035, .85)  # il labbro e' sottile, color carrozzeria
     n = rifai(ob, lambda Q: col_segno(Q, C) < .003 + .049 * morbido((-.755 - Q[:, 0]) / .03), quota, tondi, (C,), lambda Q: np.where(col_segno(Q, C) < .012, .005, .0075),
               None, (), [(C, pav, 0, 1)], 0, 0, via=lambda c: (c[:, 0] > .45) & sta_dentro(c[:, 1:], scosta(C, .0004)))
     p = Pezzo()
-    taglio = lambda z: float(tabella([(b, a) for a, b in PORTA_2[::-1] if b < .761], z)) - MEZZA
-    orlo_p = lambda z: float(tabella(ORLO_PANN, z))
-    labbro_ = lambda z: float(np.interp(z, avanti[:, 1], avanti[:, 0]))
-    # pannello incassato
+    # pannello, alla stessa profondita' della porta
     ZP = np.unique(np.concatenate([np.linspace(.3690, .7060, 37), [.3715, .3735, .3750, .6990, .7005, .7020, .7040]]))
     sotto_pelle = lambda z: .0085 * float(max(morbido((z - .6995) / .0035), morbido((.3750 - z) / .0045)))  # in cima e in fondo s'infila sotto al parafango
-    colonne_ = []
+    pann = lambda z, u: fondo_(z) - .0010 - .0050 * float(morbido(u)) - sotto_pelle(z)
+    colonne_ = [p.punti([(pann(z, 0) - .0065, taglio(z) - .0008, z) for z in ZP])]  # bordo ripiegato lungo la porta
     for u in np.linspace(0, 1, 13):
-        colonne_.append(p.punti([(dentro_vano(y, z, pelle(min(y, -.742), z) - .0035 - .0115 * morbido(u) - sotto_pelle(z), .0045), y, z) for z in ZP for y in [taglio(z) + (orlo_p(z) - taglio(z)) * u]]))
+        colonne_.append(p.punti([(dentro_vano(y, z, pann(z, u), .0045), y, z) for z in ZP for y in [taglio(z) - .0008 + (orlo_p(z) - taglio(z) + .0008) * u]]))
     for a_ in (30, 60, 90):  # bordo davanti che gira verso dentro
         a_ = math.radians(a_)
-        colonne_.append(p.punti([(dentro_vano(y, z, pelle(y, z) - .0150 - .005 * (1 - math.cos(a_)) - sotto_pelle(z), .0045), y - .005 * math.sin(a_), z) for z in ZP for y in [orlo_p(z)]]))
-    colonne_.append(p.punti([(dentro_vano(y, z, pelle(y, z) - .038, .0045), y - .005, z) for z in ZP for y in [orlo_p(z)]]))
-    for A, B in zip(colonne_, colonne_[1:]):
-        p.fascia(A, B, 0, False)
-    # fondo nero
-    ZF, righe = np.linspace(.366, .706, 24), []
-    for z in ZF:
-        a, b = labbro_(z) - .010, orlo_p(z) + .012
-        righe.append(p.punti([(dentro_vano(y, z, pelle(y, z) - .050 * min(1, .35 + 2 * s * (1 - s) * 1.3), .0040), y, z) for s in np.linspace(0, 1, 14) for y in [a + (b - a) * s]]))
-    for A, B in zip(righe, righe[1:]):
-        p.fascia(A, B, 1, False)
-    # lamelle: partono dal labbro e vanno verso dietro e dentro, ognuna col bordo sotto in fuori
-    for i in range(4):
-        zt, zb = .6870 - .0485 * i, .6870 - .0485 * i - .0410
+        colonne_.append(p.punti([(dentro_vano(y, z, pann(z, 1) - .005 * (1 - math.cos(a_)), .0045), y - .005 * math.sin(a_), z) for z in ZP for y in [orlo_p(z)]]))
+    colonne_.append(p.punti([(dentro_vano(y, z, pann(z, 1) - .030, .0045), y - .005, z) for z in ZP for y in [orlo_p(z)]]))
+    for i, (A, B) in enumerate(zip(colonne_, colonne_[1:])):
+        p.fascia(A, B, 0 if i else 1, False)
+    # condotto nero dietro al labbro: parete in fondo, davanti, sopra e sotto
+    fuori_p = alberi('gtn_parafanghi')
+
+    def sotto_labbro(y, z):  # la faccia interna del parafango
+        h = pelle_x(fuori_p, min(y, labbro_(z) - .0050), z)
+        return (h if np.isfinite(h) else orlo_x(z)) - .0030
+
+    def y_davanti(z):  # fin dove va avanti, senza toccare il passaruota
+        return max(labbro_(z) - .048, ASSE_A + math.sqrt(max((R_ARCO[ASSE_A] + SCALINO + .006) ** 2 - max(z - Z_ARCO, 0) ** 2, 0)))
+
+    ZF = np.linspace(.366, .706, 35)
+    p_fondo = [p.punti([(parete_x(z), y, z) for y in np.linspace(y_davanti(z), orlo_p(z) + .010, 16)]) for z in ZF]
+    p_avanti = [p.punti([(parete_x(z) + (sotto_labbro(y_davanti(z), z) - parete_x(z)) * k, y_davanti(z), z) for k in np.linspace(0, 1, 9)]) for z in ZF]
+    for G in (p_fondo, p_avanti):
+        for A, B in zip(G, G[1:]):
+            p.fascia(A, B, 1, False)
+    for z, y_ in ((ZF[0], labbro_(ZF[0]) - .0005), (ZF[-1], -.800)):
+        fuori_c = lambda y: (lambda h: h - .0030 if np.isfinite(h) else orlo_x(z))(pelle_x(fuori_p, y, z))
+        G = [p.punti([(parete_x(z) + (fuori_c(y) - parete_x(z)) * k, y, z) for k in np.linspace(0, 1, 9)]) for y in np.linspace(y_davanti(z), y_, 13)]
+        for A, B in zip(G, G[1:]):
+            p.fascia(A, B, 1, False)
+    # sopra e sotto, dietro al labbro, la parete nera arriva fino in fondo; davanti si apre il condotto
+    fascia_c = []
+    for (y, z), x in zip(C, orlo_c):
+        k = float(morbido((z - .385) / .03)) * float(morbido((-.812 - y) / .03 if z > .60 else 1)) if y < labbro_(z) + .004 or z > .66 else 0
+        fascia_c.append(p.punti([(x - .0034, y, z), ((parete_x(z) - .0040) * (1 - k) + (x - .0036) * k, y, z)]) if np.isfinite(x) and k < 1 else None)
+    for A, B in zip(fascia_c, fascia_c[1:] + fascia_c[:1]):
+        if A and B:
+            p.fascia(A, B, 1, False)
+    # alette: mensole quasi orizzontali. Nascono in fondo al condotto, scendono verso dietro e finiscono col bordo in piano;
+    # fuori sono attaccate al parafango, dentro alla parete nera
+    SALE, SPESSA = .038, .0022
+    for zb, yp in PUNTE_L:
+        x0 = orlo_x(zb) - .0079  # s'infila appena sotto al labbro
+        y0, y1 = labbro_(zb + SPESSA) - .0012, min(yp + .004, orlo_p(zb) - .0052)
         sopra, sotto = [], []
-        for t in np.linspace(0, 1, 9):  # dal basso all'alto
-            z = zb + (zt - zb) * t
-            y0, y1 = labbro_(z) + .0015, orlo_p(z) - .0085 - .0230 * t
+        for t in np.linspace(0, 1, 15):  # da dietro in avanti
+            z = zb + SPESSA + (SALE - SPESSA) * (t + .10 * math.sin(math.pi * t))
             a, b = [], []
-            for s in np.linspace(0, 1, 15):
-                y = y0 + (y1 - y0) * s
-                x = pelle(y, z) - (.0095 + .0155 * s ** 1.4) + .0055 * (1 - t) ** 1.6 - .0090 * t
-                a.append((x, y, z - .0030 * s))
-                b.append((x - .0026, y, z - .0030 * s))
+            for k in np.linspace(0, 1, 15):  # da fuori in dentro
+                y = (y0 + (y1 - y0) * k) * (1 - t) + (y_davanti(z) - .0006) * t
+                fuori = x0 + (sotto_labbro(y, z) - x0) * float(morbido(t / .25))
+                x = fuori + (parete_x(z) - .0006 - fuori) * k
+                a.append((x, y, z))
+                b.append((x, y, z - SPESSA))
             sopra.append(p.punti(a))
             sotto.append(p.punti(b))
         for L in (sopra, sotto):
@@ -4112,13 +4155,20 @@ def fai_sfogo_lato():  # dietro la ruota davanti: apertura nel parafango, quattr
         giro_s = sopra[0] + [r[-1] for r in sopra[1:]] + sopra[-1][-2::-1] + [r[0] for r in sopra[-2:0:-1]]
         giro_t = sotto[0] + [r[-1] for r in sotto[1:]] + sotto[-1][-2::-1] + [r[0] for r in sotto[-2:0:-1]]
         p.fascia(giro_s, giro_t, 2)
+    # fondo nero continuo nella fuga con la porta, poco sotto alla pelle
+    zf = np.linspace(.2900, .7000, 60)
+    xf = np.array([pelle_x(porta, taglio(z) + .008, z) for z in zf])
+    xf = liscia(xf[:, None], 4)[:, 0] - .0048
+    riga_f = [p.punti([(x, taglio(z) + MEZZA + d, z) for d in (-.0045, .0030)]) for z, x in zip(zf, xf)]
+    for A, B in zip(riga_f, riga_f[1:]):
+        p.fascia(A, B, 1, False)
     # tre viti sul pannello
-    for z in (.655, .515, .400):
+    for z in (.660, .528, .400):
         y = orlo_p(z) + .0125
-        posa = lambda u, v, h, y=y, z=z: Vector((pelle(y + u, z + v) - .0100 + h, y + u, z + v))
+        posa = lambda u, v, h, y=y, z=z: Vector((pann(z + v, .7) + .0006 + h, y + u, z + v))
         vite(p, posa, 0, 0, .0045, 3, .0012)
     aggiungi_pezzo('sfogo_lato', p, [VERNICE, BUIO, ROSSO, SCUDO], True)
-    return {'nuove': n, 'pelle_mm': round(err_ * 1000, 2)}
+    return {'nuove': n}
 
 
 def fai_presa_lato():  # dietro la porta: la fiancata rientra, poi l'apertura con la rete e i due ripiani dietro
@@ -4725,10 +4775,2123 @@ def fai_tetto(pelle, lato_t):
     aggiungi_pezzo('viti_tetto', p, [VERNICE, ACCIAIO, GUARN, FUGA])
 
 
-def fai_fondo_abitacolo():  # vasca nera e liscia: coi vetri trasparenti non si deve vedere l'auto vuota. L'abitacolo vero si fara' a parte
+VETRI_ = taglia_vetri()
+for _n in ('finestrini', 'vetrini'):
+    solo_materiali(bpy.data.objects['gtn_' + _n])
+
+
+# --- CODA: fiancate dietro, portabagagli con lo spoiler e ala. Misure prese da tre foto della GT3 R vera (di lato, da dietro e tre quarti).
+# Il paraurti e' una superficie descritta da una linea in pianta (u, dal passaruota al centro) e da quanto sporge a ogni altezza.
+CODA_L = filo([(1.0060, 1.3300), (1.0062, 1.4100), (1.0062, 1.4900)] + CODA + [(-x, y) for x, y in CODA[-2:-5:-1]], passo=.002)
+CODA_N = np.stack([np.gradient(CODA_L[:, 1]), -np.gradient(CODA_L[:, 0])], 1)
+CODA_N = liscia(CODA_N / np.linalg.norm(CODA_N, axis=1)[:, None], 60)
+CODA_N /= np.linalg.norm(CODA_N, axis=1)[:, None]
+CODA_S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(CODA_L, axis=0), axis=1))])
+U_MEZZO = float(np.interp(0, -CODA_L[:, 0], CODA_S))  # dove si arriva alla mezzeria
+u_da_y = lambda y: float(np.interp(y, CODA_L[:np.argmax(CODA_L[:, 1]), 1], CODA_S[:np.argmax(CODA_L[:, 1])]))
+u_da_x = lambda x: float(np.interp(-x, -CODA_L[CODA_S > .3, 0], CODA_S[CODA_S > .3]))
+# quanto sporge dalla linea in pianta, secondo l'altezza: sul fianco, sullo spigolo e in mezzo
+SPORGE_A = [(.15, .012), (.294, .016), (.402, .015), (.453, .010), (.500, -.002), (.547, -.016), (.604, -.038), (.640, -.056), (.662, -.070), (.700, -.098), (.740, -.140)]
+SPORGE_B = [(.15, -.010), (.42, -.010), (.470, -.006), (.486, .004), (.500, .012), (.518, .015), (.548, .009), (.576, .001), (.597, -.013), (.618, -.034), (.635, -.066), (.652, -.100), (.668, -.124), (.700, -.128), (.740, -.140)]
+SPORGE_C = [(.15, .000), (.42, .000), (.470, .008), (.486, .020), (.500, .028), (.518, .029), (.554, .018), (.582, .006), (.603, -.014), (.624, -.047), (.645, -.088), (.662, -.124), (.700, -.130), (.740, -.140)]
+
+
+def pelle_coda():
+    pelle = alberi('gtn_carrozzeria')
+    us, zs = np.arange(0, CODA_S[-1], .008), np.arange(.150, .741, .006)
+    P = np.stack([np.interp(us, CODA_S, CODA_L[:, k]) for k in (0, 1)], 1)
+    N = np.stack([np.interp(us, CODA_S, CODA_N[:, k]) for k in (0, 1)], 1)
+    ua, ub, uc = u_da_y(1.80), u_da_x(.66), U_MEZZO
+    A, B, C = (tabella(T, zs) for T in (SPORGE_A, SPORGE_B, SPORGE_C))
+    D = np.zeros((len(us), len(zs)))
+    for i, u in enumerate(us):
+        t = morbido((u - ua) / (ub - ua))
+        w = morbido((min(u, 2 * uc - u) - ub) / (uc - ub))
+        D[i] = (A * (1 - t) + B * t) * (1 - w) + C * w
+    u0, u1 = u_da_y(1.60), u_da_y(1.80)
+    for i, u in enumerate(us):
+        w = morbido((u - u0) / (u1 - u0))
+        if w >= 1:
+            continue
+        r = np.full(len(zs), np.nan)
+        for j, z in enumerate(zs):
+            h = pelle.ray_cast(Vector((*(P[i] + N[i] * .12), z)), Vector((*-N[i], 0)), .40)
+            if h[0]:
+                r[j] = .12 - h[3]
+        if np.isfinite(r[8:14]).all():  # sotto al bordo la pelle non c'e': si prolunga dritta
+            r[:6] = r[8] + (r[14] - r[8]) / 6 * (np.arange(6) - 8)
+        D[i] = np.where(np.isfinite(r), r * (1 - w) + D[i] * w, np.nan)
+    # davanti, dentro al passaruota, la pelle non c'e': si prolunga dall'indietro
+    for j in range(len(zs)):
+        c = D[:, j]
+        ok = np.where(np.isfinite(c))[0]
+        k = ok[0]
+        pend = np.clip((c[k + 6] - c[k + 1]) / 5, -.004, .004)
+        for i in range(k + 1, -1, -1):
+            c[i] = c[k + 1] + pend * (i - k - 1) * .5
+        c[:] = np.interp(np.arange(len(c)), np.where(np.isfinite(c))[0], c[np.isfinite(c)])
+    for _ in range(3):
+        D[1:-1] = (D[:-2] + 2 * D[1:-1] + D[2:]) / 4
+    for _ in range(2):
+        D[:, 1:-1] = (D[:, :-2] + 2 * D[:, 1:-1] + D[:, 2:]) / 4
+
+    def sporge(Q):
+        Q = np.asarray(Q, float).reshape(-1, 2)
+        a, b = np.clip(Q[:, 0] / .008, 1, len(us) - 2.001), np.clip((Q[:, 1] - zs[0]) / .006, 1, len(zs) - 2.001)
+        i, j = np.floor(a).astype(int), np.floor(b).astype(int)
+        i, j = np.minimum(i, len(us) - 3), np.minimum(j, len(zs) - 3)
+        p = lambda t: ((1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6)
+        wa, wb = p(a - i), p(b - j)
+        return sum(wa[m] * wb[n] * D[i + m - 1, j + n - 1] for m in range(4) for n in range(4))
+
+    return sporge
+
+
+def sup_coda(sporge):  # (u, z) -> punto nello spazio
+    def S(Q, h=0):
+        Q = np.asarray(Q, float).reshape(-1, 2)
+        d = sporge(Q) + h
+        P = np.stack([np.interp(Q[:, 0], CODA_S, CODA_L[:, k]) for k in (0, 1)], 1)
+        N = np.stack([np.interp(Q[:, 0], CODA_S, CODA_N[:, k]) for k in (0, 1)], 1)
+        P = P + N * d[:, None]
+        return np.stack([P[:, 0], P[:, 1], Q[:, 1]], 1)
+
+    return S
+
+
+SPORGE_ = pelle_coda()
+S_CODA = sup_coda(SPORGE_)
+
+
+# --- pannelli descritti da una superficie: bordo tondo, parete che scende, riflessi calcolati dalla superficie vera
+class Foglio:
+    def __init__(self):
+        self.V, self.N, self.F, self.M, self.NL = [], [], [], [], []
+
+    def punti(self, P, N):
+        b = len(self.V)
+        self.V.extend(np.asarray(P, float).tolist())
+        self.N.extend(np.asarray(N, float).tolist())
+        return list(range(b, b + len(P)))
+
+    def faccia(self, f, mat, nl=None):
+        g, n = [], []
+        for k, i in enumerate(f):
+            if i not in g:
+                g.append(i)
+                n.append(nl[k] if nl is not None else None)
+        if len(g) < 3:
+            return
+        a, b, c = (np.array(self.V[i]) for i in g[:3])
+        q = np.cross(b - a, c - a)
+        if len(g) == 4 and np.linalg.norm(q) < 1e-12:
+            q = np.cross(c - a, np.array(self.V[g[3]]) - a)
+        if np.linalg.norm(q) < 1e-13:
+            return
+        m = sum(np.array(self.N[i] if e is None else e) for i, e in zip(g, n))
+        if q @ m < 0:
+            g, n = g[::-1], n[::-1]
+        self.F.append(tuple(g))
+        self.M.append(mat)
+        self.NL.append([tuple(self.N[i]) if e is None else tuple(e) for i, e in zip(g, n)])
+
+    def fascia(self, A, B, mat, na=None, chiuso=True):
+        n = len(A)
+        for i in range(n if chiuso else n - 1):
+            j = (i + 1) % n
+            self.faccia((A[i], A[j], B[j], B[i]), mat, None if na is None else (na[i], na[j], na[j], na[i]))
+
+    def oggetto(self, nome, mats, specchio=True, unisci=False):
+        if unisci:  # intero, con le due meta' cucite: cosi' in mezzo i riflessi sono continui
+            n0 = len(self.V)
+            altro = {k: (k if abs(v[0]) < 1e-5 else n0 + k) for k, v in enumerate(self.V)}
+            for k, v in enumerate(self.V):
+                if abs(v[0]) < 1e-5:
+                    self.V[k] = [0.0, v[1], v[2]]
+            self.V += [[-x, y, z] for x, y, z in self.V]
+            tutte = [(f, m, nl) for f, m, nl in zip(self.F, self.M, self.NL) if any(altro[k] != k for k in f)]  # via le facce sdraiate sulla mezzeria
+            self.F, self.M, self.NL = [list(k) for k in zip(*tutte)]
+            for f, m, nl in tutte:
+                self.F.append(tuple(altro[k] for k in f[::-1]))
+                self.M.append(m)
+                self.NL.append([(-x, y, z) for x, y, z in nl[::-1]])
+            for f, nl in zip(self.F, self.NL):
+                for i, k in enumerate(f):
+                    if abs(self.V[k][0]) < 1e-9:
+                        q = np.array([0, nl[i][1], nl[i][2]])
+                        nl[i] = tuple(q / max(np.linalg.norm(q), 1e-9)) if np.linalg.norm(q) > .3 else nl[i]
+            specchio = False
+        me = bpy.data.meshes.new(nome)
+        usati = sorted({k for f in self.F for k in f})
+        nuovo = {k: i for i, k in enumerate(usati)}
+        me.from_pydata([self.V[k] for k in usati], [], [tuple(nuovo[k] for k in f) for f in self.F])
+        for m in mats:
+            me.materials.append(m)
+        me.polygons.foreach_set('material_index', self.M)
+        me.polygons.foreach_set('use_smooth', [True] * len(self.F))
+        me.update()
+        me.normals_split_custom_set([n for f in self.NL for n in f])
+        ob = bpy.data.objects.new('gtn_' + nome, me)
+        raccolta.objects.link(ob)
+        if specchio:
+            ob.modifiers.new('specchio', 'MIRROR').use_mirror_merge = False
+        return ob
+
+
+def derivate(S, Q, e=.0006):
+    a = (S(Q + (e, 0)) - S(Q - (e, 0))) / (2 * e)
+    b = (S(Q + (0, e)) - S(Q - (0, e))) / (2 * e)
+    n = np.cross(a, b)
+    return a, b, n / np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+
+
+def unisci_tratti(*tratti):  # tratti (punti, tipo, profondita') -> contorno unico; i punti doppi agli incontri spariscono
+    Q, W, D, X = [], [], [], []
+    for t in tratti:
+        q, w, d = np.asarray(t[0], float), t[1], t[2] if len(t) > 2 else PARETE_F
+        xyz = t[3] if len(t) > 3 else None
+        d = np.full(len(q), d, float) if np.isscalar(d) else np.asarray(d, float)
+        for i in range(len(q)):
+            if Q and np.linalg.norm(Q[-1] - q[i]) < 4e-4:
+                if xyz is not None:
+                    Q[-1], W[-1], D[-1], X[-1] = q[i], w, d[i], xyz[i]
+                continue
+            Q.append(q[i])
+            W.append(w)
+            D.append(d[i])
+            X.append(None if xyz is None else xyz[i])
+    if np.linalg.norm(Q[0] - Q[-1]) < 4e-4:
+        k = 0 if X[0] is None and X[-1] is not None else -1
+        for L in (Q, W, D, X):
+            L.pop(k)
+    n = len(Q)
+    lato = [0] * n
+    for i in range(n):  # dove una linea cucita incontra un bordo tondo il tondo arriva fino in fondo
+        if W[i] == 0:
+            for j, v in (((i - 1) % n, -1), ((i + 1) % n, 1)):
+                if W[j] == 1 and not lato[j]:
+                    lato[i] = v
+    for i, v in enumerate(lato):
+        if v:
+            W[i], D[i] = 1, D[(i + v) % n]
+    return np.array(Q), np.maximum(np.array(W, float), 0), np.array(D, float), X, lato
+
+
+def zone_buone(vv, ee, ff, oe, n_bordi, dentro):  # ogni zona chiusa dai bordi e' tutta dentro o tutta fuori: niente schegge lungo i lati dritti
+    muri = {frozenset(e) for e, o in zip(ee, oe) if any(k < n_bordi for k in o)}
+    V = np.array([tuple(v) for v in vv])
+    ar = np.array([abs((V[f[1]][0] - V[f[0]][0]) * (V[f[2]][1] - V[f[0]][1]) - (V[f[2]][0] - V[f[0]][0]) * (V[f[1]][1] - V[f[0]][1])) for f in ff])
+    lati = {}
+    for i, f in enumerate(ff):
+        for k in range(len(f)):
+            lati.setdefault(frozenset((f[k], f[k - 1])), []).append(i)
+    z = [-1] * len(ff)
+    for i in range(len(ff)):
+        if z[i] < 0:
+            z[i], coda = i, [i]
+            while coda:
+                f = ff[coda.pop()]
+                for k in range(len(f)):
+                    s = frozenset((f[k], f[k - 1]))
+                    if s not in muri:
+                        for j in lati[s]:
+                            if z[j] < 0:
+                                z[j] = i
+                                coda.append(j)
+    z = np.array(z)
+    si, tot = np.bincount(z, ar * dentro, len(ff)), np.bincount(z, ar, len(ff))
+    fuori = {z[l[0]] for s, l in lati.items() if len(l) == 1 and s not in muri}  # chi arriva al margine senza muro e' fuori
+    return ((si > .5 * tot) & ~np.isin(np.arange(len(ff)), list(fuori)))[z]
+
+
+def pannello(fo, S, giro, buchi=(), mat=0, passo=(.009, .006), verso=None, r=TONDO_F, scala=(1, 1), mat_p=None, tinta=None, griglia=None, linee=()):
+    """S(Q) -> punti; giro e buchi = unisci_tratti(...). verso = direzione che deve guardare la normale. Rende gli anelli del giro."""
+    from mathutils.geometry import delaunay_2d_cdt
+    sc = np.array(scala, float)
+    # vicino a un angolo i punti cuciti stanno piu' larghi del bordo tondo, se no si accavallano
+    Q, W, D, X, lato = giro
+    P = S(Q)
+    via = set()
+    for i, v in enumerate(lato):
+        if v:
+            for k in range(1, 8):
+                j = (i - v * k) % len(Q)
+                if W[j] == 0 and np.linalg.norm(P[j] - P[i]) < r * 1.7:
+                    via.add(j)
+    ok = np.array([i not in via for i in range(len(Q))])
+    giro = (Q[ok], W[ok], D[ok], [x for x, k in zip(X, ok) if k], [x for x, k in zip(lato, ok) if k])
+    prova_ = derivate(S, giro[0].mean(0)[None])[2][0]
+    segno = 1 if verso is None or prova_ @ np.array(verso, float) > 0 else -1
+    anelli_, dentro_ = [], []
+    for k, (Q, W, D, X, lato) in enumerate([giro] + list(buchi)):
+        a, b, n = derivate(S, Q)
+        n = n * segno
+        P = S(Q)
+        for i, x in enumerate(X):
+            if x is not None:
+                P[i] = x
+        T = np.roll(P, -1, 0) - np.roll(P, 1, 0)
+        for i, v in enumerate(lato):
+            if v:
+                T[i] = (P[(i + v) % len(P)] - P[i]) * v
+        T /= np.maximum(np.linalg.norm(T, axis=1), 1e-12)[:, None]
+        B = np.cross(n, T)
+        B /= np.maximum(np.linalg.norm(B, axis=1), 1e-12)[:, None]
+        # B verso l'interno del pannello
+        ar = (Q[:, 0] * np.roll(Q[:, 1], -1) - np.roll(Q[:, 0], -1) * Q[:, 1]).sum()
+        s_ = (1 if ar > 0 else -1) * segno * (1 if k == 0 else -1)
+        B = B * s_
+        meta = np.array([v != 0 for v in lato]) & (np.abs(P[:, 0]) < 1e-6)
+        if meta.any():
+            for K in (B, n):
+                K[meta, 0] = 0
+                K[meta] /= np.linalg.norm(K[meta], axis=1)[:, None]
+        dq = np.zeros_like(Q)
+        for i in range(len(Q)):
+            J = np.stack([a[i], b[i]], 1)
+            dq[i] = np.linalg.lstsq(J, B[i] * r * W[i], rcond=None)[0]
+        Qi = Q + dq
+        ni = derivate(S, Qi)[2] * segno
+        Pi = np.where((W > 0)[:, None], S(Qi), P)
+        if meta.any():
+            Pi[meta, 0] = 0
+            ni[meta, 0] = 0
+            ni[meta] /= np.linalg.norm(ni[meta], axis=1)[:, None]
+        ids = fo.punti(Pi, ni)
+        dentro_.append((Qi, ids))
+        prec, giri = ids, [ids]
+        for t in (30, 60, 90):
+            c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+            q = fo.punti(Pi - B * r * s - ni * r * (1 - c), ni * c - B * s)
+            q = [i if w == 0 else j for i, j, w in zip(ids, q, W)]
+            for i in range(len(Q)):
+                j = (i + 1) % len(Q)
+                fo.faccia((prec[i], prec[j], q[j], q[i]), mat)
+            prec = q
+            giri.append(q)
+        for t in (.5, 1):
+            q = fo.punti(Pi - B * r - ni * (r + (D[:, None] - r) * t), -B)
+            q = [i if w == 0 or d <= 0 else j for i, j, w, d in zip(prec, q, W, D)]
+            fo.fascia(prec, q, mat if mat_p is None else mat_p, -B)
+            prec = q
+            giri.append(q)
+        anelli_.append(giri)
+    # la parte liscia
+    Q0, id0 = dentro_[0]
+    lo, hi = Q0.min(0), Q0.max(0)
+    if griglia is None:
+        gx = np.arange(lo[0] + passo[0] * .5, hi[0], passo[0])
+        gy = np.arange(lo[1] + passo[1] * .5, hi[1], passo[1])
+        G = np.array([(x, y) for x in gx for y in gy])
+    else:
+        G = griglia
+    med = sc / np.array(passo)  # le distanze si misurano in passi
+    G = G[sta_dentro(G, Q0)]
+    for Qb, _ in dentro_[1:]:
+        G = G[~sta_dentro(G, Qb)]
+    for Qb, _ in dentro_:
+        G = G[lontano_da(G * med, Qb * med, True) > .55]
+    for L in linee:
+        G = G[lontano_da(G * med, L * med, False) > .55]
+    ids, punti_, spig = [], [], []
+    for Qb, i_ in dentro_:
+        b0 = len(punti_)
+        ids += i_
+        punti_ += [tuple(q) for q in Qb * med]
+        spig += [(b0 + i, b0 + (i + 1) % len(Qb)) for i in range(len(Qb))]
+    n_bordi = len(spig)
+    for L in linee:  # pieghe da seguire
+        b0 = len(punti_)
+        ids += fo.punti(S(L), derivate(S, L)[2] * segno)
+        punti_ += [tuple(q) for q in L * med]
+        spig += [(b0 + i, b0 + i + 1) for i in range(len(L) - 1)]
+    ids += fo.punti(S(G), derivate(S, G)[2] * segno)
+    punti_ += [tuple(q) for q in G * med]
+    vv, ee, ff, ov, oe, _ = delaunay_2d_cdt([Vector(q) for q in punti_], spig, [], 0, 1e-7)
+    cen = np.array([np.mean([vv[k] for k in f], 0) for f in ff])
+    ok = sta_dentro(cen, Q0 * med)
+    for Qb, _ in dentro_[1:]:
+        ok &= ~sta_dentro(cen, Qb * med)
+    ok = zone_buone(vv, ee, ff, oe, n_bordi, ok)
+    tin = tinta(cen / med) if tinta else np.full(len(ff), mat)
+    for f, si, m in zip(ff, ok, tin):
+        if si and all(len(ov[k]) for k in f):
+            fo.faccia(tuple(ids[ov[k][0]] for k in f), int(m))
+    return anelli_
+
+
+
+def striscia_nera(fo, P, N, largo=.006, giu=PARETE_F + .001, mat=0):  # fondo nero sotto alle fughe
+    P, N = np.asarray(P, float), np.asarray(N, float)
+    T = np.gradient(P, axis=0)
+    B = np.cross(T, N)
+    B /= np.linalg.norm(B, axis=1)[:, None]
+    fo.fascia(fo.punti(P - N * giu + B * largo, N), fo.punti(P - N * giu - B * largo, N), mat, None, False)
+
+
+# linee del paraurti in (u, z), lette su tre foto insieme
+FUGA_F = [(-.02, .6715), (.05, .6750), (.108, .6782), (.204, .6838), (.306, .6876), (.336, .6884)]  # dal passaruota al fanale
+LUCE_SU = [(.336, .6884), (.43, .6935), (.48, .6948), (.57, .6982), (.65, .7016), (.76, .7065), (.92, .7105), (1.08, .7125), (1.19, .7136), (1.40, .7148), (U_MEZZO, .7152), (U_MEZZO + .03, .7152)]
+LABBRO_C = [(.50, .1860), (.527, .1960), (.546, .2220), (.565, .2560), (.613, .3350), (.645, .3910), (.672, .4215), (.705, .4480), (.750, .4672), (.790, .4732), (.850, .4762), (.96, .4800), (1.12, .4835), (1.30, .4866), (1.50, .4890), (U_MEZZO, .4894), (U_MEZZO + .03, .4894)]
+
+
+def uz(P):  # punto vicino alla superficie -> (u, z)
+    P = np.asarray(P, float)
+    u = CODA_S[((CODA_L - P[:2]) ** 2).sum(1).argmin()]
+    for _ in range(12):
+        L = np.array([np.interp(u, CODA_S, CODA_L[:, k]) for k in (0, 1)])
+        N = np.array([np.interp(u, CODA_S, CODA_N[:, k]) for k in (0, 1)])
+        T = np.array([-N[1], N[0]])
+        w = P[:2] - L
+        d = w @ N
+        L2 = S_CODA([(u, P[2])], d - float(SPORGE_([(u, P[2])])[0]))[0]
+        u += float((P[:2] - L2[:2]) @ T) * .8
+    return u, P[2]
+
+
+def arco_dietro():  # il filo del passaruota dietro, dall'alto fino all'angolo in basso
+    me = bpy.data.objects['gtn_carrozzeria'].data
+    ks = {k for e in me.edges if e.use_edge_sharp for k in e.vertices}
+    P = np.array([me.vertices[k].co for k in ks])
+    P = P[(P[:, 0] > .975) & (P[:, 1] > 1.30) & (P[:, 1] < 1.6105) & (P[:, 2] < .72)]
+    ang = np.arctan2(P[:, 2] - Z_ARCO, P[:, 1] - ASSE_P)
+    P = P[np.argsort(-ang)]
+    P = P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-4]]
+    fondo_ = np.where(P[:, 2] < P[:, 2].min() + .003)[0]
+    P = P[:fondo_[0] + 1] if P[fondo_[0], 0] >= P[fondo_, 0].max() - 1e-6 else np.vstack([P[:fondo_[0]], P[fondo_][P[fondo_, 0].argmax()]])
+    a, b = P[-4], P[-2]  # l'angolo in basso segue la linea del filo, senza piega
+    P[-1] = b + (b - a) * ((P[-1, 2] - b[2]) / (b[2] - a[2]))
+    return P
+
+
+ARCO_D = arco_dietro()
+_SP0 = SPORGE_
+_q = np.array([uz(p) for p in ARCO_D if p[1] > 1.335])
+_p = np.array([p for p in ARCO_D if p[1] > 1.335])
+_e = np.einsum('ij,ij->i', (_p - S_CODA(_q))[:, :2], np.stack([np.interp(_q[:, 0], CODA_S, CODA_N[:, k]) for k in (0, 1)], 1))
+_o = np.argsort(_q[:, 1])
+_zz, _uu, _ee = _q[_o, 1], _q[_o, 0], liscia(_e[_o][:, None], 2)[:, 0]
+
+
+def SPORGE_(Q):  # lungo il passaruota la superficie passa esatta per il filo
+    Q = np.asarray(Q, float).reshape(-1, 2)
+    return _SP0(Q) + np.interp(Q[:, 1], _zz, _ee) * (1 - morbido((Q[:, 0] - np.interp(Q[:, 1], _zz, _uu)) / .11))
+
+
+S_CODA = sup_coda(SPORGE_)
+
+# pannello incassato sotto al labbro, col ripiano che esce sotto agli sfoghi
+SPORGE_R = [(.15, -.022), (.225, -.014), (.255, -.005), (.300, -.003), (.340, -.006), (.389, -.014), (.440, -.022), (.500, -.030)]
+
+
+def sporge_r(Q):
+    Q = np.asarray(Q, float).reshape(-1, 2)
+    largo = .036 * (1 - morbido((Q[:, 0] - .70) / .34))
+    return tabella(SPORGE_R, Q[:, 1]) - largo * morbido((Q[:, 1] - .345) / .016)
+
+
+S_ROSSO = sup_coda(sporge_r)
+
+
+class Rete3:  # griglia di punti -> superficie morbida (spline)
+    def __init__(self, a, b, G):
+        self.a, self.b = np.asarray(a, float), np.asarray(b, float)
+        G = np.concatenate([2 * G[:1] - G[1:2], G, 2 * G[-1:] - G[-2:-1]], 0)
+        self.G = np.concatenate([2 * G[:, :1] - G[:, 1:2], G, 2 * G[:, -1:] - G[:, -2:-1]], 1)
+
+    def __call__(self, Q):
+        Q = np.asarray(Q, float).reshape(-1, 2)
+        n, m = len(self.a), len(self.b)
+        x, y = (Q[:, 0] - self.a[0]) / (self.a[1] - self.a[0]), (Q[:, 1] - self.b[0]) / (self.b[1] - self.b[0])
+        i, j = np.clip(np.floor(x).astype(int), 0, n - 2), np.clip(np.floor(y).astype(int), 0, m - 2)
+        p = lambda t: ((1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6)
+        wa, wb = p(x - i), p(y - j)
+        return sum((wa[k] * wb[h])[:, None] * self.G[i + k, j + h] for k in range(4) for h in range(4))
+
+
+# coda d'anatra: filo in pianta e altezza, quanto rientra e dove finisce la faccia dietro
+FILO_C = [(-.12, 2.1357, .8172), (0, 2.1405, .8188), (.12, 2.1357, .8172), (.24, 2.1265, .8147), (.34, 2.1130, .8110), (.43, 2.0890, .8040), (.50, 2.0510, .7935), (.56, 1.9900, .7795), (.60, 1.9330, .7650), (.635, 1.8785, .7520)]
+FILO_D = [(0, .032), (.24, .033), (.34, .034), (.43, .032), (.50, .026), (.56, .015), (.60, .006), (.635, .0015)]
+FILO_H = [(0, .7280), (.24, .7286), (.43, .7290), (.50, .7280), (.56, .7300), (.60, .7385), (.635, .7500)]
+U_CODA = .715  # dove la coda d'anatra finisce, sul filo alto dei fanali
+
+
+def fai_dietro_coda():
+    L = filo(FILO_C, passo=.002)
+    L = L[L[:, 0] > -.0501]
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(L[:, :2], axis=0), axis=1))])
+    s -= np.interp(0, L[:, 0], s)
+    T = np.gradient(L[:, :2], axis=0)
+    N = liscia(np.stack([-T[:, 1], T[:, 0]], 1) / np.linalg.norm(T, axis=1)[:, None], 40)
+    N /= np.linalg.norm(N, axis=1)[:, None]
+    a = np.linspace(-.036, s[-1], 110)
+    b = np.linspace(0, 1, 61)
+    righe = []
+    for q in a:
+        p = np.array([np.interp(q, s, L[:, k]) for k in range(3)])
+        n = np.array([np.interp(q, s, N[:, k]) for k in (0, 1)])
+        n = np.array([*(n / np.linalg.norm(n)), 0])
+        d, h = float(tabella(FILO_D, abs(p[0]))), float(tabella(FILO_H, abs(p[0])))
+        r = min(.011, d * .38 + .0004)
+        alto = p[2] - h
+        u = U_CODA + (U_MEZZO - U_CODA) * (1 - q / s[-1]) if q >= 0 else U_MEZZO - (U_MEZZO - U_CODA) * q / s[-1]
+        fine = S_CODA([(u, float(tabella(LUCE_SU, u)))])[0]
+        su = np.array([0, 0, 1.])
+        ar = [p - n * r + n * r * math.sin(t) - su * r * (1 - math.cos(t)) for t in np.linspace(0, np.pi / 2, 9)]
+        z1 = p[2] - r
+        piede = p - n * d + su * (h - p[2])
+        k = max(z1 - h, .0004)
+        faccia = [p - n * d * .10 - su * (r + k * .25), p - n * d * .42 - su * (r + k * .58), piede + su * min(.006, k * .15) - n * 0]
+        ripiano = [piede + (fine - piede) * .16 - su * min(.0015, k * .05), piede + (fine - piede) * .55, fine]
+        C = filo([ar[-1]] + faccia + ripiano, (), .0008)
+        C = np.vstack([np.array(ar)[:-1], C])
+        l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
+        # a parti uguali: bordo tondo, faccia, ripiano
+        l1 = l[8]
+        l2 = l[8 + int(((C[8:] - piede) ** 2).sum(1).argmin())]
+        w = np.interp(b, [0, .12, .60, 1], [0, l1, max(l2, l1 + 1e-5), l[-1]])
+        righe.append(np.stack([np.interp(w, l, C[:, k]) for k in range(3)], 1))
+    G = np.array(righe)
+    for _ in range(4):  # niente scalini nel passaggio tra le parti
+        G[:, 1:-1] = (G[:, :-2] + 2 * G[:, 1:-1] + G[:, 2:]) / 4
+    for _ in range(3):
+        G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4
+    return Rete3(a, b, G), s[-1]
+
+
+S_DIETRO, FINE_S = fai_dietro_coda()
+
+
+COPERCHIO = [(.4955, 1.5500), (.4905, 1.6300), (.4830, 1.7100), (.4790, 1.7560), (.4860, 1.7680), (.5090, 1.7635), (.5450, 1.7540), (.5850, 1.7490), (.6350, 1.7510), (.6800, 1.7645), (.7250, 1.7840), (.7650, 1.8020), (.7940, 1.8170)]
+U_COP = .562  # dove la fuga del portabagagli arriva sui fanali
+BOCCA_C = [(.0, .200), (.10, .190), (.253, .190), (.323, .206), (.356, .262), (.375, .345), (.388, .460), (.394, .560), (.386, .592), (.360, .600), (.20, .600), (0, .600)]
+PRESINA = [(.2985, 1.7180, 1), (.3180, 1.7900, 0), (.3385, 1.8730, 1), (.2900, 1.8900, 0), (.2420, 1.9030, 1), (.2680, 1.8300, 0), (.2860, 1.7600, 0)]
+RIALZO = [(-.12, 1.6880), (0, 1.6890), (.12, 1.6860), (.2270, 1.6760), (.2360, 1.6860), (.2360, 1.7300), (.2200, 1.8200), (.2010, 1.9320), (.1900, 1.9420), (0, 1.9500), (-.12, 1.9450)]
+
+
+def pelle_coperchio(pelle):  # altezza del portabagagli: la pelle di prima dove e' buona, poi sale nella coda d'anatra
+    P = []
+    for x in np.arange(0, .621, .040):
+        for y in np.arange(1.555, 1.861, .034):
+            h = pelle.ray_cast(Vector((max(x, 2e-4), y, 2)), Vector((0, 0, -1)))
+            if h[0] and h[0].z > .74 and (y < 1.84 or x < .40) and h[1].z > .5:
+                P.append((x, y, h[0].z))
+    C = filo(COPERCHIO, (), .02)
+    N = scosta(C, 1, False) - C
+    N = N if (N[len(N) // 2] @ np.array([1, -1])) > 0 else -N
+    for q, n in zip(C, N):  # e appena oltre la fuga, sul parafango
+        for d in (0, .025, .050):
+            h = pelle.ray_cast(Vector((*(q + n * d), 2)), Vector((0, 0, -1)))
+            if h[0] and h[0].z > .60:
+                P.append(tuple(h[0]))
+    P += [tuple(q) for q in S_DIETRO([(s, 0) for s in np.arange(0, FINE_S, .03)] + [(FINE_S, b) for b in (0, .7, .85, 1)])]
+    P += [(0, 1.955, .8185), (.10, 1.946, .8188), (.237, 1.930, .8160), (.322, 1.915, .8125), (.43, 1.884, .8080), (0, 2.045, .8185), (.24, 2.030, .8152), (.36, 2.00, .8110), (.46, 1.955, .8010)]
+    P += [tuple(q) for q in S_CODA([(u, float(tabella(LUCE_SU, u))) for u in np.arange(U_COP, U_CODA, .03)])]
+    P = np.array(P)
+    M = P[(P[:, 0] > 1e-3) & (P[:, 0] < .30)] * (-1, 1, 1)
+    P = np.vstack([P, M])
+    X = P[:, :2]
+    nucleo = lambda A, B: (lambda r2: .5 * r2 * np.log(r2 + 1e-12))(((A[:, None] - B[None]) ** 2).sum(2))
+    n = len(X)
+    A = np.zeros((n + 3, n + 3))
+    A[:n, :n] = nucleo(X, X) + np.eye(n) * 2.5e-5
+    A[:n, n:] = np.c_[np.ones(n), X]
+    A[n:, :n] = A[:n, n:].T
+    co = np.linalg.solve(A, np.r_[P[:, 2], 0, 0, 0])
+    R = filo(RIALZO, (), .006)[:, :2]
+
+    def z(Q, rialzo=True):
+        Q = np.asarray(Q, float).reshape(-1, 2)
+        Q = np.c_[np.abs(Q[:, 0]), Q[:, 1]]
+        h = np.concatenate([nucleo(Q[a:a + 3000], X) @ co[:n] + np.c_[np.ones(len(Q[a:a + 3000])), Q[a:a + 3000]] @ co[n:] for a in range(0, len(Q), 3000)])
+        if rialzo:
+            h = h + .0032 * morbido((.0045 - col_segno(Q, R)) / .009) * (1 - morbido((Q[:, 1] - 1.80) / .11))
+        return h
+
+    z.pieghe = []
+    for d in (-.0045, 0, .0045):
+        L = scosta(R, d, True)
+        z.pieghe.append(L[(L[:, 0] > .012) & (L[:, 1] < 1.900) & (L[:, 1] > 1.645)])
+    return z, float(np.abs(z(P[:, :2], False) - P[:, 2]).max())
+
+
+def intaglia_v(ob, C0, albero, extra=None, banda=.020):  # come intaglia, col contorno gia' nella vista inclinata: resta quello fuori
+    C0 = giro_orario(ripassa(np.vstack([C0, C0[:1]]), .0045)[:-1])
+    k = strettoia(albero, C0)
+    C = scosta(C0, MEZZA * k)
+    vivi = np.array([q for q in C if tocca(albero, q)])
+    piano = vista(INCL)[0]
+    vicino = lambda Q: a_pezzi(lambda q: np.sqrt(((q[:, None] - vivi[None]) ** 2).sum(2).min(1)), Q, 2000) < banda
+    da = lambda Q: vicino(Q) | sta_dentro(Q, C)
+
+    def via(c):
+        q = np.stack(piano(c.T), 1)
+        return sta_dentro(q, C) | (extra(c) if extra else False)
+
+    tondi, sfuma_ = anelli(C, [d * k for d in BORDO_T], albero, INCL)
+    quota = lambda Q, b: b - smussato(np.maximum(col_segno(Q, C), 0), TONDO_F) * sfuma_(Q)
+    pav = lambda q: np.array([(lambda t: t[2] - PARETE_F if t else 0)(tocca(albero, p)) for p in q])
+    n = rifai(ob, da, quota, tondi, (C,), None, None, (), [(C, pav, 0, 1)], INCL, 0, None, (), via)
+    return C, n
+
+
+def rete_liscia(fo, G, mat):  # griglia di punti con i riflessi giusti
+    G = np.asarray(G, float)
+    N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
+    N /= np.maximum(np.linalg.norm(N, axis=2), 1e-12)[..., None]
+    if N[len(G) // 2, G.shape[1] // 2, 1] < 0:
+        N = -N
+    righe = [fo.punti(a, b) for a, b in zip(G, N)]
+    for a, b in zip(righe, righe[1:]):
+        fo.fascia(a, b, mat, None, False)
+
+
+# --- FANALI DIETRO: forma misurata su quattro viste della GT3 R vera (da dietro, tre quarti e di lato). Il vetro e' un pezzo solo da un lato
+# all'altro: agli angoli scende dritto dal parafango, poi si incava e dall'incavo sporge la barra rossa. Attorno la carrozzeria fa una conca.
+# Tutto e' dato in (u, z) e in quanto si sta dentro (d) dalla linea in pianta del paraurti.
+FANALE_VETRO = materiale('gtn_fanale_vetro', (0.012, 0.012, 0.014), 0.06)
+FANALE_VETRO.diffuse_color = (0.035, 0.035, 0.042, 0.60)
+FANALE_VETRO.surface_render_method = 'BLENDED'
+next(n for n in FANALE_VETRO.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Alpha'].default_value = 0.55
+FANALE_NERO = materiale('gtn_fanale_nero', (0.006, 0.006, 0.007), 0.14)
+FANALE_NERO.diffuse_color = (0.036, 0.036, 0.042, 1)
+FANALE_FONDO = materiale('gtn_fanale_fondo', (0.010, 0.010, 0.012), 0.45)
+FANALE_FONDO.diffuse_color = (0.038, 0.038, 0.044, 1)
+FANALE_SCURO = materiale('gtn_fanale_rosso_scuro', (0.10, 0.003, 0.004), 0.10)
+FANALE_SCURO.diffuse_color = (0.16, 0.012, 0.014, 1)
+FANALE_GUIDA = materiale('gtn_fanale_striscia', (0.62, 0.62, 0.65), 0.30)
+FANALE_RIFLESSO = materiale('gtn_fanale_riflettore', (0.55, 0.56, 0.60), 0.18, 0.8)
+FANALE_RIFLESSO.diffuse_color = (0.50, 0.51, 0.55, 1)
+FANALE_RIFLESSO.metallic = .3
+LUCE_ROSSA = materiale('gtn_luce_rossa', (0.75, 0.012, 0.012), 0.20)  # la barra: nel gioco si accende questo
+LUCE_ROSSA.diffuse_color = (0.95, 0.040, 0.035, 1)
+_b = next(n for n in LUCE_ROSSA.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+_b.inputs['Emission Color'].default_value, _b.inputs['Emission Strength'].default_value = (1, .020, .012, 1), 2.2
+LED_PIOGGIA = materiale('gtn_led_pioggia', (0.66, 0.60, 0.61), 0.22)  # la lucina rettangolare: idem
+LUCINA_VETRO = materiale('gtn_lucina_vetro', (0.10, 0.10, 0.115), 0.06)
+LUCINA_VETRO.diffuse_color = (0.16, 0.16, 0.19, 0.30)
+LUCINA_VETRO.surface_render_method = 'BLENDED'
+next(n for n in LUCINA_VETRO.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Alpha'].default_value = 0.25
+LUCINA_FONDO = materiale('gtn_lucina_fondo', (0.050, 0.050, 0.060), 0.40)
+LUCINA_FONDO.diffuse_color = (0.105, 0.105, 0.125, 1)
+
+# bordo della carrozzeria sotto ai fanali: cresta, angolo tondo in fondo al fanale, gradino e poi la fascia in mezzo
+LUCE_GIU = [(.334, .6856), (.350, .6770), (.368, .6625), (.380, .6540), (.398, .6432), (.416, .6340), (.430, .6282), (.446, .6232), (.464, .6202), (.488, .6180), (.530, .6162), (.600, .6152), (.692, .6153), (.800, .6162),
+            (.908, .6183), (.980, .6198), (1.040, .6212), (1.065, .6232), (1.086, .6275), (1.104, .6338), (1.1160, .6414), (1.1215, .6488), (1.1205, .6550), (1.1130, .6594), (1.1065, .6620), (1.1050, .6655), (1.1052, .6692), (1.1080, .6713), (1.1300, .6716), (1.40, .6716), (U_MEZZO, .6716)]
+Z_FASCIA, U_PUNTA = .6716, 1.040  # da U_PUNTA la conca gira attorno al fondo del fanale
+Z_SOTTO = [(.3445, .6895), (.371, .6795), (.407, .6630), (.430, .6525), (.451, .6435), (.470, .6350), (.488, .6285), (.508, .6240), (.530, .6220), (.560, .6213), (.650, .6212), (.800, .6218), (.945, .6230), (1.040, .6242),
+           (1.060, .6254), (1.077, .6282), (1.093, .6326), (1.106, .6390), (1.1140, .6472), (1.1175, .6560), (1.121, .6580), (1.60, .6580)]  # bordo basso del vetro
+D_MURO = [(.3445, -.0945), (.40, -.1030), (.45, -.1060), (.50, -.1065), (.56, -.1040), (.644, -.0915), (.72, -.0835), (.794, -.0790), (.870, -.0730), (.945, -.0675), (1.10, -.0665), (1.60, -.0665)]  # faccia del labbro basso
+D_ALTO = [(.3445, -.0960), (.40, -.1020), (.45, -.1055), (.50, -.1075), (.56, -.1125), (.62, -.1180), (1.60, -.1300)]
+LABBRO_F = [(.3445, .6620), (.70, .6600), (1.60, .6605)]  # dove il labbro basso incontra l'incavo
+UNCINO = [(.6250, .640), (.6150, .648), (.6000, .653), (.5840, .658), (.5730, .663), (.5650, .670), (.5600, .680), (.5570, .692), (.5560, .705)]  # dove comincia l'incavo (u, z), sale fino in cima
+BARRA_Z = [(.60, .6822), (.70, .6846), (.80, .6867), (.90, .6884), (1.00, .6900), (1.12, .6912), (1.30, .6932), (U_MEZZO, .6945)]
+BARRA_D = [(.60, -.1540), (.66, -.1465), (.72, -.1365), (.80, -.1230), (.90, -.1160), (1.00, -.1145), (1.60, -.1145)]  # la punta
+SPORGE_B_, MEZZA_B = .0235, .0106  # quanto sporge la barra dall'incavo, mezza altezza
+U_BARRA = .600
+# striscia chiara dentro al labbro: dal fondo del fanale, poi risale verso il parafango (u, z, mezza larghezza)
+STRISCIA = [(1.0920, .6452, .0003), (1.0860, .6433, .0018), (1.0700, .6400, .0030), (1.0000, .6385, .0034), (.8500, .6380, .0034), (.7200, .6383, .0036), (.6500, .6397, .0040), (.6100, .6412, .0044), (.5840, .6455, .0050), (.5660, .6515, .0054), (.5565, .6580, .0052), (.5530, .6618, .0034)]
+
+
+def z_alto(u):
+    return tabella(LUCE_SU, u) - .0024
+
+
+FAN_J = np.r_[0, 1, np.linspace(2, 9, 25), np.arange(10, 28)]  # le righe della griglia: piu' fitte sul labbro, dove la piega corre di traverso
+
+
+def forma_fanale():  # griglia del vetro: per ogni u la fila dei punti dal basso in alto
+    # punti piu' fitti negli angoli, e il passo cambia piano piano
+    f_ = np.linspace(.3445, U_MEZZO, 6000)
+    p_ = np.exp(np.interp(f_, [.3445, .42, .52, .66, .74, 1.01, 1.065, 1.128, 1.20, U_MEZZO], np.log([.004, .004, .0014, .0014, .006, .006, .0015, .0015, .008, .008])))
+    s_ = np.r_[0, np.cumsum(np.diff(f_) / ((p_[1:] + p_[:-1]) / 2))]
+    us = np.interp(np.linspace(0, s_[-1], int(round(s_[-1])) + 1), s_, f_)
+    ang = np.radians([-90, -74, -60, -48, -38, -25, -12, 0, 12, 25, 38, 48, 60, 74, 90])
+    Zg, Dg = [], []
+    for u in us:
+        zs, dm, dt, zt = float(tabella(Z_SOTTO, u)), float(tabella(D_MURO, u)), float(tabella(D_ALTO, u)), float(z_alto(u))
+        k, zc, dp = float(tabella(LABBRO_F, u)), float(tabella(BARRA_Z, u)), float(tabella(BARRA_D, u))
+        di = dp - SPORGE_B_
+        e = math.sqrt(max(1 - max((u - 1.093) / .0265, 0) ** 2, 0)) if u < 1.1195 else 0  # il labbro in fondo gira tondo
+        lab = di + (dm - di) * e
+        a = math.sqrt(max(1 - max((U_BARRA + .020 - u) / .020, 0) ** 2, 0)) if u > U_BARRA else 0  # la barra finisce tonda
+        # sezione scolpita
+        k = max(k, zs + .0015)
+        h = k - zs
+        F = [(zs + .0002, lab - .0040), (zs + .0010, lab - .0014), (zs + .0026, lab), (zs + .30 * h, lab + .0008 * e), (zs + .52 * h, lab), (zs + .66 * h, lab - .0035 * e), (zs + .80 * h, di + (lab - di) * .66), (zs + .92 * h, di + (lab - di) * .25), (k + .0008, di + (lab - di) * .05), (zc - MEZZA_B - .0016, di)]
+        F += [(zc + MEZZA_B * math.sin(t), di + SPORGE_B_ * a * max(math.cos(t), 0) ** .75) for t in ang]
+        F += [(zc + MEZZA_B + .0016, di), (zt - .0012, di), (zt, di - .0012)]
+        n_ = len(F)
+        F = np.stack([tabella([(k_, p[c_]) for k_, p in enumerate(F)], FAN_J) for c_ in (0, 1)], 1)
+        # sezione dritta: le stesse righe, stese tra il bordo basso e quello alto
+        q = np.interp(FAN_J, range(n_), np.r_[0, .010, .030, np.linspace(.09, .93, n_ - 5), .975, 1])
+        zf = zs + q * (zt - zs)
+        df = dm + (dt - dm) * q + .0050 * 4 * q * (1 - q)
+        df[:2] -= (.0040, .0014)
+        df[-1] -= .0015
+        b = float(morbido((u - .530) / .085))
+        z = zf * (1 - b) + F[:, 0] * b
+        z = np.maximum.accumulate(z + np.arange(len(z)) * 1e-6)
+        w = morbido((u - np.interp(z, [p[1] for p in UNCINO], [p[0] for p in UNCINO])) / .038 + .10)
+        Zg.append(z)
+        Dg.append(df * (1 - w) + F[:, 1] * w)
+    Zg, Dg = np.array(Zg), np.array(Dg)
+    for _ in range(5):  # niente scatti lungo l'auto
+        for G in (Zg, Dg):
+            G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4
+    return us, Zg, Dg
+
+
+FAN_U, FAN_Z, FAN_D = forma_fanale()
+
+
+def pianta(u, z, d):  # (u, z, quanto dalla linea in pianta) -> spazio
+    u, z, d = (np.asarray(k, float) for k in np.broadcast_arrays(u, z, d))
+    P = np.stack([np.interp(u, CODA_S, CODA_L[:, k]) for k in (0, 1)], -1)
+    N = np.stack([np.interp(u, CODA_S, CODA_N[:, k]) for k in (0, 1)], -1)
+    return np.concatenate([P + N * d[..., None], z[..., None]], -1)
+
+
+def d_fanale(u, z):  # quanto sta dentro il vetro in (u, z)
+    i = min(max(int(np.searchsorted(FAN_U, u)) - 1, 0), len(FAN_U) - 2)
+    t = min(max((u - FAN_U[i]) / (FAN_U[i + 1] - FAN_U[i]), 0), 1)
+    return float(np.interp(z, FAN_Z[i], FAN_D[i]) * (1 - t) + np.interp(z, FAN_Z[i + 1], FAN_D[i + 1]) * t)
+
+
+def rete_zone(fo, G, mats):  # come rete_liscia, col materiale deciso cella per cella (colonna, riga)
+    G = np.asarray(G, float)
+    N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
+    N /= np.maximum(np.linalg.norm(N, axis=2), 1e-12)[..., None]
+    if N[len(G) // 2, G.shape[1] // 2, 1] < 0:
+        N = -N
+    ids = [fo.punti(a, b) for a, b in zip(G, N)]
+    for i in range(len(G) - 1):
+        for j in range(G.shape[1] - 1):
+            if np.linalg.norm(np.cross(G[i + 1, j + 1] - G[i, j], G[i, j + 1] - G[i + 1, j])) < 6e-11:  # facce nulle in punta
+                continue
+            fo.faccia((ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]), mats(i, j) if callable(mats) else mats)
+
+
+def fai_fanali():
+    nr = FAN_Z.shape[1]
+    # 1. vetro in un pezzo solo, con la barra rossa; sopra e sotto il bordo gira all'indietro, dove non si vede
+    fo = Foglio()
+    G = pianta(FAN_U[:, None], FAN_Z, FAN_D)
+    G[-1, :, 0] = 0
+    um = (FAN_U[1:] + FAN_U[:-1]) / 2
+    r0 = int(np.argmax(FAN_J == 10))  # prima riga della barra
+
+    ripido = np.abs(np.gradient(FAN_D, axis=0) / np.gradient(FAN_U)[:, None]) > .45  # il fianco dell'incavo e' nero: di lato non si vede dentro
+
+    def zona(i, j):
+        if .54 < um[i] < .68 and ripido[i, j] and FAN_Z[i, j] > .6645 and not (um[i] > U_BARRA + .0005 and j >= r0):
+            return 1
+        if um[i] > U_BARRA + .0005 and r0 <= j < r0 + 14:
+            return 2 if 4 <= j - r0 < 10 else (3 if 1 <= j - r0 < 13 else 1)
+        return 0 if um[i] < 1.1175 and j < r0 + 14 and not (um[i] > U_BARRA and j >= r0) else 1
+    rete_zone(fo, G, zona)
+    sotto = [pianta(FAN_U, FAN_Z[:, 0] + a, FAN_D[:, 0] - b) for a, b in ((0, 0), (.0006, .010), (.0030, .024))]
+    # sopra: soffitto nero dal vetro fino a sotto il filo del portabagagli e del parafango
+    lu = tabella(LUCE_SU, FAN_U)
+    dl = SPORGE_(np.c_[FAN_U, lu])
+    soffitto = lambda k, giu: pianta(FAN_U, lu - giu, dl * (1 - k) + (FAN_D[:, -1] - .0010) * k - .0045 * (1 - k))
+    sopra = [pianta(FAN_U, FAN_Z[:, -1], FAN_D[:, -1]), soffitto(.97, .0018), soffitto(.55, .0018), soffitto(.22, .0026), soffitto(.06, .0050), soffitto(0, .0085)]
+    for L in (sotto, sopra):
+        for q in L:
+            q[-1, 0] = 0
+        rete_zone(fo, np.stack(L, 1), 1)
+    fo.oggetto('fanali', [FANALE_VETRO, FANALE_NERO, LUCE_ROSSA, FANALE_SCURO], True, True)
+
+    # 2. dentro: fondo nero, striscia zigrinata e riflettore a righe nell'angolo
+    fo = Foglio()
+    k = FAN_U < 1.1180
+    j = FAN_J
+    dietro = np.where((j[None] >= 2) & (j[None] <= 7), .0095, .0030)
+    fuori = 1 - morbido((FAN_U - .640) / .080)
+    dietro = dietro * (1 - fuori[:, None]) + .0250 * fuori[:, None] * np.sin(np.interp(FAN_J, [0, FAN_J[-1]], [.10, np.pi - .10]))[None] ** .5
+    dietro = np.maximum(dietro * np.minimum(1, (FAN_U[:, None] - .3445) / .03 + .15) * np.minimum(1, (1.1180 - FAN_U[:, None]) / .02 + .2), .0012)
+    Gd = pianta(FAN_U[:, None], FAN_Z, FAN_D - dietro)
+    rete_zone(fo, Gd[k], 0)
+
+    L = filo(STRISCIA, (), .0016)
+    c, lar = L[:, :2], L[:, 2]
+    T = np.gradient(c, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    B = np.stack([-T[:, 1], T[:, 0]], 1)
+    zig = np.where(np.arange(len(c)) % 2, .0007, 0)
+    vetro = lambda Q: np.array([d_fanale(u, z) for u, z in Q])
+    q = lambda v: c + B * (lar * v)[:, None]
+    ds = np.min([vetro(q(v)) for v in (-1.3, -1.1, -.8, -.5, 0, .5, .8, 1.1, 1.3)], 0) - .0032  # sempre dietro al vetro
+    ds = np.minimum(ds, np.interp(c[:, 0], [.550, .600, .660, .700], [-.1215, -.1140, -.0985, -.0600]))  # e nell'angolo piu' in fondo, come misurato
+    vicini = np.min([np.r_[np.full(k, ds[0]), ds, np.full(8 - k, ds[-1])][4:len(ds) + 4] for k in range(9)], 0)
+    ds = np.minimum(liscia(vicini[:, None], 40)[:, 0], ds + .0010)
+    righe = [pianta(q(v)[:, 0], q(v)[:, 1], ds - h - (zig if h == 0 else 0)) for v, h in ((-1.10, .0050), (-1, .0012), (-.45, 0), (.45, 0), (1, .0012), (1.10, .0050))]
+    rete_zone(fo, np.stack(righe, 1), 1)
+    # righe del riflettore: accanto alla punta della striscia, ognuna inclinata come una lamella
+    su_ = filo([(u, z, 0) for u, z, _ in STRISCIA[5:]], (), .0016)[:, :2]
+    su_[:, 1] = .6605 - (.6605 - su_[:, 1]) * 1.45
+    for n in range(5):
+        x0 = .0085 + .0105 * n
+        ok = (su_[:, 1] > tabella(Z_SOTTO, su_[:, 0] - x0 - .009) + .0060) & (su_[:, 1] < .6605) & (su_[:, 0] < .640)
+        q_ = su_[ok]
+        if len(q_) < 6:
+            continue
+        e = np.minimum(np.minimum(np.arange(len(q_)), np.arange(len(q_))[::-1]) / 3, 1)
+        righe = [pianta(q_[:, 0] - x0 - .0090 * v, q_[:, 1], -.1195 - h - .003 * (1 - e)) for v, h in ((0, .0065), (.05, 0), (.35, .0014), (.70, .0036), (1, .0065))]
+        rete_zone(fo, np.stack(righe, 1), 2)
+    fo.oggetto('fanali_interno', [FANALE_FONDO, FANALE_GUIDA, FANALE_RIFLESSO])
+
+
+def fai_conca(fo, ids):  # la carrozzeria gira attorno al fanale: dalla cresta va dentro fino sotto al vetro. ids = punti del bordo del paraurti
+    ids = ids if fo.V[ids[0]][0] > fo.V[ids[-1]][0] else ids[::-1]  # dal passaruota verso il centro
+    P = np.array([fo.V[k] for k in ids])
+    Q = np.array([uz(p) for p in P])
+    u = Q[:, 0]
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]
+    i0 = int(np.argmax(u > U_PUNTA))
+    k = np.clip(morbido((u - .333) / .030), .03, 1)
+    k[i0:] = 1
+    dv = lambda x: np.interp(x, FAN_U, FAN_D[:, 2]) - .0060  # dietro alla faccia del vetro
+    ue = u.copy()
+    ze = tabella(Z_SOTTO, np.maximum(u, .3445)) - .0013
+    dC = SPORGE_(Q)
+    # attorno alla punta: stessa strada sulla cresta e sul bordo del vetro
+    C = filo([(x, y, 0) for x, y in [(U_PUNTA, float(tabella(Z_SOTTO, U_PUNTA)))] + [p for p in Z_SOTTO if U_PUNTA < p[0] < 1.118]], (), .0010)[:, :2]
+    C = scosta(C, .0013, False)
+    l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    w = (s[i0:] - s[i0]) / (s[-1] - s[i0]) * l[-1]
+    ue[i0:], ze[i0:] = np.interp(w, l, C[:, 0]), np.interp(w, l, C[:, 1])
+    de = np.minimum(dv(np.maximum(ue, .3445)), dC - .004)
+    ue, ze, de = u + (ue - u) * k, Q[:, 1] + (ze - Q[:, 1]) * k, dC + (de - dC) * k
+    for _ in range(3):
+        de[1:-1] = (de[:-2] + 2 * de[1:-1] + de[2:]) / 4
+    A, E = np.stack([u, Q[:, 1], dC], 1), np.stack([ue, ze, de], 1)
+    # si parte lungo la pelle, dritti verso il fanale; si arriva quasi in piano
+    v = E[:, :2] - A[:, :2]
+    v[:i0] = (0, 1)
+    v /= np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]
+    for _ in range(6):
+        v[1:-1] = (v[:-2] + 2 * v[1:-1] + v[2:]) / 4
+    v /= np.linalg.norm(v, axis=1)[:, None]
+    pend = (SPORGE_(Q + v * .002) - dC) / .002
+    v = np.c_[v, pend] / np.sqrt(1 + pend ** 2)[:, None]
+    p1 = np.minimum(.0075, np.linalg.norm(E - A, axis=1) * .30)
+    A1 = A + v * p1[:, None]
+    E1 = E + np.c_[0 * u, np.where(u < .50, (A[:, 1] - ze) * .30, 0) * (1 - morbido((u - .44) / .06)), np.maximum(dC - de, 0) * .55]
+    righe = []
+    for t in np.r_[0, .05, .10, .16, .23, .32, .43, .55, .68, .80, .90, 1]:
+        righe.append(A * (1 - t) ** 3 + A1 * 3 * t * (1 - t) ** 2 + E1 * 3 * t * t * (1 - t) + E * t ** 3)
+    R = np.stack(righe, 1)  # (punto, riga, (u, z, d))
+    G = pianta(R[:, :, 0], R[:, :, 1], R[:, :, 2])
+    G[:, 0] = P
+    N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
+    N /= np.maximum(np.linalg.norm(N, axis=2), 1e-12)[..., None]
+    if N[len(G) // 2, 6, 2] < 0:
+        N = -N
+    N[:, 0] = [fo.N[i] for i in ids]
+    griglia = [[ids[i]] + fo.punti(G[i, 1:], N[i, 1:]) for i in range(len(G))]
+    for i in range(len(G) - 1):
+        for j in range(G.shape[1] - 1):
+            fo.faccia((griglia[i][j], griglia[i + 1][j], griglia[i + 1][j + 1], griglia[i][j + 1]), 0)
+
+    # sotto al vetro la guarnizione continua verso l'interno, nera: dalla fessura non si vede dentro
+    fondo_ = pianta(ue, ze + .0010, de - .0200)
+    nn = np.tile((0., 0., 1.), (len(u), 1))
+    fo.fascia(fo.punti(G[:, -1], nn), fo.punti(fondo_, nn), 1, None, False)
+
+    # tre fessure nere sul ripiano, vicino al vetro
+    def sul_ripiano(uu, w):
+        X = []
+        for K in (G, N):
+            L_ = np.array([[np.interp(w, np.linalg.norm(G[i] - G[i, -1], axis=1)[::-1], K[i, ::-1, c]) for c in range(3)] for i in range(i0 + 1)])
+            X.append(np.stack([np.interp(uu, u[:i0 + 1], L_[:, c]) for c in range(3)], 1))
+        return X
+    for a, b in ((.506, .641), (.652, .796), (.811, .947)):
+        uu = np.linspace(a, b, 40)
+        m = np.minimum(1, np.sqrt(np.maximum(np.minimum(uu - a, b - uu) / .004, 0)))
+        (r0, n0), (r1, n1) = sul_ripiano(uu, .0058), sul_ripiano(uu, .0140)
+        c_ = (r0 + r1) / 2
+        F0 = fo.punti(c_ + (r0 - c_) * m[:, None] + n0 * .0006, n0)
+        F1 = fo.punti(c_ + (r1 - c_) * m[:, None] + n1 * .0006, n1)
+        fo.fascia(F0, F1, 1, None, False)
+
+
+def parete_nera(fo, giri, quali, mat):  # la parete di un tratto del contorno si tinge di nero, il bordo tondo no
+    punti = {k for g in giri[3:] for k, si in zip(g, quali) if si}
+    for i, f in enumerate(fo.F):
+        if all(k in punti for k in f):
+            fo.M[i] = mat
+
+
+def fai_paraurti_dietro():
+    # paraurti dietro, dal passaruota alla mezzeria
+    fo = Foglio()
+    ang = ARCO_D[ARCO_D[:, 1] > 1.335]
+    qa = np.array([uz(p) for p in ang])
+    su = tabella(FUGA_F, qa[:, 0]) - MEZZA
+    giu = np.where(qa[:, 1] < su - .0015)[0]
+    i = giu[0]
+    t = (su[i - 1] - qa[i - 1, 1]) / ((qa[i, 1] - su[i]) - (qa[i - 1, 1] - su[i - 1]))
+    primo = ang[i - 1] + (ang[i] - ang[i - 1]) * np.clip(t, 0, 1)
+    bordo = np.vstack([primo, ang[i:]])
+    bordo = bordo[np.r_[True, np.linalg.norm(np.diff(bordo, axis=0), axis=1) > .003]]
+    qb = np.array([uz(p) for p in bordo])
+    sotto = filo([tuple(qb[-1] + (.004, .0008)), (.33, .1705), (.42, .1780)] + LABBRO_C, (), .004)
+    sotto = sotto[sotto[:, 0] < U_MEZZO - .002]
+    sopra = filo(LUCE_GIU, (), .004)
+    sopra = sopra[sopra[:, 0] < U_MEZZO - .002][::-1]
+    i = int(np.argmax((sopra[:, 1] < .6600) & (sopra[:, 0] < 1.2)))
+    cresta, sopra = sopra[i:], sopra[:i]
+    cresta = cresta[(cresta[:, 1] < .6858) | (cresta[:, 0] > .40)]
+    fuga_ = filo([(u, z - MEZZA) for u, z in FUGA_F], (), .004)
+    fuga_ = fuga_[(fuga_[:, 0] > qb[0, 0] + .003) & (fuga_[:, 0] < .333)][::-1]
+    prof = np.interp(sotto[:, 0], [.50, .56, 1.0, 1.2], [.022, .045, .045, .038])
+    mezzo = np.array([(U_MEZZO, z) for z in np.linspace(.4894, Z_FASCIA, 32)])
+    P_mezzo = S_CODA(mezzo) * (0, 1, 1)
+    prof_s = np.interp(sopra[:, 1], [.660, .668], [.030, .010])
+    giro = unisci_tratti((sotto, 1, prof), (mezzo, 0, 0, P_mezzo), (sopra, 1, prof_s), (cresta, 0, 0), (fuga_, 1), (qb, -1, 0, bordo))
+    giri = pannello(fo, S_CODA, giro, (), 0, (.0085, .0055), (0, 1, 0))
+    chi = {tuple(np.round(q, 5)) for q in S_CODA(cresta)}
+    fai_conca(fo, [k for k in giri[0][0] if tuple(np.round(fo.V[k], 5)) in chi])
+    # labbro nel passaruota, come prima
+    p1 = fo.punti(bordo, [(0, -1, 0)] * len(bordo))
+    p2 = fo.punti(bordo - (LABBRO_PR, 0, 0), [(0, -1, 0)] * len(bordo))
+    T = np.gradient(bordo, axis=0)
+    n = np.stack([0 * T[:, 0], T[:, 2], -T[:, 1]], 1)
+    n /= np.linalg.norm(n, axis=1)[:, None]
+    n = n if n[len(n) // 2, 1] < 0 else -n
+    fo.fascia(p1, p2, 0, n, False)
+    fo.oggetto('paraurti_dietro', [VERNICE, BUIO], True, True)
+
+
+# --- LUCINA RETTANGOLARE (pioggia e nebbia): incassata nel pannello rosso sotto al labbro, 11 led messi 4-3-4
+LUCINA_Z, LUCINA_A, LUCINA_B = .4483, .0500, .0308  # centro, mezza larghezza, mezza altezza
+LUCINA_L, LUCINA_G = .0527, .4152  # mezza larghezza del foro, bordo basso
+
+
+def fai_pannello_dietro():
+    # pannello incassato, sfoghi e foro della lucina
+    fo = Foglio()
+    basso = [(.532, .2240), (.552, .2255), (.672, .2360), (.804, .2412), (.950, .2466), (1.040, .2496), (1.053, .2600), (1.061, .2850), (1.069, .3180), (1.080, .3350), (1.100, .3410), (1.26, .3458), (1.425, .3490), (1.447, .3560), (1.470, .3770), (1.506, .3935), (1.548, .4008), (U_MEZZO, .4015), (U_MEZZO + .03, .4015)]
+    basso = filo(basso, (), .004)
+    basso = basso[basso[:, 0] < U_MEZZO - .002]
+    ul = U_MEZZO - LUCINA_L
+    mezzo = np.array([(U_MEZZO, z) for z in np.linspace(.4015, LUCINA_G, 5)])
+    foro = ripassa(tondo_ang([(U_MEZZO + .05, LUCINA_G), (ul, LUCINA_G), (ul, .4990), (ul + .2, .60)], .0045, 6)[6:12], .0012)
+    foro = np.vstack([[(u, LUCINA_G) for u in np.arange(U_MEZZO - .004, ul + .0065, -.004)], foro, [(ul, z) for z in np.arange(LUCINA_G + .008, .4990, .004)]])
+    cima = np.array([(u, .4990) for u in np.arange(ul - .006, .5325, -.008)])
+    lato = np.array([(.5320, z) for z in np.linspace(.4990, .2240, 40)])
+    sf = ripassa(np.vstack([(q := tondo_ang([(.873, .4860), (.8735, .444), (.865, .392), (.851, .3640), (.836, .3595), (.74, .3585), (.63, .3545), (.500, .3500), (.500, .5200), (.873, .5200)], .008, 5)), q[:1]]), .004)[:-1]
+    sf = np.roll(sf, -int(((sf - (.52, .43)) ** 2).sum(1).argmin()), 0)  # lo sfogo e' aperto verso il fianco e in alto: li' copre il labbro
+    d0 = (sf[:, 0] > .532) & (sf[:, 1] < .499)
+    sf = sf[d0]
+    if sf[0, 0] > sf[-1, 0]:
+        sf = sf[::-1]
+    cima = cima[cima[:, 0] > sf[-1, 0] + .004]
+    lato = lato[lato[:, 1] < sf[0, 1] - .003]
+    giro = unisci_tratti((basso, 1, .025), (mezzo, 0, 0, S_ROSSO(mezzo) * (0, 1, 1)), (foro, 1, .014), (cima, 0, 0), (sf[::-1], 1, .030), (lato, 0, 0))
+    giri = pannello(fo, S_ROSSO, giro, (), 0, (.0085, .0055), (0, 1, 0))[0]
+    parete_nera(fo, giri, [fo.V[k][0] < LUCINA_L + .012 and fo.V[k][2] > LUCINA_G - .004 for k in giri[0]], 1)
+    fo.oggetto('pannello_dietro', [ROSSO, BUIO], True, True)
+
+
+def fai_lucina():
+    c = S_ROSSO([(U_MEZZO, LUCINA_Z)])[0] * (0, 1, 1)
+    t = S_ROSSO([(U_MEZZO, LUCINA_Z + .02)])[0] - S_ROSSO([(U_MEZZO, LUCINA_Z - .02)])[0]
+    b = np.array([0, t[1], t[2]]) / np.hypot(t[1], t[2])
+    a = np.array([1., 0, 0])
+    n = np.array([0, b[2], -b[1]])  # verso dietro
+
+    def posa(u, v, h):
+        return Vector(c + a * u + b * v + n * h)
+    rett = lambda x, z, r, m=5: ripassa(np.vstack([(q := tondo_ang([(-x, -z), (x, -z), (x, z), (-x, z)], r, m)), q[:1]]), .0040)[:-1]
+    p = Pezzo()
+    piastra(p, posa, rett(.0590, .0420, .003), [(0, -.0205), (0, -.0190)], 3, .03)  # fondo nero dietro al foro
+    piastra(p, posa, rett(LUCINA_A, LUCINA_B, .0035), [(0, -.0185), (0, -.0086), (.0006, -.0080)], 0, .012)  # piastra coi led
+    X, Z = .0208, .01605
+    for r, xs in ((1, (-1.5, -.5, .5, 1.5)), (0, (-1, 0, 1)), (-1, (-1.5, -.5, .5, 1.5))):
+        for x in xs:
+            g = lambda rr, h: p.punti([posa(x * X + rr * math.cos(s), r * Z + rr * math.sin(s), h) for s in np.linspace(0, 2 * np.pi, 28, endpoint=False)])
+            giri = [g(.0068, -.0081), g(.0066, -.0068), g(.0061, -.0066), g(.0057, -.0070)]  # bicchierino
+            for A, B_ in zip(giri, giri[1:]):
+                p.fascia(A, B_, 1)
+            giri = [giri[-1], g(.0051, -.0060), g(.0040, -.0052), g(.0024, -.0047), g(.0010, -.0046)]  # lente bombata
+            for A, B_ in zip(giri, giri[1:]):
+                p.fascia(A, B_, 2)
+            p.F.append(tuple(giri[-1]))
+            p.M.append(2)
+    piastra(p, posa, rett(LUCINA_A - .0006, LUCINA_B - .0006, .0030), [(0, -.0079), (0, -.0036), (.0008, -.0028)], 4, .012)  # coperchio trasparente
+    for x, z in [(sx * (LUCINA_A - .0030), sz * (LUCINA_B - .0030)) for sx in (-1, 1) for sz in (-1, 1)] + [(0, LUCINA_B - .0030), (0, .0030 - LUCINA_B), (LUCINA_A - .0030, 0), (.0030 - LUCINA_A, 0)]:  # viti nere
+        vite(p, lambda u_, v_, h_: posa(u_, v_, h_ - .0028), x, z, .0021, 3)
+    aggiungi_pezzo('lucina', p, [LUCINA_FONDO, FARO_COPPA, LED_PIOGGIA, BUIO, LUCINA_VETRO], False, 40)
+
+
+def fai_coda():
+    ob = bpy.data.objects['gtn_carrozzeria']
+    pelle = alberi('gtn_carrozzeria')
+    piano = vista(INCL)[0]
+    esito_ = {}
+    zA, esito_['portabagagli_mm'] = pelle_coperchio(pelle)
+    esito_['portabagagli_mm'] = round(1000 * esito_['portabagagli_mm'], 1)
+
+    # 1. il parafango finisce alla fuga: dietro si toglie tutto
+    zp = lambda x, y: float(zA([(x, y)])[0])
+    alto = [piano((x, y - .018, zp(x, y))) for x, y in LUNOTTO_D[::-1][1:-1]]
+    cop = [piano((x, y, zp(x, y))) for x, y in filo(COPERCHIO, (), .008)]
+    luci = [piano(S_CODA([(u, float(tabella(LUCE_SU, u)))])[0]) for u in np.arange(U_COP - .008, .340, -.008)]
+    fuga = [piano(S_CODA([(u, float(tabella(FUGA_F, u)))])[0]) for u in np.arange(.336, .0, -.008)]
+    a, b = np.array(fuga[-1]), np.array(fuga[-4])
+    oltre = [tuple(a + (a - b) * k) for k in (.6, 1.2)]
+    vicino_ = piano((.492, 1.532, zp(.492, 1.532)))
+    C0 = np.array([(1.60, .80)] + alto + [vicino_] + cop + luci + fuga + oltre + [(1.30, -.14), (1.30, -.9), (2.7, -.9), (2.7, 1.1), (1.60, 1.1)])
+    zf = lambda y: np.interp(y, [1.33, 1.38, 1.42], [float(tabella(FUGA_F, u)) for u in (0, .05, .09)])
+    esito_['parafango'] = intaglia_v(ob, C0, pelle, lambda c: (c[:, 0] > .90) & (c[:, 1] > 1.34) & (c[:, 1] < 1.70) & (c[:, 2] < zf(c[:, 1]) - .001))[1]
+
+    # 2. paraurti con la conca, pannello incassato con la lucina, fanali
+    fai_paraurti_dietro()
+    fai_pannello_dietro()
+    fai_fanali()
+    fai_lucina()
+
+    # 3. dentro: fondi neri
+    fo = Foglio()
+    us = np.linspace(.505, .905, 41)  # dietro agli sfoghi: parte dal bordo del fianco e affonda
+    zz = np.linspace(.330, .510, 13)
+    fondo_ = np.interp(us, [.505, .545, .640, .905], [-.040, -.046, -.088, -.088])
+    G = np.array([S_CODA(np.c_[np.full(13, u), zz], d - SPORGE_(np.c_[np.full(13, u), zz])) for u, d in zip(us, fondo_)])
+    rete_liscia(fo, G, 0)
+    fo.oggetto('buio_dietro', [BUIO], True, True)
+
+    # 4. portabagagli: sopra, poi la faccia dietro della coda d'anatra fino ai fanali
+    fo = Foglio()
+    S_SU = lambda Q: np.c_[np.asarray(Q, float).reshape(-1, 2), zA(Q)]
+    lu = filo(LUNOTTO_D[::-1], (), .004)
+    lu = lu[lu[:, 0] > .004] + (0, MEZZA)
+    cp = filo(COPERCHIO, (), .004)
+    cp = scosta(cp, 1, False) * 1 - cp
+    c0 = filo(COPERCHIO, (), .004)
+    cp = c0 - cp * MEZZA * (1 if cp[len(cp) // 2] @ np.array([1, -1]) > 0 else -1)
+    ang_ = np.array([lu[-1][0], lu[-1][1]])  # l'angolo vicino al lunotto e' tondo
+    lu = lu[np.linalg.norm(lu - ang_, axis=1) > .015]
+    cp = cp[(np.linalg.norm(cp - ang_, axis=1) > .015) & (cp[:, 1] > ang_[1])]
+    curva_a = np.array([lu[-1] * (1 - w) ** 2 + ang_ * 2 * w * (1 - w) + cp[0] * w * w for w in np.linspace(0, 1, 8)[1:-1]])
+    lu = np.vstack([lu, curva_a])
+    lf = S_CODA([(u, float(tabella(LUCE_SU, u))) for u in np.arange(U_COP + .004, U_CODA - .003, .004)])
+    giunto = S_DIETRO([(FINE_S, b) for b in np.linspace(1, .60, 14)])
+    giunto = np.vstack([giunto, S_DIETRO([(FINE_S, 0)])])
+    ss = np.arange(FINE_S - .006, .003, -.006)
+    filo_ = S_DIETRO([(s, 0) for s in ss])
+    m0 = np.array([(0, y) for y in np.linspace(S_DIETRO([(0, 0)])[0][1], 1.634 + MEZZA, 60)])
+    Pm = S_SU(m0)
+    Pm[0] = S_DIETRO([(0, 0)])[0] * (0, 1, 1)
+    pr = filo([(x, y, 0) for x, y, _ in PRESINA] + [(*PRESINA[0][:2], 0)], [i for i, q in enumerate(PRESINA) if q[2]], .001)[:-1, :2]
+    for _ in range(12):
+        pr = (np.roll(pr, 1, 0) + 2 * pr + np.roll(pr, -1, 0)) / 4
+    pr = ripassa(np.vstack([pr, pr[:1]]), .004)[:-1]
+    giu_p = lambda Q: .0035 + .0225 * morbido((np.asarray(Q)[:, 1] - 1.712) / .19)
+    presina = unisci_tratti((pr, 1, giu_p(pr) + .003))
+    giro = unisci_tratti((lu, 1, .007), (cp, 1, .007), (lf[:, :2], 1, .014), (giunto[:, :2], 0, 0, giunto), (filo_[:, :2], 0, 0, filo_), (m0, 0, 0, Pm))
+    giri = pannello(fo, S_SU, giro, [presina], 0, (.0085, .0085), (0, 0, 1), linee=zA.pieghe)[0]
+    sul_filo = lambda k: uz(fo.V[k])[0] > U_COP + .001 and fo.V[k][2] < .7185 and fo.V[k][1] > 1.80
+    parete_nera(fo, giri, [sul_filo(k) for k in giri[0]], 1)  # sopra ai fanali e' buio
+    S_PR = lambda Q: S_SU(Q) - derivate(S_SU, np.asarray(Q, float).reshape(-1, 2))[2] * np.sign(derivate(S_SU, np.asarray(Q, float).reshape(-1, 2))[2][:, 2:]) * giu_p(np.asarray(Q, float).reshape(-1, 2))[:, None]
+    taglio = lambda x: 1.934 - .27 * x  # in fondo la presa si apre: li' e' buio
+    tl = np.array([(x, taglio(x)) for x in np.arange(.22, .36, .004)])
+    tl = tl[sta_dentro(tl, pr) & (lontano_da(tl, pr, True) > .0015)]
+    pannello(fo, S_PR, unisci_tratti((pr, 0, 0)), (), 0, (.008, .008), (0, 0, 1), tinta=lambda c: np.where(c[:, 1] > taglio(c[:, 0]), 1, 0), linee=[tl])
+    # faccia dietro con la bocca
+    bo = filo(BOCCA_C, (), .003)
+    bo = bo[bo[:, 0] > .002]
+    g1 = np.array([(s, 0) for s in np.r_[.0, ss[::-1], FINE_S]])
+    P1 = np.vstack([Pm[:1], filo_[::-1], S_DIETRO([(FINE_S, 0)])])
+    g2 = np.array([(FINE_S, b) for b in np.r_[np.linspace(.03, .57, 12), np.linspace(.60, 1, 14)]])
+    P2 = S_DIETRO(g2)
+    g3 = np.array([(s, 1.) for s in ss])
+    g4 = np.array([(0, b) for b in np.linspace(1, .600, 12)])
+    g5 = np.array([(0, b) for b in np.linspace(.200, .02, 8)])
+    giro = unisci_tratti((g1, 0, 0, P1), (g2, 0, 0, P2), (g3, 1, .014), (g4, 0, 0, S_DIETRO(g4) * (0, 1, 1)), (bo[::-1], 1, .006), (g5, 0, 0, S_DIETRO(g5) * (0, 1, 1)))
+    giri = pannello(fo, S_DIETRO, giro, (), 0, (.0075, .030), (0, 1, -.1), mat_p=0)[0]
+    parete_nera(fo, giri, [fo.V[k][2] < .7185 for k in giri[0]], 1)
+    # dove la coda finisce, sopra e dietro hanno lo stesso riflesso
+    gi = {tuple(np.round(q, 6)) for q in giunto[:-1]}
+    qui = {}
+    for i, f in enumerate(fo.F):
+        for k, v in enumerate(f):
+            c = tuple(np.round(fo.V[v], 6))
+            if c in gi:
+                qui.setdefault(c, []).append((i, k))
+    for c, L in qui.items():
+        m = sum(np.array(fo.NL[i][k]) for i, k in L)
+        for i, k in L:
+            fo.NL[i][k] = tuple(m / np.linalg.norm(m))
+    esito_['giunti'] = len(qui)
+    # dentro la bocca: bordo rosso, poi buio
+    A = S_DIETRO(bo)
+    n = derivate(S_DIETRO, bo)[2]
+    n = n if n[0, 1] > 0 else -n
+    A = A - n * .0060
+    A[[0, -1], 0] = 0
+    giri = []
+    for y, k, giu_ in ((0, 0, 0), (.020, .5, 0), (.042, 1, 0)):
+        q = A.copy()
+        w = np.clip((A[:, 2] - .733) / .012, 0, 1)
+        q[:, 1] -= y
+        q[:, 2] -= .017 * k * w
+        q[:, 0] -= .012 * k * np.clip((A[:, 0] - .30) / .08, 0, 1)
+        giri.append(q)
+    T = np.gradient(giri[1], axis=0)
+    ni = np.cross(T, giri[0] - giri[1])
+    ni /= np.maximum(np.linalg.norm(ni, axis=1), 1e-9)[:, None]
+    mezzo_ = np.array([.15, 2.10, .755])
+    ni = np.where((((mezzo_ - giri[1]) * ni).sum(1) < 0)[:, None], -ni, ni)
+    ids = [fo.punti(q, ni) for q in giri]
+    fo.fascia(ids[0], ids[1], 2, None, False)
+    fo.fascia(ids[1], ids[2], 2, None, False)
+    q = giri[2] - (0, .10, 0)
+    fo.fascia(ids[2], fo.punti(q, ni), 1, None, False)
+    righe = [fo.punti([(x, 1.955 + 0 * x, z) for x in np.linspace(0, .42, 12)], [(0, 1, 0)] * 12) for z in np.linspace(.700, .798, 5)]
+    for a, b in zip(righe, righe[1:]):
+        fo.fascia(a, b, 1, None, False)
+    fo.oggetto('portabagagli', [VERNICE, BUIO, ROSSO], True, True)
+
+    # fondo nero sotto alle fughe
+    fo = Foglio()
+    c3 = S_SU(filo(COPERCHIO, (), .010))
+    nn = derivate(S_SU, c3[:, :2])[2]
+    striscia_nera(fo, c3, nn)
+    q = np.array([(u, float(tabella(FUGA_F, u))) for u in np.arange(.045, .345, .010)])
+    n = derivate(S_CODA, q)[2]
+    n = n if n[0, 0] > 0 else -n
+    striscia_nera(fo, S_CODA(q), n)
+    fo.oggetto('fughe_dietro', [FUGA])
+    return esito_, zA
+
+
+LABBRO_PR = .050
+CODA_, Z_COPERCHIO = fai_coda()
+
+
+# --- ALA: profilo, paratie rosse ai lati e due montanti a collo di cigno che la tengono da sopra. Misure dalle stesse foto.
+ALA_X = .926  # paratia (faccia di fuori)
+ALA_SU = [(1.9850, 1.1180), (1.9868, 1.1262), (1.9930, 1.1340), (2.0060, 1.1412), (2.0300, 1.1475), (2.0700, 1.1530), (2.1200, 1.1590), (2.1800, 1.1665), (2.2400, 1.1750), (2.3000, 1.1845), (2.3500, 1.1935), (2.3790, 1.1995)]
+ALA_GIU = [(1.9850, 1.1180), (1.9858, 1.1085), (1.9910, 1.0985), (2.0030, 1.0900), (2.0250, 1.0840), (2.0600, 1.0808), (2.1000, 1.0822), (2.1500, 1.0905), (2.2100, 1.1070), (2.2800, 1.1355), (2.3400, 1.1680), (2.3825, 1.1935)]
+PARATIA = [(1.9700, 1.1820), (1.9760, 1.2060), (1.9900, 1.2140), (2.0050, 1.2144), (2.3520, 1.2217), (2.3680, 1.2215), (2.3790, 1.2165), (2.3820, 1.2070), (2.3740, 1.1340), (2.3640, 1.1000), (2.3460, 1.0670), (2.3150, 1.0420), (2.2750, 1.0240), (2.1890, 1.0000), (2.1190, .9900), (2.0270, .9880), (2.0060, .9940), (1.9960, 1.0100), (1.9810, 1.0770)]
+PARATIA_F = [(2.0222, 1.1494), (2.0334, 1.1569), (2.0218, 1.1304), (2.0347, 1.1385), (2.0476, 1.1428), (2.0360, 1.1190), (2.0489, 1.1260)]
+MONT_X, MONT_S = .4520, .0110  # mezzeria e spessore
+MONT_F = [(1.7060, .8180, 1), (1.7170, .8505, 0), (1.7820, 1.0310, 0), (1.8260, 1.1540, 0), (1.8422, 1.1985, 0), (1.8712, 1.2214, 0), (1.8974, 1.2327, 0), (1.9266, 1.2383, 0), (1.9500, 1.2390, 0), (2.1000, 1.2390, 0), (2.1250, 1.2378, 0), (2.1530, 1.2335, 0), (2.1900, 1.2245, 0), (2.2080, 1.2130, 0), (2.2120, 1.1980, 1),
+          (2.1950, 1.1965, 0), (2.1676, 1.2002, 0), (2.1322, 1.2047, 0), (2.0911, 1.1993, 0), (2.0600, 1.1835, 1), (2.0480, 1.1750, 0), (2.0265, 1.1848, 0), (1.9854, 1.1909, 0), (1.9387, 1.1810, 0), (1.9126, 1.1505, 0), (1.8985, 1.0790, 0), (1.8780, .9450, 0), (1.8566, .8099, 0), (1.8500, .7700, 1), (1.7800, .7900, 0)]
+MONT_B = [(1.7486, .8642), (1.7516, .8478), (1.7749, .8315), (1.8099, .8273), (1.8243, .8427), (1.8460, .9820), (1.8678, 1.1226), (1.8660, 1.1380), (1.8485, 1.1405), (1.8328, 1.1332), (1.7900, .9980)]
+PIASTRA_M = [(2.0580, 1.1480, 1), (2.0580, 1.1830, 0), (2.0720, 1.1935, 0), (2.0911, 1.2010, 0), (2.1322, 1.2065, 0), (2.1760, 1.2015, 0), (2.2080, 1.1940, 1), (2.2080, 1.1680, 1)]
+PIASTRA_V = [(2.0753, 1.1787), (2.0883, 1.1789), (2.0989, 1.1790), (2.1094, 1.1791), (2.0755, 1.1583), (2.0872, 1.1601), (2.0990, 1.1614), (2.1096, 1.1620), (2.1472, 1.1795), (2.1589, 1.1797), (2.1490, 1.1662), (2.1590, 1.1672), (2.1276, 1.1880), (2.1278, 1.1680)]
+
+
+def giro_yz(P, passo=.003, volte=4):  # contorno chiuso morbido
+    if len(P[0]) == 2:
+        P = [(*p, 0) for p in P]
+    i = next((k for k, p in enumerate(P) if p[2]), 0)
+    P = P[i:] + P[:i]
+    q = filo([p[:2] for p in P] + [P[0][:2]], [k for k, p in enumerate(P) if p[2]] + [len(P)], .001)[:-1]
+    for _ in range(volte):
+        q = (np.roll(q, 1, 0) + 2 * q + np.roll(q, -1, 0)) / 4
+    return giro_orario(ripassa(np.vstack([q, q[:1]]), passo)[:-1])
+
+
+def lastra_yz(fo, C, buchi, x0, x1, r=.0015, m_dentro=0, m_fuori=0, m_bordo=0, xf=None):  # piastra dritta tra x0 e x1 col bordo tondo; xf sposta x secondo z
+    from mathutils.geometry import delaunay_2d_cdt
+    xf = xf or (lambda y, z: 0)
+    giri = [giro_orario(C)] + [giro_orario(b)[::-1] for b in buchi]
+    fine_ = {}
+    for x, s, m in ((x1, 1, m_fuori), (x0, -1, m_dentro)):
+        ids, piani, spig = [], [], []
+        for g in giri:
+            N = scosta(g, 1) - g
+            b0 = len(piani)
+            i0 = fo.punti([(x + xf(*q), *q) for q in g - N * r], [(s, 0, 0)] * len(g))
+            prec = i0
+            for t in (45, 90):
+                c, k = math.cos(math.radians(t)), math.sin(math.radians(t))
+                q = g - N * r * (1 - k)
+                j = fo.punti([(x + xf(*p) - s * r * (1 - c), *p) for p in q], [(s * c, a * k, b * k) for a, b in N])
+                fo.fascia(prec, j, m_bordo)
+                prec = j
+            fine_.setdefault(s, []).append((prec, N))
+            ids += i0
+            piani += [tuple(q) for q in g - N * r]
+            spig += [(b0 + i, b0 + (i + 1) % len(g)) for i in range(len(g))]
+        vv, ee, ff, ov, oe, _ = delaunay_2d_cdt([Vector(q) for q in piani], spig, [], 0, 1e-8)
+        cen = np.array([np.mean([vv[k] for k in f], 0) for f in ff])
+        ok = sta_dentro(cen, giri[0])
+        for b in giri[1:]:
+            ok &= ~sta_dentro(cen, b)
+        ok = zone_buone(vv, ee, ff, oe, len(spig), ok)
+        for f, si in zip(ff, ok):
+            if si:
+                fo.faccia(tuple(ids[ov[k][0]] for k in f), m)
+    for (a, N), (b, _) in zip(fine_[1], fine_[-1]):
+        fo.fascia(a, b, m_bordo)
+
+
+def dischi_yz(fo, P, x, r, h, mat, s=1, n=16):  # viti e forellini piatti
+    for y, z in P:
+        t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        ax = np.stack([0 * t, np.cos(t), np.sin(t)], 1)
+        a = fo.punti([(x, y + r * c, z + r * k) for _, c, k in ax], ax)
+        b = fo.punti([(x + s * h, y + r * c, z + r * k) for _, c, k in ax], ax)
+        c_ = fo.punti([(x + s * h, y + r * c, z + r * k) for _, c, k in ax], [(s, 0, 0)] * n)
+        fo.fascia(a, b, mat)
+        m = fo.punti([(x + s * h, y, z)], [(s, 0, 0)])[0]
+        for i in range(n):
+            fo.faccia((c_[i], c_[(i + 1) % n], m), mat)
+
+
+def fai_ala(zA):
+    # profilo: verso le punte la pancia si alza appena e il bordo d'attacco si abbassa
+    su_, giu_ = filo(ALA_SU, (), .004), filo(ALA_GIU, (), .004)
+    P = np.vstack([su_[::-1], giu_[1:]])
+    P = ripassa(P, .004)
+    xs = np.r_[np.linspace(0, .40, 9), np.linspace(.44, ALA_X - .0050, 26)]
+    G = []
+    for x in xs:
+        e = float(morbido((x - .42) / .50))
+        w = 1 - morbido((P[:, 0] - 2.02) / .33)
+        sotto = morbido((1.128 - P[:, 1] + .12 * (P[:, 0] - 1.985)) / .02)
+        z = P[:, 1] + e * w * (.0120 * sotto - .0060 * (1 - sotto))
+        G.append(np.stack([np.full(len(P), x), P[:, 0], z], 1))
+    fo = Foglio()
+    G = np.array(G)
+    N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
+    N /= np.linalg.norm(N, axis=2)[..., None]
+    if N[0, len(P) // 4, 2] < 0:
+        N = -N
+    N[0, :, 0] = 0
+    righe = [fo.punti(a, b) for a, b in zip(G, N)]
+    for a, b in zip(righe, righe[1:]):
+        fo.fascia(a, b, 0, None, False)
+    # bordo d'uscita col piccolo labbro in alto
+    a, b = su_[-1], giu_[-1]
+    orlo = [tuple(a), (2.3786, 1.2050), (2.3792, 1.2056), (2.3830, 1.2056), (2.3836, 1.2050), tuple(b + (.0008, .0004)), tuple(b)]
+    for p, q in zip(orlo, orlo[1:]):
+        n = np.array([0, -(q[1] - p[1]), q[0] - p[0]])
+        n = n / np.linalg.norm(n)
+        r1 = [fo.punti([(x, *k) for x in xs], [n] * len(xs)) for k in (p, q)]
+        fo.fascia(r1[0], r1[1], 0, None, False)
+    fo.oggetto('ala', [VERNICE], True, True)
+
+    # paratie: rosse fuori, nere dentro, con i forellini
+    fo = Foglio()
+    lastra_yz(fo, giro_yz(PARATIA, .004), (), ALA_X - .0060, ALA_X, .0018, 1, 0, 1)
+    dischi_yz(fo, PARATIA_F, ALA_X, .0036, .0003, 1)
+    dischi_yz(fo, [(2.030, 1.118), (2.140, 1.128), (2.290, 1.162)], ALA_X, .0052, .0014, 2)
+    fo.oggetto('ala_paratie', [ROSSO, FARO_NERO, ACCIAIO], True)
+
+    # montanti
+    fo = Foglio()
+    xf = lambda y, z: -.010 * float(morbido((1.10 - z) / .28))  # in basso stringono appena
+    lastra_yz(fo, giro_yz(MONT_F), [giro_yz(MONT_B)], MONT_X - MONT_S / 2, MONT_X + MONT_S / 2, .0020, 0, 0, 0, xf)
+    lastra_yz(fo, giro_yz(PIASTRA_M, .003, 2), (), MONT_X - MONT_S / 2 - .0035, MONT_X + MONT_S / 2 + .0035, .0008, 1, 1, 1)
+    for s in (1, -1):
+        fx = MONT_X + s * (MONT_S / 2 + .0035)
+        dischi_yz(fo, PIASTRA_V, fx, .0017, .0002, 0, s, 12)
+        dischi_yz(fo, [(2.0753, 1.1787), (2.1376, 1.1795)], fx, .0050, .0022, 0, s, 6)
+        dischi_yz(fo, [(1.8620, 1.2010), (1.8990, 1.2120)], MONT_X + s * MONT_S / 2, .0042, .0014, 2, s, 16)
+    # piede: piastra appoggiata sul portabagagli, con due viti
+    p0 = np.array([MONT_X - .010, 0])
+    C = pillola(.172, .026, 48)
+    altezza = lambda Q: zA(Q, False)
+    S_P = lambda Q: np.c_[np.asarray(Q, float).reshape(-1, 2), altezza(Q) + .0024]
+    pannello(fo, S_P, unisci_tratti((np.stack([p0[0] - C[:, 1], 1.7870 + C[:, 0]], 1), 1, .0050)), (), 0, (.008, .008), (0, 0, 1), r=.0011)
+    fo.oggetto('ala_montanti', [FARO_NERO, VERNICE, ACCIAIO], True)
+
+
+def fai_dettagli_coda(zA):
+    cop = alberi('gtn_portabagagli')
+    p = Pezzo()
+    # chiusure ovali del portabagagli, come quelle del cofano
+    for s in (1, -1):
+        h = cop.ray_cast(Vector((.5530, 1.8300, 2)), Vector((0, 0, -1)))
+        posa0 = superficie(cop, h[0], (.30, -.95, 0), h[1], (.060, .026))
+        posa = lambda u, v, q, s=s: Vector((posa0(u, v, q).x * s, posa0(u, v, q).y, posa0(u, v, q).z))
+        piastra(p, posa, pillola(.128, .047), [(0, -.0016), (0, .0011), (.0009, .0019), (.0060, .0019), (.0068, .0008)], 0)
+        piastra(p, posa, pillola(.096, .024, cx=-.004), [(0, .0004), (0, .0020), (.0010, .0028)], 0)
+        piastra(p, posa, cerchio(.0410, 0, .0088, .0088, 28), [(0, .0004), (0, .0026), (.0008, .0033)], 0)
+        freccia(p, posa, -.010, 0, .036, math.pi, 1, .0030)
+        for u, v in ((.0545, .0115), (.0545, -.0115), (-.0545, .0115), (-.0545, -.0115)):
+            vite(p, posa, u, v, .0027, 2, .0018)
+    aggiungi_pezzo('chiusure_dietro', p, [FARO_NERO, ROSSO, ACCIAIO])
+
+    # riga sottile dove comincia la coda d'anatra, tra i piedi dell'ala
+    fo = Foglio()
+    L = filo([(.436, 1.882), (.40, 1.8925), (.322, 1.9135), (.237, 1.9290), (.12, 1.9430), (0, 1.9500), (-.02, 1.9500)], (), .008)[:, :2]
+    L = L[L[:, 0] >= 0]
+    L[-1, 0] = 0
+    P = np.c_[L, zA(L)]
+    n = derivate(lambda Q: np.c_[np.asarray(Q).reshape(-1, 2), zA(Q)], L)[2]
+    striscia_nera(fo, P, n, .0010, -.0003)
+    fo.oggetto('riga_coda', [FUGA], True, True)
+
+
+fai_ala(Z_COPERCHIO)
+fai_dettagli_coda(Z_COPERCHIO)
+
+
+# --- FONDO: fondo piatto, estrattore, carene dietro alle ruote, scarichi e bordo sotto alle porte. Misure da sei foto della GT3 R vera
+# (tre della 992.2 e tre della 992.1, che dietro in basso e' uguale). z = 66 mm sotto a tutto, il labbro dell'estrattore arriva a 242.
+SCARICO = materiale('gtn_scarico', (0.30, 0.27, 0.25), 0.32, 0.9)
+SCARICO.diffuse_color = (0.44, 0.41, 0.39, 1)
+SCARICO_ORO = materiale('gtn_scarico_oro', (0.44, 0.25, 0.12), 0.30, 0.9)
+SCARICO_ORO.diffuse_color = (0.42, 0.25, 0.14, 1)
+SCARICO_VIOLA = materiale('gtn_scarico_viola', (0.20, 0.10, 0.12), 0.30, 0.9)
+SCARICO_VIOLA.diffuse_color = (0.22, 0.12, 0.13, 1)
+SCARICO_DENTRO = materiale('gtn_scarico_dentro', (0.020, 0.017, 0.015), 0.85)
+SCARICO_DENTRO.diffuse_color = (0.045, 0.040, 0.037, 1)
+STAGNOLA = materiale('gtn_stagnola', (0.66, 0.67, 0.69), 0.32, 0.45)
+STAGNOLA.diffuse_color = (0.70, 0.71, 0.73, 1)
+RAME = materiale('gtn_rame', (0.60, 0.30, 0.20), 0.35, 0.8)
+RAME.diffuse_color = (0.55, 0.30, 0.22, 1)
+
+Z_FONDO, SPESSO_F = .0660, .0180
+PARETE_E = [(1.560, .366), (1.640, .369), (1.737, .378), (1.878, .407), (2.033, .450), (2.164, .508), (2.244, .5560)]  # (y, x): fianco dell'estrattore
+TETTO_E = [(1.500, .0710), (1.590, .0716), (1.660, .0800), (1.760, .1040), (1.860, .1340), (1.958, .1610), (2.009, .1740), (2.086, .1905), (2.166, .2050), (2.262, .2190)]  # sopra
+PINNA = [(1.700, .230), (1.761, .238), (1.860, .252), (1.992, .275), (2.128, .304), (2.213, .324), (2.262, .3335)]
+CARENA = [(.5590, 2.2440), (.6020, 2.2180), (.6370, 2.1880), (.6600, 2.1490), (.6735, 2.1030), (.6840, 2.0450), (.6910, 1.9750)]  # (x, y) dietro alla ruota
+CARENA_A = [(.6880, 1.9900), (.6840, 1.9000), (.6730, 1.7800), (.6550, 1.6700), (.6320, 1.5700)]
+LABBRO_E = (.2170, .2420)
+y_labbro = lambda x: 2.2610 - .0170 * (np.asarray(x, float) / .556) ** 2
+
+
+def rete_v(fo, G, mat, verso, liscio=True):  # griglia di punti con la normale dalla parte di verso (vettore o funzione dei punti)
+    G = np.asarray(G, float)
+    N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
+    N /= np.maximum(np.linalg.norm(N, axis=2), 1e-12)[..., None]
+    D = verso(G) if callable(verso) else np.asarray(verso, float)
+    if (N * D).sum() < 0:
+        N = -N
+    ids = [fo.punti(a, b) for a, b in zip(G, N)]
+    for i in range(len(G) - 1):
+        for j in range(G.shape[1] - 1):
+            fo.faccia((ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]), mat(i, j) if callable(mat) else mat)
+    return ids, N
+
+
+def lastra_r(fo, G, t, mat=0, mat2=None, bordo=None, r=.0009):  # lamiera di spessore t attorno a una griglia di punti, coi bordi smussati
+    G = np.asarray(G, float)
+    n, m = G.shape[:2]
+    N = np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1))
+    N /= np.maximum(np.linalg.norm(N, axis=2), 1e-12)[..., None]
+    giro = [(0, j) for j in range(m - 1)] + [(i, m - 1) for i in range(n - 1)] + [(n - 1, j) for j in range(m - 1, 0, -1)] + [(i, 0) for i in range(n - 1, 0, -1)]
+    P = np.array([G[k] for k in giro])
+    Q = np.array([N[k] for k in giro])
+    a, b = P - np.roll(P, 1, 0), np.roll(P, -1, 0) - P
+    a, b = (np.cross(v / np.maximum(np.linalg.norm(v, axis=1), 1e-12)[:, None], Q) for v in (a, b))
+    O = a + b
+    O /= np.maximum(np.linalg.norm(O, axis=1), 1e-12)[:, None]
+    cen = G.reshape(-1, 3).mean(0)
+    if ((P - cen) * O).sum() < 0:
+        O = -O
+    r = min(r, t * .4)
+    lati = []
+    for s, mt in ((1, mat), (-1, mat if mat2 is None else mat2)):
+        V = G + N * s * t / 2
+        for k, o in zip(giro, O):
+            V[k] = V[k] - o * r
+        ids = [fo.punti(x, y) for x, y in zip(V, N * s)]
+        for i in range(n - 1):
+            for j in range(m - 1):
+                fo.faccia((ids[i][j], ids[i + 1][j], ids[i + 1][j + 1], ids[i][j + 1]), mt(i, j) if callable(mt) else mt)
+        lati.append([ids[i][j] for i, j in giro])
+    mb = bordo if bordo is not None else (0 if callable(mat) else mat)
+    A, B = fo.punti(P + Q * (t / 2 - r), O), fo.punti(P - Q * (t / 2 - r), O)
+    fo.fascia(lati[0], A, mb)
+    fo.fascia(A, B, mb)
+    fo.fascia(B, lati[1], mb)
+
+
+def tubo_f(fo, P, R, mat, n=36, taglio=0, dentro_=False):  # tubo lungo i punti P; taglio = lunghezza in cui la bocca diventa verticale
+    P, R = np.asarray(P, float), np.asarray(R, float)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    a = np.array([1., 0, 0]) if abs(T[-1][0]) < .7 else np.array([0, 0, 1.])
+    X = np.zeros_like(P)
+    for i in range(len(P) - 1, -1, -1):
+        a = a - T[i] * (a @ T[i])
+        a /= np.linalg.norm(a)
+        X[i] = a
+    Y = np.cross(T, X)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    dr = np.gradient(R, s) if len(R) > 2 else 0 * R
+    giri = []
+    w = 1 - np.clip((s[-1] - s) / taglio, 0, 1) if taglio else 0 * s
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    for i in range(len(P)):
+        d = np.outer(np.cos(t), X[i]) + np.outer(np.sin(t), Y[i])
+        V = P[i] + d * R[i]
+        V = V - np.outer((V[:, 1] - P[i][1]) / max(abs(T[i][1]), .2) * np.sign(T[i][1]), T[i]) * w[i]
+        N = d - T[i] * dr[i]
+        N /= np.linalg.norm(N, axis=1)[:, None]
+        giri.append(fo.punti(V, -N if dentro_ else N))
+    for i in range(len(P) - 1):
+        fo.fascia(giri[i], giri[i + 1], mat(i, P[i]) if callable(mat) else mat)
+    return giri
+
+
+def disco_f(fo, giro, n, mat):  # chiude un anello
+    P = np.array([fo.V[k] for k in giro])
+    a = fo.punti(P, [n] * len(P))
+    c = fo.punti([P.mean(0)], [n])[0]
+    for i in range(len(a)):
+        fo.faccia((a[i], a[(i + 1) % len(a)], c), mat)
+
+
+x_parete = lambda y: tabella([(a, b) for a, b in PARETE_E], y)
+z_tetto = lambda y: tabella(TETTO_E, y)
+
+
+def fai_fondo():
+    # 1. fondo piatto, visto da sotto: dal bordo dello splitter fino a dove comincia l'estrattore
+    radice = []
+    for (x, y), gradi, prof in SPLITTER:
+        a = math.radians(gradi)
+        s = prof[-1][0] + .004
+        radice.append((max(x - s * math.sin(a), 0), (y if y is not None else -1.606) + s * math.cos(a)))
+    radice = filo(radice, (), .012)
+    radice = radice[(radice[:, 1] < -1.625) & (radice[:, 0] > .002)]
+    x1 = radice[-1][0]
+    ang = lambda P, r: ripassa(tondo_ang(P, r, 6), .010)
+    ruota_a = ang([(x1, radice[-1][1] + .004), (x1, -1.612), (.585, -1.612), (.585, -.905), (.655, -.886), (.760, -.826), (.838, -.768), (.875, -.768), (.932, -.770)], .012)[1:]
+    lato = ripassa(np.array([(BORDO_X(y) - .009, y) for y in np.linspace(-.760, .888, 60)]), .020)
+    ruota_p = ang([(BORDO_X(.900) - .009, .900), (.940, .894), (.622, .894), (.622, 1.555), (.6285, 1.580)], .012)
+    dietro = np.vstack([np.array(CARENA_A)[::-1][1:-1], np.array(CARENA)[::-1]])
+    dietro = filo([(x, y) for x, y in dietro], (), .010)
+    dietro = scosta(dietro, 1, False) * 1 - dietro
+    d0 = filo([(x, y) for x, y in np.vstack([np.array(CARENA_A)[::-1][1:-1], np.array(CARENA)[::-1]])], (), .010)
+    segno = 1 if dietro[len(dietro) // 2][0] < 0 else -1
+    dietro = d0 + dietro * segno * .0045
+    dietro = dietro[(dietro[:, 1] > 1.60) & ~((dietro[:, 0] < .590) & (dietro[:, 1] > 2.15))]
+    ys = np.arange(2.205, 1.604, -.012)
+    parete = np.stack([x_parete(ys) + .0050, ys], 1)
+    gola = np.array([(x, 1.592) for x in np.arange(x_parete(1.592), .004, -.020)])
+    mezzo = np.array([(0, y) for y in np.arange(1.592, radice[0][1], -.040)])
+    zf = lambda Q: Z_FONDO + .0130 * (1 - morbido((Q[:, 1] - FR(Q[:, 0])) / .15))
+    fr = radice[np.argsort(radice[:, 0])]
+    FR = lambda x: np.interp(np.abs(x), fr[:, 0], fr[:, 1])
+    S = lambda Q: np.c_[np.asarray(Q, float).reshape(-1, 2), zf(np.asarray(Q, float).reshape(-1, 2))]
+    fo = Foglio()
+    P_m = S(mezzo) * (0, 1, 1)
+    giro = unisci_tratti((radice, 1, SPESSO_F * .4), (ruota_a, 1, SPESSO_F), (lato, 1, SPESSO_F), (ruota_p, 1, SPESSO_F), (dietro, 1, SPESSO_F * .5), (parete, 1, SPESSO_F * .4), (gola, 1, .003), (mezzo, 0, 0, P_m))
+    pannello(fo, S, giro, (), 0, (.045, .045), (0, 0, -1), r=.0028)
+    # sopra al fondo, nella tasca tra estrattore e carena: nero
+    ys = np.linspace(1.62, 2.215, 40)
+    xc = np.interp(ys, np.r_[np.array(CARENA_A)[::-1][:-1, 1], np.array(CARENA)[::-1][:, 1]], np.r_[np.array(CARENA_A)[::-1][:-1, 0], np.array(CARENA)[::-1][:, 0]]) - .005
+    G = np.array([[(a + (b - a) * w, y, .0850) for w in np.linspace(0, 1, 6)] for a, b, y in zip(x_parete(ys) + .005, xc, ys)])
+    rete_v(fo, G, 1, (0, 0, 1))
+    fo.oggetto('fondo', [CARBONIO, BUIO], True, True)
+
+
+BORDO_L = [(-.800, .9410), (-.300, .9600), (.300, .9800), (.700, .9980), (.915, 1.0100)]  # (y, x): filo del bordo sotto alle porte
+BORDO_X = lambda y: tabella(BORDO_L, y)
+Z_LABBRO = .0915
+Z_SCURO = [(-.75, .1650), (-.30, .1675), (0, .1720), (.30, .1830), (.55, .1980), (.75, .2070), (.95, .2120)]  # dove finisce la vernice
+
+
+def fai_bordo_porte():
+    pelle = alberi('gtn_sottoporta')
+
+    def xs(y, z):
+        h = pelle.ray_cast(Vector((1.4, y, z)), Vector((-1, 0, 0)))
+        return h[0].x if h[0] else None
+
+    def fino(z, y, passo):  # ultimo punto della pelle a questa altezza
+        while xs(y, z) is None:
+            y -= passo
+        return y
+    zz = np.linspace(.088, .215, 9)
+    y0_ = max(fino(z, -.80, -.001) for z in zz if z < .18) + .003  # davanti la fascia finisce piu' in basso
+    y1_ = np.array([fino(z, .96, .001) for z in zz]) - .004
+    fine = lambda z: float(np.interp(z, zz, y1_))
+    fo = Foglio()
+    righe, dentro_ = [], []
+    st = np.r_[0, .006, .012, .020, np.linspace(.03, .97, 74), .985, 1]
+    for s in st:
+        y_ = lambda z: y0_ + (fine(z) - y0_) * s
+        ym = y_(.14)
+        ze, xl = float(tabella(Z_SCURO, y_(.19))), float(BORDO_X(y_(.09)))
+        f = float(morbido((ym - y0_) / .030) * (1 - morbido((ym - .02) / .46)))
+        X = lambda z, d: min(xs(y_(z), z) + d, xl - .0015 + (.05 if z > .115 else 0))
+        pr = [(X(ze, 0), ze), (X(ze - .0014, .0026), ze - .0014), (X(ze - .0040, .0034), ze - .0040), (X(.152, .0036), .152), (X(.142, .0040 + .0050 * f), .142), (X(.1345, .0044 + .0190 * f), .1345), (X(.1300, .0046 + .0225 * f), .1300),
+              (X(.1250, .0050 + .0195 * f), .1250), (X(.1180, .0056 + .0085 * f), .1180), (X(.1100, .0070 + .0060 * f), .1100)]
+        xa = pr[-1][0]
+        pr += [(xa + (xl - .008 - xa) * .22, .1020), (xa + (xl - .008 - xa) * .58, .0956), (max(xl - .010, xa), Z_LABBRO + .0004)]
+        q = filo(pr, (0, 1, 2), .0006)
+        l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+        w = np.r_[0, .0030 / l[-1], np.linspace(.0058 / l[-1], 1, 34)]
+        q = np.stack([np.interp(w * l[-1], l, q[:, k]) for k in (0, 1)], 1)
+        righe.append([(x, y_(z), z) for x, z in q])
+        dentro_.append([((xs(y_(max(z, .0885)), max(z, .0885)) or x) - .001, y_(z), z) for x, z in q])
+    G = np.array(righe)
+    rete_v(fo, G, 0, (1, 0, .3))
+    n = [(0, -1, 0)] * G.shape[1]
+    fo.fascia(fo.punti(G[0], n), fo.punti(dentro_[0], n), 0, None, False)
+    dietro = []  # in fondo gira dentro all'arco della ruota
+    for x, y, z in G[-1]:
+        h = pelle.ray_cast(Vector((.985, 1.05, max(z, .0890))), Vector((0, -1, 0)))
+        dietro.append((x, max((h[0].y if h[0] else y) + .0015, y + .0010), z))
+    A = np.array(dietro)
+    n = [(0, 1, 0)] * len(A)
+    fo.fascia(fo.punti(G[-1], [(1, .3, 0)] * len(A)), fo.punti(A, [(1, .3, 0)] * len(A)), 0, None, False)
+    fo.fascia(fo.punti(A, n), fo.punti(np.c_[np.full(len(A), .9450), A[:, 1:]], n), 0, None, False)
+    # il bordo: piano sopra, filo di 25 mm, giro sotto; davanti spunta verso la ruota
+    ya, yb = -.7780, .9230
+    ys = np.r_[ya, ya + .0015, ya + .004, ya + .0075, ya + .012, np.linspace(-.758, .900, 80), yb - .012, yb - .0075, yb - .004, yb - .0015, yb]
+    pan = lambda y: float(np.interp(y, [q[1] for q in PANNELLO], [q[0] for q in PANNELLO]))
+    righe, tappi = [], []
+    for y in ys:
+        g = .012 - min(y - ya, yb - y, .012)
+        xl = float(BORDO_X(y)) - (.012 - math.sqrt(max(.012 ** 2 - g * g, 0)))  # angoli tondi in pianta
+        xi = xs(min(max(y, y0_), .93), .0915)
+        xi = (xi if xi and y > y0_ else pan(y)) + .0030
+        xi = min(xi, xl - .006)
+        r = .0030
+        sez = [(xi, Z_LABBRO)] + [(xi + (xl - r - xi) * w, Z_LABBRO) for w in (.3, .6, .85, 1)] + [(xl - r + r * math.sin(t), Z_LABBRO - r + r * math.cos(t)) for t in np.radians([22, 45, 68, 90])]
+        sez += [(xl, .0840), (xl, .0760)] + [(xl - r + r * math.cos(t), .0668 + r - r * math.sin(t)) for t in np.radians([0, 22, 45, 68, 90])] + [(max(xl - .014, xi), .0668)]
+        righe.append([(x, y, z) for x, z in sez])
+    G = np.array(righe)
+    rete_v(fo, G, 0, lambda P: P - np.array([P[:, :, 0].min() - .05, 0, .079]) * (1, 0, 1) - P * (0, 1, 0))
+    for i, n in ((0, (0, -1, 0)), (-1, (0, 1, 0))):
+        a = fo.punti(G[i], [n] * G.shape[1])
+        c = fo.punti([(G[i][0][0], G[i][0][1], .0790)], [n])[0]
+        for k in range(len(a) - 1):
+            fo.faccia((a[k], a[k + 1], c), 0)
+    fo.oggetto('bordo_porte', [CARBONIO], True)
+
+
+def fai_estrattore():
+    fo = Foglio()
+    # tetto: sopra e sotto, tra i due fianchi
+    ys = np.r_[np.linspace(1.592, 1.80, 14), np.linspace(1.82, 2.2400, 26)]
+    G = []
+    for y in ys:
+        xp = float(x_parete(min(y, 2.244))) - .0032
+        xx = np.linspace(-1, 1, 41) * xp
+        yy = y + (y_labbro(xx) - .0020 - 2.2400) * float(morbido((y - 2.05) / .19))
+        G.append(np.stack([xx, yy, z_tetto(yy) - .0025], 1))
+    lastra_r(fo, G, .0050, 0)
+    # labbro
+    xx = np.linspace(-1, 1, 61) * .5570
+    G = np.array([[(x, y_labbro(x) + .0030 * w, LABBRO_E[0] - .0012 + (LABBRO_E[1] - LABBRO_E[0] + .0012) * w) for w in np.linspace(0, 1, 5)] for x in xx])
+    lastra_r(fo, G, .0042, 0)
+    fo.oggetto('estrattore', [CARBONIO], False)
+
+    fo = Foglio()
+    # fianchi: dentro in carbonio, fuori foderati di stagnola come sull'auto vera
+    ys = np.r_[np.linspace(1.596, 1.90, 14), np.linspace(1.92, 2.2425, 34)]
+    caso = np.random.default_rng(7)
+    G = np.array([[(float(x_parete(y)), y, .0620 + (z_tetto(y) + .0030 - .0620) * w) for w in np.linspace(0, 1, 12)] for y in ys])
+    lastra_r(fo, G, .0060, lambda i, j: 0, lambda i, j: 0)
+    F_ = np.array([[(float(x_parete(y)), y, .1000 + (z_tetto(y) + .0010 - .1000) * w) for w in np.linspace(0, 1, 16)] for y in np.linspace(1.93, 2.236, 60)])
+    N = np.cross(np.gradient(F_, axis=0), np.gradient(F_, axis=1))
+    N /= np.linalg.norm(N, axis=2)[..., None]
+    N = N if N[30, 8, 0] > 0 else -N
+    rete_v(fo, F_ + N * (.0042 + caso.uniform(0, .0011, F_.shape[:2]))[..., None], 1, (1, -.4, 0))
+    # spessore in fondo al fianco, dentro
+    G = np.array([[(float(x_parete(y)) - .0065, y, z) for z in np.linspace(.0600, .1120, 6)] for y in np.linspace(2.120, 2.2440, 14)])
+    lastra_r(fo, G, .0060, 0)
+    # pinne, imbullonate sotto al tetto con una flangia a T
+    ys = np.linspace(1.710, 2.2535, 46)
+    G = np.array([[(float(tabella(PINNA, y)), y, .0600 + (z_tetto(y) - .0052 - .0600) * w) for w in np.linspace(0, 1, 12)] for y in ys])
+    lastra_r(fo, G, .0050, 0)
+    G = np.array([[(float(tabella(PINNA, y)) + v, y + float(y_labbro(.333 + v) - y_labbro(.333)) * float(morbido((y - 2.05) / .19)), z_tetto(y) - .0062) for v in np.linspace(-.0310, .0310, 9)] for y in np.linspace(1.960, 2.2520, 24)])
+    lastra_r(fo, G, .0018, 0, r=.0004)
+    # carena dietro alla ruota: piega ad angolo tondo; davanti il pezzo che si infila accanto alla gomma
+    L = filo([(x, y) for x, y in CARENA], (), .006)
+    G = np.array([[(x, y, z) for z in np.linspace(.0620, .1745, 12)] for x, y in L])
+    lastra_r(fo, G, .0040, 0)
+    L = filo([(x, y) for x, y in CARENA_A], (), .008)
+    G = []
+    for x, y in L:
+        riga = []
+        for w in np.linspace(0, 1, 10):
+            k = float(np.clip((1.990 - y) / .420, 0, 1))
+            zt = .1570 - .0190 * k
+            riga.append((x, y + .068 * w * k ** 3, .0660 + (zt - .0660) * w))
+        G.append(riga)
+    G = np.array(G) - (.0036, 0, 0)
+    for r_ in G:  # la testata inclinata segue la linea in pianta
+        r_[:, 0] = np.interp(r_[:, 1], L[::-1, 1], L[::-1, 0]) - .0036
+    lastra_r(fo, G, .0034, 0)
+    # pattino di rame sotto al pezzo davanti
+    q = filo([(x, y) for x, y in CARENA_A], (), .012)
+    G = np.array([[(x + v, y, .0635) for v in (-.0110, -.0055, 0)] for x, y in q])
+    lastra_r(fo, G, .0040, 2)
+    # staffa del tirante, attaccata al fianco
+    G = np.array([[(x, y, .1845) for x in np.linspace(float(x_parete(y)), .5470, 5)] for y in np.linspace(2.1200, 2.1460, 5)])
+    lastra_r(fo, G, .0040, 0)
+    # cunei in carbonio sul tetto, vicino agli angoli
+    xx = np.linspace(-1, 1, 7)
+    sez = filo([(2.2300, .2180), (2.2040, .2630), (2.1950, .2645), (2.1750, .2380), (2.1500, .1990)], (), .003)
+    prima = len(fo.F)
+    G = np.array([[(.4690 + a * (.0430 - .10 * max(z - .22, 0)), y, z) for a in xx] for y, z in sez])
+    rete_v(fo, G, 0, (0, .4, 1))
+    for k, s in ((0, -1), (-1, 1)):
+        base_ = np.array([(p[0], p[1], float(z_tetto(p[1])) - .001) for p in G[:, k]])
+        fo.fascia(fo.punti(G[:, k], [(s, 0, 0)] * len(G)), fo.punti(base_, [(s, 0, 0)] * len(G)), 0, None, False)
+    fo.oggetto('estrattore_lati', [CARBONIO, STAGNOLA, RAME], True)
+
+    # viti e tiranti
+    p = Pezzo()
+    L = filo([(x, y) for x, y in CARENA], (), .002)
+    T = np.gradient(L, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    for i, z, d in ((6, .0700, .0020), (16, .0700, .0020), (62, .0700, .0020), (len(L) - 6, .0720, .0020), (len(L) - 6, .1640, .0020)):
+        n, a = Vector((-T[i][1], T[i][0], 0)), Vector((T[i][0], T[i][1], 0))
+        n = n if n.x > 0 or n.y > 0 else -n
+        c = Vector((L[i][0], L[i][1], z)) + n * d
+        vite(p, lambda u, v, h, c=c, a=a, n=n: c + a * u + Vector((0, 0, 1)) * v + n * h, 0, 0, .0030, 0)
+    for y, z in ((1.960, .1380), (1.960, .0980), (2.090, .1020), (2.170, .0860)):  # dentro al fianco
+        x = float(x_parete(y))
+        a = Vector((float(x_parete(y + .01)) - float(x_parete(y - .01)), .02, 0)).normalized()
+        n = Vector((-a.y, a.x, 0))
+        c = Vector((x, y, z)) + n * (.0098 if y > 2.12 and z < .112 else .0032)
+        vite(p, lambda u, v, h, c=c, a=a, n=n: c + a * u + Vector((0, 0, 1)) * v + n * h, 0, 0, .0036, 0)
+    c0, asse = np.array([.5360, 2.1330, .1860]), np.array([-.02, 0, 1.])
+    for z0, z1, r in ((0, .010, .0062), (.010, .022, .0040), (.022, .026, .0068), (.026, .062, .0030), (.062, .078, .0052), (.078, .125, .0030)):
+        giri = [p.punti([c0 + asse * z + (q * math.cos(t), q * math.sin(t), 0) for t in np.linspace(0, 2 * np.pi, 14, endpoint=False)]) for z, q in ((z0, r * .82), (z0 + .0010, r), (z1 - .0010, r), (z1, r * .82))]
+        for A, B in zip(giri, giri[1:]):
+            p.fascia(A, B, 0)
+        p.F += [tuple(giri[0]), tuple(giri[-1])]
+        p.M += [0, 0]
+    aggiungi_pezzo('estrattore_viti', p, [ACCIAIO], True)
+
+
+TUBO_S = [(.1620, 2.0950, .2430), (.1220, 2.0990, .2435), (.0960, 2.1100, .2455), (.0720, 2.1340, .2530), (.0565, 2.1680, .2745), (.0515, 2.2000, .2935), (.0510, 2.2635, .3215)]
+Y_SIL, Z_SIL, R_SIL = 2.0950, .2430, .0370
+
+
+def fai_scarichi():
+    fo = Foglio()
+    # silenziatore di traverso, uno per lato
+    xs = np.r_[.3860, .3850, .3800, np.linspace(.372, .172, 26), .1650, .1600, .1590]
+    R = np.r_[.0300, .0335, .0365, np.full(26, R_SIL), .0365, .0345, .0325]
+    colore = lambda i, P: 2 if P[0] > .352 or P[0] < .186 else 1
+    g = tubo_f(fo, [(x, Y_SIL, Z_SIL) for x in xs], R, colore, 44)
+    disco_f(fo, g[0], (1, 0, 0), 2)
+    # cordoni di saldatura e collare
+    for x, r, l in ((.3600, .0384, .0026), (.1780, .0384, .0026)):
+        tubo_f(fo, [(x + l * a, Y_SIL, Z_SIL) for a in (-1, -.6, 0, .6, 1)], [r - .0022, r - .0006, r, r - .0006, r - .0022], 0, 44)
+    # verso fuori: il tubo che arriva dal motore
+    P = filo([(.3850, Y_SIL, Z_SIL), (.4400, 2.0920, .2430), (.5000, 2.0600, .2550), (.5500, 2.0000, .2800), (.5600, 1.9000, .3100)], (), .008)
+    tubo_f(fo, P, np.full(len(P), .0290), 0, 32)
+    # verso il centro: collare, cono, curva a esse e terminale tagliato dritto
+    P = filo(TUBO_S, (), .0040)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    r = np.interp(s, [0, .012, .050, .085, s[-1]], [.0325, .0325, .0312, .0345, .0390])
+    dal_fondo = s[-1] - s
+    colore = lambda i, P_: 1 if dal_fondo[i] < .034 else (0 if dal_fondo[i] < .150 else 2 if dal_fondo[i] < .172 else 0)
+    g = tubo_f(fo, P, liscia(r[:, None], 6)[:, 0], colore, 44, .060)
+    tubo_f(fo, [(.1460, 2.0954, .2430), (.1450, 2.0955, .2430), (.1400, 2.0962, .2431), (.1310, 2.0976, .2433), (.1260, 2.0984, .2434), (.1250, 2.0986, .2434)], [.0328, .0360, .0371, .0371, .0360, .0326], 4, 44)
+    # orlo lucido, poi dentro
+    V = np.array([fo.V[k] for k in g[-1]])
+    c = V.mean(0)
+    d = V - c
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    e1 = fo.punti(V + d * .0004 + (0, .0012, 0), d * .5 + (0, .85, 0))
+    e2 = fo.punti(V - d * .0018 + (0, .0012, 0), -d * .5 + (0, .85, 0))
+    e3 = fo.punti(V - d * .0022 - (0, .0008, 0), -d)
+    for A, B in ((g[-1], e1), (e1, e2), (e2, e3)):
+        fo.fascia(A, B, 5)
+    k = dal_fondo < .125
+    gi = tubo_f(fo, P[k], np.minimum(liscia(r[:, None], 6)[:, 0], .0390)[k] - .0022, 3, 44, .060, True)
+    fo.fascia(e3, gi[-1], 3)
+    disco_f(fo, gi[0], (0, 1, 0), 3)
+    fo.oggetto('scarichi', [SCARICO, SCARICO_ORO, SCARICO_VIOLA, SCARICO_DENTRO, ACCIAIO, RAME], True)
+
+    # attorno: nastro termico argentato sotto all'arco rosso, lamierini, staffe e attacco in mezzo
+    fo = Foglio()
+    caso = np.random.default_rng(11)
+    A_ = filo([(1.395, .3480), (1.425, .3490), (1.447, .3560), (1.470, .3770), (1.506, .3935), (1.548, .4008), (U_MEZZO, .4015), (U_MEZZO + .03, .4015)], (), .0035)
+    n_ = scosta(A_, 1, False) - A_
+    n_ = n_ if n_[len(n_) // 2][1] < 0 else -n_
+    ok = A_[:, 0] < U_MEZZO + .001
+    A_, n_ = A_[ok], n_[ok]
+    A_[-1, 0] = U_MEZZO
+    G = []
+    for o, h in ((.0008, -.0200), (.0016, -.0085), (.0036, -.0056), (.0066, -.0048), (.0096, -.0052), (.0120, -.0068), (.0130, -.0100), (.0132, -.0200), (.0130, -.0450)):
+        e = np.ones(len(A_))
+        e[:3] = (.25, .7, .92)  # comincia tondo
+        G.append(S_ROSSO(A_ + n_ * (o * e)[:, None], h))
+    G = np.transpose(np.array(G), (1, 0, 2))
+    G[:, 2:7] += caso.normal(0, .0005, G[:, 2:7].shape)
+    G[-1, :, 0] = 0
+    rete_v(fo, G, 0, (0, 1, -.2))
+    for a, b, z0, z1, h in ((U_MEZZO - .340, U_MEZZO - .176, .3310, .3500, -.0300),):
+        G = np.array([[S_ROSSO([(u, z)], h)[0] for z in np.linspace(z0, z1, 3)] for u in np.linspace(a, b, 24)])
+        lastra_r(fo, G, .0016, 1, r=.0004)
+    G = np.array([[(x, 2.1750, z) for z in np.linspace(.3640, .4120, 4)] for x in np.linspace(.0010, .1420, 16)])
+    lastra_r(fo, G, .0016, 1, r=.0004)
+    for x in (.4080, .4700):
+        G = np.array([[(x, y, z) for z in np.linspace(float(z_tetto(y)) + .001, .3700, 8)] for y in np.linspace(2.020, 2.165, 8)])
+        lastra_r(fo, G, .0040, 2)
+    fo.oggetto('scarichi_attorno', [STAGNOLA, ACCIAIO, FARO_COPPA], True)
+    p = Pezzo()
+    posa = lambda u, v, h: Vector((u, 2.1800 + h, v))
+    rett = lambda x, z0, z1, r: ripassa(np.vstack([(q := tondo_ang([(-x, z0), (x, z0), (x, z1), (-x, z1)], r, 4)), q[:1]]), .003)[:-1]
+    piastra(p, posa, rett(.0110, .2240, .2960, .003), [(0, -.012), (0, 0), (.0008, .0008)], 0, .01)
+    piastra(p, posa, rett(.0045, .2930, .4100, .002), [(0, -.006), (0, -.0015), (.0006, -.0010)], 1, .01)
+    for z in (.2620, .2760):
+        vite(p, posa, 0, z, .0046, 1, .0010)
+    aggiungi_pezzo('scarichi_attacco', p, [FARO_COPPA, ACCIAIO])
+
+
+def fai_vano_dietro():  # il buio attorno agli scarichi e sotto al paraurti
+    fo = Foglio()
+    PV = ripassa(tondo_ang([(.578, 2.140), (.578, 1.700), (0, 1.700), (-.1, 1.700), (-.1, 2.6), (.578, 2.6)], .04, 9), .012)
+    PV = PV[(PV[:, 0] >= 0) & (PV[:, 1] < 2.140)]
+    PV = PV[np.argsort(-PV[:, 0] - PV[:, 1])]
+    PV[-1, 0] = 0
+    dentro_ = lambda G: np.array([0, 2.05, .35]) - G
+    rete_v(fo, [[(x, y, z) for z in np.linspace(.2530, .4690, 10)] for x, y in PV], 0, dentro_)
+    y0 = PV[:, 1].min()
+    ys = np.linspace(y0, 2.139, 16)
+    xm = [max([x for x, y in PV if abs(y - q) < .02] or [.578]) for q in ys]
+    rete_v(fo, [[(x * w, y, .4690) for w in np.linspace(1, 0, 12)] for x, y in zip(xm, ys)], 0, dentro_)
+    rete_v(fo, [[(x, 1.705, z) for z in np.linspace(.0900, .2640, 6)] for x in np.linspace(.6590, 0, 16)], 0, (0, 1, 0))
+    rete_v(fo, [[(x - .0065, y, z) for z in np.linspace(.0900, .2530, 6)] for x, y in filo([(x, y) for x, y in CARENA_A], (), .012) if y < 1.720], 0, (1, .3, 0))
+    # sotto al paraurti: un cielo nero dal suo bordo basso fino al vano
+    B = filo([(.330, .1760), (.42, .1835), (.500, .1920), (.527, .2020), (.552, .2310), (.672, .2415), (.804, .2467), (.950, .2521), (1.020, .2550)], (), .010)
+    u1 = u_da_x(.590)
+    B = B[B[:, 0] < u1]
+    rosso = morbido((B[:, 0] - .527) / .02)
+    F_ = np.array([S_CODA([q], -.0140)[0] * (1 - w) + S_ROSSO([q], -.0070)[0] * w for q, w in zip(B, rosso)])
+    D_ = np.stack([np.full(len(B), .578), np.interp(np.linspace(0, 1, len(B)), [0, 1], [1.705, 2.139]), np.full(len(B), .2560)], 1)
+    G = np.array([[a + (b - a) * w for w in np.linspace(0, 1, 9)] for a, b in zip(F_, D_)])
+    G[:, 1:, 2] = np.maximum(G[:, 1:, 2], G[:, :1, 2] + .002)
+    rete_v(fo, G, 0, (0, 0, -1))
+    fo.oggetto('vano_dietro', [BUIO], True, True)
+
+
+FONDO_NOMI = ('fondo', 'bordo_porte', 'estrattore', 'estrattore_lati', 'estrattore_viti', 'scarichi', 'scarichi_attorno', 'scarichi_attacco', 'vano_dietro')
+fai_fondo()
+fai_bordo_porte()
+fai_estrattore()
+fai_scarichi()
+fai_vano_dietro()
+
+# --- CHIUSURE DI LATO dietro alla ruota posteriore, a cavallo della fuga tra parafango e paraurti: tasca obliqua incassata con la piastrina nera
+# e la freccia rossa; verso dietro la carrozzeria scende morbida fino alla piastrina. Misure da tre foto della GT3 R vera (di lato, tre quarti, da dietro).
+CHIUSA_P = [(.9143, 1.5001, .7291), (.9709, 1.5395, .6422), (.9573, 1.5646, .6452), (.9037, 1.5286, .7295)]  # angoli della piastrina: davanti in alto, davanti in basso, dietro in basso, dietro in alto
+CHIUSA_G, CHIUSA_D, CHIUSA_L = (.0085, .0045), .0014, .031  # quanto e' incassata in cima e in fondo, scalino tra pelle e piastrina dietro, in quanto spazio la pelle torna su
+
+
+def specchia_dati(ob):  # l'altro lato dell'auto viene al posto di questo
+    me = ob.data
+    nn = [Vector(c.vector) for c in me.corner_normals]
+    V = [(-v.co.x, v.co.y, v.co.z) for v in me.vertices]
+    F, N, M = [], [], [p.material_index for p in me.polygons]
+    for p in me.polygons:
+        k = list(p.loop_indices)[::-1]
+        F.append([me.loops[i].vertex_index for i in k])
+        N += [(-nn[i].x, nn[i].y, nn[i].z) for i in k]
+    nuova = bpy.data.meshes.new(me.name)
+    nuova.from_pydata(V, [], F)
+    for m in me.materials:
+        nuova.materials.append(m)
+    nuova.polygons.foreach_set('material_index', M)
+    nuova.polygons.foreach_set('use_smooth', [True] * len(F))
+    nuova.update()
+    nuova.normals_split_custom_set(N)
+    nome = me.name
+    ob.data = nuova
+    bpy.data.meshes.remove(me)
+    nuova.name = nome
+
+
+def fai_chiusura_lato():
+    piano, alto, spazio = vista(INCL)
+    su = spazio(0, 0, 1)
+    tutta = alberi('gtn_carrozzeria', 'gtn_paraurti_dietro')
+    K = np.array([piano(p) for p in CHIUSA_P])
+    v1, v0 = (K[0, 1] + K[3, 1]) / 2, (K[1, 1] + K[2, 1]) / 2  # sopra e sotto
+    incl = ((K[1, 0] - K[0, 0]) + (K[2, 0] - K[3, 0])) / 2 / (v0 - v1)
+    largo = ((K[3, 0] - K[0, 0]) + (K[2, 0] - K[1, 0])) / 2
+    um, vm = K.mean(0)
+    um, largo = um - .0012, largo + .0024  # il bordo davanti sta un filo piu' avanti della piastrina misurata
+    piega_ = ((K[3, 1] - K[0, 1]) + (K[2, 1] - K[1, 1])) / 2 / largo  # sopra e sotto sono orizzontali nello spazio: qui salgono un po'
+    davanti = lambda v: um - largo / 2 + incl * (np.asarray(v, float) - vm)
+    storto = lambda Q: (lambda b: np.stack([b, Q[:, 1] - piega_ * (b - largo / 2)], 1))(Q[:, 0] - davanti(Q[:, 1]))  # (quanto dietro, altezza lungo la fessura)
+    asse_ = lambda t, s: (lambda v: (float(davanti(v)) + largo * s, v))(v1 + (v0 - v1) * t + piega_ * largo * (s - .5))  # t dall'alto in basso, s da davanti a dietro
+    # contorno del foro: un parallelogramma, con l'angolo in alto dietro piu' tondo
+    A = np.array([asse_(0, 0), asse_(1, 0), asse_(1, 1), asse_(0, 1)])
+    C = []
+    for i, r in enumerate((.0020, .0020, .0020, .0075)):
+        a, p, b = A[i - 1], A[i], A[(i + 1) % 4]
+        a, b = p + (a - p) / np.linalg.norm(a - p) * r, p + (b - p) / np.linalg.norm(b - p) * r
+        C += [a * (1 - s) ** 2 + p * 2 * s * (1 - s) + b * s * s for s in np.linspace(0, 1, 7)]
+    C = giro_orario(ripassa(np.vstack([C, C[:1]]), .0022)[:-1])
+
+    # la pelle com'e' adesso, liscia anche sopra alla fuga
+    h0 = tutta.ray_cast(spazio(um, vm + .012, 3), -su)
+    P0 = h0[0]
+    posa0 = superficie(tutta, P0, (0, 1, 0), su, (.060, .068))
+    u0, w0 = piano(P0)
+    pelle = lambda u, v, h=0: posa0(u - u0, v - w0, h)
+
+    # la piastrina e' dritta: un piano che agli angoli sta CHIUSA_G sotto alla pelle, e in mezzo di piu'
+    M4 = np.c_[A, np.ones(4)]
+    pia, *_ = np.linalg.lstsq(M4, np.array([alto(pelle(*q)) - CHIUSA_G[k] for q, k in zip(A, (0, 1, 1, 0))]), rcond=None)
+    piatto = lambda u, v, h=0: spazio(u, v, float(pia @ (u, v, 1)) + h)
+    tt = np.linspace(-.12, 1.12, 40)
+    vv_ = np.array([asse_(t, 1)[1] for t in tt])[::-1]
+    dd_ = np.array([alto(pelle(*asse_(min(max(t, 0), 1), 1))) - alto(piatto(*asse_(min(max(t, 0), 1), 1))) - CHIUSA_D for t in tt])[::-1]
+    esito_ = {'incasso_mm': [round(1000 * float(k), 1) for k in (dd_.min() + CHIUSA_D, dd_.max() + CHIUSA_D)]}
+
+    def scende(Q):  # quanto si abbassa la pelle: niente davanti, tutto al bordo dietro, poi risale
+        Q = np.asarray(Q, float).reshape(-1, 2)
+        b, w = storto(Q).T
+        g = morbido((v1 + .0060 - w) / .0050) * morbido((w - v0 + .0060) / .0050)
+        return np.interp(Q[:, 1], vv_, dd_) * morbido(b / largo) * (1 - morbido((b - largo) / CHIUSA_L)) * g
+
+    # dietro alla fessura la fuga resta dritta vista di lato: mentre scende scivola in su lungo la pelle
+    due = [alberi('gtn_carrozzeria'), alberi('gtn_paraurti_dietro')]
+    pieno = lambda q: any(h is not None and h[2] > alto(pelle(*q)) - .004 for h in (tocca(a, q) for a in due))
+    fuga_in = lambda s: float(np.mean([t for t in np.linspace(.3, .8, 501) if not pieno(asse_(t, s))] or [.55]))  # a che punto passa la fuga
+    tf, tfd = fuga_in(1), fuga_in(-.13)
+    wf = v1 + (v0 - v1) * tf
+
+    def abbassa(ob):  # tutti i punti attorno seguono la conca, anche le pareti della fuga; i riflessi girano con lei
+        me = ob.data
+        co = np.array([v.co for v in me.vertices])
+        q = np.stack(piano(co.T), 1)
+        qui = np.where((co[:, 0] > .80) & (co[:, 1] > 1.44) & (co[:, 1] < 1.64) & (co[:, 2] > .60) & (co[:, 2] < .77) & (scende(q) > 0))[0]
+        d = np.zeros(len(co))
+        q0 = q[qui]
+        sv = scende(q0) * math.tan(INCL) * (1 - morbido(np.abs(storto(q0)[:, 1] - wf) / .034))
+        q[qui] = q0 + np.stack([incl * sv, sv], 1)
+        d[qui] = scende(q[qui])
+        for k, a, b in zip(qui, q0, q[qui]):
+            co[k] = np.array(spazio(b[0], b[1], alto(co[k]) + alto(pelle(*b)) - alto(pelle(*a)) - d[k]))
+        e = .0002
+        G = np.stack([(scende(q + s) - scende(q - s)) / (2 * e) for s in ((e, 0), (0, e))], 1) * (d > 0)[:, None]
+        NC = []
+        for l, c in zip(me.loops, me.corner_normals):
+            n = Vector(c.vector)
+            k = l.vertex_index
+            if d[k] > 0:
+                n = (n + spazio(G[k, 0], G[k, 1], 0) * n.dot(su)).normalized()
+            NC.append(tuple(n))
+        me.vertices.foreach_set('co', co.ravel())
+        me.normals_split_custom_set(NC)
+        me.update()
+
+    # 1. foro e conca nel parafango e nel paraurti (che e' un pezzo intero: prima un lato, poi l'altro)
+    e_ = 1 / (v1 - v0)
+    orli = [(np.array([asse_(z - k * d * e_, s) for s in np.linspace(.05, 1 + CHIUSA_L / largo, 14)]), False) for z, k in ((0, 1), (1, -1)) for d in (.0062, .0048, .0035, .0022)]
+    zona = np.array([asse_(-.010 * e_, .6), asse_(1 + .010 * e_, .6), asse_(1 + .010 * e_, 1.25 + CHIUSA_L / largo), asse_(-.010 * e_, 1.25 + CHIUSA_L / largo)])
+
+    def fora(ob):
+        albero = alberi(ob.name)
+        vivi = np.array([q for q in C if tocca(albero, q)])
+        vicino = lambda Q: a_pezzi(lambda q: np.sqrt(((q[:, None] - vivi[None]) ** 2).sum(2).min(1)), Q, 2000) < .012
+        tondi, sfuma_ = anelli(C, (.0011, .0005, 0), albero, INCL, .0025)
+        quota = lambda Q, b: b - smussato(np.maximum(col_segno(Q, C), 0), .0011) * sfuma_(Q)
+        pav = lambda q: np.array([(lambda t: t[2] - .0165 + float(scende([p])[0]) if t else 0)(tocca(albero, p)) for p in q])
+        via = lambda c: sta_dentro(np.stack(piano(c.T), 1), C) & (c[:, 0] > .45)
+        n = rifai(ob, lambda Q: vicino(Q) | sta_dentro(Q, C) | sta_dentro(Q, zona), quota, tondi + orli, (C,), lambda Q: np.full(len(Q), .005), None, (), [(C, pav, 0, 1)], INCL, 0, None, (), via)
+        abbassa(ob)
+        return n
+
+    esito_['parafango'] = fora(bpy.data.objects['gtn_carrozzeria'])
+    par = bpy.data.objects['gtn_paraurti_dietro']
+    for _ in range(2):
+        esito_['paraurti'] = fora(par)
+        specchia_dati(par)
+    abbassa(bpy.data.objects['gtn_fughe_dietro'])
+
+    # 2. la chiusura: fondo, piastrina con la freccia, bordino davanti con le borchie
+
+    p = Pezzo()
+    q = scosta(C, .0012)
+    muro = p.punti([pelle(u, v, -.0030 - float(scende([(u, v)])[0])) for u, v in q])  # dietro alla fuga e' buio
+    p.fascia(muro, p.punti([piatto(u, v, -.0050) for u, v in q]), 1)
+    piastra(p, piatto, scosta(C, .0011), [(0, -.0048), (0, -.0044)], 1, .03)
+    # piastrina: in alto si ferma con una curva, li' c'e' il vano per il dito
+    dentro_ = scosta(C, -.0009)
+    curva_ = [asse_(.262 + .034 * math.sin(math.pi * s), s) for s in np.linspace(.03, .97, 15)]
+    sotto_ = [asse_(.990, s) for s in (.97, .03)]
+    Cp = np.vstack([curva_, sotto_])
+    Cp = ripassa(np.vstack([Cp, Cp[:1]]), .0025)[:-1]
+    piastra(p, piatto, Cp, [(0, -.0045), (0, -.0007), (.0007, 0)], 0, .012)
+    # cornicetta del vano, piu' alta di un filo del buio
+    G1, G2 = [], []
+    for u, v in dentro_:
+        G1.append(piatto(u, v, -.0002))
+        G2.append(piatto(u, v, -.0045))
+    p.fascia(p.punti(G1), p.punti(G2), 1)
+    rett = lambda t0, t1, s0, s1, r: (lambda k: ripassa(np.vstack([k, k[:1]]), .0007)[:-1])(tondo_ang([asse_(t0, s0), asse_(t1, s0), asse_(t1, s1), asse_(t0, s1)], r, 4))
+    piastra(p, piatto, rett(.485, .655, .22, .74, .0015), [(0, -.0004), (0, .0006), (.0005, .0010)], 0, .012)  # tasto
+    fr = [asse_(t, s) for t, s in ((.675, .52), (.812, .83), (.812, .665), (.962, .665), (.962, .345), (.812, .345), (.812, .19))]
+    piastra(p, piatto, tondo_ang(fr, .0007, 3), [(0, -.0003), (0, .0003)], 2, .02)
+    # bordino e borchie, color carrozzeria, interrotti dalla fuga
+    tratti = [np.linspace(-.005, tfd - .050, 40), np.linspace(tfd + .050, 1.005, 40)]
+    sez = [(-.0014, -.0006), (-.0013, .0004), (-.0007, .0009), (.0007, .0009), (.0013, .0004), (.0014, -.0006)]
+    for T in tratti:
+        righe = []
+        for t in T:
+            u, v = asse_(t, 0)
+            righe.append(p.punti([pelle(u - .0028 + a, v, h * .7) for a, h in sez]))
+        for a, b in zip(righe, righe[1:]):
+            p.fascia(a, b, 3, False)
+        for r_ in (righe[0], righe[-1]):
+            p.F.append(tuple(r_))
+            p.M.append(3)
+    for t in (.015, .300, tfd + .085, .975):
+        u, v = asse_(t, 0)
+        u -= .0034
+        giri = [p.punti([pelle(u + r_ * math.cos(a), v + r_ * math.sin(a), h) for a in np.linspace(0, 2 * np.pi, 20, endpoint=False)]) for r_, h in ((.0027, -.0008), (.0027, .0005), (.0023, .0011), (.0015, .0015), (.0006, .0017))]
+        for a, b in zip(giri, giri[1:]):
+            p.fascia(a, b, 3)
+        p.F.append(tuple(giri[-1]))
+        p.M.append(3)
+    aggiungi_pezzo('chiusure_lato', p, [FARO_NERO, BUIO, ROSSO, VERNICE], True)
+    esito_['fuga'] = round(tf, 3)
+    esito_['misure_mm'] = [round(1000 * float(k), 1) for k in (largo, v1 - v0, incl)]
+    return esito_
+
+
+CHIUSURA_LATO = fai_chiusura_lato()
+
+
+# --- ABITACOLO: vasca, gabbia, sedile con cinture, plancia con lo schermo, volante, consolle, centraline, pedali e reti.
+# Costruito da zero: le proporzioni seguono il modello guida, colori e comandi le foto della GT3 R vera. Nessun marchio.
+INTERNO = materiale('gtn_int_vernice', (0.50, 0.51, 0.53), 0.45)
+TESSUTO = materiale('gtn_int_tessuto', (0.020, 0.020, 0.022), 0.95)
+IMBOTTITURA = materiale('gtn_int_imbottitura', (0.012, 0.012, 0.013), 0.75)
+NASTRO_C = materiale('gtn_int_cinture', (0.085, 0.087, 0.095), 0.8)
+CARB_INT = materiale('gtn_int_carbonio', (0.040, 0.042, 0.046), 0.30)
+SCHERMO = materiale('gtn_int_schermo', (0.004, 0.006, 0.014), 0.12)
+FILO_B = materiale('gtn_int_filo', (0.62, 0.63, 0.65), 0.8)
+ORO_INT = materiale('gtn_int_oro', (0.62, 0.42, 0.12), 0.28, 0.9)
+GOMMA_V = materiale('gtn_int_gomma', (0.018, 0.018, 0.019), 0.65)
+GOMMA_V.diffuse_color = (.028, .028, .03, 1)
+for _m, _c in ((INTERNO, .56), (TESSUTO, .055), (IMBOTTITURA, .04), (NASTRO_C, .20), (CARB_INT, .11)):
+    _m.diffuse_color = (_c, _c, _c * 1.05, 1)
+SCHERMO.diffuse_color = (.006, .010, .024, 1)
+
+
+def luce_int(nome, colore, forza=1.2):  # tasti e scritte accesi
+    m = materiale('gtn_int_luce_' + nome, colore, .4)
+    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Emission Color'].default_value = (*colore, 1)
+    b.inputs['Emission Strength'].default_value = forza
+    return m
+
+
+LUCI_INT = [luce_int(*q) for q in (('bianca', (.80, .85, .95)), ('blu', (.03, .16, .85)), ('verde', (.03, .60, .12)), ('gialla', (.85, .55, .02)), ('rossa', (.80, .02, .02)), ('viola', (.45, .06, .60)), ('arancio', (.90, .22, .02)), ('azzurra', (.06, .42, .85)))]
+
+
+import os
+
+
+def trama(nome, m, disegno, lato):  # disegno ripetuto (una tessera = lato metri) messo sul materiale; il file sta in textures ed e' anche dentro al .blend
+    n = disegno.shape[0]
+    im = bpy.data.images.get(nome)
+    if im is None or tuple(im.size) != (n, n):
+        im = bpy.data.images.new(nome, n, n)
+    P = np.ones((n, n, 4), np.float32)
+    P[..., :3] = disegno[..., None] * np.array([1, 1, 1.04])
+    im.pixels.foreach_set(P.ravel())
+    im.filepath_raw = os.path.join(os.path.dirname(bpy.data.filepath), 'textures', nome + '.png')
+    im.file_format = 'PNG'
+    im.save()
+    im.filepath_raw = '//textures/' + nome + '.png'
+    im.pack()
+    nodi = m.node_tree.nodes
+    t = next((k for k in nodi if k.type == 'TEX_IMAGE'), None) or nodi.new('ShaderNodeTexImage')
+    t.image = im
+    m.node_tree.links.new(t.outputs['Color'], next(k for k in nodi if k.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+    nodi.active = t
+    m['lato_trama'] = lato
+
+
+def disegno_carbonio(n=512, fili=8):  # saia 2x2: ogni filo passa sopra a due e sotto a due, e le diagonali salgono
+    i, j = np.meshgrid(np.arange(n), np.arange(n), indexing='ij')
+    q = n / fili
+    a, b = (i // q).astype(int), (j // q).astype(int)
+    u, v = (i % q) / q - .5, (j % q) / q - .5
+    sopra = (a + b) % 4 < 2
+    c = np.where(sopra, u, v)  # di traverso al filo che si vede
+    fibre = .5 + .5 * np.sin(np.where(sopra, i, j) * 2 * np.pi / (q / 7))
+    luce_ = np.where(sopra, .36, .17) * (1 - 1.9 * c ** 2) + .018 * fibre
+    bordo = np.clip((.5 - abs(c)) / .07, 0, 1)
+    return np.clip(luce_ * (.35 + .65 * bordo), 0, 1)
+
+
+def disegno_nastro(n=256, fili=16):  # cinghia tessuta: puntini chiari in fila
+    i, j = np.meshgrid(np.arange(n), np.arange(n), indexing='ij')
+    q = n / fili
+    a, b = (i // q).astype(int), (j // q).astype(int)
+    u, v = (i % q) / q - .5, (j % q) / q - .5
+    return .19 + np.where((a + b) % 2 == 0, .30, .10) * np.clip(1 - 3.2 * (u * u + v * v), 0, 1)
+
+
+trama('gt-carbonio', CARB_INT, disegno_carbonio(), .0165)
+trama('gt-cinghia', NASTRO_C, disegno_nastro(), .032)
+
+
+def stendi_trame(nomi):  # coordinate del disegno: ogni faccia guardata dalla parte dove e' piu' piatta, a misura vera
+    for nome in nomi:
+        me = bpy.data.objects['gtn_' + nome].data
+        if not me.uv_layers:
+            me.uv_layers.new(name='trama')
+        nl, nf = len(me.loops), len(me.polygons)
+        co, vi, no, ls, lt, mi = np.empty(len(me.vertices) * 3), np.empty(nl, int), np.empty(nf * 3), np.empty(nf, int), np.empty(nf, int), np.empty(nf, int)
+        me.vertices.foreach_get('co', co)
+        me.loops.foreach_get('vertex_index', vi)
+        me.polygons.foreach_get('normal', no)
+        me.polygons.foreach_get('loop_total', lt)
+        me.polygons.foreach_get('loop_start', ls)
+        me.polygons.foreach_get('material_index', mi)
+        lato = np.array([m.get('lato_trama', .024) for m in me.materials])[mi]
+        asse = np.argmax(abs(no.reshape(-1, 3)) * (1, 1.05, 1.02), 1)
+        fa = np.empty(nl, int)
+        fa[np.concatenate([np.arange(a, a + b) for a, b in zip(ls, lt)])] = np.repeat(np.arange(nf), lt)
+        P = co.reshape(-1, 3)[vi] / lato[fa][:, None]
+        A = asse[fa]
+        uv = np.where((A == 0)[:, None], P[:, [1, 2]], np.where((A == 1)[:, None], P[:, [0, 2]], P[:, [0, 1]]))
+        me.uv_layers[0].data.foreach_set('uv', uv.ravel())
+
+
+LETTERE = {}
+
+
+def scritta(p, posa, testo, cx, cy, alto, mat, h, spesso=.0005, grasso=.018, largo=None):  # parola in rilievo, centrata; alto = altezza delle maiuscole
+    if (testo, grasso) not in LETTERE:
+        cu = bpy.data.curves.new('scritta', 'FONT')
+        cu.body, cu.size, cu.resolution_u, cu.offset = testo, 1, 3, grasso
+        ob = bpy.data.objects.new('scritta', cu)
+        me = bpy.data.meshes.new_from_object(ob)
+        V = np.array([v.co[:2] for v in me.vertices])
+        F = [tuple(f.vertices) for f in me.polygons]
+        usi = {}
+        for f in F:
+            for a, b in zip(f, f[1:] + f[:1]):
+                usi[tuple(sorted((a, b)))] = usi.get(tuple(sorted((a, b))), 0) + 1
+        bpy.data.objects.remove(ob)
+        bpy.data.curves.remove(cu)
+        bpy.data.meshes.remove(me)
+        LETTERE[testo, grasso] = V, F, [k for k, n in usi.items() if n == 1]
+    V, F, bordi = LETTERE[testo, grasso]
+    k = alto / .73
+    if largo:
+        k = min(k, largo / np.ptp(V[:, 0]))
+    Q = (V - ((V[:, 0].min() + V[:, 0].max()) / 2, .73 / 2)) * k + (cx, cy)
+    su, giu = p.punti([posa(a, b, h) for a, b in Q]), p.punti([posa(a, b, h - spesso) for a, b in Q])
+    for f in F:
+        p.F.append(tuple(su[i] for i in f))
+        p.M.append(mat)
+    for a, b in bordi:
+        p.F.append((su[a], su[b], giu[b], giu[a]))
+        p.M.append(mat)
+
+
+def striscia_t(P, largo, n=9):  # contorno di una fascia larga uguale lungo i punti, con le punte tonde
+    P = np.asarray(P, float)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    N = np.stack([-T[:, 1], T[:, 0]], 1)
+    r = largo / 2
+    g = np.linspace(0, np.pi, n)[1:-1]
+    fine = [P[-1] + r * (N[-1] * math.cos(a) + T[-1] * math.sin(a)) for a in g]
+    capo = [P[0] + r * (-N[0] * math.cos(a) - T[0] * math.sin(a)) for a in g]
+    return np.vstack([P + N * r, fine, (P - N * r)[::-1], capo])
+
+
+def cornice(p, posa, C, largo, h0, h1, mat):  # filetto lungo un contorno
+    G = [p.punti([posa(a, b, h) for a, b in q]) for q, h in ((C, h0), (C, h1), (scosta(giro_orario(C), -largo), h1), (scosta(giro_orario(C), -largo), h0))]
+    for A, B in zip(G, G[1:]):
+        p.fascia(A, B, mat)
+
+
+def telaio(c, n, su=(0, 0, 1)):  # piano appoggiato in c che guarda verso n: (u di lato, v in alto, h in fuori)
+    c, n = Vector(c), Vector(n).normalized()
+    v = (Vector(su) - n * Vector(su).dot(n)).normalized()
+    u = v.cross(n)
+    return lambda a, b, h: c + u * a + v * b + n * h
+
+
+def rett_t(l, a, r=.004, cx=0, cy=0, n=4):
+    return tondo_ang([(cx - l / 2, cy - a / 2), (cx + l / 2, cy - a / 2), (cx + l / 2, cy + a / 2), (cx - l / 2, cy + a / 2)], r, n)
+
+
+def blocchetto(p, posa, C, h, mat, sm=.0015, h0=0):  # sagoma alta h con lo spigolo tondo, chiusa anche sotto
+    k = len(p.F)
+    piastra(p, posa, C, [(sm, h0), (0, h0 + sm * .5), (0, h - sm), (sm * .3, h - sm * .3), (sm, h)], mat, 1)
+    n = len(C)
+    p.F.append(tuple(p.F[k][0:1]) + tuple(p.F[k + i][0] for i in range(1, n)))
+    p.M.append(mat)
+
+
+def cilindro_(p, posa, a, b, giri_, mat, n=20):  # giri_ = (altezza, raggio), chiuso ai due capi
+    G = [p.punti([posa(a + r * math.cos(t), b + r * math.sin(t), h) for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]) for h, r in giri_]
+    for A, B in zip(G, G[1:]):
+        p.fascia(A, B, mat)
+    for g in (G[0], G[-1]):
+        p.F.append(tuple(g))
+        p.M.append(mat)
+
+
+def piegato(P, r=.05, n=12):  # spezzata con le curve tonde
+    P = [np.array(q, float) for q in P]
+    out = [P[0]]
+    for a, b, c in zip(P, P[1:], P[2:]):
+        d0, d1 = np.linalg.norm(a - b), np.linalg.norm(c - b)
+        s, e = b + (a - b) * min(r / d0, .45), b + (c - b) * min(r / d1, .45)
+        out += [s * (1 - t) ** 2 + b * 2 * t * (1 - t) + e * t * t for t in np.linspace(0, 1, n)]
+    return np.array(out + [P[-1]])
+
+
+def tubo_p(p, P, r, mat, n=20, tappi=True, schiaccia=1, su=None, dritto=False):  # tubo chiuso lungo i punti P; r numero o uno per punto
+    P = np.asarray(P, float)
+    R = np.full(len(P), r) if np.isscalar(r) else np.asarray(r, float)
+    T = np.gradient(P, axis=0) if not dritto else np.tile(P[1] - P[0], (len(P), 1))
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    a = np.array(su if su is not None else ((0, 0, 1.) if abs(T[0][2]) < .8 else (1., 0, 0)), float)
+    giri = []
+    for q, t, rr in zip(P, T, R):
+        a = a - t * (a @ t)
+        a /= np.linalg.norm(a)
+        b = np.cross(t, a)
+        giri.append(p.punti([q + a * rr * schiaccia * math.cos(w) + b * rr * math.sin(w) for w in np.linspace(0, 2 * np.pi, n, endpoint=False)]))
+    for A, B in zip(giri, giri[1:]):
+        p.fascia(A, B, mat)
+    if tappi:
+        for g in (giri[0], giri[-1]):
+            p.F.append(tuple(g))
+            p.M.append(mat)
+
+
+def nastro_p(p, P, L, largo, mat, spesso=.0016):  # cinghia piatta: punti e direzione della larghezza in ognuno
+    P, L = np.asarray(P, float), np.asarray(L, float)
+    T = np.gradient(P, axis=0)
+    giri = []
+    for q, t, l in zip(P, T, L):
+        t = t / np.linalg.norm(t)
+        l = l - t * (l @ t)
+        l /= np.linalg.norm(l)
+        n = np.cross(t, l)
+        giri.append(p.punti([q + l * a * largo / 2 + n * b * spesso / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))
+    for A, B in zip(giri, giri[1:]):
+        p.fascia(A, B, mat)
+    for g in (giri[0], giri[-1]):
+        p.F.append(tuple(g))
+        p.M.append(mat)
+
+
+def fai_vasca():  # pavimento, paratie e ripiano dietro color carrozzeria; di lato, all'altezza delle porte, pannelli di carbonio
     lati_ = alberi(*('gtn_' + n for n in ('carrozzeria', 'parafanghi', 'porte', 'sottoporta', 'finestrini', 'vetrini', 'sfogo_lato', 'presa_lato', 'passaruota')))
-    ALTO_V = .806
-    PROF = filo([(-.935, .768), (-.88, .774), (-.72, .776), (-.62, .768), (-.575, .725), (-.560, .60), (-.545, .34), (-.50, .235), (-.40, .215), (0, .210), (.45, .215), (.56, .240), (.61, .34), (.645, .60), (.69, .715), (.78, .745), (1.10, .750), (1.40, .765), (1.56, .795), (1.615, .835), (1.632, .888)], passo=.02)
+    spig = [(-.935, .768), (-.900, .770), (-.878, .730), (-.868, .45), (-.850, .27), (-.790, .125), (-.720, .105), (.555, .105), (.575, .285), (.665, .285), (.690, .200), (.980, .200), (1.040, .330), (1.080, .475), (1.215, .475),
+            (1.290, .560), (1.330, .730), (1.400, .765), (1.560, .795), (1.615, .835), (1.628, .877)]
+    PROF = ripassa(piegato([(0, *q) for q in spig], .03, 6)[:, 1:], .0125)
+    alto = lambda y: .772 + .034 * float(morbido((y + .74) / .10))
+    NZ = 24
 
     def largo(y, z):
         d = []
@@ -4736,33 +6899,757 @@ def fai_fondo_abitacolo():  # vasca nera e liscia: coi vetri trasparenti non si 
             h = lati_.ray_cast(Vector((.05, y + dy, z + dz)), Vector((1, 0, 0)))
             if h[0]:
                 d.append(h[0].x)
-        return min(min(d) if d else .80, .80) - .016
+        return min(min(d) if d else .82, .82) - .016
 
-    righe = []
-    for y, z in PROF:
-        zz = [z + (max(ALTO_V, z) - z) * float(morbido((y + .74) / .10)) * t for t in np.linspace(0, 1, 10)]
-        righe.append([largo(y, q) for q in zz])
-    W = np.array(righe)
-    for _ in range(5):  # il piu' stretto tra i vicini, poi disteso: niente grinze e mai fuori dalle fiancate
+    quote = [[z + (max(alto(y), z + .004) - z) * t for t in np.linspace(0, 1, NZ)] for y, z in PROF]
+    W = np.array([[largo(y, q) for q in zz] for (y, z), zz in zip(PROF, quote)])
+    for _ in range(4):
         W = np.min([np.vstack([W[:1], W[:-1]]), W, np.vstack([W[1:], W[-1:]])], 0)
-    for _ in range(5):
+        W = np.min([np.hstack([W[:, :1], W[:, :-1]]), W, np.hstack([W[:, 1:], W[:, -1:]])], 0)
+    for _ in range(8):
         W = (np.vstack([W[:1], W[:-1]]) + 2 * W + np.vstack([W[1:], W[-1:]])) / 4
         W[:, 1:-1] = (W[:, :-2] + 2 * W[:, 1:-1] + W[:, 2:]) / 4
     p = Pezzo()
     prima = None
-    for (y, z), w in zip(PROF, W):
-        zz = [z + (max(ALTO_V, z) - z) * float(morbido((y + .74) / .10)) * t for t in np.linspace(0, 1, 10)]
+    for (y, z), w, zz in zip(PROF, W, quote):
         g = p.punti([(w[0] * t, y, z) for t in np.linspace(0, 1, 9)] + [(a, y, q) for a, q in list(zip(w, zz))[1:]])
         if prima:
+            f0 = len(p.F)
             p.fascia(prima, g, 0, False)
+            for k in range(f0, len(p.F)):
+                m = np.mean([p.V[i] for i in p.F[k]], 0)
+                if m[0] > .62 and -.60 < m[1] < .56 and m[2] > .33:
+                    p.M[k] = 1
         prima = g
-    aggiungi_pezzo('fondo_abitacolo', p, [FONDO_A], True, 40).modifiers['specchio'].use_mirror_merge = True
+    aggiungi_pezzo('fondo_abitacolo', p, [INTERNO, CARB_INT], True, 40).modifiers['specchio'].use_mirror_merge = True
+    # soglia: la trave sotto alle porte
+    p = Pezzo()
+    S = [(.640, .104), (.640, .250), (.655, .290), (.690, .305), (.830, .305)]
+    giri = [p.punti([(min(x, .815), y, z) for x, z in S]) for y in np.linspace(-.66, .585, 26)]
+    for a, b in zip(giri, giri[1:]):
+        p.fascia(a, b, 0, False)
+    aggiungi_pezzo('soglie_dentro', p, [INTERNO], True)
+    return W
 
 
-VETRI_ = taglia_vetri()
-for _n in ('finestrini', 'vetrini'):
-    solo_materiali(bpy.data.objects['gtn_' + _n])
-fai_fondo_abitacolo()
+def fai_gabbia():
+    R = .020
+    due, uno = Pezzo(), Pezzo()
+    t = lambda p, P, r=.06: tubo_p(p, piegato(P, r), R, 0)
+    # arco principale dietro al sedile
+    t(uno, [(-.655, .590, .275), (-.652, .600, .660), (-.618, .627, .860), (-.470, .655, 1.098), (.470, .655, 1.098), (.618, .627, .860), (.652, .600, .660), (.655, .590, .275)], .09)
+    # montanti davanti e barra del tetto di lato, traversa sopra al parabrezza
+    t(due, [(.655, -.625, .200), (.668, -.591, .735), (.540, -.112, 1.058), (.505, .080, 1.126), (.498, .170, 1.132), (.468, .640, 1.098)], .07)
+    t(due, [(.658, -.600, .315), (.645, -.422, .600), (.558, -.172, .984)], .05)
+    t(uno, [(-.548, -.104, 1.052), (-.375, -.104, 1.116), (.375, -.104, 1.116), (.548, -.104, 1.052)], .07)
+    # porte: due barre piegate in fuori, unite in mezzo
+    t(due, [(.655, -.615, .308), (.712, -.180, .398), (.712, -.030, .398), (.655, .585, .300)], .10)
+    t(due, [(.668, -.600, .735), (.724, -.160, .510), (.724, -.050, .510), (.655, .595, .640)], .10)
+    # croce dell'arco
+    for s in (-1, 1):
+        t(uno, [(.010 * s, .632, .800), (.462 * s, .652, 1.090)])
+        t(uno, [(.010 * s, .632, .788), (.645 * s, .592, .322)])
+    t(uno, [(-.650, .606, .607), (.650, .606, .607)])
+    # tetto in diagonale
+    t(uno, [(.305, -.100, 1.120), (-.462, .652, 1.100)])
+    t(uno, [(.290, -.098, 1.120), (.498, .080, 1.126)])
+    # puntoni verso dietro, traversa bassa e diagonale
+    t(due, [(.468, .665, 1.094), (.488, 1.195, .480)])
+    t(due, [(.650, .610, .655), (.500, 1.118, .572)])
+    t(uno, [(-.485, 1.128, .558), (.485, 1.128, .558)])
+    t(uno, [(.464, .662, 1.090), (-.482, 1.160, .522)])
+    # fazzoletti di lamiera agli incroci e piastre a terra
+    q = telaio((0, .632, .794), (0, 1, -.05))
+    for h in (-.021, .019):
+        blocchetto(uno, q, tondo_ang([(-.110, .078), (-.018, .010), (-.018, -.010), (-.110, -.086), (.110, -.086), (.018, -.010), (.018, .010), (.110, .078)], .008, 4), h + .002, 0, .0006, h)
+    for y, z, l in ((-.622, .200, .10), (.590, .285, .09)):
+        blocchetto(due, telaio((.655, y, z), (0, 0, 1), (0, 1, 0)), rett_t(.10 if y < 0 else .055, l, .012), .006, 0)
+    # imbottiture nere vicino alla testa
+    def imbotti(p, A, B, r=.034):
+        A, B = np.array(A), np.array(B)
+        tubo_p(p, [A + (B - A) * k for k in (0, .012, .03, .5, .97, .988, 1)], [r * .78, r * .93, r, r, r, r * .93, r * .78], 1, 24)
+    imbotti(due, (.620, -.415, .853), (.546, -.137, 1.038))
+    imbotti(due, (.497, .200, 1.130), (.470, .605, 1.101))
+    imbotti(uno, (.120, .655, 1.098), (.445, .655, 1.098))
+    imbotti(uno, (.170, .033, 1.116), (-.130, .327, 1.108))
+    imbotti(uno, (-.130, -.104, 1.116), (.350, -.104, 1.116))
+    P = piegato([(.6506, -.4985, .478), (.645, -.422, .600), (.590, -.264, .842)], .05)
+    P = np.vstack([P[:1], P[:1] + (P[1] - P[0]) * .1, P[1:-1], P[-1:] - (P[-1] - P[-2]) * .04, P[-1:]])
+    tubo_p(due, P, [.024] + [.030] * (len(P) - 2) + [.024], 1, 24)
+    aggiungi_pezzo('gabbia_lati', due, [INTERNO, IMBOTTITURA], True, 40)
+    aggiungi_pezzo('gabbia', uno, [INTERNO, IMBOTTITURA], False, 40)
 
 
-result = {'prese': PRESE, 'fari': FARI, 'passaruota': VANI, 'ruote': RUOTE, 'pezzi': PEZZI, 'alette': ALETTE, 'splitter_mm': SCARTO_SPLITTER, 'punti': len(chiavi), 'facce': len(facce), 'errore_max_mm': round(err * 1000, 2), 'disteso_mm': DISTESO, 'bocca_cofano': BOCCA_COFANO, 'montanti': MONTANTI, 'sfoghi': SFOGHI, 'chiusure': CHIUSURE, 'traino': TRAINO, 'sfogo_lato': SFOGO_LATO, 'fianco': FIANCO_, 'presa_lato': PRESA_LATO, 'vetri': VETRI_}
+SED_X = .325
+SED_L = filo([(-.165, .322), (-.120, .338), (-.050, .325), (.050, .275), (.150, .238), (.250, .222), (.330, .248), (.385, .335), (.430, .460), (.466, .590), (.488, .730), (.496, .870), (.500, 1.000), (.506, 1.075)], passo=.0125)
+SED_S = np.r_[0, np.cumsum(np.linalg.norm(np.diff(SED_L, axis=0), axis=1))]
+
+
+def fai_sedile():  # guscio di carbonio con le sponde alte: cosce, fianchi, spalle e testa
+    s, n = SED_S / SED_S[-1], len(SED_S)
+    liscia_t = lambda T: liscia(np.interp(s, *zip(*T))[:, None], 14)[:, 0]
+    A = liscia_t([(0, .195), (.10, .200), (.30, .195), (.42, .190), (.55, .185), (.65, .215), (.72, .250), (.79, .225), (.85, .120), (.92, .100), (1, .092)])
+    H = liscia_t([(0, .030), (.06, .055), (.18, .105), (.32, .170), (.42, .185), (.52, .165), (.62, .165), (.71, .205), (.78, .190), (.84, .165), (.90, .215), (.96, .200), (1, .150)])
+    ang = liscia_t([(0, 80), (.22, 86), (.36, 105), (.50, 150), (.62, 172), (1, 180)])  # dove guardano le sponde: su sul cuscino, avanti sullo schienale
+    ndir = np.stack([np.cos(np.radians(ang)), np.sin(np.radians(ang))], 1)
+    NI = 26
+    giri = []
+    for k in range(n):
+        a, h = A[k], H[k]
+        dentro_ = np.array([(0, 0), (.45 * a, 0), (.80 * a, .006), (a + .004, min(.030, .3 * h)), (a + .020, .5 * h), (a + .028, .86 * h), (a + .040, h)])
+        fuori_ = np.array([(0, -.045), (.45 * a, -.044), (.80 * a, -.038), (a + .030, -.016), (a + .058, .42 * h), (a + .064, .84 * h), (a + .052, h - .001)])
+        c = []
+        for q in (dentro_, fuori_):
+            q = filo(q, passo=.002)
+            l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+            c.append(np.stack([np.interp(np.linspace(0, l[-1], NI), l, q[:, j]) for j in (0, 1)], 1))
+        d, f = c
+        e = min(SED_S[k], SED_S[-1] - SED_S[k]) / .040  # ai due capi il bordo si chiude tondo
+        q = .10 + .90 * math.sqrt(max(0, 1 - (1 - min(e, 1)) ** 2))
+        m = (d + f) / 2
+        giri.append((m + (d - m) * q, m + (f - m) * q))
+    p = Pezzo()
+
+    def spazio(k, Q):
+        c = SED_L[k]
+        return [(SED_X + x, c[0] + ndir[k][0] * z, c[1] + ndir[k][1] * z) for x, z in Q]
+
+    righe = []
+    for k, (d, f) in enumerate(giri):
+        D = np.vstack([d[::-1] * (-1, 1), d[1:]])
+        F = np.vstack([f[::-1] * (1, 1), f[1:] * (-1, 1)])
+        righe.append(p.punti(spazio(k, np.vstack([D, F]))))
+    nd = 2 * NI - 1
+    for g, h in zip(righe, righe[1:]):
+        for i in range(len(g)):
+            j = (i + 1) % len(g)
+            p.F.append((g[i], g[j], h[j], h[i]))
+            p.M.append(0 if i <= nd - 1 or i == len(g) - 1 else 1)
+    for g in (righe[0], righe[-1]):
+        for i in range(nd - 1):
+            p.F.append((g[i], g[i + 1], g[2 * nd - 2 - i], g[2 * nd - 1 - i]))
+            p.M.append(0)
+    # punti sulla stoffa: (quanto lungo il sedile 0-1, di lato, sollevato)
+    def su_sed(t, x, h=0):
+        k = np.interp(t, s, np.arange(n))
+        i = min(int(k), n - 2)
+        w = k - i
+        c, d = SED_L[i] * (1 - w) + SED_L[i + 1] * w, ndir[i] * (1 - w) + ndir[i + 1] * w
+        a, H_ = A[i], H[i]
+        z = float(np.interp(abs(x), [0, .45 * a, .80 * a, a + .004, a + .020], [0, 0, .006, min(.03, .3 * H_), .5 * H_])) + h
+        return np.array((SED_X + x, c[0] + d[0] * z, c[1] + d[1] * z))
+
+    # cuciture dei cuscini e passaggi delle cinture
+    for t in (.17, .46, .60, .845):
+        a = float(np.interp(t, s, A)) * .86
+        tubo_p(p, [su_sed(t, x, .0005) for x in np.linspace(-a, a, 25)], .0022, 2, 8)
+    for x in (-.085, .085):
+        P0 = su_sed(.800, x)
+        q = telaio(P0, (0, -1, .03))
+        C = pillola(.085, .036, 28)
+        piastra(p, q, C, [(-.004, -.004), (-.004, .003), (-.001, .005), (.002, .004), (.003, .0008)], 1, 1)
+        piastra(p, q, pillola(.079, .030, 28), [(0, .0008), (0, .0012)], 3, 1)
+    q = telaio(su_sed(.225, 0), (0, -.18, 1), (0, 1, 0))
+    piastra(p, q, pillola(.075, .034, 28), [(-.004, -.004), (-.004, .003), (-.001, .005), (.002, .004), (.003, .0008)], 1, 1)
+    piastra(p, q, pillola(.069, .028, 28), [(0, .0008), (0, .0012)], 3, 1)
+    lu = SED_S[-1]
+    scritta(p, lambda u, v, h: su_sed(.115 - v / lu, -u, h), 'BINOTTO', 0, 0, .030, 5, .0012, .0022, .01)
+    scritta(p, lambda u, v, h: su_sed(.905 + v / lu, u, h), 'BINOTTO GT', 0, 0, .017, 5, .0012, .0022, .01)
+    # staffe di fianco e slitte a terra
+    for x in (-1, 1):
+        q = telaio((SED_X + x * .262, .130, .106), (x, 0, 0))
+        C = tondo_ang([(-.200, 0), (.200, 0), (.200, .030), (.150, .175), (.085, .175), (.045, .060), (-.045, .060), (-.085, .150), (-.150, .150), (-.200, .030)], .012, 5)
+        blocchetto(p, q, C if x > 0 else C * (-1, 1), .006, 1)
+        for a, b in ((-.118, .125), (.118, .150)):
+            cilindro_(p, q, a * x, b, [(-.012, .011), (.009, .011), (.011, .009)], 4, 16)
+    ob = aggiungi_pezzo('sedile', p, [TESSUTO, CARB_INT, NASTRO_C, BUIO, ACCIAIO, FILO_B], False, 50)
+
+    # cinture a sei punti con la fibbia rossa
+    p = Pezzo()
+    tf = .355
+    fib = su_sed(tf, 0, .022)
+    lato = np.array((1., 0, 0))
+    for x in (-1, 1):
+        T = np.linspace(.800, tf + .035, 40)
+        X = np.interp(T, [tf + .035, .50, .68, .80], [.020, .045, .080, .085]) * x
+        P = [su_sed(t, a, .0045 + .012 * float(np.interp(t, [tf + .035, .5], [1, 0]))) for t, a in zip(T, X)]
+        nastro_p(p, liscia(np.array(P), 6), [lato] * len(P), .048, 0)
+        i = 17
+        q = telaio(P[i], P[i] - su_sed(T[i], X[i], -.02), np.array(P[i - 1]) - P[i + 1])
+        blocchetto(p, q, rett_t(.062, .030, .005), .005, 2, .001)
+        # ventrale: dal fianco alla fibbia
+        U = np.linspace(1, .10, 22)
+        a = float(np.interp(tf, s, A)) + .010
+        P = np.array([su_sed(tf + .035 * u ** 2, x * a * u, .007 + .012 * (1 - u)) for u in U])
+        P = np.vstack([[P[0] + (x * .012, .010, .035)], P])
+        nastro_p(p, liscia(P, 4), [(0, .45, .9)] * len(P), .048, 0)
+        P = np.array([su_sed(t, x * .012, .005 + .012 * float(np.interp(t, [.24, tf - .03], [0, 1]))) for t in np.linspace(.235, tf - .02, 12)])
+        nastro_p(p, P, [lato] * len(P), .022, 0)
+    q = telaio(fib, np.array((0, *ndir[int(np.argmin(abs(s - tf)))])), (0, .6, .8))
+    cilindro_(p, q, 0, 0, [(-.008, .030), (.004, .031), (.008, .029), (.0085, .026)], 2, 28)
+    cilindro_(p, q, 0, 0, [(.008, .023), (.014, .023), (.017, .020)], 1, 28)
+    blocchetto(p, q, rett_t(.044, .010, .004), .021, 1, .001, .015)
+    aggiungi_pezzo('cinture', p, [NASTRO_C, ROSSO, ACCIAIO], False)
+    return ob
+
+
+def fai_plancia():
+    # sezione: dal parabrezza fino al labbro verso chi guida, poi sotto
+    vetro = alberi('gtn_parabrezza')
+    X = np.linspace(-.632, .632, 65)
+    p = Pezzo()
+    giri = []
+    for x in X:
+        y0 = -.905 + .15 * (abs(x) / .6) ** 2.4
+        su = [(y0, .786), (y0 + .06, .803), (-.68, .816), (-.56, .815), (-.500, .809), (-.474, .800), (-.464, .784), (-.468, .752), (-.486, .722), (-.482, .702), (-.462, .684), (-.456, .655), (-.464, .624), (-.495, .603), (-.600, .592)]
+        L = filo([(0, *q) for q in su], passo=.004)[:, 1:]
+        k = int(np.argmin(((L - (-.4725, .7990)) ** 2).sum(1)))  # qui finisce la stoffa e comincia il carbonio: stessa fila di punti per tutta la larghezza
+        l = np.r_[np.linspace(0, k, 31)[:-1], np.linspace(k, len(L) - 1, 28)]
+        L = np.stack([np.interp(l, np.arange(len(L)), L[:, k]) for k in (0, 1)], 1)
+        for q in L:
+            if q[1] > .74 and q[0] < -.55:
+                h = vetro.ray_cast(Vector((x, q[0], .60)), Vector((0, 0, 1)))
+                if h[0]:
+                    q[1] = min(q[1], h[0].z - .022)
+        giri.append(p.punti([(x, a, b) for a, b in L]))
+    for a, b in zip(giri, giri[1:]):
+        f0 = len(p.F)
+        p.fascia(a, b, 0, False)
+        for k in range(f0, len(p.F)):
+            if k - f0 >= 30:
+                p.M[k] = 1
+    for g in (giri[0], giri[-1]):
+        p.F.append(tuple(g))
+        p.M.append(0)
+    # bocchette contro l'appannamento, vicino al vetro
+    for x0 in (-.33, .33):
+        for k in range(15):
+            x = x0 + (k - 7) * .021
+            y = -.812 + .10 * abs(x) ** 2
+            h = alberi_plancia(p, x, y)
+            blocchetto(p, telaio((x, y, h), (0, 0, 1), (0, 1, 0)), rett_t(.013, .044, .004), .0012, 2, .0004, -.002)
+    # chiusura nera tra la plancia e il bordo del vetro: da dentro non si deve vedere sotto al cofano
+    su_vetro = lambda x, y: vetro.ray_cast(Vector((x, y, .60)), Vector((0, 0, 1)))[0]
+    B = []
+    for x in np.linspace(.004, .60, 41):
+        y = next((y for y in np.arange(-1.0, -.55, .002) if su_vetro(x, y)), None)
+        if y is not None:
+            B.append((x, y))
+    y1 = B[-1][1]
+    for y in np.linspace(y1 + .012, -.500, 24):
+        x = next((x for x in np.arange(.76, .50, -.002) if su_vetro(x, y)), None)
+        if x is not None and x > B[-1][0] - .02:
+            B.append((x, y))
+    B = liscia(np.array(B), 3)
+    T = np.gradient(B, axis=0)
+    N = np.stack([-T[:, 1], T[:, 0]], 1) / np.linalg.norm(T, axis=1)[:, None]  # verso l'abitacolo
+    N[0] = 0, 1
+    for s in (1, -1):
+        fuori_, dentro_ = [], []
+        for (x, y), n in zip(B, N):
+            q = np.array((x, y)) + n * .010
+            h = su_vetro(*q)
+            z = (h.z if h else su_vetro(x, y).z if su_vetro(x, y) else .80) - .003
+            fuori_.append((s * (q[0] if fuori_ else -.002), q[1], z))
+            dentro_.append((s * (min(x * .95, .612) if dentro_ else -.002), max(y + .05, -.880 + .15 * (min(x, .612) / .6) ** 2.4), .780))
+        a, b = p.punti(fuori_), p.punti(dentro_)
+        p.fascia(a, b, 2, False)
+    # cassa dello schermo: esce tutta davanti alla plancia, con la palpebra in alto
+    def giro_c(d):  # contorno visto da chi guida, rientrato di d
+        return tondo_ang([(-.152 + d, .722 + d), (.152 - d, .722 + d), (.152 - d, .881 - d), (-.152 + d, .881 - d)], .034 - d, 9)
+    righe = []
+    for y, k, d in ((-.735, .02, 0), (-.690, .34, 0), (-.640, .68, 0), (-.590, .90, 0), (-.540, 1, 0), (-.450, 1, 0), (-.424, 1, 0), (-.420, 1, .0015), (-.419, 1, .004), (-.421, 1, .0065), (-.426, 1, .0080), (-.468, 1, .0080)):
+        incl = float(morbido((y + .54) / .08))  # davanti e' inclinata come lo schermo
+        righe.append(p.punti([(SED_X + a, y - incl * .20 * (b - .802) + (.016 * float(morbido((b - .80) / .06)) if -.46 < y else 0), b if b < .796 else .796 + (b - .796) * k) for a, b in giro_c(d)]))
+    for a, b in zip(righe, righe[1:]):
+        p.fascia(a, b, 0)
+    p.F.append(tuple(righe[-1]))
+    p.M.append(2)
+    aggiungi_pezzo('plancia', p, [TESSUTO, CARB_INT, BUIO], False, 40)
+
+    # targhetta con le lettere di metallo dal lato del passeggero
+    p = Pezzo()
+    scritta(p, telaio((-.420, -.4600, .7760), (0, 1, 0)), 'BINOTTO GT', 0, 0, .0150, 0, 0, .0040, .02)
+    aggiungi_pezzo('targhetta', p, [FILO_B], False)
+
+    # schermo largo, spento dietro e acceso davanti: marcia al centro, riquadri di dati ai lati
+    p = Pezzo()
+    q = telaio((SED_X, -.436, .802), (0, 1, .20))
+    blocchetto(p, q, rett_t(.262, .128, .010), .0, 0, .003, -.030)
+    piastra(p, q, rett_t(.250, .116, .006), [(0, -.0005), (0, .0008)], 1, 1)
+    r = lambda x, y, l, a, m, h=.0016: piastra(p, q, rett_t(l, a, min(l, a) * .18, x, y, 3), [(0, .0006), (0, h)], m, 1)
+    s = lambda t, x, y, a, m, l=None: scritta(p, q, t, x, y, a, m, .0022, .0012, .012, l)
+    cornice(p, q, rett_t(.056, .062, .004, 0, .010), .0016, .0006, .0018, 3)
+    s('N', 0, .010, .040, 2)
+    cornice(p, q, rett_t(.056, .0115, .002, 0, .0500), .0009, .0006, .0018, 3)
+    s('GIRO 11', 0, .0500, .0055, 2)
+    for k, (a, b, m) in enumerate((('MAP', '4', 4), ('AC', '3', 9), ('FRE', '3', 5), ('BEN', '2', 7))):  # a sinistra: programmi scelti
+        y = .042 - k * .0150
+        cornice(p, q, rett_t(.034, .0120, .002, -.1035, y), .0009, .0006, .0018, m)
+        s(a, -.1085, y, .0052, 2)
+        s(b, -.0925, y, .0058, 2)
+    for k, (a, b) in enumerate((('OLIO', '92'), ('ACQUA', '84'), ('BENZ', '61'), ('BATT', '13.8'))):
+        y = .042 - k * .0150
+        r(-.0585, y, .046, .0125, 9 if k % 2 == 0 else 3)
+        s(a, -.0690, y, .0046, 2, .020)
+        s(b, -.0465, y, .0052, 2)
+    cornice(p, q, rett_t(.084, .0300, .003, .0790, .0345), .0009, .0006, .0018, 3)  # a destra: tempi
+    s('TEMPO', .0790, .0440, .0042, 9)
+    s('1:47.32', .0790, .0310, .0100, 2)
+    cornice(p, q, rett_t(.084, .0125, .002, .0790, .0105), .0009, .0006, .0018, 3)
+    s('ULTIMO 1:48.05', .0790, .0105, .0050, 2, .074)
+    r(.0610, -.0060, .048, .0125, 9)
+    s('FRENI', .0610, -.0060, .0050, 2)
+    s('54.5', .1050, -.0060, .0062, 2)
+    for x, a, m in ((-.0975, 'TC LA 4', 7), (-.0490, 'TC LO 5', 4), (0, 'ABS 6', 5), (.0490, 'GOMME', 6), (.0975, 'ASCIUTTO', 4)):  # sotto: aiuti alla guida
+        r(x, -.0425, .0440, .0165, m)
+        r(x, -.0425, .0415, .0140, 1, .0020)
+        scritta(p, q, a, x, -.0425, .0058, 2, .0026, .0010, .012, .036)
+    # lucine del cambio di marcia sulla palpebra
+    for k in range(10):
+        cilindro_(p, q, (k - 4.5) * .0135, .0655, [(-.002, .0036), (.002, .0036), (.0028, .0026)], (4, 4, 4, 5, 5, 5, 6, 6, 3, 3)[k], 12)
+    # schermo piccolo della telecamera dietro, sulla plancia a destra
+    q2 = telaio((-.135, -.520, .862), (.30, 1, .12))
+    blocchetto(p, q2, rett_t(.150, .078, .008), 0, 0, .003, -.022)
+    piastra(p, q2, rett_t(.138, .066, .004), [(0, -.0005), (0, .0008)], 1, 1)
+    q3 = telaio((-.1425, -.545, .806), (0, 0, 1), (.30, 1, 0))  # piede: resta dietro allo schermo
+    blocchetto(p, q3, rett_t(.050, .016, .005), .050, 0)
+    blocchetto(p, q3, rett_t(.080, .050, .010), .010, 0, .002, -.004)
+    aggiungi_pezzo('schermi', p, [IMBOTTITURA, SCHERMO] + LUCI_INT, False)
+
+    # bocchettoni dell'aria per chi guida
+    p = Pezzo()
+    for A, B, rr in (((.085, -.520, .826), (.085, -.352, .838), .034), ((-.128, -.300, .505), (-.112, -.108, .462), .029)):
+        A, B = np.array(A), np.array(B)
+        prof = [(k, rr + (.0011 if i % 2 else -.0004)) for i, k in enumerate(np.linspace(0, .85, 41))] + [(.86, rr), (.87, rr + .004), (1, rr + .004), (1.004, rr + .002), (1.0, rr - .003), (.55, rr - .005)]
+        tubo_p(p, [A + (B - A) * k for k, _ in prof], [k for _, k in prof], 0, 28, dritto=True)
+        p.M[-1] = 1
+    aggiungi_pezzo('bocchettoni_aria', p, [IMBOTTITURA, BUIO], False, 40)
+
+
+def alberi_plancia(p, x, y):  # altezza della plancia gia' fatta, sotto a (x, y)
+    from mathutils.bvhtree import BVHTree
+    if not hasattr(p, 'albero'):
+        p.albero = BVHTree.FromPolygons([Vector(v) for v in p.V], [f for f in p.F if len(f) == 4])
+    h = p.albero.ray_cast(Vector((x, y, .95)), Vector((0, 0, -1)))
+    return h[0].z if h[0] else .80
+
+
+def fai_volante():  # misure e disposizione dei comandi prese dalle foto: piastra di carbonio, due fasce nere coi tasti, quattro manopole
+    c, n = Vector((SED_X, -.141, .760)), Vector((0, .974, .228))
+    q = telaio(c, n)  # u = a destra di chi guida
+    p = Pezzo()
+    NERO, CARB, ACC, BIANCO, BLU, VERDE, GIALLO, ROSSO_, VIOLA, ARANCIO, AZZURRO, ORO, GOMMA_ = range(13)
+
+    # piastra: corna in alto, braccetti in basso
+    m = [(0, .063), (-.052, .065), (-.075, .078), (-.118, .104), (-.140, .110), (-.153, .101), (-.150, .083), (-.108, .054), (-.101, .040), (-.098, .012), (-.091, -.030), (-.094, -.056), (-.114, -.080), (-.100, -.102), (-.070, -.084),
+         (-.052, -.067), (0, -.065)]
+    C = tondo_ang(m + [(-a, b) for a, b in m[-2:0:-1]], .011, 6)
+    piastra(p, q, C, [(.004, -.012), (0, -.009), (0, .0055), (.0012, .0085), (.0035, .0105), (.0070, .0118)], CARB, .02)
+    k = p.punti([q(a, b, -.012) for a, b in scosta(giro_orario(C), -.004)])
+    p.F.append(tuple(k))
+    p.M.append(NERO)
+    # leggero gradino attorno al centro, come lo stampo vero
+    C2 = tondo_ang([(-.064, .054), (.064, .054), (.0585, -.046), (.046, -.057), (-.046, -.057), (-.0585, -.046)], .010, 6)
+    piastra(p, q, C2, [(0, .0114), (.0012, .0130), (.0024, .0134)], CARB, .02)
+
+    # manici di gomma con l'appoggio per il pollice, barra bassa di carbonio e due anelli dove si uniscono
+    for x in (-1, 1):
+        G = filo([(-.139, .088), (-.1545, .060), (-.1605, .018), (-.1565, -.024), (-.1420, -.060), (-.1160, -.084)], passo=.005)
+        s = np.linspace(0, 1, len(G))
+        r = .0140 + .0034 * np.exp(-((s - .33) / .10) ** 2) + .0014 * np.exp(-((s - .72) / .12) ** 2) - .0030 * np.exp(-(s / .07) ** 2)
+        tubo_p(p, [q(x * a, b, -.001) for a, b in G], r, GOMMA_, 24, schiaccia=1.18, su=n)
+        a, b = np.array((-.1160, -.084)), np.array((-.0985, -.0915))
+        for t in (0, .55):
+            u = a + (b - a) * t
+            tubo_p(p, [q(x * (u + (b - a) * k)[0], (u + (b - a) * k)[1], -.001) for k in (0, .10)], .0151, ACC, 24, schiaccia=1.16, su=n)
+    G = filo([(-.1160, -.084), (-.0940, -.0930), (-.060, -.0965), (0, -.0970), (.060, -.0965), (.0940, -.0930), (.1160, -.084)], passo=.005)
+    tubo_p(p, [q(a, b, -.001) for a, b in G], .0140, CARB, 24, schiaccia=1.12, su=n)
+
+    # fasce nere coi tasti e le loro viti
+    tasti = {-1: (('HB', BLU), ('RAD', VERDE), ('CRK', NERO), ('OK', ROSSO_), ('RVS', ARANCIO), ('F-', VIOLA)), 1: (('PIT', ROSSO_), ('<>', AZZURRO), ('WIP', NERO), ('FCY', GIALLO), ('DRK', AZZURRO), ('F+', VIOLA))}
+    dove = ((.1255, .0850), (.1070, .0735), (.0900, .0605), (.0815, .0150), (.0790, -.0050), (.0765, -.0250))
+    for x in (-1, 1):
+        L = filo([(-.1390, .0935), (-.1070, .0735), (-.0905, .0610), (-.0830, .0420), (-.0815, .0150), (-.0745, -.0415)], passo=.004)
+        C = striscia_t(L, .0245)
+        C = C if x < 0 else C * (-1, 1)
+        piastra(p, q, C, [(0, .0095), (0, .0150), (.0012, .0166), (.0024, .0170)], NERO, .012)
+        cornice(p, q, scosta(giro_orario(C), -.0030), .0007, .0165, .0174, GOMMA_)
+        for (a, b), (nome, col) in zip(dove, tasti[x]):
+            a *= x
+            cilindro_(p, q, a, b, [(.0165, .0086), (.0182, .0086), (.0188, .0080), (.0188, .0070)], GOMMA_, 28)
+            cilindro_(p, q, a, b, [(.0180, .0066), (.0206, .0066), (.0213, .0060), (.0216, .0050)], col, 28)
+            if nome == '<>':
+                r = .0030
+                piastra(p, q, np.array([(a - r, b), (a, b - r), (a + r, b), (a, b + r)]), [(0, .0214), (0, .0220)], BIANCO, 1)
+            else:
+                scritta(p, q, nome, a, b, .0040, BIANCO, .0220, .0008, .02, .0088)
+        for a, b in ((-.1400, .0940), (-.0838, .0400), (-.0745, -.0410)):
+            vite(p, lambda u, v, h: q(u, v, h), x * a, b, .0033, ACC, .0168)
+
+    # manopole: anello colorato con la sigla, corona graduata, pomello a becco con la tacca bianca
+    def manopola(a, b, col, nome, giro):
+        R0, R1 = .0190, .0136
+        cilindro_(p, q, a, b, [(.0125, R0 + .0014), (.0142, R0 + .0014), (.0148, R0 + .0008)], GOMMA_, 40)
+        g = [p.punti([q(a + r * math.cos(t), b + r * math.sin(t), h) for t in np.linspace(0, 2 * np.pi, 41)]) for r, h in ((R0, .0140), (R0, .0154), (R0 - .0005, .0158), (R1, .0158), (R1, .0150))]
+        for A, B in zip(g, g[1:]):
+            for i in range(40):
+                p.F.append((A[i], A[i + 1], B[i + 1], B[i]))
+                p.M.append(col(i / 40) if callable(col) else col)
+        cilindro_(p, q, a, b, [(.0140, R1), (.0156, R1), (.0162, R1 - .0006)], GOMMA_, 32)
+        for k in range(12):  # tacche
+            t = math.radians(k * 30)
+            u, v = math.cos(t), math.sin(t)
+            if abs(math.degrees(math.atan2(v, u)) + 90) > 40:
+                piastra(p, q, np.array([(a + u * r - v * s, b + v * r + u * s) for r, s in ((.0118, -.0002), (.0130, -.0002), (.0130, .0002), (.0118, .0002))]), [(0, .0158), (0, .0165)], BIANCO, 1)
+        if nome:
+            for i, l in enumerate(nome):  # la sigla gira lungo l'anello
+                t = math.radians(90 - (i - (len(nome) - 1) / 2) * 13)
+                e, f = (math.sin(t), -math.cos(t)), (math.cos(t), math.sin(t))
+                if l != ' ':
+                    scritta(p, lambda u, v, h: q(a + f[0] * .0163 + e[0] * u + f[0] * v, b + f[1] * .0163 + e[1] * u + f[1] * v, h), l, 0, 0, .0028, BIANCO, .0162, .0004, .02)
+        cs, sn = math.cos(giro), math.sin(giro)
+        w = lambda u, v, h: q(a + u * cs - v * sn, b + u * sn + v * cs, h)
+        cilindro_(p, w, 0, 0, [(.0158, .0104), (.0200, .0104), (.0212, .0094)], NERO, 28)
+        blocchetto(p, w, tondo_ang([(-.0045, -.0100), (.0045, -.0100), (.0036, .0118), (-.0036, .0118)], .0022, 5), .0302, NERO, .0010, .0200)
+        blocchetto(p, w, rett_t(.0011, .0085, .0004, 0, .0068, 2), .0306, BIANCO, .0001, .0298)
+
+    manopola(-.0375, .0335, ROSSO_, 'TC LAT', .10)
+    manopola(.0375, .0335, VERDE, 'TC LONG', -.15)
+    manopola(.0310, -.0330, BLU, 'ABS', -.25)
+    # quella di sotto a sinistra ha gli spicchi colorati: programmi del motore, consumo, schermo
+    giri_ = ((.09, AZZURRO), (.18, VERDE), (.33, VERDE), (.45, GIALLO), (.55, BIANCO), (.70, NERO), (.85, NERO), (.94, ARANCIO), (1.01, ROSSO_))
+    manopola(-.0310, -.0330, lambda t: next(m for a, m in giri_ if t < a), '', -1.25)
+    for t, s, m in ((.255, 'MAP', NERO), (.39, 'DIS', NERO), (.50, 'DIM', NERO), (.625, 'FC3', BIANCO), (.775, 'FC2', BIANCO), (.09, 'AC', NERO)):
+        scritta(p, q, s, -.0310 + .0163 * math.cos(2 * math.pi * t), -.0330 + .0163 * math.sin(2 * math.pi * t), .0021, m, .0162, .0004, .015)
+
+    # stemma nostro: scudo d'oro, B rossa in alto e bandiera a scacchi sotto
+    S = [(-.0145, .0190), (0, .0205), (.0145, .0190), (.0150, .0020), (.0110, -.0120), (0, -.0215), (-.0110, -.0120), (-.0150, .0020)]
+    e = lambda u, v, h: q(u, v + .0015, h)
+    S = tondo_ang(S, .0035, 5)
+    piastra(p, e, S, [(0, .0128), (0, .0150), (.0008, .0156)], ORO, .01)
+    D = scosta(giro_orario(S), -.0017)
+    piastra(p, e, D, [(0, .0154), (0, .0160)], NERO, .01)
+    scritta(p, e, 'BINOTTO', 0, .0140, .0036, ORO, .0166, .0006, .015, .0225)
+    piastra(p, e, rett_t(.0250, .0008, .0002, 0, .0106, 2), [(0, .0158), (0, .0165)], ORO, 1)
+    scritta(p, e, 'B', 0, .0046, .0088, ROSSO_, .0168, .0008, .04)
+    piastra(p, e, rett_t(.0245, .0007, .0002, 0, -.0014, 2), [(0, .0158), (0, .0165)], ORO, 1)
+    for i in range(8):
+        for j in range(5):
+            u, v = (i - 3.5) * .0029, -.0034 - j * .0029
+            if (i + j) % 2 == 0 and sta_dentro(np.array([(u + a, v + b) for a in (-.0014, .0014) for b in (-.0014, .0014)]), D).all():
+                piastra(p, e, np.array([(u - .00145, v - .00145), (u + .00145, v - .00145), (u + .00145, v + .00145), (u - .00145, v + .00145)]), [(0, .0158), (0, .0164)], BIANCO, 1)
+
+    # palette del cambio di carbonio, scatola elettronica, mozzo con lo sgancio rapido rosso
+    for x in (-1, 1):
+        blocchetto(p, q, tondo_ang([(x * .050, .026), (x * .120, .046), (x * .1300, .036), (x * .1290, .002), (x * .118, -.034), (x * .050, -.016)], .008, 5), -.0265, CARB, .001, -.0300)
+        blocchetto(p, q, rett_t(.030, .030, .005, x * .060, .004), -.012, NERO, .001, -.030)
+        scritta(p, q, '+' if x > 0 else '-', x * .112, .020, .010, BIANCO, -.0261, .0005, .02)
+    blocchetto(p, q, tondo_ang([(-.064, .050), (.064, .050), (.060, -.050), (-.060, -.050)], .012, 5), -.010, NERO, .002, -.026)
+    cilindro_(p, q, 0, 0, [(-.036, .034), (-.024, .034)], ACC, 32)
+    cilindro_(p, q, 0, 0, [(-.050, .028), (-.049, .0305), (-.040, .0305), (-.038, .028)], ROSSO_, 32)
+    for k in range(16):  # zigrinatura dell'anello rosso
+        t = k * math.pi / 8
+        blocchetto(p, telaio(q(.0300 * math.cos(t), .0300 * math.sin(t), -.0445), q(math.cos(t), math.sin(t), 0) - c, n), rett_t(.0045, .0080, .001, n=2), .0022, ROSSO_, .0004, -.001)
+    cilindro_(p, q, 0, 0, [(-.075, .024), (-.060, .024), (-.049, .026)], ACC, 28)
+    A = np.array(q(0, 0, -.070))
+    tubo_p(p, [A, A + (np.array((SED_X, -.500, .672)) - A)], .021, NERO, 20)
+    blocchetto(p, telaio(A + np.array((0, -.10, -.022)), (0, .97, .23)), rett_t(.120, .070, .015), .050, NERO, .004)
+    # cavo a molla fra volante e plancia
+    P = filo([q(-.040, -.030, -.026), q(-.055, -.034, -.075), q(-.058, -.050, -.170), q(-.052, -.030, -.290), (SED_X + .055, -.474, .705)], passo=.0012)
+    T = np.gradient(P, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    X = np.cross(T, (1., 0, 0))
+    X /= np.linalg.norm(X, axis=1)[:, None]
+    Y = np.cross(T, X)
+    s = np.linspace(0, 1, len(P))
+    w = np.minimum(1, np.minimum(s, 1 - s) / .10)[:, None] * .0085
+    f = s[:, None] * 2 * np.pi * 24
+    tubo_p(p, P + X * np.cos(f) * w + Y * np.sin(f) * w, .0021, NERO, 8)
+    aggiungi_pezzo('volante', p, [IMBOTTITURA, CARB_INT, ACCIAIO] + LUCI_INT + [ORO_INT, GOMMA_V], False, 40)
+
+
+def fai_consolle():
+    p = Pezzo()
+    CARB, NERO, ACC, BIANCO, BLU, VERDE, GIALLO, ROSSO_, VIOLA, ARANCIO = range(10)
+    # torre che scende dalla plancia, inclinata verso dietro, poi il tunnel
+    giri = []
+    for z, y in ((.780, -.395), (.735, -.378), (.60, -.322), (.50, -.280), (.42, -.246), (.30, -.225), (.104, -.215)):
+        C = tondo_ang([(-.205, -.62), (.095, -.62), (.095, y), (-.205, y)], .022, 6)
+        giri.append(p.punti([(a, b, z) for a, b in C]))
+    for a, b in zip(giri, giri[1:]):
+        p.fascia(a, b, CARB)
+    p.F.append(tuple(giri[0]))
+    p.M.append(CARB)
+    giri = []
+    for y, z in ((-.30, .405), (.10, .405), (.45, .418), (.560, .420)):
+        S = tondo_ang([(-.150, .104), (-.150, z), (.045, z), (.045, .104)], .018, 6)
+        giri.append(p.punti([(a, y, b) for a, b in S]))
+    for a, b in zip(giri, giri[1:]):
+        p.fascia(a, b, CARB)
+    p.F.append(tuple(giri[-1]))
+    p.M.append(CARB)
+    # pannello dei comandi: u = a destra di chi guida
+    q = telaio((-.055, -.340, .643), (0, .925, .380))
+    piastra(p, q, rett_t(.268, .322, .014, 0, -.066), [(0, -.012), (0, .0012), (.0012, .0024)], CARB, 1)
+    for a in (-.122, .122):
+        for b in (.082, -.040, -.212):
+            cilindro_(p, q, a, b, [(.0020, .0078), (.0032, .0078), (.0036, .0070)], NERO, 20)
+            vite(p, q, a, b, .0052, ACC, .0034)
+    # tastiera a due colonne, sigle bianche accese dentro alla cornice
+    blocchetto(p, q, rett_t(.084, .182, .009, -.046, .002), .0062, NERO, .0014, .002)
+    nomi = (('LUCI', 'PIOGGIA'), ('VENT', 'CALDO'), ('OPZ 1', 'OPZ 2'), ('GOMME', 'BAGN'), ('POMPA', 'STOP'))
+    for j, riga in enumerate(nomi):
+        for i, s in enumerate(riga):
+            a, b = -.046 + (i - .5) * .0385, .0715 - j * .0348
+            m = ARANCIO if s == 'STOP' else BIANCO
+            blocchetto(p, q, rett_t(.0310, .0290, .004, a, b), .0092, NERO, .0010, .006)
+            cornice(p, q, rett_t(.0262, .0242, .003, a, b), .0009, .0090, .0098, m)
+            if s == 'STOP':  # triangolo delle quattro frecce
+                cornice(p, q, tondo_ang([(a - .0085, b - .0055), (a + .0085, b - .0055), (a, b + .0090)], .0012, 3), .0013, .0090, .0099, m)
+                blocchetto(p, q, rett_t(.0012, .0050, .0003, a, b + .0012, 2), .0099, m, .0001, .0090)
+                blocchetto(p, q, rett_t(.0012, .0012, .0003, a, b - .0030, 2), .0099, m, .0001, .0090)
+                continue
+            scritta(p, q, s, a, b - .0070, .0036, m, .0099, .0008, .015, .0215)
+            y = b + .0032
+            if j == 0:  # faro coi raggi
+                cornice(p, q, cerchio(a - .003, y, .0036, .0046, 16)[:16], .0009, .0090, .0099, m)
+                for d in (-.003, 0, .003):
+                    blocchetto(p, q, rett_t(.0060, .0009, .0002, a + .0055, y + d - (.0008 if i else 0), 2), .0099, m, .0001, .0090)
+            elif j == 1 and i == 0:  # ventola
+                for t in range(3):
+                    g = math.radians(90 + 120 * t)
+                    blocchetto(p, q, pillola(.0062, .0032, 12, a + .0036 * math.cos(g), y + .0036 * math.sin(g), g), .0099, m, .0001, .0090)
+            elif j == 1:  # tre onde di calore
+                for d in (-.0045, 0, .0045):
+                    L = np.array([(a + d + .0010 * math.sin(t), y - .0045 + .0090 * t / 6.28) for t in np.linspace(0, 6.28, 12)])
+                    blocchetto(p, q, striscia_t(L, .0011, 4), .0099, m, .0001, .0090)
+            elif j == 2:
+                scritta(p, q, str(i + 1), a, y + .0004, .0090, m, .0099, .0008, .02)
+            elif j == 3 and i == 0:  # gomma scolpita
+                for d in (-.0036, 0, .0036):
+                    for k in range(4):
+                        blocchetto(p, q, rett_t(.0028, .0018, .0003, a + d, y - .0042 + k * .0028, 2), .0099, m, .0001, .0090)
+            elif j == 3:
+                scritta(p, q, 'TC', a, y + .0004, .0080, m, .0099, .0008, .015, .0215)
+            else:  # pompa della benzina
+                cornice(p, q, rett_t(.0062, .0092, .0008, a - .0010, y, 2), .0010, .0090, .0099, m)
+                blocchetto(p, q, rett_t(.0088, .0012, .0003, a - .0010, y - .0050, 2), .0099, m, .0001, .0090)
+                blocchetto(p, q, striscia_t(np.array([(a + .0024, y + .001), (a + .0046, y - .001), (a + .0050, y + .003), (a + .0036, y + .0052)]), .0010, 4), .0099, m, .0001, .0090)
+    # colonna di destra: due levette col riquadro bianco e il tasto giallo
+    for b in (.064, .018):
+        cornice(p, q, rett_t(.040, .034, .003, .054, b), .0008, .0020, .0030, BIANCO)
+        for d in (-.012, 0, .012):
+            blocchetto(p, q, rett_t(.0075, .0042, .0012, .0405, b + d, 3), .0040, BIANCO, .0004, .002)
+        cilindro_(p, q, .059, b, [(.002, .0085), (.005, .0085), (.006, .0075)], NERO, 6)
+        cilindro_(p, q, .059, b, [(.005, .0058), (.009, .0058), (.010, .0045)], ACC, 20)
+        A = np.array(q(.059, b, .009))
+        d = np.array(q(.059, b + .008, .027)) - A
+        tubo_p(p, [A + d * k for k in (0, .55, .85, .97, 1)], [.0020, .0026, .0033, .0028, .0010], ACC, 14)
+    cornice(p, q, rett_t(.040, .046, .003, .054, -.034), .0008, .0020, .0030, BIANCO)
+    blocchetto(p, q, rett_t(.026, .0075, .0015, .054, -.018, 3), .0040, BIANCO, .0004, .002)
+    scritta(p, q, 'RADIO', .054, -.018, .0042, NERO, .0044, .0006, .015, .022)
+    cilindro_(p, q, .054, -.039, [(.002, .0112), (.0050, .0112), (.0056, .0100)], NERO, 28)
+    cilindro_(p, q, .054, -.039, [(.005, .0088), (.0090, .0086), (.0100, .0072)], GIALLO, 28)
+    # pomello rosso grande accanto al volante: stacca la corrente
+    cilindro_(p, q, -.110, .058, [(.002, .0185), (.006, .0185), (.007, .0175)], NERO, 32)
+    cilindro_(p, q, -.110, .058, [(.006, .0110), (.016, .0110)], ACC, 24)
+    cilindro_(p, q, -.110, .058, [(.015, .0150), (.017, .0170), (.026, .0170), (.028, .0155), (.0275, .0120)], ROSSO_, 36)
+    # sotto: levetta degli specchietti, scritta FUOCO accesa, avviamento
+    C = pillola(.056, .030, 40, -.046, -.122, math.pi / 2)
+    blocchetto(p, q, C, .0052, NERO, .0012, .002)
+    for a in (-.0535, -.0385):
+        cornice(p, q, pillola(.0068, .0044, 14, a, -.106), .0007, .0050, .0057, BIANCO)
+    cilindro_(p, q, -.046, -.128, [(.004, .0098), (.0062, .0098), (.0068, .0088)], NERO, 28)
+    cilindro_(p, q, -.046, -.128, [(.006, .0045), (.014, .0045), (.016, .0068), (.021, .0070), (.023, .0055)], NERO, 24)
+    blocchetto(p, q, rett_t(.030, .0125, .003, -.046, -.163), .0042, NERO, .0006, .002)
+    cornice(p, q, rett_t(.028, .0108, .0025, -.046, -.163), .0010, .0040, .0050, ROSSO_)
+    scritta(p, q, 'FUOCO', -.046, -.163, .0052, ROSSO_, .0050, .0008, .02, .021)
+    cilindro_(p, q, -.046, -.192, [(.002, .0135), (.0060, .0135), (.0068, .0122)], NERO, 32)
+    cornice(p, q, cerchio(-.046, -.192, .0112, .0112, 32)[:32], .0010, .0064, .0076, ROSSO_)
+    cilindro_(p, q, -.046, -.192, [(.0060, .0092), (.0088, .0092), (.0094, .0082)], NERO, 28)
+    scritta(p, q, 'AVVIO', -.046, -.192, .0040, BIANCO, .0099, .0006, .015, .0125)
+    # sopra al tunnel: coperchio avvitato e ripartitore di frenata
+    q = telaio((-.052, .14, .405), (0, 0, 1), (0, -1, 0))
+    piastra(p, q, rett_t(.150, .46, .012), [(0, -.002), (0, .0015), (.001, .0025)], CARB, 1)
+    for a in (-.064, .064):
+        for b in (-.215, 0, .215):
+            vite(p, q, a, b, .006, ACC, .0025)
+    cilindro_(p, q, 0, .12, [(.002, .024), (.012, .024), (.014, .022)], NERO, 24)
+    cilindro_(p, q, 0, .12, [(.012, .017), (.032, .016), (.035, .013)], ROSSO_, 24)
+    scritta(p, q, 'FRENI  AV - DI', 0, .082, .0065, BIANCO, .0032, .0008, .015)
+    aggiungi_pezzo('consolle', p, [CARB_INT, IMBOTTITURA, ACCIAIO] + LUCI_INT, False)
+
+
+def fai_centraline():  # al posto del passeggero: scatole nere avvitate a terra, connettori, estintore
+    p = Pezzo()
+    piano_ = lambda x, y, z=.105: telaio((x, y, z), (0, 0, 1), (0, 1, 0))
+    # cassa grande davanti, con le due manopole
+    giri = []
+    for z, d in ((.106, 0), (.250, .006), (.300, .022), (.318, .045), (.322, .070)):
+        C = tondo_ang([(-.560 + d, -.200 + d), (-.215 - d, -.200 + d), (-.215 - d, .110 - d), (-.250 - d, .150 - d), (-.525 + d, .150 - d), (-.560 + d, .110 - d)], .030, 6)
+        giri.append(p.punti([(a, b, z) for a, b in C]))
+    for a, b in zip(giri, giri[1:]):
+        p.fascia(a, b, 0)
+    p.F.append(tuple(giri[-1]))
+    p.M.append(0)
+    for x in (-.45, -.325):
+        cilindro_(p, piano_(x, -.02, .320), 0, 0, [(-.004, .014), (.012, .014), (.016, .022), (.024, .023), (.028, .018)], 0, 24)
+    # piastra di carbonio con tre centraline
+    q = piano_(-.390, .385)
+    blocchetto(p, q, tondo_ang([(-.235, -.150), (.225, -.150), (.225, .150), (-.190, .150), (-.235, .110)], .015, 5), .010, 1)
+    for a, b, l, w, h in ((.125, .045, .130, .150, .062), (-.075, -.070, .170, .100, .044), (-.090, .065, .190, .090, .036)):
+        blocchetto(p, q, rett_t(l, w, .008, a, b), h, 0, .003, .010)
+        for k in range(9):  # alette di raffreddamento
+            blocchetto(p, q, rett_t(l * .70, .0035, .001, a, b + (k - 4) * w * .085, 3), h + .005, 0, .0006, h - .001)
+        for i in (-1, 1):
+            for j in (-1, 1):
+                vite(p, q, a + i * (l / 2 - .009), b + j * (w / 2 - .009), .0045, 2, h)
+    for k in range(3):  # connettori con i loro cavi, che finiscono nella consolle
+        a = -.140 + k * .042
+        cilindro_(p, q, a, -.133, [(.010, .013), (.040, .013), (.042, .015), (.056, .015), (.058, .009), (.066, .008)], 0, 18)
+        P = [q(a, -.133, .060), q(a + .01, -.128, .085), q(a + .10, -.120 + k * .012, .080), q(.225, -.10 + k * .014, .045), q(.262, -.09 + k * .014, .035)]
+        tubo_p(p, filo([tuple(v) for v in P], passo=.012), .0055, 0, 10)
+    for k in range(6):
+        blocchetto(p, q, rett_t(.007, .004, .001, .085 + k * .014, .105, 2), .0635, 3 if k < 4 else 4, .0003, .061)
+    # estintore rosso, sdraiato contro la paratia davanti
+    A, B = np.array((-.530, -.560, .185)), np.array((-.265, -.560, .185))
+    prof = [(-.10, .012), (-.075, .024), (-.05, .045), (-.02, .058), (.04, .062), (.96, .062), (1.02, .058), (1.05, .045), (1.075, .020), (1.12, .018), (1.20, .018)]
+    tubo_p(p, [A + (B - A) * k for k, _ in prof], [k for _, k in prof], 5, 32, dritto=True)
+    for x in (-.480, -.315):
+        tubo_p(p, [(x + d, -.560, .185) for d in (-.011, -.010, .010, .011)], [.062, .0645, .0645, .062], 2, 32)
+        blocchetto(p, piano_(x, -.560), rett_t(.022, .150, .004), .020, 2)
+        blocchetto(p, piano_(x, -.560), rett_t(.022, .060, .004), .124 - .060, 2, .0015, .018)
+    aggiungi_pezzo('centraline', p, [IMBOTTITURA, CARB_INT, ACCIAIO, LUCI_INT[2], LUCI_INT[4], ROSSO], False)
+
+
+def fai_pedali():
+    p = Pezzo()
+    q = telaio((SED_X - .060, -.700, .106), (0, 0, 1), (0, 1, 0))  # base con le guide
+    blocchetto(p, q, rett_t(.300, .200, .010), .010, 0)
+    for x in (-.110, 0, .110):
+        blocchetto(p, q, rett_t(.014, .185, .003, x), .026, 1, .001, .010)
+    for x, l in ((SED_X + .010, .085), (SED_X - .125, .062)):  # freno e acceleratore, solo due: il cambio e' al volante
+        c, n = Vector((x, -.735, .340)), Vector((0, .93, .36)).normalized()
+        q = telaio(c, n)
+        for s in (-.012, .012):  # braccio doppio
+            blocchetto(p, telaio(c + Vector((s, -.018, -.115)), (1, 0, 0), (0, -.36, .93)), rett_t(.024, .240, .009), .003, 1, .0006, -.003)
+        blocchetto(p, q, rett_t(l, .130, .010), .008, 0, .0015)
+        for i in range(-1, 2):
+            for j in range(5):
+                cilindro_(p, q, i * l * .30, (j - 2) * .024, [(.0075, .0045), (.0100, .0045), (.0102, .0030)], 1, 12)
+        cilindro_(p, telaio(c + Vector((-.024, -.062, -.228)), (1, 0, 0)), 0, 0, [(0, .011), (.048, .011)], 1, 16)
+    q = telaio((SED_X + .150, -.735, .290), (0, .90, .44))  # poggiapiede
+    blocchetto(p, q, rett_t(.085, .230, .010), .008, 0)
+    q = telaio((.340, -.040, .105), (0, 0, 1), (0, 1, 0))  # pianale di carbonio sotto a chi guida, avvitato
+    blocchetto(p, q, rett_t(.560, 1.150, .020), .0022, 0, .0005, .0002)
+    for x in (-.170, .262):
+        for y in (-.540, -.260, .020, .300, .550):
+            cilindro_(p, q, x, y, [(.002, .009), (.0032, .009), (.0036, .008)], 1, 18)
+    q = telaio((SED_X, -.500, .1055), (0, 0, 1), (0, 1, 0))  # tappetino per i talloni
+    blocchetto(p, q, rett_t(.400, .180, .020), .004, 2, .001)
+    aggiungi_pezzo('pedali', p, [CARB_INT, ACCIAIO, IMBOTTITURA], False)
+
+
+def fai_reti():
+    p = Pezzo()
+
+    def rete_(A, giu, su, davanti_, lato_, traverse, larga=.030):  # A = aggancio davanti; giu, su = attacchi dietro
+        A, giu, su, davanti_ = (np.array(k, float) for k in (A, giu, su, davanti_))
+        piano_n = np.cross(giu - A, su - A)
+        for k in (0, .5, 1):
+            B = giu + (su - giu) * k
+            P = np.array([A + (B - A) * t for t in np.linspace(.0, 1, 14)])
+            nastro_p(p, P, [np.cross(piano_n, B - A)] * 14, larga, 0)
+        for t in traverse:
+            P = np.array([A + (giu + (su - giu) * k - A) * t for k in np.linspace(-.03, 1.03, 8)])
+            nastro_p(p, P + piano_n / np.linalg.norm(piano_n) * .0018, [giu + (su - giu) * .5 - A] * 8, larga * .8, 0)
+        # davanti: cuffia, sgancio rosso e gancio alla gabbia
+        d = A - (giu + su) / 2
+        d /= np.linalg.norm(d)
+        tubo_p(p, [A - d * .050, A - d * .010, A + d * .004], [.021, .017, .012], 2, 16, schiaccia=.45, su=piano_n)
+        q = telaio(A + d * .020, piano_n, d)
+        blocchetto(p, q, rett_t(.030, .044, .006), .007, 1, .0015, -.007)
+        B = davanti_ - (davanti_ - A) / np.linalg.norm(davanti_ - A) * .010
+        tubo_p(p, [A + d * .038, B], .0065, 3, 12)
+        tubo_p(p, [B - (B - A) * .16, B - (B - A) * .02, B], [.0095, .0095, .0080], 2, 6)  # dado e testa snodata
+        cilindro_(p, telaio(davanti_, lato_), 0, 0, [(-.008, .0130), (.008, .0130)], 3, 24)
+        cilindro_(p, telaio(davanti_, lato_), 0, 0, [(-.017, .0060), (.017, .0060)], 2, 6)
+        q0 = A + d * .012
+        P = filo([q0, q0 + (0, .012, -.035), q0 + (0, .002, -.080), q0 + (0, .010, -.120)], passo=.01)
+        nastro_p(p, P, [d] * len(P), .016, 1)
+
+    # fianco di chi guida: dal montante davanti fino all'arco
+    rete_((.655, -.170, .782), (.655, .570, .620), (.626, .592, .880), (.6385, -.4570, .7900), (1, .27, 0), (.30, .46, .62, .78, .92))
+    # in mezzo: dalla plancia allo schienale
+    rete_((-.018, -.215, .770), (-.060, .588, .625), (-.060, .625, .985), (-.050, -.415, .802), (1, 0, 0), (.28, .43, .58, .73, .88))
+    # attacchi: due orecchie avvitate sulla consolle e un collare stretto al tubo della gabbia
+    q = telaio((-.050, -.425, .779), (0, 0, 1), (0, 1, 0))
+    blocchetto(p, q, rett_t(.060, .046, .008), .005, 2, .001)
+    for x in (-.024, .024):
+        for y in (-.016, .016):
+            cilindro_(p, q, x, y, [(.004, .0040), (.0075, .0040), (.0082, .0030)], 3, 12)
+    for x in (-.0125, .0125):
+        blocchetto(p, telaio((-.050 + x, -.415, .782), (1, 0, 0)), tondo_ang([(-.013, 0), (.013, 0), (.013, .033), (-.013, .033)], .012, 6), .002, 2, .0005, -.002)
+    T0, T1 = np.array((.668, -.591, .735)), np.array((.540, -.112, 1.058))
+    dt = (T1 - T0) / np.linalg.norm(T1 - T0)
+    c = T0 + dt * ((np.array((.6385, -.4570, .7900)) - T0) @ dt)
+    tubo_p(p, [c - dt * .020, c - dt * .018, c + dt * .018, c + dt * .020], [.0225, .0250, .0250, .0225], 2, 28)
+    v = np.array((.6385, -.4570, .7900)) - c
+    v /= np.linalg.norm(v)
+    s_ = np.cross(dt, v)
+    s_ /= np.linalg.norm(s_)
+    for x in (-.0125, .0125):
+        blocchetto(p, telaio(c + s_ * x, s_, v), tondo_ang([(-.013, .015), (.013, .015), (.013, .060), (-.013, .060)], .010, 6), .002, 2, .0005, -.002)
+    aggiungi_pezzo('reti', p, [NASTRO_C, ROSSO, IMBOTTITURA, ACCIAIO], False)
+
+
+def fai_porte_dentro():  # pannelli delle porte: tasca, maniglia e fettuccia rossa per chiudere
+    muro = alberi('gtn_fondo_abitacolo')
+    p = Pezzo()
+
+    def lato(y, z):
+        h = muro.ray_cast(Vector((.50, y, z)), Vector((1, 0, 0)))
+        return h[0].x if h[0] else .80
+    q = lambda u, v, h: Vector((lato(u, v) - h, u, v))
+    r = lambda y, z, l, a, h, m, t=.010: piastra(p, q, rett_t(l, a, t, y, z, 6), [(0, -.001), (0, h - .004), (.0015, h - .001), (.004, h)], m, .03)
+    r(-.020, .600, .800, .270, .010, 0, .060)  # il pannello a rilievo
+    r(-.300, .655, .130, .075, .020, 1, .018)
+    r(-.300, .655, .070, .032, .034, 2, .010)  # maniglia
+    P = [Vector((lato(y, z) - h, y, z)) for y, z, h in ((-.225, .640, .014), (-.205, .600, .030), (-.160, .555, .036), (-.080, .535, .036), (-.010, .560, .030), (.020, .590, .014))]
+    P = filo([tuple(k) for k in P], passo=.010)
+    nastro_p(p, P, [(1, 0, 0)] * len(P), .018, 2)
+    for y, z in ((-.225, .640), (.020, .590)):
+        cilindro_(p, telaio((lato(y, z) - .010, y, z), (-1, 0, 0)), 0, 0, [(0, .012), (.008, .012), (.010, .010)], 3, 18)
+    for y in (-.38, -.02, .34):
+        for z in (.488, .712):
+            cilindro_(p, telaio((lato(y, z) - .009, y, z), (-1, 0, 0)), 0, 0, [(0, .007), (.003, .007), (.004, .005)], 3, 14)
+    aggiungi_pezzo('porte_dentro', p, [CARB_INT, IMBOTTITURA, ROSSO, ACCIAIO], True)
+
+
+def fai_abitacolo():
+    for nome in ('fondo_abitacolo', 'soglie_dentro', 'gabbia_lati', 'gabbia', 'sedile', 'cinture', 'plancia', 'schermi', 'bocchettoni_aria', 'volante', 'consolle', 'centraline', 'pedali', 'reti', 'porte_dentro', 'targhetta'):
+        v = bpy.data.objects.get('gtn_' + nome)
+        if v:
+            bpy.data.objects.remove(v)
+    n0 = len(raccolta.objects)
+    fai_vasca()
+    bpy.context.view_layer.update()
+    for f in (fai_gabbia, fai_sedile, fai_plancia, fai_volante, fai_consolle, fai_centraline, fai_pedali, fai_reti, fai_porte_dentro):
+        f()
+    stendi_trame([o.name[4:] for o in list(raccolta.objects)[n0:]])
+    return len(raccolta.objects) - n0
+
+
+ABITACOLO = fai_abitacolo()
+
+
+# --- LIVREA: colori e scritte stanno in gt_livree.py; qui si veste l'auto con quella scelta (textures/gt-livrea-NOME.png)
+LIVREA = globals().get('LIVREA', 'menta')
+exec(compile(open(os.path.join(os.path.dirname(bpy.data.filepath), 'gt_livree.py'), encoding='utf-8').read(), 'gt_livree', 'exec'), VESTITO := {'__name__': 'gt_livree'})  # in uno spazio suo: i nomi non si mescolano
+VESTITO['prepara_livrea']()
+VESTITO['disegna_livrea'](LIVREA)
+VESTITO['metti_livrea'](LIVREA)
+
+
+result = {'prese': PRESE, 'fari': FARI, 'passaruota': VANI, 'ruote': RUOTE, 'pezzi': PEZZI, 'alette': ALETTE, 'splitter_mm': SCARTO_SPLITTER, 'punti': len(chiavi), 'facce': len(facce), 'errore_max_mm': round(err * 1000, 2), 'disteso_mm': DISTESO, 'bocca_cofano': BOCCA_COFANO, 'montanti': MONTANTI, 'sfoghi': SFOGHI, 'chiusure': CHIUSURE, 'traino': TRAINO, 'sfogo_lato': SFOGO_LATO, 'fianco': FIANCO_, 'presa_lato': PRESA_LATO, 'vetri': VETRI_, 'coda': CODA_, 'chiusura_lato': CHIUSURA_LATO, 'abitacolo': ABITACOLO, 'livrea': LIVREA}

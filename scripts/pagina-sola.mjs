@@ -106,14 +106,25 @@ const percorsi = {
               }
           dentro[f.slice(0, -4)] = Buffer.from(await io.writeBinary(modello)).toString('base64');
         }
+      // i disegni a parte (livrea, carbonio, gomme) dei veicoli compresi
+      const disegni = {};
+      for (const f of await readdir(dove))
+        if (f.endsWith('.webp') && veicoli.includes(f.split('-')[0]))
+          disegni[f.slice(0, -5)] =
+            'data:image/webp;base64,' + (await readFile(join(dove, f))).toString('base64');
       const codice = await readFile(path, 'utf8'),
+        immagine = 'new URL(`models/${file}.webp`, import.meta.url).href',
         chiama = '.loadAsync(new URL(`models/${chi}.glb`, import.meta.url).href)';
-      if (!codice.includes(chiama)) throw new Error('modelli.js è cambiato: rivedere pagina-sola.mjs');
+      if (!codice.includes(chiama) || !codice.includes(immagine))
+        throw new Error('modelli.js è cambiato: rivedere pagina-sola.mjs');
       return {
         contents:
           codice
             .replace(chiama, '.loadAsync(chi)')
+            .replace(immagine, 'DISEGNI_DENTRO[file]')
             .replace('caricatore ??= nuovoCaricatore();', 'caricatore ??= { loadAsync: apriModello };') +
+          ';const DISEGNI_DENTRO = ' +
+          JSON.stringify(disegni) +
           ';const MODELLI = ' +
           JSON.stringify(dentro) +
           `;async function apriModello(chi) {

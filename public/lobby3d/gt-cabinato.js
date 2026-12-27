@@ -290,8 +290,8 @@ export function creaGtCabinato(kit) {
       const [{ costruisciPista }, { creaScena }, { vestiAuto }, veicoli] = await Promise.all([
         import('../binotto-gt/pista.js?v=cc85d6776c'),
         import('../binotto-gt/scena.js?v=60686b4fae'),
-        import('../binotto-gt/modelli.js?v=547d2bd5b7'),
-        import('../binotto-gt/veicoli.js?v=6da56f558b')
+        import('../binotto-gt/modelli.js?v=34911dfe4a'),
+        import('../binotto-gt/veicoli.js?v=94dddd2b22')
       ]);
       const scena = creaScena(costruisciPista(), kit.renderer);
       pista = { scena, camera: new THREE.PerspectiveCamera(60, 336 / 288, 0.3, 1600), vestiAuto, veicoli };

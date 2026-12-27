@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="it">
+  <!-- Prova della GT da vicino (docs/binotto-gt.md, «GT nuova»): l'auto del gioco ferma, si gira col mouse. Nell'indirizzo:
+       ?livello=basso|medio|alto&giro=gradi&alto=metri&metri=distanza&dentro&lontana&sterzo=0.3&luci=1&frena -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Prova auto · Binotto GT</title>
+    <style>
+      body { margin: 0; overflow: hidden; background: #aab4bd; font: 15px system-ui, sans-serif; }
+      #dati { position: fixed; top: 10px; left: 10px; padding: 6px 10px; background: rgba(8, 9, 12, 0.72); color: #f3efe4;
+        border-radius: 8px; }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "/vendor/three/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <div id="dati">Carico…</div>
+    <script type="module">
+      import * as THREE from 'three';
+      import { aspetto, vestiAuto } from '/binotto-gt/modelli.js';
+      const q = new URLSearchParams(location.search),
+        numero = (n, base) => Number(q.get(n) ?? base);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      document.body.prepend(renderer.domElement);
+      const scena = new THREE.Scene(),
+        camera = new THREE.PerspectiveCamera(q.has('dentro') ? 62 : 35, 1, 0.05, 400),
+        sole = new THREE.DirectionalLight('#fff4e0', 2.6);
+      scena.background = new THREE.Color('#aab4bd');
+      sole.position.set(4, 8, 5);
+      scena.add(sole, new THREE.HemisphereLight('#dcebf8', '#59704a', 1.4));
+      scena.add(
+        new THREE.Mesh(
+          new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2),
+          new THREE.MeshLambertMaterial({ color: '#6b6d70' })
+        )
+      );
+      aspetto({ livello: q.get('livello') || 'alto' });
+      const auto = vestiAuto(q.get('auto') || 'gt', renderer);
+      scena.add(auto.gruppo);
+      let giro = numero('giro', 35),
+        alto = numero('alto', 1.7),
+        metri = numero('metri', 7);
+      function disegna() {
+        auto.dentro(q.has('dentro'));
+        const v = numero('sterzo', 0);
+        auto.aggiorna({
+          x: 0, y: 0, z: 0, h: 0, gx: 0, gz: 0, sterzo: v, angolo: numero('ruota', 0),
+          luci: numero('luci', 0), frena: q.has('frena')
+        });
+        auto.gruppo.updateMatrixWorld(true);
+        const g = (giro * Math.PI) / 180;
+        if (q.has('dentro')) {
+          auto.testa.getWorldPosition(camera.position);
+          camera.lookAt(camera.position.x + Math.sin(g), camera.position.y + alto - 1.7, camera.position.z + Math.cos(g));
+        } else {
+          camera.position.set(Math.sin(g) * metri, alto, Math.cos(g) * metri);
+          camera.lookAt(0, 0.55, 0);
+        }
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.render(scena, camera);
+        if (q.has('lontana')) {
+          // la versione leggera, guardata da vicino
+          scena.traverse(o => {
+            if (o.isLOD) ((o.autoUpdate = false), o.levels.forEach((l, i) => (l.object.visible = i > 0)));
+          });
+          renderer.render(scena, camera);
+        }
+        const { triangles, calls } = renderer.info.render;
+        document.getElementById('dati').textContent = `${triangles.toLocaleString('it')} triangoli, ${calls} pezzi`;
+      }
+      addEventListener('pointermove', e => {
+        if (!e.buttons) return;
+        giro -= e.movementX * 0.4;
+        alto = Math.max(0.15, alto + e.movementY * 0.01);
+        disegna();
+      });
+      addEventListener('wheel', e => ((metri = Math.max(1, metri + e.deltaY * 0.005)), disegna()));
+      addEventListener('resize', disegna);
+      await auto.pronta;
+      window.prova = { auto, renderer, scena, vista: (a, b, c) => ([giro, alto, metri] = [a, b, c]) && disegna() };
+      disegna();
+      document.body.dataset.pronto = '1';
+    </script>
+  </body>
+</html>
