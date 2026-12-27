@@ -12,7 +12,7 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
    «tutti i diritti riservati». Cordoli e larghezza sono a regola
 3. [x] COTA, Austin (nel gioco; pista e torre in Blender approvate). Foto aeree e rilievo laser liberi: TxGIO, archivio
    `tnris-data-warehouse` (`scripts/austin.py`)
-4. [x] Fuji (nel gioco; tribuna e Monte Fuji in Blender da approvare). Foto aeree, terreno e punti laser liberi: VIRTUAL SHIZUOKA,
+4. [x] Fuji (nel gioco; tribuna e Monte Fuji in Blender approvati). Foto aeree, terreno e punti laser liberi: VIRTUAL SHIZUOKA,
    archivio `virtual-shizuoka` (`scripts/fuji.py`)
 5. [ ] Bahrain
 

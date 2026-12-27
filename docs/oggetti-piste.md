@@ -28,8 +28,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 17 | Palazzo dei box con la torre | Le Mans | **approvato** (27 dicembre 2026), nel gioco (`lemans_build.py`, `box-lemans.blend`) |
 | 18 | Palazzo degli ospiti con la tettoia rotonda | Lusail | **approvato** (27 dicembre 2026), nel gioco (`lusail_build.py`, `palazzo-lusail.blend`) |
 | 19 | Torre panoramica coi tubi rossi | Austin | **approvata** (27 dicembre 2026), nel gioco (`austin_build.py`, `torre-austin.blend`) |
-| 20 | Tribuna centrale col tetto a pieghe | Fuji | **da approvare** (27 dicembre 2026), nel gioco (`fuji_build.py`, `tribuna-fuji.blend`) |
-| 21 | Monte Fuji e monti attorno | Fuji | **da approvare** (27 dicembre 2026), nel gioco (`fuji_build.py`, `monte-fuji.blend`) |
+| 20 | Tribuna centrale col tetto a pieghe | Fuji | **approvata** (27 dicembre 2026), nel gioco (`fuji_build.py`, `tribuna-fuji.blend`) |
+| 21 | Monte Fuji e monti attorno | Fuji | **approvato** (27 dicembre 2026), nel gioco (`fuji_build.py`, `monte-fuji.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.

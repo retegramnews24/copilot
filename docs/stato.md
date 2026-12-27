@@ -18,9 +18,9 @@ giochi).
 - **Austin in Binotto GT (27 dicembre 2026, pista e torre rossa approvate, su `staging`):** copiata da foto a 15 cm e rilievo
   laser (`docs/binotto-gt.md`, «Austin»). Provata nell'anteprima e coi cinque veicoli in automatico.
   Non su `main`: serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
-- **Fuji in Binotto GT (27 dicembre 2026, commit su `staging`):** copiata da foto a 20 cm e rilievo laser
-  (`docs/binotto-gt.md`, «Fuji»). Provata nell'anteprima e coi cinque veicoli in automatico. **Da approvare:** tribuna e Monte
-  Fuji. **Da provare:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
+- **Fuji in Binotto GT (27 dicembre 2026, tribuna e Monte Fuji approvati, su `staging`):** copiata da foto a 20 cm e rilievo laser
+  (`docs/binotto-gt.md`, «Fuji»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`:
+  serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Bahrain, in una sessione nuova
   (note in quel documento).
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
