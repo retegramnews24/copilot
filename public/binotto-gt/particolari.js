@@ -3,7 +3,7 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { CORDOLO, LARGHEZZA } from './pista.js?v=8c1023a2a4';
+import { CORDOLO, LARGHEZZA, alzata } from './pista.js?v=88e78d62ef';
 import { LUOGHI } from './luoghi.js?v=0990023198';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
@@ -32,7 +32,13 @@ function gira(L, mappa) {
     };
   return {
     ed: (L.ed || []).map(([tipo, alto, ...q]) => [tipo, alto, ...linea(q)]),
-    tr: (L.tr || []).map(([x, z, lunga, fonda, g, ...r]) => [...linea([x, z]), lunga, fonda, g + gradi, ...r]),
+    tr: (L.tr || []).map(([x, z, lunga, fonda, g, ...r]) => [
+      ...linea([x, z]),
+      lunga,
+      fonda,
+      g + gradi,
+      ...r
+    ]),
     ac: (L.ac || []).map(g => g.map(linea)),
     bo: (L.bo || []).map(g => g.map(linea)),
     al: linea(L.al || []),
@@ -302,7 +308,13 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
       l = lato * (largo(p, lato) + oltre),
       x = p.x + p.sx * l,
       z = p.z + p.sz * l;
-    return { x, z, y: Math.min(p.y, suolo(x, z)), p, gira: Math.atan2(-lato * p.sx, -lato * p.sz) };
+    return {
+      x,
+      z,
+      y: Math.min(p.y + alzata(p, l), suolo(x, z)),
+      p,
+      gira: Math.atan2(-lato * p.sx, -lato * p.sz)
+    };
   };
   const K = {
     L,

@@ -386,6 +386,7 @@ export function creaSuoni() {
     o.stop(t + dura + 0.02);
   }
   // colpo secco di aria (scoppiettio, urto, innesto): rumore filtrato che si spegne
+  let lastra = 0; // quando è passata l'ultima fuga tra due lastre
   function botto(t, f, forza, dura, q = 1.2) {
     const s = ctx.createBufferSource(),
       g = ctx.createGain(),
@@ -542,6 +543,9 @@ export function creaSuoni() {
       vento.g.setTargetAtTime(Math.min(0.3, (V / 70) ** 2 * 0.26) * (1 - 0.6 * chiuso), t, 0.1);
       vento.f.frequency.setTargetAtTime(380 + V * 13, t, 0.1);
       if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
+      // le fughe tra le lastre del Karussell: un colpo ogni 4 m
+      else if (a.ruote.some(w => w.fondo === 'cemento') && V > 5 && t - lastra > 4 / V)
+        ((lastra = t), botto(t, 80, 0.2, 0.06));
     },
     urto(forza) {
       if (ctx && rombo && forza > 1)

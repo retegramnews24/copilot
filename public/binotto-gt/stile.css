@@ -577,6 +577,17 @@ h1 i {
   align-items: center;
   gap: 8px;
 }
+.scelta.configurazioni {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+#riga-nurburgring[hidden],
+#stanza-calendario[hidden] {
+  display: none;
+}
+#stanza-calendario {
+  margin: 0;
+}
 .scelta input {
   accent-color: #f2c230;
 }

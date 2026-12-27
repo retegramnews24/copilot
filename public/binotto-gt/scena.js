@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=4dfb003738';
+import { cartelli, davanti } from './cartelli.js?v=dc8791368c';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,9 +11,10 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=c2f521525c';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=8c1023a2a4';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=7d98e26fd5';
+} from './particolari.js?v=3745798a00';
+import { LARGHEZZA, CORDOLO, alzata } from './pista.js?v=88e78d62ef';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=09b871ff36';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=67ced0a53f';
 
 const M = LARGHEZZA / 2;
 
@@ -104,7 +105,14 @@ function striscia(pista, da, a, latA, latB, y, lungo) {
     const s = j >= n ? p.s + pista.lunghezza : p.s;
     const la = typeof latA === 'function' ? latA(p) : latA,
       lb = typeof latB === 'function' ? latB(p) : latB;
-    pos.push(p.x + p.sx * la, p.y + y, p.z + p.sz * la, p.x + p.sx * lb, p.y + y, p.z + p.sz * lb);
+    pos.push(
+      p.x + p.sx * la,
+      p.y + alzata(p, la) + y,
+      p.z + p.sz * la,
+      p.x + p.sx * lb,
+      p.y + alzata(p, lb) + y,
+      p.z + p.sz * lb
+    );
     uv.push(0, s / lungo, 1, s / lungo);
     if (k) idx.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k - 1, 2 * k + 1, 2 * k);
     k++;
@@ -130,7 +138,8 @@ function muro(pista, lat, alto) {
     const x = p.x + p.sx * l,
       z = p.z + p.sz * l;
     const s = j === n ? pista.lunghezza : p.s;
-    pos.push(x, p.y - 0.05, z, x, p.y + alto, z);
+    const y = p.y + alzata(p, l);
+    pos.push(x, y - 0.05, z, x, y + alto, z);
     uv.push(s / 4, 0, s / 4, 1);
     if (j) idx.push(2 * j - 2, 2 * j, 2 * j - 1, 2 * j - 1, 2 * j, 2 * j + 1);
   }
@@ -222,18 +231,22 @@ export function creaScena(pista, renderer) {
   // asfalto
   const n = pista.punti.length;
   const strada = new THREE.Mesh(
-    striscia(
+    asfaltoInclinato(
       pista,
-      0,
-      n,
-      p => entro(p, p.mezza),
-      p => entro(p, -p.mezza),
-      0.02,
-      10
+      striscia(
+        pista,
+        0,
+        n,
+        p => entro(p, p.mezza),
+        p => entro(p, -p.mezza),
+        0.02,
+        10
+      )
     ),
     new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
   );
   scena.add(strada);
+  if (pista.mappa) scena.add(...karussell(pista, anis), scritte(pista, anis));
 
   // cordoli bianchi e rossi, dove la curva è stretta
   const cordoli = tela(

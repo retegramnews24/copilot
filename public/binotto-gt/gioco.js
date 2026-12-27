@@ -5,16 +5,16 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=8c1023a2a4';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=3efc1d26c2';
-import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8f1b1aa6be';
+import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=88e78d62ef';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=3605b5df42';
+import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8af77e165b';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=c49167944d';
+import { creaScena } from './scena.js?v=81fe433754';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
-import { creaSuoni } from './motori.js?v=84809bcece';
+import { creaSuoni } from './motori.js?v=8460b46cd7';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=d95965fca6';
-import { creaCorsa } from './corsa.js?v=54738a31c4';
+import { creaCorsa } from './corsa.js?v=40ffc5814b';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -702,7 +702,7 @@ function ciclo(ora) {
         botta = Math.max(toccata, urtaBarriere(pista, auto));
       if (botta > 1) suoni.urto(botta);
       // limiti della pista: quattro ruote oltre il cordolo, il giro non vale per il record
-      if (giro.iniziato && auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) {
+      if (giro.iniziato && auto.ruote.every(w => !['asfalto', 'cemento', 'cordolo'].includes(w.fondo))) {
         sporca(giro);
         corsa?.segnaFuori();
         if (!fuoriAvvisato) {
@@ -716,9 +716,15 @@ function ciclo(ora) {
     }
     if (passi === 48) resto = 0;
   }
-  auto.trema = auto.ruote.some(w => w.fondo === 'cordolo')
-    ? (Math.random() - 0.5) * 0.02 * Math.min(1, Math.abs(auto.u) / 15)
-    : 0;
+  // cordoli, e le fughe tra le lastre del Karussell
+  auto.trema =
+    (auto.ruote.some(w => w.fondo === 'cordolo')
+      ? 0.02
+      : auto.ruote.some(w => w.fondo === 'cemento')
+        ? 0.012
+        : 0) *
+    (Math.random() - 0.5) *
+    Math.min(1, Math.abs(auto.u) / 15);
   auto.y = sotto(auto.x, auto.z).y;
   // dal cofano la propria auto non si disegna
   disegno.gruppo.visible = !guarda && vista !== 1;

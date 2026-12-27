@@ -24,6 +24,8 @@ import {
   calendario,
   giriDi,
   giroMassimo,
+  giriSu,
+  PISTE,
   giroMinimo,
   nomePista,
   pistaDa,
@@ -47,7 +49,7 @@ export const DOPO_PRIMO = 30000;
 const dopoTempo = pista => Math.max(180000, giroMassimo(pista) / 2);
 export const GIRI = [3, 5, 10]; // sulle piste lunghe 1, 2 o 3 (circuiti.js, giriDi)
 export const MINUTI = [5, 10, 15];
-export const GARE = [3, 5, 14]; // campionato: 3, 5 o tutte le gare
+export const GARE = [3, 5, 14, PISTE.length]; // campionato: 3, 5 o tutte le gare (14 le pagine aperte da prima)
 export const PAUSA_CAMPIONATO = 20000;
 
 const laPista = room => pistaDa(pistaEsiste(room?.pista) ? room.pista : PISTA_BASE);
@@ -417,7 +419,8 @@ export class BinottoGTRoom extends SalaDalVivo {
       room.tipo = 'campionato';
       room.modo = 'giri';
       room.campionato = {
-        piste: calendario(room.pista, gare),
+        piste: calendario(room.pista, gare, p.nurburgring),
+        giri: 0, // la scelta di chi crea (3, 5 o 10): sulle piste lunghe diventano 1, 2 o 3
         gara: 0,
         punti: {},
         finito: false,
@@ -431,6 +434,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     // la scelta di prima può non andare bene per questa pista (10 giri del Nürburgring intero sono un'ora e mezza)
     const giri = giriDi(room.campionato ? PISTA_BASE : room.pista);
     if (!giri.includes(room.giri)) room.giri = giri[0];
+    if (room.campionato) room.campionato.giri = room.giri;
     await this.avviaGara(room);
   }
 
@@ -439,6 +443,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     if (room.campionato) {
       room.pista = room.campionato.piste[room.campionato.gara];
       room.campionato.prossimaAt = null;
+      room.giri = giriSu(room.pista, room.campionato.giri || room.giri);
     }
     // i giri migliori della stanza (per la griglia) valgono per la pista e il veicolo con cui sono stati fatti
     const chiave = room.pista + ':' + lAuto(room);

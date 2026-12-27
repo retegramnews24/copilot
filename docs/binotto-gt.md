@@ -204,7 +204,7 @@ cornice (scelta del proprietario, con la sua foto).
   altre come una media di 216 km/h (`giroMinimo`). Il giro migliore sul telefono è ricordato pista per pista.
 - **Nome del circuito in alto** nel gioco, sotto i tasti (in corsa «Campionato · gara 2/5 · Monza»).
 - **Sala d'attesa** (stanza della corsa): chi crea sceglie **gara singola** (pista; gara a giri 3/5/10 o miglior giro
-  5/10/15 minuti) o **campionato** (dalla pista scelta, 3, 5 o tutte le 14 gare in ordine di calendario, sempre a giri,
+  5/10/15 minuti) o **campionato** (dalla pista scelta, 3, 5 o tutte le gare in ordine di calendario, sempre a giri,
   **punti F1** 25-18-15-12-10-8-6-4-2-1 a chi ha fatto almeno un giro). Nel campionato la griglia va da chi ha meno
   punti; finita una gara si vedono la classifica della gara e quella del campionato e **la gara dopo parte da sola dopo
   20 secondi** sulla pista dopo; **5 gettoni solo a chi vince il campionato** (con almeno due piloti a punti e un primo
@@ -390,11 +390,24 @@ resta in piano.
   sempre 6 m: usare quella, non `LARGHEZZA / 2`. Le prove di Binotto Rally fanno i loro punti senza `mezza`: vale 6 m.
 - **Luoghi:** un elenco solo, `LUOGHI.nordschleife`, per tutte e due. Solo queste due hanno il terreno vero tutto attorno
   (una quota ogni 100 m). La scena è spezzata in pezzi da 500 m (`aPezzi`, `scena.js`): si disegna solo quello che si vede.
-- **In corsa** (scelte di Claude, da confermare): gara da 1, 2 o 3 giri, si parte da 1; fuori dal campionato, perché un giro
-  sono 8-12 minuti. Il miglior giro lascia finire l'ultimo giro. Record di tutti e premio come le altre piste.
+- **In corsa** (scelta di Claude, da confermare): gara da 1, 2 o 3 giri, si parte da 1, perché un giro sono 8-12 minuti. Il
+  miglior giro lascia finire l'ultimo giro. Record di tutti e premio come le altre piste.
 - **Pilota di prova:** Nordschleife GT 9:57, berlina 10:43, muscle 10:53, utilitaria 11:42, furgone 12:57; intero GT 12:19.
   Zero urti, mai fuori. Niente terreno sopra l'asfalto (controllato ogni 2 m).
-- **Non c'è:** le curve inclinate (il Karussell è in piano), le scritte sull'asfalto, i nomi delle curve.
+- **Campionato** (richiesta del proprietario, 27 dicembre 2026): chi lo crea sceglie quali configurazioni metterci (caselle GP,
+  Intero, Nordschleife: da nessuna a tutte e tre). Quelle scelte ci sono sempre: se dalla pista di partenza non ci si
+  arriva, prendono il posto delle ultime gare (`calendario`, `circuiti.js`). Senza scelta c'è il GP, se capita. Sotto le
+  scelte si legge il calendario che viene fuori. I giri sono 3, 5 o 10; sulle due lunghe diventano 1, 2 o 3 (`giriSu`).
+- **Karussell e piccolo Karussell:** inclinati con le misure del laser (`BANCHE` in `circuiti.js`: asfalto 13-14%, lastre 36%
+  e 28%), larghi e lunghi come sulle foto aeree, lastre di cemento di 4 m con le fughe e cunetta all'interno; il Karussell
+  senza cordoli. `alzata(p, lat)` in `pista.js` è la quota di traverso: chi mette qualcosa accanto alla strada la usa. In
+  guida (`guida.js`) la pendenza tira verso l'interno e schiaccia l'auto: la GT a 72 km/h resta sulle lastre, in piano si
+  allargherebbe di 6 m. Il fondo si chiama `cemento` (tiene come l'asfalto, la scocca trema, un colpo ogni fuga). La
+  pendenza di traverso delle altre curve non c'è.
+- **Scritte per terra** (`karussell.js`): 11 zone fitte dove le mostrano le foto aeree (`SCRITTE` in `circuiti.js`), più una
+  ogni tanto. Parole del circolo o generiche, cuore, faccina, gatta, pollice, sagoma della pista, righe a scacchi: niente
+  nomi di persone, marchi o volgarità, che nella realtà ci sono (il repo è pubblico). Lettere a tratti, senza caratteri.
+- **Non c'è:** i nomi delle curve.
 - **Rifarle:** `luoghi-piste.py scarica`, `nordschleife.py scarica` (2,5 GB) e `scrivi`, `luoghi-piste.py scrivi <cartella>
   nordschleife`, `npm run stamp`.
 

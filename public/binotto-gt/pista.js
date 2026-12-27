@@ -154,6 +154,32 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
   }
   // mezza strada: 6 m, o quanto è larga davvero (def.larga: metri a passo uguale lungo il giro)
   for (const p of punti) p.mezza = def.larga ? lungoIlGiro(def.larga, p.s / totale) / 2 : LARGHEZZA / 2;
+  // curve inclinate: da e a (parti del giro) sono le lastre di cemento; `entra` ed `esce` i metri in cui l'asfalto si
+  // inclina (da, a; negativi prima delle lastre), `scende` e `sale` quelli in cui il cemento diventa ripido e torna su
+  for (const b of def.banche || []) {
+    const morbida = (v, da, a) => {
+      const t = Math.min(1, Math.max(0, (v - da) / (a - da)));
+      return t * t * (3 - 2 * t);
+    };
+    const lungo = (b.a - b.da) * totale;
+    for (const p of punti) {
+      const v = p.s - b.da * totale,
+        w = v - lungo;
+      if (v < b.entra[0] || w > b.esce[1]) continue;
+      const asfalto = b.asfalto * morbida(v, ...b.entra) * (1 - morbida(w, ...b.esce)),
+        forte = morbida(v, 0, b.scende) * (1 - morbida(w, -b.sale, 0));
+      p.banca = {
+        lato: b.lato,
+        liscia: b.liscia, // niente cordoli: sul Karussell all'interno c'è solo la cunetta
+        asfalto,
+        cemento: asfalto + Math.max(0, b.cemento - asfalto) * forte,
+        lastre: v >= 0 && w <= 0,
+        metri: v, // dall'inizio delle lastre
+        da: p.mezza - b.cunetta - b.largo,
+        a: p.mezza - b.cunetta
+      };
+    }
+  }
   // i punti in caselle da 150 m: chi cerca un altro pezzo di pista guarda solo lì attorno (la Nordschleife ha 12.000
   // punti). In ordine, come a scorrerli tutti
   const caselle = new Map(),
@@ -410,7 +436,10 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
   // cordoli dove la curva è stretta (raggio sotto 160 m), allungati un po' prima e dopo
   for (let i = 0; i < quanti; i++)
     if (Math.abs(punti[i].curva) > 1 / 160)
-      for (let k = -4; k <= 4; k++) punti[(i + k + quanti) % quanti].cordolo = true;
+      for (let k = -4; k <= 4; k++) {
+        const p = punti[(i + k + quanti) % quanti];
+        if (!p.banca?.liscia) p.cordolo = true;
+      }
   // riquadro della pista (per il prato e gli alberi della scena)
   let x0 = Infinity,
     x1 = -Infinity,
@@ -469,12 +498,37 @@ export function localizza(pista, x, z, vicino) {
   return { i: best, lat: ex * p.sx + ez * p.sz, s, p };
 }
 
+// Curve inclinate (il Karussell, def.banche): quanto la strada sta più in alto o più in basso del suo mezzo a `lat` metri
+// di lato, e quanto sale per ogni metro verso sinistra. Dall'esterno: asfalto poco inclinato, lastre di cemento ripide,
+// cunetta in piano; prato e barriere restano alla quota del loro bordo
+export function alzata(p, lat) {
+  const b = p.banca;
+  if (!b) return 0;
+  const u = limita(lat * b.lato, p.mezza),
+    c = Math.max(0, u - b.da);
+  return -b.asfalto * (u - c) - b.cemento * Math.min(c, b.a - b.da);
+}
+function traverso(p, lat) {
+  const b = p.banca;
+  if (!b || Math.abs(lat) > p.mezza) return 0;
+  const u = lat * b.lato;
+  return -b.lato * (u < b.da ? b.asfalto : u < b.a ? b.cemento : 0);
+}
+const sulCemento = (p, lat) =>
+  !!p.banca?.lastre && lat * p.banca.lato > p.banca.da && lat * p.banca.lato < p.banca.a;
+
 // Il terreno sotto un punto: quota (rispetto al traguardo) e da che parte sale (metri in su per metro verso x e z).
-// Di traverso la pista è in piano; prato e barriere stanno alla quota della pista lì accanto.
+// Di traverso la pista è in piano, tranne nelle curve inclinate (alzata); prato e barriere stanno alla quota della pista lì accanto.
 export function terreno(pista, x, z, vicino) {
-  const { p, i } = localizza(pista, x, z, vicino);
+  const { p, i, lat } = localizza(pista, x, z, vicino);
+  const t = traverso(p, lat);
   const avanti = (x - p.x) * p.tx + (z - p.z) * p.tz;
-  return { y: p.y + limita(avanti, 4) * p.pend, gx: p.pend * p.tx, gz: p.pend * p.tz, i };
+  return {
+    y: p.y + limita(avanti, 4) * p.pend + alzata(p, lat),
+    gx: p.pend * p.tx + t * p.sx,
+    gz: p.pend * p.tz + t * p.sz,
+    i
+  };
 }
 const limita = (v, m) => Math.max(-m, Math.min(m, v));
 
@@ -484,7 +538,16 @@ export function fondo(pista, x, z, vicino) {
   const l = localizza(pista, x, z, vicino);
   const a = Math.abs(l.lat),
     m = l.p.mezza ?? LARGHEZZA / 2;
-  if (a <= m) return { tipo: 'asfalto', presa: 1, rotola: 0.012, i: l.i, p: l.p };
+  // `lato`: quanto sale verso sinistra (curve inclinate)
+  if (a <= m)
+    return {
+      tipo: sulCemento(l.p, l.lat) ? 'cemento' : 'asfalto',
+      presa: 1,
+      rotola: 0.012,
+      i: l.i,
+      p: l.p,
+      lato: traverso(l.p, l.lat)
+    };
   if (a <= m + CORDOLO && l.p.cordolo) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p };
   for (const [tipo, da, fino] of l.p.fasce[l.lat > 0 ? 1 : -1])
     if (a - m >= da && a - m <= fino)

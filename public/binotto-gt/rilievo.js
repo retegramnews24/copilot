@@ -2,7 +2,8 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { modellaTerreno, stileDi } from './particolari.js?v=c2f521525c';
+import { modellaTerreno, stileDi } from './particolari.js?v=3745798a00';
+import { alzata } from './pista.js?v=88e78d62ef';
 
 const CELLA = 12; // metri tra due punti della griglia vicino alla pista
 const CELLA_LUNGA = 20; // sulle piste da 20 km e più, che stanno in un riquadro di 8 km
@@ -75,24 +76,25 @@ export function creaRilievo(pista, largo) {
         h[j * nx + i] = (via < 1 ? (somma / pesi) * (1 - via) : 0) + (via ? vero(x, z) * via : 0);
       })
     );
-  else Z.forEach((z, j) =>
-    X.forEach((x, i) => {
-      let somma = 0,
-        pesi = 0,
-        vicino = Infinity;
-      for (let k = 0; k < n; k += 6) {
-        const d = (P[k].x - x) ** 2 + (P[k].z - z) ** 2,
-          w = 1 / (d + 20) ** 1.6;
-        somma += w * P[k].y;
-        pesi += w;
-        if (d < vicino) vicino = d;
-      }
-      // lontano dalla pista le colline continuano per conto loro
-      const via = Math.min(1, Math.max(0, Math.sqrt(vicino) - 70) / 500);
-      const onde = Math.sin(x / 210 + 1.3) * Math.cos(z / 260) + 0.6 * Math.sin((x + z) / 130 + 0.4);
-      h[j * nx + i] = somma / pesi + mosse * via * (12 + 16 * onde);
-    })
-  );
+  else
+    Z.forEach((z, j) =>
+      X.forEach((x, i) => {
+        let somma = 0,
+          pesi = 0,
+          vicino = Infinity;
+        for (let k = 0; k < n; k += 6) {
+          const d = (P[k].x - x) ** 2 + (P[k].z - z) ** 2,
+            w = 1 / (d + 20) ** 1.6;
+          somma += w * P[k].y;
+          pesi += w;
+          if (d < vicino) vicino = d;
+        }
+        // lontano dalla pista le colline continuano per conto loro
+        const via = Math.min(1, Math.max(0, Math.sqrt(vicino) - 70) / 500);
+        const onde = Math.sin(x / 210 + 1.3) * Math.cos(z / 260) + 0.6 * Math.sin((x + z) / 130 + 0.4);
+        h[j * nx + i] = somma / pesi + mosse * via * (12 + 16 * onde);
+      })
+    );
   const trova = (r, v) => {
     let a = 0,
       b = r.length - 1;
@@ -125,7 +127,7 @@ export function creaRilievo(pista, largo) {
       const fin = largo(p, lato);
       for (let l = 0; ; l += 3) {
         const lat = lato * Math.min(l, fin);
-        quota(p.x + p.sx * lat, p.z + p.sz * lat, p.y - MARGINE);
+        quota(p.x + p.sx * lat, p.z + p.sz * lat, p.y + alzata(p, lat) - MARGINE);
         if (l >= fin) break;
       }
     }
@@ -276,15 +278,16 @@ function prato(pista, lato, largo, quota, muri) {
   for (let j = 0; j <= n; j++) {
     const p = P[j % n],
       fin = largo(p, lato),
+      bordo = p.y + alzata(p, lato * p.mezza), // (nelle curve inclinate l'interno è più in basso)
       punto = (l, y) => {
         const x = p.x + p.sx * lato * l,
           z = p.z + p.sz * lato * l;
-        pos.push(x, y ?? Math.min(p.y, quota(x, z)) - 0.8, z);
+        pos.push(x, y ?? Math.min(bordo, quota(x, z)) - 0.8, z);
         uv.push(x / 20, -z / 20);
       };
-    punto(Math.min(p.mezza - 0.1, fin), p.y - 0.02);
-    punto(fin, p.y - 0.02);
-    punto(fin, p.y - 0.02); // ripetuto: lo spigolo resta netto
+    punto(Math.min(p.mezza - 0.1, fin), bordo - 0.02);
+    punto(fin, bordo - 0.02);
+    punto(fin, bordo - 0.02); // ripetuto: lo spigolo resta netto
     punto(fin + (p.stretto ? 0.05 : 0.6));
     if (!j) continue;
     // sul ponte niente scarpata; dove il salto è alto e lì accanto c'è un altro pezzo di pista, muro invece che erba
@@ -326,7 +329,10 @@ function accanto(pista, p, j) {
 export const largoPrato = conCase => (p, lato) => {
   const barriera = p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx) + (p.stretto ? 0.3 : OLTRE);
   if (!conCase || !p.rettilineo) return barriera;
-  return Math.max(barriera, lato > 0 ? Math.min(34, p.mezza + p.liberoSx) : Math.min(43, p.mezza + p.liberoDx));
+  return Math.max(
+    barriera,
+    lato > 0 ? Math.min(34, p.mezza + p.liberoSx) : Math.min(43, p.mezza + p.liberoDx)
+  );
 };
 
 // tribune e box lungo il rettilineo (fatti in piano): ogni punto sale quanto la pista lì davanti, i muri restano dritti

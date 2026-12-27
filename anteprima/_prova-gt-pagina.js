@@ -493,7 +493,7 @@ function quadro(ora) {
       F.passo(auto, c, (x, z, i) => fondo(pista, x, z, i), PASSO);
       const botta = urtaBarriere(pista, auto);
       if (botta > 1) suoni.urto(botta);
-      if (auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) sporca(giro);
+      if (auto.ruote.every(w => !['asfalto', 'cemento', 'cordolo'].includes(w.fondo))) sporca(giro);
       for (const e of aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, PASSO))
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }
