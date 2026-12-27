@@ -14,7 +14,8 @@ giochi).
   le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
   dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri
   colorati copiati dalla foto. Provate nell'anteprima; su `staging` col sì del proprietario, non su `main`. **Da provare:**
-  guidarci accanto, fluidità su un computer vero.
+  guidarci accanto, fluidità su un computer vero. Lavoro chiuso, chat archiviata. **Rilascio su `main`:** il proprietario
+  vuole un commit unico alla fine, quando hanno finito anche le altre chat; non adesso.
 - **Nürburgring in tre configurazioni (27 dicembre 2026): su `staging`, non su `main`.** GP, intero (GP e Nordschleife) e
   Nordschleife da sola, misurate su rilievo laser e foto aeree (`docs/binotto-gt.md`, «Nürburgring»). Provate nell'anteprima
   col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
