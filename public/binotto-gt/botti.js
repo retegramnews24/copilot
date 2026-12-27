@@ -2,7 +2,7 @@
 // registrazioni vere (registrazioni.js) messe insieme secondo il colpo: un tocco è un pannello che incassa, un botto è
 // uno scontro d'auto intero coi suoi pezzi; contro le gomme il colpo è sordo e la lamiera si sente appena. Il raschio,
 // finché si struscia, è cucito coi pezzetti della lamiera che cede nelle stesse registrazioni.
-import { registrazioni } from './registrazioni.js';
+import { registrazioni } from './registrazioni.js?v=36e1d35b65';
 
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 const dado = seme => () => {

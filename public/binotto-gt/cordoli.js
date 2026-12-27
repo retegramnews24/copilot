@@ -3,7 +3,7 @@
 // la forma di traverso. Dove una pista è stata misurata sulle foto aeree valgono le misure (cordoli-misure.js); dove no, i
 // cordoli si mettono curva per curva con le regole qui sotto e con le misure pubblicate di quel circuito (NOTE).
 import { MISURE as LETTE } from './cordoli-misure.js?v=91282a87d7';
-import { AUSTIN } from './austin.js';
+import { AUSTIN } from './austin.js?v=166dd34555';
 
 // (Austin ha le sue misure nel suo file)
 const MISURE = { ...LETTE, austin: { cordoli: AUSTIN.cordoli, buio: [], colore: 2.4, certa: true } };

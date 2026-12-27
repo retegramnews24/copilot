@@ -1,7 +1,7 @@
 // Binotto GT, il suono dei cordoli (docs/binotto-gt.md, «Fisica da pista»): ogni dente
 // del cordolo è un colpo sordo della gomma: più si va forte più i colpi sono fitti, forti e aperti. I colpi
 // sono registrazioni vere di urti (registrazioni.js). Approvato dal proprietario: non toccarlo.
-import { registrazioni } from './registrazioni.js';
+import { registrazioni } from './registrazioni.js?v=36e1d35b65';
 
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 export const DENTI = 0.4; // metri tra un dente e l'altro

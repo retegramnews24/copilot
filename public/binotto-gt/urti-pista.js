@@ -2,8 +2,8 @@
 // grande come il modello e ogni colpo si dà nel punto toccato: il peso, la distanza dal centro e l'attrito decidono quanto
 // l'auto rallenta, si sposta e gira. Il resto (il dietro che parte, il recupero) lo fanno le gomme. Solo conti.
 // Assi come nella guida: avanti = (sin h, cos h), sinistra = (cos h, -sin h), r positiva = verso sinistra.
-import { localizza } from './pista.js';
-import { tocco } from './contatti.js';
+import { localizza } from './pista.js?v=f5c69745f4';
+import { tocco } from './contatti.js?v=d198c13e41';
 
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 // quanto rimbalza e quanto gratta. Le lamiere si piegano: piano rimbalzano un po', forte quasi niente (circa un decimo)

@@ -182,7 +182,7 @@ function muro(gradi, kmh) {
 // solo la GT ha la fisica nuova, e chi la vede da un altro telefono usa gli stessi numeri
 assert.deepEqual(Object.keys(VEICOLI).filter(eNuova), ['gt']);
 assert.equal(defDi('gt').sterzoMax, creaAuto('gt', 0, 0, 0).def.sterzoMax);
-assert.equal(defDi('muscle'), VEICOLI.muscle);
+assert.deepEqual(defDi('muscle'), VEICOLI.muscle);
 // in corsa: la spinta raccontata da un altro telefono scompone l'auto come se l'urto fosse successo qui
 {
   const mette = () => [nuova(0, 0, 0, 30), nuova(1.75, -2.5, -0.25, 34)],

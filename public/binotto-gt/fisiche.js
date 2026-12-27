@@ -1,9 +1,9 @@
 // Binotto GT: quale fisica muove ogni veicolo (docs/binotto-gt.md, «Fisica da pista»). La GT ha quella nuova
 // (fisica-pista.js, urti in urti-pista.js); gli altri quattro tengono la loro guida (guida.js, contatti.js) finché non
 // tocca a loro (scelta del proprietario, 27 dicembre 2026).
-import * as guida from './guida.js';
-import * as nuova from './fisica-pista.js';
-import { VEICOLI } from './veicoli.js';
+import * as guida from './guida.js?v=8af77e165b';
+import * as nuova from './fisica-pista.js?v=ffecbd10f4';
+import { VEICOLI } from './veicoli.js?v=6da56f558b';
 
 export const eNuova = id => id in nuova.PISTA;
 // { nuovaAuto, passo, compressioni, pilota }: stessi nomi nelle due fisiche

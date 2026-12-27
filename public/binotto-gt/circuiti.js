@@ -9,10 +9,10 @@ import { QUOTE } from './quote.js?v=adb500ebe3';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { LEMANS } from './lemans.js?v=5834f55479';
 import { LUSAIL } from './lusail.js?v=4c0b22a8a7';
-import { AUSTIN } from './austin.js';
+import { AUSTIN } from './austin.js?v=166dd34555';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=75688789d0';
+import { AUTODROMO, costruisciPista } from './pista.js?v=f5c69745f4';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [

@@ -3,8 +3,8 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=2bab7f22b8';
-import { LARGHEZZA, alzata } from './pista.js?v=75688789d0';
+import { largoCordolo, rialzo } from './cordoli.js?v=c52abf2971';
+import { LARGHEZZA, alzata } from './pista.js?v=f5c69745f4';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
 import { LUOGHI } from './luoghi.js?v=82718bfe5e';
 import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=7bba2972c4';
