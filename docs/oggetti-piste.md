@@ -47,14 +47,18 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 
 ## 3. Monumento a Senna, Imola
 
-- `blender/senna-imola.blend`, fatto da `blender/senna_imola_build.py`.
-- **Dalle descrizioni trovate:** bronzo di Stefano Pierotti (1997), Senna a grandezza naturale seduto su un cubo di bronzo,
-  mani sulle gambe, sguardo in basso, circa 2 m in tutto; tre rilievi e una scritta sulla base. Quella nel codice è in
-  piedi su un piedistallo: sbagliata.
-- **Senza foto, quindi inventati:** viso (non è un ritratto fedele), abito (qui la tuta da pilota), cosa mostrano i tre
-  rilievi (monoposto, casco, vittoria), parole della scritta («AYRTON SENNA, 1960 - 1994»), base di pietra.
-- Fiori e bandierine del Brasile stanno in un oggetto a parte (`omaggi`): si tolgono senza toccare il resto.
-- Circa 42.000 triangoli, tanti per una cosa di 2 m: nel gioco, vista dalla pista, ne serve una versione da qualche migliaio.
+- `blender/senna-imola.blend`, fatto da `blender/senna_imola_build.py`. La prima versione, fatta senza foto, è stata
+  bocciata dal proprietario (viso sbagliato, mancava il casco): rifatto da capo **sulle foto vere** della statua di Stefano
+  Pierotti (1997).
+- **Come l'originale:** seduto sul bordo di un blocco di bronzo irregolare sopra una pietra scura, testa china, mani giunte,
+  caviglie incrociate, tuta morbida col colletto aperto, stivaletti coi lacci, capelli ricci. Sul blocco: un altro Senna in
+  piedi, di spalle, col casco in mano; il braccio alzato, l'abitacolo col pilota, la monoposto e il meccanico col berretto; la
+  curva con la macchina spezzata e il casco nella conca; una faccia con la scritta.
+- **Non fedele:** misure stimate a occhio (2,5 m in tutto); i rilievi sono semplificati; la scritta sono righe finte, perché
+  nelle foto non si legge; il vaso di fiori (`omaggi`) è un pezzo a parte.
+- Circa 105.000 triangoli: è il modello da guardare, nel gioco ne serve una versione da qualche migliaio.
+- **Foto degli oggetti:** dalla sessione in cloud Wikipedia e i siti dei circuiti sono bloccati, ma le miniature dei video di
+  YouTube (`i.ytimg.com`) si aprono: cercare lì prima di modellare. Non si salvano nel repo.
 
 ## 3 bis. Ruota panoramica alla Nordschleife
 
