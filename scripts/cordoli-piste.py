@@ -5,7 +5,13 @@
 #   spa                          primavera 2025      Service public de Wallonie (SPW)
 #   barcellona                   2025, 25 cm         Institut Cartogràfic i Geològic de Catalunya
 #   redbullring                  30 cm               basemap.at
+#   monza                        2021, 20 cm         Ortofoto Agea 2021, Regione Lombardia
+#   imola                        2023, 20 cm         Ortofoto Agea 2023, Regione Emilia-Romagna
+#   canada                       circa 20-30 cm      Gouvernement du Québec, Inventaire écoforestier
+#   interlagos                   10-20 cm            Prefeitura de São Paulo, GeoSampa
 #   suzuka                       circa 50 cm         Geospatial Information Authority of Japan (GSI), seamlessphoto
+# Non si può: Monaco (nella foto IGN ci sono le strade di tutti i giorni, i cordoli della gara no), Silverstone (nessuna foto
+# libera), Melbourne (Vicmap è a pagamento, la foto libera è di prima dei lavori del 2021-22), Autodromo (è inventato).
 # Serve Python 3 con numpy, scipy, pyproj, rasterio, e node. Uso, dalla cartella del repo:
 #   python scripts/cordoli-piste.py <cartella> <pista>...   (le foto restano nella cartella; quelle del Nürburgring le
 #                                                             scarica scripts/nordschleife.py, cartella dop)
@@ -21,21 +27,25 @@ from scipy.ndimage import uniform_filter1d as u1, label, map_coordinates as mc, 
 
 RADICE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USCITA=os.path.join(RADICE,'public/binotto-gt/cordoli-misure.js')
-IDS={'spa':'be-1925','suzuka':'jp-1962','barcellona':'es-1991','hockenheim':'de-1932','nurburgring':'de-1927','redbullring':'at-1969'}
+IDS={'spa':'be-1925','suzuka':'jp-1962','barcellona':'es-1991','hockenheim':'de-1932','nurburgring':'de-1927','redbullring':'at-1969','monza':'it-1922','imola':'it-1953','canada':'ca-1978','interlagos':'br-1940'}
 LUNGHE=('nurburgring-intero','nordschleife')
-EPSG={'spa':31370,'barcellona':25831,'hockenheim':25832,'redbullring':25833,'suzuka':32653,'nurburgring':25832,'nurburgring-intero':25832,'nordschleife':25832}
+EPSG={'monza':32632,'imola':25832,'canada':32188,'interlagos':31983,'spa':31370,'barcellona':25831,'hockenheim':25832,'redbullring':25833,'suzuka':32653,'nurburgring':25832,'nurburgring-intero':25832,'nordschleife':25832}
 AZZURRI=('hockenheim',) # blocchi azzurri e bianchi, non rossi
 # Letti a occhio sulla stessa foto raddrizzata, dove il lettore sbaglia (blocchi troppo fitti, vernice rossa accanto, muretti
 # rossi e gialli): [lato, da, a, largo]. TUTTI: solo questi; TOGLI: [lato, un metro del cordolo falso]; METTI: in più
 TUTTI={
+    'monza':[[-1,610,630],[1,645,672],[-1,675,785],[-1,1036,1217],[-1,1784,1819],[1,1823,1841],[-1,1864,1879],[1,1885,1966],[-1,2183,2257],[1,2302,2417,2.4],[-1,2545,2587],[1,2581,2695,2.4],[1,2975,3016],[-1,3568,3616],[1,3624,3654],[-1,3660,3794],[1,3793,3841],[-1,3859,3958,2.4],[-1,4796,4932],[1,5135,5230]],
+    'imola':[[1,251,373],[-1,584,667],[1,681,707],[-1,723,775],[1,792,836],[1,869,911],[-1,923,1017,1.6],[-1,1197,1290],[1,1313,1346],[-1,1398,1429],[1,1420,1540,1.6],[1,1645,1755],[-1,1735,1839,1.6],[1,1941,2034],[1,2274,2523],[-1,2361,2458,1.6],[1,2603,2677],[-1,2718,2748],[1,2740,2842,1.6],[-1,2832,2858],[1,2858,2931,1.6],[-1,2950,3033],[1,3300,3325],[-1,3333,3353],[1,3367,3392],[-1,3388,3494,1.6],[1,3792,3884],[-1,3908,4108],[1,4108,4148],[-1,4139,4230,1.6],[1,4227,4284],[-1,4277,4392,1.6],[1,4403,4500],[1,4678,4833],[-1,4678,4761]],
+    'canada':[[1,247,288],[-1,309,401],[1,426,482],[-1,724,753],[1,768,813],[-1,784,859],[1,1242,1299],[-1,1305,1345],[1,1403,1444],[-1,2011,2034],[1,2048,2098],[-1,2671,2732],[1,2778,2838],[-1,3899,3915],[1,3925,3948],[-1,3978,4022]],
+    'interlagos':[[1,275,371],[-1,369,437],[1,447,762],[-1,720,845,1.6],[1,1327,1428],[-1,1395,1489,1.6],[1,1493,1600,2],[-1,1630,1712,1.6],[-1,1956,2013],[-1,2094,2137],[1,2147,2273,2],[-1,2243,2343],[1,2365,2516,1.7],[-1,2512,2602],[-1,2631,2763],[1,2746,2780],[1,2837,3009,2.1],[-1,3024,3084],[1,3162,3362,1.6],[-1,3203,3228],[-1,3243,3333],[1,3606,3666]],
     'spa':[[-1,238,268],[1,270,407],[1,898,942],[-1,946,1095],[1,995,1178],[-1,1187,1283],[1,2155,2253],[-1,2243,2327],[1,2312,2406],[-1,2397,2565],[1,2425,2492],[1,2560,2666],[1,2788,2858],[-1,2832,3012],[1,2983,3066],[-1,3060,3137],[1,3147,3190],[-1,3195,3292],[-1,3537,3636],[1,3628,3748],[-1,3750,3908],[1,3857,4011],[-1,3994,4095],[1,4256,4590],[-1,4310,4450],[-1,4590,4655],[1,4736,4776],[-1,4767,4865],[1,4850,4977],[-1,4969,5163],[1,5085,5560],[1,6038,6090],[-1,6112,6175],[-1,6325,6364],[1,6525,6688],[-1,6596,6617],[-1,6688,6773]],
     'suzuka':[[-1,364,418],[1,441,488,2],[-1,511,580],[1,604,666,2],[1,797,840],[-1,881,944],[1,973,1002],[1,1033,1135],[-1,1176,1333],[1,1330,1366],[1,1434,1497],[-1,1513,1560],[-1,1978,2000],[1,2013,2114,2],[-1,2134,2177],[1,2173,2239],[-1,2459,2505],[1,2582,2651],[-1,2652,2720],[-1,3229,3320],[1,3480,3529],[-1,3546,3612,2],[1,3636,3711],[-1,3786,3868,2],[1,4632,4680],[-1,4756,4889,2],[-1,5076,5095],[1,5124,5152],[-1,5154,5225]],
     'barcellona':[[1,468,686],[-1,691,755],[1,778,849],[-1,918,1250],[1,1320,1535],[-1,1548,1780],[1,1778,1845],[-1,1855,1968],[1,1960,2051],[-1,2052,2130],[-1,2350,2402],[1,2390,2460],[-1,2455,2539],[1,2548,2685],[-1,2695,2818],[1,2832,2975],[-1,3075,3325],[1,3335,3552],[-1,3555,3742],[1,3735,3872],[-1,3887,4081],[1,4011,4145],[-1,4169,4290],[1,4280,4422]]
 }
 TOGLI={'redbullring':[[-1,877]],'hockenheim':[[1,310],[-1,2660],[1,3309],[1,4177],[1,4240]]}
 METTI={'redbullring':[[-1,316,336],[1,345,412]],'hockenheim':[[1,299,361,3],[1,362,428,1.5],[-1,2682,2720],[1,3085,3235],[1,4172,4253]]}
-TIPICHE={'spa':1.5,'suzuka':1.1,'barcellona':1.5} # larghezza di quelli letti a occhio, quando non è scritta
-BLOCCHI={'spa':2.4,'suzuka':.85,'barcellona':1.75} # metri di un blocco, dove il lettore non lo misura bene
+TIPICHE={'monza':1.2,'imola':1.2,'canada':1.1,'interlagos':1.3,'spa':1.5,'suzuka':1.1,'barcellona':1.5} # larghezza di quelli letti a occhio, quando non è scritta
+BLOCCHI={'monza':2.1,'imola':.8,'canada':1.3,'interlagos':1.25,'spa':2.4,'suzuka':.85,'barcellona':1.75} # metri di un blocco, dove il lettore non lo misura bene
 PER=4 # misure per punto della pista: una ogni mezzo metro
 LATO=np.arange(-24,24.01,.1)
 
@@ -122,6 +132,10 @@ FOTO={
     'hockenheim':quadri('hockenheim',25832,25832,200,(0,0),WMS('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C?'+GET,'LAYERS=IMAGES_DOP_20_RGB&SRS=EPSG:25832')),
     'redbullring':mattonelle('redbullring',25833,19,'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg'),
     'suzuka':mattonelle('suzuka',32653,18,'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'),
+    'monza':quadri('monza',32632,32632,200,(0,0),lambda i,j:f'https://www.cartografia.servizirl.it/arcgis2/rest/services/BaseMap/Ortofoto2021/ImageServer/exportImage?f=image&format=jpg&bbox={i*200},{-(j+1)*200},{(i+1)*200},{-j*200}&bboxSR=32632&imageSR=32632&size=1000,1000'),
+    'imola':quadri('imola',25832,25832,200,(0,0),WMS('https://servizigis.regione.emilia-romagna.it/wms/agea2023_rgb?'+GET,'LAYERS=Agea2023_RGB&SRS=EPSG:25832')),
+    'canada':quadri('canada',32188,3857,200,(0,0),WMS('https://servicesmatriciels.mern.gouv.qc.ca/erdas-iws/ogc/wms/Inventaire_Ecoforestier?'+GET,'LAYERS=Inventaire_Ecoforestier&SRS=EPSG:3857')),
+    'interlagos':quadri('interlagos',31983,31983,200,(0,0),WMS('https://raster.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wms?'+GET,'LAYERS=MOSAICO_ORTO_RGB_10CM_20CM&SRS=EPSG:31983')),
     **{k:dop for k in('nurburgring',)+LUNGHE}
 }
 
@@ -273,7 +287,8 @@ if __name__=='__main__':
 // certa: la linea del gioco è quella della foto, quindi dove non si vede un cordolo non c'è.
 // Foto (dati elaborati): ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 (www.lvermgeo.rlp.de), le tre Nürburgring; LGL-BW,
 // dl-de/by-2-0 (www.lgl-bw.de), Hockenheim; SPW (geoportail.wallonie.be), Spa; Institut Cartogràfic i Geològic de
-// Catalunya, Barcellona; basemap.at, Red Bull Ring; GSI Japan (maps.gsi.go.jp), Suzuka.
+// Catalunya, Barcellona; basemap.at, Red Bull Ring; GSI Japan (maps.gsi.go.jp), Suzuka; Agea 2021,
+// Regione Lombardia, Monza; Agea 2023 Regione Emilia-Romagna, Imola; Gouvernement du Québec, Montréal; GeoSampa, Interlagos.
 /* prettier-ignore */
 export const MISURE = {
 """+''.join(f"  '{k}': {{ cordoli: {riga(v['cordoli'])}, buio: {riga(v['buio'])}, colore: {v['colore']}, certa: {str(v['certa']).lower()} }},\n" for k,v in tutte.items())+'};\n')

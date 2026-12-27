@@ -1,14 +1,15 @@
 // Binotto GT, i cordoli da vedere (docs/binotto-gt.md, «Cordoli»): la forma di traverso è quella di cordoli.js, la stessa
 // che sentono le gomme. Un disegno solo per tutta la pista (scena.js spezza le piste lunghe).
 import * as THREE from 'three';
-import { TIPI, RAMPA, rialzo } from './cordoli.js?v=15027b2b98';
-import { alzata } from './pista.js?v=5990c3b797';
+import { TIPI, RAMPA, rialzo } from './cordoli.js?v=2de808c9e2';
+import { alzata } from './pista.js?v=4be9508d0b';
 import { tela } from './disegni.js?v=59702b44c3';
 
 const ALTO = 0.022; // come l'asfalto: il bordo è a filo
 
 export function cordoli3d(pista, anisotropia) {
-  const P = pista.punti,
+  const tinte = pista.tinteCordoli,
+    P = pista.punti,
     n = P.length,
     pos = [],
     uv = [],
@@ -45,7 +46,7 @@ export function cordoli3d(pista, anisotropia) {
           A = punto(a, f * pista.passo),
           B = punto(b, (f - 1) * pista.passo);
         pos.push(...A.map((x, c) => x + (B[c] - x) * f));
-        uv.push(d / 1.2, (s - q.da) / (2 * pista.coloreCordoli));
+        uv.push(d / 1.2, (s - q.da) / (tinte.length * pista.coloreCordoli));
       });
       if (!k) return;
       for (let j = 1; j < m; j++) {
@@ -63,14 +64,14 @@ export function cordoli3d(pista, anisotropia) {
   geo.computeVertexNormals();
   const disegno = tela(
     32,
-    256,
+    128 * tinte.length,
     (g, w, h) => {
-      g.fillStyle = pista.tinteCordoli[0];
-      g.fillRect(0, 0, w, h / 2);
-      g.fillStyle = pista.tinteCordoli[1];
-      g.fillRect(0, h / 2, w, h / 2);
+      tinte.forEach((c, k) => {
+        g.fillStyle = c;
+        g.fillRect(0, (k * h) / tinte.length, w, h / tinte.length);
+      });
       // le costole di traverso, una ogni 25 cm circa
-      for (let y = 0; y < h; y += h / 16) {
+      for (let y = 0; y < h; y += 16) {
         g.fillStyle = 'rgba(0,0,0,0.16)';
         g.fillRect(0, y, w, 3);
         g.fillStyle = 'rgba(255,255,255,0.14)';

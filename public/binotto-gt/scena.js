@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=420863e2b2';
+import { cartelli, davanti } from './cartelli.js?v=5697cf067c';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,11 +11,11 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=e0253147f8';
-import { cordoli3d } from './cordoli-3d.js?v=e93cff818a';
-import { LARGHEZZA, alzata } from './pista.js?v=5990c3b797';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=773fb93f17';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=f3c27e10a3';
+} from './particolari.js?v=9c2d3e4623';
+import { cordoli3d } from './cordoli-3d.js?v=b296f6b297';
+import { LARGHEZZA, alzata } from './pista.js?v=4be9508d0b';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=b4671bcac5';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=145721fec0';
 
 const M = LARGHEZZA / 2;
 

@@ -26,7 +26,7 @@ for (const { id } of PISTE) {
     n = P.length,
     L = pista.lunghezza;
   assert.ok(pista.cordoli.length >= 12, id + ': cordoli');
-  assert.ok(pista.coloreCordoli > 0 && pista.tinteCordoli?.length === 2, id + ': colori dei blocchi');
+  assert.ok(pista.coloreCordoli > 0 && pista.tinteCordoli?.length >= 2, id + ': colori dei blocchi');
   for (const q of pista.cordoli) {
     const dove = `${id}, ${q.dove} a ${q.da.toFixed(0)} m`,
       lungo = q.a - q.da;

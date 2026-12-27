@@ -476,8 +476,9 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Nürburgring GP, intero, Nordschleife | misurate sulle foto aeree (20 cm a punto); a regola dove gli alberi coprono | norme FIA |
 | Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
 | Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m) | norme FIA, più i dati pubblicati (`NOTE`) |
-| Imola, Monza, Melbourne | a regola | norme FIA, più i dati pubblicati (`NOTE`) |
-| Silverstone, Interlagos, Montréal, Monaco, Autodromo | a regola: nessuna misura trovata | norme FIA |
+| Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
+| Monaco, Silverstone, Melbourne | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
+| Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |
 
 L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
 
@@ -495,9 +496,14 @@ L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
 - **Colori e blocchi veri:** Spa rossi e gialli da 2,4 m, Hockenheim azzurri e bianchi da 2,5 m, Suzuka fitti da 0,85 m,
   Barcellona da 1,75 m, Red Bull Ring da 2,5 m, Nürburgring GP da 2,9 m, Nordschleife da 2 m. Le file verdi e bianche dietro
   alcuni cordoli non ci sono.
-- **Foto delle altre piste:** servizi delle regioni e degli stati, aperti nella rete dell'ambiente col sì del proprietario; i
-  crediti sono nel menu del gioco. Per Imola, Monza, Silverstone, Monaco, Melbourne, Montréal e Interlagos servirebbe un
-  servizio simile.
+- **Altri colori veri:** Monza rosso, bianco, verde, bianco da 2,1 m; Imola verdi e bianchi da 0,8 m (è il disegno delle
+  uscite: dentro e in entrata i veri hanno strisce continue bianche e rosse, nel gioco no); Interlagos verdi e bianco crema
+  da 1,25 m; Montréal rossi e bianchi da 1,3 m. A Monza e Montréal gli alberi coprono dei tratti: lì può mancare un cordolo.
+  I dossi gialli e arancioni messi dietro ad alcuni cordoli non ci sono.
+- **Foto:** servizi delle regioni e degli stati, aperti nella rete dell'ambiente col sì del proprietario; i crediti sono nel
+  menu del gioco. **Dove non si può:** Monaco, la foto dell'IGN mostra le strade di tutti i giorni, senza i cordoli della
+  gara; Silverstone, l'Environment Agency lì ha solo rilievi laser, nessuna foto; Melbourne, Vicmap è a pagamento e le foto
+  libere del Comune (2018 e 2020) sono di prima dei lavori alla pista del 2021-22.
 - **Fonti:** [FIA, disegni dei circuiti](https://www.fia.com/sites/default/files/regulation/file/List%20of%20Requirements%20for%20the%20Circuit%20Drawing%20-%20published%20on%2018.12.2012_0.pdf),
   [doppio cordolo](https://www.autosport.com/f1/news/f1-track-limits-solutions-being-explored-by-the-fia-4998515/4998515/),
   [Red Bull Ring](https://www.autosport.com/f1/news/why-new-perfect-red-bull-ring-kerb-solution-could-banish-f1s-track-limits-problem/10627868/),
