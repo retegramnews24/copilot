@@ -4,7 +4,7 @@
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
 import { largoCordolo, rialzo } from './cordoli.js?v=8ad9c07158';
-import { LARGHEZZA, alzata } from './pista.js?v=5291430255';
+import { LARGHEZZA, alzata } from './pista.js?v=8170b6ecf5';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
 import { LUOGHI } from './luoghi.js?v=39a9b7fc6d';
 import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=2a5c4aa313';

@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=e1caaaf11a';
+import { cartelli, davanti } from './cartelli.js?v=dfd99d0028';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,13 +11,13 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=76b77d42e0';
-import { barriere3d } from './barriere-3d.js?v=bc6433a270';
+} from './particolari.js?v=c74e89334d';
+import { barriere3d } from './barriere-3d.js?v=47ea910945';
 import { fuori3d, muretto3d } from './fuori-3d.js?v=d565183455';
-import { cordoli3d } from './cordoli-3d.js?v=6351d704e6';
-import { LARGHEZZA, alzata } from './pista.js?v=5291430255';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=43c2114708';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=0df15996d6';
+import { cordoli3d } from './cordoli-3d.js?v=c57515691b';
+import { LARGHEZZA, alzata } from './pista.js?v=8170b6ecf5';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=4374e139e7';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=d4bd271715';
 
 const M = LARGHEZZA / 2;
 

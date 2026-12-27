@@ -2,7 +2,7 @@
 // che sentono le gomme. Un disegno per tipo di colori (scena.js spezza le piste lunghe).
 import * as THREE from 'three';
 import { TIPI, RAMPA, STRISCE, largoA, rialzo } from './cordoli.js?v=8ad9c07158';
-import { alzata } from './pista.js?v=5291430255';
+import { alzata } from './pista.js?v=8170b6ecf5';
 import { tela } from './disegni.js?v=59702b44c3';
 
 const ALTO = 0.022; // come l'asfalto: il bordo è a filo

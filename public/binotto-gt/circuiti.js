@@ -10,7 +10,7 @@ import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { LEMANS } from './lemans.js?v=5834f55479';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=5291430255';
+import { AUTODROMO, costruisciPista } from './pista.js?v=8170b6ecf5';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
