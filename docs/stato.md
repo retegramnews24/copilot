@@ -47,7 +47,7 @@ giochi).
   cinque veicoli in automatico. Non su `main`: serve un altro sì. **Da provare:** un giro con la
   GT, soprattutto i muri.
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito; il proprietario ha scelto di proseguire
-  col **GT World Challenge Europe**. La prossima è Zandvoort, in una
+  col **GT World Challenge Europe**. La prossima è Zandvoort (note pronte in `docs/piste-da-fare.md`), in una
   sessione nuova. A parte: il nome del circuito al posto di «BINOTTO GT» sull'arco del traguardo e sulla tribuna centrale di
   tutte le piste, chiesto dal proprietario.
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e

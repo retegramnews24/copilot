@@ -73,8 +73,23 @@ Scelto dal proprietario dopo il WEC (27 dicembre 2026).
    `servizigis.regione.emilia-romagna.it` (`scripts/misano.py`)
 4. [x] Magny-Cours (nel gioco; box e passerella in Blender approvati). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
    (`scripts/magnycours.py`)
-5. [ ] Zandvoort
+5. [ ] Zandvoort (**la prossima**, note qui sotto)
 6. [ ] Hungaroring
+
+### Note per Zandvoort (scritte il 27 dicembre 2026, a fine Magny-Cours)
+
+Le prime due voci sono da verificare: non sono ancora state aperte.
+
+- **Fonti da provare per prime:** foto aeree e rilievo laser olandesi (AHN), pubblicati da PDOK, `service.pdok.nl`. Controllare licenza, data
+  del volo e che la pista sia quella rifatta nel 2020. Se la rete blocca l'indirizzo, chiedere di permettere solo quello.
+- **Curve sopraelevate:** la 3 (Hugenholtz) e l'ultima (Arie Luyendyk) sono molto inclinate di lato. Nel gioco c'è `banca` in `pista.js`
+  (Karussell): guardare subito se basta. L'inclinazione si misura sul laser, bordo dentro e bordo fuori.
+- **Punto di partenza:** copiare `scripts/magnycours.py`, il più completo (linea, lati, cordoli, `altezze`, `STRETTE`).
+- **Ordine:** briefing GT, foto e laser, `linea`, `lati`, `strisce`, `controlla`, luoghi, box e muretti, giri automatici, oggetti in Blender,
+  foto di giorno, tramonto e notte, documenti, pagina singola.
+- **Errori di Magny-Cours da non rifare:** muri con pendenza al massimo 1,3 m ogni metro; muro davanti ai box dritto fino a oltre lo spigolo del
+  palazzo; tribune e passerelle che il laser scambia per alberi (`luoghi-piste.py` ora le toglie); `npm run precarica` dopo il file nuovo.
+- **Regole che restano:** oggetti approvati dal proprietario con le immagini in chat; caricare la pista su `staging` solo dopo il suo sì.
 
 ## Poi
 
