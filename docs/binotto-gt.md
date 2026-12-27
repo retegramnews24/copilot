@@ -597,6 +597,8 @@ reali presenti nei vari circuiti, cerca online.»
   Montréal la Biosfera, le boe del bacino e la città in fondo; Melbourne vele sul lago e grattacieli; Barcellona la torre
   segnapunti; Silverstone il tetto della Wing; Nürburgring il castello e le montagne russe; Interlagos torri dell'acqua e
   città; Red Bull Ring il toro nell'arco e le montagne; Monaco barche, Casinò, piscina, monti.
+- **Dal 27 dicembre 2026 i simboli famosi sono i modelli di Blender** (`oggetti-posti.js`, `oggetti.js`; elenco, posti e prove in
+  `docs/oggetti-piste.md`). Nel codice restano Villeneuve, montagne russe, boe, piscina, monti e città lontane.
 - **Fatti a occhio, non misurati:** il punto preciso delle due statue di Imola e della torre di Barcellona, le tribune
   provvisorie di Suzuka, Montréal, Melbourne, Monaco e Interlagos (la mappa non le ha), le sagome delle città lontane,
   l'altezza degli edifici che sulla mappa non ce l'hanno.

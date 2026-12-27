@@ -10,7 +10,7 @@ import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from '.
 import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8af77e165b';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=6fdcf4f3a7';
+import { creaScena } from './scena.js?v=7713c753ca';
 import { vestiAuto } from './modelli.js?v=24423e7c5f';
 import { creaSuoni } from './motori.js?v=8460b46cd7';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=d95965fca6';

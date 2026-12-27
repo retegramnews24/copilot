@@ -6,17 +6,24 @@ import * as THREE from 'three';
 import { largoCordolo, rialzo } from './cordoli.js?v=c1f3ae54bc';
 import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
 import { LUOGHI } from './luoghi.js?v=0990023198';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4256035aa3';
+import { faiPosto, R_MONZA } from './oggetti-posti.js?v=1d8aa850ce';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
-const girati = new Map();
+const pronti = new Map();
 export function luoghiDi(pista) {
-  // Nürburgring intero e Nordschleife hanno gli stessi luoghi, girati ognuno come la sua pista
-  if (pista.mappa) {
-    if (!girati.has(pista.id)) girati.set(pista.id, gira(LUOGHI.nordschleife, pista.mappa));
-    return girati.get(pista.id);
+  const id = pista.id ?? '';
+  if (!pronti.has(id)) {
+    // Nürburgring intero e Nordschleife hanno gli stessi luoghi, girati ognuno come la sua pista
+    const L = pista.mappa
+      ? gira(LUOGHI.nordschleife, pista.mappa)
+      : Object.hasOwn(LUOGHI, id)
+        ? LUOGHI[id]
+        : null;
+    pronti.set(id, L && faiPosto(pista, L)); // via le case dove stanno gli oggetti famosi (oggetti.js)
   }
-  return Object.hasOwn(LUOGHI, pista.id ?? '') ? LUOGHI[pista.id] : null;
+  return pronti.get(id);
 }
 // dalle coordinate della zona a quelle della pista (circuiti.js, definizioneLunga)
 const sullaMappa = ({ x0, z0, ang }, x, z) => {
@@ -347,6 +354,7 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
   if (P.some(p => p.galleria)) galleria(K);
   for (const q of L.ot || []) ottovolante(K, q);
   SIMBOLI[pista.id]?.(K);
+  mettiOggetti(K);
 
   const lamb = o => new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   if (muri.pos.length) scena.add(muri.mesh(lamb({ map: finestre() })));
@@ -942,204 +950,73 @@ function statua({ pieni }, { x, y, z, gira }, colore) {
   pieni.forma(new THREE.SphereGeometry(0.3, 8, 6), posa(x, y + 3.6, z), colore);
 }
 
-function barca(m, x, y, z, gira, lunga, alta) {
-  const l = lunga / 2,
-    w = lunga * 0.13,
-    c = Math.cos(gira),
-    s = Math.sin(gira),
-    v = (a, b, d) => [x + a * c + d * s, y + b, z - a * s + d * c],
-    h = lunga * 0.09;
-  for (const k of [1, -1]) {
-    m.faccia(
-      [v(-w, h, -l), v(-w * 0.8, -0.3, -l), v(0, -0.3, l * 0.86), v(0, h * 1.2, l)].map(p =>
-        k > 0 ? p : specchia(p, x, z, gira)
-      ),
-      null,
-      '#fbfbfa'
-    );
-  }
-  m.faccia([v(-w, h, -l), v(w, h, -l), v(0, h * 1.2, l)], null, '#d9c7a2');
-  m.faccia([v(-w, h, -l), v(w, h, -l), v(w * 0.8, -0.3, -l), v(-w * 0.8, -0.3, -l)], null, '#f2f2f0');
-  m.scatola(...v(0, h, -l * 0.3), w * 1.35, alta, lunga * 0.42, gira, '#ffffff');
-  m.scatola(...v(0, h + alta * 0.35, -l * 0.3), w * 1.38, alta * 0.3, lunga * 0.4, gira, '#26343f');
-  if (lunga > 22) m.scatola(...v(0, h + alta, -l * 0.35), w, alta * 0.8, lunga * 0.24, gira, '#f6f6f4');
-}
-// dall'altra parte dell'asse della barca
-function specchia([px, py, pz], x, z, gira) {
-  const c = Math.cos(gira),
-    s = Math.sin(gira),
-    a = (px - x) * c - (pz - z) * s,
-    d = (px - x) * s + (pz - z) * c;
-  return [x - a * c + d * s, py, z + a * s + d * c];
-}
-
-// il castello di Nürburg in cima alla sua collina
-function castello(K, x, z) {
-  const { pieni, suolo } = K,
-    y = suolo(x, z) - 3;
-  pieni.forma(new THREE.CylinderGeometry(6, 6.6, 34, 14), posa(x, y + 17, z), '#b3a998');
-  pieni.forma(new THREE.CylinderGeometry(6.9, 6.9, 3, 14), posa(x, y + 34, z), '#a0968a');
-  for (let k = 0; k < 8; k++) {
-    const t = (k * Math.PI) / 4,
-      g = -t - Math.PI / 2;
-    pieni.scatola(x + Math.cos(t) * 26, y - 6, z + Math.sin(t) * 22, 21, 16, 2.4, g, '#bdb3a3');
-    if (k % 2)
-      pieni.forma(
-        new THREE.CylinderGeometry(3.4, 3.8, 22, 10),
-        posa(x + Math.cos(t + 0.39) * 28, y + 5, z + Math.sin(t + 0.39) * 24),
-        '#aea495'
-      );
-  }
-}
-
 const SIMBOLI = {
   monza(K) {
     const { pieni, P, suolo, sullaPista, vicinoA, luci } = K;
-    // l'anello di alta velocità del 1955: due curve di 313 m di raggio e il rettilineo opposto, in cemento chiaro.
-    // Il ponte sopra la discesa del Serraglio è dove sta davvero
-    const linea = [],
-      R = 313;
-    for (let k = 0; k <= 160; k++) {
-      const a = -Math.PI / 2 + (Math.PI * k) / 160;
-      linea.push([
-        479 + R * Math.cos(a),
-        337 + R * Math.sin(a),
-        Math.cos(a),
-        Math.sin(a),
-        Math.min(1, k / 14, (160 - k) / 14)
-      ]);
+    // l'anello di alta velocità del 1955: due curve di 313 m di raggio fatte coi pezzi di Blender (oggetti.js), i due
+    // rettilinei in cemento chiaro. Il ponte sopra la discesa del Serraglio è dove sta davvero
+    const R = R_MONZA + 5,
+      incrocio = P[vicinoA(707, 552)],
+      // (coordinate della prima mappa: ora il rettilineo è girato di 0,7 gradi)
+      gira = (x, z) => [x + z * 0.0127, z - x * 0.0127],
+      via = (x, z) => Math.hypot(x - 707, z - 552),
+      sale = (x, z) => Math.max(0, Math.min(1, 1 - (via(x, z) - 45) / 110)),
+      piano = (x, z) => {
+        const su = sale(x, z),
+          y = suolo(x, z) + 0.15;
+        return y + (Math.max(y, incrocio.y + 7.2) - y) * su * su * (3 - 2 * su);
+      };
+    sopraelevata(K, (x, z) => (sullaPista(x, z, 6) && via(x, z) > 45 ? null : piano(x, z)));
+    const LARGA = 12.5,
+      linea = [];
+    for (let k = 0; k <= 80; k++) {
+      const a = -Math.PI / 2 + (Math.PI * k) / 80;
+      linea.push([479 + R * Math.cos(a), 337 + R * Math.sin(a), Math.cos(a), Math.sin(a), true]);
     }
-    for (let x = 473; x > -666; x -= 12) linea.push([x, 650, 0, 1, 0]);
-    for (let k = 0; k <= 160; k++) {
-      const a = Math.PI / 2 + (Math.PI * k) / 160;
-      linea.push([
-        -666 + R * Math.cos(a),
-        337 + R * Math.sin(a),
-        Math.cos(a),
-        Math.sin(a),
-        Math.min(1, k / 14, (160 - k) / 14)
-      ]);
-    }
-    const incrocio = P[vicinoA(707, 552)];
-    // (coordinate della prima mappa: ora il rettilineo è girato di 0,7 gradi)
-    const gira = (x, z) => [x + z * 0.0127, z - x * 0.0127];
-    const righe = linea.map(([x0, z0, fx, fz, banco]) => {
-      const [x, z] = gira(x0 - 2, z0);
-      const via = Math.hypot(x - 707, z - 552),
-        su = via < 45 ? 1 : Math.max(0, 1 - (via - 45) / 110),
-        y = suolo(x, z) + 0.15,
-        base = y + (Math.max(y, incrocio.y + 7.2) - y) * su * su * (3 - 2 * su);
-      // profilo: sempre più ripido verso fuori, come quello vero (fino a 38 gradi)
-      const prof = [0, 2.5, 5, 7.5, 10, 11.5].map(d => [
-        x + fx * (d - 5),
-        base + banco * 0.06 * d * d,
-        z + fz * (d - 5)
-      ]);
-      return { prof, via, fuori: sullaPista(x, z, 6), giu: suolo(x + fx * 7, z + fz * 7) - 1, su };
+    for (let x = 479; x > -666; x -= 12) linea.push([x, 337 + R, 0, 1]);
+    linea.push([-666, 337 + R, 0, 1]);
+    const righe = linea.map(([x0, z0, fx, fz, curva]) => {
+      const [x, z] = gira(x0 - 2, z0),
+        base = piano(x, z);
+      return {
+        curva,
+        bordi: [0, LARGA].map(d => [x + fx * (d - 5), base, z + fz * (d - 5)]),
+        su: sale(x, z),
+        fuori: sullaPista(x, z, 6),
+        giu: Math.min(suolo(x, z), suolo(x + fx * 7, z + fz * 7)) - 1
+      };
     });
     for (let i = 1; i < righe.length; i++) {
       const a = righe[i - 1],
-        b = righe[i];
-      if (i === 161 || Math.hypot(a.prof[2][0] - b.prof[2][0], a.prof[2][2] - b.prof[2][2]) > 40) continue;
-      const sopra = Math.min(a.via, b.via) < 45;
-      if ((a.fuori || b.fuori) && !sopra) continue;
-      for (let k = 1; k < 6; k++)
-        pieni.faccia(
-          [a.prof[k - 1], b.prof[k - 1], b.prof[k], a.prof[k]],
-          null,
-          k === 5 ? '#8a8b86' : (i >> 1) % 2 ? '#a9a79d' : '#b1afa5'
-        );
-      // dietro il muro di sostegno, davanti lo zoccolo; sopra la strada solo la soletta
-      const campata = a.fuori || b.fuori,
-        fondo = (q, r) => [q[0], campata ? incrocio.y + 6.2 : Math.min(q[1], r.giu), q[2]];
-      for (const k of [0, 5])
+        b = righe[i],
+        campata = a.fuori || b.fuori;
+      if (a.curva !== b.curva || (campata && Math.max(a.su, b.su) < 1)) continue;
+      // nelle curve il cemento è quello dei pezzi: qui solo i muri che tengono su la salita verso il ponte
+      if (b.curva && !a.su && !b.su) continue;
+      const tinta = (i >> 1) % 2 ? '#a9a79d' : '#b1afa5',
+        fondo = (q, r) => [q[0], campata ? incrocio.y + 6.2 : r.giu, q[2]];
+      if (!b.curva) pieni.faccia([a.bordi[0], b.bordi[0], b.bordi[1], a.bordi[1]], null, tinta);
+      for (const k of [0, 1])
         luci.faccia(
-          [fondo(a.prof[k], a), fondo(b.prof[k], b), b.prof[k], a.prof[k]],
+          [fondo(a.bordi[k], a), fondo(b.bordi[k], b), b.bordi[k], a.bordi[k]],
           null,
           (i >> 1) % 2 ? '#a5a69e' : '#9d9e96'
         );
+      // sopra la strada solo la soletta
       if (campata)
         luci.faccia(
-          [fondo(a.prof[0], a), fondo(b.prof[0], b), fondo(b.prof[5], b), fondo(a.prof[5], a)],
+          [fondo(a.bordi[0], a), fondo(b.bordi[0], b), fondo(b.bordi[1], b), fondo(a.bordi[1], a)],
           null,
           '#7d7e78'
         );
-      if (!campata && i % 4 === 0) {
-        const [x, y, z] = b.prof[5];
-        pieni.asta(
-          [x + (x - b.prof[4][0]) * 1.6, b.giu, z + (z - b.prof[4][2]) * 1.6],
-          [x, y, z],
-          0.8,
-          '#c3c2b8'
-        );
-      }
     }
-    // il podio sospeso sopra la corsia dei box
-    const q = K.accanto(5505, -1, 1);
-    pieni.asta([q.x, q.y - 1, q.z], [q.x, q.y + 6, q.z], 1, '#c8102e');
-    pieni.forma(new THREE.CylinderGeometry(6, 5, 0.8, 24), posa(q.x, q.y + 6.4, q.z), '#e9ecef');
-    pieni.forma(new THREE.CylinderGeometry(6.1, 6.1, 1, 24, 1, true), posa(q.x, q.y + 7.2, q.z), '#c8102e');
   },
   imola(K) {
-    // la statua di Senna dentro la curva del Tamburello e il monumento a Villeneuve
-    statua(K, K.accanto(640, 1, 4), '#6b4a2a');
+    // il monumento a Villeneuve (quello a Senna sta in oggetti.js)
     statua(K, K.accanto(1350, 1, 6), '#8c2a20');
   },
-  suzuka(K) {
-    // la ruota panoramica del parco, dove sta davvero
-    const { pieni, suolo } = K,
-      x = -416,
-      z = -59,
-      R = 23,
-      y = suolo(x, z) + R + 6,
-      a = 0.5,
-      v = (t, q, d) => [
-        x + Math.cos(t) * q * Math.cos(a) + d * Math.sin(a),
-        y + Math.sin(t) * q,
-        z - Math.cos(t) * q * Math.sin(a) + d * Math.cos(a)
-      ];
-    const tinte = ['#d8432f', '#f2c230', '#2f6fd8', '#3aa057', '#e07a2a', '#8a4fc0'];
-    for (let k = 0; k < 24; k++) {
-      const t = (k * Math.PI) / 12,
-        t1 = t + Math.PI / 12;
-      for (const d of [-1.6, 1.6]) {
-        pieni.asta(v(t, R, d), v(t1, R, d), 0.5, '#f4f4f4');
-        if (k % 2 === 0) pieni.asta(v(t, 0, d), v(t, R, d), 0.25, '#dfe3e8');
-      }
-      const [gx, gy, gz] = v(t, R, 0);
-      pieni.scatola(gx, gy - 2.6, gz, 2.2, 2.4, 2.2, a, tinte[k % 6]);
-    }
-    for (const d of [-4, 4])
-      for (const l of [-11, 11]) {
-        const [px, , pz] = v(0, l, d);
-        pieni.asta([px, suolo(px, pz) - 1, pz], v(0, 0, d / 2.5), 1, '#e9ecef');
-      }
-  },
   canada(K) {
-    const { scena, suolo, pieni } = K,
-      x = -1645,
-      z = 377,
-      y = suolo(x, z);
-    // la Biosfera dell'Expo 67: una cupola a triangoli di 76 m, alta 62
-    const g = new THREE.IcosahedronGeometry(38, 5),
-      fili = new THREE.LineSegments(
-        new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(38, 6)),
-        new THREE.LineBasicMaterial({ color: 0xe9eff4, transparent: true, opacity: 0.8 })
-      ),
-      velo = new THREE.Mesh(
-        g,
-        new THREE.MeshLambertMaterial({
-          color: 0xcfe0ea,
-          transparent: true,
-          opacity: 0.25,
-          depthWrite: false
-        })
-      );
-    for (const o of [fili, velo]) {
-      o.position.set(x, y + 24, z);
-      scena.add(o);
-    }
-    pieni.scatola(x, y - 1, z, 30, 26, 24, 0.4, '#b9c6cf');
+    const { pieni } = K;
     // le corsie del bacino dei Giochi del 1976: boe a file, lungo il tratto di ritorno
     const w = K.L.ac
       .map((q, i) => [q[0], K.livelli[i]])
@@ -1156,130 +1033,75 @@ const SIMBOLI = {
     orizzonte(K, -767, 3520, 46, 170);
   },
   melbourne(K) {
-    const { r, L, livelli, pieni } = K;
+    const { r, L, livelli } = K;
     // vele sul lago di Albert Park e i grattacieli del centro in fondo
     const k = L.ac.reduce((a, q, i) => (q[0].length > L.ac[a][0].length ? i : a), 0),
       q = L.ac[k][0];
-    spargi(K, q, 34, 25, (x, z) => {
-      const g = r() * 6.3,
-        y = livelli[k];
-      barca(pieni, x, y, z, g, 6, 0.5);
-      const v = [Math.sin(g), Math.cos(g)];
-      pieni.faccia(
-        [
-          [x + v[0] * 2.4, y + 1, z + v[1] * 2.4],
-          [x - v[0] * 2.4, y + 1, z - v[1] * 2.4],
-          [x, y + 8, z]
-        ],
-        null,
-        ['#ffffff', '#f2c230', '#d8432f', '#ffffff'][(r() * 4) | 0]
-      );
-    });
+    const posti = [],
+      nomi = [
+        'Singola_bianca',
+        'Rossa_con_lo_spinnaker',
+        'Verde_a_due',
+        'Scuola_gialla',
+        'Scuola_turchese',
+        'Dei_bambini',
+        'Di_legno'
+      ];
+    // tutte col vento dalla stessa parte, appena girate una dall'altra (un po' più grandi del vero: si vedono da lontano)
+    spargi(K, q, 34, 25, (x, z) =>
+      posti.push({ nome: nomi[posti.length % 7], x, y: livelli[k], z, gira: 0.7 + (r() - 0.5) * 1.2, k: 1.3 })
+    );
+    barche(K, 'vele-melbourne', posti, 45);
     orizzonte(K, 2945, 2549, 60, 230);
   },
-  barcellona(K) {
-    // la torre segnapunti all'uscita dei box, di fronte alla tribuna J
-    const { pieni } = K,
-      { x, y, z, gira } = K.accanto(345, -1, 5);
-    pieni.scatola(x, y - 1, z, 3.4, 40, 3.4, gira, '#e9ecef');
-    for (let i = 0; i < 10; i++)
-      pieni.scatola(x, y + 6 + i * 3, z, 4.4, 2.2, 4.4, gira, i % 2 ? '#f2c230' : '#c8102e');
-    pieni.scatola(x, y + 37, z, 7, 5, 7, gira, '#14151a');
-  },
-  silverstone(K) {
-    // il tetto a lame bianche della Wing, lungo il rettilineo dei box nuovi
-    const w = K.L.ed.filter(e => e[0] === 1).sort((a, b) => b.length - a.length || b[1] - a[1]);
-    const e = w.reduce((m, q) => (estensione(q) > estensione(m) ? q : m), w[0]);
-    if (!e) return;
-    const { c, u, l } = asse(e),
-      y = K.suolo(...c) + e[1];
-    for (let k = -2; k <= 2; k++) {
-      const v = (t, f, su) => [c[0] + u[0] * t - u[1] * f, y + su, c[1] + u[1] * t + u[0] * f],
-        a = (k - 0.5) * (l / 5) - 2,
-        b = (k + 0.5) * (l / 5) + 2;
-      const lama = su => [v(a, 16, su + 0.6), v(b, 16, su + 3.4), v(b, -16, su + 3.4), v(a, -16, su + 0.6)];
-      K.pieni.faccia(lama(0), null, '#ffffff');
-      K.luci.faccia(lama(-0.15), null, '#aab0b6');
-    }
-  },
-  nurburgring: K => castello(K, -1285, 560),
-  'nurburgring-intero': K => castello(K, ...sullaMappa(K.pista.mappa, 395, -1184)),
-  nordschleife: K => castello(K, ...sullaMappa(K.pista.mappa, 395, -1184)),
   interlagos(K) {
-    const { pieni, suolo } = K;
-    // le torri dell'acqua e la città che arriva fino all'orizzonte
-    for (const [x, z] of [
-      [-810, -544],
-      [-689, -49]
-    ]) {
-      const y = suolo(x, z);
-      pieni.forma(new THREE.CylinderGeometry(2, 2.4, 20, 10), posa(x, y + 9, z), '#cfd6da');
-      pieni.forma(new THREE.CylinderGeometry(6, 3, 6, 14), posa(x, y + 21, z), '#dfe6ea');
-      pieni.forma(new THREE.CylinderGeometry(6, 6, 3, 14), posa(x, y + 25.5, z), '#2f6fd8');
-    }
+    // la città che arriva fino all'orizzonte
     orizzonte(K, -9986, -3031, 60, 120);
     orizzonte(K, 2500, -2500, 40, 80);
   },
-  redbullring(K) {
-    // il Toro di Spielberg: l'arco alto 17 m e il toro d'acciaio che lo attraversa
-    const { pieni, suolo } = K,
-      x = 202,
-      z = 424,
-      y = suolo(x, z) + 7,
-      g = 2.2,
-      v = (a, b, d) => [x + a * Math.cos(g) + d * Math.sin(g), y + b, z - a * Math.sin(g) + d * Math.cos(g)],
-      oro = '#c9a24a',
-      ruggine = '#8f5f40';
-    pieni.forma(new THREE.CylinderGeometry(15, 24, 12, 18), posa(x, y - 6, z), '#6f8f4e'); // il suo poggio
-    for (let k = 0; k < 14; k++) {
-      const p = t => v(Math.cos((t * Math.PI) / 14) * 13, Math.sin((t * Math.PI) / 14) * 17.2, 0);
-      pieni.asta(p(k), p(k + 1), 2, oro);
-    }
-    const pezzo = (a, b, d, sx, sy, sz, su = 0, c = ruggine) => {
-      const m = new THREE.Matrix4().compose(
-        new THREE.Vector3(...v(a, b, d)),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(-su, g, 0, 'YXZ')),
-        new THREE.Vector3(sx, sy, sz)
-      );
-      pieni.forma(new THREE.SphereGeometry(1, 12, 9), m, c);
-    };
-    pezzo(0, 8.2, -1.5, 2.3, 2.7, 6.4, 0.32);
-    pezzo(0, 10.3, 2.8, 2.6, 3.1, 3.4, 0.3);
-    pezzo(0, 10.6, 7, 1.4, 1.7, 2.3, -0.5);
-    for (const l of [-1, 1]) {
-      pieni.asta(v(l * 1.2, 9, 4), v(l * 1.5, 6.8, 8), 1, ruggine);
-      pieni.asta(v(l * 1.5, 6.8, 8), v(l * 1.4, 4.4, 6.6), 0.7, ruggine);
-      pieni.asta(v(l * 1.4, 6.8, -6), v(l * 1.6, 3.4, -8), 1.2, ruggine);
-      pieni.asta(v(l * 1.6, 3.4, -8), v(l * 1.6, 0, -10), 0.8, ruggine);
-      pieni.asta(v(l * 0.8, 11.8, 7.4), v(l * 2.6, 13.2, 8.4), 0.5, oro);
-      pieni.asta(v(l * 2.6, 13.2, 8.4), v(l * 2.5, 14.8, 9), 0.35, oro);
-    }
-    pieni.asta(v(0, 7.6, -7.4), v(0, 10.4, -11), 0.4, ruggine);
+  redbullring({ pieni, suolo }) {
+    // il poggio del Toro di Spielberg
+    pieni.forma(new THREE.CylinderGeometry(15, 24, 12, 18), posa(202, suolo(202, 424) + 1, 424), '#6f8f4e');
   },
   monaco(K) {
     const { pieni, r, L, livelli, suolo } = K;
-    // barche nel porto, fitte lungo la pista, e qualche yacht grande più fuori
+    // barche nel porto, fitte lungo la pista, e gli yacht grandi più fuori
     const q = L.ac[0][0],
-      y = livelli[0];
+      y = livelli[0],
+      posti = [],
+      metti = (nomi, gira) => (x, z) =>
+        posti.push({
+          nome: nomi[(r() * nomi.length) | 0],
+          x,
+          y,
+          z,
+          gira: gira + (r() > 0.5 ? Math.PI : 0) + r() * 0.1,
+          k: 0.92 + r() * 0.16
+        });
+    const piccole = metti(
+      [
+        'Barca_a_vela_14_m',
+        'Barca_a_vela_14_m',
+        'Cabinato_12_m',
+        'Cabinato_12_m',
+        'Motoscafo_di_mogano_8_m',
+        'Gommone_5_m'
+      ],
+      -0.02
+    );
+    spargi(K, q, 14, 32, metti(['Superyacht_50_m', 'Superyacht_38_m'], 1.53), [-303, 191, 189, 723]);
+    const grandi = [...posti];
     spargi(
       K,
       q,
       120,
       9,
-      (x, z) => barca(pieni, x, y, z, -0.02 + (r() > 0.5 ? Math.PI : 0) + r() * 0.1, 9 + r() * 12, 1.6),
+      (x, z) => {
+        if (!grandi.some(g => Math.abs(g.x - x) < 34 && Math.abs(g.z - z) < 13)) piccole(x, z);
+      },
       [-252, 115, 205, 377]
     );
-    spargi(K, q, 14, 32, (x, z) => barca(pieni, x, y, z, 1.53, 34 + r() * 22, 3.4), [-303, 191, 189, 723]);
-    // le due torri del Casinò, dalla parte della piazza
-    for (const [x, z] of [
-      [402, 587],
-      [432, 594]
-    ]) {
-      const b = suolo(x, z);
-      pieni.scatola(x, b - 1, z, 7, 24, 7, -0.27, '#f3e3c3');
-      pieni.forma(new THREE.ConeGeometry(5, 7, 4), posa(x, b + 26.5, z, 0.51), '#5f8f86');
-      pieni.asta([x, b + 29, z], [x, b + 34, z], 0.3, '#c9a24a');
-    }
+    barche(K, 'barche-monaco', posti, 80);
     // la piscina del porto, tra i due rami della pista
     const c = K.accanto(2637, -1, 7),
       y0 = Math.max(...[-14, 0, 14].map(t => suolo(c.x + c.p.tx * t, c.z + c.p.tz * t))) + 0.4;
@@ -1287,22 +1109,6 @@ const SIMBOLI = {
     pieni.scatola(c.x, y0 - 2.9, c.z, 32, 2.96, 7, c.gira, '#38b6d8');
   }
 };
-const asse = ([, , ...q]) => {
-  let l = 0,
-    u = [1, 0];
-  const c = [0, 0];
-  for (let i = 0; i < q.length; i += 2) {
-    c[0] += (2 * q[i]) / q.length;
-    c[1] += (2 * q[i + 1]) / q.length;
-    for (let j = 0; j < i; j += 2) {
-      const d = Math.hypot(q[i] - q[j], q[i + 1] - q[j + 1]);
-      if (d > l) ((l = d), (u = [(q[i] - q[j]) / d, (q[i + 1] - q[j + 1]) / d]));
-    }
-  }
-  return { c, u, l };
-};
-const estensione = e => asse(e).l;
-
 // punti a caso dentro uno specchio d'acqua, lontani `via` metri dalla riva e tra loro
 function spargi({ r, sullaPista }, q, quanti, via, metti, riquadro) {
   let [x0, z0, x1, z1] = riquadro || [Infinity, Infinity, -Infinity, -Infinity];
@@ -1341,6 +1147,7 @@ export function postiAlberi(pista, suolo) {
     posti = [],
     case_ = (L.ed || [])
       .map(([, , ...q]) => q)
+      .concat(L.vuoti || [])
       .concat(
         (L.tr || []).map(([x, z, l, f, g]) => {
           const a = (g * Math.PI) / 180,
