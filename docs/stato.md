@@ -21,8 +21,8 @@ giochi).
     «perfetta»), suoni «vanno bene»; il DualSense vibra premendo il
     tasto; altre auto «per ora bene, in futuro si
     sistemano», scia e urti a 250% «vanno bene». Portate qui le tre configurazioni del Nürburgring e i
-    **cordoli in rilievo**, tolti i paletti: **da provare da soli in pista** (`binotto-gt-cordoli.html`), poi si decide se
-    ritoccare la fisica sui cordoli. Le altre auto per ora non interessano.
+    **cordoli in rilievo**, tolti i paletti: **provati, vanno bene** (cordoli 150, scoda 100). Aggiunto il suono dei
+    cordoli legato alla velocità, provvisorio: **aspetta dal proprietario la registrazione vera** (`docs/binotto-gt.md`). Le altre auto per ora non interessano.
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
   - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git

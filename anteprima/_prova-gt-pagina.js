@@ -18,6 +18,7 @@ import { TOCCATE, creaRivali } from '/_prova-gt-rivali.js';
 import { traiettoria } from '/_prova-gt-pilota.js';
 import { creaPad } from '/_prova-gt-pad.js';
 import { creaBotti } from '/_prova-gt-botti.js';
+import { creaCordolo } from '/_prova-gt-cordolo.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from '/binotto-gt/viste.js';
@@ -45,7 +46,8 @@ renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
 $('scena').prepend(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
 const suoni = creaSuoni(),
-  botti = creaBotti(suoni);
+  botti = creaBotti(suoni),
+  cordolo = creaCordolo(suoni);
 let chi = 'gt',
   vecchia = false,
   padVisto = false,
@@ -375,12 +377,13 @@ $('volume').oninput = () => (
 );
 // volumi delle gomme e del fuori pista, e quanto sporco arriva sullo schermo
 const scriviMisti = () => {
-  for (const k of ['volgomme', 'volfuori', 'volurti', 'sporco', 'alza', 'fumo'])
+  for (const k of ['volgomme', 'volfuori', 'volcordoli', 'volurti', 'sporco', 'alza', 'fumo'])
     $(k + 'n').textContent = Math.round($(k).value * 100) + '%';
-  suoni.mescola({ gomme: Number($('volgomme').value), fuori: Number($('volfuori').value) });
+  suoni.mescola({ gomme: Number($('volgomme').value), fuori: Number($('volfuori').value), cordolo: 0 });
+  cordolo.mescola(Number($('volcordoli').value));
   botti.mescola(Number($('volurti').value));
 };
-for (const k of ['volgomme', 'volfuori', 'volurti', 'sporco', 'alza', 'fumo']) {
+for (const k of ['volgomme', 'volfuori', 'volcordoli', 'volurti', 'sporco', 'alza', 'fumo']) {
   $(k).oninput = scriviMisti;
   $(k).onchange = () => $(k).blur();
 }
@@ -643,6 +646,7 @@ const pausa = creaPausa($('pausa'), {
         ['volume', 'Tutto'],
         ['volgomme', 'Stridolio delle gomme'],
         ['volfuori', 'Rumore fuori pista'],
+        ['volcordoli', 'Rumore dei cordoli'],
         ['volurti', 'Rumore degli urti']
       ]
     ]
@@ -889,6 +893,8 @@ function quadro(ora) {
     trema(ora);
     suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
     suoni.aggiorna(auto);
+    cordolo.prepara();
+    cordolo.aggiorna(auto);
     fumo.passo(auto, dt);
     sporco.passo(auto, disegno?.gruppo, dt, {
       quanto: Number($('sporco').value),
@@ -970,6 +976,7 @@ window.provaGT = {
   vaiA,
   suoni,
   botti,
+  cordolo,
   toccami,
   kemmel,
   vaiAlCordolo,

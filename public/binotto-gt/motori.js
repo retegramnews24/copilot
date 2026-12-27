@@ -434,7 +434,7 @@ export function creaSuoni() {
     turbo,
     rombo,
     livello = 1, // volume scelto nel menu (0-1)
-    quanto = { gomme: 1, fuori: 1 }, // volume dello stridolio e del fuori pista, rispetto al motore
+    quanto = { gomme: 1, fuori: 1, cordolo: 1 }, // volume dello stridolio e del fuori pista, rispetto al motore
     acceso = soundAllowed(),
     fermo = false, // gioco in pausa
     marcia = null,
@@ -696,7 +696,7 @@ export function creaSuoni() {
       erba.r.setTargetAtTime(0.88 + 0.2 * Math.min(1, V / 50), t, 0.08);
       ghiaia.g.setTargetAtTime(0.63 * quanto.fuori * Math.sqrt(quante('ghiaia')) * passa, t, 0.06);
       ghiaia.r.setTargetAtTime(0.86 + 0.2 * Math.min(1, V / 40), t, 0.08);
-      if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
+      if (quanto.cordolo && a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
       // le fughe tra le lastre del Karussell: un colpo ogni 4 m
       else if (a.ruote.some(w => w.fondo === 'cemento') && V > 5 && t - lastra > 4 / V)
         ((lastra = t), botto(t, 80, 0.2, 0.06));

@@ -226,6 +226,24 @@ function muro(gradi, kmh) {
   assert.ok(piatto.su < 1.3 && piatto.giu > 0.8, JSON.stringify(piatto));
   assert.ok(sale.gira < 0.05 && scende.gira < 0.05, 'dritti non ci si gira');
 }
+// il suono dei cordoli: più si va forte più i colpi sono fitti, e passando da un giro all'altro il volume non cala
+{
+  const { cuciCordolo, pesi, DENTI } = await import('/_prova-gt-cordolo.js'),
+    colpo = [
+      Float32Array.from({ length: 60 }, (_, i) => 1 - i / 60),
+      Float32Array.from({ length: 60 }, () => 0.5)
+    ],
+    hz = 24000;
+  for (const vel of [9, 18]) {
+    const d = cuciCordolo(colpo, hz, vel),
+      attesi = Math.round((d.length / hz) * (vel / DENTI));
+    let colpi = 0;
+    for (let k = 1; k < d.length; k++) if (d[k] > 0.02 && d[k - 1] <= 0.02) colpi++;
+    assert.ok(Math.abs(colpi - attesi) <= 2, `${colpi} colpi invece di ${attesi} a ${vel} m/s`);
+  }
+  for (let vel = 2; vel < 80; vel += 3)
+    assert.ok(Math.abs(pesi(vel).reduce((t, p) => t + p.forte ** 2, 0) - 1) < 1e-6, 'volume a ' + vel);
+}
 // la scia: piena in coda, meno da lontano e di lato, niente davanti; a parità di gas si va più forte
 {
   const pista = dritta(1e6),
