@@ -2,7 +2,7 @@
 // terra, steso dal bordo della strada al muro, i muri colorati veri (blocchi rossi e gialli, muro verde) e il muretto
 // dei box. I guardrail sono quelli di tutte le piste (barriere-3d.js).
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=6d94cc707a';
+import { largoCordolo, rialzo } from './cordoli.js?v=257d90bee3';
 import { tela } from './disegni.js?v=59702b44c3';
 
 // questo punto della pista, da questo lato, è copiato dalla foto?

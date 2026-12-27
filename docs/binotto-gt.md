@@ -512,8 +512,8 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
 «L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12
-finite e guardate da Claude una per una, aspettano la sua prova** (pagina unica qui sotto). L'Autodromo è inventato e
-resta in piano.
+finite e guardate da Claude una per una, aspettano la sua prova** (pagina unica qui sotto). L'Autodromo è inventato: le sue
+salite, scelte da Claude, sono del 27 dicembre 2026 (sezione «Autodromo Binotto»).
 
 - **Quote:** `public/binotto-gt/quote.js`, un numero ogni 10 m (centimetri sul livello del mare). Le scrive
   `node scripts/quote-piste.mjs <pista>` (`--prova`: dice soltanto) dalla posizione vera delle auto di Formula 1 in pista
@@ -549,7 +549,8 @@ resta in piano.
   Le quote sono già al posto giusto; spostarlo o no è una sua scelta.
 - **Record delle 13 piste con le salite: da zero** (scelta del proprietario, 26 dicembre 2026, «Azzera i record»), di
   tutti (chiave `binotto-gt:<pista>:<veicolo>:salite`) e sul dispositivo (`…-salite`). Succede da solo quando le salite
-  arrivano online; i tempi della pista piana restano salvati ma non si confrontano più. L'Autodromo, piano, tiene i suoi.
+  arrivano online; i tempi della pista piana restano salvati ma non si confrontano più. L'Autodromo li ha azzerati
+  il 27 dicembre 2026, quando ha preso le salite.
   Pista nuova in `quote.js`: record da zero anche lì, senza fare altro.
 - Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
   porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
@@ -808,6 +809,25 @@ non si apriva.
 - **Mancano:** il disegno vero delle tribune.
 - Prova: `_prova-gt-guida.html?pista=misano`, coi tasti dei punti famosi.
 
+## Autodromo Binotto (27 dicembre 2026, richiesta del proprietario)
+
+«Lavora su Binotto autodromo, come per gli altri, inventati tutto con senso, anche pezzi in Blender», poi «metti qualche
+elevazione, sempre con senso». È l'unica pista inventata: non c'è niente da misurare, quindi **tutto è scelto da Claude**, pensato
+come un autodromo vero sulle colline. **Il tracciato non è cambiato** (2.258 m). Dati in `public/binotto-gt/autodromo.js`.
+
+- **Salite:** 41,3 m di dislivello, traguardo a 246 m sul mare. Rettilineo quasi in piano (ci sono i box); la prima curva sale fino
+  al 10% verso il paese e scollina a 600 m; conca nelle esse; dosso e discesa fino al 13% sotto la passerella; tornante nel punto
+  più basso (1.220 m); risalita a gradini lungo il lago; il curvone scollina a 1.730 m e l'ultima curva scende al traguardo. Dossi
+  tutti sotto 0,0025 1/m: nessuno fa volare le auto.
+- **Vie di fuga:** asfalto dove si arriva dritti e forte (prima curva, tornante, ultima curva), ghiaia all'esterno delle altre curve.
+- **Cordoli** oro e nero, i colori del circolo. **Corsia dei box** a destra, muretto a sinistra sul rettilineo.
+- **Attorno:** paese col campanile in cima alla prima curva, vigne e cantina, lago col pontile nel mezzo, piazzale coi camion.
+- **Oggetti in Blender** (`blender/autodromo_build.py`, `docs/oggetti-piste.md` 30-33): box con la torre dell'orologio, tribuna centrale,
+  passerella ad arco, statua di Birzebugia che si vede scendendo al tornante.
+- **Giro del pilota di prova** (primo giro, partendo da fermi): GT 1:05,3, berlina 1:15,6, muscle 1:17,5,
+  utilitaria 1:22,2, furgone 1:31,3. Nessun urto, mai fuori pista.
+- **Record da zero**, come per le altre piste quando hanno preso le salite (chiave `…:salite`); quelli di prima restano salvati.
+
 ## Magny-Cours (27 dicembre 2026, richiesta del proprietario)
 
 La quarta pista del GT World Challenge Europe (Nevers, Francia): **4,411 km e 17 curve in senso orario**, box a sinistra, come nei briefing
@@ -876,7 +896,7 @@ dei circuiti». I nomi sono quelli di `PISTE` (`circuiti.js`), in maiuscolo: una
   da arco (`ponte` in `particolari.js`). Le altre passerelle, i cartelloni e i muretti restano «BINOTTO GT» e «BINOTTOLAND».
 - **Tribuna centrale:** quella rivolta al rettilineo più vicina al traguardo, entro 100 m (`tribunaCentrale` in
   `particolari.js`). L'insegna è sul bordo del tetto o, se non c'è, in cima alle gradinate; gli alberi non la coprono.
-  All'Autodromo le tribune sono quattro: il nome è sulle due di mezzo, «BINOTTOLAND» sulle altre.
+  All'Autodromo il nome sta su tre targhe della tribuna in Blender.
 - **Fuji e Bahrain:** la tribuna è fatta in Blender con scritto «BINOTTOLAND». Il modello approvato non cambia: il gioco
   ci mette sopra tre targhe col nome (`targhe` in `oggetti-posti.js`), approvate dal proprietario.
 - **Monaco e Nordschleife** non hanno tribune vicino al traguardo: lì il nome è solo sull'arco.
@@ -1030,7 +1050,7 @@ reali presenti nei vari circuiti, cerca online.»
   barriera**, perché tutto quello che cade dentro le barriere è già stato tolto o spostato fuori.
 - **Codice:** `particolari.js` costruisce la scena da `luoghi.js` e i simboli fatti a mano; `disegni.js` le immagini su
   canvas; monti e letti dei laghi in `rilievo.js`. Solo da vedere: guida e urti non cambiano, tranne le barriere del
-  tunnel e di Monaco. L'Autodromo Binotto resta com'era.
+  tunnel e di Monaco. L'Autodromo Binotto ha i suoi, inventati, in `autodromo.js`.
 - **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 1526 a 1882 m dal nostro
   traguardo): lì le barriere stanno a 3 m dalla strada, parete verso la montagna, pilastri e porto dall'altra parte,
   luci sul soffitto e l'albergo sopra.

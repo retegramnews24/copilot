@@ -97,7 +97,7 @@ assert.ok(
 );
 
 // il nome del circuito sulla tribuna centrale: c'è ovunque, tranne dove vicino al traguardo non ci sono tribune
-// (all'Autodromo le tribune le fa scena.js; a Fuji e in Bahrain il nome sta sulle targhe del modello)
+// (all'Autodromo, a Fuji e in Bahrain il nome sta sulle targhe del modello)
 registerHooks({
   resolve: (nome, contesto, avanti) =>
     avanti(
@@ -112,7 +112,7 @@ assert.deepEqual(
     const pista = pistaDa(id);
     return !tribunaCentrale(pista) && !sitiDi(pista).some(s => s.targhe);
   }),
-  ['autodromo', 'nordschleife', 'monaco'],
+  ['nordschleife', 'monaco'],
   'tribuna centrale'
 );
 console.log(

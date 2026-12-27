@@ -35,6 +35,53 @@ const lunghe = ({ mappa }) => [
   }
 ];
 const SITI = {
+  // l'Autodromo, inventato: palazzo dei box con la torre, tribuna centrale, passerella in cima alla discesa e la gatta del
+  // circolo seduta in fondo, dietro il tornante
+  autodromo: ({ punti: P, passo }) => {
+    const p = P[Math.round(836 / passo)];
+    return [
+      {
+        file: 'box-autodromo',
+        x: -20,
+        z: 20.6,
+        y: P[0].y,
+        gira: Math.PI,
+        cambio: 240,
+        pianta: [-111, 111, -16, 0],
+        base: '#b4b1a8'
+      },
+      {
+        file: 'tribuna-autodromo',
+        x: -20,
+        z: -15.6,
+        y: P[0].y,
+        gira: 0,
+        cambio: 240,
+        pianta: [-86, 86, -26, 0],
+        base: '#b4b1a8',
+        targhe: { posti: [-56, 0, 56].map(x => [x, 15.05, -1.72]), largo: 22, alto: 2 }
+      },
+      {
+        file: 'passerella-autodromo',
+        x: p.x,
+        z: p.z,
+        y: p.y,
+        gira: verso(-p.tx, -p.tz),
+        cambio: 170,
+        sopra: true
+      },
+      {
+        file: 'gatta-autodromo',
+        x: -58,
+        z: 632,
+        gira: verso(38, -180),
+        cambio: 150,
+        pianta: [-11.5, 11.5, -18.5, 18.5],
+        piano: true,
+        base: '#a9a08c'
+      }
+    ];
+  },
   monza: pista => [{ file: 'podio-monza', ...accanto(pista, 5505, -1, 1), cambio: 70 }],
   // dentro la curva del Tamburello
   imola: pista => [{ file: 'senna', ...accanto(pista, 640, 1, 3), cambio: 25, pianta: [-3, 3, -3, 2] }],
@@ -433,7 +480,7 @@ export function faiPosto(pista, L) {
             [[s.x, s.z], ...(s.ponte.length ? s.ponte : [])].some(q => Math.hypot(x - q[0], z - q[1]) < 15)
         )
     ),
-    vuoti
+    vuoti: [...vuoti, ...(L.liberi || [])] // liberi: posti senza alberi (il paddock e le vigne dell'Autodromo)
   };
 }
 

@@ -3,51 +3,14 @@
 // tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
 // prima delle barriere.
 
-import { mettiCordoli, rialzo } from './cordoli.js?v=6d94cc707a';
+import { AUTODROMO } from './autodromo.js?v=1958518afd';
+import { mettiCordoli, rialzo } from './cordoli.js?v=257d90bee3';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 const PASSO = 2;
 const ALTO_PONTE = 4.5; // due pezzi di pista incrociati con almeno questo dislivello: uno passa sopra l'altro
 const ERBA = 24; // erba tra il bordo e le barriere, dove c'è posto
 const FUGA = 42; // al massimo, dove la via di fuga vera è più profonda
-
-// Autodromo Binotto, in senso orario visto dall'alto (x verso destra, z verso il basso della mappa). Si parte sul
-// rettilineo dei box (z = 0) verso +x. Settori a un terzo e due terzi del giro.
-export const AUTODROMO = {
-  nome: 'Autodromo Binotto',
-  punti: [
-    [0, 0],
-    [130, 0],
-    [210, 0],
-    [260, 0],
-    [340, 22],
-    [378, 92],
-    [366, 168],
-    [312, 214],
-    [220, 226],
-    [160, 250],
-    [112, 236],
-    [56, 252],
-    [-4, 300],
-    [-36, 380],
-    [-20, 462],
-    [-50, 530],
-    [-118, 548],
-    [-172, 508],
-    [-186, 432],
-    [-236, 372],
-    [-312, 336],
-    [-376, 268],
-    [-398, 170],
-    [-384, 74],
-    [-334, 14],
-    [-260, 0],
-    [-210, 0],
-    [-130, 0]
-  ],
-  // lato delle tribune e lato dei box sul rettilineo (spazio più stretto: recinzione e muretto dei box)
-  rettilineo: { da: -250, a: 250, tribune: 9, box: 14 }
-};
 
 // Curva di Catmull-Rom centripeta chiusa che passa dai punti di controllo.
 function catmull(p0, p1, p2, p3, t) {

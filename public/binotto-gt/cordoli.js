@@ -59,6 +59,7 @@ export const TIPI = {
 };
 // i colori dei blocchi, dove le foto non mostrano rosso e bianco
 const COLORI = {
+  autodromo: ['#f2c230', '#22242a'], // oro e nero, i colori del circolo
   lemans: ['#4f9bd6', '#f2f0ea', '#e9cf52', '#f2f0ea'],
   spa: ['#d42a24', '#f0c63a'],
   hockenheim: ['#3c9fd0', '#f2f0ea'],

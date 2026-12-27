@@ -93,7 +93,7 @@ In tutto ne mancano 26; il WEC è finito.
 
 | Pista | km | Nel 2027 la usano |
 | --- | ---: | --- |
-| Autodromo Binotto | 2,260 | inventata |
+| Autodromo Binotto | 2,260 | inventata; salite, vie di fuga e oggetti dal 27 dicembre 2026 |
 | Spa-Francorchamps | 7,004 | WEC, GT Europe, Intercontinental |
 | Monza | 5,793 | |
 | Imola | 4,909 | WEC, GT Europe |

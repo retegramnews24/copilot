@@ -120,7 +120,7 @@ assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt:salite:pista'].score, 199
 assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt:salite'].score, 188000);
 await spa(210000, { auto: 'muscle', salite: true, fisica: true });
 assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:muscle:salite'].score, 210000);
-// l'Autodromo è rimasto in piano: i suoi record valgono ancora
+// anche l'Autodromo ha le salite (27 dicembre 2026): i record nuovi ripartono, quelli di prima restano
 assert.equal(
   walletCost({
     type: 'wallet-record',
@@ -130,7 +130,7 @@ assert.equal(
     auto: 'gt',
     salite: true
   }).salite,
-  undefined
+  true
 );
 console.log(
   'PASS Binotto GT, record per pista e veicolo: gratis, 5 gettoni a chi lo batte, un premio al giorno per pista.'
