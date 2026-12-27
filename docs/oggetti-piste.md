@@ -17,8 +17,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 6 | Casinò | Monaco | **approvato** (27 dicembre 2026) |
 | 7 | Yacht e barche del porto | Monaco | **approvati** (27 dicembre 2026) |
 | 8 | Biosfera dell'Expo 67 | Canada | **approvata** (27 dicembre 2026) |
-| 9 | Castello di Nürburg | Nürburgring e Nordschleife | da guardare dal proprietario |
-| 10 | The Wing, i box col tetto a lame | Silverstone | |
+| 9 | Castello di Nürburg | Nürburgring e Nordschleife | **approvato** (27 dicembre 2026) |
+| 10 | The Wing, i box col tetto a lame | Silverstone | da guardare dal proprietario |
 | 11 | Torre segnapunti | Barcellona | |
 | 12 | Torri dell'acqua | Interlagos | |
 | 13 | Barche a vela del lago di Albert Park | Melbourne | |
@@ -156,3 +156,18 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** è fatto di cilindri e scatole (`castello` in `particolari.js`), col mastio alto 34 m: nel vero sono 25. Circa
   195.000 triangoli: da lontano serve una versione leggera, con meno pietre (`riga` e `lungo` più grandi nello script).
 - In «Vista» collina, bosco e tre persone: non si esportano.
+
+## 10. The Wing, i box di Silverstone
+
+- `blender/wing-silverstone.blend`, fatto da `blender/wing_silverstone_build.py`, **sulle foto vere** (miniature di YouTube).
+- **Tetto piegato** lungo 390 m col bordo bianco e il filo rosso sotto; la **punta** dalla parte di Club, alta 30 m, col sottotetto
+  chiaro; il colmo grande con la vetrata e la scritta SILVERSTONE; il traliccio rosso e bianco.
+- **41 box** numerati (1 dalla parte della punta), aperti e illuminati dentro, qualcuno con la serranda giù; fascia chiara, terrazza,
+  vetrate davanti e dietro; schermo inclinato col podio; scala rossa; in fondo, dalla parte opposta, muro rosso e scala tra due ali.
+- **Facciata dei box verso -Y**, punta a +X.
+- **Non fedele:** la lunghezza vera è 390 m secondo il BRDC (360 secondo gli architetti); i 30 m di altezza vengono da una fonte sola;
+  larghezza, altezze dei piani e posizione delle pieghe del tetto sono stimate dalle foto. L'immagine sullo schermo è inventata e senza
+  marchi. Il ponte sulla pista e l'albergo di fronte non ci sono.
+- **Nel gioco oggi** sono cinque lame bianche sopra i box (`silverstone` in `particolari.js`): da sostituire insieme all'edificio
+  dei box sotto. Circa 23.000 triangoli: leggero.
+- In «Vista» pista, muretto, piazzale e persone: non si esportano.
