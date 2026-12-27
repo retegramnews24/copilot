@@ -288,8 +288,8 @@ export function creaGtCabinato(kit) {
     caricando = true;
     try {
       const [{ costruisciPista }, { creaScena }, { vestiAuto }, veicoli] = await Promise.all([
-        import('../binotto-gt/pista.js?v=8170b6ecf5'),
-        import('../binotto-gt/scena.js?v=62234fed74'),
+        import('../binotto-gt/pista.js?v=b2fbbd0bca'),
+        import('../binotto-gt/scena.js?v=447b7152dc'),
         import('../binotto-gt/modelli.js?v=24423e7c5f'),
         import('../binotto-gt/veicoli.js?v=6da56f558b')
       ]);
@@ -320,7 +320,7 @@ export function creaGtCabinato(kit) {
       const [prove, mondo, auto3d, grafica] = await Promise.all([
         import('../binotto-rally/prove.js?v=d2f999ef4a'),
         import('../binotto-rally/mondo.js?v=bb4134ed73'),
-        import('../binotto-rally/auto3d.js?v=cf51321db5'),
+        import('../binotto-rally/auto3d.js?v=ad8c1d0b06'),
         import('../binotto-rally/grafica.js?v=de5f3a054b')
       ]);
       const scena = new THREE.Scene();

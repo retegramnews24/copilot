@@ -6,8 +6,8 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=8170b6ecf5';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=5b740f2be8';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=b2fbbd0bca';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=a0e7c56d1a';
 import { PASSO } from './guida.js?v=8af77e165b';
 import { creaAuto, eNuova, fisicaDi } from './fisiche.js';
 import { vibra } from './fisica-pista.js';
@@ -15,7 +15,7 @@ import { urtaMuri } from './urti-pista.js';
 import { mettiScia, preparaScia } from './scia.js';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=62234fed74';
+import { creaScena } from './scena.js?v=447b7152dc';
 import { vestiAuto } from './modelli.js?v=24423e7c5f';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=6065c15e59';
@@ -25,7 +25,7 @@ import { creaBotti } from './botti.js';
 import { creaCordolo } from './cordolo-suono.js';
 import { creaPad } from './pad.js';
 import { creaImpostazioni } from './impostazioni.js';
-import { creaCorsa } from './corsa.js?v=f270394c6e';
+import { creaCorsa } from './corsa.js?v=986f8d2b0c';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);

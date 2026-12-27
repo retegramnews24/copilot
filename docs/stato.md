@@ -12,7 +12,10 @@ giochi).
 
 - **Le Mans in Binotto GT (27 dicembre 2026, ponte e box approvati, su `staging`):** la prima delle piste del WEC
   mancanti (`docs/binotto-gt.md`, «Le Mans»). Da confermare: 1, 2 o 3 giri.
-- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Lusail.
+- **Lusail in Binotto GT (27 dicembre 2026, pista e palazzo approvati, su `staging`):** senza foto aeree, col metodo di Melbourne scelto dal
+  proprietario (`docs/binotto-gt.md`, «Lusail»). Provata nell'anteprima col pilota automatico. Non su
+  `main`: serve un altro sì.
+- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Austin.
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
   menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal
   proprietario. **Da provare:** pad vero e vibrazione nella Mini App, fluidità con la sfocatura, telefono, una corsa in due

@@ -22,7 +22,8 @@ const DISLIVELLO = {
   nurburgring: 56.3,
   interlagos: 43.1,
   redbullring: 63.5,
-  monaco: 41.8
+  monaco: 41.8,
+  lusail: 4.2
 };
 assert.deepEqual(Object.keys(QUOTE).sort(), Object.keys(DISLIVELLO).sort());
 

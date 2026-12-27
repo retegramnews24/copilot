@@ -22,7 +22,7 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')

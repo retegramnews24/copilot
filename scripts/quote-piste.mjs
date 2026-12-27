@@ -24,7 +24,8 @@ const GARE = {
   nurburgring: ['2020', 'Eifel Grand Prix', -52],
   interlagos: ['2024', 'São Paulo Grand Prix'],
   redbullring: ['2024', 'Austrian Grand Prix', -44],
-  monaco: ['2024', 'Monaco Grand Prix', -43]
+  monaco: ['2024', 'Monaco Grand Prix', -43],
+  lusail: ['2024', 'Qatar Grand Prix', -2]
 };
 const OGNI = 10; // metri tra una quota e l'altra
 const LISCIO = 60; // quanto si tolgono i dentini: di più = dossi più dolci (scelto su Spa)

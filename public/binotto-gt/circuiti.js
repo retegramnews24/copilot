@@ -5,12 +5,13 @@
 // Dal 27 dicembre 2026 anche le due piste lunghe del Nürburgring: intero (Grand Prix e Nordschleife, come la 24 Ore) e
 // Nordschleife da sola, misurate sul rilievo laser e sulle foto aeree (nordschleife.js).
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
-import { QUOTE } from './quote.js?v=d4a8a46442';
+import { QUOTE } from './quote.js?v=adb500ebe3';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { LEMANS } from './lemans.js?v=5834f55479';
+import { LUSAIL } from './lusail.js?v=4c0b22a8a7';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
-import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=8170b6ecf5';
+import { FUGHE } from './fughe.js?v=ece813e441';
+import { AUTODROMO, costruisciPista } from './pista.js?v=b2fbbd0bca';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -45,6 +46,9 @@ PISTE.splice(
 // Le Mans, il circuito della 24 Ore (prima delle piste mancanti del mondiale endurance, richiesta del proprietario, 27
 // dicembre 2026): misurato sulle foto aeree e sul rilievo laser francesi (lemans.js)
 PISTE.push({ id: 'lemans', nome: 'Le Mans', km: 13.626, lunga: true, pezzi: ['giro'] });
+// Lusail, in Qatar (la seconda del mondiale endurance, scelta del proprietario, 27 dicembre 2026): una pista normale con la
+// forma in un file suo, perché foto aeree libere non ce ne sono (docs/binotto-gt.md, «Lusail»)
+PISTE.push({ id: 'lusail', nome: 'Lusail', km: 5.419, linea: LUSAIL });
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
@@ -112,6 +116,10 @@ export const BOX = {
   // Le Mans, letta tutta sulla foto: si entra prima delle chicane Ford e si esce sul lungo curvone prima della Dunlop
   // prettier-ignore
   lemans: [-682, 390, 'dx', [[-682, 0, 0.6], [-642, 0, 4.5], [-596, 1.5, 6.7], [-556, 3, 8.5], [-522, 5, 10.5], [-500, 11, 16.5], [-476, 17, 22.5], [-436, 16, 21.5], [-420, 13.5, 19], [-376, 13.5, 19], [-336, 18, 24], [-296, 18, 24], [-260, 13, 18.5], [-236, 7, 12.5], [-196, 7, 13.5], [200, 7, 13.5], [244, 3, 9], [277, 2.2, 8.5], [310, 0.4, 8], [340, 0, 6], [367, 0, 2.5], [390, 0, 0.6]]],
+  // Lusail: di lato è dove passano le Formula 1 ai box (il centro della corsia sta a 14 m dal mezzo della pista); i metri in
+  // cui si staccano dalla pista e ci rientrano sono a una ventina di metri
+  // prettier-ignore
+  lusail: [-470, 330, 'dx', [[-470, 0, 0.6], [-445, 0.5, 6], [-415, 5, 11.4], [165, 5, 11.2], [197, 3.4, 9.6], [227, 0.6, 6.6], [260, 0, 5], [330, 0, 0.6]]],
   redbullring: [-302, 330, 'dx']
 };
 // il muretto tra la pista e la corsia dei box, letto sulla foto aerea: da che lato, poi [metro, distanza dal bordo della
@@ -277,9 +285,9 @@ function media(punti, largo) {
 export function definizione(id) {
   const info = PISTE.find(p => p.id === id);
   if (info?.pezzi) return definizioneLunga(info);
-  if (!info || info.forma === undefined) return AUTODROMO;
+  if (!info?.linea && info?.forma === undefined) return AUTODROMO;
   // il disegno è in un riquadro 1000 × 650 (geometry.js, position); y in giù come z della mappa
-  const pt = shapes[info.forma].map(([x, y]) => [x * 1000, y * 650]);
+  const pt = info.linea || shapes[info.forma].map(([x, y]) => [x * 1000, y * 650]);
   let giro = 0;
   for (let i = 0; i < pt.length; i++) {
     const a = pt[i],
