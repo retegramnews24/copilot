@@ -13,22 +13,25 @@ giochi).
 - **Binotto GT, fisica nuova da zero (26 dicembre 2026), solo nella pagina di prova** (`docs/binotto-gt.md`, «Fisica da
   pista»): riferimento GRID Legends, pensata per il pad, per ora solo la GT. Al proprietario piace;
   trail braking approvato, suoni ed effetti di terra e ghiaia «perfetti», una ruota sola fuori «tira giusto». **Da provare:**
-  gomme che slittando si puliscono in circa 2 secondi, burnout, effetti e volumi nel menu di pausa.
+  gomme che slittando si puliscono in circa 2 secondi, effetti e volumi nel menu di pausa.
   - **Prossima chat, primo passo:** partire dal ramo `claude/relaxed-hypatia-gfqckf` (contiene tutto; `staging` unito fino a
-    `ecfacf6a`) e chiedere com'è andata la prova dell'ultimo file: burnout, lampeggio con Quadrato, stop con l'ABS e GT rifatta
-    sulle foto. Se va bene, la seconda GT: il modello e il nome li sceglie il proprietario.
+    `ecfacf6a`). Prova dell'ultimo file: **burnout ok**; lampeggi rallentati, **«ora ci siamo»**; potenza fissa a 100% (sua scelta);
+    altre auto senza aiuto contro il testacoda per un secondo quando vengono toccate, «va bene»; folle e **limitatore a
+    9.250 giri «perfetto», suono compreso** (`docs/binotto-gt.md`, «Folle e limitatore»); **la GT rifatta
+    sulle foto è bocciata**. Si rifà in Blender col proprietario che guarda e **dà lui i comandi, uno alla volta**: non
+    toccare l'auto senza un suo comando. Dopo, la seconda GT: il modello e il nome li sceglie lui.
   - **Si riparte da qui** (chat «Fisica Binotto GT pt.2», chiusa il 27 dicembre): ramo `claude/relaxed-hypatia-gfqckf`, niente su `staging`. Il
     proprietario prova col pad (DualSense) un file unico mandato in chat, aperto in Chrome: `node scripts/pagina-sola.mjs
     _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Il giro delle piste vere lo
     convince; urti approvati (barriere
     «perfetta»), suoni «vanno bene»; il DualSense vibra premendo il
     tasto; altre auto «per ora bene, in futuro si
-    sistemano», scia e urti a 250% «vanno bene». Portate qui le tre configurazioni del Nürburgring e i
+    sistemano», scia «va bene», contatti di partenza a 200% (sua scelta, prima 250%). Portate qui le tre configurazioni del Nürburgring e i
     **cordoli in rilievo**, tolti i paletti: **provati, vanno bene** (cordoli 150, scoda 100). Il suono dei
     cordoli legato alla velocità è **approvato** (volume 150). Le altre auto per ora non interessano.
-  - **GT più bella (27 dicembre 2026): luci e fluidità ad Alto approvate, modello rifatto sulle sue foto da guardare**
-    (`docs/binotto-gt.md`, «GT più bella»): riferimento la 911 GT3 del GT World Challenge, luci dietro in frenata, fari e notte, ombra, vernice lucida, livelli Basso, Medio e Alto. **Da
-    provare:** burnout corretto, lampeggio con Quadrato, stop che pulsano con l'ABS. Fisica vecchia tolta dalla pagina.
+  - **GT più bella (27 dicembre 2026): luci e fluidità ad Alto approvate, modello rifatto sulle sue foto bocciato**
+    (`docs/binotto-gt.md`, «GT più bella»): riferimento la 911 GT3 del GT World Challenge, luci dietro in frenata, fari e notte, ombra, vernice lucida, livelli Basso, Medio e Alto.
+    Lampeggio con Quadrato e stop con l'ABS approvati alla velocità nuova. Fisica vecchia tolta dalla pagina.
   - **Piano deciso dal proprietario:** Binotto GT è per computer performanti, non per il telefono. Le altre quattro auto
     restano ma non si toccano. Dopo il suo ok: altre GT con la stessa fisica identica, altri modelli e livree; poi da zero
     formula, hypercar, TCR. Il passaggio nel gioco si fa col suo sì, e allora si chiede se azzerare i record.

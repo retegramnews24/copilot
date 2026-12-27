@@ -15,6 +15,12 @@ export const TOCCATE = {
   fianco: 'Sportellata'
 };
 
+// chi guida da solo ha un aiuto contro il testacoda. Appena viene toccato lo perde per un secondo e lo ritrova piano nel
+// mezzo dopo: con l'aiuto sempre acceso si scomponeva solo chi gioca, che non ce l'ha (proprietario, 27 dicembre)
+const STABILE = 0.8,
+  SENZA = 1,
+  TORNA = 0.5;
+
 export function creaRivali(pista, fondo, def, bravura) {
   let pilota = null; // la traiettoria costa un attimo: si calcola solo se serve
   let auto = [];
@@ -24,7 +30,7 @@ export function creaRivali(pista, fondo, def, bravura) {
     const p = pista.punti[((i % n) + n) % n];
     const q = F.nuovaAuto(p.x + p.sx * lato, p.z + p.sz * lato, Math.atan2(p.tx, p.tz), def);
     // chi guida da solo ha bisogno di qualche aiuto
-    Object.assign(q.guida, { contro: 1, stabile: 0.8, limite: 1, coda: 1 });
+    Object.assign(q.guida, { contro: 1, stabile: STABILE, limite: 1, coda: 1 });
     return Object.assign(q, {
       indice: ((i % n) + n) % n,
       lato,
@@ -32,6 +38,7 @@ export function creaRivali(pista, fondo, def, bravura) {
       persa: 0,
       y: p.y,
       libera: 0,
+      toccata: 0, // secondi prima di riavere tutto l'aiuto
       frena: false
     });
   }
@@ -149,6 +156,8 @@ export function creaRivali(pista, fondo, def, bravura) {
         const lontana = Math.hypot(q.x - mia.x, q.z - mia.z);
         const k = q.copia > 0 ? { ...c, cambioAMano: false } : comandi(q, tutte);
         q.copia = Math.max(0, (q.copia || 0) - F.PASSO);
+        q.guida.stabile = STABILE * (1 - limita(q.toccata / TORNA, 0, 1));
+        q.toccata = Math.max(0, q.toccata - F.PASSO);
         F.passo(q, k, fondo, F.PASSO);
         q.frena = k.freno > 0.05;
         urtaMuri(pista, q);
@@ -163,8 +172,9 @@ export function creaRivali(pista, fondo, def, bravura) {
       }
       for (let i = 0; i < auto.length; i++) {
         const b = urtaAuto(mia, auto[i]);
-        if (b) botta(b);
-        for (let k = i + 1; k < auto.length; k++) urtaAuto(auto[i], auto[k]);
+        if (b) (botta(b), (auto[i].toccata = SENZA + TORNA));
+        for (let k = i + 1; k < auto.length; k++)
+          if (urtaAuto(auto[i], auto[k])) auto[i].toccata = auto[k].toccata = SENZA + TORNA;
       }
     }
   };

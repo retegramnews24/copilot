@@ -33,7 +33,7 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi, 
     campi = {};
   riquadro.innerHTML =
     '<h1>Pausa</h1><button type="button" data-fa="riprendi">Riprendi</button><h2>Grafica</h2><section></section><h2>Visuale</h2><div></div>' +
-    '<button type="button" data-fa="base">Visuale di base</button><div></div><button type="button" data-fa="baseEffetti">Effetti e volumi di base</button><button type="button" data-fa="rimetti">Rimetti in pista</button><button type="button" data-fa="vibra">Accendi la vibrazione del DualSense</button>' +
+    '<button type="button" data-fa="base">Visuale di base</button><div></div><button type="button" data-fa="baseEffetti">Aiuti, effetti e volumi di base</button><button type="button" data-fa="rimetti">Rimetti in pista</button><button type="button" data-fa="vibra">Accendi la vibrazione del DualSense</button>' +
     '<p>Pad: croce su e giù per scegliere, destra e sinistra per regolare, ✕ (A) conferma, Options riprende.<br>Tasti: frecce, Invio, Esc.</p>';
   const scrivi = k => {
     const { i, b, unita, conSegno } = campi[k];
@@ -67,8 +67,10 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi, 
   const altri = {},
     pagina = id => document.getElementById(id),
     percento = id => Math.round(pagina(id).value * 100);
+  // gli aiuti alla guida ci sono solo sulla GT: sulle altre auto il loro cursore è spento
   function muovi(id, v) {
     const p = pagina(id);
+    if (!p) return;
     p.value = v / 100;
     p.dispatchEvent(new Event('input'));
     p.dispatchEvent(new Event('change'));
@@ -76,12 +78,15 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi, 
   }
   function rileggi(id) {
     const { i, b } = altri[id];
+    i.disabled = !pagina(id);
+    if (i.disabled) return void (b.textContent = 'solo GT');
     i.value = percento(id);
     b.textContent = i.value + '%';
   }
   const ricorda = () => {
     try {
-      const tutti = Object.fromEntries(Object.keys(altri).map(id => [id, percento(id)]));
+      const tutti = JSON.parse(localStorage.getItem(CHIAVE + '-effetti')) || {};
+      for (const id of Object.keys(altri)) if (pagina(id)) tutti[id] = percento(id);
       localStorage.setItem(CHIAVE + '-effetti', JSON.stringify(tutti));
     } catch {
       // memoria del browser vietata
@@ -149,8 +154,9 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi, 
   for (const b of riquadro.querySelectorAll('button[data-fa]')) b.onclick = () => fai[b.dataset.fa]();
 
   const scorri = verso => {
-    const ora = voci.indexOf(document.activeElement);
-    voci[(ora + verso + voci.length) % voci.length].focus();
+    const vive = voci.filter(v => !v.disabled),
+      ora = vive.indexOf(document.activeElement);
+    vive[(ora + verso + vive.length) % vive.length].focus();
   };
   const regola = verso => {
     const i = document.activeElement;

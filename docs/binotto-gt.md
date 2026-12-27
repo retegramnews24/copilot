@@ -349,8 +349,16 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Il proprietario (26 dicembre): «la fisica mi piace».** Sospensioni troppo morbide per una GT vera: cursore
   «Sospensioni», si parte da 200% (100% = la prima versione); il valore giusto lo dà lui. **Rumore del vento tolto** da
   `motori.js` (dava fastidio): vale anche per il gioco quando questo lavoro ci arriva.
+- **Folle e limitatore (27 dicembre 2026, chiesti dal proprietario: «il più identico possibile» alla 911 GT3 R):** la folle
+  (`marcia` 0, scritta N) sta tra retro e prima, si mette e si toglie con E/Q o LB/RB anche col cambio automatico; dalla
+  prima solo sotto gli 11 km/h. In folle i giri salgono in circa mezzo secondo e l'auto non spinge.
+  **Giri massimi 9.250** (dato Porsche; prima 8.000): il finale è più corto nella stessa misura, quindi spinta, velocità di
+  ogni marcia e pilota automatico sono identici (controllato: 0-100 in 3,90 e 0-200 in 12,28, come prima). In cima
+  l'accensione si taglia di colpo per 0,04 secondi e riprende: i giri rimbalzano di circa 200 e il suono batte una ventina di
+  volte al secondo con gli scoppi nello scarico (`batte` in `motori.js`), barra dei giri rossa. **Ritmo del taglio e giri in
+  folle sono una stima:** Porsche non li pubblica. Numeri in cima a `_prova-gt-fisica.js` (`MASSIMO`, `TAGLIA`). **Approvati:** «è perfetto il limitatore e suono»: non toccarli.
 - **Valori scelti dal proprietario (26 dicembre, terzo giro: più realistica ma più semplice, «per alcuni può essere
-  complicato»):** presa 128%, quanto scoda 100% (era 120, abbassato da lui il 27 dicembre coi cordoli), severità oltre il limite 140%, potenza 105%, severità fuori pista 60%,
+  complicato»):** presa 128%, quanto scoda 100% (era 120, abbassato da lui il 27 dicembre coi cordoli), severità oltre il limite 140%, potenza 100% (era 105, abbassata da lui il 27 dicembre: in fondo al Kemmel ora «combacia perfettamente» con una GT vera), severità fuori pista 60%,
   trail braking 120%, sospensioni 200%, **controsterzo e aiuto contro il testacoda a 0**, il resto 100%; effetti:
   sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione 10, scie 30 (`PRONTI.Tuo`), schizzi
   sullo schermo 100. Sono quelli di partenza (`VALORI`).
@@ -386,6 +394,8 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   dietro e da dentro, sedile in alto e in basso, avanti e indietro (**corse approvate**); effetti e volumi, gli effetti anche
   oltre il 100%. Si vede subito l'effetto e i valori restano salvati.
   **Nel gioco vanno nel menu di pausa vero.**
+  - **Aiuti alla guida** nella pausa (sua richiesta, 27 dicembre): «Aiuto controsterzo» e «Aiuto contro il testacoda», per chi
+    è meno esperto. **Di base a 0**, come li usa lui; chi li alza li ritrova. Solo sulla GT. Da portare nel gioco.
 - **Quando entra nel gioco:** il controllo di trazione (spento, leggero, pieno) resta scelta di chi gioca, nel menu.
 - **Sensazione di velocità** (`anteprima/_prova-gt-velocita.js`): **la telecamera non si allontana con la velocità**, dava
   fastidio (proprietario). Cinque effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto
@@ -401,8 +411,12 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
     parte esterna o in mezzo alla fiancata conta molto meno.
   - `_prova-gt-rivali.js`: fino a 4 auto che guidano da sole; con la croce del pad (o 1-4) una viene a toccare chi gioca
     dietro a sinistra, dietro a destra, in coda o di fianco; cursore per la forza.
-  - **Contro le barriere: «perfetta»** (proprietario): non toccarla. Forza delle toccate a comando: ora parte da 250% (sua scelta, prima 300%) (circa
-    17 km/h di botta) ed è quella di partenza; il resto «più o meno va bene».
+  - **Contro le barriere: «perfetta»** (proprietario): non toccarla. Forza delle toccate a comando: ora parte da **200%** (sua scelta,
+    27 dicembre; prima 300%, poi 250%); il resto «più o meno va bene».
+  - **Chi tampona era più penalizzato di chi sta davanti** (proprietario, 27 dicembre): il colpo è uguale e contrario, ma le
+    altre auto hanno un aiuto contro il testacoda che chi gioca non ha. Ora, appena toccate, lo perdono per un secondo e lo
+    ritrovano nel mezzo dopo (`toccata` in `_prova-gt-rivali.js`). Colpite sulla fiancata posteriore nelle curve di Spa si
+    girano dal 20 al 51% delle volte secondo la botta (prima 2-7%); una persona simulata dal 14 al 54%.
   - `_prova-gt-botti.js`: il primo suono, fatto coi conti, non bastava («li vorrei più realistici, il volume va bene»). Ora
     sono **registrazioni vere** (`_prova-gt-registrati.js`, CC0: due scontri d'auto da OpenGameArt e «Impact Sounds» di
     Kenney, dal pacchetto npm `game-sound-effects`), sommate secondo la forza (`strati`); il raschio è cucito coi pezzetti di
@@ -410,18 +424,19 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
     pad. Il proprietario: «vanno bene dai», ma ancora «poco sensati per
     l'auto»: suonati più lenti e cupi, con meno rottame e più scocca. Nel gioco vanno in file `.mp3`, non dentro il codice.
   - Di GRID Legends non si trovano numeri pubblici sugli urti: si è seguita la fisica e la sua descrizione.
-  - Nel gioco servirà rivedere `contatti.js` e il messaggio `urto` tra telefoni (oggi tiene bassa la rotazione).
+  - Nel gioco servirà rivedere `contatti.js` e il messaggio `urto` tra telefoni (oggi tiene bassa la rotazione, e non
+    dice quanta presa perdono le ruote, `scossa`: senza, chi viene colpito se la caverebbe troppo facilmente).
 - **Scia** (sua richiesta; `_prova-gt-scia.js`). Riferimento suo: in fondo al Kemmel si stacca a 250-255 da soli e **circa
   280 in scia**, secondo come si fa l'Eau Rouge. «Prende da troppa distanza»: ora comincia appena a 45 m e cresce piano fino
   a 5 m (a 25 m è metà). Le prove vere trovate: massimo a circa 5 m e ancora qualcosa a 31 m dietro un'auto normale, fino a
   4 lunghezze sulle stock car in galleria del vento. Attaccati toglie l'85% della resistenza dell'aria (`SCIA`, molto più del
   vero, per arrivare al suo numero). Si misura rispetto alla linea di chi è passato, così in curva non sparisce. Col pilota
-  di prova: 259 da solo, 276 restando in scia. Tasti «Kemmel in scia» e «Kemmel da soli»: si parte a 180 dal rettilineo
+  di prova: 255 da solo (potenza 100%; a 105 erano 259), 276 restando in scia (misurato con la potenza a 105). Tasti «Kemmel in scia» e «Kemmel da soli»: si parte a 180 dal rettilineo
   prima dell'Eau Rouge. Cursore «Forza della scia» nel pannello e in pausa. La spinta verso il basso in scia non cala.
 - **Pilota delle altre auto** (`_prova-gt-pilota.js`; il proprietario: «sono molto più veloce, l'Eau Rouge si fa quasi in
   pieno»). Usa tutta la pista, cordoli compresi, e per ogni pista ha **imparato girando** quanto osare ogni 25 m
   (`_prova-gt-giri.js`, scritto da `node scripts/impara-piste-gt.mjs`, circa un minuto e mezzo: **da rifare se cambiano la
-  fisica della GT o una pista**). Coi cordoli nuovi: Eau Rouge a circa 199, giro lanciato di Spa 2:28,4. Cursore «Bravura delle altre auto»:
+  fisica della GT o una pista**). Coi cordoli nuovi: Eau Rouge a circa 201, giro lanciato di Spa 2:29,4 (tutte le piste reimparate con la potenza a 100%). Cursore «Bravura delle altre auto»:
   100% è il limite imparato. In gruppo può ancora mettere qualche ruota fuori.
 - **Piste lunghe del Nürburgring** con la fisica nuova: la strada è larga quanto dice `mezza` punto per punto e nelle curve
   inclinate (`banca`) spinge verso l'interno e schiaccia l'auto. Karussell a circa 76 km/h; in piano, alla stessa velocità,
@@ -466,8 +481,9 @@ hypercar, TCR), sempre partendo da questa fisica.
   Illumina davvero solo l'auto di chi gioca; le altre hanno le luci accese e l'alone.
 - **Dietro:** luci di posizione fioche coi fari accesi; in frenata si accendono LED, aloni e una luce rossa per terra. I
   dischi si arroventano frenando da forte e si raffreddano piano.
-- **Lampeggio:** Quadrato sul pad o F: sei colpi di fari in circa un secondo, di giorno e di notte.
-- **Stop con l'ABS:** mentre l'ABS lavora gli stop pulsano 9 volte al secondo. In curva conta l'ABS vero; in rettilineo, dove
+- **Lampeggio:** Quadrato sul pad o F: sei colpi di fari in 1,3 secondi (4,5 al secondo; 5,9 erano un po' troppo veloci,
+  proprietario), di giorno e di notte.
+- **Stop con l'ABS:** mentre l'ABS lavora gli stop pulsano 4,5 volte al secondo (9 erano troppo veloci, proprietario). In curva conta l'ABS vero; in rettilineo, dove
   la fisica non arriva a bloccare le ruote, la staccata forte (pedale oltre l'85%, sopra i 60 km/h). Vale anche per le altre
   auto; con l'ABS spento restano accesi fissi (`absAttacca` in `_prova-gt-luci.js`).
 - **Fisica vecchia tolta dalla pagina** (sua richiesta): la GT ha solo quella nuova. Le altre quattro auto tengono la loro guida

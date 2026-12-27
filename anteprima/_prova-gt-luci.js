@@ -136,7 +136,7 @@ THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begi
 
 // Stop che pulsano mentre l'ABS lavora, come sulle auto da corsa vere: dice se in questo momento gli stop sono spenti.
 // Finito l'ABS restano accesi fissi finché si frena
-const PULSA = 9; // volte al secondo
+const PULSA = 4.5; // volte al secondo (9 era troppo veloce, proprietario)
 export function absAttacca(auto, conAbs, adesso) {
   // in rettilineo la fisica non arriva a bloccare le ruote: la staccata forte (pedale quasi a fondo, da più di 60 km/h) si
   // riconosce dal pedale. In curva l'ABS entra davvero, anche con meno freno
@@ -153,7 +153,7 @@ export function absAttacca(auto, conAbs, adesso) {
 
 // lampeggio dei fari: sei colpi
 const COLPI = 6,
-  COLPO = 0.17; // secondi, metà acceso e metà spento
+  COLPO = 0.22; // secondi, metà acceso e metà spento (0.17 era un po' troppo veloce, proprietario)
 
 export function creaLuci(renderer) {
   let ora = 'giorno',

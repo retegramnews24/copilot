@@ -17,7 +17,7 @@ export const MOTORI = {
     diversi: 0.75,
     angoli: pari(6),
     banco: [0, 1, 0, 1, 0, 1],
-    regimi: [1100, 2300, 3600, 5000, 6500, 8000],
+    regimi: [1100, 2300, 3600, 5000, 6500, 8000, 9250],
     tubi: [1.5, 1.62],
     sbuffo: 0.0021,
     ruvido: 0.35,
@@ -438,6 +438,7 @@ export function creaSuoni() {
     acceso = soundAllowed(),
     fermo = false, // gioco in pausa
     marcia = null,
+    tagliAt = 0, // quando tocca al prossimo taglio del limitatore
     gasPrima = 0,
     spinta = 0,
     scoppiAt = 0;
@@ -496,8 +497,17 @@ export function creaSuoni() {
       const lp = filtro('lowpass', 7000),
         vol = ctx.createGain();
       vol.gain.value = 0;
-      lp.connect(vol).connect(bus);
-      motore = { chi, lp, vol: vol.gain, giri: 900, voci: voci.map(v => ({ ...v, ...ciclo(v.buffer, lp) })) };
+      // qui il limitatore spegne e riaccende il motore, a tempo e non a fotogrammi
+      const taglio = ctx.createGain();
+      lp.connect(taglio).connect(vol).connect(bus);
+      motore = {
+        chi,
+        lp,
+        taglio: taglio.gain,
+        vol: vol.gain,
+        giri: 900,
+        voci: voci.map(v => ({ ...v, ...ciclo(v.buffer, lp) }))
+      };
       if (vecchio) {
         vecchio.vol.setTargetAtTime(0, ctx.currentTime, 0.04);
         setTimeout(() => vecchio.voci.forEach(v => v.s.stop()), 300);
@@ -531,6 +541,17 @@ export function creaSuoni() {
     s.connect(lp).connect(g).connect(bus);
     s.start(t, Math.random());
     s.stop(t + dura + 0.02);
+  }
+  // limitatore: gli scoppi mancano per un attimo e poi tornano, circa venti volte al secondo; la benzina rimasta scoppia
+  // nello scarico. I colpi si mettono in fila poco prima che servano, così il ritmo non dipende dai fotogrammi
+  function batte(t) {
+    if (tagliAt < t) tagliAt = t;
+    while (tagliAt < t + 0.05) {
+      motore.taglio.setTargetAtTime(0.12, tagliAt, 0.003);
+      motore.taglio.setTargetAtTime(1, tagliAt + 0.028, 0.003);
+      botto(tagliAt + 0.026, 300 + Math.random() * 260, 0.55 + Math.random() * 0.35, 0.03, 0.9);
+      tagliAt += 0.046 + Math.random() * 0.006;
+    }
   }
   return {
     get contesto() {
@@ -647,6 +668,7 @@ export function creaSuoni() {
       }
       motore.vol.setTargetAtTime(0.5 + 0.2 * gas, t, 0.04);
       motore.lp.frequency.setTargetAtTime(1500 + gas * 5500 + motore.giri * 0.25, t, 0.05);
+      if (a.limita > 0) batte(t);
       // turbo: sale in ritardo sul gas e soffia quando lo si lascia
       const meta = gas * Math.min(1, a.giri / 2600);
       spinta += (meta - spinta) * (meta > spinta ? 0.035 : 0.12);
@@ -654,14 +676,15 @@ export function creaSuoni() {
       turbo.f.frequency.setTargetAtTime(2400 + spinta * 4200, t, 0.05);
       if (M.turbo && gasPrima > 0.6 && gas < 0.2 && spinta > 0.55) botto(t, 2600, M.turbo * 9, 0.28, 0.8);
       // cambio: l'innesto si sente appena
-      if (marcia !== null && marcia !== a.marcia && V > 3) botto(t, 160, 0.35, 0.07);
+      if (marcia !== null && marcia !== a.marcia && (V > 3 || marcia === 0 || a.marcia === 0))
+        botto(t, 160, 0.35, 0.07);
       marcia = a.marcia;
       // gas lasciato ai giri alti: benzina che scoppia nello scarico
       if (
         M.scoppietta &&
         gasPrima > 0.6 &&
         gas < 0.1 &&
-        a.giri > M.regimi.at(-1) * 0.6 &&
+        a.giri > (a.def?.limitatore || M.regimi.at(-1)) * 0.6 &&
         t - scoppiAt > 0.7
       ) {
         scoppiAt = t;

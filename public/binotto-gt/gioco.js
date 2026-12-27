@@ -12,7 +12,7 @@ import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { creaScena } from './scena.js?v=3337f9b8d7';
 import { vestiAuto } from './modelli.js?v=fc3617dcde';
-import { creaSuoni } from './motori.js?v=5166064232';
+import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=6065c15e59';
 import { creaCorsa } from './corsa.js?v=ede80e9ef9';
 import { readAppearance } from '../appearance.js?v=44261e149e';

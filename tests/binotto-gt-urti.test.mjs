@@ -95,6 +95,27 @@ function tocca(come, forza, sterzo) {
   assert.ok(Math.abs(colpita(0).r) < 0.1);
   assert.ok(colpita(-1.6).r > 0.5 && colpita(1.6).r < -0.5);
 }
+{
+  // chi guida da solo, toccato, resta un secondo senza l'aiuto contro il testacoda e poi lo ritrova
+  const a = nuova(0, 1000, 0, 33),
+    R = creaRivali(dritta(1e6), fondo, VEICOLI.gt, () => 1),
+    c = { sterzo: 0, gas: 0.4, freno: 0, aiuti: { abs: true, trazione: 1 } };
+  a.indice = 500;
+  R.tocca(a, 'fianco', 2);
+  const q = R.auto[0],
+    gira = secondi => {
+      for (let i = 0; i < secondi * 240; i++) (F.passo(a, c, fondo), R.passo(a, c, () => (colpi += 1)));
+    };
+  let colpi = 0;
+  assert.equal(q.guida.stabile, 0.8);
+  gira(0.1);
+  assert.ok(colpi > 0, 'si toccano');
+  a.x -= 40; // lontani: niente altri contatti
+  gira(0.8);
+  assert.equal(q.guida.stabile, 0, 'toccata, resta senza aiuto');
+  gira(0.8);
+  assert.equal(q.guida.stabile, 0.8, 'e poi lo ritrova');
+}
 function muro(gradi, kmh) {
   const pista = dritta(10),
     a = nuova(LARGHEZZA / 2 + 3, 1500, gradi / 57.3, kmh / 3.6);

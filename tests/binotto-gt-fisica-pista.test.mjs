@@ -166,6 +166,46 @@ for (const marcia of [-1, 2, 4, 6])
     );
   }
 
+// folle tra retro e prima, a mano e col cambio automatico; dalla prima si toglie solo quasi fermi
+for (const cambioAMano of [true, false]) {
+  a = nuovaAuto(0, 0, 0, VEICOLI.gt);
+  const dopo = verso => {
+    a.chiesta = verso;
+    return guida(a, { cambioAMano }, 0.3).marcia;
+  };
+  assert.deepEqual([dopo(-1), dopo(-1)], [0, -1], 'prima, folle, retro');
+  if (cambioAMano) assert.deepEqual([dopo(1), dopo(1), dopo(1)], [0, 1, 2], 'retro, folle, prima, seconda');
+  a = auto(12, 1);
+  a.chiesta = -1;
+  assert.notEqual(guida(a, { cambioAMano }, 0.2).marcia, 0, 'in corsa la folle non entra');
+}
+// in folle l'auto non spinge, anche col freno tirato, e gas a fondo il motore batte sul limitatore dei 9.250 giri
+a = Object.assign(nuovaAuto(0, 0, 0, VEICOLI.gt), { marcia: 0 });
+let tempo = 0,
+  tagli = 0,
+  acceso = true,
+  alto = 0,
+  basso = 1e9;
+guida(a, { gas: 1 }, 2, (x, t) => {
+  if (x.giri > 9240) tempo ||= t;
+  if (t > 1) {
+    if (acceso && x.taglio0) tagli++;
+    ((alto = Math.max(alto, x.giri)), (basso = Math.min(basso, x.giri)));
+  }
+  acceso = !x.taglio0;
+});
+assert.ok(a.marcia === 0 && Math.abs(a.z) < 0.01 && !a.burnout, 'in folle sta ferma');
+assert.ok(tempo > 0.3 && tempo < 0.8, 'sale in ' + tempo);
+assert.ok(tagli >= 15 && tagli <= 25, tagli + ' tagli al secondo');
+assert.ok(alto < 9400 && basso > 8900 && basso < 9200, `rimbalza tra ${basso} e ${alto}`);
+assert.ok(guida(a, {}, 3).giri < 1100 && a.limita === 0, 'lasciando il gas torna al minimo');
+guida(a, { gas: 1, freno: 1, cambioAMano: true }, 1);
+assert.ok(a.marcia === 0 && !a.burnout && a.giri > 8900, 'freno e gas in folle: niente burnout');
+// tenendo la seconda oltre i giri la velocità si ferma lì
+a = guida(auto(20, 2), { gas: 1, cambioAMano: true }, 6);
+const massima = (9250 / 60) * 2 * Math.PI * (a.def.raggio / (a.def.rapporti[1] * a.def.finale));
+assert.ok(Math.abs(a.u - massima) < 1 && a.limita > 0, `seconda a ${a.u} su ${massima}`);
+
 // una ruota davanti sull'erba porta l'auto da quella parte; quella dietro all'esterno, in curva, la fa girare
 const ruote = quali => {
   let k = 0; // la prima domanda è sotto il centro dell'auto, poi le quattro ruote

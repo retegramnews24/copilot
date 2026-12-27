@@ -16,6 +16,13 @@ const G = 9.81,
   CEDE = 0.2, // quanto molla l'aiuto contro il testacoda durante il trail
   SFREGA = 9, // un metro slittato pulisce la gomma come tanti metri di strada
   FETTE = 2; // le ruote sono leggere e svelte: i conti si fanno due volte per passo
+// Limitatore: la 911 GT3 R arriva a 9.250 giri (dati Porsche). Lì l'accensione si taglia di colpo per TAGLIA secondi e poi
+// riprende: gas a fondo il motore rimbalza una ventina di volte al secondo (il ritmo è una stima, Porsche non lo pubblica).
+// Il motore della GT girava fino a 8.000: SU lo porta più in alto accorciando il finale nella stessa misura, così spinta,
+// velocità di ogni marcia e guida approvata restano identiche
+const MASSIMO = 9250,
+  SU = MASSIMO / 8000,
+  TAGLIA = 0.04;
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // numeri della fisica nuova, sopra quelli di veicoli.js. Un veicolo alla volta: gli altri dopo l'ok sulla GT
@@ -35,7 +42,19 @@ export const PISTA = {
     frenata: 1.42,
     ripartizione: 0.57,
     inerziaRuota: 1.5,
-    inerziaMotore: 0.13,
+    inerziaMotore: 0.13 / SU ** 2,
+    inerziaFolle: 0.2, // il motore da solo, in folle: da fermo al massimo in circa mezzo secondo
+    minimo: 900 * SU,
+    limitatore: MASSIMO,
+    finale: 3.75 * SU,
+    coppia: [
+      [900, 270],
+      [2500, 380],
+      [4500, 455],
+      [6200, 450],
+      [7400, 400],
+      [8000, 350]
+    ].map(([giri, nm]) => [giri * SU, nm / SU]),
     blocco: 90, // differenziale: quanto le due ruote dietro girano insieme (Nm per rad/s)
     molle: { affonda: 0.03, piega: 0.036, becco: 2.9, rollio: 3.1, smorza: 0.5 }
   }
@@ -74,7 +93,7 @@ export const VALORI = {
   contro: 0,
   stabile: 0,
   limite: 1.4, // 1 = la prima versione: scodate col gas troppo facili da salvare
-  motore: 1.05,
+  motore: 1, // a 1,05 in fondo al Kemmel si arrivava più forte di una GT vera (proprietario, 27 dicembre)
   freno: 1,
   peso: 1,
   fuori: 0.6,
@@ -123,7 +142,9 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
     rollV: 0,
     volante: 0, // -1..1, dove sono le mani
     sterzo: 0, // angolo delle ruote davanti
-    marcia: 1,
+    marcia: 1, // -1 retro, 0 folle
+    taglio0: 0, // secondi che mancano alla fine del taglio dell'accensione
+    limita: 0, // sopra zero: il motore sta battendo sul limitatore (per il suono e la barra dei giri)
     cambio: 0,
     chiesta: 0,
     giri: def.minimo,
@@ -184,17 +205,27 @@ function cambia(auto, c, vel) {
     n = D.rapporti.length;
   const giriIn = m => (Math.abs(auto.u) / D.raggio) * (m < 0 ? D.retro : D.rapporti[m - 1]) * D.finale * GIRI;
   // burnout: si fa in prima, qualunque marcia fosse rimasta dentro (in quarta il motore non fa slittare le ruote da fermo)
-  if (!auto.burnout && auto.marcia !== 1 && vel < 2.5 && c.gas > 0.4 && c.freno > 0.3)
+  // (in folle no: lì freno e gas insieme fanno solo salire i giri)
+  if (!auto.burnout && auto.marcia && auto.marcia !== 1 && vel < 2.5 && c.gas > 0.4 && c.freno > 0.3)
     ((auto.marcia = 1), (auto.cambio = 0));
   if (auto.cambio > 0) return void (auto.cambio -= PASSO);
+  // come sul sequenziale vero la folle sta tra retro e prima. Dalla prima si toglie solo quasi fermi, se no scalando una volta
+  // di troppo si resterebbe senza motore in mezzo a un tornante. Col cambio automatico ci si va e se ne esce a mano
+  const { chiesta } = auto;
+  if (auto.marcia === 0 || (chiesta < 0 && auto.marcia === 1 && vel < 3)) {
+    auto.chiesta = 0;
+    if (chiesta > 0) ((auto.marcia = 1), (auto.cambio = D.cambiata * 0.5));
+    else if (chiesta < 0 && auto.marcia === 1) auto.marcia = 0;
+    else if (chiesta < 0 && vel < 1) auto.marcia = -1;
+    return;
+  }
   if (c.cambioAMano) {
     if (auto.chiesta > 0) {
-      if (auto.marcia < 0) auto.marcia = 1;
+      if (auto.marcia < 0) auto.marcia = 0;
       else if (auto.marcia < n) (auto.marcia++, (auto.cambio = D.cambiata));
     } else if (auto.chiesta < 0) {
       if (auto.marcia > 1 && giriIn(auto.marcia - 1) < D.limitatore * 1.03)
         (auto.marcia--, (auto.cambio = D.cambiata * 0.8));
-      else if (auto.marcia === 1 && vel < 1) auto.marcia = -1;
     }
     auto.chiesta = 0;
     return;
@@ -208,7 +239,9 @@ function cambia(auto, c, vel) {
   // in curva piena o di traverso non si cambia in su: il motore resta in tiro e l'auto non riceve colpi
   const fermo = auto.traverso > 0.2 || Math.abs(auto.ay) > 0.9 * G;
   const su = D.limitatore * (fermo ? 0.96 : 0.74 + 0.21 * c.gas);
-  if (auto.marcia < n && giriIn(auto.marcia) > su) (auto.marcia++, (auto.cambio = D.cambiata));
+  // se le ruote girano un po' a vuoto si arriva al limitatore prima del previsto: si cambia lì, invece di restarci contro
+  const batte = auto.limita > 0 && auto.traverso < 0.2 && giriIn(auto.marcia) > D.limitatore * 0.85;
+  if (auto.marcia < n && (batte || giriIn(auto.marcia) > su)) (auto.marcia++, (auto.cambio = D.cambiata));
   else if (
     auto.marcia > 1 &&
     giriIn(auto.marcia - 1) < D.limitatore * (0.44 + 0.2 * Math.max(c.gas, c.freno))
@@ -382,17 +415,30 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   auto.lato = inclina;
 
   // --- motore
-  const rapporto = (auto.marcia < 0 ? -D.retro : D.rapporti[auto.marcia - 1]) * D.finale;
+  const folle = auto.marcia === 0,
+    rapporto = folle ? 0 : (auto.marcia < 0 ? -D.retro : D.rapporti[auto.marcia - 1]) * D.finale;
   const motrici = auto.ruote.filter((_, i) => (i < 2 ? D.davanti > 0 : D.davanti < 1));
   const giriRuote =
     (Math.abs(motrici.reduce((s, w) => s + w.giro, 0)) / motrici.length) * Math.abs(rapporto) * GIRI;
   const frizione = D.minimo + gas * (D.limitatore * 0.45 - D.minimo) * Math.max(0, 1 - vel / 9);
-  const giri = Math.max(frizione, giriRuote);
+  const giri = folle ? auto.giri : Math.max(frizione, giriRuote);
+  // limitatore: taglio secco, poi l'accensione riprende e se si è ancora in cima si taglia di nuovo
+  auto.taglio0 = Math.max(0, auto.taglio0 - dt);
+  auto.limita = gas > 0.05 ? Math.max(0, auto.limita - dt) : 0;
+  if (gas > 0.05 && !auto.taglio0 && (folle ? auto.giri : giriRuote) >= D.limitatore)
+    ((auto.taglio0 = TAGLIA), (auto.limita = 3 * TAGLIA));
+  const vivo = auto.taglio0 ? 0 : gas;
   let coppia = 0;
-  if (auto.cambio <= 0) {
-    if (giriRuote < D.limitatore) coppia = coppiaA(D, giri) * gas * K.motore * auto.taglio;
+  if (folle) {
+    // senza ruote attaccate il motore ha solo il suo peso e i suoi attriti; al minimo si tiene da solo
+    const su = auto.giri / D.limitatore,
+      attriti = 25 + 55 * su + (1 - gas) * (35 + 85 * su); // a farfalla chiusa frena di più
+    auto.giri += ((coppiaA(D, auto.giri) * vivo * K.motore - attriti) / (D.inerziaFolle ?? 0.2)) * GIRI * dt;
+    auto.giri = Math.max(D.minimo, auto.giri);
+  } else if (auto.cambio <= 0) {
+    coppia = coppiaA(D, giri) * vivo * K.motore * auto.taglio;
     // freno motore: lasciando il gas in curva il peso va davanti e il dietro si alleggerisce
-    if (vel > 1) coppia -= (1 - gas) * 0.16 * coppiaA(D, giri) * (giri / D.limitatore);
+    if (vel > 1) coppia -= (1 - vivo) * 0.16 * coppiaA(D, giri) * (giri / D.limitatore);
   }
   const allaRuota = coppia * rapporto * D.rendimento;
   const frenoTot = (auto.burnout ? 1.3 : freno) * D.frenata * K.freno * m * G * D.raggio;
@@ -525,8 +571,9 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   auto.h += auto.r * dt;
   auto.x += (sh * auto.u + ch * auto.v) * dt;
   auto.z += (ch * auto.u - sh * auto.v) * dt;
-  auto.giri +=
-    (Math.min(D.limitatore * 1.01, giri) - auto.giri) * Math.min(1, dt * (auto.cambio > 0 ? 22 : 18));
+  if (!folle)
+    auto.giri +=
+      (Math.min(D.limitatore * 1.01, giri) - auto.giri) * Math.min(1, dt * (auto.cambio > 0 ? 22 : 18));
   return auto;
 }
 

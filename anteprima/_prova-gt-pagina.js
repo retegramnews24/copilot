@@ -318,7 +318,7 @@ function mettiCursori() {
   for (const [k, nome, da, a, passetto] of manopole()) {
     const l = document.createElement('label');
     l.className = 'cursore';
-    l.innerHTML = `<span>${nome} <b></b></span><input type="range" min="${da}" max="${a}" step="${passetto}">`;
+    l.innerHTML = `<span>${nome} <b></b></span><input type="range" id="m-${k}" min="${da}" max="${a}" step="${passetto}">`;
     const i = l.querySelector('input'),
       scrivi = () => (l.querySelector('b').textContent = Math.round(ora()[k] * 100) + '%');
     i.value = ora()[k];
@@ -635,10 +635,19 @@ function ferma() {
 }
 let iniziata = automatico,
   vistaMia = 0; // regolando la visuale il menu ne mostra un'altra: riprendendo torna la sua
+mettiCursori(); // la pausa ne comanda due: devono esserci già
 const pausa = creaPausa($('pausa'), {
   mostra: v => (vista = v ?? vistaMia),
   // gli stessi cursori del pannello a destra
   gruppi: [
+    // spenti di base, come li usa il proprietario: servono a chi è meno esperto. Solo sulla GT
+    [
+      'Aiuti alla guida',
+      [
+        ['m-contro', 'Aiuto controsterzo'],
+        ['m-stabile', 'Aiuto contro il testacoda']
+      ]
+    ],
     [
       'Scia e altre auto',
       [
@@ -946,7 +955,7 @@ function quadro(ora) {
   $('scia').hidden = !(auto.scia > 0.08);
   $('tempo').textContent = scriviTempo(giro.tempo);
   $('kmh').textContent = Math.round(vel * 3.6);
-  $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
+  $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia || 'N';
   const gradi = vel > 4 && auto.u > 0 ? Math.abs(Math.atan2(auto.v, auto.u)) * 57.3 : 0;
   // trail braking: verde quando il freno portato in curva dà presa, rosso quando è troppo
   const curva = Math.abs(auto.volante) > 0.25 && vel > 8,
@@ -964,6 +973,7 @@ function quadro(ora) {
   $('angolo').style.color = errore ? '#ff7a66' : bene ? '#7fd88a' : '';
   const limite = auto.def.limitatore;
   $('barra').firstChild.style.width = Math.min(100, (auto.giri / limite) * 100) + '%';
+  $('barra').firstChild.style.background = auto.limita > 0 ? '#ff3b2f' : ''; // sul limitatore
   occhi.muovi(dt);
   velocita.muovi(auto, dt, conEffetti(), pista, !accesa);
   muoviCamera(dt);
