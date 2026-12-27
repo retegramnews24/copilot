@@ -2,7 +2,7 @@
 // Ogni cordolo ha un inizio e una fine in metri dal traguardo, un lato (1 sinistra, -1 destra), una larghezza e un tipo, cioè
 // la forma di traverso. Dove una pista è stata misurata sulle foto aeree valgono le misure (cordoli-misure.js); dove no, i
 // cordoli si mettono curva per curva con le regole qui sotto e con le misure pubblicate di quel circuito (NOTE).
-import { MISURE } from './cordoli-misure.js?v=5013343d13';
+import { MISURE } from './cordoli-misure.js?v=7b4f86fe84';
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle
 // delle norme FIA per i disegni dei circuiti: «Vallelunga» sale piano fino a 5 cm (interno delle curve), «smussato» sale
@@ -39,7 +39,18 @@ export const TIPI = {
   ]
 };
 // i colori dei blocchi, dove le foto non mostrano rosso e bianco
-const COLORI = { spa: ['#d42a24', '#f0c63a'], hockenheim: ['#3c9fd0', '#f2f0ea'] };
+const COLORI = {
+  spa: ['#d42a24', '#f0c63a'],
+  hockenheim: ['#3c9fd0', '#f2f0ea'],
+  monza: ['#d42a24', '#f2f0ea', '#2c7a55', '#f2f0ea'],
+  imola: ['#2f8f63', '#f2f0ea'],
+  interlagos: ['#3f9a55', '#f3f0c4']
+};
+const ROSSO = { spa: 0.42 }; // quanta parte di un rosso più un giallo è rossa, dove non sono uguali
+// Imola: dentro e in entrata il cordolo ha due strisce per il lungo, bianca verso la strada e rossa dietro, e le teste
+// tutte bianche; quelli larghi in uscita sono a denti verdi e bianchi
+const A_STRISCE = { imola: q => q.largo < 1.5 };
+export const STRISCE = ['#f2f0ea', '#c93a30'];
 export const RAMPA = 2; // metri: in testa e in coda il cordolo nasce e muore piano, senza gradino
 const DIETRO = 0.3, // dietro un cordolo alto si torna alla quota del prato in 30 cm
   RISALE = 2; // dietro uno che scende il terreno torna alla quota della strada in 2 m
@@ -51,7 +62,56 @@ const FORME = { interno: 'vallelunga', entrata: 'vallelunga', uscita: 'melbourne
 // Misure pubblicate, circuito per circuito: [da, a (metri dal traguardo in cui cade la curva), dove, cambiamenti]; `tutti`
 // vale per tutta la pista. Le fonti sono in docs/binotto-gt.md
 const NOTE = {
-  spa: { curve: [[880, 960, 'interno', { tipo: 'doppio' }]] },
+  // Eau Rouge e Raidillon, letti sulla foto a 20 cm: il primo si allarga verso l'uscita fino a quasi 5 m (`larghi`:
+  // [metro, larghezza]); `colore`: metri di mezzo giro di colori
+  spa: {
+    curve: [
+      [
+        890,
+        943,
+        'interno',
+        {
+          tipo: 'doppio',
+          colore: 2.09,
+          larghi: [
+            [898, 0.4],
+            [904, 1.7],
+            [924, 1.7],
+            [932, 2.7],
+            [940, 4.7]
+          ]
+        }
+      ],
+      [
+        944,
+        1097,
+        'interno',
+        {
+          tipo: 'doppio',
+          colore: 2.5,
+          larghi: [
+            [977, 1.1],
+            [979, 1.5]
+          ]
+        }
+      ],
+      [990, 1182, 'uscita', { largo: 1.75, colore: 2.4 }],
+      [
+        1186,
+        1286,
+        'uscita',
+        {
+          colore: 2.38,
+          larghi: [
+            [1188, 0.4],
+            [1194, 1.35],
+            [1275, 1.35],
+            [1283, 0.4]
+          ]
+        }
+      ]
+    ]
+  },
   monza: { tutti: { interno: { tipo: 'smussato' } } },
   imola: { curve: [[3372, 3440, 'uscita', { tipo: 'doppio' }]] },
   melbourne: { curve: [[1850, 2020, 'interno', { tipo: 'melbourne' }]] },
@@ -212,6 +272,7 @@ export function mettiCordoli(pista, id) {
     n = P.length;
   pista.coloreCordoli = MISURE[id]?.colore || 2; // metri di un blocco (circa 2 m sulle piste misurate)
   pista.tinteCordoli = COLORI[id] || ['#d42a24', '#f2f0ea'];
+  pista.rossoCordoli = ROSSO[id] || 0;
   for (const p of P) p.cordoli = { 1: null, [-1]: null };
   pista.cordoli = [];
   for (const q of cordoliDi(pista, id)) {
@@ -223,6 +284,9 @@ export function mettiCordoli(pista, id) {
     if (dentro.length < 3 || dentro.some(p => p.banca?.liscia)) continue;
     const posto = Math.min(...dentro.map(p => (q.lato > 0 ? p.erbaSx : p.erbaDx))) - 0.3;
     if (posto < 0.4) continue; // nel tornante di Monaco il muro tocca la strada
+    if (q.larghi) q.largo = Math.max(...q.larghi.map(l => l[1]));
+    q.strisce = !!A_STRISCE[id]?.(q);
+    q.stretto = posto;
     q.largo = Math.min(q.largo, posto);
     pista.cordoli.push(q);
     for (const p of dentro) {
@@ -238,15 +302,27 @@ function cresce(q, s) {
     lungo = q.a - q.da;
   return v > lungo ? 0 : Math.min(1, v / RAMPA, (lungo - v) / RAMPA);
 }
+// quanto è largo il cordolo a s metri dal traguardo (`largo` è il punto più largo)
+export function largoA(q, s) {
+  const T = q.larghi;
+  if (!T) return q.largo;
+  const v = q.da + ((((s - q.da) % q.giro) + q.giro) % q.giro);
+  let i = 0;
+  while (i < T.length - 1 && T[i + 1][0] < v) i++;
+  const [a, la] = T[i],
+    [b, lb] = T[Math.min(i + 1, T.length - 1)],
+    t = b > a ? Math.max(0, Math.min(1, (v - a) / (b - a))) : 0;
+  return Math.min(q.stretto, la + (lb - la) * t);
+}
 // altezza e pendenza della forma a una parte f della larghezza
-export function profilo(q, f) {
+export function profilo(q, f, largo = q.largo) {
   const T = TIPI[q.tipo];
   let i = 1;
   while (i < T.length - 1 && f > T[i][0]) i++;
   const [f0, h0] = T[i - 1],
     [f1, h1] = T[i],
     k = (h1 - h0) / (f1 - f0);
-  return { h: h0 + k * (f - f0), k: k / q.largo };
+  return { h: h0 + k * (f - f0), k: k / largo };
 }
 
 // Di quanto il cordolo alza o abbassa il terreno a `lat` metri dal mezzo (più `avanti` metri oltre il punto p), e quanto
@@ -255,16 +331,17 @@ export function rialzo(p, lat, avanti = 0) {
   const q = p.cordoli?.[lat > 0 ? 1 : -1],
     d = Math.abs(lat) - p.mezza;
   if (!q || d <= 0) return FERMO;
-  const k = cresce(q, p.s + avanti);
-  if (d <= q.largo) {
-    const f = profilo(q, d / q.largo);
+  const k = cresce(q, p.s + avanti),
+    largo = largoA(q, p.s + avanti);
+  if (d <= largo) {
+    const f = profilo(q, d / largo, largo);
     return { h: f.h * k, fuori: f.k * k, sopra: k > 0, q };
   }
   const h = TIPI[q.tipo].at(-1)[1] * k,
     lungo = h > 0 ? DIETRO : RISALE,
-    t = (d - q.largo) / lungo;
+    t = (d - largo) / lungo;
   return t >= 1 ? FERMO : { h: h * (1 - t), fuori: -h / lungo, sopra: false, q };
 }
 const FERMO = { h: 0, fuori: 0, sopra: false };
 // quanto è largo il cordolo in quel punto, 0 se non c'è
-export const largoCordolo = (p, lato) => p.cordoli?.[lato]?.largo || 0;
+export const largoCordolo = (p, lato) => (p.cordoli?.[lato] ? largoA(p.cordoli[lato], p.s) : 0);

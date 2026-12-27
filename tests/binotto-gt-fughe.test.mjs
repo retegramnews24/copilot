@@ -43,7 +43,7 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const box =
     pista.punti.filter(p => [1, -1].some(l => p.fasce[l].some(f => f[0] === 6))).length * pista.passo;
   if (id === 'monaco' || id === 'nordschleife') assert.equal(box, 0);
-  else assert.ok(box > 550 && box < 1100, `${id}: corsia dei box di ${box} m`);
+  else assert.ok(box > 550 && box < (id === 'spa' ? 1610 : 1100), `${id}: corsia dei box di ${box} m`);
   // l'effetto del tunnel: solo dove c'è, cresce piano
   assert.equal(
     pista.punti.some(p => p.chiuso > 0),
@@ -51,11 +51,44 @@ for (const { id, lunga } of PISTE.slice(1)) {
     id + ': tunnel'
   );
 }
-// Spa, gare GT: 994 m di corsia, fin quasi all'Eau Rouge (la curva comincia a 856 m)
+// Spa, gare GT: la corsia passa a destra dell'Eau Rouge e rientra dopo il Raidillon, senza interrompersi né toccare i muri
 const spa = pistaDa('spa').punti.filter(p => p.fasce[-1].some(f => f[0] === 6));
-assert.ok(Math.abs(spa.length * 2 - 994) < 6);
+assert.ok(Math.abs(spa.length * 2 - 1602) < 6);
 const fine = Math.max(...spa.filter(p => p.s < 3000).map(p => p.s));
-assert.ok(fine > 780 && fine < 856);
+assert.ok(fine > 1390 && fine < 1440);
+for (const p of spa) {
+  const [, da, a] = p.fasce[-1].find(f => f[0] === 6);
+  assert.ok(a > da && a < p.erbaDx, 'corsia dei box di Spa a ' + p.s.toFixed(0) + ' m');
+  if (p.s > 760 && p.s < 1365)
+    assert.ok(a - da > 3.4 && da > 1, 'staccata dalla pista a ' + p.s.toFixed(0) + ' m');
+}
+// Eau Rouge e Raidillon copiati dalla foto: muri veri, onde dipinte dove si guida come sull'asfalto, prato all'interno
+{
+  const pista = pistaDa('spa'),
+    a = s => pista.punti[Math.round(s / pista.passo)],
+    che = (s, d) => {
+      const p = a(s),
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, pista.punti.indexOf(p)).tipo;
+    };
+  for (const [s, sx, dx] of [
+    [942, 9, 9],
+    [1020, 23.8, 20],
+    [1140, 33.6, 18],
+    [1240, 16.2, 21.6],
+    [1370, 3.6, 8.5]
+  ])
+    assert.ok(
+      Math.abs(a(s).erbaSx - sx) < 1 && Math.abs(a(s).erbaDx - dx) < 1,
+      `Eau Rouge: muri a ${s} m: ${a(s).erbaSx}, ${a(s).erbaDx}`
+    );
+  assert.equal(che(1020, 10), 'fuga', 'onde rosse e gialle');
+  assert.equal(che(1240, 6), 'fuga', 'fascia verde');
+  assert.equal(che(1240, -10), 'fuga', 'onde del Raidillon');
+  assert.equal(che(1000, -8), 'erba', "prato tra la pista e l'uscita dei box");
+  assert.equal(che(1000, -18), 'fuga', 'uscita dei box');
+  assert.equal(che(890, 8), 'erba');
+}
 const T = pistaDa('monaco').punti;
 assert.equal(T[852].chiuso, 1);
 for (let i = 0; i < T.length; i++)

@@ -7,8 +7,9 @@
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=d4a8a46442';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
+import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=a9f5e8d608';
+import { AUTODROMO, costruisciPista } from './pista.js?v=190592b3ed';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -87,10 +88,12 @@ export const nomePista = id => PISTE.find(p => p.id === id)?.nome || 'Autodromo 
 const GALLERIE = { monaco: [[1526, 1882]] };
 // corsia dei box vera: dove si entra e dove si torna in pista (metri dal nostro traguardo, negativi prima) e da che lato.
 // Misurate sulle foto dal satellite (scripts/fughe-piste.py), a una ventina di metri. A Spa è quella delle gare GT, che
-// dopo i box della Formula 1 gira dentro la Source e scende per i box endurance fin quasi all'Eau Rouge: 994 m.
+// dopo i box della Formula 1 gira dentro la Source, scende per i box endurance e passa a destra dell'Eau Rouge: rientra
+// dopo il Raidillon, 1602 m in tutto. Da metà discesa il suo percorso è letto sulla foto: [metro, da, a (dal bordo)].
 // Monaco non c'è: tra la strada e i muri restano 4 m, la corsia vera sta dietro il muro
-const BOX = {
-  spa: [-172, 822, 'dx'],
+export const BOX = {
+  // prettier-ignore
+  spa: [-172, 1430, 'dx', [[750, 5, 13], [820, 3, 8.5], [870, 2, 6.5], [910, 2, 6.5], [930, 2.2, 6.8], [942, 2.6, 7.4], [950, 4, 8.6], [970, 8.8, 13.4], [985, 12.6, 17.2], [1000, 15, 19.6], [1020, 14.8, 19.4], [1035, 12.4, 17], [1050, 9.4, 14.2], [1065, 6.7, 11.4], [1080, 4.2, 8.9], [1095, 2, 7], [1110, 1.2, 6.4], [1120, 2, 7.2], [1135, 4.6, 10], [1150, 7.6, 13], [1170, 12.2, 17.4], [1185, 15.2, 19.6], [1200, 16.6, 20.6], [1250, 17.4, 21.2], [1270, 16.9, 20.9], [1300, 14.4, 18.4], [1325, 11.2, 15], [1350, 7, 11], [1368, 3.4, 7.6], [1384, 0, 5], [1400, 0, 3.4], [1430, 0, 1]]],
   monza: [-562, 428, 'dx'],
   imola: [-332, 500, 'dx'],
   suzuka: [-418, 264, 'dx'],
@@ -302,6 +305,7 @@ export function definizione(id) {
     gallerie: GALLERIE[id],
     muri: MURI[id],
     fughe: FUGHE[id],
+    fuori: FUORI[id],
     box: BOX[id]
   };
 }

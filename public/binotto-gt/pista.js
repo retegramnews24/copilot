@@ -3,7 +3,7 @@
 // tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
 // prima delle barriere.
 
-import { mettiCordoli, rialzo } from './cordoli.js?v=15027b2b98';
+import { mettiCordoli, rialzo } from './cordoli.js?v=c1f3ae54bc';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 const PASSO = 2;
@@ -245,11 +245,21 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
   // la corsia dei box: larga 8 m, 5 m di lato alla strada; all'entrata e all'uscita ci si sposta in 70 m. Dove c'è lei
   // comanda sulle altre fasce (la cercano per prima gomme e disegno)
   const corsia = (stretta, i, lato) => {
-    const [da, a, l] = def.box,
+    const [da, a, l, vero] = def.box,
       s = i * passo,
       m = [s, s - totale].find(v => v >= da && v <= a);
     if (m === undefined || (l === 'sx') !== lato > 0) return null;
-    const k = Math.min(1, (m - da) / 70, (a - m) / 70),
+    if (vero && m >= vero[0][0]) {
+      const j = Math.max(
+          1,
+          vero.findIndex(q => q[0] >= m)
+        ),
+        [m0, a0, b0] = vero[j - 1],
+        [m1, a1, b1] = vero[j],
+        t = (m - m0) / (m1 - m0);
+      return [6, a0 + (a1 - a0) * t, Math.min(b0 + (b1 - b0) * t, stretta - 0.2), 'box'];
+    }
+    const k = Math.min(1, (m - da) / 70, vero ? 1 : (a - m) / 70),
       dentro = 5 * k * k * (3 - 2 * k),
       spazio = Math.max(0, stretta - 8.5);
     return [6, Math.min(dentro, spazio), Math.min(dentro + Math.min(8, 1 + 16 * k), stretta - 0.5), 'box'];
@@ -371,6 +381,13 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         p.rettilineo = true;
       }
     }
+  if (def.fuori)
+    for (const p of punti) {
+      const { sx, dx } = def.fuori,
+        muro = z => z.muro[Math.min(z.muro.length - 1, Math.round((p.s - z.da) / 2))];
+      if (p.s >= sx.da && p.s <= sx.a) p.erbaSx = Math.min(p.erbaSx, muro(sx));
+      if (p.s >= dx.da && p.s <= dx.a) p.erbaDx = Math.min(p.erbaDx, muro(dx));
+    }
   // e le barriere si avvicinano piano, senza gradini (nemmeno dove cominciano tribune e box)
   if (def.quote)
     for (const lato of ['erbaSx', 'erbaDx'])
@@ -380,6 +397,22 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
             prima = punti[(i - verso + quanti) % quanti];
           punti[i][lato] = Math.min(punti[i][lato], prima[lato] + 0.4 * passo);
         }
+  // i lati copiati dalla foto (fuori-pista.js): muri dove stanno davvero, asfalto ed erba come nel disegno per terra
+  for (const [lato, dove, z] of def.fuori
+    ? [
+        [1, 'erbaSx', def.fuori.sx],
+        [-1, 'erbaDx', def.fuori.dx]
+      ]
+    : [])
+    for (const p of punti) {
+      if (p.s < z.da || p.s > z.a) continue;
+      const v = (p.s - z.da) / 2,
+        i = Math.min(z.muro.length - 2, Math.floor(v)),
+        q = z.liscio[Math.min(z.liscio.length - 1, Math.round(v / 2))];
+      p[dove] = z.muro[i] + (z.muro[i + 1] - z.muro[i]) * (v - i);
+      p.fasce[lato] = [];
+      for (let k = 0; k < q.length; k += 2) p.fasce[lato].push([1, q[k], q[k + 1], 'foto']);
+    }
   // quanto si è dentro una galleria, per il rimbombo dei suoni: 1 dentro, cresce nei primi 20 m; davanti alla bocca si
   // sente già un poco
   for (let i = 0; i < quanti; i++) {
@@ -458,6 +491,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     cordoli: conCordoli.cordoli,
     coloreCordoli: conCordoli.coloreCordoli,
     tinteCordoli: conCordoli.tinteCordoli,
+    rossoCordoli: conCordoli.rossoCordoli,
+    fuori: def.fuori || null,
     salite: !!def.quote,
     ponti: ponti.map(({ i, k }) =>
       punti[i].y < punti[k].y ? { sotto: i, sopra: k } : { sotto: k, sopra: i }

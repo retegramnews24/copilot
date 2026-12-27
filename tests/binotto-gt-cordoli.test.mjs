@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
 import { appoggio, fondo, terreno } from '../public/binotto-gt/pista.js';
-import { TIPI, curveDi, profilo, rialzo } from '../public/binotto-gt/cordoli.js';
+import { TIPI, curveDi, largoA, profilo, rialzo } from '../public/binotto-gt/cordoli.js';
 import { MISURE } from '../public/binotto-gt/cordoli-misure.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
@@ -26,23 +26,24 @@ for (const { id } of PISTE) {
     n = P.length,
     L = pista.lunghezza;
   assert.ok(pista.cordoli.length >= 12, id + ': cordoli');
-  assert.ok(pista.coloreCordoli > 0 && pista.tinteCordoli?.length === 2, id + ': colori dei blocchi');
+  assert.ok(pista.coloreCordoli > 0 && pista.tinteCordoli?.length >= 2, id + ': colori dei blocchi');
   for (const q of pista.cordoli) {
     const dove = `${id}, ${q.dove} a ${q.da.toFixed(0)} m`,
       lungo = q.a - q.da;
     assert.ok(lungo >= 5 && lungo < 500, `${dove}: lungo ${lungo.toFixed(1)}`);
-    assert.ok(q.largo >= 0.4 && q.largo <= 3, `${dove}: largo ${q.largo}`);
+    assert.ok(q.largo >= 0.4 && q.largo <= (q.larghi ? 5 : 3), `${dove}: largo ${q.largo}`);
     for (const f of [0.1, 0.3, 0.5, 0.8, 1])
       assert.ok(Math.abs(profilo(q, f).k) < 0.2, dove + ': inclinazione da cordolo');
     // a metà cordolo: gomma sul cordolo, terreno alto come la forma; un metro prima e dopo le estremità, no
     const s = (q.da + q.a) / 2,
       p = P[Math.round(s / pista.passo) % n],
       punto = l => [p.x + p.sx * q.lato * (p.mezza + l), p.z + p.sz * q.lato * (p.mezza + l)],
-      i = P.indexOf(p);
-    assert.equal(fondo(pista, ...punto(q.largo * 0.9), i).tipo, 'cordolo', dove);
-    assert.notEqual(fondo(pista, ...punto(q.largo + 0.1), i).tipo, 'cordolo', dove);
+      i = P.indexOf(p),
+      largo = largoA(q, p.s);
+    assert.equal(fondo(pista, ...punto(largo * 0.9), i).tipo, 'cordolo', dove);
+    assert.notEqual(fondo(pista, ...punto(largo + 0.1), i).tipo, 'cordolo', dove);
     const base = terreno(pista, ...punto(-0.05), i).y,
-      dietro = terreno(pista, ...punto(q.largo - 0.001), i).y;
+      dietro = terreno(pista, ...punto(largo - 0.001), i).y;
     if (!p.banca && lungo > 8)
       assert.ok(Math.abs(dietro - base - TIPI[q.tipo].at(-1)[1]) < 0.003, dove + ': altezza sotto la gomma');
   }
@@ -92,4 +93,10 @@ assert.ok(
   Math.sign(sta.piega) === q.lato && Math.abs(sta.piega) > 0.01 && Math.abs(sta.piega) < 0.035,
   'si inclina verso la strada: ' + sta.piega
 );
+// Eau Rouge: il primo cordolo si allarga verso l'uscita; Imola: strisce dentro e in entrata, denti sui larghi in uscita
+const eau = pistaDa('spa').cordoli.find(q => q.lato === 1 && Math.abs(q.da - 898) < 2);
+assert.ok(largoA(eau, 900) < 1 && Math.abs(largoA(eau, 915) - 1.7) < 0.01 && largoA(eau, 941) > 4.6);
+for (const { id } of PISTE)
+  for (const q of pistaDa(id).cordoli)
+    assert.equal(q.strisce, id === 'imola' && q.largo < 1.5, id + ': cordoli a strisce');
 console.log('PASS Binotto GT, cordoli: misure, forme e quote su ' + PISTE.length + ' piste.');

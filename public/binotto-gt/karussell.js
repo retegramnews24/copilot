@@ -3,7 +3,7 @@
 // Le scritte sono inventate o del circolo: niente nomi di persone né marchi veri. Le lettere sono tratti di pennello,
 // così sembrano fatte a mano e sono uguali su tutti i telefoni.
 import * as THREE from 'three';
-import { alzata } from './pista.js?v=a9f5e8d608';
+import { alzata } from './pista.js?v=190592b3ed';
 import { tela, caso } from './disegni.js?v=59702b44c3';
 
 function geometria(pos, uv, idx, colori) {

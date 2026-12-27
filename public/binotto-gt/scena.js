@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=4fee325b91';
+import { cartelli, davanti } from './cartelli.js?v=607138d3c3';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,11 +11,12 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=3f2ad15632';
-import { cordoli3d } from './cordoli-3d.js?v=36b23dd8d9';
-import { LARGHEZZA, alzata } from './pista.js?v=a9f5e8d608';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=452d5b9508';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=215121de93';
+} from './particolari.js?v=e5ed0be7c7';
+import { fuori3d, copiato } from './fuori-3d.js?v=5fede9bdd4';
+import { cordoli3d } from './cordoli-3d.js?v=4612b0eb75';
+import { LARGHEZZA, alzata } from './pista.js?v=190592b3ed';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=1153efc4bd';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=217ddd7342';
 
 const M = LARGHEZZA / 2;
 
@@ -127,7 +128,7 @@ function striscia(pista, da, a, latA, latB, y, lungo) {
 }
 
 // muro verticale lungo la pista a una distanza dal mezzo
-function muro(pista, lat, alto) {
+function muro(pista, lat, alto, lato) {
   const P = pista.punti,
     n = P.length;
   const pos = [],
@@ -142,7 +143,9 @@ function muro(pista, lat, alto) {
     const y = p.y + alzata(p, l);
     pos.push(x, y - 0.05, z, x, y + alto, z);
     uv.push(s / 4, 0, s / 4, 1);
-    if (j) idx.push(2 * j - 2, 2 * j, 2 * j - 1, 2 * j - 1, 2 * j, 2 * j + 1);
+    // dove i muri sono quelli della foto li disegna fuori-3d.js
+    if (j && !(copiato(pista, p, lato) && copiato(pista, P[j - 1], lato)))
+      idx.push(2 * j - 2, 2 * j, 2 * j - 1, 2 * j - 1, 2 * j, 2 * j + 1);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -250,7 +253,8 @@ export function creaScena(pista, renderer) {
   if (pista.mappa) scena.add(...karussell(pista, anis), scritte(pista, anis));
 
   // cordoli bianchi e rossi, con la loro forma (cordoli.js)
-  scena.add(cordoli3d(pista, anis));
+  scena.add(...cordoli3d(pista, anis));
+  if (pista.fuori) scena.add(...fuori3d(pista, anis));
   const P = pista.punti;
 
   // traguardo a scacchi
@@ -293,13 +297,13 @@ export function creaScena(pista, renderer) {
   const matGomme = new THREE.MeshLambertMaterial({ map: gomme, side: THREE.DoubleSide });
   scena.add(
     new THREE.Mesh(
-      muro(pista, p => p.mezza + p.erbaSx, 1.0),
+      muro(pista, p => p.mezza + p.erbaSx, 1.0, 1),
       matGomme
     )
   );
   scena.add(
     new THREE.Mesh(
-      muro(pista, p => -p.mezza - p.erbaDx, 1.0),
+      muro(pista, p => -p.mezza - p.erbaDx, 1.0, -1),
       matGomme
     )
   );

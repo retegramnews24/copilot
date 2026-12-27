@@ -70,7 +70,7 @@ const SCIA = 0.85; // resistenza dell'aria in meno, attaccati a chi sta davanti
 export const VALORI = {
   presa: 1.28,
   sterzo: 1,
-  coda: 1.2,
+  coda: 1,
   contro: 0,
   stabile: 0,
   limite: 1.4, // 1 = la prima versione: scodate col gas troppo facili da salvare
@@ -81,7 +81,7 @@ export const VALORI = {
   tira: 1,
   scia: 1,
   urti: 1,
-  cordoli: 1,
+  cordoli: 1.5,
   trail: 1.2,
   molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
 };
