@@ -15,6 +15,10 @@ giochi).
   nuova è anche su vie di fuga (vernici comprese) e corsia dei box. Provato
   nell'anteprima. **Da provare:** aspetto e soprattutto fluidità sul computer del proprietario; se scatta, Basso ha
   l'asfalto di prima. Il ramo `claude/admiring-wright-9y7n02` (stessa cosa sulla base vecchia) non serve più.
+  Lavoro chiuso: aspetta solo la prova di fluidità del proprietario a dettaglio Alto. **Se scatta:** alleggerire `asfalto.js` (sei
+  letture di immagini per punto: grana due volte, macchie quattro). Misure senza scheda grafica, 800×450, menu di pausa aperto:
+  Basso 168 ms a fotogramma, Medio 328, Alto 367. Sono di prima che la grana nuova andasse su vie di fuga e box, e prima
+  dell'asfalto nuovo Medio e Alto non erano misurati: quanto pesi l'asfalto da solo non si sa.
 - **Difetto visto il 27 dicembre 2026, da correggere:** `tests/club-poker.test.mjs` cade a caso circa 2 volte su 16 (riga 278).
 - **Nome del circuito al traguardo e sulla tribuna centrale di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** su
   tutte le piste al posto di «BINOTTO GT» (`docs/binotto-gt.md`, «Nome del circuito»). Visto nell'anteprima su tutte e 23.
