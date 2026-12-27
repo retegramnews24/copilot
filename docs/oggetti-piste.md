@@ -11,7 +11,7 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 1 | Toro di Spielberg con l'arco | Red Bull Ring | **approvato** (27 dicembre 2026) |
 | 2 | Ruota panoramica | Suzuka | **approvata** (27 dicembre 2026) |
 | 3 | Monumento a Senna al Tamburello | Imola | **approvato** (27 dicembre 2026) |
-| 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | richiesta del proprietario: si riusa quella di Suzuka, da preparare dopo Senna |
+| 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | da guardare dal proprietario |
 | 4 | Podio sospeso sulla corsia dei box | Monza | **approvato** (27 dicembre 2026) |
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | **approvata** (27 dicembre 2026) |
 | 6 | Casinò | Monaco | **approvato** (27 dicembre 2026) |
@@ -21,7 +21,7 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 10 | The Wing, i box col tetto a lame | Silverstone | **approvata** (27 dicembre 2026) |
 | 11 | Torre segnapunti | Barcellona | **approvata** (27 dicembre 2026) |
 | 12 | Torri dell'acqua | Interlagos | **approvata** (27 dicembre 2026) |
-| 13 | Barche a vela del lago di Albert Park | Melbourne | da guardare dal proprietario |
+| 13 | Barche a vela del lago di Albert Park | Melbourne | **approvata** (27 dicembre 2026) |
 | 14 | Da scegliere: nel codice non c'è ancora un simbolo | Spa | |
 | 15 | Da scegliere: nel codice non c'è ancora un simbolo | Hockenheim | |
 
@@ -62,8 +62,20 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 
 ## 3 bis. Ruota panoramica alla Nordschleife
 
-- Richiesta del proprietario (27 dicembre 2026): dopo la curva 1 si vede una ruota panoramica; usare quella di Suzuka già
-  fatta (`blender/ruota-suzuka.blend`). Si mette al suo posto quando gli oggetti entrano nel gioco.
+- `blender/ruota-nurburgring.blend`, fatto da `blender/ruota_nurburgring_build.py`. Richiesta del proprietario: riusare quella di
+  Suzuka. Lo script **esegue quello di Suzuka** (senza toccare il suo file) e la veste come quella vera: se cambia la struttura di
+  Suzuka cambia anche questa.
+- **Sulle foto vere** (miniature di YouTube): è la ruota del luna park della 24 Ore. Tutta bianca, un raggio di luci colorate per
+  cabina davanti e dietro, corona accesa, gondole aperte a otto lati col tettuccio e la stella di luci, insegna sul mozzo, gambe
+  illuminate, ballatoio di servizio, biglietteria.
+- Gira come quella di Suzuka: `ruota` attorno a Y, cabine sui loro perni; in Blender, Play. Le 24 gondole sono la stessa forma ripetuta.
+- **Per il gioco:** le luci sono sei materiali (`led_verde`, `led_azzurro`, `led_blu`, `led_viola`, `led_bianco`, `led_caldo`):
+  cambiando quelli si fanno i giochi di colore e si spengono di giorno. Circa 47.000 triangoli: serve la versione da lontano.
+- **Non fedele:** misure e numero di cabine (50 m, 24) sono quelli di Suzuka, nessuna fonte trovata per questa; «NÜRBURGRING» e
+  «RIESENRAD» al posto dell'insegna vera, che nelle foto non si legge; colori delle luci scelti tra quelli visti.
+- **Posto:** dopo la curva 1, come dice il proprietario; il punto preciso si decide quando gli oggetti entrano nel gioco. Oggi alla
+  Nordschleife nel gioco c'è solo il castello.
+- In «Vista» piazzale, tendoni e un pezzo di pista: non si esportano.
 
 ## 4. Podio sospeso di Monza
 
