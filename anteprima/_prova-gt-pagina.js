@@ -101,7 +101,7 @@ let rivali = null,
   vestiti = [];
 function mettiRivali() {
   if (rivaliSu !== pista)
-    ((rivaliSu = pista), (rivali = creaRivali(pista, sotto4, VEICOLI.gt, () => Number($('brave').value))));
+    ((rivaliSu = pista), (rivali = creaRivali(pista, sotto4, VEICOLI.gt, () => Number($('bravura').value))));
   const quante = vecchia || automatico ? 0 : Number($('quante').value);
   rivali.metti(0);
   rivali.metti(quante, auto);
@@ -141,7 +141,7 @@ $('tocca').oninput();
 // ascolto dei suoni uno per uno
 // --- scia sul Kemmel: si parte lanciati, e in fondo si legge la velocità di staccata
 for (const [id, dice] of [
-  ['brave', 'braven'],
+  ['bravura', 'braven'],
   ['sciaquanta', 'scian']
 ]) {
   $(id).oninput = () => ($(dice).textContent = Math.round($(id).value * 100) + '%');
@@ -162,7 +162,7 @@ function kemmel(conScia) {
   auto.u = 50;
   auto.marcia = 4;
   for (const w of auto.ruote) w.giro = auto.u / auto.def.raggio;
-  if (conScia) rivali.davanti(auto, 70);
+  if (conScia) rivali.davanti(auto, 35);
   else rivali.metti(0);
   vestiRivali();
   provaKemmel = { conScia, max: 0, scia: 0 };
@@ -574,7 +574,7 @@ const pausa = creaPausa($('pausa'), {
       'Scia e altre auto',
       [
         ['sciaquanta', 'Forza della scia'],
-        ['brave', 'Bravura delle altre auto']
+        ['bravura', 'Bravura delle altre auto']
       ]
     ],
     [
@@ -855,7 +855,7 @@ function quadro(ora) {
     disegno.dentro(vista === 3);
   }
   rivali.auto.forEach((q, i) => vestiti[i].aggiorna(q, pistaF.compressioni(q)));
-  $('scia').hidden = !(auto.scia > 0.2);
+  $('scia').hidden = !(auto.scia > 0.08);
   $('tempo').textContent = scriviTempo(giro.tempo);
   $('kmh').textContent = Math.round(vel * 3.6);
   $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;

@@ -19,7 +19,8 @@ giochi).
     _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Il giro delle piste vere lo
     convince; urti approvati (barriere
     «perfetta»), suoni «vanno bene»; il DualSense vibra premendo il
-    tasto; ora aspetta il suo giudizio su **scia** e **pilota nuovo delle altre auto** (`binotto-gt-pilota.html`).
+    tasto; ora aspetta il suo giudizio su **scia più corta e graduale**,
+    **altre auto al limite** e **urti a 250%** (`binotto-gt-ritmo.html`).
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
   - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git

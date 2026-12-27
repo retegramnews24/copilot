@@ -401,7 +401,7 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
     parte esterna o in mezzo alla fiancata conta molto meno.
   - `_prova-gt-rivali.js`: fino a 4 auto che guidano da sole; con la croce del pad (o 1-4) una viene a toccare chi gioca
     dietro a sinistra, dietro a destra, in coda o di fianco; cursore per la forza.
-  - **Contro le barriere: «perfetta»** (proprietario): non toccarla. Forza delle toccate a comando: lui usa 300% (circa
+  - **Contro le barriere: «perfetta»** (proprietario): non toccarla. Forza delle toccate a comando: ora parte da 250% (sua scelta, prima 300%) (circa
     17 km/h di botta) ed è quella di partenza; il resto «più o meno va bene».
   - `_prova-gt-botti.js`: il primo suono, fatto coi conti, non bastava («li vorrei più realistici, il volume va bene»). Ora
     sono **registrazioni vere** (`_prova-gt-registrati.js`, CC0: due scontri d'auto da OpenGameArt e «Impact Sounds» di
@@ -411,17 +411,18 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
     l'auto»: suonati più lenti e cupi, con meno rottame e più scocca. Nel gioco vanno in file `.mp3`, non dentro il codice.
   - Di GRID Legends non si trovano numeri pubblici sugli urti: si è seguita la fisica e la sua descrizione.
   - Nel gioco servirà rivedere `contatti.js` e il messaggio `urto` tra telefoni (oggi tiene bassa la rotazione).
-- **Scia** (sua richiesta; `_prova-gt-scia.js`, cursore «Scia»). Riferimento suo: in fondo al Kemmel si stacca a 250-255
-  da soli e **circa 280 in scia**, secondo come si fa l'Eau Rouge. Dietro un'auto si toglie fino all'85% della resistenza
-  dell'aria (`SCIA`, molto più del vero, per arrivare al suo numero): piena fino a 14 m, metà a circa 95, niente di lato.
-  Col pilota di prova: 249 da solo, 276 restando dietro a chi parte 80 m davanti. Vale anche per le altre auto. Tasti «Kemmel in scia» e
-  «Kemmel da soli», che partono a 180 dal rettilineo prima dell'Eau Rouge
-  (sua richiesta: non in mezzo alla curva) e scrivono la velocità di staccata. Cursore «Forza della scia» nel pannello e in
-  pausa. La spinta verso il basso in scia non cala. **Da provare.**
-- **Pilota delle altre auto** (`_prova-gt-pilota.js`; il proprietario: «esce troppo lento dall'Eau Rouge»). Prima seguiva il
-  centro della strada e non contava la spinta dell'aria. Ora calcola per ogni pista la traiettoria con le curve più larghe
-  e la velocità giusta punto per punto: Eau Rouge a circa 165 invece di 127, in cima 183 invece di 156, un giro pulito su 13 piste su 14 (a Imola tocca
-  il bordo per un attimo). In gruppo può ancora mettere qualche ruota fuori. Cursore «Bravura delle altre auto».
+- **Scia** (sua richiesta; `_prova-gt-scia.js`). Riferimento suo: in fondo al Kemmel si stacca a 250-255 da soli e **circa
+  280 in scia**, secondo come si fa l'Eau Rouge. «Prende da troppa distanza»: ora comincia appena a 45 m e cresce piano fino
+  a 5 m (a 25 m è metà). Le prove vere trovate: massimo a circa 5 m e ancora qualcosa a 31 m dietro un'auto normale, fino a
+  4 lunghezze sulle stock car in galleria del vento. Attaccati toglie l'85% della resistenza dell'aria (`SCIA`, molto più del
+  vero, per arrivare al suo numero). Si misura rispetto alla linea di chi è passato, così in curva non sparisce. Col pilota
+  di prova: 259 da solo, 276 restando in scia. Tasti «Kemmel in scia» e «Kemmel da soli»: si parte a 180 dal rettilineo
+  prima dell'Eau Rouge. Cursore «Forza della scia» nel pannello e in pausa. La spinta verso il basso in scia non cala.
+- **Pilota delle altre auto** (`_prova-gt-pilota.js`; il proprietario: «sono molto più veloce, l'Eau Rouge si fa quasi in
+  pieno»). Usa tutta la pista, cordoli compresi, e per ogni pista ha **imparato girando** quanto osare ogni 25 m
+  (`_prova-gt-giri.js`, scritto da `node scripts/impara-piste-gt.mjs`, circa un minuto e mezzo: **da rifare se cambiano la
+  fisica della GT o una pista**). Eau Rouge a circa 208, giro lanciato di Spa 2:27,8. Cursore «Bravura delle altre auto»:
+  100% è il limite imparato. In gruppo può ancora mettere qualche ruota fuori.
 - **Vibrazione del DualSense** (`_prova-gt-pad.js`): non è mai andata perché Chrome su Windows non la dà a questi pad. Ora si
   parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
   del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.

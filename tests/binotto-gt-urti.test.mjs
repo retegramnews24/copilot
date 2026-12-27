@@ -161,8 +161,8 @@ function muro(gradi, kmh) {
     if (s > 1500) svelta = Math.max(svelta, a.u * 3.6);
     if (a.ruote.some(w => w.fondo === 'erba' || w.fondo === 'ghiaia')) fuori++;
   }
-  assert.ok(lenta > 160, 'Eau Rouge a ' + lenta);
-  assert.ok(svelta > 243 && svelta < 260, 'Kemmel a ' + svelta);
+  assert.ok(lenta > 200, 'Eau Rouge a ' + lenta);
+  assert.ok(svelta > 250 && svelta < 268, 'Kemmel a ' + svelta);
   assert.equal(fuori, 0, 'resta in pista');
 }
 // la scia: piena in coda, meno da lontano e di lato, niente davanti; a parità di gas si va più forte
@@ -172,7 +172,10 @@ function muro(gradi, kmh) {
     dietro = (z, x = 0) =>
       sciaDa(pista, Object.assign(nuova(x, z, 0, 60), { indice: Math.round(z / 2) }), davanti);
   davanti.indice = 500;
-  assert.ok(dietro(990) > 0.95 && dietro(900) < 0.6 && dietro(900) > 0.2 && dietro(700) === 0);
+  assert.ok(dietro(991) > 0.95 && dietro(970) > 0.4 && dietro(970) < 0.8 && dietro(945) === 0);
+  // graduale: mai uno scalino tra un metro e il successivo
+  for (let z = 940; z < 992; z++)
+    assert.ok(dietro(z + 1) - dietro(z) >= 0 && dietro(z + 1) - dietro(z) < 0.05, 'scalino a ' + z);
   assert.ok(dietro(990, 3) < 0.05, 'di lato si esce');
   assert.equal(dietro(1010), 0, 'chi sta davanti non ne prende');
   const corre = scia => {
