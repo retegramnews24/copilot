@@ -6,7 +6,7 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 
 ## Prossime, nell'ordine: finire il mondiale endurance (WEC)
 
-1. [x] Le Mans (nel gioco; oggetti in Blender da approvare)
+1. [x] Le Mans (nel gioco; oggetti in Blender approvati)
 2. [ ] Lusail (Qatar)
 3. [ ] COTA, Austin (anche GT America e Intercontinental GT)
 4. [ ] Fuji (anche GT Asia)

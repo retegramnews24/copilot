@@ -10,7 +10,7 @@ giochi).
 
 ## In corso
 
-- **Le Mans in Binotto GT (27 dicembre 2026, non ancora caricata né provata dal proprietario):** la prima delle piste del WEC
+- **Le Mans in Binotto GT (27 dicembre 2026, ponte e box approvati, non ancora caricata):** la prima delle piste del WEC
   mancanti (`docs/binotto-gt.md`, «Le Mans»). Da confermare: 1, 2 o 3 giri.
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Lusail.
 - **GT/Porsche:** è di un'altra sessione (ramo `claude/relaxed-hypatia-gfqckf`: `gt.glb`, `modelli.js`, `motori.js`, `guida.js`,

@@ -24,8 +24,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 13 | Barche a vela del lago di Albert Park | Melbourne | **approvata** (27 dicembre 2026) |
 | 14 | Tribuna coperta del Raidillon | Spa | **approvata** (27 dicembre 2026) |
 | 15 | Südtribüne del Motodrom | Hockenheim | **approvata** (27 dicembre 2026) |
-| 16 | Ponte a forma di gomma | Le Mans | nel gioco, **da approvare** (`lemans_build.py`, `ponte-lemans.blend`) |
-| 17 | Palazzo dei box con la torre | Le Mans | nel gioco, **da approvare** (`lemans_build.py`, `box-lemans.blend`) |
+| 16 | Ponte a forma di gomma | Le Mans | **approvato** (27 dicembre 2026), nel gioco (`lemans_build.py`, `ponte-lemans.blend`) |
+| 17 | Palazzo dei box con la torre | Le Mans | **approvato** (27 dicembre 2026), nel gioco (`lemans_build.py`, `box-lemans.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
