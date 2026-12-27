@@ -29,6 +29,9 @@ STRADE = [(1900, 11250)]
 # rettilinei (da, a in metri dall'inizio della linea, quanto stirarli): qui la linea è dritta o quasi, qualunque cosa dicano ombre e incroci
 DRITTI = [(20, 540, 250), (2060, 3800, 300), (4230, 5780, 300), (6150, 7400, 260), (7800, 9400, 170), (10150, 11050, 220)]
 
+# corsia dei box (BOX in circuiti.js): punto accanto alla pista, da, a (metri da lì), spazio a destra
+BOX_LARGHI = [(VIA, -640, -480, 12), (VIA, -480, -230, 26), (VIA, -230, 290, 16), (VIA, 290, 400, 9)]
+
 
 def scarica(cartella):
     L, _ = seme(); Q = set()
@@ -128,6 +131,9 @@ def barriere(L, W, S):
             for k in albero.query(raggio, predicate='intersects'): d[i] = np.nanmin([d[i], q.distance(V[k].intersection(raggio)) - W[i] / 2])
         print('barriere sulla mappa', 'sx' if v > 0 else 'dx', f'{100 * np.isfinite(d).mean():.0f}% del giro, sulle strade {100 * np.isfinite(d[strada]).mean():.0f}%')
         esce.append(mf(np.clip(np.where(np.isnan(d), np.where(strada, 5, 42), d), 1.5, 42), 9, mode='wrap'))
+    # a destra la corsia dei box gira larga dalla chicane Ford alla Dunlop: le barriere le stanno dietro
+    for dove, da, a, metri in BOX_LARGHI:
+        i = N.vicino(L, dove); k = np.arange(i + da // 2, i + a // 2) % len(L); esce[1][k] = np.maximum(esce[1][k], metri)
     return esce
 
 

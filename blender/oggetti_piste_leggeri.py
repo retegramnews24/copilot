@@ -22,6 +22,8 @@ from kart_attrezzi import materiale, srgb  # noqa: E402
 
 # triangoli voluti (vicino, lontano) per ogni oggetto; «gruppi»: più oggetti nello stesso file, uno per raccolta
 RICETTE = {
+    'ponte-lemans': dict(file='ponte-lemans', tri=(12000, 3000), intatti=(('gomma', 'battistrada', 'anelli', 'passerella'), ('gomma', 'anelli')), solo_vicino=('battistrada',)),
+    'box-lemans': dict(file='box-lemans', tri=(14000, 4500), intatti=(('muri', 'facciata', 'podio', 'torre', 'ringhiere'), ('muri', 'facciata')), solo_vicino=('ringhiere',)),
     'toro': dict(file='toro-spielberg', tri=(12000, 1600), lastre=('toro_lastre',), interi=('toro_lastre',), tingi={'toro_anima': '#7d4630'}, solo_vicino=('toro_lastre',)),
     'ruota-suzuka': dict(file='ruota-suzuka', tri=(15000, 5000), ruota=True, scala_lontano=0.5),
     'ruota-nurburgring': dict(file='ruota-nurburgring', tri=(16000, 5000), ruota=True, scala_lontano=0.5),

@@ -2,7 +2,7 @@
 // Ogni cordolo ha un inizio e una fine in metri dal traguardo, un lato (1 sinistra, -1 destra), una larghezza e un tipo, cioè
 // la forma di traverso. Dove una pista è stata misurata sulle foto aeree valgono le misure (cordoli-misure.js); dove no, i
 // cordoli si mettono curva per curva con le regole qui sotto e con le misure pubblicate di quel circuito (NOTE).
-import { MISURE } from './cordoli-misure.js?v=7b4f86fe84';
+import { MISURE } from './cordoli-misure.js?v=91282a87d7';
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle
 // delle norme FIA per i disegni dei circuiti: «Vallelunga» sale piano fino a 5 cm (interno delle curve), «smussato» sale
@@ -40,6 +40,7 @@ export const TIPI = {
 };
 // i colori dei blocchi, dove le foto non mostrano rosso e bianco
 const COLORI = {
+  lemans: ['#4f9bd6', '#f2f0ea', '#e9cf52', '#f2f0ea'],
   spa: ['#d42a24', '#f0c63a'],
   hockenheim: ['#3c9fd0', '#f2f0ea'],
   monza: ['#d42a24', '#f2f0ea', '#2c7a55', '#f2f0ea'],

@@ -3,11 +3,12 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=c1f3ae54bc';
-import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
+import { largoCordolo, rialzo } from './cordoli.js?v=8ad9c07158';
+import { LARGHEZZA, alzata } from './pista.js?v=5291430255';
+import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
 import { LUOGHI } from './luoghi.js?v=39a9b7fc6d';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4256035aa3';
-import { faiPosto, R_MONZA } from './oggetti-posti.js?v=1d8aa850ce';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=2a5c4aa313';
+import { faiPosto, R_MONZA } from './oggetti-posti.js?v=c768ecfe74';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -952,31 +953,68 @@ function statua({ pieni }, { x, y, z, gira }, colore) {
 }
 
 const SIMBOLI = {
-  // il ponte a forma di mezza gomma dopo la prima curva, dove sta davvero (foto IGN): nero, coi fianchi gialli
-  lemans({ pieni, luci, P, pista }) {
-    const p = P[Math.round(894 / pista.passo)],
-      dentro = Math.max(p.mezza + p.erbaSx, p.mezza + p.erbaDx) + 1,
-      fuori = dentro + 5,
-      v = (a, r, l) => {
-        const t = Math.cos(a) * r;
-        return [p.x + p.sx * t + p.tx * l, p.y - 1 + Math.sin(a) * r * 0.8, p.z + p.sz * t + p.tz * l];
-      };
-    for (let i = 0; i < 24; i++) {
-      const a = (Math.PI * i) / 24,
-        b = (Math.PI * (i + 1)) / 24;
-      pieni.faccia(
-        [v(a, fuori, -3), v(b, fuori, -3), v(b, fuori, 3), v(a, fuori, 3)],
-        null,
-        i % 2 ? '#2b2b2d' : '#1d1d1f'
-      );
-      luci.faccia([v(a, dentro, -3), v(b, dentro, -3), v(b, dentro, 3), v(a, dentro, 3)], null, '#3a3a3c');
-      for (const l of [-3, 3])
-        for (const [r, r2, colore] of [
-          [dentro, dentro + 1.2, '#1d1d1f'],
-          [dentro + 1.2, dentro + 3.4, '#f2c61f'],
-          [dentro + 3.4, fuori, '#1d1d1f']
-        ])
-          pieni.faccia([v(a, r, l), v(b, r, l), v(b, r2, l), v(a, r2, l)], null, colore);
+  // Le Mans: fasce azzurre, blu, gialle e verdi dipinte fuori dalle curve e portali a traliccio (il ponte a forma di gomma e i
+  // box sono modelli di Blender, oggetti-posti.js)
+  lemans({ pieni, scena, P, pista, suolo }) {
+    const dipinte = new Mucchio();
+    const TINTE = { b: '#4f9fe0', n: '#2f55b8', g: '#ecd763', v: '#2f8a76' };
+    const punto = (s, lato, d, su) => {
+      const p = P[Math.round(s / pista.passo) % P.length],
+        l = lato * (p.mezza + Math.min(d, (lato > 0 ? p.erbaSx : p.erbaDx) - 0.4));
+      return [p.x + p.sx * l, p.y + su, p.z + p.sz * l];
+    };
+    for (const [tinta, lato, T] of FASCE)
+      for (let j = 1; j < T.length; j++) {
+        const [s0, a0, b0] = T[j - 1],
+          [s1, a1, b1] = T[j],
+          n = Math.max(1, Math.round((s1 - s0) / 4));
+        for (let k = 0; k < n; k++) {
+          const q = t => [s0 + (s1 - s0) * t, a0 + (a1 - a0) * t, b0 + (b1 - b0) * t],
+            [s, a, b] = q(k / n),
+            [z, c, d] = q((k + 1) / n),
+            F = [
+              punto(s, lato, a, 0.05),
+              punto(s, lato, b, 0.05),
+              punto(z, lato, d, 0.05),
+              punto(z, lato, c, 0.05)
+            ];
+          dipinte.faccia(lato > 0 ? F.reverse() : F, null, TINTE[tinta]);
+        }
+      }
+    // più avanti dell'asfalto nel disegno, altrimenti da lontano lui le copre
+    scena.add(
+      dipinte.mesh(
+        new THREE.MeshLambertMaterial({
+          vertexColors: true,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -8,
+          polygonOffsetUnits: -8
+        })
+      )
+    );
+    for (const s of PORTALI) {
+      const p = P[Math.round(s / pista.passo)],
+        sx = p.mezza + p.erbaSx + 0.8,
+        dx = -(p.mezza + p.erbaDx + 0.8),
+        v = (l, y, t) => [p.x + p.sx * l + p.tx * t, y, p.z + p.sz * l + p.tz * t];
+      for (const t of [-0.6, 0.6]) {
+        for (const l of [sx, dx])
+          pieni.asta(
+            v(l, suolo(...[0, 2].map(i => v(l, 0, t)[i])) - 0.5, t),
+            v(l, p.y + 7.6, t),
+            0.14,
+            '#3b3f44'
+          );
+        for (const y of [6.4, 7.6]) pieni.asta(v(sx, p.y + y, t), v(dx, p.y + y, t), 0.12, '#3b3f44');
+        for (let l = dx, k = 0; l < sx - 0.1; l += 1.6, k++)
+          pieni.asta(
+            v(l, p.y + (k % 2 ? 7.6 : 6.4), t),
+            v(Math.min(sx, l + 1.6), p.y + (k % 2 ? 6.4 : 7.6), t),
+            0.05,
+            '#3b3f44'
+          );
+      }
     }
   },
   monza(K) {

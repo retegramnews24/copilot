@@ -3,7 +3,7 @@
 // tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
 // prima delle barriere.
 
-import { mettiCordoli, rialzo } from './cordoli.js?v=c1f3ae54bc';
+import { mettiCordoli, rialzo } from './cordoli.js?v=8ad9c07158';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 const PASSO = 2;

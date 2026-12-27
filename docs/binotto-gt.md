@@ -415,17 +415,18 @@ resta in piano.
 
 La prima delle piste del mondiale endurance (WEC) che mancavano. Le altre, una per volta: Lusail, Austin, Fuji, Bahrain.
 
-- **Il circuito della 24 Ore**, 13,626 km (il nostro 13,596): `public/binotto-gt/lemans.js`, scritto da `scripts/lemans.py`
+- **Il circuito della 24 Ore**, 13,626 km (il nostro 13,608): `public/binotto-gt/lemans.js`, scritto da `scripts/lemans.py`
   come quello della Nordschleife. Linea e larghezza dalle foto aeree IGN a 20 cm, quote dal rilievo laser IGN (38 m di
   dislivello), guardrail e muri dalla mappa per l'85% del giro, ghiaia e asfalto di fuga dalle foto, terreno vero attorno.
 - I bordi trovati sulle foto tremolano di qualche decimetro e sui rettilinei facevano curve finte: lo script li stira
-  (`DRITTI`, `stira`). Tre curve sono ritoccate a mano (`FERME`): prima chicane, uscita della Dunlop, punta di Mulsanne.
+  (`DRITTI`, `stira`). Tre curve sono lette a mano (`FERME`): prima chicane, uscita della Dunlop, punta di Mulsanne.
 - **Giri**: 1, 2 o 3 come le altre piste lunghe (da confermare). Il pilota automatico con la GT fa 5:16 da fermo e tocca
   280 km/h sull'Hunaudières; il furgone 7:22.
-- **Luoghi**: 514 edifici, 25 tribune, boschi e passerella delle curve Porsche dalla mappa; il ponte a forma di gomma dopo la
-  prima curva è in `particolari.js` (`SIMBOLI.lemans`), coi colori ma senza il marchio.
-- **Non misurati**: entrata e uscita dei box (`BOX`, a occhio sulle foto); i cordoli sono quelli calcolati, bianchi e rossi;
-  mancano le fasce blu e gialle dipinte fuori dalle curve.
+- **Luoghi**: edifici, 25 tribune, boschi e passerella delle curve Porsche dalla mappa. In Blender (`docs/oggetti-piste.md`):
+  ponte a forma di gomma e palazzo dei box con la torre; la ruota è quella della Nordschleife, messa a occhio.
+- **Letti a occhio sulla foto** (20 cm, un paio di metri d'errore): 40 cordoli azzurri, bianchi e gialli; corsia dei box, da 682 m
+  prima del traguardo a 390 m dopo; muretto; fasce dipinte e portali (`lemans-tinte.js`). Altezza dei cordoli: norme FIA.
+- **Mancano**: il muretto dei box prima del traguardo, i dossi gialli a denti, i cordoli lontani dalla strada a Mulsanne.
 - Prova: `_prova-gt-guida.html?pista=lemans`, coi tasti dei punti famosi.
 
 ## Traguardo e forma delle curve (26 dicembre 2026)

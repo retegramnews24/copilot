@@ -7,10 +7,10 @@
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=d4a8a46442';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
-import { LEMANS } from './lemans.js?v=9a9641d610';
+import { LEMANS } from './lemans.js?v=5834f55479';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=c95c13730b';
+import { AUTODROMO, costruisciPista } from './pista.js?v=5291430255';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -109,13 +109,25 @@ export const BOX = {
   nurburgring: [-422, 250, 'dx'],
   'nurburgring-intero': [-422, 250, 'dx'],
   interlagos: [-430, 560, 'sx'],
-  lemans: [-470, 620, 'dx'],
+  // Le Mans, letta tutta sulla foto: si entra prima delle chicane Ford e si esce sul lungo curvone prima della Dunlop
+  // prettier-ignore
+  lemans: [-682, 390, 'dx', [[-682, 0, 0.6], [-642, 0, 4.5], [-596, 1.5, 6.7], [-556, 3, 8.5], [-522, 5, 10.5], [-500, 11, 16.5], [-476, 17, 22.5], [-436, 16, 21.5], [-420, 13.5, 19], [-376, 13.5, 19], [-336, 18, 24], [-296, 18, 24], [-260, 13, 18.5], [-236, 7, 12.5], [-196, 7, 13.5], [200, 7, 13.5], [244, 3, 9], [277, 2.2, 8.5], [310, 0.4, 8], [340, 0, 6], [367, 0, 2.5], [390, 0, 0.6]]],
   redbullring: [-302, 330, 'dx']
 };
 // il muretto tra la pista e la corsia dei box, letto sulla foto aerea: da che lato, poi [metro, distanza dal bordo della
 // strada, spessore]; morbido: i cuscini in testa e in coda [da, a, colore]. Quello di Spa va dall'uscita della Source a
 // prima dell'Eau Rouge; davanti ai box endurance è largo, perché ci stanno le squadre
 const MURETTI = {
+  // (con le postazioni delle squadre)
+  lemans: {
+    lato: -1,
+    profilo: [
+      [2, 0.5, 4.5],
+      [200, 0.5, 4.5],
+      [236, 0.4, 2]
+    ],
+    morbido: [[228, 236, '#eec62f']]
+  },
   spa: {
     lato: -1,
     profilo: [

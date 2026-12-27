@@ -100,6 +100,40 @@ const SITI = {
   nurburgring: () => [{ ...CASTELLO, x: -1285, z: 560, gira: 1.95 }],
   'nurburgring-intero': lunghe,
   nordschleife: lunghe,
+  // il ponte a forma di gomma scavalca la pista (sopra: i piedi stanno dietro le barriere); i box coi posti letti sulla foto;
+  // la ruota della 24 Ore, a occhio, oltre la ghiaia della prima curva
+  lemans: pista => {
+    const p = pista.punti[Math.round(898 / pista.passo)];
+    return [
+      {
+        file: 'ponte-lemans',
+        x: p.x + p.sx,
+        z: p.z + p.sz,
+        gira: verso(-p.tx, -p.tz),
+        y: p.y,
+        cambio: 160,
+        sopra: true,
+        pianta: [-31, 31, -9, 5]
+      },
+      {
+        file: 'box-lemans',
+        ...accanto(pista, 20, -1, 7.5),
+        cambio: 260,
+        pianta: [-146, 167, -16, 1.5],
+        piano: true,
+        base: '#a3a6a6'
+      },
+      {
+        file: 'ruota-nurburgring',
+        ...accanto(pista, 600, 1, 60),
+        cambio: 180,
+        giro: 60,
+        pianta: [-25, 25, -11, 11],
+        piano: true,
+        base: '#8d8c86'
+      }
+    ];
+  },
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },

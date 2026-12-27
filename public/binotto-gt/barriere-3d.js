@@ -4,7 +4,7 @@
 // - Rete: maglia di cavi con i pali ogni 4 m, fino a 3,6 m, dove dietro c'è il pubblico.
 // La faccia verso la pista sta sul limite degli urti (pista.js): lo spessore va verso fuori.
 import * as THREE from 'three';
-import { tratti } from './barriere.js?v=73a6b95303';
+import { tratti } from './barriere.js?v=18fc96df09';
 import { tela, caso } from './disegni.js?v=59702b44c3';
 
 const BLOCCO = 4; // metri tra due paletti, due pali o due fughe del cemento
