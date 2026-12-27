@@ -23,11 +23,21 @@ giochi).
     sistemano», scia e urti a 250% «vanno bene». Portate qui le tre configurazioni del Nürburgring e i
     **cordoli in rilievo**, tolti i paletti: **provati, vanno bene** (cordoli 150, scoda 100). Il suono dei
     cordoli legato alla velocità è **approvato** (volume 150). Le altre auto per ora non interessano.
-  - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
-    passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
+  - **GT più bella (27 dicembre 2026), da provare** (`docs/binotto-gt.md`, «GT più bella»): riferimento la 911 GT3 del GT
+    World Challenge, luci dietro in frenata, fari e notte, ombra, vernice lucida, livelli Basso, Medio e Alto. Da guardare
+    con lui: somiglianza, fluidità ad Alto sul suo computer, quanto illuminano i fari.
+  - **Piano deciso dal proprietario:** Binotto GT è per computer performanti, non per il telefono. Le altre quattro auto
+    restano ma non si toccano. Dopo il suo ok: altre GT con la stessa fisica identica, altri modelli e livree; poi da zero
+    formula, hypercar, TCR. Il passaggio nel gioco si fa col suo sì, e allora si chiede se azzerare i record.
   - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git
     rifiuta). Per riportare tutto su `staging` si copiano i file. Ghiaia e vie di fuga sono quelle vere; quella di
     `_prova-gt-ghiaia.js` resta solo per l'Autodromo.
+- **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
+  le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
+  dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri
+  colorati copiati dalla foto. Provate nell'anteprima; su `staging` col sì del proprietario, non su `main`. **Da provare:**
+  guidarci accanto, fluidità su un computer vero. Lavoro chiuso, chat archiviata. **Rilascio su `main`:** il proprietario
+  vuole un commit unico alla fine, quando hanno finito anche le altre chat; non adesso.
 - **Nürburgring in tre configurazioni (27 dicembre 2026): su `staging`, non su `main`.** GP, intero (GP e Nordschleife) e
   Nordschleife da sola, misurate su rilievo laser e foto aeree (`docs/binotto-gt.md`, «Nürburgring»). Provate nell'anteprima
   col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
@@ -43,7 +53,7 @@ giochi).
 - **Eau Rouge e Imola (27 dicembre 2026):** a Spa, da prima dell'Eau Rouge a dopo il Raidillon, cordoli, disegni per terra,
   prato e muri sono copiati dalla foto aerea; a Imola i cordoli interni e di entrata sono a strisce bianche e rosse
   (`docs/binotto-gt.md`, «Cordoli»). L'uscita dei box di Spa rientra dopo il
-  Raidillon, come la vera. **Da provare:** guidarci, anche andando larghi sulle onde dipinte.
+  Raidillon, come la vera. Tra pista e box c'è il muretto, che si urta. **Da provare:** guidarci, anche andando larghi sulle onde dipinte.
 - **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
   salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
   tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di

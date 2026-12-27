@@ -3,6 +3,7 @@
 # coordinate delle piste del gioco e tiene fuori tutto quello che cade dentro le barriere.
 # Serve Python 3 con pyarrow, numpy e shapely (pip install pyarrow numpy shapely) e node. Uso, dalla cartella del repo:
 #   python scripts/luoghi-piste.py scarica <cartella>   (circa 5 minuti, una volta sola)
+#   python scripts/luoghi-piste.py scarica <cartella> infrastructure   (solo quel tema: basta a barriere-piste.py)
 #   python scripts/luoghi-piste.py scrivi <cartella>    (pochi secondi; da rifare se cambia una pista o una barriera)
 #   python scripts/luoghi-piste.py scrivi <cartella> nordschleife   (rifà solo quella pista, le altre righe restano)
 #   poi: npm run stamp
@@ -73,7 +74,7 @@ def scarica(tema):
             t=pa.concat_tables(v,promote_options='default');pq.write_table(t,f'dati/{k}-{ty}.parquet');print(k,ty,t.num_rows)
 
 if azione=='scarica':
-    for tema in TEMI: scarica(tema)
+    for tema in [t for t in TEMI if len(sys.argv)<4 or t.endswith('/'+sys.argv[3])]: scarica(tema)
     sys.exit()
 
 # le piste del gioco: punti, lati e barriere

@@ -19,6 +19,7 @@ import { traiettoria } from '/_prova-gt-pilota.js';
 import { creaPad } from '/_prova-gt-pad.js';
 import { creaBotti } from '/_prova-gt-botti.js';
 import { creaCordolo } from '/_prova-gt-cordolo.js';
+import { creaLuci, ORE, LIVELLI } from '/_prova-gt-luci.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from '/binotto-gt/viste.js';
@@ -47,7 +48,8 @@ $('scena').prepend(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
 const suoni = creaSuoni(),
   botti = creaBotti(suoni),
-  cordolo = creaCordolo(suoni);
+  cordolo = creaCordolo(suoni),
+  luci = creaLuci(renderer);
 let chi = 'gt',
   vecchia = false,
   padVisto = false,
@@ -71,6 +73,42 @@ const conEffetti = () => (effettiSi ? effetti : PRONTI.Niente);
 velocita.monta(scena, pista);
 sporco.monta(scena);
 fumo = creaTracce(scena, sotto, false);
+
+// quanto è curato il disegno e che ora è; il livello resta salvato su questo computer
+const NITIDO = { basso: 1, medio: 1.5, alto: 2 },
+  LIVELLO = 'binotto-gt-prova-livello';
+for (const [k, O] of Object.entries(ORE)) $('ora').add(new Option(O.nome, k));
+for (const [k, nome] of Object.entries(LIVELLI)) $('livello').add(new Option(nome, k));
+$('livello').value = 'alto';
+try {
+  if (LIVELLI[localStorage.getItem(LIVELLO)]) $('livello').value = localStorage.getItem(LIVELLO);
+} catch {
+  // memoria del browser vietata
+}
+renderer.setPixelRatio(Math.min(NITIDO[$('livello').value], devicePixelRatio));
+luci.metti({ livello: $('livello').value });
+luci.monta(scena);
+$('ora').onchange = () => (luci.metti({ ora: $('ora').value }), scriviFari(), $('ora').blur());
+$('livello').onchange = () => {
+  luci.metti({ livello: $('livello').value });
+  renderer.setPixelRatio(Math.min(NITIDO[$('livello').value], devicePixelRatio));
+  misura();
+  // la vernice cambia col livello: le auto si rivestono
+  vesti();
+  while (vestiti.length) vestiti.pop().togli();
+  vestiRivali();
+  try {
+    localStorage.setItem(LIVELLO, $('livello').value);
+  } catch {
+    // memoria del browser vietata
+  }
+  $('livello').blur();
+};
+const scriviFari = () =>
+  ($('fari').textContent = 'Fari: ' + ['spenti', 'anabbaglianti', 'abbaglianti'][luci.accese]);
+const cambiaFari = () => (luci.cambiaFari(), scriviFari());
+$('fari').onclick = () => (cambiaFari(), $('fari').blur());
+scriviFari();
 
 function vesti() {
   sporco.vesti();
@@ -263,6 +301,7 @@ $('pista').onchange = () => {
   // la pista di prima si libera: girandole tutte la memoria della scheda si riempirebbe
   disegno?.gruppo.removeFromParent();
   for (const d of vestiti) d.gruppo.removeFromParent();
+  luci.smonta();
   scena.traverse(o => {
     o.geometry?.dispose();
     for (const m of [o.material].flat()) (m?.map?.dispose(), m?.dispose());
@@ -271,6 +310,7 @@ $('pista').onchange = () => {
   fumo = creaTracce(scena, sotto, false);
   velocita.monta(scena, pista);
   sporco.monta(scena);
+  luci.monta(scena);
   disegnaProfilo();
   scriviPunti();
   if (disegno) scena.add(disegno.gruppo);
@@ -651,6 +691,10 @@ const pausa = creaPausa($('pausa'), {
       ]
     ]
   ],
+  scelte: [
+    ['ora', 'Ora del giorno'],
+    ['livello', 'Dettaglio grafico']
+  ],
   riprendi,
   rimetti: () => (rimetti(), riprendi()),
   vibra: () => pad.collega()
@@ -684,6 +728,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC') vista = (vista + 1) % 4;
   if (e.code === 'KeyR') rimetti();
   if (e.code === 'KeyV') alternaEffetti();
+  if (e.code === 'KeyL') cambiaFari();
   if (e.code === 'KeyF') cambiaFisica(!vecchia);
   if (/^Digit[1-4]$/.test(e.code)) toccami(Object.keys(TOCCATE)[e.code.at(-1) - 1]);
   if (e.code === 'KeyE') auto.chiesta = 1;
@@ -746,6 +791,7 @@ function comandi() {
       appena = i => premuti[i] && !padPrima[i];
     if (appena(3)) vista = (vista + 1) % 4;
     if (appena(8)) rimetti();
+    if (appena(10)) cambiaFari();
     if (appena(1)) alternaEffetti();
     if (appena(2)) cambiaFisica(!vecchia);
     if (appena(5)) auto.chiesta = 1;
@@ -910,6 +956,8 @@ function quadro(ora) {
     Object.assign(auto, { y, corre, piega });
   }
   segnaProfilo();
+  auto.luci = luci.accese;
+  for (const q of rivali.auto) q.luci = Math.min(1, luci.accese);
   if (disegno) {
     disegno.aggiorna(auto, (vecchia ? gioco : pistaF).compressioni(auto));
     disegno.gruppo.visible = vista === 0 || vista === 3;
@@ -941,6 +989,7 @@ function quadro(ora) {
   velocita.muovi(auto, dt, conEffetti(), pista, !accesa);
   muoviCamera(dt);
   camera.updateMatrixWorld();
+  luci.aggiorna(auto, disegno?.gruppo, vista === 3);
   velocita.disegna(scena, camera, auto, conEffetti(), rivali.auto);
   specchio.disegna(scena, auto, disegno?.gruppo, $('retro').checked && Math.abs(occhi.angolo) < 1.2);
 }
@@ -977,6 +1026,7 @@ window.provaGT = {
   suoni,
   botti,
   cordolo,
+  luci,
   toccami,
   kemmel,
   vaiAlCordolo,

@@ -69,7 +69,7 @@
   <div id="specchio"></div>
   <div id="strumenti"><b id="kmh">0</b> km/h <i id="marcia">1</i><br><span id="scia" hidden>in scia</span><span id="angolo">in linea</span><div id="barra"><div></div></div></div>
   <div id="dita"><div><button data-t="ArrowLeft">◀</button> <button data-t="ArrowRight">▶</button></div><div><button data-t="Space">MANO</button> <button data-t="ArrowDown">FRENO</button> <button data-t="ArrowUp">GAS</button></div></div>
-  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br><b>Options</b> (Start), Esc o P: menu di pausa con visuale, effetti e volumi<br><b>Burnout</b>: da fermo, freno e gas insieme; lasciando il freno si parte<br><b>Croce</b> (o 1-4): un'altra auto ti tocca. ◀ dietro a sinistra · ▶ dietro a destra · ▼ tamponata · ▲ sportellata<br>X cambia fisica · B effetti di velocità sì o no</span></button>
+  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br>Fari: L, o premi la levetta sinistra del pad<br><b>Options</b> (Start), Esc o P: menu di pausa con visuale, effetti e volumi<br><b>Burnout</b>: da fermo, freno e gas insieme; lasciando il freno si parte<br><b>Croce</b> (o 1-4): un'altra auto ti tocca. ◀ dietro a sinistra · ▶ dietro a destra · ▼ tamponata · ▲ sportellata<br>X cambia fisica · B effetti di velocità sì o no</span></button>
   <button type="button" id="vibraqui" hidden>Accendi la vibrazione del DualSense</button>
   <section id="pausa" aria-label="Pausa" hidden></section>
 </main>
@@ -78,6 +78,10 @@
   <p id="detto"></p>
   <h2>Veicolo</h2>
   <div class="fila" id="veicoli"></div>
+  <h2>Grafica</h2>
+  <label>Dettaglio <select id="livello"></select></label>
+  <label>Ora del giorno <select id="ora"></select></label>
+  <div class="fila"><button type="button" id="fari"></button></div>
   <h2>Pista</h2>
   <select id="pista" aria-label="Pista"></select>
   <div class="fila" style="margin-top: 6px"><button type="button" id="dopo">Pista dopo ▶</button></div>

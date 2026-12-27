@@ -1,9 +1,9 @@
 // Binotto GT: l'autodromo in 3D (docs/binotto-gt.md, «Pista»). Tutto fatto nel codice con poche geometrie e
-// disegni su canvas: asfalto con le righe bianche, cordoli, erba tagliata a strisce, barriere di gomme, traguardo a
+// disegni su canvas: asfalto con le righe bianche, cordoli, erba tagliata a strisce, guardrail e muretti, traguardo a
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=607138d3c3';
+import { cartelli, davanti } from './cartelli.js?v=2f306fb1e6';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,12 +11,13 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=e5ed0be7c7';
-import { fuori3d, copiato } from './fuori-3d.js?v=5fede9bdd4';
-import { cordoli3d } from './cordoli-3d.js?v=4612b0eb75';
-import { LARGHEZZA, alzata } from './pista.js?v=190592b3ed';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=1153efc4bd';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=217ddd7342';
+} from './particolari.js?v=d30e5a1298';
+import { barriere3d } from './barriere-3d.js?v=283ae2ecca';
+import { fuori3d, muretto3d } from './fuori-3d.js?v=9237835dfc';
+import { cordoli3d } from './cordoli-3d.js?v=c486bab1bc';
+import { LARGHEZZA, alzata } from './pista.js?v=807831df21';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=0ea520305e';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=e68dfde20d';
 
 const M = LARGHEZZA / 2;
 
@@ -127,34 +128,6 @@ function striscia(pista, da, a, latA, latB, y, lungo) {
   return geo;
 }
 
-// muro verticale lungo la pista a una distanza dal mezzo
-function muro(pista, lat, alto, lato) {
-  const P = pista.punti,
-    n = P.length;
-  const pos = [],
-    uv = [],
-    idx = [];
-  for (let j = 0; j <= n; j++) {
-    const p = P[j % n];
-    const l = lat(p);
-    const x = p.x + p.sx * l,
-      z = p.z + p.sz * l;
-    const s = j === n ? pista.lunghezza : p.s;
-    const y = p.y + alzata(p, l);
-    pos.push(x, y - 0.05, z, x, y + alto, z);
-    uv.push(s / 4, 0, s / 4, 1);
-    // dove i muri sono quelli della foto li disegna fuori-3d.js
-    if (j && !(copiato(pista, p, lato) && copiato(pista, P[j - 1], lato)))
-      idx.push(2 * j - 2, 2 * j, 2 * j - 1, 2 * j - 1, 2 * j, 2 * j + 1);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
-}
-
 export function creaScena(pista, renderer) {
   const scena = new THREE.Scene();
   const cielo = new THREE.Color(0x9cc7ee);
@@ -255,6 +228,7 @@ export function creaScena(pista, renderer) {
   // cordoli bianchi e rossi, con la loro forma (cordoli.js)
   scena.add(...cordoli3d(pista, anis));
   if (pista.fuori) scena.add(...fuori3d(pista, anis));
+  if (pista.muretto) scena.add(muretto3d(pista));
   const P = pista.punti;
 
   // traguardo a scacchi
@@ -275,38 +249,8 @@ export function creaScena(pista, renderer) {
   linea.position.set(p0.x, p0.y + 0.04, p0.z);
   scena.add(linea);
 
-  // barriere di gomme dove finisce l'erba
-  const gomme = tela(
-    128,
-    32,
-    (g, w, h) => {
-      g.fillStyle = '#18191b';
-      g.fillRect(0, 0, w, h);
-      for (let x = 0; x < 8; x++) {
-        g.fillStyle = x % 4 === 0 ? '#c8302a' : x % 4 === 2 ? '#e9e6df' : '#26282b';
-        g.beginPath();
-        g.arc(x * 16 + 8, h / 2, 7, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.fillStyle = 'rgba(255,255,255,0.07)';
-      g.fillRect(0, 0, w, 4);
-    },
-    true
-  );
-  gomme.repeat.set(1, 1);
-  const matGomme = new THREE.MeshLambertMaterial({ map: gomme, side: THREE.DoubleSide });
-  scena.add(
-    new THREE.Mesh(
-      muro(pista, p => p.mezza + p.erbaSx, 1.0, 1),
-      matGomme
-    )
-  );
-  scena.add(
-    new THREE.Mesh(
-      muro(pista, p => -p.mezza - p.erbaDx, 1.0, -1),
-      matGomme
-    )
-  );
+  // guardrail, muretti e reti dove finisce l'erba (barriere.js)
+  scena.add(...barriere3d(pista, veri?.tr || [], anis));
 
   // rettilineo: tribune a sinistra (verso -z), box a destra, lunghi quanto il rettilineo del traguardo
   const lontanoSx = -(M + 9),
@@ -321,18 +265,18 @@ export function creaScena(pista, renderer) {
   if (veri) aggiungiLuoghi(scena, pista, suolo, livelli);
   if (!ponteTraguardo(pista)) portale(scena, p0);
   alberi(scena, pista, suolo, cartelli(scena, pista, suolo, luoghiDi(pista)));
-  if (pista.mappa) aPezzi(scena);
+  aPezzi(scena, o => pista.mappa || o.userData.barriera);
   return scena;
 }
 
-// Piste lunghe: strada, prati, boschi e case in pezzi da 500 m, così si disegna solo quello che c'è davanti (tutto
-// insieme sarebbero più di un milione di facce a fotogramma)
-function aPezzi(scena, lato = 500) {
+// Le barriere, e sulle piste lunghe anche strada, prati, boschi e case, in pezzi da 500 m: così si disegna solo quello che
+// c'è davanti (sulla Nordschleife tutto insieme sarebbero più di un milione di facce a fotogramma)
+function aPezzi(scena, quali, lato = 500) {
   const v = new THREE.Vector3(),
     m = new THREE.Matrix4(),
     c = new THREE.Color();
   for (const o of [...scena.children]) {
-    if (!o.isMesh || Array.isArray(o.material)) continue;
+    if (!o.isMesh || Array.isArray(o.material) || !quali(o)) continue;
     const pezzi = new Map(),
       metti = (x, z, k) => {
         const chi = Math.floor(x / lato) + ':' + Math.floor(z / lato);

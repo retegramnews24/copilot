@@ -26,12 +26,13 @@ function leggi() {
 }
 
 // riquadro = dove si mette il menu; mostra(vista) = telecamera da far vedere; riprendi, rimetti = cosa fanno i tasti
+// scelte = [id, scritta]: elenchi della pagina che da qui si cambiano uno alla volta, con un tasto
 // gruppi = [titolo, [[id, scritta], …]]: cursori che stanno già nella pagina e si possono muovere anche da qui, in percento
-export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi }) {
+export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi, scelte = [] }) {
   const valori = leggi(),
     campi = {};
   riquadro.innerHTML =
-    '<h1>Pausa</h1><button type="button" data-fa="riprendi">Riprendi</button><h2>Visuale</h2><div></div>' +
+    '<h1>Pausa</h1><button type="button" data-fa="riprendi">Riprendi</button><h2>Grafica</h2><section></section><h2>Visuale</h2><div></div>' +
     '<button type="button" data-fa="base">Visuale di base</button><div></div><button type="button" data-fa="baseEffetti">Effetti e volumi di base</button><button type="button" data-fa="rimetti">Rimetti in pista</button><button type="button" data-fa="vibra">Accendi la vibrazione del DualSense</button>' +
     '<p>Pad: croce su e giù per scegliere, destra e sinistra per regolare, ✕ (A) conferma, Options riprende.<br>Tasti: frecce, Invio, Esc.</p>';
   const scrivi = k => {
@@ -124,8 +125,28 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi }
       ricorda();
     }
   };
+  const scriviScelta = b => {
+    const e = pagina(b.dataset.scelta);
+    b.textContent = `${b.dataset.nome}: ${e.selectedOptions[0].text}`;
+  };
+  function cambiaScelta(b, verso) {
+    const e = pagina(b.dataset.scelta),
+      n = e.options.length;
+    e.selectedIndex = (e.selectedIndex + verso + n) % n;
+    e.dispatchEvent(new Event('change'));
+    scriviScelta(b);
+    b.focus(); // l'elenco della pagina, cambiando, lascia andare il fuoco
+  }
+  const tastiScelta = scelte.map(([id, nome]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    Object.assign(b.dataset, { scelta: id, nome });
+    b.onclick = () => cambiaScelta(b, 1);
+    riquadro.querySelector('section').append(b);
+    return b;
+  });
   const voci = [...riquadro.querySelectorAll('button, input')];
-  for (const b of riquadro.querySelectorAll('button')) b.onclick = () => fai[b.dataset.fa]();
+  for (const b of riquadro.querySelectorAll('button[data-fa]')) b.onclick = () => fai[b.dataset.fa]();
 
   const scorri = verso => {
     const ora = voci.indexOf(document.activeElement);
@@ -134,6 +155,7 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi }
   const regola = verso => {
     const i = document.activeElement;
     if (!voci.includes(i)) return;
+    if (i.dataset.scelta) return cambiaScelta(i, verso);
     if (i.dataset.altro) {
       i.value = Number(i.value) + 5 * verso;
       i.oninput();
@@ -151,11 +173,15 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi }
       riquadro.hidden = !si;
       aPrima = true; // la A già premuta entrando non conta
       if (si) for (const id of Object.keys(altri)) rileggi(id);
+      if (si) tastiScelta.forEach(scriviScelta);
       if (si) voci[0].focus();
       else document.activeElement?.blur();
     },
     // le frecce su e giù cambiano voce invece di spostare il cursore
     tasto(e) {
+      // sinistra e destra: i cursori le usano già da soli, le scelte no
+      const lato = { ArrowLeft: -1, ArrowRight: 1 }[e.code];
+      if (lato && document.activeElement?.dataset.scelta) return (e.preventDefault(), regola(lato));
       const verso = { ArrowUp: -1, ArrowDown: 1 }[e.code];
       if (!verso) return;
       e.preventDefault();
@@ -185,7 +211,8 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi }
       }
       tenuto = dove;
       const a = giu(0);
-      if (a && !aPrima && document.activeElement?.dataset.fa) document.activeElement.click();
+      if (a && !aPrima && (document.activeElement?.dataset.fa || document.activeElement?.dataset.scelta))
+        document.activeElement.click();
       aPrima = a;
     }
   };

@@ -77,7 +77,7 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 - **Pista** (`pista.js`): l'Autodromo Binotto, 2,26 km, larga 12 m, in senso orario. Rettilineo dei box lungo con le
   tribune da una parte e i box dall'altra, curva 1 a destra, chicane sinistra-destra, curvone veloce, tornante, esse e
   l'ultima curva che riporta sul rettilineo. Cordoli bianchi e rossi nelle curve, erba ai lati (meno aderenza),
-  barriere di gomme dove finisce l'erba. La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
+  guardrail e muretti dove finisce l'erba («Barriere»). La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
   a coppie sfalsate (`postoGriglia`).
 - **Auto di prima** (`auto3d.js`, ora solo di riserva se un modello non arriva; vedi «Guida nuova»): una GT fatta nel codice, coi colori del personaggio, alettone, fari, luci che si accendono
   in frenata; ruote che girano e sterzano, scocca che si piega con le sospensioni. **Consumo:** i pezzi della scocca
@@ -440,6 +440,30 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.
 - Prove: `tests/binotto-gt-fisica-pista.test.mjs`, `tests/binotto-gt-urti.test.mjs`.
 
+## GT più bella (27 dicembre 2026, richieste del proprietario; solo nella pagina di prova)
+
+Scelte del proprietario: Binotto GT **non deve girare sul telefono**, è per computer performanti; **tre livelli di dettaglio**
+(Basso, Medio, Alto); riferimento sempre la **Porsche 911 GT3 del GT World Challenge**. Le altre quattro auto restano, ma per
+ora **non si toccano**. Poi altre GT con la stessa fisica identica, altri modelli e livree, e dopo ancora altri tipi (formula,
+hypercar, TCR), sempre partendo da questa fisica.
+
+- **Modello:** `blender/gt_dettagli.py` parte dal modello approvato (reso leggibile a Blender, senza Draco) e aggiunge ala
+  appesa da sopra a collo di cigno, striscia luminosa dietro da lato a lato, stop a LED nei fanali, sul bordo dell'ala e nel
+  paraurti, quattro proiettori per faro col vetro sopra, sfoghi del radiatore sul cofano, griglie, ganci di traino, pinze
+  gialle, dischi, scritte sulle gomme, pilota. Niente marchi veri. La forma della carrozzeria è quella di prima. Foto della
+  GT3 R non se ne sono potute scaricare: i particolari sono fatti a memoria, **da confrontare col proprietario**.
+- **Livelli** (`aspetto()` in `modelli.js`, luci e ombre in `anteprima/_prova-gt-luci.js`): Basso è il disegno di prima, col
+  modello nuovo; Medio ha vernice lucida, ombra vera dell'auto e riflessi fermi del cielo; Alto ha anche il trasparente sulla
+  vernice, l'ombra più fine e i riflessi della pista che scorre (due facce del cubo a fotogramma). Disegni per fotogramma a
+  Spa: 88, 112, 194. Il livello resta salvato sul computer. Chi non chiama `aspetto()` (il gioco) resta a Basso.
+- **Ora del giorno:** Giorno, Tramonto, Notte. Al tramonto e di notte i fari si accendono da soli.
+- **Fari:** L o la levetta sinistra premuta: spenti, anabbaglianti, abbaglianti. La luce parte da 3,3 m di altezza (da 60 cm
+  la strada lontana resterebbe nera) e quello che sta in piedi ne riceve meno, se no i muretti chiari diventano macchie.
+  Illumina davvero solo l'auto di chi gioca; le altre hanno le luci accese e l'alone.
+- **Dietro:** luci di posizione fioche coi fari accesi; in frenata si accendono LED, aloni e una luce rossa per terra. I
+  dischi si arroventano frenando da forte e si raffreddano piano.
+- Prova: `tests/binotto-gt-modello.test.mjs` (pezzi, luci, peso del file).
+
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
 «L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12
@@ -567,6 +591,10 @@ circolo stanno in `public/binotto-gt/cartelli.js`: ognuno prende il primo posto 
   GT**: 1602 m, gira dentro la Source (lì si stringe), scende, passa a destra dell'Eau Rouge staccata dalla pista e
   rientra dopo il Raidillon, verso 1400 m; da 750 m il percorso è letto sulla foto (`BOX.spa`; prima finiva a 822 m). Per ora si vede e ci si può
   passare: niente soste né limite di velocità. Monaco non ce l'ha: starebbe dietro il muro.
+- **Muretto dei box di Spa** (27 dicembre 2026, richiesta del proprietario; `MURETTI` in `circuiti.js`): letto sulla foto,
+  da 375 m (uscita della Source, cuscino rosso) a 906 m (cuscino giallo), a 30 cm dal bordo della strada, spesso 1 m e fino
+  a 2,6 davanti ai box. Si urta dalle due parti (`urtaBarriere`); nella corsia si entra prima della Source o subito dopo.
+  Le altre piste non ce l'hanno. Disegno: `muretto3d` in `fuori-3d.js`. La rete sopra il muretto non c'è.
 - **Cartelli 200, 150, 100, 50** (`pista.frenate`): dove una GT deve togliere almeno 45 km/h, contati dal punto in cui
   comincia la curva, all'esterno, dietro la barriera. Due frenate a meno di 210 m: solo la prima.
 - **Suono nel tunnel** (`galleria()` in `motori.js`): echi di soffitto e muri, coda lunga sempre più cupa, bassi più
@@ -630,15 +658,51 @@ L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
     misurati uno per uno (da 4,2 a 5 m un rosso più un giallo, il rosso un po' più corto); striscia verde dietro due di loro.
   - *Per terra:* `models/spa-fuori.png`, la foto ridotta a dieci colori: onde rosse, gialle, bianche e nere, fascia verde,
     uscita dei box, prato. Dove è dipinto si guida come sull'asfalto di fuga, sul prato si scivola (`fuori-pista.js`).
-  - *Muri:* alla distanza vera (prima fino a 20 m fuori posto): blocchi rossi e gialli, muro verde, guardrail (`fuori-3d.js`).
+  - *Muri:* alla distanza vera (prima fino a 20 m fuori posto): blocchi rossi e gialli, muro verde (`fuori-3d.js`); i guardrail
+    sono quelli di tutte le piste («Barriere»).
   - *Diverso dal vero:* la strada resta larga 12 m come nel resto del gioco (le righe bianche vere distano circa 10 m); a
     destra, tra 826 e 938 m, dove la foto mostra muretto e box, c'è asfalto; le altezze del terreno accanto sono quelle
-    della strada; tra la pista e la corsia dei box, dalla Source a 906 m, manca il muretto.
+    della strada.
   - Si rifà con `python scripts/fuori-pista.py <cartella delle foto>` e `npm run stamp`; per un'altra curva si aggiunge una
     zona in `ZONE` (e il nome del suo disegno in `fuori-3d.js`).
 - **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.
 - **Guardarli:** `/_prova-gt-cordoli.html?pista=spa&n=4` (◀ ▶ per passare al successivo, «dall'alto»), con le misure scritte.
   Prova: `tests/binotto-gt-cordoli.test.mjs`.
+
+## Barriere (27 dicembre 2026, richiesta del proprietario)
+
+«Sostituire le barriere dei circuiti, non a pallini come sono ora ma con muretti e guardrail come nella realtà, studia i
+circuiti prima.» Prima erano un nastro con le gomme disegnate a cerchi, uguale su tutte le piste. **Cambia solo quello che
+si vede:** posizione, urti, guida e tempi sono quelli di prima.
+
+- **Guardrail:** tre lame d'acciaio ondulate, alto circa 1,1 m, paletti dietro ogni 4 m. **Muretto:** blocchi di cemento da
+  4 m col piede largo, alto 1,1 m, coi cartelli del circolo. **Rete:** maglia e pali fino a 3,6 m, davanti alle tribune.
+- **Dove c'è cosa** (`barriere.js`), in quest'ordine (all'Eau Rouge prima di tutto i muri colorati copiati dalla foto,
+  `fuori-3d.js`: lì non c'è altro davanti):
+  1. quello che dice la mappa (`barriere-misure.js`, da OpenStreetMap: solo i tratti con scritto guardrail, new jersey o
+     cemento, perché «muro» da solo non dice il materiale);
+  2. parapetto di cemento sul ponte di Suzuka, muretto sul rettilineo dei box;
+  3. la regola della pista (`REGOLE`): guardrail quasi dappertutto; Melbourne tutta muretti; Montréal, Silverstone e
+     Interlagos muretti sui dritti e guardrail nelle curve; Monaco tutta guardrail, anche al traguardo.
+- **Che cosa è misurato e che cosa no** (da dire sempre così):
+
+| Piste | Materiale |
+| --- | --- |
+| Nordschleife (97% del giro), Nürburgring intero (79%), Montréal (54%) | dalla mappa, il resto a regola |
+| Spa (6%), Monza (6%), Silverstone (3%) | quei tratti dalla mappa, il resto a regola |
+| le altre | tutto a regola: la mappa non dice il materiale |
+
+  Le regole vengono da quello che si sa dei circuiti, non da una misura. Le misure dei pezzi sono quelle usuali, non
+  prese pista per pista. Le reti seguono le tribune vere di `luoghi.js`.
+- **Non ci sono** le protezioni di gomme o di plastica davanti alle barriere, che nella realtà stanno in fondo alle vie di
+  fuga: il proprietario ha chiesto muretti e guardrail.
+- **Disegno** (`barriere-3d.js`): dentro le curve strette la linea non fa più nodi e le punte sono arrotondate (scarto dal
+  limite degli urti: circa un metro). In pezzi da 500 m (`aPezzi`). In più rispetto a prima: 9-18 disegni e 11-55 mila
+  facce a fotogramma in media. **Da provare:** la fluidità su un computer vero.
+- **Rifare il materiale:** `python scripts/luoghi-piste.py scarica <cartella> infrastructure`, `python
+  scripts/barriere-piste.py <cartella>`, `npm run stamp`. Va rifatto se cambia `VIA` o la forma di una pista.
+- **Guardarle:** `/_prova-gt-barriere.html?pista=monaco&s=200` (metri dal traguardo; da chi guida, di lato, dall'alto).
+  Prova: `tests/binotto-gt-barriere.test.mjs`.
 
 ## Luoghi veri (26 dicembre 2026, richiesta del proprietario)
 

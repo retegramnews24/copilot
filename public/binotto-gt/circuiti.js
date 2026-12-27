@@ -9,7 +9,7 @@ import { QUOTE } from './quote.js?v=d4a8a46442';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=190592b3ed';
+import { AUTODROMO, costruisciPista } from './pista.js?v=807831df21';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -106,6 +106,26 @@ export const BOX = {
   'nurburgring-intero': [-422, 250, 'dx'],
   interlagos: [-430, 560, 'sx'],
   redbullring: [-302, 330, 'dx']
+};
+// il muretto tra la pista e la corsia dei box, letto sulla foto aerea: da che lato, poi [metro, distanza dal bordo della
+// strada, spessore]; morbido: i cuscini in testa e in coda [da, a, colore]. Quello di Spa va dall'uscita della Source a
+// prima dell'Eau Rouge; davanti ai box endurance è largo, perché ci stanno le squadre
+const MURETTI = {
+  spa: {
+    lato: -1,
+    profilo: [
+      [375, 0.3, 1],
+      [600, 0.3, 1],
+      [625, 0.3, 2.6],
+      [800, 0.3, 2.6],
+      [861, 0.3, 1.7],
+      [906, 0.3, 1.4]
+    ],
+    morbido: [
+      [375, 381, '#c92f2a'],
+      [891, 907, '#eec62f']
+    ]
+  }
 };
 // circuiti cittadini: metri tra la strada e i muri, e le vie di fuga più larghe (da, a, lato, metri). A Monaco sono
 // quelle vere: il Mirabeau, la chicane del porto e Sainte-Dévote, tutte dritte davanti a chi arriva lungo
@@ -306,7 +326,8 @@ export function definizione(id) {
     muri: MURI[id],
     fughe: FUGHE[id],
     fuori: FUORI[id],
-    box: BOX[id]
+    box: BOX[id],
+    muretto: MURETTI[id]
   };
 }
 
