@@ -331,6 +331,23 @@ const PUNTI = {
     ['Entrata box', 3780],
     ['Frecce rosse', 4050]
   ],
+  brandshatch: [
+    ['Partenza e box', 3780],
+    ['Palazzo e torre', 3880],
+    ['Paddock Hill, curva 1', 100],
+    ['Discesa di Paddock Hill', 250],
+    ['Druids, curva 2', 500],
+    ['Graham Hill, curva 3', 760],
+    ['Cooper Straight', 950],
+    ['Surtees, curva 4', 1130],
+    ['Rettilineo nel bosco', 1600],
+    ['Hawthorn, curva 5', 1920],
+    ['Westfield, curva 6', 2300],
+    ['Sheene, curva 7', 2690],
+    ['Stirlings, curva 8', 2920],
+    ['Clark Curve, curva 9', 3380],
+    ['Entrata box', 3500]
+  ],
   paulricard: [
     ['Partenza e box', 5680],
     ['Passerelle', 236],

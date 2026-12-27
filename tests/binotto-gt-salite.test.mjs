@@ -6,6 +6,7 @@ import { AUSTIN } from '../public/binotto-gt/austin.js';
 import { FUJI } from '../public/binotto-gt/fuji.js';
 import { BAHRAIN } from '../public/binotto-gt/bahrain.js';
 import { PAULRICARD } from '../public/binotto-gt/paulricard.js';
+import { BRANDSHATCH } from '../public/binotto-gt/brandshatch.js';
 import { fondo, terreno, localizza, partenza, urtaBarriere, LARGHEZZA } from '../public/binotto-gt/pista.js';
 import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/guida.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
@@ -31,10 +32,18 @@ const DISLIVELLO = {
   austin: 31,
   fuji: 37,
   bahrain: 16.7,
-  paulricard: 29.7
+  paulricard: 29.7,
+  brandshatch: 35
 };
-// (le loro stanno nel loro file: scripts/austin.py, fuji.py, bahrain.py e paulricard.py)
-const CON_QUOTE = { ...QUOTE, austin: AUSTIN.quote, fuji: FUJI.quote, bahrain: BAHRAIN.quote, paulricard: PAULRICARD.quote };
+// (le loro stanno nel loro file: scripts/austin.py, fuji.py, bahrain.py, paulricard.py e brandshatch.py)
+const CON_QUOTE = {
+  ...QUOTE,
+  austin: AUSTIN.quote,
+  fuji: FUJI.quote,
+  bahrain: BAHRAIN.quote,
+  paulricard: PAULRICARD.quote,
+  brandshatch: BRANDSHATCH.quote
+};
 assert.deepEqual(Object.keys(CON_QUOTE).sort(), Object.keys(DISLIVELLO).sort());
 
 for (const [id, vero] of Object.entries(DISLIVELLO)) {
@@ -49,7 +58,11 @@ for (const [id, vero] of Object.entries(DISLIVELLO)) {
       Math.abs((q.y - p.y) / pista.passo - (p.pend + q.pend) / 2) < 1e-3,
       id + ': la pendenza è quella della quota, senza scalini, a ' + p.s.toFixed(0) + ' m'
     );
-    assert.ok(Math.abs(p.pend) < 0.2 && Math.abs(p.dosso) < 0.004, id + ': pendenze da pista vera');
+    // (in fondo alla discesa di Paddock Hill l'avvallamento è più secco: misurato col laser)
+    assert.ok(
+      Math.abs(p.pend) < 0.2 && Math.abs(p.dosso) < (id === 'brandshatch' ? 0.005 : 0.004),
+      id + ': pendenze da pista vera'
+    );
     // solo nel tornante di Monaco il muro interno è più vicino di 3 m (e giusto 3 sulla punta della curva 12 di Austin)
     const [da, a] = { monaco: [1110, 1350], austin: [3480, 3490] }[id] || [0, 0];
     assert.ok(p.stretto ? p.s > da && p.s < a : p.erbaSx >= 3 && p.erbaDx >= 3);
@@ -62,7 +75,10 @@ for (const { id } of PISTE.filter(p => p.lunga)) {
     P = pista.punti,
     y = P.map(p => p.y);
   assert.ok(pista.salite && Math.abs(P[0].y) < 1e-9, id + ': il traguardo è a quota 0');
-  assert.ok(Math.abs(Math.max(...y) - Math.min(...y) - (id === 'lemans' ? 37.7 : 292.8)) < 2, id + ': dislivello vero');
+  assert.ok(
+    Math.abs(Math.max(...y) - Math.min(...y) - (id === 'lemans' ? 37.7 : 292.8)) < 2,
+    id + ': dislivello vero'
+  );
   P.forEach((p, i) => {
     const q = P[(i + 1) % P.length];
     assert.ok(
@@ -71,11 +87,17 @@ for (const { id } of PISTE.filter(p => p.lunga)) {
       id + ': niente scalini, neanche dove si attaccano i pezzi, a ' + p.s.toFixed(0) + ' m'
     );
     assert.ok(Math.abs(p.pend) < 0.2 && Math.abs(p.dosso) < 0.004, id + ': pendenze da pista vera');
-    assert.ok(p.mezza > 3.5 && p.mezza < 8 && p.erbaSx >= 1.4 && p.erbaDx >= 1.4, id + ': strada e guardrail');
+    assert.ok(
+      p.mezza > 3.5 && p.mezza < 8 && p.erbaSx >= 1.4 && p.erbaDx >= 1.4,
+      id + ': strada e guardrail'
+    );
   });
   // Fuchsröhre giù e Bergwerk-Klostertal su
   const ripida = id === 'lemans' ? [-0.05, 0.05] : [-0.13, 0.14];
-  assert.ok(Math.min(...P.map(p => p.pend)) < ripida[0] && Math.max(...P.map(p => p.pend)) > ripida[1], id + ': ripida');
+  assert.ok(
+    Math.min(...P.map(p => p.pend)) < ripida[0] && Math.max(...P.map(p => p.pend)) > ripida[1],
+    id + ': ripida'
+  );
 }
 for (const { id } of PISTE.filter(p => !CON_QUOTE[p.id] && !p.lunga))
   assert.ok(!pistaDa(id).salite && pistaDa(id).punti.every(p => p.y === 0 && p.pend === 0), id + ' piana');

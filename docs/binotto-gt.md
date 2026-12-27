@@ -747,6 +747,37 @@ BD ORTHO a 20 cm (27 giugno e 13 luglio 2023) e rilievo laser LiDAR HD ogni 50 c
 - **Mancano:** il disegno vero delle tribune e i fari di notte. Sui tasti di prova i numeri delle curve sono quelli del briefing.
 - Prova: `_prova-gt-guida.html?pista=paulricard`, coi tasti dei punti famosi.
 
+## Brands Hatch (27 dicembre 2026, richiesta del proprietario)
+
+La seconda pista del GT World Challenge Europe (Kent, Inghilterra): il tracciato lungo, **Grand Prix, 3,916 km e 9 curve in senso orario**,
+come nel briefing ufficiale ai team del 2024. Pista normale, giri 3, 5 o 10. La forma e tutto il resto stanno in `brandshatch.js` e
+`models/brandshatch-fuori.png`, scritti da `scripts/brandshatch.py` (`scarica`, `linea`, `lati`, `strisce`, `muri`, poi `npm run stamp`;
+`controlla` per la seconda fonte), che usa le funzioni di `scripts/austin.py`. **Fonte:** © Environment Agency, National LIDAR Programme,
+Open Government Licence 3.0, volo del 29 gennaio - 7 febbraio 2018. **Foto dall'alto libere non ce ne sono:** al loro posto si usa la forza
+con cui torna indietro il raggio laser, che distingue asfalto, ghiaia, erba e vernice.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Linea e larghezza (da 7,7 a 12 m, di solito 9,2) | **misurate** sul laser; 3.898 m contro i 3.916 ufficiali, il gioco la porta a quelli |
+| Rettilinei | **misurati**: quello nel bosco non piega mai più di 0,1° ogni 50 m; quello dei box curva davvero, circa 1° |
+| Salite (35 m; da -16,7% in fondo a Paddock Hill a +11,7% verso Druids) | **misurate** col laser del 2018; controllate col volo del marzo 2015 sul 91% del giro: scarto tipico 1 cm, 5 cm al 95%, massimo 3,5 m |
+| Traguardo | quello delle GT: la riga **vista dal laser** dove finisce il muretto dei box, come nelle foto del briefing. La linea di partenza è 19,5 m prima (il briefing scrive 30) |
+| Ghiaia, erba, asfalto | **misurati** sul laser, coi bordi puliti a mano |
+| Muri e guardrail | **misurati** sui punti laser dove si vedono, a occhio negli altri tratti; materiale (guardrail) a regola |
+| Corsia e muretto dei box | **misurati** sul laser |
+| Cordoli (20) | posto, lunghezza, larghezza (1,2 m) e colori **a occhio**, scelto dal proprietario: il laser non li distingue |
+| Strisce verdi dietro ai cordoli | **a occhio**, dove si vedono nelle foto |
+| Edifici, tribune, alberi, ponti (514, 1.714 e 3.314 m) | mappa; i ponti combaciano col laser |
+
+- **Avvallamento in fondo a Paddock Hill:** è il più secco di tutte le piste, ma è vero. Il gioco prendeva la discesa per due strade una
+  sopra l'altra: corretto in `pista.js`, le barriere delle altre piste non si sono mosse.
+- **Corsia dei box:** nel gioco è alta come la pista; dal vero sta fino a 2 m più in basso, quindi il palazzo dei box è alzato di 1,9 m.
+- **In Blender** il palazzo bianco coi balconi e i box con la torre rotonda (`docs/oggetti-piste.md`).
+- **Pilota automatico:** GT con la fisica nuova 1:46,0 lanciato, 221 km/h; berlina 2:02,9; muscle car 2:04,4; utilitaria 2:14,4; furgone
+  2:29,1. Due giri per veicolo, zero urti e mai fuori.
+- **Mancano:** il disegno vero delle tribune.
+- Prova: `_prova-gt-guida.html?pista=brandshatch`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -821,6 +852,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Fuji (20 cm, 2019) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (1,2-1,6 m) | norme FIA |
 | Bahrain (1 m, dal satellite, 2022) | inizio e fine letti a occhio sulla foto; larghezza a occhio (1,5 m) | norme FIA |
 | Paul Ricard (20 cm, 2023) | inizio e fine letti a occhio sulla foto; larghezza misurata (1,6 m) | norme FIA |
+| Brands Hatch | tutto a occhio (1,2 m): nessuna foto libera, il laser non li distingue | norme FIA |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |

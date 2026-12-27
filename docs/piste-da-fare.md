@@ -53,7 +53,8 @@ Scelto dal proprietario dopo il WEC (27 dicembre 2026).
 
 1. [x] Paul Ricard (nel gioco; palazzo dei box e passerella in Blender approvati). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
    (`scripts/paulricard.py`); per Magny-Cours provare lì
-2. [ ] Brands Hatch
+2. [x] Brands Hatch (nel gioco; i due oggetti in Blender aspettano l'ok). Niente foto libere: laser dell'Environment Agency
+   (`scripts/brandshatch.py`)
 3. [ ] Misano
 4. [ ] Magny-Cours
 5. [ ] Zandvoort
@@ -98,6 +99,7 @@ In tutto ne mancano 28; il WEC è finito.
 | Fuji | 4,563 | WEC, GT Asia |
 | Bahrain | 5,412 | WEC |
 | Paul Ricard | 5,771 | GT Europe |
+| Brands Hatch | 3,916 | GT Europe |
 
 I calendari 2027 vengono dai riassunti della ricerca del 27 dicembre 2026, alcuni ancora provvisori: ricontrollarli prima di
 cominciare una serie nuova. «World GT» è inteso come GT World Challenge più Intercontinental GT Challenge.

@@ -3,7 +3,7 @@
 // tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
 // prima delle barriere.
 
-import { mettiCordoli, rialzo } from './cordoli.js?v=a58852c254';
+import { mettiCordoli, rialzo } from './cordoli.js?v=83dd23faa6';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 const PASSO = 2;
@@ -320,7 +320,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05 || incrocio(i, k)) continue;
         const lim = (0.45 * dist2) / Math.abs(lat) - p.mezza;
         // nel tornante di Monaco i due rami stanno a 15 m, uno molto più in alto: tra loro c'è posto per mezzo metro
-        if (dist2 < 400 && Math.abs(q.y - p.y) > 3) minimo = 0.6;
+        // (non la stessa strada che scende ripida, come a Paddock Hill)
+        if (dist2 < 400 && Math.abs(q.y - p.y) > 3 && Math.abs(k - i) * passo > 22) minimo = 0.6;
         if (lat > 0) vSx = Math.min(vSx, lim);
         else vDx = Math.min(vDx, lim);
       }

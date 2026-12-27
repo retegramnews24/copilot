@@ -30,6 +30,7 @@ GRADINO = 3  # metri: di quanto si può spostare al massimo la barriera in due m
 LARGO = None  # larghezza dei cordoli, se la foto non basta a misurarla
 GHIAIA = {}  # dove la ghiaia ha quasi il colore dell'erba secca: contorni a mano, lato: [[metro, distanza dal bordo], ...]
 GHIAIA_TUTTA = False  # (dentro quei contorni è tutto ghiaia, qualunque colore legga il computer)
+GHIAIA_LETTA = False  # (dentro quei contorni è ghiaia solo dove la legge il computer; fuori mai)
 VERDE_FUORI = False  # (dietro ai muri lo scuro è bosco in ombra, non asfalto: lì diventa erba)
 PARTENZA = -21.5  # metri dal primo punto della mappa alla riga di partenza, letta sulla foto
 # dove il bordo va dietro a una strada di servizio: [lato, da, a (metri dalla riga di partenza)], si tira dritto
@@ -224,7 +225,7 @@ def lati(_):
                 from matplotlib.path import Path
                 g = np.zeros(q.shape, bool); punti = np.stack(np.meshgrid(s, d, indexing='ij'), -1).reshape(-1, 2)
                 for giro_ in GHIAIA.get(lato, []): g |= Path(giro_).contains_points(punti).reshape(q.shape)
-                sab, erb = nomi.index('sabbia'), nomi.index('erba'); q = np.where(q == sab, erb, q); q = np.where(g & (GHIAIA_TUTTA | np.isin(q, [erb, nomi.index('cemento')])), sab, q)
+                sab, erb = nomi.index('sabbia'), nomi.index('erba'); letta = q == sab; q = np.where(q == sab, erb, q); q = np.where(g & letta if GHIAIA_LETTA else g & (GHIAIA_TUTTA | np.isin(q, [erb, nomi.index('cemento')])), sab, q)
             if VERDE_FUORI:  # (non tra le strisce dipinte delle altre varianti)
                 strisce_ = uniform_filter(np.isin(q, [nomi.index('azzurro'), nomi.index('rosso')]).astype('f4'), 15) > 0.15
                 q = np.where((d[None] > muro(s)[:, None] + 1.5) & (q == nomi.index('scuro')) & ~strisce_, nomi.index('erba'), q)
@@ -246,7 +247,7 @@ def lati(_):
                 elenco.append([round(float(k * PX), 1) for a, z in zip(x[::2], x[1::2]) if (z - a) * PX >= che for k in (a, z)])
         fuori[nome] = {'da': 0, 'a': round(giro), 'muro': [round(float(v), 1) for v in M], 'gomme': [], 'verde': [], 'liscio': fasce[1], 'ghiaia': fasce[2]}
     A['cordoli'] = sorted(A['cordoli'], key=lambda q: q[1]); A['cordoli'] = [[*q, dove(P, D['passo'], q)] for q in A['cordoli']]
-    print(len(A['cordoli']), 'cordoli, m', sum(q[2] - q[1] for q in A['cordoli']), 'larghi', np.percentile([q[3] for q in A['cordoli']], [0, 50, 100]))
+    print(len(A['cordoli']), 'cordoli, m', sum(q[2] - q[1] for q in A['cordoli']), 'larghi', np.percentile([q[3] for q in A['cordoli']] or [0], [0, 50, 100]))
     im = Image.fromarray(np.vstack([fogli[l][r].T for r in range(righe) for l in (0, 1)]).astype('u1'), 'P'); im.putpalette([int(TINTE[k][1][i:i + 2], 16) for k in nomi for i in (1, 3, 5)])
     im.save(PNG, optimize=True, bits=4); print(im.size, os.path.getsize(PNG) // 1024, 'KB'); A['fuori'] = fuori; scrivi(A)
 

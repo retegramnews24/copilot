@@ -9,10 +9,16 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji, Bahrain e Paul Ricard tutto il giro copiato dalla foto
+  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji, Bahrain e Paul Ricard tutto il giro copiato dalla foto, Brands Hatch dal laser
   assert.equal(
     !!FUGHE[id],
-    id !== 'monaco' && id !== 'austin' && id !== 'fuji' && id !== 'bahrain' && id !== 'paulricard' && !lunga,
+    id !== 'monaco' &&
+      id !== 'austin' &&
+      id !== 'fuji' &&
+      id !== 'bahrain' &&
+      id !== 'paulricard' &&
+      id !== 'brandshatch' &&
+      !lunga,
     id + ': vie di fuga misurate'
   );
   for (let i = 0; i < n; i += 4)
@@ -49,7 +55,7 @@ for (const { id, lunga } of PISTE.slice(1)) {
   if (id === 'monaco' || id === 'nordschleife') assert.equal(box, 0);
   else
     assert.ok(
-      box > 550 && box < ({ spa: 1610, fuji: 1190 }[id] || 1100),
+      box > (id === 'brandshatch' ? 500 : 550) && box < ({ spa: 1610, fuji: 1190 }[id] || 1100),
       `${id}: corsia dei box di ${box} m`
     );
   // l'effetto del tunnel: solo dove c'è, cresce piano
@@ -214,6 +220,40 @@ for (const p of spa) {
     giro += Math.asin(Math.max(-1, Math.min(1, p.tx * q.tz - p.tz * q.tx)));
   });
   assert.ok(Math.abs(giro - 2 * Math.PI) < 0.1, 'senso orario');
+}
+// Brands Hatch copiata dal laser: ghiaia nelle vasche, prato attorno, asfalto nella corsia dei box, senso orario
+{
+  const pista = pistaDa('brandshatch'),
+    P = pista.punti,
+    che = (s, d) => {
+      const p = P[Math.round(s / pista.passo) % P.length],
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, P.indexOf(p)).tipo;
+    };
+  for (const [s, d] of [
+    [350, 15],
+    [1330, -10],
+    [2050, 15],
+    [2420, 15],
+    [2820, 15],
+    [3040, -10],
+    [3600, 8]
+  ])
+    assert.equal(che(s, d), 'ghiaia', 'Brands Hatch, ghiaia a ' + s + ' m, ' + d);
+  for (const [s, d] of [
+    [700, 5],
+    [1100, -5],
+    [1500, 5],
+    [2600, 5],
+    [3200, -4]
+  ])
+    assert.equal(che(s, d), 'erba', 'Brands Hatch, erba a ' + s + ' m, ' + d);
+  let giro = 0;
+  P.forEach((p, i) => {
+    const q = P[(i + 1) % P.length];
+    giro += Math.asin(Math.max(-1, Math.min(1, p.tx * q.tz - p.tz * q.tx)));
+  });
+  assert.ok(Math.abs(giro - 2 * Math.PI) < 0.1, 'Brands Hatch in senso orario');
 }
 // Bahrain copiata dalla foto dal satellite: asfalto e vernice color sabbia quasi dappertutto, ghiaia all'uscita della curva 4, prato
 // attorno alle prime curve; ai box niente erba

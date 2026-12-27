@@ -27,8 +27,12 @@ giochi).
 - **Paul Ricard in Binotto GT (27 dicembre 2026, palazzo dei box e passerella approvati, su `staging`):** prima del GT World Challenge Europe,
   copiata da foto a 20 cm e rilievo laser (`docs/binotto-gt.md`, «Paul Ricard»). Provata nell'anteprima e coi cinque veicoli in automatico.
   Non su `main`: serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
+- **Brands Hatch in Binotto GT (27 dicembre 2026):** seconda del GT World Challenge Europe, copiata dal rilievo laser inglese
+  (`docs/binotto-gt.md`, «Brands Hatch»). Provata nell'anteprima e coi cinque veicoli in automatico. **Aspetta** l'ok del proprietario ai due
+  oggetti in Blender (box con la torre rotonda, palazzo bianco). Non su `main`: serve un altro sì. **Da provare:** un giro con la GT,
+  soprattutto i cordoli (a occhio: foto libere non ce ne sono).
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito; il proprietario ha scelto di proseguire
-  col **GT World Challenge Europe**. La prossima è Brands Hatch, in una sessione nuova.
+  col **GT World Challenge Europe**. La prossima è Misano, in una sessione nuova.
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
   menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal
   proprietario. **Da provare:** pad vero e vibrazione nella Mini App, fluidità con la sfocatura, telefono, una corsa in due

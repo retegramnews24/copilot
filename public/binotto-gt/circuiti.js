@@ -13,9 +13,10 @@ import { AUSTIN } from './austin.js?v=166dd34555';
 import { FUJI } from './fuji.js?v=fbfce7b4b9';
 import { BAHRAIN } from './bahrain.js?v=078d3d9f8d';
 import { PAULRICARD } from './paulricard.js?v=e228a63813';
+import { BRANDSHATCH } from './brandshatch.js?v=627ba1d6a0';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=cac6ac6b8b';
+import { AUTODROMO, costruisciPista } from './pista.js?v=b17fc2326e';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -65,7 +66,10 @@ PISTE.push({ id: 'bahrain', nome: 'Bahrain', km: 5.412, linea: BAHRAIN.linea });
 // Paul Ricard, Le Castellet (la prima del GT World Challenge Europe, richiesta del proprietario, 27 dicembre 2026): il giro di quel
 // campionato, senza la chicane sul Mistral, misurato sulle foto aeree IGN a 20 cm (paulricard.js, scritto da scripts/paulricard.py)
 PISTE.push({ id: 'paulricard', nome: 'Paul Ricard', km: 5.771, linea: PAULRICARD.linea });
-const MISURATE = { austin: AUSTIN, fuji: FUJI, bahrain: BAHRAIN, paulricard: PAULRICARD };
+// Brands Hatch (la seconda del GT World Challenge Europe, 27 dicembre 2026): il giro Grand Prix, misurato sul rilievo laser inglese del
+// 2018, dove il riflesso distingue asfalto, ghiaia ed erba (brandshatch.js, scritto da scripts/brandshatch.py)
+PISTE.push({ id: 'brandshatch', nome: 'Brands Hatch', km: 3.916, linea: BRANDSHATCH.linea });
+const MISURATE = { austin: AUSTIN, fuji: FUJI, bahrain: BAHRAIN, paulricard: PAULRICARD, brandshatch: BRANDSHATCH };
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
@@ -146,6 +150,9 @@ export const BOX = {
   // Paul Ricard, letta sulla foto: si entra prima del prato coi riquadri, si esce lungo il muretto e si rientra prima della curva 1
   // prettier-ignore
   paulricard: [-162, 486, 'dx', [[-162, 0, 0.6], [-149, 0.5, 6], [-142, 5, 12], [-128, 18, 27], [-111, 24, 33], [-94, 25, 34], [-64, 21, 30.5], [2, 16, 25], [56, 10.5, 19.5], [112, 5.5, 14.5], [256, 5.5, 14.5], [281, 3.5, 11], [301, 2, 8], [326, 1.3, 6.3], [438, 0.6, 5.5], [461, 0, 3], [486, 0, 0.6]]],
+  // Brands Hatch, letta nel rilievo laser: si entra alla fine di Clark Curve, si passa lo spigolo d'erba e si esce lungo il muretto
+  // prettier-ignore
+  brandshatch: [-371, 160, 'dx', [[-371, 0, 0.6], [-345, 0, 4], [-330, 2.5, 7], [-306, 5, 9.5], [-281, 7, 11.5], [-256, 6, 11], [-226, 4.5, 11], [-6, 3.5, 11.5], [10, 4.5, 11.5], [23, 9.6, 15], [55, 5.6, 11.5], [88, 1.2, 6.5], [120, 0, 3.5], [160, 0, 0.6]]],
   // Bahrain, letta sulla foto: si stacca subito dopo l'ultima curva e rientra piano prima della curva 1
   // prettier-ignore
   bahrain: [-262, 535, 'dx', [[-262, 0, 0.6], [-230, 0, 4], [-205, 0, 6], [-142, 0.2, 6.8], [-120, 2.2, 7.6], [-100, 4, 9], [-78, 5, 10.4], [-60, 5.6, 11], [345, 5.6, 11], [400, 4.6, 10], [437, 2.5, 8.2], [455, 0.6, 7], [480, 0, 5], [505, 0, 2.5], [535, 0, 0.6]]],
@@ -189,6 +196,20 @@ const MURETTI = {
       [116, 2.6, 1.6],
       [246, 3.4, 1.6],
       [266, 3.6, 0.6]
+    ],
+    morbido: []
+  },
+  // (il muretto delle squadre, poi la barriera che divide la pista dall'uscita dei box)
+  brandshatch: {
+    lato: -1,
+    profilo: [
+      [-272, 5.6, 0.9],
+      [-240, 3.6, 1.1],
+      [-150, 2.5, 1.1],
+      [2, 2.6, 1.1],
+      [12, 4, 0.9],
+      [23, 8.8, 0.9],
+      [76, 2.2, 0.9]
     ],
     morbido: []
   },

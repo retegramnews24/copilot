@@ -66,7 +66,14 @@ for (const { id } of PISTE) {
     }
   // sulle piste non misurate ogni curva stretta ha il suo cordolo all'interno (non il Karussell; Fuji è misurata, e
   // alla curva 2 non c'è; non dove il muro tocca la strada)
-  if (!MISURE[id] && id !== 'monaco' && id !== 'fuji' && id !== 'bahrain' && id !== 'paulricard')
+  if (
+    !MISURE[id] &&
+    id !== 'monaco' &&
+    id !== 'fuji' &&
+    id !== 'bahrain' &&
+    id !== 'paulricard' &&
+    id !== 'brandshatch'
+  )
     for (const c of curveDi(pista).filter(c => c.raggio < 90)) {
       const s = c.fatta(0.5) % L;
       assert.ok(

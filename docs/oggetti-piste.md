@@ -34,6 +34,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 23 | Torre rotonda di Sakhir | Bahrain | **approvata** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `torre-bahrain.blend`) |
 | 24 | Palazzo dei box col podio rosso | Paul Ricard | **approvato** (27 dicembre 2026), nel gioco (`paulricard_build.py`, `box-paulricard.blend`) |
 | 25 | Passerella col tricolore | Paul Ricard | **approvata** (27 dicembre 2026), nel gioco (`paulricard_build.py`, `passerella-paulricard.blend`) |
+| 26 | Box con la torre rotonda | Brands Hatch | **da approvare**, nel gioco (`brandshatch_build.py`, `box-brandshatch.blend`) |
+| 27 | Palazzo bianco coi balconi | Brands Hatch | **da approvare**, nel gioco (`brandshatch_build.py`, `palazzo-brandshatch.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -338,6 +340,22 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 - `blender/passerella-paulricard.blend`, stesso script; nel gioco due volte, a 296 e 438 m dal traguardo. La terza (2.792 m) è quella della mappa.
 - **Misurato** (laser): lunghezza, larghezza, altezza. **A occhio:** traliccio, scale e pannello bianco, rosso e blu.
 - 1.500 triangoli, 13 KB.
+
+## 26. Box e torre rotonda di Brands Hatch
+
+- `blender/box-brandshatch.blend`, fatto da `blender/brandshatch_build.py`: i box bassi e curvi, il tetto che scende a gradini, il pezzo a due
+  piani e la torre coi vetri e la corona rossa, rifatta sulla foto data dal proprietario (la foto non è nel repo).
+- **Misurato** (laser, circa mezzo metro): posto, curva della facciata, gradini e altezze. Alzato di 1,9 m (`docs/binotto-gt.md`).
+- **A occhio:** portoni, vetri, fasce, ringhiera, bandiere; il giro della torre viene dai pochi punti laser che la toccano. Le scritte sono del
+  circolo.
+- 7.718 triangoli, da lontano 3.710.
+
+## 27. Palazzo bianco coi balconi di Brands Hatch
+
+- `blender/palazzo-brandshatch.blend`, stesso script: due blocchi di quattro piani a sinistra dopo il traguardo, la palazzina bassa e il
+  terrapieno coi gradoni.
+- **Misurato** (laser): pianta, altezze, cabine sul tetto. **A occhio:** balconi, vetrate, fascia rossa, gradoni.
+- 1.328 triangoli, da lontano 1.116.
 
 ## Versioni leggere (vicino e lontano)
 

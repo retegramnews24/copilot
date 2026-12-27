@@ -1,8 +1,8 @@
 // Binotto GT, i cordoli da vedere (docs/binotto-gt.md, «Cordoli»): la forma di traverso è quella di cordoli.js, la stessa
 // che sentono le gomme. Un disegno per tipo di colori (scena.js spezza le piste lunghe).
 import * as THREE from 'three';
-import { TIPI, RAMPA, STRISCE, largoA, rialzo } from './cordoli.js?v=a58852c254';
-import { alzata } from './pista.js?v=cac6ac6b8b';
+import { TIPI, RAMPA, STRISCE, largoA, rialzo } from './cordoli.js?v=83dd23faa6';
+import { alzata } from './pista.js?v=b17fc2326e';
 import { tela } from './disegni.js?v=59702b44c3';
 
 const ALTO = 0.022; // come l'asfalto: il bordo è a filo

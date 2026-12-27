@@ -2,7 +2,7 @@
 // terra, steso dal bordo della strada al muro, i muri colorati veri (blocchi rossi e gialli, muro verde) e il muretto
 // dei box. I guardrail sono quelli di tutte le piste (barriere-3d.js).
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=a58852c254';
+import { largoCordolo, rialzo } from './cordoli.js?v=83dd23faa6';
 import { tela } from './disegni.js?v=59702b44c3';
 
 // questo punto della pista, da questo lato, è copiato dalla foto?
@@ -17,7 +17,8 @@ const DISEGNI = {
   'austin-fuori.png': new URL('models/austin-fuori.png', import.meta.url).href,
   'fuji-fuori.png': new URL('models/fuji-fuori.png', import.meta.url).href,
   'bahrain-fuori.png': new URL('models/bahrain-fuori.png', import.meta.url).href,
-  'paulricard-fuori.png': new URL('models/paulricard-fuori.png', import.meta.url).href
+  'paulricard-fuori.png': new URL('models/paulricard-fuori.png', import.meta.url).href,
+  'brandshatch-fuori.png': new URL('models/brandshatch-fuori.png', import.meta.url).href
 };
 
 export function fuori3d(pista, anisotropia) {

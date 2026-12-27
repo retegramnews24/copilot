@@ -23,7 +23,7 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002','paulricard':'fr-1969'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002','paulricard':'fr-1969','brandshatch':'brandshatch'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')
@@ -52,6 +52,12 @@ def paulricard(e0=926916.4,n0=6243123.6):
     q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/paulricard.js')).read())[1]);u=Transformer.from_crs(2154,4326,always_xy=True)
     return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
 C['fr-1969']=paulricard()
+# Brands Hatch: la linea misurata (scripts/brandshatch.py); nell'elenco delle piste di Formula 1 non c'è. Traguardo in EPSG:27700
+def brandshatch(e0=557467.3,n0=164784.0):
+    from pyproj import Transformer
+    q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/brandshatch.js')).read())[1]);u=Transformer.from_crs(27700,4326,always_xy=True)
+    return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
+C['brandshatch']=brandshatch()
 
 def scarica(tema):
     B={}

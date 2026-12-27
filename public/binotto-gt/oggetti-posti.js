@@ -225,6 +225,31 @@ const SITI = {
       };
     })
   ],
+  // il palazzo bianco e i box con la torre rotonda, dove li vede il laser: gli assi del modello sono quelli del rettilineo.
+  // y: la strada davanti (il palazzo sta su un terrapieno suo)
+  brandshatch: ({ punti: P, passo }) => [
+    {
+      file: 'palazzo-brandshatch',
+      x: 72.5,
+      z: -29.8,
+      y: P[Math.round(40 / passo)].y,
+      gira: 0,
+      cambio: 200,
+      spigoli: [-70, -10, -70, 15.4, 0.6, 15.8, 53.5, 18.5, 53.5, 0, 0, -6]
+    },
+    {
+      file: 'box-brandshatch',
+      x: -110.6,
+      z: 29.7,
+      y: P[0].y,
+      gira: Math.PI,
+      cambio: 260,
+      spigoli: [
+        113, -8.9, 93, -5.5, 71, -3, 29, 1.6, -14, 5, -57, 6.9, -100, 8.6, -114, 8.8, -118.4, 10.3, -123, 8,
+        -123, -4.3, -111, -4.3, -100, -1.4, -57, -2.8, -14, -4.7, 29, -8.3, 71, -13, 93, -16, 113, -17.7
+      ]
+    }
+  ],
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },
