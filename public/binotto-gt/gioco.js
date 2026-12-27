@@ -16,16 +16,17 @@ import { mettiScia, preparaScia } from './scia.js?v=4dc65c8c36';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { creaScena } from './scena.js?v=536eaf0e71';
-import { vestiAuto } from './modelli.js?v=24423e7c5f';
+import { vestiAuto } from './modelli.js?v=547d2bd5b7';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=6065c15e59';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=3768b92d14';
 import { creaVelocita } from './velocita.js?v=5bc73b520a';
 import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
-import { creaCorsa } from './corsa.js?v=ee7c8ad8a6';
+import { creaCorsa } from './corsa.js?v=d04171d362';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -42,6 +43,7 @@ const chiaveRecord = () =>
 const CHIAVE_AUTO = 'binotto-gt-auto';
 const CHIAVE_PISTA = 'binotto-gt-pista';
 const CHIAVE_AIUTI = 'binotto-gt-aiuti';
+const CHIAVE_LIVELLO = 'binotto-gt-livello';
 const leggi = (k, base) => {
   try {
     return JSON.parse(localStorage.getItem(k)) ?? base;
@@ -69,7 +71,6 @@ const renderer = new THREE.WebGLRenderer({
   antialias: devicePixelRatio < 2,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 $('scena').append(renderer.domElement);
 // la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 16 piste: circuiti.js)
 // (in corsa decide la stanza: si parte dall'Autodromo finché non arriva lo stato)
@@ -94,6 +95,14 @@ try {
   /* niente personaggio salvato: colori di base */
 }
 let disegno;
+// luci, ora del giorno e quanto è curato il disegno (luci.js). Al computer si parte da Alto, approvato dal proprietario; col
+// dito (telefono) da Basso, il disegno di sempre
+const luci = creaLuci(renderer);
+let livello = leggi(CHIAVE_LIVELLO, null);
+if (!Object.hasOwn(LIVELLI, livello ?? ''))
+  livello = matchMedia('(pointer: coarse)').matches ? 'basso' : 'alto';
+luci.metti({ livello });
+luci.monta(scena);
 function vesti() {
   sporco.vesti();
   disegno?.togli();
@@ -173,7 +182,7 @@ function misura() {
     camera.updateProjectionMatrix();
     return;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, NITIDO[livello]));
   const w = innerWidth,
     h = innerHeight;
   renderer.setSize(w, h);
@@ -238,7 +247,8 @@ const corsa = multi
       veicolo: autoId,
       invia: packet => all('send', { packet }),
       avvisa,
-      suoni
+      suoni,
+      luci: () => Math.min(1, luci.accese)
     })
   : null;
 
@@ -295,8 +305,10 @@ function cambiaPista(id) {
   tracce = creaTracce(scena, sotto, false);
   velocita.monta(scena);
   sporco.monta(scena);
+  luci.smonta();
   scena.add(disegno.gruppo);
   corsa?.cambia(scena, pista);
+  luci.monta(scena);
   liberaScena(vecchia);
   if (!multi) {
     scrivi(CHIAVE_PISTA, id);
@@ -322,6 +334,32 @@ function cambiaAuto(id) {
   return true;
 }
 window.binottoGTPista = () => pistaId; // per le prove
+
+// --- luci e dettaglio grafico, nel menu
+for (const [k, nome] of Object.entries(LIVELLI)) $('livello').add(new Option(nome, k));
+for (const [k, O] of Object.entries(ORE)) $('ora').add(new Option(O.nome, k));
+$('livello').value = livello;
+const scriviFari = () =>
+  ($('fari').textContent = 'Fari: ' + ['spenti', 'anabbaglianti', 'abbaglianti'][luci.accese]);
+function cambiaFari() {
+  luci.cambiaFari();
+  scriviFari();
+}
+$('fari').addEventListener('click', cambiaFari);
+$('ora').addEventListener('change', () => {
+  luci.metti({ ora: $('ora').value }); // col buio i fari si accendono da soli
+  scriviFari();
+});
+$('livello').addEventListener('change', () => {
+  livello = $('livello').value;
+  scrivi(CHIAVE_LIVELLO, livello);
+  luci.metti({ livello });
+  misura();
+  // la vernice cambia col livello: le auto si rivestono
+  vesti();
+  disegno.dentro(vista === 2);
+  corsa?.vesti(autoId);
+});
 // menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
 for (const p of PISTE)
   $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
@@ -377,6 +415,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyC') cambiaVista();
   else if (e.code === 'KeyE') cambiaMarcia(1);
   else if (e.code === 'KeyQ') cambiaMarcia(-1);
+  else if (e.code === 'KeyL') cambiaFari();
+  else if (e.code === 'KeyF') luci.lampeggia();
   else if (corsa?.spettatore() && (e.code === 'ArrowLeft' || e.code === 'ArrowRight'))
     corsa.cambiaSeguito(e.code === 'ArrowLeft' ? -1 : 1);
   if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
@@ -453,6 +493,8 @@ function leggiJoypad() {
   if (inGioco && !inPausa) {
     una(3, cambiaVista);
     una(8, rimetti);
+    una(2, luci.lampeggia); // Quadrato (X)
+    una(10, cambiaFari); // levetta sinistra premuta
     una(5, () => cambiaMarcia(1)); // dorsale destro: sali
     una(4, () => cambiaMarcia(-1)); // dorsale sinistro: scendi
   }
@@ -870,6 +912,7 @@ function ciclo(ora) {
       passi++;
     }
     if (passi === 48) resto = 0;
+    auto.stopSpento = nuova && absAttacca(auto, aiuti.abs, ora / 1000);
     sentiUrto(botta);
   }
   // cordoli, e le fughe tra le lastre del Karussell (con la fisica nuova la scocca salta da sé)
@@ -887,6 +930,8 @@ function ciclo(ora) {
   Object.assign(auto, { y: A.y, corre: A.corre, piega: A.piega });
   // dal cofano la propria auto non si disegna
   disegno.gruppo.visible = !guarda && vista !== 1;
+  auto.luci = luci.accese;
+  auto.fari = luci.lampo;
   disegno.aggiorna(auto, compressioni(auto));
   corsa?.aggiorna(dt, auto, giro, inGioco && !guarda);
   if (corre && !fermo) tracce.passo(auto, dt);
@@ -900,6 +945,13 @@ function ciclo(ora) {
   const soggetto = (guarda && corsa.autoSeguita()) || auto;
   velocita.muovi(soggetto, dt, effetti, videoAcceso || (!corre && !guarda));
   muoviCamera(dt);
+  camera.updateMatrixWorld();
+  luci.aggiorna(
+    soggetto,
+    (soggetto === auto ? disegno : soggetto.disegno).gruppo,
+    vista === 2 && !guarda,
+    videoAcceso
+  );
   if (!videoAcceso) {
     const altre = corsa ? corsa.altreAuto().filter(a => a !== soggetto) : [];
     velocita.disegna(scena, camera, soggetto, effetti, altre);

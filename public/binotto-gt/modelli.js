@@ -9,8 +9,101 @@ import { VEICOLI } from './veicoli.js?v=6da56f558b';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
-const pronti = new Map(); // veicolo -> modello caricato (una volta sola)
+const pronti = new Map(); // veicolo e livello -> modello caricato (una volta sola)
 let caricatore, riflesso, ombra;
+
+// Quanto è curato il disegno (docs/binotto-gt.md, «GT più bella»): 'basso' è quello di prima, 'medio' e 'alto' hanno la
+// vernice lucida, i riflessi e l'alone delle luci. Per ora riguarda solo la GT. Chi cambia livello deve rivestire le auto;
+// i riflessi (una mappa già pronta per three) si cambiano al volo.
+let livello = 'basso',
+  specchiato = null;
+const lucidi = new Set(); // i materiali che riflettono, copie comprese
+export function aspetto(nuovo) {
+  if (nuovo.livello) livello = nuovo.livello;
+  if (!('riflessi' in nuovo)) return;
+  specchiato = nuovo.riflessi;
+  for (const m of lucidi) if (specchiato) ((m.envMap = specchiato), (m.needsUpdate = true));
+}
+const VERNICE = {
+  carrozzeria: { roughness: 0.38, metalness: 0, envMapIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.03 },
+  vetri: { roughness: 0.04, metalness: 0, envMapIntensity: 1.3 },
+  parti: { roughness: 0.45, metalness: 0, envMapIntensity: 0.75 },
+  ruota: { roughness: 0.62, metalness: 0.1, envMapIntensity: 0.5 }
+};
+function vernice(m, renderer) {
+  const { clearcoat, clearcoatRoughness, ...base } = VERNICE[m.name],
+    trasparente = m.name === 'vetri',
+    n = new (clearcoat && livello === 'alto' ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
+      name: m.name,
+      color: m.color,
+      vertexColors: m.vertexColors,
+      emissive: m.emissive,
+      transparent: trasparente,
+      opacity: m.opacity,
+      depthWrite: !trasparente,
+      side: m.side,
+      ...base,
+      envMap: specchiato || cieloRiflesso(renderer)
+    });
+  if (clearcoat)
+    if (livello === 'alto') Object.assign(n, { clearcoat, clearcoatRoughness });
+    else n.roughness = 0.22;
+  lucidi.add(n);
+  return n;
+}
+// una copia che resta nell'elenco di chi riflette, e ne esce quando si butta
+function copiaDi(m) {
+  const n = m.clone();
+  if (lucidi.has(m)) {
+    lucidi.add(n);
+    n.addEventListener('dispose', () => lucidi.delete(n));
+  }
+  return n;
+}
+
+// --- l'alone delle luci: un tondo sfumato che si somma a quello che c'è dietro e si vede solo stando davanti alla luce
+let tondo = null;
+function alone(colore, grande, dove, verso, alto = grande) {
+  if (!tondo) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d'),
+      s = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [q, a] of [
+      [0, 1],
+      [0.08, 0.55],
+      [0.25, 0.17],
+      [0.55, 0.045],
+      [1, 0]
+    ])
+      s.addColorStop(q, `rgba(255,255,255,${a})`);
+    g.fillStyle = s;
+    g.fillRect(0, 0, 128, 128);
+    tondo = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.SpriteMaterial({
+      name: 'alone',
+      map: tondo,
+      color: colore,
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      fog: false
+    }),
+    o = new THREE.Sprite(m),
+    qui = new THREE.Vector3(),
+    asse = new THREE.Vector3();
+  o.position.set(...dove);
+  o.scale.set(grande, alto, 1);
+  o.visible = false;
+  o.forza = 0;
+  o.onBeforeRender = (r, s, camera) => {
+    qui.setFromMatrixPosition(camera.matrixWorld).sub(asse.setFromMatrixPosition(o.matrixWorld)).normalize();
+    asse.set(0, 0, verso).transformDirection(o.parent.matrixWorld);
+    m.opacity = o.forza * Math.max(0, qui.dot(asse)) ** 1.5;
+  };
+  return o;
+}
 
 // cielo, orizzonte e prato in piccolo, da riflettere su vernice, vetri e cromature: senza, il cromo sarebbe nero
 function cieloRiflesso(renderer) {
@@ -60,7 +153,8 @@ function ombraSotto() {
   return ombra;
 }
 
-function materialeGioco(m, renderer) {
+function materialeGioco(m, renderer, curato) {
+  if (curato && VERNICE[m.name]) return vernice(m, renderer);
   if (LUCIDI.includes(m.name)) {
     m.envMap = cieloRiflesso(renderer);
     m.envMapIntensity = m.name === 'cromature' ? 1 : 0.55;
@@ -80,7 +174,9 @@ function materialeGioco(m, renderer) {
 }
 
 export function caricaVeicolo(chi, renderer) {
-  if (!pronti.has(chi)) {
+  const curato = chi === 'gt' && livello !== 'basso',
+    chiave = curato ? `${chi} ${livello}` : chi;
+  if (!pronti.has(chiave)) {
     caricatore ??= nuovoCaricatore();
     const attesa = caricatore
       .loadAsync(new URL(`models/${chi}.glb`, import.meta.url).href)
@@ -89,21 +185,39 @@ export function caricaVeicolo(chi, renderer) {
         scene.updateMatrixWorld(true);
         scene.traverse(o => {
           if (!o.isMesh) return;
-          o.material = materialeGioco(o.material, renderer);
+          o.material = materialeGioco(o.material, renderer, curato);
           pezzi[o.name] = o;
         });
         for (const n of [...RUOTE, 'carrozzeria', 'vetri', 'stop', 'volante'])
           if (!pezzi[n]) throw Error(`${chi}: manca il pezzo ${n}`);
         return pezzi;
       });
-    pronti.set(chi, attesa);
-    attesa.catch(() => pronti.delete(chi));
+    pronti.set(chiave, attesa);
+    attesa.catch(() => pronti.delete(chiave));
   }
-  return pronti.get(chi);
+  return pronti.get(chiave);
+}
+
+// il mezzo di una luce dalla parte sinistra (x > 0), per metterci l'alone: davanti = il punto più avanti, se no più indietro
+function mezzoLuce(o, davanti) {
+  const p = o.geometry.attributes.position,
+    v = new THREE.Vector3(),
+    somma = new THREE.Vector3();
+  let n = 0,
+    z = davanti ? -Infinity : Infinity;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(o.matrix);
+    if (v.x < 0.3) continue;
+    somma.add(v);
+    n++;
+    z = davanti ? Math.max(z, v.z) : Math.min(z, v.z);
+  }
+  return [somma.x / n, somma.y / n, z];
 }
 
 async function creaVeicolo(chi, def, renderer) {
-  const pezzi = await caricaVeicolo(chi, renderer);
+  const curato = chi === 'gt' && livello !== 'basso',
+    pezzi = await caricaVeicolo(chi, renderer);
   const gruppo = new THREE.Group(),
     corpo = new THREE.Group(), // beccheggia e rolla
     testa = new THREE.Object3D(); // gli occhi di chi guida
@@ -116,8 +230,10 @@ async function creaVeicolo(chi, def, renderer) {
     corpo.add((copia[nome] = o.clone()));
   }
   const stop = (copia.stop.material = copia.stop.material.clone()),
-    vetri = (copia.vetri.material = copia.vetri.material.clone()),
+    vetri = (copia.vetri.material = copiaDi(copia.vetri.material)),
+    fari = copia.fari && (copia.fari.material = copia.fari.material.clone()),
     spento = stop.emissiveIntensity,
+    diurne = fari?.emissiveIntensity,
     scuro = vetri.opacity;
   // il volante gira sul suo perno: l'inclinazione è nel modello o, se la forma è già inclinata, in def.volante
   const fermo = copia.volante.quaternion.clone(),
@@ -132,12 +248,45 @@ async function creaVeicolo(chi, def, renderer) {
     gruppo.add(perno);
     return { perno, ruota };
   });
+  // gli aloni delle luci: solo sulla GT
+  const aloni = { davanti: [], dietro: [], frena: [] };
+  if (chi === 'gt' && fari) {
+    const [fx, fy, fz] = mezzoLuce(copia.fari, true),
+      [sx, sy, sz] = mezzoLuce(copia.stop, false);
+    for (const lato of [-1, 1]) {
+      aloni.davanti.push(alone('#dbe9ff', 1.9, [lato * fx, fy, fz], 1));
+      aloni.dietro.push(alone('#ff1a0c', 0.7, [lato * sx, sy, sz - 0.02], -1));
+      aloni.frena.push(alone('#ff2412', 1.5, [lato * sx, sy, sz - 0.03], -1));
+    }
+    for (const o of Object.values(aloni).flat()) corpo.add(o);
+  }
+  const accendi = (lista, forza) => {
+    for (const o of lista) ((o.forza = forza), (o.visible = forza > 0.01));
+  };
+  // luci: 0 spente, 1 anabbaglianti, 2 abbaglianti; di giorno restano le luci diurne. fari: come luci ma solo davanti,
+  // durante il lampeggio (null = non lampeggia). stopSpento: l'ABS lavora e gli stop pulsano
+  function luci(stato) {
+    const quali = stato.luci || 0,
+      lampo = stato.fari ?? null,
+      davanti = lampo ?? quali,
+      frena = stato.frena && !stato.stopSpento;
+    stop.emissiveIntensity = frena ? 2.2 : quali ? Math.max(0.45, spento * 0.4) : spento * 0.4;
+    if (fari) fari.emissiveIntensity = lampo === 0 ? 0.05 : diurne * [1, 1.4, 2.2][davanti];
+    accendi(aloni.davanti, [0, 0.75, 1][davanti]);
+    accendi(aloni.dietro, quali ? 0.4 : 0);
+    accendi(aloni.frena, frena && curato ? (quali ? 0.95 : 0.6) : 0);
+  }
+  if (curato)
+    gruppo.traverse(o => {
+      if (o.isMesh) o.castShadow = o.receiveShadow = !/^(vetri|fari|stop)$/.test(o.name);
+    });
   const sotto = new THREE.Mesh(ombraSotto().forma, ombraSotto().materiale),
     misura = new THREE.Box3().setFromObject(corpo),
     lungo = misura.getSize(new THREE.Vector3());
   sotto.scale.set(lungo.x * 1.3, 1, lungo.z * 1.18);
   sotto.position.set(0, 0.03, (misura.min.z + misura.max.z) / 2);
   sotto.renderOrder = 1;
+  if (curato) sotto.material = Object.assign(sotto.material.clone(), { opacity: 0.6 }); // sotto l'ombra vera
   gruppo.add(sotto);
   // auto che si attraversa: un po' trasparente. Forme e colori sono in comune, quindi si cambia una copia dei colori
   let velata = null;
@@ -152,7 +301,7 @@ async function creaVeicolo(chi, def, renderer) {
     gruppo.traverse(o => {
       if (!o.isMesh || o === sotto) return;
       velata.push([o, o.material]);
-      o.material = o.material.clone();
+      o.material = copiaDi(o.material);
       o.material.transparent = true;
       o.material.opacity *= alfa;
     });
@@ -182,7 +331,7 @@ async function creaVeicolo(chi, def, renderer) {
       });
       gira.setFromAxisAngle(asse, -Math.max(-2.4, Math.min(2.4, (stato.sterzo || 0) * 12)));
       copia.volante.quaternion.copy(fermo).multiply(gira);
-      copia.stop.material.emissiveIntensity = stato.frena ? 2.2 : spento * 0.4;
+      luci(stato);
     },
     // forme e colori restano in memoria: tornando a quel veicolo è già pronto
     togli() {
@@ -190,6 +339,9 @@ async function creaVeicolo(chi, def, renderer) {
       trasparenza(1);
       stop.dispose();
       vetri.dispose();
+      fari?.dispose();
+      if (curato) sotto.material.dispose();
+      for (const o of Object.values(aloni).flat()) o.material.dispose();
     }
   };
 }

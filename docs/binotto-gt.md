@@ -350,7 +350,7 @@ Prova: `tests/binotto-gt-guida.test.mjs`.
 - Provata col pilota automatico su tutte le 18 piste, Le Mans e Lusail comprese: un giro intero, mai contro un muro.
 
 **Dalla pagina di prova** (ramo `claude/relaxed-hypatia-gfqckf`: rivali, pilota che impara, tasti e pannelli citati qui sotto
-sono rimasti là, con la GT rifatta e le sue luci):
+sono rimasti là, con la GT rifatta sulle foto, bocciata; le luci sono nel gioco, «GT più bella»):
 
 
 Richiesta del proprietario: cambiare radicalmente la fisica, **senza partire da quella di oggi**; riferimento per la
@@ -472,6 +472,25 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
   del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.
 - Prove: `tests/binotto-gt-fisica-pista.test.mjs`, `tests/binotto-gt-urti.test.mjs`.
+
+## GT più bella (27 dicembre 2026, richieste del proprietario)
+
+Luci e fluidità ad Alto **approvate dal proprietario** nella pagina di prova, poi portate nel gioco in `luci.js`. Il modello è
+quello di sempre: la GT rifatta sulle foto è stata bocciata ed è nel ramo `claude/relaxed-hypatia-gfqckf`.
+
+- **Dettaglio grafico** (menu, «Grafica e luci»; `aspetto()` in `modelli.js`): Basso è il disegno di prima; Medio ha vernice
+  lucida, ombra vera dell'auto e riflessi fermi del cielo; Alto ha anche il trasparente sulla vernice, l'ombra più fine e i
+  riflessi della pista che scorre. La vernice riguarda solo la GT. Al computer si parte da Alto, col dito da Basso; la scelta
+  resta salvata. Sullo schermo del cabinato i riflessi stanno fermi.
+- **Ora del giorno:** Giorno, Tramonto, Notte. Col buio i fari si accendono da soli. Non resta salvata, e in corsa ognuno ha la
+  sua. Di giorno la luce che sale da terra resta quella della pista (Lusail è nel deserto).
+- **Fari:** L o levetta sinistra premuta: spenti, anabbaglianti, abbaglianti. Illumina la strada solo l'auto di chi gioca; le
+  altre, col buio, hanno le luci accese.
+- **Lampeggio:** Quadrato (X) o F, sei colpi in 1,3 secondi (`COLPO`). **Velocità approvata.** In corsa gli altri non lo vedono:
+  servirebbe un messaggio nuovo al server.
+- **Stop con l'ABS:** pulsano 4,5 volte al secondo mentre l'ABS lavora (`absAttacca`, `PULSA`). **Velocità approvata.** In curva
+  conta l'ABS vero, in rettilineo la staccata forte sopra i 60 km/h. Solo sulla GT di chi gioca; con l'ABS spento restano fissi.
+- Gli aloni si mettono da soli in mezzo ai pezzi `fari` e `stop` del modello: la GT nuova deve avere gli stessi nomi.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 

@@ -6,7 +6,7 @@
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=f5c69745f4';
-import { vestiAuto } from './modelli.js?v=24423e7c5f';
+import { vestiAuto } from './modelli.js?v=547d2bd5b7';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
 import { defDi, eNuova } from './fisiche.js?v=f98a8ec12d';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=6f4bd7e8f0';
@@ -62,7 +62,7 @@ function etichetta(nome, colore) {
 export function creaCorsa(opzioni) {
   // scena e pista cambiano a ogni gara del campionato (cambia, qui sotto)
   let { scena, pista, veicolo } = opzioni;
-  const { invia, avvisa, suoni, renderer } = opzioni;
+  const { invia, avvisa, suoni, renderer, luci } = opzioni; // luci() = 1 se è buio: le hanno accese tutti
   let luciSentite = -1; // semaforo: un bip a ogni luce che si accende e uno più alto al via
   let stato = null,
     io = null,
@@ -296,6 +296,7 @@ export function creaCorsa(opzioni) {
         sterzo: a.st * a.def.sterzoMax,
         angolo: a.angolo,
         frena: a.fr,
+        luci: luci(),
         roll: limita((a.r * a.u) / 9.81, -1, 1) * a.def.molle.piega * (a.def.guida?.peso ?? 1)
       });
       a.disegno.gruppo.visible = eta < 5; // chi non manda più niente sparisce
