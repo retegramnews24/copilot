@@ -27,6 +27,14 @@ body {
   width: 100%;
   height: 100%;
 }
+/* terra e ghiaia arrivate sullo schermo (sporco.js) */
+#schizzi {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 button {
   font: inherit;
   color: inherit;
@@ -206,6 +214,19 @@ button {
   background: linear-gradient(90deg, #3a8f4c 0 112px, #e0b631 112px 141px, #d8432f 141px);
   background-size: 160px 100%;
 }
+/* il motore batte sul limitatore */
+#lancetta.limite {
+  background: #ff3b2f;
+}
+#in-scia {
+  display: block;
+  margin-top: 2px;
+  color: #8fd0ff;
+  text-align: center;
+}
+#in-scia[hidden] {
+  display: none;
+}
 .numeri {
   display: flex;
   align-items: baseline;
@@ -355,15 +376,57 @@ h1 i {
   margin-right: 6px;
   accent-color: #f2c230;
 }
-#opzioni .volume {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+#opzioni details {
+  border-top: 1px solid rgba(242, 194, 48, 0.25);
 }
-#opzioni .volume input {
-  flex: 1;
-  width: auto;
-  margin: 0;
+#opzioni summary {
+  padding: 8px 0 2px;
+  color: #f2c230;
+  font-weight: 700;
+  cursor: pointer;
+}
+#opzioni details > label,
+#opzioni .cursore {
+  display: block;
+  margin-top: 8px;
+}
+#opzioni .cursore span {
+  display: flex;
+  justify-content: space-between;
+}
+#opzioni .cursore input {
+  width: 100%;
+  margin: 2px 0 0;
+}
+#opzioni :disabled {
+  opacity: 0.4;
+}
+.scheda :focus-visible {
+  outline: 2px solid #f2c230;
+  outline-offset: 2px;
+}
+.secondo.piccolo {
+  margin-top: 0;
+  padding: 8px;
+  font-size: 14px;
+}
+/* in pausa la scena resta in vista: si vede subito cosa cambia un cursore. «Riprendi» è sempre a portata */
+#menu.in-pausa {
+  background: rgba(8, 9, 12, 0.2);
+}
+#menu.in-pausa #via {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 0 0 8px rgb(16, 17, 20);
+}
+@media (min-width: 900px) {
+  #menu.in-pausa {
+    justify-items: start;
+  }
+  #menu.in-pausa .scheda {
+    width: 360px;
+  }
 }
 #via,
 .secondo {

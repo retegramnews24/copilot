@@ -42,6 +42,7 @@ const LIMIT = 8;
 export const MIN_GIRO = 45000; // un giro dell'Autodromo Binotto non si fa sotto i 45 secondi (altre piste: giroMinimo)
 const VEL_MAX = 100; // m/s, l'auto non arriva a 290 km/h
 export const URTO_MAX = 25; // m/s: spinta più forte che un urto può raccontare
+const GIRA_MAX = 7; // rad/s: rotazione più forte che un urto può dare (come in urti-pista.js)
 const URTO_LONTANO = 25; // metri tra le due auto (le posizioni qui sono vecchie di un attimo)
 const ATTESA_VIA = 7000; // dal «Via!» alla luce verde: semaforo negli ultimi 5 secondi
 export const DOPO_PRIMO = 30000;
@@ -384,7 +385,11 @@ export class BinottoGTRoom extends SalaDalVivo {
       return r && r.arrivo == null && !r.finito;
     };
     if (this.fase(room, now) !== 'corsa' || p.a === member.id || !corre(member.id) || !corre(p.a)) return;
-    if (![p.x, p.z, p.r].every(Number.isFinite) || Math.hypot(p.x, p.z) > URTO_MAX || Math.abs(p.r) > 4)
+    if (
+      ![p.x, p.z, p.r].every(Number.isFinite) ||
+      Math.hypot(p.x, p.z) > URTO_MAX ||
+      Math.abs(p.r) > GIRA_MAX
+    )
       return;
     const lui = this.connections().find(({ member: m }) => m.id === p.a),
       a = member.pose,

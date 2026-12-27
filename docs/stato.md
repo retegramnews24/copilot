@@ -18,8 +18,11 @@ giochi).
 - **Austin in Binotto GT (27 dicembre 2026, da provare e approvare, pista e torre rossa):** copiata da foto a 15 cm e rilievo
   laser (`docs/binotto-gt.md`, «Austin»). Provata nell'anteprima e coi cinque veicoli in automatico.
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Fuji.
-- **GT/Porsche:** è di un'altra sessione (ramo `claude/relaxed-hypatia-gfqckf`: `gt.glb`, `modelli.js`, `motori.js`, `guida.js`,
-  `viste.js`, `auto3d.js`): chi fa le piste non tocca quei file.
+- **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
+  menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal
+  proprietario. **Da provare:** pad vero e vibrazione nella Mini App, fluidità con la sfocatura, telefono, una corsa in due
+  (urti e scia).
+- **GT rifatta sulle foto (bocciata) e le sue luci:** non portate nel gioco, restano nel ramo `claude/relaxed-hypatia-gfqckf`.
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 
@@ -50,15 +53,6 @@ giochi).
   tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di
   quelle 13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). **Da provare** su staging,
   insieme alla fisica nuova. Per `main` serve un altro sì.
-- **Unire la fisica nuova con le piste (per la chat della fisica, ramo `claude/relaxed-hypatia-gfqckf`):** unire
-  **`origin/claude/peaceful-turing-qoij67`** nel ramo della fisica: ha gli stessi file di `staging` e una storia in
-  comune (`staging` no: git rifiuta). Provata l'unione il 26 dicembre 2026, `guida.js` e `pista.js` si uniscono da soli.
-  - Scontro vero solo in `public/binotto-gt/motori.js`: suoni di gomme, erba e ghiaia fatti in tutte e due le chat. Tenere
-    quelli della fisica, senza perdere l'eco del tunnel (`chiuso`, che abbassa anche il vento).
-  - Gli altri scontri sono timbri (`npm run stamp`, `npm run precarica`), `docs/stato.md` e la pagina di prova.
-  - Ora la ghiaia e l'asfalto delle vie di fuga ci sono davvero su tutte le piste, e i metri di ogni punto sono cambiati
-    (traguardi spostati): rivedere i punti scritti a mano nelle prove e nella pagina di prova. Poi rifare le prove di
-    `tests/binotto-gt*.test.mjs`.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.

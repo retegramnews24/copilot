@@ -12,7 +12,7 @@ import { LUSAIL } from './lusail.js?v=4c0b22a8a7';
 import { AUSTIN } from './austin.js';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=33a200066f';
+import { AUTODROMO, costruisciPista } from './pista.js?v=75688789d0';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [

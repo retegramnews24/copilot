@@ -15,29 +15,65 @@ const gettoniVassoio = w => w.vassoio?.coin?.gettoni || 0;
 let T = 1_000_000_000;
 
 // tempi impossibili o pista sbagliata
-assert.equal(walletCost({ type: 'wallet-record', game: 'binotto-gt', score: 30000, pista: 'autodromo' }), null);
-assert.equal(walletCost({ type: 'wallet-record', game: 'binotto-gt', score: giroMinimo('spa') - 1, pista: 'spa' }), null);
+assert.equal(
+  walletCost({ type: 'wallet-record', game: 'binotto-gt', score: 30000, pista: 'autodromo' }),
+  null
+);
+assert.equal(
+  walletCost({ type: 'wallet-record', game: 'binotto-gt', score: giroMinimo('spa') - 1, pista: 'spa' }),
+  null
+);
 assert.equal(
   walletCost({ type: 'wallet-record', game: 'binotto-gt', score: 200000, pista: 'pista-finta' }).pista,
   'autodromo'
 );
 
 // Autodromo: il record di prima (70 s) vale ancora; 71 s non lo batte, 69 s sì → 5 gettoni
-let w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'binotto-gt', score: 71000, pista: 'autodromo' }, T);
+let w = await useWallet(
+  ctx,
+  anna,
+  { type: 'wallet-record', game: 'binotto-gt', score: 71000, pista: 'autodromo' },
+  T
+);
 assert.equal(gettoniVassoio(w), 0);
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'binotto-gt', score: 69000, pista: 'autodromo' }, (T += 1000));
+w = await useWallet(
+  ctx,
+  anna,
+  { type: 'wallet-record', game: 'binotto-gt', score: 69000, pista: 'autodromo' },
+  (T += 1000)
+);
 assert.equal(gettoniVassoio(w), PRIZE_GETTONI, 'record battuto: 5 gettoni');
 // lo stesso giorno, battuto di nuovo: il record sale ma niente secondo premio sulla stessa pista
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'binotto-gt', score: 68000, pista: 'autodromo' }, (T += 1000));
+w = await useWallet(
+  ctx,
+  anna,
+  { type: 'wallet-record', game: 'binotto-gt', score: 68000, pista: 'autodromo' },
+  (T += 1000)
+);
 assert.equal(gettoniVassoio(w), PRIZE_GETTONI);
 assert.equal(store.get(RECORDS_KEY)['binotto-gt:autodromo'].score, 68000);
 // un'altra pista ha il suo record: il primo tempo lo fissa e basta, chi lo batte vince
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'binotto-gt', score: 150000, pista: 'monza' }, (T += 1000));
+w = await useWallet(
+  ctx,
+  anna,
+  { type: 'wallet-record', game: 'binotto-gt', score: 150000, pista: 'monza' },
+  (T += 1000)
+);
 assert.equal(gettoniVassoio(w), PRIZE_GETTONI);
-w = await useWallet(ctx, bruno, { type: 'wallet-record', game: 'binotto-gt', score: 149000, pista: 'monza' }, (T += 1000));
+w = await useWallet(
+  ctx,
+  bruno,
+  { type: 'wallet-record', game: 'binotto-gt', score: 149000, pista: 'monza' },
+  (T += 1000)
+);
 assert.equal(gettoniVassoio(w), PRIZE_GETTONI, 'Bruno batte Anna a Monza');
 // il giorno dopo Anna può vincere di nuovo all'Autodromo
-w = await useWallet(ctx, anna, { type: 'wallet-record', game: 'binotto-gt', score: 67000, pista: 'autodromo' }, (T += 25 * 3600000));
+w = await useWallet(
+  ctx,
+  anna,
+  { type: 'wallet-record', game: 'binotto-gt', score: 67000, pista: 'autodromo' },
+  (T += 25 * 3600000)
+);
 assert.equal(gettoniVassoio(w), 2 * PRIZE_GETTONI);
 // guida nuova: un record per pista e veicolo, da zero; quelli di prima restano
 const nuovo = (chi, score, auto, quando) =>
@@ -74,10 +110,28 @@ assert.equal(gettoniVassoio(w), primaDiSpa + PRIZE_GETTONI, 'si batte il record 
 await spa(170000);
 assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt:salite'].score, 189000);
 assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt'].score, 170000);
+// la GT con la fisica nuova: record da zero, quelli di prima restano e non si confrontano; le altre auto non cambiano
+const primaDiFisica = gettoniVassoio(await spa(188000, { salite: true }));
+w = await spa(200000, { salite: true, fisica: true });
+assert.equal(gettoniVassoio(w), primaDiFisica, 'il primo tempo fissa il record e basta');
+w = await spa(199000, { salite: true, fisica: true });
+assert.equal(gettoniVassoio(w), primaDiFisica + PRIZE_GETTONI);
+assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt:salite:pista'].score, 199000);
+assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt:salite'].score, 188000);
+await spa(210000, { auto: 'muscle', salite: true, fisica: true });
+assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:muscle:salite'].score, 210000);
 // l'Autodromo è rimasto in piano: i suoi record valgono ancora
 assert.equal(
-  walletCost({ type: 'wallet-record', game: 'binotto-gt', score: 80000, pista: 'autodromo', auto: 'gt', salite: true })
-    .salite,
+  walletCost({
+    type: 'wallet-record',
+    game: 'binotto-gt',
+    score: 80000,
+    pista: 'autodromo',
+    auto: 'gt',
+    salite: true
+  }).salite,
   undefined
 );
-console.log('PASS Binotto GT, record per pista e veicolo: gratis, 5 gettoni a chi lo batte, un premio al giorno per pista.');
+console.log(
+  'PASS Binotto GT, record per pista e veicolo: gratis, 5 gettoni a chi lo batte, un premio al giorno per pista.'
+);

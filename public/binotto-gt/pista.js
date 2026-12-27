@@ -644,13 +644,13 @@ export function fondo(pista, x, z, vicino) {
       lato: traverso(l.p, l.lat)
     };
   const su = rialzo(l.p, l.lat, l.avanti);
-  if (su.sopra) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p };
+  if (su.sopra) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p, alto: su.h };
   for (const [tipo, da, fino] of l.p.fasce[l.lat > 0 ? 1 : -1])
     if (a - m >= da && a - m <= fino)
       return tipo === 2
-        ? { tipo: 'ghiaia', presa: 0.5, rotola: 0.17, i: l.i, p: l.p }
-        : { tipo: 'fuga', presa: 0.97, rotola: 0.014, i: l.i, p: l.p };
-  return { tipo: 'erba', presa: 0.55, rotola: 0.09, i: l.i, p: l.p };
+        ? { tipo: 'ghiaia', presa: 0.5, rotola: 0.17, i: l.i, p: l.p, alto: su.h }
+        : { tipo: 'fuga', presa: 0.97, rotola: 0.014, i: l.i, p: l.p, alto: su.h };
+  return { tipo: 'erba', presa: 0.55, rotola: 0.09, i: l.i, p: l.p, alto: su.h };
 }
 
 // Barriere: se il mezzo dell'auto va oltre la barriera (meno mezza auto), la rimette dentro e le fa perdere velocità

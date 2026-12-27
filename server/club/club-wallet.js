@@ -413,7 +413,10 @@ export function walletCost(b) {
             ...(veicoloEsiste(b.auto) ? { auto: b.auto } : {}),
             // piste con le salite vere: record da zero (scelta del proprietario, 26 dicembre 2026). Chi ha ancora
             // aperto il gioco con la pista piana non manda «salite»: il suo tempo va al record vecchio
-            ...(veicoloEsiste(b.auto) && b.salite === true && conSalite(pista) ? { salite: true } : {})
+            ...(veicoloEsiste(b.auto) && b.salite === true && conSalite(pista) ? { salite: true } : {}),
+            // la GT con la sua fisica (docs/binotto-gt.md, «Fisica da pista»): record da zero (scelta del proprietario, 27
+            // dicembre 2026). Chi ha ancora aperto il gioco di prima non manda «fisica» e va al record vecchio
+            ...(b.auto === 'gt' && b.fisica === true ? { fisica: true } : {})
           }
         : null;
     }
@@ -543,9 +546,14 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     // «binotto-gt:<pista>» sono della guida di prima e restano come sono); il primo tempo lo fissa e basta, chi lo supera vince 5
     // gettoni, al massimo un premio al giorno per pista (senza gettone non c'è il biglietto che lo limita: scelta di
     // Claude da confermare, docs/binotto-gt.md)
-    // con le salite vere la chiave finisce con «:salite»: quelle senza sono della pista piana e restano come sono
+    // con le salite vere la chiave finisce con «:salite»: quelle senza sono della pista piana e restano come sono;
+    // con la fisica nuova della GT finisce con «:pista», per lo stesso motivo
     const chiave =
-      'binotto-gt:' + cost.pista + (cost.auto ? ':' + cost.auto : '') + (cost.salite ? ':salite' : '');
+      'binotto-gt:' +
+      cost.pista +
+      (cost.auto ? ':' + cost.auto : '') +
+      (cost.salite ? ':salite' : '') +
+      (cost.fisica ? ':pista' : '');
     w.gtPremi = w.gtPremi && typeof w.gtPremi === 'object' ? w.gtPremi : {};
     // il record dell'Autodromo di prima (chiave «binotto-gt») diventa quello della pista, la prima volta
     if (cost.pista === PISTA_BASE && !cost.auto) {
