@@ -136,6 +136,35 @@ function muro(gradi, kmh) {
   for (let i = 0; i < d.length; i += 4800)
     assert.ok(d.slice(i, i + 4800).reduce((t, x) => t + x * x, 0) / 4800 > 0.001, 'raschio continuo');
 }
+// il pilota delle altre auto: un giro di Spa pulito, e l'Eau Rouge fatta forte (sua richiesta: usciva troppo piano)
+{
+  const { creaPilota, traiettoria } = await import('/_prova-gt-pilota.js'),
+    { pistaDa } = await import('/binotto-gt/circuiti.js'),
+    { fondo: sotto } = await import('/binotto-gt/pista.js'),
+    pista = pistaDa('spa'),
+    { e, verso } = traiettoria(pista),
+    guida = creaPilota(pista),
+    i = Math.round(520 / pista.passo),
+    p = pista.punti[i],
+    a = F.nuovaAuto(p.x + p.sx * e[i], p.z + p.sz * e[i], verso[i], VEICOLI.gt);
+  Object.assign(a, { indice: i, u: 50, marcia: 4 });
+  Object.assign(a.guida, { contro: 1, stabile: 0.8, limite: 1 });
+  for (const w of a.ruote) w.giro = 50 / a.def.raggio;
+  let lenta = 999,
+    svelta = 0,
+    fuori = 0;
+  for (let k = 0; k < 240 * 45 && pista.punti[a.indice].s < 2300; k++) {
+    F.passo(a, { ...guida(a), aiuti: { abs: true, trazione: 2 } }, (x, z, da) => sotto(pista, x, z, da));
+    assert.ok(!urtaMuri(pista, a), 'il pilota tocca un muro');
+    const s = pista.punti[a.indice].s;
+    if (s > 950 && s < 1250) lenta = Math.min(lenta, a.u * 3.6);
+    if (s > 1500) svelta = Math.max(svelta, a.u * 3.6);
+    if (a.ruote.some(w => w.fondo === 'erba' || w.fondo === 'ghiaia')) fuori++;
+  }
+  assert.ok(lenta > 160, 'Eau Rouge a ' + lenta);
+  assert.ok(svelta > 243 && svelta < 260, 'Kemmel a ' + svelta);
+  assert.equal(fuori, 0, 'resta in pista');
+}
 // la scia: piena in coda, meno da lontano e di lato, niente davanti; a parità di gas si va più forte
 {
   const pista = dritta(1e6),

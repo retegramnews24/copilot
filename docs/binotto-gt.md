@@ -414,11 +414,17 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Scia** (sua richiesta; `_prova-gt-scia.js`, cursore «Scia»). Riferimento suo: in fondo al Kemmel si stacca a 250-255
   da soli e **circa 280 in scia**, secondo come si fa l'Eau Rouge. Dietro un'auto si toglie fino all'85% della resistenza
   dell'aria (`SCIA`, molto più del vero, per arrivare al suo numero): piena fino a 14 m, metà a circa 95, niente di lato.
-  Col pilota di prova: 241 da solo, 259-266 arrivando da 60-100 m. Vale anche per le altre auto. Tasti «Kemmel in scia» e
-  «Kemmel da soli», che scrivono la velocità di staccata. La spinta verso il basso in scia non cala. **Da provare.**
+  Col pilota di prova: 249 da solo, 276 restando dietro a chi parte 80 m davanti. Vale anche per le altre auto. Tasti «Kemmel in scia» e
+  «Kemmel da soli», che partono a 180 dal rettilineo prima dell'Eau Rouge
+  (sua richiesta: non in mezzo alla curva) e scrivono la velocità di staccata. Cursore «Forza della scia» nel pannello e in
+  pausa. La spinta verso il basso in scia non cala. **Da provare.**
+- **Pilota delle altre auto** (`_prova-gt-pilota.js`; il proprietario: «esce troppo lento dall'Eau Rouge»). Prima seguiva il
+  centro della strada e non contava la spinta dell'aria. Ora calcola per ogni pista la traiettoria con le curve più larghe
+  e la velocità giusta punto per punto: Eau Rouge a circa 168 invece di 110, un giro pulito su 13 piste su 14 (a Imola tocca
+  il bordo per un attimo). In gruppo può ancora mettere qualche ruota fuori. Cursore «Bravura delle altre auto».
 - **Vibrazione del DualSense** (`_prova-gt-pad.js`): non è mai andata perché Chrome su Windows non la dà a questi pad. Ora si
   parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
-  del browser. Provata con un pad finto, via cavo e via Bluetooth. **Da provare col pad vero.** Gli altri pad come prima.
+  del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.
 - Prove: `tests/binotto-gt-fisica-pista.test.mjs`, `tests/binotto-gt-urti.test.mjs`.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)

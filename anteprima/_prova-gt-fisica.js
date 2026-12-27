@@ -89,7 +89,6 @@ export const MANOPOLE = [
   ['freno', 'Freno', 0.6, 1.5, 0.05],
   ['fuori', 'Severità fuori pista', 0, 1.6, 0.1],
   ['tira', 'Una ruota fuori: quanto tira', 0, 2, 0.1],
-  ['scia', 'Scia', 0, 1.5, 0.05],
   ['urti', 'Quanto scompone un urto', 0, 2, 0.1],
   ['trail', 'Trail braking', 0, 2, 0.1],
   ['molle', 'Sospensioni (più alto = più dure)', 0.5, 5, 0.1],

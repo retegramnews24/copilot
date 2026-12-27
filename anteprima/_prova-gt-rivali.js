@@ -2,6 +2,7 @@
 // prova. Guidano da sole con la stessa fisica, si scansano se possono, e a comando vengono a toccare chi gioca. Solo conti.
 import { localizza, terreno } from '/binotto-gt/pista.js';
 import * as F from '/_prova-gt-fisica.js';
+import { creaPilota, traiettoria } from '/_prova-gt-pilota.js';
 import { mettiScia } from '/_prova-gt-scia.js';
 import { urtaMuri, urtaAuto } from '/_prova-gt-urti.js';
 
@@ -14,7 +15,8 @@ export const TOCCATE = {
   fianco: 'Sportellata'
 };
 
-export function creaRivali(pista, fondo, def) {
+export function creaRivali(pista, fondo, def, bravura) {
+  let pilota = null; // la traiettoria costa un attimo: si calcola solo se serve
   let auto = [];
   const n = pista.punti.length;
 
@@ -26,7 +28,7 @@ export function creaRivali(pista, fondo, def) {
     return Object.assign(q, {
       indice: ((i % n) + n) % n,
       lato,
-      corsia: lato,
+      corsia: 0,
       persa: 0,
       y: p.y,
       libera: 0,
@@ -43,18 +45,15 @@ export function creaRivali(pista, fondo, def) {
   };
 
   function comandi(q, tutte) {
-    // guida come se fosse spostata: così tiene la sua corsia
-    const p = pista.punti[q.indice],
-      finta = Object.create(q, {
-        x: { value: q.x - p.sx * q.corsia },
-        z: { value: q.z - p.sz * q.corsia }
-      });
-    const c = F.pilota(pista, finta, localizza, 0.72);
-    let voglio = q.lato;
+    // segue la sua traiettoria; per scansarsi o passare se ne sposta
+    const c = pilota(q, q.corsia);
+    let voglio = 0;
+    // in curva veloce si resta in fila: ci si sposta solo dove l'auto ha presa d'avanzo
+    const calmo = 1 - limita((Math.abs(q.r * q.u) - 5) / 6, 0, 1);
     for (const o of tutte) {
       if (o === q) continue;
       const [av, la] = rispetto(q, o);
-      if (av < 0 || av > 28 || Math.abs(la) > 2.6) continue;
+      if (av < -4.8 || av > 28 || Math.abs(la) > 2.6) continue;
       const chiude = q.u - o.u;
       voglio = limita(q.corsia + (la > 0 ? -3 : 3), -3.6, 3.6);
       if (av < 6.5 + Math.max(0, chiude) * 0.8 && Math.abs(la) < 2.1 && chiude > -1) {
@@ -62,7 +61,7 @@ export function creaRivali(pista, fondo, def) {
         c.freno = Math.max(c.freno, limita(chiude * 0.12, 0, 0.8));
       }
     }
-    q.corsia += limita(voglio - q.corsia, -2.2 * F.PASSO, 2.2 * F.PASSO);
+    q.corsia += limita(voglio - q.corsia, -2.2 * F.PASSO, 2.2 * F.PASSO) * calmo;
     return { ...c, cambioAMano: false, aiuti: { abs: true, trazione: 2 } };
   }
 
@@ -93,8 +92,11 @@ export function creaRivali(pista, fondo, def) {
     },
     // una sola auto davanti, a tanti metri e alla stessa velocità: per provare la scia
     davanti(mia, metri) {
-      auto = [nuova(mia.indice + Math.round(metri / pista.passo))];
+      const i = (mia.indice + Math.round(metri / pista.passo)) % n,
+        { e, verso } = traiettoria(pista);
+      auto = [nuova(i, e[i])];
       const q = auto[0];
+      q.h = verso[i];
       Object.assign(q, { u: mia.u, marcia: Math.max(1, mia.marcia) });
       for (const w of q.ruote) w.giro = mia.u / q.def.raggio;
     },
@@ -140,6 +142,7 @@ export function creaRivali(pista, fondo, def) {
     },
     // un passo per tutte. mia = l'auto di chi gioca; botta(b) = chi gioca è stato toccato
     passo(mia, c, botta) {
+      if (auto.length) pilota ??= creaPilota(pista, bravura);
       const tutte = [mia, ...auto];
       for (const q of tutte) mettiScia(pista, q, tutte);
       for (const q of auto) {

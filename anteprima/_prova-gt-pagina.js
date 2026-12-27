@@ -14,6 +14,7 @@ import { creaPausa } from '/_prova-gt-pausa.js';
 import { EFFETTI, PRONTI, creaVelocita } from '/_prova-gt-velocita.js';
 import { urtaMuri } from '/_prova-gt-urti.js';
 import { TOCCATE, creaRivali } from '/_prova-gt-rivali.js';
+import { traiettoria } from '/_prova-gt-pilota.js';
 import { creaPad } from '/_prova-gt-pad.js';
 import { creaBotti } from '/_prova-gt-botti.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
@@ -99,7 +100,8 @@ let rivali = null,
   rivaliSu = null, // la pista dove girano
   vestiti = [];
 function mettiRivali() {
-  if (rivaliSu !== pista) ((rivaliSu = pista), (rivali = creaRivali(pista, sotto4, VEICOLI.gt)));
+  if (rivaliSu !== pista)
+    ((rivaliSu = pista), (rivali = creaRivali(pista, sotto4, VEICOLI.gt, () => Number($('brave').value))));
   const quante = vecchia || automatico ? 0 : Number($('quante').value);
   rivali.metti(0);
   rivali.metti(quante, auto);
@@ -138,16 +140,29 @@ $('tocca').onchange = () => $('tocca').blur();
 $('tocca').oninput();
 // ascolto dei suoni uno per uno
 // --- scia sul Kemmel: si parte lanciati, e in fondo si legge la velocità di staccata
+for (const [id, dice] of [
+  ['brave', 'braven'],
+  ['sciaquanta', 'scian']
+]) {
+  $(id).oninput = () => ($(dice).textContent = Math.round($(id).value * 100) + '%');
+  $(id).onchange = () => $(id).blur();
+  $(id).oninput();
+}
 let provaKemmel = null;
 function kemmel(conScia) {
   if (vecchia) cambiaFisica(false);
   if (pista.id !== 'spa') (($('pista').value = 'spa'), $('pista').onchange());
   if (!accesa) $('via').onclick();
-  vaiA(1000);
-  auto.u = 43;
-  auto.marcia = 3;
+  // sul rettilineo prima dell'Eau Rouge, tutti e due già lanciati a 180 e sulla traiettoria giusta
+  const { e, verso } = traiettoria(pista),
+    i = Math.round(520 / pista.passo),
+    p = pista.punti[i];
+  mettiAuto({ x: p.x + p.sx * e[i], z: p.z + p.sz * e[i], h: verso[i], indice: i });
+  sporca(giro);
+  auto.u = 50;
+  auto.marcia = 4;
   for (const w of auto.ruote) w.giro = auto.u / auto.def.raggio;
-  if (conScia) rivali.davanti(auto, 60);
+  if (conScia) rivali.davanti(auto, 70);
   else rivali.metti(0);
   vestiRivali();
   provaKemmel = { conScia, max: 0, scia: 0 };
@@ -160,7 +175,7 @@ function guardaKemmel() {
     $('staccata').textContent =
       `Staccata del Kemmel ${provaKemmel.conScia ? 'in scia' : 'da soli'}: ${Math.round(provaKemmel.max * 3.6)} km/h`;
     provaKemmel = null;
-  } else if (s < 900 || s > 2300) provaKemmel = null;
+  } else if (s < 450 || s > 2300) provaKemmel = null;
 }
 $('kemmel').onclick = () => (kemmel(true), $('kemmel').blur());
 $('kemmelsolo').onclick = () => (kemmel(false), $('kemmelsolo').blur());
@@ -556,6 +571,13 @@ const pausa = creaPausa($('pausa'), {
   // gli stessi cursori del pannello a destra
   gruppi: [
     [
+      'Scia e altre auto',
+      [
+        ['sciaquanta', 'Forza della scia'],
+        ['brave', 'Bravura delle altre auto']
+      ]
+    ],
+    [
       'Effetti',
       [
         ...EFFETTI.map(([k, nome]) => ['ef-' + k, nome]),
@@ -791,6 +813,8 @@ function quadro(ora) {
       if (!forte || b.forza > forte.forza) forte = b;
       if (b.striscia > 1.5) ((raschio = b), (raschiaDa = ora));
     };
+    // la scia vale uguale per tutti
+    for (const q of [auto, ...rivali.auto]) q.guida.scia = Number($('sciaquanta').value);
     while (resto >= PASSO) {
       resto -= PASSO;
       F.passo(auto, c, sotto4, PASSO);
