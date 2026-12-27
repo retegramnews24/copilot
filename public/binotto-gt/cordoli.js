@@ -43,6 +43,7 @@ const COLORI = {
   lemans: ['#4f9bd6', '#f2f0ea', '#e9cf52', '#f2f0ea'],
   spa: ['#d42a24', '#f0c63a'],
   hockenheim: ['#3c9fd0', '#f2f0ea'],
+  lusail: ['#7a1c3e', '#f2f0ea'], // bordeaux e bianchi, visti nelle immagini della pista
   monza: ['#d42a24', '#f2f0ea', '#2c7a55', '#f2f0ea'],
   imola: ['#2f8f63', '#f2f0ea'],
   interlagos: ['#3f9a55', '#f3f0c4']

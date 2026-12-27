@@ -8,7 +8,7 @@ import { pistaDa, calendario, giriSu, giroMinimo, NURBURGRING, PISTE } from '../
 import { nuovaAuto, passo, PASSO, pilota } from '../public/binotto-gt/guida.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
-assert.deepEqual(calendario('monaco', 3), ['monaco', 'lemans', 'autodromo'], 'calendario: si ricomincia da capo');
+assert.deepEqual(calendario('lemans', 3), ['lemans', 'lusail', 'autodromo'], 'calendario: si ricomincia da capo');
 assert.equal(calendario('spa', 14).length, 14);
 // le tre configurazioni del Nürburgring: quelle scelte ci sono sempre, senza scelta c'è solo il GP
 assert.deepEqual(calendario('monaco', 3, ['nordschleife']), ['monaco', 'lemans', 'nordschleife']);
@@ -20,8 +20,8 @@ assert.deepEqual(calendario('hockenheim', 3, ['nurburgring-intero']), [
   'nurburgring-intero',
   'interlagos'
 ]);
-assert.equal(calendario('spa', PISTE.length, NURBURGRING).length, 17);
-assert.deepEqual(calendario('monaco', 3, 'boh'), ['monaco', 'lemans', 'autodromo']);
+assert.equal(calendario('spa', PISTE.length, NURBURGRING).length, 18);
+assert.deepEqual(calendario('monaco', 3, 'boh'), ['monaco', 'lemans', 'lusail']);
 assert.deepEqual(
   [3, 5, 10].map(g => giriSu('nordschleife', g)),
   [1, 2, 3]
@@ -124,7 +124,7 @@ await manda(anna, { type: 'via', tipo: 'campionato', gare: 3, giri: 3, pista: 'm
 let s = anna.stato();
 assert.equal(s.tipo, 'campionato');
 assert.equal(s.pista, 'monaco');
-assert.deepEqual(s.campionato.piste, ['monaco', 'lemans', 'autodromo']);
+assert.deepEqual(s.campionato.piste, ['monaco', 'lemans', 'lusail']);
 
 // una gara del campionato: Anna più veloce, Bruno più prudente
 async function gara(atteso) {
@@ -182,7 +182,7 @@ await room.alarm();
 s = await gara('lemans');
 clock += PAUSA_CAMPIONATO + 10;
 await room.alarm();
-s = await gara('autodromo');
+s = await gara('lusail');
 assert.equal(s.campionato.finito, true);
 assert.equal(s.campionato.classifica[0].id, 'tg:1');
 assert.equal(s.campionato.classifica[0].punti, 75, 'tre vittorie');

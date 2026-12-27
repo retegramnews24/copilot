@@ -3,12 +3,12 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=8ad9c07158';
-import { LARGHEZZA, alzata } from './pista.js?v=5291430255';
+import { largoCordolo, rialzo } from './cordoli.js?v=12d5f8be22';
+import { LARGHEZZA, alzata } from './pista.js?v=e7c4129e7a';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
-import { LUOGHI } from './luoghi.js?v=39a9b7fc6d';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=2a5c4aa313';
-import { faiPosto, R_MONZA } from './oggetti-posti.js?v=c768ecfe74';
+import { LUOGHI } from './luoghi.js?v=c860f09d64';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=398d6124f4';
+import { faiPosto, R_MONZA } from './oggetti-posti.js?v=3ce049401b';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -79,6 +79,7 @@ const STILE = {
   'nurburgring-intero': { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
   nordschleife: { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
   lemans: { case: 'citta', alberi: 'ctt', monti: 0, onde: 0 },
+  lusail: { case: 'mare', alberi: 'p', monti: 0, onde: 0.05, deserto: true },
   interlagos: { case: 'mattoni', alberi: 'ttp', monti: 10, onde: 0.6 },
   redbullring: { case: 'bosco', alberi: 'ccct', monti: 230, onde: 1.6 },
   monaco: { case: 'mare', alberi: 'ptp', monti: 260, onde: 0.6, verso: [0.01, -1], pietra: true }
@@ -679,7 +680,7 @@ function ponte(K, [x, z, gradi, largo, tipo]) {
 }
 
 // vie di fuga: asfalto (anche dipinto) e ghiaia stesi sul prato, negli stessi punti in cui li sentono le gomme (pista.js)
-const TINTE_FUGA = { 6: '#6b6d70', 1: '#8b8d8f', 3: '#b9564c', 4: '#4f7fae', 5: '#5f9378' };
+const TINTE_FUGA = { 6: '#6b6d70', 1: '#8b8d8f', 3: '#b9564c', 4: '#4f7fae', 5: '#5f9378', 7: '#c47a35', 8: '#46415f' };
 function fughe({ P, n, scena, largo }) {
   const pezzi = { asfalto: { pos: [], uv: [], col: [] }, ghiaia: { pos: [], uv: [], col: [] } },
     c = new THREE.Color();

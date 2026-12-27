@@ -26,6 +26,7 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 15 | Südtribüne del Motodrom | Hockenheim | **approvata** (27 dicembre 2026) |
 | 16 | Ponte a forma di gomma | Le Mans | **approvato** (27 dicembre 2026), nel gioco (`lemans_build.py`, `ponte-lemans.blend`) |
 | 17 | Palazzo dei box con la torre | Le Mans | **approvato** (27 dicembre 2026), nel gioco (`lemans_build.py`, `box-lemans.blend`) |
+| 18 | Palazzo degli ospiti con la tettoia rotonda | Lusail | **da approvare** (27 dicembre 2026), già al suo posto nel gioco (`lusail_build.py`, `palazzo-lusail.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -268,6 +269,14 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 - **Per il gioco:** la curva va adattata al raggio vero della pista (`R0` nello script); da lontano sedili come colore piatto.
 - **Nel gioco oggi** Hockenheim ha solo le tribune comuni.
 - In «Vista» la curva sud, il prato e i pini: indicativi, non si esportano.
+
+## 18. Palazzo degli ospiti di Lusail
+
+- `blender/palazzo-lusail.blend`, fatto da `blender/lusail_build.py`: base a doghe, terrazza coi pilastri, vetrata, terrazza alta e
+  tettoia bianca rotonda retta da alberi d'acciaio, con le lastre a rami sotto.
+- **Misure:** tettoia 60 m (dalle notizie), pianta 52 × 54 m e posto (dalla mappa). Piani e altezza (27,8 m) in proporzione da
+  una foto sola; **il retro è inventato uguale al davanti**. Al posto dello sponsor la scritta del circolo.
+- 7.364 triangoli, da lontano 3.664, 61 KB.
 
 ## Versioni leggere (vicino e lontano)
 

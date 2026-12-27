@@ -292,6 +292,18 @@ const PUNTI = {
     ['Discesa', 1574],
     ['Salita', 2586]
   ],
+  lusail: [
+    ['Partenza e box', 60],
+    ['Curva 1 e palazzo', 400],
+    ['Arancio curva 4', 1300],
+    ['Ghiaia curva 6', 1860],
+    ['Blu curva 7', 2300],
+    ['Ghiaia curva 10', 2800],
+    ['Blu curva 12', 3380],
+    ['Ghiaia curva 14', 3860],
+    ['Ultima curva', 4620],
+    ['Entrata box', 4920]
+  ],
   lemans: [
     ['Box e tribune', 60],
     ['Curva e ponte Dunlop', 480],

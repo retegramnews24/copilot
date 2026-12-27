@@ -12,7 +12,10 @@ giochi).
 
 - **Le Mans in Binotto GT (27 dicembre 2026, ponte e box approvati, su `staging`):** la prima delle piste del WEC
   mancanti (`docs/binotto-gt.md`, «Le Mans»). Da confermare: 1, 2 o 3 giri.
-- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Lusail.
+- **Lusail in Binotto GT (27 dicembre 2026, solo in locale):** senza foto aeree, col metodo di Melbourne scelto dal
+  proprietario (`docs/binotto-gt.md`, «Lusail»). Provata nell'anteprima col pilota automatico. **Da approvare:** il palazzo con
+  la tettoia rotonda (Blender) e la pista; poi il sì per caricarla su `staging`.
+- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Austin.
 - **GT/Porsche:** è di un'altra sessione (ramo `claude/relaxed-hypatia-gfqckf`: `gt.glb`, `modelli.js`, `motori.js`, `guida.js`,
   `viste.js`, `auto3d.js`): chi fa le piste non tocca quei file.
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia

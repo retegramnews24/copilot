@@ -4,7 +4,7 @@
 // barriere-3d.js. I muri colorati copiati dalla foto (fuori-pista.js: blocchi, muro verde) li disegna fuori-3d.js: qui
 // sono tratti di tipo `foto`.
 import { MISURE } from './barriere-misure.js?v=d457b0b076';
-import { alzata } from './pista.js?v=5291430255';
+import { alzata } from './pista.js?v=e7c4129e7a';
 
 // Regola di ogni pista dove la mappa non dice il materiale (barriere-misure.js). dritti e curve: g guardrail, m muretto.
 // I rettilinei dei box hanno sempre il muretto, davanti alle tribune c'è sempre la rete.
@@ -23,6 +23,7 @@ export const REGOLE = {
   'nurburgring-intero': { dritti: 'g', curve: 'g' },
   nordschleife: { dritti: 'g', curve: 'g' },
   lemans: { dritti: 'g', curve: 'g' },
+  lusail: { dritti: 'g', curve: 'g' },
   interlagos: { dritti: 'm', curve: 'g' },
   redbullring: { dritti: 'g', curve: 'g' },
   monaco: { dritti: 'g', curve: 'g', sempre: true } // strade di città: guardrail a tre lame, anche al traguardo

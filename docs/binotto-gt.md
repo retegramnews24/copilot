@@ -429,6 +429,28 @@ La prima delle piste del mondiale endurance (WEC) che mancavano. Le altre, una p
 - **Mancano**: il muretto dei box prima del traguardo, i dossi gialli a denti, i cordoli lontani dalla strada a Mulsanne.
 - Prova: `_prova-gt-guida.html?pista=lemans`, coi tasti dei punti famosi.
 
+## Lusail (27 dicembre 2026, richiesta del proprietario)
+
+La seconda pista del mondiale endurance (Qatar). **Foto aeree libere del Qatar non ce ne sono** (`docs/piste-da-fare.md`): scelta
+del proprietario, «Lusail come Melbourne». È una pista normale, 5,419 km, giri 3, 5 o 10; la forma sta in `lusail.js`.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Forma del giro | mappa f1-circuits, controllata con 97 giri di qualifica 2024 e 2025: le auto passano entro 6 m dalla linea |
+| Salite (4,2 m di dislivello) e traguardo | posizioni delle Formula 1 (TracingInsights) |
+| Corsia dei box, a destra | posizioni delle auto ai box: di lato è misurata, entrata (-470 m) e uscita (330 m) a una ventina di metri |
+| Vie di fuga dipinte: blu, arancio, viola, verde, rosso | colori del satellite Sentinel-2, 10 m a punto (`deserto` in `fughe-piste.py`) |
+| Edifici, tribuna da 418 m, palme | mappa |
+| Ghiaia: uscita delle curve 6, 14 e 16, esterno della 10 | curve dalle notizie sulla gara del 2025; **metri e larghezza a occhio** (`STRISCE`) |
+| Cordoli | **a regola, non misurati**; bordeaux e bianchi come nelle immagini della pista |
+| Larghezza della strada (12 m), barriere | **a regola, non misurate** |
+
+- **Attorno è sabbia**, non prato (`deserto` in `STILE`, `particolari.js`): solo il colore, si guida come sull'erba.
+- **In Blender** il palazzo degli ospiti con la tettoia rotonda, dentro la curva 1 (`docs/oggetti-piste.md`).
+- **Pilota automatico:** GT 2:37,7 lanciato, 249 km/h; furgone 3:29,3; cinque veicoli, zero urti e mai fuori, nessuna frenata sui dritti.
+- **Mancano:** il muretto dei box, il disegno vero dell'edificio dei box, i motivi disegnati dentro le zone dipinte, le luci di notte.
+- Prova: `_prova-gt-guida.html?pista=lusail`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -500,7 +522,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
 | Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m); all'Eau Rouge larghezze misurate | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
-| Monaco, Silverstone, Melbourne | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
+| Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |
 
 L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.

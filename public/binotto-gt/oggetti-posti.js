@@ -134,6 +134,24 @@ const SITI = {
       }
     ];
   },
+  // il palazzo degli ospiti con la tettoia rotonda, dentro la curva 1, dov'è sulla mappa: il davanti verso la curva
+  lusail: pista => {
+    const p = pista.punti[Math.round(500 / pista.passo)],
+      x = 441,
+      z = 63;
+    return [
+      {
+        file: 'palazzo-lusail',
+        x,
+        z,
+        gira: verso(p.x - x, p.z - z),
+        cambio: 200,
+        pianta: [-20, 20, -20, 20], // (il palazzo è quasi tondo, raggio 28: così gli angoli non finiscono in pista)
+        piano: true,
+        base: '#cfae82'
+      }
+    ];
+  },
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },
