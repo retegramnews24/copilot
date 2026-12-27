@@ -15,7 +15,7 @@ giochi).
   col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
   piccolo Karussell inclinati con le lastre, scritte per terra, nel campionato si sceglie quali delle tre configurazioni
   mettere. **Da provare:** guidarle davvero (fluidità su un computer vero, larghezza della strada, guardrail),
-  una corsa in due, il menu della stanza. **Da confermare:** 1, 2 o 3 giri in gara sulle due lunghe. Per la chat della
+  una corsa in due, il menu della stanza. **Confermato dal proprietario:** 1, 2 o 3 giri in gara sulle due lunghe. Per la chat della
   fisica: `pista.js` ora ha `mezza` per ogni punto al posto di `LARGHEZZA / 2`.
 - **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
   salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel

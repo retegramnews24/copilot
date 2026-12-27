@@ -390,7 +390,7 @@ resta in piano.
   sempre 6 m: usare quella, non `LARGHEZZA / 2`. Le prove di Binotto Rally fanno i loro punti senza `mezza`: vale 6 m.
 - **Luoghi:** un elenco solo, `LUOGHI.nordschleife`, per tutte e due. Solo queste due hanno il terreno vero tutto attorno
   (una quota ogni 100 m). La scena è spezzata in pezzi da 500 m (`aPezzi`, `scena.js`): si disegna solo quello che si vede.
-- **In corsa** (scelta di Claude, da confermare): gara da 1, 2 o 3 giri, si parte da 1, perché un giro sono 8-12 minuti. Il
+- **In corsa** (confermato dal proprietario): gara da 1, 2 o 3 giri, si parte da 1, perché un giro sono 8-12 minuti. Il
   miglior giro lascia finire l'ultimo giro. Record di tutti e premio come le altre piste.
 - **Pilota di prova:** Nordschleife GT 9:57, berlina 10:43, muscle 10:53, utilitaria 11:42, furgone 12:57; intero GT 12:19.
   Zero urti, mai fuori. Niente terreno sopra l'asfalto (controllato ogni 2 m).
