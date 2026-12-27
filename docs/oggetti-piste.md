@@ -9,8 +9,9 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | N. | Oggetto | Pista | Stato |
 | --- | --- | --- | --- |
 | 1 | Toro di Spielberg con l'arco | Red Bull Ring | **approvato** (27 dicembre 2026) |
-| 2 | Ruota panoramica | Suzuka | da guardare dal proprietario |
-| 3 | Statua di Senna al Tamburello | Imola | |
+| 2 | Ruota panoramica | Suzuka | **approvata** (27 dicembre 2026) |
+| 3 | Monumento a Senna al Tamburello | Imola | da guardare dal proprietario |
+| 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | richiesta del proprietario: si riusa quella di Suzuka, da preparare dopo Senna |
 | 4 | Podio sospeso sulla corsia dei box | Monza | |
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | |
 | 6 | Casinò | Monaco | |
@@ -43,3 +44,19 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
   perno e resta dritta. In Blender, Play: un giro in 40 secondi. Controllato nello script: girando non tocca niente.
 - Circa 43.400 triangoli, la metà nelle cabine ripetute; niente immagini, un materiale luminoso per le lampadine. Anche
   qui servirà una versione leggera per quando è lontana.
+
+## 3. Monumento a Senna, Imola
+
+- `blender/senna-imola.blend`, fatto da `blender/senna_imola_build.py`.
+- **Dalle descrizioni trovate:** bronzo di Stefano Pierotti (1997), Senna a grandezza naturale seduto su un cubo di bronzo,
+  mani sulle gambe, sguardo in basso, circa 2 m in tutto; tre rilievi e una scritta sulla base. Quella nel codice è in
+  piedi su un piedistallo: sbagliata.
+- **Senza foto, quindi inventati:** viso (non è un ritratto fedele), abito (qui la tuta da pilota), cosa mostrano i tre
+  rilievi (monoposto, casco, vittoria), parole della scritta («AYRTON SENNA, 1960 - 1994»), base di pietra.
+- Fiori e bandierine del Brasile stanno in un oggetto a parte (`omaggi`): si tolgono senza toccare il resto.
+- Circa 42.000 triangoli, tanti per una cosa di 2 m: nel gioco, vista dalla pista, ne serve una versione da qualche migliaio.
+
+## 3 bis. Ruota panoramica alla Nordschleife
+
+- Richiesta del proprietario (27 dicembre 2026): dopo la curva 1 si vede una ruota panoramica; usare quella di Suzuka già
+  fatta (`blender/ruota-suzuka.blend`). Si mette al suo posto quando gli oggetti entrano nel gioco.
