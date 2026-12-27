@@ -20,6 +20,7 @@ for (const { id } of PISTE) {
   for (const s of sitiDi(pista)) {
     quanti++;
     file(s.file);
+    if (s.sopra) continue; // il ponte di Le Mans scavalca la pista: piedi oltre le barriere, passerella a 6,5 m
     const q = contorno(s) || [s.x, s.z];
     for (const p of pista.punti)
       for (const [lato, erba] of [
@@ -52,7 +53,7 @@ for (const { id } of PISTE) {
           assert.ok(!dentro(v, e[i], e[i + 1]), id + ': una casa dentro un oggetto');
   }
 }
-assert.equal(quanti, 18, 'posti sulle piste');
+assert.equal(quanti, 22, 'posti sulle piste');
 for (const f of ['sopraelevata-monza', 'barche-monaco', 'vele-melbourne']) file(f);
 assert.equal(curveMonza().length, 80);
 console.log(

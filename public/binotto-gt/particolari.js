@@ -3,11 +3,12 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=c1f3ae54bc';
-import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
-import { LUOGHI } from './luoghi.js?v=0990023198';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4256035aa3';
-import { faiPosto, R_MONZA } from './oggetti-posti.js?v=1d8aa850ce';
+import { largoCordolo, rialzo } from './cordoli.js?v=12d5f8be22';
+import { LARGHEZZA, alzata } from './pista.js?v=b2fbbd0bca';
+import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
+import { LUOGHI } from './luoghi.js?v=c860f09d64';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=398d6124f4';
+import { faiPosto, R_MONZA } from './oggetti-posti.js?v=3ce049401b';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -17,7 +18,7 @@ export function luoghiDi(pista) {
   if (!pronti.has(id)) {
     // Nürburgring intero e Nordschleife hanno gli stessi luoghi, girati ognuno come la sua pista
     const L = pista.mappa
-      ? gira(LUOGHI.nordschleife, pista.mappa)
+      ? gira(LUOGHI[pista.mappa.luoghi], pista.mappa)
       : Object.hasOwn(LUOGHI, id)
         ? LUOGHI[id]
         : null;
@@ -77,6 +78,8 @@ const STILE = {
   // (il terreno attorno è quello vero, rilievo.js: niente monti aggiunti)
   'nurburgring-intero': { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
   nordschleife: { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
+  lemans: { case: 'citta', alberi: 'ctt', monti: 0, onde: 0 },
+  lusail: { case: 'mare', alberi: 'p', monti: 0, onde: 0.05, deserto: true },
   interlagos: { case: 'mattoni', alberi: 'ttp', monti: 10, onde: 0.6 },
   redbullring: { case: 'bosco', alberi: 'ccct', monti: 230, onde: 1.6 },
   monaco: { case: 'mare', alberi: 'ptp', monti: 260, onde: 0.6, verso: [0.01, -1], pietra: true }
@@ -677,7 +680,7 @@ function ponte(K, [x, z, gradi, largo, tipo]) {
 }
 
 // vie di fuga: asfalto (anche dipinto) e ghiaia stesi sul prato, negli stessi punti in cui li sentono le gomme (pista.js)
-const TINTE_FUGA = { 6: '#6b6d70', 1: '#8b8d8f', 3: '#b9564c', 4: '#4f7fae', 5: '#5f9378' };
+const TINTE_FUGA = { 6: '#6b6d70', 1: '#8b8d8f', 3: '#b9564c', 4: '#4f7fae', 5: '#5f9378', 7: '#c47a35', 8: '#46415f' };
 function fughe({ P, n, scena, largo }) {
   const pezzi = { asfalto: { pos: [], uv: [], col: [] }, ghiaia: { pos: [], uv: [], col: [] } },
     c = new THREE.Color();
@@ -951,6 +954,70 @@ function statua({ pieni }, { x, y, z, gira }, colore) {
 }
 
 const SIMBOLI = {
+  // Le Mans: fasce azzurre, blu, gialle e verdi dipinte fuori dalle curve e portali a traliccio (il ponte a forma di gomma e i
+  // box sono modelli di Blender, oggetti-posti.js)
+  lemans({ pieni, scena, P, pista, suolo }) {
+    const dipinte = new Mucchio();
+    const TINTE = { b: '#4f9fe0', n: '#2f55b8', g: '#ecd763', v: '#2f8a76' };
+    const punto = (s, lato, d, su) => {
+      const p = P[Math.round(s / pista.passo) % P.length],
+        l = lato * (p.mezza + Math.min(d, (lato > 0 ? p.erbaSx : p.erbaDx) - 0.4));
+      return [p.x + p.sx * l, p.y + su, p.z + p.sz * l];
+    };
+    for (const [tinta, lato, T] of FASCE)
+      for (let j = 1; j < T.length; j++) {
+        const [s0, a0, b0] = T[j - 1],
+          [s1, a1, b1] = T[j],
+          n = Math.max(1, Math.round((s1 - s0) / 4));
+        for (let k = 0; k < n; k++) {
+          const q = t => [s0 + (s1 - s0) * t, a0 + (a1 - a0) * t, b0 + (b1 - b0) * t],
+            [s, a, b] = q(k / n),
+            [z, c, d] = q((k + 1) / n),
+            F = [
+              punto(s, lato, a, 0.05),
+              punto(s, lato, b, 0.05),
+              punto(z, lato, d, 0.05),
+              punto(z, lato, c, 0.05)
+            ];
+          dipinte.faccia(lato > 0 ? F.reverse() : F, null, TINTE[tinta]);
+        }
+      }
+    // più avanti dell'asfalto nel disegno, altrimenti da lontano lui le copre
+    scena.add(
+      dipinte.mesh(
+        new THREE.MeshLambertMaterial({
+          vertexColors: true,
+          side: THREE.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -8,
+          polygonOffsetUnits: -8
+        })
+      )
+    );
+    for (const s of PORTALI) {
+      const p = P[Math.round(s / pista.passo)],
+        sx = p.mezza + p.erbaSx + 0.8,
+        dx = -(p.mezza + p.erbaDx + 0.8),
+        v = (l, y, t) => [p.x + p.sx * l + p.tx * t, y, p.z + p.sz * l + p.tz * t];
+      for (const t of [-0.6, 0.6]) {
+        for (const l of [sx, dx])
+          pieni.asta(
+            v(l, suolo(...[0, 2].map(i => v(l, 0, t)[i])) - 0.5, t),
+            v(l, p.y + 7.6, t),
+            0.14,
+            '#3b3f44'
+          );
+        for (const y of [6.4, 7.6]) pieni.asta(v(sx, p.y + y, t), v(dx, p.y + y, t), 0.12, '#3b3f44');
+        for (let l = dx, k = 0; l < sx - 0.1; l += 1.6, k++)
+          pieni.asta(
+            v(l, p.y + (k % 2 ? 7.6 : 6.4), t),
+            v(Math.min(sx, l + 1.6), p.y + (k % 2 ? 6.4 : 7.6), t),
+            0.05,
+            '#3b3f44'
+          );
+      }
+    }
+  },
   monza(K) {
     const { pieni, P, suolo, sullaPista, vicinoA, luci } = K;
     // l'anello di alta velocità del 1955: due curve di 313 m di raggio fatte coi pezzi di Blender (oggetti.js), i due

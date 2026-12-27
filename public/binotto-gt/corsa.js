@@ -5,9 +5,11 @@
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
-import { appoggio, localizza, postoGriglia } from './pista.js?v=c95c13730b';
+import { appoggio, localizza, postoGriglia } from './pista.js?v=b2fbbd0bca';
 import { vestiAuto } from './modelli.js?v=24423e7c5f';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
+import { defDi, eNuova } from './fisiche.js';
+import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
 import {
@@ -18,7 +20,7 @@ import {
   giriDi,
   giriSu,
   nomePista
-} from './circuiti.js?v=7af1b7df4f';
+} from './circuiti.js?v=a0e7c56d1a';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate
@@ -110,7 +112,7 @@ export function creaCorsa(opzioni) {
   function mettiDisegno(a) {
     a.nome.removeFromParent();
     a.disegno?.togli();
-    a.def = VEICOLI[veicolo];
+    a.def = defDi(veicolo);
     a.disegno = vestiAuto(veicolo, renderer, a.colori);
     a.disegno.gruppo.add(a.nome);
     a.disegno.gruppo.visible = false;
@@ -200,17 +202,26 @@ export function creaCorsa(opzioni) {
     nellAuto(a);
   }
 
-  // --- urti. A ogni passo della guida: la mia auto contro quelle che si toccano. Torna la forza (m/s)
+  // --- urti. A ogni passo della guida: la mia auto contro quelle che si toccano. Torna la botta più forte
+  // { tipo, forza (m/s), striscia, avanti, lato } o null. Con la fisica nuova conta il punto toccato (urti-pista.js)
   const corre = p => !!p?.inGara && p.arrivo == null && !p.finito;
   function urti(mia, t) {
-    let forte = 0;
+    const nuova = eNuova(veicolo);
+    let forte = null;
     for (const [id, a] of altri) {
       if (!a.solida || (a.x - mia.x) ** 2 + (a.z - mia.z) ** 2 > 400) continue;
       muovi(a, t);
       const { x, z, vx, vz, r } = a;
-      nelMondo(mia);
-      forte = Math.max(forte, contatto(mia, a));
-      nellAuto(mia);
+      let b;
+      if (nuova) {
+        b = urtaAuto(mia, a);
+        nelMondo(a);
+      } else {
+        nelMondo(mia);
+        b = { tipo: 'auto', forza: contatto(mia, a), striscia: 0 };
+        nellAuto(mia);
+      }
+      if (b && b.forza > (forte?.forza ?? 0)) forte = b;
       a.scarto.x += a.x - x;
       a.scarto.z += a.z - z;
       const dx = a.vx - vx,
@@ -226,23 +237,25 @@ export function creaCorsa(opzioni) {
       a.scarto.z -= dz * manca;
       if (ora - a.detto < 120) continue;
       a.detto = ora;
-      invia({ type: 'urto', a: id, x: tondo(dx), z: tondo(dz), r: tondo(limita(a.r - r, -3, 3)) });
+      const gira = nuova ? GIRA_MAX : 3;
+      invia({ type: 'urto', a: id, x: tondo(dx), z: tondo(dz), r: tondo(limita(a.r - r, -gira, gira)) });
     }
     return forte;
   }
-  // l'altro telefono ha visto un urto con me: se l'ho già sentito qui non si conta due volte
+  // l'altro telefono ha visto un urto con me: se l'ho già sentito qui non si conta due volte. Torna la botta o null
   function urtoDaFuori(mia, d) {
     const a = altri.get(d.da),
       ora = performance.now();
-    if (!a || fase() !== 'corsa' || !corre(io) || ora < miaLibera || ora - a.toccato < 300) return 0;
-    if (![d.x, d.z, d.r].every(Number.isFinite)) return 0;
+    if (!a || fase() !== 'corsa' || !corre(io) || ora < miaLibera || ora - a.toccato < 300) return null;
+    if (![d.x, d.z, d.r].every(Number.isFinite)) return null;
     a.toccato = ora;
+    if (eNuova(veicolo)) return riceviUrto(mia, d, a);
     nelMondo(mia);
     mia.vx += d.x;
     mia.vz += d.z;
     mia.r = limita(mia.r + d.r, -4, 4);
     nellAuto(mia);
-    return Math.hypot(d.x, d.z);
+    return { tipo: 'auto', forza: Math.hypot(d.x, d.z), striscia: 0 };
   }
 
   // ogni fotogramma: auto degli altri, invio della mia posizione, cruscotto della corsa
@@ -628,6 +641,8 @@ export function creaCorsa(opzioni) {
     ora: oraDalServer,
     urti,
     urtoDaFuori,
+    // le auto che si toccano adesso (per la scia)
+    solide: () => [...altri.values()].filter(a => a.solida && a.indice >= 0),
     // chi crea la corsa ha scelto un altro veicolo: cambiano le auto di tutti
     vesti(id) {
       veicolo = id;

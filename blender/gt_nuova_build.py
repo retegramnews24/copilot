@@ -2830,7 +2830,12 @@ def intero(ob):  # tutto il pezzo, non solo meta'
     bpy.data.meshes.remove(vecchia)
 
 
-def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materiali=(), pareti=(), asse='z', campo=.010, soglia=None):
+def vista(a):  # come si guarda il fianco: a = 0 dritto di lato, piu' grande = da piu' in alto. Da' piano (u, v), distanza e ritorno
+    c, s = math.cos(a), math.sin(a)
+    return (lambda p: (p[1], p[2] * c - p[0] * s)), (lambda p: p[0] * c + p[2] * s), (lambda u, v, h: Vector((h * c - v * s, u, v * c + h * s)))
+
+
+def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materiali=(), pareti=(), asse='z', campo=.010, soglia=None, solo=(), via=None):
     from mathutils.bvhtree import BVHTree
     from mathutils.geometry import delaunay_2d_cdt
     from mathutils.interpolate import poly_3d_calc
@@ -2838,6 +2843,8 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
 
     if asse == 'z':
         piano, alto, spazio = (lambda c: (c[0], c[1])), (lambda c: c[2]), (lambda u, v, h: Vector((u, v, h)))
+    elif asse != 'y':  # di lato, guardando da un po' piu' in alto: asse = inclinazione in radianti
+        piano, alto, spazio = vista(asse)
     else:
         piano, alto, spazio = (lambda c: (c[0], c[2])), (lambda c: -c[1]), (lambda u, v, h: Vector((u, -h, v)))
     su = spazio(0, 0, 1)
@@ -2848,7 +2855,7 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
     MA = [p.material_index for p in me0.polygons]
     U = np.array([piano(v) for v in V])
     si = da_rifare(U)
-    togli = {i for i, f in enumerate(F) if all(si[k] for k in f) and (me0.polygons[i].normal.dot(su) > .15 or me0.polygons[i].area < 1.5e-6)}
+    togli = {i for i, f in enumerate(F) if (all if asse in ('z', 'y') else any)(si[k] for k in f) and (me0.polygons[i].normal.dot(su) > .15 or me0.polygons[i].area < 1.5e-6)}
     orig = sorted(i for i in togli if me0.polygons[i].area > 1e-9 and me0.polygons[i].normal.dot(su) > .15)
     sotto = BVHTree.FromPolygons(V, [F[i] for i in orig])
     tutta = BVHTree.FromPolygons(V, F)
@@ -2864,7 +2871,8 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
             w = poly_3d_calc(K, c)
             n = sum((a * q for q, a in zip(NC[f], w)), Vector()).normalized()
             q = sum((a * (c - (c - k).dot(m) * m) for k, m, a in zip(K, NC[f], w)), Vector())
-            c = c * .25 + q * .75
+            m = .75 * min(max((n.dot(su) - .45) / .35, 0), 1) if asse == 0 else 0 if asse not in ('z', 'y') else .75  # di lato si resta di piu' sulle facce di partenza
+            c = c * (1 - m) + q * m
             # la correzione sposta un filo anche in pianta: si torna sulla verticale
             du, dv = u - piano(c)[0], v - piano(c)[1]
             a, b = piano(n)
@@ -2880,12 +2888,41 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
     lati = [tuple(e) for e, k in lati.items() if k == 1]
     bordo = sorted({k for e in lati for k in e})
     posto = {k: i for i, k in enumerate(bordo)}
-    P2 = [tuple(U[k]) for k in bordo]
+    P2, pieghe = [tuple(U[k]) for k in bordo], {}
     E2 = [(posto[a], posto[b]) for a, b in lati]
     for C, chiuso in linee:
         b = len(P2)
         P2.extend(map(tuple, C))
         E2.extend((b + i, b + (i + 1) % len(C)) for i in range(len(C) if chiuso else len(C) - 1))
+    if asse not in ('z', 'y'):  # le pieghe della pelle di partenza restano dove sono
+        tolte, spig = set(orig), {}
+        for i in orig:
+            f = F[i]
+            for a, b in zip(f, f[1:] + f[:1]):
+                spig.setdefault((min(a, b), max(a, b)), []).append(i)
+        for (a, b), fs in spig.items():
+            if len(fs) != 2 or me0.polygons[fs[0]].normal.dot(me0.polygons[fs[1]].normal) > math.cos(math.radians(5)):
+                continue
+            t = np.linspace(0, 1, max(int(np.linalg.norm(U[a] - U[b]) / .006), 1) + 1)[:, None]
+            q = U[a] * (1 - t) + U[b] * t
+            va = np.min([lontano_da(q, C, k) for C, k in linee], 0) > .0022
+            ids = []
+            for i, (p, k) in enumerate(zip(q, va)):
+                v = a if i == 0 else b if i == len(q) - 1 else None
+                if v in posto:
+                    ids.append(posto[v])
+                elif not k:
+                    ids.append(None)
+                else:
+                    if v is None or v not in pieghe:
+                        P2.append(tuple(p))
+                        if v is not None:
+                            pieghe[v] = len(P2) - 1
+                        ids.append(len(P2) - 1)
+                    else:
+                        ids.append(pieghe[v])
+            mezzi_ = np.min([lontano_da((q[1:] + q[:-1]) / 2, C, k) for C, k in linee], 0) > .0022
+            E2.extend((i, j) for i, j, k in zip(ids, ids[1:], mezzi_) if i is not None and j is not None and k and i != j)
     lo, hi = U[bordo].min(0), U[bordo].max(0)
     for s in (.005, .0075, .012):
         nx, ny = int((hi[0] - lo[0]) / s) + 2, int((hi[1] - lo[1]) / (s * .866)) + 2
@@ -2897,6 +2934,8 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
         G = np.array([q for q in G if sotto.ray_cast(spazio(q[0], q[1], 6), -su)[0]]).reshape(-1, 2)
         for B in buchi:
             G = G[~sta_dentro(G, B)] if len(G) else G
+        for B in solo:
+            G = G[sta_dentro(G, B)] if len(G) else G
         kd = KDTree(len(P2))
         for i, q in enumerate(P2):
             kd.insert((q[0], q[1], 0), i)
@@ -2908,6 +2947,8 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
     ok = np.array([sotto.ray_cast(spazio(c[0], c[1], 6), -su)[0] is not None for c in cen])
     for B in buchi:
         ok &= ~sta_dentro(cen, B)
+    for B in solo:
+        ok &= sta_dentro(cen, B)
     ff = [tuple(f) for f, k in zip(ff, ok) if k]
     usati = sorted({k for f in ff for k in f})
 
@@ -2994,12 +3035,19 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
     H, N = pelle(Qu)
     storti = ~np.isfinite(H)
     for i in np.where(storti)[0]:  # sul filo del bordo
-        c, n, f, _ = sotto.find_nearest(spazio(Qu[i][0], Qu[i][1], np.nanmean(H)))
+        h0 = np.nanmean(H)
+        if asse not in ('z', 'y'):  # di lato: si parte dalla profondita' del punto buono piu' vicino
+            buoni = np.where(~storti)[0]
+            h0 = H[buoni[((Qu[buoni] - Qu[i]) ** 2).sum(1).argmin()]]
+        c, n, f, _ = sotto.find_nearest(spazio(Qu[i][0], Qu[i][1], h0))
         H[i], N[i] = alto(c), n
     Z = quota(Qu, H)
     PE = pendenza(Qu, sotto, orig)
     # i vecchi punti attorno seguono la stessa regola
     tenuti = [i for i in range(len(F)) if i not in togli]
+    if via:
+        butta = via(np.array([p.center for p in me0.polygons]))
+        tenuti = [i for i in tenuti if not butta[i]]
     vivi = sorted({k for i in tenuti for k in F[i]})
     hv = np.array([alto(V[k]) for k in vivi])
     dz = quota(U[vivi], hv) - hv
@@ -3062,7 +3110,8 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
                 m = sum((q for q in attorno[k] if q.normalized().dot(d) > .85), Vector())
                 GN.append(m.normalized() if m.length > 1e-15 else d)
     # pareti dei buchi: scendono dritte dal contorno
-    for C, fondo, tinta in pareti:
+    for C, fondo, tinta, *segno in pareti:
+        segno = segno[0] if segno else 1
         C = np.asarray(C)
         kd = KDTree(len(usati))
         for i, k in enumerate(usati):
@@ -3071,21 +3120,23 @@ def rifai(ob, da_rifare, quota, linee, buchi=(), passo=None, colore=None, materi
         ids = []
         for q in C:
             _, i, d = kd.find((q[0], q[1], 0))
-            assert d < 2e-5, d
-            ids.append(nuovo[usati[i]])
+            assert d < 2e-5 or asse not in ('z', 'y'), d
+            ids.append(nuovo[usati[i]] if d < 2e-5 else None)
         basso = fondo(C)
-        no = -(scosta(C, 1) - C)
+        no = -(scosta(C, 1) - C) * segno
         file = [ids]
         for t in (.25, .6, 1):
             b = len(GV)
             for q, i, z in zip(C, ids, basso):
-                h = alto(GV[i])
+                h = alto(GV[i]) if i is not None else z  # fuori dalla pelle: niente parete
                 GV.append(spazio(q[0], q[1], h + (z - h) * t))
             file.append(list(range(b, b + len(C))))
         n3 = [spazio(a, b, 0).normalized() for a, b in no]
         for A, B in zip(file, file[1:]):
             for i in range(len(C)):
                 j = (i + 1) % len(C)
+                if ids[i] is None or ids[j] is None:
+                    continue
                 q, nn = [A[i], A[j], B[j], B[i]], [n3[i], n3[j], n3[j], n3[i]]
                 a, b, c = GV[q[0]], GV[q[1]], GV[q[2]]
                 if (b - a).cross(c - a).dot(nn[0]) < 0:
@@ -3671,4 +3722,942 @@ CHIUSURE = fai_chiusure()
 TRAINO = fai_traino()
 
 
-result = {'prese': PRESE, 'fari': FARI, 'passaruota': VANI, 'ruote': RUOTE, 'pezzi': PEZZI, 'alette': ALETTE, 'splitter_mm': SCARTO_SPLITTER, 'punti': len(chiavi), 'facce': len(facce), 'errore_max_mm': round(err * 1000, 2), 'disteso_mm': DISTESO, 'bocca_cofano': BOCCA_COFANO, 'montanti': MONTANTI, 'sfoghi': SFOGHI, 'chiusure': CHIUSURE, 'traino': TRAINO}
+# --- FIANCO, dalle foto della GT3 R 2026: porta, vetri laterali e sottoporta tagliati in pezzi veri, sfogo a lamelle dietro la ruota
+# davanti, presa d'aria con la rete dietro la porta, maniglia e specchietti. Le linee sono (y, z), viste di lato; si lavora sul lato sinistro.
+CINTURA = [(-.600, .8225), (-.45, .8235), (-.15, .8235), (.28, .8215), (.485, .8225), (.55, .8240), (.82, .8390), (1.00, .8550), (1.09, .8660), (1.130, .8780)]
+TETTO_V = [(1.130, .8780), (1.1480, .8980), (1.1300, .9200), (1.05, .9520), (.95, .9850), (.83, 1.0230), (.70, 1.0570), (.55, 1.0880), (.42, 1.1035), (.28, 1.1130), (.15, 1.1160),
+           (.03, 1.1120), (-.06, 1.0990), (-.177, 1.0660), (-.333, .9890), (-.487, .8935), (-.600, .8225)]
+DIETRO_P = [(.485, .8225), (.512, .770), (.533, .715), (.540, .665), (.534, .605), (.515, .535), (.485, .470), (.445, .400), (.395, .335), (.355, .2985)]
+SOTTO_P = [(.355, .2985), (.320, .2775), (.265, .2540), (.170, .2350), (.05, .2265), (-.2, .2210), (-.5, .2165), (-.70, .2140), (-.95, .2135)]
+ANGOLO_P = [(-.95, .7830), (-.70, .7840), (-.655, .7860), (-.634, .7910), (-.618, .8030), (-.600, .8225)]  # davanti: dal vetro all'angolo della fuga del parafango
+MONTANTE_B = [(.4700, .8215), (.5560, 1.0880)]  # tra finestrino e vetrino dietro
+ZONA_NERA = [(-.405, .858), (-.300, .930), (-.165, 1.018), (-.045, 1.060), (.12, 1.077), (.30, 1.075), (.44, 1.064), (.492, 1.040), (.452, .858)]  # la parte trasparente
+SFOGO_L = [(-.60, .7010, 1), (-.72, .6990, 0), (-.80, .6955, 0), (-.848, .6915, 0), (-.873, .6825, 0), (-.888, .6620, 0), (-.8855, .6350, 0), (-.8660, .5830, 0),
+           (-.8400, .5240, 0), (-.8235, .4850, 0), (-.8080, .4350, 0), (-.7985, .4000, 0), (-.7880, .3800, 0), (-.7680, .3735, 0), (-.60, .3735, 1)]
+ORLO_PANN = [(.36, -.7670), (.40, -.7680), (.495, -.7760), (.52, -.7815), (.57, -.7900), (.628, -.8050), (.692, -.8360), (.71, -.846)]  # dove finisce il pannello incassato (z, y)
+PRESA_L = [(.6000, .7190, 1), (.68, .7200, 0), (.745, .7200, 0), (.778, .7130, 0), (.7955, .6920, 0), (.7930, .6480, 0), (.7560, .5766, 0), (.6860, .4750, 0), (.6100, .4180, 0), (.5400, .3930, 0),
+           (.4960, .3890, 1), (.5080, .4080, 0), (.5340, .4470, 0), (.5630, .5020, 0), (.5850, .5640, 0), (.5970, .6300, 0)]
+MANIGLIA = (.345, .6180)  # centro (y, z)
+VETRO_NERO = materiale('gtn_vetro_bordo', (0.012, 0.012, 0.013), 0.55)
+VETRO_NERO.diffuse_color = (0.045, 0.045, 0.05, 1)
+VETRO_CHIARO = materiale('gtn_vetro_chiaro', (0.30, 0.36, 0.40), 0.03)
+VETRO_CHIARO.diffuse_color = (0.42, 0.50, 0.56, 0.13)  # trasparente anche nella vista normale
+VETRO_CHIARO.surface_render_method = 'BLENDED'
+next(n for n in VETRO_CHIARO.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Alpha'].default_value = 0.13
+SPECCHIO = materiale('gtn_specchio', (0.75, 0.78, 0.82), 0.04, 1.0)
+SPECCHIO.diffuse_color = (0.50, 0.55, 0.60, 1)
+SPECCHIO.metallic = .4
+RETE = materiale('gtn_rete', (0.05, 0.05, 0.055), 0.4, 0.5)
+RETE.diffuse_color = (0.17, 0.17, 0.18, 1)
+BORDO_T = (.0024, .0015, .0007, 0)  # anelli del bordo tondo
+
+
+def linea_p(*tratti):  # contorno chiuso fatto di tratti di linea, spigoli appena tondi
+    P = np.vstack([t if k == 0 else t[1:] for k, t in enumerate(tratti)])
+    if np.linalg.norm(P[0] - P[-1]) < 1e-6:
+        P = P[:-1]
+    P = ripassa(np.vstack([P, P[:1]]), .001)[:-1]
+    for _ in range(9):
+        P = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4
+    return giro_orario(ripassa(np.vstack([P, P[:1]]), .0045)[:-1])
+
+
+def pelle_x(albero, y, z):
+    h = albero.ray_cast(Vector((1.6, y, z)), Vector((-1, 0, 0)))
+    return h[0].x if h[0] and h[0].x > .45 else np.nan
+
+
+def fondo_liscio(albero, Q, grado=6):  # la pelle in quella zona come superficie liscia x(y, z), anche dove poi si fora
+    H = np.array([pelle_x(albero, *q) for q in Q])
+    ok = np.isfinite(H)
+    Q, H = Q[ok], H[ok]
+    m, s = Q.mean(0), np.abs(Q - Q.mean(0)).max(0)
+    base = lambda q: np.stack([a ** i * b ** j for a, b in [((np.asarray(q, float).reshape(-1, 2) - m) / s).T] for i in range(grado + 1) for j in range(grado + 1 - i)], 1)
+    co, *_ = np.linalg.lstsq(base(Q), H, rcond=None)
+    return (lambda y, z: float((base([(y, z)]) @ co)[0])), float(np.abs(base(Q) @ co - H).max())
+
+
+INCL = math.radians(38)  # il fianco si taglia guardandolo da un po' piu' in alto: cosi' anche la base del montante si vede bene
+
+
+def tocca(albero, q, a=INCL):  # punto e normale della pelle sotto al punto (u, v) della vista
+    _, alto, spazio = vista(a)
+    h = albero.ray_cast(spazio(q[0], q[1], 3), -spazio(0, 0, 1))
+    return (h[0], h[1], alto(h[0])) if h[0] and h[0].x > .45 else None
+
+
+def nella_vista(albero, P, a=INCL):  # contorno (y, z) visto di lato -> contorno nella vista inclinata, passando per la pelle
+    X = np.array([pelle_x(albero, *q) for q in P])
+    ok = np.isfinite(X)
+    i = np.arange(len(P))
+    X = np.interp(i, i[ok], X[ok], period=len(P))
+    piano = vista(a)[0]
+    Q = np.array([piano((x, y, z)) for x, (y, z) in zip(X, P)])
+    for _ in range(6):
+        Q = (np.roll(Q, 1, 0) + 2 * Q + np.roll(Q, -1, 0)) / 4
+    return giro_orario(ripassa(np.vstack([Q, Q[:1]]), .0045)[:-1])
+
+
+def strettoia(albero, C):  # dove la pelle e' inclinata la fuga nella vista va stretta, cosi' quella vera resta di 3 mm
+    N = scosta(C, 1) - C
+    e = .0025
+    H = lambda q: (lambda t: t[2] if t else np.nan)(tocca(albero, q))
+    g = (np.array([H(q) for q in C + N * e]) - np.array([H(q) for q in C - N * e])) / (2 * e)
+    k = np.where(np.isfinite(g), 1 / np.sqrt(1 + np.minimum(np.abs(np.nan_to_num(g)), 4) ** 2), 1)
+    for _ in range(12):
+        k = (np.roll(k, 1) + 2 * k + np.roll(k, -1)) / 4
+    return k[:, None]
+
+
+def intaglia(ob, P, albero, tieni, giu=0, colore=None, materiali=(), altre=(), banda=.022):
+    # taglia la pelle lungo il contorno P: tieni=True lascia solo il pezzo dentro, False lascia il foro. Bordi tondi e pareti di 12 mm
+    v = -1 if tieni else 1
+    P = nella_vista(albero, P)
+    k = strettoia(albero, P)
+    C = scosta(P, v * MEZZA * k)
+    vivi = np.array([q for q in C if tocca(albero, q)])
+    piano = vista(INCL)[0]
+    vicino = lambda Q: a_pezzi(lambda q: np.sqrt(((q[:, None] - vivi[None]) ** 2).sum(2).min(1)), Q, 2000) < banda
+    da = lambda Q: vicino(Q) | (sta_dentro(Q, C) != tieni)
+
+    def via(c):
+        q = np.stack(piano(c.T), 1)
+        return (sta_dentro(q, C) != tieni) & (c[:, 0] > .45) | (c[:, 0] <= .45) & tieni
+
+    tondi, sfuma_ = anelli(C, [v * d * k for d in BORDO_T], albero, INCL)
+    quota = lambda Q, b: b - giu - smussato(np.maximum(v * col_segno(Q, C), 0), TONDO_F) * sfuma_(Q)
+    pav = lambda q: np.array([(lambda t: t[2] - giu - PARETE_F if t else 0)(tocca(albero, p)) for p in q])
+    linee = tondi + list(altre)
+    n = rifai(ob, da, quota, linee, () if tieni else (C,), None, colore, materiali, [(C, pav, 0, v)], INCL, 0, None, (C,) if tieni else (), via)
+    return C, n
+
+
+def nastro(p, albero, L, largo=.0055, giu=PARETE_F + .001):  # fondo nero sotto a una fuga
+    P, N = [], []
+    for y, z in ripassa(np.asarray(L, float), .010):
+        x = pelle_x(albero, y, z)
+        if np.isfinite(x):
+            h = albero.find_nearest(Vector((x, y, z)))
+            P.append(np.array(h[0]))
+            N.append(np.array(h[1]))
+    P, N = np.array(P), liscia(np.array(N), 12)
+    T = np.gradient(P, axis=0)
+    B = np.cross(T, N)
+    B /= np.linalg.norm(B, axis=1)[:, None]
+    p.fascia(p.punti(P - N * giu + B * largo), p.punti(P - N * giu - B * largo), 0, False)
+
+
+def anelli(C, passi, albero, a, aria=.006):  # le linee del bordo tondo: si fermano un po' prima di dove il contorno esce dalla pelle, e li' il tondo sfuma
+    ok = np.array([tocca(albero, q, a) is not None for q in C])
+    fine = C[ok & (~np.roll(ok, 1) | ~np.roll(ok, -1))]
+    if not len(fine):
+        return [(scosta(C, d), True) for d in passi], lambda Q: 1
+    lonta = lambda Q: a_pezzi(lambda q: np.sqrt(((q[:, None] - fine[None]) ** 2).sum(2).min(1)), Q, 2000)
+    si = ok & (lonta(C) > aria)
+    linee = [(C, True)]
+    giro = int(np.where(~si)[0][0])
+    si_ = np.roll(si, -giro)
+    inizi = np.where(si_ & ~np.roll(si_, 1))[0]
+    fini = np.where(si_ & ~np.roll(si_, -1))[0]
+    for d in passi:
+        if np.max(np.abs(d)) < 1e-9:
+            continue
+        R = np.roll(scosta(C, d), -giro, 0)
+        linee += [(R[p:q + 1], False) for p, q in zip(inizi, fini) if q - p > 1]
+    return linee, lambda Q: morbido((lonta(Q) - aria) / .009)
+
+
+def gemello(nome, me, dal):  # pezzo nuovo che parte dalla stessa pelle
+    ob = bpy.data.objects.new('gtn_' + nome, me.copy())
+    ob.data.name = nome
+    raccolta.objects.link(ob)
+    ob.modifiers.new('specchio', 'MIRROR').use_mirror_merge = False
+    return ob
+
+
+def avvita(p, albero, punti_, r=.0062, mat=(0, 1), h=0):  # vite con la sua rondella, dritta sulla pelle
+    for y, z in punti_:
+        q = albero.ray_cast(Vector((1.6, y, z)), Vector((-1, 0, 0)))
+        n = q[1]
+        a = n.orthogonal().normalized()
+        b = n.cross(a)
+        posa = lambda u, v, w, c=q[0], a=a, b=b, n=n: c + a * u + b * v + n * (w + h)
+        giri = [p.punti([posa(s * math.cos(t), s * math.sin(t), w) for t in np.linspace(0, 2 * np.pi, 24, endpoint=False)]) for w, s in ((-.0012, r * 1.6), (.0008, r * 1.6), (.0013, r * 1.45), (.0013, r * .9))]
+        for A, B in zip(giri, giri[1:]):
+            p.fascia(A, B, mat[0])
+        vite(p, posa, 0, 0, r, mat[1], .0012)
+
+
+def spiana_montante(me):  # la piega sotto al montante davanti non c'e' sull'auto vera: si spiana prima di tagliare il vetro
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    zona = lambda c: c.x > .6 and -.70 < c.y < -.30 and c.z > .795
+    piega = [(e.verts[0].co + e.verts[1].co) / 2 for e in bm.edges if len(e.link_faces) == 2 and zona(e.verts[0].co) and zona(e.verts[1].co) and e.verts[0].co.z > .80 + .0
+             and e.calc_face_angle(0) > math.radians(14)]
+    piega = [c for c in piega if c.z > .8225 + .62 * (c.y + .640) - .014]  # solo quella del montante, non la cintura
+    peso = {}
+    for v in bm.verts:
+        if zona(v.co) and piega:
+            d = min((v.co - c).length for c in piega)
+            k = float(morbido(1.6 * (1 - d / .034)) * morbido((v.co.y + .690) / .05) * morbido((-.360 - v.co.y) / .09))
+            if k > .001 and not any(e.is_boundary for e in v.link_edges):
+                peso[v] = k
+    for _ in range(140):
+        nuovi = {v: v.co.lerp(sum((e.other_vert(v).co / max(e.calc_length(), 1e-4) for e in v.link_edges), Vector()) / sum(1 / max(e.calc_length(), 1e-4) for e in v.link_edges), .5 * k) for v, k in peso.items()}
+        for v, c in nuovi.items():
+            v.co = c
+    bm.normal_update()
+    dove = {v.index: v.co.copy() for v in peso}
+    norme = {v.index: v.normal.copy() for v in peso}
+    pesi = {v.index: k for v, k in peso.items()}
+    bm.free()
+    NC = [Vector(c.vector) for c in me.corner_normals]
+    for l, lo_ in enumerate(me.loops):
+        if lo_.vertex_index in norme:
+            k = min(pesi[lo_.vertex_index] * 4, 1)
+            NC[l] = (NC[l] * (1 - k) + norme[lo_.vertex_index] * k).normalized()
+    for i, c in dove.items():
+        me.vertices[i].co = c
+    me.normals_split_custom_set([tuple(n) for n in NC])
+    me.update()
+    return len(dove)
+
+
+def taglia_fianco():
+    ob = bpy.data.objects['gtn_carrozzeria']
+    me = ob.data
+    # il vetro laterale di prima era solo un colore: torna vernice, poi i vetri diventano pezzi
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    f0 = min((f for f in bm.faces if f.material_index == 1), key=lambda f: (f.calc_center_median() - Vector((.73, 0, .93))).length)
+    visti, pila = {f0}, [f0]
+    while pila:
+        for e in pila.pop().edges:
+            for g in e.link_faces:
+                if g.material_index == 1 and g not in visti:
+                    visti.add(g)
+                    pila.append(g)
+    lato_v = [f.index for f in visti]
+    bm.free()
+    for i in lato_v:
+        me.polygons[i].material_index = 0
+    spiana_montante(me)
+    bpy.context.view_layer.update()
+    pelle = alberi('gtn_carrozzeria')
+    # la linea del sottoporta finisce su un punto vero del bordo del passaruota
+    fine = min((v.co for v in me.vertices if .825 < v.co.y < .86 and v.co.x > .98), key=lambda c: abs(c.z - .300))
+    CI, TE, DI, SO, AN, MB = (filo(q, passo=.003) for q in (CINTURA, TETTO_V, DIETRO_P, SOTTO_P, ANGOLO_P, MONTANTE_B))
+    SE = filo([(.355, .2985), (.45, .2990), (.62, .2995), (fine.y, fine.z), (.95, fine.z)], passo=.003)
+    j = int(((CI - DI[0]) ** 2).sum(1).argmin())
+    fuori_d = np.array([(-.95, .2135), (-.95, .7830)])
+    basso = np.array([(.95, fine.z), (.95, -.10), (-.95, -.10), (-.95, .2135)])
+    porta_c = linea_p(CI[:j + 1], DI, SO, fuori_d, AN)
+    sotto_c = linea_p(SO[::-1], SE, basso)
+    tutto_c = linea_p(CI[j:], TE, AN[::-1], np.array([(-.95, .7830), (-.95, -.10), (.95, -.10), (.95, fine.z)]), SE[::-1], DI[::-1])
+    a, b = int(((CI - MB[0]) ** 2).sum(1).argmin()), int(((TE - MB[-1]) ** 2).sum(1).argmin())
+    MB = np.vstack([CI[a:a + 1], MB[1:-1], TE[b:b + 1]])
+    vetro1_c = linea_p(CI[:a + 1], MB, TE[b:])
+    vetro2_c = linea_p(CI[a:], TE[:b + 1], MB[::-1])
+    piano = vista(INCL)[0]
+
+    porta, sotto, v1, v2 = (gemello(n, me, ob) for n in ('porte', 'sottoporta', 'finestrini', 'vetrini'))
+    esito_ = {}
+
+    # porta, con la conchetta della maniglia
+    my, mz = MANIGLIA
+    conca = giro_orario(ripassa(np.vstack([(q := np.array([(.1240 * math.copysign(abs(math.cos(t)) ** .80, math.cos(t)), .0350 * math.copysign(abs(math.sin(t)) ** .80, math.sin(t))) for t in np.linspace(0, 2 * np.pi, 160, endpoint=False)])), q[:1]]), .004)[:-1])
+    conca = np.stack([my + conca[:, 0], mz + conca[:, 1] * (1 - .10 * np.sign(conca[:, 0]) * np.abs(conca[:, 0] / .123))], 1)
+
+    def scava(Q, b):
+        d = np.maximum(-col_segno(Q, conca), 0)
+        return b - .0190 * morbido(d / .0185)
+
+    esito_['porta'] = intaglia(porta, porta_c, pelle, True)[1]
+    rifai(porta, lambda Q: col_segno(Q, conca) < .016, scava, [(scosta(conca, -d), True) for d in (0, .0025, .006, .0105, .0155, .0205)], (), lambda Q: np.full(len(Q), .005), asse=0, campo=0, soglia=lambda Q: np.full(len(Q), .3))
+    esito_['sottoporta'] = intaglia(sotto, sotto_c, pelle, True)[1]
+    chiaro = linea_p(*[np.array([a_, b_]) for a_, b_ in zip(ZONA_NERA, ZONA_NERA[1:] + ZONA_NERA[:1])])
+    for _ in range(14):
+        chiaro = (np.roll(chiaro, 1, 0) + 2 * chiaro + np.roll(chiaro, -1, 0)) / 4
+    chiaro = nella_vista(pelle, chiaro)
+    esito_['finestrino'] = intaglia(v1, vetro1_c, pelle, True, .0016, altre=[(chiaro, True)], banda=.075, colore=lambda Q: np.where(sta_dentro(Q, chiaro), 0, 1), materiali=(VETRO_NERO,))[1]
+    # vetrino dietro: davanti nero con le bocchette, dietro trasparente col suo bordo nero, come nelle foto
+    sopra_, sotto_ = TE[np.argsort(TE[:, 0])], CI[np.argsort(CI[:, 0])]
+    yy = np.linspace(.728, 1.18, 150)
+    za, zb = np.interp(yy, sotto_[:, 0], sotto_[:, 1]) + .031, np.interp(yy, sopra_[:, 0], sopra_[:, 1]) - .034
+    k = zb - za > .030
+    chiaro2 = linea_p(np.stack([yy[k], za[k]], 1), np.stack([yy[k], zb[k]], 1)[::-1])
+    for _ in range(22):
+        chiaro2 = (np.roll(chiaro2, 1, 0) + 2 * chiaro2 + np.roll(chiaro2, -1, 0)) / 4
+    chiaro2 = nella_vista(pelle, chiaro2)
+    esito_['vetrino'] = intaglia(v2, vetro2_c, pelle, True, .0016, altre=[(chiaro2, True)], banda=.16, colore=lambda Q: np.where(sta_dentro(Q, chiaro2), 0, 1), materiali=(VETRO_NERO,))[1]
+    for q, zona_ in ((v1, chiaro), (v2, chiaro2)):
+        m = q.data
+        m.materials[1] = VETRO_CHIARO  # il chiaro in mezzo e' vetro trasparente, il resto bordo nero
+        cen = np.array([piano(f.center) for f in m.polygons])
+        for f, k in zip(m.polygons, sta_dentro(cen, zona_)):
+            f.material_index = 1 if k else len(m.materials) - 1
+    # il resto della carrozzeria, col foro
+    esito_['carrozzeria'] = intaglia(ob, tutto_c, pelle, False, banda=.005)[1]
+
+    p = Pezzo()
+    for L in (CI, TE, np.vstack([DI, SO[1:]]), AN[int(len(AN) * .5):], SE, MB):
+        nastro(p, pelle, L)
+    aggiungi_pezzo('fughe_lato', p, [FUGA], True)
+
+    # viti dei vetri e del sottoporta
+    p = Pezzo()
+    TV = lambda y, giu_: (y, float(np.interp(y, TE[::-1][:, 0][TE[::-1][:, 0] < 1.12], TE[::-1][:, 1][TE[::-1][:, 0] < 1.12])) - giu_)
+    avvita(p, pelle, [TV(.525, .024), TV(.24, .0195), TV(-.03, .0215), TV(-.255, .030), (-.475, .8420), (-.27, .8405), (.0, .8405), (.24, .8390), (.448, .8400)], .0052, (0, 1), -.0016)
+    avvita(p, pelle, [TV(.590, .024), (.512, .8420), (.80, .8570), (1.090, .8950)], .0045, (0, 1), -.0016)
+    avvita(p, pelle, [(.405, .2800), (.0, .1860), (-.44, .1820)], .0055, (0, 1))
+    aggiungi_pezzo('viti_lato', p, [SCUDO, ACCIAIO], True)
+    ducts(pelle)
+    return esito_
+
+
+def ducts(pelle):  # sul vetrino: due bocchette per l'aria e il comando rosso
+    p = Pezzo()
+    for (y, z), r, quale in (((.655, 1.0050), .0290, 'aria'), ((.640, .9520), .0195, 'aria'), ((.645, .8900), .0285, 'rosso')):
+        q = pelle.ray_cast(Vector((1.6, y, z)), Vector((-1, 0, 0)))
+        posa = superficie(pelle, q[0], (0, 1, 0), q[1], (.034, .030))
+        giro_ = lambda s, h: p.punti([posa(s * math.cos(t), s * math.sin(t), h) for t in np.linspace(0, 2 * np.pi, 48, endpoint=False)])
+        if quale == 'aria':
+            prof_ = ((1.0, -.003, 0), (1.0, .0050, 0), (.97, .0066, 0), (.90, .0072, 0), (.85, .0064, 0), (.83, .0040, 0), (.80, -.0004, 1), (.30, -.0004, 1), (.29, .0030, 0), (.24, .0038, 0), (.02, .0040, 0))
+        else:
+            prof_ = ((1.0, -.003, 2), (1.0, .0014, 2), (.96, .0028, 2), (.88, .0032, 2), (.84, .0020, 2), (.80, .0018, 2), (.02, .0030, 2))
+        giri = [(giro_(r * s, h), m) for s, h, m in prof_]
+        for (A, _), (B, m) in zip(giri, giri[1:]):
+            p.fascia(A, B, m)
+        p.F.append(tuple(giri[-1][0]))
+        p.M.append(giri[-1][1])
+        if quale == 'aria':  # tre razze sottili
+            for g in range(3):
+                a = math.radians(120 * g + 30)
+                u, w = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)]) * .0011
+                A, B = u * r * .26, u * r * .82
+                t = [p.punti([posa(*(c + s * w), h) for c, h, s in ((A, .0036, -1), (A, .0036, 1), (A, .0008, 1), (A, .0008, -1))]),
+                     p.punti([posa(*(c + s * w), h) for c, h, s in ((B, .0036, -1), (B, .0036, 1), (B, .0008, 1), (B, .0008, -1))])]
+                p.fascia(t[0], t[1], 0)
+        else:  # tirante
+            piastra(p, posa, pillola(.026, .0095, cx=.002, cy=-.008, giro=math.radians(70)), [(0, .0020), (0, .0062), (.0014, .0076)], 3)
+            vite(p, posa, .0055, .0005, .0026, 4, .0072)
+    aggiungi_pezzo('bocchette_lato', p, [CARBONIO, BUIO, ROSSO, FARO_NERO, ACCIAIO], True)
+
+
+def fai_sfogo_lato():  # dietro la ruota davanti: apertura nel parafango, quattro lamelle rosse e il pannello incassato fino alla porta
+    ob = bpy.data.objects['gtn_parafanghi']
+    prima, vano = alberi('gtn_parafanghi'), alberi('gtn_passaruota')
+    C = giro_orario(contorno(SFOGO_L, True, .004))
+    G = np.array([(y, z) for y in np.arange(-.93, -.735, .008) for z in np.arange(.35, .73, .009)])
+    G = G[[(y - ASSE_A) ** 2 + (z - Z_ARCO) ** 2 > .412 ** 2 for y, z in G]]
+    pelle, err_ = fondo_liscio(prima, G, 5)
+    avanti = np.array([q for q in C if q[0] < -.79 and q[1] < .69])
+    avanti = avanti[np.argsort(avanti[:, 1])]
+
+    def quota(Q, b):  # il labbro davanti sporge un filo, poi gira dentro
+        d = lontano_da(Q, avanti, False)
+        return b + .0190 * (1 - morbido(d / .062)) * morbido((.700 - Q[:, 1]) / .13) * morbido((Q[:, 1] - .325) / .09) - smussato(np.maximum(col_segno(Q, C), 0), .0040) * sfuma_(Q)
+
+    tondi, sfuma_ = anelli(C, (.0062, .0040, .0026, .0014, .0005, 0), prima, 0, .008)
+
+    def dentro_vano(y, z, x, aria):  # mai dentro al passaruota
+        h = vano.ray_cast(Vector((x + .25, y, z)), Vector((-1, 0, 0)))[0]
+        return max(x, h.x + aria) if h and h.x < x + .06 else x
+
+    pav = lambda q: np.array([dentro_vano(y, z, pelle(min(y, -.742), z) - .030, .004) for y, z in q])
+    n = rifai(ob, lambda Q: col_segno(Q, C) < .003 + .049 * morbido((-.755 - Q[:, 0]) / .03), quota, tondi, (C,), lambda Q: np.where(col_segno(Q, C) < .012, .005, .0075),
+              None, (), [(C, pav, 0, 1)], 0, 0, via=lambda c: (c[:, 0] > .45) & sta_dentro(c[:, 1:], scosta(C, .0004)))
+    p = Pezzo()
+    taglio = lambda z: float(tabella([(b, a) for a, b in PORTA_2[::-1] if b < .761], z)) - MEZZA
+    orlo_p = lambda z: float(tabella(ORLO_PANN, z))
+    labbro_ = lambda z: float(np.interp(z, avanti[:, 1], avanti[:, 0]))
+    # pannello incassato
+    ZP = np.unique(np.concatenate([np.linspace(.3690, .7060, 37), [.3715, .3735, .3750, .6990, .7005, .7020, .7040]]))
+    sotto_pelle = lambda z: .0085 * float(max(morbido((z - .6995) / .0035), morbido((.3750 - z) / .0045)))  # in cima e in fondo s'infila sotto al parafango
+    colonne_ = []
+    for u in np.linspace(0, 1, 13):
+        colonne_.append(p.punti([(dentro_vano(y, z, pelle(min(y, -.742), z) - .0035 - .0115 * morbido(u) - sotto_pelle(z), .0045), y, z) for z in ZP for y in [taglio(z) + (orlo_p(z) - taglio(z)) * u]]))
+    for a_ in (30, 60, 90):  # bordo davanti che gira verso dentro
+        a_ = math.radians(a_)
+        colonne_.append(p.punti([(dentro_vano(y, z, pelle(y, z) - .0150 - .005 * (1 - math.cos(a_)) - sotto_pelle(z), .0045), y - .005 * math.sin(a_), z) for z in ZP for y in [orlo_p(z)]]))
+    colonne_.append(p.punti([(dentro_vano(y, z, pelle(y, z) - .038, .0045), y - .005, z) for z in ZP for y in [orlo_p(z)]]))
+    for A, B in zip(colonne_, colonne_[1:]):
+        p.fascia(A, B, 0, False)
+    # fondo nero
+    ZF, righe = np.linspace(.366, .706, 24), []
+    for z in ZF:
+        a, b = labbro_(z) - .010, orlo_p(z) + .012
+        righe.append(p.punti([(dentro_vano(y, z, pelle(y, z) - .050 * min(1, .35 + 2 * s * (1 - s) * 1.3), .0040), y, z) for s in np.linspace(0, 1, 14) for y in [a + (b - a) * s]]))
+    for A, B in zip(righe, righe[1:]):
+        p.fascia(A, B, 1, False)
+    # lamelle: partono dal labbro e vanno verso dietro e dentro, ognuna col bordo sotto in fuori
+    for i in range(4):
+        zt, zb = .6870 - .0485 * i, .6870 - .0485 * i - .0410
+        sopra, sotto = [], []
+        for t in np.linspace(0, 1, 9):  # dal basso all'alto
+            z = zb + (zt - zb) * t
+            y0, y1 = labbro_(z) + .0015, orlo_p(z) - .0085 - .0230 * t
+            a, b = [], []
+            for s in np.linspace(0, 1, 15):
+                y = y0 + (y1 - y0) * s
+                x = pelle(y, z) - (.0095 + .0155 * s ** 1.4) + .0055 * (1 - t) ** 1.6 - .0090 * t
+                a.append((x, y, z - .0030 * s))
+                b.append((x - .0026, y, z - .0030 * s))
+            sopra.append(p.punti(a))
+            sotto.append(p.punti(b))
+        for L in (sopra, sotto):
+            for A, B in zip(L, L[1:]):
+                p.fascia(A, B, 2, False)
+        giro_s = sopra[0] + [r[-1] for r in sopra[1:]] + sopra[-1][-2::-1] + [r[0] for r in sopra[-2:0:-1]]
+        giro_t = sotto[0] + [r[-1] for r in sotto[1:]] + sotto[-1][-2::-1] + [r[0] for r in sotto[-2:0:-1]]
+        p.fascia(giro_s, giro_t, 2)
+    # tre viti sul pannello
+    for z in (.655, .515, .400):
+        y = orlo_p(z) + .0125
+        posa = lambda u, v, h, y=y, z=z: Vector((pelle(y + u, z + v) - .0100 + h, y + u, z + v))
+        vite(p, posa, 0, 0, .0045, 3, .0012)
+    aggiungi_pezzo('sfogo_lato', p, [VERNICE, BUIO, ROSSO, SCUDO], True)
+    return {'nuove': n, 'pelle_mm': round(err_ * 1000, 2)}
+
+
+def fai_presa_lato():  # dietro la porta: la fiancata rientra, poi l'apertura con la rete e i due ripiani dietro
+    ob = bpy.data.objects['gtn_carrozzeria']
+    prima = alberi('gtn_carrozzeria')
+    C = giro_orario(contorno(PRESA_L, True, .004))
+    G = np.array([(y, z) for y in np.arange(.50, .83, .010) for z in np.arange(.37, .75, .010)])
+    pelle, err_ = fondo_liscio(prima, G, 6)
+    n_ = len(PRESA_L)
+    davanti = contorno([(*PRESA_L[k % n_][:2], 0) for k in range(10, n_ + 1)], False, .004)
+    dietro = contorno([(*PRESA_L[k][:2], 0) for k in range(2, 9)], False, .004)
+
+    def quota(Q, b):
+        d1, d2 = lontano_da(Q, davanti, False), lontano_da(Q, dietro, False)
+        sfuma = morbido((Q[:, 1] - .385) / .07) * morbido((.732 - Q[:, 1]) / .03)
+        k = np.clip(1 - d1 / .046, 0, 1)
+        return b - .0170 * k * k * (3 - 2 * k) * sfuma + .0045 * (1 - morbido(d2 / .05)) - smussato(np.maximum(col_segno(Q, C), 0), .0040)
+
+    piano_r = lambda y, z: pelle(y, z) - .0300
+    pav = lambda q: np.array([piano_r(y, z) - .004 for y, z in q])
+    n = rifai(ob, lambda Q: col_segno(Q, C) < .056, quota, [(scosta(C, d), True) for d in (.012, .0062, .0040, .0026, .0014, .0005, 0)], (C,), lambda Q: np.where(col_segno(Q, C) < .012, .005, .0075),
+              None, (), [(C, pav, 0, 1)], 0, 0)
+    p = Pezzo()
+    # condotto nero dietro la rete
+    c = C.mean(0)
+    giri = []
+    for s, h in ((1.004, .003), (.998, .012), (.985, .040), (.970, .066)):
+        q = c + (C - c) * s
+        giri.append(p.punti([(piano_r(y, z) - h, y, z) for y, z in q]))
+    for A, B in zip(giri, giri[1:]):
+        p.fascia(A, B, 1)
+    piastra(p, lambda y, z, h: Vector((piano_r(y, z) - .066 + h, y, z)), c + (C - c) * .97, [(0, .0003), (0, 0)], 1, .03)
+    # ripiani
+    bordo = scosta(C, -.0015)
+
+    def limiti(z):
+        xs = [a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(bordo, np.roll(bordo, -1, 0)) if (a[1] - z) * (b[1] - z) <= 0 and a[1] != b[1]]
+        return min(xs), max(xs)
+
+    for z0 in (.592, .497):
+        a, b = limiti(z0)
+        giri = []
+        for y in np.linspace(a, b, 14):
+            z = z0 + .010 * (y - a) / (b - a)
+            giri.append(p.punti([(piano_r(y, z) - h, y, z + w) for h, w in ((.0035, -.0012), (.0035, .0012), (.062, .0052), (.062, .0020))]))
+        for A, B in zip(giri, giri[1:]):
+            p.fascia(A, B, 2)
+        for g in (giri[0], giri[-1]):
+            p.F.append(tuple(g))
+            p.M.append(2)
+    # rete a rombi
+    PAS, LR, SR = .0125, .00085, .0014
+    for g in (math.radians(52), math.radians(-52)):
+        u, v = np.array([math.cos(g), math.sin(g)]), np.array([-math.sin(g), math.cos(g)])
+        rr = (C - c) @ v
+        for k in range(int(rr.min() / PAS) - 1, int(rr.max() / PAS) + 2):
+            o_ = c + v * k * PAS
+            t = np.arange(-.30, .30, .001)
+            ins = sta_dentro(o_ + t[:, None] * u, bordo)
+            ini = np.where(ins & ~np.roll(ins, 1))[0]
+            fin = np.where(ins & ~np.roll(ins, -1))[0]
+            for i, j in zip(ini, fin):
+                if j - i < 4:
+                    continue
+                tt = np.linspace(t[i] - .001, t[j] + .001, max(int((t[j] - t[i]) / .022), 1) + 1)
+                giri = []
+                for s in tt:
+                    q = o_ + s * u
+                    a, b = q - v * LR, q + v * LR
+                    giri.append(p.punti([(piano_r(*a) - SR, *a), (piano_r(*a), *a), (piano_r(*b), *b), (piano_r(*b) - SR, *b)]))
+                for A, B in zip(giri, giri[1:]):
+                    p.fascia(A, B, 0, False)
+    aggiungi_pezzo('presa_lato', p, [RETE, BUIO, VERNICE], True)
+    # gancio nero a cavallo tra parafango dietro e sottoporta
+    p = Pezzo()
+    fianco = alberi('gtn_carrozzeria', 'gtn_sottoporta')
+    h = fianco.ray_cast(Vector((1.6, .748, .315)), Vector((-1, 0, 0)))
+    posa = superficie(fianco, h[0] - Vector((0, 0, .008)), (0, 0, 1), h[1], (.066, .020))
+    piastra(p, posa, tondo_ang([(-.058, -.0165), (.058, -.0140), (.058, .0140), (-.058, .0165)], .005, 5), [(0, -.0012), (0, .0014), (.0010, .0022)], 0)
+    piastra(p, posa, pillola(.080, .0115, cx=.002), [(0, .0012), (0, .0046), (.0012, .0056)], 0)
+    for a, b in ((-.050, .009), (-.050, -.009), (.051, .0085), (.051, -.0085)):
+        vite(p, posa, a, b, .0025, 1, .0022)
+    aggiungi_pezzo('ganci_lato', p, [FARO_NERO, ACCIAIO], True)
+    return {'nuove': n, 'pelle_mm': round(err_ * 1000, 2)}
+
+
+def fai_maniglie(pelle):
+    p = Pezzo()
+    my, mz = MANIGLIA
+    c = pelle.ray_cast(Vector((1.6, my, mz)), Vector((-1, 0, 0)))
+    # la porta com'era senza conchetta: retta tra sopra e sotto
+    alto_x = {}
+
+    def x0(y, z):
+        k = round(y, 4)
+        if k not in alto_x:
+            alto_x[k] = [pelle_x(pelle, y, mz + d) for d in (-.050, -.042, .042, .050)]
+        return float(np.polyval(np.polyfit([-.050, -.042, .042, .050], alto_x[k], 2), z - mz)) + .0008
+
+    SPORGE = lambda y: 0
+    giri = []
+    U = np.sin(np.linspace(-np.pi / 2, np.pi / 2, 49))
+    for u in U:
+        y = my + .1020 * u
+        s = max(1 - abs(u) ** 7, 0) ** .5
+        alto_, zc = .0012 + .0168 * s * (1 - .28 * abs(u) ** 2.5), mz + .0070 - .0030 * u * u
+        fuori_ = SPORGE(y) + .0065 * (1 - abs(u) ** 3) - .0010
+        spes = .0055 + .0055 * s
+        x = x0(y, zc) + fuori_
+        L = []
+        for a in np.linspace(0, 2 * np.pi, 24, endpoint=False):
+            ca, sa = math.cos(a), math.sin(a)
+            e = .62
+            L.append((x - spes / 2 + spes / 2 * math.copysign(abs(ca) ** e, ca), y, zc + alto_ * math.copysign(abs(sa) ** e, sa)))
+        giri.append(p.punti(L))
+    for A, B in zip(giri, giri[1:]):
+        p.fascia(A, B, 0)
+    for g in (giri[0], giri[-1]):
+        p.F.append(tuple(g))
+        p.M.append(0)
+    for u in (-.80, .80):  # attacchi dentro la conca
+        y = my + .1020 * u
+        x = x0(y, mz)
+        g = [p.punti([(x + h, y + .0085 * math.cos(a), mz + .006 + .0085 * math.sin(a)) for a in np.linspace(0, 2 * np.pi, 20, endpoint=False)]) for h in (-.020, .000)]
+        p.fascia(g[0], g[1], 1)
+    aggiungi_pezzo('maniglie', p, [ROSSO, FARO_NERO], True)
+
+
+# specchietto: dal bordo dietro (dove c'e' il vetro) alla punta davanti: y, centro (x, z), mezze misure
+GUSCIO = [(-.2300, .9110, .8500, .0885, .0590), (-.2450, .9110, .8500, .0890, .0595), (-.2700, .9105, .8495, .0888, .0592), (-.3000, .9090, .8480, .0868, .0575), (-.3300, .9065, .8460, .0830, .0542),
+          (-.3600, .9030, .8435, .0770, .0494), (-.3900, .8985, .8405, .0686, .0430), (-.4150, .8935, .8375, .0590, .0362), (-.4350, .8890, .8345, .0490, .0294), (-.4520, .8840, .8315, .0370, .0220),
+          (-.4640, .8800, .8290, .0245, .0145), (-.4700, .8780, .8278, .0120, .0072), (-.4720, .8776, .8275, .0050, .0030)]
+
+
+def fai_specchietti(pelle):
+    N_ = 72
+
+    def sezione(y, dx=0.0, dy=None):  # contorno alla quota y, rientrato di dx
+        T = [np.array([[r[0], r[k]] for r in GUSCIO[::-1]]) for k in (1, 2, 3, 4)]
+        cx, cz, a, b = (float(tabella([tuple(q) for q in t], y)) for t in T)
+        a, b = max(a - dx, .001), max(b - dx, .001)
+        L = []
+        for t in np.linspace(0, 2 * np.pi, N_, endpoint=False):
+            c, s = math.cos(t), math.sin(t)
+            e = 2 / 2.7
+            u, v = math.copysign(abs(c) ** e, c), math.copysign(abs(s) ** e, s)
+            # verso fuori e' un po' piu' basso, sotto piu' stretto
+            L.append((cx + a * u * (1 + .055 * v) , y if dy is None else dy, cz + b * v * (1 - .10 * u) + .004 * u))
+        return L
+
+    def in_mesh(p, nome):
+        return p.mesh(nome, [VERNICE], False, 33)
+
+    tutto = Pezzo()  # 0 vernice, 1 nero, 2 specchio, 3 acciaio
+    # cornice dietro, col vetro incassato
+    giri = [tutto.punti(L) for L in (sezione(-.2475, .0030), sezione(-.2475, .0004), sezione(-.2460, 0), sezione(-.2320, 0), sezione(-.2320, .0007, -.2296), sezione(-.2320, .0024, -.2283),
+                                     sezione(-.2320, .0050, -.2280), sezione(-.2320, .0072, -.2288), sezione(-.2320, .0084, -.2310))]
+    for A, B in zip(giri, giri[1:]):
+        tutto.fascia(A, B, 0)
+    g1, g2, g3 = tutto.punti(sezione(-.2320, .0098, -.2400)), tutto.punti(sezione(-.2320, .0112, -.2400)), tutto.punti(sezione(-.2320, .0116, -.2392))
+    tutto.fascia(giri[-1], g1, 1)
+    tutto.fascia(g1, g2, 1)
+    tutto.fascia(g2, g3, 2)
+    piani = [g3]
+    for k in (.75, .5, .25):
+        S = np.array(sezione(-.2320, .0116, -.2392))
+        m = S.mean(0)
+        piani.append(tutto.punti(m + (S - m) * k + np.array([0, .0016 * (1 - k * k), 0])))
+        tutto.fascia(piani[-2], piani[-1], 2)
+    tutto.F.append(tuple(piani[-1]))
+    tutto.M.append(2)
+
+    # guscio: calotta sopra e vasca sotto, divise da una fessura che si allarga verso l'auto
+    Y = list(np.linspace(-.2495, -.43, 26)) + list(np.linspace(-.435, -.466, 11)) + [-.4685, -.4700, -.4707]
+    ZS = .8245
+    for sopra in (True, False):
+        q = Pezzo()
+        gg = [q.punti(sezione(-.2495, .0030)), q.punti(sezione(-.2495, .0004))] + [q.punti(sezione(y - .0012)) for y in Y]
+        for A, B in zip(gg, gg[1:]):
+            q.fascia(A, B, 0)
+        q.F.append(tuple(gg[-1]))
+        q.M.append(0)
+        me = in_mesh(q, 'tmp_guscio')
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        co = Vector((.990, 0, ZS)) if sopra else Vector((.990, 0, ZS - .0010))
+        no = Vector((0, 0, 1)) if sopra else Vector((-.085, -.02, -1)).normalized()
+        no = no if sopra else Vector((.095, 0, -1)).normalized()
+        bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=co, plane_no=no, clear_inner=True)
+        bordo_ = [e for e in bm.edges if e.is_boundary and all(abs((v.co - co).dot(no)) < 1e-5 for v in e.verts)]
+        r = bmesh.ops.extrude_edge_only(bm, edges=bordo_)
+        for v in (v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)):
+            v.co.x += (.905 - v.co.x) * .07
+            v.co.y += (-.33 - v.co.y) * .05
+        bm.verts.index_update()
+        ids = tutto.punti([v.co for v in bm.verts])
+        for f in bm.faces:
+            tutto.F.append(tuple(ids[v.index] for v in f.verts))
+            tutto.M.append(0)
+        bm.free()
+        bpy.data.meshes.remove(me)
+    nucleo = [tutto.punti(sezione(y, .0045)) for y in Y[:-2]]  # il nero dentro la fessura
+    for A, B in zip(nucleo, nucleo[1:]):
+        tutto.fascia(A, B, 1)
+    tutto.F.append(tuple(nucleo[-1]))
+    tutto.M.append(1)
+
+    # braccetto: esce da sotto il guscio e scende sulla spalla della porta
+    q = pelle.ray_cast(Vector((1.6, -.3950, .7560)), Vector((-1, 0, 0)))
+    piede, n = q[0], q[1]
+    asse_ = filo([(.9000, -.3600, .8250), (.8880, -.3690, .8080), (.8700, -.3800, .7930), (.8500, -.3890, .7760), tuple(piede + n * .004), tuple(piede - n * .008)], passo=.0045)
+    T = np.gradient(asse_, axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None]
+    giri = []
+    for k, (c, t) in enumerate(zip(asse_, T)):
+        s = k / (len(asse_) - 1)
+        lungo_, grosso = .0400 + .0100 * morbido((s - .5) / .5) + .0050 * (1 - s), .0105 + .0030 * morbido((s - .7) / .3)
+        ay = np.array([0, 1, 0]) - t * t[1]
+        ay /= np.linalg.norm(ay)
+        ax = np.cross(ay, t)
+        L = []
+        for a in np.linspace(0, 2 * np.pi, 36, endpoint=False):  # profilo a goccia, tondo davanti
+            u, v = math.cos(a), math.sin(a)
+            L.append(c + ay * lungo_ * u + ax * grosso * v * (1 - .45 * morbido((u + .2) / 1.2)))
+        giri.append(tutto.punti(L))
+    for A, B in zip(giri, giri[1:]):
+        tutto.fascia(A, B, 1)
+    for g in (giri[0], giri[-1]):
+        tutto.F.append(tuple(g))
+        tutto.M.append(1)
+    posa = superficie(pelle, piede, (0, 1, 0), n, (.080, .024))
+    piastra(tutto, posa, pillola(.146, .042, 60), [(0, -.0010), (0, .0016), (.0010, .0026)], 1)
+    for u in (-.0625, .0625):
+        vite(tutto, posa, u, 0, .0042, 3, .0024)
+    aggiungi_pezzo('specchietti', tutto, [VERNICE, FARO_NERO, SPECCHIO, ACCIAIO], True)
+
+
+SFOGO_LATO = fai_sfogo_lato()
+FIANCO_ = taglia_fianco()
+PRESA_LATO = fai_presa_lato()
+_porta = alberi('gtn_porte')
+fai_maniglie(_porta)
+fai_specchietti(_porta)
+
+
+# --- VETRI: parabrezza e lunotto trasparenti, tagliati dalla carrozzeria come lastre a parte. Contorni: guida + foto della GT3 R vera.
+# Si taglia guardando dall'alto; i contorni sono (x, y) e passano oltre la mezzeria, cosi' le due meta' si uniscono pulite.
+PARA_ALTO = [(-.10, -.2060), (0, -.2070), (.10, -.2060), (.20, -.2020), (.30, -.1955), (.40, -.1865), (.46, -.1808), (.500, -.1775), (.529, -.1785), (.550, -.1860), (.5650, -.2020), (.5750, -.2255),
+             (.5853, -.2560), (.5958, -.2870), (.6085, -.3250), (.6210, -.3620), (.6335, -.3990), (.6465, -.4390), (.6590, -.4800), (.6700, -.5230), (.6790, -.5690), (.6850, -.6160), (.6885, -.6600), (.6900, -.6810)]
+PARA_PIEDE = [(.6900, -.6810), (.6910, -.7050), (.6918, -.7300), (.6920, -.7600), (.6920, -.8000)]  # il montante scende fino alla fuga del cofano
+PARA_BASSO = [(.6900, -.6810), (.6640, -.6990), (.6340, -.7215), (.5990, -.7480), (.5600, -.7745), (.5200, -.8010), (.4790, -.8265), (.4400, -.8500), (.4020, -.8705), (.3690, -.8875), (.3390, -.9025), (.3120, -.9135),
+              (.2870, -.9230), (.2420, -.9365), (.1980, -.9465), (.1520, -.9545), (.1030, -.9605), (.0520, -.9640), (0, -.9655), (-.10, -.9605)]
+FASCIA_P = [(x, -.357 + .05 * x ** 2 + .09 * x ** 4) for x in np.linspace(-.10, .68, 27)]  # bordo basso della fascia parasole
+LUNOTTO_C = [(-.10, .8460), (0, .8455), (.10, .8460), (.20, .8475), (.30, .8500), (.38, .8540), (.430, .8590), (.467, .8690), (.4940, .8880), (.5100, .9160), (.5175, .9540), (.5190, 1.0000), (.5165, 1.0800),
+             (.5130, 1.1800), (.5085, 1.2900), (.5030, 1.4000), (.4980, 1.5000), (.4955, 1.5500)]
+LUNOTTO_D = [(.4955, 1.5500), (.4700, 1.5660), (.4350, 1.5790), (.3800, 1.5950), (.3000, 1.6120), (.2000, 1.6250), (.1000, 1.6320), (0, 1.6340), (-.10, 1.6320)]
+FONDO_A = materiale('gtn_fondo_abitacolo', (0.05, 0.05, 0.055), 0.8)
+FONDO_A.diffuse_color = (0.16, 0.165, 0.175, 1)
+SU = math.pi / 2
+
+
+def da_su(C):  # (x, y) -> vista dall'alto usata da rifai
+    C = np.asarray(C, float)
+    return np.stack([C[:, 1], -C[:, 0]], 1)
+
+
+def tocca_su(albero, q):  # la meta' di la' e' uguale: conta la distanza dalla mezzeria
+    h = albero.ray_cast(Vector((max(abs(q[1]), 2e-4), q[0], 3)), Vector((0, 0, -1)))
+    return (h[0], h[1], h[0].z) if h[0] and h[0].z > .72 else None
+
+
+def intaglia_su(ob, P, albero, tieni, giu=0, colore=None, materiali=(), altre=(), banda=.022, tinta_p=0, chiudi=MEZZA):
+    v = -1 if tieni else 1
+    P = giro_orario(da_su(P))
+    N = scosta(P, 1) - P
+    e = .0025
+    H = lambda q: (lambda t: t[2] if t else np.nan)(tocca_su(albero, q))
+    g = (np.array([H(q) for q in P + N * e]) - np.array([H(q) for q in P - N * e])) / (2 * e)
+    k = np.where(np.isfinite(g), 1 / np.sqrt(1 + np.minimum(np.abs(np.nan_to_num(g)), 4) ** 2), 1)
+    for _ in range(12):
+        k = (np.roll(k, 1) + 2 * k + np.roll(k, -1)) / 4
+    k = k[:, None]
+    C = scosta(P, v * chiudi * k)
+    for i in range(len(C)):  # un punto esatto sulla mezzeria
+        a, b = C[i], C[(i + 1) % len(C)]
+        if a[1] * b[1] < 0:
+            t = a[1] / (a[1] - b[1])
+            C[i if t < .5 else (i + 1) % len(C)] = (a[0] + (b[0] - a[0]) * t, 0)
+    ok = np.array([tocca_su(albero, q) is not None for q in C])
+    vivi = C[ok]
+    vicino = lambda Q: a_pezzi(lambda q: np.sqrt(((q[:, None] - vivi[None]) ** 2).sum(2).min(1)), Q, 2000) < banda
+    da = lambda Q: vicino(Q) | (sta_dentro(Q, C) != tieni)
+
+    def via(c):
+        q = np.stack([c[:, 1], -c[:, 0]], 1)
+        return (sta_dentro(q, C) != tieni) & (c[:, 2] > .72) | (c[:, 2] <= .72) & tieni
+
+    fine = C[ok & (~np.roll(ok, 1) | ~np.roll(ok, -1))]
+    linee = [(C, True)]
+    if len(fine):  # dove il contorno esce dalla pelle il bordo tondo sfuma
+        lonta = lambda Q: a_pezzi(lambda q: np.sqrt(((q[:, None] - fine[None]) ** 2).sum(2).min(1)), Q, 2000)
+        si = ok & (lonta(C) > .006)
+        sfuma_ = lambda Q: morbido((lonta(Q) - .006) / .009)
+        giro = int(np.where(~si)[0][0])
+        s2 = np.roll(si, -giro)
+        inizi, fini = np.where(s2 & ~np.roll(s2, 1))[0], np.where(s2 & ~np.roll(s2, -1))[0]
+        for d in BORDO_T[:-1]:
+            R = np.roll(scosta(C, v * d * k), -giro, 0)
+            linee += [(R[a:b + 1], False) for a, b in zip(inizi, fini) if b - a > 1]
+    else:
+        sfuma_ = lambda Q: 1
+        linee += [(scosta(C, v * d * k), True) for d in BORDO_T[:-1]]
+    quota = lambda Q, b: b - giu - smussato(np.maximum(v * col_segno(Q, C), 0), TONDO_F) * sfuma_(Q)
+    pav = lambda q: np.array([(lambda t: t[2] - giu - PARETE_F if t else 0)(tocca_su(albero, p)) for p in q])
+    n = rifai(ob, da, quota, linee + list(altre), () if tieni else (C,), None, colore, materiali, [(C, pav, tinta_p, v)], SU, 0, None, (C,) if tieni else (), via)
+    for q in ob.data.vertices:
+        if abs(q.co.x) < 2e-5:
+            q.co.x = 0
+    return C, n
+
+
+def solo_materiali(ob):  # via le voci di materiale che il pezzo non usa
+    me = ob.data
+    usati = sorted({f.material_index for f in me.polygons})
+    mats = [me.materials[i] for i in usati]
+    nuovi = np.array([usati.index(f.material_index) for f in me.polygons])
+    me.materials.clear()
+    for m in mats:
+        me.materials.append(m)
+    me.polygons.foreach_set('material_index', nuovi)
+    me.update()
+
+
+def tondo_dentro(C, d, volte):  # contorno rientrato, con gli angoli ammorbiditi
+    C = ripassa(np.vstack([C, C[:1]]), .004)[:-1]
+    Q = scosta(C, -d)
+    Q = Q[(lontano_da(Q, C, True) > d - .0012)]  # via i riccioli negli angoli
+    Q = ripassa(np.vstack([Q, Q[:1]]), .004)[:-1]
+    for _ in range(volte):
+        Q = (np.roll(Q, 1, 0) + 2 * Q + np.roll(Q, -1, 0)) / 4
+    return ripassa(np.vstack([Q, Q[:1]]), .006)[:-1]
+
+
+def nastro_su(p, albero, L, largo=.0055, giu=PARETE_F + .001):
+    P, N = [], []
+    for x, y in ripassa(np.asarray(L, float), .010):
+        t = tocca_su(albero, (y, -x))
+        if t:
+            P.append((x, y, t[2]))
+            N.append(tuple(t[1]))
+    P, N = np.array(P), liscia(np.array(N), 8)
+    B = np.cross(np.gradient(P, axis=0), N)
+    B /= np.linalg.norm(B, axis=1)[:, None]
+    p.fascia(p.punti(P - N * giu + B * largo), p.punti(P - N * giu - B * largo), 0, False)
+
+
+def taglia_vetri():
+    ob = bpy.data.objects['gtn_carrozzeria']
+    me = ob.data
+    for f in me.polygons:  # il vetro di prima era solo un colore
+        f.material_index = 0
+    pelle = alberi('gtn_carrozzeria')
+    alto_, piede, basso, fascia_, lu_a, lu_d = (filo(q, passo=.003) for q in (PARA_ALTO, PARA_PIEDE, PARA_BASSO, FASCIA_P, LUNOTTO_C, LUNOTTO_D))
+    giro_b = np.array([piede[-1], (.6920, -1.20), (-.10, -1.20)])
+    buco_c = linea_p(alto_, piede, giro_b, np.array([(-.10, -1.20), alto_[0]]))
+    para_c = linea_p(alto_, basso, np.array([basso[-1], alto_[0]]))
+    base_c = linea_p(piede, giro_b, np.array([(-.10, -1.20), basso[-1]]), basso[::-1])
+    lun_c = linea_p(lu_a, lu_d, np.array([lu_d[-1], lu_a[0]]))
+    para, base_, lun = (gemello(n, me, ob) for n in ('parabrezza', 'base_parabrezza', 'lunotto'))
+    for q in (para, base_, lun):
+        q.modifiers['specchio'].use_mirror_merge = True
+    esito_ = {}
+
+    def specchiato(L):  # linea da x = 0 in poi, piu' la sua meta' di la'
+        L = L[L[:, 0] >= 0]
+        return np.vstack([L, (L * (-1, 1))[::-1]])
+
+    # zona chiara: dentro il bordo nero, con gli angoli tondi
+    para_i = linea_p(specchiato(np.vstack([alto_, basso[1:]])))
+    lun_i = linea_p(specchiato(np.vstack([lu_a, lu_d[1:]])))
+    chiaro_p = tondo_dentro(giro_orario(da_su(para_i)), .044, 60)
+    chiaro_l = tondo_dentro(giro_orario(da_su(lun_i)), .047, 60)
+    fa = da_su(fascia_)
+    sopra_fascia = lambda Q: Q[:, 0] > np.interp(-Q[:, 1], fascia_[:, 0], fascia_[:, 1])
+    taglio_ch = chiaro_p[~sopra_fascia(chiaro_p)]
+    k = int(np.linalg.norm(np.roll(taglio_ch, -1, 0) - taglio_ch, axis=1).argmax())  # la linea chiara si ferma sotto la fascia
+    taglio_ch = np.roll(taglio_ch, -(k + 1), 0)
+    for i, q in ((0, taglio_ch[0]), (-1, taglio_ch[-1])):
+        x = -q[1]
+        taglio_ch[i] = (float(np.interp(x, fascia_[:, 0], fascia_[:, 1])) if x > -.1 else q[0], q[1])
+    col_p = lambda Q: np.where(sopra_fascia(Q), 0, np.where(sta_dentro(Q, chiaro_p), 1, 2))
+    col_l = lambda Q: np.where(sta_dentro(Q, chiaro_l), 1, 2)
+    mats = (VETRO_CHIARO, VETRO_NERO)
+    esito_['parabrezza'] = intaglia_su(para, para_c, pelle, True, 0, col_p, mats, [(fa, False), (taglio_ch, False)], 2, 2)[1]
+    esito_['lunotto'] = intaglia_su(lun, lun_c, pelle, True, 0, col_l, mats, [(chiaro_l, True)], 2, 2)[1]
+    esito_['base'] = intaglia_su(base_, base_c, pelle, True, 0, lambda Q: np.full(len(Q), 1), (VETRO_NERO,), (), .012, 1)[1]
+    n_ = len(base_.data.materials) - 1
+    for f in base_.data.polygons:
+        f.material_index = n_
+    esito_['carrozzeria_davanti'] = intaglia_su(ob, buco_c, pelle, False, banda=.012)[1]
+    esito_['carrozzeria_dietro'] = intaglia_su(ob, lun_c, pelle, False, banda=.012)[1]
+    for q in (para, base_, lun, ob):
+        solo_materiali(q)
+
+    p = Pezzo()
+    for L in (np.vstack([alto_, piede[1:]]), basso, np.vstack([lu_a, lu_d[1:]])):
+        nastro_su(p, pelle, L[L[:, 0] >= 0])
+    aggiungi_pezzo('fughe_vetri', p, [FUGA], True).modifiers['specchio'].use_mirror_merge = True
+
+    # viti del lunotto, nel bordo nero
+    p = Pezzo()
+    for x, y in ((0, .8640), (.205, .8660), (.400, .8745), (.4985, 1.0350), (.4890, 1.3500), (.4680, 1.5480), (.245, 1.6010), (0, 1.6160)):
+        for s in ((1,) if x == 0 else (1, -1)):
+            t = tocca_su(pelle, (y, -x))
+            n = Vector((t[1].x * s if x else 0, t[1].y, t[1].z)).normalized()
+            c = Vector((x * s, y, t[2]))
+            a = n.orthogonal().normalized()
+            b = n.cross(a)
+            posa = lambda u, v, w, c=c, a=a, b=b, n=n: c + a * u + b * v + n * w
+            r = .0060
+            giri = [p.punti([posa(q * math.cos(g), q * math.sin(g), w) for g in np.linspace(0, 2 * np.pi, 24, endpoint=False)]) for w, q in ((-.0012, r * 1.6), (.0008, r * 1.6), (.0013, r * 1.45), (.0013, r * .9))]
+            for A, B in zip(giri, giri[1:]):
+                p.fascia(A, B, 0)
+            vite(p, posa, 0, 0, r, 1, .0012)
+    aggiungi_pezzo('viti_lunotto', p, [SCUDO, ACCIAIO])
+    fai_tergicristallo(pelle)
+    return esito_
+
+
+def fai_tergicristallo(pelle):  # uno solo, quasi in mezzo, fermo in verticale: perno sulla base nera, braccio e spazzola fin dentro la fascia
+    p = Pezzo()  # 0 nero opaco, 1 gomma, 2 acciaio
+
+    def sul_vetro(x, y):
+        t = tocca_su(pelle, (y, -x))
+        return np.array([x, y, t[2]]), np.array([t[1].x * (1 if x >= 0 else -1), t[1].y, t[1].z])
+
+    def barra(P, N, sezioni, mat):  # sezioni: per ogni punto un contorno (di lato, in alto)
+        P, N = np.asarray(P), np.asarray(N)
+        T = np.gradient(P, axis=0)
+        T /= np.linalg.norm(T, axis=1)[:, None]
+        N = N - T * (N * T).sum(1)[:, None]
+        N /= np.linalg.norm(N, axis=1)[:, None]
+        B = np.cross(T, N)
+        giri = [p.punti([c + b * u + n * w for u, w in S]) for c, b, n, S in zip(P, B, N, sezioni)]
+        for a, b in zip(giri, giri[1:]):
+            p.fascia(a, b, mat)
+        for g in (giri[0], giri[-1]):
+            p.F.append(tuple(g))
+            p.M.append(mat)
+
+    def scatola_(l, h, z, r=.30):  # rettangolo coi lati smussati
+        a, b, s = l / 2, h, min(l, h) * r
+        return [(-a, z + s), (-a, z + b - s), (-a + s, z + b), (a - s, z + b), (a, z + b - s), (a, z + s), (a - s, z), (-a + s, z)]
+
+    # spazzola: dalla parte bassa del vetro fin dentro la fascia
+    s_ = np.linspace(0, 1, 60)
+    SP = [sul_vetro(-.034 + .020 * s, -.862 + .610 * s) for s in s_]
+    c, n = np.array([a for a, _ in SP]), liscia(np.array([b for _, b in SP]), 10)
+    c = liscia(c, 6)
+    fine_ = lambda s: .55 + .45 * morbido(min(s, 1 - s) / .05)
+    barra(c, n, [[(-.0011, .0004), (-.0016, .0075), (.0016, .0075), (.0011, .0004)] for s in s_], 1)
+    barra(c, n, [[(u * fine_(s), .0070 + (w - .0070) * fine_(s)) for u, w in ((-.0062, .0070), (-.0062, .0095), (-.0030, .0125), (.0010, .0165), (.0030, .0165), (.0052, .0100), (.0062, .0070))] for s in s_], 0)
+    # braccio: esce dal perno e arriva a meta' spazzola
+    perno, np_ = sul_vetro(-.012, -.993)
+    k0 = int(np.argmin(np.abs(s_ - .50)))
+    fine_b = c[k0] + n[k0] * .0165
+    punti_, norme_ = [], []
+    for s in np.linspace(0, 1, 40):
+        y = perno[1] + (fine_b[1] - perno[1]) * s
+        x = perno[0] + (fine_b[0] + .0 - perno[0]) * morbido(s)
+        q, m = sul_vetro(x, y)
+        punti_.append(q)
+        norme_.append(m)
+    q, m = np.array(punti_), liscia(np.array(norme_), 30)
+    q = liscia(q, 30)
+    s2 = np.linspace(0, 1, 40)
+    alt = np.array([.0200 + .0080 * morbido(s / .25) - .0100 * morbido((s - .55) / .45) for s in s2])
+    q = q + m * alt[:, None]
+    barra(q, m, [scatola_(.0240 - .0060 * morbido((s - .16) / .06) - .0070 * s, .0130 - .0055 * morbido((s - .16) / .06), 0) for s in s2], 0)
+    # attacco sulla spazzola
+    k1 = [k0 - 3, k0 - 2, k0, k0 + 2, k0 + 3]
+    barra(c[k1], n[k1], [scatola_(l, h, .0080, .25) for l, h in ((.0130, .0100), (.0160, .0150), (.0170, .0175), (.0160, .0150), (.0130, .0100))], 0)
+    # perno con dado
+    a_ = np.array([1., 0, 0]) - np_ * np_[0]
+    a_ /= np.linalg.norm(a_)
+    b_ = np.cross(np_, a_)
+    centro_ = np.array(q[0]) - m[0] * alt[0]
+    posa = lambda u, v, w: Vector(centro_ + a_ * u + b_ * v + np_ * w)
+    giri = [p.punti([posa(r * math.cos(g), r * math.sin(g), w) for g in np.linspace(0, 2 * np.pi, 32, endpoint=False)]) for w, r in ((-.010, .0190), (.0030, .0190), (.0045, .0175), (.0050, .0130), (.0330, .0130), (.0345, .0118), (.0350, .0075))]
+    for A, B in zip(giri, giri[1:]):
+        p.fascia(A, B, 0)
+    p.F.append(tuple(giri[-1]))
+    p.M.append(0)
+    giri = [p.punti([posa(r * math.cos(g), r * math.sin(g), w) for g in np.linspace(0, 2 * np.pi, 6, endpoint=False)]) for w, r in ((.0345, .0070), (.0395, .0070), (.0402, .0060))]
+    for A, B in zip(giri, giri[1:]):
+        p.fascia(A, B, 2)
+    p.F.append(tuple(giri[-1]))
+    p.M.append(2)
+    aggiungi_pezzo('tergicristallo', p, [FARO_NERO, VETRO_NERO, ACCIAIO])
+
+
+def fai_fondo_abitacolo():  # vasca nera e liscia: coi vetri trasparenti non si deve vedere l'auto vuota. L'abitacolo vero si fara' a parte
+    lati_ = alberi(*('gtn_' + n for n in ('carrozzeria', 'parafanghi', 'porte', 'sottoporta', 'finestrini', 'vetrini', 'sfogo_lato', 'presa_lato', 'passaruota')))
+    ALTO_V = .806
+    PROF = filo([(-.935, .768), (-.88, .774), (-.72, .776), (-.62, .768), (-.575, .725), (-.560, .60), (-.545, .34), (-.50, .235), (-.40, .215), (0, .210), (.45, .215), (.56, .240), (.61, .34), (.645, .60), (.69, .715), (.78, .745), (1.10, .750), (1.40, .765), (1.56, .795), (1.615, .835), (1.632, .888)], passo=.02)
+
+    def largo(y, z):
+        d = []
+        for dy, dz in ((0, 0), (.02, 0), (-.02, 0), (0, .02), (0, -.02)):
+            h = lati_.ray_cast(Vector((.05, y + dy, z + dz)), Vector((1, 0, 0)))
+            if h[0]:
+                d.append(h[0].x)
+        return min(min(d) if d else .80, .80) - .016
+
+    righe = []
+    for y, z in PROF:
+        zz = [z + (max(ALTO_V, z) - z) * float(morbido((y + .74) / .10)) * t for t in np.linspace(0, 1, 10)]
+        righe.append([largo(y, q) for q in zz])
+    W = np.array(righe)
+    for _ in range(5):  # il piu' stretto tra i vicini, poi disteso: niente grinze e mai fuori dalle fiancate
+        W = np.min([np.vstack([W[:1], W[:-1]]), W, np.vstack([W[1:], W[-1:]])], 0)
+    for _ in range(5):
+        W = (np.vstack([W[:1], W[:-1]]) + 2 * W + np.vstack([W[1:], W[-1:]])) / 4
+        W[:, 1:-1] = (W[:, :-2] + 2 * W[:, 1:-1] + W[:, 2:]) / 4
+    p = Pezzo()
+    prima = None
+    for (y, z), w in zip(PROF, W):
+        zz = [z + (max(ALTO_V, z) - z) * float(morbido((y + .74) / .10)) * t for t in np.linspace(0, 1, 10)]
+        g = p.punti([(w[0] * t, y, z) for t in np.linspace(0, 1, 9)] + [(a, y, q) for a, q in list(zip(w, zz))[1:]])
+        if prima:
+            p.fascia(prima, g, 0, False)
+        prima = g
+    aggiungi_pezzo('fondo_abitacolo', p, [FONDO_A], True, 40).modifiers['specchio'].use_mirror_merge = True
+
+
+VETRI_ = taglia_vetri()
+for _n in ('finestrini', 'vetrini'):
+    solo_materiali(bpy.data.objects['gtn_' + _n])
+fai_fondo_abitacolo()
+
+
+result = {'prese': PRESE, 'fari': FARI, 'passaruota': VANI, 'ruote': RUOTE, 'pezzi': PEZZI, 'alette': ALETTE, 'splitter_mm': SCARTO_SPLITTER, 'punti': len(chiavi), 'facce': len(facce), 'errore_max_mm': round(err * 1000, 2), 'disteso_mm': DISTESO, 'bocca_cofano': BOCCA_COFANO, 'montanti': MONTANTI, 'sfoghi': SFOGHI, 'chiusure': CHIUSURE, 'traino': TRAINO, 'sfogo_lato': SFOGO_LATO, 'fianco': FIANCO_, 'presa_lato': PRESA_LATO, 'vetri': VETRI_}

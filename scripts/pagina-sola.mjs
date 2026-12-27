@@ -34,6 +34,27 @@ const percorsi = {
       if (existsSync(pulito)) return { path: pulito };
       return { path: join(radice, pulito.startsWith('/_prova-') ? 'anteprima' : 'public', pulito) };
     });
+    // --oggetti nome,nome: gli oggetti famosi da portare dentro la pagina (dalle versioni non compresse in anteprima/)
+    b.onLoad({ filter: /binotto-gt[\\/]oggetti\.js$/ }, async ({ path }) => {
+      const dentro = {},
+        k = process.argv.indexOf('--oggetti');
+      for (const nome of k > 0 ? process.argv[k + 1].split(',') : [])
+        dentro[nome] = (await readFile(join(radice, `anteprima/_prova-oggetto-${nome}.glb`))).toString(
+          'base64'
+        );
+      const codice = await readFile(path, 'utf8'),
+        chiama = '.loadAsync(new URL(`models/${file}.glb`, import.meta.url).href)';
+      if (!codice.includes(chiama)) throw new Error('oggetti.js è cambiato: rivedere pagina-sola.mjs');
+      return {
+        contents:
+          codice.replace(
+            chiama,
+            ".parseAsync(OGGETTI_DENTRO[file] ? Uint8Array.from(atob(OGGETTI_DENTRO[file]), c => c.charCodeAt(0)).buffer : new ArrayBuffer(0), '')"
+          ) +
+          ';const OGGETTI_DENTRO = ' +
+          JSON.stringify(dentro)
+      };
+    });
     // i modelli delle auto di Binotto GT viaggiano dentro la pagina (gli altri file .glb no), senza la
     // compressione delle forme: il decodificatore è un file a parte e lì non si può caricare
     b.onLoad({ filter: /binotto-gt[\\/]modelli\.js$/ }, async ({ path }) => {

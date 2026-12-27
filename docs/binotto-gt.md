@@ -190,7 +190,7 @@ cornice (scelta del proprietario, con la sua foto).
 
 ## Piste, gara singola, campionato e Link (10 dicembre 2026, sera; scelte del proprietario)
 
-- **14 piste** (16 dal 27 dicembre, vedi «Nürburgring»; `public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
+- **14 piste** (17 dal 27 dicembre, vedi «Nürburgring» e «Le Mans»; `public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
   Suzuka, Canada, Melbourne, Barcellona, Silverstone, Hockenheim, Nürburgring, Interlagos, Red Bull Ring, Monaco) con
   la stessa forma (`public/simulator/geometry.js`, disegno 1000 × 650) portata alla lunghezza vera, un punto di
   controllo ogni 22 m e una media leggera contro il tremolio. Traguardo all'origine e partenza verso +x; il rettilineo
@@ -330,6 +330,149 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 
 Prova: `tests/binotto-gt-guida.test.mjs`.
 
+## Fisica da pista (26-27 dicembre 2026; nel gioco, su `staging`, dal 27 dicembre)
+
+**Nel gioco (27 dicembre, «Porta la fisica» del proprietario):**
+
+- Solo la **GT**; muscle car, berlina, utilitaria, furgone e Binotto Rally restano con `guida.js` e `contatti.js`. Sceglie
+  `fisiche.js` (`eNuova`, `creaAuto`, `fisicaDi`, `defDi`). Il modello della GT è quello di prima.
+- **Tutti i file sono in `public/binotto-gt/`:** `fisica-pista.js`, `urti-pista.js`, `scia.js`, `sporco.js`, `velocita.js`,
+  `botti.js`, `cordolo-suono.js`, `registrazioni.js` (24 suoni CC0 in `suoni/`), `pad.js`, `impostazioni.js`.
+- **Menu di pausa:** controllo di trazione a tre voci (di base leggero), aiuti alla guida, visuale, effetti, suoni,
+  vibrazione del DualSense, «Valori di base», «Rimetti in pista». Si usa anche con croce e A del pad; Options lo apre e lo chiude.
+  Effetti, visuale e suoni nuovi di cordoli valgono per tutte le auto; gli aiuti solo per la GT («solo GT»). Sul telefono
+  sfocatura e scie nell'aria partono spente.
+- **In corsa:** ogni telefono sposta la sua auto; chi vede l'urto manda la spinta e chi la riceve ricalcola quanta presa
+  perde (`riceviUrto`): il messaggio non è cambiato, il server accetta rotazioni fino a 7 rad/s (prima 4). Il muretto dei
+  box si urta anche con la fisica nuova. La scia vale solo in corsa, dietro le auto vere.
+- **Record della GT da zero** (scelta del proprietario, 27 dicembre): chiave nuova, `:pista` in fondo per quello di tutti e
+  `-pista` per il giro sul dispositivo. Quelli vecchi restano salvati ma non si vedono; le altre auto non cambiano.
+- Provata col pilota automatico su tutte le 18 piste, Le Mans e Lusail comprese: un giro intero, mai contro un muro.
+
+**Dalla pagina di prova** (ramo `claude/relaxed-hypatia-gfqckf`: rivali, pilota che impara, tasti e pannelli citati qui sotto
+sono rimasti là, con la GT rifatta e le sue luci):
+
+
+Richiesta del proprietario: cambiare radicalmente la fisica, **senza partire da quella di oggi**; riferimento per la
+sensazione: **GRID Legends** (i suoi numeri non sono pubblici: si imita la sensazione). **Si gioca soprattutto col pad.** Tutto
+si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si chiede anche dei record.
+
+- **File:** `public/binotto-gt/fisica-pista.js`. Per ora solo la GT (`PISTA`).
+- **Com'è fatta:** ruote davanti con un angolo vero; ogni ruota ha i suoi giri (si blocca, slitta); la gomma divide la
+  presa tra spingere e girare; il peso si sposta con le molle; differenziale dietro. Il traverso nasce da qui, e chi
+  esagera si gira. A levetta piena le ruote arrivano al punto in cui la gomma tiene di più, a ogni velocità.
+- **Aiuti, ognuno a zero se si vuole:** un po' di controsterzo, freno alla rotazione quando il traverso è già largo, ABS,
+  controllo di trazione a tre livelli (di base leggero: col gas si scoda piano).
+- **Pendenze:** le stesse di `guida.js` («Salite e discese»): la salita frena, la discesa spinge, il dosso alleggerisce
+  l'auto e l'avvallamento la schiaccia. Provata a Spa.
+- **Pagina di prova:** X sul pad (o F) passa dalla fisica nuova a quella del gioco restando nello stesso punto; il pad
+  vibra al limite delle gomme, sui cordoli e sull'erba.
+- **Il proprietario (26 dicembre): «la fisica mi piace».** Sospensioni troppo morbide per una GT vera: cursore
+  «Sospensioni», si parte da 200% (100% = la prima versione); il valore giusto lo dà lui. **Rumore del vento tolto** da
+  `motori.js` (dava fastidio): vale anche per il gioco quando questo lavoro ci arriva.
+- **Folle e limitatore (27 dicembre 2026, chiesti dal proprietario: «il più identico possibile» alla 911 GT3 R):** la folle
+  (`marcia` 0, scritta N) sta tra retro e prima, si mette e si toglie con E/Q o LB/RB anche col cambio automatico; dalla
+  prima solo sotto gli 11 km/h. In folle i giri salgono in circa mezzo secondo e l'auto non spinge.
+  **Giri massimi 9.250** (dato Porsche; prima 8.000): il finale è più corto nella stessa misura, quindi spinta, velocità di
+  ogni marcia e pilota automatico sono identici (controllato: 0-100 in 3,90 e 0-200 in 12,28, come prima). In cima
+  l'accensione si taglia di colpo per 0,04 secondi e riprende: i giri rimbalzano di circa 200 e il suono batte una ventina di
+  volte al secondo con gli scoppi nello scarico (`batte` in `motori.js`), barra dei giri rossa. **Ritmo del taglio e giri in
+  folle sono una stima:** Porsche non li pubblica. Numeri in cima a `fisica-pista.js` (`MASSIMO`, `TAGLIA`). **Approvati:** «è perfetto il limitatore e suono»: non toccarli.
+- **Valori scelti dal proprietario (26 dicembre, terzo giro: più realistica ma più semplice, «per alcuni può essere
+  complicato»):** presa 128%, quanto scoda 100% (era 120, abbassato da lui il 27 dicembre coi cordoli), severità oltre il limite 140%, potenza 100% (era 105, abbassata da lui il 27 dicembre: in fondo al Kemmel ora «combacia perfettamente» con una GT vera), severità fuori pista 60%,
+  trail braking 120%, sospensioni 200%, **controsterzo e aiuto contro il testacoda a 0**, il resto 100%; effetti:
+  sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione 10, scie 30 (`PRONTI.Tuo`), schizzi
+  sullo schermo 100. Sono quelli di partenza (`VALORI`).
+- **Trail braking** (sua richiesta): il freno portato in curva dà presa, soprattutto davanti, e segue il peso della
+  scocca (circa 1,6 g contro 1,43); col freno oltre metà a sterzo quasi pieno si perde il dietro, e mollando in tempo si
+  riprende. Cursore «Trail braking» e scritta a schermo, verde o rossa. **Approvato («perfetto»): non
+  toccarlo**; `node tests/binotto-gt-fisica-pista.test.mjs` lo controlla.
+- **Staccate:** l'auto girava sempre a destra anche a sterzo dritto, per un errore nel conto del differenziale (una ruota
+  usava i giri già nuovi dell'altra). Ora è simmetrica, e nelle frenate forti il freno passa davanti insieme al peso, così il
+  dietro si muove ma meno.
+- **Severità oltre il limite:** al 100% una scodata col gas si salvava anche a 60-75 gradi; più sale, prima ci si gira.
+- **Una ruota sola fuori** (sua richiesta; cursore «Una ruota fuori: quanto tira», 100%: **«tira giusto»**): con una ruota davanti
+  sull'erba l'auto va da quella parte (circa 2 m in 1,5 secondi, sulla ghiaia di più) e va tenuta con lo sterzo; con quella
+  dietro all'esterno, in curva, si perde il dietro.
+- **Fuori pista** (cursore; 0 = com'era): erba con poca presa e buche; **ghiaia** che frena l'auto, quella vera delle
+  piste (`fughe.js`; `_prova-gt-ghiaia.js` la mette solo all'Autodromo), e vie di fuga d'asfalto che tengono quasi come la strada. **Da fermi si riparte** (era troppo penalizzante, proprietario): col gas
+  e sotto i 60 km/h le ruote affondano meno e trovano appiglio; 0-40 in circa 3 secondi (erano oltre 5), sull'asfalto 1,6.
+- **Gomme sporche** (regola del proprietario): tornando in pista nei primi 100 m resta quasi tutto, tra 100 e 200 se ne va
+  il grosso, tra 200 e 400 il resto, piano piano. Presa e pezzetti visibili sulle gomme seguono lo stesso numero
+  (`ruote[].sporca`; `.sassi` = quanto è ghiaia). **I metri sono quelli della gomma**, non dell'auto: alla strada fatta si
+  somma quella strisciata (`ruote[].striscia`). Slittando davvero ogni metro ne vale 9 (`SFREGA`): dietro sono pulite in circa
+  2 secondi; anche spingere o frenare forte pulisce un po' prima. **Provato, va bene.**
+- **Burnout** (sua richiesta; parte da qualunque marcia, mette da solo la prima): da fermo, freno e gas insieme bloccano le ruote davanti e fanno slittare quelle dietro;
+  lasciando il freno si parte. Solo sotto i 9 km/h: in corsa freno e gas insieme restano quelli del trail braking.
+  Fumo bianco delle gomme in `sporco.js` (nel gioco c'è ancora quello di `viste.js`). **Provato, va bene.**
+- **Terra e ghiaia da vedere** (`sporco.js`): pezzetti e velo di polvere sulle ruote, sassi e zolle che volano,
+  polvere, e schizzi leggeri sullo schermo (cursore). **Approvati («perfetto»).**
+- **Suoni** in `motori.js`: stridolio delle gomme (una nota davanti, una dietro), erba, ghiaia. Registrati nel codice come i
+  motori. Secondo giro: gomme più piene e cupe e un po' più basse di volume; ghiaia ed erba rifatte (coi colpi intonati
+  sembravano «acqua in 8 bit»: ora è solo rumore a colpetti). Volume del fuori pista scelto dal proprietario (il suo 150%
+  ora è il 100%). **Approvati («perfetto»): non toccarli.**
+- **Menu di pausa** (`impostazioni.js`, sua richiesta): Options sul pad, Esc o P, in qualsiasi momento. Campo visivo da
+  dietro e da dentro, sedile in alto e in basso, avanti e indietro (**corse approvate**); effetti e volumi, gli effetti anche
+  oltre il 100%. Si vede subito l'effetto e i valori restano salvati.
+  - **Aiuti alla guida** nella pausa (sua richiesta, 27 dicembre): «Aiuto controsterzo» e «Aiuto contro il testacoda», per chi
+    è meno esperto. **Di base a 0**, come li usa lui; chi li alza li ritrova. Solo sulla GT. 
+- **Quando entra nel gioco:** il controllo di trazione (spento, leggero, pieno) resta scelta di chi gioca, nel menu.
+- **Sensazione di velocità** (`velocita.js`): **la telecamera non si allontana con la velocità**, dava
+  fastidio (proprietario). Cinque effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto
+  resta nitida), telecamera bassa, il mondo che si allarga con l'auto grande uguale, vibrazione, scie nell'aria. I
+  paletti a bordo pista sono stati **tolti** (proprietario: con edifici e il resto attorno non servono più). B sul pad o V: effetti sì o no.
+- **Urti** (sua richiesta, 27 dicembre: «realistico, soprattutto in base a dove colpisci o vieni colpito»).
+  - `urti-pista.js`: l'auto è un rettangolo grande come il modello e il colpo si dà nel punto toccato, col peso, la
+    distanza dal centro e l'attrito. Barriere di gomme (cedono e trattengono) e muri (Monaco, gallerie) sono diversi. Di
+    striscio si continua, di spigolo ci si gira, di muso pieno ci si ferma dritti. Vale anche tra due auto.
+  - **Il tocco in curva:** la spinta di fianco toglie presa per meno di un secondo all'asse che si è mosso
+    (`ruote[].scossa`; cursore «Quanto scompone un urto»). A 120 km/h, colpiti dietro dall'interno: 6 km/h di botta = circa
+    16 gradi e torna da sola; 12 = si salva col controsterzo, se no si perde; 20 = ci si gira. In dritto, tamponati, dalla
+    parte esterna o in mezzo alla fiancata conta molto meno.
+  - `_prova-gt-rivali.js`: fino a 4 auto che guidano da sole; con la croce del pad (o 1-4) una viene a toccare chi gioca
+    dietro a sinistra, dietro a destra, in coda o di fianco; cursore per la forza.
+  - **Contro le barriere: «perfetta»** (proprietario): non toccarla. Forza delle toccate a comando: ora parte da **200%** (sua scelta,
+    27 dicembre; prima 300%, poi 250%); il resto «più o meno va bene».
+  - **Chi tampona era più penalizzato di chi sta davanti** (proprietario, 27 dicembre): il colpo è uguale e contrario, ma le
+    altre auto hanno un aiuto contro il testacoda che chi gioca non ha. Ora, appena toccate, lo perdono per un secondo e lo
+    ritrovano nel mezzo dopo (`toccata` in `_prova-gt-rivali.js`). Colpite sulla fiancata posteriore nelle curve di Spa si
+    girano dal 20 al 51% delle volte secondo la botta (prima 2-7%); una persona simulata dal 14 al 54%.
+  - `botti.js`: il primo suono, fatto coi conti, non bastava («li vorrei più realistici, il volume va bene»). Ora
+    sono **registrazioni vere** (`registrazioni.js`, CC0: due scontri d'auto da OpenGameArt e «Impact Sounds» di
+    Kenney, dal pacchetto npm `game-sound-effects`), sommate secondo la forza (`strati`); il raschio è cucito coi pezzetti di
+    lamiera degli stessi scontri. Volume pareggiato a prima. Tasti «Ascolta» nel pannello. Contraccolpo su telecamera e
+    pad. Il proprietario: «vanno bene dai», ma ancora «poco sensati per
+    l'auto»: suonati più lenti e cupi, con meno rottame e più scocca. Nel gioco vanno in file `.mp3`, non dentro il codice.
+  - Di GRID Legends non si trovano numeri pubblici sugli urti: si è seguita la fisica e la sua descrizione.
+- **Scia** (sua richiesta; `scia.js`). Riferimento suo: in fondo al Kemmel si stacca a 250-255 da soli e **circa
+  280 in scia**, secondo come si fa l'Eau Rouge. «Prende da troppa distanza»: ora comincia appena a 45 m e cresce piano fino
+  a 5 m (a 25 m è metà). Le prove vere trovate: massimo a circa 5 m e ancora qualcosa a 31 m dietro un'auto normale, fino a
+  4 lunghezze sulle stock car in galleria del vento. Attaccati toglie l'85% della resistenza dell'aria (`SCIA`, molto più del
+  vero, per arrivare al suo numero). Si misura rispetto alla linea di chi è passato, così in curva non sparisce. Col pilota
+  di prova: 255 da solo (potenza 100%; a 105 erano 259), 276 restando in scia (misurato con la potenza a 105). Tasti «Kemmel in scia» e «Kemmel da soli»: si parte a 180 dal rettilineo
+  prima dell'Eau Rouge. Cursore «Forza della scia» nel pannello e in pausa. La spinta verso il basso in scia non cala.
+- **Pilota delle altre auto** (`_prova-gt-pilota.js`; il proprietario: «sono molto più veloce, l'Eau Rouge si fa quasi in
+  pieno»). Usa tutta la pista, cordoli compresi, e per ogni pista ha **imparato girando** quanto osare ogni 25 m
+  (`_prova-gt-giri.js`, scritto da `node scripts/impara-piste-gt.mjs`, circa un minuto e mezzo: **da rifare se cambiano la
+  fisica della GT o una pista**). Coi cordoli nuovi: Eau Rouge a circa 201, giro lanciato di Spa 2:29,4 (tutte le piste reimparate con la potenza a 100%). Cursore «Bravura delle altre auto»:
+  100% è il limite imparato. In gruppo può ancora mettere qualche ruota fuori.
+- **Piste lunghe del Nürburgring** con la fisica nuova: la strada è larga quanto dice `mezza` punto per punto e nelle curve
+  inclinate (`banca`) spinge verso l'interno e schiaccia l'auto. Karussell a circa 76 km/h; in piano, alla stessa velocità,
+  si finirebbe nel guardrail. Il pilota ha imparato anche queste due.
+- **Cordoli in rilievo** (27 dicembre, sua richiesta: «vediamo come si comporta l'auto»): `fondo` in `pista.js` dà anche
+  `alto`, quanto il cordolo sta sopra o sotto la strada. La ruota che ci sale si carica di colpo, quella che ci scende si
+  scarica, finché la scocca non la segue (circa un decimo di secondo); il pad dà un colpo. Presa del cordolo 92% come prima.
+  Cursore «Quanto si sentono i cordoli» (0 = piatti): **150%, scelto da lui** («vanno bene»). Nel pannello «Cordoli», tasti
+  «Prima», «Questo» e «Dopo» (o [ e ]) per partire lanciati 90 m prima di ognuno. La pagina ora parte senza altre auto.
+- **Suono dei cordoli** (27 dicembre, sua richiesta: «un suono reale, in base alla velocità»): `cordolo-suono.js`, un
+  colpo per ogni dente (ogni 40 cm), quindi più fitti più si va forte; si sente dalla parte delle ruote che ci sono sopra.
+  Cursore «Rumore dei cordoli», di partenza **150%, scelto da lui**. I colpi sono registrazioni vere di urti (Kenney,
+  CC0), non di un cordolo: sentito così, **«va benissimo»: non toccarlo**, la registrazione di un cordolo non serve più.
+- **Vibrazione del DualSense** (`pad.js`): non è mai andata perché Chrome su Windows non la dà a questi pad. Ora si
+  parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
+  del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.
+- Prove: `tests/binotto-gt-fisica-pista.test.mjs`, `tests/binotto-gt-urti.test.mjs`.
+
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
 «L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12
@@ -411,6 +554,46 @@ resta in piano.
 - **Rifarle:** `luoghi-piste.py scarica`, `nordschleife.py scarica` (2,5 GB) e `scrivi`, `luoghi-piste.py scrivi <cartella>
   nordschleife`, `npm run stamp`.
 
+## Le Mans (27 dicembre 2026, richiesta del proprietario)
+
+La prima delle piste del mondiale endurance (WEC) che mancavano. Le altre, una per volta: Lusail, Austin, Fuji, Bahrain.
+
+- **Il circuito della 24 Ore**, 13,626 km (il nostro 13,608): `public/binotto-gt/lemans.js`, scritto da `scripts/lemans.py`
+  come quello della Nordschleife. Linea e larghezza dalle foto aeree IGN a 20 cm, quote dal rilievo laser IGN (38 m di
+  dislivello), guardrail e muri dalla mappa per l'85% del giro, ghiaia e asfalto di fuga dalle foto, terreno vero attorno.
+- I bordi trovati sulle foto tremolano di qualche decimetro e sui rettilinei facevano curve finte: lo script li stira
+  (`DRITTI`, `stira`). Tre curve sono lette a mano (`FERME`): prima chicane, uscita della Dunlop, punta di Mulsanne.
+- **Giri**: 1, 2 o 3 come le altre piste lunghe (da confermare). Il pilota automatico con la GT fa 5:16 da fermo e tocca
+  280 km/h sull'Hunaudières; il furgone 7:22.
+- **Luoghi**: edifici, 25 tribune, boschi e passerella delle curve Porsche dalla mappa. In Blender (`docs/oggetti-piste.md`):
+  ponte a forma di gomma e palazzo dei box con la torre; la ruota è quella della Nordschleife, messa a occhio.
+- **Letti a occhio sulla foto** (20 cm, un paio di metri d'errore): 40 cordoli azzurri, bianchi e gialli; corsia dei box, da 682 m
+  prima del traguardo a 390 m dopo; muretto; fasce dipinte e portali (`lemans-tinte.js`). Altezza dei cordoli: norme FIA.
+- **Mancano**: il muretto dei box prima del traguardo, i dossi gialli a denti, i cordoli lontani dalla strada a Mulsanne.
+- Prova: `_prova-gt-guida.html?pista=lemans`, coi tasti dei punti famosi.
+
+## Lusail (27 dicembre 2026, richiesta del proprietario)
+
+La seconda pista del mondiale endurance (Qatar). **Foto aeree libere del Qatar non ce ne sono** (`docs/piste-da-fare.md`): scelta
+del proprietario, «Lusail come Melbourne». È una pista normale, 5,419 km, giri 3, 5 o 10; la forma sta in `lusail.js`.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Forma del giro | mappa f1-circuits, controllata con 97 giri di qualifica 2024 e 2025: le auto passano entro 6 m dalla linea |
+| Salite (4,2 m di dislivello) e traguardo | posizioni delle Formula 1 (TracingInsights) |
+| Corsia dei box, a destra | posizioni delle auto ai box: di lato è misurata, entrata (-470 m) e uscita (330 m) a una ventina di metri |
+| Vie di fuga dipinte: blu, arancio, viola, verde, rosso | colori del satellite Sentinel-2, 10 m a punto (`deserto` in `fughe-piste.py`) |
+| Edifici, tribuna da 418 m, palme | mappa |
+| Ghiaia: uscita delle curve 6, 14 e 16, esterno della 10 | curve dalle notizie sulla gara del 2025; **metri e larghezza a occhio** (`STRISCE`) |
+| Cordoli | **a regola, non misurati**; bordeaux e bianchi come nelle immagini della pista |
+| Larghezza della strada (12 m), barriere | **a regola, non misurate** |
+
+- **Attorno è sabbia**, non prato (`deserto` in `STILE`, `particolari.js`): solo il colore, si guida come sull'erba.
+- **In Blender** il palazzo degli ospiti con la tettoia rotonda, dentro la curva 1 (`docs/oggetti-piste.md`).
+- **Pilota automatico:** GT 2:37,7 lanciato, 249 km/h; furgone 3:29,3; cinque veicoli, zero urti e mai fuori, nessuna frenata sui dritti.
+- **Mancano:** il muretto dei box, il disegno vero dell'edificio dei box, i motivi disegnati dentro le zone dipinte, le luci di notte.
+- Prova: `_prova-gt-guida.html?pista=lusail`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -482,7 +665,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
 | Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m); all'Eau Rouge larghezze misurate | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
-| Monaco, Silverstone, Melbourne | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
+| Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |
 
 L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
@@ -583,7 +766,7 @@ reali presenti nei vari circuiti, cerca online.»
 - **Codice:** `particolari.js` costruisce la scena da `luoghi.js` e i simboli fatti a mano; `disegni.js` le immagini su
   canvas; monti e letti dei laghi in `rilievo.js`. Solo da vedere: guida e urti non cambiano, tranne le barriere del
   tunnel e di Monaco. L'Autodromo Binotto resta com'era.
-- **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 595 a 950 m dal nostro
+- **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 1526 a 1882 m dal nostro
   traguardo): lì le barriere stanno a 3 m dalla strada, parete verso la montagna, pilastri e porto dall'altra parte,
   luci sul soffitto e l'albergo sopra.
 - **Monaco coi muri vicini** (26 dicembre 2026, scelta del proprietario: «Stringi Monaco»): barriere a 4 m dalla strada
@@ -608,6 +791,8 @@ reali presenti nei vari circuiti, cerca online.»
 - `tests/binotto-gt.test.mjs`: pista chiusa senza pezzi che si toccano; 0-100 km/h in 4-6 s; velocità massima tra 240
   e 290 km/h; frenata da 100 in 30-42 m; scocca che si piega; senza controllo di trazione si va di traverso; pilota
   automatico che fa tre giri validi (circa 1:12) e uno anche senza aiuti; cambio a mano; giro non pulito.
+- `tests/binotto-gt-fisica-pista.test.mjs`, `binotto-gt-urti.test.mjs`, `binotto-gt-impostazioni.test.mjs`: la fisica della GT,
+  gli urti (anche raccontati da un altro telefono e contro il muretto), suoni, scia, pad e regolazioni del menu.
 - `tests/binotto-gt-server.test.mjs`: griglia, una gara a 3 giri tra due piloti automatici col server finto
   (classifica, premio a chi vince), giro col salto e orologio sbagliato che non contano, chi entra tardi guarda, miglior
   giro con chi entra dai box.

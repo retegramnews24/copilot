@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=4bb4729497';
+import { cartelli, davanti } from './cartelli.js?v=7f7eefeb33';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,13 +11,13 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=15b89ad553';
-import { barriere3d } from './barriere-3d.js?v=df8dfdf440';
-import { fuori3d, muretto3d } from './fuori-3d.js?v=9237835dfc';
-import { cordoli3d } from './cordoli-3d.js?v=327b34c9d9';
-import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=a7b90e5421';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=b6d4d56bd3';
+} from './particolari.js?v=68b851154d';
+import { barriere3d } from './barriere-3d.js?v=1ad46f0a62';
+import { fuori3d, muretto3d } from './fuori-3d.js?v=a01009c1d3';
+import { cordoli3d } from './cordoli-3d.js?v=7040738f95';
+import { LARGHEZZA, alzata } from './pista.js?v=b2fbbd0bca';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=fdbef9a9cb';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=7599f8f609';
 
 const M = LARGHEZZA / 2;
 
@@ -133,25 +133,29 @@ export function creaScena(pista, renderer) {
   const cielo = new THREE.Color(0x9cc7ee);
   scena.background = cielo;
   scena.fog = new THREE.Fog(0xb7d3ec, 250, 1100);
-  scena.add(new THREE.HemisphereLight(0xdcecff, 0x5b7a45, 1.5));
+  scena.add(new THREE.HemisphereLight(0xdcecff, stileDi(pista)?.deserto ? 0x9a7f5a : 0x5b7a45, 1.5));
   const sole = new THREE.DirectionalLight(0xfff3dd, 1.7);
   sole.position.set(-300, 500, 200);
   scena.add(sole);
   const anis = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const davanti = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 
-  // erba tagliata a strisce
+  // erba tagliata a strisce; a Lusail sabbia del deserto, senza strisce
+  const deserto = !!stileDi(pista)?.deserto,
+    [tinta1, tinta2, scuro, chiaro] = deserto
+      ? ['#cfae82', '#cfae82', 'rgba(120,88,52,0.18)', 'rgba(244,224,190,0.25)']
+      : ['#4f8a3a', '#5a9744', 'rgba(30,70,25,0.25)', 'rgba(150,190,90,0.18)'];
   const erba = tela(
     128,
     128,
     (g, w, h) => {
-      g.fillStyle = '#4f8a3a';
+      g.fillStyle = tinta1;
       g.fillRect(0, 0, w, h);
-      g.fillStyle = '#5a9744';
+      g.fillStyle = tinta2;
       g.fillRect(0, 0, w / 2, h);
       const r = caso(11);
       for (let i = 0; i < 900; i++) {
-        g.fillStyle = r() > 0.5 ? 'rgba(30,70,25,0.25)' : 'rgba(150,190,90,0.18)';
+        g.fillStyle = r() > 0.5 ? scuro : chiaro;
         g.fillRect(r() * w, r() * h, 1, 2);
       }
     },
@@ -223,7 +227,7 @@ export function creaScena(pista, renderer) {
     new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
   );
   scena.add(strada);
-  if (pista.mappa) scena.add(...karussell(pista, anis), scritte(pista, anis));
+  if (pista.scritte) scena.add(...karussell(pista, anis), scritte(pista, anis));
 
   // cordoli bianchi e rossi, con la loro forma (cordoli.js)
   scena.add(...cordoli3d(pista, anis));

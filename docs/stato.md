@@ -10,13 +10,7 @@ giochi).
 
 ## In corso
 
-- **GT nuova di Binotto GT, rifatta da zero in Blender (27 dicembre 2026), non ancora nel gioco:** `blender/gt-nuova.blend`,
-  fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
-  comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
-  veri. **Approvati:** forma, splitter, fari, passaruota, ruote e tutto il davanti (paraurti, alette, cofano aperto, sfoghi,
-  chiusure, gancio traino). **Da fare, andando verso dietro:** porte e specchietti (con lo sfogo dietro la ruota davanti), ala,
-  fanali dietro, fondo, livrea e stemma nostro; poi la versione per il gioco. Circa 867.000 triangoli: il limite dei 20.000
-  non vale per la GT (si gioca solo da PC), quanto alleggerirla si decide lì.
+<<<<<<< HEAD
 - **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
   le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
   dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri
@@ -30,6 +24,14 @@ giochi).
   mettere. **Da provare:** guidarle davvero (fluidità su un computer vero, larghezza della strada, guardrail),
   una corsa in due, il menu della stanza. **Confermato dal proprietario:** 1, 2 o 3 giri in gara sulle due lunghe. Per la chat della
   fisica: `pista.js` ora ha `mezza` per ogni punto al posto di `LARGHEZZA / 2`.
+- **GT nuova di Binotto GT, rifatta da zero in Blender (27 dicembre 2026), non ancora nel gioco:** `blender/gt-nuova.blend`,
+  fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
+  comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
+  veri. **Approvati:** forma, splitter, fari, passaruota, ruote, tutto il davanti (paraurti, alette, cofano aperto, sfoghi,
+  chiusure, gancio traino), il fianco (porte, specchietti, maniglie, sfogo dietro la ruota davanti, presa dietro la porta) e
+  tutti i vetri, trasparenti. Dentro c'è solo una vasca grigia provvisoria. **Da fare, a suo comando:** ala, fanali dietro,
+  fondo con lo sfogo dietro la ruota posteriore, abitacolo, livrea e stemma nostro; poi la versione per il gioco. Circa
+  1.100.000 triangoli: il limite dei 20.000 non vale per la GT (si gioca solo da PC), quanto alleggerirla si decide lì.
 - **Cordoli di Binotto GT (27 dicembre 2026):** rifatti su tutte e 16 le piste, in rilievo, con forma e altezza delle norme
   FIA; l'auto ci sale e si inclina, la presa è quella di prima. **Misurati sulle foto aeree su dodici piste**, coi
   colori veri (tre Nürburgring, Hockenheim, Red Bull Ring, Spa, Barcellona, Suzuka, Monza, Imola, Interlagos, Montréal); a
@@ -44,15 +46,6 @@ giochi).
   tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di
   quelle 13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). **Da provare** su staging,
   insieme alla fisica nuova. Per `main` serve un altro sì.
-- **Unire la fisica nuova con le piste (per la chat della fisica, ramo `claude/relaxed-hypatia-gfqckf`):** unire
-  **`origin/claude/peaceful-turing-qoij67`** nel ramo della fisica: ha gli stessi file di `staging` e una storia in
-  comune (`staging` no: git rifiuta). Provata l'unione il 26 dicembre 2026, `guida.js` e `pista.js` si uniscono da soli.
-  - Scontro vero solo in `public/binotto-gt/motori.js`: suoni di gomme, erba e ghiaia fatti in tutte e due le chat. Tenere
-    quelli della fisica, senza perdere l'eco del tunnel (`chiuso`, che abbassa anche il vento).
-  - Gli altri scontri sono timbri (`npm run stamp`, `npm run precarica`), `docs/stato.md` e la pagina di prova.
-  - Ora la ghiaia e l'asfalto delle vie di fuga ci sono davvero su tutte le piste, e i metri di ogni punto sono cambiati
-    (traguardi spostati): rivedere i punti scritti a mano nelle prove e nella pagina di prova. Poi rifare le prove di
-    `tests/binotto-gt*.test.mjs`.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.

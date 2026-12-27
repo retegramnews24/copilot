@@ -6,6 +6,7 @@
 # nella stessa cartella. Uso, dalla cartella del repo:
 #   python scripts/fughe-piste.py scarica <cartella>   (circa 1 minuto)
 #   python scripts/fughe-piste.py scrivi <cartella>
+#   (con un nome in fondo, per esempio lusail, solo quella pista: le altre righe restano)
 #   poi, perché cambiano le barriere: python scripts/luoghi-piste.py scrivi <cartella> e npm run stamp
 import json,os,re,sys,subprocess,urllib.request,warnings
 warnings.filterwarnings('ignore')
@@ -15,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ANNO=2026
 SAT='https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/fughe-piste.py scarica|scrivi <cartella>')
@@ -29,7 +30,8 @@ def scene(k):
     q='ABCDEFGHJKLMNPQRSTUVWXYZ'[(z-1)%3*8+int(x//1e5)-1]+'ABCDEFGHJKLMNPQRSTUV'[(int(y//1e5)+(5 if z%2==0 else 0))%20]
     leggi=lambda u:urllib.request.urlopen(u,timeout=30).read().decode()
     def nuvole(p):
-        try: return json.loads(leggi(SAT+p+p.split('/')[-2]+'.json'))['properties'].get('eo:cloud_cover',100),p
+        # (a Lusail un'orbita su due lascia vuoto quel pezzo di foto: prima quelle piene)
+        try: v=json.loads(leggi(SAT+p+p.split('/')[-2]+'.json'))['properties'];return v.get('eo:cloud_cover',100)+(200 if v.get('sentinel:data_coverage',100)<70 else 0),p
         except Exception: return 999,p
     mesi=[]
     for m in range(1,12):
@@ -55,7 +57,7 @@ def scarica(k):
     np.savez_compressed(f'anno-{k}.npz',a=np.array(out),m=np.array(meta));print(k,len(out),'foto')
 if azione=='scarica':
     os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR',CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif')
-    with ThreadPoolExecutor(7) as t: list(t.map(scarica,[k for k in ids if k!='monaco']))
+    with ThreadPoolExecutor(7) as t: list(t.map(scarica,sys.argv[3:] or [k for k in ids if k!='monaco']))
     sys.exit()
 
 import pyarrow.parquet as pq
@@ -93,6 +95,21 @@ M=6;PASSI=4 # una misura ogni 4 punti della pista, 8 m
 LAT=np.arange(1,44,2.) # metri dal bordo della strada
 # curve con ghiaia che la mappa non ha, messe a mano da notizie e guide (Melbourne: curve 3, 6, 10, 11 e 12): da, a, lato
 A_MANO={'melbourne':[(1074,1180,1),(1866,1950,1),(3448,3514,1),(4110,4188,1),(4370,4470,1)]}
+# Lusail: strisce di ghiaia dietro il cordolo messe nel 2025 (uscita delle curve 6 e 16, esterno della 10) e letto della 14:
+# da, a, lato, da quanti a quanti metri dal bordo. Le curve vengono dalle notizie, metri e larghezze sono a occhio
+STRISCE={'lusail':[(1960,2060,-1,4,8),(2850,2990,-1,4,8),(3940,4060,1,4,14),(4760,4900,1,4,8)]}
+# Lusail è nel deserto e le vie di fuga d'asfalto sono dipinte: non c'è verde da cercare, contano i colori della foto.
+# Rende il fondo (0 sabbia, 1 asfalto) e la tinta: 3 rosso, 4 blu, 5 verde, 7 arancio, 8 viola scuro
+def deserto(r,v,b,ir):
+    l=(r+v+b)/3;t=np.zeros(r.shape,int)
+    t[(b>1.12*r)&(b>v)]=4
+    t[(v>1.35*r)&(v>1.2*b)]=5
+    t[(r>1.35*v)&(b>.6*v)&(l>1050)]=3
+    t[(r>1.45*v)&(b<.62*v)]=7
+    t[(t==0)|(t==4)&(l<1100)]=np.where((l<1650)&(ir>1.9*l)&(b>v),8,t)[(t==0)|(t==4)&(l<1100)]
+    q=np.ones(r.shape,int);q[(t==0)&(l>2500)&(r>1.12*b)]=0 # sabbia: chiara e gialla
+    q[(t==0)&(ir>2.6*r)]=0 # le poche aiuole
+    return q,t
 def moda(a,k):
     b=np.stack([np.roll(a,j,0) for j in range(-k,k+1)]);return np.array([(b==v).sum(0) for v in range(4)]).argmax(0)
 def fai(k):
@@ -123,12 +140,14 @@ def fai(k):
         r,v,b,ir=[leggi(m,X,Y) for m in med];ve=leggi(gv,X,Y);q=np.zeros(x.shape,int)
         q[(ve<.27)&(r/np.maximum(b,1)<1.62)&~((ir<700)&(v>r))]=1 # niente verde tutto l'anno; via l'acqua e la terra nuda
         q[sh.contains(Gh,pt)&(leggi(gv,x,y)<.42)]=2 # (dove sulla ghiaia della mappa è cresciuta l'erba, erba)
+        if k in STRISCE: q,colore=deserto(r,v,b,ir)
         q[sh.contains(Ca,pt)]=3
         for da,a_,la in A_MANO.get(k,[]):
             if la==lato: q[int(da/8):int(a_/8)+1,(LAT>3)&(LAT<17)]=2
         q=moda(q,1);tot+=[(q[:,:12]==i).sum() for i in range(4)]
         tinta=np.zeros(x.shape,int);ch=(r+v+b)/3
         tinta[(r>1.3*v)&(r>1.25*b)&(ch>1100)]=3;tinta[b>1.0*r]=4;tinta[(v>1.06*r)&(v>b)]=5
+        if k in STRISCE: tinta=colore
         As=[None]*n;Gs=[None]*n;Co=np.ones(n,int)
         for i in range(n):
             tr=[];j=0
@@ -140,10 +159,16 @@ def fai(k):
                 if ty==3: break # oltre un edificio non è più via di fuga
                 if ty==2 and a_-da>=4 and da<26 and Gs[i] is None: Gs[i]=(max(2,da),a_)
                 if ty==1 and a_-da>=4 and da<=6 and As[i] is None:
-                    As[i]=(0 if da<=2 else da,a_);m=tinta[i,(LAT>da)&(LAT<a_)];Co[i]=max((1,3,4,5),key=lambda u:((m==u).sum() if u>1 else .5*len(m)))
+                    As[i]=(0 if da<=2 else da,a_);m=tinta[i,(LAT>da)&(LAT<a_)];Co[i]=max((1,3,4,5,7,8),key=lambda u:((m==u).sum() if u>1 else .5*len(m)))
             if As[i] and Gs[i]: # tra asfalto e ghiaia niente filo d'erba
                 if Gs[i][0]>As[i][0] and Gs[i][0]-As[i][1]<6: As[i]=(As[i][0],Gs[i][0])
-        for ty,B in((1,As),(2,Gs)):
+        Al=[None]*n # l'asfalto oltre una striscia di ghiaia
+        for da,a_,la,g0,g1 in STRISCE.get(k,[]):
+            for i in range(int(da/8),int(a_/8)+1) if la==lato else []:
+                fine=As[i][1] if As[i] else 0
+                As[i]=(0,g0);Gs[i]=(g0,g1)
+                if fine>g1+4: Al[i]=(g1,fine)
+        for ty,B in((1,As),(2,Gs),(1,Al)):
             for i in range(1,n-1): # un buco di una misura sola si chiude
                 if B[i] is None and B[i-1] and B[i+1]: B[i]=tuple((u+v_)/2 for u,v_ in zip(B[i-1],B[i+1]))
             i=0
@@ -166,13 +191,15 @@ def fai(k):
     tot=tot[:3]/tot[:3].sum()*100
     print(f'{k:12} nei primi 24 m: erba {tot[0]:.0f}%  asfalto {tot[1]:.0f}%  ghiaia {tot[2]:.0f}%  fasce {len(fasce)}')
     return fasce
-ris={k:fai(k) for k in ids if k!='monaco'}
 riga=lambda v:json.dumps(v,separators=(',',':'))
-with open(os.path.join(radice,'public/binotto-gt/fughe.js'),'w') as f:
+uscita=os.path.join(radice,'public/binotto-gt/fughe.js');sole=sys.argv[3:]
+vecchie={r.split(':')[0].strip():json.loads(r.split(':',1)[1].rstrip(',')) for r in open(uscita,encoding='utf8') .read().split('\n') if r.startswith('  ')} if sole else {}
+ris={k:fai(k) if not sole or k in sole else vecchie[k] for k in ids if k!='monaco'}
+with open(uscita,'w',encoding='utf8',newline='\n') as f:
     f.write("""// Binotto GT, vie di fuga vere (docs/binotto-gt.md, «Erba, ghiaia e vie di fuga»): file scritto da
 // scripts/fughe-piste.py, non si modifica a mano. Ogni fascia: [lato (1 sinistra, -1 destra), tipo, primo punto della
 // pista, poi ogni 4 punti: da, a (metri dal bordo della strada)]. Tipo: 1 asfalto, 2 ghiaia, 3 4 5 asfalto dipinto di
-// rosso, blu, verde. Dove non c'è niente è erba. Contiene dati Copernicus Sentinel 2026 modificati; ghiaia © OpenStreetMap
+// rosso, blu, verde; 7 e 8 arancio e viola scuro (Lusail). Dove non c'è niente è erba. Contiene dati Copernicus Sentinel 2026 modificati; ghiaia © OpenStreetMap
 // contributors (ODbL), Overture Maps.
 /* prettier-ignore */
 export const FUGHE = {

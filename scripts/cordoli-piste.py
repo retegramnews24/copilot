@@ -34,6 +34,8 @@ AZZURRI=('hockenheim',) # blocchi azzurri e bianchi, non rossi
 # Letti a occhio sulla stessa foto raddrizzata, dove il lettore sbaglia (blocchi troppo fitti, vernice rossa accanto, muretti
 # rossi e gialli): [lato, da, a, largo]. TUTTI: solo questi; TOGLI: [lato, un metro del cordolo falso]; METTI: in più
 TUTTI={
+    # Le Mans: letti sulla foto IGN a 20 cm (BD ORTHO, Licence Ouverte 2.0), quella di scripts/lemans.py
+    'lemans':[[1,160,640],[1,668,988],[-1,376,684],[-1,706,780],[-1,1044,1102],[1,1306,1376],[-1,1402,1446],[1,1502,1554],[1,1646,1748],[1,1804,1884],[-1,1746,1786],[1,3928,4002],[-1,3890,3924],[-1,4058,4126],[1,5846,5900],[1,6022,6094],[-1,5904,5978],[-1,7402,7564],[-1,8308,8358],[-1,8878,8928],[-1,9480,9514],[-1,9610,9630],[1,9672,9718],[-1,9714,9780],[1,9958,9980],[-1,9996,10020],[1,10030,10072],[-1,11378,11434],[1,11592,11660],[-1,11680,11774],[1,11820,11866],[-1,11988,12114],[1,12230,12310],[-1,12332,12380],[1,12608,12626],[-1,12508,12534],[1,13084,13112],[-1,13000,13086],[1,13294,13406],[-1,13260,13292]],
     'monza':[[-1,610,630],[1,645,672],[-1,675,785],[-1,1036,1217],[-1,1784,1819],[1,1823,1841],[-1,1864,1879],[1,1885,1966],[-1,2183,2257],[1,2302,2417,2.4],[-1,2545,2587],[1,2581,2695,2.4],[1,2975,3016],[-1,3568,3616],[1,3624,3654],[-1,3660,3794],[1,3793,3841],[-1,3859,3958,2.4],[-1,4796,4932],[1,5135,5230]],
     'imola':[[1,251,373],[-1,584,667],[1,681,707],[-1,723,775],[1,792,836],[1,869,911],[-1,923,1017,1.6],[-1,1197,1290],[1,1313,1346],[-1,1398,1429],[1,1420,1540,1.6],[1,1645,1755],[-1,1735,1839,1.6],[1,1941,2034],[1,2274,2523],[-1,2361,2458,1.6],[1,2603,2677],[-1,2718,2748],[1,2740,2842,1.6],[-1,2832,2858],[1,2858,2931,1.6],[-1,2950,3033],[1,3300,3325],[-1,3333,3353],[1,3367,3392],[-1,3388,3494,1.6],[1,3792,3884],[-1,3908,4108],[1,4108,4148],[-1,4139,4230,1.6],[1,4227,4284],[-1,4277,4392,1.6],[1,4403,4500],[1,4678,4833],[-1,4678,4761]],
     'canada':[[1,247,288],[-1,309,401],[1,426,482],[-1,724,753],[1,768,813],[-1,784,859],[1,1242,1299],[-1,1305,1345],[1,1403,1444],[-1,2011,2034],[1,2048,2098],[-1,2671,2732],[1,2778,2838],[-1,3899,3915],[1,3925,3948],[-1,3978,4022]],
@@ -44,8 +46,8 @@ TUTTI={
 }
 TOGLI={'redbullring':[[-1,877]],'hockenheim':[[1,310],[-1,2660],[1,3309],[1,4177],[1,4240]]}
 METTI={'redbullring':[[-1,316,336],[1,345,412]],'hockenheim':[[1,299,361,3],[1,362,428,1.5],[-1,2682,2720],[1,3085,3235],[1,4172,4253]]}
-TIPICHE={'monza':1.2,'imola':1.2,'canada':1.1,'interlagos':1.3,'spa':1.5,'suzuka':1.1,'barcellona':1.5} # larghezza di quelli letti a occhio, quando non è scritta
-BLOCCHI={'monza':2.1,'imola':.8,'canada':1.3,'interlagos':1.25,'spa':2.4,'suzuka':.85,'barcellona':1.75} # metri di un blocco, dove il lettore non lo misura bene
+TIPICHE={'lemans':1.3,'monza':1.2,'imola':1.2,'canada':1.1,'interlagos':1.3,'spa':1.5,'suzuka':1.1,'barcellona':1.5} # larghezza di quelli letti a occhio, quando non è scritta
+BLOCCHI={'lemans':1.7,'monza':2.1,'imola':.8,'canada':1.3,'interlagos':1.25,'spa':2.4,'suzuka':.85,'barcellona':1.75} # metri di un blocco, dove il lettore non lo misura bene
 PER=4 # misure per punto della pista: una ogni mezzo metro
 LATO=np.arange(-24,24.01,.1)
 
@@ -246,7 +248,11 @@ def dove(P,passo,q):
     return 1 if abs(k(q[1]-40,q[1]+5))>=abs(k(q[2]-5,q[2]+40)) else 2
 
 
+FOTO['lemans']=None
 def misura(id):
+    if id=='lemans': # solo lettura a occhio
+        D=pista(id);P=np.array(D['P']);C=sorted([[q[0],float(q[1]),float(q[2]),TIPICHE[id]] for q in TUTTI[id]],key=lambda q:q[1])
+        return {'cordoli':[[*q,dove(P,D['passo'],q)] for q in C],'buio':[],'colore':BLOCCHI[id],'certa':True}
     D=pista(id);P=np.array(D['P']);n=len(P);N=n*PER;ds=D['passo']/PER;porta=posto(id,D)
     t=np.arange(N)/PER;I=lambda j:np.interp(t,np.arange(n+1),np.r_[P[:,j],P[0,j]])
     X,Y=porta(I(0)[:,None]+I(2)[:,None]*LATO+1j*(I(1)[:,None]+I(3)[:,None]*LATO));S=FOTO[id](X,Y)
@@ -287,7 +293,7 @@ if __name__=='__main__':
 // certa: la linea del gioco è quella della foto, quindi dove non si vede un cordolo non c'è.
 // Foto (dati elaborati): ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 (www.lvermgeo.rlp.de), le tre Nürburgring; LGL-BW,
 // dl-de/by-2-0 (www.lgl-bw.de), Hockenheim; SPW (geoportail.wallonie.be), Spa; Institut Cartogràfic i Geològic de
-// Catalunya, Barcellona; basemap.at, Red Bull Ring; GSI Japan (maps.gsi.go.jp), Suzuka; Agea 2021,
+// Catalunya, Barcellona; IGN BD ORTHO, Le Mans; basemap.at, Red Bull Ring; GSI Japan (maps.gsi.go.jp), Suzuka; Agea 2021,
 // Regione Lombardia, Monza; Agea 2023 Regione Emilia-Romagna, Imola; Gouvernement du Québec, Montréal; GeoSampa, Interlagos.
 /* prettier-ignore */
 export const MISURE = {

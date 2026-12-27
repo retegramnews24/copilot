@@ -5,12 +5,12 @@ import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
 import { LUOGHI } from '../public/binotto-gt/luoghi.js';
 
 // l'elenco comune della Nordschleife, portato nelle coordinate della pista (come fa particolari.js)
-function inPista({ x0, z0, ang }) {
+function inPista({ x0, z0, ang, luoghi }) {
   const c = Math.cos(ang),
     s = Math.sin(ang),
     g = (x, z) => [(x - x0) * c + (z - z0) * s, (z - z0) * c - (x - x0) * s],
     tutti = q => q.flatMap((v, i) => (i % 2 ? [] : g(v, q[i + 1]))),
-    { ed, tr, al } = LUOGHI.nordschleife;
+    { ed, tr, al } = LUOGHI[luoghi];
   return {
     ed: ed.map(([tipo, alto, ...q]) => [tipo, alto, ...tutti(q)]),
     tr: tr.map(([x, z, lunga, fonda, gradi]) => [...g(x, z), lunga, fonda, gradi + (ang * 180) / Math.PI]),
@@ -19,7 +19,7 @@ function inPista({ x0, z0, ang }) {
 }
 assert.deepEqual(
   Object.keys(LUOGHI).sort(),
-  [...PISTE.slice(1).filter(p => !p.lunga).map(p => p.id), 'nordschleife'].sort(),
+  [...PISTE.slice(1).filter(p => !p.lunga || p.id === 'lemans').map(p => p.id), 'nordschleife'].sort(),
   'tutte e solo le piste vere; le due lunghe del Nürburgring hanno un elenco solo'
 );
 

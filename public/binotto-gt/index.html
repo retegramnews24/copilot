@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=a6a1fac4cd">
+<link rel="stylesheet" href="stile.css?v=b9d56f65bc">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
 <body>
 <div id="scena" aria-hidden="true"></div>
+<canvas id="schizzi" aria-hidden="true"></canvas>
 <div id="specchio" aria-hidden="true" hidden></div>
 
 <header id="cruscotto" hidden>
@@ -44,6 +45,7 @@
 <div id="strumenti" hidden>
   <div id="contagiri"><i id="lancetta"></i></div>
   <div class="numeri"><strong id="velocita">0</strong><small>km/h</small><b id="marcia">1</b></div>
+  <small id="in-scia" hidden>in scia</small>
 </div>
 
 <div id="comandi" hidden>
@@ -70,19 +72,29 @@
     <label id="riga-pista" class="riga-pista">Pista <select id="scelta-pista" aria-label="Pista"></select></label>
     <div id="opzioni" hidden>
       <label><input type="checkbox" id="abs" checked> ABS (le ruote non si bloccano in frenata)</label>
-      <label><input type="checkbox" id="trazione" checked> Controllo di trazione</label>
+      <label class="campo">Controllo di trazione <select id="trazione" aria-label="Controllo di trazione"><option value="0">Spento</option><option value="1">Leggero</option><option value="2">Pieno</option></select></label>
       <label><input type="checkbox" id="cambio-mano"> Cambio a mano (E sale, Q scende)</label>
       <label><input type="checkbox" id="retro"> Specchietto retrovisore</label>
-      <label><input type="checkbox" id="suono" checked> Suono</label>
-      <label class="volume">Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
+      <details><summary>Aiuti alla guida</summary><div data-gruppo="aiuti"></div></details>
+      <details><summary>Visuale</summary><div data-gruppo="visuale"></div></details>
+      <details><summary>Effetti</summary><div data-gruppo="effetti"></div></details>
+      <details><summary>Suoni</summary>
+        <label><input type="checkbox" id="suono" checked> Suono</label>
+        <label class="cursore"><span>Volume</span><input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></label>
+        <div data-gruppo="suoni"></div>
+      </details>
+      <button type="button" id="di-base" class="secondo piccolo">Valori di base</button>
+      <button type="button" id="vibra" class="secondo piccolo" hidden>Accendi la vibrazione del DualSense</button>
+      <button type="button" id="opzioni-rimetti" class="secondo piccolo">Rimetti in pista</button>
     </div>
     <button type="button" id="via">Gioca</button>
     <button type="button" id="ricomincia" class="secondo" hidden>Ricomincia dal via</button>
     <button type="button" id="esci" class="secondo" hidden>✕ Esci</button>
     <p class="aiuto solo-computer">Frecce o WASD: sterzo, gas e freno · Spazio: freno a mano · R: rimetti in pista ·
-      C: vista · B: guarda dietro · E/Q: marce (col cambio a mano) · Esc: menu · Joypad: levetta, grilletti e dorsali</p>
+      C: vista · B: guarda dietro · E/Q: marce (col cambio a mano; tra prima e retro c'è la folle) · Esc: menu · GT da ferma,
+      freno e gas insieme: burnout · Joypad: levetta, grilletti e dorsali; nel menu croce e A</p>
     <p class="aiuto solo-telefono">Meglio col telefono in orizzontale. A sinistra lo sterzo, a destra gas e freno.</p>
-    <p class="aiuto">Luoghi attorno alle piste: dati © OpenStreetMap contributors (ODbL), Overture Maps. Nürburgring intero e Nordschleife: ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0, www.lvermgeo.rlp.de (dati elaborati). Erba, ghiaia e vie di fuga: contiene dati Copernicus Sentinel 2026 modificati. Cordoli misurati su foto aeree: ©GeoBasis-DE / LVermGeoRP e LGL-BW (dl-de/by-2-0), SPW (Wallonie), Institut Cartogràfic i Geològic de Catalunya, basemap.at, GSI Japan, Agea 2021 Regione Lombardia, Agea 2023 Regione Emilia-Romagna, Gouvernement du Québec, GeoSampa / Prefeitura de São Paulo (dati elaborati).</p>
+    <p class="aiuto">Luoghi attorno alle piste: dati © OpenStreetMap contributors (ODbL), Overture Maps. Nürburgring intero e Nordschleife: ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0, www.lvermgeo.rlp.de (dati elaborati). Le Mans: © IGN, BD ORTHO e LiDAR HD, Licence Ouverte 2.0 (dati elaborati). Erba, ghiaia e vie di fuga: contiene dati Copernicus Sentinel 2026 modificati. Cordoli misurati su foto aeree: ©GeoBasis-DE / LVermGeoRP e LGL-BW (dl-de/by-2-0), SPW (Wallonie), Institut Cartogràfic i Geològic de Catalunya, basemap.at, GSI Japan, Agea 2021 Regione Lombardia, Agea 2023 Regione Emilia-Romagna, Gouvernement du Québec, GeoSampa / Prefeitura de São Paulo (dati elaborati).</p>
   </div>
 </section>
 
@@ -128,6 +140,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=3838f73e18"></script>
+<script type="module" src="gioco.js?v=cfc8918dc5"></script>
 </body>
 </html>

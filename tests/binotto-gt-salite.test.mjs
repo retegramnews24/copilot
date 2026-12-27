@@ -22,7 +22,8 @@ const DISLIVELLO = {
   nurburgring: 56.3,
   interlagos: 43.1,
   redbullring: 63.5,
-  monaco: 41.8
+  monaco: 41.8,
+  lusail: 4.2
 };
 assert.deepEqual(Object.keys(QUOTE).sort(), Object.keys(DISLIVELLO).sort());
 
@@ -43,14 +44,14 @@ for (const [id, vero] of Object.entries(DISLIVELLO)) {
     assert.ok(p.stretto ? id === 'monaco' && p.s > 1110 && p.s < 1350 : p.erbaSx >= 3 && p.erbaDx >= 3);
   });
 }
-// le due piste lunghe del Nürburgring (nordschleife.js): la Nordschleife scende e risale di 293 m. Qui il guardrail è
+// le piste lunghe: la Nordschleife (nordschleife.js) scende e risale di 293 m, Le Mans (lemans.js) di 38. Qui il guardrail è
 // vero e può stare a un metro e mezzo dalla strada
 for (const { id } of PISTE.filter(p => p.lunga)) {
   const pista = pistaDa(id),
     P = pista.punti,
     y = P.map(p => p.y);
   assert.ok(pista.salite && Math.abs(P[0].y) < 1e-9, id + ': il traguardo è a quota 0');
-  assert.ok(Math.abs(Math.max(...y) - Math.min(...y) - 292.8) < 2, id + ': dislivello vero');
+  assert.ok(Math.abs(Math.max(...y) - Math.min(...y) - (id === 'lemans' ? 37.7 : 292.8)) < 2, id + ': dislivello vero');
   P.forEach((p, i) => {
     const q = P[(i + 1) % P.length];
     assert.ok(
@@ -62,7 +63,8 @@ for (const { id } of PISTE.filter(p => p.lunga)) {
     assert.ok(p.mezza > 3.5 && p.mezza < 8 && p.erbaSx >= 1.4 && p.erbaDx >= 1.4, id + ': strada e guardrail');
   });
   // Fuchsröhre giù e Bergwerk-Klostertal su
-  assert.ok(Math.min(...P.map(p => p.pend)) < -0.13 && Math.max(...P.map(p => p.pend)) > 0.14, id + ': ripida');
+  const ripida = id === 'lemans' ? [-0.05, 0.05] : [-0.13, 0.14];
+  assert.ok(Math.min(...P.map(p => p.pend)) < ripida[0] && Math.max(...P.map(p => p.pend)) > ripida[1], id + ': ripida');
 }
 for (const { id } of PISTE.filter(p => !QUOTE[p.id] && !p.lunga))
   assert.ok(!pistaDa(id).salite && pistaDa(id).punti.every(p => p.y === 0 && p.pend === 0), id + ' piana');

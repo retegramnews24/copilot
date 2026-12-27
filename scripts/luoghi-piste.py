@@ -9,6 +9,7 @@
 #   poi: npm run stamp
 # Nürburgring intero e Nordschleife hanno un elenco solo, `nordschleife`, nelle coordinate comuni di nordschleife.js (est e
 # nord del catasto): particolari.js lo gira come la pista. Tiene fuori quello che cade dentro le barriere di una delle due.
+# Le Mans, `lemans`, è fatta allo stesso modo, nelle coordinate di lemans.js.
 # Edizione dei dati: RILASCIO qui sotto (Overture tiene online solo le ultime: mettere quella nuova se non c'è più).
 import json,os,sys,subprocess,time,warnings,re,math
 warnings.filterwarnings('ignore')
@@ -21,21 +22,22 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')
 uscita=os.path.join(radice,'public/binotto-gt/luoghi.js')
 os.makedirs(os.path.join(cartella,'dati'),exist_ok=True);os.chdir(cartella)
 if not os.path.exists('circuits.geojson'): urlretrieve(CIRCUITI,'circuits.geojson')
-LUNGA='nordschleife';ZONA=(6.918,50.3235,7.008,50.383)
+# le zone con coordinate loro: riquadro, sistema del catasto, origine (est, nord)
+LUNGHE={'nordschleife':((6.918,50.3235,7.008,50.383),25832,354000,5578000),'lemans':((.175,47.890,.262,47.972),2154,492000,6763000)}
 C={f['properties']['id']:f['geometry']['coordinates'] for f in json.load(open('circuits.geojson'))['features']}
 
 def scarica(tema):
     B={}
     for k,v in ids.items():
         x=[p[0] for p in C[v]];y=[p[1] for p in C[v]];B[k]=(min(x)-.012,min(y)-.008,max(x)+.012,max(y)+.008)
-    B[LUNGA]=ZONA
+    for k,v in LUNGHE.items(): B[k]=v[0]
     px=os.environ.get('HTTPS_PROXY')
     S=fs.S3FileSystem(anonymous=True,region='us-west-2',**({'proxy_options':px} if px else {}),**({'tls_ca_file_path':os.environ['SSL_CERT_FILE']} if os.environ.get('SSL_CERT_FILE') else {}))
     R='overturemaps-us-west-2/release/'+RILASCIO+'/'
@@ -89,8 +91,9 @@ for (const { id, lunga } of PISTE.slice(1)) {
     const { x0, z0, ang } = p.mappa, c = Math.cos(ang), s = Math.sin(ang), g = (x, z) => [x * c - z * s, x * s + z * c],
       P = p.punti.map(q => [x0 + g(q.x, q.z)[0], z0 + g(q.x, q.z)[1], ...g(q.sx, q.sz), q.erbaSx, q.erbaDx, q.y, q.mezza]);
     P.push(...P.slice(0, 3)); // il giro si chiude
-    if (o.nordschleife) o.nordschleife.P.push(...P);
-    else o.nordschleife = { passo: p.passo, L: p.lunghezza, P };
+    const k = p.mappa.luoghi;
+    if (o[k]) o[k].P.push(...P);
+    else o[k] = { passo: p.passo, L: p.lunghezza, P };
     continue;
   }
   o[id] = { passo: p.passo, L: p.lunghezza, P: p.punti.map(q => [q.x, q.z, q.sx, q.sz, q.erbaSx, q.erbaDx, q.y]) };
@@ -115,11 +118,12 @@ for k,v in ids.items():
     e,w,t,r,giro=best;G[k]=dict(lon0=lon0,lat0=lat0,mx=mx,my=my,w=[w.real,w.imag],t=[t.real,t.imag]);print(k,'errore m',round(e,1),'scala',round(abs(w),4),'verso',r,'rot',round(np.degrees(np.angle(w))))
 
 def tr(k):
-    if k==LUNGA:
+    if k in LUNGHE:
+        _,epsg,e0,n0=LUNGHE[k]
         from pyproj import Transformer
-        u=Transformer.from_crs(4326,25832,always_xy=True)
+        u=Transformer.from_crs(4326,epsg,always_xy=True)
         def f(x,y,z=None):
-            e,n=u.transform(np.asarray(x),np.asarray(y));return e-354000,5578000-n
+            e,n=u.transform(np.asarray(x),np.asarray(y));return e-e0,n0-n
         return f
     g=G[k];w=complex(*g['w']);t=complex(*g['t'])
     def f(x,y,z=None):
@@ -154,10 +158,10 @@ def piatto(g):
     c=list(sh.geometry.polygon.orient(g,1).exterior.coords)[:-1];return [I(v) for q in c for v in q]
 def piattoL(g): return [I(v) for q in g.coords for v in q]
 MANO={'suzuka':[(134,1,70),(264,1,60),(494,1,60),(1182,-1,60),(2828,1,50),(3763,-1,60),(5005,1,60)],'canada':[(4280,-1,80),(294,-1,50),(442,1,50),(2632,1,60),(2804,1,60),(3806,1,60),(4042,-1,50)],'melbourne':[(98,1,80),(198,1,60),(422,-1,50),(1054,1,50),(1960,-1,50),(4094,1,50),(4780,1,50),(5162,1,60)],'monaco':[(2503,1,50),(2595,1,50),(2723,-1,40),(2887,1,36)],'interlagos':[(324,-1,60),(2158,1,50),(4123,1,60)]}
-STR={LUNGA:(230,520),'monaco':(320,520),'interlagos':(170,330),'melbourne':(330,330),'canada':(420,300)}
+STR={'nordschleife':(230,520),'lemans':(230,520),'monaco':(320,520),'interlagos':(170,330),'melbourne':(330,330),'canada':(420,300)}
 def fai(k):
     L=linea(k);C=corridoio(k,1.6);Cp=sh.prepared.prep(C);pp=P[k]['P'];o={}
-    quasi=L if k==LUNGA else sh.LineString([(p[0],p[1]) for p in pp])
+    quasi=L if k in LUNGHE else sh.LineString([(p[0],p[1]) for p in pp])
     b=carica(k,'building');raggio,quanti=STR.get(k,(300,300));ed=[];tr=[];nomi=[]
     for r in b:
         g=r['g'];d=g.distance(L);nome=r['nome'] or ''
@@ -237,8 +241,8 @@ def fai(k):
     o['ac']=ac
     # boschi
     F=[r['g'].buffer(0) for ty in('land','land_use') for r in carica(k,ty) if r['class'] in('forest','wood','orchard') and r['g'].geom_type in('Polygon','MultiPolygon')]
-    V=quasi.buffer(330 if k!=LUNGA else 150);B=sh.unary_union(F).intersection(V).difference(U) if F else sh.Polygon()
-    B=B.buffer(-3).buffer(3).simplify(9 if k!=LUNGA else 14)
+    V=quasi.buffer(330 if k not in LUNGHE else 150);B=sh.unary_union(F).intersection(V).difference(U) if F else sh.Polygon()
+    B=B.buffer(-3).buffer(3).simplify(9 if k not in LUNGHE else 14)
     o['bo']=[[piatto(q)]+[piatto(sh.Polygon(i)) for i in q.interiors if sh.Polygon(i).area>2500] for q in poli(B) if q.area>900]
     al=[]
     pa=sh.prepared.prep(sh.unary_union([sh.Polygon(np.array(e[2:]).reshape(-1,2)).buffer(1) for e in o['ed']]).union(corridoio(k,2.5)))
@@ -280,6 +284,7 @@ def fai(k):
         po.append([I(sum(a[0] for a in g)/len(g)),I(sum(a[1] for a in g)/len(g)),ang[0][2]%180,w,I(sum(a[4] for a in g)/len(g)),m[5],m[6]])
     o['po']=po
     if k=='monza': po[:]=[a for a in po if not 3222<a[4]<3342] # è il ponte della sopraelevata, fatto in particolari.js
+    if k=='lemans': po[:]=[a for a in po if a[5]!='bridge'] # l'arco a forma di gomma è in particolari.js; l'altro sulle foto non c'è
     # linee: sopraelevata, montagne russe
     li=[]
     o['ot']=[piattoL(r['g'].simplify(1)) for r in carica(k,'infrastructure') if r['class']=='roller_coaster' and r['g'].geom_type=='LineString' and r['g'].length>40]
