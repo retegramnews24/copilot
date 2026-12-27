@@ -38,10 +38,10 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 27 | Palazzo bianco coi balconi | Brands Hatch | **approvato** (27 dicembre 2026), nel gioco (`brandshatch_build.py`, `palazzo-brandshatch.blend`) |
 | 28 | Box con la palazzina a punta | Misano | **approvato** (27 dicembre 2026), nel gioco (`misano_build.py`, `box-misano.blend`) |
 | 29 | Ponte pedonale bianco | Misano | **approvato** (27 dicembre 2026), nel gioco (`misano_build.py`, `ponte-misano.blend`) |
-| 30 | Box e torre dell'orologio | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `box-autodromo.blend`) |
-| 31 | Tribuna centrale | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `tribuna-autodromo.blend`) |
-| 32 | Passerella ad arco | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `passerella-autodromo.blend`) |
-| 33 | Statua di Birzebugia | Autodromo Binotto | da approvare, nel gioco (`autodromo_build.py`, `gatta-autodromo.blend`) |
+| 30 | Box e torre dell'orologio | Autodromo Binotto | **approvato** (27 dicembre 2026), nel gioco (`autodromo_build.py`, `box-autodromo.blend`) |
+| 31 | Tribuna centrale | Autodromo Binotto | **approvato** (27 dicembre 2026), nel gioco (`autodromo_build.py`, `tribuna-autodromo.blend`) |
+| 32 | Passerella ad arco | Autodromo Binotto | **approvato** (27 dicembre 2026), nel gioco (`autodromo_build.py`, `passerella-autodromo.blend`) |
+| 33 | Statua di Birzebugia | Autodromo Binotto | **approvato** (27 dicembre 2026), nel gioco (`autodromo_build.py`, `gatta-autodromo.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
