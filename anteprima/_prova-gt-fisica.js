@@ -183,6 +183,9 @@ function cambia(auto, c, vel) {
   const D = auto.def,
     n = D.rapporti.length;
   const giriIn = m => (Math.abs(auto.u) / D.raggio) * (m < 0 ? D.retro : D.rapporti[m - 1]) * D.finale * GIRI;
+  // burnout: si fa in prima, qualunque marcia fosse rimasta dentro (in quarta il motore non fa slittare le ruote da fermo)
+  if (!auto.burnout && auto.marcia !== 1 && vel < 2.5 && c.gas > 0.4 && c.freno > 0.3)
+    ((auto.marcia = 1), (auto.cambio = 0));
   if (auto.cambio > 0) return void (auto.cambio -= PASSO);
   if (c.cambioAMano) {
     if (auto.chiesta > 0) {
@@ -198,7 +201,6 @@ function cambia(auto, c, vel) {
   }
   auto.chiesta = 0;
   if (auto.marcia < 0) {
-    if (vel < 0.8 && c.gas > 0.4 && c.freno > 0.3) auto.marcia = 1; // freno e gas insieme da fermi: burnout
     if (vel < 0.8 && c.gas > 0.3 && c.freno < 0.1) auto.marcia = 1;
     return;
   }

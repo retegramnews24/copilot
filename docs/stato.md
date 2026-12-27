@@ -23,9 +23,9 @@ giochi).
     sistemano», scia e urti a 250% «vanno bene». Portate qui le tre configurazioni del Nürburgring e i
     **cordoli in rilievo**, tolti i paletti: **provati, vanno bene** (cordoli 150, scoda 100). Il suono dei
     cordoli legato alla velocità è **approvato** (volume 150). Le altre auto per ora non interessano.
-  - **GT più bella (27 dicembre 2026), da provare** (`docs/binotto-gt.md`, «GT più bella»): riferimento la 911 GT3 del GT
-    World Challenge, luci dietro in frenata, fari e notte, ombra, vernice lucida, livelli Basso, Medio e Alto. Da guardare
-    con lui: somiglianza, fluidità ad Alto sul suo computer, quanto illuminano i fari.
+  - **GT più bella (27 dicembre 2026): luci e fluidità ad Alto approvate, modello rifatto sulle sue foto da guardare** (`docs/binotto-gt.md`, «GT più bella»): riferimento la 911 GT3 del GT
+    World Challenge, luci dietro in frenata, fari e notte, ombra, vernice lucida, livelli Basso, Medio e Alto. **Da
+    provare:** burnout corretto, lampeggio con Quadrato, stop che pulsano con l'ABS. Fisica vecchia tolta dalla pagina.
   - **Piano deciso dal proprietario:** Binotto GT è per computer performanti, non per il telefono. Le altre quattro auto
     restano ma non si toccano. Dopo il suo ok: altre GT con la stessa fisica identica, altri modelli e livree; poi da zero
     formula, hypercar, TCR. Il passaggio nel gioco si fa col suo sì, e allora si chiede se azzerare i record.

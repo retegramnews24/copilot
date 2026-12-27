@@ -134,10 +134,32 @@ if (!THREE.ShaderChunk.lights_fragment_begin.includes(PEZZO))
   console.error('luci: three è cambiato, fari da rivedere');
 THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(PEZZO, FRENO_LUCE);
 
+// Stop che pulsano mentre l'ABS lavora, come sulle auto da corsa vere: dice se in questo momento gli stop sono spenti.
+// Finito l'ABS restano accesi fissi finché si frena
+const PULSA = 9; // volte al secondo
+export function absAttacca(auto, conAbs, adesso) {
+  // in rettilineo la fisica non arriva a bloccare le ruote: la staccata forte (pedale quasi a fondo, da più di 60 km/h) si
+  // riconosce dal pedale. In curva l'ABS entra davvero, anche con meno freno
+  const forte = auto.freno > 0.85 && auto.u > 17,
+    entra = auto.freno > 0.3 && auto.u > 4 && auto.ruote.some(w => w.molla < 0.95),
+    lavora = conAbs && !auto.burnout && (forte || entra);
+  if (lavora) {
+    // si parte sempre da spenti: il primo colpo si vede subito
+    if (!(auto.absFino > adesso)) auto.absDa = adesso;
+    auto.absFino = adesso + 0.16;
+  }
+  return auto.absFino > adesso && auto.freno > 0.05 && ((adesso - auto.absDa) * PULSA) % 1 < 0.5;
+}
+
+// lampeggio dei fari: sei colpi
+const COLPI = 6,
+  COLPO = 0.17; // secondi, metà acceso e metà spento
+
 export function creaLuci(renderer) {
   let ora = 'giorno',
     livello = 'alto',
     accese = 0,
+    lampiDa = -9,
     scena = null,
     cose = null; // le luci che ci sono già nella scena
   const cieli = {},
@@ -235,7 +257,18 @@ export function creaLuci(renderer) {
     if (livello === 'alto') ((filtrato = null), (pieno = false), (lato = 0));
     aspetto({ livello, riflessi: vera ? riflessiFermi() : null });
   }
+  // come sono i fari davanti adesso, lampeggio compreso: 0 spenti, 1 anabbaglianti, 2 abbaglianti
+  function davanti() {
+    const t = (performance.now() / 1000 - lampiDa) / COLPO;
+    return t < COLPI ? (t % 1 < 0.5 ? 2 : 0) : accese;
+  }
   const luci = {
+    get davanti() {
+      return davanti();
+    },
+    lampeggia() {
+      if (performance.now() / 1000 - lampiDa > COLPI * COLPO) lampiDa = performance.now() / 1000;
+    },
     get ora() {
       return ora;
     },
@@ -274,17 +307,18 @@ export function creaLuci(renderer) {
         y = auto.y || 0,
         sale = s * (auto.gx || 0) + c * (auto.gz || 0) - (auto.pitch || 0) * 0.7;
       fari.visible = rossa.visible = quadro.visible = accese > 0 || ora !== 'giorno';
-      if (!accese) fari.intensity = 0;
+      const fascioOra = davanti();
+      if (!fascioOra) fari.intensity = 0;
       quadro.intensity = dentro && ora !== 'giorno' ? 0.09 : 0;
       quadro.position.set(auto.x + c * 0.3 + s * 0.05, y + 1.02, auto.z - s * 0.3 + c * 0.05);
-      if (accese) {
-        fari.map = accese === 2 ? alti : bassi;
-        fari.intensity = accese === 2 ? 2500 : 1900;
+      if (fascioOra) {
+        fari.map = fascioOra === 2 ? alti : bassi;
+        fari.intensity = fascioOra === 2 ? 2500 : 1900;
         fari.position.set(auto.x + s * 0.4, y + 3.3, auto.z + c * 0.4);
         fari.target.position.set(auto.x + s * 40, y + 2.2 + sale * 40, auto.z + c * 40);
         fari.target.updateMatrixWorld();
       }
-      rossa.intensity = auto.frena ? 26 : accese ? 3 : 0;
+      rossa.intensity = auto.frena && !auto.stopSpento ? 26 : accese ? 3 : 0;
       rossa.position.set(auto.x - s * 2.4, y + 0.75, auto.z - c * 2.4);
       rossa.target.position.set(auto.x - s * 6, y - 0.4, auto.z - c * 6);
       rossa.target.updateMatrixWorld();

@@ -156,6 +156,15 @@ for (const cambioAMano of [true, false]) {
   assert.ok(guida(a, { gas: 1, cambioAMano }, 2).u > 8, 'e poi parte');
 }
 guida(auto(40, 4), { gas: 1, freno: 0.6 }, 1, x => assert.ok(!x.burnout, 'in corsa niente burnout'));
+// e parte da qualunque marcia fosse rimasta dentro, coi cursori della fisica al minimo e al massimo
+for (const marcia of [-1, 2, 4, 6])
+  for (const coda of [0.5, 1.6]) {
+    a = guida(auto(0, marcia, { coda, motore: 0.6 }), { gas: 1, freno: 1, cambioAMano: true }, 2);
+    assert.ok(
+      a.burnout && a.marcia === 1 && a.ruote[2].giro * a.def.raggio > 15,
+      `burnout dalla marcia ${marcia}`
+    );
+  }
 
 // una ruota davanti sull'erba porta l'auto da quella parte; quella dietro all'esterno, in curva, la fa girare
 const ruote = quali => {

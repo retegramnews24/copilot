@@ -260,8 +260,8 @@ async function creaVeicolo(chi, def, renderer) {
       aloni.frena.push(alone('#ff2412', 1.5, [x * 0.93, 0.67, -2.07], -1));
     }
     aloni.frena.push(
-      alone('#ff2412', 1.7, [0, 1.15, -2.38], -1, 0.3),
-      alone('#ff2412', 0.7, [0, 0.375, -2.3], -1)
+      alone('#ff2412', 1.9, [0, 0.675, -2.2], -1, 0.3), // la linea rossa da lato a lato
+      alone('#ff2412', 0.8, [0, 0.385, -2.3], -1)
     );
     for (const o of Object.values(aloni).flat()) corpo.add(o);
   }
@@ -270,20 +270,23 @@ async function creaVeicolo(chi, def, renderer) {
   };
   let calore = 0,
     prima = 0;
-  // luci: 0 spente, 1 anabbaglianti, 2 abbaglianti; di giorno restano solo le luci diurne
+  // luci: 0 spente, 1 anabbaglianti, 2 abbaglianti; di giorno restano solo le luci diurne. fari: come luci ma solo davanti,
+  // durante il lampeggio. stopSpento: l'ABS lavora e gli stop pulsano
   function luci(stato) {
-    const quali = stato.luci || 0;
+    const quali = stato.luci || 0,
+      davanti = stato.fari ?? quali,
+      frena = stato.frena && !stato.stopSpento;
     if (!posizione) {
       stop.emissiveIntensity = stato.frena ? 2.2 : spento * 0.4;
       return;
     }
-    stop.emissiveIntensity = stato.frena ? 3 : quali ? 0.12 : 0.02;
-    posizione.emissiveIntensity = stato.frena ? 1.3 : quali ? 0.6 : 0.05;
-    proiettori.emissiveIntensity = [0, 2.5, 4][quali];
-    if (fari) fari.emissiveIntensity = quali ? 0.45 : 0.75;
-    accendi(aloni.davanti, [0, 0.75, 1][quali]);
+    stop.emissiveIntensity = frena ? 3 : quali ? 0.12 : 0.02;
+    posizione.emissiveIntensity = frena ? 1.6 : quali ? 0.6 : 0.05;
+    proiettori.emissiveIntensity = [0, 2.5, 4][davanti];
+    if (fari) fari.emissiveIntensity = davanti ? 0.45 : 0.75;
+    accendi(aloni.davanti, [0, 0.75, 1][davanti]);
     accendi(aloni.dietro, quali ? 0.4 : 0);
-    accendi(aloni.frena, stato.frena ? (quali ? 0.95 : 0.6) : 0);
+    accendi(aloni.frena, frena ? (quali ? 0.95 : 0.6) : 0);
     // i dischi si arroventano frenando da forte e si raffreddano piano
     const ora = performance.now() / 1000,
       dt = Math.min(0.1, ora - prima);

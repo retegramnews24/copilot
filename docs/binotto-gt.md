@@ -373,7 +373,7 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   (`ruote[].sporca`; `.sassi` = quanto è ghiaia). **I metri sono quelli della gomma**, non dell'auto: alla strada fatta si
   somma quella strisciata (`ruote[].striscia`). Slittando davvero ogni metro ne vale 9 (`SFREGA`): dietro sono pulite in circa
   2 secondi; anche spingere o frenare forte pulisce un po' prima. **Provato, va bene.**
-- **Burnout** (sua richiesta): da fermo, freno e gas insieme bloccano le ruote davanti e fanno slittare quelle dietro;
+- **Burnout** (sua richiesta; parte da qualunque marcia, mette da solo la prima): da fermo, freno e gas insieme bloccano le ruote davanti e fanno slittare quelle dietro;
   lasciando il freno si parte. Solo sotto i 9 km/h: in corsa freno e gas insieme restano quelli del trail braking.
   Fumo bianco delle gomme in `_prova-gt-sporco.js` (nel gioco c'è ancora quello di `viste.js`). **Provato, va bene.**
 - **Terra e ghiaia da vedere** (`_prova-gt-sporco.js`): pezzetti e velo di polvere sulle ruote, sassi e zolle che volano,
@@ -447,11 +447,12 @@ Scelte del proprietario: Binotto GT **non deve girare sul telefono**, è per com
 ora **non si toccano**. Poi altre GT con la stessa fisica identica, altri modelli e livree, e dopo ancora altri tipi (formula,
 hypercar, TCR), sempre partendo da questa fisica.
 
-- **Modello:** `blender/gt_dettagli.py` parte dal modello approvato (reso leggibile a Blender, senza Draco) e aggiunge ala
-  appesa da sopra a collo di cigno, striscia luminosa dietro da lato a lato, stop a LED nei fanali, sul bordo dell'ala e nel
-  paraurti, quattro proiettori per faro col vetro sopra, sfoghi del radiatore sul cofano, griglie, ganci di traino, pinze
-  gialle, dischi, scritte sulle gomme, pilota. Niente marchi veri. La forma della carrozzeria è quella di prima. Foto della
-  GT3 R non se ne sono potute scaricare: i particolari sono fatti a memoria, **da confrontare col proprietario**.
+- **Modello:** `blender/gt_dettagli.py` parte dal modello approvato (reso leggibile a Blender, senza Draco) e segue **le foto
+  della 911 GT3 R mandate dal proprietario**: quattro blocchi a LED per faro su fondo nero, vasca nera sul cofano, cassette a
+  lamelle sui parafanghi, sfogo dietro la ruota davanti, presa grande davanti a quella dietro, bocca davanti da lato a lato,
+  due alette per angolo, cerchi neri, linea rossa sottile dietro, fanale a LED sopra gli scarichi, estrattore con pinne
+  grandi, ala appesa da sopra, antenna. In più pinze gialle, dischi che si arroventano, scritte sulle gomme, pilota. Niente
+  marchi veri. La forma di base della carrozzeria è quella di prima.
 - **Livelli** (`aspetto()` in `modelli.js`, luci e ombre in `anteprima/_prova-gt-luci.js`): Basso è il disegno di prima, col
   modello nuovo; Medio ha vernice lucida, ombra vera dell'auto e riflessi fermi del cielo; Alto ha anche il trasparente sulla
   vernice, l'ombra più fine e i riflessi della pista che scorre (due facce del cubo a fotogramma). Disegni per fotogramma a
@@ -462,6 +463,12 @@ hypercar, TCR), sempre partendo da questa fisica.
   Illumina davvero solo l'auto di chi gioca; le altre hanno le luci accese e l'alone.
 - **Dietro:** luci di posizione fioche coi fari accesi; in frenata si accendono LED, aloni e una luce rossa per terra. I
   dischi si arroventano frenando da forte e si raffreddano piano.
+- **Lampeggio:** Quadrato sul pad o F: sei colpi di fari in circa un secondo, di giorno e di notte.
+- **Stop con l'ABS:** mentre l'ABS lavora gli stop pulsano 9 volte al secondo. In curva conta l'ABS vero; in rettilineo, dove
+  la fisica non arriva a bloccare le ruote, la staccata forte (pedale oltre l'85%, sopra i 60 km/h). Vale anche per le altre
+  auto; con l'ABS spento restano accesi fissi (`absAttacca` in `_prova-gt-luci.js`).
+- **Fisica vecchia tolta dalla pagina** (sua richiesta): la GT ha solo quella nuova. Le altre quattro auto tengono la loro guida
+  finché non tocca a loro.
 - Prova: `tests/binotto-gt-modello.test.mjs` (pezzi, luci, peso del file).
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)

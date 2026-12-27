@@ -23,6 +23,9 @@ for (const m of luci)
     `${m.name} non fa luce`
   );
 assert.equal(materiale('vetro_fari').alphaMode, 'BLEND');
+// i colori di questi pezzi stanno nella forma: senza, sono bianchi
+for (const nome of ['parti', 'pilota', 'pinza_AS', 'ruota_AS'])
+  assert.ok('COLOR_0' in g.meshes[pezzi[nome].mesh].primitives[0].attributes, `${nome} senza colori`);
 // pinza e disco stanno sul mozzo della loro ruota
 for (const r of ruote)
   for (const q of ['pinza_', 'disco_'])

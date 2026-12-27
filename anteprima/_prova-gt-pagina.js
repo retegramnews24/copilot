@@ -19,7 +19,7 @@ import { traiettoria } from '/_prova-gt-pilota.js';
 import { creaPad } from '/_prova-gt-pad.js';
 import { creaBotti } from '/_prova-gt-botti.js';
 import { creaCordolo } from '/_prova-gt-cordolo.js';
-import { creaLuci, ORE, LIVELLI } from '/_prova-gt-luci.js';
+import { creaLuci, absAttacca, ORE, LIVELLI } from '/_prova-gt-luci.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from '/binotto-gt/viste.js';
@@ -192,7 +192,7 @@ for (const [id, dice] of [
 let qualeCordolo = -1; // il cordolo scelto col tasto (pista.cordoli)
 let provaKemmel = null;
 function kemmel(conScia) {
-  if (vecchia) cambiaFisica(false);
+  if (vecchia) scegli('gt');
   if (pista.id !== 'spa') (($('pista').value = 'spa'), $('pista').onchange());
   if (!accesa) $('via').onclick();
   // sul rettilineo prima dell'Eau Rouge, tutti e due già lanciati a 180 e sulla traiettoria giusta
@@ -264,7 +264,7 @@ function rimetti() {
 // --- pannello
 function scegli(k) {
   chi = k;
-  vecchia = !pistaF.PISTA[k]; // gli altri veicoli hanno per ora solo la guida del gioco
+  vecchia = !pistaF.PISTA[k]; // gli altri quattro veicoli tengono la loro guida finché non tocca a loro
   scriviPannello();
   suoni.veicolo(VEICOLI[k].motore);
   vesti();
@@ -275,13 +275,7 @@ function scriviPannello() {
   $('detto').textContent =
     `${D.nome}: ${D.detto}. ${D.massa} kg, trazione ${D.davanti === 1 ? 'davanti' : D.davanti ? 'su tutte e quattro' : 'dietro'}.`;
   for (const b of $('veicoli').children) b.classList.toggle('scelto', b.dataset.k === chi);
-  $('nuova').classList.toggle('scelto', !vecchia);
-  $('vecchia').classList.toggle('scelto', vecchia);
   $('valori').textContent = '';
-  $('nuova').disabled = !pistaF.PISTA[chi];
-  $('confronto').textContent = pistaF.PISTA[chi]
-    ? 'X sul pad o F sulla tastiera: si passa dall’una all’altra mentre si guida.'
-    : 'Per ora la fisica nuova c’è solo sulla GT.';
   mettiCursori();
 }
 for (const [k, D] of Object.entries(VEICOLI)) {
@@ -317,24 +311,6 @@ $('pista').onchange = () => {
   ricomincia();
   $('pista').blur();
 };
-// si cambia fisica restando dove si è, con la stessa velocità: così si confronta la stessa curva
-function cambiaFisica(v) {
-  if (v === vecchia || !pistaF.PISTA[chi]) return;
-  vecchia = v;
-  const p = auto,
-    cam = [camPos.clone(), camH];
-  mettiAuto(p);
-  camPos.copy(cam[0]);
-  camH = cam[1];
-  for (const k of ['u', 'v', 'r', 'marcia', 'giri', 'sterzo', 'volante']) auto[k] = p[k];
-  auto.ruote.forEach((w, i) => {
-    w.giro = auto.u / auto.def.raggio;
-    w.vista = p.ruote[i].vista;
-  });
-  scriviPannello();
-}
-$('nuova').onclick = e => (cambiaFisica(false), e.currentTarget.blur());
-$('vecchia').onclick = e => (cambiaFisica(true), e.currentTarget.blur());
 const manopole = () => (vecchia ? gioco.CURSORI : pistaF.MANOPOLE),
   ora = () => valori[chi][vecchia ? 'gioco' : 'pista'];
 function mettiCursori() {
@@ -393,7 +369,7 @@ $('base').onclick = e => (
 $('copia').onclick = async e => {
   const b = e.currentTarget,
     testo =
-      `Binotto GT, ${VEICOLI[chi].nome}, ${vecchia ? 'com’è nel gioco' : 'fisica nuova'}: ` +
+      `Binotto GT, ${VEICOLI[chi].nome}, ${vecchia ? 'guida di prima' : 'fisica nuova'}: ` +
       manopole()
         .map(([k, nome]) => `${nome} ${Math.round(ora()[k] * 100)}%`)
         .join(', ') +
@@ -729,7 +705,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') rimetti();
   if (e.code === 'KeyV') alternaEffetti();
   if (e.code === 'KeyL') cambiaFari();
-  if (e.code === 'KeyF') cambiaFisica(!vecchia);
+  if (e.code === 'KeyF') luci.lampeggia();
   if (/^Digit[1-4]$/.test(e.code)) toccami(Object.keys(TOCCATE)[e.code.at(-1) - 1]);
   if (e.code === 'KeyE') auto.chiesta = 1;
   if (e.code === 'KeyQ') auto.chiesta = -1;
@@ -793,7 +769,7 @@ function comandi() {
     if (appena(8)) rimetti();
     if (appena(10)) cambiaFari();
     if (appena(1)) alternaEffetti();
-    if (appena(2)) cambiaFisica(!vecchia);
+    if (appena(2)) luci.lampeggia();
     if (appena(5)) auto.chiesta = 1;
     if (appena(4)) auto.chiesta = -1;
     ['fianco', 'tampona', 'dietroSx', 'dietroDx'].forEach((k, i) => appena(12 + i) && toccami(k));
@@ -931,6 +907,8 @@ function quadro(ora) {
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }
     auto.frena = c.freno > 0.05;
+    for (const q of [auto, ...rivali.auto])
+      q.stopSpento = !vecchia && absAttacca(q, q !== auto || c.aiuti.abs, ora / 1000);
     guardaKemmel();
     if (forte) sentiUrto(forte);
     // strusciando si stacca e riattacca di continuo: il raschio non si interrompe per così poco
@@ -957,6 +935,7 @@ function quadro(ora) {
   }
   segnaProfilo();
   auto.luci = luci.accese;
+  auto.fari = luci.davanti;
   for (const q of rivali.auto) q.luci = Math.min(1, luci.accese);
   if (disegno) {
     disegno.aggiorna(auto, (vecchia ? gioco : pistaF).compressioni(auto));
@@ -1013,7 +992,6 @@ window.provaGT = {
     return scena;
   },
   scegli,
-  cambiaFisica,
   velocita,
   sporco,
   pausa,
