@@ -1,7 +1,7 @@
 // Binotto GT, luci della scena (docs/binotto-gt.md, «GT più bella»). Ora del giorno, fari che illuminano la strada, luce
 // rossa dietro in frenata, ombra vera dell'auto e riflessi presi dalla pista che scorre.
 import * as THREE from 'three';
-import { mettiAsfalto } from './asfalto.js?v=03e081bb68';
+import { mettiAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { aspetto } from './modelli.js?v=547d2bd5b7';
 
 // cielo: colori dall'alto all'orizzonte; terra: quello che si riflette da sotto; basi: quanto restano accesi i cartelli e le
@@ -255,12 +255,14 @@ export function creaLuci(renderer) {
     mettiAsfalto(scena, vera);
     scena.traverse(o => {
       if (!o.isMesh || cose.auto.has(o)) return;
-      if (o.material.isMeshLambertMaterial || o.material === scena.userData.asfalto?.vero)
+      if (o.material.isMeshLambertMaterial || o.material === scena.userData.asfalto?.vero || o.userData.fuga)
         o.receiveShadow = vera;
       for (const m of [o.material].flat())
         if (m.isMeshBasicMaterial && !m.userData.fisso) {
-          m.userData.pieno ??= m.color.clone();
-          m.color.copy(m.userData.pieno).multiplyScalar(O.basi);
+          // tre numeri e non un THREE.Color: chi copia il materiale (l'ombra sotto l'auto, modelli.js) copia userData
+          // passando da JSON, e un Color ne esce rotto (era il rettangolo nero dietro l'auto)
+          m.userData.pieno ??= m.color.toArray();
+          m.color.fromArray(m.userData.pieno).multiplyScalar(O.basi);
         }
     });
     if (livello === 'alto') ((filtrato = null), (pieno = false), (lato = 0));

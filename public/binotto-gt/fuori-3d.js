@@ -84,6 +84,7 @@ export function fuori3d(pista, anisotropia) {
     })
   );
   terra.name = 'fuori';
+  terra.userData.fuga = { foto: true }; // asfalto.js
   return [terra, ...muri(pista)];
 }
 

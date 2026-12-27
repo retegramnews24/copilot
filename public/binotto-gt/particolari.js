@@ -882,19 +882,19 @@ function fughe({ P, n, scena, largo }) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
-    scena.add(
-      new THREE.Mesh(
-        g,
-        new THREE.MeshLambertMaterial({
-          map: disegni[nome](),
-          vertexColors: true,
-          side: THREE.DoubleSide,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: -2
-        })
-      )
+    const steso = new THREE.Mesh(
+      g,
+      new THREE.MeshLambertMaterial({
+        map: disegni[nome](),
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -2
+      })
     );
+    if (nome === 'asfalto') steso.userData.fuga = { foto: false }; // asfalto.js
+    scena.add(steso);
   }
 }
 

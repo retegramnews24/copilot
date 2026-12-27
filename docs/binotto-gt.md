@@ -503,7 +503,9 @@ Chiesto dal proprietario («più definito», non per forza da foto). Fatto nel c
   niente giunte e niente stiramenti in curva. Il riflesso ha un tetto, se no i fari farebbero una macchia bianca.
 - **Gomma dove si passa davvero** (`traiettoria.js`, solo conti): linea che taglia le curve, più scura in curva e in
   frenata, coi segni delle inchiodate. È solo disegno: guida, tempi e record non cambiano.
-- **Vie di fuga e corsia dei box** hanno ancora la grana di prima.
+- **Vie di fuga e corsia dei box:** stessa grana, rilievo e macchie sul colore che avevano già, vernici comprese; niente gomma,
+  giunture e rattoppi. Sono i pezzi con `userData.fuga` (`particolari.js`, `fuori-3d.js`). Sulle piste copiate dalla foto il
+  materiale riconosce erba e ghiaia dal colore e le lascia com'erano: un disegno nuovo deve usare verdi e sabbia simili.
 - **Confronto:** `http://localhost:8788/_prova-gt-asfalto.html` (pista, punto, vista, «Com'era prima»; `&ora=notte`).
   Prova: `tests/binotto-gt-asfalto.test.mjs`. Il peso su una scheda grafica vera non è ancora misurato.
 

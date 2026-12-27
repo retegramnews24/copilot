@@ -195,6 +195,22 @@ function lineaDi(pista) {
   return t;
 }
 
+// il rilievo della grana (g, g2, rilievo) e quanto è ruvido (ruvido), calcolati prima dal colore
+const conRilievo = shader =>
+  shader
+    // riflesso col tetto: i fari e il sole basso arrivano di striscio e farebbero una macchia bianca
+    .replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+  reflectedLight.directSpecular = min(reflectedLight.directSpecular * 0.3, vec3(0.035));`
+    )
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ruvido;')
+    .replace(
+      '#include <normal_fragment_maps>',
+      `vec2 pende = ((g.rg - 0.5) * 1.1 + (g2.rg - 0.5) * 0.3) * rilievo;
+  normal = normalize(normal + (viewMatrix * vec4(pende.x, 0.0, pende.y, 0.0)).xyz);`
+    );
+
 function materiale(pista, anisotropia) {
   const { grana, macchie } = prendiImmagini(anisotropia),
     linea = lineaDi(pista);
@@ -216,36 +232,80 @@ function materiale(pista, anisotropia) {
     });
     s.vertexShader = VERTICI + s.vertexShader.replace('#include <begin_vertex>', VERTICE);
     // il rilievo si somma alla pendenza della strada (salite e curve inclinate)
-    s.fragmentShader =
-      FUNZIONI +
-      s.fragmentShader
-        .replace('#include <map_fragment>', COLORE)
-        // riflesso col tetto: i fari e il sole basso arrivano di striscio e farebbero una macchia bianca
-        .replace(
-          '#include <lights_fragment_end>',
-          `#include <lights_fragment_end>
-  reflectedLight.directSpecular = min(reflectedLight.directSpecular * 0.3, vec3(0.035));`
-        )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ruvido;')
-        .replace(
-          '#include <normal_fragment_maps>',
-          `vec2 pende = ((g.rg - 0.5) * 1.1 + (g2.rg - 0.5) * 0.3) * rilievo;
-  normal = normalize(normal + (viewMatrix * vec4(pende.x, 0.0, pende.y, 0.0)).xyz);`
-        );
+    s.fragmentShader = FUNZIONI + conRilievo(s.fragmentShader).replace('#include <map_fragment>', COLORE);
   };
   m.customProgramCacheKey = () => 'gt-asfalto';
   return m;
 }
 
+// --- vie di fuga e corsia dei box: la stessa grana e le stesse macchie della strada sul colore che hanno già (vernici
+// comprese), senza righe, gomma e rattoppi, che seguono la strada. Sulle piste copiate dalla foto (fuori-3d.js) erba,
+// ghiaia e asfalto stanno nello stesso disegno: si riconoscono dal colore, e la grana va solo su asfalto e vernici
+const VERTICE_FUGHE = /* glsl */ `#include <begin_vertex>
+  vTerra = (modelMatrix * vec4(transformed, 1.0)).xz;
+`;
+const DURO = /* glsl */ `
+  vec3 k = pow(diffuseColor.rgb, vec3(1.0 / 2.2));
+  float erba = step(k.r, k.g) * (1.0 - smoothstep(0.56, 0.64, k.b / max(k.g, 0.01)));
+  float giallo = k.b / max(k.r, 0.01);
+  float ghiaia = step(k.g, k.r) * smoothstep(0.56, 0.62, giallo) * (1.0 - smoothstep(0.92, 0.94, giallo))
+    * (1.0 - smoothstep(0.14, 0.18, (k.r - k.g) / max(k.r, 0.01))) * (1.0 - smoothstep(0.87, 0.9, k.r));
+  float duro = (1.0 - erba) * (1.0 - ghiaia);
+`;
+const COLORE_FUGHE = /* glsl */ `
+  vec4 g = texture2D(uGrana, vTerra / ${GRANA.toFixed(2)});
+  vec4 g2 = texture2D(uGrana, mat2(0.8, 0.6, -0.6, 0.8) * vTerra / 6.7);
+  vec4 larghe = texture2D(uMacchie, vTerra / 97.0);
+  vec4 medie = texture2D(uMacchie, mat2(0.6, 0.8, -0.8, 0.6) * vTerra / 23.0);
+  float chiaro = (0.5 + 1.0 * g.b + 0.5 * (g2.b - 0.4)) * (0.68 + 0.38 * larghe.r + 0.3 * medie.g);
+  diffuseColor.rgb *= mix(1.0, chiaro, duro);
+  float ruvido = mix(1.0, 0.92 - 0.12 * g.a, duro);
+  float rilievo = 0.8 * duro;
+`;
+
+function materialeFughe(semplice, foto, anisotropia) {
+  const { grana, macchie } = prendiImmagini(anisotropia);
+  const m = new THREE.MeshStandardMaterial({
+    metalness: 0,
+    roughness: 1,
+    map: foto ? semplice.map : null,
+    color: foto ? 0xffffff : 0xdddddd, // il chiaro medio della grana semplice (particolari.js)
+    vertexColors: semplice.vertexColors,
+    side: semplice.side,
+    polygonOffset: true,
+    polygonOffsetFactor: semplice.polygonOffsetFactor,
+    polygonOffsetUnits: semplice.polygonOffsetUnits
+  });
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uGrana: { value: grana }, uMacchie: { value: macchie } });
+    s.vertexShader =
+      'varying vec2 vTerra;\n' + s.vertexShader.replace('#include <begin_vertex>', VERTICE_FUGHE);
+    s.fragmentShader =
+      'uniform sampler2D uGrana, uMacchie;\nvarying vec2 vTerra;\n' +
+      conRilievo(s.fragmentShader).replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\n' + (foto ? DURO : 'float duro = 1.0;') + COLORE_FUGHE
+      );
+  };
+  m.customProgramCacheKey = () => 'gt-fughe' + (foto ? '-foto' : '');
+  return m;
+}
+
 // L'asfalto di una scena (creaScena scrive in scena.userData.asfalto la pista e il materiale semplice): vero o semplice.
-// Quello vero si prepara solo la prima volta che serve
+// Quello vero si prepara solo la prima volta che serve. Le vie di fuga sono i pezzi con userData.fuga
 export function mettiAsfalto(scena, vero) {
   const a = scena.userData.asfalto;
   if (!a || (!vero && !a.vero)) return;
   if (vero) a.vero ??= materiale(a.pista, a.anisotropia);
   const nuovo = vero ? a.vero : a.semplice;
   scena.traverse(o => {
-    if (o.isMesh && (o.material === a.semplice || o.material === a.vero)) o.material = nuovo;
+    if (!o.isMesh) return;
+    const f = o.userData.fuga;
+    if (f) {
+      f.semplice ??= o.material;
+      if (vero) f.vero ??= materialeFughe(f.semplice, f.foto, a.anisotropia);
+      o.material = vero ? f.vero : f.semplice;
+    } else if (o.material === a.semplice || o.material === a.vero) o.material = nuovo;
   });
 }
 
@@ -255,4 +315,10 @@ export function buttaAsfalto(scena) {
   a?.semplice.map.dispose();
   a?.semplice.dispose();
   a?.vero?.dispose();
+  scena.traverse(o => {
+    const f = o.userData.fuga;
+    f?.semplice?.map?.dispose();
+    f?.semplice?.dispose();
+    f?.vero?.dispose();
+  });
 }
