@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=60bc3d8c3f';
+import { cartelli, davanti } from './cartelli.js?v=9091a37573';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,12 +11,12 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=00634ce316';
-import { fuori3d, copiato } from './fuori-3d.js?v=5fede9bdd4';
-import { cordoli3d } from './cordoli-3d.js?v=7c9c34aa52';
-import { LARGHEZZA, alzata } from './pista.js?v=e09a3c3319';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=7216376166';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=19e13b1872';
+} from './particolari.js?v=310d3be9e7';
+import { fuori3d, muretto3d, copiato } from './fuori-3d.js?v=711d030f81';
+import { cordoli3d } from './cordoli-3d.js?v=327b34c9d9';
+import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=a7b90e5421';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=32b68861d3';
 
 const M = LARGHEZZA / 2;
 
@@ -255,6 +255,7 @@ export function creaScena(pista, renderer) {
   // cordoli bianchi e rossi, con la loro forma (cordoli.js)
   scena.add(...cordoli3d(pista, anis));
   if (pista.fuori) scena.add(...fuori3d(pista, anis));
+  if (pista.muretto) scena.add(muretto3d(pista));
   const P = pista.punti;
 
   // traguardo a scacchi

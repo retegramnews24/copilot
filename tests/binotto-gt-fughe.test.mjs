@@ -1,7 +1,7 @@
 // Binotto GT: erba, ghiaia, vie di fuga, corsia dei box, cartelli delle frenate e tunnel (docs/binotto-gt.md)
 import assert from 'node:assert/strict';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
-import { fondo } from '../public/binotto-gt/pista.js';
+import { fondo, localizza, urtaBarriere } from '../public/binotto-gt/pista.js';
 import { FUGHE } from '../public/binotto-gt/fughe.js';
 
 const SENZA_GHIAIA = ['canada', 'interlagos', 'monaco'];
@@ -61,6 +61,49 @@ for (const p of spa) {
   assert.ok(a > da && a < p.erbaDx, 'corsia dei box di Spa a ' + p.s.toFixed(0) + ' m');
   if (p.s > 760 && p.s < 1365)
     assert.ok(a - da > 3.4 && da > 1, 'staccata dalla pista a ' + p.s.toFixed(0) + ' m');
+}
+// il muretto di Spa: dalla Source a prima dell'Eau Rouge non si passa, né dalla pista ai box né al contrario; in corsia ci
+// si sta; prima e dopo è aperto
+{
+  const pista = pistaDa('spa'),
+    prova = (s, d, versoDestra) => {
+      const i = Math.round(s / pista.passo),
+        p = pista.punti[i],
+        l = -(p.mezza + d),
+        auto = {
+          x: p.x + p.sx * l,
+          z: p.z + p.sz * l,
+          h: Math.atan2(p.tx, p.tz),
+          u: 40,
+          v: versoDestra,
+          r: 0,
+          indice: i
+        };
+      let botte = 0;
+      for (let k = 0; k < 60; k++) {
+        auto.x += (Math.sin(auto.h) * auto.u + Math.cos(auto.h) * auto.v) / 60;
+        auto.z += (Math.cos(auto.h) * auto.u - Math.sin(auto.h) * auto.v) / 60;
+        if (urtaBarriere(pista, auto) > 0.5) botte++;
+      }
+      const q = localizza(pista, auto.x, auto.z, auto.indice);
+      return { botte, d: -q.lat - q.p.mezza };
+    };
+  // (`v` positivo sposta verso sinistra)
+  for (const s of [400, 500, 620, 700, 780, 850]) {
+    const fuori = prova(s, -3, -12),
+      dentro = prova(s, 6, 12);
+    assert.ok(fuori.botte && fuori.d < 0, `muretto a ${s} m, dalla pista: ${fuori.d}`);
+    assert.ok(dentro.botte && dentro.d > 2, `muretto a ${s} m, dai box: ${dentro.d}`);
+  }
+  assert.ok(prova(320, -3, -8).d > 2, 'prima del muretto è aperto');
+  for (const p of pista.punti.filter(p => p.muretto)) {
+    const [, da, a] = p.fasce[-1].find(f => f[0] === 6);
+    assert.ok(p.muretto.a < da + 0.05, 'la corsia comincia dietro il muretto a ' + p.s.toFixed(0) + ' m');
+    assert.ok(
+      (da + a) / 2 > p.muretto.a + p.muretto.largo,
+      "in corsia ci sta un'auto a " + p.s.toFixed(0) + ' m'
+    );
+  }
 }
 // Eau Rouge e Raidillon copiati dalla foto: muri veri, onde dipinte dove si guida come sull'asfalto, prato all'interno
 {

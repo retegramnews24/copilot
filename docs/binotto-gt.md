@@ -457,6 +457,10 @@ circolo stanno in `public/binotto-gt/cartelli.js`: ognuno prende il primo posto 
   GT**: 1602 m, gira dentro la Source (lì si stringe), scende, passa a destra dell'Eau Rouge staccata dalla pista e
   rientra dopo il Raidillon, verso 1400 m; da 750 m il percorso è letto sulla foto (`BOX.spa`; prima finiva a 822 m). Per ora si vede e ci si può
   passare: niente soste né limite di velocità. Monaco non ce l'ha: starebbe dietro il muro.
+- **Muretto dei box di Spa** (27 dicembre 2026, richiesta del proprietario; `MURETTI` in `circuiti.js`): letto sulla foto,
+  da 375 m (uscita della Source, cuscino rosso) a 906 m (cuscino giallo), a 30 cm dal bordo della strada, spesso 1 m e fino
+  a 2,6 davanti ai box. Si urta dalle due parti (`urtaBarriere`); nella corsia si entra prima della Source o subito dopo.
+  Le altre piste non ce l'hanno. Disegno: `muretto3d` in `fuori-3d.js`. La rete sopra il muretto non c'è.
 - **Cartelli 200, 150, 100, 50** (`pista.frenate`): dove una GT deve togliere almeno 45 km/h, contati dal punto in cui
   comincia la curva, all'esterno, dietro la barriera. Due frenate a meno di 210 m: solo la prima.
 - **Suono nel tunnel** (`galleria()` in `motori.js`): echi di soffitto e muri, coda lunga sempre più cupa, bassi più
@@ -523,7 +527,7 @@ L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
   - *Muri:* alla distanza vera (prima fino a 20 m fuori posto): blocchi rossi e gialli, muro verde, guardrail (`fuori-3d.js`).
   - *Diverso dal vero:* la strada resta larga 12 m come nel resto del gioco (le righe bianche vere distano circa 10 m); a
     destra, tra 826 e 938 m, dove la foto mostra muretto e box, c'è asfalto; le altezze del terreno accanto sono quelle
-    della strada; tra la pista e la corsia dei box, dalla Source a 906 m, manca il muretto.
+    della strada.
   - Si rifà con `python scripts/fuori-pista.py <cartella delle foto>` e `npm run stamp`; per un'altra curva si aggiunge una
     zona in `ZONE` (e il nome del suo disegno in `fuori-3d.js`).
 - **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.
