@@ -23,7 +23,10 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 12 | Torri dell'acqua | Interlagos | **approvata** (27 dicembre 2026) |
 | 13 | Barche a vela del lago di Albert Park | Melbourne | **approvata** (27 dicembre 2026) |
 | 14 | Tribuna coperta del Raidillon | Spa | **approvata** (27 dicembre 2026) |
-| 15 | Südtribüne del Motodrom | Hockenheim | da guardare dal proprietario |
+| 15 | Südtribüne del Motodrom | Hockenheim | **approvata** (27 dicembre 2026) |
+
+**Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender. Nel gioco non c'è ancora niente: restano le versioni
+leggere, l'esportazione in `.glb` e il posto sulle piste, quando lo decide il proprietario.
 
 ## 1. Toro di Spielberg
 
