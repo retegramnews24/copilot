@@ -8,8 +8,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 
 | N. | Oggetto | Pista | Stato |
 | --- | --- | --- | --- |
-| 1 | Toro di Spielberg con l'arco | Red Bull Ring | da guardare dal proprietario |
-| 2 | Ruota panoramica | Suzuka | |
+| 1 | Toro di Spielberg con l'arco | Red Bull Ring | **approvato** (27 dicembre 2026) |
+| 2 | Ruota panoramica | Suzuka | da guardare dal proprietario |
 | 3 | Statua di Senna al Tamburello | Imola | |
 | 4 | Podio sospeso sulla corsia dei box | Monza | |
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | |
@@ -33,3 +33,13 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
   1,75 m per la misura (non si esportano).
 - Circa 29.600 triangoli, 7 pezzi, 7 materiali senza immagini (la ruggine è nei colori dei vertici). Quando va nel gioco
   serve una versione leggera per quando è lontano.
+
+## 2. Ruota panoramica di Suzuka
+
+- `blender/ruota-suzuka.blend`, fatto da `blender/ruota_suzuka_build.py`.
+- **Misure non verificate:** da qui non si è trovata una fonte con altezza, numero di cabine e colori. Alta circa 50 m, 24
+  cabine di sei colori, come quella che c'è già nel codice. Cabine chiuse da sei posti (questo è sul sito del circuito).
+- `ruota` ha l'origine sull'asse e gira attorno a Y; ogni cabina (`cabina_01`…`24`, sei forme ripetute) ha l'origine sul suo
+  perno e resta dritta. In Blender, Play: un giro in 40 secondi. Controllato nello script: girando non tocca niente.
+- Circa 43.400 triangoli, la metà nelle cabine ripetute; niente immagini, un materiale luminoso per le lampadine. Anche
+  qui servirà una versione leggera per quando è lontana.
