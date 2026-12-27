@@ -10,9 +10,9 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | --- | --- | --- | --- |
 | 1 | Toro di Spielberg con l'arco | Red Bull Ring | **approvato** (27 dicembre 2026) |
 | 2 | Ruota panoramica | Suzuka | **approvata** (27 dicembre 2026) |
-| 3 | Monumento a Senna al Tamburello | Imola | da guardare dal proprietario |
+| 3 | Monumento a Senna al Tamburello | Imola | **approvato** (27 dicembre 2026) |
 | 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | richiesta del proprietario: si riusa quella di Suzuka, da preparare dopo Senna |
-| 4 | Podio sospeso sulla corsia dei box | Monza | |
+| 4 | Podio sospeso sulla corsia dei box | Monza | da guardare dal proprietario |
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | |
 | 6 | Casinò | Monaco | |
 | 7 | Yacht e barche del porto | Monaco | |
@@ -64,3 +64,18 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 
 - Richiesta del proprietario (27 dicembre 2026): dopo la curva 1 si vede una ruota panoramica; usare quella di Suzuka già
   fatta (`blender/ruota-suzuka.blend`). Si mette al suo posto quando gli oggetti entrano nel gioco.
+
+## 4. Podio sospeso di Monza
+
+- `blender/podio-monza.blend`, fatto da `blender/podio_monza_build.py`, **sulle foto vere** (miniature di YouTube, da sotto,
+  da vicino e dall'alto).
+- **Come l'originale:** disco d'acciaio su una colonna sola piantata nel muretto, grosso tubo ad anello tutto attorno, travi a
+  raggiera sotto, ringhiera coi montanti inclinati, passerella sopra la corsia dei box con lo striscione, tre aste con le
+  bandiere, fondale tra due torri bianche sotto la volta (l'allestimento del 2015-2017), fascia nera coi tricolori e fioriere.
+- **Il fondale non guarda la tribuna:** guarda lungo il rettilineo, girato di 25 gradi verso la pista.
+- Due raccolte: «Struttura» (c'è tutto l'anno) e «Allestimento gran premio» (si può spegnere). Pista verso -Y, box verso +Y,
+  origine ai piedi della colonna. In «Vista» pista, muretto, box e due persone di 1,75 m: non si esportano.
+- **Non fedele:** misure stimate a occhio (disco 12 m, pavimento a 6 m, passerella lunga circa 12 m); al posto dei marchi ci
+  sono scritte «Monza» e «Gran Premio d'Italia»; bandiere dei vincitori a scelta.
+- Nel gioco: la passerella va accorciata o allungata fino alla parete dei box della pista (`Y_BOX` nello script). Sotto
+  restano più di 5 m liberi. Circa 29.000 triangoli: ne serve una versione leggera per quando è lontano.
