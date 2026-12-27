@@ -20,8 +20,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 9 | Castello di Nürburg | Nürburgring e Nordschleife | **approvato** (27 dicembre 2026) |
 | 10 | The Wing, i box col tetto a lame | Silverstone | **approvata** (27 dicembre 2026) |
 | 11 | Torre segnapunti | Barcellona | **approvata** (27 dicembre 2026) |
-| 12 | Torri dell'acqua | Interlagos | da guardare dal proprietario |
-| 13 | Barche a vela del lago di Albert Park | Melbourne | |
+| 12 | Torri dell'acqua | Interlagos | **approvata** (27 dicembre 2026) |
+| 13 | Barche a vela del lago di Albert Park | Melbourne | da guardare dal proprietario |
 | 14 | Da scegliere: nel codice non c'è ancora un simbolo | Spa | |
 | 15 | Da scegliere: nel codice non c'è ancora un simbolo | Hockenheim | |
 
@@ -204,3 +204,18 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** sono due torri uguali, bianche col tetto blu (`interlagos` in `particolari.js`). Circa 8.600 triangoli il fungo,
   3.100 le vasche, 3.900 la torre beige: leggere.
 - In «Vista» pista, viale, alberi, auto e persone: non si esportano.
+
+## 13. Barche a vela di Albert Park, Melbourne
+
+- `blender/vele-melbourne.blend`, fatto da `blender/vele_melbourne_build.py`, **sulle foto vere** delle regate dei due circoli del
+  lago (miniature di YouTube). La barca a vela di Monaco non si è riusata: è uno yacht di 14 m con le vele chiuse; qui sono
+  barchette da regata di 2-4 m a vele alzate.
+- **Sette barche**, una raccolta per una: singola bianca (4,2 m), rossa con lo spinnaker giallo (3,3), verde a due con lo spinnaker
+  grigio (3,8), le due della scuola, gialla e turchese (3,6), quella dei bambini con la vela quadra e la pertica (2,3), quella di
+  legno blu (3,8). Undici persone, sedute sul bordo sopravvento.
+- **Prua verso -Y, z = 0 sul pelo dell'acqua, vento da -X.** Lo scafo è il padre: girando o inclinando quello si muove tutto. Vele,
+  segni, spinnaker ed equipaggio sono oggetti a parte (si possono spegnere o ricolorare).
+- **Non fedele:** misure delle classi a memoria e dalle foto; numeri sulle vele e «BIN» inventati, senza marchi né nomi di barche.
+- **Nel gioco oggi** sono 34 scafi con un triangolo di vela (`melbourne` in `particolari.js`). Da 2.500 a 4.500 triangoli l'una, circa
+  23.000 tutte: per 34 barche conviene ripetere queste sette (instancing) e una versione leggera da lontano.
+- In «Vista» acqua, scie, riva con le palme e città: non si esportano.
