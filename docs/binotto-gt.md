@@ -407,9 +407,18 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
     sono **registrazioni vere** (`_prova-gt-registrati.js`, CC0: due scontri d'auto da OpenGameArt e «Impact Sounds» di
     Kenney, dal pacchetto npm `game-sound-effects`), sommate secondo la forza (`strati`); il raschio è cucito coi pezzetti di
     lamiera degli stessi scontri. Volume pareggiato a prima. Tasti «Ascolta» nel pannello. Contraccolpo su telecamera e
-    pad. **Suoni da provare.** Nel gioco vanno in file `.mp3`, non dentro il codice.
+    pad. Il proprietario: «vanno bene dai», ma ancora «poco sensati per
+    l'auto»: suonati più lenti e cupi, con meno rottame e più scocca. Nel gioco vanno in file `.mp3`, non dentro il codice.
   - Di GRID Legends non si trovano numeri pubblici sugli urti: si è seguita la fisica e la sua descrizione.
   - Nel gioco servirà rivedere `contatti.js` e il messaggio `urto` tra telefoni (oggi tiene bassa la rotazione).
+- **Scia** (sua richiesta; `_prova-gt-scia.js`, cursore «Scia»). Riferimento suo: in fondo al Kemmel si stacca a 250-255
+  da soli e **circa 280 in scia**, secondo come si fa l'Eau Rouge. Dietro un'auto si toglie fino all'85% della resistenza
+  dell'aria (`SCIA`, molto più del vero, per arrivare al suo numero): piena fino a 14 m, metà a circa 95, niente di lato.
+  Col pilota di prova: 241 da solo, 259-266 arrivando da 60-100 m. Vale anche per le altre auto. Tasti «Kemmel in scia» e
+  «Kemmel da soli», che scrivono la velocità di staccata. La spinta verso il basso in scia non cala. **Da provare.**
+- **Vibrazione del DualSense** (`_prova-gt-pad.js`): non è mai andata perché Chrome su Windows non la dà a questi pad. Ora si
+  parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
+  del browser. Provata con un pad finto, via cavo e via Bluetooth. **Da provare col pad vero.** Gli altri pad come prima.
 - Prove: `tests/binotto-gt-fisica-pista.test.mjs`, `tests/binotto-gt-urti.test.mjs`.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)

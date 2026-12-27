@@ -27,12 +27,12 @@ function leggi() {
 
 // riquadro = dove si mette il menu; mostra(vista) = telecamera da far vedere; riprendi, rimetti = cosa fanno i tasti
 // gruppi = [titolo, [[id, scritta], …]]: cursori che stanno già nella pagina e si possono muovere anche da qui, in percento
-export function creaPausa(riquadro, { mostra, riprendi, rimetti, gruppi }) {
+export function creaPausa(riquadro, { mostra, riprendi, rimetti, vibra, gruppi }) {
   const valori = leggi(),
     campi = {};
   riquadro.innerHTML =
     '<h1>Pausa</h1><button type="button" data-fa="riprendi">Riprendi</button><h2>Visuale</h2><div></div>' +
-    '<button type="button" data-fa="base">Visuale di base</button><div></div><button type="button" data-fa="baseEffetti">Effetti e volumi di base</button><button type="button" data-fa="rimetti">Rimetti in pista</button>' +
+    '<button type="button" data-fa="base">Visuale di base</button><div></div><button type="button" data-fa="baseEffetti">Effetti e volumi di base</button><button type="button" data-fa="rimetti">Rimetti in pista</button><button type="button" data-fa="vibra">Accendi la vibrazione del DualSense</button>' +
     '<p>Pad: croce su e giù per scegliere, destra e sinistra per regolare, ✕ (A) conferma, Options riprende.<br>Tasti: frecce, Invio, Esc.</p>';
   const scrivi = k => {
     const { i, b, unita, conSegno } = campi[k];
@@ -115,6 +115,7 @@ export function creaPausa(riquadro, { mostra, riprendi, rimetti, gruppi }) {
   const fai = {
     riprendi,
     rimetti,
+    vibra,
     base() {
       for (const k of Object.keys(BASE)) cambia(k, BASE[k]);
     },

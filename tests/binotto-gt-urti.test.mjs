@@ -17,6 +17,8 @@ const F = await import('/_prova-gt-fisica.js'),
   { urtaMuri, urtaAuto } = await import('/_prova-gt-urti.js'),
   { creaRivali } = await import('/_prova-gt-rivali.js'),
   B = await import('/_prova-gt-botti.js'),
+  { sciaDa } = await import('/_prova-gt-scia.js'),
+  { controllo, messaggio, comandiDa } = await import('/_prova-gt-pad.js'),
   { REGISTRATI } = await import('/_prova-gt-registrati.js');
 
 const fondo = () => ({ tipo: 'asfalto', presa: 1, rotola: 0.012, i: -1 });
@@ -133,5 +135,45 @@ function muro(gradi, kmh) {
   assert.ok(d.every(x => Math.abs(x) <= 0.55));
   for (let i = 0; i < d.length; i += 4800)
     assert.ok(d.slice(i, i + 4800).reduce((t, x) => t + x * x, 0) / 4800 > 0.001, 'raschio continuo');
+}
+// la scia: piena in coda, meno da lontano e di lato, niente davanti; a parità di gas si va più forte
+{
+  const pista = dritta(1e6),
+    davanti = nuova(0, 1000, 0, 60),
+    dietro = (z, x = 0) =>
+      sciaDa(pista, Object.assign(nuova(x, z, 0, 60), { indice: Math.round(z / 2) }), davanti);
+  davanti.indice = 500;
+  assert.ok(dietro(990) > 0.95 && dietro(900) < 0.6 && dietro(900) > 0.2 && dietro(700) === 0);
+  assert.ok(dietro(990, 3) < 0.05, 'di lato si esce');
+  assert.equal(dietro(1010), 0, 'chi sta davanti non ne prende');
+  const corre = scia => {
+    const a = nuova(0, 0, 0, 55);
+    a.marcia = 5;
+    for (let i = 0; i < 240 * 8; i++) {
+      a.scia = scia;
+      F.passo(a, { sterzo: 0, gas: 1, freno: 0, aiuti: { abs: true, trazione: 2 } }, fondo);
+    }
+    return a.u * 3.6;
+  };
+  const guadagna = corre(1) - corre(0);
+  assert.ok(guadagna > 12 && guadagna < 40, 'scia ' + guadagna);
+}
+// la vibrazione del DualSense: messaggi via cavo e via Bluetooth (con la somma di controllo), e i tasti letti da lì
+{
+  assert.equal(controllo([...'123456789'].map(c => c.charCodeAt(0))), 0xcbf43926);
+  const cavo = messaggio(1, 0.5, { radio: false, edge: true, lungo: 63 });
+  assert.ok(cavo.id === 2 && cavo.dati.length === 63);
+  assert.deepEqual([cavo.dati[0], cavo.dati[2], cavo.dati[3], cavo.dati[38]], [2, 128, 255, 4]);
+  const radio = messaggio(1, 0, { radio: true, edge: false }).dati;
+  assert.ok(radio.length === 77 && radio[0] === 2 && radio[1] === 3 && radio[4] === 255);
+  assert.equal(
+    new DataView(radio.buffer).getUint32(73, true),
+    controllo([0xa2, 0x31, ...radio.subarray(0, 73)])
+  );
+  const letti = new Uint8Array(77).fill(0);
+  letti.set([0, 255, 127, 127, 127, 0, 255, 0, 0x20 | 8, 0x20, 0]);
+  const p = comandiDa(new DataView(letti.buffer));
+  assert.ok(p.axes[0] === 1 && p.buttons[7].value === 1 && p.buttons[0].pressed && p.buttons[9].pressed);
+  assert.ok(![12, 13, 14, 15].some(i => p.buttons[i].pressed), 'croce ferma');
 }
 console.log('PASS Binotto GT, urti nuovi: conta dove si tocca, in curva il dietro parte, muri e suoni.');

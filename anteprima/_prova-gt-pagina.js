@@ -14,6 +14,7 @@ import { creaPausa } from '/_prova-gt-pausa.js';
 import { EFFETTI, PRONTI, creaVelocita } from '/_prova-gt-velocita.js';
 import { urtaMuri } from '/_prova-gt-urti.js';
 import { TOCCATE, creaRivali } from '/_prova-gt-rivali.js';
+import { creaPad } from '/_prova-gt-pad.js';
 import { creaBotti } from '/_prova-gt-botti.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
@@ -136,6 +137,33 @@ $('tocca').oninput = () => ($('toccan').textContent = Math.round($('tocca').valu
 $('tocca').onchange = () => $('tocca').blur();
 $('tocca').oninput();
 // ascolto dei suoni uno per uno
+// --- scia sul Kemmel: si parte lanciati, e in fondo si legge la velocità di staccata
+let provaKemmel = null;
+function kemmel(conScia) {
+  if (vecchia) cambiaFisica(false);
+  if (pista.id !== 'spa') (($('pista').value = 'spa'), $('pista').onchange());
+  if (!accesa) $('via').onclick();
+  vaiA(1000);
+  auto.u = 43;
+  auto.marcia = 3;
+  for (const w of auto.ruote) w.giro = auto.u / auto.def.raggio;
+  if (conScia) rivali.davanti(auto, 60);
+  else rivali.metti(0);
+  vestiRivali();
+  provaKemmel = { conScia, max: 0, scia: 0 };
+}
+function guardaKemmel() {
+  if (!provaKemmel || pista.id !== 'spa') return;
+  const s = pista.punti[auto.indice].s;
+  if (s > 1500) provaKemmel.max = Math.max(provaKemmel.max, auto.u);
+  if (s > 1500 && s < 2300 && (auto.freno > 0.2 || s > 2200)) {
+    $('staccata').textContent =
+      `Staccata del Kemmel ${provaKemmel.conScia ? 'in scia' : 'da soli'}: ${Math.round(provaKemmel.max * 3.6)} km/h`;
+    provaKemmel = null;
+  } else if (s < 900 || s > 2300) provaKemmel = null;
+}
+$('kemmel').onclick = () => (kemmel(true), $('kemmel').blur());
+$('kemmelsolo').onclick = () => (kemmel(false), $('kemmelsolo').blur());
 let provaRaschio = null;
 for (const [nome, tipo, forza, striscia] of [
   ['Tocco', 'auto', 1.5],
@@ -548,7 +576,8 @@ const pausa = creaPausa($('pausa'), {
     ]
   ],
   riprendi,
-  rimetti: () => (rimetti(), riprendi())
+  rimetti: () => (rimetti(), riprendi()),
+  vibra: () => pad.collega()
 });
 function riprendi() {
   if (!pausa.aperto) return;
@@ -560,7 +589,7 @@ function riprendi() {
   suoni.avvia();
 }
 $('via').onclick = () => {
-  $('via').hidden = accesa = iniziata = true;
+  $('via').hidden = $('vibraqui').hidden = accesa = iniziata = true;
   $('via').blur();
   suoni.pausa(false);
   suoni.avvia();
@@ -593,7 +622,22 @@ for (const b of document.querySelectorAll('#dita button')) {
 const giu = (...k) => k.some(x => tasti.has(x));
 let padPrima = [];
 // nel riquadro dell'app Claude il controller è vietato e il browser dà errore: si guida coi tasti
+const pad = creaPad((si, detto) => {
+  $('vibradetto').textContent = si
+    ? `Vibrazione accesa (${detto}). Il tasto dà un colpo di prova.`
+    : detto || 'Serve per il DualSense: Chrome da solo non lo fa vibrare.';
+  for (const id of ['vibra', 'vibraqui'])
+    $(id).textContent = si ? 'Vibrazione accesa: prova' : 'Accendi la vibrazione del DualSense';
+});
+$('vibra').onclick = $('vibraqui').onclick = e => (pad.collega(), e.currentTarget.blur());
+$('vibraqui').hidden = $('via').hidden || !pad.possibile;
+$('vibra').disabled = !pad.possibile;
+$('vibradetto').textContent = pad.possibile
+  ? 'Serve per il DualSense: Chrome da solo non lo fa vibrare. Premi il tasto e scegli il pad.'
+  : 'Questo browser non può far vibrare il DualSense: usa Chrome o Edge.';
 function controller() {
+  const diretto = pad.leggi();
+  if (diretto) return diretto;
   try {
     return [...(navigator.getGamepads?.() || [])].find(Boolean);
   } catch {
@@ -650,7 +694,8 @@ function trema(ora) {
   const [strongMagnitude, weakMagnitude] = pistaF
     .vibra(auto)
     .map((x, i) => Math.min(1, Math.max(x, colpoPad * (i ? 0.7 : 1)) * forza));
-  colpoPad = colpoPad > 0.1 ? colpoPad * 0.6 : 0;
+  colpoPad = colpoPad > 0.1 ? colpoPad * 0.78 : 0;
+  if (pad.acceso) return pad.scuoti(strongMagnitude, weakMagnitude);
   if (motore?.playEffect && (strongMagnitude > 0.02 || weakMagnitude > 0.02))
     motore.playEffect('dual-rumble', { duration: 90, strongMagnitude, weakMagnitude }).catch(() => {});
 }
@@ -762,6 +807,7 @@ function quadro(ora) {
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }
     auto.frena = c.freno > 0.05;
+    guardaKemmel();
     if (forte) sentiUrto(forte);
     // strusciando si stacca e riattacca di continuo: il raschio non si interrompe per così poco
     botti.prepara();
@@ -785,6 +831,7 @@ function quadro(ora) {
     disegno.dentro(vista === 3);
   }
   rivali.auto.forEach((q, i) => vestiti[i].aggiorna(q, pistaF.compressioni(q)));
+  $('scia').hidden = !(auto.scia > 0.2);
   $('tempo').textContent = scriviTempo(giro.tempo);
   $('kmh').textContent = Math.round(vel * 3.6);
   $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
@@ -845,6 +892,8 @@ window.provaGT = {
   suoni,
   botti,
   toccami,
+  kemmel,
+  pad,
   get rivali() {
     return rivali;
   },

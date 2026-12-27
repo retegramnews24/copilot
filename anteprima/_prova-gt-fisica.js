@@ -60,6 +60,7 @@ const pulisce = sporca => {
   return (PULITA[i - 1][1] - PULITA[i][1]) / (PULITA[i][0] - PULITA[i - 1][0]);
 };
 const COME_PRIMA = { presa: 0.55, rotola: 0.09 }; // fuori pista con la severità a zero
+const SCIA = 0.85; // resistenza dell'aria in meno, attaccati a chi sta davanti
 export const VALORI = {
   presa: 1.28,
   sterzo: 1,
@@ -72,6 +73,7 @@ export const VALORI = {
   peso: 1,
   fuori: 0.6,
   tira: 1,
+  scia: 1,
   urti: 1,
   trail: 1.2,
   molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
@@ -87,6 +89,7 @@ export const MANOPOLE = [
   ['freno', 'Freno', 0.6, 1.5, 0.05],
   ['fuori', 'Severità fuori pista', 0, 1.6, 0.1],
   ['tira', 'Una ruota fuori: quanto tira', 0, 2, 0.1],
+  ['scia', 'Scia', 0, 1.5, 0.05],
   ['urti', 'Quanto scompone un urto', 0, 2, 0.1],
   ['trail', 'Trail braking', 0, 2, 0.1],
   ['molle', 'Sospensioni (più alto = più dure)', 0.5, 5, 0.1],
@@ -106,6 +109,7 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
     r: 0,
     ax: 0,
     ay: 0,
+    scia: 0, // aria già smossa da chi sta davanti (0-1): la mette _prova-gt-scia.js
     pitch: 0,
     pitchV: 0,
     roll: 0,
@@ -455,7 +459,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   auto.slitta = Math.max(...auto.ruote.map(w => w.slitta));
 
   // --- aria
-  const aria = 0.6 * D.cx * vel;
+  const aria = 0.6 * D.cx * vel * (1 - Math.min(0.95, SCIA * K.scia * auto.scia)); // meno, dietro un'altra auto
   FX -= aria * auto.u;
   FY -= aria * auto.v;
 

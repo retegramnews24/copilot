@@ -60,18 +60,20 @@ export function strati(tipo, forza) {
           ['scontro', 1.1 * k * fra(4, 14), 0.86, 900 + 130 * Math.min(20, forza), 0]
         ]
       : [
-          ['sordo', 1.5 * k, 1, 1200, 0],
-          ['pannello', 1.25 * k * (1.6 - 0.6 * fra(1, 5)), 0.78, 1500 + 700 * Math.min(12, forza), 0],
+          // suonate più lente del vero: una scocca da 1300 chili è più grossa e più cupa delle lamiere registrate
+          ['sordo', 1.5 * k, 0.95, 1200, 0],
+          ['pannello', 1.3 * k * (1.6 - 0.6 * fra(1, 5)), 0.68, 1400 + 600 * Math.min(12, forza), 0],
+          ['pieno', 1.1 * k * fra(1, 6), 0.72, 1100, 0],
           // l'ammaccatura: solo l'attacco di uno scontro vero, corto finché il colpo è medio
           [
             'scontro',
-            1.9 * k * fra(1.2, 7),
-            0.94,
-            1300 + 900 * Math.min(14, forza),
+            1.95 * k * fra(1.2, 7),
+            0.8,
+            1300 + 700 * Math.min(14, forza),
             forza > 9 ? 0 : 0.14 + 0.07 * forza
           ],
-          ['lamiera', 0.5 * k * fra(2.5, 8), 0.7, 5000, 0],
-          ['ferro', 0.7 * k * fra(6, 14), 0.8, 7000, 0]
+          ['lamiera', 0.4 * k * fra(2.5, 8), 0.6, 3500, 0],
+          ['ferro', 0.5 * k * fra(6, 14), 0.62, 4500, 0]
         ]
   ).filter(s => s[1] > 0.01);
 }

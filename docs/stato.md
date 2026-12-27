@@ -18,7 +18,8 @@ giochi).
     proprietario prova col pad (DualSense) un file unico mandato in chat, aperto in Chrome: `node scripts/pagina-sola.mjs
     _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Il giro delle piste vere lo
     convince; urti approvati (barriere
-    «perfetta»); ora aspetta il suo giudizio sul **suono degli urti** con registrazioni vere (`binotto-gt-suoni-urti.html`).
+    «perfetta»), suoni «vanno bene»; ora aspetta il suo giudizio su **scia** e **vibrazione del DualSense**
+    (`binotto-gt-scia.html`).
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
   - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git

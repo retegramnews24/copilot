@@ -2,6 +2,7 @@
 // prova. Guidano da sole con la stessa fisica, si scansano se possono, e a comando vengono a toccare chi gioca. Solo conti.
 import { localizza, terreno } from '/binotto-gt/pista.js';
 import * as F from '/_prova-gt-fisica.js';
+import { mettiScia } from '/_prova-gt-scia.js';
 import { urtaMuri, urtaAuto } from '/_prova-gt-urti.js';
 
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -90,6 +91,13 @@ export function creaRivali(pista, fondo, def) {
         auto.push(q);
       }
     },
+    // una sola auto davanti, a tanti metri e alla stessa velocità: per provare la scia
+    davanti(mia, metri) {
+      auto = [nuova(mia.indice + Math.round(metri / pista.passo))];
+      const q = auto[0];
+      Object.assign(q, { u: mia.u, marcia: Math.max(1, mia.marcia) });
+      for (const w of q.ruote) w.giro = mia.u / q.def.raggio;
+    },
     // un'auto viene a toccare chi gioca, in quel punto e con quella differenza di velocità (m/s)
     tocca(mia, come, forza) {
       if (!auto.length) this.metti(1, mia);
@@ -133,6 +141,7 @@ export function creaRivali(pista, fondo, def) {
     // un passo per tutte. mia = l'auto di chi gioca; botta(b) = chi gioca è stato toccato
     passo(mia, c, botta) {
       const tutte = [mia, ...auto];
+      for (const q of tutte) mettiScia(pista, q, tutte);
       for (const q of auto) {
         const lontana = Math.hypot(q.x - mia.x, q.z - mia.z);
         const k = q.copia > 0 ? { ...c, cambioAMano: false } : comandi(q, tutte);
