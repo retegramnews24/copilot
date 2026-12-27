@@ -19,8 +19,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 8 | Biosfera dell'Expo 67 | Canada | **approvata** (27 dicembre 2026) |
 | 9 | Castello di Nürburg | Nürburgring e Nordschleife | **approvato** (27 dicembre 2026) |
 | 10 | The Wing, i box col tetto a lame | Silverstone | **approvata** (27 dicembre 2026) |
-| 11 | Torre segnapunti | Barcellona | da guardare dal proprietario |
-| 12 | Torri dell'acqua | Interlagos | |
+| 11 | Torre segnapunti | Barcellona | **approvata** (27 dicembre 2026) |
+| 12 | Torri dell'acqua | Interlagos | da guardare dal proprietario |
 | 13 | Barche a vela del lago di Albert Park | Melbourne | |
 | 14 | Da scegliere: nel codice non c'è ancora un simbolo | Spa | |
 | 15 | Da scegliere: nel codice non c'è ancora un simbolo | Hockenheim | |
@@ -187,3 +187,20 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** è un palo di 40 m a fasce rosse e gialle (`barcellona` in `particolari.js`): quella vera è nera. Circa 9.000
   triangoli: leggera.
 - In «Vista» pista, uscita dei box, auto di 5 m e persone: non si esportano.
+
+## 12. Torri dell'acqua di Interlagos
+
+- `blender/torri-acqua-interlagos.blend`, fatto da `blender/torri_acqua_interlagos_build.py`, **sulle foto vere** (miniature di
+  YouTube, riprese dal drone sopra la torre e dalla pista).
+- **Torre azzurra** (raccolta a parte, all'origine): il grande fungo dell'acquedotto, oltre il viale accanto alla pista, che si vede
+  sopra gli alberi. Fusto con i giunti del cemento, piatto largo 19 m, tetto grigio macchiato, torretta con le aperture, ringhiera,
+  antenna rossa e bianca, tubo verde che sale accanto.
+- **Vasche**: i due serbatoi rotondi e bassi ai suoi piedi, pareti blu e coperchio chiaro.
+- **Torre beige**: il cilindro semplice vicino alla pista, con la scala a gabbia; ha la sua origine a terra, si mette dove serve.
+- **Pista verso -Y.**
+- **Non fedele:** misure stimate dalle auto accanto (bordo del piatto a 35 m, 46 con l'antenna; torre beige 16 m; vasche larghe 34 m),
+  nessuna fonte trovata; al posto del marchio dell'acquedotto c'è una goccia bianca inventata; che la torre beige sia dell'acqua si
+  deduce dalla forma; il suo posto nel file e la terza vasca, scura e più lontana, non sono fedeli (la terza non c'è).
+- **Nel gioco oggi** sono due torri uguali, bianche col tetto blu (`interlagos` in `particolari.js`). Circa 8.600 triangoli il fungo,
+  3.100 le vasche, 3.900 la torre beige: leggere.
+- In «Vista» pista, viale, alberi, auto e persone: non si esportano.
