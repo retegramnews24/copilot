@@ -819,7 +819,7 @@ dei circuiti». I nomi sono quelli di `PISTE` (`circuiti.js`), in maiuscolo: una
   `particolari.js`). L'insegna è sul bordo del tetto o, se non c'è, in cima alle gradinate; gli alberi non la coprono.
   All'Autodromo le tribune sono quattro: il nome è sulle due di mezzo, «BINOTTOLAND» sulle altre.
 - **Fuji e Bahrain:** la tribuna è fatta in Blender con scritto «BINOTTOLAND». Il modello approvato non cambia: il gioco
-  ci mette sopra tre targhe col nome (`targhe` in `oggetti-posti.js`).
+  ci mette sopra tre targhe col nome (`targhe` in `oggetti-posti.js`), approvate dal proprietario.
 - **Monaco e Nordschleife** non hanno tribune vicino al traguardo: lì il nome è solo sull'arco.
 - Gli altri palazzi fatti in Blender (box e torri) tengono le loro scritte. Binotto Rally ha una scena sua e non cambia.
 

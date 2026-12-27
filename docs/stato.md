@@ -12,7 +12,7 @@ giochi).
 
 - **Nome del circuito al traguardo e sulla tribuna centrale di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** su
   tutte le piste al posto di «BINOTTO GT» (`docs/binotto-gt.md`, «Nome del circuito»). Visto nell'anteprima su tutte e 23.
-  **Da confermare:** le targhe sopra le scritte delle tribune di Fuji e Bahrain (i modelli Blender non sono cambiati).
+  Targhe sulle tribune di Fuji e Bahrain approvate dal proprietario. **Da provare su staging:** un giro a Brands Hatch.
 - **Le Mans in Binotto GT (27 dicembre 2026, ponte e box approvati, su `staging`):** la prima delle piste del WEC
   mancanti (`docs/binotto-gt.md`, «Le Mans»). Da confermare: 1, 2 o 3 giri.
 - **Lusail in Binotto GT (27 dicembre 2026, pista e palazzo approvati, su `staging`):** senza foto aeree, col metodo di Melbourne scelto dal
