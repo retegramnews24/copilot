@@ -13,8 +13,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 3 | Monumento a Senna al Tamburello | Imola | **approvato** (27 dicembre 2026) |
 | 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | richiesta del proprietario: si riusa quella di Suzuka, da preparare dopo Senna |
 | 4 | Podio sospeso sulla corsia dei box | Monza | **approvato** (27 dicembre 2026) |
-| 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | da guardare dal proprietario |
-| 6 | Casinò | Monaco | |
+| 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | **approvata** (27 dicembre 2026) |
+| 6 | Casinò | Monaco | da guardare dal proprietario |
 | 7 | Yacht e barche del porto | Monaco | |
 | 8 | Biosfera dell'Expo 67 | Canada | |
 | 9 | Castello di Nürburg | Nürburgring e Nordschleife | |
@@ -97,3 +97,18 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
   Da correggere quando entra questo modello. Il ponte sul Serraglio non è compreso.
 - Circa 8.500 triangoli per pezzo, 40 pezzi con le stesse 6 forme: da disegnare come copie, con una versione leggera per quando
   sono lontani. In «Vista» la curva intera montata, prato, alberi e due persone: non si esportano.
+
+## 6. Casinò di Monaco
+
+- `blender/casino-monaco.blend`, fatto da `blender/casino_monaco_build.py`, **sulle foto vere** (miniature di YouTube: facciata
+  sulla piazza, ingresso, tetti dall'alto, lato del mare).
+- **Lato piazza (-Y):** corpo centrale con tre porte di legno, pensilina di ferro e vetro con la scritta «Casino Monte-Carlo»,
+  gradinata tonda, due statue nelle nicchie, orologio con gli angeli di bronzo, due torrette con la cupola di maiolica, tetto a
+  rombi colorati, abbaini, balconi.
+- **Lato mare (+Y), l'opera:** tre arconi coi telai rossi, tre occhi tondi, cupolone di rame con la cresta, due torri belvedere.
+- **Non fedele:** misure stimate dalle foto (largo 36 m, lungo 63 m, cupole sulla piazza a 21 m, torri dell'opera a 29 m, più le
+  punte); statue e stemmi semplificati; fianchi e tetti di mezzo a grandi linee; **manca l'ala bassa a sinistra** guardando la
+  facciata; niente prove sull'interno, che è vuoto.
+- **Nel gioco oggi** ci sono solo due torri semplici (`monaco` in `particolari.js`). Quando entra: controllare che ci stia tra la
+  strada e le case vere, togliere le due torri. Oltre 100.000 triangoli: serve una versione leggera.
+- In «Vista» piazza, mare, palme, lampioni e due persone: non si esportano.
