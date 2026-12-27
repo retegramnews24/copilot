@@ -17,6 +17,7 @@ import { COIN_GAMES } from '../../public/coin-games.js';
 import {
   PISTA_BASE,
   conSalite,
+  giroMassimo,
   giroMinimo,
   nomePista,
   pistaEsiste
@@ -400,7 +401,9 @@ export function walletCost(b) {
     if (b.game === 'binotto-gt') {
       const pista = pistaEsiste(b.pista) ? b.pista : PISTA_BASE;
       const min = giroMinimo(pista);
-      return Number.isInteger(b.score) && b.score >= min && b.score <= SCORE_CAP['binotto-gt']
+      return Number.isInteger(b.score) &&
+        b.score >= min &&
+        b.score <= Math.max(SCORE_CAP['binotto-gt'], giroMassimo(pista))
         ? {
             btn: 0,
             gettoni: 0,

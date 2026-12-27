@@ -43,7 +43,28 @@ for (const [id, vero] of Object.entries(DISLIVELLO)) {
     assert.ok(p.stretto ? id === 'monaco' && p.s > 1110 && p.s < 1350 : p.erbaSx >= 3 && p.erbaDx >= 3);
   });
 }
-for (const { id } of PISTE.filter(p => !QUOTE[p.id]))
+// le due piste lunghe del Nürburgring (nordschleife.js): la Nordschleife scende e risale di 293 m. Qui il guardrail è
+// vero e può stare a un metro e mezzo dalla strada
+for (const { id } of PISTE.filter(p => p.lunga)) {
+  const pista = pistaDa(id),
+    P = pista.punti,
+    y = P.map(p => p.y);
+  assert.ok(pista.salite && Math.abs(P[0].y) < 1e-9, id + ': il traguardo è a quota 0');
+  assert.ok(Math.abs(Math.max(...y) - Math.min(...y) - 292.8) < 2, id + ': dislivello vero');
+  P.forEach((p, i) => {
+    const q = P[(i + 1) % P.length];
+    assert.ok(
+      Math.abs((q.y - p.y) / pista.passo - (p.pend + q.pend) / 2) < 1e-3 &&
+        Math.hypot(q.x - p.x, q.z - p.z) < 2.6,
+      id + ': niente scalini, neanche dove si attaccano i pezzi, a ' + p.s.toFixed(0) + ' m'
+    );
+    assert.ok(Math.abs(p.pend) < 0.2 && Math.abs(p.dosso) < 0.004, id + ': pendenze da pista vera');
+    assert.ok(p.mezza > 3.5 && p.mezza < 8 && p.erbaSx >= 1.4 && p.erbaDx >= 1.4, id + ': strada e guardrail');
+  });
+  // Fuchsröhre giù e Bergwerk-Klostertal su
+  assert.ok(Math.min(...P.map(p => p.pend)) < -0.13 && Math.max(...P.map(p => p.pend)) > 0.14, id + ': ripida');
+}
+for (const { id } of PISTE.filter(p => !QUOTE[p.id] && !p.lunga))
   assert.ok(!pistaDa(id).salite && pistaDa(id).punti.every(p => p.y === 0 && p.pend === 0), id + ' piana');
 
 // il ponte di Suzuka, l'unico: la pista passa sopra sé stessa e ognuno resta alla quota del suo ramo

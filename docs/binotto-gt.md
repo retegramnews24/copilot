@@ -190,7 +190,7 @@ cornice (scelta del proprietario, con la sua foto).
 
 ## Piste, gara singola, campionato e Link (10 dicembre 2026, sera; scelte del proprietario)
 
-- **14 piste** (`public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
+- **14 piste** (16 dal 27 dicembre, vedi «Nürburgring»; `public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
   Suzuka, Canada, Melbourne, Barcellona, Silverstone, Hockenheim, Nürburgring, Interlagos, Red Bull Ring, Monaco) con
   la stessa forma (`public/simulator/geometry.js`, disegno 1000 × 650) portata alla lunghezza vera, un punto di
   controllo ogni 22 m e una media leggera contro il tremolio. Traguardo all'origine e partenza verso +x; il rettilineo
@@ -374,6 +374,29 @@ resta in piano.
   Pista nuova in `quote.js`: record da zero anche lì, senza fare altro.
 - Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
   porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
+
+## Nürburgring: tre configurazioni (27 dicembre 2026, richiesta del proprietario)
+
+«Facciamo GP, GP più Nord sarebbe intero, e solo Nordschleife», con salite e discese vere anche sulla Nordschleife.
+
+- **Tre piste:** Nürburgring GP (quella di prima, id `nurburgring`, non cambia), **Nürburgring intero** (Grand Prix e
+  Nordschleife come alla 24 Ore, `nurburgring-intero`, 25,4 km) e **Nordschleife** (`nordschleife`, 20,8 km, dalla T13).
+- **Misurate:** `public/binotto-gt/nordschleife.js`, scritto da `scripts/nordschleife.py`: linea, larghezza vera (8-9 m la
+  Nordschleife, 15 il rettilineo dei box) dalle foto aeree, quote dal rilievo laser a un metro (©GeoBasis-DE / LVermGeoRP,
+  dl-de/by-2-0: la riga dei crediti nel menu è obbligatoria), guardrail di OpenStreetMap. Lunghezza: 25.371 m contro
+  25.378 ufficiali; 20.770 contro 20.832. Dislivello 293 m, 521 m di salita per giro sulla Nordschleife, fino al 15%.
+- **Come sono fatte:** tre pezzi (`gp`, `t13`, `nord`), la parte in comune una volta sola; coordinate comuni, girate col
+  traguardo all'origine da `definizioneLunga` (`circuiti.js`). In `pista.js` ogni punto ha `mezza` (mezza strada), non più
+  sempre 6 m: usare quella, non `LARGHEZZA / 2`. Le prove di Binotto Rally fanno i loro punti senza `mezza`: vale 6 m.
+- **Luoghi:** un elenco solo, `LUOGHI.nordschleife`, per tutte e due. Solo queste due hanno il terreno vero tutto attorno
+  (una quota ogni 100 m). La scena è spezzata in pezzi da 500 m (`aPezzi`, `scena.js`): si disegna solo quello che si vede.
+- **In corsa** (scelte di Claude, da confermare): gara da 1, 2 o 3 giri, si parte da 1; fuori dal campionato, perché un giro
+  sono 8-12 minuti. Il miglior giro lascia finire l'ultimo giro. Record di tutti e premio come le altre piste.
+- **Pilota di prova:** Nordschleife GT 9:57, berlina 10:43, muscle 10:53, utilitaria 11:42, furgone 12:57; intero GT 12:19.
+  Zero urti, mai fuori. Niente terreno sopra l'asfalto (controllato ogni 2 m).
+- **Non c'è:** le curve inclinate (il Karussell è in piano), le scritte sull'asfalto, i nomi delle curve.
+- **Rifarle:** `luoghi-piste.py scarica`, `nordschleife.py scarica` (2,5 GB) e `scrivi`, `luoghi-piste.py scrivi <cartella>
+  nordschleife`, `npm run stamp`.
 
 ## Traguardo e forma delle curve (26 dicembre 2026)
 

@@ -5,16 +5,16 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=916f05b862';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=18a69a7cc9';
+import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=8c1023a2a4';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=3efc1d26c2';
 import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8f1b1aa6be';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=85e8c51d42';
+import { creaScena } from './scena.js?v=c49167944d';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
 import { creaSuoni } from './motori.js?v=84809bcece';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=d95965fca6';
-import { creaCorsa } from './corsa.js?v=50204bb59c';
+import { creaCorsa } from './corsa.js?v=54738a31c4';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -55,7 +55,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 $('scena').append(renderer.domElement);
-// la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 14 piste: circuiti.js)
+// la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 16 piste: circuiti.js)
 // (in corsa decide la stanza: si parte dall'Autodromo finché non arriva lo stato)
 let pistaId =
   [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
@@ -270,7 +270,7 @@ function cambiaAuto(id) {
   return true;
 }
 window.binottoGTPista = () => pistaId; // per le prove
-// menu del Singolo: le 14 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
+// menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
 for (const p of PISTE)
   $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
 for (const id of ELENCO_VEICOLI)

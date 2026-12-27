@@ -2,10 +2,13 @@
 // e le 13 piste di Binotto Simulator, con la stessa forma (linee vere dei circuiti, public/simulator/geometry.js,
 // bacinger/f1-circuits, licenza MIT) e la lunghezza vera. Solo conti: la usano il gioco, la Lobby e il server.
 // Salite e discese vere in quote.js (scripts/quote-piste.mjs); chi non c'è resta piana, come l'Autodromo.
+// Dal 27 dicembre 2026 anche le due piste lunghe del Nürburgring: intero (Grand Prix e Nordschleife, come la 24 Ore) e
+// Nordschleife da sola, misurate sul rilievo laser e sulle foto aeree (nordschleife.js).
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=d4a8a46442';
+import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=916f05b862';
+import { AUTODROMO, costruisciPista } from './pista.js?v=8c1023a2a4';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -18,7 +21,7 @@ const VERE = [
   ['barcellona', 'Barcellona', 4.657],
   ['silverstone', 'Silverstone', 5.891],
   ['hockenheim', 'Hockenheim', 4.574],
-  ['nurburgring', 'Nürburgring', 5.148],
+  ['nurburgring', 'Nürburgring GP', 5.148],
   ['interlagos', 'Interlagos', 4.309],
   ['redbullring', 'Red Bull Ring', 4.318],
   ['monaco', 'Monaco', 3.337]
@@ -27,23 +30,37 @@ export const PISTE = [
   { id: 'autodromo', nome: 'Autodromo Binotto', km: 2.26 },
   ...VERE.map(([id, nome, km], forma) => ({ id, nome, km, forma }))
 ];
+// le altre due configurazioni del Nürburgring, subito dopo il GP (scelta del proprietario, 26 dicembre 2026): intero
+// (il giro della 24 Ore: GP e Nordschleife) e solo Nordschleife. Non hanno il disegno in geometry.js: linea, quote,
+// larghezza e guardrail misurati sul posto (nordschleife.js). `pezzi`: di cosa è fatto il giro; `via`: il traguardo
+// (metri dall'inizio del primo pezzo)
+PISTE.splice(
+  PISTE.findIndex(p => p.id === 'nurburgring') + 1,
+  0,
+  { id: 'nurburgring-intero', nome: 'Nürburgring intero', km: 25.378, lunga: true, pezzi: ['gp', 'nord'] },
+  { id: 'nordschleife', nome: 'Nordschleife', km: 20.832, lunga: true, pezzi: ['t13', 'nord'] }
+);
+const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
 // piste con le salite vere: hanno record nuovi, quelli della pista piana non si confrontano (club-wallet.js, gioco.js)
-export const conSalite = id => Object.hasOwn(QUOTE, id);
+export const conSalite = id => Object.hasOwn(QUOTE, id) || lunga(id);
 // giro più veloce possibile (millisecondi): sull'Autodromo 45 secondi (come prima), sulle altre come una media di
 // 216 km/h, che nessuno tiene davvero (controllo dei giri sul server e dei record, club-wallet.js)
 export function giroMinimo(id) {
   if (!pistaEsiste(id) || id === 'autodromo') return 45000;
   return Math.round((PISTE.find(p => p.id === id).km * 1000 * 1000) / 60);
 }
-// calendario del campionato: da una pista, le n dopo nell'ordine delle piste (si ricomincia dall'inizio)
+// giri che si possono scegliere in una gara: sulle piste da più di 20 km uno, due o tre (un giro sono 8-12 minuti)
+export const giriDi = id => (lunga(id) ? [1, 2, 3] : [3, 5, 10]);
+// quanto si aspetta al massimo un giro (millisecondi): 6 minuti, sulle piste lunghe un minuto a chilometro
+export const giroMassimo = id => Math.max(6, lunga(id) ? PISTE.find(p => p.id === id).km : 0) * 60000;
+// calendario del campionato: da una pista, le n dopo nell'ordine delle piste (si ricomincia dall'inizio). Le due piste
+// lunghe non ci sono: una gara sola durerebbe quanto tutto il campionato. Chi parte da lì parte dal Nürburgring GP
+export const CALENDARIO = PISTE.filter(p => !p.lunga).map(p => p.id);
 export function calendario(da, n) {
-  const i = Math.max(
-    0,
-    PISTE.findIndex(p => p.id === da)
-  );
-  return Array.from({ length: Math.min(n, PISTE.length) }, (_, k) => PISTE[(i + k) % PISTE.length].id);
+  const i = Math.max(0, CALENDARIO.indexOf(lunga(da) ? 'nurburgring' : da));
+  return Array.from({ length: Math.min(n, CALENDARIO.length) }, (_, k) => CALENDARIO[(i + k) % CALENDARIO.length]);
 }
 // punti F1 dal primo al decimo (scelta del proprietario, 10 dicembre 2026)
 export const PUNTI_F1 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -66,6 +83,7 @@ const BOX = {
   silverstone: [-368, 406, 'dx'],
   hockenheim: [-190, 432, 'dx'],
   nurburgring: [-422, 250, 'dx'],
+  'nurburgring-intero': [-422, 250, 'dx'],
   interlagos: [-430, 560, 'sx'],
   redbullring: [-302, 330, 'dx']
 };
@@ -95,6 +113,8 @@ const VIA = {
   interlagos: 10,
   monaco: -888
 };
+// piste lunghe: quale punto (uno ogni 8 m) dei loro pezzi è il traguardo
+const VIA_LUNGHE = { 'nurburgring-intero': 82, nordschleife: 27 };
 
 const FITTO = 2, // metri tra i punti su cui si ammorbidisce
   CONTROLLO = 8, // metri tra i punti di controllo: la curva morbida passa da tutti
@@ -145,6 +165,7 @@ function media(punti, largo) {
 // tribune e box si mettono allo stesso modo)
 export function definizione(id) {
   const info = PISTE.find(p => p.id === id);
+  if (info?.pezzi) return definizioneLunga(info);
   if (!info || info.forma === undefined) return AUTODROMO;
   // il disegno è in un riquadro 1000 × 650 (geometry.js, position); y in giù come z della mappa
   const pt = shapes[info.forma].map(([x, y]) => [x * 1000, y * 650]);
@@ -213,10 +234,60 @@ export function definizione(id) {
   };
 }
 
+// le piste lunghe: i pezzi di nordschleife.js uno dopo l'altro, girati e spostati come le altre (traguardo all'origine,
+// partenza verso +x). `mappa` porta dalle coordinate comuni della zona (terreno, edifici, boschi) a quelle della pista
+function definizioneLunga({ id, nome, pezzi }) {
+  const tutti = { punti: [], quote: [], larga: [], sx: [], dx: [] },
+    inizio = {}; // di ogni pezzo, il suo primo punto
+  for (const k of pezzi) {
+    const a = ANELLO[k];
+    inizio[k] = tutti.punti.length;
+    let x = 0,
+      z = 0;
+    for (let i = 0; i < a.punti.length; i += 2)
+      tutti.punti.push([(x += a.punti[i]) / 100, (z += a.punti[i + 1]) / 100]);
+    let q = 0;
+    for (const v of a.quote) tutti.quote.push((q += v));
+    for (const c of ['larga', 'sx', 'dx']) tutti[c].push(...a[c].map(v => v / 10));
+  }
+  const n = tutti.punti.length,
+    via = VIA_LUNGHE[id],
+    dalVia = v => [...v.slice(via), ...v.slice(0, via)],
+    P = dalVia(tutti.punti),
+    [x0, z0] = P[0],
+    ang = Math.atan2(P[8][1] - P[0][1], P[8][0] - P[0][0]),
+    c = Math.cos(ang),
+    s = Math.sin(ang);
+  // le fasce partono dal metro del loro pezzo: diventano punti della pista (uno ogni 2 m) contati dal traguardo
+  const fasce = (k, lista) =>
+    pezzi.includes(k)
+      ? lista.map(([lato, tipo, metri, ...q]) => [
+          lato,
+          tipo,
+          Math.round((((inizio[k] - via + n) % n) * CONTROLLO + metri) / 2) % (n * 4),
+          ...q
+        ])
+      : [];
+  return {
+    nome,
+    punti: P.map(([x, z]) => [(x - x0) * c + (z - z0) * s, (z - z0) * c - (x - x0) * s]),
+    rettilineo: 'auto',
+    quote: dalVia(tutti.quote),
+    larga: dalVia(tutti.larga),
+    barriere: { sx: dalVia(tutti.sx), dx: dalVia(tutti.dx) },
+    fughe: [...fasce('gp', ANELLO.fughe), ...fasce('nord', ANELLO.ghiaia)],
+    box: BOX[id],
+    mappa: { x0, z0, ang, terreno: ANELLO.terreno }
+  };
+}
+
 const fatte = new Map();
 // la pista pronta (si costruisce una volta per id)
 export function pistaDa(id = PISTA_BASE, opzioni) {
   const chiave = id + (opzioni?.soloLinea ? ':linea' : '');
-  if (!fatte.has(chiave)) fatte.set(chiave, { id, ...costruisciPista(definizione(id), opzioni) });
+  if (!fatte.has(chiave)) {
+    const def = definizione(id);
+    fatte.set(chiave, { id, ...costruisciPista(def, opzioni), ...(def.mappa && { mappa: def.mappa }) });
+  }
   return fatte.get(chiave);
 }

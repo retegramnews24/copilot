@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=e8262a268d';
+import { cartelli, davanti } from './cartelli.js?v=4dfb003738';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,9 +11,9 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=5c9190bf60';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=916f05b862';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=23f8fa9458';
+} from './particolari.js?v=c2f521525c';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=8c1023a2a4';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=7d98e26fd5';
 
 const M = LARGHEZZA / 2;
 
@@ -88,7 +88,7 @@ function selciato() {
 }
 
 // asfalto e cordoli si fermano alla barriera: conta solo nel tornante di Monaco, dove il muro interno entra nella strada
-const entro = (p, lat) => Math.max(-M - p.erbaDx, Math.min(M + p.erbaSx, lat));
+const entro = (p, lat) => Math.max(-p.mezza - p.erbaDx, Math.min(p.mezza + p.erbaSx, lat));
 
 // striscia lungo la pista tra due distanze dal mezzo (lat: positivo a sinistra), alta y sopra la pista; v = metri / lungo
 function striscia(pista, da, a, latA, latB, y, lungo) {
@@ -226,8 +226,8 @@ export function creaScena(pista, renderer) {
       pista,
       0,
       n,
-      p => entro(p, M),
-      p => entro(p, -M),
+      p => entro(p, p.mezza),
+      p => entro(p, -p.mezza),
       0.02,
       10
     ),
@@ -260,8 +260,8 @@ export function creaScena(pista, renderer) {
             pista,
             i,
             j % n,
-            p => entro(p, verso > 0 ? M + CORDOLO : -M),
-            p => entro(p, verso > 0 ? M : -M - CORDOLO),
+            p => entro(p, verso > 0 ? p.mezza + CORDOLO : -p.mezza),
+            p => entro(p, verso > 0 ? p.mezza : -p.mezza - CORDOLO),
             0.035,
             3
           ),
@@ -280,7 +280,7 @@ export function creaScena(pista, renderer) {
   });
   scacchi.magFilter = THREE.NearestFilter;
   const linea = new THREE.Mesh(
-    new THREE.PlaneGeometry(LARGHEZZA, 1.5),
+    new THREE.PlaneGeometry(P[0].mezza * 2, 1.5),
     new THREE.MeshLambertMaterial({ map: scacchi, ...davanti })
   );
   const p0 = P[0];
@@ -310,13 +310,13 @@ export function creaScena(pista, renderer) {
   const matGomme = new THREE.MeshLambertMaterial({ map: gomme, side: THREE.DoubleSide });
   scena.add(
     new THREE.Mesh(
-      muro(pista, p => M + p.erbaSx, 1.0),
+      muro(pista, p => p.mezza + p.erbaSx, 1.0),
       matGomme
     )
   );
   scena.add(
     new THREE.Mesh(
-      muro(pista, p => -M - p.erbaDx, 1.0),
+      muro(pista, p => -p.mezza - p.erbaDx, 1.0),
       matGomme
     )
   );
@@ -334,7 +334,83 @@ export function creaScena(pista, renderer) {
   if (veri) aggiungiLuoghi(scena, pista, suolo, livelli);
   if (!ponteTraguardo(pista)) portale(scena, p0);
   alberi(scena, pista, suolo, cartelli(scena, pista, suolo, luoghiDi(pista)));
+  if (pista.mappa) aPezzi(scena);
   return scena;
+}
+
+// Piste lunghe: strada, prati, boschi e case in pezzi da 500 m, così si disegna solo quello che c'è davanti (tutto
+// insieme sarebbero più di un milione di facce a fotogramma)
+function aPezzi(scena, lato = 500) {
+  const v = new THREE.Vector3(),
+    m = new THREE.Matrix4(),
+    c = new THREE.Color();
+  for (const o of [...scena.children]) {
+    if (!o.isMesh || Array.isArray(o.material)) continue;
+    const pezzi = new Map(),
+      metti = (x, z, k) => {
+        const chi = Math.floor(x / lato) + ':' + Math.floor(z / lato);
+        if (!pezzi.has(chi)) pezzi.set(chi, []);
+        pezzi.get(chi).push(k);
+      };
+    if (o.isInstancedMesh) {
+      if (o.count < 200) continue;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        v.setFromMatrixPosition(m);
+        metti(v.x, v.z, i);
+      }
+      for (const questi of pezzi.values()) {
+        const nuovo = new THREE.InstancedMesh(o.geometry, o.material, questi.length);
+        questi.forEach((i, k) => {
+          o.getMatrixAt(i, m);
+          nuovo.setMatrixAt(k, m);
+          if (o.instanceColor) {
+            o.getColorAt(i, c);
+            nuovo.setColorAt(k, c);
+          }
+        });
+        nuovo.name = o.name;
+        scena.add(nuovo);
+      }
+    } else {
+      const g = o.geometry,
+        pos = g.attributes.position,
+        idx = g.index,
+        n = idx ? idx.count : pos.count,
+        id = k => (idx ? idx.getX(k) : k);
+      if (n < 6000) continue;
+      for (let k = 0; k < n; k += 3) {
+        const i = id(k);
+        metti(pos.getX(i), pos.getZ(i), k);
+      }
+      for (const questi of pezzi.values()) {
+        const nuova = new THREE.BufferGeometry(),
+          dove = new Map(), // vertice di prima → vertice del pezzo
+          giro = [];
+        for (const k of questi)
+          for (const j of [0, 1, 2]) {
+            const i = id(k + j);
+            if (!dove.has(i)) dove.set(i, dove.size);
+            giro.push(dove.get(i));
+          }
+        for (const [nome, a] of Object.entries(g.attributes)) {
+          const d = new Float32Array(dove.size * a.itemSize);
+          for (const [i, k] of dove)
+            for (let j = 0; j < a.itemSize; j++) d[k * a.itemSize + j] = a.array[i * a.itemSize + j];
+          nuova.setAttribute(nome, new THREE.BufferAttribute(d, a.itemSize));
+        }
+        nuova.setIndex(giro);
+        const nuovo = new THREE.Mesh(nuova, o.material);
+        nuovo.name = o.name;
+        nuovo.renderOrder = o.renderOrder;
+        nuovo.position.copy(o.position);
+        nuovo.quaternion.copy(o.quaternion);
+        scena.add(nuovo);
+      }
+      g.dispose();
+    }
+    scena.remove(o);
+  }
 }
 
 function tribune(scena, z0, rett) {
@@ -488,7 +564,7 @@ function alberi(scena, pista, suolo, sguardi) {
     let ok = true;
     for (let i = 0; i < P.length && ok; i += 3) {
       const p = P[i];
-      const lim = M + Math.max(p.erbaSx, p.erbaDx) + 8;
+      const lim = p.mezza + Math.max(p.erbaSx, p.erbaDx) + 8;
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < lim * lim) ok = false;
     }
     if (ok && !davanti(sguardi, x, z)) posti.push([x, z, 0.8 + r() * 0.6, suolo(x, z)]);

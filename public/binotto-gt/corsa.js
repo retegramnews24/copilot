@@ -5,12 +5,12 @@
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
-import { localizza, postoGriglia, terreno } from './pista.js?v=916f05b862';
+import { localizza, postoGriglia, terreno } from './pista.js?v=8c1023a2a4';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
-import { PISTE, nomePista } from './circuiti.js?v=18a69a7cc9';
+import { PISTE, giriDi, nomePista } from './circuiti.js?v=3efc1d26c2';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate
@@ -437,6 +437,16 @@ export function creaCorsa(opzioni) {
     $('riga-gare').hidden = !c;
     $('riga-tempo').hidden = c;
     if (c) $('modo-giri').checked = true;
+    // le piste lunghe (Nürburgring intero e Nordschleife) non sono in campionato, e in gara hanno 1, 2 o 3 giri
+    const sceltaPista = $('stanza-pista');
+    for (const o of sceltaPista.options) o.hidden = o.disabled = c && !!PISTE.find(p => p.id === o.value)?.lunga;
+    if (sceltaPista.selectedOptions[0]?.disabled) sceltaPista.value = 'nurburgring';
+    const giri = giriDi(sceltaPista.value),
+      sceltaGiri = $('scelta-giri');
+    if (String(giri) !== [...sceltaGiri.options].map(o => o.value).join()) {
+      sceltaGiri.replaceChildren(...giri.map(g => new Option(g + (g === 1 ? ' giro' : ' giri'), g)));
+      sceltaGiri.value = String(giri[0]);
+    }
     $('etichetta-pista').textContent = c ? 'Dalla pista' : 'Pista';
   }
   const scrittaGara = s =>
@@ -511,12 +521,12 @@ export function creaCorsa(opzioni) {
       const modo = s.modo === 'tempo' ? 'tempo' : 'giri';
       if (!box.dataset.toccato) {
         $('modo-' + modo).checked = true;
-        $('scelta-giri').value = String(s.giri);
         $('scelta-minuti').value = String(s.minuti);
         $('stanza-pista').value = s.pista || 'autodromo';
         $('stanza-auto').value = veicolo;
         $('tipo-' + (s.tipo === 'campionato' ? 'campionato' : 'singola')).checked = true;
         mostraScelte();
+        if (giriDi($('stanza-pista').value).includes(s.giri)) $('scelta-giri').value = String(s.giri);
       }
     }
     if (!capo && (s.fase === 'attesa' || s.fase === 'fine') && !pausa)

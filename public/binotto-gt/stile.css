@@ -337,6 +337,7 @@ h1 i {
   background: #1b1c21;
   color: #f3efe4;
   font: inherit;
+  min-width: 0;
 }
 #opzioni {
   display: grid;
@@ -564,6 +565,7 @@ h1 i {
   gap: 8px;
   margin: 8px 0;
   text-align: left;
+  grid-template-columns: minmax(0, 1fr); /* le tendine lunghe non escono dal riquadro */
 }
 #stanza-scelte[hidden],
 #stanza-via[hidden] {

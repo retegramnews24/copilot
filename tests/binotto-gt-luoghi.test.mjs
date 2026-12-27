@@ -1,22 +1,31 @@
-// Binotto GT, i luoghi veri attorno alle piste (docs/binotto-gt.md, «Luoghi veri»): ci sono per tutte le 13, stanno
+// Binotto GT, i luoghi veri attorno alle piste (docs/binotto-gt.md, «Luoghi veri»): ci sono per tutte, stanno
 // fuori dalle barriere e il tunnel di Monaco ha i muri vicini alla strada.
 import assert from 'node:assert/strict';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
-import { LARGHEZZA } from '../public/binotto-gt/pista.js';
 import { LUOGHI } from '../public/binotto-gt/luoghi.js';
 
-const M = LARGHEZZA / 2;
+// l'elenco comune della Nordschleife, portato nelle coordinate della pista (come fa particolari.js)
+function inPista({ x0, z0, ang }) {
+  const c = Math.cos(ang),
+    s = Math.sin(ang),
+    g = (x, z) => [(x - x0) * c + (z - z0) * s, (z - z0) * c - (x - x0) * s],
+    tutti = q => q.flatMap((v, i) => (i % 2 ? [] : g(v, q[i + 1]))),
+    { ed, tr, al } = LUOGHI.nordschleife;
+  return {
+    ed: ed.map(([tipo, alto, ...q]) => [tipo, alto, ...tutti(q)]),
+    tr: tr.map(([x, z, lunga, fonda, gradi]) => [...g(x, z), lunga, fonda, gradi + (ang * 180) / Math.PI]),
+    al: tutti(al)
+  };
+}
 assert.deepEqual(
   Object.keys(LUOGHI).sort(),
-  PISTE.slice(1)
-    .map(p => p.id)
-    .sort(),
-  'tutte e solo le 13 piste vere'
+  [...PISTE.slice(1).filter(p => !p.lunga).map(p => p.id), 'nordschleife'].sort(),
+  'tutte e solo le piste vere; le due lunghe del Nürburgring hanno un elenco solo'
 );
 
 for (const { id } of PISTE.slice(1)) {
   const pista = pistaDa(id),
-    L = LUOGHI[id];
+    L = pista.mappa ? inPista(pista.mappa) : LUOGHI[id];
   // di quanto un punto sta dentro le barriere (se è accanto alla pista)
   const dentro = (x, z) => {
     let peggio = -Infinity;
@@ -26,7 +35,7 @@ for (const { id } of PISTE.slice(1)) {
       if (Math.abs(ex * p.tx + ez * p.tz) > pista.passo) continue;
       const lat = ex * p.sx + ez * p.sz;
       if (Math.abs(lat) > 40) continue;
-      peggio = Math.max(peggio, M + (lat > 0 ? p.erbaSx : p.erbaDx) - Math.abs(lat));
+      peggio = Math.max(peggio, p.mezza + (lat > 0 ? p.erbaSx : p.erbaDx) - Math.abs(lat));
     }
     return peggio;
   };
@@ -80,4 +89,4 @@ assert.ok(
   PISTE.every(({ id }) => id === 'monaco' || pistaDa(id).punti.every(p => !p.galleria)),
   'solo Monaco'
 );
-console.log('PASS Binotto GT, luoghi veri: tutte le 13 piste, niente dentro le barriere, tunnel di Monaco.');
+console.log('PASS Binotto GT, luoghi veri: tutte le piste, niente dentro le barriere, tunnel di Monaco.');

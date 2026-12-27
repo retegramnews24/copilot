@@ -2,24 +2,45 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { LARGHEZZA } from './pista.js?v=916f05b862';
-import { modellaTerreno, stileDi } from './particolari.js?v=5c9190bf60';
+import { modellaTerreno, stileDi } from './particolari.js?v=c2f521525c';
 
-const M = LARGHEZZA / 2;
 const CELLA = 12; // metri tra due punti della griglia vicino alla pista
+const CELLA_LUNGA = 20; // sulle piste da 20 km e più, che stanno in un riquadro di 8 km
 const MARGINE = 0.25; // quanto il terreno sta sotto al prato della pista
 const OLTRE = 1.2; // prato oltre la barriera
 
 // righe della griglia: fitte sopra la pista, sempre più rade fino a oltre un chilometro fuori
-function righe(da, a) {
+function righe(da, a, cella) {
   const r = [];
-  for (let x = da; x < a + CELLA; x += CELLA) r.push(x);
+  for (let x = da; x < a + cella; x += cella) r.push(x);
   const fine = r.at(-1);
-  for (let passo = CELLA * 1.5, via = passo; via < 1400; passo *= 1.35, via += passo) {
+  for (let passo = cella * 1.5, via = passo; via < 1400; passo *= 1.35, via += passo) {
     r.push(fine + via);
     r.unshift(da - via);
   }
   return r;
+}
+
+// il terreno vero della zona (piste lunghe): quota misurata col laser, a maglie larghe, rispetto al traguardo
+function terrenoVero({ mappa: { x0, z0, ang, terreno: T }, altitudine }) {
+  const c = Math.cos(ang),
+    s = Math.sin(ang),
+    righe = T.h.length / T.nx,
+    entro = (v, m) => Math.max(0, Math.min(m - 1.001, v));
+  return (x, z) => {
+    const u = entro((x0 + x * c - z * s - T.x0) / T.passo, T.nx),
+      v = entro((z0 + x * s + z * c - T.z0) / T.passo, righe),
+      i = Math.floor(u),
+      j = Math.floor(v),
+      f = u - i,
+      g = v - j,
+      k = j * T.nx + i;
+    return (
+      (T.h[k] * (1 - f) + T.h[k + 1] * f) * (1 - g) +
+      (T.h[k + T.nx] * (1 - f) + T.h[k + T.nx + 1] * f) * g -
+      altitudine
+    );
+  };
 }
 
 // largo(p, lato): fin dove arriva il prato della pista da quel lato (1 sinistra, -1 destra), dal mezzo
@@ -27,12 +48,34 @@ export function creaRilievo(pista, largo) {
   const P = pista.punti,
     n = P.length,
     R = pista.riquadro;
-  const X = righe(R.x0 - 120, R.x1 + 120),
-    Z = righe(R.z0 - 120, R.z1 + 120),
+  const cella = pista.mappa ? CELLA_LUNGA : CELLA,
+    X = righe(R.x0 - 120, R.x1 + 120, cella),
+    Z = righe(R.z0 - 120, R.z1 + 120, cella),
     nx = X.length,
     h = new Float32Array(nx * Z.length);
   const mosse = stileDi(pista)?.onde ?? 1; // colline lontane: alte come sono lì attorno davvero
-  Z.forEach((z, j) =>
+  const vero = pista.mappa && terrenoVero(pista);
+  if (vero)
+    // vicino alla pista la sua quota, oltre i 40 m sempre più quella del terreno vero, da 150 m solo quella
+    Z.forEach((z, j) =>
+      X.forEach((x, i) => {
+        let somma = 0,
+          pesi = 0,
+          vicino = Infinity;
+        for (const k of pista.attorno({ x, z })) {
+          if (k % 4) continue;
+          const d = (P[k].x - x) ** 2 + (P[k].z - z) ** 2,
+            w = 1 / (d + 20) ** 2;
+          somma += w * P[k].y;
+          pesi += w;
+          if (d < vicino) vicino = d;
+        }
+        const t = Math.min(1, Math.max(0, (Math.sqrt(vicino) - 40) / 110)),
+          via = t * t * (3 - 2 * t);
+        h[j * nx + i] = (via < 1 ? (somma / pesi) * (1 - via) : 0) + (via ? vero(x, z) * via : 0);
+      })
+    );
+  else Z.forEach((z, j) =>
     X.forEach((x, i) => {
       let somma = 0,
         pesi = 0,
@@ -140,7 +183,7 @@ function sullaCampata(pista, p, larga = 0) {
     return [1, 0, -1].some(l => {
       const x = p.x + p.sx * l * larga - s.x,
         z = p.z + p.sz * l * larga - s.z;
-      return Math.abs(x * s.sx + z * s.sz) < M + Math.max(s.erbaSx, s.erbaDx) + OLTRE + 2;
+      return Math.abs(x * s.sx + z * s.sz) < s.mezza + Math.max(s.erbaSx, s.erbaDx) + OLTRE + 2;
     });
   });
 }
@@ -239,7 +282,7 @@ function prato(pista, lato, largo, quota, muri) {
         pos.push(x, y ?? Math.min(p.y, quota(x, z)) - 0.8, z);
         uv.push(x / 20, -z / 20);
       };
-    punto(Math.min(M - 0.1, fin), p.y - 0.02);
+    punto(Math.min(p.mezza - 0.1, fin), p.y - 0.02);
     punto(fin, p.y - 0.02);
     punto(fin, p.y - 0.02); // ripetuto: lo spigolo resta netto
     punto(fin + (p.stretto ? 0.05 : 0.6));
@@ -281,9 +324,9 @@ function accanto(pista, p, j) {
 
 // quanto è largo il prato della pista: fino a poco oltre la barriera; sul rettilineo anche sotto tribune e box
 export const largoPrato = conCase => (p, lato) => {
-  const barriera = M + (lato > 0 ? p.erbaSx : p.erbaDx) + (p.stretto ? 0.3 : OLTRE);
+  const barriera = p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx) + (p.stretto ? 0.3 : OLTRE);
   if (!conCase || !p.rettilineo) return barriera;
-  return Math.max(barriera, lato > 0 ? Math.min(34, M + p.liberoSx) : Math.min(43, M + p.liberoDx));
+  return Math.max(barriera, lato > 0 ? Math.min(34, p.mezza + p.liberoSx) : Math.min(43, p.mezza + p.liberoDx));
 };
 
 // tribune e box lungo il rettilineo (fatti in piano): ogni punto sale quanto la pista lì davanti, i muri restano dritti

@@ -1,27 +1,27 @@
 // Binotto GT: erba, ghiaia, vie di fuga, corsia dei box, cartelli delle frenate e tunnel (docs/binotto-gt.md)
 import assert from 'node:assert/strict';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
-import { fondo, LARGHEZZA } from '../public/binotto-gt/pista.js';
+import { fondo } from '../public/binotto-gt/pista.js';
 import { FUGHE } from '../public/binotto-gt/fughe.js';
 
-const M = LARGHEZZA / 2;
 const SENZA_GHIAIA = ['canada', 'interlagos', 'monaco'];
-for (const { id } of PISTE.slice(1)) {
+for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  assert.equal(!!FUGHE[id], id !== 'monaco', id + ': vie di fuga misurate');
+  // le due piste lunghe hanno le loro in nordschleife.js
+  assert.equal(!!FUGHE[id], id !== 'monaco' && !lunga, id + ': vie di fuga misurate');
   for (let i = 0; i < n; i += 4)
     for (const lato of [1, -1]) {
       const p = pista.punti[i];
       for (let d = 1.6; d < (lato > 0 ? p.erbaSx : p.erbaDx); d += 3) {
-        const f = fondo(pista, p.x + p.sx * lato * (M + d), p.z + p.sz * lato * (M + d), i);
+        const f = fondo(pista, p.x + p.sx * lato * (p.mezza + d), p.z + p.sz * lato * (p.mezza + d), i);
         conta[f.tipo] = (conta[f.tipo] || 0) + 1;
         assert.ok(f.presa > 0.4 && f.rotola < 0.2, id + ': da qui si riparte sempre');
       }
     }
   assert.equal(!!conta.ghiaia, !SENZA_GHIAIA.includes(id), id + ": ghiaia dove c'è davvero");
-  assert.ok(conta.fuga > 20, id + ': asfalto di fuga');
+  assert.ok(conta.fuga > 20 || id === 'nordschleife', id + ': asfalto di fuga');
   assert.equal(!!conta.erba, id !== 'monaco', id + ': erba');
   // le barriere non fanno scalini contro cui sbattere di muso (Monaco e i tornanti si stringono di più)
   for (let i = 0; i < n; i++)
@@ -42,7 +42,7 @@ for (const { id } of PISTE.slice(1)) {
   }
   const box =
     pista.punti.filter(p => [1, -1].some(l => p.fasce[l].some(f => f[0] === 6))).length * pista.passo;
-  if (id === 'monaco') assert.equal(box, 0);
+  if (id === 'monaco' || id === 'nordschleife') assert.equal(box, 0);
   else assert.ok(box > 550 && box < 1100, `${id}: corsia dei box di ${box} m`);
   // l'effetto del tunnel: solo dove c'è, cresce piano
   assert.equal(

@@ -292,6 +292,23 @@ const PUNTI = {
     ['Discesa', 1574],
     ['Salita', 2586]
   ],
+  'nurburgring-intero': [
+    ['Box e tribune', 60],
+    ['Taglio verso la Nord', 380],
+    ['Punto più basso', 12138],
+    ['Karussell', 16202],
+    ['Salita 15%', 16924],
+    ['Discesa 14%', 19836],
+    ['Rettilineo lungo', 22018]
+  ],
+  nordschleife: [
+    ['T13', 60],
+    ['Punto più basso', 7980],
+    ['Karussell', 12044],
+    ['Salita 15%', 12766],
+    ['Discesa 14%', 15678],
+    ['Rettilineo lungo', 17860]
+  ],
   interlagos: [
     ['Entrata box', 3801],
     ['Uscita box', 440],

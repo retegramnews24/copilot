@@ -1,10 +1,13 @@
-# Binotto GT: i luoghi veri attorno alle 13 piste (docs/binotto-gt.md, «Luoghi veri»). Scrive public/binotto-gt/luoghi.js.
+# Binotto GT: i luoghi veri attorno alle piste (docs/binotto-gt.md, «Luoghi veri»). Scrive public/binotto-gt/luoghi.js.
 # Prende da Overture Maps (dati OpenStreetMap, licenza ODbL) edifici, acqua, boschi, strade e strutture, li porta nelle
 # coordinate delle piste del gioco e tiene fuori tutto quello che cade dentro le barriere.
 # Serve Python 3 con pyarrow, numpy e shapely (pip install pyarrow numpy shapely) e node. Uso, dalla cartella del repo:
 #   python scripts/luoghi-piste.py scarica <cartella>   (circa 5 minuti, una volta sola)
 #   python scripts/luoghi-piste.py scrivi <cartella>    (pochi secondi; da rifare se cambia una pista o una barriera)
+#   python scripts/luoghi-piste.py scrivi <cartella> nordschleife   (rifà solo quella pista, le altre righe restano)
 #   poi: npm run stamp
+# Nürburgring intero e Nordschleife hanno un elenco solo, `nordschleife`, nelle coordinate comuni di nordschleife.js (est e
+# nord del catasto): particolari.js lo gira come la pista. Tiene fuori quello che cade dentro le barriere di una delle due.
 # Edizione dei dati: RILASCIO qui sotto (Overture tiene online solo le ultime: mettere quella nuova se non c'è più).
 import json,os,sys,subprocess,time,warnings,re,math
 warnings.filterwarnings('ignore')
@@ -24,12 +27,14 @@ if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scri
 uscita=os.path.join(radice,'public/binotto-gt/luoghi.js')
 os.makedirs(os.path.join(cartella,'dati'),exist_ok=True);os.chdir(cartella)
 if not os.path.exists('circuits.geojson'): urlretrieve(CIRCUITI,'circuits.geojson')
+LUNGA='nordschleife';ZONA=(6.918,50.3235,7.008,50.383)
 C={f['properties']['id']:f['geometry']['coordinates'] for f in json.load(open('circuits.geojson'))['features']}
 
 def scarica(tema):
     B={}
     for k,v in ids.items():
         x=[p[0] for p in C[v]];y=[p[1] for p in C[v]];B[k]=(min(x)-.012,min(y)-.008,max(x)+.012,max(y)+.008)
+    B[LUNGA]=ZONA
     px=os.environ.get('HTTPS_PROXY')
     S=fs.S3FileSystem(anonymous=True,region='us-west-2',**({'proxy_options':px} if px else {}),**({'tls_ca_file_path':os.environ['SSL_CERT_FILE']} if os.environ.get('SSL_CERT_FILE') else {}))
     R='overturemaps-us-west-2/release/'+RILASCIO+'/'
@@ -76,8 +81,17 @@ P=json.loads(subprocess.run(['node','--input-type=module','-e',"""
 import { pathToFileURL } from 'node:url';
 const { PISTE, pistaDa } = await import(pathToFileURL(process.argv[1]).href);
 const o = {};
-for (const { id } of PISTE.slice(1)) {
+for (const { id, lunga } of PISTE.slice(1)) {
   const p = pistaDa(id);
+  if (lunga) {
+    // nelle coordinate comuni, una dopo l'altra
+    const { x0, z0, ang } = p.mappa, c = Math.cos(ang), s = Math.sin(ang), g = (x, z) => [x * c - z * s, x * s + z * c],
+      P = p.punti.map(q => [x0 + g(q.x, q.z)[0], z0 + g(q.x, q.z)[1], ...g(q.sx, q.sz), q.erbaSx, q.erbaDx, q.y, q.mezza]);
+    P.push(...P.slice(0, 3)); // il giro si chiude
+    if (o.nordschleife) o.nordschleife.P.push(...P);
+    else o.nordschleife = { passo: p.passo, L: p.lunghezza, P };
+    continue;
+  }
   o[id] = { passo: p.passo, L: p.lunghezza, P: p.punti.map(q => [q.x, q.z, q.sx, q.sz, q.erbaSx, q.erbaDx, q.y]) };
 }
 process.stdout.write(JSON.stringify(o));
@@ -100,6 +114,12 @@ for k,v in ids.items():
     e,w,t,r,giro=best;G[k]=dict(lon0=lon0,lat0=lat0,mx=mx,my=my,w=[w.real,w.imag],t=[t.real,t.imag]);print(k,'errore m',round(e,1),'scala',round(abs(w),4),'verso',r,'rot',round(np.degrees(np.angle(w))))
 
 def tr(k):
+    if k==LUNGA:
+        from pyproj import Transformer
+        u=Transformer.from_crs(4326,25832,always_xy=True)
+        def f(x,y,z=None):
+            e,n=u.transform(np.asarray(x),np.asarray(y));return e-354000,5578000-n
+        return f
     g=G[k];w=complex(*g['w']);t=complex(*g['t'])
     def f(x,y,z=None):
         q=((np.asarray(x)-g['lon0'])*g['mx']-1j*(np.asarray(y)-g['lat0'])*g['my'])*w+t
@@ -112,15 +132,18 @@ def carica(k,ty):
         r['g']=transform(f,sh.force_2d(sh.from_wkb(r['geometry'])));r['nome']=((r.get('names') or {}) or {}).get('primary');R.append(r)
     return R
 def linea(k):
-    return sh.LinearRing([(p[0],p[1]) for p in P[k]['P']])
+    # (le due piste lunghe stanno una dopo l'altra: si spezza dove finisce la prima)
+    q=[(p[0],p[1]) for p in P[k]['P']];tagli=[0]+[i for i in range(1,len(q)) if math.dist(q[i],q[i-1])>8]+[len(q)]
+    return sh.LinearRing(q) if len(tagli)==2 else sh.MultiLineString([q[a:b] for a,b in zip(tagli,tagli[1:])])
 
 M=6
 def I(v): return int(round(float(v)))
 def corridoio(k,extra):
     # dove la barriera fa uno scalino conta il posto più largo lì attorno
-    Q=[];q_=P[k]['P'];n=len(q_);pp=[q_[i][:4]+[max(q_[(i+j)%n][l] for j in range(-4,5)) for l in(4,5)] for i in range(n)]
+    Q=[];q_=P[k]['P'];n=len(q_);pp=[q_[i][:4]+[(q_[i][7] if len(q_[i])>7 else M)-M+max(q_[(i+j)%n][l] for j in range(-4,5)) for l in(4,5)] for i in range(n)]
     for i in range(0,n,2):
         a=pp[i];b=pp[(i+2)%n]
+        if math.dist(a[:2],b[:2])>30: continue
         l=lambda p:(p[0]+p[2]*(M+p[4]+extra),p[1]+p[3]*(M+p[4]+extra));r=lambda p:(p[0]-p[2]*(M+p[5]+extra),p[1]-p[3]*(M+p[5]+extra))
         Q.append(sh.MultiPoint([l(a),l(b),r(b),r(a)]).convex_hull)
     return sh.unary_union(Q)
@@ -130,10 +153,10 @@ def piatto(g):
     c=list(sh.geometry.polygon.orient(g,1).exterior.coords)[:-1];return [I(v) for q in c for v in q]
 def piattoL(g): return [I(v) for q in g.coords for v in q]
 MANO={'suzuka':[(134,1,70),(264,1,60),(494,1,60),(1182,-1,60),(2828,1,50),(3763,-1,60),(5005,1,60)],'canada':[(4280,-1,80),(294,-1,50),(442,1,50),(2632,1,60),(2804,1,60),(3806,1,60),(4042,-1,50)],'melbourne':[(98,1,80),(198,1,60),(422,-1,50),(1054,1,50),(1960,-1,50),(4094,1,50),(4780,1,50),(5162,1,60)],'monaco':[(2503,1,50),(2595,1,50),(2723,-1,40),(2887,1,36)],'interlagos':[(324,-1,60),(2158,1,50),(4123,1,60)]}
-STR={'monaco':(320,520),'interlagos':(170,330),'melbourne':(330,330),'canada':(420,300)}
+STR={LUNGA:(230,520),'monaco':(320,520),'interlagos':(170,330),'melbourne':(330,330),'canada':(420,300)}
 def fai(k):
     L=linea(k);C=corridoio(k,1.6);Cp=sh.prepared.prep(C);pp=P[k]['P'];o={}
-    quasi=sh.LineString([(p[0],p[1]) for p in pp])
+    quasi=L if k==LUNGA else sh.LineString([(p[0],p[1]) for p in pp])
     b=carica(k,'building');raggio,quanti=STR.get(k,(300,300));ed=[];tr=[];nomi=[]
     for r in b:
         g=r['g'];d=g.distance(L);nome=r['nome'] or ''
@@ -213,8 +236,8 @@ def fai(k):
     o['ac']=ac
     # boschi
     F=[r['g'].buffer(0) for ty in('land','land_use') for r in carica(k,ty) if r['class'] in('forest','wood','orchard') and r['g'].geom_type in('Polygon','MultiPolygon')]
-    V=quasi.buffer(330);B=sh.unary_union(F).intersection(V).difference(U) if F else sh.Polygon()
-    B=B.buffer(-3).buffer(3).simplify(9)
+    V=quasi.buffer(330 if k!=LUNGA else 150);B=sh.unary_union(F).intersection(V).difference(U) if F else sh.Polygon()
+    B=B.buffer(-3).buffer(3).simplify(9 if k!=LUNGA else 14)
     o['bo']=[[piatto(q)]+[piatto(sh.Polygon(i)) for i in q.interiors if sh.Polygon(i).area>2500] for q in poli(B) if q.area>900]
     al=[]
     pa=sh.prepared.prep(sh.unary_union([sh.Polygon(np.array(e[2:]).reshape(-1,2)).buffer(1) for e in o['ed']]).union(corridoio(k,2.5)))
@@ -282,9 +305,12 @@ def fai(k):
     print(k,'ed',len(o['ed']),'di',len(ed),'tr',len(tr),'ac',len(ac),'bo',len(o['bo']),'al',len(al),'KB',len(s)//1024,'\n   ponti',po)
     return k,o
 if __name__=='__main__':
-    R=dict(fai(k) for k in P)
-    out=["// Binotto GT, i luoghi veri attorno alle 13 piste (docs/binotto-gt.md, «Luoghi veri»): file scritto da","// scripts/luoghi-piste.py, non si modifica a mano. Dati © OpenStreetMap contributors e Overture Maps Foundation,","// licenza ODbL 1.0 (openstreetmap.org/copyright). Metri interi, nelle coordinate della pista (circuiti.js).","// ed: edifici [tipo, alto, x, z, ...]; tr: tribune [x, z, lunga, fonda, gradi, alta, tetto]; ac: acqua e bo: boschi","// [contorno, buchi...]; al: alberi [x, z, ...]; po: ponti sopra la pista [x, z, gradi, largo, fatto di];","// ot: montagne russe","// prettier-ignore","export const LUOGHI = {"]
+    sola=sys.argv[3] if len(sys.argv)>3 else None
+    vecchie={r.split(':')[0].strip():r.rstrip(',') for r in open(uscita,encoding='utf8').read().split('\n') if r.startswith('  ')} if sola else {}
+    R=dict(fai(k) for k in P if sola in(None,k))
+    out=["// Binotto GT, i luoghi veri attorno alle piste (docs/binotto-gt.md, «Luoghi veri»): file scritto da","// scripts/luoghi-piste.py, non si modifica a mano. Dati © OpenStreetMap contributors e Overture Maps Foundation,","// licenza ODbL 1.0 (openstreetmap.org/copyright). Metri interi, nelle coordinate della pista (circuiti.js).","// ed: edifici [tipo, alto, x, z, ...]; tr: tribune [x, z, lunga, fonda, gradi, alta, tetto]; ac: acqua e bo: boschi","// [contorno, buchi...]; al: alberi [x, z, ...]; po: ponti sopra la pista [x, z, gradi, largo, fatto di];","// ot: montagne russe","// prettier-ignore","export const LUOGHI = {"]
     for k in P:
+        if k not in R: out.append(vecchie[k]+',');continue
         o=R[k];o['po']=[a[:4]+[0 if a[5] in('footway','path','pedestrian','cycleway','steps') or a[3]<7 else 2 if a[5]=='covered' else 1] for a in o['po']]
         out.append('  '+k+': '+json.dumps({x:v for x,v in o.items() if v},separators=(',',':')).replace('"','')+',')
     out[-1]=out[-1][:-1];out.append('};')
