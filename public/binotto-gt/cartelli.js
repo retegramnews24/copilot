@@ -176,7 +176,16 @@ export function cartelli(scena, pista, suolo, L) {
         d => suolo(x + p.tx * t + p.sx * fuori * d, z + p.tz * t + p.sz * fuori * d) > base + 2.2
       )
     );
-    if (!libere(righe) || scarpata || [-6, 0, 6].some(t => suStrada(v(t, 0)[0], v(t, 0)[2], p.mezza + 1)))
+    // né davanti agli oggetti famosi (oggetti-posti.js)
+    const copre = (L?.vuoti || []).some(q =>
+      q.some((_, k) => k % 2 === 0 && Math.hypot(q[k] - x, q[k + 1] - z) < 22)
+    );
+    if (
+      copre ||
+      !libere(righe) ||
+      scarpata ||
+      [-6, 0, 6].some(t => suStrada(v(t, 0)[0], v(t, 0)[2], p.mezza + 1))
+    )
       continue;
     const tavola = new THREE.Mesh(
       new THREE.PlaneGeometry(12, 3),

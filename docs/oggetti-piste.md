@@ -269,8 +269,9 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 
 ## Versioni leggere (vicino e lontano)
 
-Pronte il 27 dicembre 2026, provate col caricatore del gioco ma **non ancora messe nelle piste**. I file sono
-`anteprima/_prova-oggetto-<nome>.glb` (mai online): quando un oggetto va in pista si copia in `public/binotto-gt/models/`.
+Pronte il 27 dicembre 2026, provate col caricatore del gioco e **messe nelle piste lo stesso giorno** (sotto, «Sulle
+piste»). I file sono `anteprima/_prova-oggetto-<nome>.glb`, copiati in `public/binotto-gt/models/<nome>.glb`: se se ne rifà uno, va
+copiato di nuovo.
 Per guardarli: `node scripts/anteprima.mjs` e poi `/_prova-oggetti-piste.html` (vicino, lontano, automatico, notte).
 
 | Oggetto | In Blender | Vicino | Lontano | Disegni | File |
@@ -308,3 +309,18 @@ I numeri sono triangoli; per i gruppi è la somma di tutti i pezzi.
 - **Rifarle:** `python blender/oggetti_piste_leggeri.py [nomi]` (Blender come modulo `bpy`; le ricette sono in cima), poi per ogni
   file `gltf-transform draco dentro.glb fuori.glb --quantize-position 16 --quantize-normal 10`. I 16 bit servono: coi 14 di
   `comprimi-modelli.mjs` The Wing (390 m) avrebbe scalini di 2 cm e le scritte sfarfallerebbero.
+
+## Sulle piste (27 dicembre 2026, richiesta del proprietario: «Metti sulle piste»)
+
+- **Codice:** `public/binotto-gt/oggetti-posti.js` (dove stanno, che cosa tolgono dalla mappa) e `oggetti.js` (li carica e li
+  disegna: solo quelli della pista aperta). Le forme semplici di prima in `particolari.js` non ci sono più; le note «Nel gioco oggi»
+  qui sopra raccontano com'era prima. Urti e guida non cambiano.
+- **Posti:** Casinò, Wing e vasche di Interlagos combaciano con gli edifici della mappa e ne prendono il posto. Podio di Monza dietro
+  la barriera, coi box arretrati di 7 m; la sopraelevata fa le due curve e passa sopra la pista al Serraglio. Senna dentro il
+  Tamburello; torre di Barcellona a 290 m dal traguardo; tribuna di Spa a sinistra in cima al Raidillon; Südtribüne attorno alla
+  curva sud al posto delle tribune comuni; 134 barche a Monaco al massimo e 34 vele a Melbourne, ripetute.
+- **Ruota della Nordschleife:** a destra subito dopo la curva 1, su Nordschleife e Nürburgring intero (a sinistra passa la pista del
+  Gran Premio).
+- **Scelti a occhio:** Senna, torre di Barcellona, tribuna di Spa, ruota della Nordschleife, torre beige, da che parte guarda la Biosfera.
+- **Castello:** dal Nürburgring GP e dalla Nordschleife è lontano e nella foschia, quindi si vede poco o niente.
+- **Prove:** `tests/binotto-gt-oggetti.test.mjs` (niente sulla strada né sopra le case) e `anteprima/_prova-gt-oggetti.html?pista=monaco&n=0`.

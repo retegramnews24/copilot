@@ -2,7 +2,7 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { modellaTerreno, stileDi } from './particolari.js?v=310d3be9e7';
+import { modellaTerreno, stileDi } from './particolari.js?v=15b89ad553';
 import { largoCordolo, rialzo } from './cordoli.js?v=c1f3ae54bc';
 import { alzata } from './pista.js?v=c95c13730b';
 

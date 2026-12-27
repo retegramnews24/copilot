@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=9091a37573';
+import { cartelli, davanti } from './cartelli.js?v=4bb4729497';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,13 +11,13 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=310d3be9e7';
+} from './particolari.js?v=15b89ad553';
 import { barriere3d } from './barriere-3d.js?v=df8dfdf440';
 import { fuori3d, muretto3d } from './fuori-3d.js?v=9237835dfc';
 import { cordoli3d } from './cordoli-3d.js?v=327b34c9d9';
 import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
 import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=a7b90e5421';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=32b68861d3';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=b6d4d56bd3';
 
 const M = LARGHEZZA / 2;
 
@@ -250,7 +250,7 @@ export function creaScena(pista, renderer) {
   scena.add(linea);
 
   // guardrail, muretti e reti dove finisce l'erba (barriere.js)
-  scena.add(...barriere3d(pista, veri?.tr || [], anis));
+  scena.add(...barriere3d(pista, [...(veri?.tr || []), ...(veri?.trVia || [])], anis));
 
   // rettilineo: tribune a sinistra (verso -z), box a destra, lunghi quanto il rettilineo del traguardo
   const lontanoSx = -(M + 9),

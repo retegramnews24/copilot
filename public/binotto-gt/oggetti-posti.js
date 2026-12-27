@@ -1,0 +1,253 @@
+// Binotto GT, dove stanno gli oggetti famosi delle piste (docs/oggetti-piste.md, «Sulle piste»): posti, spazio tolto alle
+// case e agli alberi delle mappe, pezzi della sopraelevata di Monza. Si disegnano in oggetti.js.
+// --- dove stanno: x, z, gira (dove guarda il davanti), pianta [x0, x1, z0, z1] nelle misure dell'oggetto: lì si tolgono
+// case, tribune e alberi delle mappe. cambio: oltre quanti metri basta la forma da lontano. base: tinta del piano sotto,
+// dove il terreno scende. su: metri sopra il terreno. piano: tutto sopra il punto più alto del terreno lì sotto.
+// centro: dove sta l'oggetto nel suo file, se non è all'origine.
+const verso = (x, z) => Math.atan2(x, z);
+// un punto accanto alla pista: metri dal traguardo, lato (1 sinistra), metri oltre la barriera
+function accanto({ punti: P, passo }, s, lato, oltre) {
+  const p = P[Math.round(s / passo) % P.length],
+    l = lato * (p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx) + oltre);
+  return { x: p.x + p.sx * l, z: p.z + p.sz * l, gira: verso(-lato * p.sx, -lato * p.sz), p };
+}
+// dalle coordinate della Nordschleife a quelle delle due piste lunghe (circuiti.js, definizioneLunga)
+const sullaMappa = ({ x0, z0, ang }, x, z) => {
+  const c = Math.cos(ang),
+    s = Math.sin(ang);
+  return { x: (x - x0) * c + (z - z0) * s, z: (z - z0) * c - (x - x0) * s };
+};
+const CASTELLO = { file: 'castello', cambio: 220, pianta: [-42, 66, -30, 24] };
+// il castello e la ruota del luna park della 24 Ore, a destra dopo la prima curva della Nordschleife
+const lunghe = ({ mappa }) => [
+  { ...CASTELLO, ...sullaMappa(mappa, 395, -1184), gira: -0.42 + mappa.ang },
+  {
+    file: 'ruota-nurburgring',
+    ...sullaMappa(mappa, -190, -227),
+    gira: 2.05 + mappa.ang,
+    cambio: 180,
+    giro: 60,
+    pianta: [-25, 25, -11, 11],
+    piano: true,
+    base: '#8d8c86'
+  }
+];
+const SITI = {
+  monza: pista => [{ file: 'podio-monza', ...accanto(pista, 5505, -1, 1), cambio: 70 }],
+  // dentro la curva del Tamburello
+  imola: pista => [{ file: 'senna', ...accanto(pista, 640, 1, 3), cambio: 25, pianta: [-3, 3, -3, 2] }],
+  suzuka: () => [
+    {
+      file: 'ruota-suzuka',
+      x: -416,
+      z: -59,
+      gira: 0.5,
+      cambio: 180,
+      giro: 40,
+      pianta: [-25, 25, -11, 11],
+      piano: true,
+      base: '#a9a7a0'
+    }
+  ],
+  canada: () => [
+    {
+      file: 'biosfera',
+      x: -1645,
+      z: 377,
+      gira: Math.PI,
+      cambio: 200,
+      pianta: [-40, 40, -40, 84],
+      base: '#8f9a80'
+    }
+  ],
+  // all'uscita dei box: si legge arrivando sul rettilineo e dalle tribune di fronte
+  barcellona: pista => {
+    const q = accanto(pista, 290, -1, 3.5);
+    return [
+      {
+        file: 'torre-barcellona',
+        ...q,
+        gira: verso(-q.p.tx + q.p.sx * 0.6, -q.p.tz + q.p.sz * 0.6),
+        cambio: 80
+      }
+    ];
+  },
+  // al posto dell'edificio dei box, con la punta verso Club
+  silverstone: () => [
+    { file: 'wing', x: 20, z: 42, gira: Math.PI, cambio: 250, pianta: [-201, 201, -26, 18], base: '#8f9190' }
+  ],
+  // la tribuna coperta del Raidillon: il piano dei portici è più alto della strada a valle e più basso a monte
+  spa: pista => {
+    const q = accanto(pista, 1588, 1, 5),
+      y = accanto(pista, 1535, 1, 5).p.y + 1.2;
+    return [{ file: 'tribuna-spa', ...q, y, cambio: 150, pianta: [-62, 61, -27, 4], base: '#a5a49c' }];
+  },
+  // la Südtribüne: la sua curva abbraccia quella della pista (centro a 78 m dal muretto davanti)
+  hockenheim: () => {
+    const g = -2.3;
+    return [
+      {
+        file: 'tribuna-hockenheim',
+        x: -256 + 78 * Math.sin(g),
+        z: 42 + 78 * Math.cos(g),
+        gira: g + Math.PI,
+        cambio: 200,
+        arco: [78, 126, 1.12],
+        base: '#9a9a94'
+      }
+    ];
+  },
+  nurburgring: () => [{ ...CASTELLO, x: -1285, z: 560, gira: 1.95 }],
+  'nurburgring-intero': lunghe,
+  nordschleife: lunghe,
+  // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
+  interlagos: () => [
+    { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },
+    {
+      file: 'torri-interlagos',
+      nome: 'Vasche',
+      x: -685,
+      z: -47.6,
+      gira: 2.69,
+      cambio: 120,
+      pianta: [0, 72, 1, 36]
+    },
+    {
+      file: 'torri-interlagos',
+      nome: 'Torre_beige',
+      centro: [-34.3, 52],
+      x: -810,
+      z: -544,
+      gira: 1.6,
+      cambio: 120,
+      pianta: [-4, 4, -4, 4]
+    }
+  ],
+  redbullring: () => [
+    { file: 'toro', x: 202, z: 424, gira: 2.2, su: 7, cambio: 90, pianta: [-13, 13, -13, 13] }
+  ],
+  // la facciata sulla piazza, l'opera verso il mare; a sinistra resta l'ala bassa
+  monaco: () => [
+    {
+      file: 'casino-monaco',
+      x: 405,
+      z: 580,
+      gira: 2.335,
+      cambio: 150,
+      pianta: [-19, 19, -64, 0],
+      base: '#cfc4ac'
+    }
+  ]
+};
+const fatti = new Map();
+export function sitiDi(pista) {
+  if (!fatti.has(pista.id)) fatti.set(pista.id, SITI[pista.id]?.(pista) || []);
+  return fatti.get(pista.id);
+}
+
+// il contorno di un posto sulla mappa
+export const fuori = ({ x, z, gira }, a, d) => [
+  x + a * Math.cos(gira) + d * Math.sin(gira),
+  z - a * Math.sin(gira) + d * Math.cos(gira)
+];
+export function contorno(s) {
+  if (s.arco) {
+    const [dentro, via, a] = s.arco,
+      q = [];
+    for (let k = -6; k <= 6; k++)
+      q.push(...fuori(s, Math.sin((k * a) / 6) * via, dentro - Math.cos((k * a) / 6) * via));
+    for (let k = 6; k >= -6; k--)
+      q.push(...fuori(s, Math.sin((k * a) / 6) * dentro, dentro - Math.cos((k * a) / 6) * dentro));
+    return q;
+  }
+  if (!s.pianta) return null;
+  const [a, b, c, d] = s.pianta;
+  return [...fuori(s, a, c), ...fuori(s, b, c), ...fuori(s, b, d), ...fuori(s, a, d)];
+}
+const dentro = (q, x, z) => {
+  let si = false;
+  for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2)
+    if (q[i + 1] > z !== q[j + 1] > z && x < ((q[j] - q[i]) * (z - q[i + 1])) / (q[j + 1] - q[i + 1]) + q[i])
+      si = !si;
+  return si;
+};
+// i due contorni si toccano? (un punto o il mezzo di un lato dell'uno dentro l'altro)
+function toccano(a, b) {
+  const uno = (p, q) => {
+    for (let i = 0; i < p.length; i += 2) {
+      const j = (i + 2) % p.length;
+      for (const t of [0, 0.25, 0.5, 0.75])
+        if (dentro(q, p[i] + (p[j] - p[i]) * t, p[i + 1] + (p[j + 1] - p[i + 1]) * t)) return true;
+    }
+    return false;
+  };
+  return uno(a, b) || uno(b, a);
+}
+
+// i luoghi della mappa senza quello che gli oggetti sostituiscono. trVia: le tribune tolte (le reti lì davanti restano)
+export function faiPosto(pista, L) {
+  const vuoti = sitiDi(pista).map(contorno).filter(Boolean);
+  if (pista.id === 'monza') vuoti.push(...curveMonza().map(({ m }) => pezzoMonza(m)));
+  if (!vuoti.length) return L;
+  const libero = q => !vuoti.some(v => toccano(q, v)),
+    tribuna = ([x, z, l, f, g]) => {
+      const s = { x, z, gira: (g * Math.PI) / 180 };
+      return [
+        ...fuori(s, -l / 2, -f / 2),
+        ...fuori(s, l / 2, -f / 2),
+        ...fuori(s, l / 2, f / 2),
+        ...fuori(s, -l / 2, f / 2)
+      ];
+    };
+  let ed = (L.ed || []).filter(([, , ...q]) => libero(q));
+  // l'ala bassa del Casinò di Monaco
+  if (pista.id === 'monaco')
+    ed.push([0, 9, 415, 598, 491, 665, 491, 669, 469, 693, 460, 690, 429, 666, 421, 669, 399, 650, 385, 632]);
+  // i box di Monza cominciano dietro il podio
+  if (pista.id === 'monza')
+    ed = ed.map(e => (e[0] === 1 && e[2] === -286 ? [1, e[1], -303, 30, -72, 30, -73, 48, -303, 48] : e));
+  return {
+    ...L,
+    ed,
+    tr: (L.tr || []).filter(t => libero(tribuna(t))),
+    trVia: (L.tr || []).filter(t => !libero(tribuna(t))),
+    ac: (L.ac || []).filter(([q]) => q.length > 24 || libero(q)),
+    vuoti
+  };
+}
+
+// --- la sopraelevata di Monza: due curve di 180 gradi fatte coi sei pezzi (raggio 308 m sul bordo interno)
+export const R_MONZA = 308;
+export const PASSO = Math.PI / 40;
+let pezzi;
+export function curveMonza() {
+  if (pezzi) return pezzi;
+  pezzi = [];
+  // (coordinate della prima mappa: ora il rettilineo è girato di 0,7 gradi)
+  for (const [curva, cx, cz, da] of [
+    [0, 477, 337, -Math.PI / 2],
+    [1, -668, 337, Math.PI / 2]
+  ])
+    for (let k = 0; k < 40; k++) {
+      const a = da + (k + 0.5) * PASSO - 0.0127,
+        fine = 39 - k;
+      pezzi.push({
+        curva,
+        specchio: fine < 4,
+        nome:
+          k < 4 ? 'attacco_' + (k + 1) : fine < 4 ? 'attacco_' + (fine + 1) : k % 2 ? 'pieno_a' : 'pieno_b',
+        m: {
+          x: cx + cz * 0.0127 + R_MONZA * Math.cos(a),
+          z: cz - cx * 0.0127 + R_MONZA * Math.sin(a),
+          gira: verso(-Math.cos(a), -Math.sin(a))
+        }
+      });
+    }
+  return pezzi;
+}
+const pezzoMonza = m => [
+  ...fuori(m, -13, -15),
+  ...fuori(m, 13, -15),
+  ...fuori(m, 12, 3),
+  ...fuori(m, -12, 3)
+];

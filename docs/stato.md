@@ -59,7 +59,9 @@ giochi).
 - **Oggetti tipici delle piste di Binotto GT in Blender (27 dicembre 2026):** 16 su 16 approvati dal proprietario
   (`docs/oggetti-piste.md`, script e `.blend` in `blender/`), sul ramo `claude/hopeful-wright-ojfqyx`. Versioni leggere
   (vicino e lontano, compresse, 3 MB in tutto) pronte in `anteprima/_prova-oggetto-*.glb`, da guardare in
-  `/_prova-oggetti-piste.html`. Nel gioco non c'è ancora niente: il posto sulle piste quando lo dice il proprietario.
+  `/_prova-oggetti-piste.html`. **Messi sulle piste** lo stesso giorno («Metti sulle piste»): posti e scelte in
+  `docs/oggetti-piste.md`, «Sulle piste»; si guardano in `/_prova-gt-oggetti.html`. Provati nell'anteprima e nel gioco vero.
+  **Da guardare dal proprietario** guidando. Il ramo parte da `staging` e va ancora unito lì.
 
 ## Versioni
 
