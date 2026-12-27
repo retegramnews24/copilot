@@ -25,8 +25,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 14 | Tribuna coperta del Raidillon | Spa | **approvata** (27 dicembre 2026) |
 | 15 | Südtribüne del Motodrom | Hockenheim | **approvata** (27 dicembre 2026) |
 
-**Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender. Nel gioco non c'è ancora niente: restano le versioni
-leggere, l'esportazione in `.glb` e il posto sulle piste, quando lo decide il proprietario.
+**Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
+leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
 
 ## 1. Toro di Spielberg
 
@@ -266,3 +266,45 @@ leggere, l'esportazione in `.glb` e il posto sulle piste, quando lo decide il pr
 - **Per il gioco:** la curva va adattata al raggio vero della pista (`R0` nello script); da lontano sedili come colore piatto.
 - **Nel gioco oggi** Hockenheim ha solo le tribune comuni.
 - In «Vista» la curva sud, il prato e i pini: indicativi, non si esportano.
+
+## Versioni leggere (vicino e lontano)
+
+Pronte il 27 dicembre 2026, provate col caricatore del gioco ma **non ancora messe nelle piste**. I file sono
+`anteprima/_prova-oggetto-<nome>.glb` (mai online): quando un oggetto va in pista si copia in `public/binotto-gt/models/`.
+Per guardarli: `node scripts/anteprima.mjs` e poi `/_prova-oggetti-piste.html` (vicino, lontano, automatico, notte).
+
+| Oggetto | In Blender | Vicino | Lontano | Disegni | File |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| toro | 29.584 | 23.610 | 1.598 | 2 | 187 KB |
+| ruota-suzuka | 43.360 | 23.085 | 10.082 | 77 | 173 KB |
+| ruota-nurburgring | 47.405 | 24.030 | 10.873 | 84 | 157 KB |
+| senna | 105.200 | 8.994 | 2.592 | 2 | 136 KB |
+| podio-monza | 29.372 | 15.497 | 6.053 | 2 | 126 KB |
+| sopraelevata-monza (6 moduli) | 47.924 | 21.467 | 17.277 | 2 per modulo | 309 KB |
+| casino-monaco | 100.171 | 66.087 | 8.986 | 4 | 450 KB |
+| barche-monaco (7) | 51.430 | 22.483 | 4.504 | 2-3 per barca | 239 KB |
+| biosfera | 179.608 | 50.272 | 11.802 | 3 | 399 KB |
+| castello | 193.497 | 26.171 | 8.051 | 2 | 262 KB |
+| wing | 22.719 | 22.715 | 13.819 | 4 | 153 KB |
+| torre-barcellona | 8.884 | 7.496 | 2.593 | 3 | 59 KB |
+| torri-interlagos (3) | 15.585 | 6.721 | 1.577 | 2 per torre | 71 KB |
+| vele-melbourne (7) | 23.018 | 9.385 | 1.887 | 2-3 per barca | 119 KB |
+| tribuna-spa | 57.175 | 13.241 | 4.736 | 4 | 74 KB |
+| tribuna-hockenheim | 90.832 | 31.462 | 9.702 | 4 | 197 KB |
+
+I numeri sono triangoli; per i gruppi è la somma di tutti i pezzi.
+
+- **Nomi:** ogni file ha `<oggetto>_vicino` e `<oggetto>_lontano`, da mettere in un `THREE.LOD`. Le distanze del cambio provate
+  stanno nell'elenco `OGGETTI` della pagina.
+- **Gruppi** (barche, vele, torri di Interlagos, moduli della sopraelevata): una coppia per pezzo. La forma ha l'origine nel
+  pezzo, salvo le torri di Interlagos che tengono le posizioni reciproche.
+- **Ruote:** `ruota_*` gira sul mozzo (asse z), i figli `cabina_*` girano al contrario e restano dritti (`gira()` nella pagina).
+  Le cabine uguali hanno la stessa forma: nel gioco conviene disegnarle come copie (`InstancedMesh`), ora sono un disegno l'una.
+- **Colori:** nei vertici, con pochi materiali (`tinta`, `lucido`, `metallo`, `vetro`, `schermo`; `schermo` non prende ombre e resta
+  acceso di notte). I LED della ruota del Nürburgring sono a parte.
+- **Da sapere:** nel castello leggero le pietre sono 3 volte e mezzo più grandi (9 da lontano); la Biosfera perde le aste sottili
+  tra i due strati e da lontano è una sfera velata; le tribune hanno il pubblico a cartoncini; la sopraelevata cala poco da
+  lontano perché deve tenere la curva. Il castello sta su un colle: le mura scendono sotto `z = 0`.
+- **Rifarle:** `python blender/oggetti_piste_leggeri.py [nomi]` (Blender come modulo `bpy`; le ricette sono in cima), poi per ogni
+  file `gltf-transform draco dentro.glb fuori.glb --quantize-position 16 --quantize-normal 10`. I 16 bit servono: coi 14 di
+  `comprimi-modelli.mjs` The Wing (390 m) avrebbe scalini di 2 cm e le scritte sfarfallerebbero.
