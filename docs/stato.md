@@ -5,11 +5,47 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 26 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 27 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## In corso
 
+- **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
+  le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
+  dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri
+  colorati copiati dalla foto. Provate nell'anteprima; su `staging` col sì del proprietario, non su `main`. **Da provare:**
+  guidarci accanto, fluidità su un computer vero. Lavoro chiuso, chat archiviata. **Rilascio su `main`:** il proprietario
+  vuole un commit unico alla fine, quando hanno finito anche le altre chat; non adesso.
+- **Nürburgring in tre configurazioni (27 dicembre 2026): su `staging`, non su `main`.** GP, intero (GP e Nordschleife) e
+  Nordschleife da sola, misurate su rilievo laser e foto aeree (`docs/binotto-gt.md`, «Nürburgring»). Provate nell'anteprima
+  col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
+  piccolo Karussell inclinati con le lastre, scritte per terra, nel campionato si sceglie quali delle tre configurazioni
+  mettere. **Da provare:** guidarle davvero (fluidità su un computer vero, larghezza della strada, guardrail),
+  una corsa in due, il menu della stanza. **Confermato dal proprietario:** 1, 2 o 3 giri in gara sulle due lunghe. Per la chat della
+  fisica: `pista.js` ora ha `mezza` per ogni punto al posto di `LARGHEZZA / 2`.
+- **Cordoli di Binotto GT (27 dicembre 2026):** rifatti su tutte e 16 le piste, in rilievo, con forma e altezza delle norme
+  FIA; l'auto ci sale e si inclina, la presa è quella di prima. **Misurati sulle foto aeree su dodici piste**, coi
+  colori veri (tre Nürburgring, Hockenheim, Red Bull Ring, Spa, Barcellona, Suzuka, Monza, Imola, Interlagos, Montréal); a
+  Monaco, Silverstone, Melbourne e all'Autodromo Binotto (inventato) lunghezza e larghezza sono a regola: mancano foto
+  adatte e libere (`docs/binotto-gt.md`, «Cordoli»). Provati nell'anteprima. **Da provare:** guidarci sopra.
+- **Eau Rouge e Imola (27 dicembre 2026):** a Spa, da prima dell'Eau Rouge a dopo il Raidillon, cordoli, disegni per terra,
+  prato e muri sono copiati dalla foto aerea; a Imola i cordoli interni e di entrata sono a strisce bianche e rosse
+  (`docs/binotto-gt.md`, «Cordoli»). L'uscita dei box di Spa rientra dopo il
+  Raidillon, come la vera. Tra pista e box c'è il muretto, che si urta. **Da provare:** guidarci, anche andando larghi sulle onde dipinte.
+- **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
+  salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
+  tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di
+  quelle 13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). **Da provare** su staging,
+  insieme alla fisica nuova. Per `main` serve un altro sì.
+- **Unire la fisica nuova con le piste (per la chat della fisica, ramo `claude/relaxed-hypatia-gfqckf`):** unire
+  **`origin/claude/peaceful-turing-qoij67`** nel ramo della fisica: ha gli stessi file di `staging` e una storia in
+  comune (`staging` no: git rifiuta). Provata l'unione il 26 dicembre 2026, `guida.js` e `pista.js` si uniscono da soli.
+  - Scontro vero solo in `public/binotto-gt/motori.js`: suoni di gomme, erba e ghiaia fatti in tutte e due le chat. Tenere
+    quelli della fisica, senza perdere l'eco del tunnel (`chiuso`, che abbassa anche il vento).
+  - Gli altri scontri sono timbri (`npm run stamp`, `npm run precarica`), `docs/stato.md` e la pagina di prova.
+  - Ora la ghiaia e l'asfalto delle vie di fuga ci sono davvero su tutte le piste, e i metri di ogni punto sono cambiati
+    (traguardi spostati): rivedere i punti scritti a mano nelle prove e nella pagina di prova. Poi rifare le prove di
+    `tests/binotto-gt*.test.mjs`.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.
@@ -20,6 +56,12 @@ giochi).
   nella Lobby vera. **Da provare:** in due col server vero.
 - **Grafica dei due tavoli: resta com'è** (deciso dal proprietario, 26 dicembre 2026: «non modifichiamo più le grafiche di
   entrambi»). Non riproporla. **Il telefono non conta** (proprietario): si progetta solo per il computer.
+- **Oggetti tipici delle piste di Binotto GT in Blender (27 dicembre 2026):** 16 su 16 approvati dal proprietario
+  (`docs/oggetti-piste.md`, script e `.blend` in `blender/`), sul ramo `claude/hopeful-wright-ojfqyx`. Versioni leggere
+  (vicino e lontano, compresse, 3 MB in tutto) pronte in `anteprima/_prova-oggetto-*.glb`, da guardare in
+  `/_prova-oggetti-piste.html`. **Messi sulle piste** lo stesso giorno («Metti sulle piste»): posti e scelte in
+  `docs/oggetti-piste.md`, «Sulle piste»; si guardano in `/_prova-gt-oggetti.html`. Provati nell'anteprima e nel gioco vero.
+  **Da guardare dal proprietario** guidando. Su `staging` dal 27 dicembre 2026, col suo sì.
 
 ## Versioni
 
@@ -869,6 +911,9 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 ## Rimandato
 
+- **Binotto GT, pezzi in Blender** (proprietario, 26 dicembre 2026: «molto dopo», in una sessione unica, a lavoro delle
+  piste chiuso): non le piste intere, ma i pezzi che si riconoscono (Wing di Silverstone, podio di Monza, ruota di
+  Suzuka, tribune e box).
 - Zona Operativa: richieste del proprietario (più armi a terra, da dove arriva uno sparo, audio migliore) in
   `docs/zona-operativa.md`, «Richieste del proprietario ancora da fare».
 - Sala tavoli: la partita vera anche sugli altri tavoli dopo Forza 4 (Scacchi, Dama, carte, Scarabeo, Battaglia

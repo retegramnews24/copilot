@@ -5,12 +5,20 @@
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
-import { localizza, postoGriglia } from './pista.js?v=8016fb0979';
-import { vestiAuto } from './modelli.js?v=61e9a1e21e';
+import { appoggio, localizza, postoGriglia } from './pista.js?v=c95c13730b';
+import { vestiAuto } from './modelli.js?v=24423e7c5f';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
-import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=f2c3ddc349';
+import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
-import { PISTE, nomePista } from './circuiti.js?v=ba3c024494';
+import {
+  NURBURGRING,
+  PISTA_BASE,
+  PISTE,
+  calendario,
+  giriDi,
+  giriSu,
+  nomePista
+} from './circuiti.js?v=7af1b7df4f';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate
@@ -259,9 +267,18 @@ export function creaCorsa(opzioni) {
         ora > a.libera;
       a.solida = puo && (a.solida || !tocco(mia, a));
       a.angolo += (a.u / a.def.raggio) * dt;
+      const T = appoggio(pista, a);
+      a.y = T.y;
+      a.gx = T.gx;
+      a.gz = T.gz;
       a.disegno.aggiorna({
         x: a.x,
+        y: a.y,
         z: a.z,
+        gx: a.gx,
+        gz: a.gz,
+        corre: T.corre,
+        piega: T.piega,
         h: a.h,
         sterzo: a.st * a.def.sterzoMax,
         angolo: a.angolo,
@@ -274,10 +291,11 @@ export function creaCorsa(opzioni) {
       // il nome sfuma tra 16 e 10 m e sotto i 10 m sparisce: da vicino l'auto si vede già
       const chiaro = Math.max(0, Math.min(1, (vicino - 10) / 6));
       a.nome.visible = chiaro > 0;
-      a.nome.position.set(a.x, 1.6 + a.def.alto, a.z);
+      a.nome.position.set(a.x, a.y + 1.6 + a.def.alto, a.z);
       a.nome.material.opacity = chiaro;
       const l = localizza(pista, a.x, a.z, a.indice);
-      a.indice = l.i;
+      // se dopo un vuoto della rete è finita altrove si ricerca su tutta la pista, se no resterebbe alla quota di lì
+      a.indice = Math.hypot(a.x - l.p.x, a.z - l.p.z) > 45 ? -1 : l.i;
       a.s = l.s;
     }
     if (inGioco && collegato && ora - ultimoInvio >= OGNI) {
@@ -424,12 +442,40 @@ export function creaCorsa(opzioni) {
   function campionatoScelto() {
     return $('tipo-campionato').checked;
   }
+  const configurazioni = () => NURBURGRING.filter(id => $('conf-' + id).checked);
   function mostraScelte() {
     const c = campionatoScelto();
     $('riga-gare').hidden = !c;
     $('riga-tempo').hidden = c;
     if (c) $('modo-giri').checked = true;
+    $('riga-nurburgring').hidden = $('stanza-calendario').hidden = !c;
+    // sulle piste lunghe (Nürburgring intero e Nordschleife) 1, 2 o 3 giri; nel campionato si sceglie per tutte le altre
+    const pista = $('stanza-pista').value,
+      giri = giriDi(c ? PISTA_BASE : pista),
+      sceltaGiri = $('scelta-giri');
+    if (String(giri) !== [...sceltaGiri.options].map(o => o.value).join()) {
+      sceltaGiri.replaceChildren(...giri.map(g => new Option(g + (g === 1 ? ' giro' : ' giri'), g)));
+      sceltaGiri.value = String(giri[0]);
+    }
     $('etichetta-pista').textContent = c ? 'Dalla pista' : 'Pista';
+    if (!c) return;
+    // la pista da cui si parte c'è sempre; sotto, le gare che vengono fuori
+    for (const id of NURBURGRING) {
+      const q = $('conf-' + id);
+      if (q.disabled && id !== pista) q.checked = q.dataset.mia === '1';
+      else if (!q.disabled) q.dataset.mia = q.checked ? '1' : '';
+      if ((q.disabled = id === pista)) q.checked = true;
+    }
+    const scelti = Number(sceltaGiri.value);
+    $('stanza-calendario').textContent = calendario(pista, Number($('scelta-gare').value), configurazioni())
+      .map(
+        id =>
+          nomePista(id) +
+          (giriSu(id, scelti) === scelti
+            ? ''
+            : ' (' + giriSu(id, scelti) + (giriSu(id, scelti) === 1 ? ' giro)' : ' giri)'))
+      )
+      .join(' → ');
   }
   const scrittaGara = s =>
     (s.tipo === 'campionato' && s.campionato
@@ -503,12 +549,12 @@ export function creaCorsa(opzioni) {
       const modo = s.modo === 'tempo' ? 'tempo' : 'giri';
       if (!box.dataset.toccato) {
         $('modo-' + modo).checked = true;
-        $('scelta-giri').value = String(s.giri);
         $('scelta-minuti').value = String(s.minuti);
         $('stanza-pista').value = s.pista || 'autodromo';
         $('stanza-auto').value = veicolo;
         $('tipo-' + (s.tipo === 'campionato' ? 'campionato' : 'singola')).checked = true;
         mostraScelte();
+        if (giriDi($('stanza-pista').value).includes(s.giri)) $('scelta-giri').value = String(s.giri);
       }
     }
     if (!capo && (s.fase === 'attesa' || s.fase === 'fine') && !pausa)
@@ -537,6 +583,7 @@ export function creaCorsa(opzioni) {
       pista: $('stanza-pista').value,
       auto: $('stanza-auto').value,
       gare: Number($('scelta-gare').value),
+      nurburgring: campionato ? configurazioni() : [],
       modo: !campionato && $('modo-tempo').checked ? 'tempo' : 'giri',
       giri: Number($('scelta-giri').value),
       minuti: Number($('scelta-minuti').value)
@@ -552,7 +599,8 @@ export function creaCorsa(opzioni) {
     'stanza-auto',
     'scelta-gare',
     'tipo-singola',
-    'tipo-campionato'
+    'tipo-campionato',
+    ...NURBURGRING.map(id => 'conf-' + id)
   ])
     $(id).addEventListener('change', () => {
       $('stanza').dataset.toccato = '1';

@@ -14,7 +14,14 @@
 // (public/lobby-link.js), quindi un numero già visto non si paga due volte. Il saldo va sotto zero solo per il
 // credito della Lega (al massimo -1).
 import { COIN_GAMES } from '../../public/coin-games.js';
-import { PISTA_BASE, giroMinimo, nomePista, pistaEsiste } from '../../public/binotto-gt/circuiti.js';
+import {
+  PISTA_BASE,
+  conSalite,
+  giroMassimo,
+  giroMinimo,
+  nomePista,
+  pistaEsiste
+} from '../../public/binotto-gt/circuiti.js';
 import { nomeVeicolo, veicoloEsiste } from '../../public/binotto-gt/veicoli.js';
 import { nomeProva, provaEsiste, tempoMinimo } from '../../public/binotto-rally/prove.js';
 import * as KART from '../../public/sbinno-kart/piste.js';
@@ -394,14 +401,19 @@ export function walletCost(b) {
     if (b.game === 'binotto-gt') {
       const pista = pistaEsiste(b.pista) ? b.pista : PISTA_BASE;
       const min = giroMinimo(pista);
-      return Number.isInteger(b.score) && b.score >= min && b.score <= SCORE_CAP['binotto-gt']
+      return Number.isInteger(b.score) &&
+        b.score >= min &&
+        b.score <= Math.max(SCORE_CAP['binotto-gt'], giroMassimo(pista))
         ? {
             btn: 0,
             gettoni: 0,
             game: 'binotto-gt',
             record: b.score,
             pista,
-            ...(veicoloEsiste(b.auto) ? { auto: b.auto } : {})
+            ...(veicoloEsiste(b.auto) ? { auto: b.auto } : {}),
+            // piste con le salite vere: record da zero (scelta del proprietario, 26 dicembre 2026). Chi ha ancora
+            // aperto il gioco con la pista piana non manda «salite»: il suo tempo va al record vecchio
+            ...(veicoloEsiste(b.auto) && b.salite === true && conSalite(pista) ? { salite: true } : {})
           }
         : null;
     }
@@ -531,7 +543,9 @@ export async function useWallet(ctx, attachment, b, now = Date.now(), rnd = cryp
     // «binotto-gt:<pista>» sono della guida di prima e restano come sono); il primo tempo lo fissa e basta, chi lo supera vince 5
     // gettoni, al massimo un premio al giorno per pista (senza gettone non c'è il biglietto che lo limita: scelta di
     // Claude da confermare, docs/binotto-gt.md)
-    const chiave = 'binotto-gt:' + cost.pista + (cost.auto ? ':' + cost.auto : '');
+    // con le salite vere la chiave finisce con «:salite»: quelle senza sono della pista piana e restano come sono
+    const chiave =
+      'binotto-gt:' + cost.pista + (cost.auto ? ':' + cost.auto : '') + (cost.salite ? ':salite' : '');
     w.gtPremi = w.gtPremi && typeof w.gtPremi === 'object' ? w.gtPremi : {};
     // il record dell'Autodromo di prima (chiave «binotto-gt») diventa quello della pista, la prima volta
     if (cost.pista === PISTA_BASE && !cost.auto) {

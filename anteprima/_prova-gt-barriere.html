@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8" />
+<title>Binotto GT: guardrail, muretti e reti</title>
+<!-- docs/binotto-gt.md, «Barriere»: http://localhost:8788/_prova-gt-barriere.html?pista=monaco&s=200 (s: metri dal
+     traguardo; vista=guida, sinistra, destra o alto). Frecce: 50 m avanti e indietro. In basso che cosa c'è ai due lati. -->
+<style>
+  body { margin: 0; background: #14151a; color: #fff; font: 15px system-ui; overflow: hidden }
+  #barra { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px; background: #000a; display: flex; gap: 12px; align-items: center }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
+<div id="barra"><select id="pista"></select><select id="vista"><option value="guida">da chi guida</option><option value="sinistra">lato sinistro</option><option value="destra">lato destro</option><option value="alto">dall'alto</option></select><button id="meno">◀</button><button id="piu">▶</button><input id="metri" type="range" min="0" step="10" /><span id="misure"></span></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
+  import { creaScena } from '/binotto-gt/scena.js';
+  import { tratti } from '/binotto-gt/barriere.js';
+  import { luoghiDi } from '/binotto-gt/particolari.js';
+  const Q = new URLSearchParams(location.search),
+    $ = id => document.getElementById(id);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.prepend(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
+  for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
+  $('pista').value = Q.get('pista') || 'monaco';
+  $('vista').value = Q.get('vista') || 'guida';
+  let s = Number(Q.get('s')) || 0, pista, scena, lati;
+  const accanto = (lato, p) => {
+    const l = lato * (p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx)), x = p.x + p.sx * l, z = p.z + p.sz * l;
+    let best = [Infinity];
+    for (const t of lati[lato]) for (const q of t.linea) {
+      const d = (q.x - x) ** 2 + (q.z - z) ** 2;
+      if (d < best[0]) best = [d, t];
+    }
+    return ({ g: 'guardrail', m: 'muretto', foto: 'muro colorato' })[best[1].tipo] + (best[1].rete ? ' con rete' : '') + ' a ' + Math.abs(l - lato * p.mezza).toFixed(1) + ' m';
+  };
+  // le immagini caricate da file (il terreno dell'Eau Rouge) arrivano dopo il primo disegno
+  THREE.DefaultLoadingManager.onLoad = () => scena && mostra();
+  function mostra() {
+    const P = pista.punti, n = P.length, a = m => P[(((Math.round((s + m) / pista.passo)) % n) + n) % n], p = a(0);
+    const v = (o, lat, su) => new THREE.Vector3(o.x + o.sx * lat, o.y + su, o.z + o.sz * lat), vista = $('vista').value;
+    camera.up.set(0, 1, 0);
+    if (vista === 'alto') {
+      camera.up.set(p.tx, 0, p.tz);
+      camera.position.copy(v(p, 0, 70));
+      camera.lookAt(v(p, 0, 0));
+    } else if (vista === 'guida') {
+      camera.position.copy(v(p, 0, 2.2));
+      camera.lookAt(v(a(18), 0, 0.9));
+    } else {
+      const l = vista === 'sinistra' ? 1 : -1, largo = q => l * (q.mezza + (l > 0 ? q.erbaSx : q.erbaDx));
+      camera.position.copy(v(p, largo(p) - l * 3.2, 1.5));
+      camera.lookAt(v(a(7), largo(a(7)), 0.8));
+    }
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.render(scena, camera);
+    $('metri').value = s;
+    $('misure').textContent = Math.round(p.s) + ' m · a sinistra ' + accanto(1, p) + ' · a destra ' + accanto(-1, p) + ' · ' +
+      renderer.info.render.calls + ' disegni, ' + Math.round(renderer.info.render.triangles / 1000) + ' mila facce';
+  }
+  function apri() {
+    pista = pistaDa($('pista').value);
+    scena = creaScena(pista, renderer);
+    const T = luoghiDi(pista)?.tr || [];
+    lati = { 1: tratti(pista, 1, T), [-1]: tratti(pista, -1, T) };
+    $('metri').max = Math.floor(pista.lunghezza);
+    mostra();
+  }
+  const vai = m => ((s = (m + pista.lunghezza) % pista.lunghezza), mostra());
+  $('pista').onchange = () => ((s = 0), apri());
+  $('vista').onchange = mostra;
+  $('metri').oninput = () => vai(Number($('metri').value));
+  $('meno').onclick = () => vai(s - 50);
+  $('piu').onclick = () => vai(s + 50);
+  onkeydown = e => (e.key === 'ArrowRight' ? $('piu').click() : e.key === 'ArrowLeft' && $('meno').click());
+  onresize = mostra;
+  apri();
+  window.provaBarriere = { vai: (m, vista) => (($('vista').value = vista || 'guida'), vai(m)), pista: () => pista, scena: () => scena, camera, renderer };
+  window.pronto = true;
+</script>
+</html>

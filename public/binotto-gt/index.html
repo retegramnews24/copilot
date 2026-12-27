@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=86f7ef3a30">
+<link rel="stylesheet" href="stile.css?v=a6a1fac4cd">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -82,6 +82,7 @@
     <p class="aiuto solo-computer">Frecce o WASD: sterzo, gas e freno · Spazio: freno a mano · R: rimetti in pista ·
       C: vista · B: guarda dietro · E/Q: marce (col cambio a mano) · Esc: menu · Joypad: levetta, grilletti e dorsali</p>
     <p class="aiuto solo-telefono">Meglio col telefono in orizzontale. A sinistra lo sterzo, a destra gas e freno.</p>
+    <p class="aiuto">Luoghi attorno alle piste: dati © OpenStreetMap contributors (ODbL), Overture Maps. Nürburgring intero e Nordschleife: ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0, www.lvermgeo.rlp.de (dati elaborati). Erba, ghiaia e vie di fuga: contiene dati Copernicus Sentinel 2026 modificati. Cordoli misurati su foto aeree: ©GeoBasis-DE / LVermGeoRP e LGL-BW (dl-de/by-2-0), SPW (Wallonie), Institut Cartogràfic i Geològic de Catalunya, basemap.at, GSI Japan, Agea 2021 Regione Lombardia, Agea 2023 Regione Emilia-Romagna, Gouvernement du Québec, GeoSampa / Prefeitura de São Paulo (dati elaborati).</p>
   </div>
 </section>
 
@@ -102,12 +103,19 @@
       <label class="campo"><span id="etichetta-pista">Pista</span> <select id="stanza-pista" aria-label="Pista"></select></label>
       <div class="scelta" id="riga-gare" hidden>
         <span>Gare (punti F1)</span>
-        <select id="scelta-gare" aria-label="Gare"><option value="3">3 gare</option><option value="5">5 gare</option><option value="14">Tutte (14)</option></select>
+        <select id="scelta-gare" aria-label="Gare"><option value="3">3 gare</option><option value="5">5 gare</option><option value="16">Tutte</option></select>
+      </div>
+      <div class="scelta configurazioni" id="riga-nurburgring" hidden>
+        <span>Nürburgring</span>
+        <label><input type="checkbox" id="conf-nurburgring"> GP</label>
+        <label><input type="checkbox" id="conf-nurburgring-intero"> Intero</label>
+        <label><input type="checkbox" id="conf-nordschleife"> Nordschleife</label>
       </div>
       <div class="scelta">
         <label><input type="radio" name="modo" id="modo-giri" checked> Gara a giri</label>
         <select id="scelta-giri" aria-label="Giri"><option value="3">3 giri</option><option value="5" selected>5 giri</option><option value="10">10 giri</option></select>
       </div>
+      <p id="stanza-calendario" class="aiuto" hidden></p>
       <div class="scelta" id="riga-tempo">
         <label><input type="radio" name="modo" id="modo-tempo"> Miglior giro</label>
         <select id="scelta-minuti" aria-label="Minuti"><option value="5">5 minuti</option><option value="10" selected>10 minuti</option><option value="15">15 minuti</option></select>
@@ -120,6 +128,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=0f81e47b62"></script>
+<script type="module" src="gioco.js?v=3838f73e18"></script>
 </body>
 </html>

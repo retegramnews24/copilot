@@ -27,7 +27,8 @@ const GIOCHI = {
       game: 'binotto-gt',
       score: d.score,
       pista: typeof d.pista === 'string' ? d.pista : undefined,
-      auto: typeof d.auto === 'string' ? d.auto : undefined
+      auto: typeof d.auto === 'string' ? d.auto : undefined,
+      salite: d.salite === true // piste con le salite vere: record da zero (club-wallet.js)
     })
   },
   'binotto-rally': {

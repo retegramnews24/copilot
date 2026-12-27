@@ -56,4 +56,28 @@ const tutti = store.get(RECORDS_KEY);
 assert.equal(tutti['binotto-gt:autodromo'].score, 67000, 'il record della guida di prima resta');
 assert.equal(tutti['binotto-gt:autodromo:gt'].score, 79000);
 assert.equal(tutti['binotto-gt:autodromo:furgone'].score, 94000);
+// piste con le salite vere: record da zero; quello della pista piana resta com'è e non si confronta più
+const spa = (score, altro = {}) =>
+  useWallet(
+    ctx,
+    bruno,
+    { type: 'wallet-record', game: 'binotto-gt', score, pista: 'spa', auto: 'gt', ...altro },
+    (T += 25 * 3600000)
+  );
+w = await spa(180000);
+const primaDiSpa = gettoniVassoio(w);
+w = await spa(190000, { salite: true });
+assert.equal(gettoniVassoio(w), primaDiSpa, 'il primo tempo con le salite fissa il record e basta');
+w = await spa(189000, { salite: true });
+assert.equal(gettoniVassoio(w), primaDiSpa + PRIZE_GETTONI, 'si batte il record nuovo, non quello piano');
+// un gioco rimasto aperto con la pista piana non tocca il record nuovo
+await spa(170000);
+assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt:salite'].score, 189000);
+assert.equal(store.get(RECORDS_KEY)['binotto-gt:spa:gt'].score, 170000);
+// l'Autodromo è rimasto in piano: i suoi record valgono ancora
+assert.equal(
+  walletCost({ type: 'wallet-record', game: 'binotto-gt', score: 80000, pista: 'autodromo', auto: 'gt', salite: true })
+    .salite,
+  undefined
+);
 console.log('PASS Binotto GT, record per pista e veicolo: gratis, 5 gettoni a chi lo batte, un premio al giorno per pista.');

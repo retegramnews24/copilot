@@ -77,7 +77,7 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 - **Pista** (`pista.js`): l'Autodromo Binotto, 2,26 km, larga 12 m, in senso orario. Rettilineo dei box lungo con le
   tribune da una parte e i box dall'altra, curva 1 a destra, chicane sinistra-destra, curvone veloce, tornante, esse e
   l'ultima curva che riporta sul rettilineo. Cordoli bianchi e rossi nelle curve, erba ai lati (meno aderenza),
-  barriere di gomme dove finisce l'erba. La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
+  guardrail e muretti dove finisce l'erba («Barriere»). La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
   a coppie sfalsate (`postoGriglia`).
 - **Auto di prima** (`auto3d.js`, ora solo di riserva se un modello non arriva; vedi «Guida nuova»): una GT fatta nel codice, coi colori del personaggio, alettone, fari, luci che si accendono
   in frenata; ruote che girano e sterzano, scocca che si piega con le sospensioni. **Consumo:** i pezzi della scocca
@@ -190,7 +190,7 @@ cornice (scelta del proprietario, con la sua foto).
 
 ## Piste, gara singola, campionato e Link (10 dicembre 2026, sera; scelte del proprietario)
 
-- **14 piste** (`public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
+- **14 piste** (16 dal 27 dicembre, vedi «Nürburgring»; `public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
   Suzuka, Canada, Melbourne, Barcellona, Silverstone, Hockenheim, Nürburgring, Interlagos, Red Bull Ring, Monaco) con
   la stessa forma (`public/simulator/geometry.js`, disegno 1000 × 650) portata alla lunghezza vera, un punto di
   controllo ogni 22 m e una media leggera contro il tremolio. Traguardo all'origine e partenza verso +x; il rettilineo
@@ -204,7 +204,7 @@ cornice (scelta del proprietario, con la sua foto).
   altre come una media di 216 km/h (`giroMinimo`). Il giro migliore sul telefono è ricordato pista per pista.
 - **Nome del circuito in alto** nel gioco, sotto i tasti (in corsa «Campionato · gara 2/5 · Monza»).
 - **Sala d'attesa** (stanza della corsa): chi crea sceglie **gara singola** (pista; gara a giri 3/5/10 o miglior giro
-  5/10/15 minuti) o **campionato** (dalla pista scelta, 3, 5 o tutte le 14 gare in ordine di calendario, sempre a giri,
+  5/10/15 minuti) o **campionato** (dalla pista scelta, 3, 5 o tutte le gare in ordine di calendario, sempre a giri,
   **punti F1** 25-18-15-12-10-8-6-4-2-1 a chi ha fatto almeno un giro). Nel campionato la griglia va da chi ha meno
   punti; finita una gara si vedono la classifica della gara e quella del campionato e **la gara dopo parte da sola dopo
   20 secondi** sulla pista dopo; **5 gettoni solo a chi vince il campionato** (con almeno due piloti a punti e un primo
@@ -280,7 +280,8 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 
 - **Pagina di prova:** http://localhost:8788/_prova-gt-guida.html: si guida a sinistra, a destra il pannello con
   veicolo, pista, «Guida nuova» / «Com'è oggi», cursori, aiuti e volume. In un file solo, da mandare in chat:
-  `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html>`.
+  `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html>`. Il riquadro dell'app taglia i file
+  grandi (con 3,4 MB non partiva niente): la pagina viaggia compressa, col solo modello della GT (altri: nomi in fondo).
 - **File** (in `public/binotto-gt/`): `guida.js` (la guida), `veicoli.js` (i numeri dei veicoli), `motori.js` (i suoni),
   `modelli.js` (i modelli), `viste.js` (segni delle gomme, sguardo, specchietto), `contatti.js` (urti); la pagina di prova è
   `anteprima/_prova-gt-pagina.js`. **Binotto Rally resta com'è** (usa `fisica.js` e `suoni.js`).
@@ -328,6 +329,279 @@ ognuno con la sua guida. **Guardie e ladri viene dopo.** Modelli e piste si fann
 | Furgone | dietro | 10,9 s | 161 | 1:28 | diesel |
 
 Prova: `tests/binotto-gt-guida.test.mjs`.
+
+## Salite e discese (26 dicembre 2026, richiesta del proprietario)
+
+«L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12
+finite e guardate da Claude una per una, aspettano la sua prova** (pagina unica qui sotto). L'Autodromo è inventato e
+resta in piano.
+
+- **Quote:** `public/binotto-gt/quote.js`, un numero ogni 10 m (centimetri sul livello del mare). Le scrive
+  `node scripts/quote-piste.mjs <pista>` (`--prova`: dice soltanto) dalla posizione vera delle auto di Formula 1 in pista
+  (TracingInsights su GitHub, licenza MIT): 40 giri sovrapposti alla forma del gioco. Pista nuova: aggiungere la gara in
+  `GARE` e il dislivello vero in `tests/binotto-gt-salite.test.mjs`. Dietro un proxy: `NODE_USE_ENV_PROXY=1`.
+- **Spa controllata con due fonti:** 102,4 m tra il punto più basso (365) e il più alto (468), contro i 102,2 di
+  Formula1.com; satellite Copernicus uguale (media 36 cm di differenza). Raidillon 15%, discesa più ripida 9%.
+- **Pista** (`pista.js`): ogni punto ha `y` (dal traguardo), `pend` e `dosso`; `terreno()` dà quota e pendenza sotto un
+  punto. Di traverso la pista è in piano (le curve inclinate non ci sono). Posizioni, giri e server restano in pianta.
+- **Guida** (`guida.js`): il peso tira verso valle, negli avvallamenti c'è più carico e presa, sui dossi meno; non si vola.
+  Le auto restano com'erano: in piano non cambia niente.
+- **Scena** (`rilievo.js`): prato alla quota della pista fino a oltre le barriere, scarpata, colline (inventate, non quelle
+  vere); tribune e box seguono il rettilineo. Le barriere si stringono dentro i tornanti.
+- **Giro del pilota di prova a Spa, prima e dopo:** GT 184,1 → 184,5 s, muscle 201,0 → 201,8, berlina 199,1 → 199,4,
+  utilitaria 219,8 → 223,1, furgone 245,5 → 249,3.
+- **Quote delle altre 12** (dislivello; somiglianza col profilo del satellite, 1 = uguale): Monza 12,4 m (0,79), Imola 34,5
+  (0,99), Suzuka 40,3 (0,99), Canada 5,2 (0,73), Melbourne 2,5 (0,56), Barcellona 29,9 (0,98), Silverstone 11,3 (0,99),
+  Hockenheim 4,2 (0,86), Nürburgring 56,3 (1,00), Interlagos 43,1 (1,00), Red Bull Ring 63,5 (1,00), Monaco 41,8 (0,91).
+  Dove è basso la pista è quasi piatta, o ha alberi e palazzi che il satellite conta come terreno.
+- **Pilota di prova:** tutte e 14 le piste con le cinque auto, giri interi con zero urti e mai fuori.
+- **Il ponte di Suzuka:** `pista.js` trova da solo dove la pista passa sopra sé stessa (`ponti`: punto di sotto, 2293 m, e
+  di sopra, 4640 m, sei metri più in alto). `rilievo.js` fa campata, spalle e muri in cemento; lì le barriere stanno a
+  3 m. Ognuno resta alla quota del suo ramo perché `terreno()` cerca vicino all'indice dell'auto: passare sempre
+  l'indice. Un'auto sopra e una sotto non si toccano (`contatti.js`).
+- **Monaco, il tornante:** i due rami stanno a 15 m, il secondo fino a 9 m più in basso, e la punta è più stretta della
+  strada. Prima si poteva tagliare da un ramo all'altro; ora in mezzo c'è un muro (`stretto` in `pista.js`: barriere a
+  1 m dall'asfalto, e sulla punta il muro entra nella strada, dove resta larga almeno 9 m).
+- **Muri in cemento** al posto dell'erba solo dove c'è un altro pezzo di pista vicino e molto più in alto o in basso
+  (`accanto` in `rilievo.js`): oggi Monaco e il ponte di Suzuka.
+- **Imola e Monaco** non hanno tribune: tolto lo scalino delle barriere al traguardo, che serviva solo a quelle.
+- **Controllo della scena:** niente prato, muri o alberi sopra l'asfalto su tutte e 13; al massimo 40 cm di prato più alto
+  del previsto dentro la prima curva di Interlagos, nell'erba lontana dalla strada.
+  Le quote sono già al posto giusto; spostarlo o no è una sua scelta.
+- **Record delle 13 piste con le salite: da zero** (scelta del proprietario, 26 dicembre 2026, «Azzera i record»), di
+  tutti (chiave `binotto-gt:<pista>:<veicolo>:salite`) e sul dispositivo (`…-salite`). Succede da solo quando le salite
+  arrivano online; i tempi della pista piana restano salvati ma non si confrontano più. L'Autodromo, piano, tiene i suoi.
+  Pista nuova in `quote.js`: record da zero anche lì, senza fare altro.
+- Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
+  porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
+
+## Nürburgring: tre configurazioni (27 dicembre 2026, richiesta del proprietario)
+
+«Facciamo GP, GP più Nord sarebbe intero, e solo Nordschleife», con salite e discese vere anche sulla Nordschleife.
+
+- **Tre piste:** Nürburgring GP (quella di prima, id `nurburgring`, non cambia), **Nürburgring intero** (Grand Prix e
+  Nordschleife come alla 24 Ore, `nurburgring-intero`, 25,4 km) e **Nordschleife** (`nordschleife`, 20,8 km, dalla T13).
+- **Misurate:** `public/binotto-gt/nordschleife.js`, scritto da `scripts/nordschleife.py`: linea, larghezza vera (8-9 m la
+  Nordschleife, 15 il rettilineo dei box) dalle foto aeree, quote dal rilievo laser a un metro (©GeoBasis-DE / LVermGeoRP,
+  dl-de/by-2-0: la riga dei crediti nel menu è obbligatoria), guardrail di OpenStreetMap. Lunghezza: 25.371 m contro
+  25.378 ufficiali; 20.770 contro 20.832. Dislivello 293 m, 521 m di salita per giro sulla Nordschleife, fino al 15%.
+- **Come sono fatte:** tre pezzi (`gp`, `t13`, `nord`), la parte in comune una volta sola; coordinate comuni, girate col
+  traguardo all'origine da `definizioneLunga` (`circuiti.js`). In `pista.js` ogni punto ha `mezza` (mezza strada), non più
+  sempre 6 m: usare quella, non `LARGHEZZA / 2`. Le prove di Binotto Rally fanno i loro punti senza `mezza`: vale 6 m.
+- **Luoghi:** un elenco solo, `LUOGHI.nordschleife`, per tutte e due. Solo queste due hanno il terreno vero tutto attorno
+  (una quota ogni 100 m). La scena è spezzata in pezzi da 500 m (`aPezzi`, `scena.js`): si disegna solo quello che si vede.
+- **In corsa** (confermato dal proprietario): gara da 1, 2 o 3 giri, si parte da 1, perché un giro sono 8-12 minuti. Il
+  miglior giro lascia finire l'ultimo giro. Record di tutti e premio come le altre piste.
+- **Pilota di prova:** Nordschleife GT 9:57, berlina 10:43, muscle 10:53, utilitaria 11:42, furgone 12:57; intero GT 12:19.
+  Zero urti, mai fuori. Niente terreno sopra l'asfalto (controllato ogni 2 m).
+- **Campionato** (richiesta del proprietario, 27 dicembre 2026): chi lo crea sceglie quali configurazioni metterci (caselle GP,
+  Intero, Nordschleife: da nessuna a tutte e tre). Quelle scelte ci sono sempre: se dalla pista di partenza non ci si
+  arriva, prendono il posto delle ultime gare (`calendario`, `circuiti.js`). Senza scelta c'è il GP, se capita. Sotto le
+  scelte si legge il calendario che viene fuori. I giri sono 3, 5 o 10; sulle due lunghe diventano 1, 2 o 3 (`giriSu`).
+- **Karussell e piccolo Karussell:** inclinati con le misure del laser (`BANCHE` in `circuiti.js`: asfalto 13-14%, lastre 36%
+  e 28%), larghi e lunghi come sulle foto aeree, lastre di cemento di 4 m con le fughe e cunetta all'interno; il Karussell
+  senza cordoli. `alzata(p, lat, avanti)` in `pista.js` è la quota di traverso: chi mette qualcosa accanto alla strada la usa. In
+  guida (`guida.js`) la pendenza tira verso l'interno e schiaccia l'auto: la GT a 72 km/h resta sulle lastre, in piano si
+  allargherebbe di 6 m. Il fondo si chiama `cemento` (tiene come l'asfalto, la scocca trema, un colpo ogni fuga). La
+  pendenza di traverso delle altre curve non c'è.
+- **Scritte per terra** (`karussell.js`): 11 zone fitte dove le mostrano le foto aeree (`SCRITTE` in `circuiti.js`), più una
+  ogni tanto. Parole del circolo o generiche, cuore, faccina, gatta, pollice, sagoma della pista, righe a scacchi: niente
+  nomi di persone, marchi o volgarità, che nella realtà ci sono (il repo è pubblico). Lettere a tratti, senza caratteri.
+- **Non c'è:** i nomi delle curve.
+- **Rifarle:** `luoghi-piste.py scarica`, `nordschleife.py scarica` (2,5 GB) e `scrivi`, `luoghi-piste.py scrivi <cartella>
+  nordschleife`, `npm run stamp`.
+
+## Traguardo e forma delle curve (26 dicembre 2026)
+
+- **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
+  mappa: sbagliato di 878 m a Monaco, di quasi mezzo giro a Silverstone (rettilineo vecchio), 250 m al Nürburgring, 190
+  in Canada, 67 a Suzuka, 10-40 a Melbourne, Spa e Interlagos; giusto (entro 10 m) sulle altre cinque.
+- **Come è misurato:** posizioni delle Formula 1 in griglia al via e all'inizio dei giri di qualifica (TracingInsights),
+  confrontate con le linee dell'Università Tecnica di Monaco (TUMFTM/racetrack-database, solo per controllo: non è
+  copiato niente) e con la differenza ufficiale tra le due linee.
+- **Partenza e arrivo:** su molte piste sono due linee diverse (Monza 309 m, Suzuka 300, Nürburgring 263). Nel gioco ce n'è
+  una sola, per griglia e tempi: quella di **partenza**.
+- **Curve:** la forma si ammorbidiva troppo e tagliava le curve strette fino a 10 m (la S dopo il tunnel di Monaco quasi
+  spariva; il giro di Monaco era 123 m più corto). Ora si sta entro circa 3 m dalla mappa e il giro è lungo il giusto;
+  le curve larghe si ammorbidiscono di più, le strette no (`definizione()`).
+- **Tutto è in metri dal traguardo:** se si sposta `VIA` o cambia la forma vanno rifatti, in quest'ordine, `quote.js`,
+  `fughe.js`, `luoghi.js`, e riviste a mano `BOX`, `MURI`, `GALLERIE`, i simboli di `particolari.js`, `MANO` e `A_MANO` negli
+  script e i tasti della pagina di prova.
+
+## Cartelli che si vedono (26 dicembre 2026)
+
+Chiesto dal proprietario: niente cartelloni dentro palazzi, tribune o scarpate. I numeri delle frenate e i cartelloni del
+circolo stanno in `public/binotto-gt/cartelli.js`: ognuno prende il primo posto dove chi guida lo vede.
+
+- **Numeri 200, 150, 100, 50:** dietro la barriera all'esterno della curva; se lì sono coperti, sopra il guardrail, poi
+  dall'altra parte. Se tra il numero e la frenata c'è un'altra curva stretta (tornante di Monaco) il numero non si mette.
+- **Cartelloni del circolo:** se un posto è coperto o in una scarpata si passa al successivo (fino a 10 per pista).
+- **Alberi:** non crescono tra gli occhi di chi guida e un cartello.
+- **Silverstone:** una passerella vera sta 7 m prima della linea e copriva il portale: fa lei da portale.
+- **Controllo:** raggi dagli occhi del pilota a 80, 60, 40 e 25 m verso 9 punti di ogni cartello, nella scena vera delle 13
+  piste: visti tutti (almeno 7 punti su 9 da due distanze).
+
+## Erba, ghiaia, vie di fuga, box e cartelli (26 dicembre 2026)
+
+- **Da dove vengono:** `scripts/fughe-piste.py` guarda le foto dal satellite Sentinel-2 del 2026 (dove è verde tutto
+  l'anno è erba, dove è grigio è asfalto) e prende la ghiaia dalle mappe OpenStreetMap; scrive `fughe.js`, a fasce di
+  metri dal bordo della strada, per lato. Un punto della foto è 10 m: il bordo può sbagliare di qualche metro. A
+  Melbourne la ghiaia (curve 3, 6, 10, 11 e 12) è messa a mano, perché le mappe non ce l'hanno. Montréal e Interlagos
+  non ne hanno. Monaco: asfalto dalla strada ai muri.
+- **Come si guida** (`fondo()` in `pista.js`): la via di fuga d'asfalto tiene quasi come la strada, l'erba scivola, la
+  ghiaia scivola e frena il triplo dell'asfalto, senza bloccare l'auto. **Il giro non vale** se tutte le ruote sono fuori da
+  strada e cordoli, anche sull'asfalto di fuga e nella corsia dei box.
+- **Barriere:** 24 m, fino a 42 all'esterno delle curve dove la via di fuga vera è più profonda; si avvicinano piano,
+  senza scalini, anche dove comincia il rettilineo dei box.
+- **Corsia dei box** (`BOX` in `circuiti.js`): entrata, uscita e lato misurati sulle foto. **Spa è quella delle gare
+  GT**: 1602 m, gira dentro la Source (lì si stringe), scende, passa a destra dell'Eau Rouge staccata dalla pista e
+  rientra dopo il Raidillon, verso 1400 m; da 750 m il percorso è letto sulla foto (`BOX.spa`; prima finiva a 822 m). Per ora si vede e ci si può
+  passare: niente soste né limite di velocità. Monaco non ce l'ha: starebbe dietro il muro.
+- **Muretto dei box di Spa** (27 dicembre 2026, richiesta del proprietario; `MURETTI` in `circuiti.js`): letto sulla foto,
+  da 375 m (uscita della Source, cuscino rosso) a 906 m (cuscino giallo), a 30 cm dal bordo della strada, spesso 1 m e fino
+  a 2,6 davanti ai box. Si urta dalle due parti (`urtaBarriere`); nella corsia si entra prima della Source o subito dopo.
+  Le altre piste non ce l'hanno. Disegno: `muretto3d` in `fuori-3d.js`. La rete sopra il muretto non c'è.
+- **Cartelli 200, 150, 100, 50** (`pista.frenate`): dove una GT deve togliere almeno 45 km/h, contati dal punto in cui
+  comincia la curva, all'esterno, dietro la barriera. Due frenate a meno di 210 m: solo la prima.
+- **Suono nel tunnel** (`galleria()` in `motori.js`): echi di soffitto e muri, coda lunga sempre più cupa, bassi più
+  forti, meno vento; cresce in 20 m entrando e all'uscita il motore torna asciutto mentre la coda si spegne.
+- Prova: `tests/binotto-gt-fughe.test.mjs`.
+
+## Cordoli (27 dicembre 2026, richiesta del proprietario)
+
+«Devono avere lunghezza, larghezza, inclinazione e altezza precise, prendi riferimenti online.» Prima erano una striscia
+piatta uguale dappertutto. Ora ogni cordolo ha inizio, fine, lato, larghezza e forma sua (`public/binotto-gt/cordoli.js`), si
+vede in rilievo (`cordoli-3d.js`) e l'auto con le ruote sopra sale o scende e si inclina (`appoggio` in `pista.js`: al
+massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: la guida approvata resta quella.
+
+**Che cosa è misurato e che cosa no** (da dire sempre così, non «tutto preciso»):
+
+| Piste | Posizione, lunghezza, larghezza | Altezza e inclinazione |
+| --- | --- | --- |
+| Nürburgring GP, intero, Nordschleife | misurate sulle foto aeree (20 cm a punto); a regola dove gli alberi coprono | norme FIA |
+| Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
+| Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m); all'Eau Rouge larghezze misurate | norme FIA, più i dati pubblicati (`NOTE`) |
+| Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
+| Monaco, Silverstone, Melbourne | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
+| Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |
+
+L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
+
+- **Forme** (`TIPI`, dalle norme FIA per i disegni dei circuiti): *Vallelunga* sale piano a +5 cm (interno); *smussato* sale
+  dritto e finisce in piano a +5 cm (interno, Monza); *Melbourne* o negativo scende a -5 cm (uscita); *doppio negativo*
+  scende a -2,5 e poi -5 cm (interno dell'Eau Rouge, uscita della Variante Alta); *basso*, -2,5 cm (interni di Barcellona).
+  In testa e in coda nascono e muoiono in 2 m.
+- **Regole dove manca la misura** (`daRegole`): interno attorno alla punta della curva, uscita da poco dopo la punta fino a
+  12-50 m sul rettilineo (di più se si esce forte), entrata solo nelle curve strette dopo un rettilineo. Larghi 1,2 m
+  dentro e in entrata, 2 m in uscita (la misura usuale delle piste di Formula 1); Monaco 0,8 e 1 m, stretta tra i muri.
+- **Misura sulle foto:** `python scripts/cordoli-piste.py <cartella> <pista>…` raddrizza la foto lungo la pista e cerca i
+  blocchi colorati (`cordoli-misure.js`). Le letture a occhio sono nello script (`TUTTI`, `TOGLI`, `METTI`), controllate col
+  passo dei blocchi. Un bordo può sbagliare di 20-40 cm di traverso (di più a Suzuka) e di un paio di metri in lunghezza.
+  Il Karussell resta senza cordoli.
+- **Colori e blocchi veri:** Spa rossi e gialli da 2,4 m, Hockenheim azzurri e bianchi da 2,5 m, Suzuka fitti da 0,85 m,
+  Barcellona da 1,75 m, Red Bull Ring da 2,5 m, Nürburgring GP da 2,9 m, Nordschleife da 2 m. Le file verdi e bianche dietro
+  alcuni cordoli non ci sono.
+- **Altri colori veri:** Monza rosso, bianco, verde, bianco da 2,1 m; Imola a strisce per
+  il lungo dentro e in entrata (bianca verso la strada, rossa dietro, teste tutte bianche: `A_STRISCE` in `cordoli.js`), a
+  denti verdi e bianchi da 0,8 m i cordoli larghi, quasi tutti in uscita; Interlagos verdi e bianco crema
+  da 1,25 m; Montréal rossi e bianchi da 1,3 m. A Monza e Montréal gli alberi coprono dei tratti: lì può mancare un cordolo.
+  I dossi gialli e arancioni messi dietro ad alcuni cordoli non ci sono.
+- **Foto:** servizi delle regioni e degli stati, aperti nella rete dell'ambiente col sì del proprietario; i crediti sono nel
+  menu del gioco. **Dove non si può:** Monaco, la foto dell'IGN mostra le strade di tutti i giorni, senza i cordoli della
+  gara; Silverstone, l'Environment Agency lì ha solo rilievi laser, nessuna foto; Melbourne, Vicmap è a pagamento e le foto
+  libere del Comune (2018 e 2020) sono di prima dei lavori alla pista del 2021-22.
+- **Fonti:** [FIA, disegni dei circuiti](https://www.fia.com/sites/default/files/regulation/file/List%20of%20Requirements%20for%20the%20Circuit%20Drawing%20-%20published%20on%2018.12.2012_0.pdf),
+  [doppio cordolo](https://www.autosport.com/f1/news/f1-track-limits-solutions-being-explored-by-the-fia-4998515/4998515/),
+  [Red Bull Ring](https://www.autosport.com/f1/news/why-new-perfect-red-bull-ring-kerb-solution-could-banish-f1s-track-limits-problem/10627868/),
+  [Barcellona](https://new.pitpass.com/59016/Changes-at-Barcelona), [Spa](https://speedcafe.com/changes-and-track-limits-for-spa-francorchamps/),
+  [Monza](https://www.motorsport.com/f1/news/how-the-controversial-kerb-changes-have-really-altered-monza/10649313/),
+  [Imola](https://www.autosport.com/f1/news/imola-brings-back-gravel-traps-to-help-drive-away-f1s-track-limits-problem/10611372/),
+  [Melbourne](https://the-race.com/formula-1/two-big-track-changes-melbourne-f1-crashes); molte lette solo nel riassunto della ricerca,
+  perché la rete della sessione non apriva i siti.
+- **Eau Rouge e Raidillon** (27 dicembre 2026, richiesta del proprietario: «i cordoli e gli spazi fuori pista devono essere
+  identici»): da 780 a 1480 m i lati sono copiati dalla foto aerea (SPW, primavera 2025, 20 cm a punto).
+  - *Cordoli:* larghezza che cambia lungo il cordolo (`larghi` in `NOTE`): il primo a sinistra va da 40 cm a 4,7 m; blocchi
+    misurati uno per uno (da 4,2 a 5 m un rosso più un giallo, il rosso un po' più corto); striscia verde dietro due di loro.
+  - *Per terra:* `models/spa-fuori.png`, la foto ridotta a dieci colori: onde rosse, gialle, bianche e nere, fascia verde,
+    uscita dei box, prato. Dove è dipinto si guida come sull'asfalto di fuga, sul prato si scivola (`fuori-pista.js`).
+  - *Muri:* alla distanza vera (prima fino a 20 m fuori posto): blocchi rossi e gialli, muro verde (`fuori-3d.js`); i guardrail
+    sono quelli di tutte le piste («Barriere»).
+  - *Diverso dal vero:* la strada resta larga 12 m come nel resto del gioco (le righe bianche vere distano circa 10 m); a
+    destra, tra 826 e 938 m, dove la foto mostra muretto e box, c'è asfalto; le altezze del terreno accanto sono quelle
+    della strada.
+  - Si rifà con `python scripts/fuori-pista.py <cartella delle foto>` e `npm run stamp`; per un'altra curva si aggiunge una
+    zona in `ZONE` (e il nome del suo disegno in `fuori-3d.js`).
+- **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.
+- **Guardarli:** `/_prova-gt-cordoli.html?pista=spa&n=4` (◀ ▶ per passare al successivo, «dall'alto»), con le misure scritte.
+  Prova: `tests/binotto-gt-cordoli.test.mjs`.
+
+## Barriere (27 dicembre 2026, richiesta del proprietario)
+
+«Sostituire le barriere dei circuiti, non a pallini come sono ora ma con muretti e guardrail come nella realtà, studia i
+circuiti prima.» Prima erano un nastro con le gomme disegnate a cerchi, uguale su tutte le piste. **Cambia solo quello che
+si vede:** posizione, urti, guida e tempi sono quelli di prima.
+
+- **Guardrail:** tre lame d'acciaio ondulate, alto circa 1,1 m, paletti dietro ogni 4 m. **Muretto:** blocchi di cemento da
+  4 m col piede largo, alto 1,1 m, coi cartelli del circolo. **Rete:** maglia e pali fino a 3,6 m, davanti alle tribune.
+- **Dove c'è cosa** (`barriere.js`), in quest'ordine (all'Eau Rouge prima di tutto i muri colorati copiati dalla foto,
+  `fuori-3d.js`: lì non c'è altro davanti):
+  1. quello che dice la mappa (`barriere-misure.js`, da OpenStreetMap: solo i tratti con scritto guardrail, new jersey o
+     cemento, perché «muro» da solo non dice il materiale);
+  2. parapetto di cemento sul ponte di Suzuka, muretto sul rettilineo dei box;
+  3. la regola della pista (`REGOLE`): guardrail quasi dappertutto; Melbourne tutta muretti; Montréal, Silverstone e
+     Interlagos muretti sui dritti e guardrail nelle curve; Monaco tutta guardrail, anche al traguardo.
+- **Che cosa è misurato e che cosa no** (da dire sempre così):
+
+| Piste | Materiale |
+| --- | --- |
+| Nordschleife (97% del giro), Nürburgring intero (79%), Montréal (54%) | dalla mappa, il resto a regola |
+| Spa (6%), Monza (6%), Silverstone (3%) | quei tratti dalla mappa, il resto a regola |
+| le altre | tutto a regola: la mappa non dice il materiale |
+
+  Le regole vengono da quello che si sa dei circuiti, non da una misura. Le misure dei pezzi sono quelle usuali, non
+  prese pista per pista. Le reti seguono le tribune vere di `luoghi.js`.
+- **Non ci sono** le protezioni di gomme o di plastica davanti alle barriere, che nella realtà stanno in fondo alle vie di
+  fuga: il proprietario ha chiesto muretti e guardrail.
+- **Disegno** (`barriere-3d.js`): dentro le curve strette la linea non fa più nodi e le punte sono arrotondate (scarto dal
+  limite degli urti: circa un metro). In pezzi da 500 m (`aPezzi`). In più rispetto a prima: 9-18 disegni e 11-55 mila
+  facce a fotogramma in media. **Da provare:** la fluidità su un computer vero.
+- **Rifare il materiale:** `python scripts/luoghi-piste.py scarica <cartella> infrastructure`, `python
+  scripts/barriere-piste.py <cartella>`, `npm run stamp`. Va rifatto se cambia `VIA` o la forma di una pista.
+- **Guardarle:** `/_prova-gt-barriere.html?pista=monaco&s=200` (metri dal traguardo; da chi guida, di lato, dall'alto).
+  Prova: `tests/binotto-gt-barriere.test.mjs`.
+
+## Luoghi veri (26 dicembre 2026, richiesta del proprietario)
+
+«Aggiungi eventuali tunnel tipo a Monaco e trova particolari per ogni pista, popola un po' di più la mappa con dettagli
+reali presenti nei vari circuiti, cerca online.»
+
+- **Da dove vengono:** edifici, tribune, laghi e mare, boschi, alberi, ghiaia e ponti sono quelli delle mappe
+  (OpenStreetMap, distribuite da Overture Maps, licenza ODbL: il nome della fonte sta in testa a `luoghi.js` e nel menu
+  del gioco), messi al loro posto con circa 5 metri di errore. `scripts/luoghi-piste.py` li scarica e scrive
+  `public/binotto-gt/luoghi.js` (200 KB, 80 compressi): **va rilanciato se cambia la forma di una pista o una
+  barriera**, perché tutto quello che cade dentro le barriere è già stato tolto o spostato fuori.
+- **Codice:** `particolari.js` costruisce la scena da `luoghi.js` e i simboli fatti a mano; `disegni.js` le immagini su
+  canvas; monti e letti dei laghi in `rilievo.js`. Solo da vedere: guida e urti non cambiano, tranne le barriere del
+  tunnel e di Monaco. L'Autodromo Binotto resta com'era.
+- **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 595 a 950 m dal nostro
+  traguardo): lì le barriere stanno a 3 m dalla strada, parete verso la montagna, pilastri e porto dall'altra parte,
+  luci sul soffitto e l'albergo sopra.
+- **Monaco coi muri vicini** (26 dicembre 2026, scelta del proprietario: «Stringi Monaco»): barriere a 4 m dalla strada
+  su tutto il giro invece di 24, più larghe solo nelle tre vie di fuga (Mirabeau 11 m, chicane del porto e Sainte-Dévote
+  14 m): `MURI` in `circuiti.js`. La strada resta larga 12 m. Così i palazzi veri stanno accanto alla pista. Una corsa col
+  pilota di prova: zero urti con tutti e cinque i veicoli.
+- **Ponti sopra la pista:** Spa, Monza (due passerelle e la sopraelevata), Imola, Montréal, Barcellona, Silverstone,
+  Hockenheim, Nürburgring (quello coperto sul traguardo), Interlagos, Monaco. Suzuka ha il suo incrocio.
+- **Simboli fatti a mano:** Monza l'anello di alta velocità con le curve sopraelevate (raggio e posto ricavati dai suoi
+  tre ponti) e il podio sui box; Imola le statue di Senna e Villeneuve; Suzuka ruota panoramica e montagne russe;
+  Montréal la Biosfera, le boe del bacino e la città in fondo; Melbourne vele sul lago e grattacieli; Barcellona la torre
+  segnapunti; Silverstone il tetto della Wing; Nürburgring il castello e le montagne russe; Interlagos torri dell'acqua e
+  città; Red Bull Ring il toro nell'arco e le montagne; Monaco barche, Casinò, piscina, monti.
+- **Dal 27 dicembre 2026 i simboli famosi sono i modelli di Blender** (`oggetti-posti.js`, `oggetti.js`; elenco, posti e prove in
+  `docs/oggetti-piste.md`). Nel codice restano Villeneuve, montagne russe, boe, piscina, monti e città lontane.
+- **Fatti a occhio, non misurati:** il punto preciso delle due statue di Imola e della torre di Barcellona, le tribune
+  provvisorie di Suzuka, Montréal, Melbourne, Monaco e Interlagos (la mappa non le ha), le sagome delle città lontane,
+  l'altezza degli edifici che sulla mappa non ce l'hanno.
 
 ## Prove
 

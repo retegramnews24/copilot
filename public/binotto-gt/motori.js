@@ -257,7 +257,39 @@ export function mescola(regimi, giri) {
   return pesi;
 }
 
+// Come risponde un tunnel stradale a un colpo secco (il tunnel di Monaco: 18 m tra i muri, soffitto a 6,4 m): prima gli
+// echi staccati di soffitto e muri, che rimbalzano avanti e indietro, poi la coda, circa 2 secondi, che diventa sempre
+// più cupa perché il cemento si mangia prima gli acuti.
+function rimbombo(ctx, secondi = 2.4) {
+  const sr = ctx.sampleRate,
+    n = Math.round(sr * secondi),
+    ir = ctx.createBuffer(2, n, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    let y = 0;
+    for (let i = Math.round(sr * 0.012); i < n; i++) {
+      const t = i / sr,
+        taglio = 0.12 + 0.6 * Math.exp(-t * 3.2);
+      y += taglio * (Math.random() * 2 - 1 - y);
+      d[i] = (y / Math.sqrt(taglio)) * Math.exp((-6.9 * t) / 2) * Math.min(1, t / 0.05) * 0.5;
+    }
+    // soffitto (11 m di strada in più) e muri (da una parte e dall'altra, diversi nelle due orecchie)
+    for (const [metri, forza] of [
+      [11, 0.9],
+      [c ? 15 : 21, 0.8]
+    ])
+      for (let k = 1; k <= 9; k++) {
+        const i = Math.round(((metri * k) / 343) * sr);
+        for (let j = 0; j < 40 && i + j < n; j++)
+          d[i + j] += forza * 0.74 ** k * (k % 2 ? 1 : -1) * Math.exp(-j / (4 + 3 * k)) * 1.6;
+      }
+  }
+  return ir;
+}
+
 export function creaSuoni() {
+  let tunnel = null,
+    chiuso = 0;
   let ctx = null,
     uscita,
     bus,
@@ -354,6 +386,7 @@ export function creaSuoni() {
     o.stop(t + dura + 0.02);
   }
   // colpo secco di aria (scoppiettio, urto, innesto): rumore filtrato che si spegne
+  let lastra = 0; // quando è passata l'ultima fuga tra due lastre
   function botto(t, f, forza, dura, q = 1.2) {
     const s = ctx.createBufferSource(),
       g = ctx.createGain(),
@@ -401,6 +434,19 @@ export function creaSuoni() {
       eco.buffer = ir;
       ecoVol.gain.value = 0.12;
       bus.connect(eco).connect(ecoVol).connect(uscita);
+      // in galleria: rimbombo dei muri di cemento e bassi che si gonfiano; i volumi li muove galleria()
+      const volta = ctx.createConvolver(),
+        voltaVol = ctx.createGain(),
+        bassi = ctx.createBiquadFilter(),
+        bassiVol = ctx.createGain();
+      volta.buffer = rimbombo(ctx);
+      voltaVol.gain.value = bassiVol.gain.value = 0;
+      bus.connect(volta).connect(voltaVol).connect(uscita);
+      bassi.type = 'bandpass';
+      bassi.frequency.value = 170;
+      bassi.Q.value = 0.8;
+      bus.connect(bassi).connect(bassiVol).connect(uscita);
+      tunnel = { aria: ecoVol.gain, volta: voltaVol.gain, bassi: bassiVol.gain };
       const bianco = rumore(2.3, 1),
         scuro = rumore(2.9, 0.06);
       rombo = rumore(1.7, 0.35);
@@ -418,7 +464,21 @@ export function creaSuoni() {
       const fi = filtro('bandpass', 5000, 14);
       fi.connect(bus);
       turbo = { ...ciclo(bianco, fi), f: fi };
+      const q = chiuso;
+      chiuso = -1;
+      this.galleria(q); // partenza già dentro il tunnel
       monta(scelto);
+    },
+    // quanto si è dentro un tunnel (0 aria aperta, 1 dentro): uscendo il motore torna subito asciutto, la coda si spegne
+    // da sola alle spalle
+    galleria(quanto) {
+      if (quanto === chiuso) return;
+      chiuso = quanto;
+      if (!tunnel) return;
+      const t = ctx.currentTime;
+      tunnel.volta.setTargetAtTime(2.4 * quanto, t, 0.06);
+      tunnel.bassi.setTargetAtTime(quanto, t, 0.06);
+      tunnel.aria.setTargetAtTime(0.12 * (1 - quanto), t, 0.06);
     },
     veicolo(chi) {
       if (chi === scelto) return;
@@ -468,8 +528,9 @@ export function creaSuoni() {
       }
       gasPrima = gas;
       // gomme: stridono sull'asfalto, sull'erba no
-      const dura = a.ruote.filter(w => w.fondo !== 'erba'),
-        fuori = 4 - dura.length;
+      const dura = a.ruote.filter(w => w.fondo !== 'erba' && w.fondo !== 'ghiaia'),
+        fuori = 4 - dura.length,
+        sassi = a.ruote.filter(w => w.fondo === 'ghiaia').length;
       const stride =
         (dura.reduce((s, w) => s + w.scivola, 0) / 4) * Math.min(1, Math.max(V, a.slitta * 10) / 9);
       const balla = Math.sin(t * 23) * 40 + Math.sin(t * 61) * 25;
@@ -477,11 +538,14 @@ export function creaSuoni() {
       gomme.c.g.setTargetAtTime(stride * stride * 0.55, t, 0.04);
       gomme.a.frequency.setTargetAtTime(640 + V * 6 + balla, t, 0.02);
       gomme.b.frequency.setTargetAtTime(1080 + V * 9 + balla * 1.6, t, 0.02);
-      terra.g.setTargetAtTime(Math.min(1, V / 16) * (0.1 + fuori * 0.28), t, 0.05);
-      terra.r.setTargetAtTime(0.7 + V / 55, t, 0.05);
-      vento.g.setTargetAtTime(Math.min(0.3, (V / 70) ** 2 * 0.26), t, 0.1);
+      terra.g.setTargetAtTime(Math.min(1, V / 16) * (0.1 + fuori * 0.28 + sassi * 0.3), t, 0.05);
+      terra.r.setTargetAtTime(0.7 + V / 55 + sassi * 0.35, t, 0.05);
+      vento.g.setTargetAtTime(Math.min(0.3, (V / 70) ** 2 * 0.26) * (1 - 0.6 * chiuso), t, 0.1);
       vento.f.frequency.setTargetAtTime(380 + V * 13, t, 0.1);
       if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
+      // le fughe tra le lastre del Karussell: un colpo ogni 4 m
+      else if (a.ruote.some(w => w.fondo === 'cemento') && V > 5 && t - lastra > 4 / V)
+        ((lastra = t), botto(t, 80, 0.2, 0.06));
     },
     urto(forza) {
       if (ctx && rombo && forza > 1)
