@@ -15,8 +15,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 4 | Podio sospeso sulla corsia dei box | Monza | **approvato** (27 dicembre 2026) |
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | **approvata** (27 dicembre 2026) |
 | 6 | Casinò | Monaco | **approvato** (27 dicembre 2026) |
-| 7 | Yacht e barche del porto | Monaco | da guardare dal proprietario |
-| 8 | Biosfera dell'Expo 67 | Canada | |
+| 7 | Yacht e barche del porto | Monaco | **approvati** (27 dicembre 2026) |
+| 8 | Biosfera dell'Expo 67 | Canada | da guardare dal proprietario |
 | 9 | Castello di Nürburg | Nürburgring e Nordschleife | |
 | 10 | The Wing, i box col tetto a lame | Silverstone | |
 | 11 | Torre segnapunti | Barcellona | |
@@ -127,3 +127,17 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** le barche sono scafi semplici (`barca` in `particolari.js`), da 6 a 56 m, sparse a decine: servono versioni
   leggere e copie ripetute (stesso modello disegnato più volte), non un modello intero per ogni barca.
 - In «Vista» acqua, banchina, bitte, cime, passerelle e tre persone: non si esportano.
+
+## 8. Biosfera di Montréal
+
+- `blender/biosfera-montreal.blend`, fatto da `blender/biosfera_montreal_build.py`, **sulle foto vere** (miniature di YouTube:
+  dal laghetto, dal drone, dall'alto, da sotto).
+- **La cupola** è alta 62 m e larga 76, le misure vere, ed è costruita come l'originale: triangoli fuori, esagoni dentro, aste a
+  stella tra le due reti. È aperta com'è oggi: i pannelli trasparenti del 1967 bruciarono nel 1976.
+- **Dentro:** piattaforma lunga a 27 m con tettoia di lamelle e tamburo tondo, piattaforme quadrate a 28 e 33 m, piattaforma bassa
+  verso l'ingresso, torre di vetro, torre degli ascensori, scale, museo a terra. Fuori: passerella d'ingresso e corpi bassi.
+- **Non fedele:** numero delle divisioni (16 per lato) e spessore dei tubi stimati; piattaforme e altezze interne stimate dalle foto;
+  il fondo della cupola è tagliato di netto a terra.
+- **Nel gioco oggi** c'è una sfera a fili col velo azzurro (`particolari.js`, circuito del Canada). Circa 180.000 triangoli, quasi
+  tutti nelle aste. La cupola è divisa in tre oggetti: da lontano basta `cupola_triangoli` (40.000), o le sue linee.
+- In «Vista» prato, laghetto, alberi e persone: non si esportano.
