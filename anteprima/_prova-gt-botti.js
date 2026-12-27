@@ -1,238 +1,177 @@
-// Binotto GT, il suono degli urti (docs/binotto-gt.md, «Fisica da pista»): per ora solo nella pagina di prova. Un urto vero
-// sono più rumori insieme: il tonfo della scocca, la lamiera che si accartoccia, la plastica che si spezza e i pezzi che
-// cadono; contro le gomme quasi solo tonfo. Finché si struscia c'è il raschio. Tutto fatto di rumore, mai note che
-// suonano: registrato una volta coi numeri a caso fissi, poi ogni colpo ne prende uno diverso.
+// Binotto GT, il suono degli urti (docs/binotto-gt.md, «Fisica da pista»): per ora solo nella pagina di prova. Sono
+// registrazioni vere (_prova-gt-registrati.js) messe insieme secondo il colpo: un tocco è un pannello che incassa, un botto è
+// uno scontro d'auto intero coi suoi pezzi; contro le gomme il colpo è sordo e la lamiera si sente appena. Il raschio,
+// finché si struscia, è cucito coi pezzetti della lamiera che cede nelle stesse registrazioni.
+import { REGISTRATI } from '/_prova-gt-registrati.js';
+
+const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 const dado = seme => () => {
   seme = (seme * 1664525 + 1013904223) >>> 0;
   return seme / 4294967296;
 };
-const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 
-// filtro passa banda che si può muovere (due poli)
-function banda(hz) {
-  let b = 0,
-    l = 0;
-  return (x, f, q) => {
-    const k = 2 * Math.sin((Math.PI * Math.min(f, hz / 6)) / hz);
-    l += k * b;
-    b += k * (x - l - b / q);
-    return b / q;
-  };
-}
-function normale(d, quanto = 0.9) {
-  const m = d.reduce((a, x) => Math.max(a, Math.abs(x)), 0);
-  if (m) for (let i = 0; i < d.length; i++) d[i] *= quanto / m;
+// da registrazioni di scontri a un raschio continuo: pezzetti presi dove la lamiera cede, sovrapposti uno sull'altro e
+// portati tutti alla stessa forza (la pressione, che va e viene, la mette chi li cuce). Si fa girare in tondo
+export function cuciRaschio(fonti, hz, seme = 7) {
+  const r = dado(seme),
+    n = Math.round(hz * 2.6),
+    d = new Float32Array(n);
+  let preme = 0.6;
+  for (let da = 0; da < n;) {
+    const f = fonti[Math.floor(r() * fonti.length)],
+      lungo = Math.round(hz * (0.07 + 0.09 * r())),
+      // il primo colpo non serve: solo quello che viene dopo, finché è ancora fitto
+      inizio = Math.round(hz * (0.05 + 0.6 * r())),
+      passo = 0.85 + 0.3 * r();
+    let e = 0;
+    const pezzo = new Float32Array(lungo);
+    for (let i = 0; i < lungo; i++) {
+      const p = inizio + i * passo,
+        k = Math.floor(p),
+        x = (f[k] || 0) + ((f[k + 1] || 0) - (f[k] || 0)) * (p - k);
+      pezzo[i] = x;
+      e += x * x;
+    }
+    const giusto = 1 / Math.max(0.01, Math.sqrt(e / lungo));
+    preme += (0.35 + 0.65 * r() - preme) * 0.6;
+    for (let i = 0; i < lungo; i++)
+      d[(da + i) % n] += pezzo[i] * giusto * preme * Math.sin((Math.PI * i) / lungo) ** 2;
+    da += Math.round(lungo * 0.3);
+  }
+  // i colpi più alti si schiacciano: deve grattare, non battere
+  let q = 0;
+  for (const x of d) q += x * x;
+  q = Math.sqrt(q / n);
+  for (let i = 0; i < n; i++) d[i] = 0.55 * Math.tanh(d[i] / (2.2 * q));
   return d;
 }
 
-// il tonfo: la scocca che incassa. Un colpo d'aria basso che scende, sporcato di rumore; sordo = contro le gomme
-export function registraTonfo(hz, seme, sordo) {
-  const r = dado(seme),
-    n = Math.round(hz * 0.42),
-    d = new Float32Array(n),
-    basso = banda(hz),
-    corpo = banda(hz);
-  let fase = 0;
-  const f0 = (sordo ? 74 : 96) * (0.9 + 0.2 * r());
-  for (let i = 0; i < n; i++) {
-    const t = i / hz,
-      w = r() * 2 - 1;
-    fase += (2 * Math.PI * (f0 * Math.exp(-t * 7) + 34)) / hz;
-    const sale = Math.min(1, t / 0.0025);
-    d[i] =
-      sale *
-      (Math.sin(fase) * Math.exp(-t * (sordo ? 13 : 17)) * 0.75 +
-        basso(w, sordo ? 120 : 170, 0.8) * Math.exp(-t * 14) * 2.6 +
-        corpo(w, sordo ? 260 : 480, 0.7) * Math.exp(-t * (sordo ? 26 : 34)) * (sordo ? 0.9 : 1.7));
-  }
-  return normale(d);
-}
-
-// lamiera che si accartoccia: tanti piccoli cedimenti fitti all'inizio e poi sempre più radi, ognuno un rumore corto con
-// la sua altezza; dura di più se il colpo è forte
-export function registraLamiera(hz, seme, dura) {
-  const r = dado(seme),
-    n = Math.round(hz * (dura + 0.15)),
-    d = new Float32Array(n);
-  let t = 0;
-  while (t < dura) {
-    const passato = t / dura,
-      f = 260 * 2 ** (r() * 3.3), // da 260 a 2600
-      lungo = 0.006 + 0.03 * r() * r(),
-      forte = (1 - passato) ** 1.6 * (0.35 + 0.65 * r()),
-      b = banda(hz),
-      c = banda(hz),
-      da = Math.round(t * hz),
-      quanti = Math.min(n - da, Math.round(lungo * 5 * hz));
-    const f2 = f * (1.4 + r() * 0.9);
-    for (let i = 0; i < quanti; i++) {
-      const s = i / hz,
-        w = r() * 2 - 1;
-      // la lamiera piegandosi cambia altezza: così non suona come una campana
-      const piega = 1 - 0.35 * Math.min(1, s / (lungo * 3));
-      d[da + i] +=
-        Math.min(1, i / 30) *
-        Math.exp(-s / lungo) *
-        forte *
-        (b(w, f * piega, 1.6) + 0.6 * c(w, f2 * piega, 2.2));
-    }
-    t += (0.0015 + 0.012 * passato + 0.03 * passato * passato) * (0.4 + 1.2 * r());
-  }
-  return normale(d);
-}
-
-// plastica e fibra che si spezzano: schiocchi secchi
-export function registraSchianto(hz, seme) {
-  const r = dado(seme),
-    n = Math.round(hz * 0.3),
-    d = new Float32Array(n);
-  for (let k = 0; k < 16; k++) {
-    const da = Math.round((k ? 0.13 * r() ** 1.7 : 0) * hz),
-      f = 1300 + 2700 * r(),
-      lungo = 0.0015 + 0.006 * r(),
-      forte = k ? 0.2 + 0.6 * r() : 1,
-      b = banda(hz);
-    for (let i = 0; i < lungo * 6 * hz && da + i < n; i++)
-      d[da + i] += b(r() * 2 - 1, f, 0.9) * Math.exp(-i / hz / lungo) * forte;
-  }
-  return normale(d);
-}
-
-// pezzi che ricadono sull'asfalto e rotolano via
-export function registraPezzi(hz, seme) {
-  const r = dado(seme),
-    n = Math.round(hz * 1.3),
-    d = new Float32Array(n);
-  for (let k = 0; k < 13; k++) {
-    let t = 0.08 + 0.55 * r(),
-      salto = 0.09 + 0.12 * r(),
-      forte = 0.25 + 0.75 * r() ** 2;
-    const f = 1100 + 3000 * r();
-    // ogni pezzo rimbalza due o tre volte, sempre più piano e più in fretta
-    for (let q = 0; q < 4; q++) {
-      const b = banda(hz),
-        da = Math.round(t * hz),
-        lungo = 0.002 + 0.004 * r();
-      for (let i = 0; i < lungo * 6 * hz && da + i < n; i++)
-        d[da + i] += b(r() * 2 - 1, f * (0.85 + 0.3 * r()), 1.1) * Math.exp(-i / hz / lungo) * forte;
-      t += salto * (0.8 + 0.4 * r());
-      salto *= 0.6;
-      forte *= 0.5;
-    }
-  }
-  return normale(d);
-}
-
-// il raschio, da far girare in tondo: carrozzeria che striscia su lamiera o cemento (dura), o sulle gomme (molle)
-export function registraRaschio(hz, seme, molle) {
-  const r = dado(seme),
-    n = Math.round(hz * 1.9),
-    coda = Math.round(hz * 0.12),
-    d = new Float32Array(n + coda),
-    bassa = banda(hz),
-    media = banda(hz),
-    alta = banda(hz);
-  let grana = 0,
-    onda = 0.5,
-    verso = 0.5;
-  for (let i = 0; i < n + coda; i++) {
-    const w = r() * 2 - 1;
-    // la pressione cambia di continuo e a scatti: è quello che fa sentire il contatto e non un soffio
-    if (r() < (molle ? 22 : 60) / hz) verso = r();
-    onda += (verso - onda) * (molle ? 0.0007 : 0.0016);
-    if (r() < (molle ? 120 : 420) / hz) grana = 0.4 + r();
-    grana *= molle ? 0.9985 : 0.996;
-    const preme = 0.25 + 0.75 * onda,
-      g = w * (0.35 + grana);
-    d[i] = molle
-      ? preme * (bassa(g, 150 + 60 * onda, 0.8) * 1.5 + media(g, 420 + 160 * onda, 0.9))
-      : preme *
-        (bassa(g, 300 + 120 * onda, 0.8) +
-          media(g, 950 + 500 * onda, 1.3) * 1.1 +
-          alta(g, 2500 + 900 * onda, 1.2) * 0.55);
-  }
-  for (let i = 0; i < coda; i++) d[i] = d[i] * Math.sqrt(i / coda) + d[n + i] * Math.sqrt(1 - i / coda);
-  return normale(d.slice(0, n), 0.8);
+// quali registrazioni e quanto forti: [nome, volume, altezza, taglio degli acuti (Hz), quanto dura (s, 0 = tutta)]
+export function strati(tipo, forza) {
+  const fra = (a, b) => limita((forza - a) / (b - a), 0, 1),
+    molle = tipo === 'gomme',
+    k = limita(Math.sqrt(forza / 20), 0, 1.25);
+  return (
+    molle
+      ? [
+          ['sordo', 1.9 * k, 0.85, 900, 0],
+          ['pieno', 1.9 * k * fra(0, 4), 0.8, 1300, 0],
+          ['pannello', 1.1 * k, 0.72, 1600, 0],
+          ['scontro', 1.1 * k * fra(4, 14), 0.86, 900 + 130 * Math.min(20, forza), 0]
+        ]
+      : [
+          ['sordo', 1.5 * k, 1, 1200, 0],
+          ['pannello', 1.25 * k * (1.6 - 0.6 * fra(1, 5)), 0.78, 1500 + 700 * Math.min(12, forza), 0],
+          // l'ammaccatura: solo l'attacco di uno scontro vero, corto finché il colpo è medio
+          [
+            'scontro',
+            1.9 * k * fra(1.2, 7),
+            0.94,
+            1300 + 900 * Math.min(14, forza),
+            forza > 9 ? 0 : 0.14 + 0.07 * forza
+          ],
+          ['lamiera', 0.5 * k * fra(2.5, 8), 0.7, 5000, 0],
+          ['ferro', 0.7 * k * fra(6, 14), 0.8, 7000, 0]
+        ]
+  ).filter(s => s[1] > 0.01);
 }
 
 export function creaBotti(suoni) {
   let voci = null,
+    arriva = null,
     volume = 1,
-    ultimo = 0,
+    ultimo = -1,
     prima = 0, // forza dell'ultimo colpo sentito
     lato = 0;
+  const usati = {};
   function prepara() {
     const ctx = suoni.contesto;
-    if (voci || !ctx || !suoni.uscita) return !!voci;
-    const hz = ctx.sampleRate,
-      nastro = dati => {
-        const b = ctx.createBuffer(1, dati.length, hz);
+    if (arriva || !ctx || !suoni.uscita) return arriva;
+    const apri = async testo => {
+      const b = await ctx.decodeAudioData(Uint8Array.from(atob(testo), c => c.charCodeAt(0)).buffer),
+        d = b.getChannelData(0);
+      // via il silenzio che l'MP3 mette in testa: l'urto deve suonare quando si vede
+      let da = 0;
+      while (da < d.length && Math.abs(d[da]) < 0.03) da++;
+      return { b, da: Math.max(0, da / b.sampleRate - 0.002) };
+    };
+    arriva = (async () => {
+      const tutte = {};
+      for (const [nome, lista] of Object.entries(REGISTRATI))
+        tutte[nome] = await Promise.all(lista.map(apri));
+      const giro = taglio => {
+        const dati = cuciRaschio(
+            tutte.scontro.map(v => v.b.getChannelData(0)),
+            ctx.sampleRate
+          ),
+          b = ctx.createBuffer(1, dati.length, ctx.sampleRate),
+          s = ctx.createBufferSource(),
+          f = ctx.createBiquadFilter(),
+          g = ctx.createGain(),
+          p = ctx.createStereoPanner();
         b.copyToChannel(dati, 0);
-        return b;
-      },
-      tre = f => [1, 2, 3].map(k => nastro(f(k * 97)));
-    const giro = dati => {
-      const s = ctx.createBufferSource(),
-        g = ctx.createGain(),
-        p = ctx.createStereoPanner();
-      s.buffer = nastro(dati);
-      s.loop = true;
-      g.gain.value = 0;
-      s.connect(g).connect(p).connect(suoni.uscita);
-      s.start();
-      return { g: g.gain, r: s.playbackRate, p: p.pan };
-    };
-    voci = {
-      tonfo: tre(k => registraTonfo(hz, k, false)),
-      sordo: tre(k => registraTonfo(hz, k, true)),
-      ammacca: tre(k => registraLamiera(hz, k, 0.16)),
-      accartoccia: tre(k => registraLamiera(hz, k + 5, 0.5)),
-      schianto: tre(k => registraSchianto(hz, k)),
-      pezzi: tre(k => registraPezzi(hz, k)),
-      duro: giro(registraRaschio(hz, 7, false)),
-      molle: giro(registraRaschio(hz, 8, true))
-    };
-    return true;
+        s.buffer = b;
+        s.loop = true;
+        f.type = 'lowpass';
+        f.frequency.value = taglio;
+        g.gain.value = 0;
+        s.connect(f).connect(g).connect(p).connect(suoni.uscita);
+        s.start();
+        return { g: g.gain, r: s.playbackRate, p: p.pan, f: f.frequency };
+      };
+      tutte.duro = giro(5000);
+      tutte.molle = giro(600);
+      voci = tutte;
+      return true;
+    })();
+    arriva.catch(e => console.warn('Binotto GT, suoni degli urti non pronti', e));
+    return arriva;
   }
-  function suona(nome, forte, { alto = 1, dopo = 0, largo = 9000 } = {}) {
-    if (forte < 0.01) return;
+  function suona([nome, forte, alto, taglio, dura]) {
     const ctx = suoni.contesto,
-      t = ctx.currentTime + dopo,
+      t = ctx.currentTime,
+      // mai due volte di fila la stessa
+      n = voci[nome].length,
+      quale = (usati[nome] =
+        ((usati[nome] ?? Math.floor(Math.random() * n)) + 1 + Math.floor(Math.random() * (n - 1))) % n),
+      { b, da } = voci[nome][quale],
       s = ctx.createBufferSource(),
       g = ctx.createGain(),
       f = ctx.createBiquadFilter(),
       p = ctx.createStereoPanner();
-    s.buffer = voci[nome][Math.floor(Math.random() * 3)];
-    s.playbackRate.value = alto * (0.92 + 0.16 * Math.random());
+    s.buffer = b;
+    s.playbackRate.value = alto * (0.94 + 0.12 * Math.random());
     f.type = 'lowpass';
-    f.frequency.value = largo;
-    g.gain.value = forte * volume;
+    f.frequency.value = taglio;
+    f.Q.value = 0.5;
+    g.gain.value = forte * volume * (0.9 + 0.2 * Math.random());
+    if (dura) {
+      g.gain.setValueAtTime(g.gain.value, t + dura * 0.4);
+      g.gain.setTargetAtTime(0, t + dura * 0.4, dura * 0.3);
+    }
     p.pan.value = lato;
     s.connect(f).connect(g).connect(p).connect(suoni.uscita);
-    s.start(t);
+    s.start(t, da);
+    if (dura) s.stop(t + dura * 2.4);
   }
   return {
     prepara,
+    get pronti() {
+      return !!voci;
+    },
     mescola: v => (volume = v),
-    // una botta { tipo, forza (m/s), striscia, lato }; quanto = 1 per chi guida, meno se è lontana
-    colpo(b, quanto = 1) {
-      if (b.forza < 0.5 || !prepara()) return;
+    // una botta { tipo, forza (m/s), striscia, lato }
+    colpo(b) {
+      if (b.forza < 0.5) return;
+      prepara();
+      if (!voci) return;
       const t = suoni.contesto.currentTime;
       // lo stesso urto dura più passi: si sente di nuovo solo se arriva qualcosa di più forte
-      if (t - ultimo < 0.13 && b.forza < prima * 1.5) return;
+      if (ultimo >= 0 && t - ultimo < 0.13 && b.forza < prima * 1.5) return;
       ultimo = t;
       prima = b.forza;
       lato = limita(-b.lato * 0.55, -0.6, 0.6);
-      const f = b.forza,
-        molle = b.tipo === 'gomme',
-        // da un tocco (1 m/s) a un botto (20 m/s e oltre)
-        k = limita(Math.sqrt(f / 20), 0, 1.25) * quanto,
-        opaco = 1400 + 420 * Math.min(18, f);
-      suona(molle ? 'sordo' : 'tonfo', 1.5 * k, { alto: 1.12 - 0.22 * Math.min(1, f / 15), largo: opaco });
-      suona('ammacca', (molle ? 0.4 : 0.95) * k * limita((f - 0.5) / 3, 0.15, 1), { largo: opaco * 1.3 });
-      suona('schianto', (molle ? 0.25 : 0.6) * k * limita((f - 2.5) / 5, 0, 1), { largo: 7500 });
-      suona('accartoccia', (molle ? 0.45 : 1.05) * k * limita((f - 5) / 8, 0, 1), { alto: 0.9, dopo: 0.012 });
-      suona('pezzi', 0.42 * k * limita((f - 7) / 9, 0, 1), { largo: 8000 });
+      strati(b.tipo, b.forza).forEach(suona);
     },
     // ogni fotogramma: quanto si sta strusciando (m/s) e contro cosa; null = niente
     raschia(b) {
@@ -243,10 +182,12 @@ export function creaBotti(suoni) {
         ['molle', true]
       ]) {
         const v = voci[nome],
-          si = b && (b.tipo === 'gomme') === molle ? Math.min(1, b.striscia / 22) : 0;
-        v.g.setTargetAtTime((molle ? 0.62 : 0.5) * volume * Math.sqrt(si), t, si ? 0.02 : 0.07);
+          si = b && (b.tipo === 'gomme') === molle ? Math.min(1, b.striscia / 25) : 0;
+        v.g.setTargetAtTime((molle ? 0.56 : 0.41) * volume * Math.sqrt(si), t, si ? 0.025 : 0.08);
         if (!si) continue;
-        v.r.setTargetAtTime(0.75 + 0.4 * si, t, 0.05);
+        // più in fretta si struscia, più il raschio è acuto e aperto
+        v.r.setTargetAtTime(0.7 + 0.4 * si, t, 0.06);
+        v.f.setTargetAtTime(molle ? 350 + 500 * si : 1500 + 4500 * si, t, 0.06);
         v.p.setTargetAtTime(limita(-b.lato * 0.55, -0.6, 0.6), t, 0.05);
       }
     }

@@ -135,6 +135,28 @@ for (const [k, nome] of Object.entries(TOCCATE)) {
 $('tocca').oninput = () => ($('toccan').textContent = Math.round($('tocca').value * 100) + '%');
 $('tocca').onchange = () => $('tocca').blur();
 $('tocca').oninput();
+// ascolto dei suoni uno per uno
+let provaRaschio = null;
+for (const [nome, tipo, forza, striscia] of [
+  ['Tocco', 'auto', 1.5],
+  ['Botta', 'auto', 5],
+  ['Botto', 'auto', 14],
+  ['Schianto', 'muro', 28],
+  ['Gomme piano', 'gomme', 4],
+  ['Gomme forte', 'gomme', 18],
+  ['Raschio lamiera', 'auto', 0, 20],
+  ['Raschio gomme', 'gomme', 0, 25]
+]) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = nome;
+  b.onclick = () => {
+    if (forza) botti.colpo({ tipo, forza, lato: 0 });
+    else provaRaschio = { tipo, striscia, lato: 0, fino: performance.now() + 1800 };
+    b.blur();
+  };
+  $('ascolta').append(b);
+}
 // quello che un urto lascia per un attimo a telecamera e pad
 let scuote = 0,
   colpoPad = 0;
@@ -742,7 +764,8 @@ function quadro(ora) {
     auto.frena = c.freno > 0.05;
     if (forte) sentiUrto(forte);
     // strusciando si stacca e riattacca di continuo: il raschio non si interrompe per così poco
-    botti.raschia(ora - raschiaDa < 90 ? raschio : null);
+    botti.prepara();
+    botti.raschia(ora - raschiaDa < 90 ? raschio : provaRaschio?.fino > ora ? provaRaschio : null);
     trema(ora);
     suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
     suoni.aggiorna(auto);

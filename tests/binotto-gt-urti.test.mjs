@@ -16,7 +16,8 @@ registerHooks({
 const F = await import('/_prova-gt-fisica.js'),
   { urtaMuri, urtaAuto } = await import('/_prova-gt-urti.js'),
   { creaRivali } = await import('/_prova-gt-rivali.js'),
-  B = await import('/_prova-gt-botti.js');
+  B = await import('/_prova-gt-botti.js'),
+  { REGISTRATI } = await import('/_prova-gt-registrati.js');
 
 const fondo = () => ({ tipo: 'asfalto', presa: 1, rotola: 0.012, i: -1 });
 const dritta = largo => ({
@@ -116,15 +117,21 @@ function muro(gradi, kmh) {
   assert.ok(spigolo.gira > 2, 'di spigolo si gira');
   assert.ok(pieno.resta < 0.2 && pieno.gira < 0.3 && pieno.botta.avanti > 0.9, 'di muso ci si ferma dritti');
 }
-// i suoni: niente numeri rotti, e contro le gomme è più cupo che contro la lamiera
-for (const d of [
-  B.registraTonfo(48000, 1, false),
-  B.registraTonfo(48000, 1, true),
-  B.registraLamiera(48000, 1, 0.5),
-  B.registraSchianto(48000, 1),
-  B.registraPezzi(48000, 1),
-  B.registraRaschio(48000, 1, false),
-  B.registraRaschio(48000, 1, true)
-])
-  assert.ok(d.every(x => Math.abs(x) <= 0.91) && d.some(x => Math.abs(x) > 0.7));
+// i suoni: più forte il colpo, più registrazioni insieme; contro le gomme la lamiera resta cupa; il raschio non ha buchi
+{
+  const nomi = (tipo, f) => B.strati(tipo, f).map(x => x[0]);
+  for (const tipo of ['auto', 'muro', 'gomme'])
+    for (const f of [0.5, 1.5, 5, 14, 40])
+      for (const [nome, forte] of B.strati(tipo, f))
+        assert.ok(REGISTRATI[nome]?.length > 1 && forte < 3, nome);
+  assert.ok(!nomi('auto', 1).includes('scontro') && nomi('auto', 14).includes('scontro'));
+  assert.ok(B.strati('gomme', 10).every(x => x[3] < 2300));
+  const finto = [1, 2].map(k =>
+      Float32Array.from({ length: 48000 }, (_, i) => Math.sin(i * i * k) * Math.exp(-i / 9000))
+    ),
+    d = B.cuciRaschio(finto, 48000);
+  assert.ok(d.every(x => Math.abs(x) <= 0.55));
+  for (let i = 0; i < d.length; i += 4800)
+    assert.ok(d.slice(i, i + 4800).reduce((t, x) => t + x * x, 0) / 4800 > 0.001, 'raschio continuo');
+}
 console.log('PASS Binotto GT, urti nuovi: conta dove si tocca, in curva il dietro parte, muri e suoni.');
