@@ -299,7 +299,7 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 
 - `blender/tribuna-fuji.blend`, fatto da `blender/fuji_build.py`: gradinata lunga con il tetto bianco a pieghe.
 - **Misurato** col laser del 2019: posto, gradinata, 37 punte del tetto (una ogni 9,9 m), altezza da 24,4 a 27,5 m.
-- **A regola:** colonne, parapetti, parete dietro e fascia. La scritta è del circolo.
+- **A regola:** colonne, parapetti, parete dietro e fascia. La scritta è del circolo; nel gioco la copre una targa col nome della pista.
 - 2.975 triangoli, 24 KB.
 
 ## 21. Monte Fuji

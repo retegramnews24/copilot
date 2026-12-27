@@ -808,6 +808,21 @@ circolo stanno in `public/binotto-gt/cartelli.js`: ognuno prende il primo posto 
 - **Controllo:** raggi dagli occhi del pilota a 80, 60, 40 e 25 m verso 9 punti di ogni cartello, nella scena vera delle 13
   piste: visti tutti (almeno 7 punti su 9 da due distanze).
 
+## Nome del circuito al traguardo e sulla tribuna centrale (27 dicembre 2026)
+
+Chiesto dal proprietario: «scrivi il nome del circuito e non binotto gt su tutte le linee di start e nella tribuna centrale
+dei circuiti». I nomi sono quelli di `PISTE` (`circuiti.js`), in maiuscolo: una pista nuova li ha da sola.
+
+- **Traguardo:** «MONZA · TRAGUARDO» sull'arco, davanti e dietro (`portale` in `scena.js`); a Silverstone sulla passerella che fa
+  da arco (`ponte` in `particolari.js`). Le altre passerelle, i cartelloni e i muretti restano «BINOTTO GT» e «BINOTTOLAND».
+- **Tribuna centrale:** quella rivolta al rettilineo più vicina al traguardo, entro 100 m (`tribunaCentrale` in
+  `particolari.js`). L'insegna è sul bordo del tetto o, se non c'è, in cima alle gradinate; gli alberi non la coprono.
+  All'Autodromo le tribune sono quattro: il nome è sulle due di mezzo, «BINOTTOLAND» sulle altre.
+- **Fuji e Bahrain:** la tribuna è fatta in Blender con scritto «BINOTTOLAND». Il modello approvato non cambia: il gioco
+  ci mette sopra tre targhe col nome (`targhe` in `oggetti-posti.js`).
+- **Monaco e Nordschleife** non hanno tribune vicino al traguardo: lì il nome è solo sull'arco.
+- Gli altri palazzi fatti in Blender (box e torri) tengono le loro scritte. Binotto Rally ha una scena sua e non cambia.
+
 ## Erba, ghiaia, vie di fuga, box e cartelli (26 dicembre 2026)
 
 - **Da dove vengono:** `scripts/fughe-piste.py` guarda le foto dal satellite Sentinel-2 del 2026 (dove è verde tutto

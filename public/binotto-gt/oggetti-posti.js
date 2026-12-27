@@ -3,7 +3,8 @@
 // --- dove stanno: x, z, gira (dove guarda il davanti), pianta [x0, x1, z0, z1] nelle misure dell'oggetto: lì si tolgono
 // case, tribune e alberi delle mappe. cambio: oltre quanti metri basta la forma da lontano. base: tinta del piano sotto,
 // dove il terreno scende. su: metri sopra il terreno. piano: tutto sopra il punto più alto del terreno lì sotto.
-// centro: dove sta l'oggetto nel suo file, se non è all'origine.
+// centro: dove sta l'oggetto nel suo file, se non è all'origine. targhe: il nome del circuito sulle scritte della tribuna
+// centrale (il modello non cambia): posti [x, y, z] nelle misure dell'oggetto, larghe e alte.
 const verso = (x, z) => Math.atan2(x, z);
 // un punto accanto alla pista: metri dal traguardo, lato (1 sinistra), metri oltre la barriera
 function accanto({ punti: P, passo }, s, lato, oltre) {
@@ -175,7 +176,8 @@ const SITI = {
       gira: -0.002,
       cambio: 260,
       pianta: [-234, 262, -27, 19.4],
-      base: '#b4b1a8'
+      base: '#b4b1a8',
+      targhe: { posti: [-120, 0, 120].map(x => [x, 15.1, -0.04]), largo: 20, alto: 2.2 }
     },
     { file: 'monte-fuji', x: 0, z: 0, gira: GIRA_MONTE_FUJI, orizzonte: true }
   ],
@@ -188,7 +190,8 @@ const SITI = {
       gira: 0,
       cambio: 260,
       pianta: [-179, 179, -32, 0],
-      base: '#cdbfa5'
+      base: '#cdbfa5',
+      targhe: { posti: [-125, 0, 125].map(x => [x, 1.7, -1.7]), largo: 20, alto: 2.7 }
     },
     {
       file: 'torre-bahrain',

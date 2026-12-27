@@ -2,7 +2,8 @@
 // Ogni file in models/ ha per ogni oggetto una forma da vicino e una da lontano (`nome_vicino`, `nome_lontano`), metri,
 // terra a y = 0, davanti verso +z. Si caricano solo quelli della pista aperta. Solo da vedere: urti e guida non cambiano.
 import * as THREE from 'three';
-import { PASSO, R_MONZA, contorno, curveMonza, fuori, sitiDi } from './oggetti-posti.js?v=13a7318a6f';
+import { PASSO, R_MONZA, contorno, curveMonza, fuori, sitiDi } from './oggetti-posti.js?v=c088ec341c';
+import { scritta } from './disegni.js?v=59702b44c3';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 
 // quota(x, z): il piano della curva; ogni pezzo si inclina per seguirla
@@ -299,9 +300,23 @@ export function mettiOggetti(K) {
       o.name = s.nome || s.file;
       o.position.set(s.x, y, s.z);
       o.rotation.y = s.gira;
+      if (s.targhe) o.add(...targhe(s.targhe, K.pista.nome));
       K.scena.add(o);
     }, avvisa);
   }
+}
+// il nome del circuito sopra le scritte di una tribuna, coi colori delle altre insegne
+function targhe({ posti, largo, alto }, nome) {
+  const forma = new THREE.PlaneGeometry(largo, alto),
+    materiale = new THREE.MeshBasicMaterial({
+      map: scritta(nome.toUpperCase(), null, '#14151a', '#f2c230', Math.round((128 * largo) / alto), 128)
+    });
+  return posti.map(p => {
+    const t = new THREE.Mesh(forma, materiale);
+    t.name = 'nome-tribuna';
+    t.position.set(...p);
+    return t;
+  });
 }
 function basamento(pieni, q, giu, su, tinta) {
   const giro = [];

@@ -1,6 +1,7 @@
 // Binotto GT, i luoghi veri attorno alle piste (docs/binotto-gt.md, «Luoghi veri»): ci sono per tutte, stanno
 // fuori dalle barriere e il tunnel di Monaco ha i muri vicini alla strada.
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
 import { LUOGHI } from '../public/binotto-gt/luoghi.js';
 
@@ -19,7 +20,12 @@ function inPista({ x0, z0, ang, luoghi }) {
 }
 assert.deepEqual(
   Object.keys(LUOGHI).sort(),
-  [...PISTE.slice(1).filter(p => !p.lunga || p.id === 'lemans').map(p => p.id), 'nordschleife'].sort(),
+  [
+    ...PISTE.slice(1)
+      .filter(p => !p.lunga || p.id === 'lemans')
+      .map(p => p.id),
+    'nordschleife'
+  ].sort(),
   'tutte e solo le piste vere; le due lunghe del Nürburgring hanno un elenco solo'
 );
 
@@ -89,4 +95,26 @@ assert.ok(
   PISTE.every(({ id }) => id === 'monaco' || pistaDa(id).punti.every(p => !p.galleria)),
   'solo Monaco'
 );
-console.log('PASS Binotto GT, luoghi veri: tutte le piste, niente dentro le barriere, tunnel di Monaco.');
+
+// il nome del circuito sulla tribuna centrale: c'è ovunque, tranne dove vicino al traguardo non ci sono tribune
+// (all'Autodromo le tribune le fa scena.js; a Fuji e in Bahrain il nome sta sulle targhe del modello)
+registerHooks({
+  resolve: (nome, contesto, avanti) =>
+    avanti(
+      nome === 'three' ? new URL('../public/vendor/three/three.module.min.js', import.meta.url).href : nome,
+      contesto
+    )
+});
+const { tribunaCentrale } = await import('../public/binotto-gt/particolari.js'),
+  { sitiDi } = await import('../public/binotto-gt/oggetti-posti.js');
+assert.deepEqual(
+  PISTE.map(({ id }) => id).filter(id => {
+    const pista = pistaDa(id);
+    return !tribunaCentrale(pista) && !sitiDi(pista).some(s => s.targhe);
+  }),
+  ['autodromo', 'nordschleife', 'monaco'],
+  'tribuna centrale'
+);
+console.log(
+  'PASS Binotto GT, luoghi veri: tutte le piste, niente dentro le barriere, tunnel di Monaco, tribuna centrale.'
+);

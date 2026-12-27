@@ -7,8 +7,8 @@ import { largoCordolo, rialzo } from './cordoli.js?v=83dd23faa6';
 import { LARGHEZZA, alzata } from './pista.js?v=b17fc2326e';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
 import { LUOGHI } from './luoghi.js?v=f64d8ee6af';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=e0c1fb9a6f';
-import { faiPosto, R_MONZA } from './oggetti-posti.js?v=13a7318a6f';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=e3ac99e2c5';
+import { faiPosto, R_MONZA, sitiDi } from './oggetti-posti.js?v=c088ec341c';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -357,6 +357,7 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
   acqua(K, livelli);
   edifici(K);
   for (const t of L.tr || []) tribuna(K, t);
+  const libere = insegnaTribuna(K);
   for (const p of L.po || []) ponte(K, p);
   fughe(K);
   if (P.some(p => p.galleria)) galleria(K);
@@ -371,6 +372,7 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
   if (garage.pos.length) scena.add(garage.mesh(lamb({ map: facciataBox() })));
   if (luci.pos.length)
     scena.add(luci.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  return libere;
 }
 
 function acqua({ L, scena }, livelli) {
@@ -530,17 +532,22 @@ function edifici({ L, S, P, muri, pieni, suolo, r, sullaPista, garage, luci }) {
   }
 }
 
+// altezza del terreno di una tribuna, della prima fila e dell'ultima
+function quoteTribuna({ suolo, P, vicinoA }, [x, z, , , , alta]) {
+  const base = Math.max(suolo(x, z), Math.min(P[vicinoA(x, z)].y, suolo(x, z) + 3));
+  return { davanti: base + 1.4, dietro: base + Math.max(5, alta) };
+}
 // gradinate rivolte alla pista, col pubblico; quelle grandi hanno il tetto
-function tribuna({ folla, pieni, luci, suolo, P, vicinoA }, [x, z, lunga, fonda, gradi, alta, tetto]) {
+function tribuna(K, t) {
+  const { folla, pieni, luci, suolo } = K,
+    [x, z, lunga, fonda, gradi, , tetto] = t;
   const a = (gradi * Math.PI) / 180,
     vx = Math.sin(a),
     vz = Math.cos(a),
     ux = vz,
     uz = -vx;
   const v = (l, f, y) => [x + ux * l + vx * f, y, z + uz * l + vz * f];
-  const base = Math.max(suolo(x, z), Math.min(P[vicinoA(x, z)].y, suolo(x, z) + 3)),
-    davanti = base + 1.4,
-    dietro = base + Math.max(5, alta),
+  const { davanti, dietro } = quoteTribuna(K, t),
     sotto = Math.min(suolo(x, z), suolo(...[0, 2].map(i => v(0, -fonda / 2, 0)[i]))) - 4,
     m = lunga / 2,
     f = fonda / 2,
@@ -573,6 +580,85 @@ function tribuna({ folla, pieni, luci, suolo, P, vicinoA }, [x, z, lunga, fonda,
   );
   for (let l = -m + 1; l <= m; l += Math.max(8, (lunga - 2) / Math.max(1, Math.round(lunga / 20))))
     pieni.asta(v(l, -f - 0.6, sotto), v(l, -f - 0.6, su), 0.5, '#6f757c');
+}
+
+// la tribuna centrale: la più vicina al traguardo tra quelle rivolte al rettilineo, entro 100 m. Monaco e la Nordschleife non
+// ce l'hanno; a Fuji e in Bahrain è fatta in Blender, col nome sulle targhe (oggetti-posti.js)
+export function tribunaCentrale(pista) {
+  if (sitiDi(pista).some(s => s.targhe)) return null;
+  const p = pista.punti[0];
+  let scelta = null,
+    meglio = [100, 0];
+  for (const t of luoghiDi(pista)?.tr || []) {
+    const [x, z, lunga, , gradi] = t,
+      a = (gradi * Math.PI) / 180,
+      d = Math.abs((x - p.x) * p.tx + (z - p.z) * p.tz),
+      lat = (x - p.x) * p.sx + (z - p.z) * p.sz,
+      guarda = -Math.sign(lat) * (Math.sin(a) * p.sx + Math.cos(a) * p.sz),
+      manca = Math.max(0, d - lunga / 2);
+    if (Math.abs(lat) > 70 || guarda < 0.95) continue;
+    if (manca < meglio[0] || (manca === meglio[0] && d < meglio[1])) ((scelta = t), (meglio = [manca, d]));
+  }
+  return scelta;
+}
+// il nome del circuito sulla tribuna centrale: sul bordo del tetto o, dove non c'è, in cima alle gradinate; nel punto più
+// vicino al traguardo. Restituisce le linee di vista [strada, cartello] che gli alberi lasciano libere
+function insegnaTribuna({ pista, pieni, scena, suolo, P, vicinoA }) {
+  const t = tribunaCentrale(pista);
+  if (!t) return [];
+  const [x, z, lunga, fonda, gradi, , tetto] = t,
+    a = (gradi * Math.PI) / 180,
+    vx = Math.sin(a),
+    vz = Math.cos(a),
+    largo = Math.min(40, lunga - 2),
+    alto = Math.max(1.8, largo * 0.065),
+    fine = (lunga - largo) / 2,
+    l = Math.max(-fine, Math.min(fine, (P[0].x - x) * vz - (P[0].z - z) * vx)),
+    { dietro } = quoteTribuna({ suolo, P, vicinoA }, t),
+    f = tetto ? fonda * 0.35 + 0.15 : -fonda / 2 + 0.15,
+    y = tetto ? dietro + 4 : dietro + 0.4 + alto / 2,
+    v = (l, f, y) => [x + vz * l + vx * f, y, z - vx * l + vz * f];
+  const cartello = new THREE.Mesh(
+    new THREE.PlaneGeometry(largo, alto),
+    new THREE.MeshBasicMaterial({
+      map: scritta(
+        pista.nome.toUpperCase(),
+        null,
+        '#14151a',
+        '#f2c230',
+        Math.min(1024, Math.round((64 * largo) / alto)),
+        64
+      )
+    })
+  );
+  cartello.name = 'nome-tribuna';
+  cartello.position.set(...v(l, f, y));
+  cartello.rotation.y = a;
+  scena.add(cartello);
+  // il retro, e i paletti dove non c'è il tetto
+  const m = largo / 2,
+    q = f - 0.06;
+  pieni.faccia(
+    [
+      v(l - m, q, y - alto / 2),
+      v(l + m, q, y - alto / 2),
+      v(l + m, q, y + alto / 2),
+      v(l - m, q, y + alto / 2)
+    ],
+    null,
+    '#2a2d33'
+  );
+  if (!tetto)
+    for (const k of [-m + 1, 0, m - 1])
+      pieni.asta(v(l + k, q - 0.1, dietro - 1), v(l + k, q - 0.1, y), 0.3, '#2a2d33');
+  const qui = vicinoA(x + vz * l, z - vx * l);
+  return [60, 40, 25, 0].flatMap(prima => {
+    const o = P[(qui - Math.round(prima / pista.passo) + P.length) % P.length];
+    return [1 - m, 0, m - 1].map(k => {
+      const [cx, , cz] = v(l + k, f, y);
+      return [o.x, o.z, cx, cz];
+    });
+  });
 }
 
 // una passerella appena prima della linea (Silverstone) coprirebbe il portale: fa lei da portale
@@ -661,7 +747,7 @@ function ponte(K, [x, z, gradi, largo, tipo]) {
     alto = tipo === 0 ? 1.5 : 1.7,
     tex = scritta(
       ponteTraguardo(K.pista) && vicinoA(x, z) > K.n - VICINO / K.pista.passo
-        ? 'BINOTTO GT · TRAGUARDO'
+        ? K.pista.nome.toUpperCase() + ' · TRAGUARDO'
         : 'BINOTTO GT',
       null,
       tipo === 0 ? '#c8102e' : '#14151a',
@@ -685,7 +771,15 @@ function ponte(K, [x, z, gradi, largo, tipo]) {
 }
 
 // vie di fuga: asfalto (anche dipinto) e ghiaia stesi sul prato, negli stessi punti in cui li sentono le gomme (pista.js)
-const TINTE_FUGA = { 6: '#6b6d70', 1: '#8b8d8f', 3: '#b9564c', 4: '#4f7fae', 5: '#5f9378', 7: '#c47a35', 8: '#46415f' };
+const TINTE_FUGA = {
+  6: '#6b6d70',
+  1: '#8b8d8f',
+  3: '#b9564c',
+  4: '#4f7fae',
+  5: '#5f9378',
+  7: '#c47a35',
+  8: '#46415f'
+};
 function fughe({ P, n, scena, largo }) {
   const pezzi = { asfalto: { pos: [], uv: [], col: [] }, ghiaia: { pos: [], uv: [], col: [] } },
     c = new THREE.Color();

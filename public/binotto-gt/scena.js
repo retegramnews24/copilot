@@ -11,13 +11,13 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=7b51102a73';
+} from './particolari.js?v=2b9a5358f5';
 import { barriere3d } from './barriere-3d.js?v=16b4a321f5';
 import { fuori3d, muretto3d } from './fuori-3d.js?v=5bee95ebda';
 import { cordoli3d } from './cordoli-3d.js?v=ed41fafd41';
 import { LARGHEZZA, alzata } from './pista.js?v=b17fc2326e';
 import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=bbbe7519a6';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=4f0f87d95f';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=15eec93afe';
 
 const M = LARGHEZZA / 2;
 
@@ -261,14 +261,14 @@ export function creaScena(pista, renderer) {
     lontanoDx = M + 14;
   if (conCase && !veri) {
     const case_ = new THREE.Group();
-    tribune(case_, lontanoSx, rett);
+    tribune(case_, lontanoSx, rett, pista.nome);
     box(case_, lontanoDx, rett, pista.nome);
     if (pista.salite) seguiPista(case_, pista);
     scena.add(case_);
   }
-  if (veri) aggiungiLuoghi(scena, pista, suolo, livelli);
-  if (!ponteTraguardo(pista)) portale(scena, p0);
-  alberi(scena, pista, suolo, cartelli(scena, pista, suolo, luoghiDi(pista)));
+  const libere = veri ? aggiungiLuoghi(scena, pista, suolo, livelli) : [];
+  if (!ponteTraguardo(pista)) portale(scena, p0, pista.nome);
+  alberi(scena, pista, suolo, [...cartelli(scena, pista, suolo, luoghiDi(pista)), ...libere]);
   aPezzi(scena, o => pista.mappa || o.userData.barriera);
   return scena;
 }
@@ -348,7 +348,7 @@ function aPezzi(scena, quali, lato = 500) {
   }
 }
 
-function tribune(scena, z0, rett) {
+function tribune(scena, z0, rett, nome) {
   const pubblico = disegnaPubblico();
   // u corre lungo la salita (16 m, 8 file ogni 7,2 m), v lungo la tribuna (64 persone ogni 32 m)
   pubblico.repeat.set(1 / 7.2, 1 / 32);
@@ -383,11 +383,13 @@ function tribune(scena, z0, rett) {
       palo.position.set(cx + dx, 6.5, z0 - 17);
       scena.add(palo);
     }
+    // il nome del circuito su quella al centro (le due al centro, se sono pari), il circolo sulle altre
+    const testo = Math.abs(k - (quante - 1) / 2) < 1 ? nome.toUpperCase() : 'BINOTTOLAND';
     const insegna = new THREE.Mesh(
       new THREE.PlaneGeometry(40, 2.6),
-      new THREE.MeshBasicMaterial({ map: scritta('BINOTTOLAND', null, '#14151a', '#f2c230', 1024, 64) })
+      new THREE.MeshBasicMaterial({ map: scritta(testo, null, '#14151a', '#f2c230', 1024, 64) })
     );
-    insegna.position.set(cx, 12.4, z0 - 3.05);
+    insegna.position.set(cx, 12.4, z0 - 2.9); // davanti al bordo del tetto
     scena.add(insegna);
   }
 }
@@ -449,7 +451,7 @@ function box(scena, z0, rett, nome = 'Autodromo Binotto') {
   scena.add(corsia);
 }
 
-function portale(scena, p) {
+function portale(scena, p, nome) {
   const h = Math.atan2(p.tx, p.tz);
   const gruppo = new THREE.Group();
   const grigio = new THREE.MeshLambertMaterial({ color: 0x2a2d33 });
@@ -461,7 +463,7 @@ function portale(scena, p) {
   const trave = new THREE.Mesh(new THREE.BoxGeometry(LARGHEZZA + 5, 1.8, 0.8), grigio);
   trave.position.set(0, 7.2, 0);
   gruppo.add(trave);
-  const tex = scritta('BINOTTO GT', 'TRAGUARDO', '#c8102e', '#ffffff', 512, 96);
+  const tex = scritta(nome.toUpperCase() + ' · TRAGUARDO', null, '#c8102e', '#ffffff', 1024, 102);
   for (const verso of [1, -1]) {
     const cartello = new THREE.Mesh(
       new THREE.PlaneGeometry(LARGHEZZA + 4, 1.6),
