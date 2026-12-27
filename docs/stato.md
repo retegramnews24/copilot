@@ -24,7 +24,7 @@ giochi).
 - **Bahrain in Binotto GT (27 dicembre 2026, tribuna e torre approvate, su `staging`):** ultima del WEC, copiata da una foto dal satellite a
   1 m (`docs/binotto-gt.md`, «Bahrain»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`: serve un altro sì.
   **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio) e la ghiaia della curva 4.
-- **Paul Ricard in Binotto GT (27 dicembre 2026, palazzo dei box e passerella DA APPROVARE):** prima del GT World Challenge Europe,
+- **Paul Ricard in Binotto GT (27 dicembre 2026, palazzo dei box e passerella approvati, su `staging`):** prima del GT World Challenge Europe,
   copiata da foto a 20 cm e rilievo laser (`docs/binotto-gt.md`, «Paul Ricard»). Provata nell'anteprima e coi cinque veicoli in automatico.
   Non su `main`: serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito; il proprietario ha scelto di proseguire

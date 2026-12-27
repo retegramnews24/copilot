@@ -51,7 +51,7 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 
 Scelto dal proprietario dopo il WEC (27 dicembre 2026).
 
-1. [x] Paul Ricard (nel gioco; palazzo dei box e passerella in Blender da approvare). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
+1. [x] Paul Ricard (nel gioco; palazzo dei box e passerella in Blender approvati). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
    (`scripts/paulricard.py`); per Magny-Cours provare lì
 2. [ ] Brands Hatch
 3. [ ] Misano
