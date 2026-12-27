@@ -22,8 +22,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 11 | Torre segnapunti | Barcellona | **approvata** (27 dicembre 2026) |
 | 12 | Torri dell'acqua | Interlagos | **approvata** (27 dicembre 2026) |
 | 13 | Barche a vela del lago di Albert Park | Melbourne | **approvata** (27 dicembre 2026) |
-| 14 | Tribuna coperta del Raidillon | Spa | da guardare dal proprietario |
-| 15 | Da scegliere: nel codice non c'è ancora un simbolo | Hockenheim | |
+| 14 | Tribuna coperta del Raidillon | Spa | **approvata** (27 dicembre 2026) |
+| 15 | Südtribüne del Motodrom | Hockenheim | da guardare dal proprietario |
 
 ## 1. Toro di Spielberg
 
@@ -247,3 +247,19 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** Spa ha solo il bosco e le tribune comuni. Il terreno del gioco ha già la salita vera: la tribuna va appoggiata lì,
   col piano dei portici più alto della pista a valle.
 - In «Vista» la salita, le bande colorate, la roccia e il bosco: indicativi, non si esportano.
+
+## 15. Südtribüne del Motodrom, Hockenheim
+
+- `blender/tribuna-hockenheim.blend`, fatto da `blender/tribuna_hockenheim_build.py`. Simbolo scelto da Claude guardando le foto: è
+  l'edificio più grande del circuito e si vede da quasi tutto il Motodrom.
+- **Sulle foto vere** (miniature di YouTube): gradoni bassi curvi a settori colorati scoloriti dal sole, tribuna alta coi sedili blu
+  e la fascia bianca, cubo di vetro verde al centro, palchi a vetri e terrazza, cupola argentata che passa sopra e scende dietro
+  fin quasi a terra, archi e tralicci bianchi sui fianchi, due torri delle scale di cemento coi ballatoi.
+- **Da non confondere** con la tribuna Mercedes al tornante: simile, ma dietro ha le lettere G, H, J.
+- **È curva**: abbraccia la curva sud, raggio 78 m al muretto. Pista verso -Y, `z = 0` a terra, origine al centro del muretto davanti.
+- **Raccolte:** «Tribuna alta» (circa 31.000 triangoli), «Gradoni» (circa 41.000), «Pubblico» (circa 18.000, si può spegnere).
+- **Non fedele:** misure stimate dalle foto (alta 35 m, larga circa 120 m con le torri, gradoni circa 170 m); la scheda del circuito
+  non è raggiungibile da qui. Raggio della curva scelto, ordine dei colori indicativo, retro visto solo dall'alto e da lontano.
+- **Per il gioco:** la curva va adattata al raggio vero della pista (`R0` nello script); da lontano sedili come colore piatto.
+- **Nel gioco oggi** Hockenheim ha solo le tribune comuni.
+- In «Vista» la curva sud, il prato e i pini: indicativi, non si esportano.
