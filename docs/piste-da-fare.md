@@ -71,7 +71,7 @@ Scelto dal proprietario dopo il WEC (27 dicembre 2026).
    (`scripts/brandshatch.py`)
 3. [x] Misano (nel gioco; box e ponte pedonale in Blender approvati). Foto a 20 cm e laser liberi: Regione Emilia-Romagna,
    `servizigis.regione.emilia-romagna.it` (`scripts/misano.py`)
-4. [x] Magny-Cours (nel gioco; box e passerella in Blender da approvare). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
+4. [x] Magny-Cours (nel gioco; box e passerella in Blender approvati). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
    (`scripts/magnycours.py`)
 5. [ ] Zandvoort
 6. [ ] Hungaroring

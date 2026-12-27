@@ -851,7 +851,7 @@ la seconda fonte, `altezze` per edifici e alberi), che usa le funzioni di `scrip
 - **Strettoie:** all'Adelaide, al 180° e nella chicane finale due tratti di pista sono vicini: lì i muri si fermano a metà dello spazio che
   c'è (`STRETTE` nello script), quindi un po' prima di quelli veri.
 - **Interno dell'Adelaide:** è quasi uno spigolo, come nella foto; lì il cordolo è largo 1,2 m (`NOTE` in `cordoli.js`).
-- **In Blender** i box col tetto curvo e la passerella sulla linea di partenza (`docs/oggetti-piste.md`), da approvare.
+- **In Blender** i box col tetto curvo e la passerella sulla linea di partenza (`docs/oggetti-piste.md`), approvati.
 - **Pilota automatico:** GT con la fisica nuova 2:03,9 lanciato, 212 km/h; berlina 2:22,9; muscle car 2:26,3; utilitaria 2:35,3; furgone
   2:54,8. Due giri per veicolo, zero urti e mai fuori.
 - **Mancano:** il portale sottile a 1.186 m, le tettoie coi pannelli solari (solo in parte sulla mappa), il disegno vero delle tribune.

@@ -42,8 +42,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 31 | Tribuna centrale | Autodromo Binotto | **approvato** (27 dicembre 2026), nel gioco (`autodromo_build.py`, `tribuna-autodromo.blend`) |
 | 32 | Passerella ad arco | Autodromo Binotto | **approvato** (27 dicembre 2026), nel gioco (`autodromo_build.py`, `passerella-autodromo.blend`) |
 | 33 | Statua di Birzebugia | Autodromo Binotto | **approvato** (27 dicembre 2026), nel gioco (`autodromo_build.py`, `gatta-autodromo.blend`) |
-| 34 | Box col tetto curvo | Magny-Cours | **da approvare**, già nel gioco su `staging` in locale (`magnycours_build.py`, `box-magnycours.blend`) |
-| 35 | Passerella sulla partenza | Magny-Cours | **da approvare**, già nel gioco su `staging` in locale (`magnycours_build.py`, `ponte-magnycours.blend`) |
+| 34 | Box col tetto curvo | Magny-Cours | **approvato** (27 dicembre 2026), nel gioco (`magnycours_build.py`, `box-magnycours.blend`) |
+| 35 | Passerella sulla partenza | Magny-Cours | **approvato** (27 dicembre 2026), nel gioco (`magnycours_build.py`, `ponte-magnycours.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
