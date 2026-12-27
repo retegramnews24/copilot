@@ -5,7 +5,7 @@
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
-import { appoggio, localizza, postoGriglia } from './pista.js?v=4be9508d0b';
+import { appoggio, localizza, postoGriglia } from './pista.js?v=15912d4371';
 import { vestiAuto } from './modelli.js?v=24423e7c5f';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
@@ -18,7 +18,7 @@ import {
   giriDi,
   giriSu,
   nomePista
-} from './circuiti.js?v=6ab8353479';
+} from './circuiti.js?v=9d5269353b';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate

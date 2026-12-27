@@ -1,37 +1,61 @@
 // Binotto GT, i cordoli da vedere (docs/binotto-gt.md, «Cordoli»): la forma di traverso è quella di cordoli.js, la stessa
-// che sentono le gomme. Un disegno solo per tutta la pista (scena.js spezza le piste lunghe).
+// che sentono le gomme. Un disegno per tipo di colori (scena.js spezza le piste lunghe).
 import * as THREE from 'three';
-import { TIPI, RAMPA, rialzo } from './cordoli.js?v=2de808c9e2';
-import { alzata } from './pista.js?v=4be9508d0b';
+import { TIPI, RAMPA, STRISCE, largoA, rialzo } from './cordoli.js?v=c1f3ae54bc';
+import { alzata } from './pista.js?v=15912d4371';
 import { tela } from './disegni.js?v=59702b44c3';
 
 const ALTO = 0.022; // come l'asfalto: il bordo è a filo
 
+const TESTA = 10; // metri: le teste tutte bianche dei cordoli a strisce
+
+// torna le forme da mettere in scena: i cordoli a blocchi e, dove ci sono, quelli a strisce
 export function cordoli3d(pista, anisotropia) {
+  const gruppi = [false, true].map(a => [a, pista.cordoli.filter(q => !!q.strisce === a)]);
+  return gruppi.filter(g => g[1].length).map(([a, quali]) => disegnati(pista, quali, a, anisotropia));
+}
+function disegnati(pista, quali, strisce, anisotropia) {
   const tinte = pista.tinteCordoli,
     P = pista.punti,
     n = P.length,
     pos = [],
     uv = [],
     idx = [];
-  for (const q of pista.cordoli) {
-    // le sezioni: tutti i punti della pista che tocca, più inizio, fine e dove finiscono le rampe, al centimetro
-    const dove = [q.da, q.da + RAMPA, q.a - RAMPA, q.a];
-    for (let i = Math.ceil(q.da / pista.passo); i * pista.passo < q.a; i++) dove.push(i * pista.passo);
+  const pezzi = quali.flatMap(q => {
+    const t = strisce ? Math.min(TESTA, (q.a - q.da) / 4) : 0;
+    if (!t) return [[q, q.da, q.a, 1]];
+    // (nelle teste il disegno si ferma alla striscia bianca)
+    return [
+      [q, q.da, q.da + t, 0.45],
+      [q, q.da + t, q.a - t, 1],
+      [q, q.a - t, q.a, 0.45]
+    ];
+  });
+  for (const [q, inizio, fine, quanto] of pezzi) {
+    // le sezioni: tutti i punti della pista che tocca, più inizio, fine, dove finiscono le rampe e dove cambia larghezza
+    const dove = [
+      inizio,
+      fine,
+      ...[q.da + RAMPA, q.a - RAMPA, ...(q.larghi || []).map(l => l[0])].filter(s => s > inizio && s < fine)
+    ];
+    for (let i = Math.ceil(inizio / pista.passo); i * pista.passo < fine; i++)
+      if (i * pista.passo > inizio) dove.push(i * pista.passo);
     dove.sort((a, b) => a - b);
     const stazioni = dove.filter((s, k) => !k || s - dove[k - 1] > 0.02),
-      forma = TIPI[q.tipo].map(([f]) => f * q.largo),
-      alto = TIPI[q.tipo].at(-1)[1] > 0;
-    if (alto) forma.push(q.largo + 0.06); // la costa dietro, quasi dritta fino al prato
-    const m = forma.length;
+      alto = TIPI[q.tipo].at(-1)[1] > 0,
+      parti = TIPI[q.tipo].map(([f]) => f);
+    if (alto) parti.push(1); // la costa dietro, quasi dritta fino al prato
+    const m = parti.length;
     stazioni.forEach((s, k) => {
       const v = s / pista.passo,
         i = Math.floor(v + 1e-6),
         f = Math.max(0, v - i),
         a = P[i % n],
-        b = P[(i + 1) % n];
-      forma.forEach((d, j) => {
+        b = P[(i + 1) % n],
+        largo = largoA(q, s);
+      parti.forEach((parte, j) => {
         const costa = alto && j === m - 1,
+          d = parte * largo + (costa ? 0.06 : 0),
           punto = (p, avanti) => {
             const lat = q.lato * (p.mezza + d);
             // la quota di questo cordolo, anche dove il punto p è già fuori dal suo inizio
@@ -46,7 +70,8 @@ export function cordoli3d(pista, anisotropia) {
           A = punto(a, f * pista.passo),
           B = punto(b, (f - 1) * pista.passo);
         pos.push(...A.map((x, c) => x + (B[c] - x) * f));
-        uv.push(d / 1.2, (s - q.da) / (tinte.length * pista.coloreCordoli));
+        if (strisce) uv.push(0.01 + 0.98 * parte * quanto, (s - q.da) / 4);
+        else uv.push(d / 1.2, (s - q.da) / (tinte.length * (q.colore || pista.coloreCordoli)));
       });
       if (!k) return;
       for (let j = 1; j < m; j++) {
@@ -66,10 +91,21 @@ export function cordoli3d(pista, anisotropia) {
     32,
     128 * tinte.length,
     (g, w, h) => {
-      tinte.forEach((c, k) => {
-        g.fillStyle = c;
-        g.fillRect(0, (k * h) / tinte.length, w, h / tinte.length);
-      });
+      if (strisce)
+        STRISCE.forEach((c, k) => {
+          g.fillStyle = c;
+          g.fillRect((k * w) / 2, 0, w / 2, h);
+        });
+      else
+        tinte.forEach((c, k) => {
+          g.fillStyle = c;
+          g.fillRect(0, (k * h) / tinte.length, w, h / tinte.length);
+        });
+      if (!strisce && pista.rossoCordoli) {
+        // (la tela si legge dal basso, ma il rosso occupa comunque la sua parte di ogni giro)
+        g.fillStyle = tinte[1];
+        g.fillRect(0, h * pista.rossoCordoli, w, h);
+      }
       // le costole di traverso, una ogni 25 cm circa
       for (let y = 0; y < h; y += 16) {
         g.fillStyle = 'rgba(0,0,0,0.16)';

@@ -61,6 +61,21 @@
   onkeydown = e => (e.key === 'ArrowRight' ? $('piu').click() : e.key === 'ArrowLeft' && $('meno').click());
   onresize = mostra;
   apri();
-  window.provaCordoli = { vai: k => ((n = k), mostra()), alto: s => (($('alto').checked = s), mostra()), pista: () => pista };
+  window.provaCordoli = {
+    // da un metro della pista: con gli occhi di chi guida, o dall'alto da `su` metri (nord della foto non conta)
+    guarda(metro, su = 0) {
+      const P = pista.punti, i = Math.round(metro / pista.passo) % P.length, p = P[i], g = P[(i + 12) % P.length];
+      camera.up.set(0, 1, 0);
+      if (su) {
+        camera.position.set(p.x, p.y + su, p.z);
+        camera.up.set(p.tx, 0, p.tz);
+        camera.lookAt(p.x, p.y, p.z);
+      } else {
+        camera.position.set(p.x, p.y + 1.3, p.z);
+        camera.lookAt(g.x, g.y + 0.6, g.z);
+      }
+      camera.updateProjectionMatrix();
+      renderer.render(scena, camera);
+    }, vai: k => ((n = k), mostra()), alto: s => (($('alto').checked = s), mostra()), pista: () => pista };
 </script>
 </html>

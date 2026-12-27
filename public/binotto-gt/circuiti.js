@@ -7,8 +7,9 @@
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=d4a8a46442';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
+import { FUORI } from './fuori-pista.js?v=de277fec8f';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=4be9508d0b';
+import { AUTODROMO, costruisciPista } from './pista.js?v=15912d4371';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -302,6 +303,7 @@ export function definizione(id) {
     gallerie: GALLERIE[id],
     muri: MURI[id],
     fughe: FUGHE[id],
+    fuori: FUORI[id],
     box: BOX[id]
   };
 }

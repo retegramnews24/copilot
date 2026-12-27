@@ -5,16 +5,16 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=4be9508d0b';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=6ab8353479';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=15912d4371';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=9d5269353b';
 import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8af77e165b';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=ff888c0ae6';
+import { creaScena } from './scena.js?v=cd9e813a92';
 import { vestiAuto } from './modelli.js?v=24423e7c5f';
 import { creaSuoni } from './motori.js?v=8460b46cd7';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=d95965fca6';
-import { creaCorsa } from './corsa.js?v=39578e8ea3';
+import { creaCorsa } from './corsa.js?v=991f8561ac';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);

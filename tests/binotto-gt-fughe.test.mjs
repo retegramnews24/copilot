@@ -56,6 +56,33 @@ const spa = pistaDa('spa').punti.filter(p => p.fasce[-1].some(f => f[0] === 6));
 assert.ok(Math.abs(spa.length * 2 - 994) < 6);
 const fine = Math.max(...spa.filter(p => p.s < 3000).map(p => p.s));
 assert.ok(fine > 780 && fine < 856);
+// Eau Rouge e Raidillon copiati dalla foto: muri veri, onde dipinte dove si guida come sull'asfalto, prato all'interno
+{
+  const pista = pistaDa('spa'),
+    a = s => pista.punti[Math.round(s / pista.passo)],
+    che = (s, d) => {
+      const p = a(s),
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, pista.punti.indexOf(p)).tipo;
+    };
+  for (const [s, sx, dx] of [
+    [942, 9, 9],
+    [1020, 23.8, 20],
+    [1140, 33.6, 18],
+    [1240, 16.2, 21.6],
+    [1370, 3.6, 8.5]
+  ])
+    assert.ok(
+      Math.abs(a(s).erbaSx - sx) < 1 && Math.abs(a(s).erbaDx - dx) < 1,
+      `Eau Rouge: muri a ${s} m: ${a(s).erbaSx}, ${a(s).erbaDx}`
+    );
+  assert.equal(che(1020, 10), 'fuga', 'onde rosse e gialle');
+  assert.equal(che(1240, 6), 'fuga', 'fascia verde');
+  assert.equal(che(1240, -10), 'fuga', 'onde del Raidillon');
+  assert.equal(che(1000, -8), 'erba', "prato tra la pista e l'uscita dei box");
+  assert.equal(che(1000, -18), 'fuga', 'uscita dei box');
+  assert.equal(che(890, 8), 'erba');
+}
 const T = pistaDa('monaco').punti;
 assert.equal(T[852].chiuso, 1);
 for (let i = 0; i < T.length; i++)

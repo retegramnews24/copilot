@@ -3,8 +3,8 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=2de808c9e2';
-import { LARGHEZZA, alzata } from './pista.js?v=4be9508d0b';
+import { largoCordolo, rialzo } from './cordoli.js?v=c1f3ae54bc';
+import { LARGHEZZA, alzata } from './pista.js?v=15912d4371';
 import { LUOGHI } from './luoghi.js?v=0990023198';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
@@ -685,6 +685,7 @@ function fughe({ P, n, scena, largo }) {
   for (let i = 0; i < n; i++)
     for (const lato of [1, -1])
       for (const [tipo, da, fino, numero] of P[i].fasce[lato]) {
+        if (numero === 'foto') continue; // le disegna fuori-3d.js
         const p = P[i],
           q = P[(i + 1) % n],
           dopo = q.fasce[lato].find(f => f[3] === numero);

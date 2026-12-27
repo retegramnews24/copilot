@@ -475,7 +475,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | --- | --- | --- |
 | Nürburgring GP, intero, Nordschleife | misurate sulle foto aeree (20 cm a punto); a regola dove gli alberi coprono | norme FIA |
 | Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
-| Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m) | norme FIA, più i dati pubblicati (`NOTE`) |
+| Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m); all'Eau Rouge larghezze misurate | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |
@@ -496,8 +496,9 @@ L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
 - **Colori e blocchi veri:** Spa rossi e gialli da 2,4 m, Hockenheim azzurri e bianchi da 2,5 m, Suzuka fitti da 0,85 m,
   Barcellona da 1,75 m, Red Bull Ring da 2,5 m, Nürburgring GP da 2,9 m, Nordschleife da 2 m. Le file verdi e bianche dietro
   alcuni cordoli non ci sono.
-- **Altri colori veri:** Monza rosso, bianco, verde, bianco da 2,1 m; Imola verdi e bianchi da 0,8 m (è il disegno delle
-  uscite: dentro e in entrata i veri hanno strisce continue bianche e rosse, nel gioco no); Interlagos verdi e bianco crema
+- **Altri colori veri:** Monza rosso, bianco, verde, bianco da 2,1 m; Imola a strisce per
+  il lungo dentro e in entrata (bianca verso la strada, rossa dietro, teste tutte bianche: `A_STRISCE` in `cordoli.js`), a
+  denti verdi e bianchi da 0,8 m i cordoli larghi, quasi tutti in uscita; Interlagos verdi e bianco crema
   da 1,25 m; Montréal rossi e bianchi da 1,3 m. A Monza e Montréal gli alberi coprono dei tratti: lì può mancare un cordolo.
   I dossi gialli e arancioni messi dietro ad alcuni cordoli non ci sono.
 - **Foto:** servizi delle regioni e degli stati, aperti nella rete dell'ambiente col sì del proprietario; i crediti sono nel
@@ -512,6 +513,18 @@ L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
   [Imola](https://www.autosport.com/f1/news/imola-brings-back-gravel-traps-to-help-drive-away-f1s-track-limits-problem/10611372/),
   [Melbourne](https://the-race.com/formula-1/two-big-track-changes-melbourne-f1-crashes); molte lette solo nel riassunto della ricerca,
   perché la rete della sessione non apriva i siti.
+- **Eau Rouge e Raidillon** (27 dicembre 2026, richiesta del proprietario: «i cordoli e gli spazi fuori pista devono essere
+  identici»): da 780 a 1480 m i lati sono copiati dalla foto aerea (SPW, primavera 2025, 20 cm a punto).
+  - *Cordoli:* larghezza che cambia lungo il cordolo (`larghi` in `NOTE`): il primo a sinistra va da 40 cm a 4,7 m; blocchi
+    misurati uno per uno (da 4,2 a 5 m un rosso più un giallo, il rosso un po' più corto); striscia verde dietro due di loro.
+  - *Per terra:* `models/spa-fuori.png`, la foto ridotta a dieci colori: onde rosse, gialle, bianche e nere, fascia verde,
+    uscita dei box, prato. Dove è dipinto si guida come sull'asfalto di fuga, sul prato si scivola (`fuori-pista.js`).
+  - *Muri:* alla distanza vera (prima fino a 20 m fuori posto): blocchi rossi e gialli, muro verde, guardrail (`fuori-3d.js`).
+  - *Diverso dal vero:* la strada resta larga 12 m come nel resto del gioco (le righe bianche vere distano circa 10 m); a
+    destra, tra 826 e 916 m, dove la foto mostra muretto e box, c'è asfalto; le altezze del terreno accanto sono quelle
+    della strada; l'uscita dei box del gioco rientra a 822 m, quella vera, disegnata, dopo il Raidillon.
+  - Si rifà con `python scripts/fuori-pista.py <cartella delle foto>` e `npm run stamp`; per un'altra curva si aggiunge una
+    zona in `ZONE` (e il nome del suo disegno in `fuori-3d.js`).
 - **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.
 - **Guardarli:** `/_prova-gt-cordoli.html?pista=spa&n=4` (◀ ▶ per passare al successivo, «dall'alto»), con le misure scritte.
   Prova: `tests/binotto-gt-cordoli.test.mjs`.
