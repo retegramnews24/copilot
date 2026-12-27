@@ -453,6 +453,9 @@ hypercar, TCR), sempre partendo da questa fisica.
   due alette per angolo, cerchi neri, linea rossa sottile dietro, fanale a LED sopra gli scarichi, estrattore con pinne
   grandi, ala appesa da sopra, antenna. In più pinze gialle, dischi che si arroventano, scritte sulle gomme, pilota. Niente
   marchi veri. La forma di base della carrozzeria è quella di prima.
+  Per rifarlo: `python blender/gt_dettagli.py blender/gt_partenza.glb nuovo.glb` (Blender 5.3 come modulo `bpy`), poi
+  `node scripts/modello-draco.mjs chiudi nuovo.glb public/binotto-gt/models/gt.glb` e `npm run stamp`. Per aprire in Blender
+  un modello compresso: `node scripts/modello-draco.mjs apri`.
 - **Livelli** (`aspetto()` in `modelli.js`, luci e ombre in `anteprima/_prova-gt-luci.js`): Basso è il disegno di prima, col
   modello nuovo; Medio ha vernice lucida, ombra vera dell'auto e riflessi fermi del cielo; Alto ha anche il trasparente sulla
   vernice, l'ombra più fine e i riflessi della pista che scorre (due facce del cubo a fotogramma). Disegni per fotogramma a
