@@ -10,6 +10,13 @@ giochi).
 
 ## In corso
 
+- **Asfalto nuovo di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** grana fine col rilievo, macchie, rattoppi e
+  gomma lungo la traiettoria, su tutte le piste, col dettaglio Medio e Alto (`docs/binotto-gt.md`, «Asfalto»). Provato
+  nell'anteprima. **Da provare:** aspetto e soprattutto fluidità sul computer del proprietario; se scatta, Basso ha
+  l'asfalto di prima. Il ramo `claude/admiring-wright-9y7n02` (stessa cosa sulla base vecchia) non serve più.
+- **Due difetti visti il 27 dicembre 2026, c'erano già prima dell'asfalto, da correggere:** in Binotto GT, passando dal dettaglio
+  Basso a Medio o Alto e poi cambiando pista, resta un rettangolo nero per terra dietro l'auto (forse l'ombra finta sotto l'auto,
+  `ombraSotto` in `modelli.js`; causa non trovata). `tests/club-poker.test.mjs` cade a caso circa 2 volte su 16 (riga 278).
 - **Nome del circuito al traguardo e sulla tribuna centrale di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** su
   tutte le piste al posto di «BINOTTO GT» (`docs/binotto-gt.md`, «Nome del circuito»). Visto nell'anteprima su tutte e 23.
   Targhe sulle tribune di Fuji e Bahrain approvate dal proprietario. **Da provare su staging:** un giro a Brands Hatch.

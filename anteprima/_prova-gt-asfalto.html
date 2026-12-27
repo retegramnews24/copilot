@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="it">
+  <!-- Prova dell'asfalto di Binotto GT (docs/binotto-gt.md, «Asfalto»): stesso punto della pista col nuovo e con quello
+       di prima. Nell'indirizzo: ?pista=monza&metri=400&vista=auto|terra|alto&semplice -->
+  <head>
+    <meta charset="utf-8" />
+    <title>Prova asfalto · Binotto GT</title>
+    <style>
+      body { margin: 0; overflow: hidden; background: #14151a; color: #f3efe4; font: 15px system-ui, sans-serif; }
+      form { position: fixed; top: 10px; left: 10px; display: flex; gap: 12px; align-items: center; padding: 8px 12px;
+        background: rgba(8, 9, 12, 0.72); border-radius: 8px; }
+      #metri { width: 320px; }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "/vendor/three/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <form>
+      <select id="pista" aria-label="Pista"></select>
+      <select id="vista" aria-label="Vista">
+        <option value="auto">Da dietro l'auto</option>
+        <option value="terra">Da vicino</option>
+        <option value="alto">Dall'alto</option>
+      </select>
+      <label><input type="checkbox" id="semplice" /> Com'era prima</label>
+      <input type="range" id="metri" min="0" step="1" aria-label="Metri dal traguardo" />
+      <span id="dove"></span>
+    </form>
+    <script type="module">
+      import * as THREE from 'three';
+      import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
+      import { creaScena } from '/binotto-gt/scena.js';
+      import { mettiAsfalto } from '/binotto-gt/asfalto.js';
+      import { creaLuci } from '/binotto-gt/luci.js';
+      const $ = id => document.getElementById(id);
+      const q = new URLSearchParams(location.search);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      document.body.prepend(renderer.domElement);
+      const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1600);
+      for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
+      $('pista').value = q.get('pista') || 'autodromo';
+      $('vista').value = q.get('vista') || 'auto';
+      $('semplice').checked = q.has('semplice');
+      const luci = creaLuci(renderer);
+      let pista, scena;
+      function carica() {
+        const metri = pista ? $('metri').value : q.get('metri') || 60;
+        pista = pistaDa($('pista').value);
+        scena = creaScena(pista, renderer);
+        luci.metti({ livello: 'medio', ora: q.get('ora') || 'giorno' });
+        luci.monta(scena);
+        $('metri').max = Math.floor(pista.lunghezza);
+        $('metri').value = metri;
+        disegna();
+      }
+      function disegna() {
+        const t = performance.now();
+        mettiAsfalto(scena, !$('semplice').checked);
+        window.creata ??= performance.now() - t;
+        const P = pista.punti,
+          p = P[Math.floor($('metri').value / pista.passo) % P.length];
+        const [indietro, alto, avanti] = { auto: [6, 2.3, 14], terra: [0, 0.9, 3], alto: [30, 38, 25] }[$('vista').value];
+        const g = P[(P.indexOf(p) + Math.round(avanti / pista.passo)) % P.length];
+        camera.position.set(p.x - p.tx * indietro, p.y + alto, p.z - p.tz * indietro);
+        camera.lookAt(p.x + p.tx * avanti, g.y, p.z + p.tz * avanti);
+        luci.aggiorna({ x: p.x, y: p.y, z: p.z, h: Math.atan2(p.tx, p.tz), gx: 0, gz: 0 }, null, false, true);
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.render(scena, camera);
+        $('dove').textContent = $('metri').value + ' m';
+        document.body.dataset.pronto = '1';
+      }
+      $('pista').addEventListener('change', carica);
+      for (const id of ['vista', 'semplice', 'metri']) $(id).addEventListener('input', disegna);
+      addEventListener('resize', disegna);
+      // foto dei bordi e modelli arrivano dopo: si ridisegna
+      THREE.DefaultLoadingManager.onLoad = disegna;
+      carica();
+    </script>
+  </body>
+</html>

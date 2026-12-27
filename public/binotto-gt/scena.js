@@ -16,11 +16,12 @@ import { barriere3d } from './barriere-3d.js?v=8c15f51dfc';
 import { fuori3d, muretto3d } from './fuori-3d.js?v=2c9fbdf01e';
 import { cordoli3d } from './cordoli-3d.js?v=c50503ecb0';
 import { LARGHEZZA, alzata } from './pista.js?v=b092770387';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=c76bd54366';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=788b34af88';
 import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=09b00425c8';
 
 const M = LARGHEZZA / 2;
 
+// l'asfalto semplice, per il dettaglio Basso e gli schermi dei cabinati; quello vero è in asfalto.js
 function asfalto(anisotropia) {
   const t = tela(
     256,
@@ -100,6 +101,7 @@ function striscia(pista, da, a, latA, latB, y, lungo) {
     n = P.length;
   const pos = [],
     uv = [],
+    punto = [], // per asfalto.js: metri dal mezzo, campione, mezza larghezza
     idx = [];
   const fine = a < da ? a + n : a;
   let k = 0;
@@ -117,12 +119,14 @@ function striscia(pista, da, a, latA, latB, y, lungo) {
       p.z + p.sz * lb
     );
     uv.push(0, s / lungo, 1, s / lungo);
+    punto.push(la, j, p.mezza, lb, j, p.mezza);
     if (k) idx.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k - 1, 2 * k + 1, 2 * k);
     k++;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('punto', new THREE.Float32BufferAttribute(punto, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
@@ -227,6 +231,7 @@ export function creaScena(pista, renderer) {
     new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
   );
   scena.add(strada);
+  scena.userData.asfalto = { pista, semplice: strada.material, vero: null, anisotropia: anis };
   if (pista.scritte) scena.add(...karussell(pista, anis), scritte(pista, anis));
 
   // cordoli bianchi e rossi, con la loro forma (cordoli.js)

@@ -492,6 +492,21 @@ quello di sempre: la GT rifatta sulle foto è stata bocciata ed è nel ramo `cla
   conta l'ABS vero, in rettilineo la staccata forte sopra i 60 km/h. Solo sulla GT di chi gioca; con l'ABS spento restano fissi.
 - Gli aloni si mettono da soli in mezzo ai pezzi `fari` e `stop` del modello: la GT nuova deve avere gli stessi nomi.
 
+## Asfalto (27 dicembre 2026)
+
+Chiesto dal proprietario («più definito», non per forza da foto). Fatto nel codice, niente da scaricare; vale per tutte le piste.
+
+- **Quando si vede:** dettaglio grafico Medio e Alto. Con Basso, e sugli schermi dei cabinati visti dalla Lobby, resta quello
+  di prima (`mettiAsfalto` in `asfalto.js`, chiamato da `luci.js`).
+- **Disegno** (`asfalto.js`): grana coi sassolini (1024 punti ogni 2,4 m, prima 256 ogni 10-12 m) col rilievo, macchie grandi,
+  giunture, rattoppi, polvere ai bordi, righe bianche nitide e un po' consumate. La grana segue il terreno e non la pista:
+  niente giunte e niente stiramenti in curva. Il riflesso ha un tetto, se no i fari farebbero una macchia bianca.
+- **Gomma dove si passa davvero** (`traiettoria.js`, solo conti): linea che taglia le curve, più scura in curva e in
+  frenata, coi segni delle inchiodate. È solo disegno: guida, tempi e record non cambiano.
+- **Vie di fuga e corsia dei box** hanno ancora la grana di prima.
+- **Confronto:** `http://localhost:8788/_prova-gt-asfalto.html` (pista, punto, vista, «Com'era prima»; `&ora=notte`).
+  Prova: `tests/binotto-gt-asfalto.test.mjs`. Il peso su una scheda grafica vera non è ancora misurato.
+
 ## Movimento regolare (27 dicembre 2026)
 
 Il proprietario: «ora Binotto GT scatta e non è più fluido», «sembra il motion blur il problema maggiore, ma vedi se il resto è
