@@ -76,6 +76,18 @@ const percorsi = {
           }`
       };
     });
+    // le immagini chiamate per nome (il terreno di Spa) viaggiano dentro anche loro
+    b.onLoad({ filter: /public[\\/]binotto-gt[\\/][^\\/]+\.js$/ }, async ({ path }) => {
+      let codice = await readFile(path, 'utf8');
+      for (const [tutto, file] of codice.matchAll(
+        /new URL\('([^']+\.png)(?:\?v=\w+)?', import\.meta\.url\)\.href/g
+      ))
+        codice = codice.replace(
+          tutto,
+          `'data:image/png;base64,${(await readFile(join(path, '..', file))).toString('base64')}'`
+        );
+      return { contents: codice };
+    });
   }
 };
 const fatto = await build({
