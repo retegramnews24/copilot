@@ -12,22 +12,22 @@ giochi).
 
 - **Binotto GT, fisica nuova da zero (26 dicembre 2026), solo nella pagina di prova** (`docs/binotto-gt.md`, «Fisica da
   pista»): riferimento GRID Legends, pensata per il pad, per ora solo la GT. Al proprietario piace;
-  trail braking approvato, suoni ed effetti di terra e ghiaia «perfetti». una ruota sola fuori «tira giusto». **Da provare:**
+  trail braking approvato, suoni ed effetti di terra e ghiaia «perfetti», una ruota sola fuori «tira giusto». **Da provare:**
   gomme che slittando si puliscono in circa 2 secondi, burnout, effetti e volumi nel menu di pausa.
   - **Si riparte da qui** (chat «Fisica Binotto GT pt.2»): ramo `claude/relaxed-hypatia-gfqckf`, niente su `staging`. Il
     proprietario prova col pad (DualSense) un file unico mandato in chat, aperto in Chrome: `node scripts/pagina-sola.mjs
     _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Aspetta il suo giudizio sull'ultimo file
-    (`binotto-gt-burnout.html`).
+    (`binotto-gt-piste-vere.html`).
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
-  - **Attenzione:** `motori.js`, `viste.js` e le piste con le salite su questo ramo sono già file del gioco. Le altre 12
-    piste le finisce un'altra chat sul ramo `claude/zealous-einstein-wtca5f`.
-  Spa con le elevazioni già dentro (unito il ramo `claude/zealous-einstein-wtca5f`). Dopo: gli altri quattro veicoli.
-- **Salite e discese vere nelle piste di Binotto GT (26 dicembre 2026):** Spa provata e approvata dal proprietario. Le
-  altre 12 («vai avanti da solo senza test a destra, poi li provo tutti assieme») hanno le quote ma **non sono finite**:
-  resta l'elenco «Da fare» in `docs/binotto-gt.md`, «Salite e discese» (prima di tutto il ponte di Suzuka e i muri di
-  Monaco). Il lavoro è sul ramo `claude/zealous-einstein-wtca5f`, non ancora su `staging`. Un'altra sessione lavora alla
-  fisica delle auto: attenzione a `guida.js` quando si uniscono.
+  - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git
+    rifiuta). Per riportare tutto su `staging` si copiano i file. Ghiaia e vie di fuga sono quelle vere; quella di
+    `_prova-gt-ghiaia.js` resta solo per l'Autodromo.
+- **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
+  salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
+  tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di
+  quelle 13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). **Da provare** su staging,
+  insieme alla fisica nuova. Per `main` serve un altro sì.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.
@@ -886,6 +886,9 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 ## Rimandato
 
+- **Binotto GT, pezzi in Blender** (proprietario, 26 dicembre 2026: «molto dopo», in una sessione unica, a lavoro delle
+  piste chiuso): non le piste intere, ma i pezzi che si riconoscono (Wing di Silverstone, podio di Monza, ruota di
+  Suzuka, tribune e box).
 - Zona Operativa: richieste del proprietario (più armi a terra, da dove arriva uno sparo, audio migliore) in
   `docs/zona-operativa.md`, «Richieste del proprietario ancora da fare».
 - Sala tavoli: la partita vera anche sugli altri tavoli dopo Forza 4 (Scacchi, Dama, carte, Scarabeo, Battaglia

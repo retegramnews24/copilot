@@ -88,7 +88,7 @@ function ricomincia() {
   $('migliore').textContent = '–';
 }
 function rimetti() {
-  const p = pista.punti[localizza(pista, auto.x, auto.z).i];
+  const p = pista.punti[localizza(pista, auto.x, auto.z, auto.indice).i];
   mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: pista.punti.indexOf(p) });
   sporca(giro);
 }
@@ -128,11 +128,18 @@ for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
 $('pista').value = pista.id;
 $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
+  // la pista di prima si libera: girandole tutte la memoria della scheda si riempirebbe
+  disegno?.gruppo.removeFromParent();
+  scena.traverse(o => {
+    o.geometry?.dispose();
+    for (const m of [o.material].flat()) (m?.map?.dispose(), m?.dispose());
+  });
   scena = creaScena(pista, renderer);
   fumo = creaTracce(scena, sotto, false);
   velocita.monta(scena, pista);
   sporco.monta(scena);
   disegnaProfilo();
+  scriviPunti();
   if (disegno) scena.add(disegno.gruppo);
   ricomincia();
   $('pista').blur();
@@ -293,7 +300,130 @@ function vaiA(s) {
   mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: i });
   sporca(giro);
 }
+// i punti da guardare di ogni pista: un tasto porta lì, 60 m prima
+const PUNTI = {
+  spa: [
+    ['Uscita box GT', 644],
+    ['Frenata Source', 36],
+    ['Ghiaia Source', 244],
+    ['Ponte', 704],
+    ['Tribuna Raidillon', 986],
+    ['Raidillon', 1036]
+  ],
+  monza: [
+    ['Uscita box', 328],
+    ['Frenata 1', 388],
+    ['Sopraelevata', 3222],
+    ['Podio e box', 5505],
+    ['Discesa', 3110]
+  ],
+  imola: [
+    ['Uscita box', 400],
+    ['Ghiaia Tosa', 1244],
+    ['Ponte', 3928],
+    ['Torre e tribune', 4740],
+    ['Discesa', 2542],
+    ['Salita', 2892]
+  ],
+  suzuka: [
+    ['Uscita box', 134],
+    ['Ghiaia curva 1', 334],
+    ['Ruota e tribuna', 5507],
+    ['Sotto il ponte', 2248],
+    ['Sopra il ponte', 4615],
+    ['Discesa 13%', 5477]
+  ],
+  canada: [
+    ['Entrata box', 3806],
+    ['Frenata tornante', 1776],
+    ['Ponte e Biosfera', 1930],
+    ['Bacino', 3254],
+    ['Dosso', 450],
+    ['Tornante', 2706]
+  ],
+  melbourne: [
+    ['Uscita box', 158],
+    ['Ghiaia curva 3', 1034],
+    ['Lago', 2962],
+    ['Grattacieli', 3564],
+    ['Dosso', 1052]
+  ],
+  barcellona: [
+    ['Uscita box', 502],
+    ['Ghiaia curva 4', 1490],
+    ['Torre', 332],
+    ['Stadio', 3638],
+    ['Salita', 2518],
+    ['Discesa', 4534]
+  ],
+  silverstone: [
+    ['Entrata box', 5474],
+    ['Frenata', 5154],
+    ['La Wing', 5876],
+    ['Ponte', 4370],
+    ['Discesa', 5118]
+  ],
+  hockenheim: [
+    ['Uscita box', 332],
+    ['Frenata tornante', 1862],
+    ['Stadio', 4252],
+    ['Ponte', 552],
+    ['Tornante', 2110]
+  ],
+  nurburgring: [
+    ['Uscita box', 130],
+    ['Frenata 1', 150],
+    ['Ponte coperto', 4889],
+    ['Discesa', 1574],
+    ['Salita', 2586]
+  ],
+  interlagos: [
+    ['Entrata box', 3801],
+    ['Uscita box', 440],
+    ['Ponte', 254],
+    ['Discesa 15%', 346],
+    ['Salita', 3381]
+  ],
+  redbullring: [
+    ['Uscita box', 218],
+    ['Ghiaia', 2459],
+    ['Toro', 2220],
+    ['Tribune', 4231],
+    ['Salita 13%', 1234],
+    ['Discesa 14%', 4181]
+  ],
+  monaco: [
+    ['Frenata Dévote', 3279],
+    ['Tunnel', 1490],
+    ['Chicane del porto', 1992],
+    ['Sainte-Dévote', 122],
+    ['Casinò', 750],
+    ['Tornante', 1238],
+    ['Sotto il muro', 2239],
+    ['Salita', 472]
+  ]
+};
+const girate = new Set();
+function scriviPunti() {
+  girate.add(pista.id);
+  $('viste').textContent = `Piste aperte: ${girate.size} di ${PISTE.length}`;
+  $('punti').replaceChildren(
+    ...(PUNTI[pista.id] || []).map(([nome, s]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = nome;
+      b.onclick = () => (vaiA(s - 60), b.blur());
+      return b;
+    })
+  );
+}
+$('dopo').onclick = e => {
+  $('pista').selectedIndex = ($('pista').selectedIndex + 1) % PISTE.length;
+  $('pista').onchange();
+  e.currentTarget.blur();
+};
 disegnaProfilo();
+scriviPunti();
 
 // --- comandi
 const tasti = new Set();
@@ -515,12 +645,13 @@ function quadro(ora) {
       F.passo(auto, c, sotto4, PASSO);
       const botta = urtaBarriere(pista, auto);
       if (botta > 1) suoni.urto(botta);
-      if (auto.ruote.every(w => w.fondo === 'erba' || w.fondo === 'ghiaia')) sporca(giro);
+      if (auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) sporca(giro);
       for (const e of aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, PASSO))
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }
     auto.frena = c.freno > 0.05;
     trema(ora);
+    suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
     suoni.aggiorna(auto);
     fumo.passo(auto, dt);
     sporco.passo(auto, disegno?.gruppo, dt, {

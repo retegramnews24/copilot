@@ -251,7 +251,7 @@ export function creaVelocita(renderer) {
     // piccoli colpi della strada, più svelti e più forti con la velocità; cordoli ed erba di più
     trema(camera, auto, K, dentro) {
       if (!K.trema || s < 0.02) return;
-      const sotto = auto.ruote.filter(w => w.fondo !== 'asfalto').length / 4;
+      const sotto = auto.ruote.filter(w => w.fondo !== 'asfalto' && w.fondo !== 'fuga').length / 4;
       const f = K.trema * (s * s + sotto * s * 1.5) * (dentro ? 0.35 : 1),
         t = tempo;
       camera.position.y += f * 0.016 * (Math.sin(t * 83) + 0.7 * Math.sin(t * 127 + 1));

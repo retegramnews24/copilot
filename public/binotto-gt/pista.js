@@ -6,7 +6,9 @@
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 export const CORDOLO = 1.4; // cordoli fuori dall'asfalto, nelle curve
 const PASSO = 2;
+const ALTO_PONTE = 4.5; // due pezzi di pista incrociati con almeno questo dislivello: uno passa sopra l'altro
 const ERBA = 24; // erba tra il bordo e le barriere, dove c'è posto
+const FUGA = 42; // al massimo, dove la via di fuga vera è più profonda
 
 // Autodromo Binotto, in senso orario visto dall'alto (x verso destra, z verso il basso della mappa). Si parte sul
 // rettilineo dei box (z = 0) verso +x. Settori a un terzo e due terzi del giro.
@@ -142,12 +144,82 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     p.pend = q.pend;
     p.dosso = q.dosso;
   }
+  // dove la pista passa sopra sé stessa (il ponte di Suzuka): { sotto, sopra } sono i due punti all'incrocio
+  const ponti = [];
+  if (def.quote)
+    for (let i = 0; i < quanti; i++)
+      for (let k = i + Math.round(200 / passo); k < quanti; k++) {
+        const a = punti[i],
+          b = punti[k];
+        if (Math.abs(a.x - b.x) > 2 * passo) continue;
+        const dist = Math.hypot(a.x - b.x, a.z - b.z);
+        if (dist > 2 * passo || Math.abs(a.y - b.y) < ALTO_PONTE) continue;
+        const gia = ponti.find(q => Math.abs(q.i - i) < 20 && Math.abs(q.k - k) < 20);
+        if (!gia) ponti.push({ i, k, dist });
+        else if (dist < gia.dist) Object.assign(gia, { i, k, dist });
+      }
+  const incrocio = (i, k) =>
+    ponti.some(q => {
+      const vicini = (a, b) => Math.abs(a - b) * passo < 60;
+      return (vicini(i, q.i) && vicini(k, q.k)) || (vicini(i, q.k) && vicini(k, q.i));
+    });
+  // vie di fuga vere (fughe.js): di ogni punto, per lato, le fasce [tipo, da, a, numero] in metri dal bordo della strada
+  for (const p of punti) p.fasce = { 1: [], [-1]: [] };
+  (def.fughe || []).forEach(([lato, tipo, primo, ...q], numero) => {
+    for (let k = 0; k <= (q.length / 2 - 1) * 4; k++) {
+      const a = 2 * Math.floor(k / 4),
+        f = (k % 4) / 4,
+        tra = j => (f ? q[j] + (q[j + 2] - q[j]) * f : q[j]);
+      if (primo + k < quanti) punti[primo + k].fasce[lato].push([tipo, tra(a), tra(a + 1), numero]);
+    }
+  });
+  // le misure finiscono qualche metro prima del traguardo: le fasce che ricominciano subito dopo si allungano fin lì
+  for (const lato of [1, -1])
+    for (const [tipo, da, a, numero] of [...punti[0].fasce[lato]]) {
+      let i = quanti - 1;
+      while (i > quanti - 12 && !punti[i].fasce[lato].some(f => f[0] === tipo)) i--;
+      const f = punti[i].fasce[lato].find(f => f[0] === tipo);
+      if (f)
+        for (let k = i; k < quanti; k++) {
+          const t = (k - i) / (quanti - i);
+          punti[k].fasce[lato].push([tipo, f[1] + (da - f[1]) * t, f[2] + (a - f[2]) * t, numero]);
+        }
+    }
+  if (def.muri?.asfalto)
+    for (const p of punti) for (const lato of [1, -1]) p.fasce[lato].push([1, 0, 60, lato]);
+  // la corsia dei box: larga 8 m, 5 m di lato alla strada; all'entrata e all'uscita ci si sposta in 70 m. Dove c'è lei
+  // comanda sulle altre fasce (la cercano per prima gomme e disegno)
+  const corsia = (stretta, i, lato) => {
+    const [da, a, l] = def.box,
+      s = i * passo,
+      m = [s, s - totale].find(v => v >= da && v <= a);
+    if (m === undefined || (l === 'sx') !== lato > 0) return null;
+    const k = Math.min(1, (m - da) / 70, (a - m) / 70),
+      dentro = 5 * k * k * (3 - 2 * k),
+      spazio = Math.max(0, stretta - 8.5);
+    return [6, Math.min(dentro, spazio), Math.min(dentro + Math.min(8, 1 + 16 * k), stretta - 0.5), 'box'];
+  };
+  // quanto è profonda lì la via di fuga: la ghiaia sempre, l'asfalto solo all'esterno di una curva e poco dopo (dalle
+  // altre parti è il piazzale dei box)
+  const profonda = (i, lato) => {
+    let m = 0;
+    for (const [tipo, , a] of punti[i].fasce[lato]) {
+      if (def.muri) break;
+      let curva = tipo === 2;
+      for (let k = -60; k <= 20 && !curva; k += 4) {
+        const c = punti[(i + k + quanti) % quanti].curva;
+        curva = Math.abs(c) > 1 / 250 && Math.sign(c) !== lato;
+      }
+      if (curva) m = Math.max(m, a + 2);
+    }
+    return Math.min(FUGA, Math.max(ERBA, m));
+  };
   // spazio di lato: metà della distanza dal pezzo di pista più vicino che non sia lì accanto, al massimo ERBA
   const lontano = 120 / passo;
   for (let i = 0; i < quanti; i++) {
     const p = punti[i];
-    let sx = ERBA,
-      dx = ERBA;
+    let sx = profonda(i, 1),
+      dx = profonda(i, -1);
     for (let k = 0; k < quanti; k++) {
       let gap = Math.abs(k - i);
       gap = Math.min(gap, quanti - gap);
@@ -156,7 +228,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         ex = q.x - p.x,
         ez = q.z - p.z,
         dist = Math.hypot(ex, ez);
-      if (dist > 2 * (ERBA + LARGHEZZA)) continue;
+      if (dist > 2 * (FUGA + LARGHEZZA)) continue;
+      if (incrocio(i, k)) continue;
       const lim = dist / 2 - LARGHEZZA / 2 - 1;
       if (ex * p.sx + ez * p.sz > 0) sx = Math.min(sx, lim);
       else dx = Math.min(dx, lim);
@@ -166,7 +239,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     // che c'è davvero (per il prato sotto tribune e box, rilievo.js)
     if (def.quote) {
       let vSx = 60,
-        vDx = 60;
+        vDx = 60,
+        minimo = 3;
       for (let k = 0; k < quanti; k += 2) {
         const q = punti[k],
           ex = q.x - p.x,
@@ -174,28 +248,41 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
           dist2 = ex * ex + ez * ez;
         if (dist2 > 22000) continue; // oltre 148 m non stringe
         const lat = ex * p.sx + ez * p.sz;
-        if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05) continue;
+        if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05 || incrocio(i, k)) continue;
         const lim = (0.45 * dist2) / Math.abs(lat) - LARGHEZZA / 2;
+        // nel tornante di Monaco i due rami stanno a 15 m, uno molto più in alto: tra loro c'è posto per mezzo metro
+        if (dist2 < 400 && Math.abs(q.y - p.y) > 3) minimo = 0.6;
         if (lat > 0) vSx = Math.min(vSx, lim);
         else vDx = Math.min(vDx, lim);
       }
       sx = Math.min(sx, vSx);
       dx = Math.min(dx, vDx);
-      p.liberoSx = Math.max(3, vSx);
-      p.liberoDx = Math.max(3, vDx);
+      // e sulla punta, più stretta della strada, il muro interno ne mangia un pezzo: oltre comincia l'altro ramo
+      if (Math.min(vSx, vDx) < 0) minimo = 1.5 - LARGHEZZA / 2;
+      p.stretto = minimo < 3;
+      p.liberoSx = Math.max(minimo, vSx);
+      p.liberoDx = Math.max(minimo, vDx);
+      // sul ponte e lì sotto barriere vicine: la campata resta corta
+      if (ponti.some(q => Math.min(Math.abs(i - q.i), Math.abs(i - q.k)) * passo < 16)) sx = dx = 3;
+      sx = Math.max(minimo, sx);
+      dx = Math.max(minimo, dx);
     }
-    p.erbaSx = Math.max(3, sx);
-    p.erbaDx = Math.max(3, dx);
+    // circuito cittadino (Monaco): muri vicini su tutto il giro, più larghi solo nelle vie di fuga
+    if (def.muri) {
+      const largo = lato =>
+        Math.max(
+          def.muri.metri,
+          ...def.muri.fughe.filter(f => f[2] === lato && p.s >= f[0] && p.s <= f[1]).map(f => f[3])
+        );
+      sx = Math.min(sx, largo('sx'));
+      dx = Math.min(dx, largo('dx'));
+    }
+    // in galleria (il tunnel di Monaco) i muri stanno a due passi dalla strada
+    p.galleria = (def.gallerie || []).some(([da, a]) => p.s >= da && p.s <= a);
+    if (p.galleria) sx = dx = 3;
+    p.erbaSx = def.quote ? sx : Math.max(3, sx);
+    p.erbaDx = def.quote ? dx : Math.max(3, dx);
   }
-  // e le barriere si avvicinano piano, senza gradini
-  if (def.quote)
-    for (const lato of ['erbaSx', 'erbaDx'])
-      for (const verso of [1, -1])
-        for (let k = 0; k < 2 * quanti; k++) {
-          const i = (((verso * k) % quanti) + quanti) % quanti,
-            prima = punti[(i - verso + quanti) % quanti];
-          punti[i][lato] = Math.min(punti[i][lato], prima[lato] + 0.4 * passo);
-        }
   // rettilineo: tribune a sinistra (verso -z), box a destra. Sulle piste vere (circuiti.js, rettilineo «auto») è il
   // pezzo dritto attorno al traguardo, misurato qui: avanti e indietro dal traguardo finché la pista resta sulla riga
   // z = 0 (al massimo 300 m per parte)
@@ -208,7 +295,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     for (let i = quanti - 1; i > 0 && dritto(punti[i]) && punti[i].x > -300; i--) da = punti[i].x;
     r = { da: da + 10, a: a - 10, tribune: 9, box: 14 };
   }
-  if (r)
+  // (troppo corto per tribune e box, come a Imola e Monaco: le barriere restano dove sono)
+  if (r && r.a - r.da >= 100)
     for (let i = 0; i < quanti; i++) {
       const p = punti[i];
       // (solo il pezzo attaccato al traguardo: un altro pezzo di pista che passa per z = 0 non è il rettilineo)
@@ -219,6 +307,69 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         p.rettilineo = true;
       }
     }
+  // e le barriere si avvicinano piano, senza gradini (nemmeno dove cominciano tribune e box)
+  if (def.quote)
+    for (const lato of ['erbaSx', 'erbaDx'])
+      for (const verso of [1, -1])
+        for (let k = 0; k < 2 * quanti; k++) {
+          const i = (((verso * k) % quanti) + quanti) % quanti,
+            prima = punti[(i - verso + quanti) % quanti];
+          punti[i][lato] = Math.min(punti[i][lato], prima[lato] + 0.4 * passo);
+        }
+  // quanto si è dentro una galleria, per il rimbombo dei suoni: 1 dentro, cresce nei primi 20 m; davanti alla bocca si
+  // sente già un poco
+  for (let i = 0; i < quanti; i++) {
+    punti[i].chiuso = 0;
+    if (!def.gallerie) continue;
+    let dentro = Infinity,
+      fuori = Infinity;
+    for (let k = -20; k <= 20; k++) {
+      const m = Math.abs(k) * passo;
+      if (punti[(i + k + quanti) % quanti].galleria) fuori = Math.min(fuori, m);
+      else dentro = Math.min(dentro, m);
+    }
+    punti[i].chiuso = fuori ? 0.2 * Math.max(0, 1 - fuori / 30) : Math.min(1, 0.2 + (0.8 * dentro) / 20);
+  }
+  if (def.box)
+    for (let i = 0; i < quanti; i++)
+      for (const lato of [1, -1]) {
+        const c = corsia(lato > 0 ? punti[i].erbaSx : punti[i].erbaDx, i, lato);
+        if (c) punti[i].fasce[lato].unshift(c);
+      }
+  // le frenate vere: dove una GT, lanciata, deve togliere almeno 45 km/h. Prima la velocità possibile in ogni punto (curva,
+  // poi freno all'indietro e motore in avanti, due giri), poi per ogni frenata il punto in cui comincia la curva
+  const frenate = [];
+  if (def.quote) {
+    const v = punti.map(p => Math.min(75, Math.sqrt(13 / Math.max(1e-4, Math.abs(p.curva)))));
+    for (let k = 2 * quanti; k--;) {
+      const i = k % quanti;
+      v[i] = Math.min(v[i], Math.sqrt(v[(i + 1) % quanti] ** 2 + 2 * 11 * passo));
+    }
+    for (let k = 1; k < 2 * quanti; k++) {
+      const i = k % quanti,
+        prima = v[(i - 1 + quanti) % quanti];
+      v[i] = Math.min(v[i], Math.sqrt(prima ** 2 + 2 * Math.max(0.3, 7.5 - prima / 9.5) * passo));
+    }
+    for (let i = 0; i < quanti; i++) {
+      const dopo = v[(i + 1) % quanti];
+      if (!(v[i] > dopo + 0.02) || v[(i - 1 + quanti) % quanti] > v[i]) continue; // comincia una frenata
+      let j = i;
+      while (v[(j + 1) % quanti] < v[j % quanti] && j - i < 200) j++;
+      if ((v[i] - v[j % quanti]) * 3.6 < 45) continue;
+      // la curva comincia dove la strada piega già a un terzo di quanto piega nel punto più lento
+      const k0 = punti[j % quanti].curva;
+      let c = j;
+      while (c > i && punti[c % quanti].curva * Math.sign(k0) > Math.abs(k0) / 3) c--;
+      const ultima = frenate.at(-1);
+      if (ultima && (c - ultima.i) * passo < 210) continue; // i cartelli di due frenate vicine si mescolerebbero
+      frenate.push({
+        i: c % quanti,
+        lato: -Math.sign(k0),
+        da: Math.round(v[i] * 3.6),
+        a: Math.round(v[j % quanti] * 3.6)
+      });
+    }
+  }
   // cordoli dove la curva è stretta (raggio sotto 160 m), allungati un po' prima e dopo
   for (let i = 0; i < quanti; i++)
     if (Math.abs(punti[i].curva) > 1 / 160)
@@ -239,7 +390,11 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     punti,
     passo,
     lunghezza: totale,
+    frenate,
     salite: !!def.quote,
+    ponti: ponti.map(({ i, k }) =>
+      punti[i].y < punti[k].y ? { sotto: i, sopra: k } : { sotto: k, sopra: i }
+    ),
     altitudine: base, // del traguardo, sul livello del mare
     settori: [0, Math.round(quanti / 3), Math.round((2 * quanti) / 3)],
     rettilineo: r ? { da: r.da, a: r.a } : null,
@@ -285,7 +440,7 @@ export function terreno(pista, x, z, vicino) {
 }
 const limita = (v, m) => Math.max(-m, Math.min(m, v));
 
-// Che fondo c'è in un punto: asfalto, cordolo o erba (con la presa delle gomme e il rotolamento);
+// Che fondo c'è in un punto: asfalto, cordolo, via di fuga (asfalto fuori pista), ghiaia o erba (con la presa delle gomme e il rotolamento);
 // p è il punto della pista lì accanto, con la sua pendenza.
 export function fondo(pista, x, z, vicino) {
   const l = localizza(pista, x, z, vicino);
@@ -293,6 +448,11 @@ export function fondo(pista, x, z, vicino) {
     m = LARGHEZZA / 2;
   if (a <= m) return { tipo: 'asfalto', presa: 1, rotola: 0.012, i: l.i, p: l.p };
   if (a <= m + CORDOLO && l.p.cordolo) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p };
+  for (const [tipo, da, fino] of l.p.fasce[l.lat > 0 ? 1 : -1])
+    if (a - m >= da && a - m <= fino)
+      return tipo === 2
+        ? { tipo: 'ghiaia', presa: 0.5, rotola: 0.17, i: l.i, p: l.p }
+        : { tipo: 'fuga', presa: 0.97, rotola: 0.014, i: l.i, p: l.p };
   return { tipo: 'erba', presa: 0.55, rotola: 0.09, i: l.i, p: l.p };
 }
 

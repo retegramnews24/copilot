@@ -5,22 +5,24 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=528e48f160';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=674e318f12';
+import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=916f05b862';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=18a69a7cc9';
 import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8f1b1aa6be';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=da9f4a8513';
+import { creaScena } from './scena.js?v=85e8c51d42';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
-import { creaSuoni } from './motori.js?v=f71cc10070';
+import { creaSuoni } from './motori.js?v=1613df0fc4';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=6065c15e59';
-import { creaCorsa } from './corsa.js?v=11bfe7c760';
+import { creaCorsa } from './corsa.js?v=50204bb59c';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
 // giro migliore ricordato sul dispositivo, per veicolo e per pista. Quelli della guida di prima (chiavi
-// «binotto-gt-migliore-<pista>») restano lì ma non si confrontano: i tempi nuovi sono altri
-const chiaveRecord = () => 'binotto-gt-giro-' + autoId + '-' + pistaId;
+// «binotto-gt-migliore-<pista>») e quelli delle piste ancora piane (senza «-salite») restano lì ma non si confrontano: i
+// tempi nuovi sono altri
+const chiaveRecord = () =>
+  'binotto-gt-giro-' + autoId + '-' + pistaId + (conSalite(pistaId) ? '-salite' : '');
 const CHIAVE_AUTO = 'binotto-gt-auto';
 const CHIAVE_PISTA = 'binotto-gt-pista';
 const CHIAVE_AIUTI = 'binotto-gt-aiuti';
@@ -439,7 +441,13 @@ function eventiGiro(eventi) {
           scrivi(chiaveRecord(), giro.migliore); // il pilota automatico non fa record
           // da soli: il giro migliore va al record di tutti (5 gettoni a chi lo batte, docs/gettoni.md)
           if (multi) dichiara();
-          else all('record', { score: Math.round(e.tempo * 1000), pista: pistaId, auto: autoId });
+          else
+            all('record', {
+              score: Math.round(e.tempo * 1000),
+              pista: pistaId,
+              auto: autoId,
+              salite: conSalite(pistaId)
+            });
         }
         avvisa(
           'GIRO MIGLIORE\n' + scriviTempo(e.tempo) + (e.delta !== null ? '  ' + scriviDelta(e.delta) : ''),
@@ -694,7 +702,7 @@ function ciclo(ora) {
         botta = Math.max(toccata, urtaBarriere(pista, auto));
       if (botta > 1) suoni.urto(botta);
       // limiti della pista: quattro ruote oltre il cordolo, il giro non vale per il record
-      if (giro.iniziato && auto.ruote.every(w => w.fondo === 'erba')) {
+      if (giro.iniziato && auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) {
         sporca(giro);
         corsa?.segnaFuori();
         if (!fuoriAvvisato) {
@@ -747,7 +755,10 @@ function ciclo(ora) {
   }
 
   const vel = Math.hypot(auto.u, auto.v);
-  if (corre) suoni.aggiorna(auto);
+  if (corre) {
+    suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
+    suoni.aggiorna(auto);
+  }
   if (ora - ultimoCruscotto > 50) {
     ultimoCruscotto = ora;
     $('tempo').textContent = scriviTempo(giro.iniziato ? giro.tempo : 0);

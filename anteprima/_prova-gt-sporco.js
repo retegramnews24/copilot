@@ -111,7 +111,7 @@ export function creaSporco(tela) {
         void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); c = vec4(tinta, stato.y);
           gl_Position = projectionMatrix * p;
           // un po' più vicina di dov'è: se no l'asfalto la taglia con una riga netta
-          vec4 q = projectionMatrix * vec4(p.xy, min(-0.4, p.z + stato.x * 0.45), 1.0); gl_Position.z = q.z / q.w * gl_Position.w;
+          vec4 q = projectionMatrix * vec4(p.xy, min(-0.4, p.z + stato.x * 0.3), 1.0); gl_Position.z = q.z / q.w * gl_Position.w;
           gl_PointSize = min(alto * 0.6, stato.x * alto * projectionMatrix[1][1] / max(0.5, -p.z)); }`,
       fragmentShader: `varying vec4 c;
         void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = c.a * (1.0 - smoothstep(0.1, 1.0, d));

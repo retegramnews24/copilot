@@ -3,27 +3,19 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { LARGHEZZA, CORDOLO } from './pista.js?v=528e48f160';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js';
+import { cartelli, davanti } from './cartelli.js?v=e8262a268d';
+import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
+import {
+  aggiungiLuoghi,
+  luoghiDi,
+  ponteTraguardo,
+  postiAlberi,
+  stileDi
+} from './particolari.js?v=5c9190bf60';
+import { LARGHEZZA, CORDOLO } from './pista.js?v=916f05b862';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=23f8fa9458';
 
 const M = LARGHEZZA / 2;
-
-function tela(w, h, disegna, ripeti = false) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  disegna(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  if (ripeti) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-
-// numeri a caso sempre uguali (alberi, pubblico), così la pista è identica a ogni apertura
-function caso(seme = 7) {
-  let s = seme;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
 
 function asfalto(anisotropia) {
   const t = tela(
@@ -51,6 +43,52 @@ function asfalto(anisotropia) {
   t.anisotropy = anisotropia;
   return t;
 }
+
+// muri di sostegno: cemento a pannelli di 4 m, con le fughe e le colature
+function cementoArmato() {
+  return tela(
+    128,
+    128,
+    (g, w, h) => {
+      g.fillStyle = '#a3a49f';
+      g.fillRect(0, 0, w, h);
+      const r = caso(9);
+      for (let i = 0; i < 1200; i++) {
+        g.fillStyle = r() > 0.5 ? 'rgba(70,70,66,0.12)' : 'rgba(230,230,222,0.12)';
+        g.fillRect(r() * w, r() * h, 2, 2);
+      }
+      for (let i = 0; i < 9; i++) {
+        g.fillStyle = 'rgba(60,60,54,0.1)';
+        g.fillRect(r() * w, 0, 2 + r() * 5, h);
+      }
+      g.fillStyle = '#7d7e7a';
+      g.fillRect(0, 0, 2, h);
+      g.fillRect(0, 0, w, 2);
+    },
+    true
+  );
+}
+
+// terreno della città (Monaco), quasi bianco: la tinta la dà il punto
+function selciato() {
+  return tela(
+    128,
+    128,
+    (g, w, h) => {
+      g.fillStyle = '#f4f2ee';
+      g.fillRect(0, 0, w, h);
+      const r = caso(13);
+      for (let i = 0; i < 1500; i++) {
+        g.fillStyle = r() > 0.5 ? 'rgba(90,84,74,0.14)' : 'rgba(255,255,255,0.4)';
+        g.fillRect(r() * w, r() * h, 2, 2);
+      }
+    },
+    true
+  );
+}
+
+// asfalto e cordoli si fermano alla barriera: conta solo nel tornante di Monaco, dove il muro interno entra nella strada
+const entro = (p, lat) => Math.max(-M - p.erbaDx, Math.min(M + p.erbaSx, lat));
 
 // striscia lungo la pista tra due distanze dal mezzo (lat: positivo a sinistra), alta y sopra la pista; v = metri / lungo
 function striscia(pista, da, a, latA, latB, y, lungo) {
@@ -104,22 +142,6 @@ function muro(pista, lat, alto) {
   return geo;
 }
 
-function scritta(testo, sotto, fondo, colore, w = 512, h = 128) {
-  return tela(w, h, (g, W, H) => {
-    g.fillStyle = fondo;
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = colore;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = `900 ${Math.round(H * (sotto ? 0.46 : 0.6))}px system-ui, sans-serif`;
-    g.fillText(testo, W / 2, sotto ? H * 0.4 : H / 2, W * 0.92);
-    if (sotto) {
-      g.font = `700 ${Math.round(H * 0.2)}px system-ui, sans-serif`;
-      g.fillText(sotto, W / 2, H * 0.8, W * 0.9);
-    }
-  });
-}
-
 export function creaScena(pista, renderer) {
   const scena = new THREE.Scene();
   const cielo = new THREE.Color(0x9cc7ee);
@@ -157,13 +179,31 @@ export function creaScena(pista, renderer) {
   // portale)
   const rett = pista.rettilineo || { da: -250, a: 250 },
     conCase = rett.a - rett.da >= 100;
+  const veri = luoghiDi(pista); // edifici, tribune, acqua e boschi delle mappe (particolari.js)
+  let livelli = [];
   let suolo = () => 0; // quota del terreno fuori dalla pista
   if (pista.salite) {
     const rilievo = creaRilievo(pista, largoPrato(conCase));
     suolo = rilievo.quota;
+    livelli = rilievo.livelli;
     const verde = new THREE.MeshLambertMaterial({ map: erba });
-    scena.add(new THREE.Mesh(rilievo.colline, verde));
+    scena.add(
+      new THREE.Mesh(
+        rilievo.colline,
+        rilievo.colline.attributes.color
+          ? new THREE.MeshLambertMaterial({ map: selciato(), vertexColors: true })
+          : verde
+      )
+    );
     for (const g of rilievo.prati) scena.add(new THREE.Mesh(g, verde));
+    // il ponte di Suzuka e i muri tra due pezzi di pista vicini a quote diverse
+    if (rilievo.muri.attributes.position.count)
+      scena.add(
+        new THREE.Mesh(
+          rilievo.muri,
+          new THREE.MeshLambertMaterial({ map: cementoArmato(), side: THREE.DoubleSide })
+        )
+      );
   } else pratoPiano();
   function pratoPiano() {
     erba.repeat.set(lato / 20, lato / 20);
@@ -182,7 +222,15 @@ export function creaScena(pista, renderer) {
   // asfalto
   const n = pista.punti.length;
   const strada = new THREE.Mesh(
-    striscia(pista, 0, n, M, -M, 0.02, 10),
+    striscia(
+      pista,
+      0,
+      n,
+      p => entro(p, M),
+      p => entro(p, -M),
+      0.02,
+      10
+    ),
     new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
   );
   scena.add(strada);
@@ -208,7 +256,15 @@ export function creaScena(pista, renderer) {
     for (const verso of [1, -1])
       scena.add(
         new THREE.Mesh(
-          striscia(pista, i, j % n, verso > 0 ? M + CORDOLO : -M, verso > 0 ? M : -M - CORDOLO, 0.035, 3),
+          striscia(
+            pista,
+            i,
+            j % n,
+            p => entro(p, verso > 0 ? M + CORDOLO : -M),
+            p => entro(p, verso > 0 ? M : -M - CORDOLO),
+            0.035,
+            3
+          ),
           matCordolo
         )
       );
@@ -268,41 +324,21 @@ export function creaScena(pista, renderer) {
   // rettilineo: tribune a sinistra (verso -z), box a destra, lunghi quanto il rettilineo del traguardo
   const lontanoSx = -(M + 9),
     lontanoDx = M + 14;
-  if (conCase) {
+  if (conCase && !veri) {
     const case_ = new THREE.Group();
     tribune(case_, lontanoSx, rett);
     box(case_, lontanoDx, rett, pista.nome);
     if (pista.salite) seguiPista(case_, pista);
     scena.add(case_);
   }
-  portale(scena, p0);
-  cartelloni(scena, pista);
-  alberi(scena, pista, suolo);
+  if (veri) aggiungiLuoghi(scena, pista, suolo, livelli);
+  if (!ponteTraguardo(pista)) portale(scena, p0);
+  alberi(scena, pista, suolo, cartelli(scena, pista, suolo, luoghiDi(pista)));
   return scena;
 }
 
 function tribune(scena, z0, rett) {
-  // file di gradini: nel disegno vanno dall'alto in basso (lungo la tribuna), una accanto all'altra (in salita)
-  const pubblico = tela(
-    256,
-    256,
-    (g, w, h) => {
-      g.fillStyle = '#7d8590';
-      g.fillRect(0, 0, w, h);
-      const r = caso(5);
-      const colori = ['#d8432f', '#f2c230', '#2f6fd8', '#eeeeee', '#2a2a2a', '#3aa057', '#e07a2a'];
-      for (let x = 0; x < 8; x++) {
-        g.fillStyle = '#5f6670';
-        g.fillRect(x * 32 + 26, 0, 6, h);
-        for (let y = 0; y < 64; y++)
-          if (r() < 0.75) {
-            g.fillStyle = colori[Math.floor(r() * colori.length)];
-            g.fillRect(x * 32 + 8, y * 4 + 0.5, 14, 3);
-          }
-      }
-    },
-    true
-  );
+  const pubblico = disegnaPubblico();
   // u corre lungo la salita (16 m, 8 file ogni 7,2 m), v lungo la tribuna (64 persone ogni 32 m)
   pubblico.repeat.set(1 / 7.2, 1 / 32);
   const forma = new THREE.Shape();
@@ -421,7 +457,10 @@ function portale(scena, p) {
       new THREE.MeshBasicMaterial({ map: tex })
     );
     cartello.position.set(0, 7.2, verso * 0.42);
-    if (verso < 0) cartello.rotation.y = Math.PI;
+    if (verso < 0) {
+      cartello.rotation.y = Math.PI;
+      cartello.name = 'portale'; // il lato che vede chi arriva
+    }
     gruppo.add(cartello);
   }
   gruppo.position.set(p.x, p.y, p.z);
@@ -429,48 +468,11 @@ function portale(scena, p) {
   scena.add(gruppo);
 }
 
-function cartelloni(scena, pista) {
-  const testi = [
-    ['BINOTTOLAND', 'il circolo', '#14151a', '#f2c230'],
-    ['BINOTTO GT', null, '#c8102e', '#ffffff'],
-    ['CIRCOLO BINOTTO', 'dal 1998 in pista', '#f2f0ea', '#14151a'],
-    ['GETTONI', 'alla cassa', '#1f5fbf', '#ffffff']
-  ].map(t => scritta(...t));
-  const P = pista.punti,
-    n = P.length;
-  const grigio = new THREE.MeshLambertMaterial({ color: 0x2a2d33 });
-  let fatti = 0;
-  for (let i = 0; i < n && fatti < 10; i += 5) {
-    const p = P[i];
-    if (Math.abs(p.curva) < 1 / 90 || p.rettilineo) continue;
-    // fuori dalla curva, dietro la barriera
-    const fuori = p.curva > 0 ? -1 : 1;
-    const lat = fuori * (M + (fuori > 0 ? p.erbaSx : p.erbaDx) + 3);
-    const c = new THREE.Group();
-    const tavola = new THREE.Mesh(
-      new THREE.PlaneGeometry(12, 3),
-      new THREE.MeshLambertMaterial({ map: testi[fatti % testi.length], side: THREE.DoubleSide })
-    );
-    tavola.position.y = 3.2;
-    c.add(tavola);
-    for (const x of [-4.5, 4.5]) {
-      const palo = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 0.25), grigio);
-      palo.position.set(x, 1.6, 0);
-      c.add(palo);
-    }
-    c.position.set(p.x + p.sx * lat, p.y, p.z + p.sz * lat);
-    // guarda verso la pista
-    c.lookAt(p.x, p.y, p.z);
-    scena.add(c);
-    fatti++;
-    i += 60; // un cartellone ogni tanto
-  }
-}
-
-function alberi(scena, pista, suolo) {
+function alberi(scena, pista, suolo, sguardi) {
   const r = caso(21);
   const P = pista.punti;
-  const posti = [];
+  // (niente alberi davanti ai cartelli)
+  const posti = luoghiDi(pista) ? postiAlberi(pista, suolo).filter(([x, z]) => !davanti(sguardi, x, z)) : [];
   // nel riquadro della pista con 250 m attorno (sull'Autodromo quasi come prima); più alberi sulle piste grandi
   const R = pista.riquadro || { x0: -400, x1: 380, z0: -30, z1: 570 };
   const rett = pista.rettilineo || { da: -250, a: 250 };
@@ -478,7 +480,7 @@ function alberi(scena, pista, suolo) {
     W = R.x1 - R.x0 + 500,
     Z0 = R.z0 - 250,
     H = R.z1 - R.z0 + 500;
-  const quanti = Math.round(Math.min(600, Math.max(260, (W * H) / 5000)));
+  const quanti = luoghiDi(pista) ? 0 : Math.round(Math.min(600, Math.max(260, (W * H) / 5000)));
   for (let tentativi = 0; posti.length < quanti && tentativi < quanti * 15; tentativi++) {
     const x = X0 + r() * W,
       z = Z0 + r() * H;
@@ -489,28 +491,63 @@ function alberi(scena, pista, suolo) {
       const lim = M + Math.max(p.erbaSx, p.erbaDx) + 8;
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < lim * lim) ok = false;
     }
-    if (ok) posti.push([x, z, 0.8 + r() * 0.6, suolo(x, z)]);
+    if (ok && !davanti(sguardi, x, z)) posti.push([x, z, 0.8 + r() * 0.6, suolo(x, z)]);
   }
-  const tronco = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.25, 0.35, 3, 6),
-    new THREE.MeshLambertMaterial({ color: 0x6b4a2f }),
-    posti.length
-  );
-  const chioma = new THREE.InstancedMesh(
-    new THREE.ConeGeometry(2.6, 8, 7),
-    new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    posti.length
-  );
+  // t: tondi (latifoglie), c: conifere, p: palme
+  const forme = {
+    c: [new THREE.ConeGeometry(2.6, 8, 6, 1, true), 7, [0.3, 0.45, 0.24]],
+    t: [new THREE.OctahedronGeometry(3.4, 1).scale(1, 0.95, 1), 5.6, [0.26, 0.42, 0.27]],
+    p: [palma(), 7.4, [0.27, 0.4, 0.3]]
+  };
+  const tipi = stileDi(pista)?.alberi || 'c';
+  const gruppi = {};
+  posti.forEach((a, i) => (gruppi[tipi[(i * 7) % tipi.length]] ||= []).push(a));
   const m = new THREE.Matrix4(),
     q = new THREE.Quaternion(),
     s = new THREE.Vector3(),
-    v = new THREE.Vector3();
+    v = new THREE.Vector3(),
+    su = new THREE.Vector3(0, 1, 0);
   const colore = new THREE.Color();
-  posti.forEach(([x, z, k, y], i) => {
-    s.set(k, k, k);
-    tronco.setMatrixAt(i, m.compose(v.set(x, y + 1.5 * k, z), q, s));
-    chioma.setMatrixAt(i, m.compose(v.set(x, y + (3 + 4) * k, z), q, s));
-    chioma.setColorAt(i, colore.setHSL(0.3 + r() * 0.06, 0.45, 0.24 + r() * 0.1));
-  });
-  scena.add(tronco, chioma);
+  for (const [t, questi] of Object.entries(gruppi)) {
+    const [forma, alta, [tinta, forza, chiara]] = forme[t],
+      fusto = t === 'p' ? 7.4 : 3;
+    const tronco = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(t === 'p' ? 0.2 : 0.25, 0.35, fusto, 4, 1, true),
+      new THREE.MeshLambertMaterial({ color: t === 'p' ? 0x8d7250 : 0x6b4a2f }),
+      questi.length
+    );
+    const chioma = new THREE.InstancedMesh(
+      forma,
+      new THREE.MeshLambertMaterial({
+        color: 0xffffff,
+        flatShading: t !== 'c',
+        side: t === 'p' ? THREE.DoubleSide : THREE.FrontSide
+      }),
+      questi.length
+    );
+    questi.forEach(([x, z, k, y], i) => {
+      s.set(k, k, k);
+      q.identity();
+      tronco.setMatrixAt(i, m.compose(v.set(x, y + (fusto / 2) * k, z), q, s));
+      if (t !== 'c') q.setFromAxisAngle(su, r() * 6.3);
+      chioma.setMatrixAt(i, m.compose(v.set(x, y + alta * k, z), q, s));
+      chioma.setColorAt(i, colore.setHSL(tinta + r() * 0.06, forza, chiara + r() * 0.1));
+    });
+    scena.add(tronco, chioma);
+  }
+}
+
+// ciuffo di otto foglie che ricadono
+function palma() {
+  const pos = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4,
+      p = (d, y, l) => [Math.cos(a) * d - Math.sin(a) * l, y, Math.sin(a) * d + Math.cos(a) * l];
+    pos.push(...p(0, 0, 0), ...p(1.7, 0.7, 0.45), ...p(1.7, 0.7, -0.45));
+    pos.push(...p(1.7, 0.7, -0.45), ...p(1.7, 0.7, 0.45), ...p(3.5, -0.9, 0));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
 }

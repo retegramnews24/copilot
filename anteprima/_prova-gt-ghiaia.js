@@ -12,7 +12,8 @@ export function ghiaiaDi(pista) {
     prima = Math.round(30 / pista.passo),
     dopo = Math.round(35 / pista.passo),
     lati = [new Float32Array(n), new Float32Array(n)];
-  for (let i = 0; i < n; i++) {
+  // le piste vere hanno già la loro (fughe.js): questa serve solo all'Autodromo, che è inventato
+  for (let i = 0; i < n && !pista.salite; i++) {
     if (Math.abs(P[i].curva) < 1 / 120) continue;
     const lato = P[i].curva > 0 ? 1 : 0; // si esce dalla parte opposta alla curva
     for (let k = -prima; k <= dopo; k++) {

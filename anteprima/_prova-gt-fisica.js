@@ -59,6 +59,7 @@ const pulisce = sporca => {
   const i = sporca > PULITA[1][1] ? 1 : sporca > PULITA[2][1] ? 2 : 3;
   return (PULITA[i - 1][1] - PULITA[i][1]) / (PULITA[i][0] - PULITA[i - 1][0]);
 };
+const COME_PRIMA = { presa: 0.55, rotola: 0.09 }; // fuori pista con la severità a zero
 export const VALORI = {
   presa: 1.28,
   sterzo: 1,
@@ -311,8 +312,9 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       // a zero com'era prima (erba 0,55), a 1 i numeri qui sopra, oltre ancora peggio
       const wx = auto.x + sh * w.dx + ch * w.dy,
         wz = auto.z + ch * w.dx - sh * w.dy;
-      tiene = Math.max(0.12, f.presa + (T.presa - f.presa) * K.fuori);
-      w.rotola = f.rotola + (T.rotola * (0.45 + 0.55 * Math.min(1, vel / 14)) - f.rotola) * K.fuori;
+      tiene = Math.max(0.12, COME_PRIMA.presa + (T.presa - COME_PRIMA.presa) * K.fuori);
+      w.rotola =
+        COME_PRIMA.rotola + (T.rotola * (0.45 + 0.55 * Math.min(1, vel / 14)) - COME_PRIMA.rotola) * K.fuori;
       const buca =
         Math.sin(wx * 2.3 + wz * 0.9) * Math.sin(wz * 1.7 - wx * 1.1) + 0.5 * Math.sin(wx * 0.7 - wz * 0.8);
       w.tira = T.tira * K.tira * Math.min(1, vel / 10) * Math.max(0.2, 1 + 0.5 * buca);
