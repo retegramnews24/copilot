@@ -31,6 +31,9 @@ giochi).
   tramonto e notte, dettaglio Basso, Medio e Alto (`docs/binotto-gt.md`, «GT più bella»). **Da provare:** pad vero, una corsa in due
   al buio, dentro la Lobby. Nel ramo `claude/relaxed-hypatia-gfqckf` restano solo la GT rifatta sulle foto (bocciata) e la
   pagina di prova con le auto che guidano da sole: nel gioco non ci sono.
+- **Binotto GT più fluido (27 dicembre 2026, su `staging`, non su `main`):** passi uguali tra un fotogramma e l'altro, tetto a 72 a
+  144 Hz, sfocatura più leggera, niente blocco appena partiti (`docs/binotto-gt.md`, «Movimento regolare»). **Da provare:** un
+  giro sul computer del proprietario a 144 Hz con la grafica Alta; se scatta ancora, provare sfocatura a 0 e poi Medio.
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 

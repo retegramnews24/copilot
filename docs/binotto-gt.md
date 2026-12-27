@@ -492,6 +492,23 @@ quello di sempre: la GT rifatta sulle foto è stata bocciata ed è nel ramo `cla
   conta l'ABS vero, in rettilineo la staccata forte sopra i 60 km/h. Solo sulla GT di chi gioca; con l'ABS spento restano fissi.
 - Gli aloni si mettono da soli in mezzo ai pezzi `fari` e `stop` del modello: la GT nuova deve avere gli stessi nomi.
 
+## Movimento regolare (27 dicembre 2026)
+
+Il proprietario: «ora Binotto GT scatta e non è più fluido», «sembra il motion blur il problema maggiore, ma vedi se il resto è
+tutto ok». Misurato nell'anteprima col tempo finto a 144 Hz (il suo schermo) e senza scheda video vera: i confronti tra
+prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
+
+- **Passi uguali** (`ritmo.js`, `creaMezzo`): la fisica va a 240 passi al secondo e si disegnava l'ultimo fatto, quindi a 144 Hz
+  la telecamera avanzava di 1,2 · 1,2 · 0,6 volte il giusto. Ora l'auto si disegna tra gli ultimi due passi: sempre 1. La
+  fisica e la posizione mandata agli altri non cambiano.
+- **Tetto ai fotogrammi** (`creaRitmo`): come nella Lobby, 144 Hz → 72, 120 → 60, 90 → 90, 60 → 60.
+- **Sfocatura** (`velocita.js`): da 4 a 10 letture secondo quanto si muove quel punto (prima sempre 14), nessuna dov'è fermo:
+  costa circa il 40% in meno e si vede uguale. Si passa di lì anche da fermi: prima, a circa 10 km/h, si preparavano tutti
+  i materiali in quel momento e il gioco si bloccava un attimo.
+- **Fotogrammi che pesano uguale:** quando si disegna lo specchietto i riflessi rifanno una direzione, se no due. A Spa da
+  112-180 disegni a 126-138. Specchietto e nomi non rifanno più le ombre.
+- Prova: `tests/binotto-gt-ritmo.test.mjs`.
+
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
 «L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12

@@ -15,6 +15,7 @@ export function creaVelocita(renderer) {
   quadro.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
   const u = {
     immagine: { value: quadro.texture },
+    punti: { value: new THREE.Vector2() },
     fondo: { value: quadro.depthTexture },
     versoMondo: { value: new THREE.Matrix4() },
     versoAuto: { value: new THREE.Matrix4() },
@@ -36,6 +37,7 @@ export function creaVelocita(renderer) {
       fragmentShader: `
         varying vec2 q;
         uniform sampler2D immagine;
+        uniform vec2 punti;
         uniform highp sampler2D fondo;
         uniform mat4 versoMondo, versoAuto, versoSchermo;
         uniform vec3 mossa, scatola, mezzo, mosse[4];
@@ -67,16 +69,22 @@ export function creaVelocita(renderer) {
             vec4 m = versoSchermo * vec4(passo, 0.0);
             vec2 v = 0.5 * (m.xy * c.w - c.xy * m.w) / (c.w * c.w);
             v *= min(1.0, 0.11 / max(1e-5, length(v)));
+            // si legge un punto ogni 8, tra 4 e 10: dove il mondo è quasi fermo non serve di più
+            float lungo = length(v * punti);
+            if (lungo > 0.75) {
+            int quanti = int(clamp(ceil(lungo / 8.0), 4.0, 10.0));
             float sparso = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
             vec4 somma = vec4(mio.rgb, 1.0);
-            for (int i = 0; i < 14; i++) {
-              vec2 p = q + v * ((float(i) + sparso) / 14.0 - 0.5);
+            for (int i = 0; i < 10; i++) {
+              if (i >= quanti) break;
+              vec2 p = q + v * ((float(i) + sparso) / float(quanti) - 0.5);
               if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) continue;
               float dp = texture2D(fondo, p).r;
               if (sullAuto(p, dp) || (quante > 0 && qualeAltra(p, dp) != altra)) continue;
               somma += vec4(texture2D(immagine, p).rgb, 1.0);
             }
             gl_FragColor = vec4(somma.rgb / somma.a, 1.0);
+            }
           }
           #include <colorspace_fragment>
         }`
@@ -169,9 +177,13 @@ export function creaVelocita(renderer) {
       camera.rotateX(f * 0.0016 * Math.sin(t * 97));
     },
     disegna(scena, camera, auto, K, altre = []) {
-      if (!(K.scia > 0) || corsa.lengthSq() < 9) return void renderer.render(scena, camera);
+      if (!(K.scia > 0)) return void renderer.render(scena, camera);
+      // anche da fermi si passa di qui, senza sfocare: passare da una strada all'altra appena partiti faceva preparare
+      // in quel momento tutti i materiali (un blocco a circa 10 km/h)
+      const mosso = corsa.lengthSq() < 9 ? 0 : 1;
       renderer.getDrawingBufferSize(grande);
       if (quadro.width !== grande.x || quadro.height !== grande.y) quadro.setSize(grande.x, grande.y);
+      u.punti.value.copy(grande);
       // i nomi sopra le auto (strato 1) si disegnano dopo, se no la sfocatura li renderebbe illeggibili
       const strati = camera.layers.mask,
         nomi = camera.layers.isEnabled(1) && altre.length;
@@ -201,9 +213,9 @@ export function creaVelocita(renderer) {
       u.scatola.value.set(D.largo / 2 + 0.2, 1.2, (D.davanti + D.dietro) / 2 + 0.15);
       u.mezzo.value.set(0, 1.25, (D.davanti - D.dietro) / 2);
       // otturatore aperto fino a un trentesimo di secondo, uguale a ogni numero di fotogrammi
-      u.mossa.value.copy(corsa).multiplyScalar((K.scia / 30) * (0.35 + 0.65 * s));
-      const apre = (K.scia / 30) * (0.35 + 0.65 * s),
+      const apre = mosso * (K.scia / 30) * (0.35 + 0.65 * s),
         vicine = altre.filter(q => (q.x - auto.x) ** 2 + (q.z - auto.z) ** 2 < 1600).slice(0, 4);
+      u.mossa.value.copy(corsa).multiplyScalar(apre);
       u.quante.value = vicine.length;
       vicine.forEach((q, i) => {
         u.altre.value[i].multiplyMatrices(mette(q), u.versoMondo.value);
@@ -219,7 +231,10 @@ export function creaVelocita(renderer) {
       scena.background = null;
       camera.layers.set(1);
       renderer.autoClear = false;
+      const ombreSi = renderer.shadowMap.autoUpdate;
+      renderer.shadowMap.autoUpdate = false; // già fatte
       renderer.render(scena, camera);
+      renderer.shadowMap.autoUpdate = ombreSi;
       renderer.autoClear = true;
       camera.layers.mask = strati;
       scena.background = cielo;
