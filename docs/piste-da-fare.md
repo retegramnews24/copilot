@@ -7,7 +7,10 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 ## Prossime, nell'ordine: finire il mondiale endurance (WEC)
 
 1. [x] Le Mans (nel gioco; oggetti in Blender approvati)
-2. [ ] Lusail (Qatar)
+2. [ ] Lusail (Qatar): non cominciata, aspetta una scelta del proprietario. Il 27 dicembre 2026 non risulta nessuna foto
+   aerea libera: OpenAerialMap non ha niente lì, il servizio pubblico del Qatar (services.gisqatar.org.qa) ha la cartella
+   delle immagini vuota e il sito dice «tutti i diritti riservati». Ci sono invece: linea del giro (f1-circuits),
+   posizioni e quote delle Formula 1 (TracingInsights, 2023-2025), satellite a 10 m, edifici e recinzioni (Overture)
 3. [ ] COTA, Austin (anche GT America e Intercontinental GT)
 4. [ ] Fuji (anche GT Asia)
 5. [ ] Bahrain
