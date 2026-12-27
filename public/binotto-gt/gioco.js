@@ -15,11 +15,12 @@ import { urtaMuri } from './urti-pista.js?v=3fe8638d53';
 import { mettiScia, preparaScia } from './scia.js?v=4dc65c8c36';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=49e4d0184d';
+import { buttaAsfalto } from './asfalto.js?v=03e081bb68';
+import { creaScena } from './scena.js?v=e8e87f19b6';
 import { vestiAuto } from './modelli.js?v=547d2bd5b7';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=440844d6fe';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=08cdeceacd';
 import { creaMezzo, creaRitmo } from './ritmo.js?v=eb4409e653';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
 import { creaSporco } from './sporco.js?v=e4056a469d';
@@ -277,6 +278,7 @@ const nuovaPartenza = () => mettiAuto(partenza(pista));
 // --- cambio di pista (menu del Singolo; in corsa la decide la stanza, anche gara per gara nel campionato): scena nuova,
 // auto e altre auto spostate lì, la vecchia liberata, giro migliore di quella pista
 function liberaScena(s) {
+  buttaAsfalto(s);
   s.traverse(o => {
     if (o.isInstancedMesh) o.dispose();
     o.geometry?.dispose?.();

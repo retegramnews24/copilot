@@ -24,6 +24,7 @@ export function asfaltoInclinato(pista, geo) {
   if (!P.some(p => p.banca)) return geo;
   const pos = [...geo.attributes.position.array],
     uv = [...geo.attributes.uv.array],
+    punto = [...geo.attributes.punto.array],
     idx = [];
   const colonne = p => {
     const { lato, da, a } = p.banca,
@@ -39,6 +40,7 @@ export function asfaltoInclinato(pista, geo) {
     for (const l of colonne(p)) {
       pos.push(p.x + p.sx * l, p.y + alzata(p, l) + 0.02, p.z + p.sz * l);
       uv.push((p.mezza - l) / (2 * p.mezza), v);
+      punto.push(l, i, p.mezza);
     }
     return primo;
   };
@@ -55,7 +57,9 @@ export function asfaltoInclinato(pista, geo) {
     prima = b;
   }
   geo.dispose();
-  return geometria(pos, uv, idx);
+  const nuova = geometria(pos, uv, idx);
+  nuova.setAttribute('punto', new THREE.Float32BufferAttribute(punto, 3));
+  return nuova;
 }
 
 // le lastre di cemento: di 4 m, una più chiara e una più scura, con le fughe e lo sporco delle gomme

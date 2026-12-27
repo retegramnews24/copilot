@@ -1,6 +1,7 @@
 // Binotto GT, luci della scena (docs/binotto-gt.md, «GT più bella»). Ora del giorno, fari che illuminano la strada, luce
 // rossa dietro in frenata, ombra vera dell'auto e riflessi presi dalla pista che scorre.
 import * as THREE from 'three';
+import { mettiAsfalto } from './asfalto.js?v=03e081bb68';
 import { aspetto } from './modelli.js?v=547d2bd5b7';
 
 // cielo: colori dall'alto all'orizzonte; terra: quello che si riflette da sotto; basi: quanto restano accesi i cartelli e le
@@ -251,9 +252,11 @@ export function creaLuci(renderer) {
         sole.shadow.radius = 2.5;
       }
     }
+    mettiAsfalto(scena, vera);
     scena.traverse(o => {
       if (!o.isMesh || cose.auto.has(o)) return;
-      if (o.material.isMeshLambertMaterial) o.receiveShadow = vera;
+      if (o.material.isMeshLambertMaterial || o.material === scena.userData.asfalto?.vero)
+        o.receiveShadow = vera;
       for (const m of [o.material].flat())
         if (m.isMeshBasicMaterial && !m.userData.fisso) {
           m.userData.pieno ??= m.color.clone();
