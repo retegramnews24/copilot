@@ -11,7 +11,7 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 1 | Toro di Spielberg con l'arco | Red Bull Ring | **approvato** (27 dicembre 2026) |
 | 2 | Ruota panoramica | Suzuka | **approvata** (27 dicembre 2026) |
 | 3 | Monumento a Senna al Tamburello | Imola | **approvato** (27 dicembre 2026) |
-| 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | da guardare dal proprietario |
+| 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | **approvata** (27 dicembre 2026) |
 | 4 | Podio sospeso sulla corsia dei box | Monza | **approvato** (27 dicembre 2026) |
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | **approvata** (27 dicembre 2026) |
 | 6 | Casinò | Monaco | **approvato** (27 dicembre 2026) |
@@ -22,7 +22,7 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 11 | Torre segnapunti | Barcellona | **approvata** (27 dicembre 2026) |
 | 12 | Torri dell'acqua | Interlagos | **approvata** (27 dicembre 2026) |
 | 13 | Barche a vela del lago di Albert Park | Melbourne | **approvata** (27 dicembre 2026) |
-| 14 | Da scegliere: nel codice non c'è ancora un simbolo | Spa | |
+| 14 | Tribuna coperta del Raidillon | Spa | da guardare dal proprietario |
 | 15 | Da scegliere: nel codice non c'è ancora un simbolo | Hockenheim | |
 
 ## 1. Toro di Spielberg
@@ -231,3 +231,19 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** sono 34 scafi con un triangolo di vela (`melbourne` in `particolari.js`). Da 2.500 a 4.500 triangoli l'una, circa
   23.000 tutte: per 34 barche conviene ripetere queste sette (instancing) e una versione leggera da lontano.
 - In «Vista» acqua, scie, riva con le palme e città: non si esportano.
+
+## 14. Tribuna coperta del Raidillon, Spa
+
+- `blender/tribuna-raidillon.blend`, fatto da `blender/tribuna_raidillon_build.py`. Simbolo scelto da Claude guardando le foto: sta
+  sopra la curva più famosa e si vede arrivando dall'Eau Rouge. È del 2022: le piste con la vecchia Spa non la avevano.
+- **Sulle foto vere** (miniature di YouTube): cemento chiaro, trave inclinata in vista sul fianco, tetto grigio con le costole bianche
+  e la punta sottile verso la pista, sottotetto a doghe con le lampade, finestre in alto, balconata coi salotti a vetri, portici
+  solo a valle (a monte li copre la roccia), colonne sottili dietro.
+- Gradinata verso -Y, estremità a valle verso -X; `z = 0` è il piano dei portici, origine al centro della prima fila. Sei settori
+  A-F, i due in fondo da 20 posti per fila e gli altri da 45 (guida ai posti di oversteer48.com).
+- **Raccolte:** «Tribuna» (circa 24.000 triangoli) e «Pubblico» (circa 33.000), che si può spegnere o sostituire con figure piatte.
+- **Non fedele:** lunghezza (circa 121 m) e altezza (23 m) stimate dalle foto; 4.784 posti contro i 4.104 dichiarati, perché il
+  numero di file è stimato; niente cartelloni con i marchi.
+- **Nel gioco oggi** Spa ha solo il bosco e le tribune comuni. Il terreno del gioco ha già la salita vera: la tribuna va appoggiata lì,
+  col piano dei portici più alto della pista a valle.
+- In «Vista» la salita, le bande colorate, la roccia e il bosco: indicativi, non si esportano.
