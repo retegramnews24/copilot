@@ -29,7 +29,9 @@ const GARE = {
   // Austin ha le quote del rilievo laser (austin.py): qui solo con --prova, come seconda fonte
   austin: ['2024', 'United States Grand Prix'],
   // Bahrain sta in bahrain.js: la quota la prende scripts/bahrain.py con --numeri
-  bahrain: ['2024', 'Bahrain Grand Prix', 23.6]
+  bahrain: ['2024', 'Bahrain Grand Prix', 23.6],
+  // Paul Ricard ha le quote del rilievo laser (paulricard.py): qui solo con --prova, come seconda fonte
+  paulricard: ['2018', 'French Grand Prix']
 };
 const OGNI = 10; // metri tra una quota e l'altra
 const LISCIO = 60; // quanto si tolgono i dentini: di più = dossi più dolci (scelto su Spa)

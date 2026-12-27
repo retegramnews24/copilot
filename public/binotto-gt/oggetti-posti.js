@@ -200,6 +200,31 @@ const SITI = {
       base: '#cdbfa5'
     }
   ],
+  // il palazzo dei box dov'è nel rilievo laser, e le due passerelle sul rettilineo d'arrivo al posto di quelle della mappa
+  paulricard: ({ punti: P, passo }) => [
+    {
+      file: 'box-paulricard',
+      x: 65.7,
+      z: 30,
+      gira: Math.PI,
+      cambio: 260,
+      spigoli: [187, -55, 187, -15.5, -49, 6.9, -195, 6.9, -195, -55]
+    }, // la facciata lunga si allontana dalla pista
+    ...[296, 438].map(s => {
+      const p = P[Math.round(s / passo)];
+      return {
+        file: 'passerella-paulricard',
+        x: p.x,
+        z: p.z,
+        y: p.y,
+        gira: verso(-p.tx, -p.tz),
+        cambio: 180,
+        sopra: true,
+        ponte: true,
+        pianta: [-30, 25, -2, 2]
+      };
+    })
+  ],
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },
@@ -260,6 +285,8 @@ export function contorno(s) {
       q.push(...fuori(s, Math.sin((k * a) / 6) * dentro, dentro - Math.cos((k * a) / 6) * dentro));
     return q;
   }
+  // contorno a punti, per i palazzi storti rispetto alla pista: x, z, x, z… nelle misure dell'oggetto
+  if (s.spigoli) return s.spigoli.flatMap((x, i) => (i % 2 ? [] : fuori(s, x, s.spigoli[i + 1])));
   if (!s.pianta) return null;
   const [a, b, c, d] = s.pianta;
   return [...fuori(s, a, c), ...fuori(s, b, c), ...fuori(s, b, d), ...fuori(s, a, d)];
@@ -312,6 +339,10 @@ export function faiPosto(pista, L) {
     tr: (L.tr || []).filter(t => libero(tribuna(t))),
     trVia: (L.tr || []).filter(t => !libero(tribuna(t))),
     ac: (L.ac || []).filter(([q]) => q.length > 24 || libero(q)),
+    // (la passerella fatta in Blender al posto di quella della mappa)
+    po: (L.po || []).filter(
+      ([x, z]) => !sitiDi(pista).some(s => s.ponte && Math.hypot(x - s.x, z - s.z) < 15)
+    ),
     vuoti
   };
 }

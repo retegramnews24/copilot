@@ -23,7 +23,7 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002','paulricard':'fr-1969'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')
@@ -46,6 +46,12 @@ def bahrain(e0=451017.67,n0=2879155.94):
     q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/bahrain.js')).read())[1]);u=Transformer.from_crs(32639,4326,always_xy=True)
     return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
 C['bh-2002']=bahrain()
+# Paul Ricard: la linea misurata (scripts/paulricard.py); quella della mappa va al contrario e ha la chicane sul Mistral. Partenza in EPSG:2154
+def paulricard(e0=926916.4,n0=6243123.6):
+    from pyproj import Transformer
+    q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/paulricard.js')).read())[1]);u=Transformer.from_crs(2154,4326,always_xy=True)
+    return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
+C['fr-1969']=paulricard()
 
 def scarica(tema):
     B={}

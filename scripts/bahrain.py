@@ -155,32 +155,9 @@ def quote(_):
     print(f'Copernicus: quota mediana {np.median(h):.1f}, dislivello {np.ptp(h):.1f} m (lisciato {np.ptp(h2):.1f}) contro {np.ptp(P[:, 2]):.1f}; scarto', np.percentile(np.abs(e), [50, 90, 100]).round(1), 'm; somiglianza', round(np.corrcoef(h, P[:, 2])[0, 1], 3))
 
 
-def strisce(_):
-    # due file per lato lungo il giro del gioco: `cordoli-N.png` (±16 m, 5 punti al metro) e `muri-N.png` (60 m dal bordo, 3 al metro)
-    from PIL import Image, ImageDraw
-    F = mosaico(''); L = np.load('linea.npy'); D, porta = A.gioco(L); P = D['P']; n = len(P); I = lambda j, s: np.interp(s / D['passo'], np.arange(n + 1), np.r_[P[:, j], P[0, j]])
-    for nome, z, dentro, fuori, righe in (('cordoli', 5, 4, 12, 16), ('muri', 3, 2, 60, 9)):
-        s = np.arange(0, D['L'], 1 / z); d = np.arange(fuori, -dentro, -1 / z); pezzi = []
-        for v in (1, -1):
-            l = v * (I(4, s)[:, None] + d[None]); S = A.leggi(F, porta(I(0, s)[:, None] + I(2, s)[:, None] * l, I(1, s)[:, None] + I(3, s)[:, None] * l), 1, 3).astype('u1').transpose(1, 0, 2)
-            im = Image.fromarray(S if v > 0 else S[::-1]); G = ImageDraw.Draw(im); bordo = lambda m: (fuori - m) * z if v > 0 else (dentro + m) * z
-            for m in range(0, int(D['L']), 10):
-                G.line([(m * z, bordo(0)), (m * z, bordo(-1.5 if m % 50 else -3))], fill=(255, 255, 0))
-                if m % 50 == 0: G.text((m * z + 2, bordo(-2) - 5), str(m), fill=(255, 255, 0))
-            for m in range(10, fuori, 10):
-                for q in range(0, int(D['L']), 50): G.line([(q * z, bordo(m)), (q * z + 6, bordo(m))], fill=(0, 255, 255))
-            pezzi.append(im)
-        w = int(D['L'] / righe * z) + 1; h = pezzi[0].height; per = 4 if nome == 'cordoli' else 3
-        for g in range(righe // per):
-            T = Image.new('RGB', (w, per * (2 * h + 6)))
-            for k in range(per):
-                for q, im in enumerate(pezzi): T.paste(im.crop(((g * per + k) * w, 0, (g * per + k + 1) * w, h)), (0, k * (2 * h + 6) + q * h))
-            T.save(f'{nome}-{g}.png'); print(nome, g, T.size)
-
-
 A.mosaico, A.seme, A.bordi, A.suolo = mosaico, seme, bordi, lambda P, porta: np.zeros(len(P))
 
 if __name__ == '__main__':
     azione, cartella = (sys.argv + ['', ''])[1:3]
     if azione not in ('scarica', 'linea', 'lati', 'quote', 'strisce') or not cartella: sys.exit('uso: python scripts/bahrain.py scarica|linea|lati|quote|strisce <cartella>')
-    os.makedirs(cartella, exist_ok=True); os.chdir(cartella); {'scarica': scarica, 'linea': linea, 'lati': A.lati, 'quote': quote, 'strisce': strisce}[azione](cartella)
+    os.makedirs(cartella, exist_ok=True); os.chdir(cartella); {'scarica': scarica, 'linea': linea, 'lati': A.lati, 'quote': quote, 'strisce': A.strisce}[azione](cartella)

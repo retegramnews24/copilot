@@ -36,6 +36,7 @@ const DATA = new Set([
   'public/binotto-gt/austin.js', // tutto il giro misurato, lati compresi, scritto da scripts/austin.py
   'public/binotto-gt/fuji.js', // come Austin, scritto da scripts/fuji.py
   'public/binotto-gt/bahrain.js', // come Austin, scritto da scripts/bahrain.py
+  'public/binotto-gt/paulricard.js', // come Austin, scritto da scripts/paulricard.py
   'public/simulator/geometry.js',
   'public/zona/map-deserto.js',
   'public/sbinno-kart/pista-kartodromo.js',

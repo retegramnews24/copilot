@@ -16,6 +16,7 @@ from scipy.ndimage import gaussian_filter1d, map_coordinates, median_filter, uni
 
 # scripts/fuji.py e bahrain.py usano queste stesse funzioni e cambiano i valori qui sotto coi suoi
 NOME, GIRO, TITOLO = 'austin', 5513, 'Austin, il Circuit of the Americas'
+CAPITOLO = None  # nome del capitolo nel documento, se non è NOME con la maiuscola
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JS = os.path.join(RADICE, 'public/binotto-gt/austin.js')
 PNG = os.path.join(RADICE, 'public/binotto-gt/models/austin-fuori.png')
@@ -28,6 +29,8 @@ BOX = (400, 95, 1)  # metri prima e dopo la partenza con la corsia dei box, e da
 GRADINO = 3  # metri: di quanto si può spostare al massimo la barriera in due metri di pista
 LARGO = None  # larghezza dei cordoli, se la foto non basta a misurarla
 GHIAIA = {}  # dove la ghiaia ha quasi il colore dell'erba secca: contorni a mano, lato: [[metro, distanza dal bordo], ...]
+GHIAIA_TUTTA = False  # (dentro quei contorni è tutto ghiaia, qualunque colore legga il computer)
+VERDE_FUORI = False  # (dietro ai muri lo scuro è bosco in ombra, non asfalto: lì diventa erba)
 PARTENZA = -21.5  # metri dal primo punto della mappa alla riga di partenza, letta sulla foto
 # dove il bordo va dietro a una strada di servizio: [lato, da, a (metri dalla riga di partenza)], si tira dritto
 SALTA = [(1, 1352, 1402), (1, 165, 300)]
@@ -155,7 +158,7 @@ def gioco(L):
 
 def scrivi(A):
     r = lambda v: json.dumps(v, separators=(',', ':'), default=lambda n: n.item()).replace('"', "'")
-    open(JS, 'w', newline='\n', encoding='utf8').write(f'''// Binotto GT, {TITOLO} (docs/binotto-gt.md, «{NOME.capitalize()}»): file scritto da scripts/{NOME}.py, non si
+    open(JS, 'w', newline='\n', encoding='utf8').write(f'''// Binotto GT, {TITOLO} (docs/binotto-gt.md, «{CAPITOLO or NOME.capitalize()}»): file scritto da scripts/{NOME}.py, non si
 // modifica a mano. {FONTI} linea: metri verso est e verso sud, dalla riga di partenza; larga: metri, a
 // passo uguale lungo il giro; quote: centimetri sul mare, a passo uguale; cordoli come in cordoli-misure.js; fuori come in
 // fuori-pista.js, per tutto il giro.
@@ -221,7 +224,10 @@ def lati(_):
                 from matplotlib.path import Path
                 g = np.zeros(q.shape, bool); punti = np.stack(np.meshgrid(s, d, indexing='ij'), -1).reshape(-1, 2)
                 for giro_ in GHIAIA.get(lato, []): g |= Path(giro_).contains_points(punti).reshape(q.shape)
-                sab, erb = nomi.index('sabbia'), nomi.index('erba'); q = np.where(q == sab, erb, q); q = np.where(g & np.isin(q, [erb, nomi.index('cemento')]), sab, q)
+                sab, erb = nomi.index('sabbia'), nomi.index('erba'); q = np.where(q == sab, erb, q); q = np.where(g & (GHIAIA_TUTTA | np.isin(q, [erb, nomi.index('cemento')])), sab, q)
+            if VERDE_FUORI:  # (non tra le strisce dipinte delle altre varianti)
+                strisce_ = uniform_filter(np.isin(q, [nomi.index('azzurro'), nomi.index('rosso')]).astype('f4'), 15) > 0.15
+                q = np.where((d[None] > muro(s)[:, None] + 1.5) & (q == nomi.index('scuro')) & ~strisce_, nomi.index('erba'), q)
             for lt, a, z, x, y, k in FORZA:
                 if lt == lato: q[np.ix_((s % giro >= a) & (s % giro <= z), (d >= x) & (d <= y))] = nomi.index(k)
             foglio.append(q)
@@ -274,6 +280,29 @@ def linea(_):
         q = np.linalg.solve(B.T @ (B * W[:, None]) + 4 * R.T @ R, B.T @ (W * H)); e = H - B @ q; W = 1 / (1 + (e / 0.25) ** 2) ** 2
     y = B @ q; p = np.gradient(y, D['passo']) * 100; print('quote', y.min().round(1), y.max().round(1), 'scarto', np.percentile(np.abs(e), [50, 95, 100]).round(2), 'pendenza %', p.min().round(1), 'a', round(p.argmin() * D['passo']), ',', p.max().round(1), 'a', round(p.argmax() * D['passo']))
     A['quote'] = [round(float(v) * 100) for v in q]; scrivi(A); json.dump(A, open(NOME + '.json', 'w'))
+
+
+def strisce(_):
+    # due file per lato lungo il giro del gioco: `cordoli-N.png` (±16 m, 5 punti al metro) e `muri-N.png` (60 m dal bordo, 3 al metro)
+    from PIL import Image, ImageDraw
+    F = mosaico('foto'); L = np.load('linea.npy'); D, porta = gioco(L); P = D['P']; n = len(P); I = lambda j, s: np.interp(s / D['passo'], np.arange(n + 1), np.r_[P[:, j], P[0, j]])
+    for nome, z, dentro, fuori, righe in (('cordoli', 5, 4, 12, 16), ('muri', 3, 2, 60, 9)):
+        s = np.arange(0, D['L'], 1 / z); d = np.arange(fuori, -dentro, -1 / z); pezzi = []
+        for v in (1, -1):
+            l = v * (I(4, s)[:, None] + d[None]); S = leggi(F, porta(I(0, s)[:, None] + I(2, s)[:, None] * l, I(1, s)[:, None] + I(3, s)[:, None] * l), PUNTO, 3).astype('u1').transpose(1, 0, 2)
+            im = Image.fromarray(S if v > 0 else S[::-1]); G = ImageDraw.Draw(im); bordo = lambda m: (fuori - m) * z if v > 0 else (dentro + m) * z
+            for m in range(0, int(D['L']), 10):
+                G.line([(m * z, bordo(0)), (m * z, bordo(-1.5 if m % 50 else -3))], fill=(255, 255, 0))
+                if m % 50 == 0: G.text((m * z + 2, bordo(-2) - 5), str(m), fill=(255, 255, 0))
+            for m in range(10, fuori, 10):
+                for q in range(0, int(D['L']), 50): G.line([(q * z, bordo(m)), (q * z + 6, bordo(m))], fill=(0, 255, 255))
+            pezzi.append(im)
+        w = int(D['L'] / righe * z) + 1; h = pezzi[0].height; per = 4 if nome == 'cordoli' else 3
+        for g in range(righe // per):
+            T = Image.new('RGB', (w, per * (2 * h + 6)))
+            for k in range(per):
+                for q, im in enumerate(pezzi): T.paste(im.crop(((g * per + k) * w, 0, (g * per + k + 1) * w, h)), (0, k * (2 * h + 6) + q * h))
+            T.save(f'{nome}-{g}.png'); print(nome, g, T.size)
 
 
 if __name__ == '__main__':

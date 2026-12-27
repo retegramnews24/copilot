@@ -12,9 +12,10 @@ import { LUSAIL } from './lusail.js?v=4c0b22a8a7';
 import { AUSTIN } from './austin.js?v=166dd34555';
 import { FUJI } from './fuji.js?v=fbfce7b4b9';
 import { BAHRAIN } from './bahrain.js?v=078d3d9f8d';
+import { PAULRICARD } from './paulricard.js?v=e228a63813';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=64d4ce7401';
+import { AUTODROMO, costruisciPista } from './pista.js?v=cac6ac6b8b';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -61,7 +62,10 @@ PISTE.push({ id: 'fuji', nome: 'Fuji', km: 4.563, linea: FUJI.linea });
 // Bahrain, il circuito di Sakhir (la quinta e ultima del mondiale endurance, richiesta del proprietario, 27 dicembre 2026):
 // misurata su una foto dal satellite a 1 m (bahrain.js, scritto da scripts/bahrain.py)
 PISTE.push({ id: 'bahrain', nome: 'Bahrain', km: 5.412, linea: BAHRAIN.linea });
-const MISURATE = { austin: AUSTIN, fuji: FUJI, bahrain: BAHRAIN };
+// Paul Ricard, Le Castellet (la prima del GT World Challenge Europe, richiesta del proprietario, 27 dicembre 2026): il giro di quel
+// campionato, senza la chicane sul Mistral, misurato sulle foto aeree IGN a 20 cm (paulricard.js, scritto da scripts/paulricard.py)
+PISTE.push({ id: 'paulricard', nome: 'Paul Ricard', km: 5.771, linea: PAULRICARD.linea });
+const MISURATE = { austin: AUSTIN, fuji: FUJI, bahrain: BAHRAIN, paulricard: PAULRICARD };
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
@@ -139,6 +143,9 @@ export const BOX = {
   // Fuji, letta sulla foto: si stacca in fondo al rettilineo, gira larga dietro le frecce rosse e rientra poco prima della curva 1
   // prettier-ignore
   fuji: [-763, 415, 'dx', [[-763, 0, 0.6], [-720, 0, 3], [-690, 0, 4.0], [-483, 0.2, 4.0], [-468, 2.8, 8.3], [-448, 12.2, 17.7], [-428, 19.9, 25.4], [-413, 21.1, 26.1], [-388, 19.4, 24.4], [-363, 13.0, 18.8], [-343, 8.6, 14.8], [-323, 6.9, 12.4], [-300, 6.1, 11.6], [140, 5.4, 10.9], [160, 5.3, 10.8], [200, 1.2, 8.2], [227, 0, 5], [370, 0, 5], [415, 0, 0.6]]],
+  // Paul Ricard, letta sulla foto: si entra prima del prato coi riquadri, si esce lungo il muretto e si rientra prima della curva 1
+  // prettier-ignore
+  paulricard: [-162, 486, 'dx', [[-162, 0, 0.6], [-149, 0.5, 6], [-142, 5, 12], [-128, 18, 27], [-111, 24, 33], [-94, 25, 34], [-64, 21, 30.5], [2, 16, 25], [56, 10.5, 19.5], [112, 5.5, 14.5], [256, 5.5, 14.5], [281, 3.5, 11], [301, 2, 8], [326, 1.3, 6.3], [438, 0.6, 5.5], [461, 0, 3], [486, 0, 0.6]]],
   // Bahrain, letta sulla foto: si stacca subito dopo l'ultima curva e rientra piano prima della curva 1
   // prettier-ignore
   bahrain: [-262, 535, 'dx', [[-262, 0, 0.6], [-230, 0, 4], [-205, 0, 6], [-142, 0.2, 6.8], [-120, 2.2, 7.6], [-100, 4, 9], [-78, 5, 10.4], [-60, 5.6, 11], [345, 5.6, 11], [400, 4.6, 10], [437, 2.5, 8.2], [455, 0.6, 7], [480, 0, 5], [505, 0, 2.5], [535, 0, 0.6]]],
@@ -174,6 +181,17 @@ const MURETTI = {
     morbido: [[-408, -400, '#c92f2a']]
   },
   // (il muretto delle squadre, sull'isola rosa tra la pista e la corsia)
+  // (il muretto delle squadre; prima, il muro tra la pista e il prato coi riquadri)
+  paulricard: {
+    lato: -1,
+    profilo: [
+      [-114, 2.4, 0.6],
+      [116, 2.6, 1.6],
+      [246, 3.4, 1.6],
+      [266, 3.6, 0.6]
+    ],
+    morbido: []
+  },
   bahrain: {
     lato: -1,
     profilo: [

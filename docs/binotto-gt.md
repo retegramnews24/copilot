@@ -714,6 +714,39 @@ scritti da `scripts/bahrain.py` (`scarica`, `linea`, `lati`, poi `npm run stamp`
 - **Mancano:** il disegno vero dell'edificio dei box, le altre tribune e i fari alti attorno alla pista (di notte è buio come altrove).
 - Prova: `_prova-gt-guida.html?pista=bahrain`, coi tasti dei punti famosi.
 
+## Paul Ricard (27 dicembre 2026, richiesta del proprietario)
+
+La prima pista del GT World Challenge Europe (Le Castellet, Francia). Il campionato corre sul tracciato da **5,771 km, senza la chicane
+sul Mistral** (variante «1aV2» nel briefing ufficiale ai team del 2024; la Formula 1 usava la chicane, 5,842 km). Pista normale, giri 3, 5 o 10. La
+forma e tutto il resto stanno in `paulricard.js` e `models/paulricard-fuori.png`, scritti da `scripts/paulricard.py` (`scarica`, `linea`,
+`lati`, `strisce`, poi `npm run stamp`), che usa le funzioni di `scripts/austin.py`. **Fonte:** IGN, Licence Ouverte 2.0: foto aeree
+BD ORTHO a 20 cm (27 giugno e 13 luglio 2023) e rilievo laser LiDAR HD ogni 50 cm.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Linea e larghezza (da 11,0 a 20,3 m, di solito 11,7) | **misurate** sulla foto; 5.763,8 m contro i 5.771 ufficiali, il gioco la porta a quelli |
+| Rettilinei | **misurati**: arrivo largo 12,0 m; il Mistral non piega mai più di 0,14° ogni 50 m |
+| Salite (29,7 m; da -4,7% a +3,8%) | **misurate** col laser; controllate con le posizioni delle Formula 1 del 2018: 30,2 m, scarto tipico 0,2 m (massimo 2,2) |
+| Traguardo | quello delle GT, **letto sulla foto**: la riga 111 m prima della linea di partenza, come dice il briefing; le Formula 1 ne usano un'altra 176 m più avanti |
+| Strisce blu e rosse, colori | **misurati**: colori della foto, ritoccati a occhio perché non si impastino |
+| Cordoli (52) | inizio e fine **letti a occhio sulla foto**; larghezza (1,6 m) **misurata**; altezza e forma dalle norme FIA |
+| Muri e guardrail | posizione **letta a occhio sulla foto** (circa 1 m d'errore: il laser non vede i guardrail bassi); materiale a regola |
+| Corsia e muretto dei box | **letti a occhio sulla foto** |
+| Ghiaia | dove la foto mostra i segni del rastrello; contorno **a occhio** |
+| Edifici, tribune, alberi, terza passerella | mappa |
+
+- **Verso orario.** La traccia della mappa da cui si parte va al contrario: girata. Lo confermano il briefing ufficiale del GT World Challenge
+  Europe 2024 (mappa con le curve numerate da 1 a 15), i giri delle Formula 1 e i segni della griglia.
+- **Strisce:** sono asfalto dipinto, quindi si comportano da asfalto di fuga. Quelle rosse vere frenano di più; quanto non è pubblicato,
+  e nel gioco non cambia niente.
+- **Area bianca prima della curva 1:** liscia e con le sgommate sopra, trattata come cemento (a occhio).
+- **Muri a scalino:** dove il muro cambia di colpo `paulricard.py` lo fa obliquo, sempre dalla parte della pista, o ci si sbatte di muso.
+- **In Blender** il palazzo dei box e la passerella (`docs/oggetti-piste.md`).
+- **Pilota automatico:** GT con la fisica nuova 2:21,4 lanciato, 271 km/h; berlina 2:43,6; muscle car 2:44,6; utilitaria 3:02,7; furgone
+  3:24,8. Due giri per veicolo, zero urti e mai fuori.
+- **Mancano:** il disegno vero delle tribune e i fari di notte. Sui tasti di prova i numeri delle curve sono quelli del briefing.
+- Prova: `_prova-gt-guida.html?pista=paulricard`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -787,6 +820,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Austin (15 cm, 2021) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (0,9-1,6 m) | norme FIA |
 | Fuji (20 cm, 2019) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (1,2-1,6 m) | norme FIA |
 | Bahrain (1 m, dal satellite, 2022) | inizio e fine letti a occhio sulla foto; larghezza a occhio (1,5 m) | norme FIA |
+| Paul Ricard (20 cm, 2023) | inizio e fine letti a occhio sulla foto; larghezza misurata (1,6 m) | norme FIA |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |

@@ -5,6 +5,7 @@ import { QUOTE } from '../public/binotto-gt/quote.js';
 import { AUSTIN } from '../public/binotto-gt/austin.js';
 import { FUJI } from '../public/binotto-gt/fuji.js';
 import { BAHRAIN } from '../public/binotto-gt/bahrain.js';
+import { PAULRICARD } from '../public/binotto-gt/paulricard.js';
 import { fondo, terreno, localizza, partenza, urtaBarriere, LARGHEZZA } from '../public/binotto-gt/pista.js';
 import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/guida.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
@@ -29,10 +30,11 @@ const DISLIVELLO = {
   lusail: 4.2,
   austin: 31,
   fuji: 37,
-  bahrain: 16.7
+  bahrain: 16.7,
+  paulricard: 29.7
 };
-// (le loro stanno nel loro file: scripts/austin.py, fuji.py e bahrain.py)
-const CON_QUOTE = { ...QUOTE, austin: AUSTIN.quote, fuji: FUJI.quote, bahrain: BAHRAIN.quote };
+// (le loro stanno nel loro file: scripts/austin.py, fuji.py, bahrain.py e paulricard.py)
+const CON_QUOTE = { ...QUOTE, austin: AUSTIN.quote, fuji: FUJI.quote, bahrain: BAHRAIN.quote, paulricard: PAULRICARD.quote };
 assert.deepEqual(Object.keys(CON_QUOTE).sort(), Object.keys(DISLIVELLO).sort());
 
 for (const [id, vero] of Object.entries(DISLIVELLO)) {

@@ -2,9 +2,9 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { modellaTerreno, stileDi } from './particolari.js?v=374e0686dc';
-import { largoCordolo, rialzo } from './cordoli.js?v=94ab25bd4b';
-import { alzata } from './pista.js?v=64d4ce7401';
+import { modellaTerreno, stileDi } from './particolari.js?v=55d47b980a';
+import { largoCordolo, rialzo } from './cordoli.js?v=a58852c254';
+import { alzata } from './pista.js?v=cac6ac6b8b';
 
 const CELLA = 12; // metri tra due punti della griglia vicino alla pista
 const CELLA_LUNGA = 20; // sulle piste da 20 km e più, che stanno in un riquadro di 8 km

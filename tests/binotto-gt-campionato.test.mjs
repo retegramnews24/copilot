@@ -8,7 +8,7 @@ import { pistaDa, calendario, giriSu, giroMinimo, NURBURGRING, PISTE } from '../
 import { nuovaAuto, passo, PASSO, pilota } from '../public/binotto-gt/guida.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
-assert.deepEqual(calendario('fuji', 3), ['fuji', 'bahrain', PISTE[0].id], 'calendario: si ricomincia da capo');
+assert.deepEqual(calendario('bahrain', 3), ['bahrain', 'paulricard', PISTE[0].id], 'calendario: si ricomincia da capo');
 assert.equal(calendario('spa', 14).length, 14);
 // le tre configurazioni del Nürburgring: quelle scelte ci sono sempre, senza scelta c'è solo il GP
 assert.deepEqual(calendario('monaco', 3, ['nordschleife']), ['monaco', 'lemans', 'nordschleife']);
@@ -20,7 +20,7 @@ assert.deepEqual(calendario('hockenheim', 3, ['nurburgring-intero']), [
   'nurburgring-intero',
   'interlagos'
 ]);
-assert.equal(calendario('spa', PISTE.length, NURBURGRING).length, 21);
+assert.equal(calendario('spa', PISTE.length, NURBURGRING).length, 22);
 assert.deepEqual(calendario('monaco', 3, 'boh'), ['monaco', 'lemans', 'lusail']);
 assert.deepEqual(
   [3, 5, 10].map(g => giriSu('nordschleife', g)),

@@ -5,14 +5,16 @@
 import { MISURE as LETTE } from './cordoli-misure.js?v=91282a87d7';
 import { AUSTIN } from './austin.js?v=166dd34555';
 import { BAHRAIN } from './bahrain.js?v=078d3d9f8d';
+import { PAULRICARD } from './paulricard.js?v=e228a63813';
 import { FUJI } from './fuji.js?v=fbfce7b4b9';
 
-// (Austin, Fuji e Bahrain hanno le loro misure nel loro file)
+// (Austin, Fuji, Bahrain e Paul Ricard hanno le loro misure nel loro file)
 const MISURE = {
   ...LETTE,
   austin: { cordoli: AUSTIN.cordoli, buio: [], colore: 2.4, certa: true },
   fuji: { cordoli: FUJI.cordoli, buio: [], colore: 2.4, certa: true },
-  bahrain: { cordoli: BAHRAIN.cordoli, buio: [], colore: 2.4, certa: true }
+  bahrain: { cordoli: BAHRAIN.cordoli, buio: [], colore: 2.4, certa: true },
+  paulricard: { cordoli: PAULRICARD.cordoli, buio: [], colore: 2.4, certa: true }
 };
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle

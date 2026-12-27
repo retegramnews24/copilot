@@ -32,6 +32,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 21 | Monte Fuji e monti attorno | Fuji | **approvato** (27 dicembre 2026), nel gioco (`fuji_build.py`, `monte-fuji.blend`) |
 | 22 | Tribuna centrale con le tende bianche | Bahrain | **approvata** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `tribuna-bahrain.blend`) |
 | 23 | Torre rotonda di Sakhir | Bahrain | **approvata** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `torre-bahrain.blend`) |
+| 24 | Palazzo dei box col podio rosso | Paul Ricard | **da approvare** (27 dicembre 2026), nel gioco (`paulricard_build.py`, `box-paulricard.blend`) |
+| 25 | Passerella col tricolore | Paul Ricard | **da approvare** (27 dicembre 2026), nel gioco (`paulricard_build.py`, `passerella-paulricard.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -321,6 +323,21 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 - **A occhio, dalle descrizioni scritte** (foto libere da terra non se ne sono potute aprire): nove piani, balconi che si allargano salendo, vetri,
   costole, ingresso. Le strisce azzurre stanno al posto degli schermi veri. La scritta è del circolo.
 - 9.951 triangoli, da lontano 4.719, 81 KB. Di notte le strisce restano accese (materiale `led_torre`).
+
+## 24. Palazzo dei box di Paul Ricard
+
+- `blender/box-paulricard.blend`, fatto da `blender/paulricard_build.py`: il palazzo lungo col tetto in cotto, la terrazza e il podio rosso,
+  più l'ala nuova verso la curva 1.
+- **Misurato** su laser e foto dell'IGN (circa mezzo metro di scarto): posto, pianta e altezze. Il palazzo lungo **non è parallelo alla
+  pista**: per questo in `oggetti-posti.js` ha un contorno a punti (`spigoli`) e non una `pianta` rettangolare.
+- **A occhio:** portoni, vetrate, parapetti, ombrelloni. Le scritte sono del circolo.
+- 5.444 triangoli, da lontano 2.886, 32 KB.
+
+## 25. Passerella di Paul Ricard
+
+- `blender/passerella-paulricard.blend`, stesso script; nel gioco due volte, a 296 e 438 m dal traguardo. La terza (2.792 m) è quella della mappa.
+- **Misurato** (laser): lunghezza, larghezza, altezza. **A occhio:** traliccio, scale e pannello bianco, rosso e blu.
+- 1.500 triangoli, 13 KB.
 
 ## Versioni leggere (vicino e lontano)
 

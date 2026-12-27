@@ -36,10 +36,28 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
   come nel gioco: senza, va in testacoda. Le altre quattro usano `guida.js`.
 - **Import di un file nuovo in `public/`:** scriverlo con `?v=0` e poi `npm run stamp`. Senza `?v=` cade `tests/imports.test.mjs`,
   che si ferma al primo errore: rilanciarlo finché passa.
+- **Verso di marcia (Paul Ricard):** la traccia libera della mappa può andare al contrario: `scripts/quote-piste.mjs --prova` lo dice dai
+  giri veri.
+- **Traguardo delle GT:** può non essere quello della Formula 1. Il briefing ai team (`www.gt-world-challenge-europe.com`, documenti di gara)
+  dà variante, lunghezza, distanza tra partenza e traguardo e curve numerate: aprirlo per primo.
+- **Guardrail bassi:** il laser non li vede, si leggono sulla foto. **Palazzi storti rispetto alla pista:** contorno con `spigoli`.
+- **Variante giusta:** `A.SALTA` tira dritto agli imbocchi delle altre; `A.GHIAIA_TUTTA` e `A.VERDE_FUORI` in `austin.py`.
 - **Prove da aggiornare:** salite, oggetti, campionato, fughe, grandezza dei file. Alla fine lanciare anche `tests/imports.test.mjs`.
 - **Pagina per il proprietario:** `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html> gt --oggetti <nome> --pista <id>`. Usa la
   guida di prima, non la fisica nuova.
 - Prima del push guardare se su `staging` è arrivato altro: i conflitti sono quasi tutti timbri, si risolvono e si rifà `npm run stamp`.
+
+## In corso: GT World Challenge Europe
+
+Scelto dal proprietario dopo il WEC (27 dicembre 2026).
+
+1. [x] Paul Ricard (nel gioco; palazzo dei box e passerella in Blender da approvare). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
+   (`scripts/paulricard.py`); per Magny-Cours provare lì
+2. [ ] Brands Hatch
+3. [ ] Misano
+4. [ ] Magny-Cours
+5. [ ] Zandvoort
+6. [ ] Hungaroring
 
 ## Poi
 
@@ -47,15 +65,14 @@ L'ordine tra questi campionati lo decide il proprietario.
 
 - **IMSA (11):** Daytona, Sebring, Long Beach, Laguna Seca, Detroit, Watkins Glen \*, Mosport, Road America \*, VIR,
   Indianapolis \*, Road Atlanta \*
-- **GT World Challenge Europe (6):** Paul Ricard, Brands Hatch, Misano, Magny-Cours, Zandvoort, Hungaroring
 - **GT World Challenge America (2, più le piste con \*):** Sonoma, Barber
 - **GT World Challenge Asia (4):** Sepang, Buriram, Pechino (cittadino), Shanghai
 - **GT World Challenge Australia (6):** Phillip Island, The Bend, Sydney, Queensland Raceway, Bathurst (anche
   Intercontinental GT), Adelaide (cittadino)
 
-In tutto ne mancano 29; il WEC è finito.
+In tutto ne mancano 28; il WEC è finito.
 
-## Già nel gioco (21)
+## Già nel gioco (22)
 
 | Pista | km | Nel 2027 la usano |
 | --- | ---: | --- |
@@ -80,6 +97,7 @@ In tutto ne mancano 29; il WEC è finito.
 | Austin (COTA) | 5,513 | WEC, GT America, Intercontinental |
 | Fuji | 4,563 | WEC, GT Asia |
 | Bahrain | 5,412 | WEC |
+| Paul Ricard | 5,771 | GT Europe |
 
 I calendari 2027 vengono dai riassunti della ricerca del 27 dicembre 2026, alcuni ancora provvisori: ricontrollarli prima di
 cominciare una serie nuova. «World GT» è inteso come GT World Challenge più Intercontinental GT Challenge.

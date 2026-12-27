@@ -9,10 +9,10 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji e Bahrain tutto il giro copiato dalla foto
+  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji, Bahrain e Paul Ricard tutto il giro copiato dalla foto
   assert.equal(
     !!FUGHE[id],
-    id !== 'monaco' && id !== 'austin' && id !== 'fuji' && id !== 'bahrain' && !lunga,
+    id !== 'monaco' && id !== 'austin' && id !== 'fuji' && id !== 'bahrain' && id !== 'paulricard' && !lunga,
     id + ': vie di fuga misurate'
   );
   for (let i = 0; i < n; i += 4)
@@ -171,6 +171,49 @@ for (const p of spa) {
   assert.equal(che(460, -10), 'erba');
   assert.equal(che(2690, -20), 'erba');
   for (let s = 4240; s < 4540; s += 10) assert.notEqual(che(s, -5), 'erba', 'corsia dei box a ' + s + ' m');
+}
+// Paul Ricard copiata dalla foto: strisce blu e rosse d'asfalto, ghiaia vera dove ci sono i segni del rastrello, prato fuori dai muri
+{
+  const pista = pistaDa('paulricard'),
+    che = (s, d) => {
+      const p = pista.punti[Math.round(s / pista.passo) % pista.punti.length],
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, pista.punti.indexOf(p)).tipo;
+    };
+  for (const [s, d] of [
+    [916, 20],
+    [916, 35],
+    [1426, 30],
+    [1726, 12],
+    [2776, 10],
+    [4076, 30],
+    [4426, 20],
+    [606, 10]
+  ])
+    assert.equal(che(s, d), 'fuga', 'strisce o cemento a ' + s + ' m, ' + d);
+  for (const [s, d] of [
+    [1226, -7],
+    [1316, -14],
+    [1976, -16],
+    [4796, 25],
+    [5076, 15],
+    [5276, 30]
+  ])
+    assert.equal(che(s, d), 'ghiaia', 'ghiaia a ' + s + ' m, ' + d);
+  // si corre in senso orario, col Mistral dritto: dalla fine dell'École a Signes non gira mai
+  const P = pista.punti,
+    gradi = s => {
+      const p = P[Math.round(s / pista.passo)];
+      return (Math.atan2(p.tz, p.tx) * 180) / Math.PI;
+    };
+  for (let s = 1976; s < 3676; s += 50)
+    assert.ok(Math.abs(gradi(s + 50) - gradi(s)) < 0.3, 'Mistral dritto a ' + s);
+  let giro = 0;
+  P.forEach((p, i) => {
+    const q = P[(i + 1) % P.length];
+    giro += Math.asin(Math.max(-1, Math.min(1, p.tx * q.tz - p.tz * q.tx)));
+  });
+  assert.ok(Math.abs(giro - 2 * Math.PI) < 0.1, 'senso orario');
 }
 // Bahrain copiata dalla foto dal satellite: asfalto e vernice color sabbia quasi dappertutto, ghiaia all'uscita della curva 4, prato
 // attorno alle prime curve; ai box niente erba

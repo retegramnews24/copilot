@@ -331,6 +331,22 @@ const PUNTI = {
     ['Entrata box', 3780],
     ['Frecce rosse', 4050]
   ],
+  paulricard: [
+    ['Partenza e box', 5680],
+    ['Passerelle', 236],
+    ['Curve 1 e 2', 576],
+    ['Strisce rosse', 916],
+    ['Curve 4 e 5', 1356],
+    ['Curva 7', 1856],
+    ['Mistral', 2076],
+    ['Chicane saltata', 2736],
+    ['Signes, curva 10', 3656],
+    ['Curva 11', 4136],
+    ['Curva 12 e ghiaia', 4616],
+    ['Curva 13', 4856],
+    ['Curva 14', 5176],
+    ['Curva 15', 5356]
+  ],
   bahrain: [
     ['Partenza e box', 5300],
     ['Fine rettilineo', 300],
