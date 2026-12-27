@@ -433,6 +433,30 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         const c = corsia(lato > 0 ? punti[i].erbaSx : punti[i].erbaDx, i, lato);
         if (c) punti[i].fasce[lato].unshift(c);
       }
+  // il muretto tra pista e corsia dei box: { lato, da, a (metri dal bordo della strada), largo }; `largo` è quanto spazio
+  // chiede un'auto lì accanto (mezza auto; in testa e in coda cresce piano, così non si viene spostati di colpo)
+  if (def.muretto) {
+    const { lato, profilo: T } = def.muretto,
+      inizio = T[0][0],
+      fine = T.at(-1)[0];
+    for (const p of punti) {
+      if (p.s < inizio || p.s > fine) continue;
+      const j = Math.max(
+          1,
+          T.findIndex(q => q[0] >= p.s)
+        ),
+        [m0, d0, g0] = T[j - 1],
+        [m1, d1, g1] = T[j],
+        t = (p.s - m0) / (m1 - m0),
+        da = d0 + (d1 - d0) * t;
+      p.muretto = {
+        lato,
+        da,
+        a: da + g0 + (g1 - g0) * t,
+        largo: Math.min(1, (p.s - inizio) / 10, (fine - p.s) / 10)
+      };
+    }
+  }
   // le frenate vere: dove una GT, lanciata, deve togliere almeno 45 km/h. Prima la velocità possibile in ogni punto (curva,
   // poi freno all'indietro e motore in avanti, due giri), poi per ogni frenata il punto in cui comincia la curva
   const frenate = [];
@@ -493,6 +517,7 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     tinteCordoli: conCordoli.tinteCordoli,
     rossoCordoli: conCordoli.rossoCordoli,
     fuori: def.fuori || null,
+    muretto: def.muretto || null,
     salite: !!def.quote,
     ponti: ponti.map(({ i, k }) =>
       punti[i].y < punti[k].y ? { sotto: i, sopra: k } : { sotto: k, sopra: i }
@@ -636,6 +661,15 @@ export function urtaBarriere(pista, auto) {
     nz = 0;
   if (l.lat > limSx) ((fuori = l.lat - limSx), (nx = -p.sx), (nz = -p.sz));
   else if (l.lat < -limDx) ((fuori = -limDx - l.lat), (nx = p.sx), (nz = p.sz));
+  const m = p.muretto;
+  if (m && !fuori) {
+    // il muretto dei box si tocca dalle due parti: si torna da quella in cui si era
+    const d = l.lat * m.lato - strada,
+      dallaPista = d < (m.da + m.a) / 2;
+    fuori = Math.max(0, dallaPista ? d - (m.da - m.largo) : m.a + m.largo - d);
+    const verso = dallaPista ? -m.lato : m.lato;
+    ((nx = p.sx * verso), (nz = p.sz * verso));
+  }
   if (!fuori) return 0;
   auto.x += nx * fuori;
   auto.z += nz * fuori;
