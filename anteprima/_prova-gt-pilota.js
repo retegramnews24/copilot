@@ -17,12 +17,12 @@ function bordi(pista, lato) {
   const b = P.map((p, i) => {
     if (p.stretto) return Math.min(1.2, p.mezza - 1.3);
     let c = 0;
-    for (let k = -8; k <= 8; k++) c += P[(i + k + n) % n].cordoli[lato] ? 1 : 0;
+    for (let k = -8; k <= 8; k++) c += P[(i + k + n) % n].cordoli?.[lato] ? 1 : 0;
     // sulle strade strette (la Nordschleife) il guardrail è a un passo: più margine
     return (
       p.mezza -
       (p.mezza < 5.7 ? 1.75 : 1.3) +
-      Math.max(0, (c - 12) / 5) * Math.max(0, Math.min(1.4, p.cordoli[lato]?.largo || 0) - 0.3)
+      Math.max(0, (c - 12) / 5) * Math.max(0, Math.min(1.4, p.cordoli?.[lato]?.largo || 0) - 0.3)
     );
   });
   // niente scalini: si stringe e si allarga un po' per volta
