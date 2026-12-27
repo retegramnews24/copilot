@@ -9,7 +9,7 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji, Bahrain, Paul Ricard e Misano tutto il giro copiato dalla foto, Brands Hatch dal laser
+  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji, Bahrain, Paul Ricard, Misano e Magny-Cours tutto il giro copiato dalla foto, Brands Hatch dal laser
   assert.equal(
     !!FUGHE[id],
     id !== 'monaco' &&
@@ -19,6 +19,7 @@ for (const { id, lunga } of PISTE.slice(1)) {
       id !== 'paulricard' &&
       id !== 'brandshatch' &&
       id !== 'misano' &&
+      id !== 'magnycours' &&
       !lunga,
     id + ': vie di fuga misurate'
   );
@@ -287,6 +288,41 @@ for (const p of spa) {
     giro += Math.asin(Math.max(-1, Math.min(1, p.tx * q.tz - p.tz * q.tx)));
   });
   assert.ok(Math.abs(giro - 2 * Math.PI) < 0.1, 'Misano in senso orario');
+}
+// Magny-Cours copiata dalla foto: ghiaia nelle vasche, asfalto alle vie di fuga e ai box (a sinistra), prato, senso orario
+{
+  const pista = pistaDa('magnycours'),
+    P = pista.punti,
+    che = (s, d) => {
+      const p = P[Math.round(s / pista.passo) % P.length],
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, P.indexOf(p)).tipo;
+    };
+  for (const [s, d, tipo] of [
+    [470, -20, 'ghiaia'],
+    [950, 20, 'ghiaia'],
+    [1490, 15, 'ghiaia'],
+    [2520, -10, 'ghiaia'],
+    [3540, 15, 'ghiaia'],
+    [3660, 10, 'ghiaia'],
+    [4290, 10, 'ghiaia'],
+    [800, 8, 'fuga'],
+    [2420, 15, 'fuga'],
+    [2690, -10, 'fuga'],
+    [3460, -10, 'fuga'],
+    [100, 10, 'fuga'],
+    [800, -8, 'erba'],
+    [1700, 8, 'erba'],
+    [2700, 10, 'erba'],
+    [4050, -10, 'erba']
+  ])
+    assert.equal(che(s, d), tipo, 'Magny-Cours, ' + tipo + ' a ' + s + ' m, ' + d);
+  let giro = 0;
+  P.forEach((p, i) => {
+    const q = P[(i + 1) % P.length];
+    giro += Math.asin(Math.max(-1, Math.min(1, p.tx * q.tz - p.tz * q.tx)));
+  });
+  assert.ok(Math.abs(giro - 2 * Math.PI) < 0.1, 'Magny-Cours in senso orario');
 }
 // Bahrain copiata dalla foto dal satellite: asfalto e vernice color sabbia quasi dappertutto, ghiaia all'uscita della curva 4, prato
 // attorno alle prime curve; ai box niente erba

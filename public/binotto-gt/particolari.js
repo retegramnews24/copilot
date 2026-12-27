@@ -3,13 +3,13 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=2b858045a2';
-import { LARGHEZZA, alzata } from './pista.js?v=b092770387';
+import { largoCordolo, rialzo } from './cordoli.js?v=257d90bee3';
+import { LARGHEZZA, alzata } from './pista.js?v=cc85d6776c';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
 import { CAMION, CHIESA, LUOGHI_AUTODROMO, PIAZZALE, VIGNE } from './autodromo.js?v=1958518afd';
-import { LUOGHI } from './luoghi.js?v=d52e9fb3f8';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4816d6c2ec';
-import { faiPosto, R_MONZA, sitiDi } from './oggetti-posti.js?v=3e3edf9550';
+import { LUOGHI } from './luoghi.js?v=29e4a4cf07';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=1576cf50b9';
+import { faiPosto, R_MONZA, sitiDi } from './oggetti-posti.js?v=2d4fe5cb35';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -86,6 +86,7 @@ const STILE = {
   lusail: { case: 'mare', alberi: 'p', monti: 0, onde: 0.05, deserto: true },
   bahrain: { case: 'mare', alberi: 'p', monti: 0, onde: 0.05, deserto: true },
   brandshatch: { case: 'mattoni', alberi: 'ttt', monti: 0, onde: 0.8 }, // il bosco inglese attorno alla conca
+  magnycours: { case: 'mare', alberi: 'ttc', monti: 0, onde: 0.6 }, // la campagna del Nivernese, coi campi e il golf
   misano: { case: 'mare', alberi: 'tct', monti: 25, onde: 0.4 }, // la pianura della Riviera, con le colline dell'entroterra
   paulricard: { case: 'mare', alberi: 'cct', monti: 40, onde: 0.7 }, // l'altopiano di pini, coi monti attorno
   austin: { case: 'citta', alberi: 'tt', monti: 0, onde: 0.3 },

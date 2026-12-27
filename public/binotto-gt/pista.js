@@ -4,7 +4,7 @@
 // prima delle barriere.
 
 import { AUTODROMO } from './autodromo.js?v=1958518afd';
-import { mettiCordoli, rialzo } from './cordoli.js?v=2b858045a2';
+import { mettiCordoli, rialzo } from './cordoli.js?v=257d90bee3';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 const PASSO = 2;

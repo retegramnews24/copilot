@@ -39,6 +39,7 @@ const DATA = new Set([
   'public/binotto-gt/paulricard.js', // come Austin, scritto da scripts/paulricard.py
   'public/binotto-gt/brandshatch.js', // come Austin, scritto da scripts/brandshatch.py
   'public/binotto-gt/misano.js', // come Austin, scritto da scripts/misano.py
+  'public/binotto-gt/magnycours.js', // come Austin, scritto da scripts/magnycours.py
   'public/simulator/geometry.js',
   'public/zona/map-deserto.js',
   'public/sbinno-kart/pista-kartodromo.js',

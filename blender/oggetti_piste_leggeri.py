@@ -39,6 +39,8 @@ RICETTE = {
     'tribuna-autodromo': dict(file='tribuna-autodromo', tri=(10000, 3000), intatti=(('gradinata', 'scalette', 'pubblico', 'tetto', 'colonne', 'bandiere'), ('gradinata', 'tetto', 'colonne', 'bandiere')), solo_vicino=('scalette', 'pubblico')),
     'passerella-autodromo': dict(file='passerella-autodromo', tri=(3000, 1500), intatti=(('arco', 'ponte', 'striscione'), ('arco', 'ponte', 'striscione'))),
     'gatta-autodromo': dict(file='gatta-autodromo', tri=(9000, 2600), intatti=(('basamento',), ('basamento',))),
+    'box-magnycours': dict(file='box-magnycours', tri=(9000, 3000), intatti=(('muri', 'tetti', 'vetri', 'telaio', 'podio'), ('muri', 'tetti', 'vetri', 'podio')), solo_vicino=('telaio', 'scritta')),
+    'ponte-magnycours': dict(file='ponte-magnycours', tri=(3000, 1400), intatti=(('lamiere', 'struttura', 'semafori'), ('lamiere', 'struttura', 'semafori')), solo_vicino=('tondo_0', 'tondo_1')),
     'toro': dict(file='toro-spielberg', tri=(12000, 1600), lastre=('toro_lastre',), interi=('toro_lastre',), tingi={'toro_anima': '#7d4630'}, solo_vicino=('toro_lastre',)),
     'ruota-suzuka': dict(file='ruota-suzuka', tri=(15000, 5000), ruota=True, scala_lontano=0.5),
     'ruota-nurburgring': dict(file='ruota-nurburgring', tri=(16000, 5000), ruota=True, scala_lontano=0.5),

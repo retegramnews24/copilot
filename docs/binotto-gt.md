@@ -843,6 +843,35 @@ come un autodromo vero sulle colline. **Il tracciato non è cambiato** (2.258 m)
   utilitaria 1:22,2, furgone 1:31,3. Nessun urto, mai fuori pista.
 - **Record da zero**, come per le altre piste quando hanno preso le salite (chiave `…:salite`); quelli di prima restano salvati.
 
+## Magny-Cours (27 dicembre 2026, richiesta del proprietario)
+
+La quarta pista del GT World Challenge Europe (Nevers, Francia): **4,411 km e 17 curve in senso orario**, box a sinistra, come nei briefing
+ufficiali ai team del 2024 e del 2026. Pista normale, giri 3, 5 o 10. La forma e tutto il resto stanno in `magnycours.js` e
+`models/magnycours-fuori.png`, scritti da `scripts/magnycours.py` (`scarica`, `linea`, `lati`, `strisce`, poi `npm run stamp`; `controlla` per
+la seconda fonte, `altezze` per edifici e alberi), che usa le funzioni di `scripts/austin.py`. **Fonte:** © IGN, foto BD ORTHO a 20 cm
+(10 settembre 2023) e rilievo laser LiDAR HD ogni 50 cm (8 febbraio 2023), Licence Ouverte 2.0.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Linea e larghezza (da 8,9 a 17,3 m, di solito 10,1; al via 11,7) | **misurate** sulla foto; 4.444 m contro i 4.411 ufficiali, il gioco la porta a quelli |
+| Rettilinei | **misurati**: quello d'arrivo non piega mai più di 0,02° ogni 50 m (0,09 vicino alla curva 1), quelli dell'Adelaide 0,1-0,2° |
+| Salite (30,5 m; da -4,5% a +5,0%) | **misurate** col laser; controllate col satellite Copernicus: scarto tipico 0,35 m, 1,2 m al 95%, massimo 6 m |
+| Traguardo | quello delle GT: la riga a scacchi vista sulla foto. La linea di partenza è 188 m dopo (186 nel briefing) |
+| Ghiaia, erba, asfalto, vernici azzurre e verdi | colori **letti dalla foto** dal computer; il contorno delle vasche di ghiaia è a occhio |
+| Cordoli (31) | inizio e fine **letti sulla foto** (1 m), larghezza misurata, 1,2-1,6 m |
+| Muri e guardrail | dove il laser li vede il posto è **misurato**, il resto **a occhio** sulla foto (1 m); materiale (guardrail) a regola |
+| Corsia e muretto dei box | posto **letto sulla foto**; altezza del muretto a regola |
+| Edifici, tribune, alberi | posto degli edifici e delle tribune dalla mappa; altezza degli edifici e posto degli alberi **dal laser** |
+
+- **Strettoie:** all'Adelaide, al 180° e nella chicane finale due tratti di pista sono vicini: lì i muri si fermano a metà dello spazio che
+  c'è (`STRETTE` nello script), quindi un po' prima di quelli veri.
+- **Interno dell'Adelaide:** è quasi uno spigolo, come nella foto; lì il cordolo è largo 1,2 m (`NOTE` in `cordoli.js`).
+- **In Blender** i box col tetto curvo e la passerella sulla linea di partenza (`docs/oggetti-piste.md`), approvati.
+- **Pilota automatico:** GT con la fisica nuova 2:03,9 lanciato, 212 km/h; berlina 2:22,9; muscle car 2:26,3; utilitaria 2:35,3; furgone
+  2:54,8. Due giri per veicolo, zero urti e mai fuori.
+- **Mancano:** il portale sottile a 1.186 m, le tettoie coi pannelli solari (solo in parte sulla mappa), il disegno vero delle tribune.
+- Prova: `_prova-gt-guida.html?pista=magnycours`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -934,6 +963,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Paul Ricard (20 cm, 2023) | inizio e fine letti a occhio sulla foto; larghezza misurata (1,6 m) | norme FIA |
 | Brands Hatch | tutto a occhio (1,2 m): nessuna foto libera, il laser non li distingue | norme FIA |
 | Misano | posto e lunghezza letti sulla foto a 20 cm, larghezza misurata (1,3 m) | norme FIA |
+| Magny-Cours | posto e lunghezza letti sulla foto a 20 cm, larghezza misurata (1,2-1,6 m) | norme FIA |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |

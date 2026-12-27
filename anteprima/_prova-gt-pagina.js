@@ -348,6 +348,24 @@ const PUNTI = {
     ['Clark Curve, curva 9', 3380],
     ['Entrata box', 3500]
   ],
+  magnycours: [
+    ['Partenza e box', 4400],
+    ['Passerella', 120],
+    ['Grande Courbe, curve 1 e 2', 300],
+    ['Estoril, curva 3', 520],
+    ['Golf, curva 4', 1200],
+    ['Adelaide, curva 5', 1690],
+    ['Rettilineo', 1960],
+    ['Nürburgring, curve 6 e 7', 2270],
+    ['180°, curva 8', 2570],
+    ['Curve 9 e 10', 2790],
+    ['Imola, curve 11 e 12', 3220],
+    ["Château d'Eau, curva 13", 3510],
+    ['Curva 14', 3830],
+    ['Lycée, curva 15', 4120],
+    ['Ultima chicane, curve 16 e 17', 4260],
+    ['Entrata box', 4290]
+  ],
   misano: [
     ['Partenza e box', 4130],
     ['Passerella', 60],
