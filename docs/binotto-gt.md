@@ -190,7 +190,7 @@ cornice (scelta del proprietario, con la sua foto).
 
 ## Piste, gara singola, campionato e Link (10 dicembre 2026, sera; scelte del proprietario)
 
-- **14 piste** (16 dal 27 dicembre, vedi «Nürburgring»; `public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
+- **14 piste** (17 dal 27 dicembre, vedi «Nürburgring» e «Le Mans»; `public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
   Suzuka, Canada, Melbourne, Barcellona, Silverstone, Hockenheim, Nürburgring, Interlagos, Red Bull Ring, Monaco) con
   la stessa forma (`public/simulator/geometry.js`, disegno 1000 × 650) portata alla lunghezza vera, un punto di
   controllo ogni 22 m e una media leggera contro il tremolio. Traguardo all'origine e partenza verso +x; il rettilineo
@@ -411,6 +411,23 @@ resta in piano.
 - **Rifarle:** `luoghi-piste.py scarica`, `nordschleife.py scarica` (2,5 GB) e `scrivi`, `luoghi-piste.py scrivi <cartella>
   nordschleife`, `npm run stamp`.
 
+## Le Mans (27 dicembre 2026, richiesta del proprietario)
+
+La prima delle piste del mondiale endurance (WEC) che mancavano. Le altre, una per volta: Lusail, Austin, Fuji, Bahrain.
+
+- **Il circuito della 24 Ore**, 13,626 km (il nostro 13,596): `public/binotto-gt/lemans.js`, scritto da `scripts/lemans.py`
+  come quello della Nordschleife. Linea e larghezza dalle foto aeree IGN a 20 cm, quote dal rilievo laser IGN (38 m di
+  dislivello), guardrail e muri dalla mappa per l'85% del giro, ghiaia e asfalto di fuga dalle foto, terreno vero attorno.
+- I bordi trovati sulle foto tremolano di qualche decimetro e sui rettilinei facevano curve finte: lo script li stira
+  (`DRITTI`, `stira`). Tre curve sono ritoccate a mano (`FERME`): prima chicane, uscita della Dunlop, punta di Mulsanne.
+- **Giri**: 1, 2 o 3 come le altre piste lunghe (da confermare). Il pilota automatico con la GT fa 5:16 da fermo e tocca
+  280 km/h sull'Hunaudières; il furgone 7:22.
+- **Luoghi**: 514 edifici, 25 tribune, boschi e passerella delle curve Porsche dalla mappa; il ponte a forma di gomma dopo la
+  prima curva è in `particolari.js` (`SIMBOLI.lemans`), coi colori ma senza il marchio.
+- **Non misurati**: entrata e uscita dei box (`BOX`, a occhio sulle foto); i cordoli sono quelli calcolati, bianchi e rossi;
+  mancano le fasce blu e gialle dipinte fuori dalle curve.
+- Prova: `_prova-gt-guida.html?pista=lemans`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -583,7 +600,7 @@ reali presenti nei vari circuiti, cerca online.»
 - **Codice:** `particolari.js` costruisce la scena da `luoghi.js` e i simboli fatti a mano; `disegni.js` le immagini su
   canvas; monti e letti dei laghi in `rilievo.js`. Solo da vedere: guida e urti non cambiano, tranne le barriere del
   tunnel e di Monaco. L'Autodromo Binotto resta com'era.
-- **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 595 a 950 m dal nostro
+- **L'unico tunnel vero** dentro una pista è quello di Monaco (`GALLERIE` in `circuiti.js`, da 1526 a 1882 m dal nostro
   traguardo): lì le barriere stanno a 3 m dalla strada, parete verso la montagna, pilastri e porto dall'altra parte,
   luci sul soffitto e l'albergo sopra.
 - **Monaco coi muri vicini** (26 dicembre 2026, scelta del proprietario: «Stringi Monaco»): barriere a 4 m dalla strada

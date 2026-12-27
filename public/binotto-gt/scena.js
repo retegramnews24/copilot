@@ -11,13 +11,13 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=15b89ad553';
-import { barriere3d } from './barriere-3d.js?v=df8dfdf440';
+} from './particolari.js?v=c3f5ee70e6';
+import { barriere3d } from './barriere-3d.js?v=6285b944e1';
 import { fuori3d, muretto3d } from './fuori-3d.js?v=9237835dfc';
 import { cordoli3d } from './cordoli-3d.js?v=327b34c9d9';
 import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
 import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=a7b90e5421';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=b6d4d56bd3';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=a0a5eecaf7';
 
 const M = LARGHEZZA / 2;
 
@@ -223,7 +223,7 @@ export function creaScena(pista, renderer) {
     new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
   );
   scena.add(strada);
-  if (pista.mappa) scena.add(...karussell(pista, anis), scritte(pista, anis));
+  if (pista.scritte) scena.add(...karussell(pista, anis), scritte(pista, anis));
 
   // cordoli bianchi e rossi, con la loro forma (cordoli.js)
   scena.add(...cordoli3d(pista, anis));

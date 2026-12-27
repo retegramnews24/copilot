@@ -289,7 +289,7 @@ export function creaGtCabinato(kit) {
     try {
       const [{ costruisciPista }, { creaScena }, { vestiAuto }, veicoli] = await Promise.all([
         import('../binotto-gt/pista.js?v=c95c13730b'),
-        import('../binotto-gt/scena.js?v=7713c753ca'),
+        import('../binotto-gt/scena.js?v=e68352f606'),
         import('../binotto-gt/modelli.js?v=24423e7c5f'),
         import('../binotto-gt/veicoli.js?v=6da56f558b')
       ]);

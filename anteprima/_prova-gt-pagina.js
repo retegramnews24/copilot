@@ -292,6 +292,17 @@ const PUNTI = {
     ['Discesa', 1574],
     ['Salita', 2586]
   ],
+  lemans: [
+    ['Box e tribune', 60],
+    ['Curva e ponte Dunlop', 480],
+    ['Tertre Rouge', 1550],
+    ['Prima chicane', 3650],
+    ['Seconda chicane', 5600],
+    ['Mulsanne', 7250],
+    ['Indianapolis e Arnage', 9400],
+    ['Curve Porsche', 11150],
+    ['Curve Ford', 12950]
+  ],
   'nurburgring-intero': [
     ['Box e tribune', 60],
     ['Taglio verso la Nord', 380],

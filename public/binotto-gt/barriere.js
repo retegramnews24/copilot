@@ -22,6 +22,7 @@ export const REGOLE = {
   nurburgring: { dritti: 'g', curve: 'g' },
   'nurburgring-intero': { dritti: 'g', curve: 'g' },
   nordschleife: { dritti: 'g', curve: 'g' },
+  lemans: { dritti: 'g', curve: 'g' },
   interlagos: { dritti: 'm', curve: 'g' },
   redbullring: { dritti: 'g', curve: 'g' },
   monaco: { dritti: 'g', curve: 'g', sempre: true } // strade di città: guardrail a tre lame, anche al traguardo

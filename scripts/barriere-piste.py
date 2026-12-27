@@ -15,7 +15,7 @@ if len(sys.argv)<2: sys.exit('uso: python scripts/barriere-piste.py <cartella>')
 os.chdir(sys.argv[1])
 # da luoghi-piste.py: le piste del gioco (P) e il passaggio dalle coordinate geografiche alle loro (tr)
 testo=open(os.path.join(radice,'scripts/luoghi-piste.py'),encoding='utf-8').read()
-exec(re.search(r'^ids=.*$',testo,re.M)[0]);LUNGA='nordschleife'
+exec(re.search(r'^ids=.*$',testo,re.M)[0]);exec(re.search(r'^LUNGHE=.*$',testo,re.M)[0]);LUNGA='nordschleife'
 C={f['properties']['id']:f['geometry']['coordinates'] for f in json.load(open('circuits.geojson'))['features']}
 exec(testo[testo.index('# le piste del gioco: punti'):testo.index('def carica(k,ty)')])
 

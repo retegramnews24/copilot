@@ -10,6 +10,13 @@ giochi).
 
 ## In corso
 
+- **Le Mans in Binotto GT (27 dicembre 2026, non ancora caricata né provata dal proprietario):** la prima delle piste del WEC
+  mancanti (`docs/binotto-gt.md`, «Le Mans»). Da confermare: 1, 2 o 3 giri. Poi, una per volta: Lusail, Austin, Fuji, Bahrain.
+- **GT/Porsche:** è di un'altra sessione (ramo `claude/relaxed-hypatia-gfqckf`: `gt.glb`, `modelli.js`, `motori.js`, `guida.js`,
+  `viste.js`, `auto3d.js`): chi fa le piste non tocca quei file.
+- **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
+  `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
+
 - **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
   le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
   dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri

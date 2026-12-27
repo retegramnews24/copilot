@@ -7,6 +7,7 @@
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=d4a8a46442';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
+import { LEMANS } from './lemans.js?v=9a9641d610';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
 import { AUTODROMO, costruisciPista } from './pista.js?v=c95c13730b';
@@ -41,6 +42,9 @@ PISTE.splice(
   { id: 'nurburgring-intero', nome: 'Nürburgring intero', km: 25.378, lunga: true, pezzi: ['gp', 'nord'] },
   { id: 'nordschleife', nome: 'Nordschleife', km: 20.832, lunga: true, pezzi: ['t13', 'nord'] }
 );
+// Le Mans, il circuito della 24 Ore (prima delle piste mancanti del mondiale endurance, richiesta del proprietario, 27
+// dicembre 2026): misurato sulle foto aeree e sul rilievo laser francesi (lemans.js)
+PISTE.push({ id: 'lemans', nome: 'Le Mans', km: 13.626, lunga: true, pezzi: ['giro'] });
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
@@ -52,7 +56,7 @@ export function giroMinimo(id) {
   if (!pistaEsiste(id) || id === 'autodromo') return 45000;
   return Math.round((PISTE.find(p => p.id === id).km * 1000 * 1000) / 60);
 }
-// giri che si possono scegliere in una gara: sulle piste da più di 20 km uno, due o tre (un giro sono 8-12 minuti)
+// giri che si possono scegliere in una gara: sulle piste lunghe uno, due o tre (un giro sono 4-12 minuti)
 export const giriDi = id => (lunga(id) ? [1, 2, 3] : [3, 5, 10]);
 // quanto si aspetta al massimo un giro (millisecondi): 6 minuti, sulle piste lunghe un minuto a chilometro
 export const giroMassimo = id => Math.max(6, lunga(id) ? PISTE.find(p => p.id === id).km : 0) * 60000;
@@ -105,6 +109,7 @@ export const BOX = {
   nurburgring: [-422, 250, 'dx'],
   'nurburgring-intero': [-422, 250, 'dx'],
   interlagos: [-430, 560, 'sx'],
+  lemans: [-470, 620, 'dx'],
   redbullring: [-302, 330, 'dx']
 };
 // il muretto tra la pista e la corsia dei box, letto sulla foto aerea: da che lato, poi [metro, distanza dal bordo della
@@ -154,7 +159,7 @@ const VIA = {
   monaco: -888
 };
 // piste lunghe: quale punto (uno ogni 8 m) dei loro pezzi è il traguardo
-const VIA_LUNGHE = { 'nurburgring-intero': 82, nordschleife: 27 };
+const VIA_LUNGHE = { 'nurburgring-intero': 82, nordschleife: 27, lemans: 3 };
 
 // le due curve con le lastre di cemento della Nordschleife, il Karussell e il piccolo Karussell: metri di `nord`
 // (nordschleife.js) dove cominciano e finiscono, da che lato sono (1 sinistra), quanto è inclinato (metri per metro)
@@ -331,13 +336,14 @@ export function definizione(id) {
   };
 }
 
-// le piste lunghe: i pezzi di nordschleife.js uno dopo l'altro, girati e spostati come le altre (traguardo all'origine,
+// le piste lunghe: i pezzi di nordschleife.js (o il giro di lemans.js) uno dopo l'altro, girati e spostati come le altre (traguardo all'origine,
 // partenza verso +x). `mappa` porta dalle coordinate comuni della zona (terreno, edifici, boschi) a quelle della pista
 function definizioneLunga({ id, nome, pezzi }) {
-  const tutti = { punti: [], quote: [], larga: [], sx: [], dx: [] },
+  const DATI = id === 'lemans' ? LEMANS : ANELLO,
+    tutti = { punti: [], quote: [], larga: [], sx: [], dx: [] },
     inizio = {}; // di ogni pezzo, il suo primo punto
   for (const k of pezzi) {
-    const a = ANELLO[k];
+    const a = DATI[k];
     inizio[k] = tutti.punti.length;
     let x = 0,
       z = 0;
@@ -369,16 +375,23 @@ function definizioneLunga({ id, nome, pezzi }) {
   return {
     id,
     nome,
-    banche: BANCHE.map(b => ({ ...b, da: parte(b.da), a: parte(b.a) })),
-    scritte: SCRITTE.map(([da, a, ...z]) => [parte(da), parte(a), ...z]),
+    // (lastre e scritte sono sulla Nordschleife)
+    ...('nord' in inizio && {
+      banche: BANCHE.map(b => ({ ...b, da: parte(b.da), a: parte(b.a) })),
+      scritte: SCRITTE.map(([da, a, ...z]) => [parte(da), parte(a), ...z])
+    }),
     punti: P.map(([x, z]) => [(x - x0) * c + (z - z0) * s, (z - z0) * c - (x - x0) * s]),
     rettilineo: 'auto',
     quote: dalVia(tutti.quote),
     larga: dalVia(tutti.larga),
     barriere: { sx: dalVia(tutti.sx), dx: dalVia(tutti.dx) },
-    fughe: [...fasce('gp', ANELLO.fughe), ...fasce('nord', ANELLO.ghiaia)],
+    fughe:
+      DATI === LEMANS
+        ? fasce('giro', LEMANS.fughe)
+        : [...fasce('gp', ANELLO.fughe), ...fasce('nord', ANELLO.ghiaia)],
     box: BOX[id],
-    mappa: { x0, z0, ang, terreno: ANELLO.terreno }
+    // luoghi: il nome del suo elenco in luoghi.js
+    mappa: { x0, z0, ang, terreno: DATI.terreno, luoghi: DATI === LEMANS ? 'lemans' : 'nordschleife' }
   };
 }
 

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { largoCordolo, rialzo } from './cordoli.js?v=c1f3ae54bc';
 import { LARGHEZZA, alzata } from './pista.js?v=c95c13730b';
-import { LUOGHI } from './luoghi.js?v=0990023198';
+import { LUOGHI } from './luoghi.js?v=39a9b7fc6d';
 import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4256035aa3';
 import { faiPosto, R_MONZA } from './oggetti-posti.js?v=1d8aa850ce';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
@@ -17,7 +17,7 @@ export function luoghiDi(pista) {
   if (!pronti.has(id)) {
     // Nürburgring intero e Nordschleife hanno gli stessi luoghi, girati ognuno come la sua pista
     const L = pista.mappa
-      ? gira(LUOGHI.nordschleife, pista.mappa)
+      ? gira(LUOGHI[pista.mappa.luoghi], pista.mappa)
       : Object.hasOwn(LUOGHI, id)
         ? LUOGHI[id]
         : null;
@@ -77,6 +77,7 @@ const STILE = {
   // (il terreno attorno è quello vero, rilievo.js: niente monti aggiunti)
   'nurburgring-intero': { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
   nordschleife: { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
+  lemans: { case: 'citta', alberi: 'ctt', monti: 0, onde: 0 },
   interlagos: { case: 'mattoni', alberi: 'ttp', monti: 10, onde: 0.6 },
   redbullring: { case: 'bosco', alberi: 'ccct', monti: 230, onde: 1.6 },
   monaco: { case: 'mare', alberi: 'ptp', monti: 260, onde: 0.6, verso: [0.01, -1], pietra: true }
@@ -951,6 +952,33 @@ function statua({ pieni }, { x, y, z, gira }, colore) {
 }
 
 const SIMBOLI = {
+  // il ponte a forma di mezza gomma dopo la prima curva, dove sta davvero (foto IGN): nero, coi fianchi gialli
+  lemans({ pieni, luci, P, pista }) {
+    const p = P[Math.round(894 / pista.passo)],
+      dentro = Math.max(p.mezza + p.erbaSx, p.mezza + p.erbaDx) + 1,
+      fuori = dentro + 5,
+      v = (a, r, l) => {
+        const t = Math.cos(a) * r;
+        return [p.x + p.sx * t + p.tx * l, p.y - 1 + Math.sin(a) * r * 0.8, p.z + p.sz * t + p.tz * l];
+      };
+    for (let i = 0; i < 24; i++) {
+      const a = (Math.PI * i) / 24,
+        b = (Math.PI * (i + 1)) / 24;
+      pieni.faccia(
+        [v(a, fuori, -3), v(b, fuori, -3), v(b, fuori, 3), v(a, fuori, 3)],
+        null,
+        i % 2 ? '#2b2b2d' : '#1d1d1f'
+      );
+      luci.faccia([v(a, dentro, -3), v(b, dentro, -3), v(b, dentro, 3), v(a, dentro, 3)], null, '#3a3a3c');
+      for (const l of [-3, 3])
+        for (const [r, r2, colore] of [
+          [dentro, dentro + 1.2, '#1d1d1f'],
+          [dentro + 1.2, dentro + 3.4, '#f2c61f'],
+          [dentro + 3.4, fuori, '#1d1d1f']
+        ])
+          pieni.faccia([v(a, r, l), v(b, r, l), v(b, r2, l), v(a, r2, l)], null, colore);
+    }
+  },
   monza(K) {
     const { pieni, P, suolo, sullaPista, vicinoA, luci } = K;
     // l'anello di alta velocità del 1955: due curve di 313 m di raggio fatte coi pezzi di Blender (oggetti.js), i due
