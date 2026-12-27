@@ -10,6 +10,13 @@ giochi).
 
 ## In corso
 
+- **GT nuova di Binotto GT, rifatta da zero in Blender (27 dicembre 2026), non ancora nel gioco:** `blender/gt-nuova.blend`,
+  fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
+  comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
+  veri. **Approvati:** forma, splitter, fari, passaruota, ruote e tutto il davanti (paraurti, alette, cofano aperto, sfoghi,
+  chiusure, gancio traino). **Da fare, andando verso dietro:** porte e specchietti (con lo sfogo dietro la ruota davanti), ala,
+  fanali dietro, fondo, livrea e stemma nostro; poi la versione per il gioco. Circa 867.000 triangoli: il limite dei 20.000
+  non vale per la GT (si gioca solo da PC), quanto alleggerirla si decide lì.
 - **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
   le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
   dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri
