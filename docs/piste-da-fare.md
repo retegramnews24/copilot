@@ -45,6 +45,17 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 - **Prove da aggiornare:** salite, oggetti, campionato, fughe, grandezza dei file. Alla fine lanciare anche `tests/imports.test.mjs`.
 - **Pagina per il proprietario:** `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html> gt --oggetti <nome> --pista <id>`. Usa la
   guida di prima, non la fisica nuova.
+- **Senza foto libere (Brands Hatch):** basta un rilievo laser che abbia anche la forza del raggio di ritorno (`intensity` nei file `.laz`):
+  distingue asfalto, ghiaia, erba e vernice (soglie in `A.TINTE`, da rifare per ogni volo; `A.GHIAIA_LETTA` legge la ghiaia). Non vede i
+  cordoli: quelli a occhio, dopo averlo chiesto al proprietario. Due voli di anni diversi sono la seconda fonte per le quote (`controlla`).
+- **Zip dei rilievi:** possono arrivare tagliati: controllarli prima di usarli e riscaricare solo quelli che servono.
+- **Immagini di Google Earth o di agenzie:** solo come riferimento a occhio, mai misurate né salvate nel repo.
+- **Discese ripide:** oltre il 15% il gioco le scambiava per due strade una sopra l'altra: corretto in `pista.js`.
+- **Palazzi in Blender:** pianta e altezze dai punti laser lungo il rettilineo (metri dal traguardo, metri dalla mezzeria), poi una foto per
+  i particolari. In `oggetti-posti.js` gli `spigoli` seguono la facciata, circa un metro dietro il muro; la quota `y` si dà a mano se il
+  terreno del gioco non è quello vero. Modelli leggeri: `gltf-transform draco` a 16 bit (`docs/oggetti-piste.md`, «Rifarle»).
+- **Foto di giorno, al tramonto e di notte:** `_prova-gt-oggetti.html` più `creaLuci` di `luci.js` (`metti({ ora })`, poi `monta(scena)`).
+- **Prove più svelte:** `npm test` in fila supera i due minuti; lanciando i file di `tests/` quattro alla volta basta circa un minuto.
 - Prima del push guardare se su `staging` è arrivato altro: i conflitti sono quasi tutti timbri, si risolvono e si rifà `npm run stamp`.
 
 ## In corso: GT World Challenge Europe
@@ -55,7 +66,7 @@ Scelto dal proprietario dopo il WEC (27 dicembre 2026).
    (`scripts/paulricard.py`); per Magny-Cours provare lì
 2. [x] Brands Hatch (nel gioco; box con la torre e palazzo bianco in Blender approvati). Niente foto libere: laser dell'Environment Agency
    (`scripts/brandshatch.py`)
-3. [ ] Misano
+3. [ ] Misano (in corso in una sessione sua)
 4. [ ] Magny-Cours
 5. [ ] Zandvoort
 6. [ ] Hungaroring
