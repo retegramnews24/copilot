@@ -133,13 +133,21 @@ export function creaSpecchio(renderer, cornice) {
     uv = forma.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
   vetro.add(new THREE.Mesh(forma, new THREE.MeshBasicMaterial({ map: immagine.texture, depthTest: false })));
-  let pari = false;
+  let pari = false,
+    fatta = false,
+    dove = null, // il posto della cornice: si rilegge due volte al secondo, chiederlo sempre fa rifare i conti della pagina
+    largo = 0,
+    alto0 = 0,
+    lettoAt = 0,
+    intera = [0, 0];
   return {
-    disegna(scena, auto, mia, si) {
+    // turno: se tocca a lui (chi non lo dice: un fotogramma sì e uno no)
+    disegna(scena, auto, mia, si, turno = (pari = !pari)) {
       if (cornice.hidden === si) cornice.hidden = !si;
-      if (!si) return;
+      if (!si) return void ((fatta = false), (dove = null));
       // un fotogramma sì e uno no: in uno specchietto non si nota e costa metà
-      if ((pari = !pari)) {
+      if (turno || !fatta) {
+        fatta = true;
         const sh = Math.sin(auto.h),
           ch = Math.cos(auto.h),
           sale = sh * (auto.gx || 0) + ch * (auto.gz || 0),
@@ -148,21 +156,30 @@ export function creaSpecchio(renderer, cornice) {
         dietro.lookAt(auto.x - sh * 20, alto - 0.9 - sale * 20, auto.z - ch * 20);
         const vista = mia?.visible;
         if (mia) mia.visible = false;
+        // le ombre sono quelle appena fatte per la scena: non si rifanno
+        const ombreSi = renderer.shadowMap.autoUpdate;
+        renderer.shadowMap.autoUpdate = false;
         renderer.setRenderTarget(immagine);
         renderer.render(scena, dietro);
         renderer.setRenderTarget(null);
+        renderer.shadowMap.autoUpdate = ombreSi;
         if (mia) mia.visible = vista;
       }
-      const s = renderer.domElement.getBoundingClientRect(),
-        r = cornice.getBoundingClientRect(),
+      const adesso = performance.now();
+      if (!dove || adesso - lettoAt > 500 || largo !== innerWidth || alto0 !== innerHeight) {
+        const s = renderer.domElement.getBoundingClientRect(),
+          r = cornice.getBoundingClientRect();
         dove = [r.left - s.left + 3, s.bottom - r.bottom + 3, r.width - 6, r.height - 6];
+        [largo, alto0, lettoAt] = [innerWidth, innerHeight, adesso];
+        intera = [s.width, s.height];
+      }
       renderer.autoClear = false;
       renderer.setScissorTest(true);
       renderer.setScissor(...dove);
       renderer.setViewport(...dove);
       renderer.render(vetro, piatta);
       renderer.setScissorTest(false);
-      renderer.setViewport(0, 0, s.width, s.height);
+      renderer.setViewport(0, 0, ...intera);
       renderer.autoClear = true;
     }
   };

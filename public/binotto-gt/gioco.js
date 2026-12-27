@@ -18,9 +18,10 @@ import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './gir
 import { creaScena } from './scena.js?v=dc16cbb6fd';
 import { vestiAuto } from './modelli.js?v=547d2bd5b7';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
-import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=6065c15e59';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=3768b92d14';
-import { creaVelocita } from './velocita.js?v=5bc73b520a';
+import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=440844d6fe';
+import { creaMezzo, creaRitmo } from './ritmo.js?v=eb4409e653';
+import { creaVelocita } from './velocita.js?v=ddc6214ed7';
 import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
@@ -847,9 +848,13 @@ let prima = performance.now(),
   guardava = false,
   startPrima = false,
   ultimoCruscotto = 0;
-const suolo = (x, z, i) => fondo(pista, x, z, i);
+const suolo = (x, z, i) => fondo(pista, x, z, i),
+  mezzo = creaMezzo(),
+  tocca = creaRitmo(); // a 144 Hz si disegna un giro sì e uno no, sempre a passi uguali
+let turno = false; // lo specchietto un fotogramma sì e uno no; quando tocca a lui i riflessi fanno una direzione invece di due
 function ciclo(ora) {
   requestAnimationFrame(ciclo);
+  if (!tocca(ora)) return;
   const dt = Math.min(0.1, (ora - prima) / 1000);
   prima = ora;
   const guarda = corsa?.spettatore();
@@ -877,6 +882,7 @@ function ciclo(ora) {
         : comandi();
     while (resto >= PASSO && passi < 48) {
       const c = fissi || comandi();
+      mezzo.segna(auto);
       if (fermo) {
         // in griglia col semaforo: l'auto sta ferma, il motore si sente
         auto.u = auto.v = auto.r = 0;
@@ -925,6 +931,9 @@ function ciclo(ora) {
         : 0) *
     (Math.random() - 0.5) *
     Math.min(1, Math.abs(auto.u) / 15);
+  corsa?.aggiorna(dt, auto, giro, inGioco && !guarda);
+  // da qui si disegna: l'auto sta tra gli ultimi due passi della fisica (ritmo.js), in fondo torna dov'è davvero
+  mezzo.sposta(auto, resto / PASSO);
   // coi cordoli sotto le ruote l'auto sale e si inclina di quanto sono alti
   const A = appoggio(pista, auto);
   Object.assign(auto, { y: A.y, corre: A.corre, piega: A.piega });
@@ -933,7 +942,6 @@ function ciclo(ora) {
   auto.luci = luci.accese;
   auto.fari = luci.lampo;
   disegno.aggiorna(auto, compressioni(auto));
-  corsa?.aggiorna(dt, auto, giro, inGioco && !guarda);
   if (corre && !fermo) tracce.passo(auto, dt);
   if (corre)
     sporco.passo(auto, disegno.gruppo, dt, {
@@ -946,21 +954,20 @@ function ciclo(ora) {
   velocita.muovi(soggetto, dt, effetti, videoAcceso || (!corre && !guarda));
   muoviCamera(dt);
   camera.updateMatrixWorld();
+  const conSpecchio =
+    !videoAcceso && aiuti.specchio && inGioco && !guarda && !fermo && Math.abs(occhi.angolo) < 1.2;
+  turno = !turno;
   luci.aggiorna(
     soggetto,
     (soggetto === auto ? disegno : soggetto.disegno).gruppo,
     vista === 2 && !guarda,
-    videoAcceso
+    videoAcceso,
+    conSpecchio ? (turno ? 1 : 2) : 2
   );
   if (!videoAcceso) {
     const altre = corsa ? corsa.altreAuto().filter(a => a !== soggetto) : [];
     velocita.disegna(scena, camera, soggetto, effetti, altre);
-    specchio.disegna(
-      scena,
-      auto,
-      disegno.gruppo,
-      aiuti.specchio && inGioco && !guarda && !fermo && Math.abs(occhi.angolo) < 1.2
-    );
+    specchio.disegna(scena, auto, disegno.gruppo, conSpecchio, turno);
   } else if (ora - videoAt > 33) {
     // sullo schermo del cabinato: la corsa piccola, 30 volte al secondo, con velocità, marcia e tempo in alto
     videoAt = ora;
@@ -970,6 +977,7 @@ function ciclo(ora) {
     gtSchermo.nuovo++;
   }
   if (videoAcceso) $('specchio').hidden = true;
+  mezzo.rimetti(auto);
   gtSchermo.sterzo = auto.volante;
   if (inApp) davanti();
   corsa?.contoStanza();

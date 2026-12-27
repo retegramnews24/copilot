@@ -177,7 +177,8 @@ export function creaLuci(renderer) {
   fari.map = bassi;
   fari.visible = rossa.visible = quadro.visible = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  // --- riflessi: la scena vista dall'auto nelle sei direzioni, due per fotogramma; ogni tre fotogrammi la vernice cambia
+  // --- riflessi: la scena vista dall'auto nelle sei direzioni, due per fotogramma, o una nei fotogrammi in cui si
+  // disegna anche lo specchietto (così pesano uguale); finite le sei la vernice cambia
   const cubo = new THREE.WebGLCubeRenderTarget(192, { type: THREE.HalfFloatType, generateMipmaps: false }),
     occhio = new THREE.CubeCamera(0.4, 700, cubo),
     pmrem = new THREE.PMREMGenerator(renderer);
@@ -198,19 +199,20 @@ export function creaLuci(renderer) {
       [f, q] = [fari.intensity, rossa.intensity];
     fari.intensity = rossa.intensity = 0;
     if (gruppo) gruppo.visible = false;
+    let intero = false;
     const ombreSi = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;
     for (let k = 0; k < quante; k++) {
       renderer.setRenderTarget(cubo, lato);
       renderer.render(scena, occhio.children[lato]);
       lato = (lato + 1) % 6;
-      if (!lato) pieno = true;
+      if (!lato) intero = pieno = true;
     }
     renderer.setRenderTarget(null);
     renderer.shadowMap.autoUpdate = ombreSi;
     [fari.intensity, rossa.intensity] = [f, q];
     if (gruppo) gruppo.visible = vista;
-    if (lato || !pieno) return;
+    if (!intero) return;
     const nuovo = !filtrato;
     filtrato = pmrem.fromCubemap(cubo.texture, filtrato);
     if (nuovo) aspetto({ riflessi: filtrato.texture });
@@ -307,8 +309,9 @@ export function creaLuci(renderer) {
       applica();
     },
     cambiaFari: () => (accese = (accese + 1) % 3),
-    // ogni fotogramma, prima di disegnare. fermi = i riflessi restano quelli di adesso (sullo schermo del cabinato)
-    aggiorna(auto, gruppo, dentro, fermi = false) {
+    // ogni fotogramma, prima di disegnare. fermi = i riflessi restano quelli di adesso (sullo schermo del cabinato);
+    // quante = direzioni dei riflessi da rifare adesso
+    aggiorna(auto, gruppo, dentro, fermi = false, quante = 2) {
       const s = Math.sin(auto.h),
         c = Math.cos(auto.h),
         y = auto.y || 0,
@@ -335,10 +338,10 @@ export function creaLuci(renderer) {
       cose.sole.target.position.set(auto.x, y, auto.z);
       cose.sole.position.set(auto.x + d[0] * k, y + d[1] * k, auto.z + d[2] * k);
       cose.sole.target.updateMatrixWorld();
-      if (livello === 'alto' && !fermi) {
+      if (livello === 'alto' && !fermi && quante) {
         occhio.position.set(auto.x, y + 0.9, auto.z);
         occhio.updateMatrixWorld(true);
-        facce(gruppo, 2);
+        facce(gruppo, quante);
       }
     }
   };
