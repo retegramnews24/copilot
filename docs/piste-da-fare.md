@@ -53,7 +53,7 @@ Scelto dal proprietario dopo il WEC (27 dicembre 2026).
 
 1. [x] Paul Ricard (nel gioco; palazzo dei box e passerella in Blender approvati). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
    (`scripts/paulricard.py`); per Magny-Cours provare lì
-2. [x] Brands Hatch (nel gioco; i due oggetti in Blender aspettano l'ok). Niente foto libere: laser dell'Environment Agency
+2. [x] Brands Hatch (nel gioco; box con la torre e palazzo bianco in Blender approvati). Niente foto libere: laser dell'Environment Agency
    (`scripts/brandshatch.py`)
 3. [ ] Misano
 4. [ ] Magny-Cours

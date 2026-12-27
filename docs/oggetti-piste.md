@@ -34,8 +34,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 23 | Torre rotonda di Sakhir | Bahrain | **approvata** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `torre-bahrain.blend`) |
 | 24 | Palazzo dei box col podio rosso | Paul Ricard | **approvato** (27 dicembre 2026), nel gioco (`paulricard_build.py`, `box-paulricard.blend`) |
 | 25 | Passerella col tricolore | Paul Ricard | **approvata** (27 dicembre 2026), nel gioco (`paulricard_build.py`, `passerella-paulricard.blend`) |
-| 26 | Box con la torre rotonda | Brands Hatch | **da approvare**, nel gioco (`brandshatch_build.py`, `box-brandshatch.blend`) |
-| 27 | Palazzo bianco coi balconi | Brands Hatch | **da approvare**, nel gioco (`brandshatch_build.py`, `palazzo-brandshatch.blend`) |
+| 26 | Box con la torre rotonda | Brands Hatch | **approvato** (27 dicembre 2026), nel gioco (`brandshatch_build.py`, `box-brandshatch.blend`) |
+| 27 | Palazzo bianco coi balconi | Brands Hatch | **approvato** (27 dicembre 2026), nel gioco (`brandshatch_build.py`, `palazzo-brandshatch.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
