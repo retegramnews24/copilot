@@ -317,6 +317,20 @@ const PUNTI = {
     ['Curva 19', 4660],
     ['Ultima curva e box', 4930]
   ],
+  fuji: [
+    ['Partenza e tribuna', 4400],
+    ['Fine rettilineo', 200],
+    ['Curva 1', 400],
+    ['Curva 3', 950],
+    ['100R', 1250],
+    ['Tornante', 1640],
+    ['300R', 2100],
+    ['Dunlop', 2460],
+    ['Curva 13', 3080],
+    ['Ultima curva', 3300],
+    ['Entrata box', 3780],
+    ['Frecce rosse', 4050]
+  ],
   lemans: [
     ['Box e tribune', 60],
     ['Curva e ponte Dunlop', 480],

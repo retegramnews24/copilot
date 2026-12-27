@@ -2,7 +2,7 @@
 // Ogni file in models/ ha per ogni oggetto una forma da vicino e una da lontano (`nome_vicino`, `nome_lontano`), metri,
 // terra a y = 0, davanti verso +z. Si caricano solo quelli della pista aperta. Solo da vedere: urti e guida non cambiano.
 import * as THREE from 'three';
-import { PASSO, R_MONZA, contorno, curveMonza, fuori, sitiDi } from './oggetti-posti.js?v=c382b22430';
+import { PASSO, R_MONZA, contorno, curveMonza, fuori, sitiDi } from './oggetti-posti.js?v=bc7cc25289';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 
 // quota(x, z): il piano della curva; ogni pezzo si inclina per seguirla
@@ -135,6 +135,33 @@ class Oggetto extends THREE.LOD {
     }
   }
 }
+// l'orizzonte: una striscia di monti tutto attorno a chi guarda, che gli va dietro e quindi non si avvicina mai. Si disegna per
+// prima, senza nebbia né profondità: tutto il resto ci sta davanti
+class Orizzonte extends THREE.LOD {
+  constructor(forma) {
+    super();
+    const copia = forma.clone();
+    copia.scale.multiplyScalar(0.5); // così ci sta anche nello specchietto, che vede fino a 900 m
+    copia.traverse(o => {
+      if (!o.isMesh) return;
+      // i colori dei vertici hanno già la luce e la foschia dentro
+      o.material = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        fog: false,
+        depthTest: false,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      o.renderOrder = -1000;
+      o.frustumCulled = false;
+    });
+    this.addLevel(copia, 0);
+  }
+  update(camera) {
+    this.position.setFromMatrixPosition(camera.matrixWorld);
+    this.updateMatrixWorld();
+  }
+}
 const M4 = new THREE.Matrix4();
 // le cabine di una ruota, uguali a gruppi: un disegno per forma invece di uno per cabina
 function cabine(livello) {
@@ -261,7 +288,8 @@ export function mettiOggetti(K) {
     // dove il terreno scende, un basamento fino a terra
     if (s.base && basso < y - 0.15) basamento(K.pieni, q, basso - 1, y - 0.04, s.base);
     carica(s.file).then(modello => {
-      const o = new Oggetto(modello.get(s.nome || s.file), s, K.scena);
+      const forme = modello.get(s.nome || s.file),
+        o = s.orizzonte ? new Orizzonte(forme.vicino) : new Oggetto(forme, s, K.scena);
       o.name = s.nome || s.file;
       o.position.set(s.x, y, s.z);
       o.rotation.y = s.gira;

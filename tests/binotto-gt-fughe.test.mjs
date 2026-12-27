@@ -9,8 +9,12 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  // le piste lunghe hanno le loro in nordschleife.js, Austin tutto il giro copiato dalla foto in austin.js
-  assert.equal(!!FUGHE[id], id !== 'monaco' && id !== 'austin' && !lunga, id + ': vie di fuga misurate');
+  // le piste lunghe hanno le loro in nordschleife.js, Austin e Fuji tutto il giro copiato dalla foto
+  assert.equal(
+    !!FUGHE[id],
+    id !== 'monaco' && id !== 'austin' && id !== 'fuji' && !lunga,
+    id + ': vie di fuga misurate'
+  );
   for (let i = 0; i < n; i += 4)
     for (const lato of [1, -1]) {
       const p = pista.punti[i];
@@ -43,7 +47,11 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const box =
     pista.punti.filter(p => [1, -1].some(l => p.fasce[l].some(f => f[0] === 6))).length * pista.passo;
   if (id === 'monaco' || id === 'nordschleife') assert.equal(box, 0);
-  else assert.ok(box > 550 && box < (id === 'spa' ? 1610 : 1100), `${id}: corsia dei box di ${box} m`);
+  else
+    assert.ok(
+      box > 550 && box < ({ spa: 1610, fuji: 1190 }[id] || 1100),
+      `${id}: corsia dei box di ${box} m`
+    );
   // l'effetto del tunnel: solo dove c'è, cresce piano
   assert.equal(
     pista.punti.some(p => p.chiuso > 0),
@@ -146,6 +154,23 @@ for (const p of spa) {
   assert.equal(che(1980, -23), 'ghiaia');
   assert.equal(che(3680, -5), 'erba');
   for (let s = 5270; s < 5500; s += 10) assert.notEqual(che(s, 15), 'ghiaia', 'cemento ai box a ' + s + ' m');
+}
+// Fuji copiata dalla foto: vie di fuga d'asfalto larghissime, poca ghiaia, erba all'interno; ai box niente erba
+{
+  const pista = pistaDa('fuji'),
+    che = (s, d) => {
+      const p = pista.punti[Math.round(s / pista.passo)],
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, pista.punti.indexOf(p)).tipo;
+    };
+  assert.equal(che(1300, 25), 'fuga', 'asfalto fuori dalla 100R');
+  assert.equal(che(2150, 15), 'fuga', 'asfalto fuori dalla 300R');
+  assert.equal(che(530, 20), 'ghiaia', 'ghiaia della curva 1');
+  assert.equal(che(1728, -35), 'ghiaia', 'ghiaia del tornante');
+  assert.equal(che(3500, 19), 'ghiaia', "ghiaia dell'ultima curva");
+  assert.equal(che(460, -10), 'erba');
+  assert.equal(che(2690, -20), 'erba');
+  for (let s = 4240; s < 4540; s += 10) assert.notEqual(che(s, -5), 'erba', 'corsia dei box a ' + s + ' m');
 }
 const T = pistaDa('monaco').punti;
 assert.equal(T[852].chiuso, 1);

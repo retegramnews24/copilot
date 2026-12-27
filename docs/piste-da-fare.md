@@ -12,9 +12,8 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
    «tutti i diritti riservati». Cordoli e larghezza sono a regola
 3. [x] COTA, Austin (nel gioco; pista e torre in Blender approvate). Foto aeree e rilievo laser liberi: TxGIO, archivio
    `tnris-data-warehouse` (`scripts/austin.py`)
-4. [ ] Fuji (anche GT Asia). Punto di partenza: per Suzuka si sono già usate le foto GSI del Giappone, circa 50 cm a punto
-   (`mattonelle` in `cordoli-piste.py`, `cyberjapandata.gsi.go.jp`). Da controllare a Fuji: anno e nitidezza della foto, rilievo delle
-   quote GSI, licenza. Seconda fonte per le salite: le Formula 1 non ci corrono, quindi ne serve un'altra
+4. [x] Fuji (nel gioco; tribuna e Monte Fuji in Blender da approvare). Foto aeree, terreno e punti laser liberi: VIRTUAL SHIZUOKA,
+   archivio `virtual-shizuoka` (`scripts/fuji.py`)
 5. [ ] Bahrain
 
 ## Come si fa: note da Austin (27 dicembre 2026)
@@ -24,6 +23,11 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
   `FUGHE`. Con foto da 50 cm il disegno per terra e la larghezza dei cordoli possono non bastare: guardarle prima di decidere.
 - **Che cosa il computer legge male:** inizio e fine dei cordoli (li spezza) e i muri: meglio a occhio sulla foto raddrizzata, col
   righello. Attenzione anche a corsie di servizio e uscita dei box, che allargano la strada e fanno curve finte.
+- **Rettilinei larghi:** accanto ai box l'asfalto continua oltre la riga bianca. A Fuji il computer leggeva 18 m e la linea ondeggiava
+  di 1°: raddrizzata la foto lungo il rettilineo, le due righe sono parallele a 14,7 m. Guardare sempre l'angolo ogni 50 m.
+- **Script comune:** `scripts/fuji.py` usa le funzioni di `scripts/austin.py` e ne cambia solo i valori. Per una pista nuova fare così.
+- **Edifici tagliati dentro le barriere:** `luoghi-piste.py` ora conta la larghezza vera della strada, non 6 m fissi.
+- **Oggetti in Blender:** guardarli sempre anche dentro il gioco (i monti di Fuji, giusti in Blender, nel gioco erano neri).
 - **Color sabbia:** può essere ghiaia o cemento. Ingrandire: la ghiaia ha i segni del rastrello e i solchi delle gomme.
 - **Giri automatici:** la GT ha la fisica nuova (`fisiche.js`, `urtaMuri`) e vuole gli aiuti `{ contro: 1, stabile: 1, limite: 1 }`,
   come nel gioco: senza, va in testacoda. Le altre quattro usano `guida.js`.
@@ -46,9 +50,9 @@ L'ordine tra questi campionati lo decide il proprietario.
 - **GT World Challenge Australia (6):** Phillip Island, The Bend, Sydney, Queensland Raceway, Bathurst (anche
   Intercontinental GT), Adelaide (cittadino)
 
-In tutto ne mancano 31: 2 del WEC e 29 degli altri.
+In tutto ne mancano 30: 1 del WEC e 29 degli altri.
 
-## Già nel gioco (19)
+## Già nel gioco (20)
 
 | Pista | km | Nel 2027 la usano |
 | --- | ---: | --- |
@@ -71,6 +75,7 @@ In tutto ne mancano 31: 2 del WEC e 29 degli altri.
 | Le Mans | 13,626 | WEC |
 | Lusail | 5,419 | WEC |
 | Austin (COTA) | 5,513 | WEC, GT America, Intercontinental |
+| Fuji | 4,563 | WEC, GT Asia |
 
 I calendari 2027 vengono dai riassunti della ricerca del 27 dicembre 2026, alcuni ancora provvisori: ricontrollarli prima di
 cominciare una serie nuova. «World GT» è inteso come GT World Challenge più Intercontinental GT Challenge.

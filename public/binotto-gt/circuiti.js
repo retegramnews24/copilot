@@ -10,9 +10,10 @@ import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { LEMANS } from './lemans.js?v=5834f55479';
 import { LUSAIL } from './lusail.js?v=4c0b22a8a7';
 import { AUSTIN } from './austin.js?v=166dd34555';
+import { FUJI } from './fuji.js?v=fbfce7b4b9';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=f5c69745f4';
+import { AUTODROMO, costruisciPista } from './pista.js?v=8cf02fb97a';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -53,7 +54,10 @@ PISTE.push({ id: 'lusail', nome: 'Lusail', km: 5.419, linea: LUSAIL });
 // Austin, il Circuit of the Americas (la terza del mondiale endurance, richiesta del proprietario, 27 dicembre 2026): una pista
 // normale, ma con larghezza, quote, cordoli e lati misurati (austin.js, scritto da scripts/austin.py)
 PISTE.push({ id: 'austin', nome: 'Austin', km: 5.513, linea: AUSTIN.linea });
-const MISURATE = { austin: AUSTIN };
+// Fuji (la quarta del mondiale endurance, richiesta del proprietario, 27 dicembre 2026): come Austin, misurata tutta sulle foto
+// aeree e sul rilievo laser (fuji.js, scritto da scripts/fuji.py)
+PISTE.push({ id: 'fuji', nome: 'Fuji', km: 4.563, linea: FUJI.linea });
+const MISURATE = { austin: AUSTIN, fuji: FUJI };
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
@@ -128,6 +132,9 @@ export const BOX = {
   // Austin, letta sulla foto: si stacca prima dell'ultima curva, la taglia all'interno, e rientra prima della curva 1
   // prettier-ignore
   austin: [-553, 255, 'sx', [[-553, 0, 0.6], [-528, 0.5, 6.5], [-503, 5, 12], [-423, 5, 12], [-398, 3.6, 10.5], [130, 3.6, 10.5], [150, 1.5, 8.5], [172, 0, 6.5], [240, 0, 2], [255, 0, 0.6]]],
+  // Fuji, letta sulla foto: si stacca in fondo al rettilineo, gira larga dietro le frecce rosse e rientra poco prima della curva 1
+  // prettier-ignore
+  fuji: [-763, 415, 'dx', [[-763, 0, 0.6], [-720, 0, 3], [-690, 0, 4.0], [-483, 0.2, 4.0], [-468, 2.8, 8.3], [-448, 12.2, 17.7], [-428, 19.9, 25.4], [-413, 21.1, 26.1], [-388, 19.4, 24.4], [-363, 13.0, 18.8], [-343, 8.6, 14.8], [-323, 6.9, 12.4], [-300, 6.1, 11.6], [140, 5.4, 10.9], [160, 5.3, 10.8], [200, 1.2, 8.2], [227, 0, 5], [370, 0, 5], [415, 0, 0.6]]],
   redbullring: [-302, 330, 'dx']
 };
 // il muretto tra la pista e la corsia dei box, letto sulla foto aerea: da che lato, poi [metro, distanza dal bordo della
@@ -145,6 +152,19 @@ const MURETTI = {
       [130, 1.4, 0.6]
     ],
     morbido: []
+  },
+  // (prima l'isola di gomme tra le frecce rosse e la corsia, poi il muretto delle squadre)
+  fuji: {
+    lato: -1,
+    profilo: [
+      [-408, 9.7, 6],
+      [-368, 6.9, 4],
+      [-340, 4.9, 1],
+      [-315, 4, 1.6],
+      [138, 3.5, 1.6],
+      [148, 3.4, 0.6]
+    ],
+    morbido: [[-408, -400, '#c92f2a']]
   },
   // (con le postazioni delle squadre)
   lemans: {

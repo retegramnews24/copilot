@@ -4,6 +4,7 @@
 # Serve Python 3 con pyarrow, numpy e shapely (pip install pyarrow numpy shapely) e node. Uso, dalla cartella del repo:
 #   python scripts/luoghi-piste.py scarica <cartella>   (circa 5 minuti, una volta sola)
 #   python scripts/luoghi-piste.py scarica <cartella> infrastructure   (solo quel tema: basta a barriere-piste.py)
+#   python scripts/luoghi-piste.py scarica <cartella> tutto fuji   (solo una pista)
 #   python scripts/luoghi-piste.py scrivi <cartella>    (pochi secondi; da rifare se cambia una pista o una barriera)
 #   python scripts/luoghi-piste.py scrivi <cartella> nordschleife   (rifà solo quella pista, le altre righe restano)
 #   poi: npm run stamp
@@ -22,7 +23,7 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')
@@ -32,12 +33,20 @@ if not os.path.exists('circuits.geojson'): urlretrieve(CIRCUITI,'circuits.geojso
 # le zone con coordinate loro: riquadro, sistema del catasto, origine (est, nord)
 LUNGHE={'nordschleife':((6.918,50.3235,7.008,50.383),25832,354000,5578000),'lemans':((.175,47.890,.262,47.972),2154,492000,6763000)}
 C={f['properties']['id']:f['geometry']['coordinates'] for f in json.load(open('circuits.geojson'))['features']}
+# Fuji non è tra le piste di Formula 1: la linea è quella misurata sulle foto (scripts/fuji.py), con la partenza in queste
+# coordinate del catasto giapponese (EPSG:6676)
+def fuji(e0=39043.11,n0=-69382.04):
+    from pyproj import Transformer
+    q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/fuji.js')).read())[1]);u=Transformer.from_crs(6676,4326,always_xy=True)
+    return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
+C['fuji']=fuji()
 
 def scarica(tema):
     B={}
     for k,v in ids.items():
         x=[p[0] for p in C[v]];y=[p[1] for p in C[v]];B[k]=(min(x)-.012,min(y)-.008,max(x)+.012,max(y)+.008)
     for k,v in LUNGHE.items(): B[k]=v[0]
+    if len(sys.argv)>4: B={k:v for k,v in B.items() if k==sys.argv[4]}
     px=os.environ.get('HTTPS_PROXY')
     S=fs.S3FileSystem(anonymous=True,region='us-west-2',**({'proxy_options':px} if px else {}),**({'tls_ca_file_path':os.environ['SSL_CERT_FILE']} if os.environ.get('SSL_CERT_FILE') else {}))
     R='overturemaps-us-west-2/release/'+RILASCIO+'/'
@@ -76,7 +85,7 @@ def scarica(tema):
             t=pa.concat_tables(v,promote_options='default');pq.write_table(t,f'dati/{k}-{ty}.parquet');print(k,ty,t.num_rows)
 
 if azione=='scarica':
-    for tema in [t for t in TEMI if len(sys.argv)<4 or t.endswith('/'+sys.argv[3])]: scarica(tema)
+    for tema in [t for t in TEMI if len(sys.argv)<4 or sys.argv[3]=='tutto' or t.endswith('/'+sys.argv[3])]: scarica(tema)
     sys.exit()
 
 # le piste del gioco: punti, lati e barriere
@@ -96,7 +105,7 @@ for (const { id, lunga } of PISTE.slice(1)) {
     else o[k] = { passo: p.passo, L: p.lunghezza, P };
     continue;
   }
-  o[id] = { passo: p.passo, L: p.lunghezza, P: p.punti.map(q => [q.x, q.z, q.sx, q.sz, q.erbaSx, q.erbaDx, q.y]) };
+  o[id] = { passo: p.passo, L: p.lunghezza, P: p.punti.map(q => [q.x, q.z, q.sx, q.sz, q.erbaSx, q.erbaDx, q.y, q.mezza]) };
 }
 process.stdout.write(JSON.stringify(o));
 """,os.path.join(radice,'public/binotto-gt/circuiti.js')],capture_output=True,text=True,check=True).stdout)

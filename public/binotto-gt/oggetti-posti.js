@@ -17,6 +17,7 @@ const sullaMappa = ({ x0, z0, ang }, x, z) => {
     s = Math.sin(ang);
   return { x: (x - x0) * c + (z - z0) * s, z: (z - z0) * c - (x - x0) * s };
 };
+const GIRA_MONTE_FUJI = Math.atan2(0.8143, 0.5805); // dal centro della pista alla cima, 18,2 km (scripts/fuji.py)
 const CASTELLO = { file: 'castello', cambio: 220, pianta: [-42, 66, -30, 24] };
 // il castello e la ruota del luna park della 24 Ore, a destra dopo la prima curva della Nordschleife
 const lunghe = ({ mappa }) => [
@@ -163,6 +164,20 @@ const SITI = {
       pianta: [-20, 20, -70, 8],
       base: '#b9b4a8'
     }
+  ],
+  // la tribuna centrale col tetto a pieghe, dov'è nel rilievo laser, e l'orizzonte vero: il Monte Fuji e i monti attorno, sempre
+  // lontani (gira: la cima verso ovest)
+  fuji: () => [
+    {
+      file: 'tribuna-fuji',
+      x: -243.5,
+      z: -36.7,
+      gira: -0.002,
+      cambio: 260,
+      pianta: [-234, 262, -27, 19.4],
+      base: '#b4b1a8'
+    },
+    { file: 'monte-fuji', x: 0, z: 0, gira: GIRA_MONTE_FUJI, orizzonte: true }
   ],
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [

@@ -2,7 +2,7 @@
 // terra, steso dal bordo della strada al muro, i muri colorati veri (blocchi rossi e gialli, muro verde) e il muretto
 // dei box. I guardrail sono quelli di tutte le piste (barriere-3d.js).
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=c52abf2971';
+import { largoCordolo, rialzo } from './cordoli.js?v=e8783da76e';
 import { tela } from './disegni.js?v=59702b44c3';
 
 // questo punto della pista, da questo lato, è copiato dalla foto?
@@ -14,7 +14,8 @@ const largo = (p, lato) => (lato > 0 ? p.erbaSx : p.erbaDx);
 
 const DISEGNI = {
   'spa-fuori.png': new URL('models/spa-fuori.png', import.meta.url).href,
-  'austin-fuori.png': new URL('models/austin-fuori.png', import.meta.url).href
+  'austin-fuori.png': new URL('models/austin-fuori.png', import.meta.url).href,
+  'fuji-fuori.png': new URL('models/fuji-fuori.png', import.meta.url).href
 };
 
 export function fuori3d(pista, anisotropia) {
@@ -29,7 +30,7 @@ export function fuori3d(pista, anisotropia) {
     return [p.x + p.sx * lato * m, p.y + giu + su, p.z + p.sz * lato * m];
   };
   const L = pista.lunghezza,
-    // il disegno di un giro intero (Austin) è a righe una sotto l'altra: ognuna `riga` metri di pista
+    // il disegno di un giro intero (Austin, Fuji) è a righe una sotto l'altra: ognuna `riga` metri di pista
     R = F.righe || 1,
     lungo = F.lungo || F.a - F.da;
   for (const lato of [1, -1]) {

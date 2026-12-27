@@ -28,6 +28,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 17 | Palazzo dei box con la torre | Le Mans | **approvato** (27 dicembre 2026), nel gioco (`lemans_build.py`, `box-lemans.blend`) |
 | 18 | Palazzo degli ospiti con la tettoia rotonda | Lusail | **approvato** (27 dicembre 2026), nel gioco (`lusail_build.py`, `palazzo-lusail.blend`) |
 | 19 | Torre panoramica coi tubi rossi | Austin | **approvata** (27 dicembre 2026), nel gioco (`austin_build.py`, `torre-austin.blend`) |
+| 20 | Tribuna centrale col tetto a pieghe | Fuji | **da approvare** (27 dicembre 2026), nel gioco (`fuji_build.py`, `tribuna-fuji.blend`) |
+| 21 | Monte Fuji e monti attorno | Fuji | **da approvare** (27 dicembre 2026), nel gioco (`fuji_build.py`, `monte-fuji.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -286,6 +288,21 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 - **Misure:** altezza 76,5 m (251 piedi, dagli architetti); posto e pianta di velo e tettoia dalla foto aerea a 15 cm. Piani,
   raggi e altezza della tettoia in proporzione da tre foto da terra. La scritta è del circolo.
 - 8.303 triangoli, da lontano 5.040, 89 KB.
+
+## 20. Tribuna centrale di Fuji
+
+- `blender/tribuna-fuji.blend`, fatto da `blender/fuji_build.py`: gradinata lunga con il tetto bianco a pieghe.
+- **Misurato** col laser del 2019: posto, gradinata, 37 punte del tetto (una ogni 9,9 m), altezza da 24,4 a 27,5 m.
+- **A regola:** colonne, parapetti, parete dietro e fascia. La scritta è del circolo.
+- 2.975 triangoli, 24 KB.
+
+## 21. Monte Fuji
+
+- `blender/monte-fuji.blend`, fatto da `blender/fuji_build.py` coi numeri di `fuji_monti.json` (`scripts/fuji.py monti`): una striscia
+  tutt'intorno con il Fuji (18,2 km, cima 10,1° sopra l'orizzonte) e gli altri monti.
+- **Misurato** dalle quote giapponesi (GSI): profilo e ombre. **A occhio:** neve, boschi e foschia.
+- Nel gioco segue la visuale (`orizzonte: true` in `oggetti-posti.js`), senza nebbia; i colori hanno già la luce dentro.
+- 7.680 triangoli, 26 KB. Rilanciando `fuji_build.py` il `.glb` torna non compresso: ripassarlo con `gltf-transform draco`.
 
 ## Versioni leggere (vicino e lontano)
 

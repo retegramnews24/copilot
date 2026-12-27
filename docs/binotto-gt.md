@@ -620,6 +620,34 @@ La terza pista del mondiale endurance (Texas). Pista normale, 5,513 km, giri 3, 
 - **Mancano:** le scritte per terra, il disegno vero dell'edificio dei box, il luna park e le luci.
 - Prova: `_prova-gt-guida.html?pista=austin`, coi tasti dei punti famosi.
 
+## Fuji (27 dicembre 2026, richiesta del proprietario)
+
+La quarta pista del mondiale endurance (Giappone). Pista normale, 4,563 km, giri 3, 5 o 10. La forma e tutto il resto stanno in
+`fuji.js` e `models/fuji-fuori.png`, scritti da `scripts/fuji.py` (`scarica`, `linea`, `lati`, poi `npm run stamp`), che usa le
+funzioni di `scripts/austin.py`. **Le foto ci sono:** VIRTUAL SHIZUOKA, prefettura di Shizuoka, 2019, CC BY 4.0: 20 cm a punto,
+terreno ogni 50 cm e punti laser coi tetti. Il disegno per terra è copiato per tutto il giro, come ad Austin.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Linea e larghezza (da 13,7 a 23,3 m, di solito 14,7) | **misurate** sulla foto; 4.553 m contro i 4.563 ufficiali, il gioco la porta a quelli |
+| Rettilineo d'arrivo | **misurato**: due righe bianche parallele a 14,7 m per 1.160 m; nel gioco gira di meno di 0,1° |
+| Salite (37 m; da -10,1% a +8,6%) | **misurate** col laser; controllate con le quote da satellite Copernicus: 39,4 m, scarto tipico 0,4 m |
+| Strisce, colori, ghiaia | **misurati**: colori della foto; i contorni della ghiaia **a occhio** |
+| Cordoli (27) | larghezza misurata; inizio e fine **letti a occhio sulla foto**; altezza e forma dalle norme FIA |
+| Muri e guardrail | posizione **letta a occhio sulla foto** (1 m d'errore); materiale a regola |
+| Corsia e muretto dei box | **letti a occhio sulla foto** |
+| Edifici, laghi, boschi | mappa |
+| Profilo dei monti | **misurato** dalle quote giapponesi (GSI); neve, boschi e foschia **a occhio** |
+
+- **La foto è del 2019:** quello che è cambiato dopo non c'è. Le quote GSI vengono dallo stesso volo laser, quindi non valgono come
+  seconda fonte.
+- **In Blender** la tribuna centrale e il Monte Fuji (`docs/oggetti-piste.md`). I monti seguono la visuale: restano sempre lontani.
+- **Non copiato:** le scritte pubblicitarie dipinte sulle vie di fuga.
+- **Pilota automatico:** GT con la fisica nuova 2:03,1 lanciato, 264 km/h; berlina 2:21,7; muscle car 2:23,5; utilitaria 2:36,6; furgone
+  2:54,0. Due giri per veicolo, zero urti e mai fuori.
+- **Mancano:** il disegno vero dell'edificio dei box, le altre tribune e le luci.
+- Prova: `_prova-gt-guida.html?pista=fuji`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -691,6 +719,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
 | Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m); all'Eau Rouge larghezze misurate | norme FIA, più i dati pubblicati (`NOTE`) |
 | Austin (15 cm, 2021) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (0,9-1,6 m) | norme FIA |
+| Fuji (20 cm, 2019) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (1,2-1,6 m) | norme FIA |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |

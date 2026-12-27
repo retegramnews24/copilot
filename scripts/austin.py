@@ -14,6 +14,8 @@ from urllib.request import urlretrieve
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, map_coordinates, median_filter, uniform_filter, uniform_filter1d, label, distance_transform_edt
 
+# scripts/fuji.py usa queste stesse funzioni e cambia i valori qui sotto coi suoi
+NOME, GIRO, TITOLO = 'austin', 5513, 'Austin, il Circuit of the Americas'
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JS = os.path.join(RADICE, 'public/binotto-gt/austin.js')
 PNG = os.path.join(RADICE, 'public/binotto-gt/models/austin-fuori.png')
@@ -21,6 +23,10 @@ ARCHIVIO = 'https://tnris-data-warehouse.s3.us-east-1.amazonaws.com/LCD/collecti
 FOTO = {'3097514d1': '20210104', '3097514d2': '20210103', '3097514d3': '20210104', '3097514d4': '20210103', '3097592b1': '20210103', '3097592b2': '20210103'}
 PIEDE = 1200 / 3937
 X0, X1, Y0, Y1 = 3145939, 3153703, 10020460, 10025781  # riquadro, in piedi
+PUNTO, PUNTO_QUOTE = 0.5, 1.0  # lato di un punto della foto e del rilievo, nelle unità delle loro coordinate (qui piedi)
+BOX = (400, 95, 1)  # metri prima e dopo la partenza con la corsia dei box, e da che lato (1 sinistra)
+GRADINO = 3  # metri: di quanto si può spostare al massimo la barriera in due metri di pista
+GHIAIA = {}  # dove la ghiaia ha quasi il colore dell'erba secca: contorni a mano, lato: [[metro, distanza dal bordo], ...]
 PARTENZA = -21.5  # metri dal primo punto della mappa alla riga di partenza, letta sulla foto
 # dove il bordo va dietro a una strada di servizio: [lato, da, a (metri dalla riga di partenza)], si tira dritto
 SALTA = [(1, 1352, 1402), (1, 165, 300)]
@@ -55,6 +61,8 @@ CORDOLI = {
     1: [[325, 397], [476, 552], [677, 784], [854, 903], [1010, 1112], [1292, 1356], [1400, 1447], [1655, 1708], [1862, 1906], [2257, 2326], [2488, 2624], [3466, 3522], [3607, 3702], [3740, 3795], [3846, 3896], [3935, 4033], [4117, 4187], [4251, 4385], [4560, 4632], [4732, 4786], [5008, 5103]],
     -1: [[85, 340], [417, 463], [523, 682], [752, 836], [940, 1015], [1100, 1300], [1356, 1407], [1445, 1528], [1560, 1650], [1708, 1870], [1909, 2258], [2315, 2470], [3020, 3112], [3210, 3476], [3540, 3632], [3684, 3750], [3778, 3832], [3894, 3995], [4008, 4112], [4192, 4334], [4390, 4552], [4644, 4713], [4778, 5036], [5072, 5205]]
 }
+FONTI = '''Tutto misurato sulle foto aeree a 15 cm e sul rilievo laser del 2021 dello stato del Texas (TxGIO,
+// StratMap, pubblico dominio), dati elaborati.'''
 GEOJSON = 'https://raw.githubusercontent.com/bacinger/f1-circuits/master/circuits/us-2012.geojson'  # solo per cominciare
 
 
@@ -114,7 +122,7 @@ def seme():
 # i bordi veri della strada: dal mezzo in fuori, il primo punto molto più chiaro (riga bianca) o colorato (cordolo) dell'asfalto
 def bordi(F, L, salta=()):
     PX = 0.15; LAT = np.arange(-18, 18 + 1e-6, PX); z = len(LAT) // 2
-    S = uniform_filter1d(leggi(F, L[:, None] + normali(L)[:, None] * LAT[None, :, None], 0.5, 3), 3, axis=0)
+    S = uniform_filter1d(leggi(F, L[:, None] + normali(L)[:, None] * LAT[None, :, None], PUNTO, 3), 3, axis=0)
     l = S.mean(2); sat = S.max(2) - S.min(2); asf = np.median(l[:, z - 18:z + 19], 1)[:, None]
     segno = (sat > 42) | (l > asf + 42) | ((l > asf + 28) & (l > 190) & (asf < 175)); esce = []; s = np.arange(len(L))
     for v in (1, -1):
@@ -133,7 +141,7 @@ def nodo(codice, *a):
 
 # la pista del gioco e come si passa dai suoi metri a quelli delle foto (giro, sposto, scala)
 def gioco(L):
-    D = nodo("const p = (await U(process.argv[1])).pistaDa('austin');process.stdout.write(JSON.stringify({ L: p.lunghezza, passo: p.passo, P: p.punti.map(q => [q.x, q.z, q.sx, q.sz, q.mezza, q.liberoSx, q.liberoDx, q.curva]) }));")
+    D = nodo("const p = (await U(process.argv[1])).pistaDa(process.argv[2]);process.stdout.write(JSON.stringify({ L: p.lunghezza, passo: p.passo, P: p.punti.map(q => [q.x, q.z, q.sx, q.sz, q.mezza, q.liberoSx, q.liberoDx, q.curva]) }));", NOME)
     P = np.array(D['P']); a = P[:, 0] - 1j * P[:, 1]; Q = passo(L, 1); d = np.arange(len(P)) / len(P) * len(Q)
     b = np.interp(d, np.arange(len(Q) + 1), np.r_[Q[:, 0], Q[0, 0]]) + 1j * np.interp(d, np.arange(len(Q) + 1), np.r_[Q[:, 1], Q[0, 1]])
     for _ in range(8):  # poi col più vicino
@@ -146,13 +154,12 @@ def gioco(L):
 
 def scrivi(A):
     r = lambda v: json.dumps(v, separators=(',', ':'), default=lambda n: n.item()).replace('"', "'")
-    open(JS, 'w', newline='\n', encoding='utf8').write('''// Binotto GT, Austin, il Circuit of the Americas (docs/binotto-gt.md, «Austin»): file scritto da scripts/austin.py, non si
-// modifica a mano. Tutto misurato sulle foto aeree a 15 cm e sul rilievo laser del 2021 dello stato del Texas (TxGIO,
-// StratMap, pubblico dominio), dati elaborati. linea: metri verso est e verso sud, dalla riga di partenza; larga: metri, a
+    open(JS, 'w', newline='\n', encoding='utf8').write(f'''// Binotto GT, {TITOLO} (docs/binotto-gt.md, «{NOME.capitalize()}»): file scritto da scripts/{NOME}.py, non si
+// modifica a mano. {FONTI} linea: metri verso est e verso sud, dalla riga di partenza; larga: metri, a
 // passo uguale lungo il giro; quote: centimetri sul mare, a passo uguale; cordoli come in cordoli-misure.js; fuori come in
 // fuori-pista.js, per tutto il giro.
 /* prettier-ignore */
-export const AUSTIN = {
+export const {NOME.upper()} = {{
 ''' + ',\n'.join(f'  {k}: {r(v)}' for k, v in A.items()) + '\n};\n'); print('KB', os.path.getsize(JS) // 1024)
 
 
@@ -172,15 +179,15 @@ def lati(_):
     from PIL import Image
     import runpy
     dove = runpy.run_path(os.path.join(RADICE, 'scripts/cordoli-piste.py'), run_name='x')['dove']
-    F = mosaico('foto'); L = np.load('linea.npy'); A = json.load(open('austin.json')); A['cordoli'] = []; A.pop('fuori', None); scrivi(A)  # (senza lati: serve lo spazio libero)
+    F = mosaico('foto'); L = np.load('linea.npy'); A = json.load(open(NOME + '.json')); A['cordoli'] = []; A.pop('fuori', None); scrivi(A)  # (senza lati: serve lo spazio libero)
     D, porta = gioco(L); P = D['P']; n = len(P); giro = D['L']; I = lambda j, s: np.interp(s / D['passo'], np.arange(n + 1), np.r_[P[:, j], P[0, j]])
     # i bordi veri rispetto alla linea del gioco, un valore al metro
     G = passo(porta(P[:, 0], P[:, 1]), 1); VERI = [liscia(b, 1.5) for b in bordi(F, G, [(l, a * len(G) / giro, b * len(G) / giro) for l, a, b in SALTA])]
     nomi = list(TINTE); rif = np.vstack([lab(TINTE[k][0]) for k in nomi]); chi = np.concatenate([[i] * len(TINTE[k][0]) for i, k in enumerate(nomi)])
     def striscia(lato, s, d):
         l = lato * (np.interp(s / giro * len(G), np.arange(len(G) + 1), np.r_[VERI[lato < 0], VERI[lato < 0][0]])[:, None] + d)
-        return leggi(F, porta(I(0, s)[:, None] + I(2, s)[:, None] * l, I(1, s)[:, None] + I(3, s)[:, None] * l), 0.5, 3)
-    colonne = 4096; righe = int(np.ceil(giro / RIGA)); fogli = []; fuori = {'da': 0, 'a': round(giro), 'fondo': FONDO, 'disegno': 'austin-fuori.png', 'riga': RIGA, 'righe': righe, 'lungo': colonne * PX}
+        return leggi(F, porta(I(0, s)[:, None] + I(2, s)[:, None] * l, I(1, s)[:, None] + I(3, s)[:, None] * l), PUNTO, 3)
+    colonne = 4096; righe = int(np.ceil(giro / RIGA)); fogli = []; fuori = {'da': 0, 'a': round(giro), 'fondo': FONDO, 'disegno': f'{NOME}-fuori.png', 'riga': RIGA, 'righe': righe, 'lungo': colonne * PX}
     for lato, nome in ((1, 'sx'), (-1, 'dx')):
         s = np.arange(0, giro, 0.25); d = np.arange(0.1, 2.4, 0.1); S = striscia(lato, s, d); l = S.mean(2); bianco = ((l > 168) & (S.max(2) - S.min(2) < 45)).astype(float)
         m = (d > 0.35) & (d < 0.8); trovati = []
@@ -190,7 +197,7 @@ def lati(_):
         A['cordoli'] += trovati
         # disegno per terra
         d = np.arange(0, FONDO, PX) + PX / 2; foglio = []
-        muro = lambda s: np.interp(s % giro / giro * 5513, MURO[lato][::2], MURO[lato][1::2])
+        muro = lambda s: np.interp(s % giro / giro * GIRO, MURO[lato][::2], MURO[lato][1::2])
         for riga in range(righe):
             s = riga * RIGA + (np.arange(colonne) + 0.5) * PX; Q = lab(striscia(lato, s % giro, d)); q = np.zeros(Q.shape[:2], int)
             for v in range(0, colonne, 512): q[v:v + 512] = chi[((Q[v:v + 512, :, None] - rif) ** 2).sum(-1).argmin(-1)]
@@ -206,8 +213,13 @@ def lati(_):
                 if lt == lato:
                     dentro = ((s - a) % giro) < z - a; j = int(np.ceil((largo + 0.15) / PX)); q[dentro, :j] = q[dentro, j:j + 1]
             q[:, 0] = np.where(np.isin(q[:, 0], [nomi.index('bianco')]), q[:, 1], q[:, 0])  # la riga bianca la disegna la strada
-            if lato == 1:  # la corsia dei box la disegna il gioco: sotto, asfalto
-                z = (s % giro > giro - 400) | (s % giro < 95); q[z] = np.where(np.isin(q[z], [nomi.index('erba'), nomi.index('scuro')]), 0, q[z]); q[z] = np.where(q[z] == nomi.index('sabbia'), nomi.index('cemento'), q[z])
+            if lato == BOX[2]:  # la corsia dei box la disegna il gioco: sotto, asfalto
+                z = (s % giro > giro - BOX[0]) | (s % giro < BOX[1]); q[z] = np.where(np.isin(q[z], [nomi.index('erba'), nomi.index('scuro')]), 0, q[z]); q[z] = np.where(q[z] == nomi.index('sabbia'), nomi.index('cemento'), q[z])
+            if GHIAIA:
+                from matplotlib.path import Path
+                g = np.zeros(q.shape, bool); punti = np.stack(np.meshgrid(s, d, indexing='ij'), -1).reshape(-1, 2)
+                for giro_ in GHIAIA.get(lato, []): g |= Path(giro_).contains_points(punti).reshape(q.shape)
+                sab, erb = nomi.index('sabbia'), nomi.index('erba'); q = np.where(q == sab, erb, q); q = np.where(g & np.isin(q, [erb, nomi.index('cemento')]), sab, q)
             for lt, a, z, x, y, k in FORZA:
                 if lt == lato: q[np.ix_((s % giro >= a) & (s % giro <= z), (d >= x) & (d <= y))] = nomi.index(k)
             foglio.append(q)
@@ -217,7 +229,7 @@ def lati(_):
         M = np.minimum(np.minimum(muro(metri), libero), FONDO - 1); M = np.maximum(M, 3)
         for verso in (1, -1):  # niente gradini: al massimo un metro e mezzo per metro
             for h in range(2 * len(M)):
-                i = verso * h % len(M); M[i] = min(M[i], M[(i - verso) % len(M)] + 3)
+                i = verso * h % len(M); M[i] = min(M[i], M[(i - verso) % len(M)] + GRADINO)
         for h, m in enumerate(metri[::2]):
             riga = min(righe - 1, int(m // RIGA)); i = int((m - riga * RIGA) / PX)
             for che, elenco in fasce.items():
@@ -241,13 +253,13 @@ def linea(_):
     for _ in range(3):
         a, b = bordi(F, L, SALTA); L = passo(liscia(L + normali(L) * liscia((a - b) / 2, 6)[:, None], 4), 1)
     L = stira(L); L = np.roll(L, -np.hypot(*(L - PRIMO).T).argmin(), 0)
-    a, b = bordi(F, L, SALTA); w = liscia(a + b, 4); print('lunga', round(lunga(L), 1), 'm, vera 5513; larga m', np.percentile(w, [0, 10, 50, 90, 100]).round(1))
-    np.save('linea.npy', L); m = L - L[0]; k = np.arange(0, len(L), 5)
-    A = {'linea': [[round(float(x), 2), round(float(-y), 2)] for x, y in m[k]], 'larga': [round(float(v), 1) for v in np.interp(np.arange(690) / 690 * len(L), np.arange(len(L) + 1), np.r_[w, w[0]])], 'quote': [0] * 4, 'cordoli': []}
+    a, b = bordi(F, L, SALTA); w = liscia(a + b, 4); print('lunga', round(lunga(L), 1), 'm, vera', GIRO, '; larga m', np.percentile(w, [0, 10, 50, 90, 100]).round(1))
+    np.save('linea.npy', L); m8 = round(GIRO / 40) * 5; m = L - L[0]; k = np.arange(0, len(L), 5)
+    A = {'linea': [[round(float(x), 2), round(float(-y), 2)] for x, y in m[k]], 'larga': [round(float(v), 1) for v in np.interp(np.arange(m8) / m8 * len(L), np.arange(len(L) + 1), np.r_[w, w[0]])], 'quote': [0] * 4, 'cordoli': []}
     scrivi(A)  # serve subito al gioco, per sapere dove passa davvero la sua linea
     D, porta = gioco(L); P = D['P']; n = len(P)
     # quota: la mediana dei 6 m in mezzo alla strada, poi la curva morbida del gioco (quotaA in pista.js)
-    H = np.nanmedian([leggi(mosaico('dem'), porta(P[:, 0] + P[:, 2] * d, P[:, 1] + P[:, 3] * d), 1.0, 1)[:, 0] * PIEDE for d in (-3, -1.5, 0, 1.5, 3)], 0)
+    H = np.nanmedian([leggi(mosaico('dem'), porta(P[:, 0] + P[:, 2] * d, P[:, 1] + P[:, 3] * d), PUNTO_QUOTE, 1)[:, 0] * PIEDE for d in (-3, -1.5, 0, 1.5, 3)], 0)
     quanti = round(D['L'] / 10); x = np.arange(n) / n * quanti; i = x.astype(int); f = x - i; g = 1 - f; B = np.zeros((n, quanti)); W = np.ones(n)
     for j, v in zip((-1, 0, 1, 2), (g ** 3, 3 * f ** 3 - 6 * f * f + 4, 3 * g ** 3 - 6 * g * g + 4, f ** 3)): B[np.arange(n), (i + j) % quanti] += v / 6
     R = np.zeros((quanti, quanti))
@@ -255,7 +267,7 @@ def linea(_):
     for _ in range(8):  # (ponti e passerelle non contano)
         q = np.linalg.solve(B.T @ (B * W[:, None]) + 4 * R.T @ R, B.T @ (W * H)); e = H - B @ q; W = 1 / (1 + (e / 0.25) ** 2) ** 2
     y = B @ q; p = np.gradient(y, D['passo']) * 100; print('quote', y.min().round(1), y.max().round(1), 'scarto', np.percentile(np.abs(e), [50, 95, 100]).round(2), 'pendenza %', p.min().round(1), 'a', round(p.argmin() * D['passo']), ',', p.max().round(1), 'a', round(p.argmax() * D['passo']))
-    A['quote'] = [round(float(v) * 100) for v in q]; scrivi(A); json.dump(A, open('austin.json', 'w'))
+    A['quote'] = [round(float(v) * 100) for v in q]; scrivi(A); json.dump(A, open(NOME + '.json', 'w'))
 
 
 if __name__ == '__main__':

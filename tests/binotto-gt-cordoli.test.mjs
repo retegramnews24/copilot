@@ -64,8 +64,9 @@ for (const { id } of PISTE) {
         assert.ok(Math.abs(h(0.1) - h(0)) < 0.025, `${id}: gradino a ${P[i].s.toFixed(0)} m`);
       }
     }
-  // sulle piste non misurate ogni curva stretta ha il suo cordolo all'interno (non il Karussell; non dove il muro tocca la strada)
-  if (!MISURE[id] && id !== 'monaco')
+  // sulle piste non misurate ogni curva stretta ha il suo cordolo all'interno (non il Karussell; Fuji è misurata, e
+  // alla curva 2 non c'è; non dove il muro tocca la strada)
+  if (!MISURE[id] && id !== 'monaco' && id !== 'fuji')
     for (const c of curveDi(pista).filter(c => c.raggio < 90)) {
       const s = c.fatta(0.5) % L;
       assert.ok(

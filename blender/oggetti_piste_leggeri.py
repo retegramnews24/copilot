@@ -26,6 +26,7 @@ RICETTE = {
     'box-lemans': dict(file='box-lemans', tri=(14000, 4500), intatti=(('muri', 'facciata', 'podio', 'torre', 'ringhiere'), ('muri', 'facciata')), solo_vicino=('ringhiere',)),
     'palazzo-lusail': dict(file='palazzo-lusail', tri=(12000, 3000), intatti=(('muri', 'facciata', 'tettoia', 'rami_tetto', 'alberi', 'ringhiere'), ('muri', 'tettoia')), solo_vicino=('ringhiere', 'rami_tetto')),
     'torre-austin': dict(file='torre-austin', tri=(9000, 3200), intatti=(('scala', 'traliccio', 'piattaforma', 'velo', 'sostegni', 'palco'), ('piattaforma', 'palco'))),
+    'tribuna-fuji': dict(file='tribuna-fuji', tri=(3200, 2300), intatti=(('gradinata', 'scalette', 'tetto', 'colonne', 'fascia'), ('gradinata', 'tetto', 'fascia', 'colonne')), solo_vicino=('scalette', 'scritta')),
     'toro': dict(file='toro-spielberg', tri=(12000, 1600), lastre=('toro_lastre',), interi=('toro_lastre',), tingi={'toro_anima': '#7d4630'}, solo_vicino=('toro_lastre',)),
     'ruota-suzuka': dict(file='ruota-suzuka', tri=(15000, 5000), ruota=True, scala_lontano=0.5),
     'ruota-nurburgring': dict(file='ruota-nurburgring', tri=(16000, 5000), ruota=True, scala_lontano=0.5),

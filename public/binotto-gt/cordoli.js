@@ -4,9 +4,14 @@
 // cordoli si mettono curva per curva con le regole qui sotto e con le misure pubblicate di quel circuito (NOTE).
 import { MISURE as LETTE } from './cordoli-misure.js?v=91282a87d7';
 import { AUSTIN } from './austin.js?v=166dd34555';
+import { FUJI } from './fuji.js?v=fbfce7b4b9';
 
-// (Austin ha le sue misure nel suo file)
-const MISURE = { ...LETTE, austin: { cordoli: AUSTIN.cordoli, buio: [], colore: 2.4, certa: true } };
+// (Austin e Fuji hanno le loro misure nel loro file)
+const MISURE = {
+  ...LETTE,
+  austin: { cordoli: AUSTIN.cordoli, buio: [], colore: 2.4, certa: true },
+  fuji: { cordoli: FUJI.cordoli, buio: [], colore: 2.4, certa: true }
+};
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle
 // delle norme FIA per i disegni dei circuiti: «Vallelunga» sale piano fino a 5 cm (interno delle curve), «smussato» sale

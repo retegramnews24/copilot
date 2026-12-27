@@ -3,12 +3,12 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { largoCordolo, rialzo } from './cordoli.js?v=c52abf2971';
-import { LARGHEZZA, alzata } from './pista.js?v=f5c69745f4';
+import { largoCordolo, rialzo } from './cordoli.js?v=e8783da76e';
+import { LARGHEZZA, alzata } from './pista.js?v=8cf02fb97a';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
-import { LUOGHI } from './luoghi.js?v=82718bfe5e';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=7bba2972c4';
-import { faiPosto, R_MONZA } from './oggetti-posti.js?v=c382b22430';
+import { LUOGHI } from './luoghi.js?v=a6e5e37136';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4589628762';
+import { faiPosto, R_MONZA } from './oggetti-posti.js?v=bc7cc25289';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
@@ -81,6 +81,7 @@ const STILE = {
   lemans: { case: 'citta', alberi: 'ctt', monti: 0, onde: 0 },
   lusail: { case: 'mare', alberi: 'p', monti: 0, onde: 0.05, deserto: true },
   austin: { case: 'citta', alberi: 'tt', monti: 0, onde: 0.3 },
+  fuji: { case: 'citta', alberi: 'cct', monti: 0, onde: 0.6 },
   interlagos: { case: 'mattoni', alberi: 'ttp', monti: 10, onde: 0.6 },
   redbullring: { case: 'bosco', alberi: 'ccct', monti: 230, onde: 1.6 },
   monaco: { case: 'mare', alberi: 'ptp', monti: 260, onde: 0.6, verso: [0.01, -1], pietra: true }
