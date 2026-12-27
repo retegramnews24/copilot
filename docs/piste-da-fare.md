@@ -12,8 +12,27 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
    «tutti i diritti riservati». Cordoli e larghezza sono a regola
 3. [x] COTA, Austin (nel gioco; pista e torre in Blender approvate). Foto aeree e rilievo laser liberi: TxGIO, archivio
    `tnris-data-warehouse` (`scripts/austin.py`)
-4. [ ] Fuji (anche GT Asia)
+4. [ ] Fuji (anche GT Asia). Punto di partenza: per Suzuka si sono già usate le foto GSI del Giappone, circa 50 cm a punto
+   (`mattonelle` in `cordoli-piste.py`, `cyberjapandata.gsi.go.jp`). Da controllare a Fuji: anno e nitidezza della foto, rilievo delle
+   quote GSI, licenza. Seconda fonte per le salite: le Formula 1 non ci corrono, quindi ne serve un'altra
 5. [ ] Bahrain
+
+## Come si fa: note da Austin (27 dicembre 2026)
+
+- **Con foto da 15-30 cm** si parte da `scripts/austin.py`: linea, larghezza, quote, cordoli, muri e disegno per terra di tutto il
+  giro, in un file solo (`austin.js`) più un'immagine. Una pista così va in `MISURATE` di `circuiti.js`, non in `QUOTE` né in
+  `FUGHE`. Con foto da 50 cm il disegno per terra e la larghezza dei cordoli possono non bastare: guardarle prima di decidere.
+- **Che cosa il computer legge male:** inizio e fine dei cordoli (li spezza) e i muri: meglio a occhio sulla foto raddrizzata, col
+  righello. Attenzione anche a corsie di servizio e uscita dei box, che allargano la strada e fanno curve finte.
+- **Color sabbia:** può essere ghiaia o cemento. Ingrandire: la ghiaia ha i segni del rastrello e i solchi delle gomme.
+- **Giri automatici:** la GT ha la fisica nuova (`fisiche.js`, `urtaMuri`) e vuole gli aiuti `{ contro: 1, stabile: 1, limite: 1 }`,
+  come nel gioco: senza, va in testacoda. Le altre quattro usano `guida.js`.
+- **Import di un file nuovo in `public/`:** scriverlo con `?v=0` e poi `npm run stamp`. Senza `?v=` cade `tests/imports.test.mjs`,
+  che si ferma al primo errore: rilanciarlo finché passa.
+- **Prove da aggiornare:** salite, oggetti, campionato, fughe, grandezza dei file. Alla fine lanciare anche `tests/imports.test.mjs`.
+- **Pagina per il proprietario:** `node scripts/pagina-sola.mjs _prova-gt-guida.html <uscita.html> gt --oggetti <nome> --pista <id>`. Usa la
+  guida di prima, non la fisica nuova.
+- Prima del push guardare se su `staging` è arrivato altro: i conflitti sono quasi tutti timbri, si risolvono e si rifà `npm run stamp`.
 
 ## Poi
 

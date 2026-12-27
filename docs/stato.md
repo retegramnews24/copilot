@@ -17,8 +17,9 @@ giochi).
   `main`: serve un altro sì.
 - **Austin in Binotto GT (27 dicembre 2026, pista e torre rossa approvate, su `staging`):** copiata da foto a 15 cm e rilievo
   laser (`docs/binotto-gt.md`, «Austin»). Provata nell'anteprima e coi cinque veicoli in automatico.
-  Non su `main`: serve un altro sì.
-- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Fuji.
+  Non su `main`: serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
+- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Fuji, in una sessione nuova
+  (note in quel documento).
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
   menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal
   proprietario. **Da provare:** pad vero e vibrazione nella Mini App, fluidità con la sfocatura, telefono, una corsa in due
