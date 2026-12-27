@@ -16,8 +16,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | **approvata** (27 dicembre 2026) |
 | 6 | Casinò | Monaco | **approvato** (27 dicembre 2026) |
 | 7 | Yacht e barche del porto | Monaco | **approvati** (27 dicembre 2026) |
-| 8 | Biosfera dell'Expo 67 | Canada | da guardare dal proprietario |
-| 9 | Castello di Nürburg | Nürburgring e Nordschleife | |
+| 8 | Biosfera dell'Expo 67 | Canada | **approvata** (27 dicembre 2026) |
+| 9 | Castello di Nürburg | Nürburgring e Nordschleife | da guardare dal proprietario |
 | 10 | The Wing, i box col tetto a lame | Silverstone | |
 | 11 | Torre segnapunti | Barcellona | |
 | 12 | Torri dell'acqua | Interlagos | |
@@ -141,3 +141,18 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** c'è una sfera a fili col velo azzurro (`particolari.js`, circuito del Canada). Circa 180.000 triangoli, quasi
   tutti nelle aste. La cupola è divisa in tre oggetti: da lontano basta `cupola_triangoli` (40.000), o le sue linee.
 - In «Vista» prato, laghetto, alberi e persone: non si esportano.
+
+## 9. Castello di Nürburg
+
+- `blender/castello-nuerburg.blend`, fatto da `blender/castello_nuerburg_build.py`, **sulle foto vere** (miniature di YouTube, molte
+  dal drone). La **pianta è ricalcata da una foto dall'alto**: mura, sei torri tonde, mastio e muri interni sono al loro posto.
+- **Mastio** tondo alto 25 m (misura vera) con la terrazza, il parapetto e il pennone; torri col cappello a cono d'ardesia; cappella
+  alta e rotta sulla punta, con le cimase d'ardesia e la roccia sotto; ala lunga coi muri interni; casa col tetto d'ardesia;
+  portone a due archi (uno cieco); muro basso lungo la strada che sale.
+- **Lato del paese verso -Y**: è la vista delle cartoline. Le mura scendono fino a 9 m sotto lo zero, per infilarsi nella collina.
+- **Non fedele:** la scala della pianta è stimata dal mastio (circa 10 m di diametro), quindi anche la lunghezza (circa 80 m senza il
+  recinto della strada); altezze dei muri e forma delle rotture stimate; ponteggi dei restauri non fatti.
+- **Pietre senza immagini**: ogni pietra è una faccia col suo colore nei vertici (`Col`).
+- **Nel gioco oggi** è fatto di cilindri e scatole (`castello` in `particolari.js`), col mastio alto 34 m: nel vero sono 25. Circa
+  195.000 triangoli: da lontano serve una versione leggera, con meno pietre (`riga` e `lungo` più grandi nello script).
+- In «Vista» collina, bosco e tre persone: non si esportano.
