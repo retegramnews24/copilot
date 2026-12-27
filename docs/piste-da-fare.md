@@ -10,7 +10,7 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 2. [x] Lusail (nel gioco; pista e palazzo in Blender approvati). Foto aeree libere non risultano: OpenAerialMap non ha
    niente lì, il servizio pubblico del Qatar (services.gisqatar.org.qa) ha la cartella delle immagini vuota e il sito dice
    «tutti i diritti riservati». Cordoli e larghezza sono a regola
-3. [x] COTA, Austin (nel gioco; pista e torre in Blender **da approvare**). Foto aeree e rilievo laser liberi: TxGIO, archivio
+3. [x] COTA, Austin (nel gioco; pista e torre in Blender approvate). Foto aeree e rilievo laser liberi: TxGIO, archivio
    `tnris-data-warehouse` (`scripts/austin.py`)
 4. [ ] Fuji (anche GT Asia)
 5. [ ] Bahrain

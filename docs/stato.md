@@ -15,8 +15,9 @@ giochi).
 - **Lusail in Binotto GT (27 dicembre 2026, pista e palazzo approvati, su `staging`):** senza foto aeree, col metodo di Melbourne scelto dal
   proprietario (`docs/binotto-gt.md`, «Lusail»). Provata nell'anteprima col pilota automatico. Non su
   `main`: serve un altro sì.
-- **Austin in Binotto GT (27 dicembre 2026, da provare e approvare, pista e torre rossa):** copiata da foto a 15 cm e rilievo
+- **Austin in Binotto GT (27 dicembre 2026, pista e torre rossa approvate, su `staging`):** copiata da foto a 15 cm e rilievo
   laser (`docs/binotto-gt.md`, «Austin»). Provata nell'anteprima e coi cinque veicoli in automatico.
+  Non su `main`: serve un altro sì.
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Fuji.
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
   menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal
