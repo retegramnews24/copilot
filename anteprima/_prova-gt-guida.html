@@ -65,7 +65,7 @@
   <div id="specchio"></div>
   <div id="strumenti"><b id="kmh">0</b> km/h <i id="marcia">1</i><br><span id="angolo">in linea</span><div id="barra"><div></div></div></div>
   <div id="dita"><div><button data-t="ArrowLeft">◀</button> <button data-t="ArrowRight">▶</button></div><div><button data-t="Space">MANO</button> <button data-t="ArrowDown">FRENO</button> <button data-t="ArrowUp">GAS</button></div></div>
-  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br><b>Options</b> (Start), Esc o P: menu di pausa con visuale, effetti e volumi<br><b>Burnout</b>: da fermo, freno e gas insieme; lasciando il freno si parte<br>X cambia fisica · B effetti di velocità sì o no</span></button>
+  <button type="button" id="via"><strong>Clicca qui per guidare</strong><span>Frecce o WASD · Spazio freno a mano<br>C vista · R rimetti in pista · E/Q marce a mano<br>Mouse premuto e trascinato per guardarsi intorno · B guarda dietro<br><b>Pad</b>: levetta sinistra sterzo · RT gas · LT freno · A freno a mano · Y vista<br>LB/RB marce · levetta destra per guardarsi intorno · tasto Indietro rimette in pista<br><b>Options</b> (Start), Esc o P: menu di pausa con visuale, effetti e volumi<br><b>Burnout</b>: da fermo, freno e gas insieme; lasciando il freno si parte<br><b>Croce</b> (o 1-4): un'altra auto ti tocca. ◀ dietro a sinistra · ▶ dietro a destra · ▼ tamponata · ▲ sportellata<br>X cambia fisica · B effetti di velocità sì o no</span></button>
   <section id="pausa" aria-label="Pausa" hidden></section>
 </main>
 <aside id="pannello">
@@ -87,6 +87,12 @@
   <div id="cursori"></div>
   <div class="fila"><button type="button" id="copia">Copia i valori</button><button type="button" id="base">Torna alla base</button></div>
   <p id="valori" style="user-select: all; margin-top: 6px"></p>
+  <h2>Altre auto e urti</h2>
+  <label>Auto in pista <select id="quante"><option>0</option><option>1</option><option selected>2</option><option>4</option></select></label>
+  <p>Fatti toccare da un'altra auto (croce del pad, o tasti 1-4):</p>
+  <div class="fila" id="toccate"></div>
+  <label class="cursore"><span>Forza delle toccate <b id="toccan"></b></span><input type="range" id="tocca" min="0.25" max="4" step="0.25" value="1"></label>
+  <p id="botta">Nessun urto</p>
   <h2>Sensazione di velocità</h2>
   <div class="fila" id="pronti"></div>
   <p style="margin-top: 6px">B sul pad o V sulla tastiera: effetti accesi e spenti mentre si guida. La telecamera non si allontana più.</p>
@@ -104,6 +110,7 @@
   <label class="cursore"><span>Volume <b id="vol">100%</b></span><input type="range" id="volume" min="0" max="1" step="0.05" value="1"></label>
   <label class="cursore"><span>Stridolio delle gomme <b id="volgommen"></b></span><input type="range" id="volgomme" min="0" max="2" step="0.05" value="1"></label>
   <label class="cursore"><span>Rumore fuori pista <b id="volfuorin"></b></span><input type="range" id="volfuori" min="0" max="2" step="0.05" value="1"></label>
+  <label class="cursore"><span>Rumore degli urti <b id="volurtin"></b></span><input type="range" id="volurti" min="0" max="2" step="0.05" value="1"></label>
   <h2>Terra e ghiaia</h2>
   <label class="cursore"><span>Schizzi sullo schermo <b id="sporcon"></b></span><input type="range" id="sporco" min="0" max="2" step="0.05" value="1"></label>
   <label class="cursore"><span>Sassi, zolle e polvere <b id="alzan"></b></span><input type="range" id="alza" min="0" max="2" step="0.05" value="1"></label>

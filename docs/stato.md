@@ -16,8 +16,8 @@ giochi).
   gomme che slittando si puliscono in circa 2 secondi, burnout, effetti e volumi nel menu di pausa.
   - **Si riparte da qui** (chat «Fisica Binotto GT pt.2»): ramo `claude/relaxed-hypatia-gfqckf`, niente su `staging`. Il
     proprietario prova col pad (DualSense) un file unico mandato in chat, aperto in Chrome: `node scripts/pagina-sola.mjs
-    _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Aspetta il suo giudizio sull'ultimo file
-    (`binotto-gt-piste-vere.html`).
+    _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Il giro delle piste vere lo
+    convince; ora aspetta il suo giudizio sugli **urti nuovi** (`binotto-gt-urti.html`: dove si tocca, suoni, altre auto).
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
   - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git

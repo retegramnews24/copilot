@@ -92,7 +92,11 @@ export function creaVelocita(renderer) {
     versoSchermo: { value: new THREE.Matrix4() },
     mossa: { value: new THREE.Vector3() },
     scatola: { value: new THREE.Vector3() },
-    mezzo: { value: new THREE.Vector3() }
+    mezzo: { value: new THREE.Vector3() },
+    // le altre auto vicine: si sfocano solo di quanto si muovono rispetto a chi gioca
+    altre: { value: [0, 1, 2, 3].map(() => new THREE.Matrix4()) },
+    mosse: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) },
+    quante: { value: 0 }
   };
   const foglio = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -106,7 +110,17 @@ export function creaVelocita(renderer) {
         uniform sampler2D immagine;
         uniform highp sampler2D fondo;
         uniform mat4 versoMondo, versoAuto, versoSchermo;
-        uniform vec3 mossa, scatola, mezzo;
+        uniform vec3 mossa, scatola, mezzo, mosse[4];
+        uniform mat4 altre[4];
+        uniform int quante;
+        int qualeAltra(vec2 p, float d) {
+          for (int i = 0; i < 4; i++) {
+            if (i >= quante) break;
+            vec4 a = altre[i] * vec4(vec3(p, d) * 2.0 - 1.0, 1.0);
+            if (all(lessThan(abs(a.xyz / a.w - mezzo), scatola))) return i;
+          }
+          return -1;
+        }
         bool sullAuto(vec2 p, float d) {
           vec4 a = versoAuto * vec4(vec3(p, d) * 2.0 - 1.0, 1.0);
           return all(lessThan(abs(a.xyz / a.w - mezzo), scatola));
@@ -118,7 +132,10 @@ export function creaVelocita(renderer) {
           if (d < 0.99999 && !sullAuto(q, d)) {
             vec4 w = versoMondo * vec4(vec3(q, d) * 2.0 - 1.0, 1.0);
             vec4 c = versoSchermo * vec4(w.xyz / w.w, 1.0);
-            vec4 m = versoSchermo * vec4(mossa, 0.0);
+            int altra = qualeAltra(q, d);
+            vec3 passo = mossa;
+            for (int i = 0; i < 4; i++) if (i == altra) passo = mosse[i];
+            vec4 m = versoSchermo * vec4(passo, 0.0);
             vec2 v = 0.5 * (m.xy * c.w - c.xy * m.w) / (c.w * c.w);
             v *= min(1.0, 0.11 / max(1e-5, length(v)));
             float sparso = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -126,7 +143,8 @@ export function creaVelocita(renderer) {
             for (int i = 0; i < 14; i++) {
               vec2 p = q + v * ((float(i) + sparso) / 14.0 - 0.5);
               if (p.x < 0.0 || p.y < 0.0 || p.x > 1.0 || p.y > 1.0) continue;
-              if (sullAuto(p, texture2D(fondo, p).r)) continue;
+              float dp = texture2D(fondo, p).r;
+              if (sullAuto(p, dp) || (quante > 0 && qualeAltra(p, dp) != altra)) continue;
               somma += vec4(texture2D(immagine, p).rgb, 1.0);
             }
             gl_FragColor = vec4(somma.rgb / somma.a, 1.0);
@@ -259,7 +277,7 @@ export function creaVelocita(renderer) {
       camera.rotateZ(f * 0.0022 * Math.sin(t * 61 + 0.5));
       camera.rotateX(f * 0.0016 * Math.sin(t * 97));
     },
-    disegna(scena, camera, auto, K) {
+    disegna(scena, camera, auto, K, altre = []) {
       if (!(K.scia > 0) || corsa.lengthSq() < 9) return void renderer.render(scena, camera);
       renderer.getDrawingBufferSize(grande);
       if (quadro.width !== grande.x || quadro.height !== grande.y) quadro.setSize(grande.x, grande.y);
@@ -269,20 +287,37 @@ export function creaVelocita(renderer) {
       u.versoMondo.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       u.versoSchermo.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       // gli assi dell'auto, inclinati come la strada
-      const sh = Math.sin(auto.h),
-        ch = Math.cos(auto.h),
-        gx = auto.gx || 0,
-        gz = auto.gz || 0;
-      assi[1].set(-gx, 1, -gz).normalize();
-      assi[2].set(sh, sh * gx + ch * gz, ch).normalize();
-      assi[0].crossVectors(assi[1], assi[2]);
-      posa.makeBasis(...assi).setPosition(auto.x, auto.y || 0, auto.z);
-      u.versoAuto.value.multiplyMatrices(posa.invert(), u.versoMondo.value);
+      const mette = q => {
+        const sh = Math.sin(q.h),
+          ch = Math.cos(q.h),
+          gx = auto.gx || 0,
+          gz = auto.gz || 0;
+        assi[1].set(-gx, 1, -gz).normalize();
+        assi[2].set(sh, sh * gx + ch * gz, ch).normalize();
+        assi[0].crossVectors(assi[1], assi[2]);
+        return posa
+          .makeBasis(...assi)
+          .setPosition(q.x, q.y || 0, q.z)
+          .invert();
+      };
+      mette(auto);
+      u.versoAuto.value.multiplyMatrices(posa, u.versoMondo.value);
       const D = auto.def.sagoma;
       u.scatola.value.set(D.largo / 2 + 0.2, 1.2, (D.davanti + D.dietro) / 2 + 0.15);
       u.mezzo.value.set(0, 1.25, (D.davanti - D.dietro) / 2);
       // otturatore aperto fino a un trentesimo di secondo, uguale a ogni numero di fotogrammi
       u.mossa.value.copy(corsa).multiplyScalar((K.scia / 30) * (0.35 + 0.65 * s));
+      const apre = (K.scia / 30) * (0.35 + 0.65 * s),
+        vicine = altre.filter(q => (q.x - auto.x) ** 2 + (q.z - auto.z) ** 2 < 1600).slice(0, 4);
+      u.quante.value = vicine.length;
+      vicine.forEach((q, i) => {
+        u.altre.value[i].multiplyMatrices(mette(q), u.versoMondo.value);
+        const sh = Math.sin(q.h),
+          ch = Math.cos(q.h);
+        u.mosse.value[i]
+          .set(corsa.x - sh * q.u - ch * q.v, 0, corsa.z - ch * q.u + sh * q.v)
+          .multiplyScalar(apre);
+      });
       renderer.render(foglio, piatta);
     }
   };

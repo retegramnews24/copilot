@@ -372,10 +372,10 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   il grosso, tra 200 e 400 il resto, piano piano. Presa e pezzetti visibili sulle gomme seguono lo stesso numero
   (`ruote[].sporca`; `.sassi` = quanto è ghiaia). **I metri sono quelli della gomma**, non dell'auto: alla strada fatta si
   somma quella strisciata (`ruote[].striscia`). Slittando davvero ogni metro ne vale 9 (`SFREGA`): dietro sono pulite in circa
-  2 secondi; anche spingere o frenare forte pulisce un po' prima. **Da provare.**
+  2 secondi; anche spingere o frenare forte pulisce un po' prima. **Provato, va bene.**
 - **Burnout** (sua richiesta): da fermo, freno e gas insieme bloccano le ruote davanti e fanno slittare quelle dietro;
   lasciando il freno si parte. Solo sotto i 9 km/h: in corsa freno e gas insieme restano quelli del trail braking.
-  Fumo bianco delle gomme in `_prova-gt-sporco.js` (nel gioco c'è ancora quello di `viste.js`). **Da provare.**
+  Fumo bianco delle gomme in `_prova-gt-sporco.js` (nel gioco c'è ancora quello di `viste.js`). **Provato, va bene.**
 - **Terra e ghiaia da vedere** (`_prova-gt-sporco.js`): pezzetti e velo di polvere sulle ruote, sassi e zolle che volano,
   polvere, e schizzi leggeri sullo schermo (cursore). **Approvati («perfetto»).**
 - **Suoni** in `motori.js`: stridolio delle gomme (una nota davanti, una dietro), erba, ghiaia. Registrati nel codice come i
@@ -391,7 +391,21 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   fastidio (proprietario). Sei effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto
   resta nitida), telecamera bassa, il mondo che si allarga con l'auto grande uguale, vibrazione, scie nell'aria, paletti
   a bordo pista (si attraversano). B sul pad o V: effetti sì o no.
-- Prova: `tests/binotto-gt-fisica-pista.test.mjs`.
+- **Urti** (sua richiesta, 27 dicembre: «realistico, soprattutto in base a dove colpisci o vieni colpito»). **Da provare.**
+  - `_prova-gt-urti.js`: l'auto è un rettangolo grande come il modello e il colpo si dà nel punto toccato, col peso, la
+    distanza dal centro e l'attrito. Barriere di gomme (cedono e trattengono) e muri (Monaco, gallerie) sono diversi. Di
+    striscio si continua, di spigolo ci si gira, di muso pieno ci si ferma dritti. Vale anche tra due auto.
+  - **Il tocco in curva:** la spinta di fianco toglie presa per meno di un secondo all'asse che si è mosso
+    (`ruote[].scossa`; cursore «Quanto scompone un urto»). A 120 km/h, colpiti dietro dall'interno: 6 km/h di botta = circa
+    16 gradi e torna da sola; 12 = si salva col controsterzo, se no si perde; 20 = ci si gira. In dritto, tamponati, dalla
+    parte esterna o in mezzo alla fiancata conta molto meno.
+  - `_prova-gt-rivali.js`: fino a 4 auto che guidano da sole; con la croce del pad (o 1-4) una viene a toccare chi gioca
+    dietro a sinistra, dietro a destra, in coda o di fianco; cursore per la forza.
+  - `_prova-gt-botti.js`: tonfo, lamiera, plastica, pezzi che cadono e raschio finché si struscia; contro le gomme è più
+    cupo. Solo rumore, fatto nel codice. Volume nel menu di pausa. Contraccolpo su telecamera e pad.
+  - Di GRID Legends non si trovano numeri pubblici sugli urti: si è seguita la fisica e la sua descrizione.
+  - Nel gioco servirà rivedere `contatti.js` e il messaggio `urto` tra telefoni (oggi tiene bassa la rotazione).
+- Prove: `tests/binotto-gt-fisica-pista.test.mjs`, `tests/binotto-gt-urti.test.mjs`.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 

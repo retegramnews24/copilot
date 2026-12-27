@@ -535,6 +535,10 @@ export function creaSuoni() {
     get contesto() {
       return ctx;
     },
+    // dove attaccare altri rumori dell'auto: prendono anche l'eco e il tunnel
+    get uscita() {
+      return bus;
+    },
     get pronto() {
       return !!motore && motore.chi === scelto;
     },

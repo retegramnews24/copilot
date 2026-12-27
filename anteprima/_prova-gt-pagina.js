@@ -12,6 +12,9 @@ import { conGhiaia } from '/_prova-gt-ghiaia.js';
 import { creaSporco } from '/_prova-gt-sporco.js';
 import { creaPausa } from '/_prova-gt-pausa.js';
 import { EFFETTI, PRONTI, creaVelocita } from '/_prova-gt-velocita.js';
+import { urtaMuri } from '/_prova-gt-urti.js';
+import { TOCCATE, creaRivali } from '/_prova-gt-rivali.js';
+import { creaBotti } from '/_prova-gt-botti.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from '/binotto-gt/viste.js';
@@ -38,7 +41,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
 $('scena').prepend(renderer.domElement);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
-const suoni = creaSuoni();
+const suoni = creaSuoni(),
+  botti = creaBotti(suoni);
 let chi = 'gt',
   vecchia = false,
   padVisto = false,
@@ -77,6 +81,7 @@ function mettiAuto(posto = partenza(pista)) {
   pendio.riparti(auto);
   camPos.set(auto.x - Math.sin(auto.h) * 7, 2.6, auto.z - Math.cos(auto.h) * 7);
   camH = auto.h;
+  mettiRivali();
 }
 const camPos = new THREE.Vector3(),
   camGuarda = new THREE.Vector3();
@@ -86,6 +91,62 @@ function ricomincia() {
   giro = nuovoGiro(pista, null);
   aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, 0);
   $('migliore').textContent = '–';
+}
+// --- le altre auto: guidano da sole con la fisica nuova, e a comando vengono a toccare chi gioca
+const TINTE = ['#3f7fe0', '#f0c030', '#3f9a5a', '#8d5bb5'];
+let rivali = null,
+  rivaliSu = null, // la pista dove girano
+  vestiti = [];
+function mettiRivali() {
+  if (rivaliSu !== pista) ((rivaliSu = pista), (rivali = creaRivali(pista, sotto4, VEICOLI.gt)));
+  const quante = vecchia || automatico ? 0 : Number($('quante').value);
+  rivali.metti(0);
+  rivali.metti(quante, auto);
+  vestiRivali();
+}
+function vestiRivali() {
+  while (vestiti.length > rivali.auto.length) vestiti.pop().togli();
+  while (vestiti.length < rivali.auto.length) {
+    const tinta = TINTE[vestiti.length],
+      d = vestiAuto('gt', renderer, { scocca: tinta, striscia: '#14120f' });
+    // il modello è uno solo: la tinta copre il bianco della carrozzeria
+    d.pronta.then(() =>
+      d.gruppo.traverse(o => {
+        if (o.material?.name === 'carrozzeria') (o.material = o.material.clone()).color.set(tinta);
+      })
+    );
+    vestiti.push(d);
+  }
+  for (const d of vestiti) scena.add(d.gruppo);
+}
+function toccami(come) {
+  if (vecchia || !accesa) return;
+  rivali.tocca(auto, come, 1.6 * Number($('tocca').value));
+  vestiRivali();
+}
+$('quante').onchange = () => (mettiRivali(), $('quante').blur());
+for (const [k, nome] of Object.entries(TOCCATE)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = nome;
+  b.onclick = () => (toccami(k), b.blur());
+  $('toccate').append(b);
+}
+$('tocca').oninput = () => ($('toccan').textContent = Math.round($('tocca').value * 100) + '%');
+$('tocca').onchange = () => $('tocca').blur();
+$('tocca').oninput();
+// quello che un urto lascia per un attimo a telecamera e pad
+let scuote = 0,
+  colpoPad = 0;
+const DOVE = b =>
+  (b.avanti > 0.35 ? 'davanti' : b.avanti < -0.35 ? 'dietro' : 'in mezzo') +
+  (Math.abs(b.lato) < 0.5 ? '' : b.lato > 0 ? ' a sinistra' : ' a destra');
+function sentiUrto(b) {
+  botti.colpo(b);
+  if (b.forza < 0.6) return;
+  scuote = Math.max(scuote, Math.min(1, b.forza / 14));
+  colpoPad = Math.max(colpoPad, Math.min(1, 0.25 + b.forza / 9));
+  $('botta').textContent = `Ultimo urto: ${Math.round(b.forza * 3.6)} km/h, ${DOVE(b)}`;
 }
 function rimetti() {
   const p = pista.punti[localizza(pista, auto.x, auto.z, auto.indice).i];
@@ -130,6 +191,7 @@ $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
   // la pista di prima si libera: girandole tutte la memoria della scheda si riempirebbe
   disegno?.gruppo.removeFromParent();
+  for (const d of vestiti) d.gruppo.removeFromParent();
   scena.traverse(o => {
     o.geometry?.dispose();
     for (const m of [o.material].flat()) (m?.map?.dispose(), m?.dispose());
@@ -244,11 +306,12 @@ $('volume').oninput = () => (
 );
 // volumi delle gomme e del fuori pista, e quanto sporco arriva sullo schermo
 const scriviMisti = () => {
-  for (const k of ['volgomme', 'volfuori', 'sporco', 'alza', 'fumo'])
+  for (const k of ['volgomme', 'volfuori', 'volurti', 'sporco', 'alza', 'fumo'])
     $(k + 'n').textContent = Math.round($(k).value * 100) + '%';
   suoni.mescola({ gomme: Number($('volgomme').value), fuori: Number($('volfuori').value) });
+  botti.mescola(Number($('volurti').value));
 };
-for (const k of ['volgomme', 'volfuori', 'sporco', 'alza', 'fumo']) {
+for (const k of ['volgomme', 'volfuori', 'volurti', 'sporco', 'alza', 'fumo']) {
   $(k).oninput = scriviMisti;
   $(k).onchange = () => $(k).blur();
 }
@@ -457,7 +520,8 @@ const pausa = creaPausa($('pausa'), {
       [
         ['volume', 'Tutto'],
         ['volgomme', 'Stridolio delle gomme'],
-        ['volfuori', 'Rumore fuori pista']
+        ['volfuori', 'Rumore fuori pista'],
+        ['volurti', 'Rumore degli urti']
       ]
     ]
   ],
@@ -494,6 +558,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR') rimetti();
   if (e.code === 'KeyV') alternaEffetti();
   if (e.code === 'KeyF') cambiaFisica(!vecchia);
+  if (/^Digit[1-4]$/.test(e.code)) toccami(Object.keys(TOCCATE)[e.code.at(-1) - 1]);
   if (e.code === 'KeyE') auto.chiesta = 1;
   if (e.code === 'KeyQ') auto.chiesta = -1;
   if (e.code === 'Escape' || e.code === 'KeyP') ferma();
@@ -543,6 +608,7 @@ function comandi() {
     if (appena(2)) cambiaFisica(!vecchia);
     if (appena(5)) auto.chiesta = 1;
     if (appena(4)) auto.chiesta = -1;
+    ['fianco', 'tampona', 'dietroSx', 'dietroDx'].forEach((k, i) => appena(12 + i) && toccami(k));
     padPrima = premuti;
     const gas = p.buttons[7]?.value || 0,
       freno = p.buttons[6]?.value || 0;
@@ -559,7 +625,10 @@ function trema(ora) {
   if (vecchia || !forza || ora < tremaDopo) return;
   tremaDopo = ora + 60;
   const motore = controller()?.vibrationActuator;
-  const [strongMagnitude, weakMagnitude] = pistaF.vibra(auto).map(x => Math.min(1, x * forza));
+  const [strongMagnitude, weakMagnitude] = pistaF
+    .vibra(auto)
+    .map((x, i) => Math.min(1, Math.max(x, colpoPad * (i ? 0.7 : 1)) * forza));
+  colpoPad = colpoPad > 0.1 ? colpoPad * 0.6 : 0;
   if (motore?.playEffect && (strongMagnitude > 0.02 || weakMagnitude > 0.02))
     motore.playEffect('dual-rumble', { duration: 90, strongMagnitude, weakMagnitude }).catch(() => {});
 }
@@ -605,6 +674,14 @@ function muoviCamera(dt) {
   camera.lookAt(camGuarda);
   if (vista) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo) - pendio.fianco(auto, sguardo));
   velocita.trema(camera, auto, conEffetti(), vista === 3);
+  // il contraccolpo: forte e corto
+  if (scuote > 0.01) {
+    const t = performance.now() / 1000;
+    camera.rotateZ(scuote * 0.035 * Math.sin(t * 58));
+    camera.rotateX(scuote * 0.025 * Math.sin(t * 47 + 1));
+    camera.position.y += scuote * 0.05 * Math.sin(t * 66);
+    scuote *= Math.exp(-dt * 7);
+  } else scuote = 0;
   camera.fov = campo;
   camera.near = vista === 3 ? 0.06 : 0.3; // dentro, volante e montanti sono vicini
   camera.updateProjectionMatrix();
@@ -624,7 +701,9 @@ function sotto4(x, z, i) {
 }
 let prima = performance.now(),
   resto = 0,
-  startPrima = false;
+  startPrima = false,
+  raschio = null,
+  raschiaDa = -1e9;
 function quadro(ora) {
   requestAnimationFrame(quadro);
   const dt = Math.min(0.05, (ora - prima) / 1000);
@@ -640,16 +719,30 @@ function quadro(ora) {
     resto += dt;
     const F = vecchia ? gioco : pistaF,
       PASSO = F.PASSO;
+    let forte = null;
+    const toccato = b => {
+      if (!forte || b.forza > forte.forza) forte = b;
+      if (b.striscia > 1.5) ((raschio = b), (raschiaDa = ora));
+    };
     while (resto >= PASSO) {
       resto -= PASSO;
       F.passo(auto, c, sotto4, PASSO);
-      const botta = urtaBarriere(pista, auto);
-      if (botta > 1) suoni.urto(botta);
+      if (vecchia) {
+        const botta = urtaBarriere(pista, auto);
+        if (botta > 1) suoni.urto(botta);
+      } else {
+        const b = urtaMuri(pista, auto);
+        if (b) toccato(b);
+        rivali.passo(auto, c, toccato);
+      }
       if (auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) sporca(giro);
       for (const e of aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, PASSO))
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }
     auto.frena = c.freno > 0.05;
+    if (forte) sentiUrto(forte);
+    // strusciando si stacca e riattacca di continuo: il raschio non si interrompe per così poco
+    botti.raschia(ora - raschiaDa < 90 ? raschio : null);
     trema(ora);
     suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
     suoni.aggiorna(auto);
@@ -668,6 +761,7 @@ function quadro(ora) {
     disegno.gruppo.visible = vista === 0 || vista === 3;
     disegno.dentro(vista === 3);
   }
+  rivali.auto.forEach((q, i) => vestiti[i].aggiorna(q, pistaF.compressioni(q)));
   $('tempo').textContent = scriviTempo(giro.tempo);
   $('kmh').textContent = Math.round(vel * 3.6);
   $('marcia').textContent = auto.marcia < 0 ? 'R' : auto.marcia;
@@ -692,7 +786,7 @@ function quadro(ora) {
   velocita.muovi(auto, dt, conEffetti(), pista, !accesa);
   muoviCamera(dt);
   camera.updateMatrixWorld();
-  velocita.disegna(scena, camera, auto, conEffetti());
+  velocita.disegna(scena, camera, auto, conEffetti(), rivali.auto);
   specchio.disegna(scena, auto, disegno?.gruppo, $('retro').checked && Math.abs(occhi.angolo) < 1.2);
 }
 vesti();
@@ -726,6 +820,11 @@ window.provaGT = {
   },
   vaiA,
   suoni,
+  botti,
+  toccami,
+  get rivali() {
+    return rivali;
+  },
   get sguardo() {
     return occhi.angolo;
   },

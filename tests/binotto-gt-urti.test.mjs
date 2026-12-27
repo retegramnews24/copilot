@@ -1,0 +1,130 @@
+// Binotto GT, urti della fisica nuova (anteprima/_prova-gt-urti.js; docs/binotto-gt.md, «Fisica da pista»): conta dove si
+// viene toccati. In curva un tocco lieve dietro fa scivolare, uno forte gira l'auto; contro il muro si struscia o ci si
+// ferma secondo l'angolo; nessun urto dà velocità dal nulla.
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { VEICOLI } from '../public/binotto-gt/veicoli.js';
+import { LARGHEZZA } from '../public/binotto-gt/pista.js';
+const radice = new URL('../', import.meta.url).href;
+registerHooks({
+  resolve(s, contesto, dopo) {
+    if (s.startsWith('/_prova-')) s = radice + 'anteprima' + s;
+    else if (s.startsWith('/binotto-gt/')) s = radice + 'public' + s;
+    return dopo(s, contesto);
+  }
+});
+const F = await import('/_prova-gt-fisica.js'),
+  { urtaMuri, urtaAuto } = await import('/_prova-gt-urti.js'),
+  { creaRivali } = await import('/_prova-gt-rivali.js'),
+  B = await import('/_prova-gt-botti.js');
+
+const fondo = () => ({ tipo: 'asfalto', presa: 1, rotola: 0.012, i: -1 });
+const dritta = largo => ({
+  id: 'prova',
+  passo: 2,
+  lunghezza: 4000,
+  punti: Array.from({ length: 2000 }, (_, i) => ({
+    x: 0,
+    y: 0,
+    z: i * 2,
+    s: i * 2,
+    tx: 0,
+    tz: 1,
+    sx: 1,
+    sz: 0,
+    erbaSx: largo,
+    erbaDx: largo
+  }))
+});
+function nuova(x, z, h, u) {
+  const a = Object.assign(F.nuovaAuto(x, z, h, VEICOLI.gt), { u, y: 0, marcia: u > 40 ? 5 : 3 });
+  for (const w of a.ruote) w.giro = u / a.def.raggio;
+  return a;
+}
+const energia = a => (a.def.massa * (a.u ** 2 + a.v ** 2) + a.def.inerzia * a.r ** 2) / 2;
+
+// un'auto tocca chi gioca in quel punto: quanto va di traverso senza che il guidatore reagisca
+function tocca(come, forza, sterzo) {
+  const pista = dritta(1e6),
+    a = nuova(0, 1000, 0, 33);
+  a.indice = 500;
+  const c = { sterzo, gas: 0.45, freno: 0, cambioAMano: true, aiuti: { abs: true, trazione: 1 } };
+  for (let i = 0; i < 300; i++) F.passo(a, c, fondo);
+  const q = creaRivali(pista, fondo, VEICOLI.gt).tocca(a, come, forza);
+  let traverso = 0,
+    botta = null;
+  for (let i = 0; i < 600; i++) {
+    F.passo(a, c, fondo);
+    if (i < 90) F.passo(q, { ...c, cambioAMano: false }, fondo);
+    const prima = energia(a) + energia(q),
+      b = urtaAuto(a, q);
+    if (b) assert.ok(energia(a) + energia(q) <= prima + 1, 'un urto non dà velocità dal nulla');
+    if (b && (!botta || b.forza > botta.forza)) botta = b;
+    traverso = Math.max(traverso, a.traverso * 57.3);
+  }
+  return { traverso, botta };
+}
+{
+  // curva a sinistra, colpita dietro dall'interno: il posteriore parte in proporzione
+  const [lieve, medio, forte] = [0.8, 1.6, 6].map(f => tocca('dietroSx', f, 0.5));
+  assert.ok(lieve.botta.avanti < -0.4 && lieve.botta.lato > 0.8, 'dietro a sinistra');
+  assert.ok(medio.traverso > 11 && medio.traverso < 30, 'tocco: si scompone ma torna ' + medio.traverso);
+  assert.ok(lieve.traverso < medio.traverso && forte.traverso > 80, 'più forte, più scivola');
+  // lo stesso colpo in dritto, dall'altra parte o in coda conta molto meno
+  for (const [come, sterzo] of [
+    ['dietroSx', 0],
+    ['dietroDx', 0.5],
+    ['tampona', 0.5],
+    ['fianco', 0.5]
+  ])
+    assert.ok(tocca(come, 1.6, sterzo).traverso < medio.traverso * 0.7, come + ' ' + sterzo);
+}
+{
+  // di fianco in mezzo si sposta senza girare; sull'angolo dietro gira, e davanti gira dall'altra parte
+  const colpita = z => {
+    const a = nuova(0, 0, 0, 0),
+      b = nuova(3.2, z, -Math.PI / 2, 5); // di muso contro la fiancata sinistra
+    b.x = a.def.sagoma.largo / 2 + b.def.sagoma.davanti - 0.02;
+    assert.ok(urtaAuto(a, b));
+    return a;
+  };
+  assert.ok(Math.abs(colpita(0).r) < 0.1);
+  assert.ok(colpita(-1.6).r > 0.5 && colpita(1.6).r < -0.5);
+}
+function muro(gradi, kmh) {
+  const pista = dritta(10),
+    a = nuova(LARGHEZZA / 2 + 3, 1500, gradi / 57.3, kmh / 3.6);
+  a.indice = 750;
+  let botta = null,
+    gira = 0;
+  for (let i = 0; i < 480; i++) {
+    F.passo(a, { sterzo: 0, gas: 0, freno: 0, aiuti: { abs: true, trazione: 1 } }, fondo);
+    const prima = energia(a),
+      b = urtaMuri(pista, a);
+    if (b) assert.ok(energia(a) <= prima + 1);
+    if (b && (!botta || b.forza > botta.forza)) botta = b;
+    if (botta) gira = Math.max(gira, Math.abs(a.r));
+    assert.ok(a.x < LARGHEZZA / 2 + 10.2, 'non passa il muro');
+  }
+  return { a, botta, gira, resta: (Math.hypot(a.u, a.v) * 3.6) / kmh };
+}
+{
+  const sfiora = muro(5, 200),
+    spigolo = muro(45, 100),
+    pieno = muro(90, 150);
+  assert.ok(sfiora.resta > 0.8 && sfiora.botta.striscia > 40, 'di striscio si continua');
+  assert.ok(spigolo.gira > 2, 'di spigolo si gira');
+  assert.ok(pieno.resta < 0.2 && pieno.gira < 0.3 && pieno.botta.avanti > 0.9, 'di muso ci si ferma dritti');
+}
+// i suoni: niente numeri rotti, e contro le gomme è più cupo che contro la lamiera
+for (const d of [
+  B.registraTonfo(48000, 1, false),
+  B.registraTonfo(48000, 1, true),
+  B.registraLamiera(48000, 1, 0.5),
+  B.registraSchianto(48000, 1),
+  B.registraPezzi(48000, 1),
+  B.registraRaschio(48000, 1, false),
+  B.registraRaschio(48000, 1, true)
+])
+  assert.ok(d.every(x => Math.abs(x) <= 0.91) && d.some(x => Math.abs(x) > 0.7));
+console.log('PASS Binotto GT, urti nuovi: conta dove si tocca, in curva il dietro parte, muri e suoni.');

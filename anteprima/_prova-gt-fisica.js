@@ -72,6 +72,7 @@ export const VALORI = {
   peso: 1,
   fuori: 0.6,
   tira: 1,
+  urti: 1,
   trail: 1.2,
   molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
 };
@@ -86,6 +87,7 @@ export const MANOPOLE = [
   ['freno', 'Freno', 0.6, 1.5, 0.05],
   ['fuori', 'Severità fuori pista', 0, 1.6, 0.1],
   ['tira', 'Una ruota fuori: quanto tira', 0, 2, 0.1],
+  ['urti', 'Quanto scompone un urto', 0, 2, 0.1],
   ['trail', 'Trail braking', 0, 2, 0.1],
   ['molle', 'Sospensioni (più alto = più dure)', 0.5, 5, 0.1],
   ['peso', 'Quanto si sposta il peso', 0.5, 1.8, 0.05]
@@ -136,6 +138,7 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
       slitta: 0,
       scivola: 0,
       molla: 1, // quanto freno lascia passare l'ABS
+      scossa: 0, // presa persa per un urto di fianco (0-1), torna in meno di un secondo (_prova-gt-urti.js)
       sporca: 0, // terra e ghiaia rimaste sulla gomma (0-1): tornando in pista tiene meno finché non si pulisce
       sassi: 0, // di quello che c'è sulla gomma, quanto è ghiaia (0 = terra, 1 = ghiaia)
       tira: 0, // quanto il fondo cedevole sotto questa ruota si porta via l'auto
@@ -306,7 +309,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     w.indice = f.i;
     w.fondo = f.tipo;
     w.rotola = f.rotola;
-    let tiene = f.presa;
+    let tiene = f.presa * (1 - w.scossa);
+    w.scossa = w.scossa > 0.01 ? w.scossa * (1 - dt / 0.45) : 0;
     const T = FUORI[f.tipo];
     if (T) {
       // a zero com'era prima (erba 0,55), a 1 i numeri qui sopra, oltre ancora peggio
