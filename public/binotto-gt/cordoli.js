@@ -7,16 +7,18 @@ import { AUSTIN } from './austin.js?v=166dd34555';
 import { BAHRAIN } from './bahrain.js?v=078d3d9f8d';
 import { PAULRICARD } from './paulricard.js?v=e228a63813';
 import { BRANDSHATCH } from './brandshatch.js?v=627ba1d6a0';
+import { MISANO } from './misano.js?v=b0da2f2d17';
 import { FUJI } from './fuji.js?v=fbfce7b4b9';
 
-// (Austin, Fuji, Bahrain, Paul Ricard e Brands Hatch hanno i loro nel loro file; quelli di Brands Hatch sono a occhio)
+// (Austin, Fuji, Bahrain, Paul Ricard, Brands Hatch e Misano hanno i loro nel loro file; quelli di Brands Hatch sono a occhio)
 const MISURE = {
   ...LETTE,
   austin: { cordoli: AUSTIN.cordoli, buio: [], colore: 2.4, certa: true },
   fuji: { cordoli: FUJI.cordoli, buio: [], colore: 2.4, certa: true },
   bahrain: { cordoli: BAHRAIN.cordoli, buio: [], colore: 2.4, certa: true },
   paulricard: { cordoli: PAULRICARD.cordoli, buio: [], colore: 2.4, certa: true },
-  brandshatch: { cordoli: BRANDSHATCH.cordoli, buio: [], colore: 2.4, certa: true }
+  brandshatch: { cordoli: BRANDSHATCH.cordoli, buio: [], colore: 2.4, certa: true },
+  misano: { cordoli: MISANO.cordoli, buio: [], colore: 2.4, certa: true }
 };
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle

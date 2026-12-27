@@ -16,8 +16,8 @@ import { nuovaAuto, passo, PASSO, pilota } from '../public/binotto-gt/guida.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
 assert.deepEqual(
-  calendario('paulricard', 3),
-  ['paulricard', 'brandshatch', PISTE[0].id],
+  calendario('brandshatch', 3),
+  ['brandshatch', 'misano', PISTE[0].id],
   'calendario: si ricomincia da capo'
 );
 assert.equal(calendario('spa', 14).length, 14);
@@ -31,7 +31,7 @@ assert.deepEqual(calendario('hockenheim', 3, ['nurburgring-intero']), [
   'nurburgring-intero',
   'interlagos'
 ]);
-assert.equal(calendario('spa', PISTE.length, NURBURGRING).length, 23);
+assert.equal(calendario('spa', PISTE.length, NURBURGRING).length, 24);
 assert.deepEqual(calendario('monaco', 3, 'boh'), ['monaco', 'lemans', 'lusail']);
 assert.deepEqual(
   [3, 5, 10].map(g => giriSu('nordschleife', g)),

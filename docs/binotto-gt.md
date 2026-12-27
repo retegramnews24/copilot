@@ -778,6 +778,36 @@ con cui torna indietro il raggio laser, che distingue asfalto, ghiaia, erba e ve
 - **Mancano:** il disegno vero delle tribune.
 - Prova: `_prova-gt-guida.html?pista=brandshatch`, coi tasti dei punti famosi.
 
+## Misano (27 dicembre 2026, richiesta del proprietario)
+
+La terza pista del GT World Challenge Europe (Misano Adriatico, Rimini): **4,226 km e 16 curve in senso orario**, box a sinistra, come nei
+briefing ufficiali ai team del 2024 e del 2026. Pista normale, giri 3, 5 o 10. La forma e tutto il resto stanno in `misano.js` e
+`models/misano-fuori.png`, scritti da `scripts/misano.py` (`scarica`, `linea`, `lati`, `strisce`, poi `npm run stamp`; `controlla` per la
+seconda fonte), che usa le funzioni di `scripts/austin.py`. **Fonte:** © Regione Emilia-Romagna, foto aerea a 20 cm (28 marzo 2023) e rilievo
+laser ogni 50 cm (28 marzo e 28 aprile 2023), CC BY 4.0. La licenza è letta sulle schede gemelle dello stesso volo: quella della foto a colori
+non si apriva.
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Linea e larghezza (da 10,5 a 11,9 m, di solito 11,1) | **misurate** sulla foto; 4.217 m contro i 4.226 ufficiali, il gioco la porta a quelli |
+| Rettilinei | **misurati**: quello d'arrivo non piega mai più di 0,04° ogni 50 m, gli altri 0,1°. La curva 7 curva davvero piano, 1-2° |
+| Salite (8,3 m; da -1,5% a +1,9%) | **misurate** col laser; controllate col satellite Copernicus: scarto tipico 0,4 m, 1,1 m al 95%, massimo 3 m |
+| Traguardo | quello delle GT: la riga vista sulla foto, 49 m dopo la linea di partenza come nel briefing (misurati 49,4) |
+| Ghiaia, erba, asfalto, vernici e murales | colori **letti dalla foto** dal computer; il contorno delle vasche di ghiaia è a occhio |
+| Cordoli (34) | inizio e fine **letti sulla foto** (1 m), larghezza misurata, 1,3 m |
+| Muri e guardrail | posto **a occhio** sulla foto (1 m); materiale (guardrail) a regola |
+| Corsia e muretto dei box | posto **letto sulla foto**; altezza del muretto a regola |
+| Edifici, tribune, alberi | mappa; altezze in gran parte a regola. Le due tribune verdi davanti ai box mancavano: posto e misure **dalla foto**, altezza dalle ombre |
+
+- **Uscita dei box:** quella vera gira fuori dalla ghiaia e rientra alla curva 3, a più di 60 m dalla pista. Nel gioco rientra prima, sulla
+  piazzola d'asfalto della curva 1.
+- **Colori:** quelli della foto, verde acqua; dal 2026 una parte delle vie di fuga è blu.
+- **In Blender** i box con la palazzina a punta e il ponte pedonale bianco (`docs/oggetti-piste.md`).
+- **Pilota automatico:** GT con la fisica nuova 2:04,1 lanciato, 209 km/h; berlina 2:23,2; muscle car 2:25,2; utilitaria 2:37,0; furgone
+  2:54,9. Due giri per veicolo, zero urti e mai fuori.
+- **Mancano:** il disegno vero delle tribune.
+- Prova: `_prova-gt-guida.html?pista=misano`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -868,6 +898,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Bahrain (1 m, dal satellite, 2022) | inizio e fine letti a occhio sulla foto; larghezza a occhio (1,5 m) | norme FIA |
 | Paul Ricard (20 cm, 2023) | inizio e fine letti a occhio sulla foto; larghezza misurata (1,6 m) | norme FIA |
 | Brands Hatch | tutto a occhio (1,2 m): nessuna foto libera, il laser non li distingue | norme FIA |
+| Misano | posto e lunghezza letti sulla foto a 20 cm, larghezza misurata (1,3 m) | norme FIA |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |

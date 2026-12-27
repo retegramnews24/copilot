@@ -66,7 +66,8 @@ Scelto dal proprietario dopo il WEC (27 dicembre 2026).
    (`scripts/paulricard.py`); per Magny-Cours provare lì
 2. [x] Brands Hatch (nel gioco; box con la torre e palazzo bianco in Blender approvati). Niente foto libere: laser dell'Environment Agency
    (`scripts/brandshatch.py`)
-3. [ ] Misano (in corso in una sessione sua)
+3. [x] Misano (nel gioco; box e ponte pedonale in Blender aspettano l'ok). Foto a 20 cm e laser liberi: Regione Emilia-Romagna,
+   `servizigis.regione.emilia-romagna.it` (`scripts/misano.py`)
 4. [ ] Magny-Cours
 5. [ ] Zandvoort
 6. [ ] Hungaroring
@@ -82,9 +83,9 @@ L'ordine tra questi campionati lo decide il proprietario.
 - **GT World Challenge Australia (6):** Phillip Island, The Bend, Sydney, Queensland Raceway, Bathurst (anche
   Intercontinental GT), Adelaide (cittadino)
 
-In tutto ne mancano 28; il WEC è finito.
+In tutto ne mancano 27; il WEC è finito.
 
-## Già nel gioco (22)
+## Già nel gioco (24)
 
 | Pista | km | Nel 2027 la usano |
 | --- | ---: | --- |
@@ -111,6 +112,7 @@ In tutto ne mancano 28; il WEC è finito.
 | Bahrain | 5,412 | WEC |
 | Paul Ricard | 5,771 | GT Europe |
 | Brands Hatch | 3,916 | GT Europe |
+| Misano | 4,226 | GT Europe |
 
 I calendari 2027 vengono dai riassunti della ricerca del 27 dicembre 2026, alcuni ancora provvisori: ricontrollarli prima di
 cominciare una serie nuova. «World GT» è inteso come GT World Challenge più Intercontinental GT Challenge.

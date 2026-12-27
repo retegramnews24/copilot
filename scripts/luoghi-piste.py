@@ -23,7 +23,7 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002','paulricard':'fr-1969','brandshatch':'brandshatch'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002','paulricard':'fr-1969','brandshatch':'brandshatch','misano':'misano'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')
@@ -58,6 +58,12 @@ def brandshatch(e0=557467.3,n0=164784.0):
     q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/brandshatch.js')).read())[1]);u=Transformer.from_crs(27700,4326,always_xy=True)
     return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
 C['brandshatch']=brandshatch()
+# Misano: la linea misurata (scripts/misano.py). Traguardo in EPSG:7792
+def misano(e0=314195.5,n0=4870244.1):
+    from pyproj import Transformer
+    q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/misano.js')).read())[1]);u=Transformer.from_crs(7792,4326,always_xy=True)
+    return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
+C['misano']=misano()
 
 def scarica(tema):
     B={}
@@ -332,6 +338,8 @@ def fai(k):
     if k=='redbullring':
         for t in tr:
             if abs(t[0]-245)+abs(t[1]-431)<12: t[5],t[6]=7,0 # prato con gradoni: dietro si vede il toro
+    # le due tribune verdi davanti ai box, che la mappa non ha: posto e misure dalla foto, altezza dalle ombre
+    if k=='misano': tr+=[[-12,32,88,14,180,8,1],[82,28,26,8,180,4,0]]
     T=[sh.affinity.translate(sh.affinity.rotate(sh.box(-t[2]/2,-t[3]/2,t[2]/2,t[3]/2),-t[4],origin=(0,0)),t[0],t[1]) for t in tr]
     if T:
         T=sh.unary_union(T);poly=lambda e:sh.Polygon(np.array(e[2:]).reshape(-1,2)).buffer(0)

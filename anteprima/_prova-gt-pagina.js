@@ -348,6 +348,26 @@ const PUNTI = {
     ['Clark Curve, curva 9', 3380],
     ['Entrata box', 3500]
   ],
+  misano: [
+    ['Partenza e box', 4130],
+    ['Passerella', 60],
+    ['Curve 1 e 2', 170],
+    ['Curva 3', 440],
+    ['Curva 4', 720],
+    ['Curve 5 e 6', 900],
+    ['Curva 7', 1250],
+    ['Quercia, curva 8', 1590],
+    ['Curva 9', 1980],
+    ['Tramonto, curva 10', 2130],
+    ['Rettilineo', 2450],
+    ['Curvone, curva 11', 2740],
+    ['Curva 12', 3040],
+    ['Curva 13', 3190],
+    ['Carro, curva 14', 3360],
+    ['Curva 15', 3560],
+    ['Misano, curva 16', 3820],
+    ['Entrata box', 3780]
+  ],
   paulricard: [
     ['Partenza e box', 5680],
     ['Passerelle', 236],

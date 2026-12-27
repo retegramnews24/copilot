@@ -9,7 +9,7 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji, Bahrain e Paul Ricard tutto il giro copiato dalla foto, Brands Hatch dal laser
+  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji, Bahrain, Paul Ricard e Misano tutto il giro copiato dalla foto, Brands Hatch dal laser
   assert.equal(
     !!FUGHE[id],
     id !== 'monaco' &&
@@ -18,6 +18,7 @@ for (const { id, lunga } of PISTE.slice(1)) {
       id !== 'bahrain' &&
       id !== 'paulricard' &&
       id !== 'brandshatch' &&
+      id !== 'misano' &&
       !lunga,
     id + ': vie di fuga misurate'
   );
@@ -254,6 +255,38 @@ for (const p of spa) {
     giro += Math.asin(Math.max(-1, Math.min(1, p.tx * q.tz - p.tz * q.tx)));
   });
   assert.ok(Math.abs(giro - 2 * Math.PI) < 0.1, 'Brands Hatch in senso orario');
+}
+// Misano copiata dalla foto: ghiaia nelle vasche, asfalto alle vie di fuga e ai box (a sinistra), prato, senso orario
+{
+  const pista = pistaDa('misano'),
+    P = pista.punti,
+    che = (s, d) => {
+      const p = P[Math.round(s / pista.passo) % P.length],
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, P.indexOf(p)).tipo;
+    };
+  for (const [s, d, tipo] of [
+    [2150, 30, 'ghiaia'],
+    [3000, 30, 'ghiaia'],
+    [3400, 10, 'ghiaia'],
+    [1050, -15, 'ghiaia'],
+    [1700, -20, 'ghiaia'],
+    [330, 15, 'fuga'],
+    [430, -15, 'fuga'],
+    [3700, -5, 'fuga'],
+    [60, 8, 'fuga'],
+    [60, -4, 'erba'],
+    [900, 5, 'erba'],
+    [1500, -6, 'erba'],
+    [2700, 5, 'erba']
+  ])
+    assert.equal(che(s, d), tipo, 'Misano, ' + tipo + ' a ' + s + ' m, ' + d);
+  let giro = 0;
+  P.forEach((p, i) => {
+    const q = P[(i + 1) % P.length];
+    giro += Math.asin(Math.max(-1, Math.min(1, p.tx * q.tz - p.tz * q.tx)));
+  });
+  assert.ok(Math.abs(giro - 2 * Math.PI) < 0.1, 'Misano in senso orario');
 }
 // Bahrain copiata dalla foto dal satellite: asfalto e vernice color sabbia quasi dappertutto, ghiaia all'uscita della curva 4, prato
 // attorno alle prime curve; ai box niente erba

@@ -253,6 +253,36 @@ const SITI = {
       ]
     }
   ],
+  // i box con la palazzina a punta, dove li vede la foto (il modello ha gli assi del rettilineo), e il ponte pedonale bianco che
+  // scavalca il rettilineo d'arrivo e, dopo una piega, la pista che torna indietro: al posto delle due passerelle della mappa
+  misano: ({ punti: P, passo }) => [
+    {
+      file: 'box-misano',
+      x: -38,
+      z: -30,
+      y: P[0].y,
+      gira: 0,
+      cambio: 260,
+      spigoli: [
+        -152, 0, -146, 7, -142, 8.7, 152, 8.7, 152, -10, 126, -15, -40, -15, -49, -7, -62, -10, -142, -10,
+        -146, -7
+      ]
+    },
+    {
+      file: 'ponte-misano',
+      x: 136,
+      z: 0,
+      y: P[Math.round(136 / passo)].y,
+      gira: 0,
+      cambio: 200,
+      sopra: true,
+      ponte: [[128, 103]],
+      spigoli: [
+        -2, -40, 10, -46, 13, -42, 3, -37, 3.5, 51, -9, 118, -11.5, 131, -16, 130, -13.5, 117, -1, 50, -2, 22,
+        -13, 22, -13, 18, -2, 18
+      ]
+    }
+  ],
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },
@@ -369,7 +399,12 @@ export function faiPosto(pista, L) {
     ac: (L.ac || []).filter(([q]) => q.length > 24 || libero(q)),
     // (la passerella fatta in Blender al posto di quella della mappa)
     po: (L.po || []).filter(
-      ([x, z]) => !sitiDi(pista).some(s => s.ponte && Math.hypot(x - s.x, z - s.z) < 15)
+      ([x, z]) =>
+        !sitiDi(pista).some(
+          s =>
+            s.ponte &&
+            [[s.x, s.z], ...(s.ponte.length ? s.ponte : [])].some(q => Math.hypot(x - q[0], z - q[1]) < 15)
+        )
     ),
     vuoti
   };

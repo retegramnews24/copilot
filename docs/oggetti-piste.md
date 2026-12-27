@@ -36,6 +36,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 25 | Passerella col tricolore | Paul Ricard | **approvata** (27 dicembre 2026), nel gioco (`paulricard_build.py`, `passerella-paulricard.blend`) |
 | 26 | Box con la torre rotonda | Brands Hatch | **approvato** (27 dicembre 2026), nel gioco (`brandshatch_build.py`, `box-brandshatch.blend`) |
 | 27 | Palazzo bianco coi balconi | Brands Hatch | **approvato** (27 dicembre 2026), nel gioco (`brandshatch_build.py`, `palazzo-brandshatch.blend`) |
+| 28 | Box con la palazzina a punta | Misano | **da approvare**, nel gioco (`misano_build.py`, `box-misano.blend`) |
+| 29 | Ponte pedonale bianco | Misano | **da approvare**, nel gioco (`misano_build.py`, `ponte-misano.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -356,6 +358,23 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
   terrapieno coi gradoni.
 - **Misurato** (laser): pianta, altezze, cabine sul tetto. **A occhio:** balconi, vetrate, fascia rossa, gradoni.
 - 1.328 triangoli, da lontano 1.116.
+
+## 28. Box di Misano, con la palazzina a punta
+
+- `blender/box-misano.blend`, fatto da `blender/misano_build.py`: la palazzina nera a cuneo verso l'ultima curva, la terrazza coi travi
+  bianchi, i box vecchi con la vetrata inclinata, il piano in più al traguardo, i tetti grigio, verde acqua e crema.
+- **Misurato** (foto a 20 cm, circa mezzo metro): pianta di ogni corpo, travi, torrette, scale sul retro, colori dei tetti. **Dalle ombre**
+  (un metro o due): altezze. Nella foto i tetti pendono di 1 o 2 m, quindi anche il posto vale un metro o due.
+- **A occhio:** portoni, vetrate, lamelle, ringhiere, impianti, podio. Le scritte sono del circolo.
+- 6.727 triangoli, da lontano 2.815.
+
+## 29. Ponte pedonale bianco di Misano
+
+- `blender/ponte-misano.blend`, stesso script: 170 m, scavalca il rettilineo d'arrivo a 136 m e, dopo una piega, la pista che torna indietro
+  a 1.410 m. Prende il posto delle due passerelle della mappa.
+- **Misurato** (foto): percorso, pieghe, larghezza (3,9 m), scale. **Dalle ombre:** altezza (il bordo sopra a circa 8 m). **A occhio:** pannelli,
+  pile (messe fuori dalle barriere del gioco), pendenza delle scale, pannello verde col nome del circolo.
+- 6.495 triangoli, da lontano 1.419.
 
 ## Versioni leggere (vicino e lontano)
 

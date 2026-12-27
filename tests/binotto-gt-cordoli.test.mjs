@@ -72,7 +72,8 @@ for (const { id } of PISTE) {
     id !== 'fuji' &&
     id !== 'bahrain' &&
     id !== 'paulricard' &&
-    id !== 'brandshatch'
+    id !== 'brandshatch' &&
+    id !== 'misano'
   )
     for (const c of curveDi(pista).filter(c => c.raggio < 90)) {
       const s = c.fatta(0.5) % L;

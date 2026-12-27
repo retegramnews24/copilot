@@ -14,9 +14,10 @@ import { FUJI } from './fuji.js?v=fbfce7b4b9';
 import { BAHRAIN } from './bahrain.js?v=078d3d9f8d';
 import { PAULRICARD } from './paulricard.js?v=e228a63813';
 import { BRANDSHATCH } from './brandshatch.js?v=627ba1d6a0';
+import { MISANO } from './misano.js?v=b0da2f2d17';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
-import { AUTODROMO, costruisciPista } from './pista.js?v=b17fc2326e';
+import { AUTODROMO, costruisciPista } from './pista.js?v=227856f31b';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -69,7 +70,10 @@ PISTE.push({ id: 'paulricard', nome: 'Paul Ricard', km: 5.771, linea: PAULRICARD
 // Brands Hatch (la seconda del GT World Challenge Europe, 27 dicembre 2026): il giro Grand Prix, misurato sul rilievo laser inglese del
 // 2018, dove il riflesso distingue asfalto, ghiaia ed erba (brandshatch.js, scritto da scripts/brandshatch.py)
 PISTE.push({ id: 'brandshatch', nome: 'Brands Hatch', km: 3.916, linea: BRANDSHATCH.linea });
-const MISURATE = { austin: AUSTIN, fuji: FUJI, bahrain: BAHRAIN, paulricard: PAULRICARD, brandshatch: BRANDSHATCH };
+// Misano (la terza del GT World Challenge Europe, 27 dicembre 2026): il giro lungo, misurato sulle foto a 20 cm e sul rilievo laser della
+// Regione Emilia-Romagna del 2023 (misano.js, scritto da scripts/misano.py)
+PISTE.push({ id: 'misano', nome: 'Misano', km: 4.226, linea: MISANO.linea });
+const MISURATE = { austin: AUSTIN, fuji: FUJI, bahrain: BAHRAIN, paulricard: PAULRICARD, brandshatch: BRANDSHATCH, misano: MISANO };
 const lunga = id => PISTE.some(p => p.id === id && p.lunga);
 export const PISTA_BASE = 'autodromo';
 export const pistaEsiste = id => typeof id === 'string' && PISTE.some(p => p.id === id);
@@ -153,6 +157,10 @@ export const BOX = {
   // Brands Hatch, letta nel rilievo laser: si entra alla fine di Clark Curve, si passa lo spigolo d'erba e si esce lungo il muretto
   // prettier-ignore
   brandshatch: [-371, 160, 'dx', [[-371, 0, 0.6], [-345, 0, 4], [-330, 2.5, 7], [-306, 5, 9.5], [-281, 7, 11.5], [-256, 6, 11], [-226, 4.5, 11], [-6, 3.5, 11.5], [10, 4.5, 11.5], [23, 9.6, 15], [55, 5.6, 11.5], [88, 1.2, 6.5], [120, 0, 3.5], [160, 0, 0.6]]],
+  // Misano, letta sulla foto: si stacca tra le curve 14 e 15, passa dietro il murale e segue il muretto. Dopo i box quella vera gira
+  // fuori dalla ghiaia e rientra alla curva 3; nel gioco torna in pista sulla piazzola asfaltata prima della curva 1
+  // prettier-ignore
+  misano: [-415, 272, 'sx', [[-415, 0, 0.6], [-400, 0, 4.5], [-392, 0, 6], [-376, 2.5, 9.5], [-362, 7.5, 12], [-348, 11.5, 16], [-336, 16.5, 21.5], [-326, 20, 25], [-311, 20.5, 25.7], [-301, 19.5, 25.3], [-291, 17.8, 23], [-281, 14.7, 20], [-271, 11.2, 17], [-261, 8.8, 14.5], [-253, 6.5, 13], [-236, 5.2, 12.5], [-216, 4.3, 12.5], [-186, 3.6, 15], [108, 3.4, 15], [118, 5, 16.5], [128, 8, 18], [140, 13.3, 19.5], [225, 14, 19.7], [234, 11, 18.5], [242, 5, 14], [252, 0, 8], [262, 0, 3], [272, 0, 0.6]]],
   // Bahrain, letta sulla foto: si stacca subito dopo l'ultima curva e rientra piano prima della curva 1
   // prettier-ignore
   bahrain: [-262, 535, 'dx', [[-262, 0, 0.6], [-230, 0, 4], [-205, 0, 6], [-142, 0.2, 6.8], [-120, 2.2, 7.6], [-100, 4, 9], [-78, 5, 10.4], [-60, 5.6, 11], [345, 5.6, 11], [400, 4.6, 10], [437, 2.5, 8.2], [455, 0.6, 7], [480, 0, 5], [505, 0, 2.5], [535, 0, 0.6]]],
@@ -212,6 +220,36 @@ const MURETTI = {
       [76, 2.2, 0.9]
     ],
     morbido: []
+  },
+  // (dal murale dopo la curva 15 a tutta la corsia dei box; davanti ai box è largo, con le postazioni delle squadre)
+  misano: {
+    lato: 1,
+    profilo: [
+      [-346, 12.3, 0.6],
+      [-331, 17.3, 0.6],
+      [-321, 19.2, 0.6],
+      [-311, 19.7, 0.6],
+      [-301, 19, 0.6],
+      [-291, 17.3, 0.6],
+      [-281, 14.4, 0.6],
+      [-271, 10.7, 0.6],
+      [-261, 8.2, 0.6],
+      [-253, 5.8, 0.6],
+      [-236, 4.6, 0.6],
+      [-216, 3.7, 0.6],
+      [-186, 2.7, 0.6],
+      [-140, 2.2, 0.8],
+      [-120, 2, 1.4],
+      [104, 2, 1.4],
+      [112, 2.3, 0.6],
+      [120, 3.2, 0.6],
+      [128, 5, 0.6],
+      [137, 9.3, 0.6],
+      [143, 11.5, 0.6],
+      [150, 12.2, 0.6],
+      [226, 12.6, 0.6]
+    ],
+    morbido: [[-346, -342, '#c92f2a']]
   },
   bahrain: {
     lato: -1,

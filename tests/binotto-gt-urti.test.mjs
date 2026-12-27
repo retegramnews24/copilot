@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
-import { LARGHEZZA, fondo as sotto } from '../public/binotto-gt/pista.js';
+import { LARGHEZZA, fondo as sotto, localizza } from '../public/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
 import * as F from '../public/binotto-gt/fisica-pista.js';
 import { urtaMuri, urtaAuto, riceviUrto } from '../public/binotto-gt/urti-pista.js';
@@ -208,8 +208,6 @@ assert.deepEqual(defDi('muscle'), VEICOLI.muscle);
       const P = pista.punti.filter(p => p.muretto?.largo === 1),
         p = P[P.length >> 1],
         { lato, da, a: fino } = p.muretto,
-        mezzo = (da + fino) / 2,
-        lat = q => ((q.x - p.x) * p.sx + (q.z - p.z) * p.sz) * lato - p.mezza,
         dove = lato * (p.mezza + (daPista > 0 ? da - 1.5 : fino + 1.5)),
         q = nuova(p.x + p.sx * dove, p.z + p.sz * dove, Math.atan2(p.tx, p.tz) + 0.25 * lato * daPista, 25);
       q.indice = pista.punti.indexOf(p);
@@ -219,7 +217,13 @@ assert.deepEqual(defDi('muscle'), VEICOLI.muscle);
           sotto(pista, x, z, k)
         );
         botta = urtaMuri(pista, q) || botta;
-        assert.ok(Math.sign(mezzo - lat(q)) === daPista, pista.id + ': attraversa il muretto');
+        // (il muretto lì accanto: a Misano gira con l'ultima curva)
+        const l = localizza(pista, q.x, q.z, q.indice),
+          m = l.p.muretto;
+        assert.ok(
+          !m || Math.sign((m.da + m.a) / 2 - (l.lat * lato - l.p.mezza)) === daPista,
+          pista.id + ': attraversa il muretto'
+        );
       }
       assert.equal(botta?.tipo, 'muro', pista.id + ' muretto');
     }

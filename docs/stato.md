@@ -34,9 +34,13 @@ giochi).
   (`docs/binotto-gt.md`, «Brands Hatch»). Provata nell'anteprima e coi cinque veicoli in automatico.
   Non su `main`: serve un altro sì. **Da provare:** un giro con la GT,
   soprattutto i cordoli (a occhio: foto libere non ce ne sono).
+- **Misano in Binotto GT (27 dicembre 2026):** terza del GT World Challenge Europe, copiata da foto a 20 cm e rilievo laser della Regione
+  Emilia-Romagna (`docs/binotto-gt.md`, «Misano»). Provata nell'anteprima e coi cinque veicoli in automatico. **Aspetta** l'ok del
+  proprietario ai due oggetti in Blender (box con la palazzina a punta, ponte pedonale). Non su `main`: serve un altro sì. **Da provare:** un
+  giro con la GT, soprattutto i muri (letti a occhio).
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito; il proprietario ha scelto di proseguire
-  col **GT World Challenge Europe**. La prossima è Misano, in
-  corso in una sessione sua. A parte: il nome del circuito al posto di «BINOTTO GT» sull'arco del traguardo e sulla tribuna centrale di
+  col **GT World Challenge Europe**. La prossima è Magny-Cours, in una
+  sessione nuova. A parte: il nome del circuito al posto di «BINOTTO GT» sull'arco del traguardo e sulla tribuna centrale di
   tutte le piste, chiesto dal proprietario.
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
   menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal

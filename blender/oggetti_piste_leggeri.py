@@ -33,6 +33,8 @@ RICETTE = {
     'passerella-paulricard': dict(file='passerella-paulricard', tri=(1500, 900), intatti=(('traliccio', 'ponte', 'pannello'), ('traliccio', 'ponte', 'pannello'))),
     'palazzo-brandshatch': dict(file='palazzo-brandshatch', tri=(1600, 1200), intatti=(('muri', 'tetti', 'facciata', 'gradoni'), ('muri', 'tetti', 'facciata', 'gradoni')), solo_vicino=('scritta',)),
     'box-brandshatch': dict(file='box-brandshatch', tri=(8000, 2800), intatti=(('muri', 'tetti', 'facciata', 'fasce', 'torre', 'torre_vetri', 'torre_montanti', 'bandiere'), ('muri', 'tetti', 'facciata', 'fasce', 'torre', 'torre_vetri', 'bandiere')), solo_vicino=('torre_montanti', 'scritta', *('scritta_%d_%d' % (q, h) for q in range(4) for h in range(3)))),
+    'box-misano': dict(file='box-misano', tri=(9000, 3000), intatti=(('muri', 'muri_nuovi', 'tetti', 'tetti_nuovi', 'vetri', 'vetri_nuovi', 'lamelle', 'ringhiere', 'podio'), ('muri', 'muri_nuovi', 'tetti', 'tetti_nuovi', 'vetri', 'vetri_nuovi', 'podio')), solo_vicino=('lamelle', 'ringhiere', 'scritta', 'scritta_podio')),
+    'ponte-misano': dict(file='ponte-misano', tri=(8000, 2200), intatti=(('fianchi', 'traliccio', 'struttura', 'pannello'), ('fianchi', 'struttura', 'pannello')), solo_vicino=('traliccio',)),
     'toro': dict(file='toro-spielberg', tri=(12000, 1600), lastre=('toro_lastre',), interi=('toro_lastre',), tingi={'toro_anima': '#7d4630'}, solo_vicino=('toro_lastre',)),
     'ruota-suzuka': dict(file='ruota-suzuka', tri=(15000, 5000), ruota=True, scala_lontano=0.5),
     'ruota-nurburgring': dict(file='ruota-nurburgring', tri=(16000, 5000), ruota=True, scala_lontano=0.5),
