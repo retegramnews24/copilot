@@ -10,7 +10,7 @@ import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.j
 import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=47ec81f44d';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=286ff6c85e';
+import { creaScena } from './scena.js?v=3b9703c2ec';
 import { vestiAuto } from './modelli.js?v=61e9a1e21e';
 import { creaSuoni } from './motori.js?v=3545aee425';
 import { creaTracce, creaSguardo, creaSpecchio } from './viste.js?v=e50ecf2f64';
@@ -58,7 +58,11 @@ $('scena').append(renderer.domElement);
 let pistaId =
   [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
 let pista = pistaDa(pistaId);
-let scena = creaScena(pista, renderer);
+// asfalto vero sul computer, semplice coi comandi a dito (?asfalto=semplice o ?asfalto=vero per confrontarli)
+const semplice = parametri.has('asfalto')
+  ? parametri.get('asfalto') === 'semplice'
+  : matchMedia('(pointer: coarse)').matches;
+let scena = creaScena(pista, renderer, { semplice });
 let tracce = creaTracce(scena);
 // il veicolo: come la pista
 let autoId =
@@ -237,7 +241,7 @@ function cambiaPista(id) {
   pistaId = id;
   pista = pistaDa(id);
   const vecchia = scena;
-  scena = creaScena(pista, renderer);
+  scena = creaScena(pista, renderer, { semplice });
   tracce = creaTracce(scena);
   scena.add(disegno.gruppo);
   corsa?.cambia(scena, pista);

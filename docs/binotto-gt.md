@@ -354,3 +354,17 @@ durante una corsa il menu non ferma l'auto (gli altri continuano a correre).
 - **Prova su staging con più telefoni** (anche col telefono vero: fotogrammi, calore, tasti a schermo col dito).
 - **Da guardare:** chi gioca a ping pong dal lato ovest sta vicino ai posti dei cabinati (posto del ping pong verso
   x -16,2, cabinati verso x -16,7).
+
+## Asfalto (27 dicembre 2026)
+
+Chiesto dal proprietario («più definito», senza foto). Tutto fatto nel codice, niente da scaricare; vale per le 14 piste.
+
+- **Disegno** (`asfalto.js`): grana coi sassolini (1024 punti ogni 2,4 m, prima 256 ogni 10-12 m) con rilievo e riflesso
+  del sole, macchie grandi, stese con le giunture, rattoppi, polvere ai bordi, righe bianche nitide e un po' consumate.
+  La grana segue il terreno e non la pista: niente giunte e niente stiramenti in curva. Stesso asfalto nella corsia box.
+- **Gomma dove si passa davvero** (`traiettoria.js`, solo conti): linea che taglia le curve, più scura in curva e in
+  frenata, coi segni delle inchiodate. È solo disegno: guida, tempi e record non cambiano.
+- **Asfalto semplice** (quello di prima): coi comandi a dito e sugli schermi dei cabinati visti dalla Lobby. Nel gioco si
+  forza con `?asfalto=semplice` o `?asfalto=vero`.
+- **Confronto:** `http://localhost:8788/_prova-gt-asfalto.html` (pista, punto, vista e «Com'era prima»).
+  Prove: `tests/binotto-gt-asfalto.test.mjs`. Il peso su una scheda grafica vera non è ancora misurato.

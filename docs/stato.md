@@ -5,11 +5,15 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 26 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 27 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## In corso
 
+- **Asfalto nuovo di Binotto GT (27 dicembre 2026):** grana fine con rilievo, macchie, rattoppi e gomma lungo la
+  traiettoria, su tutte le 14 piste (`docs/binotto-gt.md`, «Asfalto»). Sul ramo `claude/admiring-wright-9y7n02`, **non
+  ancora su `staging`**. Provato nell'anteprima, da soli. **Da provare:** aspetto e fluidità su un computer vero, corsa
+  in più giocatori.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.

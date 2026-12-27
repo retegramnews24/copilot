@@ -4,6 +4,7 @@
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
 import { LARGHEZZA, CORDOLO } from './pista.js?v=8016fb0979';
+import { creaStrada, materialeCorsia } from './asfalto.js?v=0b9f7032ec';
 
 const M = LARGHEZZA / 2;
 
@@ -24,6 +25,7 @@ function caso(seme = 7) {
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 }
 
+// l'asfalto semplice: per i telefoni e per gli schermi piccoli dei cabinati visti dalla Lobby. Quello vero è asfalto.js
 function asfalto(anisotropia) {
   const t = tela(
     256,
@@ -119,7 +121,8 @@ function scritta(testo, sotto, fondo, colore, w = 512, h = 128) {
   });
 }
 
-export function creaScena(pista, renderer) {
+// semplice: asfalto leggero, senza grana né traiettoria
+export function creaScena(pista, renderer, { semplice = false } = {}) {
   const scena = new THREE.Scene();
   const cielo = new THREE.Color(0x9cc7ee);
   scena.background = cielo;
@@ -153,7 +156,10 @@ export function creaScena(pista, renderer) {
   const lato = Math.max(2800, Math.max(R.x1 - R.x0, R.z1 - R.z0) + 2000);
   erba.repeat.set(lato / 20, lato / 20);
   erba.anisotropy = anis;
-  const prato = new THREE.Mesh(new THREE.PlaneGeometry(lato, lato), new THREE.MeshLambertMaterial({ map: erba }));
+  const prato = new THREE.Mesh(
+    new THREE.PlaneGeometry(lato, lato),
+    new THREE.MeshLambertMaterial({ map: erba })
+  );
   prato.rotation.x = -Math.PI / 2;
   prato.position.set((R.x0 + R.x1) / 2, 0, (R.z0 + R.z1) / 2);
   // sta poco sotto l'asfalto e da vicino gli passava davanti: si disegna per primo e non copre niente
@@ -163,10 +169,13 @@ export function creaScena(pista, renderer) {
 
   // asfalto
   const n = pista.punti.length;
-  const strada = new THREE.Mesh(
-    striscia(pista, 0, n, M, -M, 0.02, 10),
-    new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
-  );
+  const anisStrada = Math.min(16, renderer.capabilities.getMaxAnisotropy()); // la strada si guarda sempre di taglio
+  const strada = semplice
+    ? new THREE.Mesh(
+        striscia(pista, 0, n, M, -M, 0.02, 10),
+        new THREE.MeshLambertMaterial({ map: asfalto(anis), ...davanti })
+      )
+    : creaStrada(pista, anisStrada);
   scena.add(strada);
 
   // cordoli bianchi e rossi, dove la curva è stretta
@@ -254,7 +263,7 @@ export function creaScena(pista, renderer) {
   const rett = pista.rettilineo || { da: -250, a: 250 };
   if (rett.a - rett.da >= 100) {
     tribune(scena, lontanoSx, rett);
-    box(scena, lontanoDx, rett, pista.nome);
+    box(scena, lontanoDx, rett, pista.nome, semplice ? null : materialeCorsia(anisStrada));
   }
   portale(scena, p0);
   cartelloni(scena, pista);
@@ -326,7 +335,7 @@ function tribune(scena, z0, rett) {
   }
 }
 
-function box(scena, z0, rett, nome = 'Autodromo Binotto') {
+function box(scena, z0, rett, nome = 'Autodromo Binotto', asfaltoCorsia = null) {
   // lunghi quanto il rettilineo (al massimo 300 m, sull'Autodromo come prima)
   const lungo = Math.min(300, rett.a - rett.da),
     cx = (rett.da + rett.a) / 2;
@@ -349,7 +358,14 @@ function box(scena, z0, rett, nome = 'Autodromo Binotto') {
   const muro = new THREE.MeshLambertMaterial({ color: 0xd9dde2 });
   const davanti = new THREE.MeshLambertMaterial({ map: porte });
   // pezzi del cubo: +x, -x, +y, -y, +z, -z (la faccia -z guarda la pista)
-  const edificio = new THREE.Mesh(new THREE.BoxGeometry(lungo, 7, 14), [muro, muro, muro, muro, muro, davanti]);
+  const edificio = new THREE.Mesh(new THREE.BoxGeometry(lungo, 7, 14), [
+    muro,
+    muro,
+    muro,
+    muro,
+    muro,
+    davanti
+  ]);
   edificio.position.set(cx, 3.5, z0 + 14 + 7);
   scena.add(edificio);
   const terrazza = new THREE.Mesh(
@@ -368,7 +384,8 @@ function box(scena, z0, rett, nome = 'Autodromo Binotto') {
   // corsia dei box in asfalto più chiaro
   const corsia = new THREE.Mesh(
     new THREE.PlaneGeometry(lungo, 13),
-    new THREE.MeshLambertMaterial({ color: 0x5b5e63, polygonOffset: true, polygonOffsetFactor: -1 })
+    asfaltoCorsia ||
+      new THREE.MeshLambertMaterial({ color: 0x5b5e63, polygonOffset: true, polygonOffsetFactor: -1 })
   );
   corsia.rotation.x = -Math.PI / 2;
   corsia.position.set(cx, 0.015, z0 + 7.5);
