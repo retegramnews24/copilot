@@ -20,6 +20,9 @@ giochi).
   nella Lobby vera. **Da provare:** in due col server vero.
 - **Grafica dei due tavoli: resta com'è** (deciso dal proprietario, 26 dicembre 2026: «non modifichiamo più le grafiche di
   entrambi»). Non riproporla. **Il telefono non conta** (proprietario): si progetta solo per il computer.
+- **Oggetti tipici delle piste di Binotto GT in Blender (27 dicembre 2026):** 16 su 16 approvati dal proprietario
+  (`docs/oggetti-piste.md`, script e `.blend` in `blender/`), sul ramo `claude/hopeful-wright-ojfqyx`. Nel gioco non c'è
+  ancora niente. **Da fare quando lo dice il proprietario:** versioni leggere, `.glb`, posto sulle piste.
 
 ## Versioni
 
