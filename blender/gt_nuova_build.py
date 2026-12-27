@@ -4375,6 +4375,8 @@ FASCIA_P = [(x, -.357 + .05 * x ** 2 + .09 * x ** 4) for x in np.linspace(-.10, 
 LUNOTTO_C = [(-.10, .8460), (0, .8455), (.10, .8460), (.20, .8475), (.30, .8500), (.38, .8540), (.430, .8590), (.467, .8690), (.4940, .8880), (.5100, .9160), (.5175, .9540), (.5190, 1.0000), (.5165, 1.0800),
              (.5130, 1.1800), (.5085, 1.2900), (.5030, 1.4000), (.4980, 1.5000), (.4955, 1.5500)]
 LUNOTTO_D = [(.4955, 1.5500), (.4700, 1.5660), (.4350, 1.5790), (.3800, 1.5950), (.3000, 1.6120), (.2000, 1.6250), (.1000, 1.6320), (0, 1.6340), (-.10, 1.6320)]
+TETTO_L = [(.5270, -.1785), (.5145, -.0850), (.5030, .0870), (.4955, .2680), (.4895, .4740), (.4815, .7000), (.4740, .8725)]  # fuga tra tetto e fiancata, dal parabrezza al lunotto
+TETTO_DX = (.0021, .0012)  # quanto si allarga la fuga di lato, verso il tetto e verso la fiancata
 FONDO_A = materiale('gtn_fondo_abitacolo', (0.05, 0.05, 0.055), 0.8)
 FONDO_A.diffuse_color = (0.16, 0.165, 0.175, 1)
 SU = math.pi / 2
@@ -4483,12 +4485,26 @@ def taglia_vetri():
     pelle = alberi('gtn_carrozzeria')
     alto_, piede, basso, fascia_, lu_a, lu_d = (filo(q, passo=.003) for q in (PARA_ALTO, PARA_PIEDE, PARA_BASSO, FASCIA_P, LUNOTTO_C, LUNOTTO_D))
     giro_b = np.array([piede[-1], (.6920, -1.20), (-.10, -1.20)])
-    buco_c = linea_p(alto_, piede, giro_b, np.array([(-.10, -1.20), alto_[0]]))
     para_c = linea_p(alto_, basso, np.array([basso[-1], alto_[0]]))
+    # il tetto e' un pannello a parte: ai lati la fuga e' piu' larga e tiene la guarnizione
+    lato_t = filo(TETTO_L, passo=.003)
+    fini_a, fini_l = ripassa(alto_, .0004), ripassa(lu_a, .0004)
+
+    def tratto(dx):  # la fuga di lato spostata di dx, con le punte esatte sul parabrezza e sul lunotto
+        L = lato_t + (dx, 0)
+        i, j = (int(((Q - q) ** 2).sum(1).argmin()) for Q, q in ((fini_a, L[0]), (fini_l, L[-1])))
+        return i, np.vstack([fini_a[i], L[1:-1], fini_l[j]]), j
+
+    i, L, j = tratto(-TETTO_DX[0])
+    M = np.vstack([fini_a[:i + 1], L[1:-1], fini_l[:j + 1][::-1]])
+    M = M[M[:, 0] > 0]
+    tetto_c = linea_p(np.vstack([M, (M * (-1, 1))[::-1], M[:1]]))  # tutto intero, non a meta': cosi' in mezzo non resta nessun segno
+    i, L, j = tratto(TETTO_DX[1])
+    foro_c = linea_p(giro_b[::-1], piede[::-1], fini_a[i:][::-1], L, fini_l[j:], lu_d, np.array([lu_d[-1], giro_b[-1]]))  # parabrezza, tetto e lunotto: un foro solo
     base_c = linea_p(piede, giro_b, np.array([(-.10, -1.20), basso[-1]]), basso[::-1])
     lun_c = linea_p(lu_a, lu_d, np.array([lu_d[-1], lu_a[0]]))
-    para, base_, lun = (gemello(n, me, ob) for n in ('parabrezza', 'base_parabrezza', 'lunotto'))
-    for q in (para, base_, lun):
+    para, base_, lun, tetto = (gemello(n, me, ob) for n in ('parabrezza', 'base_parabrezza', 'lunotto', 'tetto'))
+    for q in (para, base_, lun, tetto):
         q.modifiers['specchio'].use_mirror_merge = True
     esito_ = {}
 
@@ -4518,9 +4534,11 @@ def taglia_vetri():
     n_ = len(base_.data.materials) - 1
     for f in base_.data.polygons:
         f.material_index = n_
-    esito_['carrozzeria_davanti'] = intaglia_su(ob, buco_c, pelle, False, banda=.012)[1]
-    esito_['carrozzeria_dietro'] = intaglia_su(ob, lun_c, pelle, False, banda=.012)[1]
-    for q in (para, base_, lun, ob):
+    bpy.context.view_layer.update()
+    intero(tetto)
+    esito_['tetto'] = intaglia_su(tetto, tetto_c, pelle, True)[1]
+    esito_['carrozzeria'] = intaglia_su(ob, foro_c, pelle, False, banda=.012)[1]
+    for q in (para, base_, lun, tetto, ob):
         solo_materiali(q)
 
     p = Pezzo()
@@ -4545,6 +4563,7 @@ def taglia_vetri():
             vite(p, posa, 0, 0, r, 1, .0012)
     aggiungi_pezzo('viti_lunotto', p, [SCUDO, ACCIAIO])
     fai_tergicristallo(pelle)
+    fai_tetto(pelle, lato_t)
     return esito_
 
 
@@ -4618,6 +4637,92 @@ def fai_tergicristallo(pelle):  # uno solo, quasi in mezzo, fermo in verticale: 
     p.F.append(tuple(giri[-1]))
     p.M.append(2)
     aggiungi_pezzo('tergicristallo', p, [FARO_NERO, VETRO_NERO, ACCIAIO])
+
+
+# --- TETTO, dalle foto della GT3 R 2026: pannello liscio tra parabrezza e lunotto, guarnizione nera ai lati e, dal lato di chi guida,
+# lo sportello di soccorso con sette viti a filo e il foro nero. Misure (x, y) ricavate dalla foto dall'alto.
+SPORT_T = [(-.0220, .0480), (.4660, .0480), (.4500, .6550), (-.0220, .6550)]
+SPORT_R = .032
+VITI_T = [(.0060, .0740), (.2210, .0740), (.4360, .0740), (.0060, .3520), (.0060, .6290), (.2140, .6290), (.4220, .6290)]
+FORO_T = (.4240, .1470, .0165)  # centro e raggio
+GUARN = materiale('gtn_guarnizione', (0.010, 0.010, 0.011), 0.6)
+GUARN.diffuse_color = (0.04, 0.04, 0.045, 1)
+
+
+def su_pelle(pelle, x, y):  # punto e normale, buoni anche dall'altra parte della mezzeria
+    t = tocca_su(pelle, (y, -x))
+    if not t:
+        return None
+    return Vector((x, y, t[2])), Vector((t[1].x * (1 if x > 0 else -1), t[1].y, t[1].z)).normalized()
+
+
+def fai_tetto(pelle, lato_t):
+    tetto = bpy.data.objects['gtn_tetto']
+    porta = bpy.data.objects.new('gtn_sportello_tetto', tetto.data.copy())
+    porta.data.name = 'sportello_tetto'
+    raccolta.objects.link(porta)
+    C = tondo_ang(SPORT_T, SPORT_R / .5523 * .72, 14)
+    C = ripassa(np.vstack([C, C[:1]]), .0045)[:-1]
+    intaglia_su(tetto, C, pelle, False)
+    intaglia_su(porta, C, pelle, True)
+    cx, cy, r = FORO_T
+    foro = cerchio(cx, cy, r, r, 48)
+    intaglia_su(porta, foro, pelle, False, banda=.012, chiudi=0)
+
+    # fondo nero sotto alle fughe
+    p = Pezzo()
+    nastro_su(p, pelle, lato_t, .0085)
+    aggiungi_pezzo('fughe_tetto', p, [FUGA], True)
+    p = Pezzo()
+    T = [su_pelle(pelle, *q) for q in ripassa(np.vstack([C, C[:1]]), .008)[:-1]]
+    P, N = np.array([a for a, _ in T]), np.array([b for _, b in T])
+    B = np.cross(np.roll(P, -1, 0) - np.roll(P, 1, 0), N)
+    B /= np.linalg.norm(B, axis=1)[:, None]
+    p.fascia(p.punti(P - N * .013 + B * .010), p.punti(P - N * .013 - B * .010), 0)
+    aggiungi_pezzo('fuga_sportello', p, [FUGA])
+
+    # guarnizione di gomma nella fuga di lato
+    p = Pezzo()
+    L = ripassa(lato_t - ((TETTO_DX[0] - TETTO_DX[1]) / 2, 0), .010)
+    lu = np.cumsum(np.r_[0, np.linalg.norm(np.diff(L, axis=0), axis=1)])
+    s = np.concatenate([[.0035], np.linspace(.0050, lu[-1] - .0050, 100), [lu[-1] - .0035]])
+    L = np.stack([np.interp(s, lu, L[:, k]) for k in (0, 1)], 1)
+    B = np.gradient(L, axis=0)
+    B = np.stack([B[:, 1], -B[:, 0]], 1) / np.linalg.norm(B, axis=1)[:, None]
+    PR = [(-.0029, -.0095), (-.0029, -.0032), (-.0025, -.0020), (-.0015, -.0012), (0, -.0009), (.0015, -.0012), (.0025, -.0020), (.0029, -.0032), (.0029, -.0095)]
+    giri = []
+    for k, (q, b) in enumerate(zip(L, B)):  # scende dritta come le pareti della fuga, e sopra segue la pelle
+        giu = .0015 if k in (0, len(L) - 1) else 0
+        giri.append(p.punti([su_pelle(pelle, *(q + b * u))[0] + Vector((0, 0, w - giu)) for u, w in PR]))
+    for a, b in zip(giri, giri[1:]):
+        p.fascia(a, b, 0)
+    for g in (giri[0], giri[-1]):
+        p.F.append(tuple(g))
+        p.M.append(0)
+    aggiungi_pezzo('guarnizioni_tetto', p, [GUARN], True)
+
+    # viti a filo dello sportello e anello nero del foro
+    def posa_in(x, y):
+        c, n = su_pelle(pelle, x, y)
+        a = (Vector((1, 0, 0)) - n * n.x).normalized()
+        b = n.cross(a)
+        return lambda u, v, w: c + a * u + b * v + n * w
+
+    p = Pezzo()
+    for x, y in VITI_T:
+        posa = posa_in(x, y)
+        giri = [p.punti([posa(q * math.cos(g), q * math.sin(g), w) for g in np.linspace(0, 2 * np.pi, 32, endpoint=False)]) for w, q in ((-.0010, .0088), (.0005, .0088), (.0009, .0084), (.0009, .0066), (.0003, .0062))]
+        for a, b in zip(giri, giri[1:]):
+            p.fascia(a, b, 0)
+        vite(p, posa, 0, 0, .0058, 1, .0004)
+    posa = posa_in(cx, cy)
+    prof_ = ((.0010, r + .0026, 2), (.0014, r + .0018, 2), (.0014, r - .0006, 2), (.0008, r - .0016, 2), (-.0100, r - .0022, 2), (-.0104, r * .5, 3))
+    giri = [(p.punti([posa(q * math.cos(g), q * math.sin(g), w) for g in np.linspace(0, 2 * np.pi, 48, endpoint=False)]), m) for w, q, m in ((-.0008, r + .0027, 2),) + prof_]
+    for (a, _), (b, m) in zip(giri, giri[1:]):
+        p.fascia(a, b, m)
+    p.F.append(tuple(giri[-1][0]))
+    p.M.append(3)
+    aggiungi_pezzo('viti_tetto', p, [VERNICE, ACCIAIO, GUARN, FUGA])
 
 
 def fai_fondo_abitacolo():  # vasca nera e liscia: coi vetri trasparenti non si deve vedere l'auto vuota. L'abitacolo vero si fara' a parte

@@ -7,7 +7,7 @@ import { largoCordolo, rialzo } from './cordoli.js?v=e8783da76e';
 import { LARGHEZZA, alzata } from './pista.js?v=8cf02fb97a';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
 import { LUOGHI } from './luoghi.js?v=a6e5e37136';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=4589628762';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=d5ccbd60fa';
 import { faiPosto, R_MONZA } from './oggetti-posti.js?v=bc7cc25289';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 

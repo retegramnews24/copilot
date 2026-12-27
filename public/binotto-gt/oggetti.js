@@ -137,6 +137,7 @@ class Oggetto extends THREE.LOD {
 }
 // l'orizzonte: una striscia di monti tutto attorno a chi guarda, che gli va dietro e quindi non si avvicina mai. Si disegna per
 // prima, senza nebbia né profondità: tutto il resto ci sta davanti
+const ARIA_GIORNO = new THREE.Color(0xb7d3ec); // la nebbia di scena.js
 class Orizzonte extends THREE.LOD {
   constructor(forma) {
     super();
@@ -152,6 +153,8 @@ class Orizzonte extends THREE.LOD {
         depthWrite: false,
         side: THREE.DoubleSide
       });
+      o.material.userData.fisso = true; // l'ora del giorno la segue da sé, qui sotto (luci.js)
+      this.tinta = o.material.color;
       o.renderOrder = -1000;
       o.frustumCulled = false;
     });
@@ -160,6 +163,9 @@ class Orizzonte extends THREE.LOD {
   update(camera) {
     this.position.setFromMatrixPosition(camera.matrixWorld);
     this.updateMatrixWorld();
+    // i monti lontani hanno il colore dell'aria: arancioni al tramonto, quasi neri di notte
+    const aria = this.parent?.fog?.color;
+    if (aria) this.tinta.setRGB(aria.r / ARIA_GIORNO.r, aria.g / ARIA_GIORNO.g, aria.b / ARIA_GIORNO.b);
   }
 }
 const M4 = new THREE.Matrix4();
