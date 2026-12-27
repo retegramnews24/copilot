@@ -54,7 +54,7 @@ for (const { id } of PISTE) {
           assert.ok(!dentro(v, e[i], e[i + 1]), id + ': una casa dentro un oggetto');
   }
 }
-assert.equal(quanti, 34, 'posti sulle piste');
+assert.equal(quanti, 36, 'posti sulle piste');
 for (const f of ['sopraelevata-monza', 'barche-monaco', 'vele-melbourne']) file(f);
 assert.equal(curveMonza().length, 80);
 console.log(

@@ -38,8 +38,12 @@ giochi).
   Emilia-Romagna (`docs/binotto-gt.md`, «Misano»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su
   `main`: serve un altro sì. **Da provare:** un
   giro con la GT, soprattutto i muri (letti a occhio).
+- **Magny-Cours in Binotto GT (27 dicembre 2026, su `staging` solo in locale, da caricare col sì del proprietario):** quarta del GT World
+  Challenge Europe, copiata da foto a 20 cm e rilievo laser dell'IGN (`docs/binotto-gt.md`, «Magny-Cours»). Provata nell'anteprima e coi
+  cinque veicoli in automatico. **Aspetta:** l'ok ai due oggetti in Blender (box col tetto curvo, passerella). **Da provare:** un giro con la
+  GT, soprattutto i muri.
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito; il proprietario ha scelto di proseguire
-  col **GT World Challenge Europe**. La prossima è Magny-Cours, in una
+  col **GT World Challenge Europe**. La prossima è Zandvoort, in una
   sessione nuova. A parte: il nome del circuito al posto di «BINOTTO GT» sull'arco del traguardo e sulla tribuna centrale di
   tutte le piste, chiesto dal proprietario.
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e

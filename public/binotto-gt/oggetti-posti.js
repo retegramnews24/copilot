@@ -283,6 +283,33 @@ const SITI = {
       ]
     }
   ],
+  // i box col tetto curvo, lungo il rettilineo (che nel gioco è girato di 3,2°), e la passerella sulla linea di partenza, al posto
+  // di quella della mappa
+  magnycours: ({ punti: P, passo }) => [
+    {
+      file: 'box-magnycours',
+      x: 93.53,
+      z: -29.21,
+      y: P[0].y,
+      gira: 0.0552,
+      cambio: 260,
+      spigoli: [
+        -107.5, -1.4, -81.5, -1.4, -81.5, -0.5, 109.3, -0.5, 111.4, -10, 111.4, -25, 109.5, -33, -50, -33,
+        -50, -20, -81, -20, -95, -27, -97.4, -27, -97.4, -52.5, -106.6, -52.5
+      ]
+    },
+    {
+      file: 'ponte-magnycours',
+      x: 201.69,
+      z: -11.15,
+      y: P[Math.round(202 / passo)].y,
+      gira: 0.0552,
+      cambio: 200,
+      sopra: true,
+      ponte: true,
+      spigoli: [-2.2, -24, 2.2, -24, 2.2, 31.5, -2.2, 31.5]
+    }
+  ],
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },

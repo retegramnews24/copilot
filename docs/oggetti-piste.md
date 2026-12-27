@@ -38,6 +38,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 27 | Palazzo bianco coi balconi | Brands Hatch | **approvato** (27 dicembre 2026), nel gioco (`brandshatch_build.py`, `palazzo-brandshatch.blend`) |
 | 28 | Box con la palazzina a punta | Misano | **approvato** (27 dicembre 2026), nel gioco (`misano_build.py`, `box-misano.blend`) |
 | 29 | Ponte pedonale bianco | Misano | **approvato** (27 dicembre 2026), nel gioco (`misano_build.py`, `ponte-misano.blend`) |
+| 30 | Box col tetto curvo | Magny-Cours | **da approvare**, già nel gioco su `staging` in locale (`magnycours_build.py`, `box-magnycours.blend`) |
+| 31 | Passerella sulla partenza | Magny-Cours | **da approvare**, già nel gioco su `staging` in locale (`magnycours_build.py`, `ponte-magnycours.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -375,6 +377,22 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 - **Misurato** (foto): percorso, pieghe, larghezza (3,9 m), scale. **Dalle ombre:** altezza (il bordo sopra a circa 8 m). **A occhio:** pannelli,
   pile (messe fuori dalle barriere del gioco), pendenza delle scale, pannello verde col nome del circolo.
 - 6.495 triangoli, da lontano 1.419.
+
+## 30. Box di Magny-Cours, col tetto curvo
+
+- `blender/box-magnycours.blend`, fatto da `blender/magnycours_build.py`: la lunga vetrata verde inclinata sopra i box, i tetti curvi grigi, la
+  torre in fondo verso l'ultima curva, le ali sul retro.
+- **Misurato** (laser e foto a 20 cm, mezzo metro): pianta, altezze e curva di ogni tetto. **A occhio**, dalle foto dei briefing: portoni,
+  pilastri, vetrate, tralicci, lamiere. Le scritte sono del circolo.
+- 8.140 triangoli, da lontano 2.344.
+
+## 31. Passerella sulla partenza di Magny-Cours
+
+- `blender/ponte-magnycours.blend`, stesso script: scavalca pista e corsia dei box a 202 m dal traguardo, chiusa di lamiera grigia, coi
+  semafori sotto. Prende il posto di quella della mappa.
+- **Misurato** (laser e foto): posto, lunghezza, larghezza, altezza. **A occhio:** lamiere, pile, scala, semafori. Nome della pista e tondi con
+  la «B» al posto delle pubblicità.
+- 1.272 triangoli, da lontano 1.213.
 
 ## Versioni leggere (vicino e lontano)
 

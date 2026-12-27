@@ -56,6 +56,9 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
   terreno del gioco non è quello vero. Modelli leggeri: `gltf-transform draco` a 16 bit (`docs/oggetti-piste.md`, «Rifarle»).
 - **Foto di giorno, al tramonto e di notte:** `_prova-gt-oggetti.html` più `creaLuci` di `luci.js` (`metti({ ora })`, poi `monta(scena)`).
 - **Prove più svelte:** `npm test` in fila supera i due minuti; lanciando i file di `tests/` quattro alla volta basta circa un minuto.
+- **Altezze e alberi dal laser (Magny-Cours):** `magnycours.py altezze` scrive `<pista>-alto.npz`; messo nella cartella `dati` di
+  `luoghi-piste.py` dà le altezze vere degli edifici e gli alberi che la mappa non ha.
+- **Tratti vicini:** se `binotto-gt-fughe` dice «scalino», i muri vanno stretti a mano dove il gioco li taglia (`STRETTE` in `magnycours.py`).
 - Prima del push guardare se su `staging` è arrivato altro: i conflitti sono quasi tutti timbri, si risolvono e si rifà `npm run stamp`.
 
 ## In corso: GT World Challenge Europe
@@ -63,12 +66,13 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 Scelto dal proprietario dopo il WEC (27 dicembre 2026).
 
 1. [x] Paul Ricard (nel gioco; palazzo dei box e passerella in Blender approvati). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
-   (`scripts/paulricard.py`); per Magny-Cours provare lì
+   (`scripts/paulricard.py`); usati anche per Magny-Cours
 2. [x] Brands Hatch (nel gioco; box con la torre e palazzo bianco in Blender approvati). Niente foto libere: laser dell'Environment Agency
    (`scripts/brandshatch.py`)
 3. [x] Misano (nel gioco; box e ponte pedonale in Blender approvati). Foto a 20 cm e laser liberi: Regione Emilia-Romagna,
    `servizigis.regione.emilia-romagna.it` (`scripts/misano.py`)
-4. [ ] Magny-Cours
+4. [x] Magny-Cours (nel gioco; box e passerella in Blender da approvare). Foto a 20 cm e laser liberi: IGN, `data.geopf.fr`
+   (`scripts/magnycours.py`)
 5. [ ] Zandvoort
 6. [ ] Hungaroring
 
@@ -83,9 +87,9 @@ L'ordine tra questi campionati lo decide il proprietario.
 - **GT World Challenge Australia (6):** Phillip Island, The Bend, Sydney, Queensland Raceway, Bathurst (anche
   Intercontinental GT), Adelaide (cittadino)
 
-In tutto ne mancano 27; il WEC è finito.
+In tutto ne mancano 26; il WEC è finito.
 
-## Già nel gioco (24)
+## Già nel gioco (25)
 
 | Pista | km | Nel 2027 la usano |
 | --- | ---: | --- |
@@ -113,6 +117,7 @@ In tutto ne mancano 27; il WEC è finito.
 | Paul Ricard | 5,771 | GT Europe |
 | Brands Hatch | 3,916 | GT Europe |
 | Misano | 4,226 | GT Europe |
+| Magny-Cours | 4,411 | GT Europe |
 
 I calendari 2027 vengono dai riassunti della ricerca del 27 dicembre 2026, alcuni ancora provvisori: ricontrollarli prima di
 cominciare una serie nuova. «World GT» è inteso come GT World Challenge più Intercontinental GT Challenge.

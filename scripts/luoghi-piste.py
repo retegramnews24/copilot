@@ -23,7 +23,7 @@ from urllib.request import urlretrieve
 RILASCIO='2026-12-16.0'
 CIRCUITI='https://raw.githubusercontent.com/bacinger/f1-circuits/master/f1-circuits.geojson'
 TEMI=['base/water','base/land','base/land_use','base/infrastructure','transportation/segment','buildings/building']
-ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002','paulricard':'fr-1969','brandshatch':'brandshatch','misano':'misano'}
+ids={'spa':'be-1925','monza':'it-1922','imola':'it-1953','suzuka':'jp-1962','canada':'ca-1978','melbourne':'au-1953','barcellona':'es-1991','silverstone':'gb-1948','hockenheim':'de-1932','nurburgring':'de-1927','interlagos':'br-1940','redbullring':'at-1969','monaco':'mc-1929','lusail':'qa-2004','austin':'us-2012','fuji':'fuji','bahrain':'bh-2002','paulricard':'fr-1969','brandshatch':'brandshatch','misano':'misano','magnycours':'magnycours'}
 radice=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 azione,cartella=(sys.argv+['',''])[1:3]
 if azione not in('scarica','scrivi') or not cartella: sys.exit('uso: python scripts/luoghi-piste.py scarica|scrivi <cartella>')
@@ -64,6 +64,12 @@ def misano(e0=314195.5,n0=4870244.1):
     q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/misano.js')).read())[1]);u=Transformer.from_crs(7792,4326,always_xy=True)
     return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
 C['misano']=misano()
+# Magny-Cours: la linea misurata (scripts/magnycours.py). Traguardo in Lambert 93, EPSG:2154
+def magnycours(e0=712324.6,n0=6640329.8):
+    from pyproj import Transformer
+    q=json.loads(re.search(r"linea: (\[\[.*?\]\])",open(os.path.join(radice,'public/binotto-gt/magnycours.js')).read())[1]);u=Transformer.from_crs(2154,4326,always_xy=True)
+    return [list(u.transform(e0+x,n0-z)) for x,z in q[::4]]
+C['magnycours']=magnycours()
 
 def scarica(tema):
     B={}
@@ -163,6 +169,7 @@ def tr(k):
         q=((np.asarray(x)-g['lon0'])*g['mx']-1j*(np.asarray(y)-g['lat0'])*g['my'])*w+t
         return q.real,q.imag
     return f
+verso=tr # (dentro fai `tr` sono le tribune)
 def carica(k,ty):
     t=pq.read_table(f'dati/{k}-{ty}.parquet');cols=t.column_names;R=[]
     f=tr(k)
@@ -194,8 +201,23 @@ MANO={'suzuka':[(134,1,70),(264,1,60),(494,1,60),(1182,-1,60),(2828,1,50),(3763,
 STR={'nordschleife':(230,520),'lemans':(230,520),'monaco':(320,520),'interlagos':(170,330),'melbourne':(330,330),'canada':(420,300)}
 # Austin: sulla mappa i boschi non ci sono, letti a occhio sulla foto aerea di scripts/austin.py (metri del gioco)
 BOSCHI={'austin':[[-1172,-501,-766,-776,-700,-688,-602,-701,-550,-571,-657,-490,-662,-334,-583,-86,-626,222],[-570,-924,-348,-954,-164,-955,-95,-884,-354,-719,-484,-728,-590,-787],[710,-1077,805,-1256,951,-1306,1121,-1081,908,-997,742,-994],[419,-812,512,-913,646,-937,732,-803,681,-749,510,-712],[418,-244,688,-294,820,-301,758,23,500,170,446,57],[855,-865,1202,-973,1305,-837,857,-759],[-97,-1373,59,-1491,141,-1384,-13,-1283]]}
+# altezze vere dal rilievo laser, dove c'è (`python scripts/magnycours.py altezze <cartella>` scrive <pista>-alto.npz, da mettere in
+# dati/): quanto sta sopra il terreno la parte alta dell'edificio
+def laser(k):
+    f=f'dati/{k}-alto.npz'
+    if not os.path.exists(f): return lambda r:None
+    from pyproj import Transformer
+    D=np.load(f);H=D['alto'];x0,y1,p,epsg=D['dove'];u=Transformer.from_crs(4326,int(epsg),always_xy=True)
+    def h(r):
+        g=transform(lambda x,y,z=None:u.transform(np.asarray(x),np.asarray(y)),sh.force_2d(sh.from_wkb(r['geometry'])));a,b,c,d=g.bounds
+        q=[int((a-x0)/p),int((c-x0)/p)+1,int((y1-d)/p),int((y1-b)/p)+1]
+        if q[0]<0 or q[2]<0 or q[1]>=H.shape[1] or q[3]>=H.shape[0]: return None
+        X,Y=np.meshgrid(x0+(np.arange(q[0],q[1])+.5)*p,y1-(np.arange(q[2],q[3])+.5)*p);v=H[q[2]:q[3],q[0]:q[1]][sh.contains_xy(g,X,Y)];v=v[v>1.5]
+        return float(np.percentile(v,85)) if len(v)>60 else None
+    return h
 def fai(k):
-    L=linea(k);C=corridoio(k,1.6);Cp=sh.prepared.prep(C);pp=P[k]['P'];o={}
+    misura=laser(k)
+    tr_=verso(k);L=linea(k);C=corridoio(k,1.6);Cp=sh.prepared.prep(C);pp=P[k]['P'];o={}
     quasi=L if k in LUNGHE else sh.LineString([(p[0],p[1]) for p in pp])
     b=carica(k,'building');raggio,quanti=STR.get(k,(300,300));ed=[];tr=[];nomi=[]
     for r in b:
@@ -203,6 +225,7 @@ def fai(k):
         h=r.get('height') or (r.get('num_floors') or 0)*3.3
         if r.get('num_floors'): h=min(h,r['num_floors']*4.2)
         if h: h=max(h,3) # certe altezze sulla mappa sono quasi zero
+        h=misura(r) or h
         if nome=='Biosphère': continue
         trib=r['class'] in('grandstand',) or (k=='suzuka' and re.match(r'(V\d|VIP)$',nome)) or re.search(r'^(Tribun|Tribün|Grandstand|Graderia)|tribüne',nome) and 'Media' not in nome
         if g.geom_type not in('Polygon','MultiPolygon') or g.area<28: continue
@@ -284,6 +307,14 @@ def fai(k):
     pa=sh.prepared.prep(sh.unary_union([sh.Polygon(np.array(e[2:]).reshape(-1,2)).buffer(1) for e in o['ed']]).union(corridoio(k,2.5)))
     for r in carica(k,'land'):
         if r['class']=='tree' and r['g'].geom_type=='Point' and r['g'].distance(L)<260 and not pa.intersects(r['g']): al.append((r['g'].distance(L),I(r['g'].x),I(r['g'].y)))
+    if os.path.exists(f'dati/{k}-alto.npz'): # sulla mappa gli alberi non ci sono: dal rilievo laser
+        from pyproj import Transformer
+        D=np.load(f'dati/{k}-alto.npz');X,Z=tr_(*Transformer.from_crs(int(D['dove'][3]),4326,always_xy=True).transform(*D['alberi'].T))
+        # le tribune e le passerelle non sono alberi, anche se sono alte e mosse come una chioma
+        no=[r['g'].buffer(2) for r in b]+[r['g'].buffer(4) for r in carica(k,'segment') if r['class'] in('footway','path','pedestrian','steps') and r['g'].crosses(L)]
+        no=sh.prepared.prep(sh.unary_union(no))
+        for p in map(sh.Point,X,Z):
+            if p.distance(L)<260 and not pa.intersects(p) and not no.intersects(p): al.append((p.distance(L),I(p.x),I(p.y)))
     al.sort();rng=np.random.default_rng(4);q=al[:260];al=q+[al[i] for i in sorted(rng.permutation(np.arange(260,len(al)))[:240])] if len(al)>260 else al
     o['al']=[v for a in al for v in a[1:]]
     # ponti che passano sopra la pista

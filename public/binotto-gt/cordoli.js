@@ -8,9 +8,10 @@ import { BAHRAIN } from './bahrain.js?v=078d3d9f8d';
 import { PAULRICARD } from './paulricard.js?v=e228a63813';
 import { BRANDSHATCH } from './brandshatch.js?v=627ba1d6a0';
 import { MISANO } from './misano.js?v=b0da2f2d17';
+import { MAGNYCOURS } from './magnycours.js?v=88fcdd1d8c';
 import { FUJI } from './fuji.js?v=fbfce7b4b9';
 
-// (Austin, Fuji, Bahrain, Paul Ricard, Brands Hatch e Misano hanno i loro nel loro file; quelli di Brands Hatch sono a occhio)
+// (Austin, Fuji, Bahrain, Paul Ricard, Brands Hatch, Misano e Magny-Cours hanno i loro nel loro file; quelli di Brands Hatch sono a occhio)
 const MISURE = {
   ...LETTE,
   austin: { cordoli: AUSTIN.cordoli, buio: [], colore: 2.4, certa: true },
@@ -18,7 +19,8 @@ const MISURE = {
   bahrain: { cordoli: BAHRAIN.cordoli, buio: [], colore: 2.4, certa: true },
   paulricard: { cordoli: PAULRICARD.cordoli, buio: [], colore: 2.4, certa: true },
   brandshatch: { cordoli: BRANDSHATCH.cordoli, buio: [], colore: 2.4, certa: true },
-  misano: { cordoli: MISANO.cordoli, buio: [], colore: 2.4, certa: true }
+  misano: { cordoli: MISANO.cordoli, buio: [], colore: 2.4, certa: true },
+  magnycours: { cordoli: MAGNYCOURS.cordoli, buio: [], colore: 2.4, certa: true }
 };
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle
@@ -81,6 +83,8 @@ const FORME = { interno: 'vallelunga', entrata: 'vallelunga', uscita: 'melbourne
 // Misure pubblicate, circuito per circuito: [da, a (metri dal traguardo in cui cade la curva), dove, cambiamenti]; `tutti`
 // vale per tutta la pista. Le fonti sono in docs/binotto-gt.md
 const NOTE = {
+  // l'interno del tornante Adelaide: nel punto più stretto un cordolo largo 1,6 m si ripiegherebbe su se stesso
+  magnycours: { curve: [[1793, 1868, 'interno', { largo: 1.2 }]] },
   // Eau Rouge e Raidillon, letti sulla foto a 20 cm: il primo si allarga verso l'uscita fino a quasi 5 m (`larghi`:
   // [metro, larghezza]); `colore`: metri di mezzo giro di colori
   spa: {
