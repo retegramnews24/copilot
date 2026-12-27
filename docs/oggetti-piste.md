@@ -18,8 +18,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 7 | Yacht e barche del porto | Monaco | **approvati** (27 dicembre 2026) |
 | 8 | Biosfera dell'Expo 67 | Canada | **approvata** (27 dicembre 2026) |
 | 9 | Castello di Nürburg | Nürburgring e Nordschleife | **approvato** (27 dicembre 2026) |
-| 10 | The Wing, i box col tetto a lame | Silverstone | da guardare dal proprietario |
-| 11 | Torre segnapunti | Barcellona | |
+| 10 | The Wing, i box col tetto a lame | Silverstone | **approvata** (27 dicembre 2026) |
+| 11 | Torre segnapunti | Barcellona | da guardare dal proprietario |
 | 12 | Torri dell'acqua | Interlagos | |
 | 13 | Barche a vela del lago di Albert Park | Melbourne | |
 | 14 | Da scegliere: nel codice non c'è ancora un simbolo | Spa | |
@@ -171,3 +171,19 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** sono cinque lame bianche sopra i box (`silverstone` in `particolari.js`): da sostituire insieme all'edificio
   dei box sotto. Circa 23.000 triangoli: leggero.
 - In «Vista» pista, muretto, piazzale e persone: non si esportano.
+
+## 11. Torre segnapunti di Barcellona
+
+- `blender/torre-barcellona.blend`, fatto da `blender/torre_barcellona_build.py`, **sulle foto vere** (miniature di YouTube, prese
+  dalle tribune di fronte). È la torre **com'è oggi**; fino a qualche anno fa aveva numeri a puntini, «VOLTA» e pannelli separati.
+- Pilastro scuro, **colonna** con OVERALL e le 10 posizioni, **testa** più larga con pannello rosso del circuito, video, temperatura e
+  ora. Si legge **da tutte e due le parti** del rettilineo; sui fianchi scacchi, tracciato e «Circuit de Barcelona-Catalunya».
+- Il disegno della pista è il tracciato vero, preso dal gioco (`public/simulator/geometry.js`).
+- **Facce verso -Y e +Y**, fianchi verso +X e -X.
+- **Pronta per la classifica vera**: ogni numero, sigla, ora è un oggetto a parte (`posto_01_davanti`, `sigla_01_dietro`,
+  `ora_davanti`…). Le sigle adesso sono inventate (BIN, SBI, GAT…).
+- **Non fedele:** altezza circa 30 m, stimata dalle auto accanto (nessuna fonte trovata); al posto dello sponsor c'è il pannello rosso
+  del circuito; scalette, ringhiera e retro delle casse immaginati.
+- **Nel gioco oggi** è un palo di 40 m a fasce rosse e gialle (`barcellona` in `particolari.js`): quella vera è nera. Circa 9.000
+  triangoli: leggera.
+- In «Vista» pista, uscita dei box, auto di 5 m e persone: non si esportano.
