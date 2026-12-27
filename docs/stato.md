@@ -21,8 +21,11 @@ giochi).
 - **Fuji in Binotto GT (27 dicembre 2026, tribuna e Monte Fuji approvati, su `staging`):** copiata da foto a 20 cm e rilievo laser
   (`docs/binotto-gt.md`, «Fuji»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`:
   serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
-- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. La prossima è Bahrain, in una sessione nuova
-  (note in quel documento).
+- **Bahrain in Binotto GT (27 dicembre 2026, tribuna e torre DA APPROVARE):** ultima del WEC, copiata da una foto dal satellite a
+  1 m (`docs/binotto-gt.md`, «Bahrain»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`: serve un altro sì.
+  **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio) e la ghiaia della curva 4.
+- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito: il prossimo campionato lo sceglie il
+  proprietario.
 - **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
   menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal
   proprietario. **Da provare:** pad vero e vibrazione nella Mini App, fluidità con la sfocatura, telefono, una corsa in due

@@ -4,7 +4,7 @@ Elenco da aprire quando si comincia una pista nuova (richiesta del proprietario,
 quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le Mans», e `scripts/lemans.py`; oggetti famosi in
 `docs/oggetti-piste.md`.
 
-## Prossime, nell'ordine: finire il mondiale endurance (WEC)
+## Mondiale endurance (WEC): finito
 
 1. [x] Le Mans (nel gioco; oggetti in Blender approvati)
 2. [x] Lusail (nel gioco; pista e palazzo in Blender approvati). Foto aeree libere non risultano: OpenAerialMap non ha
@@ -14,7 +14,8 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
    `tnris-data-warehouse` (`scripts/austin.py`)
 4. [x] Fuji (nel gioco; tribuna e Monte Fuji in Blender approvati). Foto aeree, terreno e punti laser liberi: VIRTUAL SHIZUOKA,
    archivio `virtual-shizuoka` (`scripts/fuji.py`)
-5. [ ] Bahrain
+5. [x] Bahrain (nel gioco; tribuna e torre in Blender da approvare). Foto dal satellite a 1 m, libera: Satellogic EarthView, archivio
+   `satellogic-earthview` (`scripts/bahrain.py`). Con Bahrain il mondiale endurance è finito
 
 ## Come si fa: note da Austin (27 dicembre 2026)
 
@@ -26,6 +27,8 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 - **Rettilinei larghi:** accanto ai box l'asfalto continua oltre la riga bianca. A Fuji il computer leggeva 18 m e la linea ondeggiava
   di 1°: raddrizzata la foto lungo il rettilineo, le due righe sono parallele a 14,7 m. Guardare sempre l'angolo ogni 50 m.
 - **Script comune:** `scripts/fuji.py` usa le funzioni di `scripts/austin.py` e ne cambia solo i valori. Per una pista nuova fare così.
+- **Foto a 1 m dal satellite (Bahrain):** bastano per linea, larghezza e colori, non per la larghezza dei cordoli né per le scritte piccole.
+  Le altezze di torri e tetti si ricavano dall'ombra: altezza del sole e inclinazione della vista sono nei dati della foto.
 - **Edifici tagliati dentro le barriere:** `luoghi-piste.py` ora conta la larghezza vera della strada, non 6 m fissi.
 - **Oggetti in Blender:** guardarli sempre anche dentro il gioco (i monti di Fuji, giusti in Blender, nel gioco erano neri).
 - **Color sabbia:** può essere ghiaia o cemento. Ingrandire: la ghiaia ha i segni del rastrello e i solchi delle gomme.
@@ -50,9 +53,9 @@ L'ordine tra questi campionati lo decide il proprietario.
 - **GT World Challenge Australia (6):** Phillip Island, The Bend, Sydney, Queensland Raceway, Bathurst (anche
   Intercontinental GT), Adelaide (cittadino)
 
-In tutto ne mancano 30: 1 del WEC e 29 degli altri.
+In tutto ne mancano 29; il WEC è finito.
 
-## Già nel gioco (20)
+## Già nel gioco (21)
 
 | Pista | km | Nel 2027 la usano |
 | --- | ---: | --- |
@@ -76,6 +79,7 @@ In tutto ne mancano 30: 1 del WEC e 29 degli altri.
 | Lusail | 5,419 | WEC |
 | Austin (COTA) | 5,513 | WEC, GT America, Intercontinental |
 | Fuji | 4,563 | WEC, GT Asia |
+| Bahrain | 5,412 | WEC |
 
 I calendari 2027 vengono dai riassunti della ricerca del 27 dicembre 2026, alcuni ancora provvisori: ricontrollarli prima di
 cominciare una serie nuova. «World GT» è inteso come GT World Challenge più Intercontinental GT Challenge.

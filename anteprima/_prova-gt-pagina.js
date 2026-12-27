@@ -331,6 +331,21 @@ const PUNTI = {
     ['Entrata box', 3780],
     ['Frecce rosse', 4050]
   ],
+  bahrain: [
+    ['Partenza e box', 5300],
+    ['Fine rettilineo', 300],
+    ['Curva 1 e torre', 560],
+    ['Curva 4', 1330],
+    ['Murale turchese', 1900],
+    ['Curva 8', 2130],
+    ['Curva 10', 2560],
+    ['Murali blu', 2950],
+    ['Curva 11', 3290],
+    ['Curva 13', 3980],
+    ['Murali rossi', 4400],
+    ['Ultime curve', 4720],
+    ['Entrata box', 5080]
+  ],
   lemans: [
     ['Box e tribune', 60],
     ['Curva e ponte Dunlop', 480],

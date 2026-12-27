@@ -35,6 +35,7 @@ const DATA = new Set([
   'public/binotto-gt/lemans.js', // 13,6 km di pista misurati, scritti da scripts/lemans.py
   'public/binotto-gt/austin.js', // tutto il giro misurato, lati compresi, scritto da scripts/austin.py
   'public/binotto-gt/fuji.js', // come Austin, scritto da scripts/fuji.py
+  'public/binotto-gt/bahrain.js', // come Austin, scritto da scripts/bahrain.py
   'public/simulator/geometry.js',
   'public/zona/map-deserto.js',
   'public/sbinno-kart/pista-kartodromo.js',

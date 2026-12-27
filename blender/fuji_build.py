@@ -173,5 +173,6 @@ def monte():
     print('monte-fuji.glb', os.path.getsize(file) // 1024, 'KB')
 
 
-tribuna()
-monte()
+if __name__ == '__main__':
+    tribuna()
+    monte()

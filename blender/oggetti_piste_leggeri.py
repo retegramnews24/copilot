@@ -27,6 +27,8 @@ RICETTE = {
     'palazzo-lusail': dict(file='palazzo-lusail', tri=(12000, 3000), intatti=(('muri', 'facciata', 'tettoia', 'rami_tetto', 'alberi', 'ringhiere'), ('muri', 'tettoia')), solo_vicino=('ringhiere', 'rami_tetto')),
     'torre-austin': dict(file='torre-austin', tri=(9000, 3200), intatti=(('scala', 'traliccio', 'piattaforma', 'velo', 'sostegni', 'palco'), ('piattaforma', 'palco'))),
     'tribuna-fuji': dict(file='tribuna-fuji', tri=(3200, 2300), intatti=(('gradinata', 'scalette', 'tetto', 'colonne', 'fascia'), ('gradinata', 'tetto', 'fascia', 'colonne')), solo_vicino=('scalette', 'scritta')),
+    'tribuna-bahrain': dict(file='tribuna-bahrain', tri=(7300, 3400), intatti=(('gradinata', 'scalette', 'tetto', 'colonne', 'fascia'), ('gradinata', 'fascia')), solo_vicino=('scalette', 'scritta')),
+    'torre-bahrain': dict(file='torre-bahrain', tri=(9000, 3400), intatti=(('piani', 'strisce', 'corona', 'vetri'), ('corona',)), solo_vicino=('scritta', 'ingresso')),
     'toro': dict(file='toro-spielberg', tri=(12000, 1600), lastre=('toro_lastre',), interi=('toro_lastre',), tingi={'toro_anima': '#7d4630'}, solo_vicino=('toro_lastre',)),
     'ruota-suzuka': dict(file='ruota-suzuka', tri=(15000, 5000), ruota=True, scala_lontano=0.5),
     'ruota-nurburgring': dict(file='ruota-nurburgring', tri=(16000, 5000), ruota=True, scala_lontano=0.5),

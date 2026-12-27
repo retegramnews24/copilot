@@ -179,6 +179,27 @@ const SITI = {
     },
     { file: 'monte-fuji', x: 0, z: 0, gira: GIRA_MONTE_FUJI, orizzonte: true }
   ],
+  // la tribuna centrale con le otto tende bianche e la torre rotonda, dove sono nella foto dal satellite
+  bahrain: () => [
+    {
+      file: 'tribuna-bahrain',
+      x: 168.6,
+      z: -17.6,
+      gira: 0,
+      cambio: 260,
+      pianta: [-179, 179, -32, 0],
+      base: '#cdbfa5'
+    },
+    {
+      file: 'torre-bahrain',
+      x: 554.6,
+      z: 82.6,
+      gira: -2.5,
+      cambio: 200,
+      pianta: [-15, 15, -15, 15],
+      base: '#cdbfa5'
+    }
+  ],
   // la torre azzurra e le due vasche ai suoi piedi, dove sulla mappa ci sono i serbatoi; quella beige più a monte
   interlagos: () => [
     { file: 'torri-interlagos', nome: 'Torre_azzurra', x: -685, z: -47.6, gira: 2.69, cambio: 120 },

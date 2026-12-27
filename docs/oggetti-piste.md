@@ -30,6 +30,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 19 | Torre panoramica coi tubi rossi | Austin | **approvata** (27 dicembre 2026), nel gioco (`austin_build.py`, `torre-austin.blend`) |
 | 20 | Tribuna centrale col tetto a pieghe | Fuji | **approvata** (27 dicembre 2026), nel gioco (`fuji_build.py`, `tribuna-fuji.blend`) |
 | 21 | Monte Fuji e monti attorno | Fuji | **approvato** (27 dicembre 2026), nel gioco (`fuji_build.py`, `monte-fuji.blend`) |
+| 22 | Tribuna centrale con le tende bianche | Bahrain | **da approvare** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `tribuna-bahrain.blend`) |
+| 23 | Torre rotonda di Sakhir | Bahrain | **da approvare** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `torre-bahrain.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
@@ -303,6 +305,22 @@ leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando 
 - **Misurato** dalle quote giapponesi (GSI): profilo e ombre. **A occhio:** neve, boschi e foschia.
 - Nel gioco segue la visuale (`orizzonte: true` in `oggetti-posti.js`), senza nebbia; i colori hanno già la luce dentro.
 - 7.680 triangoli, 26 KB. Rilanciando `fuji_build.py` il `.glb` torna non compresso: ripassarlo con `gltf-transform draco`.
+
+## 22. Tribuna centrale di Bahrain
+
+- `blender/tribuna-bahrain.blend`, fatto da `blender/bahrain_build.py`: gradinata sotto otto tende bianche, ognuna con una torretta aperta.
+- **Misurato** su due foto dal satellite a 1 m (le altezze dalle ombre, circa 2 m di scarto): posto, 358 x 32 m, una tenda ogni 45,5 m, bordo
+  del tetto a 19 m, torrette di 8 m di lato alte 37 m, tre onde sul bordo per tenda.
+- **A occhio:** forma delle tende tra bordo e torretta, gradinata, colonne e colori sotto il tetto (dall'alto non si vedono). La scritta è del circolo.
+- 7.241 triangoli, 57 KB.
+
+## 23. Torre di Sakhir
+
+- `blender/torre-bahrain.blend`, fatto da `blender/bahrain_build.py`: torre rotonda con la corona a punte e le strisce di luce.
+- **Misurato** sulle stesse due foto: posto (pochi metri di scarto), corona larga 38 m a 32 m da terra, 12 punte, cortile in cima largo 22 m.
+- **A occhio, dalle descrizioni scritte** (foto libere da terra non se ne sono potute aprire): nove piani, balconi che si allargano salendo, vetri,
+  costole, ingresso. Le strisce azzurre stanno al posto degli schermi veri. La scritta è del circolo.
+- 9.951 triangoli, da lontano 4.719, 81 KB. Di notte le strisce restano accese (materiale `led_torre`).
 
 ## Versioni leggere (vicino e lontano)
 

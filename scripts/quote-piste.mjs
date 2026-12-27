@@ -1,6 +1,6 @@
 // Binotto GT, le quote vere delle piste (docs/binotto-gt.md, «Salite e discese»):
 //   node scripts/quote-piste.mjs spa            riscrive la pista in public/binotto-gt/quote.js
-//   node scripts/quote-piste.mjs spa --prova    dice soltanto cosa trova
+//   node scripts/quote-piste.mjs spa --prova    dice soltanto cosa trova (--numeri: scrive anche le quote sullo schermo)
 // Da dove vengono: la posizione delle auto di Formula 1 in pista (x, y e quota, al decimo di metro), raccolta giro per
 // giro da TracingInsights (https://github.com/TracingInsights, licenza MIT). Tanti giri di piloti diversi si mettono
 // sopra la forma della pista del gioco; una curva morbida passa in mezzo a tutte le quote.
@@ -27,7 +27,9 @@ const GARE = {
   monaco: ['2024', 'Monaco Grand Prix', -43],
   lusail: ['2024', 'Qatar Grand Prix', -2],
   // Austin ha le quote del rilievo laser (austin.py): qui solo con --prova, come seconda fonte
-  austin: ['2024', 'United States Grand Prix']
+  austin: ['2024', 'United States Grand Prix'],
+  // Bahrain sta in bahrain.js: la quota la prende scripts/bahrain.py con --numeri
+  bahrain: ['2024', 'Bahrain Grand Prix', 23.6]
 };
 const OGNI = 10; // metri tra una quota e l'altra
 const LISCIO = 60; // quanto si tolgono i dentini: di più = dossi più dolci (scelto su Spa)
@@ -228,7 +230,8 @@ console.log(
   `quota ${min.toFixed(1)}-${max.toFixed(1)} m, dislivello ${(max - min).toFixed(1)} m, salita in un giro ${sale.toFixed(0)} m, ` +
     `pendenza da ${Math.min(...pend).toFixed(1)}% (a ${pend.indexOf(Math.min(...pend)) * OGNI} m) a +${Math.max(...pend).toFixed(1)}% (a ${pend.indexOf(Math.max(...pend)) * OGNI} m)`
 );
-if (prova !== '--prova') {
+if (prova === '--numeri') console.log('NUMERI ' + JSON.stringify(q.map(v => Math.round((v + mare) * 100))));
+else if (prova !== '--prova') {
   // centimetri interi: coi decimetri i dossi a tutta velocità avrebbero scalini (la curva morbida la fa pista.js)
   const file = new URL('../public/binotto-gt/quote.js', import.meta.url);
   let prima = {};

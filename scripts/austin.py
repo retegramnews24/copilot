@@ -14,7 +14,7 @@ from urllib.request import urlretrieve
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, map_coordinates, median_filter, uniform_filter, uniform_filter1d, label, distance_transform_edt
 
-# scripts/fuji.py usa queste stesse funzioni e cambia i valori qui sotto coi suoi
+# scripts/fuji.py e bahrain.py usano queste stesse funzioni e cambiano i valori qui sotto coi suoi
 NOME, GIRO, TITOLO = 'austin', 5513, 'Austin, il Circuit of the Americas'
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JS = os.path.join(RADICE, 'public/binotto-gt/austin.js')
@@ -26,6 +26,7 @@ X0, X1, Y0, Y1 = 3145939, 3153703, 10020460, 10025781  # riquadro, in piedi
 PUNTO, PUNTO_QUOTE = 0.5, 1.0  # lato di un punto della foto e del rilievo, nelle unità delle loro coordinate (qui piedi)
 BOX = (400, 95, 1)  # metri prima e dopo la partenza con la corsia dei box, e da che lato (1 sinistra)
 GRADINO = 3  # metri: di quanto si può spostare al massimo la barriera in due metri di pista
+LARGO = None  # larghezza dei cordoli, se la foto non basta a misurarla
 GHIAIA = {}  # dove la ghiaia ha quasi il colore dell'erba secca: contorni a mano, lato: [[metro, distanza dal bordo], ...]
 PARTENZA = -21.5  # metri dal primo punto della mappa alla riga di partenza, letta sulla foto
 # dove il bordo va dietro a una strada di servizio: [lato, da, a (metri dalla riga di partenza)], si tira dritto
@@ -193,6 +194,7 @@ def lati(_):
         m = (d > 0.35) & (d < 0.8); trovati = []
         for a, z in CORDOLI[lato]:
             i = np.arange(a * 4, z * 4); testa = bianco[i][:, m].mean(1) > 0.6  # quanto sono larghi i blocchi bianchi
+            if LARGO: trovati.append([lato, a, z, LARGO]); continue
             trovati.append([lato, a, z, round(min(1.6, max(0.8, float(np.median(bianco[i][testa].sum(1) * 0.1)) + 0.1)), 2)])
         A['cordoli'] += trovati
         # disegno per terra
@@ -243,6 +245,11 @@ def lati(_):
     im.save(PNG, optimize=True, bits=4); print(im.size, os.path.getsize(PNG) // 1024, 'KB'); A['fuori'] = fuori; scrivi(A)
 
 
+# quota: la mediana dei 6 m in mezzo alla strada (a Bahrain il rilievo non c'è: scripts/bahrain.py la prende altrove)
+def suolo(P, porta):
+    return np.nanmedian([leggi(mosaico('dem'), porta(P[:, 0] + P[:, 2] * d, P[:, 1] + P[:, 3] * d), PUNTO_QUOTE, 1)[:, 0] * PIEDE for d in (-3, -1.5, 0, 1.5, 3)], 0)
+
+
 def linea(_):
     F = mosaico('foto'); L = seme()
     for giro in range(6):
@@ -258,8 +265,7 @@ def linea(_):
     A = {'linea': [[round(float(x), 2), round(float(-y), 2)] for x, y in m[k]], 'larga': [round(float(v), 1) for v in np.interp(np.arange(m8) / m8 * len(L), np.arange(len(L) + 1), np.r_[w, w[0]])], 'quote': [0] * 4, 'cordoli': []}
     scrivi(A)  # serve subito al gioco, per sapere dove passa davvero la sua linea
     D, porta = gioco(L); P = D['P']; n = len(P)
-    # quota: la mediana dei 6 m in mezzo alla strada, poi la curva morbida del gioco (quotaA in pista.js)
-    H = np.nanmedian([leggi(mosaico('dem'), porta(P[:, 0] + P[:, 2] * d, P[:, 1] + P[:, 3] * d), PUNTO_QUOTE, 1)[:, 0] * PIEDE for d in (-3, -1.5, 0, 1.5, 3)], 0)
+    H = suolo(P, porta)  # poi la curva morbida del gioco (quotaA in pista.js)
     quanti = round(D['L'] / 10); x = np.arange(n) / n * quanti; i = x.astype(int); f = x - i; g = 1 - f; B = np.zeros((n, quanti)); W = np.ones(n)
     for j, v in zip((-1, 0, 1, 2), (g ** 3, 3 * f ** 3 - 6 * f * f + 4, 3 * g ** 3 - 6 * g * g + 4, f ** 3)): B[np.arange(n), (i + j) % quanti] += v / 6
     R = np.zeros((quanti, quanti))

@@ -9,10 +9,10 @@ for (const { id, lunga } of PISTE.slice(1)) {
   const pista = pistaDa(id),
     n = pista.punti.length,
     conta = {};
-  // le piste lunghe hanno le loro in nordschleife.js, Austin e Fuji tutto il giro copiato dalla foto
+  // le piste lunghe hanno le loro in nordschleife.js, Austin, Fuji e Bahrain tutto il giro copiato dalla foto
   assert.equal(
     !!FUGHE[id],
-    id !== 'monaco' && id !== 'austin' && id !== 'fuji' && !lunga,
+    id !== 'monaco' && id !== 'austin' && id !== 'fuji' && id !== 'bahrain' && !lunga,
     id + ': vie di fuga misurate'
   );
   for (let i = 0; i < n; i += 4)
@@ -171,6 +171,23 @@ for (const p of spa) {
   assert.equal(che(460, -10), 'erba');
   assert.equal(che(2690, -20), 'erba');
   for (let s = 4240; s < 4540; s += 10) assert.notEqual(che(s, -5), 'erba', 'corsia dei box a ' + s + ' m');
+}
+// Bahrain copiata dalla foto dal satellite: asfalto e vernice color sabbia quasi dappertutto, ghiaia all'uscita della curva 4, prato
+// attorno alle prime curve; ai box niente erba
+{
+  const pista = pistaDa('bahrain'),
+    che = (s, d) => {
+      const p = pista.punti[Math.round(s / pista.passo) % pista.punti.length],
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, pista.punti.indexOf(p)).tipo;
+    };
+  assert.equal(che(1000, 8), 'fuga', 'asfalto fuori dalla curva 3');
+  assert.equal(che(2060, 20), 'fuga', 'il murale turchese');
+  assert.equal(che(3520, -30), 'fuga', 'asfalto fuori dalla curva 11');
+  assert.equal(che(4600, -3), 'fuga', 'vernice color sabbia');
+  assert.equal(che(1684, 10), 'ghiaia', 'ghiaia della curva 4');
+  assert.equal(che(120, 3), 'erba', "la fascia verde del rettilineo d'arrivo");
+  for (let s = 5200; s < 5400; s += 10) assert.notEqual(che(s, -5), 'erba', 'corsia dei box a ' + s + ' m');
 }
 const T = pistaDa('monaco').punti;
 assert.equal(T[852].chiuso, 1);

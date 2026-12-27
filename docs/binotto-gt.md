@@ -667,6 +667,36 @@ terreno ogni 50 cm e punti laser coi tetti. Il disegno per terra è copiato per 
 - **Mancano:** il disegno vero dell'edificio dei box, le altre tribune e le luci.
 - Prova: `_prova-gt-guida.html?pista=fuji`, coi tasti dei punti famosi.
 
+## Bahrain (27 dicembre 2026, richiesta del proprietario)
+
+L'ultima pista del mondiale endurance (Sakhir). Il WEC corre sul **tracciato Grand Prix**, 5,412 km e 15 curve (quello corto e quello lungo da
+24 curve non c'entrano). Pista normale, giri 3, 5 o 10. La forma e tutto il resto stanno in `bahrain.js` e `models/bahrain-fuori.png`,
+scritti da `scripts/bahrain.py` (`scarica`, `linea`, `lati`, poi `npm run stamp`), che usa le funzioni di `scripts/austin.py`.
+**La foto c'è, ma è a 1 m a punto:** Satellogic EarthView, 30 novembre 2022, CC BY 4.0, dal satellite. Quindi è meno precisa di Austin
+(15 cm) e Fuji (20 cm).
+
+| Che cosa | Da dove viene |
+| --- | --- |
+| Linea e larghezza (da 11,1 a 29,3 m, di solito 13,3) | **misurate** sulla foto; 5.376 m contro i 5.412 ufficiali, il gioco la porta a quelli |
+| Rettilineo d'arrivo | **misurato**: due righe parallele a 14,1 m; nel gioco 0,0° ogni 50 m |
+| Salite (16,7 m; da -5,5% a +3,8%) | **misurate** con le posizioni delle Formula 1 del 2024 (40 giri); controllate con le quote da satellite Copernicus: 16,8 m, scarto tipico 0,3 m |
+| Strisce, murali, colori | **misurati**: colori della foto, 1 m a punto (le scritte piccole restano sfocate) |
+| Cordoli (31) | inizio e fine **letti a occhio sulla foto**; larghezza **a occhio** (1,5 m: a 1 m a punto non si misura); altezza e forma dalle norme FIA |
+| Muri e guardrail | posizione **letta a occhio sulla foto** (circa 1-2 m d'errore); materiale a regola |
+| Corsia e muretto dei box | **letti a occhio sulla foto** |
+| Ghiaia: solo all'uscita della curva 4 | la curva viene dalle note FIA; contorno **a occhio** |
+| Edifici, altre tribune, palme | mappa |
+
+- **Larghezza, da sapere:** il circuito dichiara 14-15 m; fuori dal rettilineo la foto ne dà di solito 12-13,5. Nel gioco c'è la misura.
+- **La foto è del 2022:** quello che è cambiato dopo non c'è (nel 2025, per esempio, la ghiaia della curva 4 è stata allungata).
+- **Color sabbia:** le fasce chiare con sopra i murali sono trattate come fondo duro dipinto, non come ghiaia: scelta a occhio.
+- **Attorno è sabbia** (`deserto` in `particolari.js`), come a Lusail.
+- **In Blender** la tribuna centrale con le tende bianche e la torre rotonda (`docs/oggetti-piste.md`).
+- **Pilota automatico:** GT con la fisica nuova 2:22,9 lanciato, 246 km/h; berlina 2:44,8; muscle car 2:47,3; utilitaria 3:03,0; furgone
+  3:26,0. Due giri per veicolo, zero urti e mai fuori.
+- **Mancano:** il disegno vero dell'edificio dei box, le altre tribune e i fari alti attorno alla pista (di notte è buio come altrove).
+- Prova: `_prova-gt-guida.html?pista=bahrain`, coi tasti dei punti famosi.
+
 ## Traguardo e forma delle curve (26 dicembre 2026)
 
 - **Traguardo dov'è davvero** (`VIA` in `circuiti.js`), chiesto dal proprietario. Prima era l'inizio della linea della
@@ -739,6 +769,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 | Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m); all'Eau Rouge larghezze misurate | norme FIA, più i dati pubblicati (`NOTE`) |
 | Austin (15 cm, 2021) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (0,9-1,6 m) | norme FIA |
 | Fuji (20 cm, 2019) | inizio e fine letti a occhio sulla foto col righello, larghezza misurata cordolo per cordolo (1,2-1,6 m) | norme FIA |
+| Bahrain (1 m, dal satellite, 2022) | inizio e fine letti a occhio sulla foto; larghezza a occhio (1,5 m) | norme FIA |
 | Monza (2021), Imola (2023), Interlagos, Montréal (20-30 cm) | inizio e fine letti a occhio sulla foto col righello; larghezza tipica della pista (1,2 m, 1,2 m, 1,3 m, 1,1 m), a parte i cordoli più larghi | norme FIA, più i dati pubblicati (`NOTE`) |
 | Monaco, Silverstone, Melbourne, Lusail | a regola: nessuna foto adatta e libera (sotto) | norme FIA; a Melbourne anche `NOTE` |
 | Autodromo Binotto | a regola: la pista è inventata, non c'è un originale | norme FIA |
