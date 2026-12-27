@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { compressioni } from '../binotto-gt/fisica.js?v=fadb298910';
-import { RALLY } from './auto-rally.js?v=d0ec6ccdef';
+import { RALLY } from './auto-rally.js?v=4234bc2a6d';
 import { toon, conContorno, pezzo, scatola, tela, ombraMat } from './grafica.js?v=de5f3a054b';
 
 export const LIVREE = {

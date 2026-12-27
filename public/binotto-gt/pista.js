@@ -245,11 +245,21 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
   // la corsia dei box: larga 8 m, 5 m di lato alla strada; all'entrata e all'uscita ci si sposta in 70 m. Dove c'è lei
   // comanda sulle altre fasce (la cercano per prima gomme e disegno)
   const corsia = (stretta, i, lato) => {
-    const [da, a, l] = def.box,
+    const [da, a, l, vero] = def.box,
       s = i * passo,
       m = [s, s - totale].find(v => v >= da && v <= a);
     if (m === undefined || (l === 'sx') !== lato > 0) return null;
-    const k = Math.min(1, (m - da) / 70, (a - m) / 70),
+    if (vero && m >= vero[0][0]) {
+      const j = Math.max(
+          1,
+          vero.findIndex(q => q[0] >= m)
+        ),
+        [m0, a0, b0] = vero[j - 1],
+        [m1, a1, b1] = vero[j],
+        t = (m - m0) / (m1 - m0);
+      return [6, a0 + (a1 - a0) * t, Math.min(b0 + (b1 - b0) * t, stretta - 0.2), 'box'];
+    }
+    const k = Math.min(1, (m - da) / 70, vero ? 1 : (a - m) / 70),
       dentro = 5 * k * k * (3 - 2 * k),
       spazio = Math.max(0, stretta - 8.5);
     return [6, Math.min(dentro, spazio), Math.min(dentro + Math.min(8, 1 + 16 * k), stretta - 0.5), 'box'];

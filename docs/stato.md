@@ -24,7 +24,8 @@ giochi).
   adatte e libere (`docs/binotto-gt.md`, «Cordoli»). Provati nell'anteprima. **Da provare:** guidarci sopra.
 - **Eau Rouge e Imola (27 dicembre 2026):** a Spa, da prima dell'Eau Rouge a dopo il Raidillon, cordoli, disegni per terra,
   prato e muri sono copiati dalla foto aerea; a Imola i cordoli interni e di entrata sono a strisce bianche e rosse
-  (`docs/binotto-gt.md`, «Cordoli»). **Da provare:** guidarci, anche andando larghi sulle onde dipinte.
+  (`docs/binotto-gt.md`, «Cordoli»). L'uscita dei box di Spa rientra dopo il
+  Raidillon, come la vera. **Da provare:** guidarci, anche andando larghi sulle onde dipinte.
 - **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
   salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
   tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di

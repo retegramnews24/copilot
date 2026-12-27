@@ -6,7 +6,7 @@
 // La guida resta in gioco.js.
 import * as THREE from 'three';
 import { PROVE, datiProva, nomeProva } from './prove.js?v=d2f999ef4a';
-import { creaAuto } from './auto3d.js?v=80feac07f6';
+import { creaAuto } from './auto3d.js?v=5e347deabd';
 import { tela } from './grafica.js?v=de5f3a054b';
 
 const $ = id => document.getElementById(id);

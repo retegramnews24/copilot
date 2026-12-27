@@ -454,7 +454,8 @@ circolo stanno in `public/binotto-gt/cartelli.js`: ognuno prende il primo posto 
 - **Barriere:** 24 m, fino a 42 all'esterno delle curve dove la via di fuga vera è più profonda; si avvicinano piano,
   senza scalini, anche dove comincia il rettilineo dei box.
 - **Corsia dei box** (`BOX` in `circuiti.js`): entrata, uscita e lato misurati sulle foto. **Spa è quella delle gare
-  GT**: 994 m, gira dentro la Source (lì si stringe) e scende fin quasi all'Eau Rouge. Per ora si vede e ci si può
+  GT**: 1602 m, gira dentro la Source (lì si stringe), scende, passa a destra dell'Eau Rouge staccata dalla pista e
+  rientra dopo il Raidillon, verso 1400 m; da 750 m il percorso è letto sulla foto (`BOX.spa`; prima finiva a 822 m). Per ora si vede e ci si può
   passare: niente soste né limite di velocità. Monaco non ce l'ha: starebbe dietro il muro.
 - **Cartelli 200, 150, 100, 50** (`pista.frenate`): dove una GT deve togliere almeno 45 km/h, contati dal punto in cui
   comincia la curva, all'esterno, dietro la barriera. Due frenate a meno di 210 m: solo la prima.
@@ -521,8 +522,8 @@ L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
     uscita dei box, prato. Dove è dipinto si guida come sull'asfalto di fuga, sul prato si scivola (`fuori-pista.js`).
   - *Muri:* alla distanza vera (prima fino a 20 m fuori posto): blocchi rossi e gialli, muro verde, guardrail (`fuori-3d.js`).
   - *Diverso dal vero:* la strada resta larga 12 m come nel resto del gioco (le righe bianche vere distano circa 10 m); a
-    destra, tra 826 e 916 m, dove la foto mostra muretto e box, c'è asfalto; le altezze del terreno accanto sono quelle
-    della strada; l'uscita dei box del gioco rientra a 822 m, quella vera, disegnata, dopo il Raidillon.
+    destra, tra 826 e 938 m, dove la foto mostra muretto e box, c'è asfalto; le altezze del terreno accanto sono quelle
+    della strada; tra la pista e la corsia dei box, dalla Source a 906 m, manca il muretto.
   - Si rifà con `python scripts/fuori-pista.py <cartella delle foto>` e `npm run stamp`; per un'altra curva si aggiunge una
     zona in `ZONE` (e il nome del suo disegno in `fuori-3d.js`).
 - **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.

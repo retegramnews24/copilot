@@ -23,7 +23,8 @@ export function fuori3d(pista, anisotropia) {
     return [p.x + p.sx * lato * m, p.y + giu + su, p.z + p.sz * lato * m];
   };
   for (const lato of [1, -1]) {
-    const punti = P.filter(p => copiato(pista, p, lato)),
+    // (un punto prima: lì finiscono le fasce di particolari.js, e resterebbe un buco d'erba)
+    const punti = P.filter((p, i) => copiato(pista, p, lato) || copiato(pista, P[(i + 1) % P.length], lato)),
       base = pos.length / 3;
     punti.forEach((p, k) => {
       const fine = largo(p, lato),
