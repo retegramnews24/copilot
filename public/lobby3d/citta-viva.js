@@ -72,7 +72,7 @@ export function disegnaPubblicita() {
           g.fillRect(i * 20, 10 + j * 20, 20, 20);
         }
       scritta('BINOTTO GT', 135, 110, '#ffd400', 'italic 900', undefined, '#ff9d00');
-      scritta('14 PISTE · SFIDA GLI AMICI', 222, 28, '#fff', '700', 'Arial, sans-serif');
+      scritta('16 PISTE · SFIDA GLI AMICI', 222, 28, '#fff', '700', 'Arial, sans-serif');
     },
     () => {
       // Lunapark

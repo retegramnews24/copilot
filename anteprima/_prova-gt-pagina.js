@@ -1,7 +1,7 @@
 // Pagina di prova della guida e dei suoni di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il pannello
 // con veicolo, pista, cursori, aiuti e confronto con la guida di prima. Usa gli stessi file del gioco.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, urtaBarriere } from '/binotto-gt/pista.js';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
 import { creaScena } from '/binotto-gt/scena.js';
@@ -10,7 +10,7 @@ import { VEICOLI } from '/binotto-gt/veicoli.js';
 import { nuovaAuto, passo, PASSO, compressioni, GUIDA, CURSORI, pilota } from '/binotto-gt/guida.js';
 import { creaSuoni } from '/binotto-gt/motori.js';
 import { vestiAuto } from '/binotto-gt/modelli.js';
-import { creaTracce, creaSguardo, creaSpecchio } from '/binotto-gt/viste.js';
+import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from '/binotto-gt/viste.js';
 
 const $ = id => document.getElementById(id);
 // ogni veicolo ha i suoi valori: di base quelli scelti dal proprietario, poi quelli dei cursori
@@ -23,7 +23,8 @@ const COLORI = {
   berlina: '#e9e9ea',
   furgone: '#5d7f63'
 };
-const automatico = new URLSearchParams(location.search).has('pilota');
+const parametri = new URLSearchParams(location.search);
+const automatico = parametri.has('pilota');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
@@ -32,7 +33,8 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1800);
 const suoni = creaSuoni();
 let chi = 'gt',
   vecchia = false,
-  pista = pistaDa(PISTE[0].id),
+  // si parte dalla pista con le salite vere, la novità da provare
+  pista = pistaDa(PISTE.some(p => p.id === parametri.get('pista')) ? parametri.get('pista') : 'spa'),
   scena = creaScena(pista, renderer),
   auto,
   giro,
@@ -41,7 +43,9 @@ let chi = 'gt',
   accesa = automatico,
   fumo;
 
-fumo = creaTracce(scena);
+const sotto = (x, z) => terreno(pista, x, z, auto?.indice),
+  pendio = creaPendio();
+fumo = creaTracce(scena, sotto);
 
 function vesti() {
   disegno?.togli();
@@ -54,6 +58,8 @@ function mettiAuto(posto = partenza(pista)) {
     : nuovaAuto(posto.x, posto.z, posto.h, VEICOLI[chi]);
   auto.indice = posto.indice;
   auto.guida = valori[chi];
+  Object.assign(auto, { gx: 0, gz: 0 }, sotto(auto.x, auto.z), { i: undefined });
+  pendio.riparti(auto);
   camPos.set(auto.x - Math.sin(auto.h) * 7, 2.6, auto.z - Math.cos(auto.h) * 7);
   camH = auto.h;
 }
@@ -67,7 +73,7 @@ function ricomincia() {
   $('migliore').textContent = '–';
 }
 function rimetti() {
-  const p = pista.punti[localizza(pista, auto.x, auto.z).i];
+  const p = pista.punti[localizza(pista, auto.x, auto.z, auto.indice).i];
   mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: pista.punti.indexOf(p) });
   sporca(giro);
 }
@@ -100,10 +106,19 @@ for (const [k, D] of Object.entries(VEICOLI)) {
   $('veicoli').append(b);
 }
 for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
+$('pista').value = pista.id;
 $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
+  // la pista di prima si libera: girandole tutte la memoria della scheda si riempirebbe
+  disegno?.gruppo.removeFromParent();
+  scena.traverse(o => {
+    o.geometry?.dispose();
+    for (const m of [o.material].flat()) (m?.map?.dispose(), m?.dispose());
+  });
   scena = creaScena(pista, renderer);
-  fumo = creaTracce(scena);
+  fumo = creaTracce(scena, sotto);
+  disegnaProfilo();
+  scriviPunti();
   if (disegno) scena.add(disegno.gruppo);
   ricomincia();
   $('pista').blur();
@@ -157,6 +172,190 @@ $('volume').oninput = () => (
 );
 $('volume').onchange = () => $('volume').blur();
 for (const id of ['trazione', 'abs', 'mano', 'retro']) $(id).onchange = () => $(id).blur();
+
+// --- profilo della pista: quota lungo il giro, dove sta l'auto e quanto sale lì
+function disegnaProfilo() {
+  $('salite').hidden = !pista.salite;
+  if (!pista.salite) return;
+  const P = pista.punti,
+    W = 270,
+    H = 90,
+    y = P.map(p => p.y),
+    basso = Math.min(...y),
+    alto = Math.max(...y);
+  const linea = P.filter((_, i) => i % 6 === 0)
+    .map(
+      p =>
+        `${((p.s / pista.lunghezza) * W).toFixed(1)},${(H - 6 - ((p.y - basso) / (alto - basso)) * (H - 14)).toFixed(1)}`
+    )
+    .join(' ');
+  $('profilo').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  $('profilo').innerHTML =
+    `<polygon points="0,${H} ${linea} ${W},${H}" fill="#c9a24a44"/><polyline points="${linea}" fill="none" stroke="#e8c46b" stroke-width="1.5"/><line id="qui" y1="0" y2="${H}" stroke="#fff" stroke-width="1.5"/>`;
+  $('dislivello').textContent =
+    `Dislivello ${Math.round(alto - basso)} m, dal più basso (${Math.round(basso + pista.altitudine)} m sul mare) al più alto (${Math.round(alto + pista.altitudine)} m). Clicca sul profilo per andare in quel punto.`;
+}
+function segnaProfilo() {
+  if (!pista.salite) return;
+  const x = ((localizza(pista, auto.x, auto.z, auto.indice).s / pista.lunghezza) * 270).toFixed(1);
+  $('qui').setAttribute('x1', x);
+  $('qui').setAttribute('x2', x);
+  const sale = (Math.sin(auto.h) * auto.gx + Math.cos(auto.h) * auto.gz) * 100;
+  $('pendenza').textContent =
+    `${Math.round(auto.y + pista.altitudine)} m · ${sale > 0.5 ? 'salita' : sale < -0.5 ? 'discesa' : 'piano'} ${Math.abs(sale).toFixed(1).replace('.', ',')}%`;
+}
+$('profilo').onclick = e => {
+  const r = $('profilo').getBoundingClientRect();
+  vaiA(((e.clientX - r.left) / r.width) * pista.lunghezza);
+};
+function vaiA(s) {
+  const n = pista.punti.length,
+    i = ((Math.round(s / pista.passo) % n) + n) % n,
+    p = pista.punti[i];
+  mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: i });
+  sporca(giro);
+}
+// i punti da guardare di ogni pista: un tasto porta lì, 60 m prima
+const PUNTI = {
+  spa: [
+    ['Uscita box GT', 644],
+    ['Frenata Source', 36],
+    ['Ghiaia Source', 244],
+    ['Ponte', 704],
+    ['Tribuna Raidillon', 986],
+    ['Raidillon', 1036]
+  ],
+  monza: [
+    ['Uscita box', 328],
+    ['Frenata 1', 388],
+    ['Sopraelevata', 3222],
+    ['Podio e box', 5505],
+    ['Discesa', 3110]
+  ],
+  imola: [
+    ['Uscita box', 400],
+    ['Ghiaia Tosa', 1244],
+    ['Ponte', 3928],
+    ['Torre e tribune', 4740],
+    ['Discesa', 2542],
+    ['Salita', 2892]
+  ],
+  suzuka: [
+    ['Uscita box', 134],
+    ['Ghiaia curva 1', 334],
+    ['Ruota e tribuna', 5507],
+    ['Sotto il ponte', 2248],
+    ['Sopra il ponte', 4615],
+    ['Discesa 13%', 5477]
+  ],
+  canada: [
+    ['Entrata box', 3806],
+    ['Frenata tornante', 1776],
+    ['Ponte e Biosfera', 1930],
+    ['Bacino', 3254],
+    ['Dosso', 450],
+    ['Tornante', 2706]
+  ],
+  melbourne: [
+    ['Uscita box', 158],
+    ['Ghiaia curva 3', 1034],
+    ['Lago', 2962],
+    ['Grattacieli', 3564],
+    ['Dosso', 1052]
+  ],
+  barcellona: [
+    ['Uscita box', 502],
+    ['Ghiaia curva 4', 1490],
+    ['Torre', 332],
+    ['Stadio', 3638],
+    ['Salita', 2518],
+    ['Discesa', 4534]
+  ],
+  silverstone: [
+    ['Entrata box', 5474],
+    ['Frenata', 5154],
+    ['La Wing', 5876],
+    ['Ponte', 4370],
+    ['Discesa', 5118]
+  ],
+  hockenheim: [
+    ['Uscita box', 332],
+    ['Frenata tornante', 1862],
+    ['Stadio', 4252],
+    ['Ponte', 552],
+    ['Tornante', 2110]
+  ],
+  nurburgring: [
+    ['Uscita box', 130],
+    ['Frenata 1', 150],
+    ['Ponte coperto', 4889],
+    ['Discesa', 1574],
+    ['Salita', 2586]
+  ],
+  'nurburgring-intero': [
+    ['Box e tribune', 60],
+    ['Taglio verso la Nord', 380],
+    ['Punto più basso', 12138],
+    ['Karussell', 16202],
+    ['Salita 15%', 16924],
+    ['Discesa 14%', 19836],
+    ['Rettilineo lungo', 22018]
+  ],
+  nordschleife: [
+    ['T13', 60],
+    ['Punto più basso', 7980],
+    ['Karussell', 12044],
+    ['Salita 15%', 12766],
+    ['Discesa 14%', 15678],
+    ['Rettilineo lungo', 17860]
+  ],
+  interlagos: [
+    ['Entrata box', 3801],
+    ['Uscita box', 440],
+    ['Ponte', 254],
+    ['Discesa 15%', 346],
+    ['Salita', 3381]
+  ],
+  redbullring: [
+    ['Uscita box', 218],
+    ['Ghiaia', 2459],
+    ['Toro', 2220],
+    ['Tribune', 4231],
+    ['Salita 13%', 1234],
+    ['Discesa 14%', 4181]
+  ],
+  monaco: [
+    ['Frenata Dévote', 3279],
+    ['Tunnel', 1490],
+    ['Chicane del porto', 1992],
+    ['Sainte-Dévote', 122],
+    ['Casinò', 750],
+    ['Tornante', 1238],
+    ['Sotto il muro', 2239],
+    ['Salita', 472]
+  ]
+};
+const girate = new Set();
+function scriviPunti() {
+  girate.add(pista.id);
+  $('viste').textContent = `Piste aperte: ${girate.size} di ${PISTE.length}`;
+  $('punti').replaceChildren(
+    ...(PUNTI[pista.id] || []).map(([nome, s]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = nome;
+      b.onclick = () => (vaiA(s - 60), b.blur());
+      return b;
+    })
+  );
+}
+$('dopo').onclick = e => {
+  $('pista').selectedIndex = ($('pista').selectedIndex + 1) % PISTE.length;
+  $('pista').onchange();
+  e.currentTarget.blur();
+};
+disegnaProfilo();
+scriviPunti();
 
 // --- comandi
 const tasti = new Set();
@@ -246,27 +445,28 @@ function muoviCamera(dt) {
     const alta = 1.5 + VEICOLI[chi].alto * 0.85;
     camPos.set(auto.x, alta, auto.z).addScaledVector(avanti, -5.9 - vel * 0.022);
     camGuarda.set(auto.x, 1, auto.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
+    pendio.daDietro(auto, dt, camPos, camGuarda, terreno(pista, camPos.x, camPos.z, auto.indice).y);
   } else if (vista === 3 && disegno) {
     // dal posto di guida: gli occhi stanno dentro la scocca e si muovono con lei
     disegno.gruppo.updateMatrixWorld(true);
     disegno.testa.getWorldPosition(camPos);
     avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
-    camGuarda.copy(camPos).addScaledVector(avanti, 20);
+    camGuarda.copy(camPos).addScaledVector(pendio.lungo(auto, avanti), 20);
     camGuarda.y -= 1.2 + auto.pitch * 20;
   } else {
     avanti.set(Math.sin(auto.h), 0, Math.cos(auto.h));
     const su = vista === 1 ? 1.15 : 1.3;
     camPos
-      .set(auto.x, (su - auto.pitch) * Math.max(1, VEICOLI[chi].alto * 0.95), auto.z)
-      .addScaledVector(avanti, vista === 1 ? 1.2 : 2.35);
+      .set(auto.x, auto.y + (su - auto.pitch) * Math.max(1, VEICOLI[chi].alto * 0.95), auto.z)
+      .addScaledVector(pendio.lungo(auto, avanti), vista === 1 ? 1.2 : 2.35);
     // guardandosi intorno dal cofano la testa sta in mezzo all'auto
     avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
-    camGuarda.copy(camPos).addScaledVector(avanti, 20);
+    camGuarda.copy(camPos).addScaledVector(pendio.lungo(auto, avanti), 20);
     camGuarda.y -= 0.6 + auto.pitch * 20;
   }
   camera.position.copy(camPos);
   camera.lookAt(camGuarda);
-  if (vista) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo));
+  if (vista) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo) - pendio.fianco(auto, sguardo));
   camera.fov += (60 + Math.min(16, vel * 0.22) - camera.fov) * Math.min(1, dt * 4);
   camera.near = vista === 3 ? 0.06 : 0.3; // dentro, volante e montanti sono vicini
   camera.updateProjectionMatrix();
@@ -293,16 +493,24 @@ function quadro(ora) {
       F.passo(auto, c, (x, z, i) => fondo(pista, x, z, i), PASSO);
       const botta = urtaBarriere(pista, auto);
       if (botta > 1) suoni.urto(botta);
-      if (auto.ruote.every(w => w.fondo === 'erba')) sporca(giro);
+      if (auto.ruote.every(w => !['asfalto', 'cemento', 'cordolo'].includes(w.fondo))) sporca(giro);
       for (const e of aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, PASSO))
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }
     auto.frena = c.freno > 0.05;
     if (vecchia) Object.assign(auto, { gas: c.gas, slitta: 0 });
+    suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
     suoni.aggiorna(auto);
     fumo.passo(auto, dt);
   }
   const vel = Math.hypot(auto.u, auto.v);
+  // la guida di prima non conosce le salite: si vedono e basta
+  if (vecchia) Object.assign(auto, sotto(auto.x, auto.z));
+  else {
+    const { y, corre, piega } = appoggio(pista, auto);
+    Object.assign(auto, { y, corre, piega });
+  }
+  segnaProfilo();
   if (disegno) {
     disegno.aggiorna(auto, vecchia ? oggi.compressioni(auto) : compressioni(auto));
     disegno.gruppo.visible = vista === 0 || vista === 3;
@@ -340,6 +548,7 @@ window.provaGT = {
     return scena;
   },
   scegli,
+  vaiA,
   suoni,
   get sguardo() {
     return occhi.angolo;

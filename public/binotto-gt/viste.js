@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 
 // segni delle gomme e fumo: pochi pezzi che si riusano
-export function creaTracce(dove) {
+// terreno(x, z): { y, gx, gz } sotto un punto
+export function creaTracce(dove, terreno = () => ({ y: 0, gx: 0, gz: 0 })) {
   const N = 900,
     M = 60;
   const segni = new THREE.InstancedMesh(
@@ -44,16 +45,17 @@ export function creaTracce(dove) {
       prossima -= dt;
       for (const w of a.ruote) {
         const forte = w.scivola * Math.min(1, (vel + (a.slitta || 0) * 8) / 10);
-        if (forte < 0.35 || w.fondo === 'erba') continue;
+        if (forte < 0.35 || w.fondo === 'erba' || w.fondo === 'ghiaia') continue;
         const x = a.x + sh * w.dx + ch * w.dy,
           z = a.z + ch * w.dx - sh * w.dy;
-        O.rotation.set(0, dir, 0);
+        const T = terreno(x, z);
+        O.rotation.set(-Math.atan(Math.sin(dir) * T.gx + Math.cos(dir) * T.gz), dir, 0, 'YXZ');
         O.scale.set(1, 1, Math.max(1, vel * dt * 1.5));
-        O.position.set(x, 0.045, z);
+        O.position.set(x, T.y + 0.045, z);
         O.updateMatrix();
         segni.setMatrixAt(s++ % N, O.matrix);
         segni.instanceMatrix.needsUpdate = true;
-        if (forte > 0.6 && prossima < 0) Object.assign(vive[n++ % M], { x, z, t: 0 });
+        if (forte > 0.6 && prossima < 0) Object.assign(vive[n++ % M], { x, y: T.y, z, t: 0 });
       }
       if (prossima < 0) prossima = 0.045;
       let mosse = false;
@@ -61,9 +63,9 @@ export function creaTracce(dove) {
         if (v.t > 1.2) return;
         mosse = true;
         v.t += dt;
-        O.rotation.set(0, i, 0);
+        O.rotation.set(0, i, 0, 'YXZ');
         O.scale.setScalar(v.t > 1.2 ? 0 : 0.5 + v.t * 2.6 * (1.25 - v.t));
-        O.position.set(v.x, 0.3 + v.t * 0.9, v.z);
+        O.position.set(v.x, v.y + 0.3 + v.t * 0.9, v.z);
         O.updateMatrix();
         nuvole.setMatrixAt(i, O.matrix);
       });
@@ -133,9 +135,10 @@ export function creaSpecchio(renderer, cornice) {
       if ((pari = !pari)) {
         const sh = Math.sin(auto.h),
           ch = Math.cos(auto.h),
-          alto = 1.15 * Math.max(1, (auto.def?.alto ?? 1) * 0.9);
-        dietro.position.set(auto.x - sh * 1.2, alto, auto.z - ch * 1.2);
-        dietro.lookAt(auto.x - sh * 20, alto - 0.9, auto.z - ch * 20);
+          sale = sh * (auto.gx || 0) + ch * (auto.gz || 0),
+          alto = (auto.y || 0) + 1.15 * Math.max(1, (auto.def?.alto ?? 1) * 0.9);
+        dietro.position.set(auto.x - sh * 1.2, alto - sale * 1.2, auto.z - ch * 1.2);
+        dietro.lookAt(auto.x - sh * 20, alto - 0.9 - sale * 20, auto.z - ch * 20);
         const vista = mia?.visible;
         if (mia) mia.visible = false;
         renderer.setRenderTarget(immagine);
@@ -155,5 +158,35 @@ export function creaSpecchio(renderer, cornice) {
       renderer.setViewport(0, 0, s.width, s.height);
       renderer.autoClear = true;
     }
+  };
+}
+
+// la telecamera in salita e in discesa. Le auto hanno y (quota) e gx, gz (quanto sale il terreno verso x e z)
+export function creaPendio() {
+  const sale = (a, v) => v.x * (a.gx || 0) + v.z * (a.gz || 0);
+  let gx = 0,
+    gz = 0;
+  return {
+    riparti(a) {
+      gx = a.gx || 0;
+      gz = a.gz || 0;
+    },
+    // da dietro la telecamera si inclina un attimo dopo l'auto: arrivando a una salita la si vede alzarsi davanti.
+    // camPos e camGuarda arrivano come se fosse in piano; suolo = quota sotto la telecamera
+    daDietro(a, dt, camPos, camGuarda, suolo) {
+      const k = 1 - Math.exp(-dt * 4);
+      gx += ((a.gx || 0) - gx) * k;
+      gz += ((a.gz || 0) - gz) * k;
+      for (const v of [camPos, camGuarda]) v.y += (a.y || 0) + (v.x - a.x) * gx + (v.z - a.z) * gz;
+      camPos.y = Math.max(camPos.y, suolo + 1);
+    },
+    // una direzione in piano, piegata come la strada sotto l'auto
+    lungo(a, v) {
+      v.y = sale(a, v);
+      return v;
+    },
+    // quanto è inclinata di lato l'auto per chi guarda da dentro
+    fianco: (a, sguardo) =>
+      Math.atan(Math.cos(a.h + sguardo) * (a.gx || 0) - Math.sin(a.h + sguardo) * (a.gz || 0))
   };
 }

@@ -5,22 +5,24 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, urtaBarriere } from './pista.js?v=8016fb0979';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, nomePista } from './circuiti.js?v=ba3c024494';
-import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=47ec81f44d';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=c95c13730b';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=7af1b7df4f';
+import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8af77e165b';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=286ff6c85e';
-import { vestiAuto } from './modelli.js?v=61e9a1e21e';
-import { creaSuoni } from './motori.js?v=3545aee425';
-import { creaTracce, creaSguardo, creaSpecchio } from './viste.js?v=e50ecf2f64';
-import { creaCorsa } from './corsa.js?v=2248e392ff';
+import { creaScena } from './scena.js?v=6fdcf4f3a7';
+import { vestiAuto } from './modelli.js?v=24423e7c5f';
+import { creaSuoni } from './motori.js?v=8460b46cd7';
+import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=d95965fca6';
+import { creaCorsa } from './corsa.js?v=0516d61208';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
 // giro migliore ricordato sul dispositivo, per veicolo e per pista. Quelli della guida di prima (chiavi
-// «binotto-gt-migliore-<pista>») restano lì ma non si confrontano: i tempi nuovi sono altri
-const chiaveRecord = () => 'binotto-gt-giro-' + autoId + '-' + pistaId;
+// «binotto-gt-migliore-<pista>») e quelli delle piste ancora piane (senza «-salite») restano lì ma non si confrontano: i
+// tempi nuovi sono altri
+const chiaveRecord = () =>
+  'binotto-gt-giro-' + autoId + '-' + pistaId + (conSalite(pistaId) ? '-salite' : '');
 const CHIAVE_AUTO = 'binotto-gt-auto';
 const CHIAVE_PISTA = 'binotto-gt-pista';
 const CHIAVE_AIUTI = 'binotto-gt-aiuti';
@@ -53,13 +55,14 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 $('scena').append(renderer.domElement);
-// la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 14 piste: circuiti.js)
+// la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 16 piste: circuiti.js)
 // (in corsa decide la stanza: si parte dall'Autodromo finché non arriva lo stato)
 let pistaId =
   [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
 let pista = pistaDa(pistaId);
 let scena = creaScena(pista, renderer);
-let tracce = creaTracce(scena);
+const sotto = (x, z) => terreno(pista, x, z, auto?.indice); // il terreno vicino alla mia auto
+let tracce = creaTracce(scena, sotto);
 // il veicolo: come la pista
 let autoId =
   [parametri.get('auto'), multi ? null : leggi(CHIAVE_AUTO, null)].find(veicoloEsiste) || VEICOLO_BASE;
@@ -204,6 +207,8 @@ function mettiAuto(posto) {
   giro = nuovoGiro(pista, leggi(chiaveRecord(), null));
   aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, 0);
   camH = auto.h;
+  Object.assign(auto, sotto(auto.x, auto.z), { i: undefined });
+  pendio.riparti(auto);
   fuoriAvvisato = false;
   scriviCruscotto();
 }
@@ -238,7 +243,7 @@ function cambiaPista(id) {
   pista = pistaDa(id);
   const vecchia = scena;
   scena = creaScena(pista, renderer);
-  tracce = creaTracce(scena);
+  tracce = creaTracce(scena, sotto);
   scena.add(disegno.gruppo);
   corsa?.cambia(scena, pista);
   liberaScena(vecchia);
@@ -265,7 +270,7 @@ function cambiaAuto(id) {
   return true;
 }
 window.binottoGTPista = () => pistaId; // per le prove
-// menu del Singolo: le 14 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
+// menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
 for (const p of PISTE)
   $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
 for (const id of ELENCO_VEICOLI)
@@ -436,7 +441,13 @@ function eventiGiro(eventi) {
           scrivi(chiaveRecord(), giro.migliore); // il pilota automatico non fa record
           // da soli: il giro migliore va al record di tutti (5 gettoni a chi lo batte, docs/gettoni.md)
           if (multi) dichiara();
-          else all('record', { score: Math.round(e.tempo * 1000), pista: pistaId, auto: autoId });
+          else
+            all('record', {
+              score: Math.round(e.tempo * 1000),
+              pista: pistaId,
+              auto: autoId,
+              salite: conSalite(pistaId)
+            });
         }
         avvisa(
           'GIRO MIGLIORE\n' + scriviTempo(e.tempo) + (e.delta !== null ? '  ' + scriviDelta(e.delta) : ''),
@@ -607,7 +618,8 @@ if (multi) {
 // intorno trascinando sulla scena, con B (dietro) o con la levetta destra; lo specchietto si spegne dal menu
 const occhi = creaSguardo(renderer.domElement, { dietro: () => tasti.has('KeyB'), controller: () => joypad }),
   specchio = creaSpecchio(renderer, $('specchio')),
-  avanti = new THREE.Vector3();
+  avanti = new THREE.Vector3(),
+  pendio = creaPendio();
 function daDietro(a, dt, sguardo) {
   const vel = Math.hypot(a.u, a.v),
     verso = a.h + (vel > 4 && a.u > 0 ? Math.atan2(a.v, a.u) * 0.65 : 0);
@@ -617,6 +629,7 @@ function daDietro(a, dt, sguardo) {
     .set(a.x, 1.5 + VEICOLI[autoId].alto * 0.85, a.z)
     .addScaledVector(avanti, -5.9 - Math.min(80, vel) * 0.022);
   camGuarda.set(a.x, 1, a.z).addScaledVector(avanti, 4 * Math.max(0, Math.cos(sguardo)));
+  pendio.daDietro(a, dt, camPos, camGuarda, terreno(pista, camPos.x, camPos.z, a.indice).y);
 }
 function muoviCamera(dt) {
   const seguita = corsa?.spettatore() ? corsa.autoSeguita() : null,
@@ -628,20 +641,20 @@ function muoviCamera(dt) {
     if (vista === 1) {
       avanti.set(Math.sin(auto.h), 0, Math.cos(auto.h));
       camPos
-        .set(auto.x, (1.15 - auto.pitch) * Math.max(1, VEICOLI[autoId].alto * 0.95), auto.z)
-        .addScaledVector(avanti, 1.2);
+        .set(auto.x, auto.y + (1.15 - auto.pitch) * Math.max(1, VEICOLI[autoId].alto * 0.95), auto.z)
+        .addScaledVector(pendio.lungo(auto, avanti), 1.2);
     } else {
       // dagli occhi di chi guida: la vista si muove con la scocca
       disegno.gruppo.updateMatrixWorld(true);
       disegno.testa.getWorldPosition(camPos);
     }
     avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
-    camGuarda.copy(camPos).addScaledVector(avanti, 20);
+    camGuarda.copy(camPos).addScaledVector(pendio.lungo(auto, avanti), 20);
     camGuarda.y -= (vista === 1 ? 0.6 : 1.2) + auto.pitch * 20;
   }
   camera.position.copy(camPos);
   camera.lookAt(camGuarda);
-  if (!fuori) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo));
+  if (!fuori) camera.rotateZ(-auto.roll * 0.6 * Math.cos(sguardo) - pendio.fianco(auto, sguardo));
   // un po' più largo quando si va forte; col telefono in verticale di più, per vedere le curve
   const fov = (camera.aspect < 1 ? (fuori ? 78 : 70) : 60) + Math.min(16, vel * 0.22);
   if (Math.abs(camera.fov - fov) > 0.05) {
@@ -689,7 +702,7 @@ function ciclo(ora) {
         botta = Math.max(toccata, urtaBarriere(pista, auto));
       if (botta > 1) suoni.urto(botta);
       // limiti della pista: quattro ruote oltre il cordolo, il giro non vale per il record
-      if (giro.iniziato && auto.ruote.every(w => w.fondo === 'erba')) {
+      if (giro.iniziato && auto.ruote.every(w => !['asfalto', 'cemento', 'cordolo'].includes(w.fondo))) {
         sporca(giro);
         corsa?.segnaFuori();
         if (!fuoriAvvisato) {
@@ -703,9 +716,18 @@ function ciclo(ora) {
     }
     if (passi === 48) resto = 0;
   }
-  auto.trema = auto.ruote.some(w => w.fondo === 'cordolo')
-    ? (Math.random() - 0.5) * 0.02 * Math.min(1, Math.abs(auto.u) / 15)
-    : 0;
+  // cordoli, e le fughe tra le lastre del Karussell
+  auto.trema =
+    (auto.ruote.some(w => w.fondo === 'cordolo')
+      ? 0.02
+      : auto.ruote.some(w => w.fondo === 'cemento')
+        ? 0.012
+        : 0) *
+    (Math.random() - 0.5) *
+    Math.min(1, Math.abs(auto.u) / 15);
+  // coi cordoli sotto le ruote l'auto sale e si inclina di quanto sono alti
+  const A = appoggio(pista, auto);
+  Object.assign(auto, { y: A.y, corre: A.corre, piega: A.piega });
   // dal cofano la propria auto non si disegna
   disegno.gruppo.visible = !guarda && vista !== 1;
   disegno.aggiorna(auto, compressioni(auto));
@@ -741,7 +763,10 @@ function ciclo(ora) {
   }
 
   const vel = Math.hypot(auto.u, auto.v);
-  if (corre) suoni.aggiorna(auto);
+  if (corre) {
+    suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
+    suoni.aggiorna(auto);
+  }
   if (ora - ultimoCruscotto > 50) {
     ultimoCruscotto = ora;
     $('tempo').textContent = scriviTempo(giro.iniziato ? giro.tempo : 0);

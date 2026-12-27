@@ -62,7 +62,7 @@ function via(p) {
   room.minuti = p.minuti || 5;
   if (p.tipo === 'campionato') {
     room.tipo = 'campionato'; room.modo = 'giri';
-    room.campionato = { piste: calendario(room.pista, p.gare || 3), gara: 0, punti: {}, finito: false, prossimaAt: null };
+    room.campionato = { piste: calendario(room.pista, p.gare || 3, p.nurburgring), gara: 0, punti: {}, finito: false, prossimaAt: null };
   } else { room.tipo = 'singola'; room.modo = p.modo === 'tempo' ? 'tempo' : 'giri'; room.campionato = null; }
   avvia();
 }

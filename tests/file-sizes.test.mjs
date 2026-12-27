@@ -30,6 +30,8 @@ const BIG = {
 };
 // File di soli dati.
 const DATA = new Set([
+  'public/binotto-gt/luoghi.js', // coordinate vere attorno alle piste, scritte da scripts/luoghi-piste.py
+  'public/binotto-gt/nordschleife.js', // 25 km di pista misurati, scritti da scripts/nordschleife.py
   'public/simulator/geometry.js',
   'public/zona/map-deserto.js',
   'public/sbinno-kart/pista-kartodromo.js',

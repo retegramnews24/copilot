@@ -4,7 +4,7 @@
 // Se un file non arriva si usa l'auto fatta nel codice (auto3d.js).
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
-import { creaAuto } from './auto3d.js?v=9a06b8ebda';
+import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
 import { VEICOLI } from './veicoli.js?v=6da56f558b';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
@@ -169,8 +169,7 @@ async function creaVeicolo(chi, def, renderer) {
       vetri.opacity = si ? 0.08 : scuro;
     },
     aggiorna(stato, compressioni) {
-      gruppo.position.set(stato.x, 0, stato.z);
-      gruppo.rotation.y = stato.h;
+      appoggia(gruppo, stato);
       // la scocca si piega un po' più del vero, così si vede il peso che si sposta
       corpo.rotation.set((stato.pitch || 0) * 1.4, 0, (stato.roll || 0) * 1.4, 'YXZ');
       const media = compressioni ? compressioni.reduce((a, b) => a + b, 0) / 4 : 0;

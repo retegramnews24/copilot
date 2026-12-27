@@ -1,0 +1,159 @@
+// Binotto GT: erba, ghiaia, vie di fuga, corsia dei box, cartelli delle frenate e tunnel (docs/binotto-gt.md)
+import assert from 'node:assert/strict';
+import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
+import { fondo, localizza, urtaBarriere } from '../public/binotto-gt/pista.js';
+import { FUGHE } from '../public/binotto-gt/fughe.js';
+
+const SENZA_GHIAIA = ['canada', 'interlagos', 'monaco'];
+for (const { id, lunga } of PISTE.slice(1)) {
+  const pista = pistaDa(id),
+    n = pista.punti.length,
+    conta = {};
+  // le due piste lunghe hanno le loro in nordschleife.js
+  assert.equal(!!FUGHE[id], id !== 'monaco' && !lunga, id + ': vie di fuga misurate');
+  for (let i = 0; i < n; i += 4)
+    for (const lato of [1, -1]) {
+      const p = pista.punti[i];
+      for (let d = 1.6; d < (lato > 0 ? p.erbaSx : p.erbaDx); d += 3) {
+        const f = fondo(pista, p.x + p.sx * lato * (p.mezza + d), p.z + p.sz * lato * (p.mezza + d), i);
+        conta[f.tipo] = (conta[f.tipo] || 0) + 1;
+        assert.ok(f.presa > 0.4 && f.rotola < 0.2, id + ': da qui si riparte sempre');
+      }
+    }
+  assert.equal(!!conta.ghiaia, !SENZA_GHIAIA.includes(id), id + ": ghiaia dove c'è davvero");
+  assert.ok(conta.fuga > 20 || id === 'nordschleife', id + ': asfalto di fuga');
+  assert.equal(!!conta.erba, id !== 'monaco', id + ': erba');
+  // le barriere non fanno scalini contro cui sbattere di muso (Monaco e i tornanti si stringono di più)
+  for (let i = 0; i < n; i++)
+    for (const lato of ['erbaSx', 'erbaDx'])
+      assert.ok(
+        Math.abs(pista.punti[(i + 1) % n][lato] - pista.punti[i][lato]) < 3,
+        `${id}: scalino a ${i * 2} m`
+      );
+  // cartelli: almeno 4 frenate vere, all'esterno della curva, abbastanza lontane da non mescolarsi
+  assert.ok(pista.frenate.length >= 4, id + ': frenate');
+  for (const f of pista.frenate) {
+    assert.ok(f.da - f.a >= 45, id + ': si frena davvero');
+    const dopo = pista.punti.slice(f.i, f.i + 40).map(p => p.curva);
+    assert.ok(
+      Math.max(...dopo.map(c => -c * f.lato)) > 1 / 250,
+      `${id}: cartello all'esterno a ${f.i * 2} m`
+    );
+  }
+  const box =
+    pista.punti.filter(p => [1, -1].some(l => p.fasce[l].some(f => f[0] === 6))).length * pista.passo;
+  if (id === 'monaco' || id === 'nordschleife') assert.equal(box, 0);
+  else assert.ok(box > 550 && box < (id === 'spa' ? 1610 : 1100), `${id}: corsia dei box di ${box} m`);
+  // l'effetto del tunnel: solo dove c'è, cresce piano
+  assert.equal(
+    pista.punti.some(p => p.chiuso > 0),
+    id === 'monaco',
+    id + ': tunnel'
+  );
+}
+// Spa, gare GT: la corsia passa a destra dell'Eau Rouge e rientra dopo il Raidillon, senza interrompersi né toccare i muri
+const spa = pistaDa('spa').punti.filter(p => p.fasce[-1].some(f => f[0] === 6));
+assert.ok(Math.abs(spa.length * 2 - 1602) < 6);
+const fine = Math.max(...spa.filter(p => p.s < 3000).map(p => p.s));
+assert.ok(fine > 1390 && fine < 1440);
+for (const p of spa) {
+  const [, da, a] = p.fasce[-1].find(f => f[0] === 6);
+  assert.ok(a > da && a < p.erbaDx, 'corsia dei box di Spa a ' + p.s.toFixed(0) + ' m');
+  if (p.s > 760 && p.s < 1365)
+    assert.ok(a - da > 3.4 && da > 1, 'staccata dalla pista a ' + p.s.toFixed(0) + ' m');
+}
+// il muretto di Spa: dalla Source a prima dell'Eau Rouge non si passa, né dalla pista ai box né al contrario; in corsia ci
+// si sta; prima e dopo è aperto
+{
+  const pista = pistaDa('spa'),
+    prova = (s, d, versoDestra) => {
+      const i = Math.round(s / pista.passo),
+        p = pista.punti[i],
+        l = -(p.mezza + d),
+        auto = {
+          x: p.x + p.sx * l,
+          z: p.z + p.sz * l,
+          h: Math.atan2(p.tx, p.tz),
+          u: 40,
+          v: versoDestra,
+          r: 0,
+          indice: i
+        };
+      let botte = 0;
+      for (let k = 0; k < 60; k++) {
+        auto.x += (Math.sin(auto.h) * auto.u + Math.cos(auto.h) * auto.v) / 60;
+        auto.z += (Math.cos(auto.h) * auto.u - Math.sin(auto.h) * auto.v) / 60;
+        if (urtaBarriere(pista, auto) > 0.5) botte++;
+      }
+      const q = localizza(pista, auto.x, auto.z, auto.indice);
+      return { botte, d: -q.lat - q.p.mezza };
+    };
+  // (`v` positivo sposta verso sinistra)
+  for (const s of [400, 500, 620, 700, 780, 850]) {
+    const fuori = prova(s, -3, -12),
+      dentro = prova(s, 6, 12);
+    assert.ok(fuori.botte && fuori.d < 0, `muretto a ${s} m, dalla pista: ${fuori.d}`);
+    assert.ok(dentro.botte && dentro.d > 2, `muretto a ${s} m, dai box: ${dentro.d}`);
+  }
+  assert.ok(prova(320, -3, -8).d > 2, 'prima del muretto è aperto');
+  for (const p of pista.punti.filter(p => p.muretto)) {
+    const [, da, a] = p.fasce[-1].find(f => f[0] === 6);
+    assert.ok(p.muretto.a < da + 0.05, 'la corsia comincia dietro il muretto a ' + p.s.toFixed(0) + ' m');
+    assert.ok(
+      (da + a) / 2 > p.muretto.a + p.muretto.largo,
+      "in corsia ci sta un'auto a " + p.s.toFixed(0) + ' m'
+    );
+  }
+}
+// Eau Rouge e Raidillon copiati dalla foto: muri veri, onde dipinte dove si guida come sull'asfalto, prato all'interno
+{
+  const pista = pistaDa('spa'),
+    a = s => pista.punti[Math.round(s / pista.passo)],
+    che = (s, d) => {
+      const p = a(s),
+        l = Math.sign(d) * (p.mezza + Math.abs(d));
+      return fondo(pista, p.x + p.sx * l, p.z + p.sz * l, pista.punti.indexOf(p)).tipo;
+    };
+  for (const [s, sx, dx] of [
+    [942, 9, 9],
+    [1020, 23.8, 20],
+    [1140, 33.6, 18],
+    [1240, 16.2, 21.6],
+    [1370, 3.6, 8.5]
+  ])
+    assert.ok(
+      Math.abs(a(s).erbaSx - sx) < 1 && Math.abs(a(s).erbaDx - dx) < 1,
+      `Eau Rouge: muri a ${s} m: ${a(s).erbaSx}, ${a(s).erbaDx}`
+    );
+  assert.equal(che(1020, 10), 'fuga', 'onde rosse e gialle');
+  assert.equal(che(1240, 6), 'fuga', 'fascia verde');
+  assert.equal(che(1240, -10), 'fuga', 'onde del Raidillon');
+  assert.equal(che(1000, -8), 'erba', "prato tra la pista e l'uscita dei box");
+  assert.equal(che(1000, -18), 'fuga', 'uscita dei box');
+  assert.equal(che(890, 8), 'erba');
+}
+const T = pistaDa('monaco').punti;
+assert.equal(T[852].chiuso, 1);
+for (let i = 0; i < T.length; i++)
+  assert.ok(Math.abs(T[(i + 1) % T.length].chiuso - T[i].chiuso) < 0.2, 'senza salti');
+// il traguardo dov'è davvero: metri da lì a dove comincia la prima curva (il primo cartello è 200 m prima)
+for (const [id, prima] of Object.entries({
+  spa: 240,
+  suzuka: 346,
+  canada: 240,
+  nurburgring: 366,
+  silverstone: 252,
+  monaco: 158
+})) {
+  const s = pistaDa(id).frenate[0].i * pistaDa(id).passo;
+  assert.ok(Math.abs(s - prima) < 25, `${id}: prima frenata a ${s.toFixed(0)} m dal traguardo`);
+}
+// le curve non si accorciano: ogni giro è lungo come quello vero (Monaco era 123 m più corta) e la S dopo il tunnel di
+// Monaco c'è: sinistra, poi destra
+for (const { id, km } of PISTE.slice(1))
+  assert.ok(Math.abs(pistaDa(id).lunghezza / (km * 1000) - 1) < 0.012, id + ': giro lungo come quello vero');
+const esse = T.filter(p => p.s > 2040 && p.s < 2170).map(p => p.curva);
+const sinistra = esse.indexOf(Math.max(...esse)),
+  destra = esse.indexOf(Math.min(...esse));
+assert.ok(esse[sinistra] > 1 / 40 && esse[destra] < -1 / 40 && sinistra < destra, 'la S dopo il tunnel');
+console.log('Binotto GT, erba ghiaia e vie di fuga: ok');
