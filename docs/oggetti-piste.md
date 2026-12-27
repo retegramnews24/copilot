@@ -12,8 +12,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 2 | Ruota panoramica | Suzuka | **approvata** (27 dicembre 2026) |
 | 3 | Monumento a Senna al Tamburello | Imola | **approvato** (27 dicembre 2026) |
 | 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | richiesta del proprietario: si riusa quella di Suzuka, da preparare dopo Senna |
-| 4 | Podio sospeso sulla corsia dei box | Monza | da guardare dal proprietario |
-| 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | |
+| 4 | Podio sospeso sulla corsia dei box | Monza | **approvato** (27 dicembre 2026) |
+| 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | da guardare dal proprietario |
 | 6 | Casinò | Monaco | |
 | 7 | Yacht e barche del porto | Monaco | |
 | 8 | Biosfera dell'Expo 67 | Canada | |
@@ -79,3 +79,21 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
   sono scritte «Monza» e «Gran Premio d'Italia»; bandiere dei vincitori a scelta.
 - Nel gioco: la passerella va accorciata o allungata fino alla parete dei box della pista (`Y_BOX` nello script). Sotto
   restano più di 5 m liberi. Circa 29.000 triangoli: ne serve una versione leggera per quando è lontano.
+
+## 5. Curva sopraelevata di Monza
+
+- `blender/sopraelevata-monza.blend`, fatto da `blender/sopraelevata_monza_build.py`, **sulle foto vere** (miniature di
+  YouTube). È solo scenario, **non si percorre** (il proprietario è d'accordo): si vede dove la pista le passa sotto e tra
+  gli alberi.
+- **A pezzi:** ognuno copre 4,5 gradi (24,2 m sul bordo interno, raggio 308 m, lo stesso arco che c'è già nel gioco). Due
+  pezzi pieni da alternare, `pieno_a` e `pieno_b`, e quattro di attacco, da piatto a pendenza piena. Curva di 180 gradi: 4
+  attacchi, 32 pieni, 4 attacchi specchiati. Lo script controlla che i bordi combacino.
+- **Come l'originale:** profilo sempre più ripido fino a 38,69 gradi (cifra letta in un video sulla vecchia pista), lastroni di
+  cemento con crepe, rappezzi, muschio e colate scure, riga arancione consumata, guardrail sul ciglio su paletti corti,
+  foglie secche al piede.
+- **Non fedele:** larghezza (12,5 m) e altezza del ciglio (4,45 m) stimate; **retro coi pilastri ricostruito senza foto**: si sa
+  solo che la pista del 1955 sta su strutture in cemento armato.
+- **Nel gioco oggi** il profilo fatto nel codice (`0,06 × d²` in `particolari.js`) arriva a circa 54 gradi: più ripido del vero.
+  Da correggere quando entra questo modello. Il ponte sul Serraglio non è compreso.
+- Circa 8.500 triangoli per pezzo, 40 pezzi con le stesse 6 forme: da disegnare come copie, con una versione leggera per quando
+  sono lontani. In «Vista» la curva intera montata, prato, alberi e due persone: non si esportano.
