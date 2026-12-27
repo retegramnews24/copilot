@@ -1,6 +1,11 @@
 # Binotto GT: i cordoli veri letti sulle foto aeree ufficiali (docs/binotto-gt.md, «Cordoli»). Scrive
 # public/binotto-gt/cordoli-misure.js: di ogni cordolo lato, inizio, fine e larghezza. Le foto, tutte libere:
 #   nurburgring e le due lunghe  DOP20, 20 cm        ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0
+#   hockenheim                   DOP20, 20 cm        LGL-BW, dl-de/by-2-0, www.lgl-bw.de
+#   spa                          primavera 2025      Service public de Wallonie (SPW)
+#   barcellona                   2025, 25 cm         Institut Cartogràfic i Geològic de Catalunya
+#   redbullring                  30 cm               basemap.at
+#   suzuka                       circa 50 cm         Geospatial Information Authority of Japan (GSI), seamlessphoto
 # Serve Python 3 con numpy, scipy, pyproj, rasterio, e node. Uso, dalla cartella del repo:
 #   python scripts/cordoli-piste.py <cartella> <pista>...   (le foto restano nella cartella; quelle del Nürburgring le
 #                                                             scarica scripts/nordschleife.py, cartella dop)
@@ -18,7 +23,19 @@ RADICE=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USCITA=os.path.join(RADICE,'public/binotto-gt/cordoli-misure.js')
 IDS={'spa':'be-1925','suzuka':'jp-1962','barcellona':'es-1991','hockenheim':'de-1932','nurburgring':'de-1927','redbullring':'at-1969'}
 LUNGHE=('nurburgring-intero','nordschleife')
-EPSG={'nurburgring':25832,'nurburgring-intero':25832,'nordschleife':25832}
+EPSG={'spa':31370,'barcellona':25831,'hockenheim':25832,'redbullring':25833,'suzuka':32653,'nurburgring':25832,'nurburgring-intero':25832,'nordschleife':25832}
+AZZURRI=('hockenheim',) # blocchi azzurri e bianchi, non rossi
+# Letti a occhio sulla stessa foto raddrizzata, dove il lettore sbaglia (blocchi troppo fitti, vernice rossa accanto, muretti
+# rossi e gialli): [lato, da, a, largo]. TUTTI: solo questi; TOGLI: [lato, un metro del cordolo falso]; METTI: in più
+TUTTI={
+    'spa':[[-1,238,268],[1,270,407],[1,898,942],[-1,946,1095],[1,995,1178],[-1,1187,1283],[1,2155,2253],[-1,2243,2327],[1,2312,2406],[-1,2397,2565],[1,2425,2492],[1,2560,2666],[1,2788,2858],[-1,2832,3012],[1,2983,3066],[-1,3060,3137],[1,3147,3190],[-1,3195,3292],[-1,3537,3636],[1,3628,3748],[-1,3750,3908],[1,3857,4011],[-1,3994,4095],[1,4256,4590],[-1,4310,4450],[-1,4590,4655],[1,4736,4776],[-1,4767,4865],[1,4850,4977],[-1,4969,5163],[1,5085,5560],[1,6038,6090],[-1,6112,6175],[-1,6325,6364],[1,6525,6688],[-1,6596,6617],[-1,6688,6773]],
+    'suzuka':[[-1,364,418],[1,441,488,2],[-1,511,580],[1,604,666,2],[1,797,840],[-1,881,944],[1,973,1002],[1,1033,1135],[-1,1176,1333],[1,1330,1366],[1,1434,1497],[-1,1513,1560],[-1,1978,2000],[1,2013,2114,2],[-1,2134,2177],[1,2173,2239],[-1,2459,2505],[1,2582,2651],[-1,2652,2720],[-1,3229,3320],[1,3480,3529],[-1,3546,3612,2],[1,3636,3711],[-1,3786,3868,2],[1,4632,4680],[-1,4756,4889,2],[-1,5076,5095],[1,5124,5152],[-1,5154,5225]],
+    'barcellona':[[1,468,686],[-1,691,755],[1,778,849],[-1,918,1250],[1,1320,1535],[-1,1548,1780],[1,1778,1845],[-1,1855,1968],[1,1960,2051],[-1,2052,2130],[-1,2350,2402],[1,2390,2460],[-1,2455,2539],[1,2548,2685],[-1,2695,2818],[1,2832,2975],[-1,3075,3325],[1,3335,3552],[-1,3555,3742],[1,3735,3872],[-1,3887,4081],[1,4011,4145],[-1,4169,4290],[1,4280,4422]]
+}
+TOGLI={'redbullring':[[-1,877]],'hockenheim':[[1,310],[-1,2660],[1,3309],[1,4177],[1,4240]]}
+METTI={'redbullring':[[-1,316,336],[1,345,412]],'hockenheim':[[1,299,361,3],[1,362,428,1.5],[-1,2682,2720],[1,3085,3235],[1,4172,4253]]}
+TIPICHE={'spa':1.5,'suzuka':1.1,'barcellona':1.5} # larghezza di quelli letti a occhio, quando non è scritta
+BLOCCHI={'spa':2.4,'suzuka':.85,'barcellona':1.75} # metri di un blocco, dove il lettore non lo misura bene
 PER=4 # misure per punto della pista: una ogni mezzo metro
 LATO=np.arange(-24,24.01,.1)
 
@@ -70,7 +87,43 @@ def dop(X,Y):
         S[b][m]=np.stack([mc(im[k],[c-R[0][0]-.5,r-R[1][0]-.5],order=1,mode='nearest') for k in range(3)],-1)
     with ThreadPoolExecutor(4) as ex: list(ex.map(lambda a:uno(*a),[(f,slice(i,i+400)) for f in sorted(glob.glob('dop/*.jp2')) for i in range(0,len(X),400)]))
     return S
-FOTO={k:dop for k in('nurburgring',)+LUNGHE}
+# foto chieste a un servizio a quadri: `chiede(i,j)` dà l'indirizzo del quadro, `m` i metri di un quadro, `da` lo 0 dei quadri
+# (in alto a sinistra), `sist` le coordinate del servizio. I quadri restano nella cartella: la seconda volta non si scaricano
+def quadri(nome,epsg,sist,m,da,chiede):
+    def leggi_foto(X,Y):
+        from PIL import Image
+        import io
+        if sist!=epsg:
+            from pyproj import Transformer
+            X,Y=Transformer.from_crs(epsg,sist,always_xy=True).transform(X,Y)
+        os.makedirs(nome,exist_ok=True);u=(X-da[0])/m;v=(da[1]-Y)/m;i,j=np.floor(u).astype(int),np.floor(v).astype(int);S=np.zeros(X.shape+(3,),'u1')
+        def uno(q):
+            f=os.path.join(nome,'%d_%d.jpg'%q)
+            if not os.path.exists(f):
+                for prova in range(4):
+                    try:
+                        with urlopen(chiede(*q),timeout=60) as r: b=r.read()
+                        Image.open(io.BytesIO(b)).load();open(f,'wb').write(b);break
+                    except Exception as e: errore=e
+                else: raise RuntimeError(str(errore)+' '+chiede(*q))
+            im=np.asarray(Image.open(f).convert('RGB'));h=(i==q[0])&(j==q[1]);z=len(im)
+            S[h]=np.stack([mc(im[...,k],[(v[h]-q[1])*z-.5,(u[h]-q[0])*z-.5],order=1,mode='nearest') for k in range(3)],-1)
+        with ThreadPoolExecutor(4) as ex: list(ex.map(uno,sorted(set(zip(i.ravel().tolist(),j.ravel().tolist())))))
+        return S
+    return leggi_foto
+WMS=lambda base,q,m=200,z=1000:lambda i,j:base+f'&BBOX={i*m},{-(j+1)*m},{(i+1)*m},{-j*m}&WIDTH={z}&HEIGHT={z}&'+q
+MONDO=20037508.342789244
+def mattonelle(nome,epsg,zoom,url): return quadri(nome,epsg,3857,2*MONDO/2**zoom,(-MONDO,MONDO),lambda i,j:url.format(z=zoom,x=i,y=j))
+GET='SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&FORMAT=image/jpeg'
+SPA='https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/%s/MapServer/export?f=image&format=jpg'%os.environ.get('ANNO_SPA','ORTHO_2025_PRINTEMPS')
+FOTO={
+    'spa':quadri('spa-'+os.environ.get('ANNO_SPA','ORTHO_2025_PRINTEMPS'),31370,31370,200,(0,0),lambda i,j:SPA+f'&bbox={i*200},{-(j+1)*200},{(i+1)*200},{-j*200}&bboxSR=31370&imageSR=31370&size=1000,1000'),
+    'barcellona':quadri('barcellona',25831,25831,200,(0,0),WMS('https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms?'+GET,'LAYERS=ortofoto_25cm_color_2025&SRS=EPSG:25831')),
+    'hockenheim':quadri('hockenheim',25832,25832,200,(0,0),WMS('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C?'+GET,'LAYERS=IMAGES_DOP_20_RGB&SRS=EPSG:25832')),
+    'redbullring':mattonelle('redbullring',25833,19,'https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg'),
+    'suzuka':mattonelle('suzuka',32653,18,'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'),
+    **{k:dop for k in('nurburgring',)+LUNGHE}
+}
 
 
 # il mezzo e la mezza larghezza veri della strada nella foto (dal mezzo del gioco, a sinistra +): le due righe bianche con
@@ -100,13 +153,14 @@ def bordi(S,mez):
 
 
 # i cordoli: [lato, da, a, largo, distanza dal bordo, metri di un rosso più un bianco]
-def leggi(S,mez,sposta,ds,LAT0=-24.,dl=.1,dentro=-1.8,fuori=2.6):
+def leggi(S,mez,sposta,ds,blu=False,LAT0=-24.,dl=.1,dentro=-1.8,fuori=2.6):
     N=len(S);nl=S.shape[1];OFF=np.arange(dentro,fuori,.1);esce=[]
     for lato in(1,-1):
         l=(mez[:,None]+OFF)*lato+sposta[:,None];j=(l-LAT0)/dl;j0=np.clip(j.astype(int),0,nl-2);f=(j-j0)[...,None];r=np.arange(N)[:,None]
         Q=S[r,j0]*(1-f)+S[r,j0+1]*f;Q[np.abs(l)>-LAT0-.1]=0
         R,G,B=Q[...,0],Q[...,1],Q[...,2]
-        forza=np.clip((R-np.maximum(G,B))/np.maximum(R,1)/.12,0,2)*(R>40)*((G-B)<.10*R)
+        if blu: R,G,B=B,(G+R)/2,R # blocchi azzurri: l'azzurro al posto del rosso
+        forza=np.clip((R-np.maximum(G,B))/np.maximum(R,1)/.12,0,2)*(R>40)*((G-B)<(.3 if blu else .10)*R)
         tinta=u1(forza,3,axis=1);dove=tinta.argmax(1);ros=tinta.max(1)>.75
         # il rosso deve essere stretto come un cordolo: niente macchie larghe (terra, tetti, gomme)
         ros&=(forza>.5).sum(1)*.1<2.4
@@ -185,9 +239,12 @@ def misura(id):
     mez=I(4)
     if D.get('mappa'): c,w=np.zeros(N),mez
     else: c,w=bordi(S,P[:,4]);print(id,'strada nella foto: spostata di',np.percentile(np.abs(c),[50,95]).round(1),'m, larga',np.percentile(2*w,[5,50,95]).round(1))
-    C=leggi(S.astype('f4'),w,c,ds);b=buio(S,w,c,ds);v=[q for q in C if q[5]]
+    C=leggi(S.astype('f4'),w,c,ds,id in AZZURRI);b=buio(S,w,c,ds);v=[q for q in C if q[5]]
     tipica=float(np.median([q[3] for q in C if q[3]>.6])) # dove il rosso è troppo debole per misurarne la larghezza
     for q in C: q[3]=round(q[3] if q[3]>.6 else tipica,2)
+    if id in TUTTI: C=[];tipica=TIPICHE[id]
+    C=[q for q in C if not any(q[0]==l and q[1]<=m<=q[2] for l,m in TOGLI.get(id,[]))]
+    C=sorted(C+[[q[0],float(q[1]),float(q[2]),q[3] if len(q)>3 else round(tipica,2),0,0] for q in TUTTI.get(id,[])+METTI.get(id,[])],key=lambda q:q[1])
     print(id,len(C),'cordoli,',round(sum(q[2]-q[1] for q in C)),'m; lunghi',np.percentile([q[2]-q[1] for q in C],[5,50,95]).round(),'larghi',np.percentile([q[3] for q in C],[5,50,95]).round(2),'rosso più bianco',np.median([q[5] for q in v]),'m; al buio',sum(q[2]-q[1] for q in b),'m')
     if os.environ.get('VEDI'): # la foto raddrizzata con sopra le misure, per controllare a occhio
         im=S.copy()
@@ -196,7 +253,10 @@ def misura(id):
                 for d in(-2,3):
                     j=int((q[0]*(w[k]+d)+c[k]+24)*10);im[k,j:j+3]=(0,60,255)
         np.save('vista-'+id+'.npy',im)
-    return {'cordoli':[[q[0],q[1],q[2],q[3],dove(P,D['passo'],q)] for q in C],'buio':b,'colore':round(float(np.median([q[5] for q in v]))/2,2),'certa':bool(D.get('mappa'))}
+    C=[[*q[:4],dove(P,D['passo'],q)] for q in C]
+    for q in C: # attaccato a uno d'uscita (cambia solo la larghezza): è ancora uscita
+        if q[4]==2 and any(p[0]==q[0] and p[4]==1 and 0<=q[1]-p[2]<3 for p in C): q[4]=1
+    return {'cordoli':C,'buio':b,'colore':round(BLOCCHI.get(id) or float(np.median([q[5] for q in v]))/2,2),'certa':True}
 
 
 if __name__=='__main__':
@@ -209,9 +269,11 @@ if __name__=='__main__':
     with open(USCITA,'w',newline='\n',encoding='utf8') as f:
         f.write("""// Binotto GT, i cordoli misurati sulle foto aeree (docs/binotto-gt.md, «Cordoli»): file scritto da
 // scripts/cordoli-piste.py, non si modifica a mano. cordoli: [lato (1 sinistra), da, a (metri dal traguardo), larghezza in
-// metri, 0 interno 1 uscita 2 entrata]; buio: [lato, da, a], tratti coperti da alberi; colore: metri di un blocco rosso;
+// metri, 0 interno 1 uscita 2 entrata]; buio: [lato, da, a], tratti coperti da alberi; colore: metri di un blocco colorato;
 // certa: la linea del gioco è quella della foto, quindi dove non si vede un cordolo non c'è.
-// Foto: ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 (www.lvermgeo.rlp.de), dati elaborati.
+// Foto (dati elaborati): ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 (www.lvermgeo.rlp.de), le tre Nürburgring; LGL-BW,
+// dl-de/by-2-0 (www.lgl-bw.de), Hockenheim; SPW (geoportail.wallonie.be), Spa; Institut Cartogràfic i Geològic de
+// Catalunya, Barcellona; basemap.at, Red Bull Ring; GSI Japan (maps.gsi.go.jp), Suzuka.
 /* prettier-ignore */
 export const MISURE = {
 """+''.join(f"  '{k}': {{ cordoli: {riga(v['cordoli'])}, buio: {riga(v['buio'])}, colore: {v['colore']}, certa: {str(v['certa']).lower()} }},\n" for k,v in tutte.items())+'};\n')

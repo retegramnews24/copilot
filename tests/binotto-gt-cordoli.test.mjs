@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { PISTE, pistaDa } from '../public/binotto-gt/circuiti.js';
 import { appoggio, fondo, terreno } from '../public/binotto-gt/pista.js';
 import { TIPI, curveDi, profilo, rialzo } from '../public/binotto-gt/cordoli.js';
+import { MISURE } from '../public/binotto-gt/cordoli-misure.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
 // le forme: partono a filo dell'asfalto e arrivano all'altezza delle norme
@@ -25,10 +26,11 @@ for (const { id } of PISTE) {
     n = P.length,
     L = pista.lunghezza;
   assert.ok(pista.cordoli.length >= 12, id + ': cordoli');
+  assert.ok(pista.coloreCordoli > 0 && pista.tinteCordoli?.length === 2, id + ': colori dei blocchi');
   for (const q of pista.cordoli) {
     const dove = `${id}, ${q.dove} a ${q.da.toFixed(0)} m`,
       lungo = q.a - q.da;
-    assert.ok(lungo >= 5 && lungo < 420, `${dove}: lungo ${lungo.toFixed(1)}`);
+    assert.ok(lungo >= 5 && lungo < 500, `${dove}: lungo ${lungo.toFixed(1)}`);
     assert.ok(q.largo >= 0.4 && q.largo <= 3, `${dove}: largo ${q.largo}`);
     for (const f of [0.1, 0.3, 0.5, 0.8, 1])
       assert.ok(Math.abs(profilo(q, f).k) < 0.2, dove + ': inclinazione da cordolo');
@@ -61,8 +63,8 @@ for (const { id } of PISTE) {
         assert.ok(Math.abs(h(0.1) - h(0)) < 0.025, `${id}: gradino a ${P[i].s.toFixed(0)} m`);
       }
     }
-  // ogni curva stretta ha il suo cordolo all'interno (non il Karussell; non dove il muro tocca la strada)
-  if (!pista.mappa && id !== 'monaco')
+  // sulle piste non misurate ogni curva stretta ha il suo cordolo all'interno (non il Karussell; non dove il muro tocca la strada)
+  if (!MISURE[id] && id !== 'monaco')
     for (const c of curveDi(pista).filter(c => c.raggio < 90)) {
       const s = c.fatta(0.5) % L;
       assert.ok(

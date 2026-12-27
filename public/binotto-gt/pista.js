@@ -3,7 +3,7 @@
 // tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
 // prima delle barriere.
 
-import { mettiCordoli, rialzo } from './cordoli.js?v=a4d81884cf';
+import { mettiCordoli, rialzo } from './cordoli.js?v=15027b2b98';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
 const PASSO = 2;
@@ -457,6 +457,7 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     frenate,
     cordoli: conCordoli.cordoli,
     coloreCordoli: conCordoli.coloreCordoli,
+    tinteCordoli: conCordoli.tinteCordoli,
     salite: !!def.quote,
     ponti: ponti.map(({ i, k }) =>
       punti[i].y < punti[k].y ? { sotto: i, sopra: k } : { sotto: k, sopra: i }

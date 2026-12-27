@@ -2,7 +2,7 @@
 // Ogni cordolo ha un inizio e una fine in metri dal traguardo, un lato (1 sinistra, -1 destra), una larghezza e un tipo, cioè
 // la forma di traverso. Dove una pista è stata misurata sulle foto aeree valgono le misure (cordoli-misure.js); dove no, i
 // cordoli si mettono curva per curva con le regole qui sotto e con le misure pubblicate di quel circuito (NOTE).
-import { MISURE } from './cordoli-misure.js?v=a0e942033b';
+import { MISURE } from './cordoli-misure.js?v=5013343d13';
 
 // Forma di traverso: [parte della larghezza (0 bordo della strada, 1 dietro), altezza in metri]. Le prime tre sono quelle
 // delle norme FIA per i disegni dei circuiti: «Vallelunga» sale piano fino a 5 cm (interno delle curve), «smussato» sale
@@ -38,6 +38,8 @@ export const TIPI = {
     [1, -0.025]
   ]
 };
+// i colori dei blocchi, dove le foto non mostrano rosso e bianco
+const COLORI = { spa: ['#d42a24', '#f0c63a'], hockenheim: ['#3c9fd0', '#f2f0ea'] };
 export const RAMPA = 2; // metri: in testa e in coda il cordolo nasce e muore piano, senza gradino
 const DIETRO = 0.3, // dietro un cordolo alto si torna alla quota del prato in 30 cm
   RISALE = 2; // dietro uno che scende il terreno torna alla quota della strada in 2 m
@@ -167,6 +169,8 @@ export function cordoliDi(pista, id) {
   const L = pista.lunghezza,
     M = MISURE[id],
     note = NOTE[id]?.tutti || {},
+    // la nota di una curva sola vale anche sui misurati che ci cadono dentro
+    nota = (dove, da, a) => NOTE[id]?.curve?.find(([x, y, d]) => d === dove && da < y && a > x)?.[3],
     veri = (M?.cordoli || []).map(([lato, da, a, largo, d]) => ({
       dove: NOMI[d],
       lato,
@@ -174,7 +178,8 @@ export function cordoliDi(pista, id) {
       a,
       tipo: note[NOMI[d]]?.tipo || FORME[NOMI[d]],
       largo,
-      misurato: true
+      misurato: true,
+      ...nota(NOMI[d], da, a)
     })),
     regole = daRegole(pista, id).filter(
       q => !M || alBuio(q, M.buio, L) > 0.6 || (!M.certa && q.dove === 'interno' && q.raggio < 60)
@@ -205,7 +210,8 @@ export function cordoliDi(pista, id) {
 export function mettiCordoli(pista, id) {
   const { punti: P, passo, lunghezza: L } = pista,
     n = P.length;
-  pista.coloreCordoli = MISURE[id]?.colore || 2; // metri di un blocco rosso (circa 2 m sulle piste misurate)
+  pista.coloreCordoli = MISURE[id]?.colore || 2; // metri di un blocco (circa 2 m sulle piste misurate)
+  pista.tinteCordoli = COLORI[id] || ['#d42a24', '#f2f0ea'];
   for (const p of P) p.cordoli = { 1: null, [-1]: null };
   pista.cordoli = [];
   for (const q of cordoliDi(pista, id)) {

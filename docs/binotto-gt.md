@@ -473,9 +473,13 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
 
 | Piste | Posizione, lunghezza, larghezza | Altezza e inclinazione |
 | --- | --- | --- |
-| Nürburgring GP, intero, Nordschleife | misurate sulle foto aeree da 20 cm a punto (`cordoli-misure.js`); a regola dove gli alberi coprono | norme FIA |
-| Red Bull Ring, Barcellona, Spa, Imola, Monza, Melbourne | a regola; larghezze pubblicate per tre curve del Red Bull Ring | norme FIA, più i dati pubblicati per quel circuito (`NOTE`) |
-| Suzuka, Silverstone, Hockenheim, Interlagos, Montréal, Monaco, Autodromo | a regola: nessuna misura pubblicata trovata | norme FIA |
+| Nürburgring GP, intero, Nordschleife | misurate sulle foto aeree (20 cm a punto); a regola dove gli alberi coprono | norme FIA |
+| Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
+| Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m) | norme FIA, più i dati pubblicati (`NOTE`) |
+| Imola, Monza, Melbourne | a regola | norme FIA, più i dati pubblicati (`NOTE`) |
+| Silverstone, Interlagos, Montréal, Monaco, Autodromo | a regola: nessuna misura trovata | norme FIA |
+
+L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
 
 - **Forme** (`TIPI`, dalle norme FIA per i disegni dei circuiti): *Vallelunga* sale piano a +5 cm (interno); *smussato* sale
   dritto e finisce in piano a +5 cm (interno, Monza); *Melbourne* o negativo scende a -5 cm (uscita); *doppio negativo*
@@ -485,9 +489,15 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
   12-50 m sul rettilineo (di più se si esce forte), entrata solo nelle curve strette dopo un rettilineo. Larghi 1,2 m
   dentro e in entrata, 2 m in uscita (la misura usuale delle piste di Formula 1); Monaco 0,8 e 1 m, stretta tra i muri.
 - **Misura sulle foto:** `python scripts/cordoli-piste.py <cartella> <pista>…` raddrizza la foto lungo la pista e cerca i
-  blocchi rossi e bianchi. GP 33 cordoli, intero 149, Nordschleife 112, larghi circa 1,2 m; rosso più bianco 5,8 m sul GP e
-  4 m sulla Nordschleife. Un bordo può sbagliare di 20-40 cm di traverso e di un paio di metri in lunghezza. Il
-  Karussell resta senza cordoli.
+  blocchi colorati (`cordoli-misure.js`). Le letture a occhio sono nello script (`TUTTI`, `TOGLI`, `METTI`), controllate col
+  passo dei blocchi. Un bordo può sbagliare di 20-40 cm di traverso (di più a Suzuka) e di un paio di metri in lunghezza.
+  Il Karussell resta senza cordoli.
+- **Colori e blocchi veri:** Spa rossi e gialli da 2,4 m, Hockenheim azzurri e bianchi da 2,5 m, Suzuka fitti da 0,85 m,
+  Barcellona da 1,75 m, Red Bull Ring da 2,5 m, Nürburgring GP da 2,9 m, Nordschleife da 2 m. Le file verdi e bianche dietro
+  alcuni cordoli non ci sono.
+- **Foto delle altre piste:** servizi delle regioni e degli stati, aperti nella rete dell'ambiente col sì del proprietario; i
+  crediti sono nel menu del gioco. Per Imola, Monza, Silverstone, Monaco, Melbourne, Montréal e Interlagos servirebbe un
+  servizio simile.
 - **Fonti:** [FIA, disegni dei circuiti](https://www.fia.com/sites/default/files/regulation/file/List%20of%20Requirements%20for%20the%20Circuit%20Drawing%20-%20published%20on%2018.12.2012_0.pdf),
   [doppio cordolo](https://www.autosport.com/f1/news/f1-track-limits-solutions-being-explored-by-the-fia-4998515/4998515/),
   [Red Bull Ring](https://www.autosport.com/f1/news/why-new-perfect-red-bull-ring-kerb-solution-could-banish-f1s-track-limits-problem/10627868/),
@@ -495,7 +505,7 @@ massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: l
   [Monza](https://www.motorsport.com/f1/news/how-the-controversial-kerb-changes-have-really-altered-monza/10649313/),
   [Imola](https://www.autosport.com/f1/news/imola-brings-back-gravel-traps-to-help-drive-away-f1s-track-limits-problem/10611372/),
   [Melbourne](https://the-race.com/formula-1/two-big-track-changes-melbourne-f1-crashes); molte lette solo nel riassunto della ricerca,
-  perché la rete della sessione non apriva i siti. Foto ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0.
+  perché la rete della sessione non apriva i siti.
 - **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.
 - **Guardarli:** `/_prova-gt-cordoli.html?pista=spa&n=4` (◀ ▶ per passare al successivo, «dall'alto»), con le misure scritte.
   Prova: `tests/binotto-gt-cordoli.test.mjs`.
