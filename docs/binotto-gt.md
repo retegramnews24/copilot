@@ -190,7 +190,7 @@ cornice (scelta del proprietario, con la sua foto).
 
 ## Piste, gara singola, campionato e Link (10 dicembre 2026, sera; scelte del proprietario)
 
-- **14 piste** (`public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
+- **14 piste** (16 dal 27 dicembre, vedi «Nürburgring»; `public/binotto-gt/circuiti.js`): l'Autodromo Binotto e le 13 di Binotto Simulator (Spa, Monza, Imola,
   Suzuka, Canada, Melbourne, Barcellona, Silverstone, Hockenheim, Nürburgring, Interlagos, Red Bull Ring, Monaco) con
   la stessa forma (`public/simulator/geometry.js`, disegno 1000 × 650) portata alla lunghezza vera, un punto di
   controllo ogni 22 m e una media leggera contro il tremolio. Traguardo all'origine e partenza verso +x; il rettilineo
@@ -204,7 +204,7 @@ cornice (scelta del proprietario, con la sua foto).
   altre come una media di 216 km/h (`giroMinimo`). Il giro migliore sul telefono è ricordato pista per pista.
 - **Nome del circuito in alto** nel gioco, sotto i tasti (in corsa «Campionato · gara 2/5 · Monza»).
 - **Sala d'attesa** (stanza della corsa): chi crea sceglie **gara singola** (pista; gara a giri 3/5/10 o miglior giro
-  5/10/15 minuti) o **campionato** (dalla pista scelta, 3, 5 o tutte le 14 gare in ordine di calendario, sempre a giri,
+  5/10/15 minuti) o **campionato** (dalla pista scelta, 3, 5 o tutte le gare in ordine di calendario, sempre a giri,
   **punti F1** 25-18-15-12-10-8-6-4-2-1 a chi ha fatto almeno un giro). Nel campionato la griglia va da chi ha meno
   punti; finita una gara si vedono la classifica della gara e quella del campionato e **la gara dopo parte da sola dopo
   20 secondi** sulla pista dopo; **5 gettoni solo a chi vince il campionato** (con almeno due piloti a punti e un primo
@@ -352,7 +352,7 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Valori scelti dal proprietario (26 dicembre, terzo giro: più realistica ma più semplice, «per alcuni può essere
   complicato»):** presa 128%, quanto scoda 120%, severità oltre il limite 140%, potenza 105%, severità fuori pista 60%,
   trail braking 120%, sospensioni 200%, **controsterzo e aiuto contro il testacoda a 0**, il resto 100%; effetti:
-  sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione 10, scie 30, paletti 5 (`PRONTI.Tuo`), schizzi
+  sfocatura 60, telecamera bassa 50, il mondo si allarga 100, vibrazione 10, scie 30 (`PRONTI.Tuo`), schizzi
   sullo schermo 100. Sono quelli di partenza (`VALORI`).
 - **Trail braking** (sua richiesta): il freno portato in curva dà presa, soprattutto davanti, e segue il peso della
   scocca (circa 1,6 g contro 1,43); col freno oltre metà a sterzo quasi pieno si perde il dietro, e mollando in tempo si
@@ -388,9 +388,9 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   **Nel gioco vanno nel menu di pausa vero.**
 - **Quando entra nel gioco:** il controllo di trazione (spento, leggero, pieno) resta scelta di chi gioca, nel menu.
 - **Sensazione di velocità** (`anteprima/_prova-gt-velocita.js`): **la telecamera non si allontana con la velocità**, dava
-  fastidio (proprietario). Sei effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto
-  resta nitida), telecamera bassa, il mondo che si allarga con l'auto grande uguale, vibrazione, scie nell'aria, paletti
-  a bordo pista (si attraversano). B sul pad o V: effetti sì o no.
+  fastidio (proprietario). Cinque effetti, ognuno col suo cursore, e quattro scelte pronte: sfocatura di movimento (l'auto
+  resta nitida), telecamera bassa, il mondo che si allarga con l'auto grande uguale, vibrazione, scie nell'aria. I
+  paletti a bordo pista sono stati **tolti** (proprietario: con edifici e il resto attorno non servono più). B sul pad o V: effetti sì o no.
 - **Urti** (sua richiesta, 27 dicembre: «realistico, soprattutto in base a dove colpisci o vieni colpito»).
   - `_prova-gt-urti.js`: l'auto è un rettangolo grande come il modello e il colpo si dà nel punto toccato, col peso, la
     distanza dal centro e l'attrito. Barriere di gomme (cedono e trattengono) e muri (Monaco, gallerie) sono diversi. Di
@@ -423,6 +423,9 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   (`_prova-gt-giri.js`, scritto da `node scripts/impara-piste-gt.mjs`, circa un minuto e mezzo: **da rifare se cambiano la
   fisica della GT o una pista**). Eau Rouge a circa 208, giro lanciato di Spa 2:27,8. Cursore «Bravura delle altre auto»:
   100% è il limite imparato. In gruppo può ancora mettere qualche ruota fuori.
+- **Piste lunghe del Nürburgring** con la fisica nuova: la strada è larga quanto dice `mezza` punto per punto e nelle curve
+  inclinate (`banca`) spinge verso l'interno e schiaccia l'auto. Karussell a circa 76 km/h; in piano, alla stessa velocità,
+  si finirebbe nel guardrail. Il pilota ha imparato anche queste due.
 - **Vibrazione del DualSense** (`_prova-gt-pad.js`): non è mai andata perché Chrome su Windows non la dà a questi pad. Ora si
   parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
   del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.
@@ -472,6 +475,42 @@ resta in piano.
   Pista nuova in `quote.js`: record da zero anche lì, senza fare altro.
 - Prova: `_prova-gt-guida.html` parte da Spa; a destra «Pista dopo», i tasti dei punti da guardare e il profilo (un clic
   porta in quel punto). In un file solo sotto 1 MB: `node scripts/pagina-sola.mjs _prova-gt-guida.html uscita.html`.
+
+## Nürburgring: tre configurazioni (27 dicembre 2026, richiesta del proprietario)
+
+«Facciamo GP, GP più Nord sarebbe intero, e solo Nordschleife», con salite e discese vere anche sulla Nordschleife.
+
+- **Tre piste:** Nürburgring GP (quella di prima, id `nurburgring`, non cambia), **Nürburgring intero** (Grand Prix e
+  Nordschleife come alla 24 Ore, `nurburgring-intero`, 25,4 km) e **Nordschleife** (`nordschleife`, 20,8 km, dalla T13).
+- **Misurate:** `public/binotto-gt/nordschleife.js`, scritto da `scripts/nordschleife.py`: linea, larghezza vera (8-9 m la
+  Nordschleife, 15 il rettilineo dei box) dalle foto aeree, quote dal rilievo laser a un metro (©GeoBasis-DE / LVermGeoRP,
+  dl-de/by-2-0: la riga dei crediti nel menu è obbligatoria), guardrail di OpenStreetMap. Lunghezza: 25.371 m contro
+  25.378 ufficiali; 20.770 contro 20.832. Dislivello 293 m, 521 m di salita per giro sulla Nordschleife, fino al 15%.
+- **Come sono fatte:** tre pezzi (`gp`, `t13`, `nord`), la parte in comune una volta sola; coordinate comuni, girate col
+  traguardo all'origine da `definizioneLunga` (`circuiti.js`). In `pista.js` ogni punto ha `mezza` (mezza strada), non più
+  sempre 6 m: usare quella, non `LARGHEZZA / 2`. Le prove di Binotto Rally fanno i loro punti senza `mezza`: vale 6 m.
+- **Luoghi:** un elenco solo, `LUOGHI.nordschleife`, per tutte e due. Solo queste due hanno il terreno vero tutto attorno
+  (una quota ogni 100 m). La scena è spezzata in pezzi da 500 m (`aPezzi`, `scena.js`): si disegna solo quello che si vede.
+- **In corsa** (confermato dal proprietario): gara da 1, 2 o 3 giri, si parte da 1, perché un giro sono 8-12 minuti. Il
+  miglior giro lascia finire l'ultimo giro. Record di tutti e premio come le altre piste.
+- **Pilota di prova:** Nordschleife GT 9:57, berlina 10:43, muscle 10:53, utilitaria 11:42, furgone 12:57; intero GT 12:19.
+  Zero urti, mai fuori. Niente terreno sopra l'asfalto (controllato ogni 2 m).
+- **Campionato** (richiesta del proprietario, 27 dicembre 2026): chi lo crea sceglie quali configurazioni metterci (caselle GP,
+  Intero, Nordschleife: da nessuna a tutte e tre). Quelle scelte ci sono sempre: se dalla pista di partenza non ci si
+  arriva, prendono il posto delle ultime gare (`calendario`, `circuiti.js`). Senza scelta c'è il GP, se capita. Sotto le
+  scelte si legge il calendario che viene fuori. I giri sono 3, 5 o 10; sulle due lunghe diventano 1, 2 o 3 (`giriSu`).
+- **Karussell e piccolo Karussell:** inclinati con le misure del laser (`BANCHE` in `circuiti.js`: asfalto 13-14%, lastre 36%
+  e 28%), larghi e lunghi come sulle foto aeree, lastre di cemento di 4 m con le fughe e cunetta all'interno; il Karussell
+  senza cordoli. `alzata(p, lat)` in `pista.js` è la quota di traverso: chi mette qualcosa accanto alla strada la usa. In
+  guida (`guida.js`) la pendenza tira verso l'interno e schiaccia l'auto: la GT a 72 km/h resta sulle lastre, in piano si
+  allargherebbe di 6 m. Il fondo si chiama `cemento` (tiene come l'asfalto, la scocca trema, un colpo ogni fuga). La
+  pendenza di traverso delle altre curve non c'è.
+- **Scritte per terra** (`karussell.js`): 11 zone fitte dove le mostrano le foto aeree (`SCRITTE` in `circuiti.js`), più una
+  ogni tanto. Parole del circolo o generiche, cuore, faccina, gatta, pollice, sagoma della pista, righe a scacchi: niente
+  nomi di persone, marchi o volgarità, che nella realtà ci sono (il repo è pubblico). Lettere a tratti, senza caratteri.
+- **Non c'è:** i nomi delle curve.
+- **Rifarle:** `luoghi-piste.py scarica`, `nordschleife.py scarica` (2,5 GB) e `scrivi`, `luoghi-piste.py scrivi <cartella>
+  nordschleife`, `npm run stamp`.
 
 ## Traguardo e forma delle curve (26 dicembre 2026)
 

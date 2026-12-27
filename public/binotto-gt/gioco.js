@@ -5,16 +5,16 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=916f05b862';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=18a69a7cc9';
-import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8f1b1aa6be';
+import { fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=88e78d62ef';
+import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=3605b5df42';
+import { nuovaAuto, passo, PASSO, compressioni, pilota } from './guida.js?v=8af77e165b';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=6da56f558b';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
-import { creaScena } from './scena.js?v=85e8c51d42';
+import { creaScena } from './scena.js?v=81fe433754';
 import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
-import { creaSuoni } from './motori.js?v=fa4ebe1c83';
+import { creaSuoni } from './motori.js?v=13196f911f';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=6065c15e59';
-import { creaCorsa } from './corsa.js?v=50204bb59c';
+import { creaCorsa } from './corsa.js?v=40ffc5814b';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -55,7 +55,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 $('scena').append(renderer.domElement);
-// la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 14 piste: circuiti.js)
+// la pista: quella dell'indirizzo (?pista=), se no l'ultima scelta (le 16 piste: circuiti.js)
 // (in corsa decide la stanza: si parte dall'Autodromo finché non arriva lo stato)
 let pistaId =
   [parametri.get('pista'), multi ? null : leggi(CHIAVE_PISTA, null)].find(pistaEsiste) || PISTA_BASE;
@@ -270,7 +270,7 @@ function cambiaAuto(id) {
   return true;
 }
 window.binottoGTPista = () => pistaId; // per le prove
-// menu del Singolo: le 14 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
+// menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
 for (const p of PISTE)
   $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
 for (const id of ELENCO_VEICOLI)
@@ -702,7 +702,7 @@ function ciclo(ora) {
         botta = Math.max(toccata, urtaBarriere(pista, auto));
       if (botta > 1) suoni.urto(botta);
       // limiti della pista: quattro ruote oltre il cordolo, il giro non vale per il record
-      if (giro.iniziato && auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) {
+      if (giro.iniziato && auto.ruote.every(w => !['asfalto', 'cemento', 'cordolo'].includes(w.fondo))) {
         sporca(giro);
         corsa?.segnaFuori();
         if (!fuoriAvvisato) {
@@ -716,9 +716,15 @@ function ciclo(ora) {
     }
     if (passi === 48) resto = 0;
   }
-  auto.trema = auto.ruote.some(w => w.fondo === 'cordolo')
-    ? (Math.random() - 0.5) * 0.02 * Math.min(1, Math.abs(auto.u) / 15)
-    : 0;
+  // cordoli, e le fughe tra le lastre del Karussell
+  auto.trema =
+    (auto.ruote.some(w => w.fondo === 'cordolo')
+      ? 0.02
+      : auto.ruote.some(w => w.fondo === 'cemento')
+        ? 0.012
+        : 0) *
+    (Math.random() - 0.5) *
+    Math.min(1, Math.abs(auto.u) / 15);
   auto.y = sotto(auto.x, auto.z).y;
   // dal cofano la propria auto non si disegna
   disegno.gruppo.visible = !guarda && vista !== 1;

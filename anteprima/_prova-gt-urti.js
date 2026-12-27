@@ -2,7 +2,7 @@
 // grande come il modello e ogni colpo si dà nel punto toccato: il peso, la distanza dal centro e l'attrito decidono quanto
 // l'auto rallenta, si sposta e gira. Il resto (il dietro che parte, il recupero) lo fanno le gomme. Solo conti.
 // Assi come nella guida: avanti = (sin h, cos h), sinistra = (cos h, -sin h), r positiva = verso sinistra.
-import { LARGHEZZA, localizza } from '/binotto-gt/pista.js';
+import { localizza } from '/binotto-gt/pista.js';
 import { tocco } from '/binotto-gt/contatti.js';
 
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -118,10 +118,9 @@ export function urtaMuri(pista, q) {
   const l = localizza(pista, q.x, q.z, q.indice);
   q.indice = l.i;
   const P = pista.punti,
-    n = P.length,
-    M = LARGHEZZA / 2;
+    n = P.length;
   // lontano dai muri si finisce qui
-  if (Math.abs(l.lat) < M + Math.min(l.p.erbaSx, l.p.erbaDx) - 5) return null;
+  if (Math.abs(l.lat) < l.p.mezza + Math.min(l.p.erbaSx, l.p.erbaDx) - 5) return null;
   const tocca = [];
   for (const [x, z] of sagoma(q)) {
     const t = localizza(pista, x, z, l.i),
@@ -132,9 +131,12 @@ export function urtaMuri(pista, q) {
     const av = limita(((x - p.x) * p.tx + (z - p.z) * p.tz) / pista.passo, -1, 1),
       q2 = P[(t.i + (av < 0 ? -1 : 1) + n) % n],
       largo = p[nome] + (q2[nome] - p[nome]) * Math.abs(av),
-      dentro = Math.abs(t.lat) - M - largo;
+      strada = p.mezza + (q2.mezza - p.mezza) * Math.abs(av),
+      dentro = Math.abs(t.lat) - strada - largo;
     if (dentro <= 0) continue;
-    const pende = (P[(t.i + 1) % n][nome] - P[(t.i - 1 + n) % n][nome]) / (2 * pista.passo);
+    const dopo = P[(t.i + 1) % n],
+      prima = P[(t.i - 1 + n) % n],
+      pende = (dopo[nome] + dopo.mezza - prima[nome] - prima.mezza) / (2 * pista.passo);
     let nx = -lato * p.sx + pende * p.tx,
       nz = -lato * p.sz + pende * p.tz;
     const k = Math.hypot(nx, nz);

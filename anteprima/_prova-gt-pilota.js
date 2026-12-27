@@ -2,7 +2,7 @@
 // di prova. Una volta per pista calcola la traiettoria (larga, dentro, larga) e quanto forte si può andare in ogni punto,
 // contando la spinta dell'aria, i dossi e le salite; poi la segue. Solo conti.
 import { IMPARATO } from '/_prova-gt-giri.js';
-import { CORDOLO, LARGHEZZA } from '/binotto-gt/pista.js';
+import { CORDOLO, alzata } from '/binotto-gt/pista.js';
 
 const G = 9.81;
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -15,10 +15,11 @@ function bordi(pista) {
   const P = pista.punti,
     n = P.length;
   const b = P.map((p, i) => {
-    if (p.stretto) return 1.2;
+    if (p.stretto) return Math.min(1.2, p.mezza - 1.3);
     let c = 0;
     for (let k = -8; k <= 8; k++) c += P[(i + k + n) % n].cordolo ? 1 : 0;
-    return LARGHEZZA / 2 - 1.3 + Math.max(0, (c - 12) / 5) * (CORDOLO - 0.3);
+    // sulle strade strette (la Nordschleife) il guardrail è a un passo: più margine
+    return p.mezza - (p.mezza < 5.7 ? 1.75 : 1.3) + Math.max(0, (c - 12) / 5) * (CORDOLO - 0.3);
   });
   // niente scalini: si stringe e si allarga un po' per volta
   for (let i = 0; i < 2 * n; i++) b[i % n] = Math.min(b[i % n], b[(i + n - 1) % n] + 0.12 * pista.passo);
@@ -32,7 +33,9 @@ export function traiettoria(pista) {
   const P = pista.punti,
     n = P.length,
     bordo = bordi(pista),
-    e = new Float64Array(n);
+    e = new Float64Array(n),
+    X = Float64Array.from(P, p => p.x),
+    Z = Float64Array.from(P, p => p.z);
   // una canna di bambù piegata tra i bordi: cerca le curve più larghe possibili, prima a grandi pezzi e poi da vicino
   for (const [passo, giri] of [
     [40, 260],
@@ -44,20 +47,16 @@ export function traiettoria(pista) {
   ])
     for (let giro = 0; giro < giri; giro++)
       for (let i = 0; i < n; i++) {
-        const p = P[i];
-        let mx = -p.x,
-          mz = -p.z;
-        for (const [q, peso] of [
-          [-2, -1 / 6],
-          [-1, 4 / 6],
-          [1, 4 / 6],
-          [2, -1 / 6]
-        ]) {
-          const a = (i + q * passo + 2 * n) % n;
-          mx += peso * (P[a].x + P[a].sx * e[a]);
-          mz += peso * (P[a].z + P[a].sz * e[a]);
-        }
+        const p = P[i],
+          a = (i - 2 * passo + n) % n,
+          b = (i - passo + n) % n,
+          c = (i + passo) % n,
+          d = (i + 2 * passo) % n,
+          mx = (4 * (X[b] + X[c]) - X[a] - X[d]) / 6 - p.x,
+          mz = (4 * (Z[b] + Z[c]) - Z[a] - Z[d]) / 6 - p.z;
         e[i] = limita(e[i] + 0.8 * (mx * p.sx + mz * p.sz - e[i]), -bordo[i], bordo[i]);
+        X[i] = p.x + p.sx * e[i];
+        Z[i] = p.z + p.sz * e[i];
       }
   const curva = new Float64Array(n),
     verso = new Float64Array(n), // dove punta la traiettoria
@@ -84,7 +83,7 @@ export function traiettoria(pista) {
 // quanto osa di più o di meno in ogni tratto lungo TRATTO metri: imparato girando (scripts/impara-piste-gt.mjs)
 export const TRATTO = 25;
 export function velocita(pista, auto, bravura, imparato = IMPARATO[pista.id]) {
-  const { curva } = traiettoria(pista),
+  const { curva, e } = traiettoria(pista),
     P = pista.punti,
     n = P.length,
     D = auto.def,
@@ -95,7 +94,11 @@ export function velocita(pista, auto, bravura, imparato = IMPARATO[pista.id]) {
   for (let i = 0; i < n; i++) {
     // presa = peso + aria (cresce con la velocità) + dossi e avvallamenti
     const serve = Math.abs(curva[i]) - tiene * (aria + 0.7 * limita(P[i].dosso || 0, -0.01, 0.004));
-    v[i] = serve > 1e-5 ? Math.min(90, Math.sqrt((tiene * G) / serve)) : 90;
+    // nelle curve inclinate (il Karussell) la strada aiuta a girare
+    const conca = P[i].banca
+      ? Math.max(0, (alzata(P[i], e[i] - 0.8) - alzata(P[i], e[i] + 0.8)) / 1.6) * (curva[i] > 0 ? 1 : 0)
+      : 0;
+    v[i] = serve > 1e-5 ? Math.min(90, Math.sqrt(((tiene + conca) * G) / serve)) : 90;
     if (imparato) {
       const t = P[i].s / TRATTO,
         k = Math.floor(t),

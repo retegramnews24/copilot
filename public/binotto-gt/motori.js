@@ -520,6 +520,7 @@ export function creaSuoni() {
     o.stop(t + dura + 0.02);
   }
   // colpo secco di aria (scoppiettio, urto, innesto): rumore filtrato che si spegne
+  let lastra = 0; // quando è passata l'ultima fuga tra due lastre
   function botto(t, f, forza, dura, q = 1.2) {
     const s = ctx.createBufferSource(),
       g = ctx.createGain(),
@@ -696,6 +697,9 @@ export function creaSuoni() {
       ghiaia.g.setTargetAtTime(0.63 * quanto.fuori * Math.sqrt(quante('ghiaia')) * passa, t, 0.06);
       ghiaia.r.setTargetAtTime(0.86 + 0.2 * Math.min(1, V / 40), t, 0.08);
       if (a.ruote.some(w => w.fondo === 'cordolo') && V > 5) botto(t, 95, 0.12, 0.05);
+      // le fughe tra le lastre del Karussell: un colpo ogni 4 m
+      else if (a.ruote.some(w => w.fondo === 'cemento') && V > 5 && t - lastra > 4 / V)
+        ((lastra = t), botto(t, 80, 0.2, 0.06));
     },
     urto(forza) {
       if (ctx && rombo && forza > 1)

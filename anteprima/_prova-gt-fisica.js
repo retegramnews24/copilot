@@ -129,6 +129,7 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
     taglio: 1, // quanto gas lascia passare il controllo di trazione
     gx: 0, // pendenza sotto l'auto lungo x e z del mondo, come in guida.js
     gz: 0,
+    lato: 0, // quanto la strada sale verso sinistra: solo nelle curve inclinate (il Karussell)
     dosso: 0, // quanto si incurva in verticale la strada (1/m; + avvallamento, - dosso)
     indice: -1,
     ruote: [0, 1, 2, 3].map(i => ({
@@ -267,15 +268,17 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     ch = Math.cos(auto.h);
   const P = qui.p,
     ha = P?.pend !== undefined;
-  auto.gx = ha ? P.pend * P.tx : 0;
-  auto.gz = ha ? P.pend * P.tz : 0;
+  auto.gx = ha ? P.pend * P.tx + (auto.lato ? auto.lato * P.sx : 0) : 0;
+  auto.gz = ha ? P.pend * P.tz + (auto.lato ? auto.lato * P.sz : 0) : 0;
   // molle e gomme mangiano i dossi più corti di qualche metro; preso di traverso un dosso si sente meno
   const incurva = ha ? P.dosso * (sh * P.tx + ch * P.tz) ** 2 : 0;
   auto.dosso += (incurva - auto.dosso) * Math.min(1, (dt * vel) / 6);
   const saleU = auto.gx * sh + auto.gz * ch,
     saleV = auto.gx * ch - auto.gz * sh,
     dritto = 1 / Math.sqrt(1 + auto.gx ** 2 + auto.gz ** 2);
-  const preme = limita(dritto + (auto.dosso * vel * vel) / G, 0.2, 2.2); // mai a zero: non si vola
+  // in una curva inclinata la strada spinge anche verso l'interno: più si va forte, più ci si schiaccia
+  const conca = auto.lato ? (-auto.r * auto.u * saleV) / G : 0;
+  const preme = limita(dritto + (auto.dosso * vel * vel) / G + conca, 0.2, 2.2); // mai a zero: non si vola
   const giu = 0.6 * D.deportanza * vel * vel;
   const fermo = [(m * G * D.b) / L / 2, (m * G * D.a) / L / 2];
   // trail braking: il peso portato davanti dal freno schiaccia le gomme davanti, che girano di più. Segue la scocca, quindi
@@ -295,6 +298,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     pena = 1 - Math.min(0.6, PENA * K.trail * auto.esagera);
   // sul fondo cedevole la ruota che gira a vuoto scava e trova appiglio: da fermi si riparte, oltre i 60 km/h non conta più
   const spunto = gas * Math.max(0, 1 - vel / 17);
+  let inclina = 0;
   auto.ruote.forEach((w, i) => {
     const d = i < 2;
     w.carico = Math.max(
@@ -310,6 +314,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       w.indice >= 0 ? w.indice : auto.indice
     );
     w.indice = f.i;
+    inclina += (f.lato || 0) / 4;
     w.fondo = f.tipo;
     w.rotola = f.rotola;
     let tiene = f.presa * (1 - w.scossa);
@@ -351,6 +356,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       limita(1.1 - 0.1 * (w.carico / fermo[d ? 0 : 1]), 0.75, 1.1) *
       w.carico;
   });
+  auto.lato = inclina;
 
   // --- motore
   const rapporto = (auto.marcia < 0 ? -D.retro : D.rapporti[auto.marcia - 1]) * D.finale;
@@ -517,10 +523,15 @@ export function vibra(auto) {
   if (vel < 2) return [0, 0];
   const [a, b, c, d] = auto.ruote;
   const cordoli = auto.ruote.filter(w => w.fondo === 'cordolo').length,
+    lastre = auto.ruote.filter(w => w.fondo === 'cemento').length,
     erba = auto.ruote.filter(w => w.fondo === 'erba' || w.fondo === 'ghiaia').length;
   const passa = Math.min(1, vel / 25);
   return [
-    limita((cordoli * 0.16 + erba * 0.17) * passa + 0.35 * Math.max(c.scivola, d.scivola), 0, 1),
+    limita(
+      (cordoli * 0.16 + lastre * 0.05 + erba * 0.17) * passa + 0.35 * Math.max(c.scivola, d.scivola),
+      0,
+      1
+    ),
     limita(0.45 * Math.max(a.scivola, b.scivola) + 0.3 * auto.slitta + cordoli * 0.1 * passa, 0, 1)
   ];
 }

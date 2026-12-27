@@ -53,6 +53,7 @@ export function nuovaAuto(x = 0, z = 0, h = 0, def = VEICOLI.gt) {
     rollV: 0,
     gx: 0, // il terreno sotto l'auto: metri in su per metro verso x e verso z (terreno, pista.js)
     gz: 0,
+    inclinata: 0, // 1 se la strada è inclinata di traverso (il Karussell)
     dosso: 0, // quanto si incurva in verticale la strada che si fa (positivo = avvallamento, negativo = dosso)
     volante: 0, // -1..1, dove sono le mani
     sterzo: 0, // angolo delle ruote davanti
@@ -189,7 +190,13 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   // salite e discese: in fondo a un avvallamento la strada spinge in su (più carico, più presa), su un dosso l'auto si
   // alleggerisce. Mai sotto un quarto del peso: non si vola
   const sale2 = auto.gx * auto.gx + auto.gz * auto.gz,
-    preme = limita(1 / Math.sqrt(1 + sale2) + (auto.dosso * vel * vel) / G, 0.25, 2.2);
+    // in una curva inclinata la strada spinge anche verso l'interno: più si va forte, più ci si schiaccia (Karussell)
+    schiaccia = -(auto.r * auto.u * (Math.cos(auto.h) * auto.gx - Math.sin(auto.h) * auto.gz)) / G,
+    preme = limita(
+      1 / Math.sqrt(1 + sale2) + (auto.dosso * vel * vel) / G + auto.inclinata * schiaccia,
+      0.25,
+      2.2
+    );
   const fermo = [(m * G * D.b) / L / 2, (m * G * D.a) / L / 2];
   for (let i = 0; i < 4; i++) {
     const d = i < 2;
@@ -228,6 +235,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     gx = 0,
     gz = 0,
     dosso = 0,
+    inclinata = 0,
     avanza = 0, // spinta che le ruote davanti non reggono e che passa dietro (quattro ruote motrici)
     tieneTot = 0;
   const frenoTot = freno * D.frenata * K.freno * (m * G + giu);
@@ -244,6 +252,11 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     if (f.p?.pend !== undefined) {
       gx += (f.p.pend * f.p.tx) / 4;
       gz += (f.p.pend * f.p.tz) / 4;
+      if (f.lato) {
+        inclinata = 1;
+        gx += (f.lato * f.p.sx) / 4;
+        gz += (f.lato * f.p.sz) / 4;
+      }
       // un dosso preso di traverso si sente meno
       dosso += (f.p.dosso * (sh * f.p.tx + ch * f.p.tz) ** 2) / 4;
     }
@@ -323,6 +336,7 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     w.vista +=
       (w.giro ? (12 * strada) / (12 + Math.abs(strada)) + 13 * w.slitta * (lon < 0 ? -1 : 1) : 0) * dt;
   }
+  auto.inclinata = inclinata;
   auto.gx = gx;
   auto.gz = gz;
   // molle e gomme mangiano i dossi più corti di qualche metro
@@ -356,7 +370,9 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     auto.v *= k;
   }
   auto.r += giraAcc * dt;
-  if (!gas && Math.hypot(auto.u, auto.v) < 0.06 && Math.abs(auto.r) < 0.06) auto.u = auto.v = auto.r = 0;
+  // (in una curva inclinata le gomme ferme cedono un po' di lato: lì ci si ferma prima)
+  if (!gas && Math.hypot(auto.u, auto.v) < (inclinata ? 0.2 : 0.06) && Math.abs(auto.r) < 0.06)
+    auto.u = auto.v = auto.r = 0;
   auto.h += auto.r * dt;
   auto.x += (sh * auto.u + ch * auto.v) * dt;
   auto.z += (ch * auto.u - sh * auto.v) * dt;

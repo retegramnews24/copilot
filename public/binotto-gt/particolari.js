@@ -3,12 +3,49 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { CORDOLO, LARGHEZZA } from './pista.js?v=916f05b862';
-import { LUOGHI } from './luoghi.js?v=6601bcb225';
+import { CORDOLO, LARGHEZZA, alzata } from './pista.js?v=88e78d62ef';
+import { LUOGHI } from './luoghi.js?v=0990023198';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
 const M = LARGHEZZA / 2;
-export const luoghiDi = pista => (Object.hasOwn(LUOGHI, pista.id ?? '') ? LUOGHI[pista.id] : null);
+const girati = new Map();
+export function luoghiDi(pista) {
+  // Nürburgring intero e Nordschleife hanno gli stessi luoghi, girati ognuno come la sua pista
+  if (pista.mappa) {
+    if (!girati.has(pista.id)) girati.set(pista.id, gira(LUOGHI.nordschleife, pista.mappa));
+    return girati.get(pista.id);
+  }
+  return Object.hasOwn(LUOGHI, pista.id ?? '') ? LUOGHI[pista.id] : null;
+}
+// dalle coordinate della zona a quelle della pista (circuiti.js, definizioneLunga)
+const sullaMappa = ({ x0, z0, ang }, x, z) => {
+  const c = Math.cos(ang),
+    s = Math.sin(ang);
+  return [(x - x0) * c + (z - z0) * s, (z - z0) * c - (x - x0) * s];
+};
+function gira(L, mappa) {
+  const gradi = (mappa.ang * 180) / Math.PI,
+    linea = q => {
+      const r = [];
+      for (let i = 0; i < q.length; i += 2) r.push(...sullaMappa(mappa, q[i], q[i + 1]));
+      return r;
+    };
+  return {
+    ed: (L.ed || []).map(([tipo, alto, ...q]) => [tipo, alto, ...linea(q)]),
+    tr: (L.tr || []).map(([x, z, lunga, fonda, g, ...r]) => [
+      ...linea([x, z]),
+      lunga,
+      fonda,
+      g + gradi,
+      ...r
+    ]),
+    ac: (L.ac || []).map(g => g.map(linea)),
+    bo: (L.bo || []).map(g => g.map(linea)),
+    al: linea(L.al || []),
+    po: (L.po || []).map(([x, z, g, ...r]) => [...linea([x, z]), g + gradi, ...r]),
+    ot: (L.ot || []).map(linea)
+  };
+}
 
 // com'è fatto ogni posto: tinte delle case, alberi (t: tondi, c: conifere, p: palme), monti attorno (alti metri; verso:
 // solo da quella parte), onde: quanto sono mosse le colline lontane
@@ -29,6 +66,9 @@ const STILE = {
   silverstone: { case: 'bosco', alberi: 'ttt', monti: 0, onde: 0.25 },
   hockenheim: { case: 'citta', alberi: 'cct', monti: 0, onde: 0.1 },
   nurburgring: { case: 'bosco', alberi: 'cct', monti: 60, onde: 1.2 },
+  // (il terreno attorno è quello vero, rilievo.js: niente monti aggiunti)
+  'nurburgring-intero': { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
+  nordschleife: { case: 'bosco', alberi: 'cct', monti: 0, onde: 0 },
   interlagos: { case: 'mattoni', alberi: 'ttp', monti: 10, onde: 0.6 },
   redbullring: { case: 'bosco', alberi: 'ccct', monti: 230, onde: 1.6 },
   monaco: { case: 'mare', alberi: 'ptp', monti: 260, onde: 0.6, verso: [0.01, -1], pietra: true }
@@ -255,7 +295,7 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
     }
     return best;
   };
-  const largo = (p, lato) => M + (lato > 0 ? p.erbaSx : p.erbaDx);
+  const largo = (p, lato) => p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx);
   const sullaPista = (x, z, oltre = 0) => {
     const i = vicinoA(x, z),
       p = P[i],
@@ -268,7 +308,13 @@ export function aggiungiLuoghi(scena, pista, suolo, livelli) {
       l = lato * (largo(p, lato) + oltre),
       x = p.x + p.sx * l,
       z = p.z + p.sz * l;
-    return { x, z, y: Math.min(p.y, suolo(x, z)), p, gira: Math.atan2(-lato * p.sx, -lato * p.sz) };
+    return {
+      x,
+      z,
+      y: Math.min(p.y + alzata(p, l), suolo(x, z)),
+      p,
+      gira: Math.atan2(-lato * p.sx, -lato * p.sz)
+    };
   };
   const K = {
     L,
@@ -643,7 +689,7 @@ function fughe({ P, n, scena, largo }) {
           dopo = q.fasce[lato].find(f => f[3] === numero);
         if (!dopo) continue;
         const v = (o, l, su = 0.012) => {
-          const m = Math.min(M + Math.max(l, o.cordolo ? CORDOLO : 0), largo(o, lato));
+          const m = Math.min(o.mezza + Math.max(l, o.cordolo ? CORDOLO : 0), largo(o, lato));
           return [o.x + o.sx * lato * m, o.y + su, o.z + o.sz * lato * m];
         };
         if (tipo === 6) {
@@ -913,6 +959,25 @@ function specchia([px, py, pz], x, z, gira) {
   return [x - a * c + d * s, py, z + a * s + d * c];
 }
 
+// il castello di Nürburg in cima alla sua collina
+function castello(K, x, z) {
+  const { pieni, suolo } = K,
+    y = suolo(x, z) - 3;
+  pieni.forma(new THREE.CylinderGeometry(6, 6.6, 34, 14), posa(x, y + 17, z), '#b3a998');
+  pieni.forma(new THREE.CylinderGeometry(6.9, 6.9, 3, 14), posa(x, y + 34, z), '#a0968a');
+  for (let k = 0; k < 8; k++) {
+    const t = (k * Math.PI) / 4,
+      g = -t - Math.PI / 2;
+    pieni.scatola(x + Math.cos(t) * 26, y - 6, z + Math.sin(t) * 22, 21, 16, 2.4, g, '#bdb3a3');
+    if (k % 2)
+      pieni.forma(
+        new THREE.CylinderGeometry(3.4, 3.8, 22, 10),
+        posa(x + Math.cos(t + 0.39) * 28, y + 5, z + Math.sin(t + 0.39) * 24),
+        '#aea495'
+      );
+  }
+}
+
 const SIMBOLI = {
   monza(K) {
     const { pieni, P, suolo, sullaPista, vicinoA, luci } = K;
@@ -1123,26 +1188,9 @@ const SIMBOLI = {
       K.luci.faccia(lama(-0.15), null, '#aab0b6');
     }
   },
-  nurburgring(K) {
-    // il castello di Nürburg in cima alla sua collina
-    const { pieni, suolo } = K,
-      x = -1285,
-      z = 560,
-      y = suolo(x, z) - 3;
-    pieni.forma(new THREE.CylinderGeometry(6, 6.6, 34, 14), posa(x, y + 17, z), '#b3a998');
-    pieni.forma(new THREE.CylinderGeometry(6.9, 6.9, 3, 14), posa(x, y + 34, z), '#a0968a');
-    for (let k = 0; k < 8; k++) {
-      const t = (k * Math.PI) / 4,
-        g = -t - Math.PI / 2;
-      pieni.scatola(x + Math.cos(t) * 26, y - 6, z + Math.sin(t) * 22, 21, 16, 2.4, g, '#bdb3a3');
-      if (k % 2)
-        pieni.forma(
-          new THREE.CylinderGeometry(3.4, 3.8, 22, 10),
-          posa(x + Math.cos(t + 0.39) * 28, y + 5, z + Math.sin(t + 0.39) * 24),
-          '#aea495'
-        );
-    }
-  },
+  nurburgring: K => castello(K, -1285, 560),
+  'nurburgring-intero': K => castello(K, ...sullaMappa(K.pista.mappa, 395, -1184)),
+  nordschleife: K => castello(K, ...sullaMappa(K.pista.mappa, 395, -1184)),
   interlagos(K) {
     const { pieni, suolo } = K;
     // le torri dell'acqua e la città che arriva fino all'orizzonte
@@ -1289,11 +1337,12 @@ export function postiAlberi(pista, suolo) {
           return [...v(-1, -1), ...v(1, -1), ...v(1, 1), ...v(-1, 1)];
         })
       );
+  if (pista.mappa) return alberiLunga(pista, suolo, L, case_);
   const metti = (x, z, k = 1) => posti.push([x, z, (0.8 + r() * 0.6) * k, suolo(x, z)]);
   const libero = (x, z) => {
     for (let i = 0; i < P.length; i += 3) {
       const p = P[i],
-        lim = M + Math.max(p.erbaSx, p.erbaDx) + 5;
+        lim = p.mezza + Math.max(p.erbaSx, p.erbaDx) + 5;
       if ((p.x - x) ** 2 + (p.z - z) ** 2 < lim * lim) return false;
     }
     return !(L.ac || []).some(g => inPoligono(g, x, z)) && !case_.some(q => dentro(q, x, z));
@@ -1304,12 +1353,60 @@ export function postiAlberi(pista, suolo) {
   for (let t = 0; t < quanti * 14 && posti.length < quanti; t++) {
     const p = P[(r() * P.length) | 0],
       lato = r() > 0.5 ? 1 : -1,
-      d = M + (lato > 0 ? p.erbaSx : p.erbaDx) + 6 + 150 * r() ** 1.6,
+      d = p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx) + 6 + 150 * r() ** 1.6,
       x = p.x + p.sx * lato * d,
       z = p.z + p.sz * lato * d;
     // fuori dai boschi solo qualche albero sparso
     if (!(boschi.some(g => inPoligono(g, x, z)) || r() < 0.035) || !libero(x, z)) continue;
     metti(x, z, 1.2);
   }
+  return posti;
+}
+
+// Nordschleife: il bosco comincia dietro il guardrail e fa da muro ai due lati per tutto il giro. File di alberi lungo
+// la strada (fitta la prima, poi più rade), dove la mappa ha il bosco; nei prati solo qualcuno
+function alberiLunga(pista, suolo, L, case_) {
+  const P = pista.punti,
+    r = caso(21),
+    posti = [],
+    conRiquadro = q => {
+      const b = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < q.length; i += 2) {
+        b[0] = Math.min(b[0], q[i]);
+        b[1] = Math.min(b[1], q[i + 1]);
+        b[2] = Math.max(b[2], q[i]);
+        b[3] = Math.max(b[3], q[i + 1]);
+      }
+      return b;
+    },
+    boschi = (L.bo || []).map(g => [conRiquadro(g[0]), g]),
+    vietati = [...case_.map(q => [q]), ...(L.ac || [])].map(g => [conRiquadro(g[0]), g]),
+    trova = (lista, x, z) =>
+      lista.some(([b, g]) => x > b[0] && x < b[2] && z > b[1] && z < b[3] && inPoligono(g, x, z)),
+    libero = (x, z) =>
+      !pista.attorno({ x, z }).some(k => {
+        if (k % 3) return false;
+        const p = P[k],
+          lim = p.mezza + ((p.x - x) * p.sx + (p.z - z) * p.sz < 0 ? p.erbaSx : p.erbaDx) + 2.5;
+        return (p.x - x) ** 2 + (p.z - z) ** 2 < lim * lim;
+      }) && !trova(vietati, x, z),
+    metti = (x, z, k) => posti.push([x, z, (0.8 + r() * 0.6) * k, suolo(x, z)]);
+  for (let i = 0; i < L.al.length; i += 2) if (libero(L.al[i], L.al[i + 1])) metti(L.al[i], L.al[i + 1], 1);
+  // [metri oltre la barriera, quanto si allarga la fila, un albero ogni tanti metri]
+  for (const [oltre, largo, ogni] of [
+    [4, 5, 7],
+    [11, 8, 10],
+    [22, 14, 16],
+    [42, 30, 26],
+    [80, 60, 44]
+  ])
+    for (let s = 0; s < pista.lunghezza; s += ogni)
+      for (const lato of [1, -1]) {
+        const p = P[Math.floor((s + r() * ogni) / pista.passo) % P.length],
+          d = p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx) + oltre + largo * r(),
+          x = p.x + p.sx * lato * d,
+          z = p.z + p.sz * lato * d;
+        if ((trova(boschi, x, z) || r() < 0.03) && libero(x, z)) metti(x, z, 1.25);
+      }
   return posti;
 }

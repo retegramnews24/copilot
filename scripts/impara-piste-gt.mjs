@@ -39,7 +39,7 @@ export function giro(id, imparato, bravura = 1) {
   let via = 0,
     prima = P[i0].s,
     ultimo = -99;
-  for (let k = 0; k < 240 * 260; k++) {
+  for (let k = 0; k < 240 * 900; k++) {
     F.passo(a, { ...guida(a), aiuti: { abs: true, trazione: 2 } }, sotto);
     const muro = urtaMuri(pista, a),
       q = P[a.indice],
@@ -47,7 +47,8 @@ export function giro(id, imparato, bravura = 1) {
     if (q.s < prima - 1000) {
       if (via) return { tempo: (k - via) / 240, oltre };
       via = k;
-      oltre.length = 0; // il pezzo per lanciarsi non conta
+      oltre.length = 0;
+      oltre.gravi = false; // il pezzo per lanciarsi non conta
     }
     prima = q.s;
     const esce =
@@ -55,6 +56,7 @@ export function giro(id, imparato, bravura = 1) {
       a.traverso > 0.2 ||
       Math.abs(lato - e[a.indice]) > 1.3 ||
       a.ruote.some(w => w.fondo === 'erba' || w.fondo === 'ghiaia');
+    if (muro || a.traverso > 0.3) oltre.gravi = true;
     if (esce && Math.abs(q.s - ultimo) > 12) (oltre.push(q.s), (ultimo = q.s));
     if (k > 960 && a.u < 3) return { tempo: 999, oltre: [...oltre, q.s] };
   }
@@ -71,11 +73,13 @@ function impara(id) {
   const giri = Number(process.env.GIRI) || 260;
   for (let g = 0; g < giri; g++) {
     const { tempo, oltre } = giro(id, m);
-    if (!oltre.length && (!meglio || tempo < meglio.tempo))
-      meglio = { tempo, m: m.map(x => Math.round(x * 10) / 10) };
+    // sulle piste da più di 20 km si perdona qualche ruota oltre il bordo (vale come un secondo), mai un muro o una girata
+    const costo = tempo + (quanti > 600 && !oltre.gravi ? oltre.length : oltre.length * 1e4);
+    if (costo < 1e4 && (!meglio || costo < meglio.costo))
+      meglio = { costo, tempo, sporchi: oltre.length, m: m.map(x => Math.round(x * 10) / 10) };
     // a turno: qualche giro osando di più, poi si ripulisce finché il giro è pulito
     fila++;
-    if (osa ? fila >= 6 : !oltre.length || fila > 25) ((osa = !osa), (fila = 0));
+    if (osa ? fila >= 6 : !oltre.length || fila > (quanti > 600 ? 40 : 25)) ((osa = !osa), (fila = 0));
     // chi esce ha sbagliato un po' prima: si va più piano lì, e da allora si osa meno
     const tocca = new Set();
     for (const s of oltre)

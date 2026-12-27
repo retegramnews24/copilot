@@ -86,6 +86,14 @@ function quotaA(q, t, lunghezza) {
   };
 }
 
+// un valore a passo uguale lungo il giro (chiuso), alla parte t (0-1): in linea retta tra i due vicini
+function lungoIlGiro(v, t) {
+  const x = t * v.length,
+    i = Math.floor(x),
+    f = x - i;
+  return v[i % v.length] * (1 - f) + v[(i + 1) % v.length] * f;
+}
+
 // soloLinea: solo i punti della linea di mezzo (per disegnare la pianta, per esempio sugli schermi dei cabinati),
 // senza lo spazio ai lati che costa di più
 export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
@@ -144,11 +152,57 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     p.pend = q.pend;
     p.dosso = q.dosso;
   }
+  // mezza strada: 6 m, o quanto è larga davvero (def.larga: metri a passo uguale lungo il giro)
+  for (const p of punti) p.mezza = def.larga ? lungoIlGiro(def.larga, p.s / totale) / 2 : LARGHEZZA / 2;
+  // curve inclinate: da e a (parti del giro) sono le lastre di cemento; `entra` ed `esce` i metri in cui l'asfalto si
+  // inclina (da, a; negativi prima delle lastre), `scende` e `sale` quelli in cui il cemento diventa ripido e torna su
+  for (const b of def.banche || []) {
+    const morbida = (v, da, a) => {
+      const t = Math.min(1, Math.max(0, (v - da) / (a - da)));
+      return t * t * (3 - 2 * t);
+    };
+    const lungo = (b.a - b.da) * totale;
+    for (const p of punti) {
+      const v = p.s - b.da * totale,
+        w = v - lungo;
+      if (v < b.entra[0] || w > b.esce[1]) continue;
+      const asfalto = b.asfalto * morbida(v, ...b.entra) * (1 - morbida(w, ...b.esce)),
+        forte = morbida(v, 0, b.scende) * (1 - morbida(w, -b.sale, 0));
+      p.banca = {
+        lato: b.lato,
+        liscia: b.liscia, // niente cordoli: sul Karussell all'interno c'è solo la cunetta
+        asfalto,
+        cemento: asfalto + Math.max(0, b.cemento - asfalto) * forte,
+        lastre: v >= 0 && w <= 0,
+        metri: v, // dall'inizio delle lastre
+        da: p.mezza - b.cunetta - b.largo,
+        a: p.mezza - b.cunetta
+      };
+    }
+  }
+  // i punti in caselle da 150 m: chi cerca un altro pezzo di pista guarda solo lì attorno (la Nordschleife ha 12.000
+  // punti). In ordine, come a scorrerli tutti
+  const caselle = new Map(),
+    CASELLA = 150;
+  punti.forEach((p, i) => {
+    const c = Math.floor(p.x / CASELLA) + ':' + Math.floor(p.z / CASELLA);
+    if (!caselle.has(c)) caselle.set(c, []);
+    caselle.get(c).push(i);
+  });
+  const attorno = p => {
+    const r = [],
+      cx = Math.floor(p.x / CASELLA),
+      cz = Math.floor(p.z / CASELLA);
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++) r.push(...(caselle.get(cx + a + ':' + (cz + b)) || []));
+    return r.sort((a, b) => a - b);
+  };
   // dove la pista passa sopra sé stessa (il ponte di Suzuka): { sotto, sopra } sono i due punti all'incrocio
   const ponti = [];
   if (def.quote)
     for (let i = 0; i < quanti; i++)
-      for (let k = i + Math.round(200 / passo); k < quanti; k++) {
+      for (const k of attorno(punti[i])) {
+        if (k < i + Math.round(200 / passo)) continue;
         const a = punti[i],
           b = punti[k];
         if (Math.abs(a.x - b.x) > 2 * passo) continue;
@@ -220,7 +274,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     const p = punti[i];
     let sx = profonda(i, 1),
       dx = profonda(i, -1);
-    for (let k = 0; k < quanti; k++) {
+    const vicini = attorno(p);
+    for (const k of vicini) {
       let gap = Math.abs(k - i);
       gap = Math.min(gap, quanti - gap);
       if (gap < lontano) continue;
@@ -230,7 +285,7 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         dist = Math.hypot(ex, ez);
       if (dist > 2 * (FUGA + LARGHEZZA)) continue;
       if (incrocio(i, k)) continue;
-      const lim = dist / 2 - LARGHEZZA / 2 - 1;
+      const lim = dist / 2 - p.mezza - 1;
       if (ex * p.sx + ez * p.sz > 0) sx = Math.min(sx, lim);
       else dx = Math.min(dx, lim);
     }
@@ -238,10 +293,13 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     // curva: dentro un tornante due prati a quote diverse finirebbero uno sull'altro. liberoSx e liberoDx: lo spazio
     // che c'è davvero (per il prato sotto tribune e box, rilievo.js)
     if (def.quote) {
+      // (coi guardrail veri della Nordschleife, a due passi dalla strada, si scende fino a un metro e mezzo)
+      const MINIMO = def.barriere ? 1.5 : 3;
       let vSx = 60,
         vDx = 60,
-        minimo = 3;
-      for (let k = 0; k < quanti; k += 2) {
+        minimo = MINIMO;
+      for (const k of vicini) {
+        if (k % 2) continue;
         const q = punti[k],
           ex = q.x - p.x,
           ez = q.z - p.z,
@@ -249,7 +307,7 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         if (dist2 > 22000) continue; // oltre 148 m non stringe
         const lat = ex * p.sx + ez * p.sz;
         if (Math.abs(k - i) * passo < 8 || Math.abs(lat) < 0.05 || incrocio(i, k)) continue;
-        const lim = (0.45 * dist2) / Math.abs(lat) - LARGHEZZA / 2;
+        const lim = (0.45 * dist2) / Math.abs(lat) - p.mezza;
         // nel tornante di Monaco i due rami stanno a 15 m, uno molto più in alto: tra loro c'è posto per mezzo metro
         if (dist2 < 400 && Math.abs(q.y - p.y) > 3) minimo = 0.6;
         if (lat > 0) vSx = Math.min(vSx, lim);
@@ -258,8 +316,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       sx = Math.min(sx, vSx);
       dx = Math.min(dx, vDx);
       // e sulla punta, più stretta della strada, il muro interno ne mangia un pezzo: oltre comincia l'altro ramo
-      if (Math.min(vSx, vDx) < 0) minimo = 1.5 - LARGHEZZA / 2;
-      p.stretto = minimo < 3;
+      if (Math.min(vSx, vDx) < 0) minimo = 1.5 - p.mezza;
+      p.stretto = minimo < MINIMO;
       p.liberoSx = Math.max(minimo, vSx);
       p.liberoDx = Math.max(minimo, vDx);
       // sul ponte e lì sotto barriere vicine: la campata resta corta
@@ -276,6 +334,11 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
         );
       sx = Math.min(sx, largo('sx'));
       dx = Math.min(dx, largo('dx'));
+    }
+    // guardrail e muri veri, misurati sulla mappa (nordschleife.js)
+    if (def.barriere) {
+      sx = Math.min(sx, lungoIlGiro(def.barriere.sx, p.s / totale));
+      dx = Math.min(dx, lungoIlGiro(def.barriere.dx, p.s / totale));
     }
     // in galleria (il tunnel di Monaco) i muri stanno a due passi dalla strada
     p.galleria = (def.gallerie || []).some(([da, a]) => p.s >= da && p.s <= a);
@@ -373,7 +436,10 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
   // cordoli dove la curva è stretta (raggio sotto 160 m), allungati un po' prima e dopo
   for (let i = 0; i < quanti; i++)
     if (Math.abs(punti[i].curva) > 1 / 160)
-      for (let k = -4; k <= 4; k++) punti[(i + k + quanti) % quanti].cordolo = true;
+      for (let k = -4; k <= 4; k++) {
+        const p = punti[(i + k + quanti) % quanti];
+        if (!p.banca?.liscia) p.cordolo = true;
+      }
   // riquadro della pista (per il prato e gli alberi della scena)
   let x0 = Infinity,
     x1 = -Infinity,
@@ -388,6 +454,7 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
   return {
     nome: def.nome,
     punti,
+    attorno, // i punti della pista entro 150 m da { x, z }
     passo,
     lunghezza: totale,
     frenate,
@@ -431,12 +498,37 @@ export function localizza(pista, x, z, vicino) {
   return { i: best, lat: ex * p.sx + ez * p.sz, s, p };
 }
 
+// Curve inclinate (il Karussell, def.banche): quanto la strada sta più in alto o più in basso del suo mezzo a `lat` metri
+// di lato, e quanto sale per ogni metro verso sinistra. Dall'esterno: asfalto poco inclinato, lastre di cemento ripide,
+// cunetta in piano; prato e barriere restano alla quota del loro bordo
+export function alzata(p, lat) {
+  const b = p.banca;
+  if (!b) return 0;
+  const u = limita(lat * b.lato, p.mezza),
+    c = Math.max(0, u - b.da);
+  return -b.asfalto * (u - c) - b.cemento * Math.min(c, b.a - b.da);
+}
+function traverso(p, lat) {
+  const b = p.banca;
+  if (!b || Math.abs(lat) > p.mezza) return 0;
+  const u = lat * b.lato;
+  return -b.lato * (u < b.da ? b.asfalto : u < b.a ? b.cemento : 0);
+}
+const sulCemento = (p, lat) =>
+  !!p.banca?.lastre && lat * p.banca.lato > p.banca.da && lat * p.banca.lato < p.banca.a;
+
 // Il terreno sotto un punto: quota (rispetto al traguardo) e da che parte sale (metri in su per metro verso x e z).
-// Di traverso la pista è in piano; prato e barriere stanno alla quota della pista lì accanto.
+// Di traverso la pista è in piano, tranne nelle curve inclinate (alzata); prato e barriere stanno alla quota della pista lì accanto.
 export function terreno(pista, x, z, vicino) {
-  const { p, i } = localizza(pista, x, z, vicino);
+  const { p, i, lat } = localizza(pista, x, z, vicino);
+  const t = traverso(p, lat);
   const avanti = (x - p.x) * p.tx + (z - p.z) * p.tz;
-  return { y: p.y + limita(avanti, 4) * p.pend, gx: p.pend * p.tx, gz: p.pend * p.tz, i };
+  return {
+    y: p.y + limita(avanti, 4) * p.pend + alzata(p, lat),
+    gx: p.pend * p.tx + t * p.sx,
+    gz: p.pend * p.tz + t * p.sz,
+    i
+  };
 }
 const limita = (v, m) => Math.max(-m, Math.min(m, v));
 
@@ -445,8 +537,17 @@ const limita = (v, m) => Math.max(-m, Math.min(m, v));
 export function fondo(pista, x, z, vicino) {
   const l = localizza(pista, x, z, vicino);
   const a = Math.abs(l.lat),
-    m = LARGHEZZA / 2;
-  if (a <= m) return { tipo: 'asfalto', presa: 1, rotola: 0.012, i: l.i, p: l.p };
+    m = l.p.mezza ?? LARGHEZZA / 2;
+  // `lato`: quanto sale verso sinistra (curve inclinate)
+  if (a <= m)
+    return {
+      tipo: sulCemento(l.p, l.lat) ? 'cemento' : 'asfalto',
+      presa: 1,
+      rotola: 0.012,
+      i: l.i,
+      p: l.p,
+      lato: traverso(l.p, l.lat)
+    };
   if (a <= m + CORDOLO && l.p.cordolo) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p };
   for (const [tipo, da, fino] of l.p.fasce[l.lat > 0 ? 1 : -1])
     if (a - m >= da && a - m <= fino)
@@ -462,9 +563,10 @@ export function urtaBarriere(pista, auto) {
   const l = localizza(pista, auto.x, auto.z, auto.indice);
   auto.indice = l.i;
   const p = l.p,
-    mezza = 1.0;
-  const limSx = LARGHEZZA / 2 + p.erbaSx - mezza,
-    limDx = LARGHEZZA / 2 + p.erbaDx - mezza;
+    mezza = 1.0, // mezza auto
+    strada = p.mezza ?? LARGHEZZA / 2; // (le prove di Binotto Rally fanno i loro punti da sé, senza `mezza`)
+  const limSx = strada + p.erbaSx - mezza,
+    limDx = strada + p.erbaDx - mezza;
   let fuori = 0,
     nx = 0,
     nz = 0;
@@ -505,6 +607,6 @@ export function postoGriglia(pista, k) {
     n = P.length;
   const i = (((n - Math.round((10 + 8 * k) / pista.passo)) % n) + n) % n;
   const p = P[i];
-  const lat = (k % 2 ? -1 : 1) * (LARGHEZZA / 4);
+  const lat = (k % 2 ? -1 : 1) * (p.mezza / 2);
   return { x: p.x + p.sx * lat, z: p.z + p.sz * lat, h: Math.atan2(p.tx, p.tz), indice: i };
 }

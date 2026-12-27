@@ -5,7 +5,7 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 26 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 27 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## In corso
@@ -19,13 +19,22 @@ giochi).
     _prova-gt-guida.html <uscita.html> gt muscle utilitaria berlina furgone`. Il giro delle piste vere lo
     convince; urti approvati (barriere
     «perfetta»), suoni «vanno bene»; il DualSense vibra premendo il
-    tasto; ora aspetta il suo giudizio su **scia più corta e graduale**,
-    **altre auto al limite** e **urti a 250%** (`binotto-gt-ritmo.html`).
+    tasto; altre auto «per ora bene, in futuro si
+    sistemano», scia e urti a 250% «vanno bene». Portate qui le tre configurazioni del Nürburgring, tolti i paletti: **da
+    provare** (`binotto-gt-nordschleife.html`). I **cordoli** li sta facendo un'altra chat: quando arrivano vanno uniti qui e
+    va rifatto `node scripts/impara-piste-gt.mjs`.
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
   - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git
     rifiuta). Per riportare tutto su `staging` si copiano i file. Ghiaia e vie di fuga sono quelle vere; quella di
     `_prova-gt-ghiaia.js` resta solo per l'Autodromo.
+- **Nürburgring in tre configurazioni (27 dicembre 2026): su `staging`, non su `main`.** GP, intero (GP e Nordschleife) e
+  Nordschleife da sola, misurate su rilievo laser e foto aeree (`docs/binotto-gt.md`, «Nürburgring»). Provate nell'anteprima
+  col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
+  piccolo Karussell inclinati con le lastre, scritte per terra, nel campionato si sceglie quali delle tre configurazioni
+  mettere. **Da provare:** guidarle davvero (fluidità su un computer vero, larghezza della strada, guardrail),
+  una corsa in due, il menu della stanza. **Confermato dal proprietario:** 1, 2 o 3 giri in gara sulle due lunghe. Per la chat della
+  fisica: `pista.js` ora ha `mezza` per ogni punto al posto di `LARGHEZZA / 2`.
 - **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
   salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
   tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di

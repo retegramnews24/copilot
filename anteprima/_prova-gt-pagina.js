@@ -1,7 +1,7 @@
 // Pagina di prova della guida e dei suoni di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il pannello
 // con veicolo, pista, cursori, aiuti e confronto con la guida di prima. Usa gli stessi file del gioco.
 import * as THREE from 'three';
-import { LARGHEZZA, fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
+import { fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
 import { creaScena } from '/binotto-gt/scena.js';
@@ -505,6 +505,23 @@ const PUNTI = {
     ['Discesa', 1574],
     ['Salita', 2586]
   ],
+  'nurburgring-intero': [
+    ['Box e tribune', 60],
+    ['Taglio verso la Nord', 380],
+    ['Punto più basso', 12138],
+    ['Karussell', 16202],
+    ['Salita 15%', 16924],
+    ['Discesa 14%', 19836],
+    ['Rettilineo lungo', 22018]
+  ],
+  nordschleife: [
+    ['T13', 60],
+    ['Punto più basso', 7980],
+    ['Karussell', 12044],
+    ['Salita 15%', 12766],
+    ['Discesa 14%', 15678],
+    ['Rettilineo lungo', 17860]
+  ],
   interlagos: [
     ['Entrata box', 3801],
     ['Uscita box', 440],
@@ -786,7 +803,7 @@ new ResizeObserver(misura).observe($('scena'));
 function sotto4(x, z, i) {
   const f = fondo(pista, x, z, i),
     lat = (x - f.p.x) * f.p.sx + (z - f.p.z) * f.p.sz;
-  return conGhiaia(pista, f, Math.abs(lat) - LARGHEZZA / 2, lat > 0 ? 0 : 1);
+  return conGhiaia(pista, f, Math.abs(lat) - f.p.mezza, lat > 0 ? 0 : 1);
 }
 let prima = performance.now(),
   resto = 0,
@@ -826,7 +843,7 @@ function quadro(ora) {
         if (b) toccato(b);
         rivali.passo(auto, c, toccato);
       }
-      if (auto.ruote.every(w => w.fondo !== 'asfalto' && w.fondo !== 'cordolo')) sporca(giro);
+      if (auto.ruote.every(w => !['asfalto', 'cemento', 'cordolo'].includes(w.fondo))) sporca(giro);
       for (const e of aggiornaGiro(giro, localizza(pista, auto.x, auto.z, auto.indice).s, PASSO))
         if (e.tipo === 'giro') $('migliore').textContent = scriviTempo(giro.migliore?.tempo);
     }

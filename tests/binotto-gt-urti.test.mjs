@@ -35,6 +35,7 @@ const dritta = largo => ({
     tz: 1,
     sx: 1,
     sz: 0,
+    mezza: 6,
     erbaSx: largo,
     erbaDx: largo
   }))
@@ -164,6 +165,41 @@ function muro(gradi, kmh) {
   assert.ok(lenta > 200, 'Eau Rouge a ' + lenta);
   assert.ok(svelta > 250 && svelta < 268, 'Kemmel a ' + svelta);
   assert.equal(fuori, 0, 'resta in pista');
+}
+// il Karussell: la strada inclinata schiaccia l'auto e la fa girare; in piano, alla stessa velocità, si finisce fuori
+{
+  const { creaPilota, traiettoria } = await import('/_prova-gt-pilota.js'),
+    { pistaDa } = await import('/binotto-gt/circuiti.js'),
+    { fondo: sotto } = await import('/binotto-gt/pista.js'),
+    pista = pistaDa('nordschleife'),
+    { e, verso } = traiettoria(pista),
+    guida = creaPilota(pista, () => 1, null),
+    i = pista.punti.findIndex(q => q.banca?.lastre) - 150,
+    p = pista.punti[i];
+  const gira = piatta => {
+    const a = F.nuovaAuto(p.x + p.sx * e[i], p.z + p.sz * e[i], verso[i], VEICOLI.gt);
+    Object.assign(a, { indice: i, u: 25, marcia: 3 });
+    Object.assign(a.guida, { contro: 1, stabile: 0.8, limite: 1 });
+    for (const w of a.ruote) w.giro = 25 / a.def.raggio;
+    let peso = 0,
+      muri = 0,
+      cemento = 0;
+    for (let k = 0; k < 240 * 25 && pista.punti[a.indice].s < p.s + 520; k++) {
+      F.passo(a, { ...guida(a), aiuti: { abs: true, trazione: 2 } }, (x, z, da) => {
+        const f = sotto(pista, x, z, da);
+        return piatta ? { ...f, lato: 0 } : f;
+      });
+      if (urtaMuri(pista, a)) muri++;
+      if (a.ruote.some(w => w.fondo === 'cemento')) cemento += F.PASSO;
+      if (pista.punti[a.indice].banca)
+        peso = Math.max(peso, a.ruote.reduce((t, w) => t + w.carico, 0) / (a.def.massa * 9.81));
+    }
+    return { peso, muri, cemento };
+  };
+  const vera = gira(false),
+    piana = gira(true);
+  assert.ok(vera.muri === 0 && vera.cemento > 3 && vera.peso > 1.2, 'Karussell ' + JSON.stringify(vera));
+  assert.ok(piana.muri > 0, 'in piano non ci starebbe');
 }
 // la scia: piena in coda, meno da lontano e di lato, niente davanti; a parità di gas si va più forte
 {

@@ -2,7 +2,6 @@
 // telecamera NON si allontana (richiesta del proprietario): la velocità la danno il mondo e la scena. Ogni effetto ha il
 // suo cursore e a zero non costa niente.
 import * as THREE from 'three';
-import { LARGHEZZA, CORDOLO } from '/binotto-gt/pista.js';
 import { ghiaiaDi } from '/_prova-gt-ghiaia.js';
 
 // nome, scritta, fin dove si può alzare (1 = 100%)
@@ -11,15 +10,14 @@ export const EFFETTI = [
   ['bassa', 'Telecamera bassa', 1.2],
   ['campo', 'Il mondo si allarga', 2],
   ['trema', 'Vibrazione della telecamera', 2],
-  ['aria', 'Scie nell’aria', 2],
-  ['paletti', 'Paletti a bordo pista', 1]
+  ['aria', 'Scie nell’aria', 2]
 ];
 export const PRONTI = {
-  Tuo: { scia: 0.6, bassa: 0.5, campo: 1, trema: 0.1, aria: 0.3, paletti: 0.05 }, // scelto dal proprietario, 26 dicembre
-  Niente: { scia: 0, bassa: 0, campo: 0, trema: 0, aria: 0, paletti: 0 },
-  Leggero: { scia: 0.35, bassa: 0.3, campo: 0, trema: 0.25, aria: 0, paletti: 0.5 },
-  Medio: { scia: 0.6, bassa: 0.5, campo: 0.4, trema: 0.5, aria: 0, paletti: 0.5 },
-  Forte: { scia: 1, bassa: 1, campo: 1, trema: 1, aria: 0.8, paletti: 1 }
+  Tuo: { scia: 0.6, bassa: 0.5, campo: 1, trema: 0.1, aria: 0.3 }, // scelto dal proprietario, 26 dicembre
+  Niente: { scia: 0, bassa: 0, campo: 0, trema: 0, aria: 0 },
+  Leggero: { scia: 0.35, bassa: 0.3, campo: 0, trema: 0.25, aria: 0 },
+  Medio: { scia: 0.6, bassa: 0.5, campo: 0.4, trema: 0.5, aria: 0 },
+  Forte: { scia: 1, bassa: 1, campo: 1, trema: 1, aria: 0.8 }
 };
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -43,7 +41,7 @@ export function letti(pista) {
       }
       const base = punti.length / 3;
       for (let c = 0; c < 4; c++) {
-        const l = segno * (LARGHEZZA / 2 + g.da + ((larga[i] - g.da) * c) / 3),
+        const l = segno * (p.mezza + g.da + ((larga[i] - g.da) * c) / 3),
           t = 0.86 + 0.14 * Math.random();
         punti.push(p.x + p.sx * l, (p.y || 0) + 0.04, p.z + p.sz * l);
         colori.push(0.56 * t, 0.49 * t, 0.36 * t);
@@ -75,8 +73,6 @@ export function letti(pista) {
 
 export function creaVelocita(renderer) {
   let scena = null,
-    paletti = null,
-    quanti = -1,
     s = 0, // quanto si va forte: 0 fino a 40 km/h, 1 a 250
     tempo = 0;
 
@@ -179,40 +175,6 @@ export function creaVelocita(renderer) {
   scie.frustumCulled = false;
   const giro = (x, c) => c + ((((x - c) % GIRO) + GIRO * 1.5) % GIRO) - GIRO / 2;
 
-  function piantaPaletti(pista, densita) {
-    paletti?.gruppo.removeFromParent();
-    paletti?.gruppo.children.forEach(m => (m.geometry.dispose(), m.material.dispose()));
-    paletti = null;
-    if (!densita || !scena) return;
-    const ogni = Math.max(1, Math.round((36 - 24 * densita) / pista.passo)); // da 36 a 12 metri
-    const posti = [];
-    pista.punti.forEach((p, i) => {
-      if (i % ogni) return;
-      for (const [lato, erba] of [
-        [1, p.erbaSx],
-        [-1, p.erbaDx]
-      ]) {
-        const fuori = LARGHEZZA / 2 + CORDOLO + 1.1;
-        if (erba > CORDOLO + 2.2)
-          posti.push([p.x + p.sx * lato * fuori, p.y || 0, p.z + p.sz * lato * fuori]);
-      }
-    });
-    const pezzo = (alto, y, colore) => {
-      const m = new THREE.InstancedMesh(
-        new THREE.BoxGeometry(0.13, alto, 0.13).translate(0, y, 0),
-        new THREE.MeshLambertMaterial({ color: colore }),
-        posti.length
-      );
-      posti.forEach(([x, py, z], i) => m.setMatrixAt(i, posa.makeTranslation(x, py, z)));
-      m.frustumCulled = false;
-      return m;
-    };
-    const gruppo = new THREE.Group();
-    gruppo.add(pezzo(0.95, 0.42, 0xf4f1e8), pezzo(0.16, 0.76, 0xd8301f));
-    scena.add(gruppo);
-    paletti = { gruppo };
-  }
-
   return {
     get forte() {
       return s;
@@ -220,8 +182,6 @@ export function creaVelocita(renderer) {
     // scena o pista nuova
     monta(nuova, pista) {
       scena = nuova;
-      paletti = null;
-      quanti = -1;
       scena.add(scie, letti(pista));
     },
     muovi(auto, dt, K, pista, ferma) {
@@ -229,7 +189,6 @@ export function creaVelocita(renderer) {
         x = limita((vel - 11) / 58, 0, 1);
       s += (x - s) * Math.min(1, dt * 5);
       tempo += dt;
-      if (K.paletti !== quanti) piantaPaletti(pista, (quanti = K.paletti));
       const sh = Math.sin(auto.h),
         ch = Math.cos(auto.h);
       corsa.set(sh * auto.u + ch * auto.v, 0, ch * auto.u - sh * auto.v);
@@ -269,7 +228,7 @@ export function creaVelocita(renderer) {
     // piccoli colpi della strada, più svelti e più forti con la velocità; cordoli ed erba di più
     trema(camera, auto, K, dentro) {
       if (!K.trema || s < 0.02) return;
-      const sotto = auto.ruote.filter(w => w.fondo !== 'asfalto' && w.fondo !== 'fuga').length / 4;
+      const sotto = auto.ruote.filter(w => !['asfalto', 'cemento', 'fuga'].includes(w.fondo)).length / 4;
       const f = K.trema * (s * s + sotto * s * 1.5) * (dentro ? 0.35 : 1),
         t = tempo;
       camera.position.y += f * 0.016 * (Math.sin(t * 83) + 0.7 * Math.sin(t * 127 + 1));
