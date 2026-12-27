@@ -77,7 +77,7 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 - **Pista** (`pista.js`): l'Autodromo Binotto, 2,26 km, larga 12 m, in senso orario. Rettilineo dei box lungo con le
   tribune da una parte e i box dall'altra, curva 1 a destra, chicane sinistra-destra, curvone veloce, tornante, esse e
   l'ultima curva che riporta sul rettilineo. Cordoli bianchi e rossi nelle curve, erba ai lati (meno aderenza),
-  barriere di gomme dove finisce l'erba. La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
+  guardrail e muretti dove finisce l'erba («Barriere»). La linea del traguardo è a scacchi. Tre settori. Griglia dietro il traguardo,
   a coppie sfalsate (`postoGriglia`).
 - **Auto di prima** (`auto3d.js`, ora solo di riserva se un modello non arriva; vedi «Guida nuova»): una GT fatta nel codice, coi colori del personaggio, alettone, fari, luci che si accendono
   in frenata; ruote che girano e sterzano, scocca che si piega con le sospensioni. **Consumo:** i pezzi della scocca
@@ -515,6 +515,40 @@ L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
 - **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.
 - **Guardarli:** `/_prova-gt-cordoli.html?pista=spa&n=4` (◀ ▶ per passare al successivo, «dall'alto»), con le misure scritte.
   Prova: `tests/binotto-gt-cordoli.test.mjs`.
+
+## Barriere (27 dicembre 2026, richiesta del proprietario)
+
+«Sostituire le barriere dei circuiti, non a pallini come sono ora ma con muretti e guardrail come nella realtà, studia i
+circuiti prima.» Prima erano un nastro con le gomme disegnate a cerchi, uguale su tutte le piste. **Cambia solo quello che
+si vede:** posizione, urti, guida e tempi sono quelli di prima.
+
+- **Guardrail:** tre lame d'acciaio ondulate, alto circa 1,1 m, paletti dietro ogni 4 m. **Muretto:** blocchi di cemento da
+  4 m col piede largo, alto 1,1 m, coi cartelli del circolo. **Rete:** maglia e pali fino a 3,6 m, davanti alle tribune.
+- **Dove c'è cosa** (`barriere.js`), in quest'ordine:
+  1. quello che dice la mappa (`barriere-misure.js`, da OpenStreetMap: solo i tratti con scritto guardrail, new jersey o
+     cemento, perché «muro» da solo non dice il materiale);
+  2. parapetto di cemento sul ponte di Suzuka, muretto sul rettilineo dei box;
+  3. la regola della pista (`REGOLE`): guardrail quasi dappertutto; Melbourne tutta muretti; Montréal, Silverstone e
+     Interlagos muretti sui dritti e guardrail nelle curve; Monaco tutta guardrail, anche al traguardo.
+- **Che cosa è misurato e che cosa no** (da dire sempre così):
+
+| Piste | Materiale |
+| --- | --- |
+| Nordschleife (97% del giro), Nürburgring intero (79%), Montréal (54%) | dalla mappa, il resto a regola |
+| Spa (6%), Monza (6%), Silverstone (3%) | quei tratti dalla mappa, il resto a regola |
+| le altre | tutto a regola: la mappa non dice il materiale |
+
+  Le regole vengono da quello che si sa dei circuiti, non da una misura. Le misure dei pezzi sono quelle usuali, non
+  prese pista per pista. Le reti seguono le tribune vere di `luoghi.js`.
+- **Non ci sono** le protezioni di gomme o di plastica davanti alle barriere, che nella realtà stanno in fondo alle vie di
+  fuga: il proprietario ha chiesto muretti e guardrail.
+- **Disegno** (`barriere-3d.js`): dentro le curve strette la linea non fa più nodi e le punte sono arrotondate (scarto dal
+  limite degli urti: circa un metro). In pezzi da 500 m (`aPezzi`). In più rispetto a prima: 9-18 disegni e 11-55 mila
+  facce a fotogramma in media. **Da provare:** la fluidità su un computer vero.
+- **Rifare il materiale:** `python scripts/luoghi-piste.py scarica <cartella> infrastructure`, `python
+  scripts/barriere-piste.py <cartella>`, `npm run stamp`. Va rifatto se cambia `VIA` o la forma di una pista.
+- **Guardarle:** `/_prova-gt-barriere.html?pista=monaco&s=200` (metri dal traguardo; da chi guida, di lato, dall'alto).
+  Prova: `tests/binotto-gt-barriere.test.mjs`.
 
 ## Luoghi veri (26 dicembre 2026, richiesta del proprietario)
 

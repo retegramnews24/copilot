@@ -10,6 +10,10 @@ giochi).
 
 ## In corso
 
+- **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
+  le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
+  dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. Provate nell'anteprima, sul ramo
+  `claude/clever-meitner-suemvv` partito da `staging`. **Da provare:** guidarci accanto, fluidità su un computer vero.
 - **Nürburgring in tre configurazioni (27 dicembre 2026): su `staging`, non su `main`.** GP, intero (GP e Nordschleife) e
   Nordschleife da sola, misurate su rilievo laser e foto aeree (`docs/binotto-gt.md`, «Nürburgring»). Provate nell'anteprima
   col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
