@@ -1,9 +1,10 @@
 // Binotto GT: di che cosa sono fatte le barriere (docs/binotto-gt.md, «Barriere»). Solo conti, niente three.js: per ogni
 // lato della pista la linea della barriera, spezzata in tratti di guardrail o di muretto di cemento, con o senza rete di
 // protezione. La posizione è quella di pista.js (erbaSx, erbaDx): urti e guida non cambiano. Il disegno è in
-// barriere-3d.js.
+// barriere-3d.js. I muri colorati copiati dalla foto (fuori-pista.js: blocchi, muro verde) li disegna fuori-3d.js: qui
+// sono tratti di tipo `foto`.
 import { MISURE } from './barriere-misure.js?v=d457b0b076';
-import { alzata } from './pista.js?v=4be9508d0b';
+import { alzata } from './pista.js?v=e09a3c3319';
 
 // Regola di ogni pista dove la mappa non dice il materiale (barriere-misure.js). dritti e curve: g guardrail, m muretto.
 // I rettilinei dei box hanno sempre il muretto, davanti alle tribune c'è sempre la rete.
@@ -29,7 +30,7 @@ const CORTO = 40; // metri: un tratto più corto prende il tipo di quello prima
 
 const largo = (p, lato) => p.mezza + (lato > 0 ? p.erbaSx : p.erbaDx);
 
-// di che cosa è fatta la barriera in ogni punto: { tipo: ['g' | 'm'], rete: [bool] }. tribune: come in luoghi.js, [x, z,
+// di che cosa è fatta la barriera in ogni punto: { tipo: ['g' | 'm' | 'foto'], rete: [bool] }. tribune: come in luoghi.js, [x, z,
 // lunga, fonda, gradi, ...]
 function tipi(pista, lato, tribune) {
   const P = pista.punti,
@@ -37,7 +38,8 @@ function tipi(pista, lato, tribune) {
     passo = pista.passo,
     id = pista.id || 'autodromo',
     R = REGOLE[id] || REGOLE.autodromo,
-    M = MISURE[id]?.[lato > 0 ? 'sx' : 'dx'] || [];
+    M = MISURE[id]?.[lato > 0 ? 'sx' : 'dx'] || [],
+    F = pista.fuori?.[lato > 0 ? 'sx' : 'dx'];
   // davanti a una tribuna, e 10 m prima e dopo
   const pubblico = (x, z) =>
     tribune.some(([cx, cz, lunga, fonda, gradi]) => {
@@ -63,6 +65,8 @@ function tipi(pista, lato, tribune) {
           (pubblico(p.x + p.sx * l, p.z + p.sz * l) || (!tribune.length && !!p.rettilineo && lato > 0))
       );
       let t = misurato;
+      if (F && p.s >= F.da && p.s <= F.a)
+        t = [...F.gomme, ...F.verde].some(([da, a]) => p.s >= da && p.s < a) ? 'foto' : t || 'g';
       if (!t && ponte.some(k => Math.min(Math.abs(i - k), n - Math.abs(i - k)) * passo < 24)) t = 'm';
       if (!t && p.rettilineo && !R.sempre) t = 'm';
       fissi.push(!!t);

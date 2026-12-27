@@ -2,7 +2,7 @@
 // forte) e frena in tempo per le curve che arrivano, restando sotto il limite delle gomme. Serve alle prove
 // (tests/binotto-gt.test.mjs) e al giro di prova della pagina (?pilota); più avanti potrà guidare le auto del
 // computer.
-import { localizza } from './pista.js?v=4be9508d0b';
+import { localizza } from './pista.js?v=e09a3c3319';
 import { GT } from './fisica.js?v=fadb298910';
 
 export function pilotaAutomatico(pista, auto, prudenza = 0.7) {

@@ -32,8 +32,10 @@
       const d = (q.x - x) ** 2 + (q.z - z) ** 2;
       if (d < best[0]) best = [d, t];
     }
-    return (best[1].tipo === 'g' ? 'guardrail' : 'muretto') + (best[1].rete ? ' con rete' : '') + ' a ' + Math.abs(l - lato * p.mezza).toFixed(1) + ' m';
+    return ({ g: 'guardrail', m: 'muretto', foto: 'muro colorato' })[best[1].tipo] + (best[1].rete ? ' con rete' : '') + ' a ' + Math.abs(l - lato * p.mezza).toFixed(1) + ' m';
   };
+  // le immagini caricate da file (il terreno dell'Eau Rouge) arrivano dopo il primo disegno
+  THREE.DefaultLoadingManager.onLoad = () => scena && mostra();
   function mostra() {
     const P = pista.punti, n = P.length, a = m => P[(((Math.round((s + m) / pista.passo)) % n) + n) % n], p = a(0);
     const v = (o, lat, su) => new THREE.Vector3(o.x + o.sx * lat, o.y + su, o.z + o.sz * lat), vista = $('vista').value;

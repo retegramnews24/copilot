@@ -51,7 +51,7 @@ for (const [id, M] of Object.entries(MISURE))
       const P = pistaDa(id).punti;
       for (const t of fatte[id][lato])
         for (const q of t.linea.slice(0, -1))
-          if (P[q.i].s > da && P[q.i].s < a - 1)
+          if (t.tipo !== 'foto' && P[q.i].s > da && P[q.i].s < a - 1)
             assert.equal(t.tipo, tipo, `${id} ${nome} a ${P[q.i].s | 0} m`);
     }
 const parte = (id, tipo) => {
@@ -68,6 +68,24 @@ assert.equal(parte('monaco', 'g'), 1, 'Monaco tutta guardrail');
   for (const lato of [1, -1]) {
     const t = fatte.suzuka[lato].findLast(t => t.linea[0].i <= k);
     assert.equal(t.tipo, 'm', 'ponte di Suzuka');
+  }
+}
+// a Spa i muri colorati della foto (fuori-3d.js) non hanno anche un guardrail davanti, e il resto non resta scoperto
+{
+  const { fuori, punti } = pistaDa('spa');
+  for (const lato of [1, -1]) {
+    const F = fuori[lato > 0 ? 'sx' : 'dx'],
+      colorati = [...F.gomme, ...F.verde];
+    assert.ok(colorati.length, 'Spa: muri della foto');
+    for (const t of fatte.spa[lato])
+      for (const q of t.linea.slice(0, -1)) {
+        const { s } = punti[q.i];
+        assert.equal(
+          t.tipo === 'foto',
+          colorati.some(([da, a]) => s >= da && s < a),
+          `Spa a ${s | 0} m, lato ${lato}`
+        );
+      }
   }
 }
 // rete davanti al pubblico dove ci sono tribune vere accanto alla pista

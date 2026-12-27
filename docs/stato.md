@@ -12,8 +12,9 @@ giochi).
 
 - **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
   le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
-  dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. Provate nell'anteprima, sul ramo
-  `claude/clever-meitner-suemvv` partito da `staging`. **Da provare:** guidarci accanto, fluidità su un computer vero.
+  dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri
+  colorati copiati dalla foto. Provate nell'anteprima; su `staging` col sì del proprietario, non su `main`. **Da provare:**
+  guidarci accanto, fluidità su un computer vero.
 - **Nürburgring in tre configurazioni (27 dicembre 2026): su `staging`, non su `main`.** GP, intero (GP e Nordschleife) e
   Nordschleife da sola, misurate su rilievo laser e foto aeree (`docs/binotto-gt.md`, «Nürburgring»). Provate nell'anteprima
   col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
@@ -26,6 +27,10 @@ giochi).
   colori veri (tre Nürburgring, Hockenheim, Red Bull Ring, Spa, Barcellona, Suzuka, Monza, Imola, Interlagos, Montréal); a
   Monaco, Silverstone, Melbourne e all'Autodromo Binotto (inventato) lunghezza e larghezza sono a regola: mancano foto
   adatte e libere (`docs/binotto-gt.md`, «Cordoli»). Provati nell'anteprima. **Da provare:** guidarci sopra.
+- **Eau Rouge e Imola (27 dicembre 2026):** a Spa, da prima dell'Eau Rouge a dopo il Raidillon, cordoli, disegni per terra,
+  prato e muri sono copiati dalla foto aerea; a Imola i cordoli interni e di entrata sono a strisce bianche e rosse
+  (`docs/binotto-gt.md`, «Cordoli»). L'uscita dei box di Spa rientra dopo il
+  Raidillon, come la vera. **Da provare:** guidarci, anche andando larghi sulle onde dipinte.
 - **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
   salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
   tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di
