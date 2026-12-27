@@ -14,8 +14,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 3 bis | Ruota panoramica dopo la curva 1 | Nordschleife | richiesta del proprietario: si riusa quella di Suzuka, da preparare dopo Senna |
 | 4 | Podio sospeso sulla corsia dei box | Monza | **approvato** (27 dicembre 2026) |
 | 5 | Curva sopraelevata (un pezzo ripetibile) | Monza | **approvata** (27 dicembre 2026) |
-| 6 | Casinò | Monaco | da guardare dal proprietario |
-| 7 | Yacht e barche del porto | Monaco | |
+| 6 | Casinò | Monaco | **approvato** (27 dicembre 2026) |
+| 7 | Yacht e barche del porto | Monaco | da guardare dal proprietario |
 | 8 | Biosfera dell'Expo 67 | Canada | |
 | 9 | Castello di Nürburg | Nürburgring e Nordschleife | |
 | 10 | The Wing, i box col tetto a lame | Silverstone | |
@@ -112,3 +112,18 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 - **Nel gioco oggi** ci sono solo due torri semplici (`monaco` in `particolari.js`). Quando entra: controllare che ci stia tra la
   strada e le case vere, togliere le due torri. Oltre 100.000 triangoli: serve una versione leggera.
 - In «Vista» piazza, mare, palme, lampioni e due persone: non si esportano.
+
+## 7. Yacht e barche del porto di Monaco
+
+- `blender/barche-monaco.blend`, fatto da `blender/barche_monaco_build.py`, **sulle foto vere** (miniature di YouTube: porto di
+  Monaco, giorni del Gran Premio, profili e poppe di yacht da 24 a 50 m).
+- **Sette modelli**, ognuno in una sua raccolta: superyacht bianco 50 m, superyacht blu 38 m, motoryacht 24 m, cabinato grigio
+  12 m, motoscafo di mogano 8 m, barca a vela 14 m, gommone 5 m. Da circa 1.200 a 13.500 triangoli.
+- Origine in mezzo alla barca **a pelo d'acqua**, prua verso -Y. Nel file sono spostate all'ormeggio: per esportarle si rimette
+  la posizione a zero.
+- **Non fedele:** non copiano uno yacht preciso, sono tipi generici con le forme viste nelle foto; nomi sulle poppe inventati
+  (Binottina, Lady Sbinno, Gruviera, Gina); interni vuoti dietro i vetri scuri; il superyacht blu ha lo stesso scafo del bianco,
+  più piccolo e con i ponti alti diversi.
+- **Nel gioco oggi** le barche sono scafi semplici (`barca` in `particolari.js`), da 6 a 56 m, sparse a decine: servono versioni
+  leggere e copie ripetute (stesso modello disegnato più volte), non un modello intero per ogni barca.
+- In «Vista» acqua, banchina, bitte, cime, passerelle e tre persone: non si esportano.
