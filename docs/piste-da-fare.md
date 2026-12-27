@@ -66,7 +66,7 @@ Scelto dal proprietario dopo il WEC (27 dicembre 2026).
    (`scripts/paulricard.py`); per Magny-Cours provare lì
 2. [x] Brands Hatch (nel gioco; box con la torre e palazzo bianco in Blender approvati). Niente foto libere: laser dell'Environment Agency
    (`scripts/brandshatch.py`)
-3. [x] Misano (nel gioco; box e ponte pedonale in Blender aspettano l'ok). Foto a 20 cm e laser liberi: Regione Emilia-Romagna,
+3. [x] Misano (nel gioco; box e ponte pedonale in Blender approvati). Foto a 20 cm e laser liberi: Regione Emilia-Romagna,
    `servizigis.regione.emilia-romagna.it` (`scripts/misano.py`)
 4. [ ] Magny-Cours
 5. [ ] Zandvoort

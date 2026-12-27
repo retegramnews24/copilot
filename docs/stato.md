@@ -34,9 +34,9 @@ giochi).
   (`docs/binotto-gt.md`, «Brands Hatch»). Provata nell'anteprima e coi cinque veicoli in automatico.
   Non su `main`: serve un altro sì. **Da provare:** un giro con la GT,
   soprattutto i cordoli (a occhio: foto libere non ce ne sono).
-- **Misano in Binotto GT (27 dicembre 2026):** terza del GT World Challenge Europe, copiata da foto a 20 cm e rilievo laser della Regione
-  Emilia-Romagna (`docs/binotto-gt.md`, «Misano»). Provata nell'anteprima e coi cinque veicoli in automatico. **Aspetta** l'ok del
-  proprietario ai due oggetti in Blender (box con la palazzina a punta, ponte pedonale). Non su `main`: serve un altro sì. **Da provare:** un
+- **Misano in Binotto GT (27 dicembre 2026, box con la palazzina a punta e ponte pedonale approvati, su `staging`):** terza del GT World Challenge Europe, copiata da foto a 20 cm e rilievo laser della Regione
+  Emilia-Romagna (`docs/binotto-gt.md`, «Misano»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su
+  `main`: serve un altro sì. **Da provare:** un
   giro con la GT, soprattutto i muri (letti a occhio).
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito; il proprietario ha scelto di proseguire
   col **GT World Challenge Europe**. La prossima è Magny-Cours, in una
