@@ -8,7 +8,7 @@ import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=d4a8a46442';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
 import { FUGHE } from './fughe.js?v=342d16cfb4';
-import { AUTODROMO, costruisciPista } from './pista.js?v=88e78d62ef';
+import { AUTODROMO, costruisciPista } from './pista.js?v=a9f5e8d608';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -294,6 +294,7 @@ export function definizione(id) {
     return [Math.round((dx * c - dz * s) * 1000) / 1000, Math.round((dx * s + dz * c) * 1000) / 1000];
   });
   return {
+    id,
     nome: info.nome,
     punti,
     rettilineo: 'auto',
@@ -341,6 +342,7 @@ function definizioneLunga({ id, nome, pezzi }) {
       : [];
   const parte = metri => (((((inizio.nord - via) * CONTROLLO + metri) / (n * CONTROLLO)) % 1) + 1) % 1; // metri di `nord` → parte del giro
   return {
+    id,
     nome,
     banche: BANCHE.map(b => ({ ...b, da: parte(b.da), a: parte(b.a) })),
     scritte: SCRITTE.map(([da, a, ...z]) => [parte(da), parte(a), ...z]),

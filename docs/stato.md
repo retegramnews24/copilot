@@ -20,9 +20,9 @@ giochi).
     convince; urti approvati (barriere
     «perfetta»), suoni «vanno bene»; il DualSense vibra premendo il
     tasto; altre auto «per ora bene, in futuro si
-    sistemano», scia e urti a 250% «vanno bene». Portate qui le tre configurazioni del Nürburgring, tolti i paletti: **da
-    provare** (`binotto-gt-nordschleife.html`). I **cordoli** li sta facendo un'altra chat: quando arrivano vanno uniti qui e
-    va rifatto `node scripts/impara-piste-gt.mjs`.
+    sistemano», scia e urti a 250% «vanno bene». Portate qui le tre configurazioni del Nürburgring e i
+    **cordoli in rilievo**, tolti i paletti: **da provare da soli in pista** (`binotto-gt-cordoli.html`), poi si decide se
+    ritoccare la fisica sui cordoli. Le altre auto per ora non interessano.
   - **Dopo il suo ok sulla GT:** gli altri quattro veicoli nella fisica nuova (`PISTA` in `_prova-gt-fisica.js`), poi il
     passaggio nel gioco, col controllo di trazione scelto nel menu. Da chiedergli allora: azzerare i record.
   - **Unita alle piste vere** di `staging` (ramo gemello `claude/peaceful-turing-qoij67`: `staging` ha un'altra storia e git
@@ -35,6 +35,10 @@ giochi).
   mettere. **Da provare:** guidarle davvero (fluidità su un computer vero, larghezza della strada, guardrail),
   una corsa in due, il menu della stanza. **Confermato dal proprietario:** 1, 2 o 3 giri in gara sulle due lunghe. Per la chat della
   fisica: `pista.js` ora ha `mezza` per ogni punto al posto di `LARGHEZZA / 2`.
+- **Cordoli di Binotto GT (27 dicembre 2026):** rifatti su tutte e 16 le piste, in rilievo, con forma e altezza delle norme
+  FIA; l'auto ci sale e si inclina, la presa è quella di prima. **Misurati sulle foto aeree su otto piste** (tre Nürburgring,
+  Hockenheim, Red Bull Ring, Spa, Barcellona, Suzuka, coi colori veri); sulle altre otto lunghezza e larghezza sono a regola (`docs/binotto-gt.md`, «Cordoli»). Provati
+  nell'anteprima. **Da provare:** guidarci sopra.
 - **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
   salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
   tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di

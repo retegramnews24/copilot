@@ -60,6 +60,12 @@ const pulisce = sporca => {
   return (PULITA[i - 1][1] - PULITA[i][1]) / (PULITA[i][0] - PULITA[i - 1][0]);
 };
 const COME_PRIMA = { presa: 0.55, rotola: 0.09 }; // fuori pista con la severità a zero
+// cordoli in rilievo: metri in cui la gomma se li mangia, secondi in cui la scocca li segue (molle al 100%), durezza e
+// smorzatore di una ruota per ogni chilo dell'auto (N/m e N·s/m)
+const ORMA = 0.25,
+  SEGUE_CORDOLO = 0.16,
+  DURA_RUOTA = 45,
+  SMORZA_RUOTA = 1.6;
 const SCIA = 0.85; // resistenza dell'aria in meno, attaccati a chi sta davanti
 export const VALORI = {
   presa: 1.28,
@@ -75,6 +81,7 @@ export const VALORI = {
   tira: 1,
   scia: 1,
   urti: 1,
+  cordoli: 1,
   trail: 1.2,
   molle: 2 // le GT vere sono rigide: 1 era troppo morbida (proprietario, 26 dicembre)
 };
@@ -90,6 +97,7 @@ export const MANOPOLE = [
   ['fuori', 'Severità fuori pista', 0, 1.6, 0.1],
   ['tira', 'Una ruota fuori: quanto tira', 0, 2, 0.1],
   ['urti', 'Quanto scompone un urto', 0, 2, 0.1],
+  ['cordoli', 'Quanto si sentono i cordoli', 0, 2.5, 0.1],
   ['trail', 'Trail braking', 0, 2, 0.1],
   ['molle', 'Sospensioni (più alto = più dure)', 0.5, 5, 0.1],
   ['peso', 'Quanto si sposta il peso', 0.5, 1.8, 0.05]
@@ -143,6 +151,9 @@ export function nuovaAuto(x, z, h, veicolo, chi = 'gt') {
       scivola: 0,
       molla: 1, // quanto freno lascia passare l'ABS
       scossa: 0, // presa persa per un urto di fianco (0-1), torna in meno di un secondo (_prova-gt-urti.js)
+      alto: 0, // quanto il cordolo la alza o la abbassa (m)
+      segue: 0, // e quanto la scocca l'ha già seguita
+      colpo: 0, // carico in più o in meno (N) finché la scocca non segue
       sporca: 0, // terra e ghiaia rimaste sulla gomma (0-1): tornando in pista tiene meno finché non si pulisce
       sassi: 0, // di quello che c'è sulla gomma, quanto è ghiaia (0 = terra, 1 = ghiaia)
       tira: 0, // quanto il fondo cedevole sotto questa ruota si porta via l'auto
@@ -317,6 +328,16 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
     inclina += (f.lato || 0) / 4;
     w.fondo = f.tipo;
     w.rotola = f.rotola;
+    // il cordolo alza la ruota (o la lascia cadere): la molla la schiaccia di più (o di meno) finché la scocca non la segue
+    const prima = w.alto;
+    w.alto += ((f.alto || 0) * K.cordoli - w.alto) * Math.min(1, (dt * vel) / ORMA);
+    w.segue += (w.alto - w.segue) * Math.min(1, (dt * Math.sqrt(dure)) / SEGUE_CORDOLO);
+    w.colpo = limita(
+      (w.alto - w.segue) * DURA_RUOTA * m * Math.sqrt(dure) + ((w.alto - prima) / dt) * SMORZA_RUOTA * m,
+      -0.9 * fermo[d ? 0 : 1],
+      1.5 * fermo[d ? 0 : 1]
+    );
+    w.carico = Math.max(0, w.carico + w.colpo);
     let tiene = f.presa * (1 - w.scossa);
     w.scossa = w.scossa > 0.01 ? w.scossa * (1 - dt / 0.45) : 0;
     const T = FUORI[f.tipo];
@@ -525,10 +546,12 @@ export function vibra(auto) {
   const cordoli = auto.ruote.filter(w => w.fondo === 'cordolo').length,
     lastre = auto.ruote.filter(w => w.fondo === 'cemento').length,
     erba = auto.ruote.filter(w => w.fondo === 'erba' || w.fondo === 'ghiaia').length;
-  const passa = Math.min(1, vel / 25);
+  const passa = Math.min(1, vel / 25),
+    // salire o scendere da un cordolo è un colpo; starci sopra è il tremolio di prima
+    colpo = Math.min(0.5, (Math.max(...auto.ruote.map(w => Math.abs(w.colpo))) / (auto.def.massa * G)) * 1.6);
   return [
     limita(
-      (cordoli * 0.16 + lastre * 0.05 + erba * 0.17) * passa + 0.35 * Math.max(c.scivola, d.scivola),
+      (cordoli * 0.16 + lastre * 0.05 + erba * 0.17) * passa + colpo + 0.35 * Math.max(c.scivola, d.scivola),
       0,
       1
     ),

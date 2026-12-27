@@ -83,7 +83,11 @@
   <div class="fila" style="margin-top: 6px"><button type="button" id="dopo">Pista dopo ▶</button></div>
   <p id="viste" style="margin-top: 6px"></p>
   <div class="fila" id="punti"></div>
-  <p>Luoghi veri: dati © OpenStreetMap contributors (ODbL), Overture Maps. Nürburgring intero e Nordschleife: ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 (dati elaborati). Erba, ghiaia e vie di fuga: contiene dati Copernicus Sentinel 2026 modificati.</p>
+  <p>Luoghi veri: dati © OpenStreetMap contributors (ODbL), Overture Maps. Nürburgring intero e Nordschleife: ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0 (dati elaborati). Erba, ghiaia e vie di fuga: contiene dati Copernicus Sentinel 2026 modificati. Cordoli misurati su foto aeree: ©GeoBasis-DE / LVermGeoRP e LGL-BW (dl-de/by-2-0), SPW (Wallonie), Institut Cartogràfic i Geològic de Catalunya, basemap.at, GSI Japan (dati elaborati).</p>
+  <h2>Cordoli</h2>
+  <p>Ti mette già lanciato poco prima di un cordolo (tasti [ e ]).</p>
+  <div class="fila"><button type="button" id="cordoloprima">◀ Prima</button><button type="button" id="cordolodi">Questo</button><button type="button" id="cordolodopo">Dopo ▶</button></div>
+  <p id="cordolo"></p>
   <div id="salite"><h2>Salite e discese <b id="pendenza"></b></h2><svg id="profilo" role="img" aria-label="Quota lungo il giro"></svg><p id="dislivello"></p></div>
   <h2>Confronto</h2>
   <div class="fila"><button type="button" id="nuova" class="scelto">Fisica nuova</button><button type="button" id="vecchia">Com'è nel gioco</button></div>
@@ -93,7 +97,7 @@
   <div class="fila"><button type="button" id="copia">Copia i valori</button><button type="button" id="base">Torna alla base</button></div>
   <p id="valori" style="user-select: all; margin-top: 6px"></p>
   <h2>Altre auto e urti</h2>
-  <label>Auto in pista <select id="quante"><option>0</option><option>1</option><option selected>2</option><option>4</option></select></label>
+  <label>Auto in pista <select id="quante"><option selected>0</option><option>1</option><option>2</option><option>4</option></select></label>
   <p>Fatti toccare da un'altra auto (croce del pad, o tasti 1-4):</p>
   <div class="fila" id="toccate"></div>
   <label class="cursore"><span>Forza delle toccate <b id="toccan"></b></span><input type="range" id="tocca" min="0.25" max="6" step="0.25" value="2.5"></label>

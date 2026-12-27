@@ -162,7 +162,7 @@ function muro(gradi, kmh) {
     if (s > 1500) svelta = Math.max(svelta, a.u * 3.6);
     if (a.ruote.some(w => w.fondo === 'erba' || w.fondo === 'ghiaia')) fuori++;
   }
-  assert.ok(lenta > 200, 'Eau Rouge a ' + lenta);
+  assert.ok(lenta > 190, 'Eau Rouge a ' + lenta);
   assert.ok(svelta > 250 && svelta < 268, 'Kemmel a ' + svelta);
   assert.equal(fuori, 0, 'resta in pista');
 }
@@ -200,6 +200,31 @@ function muro(gradi, kmh) {
     piana = gira(true);
   assert.ok(vera.muri === 0 && vera.cemento > 3 && vera.peso > 1.2, 'Karussell ' + JSON.stringify(vera));
   assert.ok(piana.muri > 0, 'in piano non ci starebbe');
+}
+// i cordoli in rilievo: salirci carica la ruota, scenderci la scarica; a zero si torna piatti e l'auto non si gira da sola
+{
+  const corre = (alto, quanto) => {
+    const a = nuova(0, 0, 0, 40);
+    a.guida.cordoli = quanto;
+    let su = 0,
+      giu = 9;
+    for (let k = 0; k < 240; k++) {
+      F.passo(a, { sterzo: 0, gas: 0.3, freno: 0, aiuti: { abs: true, trazione: 1 } }, (x, z) =>
+        x > a.x && z > 20
+          ? { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: -1, alto: alto * Math.min(1, (z - 20) / 2) }
+          : { tipo: 'asfalto', presa: 1, rotola: 0.012, i: -1 }
+      );
+      const peso = a.ruote[0].carico / ((a.def.massa * 9.81) / 4);
+      ((su = Math.max(su, peso)), (giu = Math.min(giu, peso)));
+    }
+    return { su, giu, gira: a.traverso };
+  };
+  const sale = corre(0.05, 1),
+    scende = corre(-0.05, 1),
+    piatto = corre(0.05, 0);
+  assert.ok(sale.su > 1.6 && scende.giu < 0.6, JSON.stringify([sale, scende]));
+  assert.ok(piatto.su < 1.3 && piatto.giu > 0.8, JSON.stringify(piatto));
+  assert.ok(sale.gira < 0.05 && scende.gira < 0.05, 'dritti non ci si gira');
 }
 // la scia: piena in coda, meno da lontano e di lato, niente davanti; a parità di gas si va più forte
 {

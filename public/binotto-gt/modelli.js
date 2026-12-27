@@ -4,7 +4,7 @@
 // Se un file non arriva si usa l'auto fatta nel codice (auto3d.js).
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
-import { creaAuto, appoggia } from './auto3d.js?v=5223fd68ef';
+import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
 import { VEICOLI } from './veicoli.js?v=6da56f558b';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];

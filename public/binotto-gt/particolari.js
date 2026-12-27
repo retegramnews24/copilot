@@ -3,7 +3,8 @@
 // sopraelevata di Monza, la ruota di Suzuka, il toro del Red Bull Ring… Solo da vedere: urti e guida non cambiano.
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
-import { CORDOLO, LARGHEZZA, alzata } from './pista.js?v=88e78d62ef';
+import { largoCordolo, rialzo } from './cordoli.js?v=15027b2b98';
+import { LARGHEZZA, alzata } from './pista.js?v=a9f5e8d608';
 import { LUOGHI } from './luoghi.js?v=0990023198';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 
@@ -689,9 +690,12 @@ function fughe({ P, n, scena, largo }) {
           dopo = q.fasce[lato].find(f => f[3] === numero);
         if (!dopo) continue;
         const v = (o, l, su = 0.012) => {
-          const m = Math.min(o.mezza + Math.max(l, o.cordolo ? CORDOLO : 0), largo(o, lato));
-          return [o.x + o.sx * lato * m, o.y + su, o.z + o.sz * lato * m];
+          const m = Math.min(o.mezza + Math.max(l, largoCordolo(o, lato)), largo(o, lato)),
+            giu = Math.min(0, rialzo(o, lato * (m + 1e-4)).h); // dietro i cordoli che scendono
+          return [o.x + o.sx * lato * m, o.y + giu + su, o.z + o.sz * lato * m];
         };
+        // dove il terreno dietro il cordolo è tornato alla quota della strada
+        const piano = (o, a, b) => Math.max(a, Math.min(b, largoCordolo(o, lato) + 2));
         if (tipo === 6) {
           // la corsia dei box ha le righe bianche ai lati e sta sopra alle altre fasce
           for (const [a0, a1, b0, b1] of [
@@ -712,12 +716,21 @@ function fughe({ P, n, scena, largo }) {
           );
           continue;
         }
-        quadro(
-          [v(p, da), v(q, dopo[1]), v(q, dopo[2]), v(p, fino)],
-          lato,
-          tipo === 2 ? 'ghiaia' : 'asfalto',
-          TINTE_FUGA[tipo] || '#ffffff'
-        );
+        const mp = piano(p, da, fino),
+          mq = piano(q, dopo[1], dopo[2]),
+          doppio = largoCordolo(p, lato) || largoCordolo(q, lato);
+        for (const [a, b, c, d] of doppio
+          ? [
+              [da, dopo[1], mq, mp],
+              [mp, mq, dopo[2], fino]
+            ]
+          : [[da, dopo[1], dopo[2], fino]])
+          quadro(
+            [v(p, a), v(q, b), v(q, c), v(p, d)],
+            lato,
+            tipo === 2 ? 'ghiaia' : 'asfalto',
+            TINTE_FUGA[tipo] || '#ffffff'
+          );
       }
   const grana = (base, scuro, chiaro, semi) =>
     tela(

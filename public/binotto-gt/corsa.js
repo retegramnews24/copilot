@@ -5,8 +5,8 @@
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
-import { localizza, postoGriglia, terreno } from './pista.js?v=88e78d62ef';
-import { vestiAuto } from './modelli.js?v=85ea2ea1c4';
+import { appoggio, localizza, postoGriglia } from './pista.js?v=a9f5e8d608';
+import { vestiAuto } from './modelli.js?v=24423e7c5f';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=6da56f558b';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
@@ -18,7 +18,7 @@ import {
   giriDi,
   giriSu,
   nomePista
-} from './circuiti.js?v=3605b5df42';
+} from './circuiti.js?v=c0b1e5e8e5';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate
@@ -267,7 +267,7 @@ export function creaCorsa(opzioni) {
         ora > a.libera;
       a.solida = puo && (a.solida || !tocco(mia, a));
       a.angolo += (a.u / a.def.raggio) * dt;
-      const T = terreno(pista, a.x, a.z, a.indice);
+      const T = appoggio(pista, a);
       a.y = T.y;
       a.gx = T.gx;
       a.gz = T.gz;
@@ -277,6 +277,8 @@ export function creaCorsa(opzioni) {
         z: a.z,
         gx: a.gx,
         gz: a.gz,
+        corre: T.corre,
+        piega: T.piega,
         h: a.h,
         sterzo: a.st * a.def.sterzoMax,
         angolo: a.angolo,

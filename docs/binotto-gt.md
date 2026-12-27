@@ -421,11 +421,16 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
 - **Pilota delle altre auto** (`_prova-gt-pilota.js`; il proprietario: «sono molto più veloce, l'Eau Rouge si fa quasi in
   pieno»). Usa tutta la pista, cordoli compresi, e per ogni pista ha **imparato girando** quanto osare ogni 25 m
   (`_prova-gt-giri.js`, scritto da `node scripts/impara-piste-gt.mjs`, circa un minuto e mezzo: **da rifare se cambiano la
-  fisica della GT o una pista**). Eau Rouge a circa 208, giro lanciato di Spa 2:27,8. Cursore «Bravura delle altre auto»:
+  fisica della GT o una pista**). Coi cordoli nuovi: Eau Rouge a circa 199, giro lanciato di Spa 2:28,4. Cursore «Bravura delle altre auto»:
   100% è il limite imparato. In gruppo può ancora mettere qualche ruota fuori.
 - **Piste lunghe del Nürburgring** con la fisica nuova: la strada è larga quanto dice `mezza` punto per punto e nelle curve
   inclinate (`banca`) spinge verso l'interno e schiaccia l'auto. Karussell a circa 76 km/h; in piano, alla stessa velocità,
   si finirebbe nel guardrail. Il pilota ha imparato anche queste due.
+- **Cordoli in rilievo** (27 dicembre, sua richiesta: «vediamo come si comporta l'auto»): `fondo` in `pista.js` dà anche
+  `alto`, quanto il cordolo sta sopra o sotto la strada. La ruota che ci sale si carica di colpo, quella che ci scende si
+  scarica, finché la scocca non la segue (circa un decimo di secondo); il pad dà un colpo. Presa del cordolo 92% come prima.
+  Cursore «Quanto si sentono i cordoli» (0 = piatti), da 100%: **da provare, valore suo**. Nel pannello «Cordoli», tasti
+  «Prima», «Questo» e «Dopo» (o [ e ]) per partire lanciati 90 m prima di ognuno. La pagina ora parte senza altre auto.
 - **Vibrazione del DualSense** (`_prova-gt-pad.js`): non è mai andata perché Chrome su Windows non la dà a questi pad. Ora si
   parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
   del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.
@@ -501,7 +506,7 @@ resta in piano.
   scelte si legge il calendario che viene fuori. I giri sono 3, 5 o 10; sulle due lunghe diventano 1, 2 o 3 (`giriSu`).
 - **Karussell e piccolo Karussell:** inclinati con le misure del laser (`BANCHE` in `circuiti.js`: asfalto 13-14%, lastre 36%
   e 28%), larghi e lunghi come sulle foto aeree, lastre di cemento di 4 m con le fughe e cunetta all'interno; il Karussell
-  senza cordoli. `alzata(p, lat)` in `pista.js` è la quota di traverso: chi mette qualcosa accanto alla strada la usa. In
+  senza cordoli. `alzata(p, lat, avanti)` in `pista.js` è la quota di traverso: chi mette qualcosa accanto alla strada la usa. In
   guida (`guida.js`) la pendenza tira verso l'interno e schiaccia l'auto: la GT a 72 km/h resta sulle lastre, in piano si
   allargherebbe di 6 m. Il fondo si chiama `cemento` (tiene come l'asfalto, la scocca trema, un colpo ogni fuga). La
   pendenza di traverso delle altre curve non c'è.
@@ -562,6 +567,54 @@ circolo stanno in `public/binotto-gt/cartelli.js`: ognuno prende il primo posto 
 - **Suono nel tunnel** (`galleria()` in `motori.js`): echi di soffitto e muri, coda lunga sempre più cupa, bassi più
   forti, meno vento; cresce in 20 m entrando e all'uscita il motore torna asciutto mentre la coda si spegne.
 - Prova: `tests/binotto-gt-fughe.test.mjs`.
+
+## Cordoli (27 dicembre 2026, richiesta del proprietario)
+
+«Devono avere lunghezza, larghezza, inclinazione e altezza precise, prendi riferimenti online.» Prima erano una striscia
+piatta uguale dappertutto. Ora ogni cordolo ha inizio, fine, lato, larghezza e forma sua (`public/binotto-gt/cordoli.js`), si
+vede in rilievo (`cordoli-3d.js`) e l'auto con le ruote sopra sale o scende e si inclina (`appoggio` in `pista.js`: al
+massimo 1,7°). Presa e scorrimento delle gomme sul cordolo non sono cambiati: la guida approvata resta quella.
+
+**Che cosa è misurato e che cosa no** (da dire sempre così, non «tutto preciso»):
+
+| Piste | Posizione, lunghezza, larghezza | Altezza e inclinazione |
+| --- | --- | --- |
+| Nürburgring GP, intero, Nordschleife | misurate sulle foto aeree (20 cm a punto); a regola dove gli alberi coprono | norme FIA |
+| Hockenheim (20 cm), Red Bull Ring (30 cm) | misurate sulle foto, con pochi ritocchi a occhio | norme FIA; tre larghezze del Red Bull Ring sono quelle pubblicate |
+| Spa (2025), Barcellona (25 cm, 2025), Suzuka (circa 50 cm) | inizio e fine letti a occhio sulla foto col righello, larghezza tipica della pista (1,5 m, 1,5 m, 1,1 e 2 m) | norme FIA, più i dati pubblicati (`NOTE`) |
+| Imola, Monza, Melbourne | a regola | norme FIA, più i dati pubblicati (`NOTE`) |
+| Silverstone, Interlagos, Montréal, Monaco, Autodromo | a regola: nessuna misura trovata | norme FIA |
+
+L'altezza non si legge da una foto dall'alto: è sempre quella delle norme.
+
+- **Forme** (`TIPI`, dalle norme FIA per i disegni dei circuiti): *Vallelunga* sale piano a +5 cm (interno); *smussato* sale
+  dritto e finisce in piano a +5 cm (interno, Monza); *Melbourne* o negativo scende a -5 cm (uscita); *doppio negativo*
+  scende a -2,5 e poi -5 cm (interno dell'Eau Rouge, uscita della Variante Alta); *basso*, -2,5 cm (interni di Barcellona).
+  In testa e in coda nascono e muoiono in 2 m.
+- **Regole dove manca la misura** (`daRegole`): interno attorno alla punta della curva, uscita da poco dopo la punta fino a
+  12-50 m sul rettilineo (di più se si esce forte), entrata solo nelle curve strette dopo un rettilineo. Larghi 1,2 m
+  dentro e in entrata, 2 m in uscita (la misura usuale delle piste di Formula 1); Monaco 0,8 e 1 m, stretta tra i muri.
+- **Misura sulle foto:** `python scripts/cordoli-piste.py <cartella> <pista>…` raddrizza la foto lungo la pista e cerca i
+  blocchi colorati (`cordoli-misure.js`). Le letture a occhio sono nello script (`TUTTI`, `TOGLI`, `METTI`), controllate col
+  passo dei blocchi. Un bordo può sbagliare di 20-40 cm di traverso (di più a Suzuka) e di un paio di metri in lunghezza.
+  Il Karussell resta senza cordoli.
+- **Colori e blocchi veri:** Spa rossi e gialli da 2,4 m, Hockenheim azzurri e bianchi da 2,5 m, Suzuka fitti da 0,85 m,
+  Barcellona da 1,75 m, Red Bull Ring da 2,5 m, Nürburgring GP da 2,9 m, Nordschleife da 2 m. Le file verdi e bianche dietro
+  alcuni cordoli non ci sono.
+- **Foto delle altre piste:** servizi delle regioni e degli stati, aperti nella rete dell'ambiente col sì del proprietario; i
+  crediti sono nel menu del gioco. Per Imola, Monza, Silverstone, Monaco, Melbourne, Montréal e Interlagos servirebbe un
+  servizio simile.
+- **Fonti:** [FIA, disegni dei circuiti](https://www.fia.com/sites/default/files/regulation/file/List%20of%20Requirements%20for%20the%20Circuit%20Drawing%20-%20published%20on%2018.12.2012_0.pdf),
+  [doppio cordolo](https://www.autosport.com/f1/news/f1-track-limits-solutions-being-explored-by-the-fia-4998515/4998515/),
+  [Red Bull Ring](https://www.autosport.com/f1/news/why-new-perfect-red-bull-ring-kerb-solution-could-banish-f1s-track-limits-problem/10627868/),
+  [Barcellona](https://new.pitpass.com/59016/Changes-at-Barcelona), [Spa](https://speedcafe.com/changes-and-track-limits-for-spa-francorchamps/),
+  [Monza](https://www.motorsport.com/f1/news/how-the-controversial-kerb-changes-have-really-altered-monza/10649313/),
+  [Imola](https://www.autosport.com/f1/news/imola-brings-back-gravel-traps-to-help-drive-away-f1s-track-limits-problem/10611372/),
+  [Melbourne](https://the-race.com/formula-1/two-big-track-changes-melbourne-f1-crashes); molte lette solo nel riassunto della ricerca,
+  perché la rete della sessione non apriva i siti.
+- **Se si sposta `VIA` o la forma di una pista** vanno rifatte anche le misure dei cordoli e i metri di `NOTE`.
+- **Guardarli:** `/_prova-gt-cordoli.html?pista=spa&n=4` (◀ ▶ per passare al successivo, «dall'alto»), con le misure scritte.
+  Prova: `tests/binotto-gt-cordoli.test.mjs`.
 
 ## Luoghi veri (26 dicembre 2026, richiesta del proprietario)
 

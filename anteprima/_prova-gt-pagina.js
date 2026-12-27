@@ -1,10 +1,11 @@
 // Pagina di prova della guida e dei suoni di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il pannello
 // con veicolo, pista, cursori, aiuti e confronto con la guida di prima. Usa gli stessi file del gioco.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
 import { creaScena } from '/binotto-gt/scena.js';
+import { TIPI } from '/binotto-gt/cordoli.js';
 import { VEICOLI } from '/binotto-gt/veicoli.js';
 import * as gioco from '/binotto-gt/guida.js';
 import * as pistaF from '/_prova-gt-fisica.js';
@@ -148,6 +149,7 @@ for (const [id, dice] of [
   $(id).onchange = () => $(id).blur();
   $(id).oninput();
 }
+let qualeCordolo = -1; // il cordolo scelto col tasto (pista.cordoli)
 let provaKemmel = null;
 function kemmel(conScia) {
   if (vecchia) cambiaFisica(false);
@@ -254,6 +256,8 @@ for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
 $('pista').value = pista.id;
 $('pista').onchange = () => {
   pista = pistaDa($('pista').value);
+  qualeCordolo = -1;
+  $('cordolo').textContent = '';
   // la pista di prima si libera: girandole tutte la memoria della scheda si riempirebbe
   disegno?.gruppo.removeFromParent();
   for (const d of vestiti) d.gruppo.removeFromParent();
@@ -428,6 +432,35 @@ function vaiA(s) {
   mettiAuto({ x: p.x, z: p.z, h: Math.atan2(p.tx, p.tz), indice: i });
   sporca(giro);
 }
+// i cordoli uno per uno: si parte 90 m prima, alla velocità che la curva permette
+function vaiAlCordolo(di) {
+  const C = pista.cordoli;
+  if (!C.length) return;
+  qualeCordolo = (((qualeCordolo + di) % C.length) + C.length) % C.length;
+  const q = C[qualeCordolo],
+    cm = Math.round(TIPI[q.tipo].at(-1)[1] * 1000) / 10;
+  vaiA(q.da - 90);
+  const { punti, passo } = pista,
+    n = punti.length;
+  let piega = 0;
+  for (let s = q.da - 60; s < q.a; s += passo)
+    piega = Math.max(piega, Math.abs(punti[((Math.round(s / passo) % n) + n) % n].curva));
+  auto.u = Math.min(60, Math.max(15, Math.sqrt(11 / Math.max(0.001, piega))));
+  auto.marcia = auto.u > 50 ? 5 : auto.u > 38 ? 4 : auto.u > 27 ? 3 : 2;
+  for (const w of auto.ruote) w.giro = auto.u / auto.def.raggio;
+  $('cordolo').textContent =
+    `${qualeCordolo + 1} di ${C.length}: ${q.dove}, a ${q.lato > 0 ? 'sinistra' : 'destra'}, lungo ${Math.round(q.a - q.da)} m, ` +
+    `largo ${q.largo.toFixed(1).replace('.', ',')} m, ${cm > 0 ? 'sale' : 'scende'} di ${String(Math.abs(cm)).replace('.', ',')} cm`;
+}
+for (const [id, di] of [
+  ['cordoloprima', -1],
+  ['cordolodi', 0],
+  ['cordolodopo', 1]
+])
+  $(id).onclick = () => (accesa || $('via').onclick(), vaiAlCordolo(qualeCordolo < 0 ? 1 : di), $(id).blur());
+addEventListener('keydown', e => {
+  if (e.key === '[' || e.key === ']') vaiAlCordolo(e.key === ']' ? 1 : qualeCordolo < 0 ? 0 : -1);
+});
 // i punti da guardare di ogni pista: un tasto porta lì, 60 m prima
 const PUNTI = {
   spa: [
@@ -864,7 +897,12 @@ function quadro(ora) {
     });
   }
   const vel = Math.hypot(auto.u, auto.v);
-  auto.y = sotto(auto.x, auto.z).y;
+  // la guida di prima non conosce le salite: si vedono e basta
+  if (vecchia) Object.assign(auto, sotto(auto.x, auto.z), { corre: 0, piega: 0 });
+  else {
+    const { y, corre, piega } = appoggio(pista, auto);
+    Object.assign(auto, { y, corre, piega });
+  }
   segnaProfilo();
   if (disegno) {
     disegno.aggiorna(auto, (vecchia ? gioco : pistaF).compressioni(auto));
@@ -934,6 +972,10 @@ window.provaGT = {
   botti,
   toccami,
   kemmel,
+  vaiAlCordolo,
+  get pista() {
+    return pista;
+  },
   pad,
   get rivali() {
     return rivali;

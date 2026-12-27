@@ -2,7 +2,7 @@
 // di prova. Una volta per pista calcola la traiettoria (larga, dentro, larga) e quanto forte si può andare in ogni punto,
 // contando la spinta dell'aria, i dossi e le salite; poi la segue. Solo conti.
 import { IMPARATO } from '/_prova-gt-giri.js';
-import { CORDOLO, alzata } from '/binotto-gt/pista.js';
+import { alzata } from '/binotto-gt/pista.js';
 
 const G = 9.81;
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -11,15 +11,19 @@ const SCATTO = 3, // quanto in fretta torna sulla traiettoria
 const fatte = new WeakMap();
 
 // fin dove può andare il centro dell'auto: nelle curve con le ruote sul cordolo, come fa chi va forte
-function bordi(pista) {
+function bordi(pista, lato) {
   const P = pista.punti,
     n = P.length;
   const b = P.map((p, i) => {
     if (p.stretto) return Math.min(1.2, p.mezza - 1.3);
     let c = 0;
-    for (let k = -8; k <= 8; k++) c += P[(i + k + n) % n].cordolo ? 1 : 0;
+    for (let k = -8; k <= 8; k++) c += P[(i + k + n) % n].cordoli[lato] ? 1 : 0;
     // sulle strade strette (la Nordschleife) il guardrail è a un passo: più margine
-    return p.mezza - (p.mezza < 5.7 ? 1.75 : 1.3) + Math.max(0, (c - 12) / 5) * (CORDOLO - 0.3);
+    return (
+      p.mezza -
+      (p.mezza < 5.7 ? 1.75 : 1.3) +
+      Math.max(0, (c - 12) / 5) * Math.max(0, Math.min(1.4, p.cordoli[lato]?.largo || 0) - 0.3)
+    );
   });
   // niente scalini: si stringe e si allarga un po' per volta
   for (let i = 0; i < 2 * n; i++) b[i % n] = Math.min(b[i % n], b[(i + n - 1) % n] + 0.12 * pista.passo);
@@ -32,7 +36,8 @@ export function traiettoria(pista) {
   if (fatte.has(pista)) return fatte.get(pista);
   const P = pista.punti,
     n = P.length,
-    bordo = bordi(pista),
+    sx = bordi(pista, 1), // fin dove si può andare, a sinistra e a destra
+    dx = bordi(pista, -1),
     e = new Float64Array(n),
     X = Float64Array.from(P, p => p.x),
     Z = Float64Array.from(P, p => p.z);
@@ -54,7 +59,7 @@ export function traiettoria(pista) {
           d = (i + 2 * passo) % n,
           mx = (4 * (X[b] + X[c]) - X[a] - X[d]) / 6 - p.x,
           mz = (4 * (Z[b] + Z[c]) - Z[a] - Z[d]) / 6 - p.z;
-        e[i] = limita(e[i] + 0.8 * (mx * p.sx + mz * p.sz - e[i]), -bordo[i], bordo[i]);
+        e[i] = limita(e[i] + 0.8 * (mx * p.sx + mz * p.sz - e[i]), -dx[i], sx[i]);
         X[i] = p.x + p.sx * e[i];
         Z[i] = p.z + p.sz * e[i];
       }
@@ -74,7 +79,7 @@ export function traiettoria(pista) {
     verso[i] = Math.atan2(c[0] - a[0], c[1] - a[1]);
     curva[i] = (-2 * area) / lati; // positiva = a sinistra
   }
-  const fatta = { e, curva, verso, bordo };
+  const fatta = { e, curva, verso, sx, dx };
   fatte.set(pista, fatta);
   return fatta;
 }
@@ -121,7 +126,7 @@ export function velocita(pista, auto, bravura, imparato = IMPARATO[pista.id]) {
 
 // bravura() = quanta della presa usa: 1 è il limite imparato, 0.7 tranquillo
 export function creaPilota(pista, bravura = () => 1, imparato = undefined) {
-  const { e, curva, verso, bordo } = traiettoria(pista),
+  const { e, curva, verso, sx, dx } = traiettoria(pista),
     P = pista.punti,
     n = P.length;
   let v = null,
@@ -138,7 +143,7 @@ export function creaPilota(pista, bravura = () => 1, imparato = undefined) {
       p = P[i],
       avanti = (auto.x - p.x) * p.tx + (auto.z - p.z) * p.tz,
       // quanto manca alla traiettoria (a sinistra +) e di quanto si sta andando storti rispetto a lei
-      manca = limita(e[i] + spostato, -bordo[i], bordo[i]) - ((auto.x - p.x) * p.sx + (auto.z - p.z) * p.sz),
+      manca = limita(e[i] + spostato, -dx[i], sx[i]) - ((auto.x - p.x) * p.sx + (auto.z - p.z) * p.sz),
       h = auto.h + (vel > 3 ? Math.atan2(auto.v, auto.u) : 0),
       storto = Math.atan2(Math.sin(verso[i] - h), Math.cos(verso[i] - h)) + (curva[i] * avanti || 0),
       v2 = Math.max(60, vel * vel),
