@@ -433,10 +433,8 @@ si prova nella pagina di prova; nel gioco entra solo dopo il suo ok, e allora si
   «Prima», «Questo» e «Dopo» (o [ e ]) per partire lanciati 90 m prima di ognuno. La pagina ora parte senza altre auto.
 - **Suono dei cordoli** (27 dicembre, sua richiesta: «un suono reale, in base alla velocità»): `_prova-gt-cordolo.js`, un
   colpo per ogni dente (ogni 40 cm), quindi più fitti più si va forte; si sente dalla parte delle ruote che ci sono sopra.
-  Cursore «Rumore dei cordoli». **Provvisorio:** i colpi sono registrazioni vere (Kenney, CC0) ma non di un cordolo. Quella
-  giusta da provare è [un'auto sulle strisce sonore](https://freesound.org/people/sengjinn/sounds/176215/) (sengjinn,
-  Freesound, CC0 secondo la ricerca: ricontrollarlo sulla pagina), che deve scaricare il proprietario: Freesound e
-  OpenGameArt vietano l'accesso a Claude, e Wikimedia Commons limita le richieste da questi computer.
+  Cursore «Rumore dei cordoli», di partenza **150%, scelto da lui**. I colpi sono registrazioni vere di urti (Kenney,
+  CC0), non di un cordolo: sentito così, **«va benissimo»: non toccarlo**, la registrazione di un cordolo non serve più.
 - **Vibrazione del DualSense** (`_prova-gt-pad.js`): non è mai andata perché Chrome su Windows non la dà a questi pad. Ora si
   parla direttamente col pad (WebHID): un tasto all'inizio, nella pausa e nel pannello, e si sceglie il pad nella finestra
   del browser. Provata con un pad finto, via cavo e via Bluetooth. Il proprietario: il pad vibra premendo il tasto. Gli altri pad come prima.
