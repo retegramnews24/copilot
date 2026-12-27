@@ -2,8 +2,9 @@
 // pista un prato alla sua quota fino a poco oltre le barriere, poi una scarpata e le colline: una griglia che prende la
 // quota dai pezzi di pista lì attorno (più vicini, più contano) e resta sempre sotto l'asfalto.
 import * as THREE from 'three';
-import { modellaTerreno, stileDi } from './particolari.js?v=3745798a00';
-import { alzata } from './pista.js?v=88e78d62ef';
+import { modellaTerreno, stileDi } from './particolari.js?v=24e2320bc2';
+import { largoCordolo, rialzo } from './cordoli.js?v=a4d81884cf';
+import { alzata } from './pista.js?v=9dabeb0b65';
 
 const CELLA = 12; // metri tra due punti della griglia vicino alla pista
 const CELLA_LUNGA = 20; // sulle piste da 20 km e più, che stanno in un riquadro di 8 km
@@ -286,18 +287,22 @@ function prato(pista, lato, largo, quota, muri) {
         uv.push(x / 20, -z / 20);
       };
     punto(Math.min(p.mezza - 0.1, fin), bordo - 0.02);
+    // dietro i cordoli che scendono il prato scende con loro, poi in 2 m torna alla quota della strada
+    const c = Math.min(fin, p.mezza + largoCordolo(p, lato));
+    punto(c, bordo - 0.02 + Math.min(0, rialzo(p, lato * (c + 1e-4)).h));
+    punto(Math.min(fin, c + 2), bordo - 0.02);
     punto(fin, bordo - 0.02);
     punto(fin, bordo - 0.02); // ripetuto: lo spigolo resta netto
     punto(fin + (p.stretto ? 0.05 : 0.6));
     if (!j) continue;
     // sul ponte niente scarpata; dove il salto è alto e lì accanto c'è un altro pezzo di pista, muro invece che erba
     const campata = [p, P[j - 1]].some(q => sullaCampata(pista, q, largo(q, lato))),
-      k = 12 * j,
+      k = 18 * j + 6,
       muro = pos[k + 7] - pos[k + 10] > 2 && (citta || accanto(pista, p, j % n));
-    if (muro && !campata) alti.push([-3, 9, 6, -6].map(v => pos.slice(k + v, k + v + 3)));
-    for (const a of campata || muro ? [0] : [0, 2]) {
-      const b = 4 * j + a,
-        c = b - 4;
+    if (muro && !campata) alti.push([-9, 9, 6, -12].map(v => pos.slice(k + v, k + v + 3)));
+    for (const a of campata || muro ? [0, 1, 2] : [0, 1, 2, 4]) {
+      const b = 6 * j + a,
+        c = b - 6;
       if (lato > 0) idx.push(c, b, c + 1, c + 1, b, b + 1);
       else idx.push(c, c + 1, b, c + 1, b + 1, b);
     }

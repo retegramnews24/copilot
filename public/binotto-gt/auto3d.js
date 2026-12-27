@@ -109,11 +109,12 @@ const VOLANTE = [0.38, 0.87, 0.02];
 
 // l'auto sulla strada: alla quota del terreno (stato.y) e inclinata come lui (stato.gx e gz, metri in su per metro verso
 // x e z). Senza questi numeri è in piano (Binotto Rally)
-export function appoggia(gruppo, { x, y = 0, z, h, gx = 0, gz = 0 }) {
+// (corre e piega: in più, quanto la inclinano i cordoli sotto le ruote; appoggio, pista.js)
+export function appoggia(gruppo, { x, y = 0, z, h, gx = 0, gz = 0, corre = 0, piega = 0 }) {
   const s = Math.sin(h),
     c = Math.cos(h),
-    sale = s * gx + c * gz, // davanti
-    fianco = c * gx - s * gz; // a sinistra
+    sale = s * gx + c * gz + corre, // davanti
+    fianco = c * gx - s * gz + piega; // a sinistra
   gruppo.position.set(x, y, z);
   gruppo.rotation.set(-Math.atan(sale), h, Math.atan(fianco * Math.cos(Math.atan(sale))), 'YXZ');
 }

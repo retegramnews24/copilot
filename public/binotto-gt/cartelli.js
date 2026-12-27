@@ -2,7 +2,7 @@
 // cartelloni del circolo all'esterno delle curve. Ognuno va nel primo posto dove chi guida lo vede davvero: niente palazzi,
 // tribune, terreno o alberi in mezzo.
 import * as THREE from 'three';
-import { alzata } from './pista.js?v=88e78d62ef';
+import { alzata } from './pista.js?v=9dabeb0b65';
 import { scritta, tela } from './disegni.js?v=59702b44c3';
 
 const OCCHIO = 1.2;

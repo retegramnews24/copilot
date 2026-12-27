@@ -3,7 +3,7 @@
 // scacchi col portale, tribune, box, cartelloni del circolo e alberi ripetuti (un disegno solo per tutti).
 // Niente ombre vere: sul telefono costano troppo.
 import * as THREE from 'three';
-import { cartelli, davanti } from './cartelli.js?v=dc8791368c';
+import { cartelli, davanti } from './cartelli.js?v=f672a58f81';
 import { tela, caso, scritta, pubblico as disegnaPubblico } from './disegni.js?v=59702b44c3';
 import {
   aggiungiLuoghi,
@@ -11,10 +11,11 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=3745798a00';
-import { LARGHEZZA, CORDOLO, alzata } from './pista.js?v=88e78d62ef';
-import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=09b871ff36';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=67ced0a53f';
+} from './particolari.js?v=24e2320bc2';
+import { cordoli3d } from './cordoli-3d.js?v=b04501992f';
+import { LARGHEZZA, alzata } from './pista.js?v=9dabeb0b65';
+import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=4b9010c7eb';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=1bba03448b';
 
 const M = LARGHEZZA / 2;
 
@@ -248,40 +249,9 @@ export function creaScena(pista, renderer) {
   scena.add(strada);
   if (pista.mappa) scena.add(...karussell(pista, anis), scritte(pista, anis));
 
-  // cordoli bianchi e rossi, dove la curva è stretta
-  const cordoli = tela(
-    16,
-    64,
-    (g, w, h) => {
-      g.fillStyle = '#d42a24';
-      g.fillRect(0, 0, w, h / 2);
-      g.fillStyle = '#f2f0ea';
-      g.fillRect(0, h / 2, w, h / 2);
-    },
-    true
-  );
-  const matCordolo = new THREE.MeshLambertMaterial({ map: cordoli, ...davanti });
+  // cordoli bianchi e rossi, con la loro forma (cordoli.js)
+  scena.add(cordoli3d(pista, anis));
   const P = pista.punti;
-  for (let i = 0; i < n; i++) {
-    if (!P[i].cordolo || P[(i - 1 + n) % n].cordolo) continue;
-    let j = i;
-    while (P[(j + 1) % n].cordolo && j - i < n) j++;
-    for (const verso of [1, -1])
-      scena.add(
-        new THREE.Mesh(
-          striscia(
-            pista,
-            i,
-            j % n,
-            p => entro(p, verso > 0 ? p.mezza + CORDOLO : -p.mezza),
-            p => entro(p, verso > 0 ? p.mezza : -p.mezza - CORDOLO),
-            0.035,
-            3
-          ),
-          matCordolo
-        )
-      );
-  }
 
   // traguardo a scacchi
   const scacchi = tela(64, 16, (g, w, h) => {

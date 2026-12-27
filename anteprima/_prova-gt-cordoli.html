@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8" />
+<title>Binotto GT: i cordoli da vicino</title>
+<!-- docs/binotto-gt.md, «Cordoli»: http://localhost:8788/_prova-gt-cordoli.html?pista=spa&n=3 (n: numero del cordolo;
+     alto=1: dall'alto). Frecce: cordolo prima e dopo. In basso le sue misure. -->
+<style>
+  body { margin: 0; background: #14151a; color: #fff; font: 15px system-ui; overflow: hidden }
+  #barra { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 12px; background: #000a; display: flex; gap: 12px; align-items: center }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three/three.module.min.js" } }</script>
+<div id="barra"><select id="pista"></select><button id="meno">◀</button><button id="piu">▶</button><label><input id="alto" type="checkbox" /> dall'alto</label><span id="misure"></span></div>
+<script type="module">
+  import * as THREE from 'three';
+  import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
+  import { creaScena } from '/binotto-gt/scena.js';
+  import { TIPI } from '/binotto-gt/cordoli.js';
+  const Q = new URLSearchParams(location.search),
+    $ = id => document.getElementById(id);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  document.body.prepend(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 1800);
+  for (const p of PISTE) $('pista').add(new Option(p.nome, p.id));
+  $('pista').value = Q.get('pista') || 'spa';
+  $('alto').checked = Q.has('alto');
+  let n = Number(Q.get('n')) || 0, pista, scena;
+  function mostra() {
+    const c = pista.cordoli, q = c[((n % c.length) + c.length) % c.length], P = pista.punti;
+    const p = P[Math.round((q.da + Math.min(8, (q.a - q.da) / 3)) / pista.passo) % P.length],
+      m = P[Math.round((q.da + q.a) / 2 / pista.passo) % P.length], L = q.lato;
+    const v = (o, lat, su) => new THREE.Vector3(o.x + o.sx * L * lat, o.y + su, o.z + o.sz * L * lat);
+    if ($('alto').checked) {
+      camera.position.copy(v(m, m.mezza - 2, (q.a - q.da) * 0.8 + 12));
+      camera.up.set(m.sx, 0, m.sz);
+      camera.lookAt(v(m, m.mezza - 2, 0));
+    } else {
+      camera.up.set(0, 1, 0);
+      const d = P[(P.indexOf(p) - 3 + P.length) % P.length];
+      camera.position.copy(v(d, d.mezza - 1.6, 0.9));
+      const g = P[(P.indexOf(p) + 3) % P.length];
+      camera.lookAt(v(g, g.mezza + q.largo / 2, 0));
+    }
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.render(scena, camera);
+    const cm = Math.round(TIPI[q.tipo].at(-1)[1] * 1000) / 10;
+    $('misure').textContent = c.indexOf(q) + ' di ' + c.length + ': ' + q.dove + ' a ' + (L > 0 ? 'sinistra' : 'destra') +
+      ', dal metro ' + q.da.toFixed(1) + ', lungo ' + (q.a - q.da).toFixed(1) + ' m, largo ' + q.largo.toFixed(2) + ' m, ' + q.tipo + ' ' +
+      cm + ' cm (' + ((cm / q.largo) | 0) + '% in media)' + (q.misurato ? ', misurato sulla foto' : '');
+  }
+  function apri() {
+    pista = pistaDa($('pista').value);
+    scena = creaScena(pista, renderer);
+    mostra();
+  }
+  $('pista').onchange = () => ((n = 0), apri());
+  $('alto').onchange = mostra;
+  $('meno').onclick = () => (n--, mostra());
+  $('piu').onclick = () => (n++, mostra());
+  onkeydown = e => (e.key === 'ArrowRight' ? $('piu').click() : e.key === 'ArrowLeft' && $('meno').click());
+  onresize = mostra;
+  apri();
+  window.provaCordoli = { vai: k => ((n = k), mostra()), alto: s => (($('alto').checked = s), mostra()), pista: () => pista };
+</script>
+</html>

@@ -3,8 +3,9 @@
 // tutti) campionata ogni PASSO metri; ogni campione sa dove si trova, che direzione ha e quanto spazio c'è di lato
 // prima delle barriere.
 
+import { mettiCordoli, rialzo } from './cordoli.js?v=a4d81884cf';
+
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
-export const CORDOLO = 1.4; // cordoli fuori dall'asfalto, nelle curve
 const PASSO = 2;
 const ALTO_PONTE = 4.5; // due pezzi di pista incrociati con almeno questo dislivello: uno passa sopra l'altro
 const ERBA = 24; // erba tra il bordo e le barriere, dove c'è posto
@@ -433,13 +434,9 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
       });
     }
   }
-  // cordoli dove la curva è stretta (raggio sotto 160 m), allungati un po' prima e dopo
-  for (let i = 0; i < quanti; i++)
-    if (Math.abs(punti[i].curva) > 1 / 160)
-      for (let k = -4; k <= 4; k++) {
-        const p = punti[(i + k + quanti) % quanti];
-        if (!p.banca?.liscia) p.cordolo = true;
-      }
+  // cordoli: interno, entrata e uscita di ogni curva, con forma e misure loro (cordoli.js)
+  const conCordoli = { punti, passo, lunghezza: totale };
+  mettiCordoli(conCordoli, def.id || 'autodromo');
   // riquadro della pista (per il prato e gli alberi della scena)
   let x0 = Infinity,
     x1 = -Infinity,
@@ -458,6 +455,8 @@ export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
     passo,
     lunghezza: totale,
     frenate,
+    cordoli: conCordoli.cordoli,
+    coloreCordoli: conCordoli.coloreCordoli,
     salite: !!def.quote,
     ponti: ponti.map(({ i, k }) =>
       punti[i].y < punti[k].y ? { sotto: i, sopra: k } : { sotto: k, sopra: i }
@@ -495,13 +494,16 @@ export function localizza(pista, x, z, vicino) {
   let s = p.s + avanti;
   if (s < 0) s += pista.lunghezza;
   if (s >= pista.lunghezza) s -= pista.lunghezza;
-  return { i: best, lat: ex * p.sx + ez * p.sz, s, p };
+  return { i: best, lat: ex * p.sx + ez * p.sz, s, p, avanti };
 }
 
 // Curve inclinate (il Karussell, def.banche): quanto la strada sta più in alto o più in basso del suo mezzo a `lat` metri
 // di lato, e quanto sale per ogni metro verso sinistra. Dall'esterno: asfalto poco inclinato, lastre di cemento ripide,
-// cunetta in piano; prato e barriere restano alla quota del loro bordo
-export function alzata(p, lat) {
+// cunetta in piano; prato e barriere restano alla quota del loro bordo. Più il cordolo, se lì c'è (`avanti`: metri oltre p)
+export function alzata(p, lat, avanti) {
+  return banca(p, lat) + rialzo(p, lat, avanti).h;
+}
+function banca(p, lat) {
   const b = p.banca;
   if (!b) return 0;
   const u = limita(lat * b.lato, p.mezza),
@@ -521,16 +523,41 @@ const sulCemento = (p, lat) =>
 // Di traverso la pista è in piano, tranne nelle curve inclinate (alzata); prato e barriere stanno alla quota della pista lì accanto.
 export function terreno(pista, x, z, vicino) {
   const { p, i, lat } = localizza(pista, x, z, vicino);
-  const t = traverso(p, lat);
-  const avanti = (x - p.x) * p.tx + (z - p.z) * p.tz;
+  const avanti = limita((x - p.x) * p.tx + (z - p.z) * p.tz, 4);
+  const t = traverso(p, lat) + Math.sign(lat) * rialzo(p, lat, avanti).fuori;
   return {
-    y: p.y + limita(avanti, 4) * p.pend + alzata(p, lat),
+    y: p.y + avanti * p.pend + alzata(p, lat, avanti),
     gx: p.pend * p.tx + t * p.sx,
     gz: p.pend * p.tz + t * p.sz,
     i
   };
 }
 const limita = (v, m) => Math.max(-m, Math.min(m, v));
+
+const quattro = d =>
+  [0, 1, 2, 3].map(i => ({ dx: i < 2 ? d.a : -d.b, dy: ((i % 2 ? -1 : 1) * d.carreggiata) / 2 }));
+// Come sta un'auto coi cordoli sotto le ruote: quota del mezzo e pendenza (gx, gz) prese dalle quattro ruote, non da un
+// punto solo. Con due ruote su un cordolo alto l'auto si inclina di quanto è alto. ruote: [{ dx, dy }], come in guida.js
+export function appoggio(pista, auto, ruote = auto.ruote || quattro(auto.def)) {
+  const l = localizza(pista, auto.x, auto.z, auto.indice),
+    T = terreno(pista, auto.x, auto.z, auto.indice);
+  if (!l.p.cordoli?.[1] && !l.p.cordoli?.[-1]) return { ...T, alto: 0, corre: 0, piega: 0 };
+  const sh = Math.sin(auto.h),
+    ch = Math.cos(auto.h),
+    alte = ruote.map(w => {
+      const q = localizza(pista, auto.x + sh * w.dx + ch * w.dy, auto.z + ch * w.dx - sh * w.dy, auto.indice);
+      return rialzo(q.p, q.lat, q.avanti).h;
+    }),
+    [as, ad, ps, pd] = alte,
+    alto = (as + ad + ps + pd) / 4;
+  return {
+    ...T,
+    y: T.y - rialzo(l.p, l.lat, l.avanti).h + alto,
+    alto,
+    corre: (as + ad - ps - pd) / 2 / (ruote[0].dx - ruote[2].dx), // sale verso il muso
+    piega: (as + ps - ad - pd) / 2 / (ruote[0].dy - ruote[1].dy) // sale verso sinistra
+  };
+}
 
 // Che fondo c'è in un punto: asfalto, cordolo, via di fuga (asfalto fuori pista), ghiaia o erba (con la presa delle gomme e il rotolamento);
 // p è il punto della pista lì accanto, con la sua pendenza.
@@ -548,7 +575,8 @@ export function fondo(pista, x, z, vicino) {
       p: l.p,
       lato: traverso(l.p, l.lat)
     };
-  if (a <= m + CORDOLO && l.p.cordolo) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p };
+  const su = rialzo(l.p, l.lat, l.avanti);
+  if (su.sopra) return { tipo: 'cordolo', presa: 0.92, rotola: 0.02, i: l.i, p: l.p };
   for (const [tipo, da, fino] of l.p.fasce[l.lat > 0 ? 1 : -1])
     if (a - m >= da && a - m <= fino)
       return tipo === 2

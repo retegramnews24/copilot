@@ -3,7 +3,7 @@
 // del proprietario, 17 dicembre 2026: «deve scodare bene»), 5 marce corte, sospensioni morbide
 // (docs/binotto-rally.md, «Guida»).
 import { GT } from '../binotto-gt/fisica.js?v=fadb298910';
-import { localizza } from '../binotto-gt/pista.js?v=88e78d62ef';
+import { localizza } from '../binotto-gt/pista.js?v=9dabeb0b65';
 
 export const RALLY = {
   ...GT,

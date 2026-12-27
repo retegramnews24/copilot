@@ -1,7 +1,7 @@
 // Pagina di prova della guida e dei suoni di Binotto GT (docs/binotto-gt.md): a sinistra si guida, a destra il pannello
 // con veicolo, pista, cursori, aiuti e confronto con la guida di prima. Usa gli stessi file del gioco.
 import * as THREE from 'three';
-import { fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from '/binotto-gt/pista.js';
 import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo } from '/binotto-gt/giro.js';
 import { creaScena } from '/binotto-gt/scena.js';
@@ -506,7 +506,10 @@ function quadro(ora) {
   const vel = Math.hypot(auto.u, auto.v);
   // la guida di prima non conosce le salite: si vedono e basta
   if (vecchia) Object.assign(auto, sotto(auto.x, auto.z));
-  else auto.y = sotto(auto.x, auto.z).y;
+  else {
+    const { y, corre, piega } = appoggio(pista, auto);
+    Object.assign(auto, { y, corre, piega });
+  }
   segnaProfilo();
   if (disegno) {
     disegno.aggiorna(auto, vecchia ? oggi.compressioni(auto) : compressioni(auto));
