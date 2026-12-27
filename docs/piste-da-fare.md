@@ -14,7 +14,7 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
    `tnris-data-warehouse` (`scripts/austin.py`)
 4. [x] Fuji (nel gioco; tribuna e Monte Fuji in Blender approvati). Foto aeree, terreno e punti laser liberi: VIRTUAL SHIZUOKA,
    archivio `virtual-shizuoka` (`scripts/fuji.py`)
-5. [x] Bahrain (nel gioco; tribuna e torre in Blender da approvare). Foto dal satellite a 1 m, libera: Satellogic EarthView, archivio
+5. [x] Bahrain (nel gioco; tribuna e torre in Blender approvate). Foto dal satellite a 1 m, libera: Satellogic EarthView, archivio
    `satellogic-earthview` (`scripts/bahrain.py`). Con Bahrain il mondiale endurance è finito
 
 ## Come si fa: note da Austin (27 dicembre 2026)

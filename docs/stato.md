@@ -21,7 +21,7 @@ giochi).
 - **Fuji in Binotto GT (27 dicembre 2026, tribuna e Monte Fuji approvati, su `staging`):** copiata da foto a 20 cm e rilievo laser
   (`docs/binotto-gt.md`, «Fuji»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`:
   serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
-- **Bahrain in Binotto GT (27 dicembre 2026, tribuna e torre DA APPROVARE):** ultima del WEC, copiata da una foto dal satellite a
+- **Bahrain in Binotto GT (27 dicembre 2026, tribuna e torre approvate, su `staging`):** ultima del WEC, copiata da una foto dal satellite a
   1 m (`docs/binotto-gt.md`, «Bahrain»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`: serve un altro sì.
   **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio) e la ghiaia della curva 4.
 - **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito: il prossimo campionato lo sceglie il

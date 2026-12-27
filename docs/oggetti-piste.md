@@ -30,8 +30,8 @@ L'ordine è una scelta di Claude: prima i più famosi e quelli che nel codice re
 | 19 | Torre panoramica coi tubi rossi | Austin | **approvata** (27 dicembre 2026), nel gioco (`austin_build.py`, `torre-austin.blend`) |
 | 20 | Tribuna centrale col tetto a pieghe | Fuji | **approvata** (27 dicembre 2026), nel gioco (`fuji_build.py`, `tribuna-fuji.blend`) |
 | 21 | Monte Fuji e monti attorno | Fuji | **approvato** (27 dicembre 2026), nel gioco (`fuji_build.py`, `monte-fuji.blend`) |
-| 22 | Tribuna centrale con le tende bianche | Bahrain | **da approvare** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `tribuna-bahrain.blend`) |
-| 23 | Torre rotonda di Sakhir | Bahrain | **da approvare** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `torre-bahrain.blend`) |
+| 22 | Tribuna centrale con le tende bianche | Bahrain | **approvata** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `tribuna-bahrain.blend`) |
+| 23 | Torre rotonda di Sakhir | Bahrain | **approvata** (27 dicembre 2026), nel gioco (`bahrain_build.py`, `torre-bahrain.blend`) |
 
 **Lista chiusa il 27 dicembre 2026:** 16 oggetti su 16 approvati in Blender, e **versioni leggere pronte** (sotto, «Versioni
 leggere»). Nel gioco non c'è ancora niente: il posto sulle piste si fa quando lo dice il proprietario.
