@@ -7,7 +7,7 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
 ## Prossime, nell'ordine: finire il mondiale endurance (WEC)
 
 1. [x] Le Mans (nel gioco; oggetti in Blender approvati)
-2. [x] Lusail (nel gioco; il palazzo in Blender aspetta l'approvazione). Foto aeree libere non risultano: OpenAerialMap non ha
+2. [x] Lusail (nel gioco; pista e palazzo in Blender approvati). Foto aeree libere non risultano: OpenAerialMap non ha
    niente lì, il servizio pubblico del Qatar (services.gisqatar.org.qa) ha la cartella delle immagini vuota e il sito dice
    «tutti i diritti riservati». Cordoli e larghezza sono a regola
 3. [ ] COTA, Austin (anche GT America e Intercontinental GT)
