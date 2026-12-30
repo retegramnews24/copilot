@@ -24,15 +24,21 @@ giochi).
   poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Provato
   dal proprietario su `staging`, **su `main` con la 1.1.42**.
   **Da fare:** le hypercar (qui sotto).
-- **Hypercar di Binotto GT, categoria «Prototipi» (scelte del proprietario, 30 dicembre 2026; niente ancora di costruito):** tutte quelle
+- **Hypercar di Binotto GT, categoria «Prototipi» (scelte del proprietario, 30 dicembre 2026):** tutte quelle
   del WEC 2027, una alla volta, col nome vero e **una sola livrea ufficiale per auto** (non dodici come la Porsche). Si comincia dalla
   **Ferrari: una forma sola e tre versioni, 50 e 51 rosse e 83 gialla** (il numero 83 per il 2027 è da confermare). Velocità e carattere come le vere (circa 10-12% più veloci della GT sul giro). Si lavora prima in
   Blender sul suo computer, un pezzo alla volta a suo comando, come per la Porsche.
   - **La Ferrari 2027 si chiama 499 P2 e non si è ancora vista:** presentazione l'8 e 9 febbraio 2027 secondo la stampa; muso, splitter,
-    fiancate, ala e coda risultano diversi dalla 499P. **Da decidere:** partire dalla 499P 2026 e aggiornarla, o da un'altra hypercar.
+    fiancate, ala e coda risultano diversi dalla 499P. **Deciso (30 dicembre 2026): si parte dalla
+    499P 2026** e si aggiorna quando esce la nuova.
   - Marche del 2027 secondo la stampa: Aston Martin, BMW, Cadillac, Ferrari, Ford, Genesis, McLaren, Toyota. Porsche, Peugeot e Alpine no.
   - Modello guida per le misure (da non copiare): «2024 Ferrari 499P» su Sketchfab, licenza CC BY, forma e livrea di prima del 2026.
-  - Blender dal cloud: risponde in sottofondo sul computer del proprietario; con la finestra aperta è da provare.
+    Il file lo scarica il proprietario (serve un account Sketchfab).
+  - **A che punto è:** `blender/ferrari_499p_build.py`, solo ingombro, assi e ruote provvisorie. Il file aperto da lui è
+    `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella utente, collegata al cloud: non è il repo). **Prossimo passo:** guida
+    in scala, poi la forma.
+  - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
+    `strict_json`, chiuso da un byte zero; il codice mette la risposta in `result`).
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
   deve sentire anche se in Lobby suonava il jukebox; sala poker con radio, televisore e caminetto accesi: aprendo un gioco o
   riducendo l'app a icona tacciono, tornando ripartono; una partita a biliardo; Zona Operativa online in due.
