@@ -831,6 +831,10 @@ def nera_ala(P, vista):
 ARANCIO_V, ARANCIO_S, ROSSO_V = (1, .400, .030), (.930, .210, .030), (.830, .050, .055)
 
 
+def presa_netta(q):  # presa d'aria del cofano nera, col bordo netto anche nella conca: per le livree chiare (comuni con presa=False)
+    q.dipingi((.050, .051, .055), 'su_dav', lati([(-.300, -1.803), (.300, -1.803), (.350, -1.665), (.385, -1.555), (.335, -1.500), (.24, -1.470), (-.24, -1.470), (-.335, -1.500), (-.385, -1.555), (-.350, -1.665)]), solo=(q.y < -.62) & (q.z > .42))
+
+
 def ventaglio(A, B, n, largo):  # n righe sottili che passano dalla curva A alla curva B
     t = np.linspace(0, 1, 40)[:, None]
     for k in np.linspace(0, 1, n):
@@ -851,8 +855,7 @@ def arancio_corpo(P):
     for v in (-1, 1):
         for E in ventaglio([(.120, -2.32), (.185, -2.06), (.34, -1.84), (.43, -1.45)], [(.30, -2.32), (.35, -2.08), (.45, -1.70), (.52, -1.00)], 10, .0042):
             q.dipingi(BIANCO_L, 'su_dav', E * (v, 1), solo=davanti & ((ax > .30) | (y < -1.89)))
-    # presa d'aria nera, col bordo netto anche nella conca
-    q.dipingi((.050, .051, .055), 'su_dav', lati([(-.300, -1.803), (.300, -1.803), (.350, -1.665), (.385, -1.555), (.335, -1.500), (.24, -1.470), (-.24, -1.470), (-.335, -1.500), (-.385, -1.555), (-.350, -1.665)]), solo=davanti)
+    presa_netta(q)
     alto_ = (z > .55) & (y < -.7)
     q.scrivi(BIANCO_L, 'su_dav', parola('11'), (0, -1.150), .120, solo=alto_)
     strisce3(q, 'su_dav', (0, -1.275), .040, colori=(BIANCO_L,) * 3, solo=alto_)
@@ -951,6 +954,68 @@ def gialla_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, VIOLA, FLUO, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 8, «viola», numero 57
+# Viola, con le righe rosa e arancio che girano intorno alla ruota dietro e corrono in basso fino a quella davanti; fascia lilla in mezzo.
+VIOLA_C, LILLA, ROSA_V, ARANCIO_R = (.430, .290, .860), (.770, .700, .965), (1, .330, .640), (1, .560, .230)
+
+
+def accanto(P, o):  # la stessa curva spostata di lato di o metri
+    P = np.array(P, float)
+    T = np.gradient(P, axis=0)
+    return P + np.stack([-T[:, 1], T[:, 0]], 1) / np.linalg.norm(T, axis=1)[:, None] * o
+
+
+def viola_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax = abs(x)
+    q.C[:] = VIOLA_C
+    # fascia lilla su cofano, tetto e coda, coi bordi rosa e arancio
+    cofano, tetto, coda = (y < -.62) & (z > .42), (z > .90) & (y > -.45) & (y < 1.62), (z > .70) & (y > 1.55)
+    for dove, w in ((cofano, np.interp(y, [-2.34, -2.10, -1.86, -1.50, -.80], [.16, .20, .29, .40, .50])), (tetto, np.interp(y, [-.45, .2, 1.6], [.42, .37, .30])), (coda, np.interp(y, [1.55, 2.3], [.31, .27]))):
+        for largo, colore in ((.092, ARANCIO_R), (.062, VIOLA_C), (.052, ROSA_V), (.010, VIOLA_C), (0, LILLA)):
+            q.tinta(colore, liscio((w + largo - ax) * .96) * dove)
+    presa_netta(q)
+    alto_ = (z > .55) & (y < -.7)
+    q.scrivi(VIOLA_C, 'su_dav', parola('57'), (0, -1.150), .120, solo=alto_)
+    strisce3(q, 'su_dav', (0, -1.275), .040, colori=(ROSA_V, ARANCIO_R, ROSA_V), solo=alto_)
+    q.scrivi(VIOLA_C, 'su_dav', parola('BINOTTO'), (0, -1.960), .080, .42, solo=(z > .55) & (y < -1.89))
+    for v in (-1, 1):
+        q.scrivi(BIANCO_L, 'dav', parola('BINOTTO'), (v * .605, .402), .042, .26, solo=y < -1.9)
+    q.scrivi(VIOLA_C, 'su_die', parola('57', .13, .2), (0, -.42), .28, solo=tetto)
+    q.scrivi(VIOLA_C, 'su_die', parola('BINOTTOLAND', .12), (0, -.200), .045, .56, solo=tetto)
+    q.scrivi(VIOLA_C, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .52, solo=coda)
+    # fiancate: un percorso solo, dalla coda intorno alla ruota e poi in basso verso il davanti
+    c = bpy.data.objects['gtn_ruota_ps'].matrix_world.translation
+    R, t = .490, np.linspace(0, 1, 40, endpoint=False)[:, None]
+    bez = lambda a, b, d, e: (1 - t) ** 3 * np.array(a) + 3 * (1 - t) ** 2 * t * np.array(b) + 3 * (1 - t) * t * t * np.array(d) + t ** 3 * np.array(e)
+    arco = lambda g: (c[1] + R * math.cos(math.radians(g)), c[2] + R * math.sin(math.radians(g)))
+    a0, a1 = arco(62), arco(172)
+    giro = np.concatenate([
+        bez((2.42, .600), (2.10, .620), (a0[0] + .26, a0[1] - .13), a0),
+        np.array([arco(g) for g in np.linspace(62, 172, 60, endpoint=False)]),
+        bez(a1, (a1[0] - .01, a1[1] - .09), (a1[0] - .10, .275), (a1[0] - .34, .275)),
+        np.array([(b, .275) for b in np.linspace(a1[0] - .34, -1.0, 20)])])
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        pelle = 'fianco_s' if v > 0 else 'fianco_d'
+        for o, largo, colore in ((.0, .150, (.200, .090, .420)), (.043, .046, ROSA_V), (-.010, .040, ARANCIO_R), (-.051, .022, LILLA)):
+            q.dipingi(colore, pelle, linea(accanto(giro, -o), largo), solo=lato_ & (y > -.98))
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(NERO_L, liscio(.198 - z) * basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTOLAND'), (v * .02, .150), .032, solo=basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * .080, .715), .092, .78, solo=lato_ & (y > -.72) & (y < .53))
+        # angolo del paraurti davanti: le stesse righe, in basso
+        for o, largo, colore in ((.0, .150, (.200, .090, .420)), (.043, .046, ROSA_V), (-.010, .040, ARANCIO_R), (-.051, .022, LILLA)):
+            q.dipingi(colore, come, linea(accanto(np.array([(k, .265) for k in (-1.50, -1.9, -2.42)]), o), largo) * (v, 1), solo=lato_ & (y < -1.55))
+    comuni(q, '57', ARANCIO_R, BIANCO_L, presa=False)
+    return q.C
+
+
+def viola_ala(P, vista):
+    return ala_e_specchi(P, vista, None, NERO_L, ROSA_V, BIANCO_L, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -1001,6 +1066,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.80, .45, 1.0), .08, 0)},
+    },
+    'viola': {
+        'titolo': 'Viola, numero 57',
+        'corpo': viola_corpo, 'pezzi': viola_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
     },
 }
 

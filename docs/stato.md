@@ -156,12 +156,13 @@ giochi).
   - **Nera 39: disegnata** (`textures/gt-livrea-nera.png`), **approvata**, non ancora nel gioco.
   - **Arancio 11** (foto mandata dal proprietario dopo la Nera): **disegnata** (`textures/gt-livrea-arancio.png`), **approvata**, non
     ancora nel gioco.
-  - **Gialla 19 (nome e numero provvisori): disegnata** (`textures/gt-livrea-gialla.png`), non ancora nel gioco. **Aspetta il sì del
+  - **Gialla 19: disegnata** (`textures/gt-livrea-gialla.png`), **approvata**, non ancora nel gioco.
+  - **Viola 57 (nome e numero provvisori): disegnata** (`textures/gt-livrea-viola.png`), non ancora nel gioco. **Aspetta il sì del
     proprietario**, che la guarda in Blender.
   - **Nel gioco servirà anche:** cerchi bianchi dell'Arancio e colore dei fari, che non stanno nel disegno ma nel modello (`tinte` in `LIVREE`).
   - **Dopo la Binottodames, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
     senza marchi veri): argento con cofano nero e righe sottili (disegnata); nera con fiamme gialle e rosse in basso (disegnata); gialla fluo con tetto e
-    coda neri e retino a punti (disegnata); rossa con un drago dorato sulla fiancata; viola con due righe rosa e arancio lungo la fiancata.
+    coda neri e retino a punti (disegnata); rossa con un drago dorato sulla fiancata; viola con due righe rosa e arancio lungo la fiancata (disegnata).
   - **Altre due** (foto del 30 dicembre 2026, nomi e numeri da scegliere): bianca coi quattro elementi disegnati a mano (acqua, fuoco,
     foglie, terra; nella foto ha il 75); tutta dipinta a pennellate verdi, azzurre, arancio e rosa.
     Con undici livree il menu passa da tre riquadri a una fila che scorre.
