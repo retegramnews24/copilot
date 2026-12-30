@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
 import { creaCruscotto } from './cruscotto.js?v=a653d2ae9d';
-import { VEICOLI } from './veicoli.js?v=94dddd2b22';
+import { VEICOLI } from './veicoli.js?v=71a4902f0b';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono

@@ -20,6 +20,10 @@ giochi).
   giochi: 16.19, 16.20, 16.27, 16.35; `docs/prestazioni.md`, «Giro 6 dell'Area 16»), tranne le due scelte che aspettano il
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
+- **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,
+  poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Fatto sul ramo `claude/gallant-cori-xhymn5`, **da portare su
+  `staging`**. Provato nell'anteprima, a misura di computer e telefono. **Da provare** sul telefono dentro Telegram e al cabinato.
+  **Da fare:** le altre livree della Porsche (oggi solo Menta), poi le hypercar.
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
   deve sentire anche se in Lobby suonava il jukebox; sala poker con radio, televisore e caminetto accesi: aprendo un gioco o
   riducendo l'app a icona tacciono, tornando ripartono; una partita a biliardo; Zona Operativa online in due.

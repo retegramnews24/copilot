@@ -22,7 +22,8 @@ const base = {
 export const VEICOLI = {
   gt: {
     ...base,
-    nome: 'GT',
+    nome: 'Porsche GT3',
+    livree: [{ id: 'menta', nome: 'Menta' }], // il disegno è in DISEGNI (modelli.js), la foto in foto/
     detto: 'veloce e precisa',
     guida: { frenaGira: 1.3, scivolata: 0.3, peso: 0.7 }, // scelti dal proprietario
     massa: 1300,
@@ -206,6 +207,17 @@ export const VEICOLI = {
 };
 // l'ordine è anche il numero dell'auto nelle fotografie dei cabinati (gt-cabinato.js): i nuovi si aggiungono in fondo
 export const ELENCO_VEICOLI = Object.keys(VEICOLI);
+// le categorie del menu (menu-auto.js), nell'ordine in cui si vedono: ogni veicolo sta in una sola
+export const CLASSI = {
+  gt3: { nome: 'GT3', auto: ['gt'] },
+  prototipi: {
+    nome: 'Prototipi',
+    auto: [],
+    attesa: 'Qui ci saranno le hypercar, ognuna con le sue livree.'
+  },
+  serie: { nome: 'Auto di serie', auto: ['muscle', 'berlina', 'utilitaria', 'furgone'] }
+};
+export const classeDi = id => Object.keys(CLASSI).find(k => CLASSI[k].auto.includes(id));
 export const VEICOLO_BASE = 'gt';
 export const veicoloEsiste = id => typeof id === 'string' && Object.hasOwn(VEICOLI, id);
 export const nomeVeicolo = id => VEICOLI[veicoloEsiste(id) ? id : VEICOLO_BASE].nome;

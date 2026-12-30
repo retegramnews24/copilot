@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Binotto GT: le foto delle auto per il menu (public/binotto-gt/menu-auto.js). ?auto=gt (di base) o un altro veicolo;
+     il collegamento sotto scarica il file da mettere in public/binotto-gt/foto/ (per la GT: gt-<livrea>.webp). -->
+<meta charset="utf-8">
+<body style="margin:0;background:#556">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { aspetto, vestiAuto } from './binotto-gt/modelli.js';
+const chi = new URLSearchParams(location.search).get('auto') || 'gt';
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(800, 427);
+renderer.setClearColor(0, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.append(renderer.domElement);
+aspetto({ livello: 'alto' });
+const scena = new THREE.Scene(), sole = new THREE.DirectionalLight('#fff4e0', 2.6);
+sole.position.set(4, 7, 5);
+scena.add(new THREE.HemisphereLight('#ffffff', '#5a5a60', 2), sole);
+const auto = vestiAuto(chi, renderer), alto = auto.def.alto * 0.55, lontano = chi === 'furgone' ? 15 : 12.6;
+scena.add(auto.gruppo);
+await auto.pronta;
+auto.aggiorna({ x: 0, y: 0, z: 0, h: 0, sterzo: 0.25, luci: 0, angolo: 0 });
+auto.gruppo.position.set(0, 0, 0);
+auto.gruppo.rotation.set(0, 0, 0);
+const camera = new THREE.PerspectiveCamera(12.8, 800 / 427, 0.1, 100);
+camera.position.set(Math.sin(0.72) * lontano, alto + 2.1, Math.cos(0.72) * lontano);
+camera.lookAt(0, alto, -0.1);
+renderer.render(scena, camera);
+const a = document.createElement('a');
+a.href = window.foto = renderer.domElement.toDataURL('image/webp', 0.7);
+a.download = chi + '.webp';
+a.textContent = 'Scarica ' + a.download;
+document.body.append(document.createElement('br'), a);
+</script>

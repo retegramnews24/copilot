@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=f3b60225bf">
+<link rel="stylesheet" href="stile.css?v=43ba5d93ab">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -59,11 +59,26 @@
 
 <section id="menu" class="velo">
   <div class="scheda">
-    <p class="marchio">BINOTTOLAND</p>
-    <h1>BINOTTO <i>GT</i></h1>
-    <p id="sottotitolo">Autodromo Binotto · giro libero col cronometro</p>
-    <label id="riga-auto" class="riga-pista">Auto <select id="scelta-auto" aria-label="Auto"></select></label>
-    <label id="riga-pista" class="riga-pista">Pista <select id="scelta-pista" aria-label="Pista"></select></label>
+    <div class="testata">
+      <div>
+        <p class="marchio">BINOTTOLAND</p>
+        <h1>BINOTTO <i>GT</i></h1>
+        <p id="sottotitolo">Autodromo Binotto · giro libero col cronometro</p>
+      </div>
+      <div id="classi" role="group" aria-label="Categoria"></div>
+    </div>
+    <div id="vetrina">
+      <img id="foto" alt="" width="800" height="427">
+      <p id="nome-auto"></p>
+      <p id="detto-auto"></p>
+      <p id="dati-auto"><span><b id="kg-auto"></b> kg</span> <span>Trazione <b id="trazione-auto"></b></span> <span><b id="marce-auto"></b> marce</span></p>
+    </div>
+    <div class="scelte">
+      <div id="scelta-auto">
+        <div id="riga-auto"><h2>Auto</h2><div id="auto" class="carte" role="group" aria-label="Auto"></div></div>
+        <div id="riga-livree"><h2>Livrea</h2><div id="livree" class="carte" role="group" aria-label="Livrea"></div></div>
+      </div>
+      <label id="riga-pista" class="riga-pista">Pista <select id="scelta-pista" aria-label="Pista"></select></label>
     <div id="opzioni" hidden>
       <label><input type="checkbox" id="abs" checked> ABS (le ruote non si bloccano in frenata)</label>
       <label class="campo">Controllo di trazione <select id="trazione" aria-label="Controllo di trazione"><option value="0">Spento</option><option value="1">Leggero</option><option value="2">Pieno</option></select></label>
@@ -89,11 +104,16 @@
     <button type="button" id="via">Gioca</button>
     <button type="button" id="ricomincia" class="secondo" hidden>Ricomincia dal via</button>
     <button type="button" id="esci" class="secondo" hidden>✕ Esci</button>
+    <details><summary>Comandi</summary>
     <p class="aiuto solo-computer">Frecce o WASD: sterzo, gas e freno · Spazio: freno a mano · R: rimetti in pista ·
       C: vista · B: guarda dietro · L: fari · F: lampeggia · E/Q: marce (col cambio a mano; tra prima e retro c'è la folle) · Esc: menu · GT da ferma,
       freno e gas insieme: burnout · Joypad: levetta, grilletti e dorsali, Quadrato (X) lampeggia, levetta sinistra premuta: fari; nel menu croce e A</p>
     <p class="aiuto solo-telefono">Meglio col telefono in orizzontale. Joystick a sinistra: sterzo. A destra: su gas, giù freno.</p>
+    </details>
+    <details><summary>Crediti delle mappe</summary>
     <p class="aiuto">Luoghi attorno alle piste: dati © OpenStreetMap contributors (ODbL), Overture Maps. Nürburgring intero e Nordschleife: ©GeoBasis-DE / LVermGeoRP, dl-de/by-2-0, www.lvermgeo.rlp.de (dati elaborati). Le Mans, Paul Ricard e Magny-Cours: © IGN, BD ORTHO e LiDAR HD, Licence Ouverte 2.0 (dati elaborati). Brands Hatch: © Environment Agency, National LIDAR Programme 2018, Open Government Licence 3.0 (dati elaborati). Misano: ortofoto e rilievo laser 2023-24, © Regione Emilia-Romagna, CC BY 4.0 (dati elaborati). Austin: foto aeree e rilievo laser StratMap 2021, Texas Geographic Information Office (TxGIO), pubblico dominio (dati elaborati). Fuji: ortofoto e rilievo laser VIRTUAL SHIZUOKA 2019, prefettura di Shizuoka, CC BY 4.0 (dati elaborati); monti attorno: quote dell'istituto geografico giapponese (国土地理院, GSI Japan, dati elaborati). Bahrain: foto dal satellite Satellogic EarthView 2022, © Satellogic, CC BY 4.0 (dati elaborati); quote: TracingInsights (MIT) e Copernicus DEM. Erba, ghiaia e vie di fuga: contiene dati Copernicus Sentinel 2026 modificati. Cordoli misurati su foto aeree: ©GeoBasis-DE / LVermGeoRP e LGL-BW (dl-de/by-2-0), SPW (Wallonie), Institut Cartogràfic i Geològic de Catalunya, basemap.at, GSI Japan, Agea 2021 Regione Lombardia, Agea 2023 Regione Emilia-Romagna, Gouvernement du Québec, GeoSampa / Prefeitura de São Paulo (dati elaborati).</p>
+    </details>
+    </div>
   </div>
 </section>
 
@@ -139,6 +159,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=ce01d49920"></script>
+<script type="module" src="gioco.js?v=c162b6c44b"></script>
 </body>
 </html>

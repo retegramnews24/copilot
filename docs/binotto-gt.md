@@ -510,7 +510,7 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
   da vicino circa 150.000 triangoli, da lontano circa 23.000 (nomi con `_lontana`). `modelli.js` passa dall'una all'altra a
   14, 22 o 30 metri secondo il dettaglio grafico (`METRI`), per ogni telecamera.
 - **Livrea in un disegno a parte** (`gt-livrea-menta.webp`): un'altra livrea è un altro file con le stesse misure, la forma
-  non cambia. La scelta prima di entrare in gioco è da fare, insieme alle altre livree (`DISEGNI` in `modelli.js`).
+  non cambia. Nel menu si vede già («Menu con le categorie»); le altre livree sono da fare.
 - **Pezzi in più** rispetto agli altri veicoli: `carbonio`, `cromature`, `spie` (schermo e tasti, accesi anche di notte),
   `cerchio_…` attaccato alla gomma, `pinza_…` che sterza ma non gira.
 - **Pagina di prova:** `anteprima/_prova-gt-auto.html`, l'auto ferma da girare col mouse (anche `?dentro`, `?lontana`, `?luci=1`).
@@ -572,6 +572,21 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
   i riflessi rifanno metà direzioni e mai insieme allo specchietto; la tela del cruscotto è più piccola. A Spa, fermi in
   griglia, dettaglio Alto, senza scheda video: da circa 500 a 380 ms a fotogramma, immagine uguale. Sul portatile vero non è
   misurato. **Se scatta ancora:** dettaglio Medio, sfocatura a 0, specchietto spento; poi una nitidezza che si abbassa da sola.
+
+## Menu con le categorie (30 dicembre 2026, simulazione approvata dal proprietario)
+
+- **Tre categorie in alto:** GT3 (la Porsche GT3), Prototipi («in arrivo», «Gioca» spento finché non ci sono le hypercar), Auto di
+  serie (Muscle car, Berlina, Utilitaria, Furgone). Poi l'auto, le sue livree, la pista e «Gioca». L'auto scelta si vede in grande
+  con peso, trazione e marce. Ogni categoria ricorda la sua ultima auto.
+- **Nome:** la «GT» ora si chiama **Porsche GT3** dappertutto (menu, stanza della corsa, record). Il codice resta `gt`: i record non cambiano.
+- **In pausa** le stesse scelte stanno nel riquadro stretto: le categorie si sfogliano soltanto, l'auto cambia (e il giro riparte)
+  toccando la sua carta. In corsa non ci sono: decide chi crea.
+- **Comandi** e **Crediti delle mappe** sono voci da aprire, in fondo al menu. I crediti devono restare.
+- **Codice:** `menu-auto.js`; categorie (`CLASSI`) e livree (`livree`) in `veicoli.js`; foto in `public/binotto-gt/foto/`, fatte con
+  `anteprima/_prova-gt-foto.html`.
+- **Livree:** oggi solo Menta. **Con la seconda** vanno collegati la scelta (ricordata sul dispositivo), il disegno da usare
+  (`DISEGNI` in `modelli.js`) e la livrea vista dagli altri in corsa. **Un'auto nuova:** in fondo a `VEICOLI`, in una categoria di
+  `CLASSI` (lo controlla `tests/binotto-gt-contatti.test.mjs`) e con la sua foto.
 
 ## Menu e pausa a riposo (30 dicembre 2026, Area 16)
 
