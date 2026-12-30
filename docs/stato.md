@@ -23,7 +23,16 @@ giochi).
 - **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,
   poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Provato
   dal proprietario su `staging`, **su `main` con la 1.1.42**.
-  **Da fare:** le hypercar.
+  **Da fare:** le hypercar (qui sotto).
+- **Hypercar di Binotto GT, categoria «Prototipi» (scelte del proprietario, 30 dicembre 2026; niente ancora di costruito):** tutte quelle
+  del WEC 2027, una alla volta, col nome vero e **una sola livrea ufficiale per auto** (non dodici come la Porsche). Si comincia dalla
+  **Ferrari, numeri 50 e 51**. Velocità e carattere come le vere (circa 10-12% più veloci della GT sul giro). Si lavora prima in
+  Blender sul suo computer, un pezzo alla volta a suo comando, come per la Porsche.
+  - **La Ferrari 2027 si chiama 499 P2 e non si è ancora vista:** presentazione l'8 e 9 febbraio 2027 secondo la stampa; muso, splitter,
+    fiancate, ala e coda risultano diversi dalla 499P. **Da decidere:** partire dalla 499P 2026 e aggiornarla, o da un'altra hypercar.
+  - Marche del 2027 secondo la stampa: Aston Martin, BMW, Cadillac, Ferrari, Ford, Genesis, McLaren, Toyota. Porsche, Peugeot e Alpine no.
+  - Modello guida per le misure (da non copiare): «2024 Ferrari 499P» su Sketchfab, licenza CC BY, forma e livrea di prima del 2026.
+  - Blender dal cloud: risponde in sottofondo sul computer del proprietario; con la finestra aperta è da provare.
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
   deve sentire anche se in Lobby suonava il jukebox; sala poker con radio, televisore e caminetto accesi: aprendo un gioco o
   riducendo l'app a icona tacciono, tornando ripartono; una partita a biliardo; Zona Operativa online in due.
