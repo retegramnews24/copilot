@@ -510,6 +510,20 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Pagina di prova:** `anteprima/_prova-gt-auto.html`, l'auto ferma da girare col mouse (anche `?dentro`, `?lontana`, `?luci=1`).
 - **Da provare su un telefono vero**: pesa più di quella di prima, soprattutto da vicino.
 
+## Cruscotto vivo (30 dicembre 2026, richiesta del proprietario)
+
+Dall'abitacolo della GT lo schermo mostra i valori veri: prima erano numeri finti del modello.
+
+- **Cosa si legge:** barra dei giri, marcia, velocità, gas e freno, giro, tempo, ultimo, migliore, distacco dal giro migliore
+  all'ultimo settore passato («non vale per il record» se si è usciti), TC e ABS (pieni quando lavorano), freni davanti in
+  percento, scia, luci.
+- **Lucine sopra lo schermo:** si accendono dal 72% al 97% del limitatore; tutte accese lampeggiano e la marcia diventa rossa.
+- **Olio, acqua, benzina e batteria:** il gioco non li calcola ancora, quindi c'è un trattino. Scelta del proprietario: il posto
+  resta, si faranno in futuro. Basta che la fisica metta `olio`, `acqua`, `benzina` e `batteria` sull'auto.
+- **Codice:** `strumenti.js` (valori, prova `tests/binotto-gt-strumenti.test.mjs`) e `cruscotto.js` (disegno). C'è solo sull'auto
+  di chi guida e si ridisegna, 20 volte al secondo, solo dall'abitacolo. Le auto degli altri tengono i numeri del modello.
+- **Ancora finti:** manopole e tasti del volante e lo schermo piccolo della telecamera dietro.
+
 ## Asfalto (27 dicembre 2026)
 
 Chiesto dal proprietario («più definito», non per forza da foto). Fatto nel codice, niente da scaricare; vale per tutte le piste.

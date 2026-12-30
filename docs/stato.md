@@ -22,7 +22,10 @@ giochi).
   letture di immagini per punto: grana due volte, macchie quattro). Misure senza scheda grafica, 800×450, menu di pausa aperto:
   Basso 168 ms a fotogramma, Medio 328, Alto 367. Sono di prima che la grana nuova andasse su vie di fuga e box, e prima
   dell'asfalto nuovo Medio e Alto non erano misurati: quanto pesi l'asfalto da solo non si sa.
-- **Difetto visto il 27 dicembre 2026, da correggere:** `tests/club-poker.test.mjs` cade a caso circa 2 volte su 16 (riga 278).
+- **Cruscotto vivo della GT (30 dicembre 2026, su `staging`, non su `main`):** dall'abitacolo lo schermo e le dieci lucine del
+  cambio mostrano i valori veri (`docs/binotto-gt.md`, «Cruscotto vivo»). Visto nell'anteprima, di giorno e di notte. **Da
+  provare:** un giro dall'abitacolo sul computer del proprietario, anche in corsa. **Da fare in futuro**, chiesto dal
+  proprietario: olio, acqua, benzina e batteria, che hanno già il posto sullo schermo (ora un trattino).
 - **Nome del circuito al traguardo e sulla tribuna centrale di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** su
   tutte le piste al posto di «BINOTTO GT» (`docs/binotto-gt.md`, «Nome del circuito»). Visto nell'anteprima su tutte e 23.
   Targhe sulle tribune di Fuji e Bahrain approvate dal proprietario. **Da provare su staging:** un giro a Brands Hatch.

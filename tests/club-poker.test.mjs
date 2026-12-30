@@ -26,6 +26,12 @@ import { readWallet } from '../server/club/club-wallet.js';
 // della prova è uguale.
 let semeProva = 20261213;
 Math.random = () => (semeProva = (semeProva * 1103515245 + 12345) % 2147483648) / 2147483648;
+// Il server del poker non usa Math.random ma crypto.getRandomValues (club-poker.js, rand): va fissato anche quello, se no
+// il mazzo resta a caso e la prova cade lo stesso una volta ogni tanto (corretto il 30 dicembre 2026).
+crypto.getRandomValues = a => {
+  for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 4294967296);
+  return a;
+};
 
 // carte: seme = floor(c / 13) (0 picche, 1 cuori, 2 quadri, 3 fiori), c % 13: 0 asso, 1 il 2 … 12 il re
 const C = (v, s = 0) => s * 13 + (v === 14 || v === 1 ? 0 : v - 1);

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
+import { creaCruscotto } from './cruscotto.js?v=618637a6a9';
 import { VEICOLI } from './veicoli.js?v=94dddd2b22';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
@@ -344,6 +345,7 @@ async function creaVeicolo(chi, def, renderer) {
       if (o.isMesh)
         o.castShadow = o.receiveShadow = !/^(vetri|fari|stop|spie|volante_spie)(_lontana)?$/.test(o.name);
     });
+  let cruscotto = null; // lo schermo coi valori veri: nasce la prima volta che servono, quindi solo sull'auto di chi guida
   const sotto = new THREE.Mesh(ombraSotto().forma, ombraSotto().materiale),
     misura = new THREE.Box3().setFromObject(corpo),
     lungo = misura.getSize(new THREE.Vector3());
@@ -377,6 +379,12 @@ async function creaVeicolo(chi, def, renderer) {
     testa,
     ruote,
     trasparenza,
+    // i valori veri (strumenti.js) sul cruscotto; ora in millisecondi
+    strumenti(dati, ora) {
+      if (chi !== 'gt' || !copia.spie) return;
+      if (!cruscotto) vicina.add((cruscotto = creaCruscotto(copia.spie)).gruppo);
+      cruscotto.mostra(dati, ora);
+    },
     // dal posto di guida i vetri quasi spariscono, se no la strada si vede scura
     dentro(si) {
       vetri.opacity = si ? 0.08 : scuro;
@@ -401,6 +409,7 @@ async function creaVeicolo(chi, def, renderer) {
     togli() {
       gruppo.removeFromParent();
       trasparenza(1);
+      cruscotto?.togli();
       stop.dispose();
       vetri.dispose();
       fari?.dispose();
@@ -455,6 +464,7 @@ export function vestiAuto(chi, renderer, colori = {}) {
       d?.trasparenza(a);
     },
     aggiorna: (stato, molle) => d?.aggiorna(stato, molle),
+    strumenti: (dati, ora) => d?.strumenti?.(dati, ora),
     togli() {
       tolta = true;
       gruppo.removeFromParent();

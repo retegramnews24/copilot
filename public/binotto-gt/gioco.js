@@ -17,10 +17,11 @@ import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=60686b4fae';
-import { vestiAuto } from './modelli.js?v=34911dfe4a';
+import { vestiAuto } from './modelli.js?v=212bc93a11';
+import { leggiStrumenti } from './strumenti.js?v=032f92bb79';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=cb9b354269';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=b5f0ad6f3b';
 import { creaMezzo, creaRitmo } from './ritmo.js?v=eb4409e653';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
 import { creaSporco } from './sporco.js?v=e4056a469d';
@@ -28,7 +29,7 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
-import { creaCorsa } from './corsa.js?v=12a8a422ab';
+import { creaCorsa } from './corsa.js?v=59f5a21691';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -944,6 +945,8 @@ function ciclo(ora) {
   auto.luci = luci.accese;
   auto.fari = luci.lampo;
   disegno.aggiorna(auto, compressioni(auto));
+  // dall'abitacolo della GT: il cruscotto coi valori veri
+  if (nuova && vista === 2 && !guarda) disegno.strumenti(leggiStrumenti(auto, giro, aiuti, ora / 1000), ora);
   if (corre && !fermo) tracce.passo(auto, dt);
   if (corre)
     sporco.passo(auto, disegno.gruppo, dt, {
