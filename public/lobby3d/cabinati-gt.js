@@ -11,7 +11,9 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { costruisciPista } from '../binotto-gt/pista.js?v=cc85d6776c';
+import { AUTODROMO } from '../binotto-gt/autodromo.js?v=1958518afd';
+import { guardato } from './vedi.js?v=f5aa2c7c7c';
+import { lineaDiMezzo } from '../binotto-gt/linea.js?v=8d76bd1bb7';
 
 export const GT_KEY = 'binotto-gt';
 const ROSSO = '#c8102e';
@@ -156,17 +158,6 @@ function fiancoRally() {
 }
 
 export function buildGTCabinets({ scene, spots, solid, app }) {
-  const linea = costruisciPista(undefined, { soloLinea: true }).punti;
-  let minX = Infinity,
-    maxX = -Infinity,
-    minZ = Infinity,
-    maxZ = -Infinity;
-  for (const p of linea) {
-    minX = Math.min(minX, p.x);
-    maxX = Math.max(maxX, p.x);
-    minZ = Math.min(minZ, p.z);
-    maxZ = Math.max(maxZ, p.z);
-  }
   // posti a sedere (uno per cabinato): dove sta il personaggio e dove tiene le mani (sul volante)
   const posti = GT_POSTI.map(([x, z, ry]) => {
     const s = Math.sin(ry),
@@ -210,6 +201,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
         RALLY_CAB.includes(k) ? app.open('binotto-rally') : app.openGT ? app.openGT() : app.open(GT_KEY),
       // vista da fuori (visore.js): la corsa vera sullo schermo di questo cabinato; null torna alla pianta
       video: tela => video(k, tela),
+      corsa: dati => corsa(k, dati),
       schermo: () => schermi[k]?.mesh || null
     });
     // schermo: tela da ridisegnare (idle o corsa)
@@ -236,15 +228,65 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
       sch.video.generateMipmaps = false;
       sch.video.minFilter = THREE.LinearFilter;
     }
+    // (material.needsUpdate non serve: c'è sempre un'immagine, il programma grafico resta lo stesso. Prima si rifacevano i
+    // conti del materiale a ogni fotogramma dal vivo)
     sch.mesh.material.map = sch.video || sch.t;
-    sch.mesh.material.needsUpdate = true;
     return sch.video;
   }
   // ---- disegno degli schermi
-  function pianta(g, w, h, y0) {
-    const sc = Math.min((w - 24) / (maxX - minX), (h - y0 - 12) / (maxZ - minZ));
+  // la pianta di ogni pista (docs/binotto-gt.md, «Chi guarda»; scelta del proprietario, 30 dicembre 2026: «Pianta coi
+  // puntini»). Titolo, linea e traguardo si disegnano una volta sola, poi ci si mettono sopra le auto. L'Autodromo (schermo
+  // fermo) è già qui; le altre arrivano la prima volta che servono, senza fermare la Lobby
+  const piante = new Map(); // id della pista → { nome, fermo, corsa } (due tele e il conto da metri a punti)
+  let circuiti = null,
+    chiesti = false;
+  function piantaDi(id) {
+    if (piante.has(id)) return piante.get(id);
+    const base = id === AUTODROMO.id;
+    if (!base && !circuiti) {
+      if (!chiesti) {
+        chiesti = true;
+        import('../binotto-gt/circuiti.js?v=12eea7c720').then(
+          m => (circuiti = m),
+          () => (chiesti = false)
+        );
+      }
+      return null;
+    }
+    const info = base ? { nome: 'Autodromo Binotto' } : circuiti.PISTE.find(p => p.id === id);
+    if (!info) return null;
+    const linea = lineaDiMezzo(base ? AUTODROMO : circuiti.definizione(id)).punti,
+      P = { nome: info.nome, fermo: fondo(linea, 12), corsa: fondo(linea, 36) };
+    piante.set(id, P);
+    return P;
+  }
+  function fondo(linea, sotto) {
+    let minX = Infinity,
+      maxX = -Infinity,
+      minZ = Infinity,
+      maxZ = -Infinity;
+    for (const p of linea) {
+      minX = Math.min(minX, p.x);
+      maxX = Math.max(maxX, p.x);
+      minZ = Math.min(minZ, p.z);
+      maxZ = Math.max(maxZ, p.z);
+    }
+    const c = document.createElement('canvas'),
+      w = (c.width = 280),
+      h = (c.height = 240),
+      g = c.getContext('2d'),
+      y0 = 34;
+    g.fillStyle = '#05070a';
+    g.fillRect(0, 0, w, h);
+    g.font = '900 22px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    g.fillText('BINOTTO', w / 2 - 18, 26);
+    g.fillStyle = ROSSO;
+    g.fillText('GT', w / 2 + 58, 26);
+    const sc = Math.min((w - 24) / (maxX - minX), (h - y0 - sotto) / (maxZ - minZ));
     const ox = (w - (maxX - minX) * sc) / 2,
-      oy = y0 + (h - y0 - (maxZ - minZ) * sc) / 2;
+      oy = y0 + (h - y0 - (sotto - 12) - (maxZ - minZ) * sc) / 2;
     const at = (x, z) => [ox + (x - minX) * sc, oy + (z - minZ) * sc];
     g.strokeStyle = '#7d8590';
     g.lineWidth = 5;
@@ -260,7 +302,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     g.moveTo(a, b - 6);
     g.lineTo(a, b + 6);
     g.stroke();
-    return at;
+    return { c, at };
   }
   // schermo dei cabinati del rally da fermi o visto da chi passa: titolo, pino, chi è al volante o INSERT COIN
   function disegnaRally(sch, chi, accesa) {
@@ -299,45 +341,55 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     else if (accesa) g.fillText('INSERT COIN', w / 2, h - 16);
     t.needsUpdate = true;
   }
-  function disegna(sch, auto, accesa) {
+  // fermo: la pianta dell'Autodromo e INSERT COIN
+  function disegnaFermo(sch, accesa) {
     const { g, c, t } = sch;
-    const w = c.width,
-      h = c.height;
-    g.fillStyle = '#05070a';
-    g.fillRect(0, 0, w, h);
-    g.font = '900 22px system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.fillStyle = '#ffffff';
-    g.fillText('BINOTTO', w / 2 - 18, 26);
-    g.fillStyle = ROSSO;
-    g.fillText('GT', w / 2 + 58, 26);
-    const at = pianta(g, w, h, 34);
-    if (auto.length) {
-      for (const a of auto) {
-        const [x, y] = at(a.x, a.z);
-        g.fillStyle = a.colore;
-        g.beginPath();
-        g.arc(x, y, a.mia ? 7 : 5, 0, Math.PI * 2);
-        g.fill();
-        if (a.mia) {
-          g.strokeStyle = '#ffffff';
-          g.lineWidth = 2;
-          g.stroke();
-        }
-      }
-      const mia = auto.find(a => a.mia);
-      if (mia) {
-        g.font = '700 16px ui-monospace, monospace';
-        g.fillStyle = '#f2c230';
-        g.textAlign = 'left';
-        g.fillText('GIRO ' + (mia.giri + 1), 10, h - 10);
-      }
-    } else if (accesa) {
+    g.drawImage(piantaDi(AUTODROMO.id).fermo.c, 0, 0);
+    if (accesa) {
       g.font = '800 18px ui-monospace, monospace';
+      g.textAlign = 'center';
       g.fillStyle = '#f2c230';
-      g.fillText('INSERT COIN', w / 2, h - 14);
+      g.fillText('INSERT COIN', c.width / 2, c.height - 14);
     }
     t.needsUpdate = true;
+  }
+  // in corsa: la pianta della sua pista, un puntino per auto (la sua più grande, col bordo bianco, sopra le altre), il nome
+  // della pista e a destra i giri o la velocità. false se la pianta non è ancora arrivata
+  function disegnaCorsa(sch, { pista, auto, destra }) {
+    const P = piantaDi(pista);
+    if (!P) return false;
+    const { g, c, t } = sch,
+      h = c.height;
+    g.drawImage(P.corsa.c, 0, 0);
+    for (const a of [...auto].sort((x, y) => !!x.mia - !!y.mia)) {
+      const [x, y] = P.corsa.at(a.x, a.z);
+      g.fillStyle = a.colore;
+      g.beginPath();
+      g.arc(x, y, a.mia ? 7 : 5, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = a.mia ? '#ffffff' : '#05070a';
+      g.lineWidth = a.mia ? 2 : 1;
+      g.stroke();
+    }
+    g.font = '700 15px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.fillStyle = '#ffffff';
+    g.fillText(P.nome, 10, h - 10);
+    g.textAlign = 'right';
+    g.fillStyle = '#f2c230';
+    g.fillText(destra, c.width - 10, h - 10);
+    t.needsUpdate = true;
+    return true;
+  }
+  // chi guarda da vicino (gt-cabinato.js): le auto dal vivo, circa 15 volte al secondo; null: finita, si torna alla pianta ferma
+  function corsa(k, dati) {
+    const sch = schermi[k];
+    if (!sch.mesh) return;
+    if (!dati) {
+      if (sch.viva) ((sch.viva = false), (sch.chiave = ''));
+      return;
+    }
+    if (sch.visto() && !sch.video && disegnaCorsa(sch, dati)) sch.viva = true;
   }
   // 4 volte al secondo: chi è seduto a ogni cabinato e, se corre, le auto della sua corsa
   const giro = setInterval(() => {
@@ -346,6 +398,8 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     const seduti = peers.filter(u => u.clubPose?.station === GT_KEY);
     const accesa = Math.floor(Date.now() / 600) % 2 === 0;
     for (const sch of schermi) {
+      if (sch.viva) continue; // dal vivo: lo disegna corsa()
+      if (!sch.visto()) continue; // lo schermo non si vede: si ridisegna appena torna in vista
       const chi = seduti.find(u => (u.clubPose.slot | 0) === sch.k);
       if (RALLY_CAB.includes(sch.k)) {
         const chiave = 'rally' + (chi ? chi.name : accesa);
@@ -355,23 +409,27 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
         }
         continue;
       }
-      let auto = [];
-      if (chi?.clubPose?.gt) {
-        const corsa = chi.viewingRoom || chi.game || null;
-        auto = seduti
-          .filter(u => u.clubPose.gt && (u.viewingRoom || u.game || null) === corsa)
-          .map(u => ({
-            x: u.clubPose.gt[0],
-            z: u.clubPose.gt[1],
-            giri: u.clubPose.gt[2] | 0,
-            colore: u.clubPose.shirt || ROSSO,
-            mia: u === chi
-          }));
+      // in corsa ma lontano (più di 5 m): una volta al secondo, dalla posa di chi è seduto
+      const mia = chi?.clubPose?.gt;
+      let dati = null;
+      if (mia) {
+        const gara = chi.viewingRoom || chi.game || null;
+        dati = {
+          pista: mia[3],
+          destra: 'GIRO ' + ((mia[2] | 0) + 1),
+          auto: seduti
+            .filter(u => u.clubPose.gt?.[3] === mia[3] && (u.viewingRoom || u.game || null) === gara)
+            .map(u => ({
+              x: u.clubPose.gt[0],
+              z: u.clubPose.gt[1],
+              colore: u.clubPose.shirt || ROSSO,
+              mia: u === chi
+            }))
+        };
       }
-      const chiave = JSON.stringify(auto) + (auto.length ? '' : accesa);
+      const chiave = dati ? JSON.stringify(dati) : String(accesa);
       if (chiave === sch.chiave || sch.video) continue;
-      sch.chiave = chiave;
-      disegna(sch, auto, accesa);
+      if (dati ? disegnaCorsa(sch, dati) : (disegnaFermo(sch, accesa), true)) sch.chiave = chiave;
     }
   }, 250);
 
@@ -466,6 +524,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
         mesh.applyMatrix4(m);
         scene.add(mesh);
         schermi[k].mesh = mesh;
+        schermi[k].visto = guardato(mesh);
         schermi[k].chiave = '';
       });
     }

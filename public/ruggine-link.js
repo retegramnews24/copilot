@@ -2,7 +2,7 @@
 // gara (con l'accesso) sta qui, mai nel riquadro; il gioco riceve stato, posizioni, colpi e bidoni con postMessage e
 // manda i suoi. Riquadro e Telegram stanno nella base comune (gioco-link.js), come Moto Trial e Binotto GT.
 // Da soli il gioco si apre invece nel riquadro dei giochi arcade (arcade-link.js), col gettone.
-import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
+import { createGameFrame } from './gioco-link.js?v=fac2ccc3e7';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);

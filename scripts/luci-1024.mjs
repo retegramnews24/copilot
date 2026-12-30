@@ -6,8 +6,9 @@
 // pescano più in là (mitchell di sharp mescolava ai bordi delle isole i punti vuoti, che sono quasi metà dell'immagine:
 // differenza media 10 su 255 contro una media semplice), e la trasparenza non tocca gli altri tre.
 //   node scripts/luci-1024.mjs giochi atrio …   (di base tutte le sale calcolate nel codice)
+// Dal 30 dicembre 2026 nel gioco c'è il .webp (scripts/luci-leggere.mjs): qui si parte dal .png appena fatto da Blender.
 // La lancia anche scripts/sale-luci.mjs dopo il calcolo. Un'immagine già a 1024 resta com'è.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -18,6 +19,7 @@ export const SALE = ['atrio', 'giochi', 'biliardo', 'tavoli', 'cinema', 'bowling
 
 export async function rimpicciolisci(sala) {
   const file = join(root, 'public/lobby3d/models', `sala-${sala}-luci.png`);
+  if (!existsSync(file)) return `${sala}: niente .png da rimpicciolire`;
   const prima = readFileSync(file);
   const { width, height } = await sharp(prima).metadata();
   if (width <= LATO && height <= LATO) return `${sala}: già ${width}×${height}`;

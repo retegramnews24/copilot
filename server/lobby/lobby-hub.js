@@ -432,6 +432,8 @@ export class LobbyHub extends LobbyPresence {
         score: body.score,
         pista: body.pista, // Binotto GT e Sbinno Kart: un record di tutti per pista (club-wallet.js)
         auto: body.auto, // Binotto GT: e per veicolo
+        salite: body.salite === true, // Binotto GT: piste con le salite vere, record da zero
+        fisica: body.fisica === true, // Binotto GT: la GT con la fisica nuova, record da zero
         prova: body.prova, // Binotto Rally: un record di tutti per prova speciale
         win: body.win === true,
         final: body.final === true

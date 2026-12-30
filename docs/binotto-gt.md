@@ -15,7 +15,7 @@ collegamento all'app in `public/binotto-gt-link.js`.
 - **Guida realistica**: sospensioni, aderenza delle gomme, peso che si sposta in frenata, in accelerazione e in curva;
   se si esagera col gas in uscita di curva l'auto va di traverso, frenando in curva si perde il dietro.
 - **Prima pista inventata:** un **autodromo chiuso** in piano, con tribune, box e cartelloni del circolo.
-- **Telefono: tasti a schermo** (sterzo a sinistra, gas e freno a destra).
+- **Telefono: due joystick** (sterzo a sinistra, gas e freno a destra; prima erano tasti).
 - In più giocatori le auto si attraversavano: **dal 25 dicembre 2026 si urtano** (vedi «Auto uguali per tutti e urti»).
 - **Nella Lobby 3D: 4 cabinati da guida seduti** (sedile, volante e pedali), neri laccati coi neon e lo schermo a tubo
   come gli altri cabinati (`docs/cabinati.md`), collegati per correre insieme.
@@ -23,7 +23,7 @@ collegamento all'app in `public/binotto-gt-link.js`.
 10 dicembre 2026:
 
 - **Cambio:** automatico o a mano **si sceglie nel menu**; col cambio a mano **E sale di marcia e Q scende** (sul
-  joypad i dorsali, sul telefono i tasti ▲ ▼ che compaiono accanto a FRENO e GAS).
+  joypad i dorsali, sul telefono i tasti ▲ ▼ che compaiono accanto al joystick di destra).
 - **Vista dall'abitacolo** in più (cruscotto, montanti, volante che gira).
 - **Auto in Blender solo se consuma meno** di quella fatta nel codice; se consuma di più si lascia stare (vedi
   «Auto»).
@@ -102,7 +102,9 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 - **Comandi sul computer**: frecce o WASD (sterzo, gas, freno), Spazio freno a mano, R rimette in pista, C vista, E/Q
   marce col cambio a mano, Esc o P menu. **Joypad**: levetta sinistra sterzo, grilletto destro gas, grilletto
   sinistro freno, A freno a mano, Y vista, dorsali marce, Back rimette in pista, Start menu.
-- **Telefono**: tasti a schermo, a sinistra ◀ ▶, a destra GAS e FRENO (e ▲ ▼ col cambio a mano); in alto 🏁 (stanza
+- **Telefono**: due joystick graduali (`public/leve-guida.js`, scelta del proprietario, 30 dicembre 2026), a sinistra lo sterzo, a
+  destra gas (in su) e freno (in giù), e ▲ ▼ col cambio a mano. Stanno a 28 punti dai bordi, oltre ai margini di Telegram, per non
+  toccare i gesti «indietro» e «home» di Android; in alto 🏁 (stanza
   della corsa), vista, «rimetti in pista» e menu.
 - **Suono di prima** (`suoni.js`, ora solo per Binotto Rally; GT usa `motori.js`): motore che sale di giri, gomme che fischiano, rombo sull'erba, colpo sulle barriere.
 - **Leggero per il telefono**: niente ombre vere, materiali semplici, alberi e tribune ripetuti con un solo disegno,
@@ -157,8 +159,8 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 ## Il gioco dentro la Lobby (10 dicembre 2026, richieste del proprietario)
 
 «Il gioco deve girare nei cabinet in lobby in live visibile a tutti allo stesso modo… uno che passa da fuori vede
-qualcuno che sta giocando come nella realtà.» Scelte del proprietario: si parte guardando lo schermo del cabinato e
-con C si va a tutto schermo (col visore) e si torna; entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
+qualcuno che sta giocando come nella realtà.» Scelte del proprietario: «Gioca» porta subito nell'abitacolo a
+tutto schermo (30 dicembre 2026; prima si partiva dallo schermo del cabinato) e con C si passa allo schermo del cabinato e si torna; entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
 vivo, sempre (anche mentre giochi tu e girando la testa). Lo schermo è piatto e moderno: l'immagine riempie tutta la
 cornice (scelta del proprietario, con la sua foto).
 
@@ -166,9 +168,10 @@ cornice (scelta del proprietario, con la sua foto).
   da seduti come sugli sgabelli; «✕ Esci» o Esc per alzarsi. Gli altri ti vedono sul sedile con le mani sul volante
   (la posa da seduti è quella del cabinato, `posa.js`).
 - **Giocare:** da seduti «Singolo · gratis» (E) o «🔗 Link» (L, vedi «Link tra cabinati»). Il gioco si apre dietro la Lobby
-  (`binotto-gt-link.js`, `gioca`), parte sulla vista «Schermo del cabinato» e la sua corsa (336 × 288, 30 volte al
+  (`binotto-gt-link.js`, `gioca`), parte dall'abitacolo; nella vista «Schermo del cabinato» (C) la sua corsa (336 × 288, 30 volte al
   secondo, con velocità, marcia e tempo in alto, perché in basso c'è il volante) va sullo schermo del cabinato. La tastiera della Lobby passa al
-  gioco; sul telefono ci sono ◀ ▶, FRENO, GAS, 🎥 e ❚❚ (`lobby3d/gt-cabinato.js`).
+  gioco; sul telefono ci sono i due joystick e, in alto, «⛶ Tutto schermo» e «❚❚ Menu» (`lobby3d/gt-cabinato.js`); «👁» da seduti lì
+  non c'è, perché non faceva niente.
 - **A tutto schermo:** C (o 🎥) passa da dietro, dal cofano, dall'abitacolo e di nuovo al cabinato. Il riquadro del
   gioco va davanti alla Lobby (classe `davanti`, la Lobby si ferma) anche col menu (Esc), con la stanza della corsa e
   prima di partire. A tutto schermo il personaggio porta il visore 3D (nero col filo d'oro e la riga di luce, fascia
@@ -177,12 +180,15 @@ cornice (scelta del proprietario, con la sua foto).
   direzione, velocità, sterzo, freno, rollio e beccheggio della sua auto, e le altre auto della corsa) col collegamento
   della Lobby, anche a tutto schermo; il server (`server/club/club-gt-live.js`, come il flipper dal vivo) la gira solo
   a chi guarda quel cabinato. Chi è entro 5 m da cabinati dove giocano altri manda «gt-watch» ogni 3 secondi per
-  ognuno; il suo telefono (che ha già la pista del gioco, caricata all'avvio) la ridisegna da dietro l'auto, un attimo
-  indietro, sullo schermo di ognuno, a turno (con tre schermi circa 20 volte al secondo ciascuno); le braccia di chi
-  gioca girano il volante con lo sterzo. Vale anche mentre giochi tu.
+  ognuno; le braccia di chi gioca girano il volante con lo sterzo. Vale anche mentre giochi tu.
+- **Cosa vede chi guarda (scelta del proprietario, 30 dicembre 2026: «Pianta coi puntini»):** la pianta della pista dove si corre
+  davvero, un puntino per auto (quella di chi gioca più grande, col colore della sua maglia e il bordo bianco), il nome della pista e i
+  km/h. Prima c'era la corsa in 3D, ma sempre sull'Autodromo; la pista vera in 3D fermava la Lobby circa 1 secondo. Con la
+  fotografia viaggia la pista (`c`, l'id di `PISTE` in `circuiti.js`). Da più di 5 m, nelle corse con altri, la stessa pianta una
+  volta al secondo, coi giri (`gt` nella posa: `[x, z, giri, pista]`). Il Rally resta in 3D.
 - **Prova** nell'anteprima: http://localhost:8788/_prova-gt-amici.html (`anteprima/_prova-gt-amici.html`): «Tu giochi
   al cabinato 2» (seduto, gioco vero col pilota automatico sullo schermo) e «Un amico ti guarda» (in piedi dietro la
-  fila: Tu, Bruno e Anna col visore, la corsa ridisegnata sullo schermo). Prova del server `tests/gt-live.test.mjs`.
+  fila: Tu, Bruno e Anna col visore, la pianta sullo schermo; `?pista=monza` cambia pista). Prova del server `tests/gt-live.test.mjs`.
 - **Schermo** (lender/cabinato_guida_build.py, 10 dicembre): piatto, 56 × 48 cm, cornice sottile di 2 cm, fino alle
   casse (prima un tubo curvo di 50 × 37,5 cm). **Da guardare:** da dietro le teste dei piloti coprono una parte degli
   schermi; si vede meglio di lato.
@@ -510,6 +516,24 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Pagina di prova:** `anteprima/_prova-gt-auto.html`, l'auto ferma da girare col mouse (anche `?dentro`, `?lontana`, `?luci=1`).
 - **Da provare su un telefono vero**: pesa più di quella di prima, soprattutto da vicino.
 
+## Cruscotto vivo (30 dicembre 2026, richiesta del proprietario)
+
+Dall'abitacolo della GT lo schermo mostra i valori veri: prima erano numeri finti del modello.
+
+- **Cosa si legge:** barra dei giri, marcia, velocità, gas e freno, giro, tempo, ultimo, migliore, distacco dal giro migliore
+  all'ultimo settore passato («non vale per il record» se si è usciti), TC e ABS (pieni quando lavorano), freni davanti in
+  percento, scia, luci.
+- **Lucine sopra lo schermo:** si accendono dal 72% al 97% del limitatore; tutte accese lampeggiano e la marcia diventa rossa.
+- **Olio, acqua, benzina e batteria:** il gioco non li calcola ancora, quindi c'è un trattino. Scelta del proprietario: il posto
+  resta, si faranno in futuro. Basta che la fisica metta `olio`, `acqua`, `benzina` e `batteria` sull'auto.
+- **Codice:** `strumenti.js` (valori, prova `tests/binotto-gt-strumenti.test.mjs`) e `cruscotto.js` (disegno). C'è solo sull'auto
+  di chi guida e si ridisegna, 20 volte al secondo, solo dall'abitacolo. Le auto degli altri tengono i numeri del modello.
+- **Racelogic** (schermino a destra sulla plancia; richiesta del proprietario, 30 dicembre 2026: non è la telecamera dietro): in
+  grande il distacco dal giro migliore in quel punto della pista, verde se si è avanti e rosso se si è indietro, poi giro, tempo e
+  migliore. Il confronto metro per metro (`creaConfronto` in `strumenti.js`) c'è dal secondo giro fatto da quando si è aperto il gioco:
+  il record salvato ha solo i settori, quindi prima si vede il distacco all'ultimo settore o, se manca, il tempo del giro.
+- **Ancora finti:** manopole e tasti del volante.
+
 ## Asfalto (27 dicembre 2026)
 
 Chiesto dal proprietario («più definito», non per forza da foto). Fatto nel codice, niente da scaricare; vale per tutte le piste.
@@ -542,6 +566,37 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
   i materiali in quel momento e il gioco si bloccava un attimo.
 - **Fotogrammi che pesano uguale:** quando si disegna lo specchietto i riflessi rifanno una direzione, se no due. A Spa da
   112-180 disegni a 126-138. Specchietto e nomi non rifanno più le ombre.
+- Prova: `tests/binotto-gt-ritmo.test.mjs`.
+- **Dall'abitacolo (30 dicembre 2026, «scatta un po'» sul portatile del proprietario):** l'auto si disegna prima della pista, così
+  l'asfalto dietro cruscotto e montanti non si calcola (era il peso maggiore, circa il 18%); i vetri da dentro non si disegnano;
+  i riflessi rifanno metà direzioni e mai insieme allo specchietto; la tela del cruscotto è più piccola. A Spa, fermi in
+  griglia, dettaglio Alto, senza scheda video: da circa 500 a 380 ms a fotogramma, immagine uguale. Sul portatile vero non è
+  misurato. **Se scatta ancora:** dettaglio Medio, sfocatura a 0, specchietto spento; poi una nitidezza che si abbassa da sola.
+
+## Menu e pausa a riposo (30 dicembre 2026, Area 16)
+
+- **Prima** il menu iniziale e la pausa disegnavano come in corsa. **Ora** (`ritmo.js`, `creaRiposo`) si disegna 30 volte al secondo
+  finché si tocca qualcosa (mouse, tasti, pad, cursori) e 4 volte da fermi; ripartendo si torna subito al ritmo pieno e il
+  tempo della pausa non diventa strada.
+- **Restano 30 al secondo** nella sala d'attesa delle corse e dove gira una ruota panoramica (Suzuka, Nürburgring), se no si
+  vedrebbe andare a scatti. In corsa il menu aperto non rallenta niente: gli altri continuano a correre.
+- **Memoria:** cambiando pista restano calcolate solo quella nuova e quella di prima (`tieniPiste`); si libera anche il filtro dei
+  riflessi a ogni cambio di pista, ora o dettaglio. Dopo otto piste 20 MB invece di 35.
+- Immagine uguale a prima, da fuori, dall'abitacolo e dopo i cambi di dettaglio. Prova: `tests/binotto-gt-ritmo.test.mjs`.
+
+## Nitidezza automatica (30 dicembre 2026, sì del proprietario; Area 16, 16.1)
+
+- **Cosa fa** (`public/nitidezza.js`, `creaNitidezza`, comune con la Lobby 3D): mentre si guida, se il computer non tiene i 60 fotogrammi al secondo (media oltre 20,8 ms
+  per due secondi) si disegnano meno punti, un decimo alla volta, fino a 6 decimi del dettaglio scelto e mai sotto 0,75. Dopo 6
+  secondi buoni risale. Chi tiene il ritmo vede tutto come prima. Il dettaglio scelto nel menu non cambia.
+- **Come nella Lobby 3D** (`lobby3d/grafica.js`), con due differenze: prima di dire che scendere non serve prova fino a tre decimi (a
+  60 Hz col primo può non cambiare ancora niente), e se risalendo si torna a faticare aspetta ogni volta il doppio, fino a quasi
+  cinque minuti, così l'immagine non va su e giù.
+- **Se scendere non serve** (telefono in risparmio energia fermo a 30, o il processore che non ce la fa) dopo due prove a vuoto smette:
+  prima 20 cambi in dieci minuti, ora 8 nel primo minuto e poi basta. Riprova se i fotogrammi si allungano ancora.
+- Non lavora nel menu, in pausa e sullo schermo del cabinato. I riquadri con tempi e tasti restano nitidi; lo schermo del cruscotto
+  nell'abitacolo no, è dentro la scena.
+- Misurato senza scheda video, Basso, 1000×620: 263 ms a nitidezza piena, 186 a 0,75. **Da provare sul portatile del proprietario.**
 - Prova: `tests/binotto-gt-ritmo.test.mjs`.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)

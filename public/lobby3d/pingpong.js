@@ -1001,15 +1001,16 @@ export function createPingPong(
   }
 
   // ---------- vista dagli occhi (richiesta del proprietario, 7 dicembre 2026) ----------
-  // Al tavolo il tasto «Vista dagli occhi (V)» della Lobby (che qui non serviva) e il tasto V passano dalla vista
-  // dall'alto, dietro di me, a quella dagli occhi del mio personaggio, e ritorno. Alzandosi il tasto torna com'era.
+  // Al tavolo il tondo «👁» della Lobby (che qui non serviva; sta nella Plancia, plancia.js) e il tasto V passano dalla
+  // vista dall'alto, dietro di me, a quella dagli occhi del mio personaggio, e ritorno. Il disegno del tondo non cambia
+  // (una scritta lunga non ci sta): cambia solo il nome letto (aria-label). Alzandosi il tasto torna com'era.
   let occhi = false,
     vistaLobby = null;
-  const tastoVista = () => (el || document).querySelector('.l3d-top button[aria-pressed]');
+  const tastoVista = () => (el || document).querySelector('.l3d-pdx button[aria-pressed]');
   function scriviVista() {
     const b = tastoVista();
     if (!b) return;
-    b.textContent = (occhi ? "Vista dall'alto" : 'Vista dagli occhi') + (touch ? '' : ' (V)');
+    b.setAttribute('aria-label', occhi ? "Vista dall'alto" : 'Vista dagli occhi');
     b.setAttribute('aria-pressed', String(occhi));
   }
   function cambiaVista() {
@@ -1038,7 +1039,8 @@ export function createPingPong(
   addEventListener(
     'click',
     e => {
-      if (!seduto || !e.target || e.target !== tastoVista()) return;
+      // (sul computer il clic può cadere sulla targhetta «V» dentro il tasto)
+      if (!seduto || !tastoVista()?.contains(e.target)) return;
       e.stopImmediatePropagation();
       cambiaVista();
     },
@@ -1202,7 +1204,7 @@ export function createPingPong(
       scriviGomma();
       // il tasto della vista della Lobby, al tavolo, cambia la vista del ping pong
       const tv = tastoVista();
-      vistaLobby = tv ? { testo: tv.textContent, premuto: tv.getAttribute('aria-pressed') } : null;
+      vistaLobby = tv ? { nome: tv.getAttribute('aria-label'), premuto: tv.getAttribute('aria-pressed') } : null;
       scriviVista();
       prepara().then(() => {
         if (!seduto) return;
@@ -1250,7 +1252,7 @@ export function createPingPong(
     if (vista) vista.visible = false;
     const tv = tastoVista();
     if (tv && vistaLobby) {
-      tv.textContent = vistaLobby.testo;
+      tv.setAttribute('aria-label', vistaLobby.nome);
       tv.setAttribute('aria-pressed', vistaLobby.premuto);
     }
     vistaLobby = null;

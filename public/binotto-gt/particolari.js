@@ -4,11 +4,11 @@
 // Tutto finisce in poche geometrie unite, una per materiale, così il telefono fa pochi disegni.
 import * as THREE from 'three';
 import { largoCordolo, rialzo } from './cordoli.js?v=257d90bee3';
-import { LARGHEZZA, alzata } from './pista.js?v=cc85d6776c';
+import { LARGHEZZA, alzata } from './pista.js?v=1d5206eb67';
 import { FASCE, PORTALI } from './lemans-tinte.js?v=b6516e698e';
 import { CAMION, CHIESA, LUOGHI_AUTODROMO, PIAZZALE, VIGNE } from './autodromo.js?v=1958518afd';
 import { LUOGHI } from './luoghi.js?v=29e4a4cf07';
-import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=1576cf50b9';
+import { barche, mettiOggetti, sopraelevata } from './oggetti.js?v=02ee1ee056';
 import { faiPosto, R_MONZA, sitiDi } from './oggetti-posti.js?v=2d4fe5cb35';
 import { tela, caso, scritta, pubblico } from './disegni.js?v=59702b44c3';
 

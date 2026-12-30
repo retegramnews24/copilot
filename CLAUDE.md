@@ -43,7 +43,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   numero con commit, controllo «Nessuna differenza». Poi il push di `main` (col sì del proprietario) e di staging.
   Le prove lunghe (i 9 passi) le fa GitHub dopo il push (azione «Test»): se una cade si corregge subito e si rilascia
   di nuovo. In locale prima del rilascio bastano le prove leggere. Non serve aspettarle: Cloudflare pubblica `main` da
-  solo quando sono verdi (o dopo 12 minuti con le prove principali fatte da sé, `scripts/deploy-gate.mjs`). Per
+  solo quando sono verdi (se GitHub tarda oltre 8 minuti o non risponde fa da sé tutte le prove senza browser, `scripts/deploy-gate.mjs`). Per
   sapere com'è andata: la pagina delle Actions di GitHub, non l'API senza accesso (60 richieste l'ora, finiscono).
 - Controlli a mano di `docs/controlli-prima-del-rilascio.md`: quando li chiede il proprietario.
 
@@ -75,13 +75,16 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
 - `test:pagine` apre le pagine dei giochi e dell'app in Chrome o Edge senza finestra (Playwright, `playwright-core`) e
   fallisce su un errore o un file mancante; controlla anche l'impronta della Lobby 3D. Pagina o gioco nuovo: va
   aggiunto all'elenco in `tests/pagine.test.mjs`. Utile anche su staging dopo una modifica a una pagina (circa 1 minuto).
+- `npm test` lancia più file insieme, quanti sono i processori (`PROVE_INSIEME=1`: uno alla volta): una prova non scrive
+  file nel repo e non usa una porta fissa. `tests/bilancia.test.mjs` pesa quello che si scarica all'avvio: se cade, prima
+  si alleggerisce, poi si alza il tetto scrivendo il perché.
 - Impronta della Lobby 3D cambiata apposta (una sala nuova, un muro o un mobile spostato): `node
   scripts/impronta-lobby.mjs` riscrive `anteprima/_prova-impronta.json` e dice cosa è cambiato (`--prova`: lo dice
   soltanto). Se cambia la forma di una sala con le luci calcolate va rifatto anche il suo calcolo
   (`node scripts/sale-luci.mjs <sala> --luci-codice`, `docs/finiture-lobby.md`).
 - Dopo una modifica ai file di `public/` senza rilascio: `npm run stamp` aggiorna i timbri `?v=`, altrimenti
   `release:check` fallisce. Rifà anche `public/giochi-avvio.js`, l'elenco dei file dei giochi scaricati all'avvio
-  (tutti tranne Zona e Lunapark; lo controlla `tests/giochi-avvio.test.mjs`).
+  (le piste dei giochi di corse dopo la barra, Zona e Lunapark per ultimi; lo controlla `tests/giochi-avvio.test.mjs`).
 - I file elencati in `format:check` si formattano con `npm run format:simulator`.
 - Dopo aver aggiunto, tolto o spostato un modulo importato all'avvio o dalla Lobby 3D: `npm run precarica` aggiorna
   l'elenco dei moduli precaricati in `index.html` (lo controlla `tests/precarica.test.mjs`).

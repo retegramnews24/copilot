@@ -66,8 +66,14 @@ e Lunapark), con gli stessi indirizzi e timbri che usano i giochi; lo rifà `npm
 `tests/giochi-avvio.test.mjs`. `club-3d.js` li scarica subito, quattro alla volta, insieme alla Lobby: nella barra la
 Lobby vale l'85% e i giochi il 15% («File dei giochi: N di M»), e la Lobby è «pronta» solo quando ci sono anche loro
 (la schermata si chiude comunque dopo 25 secondi). Il server manda i file senza tempo di cache, quindi aprendo un
-gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli. Anche la pista di Binotto GT per gli
-schermi dal vivo dei cabinati si carica e si disegna una volta all'avvio (`gt-cabinato.js`).
+gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli.
+
+**Piste fuori dalla barra (30 dicembre 2026, scelta del proprietario: cambia in parte la regola qui sopra).** I file che servono
+a una pista sola (oggetti e disegni delle piste di Binotto GT, immagini dei circuiti del Simulator, piste di Sbinno Kart: 59 file,
+10,4 MB) stanno nell'elenco `PISTE_FILE` e la schermata di caricamento non li aspetta: arrivano dopo che si è chiusa, uno alla
+volta, prima di Zona e Lunapark. Se si apre una pista prima, il gioco chiede i suoi file da sé. Restano nell'attesa le auto,
+l'Autodromo Binotto (lo disegna la Lobby all'avvio) e i dati di tutte le piste di Binotto GT (il gioco li vuole insieme). Con
+«risparmio dati» o rete 2G non si scaricano in anticipo. La regola è `diPista()` in `scripts/giochi-avvio.mjs`.
 
 **Stanza segreta senza fermate (10 dicembre 2026, sera; dall'analisi di Fable, scelte del proprietario «a» e «a»).**
 Il proprietario: entrando nella stanza segreta la Lobby si bloccava. Un primo tentativo (3d218af) sul telefono andava
@@ -259,6 +265,8 @@ prima (stessi pezzi, stessi materiali, stesse luci); tutto il resto vale con Med
   pezzo alla volta: con 169 pezzi ci voleva un quarto d'ora, unito 35 secondi con la scheda video) e scrive
   `models/sala-biliardo-luci.png` (R faretti dei tavoli, G luci della sala, B strisce LED e lumini, A ombra
   d'ambiente), `.json` (massimi e colori) e `.bin`. Senza `--solo-pezzi` lo script lancia un Blender suo in sottofondo.
+  Dal 30 dicembre 2026 il gioco usa le versioni leggere, senza perdita: `.webp` e `.gz` (`scripts/luci-leggere.mjs`, lo lancia da
+  solo `sale-luci.mjs`; dopo un calcolo nel Blender aperto si lancia a mano).
   Nel `.bin`, pezzo per pezzo, i punti nuovi (da quale punto vecchio vengono), i triangoli nello stesso ordine e la
   mappa: il gioco rifà la forma del pezzo con la seconda mappa. I pezzi si riconoscono dalla chiave (nome, punti,
   scatola al centimetro): **dopo ogni modifica alla forma della sala si rifà il calcolo**, se no i pezzi cambiati

@@ -13,16 +13,16 @@ import { creaTv } from './tv-sala.js?v=d5059de00c';
 import { createFuoco, FUOCO } from './fuoco.js?v=ec5c1b1d36';
 import { personaggi } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { cittaFrammento, disegnaPubblicita } from './citta-viva.js?v=c1c989346c';
-import { creaVetri } from './sala-poker-vetri.js?v=f3a7faecf1';
+import { creaVetri } from './sala-poker-vetri.js?v=9a79e096fe';
 import { etichette } from './sala-poker-etichette.js?v=7190e1defb';
-import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=286779628e';
-import { creaLuciCalcolate } from './sala-poker-luci.js?v=a849709b2c';
-import { creaBarman, barModello } from './barman.js?v=8969001577';
+import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=28dfe8e197';
+import { creaLuciCalcolate } from './sala-poker-luci.js?v=15f3b22e81';
+import { creaBarman, barModello } from './barman.js?v=87f35762df';
 import { formeSmoking, vestiSmoking } from './smoking.js?v=508c175729';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
 import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
-import { creaStanzaChiusa } from './stanza-chiusa.js?v=8515a76dc3';
-import { creaPoker } from './poker.js?v=e8c970db6e';
+import { creaStanzaChiusa } from './stanza-chiusa.js?v=8ca82f810c';
+import { creaPoker } from './poker.js?v=c698de7e61';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
 // dal modello (coordinate della stanza, Blender): tavolo, caminetto, mobiletto col tablet

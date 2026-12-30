@@ -125,7 +125,7 @@
       async function apriGioco() {
         frame = document.createElement('iframe');
         frame.id = 'binotto-rally-frame';
-        frame.src = '/binotto-rally/index.html?pilota&prova=lago-scuro';
+        frame.src = '/binotto-rally/index.html?' + (new URLSearchParams(location.search).has('guido') ? '' : 'pilota') + '&prova=lago-scuro';
         ov.append(frame);
         ov.hidden = false;
         ov.classList.add('davanti');

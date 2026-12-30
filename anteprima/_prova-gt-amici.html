@@ -48,9 +48,15 @@
     </div>
     <script type="module">
       localStorage.setItem('binottoland-sound', 'off');
-      import { costruisciPista, fondo, partenza, localizza } from '/binotto-gt/pista.js';
+      import { fondo, partenza, localizza } from '/binotto-gt/pista.js';
+      import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
       import { nuovaAuto, passo, pilota } from '/binotto-gt/guida.js';
-      const pista = costruisciPista();
+      // ?pista=monza: su che pista corrono Anna e Bruno
+      const numero = Math.max(
+        0,
+        PISTE.findIndex(p => p.id === new URLSearchParams(location.search).get('pista'))
+      );
+      const pista = pistaDa(PISTE[numero].id);
       const auto = [0, 1, 2].map(i => {
         const p = partenza(pista, 60 + i * 260);
         const a = nuovaAuto(p.x, p.z, p.h);
@@ -113,7 +119,7 @@
       async function apriGioco() {
         frame = document.createElement('iframe');
         frame.id = 'binotto-gt-frame';
-        frame.src = '/binotto-gt/index.html?pilota';
+        frame.src = '/binotto-gt/index.html?' + (new URLSearchParams(location.search).has('guido') ? '' : 'pilota') + '';
         ov.append(frame);
         ov.hidden = false;
         ov.classList.add('davanti');
@@ -166,7 +172,7 @@
                 type: 'gt-live',
                 cab,
                 from,
-                p: Number(new URLSearchParams(location.search).get('p')) || 0, // numero del veicolo (veicoli.js)
+                c: PISTE[numero].id, // la pista
                 s: foto(
                   auto[i],
                   auto.filter((_, j) => j !== i)
@@ -213,6 +219,22 @@
       document.getElementById('scelte').hidden = false;
       window.modo = modo;
       await modo('io');
+      // ?giro (tests/pagine.test.mjs): prima seduto, poi in piedi a guardare; pronta quando su uno schermo compare la pianta
+      // della pista giusta (si riconosce dal nome scritto sotto)
+      if (new URLSearchParams(location.search).has('giro')) {
+        while (lobby.pose()?.station !== 'binotto-gt') await pausa(300);
+        window.sedutoVisto = true;
+        await pausa(1500);
+        await modo('amico');
+        await pausa(1000);
+        let vista = false;
+        const scrivi = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (testo, ...a) {
+          if (testo === PISTE[numero].nome) vista = true;
+          return scrivi.call(this, testo, ...a);
+        };
+        while (!vista) await pausa(300);
+      }
       window.pronto = true;
     </script>
   </body>

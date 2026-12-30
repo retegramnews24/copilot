@@ -59,7 +59,7 @@
 
 
 <div id="owned-table" class="catalog-resume" hidden><p id="owned-table-note" class="hint"></p><button id="resume-table" class="alt">Riprendi tavolo</button></div>
-</section><section class="page" id="page-settings" role="tabpanel" aria-labelledby="tab-settings" hidden><div id="settings-main" class="settings-main"><button type="button" class="settings-profile" data-settings-open="settings-character"><span id="settings-avatar" class="avatar avatar-large" aria-hidden="true"></span><span class="settings-profile-copy"><strong id="settings-name">Il tuo profilo</strong><small>Personaggio e pallina ›</small></span></button><h3 class="settings-label">Notifiche</h3><div class="settings-list"><label class="toggle-row"><span>🔔 Avvisi del bot quando tocca a te</span><input type="checkbox" id="setting-turn-alerts" disabled></label><label class="toggle-row"><span>📳 Vibrazione quando tocca a te</span><input type="checkbox" id="setting-haptics"></label><label class="toggle-row"><span>🔊 Suoni nei giochi</span><input type="checkbox" id="setting-sound"></label></div><div class="settings-list settings-list-top"><button type="button" class="settings-row" data-settings-open="settings-look"><span>🎨 Aspetto</span><span class="settings-value" id="value-look"></span></button><div class="settings-row grafica-row" role="group" aria-labelledby="grafica-label"><span id="grafica-label">🧊 Grafica della Lobby 3D</span><span class="grafica-scelta"><button type="button" class="alt" data-grafica="bassa">Bassa</button><button type="button" class="alt" data-grafica="media">Media</button><button type="button" class="alt" data-grafica="alta">Alta</button></span></div></div><h3 class="settings-label">Partite e aiuto</h3><div class="settings-list"><button type="button" class="settings-row" id="open-archive"><span>🗂 Partite archiviate</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="open-info"><span>ℹ️ Informazioni, privacy e regolamenti</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="report-problem"><span>⚠️ Segnala un problema</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="open-debug" hidden><span>🛠 Debug · stato e registro</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="playground-info" hidden><span>Info · Binottoland Playground</span><span class="settings-value">›</span></button></div><p id="report-result" class="hint" role="status"></p><div id="backup-section" hidden><h3 class="settings-label">Backup</h3><div class="settings-list"><button type="button" class="settings-row" id="backup-run"><span>🗄 Fai un backup adesso</span><span class="settings-value">›</span></button></div><p id="backup-result" class="hint" role="status"></p><p class="hint">Il bot ti manda il file in chat. Qui sotto le ultime copie salvate.</p><div id="backup-list" class="settings-list"></div></div><button type="button" class="settings-version" id="settings-version">Binottoland Playground</button></div><div id="settings-look" class="settings-sub" hidden><button type="button" class="alt settings-back">‹ Impostazioni</button><div class="settings-preview"><div id="theme-preview" class="board-preview" aria-label="Anteprima di scacchiera e pezzi"></div><p class="hint">Anteprima dal vivo</p></div><h3 class="settings-label" id="look-theme">Tema</h3><div class="themes swatches"><button class="alt" data-theme-choice="dark" style="--preview:#c0d49c"><span class="swatch"></span>Pino</button><button class="alt" data-theme-choice="light" style="--preview:#98503c"><span class="swatch"></span>Crema</button><button class="alt" data-theme-choice="slate" style="--preview:#bac4ee"><span class="swatch"></span>Inchiostro</button><button class="alt" data-theme-choice="ocean" style="--preview:#edbd84"><span class="swatch"></span>Petrolio</button><button class="alt" data-theme-choice="rose" style="--preview:#e5bbca"><span class="swatch"></span>Bordeaux</button><button class="alt" data-theme-choice="sand" style="--preview:#755124"><span class="swatch"></span>Ocra</button></div><h3 class="settings-label" id="look-board">Scacchiera</h3><div class="themes swatches"><button class="alt" data-board-choice="classic" style="--preview:#ddd"><span class="swatch"></span>Classica</button><button class="alt" data-board-choice="forest" style="--preview:#627657"><span class="swatch"></span>Salvia</button><button class="alt" data-board-choice="walnut" style="--preview:#9a7250"><span class="swatch"></span>Noce</button><button class="alt" data-board-choice="blue" style="--preview:#527495"><span class="swatch"></span>Blu</button><button class="alt" data-board-choice="plum" style="--preview:#87667f"><span class="swatch"></span>Prugna</button><button class="alt" data-board-choice="graphite" style="--preview:#354047"><span class="swatch"></span>Grafite</button></div><h3 class="settings-label">Pezzi</h3><div class="themes swatches"><button class="alt" data-piece-choice="classic" style="--preview:#eee"><span class="swatch"></span>Classici</button><button class="alt" data-piece-choice="forest" style="--preview:#627657"><span class="swatch"></span>Salvia</button><button class="alt" data-piece-choice="walnut" style="--preview:#9a7250"><span class="swatch"></span>Noce</button><button class="alt" data-piece-choice="blue" style="--preview:#527495"><span class="swatch"></span>Blu</button><button class="alt" data-piece-choice="plum" style="--preview:#87667f"><span class="swatch"></span>Prugna</button><button class="alt" data-piece-choice="graphite" style="--preview:#354047"><span class="swatch"></span>Grafite</button></div><h3 class="settings-label" id="look-text">Dimensione del testo</h3><div class="text-sizes"><button type="button" class="alt" data-text-size="1">Normale</button><button type="button" class="alt" data-text-size="1.12">Grande</button><button type="button" class="alt" data-text-size="1.25">Molto grande</button></div><select id="setting-text" hidden aria-label="Dimensione del testo"><option value="1">Normale</option><option value="1.12">Grande</option><option value="1.25">Molto grande</option></select></div><div id="settings-character" class="settings-sub" hidden><button type="button" class="alt settings-back">‹ Impostazioni</button><h3 class="settings-label">Personaggio e pallina</h3><div class="card settings-group"><div data-labyrinth-avatar data-golf-appearance></div></div><h3 class="settings-label">Comandi della Lobby 3D</h3><div class="card settings-group lobby3d-help"><ul><li><b>Camminare</b>: WASD o frecce; sul telefono il cerchio in basso a sinistra. Maiuscole sinistro per correre, Spazio per saltare.</li><li><b>Guardarsi intorno</b>: trascina con il mouse o col dito; rotellina o due dita per avvicinare. V per la vista dagli occhi.</li><li><b>Aprire</b>: avvicinati a una lavagna, un tavolo, un cabinato o un divano e premi E (o il tasto in basso).</li><li><b>Abbassarsi</b>: tieni premuto Ctrl sinistro (sul telefono ⬇️).</li><li><b>Colpo</b>: clic sinistro, il braccio destro colpisce dall'alto in basso chi hai davanti (sul telefono 👊). Solo per gioco: niente salute.</li><li><b>Parata</b>: tieni premuto il tasto destro del mouse (sul telefono tieni premuto 🛡️): il colpo viene parato.</li><li><b>Sedersi</b>: divani della Lobby, cinema, sedie dei tavoli e sgabelli; E per sedersi e per alzarsi.</li></ul></div></div></section><section class="page" id="page-archive" role="region" aria-labelledby="archive-heading" hidden><div class="card"><button class="alt back-settings" type="button" data-back-settings>← Impostazioni</button><h2 id="archive-heading">Le mie partite</h2></div><div class="card"><h3>Archivio partite</h3><p id="archive-empty" class="hint">Nessuna partita archiviata.</p><div id="archive-games"></div></div></section><section class="page" id="page-info" role="region" aria-labelledby="info-heading" hidden><div class="card"><button class="alt back-settings" type="button" data-back-settings>← Impostazioni</button><h2 id="info-heading">Informazioni</h2><p class="hint">Versione <button type="button" id="app-version" class="version-tap">Binottoland Playground 1.1.37</button></p><section class="security-note" aria-labelledby="security-title"><h3 id="security-title">Accesso protetto e dati trasparenti</h3><p class="hint">Il server verifica i dati firmati da Telegram per accedere con il tuo account.</p><p class="hint">Le comunicazioni sono cifrate tramite HTTPS e WSS. Mosse e permessi vengono controllati sul server; le credenziali del bot non vengono inviate ai giocatori.</p><p class="hint">La Lobby mostra agli altri il tuo nome e la tua foto di Telegram; lo username non viene mostrato. La chat è condivisa con gli utenti dell’app e conserva gli ultimi 100 messaggi.</p></section><p class="hint">Binottoland confronta le regole dei giochi da tavolo con i regolamenti di riferimento e verifica le mosse sul server. Si tratta di una verifica interna, senza certificazione degli enti o degli editori citati.</p>
+</section><section class="page" id="page-settings" role="tabpanel" aria-labelledby="tab-settings" hidden><div id="settings-main" class="settings-main"><button type="button" class="settings-profile" data-settings-open="settings-character"><span id="settings-avatar" class="avatar avatar-large" aria-hidden="true"></span><span class="settings-profile-copy"><strong id="settings-name">Il tuo profilo</strong><small>Personaggio e pallina ›</small></span></button><h3 class="settings-label">Notifiche</h3><div class="settings-list"><label class="toggle-row"><span>🔔 Avvisi del bot quando tocca a te</span><input type="checkbox" id="setting-turn-alerts" disabled></label><label class="toggle-row"><span>📳 Vibrazione quando tocca a te</span><input type="checkbox" id="setting-haptics"></label><label class="toggle-row"><span>🔊 Suoni nei giochi</span><input type="checkbox" id="setting-sound"></label></div><div class="settings-list settings-list-top"><button type="button" class="settings-row" data-settings-open="settings-look"><span>🎨 Aspetto</span><span class="settings-value" id="value-look"></span></button><div class="settings-row grafica-row" role="group" aria-labelledby="grafica-label"><span id="grafica-label">🧊 Grafica della Lobby 3D</span><span class="grafica-scelta"><button type="button" class="alt" data-grafica="bassa">Bassa</button><button type="button" class="alt" data-grafica="media">Media</button><button type="button" class="alt" data-grafica="alta">Alta</button></span></div></div><h3 class="settings-label">Partite e aiuto</h3><div class="settings-list"><button type="button" class="settings-row" id="open-archive"><span>🗂 Partite archiviate</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="open-info"><span>ℹ️ Informazioni, privacy e regolamenti</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="report-problem"><span>⚠️ Segnala un problema</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="open-debug" hidden><span>🛠 Debug · stato e registro</span><span class="settings-value">›</span></button><button type="button" class="settings-row" id="playground-info" hidden><span>Info · Binottoland Playground</span><span class="settings-value">›</span></button></div><p id="report-result" class="hint" role="status"></p><div id="backup-section" hidden><h3 class="settings-label">Backup</h3><div class="settings-list"><button type="button" class="settings-row" id="backup-run"><span>🗄 Fai un backup adesso</span><span class="settings-value">›</span></button></div><p id="backup-result" class="hint" role="status"></p><p class="hint">Il bot ti manda il file in chat. Qui sotto le ultime copie salvate.</p><div id="backup-list" class="settings-list"></div></div><button type="button" class="settings-version" id="settings-version">Binottoland Playground</button></div><div id="settings-look" class="settings-sub" hidden><button type="button" class="alt settings-back">‹ Impostazioni</button><div class="settings-preview"><div id="theme-preview" class="board-preview" aria-label="Anteprima di scacchiera e pezzi"></div><p class="hint">Anteprima dal vivo</p></div><h3 class="settings-label" id="look-theme">Tema</h3><div class="themes swatches"><button class="alt" data-theme-choice="dark" style="--preview:#c0d49c"><span class="swatch"></span>Pino</button><button class="alt" data-theme-choice="light" style="--preview:#98503c"><span class="swatch"></span>Crema</button><button class="alt" data-theme-choice="slate" style="--preview:#bac4ee"><span class="swatch"></span>Inchiostro</button><button class="alt" data-theme-choice="ocean" style="--preview:#edbd84"><span class="swatch"></span>Petrolio</button><button class="alt" data-theme-choice="rose" style="--preview:#e5bbca"><span class="swatch"></span>Bordeaux</button><button class="alt" data-theme-choice="sand" style="--preview:#755124"><span class="swatch"></span>Ocra</button></div><h3 class="settings-label" id="look-board">Scacchiera</h3><div class="themes swatches"><button class="alt" data-board-choice="classic" style="--preview:#ddd"><span class="swatch"></span>Classica</button><button class="alt" data-board-choice="forest" style="--preview:#627657"><span class="swatch"></span>Salvia</button><button class="alt" data-board-choice="walnut" style="--preview:#9a7250"><span class="swatch"></span>Noce</button><button class="alt" data-board-choice="blue" style="--preview:#527495"><span class="swatch"></span>Blu</button><button class="alt" data-board-choice="plum" style="--preview:#87667f"><span class="swatch"></span>Prugna</button><button class="alt" data-board-choice="graphite" style="--preview:#354047"><span class="swatch"></span>Grafite</button></div><h3 class="settings-label">Pezzi</h3><div class="themes swatches"><button class="alt" data-piece-choice="classic" style="--preview:#eee"><span class="swatch"></span>Classici</button><button class="alt" data-piece-choice="forest" style="--preview:#627657"><span class="swatch"></span>Salvia</button><button class="alt" data-piece-choice="walnut" style="--preview:#9a7250"><span class="swatch"></span>Noce</button><button class="alt" data-piece-choice="blue" style="--preview:#527495"><span class="swatch"></span>Blu</button><button class="alt" data-piece-choice="plum" style="--preview:#87667f"><span class="swatch"></span>Prugna</button><button class="alt" data-piece-choice="graphite" style="--preview:#354047"><span class="swatch"></span>Grafite</button></div><h3 class="settings-label" id="look-text">Dimensione del testo</h3><div class="text-sizes"><button type="button" class="alt" data-text-size="1">Normale</button><button type="button" class="alt" data-text-size="1.12">Grande</button><button type="button" class="alt" data-text-size="1.25">Molto grande</button></div><select id="setting-text" hidden aria-label="Dimensione del testo"><option value="1">Normale</option><option value="1.12">Grande</option><option value="1.25">Molto grande</option></select></div><div id="settings-character" class="settings-sub" hidden><button type="button" class="alt settings-back">‹ Impostazioni</button><h3 class="settings-label">Personaggio e pallina</h3><div class="card settings-group"><div data-labyrinth-avatar data-golf-appearance></div></div><h3 class="settings-label">Comandi della Lobby 3D</h3><div class="card settings-group lobby3d-help"><ul><li><b>Camminare</b>: WASD o frecce; sul telefono il cerchio in basso a sinistra. Maiuscole sinistro per correre, Spazio per saltare.</li><li><b>Guardarsi intorno</b>: trascina con il mouse o col dito; rotellina o due dita per avvicinare. V per la vista dagli occhi.</li><li><b>Aprire</b>: avvicinati a una lavagna, un tavolo, un cabinato o un divano e premi E (o il tasto in basso).</li><li><b>Abbassarsi</b>: tieni premuto Ctrl sinistro (sul telefono ⬇️).</li><li><b>Colpo</b>: clic sinistro, il braccio destro colpisce dall'alto in basso chi hai davanti (sul telefono 👊). Solo per gioco: niente salute.</li><li><b>Parata</b>: tieni premuto il tasto destro del mouse (sul telefono tieni premuto 🛡️): il colpo viene parato.</li><li><b>Sedersi</b>: divani della Lobby, cinema, sedie dei tavoli e sgabelli; E per sedersi e per alzarsi.</li></ul></div></div></section><section class="page" id="page-archive" role="region" aria-labelledby="archive-heading" hidden><div class="card"><button class="alt back-settings" type="button" data-back-settings>← Impostazioni</button><h2 id="archive-heading">Le mie partite</h2></div><div class="card"><h3>Archivio partite</h3><p id="archive-empty" class="hint">Nessuna partita archiviata.</p><div id="archive-games"></div></div></section><section class="page" id="page-info" role="region" aria-labelledby="info-heading" hidden><div class="card"><button class="alt back-settings" type="button" data-back-settings>← Impostazioni</button><h2 id="info-heading">Informazioni</h2><p class="hint">Versione <button type="button" id="app-version" class="version-tap">Binottoland Playground 1.1.38</button></p><section class="security-note" aria-labelledby="security-title"><h3 id="security-title">Accesso protetto e dati trasparenti</h3><p class="hint">Il server verifica i dati firmati da Telegram per accedere con il tuo account.</p><p class="hint">Le comunicazioni sono cifrate tramite HTTPS e WSS. Mosse e permessi vengono controllati sul server; le credenziali del bot non vengono inviate ai giocatori.</p><p class="hint">La Lobby mostra agli altri il tuo nome e la tua foto di Telegram; lo username non viene mostrato. La chat è condivisa con gli utenti dell’app e conserva gli ultimi 100 messaggi.</p></section><p class="hint">Binottoland confronta le regole dei giochi da tavolo con i regolamenti di riferimento e verifica le mosse sul server. Si tratta di una verifica interna, senza certificazione degli enti o degli editori citati.</p>
 <details class="security-note"><summary>Fonti e varianti dei giochi</summary><ul class="hint">
 <li>Scacchi e Dama italiana seguono le regole di gioco di <a href="https://handbook.fide.com/chapter/e012023" target="_blank" rel="noopener noreferrer">FIDE</a> e <a href="https://www.federdama.org/cms/index.php/federazione-1/statuti-e-regolamenti/regolamento-tecnico" target="_blank" rel="noopener noreferrer">Federdama</a>. Tavoli digitali senza orologio agonistico.</li>
 <li>UNO classico usa il regolamento <a href="https://service.mattel.com/instruction_sheets/W2085-Eng.pdf" target="_blank" rel="noopener noreferrer">Mattel W2085</a> e il traguardo di 500 punti.</li>
@@ -110,30 +110,21 @@
 <script type="module" async src="splash/intro.js?v=51701d3073"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <!-- precarica: inizio (scripts/precarica.mjs) -->
-<link rel="modulepreload" href="airhockey-fisica.js?v=3daccca271">
+<link rel="modulepreload" href="airhockey-fisica.js?v=28f56de797">
 <link rel="modulepreload" href="appearance.js?v=44261e149e">
-<link rel="modulepreload" href="arcade-link.js?v=c8079d8902">
+<link rel="modulepreload" href="arcade-link.js?v=6c75387d0a">
 <link rel="modulepreload" href="archivio.js?v=5890234f12">
 <link rel="modulepreload" href="avatar-figure.js?v=dd2c226130">
 <link rel="modulepreload" href="avatar.js?v=7a059821b4">
 <link rel="modulepreload" href="backup-panel.js?v=916a596819">
 <link rel="modulepreload" href="bar-menu.js?v=16ab3a6cf4">
-<link rel="modulepreload" href="biliardo-link.js?v=e8ee30f0e3">
+<link rel="modulepreload" href="biliardo-link.js?v=d71c860f90">
 <link rel="modulepreload" href="biliardo/engine.js?v=d0a5b07be1">
 <link rel="modulepreload" href="biliardo/physics.js?v=dd1cfdd6c3">
 <link rel="modulepreload" href="biliardo/scene3d.js?v=e437a05d73">
-<link rel="modulepreload" href="binotto-gt-link.js?v=d4499f6535">
-<link rel="modulepreload" href="binotto-gt/austin.js?v=166dd34555">
+<link rel="modulepreload" href="binotto-gt-link.js?v=b099425769">
 <link rel="modulepreload" href="binotto-gt/autodromo.js?v=1958518afd">
-<link rel="modulepreload" href="binotto-gt/bahrain.js?v=078d3d9f8d">
-<link rel="modulepreload" href="binotto-gt/brandshatch.js?v=627ba1d6a0">
-<link rel="modulepreload" href="binotto-gt/cordoli-misure.js?v=91282a87d7">
-<link rel="modulepreload" href="binotto-gt/cordoli.js?v=257d90bee3">
-<link rel="modulepreload" href="binotto-gt/fuji.js?v=fbfce7b4b9">
-<link rel="modulepreload" href="binotto-gt/magnycours.js?v=88fcdd1d8c">
-<link rel="modulepreload" href="binotto-gt/misano.js?v=b0da2f2d17">
-<link rel="modulepreload" href="binotto-gt/paulricard.js?v=e228a63813">
-<link rel="modulepreload" href="binotto-gt/pista.js?v=cc85d6776c">
+<link rel="modulepreload" href="binotto-gt/linea.js?v=8d76bd1bb7">
 <link rel="modulepreload" href="blackboard/chalk.js?v=4027e504f0">
 <link rel="modulepreload" href="blackboard/link.js?v=bb859dccee">
 <link rel="modulepreload" href="blackjack-rules.js?v=b75a9bb4c6">
@@ -147,12 +138,12 @@
 <link rel="modulepreload" href="cinema-lobby.js?v=92793e6f9e">
 <link rel="modulepreload" href="cinema/media.js?v=fb632c8b95">
 <link rel="modulepreload" href="cinema/youtube.js?v=c237aa9fc5">
-<link rel="modulepreload" href="club-3d.js?v=3bb836b8c4">
+<link rel="modulepreload" href="club-3d.js?v=b252dda626">
 <link rel="modulepreload" href="coin-games.js?v=8eefaeaccc">
 <link rel="modulepreload" href="connect4-ui.js?v=5be07b8991">
 <link rel="modulepreload" href="creazione-tavoli.js?v=68cc06f603">
 <link rel="modulepreload" href="debug-log.js?v=16c37bf5dd">
-<link rel="modulepreload" href="f1-link.js?v=acf28c29c6">
+<link rel="modulepreload" href="f1-link.js?v=2771448b21">
 <link rel="modulepreload" href="flipper/live.js?v=7b867a79a8">
 <link rel="modulepreload" href="flipper/physics-gt.js?v=b68c50d616">
 <link rel="modulepreload" href="flipper/physics.js?v=5df820844a">
@@ -161,37 +152,39 @@
 <link rel="modulepreload" href="game-info.js?v=1daa19ee97">
 <link rel="modulepreload" href="games-catalog.js?v=c3d59ede84">
 <link rel="modulepreload" href="games-filter.js?v=3118189233">
-<link rel="modulepreload" href="giochi-avvio.js?v=e9532ec348">
-<link rel="modulepreload" href="gioco-link.js?v=bf8e9a46a9">
-<link rel="modulepreload" href="golf-link.js?v=ad26df5cf6">
+<link rel="modulepreload" href="giochi-avvio.js?v=8360957271">
+<link rel="modulepreload" href="gioco-link.js?v=fac2ccc3e7">
+<link rel="modulepreload" href="golf-link.js?v=fd7f76d497">
 <link rel="modulepreload" href="golf/campaigns.js?v=2685d41f38">
 <link rel="modulepreload" href="golf/courses.js?v=9eeb7374f6">
 <link rel="modulepreload" href="haptic.js?v=c280753040">
 <link rel="modulepreload" href="jukebox-meccanica.js?v=87c016ce4d">
 <link rel="modulepreload" href="leaderboard.js?v=35334aa9f5">
+<link rel="modulepreload" href="leve-guida.js?v=f1eff1ac94">
 <link rel="modulepreload" href="lobby-chips.js?v=e6f89f74bc">
 <link rel="modulepreload" href="lobby-classica.js?v=a629be5b46">
 <link rel="modulepreload" href="lobby-link.js?v=8830b3ec85">
-<link rel="modulepreload" href="lobby3d/airhockey.js?v=db040be625">
+<link rel="modulepreload" href="lobby3d/airhockey.js?v=3604c8d584">
 <link rel="modulepreload" href="lobby3d/anticipo.js?v=3279d0611f">
 <link rel="modulepreload" href="lobby3d/atrio.js?v=5d6f69417a">
 <link rel="modulepreload" href="lobby3d/avvisi.js?v=82c8779215">
 <link rel="modulepreload" href="lobby3d/bacheca.js?v=a98d257d26">
-<link rel="modulepreload" href="lobby3d/bagliore.js?v=113e5d1c58">
+<link rel="modulepreload" href="lobby3d/bagliore.js?v=5ec61a8efe">
 <link rel="modulepreload" href="lobby3d/balilla-rules.js?v=4ae4a167b7">
 <link rel="modulepreload" href="lobby3d/balilla-sounds.js?v=b6a48f4677">
 <link rel="modulepreload" href="lobby3d/balilla.js?v=c2d90e8314">
-<link rel="modulepreload" href="lobby3d/barman-menu.js?v=6529a266ed">
-<link rel="modulepreload" href="lobby3d/barman.js?v=8969001577">
+<link rel="modulepreload" href="lobby3d/barman-menu.js?v=58a092a7a8">
+<link rel="modulepreload" href="lobby3d/barman.js?v=87f35762df">
 <link rel="modulepreload" href="lobby3d/birre.js?v=313ea4aad4">
 <link rel="modulepreload" href="lobby3d/blackjack.js?v=467167b2cc">
 <link rel="modulepreload" href="lobby3d/bowling-misure.js?v=7b46a3a3d0">
 <link rel="modulepreload" href="lobby3d/bowling-schermi.js?v=58f24fdcc4">
 <link rel="modulepreload" href="lobby3d/bowling-tiro.js?v=a6cf15870a">
-<link rel="modulepreload" href="lobby3d/bowling.js?v=2c54efc510">
-<link rel="modulepreload" href="lobby3d/cabinati-gt.js?v=a8d34876f2">
+<link rel="modulepreload" href="lobby3d/bowling.js?v=5f74503cb7">
+<link rel="modulepreload" href="lobby3d/cabinati-gt.js?v=6e5e48b5c0">
 <link rel="modulepreload" href="lobby3d/cabinet-art.js?v=d84702dd17">
 <link rel="modulepreload" href="lobby3d/cabinets.js?v=8bd21d0840">
+<link rel="modulepreload" href="lobby3d/caricamento.js?v=2e16dc8480">
 <link rel="modulepreload" href="lobby3d/casco-kart.js?v=c38f714b3a">
 <link rel="modulepreload" href="lobby3d/cinema-sign.js?v=3984411176">
 <link rel="modulepreload" href="lobby3d/citta-viva.js?v=c1c989346c">
@@ -202,31 +195,32 @@
 <link rel="modulepreload" href="lobby3d/effetti-tavolo.js?v=d2c0cf070c">
 <link rel="modulepreload" href="lobby3d/film.js?v=b2fd2e2b91">
 <link rel="modulepreload" href="lobby3d/flipper-art.js?v=bfd8725542">
-<link rel="modulepreload" href="lobby3d/flipper3d.js?v=e93902b92e">
-<link rel="modulepreload" href="lobby3d/freccette.js?v=c9a3936b62">
+<link rel="modulepreload" href="lobby3d/flipper3d.js?v=f6d7f70641">
+<link rel="modulepreload" href="lobby3d/freccette.js?v=5186aae928">
 <link rel="modulepreload" href="lobby3d/fuoco.js?v=ec5c1b1d36">
-<link rel="modulepreload" href="lobby3d/gatta-lobby.js?v=1eb293fa88">
+<link rel="modulepreload" href="lobby3d/gatta-lobby.js?v=af270c2666">
 <link rel="modulepreload" href="lobby3d/gatto-mappa.js?v=478726d0ab">
 <link rel="modulepreload" href="lobby3d/gatto-strada.js?v=2d12fc11e4">
 <link rel="modulepreload" href="lobby3d/gatto.js?v=326b512c87">
 <link rel="modulepreload" href="lobby3d/gettoni.js?v=3cac40c83c">
-<link rel="modulepreload" href="lobby3d/grafica.js?v=612bf61d9c">
+<link rel="modulepreload" href="lobby3d/grafica.js?v=fb7efd13bc">
 <link rel="modulepreload" href="lobby3d/gt-art.js?v=0105a1455e">
-<link rel="modulepreload" href="lobby3d/gt-cabinato.js?v=5a40d32978">
+<link rel="modulepreload" href="lobby3d/gt-cabinato.js?v=191806a4ea">
 <link rel="modulepreload" href="lobby3d/help.js?v=ca5034ac47">
 <link rel="modulepreload" href="lobby3d/hotdog.js?v=4d466d3216">
 <link rel="modulepreload" href="lobby3d/impronta.js?v=e85e9a7ad6">
 <link rel="modulepreload" href="lobby3d/jukebox-menu.js?v=9b0fc58eaf">
 <link rel="modulepreload" href="lobby3d/jukebox-suoni.js?v=b829cbb68a">
-<link rel="modulepreload" href="lobby3d/jukebox.js?v=49216ecaad">
-<link rel="modulepreload" href="lobby3d/lobby3d.js?v=7978faae69">
+<link rel="modulepreload" href="lobby3d/jukebox.js?v=2df714e3bc">
+<link rel="modulepreload" href="lobby3d/lobby3d.js?v=83233aafff">
 <link rel="modulepreload" href="lobby3d/locandina-cinema.js?v=6da9f6b4c1">
 <link rel="modulepreload" href="lobby3d/luci-base.js?v=f620806d87">
-<link rel="modulepreload" href="lobby3d/luci-calcolate.js?v=865c4c5040">
-<link rel="modulepreload" href="lobby3d/luci.js?v=8eb28bd350">
+<link rel="modulepreload" href="lobby3d/luci-calcolate.js?v=99c41b8271">
+<link rel="modulepreload" href="lobby3d/luci-file.js?v=90b4152598">
+<link rel="modulepreload" href="lobby3d/luci.js?v=1b79bba922">
 <link rel="modulepreload" href="lobby3d/lunapark-door.js?v=39fe36dbfb">
 <link rel="modulepreload" href="lobby3d/macchinette-base.js?v=ecbfd851d5">
-<link rel="modulepreload" href="lobby3d/macchinette.js?v=4289f94997">
+<link rel="modulepreload" href="lobby3d/macchinette.js?v=f180b15873">
 <link rel="modulepreload" href="lobby3d/menu-gioco.js?v=366440e61f">
 <link rel="modulepreload" href="lobby3d/misure.js?v=c65e35014f">
 <link rel="modulepreload" href="lobby3d/mixer.js?v=fdba82b7e4">
@@ -234,39 +228,39 @@
 <link rel="modulepreload" href="lobby3d/muri.js?v=824f07893e">
 <link rel="modulepreload" href="lobby3d/ologramma.js?v=75fcae6cdb">
 <link rel="modulepreload" href="lobby3d/orologio.js?v=de4a73a5da">
-<link rel="modulepreload" href="lobby3d/pannello-admin.js?v=fb2b4a2e72">
+<link rel="modulepreload" href="lobby3d/pannello-admin.js?v=c3d53b0acf">
 <link rel="modulepreload" href="lobby3d/pannello-led.js?v=1e51fa7a96">
-<link rel="modulepreload" href="lobby3d/pannello-luci.js?v=5d5f44afc7">
+<link rel="modulepreload" href="lobby3d/pannello-luci.js?v=22ea8f0c67">
 <link rel="modulepreload" href="lobby3d/persone.js?v=e09555f9c9">
 <link rel="modulepreload" href="lobby3d/pingpong-braccio.js?v=27ea092991">
 <link rel="modulepreload" href="lobby3d/pingpong-mosse.js?v=0be11573df">
 <link rel="modulepreload" href="lobby3d/pingpong-tiro.js?v=738baf6487">
-<link rel="modulepreload" href="lobby3d/pingpong.js?v=dc6d1b00ec">
+<link rel="modulepreload" href="lobby3d/pingpong.js?v=a0d4e1d0f0">
 <link rel="modulepreload" href="lobby3d/plancia.js?v=30f0f0f653">
-<link rel="modulepreload" href="lobby3d/poker.js?v=e8c970db6e">
+<link rel="modulepreload" href="lobby3d/poker.js?v=c698de7e61">
 <link rel="modulepreload" href="lobby3d/popcorn.js?v=cf8524e9a4">
-<link rel="modulepreload" href="lobby3d/porta-segreta.js?v=06d1ab3d51">
+<link rel="modulepreload" href="lobby3d/porta-segreta.js?v=8c9968fb1c">
 <link rel="modulepreload" href="lobby3d/portafoglio.js?v=4b33bff606">
-<link rel="modulepreload" href="lobby3d/portali.js?v=574e0dfdb7">
+<link rel="modulepreload" href="lobby3d/portali.js?v=a838f78bfd">
 <link rel="modulepreload" href="lobby3d/porte.js?v=47409c14b0">
 <link rel="modulepreload" href="lobby3d/posa.js?v=117f6d61ff">
 <link rel="modulepreload" href="lobby3d/programmi-rotti.js?v=7921a505cf">
-<link rel="modulepreload" href="lobby3d/proiezione.js?v=87e843d49e">
+<link rel="modulepreload" href="lobby3d/proiezione.js?v=06d765d46f">
 <link rel="modulepreload" href="lobby3d/quadri-memoria.js?v=ee759b0703">
 <link rel="modulepreload" href="lobby3d/roulette-suoni.js?v=6a75b0e0c4">
 <link rel="modulepreload" href="lobby3d/roulette.js?v=d883da6112">
-<link rel="modulepreload" href="lobby3d/sala-biliardo.js?v=17b77b5373">
-<link rel="modulepreload" href="lobby3d/sala-bowling.js?v=904928380b">
-<link rel="modulepreload" href="lobby3d/sala-cinema.js?v=3dec0a5260">
+<link rel="modulepreload" href="lobby3d/sala-biliardo.js?v=83efa8c9b0">
+<link rel="modulepreload" href="lobby3d/sala-bowling.js?v=f1b027d9de">
+<link rel="modulepreload" href="lobby3d/sala-cinema.js?v=92a8596294">
 <link rel="modulepreload" href="lobby3d/sala-freccette.js?v=53e30c21a4">
-<link rel="modulepreload" href="lobby3d/sala-giochi.js?v=0ac4041ce1">
+<link rel="modulepreload" href="lobby3d/sala-giochi.js?v=dab387904e">
 <link rel="modulepreload" href="lobby3d/sala-poker-base.js?v=0f1d6556d0">
 <link rel="modulepreload" href="lobby3d/sala-poker-etichette.js?v=7190e1defb">
-<link rel="modulepreload" href="lobby3d/sala-poker-luci.js?v=a849709b2c">
-<link rel="modulepreload" href="lobby3d/sala-poker-riflessi.js?v=286779628e">
-<link rel="modulepreload" href="lobby3d/sala-poker-vetri.js?v=f3a7faecf1">
-<link rel="modulepreload" href="lobby3d/sala-poker.js?v=e550588600">
-<link rel="modulepreload" href="lobby3d/sala-tavoli.js?v=2f3de69d26">
+<link rel="modulepreload" href="lobby3d/sala-poker-luci.js?v=15f3b22e81">
+<link rel="modulepreload" href="lobby3d/sala-poker-riflessi.js?v=28dfe8e197">
+<link rel="modulepreload" href="lobby3d/sala-poker-vetri.js?v=9a79e096fe">
+<link rel="modulepreload" href="lobby3d/sala-poker.js?v=dee6a4357b">
+<link rel="modulepreload" href="lobby3d/sala-tavoli.js?v=6ae9c30636">
 <link rel="modulepreload" href="lobby3d/scivolo-percorso.js?v=d954430930">
 <link rel="modulepreload" href="lobby3d/scivolo-posti.js?v=d5996aed1f">
 <link rel="modulepreload" href="lobby3d/scivolo-suoni.js?v=04001dd339">
@@ -274,15 +268,15 @@
 <link rel="modulepreload" href="lobby3d/security-room.js?v=a498de6ad0">
 <link rel="modulepreload" href="lobby3d/sedute.js?v=a6cdd296d9">
 <link rel="modulepreload" href="lobby3d/segnapunti-tavolo.js?v=11cb74485b">
-<link rel="modulepreload" href="lobby3d/sgabelli.js?v=aed7007ca4">
+<link rel="modulepreload" href="lobby3d/sgabelli.js?v=f839e04c13">
 <link rel="modulepreload" href="lobby3d/shapes.js?v=acaec08552">
 <link rel="modulepreload" href="lobby3d/slot-moderne-disegni.js?v=96ed9713d1">
 <link rel="modulepreload" href="lobby3d/slot-moderne-schermi.js?v=fb8811441e">
-<link rel="modulepreload" href="lobby3d/slot-moderne.js?v=be37ff10c2">
+<link rel="modulepreload" href="lobby3d/slot-moderne.js?v=cdd574d61f">
 <link rel="modulepreload" href="lobby3d/slot.js?v=5bc86cf13a">
 <link rel="modulepreload" href="lobby3d/smoking.js?v=508c175729">
 <link rel="modulepreload" href="lobby3d/sonno.js?v=08b059be81">
-<link rel="modulepreload" href="lobby3d/stanza-chiusa.js?v=8515a76dc3">
+<link rel="modulepreload" href="lobby3d/stanza-chiusa.js?v=8ca82f810c">
 <link rel="modulepreload" href="lobby3d/stile.js?v=66767f36f6">
 <link rel="modulepreload" href="lobby3d/suoni-bar.js?v=1dbdcb265c">
 <link rel="modulepreload" href="lobby3d/suoni-demo.js?v=20f332dd24">
@@ -298,13 +292,14 @@
 <link rel="modulepreload" href="lobby3d/unisci-sale.js?v=9b27a3469d">
 <link rel="modulepreload" href="lobby3d/unisci.js?v=21c43f63d6">
 <link rel="modulepreload" href="lobby3d/urti.js?v=46a6400a12">
-<link rel="modulepreload" href="lobby3d/vedi.js?v=a9002036de">
+<link rel="modulepreload" href="lobby3d/vedi.js?v=f5aa2c7c7c">
 <link rel="modulepreload" href="lobby3d/vending.js?v=4118ab40e8">
 <link rel="modulepreload" href="lunapark-ponte.js?v=572580292b">
 <link rel="modulepreload" href="messages.js?v=3be0dc6ab5">
-<link rel="modulepreload" href="moto-link.js?v=126e87e339">
+<link rel="modulepreload" href="moto-link.js?v=cce55c3b64">
 <link rel="modulepreload" href="my-games.js?v=7dc97694da">
 <link rel="modulepreload" href="naval-data.js?v=d090b76050">
+<link rel="modulepreload" href="nitidezza.js?v=4f88246fb0">
 <link rel="modulepreload" href="notices.js?v=2102e71fed">
 <link rel="modulepreload" href="orologio-server.js?v=4cec538b1e">
 <link rel="modulepreload" href="page-version.js?v=c4ea7ab270">
@@ -319,19 +314,19 @@
 <link rel="modulepreload" href="prefs.js?v=bd123656a4">
 <link rel="modulepreload" href="presenze.js?v=96f791a731">
 <link rel="modulepreload" href="riga-comando.js?v=dbeae0d423">
-<link rel="modulepreload" href="risiko-link.js?v=eed6d7d6ad">
+<link rel="modulepreload" href="risiko-link.js?v=4b2593a958">
 <link rel="modulepreload" href="risiko/mappa-vista.js?v=fb57c013db">
 <link rel="modulepreload" href="risiko/mappe.js?v=d80fc49ae6">
 <link rel="modulepreload" href="roulette-fisica.js?v=4c043b6c21">
 <link rel="modulepreload" href="roulette-rules.js?v=bd9cfddcfc">
 <link rel="modulepreload" href="roulette-tavolo.js?v=48e9f7602b">
-<link rel="modulepreload" href="ruggine-link.js?v=84397aba98">
+<link rel="modulepreload" href="ruggine-link.js?v=e10c2fa86d">
 <link rel="modulepreload" href="safe-area.js?v=befb02b009">
 <link rel="modulepreload" href="scarabeo-data.js?v=13ed831283">
 <link rel="modulepreload" href="scopa-ui.js?v=5b0e88d72b">
 <link rel="modulepreload" href="sea-cards-ui.js?v=3fbf22acf5">
 <link rel="modulepreload" href="sessione.js?v=30fdd6adf8">
-<link rel="modulepreload" href="settings.js?v=7f2eea7b28">
+<link rel="modulepreload" href="settings.js?v=7a061adf91">
 <link rel="modulepreload" href="sicilian-cards.js?v=cd38673190">
 <link rel="modulepreload" href="slot-moderne-rules.js?v=c0bc017803">
 <link rel="modulepreload" href="slot-rules.js?v=02ed14b36d">
@@ -369,7 +364,7 @@
 <link rel="modulepreload" href="zona-ponte.js?v=43ed9142df">
 <!-- precarica: fine -->
 
-<script src="https://telegram.org/js/telegram-web-app.js"></script><script type="module" src="app.js?v=b800a9714e"></script><script src="radio.js?v=bc10ae9529"></script></body></html>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script type="module" src="app.js?v=d94a35ee15"></script><script src="radio.js?v=bc10ae9529"></script></body></html>
 
 
 

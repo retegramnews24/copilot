@@ -236,6 +236,27 @@ export function step(g, dt) {
   }
 }
 
+// Il disco schiacciato dal computer nel suo angolo resta lì per sempre, e l'altro non ci arriva (circa una partita su
+// mille, 30 dicembre 2026). Si guarda se il disco si sposta, non la sua velocità: schiacciato contro le sponde ne ha
+// una ma non si muove. Fermo da FERMO secondi nella metà del computer: il computer torna al suo posto per LASCIA
+// secondi, poi ci riprova.
+const FERMO = 2,
+  LASCIA = 0.6;
+function incastrato(g, side) {
+  const p = g.puck,
+    k = 'fermo' + side,
+    ora = g.t || 0,
+    f = g[k];
+  if (f && ora < f.via) return true;
+  if (!f || Math.hypot(p.x - f.x, p.y - f.y) > 0.02 || (side === 0 ? p.x >= 0 : p.x <= 0) || f.via) {
+    g[k] = { x: p.x, y: p.y, da: ora, via: 0 };
+    return false;
+  }
+  if (ora - f.da < FERMO) return false;
+  f.via = ora + LASCIA;
+  return true;
+}
+
 // Il computer (un lato senza giocatore): difende la porta sulla traiettoria del disco, e quando il disco è lento
 // nella sua metà va a tirarlo verso la porta dell'altro. level da 0 (piano) a 1 (bravo): la velocità della mano.
 export function computer(g, side, level = 0.6) {
@@ -245,6 +266,7 @@ export function computer(g, side, level = 0.6) {
     { PX, PY, GOAL } = TABLE;
   m.vmax = 2.6 + 3.4 * clamp(level, 0, 1);
   if (g.phase !== 'play') return aim(g, side, home(side).x, 0);
+  if (incastrato(g, side)) return aim(g, side, home(side).x, 0);
   const mine = s * p.x > 0,
     coming = s * p.vx > 0.05,
     speed = Math.hypot(p.vx, p.vy);

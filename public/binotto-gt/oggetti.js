@@ -297,6 +297,7 @@ export function mettiOggetti(K) {
     carica(s.file).then(modello => {
       const forme = modello.get(s.nome || s.file),
         o = s.orizzonte ? new Orizzonte(forme.vicino) : new Oggetto(forme, s, K.scena);
+      if (s.giro) K.scena.userData.gira = true; // si muove da sé: in pausa si disegna più spesso (ritmo.js)
       o.name = s.nome || s.file;
       o.position.set(s.x, y, s.z);
       o.rotation.y = s.gira;

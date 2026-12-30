@@ -1,7 +1,8 @@
 // Binotto GT dal vivo sugli schermi dei cabinati (server/club/club-gt-live.js; docs/binotto-gt.md, «Il gioco dentro
 // la Lobby»): il server gira le fotografie di chi è seduto a un cabinato solo a chi guarda quel cabinato.
 import assert from 'node:assert/strict';
-import { GtLive, validGtLive, GT_LIVE_GAP, GT_WATCH_FOR } from '../server/club/club-gt-live.js';
+import { GtLive, idPista, validGtLive, GT_LIVE_GAP, GT_WATCH_FOR } from '../server/club/club-gt-live.js';
+import { PISTE, definizione } from '../public/binotto-gt/circuiti.js';
 
 const ws = () => ({
   inbox: [],
@@ -83,10 +84,16 @@ assert.deepEqual(guarda.inbox.at(-1), { type: 'gt-live', cab: 2, from: '10', s: 
 live.message(ws(), rally, { type: 'gt-live', cab: 2, s: foto, p: 'x' }, (t += 100));
 assert.equal('p' in guarda.inbox.at(-1), false);
 
-// Binotto GT: p è il numero del veicolo
+// Binotto GT: c è la pista; una sbagliata si lascia fuori
 live.message(amico, { inClub: true }, { type: 'gt-watch', cab: 1 }, (t += 10));
-live.message(io, chi, { type: 'gt-live', cab: 1, s: foto, p: 4 }, (t += 100));
-assert.equal(amico.inbox.at(-1).p, 4);
+live.message(io, chi, { type: 'gt-live', cab: 1, s: foto, c: 'nordschleife' }, (t += 100));
+assert.equal(amico.inbox.at(-1).c, 'nordschleife');
+live.message(io, chi, { type: 'gt-live', cab: 1, s: foto, c: 12 }, (t += 100));
+assert.equal('c' in amico.inbox.at(-1), false);
+// ogni punto di ogni pista ci sta (il Nürburgring intero arriva a 6 km dal traguardo)
+for (const { id } of PISTE) assert.ok(idPista(id), id);
+for (const { id } of PISTE)
+  for (const [x, z] of definizione(id).punti) assert.ok(validGtLive([x, z, ...foto.slice(2)]), id);
 
 // chi guarda e non si fa più sentire esce dall'elenco
 const prima = amico.inbox.length;

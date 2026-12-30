@@ -32,7 +32,7 @@ import {
   serveDecidere,
   sottoBanco
 } from '../bar-menu.js?v=16ab3a6cf4';
-import { creaMenuBar } from './barman-menu.js?v=6529a266ed';
+import { creaMenuBar } from './barman-menu.js?v=58a092a7a8';
 
 let modello = null; // i pezzi della sala (bicchieri, liquidi, guarnizioni, ghiaccio, bottiglie): li mette sala-poker.js
 export const barModello = pezzi => (modello = pezzi);

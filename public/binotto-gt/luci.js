@@ -2,7 +2,7 @@
 // rossa dietro in frenata, ombra vera dell'auto e riflessi presi dalla pista che scorre.
 import * as THREE from 'three';
 import { mettiAsfalto } from './asfalto.js?v=c3fe5b7c9d';
-import { aspetto } from './modelli.js?v=34911dfe4a';
+import { aspetto } from './modelli.js?v=3399317ba4';
 
 // cielo: colori dall'alto all'orizzonte; terra: quello che si riflette da sotto; basi: quanto restano accesi i cartelli e le
 // colline, che non prendono luce
@@ -265,8 +265,10 @@ export function creaLuci(renderer) {
           m.color.fromArray(m.userData.pieno).multiplyScalar(O.basi);
         }
     });
-    if (livello === 'alto') ((filtrato = null), (pieno = false), (lato = 0));
+    const vecchio = filtrato;
+    ((filtrato = null), (pieno = false), (lato = 0));
     aspetto({ livello, riflessi: vera ? riflessiFermi() : null });
+    vecchio?.dispose(); // dopo: fino a qui la vernice lo stava usando
   }
   // il lampeggio adesso: 2 acceso, 0 spento, null se non si lampeggia
   function lampo() {

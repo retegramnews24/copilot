@@ -4,17 +4,17 @@ import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=4118ab40
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=cf8524e9a4';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=4d466d3216';
 import { createBirre, makeHeldBirra, BIRRE_AT } from './birre.js?v=313ea4aad4';
-import { heldBar } from './barman.js?v=8969001577';
+import { heldBar } from './barman.js?v=87f35762df';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=3cac40c83c';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
-import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=be37ff10c2';
+import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=cdd574d61f';
 import { createRoulette } from './roulette.js?v=d883da6112';
 import { createBlackjack } from './blackjack.js?v=467167b2cc';
-import { createAirHockey } from './airhockey.js?v=db040be625';
-import { createPingPong } from './pingpong.js?v=dc6d1b00ec';
-import { createBowling } from './bowling.js?v=2c54efc510';
-import { createFreccette } from './freccette.js?v=c9a3936b62';
+import { createAirHockey } from './airhockey.js?v=3604c8d584';
+import { createPingPong } from './pingpong.js?v=a0d4e1d0f0';
+import { createBowling } from './bowling.js?v=5f74503cb7';
+import { createFreccette } from './freccette.js?v=5186aae928';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=8eefaeaccc';
 import { targhette } from './plancia.js?v=30f0f0f653';
@@ -891,6 +891,11 @@ export function buildMachines(kit) {
   // ritirare il prodotto. Se esci dal club il prodotto si butta e la macchinetta torna libera.
   const myOrders = new Map(); // macchinetta → {k, n} dei tuoi ordini lasciati
   let myPlay = null; // l'ultimo ordine fatto alla macchinetta che stai usando
+  // «👁» (nella Plancia) alle macchinette non fa niente, la vista è la loro: si nasconde, tranne al ping pong che lo usa
+  const mostraOcchio = si => {
+    const occhio = el.querySelector('.l3d-pdx button[aria-pressed]');
+    if (occhio) occhio.hidden = !si;
+  };
   function enterMachine(m) {
     const machine = machineOf(m);
     // le mani: la lattina di birra va nella sinistra (come la cola), il resto nella destra
@@ -905,6 +910,7 @@ export function buildMachines(kit) {
     // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
     if (isSlot(m) && machine.state() !== 'scegli') machine.reset();
     kit.vendMode = true;
+    mostraOcchio(isPingpong(m));
     resetMovement();
     kit.me.root.visible = false;
     actB.hidden = true;
@@ -934,6 +940,7 @@ export function buildMachines(kit) {
     )
       myOrders.set(kit.atMachine, { k: myPlay.k, n: myPlay.n });
     kit.vendMode = false;
+    mostraOcchio(true);
     kit.atMachine = null;
     vendExit.hidden = true;
     kit.me.root.visible = true;

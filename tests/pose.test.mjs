@@ -102,18 +102,26 @@ assert.deepEqual(clubPose({ station: 'walk', x: 0, z: 0 }, opts({ machineUse: ()
   m: 1
 });
 
-// seduti a un cabinato di Binotto GT mentre si corre: [x, z, giri] dell'auto, arrotondati (pianta sugli schermi dei
+// seduti a un cabinato di Binotto GT mentre si corre: [x, z, giri, pista] dell'auto, arrotondati (pianta sugli schermi dei
 // cabinati, public/lobby3d/cabinati-gt.js); con un altro posto, numeri sbagliati o fuori pista niente
-assert.deepEqual(
-  clubPose({ station: 'binotto-gt', slot: 2, gt: [120.4, -33.6, 3.2] }, opts()).gt,
-  [120, -34, 3]
-);
-assert.equal(clubPose({ station: 'binotto-gt', slot: 2, gt: [120.4, -33.6, 3.2] }, opts()).slot, 2);
-assert.deepEqual(clubPose({ station: 'binotto-gt', gt: [0, 0, 250] }, opts()).gt, [0, 0, 99]);
-assert.equal(clubPose({ station: 'walk', x: 0, z: 0, gt: [1, 2, 0] }, opts()).gt, undefined);
+assert.deepEqual(clubPose({ station: 'binotto-gt', slot: 2, gt: [120.4, -33.6, 3.2, 'monza'] }, opts()).gt, [
+  120,
+  -34,
+  3,
+  'monza'
+]);
+assert.equal(clubPose({ station: 'binotto-gt', slot: 2, gt: [120.4, -33.6, 3.2, 'monza'] }, opts()).slot, 2);
+assert.deepEqual(clubPose({ station: 'binotto-gt', gt: [-6079, 0, 250, 'lemans'] }, opts()).gt, [
+  -6079,
+  0,
+  99,
+  'lemans'
+]);
+assert.equal(clubPose({ station: 'walk', x: 0, z: 0, gt: [1, 2, 0, 'monza'] }, opts()).gt, undefined);
 assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 2] }, opts()).gt, undefined);
-assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 'a', 0] }, opts()).gt, undefined);
-assert.equal(clubPose({ station: 'binotto-gt', gt: [9000, 2, 0] }, opts()).gt, undefined);
+assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 'a', 0, 'monza'] }, opts()).gt, undefined);
+assert.equal(clubPose({ station: 'binotto-gt', gt: [19000, 2, 0, 'monza'] }, opts()).gt, undefined);
+assert.equal(clubPose({ station: 'binotto-gt', gt: [1, 2, 0, 5] }, opts()).gt, undefined);
 // il visore 3D (lobby3d/visore.js): solo seduti a un cabinato e solo col valore 1
 assert.equal(clubPose({ station: 'binotto-gt', slot: 1, vr: 1 }, opts()).vr, 1);
 assert.equal(clubPose({ station: 'binotto-gt', slot: 1, vr: 'si' }, opts()).vr, undefined);

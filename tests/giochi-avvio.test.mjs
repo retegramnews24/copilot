@@ -2,7 +2,8 @@
 // «Tutto pronto all'avvio»): l'elenco è aggiornato, i file ci sono, e Zona e Lunapark restano fuori.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { elenco, testo } from '../scripts/giochi-avvio.mjs';
+import { diPista, elenco, testo } from '../scripts/giochi-avvio.mjs';
+import { GIOCHI_FILE, PISTE_FILE } from '../public/giochi-avvio.js';
 
 const scritto = readFileSync(new URL('../public/giochi-avvio.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 assert.equal(scritto, testo(), 'public/giochi-avvio.js non è aggiornato: lancia "npm run stamp"');
@@ -12,6 +13,27 @@ for (const u of lista) {
   assert.ok(!/^\/(zona|lunapark)\//.test(u), 'Zona e Lunapark si scaricano quando si entra: ' + u);
   assert.ok(existsSync(new URL('../public' + u.split('?')[0], import.meta.url)), 'file inesistente: ' + u);
 }
+// i file di una pista sola stanno nel loro elenco, che la schermata di caricamento non aspetta: niente si perde
+assert.deepEqual([...GIOCHI_FILE, ...PISTE_FILE].sort(), lista);
+assert.ok(!GIOCHI_FILE.some(diPista) && PISTE_FILE.every(diPista));
+const ha = (l, nome) => l.some(u => u.split('?')[0] === nome);
+for (const nome of [
+  '/binotto-gt/models/casino-monaco.glb',
+  '/binotto-gt/models/austin-fuori.png',
+  '/simulator/assets/circuit-3.webp',
+  '/sbinno-kart/models/porto.glb',
+  '/sbinno-kart/pista-porto.js'
+])
+  assert.ok(ha(PISTE_FILE, nome), nome + ' è di una pista sola');
+for (const nome of [
+  '/binotto-gt/models/gt.glb',
+  '/binotto-gt/models/muscle.glb',
+  '/binotto-gt/models/tribuna-autodromo.glb',
+  '/binotto-gt/austin.js',
+  '/sbinno-kart/models/kart.glb',
+  '/simulator/assets/avatar.webp'
+])
+  assert.ok(ha(GIOCHI_FILE, nome), nome + ' serve appena si apre il gioco');
 // ci sono i giochi principali
 for (const g of ['/biliardo/', '/gara/', '/golf/', '/moto-trial/', '/binotto-gt/', '/arcade/', '/simulator/'])
   assert.ok(

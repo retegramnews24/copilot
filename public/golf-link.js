@@ -2,7 +2,7 @@
 // Online rooms are kept in sync by polling; actions from the iframe go to the server from here.
 // games(): the lobby list; roomClosed(id): the app drops a closed room from the Lobby.
 // Riquadro, Telegram e giro di aggiornamento stanno nella base comune (gioco-link.js).
-import { createGameFrame, createPoller } from './gioco-link.js?v=bf8e9a46a9';
+import { createGameFrame, createPoller } from './gioco-link.js?v=fac2ccc3e7';
 import { CAMPAIGNS, DEFAULT_CAMPAIGN } from './golf/courses.js?v=9eeb7374f6';
 import { golfColors } from './appearance.js?v=44261e149e';
 import { read, save } from './prefs.js?v=bd123656a4';

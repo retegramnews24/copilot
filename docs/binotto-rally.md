@@ -101,7 +101,7 @@ giochi come Lunar Lander e Ruggine 89 (`arcade-link.js`).
   esiste e il tempo non è sotto il minimo (150 km/h di media, `tempoMinimo`) né sopra i 15 minuti; chiave
   `binotto-rally:<prova>`, 5 gettoni a chi lo batte, al massimo un premio al giorno per prova (`rallyPremi` nel
   portafoglio, `club-wallet.js`). Vale anche per le prove fatte nel campionato.
-- **Telefono:** ◀ ▶ a sinistra; MANO, FRENO e GAS a destra; in alto ↺, 🎥 e ❚❚, sotto i margini di Telegram.
+- **Telefono:** due joystick come Binotto GT (`public/leve-guida.js`), sterzo a sinistra, gas e freno a destra, più il tasto MANO; in alto ↺, 🎥 e ❚❚, sotto i margini di Telegram.
 - **Lobby 3D:** nessun cabinato suo (andrà nei cabinati da guida 3 e 4, tappa 3); è tra i giochi conosciuti di
   `sala-giochi.js`, se no nascerebbe un cabinato «sconosciuto» (`tests/game-keys.test.mjs`).
 - **Prove:** `tests/binotto-rally.test.mjs` (5 prove, partenza e frenata, pilota automatico in fondo a tutte senza

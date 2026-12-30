@@ -4,7 +4,7 @@
 // subito il dito o il mouse (o le frecce), il segnapunti sui due display, i suoni, la visuale da dietro la propria porta.
 // createAirHockey(gltf, deps) → {root, seat(i), update(dt, pos), state(msg), view(i), leave(), mySlot()}.
 import * as THREE from 'three';
-import { TABLE, PUCK, MALLET, TARGET, TARGETS, malletBox, mano, step, unpack } from '../airhockey-fisica.js?v=3daccca271';
+import { TABLE, PUCK, MALLET, TARGET, TARGETS, malletBox, mano, step, unpack } from '../airhockey-fisica.js?v=28f56de797';
 import { creaAnticipo, adesso, RIPETI } from './anticipo.js?v=3279d0611f';
 import { creaEffetti, creaScritte, creaSensibilita, vibra, TINTE } from './effetti-tavolo.js?v=d2c0cf070c';
 import { creaDisegno, creaDisplay } from './segnapunti-tavolo.js?v=11cb74485b';

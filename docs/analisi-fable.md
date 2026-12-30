@@ -17,6 +17,7 @@ Analisi in sola lettura, fatta il 24 novembre 2026 sul ramo `staging`.
 - **Area 13: verifica delle correzioni dell'Area 12**, fatta il 30 novembre 2026 su `staging` al commit `92e80a3` (versione 1.0.79, uguale a `main` al commit `5f160fe`): ho riletto riga per riga le modifiche tra `88c7acc` e `92e80a3` (55 file, i commit `7427698`, `1926d0d`, `b866b80`, `f6afd8e`, `27fc678` e `92e80a3`).
 - **Area 14: pulizia e ordine del codice**: sta in un documento suo, `docs/pulizia-codice.md`.
 - **Area 15: verifica della pulizia del codice (Area 14)**, fatta il 3 dicembre 2026 su `staging` al commit `ec263ca`, confrontato con `b331c8e` (1.0.87 prima della pulizia).
+- **Area 16: ottimizzazione totale**, fatta il 30 dicembre 2026 sul commit `48a565a` (1.1.37) e ricontrollata nel codice di `staging`: sta in fondo a questo documento.
 
 Le altre aree verranno aggiunte allo stesso modo.
 
@@ -2621,3 +2622,418 @@ Due programmi fuori dal repo importano i file veri (`club-wallet.js`, `public/sl
 - **Radio del bancone** (richiesta aggiunta dal proprietario insieme all'Area 15): nella Lobby 3D allontanandosi dalle casse non si sentiva. Ora è **una sola per Lobby e Lunapark**, si sente **uguale dappertutto** nelle sale e nel parco, **tranne al cinema**, con **un volume solo** (`docs/radio.md`).
 
 **Stato (3 dicembre):** fatte 15.3, 15.4, 15.5, 15.7 e la radio (diario in `docs/pulizia-codice.md`). Non fatte per scelta la 15.1 e la 15.2. Provato in due dal proprietario su staging e portato su `main` nella 1.0.88. Restano 15.6, 15.8 e 15.9.
+
+## Area 16: ottimizzazione totale
+
+Fatta il 30 dicembre 2026 da Fable in sola lettura (richiesta in `docs/richiesta-fable-area-16.md`). Sotto c'è prima il
+controllo dei punti nel codice, poi la risposta di Fable com'è arrivata. **Dove le due cose non vanno d'accordo vale il controllo.**
+
+### 16.A Controllo dei punti nel codice (30 dicembre 2026, `staging` al commit `d607bc29`)
+
+Fable ha letto `48a565a`, cioè `main` alla 1.1.37, non la punta di `staging`: per questo non trova il «Cruscotto vivo» e non sa
+che la vista dall'abitacolo era già stata alleggerita. I punti 16.8-16.40 sono controllati leggendo il codice e contando i file, non
+misurando su un telefono o su una scheda video.
+
+| Punto | Esito | Da sapere prima di farlo |
+|---|---|---|
+| 16.1 | giusto, **fatto** | Per Binotto GT, col sì del proprietario. Per il biliardo è ancora da chiedere. |
+| 16.2 | giusto, **fatto** | Giro 1. |
+| 16.3 | **non fatto** | Misurato a Spa, Alto, senza scheda video: una direzione dei riflessi invece di due circa 340 ms contro 360, togliendoli del tutto circa 315; il filtro (PMREM) non pesa quasi niente. Poco guadagno e si vede. Ombre a fotogrammi alterni: no, il riquadro dell'ombra segue l'auto e a 250 km/h l'ombra resterebbe indietro di un metro, tremando. Da mettere tra i confronti della domanda 4. |
+| 16.4, 16.5 | da scegliere | Domanda 4. |
+| 16.6 | da rivedere quando si fa | Non ricontrollato a fondo. |
+| 16.7 | giusto, **fatto** | Il tetto non può stare in `pistaDa`: la usa anche il server a ogni posizione, e con più stanze su piste diverse la rifarebbe sempre. Lo mette solo il gioco (`tieniPiste`). |
+| 16.8 | giusto in parte | Su `staging` 355 file, 22,9 MB. I giochi sono il 15% della barra, ma «pronta» li aspetta. Va contro «tutto deve caricare all'inizio» (10 dicembre): serve il sì. Si cambia `scripts/giochi-avvio.mjs`, non il file che scrive. |
+| 16.9 | guadagno troppo ottimista | `gt-cabinato.js` richiama `pista.js` appena nasce la Lobby: i 652 KB escono dal precarico, non dall'avvio. Ha senso solo insieme a 16.8 e 16.18. |
+| 16.10 | giusto | Togliere i doppi rende poco. Con la priorità bassa la barra, che aspetta quei file, può finire più tardi: misurare. |
+| 16.11 | giusto | `_headers` non distingue `?v=`: «immutable» su tutto prenderebbe anche i file senza timbro (170 dei giochi, 21 del precarico). |
+| 16.12 | giusto in parte | I `.bin` a 16 bit con gzip vengono 3,44 MB **senza perdita** (nessun indice oltre 65.535). I PNG delle luci hanno l'ombra nel canale alfa: in webp serve «exact», se no si rovina il colore. |
+| 16.13 | giusto in parte | Vale solo con un film acceso. Il film si ferma già da sé al primo pacchetto del cinema. La lettura dei pixel muove anche il fascio: la soglia deve comprendere la porta. |
+| 16.14 | **sbagliato in parte** | Non c'è una distanza d'ascolto: il jukebox si sente uguale in tutte le sale (`docs/jukebox.md`). Fermarlo lontano spegnerebbe la musica. Resta solo il caso del volume a 0, senza bloccare chi fa partire la coda per tutti. |
+| 16.15 | giusto in parte | Pannello LED e schermo delle freccette sono già a posto. Restano slot, flipper del vicino, matrici del bowling, ologramma. |
+| 16.16 | giusto in parte, **rischio alto** | Il numero di luci deve restare uguale (873 → 320 programmi, `docs/prestazioni.md`): si abbassa il massimo unico, non lo si fa cambiare da sala a sala. |
+| 16.17 | giusto in parte | L'update della sala poker regola anche radio, luce, porta e barman: non si salta intero. Saltando la posa le persone farebbero un salto. |
+| 16.18 | giusto | Il sospetto è fondato: il messaggio dal vivo non dice la pista, quindi chi guarda vede sempre l'Autodromo. Le auto si condividono tra gli schermi, non si tolgono. |
+| 16.19 | giusto in parte | Moto e F1 stanno già fermi in pausa. Sullo schermo a 144 Hz si passa a 72: si può notare. Il tetto salta solo il disegno; attenzione alle animazioni contate a fotogrammi (kart, Ruggine, biliardo). |
+| 16.20 | giusto in parte | Il riquadro delle ombre segue il giocatore: `autoUpdate=false` le farebbe restare indietro. Chi entra deve ricevere subito tutto lo stato. |
+| 16.21 | giusto in parte | I pezzi larghi non restano «vicini» sempre: passano a «lontano» oltre 45 m dal centro anche se ci si è accanto. Correggere può aumentare i triangoli. Serve Blender. |
+| 16.22 | giusto | Il numero di alberi è una scelta del proprietario. L'orologio vuole anche il server, che oggi non inoltra `t`. |
+| 16.23 | giusto in parte | Non buttare le forme condivise di `cars.js`. |
+| 16.24 | giusto | Cambiare arbitro vuole anche il passaggio dello stato dei bot. |
+| 16.25 | giusto | Rimisurato in Node: mediana 36 ms, massimo 221 (dipende dai tiri). |
+| 16.26 | giusto | `liberaTiratore` rimette a posto braccio e testa, non libera memoria. |
+| 16.27 | giusto in parte | I telefoni partono già da «media» (1024 e 1,5). |
+| 16.28 | giusto, **più grave**, **fatto** su `staging` | Non solo la GT: **tutti i veicoli su tutte le piste** finiscono nelle chiavi vecchie, dal cabinato e da soli, anche sull'app vera. Il telefono manda solo i tempi che battono il migliore salvato lì: dopo la correzione chi ne ha già uno buono non lo rimanda da sé. `tests/binotto-gt-record.test.mjs` non se ne accorgeva perché saltava `recordRoute`: ora ci passa. |
+| 16.29 | giusto in parte | La Nordschleife arriva a 5.433 m e il Nürburgring intero a 6.079, non 9000: lo schermo si ferma solo a tratti. La classifica vecchia sbaglia solo l'ordine di chi non è arrivato, a pari giri. |
+| 16.30 | giusto in parte | A partita ferma la risposta è già cortissima. La richiesta tiene anche la presenza (assente dopo 20 s). Risiko cambia `vuota` senza alzare la revisione. |
+| 16.31 | giusto | Chi si ricollega deve ricevere tutto il pacchetto. |
+| 16.32 | giusto | Il GT usa già una mappa di cabinati: è il modello per il flipper. |
+| 16.33 | giusto in parte, **un rimedio sbagliato** | `setWebSocketAutoResponse` dà la stessa risposta a tutti: non può dare il saldo. Quel battito serve anche alla presenza. |
+| 16.34 | rimedio pericoloso | La gara va avanti senza alzare la revisione: la «risposta corta» la fermerebbe a schermo. `seen` decide chi è assente. |
+| 16.35 | giusto in parte | La radio muta nel Lunapark è confermata. Camino e bar restano accesi solo per chi è entrato nella sala poker. Un AudioContext solo non può servire anche i riquadri dei giochi. |
+| 16.36 | giusto in parte, **fatto** | I file di prova sono 129. `lobby-presence` usa già l'orologio finto: niente margini stretti. |
+| 16.37 | **già fatto** su `staging` | Resta da portare su `main`. |
+| 16.38 | giusto, **fatto** | I file dei giochi pesano già 22,93 MB: il tetto di 22,5 va corretto, se no la prova nasce rossa. |
+| 16.39 | giusto, **fatto** | Attesa e ripiego si sommano: controllare il limite di tempo di Cloudflare. |
+| 16.40 | giusto in parte | `alarm` è diverso in tutti e quattro i giochi. `pilota.js` serve a una prova: non è morto. |
+
+### 16.B Giri
+
+- **Giro 1, Binotto GT (30 dicembre 2026, su `staging`):** fatti 16.2 e 16.7 (`docs/binotto-gt.md`, «Menu e pausa a riposo»). 16.3
+  misurato e lasciato fuori. Col sì del proprietario anche 16.1 (solo Binotto GT) e, anticipato dal giro 5, 16.28.
+- **Giro 2, prove e bilancia (30 dicembre 2026, su `staging`):**
+  - 16.36: `npm test` con quattro processori da 260 a 95 secondi. Un file per processo, i lunghi per primi.
+  - 16.38: `tests/bilancia.test.mjs` pesa giochi all'avvio (22,94 MB, tetto 23,3), moduli precaricati, Zona e Lunapark e ogni
+    modello. Da `lobby3d.js` è uscito `caricamento.js` (61 KB, tetto 63); `index.html` si pesa senza l'elenco dei moduli (49 KB).
+    `app.css` resta a 1 KB dal suo tetto.
+  - 16.39: il cancello aspetta 8 minuti, poi fa tutte le prove senza browser e chiede ancora a GitHub. Cloudflare dà 20 minuti in
+    tutto (controllato sulla sua documentazione); qui se ne usano al massimo 16. Lanciato qui per intero con 2 processori: 6 minuti e 38 secondi. Sulla macchina vera di Cloudflare non è provato.
+  - **Trovato e poi corretto col sì del proprietario:** `tests/airhockey.test.mjs` ogni tanto cadeva (circa 1 partita su mille, 3 su
+    3337) per un difetto del gioco: `docs/air-hockey.md`, «Disco incastrato».
+- **Giro 3, avvio (30 dicembre 2026, su `staging`):** 16.12 fatto per intero, 16.9 fatto (il peso esce dal codice d'avvio, non
+  dall'avvio), 16.10 solo i doppi: la priorità bassa non serve finché la barra aspetta i giochi. Numeri in `docs/prestazioni.md`,
+  «Avvio, giro 3». 16.8 fatto dopo, col sì del proprietario (30 dicembre 2026).
+- **Giro 4, Lobby (30 dicembre 2026, su `staging`):** fatti 16.13, 16.14 (solo volume a zero), 16.15 e 16.18 (auto comuni), più la
+  nitidezza della Lobby. Non fatti: 16.17 (guadagno trascurabile, rischio di scatti) e 16.16 (al massimo 3 luci su 15, cambia
+  l'aspetto). Numeri: `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16». Chi guarda un cabinato GT vede ora la pianta
+  della pista giusta coi puntini (`docs/binotto-gt.md`).
+
+### 16.C La risposta di Fable
+
+**Commit letto: `48a565a` (versione 1.1.37, 30 dicembre 2026).** In questa copia cloud non esiste un ramo locale `staging`: ho letto il ramo di sessione creato da quel commit, che era la punta di staging all'apertura. Nessun file modificato, nessun commit, nessun push.
+
+**Due avvisi prima di tutto:**
+- In `docs/binotto-gt.md` la sezione **«Cruscotto vivo» non esiste** (cercata in tutti i documenti e nel codice): ho letto «Movimento regolare», «Asfalto» e, come cosa più vicina, «Vista dall'abitacolo».
+- Il container non raggiunge il sito pubblicato, quindi **nessuna misura è stata fatta dal vivo nel browser o sul telefono**: i numeri misurati vengono da Node su questa macchina (servono per confrontare, non come valori veri) o dai documenti; dove non ho misurato scrivo «da misurare» e come.
+
+
+#### 1. I 10 punti più importanti, in ordine di guadagno
+
+1. **GT: nitidezza che si abbassa da sola + menu di pausa fermo** (16.1, 16.2) — è il caso del tuo portatile che scatta dall'abitacolo; il menu di pausa oggi costa 168-367 ms a fotogramma.
+2. **GT: riflessi e ombre rinfrescati troppo spesso, sfocatura e specchietto a grandezza piena** (16.3, 16.4) — il grosso del costo per fotogramma su scheda video integrata.
+3. **Avvio: la barra aspetta 353 file / 21,9 MB** (16.8-16.10) — dentro ci sono 5 MB di piste GT che il gioco ricarica comunque pista per pista, più una regressione che precarica 8 piste per disegnare una linea.
+4. **Tetto ai fotogrammi mancante in 10 giochi** (16.19) — su schermi a 120/144 Hz e sul telefono è calore e batteria buttati; GT ce l'ha già, basta riusarlo.
+5. **Guasto dei record GT + cabinato cieco sulla Nordschleife** (16.28, 16.29) — i record con la fisica nuova finiscono nelle chiavi vecchie, contro la tua decisione del 26-27 dicembre. Verificato da me nel codice.
+6. **Memoria: uscite che non puliscono** (16.35) — ~20 ascoltatori persi a ogni giro Zona/Lunapark→Lobby, timer per sempre, 5-6 AudioContext, e la radio che resta muta nel Lunapark (guasto).
+7. **Stanze a turni: basta chiedere ogni 0,9 s** (16.30) — ~4.000 richieste l'ora a telefono quasi sempre a vuoto, più riscritture inutili sul server.
+8. **Zona Operativa: ombre 4096 rifatte ogni fotogramma e server che non tace mai** (16.20).
+9. **Lobby: film contato come «movimento» ovunque, lettura pixel 10 volte al secondo, jukebox che scarica video in tutta la Lobby** (16.13, 16.14).
+10. **Prove: in parallelo (239→106 s misurati), poker che cade 1 volta su 22, bilancia del peso d'avvio** (16.36-16.38).
+
+
+#### 2. Tutti i punti (16.1 – 16.40)
+
+##### Binotto GT
+
+**16.1 Nitidezza che si abbassa da sola [V]**
+- Dove: `public/binotto-gt/luci.js` (NITIDO), meccanismo pronto in `public/lobby3d/grafica.js` (adattaRisoluzione).
+- Oggi: NITIDO = {basso 1,5; medio 1,5; alto 2} è solo un tetto al devicePixelRatio: se il computer fatica, il gioco scatta e basta.
+- Fare: misurare il tempo dei fotogrammi e alzare/abbassare la risoluzione dentro il livello scelto, come già fa la Lobby.
+- Guadagno: niente scatti dall'abitacolo sul portatile (da misurare lì). Rischio basso, fatica piccola.
+- Si vede: sì, immagine un po' meno nitida solo nei momenti in cui il computer fatica → domanda 1.
+- Prova: `anteprima/_prova-gt-guida.html` con CPU rallentata 4-6× in DevTools.
+
+**16.2 Menu e pausa disegnati pieni ogni fotogramma [V]**
+- Dove: `public/binotto-gt/gioco.js` (ciclo, righe 840-1052).
+- Oggi: nel menu e in pausa la scena gira intera con riflessi, ombre e sfocatura: è il motivo delle misure 168/328/367 ms di `docs/stato.md`.
+- Fare: nel menu 30 disegni al secondo (o solo al cambio), riflessi e ombre congelati.
+- Guadagno: metà o più del lavoro nei menu; il portatile non scalda da fermo. Rischio basso, fatica piccola. Non si vede.
+- Prova: contatore dei disegni col menu aperto.
+
+**16.3 Riflessi e ombre ad Alto rinfrescati troppo spesso [V]**
+- Dove: `public/binotto-gt/luci.js`: `facce()` 1-2 facce del cubo a fotogramma, PMREM `fromCubemap` rifatto ogni ~3 fotogrammi (righe 216-219); ombre PCFSoft 2048 rifatte ogni fotogramma (1024 a Medio).
+- Fare: PMREM ogni 6+ fotogrammi o al cambio di direzione; ombre a fotogrammi alterni, o 1024 anche ad Alto quando fatica.
+- Guadagno: parecchio lavoro GPU ad Alto; da misurare. Rischio medio (grafica approvata). Fatica piccola.
+- Si vede: riflessi un filo più lenti a reagire; da confrontare fianco a fianco.
+- Prova: `_prova-gt-guida` con confronto immagini e fotogrammi al secondo.
+
+**16.4 Sfocatura e specchietto a grandezza piena [V]**
+- Dove: `public/binotto-gt/velocita.js:14,185` (bersaglio MSAA 4× HalfFloat grande come lo schermo) e `viste.js` (specchietto 924×280 MSAA 4×, un fotogramma sì e uno no, acceso in TUTTE le viste su computer, `gioco.js:206`).
+- Fare: sfocatura con samples 2 o bersaglio a scala ridotta; specchietto più piccolo o solo nelle viste dove serve davvero.
+- Guadagno: pesante su schede integrate; da misurare. Rischio medio. Fatica piccola.
+- Si vede: forse (sfocatura meno fine, specchietto diverso) → domanda 4.
+- Prova: confronto immagini + ms per fotogramma.
+
+**16.5 Asfalto: 6 letture di immagine per punto [V]**
+- Dove: `public/binotto-gt/asfalto.js` (strisciate riga 168, segno riga 172; vie di fuga 4 letture).
+- Oggi: ogni punto dello schermo con asfalto fa 6 letture, anche dove non c'è gomma né frenata. `stato.md` dice già «se scatta: alleggerire».
+- Fare: strisciate e segno calcolati solo dove i dati di linea dicono che ci sono; eventuale variante per Medio con meno letture.
+- Guadagno: meno lavoro per pixel; da misurare. Rischio medio (grafica approvata). Fatica media.
+- Si vede: la versione «solo dove serve» no; la variante Medio forse → domanda 4.
+- Prova: `anteprima/_prova-gt-asfalto.html`, confronto immagini + fps.
+
+**16.6 Corsa in 8: fino a ~1,2 milioni di triangoli di sole auto [V]**
+- Dove: `public/binotto-gt/modelli.js` (METRI alto = 30; GT ~150k triangoli da vicino, 23k da lontano; castShadow su tutte).
+- Fare: per le auto degli ALTRI distanza di scambio più corta e ombra solo alle 2-3 più vicine.
+- Guadagno: griglia di partenza molto più leggera. Rischio basso-medio. Fatica piccola.
+- Si vede: poco (auto altrui un filo meno dettagliate a metà distanza).
+- Prova: corsa in 8 in `_prova-gt-corsa`, `renderer.info.render.triangles`.
+
+**16.7 Memoria GT: piste senza tetto e filtro mai liberato [V, misurato in Node]**
+- Dove: `public/binotto-gt/circuiti.js:593` (`fatte = new Map()` tiene ogni pista calcolata: tutte insieme ~98 MB, Nürburgring intero 12,4 MB); `luci.js:268` (`filtrato = null` senza dispose, ~1,5 MB a cambio pista).
+- Fare: tenere al massimo 2-3 piste (via la più vecchia); `filtrato.dispose()`.
+- Guadagno: memoria che non cresce girando le piste; conta sul telefono. Rischio basso, fatica piccola. Non si vede.
+- Prova: cambiare 10 piste di fila guardando la memoria in DevTools.
+
+##### Avvio e scaricamento
+
+**16.8 La barra aspetta 353 file / 21,9 MB [V]**
+- Dove: `public/club-3d.js:14-28,143-146`, `public/giochi-avvio.js`.
+- Oggi: GIOCHI_FILE è passato da 237 file/13,9 MB (1.1.36) a 353/21,9 (44% è binotto-gt). Dentro ci sono 40 file/5,05 MB di oggetti e disegni di singole piste GT che il gioco ricarica comunque pista per pista (`oggetti.js:59`), più panorami Simulator (3,5 MB) e piste kart (1,7 MB) caricabili dopo.
+- Fare: tirare fuori dall'attesa le risorse per-pista: si scaricano in sottofondo.
+- Guadagno: barra ~10 MB più corta. Rischio basso. Fatica piccola.
+- Si vede: barra più veloce; alla prima corsa su una pista qualche secondo in più se non è ancora arrivata. **Rivede la decisione «precarico uguale per tutti»** → domanda 2.
+- Prova: DevTools con rete Fast 3G, tempo della barra prima e dopo.
+
+**16.9 Regressione: 8 piste precaricate per una linea [V]**
+- Dove: `public/lobby3d/cabinati-gt.js:14` → `pista.js` → `cordoli.js` importa 8 piste (652 KB di js, 166 KB compressi) solo per `costruisciPista(undefined, {soloLinea:true})` (riga 159).
+- Fare: un file piccolo con la sola linea della pista base, o import dinamico.
+- Guadagno: 652 KB fuori dal precarico. Rischio basso, fatica piccola. Non si vede.
+- Prova: `npm run precarica` + impronta Lobby invariata.
+
+**16.10 Scaricamento disordinato [V]**
+- Dove: `public/index.html` (257 modulepreload, 4,24 MB), `giochi-avvio.js`.
+- Oggi: 50 file doppi tra precarico e GIOCHI_FILE; il grosso dei giochi si scarica senza `priority: low` (Zona/Lunapark ce l'hanno).
+- Fare: priority low su tutto ciò che non serve alla barra; togliere i doppi.
+- Guadagno: la Lobby arriva prima a parità di rete. Rischio basso, fatica piccola. Non si vede.
+- Prova: scheda Network, ordine e doppioni.
+
+**16.11 Nessuna regola di cache [V]**
+- Dove: `_headers` assente in `public/`.
+- Oggi: default Cloudflare = max-age=0 must-revalidate: a ogni avvio ogni file si ricontrolla (centinaia di richieste di verifica); 170 file su 353 sono senza timbro `?v=`.
+- Fare: completare i timbri su tutte le risorse, poi cache lunga «immutable» per i file timbrati e corta per index.html.
+- Guadagno: avvii successivi quasi senza rete. **Rischio medio-alto** (un file aggiornato senza timbro non si vedrebbe più: prima i timbri, poi la cache). Fatica media. Non si vede.
+- Prova: secondo avvio in Network: solo index e pochi file.
+
+**16.12 Risorse riducibili [V, conversioni provate dall'agente]**
+- Dove: 6 `.bin` di luci 14,3 MB → ~3,7 (16 bit + differenze + gzip); png delle luci 9,7 → 6,0 MB in webp senza perdita; `gara/icon-512.png` 478 KB e `biliardo/icon-512.png` 238 KB (solo apple-touch-icon, ma dentro GIOCHI_FILE); `simulator/splash.webp` identico ad `avatar.webp` (182 KB doppi); `gara/models/auto.glb` 655 KB, unico modello sopra 500 KB mai passato da `comprimi-modelli.mjs`.
+- Guadagno: ~10 MB in meno a Media/Alta. Rischio basso-medio (i bin a 16 bit vanno verificati a occhio sulle luci). Fatica piccola-media.
+- Si vede: no se le conversioni restano senza perdita.
+- Prova: confronto immagini delle sale + `npm test`.
+
+##### Lobby 3D
+
+**16.13 Il film tiene sveglia tutta la Lobby [V]**
+- Dove: `public/lobby3d/lobby3d.js:595-596`, `proiezione.js:152-191`.
+- Oggi: `busy` include `!projection.hidden`, e dal 17 dicembre il film gira ovunque → il riposo a 30 fps «da fermi» non scatta MAI; col film leggibile `getImageData` gira 10 volte al secondo ovunque; `hide()` non ferma il film, che continua a scaricare mentre giochi ad altro.
+- Fare: togliere il film dal conto del `busy`; `getImageData` solo vicino allo schermo; `playProjection(null)` in `hide()` (una riga). **Il film acceso in tutta la Lobby resta: è una tua scelta; qui si toglie solo il lavoro nascosto.**
+- Guadagno: torna il riposo da fermi + niente scaricamento mentre si gioca. Rischio basso, fatica piccola. Non si vede.
+- Prova: fermi in una sala senza schermo, fps e scheda Network.
+
+**16.14 Jukebox: video scaricato in tutta la Lobby [V]**
+- Dove: `public/lobby3d/jukebox.js` (`curaVideo` guarda la zona, non il volume).
+- Oggi: il video YouTube 640×360 si scarica anche a volume 0 e oltre 10 m.
+- Fare: qualità minima o solo audio quando lo schermo non si vede; stop oltre la distanza d'ascolto.
+- Guadagno: rete e decodifica risparmiate per chi è altrove. Rischio basso, fatica piccola. Non si vede (dove il volume è già 0).
+- Prova: Network dall'altra parte della Lobby col jukebox acceso.
+
+**16.15 Schermi e scritte rifatti da fermi [V]**
+- Dove: slot moderne fino a 512×940 ~7 volte/s entro 11 m anche di spalle (`slot-moderne.js:1059`); flipper del vicino 768×579 12-30/s; roulette e blackjack entro 14 m anche da un'altra sala (`macchinette.js:333-342`); bowling `scriviInfo`/`scriviTasti` ogni fotogramma e matrici di 40 palle + 80 birilli rimandate sempre (`bowling.js:989-1001`); freccette `scriviTutto` ogni fotogramma (`freccette.js` ~833); testi dell'ora del pannello LED rifatti a ogni disegno; ologramma senza limite di distanza.
+- Fare: il trucco già usato per il pannello LED (ridisegno solo se in vista) + `vedi.js` per le scritte + segno «mosso in questo giro» per le matrici.
+- Guadagno: molto lavoro in meno in sala giochi da fermi; da misurare (una correzione simile valse ~15% con CPU rallentata). Rischio basso, fatica media.
+- Si vede: lampadine dei vicini un filo meno fluide in alcuni casi → domanda 7.
+- Prova: DevTools CPU 4×, fermi in sala giochi.
+
+**16.16 Luci: tetto calcolato su sale invisibili [V]**
+- Dove: `public/lobby3d/luci.js` (`calcolaTetto` accende la luce principale di OGNI sala dall'atrio, anche bowling e poker non visibili, e quel massimo vale per tutte); 3 lumini dei quadri sempre accesi anche in Bassa; fascio del proiettore a 32 passi anche in Bassa; `bagliore.js:86-97` samples 4 anche sui passaggi successivi.
+- Fare: tetto solo per le sale visibili; lumini e fascio legati a zona e qualità; samples ridotti dopo il primo passaggio.
+- Guadagno: meno luci e passaggi per fotogramma. Rischio medio. Fatica media.
+- Si vede: da verificare a occhio (impronta + confronto immagini).
+- Prova: `anteprima/_prova-misure.html`.
+
+**16.17 Persone e sala poker animate da ogni sala [V]**
+- Dove: `persone.js:413-418` (ogni persona animata intera ogni fotogramma anche dietro i muri), `sala-poker.js:857-1023` (update completo da qualunque sala).
+- Fare: animare solo in vista o in zona, come già si fa per altri pezzi.
+- Guadagno: CPU in meno ovunque. Rischio basso, fatica piccola. Non si vede (è dietro i muri).
+- Prova: CPU 4× nelle altre sale.
+
+**16.18 Cabinati GT nella Lobby [V, un sospetto S]**
+- Dove: `cabinati-gt.js:420-424` (ogni schermo crea la sua auto più TUTTE le altre), `gt-cabinato.js` (material.needsUpdate a ogni fotogramma live; timer INSERT COIN da 250 ms sempre acceso; pista preparata all'avvio per tutti, righe 287-312, e [S] chi guarda vedrebbe sempre l'autodromo base: `costruisciPista()` senza argomenti a riga 296).
+- Fare: needsUpdate solo al cambio; timer legato alla vicinanza; un'auto per schermo; pista costruita al primo uso.
+- Guadagno: Lobby più leggera per tutti; forse un guasto visivo corretto. Rischio basso-medio. Fatica media.
+- Si vede: verificare il sospetto con due account (uno corre su una pista non base, l'altro guarda dal cabinato).
+
+##### Gli altri giochi
+
+**16.19 Tetto ai fotogrammi mancante in 10 giochi [V]**
+- Dove: rally `gioco.js:793`, kart `:1107`, ruggine `main.js:934`, moto `game.js:311`, golf `:252`, zona `online.js:727`/`zona.js:349`, lunapark `main.js:868`, biliardo `main.js:986-1068`, acquedotto `acquedotto.js:709-716`, Simulator pista 2D `app.js:918-927` (gira anche se non corre nessuno); F1 ha già il riposo, manca solo il tetto a 60 in movimento.
+- Oggi: disegnano a ogni giro dello schermo (144 Hz = 144 disegni) e anche in menu/pausa.
+- Fare: riusare `creaRitmo` di GT (tetto a metà degli Hz) + riposo a 30 o fermo nei menu. Attenzione al biliardo: la scena ha animazioni continue (insegna, buche), quindi lì il riposo è 30/s, non zero.
+- Guadagno: metà dei disegni sugli schermi veloci; batteria e calore sul telefono. Rischio basso, fatica media (tanti giochi). Non si vede a 60 Hz.
+- Prova: contatore fps per gioco, fermo e in partita.
+
+**16.20 Zona Operativa [V]**
+- Dove: client `online.js:50-81` (ombre 4096/2048 rifatte ogni fotogramma), `:532-600` (innerHTML ogni fotogramma), deserto 726.326 triangoli in 440 gruppi + 65 instanced sempre disegnati, 100 buchi = 100 mesh, soldati con frustumCulled=false; server `zona-server.js:457-490` (nomi/punteggi/bot 20 volte/s anche se non cambia niente, e mai fermo finché il poligono è occupato).
+- Fare: `shadow.autoUpdate=false` con rinfresco al bisogno o alterno; testo con `vedi.js`; buchi raggruppati; messaggi solo al cambio.
+- Guadagno: il gioco più pesante sul telefono migliora molto. Rischio medio. Fatica media.
+- Si vede: ombre identiche se il sole è fisso (da controllare) → domanda 5 per il telefono.
+- Prova: fps sul telefono in partita; scheda WS.
+
+**16.21 Lunapark: 52 pezzi senza copia lontana [V]**
+- Dove: `public/lunapark/` — 73 pezzi hanno la copia lontana (1.080k→229k triangoli), 52 no (579.608 tri, i più grossi: citta_balconi 140.644, prato_ciuffi 55.992, spiaggia_ombrelloni 52.096); il cambio vicino/lontano si misura dall'ORIGINE del pezzo, quindi i pezzi larghi quanto il parco (recinti_giostre 123k, montagne_binario 83k) restano «vicini» sempre; 646 disegni che non calano da lontano; sorgenti sonore aggiornate anche se inudibili.
+- Fare: copie lontane per i pezzi grossi mancanti; distanza dal punto più vicino del pezzo; suoni dormienti fuori portata.
+- Guadagno: grande ai bordi del parco. Rischio basso-medio. Fatica media.
+- Si vede: come per i 73 pezzi già fatti, poco.
+- Prova: `renderer.info` in giro per il parco.
+
+**16.22 Rally [V, con un guasto]**
+- Dove: `public/binotto-rally/` — bosco di 1600 alberi in un blocco unico sempre disegnato; polvere ricaricata sempre; **`polvereFinta` è chiamata ma NON ESISTE** (`corsa.js:310`): la polvere degli altri non si è mai vista; etichette dei nomi mai liberate; gli altri si vedono 140 ms nel passato contati dall'ora di ARRIVO del messaggio (trema con rete irregolare).
+- Fare: bosco a blocchi per zona o con copia lontana; correggere o togliere la polvere degli altri (→ domanda 6); liberare le etichette; orologio di riproduzione come in GT.
+- Guadagno: corsa online più fluida; un guasto chiuso. Rischio basso. Fatica media.
+- Si vede: la polvere degli altri apparirebbe (era prevista).
+- Prova: `anteprima/_prova-rally-corsa.html` in due.
+
+**16.23 Ruggine 89 [V]**
+- Dove: `main.js:80,97-102` (EffectComposer sempre attivo E antialias:true insieme: doppio lavoro), `:569,678` (auto mai liberate a ogni rivincita, ~28-30 mesh per auto fino a 8).
+- Fare: antialias spento quando lavora il composer; dispose alla rivincita.
+- Guadagno: un passaggio in meno per fotogramma; memoria che non cresce. Rischio basso, fatica piccola.
+- Si vede: da controllare a occhio i bordi.
+- Prova: 10 rivincite guardando `renderer.info.memory`.
+
+**16.24 Sbinno Kart [V]**
+- Dove: `gioco.js:1048-1078` (il cruscotto ogni 6 fotogrammi ridisegna tutta la pianta e RILEGGE localStorage); le miniature caricano i dati di tutte le piste; `sbinno-kart-server.js:85-90` (l'arbitro dei bot è il telefono del creatore: se va in secondo piano, i kart dei bot si fermano per tutti).
+- Fare: localStorage letto una volta; pianta ridisegnata al cambio; arbitro che passa di mano a chi è attivo.
+- Guadagno: cruscotto quasi gratis; niente bot congelati. Rischio basso (medio per l'arbitro). Fatica piccola-media. Non si vede.
+- Prova: corsa in 2 col creatore che mette Telegram in secondo piano.
+
+**16.25 Bowling online: il tiro blocca la Lobby [V, misurato in Node]**
+- Dove: `public/bowling-partita.js`, `tiro()` (~riga 232): `simula()` in un colpo solo dentro la stanza unica della Lobby.
+- Oggi: mediana ~90-120 ms, massimo ~250: in quel tempo balilla, hockey, passi e chat si fermano per tutti (solo partita online; l'allenamento no).
+- Fare: simulazione a blocchi da ~5 ms con pause (contando i PASSI, non i millisecondi: su Workers l'orologio può non avanzare durante il calcolo), o il conto in un Durable Object a parte; gestire chi esce a metà.
+- Guadagno: spariscono gli scatti in sala a ogni tiro. Rischio medio. Fatica media. Non si vede (il bowling è «identico al bit»: va mantenuto).
+- Prova: centinaia di tiri interi e a pezzi con birilli identici; intervallo dei messaggi del balilla durante un tiro.
+
+**16.26 Bowling nella Lobby: rombo e personaggi all'uscita [V]**
+- Dove: `lobby3d/bowling.js:912-919` (se esci mentre la palla rotola, il volume resta all'ultimo valore), `togli()` (solo removeFromParent, non libera come `persone.js:405-408`), e `bowling-tiro.js:93` `liberaTiratore` mai chiamata (forse DOVEVA esserlo).
+- Fare: volume a zero all'uscita; liberare i personaggi (lasciando forme e texture condivise); chiarire `liberaTiratore`.
+- Guadagno: memoria che non cresce; un ronzio in meno. Rischio basso (medio per i personaggi). Fatica piccola.
+- Si sente: solo il rombo che smette (giusto).
+- Prova: entrare/uscire 10 volte guardando `renderer.info.memory`.
+
+**16.27 Biliardo: sempre al massimo [V]**
+- Dove: `public/biliardo/main.js:986-1068`, `scene3d.js:251-263,824` (ombre morbide 2048 in alta, bagliore, nitidezza fino a 2; barra della forza e testo riscritti ogni fotogramma).
+- Fare: tetto a 60; 30/s dopo 1,5 s senza dita, bilie o telecamera in moto; ombre rifatte solo se si muove qualcosa che fa ombra; nitidezza adattiva come 16.1 (→ domanda 1).
+- Guadagno: circa metà dei disegni da fermi; di più a 120/144 Hz. Rischio basso (medio per ombre/nitidezza). Fatica piccola-media.
+- Si vede: solo la nitidezza quando fatica.
+- Prova: fps in menu, mira, colpo e attesa; ombre a occhio. (La mira a 12/s è una tua scelta: non si tocca.)
+
+##### Server e rete
+
+**16.28 GUASTO: record GT nelle chiavi sbagliate [V, verificato da me riga per riga] — tocca i record: serve il tuo sì**
+- Dove: `public/binotto-gt-link.js:31-32` manda `salite` e `fisica`; `server/lobby/lobby-hub.js`, `recordRoute` (~426-439) ricostruisce il messaggio SENZA quei due campi; `server/club/club-wallet.js:416-419` li legge per scegliere le chiavi `:salite`/`:pista`.
+- Oggi: i record fatti con la fisica nuova finiscono nelle chiavi vecchie, contro la decisione «record da zero» del 26-27 dicembre.
+- Fare: aggiungere `salite: body.salite === true, fisica: body.fisica === true` in `recordRoute` (2 righe). Per i tempi già finiti nelle chiavi vecchie → domanda 3.
+- Rischio basso, fatica piccola. Si vede: i record nuovi ripartono dove dovevano.
+- Prova: test che manda un record con `fisica: true` e controlla la chiave scritta.
+
+**16.29 Cabinato cieco sulla Nordschleife + classifica vecchia a fine corsa [V]**
+- Dove: `server/club/club-gt-live.js` (`validGtLive` scarta coordinate ≥5000; la Nordschleife arriva a ~9000); GT/rally/ruggine a fine corsa leggono la classifica dallo storage non aggiornato (il kart fa bene con `this.room ??=`).
+- Fare: limite a misura delle piste; stato in memoria come il kart.
+- Guadagno: due guasti chiusi. Rischio basso, fatica piccola. Si vede: in meglio.
+- Prova: corsa sulla Nordschleife con uno al cabinato; classifica a fine corsa.
+
+**16.30 Stanze a turni: avviso invece di chiedere ogni 0,9 s [V]**
+- Dove: `public/gioco-link.js:108` (every 900, golf 850), `server/games/stanza-a-turni.js` `alarm()` (~194).
+- Oggi: ~4.000 richieste l'ora a telefono, quasi sempre a vuoto, ognuna ricopia la partita intera (F1 fino a 875 KB); l'allarme riscrive la partita anche senza cambi (ogni 20 s a Risiko sul turno di una persona, 15 s col biliardo in pausa).
+- Fare: collegamento WS che dice solo «c'è una novità» (MAI lo stato: Risiko ha la vista segreta), con richiesta di riserva ogni 5-8 s; partire dal biliardo che ha già `/biliardo/ws`. In `alarm()`: se nulla è cambiato, solo `setAlarm`.
+- Guadagno: 5-8 volte meno richieste, mosse viste prima, meno batteria e meno righe scritte. Rischio medio (riconnessioni). Fatica media. Non si vede (anzi: mosse più pronte).
+- Prova: richieste in 5 minuti prima/dopo; staccare e riattaccare la rete; test con storage finto che conta le `put`.
+
+**16.31 lobbyPayload intero a tutti [V]**
+- Dove: `server/lobby/lobby-hub.js`.
+- Oggi: a ogni evento la Lobby manda il pacchetto completo a tutti, anche a chi sta correndo; con un bot al tavolo, ogni 650 ms.
+- Fare: mandare solo le sezioni cambiate.
+- Guadagno: molta meno rete per tutti i collegati. Rischio medio. Fatica media. Non si vede.
+- Prova: scheda WS in Lobby con un tavolo coi bot.
+
+**16.32 Fotografie dal vivo solo se qualcuno guarda [V]**
+- Dove: flipper `flipper3d.js` (LIVE_EVERY 50 → 20 foto/s) e cabinato GT `gioco.js` (ogni 66 ms → 15/s): mandate sempre, il server le butta se non c'è pubblico; in più `club-pinball-live.js` tiene UN solo tavolo per collegamento, ma i flipper sono due a un metro: il secondo si vede a scatti (una foto ogni 3 s).
+- Fare: il server dice «c'è chi guarda»; un insieme di tavoli per collegamento.
+- Guadagno: 15-20 messaggi/s in meno per giocatore senza pubblico; un difetto visivo corretto. Rischio basso. Fatica piccola-media. Si vede: in meglio.
+- Prova: due partite di flipper accanto e un terzo account; scheda WS senza spettatori.
+
+**16.33 Timer e messaggi di troppo [V]**
+- Dove: air hockey 30 messaggi/s a partita FINITA fino a 5 minuti (`airhockey-hub.js:180-188`); ping pong timer da 100 ms sempre acceso finché i due sono seduti (`pingpong-hub.js:204`); saldo chiesto ogni 25 s e `setWebSocketAutoResponse` mai usato; `leaderTops` rilegge tutti i risultati di sempre a ogni risveglio; allarme orario della Lobby manda il pacchetto completo anche a vuoto; `blockConcurrencyWhile` a ogni posizione in GT/rally/ruggine/moto (il kart no: è il modello); niente ping/pong nelle sale corse (posti fantasma); salvataggi doppi; la moto manda le posizioni anche a chi è su altri circuiti.
+- Fare: timer spenti fuori partita con sveglie per le scadenze; autoResponse per il saldo; leaderTops incrementale; `this.room ??=` ovunque.
+- Guadagno: Durable Objects che dormono davvero; meno messaggi e righe. Rischio basso. Fatica media (tanti punti piccoli: farli DOPO la base comune di 16.40). Non si vede.
+- Prova: finire una partita e restare seduti contando i messaggi; poi rivincita e uscita improvvisa.
+
+**16.34 Simulator: presenze dentro lo stato [V]**
+- Dove: `simulator/server.js` (`s.visitors[u.id].seen` cambia ogni 10 s a persona e fa riscrivere TUTTI i pezzi, più l'allarme; `sendPrizes` legge `prizeQueue` a ogni richiesta; la vista intera torna ogni 3-15 s anche a revisione uguale).
+- Fare: presenze in memoria o chiave a parte; scrivere solo i pezzi cambiati; coda premi in memoria; risposta corta a revisione uguale.
+- Guadagno: niente riscrittura completa ogni 10 s a persona (righe da misurare: contare le `put`). Rischio basso (controllare chi altro usa `seen`), medio per i pezzi. Fatica media. Non si vede.
+- Prova: due pagine aperte un minuto, contare le `put`.
+
+##### Memoria e telefono
+
+**16.35 Uscite che non puliscono [V, con un guasto]**
+- Dove: `lobby3d.js:97-103` (il destroy pulisce solo ciò che è registrato DURANTE la costruzione: i moduli creati all'arrivo dei modelli perdono ~20+ ascoltatori a ogni giro Zona/Lunapark→Lobby — hockey 4, ping pong 6, roulette 4, blackjack 4, poker 2 che continua a ricevere gli stati, jukebox 1 — e il timer del camino da 500 ms e i suoni del bar da 200 ms restano PER SEMPRE); fogli di stile e finestre mai tolti (`bowling.js:78`, `comandi.js:447`, `freccette.js:58`, `gt-cabinato.js:149`, `pannello-admin.js:98`); fino a 5-6 AudioContext vivi insieme, +3 a ogni giro, mai chiusi; TV hls e radio della sala poker non si fermano con `sleep()`/`hide()`; **guasto: la radio resta muta nel Lunapark col jukebox acceso** (jukeGain non ripristinato: `app.js:106-110` contro `jukebox.js:510`); il `deactivated` di Telegram addormenta Lobby e radio ma NON avvisa i giochi nei riquadri.
+- Fare: un AbortController nel destroy per TUTTI gli ascoltatori e i timer; avviso «via/tornato» ai riquadri; fermare TV e radio del poker; ripristinare jukeGain; un solo AudioContext condiviso.
+- Guadagno: memoria e CPU che non crescono a ogni giro: è la prima difesa contro i blocchi dentro Telegram. Rischio basso-medio. Fatica media.
+- Si sente: la radio che torna (guasto corretto) e la TV del poker che tace quando non ci sei.
+- Prova: 10 giri Lobby↔Lunapark guardando memoria e ascoltatori; radio + jukebox insieme.
+
+##### Prove, pubblicazione, codice doppio
+
+**16.36 Prove in parallelo [V, misurato]**
+- Dove: `scripts/run-tests.mjs` (spawnSync, una alla volta).
+- Oggi: 120 file misurati qui: 239 s in fila → 106 s con 4 insieme; `flipper-salva` da sola fa 55,5 s.
+- Fare: spawn in parallelo quanti i processori, le lente per prime (o flipper-salva divisa in due), uscita ordinata; un elenco «da sole» per le prove con attese strette (lobby-presence ha 10 ms di margine).
+- Guadagno: il lavoro più lungo di GitHub (6m 44s al 19 dicembre, oggi di più) si accorcia molto. Rischio basso. Fatica piccola. Non si vede.
+- Prova: 10 giri di fila con lo stesso esito; tempo sulla pagina Actions.
+
+**16.37 Poker: la prova cade 1 volta su 22 [V, misurato: 8 su 174]**
+- Dove: `tests/club-poker.test.mjs:26-27,278`.
+- Oggi: la prova fissa `Math.random`, ma il server mescola con `crypto.getRandomValues` (`club-poker.js:17-24`): il seme non ha effetto e ogni tanto `356 !== 400`. Difetto della PROVA, ma può bloccare un rilascio.
+- Fare: fissare `crypto.getRandomValues` nella prova e chiudere la mano aperta prima di truccare le carte. NON toccare il server.
+- Rischio basso, fatica piccola. Non si vede. Prova: 200 giri, zero cadute.
+
+**16.38 Bilancia del peso e tetti agli sgoccioli [V]**
+- Dove: nessuna prova pesa l'avvio (GIOCHI_FILE è cresciuto di 8 MB in una versione senza che nessuna prova lo dicesse); `lobby3d.js` a **14 byte** dal tetto di 65 KB, `index.html` a 0,2 KB, `app.css` a 1,05 KB.
+- Fare: `tests/bilancia.test.mjs` che somma i byte di GIOCHI_FILE, SALE_PESANTI e precarico per cartella e in totale (tetto iniziale 22,5 MB, può solo scendere; tetto anche per singolo .glb; stampa i 10 file più grossi); staccare un pezzo vero da `lobby3d.js`; per `index.html` contare o pesare a parte il precarico (il tetto è già stato alzato 4 volte: così non frena più).
+- Guadagno: ferma le regressioni di peso; niente blocchi al prossimo giro. Rischio basso (medio per lo spezzamento di lobby3d.js). Fatica piccola-media.
+- Prova: file finto da 1 MB nell'elenco → la bilancia deve cadere; `npm test` + impronta uguale.
+
+**16.39 Il ripiego del cancello pubblica con poche prove [V]**
+- Dove: `scripts/deploy-gate.mjs:15,32,58`.
+- Oggi: dopo 12 minuti, se GitHub non ha risposto (anche se le prove sono solo LENTE, non cadute), rifà da sé SOLO `test` e `test:ui`: niente pagine nel browser, Simulator, accesso, runtime. Una giornata lenta di GitHub può far passare un guasto come quello per cui `pagine.test.mjs` è nato.
+- Fare: se le prove sono in corso, aspettare di più; nel ripiego aggiungere almeno le prove di pagine o Simulator+accesso+runtime (verificando prima il limite di tempo delle build di Cloudflare).
+- Guadagno: meno guasti pubblicati. Rischio medio. Fatica piccola. Non si vede.
+- Prova: lo script con risposte finte di GitHub.
+
+**16.40 Codice doppio e morto [V]**
+- Dove: i 4 server di corsa ripetono `close`/`alarm`/`manda`/`salva`/`aggiornaLobby` (GT↔Rally: 163 righe in blocchi uguali) sopra la base `SalaDalVivo`; flipper `physics.js`/`physics-gt.js`: **20 funzioni su 26 identiche** (471 righe in blocchi); bowling/freccette: `premio()` identico e ~90 righe di sala d'attesa uguali; codice morto: `SOPRA_FONDO`, `pilota.js` (usato solo dalle prove), `busted`, `SYMBOL_COUNT`, `CATEGORIE` (+ `liberaTiratore`, vedi 16.26).
+- Fare: classe `SalaCorsa` sopra `SalaDalVivo` (conservando le differenze vere: Ruggine controlla la sala vuota e `forseVia`, GT/Rally hanno la pausa campionato, kart `this.room ??=`), **da fare PRIMA dei ritocchi di 16.33**; `physics-base.js` per il flipper (è la proposta 5.5 già in piano: la rete di sicurezza c'è, 40 partite a seme fisso); base comune bowling/freccette; via il morto.
+- Guadagno: ogni correzione futura si fa una volta invece di quattro; ~400 righe in meno nel flipper. Rischio medio (è fisica approvata: i punteggi a seme fisso devono restare identici al bit). Fatica media. Non si vede.
+- Prova: prove server e runtime dei 4 giochi + una corsa in due; punteggi flipper identici prima/dopo.
+
+
+#### 3. Giri di lavoro (una sessione l'uno)
+
+- **Giro 1 — GT sul portatile**: 16.2 (menu di pausa), 16.3 (riflessi/ombre diradati), 16.7 (memoria piste), e 16.1 (nitidezza automatica) se dici sì. Prova: `_prova-gt-guida` con CPU rallentata, impronta, prove GT.
+- **Giro 2 — Prove e bilancia** (tanto guadagno, rischio quasi zero): 16.37 (poker), 16.36 (parallelo), 16.38 (bilancia + respiro ai tetti), 16.39 (cancello). Da fare presto: protegge tutti i giri dopo.
+- **Giro 3 — Avvio**: 16.9 (regressione cordoli), 16.10 (priority e doppi), 16.12 (icone, splash, auto.glb, bin/png luci), e 16.8 (piste fuori dalla barra) se dici sì.
+- **Giro 4 — Lobby**: 16.13 (film), 16.14 (jukebox), 16.15 (schermi da fermi), 16.17 (persone/poker), 16.18 (cabinati GT); 16.16 (luci) per ultimo con confronto immagini.
+- **Giro 5 — Server**: prima 16.40 (base comune delle corse), poi 16.28 (guasto record, col tuo sì), 16.29, 16.30 (biliardo per primo), 16.33, 16.32; 16.31 e 16.34 se ci stanno.
+- **Giro 6 — Telefono e giochi**: 16.19 (tetto fotogrammi ovunque), 16.20 (Zona), 16.27 (biliardo), 16.35 (memoria/audio).
+
+Restano per giri successivi: 16.4, 16.5, 16.6 (GT fine), 16.11 (cache, dopo i timbri), 16.21-16.26 (Lunapark, Rally, Ruggine, Kart, bowling).
+
+
+#### 4. Domande per te
+
+1. **Nitidezza automatica (GT e biliardo)** — quando il computer fatica, l'immagine si abbassa un po' da sola e poi risale, dentro il livello che hai scelto. A) Sì (consiglio: è la cura giusta per il portatile che scatta) B) No, resta il tetto fisso di oggi.
+2. **Piste GT e panorami Simulator fuori dall'attesa della barra** — rivede la tua scelta «precarico uguale per tutti»: la barra scende di ~10 MB, ma la prima volta su una pista nuova può caricare qualche secondo in più. A) Sì (consiglio: quei file il gioco li ricarica comunque pista per pista) B) No.
+3. **Record GT finiti nelle chiavi vecchie** (guasto 16.28, dal 27 dicembre a oggi). A) Correggo il guasto e basta: i tempi di questi 3 giorni restano nelle chiavi vecchie e i record nuovi ripartono da zero come avevi deciso (consiglio: semplice e pulito) B) Provo a spostare a mano i tempi recenti nelle chiavi nuove (lavoro in più, col rischio di spostare tempi fatti con la fisica vecchia).
+4. **Sfocatura, specchietto e asfalto più leggeri** (16.4, 16.5): qui qualcosa POTREBBE vedersi. A) Preparo i confronti fianco a fianco e scegli tu guardando (consiglio) B) Non toccare.
+5. **Zona sul telefono: ombre aggiornate a fotogrammi alterni** se il sole è fisso non si dovrebbe vedere nulla, ma è grafica approvata. A) Sì (consiglio) B) No.
+6. **Rally: la polvere degli altri** oggi è guasta e invisibile (la funzione chiamata non esiste). A) La faccio funzionare, leggera (consiglio: era prevista) B) La tolgo del tutto.
+7. **Schermi dei vicini meno fluidi**: flipper del vicino a 2 foto/s mentre giochi, slot da ferme più lente. A) Sì per il flipper, per le slot prima una misura (consiglio) B) No, tutto fluido come oggi.
+
+
+#### 5. Fatte bene, da non toccare
+
+WebSocket hibernation ovunque e nessuna scrittura per posizione; `storage-cache.js`; le basi comuni `SalaDalVivo`, `stanza-a-turni.js`, `gioco-link.js`; la rete della corsa GT (10 posizioni/s, dead reckoning, numeri arrotondati) e `this.room ??=` del kart; F1 a riposo da ferma e a blocchi; Risiko che si ferma senza pubblico; il ping pong col server solo giudice; il balilla che salta i messaggi uguali; porte-finestre, pezzi uniti, risoluzione adattiva e tetto fotogrammi della Lobby; `creaRitmo`/`creaMezzo` e `buttaAsfalto` di GT; `vedi.js` e il trucco del pannello LED; il bowling identico al bit; i riquadri chiusi con about:blank; il pacchetto del Worker riusato tra le prove; `rilascio-main.mjs` col controllo «nessuna differenza»; le pagine di prova in 5 parti.
+
+#### 6. Cosa non ho letto (o letto in parte)
+
+`docs/analisi-fable.md` solo le righe 1-335 più ricerche sui titoli (il file è 314 KB); i documenti dei singoli giochi per lo più con ricerche di parole, non per intero → **prima di ogni giro va riaperto il documento del gioco** per non pestare decisioni; i moduli delle giostre del Lunapark; `poker.js` e `tv-sala.js`; il corpo di `update` in slot/roulette/blackjack; `scene3d.js` di biliardo e gara solo in parte; il motore del Simulator; i file grandi del confronto doppioni letti col programma, non a occhio. E, come detto sopra: nessuna misura dal vivo (il container non raggiunge il sito e non ha `node_modules` per le prove con jsdom/wrangler).

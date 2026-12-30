@@ -1,7 +1,7 @@
 // Moto Trial seen from the app: solo or online races in their iframe. The race WebSocket (authenticated) stays
 // here, never in the iframe; the iframe receives state, poses and safe-area insets by postMessage.
 // Riquadro e Telegram stanno nella base comune (gioco-link.js); qui il collegamento della corsa.
-import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
+import { createGameFrame } from './gioco-link.js?v=fac2ccc3e7';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);

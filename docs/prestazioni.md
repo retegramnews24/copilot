@@ -378,7 +378,7 @@ differenza»; Claude proponeva KTX2). Fatto:
   2×2, canale per canale (il filtro di sharp mescolava ai bordi delle isole i punti vuoti, che sono quasi metà
   dell'immagine). Da scaricare 6,8 MB invece di 22,5, sulla scheda video 27 MB invece di 107. Blender continua a
   calcolare a 2048 (più pulito): `scripts/sale-luci.mjs` rimpicciolisce da solo dopo il calcolo; dopo un calcolo fatto
-  nel Blender aperto (`--solo-pezzi`, `tutto(...)`) va lanciato `node scripts/luci-1024.mjs <sala>`. La mappa della
+  nel Blender aperto (`--solo-pezzi`, `tutto(...)`) va lanciato `node scripts/luci-1024.mjs <sala>`, poi `node scripts/luci-leggere.mjs <sala>`. La mappa della
   sala poker (`sala-poker-luci.png`, altro modulo) è rimasta a 2048.
 - Provato nell'anteprima con la Alta: sala giochi, biliardo, atrio con le mappe a 1024 e il vetro finto; la pagina di
   prova resta per confrontare col vetro vero di prima (tasto O) e con le KTX2.
@@ -452,6 +452,51 @@ giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
 - `lobby3d.js` è a 66.553 byte, 7 sotto il tetto di 65 KB: le prossime aggiunte vanno in un modulo.
 - Attenzione: mai ricaricare la pagina dalla Console, la Mini App perde l'accesso di Telegram
   (`docs/prove-con-devtools.md`).
+
+## Avvio, giro 3 dell'Area 16 (30 dicembre 2026, su `staging`)
+
+- **Luci calcolate più leggere, senza perdita:** forme da 14,29 a 3,02 MB (`.bin` → `.gz`: 16 bit, differenze, gzip;
+  `public/lobby3d/luci-file.js`), immagini da 14,30 a 8,85 MB (`.png` → `.webp`). Si scaricano solo con Media e Alta. Lo script
+  `scripts/luci-leggere.mjs` rilegge e confronta ogni file prima di togliere l'originale. Confronto prima e dopo nel browser: le
+  immagini lette dalla scheda grafica uguali punto per punto, 995 pezzi della Lobby con le stesse mappe e gli stessi triangoli.
+- **Giochi all'avvio da 22,94 a 21,46 MB:** `gara/models/auto.glb` compresso in Draco (655 → 71 KB, a vederla uguale), via le icone
+  da 512 punti di F1 e biliardo (serve quella da 192) e `simulator/splash.webp`, copia identica di `avatar.webp`.
+- **Codice d'avvio da 4,24 a 3,61 MB:** gli schermi dei cabinati disegnano la pianta con `binotto-gt/linea.js`, senza portarsi dietro
+  otto piste. Le piste si scaricano lo stesso, ma dopo il codice dell'app. 25 piste su 25 identiche a prima.
+- **Richieste doppie:** i file già chiesti da `index.html` non si chiedono di nuovo. Ne restano una trentina, quasi tutte di Binotto GT:
+  li chiedono insieme l'elenco dei giochi e `gt-cabinato.js` (16.18, giro 4).
+- **Priorità bassa ai giochi: non messa.** La barra li aspetta comunque, quindi arriverebbe in fondo più tardi o uguale.
+- **Misura** (senza scheda video, rete a 24 Mbit/s): con la Alta 48,0 MB scaricati invece di 63,4 e modelli arrivati a 15,5 secondi
+  invece di 18,9; con la Bassa la durata non cambia. Qui il tempo lo fa la preparazione delle sale sul processore: su un telefono
+  vero è da misurare. Le immagini `.webp` su iPhone non sono provate.
+
+- **Piste fuori dalla barra (16.8, sì del proprietario, 30 dicembre 2026):** la barra aspetta 11,0 MB di giochi invece di 21,5; le piste
+  (10,4 MB) arrivano dopo (`docs/finiture-lobby.md`). Con una rete da 12 Mbit/s, senza scheda video: schermata chiusa a 95 secondi
+  invece di 106, piste tutte arrivate 18 secondi dopo. Aperte subito, senza averle già: Monaco, Austin e il porto dei kart partono.
+
+## Lobby, giro 4 dell'Area 16 (30 dicembre 2026, su `staging`): aspetto identico
+
+- **Film (16.13).** Il film acceso non tiene più sveglia tutta la Lobby: il riposo a 30 fotogrammi si salta solo nel cinema,
+  davanti alla sua porta e in sala giochi (ologramma). I colori del film si leggono solo lì (prima 6-7 volte al secondo in ogni
+  sala, 2,4 ms al secondo). **Chiudendo la Lobby il film si ferma** (prima continuava a scaricarsi); riaprendola riprende.
+- **Jukebox (16.14).** Con il volume a zero e a più di 10 m il video non si scarica; tornando riparte al secondo giusto. Solo a
+  brano già partito, perché il primo telefono pronto lo fa partire per tutti. Con il volume acceso non cambia niente.
+- **Schermi da fermi (16.15).** `guardato()` in `vedi.js`: slot moderne, tabelloni dei flipper e scritte dei cabinati di guida si
+  ridisegnano solo se il pezzo è stato davvero disegnato. Di spalle le quattro slot passano da 26 disegni al secondo a zero.
+  Bowling: birilli e palle si rimandano alla scheda video solo quando si muovono (prima a ogni fotogramma, da fermi).
+  Bowling, freccette, poker e bar: le scritte si toccano solo quando cambiano.
+- **Cabinati di guida (16.18).** Chi guarda vede la pianta della pista coi puntini (scelta del proprietario, `docs/binotto-gt.md`, «Cosa
+  vede chi guarda»): via dalla Lobby la pista in 3D, che si costruiva a ogni avvio (circa 0,36 s nel cloud) e restava in memoria.
+  Nel Rally, ancora in 3D, le auto degli altri sono le stesse per tutti gli schermi.
+- **Nitidezza della Lobby.** Usa la regola di Binotto GT (`public/nitidezza.js`, comune): a 60 Hz provava un decimo solo e si
+  arrendeva, ora arriva a tre prima di dire che non serve. Passando da fermo (30) a in giro (60) i tempi non si mescolano.
+- **Bagliore (solo Alta).** La scena va sempre nella stessa delle due immagini intermedie, quindi lo smussamento serve a una sola:
+  circa 48 byte di memoria video in meno per ogni punto dello schermo. Immagini uguali punto per punto.
+- **Porte (`portali.js`).** Stessi conti senza oggetti di mezzo: 400 inquadrature e 4.465 pezzi, zero differenze. Guadagno
+  piccolo: da 24 a 22 ms al secondo. Resta il lavoro più lungo della Lobby fuori dal disegno.
+- **Lasciati com'erano, coi numeri.** Persone e sala poker (16.17): con 16 persone circa 0,2 ms a fotogramma; saltare la posa farebbe
+  fare scatti. Luci (16.16): si toglierebbero al massimo 3 luci su 15, cambiando l'aspetto.
+- Misure in un browser senza scheda video: valgono i conti e i confronti, non i fotogrammi al secondo di un telefono.
 
 ## Proposte, dalla più utile
 

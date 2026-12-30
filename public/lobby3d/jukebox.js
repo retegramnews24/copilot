@@ -374,10 +374,19 @@ export function creaJukebox(kit) {
   };
   for (const tipo of ['pointerup', 'touchend', 'keydown']) document.addEventListener(tipo, sblocca, true);
 
-  let controlloAt = 0;
+  let controlloAt = 0,
+    risparmia = false; // brano in corso ma video spento apposta
   function curaVideo(ora) {
     const b = stato?.brano;
+    risparmia = false;
     if (!b || livello <= 0) {
+      if (video) spegniVideo();
+      return;
+    }
+    // volume a zero e jukebox fuori dalla vista: il video non si scarica (il tempo del brano lo tiene il server, chi torna
+    // riparte da lì). Solo a brano già partito: il primo telefono pronto lo fa partire per tutti
+    risparmia = lontano && vol() === 0 && secondi() !== null;
+    if (risparmia) {
       if (video) spegniVideo();
       return;
     }
@@ -537,7 +546,7 @@ export function creaJukebox(kit) {
     muovi(dt); // anche da lontano: il video aspetta che il disco sia sul piatto
     if (!lontano) metti(dt);
     curaVideo(ora);
-    const suona = !!video && !riquadro.hidden && !video.guasto;
+    const suona = risparmia || (!!video && !riquadro.hidden && !video.guasto);
     // appena c'è una canzone la radio tace, e torna quando il jukebox ha finito
     radio = Math.max(0, Math.min(1, radio + (stato?.brano && !video?.guasto ? -dt : dt) * 2));
     window.binottolandClubRadio?.setJukeGain?.(radio);

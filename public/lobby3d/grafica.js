@@ -3,6 +3,7 @@
 // Alta: risoluzione fino a 2. Media: fino a 1,5. Bassa: risoluzione 1 e, dall'atrio, solo le luci dell'atrio.
 // Di base Bassa, per tutti (scelta del proprietario, 12 dicembre 2026: l'app parte leggera, Media e Alta si scelgono).
 import { pref, setPref } from '../prefs.js?v=bd123656a4';
+import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 
 export const GRAFICA_KEY = 'binottoland-lobby3d-grafica';
 export const LIVELLI = ['bassa', 'media', 'alta'];
@@ -24,11 +25,8 @@ export function scegliGrafica(livello) {
 export function applicaGrafica(renderer, luci, prima) {
   const livello = livelloGrafica();
   if (livello === prima) return livello;
-  massimo = Math.min(window.devicePixelRatio || 1, RISOLUZIONE[livello]);
-  scala = 1;
-  prova = null;
-  inutileFino = 0;
-  renderer.setPixelRatio(massimo);
+  nitidezza.tetto(Math.min(window.devicePixelRatio || 1, RISOLUZIONE[livello]));
+  renderer.setPixelRatio(nitidezza.punti);
   luci?.setOnlyRoom(livello === 'bassa'); // le luci nuove arrivano quando i programmi sono pronti (luci.js)
   return livello;
 }
@@ -59,62 +57,13 @@ export function toccaDisegnare(ora, tetto) {
   return true;
 }
 
-// Fotogrammi stabili (docs/prestazioni.md, proposta 3; scelta del proprietario, 12 dicembre 2026): ogni 2 secondi si
-// guarda quanto ci mettono i fotogrammi. Se il telefono non tiene il ritmo voluto (60 al secondo, 30 da fermi:
-// lobby3d.js) la risoluzione scende di un decimo, fino a 6 decimi di quella del livello scelto (mai sotto 0,75);
-// dopo 6 secondi buoni risale. Il livello resta quello scelto: cambia solo quanti punti si disegnano.
-const SCALA_MIN = 0.6,
-  PASSO = 0.1;
-// Dopo un cambio non si conta per 1,5 s (12 dicembre 2026 notte, sala poker su Telegram per computer): cambiare
-// risoluzione rifà tutte le immagini intermedie (bagliore, vetro vero, specchi) e il blocco che ne viene (fino a 51 ms)
-// faceva scendere ancora la risoluzione: 0,9, 0,8, 0,75 di fila.
-// Scende solo se serve (12 dicembre 2026 notte, sala giochi su Telegram per computer: risoluzione ferma a 0,75 con la
-// scheda video quasi ferma, perché il limite erano i 1.445 disegni del processore). Dopo ogni discesa la finestra
-// seguente dice se i fotogrammi sono migliorati almeno dell'8%; se no la risoluzione torna com'era e per 30 secondi
-// non si riprova (lì il limite non è la scheda video).
-let massimo = 1,
-  scala = 1,
-  somma = 0,
-  conti = 0,
-  inizio = 0,
-  buone = 0,
-  fermoFino = 0,
-  prova = null, // dopo una discesa: { scala, media } di prima
-  inutileFino = 0;
+// Fotogrammi stabili (docs/prestazioni.md, proposta 3; scelta del proprietario, 12 dicembre 2026): se il telefono non tiene
+// il ritmo voluto (60 al secondo, 30 da fermi: lobby3d.js) la risoluzione scende, fino a 6 decimi di quella del livello
+// scelto (mai sotto 0,75), e risale quando torna a tenerlo; se scendere non serve (il limite è il processore) torna
+// com'era. Il livello resta quello scelto: cambia solo quanti punti si disegnano. La regola è in nitidezza.js, la stessa di
+// Binotto GT. Dopo un cambio non si conta per 1,5 s: rifare le immagini intermedie (bagliore, vetro vero, specchi) blocca un
+// attimo e faceva scendere ancora (12 dicembre 2026 notte: 0,9, 0,8, 0,75 di fila).
+const nitidezza = creaNitidezza();
 export function adattaRisoluzione(renderer, dt, obiettivo, ora = performance.now()) {
-  if (!(dt > 0) || dt > 250) return; // le pause vere (sala nuova, app nascosta) non dicono come gira
-  if (ora < fermoFino) return;
-  if (!inizio) inizio = ora;
-  somma += dt;
-  conti++;
-  if (ora - inizio < 2000) return;
-  const media = somma / conti;
-  somma = conti = 0;
-  inizio = ora;
-  let nuova = scala;
-  const p = prova;
-  prova = null;
-  if (p && media > p.media * 0.92) {
-    nuova = p.scala; // scendere non è servito
-    inutileFino = ora + 30000;
-    buone = 0;
-  } else if (media > obiettivo * 1.25) {
-    if (ora >= inutileFino && punti(Math.max(SCALA_MIN, scala - PASSO)) < punti(scala) - 0.001) {
-      nuova = Math.max(SCALA_MIN, scala - PASSO);
-      prova = { scala, media };
-    }
-    buone = 0;
-  } else if (media < obiettivo * 1.08 && scala < 1) {
-    if (++buone >= 3) {
-      nuova = Math.min(1, scala + PASSO);
-      buone = 0;
-    }
-  } else buone = 0;
-  if (nuova === scala) return;
-  scala = nuova;
-  fermoFino = ora + 1500;
-  inizio = 0;
-  renderer.setPixelRatio(punti(scala));
+  if (nitidezza.guarda(dt, ora, obiettivo)) renderer.setPixelRatio(nitidezza.punti);
 }
-// la risoluzione vera per una scala: mai sotto 0,75 (se il livello non è già più basso)
-const punti = s => Math.max(Math.min(0.75, massimo), massimo * s);

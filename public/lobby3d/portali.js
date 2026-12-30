@@ -95,7 +95,13 @@ const ZONE = [
     z0: ZONA_OP.z1 - 3.5,
     z1: -6.15,
     padre: GIOCHI,
-    porta: { asse: 'z', piano: -6.15, a: ZONA_OP.x - ZONA_OP.door, b: ZONA_OP.x + ZONA_OP.door, alto: ZONA_OP.doorH }
+    porta: {
+      asse: 'z',
+      piano: -6.15,
+      a: ZONA_OP.x - ZONA_OP.door,
+      b: ZONA_OP.x + ZONA_OP.door,
+      alto: ZONA_OP.doorH
+    }
   },
   {
     // la porta segreta è alta quanto la parete (security-room.js)
@@ -112,27 +118,19 @@ const Y0 = -0.9; // il cinema scende di 60 cm
 // le zone con la porta da attraversare per vedere dalla zona qui la zona z: si risale l'albero da tutte e due le parti
 // fino alla zona comune (dall'atrio al biliardo: la sua porta; dalla sala poker all'atrio: porta segreta e porta della
 // sala giochi)
-// (in due mappe una dentro l'altra: prima la chiave era una scritta nuova per ogni pezzo a ogni fotogramma, 19 dicembre
-// 2026: col processore rallentato 4 volte le porte erano il 13% del tempo della pagina)
-const percorsi = new Map();
 function percorso(qui, z) {
-  let da = percorsi.get(qui);
-  if (!da) percorsi.set(qui, (da = new Map()));
-  if (!da.has(z)) {
-    const catena = x => {
-      const c = [];
-      for (; x; x = x.padre) c.push(x);
-      return c;
-    };
-    const a = catena(qui),
-      b = catena(z);
-    while (a.length && b.length && a.at(-1) === b.at(-1)) {
-      a.pop();
-      b.pop();
-    }
-    da.set(z, [...a, ...b]);
+  const catena = x => {
+    const c = [];
+    for (; x; x = x.padre) c.push(x);
+    return c;
+  };
+  const a = catena(qui),
+    b = catena(z);
+  while (a.length && b.length && a.at(-1) === b.at(-1)) {
+    a.pop();
+    b.pop();
   }
-  return da.get(z);
+  return [...a, ...b];
 }
 
 // la zona dove sta tutta una sfera (centro c, raggio r), o null
@@ -205,14 +203,21 @@ export function creaPortali(scene) {
     }
     return piani;
   }
-  const dentro = (piani, c, r) => piani.every(p => p.distanceToPoint(c) >= -r);
+  // dalla zona qui, per ogni altra zona: i piani di tutte le porte da attraversare per vederla
+  const strade = new Map();
+  function stradeDa(qui) {
+    if (!strade.has(qui))
+      strade.set(qui, new Map(ZONE.map(z => [z, percorso(qui, z).flatMap(zz => spicchi.get(zz))])));
+    return strade.get(qui);
+  }
   // l'elenco dei pezzi si rifà ogni 2 secondi (arrivano modelli, persone)
   // (i pezzi nascosti no, compresi quelli uniti in uno solo da unisci-sale.js: non si disegnano comunque. Se uno compare
   // dopo, fino al prossimo elenco resta in vista: mostraTutto lo ha appena rimesso al livello normale)
   function elenco() {
     pezzi.length = 0;
     scene.traverse(o => {
-      if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || o.frustumCulled === false || !o.visible) return;
+      if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || o.frustumCulled === false || !o.visible)
+        return;
       let s = null;
       if (o.isInstancedMesh) {
         if (!o.boundingSphere) o.computeBoundingSphere();
@@ -223,8 +228,9 @@ export function creaPortali(scene) {
         s = o.geometry.boundingSphere;
       }
       if (!s || !Number.isFinite(s.radius)) return;
-      // w: l'ultimo centro nel mondo e z la sua zona (si rifà solo se il pezzo si è spostato)
-      pezzi.push({ o, c: s.center, r: s.radius * o.matrixWorld.getMaxScaleOnAxis(), w: null, z: null });
+      // x, y, z: l'ultimo centro nel mondo, con la sua zona (si rifà solo se il pezzo si è spostato)
+      const r = s.radius * o.matrixWorld.getMaxScaleOnAxis();
+      pezzi.push({ o, c: s.center, r, x: NaN, y: NaN, z: NaN, zona: null });
     });
   }
   function mostraTutto() {
@@ -244,25 +250,40 @@ export function creaPortali(scene) {
     }
     attivi = true;
     for (const z of spicchi.keys()) spicchio(z, cam);
-    for (const p of pezzi) {
-      const o = p.o,
+    // (conti scritti per esteso, senza oggetti di mezzo: sono migliaia di pezzi a ogni fotogramma ed era il lavoro più
+    // lungo della Lobby fuori dal disegno, 30 dicembre 2026; stessi risultati di prima)
+    const strade = stradeDa(qui);
+    for (let k = 0; k < pezzi.length; k++) {
+      const p = pezzi[k],
+        o = p.o,
         m = o.layers.mask;
       if (m !== 1 && m !== LIVELLO_PORTALI) continue;
-      centro.copy(p.c).applyMatrix4(o.matrixWorld);
-      if (!p.w || p.w.distanceToSquared(centro) > 1e-4) {
-        (p.w ||= new THREE.Vector3()).copy(centro);
-        p.z = zonaDi(centro, p.r);
+      const e = o.matrixWorld.elements,
+        c = p.c,
+        x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12],
+        y = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13],
+        z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
+      const dx = x - p.x,
+        dy = y - p.y,
+        dz = z - p.z;
+      if (!(dx * dx + dy * dy + dz * dz <= 1e-4)) {
+        p.x = x;
+        p.y = y;
+        p.z = z;
+        centro.set(x, y, z);
+        p.zona = zonaDi(centro, p.r);
       }
-      const z = p.z;
-      let vede = true;
       // un'altra zona: attraverso tutte le porte del percorso (la sua, la mia, quelle in mezzo)
-      if (z && z !== qui)
-        for (const zz of percorso(qui, z))
-          if (!dentro(spicchi.get(zz), centro, p.r)) {
-            vede = false;
+      const piani = p.zona && p.zona !== qui ? strade.get(p.zona) : null;
+      let voluta = 1;
+      if (piani)
+        for (let i = 0; i < piani.length; i++) {
+          const { normal: v, constant } = piani[i];
+          if (v.x * x + v.y * y + v.z * z + constant < -p.r) {
+            voluta = LIVELLO_PORTALI;
             break;
           }
-      const voluta = vede ? 1 : LIVELLO_PORTALI;
+        }
       if (m !== voluta) o.layers.mask = voluta;
     }
   }

@@ -4,16 +4,19 @@
 // anche entrando e uscendo dai giochi. Chiave: '0' = 2D; assente o '1' = 3D.
 // Qui: preparazione (anche durante lo splash), apertura, riapertura da sola quando la Lobby è libera. Cosa collega la
 // 3D al resto dell'app (kit.options) resta in app.js; la 3D vive in kit.lobby3d (la spengono anche Zona e Lunapark).
-import { GIOCHI_FILE, SALE_PESANTI } from './giochi-avvio.js?v=e9532ec348';
+import { GIOCHI_FILE, PISTE_FILE, SALE_PESANTI } from './giochi-avvio.js?v=8360957271';
 const KEY = 'binottoland-lobby3d';
 
 // File dei giochi all'avvio (scelta del proprietario, 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e
 // Lunapark», e la schermata di caricamento li aspetta): si scaricano subito, quattro alla volta, insieme alla Lobby 3D;
 // aprendo un gioco il browser li ha già (scripts/giochi-avvio.mjs scrive l'elenco). Un file che non arriva non ferma
 // niente: si scaricherà quando il gioco si apre.
-const giochi = { fatti: 0, totale: GIOCHI_FILE.length };
+// Quelli già chiesti dalla pagina (i moduli precaricati di index.html) non si chiedono due volte.
+const giaChiesti = new Set([...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.href));
+const giochiFile = GIOCHI_FILE.filter(u => !giaChiesti.has(new URL(u, location.href).href));
+const giochi = { fatti: 0, totale: giochiFile.length };
 {
-  const coda = [...GIOCHI_FILE];
+  const coda = giochiFile;
   const lavora = async () => {
     while (coda.length) {
       const indirizzo = coda.shift();
@@ -26,28 +29,49 @@ const giochi = { fatti: 0, totale: GIOCHI_FILE.length };
   for (let i = 0; i < 4; i++) lavora();
 }
 
+// Uno alla volta, piano, fermandosi con l'app nascosta. Il browser li tiene da parte per quando servono.
+async function scaricaPiano(indirizzi) {
+  for (const indirizzo of indirizzi) {
+    while (document.hidden) await new Promise(r => setTimeout(r, 2000));
+    try {
+      await (await fetch(indirizzo, { priority: 'low' })).arrayBuffer();
+    } catch {}
+  }
+}
+// «risparmio dati» o rete lentissima: niente scaricamenti in anticipo, ogni gioco prende il suo quando si apre
+const reteStretta = () =>
+  !!navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || '');
+
+// File di una pista sola (scelta del proprietario, 30 dicembre 2026: «piste fuori dalla barra»): la schermata di
+// caricamento non li aspetta. Partono quando si è chiusa e i file dei giochi sono arrivati, anche nella Lobby classica.
+// Se si apre una pista prima che siano arrivati, il gioco li chiede da sé come sempre.
+const piste = new Promise(fatto => {
+  if (reteStretta()) return fatto();
+  const giro = setInterval(() => {
+    if (giochi.fatti < giochi.totale || document.getElementById('playground-intro')?.open) return;
+    clearInterval(giro);
+    scaricaPiano(PISTE_FILE).then(fatto);
+  }, 1000);
+});
+
 // Zona e Lunapark (docs/prestazioni.md, proposta 4; scelta del proprietario, 12 dicembre 2026): si scaricano piano,
-// un file alla volta, solo dopo che i file dei giochi sono arrivati e la Lobby 3D è aperta da 15 secondi, con l'app in
-// primo piano e senza «risparmio dati». Così entrando il browser li ha già. Non fanno aspettare niente; si fermano con
+// un file alla volta, solo dopo che i file dei giochi e delle piste sono arrivati e la Lobby 3D è aperta da 15 secondi,
+// con l'app in primo piano e senza «risparmio dati». Così entrando il browser li ha già. Non fanno aspettare niente; si fermano con
 // l'app nascosta e riprendono dopo.
 function precaricaSalePesanti(lobbyAperta) {
-  if (navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || '')) return;
-  const coda = [...SALE_PESANTI];
-  let apertaDa = 0;
-  const giro = setInterval(async () => {
-    if (giochi.fatti < giochi.totale || document.hidden || !lobbyAperta()) {
+  if (reteStretta()) return;
+  let apertaDa = 0,
+    pistePronte = false;
+  piste.then(() => (pistePronte = true));
+  const giro = setInterval(() => {
+    if (!pistePronte || document.hidden || !lobbyAperta()) {
       apertaDa = 0;
       return;
     }
     if (!apertaDa) apertaDa = Date.now();
     if (Date.now() - apertaDa < 15000) return;
     clearInterval(giro);
-    while (coda.length) {
-      while (document.hidden) await new Promise(r => setTimeout(r, 2000));
-      try {
-        await (await fetch(coda.shift(), { priority: 'low' })).arrayBuffer();
-      } catch {}
-    }
+    scaricaPiano(SALE_PESANTI);
   }, 1000);
 }
 
@@ -94,7 +118,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=7978faae69');
+        const m = await import('./lobby3d/lobby3d.js?v=83233aafff');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;

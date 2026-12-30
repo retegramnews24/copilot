@@ -2,7 +2,7 @@
 // della corsa (con l'accesso) sta qui, mai nel riquadro; il gioco riceve stato e posizioni con postMessage e manda le
 // sue. Riquadro e Telegram stanno nella base comune (gioco-link.js), come per Moto Trial (moto-link.js).
 // I colori dell'auto sono quelli del personaggio: scocca come la maglietta, striscia come i pantaloncini.
-import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
+import { createGameFrame } from './gioco-link.js?v=fac2ccc3e7';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js?v=c4ea7ab270';
 import { readAppearance } from './appearance.js?v=44261e149e';
@@ -21,7 +21,7 @@ const GIOCHI = {
     singolo: 'play-binotto-gt',
     corsa: 'corsa-binotto-gt',
     cabinati: [0, 1],
-    dalVivo: true, // col numero del veicolo (p): chi guarda vede quell'auto (gt-cabinato.js)
+    dalVivo: true, // con la pista (c): chi guarda ne vede la pianta (gt-cabinato.js)
     inoltra: ['urto', 'ora'], // urti tra le auto e orologio della corsa: al gioco interi
     record: d => ({
       game: 'binotto-gt',
@@ -90,6 +90,7 @@ export function createGTLink({
     beat = 0,
     vicino = null, // dal cabinato: la corsa di chi è seduto a un altro cabinato (app.js, gtVicini)
     ultima = null, // [x, z] della mia auto, per la pianta sugli schermi dei cabinati
+    pistaOra = null, // la pista della corsa (id in binotto-gt/circuiti.js), per la stessa pianta
     presenzaAt = 0;
   const launch = $(G.singolo);
   const view = createGameFrame({
@@ -112,7 +113,14 @@ export function createGTLink({
       // fotografia della corsa per chi guarda il cabinato da vicino
       live(data) {
         if (G.dalVivo && cab !== null && Array.isArray(data.s))
-          liveSend?.({ type: 'gt-live', cab, s: data.s, ...(Number.isInteger(data.p) ? { p: data.p } : {}) });
+          liveSend?.({
+            type: 'gt-live',
+            cab,
+            s: data.s,
+            ...(Number.isInteger(data.p) ? { p: data.p } : {}),
+            ...(typeof data.c === 'string' ? { c: data.c } : {})
+          });
+        if (typeof data.c === 'string') pistaOra = data.c;
       },
       // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri, o G.lungo)
       send(data) {
@@ -186,7 +194,7 @@ export function createGTLink({
     }
     const wasRace = !!race;
     race = null;
-    ultima = null;
+    ultima = pistaOra = null;
     view.hide();
     // dal cabinato: si resta seduti nella Lobby, che riparte; chi guarda torna alla pianta
     const daCab = cab;
@@ -315,13 +323,15 @@ export function createGTLink({
       else show();
     },
     // posa del club seduti a un cabinato col gioco aperto: il visore (vr) a tutto schermo e, mentre si corre, l'auto
-    // [x, z, giri]
+    // [x, z, giri, pista]
     conPosa(pose) {
       if (pose?.station !== 'binotto-gt' || !view.visible()) return pose;
       const io = race?.piloti?.find(p => p.id === me()?.player);
       return {
         ...pose,
-        ...(race && ultima ? { gt: [ultima[0], ultima[1], io?.giri ?? 0] } : {}),
+        ...(race && ultima && pistaOra !== null
+          ? { gt: [ultima[0], ultima[1], io?.giri ?? 0, pistaOra] }
+          : {}),
         ...(cab !== null && davanti ? { vr: 1 } : {})
       };
     },

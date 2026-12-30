@@ -22,7 +22,7 @@ import {
   mosse
 } from '../poker-rules.js?v=57a099359e';
 import { targhette } from './plancia.js?v=30f0f0f653';
-import { vedi, scrivi } from './vedi.js?v=a9002036de';
+import { vedi, scrivi } from './vedi.js?v=f5aa2c7c7c';
 
 const CHIP_H = 0.0034;
 const PERCHE = {
@@ -543,7 +543,7 @@ export function creaPoker({ tavolo, app }) {
       sedutoDetto = mioPosto;
     }
     if (!vicino) {
-      box.hidden = true;
+      vedi(box, true);
       return;
     }
     muoviCarte();

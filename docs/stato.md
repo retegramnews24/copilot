@@ -10,6 +10,55 @@ giochi).
 
 ## In corso
 
+- **Da qui si riparte (30 dicembre 2026): Area 16, ottimizzazione totale.** L'analisi di Fable è in fondo a
+  `docs/analisi-fable.md`, col controllo di ogni punto (16.A: vale quello, alcuni rimedi di Fable sono sbagliati). I giri si fanno
+  uno alla volta su `staging`, con misure prima e dopo e immagini uguali. **Giro 1 fatto** (menu e pausa di Binotto GT a riposo,
+  memoria delle piste, nitidezza automatica). **Giro 2 fatto** (prove più svelte, bilancia del peso,
+  cancello di pubblicazione più severo). **Giro 3 fatto** (avvio: file più leggeri e piste
+  fuori dalla barra, `docs/prestazioni.md`, «Avvio, giro 3»).
+  **Giro 4 fatto** (Lobby, `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16»). I giri di Fable sono finiti:
+  restano le domande aperte qui sotto. Poi si passa ad altro.
+- **Guida col telefono (richieste del proprietario, 30 dicembre 2026, su `staging`):** joystick al posto dei tasti in Binotto GT e
+  Binotto Rally, a tutto schermo e al cabinato; «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
+  dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
+  Telegram resta spento. **Da provare** sul telefono dentro Telegram, in verticale e in orizzontale. Binotto Rally non ha
+  l'abitacolo e al cabinato parte ancora dallo schermo del cabinato; Sbinno Kart ha ancora i tasti.
+- **Ping pong, tasto «👁» corretto su `staging` (30 dicembre 2026):** al tavolo cambia di nuovo tra vista dall'alto e dagli occhi, come
+  V, e alzandosi torna com'era; funziona anche se nella Lobby eri già «dagli occhi» (prima restava la telecamera della Lobby, dentro la
+  testa). Provato col telefono simulato e dal computer. **Da provare** sul telefono dentro Telegram.
+- **Vista alle macchinette corretta su `staging` (30 dicembre 2026):** chi arriva «dagli occhi» a distributori, slot, roulette, blackjack,
+  air hockey, bowling e freccette vede la vista del gioco (prima restava quella della Lobby, troppo vicina o girata altrove); andando
+  via torna «dagli occhi». Lì il tasto «👁» è nascosto (non serve), tranne al ping pong. Provato col telefono simulato, gioco per gioco. **Da provare** sul telefono dentro Telegram.
+- **Record di Binotto GT corretti (16.28, sì del proprietario, 30 dicembre 2026), su `main` con la 1.1.38.** I tempi finivano nei record vecchi per ogni veicolo e pista; ora quelli nuovi ripartono da zero. Quelli dei giorni del
+  guasto restano nelle chiavi vecchie. Chi ha già un buon tempo salvato sul telefono deve batterlo perché vada nella classifica.
+- **Nitidezza automatica di Binotto GT (16.1, sì del proprietario, su `staging`):** `docs/binotto-gt.md`. **Da provare:** un giro
+  dall'abitacolo sul portatile, a dettaglio Alto. Dal giro 4 la Lobby 3D usa la stessa regola
+  (`public/nitidezza.js`).
+- **Air hockey corretto su `staging` (sì del proprietario, 30 dicembre 2026):** il computer non blocca più il disco nel suo angolo
+  (visto solo al livello della prova, mai a quello del gioco)
+  (`docs/air-hockey.md`). Era anche il motivo per cui ogni tanto cadeva la sua prova.
+- **Da provare su `staging` (giro 3):** da un iPhone, Lobby 3D con grafica Media o Alta: le luci delle sale, sala poker compresa,
+  devono essere come prima (immagini passate da `.png` a `.webp`, provate solo in Chrome).
+- **Da provare su `staging` (giro 4), sul telefono:** accendere un film, uscire dal cinema e girare per la Lobby; chiudere e riaprire
+  la Lobby (il film si ferma e riprende); jukebox a volume zero dall'atrio, poi tornarci; slot e flipper guardati dopo
+  essersi girati; un amico che gioca a un cabinato di guida.
+- **Fatto (16.18, scelta del proprietario, 30 dicembre 2026): chi guarda un cabinato GT vede la pianta della pista coi puntini**
+  (`docs/binotto-gt.md`, «Cosa vede chi guarda»). Corretto insieme: sul Nürburgring intero e sulla Nordschleife il server scartava
+  le posizioni lontane più di 5 km dal traguardo. **Da provare in due:** uno corre al cabinato 1 o 2, l'altro guarda da vicino e
+  da lontano.
+- **Seconda verifica di Fable su `staging` (30 dicembre 2026): si può rilasciare su `main`**, nessun guasto che blocca. Corretti i punti
+  minori: nitidezza che andava su e giù coi 30 fotogrammi fissi, luci delle sale richieste di nuovo se la rete cade, pista mandata ai
+  cabinati col nome e non col numero, prova automatica per chi guarda, cancello che si ferma se una parte è già rossa. Lasciato
+  così: chi al rilascio ha ancora aperta l'app vecchia può non vedersi sugli schermi GT finché non la riapre.
+  **Prima del rilascio, a mano:** grafica Media su `staging` da computer e da iPhone dentro Telegram (atrio, sala giochi, sala poker:
+  ombre morbide e colori giusti). **Al primo rilascio:** guardare quanto dura il cancello nel registro di Cloudflare (tetto 20 minuti).
+- **Domande aperte dell'Area 16:** nitidezza automatica anche per il biliardo;
+  confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
+  vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.
+- **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
+  `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono
+  porte diverse (`PORT` in `tests/pagine.test.mjs`), al massimo due gruppi per volta. Per pesare un gioco senza scheda video:
+  scena ferma, una cosa tolta alla volta, versione vecchia e nuova alternate; vale il confronto, non il numero.
 - **Tutto il lavoro di Binotto GT qui sotto è su `main` con la 1.1.37** (30 dicembre 2026, su richiesta del proprietario,
   «porta tutto su main»): dove una voce dice «su `staging`, non su `main`» o «serve un altro sì» vale la situazione di prima.
   Le voci «Da provare» restano da provare, adesso sull'app vera.
@@ -22,7 +71,11 @@ giochi).
   letture di immagini per punto: grana due volte, macchie quattro). Misure senza scheda grafica, 800×450, menu di pausa aperto:
   Basso 168 ms a fotogramma, Medio 328, Alto 367. Sono di prima che la grana nuova andasse su vie di fuga e box, e prima
   dell'asfalto nuovo Medio e Alto non erano misurati: quanto pesi l'asfalto da solo non si sa.
-- **Difetto visto il 27 dicembre 2026, da correggere:** `tests/club-poker.test.mjs` cade a caso circa 2 volte su 16 (riga 278).
+- **Cruscotto vivo della GT (30 dicembre 2026, su `staging`, non su `main`):** dall'abitacolo lo schermo e le dieci lucine del
+  cambio mostrano i valori veri (`docs/binotto-gt.md`, «Cruscotto vivo»). Visto nell'anteprima, di giorno e di notte. **Da
+  provare:** un giro dall'abitacolo sul computer del proprietario, anche in corsa. Al primo giro «scatta un po'» sul portatile:
+  alleggerito di circa un quarto (`docs/binotto-gt.md`, «Movimento regolare»), da riprovare. **Da fare in futuro**, chiesto dal
+  proprietario: olio, acqua, benzina e batteria, che hanno già il posto sullo schermo (ora un trattino).
 - **Nome del circuito al traguardo e sulla tribuna centrale di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** su
   tutte le piste al posto di «BINOTTO GT» (`docs/binotto-gt.md`, «Nome del circuito»). Visto nell'anteprima su tutte e 23.
   Targhe sulle tribune di Fuji e Bahrain approvate dal proprietario. **Da provare su staging:** un giro a Brands Hatch.
@@ -131,10 +184,16 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.37** (30 dicembre 2026, su richiesta del proprietario, «controlla staging e porta tutto su
+- `main` e `staging`: **1.1.38** (30 dicembre 2026, col sì del proprietario, «Sì, rilascia la 1.1.38»): tasto «👁» e vista giusta al ping
+  pong e alle macchinette, joystick sul telefono in Binotto GT e Rally, partenza dall'abitacolo con cruscotto vivo e
+  Racelogic, record di Binotto GT al posto giusto, nitidezza automatica, pianta coi puntini per chi guarda i cabinati GT,
+  disco dell'air hockey non più bloccato, avvio e Lobby più leggeri, cancello di pubblicazione nuovo. Prima del rilascio
+  passata in locale `test:pagine`. **Le prove a mano segnate «Da provare» in «In corso» non risultavano fatte**
+  (grafica Media da computer e iPhone, joystick, nitidezza sul portatile): valgono ora sull'app vera.
+- Prima la **1.1.37** (30 dicembre 2026, su richiesta del proprietario, «controlla staging e porta tutto su
   main»): Binotto GT con le piste vere e quelle nuove, fisica nuova della GT, luci e notte, asfalto, barriere e cordoli
   nuovi, GT con la livrea menta. Prima del rilascio passate in locale tutte le prove, pagine nel browser comprese.
-- Prima la **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
+- Prima ancora la **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
   rinfrescati, col punteggio solo nel tavolo. Prove di GitHub verdi, sull'app vera dal 26 dicembre alle 03:11 UTC. **Da
   provare:** la partita in due col server vero. Partite lunghe rosse per un arrotondamento nella prova (palla ferma al
   limite di 9 m/s), non nel gioco: corretta su `staging`, arriva su `main` col prossimo rilascio.

@@ -123,12 +123,13 @@ button {
   text-shadow: 0 2px 0 #000;
   pointer-events: none;
 }
-/* tasti a schermo, come Binotto GT: sterzo a sinistra, freno a mano, freno e gas a destra */
+/* comandi del telefono, come Binotto GT: due joystick (../leve-guida.js), sterzo a sinistra, gas e freno a destra, e MANO */
 #comandi {
   position: fixed;
-  left: calc(max(10px, env(safe-area-inset-left)) + var(--inset-left));
-  right: calc(max(10px, env(safe-area-inset-right)) + var(--inset-right));
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--inset-bottom));
+  /* lontano dai bordi, dove Android ha i gesti «indietro» (ai lati) e «home» (sotto) */
+  left: calc(max(28px, env(safe-area-inset-left)) + var(--inset-left));
+  right: calc(max(28px, env(safe-area-inset-right)) + var(--inset-right));
+  bottom: calc(max(28px, env(safe-area-inset-bottom)) + var(--inset-bottom));
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
@@ -139,6 +140,11 @@ button {
   gap: 10px;
   align-items: flex-end;
   pointer-events: auto;
+}
+@media (max-width: 560px) {
+  #comandi .gruppo {
+    flex-direction: column;
+  }
 }
 #comandi button {
   width: 76px;
@@ -151,15 +157,6 @@ button {
   font-weight: 800;
   touch-action: none;
 }
-#comandi button.gas {
-  height: 108px;
-  background: rgba(46, 125, 62, 0.55);
-  font-size: 15px;
-}
-#comandi button.freno {
-  background: rgba(176, 40, 32, 0.55);
-  font-size: 15px;
-}
 #comandi button.mano {
   width: 64px;
   height: 56px;
@@ -169,15 +166,6 @@ button {
 #comandi button.premuto {
   background: rgba(232, 195, 90, 0.65);
   color: #14151a;
-}
-@media (max-height: 460px) {
-  #comandi button {
-    width: 64px;
-    height: 64px;
-  }
-  #comandi button.gas {
-    height: 92px;
-  }
 }
 /* semaforo della partenza online: cinque luci rosse che si accendono, poi via */
 #semaforo {

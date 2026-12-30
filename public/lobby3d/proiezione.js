@@ -175,13 +175,15 @@ export function buildProjector(kit) {
     );
     lensTexture.needsUpdate = true;
   }
-  function projectorTick(now) {
+  // vicino: nel cinema o davanti alla porta (lobby3d.js). Da più lontano la tenda è chiusa e il fascio non si vede: il film non
+  // si copia, costa
+  function projectorTick(now, vicino = true) {
     if (!filmOn) {
       kit.loc.last = 0;
       return;
     }
     kit.locandinaTick(now);
-    if (now - lastSample > 100) {
+    if (vicino && now - lastSample > 100) {
       lastSample = now;
       if (filmVideo && filmReadable && filmVideo.readyState >= 2) {
         try {

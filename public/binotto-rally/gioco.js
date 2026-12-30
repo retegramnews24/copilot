@@ -9,7 +9,7 @@
 // ?pilota: guida il pilota automatico (prove e misure); ?prova=<id>: parte da quella prova.
 import * as THREE from 'three';
 import { nuovaAuto, passo, PASSO } from '../binotto-gt/fisica.js?v=fadb298910';
-import { localizza, urtaBarriere } from '../binotto-gt/pista.js?v=cc85d6776c';
+import { localizza, urtaBarriere } from '../binotto-gt/pista.js?v=1d5206eb67';
 import { creaSuoni } from '../binotto-gt/suoni.js?v=3ded27617e';
 import {
   PROVE,
@@ -22,12 +22,13 @@ import {
   datiProva,
   provaEsiste
 } from './prove.js?v=d2f999ef4a';
-import { RALLY, aiutoDerapata, conControsterzo, pilota } from './auto-rally.js?v=3bc1ed1816';
+import { RALLY, aiutoDerapata, conControsterzo, pilota } from './auto-rally.js?v=6eabc76eb4';
 import { creaMondo } from './mondo.js?v=bb4134ed73';
-import { creaAuto } from './auto3d.js?v=864f9d3ec1';
+import { creaAuto } from './auto3d.js?v=21a6a7dd8d';
 import { creaEffetti } from './effetti.js?v=f5bf0449c7';
 import { misureContorno } from './grafica.js?v=de5f3a054b';
-import { creaCorsa } from './corsa.js?v=5b6d0e585a';
+import { creaLeve } from '../leve-guida.js?v=f1eff1ac94';
+import { creaCorsa } from './corsa.js?v=52035f6fab';
 
 const $ = id => document.getElementById(id);
 const parametri = new URLSearchParams(location.search);
@@ -86,8 +87,9 @@ window.gtSchermo = {
   tastiera(tipo, code, key, repeat = false) {
     dispatchEvent(new KeyboardEvent(tipo, { code, key, repeat }));
   },
-  tasto(nome, giu) {
-    if (nome in tasti) tasti[nome] = giu ? 1 : 0;
+  // joystick a schermo della Lobby (leve-guida.js): { sterzo } oppure { gas, freno }
+  leva(c) {
+    Object.assign(leva, c);
   },
   // per chi guarda da vicino (come GT): [x, z, direzione, velocità, sterzo, freno, rollio, beccheggio] della mia
   // auto e [x, z, direzione] delle altre in corsa; la prova va a parte (indice in PROVE)
@@ -210,6 +212,8 @@ $('volume').addEventListener('input', () => {
 
 // ---------------------------------------------------------------- comandi
 const tasti = { sinistra: 0, destra: 0, gas: 0, freno: 0, mano: 0 };
+// i joystick a schermo del telefono (leve-guida.js), qui sotto o nella Lobby: sterzo -1..1, gas e freno 0..1
+const leva = { sterzo: 0, gas: 0, freno: 0 };
 const mappa = {
   ArrowLeft: 'sinistra',
   KeyA: 'sinistra',
@@ -247,7 +251,9 @@ function davanti() {
     !$('menu').hidden ||
     !$('arrivo').hidden ||
     !$('stanza').hidden;
-  if (d !== davantiDetto) all('vista', { davanti: (davantiDetto = d) });
+  if (d === davantiDetto) return;
+  all('vista', { davanti: (davantiDetto = d) });
+  leva.sterzo = leva.gas = leva.freno = 0; // i joystick della Lobby spariscono, anche col dito ancora giù
 }
 const tastoCorsa = () => !menuAperto() && $('stanza').hidden;
 addEventListener('keydown', e => {
@@ -280,6 +286,9 @@ for (const b of document.querySelectorAll('#comandi button')) {
   });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, su);
 }
+const leve = creaLeve(c => Object.assign(leva, c));
+$('comandi').prepend(leve.sterzo);
+$('comandi').lastElementChild.append(leve.pedali);
 const tocco = matchMedia('(pointer: coarse)').matches || parametri.has('tocco');
 let tocco2 = false;
 addEventListener(
@@ -323,6 +332,9 @@ function comandi() {
       freno: tasti.freno,
       manoFreno: !!tasti.mano
     };
+    c.sterzo = Math.max(-1, Math.min(1, c.sterzo + leva.sterzo));
+    c.gas = Math.max(c.gas, leva.gas);
+    c.freno = Math.max(c.freno, leva.freno);
     if (pad) {
       c.sterzo = Math.max(-1, Math.min(1, c.sterzo + pad.sterzo));
       c.gas = Math.max(c.gas, pad.gas);
@@ -416,6 +428,7 @@ function mostraMenu(pausaInCorsa) {
   $('arrivo').hidden = true;
   $('menu').hidden = false;
   $('cruscotto').hidden = $('comandi').hidden = true;
+  leve.lascia();
   riempiMenu();
   suoni.pausa(true);
 }
@@ -528,6 +541,7 @@ function mostraArrivo(record, prima) {
   $('avanti').textContent = camp && !ultima ? 'Prossima prova' : 'Riparti';
   $('arrivo').hidden = false;
   $('cruscotto').hidden = $('comandi').hidden = true;
+  leve.lascia();
 }
 $('avanti').onclick = () => {
   if (gara.modo === 'campionato' && gara.n + 1 < gara.prove.length) {

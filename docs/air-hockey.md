@@ -46,6 +46,11 @@
 - **Computer** (`computer`): difende sulla traiettoria del disco (con i rimbalzi), con un piccolo errore che cambia ogni
   mezzo secondo; quando il disco è lento nella sua metà va dietro al disco e tira verso la porta dell'altro. Livello
   0,6 sul server (mano fino a 4,6 m/s). Computer contro computer: partite da 1 a 5 minuti, tutte finite a 7.
+- **Disco incastrato nell'angolo dal computer** (corretto il 30 dicembre 2026, sì del proprietario): nella prova, col computer a
+  livello 0,7, circa una partita su mille non finiva: schiacciava il disco contro le due sponde e restava lì. Al livello del
+  server (0,6) non è mai uscito in 3876 partite simulate, quindi giocando è improbabile che qualcuno l'abbia visto. Se il disco non si sposta per 2 secondi nella metà
+  del computer, il computer torna al suo posto per 0,6 secondi e poi ci riprova (`incastrato`). Le partite senza blocco sono
+  identiche a prima. Prova: `tests/airhockey.test.mjs`.
 
 ## Gioco
 
