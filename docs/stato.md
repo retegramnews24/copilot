@@ -21,8 +21,8 @@ giochi).
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
 - **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,
-  poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Su
-  `staging`, non su `main`. Provato nell'anteprima, a misura di computer e telefono. **Da provare** sul telefono dentro Telegram e al cabinato.
+  poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Provato
+  dal proprietario su `staging`, **su `main` con la 1.1.42**.
   **Da fare:** le hypercar.
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
   deve sentire anche se in Lobby suonava il jukebox; sala poker con radio, televisore e caminetto accesi: aprendo un gioco o
@@ -210,7 +210,10 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.41** (30 dicembre 2026, col sì del proprietario, «tutto ok, porta su main»): dodici livree per la GT di
+- `main` e `staging`: **1.1.42** (30 dicembre 2026, col sì del proprietario, «tutto ok, porta su main»): menu nuovo di Binotto GT con le
+  categorie GT3, Prototipi (in arrivo) e Auto di serie, auto in grande e livree nella fila; la GT si chiama Porsche GT3. Passate in
+  locale `npm test` e `test:ui`.
+- Prima la **1.1.41** (30 dicembre 2026, col sì del proprietario, «tutto ok, porta su main»): dodici livree per la GT di
   Binotto GT, da soli e online (la stessa al massimo a due piloti); tolta la vista sullo schermo del cabinato in Binotto GT e Binotto
   Rally; il mouse si libera entrando in un gioco dalla Lobby. Provata su staging dal proprietario; passate in locale tutte le prove.
 - Prima la **1.1.40** (30 dicembre 2026, col sì del proprietario, «Rilascia la 1.1.40»): come la 1.1.39, con le prove a posto.
