@@ -1252,6 +1252,230 @@ def rossa_ala(P, vista):
     return ala_e_specchi(P, vista, None, ROSSO_D, ORO, ORO_C, SEGNO, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 10, «elementi», numero 75
+# Bianca, coi quattro elementi disegnati a inchiostro: acqua e fuoco sul muso e intorno alle ruote dietro (scambiati tra i due lati),
+# foglie e rampicanti su porte e tetto, terra in basso.
+INCHIOSTRO, CARTA = (.060, .065, .090), (.962, .958, .940)
+ACQUA = [(.050, .330, .700), (.130, .560, .860), (.560, .840, .950), (.030, .220, .520), (.300, .700, .900), (.850, .950, .975)]
+FUOCO = [(.800, .070, .050), (.950, .330, .060), (.990, .740, .130), (.560, .030, .050), (.970, .500, .080), (.995, .880, .420)]
+TERRA = [(.420, .230, .120), (.640, .390, .210), (.800, .590, .370), (.300, .160, .090), (.560, .320, .160), (.880, .720, .500)]
+FOGLIE = [(.180, .480, .140), (.420, .700, .180), (.090, .340, .150), (.620, .800, .260)]
+
+
+def onda(a, b, seme, lungo=.5):  # rumore morbido tra -1 e 1, onde lunghe circa lungo metri
+    g = np.random.default_rng(seme)
+    r = np.zeros(len(a), np.float32)
+    for k in range(5):
+        e, f, w = g.uniform(0, 6.28), g.uniform(0, 6.28), 6.28 / lungo * (1 + .45 * k)
+        r += np.sin((a * math.cos(e) + b * math.sin(e)) * w + f) / (1 + .6 * k)
+    return r / 2.4
+
+
+def corrente(C, d, colori, seme, passo=.050):  # nastri di colore con le righe a inchiostro; d: metri dentro il bordo (negativo = fuori)
+    g = np.random.default_rng(seme)
+    largo = passo * g.uniform(.35, 1.5, 60)
+    fine = np.cumsum(largo) + .010
+    k = np.clip(np.searchsorted(fine, d), 0, 59)
+    T = np.array([colori[(j + (g.random() < .3)) % len(colori)] for j in range(60)], np.float32)
+    ink, carta = np.array(INCHIOSTRO, np.float32), np.array(CARTA, np.float32)
+    c = T[k]
+    dentro = d > .010
+    vicino = np.minimum(abs(d - fine[k]), abs(d - np.r_[.010, fine][k]))
+    spesso = np.array([g.choice([.0008, .0022, .0040]) for _ in range(60)], np.float32)[k]
+    c = np.where(dentro[:, None], c, carta)
+    c = c + (ink - c) * np.where(dentro, liscio(spesso - vicino), 0)[:, None]
+    for o, w in ((0, .0030), (-.022, .0014), (-.050, .0010)):  # contorno, poi due righe leggere fuori
+        c = c + (ink - c) * liscio(w - abs(d - o))[:, None]
+    m = liscio(d + .056)[:, None]
+    C += (c - C) * m
+
+
+class Foglio:  # punti di una zona su un piano (a, b), in ordine: ogni pezzo disegnato guarda solo la sua fetta
+    def __init__(self, a, b, C):
+        self.o = np.argsort(a)
+        self.a, self.b, self.C = a[self.o], b[self.o], C[self.o]
+
+    def rimetti(self, C, i):
+        C[i[self.o]] = self.C
+
+    def pieno(self, colore, E):
+        E = np.asarray(E, float)
+        lo, hi = E.reshape(-1, 2).min(0) - 2 / K, E.reshape(-1, 2).max(0) + 2 / K
+        da, fino = np.searchsorted(self.a, [lo[0], hi[0]])
+        i = da + np.flatnonzero((self.b[da:fino] > lo[1]) & (self.b[da:fino] < hi[1]))
+        if not len(i):
+            return
+        w, h = np.ceil((hi - lo) * K).astype(int) + 2
+        M = maschera((E - lo) * K, w, h)
+        u, v = np.clip((self.a[i] - lo[0]) * K - .5, 0, w - 1.001), np.clip((self.b[i] - lo[1]) * K - .5, 0, h - 1.001)
+        p, q = u.astype(int), v.astype(int)
+        fu, fv = u - p, v - q
+        m = (M[q, p] * (1 - fu) + M[q, p + 1] * fu) * (1 - fv) + (M[q + 1, p] * (1 - fu) + M[q + 1, p + 1] * fu) * fv
+        self.C[i] += (np.array(colore, np.float32) - self.C[i]) * m[:, None].astype(np.float32)
+
+    def segnato(self, colore, G, filo=.005):  # pezzo col contorno a inchiostro
+        G = np.asarray(G, float)
+        self.pieno(INCHIOSTRO, lati(G))
+        self.pieno(colore, lati(G))
+        giro = np.vstack([G, G[:1]])
+        for a in range(0, len(giro) - 1, 40):
+            b = giro[a:a + 41]
+            b = b[np.r_[True, np.linalg.norm(np.diff(b, axis=0), axis=1) > 1e-5]]
+            if len(b) > 1:
+                self.pieno(INCHIOSTRO, linea(b, filo))
+
+    def foglia(self, x, y, verso, lunga, colore):
+        t = np.linspace(0, 1, 16)
+        w = .30 * np.sin(np.pi * t ** .72) * (1 - .25 * t)
+        e = math.radians(verso)
+        R = np.array([[math.cos(e), math.sin(e)], [-math.sin(e), math.cos(e)]])
+        piega = .12 * np.sin(np.pi * t)
+        F = lambda P: np.asarray(P) @ R * lunga + (x, y)
+        self.segnato(colore, F(np.vstack([np.stack([t, w + piega], 1), np.stack([t, piega - w], 1)[::-1]])), .0035)
+        self.pieno(INCHIOSTRO, linea(F(np.stack([t[:-1], piega[:-1]], 1)), .0025))
+        for j in (4, 7, 10):  # nervature
+            for v in (-1, 1):
+                self.pieno(INCHIOSTRO, linea(F([(t[j], piega[j]), (t[j] + .13, piega[j] + v * w[j] * .72)]), .0016))
+
+    def tralcio(self, P, seme, passo=.075, grande=.095):  # rampicante con foglie e riccioli
+        g = np.random.default_rng(seme)
+        C = curva(P, 30)
+        T = np.gradient(C, axis=0)
+        lungo = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+        self.segnato(FOGLIE[2], nastro(P, [.013, .011, .009, .004], 30), .0025)
+        for j, s0 in enumerate(np.arange(passo * .6, lungo[-1], passo)):
+            i = np.searchsorted(lungo, s0)
+            v = 1 if j % 2 else -1
+            e = math.degrees(math.atan2(T[i, 1], T[i, 0])) + v * g.uniform(38, 75)
+            if j % 5 == 3:  # ricciolo
+                t = np.linspace(0, 1, 40)
+                w, q = np.radians(e) + v * t * 7.5, .040 * (1 - t) ** .8
+                c = C[i] + np.array((math.cos(math.radians(e)), math.sin(math.radians(e)))) * .075
+                self.pieno(INCHIOSTRO, linea(np.vstack([C[i][None], c - np.stack([np.cos(w), np.sin(w)], 1) * q[:, None]]), .0035))
+            else:
+                self.foglia(*C[i], e, grande * g.uniform(.7, 1.15), FOGLIE[g.integers(4)])
+        self.foglia(*C[-1], math.degrees(math.atan2(T[-1, 1], T[-1, 0])), grande, FOGLIE[1])
+
+    def goccia(self, x, y, r, colore):
+        self.segnato(colore, cerchio(x, y, r, 30), min(.004, r * .3))
+        if r > .010:
+            self.pieno(BIANCO_L, lati(cerchio(x - r * .35, y + r * .35, r * .22, 14)))
+
+    def lingua(self, x, y, verso, lunga, piega=1):  # fiamma: tre lingue una dentro l'altra
+        e = math.radians(verso)
+        u, n = np.array((math.cos(e), math.sin(e))), np.array((-math.sin(e), math.cos(e))) * piega
+        for k, c in ((1, FUOCO[0]), (.74, FUOCO[1]), (.46, FUOCO[2])):
+            l = lunga * k
+            A = [np.array((x, y)) - u * lunga * .10, np.array((x, y)) + u * l * .35 + n * l * .10, np.array((x, y)) + u * l * .70 - n * l * .06, np.array((x, y)) + u * l + n * l * .14]
+            self.segnato(c, nastro(A, [.30 * l, .27 * l, .13 * l, 0]), .0035)
+
+    def cresta(self, x, y, verso, lunga, piega=1):  # onda che si arriccia, con la schiuma
+        e = math.radians(verso)
+        t = np.linspace(0, 1, 46)
+        w = e + piega * (t * 5.2 - .3)
+        q = lunga * .30 * (1 - t * .82)
+        n = np.array((-math.sin(e), math.cos(e))) * piega
+        c = np.array((x, y)) + n * lunga * .30 + np.array((math.cos(e), math.sin(e))) * lunga * .25
+        S = c + np.stack([np.cos(w - piega * 1.57), np.sin(w - piega * 1.57)], 1) * q[:, None]
+        for k, colore in ((1, ACQUA[0]), (.62, ACQUA[2]), (.26, BIANCO_L)):
+            self.segnato(colore, nastro(S[::3], [.24 * lunga * k, .20 * lunga * k, .12 * lunga * k, .02 * lunga * k], 6), .003)
+
+
+def elementi_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax, pelle_z = abs(x), q.alza()
+    q.C[:] = CARTA
+    # --- muso: acqua a destra dell'auto (x < 0), fuoco a sinistra; i nastri scendono dal parabrezza e si aprono sui parafanghi
+    for v, colori, seme in ((-1, ACQUA, 3), (1, FUOCO, 5)):
+        i = np.flatnonzero((x * v > .0) & (y < -.62) & ((z > .10) | (y < -1.55)))
+        if not len(i):
+            continue
+        s = -(y[i] - .32 * x[i] ** 2) - .8 * z[i]
+        t = ax[i] + .42 * (y[i] + 2) * np.clip((ax[i] - .3) / .4, 0, 1)
+        bordo = .29 + .10 * np.sin((s - .6) * 3.1 + (.5 if v < 0 else 2.0)) + .035 * onda(s, t * .3, seme, .55)
+        d = t - bordo + .030 * onda(s, t, seme + 1, .45)
+        d = np.minimum(d, -y[i] - .74 + .05 * onda(t, s, seme + 2, .30))  # si ferma prima della porta
+        c = q.C[i]
+        corrente(c, d, colori, seme)
+        f = Foglio(x[i], y[i], c)
+        g = np.random.default_rng(seme)
+        for k in range(34 if v < 0 else 16):  # schizzi e scintille verso il centro
+            a, b = v * g.uniform(.05, .34), g.uniform(-1.95, -.85)
+            f.goccia(a, b, g.choice([.005, .008, .012, .020]) if v < 0 else g.choice([.004, .006, .009]), colori[g.integers(3)])
+        f.rimetti(q.C, i)
+    presa_netta(q)
+    alto_ = (z > .55) & (y < -.7)
+    q.scrivi(INCHIOSTRO, 'su_dav', parola('75'), (0, -1.150), .120, solo=alto_)
+    strisce3(q, 'su_dav', (0, -1.275), .040, colori=(ACQUA[1], FUOCO[1], FOGLIE[1]), solo=alto_)
+    q.scrivi(INCHIOSTRO, 'su_dav', parola('BINOTTO'), (0, -1.960), .066, .36, solo=(z > .55) & (y < -1.89))
+    # --- tetto e coda: rampicanti
+    tetto = (z > .90) & (y > -.45) & (y < 1.62)
+    for zona, giri in ((tetto, [([(v * .40, -.30), (v * .50, .05), (v * .36, .45), (v * .46, .85), (v * .33, 1.20), (v * .38, 1.50)], 11 + v) for v in (-1, 1)]),
+                       ((z > .60) & (y > 1.55) & (y < 2.06) & (ax < .80), [([(v * .66, 1.58), (v * .56, 1.68), (v * .62, 1.80), (v * .54, 1.90)], 21 + v) for v in (-1, 1)])):
+        i = np.flatnonzero(zona)
+        if len(i):
+            f = Foglio(x[i], y[i], q.C[i])
+            for G, seme in giri:
+                f.tralcio(G, seme, .062, .145)
+            f.rimetti(q.C, i)
+    q.scrivi(INCHIOSTRO, 'su_die', parola('75', .13, .2), (0, -.42), .28, solo=tetto)
+    q.scrivi(INCHIOSTRO, 'su_die', parola('BINOTTOLAND', .12), (0, -.200), .042, .50, solo=tetto)
+    q.scrivi(INCHIOSTRO, 'su_die', parola('BINOTTO'), (0, -1.705), .075, .50, solo=(z > .70) & (y > 1.55))
+    # --- fiancate
+    c0 = bpy.data.objects['gtn_ruota_ps'].matrix_world.translation
+    for come, v in (('sin', 1), ('des', -1)):
+        i = np.flatnonzero((x * v > .55) & (y > -.98) & (z > .05))
+        if not len(i):
+            continue
+        a, b, c = y[i], pelle_z[i], q.C[i]
+        # terra: colline a strati sotto le porte
+        cima = .300 + .045 * np.sin(a * 6.5 + v) + .022 * onda(a, a * 0, 31, .35)
+        terra = (a < 1.0) & (z[i] < .5)
+        cc = c[terra]
+        corrente(cc, (cima - b + .016 * onda(a, b * 2.5, 33, .40))[terra], TERRA, 34, .026)
+        c[terra] = cc
+        # intorno alla ruota dietro: acqua a sinistra, fuoco a destra
+        w = np.arctan2(b - c0[2], a - c0[1])
+        raggio = np.hypot(b - c0[2], a - c0[1])
+        colori, seme = (ACQUA, 41) if v > 0 else (FUOCO, 47)
+        fuori = .570 + .16 * np.clip((a - 1.15) / .8, 0, 1) + .045 * np.sin(w * 5 + v)
+        d = fuori - raggio + .030 * onda(a, b, seme, .40)
+        ruota = (a > .45) & (d > -.06)
+        cc = c[ruota]
+        corrente(cc, d[ruota], colori, seme, .044)
+        c[ruota] = cc
+        f = Foglio(a, b, c)
+        g = np.random.default_rng(seme)
+        for e in np.arange(172, 18, -19):  # creste o lingue sul bordo esterno, piegate all'indietro
+            k = math.radians(e)
+            R = .555 + .16 * np.clip((c0[1] + .57 * math.cos(k) - 1.15) / .8, 0, 1)
+            pa, pb = c0[1] + R * math.cos(k), c0[2] + R * math.sin(k)
+            if v > 0:
+                f.cresta(pa, pb, e - 55, g.uniform(.20, .28), -1)
+            else:
+                f.lingua(pa, pb, e * .45 + 8, g.uniform(.17, .27), g.choice([-1, 1]))
+        for k in range(26):
+            e, R = math.radians(g.uniform(95, 178)), g.uniform(.66, .86)
+            f.goccia(c0[1] + R * math.cos(e), c0[2] + R * math.sin(e), g.choice([.004, .007, .011, .016]) * (1 if v > 0 else .6), colori[g.integers(3)])
+        # rampicante sulla porta
+        f.tralcio([(.560, .310), (.480, .470), (.300, .520), (.120, .430), (-.060, .420), (-.200, .530), (-.300, .640)], 51 + v, .058, .125)
+        f.rimetti(q.C, i)
+        lato_ = x * v > .6
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(NERO_L, liscio(.200 - z) * basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTOLAND'), (v * .02, .150), .032, solo=basso)
+        q.scrivi(INCHIOSTRO, come, parola('BINOTTO'), (v * .080, .735), .072, .62, solo=lato_ & (y > -.72) & (y < .53))
+    for come, v in (('sin', 1), ('des', -1)):  # fondo chiaro sotto l'adesivo davanti
+        q.dipingi(CARTA, come, rett(.165, .036, .003), dove=(v * -1.835, .414), solo=(x * v > .6) & (y < -1.60))
+    comuni(q, '75', (.930, .270, .110), INCHIOSTRO, vetro=(BIANCO_L, INCHIOSTRO), presa=False)
+    return q.C
+
+
+def elementi_ala(P, vista):
+    return ala_e_specchi(P, vista, None, NERO_L, FUOCO[1], BIANCO_L, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -1316,6 +1540,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .78, .35), .08, 0)},
+    },
+    'elementi': {
+        'titolo': 'Quattro elementi, numero 75',
+        'corpo': elementi_corpo, 'pezzi': elementi_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .84, .12), .08, 0)},
     },
 }
 

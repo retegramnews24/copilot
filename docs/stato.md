@@ -158,14 +158,16 @@ giochi).
     ancora nel gioco.
   - **Gialla 19: disegnata** (`textures/gt-livrea-gialla.png`), **approvata**, non ancora nel gioco.
   - **Viola 57: disegnata** (`textures/gt-livrea-viola.png`), **approvata**, non ancora nel gioco.
-  - **Rossa col drago 25 (nome e numero provvisori): disegnata** (`textures/gt-livrea-rossa.png`; il drago è disegnato da noi, funzione
-    `drago`), non ancora nel gioco. **Aspetta il sì del proprietario**, che la guarda in Blender.
+  - **Rossa col drago 25: disegnata** (`textures/gt-livrea-rossa.png`; il drago è disegnato da noi, funzione `drago`), **approvata**, non
+    ancora nel gioco.
+  - **Quattro elementi 75 (nome e numero provvisori): disegnata** (`textures/gt-livrea-elementi.png`), non ancora nel gioco. **Aspetta il sì
+    del proprietario**, che la guarda in Blender.
   - **Nel gioco servirà anche:** cerchi bianchi dell'Arancio e colore dei fari, che non stanno nel disegno ma nel modello (`tinte` in `LIVREE`).
   - **Dopo la Binottodames, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
     senza marchi veri): argento con cofano nero e righe sottili (disegnata); nera con fiamme gialle e rosse in basso (disegnata); gialla fluo con tetto e
     coda neri e retino a punti (disegnata); rossa con un drago dorato sulla fiancata (disegnata); viola con due righe rosa e arancio lungo la fiancata (disegnata).
   - **Altre due** (foto del 30 dicembre 2026, nomi e numeri da scegliere): bianca coi quattro elementi disegnati a mano (acqua, fuoco,
-    foglie, terra; nella foto ha il 75); tutta dipinta a pennellate verdi, azzurre, arancio e rosa.
+    foglie, terra; disegnata); tutta dipinta a pennellate verdi, azzurre, arancio e rosa.
     Con undici livree il menu passa da tre riquadri a una fila che scorre.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
