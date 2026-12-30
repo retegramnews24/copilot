@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Binottoland · prova del volante</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #14120f; color: #f3ead6; font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; color: #e8c46b; }
+  h2 { font-size: 17px; margin: 0 0 8px; color: #e8c46b; }
+  p { margin: 0 0 10px; color: #c9bfa9; }
+  section { background: #1d1a15; border: 1px solid #c9a24a55; border-radius: 10px; padding: 16px; margin-top: 14px; }
+  section[inert] { opacity: 0.45; }
+  .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { background: #2a251d; color: inherit; border: 1px solid #c9a24a66; border-radius: 8px; padding: 11px 15px; font: inherit; cursor: pointer; touch-action: none; user-select: none; }
+  button.oro { background: #c9a24a; color: #14120f; font-weight: 600; }
+  button.acceso { background: #c9a24a; color: #14120f; }
+  #ferma { position: fixed; right: 16px; bottom: 16px; background: #b3261e; border-color: #fff8; color: #fff; font-weight: 700; padding: 15px 22px; z-index: 2; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  input[type='range'] { width: 100%; accent-color: #c9a24a; }
+  .barra { position: relative; height: 16px; background: #000; border-radius: 8px; overflow: hidden; margin: 6px 0 10px; }
+  .barra i { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; left: 50%; background: #e8c46b; }
+  #esito { font-weight: 600; color: #f3ead6; min-height: 1.45em; }
+  #esito.male { color: #ff9b8f; }
+  #pads div { font-variant-numeric: tabular-nums; margin-bottom: 8px; overflow-wrap: anywhere; }
+  textarea { width: 100%; height: 150px; background: #14120f; color: #c9bfa9; border: 1px solid #c9a24a55; border-radius: 8px; font: 12px/1.4 ui-monospace, monospace; }
+  .numeri { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Prova del volante</h1>
+  <p>Serve a capire se Chrome riesce a leggere e a spingere il tuo volante. Apri la pagina dal PC, con Chrome o Edge.</p>
+
+  <section>
+    <h2>Prima di cominciare</h2>
+    <p>Volante acceso, collegato con l'USB e in modalità PC (Fanatec: luce rossa). Chiudi gli altri giochi. Togli bracciali e
+      oggetti dal volante, tienilo con due mani e non mettere i pollici dentro le razze. Stacca tutto col tasto rosso, con
+      <b>Spazio</b> o con <b>Esc</b>.</p>
+    <div class="fila"><button class="oro" id="collega">Collega il volante</button></div>
+    <p id="esito" role="status" style="margin-top:12px">Non ancora collegato.</p>
+  </section>
+
+  <section id="s-sterzo" inert>
+    <h2>1. Sterzo</h2>
+    <p>Gira piano: la barra deve seguire le mani.</p>
+    <div class="barra"><i id="ago"></i></div>
+    <div class="numeri" id="letture">–</div>
+  </section>
+
+  <section id="s-verso" inert>
+    <h2>2. Da che parte spinge</h2>
+    <p>Metti il volante dritto, tieni le mani appena appoggiate e premi il tasto. Darà una spinta leggera di mezzo secondo.
+      Serve per accendere le prove sotto: col verso sbagliato la molla scapperebbe invece di tornare al centro.</p>
+    <div class="fila"><button class="oro" id="verso">Dai una spinta leggera</button></div>
+  </section>
+
+  <section id="s-prove" inert>
+    <h2>3. Force feedback</h2>
+    <label>Forza massima: <b id="quanto">15%</b>
+      <input type="range" id="forza" min="5" max="30" step="1" value="15"></label>
+    <p>Oltre il 30% questa pagina non va, apposta.</p>
+    <div class="fila">
+      <button id="sx">◀ Spinge a sinistra (tieni premuto)</button>
+      <button id="dx">Spinge a destra (tieni premuto) ▶</button>
+      <button id="molla" aria-pressed="false">Molla verso il centro</button>
+      <button id="cordolo" aria-pressed="false">Cordolo</button>
+    </div>
+    <p class="numeri" id="tempi" style="margin-top:10px"></p>
+  </section>
+
+  <section>
+    <h2>Pedali e palette</h2>
+    <p>Quello che Chrome vede come pad. Se è vuoto, premi un tasto del volante.</p>
+    <div id="pads">Niente, per ora.</div>
+  </section>
+
+  <section>
+    <h2>Resoconto per Claude</h2>
+    <p>Quando hai finito, anche se non è andata, copia e incolla questo in chat. Contiene solo il modello del volante e cosa è successo.</p>
+    <div class="fila"><button id="copia">Copia il resoconto</button></div>
+    <textarea id="resoconto" readonly aria-label="Resoconto" style="margin-top:10px"></textarea>
+  </section>
+</main>
+<button id="ferma">STACCA TUTTO</button>
+
+<script type="module">
+// Prova del volante col force feedback (docs/binotto-gt.md, «Volante»). Due lingue:
+// - «standard» (Moza e altri): USB HID PID, i messaggi si costruiscono leggendo la descrizione che dà il volante
+// - «Fanatec»: messaggi di 7 byte, copiati dal driver aperto per Linux (gotzl/hid-fanatecff)
+const MOZA = 0x346e,
+  FANATEC = 0x0eb7,
+  FANATEC_FINI = [0x0005, 0x0006, 0x0007, 0x0020, 0x0e03], // basi con la forza a 16 bit
+  PID = 0x0f0000,
+  $ = id => document.getElementById(id),
+  limita = (v, a, b) => Math.max(a, Math.min(b, v)),
+  aspetta = ms => new Promise(r => setTimeout(r, ms));
+
+const righe = [];
+const scrivi = t => {
+  righe.push((performance.now() / 1000).toFixed(1) + 's ' + t);
+  if (righe.length > 200) righe.splice(1, 1);
+  $('resoconto').value = righe.join('\n');
+};
+const esito = (t, male) => {
+  $('esito').textContent = t;
+  $('esito').classList.toggle('male', !!male);
+  scrivi(t);
+};
+scrivi('Browser: ' + navigator.userAgent);
+
+// ---------- la descrizione del volante
+const NOMI = ['inputReports', 'outputReports', 'featureReports'];
+const tutte = (lista, giu = []) => (lista.forEach(c => (giu.push(c), tutte(c.children || [], giu))), giu);
+const bit = r => (r.items || []).reduce((t, i) => t + i.reportSize * i.reportCount, 0);
+const massimo = i => (i.logicalMaximum < i.logicalMinimum ? 2 ** i.reportSize - 1 : i.logicalMaximum);
+const usi = i =>
+  i.isRange
+    ? Array.from({ length: Math.min(1024, i.usageMaximum - i.usageMinimum + 1) }, (_, k) => i.usageMinimum + k)
+    : i.usages || [];
+// il messaggio più completo dentro la collezione PID `uso`
+function rapporto(d, uso, tipo) {
+  const c = tutte(d.collections).find(c => c.usagePage === 0x0f && c.usage === uso);
+  if (!c) return null;
+  const l = tutte([c]).flatMap(x => x[tipo] || []);
+  return l.sort((a, b) => bit(b) - bit(a))[0] || null;
+}
+// scrive i valori nei bit giusti: `valore(uso, voce)` dà il numero di ogni campo; nei campi a scelta dà l'uso voluto
+function componi(r, valore) {
+  const dati = new Uint8Array(Math.ceil(bit(r) / 8));
+  let dove = 0;
+  for (const i of r.items) {
+    const u = usi(i);
+    for (let k = 0; k < i.reportCount; k++, dove += i.reportSize) {
+      if (i.isConstant) continue;
+      let v = 0;
+      if (i.isArray) {
+        const scelto = u.findIndex(x => valore(x, i) === true);
+        v = scelto < 0 ? 0 : i.logicalMinimum + scelto;
+      } else if (u.length) v = Number(valore(u[Math.min(k, u.length - 1)], i, k)) || 0;
+      let n = BigInt.asUintN(i.reportSize, BigInt(Math.round(v)));
+      for (let b = 0; b < i.reportSize; b++, n >>= 1n) if (n & 1n) dati[(dove + b) >> 3] |= 1 << ((dove + b) & 7);
+    }
+  }
+  return dati;
+}
+function leggi(r, vista) {
+  const fuori = [];
+  let dove = 0;
+  for (const i of r.items) {
+    const u = usi(i);
+    for (let k = 0; k < i.reportCount; k++, dove += i.reportSize) {
+      if (i.isConstant || !(u.length || i.isArray) || i.reportSize > 32) continue;
+      let v = 0;
+      for (let b = 0; b < i.reportSize; b++) {
+        const p = dove + b;
+        if (p >> 3 < vista.byteLength && (vista.getUint8(p >> 3) >> (p & 7)) & 1) v += 2 ** b;
+      }
+      if (i.logicalMinimum < 0 && v >= 2 ** (i.reportSize - 1)) v -= 2 ** i.reportSize;
+      fuori.push({ uso: i.isArray ? u[v - i.logicalMinimum] : u[Math.min(k, u.length - 1)], v, i });
+    }
+  }
+  return fuori;
+}
+
+// ---------- le due lingue: prepara(), forza(-1..1), ferma()
+function standard(d) {
+  const o = 'outputReports',
+    f = 'featureReports',
+    R = {
+      effetto: rapporto(d, 0x21, o),
+      costante: rapporto(d, 0x73, o),
+      azione: rapporto(d, 0x77, o),
+      comando: rapporto(d, 0x95, o),
+      gain: rapporto(d, 0x7d, o),
+      crea: rapporto(d, 0xab, f),
+      caricato: rapporto(d, 0x89, f)
+    };
+  if (!R.effetto || !R.costante || !R.azione || !R.crea || !R.caricato) return null;
+  let blocco = 1,
+    partito = 0;
+  const manda = (r, v) => d.sendReport(r.reportId, componi(r, v));
+  const comanda = uso => R.comando && manda(R.comando, u => u === PID + uso);
+  // l'effetto dura un secondo e viene rinnovato: se la pagina si blocca, il volante si spegne da solo
+  const parti = () => ((partito = performance.now()), manda(R.azione, u => (u === PID + 0x22 ? blocco : u === PID + 0x7c ? 1 : u === PID + 0x79)));
+  return {
+    nome: 'standard',
+    async prepara() {
+      await comanda(0x9a); // azzera
+      await aspetta(60);
+      await comanda(0x99); // ferma gli effetti
+      await comanda(0x97); // accende il motore
+      await aspetta(30);
+      if (R.gain) await manda(R.gain, (u, i) => (u === PID + 0x7e ? massimo(i) : 0));
+      await d.sendFeatureReport(R.crea.reportId, componi(R.crea, u => u === PID + 0x26));
+      let stato = [];
+      for (let k = 0; k < 20; k++) {
+        await aspetta(15);
+        let v = await d.receiveFeatureReport(R.caricato.reportId);
+        // Chrome mette davanti il numero del messaggio
+        if (v.byteLength && v.getUint8(0) === R.caricato.reportId) v = new DataView(v.buffer, v.byteOffset + 1, v.byteLength - 1);
+        stato = leggi(R.caricato, v);
+        if (stato.some(x => x.uso === PID + 0x8c && (x.i.isArray || x.v))) break;
+        if (stato.some(x => [PID + 0x8d, PID + 0x8e].includes(x.uso) && (x.i.isArray || x.v))) throw new Error('il volante non ha accettato l\'effetto');
+        if (k === 19) throw new Error('il volante non conferma l\'effetto');
+      }
+      blocco = stato.find(x => x.uso === PID + 0x22)?.v || 1;
+      scrivi('Effetto creato, numero ' + blocco);
+      let gira = false;
+      await manda(R.effetto, (u, i) => {
+        if (u === PID + 0x22) return blocco;
+        if (u === PID + 0x26) return true; // forza costante
+        if (u === PID + 0x50) return 1000 * 10 ** (-3 - (i.unitExponent || -3)); // durata: 1 secondo
+        if (u === PID + 0x52) return massimo(i);
+        if (u === PID + 0x56) return 1;
+        // la prima voce «ordinale» è la direzione: est, come per tutti i volanti
+        if (u === 0x0a0001 && !gira) return (gira = true), i.logicalMinimum + (massimo(i) - i.logicalMinimum) / 4;
+        return 0;
+      });
+      await this.forza(0);
+      await parti();
+    },
+    async forza(x) {
+      await manda(R.costante, (u, i) => (u === PID + 0x22 ? blocco : u === PID + 0x70 ? x * massimo(i) : 0));
+      if (partito && performance.now() - partito > 400) await parti();
+    },
+    async ferma() {
+      await this.forza(0);
+      await comanda(0x99);
+      partito = 0;
+    },
+    riparti: parti
+  };
+}
+
+function fanatec(d) {
+  const r = tutte(d.collections)
+    .flatMap(c => c.outputReports || [])
+    .find(r => bit(r) === 56);
+  if (d.vendorId !== FANATEC || !r) return null;
+  const fini = FANATEC_FINI.includes(d.productId),
+    manda = (...b) => d.sendReport(r.reportId, new Uint8Array(7).map((_, i) => b[i] || 0));
+  return {
+    nome: 'Fanatec ' + (fini ? '16 bit' : '8 bit'),
+    prepara: () => manda(0x03, 0x08),
+    forza(x) {
+      if (!x) return manda(0x03, 0x08);
+      const n = limita(Math.round(x * 0x7fff), -0x8000, 0x7fff) + 0x8000;
+      return fini ? manda(0x01, 0x08, n & 255, n >> 8, 0, 0, 1) : manda(0x01, 0x08, n >> 8);
+    },
+    async ferma() {
+      await manda(0x03, 0x08);
+      await manda(0xf3);
+    },
+    riparti: () => {}
+  };
+}
+
+// ---------- la prova
+let volante = null, lingua = null, sterzo = null, tutto = null, giro = null;
+let segno = 0, modo = null, voglio = 0, mandata = 0, occupato = false, guasto = false, fermo = true;
+let arrivi = 0, invii = 0, attesa = 0, prima = performance.now(), sterzoPrima = 0;
+
+function arriva(e) {
+  arrivi++;
+  const r = tutte(volante.collections).flatMap(c => c.inputReports || []).filter(r => r.reportId === e.reportId).sort((a, b) => bit(b) - bit(a))[0];
+  if (!r) return;
+  const x = leggi(r, e.data).find(v => v.uso === 0x010030);
+  if (x) sterzo = (2 * (x.v - x.i.logicalMinimum)) / (massimo(x.i) - x.i.logicalMinimum) - 1;
+  tutto = r;
+}
+const tetto = () => $('forza').value / 100;
+
+// ogni 8 ms: calcola la forza, la fa salire piano e la manda
+async function batti() {
+  if (!lingua || occupato || guasto || fermo) return;
+  const t = performance.now(), F = tetto();
+  let f = 0;
+  if (modo === 'verso') f = voglio;
+  else if (modo === 'sx') f = -F * segno;
+  else if (modo === 'dx') f = F * segno;
+  else if (modo === 'cordolo') f = F * (Math.sin((t / 1000) * 2 * Math.PI * 22) > 0 ? 1 : -1);
+  else if (modo === 'molla' && sterzo !== null) {
+    // torna al centro, con un freno sulla velocità perché non oscilli
+    f = limita(-sterzo * 6 - (sterzo - sterzoPrima) * 25, -1, 1) * F * segno;
+  }
+  if (sterzo !== null) sterzoPrima = sterzo;
+  mandata = modo === 'cordolo' || !modo ? f : mandata + limita(f - mandata, -0.012, 0.012);
+  mandata = limita(mandata, -0.3, 0.3);
+  occupato = true;
+  const da = performance.now();
+  try {
+    await lingua.forza(mandata);
+    invii++;
+    attesa += performance.now() - da;
+  } catch (e) {
+    guasto = true;
+    esito('Il volante ha smesso di accettare la forza: ' + e.message, true);
+    apri(false);
+  }
+  occupato = false;
+}
+const apri = (prove = segno) => {
+  $('s-sterzo').inert = !volante;
+  $('s-verso').inert = !lingua || guasto;
+  $('s-prove').inert = !prove || guasto;
+};
+function mostraModo() {
+  for (const id of ['molla', 'cordolo']) {
+    $(id).classList.toggle('acceso', modo === id);
+    $(id).setAttribute('aria-pressed', modo === id);
+  }
+}
+async function scegli(m) {
+  if (!lingua || guasto) return;
+  if (m && !modo) scrivi('Prova: ' + m + ', forza ' + $('forza').value + '%');
+  if (fermo) {
+    fermo = false;
+    try {
+      await lingua.riparti();
+    } catch (e) {
+      scrivi('Ripartenza non riuscita: ' + e.message);
+    }
+  }
+  modo = m;
+  mostraModo();
+}
+async function stacca() {
+  modo = null;
+  voglio = mandata = 0;
+  fermo = true;
+  mostraModo();
+  if (!lingua) return;
+  for (let k = 0; occupato && k < 50; k++) await aspetta(4);
+  await lingua.ferma().catch(e => scrivi('Fermata non riuscita: ' + e.message));
+}
+
+async function collega() {
+  if (!navigator.hid) return esito('Questo browser non parla coi volanti: servono Chrome o Edge sul PC.', true);
+  let lista;
+  try {
+    lista = await navigator.hid.requestDevice({
+      filters: [{ vendorId: MOZA }, { vendorId: FANATEC }, { usagePage: 0x0f }]
+    });
+  } catch (e) {
+    return esito('Chrome non ha aperto la scelta del volante: ' + e.message, true);
+  }
+  if (!lista.length) return esito('Nessun volante scelto.', true);
+  await stacca();
+  clearInterval(giro);
+  volante?.removeEventListener('inputreport', arriva);
+  await volante?.close().catch(() => {});
+  volante = lingua = sterzo = null;
+  segno = 0;
+  guasto = false;
+  for (const d of lista) {
+    scrivi(`Trovato: ${d.productName} (${d.vendorId.toString(16)}:${d.productId.toString(16)})`);
+    scrivi(descrivi(d));
+  }
+  const d = lista.find(standard) || lista.find(fanatec) || lista[0],
+    l = standard(d) || fanatec(d);
+  try {
+    if (!d.opened) await d.open();
+  } catch (e) {
+    apri();
+    return esito('Il volante è visto ma non si apre (' + e.message + '). Chiudi gli altri giochi e riprova.', true);
+  }
+  volante = d;
+  d.addEventListener('inputreport', arriva);
+  try {
+    if (!l) throw new Error('non trovo i messaggi della forza');
+    await l.prepara();
+    await l.ferma();
+    lingua = l;
+    giro = setInterval(batti, 8);
+    esito(`${d.productName} collegato, lingua «${l.nome}». Prova lo sterzo, poi la spinta leggera.`);
+  } catch (e) {
+    await l?.ferma().catch(() => {});
+    esito(`${d.productName}: lo sterzo si legge, la forza no (${e.message}). Mandami il resoconto.`, true);
+  }
+  apri();
+}
+const descrivi = d =>
+  tutte(d.collections)
+    .map(c => {
+      const pezzi = NOMI.flatMap(n =>
+        (c[n] || []).map(r => `${n[0].toUpperCase()}${r.reportId}:` + r.items.map(i => {
+          const u = usi(i).map(x => x.toString(16));
+          return `${i.reportSize}x${i.reportCount}${i.isConstant ? 'c' : i.isArray ? 'a' : ''}[${i.logicalMinimum},${i.logicalMaximum}]${u.length > 13 ? u[0] + '-' + u.at(-1) : u}`;
+        }).join(' '))
+      );
+      return `  ${c.usagePage.toString(16)}/${c.usage.toString(16)} ${pezzi.join(' | ')}`;
+    })
+    .join('\n');
+
+async function provaVerso() {
+  if (sterzo === null) return esito('Non leggo ancora lo sterzo: giralo un poco e riprova.', true);
+  $('verso').disabled = true;
+  segno = 0;
+  apri();
+  const da = sterzo;
+  let mosso = 0;
+  // sale piano fino al 15% e si ferma appena il volante si muove
+  await scegli('verso');
+  for (let k = 0; k < 40 && modo === 'verso'; k++) {
+    voglio = Math.min(0.15, 0.03 + k * 0.006);
+    await aspetta(20);
+    mosso = sterzo - da;
+    if (Math.abs(mosso) > 0.012) break;
+  }
+  const fermato = modo !== 'verso';
+  await stacca();
+  $('verso').disabled = false;
+  if (fermato) return esito('Prova fermata.');
+  if (guasto) return;
+  if (Math.abs(mosso) < 0.004) esito('Il messaggio è partito ma il volante non si è mosso. Riprova con le mani più leggere; se hai sentito una spinta, scrivimelo.', true);
+  else {
+    segno = Math.sign(mosso);
+    esito('Funziona: il volante si è mosso da solo! Ora le prove del punto 3.');
+  }
+  scrivi(`Spostamento ${mosso.toFixed(4)}, verso ${segno}`);
+  apri();
+}
+
+$('collega').onclick = collega;
+$('verso').onclick = provaVerso;
+$('ferma').onclick = stacca;
+$('forza').oninput = () => ($('quanto').textContent = $('forza').value + '%');
+for (const id of ['sx', 'dx']) {
+  $(id).onpointerdown = e => {
+    $(id).setPointerCapture(e.pointerId);
+    scegli(id);
+  };
+  $(id).onpointerup = $(id).onpointercancel = $(id).onlostpointercapture = () => modo === id && stacca();
+}
+for (const id of ['molla', 'cordolo']) $(id).onclick = () => (modo === id ? stacca() : scegli(id));
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' && e.code !== 'Escape') return;
+  e.preventDefault();
+  stacca();
+}, true);
+// Spazio non deve premere anche il tasto su cui si era
+addEventListener('keyup', e => e.code === 'Space' && e.preventDefault(), true);
+addEventListener('blur', stacca);
+addEventListener('pagehide', stacca);
+document.addEventListener('visibilitychange', () => document.hidden && stacca());
+navigator.hid?.addEventListener('disconnect', e => {
+  if (e.device !== volante) return;
+  clearInterval(giro);
+  volante = lingua = sterzo = null;
+  modo = null;
+  segno = 0;
+  mostraModo();
+  esito('Volante scollegato.', true);
+  apri();
+});
+$('copia').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('resoconto').value);
+    $('copia').textContent = 'Copiato';
+  } catch {
+    $('resoconto').select();
+    $('copia').textContent = 'Premi Ctrl+C';
+  }
+  setTimeout(() => ($('copia').textContent = 'Copia il resoconto'), 2000);
+};
+
+let visti = '';
+setInterval(() => {
+  if (sterzo !== null) $('ago').style.left = 50 + sterzo * 50 + '%';
+  const lista = [...(navigator.getGamepads?.() || [])].filter(Boolean);
+  $('pads').replaceChildren(
+    ...(lista.length
+      ? lista.map(p => {
+          const riga = document.createElement('div'),
+            giu = p.buttons.flatMap((b, i) => (b.pressed ? i : []));
+          riga.textContent = `${p.id} · assi ${p.axes.map(a => a.toFixed(2)).join('  ')} · tasti ${giu.join(', ') || 'nessuno'}`;
+          return riga;
+        })
+      : ['Niente, per ora.'])
+  );
+  const ora = lista.map(p => `${p.id}, ${p.axes.length} assi, ${p.buttons.length} tasti`).join('; ');
+  if (ora !== visti) scrivi('Pad visti da Chrome: ' + ((visti = ora) || 'nessuno'));
+}, 50);
+let detto = false;
+setInterval(() => {
+  const s = (performance.now() - prima) / 1000;
+  if (volante) {
+    $('letture').textContent = `Sterzo ${sterzo === null ? 'non letto' : (sterzo * 100).toFixed(1) + '%'} · ${Math.round(arrivi / s)} letture al secondo`;
+    $('tempi').textContent = invii ? `${Math.round(invii / s)} messaggi di forza al secondo, ${(attesa / invii).toFixed(1)} ms l'uno` : '';
+    if (invii > 50 && !detto) (detto = true), scrivi($('letture').textContent + ' · ' + $('tempi').textContent);
+  }
+  arrivi = invii = attesa = 0;
+  prima = performance.now();
+}, 1000);
+apri();
+</script>
+</body>
+</html>

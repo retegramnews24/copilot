@@ -1183,6 +1183,17 @@ partenza lanciata da dietro il traguardo da soli; nella gara la partenza da ferm
 verde; 7 secondi dal «Via!» alla luce verde; tetto di 6 minuti a giro e di 3 minuti dopo la fine del miglior giro;
 durante una corsa il menu non ferma l'auto (gli altri continuano a correre).
 
+## Volante (30 dicembre 2026, solo pagina di prova)
+
+- **Pagina:** `anteprima/_prova-volante.html`, un file solo: va bene anche col doppio clic. Solo Chrome o Edge sul PC (WebHID).
+- **Due lingue:** standard USB HID PID (Moza e altri), coi messaggi costruiti dalla descrizione che dà il volante; Fanatec, messaggi
+  di 7 byte presi dal driver aperto per Linux (`gotzl/hid-fanatecff`). Provate solo con volanti finti.
+- **Il verso della forza si misura:** una spinta leggera e si guarda dove va lo sterzo. Senza, la molla può scappare dal centro.
+- **Sicurezza:** forza massima 30% (di partenza 15%), sale piano, si stacca col tasto rosso, Spazio, Esc o cambiando finestra. Con la
+  lingua standard l'effetto dura un secondo e va rinnovato; con Fanatec no: se la pagina si blocca può restare l'ultima forza.
+- **Nel gioco (da fare):** scelta di sterzo, gas e freno, e sterzo diretto: oggi `fisica-pista.js` ha aiuti e una velocità massima
+  di sterzata pensati per la levetta.
+
 ## Da fare
 
 - **Prova su staging con più telefoni** (anche col telefono vero: fotogrammi, calore, tasti a schermo col dito).

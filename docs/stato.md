@@ -20,6 +20,10 @@ giochi).
   giochi: 16.19, 16.20, 16.27, 16.35; `docs/prestazioni.md`, «Giro 6 dell'Area 16»), tranne le due scelte che aspettano il
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
+- **Volante col force feedback in Binotto GT (30 dicembre 2026, chiesto dal proprietario; nel circolo ci sono Moza e Fanatec):** passo 1,
+  pagina di prova `anteprima/_prova-volante.html`, da aprire sul PC anche col doppio clic (`docs/binotto-gt.md`, «Volante»). Collaudata
+  solo con volanti finti. **Da provare:** un Moza e un Fanatec veri; serve il «Resoconto per Claude» di ognuno. Nel gioco non c'è
+  ancora niente. Dopo: sterzo e pedali, poi il force feedback se la prova va bene.
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
   deve sentire anche se in Lobby suonava il jukebox; sala poker con radio, televisore e caminetto accesi: aprendo un gioco o
   riducendo l'app a icona tacciono, tornando ripartono; una partita a biliardo; Zona Operativa online in due.
