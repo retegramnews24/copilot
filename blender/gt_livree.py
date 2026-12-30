@@ -893,6 +893,64 @@ def arancio_ala(P, vista):
     return ala_e_specchi(P, vista, ARANCIO_V, ROSSO_V, ROSSO_V, BIANCO_L, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 7, «gialla», numero 19
+# Giallo fluo davanti, tetto e coda neri; tra i due un retino di punti che crescono fino a coprire tutto. Specchietti viola.
+FLUO = (.840, .930, .060)
+
+
+def retino(a, b, quanto, passo=.034):  # punti in diagonale; quanto: 0 = niente, 1 = tutto coperto
+    c = passo / math.sqrt(2)
+    u, v = (a + b) / math.sqrt(2), (a - b) / math.sqrt(2)
+    d = np.hypot((u / passo % 1 - .5), (v / passo % 1 - .5)) * passo
+    return liscio(np.clip(quanto, 0, 1.05) * c - d) * (quanto > .10)
+
+
+def gialla_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax, pelle_z = abs(x), q.alza()
+    q.C[:] = FLUO
+    # cofano: nero al centro, che si scioglie nei punti verso i parafanghi
+    w = np.interp(y, [-1.95, -1.50, -.80], [.27, .36, .44])
+    cofano = (y < -.62) & (z > .44)
+    q.tinta(NERO_L, retino(x, y, np.minimum(1.05 - (ax - w) / .17, (y + 1.985) / .10), .028) * cofano)
+    # angoli del paraurti: punti che salgono dal basso
+    angolo = (y < -1.55) & (z < .40) & (ax > .60)
+    q.tinta(NERO_L, retino(y, z, (.350 - z) / .15, .026) * angolo)
+    # tetto nero, col filo giallo che resta sul bordo
+    tetto = (z > .90) & (y > -.45) & (y < 1.62)
+    t = np.interp(y, [-.45, .2, .9, 1.6], [.66, .585, .555, .47])
+    q.tinta(NERO_L, liscio(t - ax) * tetto)
+    # dietro: il nero arriva a punti da dietro la porta
+    dietro = (ax > .55) & (y > .2) & ~(tetto & (ax < t))
+    q.tinta(NERO_L, retino(y, pelle_z, (y - .52 - (.80 - pelle_z) * .55) / .62, .040) * dietro)
+    q.C[(ax <= .55) & (y > 1.0) & ~tetto] = NERO_L
+    q.C[(y > 1.95) & (z > .33)] = NERO_L
+    q.scrivi(FLUO, 'su_die', parola('19', .13, .2), (0, -.42), .36, solo=tetto)
+    q.scrivi(FLUO, 'su_die', parola('BINOTTOLAND', .12), (0, -.155), .050, .62, solo=tetto)
+    q.scrivi(FLUO, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=(z > .70) & (y > 1.55))
+    alto_ = (z > .55) & (y < -.7)
+    q.scrivi(FLUO, 'su_dav', parola('19'), (0, -1.150), .120, solo=alto_)
+    strisce3(q, 'su_dav', (0, -1.275), .040, colori=(FLUO,) * 3, solo=alto_)
+    q.scrivi(NERO_L, 'su_dav', parola('BINOTTO'), (0, -2.055), .072, .42, solo=(z > .48) & (y < -1.89))
+    for v in (-1, 1):
+        q.scrivi(ROSSO_V, 'dav', parola('BINOTTO'), (v * .605, .402), .042, .26, solo=y < -1.9)
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(NERO_L, liscio(.226 + .06 * np.clip(y + .3, 0, 1.2) - z) * basso)
+        q.scrivi(FLUO, come, parola('BINOTTOLAND'), (v * .02, .158), .036, solo=basso)
+        q.scrivi(ROSSO_V, come, parola('BINOTTO'), (v * .035, .715), .088, .70, solo=lato_ & (y > -.72) & (y < .53))
+        for j in range(3):  # tre graffi gialli sul paraurti dietro
+            q.dipingi(FLUO, come, lati([(0, 0), (.040 - .008 * j, 0), (.040 - .008 * j + .16, .34), (.16, .34)]) * (v, 1), dove=(v * (1.70 + .080 * j), .20), solo=lato_ & (y > 1.6) & (z < .56))
+    comuni(q, '19', NERO_L, np.where((y > 0)[:, None], np.array(BIANCO_L, np.float32), np.array(NERO_L, np.float32)), vetro=(NERO_L, FLUO))
+    return q.C
+
+
+def gialla_ala(P, vista):
+    return ala_e_specchi(P, vista, None, NERO_L, VIOLA, FLUO, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -936,6 +994,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.800, .805, .815), .28, .2),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .62, .05), .08, 0)},
+    },
+    'gialla': {
+        'titolo': 'Gialla, numero 19',
+        'corpo': gialla_corpo, 'pezzi': gialla_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.80, .45, 1.0), .08, 0)},
     },
 }
 
