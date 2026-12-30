@@ -138,6 +138,18 @@ giochi).
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 
+- **Livree della GT di Binotto GT (decise dal proprietario, 30 dicembre 2026; in corso solo i disegni in Blender):** tre livree,
+  **Menta 46** (c'è già), **Azzurra 92**, **Rosa 85**. Ispirate alle foto del proprietario ma senza marchi veri: solo Binotto, Sbinno e
+  Binottoland. La forma dell'auto non si tocca (`blender/gt_livree.py`, elenco `LIVREE`).
+  - **Azzurra 92:** azzurro acceso, tetto nero, cofano nero al centro con frecce e righe bianche, specchietti viola, ala nera con
+    scritta bianca, riflesso azzurro nei fari.
+  - **Rosa 85:** muso e tetto bianchi, fianchi e coda magenta, cofano con fascia magenta e nera, specchietti e ala magenta, scritta
+    dell'ala chiara, riflesso rosa nei fari.
+  - **Menu:** sotto «Auto», solo con la GT, tre riquadri con foto e nome; cambio immediato, scelta salvata sul dispositivo.
+  - **Online:** l'auto la sceglie chi crea la corsa, la livrea **ognuno la sua**, fino al via; due uguali sono permesse; chi ha
+    l'app vecchia appare con la menta.
+  - **Peso:** all'avvio si scarica solo la menta, le altre quando servono; sul telefono disegni più piccoli.
+  - **Ordine:** prima l'Azzurra in Blender, poi col sì del proprietario la Rosa; menu e corse online solo quando lo dice lui.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
