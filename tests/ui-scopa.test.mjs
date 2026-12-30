@@ -16,6 +16,8 @@ import {drawTrial} from '../public/moto-trial/render.js';
 import * as trialPhysics from '../public/moto-trial/physics.js';
 import {newMatch,movePaddle,stepMatch,paddlePositions,width,height,radius} from '../public/arcade/pong-physics.js';
 import {createNumberGame,canMerge,mergeNumbers} from '../public/arcade/number-connect-rules.js';
+// il tetto dei 60 disegni al secondo (tests/binotto-gt-ritmo.test.mjs) qui è spento: le prove disegnano a mano con un orologio finto
+const creaRitmo=()=>()=>true;
 const source=await fs.readFile('public/app.js','utf8');
 const exposed='\nwindow.__qa={render,createGame,showLobby,openRoom,selectPage,canMove};';
 const importLines=/^import .+;$/gm;
@@ -428,7 +430,7 @@ const trialHtml=await fs.readFile('public/moto-trial/index.html','utf8');
 const trialOptions={runScripts:'outside-only',pretendToBeVisual:true};
 const trialDom=new JSDOM(trialHtml,{...trialOptions,url:'https://unit.test/moto-trial/index.html?course=4'});
 const trial=trialDom.window, trialGet=id=>trial.document.getElementById(id);
-Object.assign(trial,trialPhysics,{CAMPAIGN_LENGTH,drawTrial,applyInsets(){}});
+Object.assign(trial,trialPhysics,{CAMPAIGN_LENGTH,creaRitmo,drawTrial,applyInsets(){}});
 trial.AudioContext=class{constructor(){throw Error('Audio blocked by the webview')}};
 const trialAudioScript='const soundAllowed=()=>true;\n'+(await fs.readFile('public/moto-trial/audio.js','utf8')).replace(/^import .*\r?\n/m,'').replace('export class','class')+'\nwindow.TrialAudio=TrialAudio;';
 trial.eval(trialAudioScript);
@@ -500,7 +502,7 @@ assert.match(trialGet('description').textContent,/0 cadute/);
 trialDom.window.close();
 const raceDom=new JSDOM(trialHtml,{...trialOptions,url:'https://unit.test/moto-trial/index.html?multiplayer=1'});
 const raceWindow=raceDom.window,raceGet=id=>raceWindow.document.getElementById(id);
-Object.assign(raceWindow,trialPhysics,{CAMPAIGN_LENGTH,drawTrial,applyInsets(){},matchMedia:()=>({matches:false})});
+Object.assign(raceWindow,trialPhysics,{CAMPAIGN_LENGTH,creaRitmo,drawTrial,applyInsets(){},matchMedia:()=>({matches:false})});
 raceGet('trail').getContext=()=>null;
 raceWindow.eval(trialAudioScript);
 raceWindow.eval(trialScript+'\nwindow.__raceTest={receive:receiveRace,mode:()=>mode,tick:()=>tick(lastFrame+32),bike:()=>bike};');
@@ -519,7 +521,7 @@ console.log('PASS Moto Trial UI: launch and exit bridge, Space, two-finger throt
 
 await part('Golf',async()=>{
 const golfHtml=await fs.readFile('public/golf/index.html','utf8');
-const golfBundle=await build({stdin:{contents:(await fs.readFile('public/golf/game.js','utf8'))+'\nwindow.__golf={state:()=>state,camera:()=>camera,draw};',
+const golfBundle=await build({stdin:{contents:(await fs.readFile('public/golf/game.js','utf8')).replace(/^import \{ creaRitmo \} from .*$/m,'const creaRitmo=()=>()=>true;')+'\nwindow.__golf={state:()=>state,camera:()=>camera,draw};',
  resolveDir:process.cwd()+'/public/golf'},bundle:true,write:false,format:'iife',platform:'browser'});
 function golfFixture(search='',outfit=null){
  const instance=new JSDOM(golfHtml,{url:'https://unit.test/golf/'+(search||'?campaign=coast'),runScripts:'outside-only',pretendToBeVisual:true});
