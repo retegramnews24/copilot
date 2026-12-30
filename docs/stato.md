@@ -5,11 +5,14 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 27 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 30 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## In corso
 
+- **Tutto il lavoro di Binotto GT qui sotto è su `main` con la 1.1.37** (30 dicembre 2026, su richiesta del proprietario,
+  «porta tutto su main»): dove una voce dice «su `staging`, non su `main`» o «serve un altro sì» vale la situazione di prima.
+  Le voci «Da provare» restano da provare, adesso sull'app vera.
 - **Asfalto nuovo di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** grana fine col rilievo, macchie, rattoppi e
   gomma lungo la traiettoria, su tutte le piste, col dettaglio Medio e Alto (`docs/binotto-gt.md`, «Asfalto»). La grana
   nuova è anche su vie di fuga (vernici comprese) e corsia dei box. Provato
@@ -74,7 +77,7 @@ giochi).
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 
-- **GT nuova di Binotto GT, rifatta da zero in Blender (27 dicembre 2026), non ancora nel gioco:** `blender/gt-nuova.blend`,
+- **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
   veri. **Approvati:** forma, splitter, fari, passaruota, ruote, tutto il davanti (paraurti, alette, cofano aperto, sfoghi,
@@ -128,7 +131,10 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
+- `main` e `staging`: **1.1.37** (30 dicembre 2026, su richiesta del proprietario, «controlla staging e porta tutto su
+  main»): Binotto GT con le piste vere e quelle nuove, fisica nuova della GT, luci e notte, asfalto, barriere e cordoli
+  nuovi, GT con la livrea menta. Prima del rilascio passate in locale tutte le prove, pagine nel browser comprese.
+- Prima la **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
   rinfrescati, col punteggio solo nel tavolo. Prove di GitHub verdi, sull'app vera dal 26 dicembre alle 03:11 UTC. **Da
   provare:** la partita in due col server vero. Partite lunghe rosse per un arrotondamento nella prova (palla ferma al
   limite di 9 m/s), non nel gioco: corretta su `staging`, arriva su `main` col prossimo rilascio.
