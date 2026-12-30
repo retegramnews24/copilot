@@ -6,6 +6,7 @@
 // Le mie carte coperte arrivano solo a me (mie); quelle degli altri sono dorsi finché non si scoprono.
 // creaPoker({tavolo, app}) → {update(dt, posto, vicino), state(msg)}: posto è la poltroncina dove sono seduto (0-5) o
 // -1; vicino: sono nella sala.
+import { allaFine } from '../vita.js?v=d8b7afe642';
 import * as THREE from 'three';
 import { makeCard, ficheBlackjack } from './blackjack.js?v=467167b2cc';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
@@ -93,6 +94,7 @@ export function creaPoker({ tavolo, app }) {
 
   // ---------- suoni: la carta che scivola, la fiche ----------
   let actx = null;
+  allaFine(() => actx?.close());
   function fruscio(dur = 0.12, f = 2400, gain = 0.16) {
     if (!soundAllowed() || document.hidden) return;
     try {

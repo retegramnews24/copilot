@@ -212,6 +212,10 @@ export class Table3D {
     r.toneMappingExposure = 0.95;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // le ombre si rifanno solo quando si sposta qualcosa che ne fa (ombreFerme): tavolo e lampade non si muovono mai
+    r.shadowMap.autoUpdate = false;
+    this.ombre = [];
+    r.domElement.addEventListener('webglcontextrestored', () => { this.ombre = []; });
     host.appendChild(r.domElement);
 
     this.scene = new THREE.Scene();
@@ -246,6 +250,7 @@ export class Table3D {
   // ---------- qualità grafica ----------
   setQuality(q) {
     this.quality = q;
+    this.ombre = []; // mappe nuove: da rifare
     const r = this.renderer;
     const dpr = window.devicePixelRatio || 1;
     r.setPixelRatio(Math.min(dpr, q === 'alta' ? 2 : q === 'media' ? 1.5 : 1));
@@ -803,6 +808,29 @@ export class Table3D {
     this.goal.tx = x + dx * 0.35; this.goal.tz = z + dz * 0.35;
   }
 
+  // la telecamera sta ancora andando dove deve?
+  cameraInMoto() {
+    const c = this.cam, g = this.goal;
+    return Math.abs(Math.sin((g.yaw - c.yaw) / 2)) + Math.abs(g.pitch - c.pitch) + Math.abs(g.dist - c.dist) + Math.abs(g.tx - c.tx) + Math.abs(g.tz - c.tz) > 1e-3;
+  }
+
+  // tutto quello che fa ombra e può muoversi (bilie, birilli, stecca, tavolo cambiato) è dov'era all'ultima ombra?
+  ombreFerme() {
+    const ora = this._ombre || (this._ombre = []), prima = this.ombre;
+    ora.length = 0;
+    ora.push(this.tableGroup.children[0]?.id || 0, this.tableGroup.children.length);
+    for (const g of [this.ballGroup, this.pinGroup, this.cuePivot]) {
+      if (!g) continue;
+      ora.push(g.id);
+      if (!g.visible) continue;
+      g.updateMatrixWorld();
+      g.traverseVisible((o) => { if (o.castShadow) { const e = o.matrixWorld.elements; ora.push(o.id, e[12], e[13], e[14]); if (g !== this.ballGroup) ora.push(e[0], e[1], e[4], e[5], e[6]); } });
+    }
+    const ferme = ora.length === prima.length && ora.every((v, i) => v === prima[i]);
+    this.ombre = ora; this._ombre = prima;
+    return ferme;
+  }
+
   render(dt) {
     this.clock += dt;
     const k = 1 - Math.exp(-dt * 7);
@@ -821,6 +849,7 @@ export class Table3D {
     // insegne che respirano
     const f = 1.9 + Math.sin(this.clock * 2.1) * 0.15 + (Math.random() < 0.01 ? -0.8 : 0);
     this.signs[0].material.color.setScalar(f);
+    if (this.quality !== 'bassa' && !this.ombreFerme()) this.renderer.shadowMap.needsUpdate = true;
     if (this.composer && this.quality !== 'bassa') this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
   }
 

@@ -285,7 +285,10 @@ assert.equal(P(a).current, 'coltello');
   for (let k = 0; k < 4; k++) {
     room.spawn(P(a));
     viste.push(P(a).current);
-    assert.ok(P(a).guns.baretta && P(a).guns.coltello && P(a).guns[P(a).current], 'pistola, coltello e principale');
+    assert.ok(
+      P(a).guns.baretta && P(a).guns.coltello && P(a).guns[P(a).current],
+      'pistola, coltello e principale'
+    );
   }
   assert.equal(new Set(viste).size, 4, 'quattro rinascite, quattro armi diverse: ' + viste.join(', '));
   assert.equal(giro.indexOf(viste[1]), (giro.indexOf(viste[0]) + 1) % 4, 'in ordine di giro');
@@ -363,7 +366,10 @@ assert.equal(fresh.players.size, 1, 'ricostruito');
   const x0 = P(s).body.x;
   drive(s, 60, { fwd: 1, yaw: -Math.PI / 2, bits: BIT.scope });
   const walked = Math.abs(P(s).body.x - x0);
-  assert.ok(walked < PLAYER.aim * 1.1 && walked > PLAYER.aim * 0.6, 'mirando in 1 s: ' + walked.toFixed(2) + ' m');
+  assert.ok(
+    walked < PLAYER.aim * 1.1 && walked > PLAYER.aim * 0.6,
+    'mirando in 1 s: ' + walked.toFixed(2) + ' m'
+  );
   s.readyState = 3;
   room.close(s);
 }
@@ -408,6 +414,34 @@ clock += ZONA.tick;
 range.tick();
 const far = r2.last().p.find(p => p[0] === 'tg:5');
 assert.ok(far[1] <= 40 && far[2] <= 10 && far[3] >= -80);
+// ---------- messaggi brevi: nomi e punteggi solo quando cambiano (docs/prestazioni.md, «Giro 6 dell'Area 16») ----------
+{
+  const passo = (n = 1) => {
+    for (let i = 0; i < n; i++) ((clock += ZONA.tick), range.tick());
+  };
+  range.message(r1, '{"t":"brevi"}');
+  r1.sent.length = r2.sent.length = 0;
+  passo();
+  assert.equal(r1.last().sc.length, 2, 'la prima volta arriva tutto');
+  range.message(r1, JSON.stringify({ t: 'posa', p: [2, 0, -5, 0, 0, 4, 0] }));
+  passo();
+  assert.equal(r1.last().sc, undefined, 'nomi uguali: non si rimandano');
+  assert.ok(r1.last().p.length && r1.last().ev, 'posizioni ed eventi sempre');
+  assert.equal(r2.last().sc.length, 2, 'chi non li ha chiesti riceve tutto');
+  r1.sent.length = r2.sent.length = 0;
+  passo(40); // due secondi fermi
+  assert.ok(
+    r1.sent.length >= 1 && r1.sent.length <= 3,
+    'tutti fermi: circa una volta al secondo, ' + r1.sent.length
+  );
+  assert.equal(r2.sent.length, 40);
+  range.message(r2, JSON.stringify({ t: 'spara', w: 'tuono' }));
+  passo();
+  assert.ok(
+    r1.last().ev.some(e => e.e === 'spara'),
+    'uno sparo arriva subito'
+  );
+}
 // dopo un risveglio la stanza si ricorda che è il poligono
 const again = new ZonaRoom(ctx, {}, { now: () => clock, autoTick: false });
 again.sync();

@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { APERTO, eventoAdesso } from '../portale-orario.js?v=40ca64e936';
 import { GIUNTO, PARTENZA, PASSO, R, VELOCITA, avanza, percorso } from './scivolo-percorso.js?v=d954430930';
 import { MURI, PAVIMENTO } from './scivolo-posti.js?v=d5996aed1f';
-import { animateCharacter } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { animateCharacter } from '../personaggio/personaggio.js?v=f4c2496ba4';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { creaSuoniScivolo } from './scivolo-suoni.js?v=04001dd339';
 

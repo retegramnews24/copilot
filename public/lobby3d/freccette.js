@@ -7,11 +7,12 @@
 // punto in cui si pianta la freccia va al server (server/club/freccette-hub.js), che conta e lo manda a tutti: gli
 // altri telefoni rifanno il volo fino a quel punto. Lo schermo della nicchia scrive i punti da solo.
 // createFreccette(deps) → { spots, seat(i), update(dt, pos), view(), tap(x, y, rect), state(msg), leave(), copre(id) }
+import { allaFine } from '../vita.js?v=d8b7afe642';
 import * as THREE from 'three';
 import * as R from '../freccette-regole.js?v=83eb097f83';
 import * as V from '../freccette-volo.js?v=5ac5b2bf11';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
-import { ANGOLO } from './sala-freccette.js?v=53e30c21a4';
+import { ANGOLO } from './sala-freccette.js?v=35b8f01e8b';
 
 const { H_BULL, Z_FACCIA, Z_CONTORNO, Z_OCHE, G } = V;
 const DOPO_TIRO = 1.6, // s: come il server (freccette-partita.js, DOPO_TIRO e CAMBIO), con un filo di margine
@@ -57,6 +58,7 @@ export function createFreccette({
   const stile = document.createElement('style');
   stile.textContent = STILE;
   document.head.append(stile);
+  allaFine(() => stile.remove());
   const manda = (action, b = {}) => send({ type: 'freccette', action, ...b });
   const nome = id => (String(id) === String(myId()) ? 'tu' : nameOf(id) || 'un amico');
 

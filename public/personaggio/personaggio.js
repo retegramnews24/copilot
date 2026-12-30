@@ -4,7 +4,7 @@
 // Ogni parte ha il suo perno: testa (collo), busto, braccia con il gomito (braccio + avambraccio), gambe con il
 // ginocchio (coscia + stinco). Così cammina piegando le ginocchia, si abbassa, si siede, si para e tiene le manopole.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { CAPI, normalizeCapi } from '../appearance.js?v=44261e149e';
 
 export const SPEED = 3.1;

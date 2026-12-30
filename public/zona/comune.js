@@ -5,6 +5,25 @@ import * as THREE from 'three';
 
 export const $ = id => document.getElementById(id);
 
+// Le scritte a schermo si aggiornano a ogni fotogramma: si toccano solo quando cambiano davvero (vedi.js; per l'HTML si
+// ricorda l'ultimo scritto, che nessun altro cambia)
+const scritto = new Map();
+export function html(id, testo) {
+  if (scritto.get(id) === testo) return;
+  scritto.set(id, testo);
+  $(id).innerHTML = testo;
+}
+// i quattro trattini del mirino, larghi quanto la dispersione
+let largo = null;
+export function mirino(gap) {
+  if (gap === largo) return;
+  largo = gap;
+  $('m-s').style.left = -gap - 8 + 'px';
+  $('m-d').style.left = gap + 'px';
+  $('m-a').style.top = -gap - 8 + 'px';
+  $('m-b').style.top = gap + 'px';
+}
+
 const SETTINGS_KEY = 'zona-impostazioni';
 export const settings = (() => {
   try {

@@ -1,5 +1,6 @@
 // Biliardo: collega sala 3D, fisica, regole delle quattro specialità, computer, comandi e partite online.
-import { Table3D, CLOTHS } from './scene3d.js?v=e437a05d73';
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
+import { Table3D, CLOTHS } from './scene3d.js?v=b2194fee0c';
 import * as P from './physics.js?v=dd1cfdd6c3';
 import * as E from './engine.js?v=d0a5b07be1';
 import { plan } from './ai.js?v=ab420e1272';
@@ -981,10 +982,24 @@ preview();
 toApp('ready');
 
 // ---------- ciclo principale ----------
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
+let forzaScritta = -1; // la barra si riscrive solo quando la forza cambia
+const pwFill = pw.querySelector('.fill'), pwKnob = pw.querySelector('.knob');
+// A riposo, 1,5 secondi dopo l'ultima cosa che si muove (dita, tasti, bilie, telecamera, mira dell'altro): 30 disegni al
+// secondo. Mai fermo: l'insegna respira e le buche da chiamare lampeggiano
+let mosso = 0, disegnato = 0;
+for (const tipo of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize']) addEventListener(tipo, () => { mosso = performance.now(); }, { capture: true, passive: true });
+const siMuove = () => phase === 'cpuAim' || phase === 'strike' || phase === 'shot' || falling.size > 0 || ptrs.size > 0 || charging || keys.ArrowLeft || keys.ArrowRight
+  || (phase === 'watch' && !!aimSeen && (Math.abs(wrap(aimSeen.a - aim.angle)) > 1e-3 || Math.abs(aimSeen.p - aim.power) > 1e-3)) || table.cameraInMoto();
 let last = performance.now();
 const H = P.H;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!ritmo(now)) return;
+  if (siMuove()) mosso = now;
+  if (now - mosso > 1500 && now - disegnato < 26) return;
+  disegnato = now;
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   let rotDt = 0;
@@ -1059,10 +1074,12 @@ function frame(now) {
     table.kitchen.visible = !!m.inHand && (m.inHand === 'kitchen' || m.inHand === 'throw') && aiming;
     if (aiming && phase !== 'watch') table.follow(c.x, c.z, aim.angle);
   }
-  const fill = pw.querySelector('.fill'), knob = pw.querySelector('.knob');
-  fill.style.height = aim.power * 100 + '%'; knob.style.top = aim.power * 100 + '%';
-  $('powPct').textContent = aim.power > 0.005 ? Math.round(aim.power * 100) + '%' : '';
-  pw.setAttribute('aria-valuenow', String(Math.round(aim.power * 100)));
+  if (aim.power !== forzaScritta) {
+    forzaScritta = aim.power;
+    pwFill.style.height = pwKnob.style.top = aim.power * 100 + '%';
+    $('powPct').textContent = aim.power > 0.005 ? Math.round(aim.power * 100) + '%' : '';
+    pw.setAttribute('aria-valuenow', String(Math.round(aim.power * 100)));
+  }
   table.render(dt);
 }
 requestAnimationFrame(frame);

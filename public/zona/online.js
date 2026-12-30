@@ -1,8 +1,9 @@
 // Zona Operativa, tappa 2: la partita online sulla mappa del deserto, Tutti contro tutti (docs/zona-operativa.md).
 // Qui si disegna e si comanda; chi colpisce chi, la salute, le armi a terra e il tempo li decide il server
 // (zona-server.js). Il collegamento passa dall'app (zona-link.js), il movimento si prevede con net.js.
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { Sky } from '../vendor/three/addons/objects/Sky.js';
 import {
@@ -23,12 +24,24 @@ import {
 import { BOXES, GROUND } from './map-deserto.js?v=8b1e6b7d98';
 import { createControls } from './controls.js?v=850958f1b4';
 import { createViewmodel } from './viewmodel.js?v=7fef4bb686';
-import { createNet, DT } from './net.js?v=ba2d34e023';
+import { createNet, DT } from './net.js?v=701ca0b93c';
 import * as sfx from './audio.js?v=dc402b51f0';
 
-import { $, settings, saveSettings, uiRefs, angleDiff, createLoad, createView } from './comune.js?v=093a623276';
+import { vedi, scrivi } from '../lobby3d/vedi.js?v=f5aa2c7c7c';
+import { creaBuchi } from './buchi.js?v=ec69f46c36';
+import {
+  $,
+  html,
+  mirino,
+  settings,
+  saveSettings,
+  uiRefs,
+  angleDiff,
+  createLoad,
+  createView
+} from './comune.js?v=a1d934e90c';
 // gli stessi numeri del server (zona-server.js): ordine delle armi e bit dei comandi
-import { createSoldiers, ARMI, COLORS } from './soldiers.js?v=a121bc0992';
+import { createSoldiers, ARMI, COLORS } from './soldiers.js?v=1397def758';
 const BIT = { jump: 1, crouch: 2, walk: 4, fire: 8, reload: 16, take: 32, scope: 64 };
 const TAKE = 1.4;
 
@@ -178,32 +191,7 @@ function setItems(list) {
 }
 
 // ---------- buchi dei colpi ----------
-const decals = [];
-const decalGeo = new THREE.CircleGeometry(0.025, 8);
-const decalMat = new THREE.MeshBasicMaterial({
-  color: 0x141210,
-  transparent: true,
-  opacity: 0.85,
-  depthWrite: false,
-  polygonOffset: true,
-  polygonOffsetFactor: -4
-});
-function decal(point, box) {
-  const faces = [
-    [Math.abs(point.x - box.min[0]), new THREE.Vector3(-1, 0, 0)],
-    [Math.abs(point.x - box.max[0]), new THREE.Vector3(1, 0, 0)],
-    [Math.abs(point.y - box.min[1]), new THREE.Vector3(0, -1, 0)],
-    [Math.abs(point.y - box.max[1]), new THREE.Vector3(0, 1, 0)],
-    [Math.abs(point.z - box.min[2]), new THREE.Vector3(0, 0, -1)],
-    [Math.abs(point.z - box.max[2]), new THREE.Vector3(0, 0, 1)]
-  ].sort((a, b) => a[0] - b[0]);
-  const n = faces[0][1];
-  const m = decals.length >= 100 ? decals.shift() : new THREE.Mesh(decalGeo, decalMat);
-  m.position.copy(point).addScaledVector(n, 0.003);
-  m.lookAt(point.clone().add(n));
-  scene.add(m);
-  decals.push(m);
-}
+const decal = creaBuchi(scene, 100);
 function decalAt([x, y, z]) {
   const p = new THREE.Vector3(x, y, z);
   const box = world
@@ -532,39 +520,41 @@ function table(rows, winner) {
 function updateHud(dt) {
   const w = WEAPONS[current];
   const g = guns[current];
-  $('salute-n').textContent = Math.max(0, Math.round(hp));
+  scrivi($('salute-n'), String(Math.max(0, Math.round(hp))));
   $('salute').classList.toggle('basso', hp <= 30);
-  $('arma-nome').textContent = w.name;
-  $('arma-colpi').innerHTML = w.melee ? '—' : g.ammo + ' <small>/ ∞</small>';
-  $('arma-stato').textContent =
-    g.reloading > 0 ? 'Ricarica…' : g.ammo === 0 && !w.melee ? 'R per ricaricare' : '';
-  $('tempo').hidden = false;
+  scrivi($('arma-nome'), w.name);
+  html('arma-colpi', w.melee ? '—' : g.ammo + ' <small>/ ∞</small>');
+  scrivi($('arma-stato'), g.reloading > 0 ? 'Ricarica…' : g.ammo === 0 && !w.melee ? 'R per ricaricare' : '');
+  vedi($('tempo'), false);
   // in alto: Blu · tempo · Rossa
-  $('tempo').innerHTML =
+  html(
+    'tempo',
     `<span class="sq-blu">BLU ${teamScore[0]}</span>` +
-    (phase === 'partita' ? clock(left) : phase === 'fine' ? 'Fine' : 'In attesa…') +
-    `<span class="sq-rossa">${teamScore[1]} ROSSA</span>`;
+      (phase === 'partita' ? clock(left) : phase === 'fine' ? 'Fine' : 'In attesa…') +
+      `<span class="sq-rossa">${teamScore[1]} ROSSA</span>`
+  );
   $('tempo').classList.toggle('poco', phase === 'partita' && left < 30000);
   // avviso: arma a terra vicina
   if (toastT > 0) toastT -= dt;
   const near = alive && nearItem();
   if (toastT <= 0) {
-    $('avviso').hidden = !near;
-    if (near)
-      $('avviso').textContent = (controls.touch ? 'PRENDI: ' : 'E: prendi ') + WEAPONS[near.kind].name;
+    vedi($('avviso'), !near);
+    if (near) scrivi($('avviso'), (controls.touch ? 'PRENDI: ' : 'E: prendi ') + WEAPONS[near.kind].name);
   }
-  $('t-prendi').hidden = !near || !controls.touch;
+  vedi($('t-prendi'), !near || !controls.touch);
   // morto: chi ti ha eliminato e quando si rinasce
-  $('morto').hidden = alive || phase === 'fine';
+  vedi($('morto'), alive || phase === 'fine');
   if (!alive)
-    $('morto').innerHTML =
+    html(
+      'morto',
       (killer ? 'Eliminato da <b>' + esc(names.get(killer) || 'qualcuno') + '</b>' : 'Eliminato') +
-      '<small>Rinasci tra ' +
-      Math.max(1, Math.ceil(respawnIn / 1000)) +
-      '</small>';
+        '<small>Rinasci tra ' +
+        Math.max(1, Math.ceil(respawnIn / 1000)) +
+        '</small>'
+    );
   // classifica: Tab, oppure a fine partita
   const showScore = tabHeld || phase === 'fine';
-  $('classifica').hidden = !showScore;
+  vedi($('classifica'), !showScore);
   if (showScore) {
     const rows = (
       results && phase === 'fine'
@@ -591,27 +581,26 @@ function updateHud(dt) {
       `<div><h3 style="color:${COLORS[n]}">${NAME[t]} · ${teamScore[n]}</h3>` +
       table(rows.filter(r => r.team === t)) +
       '</div>';
-    $('classifica').innerHTML =
+    html(
+      'classifica',
       '<h2>' +
-      head +
-      '</h2><div class="squadre">' +
-      side('blu', 0) +
-      side('rossa', 1) +
-      '</div>' +
-      (phase === 'fine' ? '<small>Tra poco una nuova partita</small>' : '');
+        head +
+        '</h2><div class="squadre">' +
+        side('blu', 0) +
+        side('rossa', 1) +
+        '</div>' +
+        (phase === 'fine' ? '<small>Tra poco una nuova partita</small>' : '')
+    );
   }
   // mirino
   const moving = Math.hypot(body.vx, body.vz) > 1;
   const gap = 4 + w.spread * 400 * (body.onGround ? (moving ? 2 : 1) : 3) * (body.crouch ? 0.7 : 1);
-  $('m-s').style.left = -gap - 8 + 'px';
-  $('m-d').style.left = gap + 'px';
-  $('m-a').style.top = -gap - 8 + 'px';
-  $('m-b').style.top = gap + 'px';
+  mirino(gap);
   const scoped = aiming() && current === 'falco';
-  $('cannocchiale').hidden = !scoped;
+  vedi($('cannocchiale'), !scoped);
   // mirando le mire dell'arma prendono il posto del mirino
   $('mirino').classList.toggle('nascosto', aimT > 0.5 || w.melee || !alive);
-  $('t-mira').hidden = w.melee || !controls.touch;
+  vedi($('t-mira'), w.melee || !controls.touch);
   $('t-mira').classList.toggle('on', controls.aim);
   $('mirino').classList.toggle('puntorosso', aimT > 0.5 && current === 'ruggito');
   if (markerT > 0 && (markerT -= dt) <= 0) $('segno').className = '';
@@ -723,8 +712,11 @@ function fixedStep() {
 // ---------- ciclo ----------
 let lastT = performance.now();
 let time = 0;
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!ritmo(now)) return;
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   time += dt;
@@ -752,7 +744,9 @@ function frame(now) {
   const scoped = aim && current === 'falco';
   // Falco: cannocchiale ×4 subito; Ruggito: vista normale, lente ×1,5 dentro il mirino; le altre armi stringono la
   // vista poco a poco (×1,35)
-  const fov = scoped ? BASE_FOV / WEAPONS.falco.zoom : BASE_FOV / (1 + (current === 'ruggito' ? 0 : 0.35) * aimT);
+  const fov = scoped
+    ? BASE_FOV / WEAPONS.falco.zoom
+    : BASE_FOV / (1 + (current === 'ruggito' ? 0 : 0.35) * aimT);
   if (Math.abs(camera.fov - fov) > 0.01) {
     camera.fov = fov;
     camera.updateProjectionMatrix();

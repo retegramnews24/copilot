@@ -1,3 +1,4 @@
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
 import { CAMPAIGNS, COURSE_VERSION, DEFAULT_CAMPAIGN, campaignInfo, coursesFor, RADIUS, ballColors } from './courses.js?v=9eeb7374f6';
 import { makeMatch, startMatch, takeShot, advanceMatch, ballRolling, LIMIT } from './match.js?v=d7bb7fbc06';
@@ -178,7 +179,10 @@ function watchPlayer(p){
   return target;
 }
 const putText=(id,text)=>{const node=$(id);if(node.textContent!==text)node.textContent=text;};
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
 function draw(stamp=performance.now()){
+  if(!ritmo(stamp)){frame=requestAnimationFrame(draw);return;}
   if(state&&!online)advanceMatch(state,time());
   document.body.classList.toggle('golf-playing',state?.phase==='playing');
   const courses=coursesFor(state?state.courseVersion:COURSE_VERSION,state?.campaign);

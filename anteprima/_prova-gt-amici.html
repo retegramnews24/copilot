@@ -124,8 +124,10 @@
         ov.hidden = false;
         ov.classList.add('davanti');
         await new Promise(r => (frame.onload = r));
+        if (!frame) return; // chiuso prima di finire di caricarsi
         frame.contentWindow.postMessage({ type: 'binotto-gt:cabinato', si: true }, location.origin);
         await pausa(900);
+        if (!frame) return;
         frame.contentDocument.getElementById('via').click(); // «Gioca»: parte e torna sullo schermo del cabinato
       }
       const app = new Proxy(
@@ -199,9 +201,11 @@
           if (frame) return;
           // davanti al cabinato 2, E per sedersi, poi «Singolo» (E; R non fa più niente da quando c'è il Link, L)
           lobby.place(-16.6, 1.785, Math.PI / 2, 0.1);
-          for (let i = 0; i < 6 && lobby.pose()?.station !== 'binotto-gt'; i++) {
+          // finché non si è seduti: su una macchina lenta il cabinato «vicino» si scopre dopo diversi secondi. Con sei
+          // tentativi e basta la pagina restava ferma per sempre (30 dicembre 2026: rilascio 1.1.38 bloccato su GitHub)
+          while (lobby.pose()?.station !== 'binotto-gt') {
             await pausa(500);
-            dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
+            if (lobby.near()) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
           }
           await pausa(500);
           dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));

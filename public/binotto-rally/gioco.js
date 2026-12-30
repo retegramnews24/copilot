@@ -7,6 +7,7 @@
 // state, pose). Online (?multiplayer=1): corsa.js. Seduti ai cabinati da guida 3 e 4 della Lobby 3D come Binotto GT:
 // si guida guardando lo schermo del cabinato (window.gtSchermo), C passa a tutto schermo col visore e torna.
 // ?pilota: guida il pilota automatico (prove e misure); ?prova=<id>: parte da quella prova.
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
 import { nuovaAuto, passo, PASSO } from '../binotto-gt/fisica.js?v=fadb298910';
 import { localizza, urtaBarriere } from '../binotto-gt/pista.js?v=1d5206eb67';
@@ -754,8 +755,12 @@ let registro = null;
 function misura(secondi = 5) {
   return new Promise(ok => (registro = { tempi: [], fine: performance.now() + secondi * 1000, ok }));
 }
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
 let prima = performance.now();
 function ciclo(ora) {
+  requestAnimationFrame(ciclo);
+  if (!ritmo(ora)) return;
   const ms = ora - prima,
     dt = Math.min(0.05, ms / 1000);
   prima = ora;
@@ -804,7 +809,6 @@ function ciclo(ora) {
       registro = null;
     }
   }
-  requestAnimationFrame(ciclo);
 }
 
 // avvio: menu col paesaggio della prima prova dietro (o subito in gara col pilota automatico)

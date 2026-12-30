@@ -5,7 +5,7 @@
 // gatto-strada.js). Un telefono fa da guida (quello con l'id più piccolo tra chi è nel club): decide cosa fa e lo
 // manda agli altri nella sua posa («bbg»); gli altri la mostrano. Le animazioni sono azioni di Blender (24 fps).
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { loadMap } from './gatto-mappa.js?v=478726d0ab';
 import { makeNav, roomOf } from './gatto-strada.js?v=2d12fc11e4';
 

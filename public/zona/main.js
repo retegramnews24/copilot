@@ -8,5 +8,5 @@ addEventListener('message', e => {
   if (e.origin === location.origin && e.source === parent && e.data?.type === 'zona-insets')
     applyInsets(document.documentElement, e.data.insets);
 });
-if (new URLSearchParams(location.search).has('online')) import('./online.js?v=7a81099dfd');
-else import('./zona.js?v=2d8043e0da');
+if (new URLSearchParams(location.search).has('online')) import('./online.js?v=07270dd27f');
+else import('./zona.js?v=b518de889a');
