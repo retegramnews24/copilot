@@ -27,7 +27,7 @@ import { creaMondo } from './mondo.js?v=bb4134ed73';
 import { creaAuto } from './auto3d.js?v=21a6a7dd8d';
 import { creaEffetti } from './effetti.js?v=f5bf0449c7';
 import { misureContorno } from './grafica.js?v=de5f3a054b';
-import { creaLeve } from '../leve-guida.js?v=f1eff1ac94';
+import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { creaCorsa } from './corsa.js?v=52035f6fab';
 
 const $ = id => document.getElementById(id);

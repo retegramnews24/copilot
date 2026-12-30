@@ -104,7 +104,9 @@ compresso in Draco e si rilancia `npm run stamp`.
 
 Tastiera: frecce o WASD, Spazio freno a mano, Shift abbassati, C vista, R rimetti in pista, Esc menu. Controller:
 levetta o croce, RT gas, LT freno, A freno a mano, LB o RB abbassati, Y vista, Indietro rimetti in pista, Start menu;
-vibra su cordoli, erba e urti. Sul telefono tasti a schermo. Quattro viste: da dietro, vicina, dal casco, dall'alto.
+vibra su cordoli, erba e urti. Sul telefono due joystick graduali (`public/leve-guida.js`,
+come Binotto GT; richiesta del proprietario, 30 dicembre 2026): sterzo a sinistra, gas (in su) e freno (in giù) a destra, più i tasti
+GIÙ (a sinistra, così ci si abbassa col gas giù) e MANO (a destra). Quattro viste: da dietro, vicina, dal casco, dall'alto.
 
 ### Suono
 

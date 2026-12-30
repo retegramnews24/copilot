@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
+import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import * as F from './fisica.js?v=72f4a49c5d';
 import { creaSuoni } from './suono.js?v=afa29ea4e7';
 import { PISTE, PISTA_BASE, pistaEsiste } from './piste.js?v=84c1a8e9ee';
@@ -582,7 +583,7 @@ function sfuma(dt) {
   gf.attributes.position.needsUpdate = gf.attributes.color.needsUpdate = true;
 }
 
-// ---------------------------------------------------------------- comandi: tastiera, controller, tasti a schermo
+// ---------------------------------------------------------------- comandi: tastiera, controller; sul telefono due joystick (leve-guida.js) e i tasti GIÙ e MANO
 const tasti = new Set(),
   schermo = {},
   premuti = new Map();
@@ -616,6 +617,10 @@ for (const b of document.querySelectorAll('[data-t]')) {
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
     b.addEventListener(ev, () => ((schermo[b.dataset.t] = false), b.classList.remove('on')));
 }
+const leva = { sterzo: 0, gas: 0, freno: 0 },
+  leve = creaLeve(c => Object.assign(leva, c));
+$('comandi').firstElementChild.append(leve.sterzo);
+$('comandi').lastElementChild.append(leve.pedali);
 // Controller come in Binotto GT e Binotto Rally: levetta sinistra (o croce), RT gas, LT freno, A freno a mano, Y vista,
 // Indietro rimette in pista, Start menu; in più LB o RB per abbassarsi. Vibra su cordoli, erba e urti.
 function leggiJoypad() {
@@ -671,9 +676,9 @@ function vibra(forte, piano, ms) {
 function comandi(pad) {
   const k = (...c) => c.some(x => tasti.has(x));
   const d = {
-    sterzo: (k('ArrowLeft', 'KeyA') || schermo.sx ? 1 : 0) - (k('ArrowRight', 'KeyD') || schermo.dx ? 1 : 0),
-    gas: k('ArrowUp', 'KeyW') || schermo.gas ? 1 : 0,
-    freno: k('ArrowDown', 'KeyS') || schermo.freno ? 1 : 0,
+    sterzo: (k('ArrowLeft', 'KeyA') ? 1 : 0) - (k('ArrowRight', 'KeyD') ? 1 : 0) || leva.sterzo,
+    gas: k('ArrowUp', 'KeyW') ? 1 : leva.gas,
+    freno: k('ArrowDown', 'KeyS') ? 1 : leva.freno,
     mano: k('Space') || !!schermo.mano,
     giu: k('ShiftLeft', 'ShiftRight') || !!schermo.giu
   };
@@ -822,6 +827,7 @@ function mostra() {
   $('fine').hidden = multi || stato !== 'fine';
   for (const id of ['gara', 'vel', 'mappa', 'alto']) $(id).hidden = !gioca;
   $('comandi').hidden = !(gioca && tocco && !guardo);
+  if (!gioca) leve.lascia();
   $('b-stanza').hidden = !multi;
   $('b-pausa').hidden = multi;
   $('b-regola').hidden = !regola;
@@ -1334,7 +1340,7 @@ document.addEventListener(
   () => document.hidden && stato === 'corsa' && !multi && !Q.has('pilota') && pausa()
 );
 $('aiuto-tasti').textContent = tocco
-  ? 'Telefono in orizzontale. GIÙ: abbassati in rettilineo. MANO: freno a mano.'
+  ? 'Meglio in orizzontale. Joystick a sinistra: sterzo. A destra: su gas, giù freno. GIÙ: abbassati in rettilineo. MANO: freno a mano.'
   : 'Tastiera: frecce o WASD, Spazio freno a mano, Shift abbassati, C vista, R rimetti in pista, Esc menu. Controller: levetta, RT gas, LT freno, A freno a mano, LB o RB abbassati, Y vista, Indietro rimetti in pista, Start menu.';
 for (const k of ['modo', 'giri']) if (Q.has(k)) $(k).value = Q.get(k);
 cursori();

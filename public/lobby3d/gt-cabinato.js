@@ -12,7 +12,7 @@
 // - Il visore 3D sugli occhi di chi gioca a tutto schermo lo vedono tutti.
 import * as THREE from 'three';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
-import { creaLeve } from '../leve-guida.js?v=f1eff1ac94';
+import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
 import { ARM_LEN } from '../personaggio/personaggio.js?v=000cb33fa4';
 

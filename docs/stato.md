@@ -19,10 +19,10 @@ giochi).
   **Giro 4 fatto** (Lobby, `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16»). I giri di Fable sono finiti:
   restano le domande aperte qui sotto. Poi si passa ad altro.
 - **Guida col telefono (richieste del proprietario, 30 dicembre 2026, su `staging`):** joystick al posto dei tasti in Binotto GT e
-  Binotto Rally, a tutto schermo e al cabinato; «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
+  Binotto Rally, a tutto schermo e al cabinato, e in Sbinno Kart (`docs/kart.md`); «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
   dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
   Telegram resta spento. **Da provare** sul telefono dentro Telegram, in verticale e in orizzontale. Binotto Rally non ha
-  l'abitacolo e al cabinato parte ancora dallo schermo del cabinato; Sbinno Kart ha ancora i tasti.
+  l'abitacolo e al cabinato parte ancora dallo schermo del cabinato.
 - **Ping pong:** il tasto «👁» al tavolo non cambia la vista (`pingpong.js` lo cerca nella barra in alto, ma sta nella Plancia); il
   tasto V sì. Da correggere.
 - **Record di Binotto GT corretti su `staging` (16.28, sì del proprietario, 30 dicembre 2026), su `main` il guasto c'è ancora:** serve un

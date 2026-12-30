@@ -39,7 +39,7 @@ import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
 import { creaCorsa } from './corsa.js?v=ec346d7bdb';
-import { creaLeve } from '../leve-guida.js?v=f1eff1ac94';
+import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
