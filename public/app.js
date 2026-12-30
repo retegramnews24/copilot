@@ -40,7 +40,7 @@ import {createBiliardoLink} from './biliardo-link.js?v=d71c860f90';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=d69941985f';
+import { createClub3D } from './club-3d.js?v=4d350ee716';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=572580292b';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=1ee56c0d71';
@@ -54,7 +54,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.1.41',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.1.42',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});

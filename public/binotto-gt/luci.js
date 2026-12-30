@@ -2,7 +2,7 @@
 // rossa dietro in frenata, ombra vera dell'auto e riflessi presi dalla pista che scorre.
 import * as THREE from 'three';
 import { mettiAsfalto } from './asfalto.js?v=c3fe5b7c9d';
-import { aspetto } from './modelli.js?v=e92d6e7def';
+import { aspetto } from './modelli.js?v=dd8958f55d';
 
 // cielo: colori dall'alto all'orizzonte; terra: quello che si riflette da sotto; basi: quanto restano accesi i cartelli e le
 // colline, che non prendono luce
