@@ -23,9 +23,10 @@ giochi).
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
   deve sentire anche se in Lobby suonava il jukebox; sala poker con radio, televisore e caminetto accesi: aprendo un gioco o
   riducendo l'app a icona tacciono, tornando ripartono; una partita a biliardo; Zona Operativa online in due.
-- **Rilascio 1.1.39 (30 dicembre 2026, «rilascia su main»):** porta online anche la 1.1.38, che era su `main` ma non era stata
-  pubblicata: su GitHub era caduta la parte 1 delle prove, perché `anteprima/_prova-gt-amici.html` smetteva di premere «E» troppo
-  presto su una macchina lenta. Pagina corretta insieme alle gemelle (Rally, Link). **Da guardare:** esito delle prove su GitHub.
+- **Rilascio 1.1.39 fermo (30 dicembre 2026):** è su `main` ma non è online, come la 1.1.38. Questa volta la pagina dei cabinati GT è
+  passata; è caduta «Interfaccia» (`test:ui`), nelle parti Moto Trial e Golf: non conoscevano il tetto dei 60 disegni al secondo del giro 6. I
+  giochi sono a posto (provati nel browser), era la prova: corretta su `staging`, dove passano tutti e 9 i passi di GitHub. Per
+  metterla online serve un altro rilascio su `main` (1.1.40), col sì del proprietario. Prima di rilasciare conviene lanciare anche `test:ui`.
 - **Guida col telefono (richieste del proprietario, 30 dicembre 2026, su `main` con la 1.1.39):** joystick al posto dei tasti in Binotto GT e
   Binotto Rally, a tutto schermo e al cabinato, e in Sbinno Kart (`docs/kart.md`); «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
   dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
@@ -192,7 +193,7 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.39** (30 dicembre 2026, col sì del proprietario, «rilascia su main»): joystick anche in Sbinno Kart,
+- `main` e `staging`: **1.1.39** (30 dicembre 2026, col sì del proprietario, «rilascia su main»; non ancora online): joystick anche in Sbinno Kart,
   telefono e giochi più leggeri (giro 6 dell'Area 16), radio di nuovo accesa nel Lunapark.
 - Prima la **1.1.38**, mai arrivata online (30 dicembre 2026, col sì del proprietario, «Sì, rilascia la 1.1.38»): tasto «👁» e vista giusta al ping
   pong e alle macchinette, joystick sul telefono in Binotto GT e Rally, partenza dall'abitacolo con cruscotto vivo e
