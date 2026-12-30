@@ -69,6 +69,13 @@ Lobby vale l'85% e i giochi il 15% («File dei giochi: N di M»), e la Lobby è 
 gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli. Anche la pista di Binotto GT per gli
 schermi dal vivo dei cabinati si carica e si disegna una volta all'avvio (`gt-cabinato.js`).
 
+**Piste fuori dalla barra (30 dicembre 2026, scelta del proprietario: cambia in parte la regola qui sopra).** I file che servono
+a una pista sola (oggetti e disegni delle piste di Binotto GT, immagini dei circuiti del Simulator, piste di Sbinno Kart: 59 file,
+10,4 MB) stanno nell'elenco `PISTE_FILE` e la schermata di caricamento non li aspetta: arrivano dopo che si è chiusa, uno alla
+volta, prima di Zona e Lunapark. Se si apre una pista prima, il gioco chiede i suoi file da sé. Restano nell'attesa le auto,
+l'Autodromo Binotto (lo disegna la Lobby all'avvio) e i dati di tutte le piste di Binotto GT (il gioco li vuole insieme). Con
+«risparmio dati» o rete 2G non si scaricano in anticipo. La regola è `diPista()` in `scripts/giochi-avvio.mjs`.
+
 **Stanza segreta senza fermate (10 dicembre 2026, sera; dall'analisi di Fable, scelte del proprietario «a» e «a»).**
 Il proprietario: entrando nella stanza segreta la Lobby si bloccava. Un primo tentativo (3d218af) sul telefono andava
 peggio ed è stato annullato (82dca12). Cause trovate da Fable: la foto a 360° dei riflessi della sala poker si

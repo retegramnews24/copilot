@@ -2,6 +2,8 @@
 // 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e Lunapark», e la schermata di caricamento li aspetta,
 // Binotto Simulator compreso). Scrive public/giochi-avvio.js con l'elenco degli indirizzi, uguali a quelli che usano
 // i giochi (coi timbri ?v= dove ci sono), così il browser li ha già quando un gioco si apre.
+// Tre elenchi: GIOCHI_FILE (la schermata di caricamento li aspetta), PISTE_FILE (servono a una pista sola: si scaricano
+// subito dopo, senza far aspettare) e SALE_PESANTI (Zona e Lunapark, per ultimi).
 // L'elenco: ogni file delle cartelle dei giochi (non le pagine .html, che si aprono con la versione dell'app
 // nell'indirizzo) e i file fuori da lì che i giochi chiamano per nome (vendor, moduli in comune).
 //   node scripts/giochi-avvio.mjs          -> riscrive l'elenco (lo fa anche «npm run stamp»)
@@ -9,6 +11,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'public');
@@ -42,6 +45,22 @@ const daEscludere = p => {
 // scaricano piano DOPO che la Lobby è aperta, uno alla volta, senza far aspettare la schermata di caricamento
 // (club-3d.js). Così entrando il browser li ha già.
 const PESANTI = ['zona', 'lunapark'];
+
+// File di una pista sola (Area 16, 16.8; scelta del proprietario, 30 dicembre 2026: «piste fuori dalla barra»): oggetti e
+// disegni delle piste di Binotto GT, immagini dei circuiti del Simulator, piste di Sbinno Kart. Restano nell'attesa le auto
+// e l'Autodromo Binotto, che la Lobby disegna all'avvio sugli schermi dei cabinati. I dati delle piste di Binotto GT
+// (austin.js, fuji.js…) no: il gioco li chiede tutti insieme quando si apre.
+export function diPista(indirizzo) {
+  const u = indirizzo.split('?')[0];
+  const gt = u.match(/^\/binotto-gt\/models\/([\w-]+)\.glb$/)?.[1];
+  if (gt) return !VEICOLI[gt] && !gt.endsWith('-autodromo');
+  return (
+    /^\/binotto-gt\/models\/[\w-]+-fuori\.png$/.test(u) ||
+    /^\/simulator\/assets\/circuit-\d+\.webp$/.test(u) ||
+    /^\/sbinno-kart\/pista-[\w-]+\.js$/.test(u) ||
+    /^\/sbinno-kart\/models\/(?!kart\.)[\w-]+\.glb$/.test(u)
+  );
+}
 
 export function elenco(scelte = null) {
   const cartelle =
@@ -102,7 +121,17 @@ export function testo(lista = elenco()) {
     "// File dei giochi (tranne Zona e Lunapark) da scaricare all'avvio: club-3d.js li fa aspettare alla schermata di\n" +
     "// caricamento (docs/finiture-lobby.md, «Tutto pronto all'avvio»).\n" +
     'export const GIOCHI_FILE = [\n' +
-    lista.map(u => "  '" + u + "'").join(',\n') +
+    lista
+      .filter(u => !diPista(u))
+      .map(u => "  '" + u + "'")
+      .join(',\n') +
+    '\n];\n' +
+    '// File di una pista sola: si scaricano dopo la schermata di caricamento, uno alla volta (club-3d.js).\n' +
+    'export const PISTE_FILE = [\n' +
+    lista
+      .filter(diPista)
+      .map(u => "  '" + u + "'")
+      .join(',\n') +
     '\n];\n' +
     '// Zona e Lunapark: si scaricano piano dopo che la Lobby è aperta (club-3d.js; docs/prestazioni.md, proposta 4).\n' +
     'export const SALE_PESANTI = [\n' +

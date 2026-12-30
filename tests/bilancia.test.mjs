@@ -7,16 +7,15 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, relative } from 'node:path';
-import { GIOCHI_FILE, SALE_PESANTI } from '../public/giochi-avvio.js';
+import { GIOCHI_FILE, PISTE_FILE, SALE_PESANTI } from '../public/giochi-avvio.js';
 
 const pub = fileURLToPath(new URL('../public/', import.meta.url));
 
 // File dei giochi, che la schermata di caricamento aspetta. Le cartelle non scritte qui: 0,3 MB l'una.
-const TETTO_GIOCHI = 21.8;
+const TETTO_GIOCHI = 11.3;
 const TETTI = {
-  'binotto-gt': 10.15,
-  simulator: 4.45,
-  'sbinno-kart': 2.2,
+  'binotto-gt': 5.15,
+  simulator: 0.95,
   gara: 0.75,
   vendor: 1.65,
   lobby3d: 1.2, // i suoni del primo uso
@@ -24,6 +23,8 @@ const TETTI = {
   biliardo: 0.35
 };
 const TETTO_CARTELLA = 0.3;
+// File di una pista sola, scaricati dopo la schermata di caricamento
+const TETTO_PISTE = 10.8;
 // Zona e Lunapark, scaricati piano a Lobby aperta
 const TETTO_PESANTI = 16.7;
 // Moduli precaricati da index.html (npm run precarica)
@@ -69,6 +70,9 @@ for (const nome of Object.keys(TETTI))
   assert.ok(cartelle.has(nome), nome + ' non è più nell’elenco: toglierlo da TETTI');
 controlla("giochi all'avvio in tutto", somma(giochi), TETTO_GIOCHI);
 
+const piste = pesa(PISTE_FILE);
+controlla('piste', somma(piste), TETTO_PISTE);
+
 const pesanti = pesa(SALE_PESANTI);
 controlla('Zona e Lunapark', somma(pesanti), TETTO_PESANTI);
 
@@ -90,7 +94,7 @@ for (const f of modelli) controlla('modello ' + f, mb(f), MODELLI[f] ?? TETTO_MO
 for (const f of Object.keys(MODELLI)) assert.ok(modelli.includes(f), f + ' non esiste più: toglierlo da MODELLI');
 
 console.log(
-  `Giochi all'avvio ${somma(giochi).toFixed(2)} MB (${giochi.length} file), moduli precaricati ` +
+  `Giochi all'avvio ${somma(giochi).toFixed(2)} MB (${giochi.length} file), piste ${somma(piste).toFixed(2)} MB, moduli precaricati ` +
     `${somma(precarico).toFixed(2)} MB (${moduli.length}), Zona e Lunapark ${somma(pesanti).toFixed(2)} MB.\n` +
     'I 10 file più grossi dei giochi:\n' +
     giochi

@@ -2691,7 +2691,7 @@ misurando su un telefono o su una scheda video.
     3337) per un difetto del gioco: `docs/air-hockey.md`, «Disco incastrato».
 - **Giro 3, avvio (30 dicembre 2026, su `staging`):** 16.12 fatto per intero, 16.9 fatto (il peso esce dal codice d'avvio, non
   dall'avvio), 16.10 solo i doppi: la priorità bassa non serve finché la barra aspetta i giochi. Numeri in `docs/prestazioni.md`,
-  «Avvio, giro 3». 16.8 non toccato: aspetta il sì del proprietario.
+  «Avvio, giro 3». 16.8 fatto dopo, col sì del proprietario (30 dicembre 2026).
 - **Prossimo: giro 4**, Lobby (16.13, 16.14, 16.15, 16.17, 16.18; 16.16 per ultimo). Da aggiungere: la regola della nitidezza della
   Lobby, che a 60 Hz rinuncia dopo un decimo solo.
 

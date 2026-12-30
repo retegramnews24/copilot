@@ -84,7 +84,7 @@ questo file si carica da solo. Non tenere decisioni solo nelle note di Claude: v
   (`node scripts/sale-luci.mjs <sala> --luci-codice`, `docs/finiture-lobby.md`).
 - Dopo una modifica ai file di `public/` senza rilascio: `npm run stamp` aggiorna i timbri `?v=`, altrimenti
   `release:check` fallisce. Rifà anche `public/giochi-avvio.js`, l'elenco dei file dei giochi scaricati all'avvio
-  (tutti tranne Zona e Lunapark; lo controlla `tests/giochi-avvio.test.mjs`).
+  (le piste dei giochi di corse dopo la barra, Zona e Lunapark per ultimi; lo controlla `tests/giochi-avvio.test.mjs`).
 - I file elencati in `format:check` si formattano con `npm run format:simulator`.
 - Dopo aver aggiunto, tolto o spostato un modulo importato all'avvio o dalla Lobby 3D: `npm run precarica` aggiorna
   l'elenco dei moduli precaricati in `index.html` (lo controlla `tests/precarica.test.mjs`).

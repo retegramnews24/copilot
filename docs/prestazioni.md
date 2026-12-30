@@ -470,6 +470,10 @@ giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
   invece di 18,9; con la Bassa la durata non cambia. Qui il tempo lo fa la preparazione delle sale sul processore: su un telefono
   vero è da misurare. Le immagini `.webp` su iPhone non sono provate.
 
+- **Piste fuori dalla barra (16.8, sì del proprietario, 30 dicembre 2026):** la barra aspetta 11,0 MB di giochi invece di 21,5; le piste
+  (10,4 MB) arrivano dopo (`docs/finiture-lobby.md`). Con una rete da 12 Mbit/s, senza scheda video: schermata chiusa a 95 secondi
+  invece di 106, piste tutte arrivate 18 secondi dopo. Aperte subito, senza averle già: Monaco, Austin e il porto dei kart partono.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà
