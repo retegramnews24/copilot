@@ -161,8 +161,10 @@ giochi).
   - **Rossa col drago 25: disegnata** (`textures/gt-livrea-rossa.png`; il drago è disegnato da noi, funzione `drago`), **approvata**, non
     ancora nel gioco.
   - **Quattro elementi 75: disegnata** (`textures/gt-livrea-elementi.png`), **approvata**, non ancora nel gioco.
-  - **Pennellate 38** (numero scelto dal proprietario): **disegnata** (`textures/gt-livrea-pennellate.png`), non ancora nel gioco.
-    **Aspetta il sì del proprietario**, che la guarda in Blender. È l'ultima: dopo restano menu, corse online e gioco, quando lo dice lui.
+  - **Pennellate 38** (numero scelto dal proprietario): **disegnata** (`textures/gt-livrea-pennellate.png`), **approvata**, non ancora nel gioco.
+  - **Undici livree tutte disegnate e approvate** (30 dicembre 2026), sul ramo `claude/modest-sagan-aptq57`. Restano, solo quando lo dice
+    il proprietario: versioni leggere per il gioco (i PNG di lavoro sono 84 MB in tutto, 47 le Pennellate), cerchi e fari di colore
+    diverso, menu con le foto, corse online.
   - **Nel gioco servirà anche:** cerchi bianchi dell'Arancio e colore dei fari, che non stanno nel disegno ma nel modello (`tinte` in `LIVREE`).
   - **Dopo la Binottodames, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
     senza marchi veri): argento con cofano nero e righe sottili (disegnata); nera con fiamme gialle e rosse in basso (disegnata); gialla fluo con tetto e
