@@ -87,31 +87,14 @@
       let peers = [],
         modoOra = 'io';
       // il gioco vero del rally, aperto dietro la Lobby come fa binotto-gt-link.js (qui senza Telegram e senza server)
-      let frame = null,
-        davanti = true;
+      let frame = null;
       const ov = document.createElement('section');
       ov.id = 'binotto-rally-overlay';
       ov.hidden = true;
       document.body.append(ov);
-      addEventListener('message', e => {
-        if (!frame || e.source !== frame.contentWindow) return;
-        if (e.data?.type === 'binotto-rally:vista') {
-          davanti = e.data.davanti !== false;
-          ov.classList.toggle('davanti', davanti);
-          if (davanti) {
-            lobby.sleep();
-            frame.focus();
-          } else {
-            frame.blur();
-            window.focus();
-            lobby.wake();
-          }
-        }
-      });
       const finto = {
         visible: () => !!frame,
         cabinato: () => (frame ? 3 : null),
-        davanti: () => davanti,
         schermo: () => frame?.contentWindow?.gtSchermo || null,
         close() {
           if (!frame) return;
@@ -129,7 +112,9 @@
         ov.append(frame);
         ov.hidden = false;
         ov.classList.add('davanti');
+        lobby.sleep();
         await new Promise(r => (frame.onload = r));
+        if (!frame) return;
         frame.contentWindow.postMessage({ type: 'binotto-rally:cabinato', si: true }, location.origin);
       }
       const app = new Proxy(

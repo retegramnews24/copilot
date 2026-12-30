@@ -137,10 +137,6 @@ const gtSchermo = (window.gtSchermo = {
   tastiera(tipo, code, key, repeat = false) {
     dispatchEvent(new KeyboardEvent(tipo, { code, key, repeat }));
   },
-  // joystick a schermo della Lobby (leve-guida.js): { sterzo } oppure { gas, freno }
-  leva(c) {
-    Object.assign(leva, c);
-  },
   // [x, z, direzione, velocità, sterzo, freno, rollio, beccheggio] della mia auto e [x, z, direzione] delle altre
   fotografia() {
     if (!auto) return null;
@@ -452,7 +448,7 @@ function rimetti() {
 
 // --- comandi
 const tasti = new Set();
-// i joystick a schermo del telefono (leve-guida.js), qui sotto o nella Lobby: sterzo -1..1, gas e freno 0..1
+// i joystick a schermo del telefono (leve-guida.js), qui sotto: sterzo -1..1, gas e freno 0..1
 const leva = { sterzo: 0, gas: 0, freno: 0 };
 let joypad = null;
 const premuti = new Map(); // tasti del joypad già premuti (per agire una volta sola)

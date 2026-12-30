@@ -31,7 +31,7 @@ giochi).
   Binotto Rally, a tutto schermo e al cabinato, e in Sbinno Kart (`docs/kart.md`); «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
   dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
   Telegram resta spento. **Da provare** sul telefono dentro Telegram, in verticale e in orizzontale. Binotto Rally non ha
-  l'abitacolo e al cabinato parte ancora dallo schermo del cabinato.
+  l'abitacolo e parte dalla vista da dietro.
 - **Ping pong, tasto «👁» corretto su `staging` (30 dicembre 2026):** al tavolo cambia di nuovo tra vista dall'alto e dagli occhi, come
   V, e alzandosi torna com'era; funziona anche se nella Lobby eri già «dagli occhi» (prima restava la telecamera della Lobby, dentro la
   testa). Provato col telefono simulato e dal computer. **Da provare** sul telefono dentro Telegram.
@@ -145,8 +145,8 @@ giochi).
   - **Da soli e nelle corse online, su staging dal 30 dicembre 2026** (non su main): fila di foto sotto «Auto» o nella
     stanza della corsa, solo con la GT, scelta salvata sul dispositivo; fari e cerchi del loro colore. In corsa ognuno la
     sua fino al via, **la stessa al massimo a due piloti**. **Aspetta la prova del proprietario.**
-  - **Dalla prova del proprietario (31 dicembre 2026), su staging:** tolta in Binotto GT la vista sullo schermo del cabinato (in Rally
-    c'è ancora); entrando in un gioco dalla Lobby il mouse si libera; la foto della Viola da lui non si vedeva (il file è
+  - **Dalla prova del proprietario (31 dicembre 2026), su staging:** tolta in Binotto GT e Binotto Rally la vista sullo schermo del
+    cabinato; entrando in un gioco dalla Lobby il mouse si libera; la foto della Viola da lui non si vedeva (il file è
     giusto): foto e disegni che non arrivano ora si richiedono da soli. **Da provare.**
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
@@ -519,7 +519,7 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
   gettoni e premi **come Binotto GT**, **due cabinati per gioco** (1 e 2 GT, 3 e 4 Rally: numeri di Claude).
 - **Online e cabinati 3 e 4** (17 dicembre, notte, su `staging`): stanza «Online · gratis» (tutti insieme, fantasmi,
   prova o campionato, 5 gettoni a chi vince), cabinati 3 e 4 col rally, Link tra 3 e 4 e le stesse viste di GT
-  (schermo del cabinato, C a tutto schermo col visore), volume in Rally e GT. Collegamento comune con GT
+  (la vista sullo schermo del cabinato poi tolta, 31 dicembre 2026), volume in Rally e GT. Collegamento comune con GT
   (`binotto-gt-link.js`). **Da provare su staging:** due telefoni in una corsa, i cabinati 3 e 4 (Singolo e Link), GT
   ai cabinati 1 e 2 come prima. Prova senza server: http://localhost:8788/_prova-rally-corsa.html. L'aspetto si
   sceglie ancora nella pagina coi cursori (http://localhost:8788/_prova-rally.html, «Copia le scelte»).
