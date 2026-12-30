@@ -259,6 +259,8 @@ prima (stessi pezzi, stessi materiali, stesse luci); tutto il resto vale con Med
   pezzo alla volta: con 169 pezzi ci voleva un quarto d'ora, unito 35 secondi con la scheda video) e scrive
   `models/sala-biliardo-luci.png` (R faretti dei tavoli, G luci della sala, B strisce LED e lumini, A ombra
   d'ambiente), `.json` (massimi e colori) e `.bin`. Senza `--solo-pezzi` lo script lancia un Blender suo in sottofondo.
+  Dal 30 dicembre 2026 il gioco usa le versioni leggere, senza perdita: `.webp` e `.gz` (`scripts/luci-leggere.mjs`, lo lancia da
+  solo `sale-luci.mjs`; dopo un calcolo nel Blender aperto si lancia a mano).
   Nel `.bin`, pezzo per pezzo, i punti nuovi (da quale punto vecchio vengono), i triangoli nello stesso ordine e la
   mappa: il gioco rifà la forma del pezzo con la seconda mappa. I pezzi si riconoscono dalla chiave (nome, punti,
   scatola al centimetro): **dopo ogni modifica alla forma della sala si rifà il calcolo**, se no i pezzi cambiati

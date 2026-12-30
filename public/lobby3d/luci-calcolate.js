@@ -6,13 +6,14 @@
 // Le sale della Lobby sono costruite nel codice, non in Blender: lo script `node scripts/sale-luci.mjs biliardo`
 // prende i pezzi dalla Lobby dell'anteprima e li porta in Blender (blender/sale_luci.py), che dà a ogni pezzo una
 // seconda mappa UV. Quella mappa non si può mettere sui punti del pezzo così come sono (un punto può finire in due
-// isole della mappa): nel file .bin c'è, pezzo per pezzo, la lista dei punti nuovi (da quale punto vecchio vengono),
+// isole della mappa): nel file .gz (luci-file.js) c'è, pezzo per pezzo, la lista dei punti nuovi (da quale punto vecchio vengono),
 // i triangoli rifatti su quei punti (stesso ordine di prima, quindi i gruppi dei materiali restano giusti) e la mappa.
 // I pezzi si riconoscono dalla chiave: nome, numero di punti e scatola nel mondo al centimetro. Se il codice di una
 // sala cambia, un pezzo che non torna resta com'era (luci del gioco) finché non si rifà il calcolo.
 import * as THREE from 'three';
 import { livelloGrafica } from './grafica.js?v=612bf61d9c';
 import { BOWL } from './bowling-misure.js?v=7b46a3a3d0';
+import { leggi } from './luci-file.js?v=90b4152598';
 import { creaUnione } from './unisci-sale.js?v=9b27a3469d';
 
 // zona: x0, x1, z0, z1 della sala; il calcolo vale solo per i punti dentro (un pezzo può continuare in un'altra sala,
@@ -789,37 +790,33 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     // i file si scaricano una volta per pagina: quando la Lobby si ricrea (ritorno dal Lunapark o dalla Zona) le luci
     // calcolate sono pronte subito, prima del primo disegno (13 dicembre 2026, il proprietario: «al respawn effetti
     // di luce strani, come se si ricalcolassero»: la sala si vedeva un attimo con le luci di prima e poi cambiava)
-    if (!scaricati.has(file))
+    if (!scaricati.has(file)) {
+      const forma = fetch(qui('.gz')); // parte insieme al json, che serve a leggerlo
+      forma.catch(() => {}); // l'errore lo dà chi la aspetta, qui sotto
       scaricati.set(
         file,
         Promise.all([
-          fetch(qui('.json')).then(r => r.json()),
-          fetch(qui('.bin')).then(r => r.arrayBuffer()),
+          fetch(qui('.json')).then(async r => {
+            const j = await r.json(),
+              forme = await leggi(j.pezzi, await (await forma).arrayBuffer());
+            return { ...j, forme };
+          }),
           // come ImageBitmap: niente moltiplicazione per la trasparenza (A è l'ombra d'ambiente) né conversione dei colori
           new THREE.ImageBitmapLoader()
             .setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
-            .loadAsync(qui('.png'))
+            .loadAsync(qui('.webp'))
         ])
       );
+    }
     carica = scaricati
       .get(file)
-      .then(([j, bin, img]) => {
+      .then(([j, img]) => {
         const tex = new THREE.Texture(img);
         tex.flipY = false;
         tex.colorSpace = THREE.NoColorSpace;
         tex.channel = 1;
         tex.needsUpdate = true;
-        const pezzi = new Map();
-        let a = 0;
-        for (const p of j.pezzi) {
-          const remap = new Uint32Array(bin, a, p.v);
-          a += p.v * 4;
-          const indici = new Uint32Array(bin, a, p.i);
-          a += p.i * 4;
-          const uv = new Uint16Array(bin, a, p.v * 2);
-          a += p.v * 4;
-          pezzi.set(p.k, { remap, indici, uv });
-        }
+        const pezzi = new Map(j.pezzi.map((p, n) => [p.k, j.forme[n]]));
         const { forza } = SALE_CALCOLATE[sala];
         const col = i => new THREE.Color(...j.colori[i]).multiplyScalar(j.massimi[i] * forza[i]);
         base = [col(0), col(1), col(2)];

@@ -378,7 +378,7 @@ differenza»; Claude proponeva KTX2). Fatto:
   2×2, canale per canale (il filtro di sharp mescolava ai bordi delle isole i punti vuoti, che sono quasi metà
   dell'immagine). Da scaricare 6,8 MB invece di 22,5, sulla scheda video 27 MB invece di 107. Blender continua a
   calcolare a 2048 (più pulito): `scripts/sale-luci.mjs` rimpicciolisce da solo dopo il calcolo; dopo un calcolo fatto
-  nel Blender aperto (`--solo-pezzi`, `tutto(...)`) va lanciato `node scripts/luci-1024.mjs <sala>`. La mappa della
+  nel Blender aperto (`--solo-pezzi`, `tutto(...)`) va lanciato `node scripts/luci-1024.mjs <sala>`, poi `node scripts/luci-leggere.mjs <sala>`. La mappa della
   sala poker (`sala-poker-luci.png`, altro modulo) è rimasta a 2048.
 - Provato nell'anteprima con la Alta: sala giochi, biliardo, atrio con le mappe a 1024 e il vetro finto; la pagina di
   prova resta per confrontare col vetro vero di prima (tasto O) e con le KTX2.
@@ -452,6 +452,23 @@ giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
 - `lobby3d.js` è a 66.553 byte, 7 sotto il tetto di 65 KB: le prossime aggiunte vanno in un modulo.
 - Attenzione: mai ricaricare la pagina dalla Console, la Mini App perde l'accesso di Telegram
   (`docs/prove-con-devtools.md`).
+
+## Avvio, giro 3 dell'Area 16 (30 dicembre 2026, su `staging`)
+
+- **Luci calcolate più leggere, senza perdita:** forme da 14,29 a 3,02 MB (`.bin` → `.gz`: 16 bit, differenze, gzip;
+  `public/lobby3d/luci-file.js`), immagini da 14,30 a 8,85 MB (`.png` → `.webp`). Si scaricano solo con Media e Alta. Lo script
+  `scripts/luci-leggere.mjs` rilegge e confronta ogni file prima di togliere l'originale. Confronto prima e dopo nel browser: le
+  immagini lette dalla scheda grafica uguali punto per punto, 995 pezzi della Lobby con le stesse mappe e gli stessi triangoli.
+- **Giochi all'avvio da 22,94 a 21,46 MB:** `gara/models/auto.glb` compresso in Draco (655 → 71 KB, a vederla uguale), via le icone
+  da 512 punti di F1 e biliardo (serve quella da 192) e `simulator/splash.webp`, copia identica di `avatar.webp`.
+- **Codice d'avvio da 4,24 a 3,61 MB:** gli schermi dei cabinati disegnano la pianta con `binotto-gt/linea.js`, senza portarsi dietro
+  otto piste. Le piste si scaricano lo stesso, ma dopo il codice dell'app. 25 piste su 25 identiche a prima.
+- **Richieste doppie:** i file già chiesti da `index.html` non si chiedono di nuovo. Ne restano una trentina, quasi tutte di Binotto GT:
+  li chiedono insieme l'elenco dei giochi e `gt-cabinato.js` (16.18, giro 4).
+- **Priorità bassa ai giochi: non messa.** La barra li aspetta comunque, quindi arriverebbe in fondo più tardi o uguale.
+- **Misura** (senza scheda video, rete a 24 Mbit/s): con la Alta 48,0 MB scaricati invece di 63,4 e modelli arrivati a 15,5 secondi
+  invece di 18,9; con la Bassa la durata non cambia. Qui il tempo lo fa la preparazione delle sale sul processore: su un telefono
+  vero è da misurare. Le immagini `.webp` su iPhone non sono provate.
 
 ## Proposte, dalla più utile
 

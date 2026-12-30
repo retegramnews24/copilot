@@ -6,7 +6,7 @@ in una sola immagine, un gruppo per canale:
   R = lampadario, G = applique e bar, B = caminetto, A = ombra d'ambiente (occlusione).
 Le luci sono bianche: il colore e l'intensità scelti dal tablet li mette il gioco (sala-poker-luci.js).
 Scrive models/sala-poker-luci.png, models/sala-poker-luci.json (quanto vale il bianco di ogni canale) e riesporta
-models/sala-poker.glb con la seconda mappa UV.
+models/sala-poker.glb con la seconda mappa UV. Dopo: node scripts/luci-leggere.mjs poker (il gioco legge il .webp).
 
 Si usa in sottofondo, dopo ogni nuova esportazione della sala:
   blender -b --factory-startup -P blender/sala_poker_luci.py

@@ -12,22 +12,24 @@ import { GIOCHI_FILE, SALE_PESANTI } from '../public/giochi-avvio.js';
 const pub = fileURLToPath(new URL('../public/', import.meta.url));
 
 // File dei giochi, che la schermata di caricamento aspetta. Le cartelle non scritte qui: 0,3 MB l'una.
-const TETTO_GIOCHI = 23.3;
+const TETTO_GIOCHI = 21.8;
 const TETTI = {
   'binotto-gt': 10.15,
-  simulator: 4.65,
+  simulator: 4.45,
   'sbinno-kart': 2.2,
-  gara: 1.65,
+  gara: 0.75,
   vendor: 1.65,
   lobby3d: 1.2, // i suoni del primo uso
   risiko: 0.85,
-  biliardo: 0.55
+  biliardo: 0.35
 };
 const TETTO_CARTELLA = 0.3;
 // Zona e Lunapark, scaricati piano a Lobby aperta
 const TETTO_PESANTI = 16.7;
 // Moduli precaricati da index.html (npm run precarica)
-const TETTO_PRECARICO = 4.4;
+const TETTO_PRECARICO = 3.75;
+// Luci calcolate delle sale (Media e Alta): forme .gz e immagini .webp (scripts/luci-leggere.mjs)
+const TETTO_LUCI = 12.3;
 // Un modello .glb da solo: 0,7 MB; più grandi solo questi
 const TETTO_MODELLO = 0.7;
 const MODELLI = {
@@ -75,6 +77,10 @@ const moduli = [...pagina.matchAll(/<link rel="modulepreload" href="([^"]+)"/g)]
 assert.ok(moduli.length > 100, 'moduli precaricati non trovati in index.html');
 const precarico = pesa(moduli);
 controlla('moduli precaricati', somma(precarico), TETTO_PRECARICO);
+
+const luci = readdirSync(join(pub, 'lobby3d/models')).filter(f => /-luci\.\w+$/.test(f));
+assert.ok(!luci.some(f => /\.(bin|png)$/.test(f)), 'luci non alleggerite: node scripts/luci-leggere.mjs');
+controlla('luci calcolate', somma(pesa(luci.map(f => 'lobby3d/models/' + f))), TETTO_LUCI);
 
 const modelli = readdirSync(pub, { recursive: true })
   .map(f => relative('.', f).replaceAll('\\', '/'))

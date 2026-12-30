@@ -19,7 +19,7 @@ import { MAGNYCOURS } from './magnycours.js?v=88fcdd1d8c';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
 import { AUTODROMO } from './autodromo.js?v=1958518afd';
-import { costruisciPista } from './pista.js?v=cc85d6776c';
+import { costruisciPista } from './pista.js?v=5f07d9dea0';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [

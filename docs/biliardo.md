@@ -29,7 +29,7 @@ niente doppio sul pallino in penitenza dopo un fallo d'acchito (art. 13 a), lanc
 
 | File | Cosa fa |
 |---|---|
-| `public/biliardo/index.html`, `biliardo.css`, `icon-192.png`, `icon-512.png` | Pagina, menu, impostazioni, HUD, icona |
+| `public/biliardo/index.html`, `biliardo.css`, `icon-192.png` | Pagina, menu, impostazioni, HUD, icona |
 | `public/biliardo/main.js` | Comandi (mira col dito, barra della forza col pallino, vista), turni, computer, online (messaggi `bil:` con l'app) |
 | `public/biliardo/scene3d.js` | Sala giochi (neon, luci colorate, bloom), tavoli, bilie, birilli, stecca, telecamera libera |
 | `public/biliardo/physics.js` | Fisica (strisciamento/rotolamento, effetti, sponde, buche, birilli). **Deterministica**: solo + − × ÷ e `Math.sqrt` |

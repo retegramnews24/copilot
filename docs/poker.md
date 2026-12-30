@@ -116,8 +116,8 @@ Hold'em (tappa 4, da provare su staging). Manca la chiusura (tappa 5).
 Prima prova di «più realismo» (`docs/finiture-lobby.md`, «Grafica»). Con la Bassa la sala resta quella di prima.
 - **Come funziona:** Blender, con Cycles, calcola quanta luce arriva su ogni punto dei pezzi fermi della sala (muri,
   pavimento, soffitto, tappeto, bancone, mobili, quadri, sgabelli del bar), con ombre morbide e luce che rimbalza,
-  separatamente per i tre gruppi di luci. Tutto in un'immagine sola, `public/lobby3d/models/sala-poker-luci.png`
-  (2048×2048, 4 MB): rosso lampadario, verde applique e bar, blu caminetto (radice quadrata della luce, il bianco vale
+  separatamente per i tre gruppi di luci. Tutto in un'immagine sola, `public/lobby3d/models/sala-poker-luci.webp`
+  (2048×2048, 3 MB; Blender scrive il `.png`, poi `node scripts/luci-leggere.mjs poker`): rosso lampadario, verde applique e bar, blu caminetto (radice quadrata della luce, il bianco vale
   i «massimi» di `sala-poker-luci.json`), trasparenza = ombra d'ambiente (angoli e fessure). Le luci in Blender sono
   bianche: il gioco moltiplica ogni canale per colore e intensità scelti dal tablet e per il tremolio del fuoco, quindi
   i comandi del tablet e il buio totale funzionano come prima.

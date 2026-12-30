@@ -4,33 +4,13 @@
 // prima delle barriere.
 
 import { AUTODROMO } from './autodromo.js?v=1958518afd';
+import { lineaDiMezzo } from './linea.js?v=8d76bd1bb7';
 import { mettiCordoli, rialzo } from './cordoli.js?v=257d90bee3';
 
 export const LARGHEZZA = 12; // asfalto, da bordo a bordo
-const PASSO = 2;
 const ALTO_PONTE = 4.5; // due pezzi di pista incrociati con almeno questo dislivello: uno passa sopra l'altro
 const ERBA = 24; // erba tra il bordo e le barriere, dove c'è posto
 const FUGA = 42; // al massimo, dove la via di fuga vera è più profonda
-
-// Curva di Catmull-Rom centripeta chiusa che passa dai punti di controllo.
-function catmull(p0, p1, p2, p3, t) {
-  const d = (a, b) => Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1]) ** 0.5);
-  const t0 = 0,
-    t1 = t0 + d(p0, p1),
-    t2 = t1 + d(p1, p2),
-    t3 = t2 + d(p2, p3);
-  const u = t1 + (t2 - t1) * t;
-  const mix = (a, b, ta, tb) => [
-    ((tb - u) * a[0] + (u - ta) * b[0]) / (tb - ta),
-    ((tb - u) * a[1] + (u - ta) * b[1]) / (tb - ta)
-  ];
-  const a1 = mix(p0, p1, t0, t1),
-    a2 = mix(p1, p2, t1, t2),
-    a3 = mix(p2, p3, t2, t3);
-  const b1 = mix(a1, a2, t0, t2),
-    b2 = mix(a2, a3, t1, t3);
-  return mix(b1, b2, t1, t2);
-}
 
 // Quote (centimetri sul livello del mare, a passo uguale lungo il giro) → curva morbida che non ha scalini nemmeno
 // nella pendenza e nei dossi (B-spline cubica): torna quota, pendenza (metri in su per metro avanti) e curvatura in
@@ -61,32 +41,8 @@ function lungoIlGiro(v, t) {
 // soloLinea: solo i punti della linea di mezzo (per disegnare la pianta, per esempio sugli schermi dei cabinati),
 // senza lo spazio ai lati che costa di più
 export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
-  const P = def.punti,
-    n = P.length;
-  // linea fitta, poi ricampionata a passo fisso
-  const fitta = [];
-  for (let i = 0; i < n; i++)
-    for (let k = 0; k < 40; k++)
-      fitta.push(catmull(P[(i - 1 + n) % n], P[i], P[(i + 1) % n], P[(i + 2) % n], k / 40));
-  const lung = [0];
-  for (let i = 1; i <= fitta.length; i++) {
-    const a = fitta[i - 1],
-      b = fitta[i % fitta.length];
-    lung.push(lung[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
-  }
-  const totale = lung[fitta.length];
-  const quanti = Math.round(totale / PASSO);
-  const passo = totale / quanti;
-  const punti = [];
-  let j = 0;
-  for (let i = 0; i < quanti; i++) {
-    const s = i * passo;
-    while (lung[j + 1] < s) j++;
-    const f = (s - lung[j]) / (lung[j + 1] - lung[j] || 1);
-    const a = fitta[j],
-      b = fitta[(j + 1) % fitta.length];
-    punti.push({ x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, s });
-  }
+  const { punti, passo, totale } = lineaDiMezzo(def),
+    quanti = punti.length;
   if (soloLinea) return { nome: def.nome, punti, passo, lunghezza: totale };
   // direzione, sinistra (y in su: sinistra = (tz, -tx)) e curvatura (positiva = curva a sinistra)
   for (let i = 0; i < quanti; i++) {

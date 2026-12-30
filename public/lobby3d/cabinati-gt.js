@@ -11,7 +11,8 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { costruisciPista } from '../binotto-gt/pista.js?v=cc85d6776c';
+import { AUTODROMO } from '../binotto-gt/autodromo.js?v=1958518afd';
+import { lineaDiMezzo } from '../binotto-gt/linea.js?v=8d76bd1bb7';
 
 export const GT_KEY = 'binotto-gt';
 const ROSSO = '#c8102e';
@@ -156,7 +157,7 @@ function fiancoRally() {
 }
 
 export function buildGTCabinets({ scene, spots, solid, app }) {
-  const linea = costruisciPista(undefined, { soloLinea: true }).punti;
+  const linea = lineaDiMezzo(AUTODROMO).punti;
   let minX = Infinity,
     maxX = -Infinity,
     minZ = Infinity,

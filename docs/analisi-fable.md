@@ -2689,7 +2689,11 @@ misurando su un telefono o su una scheda video.
     tutto (controllato sulla sua documentazione); qui se ne usano al massimo 16. Lanciato qui per intero con 2 processori: 6 minuti e 38 secondi. Sulla macchina vera di Cloudflare non è provato.
   - **Trovato e poi corretto col sì del proprietario:** `tests/airhockey.test.mjs` ogni tanto cadeva (circa 1 partita su mille, 3 su
     3337) per un difetto del gioco: `docs/air-hockey.md`, «Disco incastrato».
-- **Prossimo: giro 3**, avvio (16.9, 16.10, 16.12; 16.8 solo col sì del proprietario).
+- **Giro 3, avvio (30 dicembre 2026, su `staging`):** 16.12 fatto per intero, 16.9 fatto (il peso esce dal codice d'avvio, non
+  dall'avvio), 16.10 solo i doppi: la priorità bassa non serve finché la barra aspetta i giochi. Numeri in `docs/prestazioni.md`,
+  «Avvio, giro 3». 16.8 non toccato: aspetta il sì del proprietario.
+- **Prossimo: giro 4**, Lobby (16.13, 16.14, 16.15, 16.17, 16.18; 16.16 per ultimo). Da aggiungere: la regola della nitidezza della
+  Lobby, che a 60 Hz rinuncia dopo un decimo solo.
 
 ### 16.C La risposta di Fable
 

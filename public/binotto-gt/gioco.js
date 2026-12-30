@@ -6,7 +6,7 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=cc85d6776c';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=5f07d9dea0';
 import {
   PISTE,
   PISTA_BASE,
@@ -15,16 +15,16 @@ import {
   tieniPiste,
   conSalite,
   nomePista
-} from './circuiti.js?v=24fc4d5898';
+} from './circuiti.js?v=d25dd11a3a';
 import { PASSO } from './guida.js?v=62886e7833';
 import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=bdcd6d28ed';
 import { vibra } from './fisica-pista.js?v=ffecbd10f4';
-import { urtaMuri } from './urti-pista.js?v=3fe8638d53';
+import { urtaMuri } from './urti-pista.js?v=18bc057aa9';
 import { mettiScia, preparaScia } from './scia.js?v=4dc65c8c36';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=94dddd2b22';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
-import { creaScena } from './scena.js?v=ce4177267f';
+import { creaScena } from './scena.js?v=becc2ac1ab';
 import { vestiAuto } from './modelli.js?v=98b706b8a8';
 import { leggiStrumenti } from './strumenti.js?v=032f92bb79';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
@@ -37,7 +37,7 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
-import { creaCorsa } from './corsa.js?v=84c3546525';
+import { creaCorsa } from './corsa.js?v=c0d59dbde4';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);

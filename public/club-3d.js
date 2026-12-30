@@ -4,16 +4,19 @@
 // anche entrando e uscendo dai giochi. Chiave: '0' = 2D; assente o '1' = 3D.
 // Qui: preparazione (anche durante lo splash), apertura, riapertura da sola quando la Lobby è libera. Cosa collega la
 // 3D al resto dell'app (kit.options) resta in app.js; la 3D vive in kit.lobby3d (la spengono anche Zona e Lunapark).
-import { GIOCHI_FILE, SALE_PESANTI } from './giochi-avvio.js?v=655a3d6cb6';
+import { GIOCHI_FILE, SALE_PESANTI } from './giochi-avvio.js?v=8f29644f53';
 const KEY = 'binottoland-lobby3d';
 
 // File dei giochi all'avvio (scelta del proprietario, 10 dicembre 2026: «tutto deve caricare all'inizio tranne Zona e
 // Lunapark», e la schermata di caricamento li aspetta): si scaricano subito, quattro alla volta, insieme alla Lobby 3D;
 // aprendo un gioco il browser li ha già (scripts/giochi-avvio.mjs scrive l'elenco). Un file che non arriva non ferma
 // niente: si scaricherà quando il gioco si apre.
-const giochi = { fatti: 0, totale: GIOCHI_FILE.length };
+// Quelli già chiesti dalla pagina (i moduli precaricati di index.html, una cinquantina) non si chiedono due volte.
+const giaChiesti = new Set([...document.querySelectorAll('link[rel=modulepreload]')].map(l => l.href));
+const giochiFile = GIOCHI_FILE.filter(u => !giaChiesti.has(new URL(u, location.href).href));
+const giochi = { fatti: 0, totale: giochiFile.length };
 {
-  const coda = [...GIOCHI_FILE];
+  const coda = giochiFile;
   const lavora = async () => {
     while (coda.length) {
       const indirizzo = coda.shift();
@@ -94,7 +97,7 @@ export function createClub3D(kit) {
   async function makeLobby3D() {
     try {
       if (!kit.lobby3d) {
-        const m = await import('./lobby3d/lobby3d.js?v=8842ee10d0');
+        const m = await import('./lobby3d/lobby3d.js?v=63e2374b3d');
         if (!kit.lobby3d) kit.lobby3d = m.createLobby3D(kit.options());
       }
       return kit.lobby3d;

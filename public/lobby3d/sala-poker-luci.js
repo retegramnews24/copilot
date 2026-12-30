@@ -1,7 +1,7 @@
 // Luci calcolate della sala poker (docs/poker.md, «Luci calcolate»), solo con la grafica Media e Alta (grafica.js):
 // la Bassa resta la sala di prima. Blender (blender/sala_poker_luci.py) ha calcolato quanta luce arriva su ogni punto
 // dei pezzi fermi della sala da ogni gruppo di luci, con ombre morbide e luce che rimbalza, e l'ha salvata in
-// models/sala-poker-luci.png: R lampadario, G applique e bar, B caminetto (radice quadrata della luce, il bianco
+// models/sala-poker-luci.webp: R lampadario, G applique e bar, B caminetto (radice quadrata della luce, il bianco
 // vale «massimi» di sala-poker-luci.json), A ombra d'ambiente. Il gioco moltiplica ogni canale per il colore e
 // l'intensità scelti dal tablet (e per il tremolio del fuoco) e lo mette al posto della luce diretta delle lampade
 // sui pezzi fermi. Il riflesso lucido delle lampade (vernice, ottone, marmo) resta quello del gioco.
@@ -126,7 +126,7 @@ export function creaLuciCalcolate() {
     const qui = u => new URL('models/' + u, import.meta.url).href;
     carica = Promise.all([
       fetch(qui('sala-poker-luci.json')).then(r => r.json()),
-      new THREE.TextureLoader().loadAsync(qui('sala-poker-luci.png'))
+      new THREE.TextureLoader().loadAsync(qui('sala-poker-luci.webp'))
     ])
       .then(([j, tex]) => {
         tex.flipY = false; // come le texture del glb

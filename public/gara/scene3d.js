@@ -1,7 +1,7 @@
 // La pista in 3D, costruita dagli stessi punti usati dalle regole.
 // Mondo: x = colonna della casella, z = riga della casella, y = altezza. 1 unità = 1 casella.
 import * as THREE from 'three';
-import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from '../vendor/three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/three/addons/postprocessing/RenderPass.js';
@@ -68,7 +68,7 @@ export class Race3D {
     this.quality = 'alta';
     this.resize();
     // auto fatta in Blender (public/gara/models/auto.glb, sorgente in blender/auto.blend)
-    this.ready = new GLTFLoader()
+    this.ready = nuovoCaricatore()
       .loadAsync(new URL('./models/auto.glb', import.meta.url).href)
       .then(g => {
         this.carProto = g.scene;

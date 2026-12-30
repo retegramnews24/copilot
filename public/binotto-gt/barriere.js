@@ -4,7 +4,7 @@
 // barriere-3d.js. I muri colorati copiati dalla foto (fuori-pista.js: blocchi, muro verde) li disegna fuori-3d.js: qui
 // sono tratti di tipo `foto`.
 import { MISURE } from './barriere-misure.js?v=d457b0b076';
-import { alzata } from './pista.js?v=cc85d6776c';
+import { alzata } from './pista.js?v=5f07d9dea0';
 
 // Regola di ogni pista dove la mappa non dice il materiale (barriere-misure.js). dritti e curve: g guardrail, m muretto.
 // I rettilinei dei box hanno sempre il muretto, davanti alle tribune c'è sempre la rete.
