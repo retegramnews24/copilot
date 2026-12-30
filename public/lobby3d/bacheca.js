@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 
 export function buildBoard(kit) {

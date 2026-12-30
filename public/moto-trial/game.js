@@ -1,3 +1,4 @@
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import {CAMPAIGN_LENGTH} from './courses.js?v=bc44963acc';
 import {applyInsets} from '../safe-area.js?v=befb02b009';
 import {makeCourse, resetBike, stepBike, turnBike, FIXED_STEP} from './physics.js?v=4fa60552c2';
@@ -273,8 +274,14 @@ function primary() {
   } else setMode('ride');
 }
 
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
 function tick(now) {
   if (mode !== 'ride') return;
+  if (!ritmo(now)) {
+    frame = requestAnimationFrame(tick);
+    return;
+  }
   accumulator += Math.min(.067, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
   const held = new Set([...pointers.values()].map(button => button.dataset.hold));

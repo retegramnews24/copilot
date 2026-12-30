@@ -2,9 +2,10 @@
 // l'atrio (la lavagna apre Settings, il cartellone apre Giochi), la sala biliardo (vicino a un tavolo "Apri" apre
 // il Biliardo, con i tavoli veri del gioco) e la sala arcade (ogni cabinato apre il suo gioco).
 // Non rifà nessuna schermata: chiede all'app di aprire quelle che ci sono già, e intanto il mondo 3D si ferma.
-import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=f6d7f70641';
-import { nuovoCaricatore, preparaDecodificatori } from '../caricatore-3d.js?v=a3ec3054ef';
-import {buildBalilla} from './balilla.js?v=c2d90e8314';
+import { creaVita } from '../vita.js?v=d8b7afe642';
+import {buildFlipper, FLIPPER_AT, GT_AT} from './flipper3d.js?v=31edb090c3';
+import { nuovoCaricatore, preparaDecodificatori } from '../caricatore-3d.js?v=09e03110dd';
+import {buildBalilla} from './balilla.js?v=0efee22dce';
 import {playBalillaSound} from './balilla-sounds.js?v=b6a48f4677';
 import {helpFor, helpList} from './help.js?v=ca5034ac47';
 import {soundAllowed} from '../sound-pref.js?v=b00ce87801';
@@ -14,13 +15,13 @@ import {BOARD_WIDTH,BOARD_HEIGHT,CHALKS,ERASER,DEFAULT_SIZE} from '../blackboard
 import {embedYouTube} from '../cinema/youtube.js?v=c237aa9fc5';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
-import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=e437a05d73';
+import { Table3D, CLOTHS } from '../biliardo/scene3d.js?v=b2194fee0c';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
 import { readAppearance, readLook } from '../appearance.js?v=44261e149e';
-import { buildCabinets } from './cabinets.js?v=8bd21d0840';
+import { buildCabinets } from './cabinets.js?v=95e4aa437b';
 import { canvasTex, neonText, parquet, wallFinish, tiles, neonGrid, blackboard, gamesPoster, nameTag, blobTex } from './textures.js?v=0545bdbd8d';
-import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=000cb33fa4';
-import { createCat } from './gatto.js?v=326b512c87';
+import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, ARM_LEN, EYE_Y } from '../personaggio/personaggio.js?v=f4c2496ba4';
+import { createCat } from './gatto.js?v=daa527c54f';
 import { gameTitle } from '../game-info.js?v=1daa19ee97';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { SCARABEO_LAYOUT, buildScarabeoTable } from './table-scarabeo.js?v=f4a851f251';
@@ -46,64 +47,59 @@ import { CSS, HTML } from './stile.js?v=66767f36f6';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
 import { buildPlancia } from './plancia.js?v=30f0f0f653';
 import { quadriNellaLobby } from './quadri-memoria.js?v=ee759b0703';
-import { createWalls } from './muri.js?v=824f07893e';
+import { createWalls } from './muri.js?v=bfb407f57a';
 import { createLights } from './luci.js?v=1b79bba922';
 import { applicaGrafica, adattaRisoluzione, toccaDisegnare } from './grafica.js?v=fb7efd13bc';
 import { creaBagliore } from './bagliore.js?v=5ec61a8efe';
 import { creaPortali } from './portali.js?v=a838f78bfd';
 import { suonaDemo } from './suoni-demo.js?v=20f332dd24';
 import { createStats } from './misure.js?v=c65e35014f';
-import { buildBoard } from './bacheca.js?v=a98d257d26';
+import { buildBoard } from './bacheca.js?v=f1a0282f89';
 import { createMenuGioco } from './menu-gioco.js?v=366440e61f';
 import { buildAtrium } from './atrio.js?v=5d6f69417a';
-import { buildCardRoom } from './sala-tavoli.js?v=6ae9c30636';
-import { buildBilliardRoom } from './sala-biliardo.js?v=83efa8c9b0';
-import { buildBowlingRoom } from './sala-bowling.js?v=f1b027d9de';
+import { buildCardRoom } from './sala-tavoli.js?v=b8628d6bec';
+import { buildBilliardRoom } from './sala-biliardo.js?v=93ae3674df';
+import { buildBowlingRoom } from './sala-bowling.js?v=3339198bcc';
 import { ARCO, BOWL } from './bowling-misure.js?v=7b46a3a3d0';
 import { buildPoster } from './locandina-cinema.js?v=6da9f6b4c1';
-import { buildProjector } from './proiezione.js?v=06d765d46f';
-import { buildCinemaRoom } from './sala-cinema.js?v=92a8596294';
+import { buildProjector } from './proiezione.js?v=fb2f2670c9';
+import { buildCinemaRoom } from './sala-cinema.js?v=13e448335c';
 import { buildFilm } from './film.js?v=b2fd2e2b91';
-import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=75fcae6cdb';
+import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=f7cba26f18';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=f180b15873';
+import { buildMachines } from './macchinette.js?v=67951e6a92';
 import { buildWallet } from './portafoglio.js?v=4b33bff606';
-import { buildSecretDoor } from './porta-segreta.js?v=8c9968fb1c';
-import { buildDoors } from './porte.js?v=47409c14b0';
-import { buildStools } from './sgabelli.js?v=f839e04c13';
-import { buildArcade } from './sala-giochi.js?v=dab387904e';
-import { buildPeers } from './persone.js?v=e09555f9c9';
+import { buildSecretDoor } from './porta-segreta.js?v=67eebf671c';
+import { buildDoors } from './porte.js?v=47e838fcb8';
+import { buildStools } from './sgabelli.js?v=9e267c0112';
+import { buildArcade } from './sala-giochi.js?v=d0f39af7ea';
+import { buildPeers } from './persone.js?v=0cfcf53fd1';
 import { buildPose } from './posa.js?v=117f6d61ff';
-import { buildCat } from './gatta-lobby.js?v=af270c2666';
+import { buildCat } from './gatta-lobby.js?v=675a8a3cc8';
 import { buildSeats } from './sedute.js?v=a6cdd296d9';
-import { buildMovement } from './movimento.js?v=4390f48a0c';
-import { buildControls } from './comandi.js?v=fcb02af78b';
+import { buildMovement } from './movimento.js?v=d53c10f452';
+import { buildControls } from './comandi.js?v=5c27f4728e';
 import { misuraImpronta } from './impronta.js?v=e85e9a7ad6';
-import { creaJukebox } from './jukebox.js?v=2df714e3bc';
-import { creaGtCabinato } from './gt-cabinato.js?v=191806a4ea';
+import { creaJukebox } from './jukebox.js?v=9485956a07';
+import { creaGtCabinato } from './gt-cabinato.js?v=7b22c3b3a9';
 import { creaCaricamento } from './caricamento.js?v=2e16dc8480';
 import { creaSonno } from './sonno.js?v=08b059be81';
-import { creaPannelloAdmin } from './pannello-admin.js?v=c3d53b0acf';
+import { creaPannelloAdmin } from './pannello-admin.js?v=e4a1a024ea';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=99c41b8271';
-import { buildRadioCounter } from './credenza-radio.js?v=df31801f6b';
-import { creaScivolo } from './scivolo.js?v=2029e7bd61';
+import { buildRadioCounter } from './credenza-radio.js?v=d2df247a40';
+import { creaScivolo } from './scivolo.js?v=c83c72a710';
 
 
 
 // ---------- il mondo ----------
-// Per lo spegnimento vero (destroy, Zona operativa): mentre la 3D si costruisce, ogni ascoltatore messo su window o
-// document e ogni setInterval vengono annotati, così destroy() li toglie tutti, anche quelli dei moduli dei flipper e
-// del balilla. Si annota solo durante la costruzione: lì ci sono tutte queste chiamate.
+// Per lo spegnimento vero (destroy, Zona operativa): ascoltatori e timer si annotano (vita.js), così destroy() li toglie
+// tutti, anche quelli dei moduli costruiti quando arriva il loro modello.
 export function createLobby3D(app) {
-  const life = [], every = window.setInterval;
-  window.addEventListener = (type, fn, opt) => { life.push(() => window.removeEventListener(type, fn, opt)); EventTarget.prototype.addEventListener.call(window, type, fn, opt); };
-  document.addEventListener = (type, fn, opt) => { life.push(() => document.removeEventListener(type, fn, opt)); EventTarget.prototype.addEventListener.call(document, type, fn, opt); };
-  window.setInterval = (...args) => { const id = every(...args); life.push(() => clearInterval(id)); return id; };
-  try { return buildLobby3D(app, life); }
-  finally { delete window.addEventListener; delete document.addEventListener; window.setInterval = every; }
+  const vita = creaVita();
+  return vita.fai(() => buildLobby3D(app, vita));
 }
-function buildLobby3D(app, life) {
+function buildLobby3D(app, vita) {
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
   const el = document.createElement('div');
   el.className = 'l3d'; el.hidden = true;
@@ -631,18 +627,20 @@ tableFootball.open(s.team,s.pair);return}
     sgabelli.carrying=null;sgabelli.requested=null;closeBoard();
     salaGiochi.tableRoomGain=0;if(salaGiochi.tableBus)salaGiochi.tableBus.gain.value=0;tableFootball.close();if(pinball.active)pinball.close();stand();stopMonitor();mixer.heard=0;
     try { const tg = window.Telegram?.WebApp; if (tg?.isVersionAtLeast?.('7.7')) tg.enableVerticalSwipes(); } catch {}
-    active = false;film.clubInRange=false;playProjection(null);audibleZone=false;app.clubVisibility?.();quietProjection();cancelAnimationFrame(raf);
+    active = false;film.clubInRange=false;playProjection(null);audibleZone=false;app.clubVisibility?.();quietProjection();cancelAnimationFrame(raf);portaSegreta.salaPoker?.taci?.();
     resetMovement(); drags.clear(); joy.id = null; joy.x = joy.y = 0; knob.style.transform = '';
     el.hidden = true;
   }
   // Spegnimento vero (in fondo al corridoio della Zona operativa), perché il gioco abbia il telefono per sé: ascoltatori
-  // e intervalli (annotati in createLobby3D), collegamenti, film, audio, forme, materiali, texture e contesto WebGL.
+  // e intervalli (vita.js), collegamenti, film, audio, forme, materiali, texture e contesto WebGL.
   // Per tornare app.js ne costruisce una nuova. Restituisce la memoria grafica prima e dopo.
   function destroy() {
     if (destroyed) return null;
     hide(); destroyed = true; active = false;
     cancelAnimationFrame(raf); tableLive.close(); playProjection(null);
-    for (const undo of life.splice(0)) try { undo(); } catch {}
+    vita.finisci();
+    // jukebox e sala poker abbassano la radio del club: spenti loro torna piena (nel Lunapark restava muta)
+    const radio = window.binottolandClubRadio; radio?.setJukeGain?.(1); radio?.setRoomGain?.(1);
     THREE.DefaultLoadingManager.onProgress = THREE.DefaultLoadingManager.onLoad = () => {};
     const before = { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures };
     const freeMaterial = m => { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); };
@@ -669,7 +667,7 @@ tableFootball.open(s.team,s.pair);return}
     porte.lunaArmed = false;
   }
   // sonno e risveglio: app nascosta o ridotta a icona (sonno.js)
-  const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { cancelAnimationFrame(raf); last = 0; }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
+  const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { cancelAnimationFrame(raf); last = 0; portaSegreta.salaPoker?.taci?.(); }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
   // Misure (Debug → Misure della Lobby 3D, misure.js)
   const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, grafica, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
   // per le prove: place() sposta il personaggio, near() dice cosa si può aprire

@@ -43,7 +43,6 @@ function cloneSkinned(src) {
         ),
         o.bindMatrix
       );
-      o.frustumCulled = false;
     }
   });
   return c;
@@ -142,6 +141,14 @@ export function createSoldiers(scene, soldati, worldModels) {
       label: nameSprite(name || 'Giocatore', COLORS[p.color % COLORS.length])
     };
     root.add(s.label);
+    // fuori dall'inquadratura non si disegna (prima sempre): la palla che lo contiene in ogni mossa, anche a terra. Il
+    // sole ha la sua inquadratura: chi è alle spalle fa ombra lo stesso
+    root.updateMatrixWorld(true);
+    model.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const centro = o.worldToLocal(new THREE.Vector3(0, 0.9, 0));
+      o.boundingSphere = new THREE.Sphere(centro, 2.2 / o.getWorldScale(new THREE.Vector3()).x);
+    });
     scene.add(root);
     all.set(p.id, s);
     return s;

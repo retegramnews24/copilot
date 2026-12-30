@@ -2,7 +2,7 @@
 // (blender/cabinati.blend → models/cabinati.glb), con i disegni a tema di cabinet-art.js. Mette i cabinati lungo le
 // pareti, gli ingombri (solid), i posti davanti (spots) e le righe e scritte animate degli schermi (demoMaterials).
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { cabinetScreen, insertCoin } from './textures.js?v=0545bdbd8d';
 import { marqueeArt, sideArt, panelArt, monitorArt } from './cabinet-art.js?v=d84702dd17';
 import { unisciPerMateriale } from './unisci.js?v=21c43f63d6';

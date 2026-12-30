@@ -1,3 +1,4 @@
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import { installCockpit } from './cockpit.js?v=931ac51e4d';
 import { attachCanvas, draw, resetCamera, getCamera, setCamera } from './renderer.js?v=5fba4a81e4';
 import { installPanelLayouts, saveView, readView, replacePanelContent } from './layout.js?v=d4df0bf7f8';
@@ -917,12 +918,15 @@ window.addEventListener('pagehide', () => {
   persistAutoDrafts();
   if (token) api({ action: 'presence', visible: false }, { keepalive: true }).catch(() => {});
 });
-function frame() {
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
+function frame(ora) {
+  requestAnimationFrame(frame);
+  if (!ritmo(ora)) return;
   if (opened && !document.hidden) {
     if (tab === 'Gara') draw(data, follow, followCamera, received);
     else if (['Libere', 'Qualifiche'].includes(tab)) draw(testingData(), follow, followCamera, received);
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

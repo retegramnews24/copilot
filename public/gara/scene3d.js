@@ -1,7 +1,8 @@
 // La pista in 3D, costruita dagli stessi punti usati dalle regole.
 // Mondo: x = colonna della casella, z = riga della casella, y = altezza. 1 unità = 1 casella.
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from '../vendor/three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/three/addons/postprocessing/RenderPass.js';
@@ -76,7 +77,8 @@ export class Race3D {
       .catch(e => {
         console.warn('auto.glb non caricata, uso l’auto semplice', e);
       });
-    r.setAnimationLoop(() => this.frame());
+    this.ritmo = creaRitmo(); // non più di 60 disegni al secondo sugli schermi veloci
+    r.setAnimationLoop(ora => this.ritmo(ora) && this.frame());
   }
 
   resize() {

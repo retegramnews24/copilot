@@ -5,7 +5,7 @@
 // (freccette-volo.js: muro su z = 0, stanza verso +z, x = 0 al centro del bersaglio) sono quelle di ANGOLO.root: le
 // freccette si mettono lì dentro e i conti del volo restano gli stessi della pagina di prova.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 
 export const POSTO = { x: 17.75, z: 6.0 }; // centro del bersaglio sul muro
 // la nicchia a doghe va da x 15,80 a 18,95 (larga 3,15 m: lo schermo è dalla parte delle x piccole) e sporge 13 cm

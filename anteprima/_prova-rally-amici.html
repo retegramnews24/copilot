@@ -189,7 +189,7 @@
           if (frame) return;
           // davanti al cabinato 4, E per sedersi, poi «Singolo» (E)
           lobby.place(-16.6, 4.065, Math.PI / 2, 0.1);
-          for (let i = 0; i < 6 && lobby.pose()?.station !== 'binotto-gt'; i++) {
+          while (lobby.pose()?.station !== 'binotto-gt') { // finché non si è seduti: su una macchina lenta ci vuole un po'
             await pausa(500);
             dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true }));
           }

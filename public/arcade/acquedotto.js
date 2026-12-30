@@ -1,6 +1,7 @@
 // Acquedotto! (puzzle, 1 giocatore): gira le tessere e porta l'acqua dal rubinetto al vaso.
 // Gira nell'iframe arcade di Binottoland: Telegram (vibrazione, Indietro, margini) resta all'app,
 // che riceve 'arcade:haptic' / 'arcade:exit' e manda 'arcade:insets' (vedi bridge.js e arcade-link.js).
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
 import { RoomEnvironment } from '../vendor/three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
@@ -708,11 +709,14 @@ addEventListener('resize', fit);
 const clock = new THREE.Clock();
 let lastHud = '';
 let simNow = 0;
-function frame() {
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
+function frame(ora = performance.now()) {
+  requestAnimationFrame(frame);
+  if (!ritmo(ora)) return;
   const dt = Math.min(clock.getDelta(), 0.05);
   update(dt);
   renderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
 function update(dt) {
   const now = performance.now() + simNow;

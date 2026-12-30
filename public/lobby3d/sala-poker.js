@@ -5,24 +5,25 @@
 // Stato comune sul server (luci in due gruppi, caminetto, musica: messaggio 'sala-poker', server/club/sala-poker.js):
 // lo cambia dal tablet chi è dentro la sala e lo vedono tutti uguale. Il volume della musica è di ognuno.
 // La radio del bancone dentro la sala tace: suona solo Radio Swiss Jazz.
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { allaFine } from '../vita.js?v=d8b7afe642';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import * as THREE from 'three';
 import { SEC } from './security-room.js?v=a498de6ad0';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
-import { creaTv } from './tv-sala.js?v=d5059de00c';
+import { creaTv } from './tv-sala.js?v=a3010d30f4';
 import { createFuoco, FUOCO } from './fuoco.js?v=ec5c1b1d36';
-import { personaggi } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { personaggi } from '../personaggio/personaggio.js?v=f4c2496ba4';
 import { cittaFrammento, disegnaPubblicita } from './citta-viva.js?v=c1c989346c';
 import { creaVetri } from './sala-poker-vetri.js?v=9a79e096fe';
 import { etichette } from './sala-poker-etichette.js?v=7190e1defb';
 import { creaRiflessi, fotoLato } from './sala-poker-riflessi.js?v=28dfe8e197';
 import { creaLuciCalcolate } from './sala-poker-luci.js?v=15f3b22e81';
-import { creaBarman, barModello } from './barman.js?v=87f35762df';
-import { formeSmoking, vestiSmoking } from './smoking.js?v=508c175729';
+import { creaBarman, barModello } from './barman.js?v=d2e910efc8';
+import { formeSmoking, vestiSmoking } from './smoking.js?v=b64222efda';
 import { creaPannelloBase } from './sala-poker-base.js?v=0f1d6556d0';
-import { creaSuoniBar } from './suoni-bar.js?v=1dbdcb265c';
+import { creaSuoniBar } from './suoni-bar.js?v=3ba41e3785';
 import { creaStanzaChiusa } from './stanza-chiusa.js?v=8ca82f810c';
-import { creaPoker } from './poker.js?v=c698de7e61';
+import { creaPoker } from './poker.js?v=e3fc6abb95';
 
 export const SP = { x: -14.725, z: 9.65 }; // centro della stanza (origine del modello della sala)
 // dal modello (coordinate della stanza, Blender): tavolo, caminetto, mobiletto col tablet
@@ -528,6 +529,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     nomeStazione = 'Radio Swiss Jazz',
     urlStazione = RADIO,
     crepitio = null,
+    spegniFuoco = null,
     volume = Number(localStorage.getItem(VOLUME_KEY) ?? 35);
   if (!Number.isFinite(volume)) volume = 35;
   function suona(el, on, vol) {
@@ -574,7 +576,7 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
         })
         .catch(() => {});
       // se la Lobby 3D smette di disegnare (chiusa, Lobby classica) nessuno chiama più update: il fuoco tace da solo
-      setInterval(() => {
+      spegniFuoco = setInterval(() => {
         if (c.src && performance.now() - c.ultimo > 1500) suonaFuoco(false); // 1,5 s: coi passi radi ripartiva da capo
       }, 500);
     }
@@ -1034,5 +1036,18 @@ export function buildSalaPoker({ scene, spots, solid, app, secRoom }) {
     citta: () => Math.round(forzaCitta.value * 100),
     mettiCitta: v => personali.metti({ citta: v })
   };
-  return { update, stato: () => stato, root, pannello: perPannelloLuci };
+  // la Lobby smette di disegnare (chiusa, un gioco aperto, app ridotta a icona): nessuno chiama più update, quindi musica,
+  // televisore e caminetto si fermano da qui; al primo passo dopo il risveglio ripartono
+  function taci() {
+    if (radio) suona(radio, false);
+    tv?.ferma();
+    suonaFuoco(false);
+  }
+  allaFine(() => {
+    taci();
+    clearInterval(spegniFuoco);
+    crepitio?.ctx.close();
+    pannello?.d.remove();
+  });
+  return { update, taci, stato: () => stato, root, pannello: perPannelloLuci };
 }

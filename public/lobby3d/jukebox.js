@@ -7,7 +7,7 @@
 // uguale in tutte le sale, come la radio del bancone, che intanto tace; al cinema e nella sala poker no.
 // creaJukebox(kit) → { tick(t, dt) } da chiamare a ogni fotogramma, dopo che la telecamera è al suo posto.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { embedYouTube } from '../cinema/youtube.js?v=c237aa9fc5';
 import * as M from '../jukebox-meccanica.js?v=87c016ce4d';
 import { parcheggia } from './film.js?v=b2fd2e2b91';

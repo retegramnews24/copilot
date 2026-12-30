@@ -1,16 +1,19 @@
 // Zona Operativa, tappa 1: poligono di tiro da soli (docs/zona-operativa.md). Niente server: tutto qui nel browser,
 // con le regole di rules.js (le stesse che userà il server dalla tappa 2).
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { WEAPONS, AIM_SPREAD, damage, rng, newGun, tickGun, tryFire, startReload, pelletDirs, rayWorld, newBody, moveStep, eyeHeight, lookDir, targetHit } from './rules.js?v=d4fc18028a';
 import { POLIGONO, TAKE_RADIUS } from './map-poligono.js?v=4f0b9d8f55';
 import { createControls } from './controls.js?v=850958f1b4';
 import { createViewmodel } from './viewmodel.js?v=7fef4bb686';
 import * as sfx from './audio.js?v=dc402b51f0';
-import { createNet } from './net.js?v=ba2d34e023';
-import { createSoldiers, ARMI } from './soldiers.js?v=a121bc0992';
+import { createNet } from './net.js?v=701ca0b93c';
+import { createSoldiers, ARMI } from './soldiers.js?v=1397def758';
 
-import { $, settings, saveSettings, uiRefs, angleDiff, createLoad, createView } from './comune.js?v=093a623276';
+import { vedi, scrivi } from '../lobby3d/vedi.js?v=f5aa2c7c7c';
+import { creaBuchi } from './buchi.js?v=ec69f46c36';
+import { $, html, mirino, settings, saveSettings, uiRefs, angleDiff, createLoad, createView } from './comune.js?v=a1d934e90c';
 
 // ---------- grafica ----------
 const canvas = $('gl');
@@ -43,7 +46,6 @@ const load = createLoad(loader);
 let vm = null;
 const targets = [];
 const tables = [];
-const decals = [];
 let ready = false;
 
 const [poligono, armi, soldati] = await Promise.all([load('poligono.glb'), load('armi.glb'), load('soldati.glb')]).catch(e => {
@@ -169,25 +171,7 @@ function showHit(zone, amount, at) {
   setTimeout(() => s.remove(), 800);
 }
 
-const decalGeo = new THREE.CircleGeometry(0.025, 8);
-const decalMat = new THREE.MeshBasicMaterial({ color: 0x141210, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
-function decal(point, box) {
-  // la faccia colpita è quella più vicina al punto
-  const faces = [
-    [Math.abs(point.x - box.min[0]), new THREE.Vector3(-1, 0, 0)],
-    [Math.abs(point.x - box.max[0]), new THREE.Vector3(1, 0, 0)],
-    [Math.abs(point.y - box.min[1]), new THREE.Vector3(0, -1, 0)],
-    [Math.abs(point.y - box.max[1]), new THREE.Vector3(0, 1, 0)],
-    [Math.abs(point.z - box.min[2]), new THREE.Vector3(0, 0, -1)],
-    [Math.abs(point.z - box.max[2]), new THREE.Vector3(0, 0, 1)]
-  ].sort((a, b) => a[0] - b[0]);
-  const n = faces[0][1];
-  const m = decals.length >= 80 ? decals.shift() : new THREE.Mesh(decalGeo, decalMat);
-  m.position.copy(point).addScaledVector(n, 0.003);
-  m.lookAt(point.clone().add(n));
-  scene.add(m);
-  decals.push(m);
-}
+const decal = creaBuchi(scene, 80);
 
 // si mira tenendo premuto il tasto destro (sul telefono MIRA), con tutte le armi tranne il coltello
 let aimBlock = 0;
@@ -315,29 +299,26 @@ addEventListener('keydown', e => {
 function updateHud() {
   const w = WEAPONS[current];
   const g = guns[current];
-  $('arma-nome').textContent = w.name;
-  $('arma-colpi').innerHTML = w.melee ? '—' : g.ammo + ' <small>/ ∞</small>';
-  $('arma-stato').textContent = g.reloading > 0 ? 'Ricarica…' : g.ammo === 0 && !w.melee ? 'R per ricaricare' : '';
+  scrivi($('arma-nome'), w.name);
+  html('arma-colpi', w.melee ? '—' : g.ammo + ' <small>/ ∞</small>');
+  scrivi($('arma-stato'), g.reloading > 0 ? 'Ricarica…' : g.ammo === 0 && !w.melee ? 'R per ricaricare' : '');
   const acc = stats.shots ? Math.round((stats.hits / stats.shots) * 100) : 0;
-  $('conti').innerHTML = `Punti <b>${stats.points}</b> · A segno <b>${stats.hits}</b>/${stats.shots} · Testa <b>${stats.heads}</b> · Precisione <b>${acc}%</b>`;
+  html('conti', `Punti <b>${stats.points}</b> · A segno <b>${stats.hits}</b>/${stats.shots} · Testa <b>${stats.heads}</b> · Precisione <b>${acc}%</b>`);
   const near = nearestTable();
   const offer = near && !(guns[near.weapon] && current === near.weapon);
-  $('avviso').hidden = !offer;
-  $('t-prendi').hidden = !offer || !controls.touch;
-  if (offer) $('avviso').textContent = (controls.touch ? 'PRENDI: ' : 'E: prendi ') + WEAPONS[near.weapon].name;
-  $('sfida').hidden = !challenge;
-  if (challenge) $('sfida').textContent = Math.ceil(challenge.left) + ' s';
+  vedi($('avviso'), !offer);
+  vedi($('t-prendi'), !offer || !controls.touch);
+  if (offer) scrivi($('avviso'), (controls.touch ? 'PRENDI: ' : 'E: prendi ') + WEAPONS[near.weapon].name);
+  vedi($('sfida'), !challenge);
+  if (challenge) scrivi($('sfida'), Math.ceil(challenge.left) + ' s');
   // mirino: si allarga con la dispersione
   const moving = Math.hypot(body.vx, body.vz) > 1;
   const gap = 4 + w.spread * 400 * (body.onGround ? (moving ? 2 : 1) : 3) * (body.crouch ? 0.7 : 1);
-  $('m-s').style.left = -gap - 8 + 'px';
-  $('m-d').style.left = gap + 'px';
-  $('m-a').style.top = -gap - 8 + 'px';
-  $('m-b').style.top = gap + 'px';
+  mirino(gap);
   const scoped = aiming() && current === 'falco';
-  $('cannocchiale').hidden = !scoped;
+  vedi($('cannocchiale'), !scoped);
   $('mirino').classList.toggle('nascosto', aimT > 0.5 || w.melee);
-  $('t-mira').hidden = w.melee || !controls.touch;
+  vedi($('t-mira'), w.melee || !controls.touch);
   $('t-mira').classList.toggle('on', controls.aim);
   $('mirino').classList.toggle('puntorosso', aimT > 0.5 && current === 'ruggito');
 }
@@ -345,8 +326,11 @@ function updateHud() {
 // ---------- ciclo ----------
 let lastT = performance.now();
 let time = 0;
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!ritmo(now)) return;
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
   time += dt;

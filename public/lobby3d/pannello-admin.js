@@ -12,6 +12,7 @@
 //   BTN e gettoni già scritti nel terminale (il numero lo mette l'amministratore).
 // - Server: versione e persone collegate (/stato), registro dei comandi, record, annuncio a tutti e backup (due tocchi).
 // Le zone Persone e Server usano solo i comandi che c'erano già: il server controlla che sia l'amministratore.
+import { allaFine } from '../vita.js?v=d8b7afe642';
 import { creaPannelloLuci } from './pannello-luci.js?v=22ea8f0c67';
 
 const PROVA = location.pathname.includes('/_prova');
@@ -96,6 +97,7 @@ export function creaPannelloAdmin({ el, app, place, ...perLuci }) {
   d.setAttribute('aria-label', 'Pannello di amministrazione');
   d.style.cssText = `background:#111014;color:${TESTO};border:1px solid ${BORDO};border-radius:14px;padding:10px 14px 14px;width:min(94vw,500px);max-height:86vh;overflow:auto;font:14px system-ui,sans-serif;user-select:none;-webkit-user-select:none;position:fixed;top:56px;right:10px;left:auto;margin:0;z-index:100`;
   document.body.append(d);
+  allaFine(() => d.remove());
   // in alto: «←» (dentro una zona: torna al cruscotto), il titolo, «✕»
   const testa = pezzo(
     'div',

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CINEMA_END, SCREEN_Y, SCREEN_W, SCREEN_H } from './costanti.js?v=92ebdb680b';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 
 export function buildProjector(kit) {
   const { BOOTH_Y, cinemaShade, cinemaWall, hallLights, host, scene, washMat } = kit;

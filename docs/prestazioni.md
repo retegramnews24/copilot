@@ -523,3 +523,30 @@ giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
    togliere quelli non scelti da ogni persona (si rimettono se cambia vestito).
 8. **Film e televisore sempre accesi**: scelta del proprietario; costano rete e batteria anche quando non si
    guardano. Se il telefono scalda, si può far scendere la qualità del canale quando lo schermo non si vede.
+
+## Giro 6 dell'Area 16 (30 dicembre 2026): telefono e giochi
+
+Punti 16.19, 16.20, 16.27 e 16.35 di `docs/analisi-fable.md`. Non cambia niente di quello che si vede.
+
+- **Non più di 60 disegni al secondo** (16.19). Rally, Kart, Ruggine 89, Moto Trial, Golf, Zona (partita e poligono), Lunapark,
+  biliardo, Acquedotto, pista 2D del Simulator e F1 usano `creaRitmo` di Binotto GT (`public/binotto-gt/ritmo.js`): a 120 Hz si
+  disegna un giro sì e uno no, a 144 Hz 72 volte, a 60 e 90 Hz come prima. I giri saltati non perdono tempo di gioco: il tempo si
+  conta dall'ultimo disegno. Contato con uno schermo finto a 120 Hz: da 1 disegno per giro a circa mezzo in tutti; F1 e
+  Simulator, col menu davanti, non disegnavano già prima e non sono stati contati in movimento.
+- **Biliardo a riposo** (16.27): 1,5 secondi dopo l'ultima cosa che si muove (dita, tasti, bilie, telecamera, mira dell'altro) 30
+  disegni al secondo. Mai fermo: l'insegna respira e le buche da chiamare lampeggiano. Le ombre si rifanno solo quando si sposta una
+  bilia, un birillo o la stecca (`ombreFerme` in `scene3d.js`): da fermi zero volte. Un pezzo nuovo che si muove e fa ombra va
+  aggiunto lì. Immagini uguali al pixel in menu, mira, colpo e birilli. La barra della forza si riscrive solo quando cambia.
+- **Zona Operativa** (16.20): scritte toccate solo quando cambiano (`html` e `mirino` in `comune.js`); i buchi dei colpi in un disegno
+  solo (`zona/buchi.js`, prima fino a 100); i soldati fuori dall'inquadratura non si disegnano (fanno ombra lo stesso). Il
+  server manda nomi e punteggi, oggetti presi e squadre solo quando cambiano, a chi lo chiede col messaggio «brevi» (`net.js`): un
+  gioco aperto prima riceve tutto come prima. Al poligono, con tutti fermi, un messaggio al secondo invece di 20.
+- **Uscite pulite** (16.35): `public/vita.js` annota ascoltatori, timer, suoni, stili e finestre della Lobby 3D, anche quelli nati
+  quando arrivano i modelli (`caricatore-3d.js`), e li toglie quando la Lobby si spegne per Zona e Lunapark. Prima ogni giro
+  lasciava 21 ascoltatori, 1 timer, 4 fogli di stile e 2 finestre in più; ora niente cresce (contato su due giri, prima e
+  dopo; `tests/vita.test.mjs`). **Un modulo nuovo della Lobby** che apre un AudioContext o mette qualcosa in `document.body` o
+  `document.head` chiama `allaFine(...)`. Un modulo caricato con `import()` non è annotato da solo.
+- **Guasto corretto:** col jukebox acceso, entrando nel Lunapark la radio restava muta.
+- **Sala poker:** radio, televisore e caminetto si fermano quando la Lobby si chiude, si apre un gioco o l'app va a icona.
+- **App ridotta a icona in Telegram:** lo sanno anche i giochi nei riquadri (`public/riquadri.js`), come se la pagina fosse nascosta: chi
+  sa mettersi in pausa lo fa. Il Cinema no.

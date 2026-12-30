@@ -16,7 +16,7 @@
 // disegno con la camera che disegna (onBeforeRender). Righe sottili, tremolio, ogni tanto un piccolo strappo, bordo di
 // luce azzurra sui lati; si somma alla luce. Scrive la profondità, così il filo dietro non si vede attraverso il film.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 
 // posto scelto in blender/sala-giochi.blend (vuoto «Monitor olografico»: x -13, y 0 di Blender, in basso a 2,215 m)
 export const OLOGRAMMA = { x: -13, z: 0, basso: 2.215 };

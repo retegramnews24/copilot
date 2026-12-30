@@ -1,6 +1,6 @@
 import { buildCorridor, ZONE, inZone } from './corridor.js?v=d11fffe7f8';
 import { H } from './costanti.js?v=92ebdb680b';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { buildLunaparkDoor, LUNA, inLuna } from './lunapark-door.js?v=39fe36dbfb';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createCoinSlot } from '../personaggio/gettoniera.js?v=48d47ba852';

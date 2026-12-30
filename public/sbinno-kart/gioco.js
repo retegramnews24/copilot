@@ -2,8 +2,9 @@
 // la gara online in corsa.js; piste e kart vengono da Blender (blender/kart_esporta.py). Nell'app sta in un riquadro
 // e parla con lei a messaggi «sbinno-kart:<nome>» (public/binotto-gt-link.js); si apre anche da solo.
 // Per le prove: ?pilota guida il computer; ?pista=porto&modo=solo&via parte subito; ?regola apre i cursori della guida.
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import * as F from './fisica.js?v=72f4a49c5d';
 import { creaSuoni } from './suono.js?v=afa29ea4e7';
@@ -1103,8 +1104,11 @@ function viciniMiei() {
 let ultimo = performance.now(),
   accesi = -1,
   panoramica = 0;
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
 function fotogramma(ora) {
   requestAnimationFrame(fotogramma);
+  if (!ritmo(ora)) return;
   const dt = Math.min(0.1, (ora - ultimo) / 1000);
   ultimo = ora;
   cadenza += ((dt ? 1 / dt : 60) - cadenza) * 0.05;
