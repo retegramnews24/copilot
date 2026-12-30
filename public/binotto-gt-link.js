@@ -90,6 +90,7 @@ export function createGTLink({
     beat = 0,
     vicino = null, // dal cabinato: la corsa di chi è seduto a un altro cabinato (app.js, gtVicini)
     ultima = null, // [x, z] della mia auto, per la pianta sugli schermi dei cabinati
+    pistaOra = null, // la pista della corsa (indice in binotto-gt/circuiti.js), per la stessa pianta
     presenzaAt = 0;
   const launch = $(G.singolo);
   const view = createGameFrame({
@@ -112,7 +113,14 @@ export function createGTLink({
       // fotografia della corsa per chi guarda il cabinato da vicino
       live(data) {
         if (G.dalVivo && cab !== null && Array.isArray(data.s))
-          liveSend?.({ type: 'gt-live', cab, s: data.s, ...(Number.isInteger(data.p) ? { p: data.p } : {}) });
+          liveSend?.({
+            type: 'gt-live',
+            cab,
+            s: data.s,
+            ...(Number.isInteger(data.p) ? { p: data.p } : {}),
+            ...(Number.isInteger(data.c) ? { c: data.c } : {})
+          });
+        if (Number.isInteger(data.c)) pistaOra = data.c;
       },
       // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri, o G.lungo)
       send(data) {
@@ -186,7 +194,7 @@ export function createGTLink({
     }
     const wasRace = !!race;
     race = null;
-    ultima = null;
+    ultima = pistaOra = null;
     view.hide();
     // dal cabinato: si resta seduti nella Lobby, che riparte; chi guarda torna alla pianta
     const daCab = cab;
@@ -315,13 +323,15 @@ export function createGTLink({
       else show();
     },
     // posa del club seduti a un cabinato col gioco aperto: il visore (vr) a tutto schermo e, mentre si corre, l'auto
-    // [x, z, giri]
+    // [x, z, giri, pista]
     conPosa(pose) {
       if (pose?.station !== 'binotto-gt' || !view.visible()) return pose;
       const io = race?.piloti?.find(p => p.id === me()?.player);
       return {
         ...pose,
-        ...(race && ultima ? { gt: [ultima[0], ultima[1], io?.giri ?? 0] } : {}),
+        ...(race && ultima && pistaOra !== null
+          ? { gt: [ultima[0], ultima[1], io?.giri ?? 0, pistaOra] }
+          : {}),
         ...(cab !== null && davanti ? { vr: 1 } : {})
       };
     },

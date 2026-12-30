@@ -2694,8 +2694,8 @@ misurando su un telefono o su una scheda video.
   «Avvio, giro 3». 16.8 fatto dopo, col sì del proprietario (30 dicembre 2026).
 - **Giro 4, Lobby (30 dicembre 2026, su `staging`):** fatti 16.13, 16.14 (solo volume a zero), 16.15 e 16.18 (auto comuni), più la
   nitidezza della Lobby. Non fatti: 16.17 (guadagno trascurabile, rischio di scatti) e 16.16 (al massimo 3 luci su 15, cambia
-  l'aspetto). Numeri: `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16». Resta aperta la pista giusta per chi guarda un cabinato
-  (`docs/stato.md`, domande aperte).
+  l'aspetto). Numeri: `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16». Chi guarda un cabinato GT vede ora la pianta
+  della pista giusta coi puntini (`docs/binotto-gt.md`).
 
 ### 16.C La risposta di Fable
 

@@ -7,8 +7,8 @@
 //   ci sono i tasti per guidare. C porta il gioco a tutto schermo (col visore 3D: vr nella posa) e di nuovo qui.
 // - Entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal vivo, sempre, anche mentre giochi tu (scelta del
 //   proprietario): il telefono riceve la fotografia di ogni corsa 15 volte al secondo (server/club/club-gt-live.js)
-//   e ridisegna la pista con le auto sullo schermo di ogni cabinato, a turno; le braccia di chi gioca girano il
-//   volante con lo sterzo.
+//   e disegna sullo schermo la pianta della pista coi puntini delle auto (GT: scelta del proprietario, 30 dicembre 2026;
+//   cabinati-gt.js) o la prova in 3D (Rally); le braccia di chi gioca girano il volante con lo sterzo.
 // - Il visore 3D sugli occhi di chi gioca a tutto schermo lo vedono tutti.
 import * as THREE from 'three';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
@@ -276,52 +276,19 @@ export function creaGtCabinato(kit) {
     if (!Array.isArray(d.s) || d.s.length < 8) return;
     let v = dalVivo.get(d.cab);
     if (!v || v.from !== d.from) dalVivo.set(d.cab, (v = { from: d.from, campioni: [] }));
-    v.p = Number.isInteger(d.p) ? d.p : 0; // la prova del rally (cabinati 3 e 4) o il veicolo di GT (1 e 2)
+    v.p = Number.isInteger(d.p) ? d.p : 0; // la prova del rally (cabinati 3 e 4)
+    v.c = Number.isInteger(d.c) ? d.c : null; // la pista di GT (cabinati 1 e 2)
     v.campioni.push({ t: performance.now(), s: d.s });
     if (v.campioni.length > 8) v.campioni.shift();
   });
-  let pista = null, // { scena, camera, vestiAuto, veicoli }: la pista del gioco, una sola per tutti gli schermi
-    caricando = false;
-  const schermi = new Map(); // cabinato → { spot, rt, auto (solo rally), colori, pos, guarda, angolo, at, chi }
+  const piante = new Map(); // cabinato di GT con la pianta dal vivo → quando è stata disegnata
+  const schermi = new Map(); // cabinato del rally → { spot, rt, auto, colori, pos, guarda, angolo, at, chi }
   const guardati = new Map(); // cabinato → ultimo «gt-watch» mandato
-  // le auto sono le stesse per tutti gli schermi (si disegnano uno alla volta): veicolo → [auto]. Prima ogni schermo aveva la
-  // sua più tutte le altre: con 4 in corsa 16 auto invece di 4. Quella del rally coi colori del personaggio resta sua (S.auto)
-  const parco = new Map();
-  function dalParco(chi, i, nuova) {
-    if (!parco.has(chi)) parco.set(chi, []);
-    const lista = parco.get(chi);
-    while (lista.length <= i) lista.push(nuova());
-    return lista[i];
-  }
+  // le altre auto sono le stesse per tutti gli schermi (si disegnano uno alla volta); quella di chi gioca, coi colori del suo
+  // personaggio, è sua (S.auto)
+  const parco = [];
   function svuotaParco() {
-    for (const lista of parco.values()) for (const a of lista) a.togli();
-    parco.clear();
-  }
-  async function caricaPista() {
-    caricando = true;
-    try {
-      const [{ costruisciPista }, { creaScena }, { vestiAuto }, veicoli] = await Promise.all([
-        import('../binotto-gt/pista.js?v=5f07d9dea0'),
-        import('../binotto-gt/scena.js?v=becc2ac1ab'),
-        import('../binotto-gt/modelli.js?v=98b706b8a8'),
-        import('../binotto-gt/veicoli.js?v=94dddd2b22')
-      ]);
-      const scena = creaScena(costruisciPista(), kit.renderer);
-      pista = { scena, camera: new THREE.PerspectiveCamera(60, 336 / 288, 0.3, 1600), vestiAuto, veicoli };
-      // disegnata una volta subito, in piccolo: programmi e immagini pronti prima che qualcuno si sieda a giocare
-      const prova = new THREE.WebGLRenderTarget(8, 8),
-        r = kit.renderer,
-        prima = r.getRenderTarget();
-      pista.camera.position.set(0, 3, -10);
-      pista.camera.lookAt(0, 0, 0);
-      r.setRenderTarget(prova);
-      r.render(scena, pista.camera);
-      r.setRenderTarget(prima);
-      prova.dispose();
-    } catch {
-      /* si riprova alla prossima occasione */
-    }
-    caricando = false;
+    for (const a of parco.splice(0)) a.togli();
   }
   // la prova del rally per chi guarda i cabinati 3 e 4 (docs/binotto-rally.md, tappa 3): una scena sola, col paesaggio
   // leggero della prova di chi gioca (rifatto quando cambia la prova), luci e contorni come nel gioco
@@ -390,41 +357,42 @@ export function creaGtCabinato(kit) {
     S.rt.dispose();
     schermi.delete(cab);
   }
-  // una corsa sullo schermo del suo cabinato: la sua auto e le altre si mostrano solo durante il suo disegno
-  function disegnaPista(S, v, ora) {
+  // una corsa di GT: la pianta della pista coi puntini, 15 volte al secondo come le fotografie
+  function disegnaPianta(sp, chi, v, ora) {
+    if (v.c === null || ora - (piante.get(sp.posto) ?? -1e9) < 60) return;
+    piante.set(sp.posto, ora);
     const s = adesso(v),
-      R = RALLY_CAB.includes(S.spot.posto), // cabinati 3 e 4: la prova del rally
-      P = R ? rally : pista,
+      auto = [{ x: s[0], z: s[1], colore: chi.pose?.shirt || '#c8102e', mia: true }];
+    for (let i = 8; i < s.length; i += 3) auto.push({ x: s[i], z: s[i + 1], colore: '#8ec5ff' });
+    sp.corsa?.({ pista: v.c, auto, destra: Math.round(Math.abs(s[3]) * 3.6) + ' km/h' });
+  }
+  // una prova del rally sullo schermo del suo cabinato: la sua auto e le altre si mostrano solo durante il suo disegno
+  function disegnaProva(S, v, ora) {
+    const s = adesso(v),
       dt = Math.min(0.15, (ora - (S.at || ora)) / 1000);
-    if (R) provaRally(v.p);
-    // auto: il veicolo di GT (uguale per tutti quelli in corsa) o quella del rally coi colori del personaggio
-    const { ELENCO_VEICOLI, VEICOLI } = pista?.veicoli || {},
-      veicolo = R ? null : ELENCO_VEICOLI[v.p] || ELENCO_VEICOLI[0];
+    provaRally(v.p);
     const nuovaAuto = (scocca, striscia) =>
-      R
-        ? rally.auto3d.creaAuto({
-            livrea: scocca ? { scocca, striscia: striscia || '#e8c35a', tetto: scocca } : 'azzurro',
-            numero: 21
-          })
-        : pista.vestiAuto(veicolo, kit.renderer, { scocca, striscia });
+      rally.auto3d.creaAuto({
+        livrea: scocca ? { scocca, striscia: striscia || '#e8c35a', tetto: scocca } : 'azzurro',
+        numero: 21
+      });
     S.at = ora;
     const chi = S.chi;
     const colori = (chi?.pose?.shirt || '') + (chi?.pose?.shorts || '');
-    if (R && (!S.auto || S.colori !== colori)) {
+    if (!S.auto || S.colori !== colori) {
       S.auto?.togli();
       S.auto = nuovaAuto(chi?.pose?.shirt, chi?.pose?.shorts);
       S.colori = colori;
     }
-    const n = (s.length - 8) / 3,
-      tipo = veicolo || 'rally',
-      prime = R ? 0 : 1, // in GT la prima del parco è quella di chi gioca
-      mia = R ? S.auto : dalParco(tipo, 0, nuovaAuto),
-      altre = Array.from({ length: n }, (_, i) => dalParco(tipo, i + prime, nuovaAuto));
+    const mia = S.auto,
+      n = (s.length - 8) / 3;
+    while (parco.length < n) parco.push(nuovaAuto());
+    const altre = parco.slice(0, n);
     // in vista solo le auto di questo schermo
-    for (const lista of parco.values()) for (const a of lista) a.gruppo.visible = false;
+    for (const a of parco) a.gruppo.visible = false;
     for (const T of schermi.values()) if (T.auto) T.auto.gruppo.visible = false;
     for (const a of [mia, ...altre]) {
-      if (a.gruppo.parent !== P.scena) P.scena.add(a.gruppo);
+      if (a.gruppo.parent !== rally.scena) rally.scena.add(a.gruppo);
       a.gruppo.visible = true;
     }
     S.angolo += (s[3] / 0.33) * dt;
@@ -444,28 +412,22 @@ export function creaGtCabinato(kit) {
     // telecamera da dietro, come la vista del gioco sullo schermo del cabinato
     const sn = Math.sin(s[2]),
       cs = Math.cos(s[2]);
-    const voluto = new THREE.Vector3(
-      s[0] - (R ? 6.4 : 6.6) * sn,
-      R ? 2.5 : 1.5 + VEICOLI[veicolo].alto * 0.85,
-      s[1] - (R ? 6.4 : 6.6) * cs
-    );
+    const voluto = new THREE.Vector3(s[0] - 6.4 * sn, 2.5, s[1] - 6.4 * cs);
     if (S.pos.distanceTo(voluto) > 40) S.pos.copy(voluto);
     S.pos.lerp(voluto, 1 - Math.exp(-dt * 7));
     S.guarda.set(s[0] + 3 * sn, 1, s[1] + 3 * cs);
-    P.camera.position.copy(S.pos);
-    P.camera.lookAt(S.guarda);
+    rally.camera.position.copy(S.pos);
+    rally.camera.lookAt(S.guarda);
     const r = kit.renderer,
       prima = r.getRenderTarget();
     r.setRenderTarget(S.rt);
-    r.render(P.scena, P.camera);
+    r.render(rally.scena, rally.camera);
     r.setRenderTarget(prima);
     S.spot.video?.(S.rt.texture);
   }
 
   let prima = performance.now(),
     turno = 0;
-  // la pista si carica all'avvio insieme alla Lobby (scelta del proprietario: tutto pronto all'inizio)
-  caricaPista();
   return {
     // a ogni disegno della Lobby, prima di disegnare
     tick() {
@@ -531,17 +493,28 @@ export function creaGtCabinato(kit) {
         sterza(chi, sp.posti[sp.posto], adesso(v)[4]);
       }
       for (const cab of [...schermi.keys()]) if (!accesi.some(x => x.sp.posto === cab)) spegniSchermo(cab);
-      if (!accesi.length) {
-        if (parco.size) svuotaParco();
+      for (const cab of [...piante.keys()])
+        if (!accesi.some(x => x.sp.posto === cab)) {
+          piante.delete(cab);
+          cabinati()
+            .find(sp => sp.posto === cab)
+            ?.corsa?.(null);
+        }
+      const prove = [];
+      for (const x of accesi) {
+        if (RALLY_CAB.includes(x.sp.posto)) prove.push(x);
+        else disegnaPianta(x.sp, x.chi, x.v, ora);
+      }
+      if (!prove.length) {
+        if (parco.length) svuotaParco();
         return;
       }
-      // la pista di GT o la prova del rally, secondo i cabinati accesi (si caricano la prima volta che servono)
-      const vuoleRally = accesi.some(x => RALLY_CAB.includes(x.sp.posto)),
-        vuoleGT = accesi.some(x => !RALLY_CAB.includes(x.sp.posto));
-      if (vuoleRally && !rally && !caricandoRally) caricaRally();
-      if (vuoleGT && !pista && !caricando) caricaPista();
-      if ((vuoleRally && !rally) || (vuoleGT && !pista)) return;
-      for (const { sp, chi } of accesi) {
+      // la scena del rally si carica la prima volta che serve
+      if (!rally) {
+        if (!caricandoRally) caricaRally();
+        return;
+      }
+      for (const { sp, chi } of prove) {
         let S = schermi.get(sp.posto);
         if (!S) {
           const rt = new THREE.WebGLRenderTarget(336, 288);
@@ -561,9 +534,9 @@ export function creaGtCabinato(kit) {
         S.chi = chi;
       }
       // a turno, uno schermo per disegno della Lobby: ognuno circa 20 volte al secondo (con tre schermi, 60 / 3)
-      const quale = accesi[turno++ % accesi.length];
+      const quale = prove[turno++ % prove.length];
       const S = schermi.get(quale.sp.posto);
-      if (ora - S.at > 40) disegnaPista(S, quale.v, ora);
+      if (ora - S.at > 40) disegnaProva(S, quale.v, ora);
     }
   };
 }

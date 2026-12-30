@@ -192,19 +192,23 @@ export function clubPose(pose, { closed, canGuideCat, machineUse }) {
                 : 0
             }
           : {}),
-        // seduti a un cabinato di Binotto GT mentre si corre: [x, z, giri] dell'auto, per la pianta sugli schermi
-        // dei cabinati (public/lobby3d/cabinati-gt.js)
+        // seduti a un cabinato di Binotto GT mentre si corre: [x, z, giri, pista] dell'auto, per la pianta sugli
+        // schermi dei cabinati (public/lobby3d/cabinati-gt.js; pista: indice in public/binotto-gt/circuiti.js)
         ...(pose.station === 'binotto-gt' &&
         Array.isArray(pose.gt) &&
-        pose.gt.length === 3 &&
+        pose.gt.length === 4 &&
         pose.gt.every(Number.isFinite) &&
-        Math.abs(pose.gt[0]) < 1500 &&
-        Math.abs(pose.gt[1]) < 1500
+        Math.abs(pose.gt[0]) < 10000 &&
+        Math.abs(pose.gt[1]) < 10000 &&
+        Number.isInteger(pose.gt[3]) &&
+        pose.gt[3] >= 0 &&
+        pose.gt[3] < 100
           ? {
               gt: [
                 Math.round(pose.gt[0]),
                 Math.round(pose.gt[1]),
-                Math.max(0, Math.min(99, Math.round(pose.gt[2])))
+                Math.max(0, Math.min(99, Math.round(pose.gt[2]))),
+                pose.gt[3]
               ]
             }
           : {}),

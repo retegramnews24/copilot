@@ -32,16 +32,18 @@ giochi).
 - **Da provare su `staging` (giro 4), sul telefono:** accendere un film, uscire dal cinema e girare per la Lobby; chiudere e riaprire
   la Lobby (il film si ferma e riprende); jukebox a volume zero dall'atrio, poi tornarci; slot e flipper guardati dopo
   essersi girati; un amico che gioca a un cabinato di guida.
-- **Domanda aperta (16.18): chi guarda un cabinato GT vede sempre l'Autodromo**, anche se l'amico corre a Monza (l'auto si muove
-  sulle misure di Monza dentro un'altra pista). Mostrare la pista giusta ferma la Lobby di chi guarda circa 1 secondo quando
-  comincia (2 al Nordschleife), misurato nel cloud. In alternativa la pianta della pista coi puntini, senza fermata.
+- **Fatto (16.18, scelta del proprietario, 30 dicembre 2026): chi guarda un cabinato GT vede la pianta della pista coi puntini**
+  (`docs/binotto-gt.md`, «Cosa vede chi guarda»). Corretto insieme: sul Nürburgring intero e sulla Nordschleife il server scartava
+  le posizioni lontane più di 5 km dal traguardo. **Da provare in due:** uno corre al cabinato 1 o 2, l'altro guarda da vicino e
+  da lontano.
 - **Domande aperte dell'Area 16:** nitidezza automatica anche per il biliardo;
   confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
   vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.
 - **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta,
   menu e pausa di Binotto GT a riposo, nitidezza automatica, record corretti,
   prove in parallelo, bilancia del peso, cancello nuovo,
-  disco bloccato dell'air hockey, file dell'avvio più leggeri, piste fuori dalla barra, Lobby più leggera (giro 4).
+  disco bloccato dell'air hockey, file dell'avvio più leggeri, piste fuori dalla barra, Lobby più leggera (giro 4),
+  pianta coi puntini per chi guarda i cabinati GT.
   Si aspetta la prova del proprietario sul portatile («poi lo provo»); per `main` serve il suo sì.
 - **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
   `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono

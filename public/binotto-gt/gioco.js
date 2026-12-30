@@ -1021,7 +1021,7 @@ function ciclo(ora) {
   // schermo; la manda l'app, binotto-gt-link.js)
   if (alCabinato && inGioco && ora - liveAt > 66) {
     liveAt = ora;
-    all('live', { s: gtSchermo.fotografia(), p: ELENCO_VEICOLI.indexOf(autoId) });
+    all('live', { s: gtSchermo.fotografia(), c: PISTE.findIndex(p => p.id === pistaId) });
   }
 
   const vel = Math.hypot(auto.u, auto.v);

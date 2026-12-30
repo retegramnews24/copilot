@@ -485,7 +485,9 @@ giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
   ridisegnano solo se il pezzo è stato davvero disegnato. Di spalle le quattro slot passano da 26 disegni al secondo a zero.
   Bowling: birilli e palle si rimandano alla scheda video solo quando si muovono (prima a ogni fotogramma, da fermi).
   Bowling, freccette, poker e bar: le scritte si toccano solo quando cambiano.
-- **Cabinati di guida (16.18).** Le auto sono le stesse per tutti gli schermi: con 4 in corsa 4 auto in memoria, non 16.
+- **Cabinati di guida (16.18).** Chi guarda vede la pianta della pista coi puntini (scelta del proprietario, `docs/binotto-gt.md`, «Cosa
+  vede chi guarda»): via dalla Lobby la pista in 3D, che si costruiva a ogni avvio (circa 0,36 s nel cloud) e restava in memoria.
+  Nel Rally, ancora in 3D, le auto degli altri sono le stesse per tutti gli schermi.
 - **Nitidezza della Lobby.** Usa la regola di Binotto GT (`public/nitidezza.js`, comune): a 60 Hz provava un decimo solo e si
   arrendeva, ora arriva a tre prima di dire che non serve. Passando da fermo (30) a in giro (60) i tempi non si mescolano.
 - **Bagliore (solo Alta).** La scena va sempre nella stessa delle due immagini intermedie, quindi lo smussamento serve a una sola:

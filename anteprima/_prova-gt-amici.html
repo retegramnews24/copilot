@@ -48,9 +48,15 @@
     </div>
     <script type="module">
       localStorage.setItem('binottoland-sound', 'off');
-      import { costruisciPista, fondo, partenza, localizza } from '/binotto-gt/pista.js';
+      import { fondo, partenza, localizza } from '/binotto-gt/pista.js';
+      import { PISTE, pistaDa } from '/binotto-gt/circuiti.js';
       import { nuovaAuto, passo, pilota } from '/binotto-gt/guida.js';
-      const pista = costruisciPista();
+      // ?pista=monza: su che pista corrono Anna e Bruno
+      const numero = Math.max(
+        0,
+        PISTE.findIndex(p => p.id === new URLSearchParams(location.search).get('pista'))
+      );
+      const pista = pistaDa(PISTE[numero].id);
       const auto = [0, 1, 2].map(i => {
         const p = partenza(pista, 60 + i * 260);
         const a = nuovaAuto(p.x, p.z, p.h);
@@ -166,7 +172,7 @@
                 type: 'gt-live',
                 cab,
                 from,
-                p: Number(new URLSearchParams(location.search).get('p')) || 0, // numero del veicolo (veicoli.js)
+                c: numero, // la pista (indice in circuiti.js)
                 s: foto(
                   auto[i],
                   auto.filter((_, j) => j !== i)

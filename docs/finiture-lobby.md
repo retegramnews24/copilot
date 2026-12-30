@@ -66,8 +66,7 @@ e Lunapark), con gli stessi indirizzi e timbri che usano i giochi; lo rifà `npm
 `tests/giochi-avvio.test.mjs`. `club-3d.js` li scarica subito, quattro alla volta, insieme alla Lobby: nella barra la
 Lobby vale l'85% e i giochi il 15% («File dei giochi: N di M»), e la Lobby è «pronta» solo quando ci sono anche loro
 (la schermata si chiude comunque dopo 25 secondi). Il server manda i file senza tempo di cache, quindi aprendo un
-gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli. Anche la pista di Binotto GT per gli
-schermi dal vivo dei cabinati si carica e si disegna una volta all'avvio (`gt-cabinato.js`).
+gioco il browser li ricontrolla con una richiesta piccola invece di riscaricarli.
 
 **Piste fuori dalla barra (30 dicembre 2026, scelta del proprietario: cambia in parte la regola qui sopra).** I file che servono
 a una pista sola (oggetti e disegni delle piste di Binotto GT, immagini dei circuiti del Simulator, piste di Sbinno Kart: 59 file,

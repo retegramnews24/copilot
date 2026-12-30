@@ -177,12 +177,15 @@ cornice (scelta del proprietario, con la sua foto).
   direzione, velocità, sterzo, freno, rollio e beccheggio della sua auto, e le altre auto della corsa) col collegamento
   della Lobby, anche a tutto schermo; il server (`server/club/club-gt-live.js`, come il flipper dal vivo) la gira solo
   a chi guarda quel cabinato. Chi è entro 5 m da cabinati dove giocano altri manda «gt-watch» ogni 3 secondi per
-  ognuno; il suo telefono (che ha già la pista del gioco, caricata all'avvio) la ridisegna da dietro l'auto, un attimo
-  indietro, sullo schermo di ognuno, a turno (con tre schermi circa 20 volte al secondo ciascuno); le braccia di chi
-  gioca girano il volante con lo sterzo. Vale anche mentre giochi tu.
+  ognuno; le braccia di chi gioca girano il volante con lo sterzo. Vale anche mentre giochi tu.
+- **Cosa vede chi guarda (scelta del proprietario, 30 dicembre 2026: «Pianta coi puntini»):** la pianta della pista dove si corre
+  davvero, un puntino per auto (quella di chi gioca più grande, col colore della sua maglia e il bordo bianco), il nome della pista e i
+  km/h. Prima c'era la corsa in 3D, ma sempre sull'Autodromo; la pista vera in 3D fermava la Lobby circa 1 secondo. Con la
+  fotografia viaggia la pista (`c`, indice di `PISTE` in `circuiti.js`). Da più di 5 m, nelle corse con altri, la stessa pianta una
+  volta al secondo, coi giri (`gt` nella posa: `[x, z, giri, pista]`). Il Rally resta in 3D.
 - **Prova** nell'anteprima: http://localhost:8788/_prova-gt-amici.html (`anteprima/_prova-gt-amici.html`): «Tu giochi
   al cabinato 2» (seduto, gioco vero col pilota automatico sullo schermo) e «Un amico ti guarda» (in piedi dietro la
-  fila: Tu, Bruno e Anna col visore, la corsa ridisegnata sullo schermo). Prova del server `tests/gt-live.test.mjs`.
+  fila: Tu, Bruno e Anna col visore, la pianta sullo schermo; `?pista=monza` cambia pista). Prova del server `tests/gt-live.test.mjs`.
 - **Schermo** (lender/cabinato_guida_build.py, 10 dicembre): piatto, 56 × 48 cm, cornice sottile di 2 cm, fino alle
   casse (prima un tubo curvo di 50 × 37,5 cm). **Da guardare:** da dietro le teste dei piloti coprono una parte degli
   schermi; si vede meglio di lato.
