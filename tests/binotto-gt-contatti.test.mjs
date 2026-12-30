@@ -3,11 +3,18 @@
 import assert from 'node:assert/strict';
 import { tocco, contatto, prevedi, nelMondo, nellAuto } from '../public/binotto-gt/contatti.js';
 import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/guida.js';
-import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo, veicoloEsiste } from '../public/binotto-gt/veicoli.js';
+import { CLASSI, VEICOLI, ELENCO_VEICOLI, nomeVeicolo, veicoloEsiste } from '../public/binotto-gt/veicoli.js';
 
 assert.deepEqual(ELENCO_VEICOLI, ['gt', 'muscle', 'utilitaria', 'berlina', 'furgone']);
 assert.ok(veicoloEsiste('furgone') && !veicoloEsiste('toString') && !veicoloEsiste(3));
-assert.equal(nomeVeicolo('nave'), 'GT');
+assert.equal(nomeVeicolo('nave'), 'Porsche GT3');
+// il menu: ogni veicolo in una categoria sola, se no non si potrebbe scegliere
+assert.deepEqual(
+  Object.values(CLASSI)
+    .flatMap(c => c.auto)
+    .sort(),
+  [...ELENCO_VEICOLI].sort()
+);
 
 const auto = (chi, x, z, h, u = 0) => nelMondo(Object.assign(nuovaAuto(x, z, h, VEICOLI[chi]), { u }));
 const vicino = (a, b, quanto, che) => assert.ok(Math.abs(a - b) < quanto, `${che}: ${a} invece di ${b}`);

@@ -8,8 +8,8 @@ import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
 import { creaCruscotto } from './cruscotto.js?v=a653d2ae9d';
-import { VEICOLI } from './veicoli.js?v=94dddd2b22';
-import { LIVREA_BASE, disegnoLivrea, livreaDa } from './livree.js?v=a1d213b986';
+import { VEICOLI } from './veicoli.js?v=ebb02ad904';
+import { LIVREA_BASE, disegnoLivrea, livreaDa } from './livree.js?v=10c31cc71e';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono

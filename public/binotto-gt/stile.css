@@ -467,10 +467,10 @@ h1 i {
   margin-right: 6px;
   accent-color: #f2c230;
 }
-#opzioni details {
+#menu details {
   border-top: 1px solid rgba(242, 194, 48, 0.25);
 }
-#opzioni summary {
+#menu summary {
   padding: 8px 0 2px;
   color: #f2c230;
   font-weight: 700;
@@ -495,6 +495,231 @@ h1 i {
 .scheda :focus-visible {
   outline: 2px solid #f2c230;
   outline-offset: 2px;
+}
+/* scelta dell'auto (menu-auto.js): categorie, auto, livree */
+#menu [hidden] {
+  display: none;
+}
+#classi {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(16, 17, 20, 0.9);
+  border: 1px solid rgba(242, 194, 48, 0.4);
+}
+#classi button {
+  flex: 1;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+#classi small,
+.carte small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #c9c2b0;
+}
+#classi [aria-pressed='true'] {
+  background: #f2c230;
+  color: #14151a;
+}
+#classi [aria-pressed='true'] small {
+  color: #3d3410;
+}
+#scelta-auto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* la fila delle livree scorre, non allarga */
+  gap: 10px;
+  margin: 12px 0 20px;
+  text-align: left;
+}
+#scelta-auto h2 {
+  margin: 0 0 5px;
+  font-size: 14px;
+  color: #f2c230;
+}
+.carte {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 6px;
+}
+.carte button {
+  padding: 3px 2px 6px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #24262d;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.carte [aria-pressed='true'] {
+  border-color: #f2c230;
+}
+.carte img {
+  display: block;
+  width: 100%;
+  height: 40px;
+  object-fit: contain;
+}
+#menu #riga-livree {
+  margin: 0;
+}
+#vetrina {
+  text-align: center;
+}
+#vetrina p {
+  margin: 4px 0 0;
+  color: #ddd6c6;
+}
+#foto {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 56vh;
+  object-fit: contain;
+}
+#vetrina #nome-auto {
+  margin: 0;
+  color: #f3efe4;
+  font-size: clamp(22px, 3vw, 38px);
+  font-weight: 850;
+  line-height: 1.05;
+}
+#dati-auto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+}
+#dati-auto b {
+  color: #f3efe4;
+}
+#menu.in-pausa #vetrina:not(.vuota) {
+  display: none;
+}
+#menu.in-pausa #vetrina {
+  margin-top: 12px;
+}
+/* prima di partire: a tutto schermo, l'auto in grande e le scelte di fianco (sotto, col telefono in verticale) */
+#menu:not(.in-pausa) {
+  align-items: start; /* se non ci sta tutto si scorre dalla cima */
+  padding: max(12px, env(safe-area-inset-top), var(--margine-top, 0px))
+    max(16px, env(safe-area-inset-right), var(--margine-right, 0px))
+    max(12px, env(safe-area-inset-bottom), var(--margine-bottom, 0px))
+    max(16px, env(safe-area-inset-left), var(--margine-left, 0px));
+  background: linear-gradient(rgba(10, 11, 14, 0.66), rgba(10, 11, 14, 0.84));
+}
+body:has(#menu:not([hidden], .in-pausa)) #circuito {
+  display: none;
+}
+#menu:not(.in-pausa) .scheda {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1.25fr) minmax(300px, 1fr);
+  gap: 6px 20px;
+  width: min(1320px, 100%);
+  min-height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#menu:not(.in-pausa) .testata {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+#menu:not(.in-pausa) .testata p {
+  display: none;
+}
+#menu:not(.in-pausa) h1 {
+  font-size: 28px;
+}
+#menu:not(.in-pausa) #classi button {
+  padding: 4px 18px;
+}
+#menu:not(.in-pausa) #vetrina,
+#menu:not(.in-pausa) .scelte {
+  align-self: center;
+}
+#menu:not(.in-pausa) .scelte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(16, 17, 20, 0.92);
+  border: 1px solid rgba(242, 194, 48, 0.45);
+}
+#menu:not(.in-pausa) .scelte > * {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+#menu:not(.in-pausa) .scelte > #via:has(~ #esci:not([hidden])) {
+  grid-column: 1;
+}
+#menu:not(.in-pausa) .scelte > #esci:not([hidden]) {
+  grid-column: 2;
+  width: auto;
+  padding: 12px 18px;
+}
+#via:disabled {
+  background: #3a3c43;
+  color: #b9b4a6;
+  cursor: default;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  #menu:not(.in-pausa) .carte {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+  #menu:not(.in-pausa) .carte img {
+    height: 58px;
+  }
+}
+@media (max-width: 700px) {
+  #menu:not(.in-pausa) .scheda {
+    grid-template: none / minmax(0, 1fr);
+    align-content: start;
+  }
+  #menu:not(.in-pausa) .testata {
+    justify-content: center;
+  }
+  #menu:not(.in-pausa) #classi {
+    width: 100%;
+  }
+  #menu:not(.in-pausa) #classi button {
+    padding: 4px;
+  }
+  #foto {
+    max-height: 24vh;
+  }
+}
+@media (max-height: 480px) and (min-width: 701px) {
+  #menu:not(.in-pausa) .scelte {
+    gap: 5px 8px;
+    padding: 6px 12px;
+  }
+  #menu:not(.in-pausa) #scelta-auto {
+    gap: 6px;
+  }
+  #scelta-auto h2 {
+    margin: 0 0 2px;
+    font-size: 13px;
+  }
+  .carte img {
+    height: 27px;
+  }
+  #foto {
+    max-height: 50vh;
+  }
 }
 .secondo.piccolo {
   margin-top: 0;

@@ -6,10 +6,10 @@
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { LIVREA_BASE, livreaDa } from './livree.js?v=a1d213b986';
-import { vestiAuto } from './modelli.js?v=e92d6e7def';
-import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=94dddd2b22';
-import { defDi, eNuova } from './fisiche.js?v=bdcd6d28ed';
+import { LIVREA_BASE, livreaDa } from './livree.js?v=10c31cc71e';
+import { vestiAuto } from './modelli.js?v=dd8958f55d';
+import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=ebb02ad904';
+import { defDi, eNuova } from './fisiche.js?v=c9951fa14d';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';

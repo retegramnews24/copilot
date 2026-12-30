@@ -16,21 +16,21 @@ import {
   conSalite,
   nomePista
 } from './circuiti.js?v=12eea7c720';
-import { PASSO } from './guida.js?v=62886e7833';
-import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=bdcd6d28ed';
+import { PASSO } from './guida.js?v=671d2f9f10';
+import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=c9951fa14d';
 import { vibra } from './fisica-pista.js?v=ffecbd10f4';
 import { urtaMuri } from './urti-pista.js?v=c0a643faf0';
 import { mettiScia, preparaScia } from './scia.js?v=4dc65c8c36';
-import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=94dddd2b22';
+import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=ebb02ad904';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=e92d6e7def';
-import { LIVREE, LIVREA_BASE, LIVREE_UGUALI, fotoLivrea, livreaEsiste } from './livree.js?v=a1d213b986';
+import { vestiAuto } from './modelli.js?v=dd8958f55d';
+import { LIVREE, LIVREA_BASE, LIVREE_UGUALI, fotoLivrea, livreaEsiste } from './livree.js?v=10c31cc71e';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=103ecdf984';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=5c26bdb340';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -39,7 +39,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=d59acaf1a0';
-import { creaCorsa } from './corsa.js?v=ba4e6ce757';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=874bbf3f72';
+import { creaCorsa } from './corsa.js?v=8e4a4cdedd';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -112,6 +113,8 @@ try {
   /* niente personaggio salvato: colori di base */
 }
 let disegno;
+let inGioco = false,
+  inPausa = false;
 // luci, ora del giorno e quanto è curato il disegno (luci.js). Al computer si parte da Alto, approvato dal proprietario; col
 // dito (telefono) da Basso, il disegno di sempre
 const luci = creaLuci(renderer);
@@ -194,9 +197,7 @@ let auto, giro;
 let vista = 0; // 0 dietro, 1 cofano, 2 abitacolo
 const confronto = creaConfronto(); // distacco dal giro migliore metro per metro, per il Racelogic sulla plancia
 let vistaMia = null; // in pausa, mentre si regola la visuale il menu ne mostra un'altra: qui resta la sua
-let inGioco = false,
-  inPausa = false,
-  fuoriAvvisato = false;
+let fuoriAvvisato = false;
 const camPos = new THREE.Vector3(),
   camGuarda = new THREE.Vector3();
 let camH = 0;
@@ -279,7 +280,7 @@ function scriviPista() {
       : 'Pausa · ' + nomePista(pistaId)
     : nomePista(pistaId) + (multi ? '' : ' · giro libero col cronometro');
   $('scelta-pista').value = pistaId;
-  $('scelta-auto').value = autoId;
+  menuAuto?.mostra(autoId, livreaId);
   $('riga-livree').hidden = !conLivree();
   // in alto, sotto i tasti: il circuito di adesso (in corsa anche la gara del campionato)
   $('circuito').textContent = (multi && corsa?.scrittaGara()) || nomePista(pistaId);
@@ -355,13 +356,8 @@ $('livello').addEventListener('change', () => {
 // menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
 for (const p of PISTE)
   $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
-for (const id of ELENCO_VEICOLI)
-  $('scelta-auto').add(new Option(VEICOLI[id].nome + ' · ' + VEICOLI[id].detto, id));
-$('riga-pista').hidden = $('riga-auto').hidden = multi;
-$('scelta-auto').addEventListener('change', e => {
-  cambiaAuto(e.target.value);
-  e.target.blur();
-});
+const menuAuto = multi ? null : creaMenuAuto({ scegli: cambiaAuto, inPausa: () => inPausa, mostraLivrea });
+$('riga-pista').hidden = $('scelta-auto').hidden = $('classi').hidden = multi;
 // le livree della GT: una fila di foto che scorre; il cambio si vede subito e resta su questo dispositivo. In corsa la
 // fila sta nella stanza e si cambia fino al via
 function conLivree() {
@@ -381,6 +377,7 @@ function portaLivrea(id) {
   livreaId = id;
   const scelta = $('riga-livree').querySelector(`[value="${id}"]`);
   scelta.checked = true;
+  menuAuto?.mostra(autoId, id);
   mostraLivrea('smooth');
   // in pausa la si guarda da fuori (riprendendo torna la propria vista), e appena arriva si ridisegna
   if (inPausa && vista !== 0) mettiVista(0);
@@ -405,21 +402,13 @@ if (multi) {
   $('stanza-nota').after($('riga-livree'));
   $('stanza-auto').addEventListener('change', scriviPista);
 }
-// una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)
-function riprovaFoto(img, foto) {
-  let volte = 0;
-  img.addEventListener('error', () => {
-    if (++volte <= 2) setTimeout(() => (img.src = foto + '?r=' + volte), 1200 * volte);
-  });
-  img.src = foto;
-}
 for (const { id, nome, numero } of LIVREE) {
   const l = document.createElement('label');
   l.innerHTML = `<input type="radio" name="livrea" value="${id}"><img alt="" width="400" height="225" draggable="false"><span>${nome} <b>${numero}</b></span>`;
   const i = l.querySelector('input');
   i.checked = id === livreaId;
   i.addEventListener('change', () => cambiaLivrea(id));
-  riprovaFoto(l.querySelector('img'), fotoLivrea(id));
+  mettiFoto(l.querySelector('img'), fotoLivrea(id));
   $('riga-livree').append(l);
 }
 $('scelta-pista').addEventListener('change', e => {
@@ -992,7 +981,8 @@ function ciclo(ora) {
   const A = appoggio(pista, auto);
   Object.assign(auto, { y: A.y, corre: A.corre, piega: A.piega });
   // dal cofano la propria auto non si disegna
-  disegno.gruppo.visible = !guarda && vista !== 1;
+  // prima di partire l'auto si vede nella foto del menu
+  disegno.gruppo.visible = (inGioco || multi) && !guarda && vista !== 1;
   auto.luci = luci.accese;
   auto.fari = luci.lampo;
   disegno.aggiorna(auto, compressioni(auto));

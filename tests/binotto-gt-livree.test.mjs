@@ -5,6 +5,7 @@ import {
   LIVREA_BASE,
   LIVREE,
   disegnoLivrea,
+  fotoGrande,
   fotoLivrea,
   livreaDa,
   livreaEsiste
@@ -25,6 +26,7 @@ assert.equal(LIVREE[0].id, LIVREA_BASE);
 for (const { id } of LIVREE) {
   for (const [file, tetto] of [
     [fotoLivrea(id), 0.02],
+    [fotoGrande(id), 0.05],
     [disegnoLivrea(id, false), 1.6],
     [disegnoLivrea(id, true), 0.55]
   ]) {
