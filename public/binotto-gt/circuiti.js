@@ -604,3 +604,9 @@ export function pistaDa(id = PISTA_BASE, opzioni) {
   }
   return fatte.get(chiave);
 }
+
+// Le piste calcolate pesano da 2 a 12 MB l'una: il gioco, cambiando pista, tiene solo quelle che dice (la più nuova e quella di
+// prima). Il server no: stanze diverse corrono su piste diverse e rifarle a ogni messaggio costerebbe
+export function tieniPiste(ids) {
+  for (const chiave of fatte.keys()) if (!ids.includes(chiave.split(':')[0])) fatte.delete(chiave);
+}

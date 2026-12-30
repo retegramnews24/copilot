@@ -20,7 +20,7 @@ import {
   giriDi,
   giriSu,
   nomePista
-} from './circuiti.js?v=179f7543b5';
+} from './circuiti.js?v=24fc4d5898';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate

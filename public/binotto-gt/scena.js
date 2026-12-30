@@ -11,13 +11,13 @@ import {
   ponteTraguardo,
   postiAlberi,
   stileDi
-} from './particolari.js?v=d4c3529097';
+} from './particolari.js?v=2fab61feb5';
 import { barriere3d } from './barriere-3d.js?v=ae021fe94f';
 import { fuori3d, muretto3d } from './fuori-3d.js?v=8c6d40e565';
 import { cordoli3d } from './cordoli-3d.js?v=1ba6b8d461';
 import { LARGHEZZA, alzata } from './pista.js?v=cc85d6776c';
 import { asfaltoInclinato, karussell, scritte } from './karussell.js?v=a24f08ab70';
-import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=8b7e2cbe30';
+import { creaRilievo, largoPrato, seguiPista } from './rilievo.js?v=e52aeacd41';
 
 const M = LARGHEZZA / 2;
 

@@ -7,7 +7,15 @@
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
 import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=cc85d6776c';
-import { PISTE, PISTA_BASE, pistaDa, pistaEsiste, conSalite, nomePista } from './circuiti.js?v=179f7543b5';
+import {
+  PISTE,
+  PISTA_BASE,
+  pistaDa,
+  pistaEsiste,
+  tieniPiste,
+  conSalite,
+  nomePista
+} from './circuiti.js?v=24fc4d5898';
 import { PASSO } from './guida.js?v=62886e7833';
 import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=bdcd6d28ed';
 import { vibra } from './fisica-pista.js?v=ffecbd10f4';
@@ -16,20 +24,20 @@ import { mettiScia, preparaScia } from './scia.js?v=4dc65c8c36';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=94dddd2b22';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
-import { creaScena } from './scena.js?v=60686b4fae';
+import { creaScena } from './scena.js?v=ce4177267f';
 import { vestiAuto } from './modelli.js?v=98b706b8a8';
 import { leggiStrumenti } from './strumenti.js?v=032f92bb79';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=a25d31c233';
-import { creaMezzo, creaRitmo } from './ritmo.js?v=eb4409e653';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=1fafa43378';
+import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
 import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
-import { creaCorsa } from './corsa.js?v=811aadc5eb';
+import { creaCorsa } from './corsa.js?v=84c3546525';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -177,7 +185,16 @@ function scritteVideo() {
   g.fillStyle = '#f3efe4';
   g.fillText($('posto').hidden ? $('tempo').textContent : $('posto').textContent, W - 12, y);
 }
+// col menu davanti si disegna di meno (ritmo.js, creaRiposo)
+const riposo = creaRiposo();
+for (const nome of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'input', 'change', 'message'])
+  addEventListener(nome, () => riposo.tocca(performance.now()), { capture: true, passive: true });
+addEventListener('pointermove', e => e.buttons && riposo.tocca(performance.now()), {
+  capture: true,
+  passive: true
+});
 function misura() {
+  riposo.rifai();
   if (videoAcceso) {
     renderer.setPixelRatio(1);
     renderer.setSize(video.width, video.height, false);
@@ -302,8 +319,10 @@ function scriviPista() {
 }
 function cambiaPista(id) {
   if (!pistaEsiste(id) || id === pistaId) return false;
+  const pistaPrima = pistaId;
   pistaId = id;
   pista = pistaDa(id);
+  tieniPiste([pistaId, pistaPrima]);
   const vecchia = scena;
   scena = creaScena(pista, renderer);
   tracce = creaTracce(scena, sotto, false);
@@ -858,8 +877,6 @@ let turno = false; // lo specchietto un fotogramma sì e uno no; quando tocca a 
 function ciclo(ora) {
   requestAnimationFrame(ciclo);
   if (!tocca(ora)) return;
-  const dt = Math.min(0.1, (ora - prima) / 1000);
-  prima = ora;
   const guarda = corsa?.spettatore();
   const fermo = corsa?.ferma();
   const corre = inGioco && (!inPausa || multi) && !guarda;
@@ -869,6 +886,13 @@ function ciclo(ora) {
   if (start && !startPrima) pausa(!inPausa);
   startPrima = start;
   if (inPausa) regola.pad(joypad, ora);
+  // menu davanti e nessuno che corre: la scena è ferma, si disegna di meno
+  const riposa = !guarda && (!inGioco || (inPausa && !multi));
+  if (riposa && (joypad?.buttons.some(b => b.pressed) || joypad?.axes.some(a => Math.abs(a) > 0.35)))
+    riposo.tocca(ora);
+  if (!riposo.disegna(ora, riposa, multi || scena.userData.gira)) return;
+  const dt = Math.min(0.1, (ora - riposo.daQuando(prima, riposa)) / 1000);
+  prima = ora;
   const nuova = eNuova(autoId),
     { passo, compressioni } = fisicaDi(autoId);
   if (corre) {
@@ -968,7 +992,7 @@ function ciclo(ora) {
     vista === 2 && !guarda,
     videoAcceso,
     // dall'abitacolo i riflessi si vedono appena: metà lavoro, mai insieme allo specchietto
-    vista === 2 && !guarda ? (conSpecchio && turno ? 0 : 1) : conSpecchio && turno ? 1 : 2
+    vista === 2 && !guarda ? (conSpecchio && turno ? 0 : 1) : riposa || (conSpecchio && turno) ? 1 : 2
   );
   if (!videoAcceso) {
     const altre = corsa ? corsa.altreAuto().filter(a => a !== soggetto) : [];

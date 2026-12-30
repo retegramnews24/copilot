@@ -265,8 +265,10 @@ export function creaLuci(renderer) {
           m.color.fromArray(m.userData.pieno).multiplyScalar(O.basi);
         }
     });
-    if (livello === 'alto') ((filtrato = null), (pieno = false), (lato = 0));
+    const vecchio = filtrato;
+    ((filtrato = null), (pieno = false), (lato = 0));
     aspetto({ livello, riflessi: vera ? riflessiFermi() : null });
+    vecchio?.dispose(); // dopo: fino a qui la vernice lo stava usando
   }
   // il lampeggio adesso: 2 acceso, 0 spento, null se non si lampeggia
   function lampo() {

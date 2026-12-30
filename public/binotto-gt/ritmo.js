@@ -44,3 +44,40 @@ export function creaRitmo(tetto = 1000 / 60) {
     return true;
   };
 }
+
+// Riposo (docs/binotto-gt.md, «Menu e pausa a riposo»): col menu davanti e la scena ferma non serve ridisegnare sempre. Si
+// disegna 30 volte al secondo finché si tocca qualcosa, poi 4 (quello che finisce di caricarsi si vede lo stesso). Se nella
+// scena qualcosa si muove da sé (vivo: gli altri in pista, una ruota panoramica) restano 30
+const SVEGLIO = 1500, // millisecondi dopo l'ultimo tocco
+  TRENTA = 26, // tra un disegno e l'altro: a 60 Hz un giro sì e uno no, a 72 uguale
+  QUATTRO = 240;
+export function creaRiposo() {
+  let toccato = -1e9,
+    disegnato = -1e9,
+    ultimo = 0,
+    saltato = false,
+    subito = false;
+  return {
+    tocca: ora => void (toccato = ora),
+    // la tela è stata svuotata (misura nuova): il prossimo giro disegna comunque
+    rifai: () => void (subito = true),
+    // si disegna adesso?
+    disegna(ora, riposa, vivo) {
+      const ogni = !riposa ? 0 : vivo || ora - toccato < SVEGLIO ? TRENTA : QUATTRO;
+      if (!subito && ora - disegnato < ogni) {
+        ultimo = ora;
+        saltato = true;
+        return false;
+      }
+      disegnato = ora;
+      subito = false;
+      return true;
+    },
+    // da quando contare il tempo passato: riprendendo a giocare i disegni saltati in pausa non sono tempo di corsa
+    daQuando(prima, riposa) {
+      const da = saltato && !riposa ? ultimo : prima;
+      saltato = false;
+      return da;
+    }
+  };
+}

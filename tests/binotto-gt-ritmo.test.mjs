@@ -1,6 +1,7 @@
 // Binotto GT, movimento regolare (docs/binotto-gt.md): a ogni frequenza dello schermo il mondo avanza a passi uguali.
 import assert from 'node:assert/strict';
-import { creaMezzo, creaRitmo } from '../public/binotto-gt/ritmo.js';
+import { creaMezzo, creaRiposo, creaRitmo } from '../public/binotto-gt/ritmo.js';
+import { pistaDa, tieniPiste } from '../public/binotto-gt/circuiti.js';
 
 const PASSO = 1 / 240,
   VEL = 70;
@@ -51,5 +52,49 @@ for (const [hz, voluti] of [
   const altra = { x: 1, z: 0.5, h: 1, pitch: 0, roll: 0 };
   mezzo.sposta(altra, 0.5);
   assert.equal(altra.x, 1);
+}
+// menu e pausa: 30 disegni al secondo mentre si tocca, 4 da fermi, 30 se qualcosa si muove da sé; in gioco tutti
+for (const hz of [60, 72, 90]) {
+  const conta = (riposa, vivo, tocca) => {
+    const riposo = creaRiposo();
+    let n = 0;
+    for (let i = 1; i <= hz * 4; i++) {
+      const ora = 10000 + (i * 1000) / hz;
+      if (tocca) riposo.tocca(ora);
+      if (riposo.disegna(ora, riposa, vivo)) n++;
+    }
+    return n / 4;
+  };
+  assert.equal(conta(false, false, false), hz, `${hz} Hz: in gioco si disegna sempre`);
+  assert.ok(conta(true, false, false) <= 4.5 && conta(true, false, false) >= 3, `${hz} Hz: fermo`);
+  for (const [vivo, tocca] of [
+    [true, false],
+    [false, true]
+  ]) {
+    const n = conta(true, vivo, tocca);
+    assert.ok(n >= 29 && n <= 36.5, `${hz} Hz: ${n} al secondo quando si muove qualcosa`);
+  }
+}
+{
+  const riposo = creaRiposo();
+  assert.ok(riposo.disegna(5000, true, false));
+  assert.ok(!riposo.disegna(5016, true, false));
+  riposo.rifai(); // tela svuotata: non si aspetta
+  assert.ok(riposo.disegna(5033, true, false));
+  assert.ok(!riposo.disegna(5050, true, false));
+  assert.ok(!riposo.disegna(5200, true, false));
+  // si riprende a giocare: il tempo saltato in pausa non diventa strada
+  assert.ok(riposo.disegna(5216, false, false));
+  assert.equal(riposo.daQuando(5033, false), 5200);
+  assert.equal(riposo.daQuando(5216, false), 5216);
+}
+
+// cambiando pista restano in memoria solo quelle chieste
+{
+  const a = pistaDa('autodromo'),
+    b = pistaDa('monza');
+  tieniPiste(['monza']);
+  assert.equal(pistaDa('monza'), b, 'quella di adesso resta la stessa');
+  assert.notEqual(pistaDa('autodromo'), a, "l'altra è stata lasciata andare");
 }
 console.log('Binotto GT, movimento regolare: a posto');
