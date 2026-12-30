@@ -67,7 +67,7 @@ import { buildFilm } from './film.js?v=b2fd2e2b91';
 import { buildOlogramma, inSalaGiochi } from './ologramma.js?v=75fcae6cdb';
 import { buildNotices } from './avvisi.js?v=82c8779215';
 import { buildVolumes } from './mixer.js?v=fdba82b7e4';
-import { buildMachines } from './macchinette.js?v=644f4a601a';
+import { buildMachines } from './macchinette.js?v=cd0328b888';
 import { buildWallet } from './portafoglio.js?v=4b33bff606';
 import { buildSecretDoor } from './porta-segreta.js?v=8c9968fb1c';
 import { buildDoors } from './porte.js?v=47409c14b0';
@@ -481,13 +481,15 @@ tableFootball.open(s.team,s.pair);return}
   setInterval(() => { if (active && !document.hidden && !film.asleep && performance.now() - drawnAt > 1500) { cancelAnimationFrame(raf); lastDraw = 0; raf = requestAnimationFrame(frame); } }, 1000);
   // partite vere sui tavoli: solo con la 3D visibile e tu in sala tavoli o davanti alla porta
   setInterval(() => tableLive.watch(active && !document.hidden && !film.asleep && pos.z < -4.5 && pos.x > -7.3), 1000);
+  // al tavolo del ping pong la vista (e il tasto «👁») è la sua, anche se qui eri «dagli occhi» (pingpong.js)
+  const alPingPong = () => vendMode && !!atMachine?.startsWith('pingpong-');
   const camWas = new THREE.Vector3(), camLook = new THREE.Quaternion();
   function frame(now) {
     if (!active) return;
     if (lastDraw && !toccaDisegnare(now, frameGap)) { raf = requestAnimationFrame(frame); return; }
     if (lastDraw) adattaRisoluzione(renderer, now - lastDraw, frameGap, now);
     lastDraw = now; drawnAt = performance.now();
-    if (!sedute.seating && !playing() && !sedute.monitor && !bacheca.boardOpen) restoreActivityView();
+    if (!sedute.seating && !playing() && !sedute.monitor && !bacheca.boardOpen && !alPingPong()) restoreActivityView();
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
     last = now; t += dt;
@@ -551,7 +553,7 @@ tableFootball.open(s.team,s.pair);return}
     // al calcio balilla il tuo personaggio non copre il tavolo nella tua vista (gli altri lo vedono alle manopole)
     if(!sedute.seating&&!vendMode&&!scivolo.attivo)me.root.visible=!playing()&&!bacheca.boardOpen;
     // al calcio balilla la telecamera la decide il tavolo (dal tuo lato, o dall'alto sullo stesso telefono)
-    if(firstPerson&&!sedute.seating&&!playing()&&!bacheca.boardOpen&&!scivolo.attivo){
+    if(firstPerson&&!sedute.seating&&!playing()&&!bacheca.boardOpen&&!scivolo.attivo&&!alPingPong()){
       const yaw=anchor?.yaw??cam.yaw;
       if(!anchor)me.root.rotation.y=yaw;
       const eyeY=anchor?EYE_Y:me.root.position.y+EYE_Y;

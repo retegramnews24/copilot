@@ -23,8 +23,13 @@ giochi).
   dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
   Telegram resta spento. **Da provare** sul telefono dentro Telegram, in verticale e in orizzontale. Binotto Rally non ha
   l'abitacolo e al cabinato parte ancora dallo schermo del cabinato; Sbinno Kart ha ancora i tasti.
-- **Ping pong:** il tasto «👁» al tavolo non cambia la vista (`pingpong.js` lo cerca nella barra in alto, ma sta nella Plancia); il
-  tasto V sì. Da correggere.
+- **Ping pong, tasto «👁» corretto su `staging` (30 dicembre 2026):** al tavolo cambia di nuovo tra vista dall'alto e dagli occhi, come
+  V, e alzandosi torna com'era; funziona anche se nella Lobby eri già «dagli occhi» (prima restava la telecamera della Lobby, dentro la
+  testa). Provato col telefono simulato e dal computer. **Da provare** sul telefono dentro Telegram.
+- **Da correggere (visto il 30 dicembre 2026, non toccato):** alle slot, chi ci arriva «dagli occhi» vede la macchina troppo da vicino:
+  la telecamera della Lobby (`lobby3d.js`, `if(firstPerson…)`) copre quella della macchinetta. Dal codice vale per tutto ciò che usa
+  `vendMode` (distributori, roulette, blackjack, bowling…), provato solo alla slot. Rimedio probabile: lì `!vendMode` al posto di
+  `!alPingPong()`, da guardare gioco per gioco.
 - **Record di Binotto GT corretti su `staging` (16.28, sì del proprietario, 30 dicembre 2026), su `main` il guasto c'è ancora:** serve un
   rilascio. I tempi finivano nei record vecchi per ogni veicolo e pista; ora quelli nuovi ripartono da zero. Quelli dei giorni del
   guasto restano nelle chiavi vecchie. Chi ha già un buon tempo salvato sul telefono deve batterlo perché vada nella classifica.
