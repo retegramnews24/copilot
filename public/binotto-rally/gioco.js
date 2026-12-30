@@ -9,7 +9,7 @@
 // ?pilota: guida il pilota automatico (prove e misure); ?prova=<id>: parte da quella prova.
 import * as THREE from 'three';
 import { nuovaAuto, passo, PASSO } from '../binotto-gt/fisica.js?v=fadb298910';
-import { localizza, urtaBarriere } from '../binotto-gt/pista.js?v=5f07d9dea0';
+import { localizza, urtaBarriere } from '../binotto-gt/pista.js?v=1d5206eb67';
 import { creaSuoni } from '../binotto-gt/suoni.js?v=3ded27617e';
 import {
   PROVE,
@@ -22,12 +22,12 @@ import {
   datiProva,
   provaEsiste
 } from './prove.js?v=d2f999ef4a';
-import { RALLY, aiutoDerapata, conControsterzo, pilota } from './auto-rally.js?v=b6059035e4';
+import { RALLY, aiutoDerapata, conControsterzo, pilota } from './auto-rally.js?v=6eabc76eb4';
 import { creaMondo } from './mondo.js?v=bb4134ed73';
-import { creaAuto } from './auto3d.js?v=ad158c8d7c';
+import { creaAuto } from './auto3d.js?v=21a6a7dd8d';
 import { creaEffetti } from './effetti.js?v=f5bf0449c7';
 import { misureContorno } from './grafica.js?v=de5f3a054b';
-import { creaCorsa } from './corsa.js?v=57716d1506';
+import { creaCorsa } from './corsa.js?v=52035f6fab';
 
 const $ = id => document.getElementById(id);
 const parametri = new URLSearchParams(location.search);

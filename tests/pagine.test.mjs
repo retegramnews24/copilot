@@ -56,8 +56,8 @@ const PAGES = [
   // video) ci vuole di più (13 dicembre, 1.1.6: Lobby pronta in 148 s su GitHub contro 82 s con la 1.1.4, mentre in
   // locale col disegno senza scheda video e 4 processori le due versioni sono pari, circa 78 s)
   [
-    '/_prova-gt-amici.html',
-    'window.pronto === true && window.lobby.pose()?.station === "binotto-gt"',
+    '/_prova-gt-amici.html?giro&pista=monza', // prima seduto, poi un amico che guarda: la pianta di Monza coi puntini
+    'window.pronto === true && window.sedutoVisto === true',
     PESANTE
   ],
   // Link tra cabinati, sala d'attesa, gara singola e campionato (anteprima/_prova-gt-link.html): seduto al cabinato

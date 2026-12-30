@@ -3,7 +3,7 @@
 // Alta: risoluzione fino a 2. Media: fino a 1,5. Bassa: risoluzione 1 e, dall'atrio, solo le luci dell'atrio.
 // Di base Bassa, per tutti (scelta del proprietario, 12 dicembre 2026: l'app parte leggera, Media e Alta si scelgono).
 import { pref, setPref } from '../prefs.js?v=bd123656a4';
-import { creaNitidezza } from '../nitidezza.js?v=24fc33a605';
+import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 
 export const GRAFICA_KEY = 'binottoland-lobby3d-grafica';
 export const LIVELLI = ['bassa', 'media', 'alta'];

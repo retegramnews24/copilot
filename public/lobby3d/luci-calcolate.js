@@ -11,7 +11,7 @@
 // I pezzi si riconoscono dalla chiave: nome, numero di punti e scatola nel mondo al centimetro. Se il codice di una
 // sala cambia, un pezzo che non torna resta com'era (luci del gioco) finché non si rifà il calcolo.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=293d2618fb';
+import { livelloGrafica } from './grafica.js?v=fb7efd13bc';
 import { BOWL } from './bowling-misure.js?v=7b46a3a3d0';
 import { leggi } from './luci-file.js?v=90b4152598';
 import { creaUnione } from './unisci-sale.js?v=9b27a3469d';
@@ -686,6 +686,7 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
     fotogramma = -1;
   const lampade = []; // [luce, gruppo]
   let carica = null,
+    cadute = 0, // volte che i file delle luci non sono arrivati
     controllo = 0,
     livelloOra = '',
     ultimaFaccia = 0,
@@ -848,7 +849,11 @@ export function creaLuciCalcolate(scene, sala, opzioni = {}) {
         giro();
         window.dispatchEvent(new Event('luci-calcolate'));
       })
-      .catch(() => {}); // senza i file la sala resta quella di prima
+      .catch(() => {
+        // senza i file la sala resta quella di prima. Se è stata la rete si richiedono, sempre più tardi, al massimo 5 volte
+        scaricati.delete(file);
+        if (!dati && ++cadute <= 5) setTimeout(() => (carica = null), cadute * 10000);
+      });
   }
 
   // quando un pezzo della sala si disegna: ogni mezzo secondo la grafica (si cambia dalle Impostazioni); la foto dei

@@ -277,7 +277,7 @@ export function creaGtCabinato(kit) {
     let v = dalVivo.get(d.cab);
     if (!v || v.from !== d.from) dalVivo.set(d.cab, (v = { from: d.from, campioni: [] }));
     v.p = Number.isInteger(d.p) ? d.p : 0; // la prova del rally (cabinati 3 e 4)
-    v.c = Number.isInteger(d.c) ? d.c : null; // la pista di GT (cabinati 1 e 2)
+    v.c = typeof d.c === 'string' ? d.c : null; // la pista di GT (cabinati 1 e 2)
     v.campioni.push({ t: performance.now(), s: d.s });
     if (v.campioni.length > 8) v.campioni.shift();
   });
@@ -300,7 +300,7 @@ export function creaGtCabinato(kit) {
       const [prove, mondo, auto3d, grafica] = await Promise.all([
         import('../binotto-rally/prove.js?v=d2f999ef4a'),
         import('../binotto-rally/mondo.js?v=bb4134ed73'),
-        import('../binotto-rally/auto3d.js?v=ad158c8d7c'),
+        import('../binotto-rally/auto3d.js?v=21a6a7dd8d'),
         import('../binotto-rally/grafica.js?v=de5f3a054b')
       ]);
       const scena = new THREE.Scene();

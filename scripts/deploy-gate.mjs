@@ -6,7 +6,7 @@
 // - GitHub non risponde, o non ha ancora finito: si fanno qui TUTTE le prove che non hanno bisogno di un browser
 //   (prima solo test e test:ui: una giornata lenta di GitHub poteva far passare un guasto). Quelle nel browser
 //   (test:pagine) qui non si possono fare, quindi alla fine si chiede ancora a GitHub: se è rosso non si pubblica, se
-//   lavora ancora si aspetta fin dove c'è tempo.
+//   lavora ancora si aspetta fin dove c'è tempo. Finito il tempo, basta una parte già rossa per fermarsi.
 // Tempi: Cloudflare ferma una pubblicazione dopo 20 minuti, compresi scaricare il repo, installare e caricare. Qui se
 // ne usano al massimo 16: 8 di attesa, circa 7 di prove (misurate con 2 processori, la macchina più piccola), il resto di attesa.
 // In locale (wrangler dev, i pacchetti fatti dalle prove) non fa niente. Prova: tests/deploy-gate.test.mjs.
@@ -79,6 +79,26 @@ export async function cancello({
     const { workflow_runs: giri = [] } = await risposta.json();
     return giri.find(giro => giro.name === WORKFLOW) || null;
   }
+  // Una parte già caduta di un giro ancora in corso (le partite lunghe non bloccano: lo dice il loro nome in tests.yml)
+  async function parteCaduta(giro) {
+    try {
+      const risposta = await chiedi(
+        `https://api.github.com/repos/${repo}/actions/runs/${giro.id}/jobs?per_page=100`,
+        {
+          headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'binottoland-deploy-gate' },
+          signal: AbortSignal.timeout(15000)
+        }
+      );
+      if (!risposta.ok) return null;
+      const { jobs = [] } = await risposta.json();
+      return (
+        jobs.find(j => ['failure', 'timed_out'].includes(j.conclusion) && !/non blocca/.test(j.name))?.name ??
+        null
+      );
+    } catch {
+      return null;
+    }
+  }
   const finito = giro => giro?.status === 'completed';
   function esito(giro) {
     if (giro.conclusion === 'success') {
@@ -117,17 +137,31 @@ export async function cancello({
   }
 
   // Intanto GitHub può aver finito, anche con le prove nel browser che qui mancano.
+  // Se non risponde si richiede ogni minuto finché c'è tempo: di solito sono finite le domande dell'ora, e tornano.
   while (conosciuto) {
-    let giro;
+    let giro,
+      muto = false;
     try {
       giro = await giroSuGitHub();
     } catch {
-      break;
+      muto = true;
     }
     if (finito(giro)) return esito(giro);
-    if (!giro || ora() - inizio + GIRO_MS > TETTO_MS) break;
-    scrivi('i test qui passano, aspetto le pagine nel browser su GitHub…');
-    await dormi(GIRO_MS);
+    const pausa = muto ? MINUTO : GIRO_MS;
+    if ((!giro && !muto) || ora() - inizio + pausa > TETTO_MS) {
+      const caduta = giro && (await parteCaduta(giro));
+      if (caduta) {
+        scrivi(`su GitHub è già caduta «${caduta}» (${giro.html_url}). Pubblicazione annullata.`);
+        return 1;
+      }
+      break;
+    }
+    scrivi(
+      muto
+        ? 'i test qui passano, GitHub non risponde: riprovo…'
+        : 'i test qui passano, aspetto le pagine nel browser su GitHub…'
+    );
+    await dormi(pausa);
   }
   scrivi('i test qui sono passati (senza le pagine nel browser), si pubblica.');
   return 0;

@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 # I lavori girano insieme su macchine diverse (15 dicembre 2026): prima era uno solo da 16-23 minuti e sulle macchine
-# lente veniva fermato dal tetto; ora le pagine nel browser sono divise in tre parti (PAGINE_PARTE, tests/pagine.test.mjs)
+# lente veniva fermato dal tetto; ora le pagine nel browser sono divise in cinque parti (PAGINE_PARTE, tests/pagine.test.mjs)
 # e il giro intero dura quanto il lavoro più lungo. Il deploy gate guarda l'esito del giro intero.
 jobs:
   test:

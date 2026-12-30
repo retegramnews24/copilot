@@ -181,7 +181,7 @@ cornice (scelta del proprietario, con la sua foto).
 - **Cosa vede chi guarda (scelta del proprietario, 30 dicembre 2026: «Pianta coi puntini»):** la pianta della pista dove si corre
   davvero, un puntino per auto (quella di chi gioca più grande, col colore della sua maglia e il bordo bianco), il nome della pista e i
   km/h. Prima c'era la corsa in 3D, ma sempre sull'Autodromo; la pista vera in 3D fermava la Lobby circa 1 secondo. Con la
-  fotografia viaggia la pista (`c`, indice di `PISTE` in `circuiti.js`). Da più di 5 m, nelle corse con altri, la stessa pianta una
+  fotografia viaggia la pista (`c`, l'id di `PISTE` in `circuiti.js`). Da più di 5 m, nelle corse con altri, la stessa pianta una
   volta al secondo, coi giri (`gt` nella posa: `[x, z, giri, pista]`). Il Rally resta in 3D.
 - **Prova** nell'anteprima: http://localhost:8788/_prova-gt-amici.html (`anteprima/_prova-gt-amici.html`): «Tu giochi
   al cabinato 2» (seduto, gioco vero col pilota automatico sullo schermo) e «Un amico ti guarda» (in piedi dietro la
@@ -585,6 +585,8 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 - **Come nella Lobby 3D** (`lobby3d/grafica.js`), con due differenze: prima di dire che scendere non serve prova fino a tre decimi (a
   60 Hz col primo può non cambiare ancora niente), e se risalendo si torna a faticare aspetta ogni volta il doppio, fino a quasi
   cinque minuti, così l'immagine non va su e giù.
+- **Se scendere non serve** (telefono in risparmio energia fermo a 30, o il processore che non ce la fa) dopo due prove a vuoto smette:
+  prima 20 cambi in dieci minuti, ora 8 nel primo minuto e poi basta. Riprova se i fotogrammi si allungano ancora.
 - Non lavora nel menu, in pausa e sullo schermo del cabinato. I riquadri con tempi e tasti restano nitidi; lo schermo del cruscotto
   nell'abitacolo no, è dentro la scena.
 - Misurato senza scheda video, Basso, 1000×620: 263 ms a nitidezza piena, 186 a 0,75. **Da provare sul portatile del proprietario.**

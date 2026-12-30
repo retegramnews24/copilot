@@ -19,7 +19,7 @@ import { MAGNYCOURS } from './magnycours.js?v=88fcdd1d8c';
 import { FUORI } from './fuori-pista.js?v=c69bcbab42';
 import { FUGHE } from './fughe.js?v=ece813e441';
 import { AUTODROMO } from './autodromo.js?v=1958518afd';
-import { costruisciPista } from './pista.js?v=5f07d9dea0';
+import { costruisciPista } from './pista.js?v=1d5206eb67';
 
 // [id, nome, km] nello stesso ordine di Binotto Simulator (simulator/physics.js, TRACKS: è anche il calendario)
 const VERE = [
@@ -592,21 +592,20 @@ function definizioneLunga({ id, nome, pezzi }) {
 
 const fatte = new Map();
 // la pista pronta (si costruisce una volta per id)
-export function pistaDa(id = PISTA_BASE, opzioni) {
-  const chiave = id + (opzioni?.soloLinea ? ':linea' : '');
-  if (!fatte.has(chiave)) {
+export function pistaDa(id = PISTA_BASE) {
+  if (!fatte.has(id)) {
     const def = definizione(id);
-    fatte.set(chiave, {
+    fatte.set(id, {
       id,
-      ...costruisciPista(def, opzioni),
+      ...costruisciPista(def),
       ...(def.mappa && { mappa: def.mappa, scritte: def.scritte })
     });
   }
-  return fatte.get(chiave);
+  return fatte.get(id);
 }
 
 // Le piste calcolate pesano da 2 a 12 MB l'una: il gioco, cambiando pista, tiene solo quelle che dice (la più nuova e quella di
 // prima). Il server no: stanze diverse corrono su piste diverse e rifarle a ogni messaggio costerebbe
 export function tieniPiste(ids) {
-  for (const chiave of fatte.keys()) if (!ids.includes(chiave.split(':')[0])) fatte.delete(chiave);
+  for (const id of fatte.keys()) if (!ids.includes(id)) fatte.delete(id);
 }

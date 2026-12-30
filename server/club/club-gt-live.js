@@ -10,6 +10,9 @@ export const GT_CABINATI = 4;
 
 // fotografia: [x, z, direzione, velocità, sterzo, freno, rollio, beccheggio] della mia auto e poi [x, z, direzione]
 // di ognuna delle altre in corsa (al massimo 7), numeri piccoli
+// id di una pista (public/binotto-gt/circuiti.js): qui si guarda solo che ne abbia la forma, chi disegna cerca la pista
+export const idPista = v => typeof v === 'string' && /^[a-z0-9-]{1,30}$/.test(v);
+
 export function validGtLive(s) {
   return (
     Array.isArray(s) &&
@@ -65,9 +68,9 @@ export class GtLive {
     if (!seduto || now - (this.sentAt.get(ws) || 0) < GT_LIVE_GAP || !validGtLive(b.s)) return;
     this.sentAt.set(ws, now);
     // p: la prova di Binotto Rally (cabinati 3 e 4, indice in public/binotto-rally/prove.js); c: la pista di Binotto GT
-    // (cabinati 1 e 2, indice in public/binotto-gt/circuiti.js)
+    // (cabinati 1 e 2, id in public/binotto-gt/circuiti.js)
     const p = Number.isInteger(b.p) && b.p >= 0 && b.p < 16 ? { p: b.p } : {},
-      c = Number.isInteger(b.c) && b.c >= 0 && b.c < 100 ? { c: b.c } : {};
+      c = idPista(b.c) ? { c: b.c } : {};
     const text = JSON.stringify({
       type: 'gt-live',
       cab,

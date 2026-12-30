@@ -6,6 +6,8 @@
 //   non cambiare ancora niente.
 // - Se risalendo si torna a faticare, o se scendere non è servito, prima di riprovare si aspetta ogni volta il doppio: se no
 //   l'immagine andrebbe su e giù di continuo.
+// - Se scendere non è servito due volte di fila ci si ferma lì (un telefono in risparmio energia resta a 30 qualunque cosa si
+//   disegni). Si riprova solo se le cose cambiano: i fotogrammi si allungano ancora, o nel frattempo il ritmo si era tenuto.
 const SCALA_MIN = 0.6,
   DECIMO = 0.1,
   FINESTRA = 2000,
@@ -13,7 +15,9 @@ const SCALA_MIN = 0.6,
   BUONE_MAX = 144, // quasi cinque minuti
   TENTATIVI = 3, // decimi prima di dire che scendere non serve
   INUTILE = 30000, // e quanto si aspetta poi prima di riprovare
-  INUTILE_MAX = 240000;
+  INUTILE_MAX = 240000,
+  INUTILI = 2, // prove andate a vuoto prima di smettere
+  PEGGIO = 1.15; // di quanto devono allungarsi i fotogrammi per riprovare lo stesso
 export function creaNitidezza() {
   let massimo = 1,
     voluto = 0,
@@ -27,7 +31,9 @@ export function creaNitidezza() {
     fermoFino = 0,
     prova = null, // dopo una discesa: { scala, media } di prima e quanti decimi si è scesi
     attesa = INUTILE,
-    inutileFino = 0;
+    inutileFino = 0,
+    inutili = 0, // prove andate a vuoto di fila, a che ritmo voluto e con che media
+    aVuoto = { obiettivo: 0, media: 0 };
   const punti = s => Math.max(Math.min(0.75, massimo), massimo * s);
   return {
     // i punti da disegnare adesso per ogni punto della pagina
@@ -42,6 +48,7 @@ export function creaNitidezza() {
       somma = conti = inizio = buone = inutileFino = 0;
       volute = BUONE;
       attesa = INUTILE;
+      inutili = 0;
       salita = false;
       prova = null;
     },
@@ -74,16 +81,20 @@ export function creaNitidezza() {
         nuova = p.scala; // scendere non è servito: il limite non è la scheda video
         inutileFino = ora + attesa;
         attesa = Math.min(INUTILE_MAX, attesa * 2);
+        inutili++;
+        aVuoto = { obiettivo, media: p.media };
         buone = 0;
       } else if (media > obiettivo * 1.25) {
-        if (ora >= inutileFino && siScende) {
+        const cambiato = inutili < INUTILI || obiettivo !== aVuoto.obiettivo || media > aVuoto.media * PEGGIO;
+        if (ora >= inutileFino && siScende && cambiato) {
           nuova = giu;
           prova = { scala, media, decimi: 1 };
           if (salita) volute = Math.min(BUONE_MAX, volute * 2);
         }
         buone = 0;
-      } else if (media < obiettivo * 1.08 && scala < 1) {
-        if (++buone >= volute) {
+      } else if (media < obiettivo * 1.08) {
+        if (obiettivo === aVuoto.obiettivo) inutili = 0;
+        if (scala < 1 && ++buone >= volute) {
           nuova = Math.min(1, scala + DECIMO);
           buone = 0;
         }

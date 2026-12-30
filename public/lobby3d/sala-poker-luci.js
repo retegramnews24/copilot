@@ -6,7 +6,7 @@
 // l'intensità scelti dal tablet (e per il tremolio del fuoco) e lo mette al posto della luce diretta delle lampade
 // sui pezzi fermi. Il riflesso lucido delle lampade (vernice, ottone, marmo) resta quello del gioco.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=293d2618fb';
+import { livelloGrafica } from './grafica.js?v=fb7efd13bc';
 
 // i pezzi calcolati in Blender (FERMI di blender/sala_poker_luci.py)
 const FERMI = new Set([
@@ -52,6 +52,7 @@ export function creaLuciCalcolate() {
   };
   let massimi = null,
     carica = null,
+    cadute = 0,
     controllo = 0,
     livello = '';
   const clonati = new Map();
@@ -137,7 +138,10 @@ export function creaLuciCalcolate() {
         u.luciMappa.value = tex;
         for (const c of clonati.values()) c.lightMap = tex;
       })
-      .catch(() => {}); // senza la mappa la sala resta quella di prima
+      .catch(() => {
+        // senza la mappa la sala resta quella di prima; si richiede come in luci-calcolate.js
+        if (++cadute <= 5) setTimeout(() => (carica = null), cadute * 10000);
+      });
   }
 
   // a ogni fotogramma: colori e intensità come le luci del gioco (luce bianca di Blender = 1)

@@ -172,7 +172,7 @@
                 type: 'gt-live',
                 cab,
                 from,
-                c: numero, // la pista (indice in circuiti.js)
+                c: PISTE[numero].id, // la pista
                 s: foto(
                   auto[i],
                   auto.filter((_, j) => j !== i)
@@ -219,6 +219,22 @@
       document.getElementById('scelte').hidden = false;
       window.modo = modo;
       await modo('io');
+      // ?giro (tests/pagine.test.mjs): prima seduto, poi in piedi a guardare; pronta quando su uno schermo compare la pianta
+      // della pista giusta (si riconosce dal nome scritto sotto)
+      if (new URLSearchParams(location.search).has('giro')) {
+        while (lobby.pose()?.station !== 'binotto-gt') await pausa(300);
+        window.sedutoVisto = true;
+        await pausa(1500);
+        await modo('amico');
+        await pausa(1000);
+        let vista = false;
+        const scrivi = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (testo, ...a) {
+          if (testo === PISTE[numero].nome) vista = true;
+          return scrivi.call(this, testo, ...a);
+        };
+        while (!vista) await pausa(300);
+      }
       window.pronto = true;
     </script>
   </body>

@@ -38,12 +38,9 @@ function lungoIlGiro(v, t) {
   return v[i % v.length] * (1 - f) + v[(i + 1) % v.length] * f;
 }
 
-// soloLinea: solo i punti della linea di mezzo (per disegnare la pianta, per esempio sugli schermi dei cabinati),
-// senza lo spazio ai lati che costa di più
-export function costruisciPista(def = AUTODROMO, { soloLinea = false } = {}) {
+export function costruisciPista(def = AUTODROMO) {
   const { punti, passo, totale } = lineaDiMezzo(def),
     quanti = punti.length;
-  if (soloLinea) return { nome: def.nome, punti, passo, lunghezza: totale };
   // direzione, sinistra (y in su: sinistra = (tz, -tx)) e curvatura (positiva = curva a sinistra)
   for (let i = 0; i < quanti; i++) {
     const a = punti[(i - 1 + quanti) % quanti],

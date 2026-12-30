@@ -1,5 +1,6 @@
 // Posa del club (Lobby 3D, Lunapark, gatta): il server tiene solo i campi che conosce, nei loro limiti, e scarta
 // il resto (docs/pulizia-codice.md, tappa 14.10: prima stava dentro worker.js, webSocketMessage).
+import { idPista } from './club-gt-live.js';
 import { heldDrink, heldSnack, machineOrders } from './club-machines.js';
 
 // Lunapark (analisi Fable, area 12, M10): le ore nella posa (partenze, tiro, pugno, chioschi, macchinine libere)
@@ -193,16 +194,14 @@ export function clubPose(pose, { closed, canGuideCat, machineUse }) {
             }
           : {}),
         // seduti a un cabinato di Binotto GT mentre si corre: [x, z, giri, pista] dell'auto, per la pianta sugli
-        // schermi dei cabinati (public/lobby3d/cabinati-gt.js; pista: indice in public/binotto-gt/circuiti.js)
+        // schermi dei cabinati (public/lobby3d/cabinati-gt.js; pista: id in public/binotto-gt/circuiti.js)
         ...(pose.station === 'binotto-gt' &&
         Array.isArray(pose.gt) &&
         pose.gt.length === 4 &&
-        pose.gt.every(Number.isFinite) &&
+        pose.gt.slice(0, 3).every(Number.isFinite) &&
         Math.abs(pose.gt[0]) < 10000 &&
         Math.abs(pose.gt[1]) < 10000 &&
-        Number.isInteger(pose.gt[3]) &&
-        pose.gt[3] >= 0 &&
-        pose.gt[3] < 100
+        idPista(pose.gt[3])
           ? {
               gt: [
                 Math.round(pose.gt[0]),

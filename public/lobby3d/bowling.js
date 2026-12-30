@@ -13,7 +13,7 @@ import { readLook } from '../appearance.js?v=44261e149e';
 import { FISICA as F, TIRO, creaTiratore, misuraMano, preparaTiratore } from './bowling-tiro.js?v=a6cf15870a';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
 import { BOWL, postiBirilli, postiPalle } from './bowling-misure.js?v=7b46a3a3d0';
-import { SALA_BOWLING } from './sala-bowling.js?v=db0a08d2e2';
+import { SALA_BOWLING } from './sala-bowling.js?v=f1b027d9de';
 import { aChePunto, finita, punteggio } from '../bowling-regole.js?v=c9fcf0cf0f';
 import { disegnaSchermo, disegnaTablet } from './bowling-schermi.js?v=58f24fdcc4';
 

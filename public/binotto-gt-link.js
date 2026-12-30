@@ -21,7 +21,7 @@ const GIOCHI = {
     singolo: 'play-binotto-gt',
     corsa: 'corsa-binotto-gt',
     cabinati: [0, 1],
-    dalVivo: true, // col numero del veicolo (p): chi guarda vede quell'auto (gt-cabinato.js)
+    dalVivo: true, // con la pista (c): chi guarda ne vede la pianta (gt-cabinato.js)
     inoltra: ['urto', 'ora'], // urti tra le auto e orologio della corsa: al gioco interi
     record: d => ({
       game: 'binotto-gt',
@@ -90,7 +90,7 @@ export function createGTLink({
     beat = 0,
     vicino = null, // dal cabinato: la corsa di chi è seduto a un altro cabinato (app.js, gtVicini)
     ultima = null, // [x, z] della mia auto, per la pianta sugli schermi dei cabinati
-    pistaOra = null, // la pista della corsa (indice in binotto-gt/circuiti.js), per la stessa pianta
+    pistaOra = null, // la pista della corsa (id in binotto-gt/circuiti.js), per la stessa pianta
     presenzaAt = 0;
   const launch = $(G.singolo);
   const view = createGameFrame({
@@ -118,9 +118,9 @@ export function createGTLink({
             cab,
             s: data.s,
             ...(Number.isInteger(data.p) ? { p: data.p } : {}),
-            ...(Number.isInteger(data.c) ? { c: data.c } : {})
+            ...(typeof data.c === 'string' ? { c: data.c } : {})
           });
-        if (Number.isInteger(data.c)) pistaOra = data.c;
+        if (typeof data.c === 'string') pistaOra = data.c;
       },
       // posizione, «Via!» e giro migliore del telefono: passano al server così come sono (al massimo 420 caratteri, o G.lungo)
       send(data) {

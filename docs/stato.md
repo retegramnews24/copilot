@@ -36,6 +36,12 @@ giochi).
   (`docs/binotto-gt.md`, «Cosa vede chi guarda»). Corretto insieme: sul Nürburgring intero e sulla Nordschleife il server scartava
   le posizioni lontane più di 5 km dal traguardo. **Da provare in due:** uno corre al cabinato 1 o 2, l'altro guarda da vicino e
   da lontano.
+- **Seconda verifica di Fable su `staging` (30 dicembre 2026): si può rilasciare su `main`**, nessun guasto che blocca. Corretti i punti
+  minori: nitidezza che andava su e giù coi 30 fotogrammi fissi, luci delle sale richieste di nuovo se la rete cade, pista mandata ai
+  cabinati col nome e non col numero, prova automatica per chi guarda, cancello che si ferma se una parte è già rossa. Lasciato
+  così: chi al rilascio ha ancora aperta l'app vecchia può non vedersi sugli schermi GT finché non la riapre.
+  **Prima del rilascio, a mano:** grafica Media su `staging` da computer e da iPhone dentro Telegram (atrio, sala giochi, sala poker:
+  ombre morbide e colori giusti). **Al primo rilascio:** guardare quanto dura il cancello nel registro di Cloudflare (tetto 20 minuti).
 - **Domande aperte dell'Area 16:** nitidezza automatica anche per il biliardo;
   confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
   vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.

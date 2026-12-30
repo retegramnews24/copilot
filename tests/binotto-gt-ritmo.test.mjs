@@ -113,7 +113,12 @@ for (const hz of [60, 72, 90]) {
   assert.ok(guida(2, 200, 60, 1).punti >= 0.75, 'mai sotto 0,75');
   const altro = guida(40, 1, 30);
   assert.equal(altro.punti, 1.5, 'se il limite non è la scheda video resta nitido');
-  assert.ok(guida(40, 1, 600).cambi <= 20, 'e non ci riprova di continuo');
+  const fermo = guida(40, 1, 600);
+  assert.ok(fermo.cambi <= 8, `e dopo due prove smette (${fermo.cambi} cambi)`);
+  // ... ma se poi è la scheda video a non farcela, i fotogrammi si allungano e si riprova
+  let { ora: dopo } = fermo;
+  for (let i = 0; i < 400; i++) fermo.n.guarda(70 * (fermo.n.punti / 1.5) ** 2, (dopo += 70));
+  assert.ok(fermo.n.punti < 1.5, 'se peggiora si riprova');
   fatica.n.tetto(2); // dettaglio nuovo: si riparte dal suo tetto
   assert.equal(fatica.n.punti, 2);
   // un blocco non conta
@@ -143,7 +148,10 @@ for (const hz of [60, 72, 90]) {
     1.5,
     'fermarsi non abbassa la nitidezza'
   );
-  assert.ok(lobby(p => 2 + 19 * (p / 1.5) ** 2) < 1.5, 'la scheda video fatica: meno punti anche nella Lobby');
+  assert.ok(
+    lobby(p => 2 + 19 * (p / 1.5) ** 2) < 1.5,
+    'la scheda video fatica: meno punti anche nella Lobby'
+  );
 }
 
 // cambiando pista restano in memoria solo quelle chieste

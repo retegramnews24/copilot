@@ -237,26 +237,27 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
   // la pianta di ogni pista (docs/binotto-gt.md, «Chi guarda»; scelta del proprietario, 30 dicembre 2026: «Pianta coi
   // puntini»). Titolo, linea e traguardo si disegnano una volta sola, poi ci si mettono sopra le auto. L'Autodromo (schermo
   // fermo) è già qui; le altre arrivano la prima volta che servono, senza fermare la Lobby
-  const piante = new Map(); // indice della pista → { nome, fermo, corsa } (due tele e il conto da metri a punti)
+  const piante = new Map(); // id della pista → { nome, fermo, corsa } (due tele e il conto da metri a punti)
   let circuiti = null,
     chiesti = false;
-  function piantaDi(i) {
-    if (piante.has(i)) return piante.get(i);
-    if (i !== 0 && !circuiti) {
+  function piantaDi(id) {
+    if (piante.has(id)) return piante.get(id);
+    const base = id === AUTODROMO.id;
+    if (!base && !circuiti) {
       if (!chiesti) {
         chiesti = true;
-        import('../binotto-gt/circuiti.js?v=d25dd11a3a').then(
+        import('../binotto-gt/circuiti.js?v=12eea7c720').then(
           m => (circuiti = m),
           () => (chiesti = false)
         );
       }
       return null;
     }
-    const info = i === 0 ? { nome: 'Autodromo Binotto' } : circuiti.PISTE[i];
+    const info = base ? { nome: 'Autodromo Binotto' } : circuiti.PISTE.find(p => p.id === id);
     if (!info) return null;
-    const linea = lineaDiMezzo(i === 0 ? AUTODROMO : circuiti.definizione(info.id)).punti,
+    const linea = lineaDiMezzo(base ? AUTODROMO : circuiti.definizione(id)).punti,
       P = { nome: info.nome, fermo: fondo(linea, 12), corsa: fondo(linea, 36) };
-    piante.set(i, P);
+    piante.set(id, P);
     return P;
   }
   function fondo(linea, sotto) {
@@ -343,7 +344,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
   // fermo: la pianta dell'Autodromo e INSERT COIN
   function disegnaFermo(sch, accesa) {
     const { g, c, t } = sch;
-    g.drawImage(piantaDi(0).fermo.c, 0, 0);
+    g.drawImage(piantaDi(AUTODROMO.id).fermo.c, 0, 0);
     if (accesa) {
       g.font = '800 18px ui-monospace, monospace';
       g.textAlign = 'center';

@@ -6,7 +6,7 @@
 // sceglie chi la crea;
 // ?pilota fa guidare il pilota automatico.
 import * as THREE from 'three';
-import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=5f07d9dea0';
+import { appoggio, fondo, localizza, partenza, terreno, urtaBarriere } from './pista.js?v=1d5206eb67';
 import {
   PISTE,
   PISTA_BASE,
@@ -15,30 +15,30 @@ import {
   tieniPiste,
   conSalite,
   nomePista
-} from './circuiti.js?v=d25dd11a3a';
+} from './circuiti.js?v=12eea7c720';
 import { PASSO } from './guida.js?v=62886e7833';
 import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=bdcd6d28ed';
 import { vibra } from './fisica-pista.js?v=ffecbd10f4';
-import { urtaMuri } from './urti-pista.js?v=18bc057aa9';
+import { urtaMuri } from './urti-pista.js?v=c0a643faf0';
 import { mettiScia, preparaScia } from './scia.js?v=4dc65c8c36';
 import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=94dddd2b22';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
-import { creaScena } from './scena.js?v=becc2ac1ab';
+import { creaScena } from './scena.js?v=b8b544735d';
 import { vestiAuto } from './modelli.js?v=98b706b8a8';
 import { leggiStrumenti } from './strumenti.js?v=032f92bb79';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
 import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=1fafa43378';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
-import { creaNitidezza } from '../nitidezza.js?v=24fc33a605';
+import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
 import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
-import { creaCorsa } from './corsa.js?v=c0d59dbde4';
+import { creaCorsa } from './corsa.js?v=0bd898c90c';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -1021,7 +1021,7 @@ function ciclo(ora) {
   // schermo; la manda l'app, binotto-gt-link.js)
   if (alCabinato && inGioco && ora - liveAt > 66) {
     liveAt = ora;
-    all('live', { s: gtSchermo.fotografia(), c: PISTE.findIndex(p => p.id === pistaId) });
+    all('live', { s: gtSchermo.fotografia(), c: pistaId });
   }
 
   const vel = Math.hypot(auto.u, auto.v);
