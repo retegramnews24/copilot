@@ -2687,8 +2687,8 @@ misurando su un telefono o su una scheda video.
     `app.css` resta a 1 KB dal suo tetto.
   - 16.39: il cancello aspetta 8 minuti, poi fa tutte le prove senza browser e chiede ancora a GitHub. Cloudflare dà 20 minuti in
     tutto (controllato sulla sua documentazione); qui se ne usano al massimo 16. Lanciato qui per intero con 2 processori: 6 minuti e 38 secondi. Sulla macchina vera di Cloudflare non è provato.
-  - **Trovato e non toccato:** `tests/airhockey.test.mjs` ogni tanto cade (circa 1 partita su mille, 3 su 3337), e il difetto è nel
-    gioco: `docs/air-hockey.md`, «Da fare».
+  - **Trovato e poi corretto col sì del proprietario:** `tests/airhockey.test.mjs` ogni tanto cadeva (circa 1 partita su mille, 3 su
+    3337) per un difetto del gioco: `docs/air-hockey.md`, «Disco incastrato».
 - **Prossimo: giro 3**, avvio (16.9, 16.10, 16.12; 16.8 solo col sì del proprietario).
 
 ### 16.C La risposta di Fable

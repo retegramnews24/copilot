@@ -21,14 +21,16 @@ giochi).
 - **Nitidezza automatica di Binotto GT (16.1, sì del proprietario, su `staging`):** `docs/binotto-gt.md`. **Da provare:** un giro
   dall'abitacolo sul portatile, a dettaglio Alto. La regola della Lobby 3D rinuncia dopo un decimo solo: a 60 Hz può non bastare, da
   rivedere nel giro 4.
-- **Air hockey, serve il sì del proprietario:** circa una partita su mille contro il computer si blocca col disco nell'angolo
-  (`docs/air-hockey.md`, «Da fare»). È anche il motivo per cui ogni tanto cade la sua prova.
+- **Air hockey corretto su `staging` (sì del proprietario, 30 dicembre 2026):** il computer non blocca più il disco nel suo angolo
+  (visto solo al livello della prova, mai a quello del gioco)
+  (`docs/air-hockey.md`). Era anche il motivo per cui ogni tanto cadeva la sua prova.
 - **Domande aperte dell'Area 16:** nitidezza automatica anche per il biliardo; piste e panorami fuori dall'attesa della barra;
   confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
   vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.
 - **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta,
   menu e pausa di Binotto GT a riposo, nitidezza automatica, record corretti,
-  prove in parallelo, bilancia del peso, cancello nuovo.
+  prove in parallelo, bilancia del peso, cancello nuovo,
+  disco bloccato dell'air hockey.
   Si aspetta la prova del proprietario sul portatile («poi lo provo»); per `main` serve il suo sì.
 - **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
   `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono

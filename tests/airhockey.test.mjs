@@ -86,6 +86,51 @@ for (let k = 0; k < 6; k++) {
   assert.equal(g.phase, 'end', 'partita finita');
   assert.equal(Math.max(...g.score), 7);
 }
+// ---------- disco schiacciato dal computer nel suo angolo: il computer lo lascia andare ----------
+// (tre partite vere che non finivano mai, con lo stesso caso; poi le stesse posizioni in tutti e quattro gli angoli)
+const casoVero = Math.random;
+const semina = seme => {
+  let a = seme >>> 0;
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+for (const seme of [4000064, 3000371, 1000639]) {
+  semina(seme);
+  g = newGame();
+  for (let t = 0; g.phase !== 'end' && t < 900; t += 1 / 120) {
+    computer(g, 0, 0.4);
+    computer(g, 1, 0.7);
+    step(g, 1 / 120);
+  }
+  assert.equal(g.phase, 'end', 'partita bloccata col caso ' + seme);
+}
+// disco (x, y, velocità) e piattello (x, y, dove vuole andare) di quelle tre partite, nell'angolo a destra
+const BLOCCATI = [
+  [0.9546645, 0.4608045, -1.010431, -0.718627, 0.9130602, 0.3801155, 0.83, 0.19],
+  [0.9582, 0.4632, -5.295035, -10.61169, 0.9296877, 0.418174, 0.9425, 0.4475],
+  [0.9545987, 0.4607435, -1.030766, -0.736909, 0.9130731, 0.380145, 0.83, 0.19]
+];
+for (const [x, y, vx, vy, mx, my, tx, ty] of BLOCCATI)
+  for (const sx of [1, -1])
+    for (const sy of [1, -1]) {
+      const side = sx > 0 ? 1 : 0;
+      semina(1);
+      g = newGame();
+      aim(g, 1 - side, -sx * 0.9, sy * 0.4);
+      g.puck = { x: sx * x, y: sy * y, vx: sx * vx, vy: sy * vy };
+      Object.assign(g.m[side], { x: sx * mx, y: sy * my, tx: sx * tx, ty: sy * ty });
+      let t = 0;
+      for (; t < 5 && g.phase === 'play' && g.puck.x * sx > 0; t += 1 / 120) {
+        computer(g, side, 0.7);
+        step(g, 1 / 120);
+      }
+      assert.ok(t < 5, 'disco rimasto nell’angolo del computer: ' + [x * sx, y * sy]);
+    }
+Math.random = casoVero;
 // messaggio in numeri interi e ritorno
 const u = unpack(JSON.parse(JSON.stringify(pack(g))));
 assert.deepEqual(u.score, g.score);
