@@ -29,8 +29,7 @@ giochi).
 - **Vista alle macchinette corretta su `staging` (30 dicembre 2026):** chi arriva «dagli occhi» a distributori, slot, roulette, blackjack,
   air hockey, bowling e freccette vede la vista del gioco (prima restava quella della Lobby, troppo vicina o girata altrove); andando
   via torna «dagli occhi». Lì il tasto «👁» è nascosto (non serve), tranne al ping pong. Provato col telefono simulato, gioco per gioco. **Da provare** sul telefono dentro Telegram.
-- **Record di Binotto GT corretti su `staging` (16.28, sì del proprietario, 30 dicembre 2026), su `main` il guasto c'è ancora:** serve un
-  rilascio. I tempi finivano nei record vecchi per ogni veicolo e pista; ora quelli nuovi ripartono da zero. Quelli dei giorni del
+- **Record di Binotto GT corretti (16.28, sì del proprietario, 30 dicembre 2026), su `main` con la 1.1.38.** I tempi finivano nei record vecchi per ogni veicolo e pista; ora quelli nuovi ripartono da zero. Quelli dei giorni del
   guasto restano nelle chiavi vecchie. Chi ha già un buon tempo salvato sul telefono deve batterlo perché vada nella classifica.
 - **Nitidezza automatica di Binotto GT (16.1, sì del proprietario, su `staging`):** `docs/binotto-gt.md`. **Da provare:** un giro
   dall'abitacolo sul portatile, a dettaglio Alto. Dal giro 4 la Lobby 3D usa la stessa regola
@@ -56,12 +55,6 @@ giochi).
 - **Domande aperte dell'Area 16:** nitidezza automatica anche per il biliardo;
   confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
   vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.
-- **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta,
-  menu e pausa di Binotto GT a riposo, nitidezza automatica, record corretti,
-  prove in parallelo, bilancia del peso, cancello nuovo,
-  disco bloccato dell'air hockey, file dell'avvio più leggeri, piste fuori dalla barra, Lobby più leggera (giro 4),
-  pianta coi puntini per chi guarda i cabinati GT.
-  Si aspetta la prova del proprietario sul portatile («poi lo provo»); per `main` serve il suo sì.
 - **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
   `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono
   porte diverse (`PORT` in `tests/pagine.test.mjs`), al massimo due gruppi per volta. Per pesare un gioco senza scheda video:
@@ -191,10 +184,16 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.37** (30 dicembre 2026, su richiesta del proprietario, «controlla staging e porta tutto su
+- `main` e `staging`: **1.1.38** (30 dicembre 2026, col sì del proprietario, «Sì, rilascia la 1.1.38»): tasto «👁» e vista giusta al ping
+  pong e alle macchinette, joystick sul telefono in Binotto GT e Rally, partenza dall'abitacolo con cruscotto vivo e
+  Racelogic, record di Binotto GT al posto giusto, nitidezza automatica, pianta coi puntini per chi guarda i cabinati GT,
+  disco dell'air hockey non più bloccato, avvio e Lobby più leggeri, cancello di pubblicazione nuovo. Prima del rilascio
+  passata in locale `test:pagine`. **Le prove a mano segnate «Da provare» in «In corso» non risultavano fatte**
+  (grafica Media da computer e iPhone, joystick, nitidezza sul portatile): valgono ora sull'app vera.
+- Prima la **1.1.37** (30 dicembre 2026, su richiesta del proprietario, «controlla staging e porta tutto su
   main»): Binotto GT con le piste vere e quelle nuove, fisica nuova della GT, luci e notte, asfalto, barriere e cordoli
   nuovi, GT con la livrea menta. Prima del rilascio passate in locale tutte le prove, pagine nel browser comprese.
-- Prima la **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
+- Prima ancora la **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
   rinfrescati, col punteggio solo nel tavolo. Prove di GitHub verdi, sull'app vera dal 26 dicembre alle 03:11 UTC. **Da
   provare:** la partita in due col server vero. Partite lunghe rosse per un arrotondamento nella prova (palla ferma al
   limite di 9 m/s), non nel gioco: corretta su `staging`, arriva su `main` col prossimo rilascio.
