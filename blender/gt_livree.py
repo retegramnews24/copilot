@@ -139,8 +139,14 @@ SEGNI = {
     'G': (.98, [(.14, 0), (.98, 0), (.98, .56), (.52, .56), (.52, .36), (.71, .36), (.71, .23), (.27, .23), (.27, .77), (.96, .77), (.96, 1), (.14, 1), (0, .86), (0, .14)]),
     '4': (1.10, [(.62, 0), (.90, 0), (.90, .20), (1.10, .20), (1.10, .42), (.90, .42), (.90, 1), (.55, 1), (0, .42), (0, .20), (.62, .20)], [(.30, .42), (.62, .42), (.62, .76)]),
     '6': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .50), (.91, .63), (.28, .63), (.28, .77), (1.0, .77), (1.0, 1), (.14, 1), (0, .86), (0, .14)], [(.28, .22), (.77, .22), (.77, .42), (.28, .42)]),
+    '5': (1.0, [(0, 0), (.86, 0), (1, .14), (1, .48), (.86, .62), (.28, .62), (.28, .77), (.95, .77), (.95, 1), (0, 1), (0, .40), (.72, .40), (.72, .23), (0, .23)]),
+    '8': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .42), (.96, .51), (1.05, .60), (1.05, .86), (.91, 1), (.14, 1), (0, .86), (0, .60), (.09, .51), (0, .42), (0, .14)],
+          [(.28, .22), (.77, .22), (.77, .40), (.28, .40)], [(.28, .61), (.77, .61), (.77, .78), (.28, .78)]),
+    'S': (.95, [(0, 0), (.82, 0), (.95, .13), (.95, .48), (.82, .61), (.27, .61), (.27, .78), (.92, .78), (.92, 1), (.13, 1), (0, .87), (0, .52), (.13, .39), (.68, .39), (.68, .22), (0, .22)]),
     ' ': (.45,),
 }
+SEGNI['9'] = (1.05, *[[(1.05 - a, 1 - b) for a, b in g] for g in SEGNI['6'][1:]])  # il 6 capovolto
+SEGNI['2'] = (.95, *[[(.95 - a, b) for a, b in g] for g in SEGNI['S'][1:]])  # la S allo specchio
 
 
 def parola(testo, spazio=.11, pende=0):  # con le lettere nostre: lati e larghezza, alta 1
@@ -475,6 +481,139 @@ def menta_ala(P, vista):
     return q.C
 
 
+# ------------------------------------------------------------------ le livree nuove hanno in comune adesivi, tabelle e pezzi neri
+def freccia(largo, lungo, punta, testa):  # verso l'alto, nasce in (0, 0)
+    a, b = largo / 2, testa / 2
+    return lati([(-a, 0), (a, 0), (a, lungo - punta), (b, lungo - punta), (0, lungo), (-b, lungo - punta), (-a, lungo - punta)])
+
+
+def comuni(q, numero, targa, scritte):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
+    x, y, z = q.x, q.y, q.z
+    nero, chiaro = (.060, .062, .068), (.97, .97, .97)
+    muso = (y < -1.9) & (z > .05)
+    q.dipingi(nero, 'dav', lati(BOCCA_NERA), solo=muso)
+    for v in (-1, 1):
+        q.scrivi(BIANCO_L, 'dav', parola('SBINNO'), (v * .715, .185), .020, .105, solo=muso)
+        strisce3(q, 'dav', (v * .715, .222), .024, solo=muso)
+    scudo(q, 'su_dav', (0, -2.165), .062)
+    # uscita del radiatore, sotto le porte, fascia del parabrezza
+    bocca = (abs(x) < .5) & (z < .80) & (y > -1.9) & (y < -1.4)
+    q.dipingi((.050, .051, .055), 'su_dav', lati([(v * a, b) for v, giro in ((1, 1), (-1, -1)) for a, b in ((.296, -1.803), (.343, -1.67), (.380, -1.565), (.330, -1.520), (.24, -1.497), (.01, -1.487))[::giro]]), solo=bocca)
+    q.C[(z < .098) & (abs(x) > .75) & (y > -.96) & (y < 1.0)] = (.10, .10, .105)
+    fascia = (y > -.40) & (y < -.17) & (z > 1.02) & (abs(x) < .66)
+    q.dipingi(NERO_L, 'su_dav', bordo_fascia(), solo=fascia)
+    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO GT', .11, .25), (0, -.276), .070, .90, solo=fascia)
+    # fiancate: tabella col numero, adesivi
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        c = v * -.515
+        q.dipingi(targa, come, rett(.287, .297, .013), dove=(c, .520), solo=lato_)
+        q.dipingi(chiaro, come, rett(.271, .281, .010), dove=(c, .520), solo=lato_)
+        q.dipingi(targa, come, rett(.271, .062, .004), dove=(c, .628), solo=lato_)
+        q.scrivi(BIANCO_L, come, parola('BINOTTO GT', .13), (c, .628), .026, .24, solo=lato_)
+        q.scrivi(NERO_L, come, parola(numero), (c, .488), .125, solo=lato_)
+        davanti = lato_ & (y < -1.60)
+        q.dipingi(GIALLO_L, come, rett(.165, .050, .003), dove=(v * -1.835, .462), solo=davanti)
+        q.scrivi(ROSSO_L, come, parola('SBINNO', .11, .15), (v * -1.835, .462), .026, .14, solo=davanti)
+        q.scrivi(scritte, come, parola('BINOTTO'), (v * -1.835, .412), .023, .15, solo=davanti)
+    # dietro
+    basso = y > 1.9
+    q.scrivi(scritte, 'die', parola('BINOTTO'), (0, .628), .058, .62, solo=basso)
+    q.dipingi(chiaro, 'die', rett(.44, .054, .003), dove=(0, .545), solo=basso)
+    strisce3(q, 'die', (-.180, .545), .030, solo=basso)
+    q.scrivi(NERO_L, 'die', parola('BINOTTO GT', .13), (-.030, .545), .024, .20, solo=basso)
+    q.scrivi(targa, 'die', parola(numero), (.150, .545), .040, solo=basso)
+    for v in (-1, 1):
+        q.dipingi(GIALLO_L, 'die', rett(.150, .046, .003), dove=(v * .735, .560), solo=basso)
+        q.scrivi(ROSSO_L, 'die', parola('SBINNO', .11, .15), (v * .735, .560), .024, .125, solo=basso)
+
+
+def ala_e_specchi(P, vista, ala, paratie, specchi, scritta, segno):  # ala None = fibra di carbonio
+    q = Lavagna(P)
+    if vista.startswith('ala'):
+        q.C[:] = carbonio(q.x, q.y) if ala is None else ala
+        if vista == 'ala_giu':
+            if ala is None:
+                q.C *= .55
+            E, l = parola('BINOTTOLAND', .12, .25)
+            # da sotto: si legge guardando l'auto da davanti
+            i, m = Lavagna(np.stack([q.x, -q.y, q.z], 1)).quanto('su_die', E - (l / 2, .5), dove=(0, 2.115), alto=min(.125, 1.55 / l))
+            if m is not None:
+                q.C[i] += (np.array(scritta, np.float32) - q.C[i]) * m[:, None]
+    elif vista.startswith('par'):
+        q.C[:] = paratie
+        if vista[-1] == 'e':
+            come, v = ('sin', 1) if vista == 'par_se' else ('des', -1)
+            strisce3(q, come, (v * 2.215, 1.150), .034)
+            q.scrivi(scritta, come, parola('BINOTTO'), (v * 2.195, 1.090), .038, .24)
+    else:
+        q.C[:] = specchi
+        E, l = parola('SBINNO', .11, .2)
+        a = Lavagna(np.stack([q.x, q.y - 9, q.z], 1))
+        i, m = a.quanto('dav', E - (l / 2, .5), dove=((1 if vista == 'spe_s' else -1) * .915, .832), alto=.020)
+        if m is not None:
+            q.C[i] += (np.array(segno, np.float32) - q.C[i]) * m[:, None]
+    return q.C
+
+
+# ------------------------------------------------------------------ LIVREA 2, «azzurra», numero 92
+# Azzurro acceso, tetto e centro del cofano neri, frecce e righe bianche, specchietti viola, ala in carbonio.
+AZZURRO, BLU_L = (.180, .640, .900), (.030, .250, .480)
+
+
+def azzurra_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    q.C[:] = AZZURRO
+    ax = abs(x)
+    # cofano: il nero si stringe verso il muso, con una riga bianca al bordo
+    w = np.interp(y, [-2.30, -2.12, -1.86, -1.50, -.80], [.13, .16, .26, .42, .60])
+    cofano = (y < -.62) & (z > .44)
+    for largo, colore in ((.028, BIANCO_L), (0, NERO_L)):
+        q.tinta(colore, liscio((w + largo - ax) * .95) * cofano)
+    # frecce che salgono verso il parabrezza, accanto ai fari
+    for v in (-1, 1):
+        q.dipingi(BIANCO_L, 'su_dav', freccia(.028, .52, .12, .105), dove=(v * .315, -2.23), giro=-v * 16, solo=(y < -1.55) & (z > .42))
+    # tetto nero fino al lunotto, con un filo bianco
+    t = np.interp(y, [-.45, .2, .9, 1.6], [.66, .585, .555, .47])
+    tetto = (z > .90) & (y > -.45) & (y < 1.62)
+    q.tinta(BIANCO_L, liscio(t + .014 - ax) * tetto)
+    q.tinta(NERO_L, liscio(t - ax) * tetto)
+    q.scrivi(AZZURRO, 'su_die', parola('92', .13, .2), (0, -.42), .36, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTOLAND', .12), (0, -.155), .050, .62, solo=tetto)
+    # coda: portabagagli nero con le stesse righe
+    coda = (z > .70) & (y > 1.55)
+    c = np.interp(y, [1.55, 2.3], [.47, .40])
+    for largo, colore in ((.070, BIANCO_L), (.044, AZZURRO), (.028, BIANCO_L), (0, NERO_L)):
+        q.tinta(colore, liscio(c + largo - ax) * coda)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=coda)
+    # scritte sul cofano
+    alto_ = (z > .55) & (y < -.7)
+    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO'), (0, -1.945), .080, .40, solo=alto_)
+    strisce3(q, 'su_dav', (0, -1.135), .100, solo=alto_)
+    for v in (-1, 1):
+        q.scrivi(BIANCO_L, 'dav', parola('BINOTTO'), (v * .605, .402), .040, .25, solo=(y < -1.9))
+    # fiancate: fascia nera in basso e riga bianca che diventa freccia sul parafango dietro
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(BIANCO_L, liscio(.238 + .06 * np.clip(y + .3, 0, 1.2) - z) * basso)
+        q.tinta(NERO_L, liscio(.216 + .06 * np.clip(y + .3, 0, 1.2) - z) * basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTOLAND'), (v * .02, .155), .034, solo=basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * .080, .715), .092, .78, solo=lato_ & (y > -.72) & (y < .53))
+        for j in range(3):  # tre barre inclinate dietro alla presa d'aria
+            E = lati([(0, 0), (.055, 0), (.055 + .36, .52), (.36, .52)])
+            q.dipingi(BIANCO_L if j < 2 else BLU_L, 'fianco_s' if v > 0 else 'fianco_d', E, dove=(.93 + .105 * j, .52), solo=lato_ & (y > .9) & (z > .5))
+        for j in range(3):  # e tre sul paraurti dietro
+            q.dipingi(BIANCO_L if j < 2 else BLU_L, come, lati([(0, 0), (.045, 0), (.045 + .16, .34), (.16, .34)]) * (v, 1), dove=(v * (1.70 + .085 * j), .20), solo=lato_ & (y > 1.6) & (z < .56))
+    comuni(q, '92', BLU_L, BIANCO_L)
+    return q.C
+
+
+def azzurra_ala(P, vista):
+    return ala_e_specchi(P, vista, None, NERO_L, VIOLA, BIANCO_L, BIANCO_L)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -482,7 +621,14 @@ LIVREE = {
         # pezzi in tinta: (colore, ruvido, metallo); None = fibra di carbonio
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
-                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45)},
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
+    },
+    'azzurra': {
+        'titolo': 'Azzurra, numero 92',
+        'corpo': azzurra_corpo, 'pezzi': azzurra_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.10, .52, 1.0), .08, 0)},
     },
 }
 
