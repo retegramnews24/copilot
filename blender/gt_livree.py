@@ -1016,6 +1016,242 @@ def viola_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, ROSA_V, BIANCO_L, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 9, «rossa», numero 25
+# Rossa, con un drago dorato disegnato da noi: testa sulla porta, corpo a scaglie sopra la ruota dietro, coda sul paraurti.
+ROSSO_D, ORO, ORO_C, ORO_S, SEGNO = (.780, .045, .050), (.870, .660, .300), (.985, .870, .580), (.640, .400, .130), (.270, .012, .022)
+
+
+def curva(P, n=24, chiusa=False):  # curva morbida che passa per i punti
+    P = np.array(P, float)
+    Q = np.vstack([P[-1:], P, P[:2]]) if chiusa else np.vstack([2 * P[:1] - P[1:2], P, 2 * P[-1:] - P[-2:-1]])
+    t = np.linspace(0, 1, n, endpoint=False)[:, None]
+    E = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(Q[:-3], Q[1:-2], Q[2:-1], Q[3:])]
+    return np.vstack(E if chiusa else E + [P[-1:]])
+
+
+def nastro(P, largo, n=24):  # striscia lungo una curva, larga come dice la lista (dalla nascita alla punta)
+    C = curva(P, n)
+    T = np.gradient(C, axis=0)
+    N = np.stack([-T[:, 1], T[:, 0]], 1) / np.linalg.norm(T, axis=1)[:, None]
+    w = np.interp(np.linspace(0, 1, len(C)), np.linspace(0, 1, len(largo)), largo)[:, None] / 2
+    return np.vstack([C + N * w, (C - N * w)[::-1]])
+
+
+def squame(u, v, p):  # scaglie sovrapposte: distanza dal centro della scaglia che si vede (0 centro, 1 bordo)
+    esce = np.full(len(u), 1.0, np.float32)
+    libero = np.ones(len(u), bool)
+    j0 = np.floor(u / (p * .5)).astype(int)
+    for k in range(-1, 3):  # dalla scaglia che sta sopra a quella che sta sotto
+        j = j0 - k
+        cv = (np.round(v / p - .5 * (j % 2)) + .5 * (j % 2)) * p
+        d = np.hypot(u - j * p * .5, v - cv) / (p * .56)
+        dentro = libero & (d < 1)
+        esce[dentro] = d[dentro]
+        libero &= ~dentro
+    return esce
+
+
+class Fianco(Lavagna):  # i punti di una fiancata in ordine lungo l'auto: ogni pezzo guarda solo la sua fetta
+    def quanto(self, come, E, solo=None):
+        if not hasattr(self, 'alta'):
+            self.alta = self.alza()
+        E = np.asarray(E, float)
+        lo, hi = E.reshape(-1, 2).min(0) - 2 / K, E.reshape(-1, 2).max(0) + 2 / K
+        da, fino = np.searchsorted(self.y, [lo[0], hi[0]])
+        b = self.alta[da:fino]
+        i = da + np.flatnonzero((b > lo[1]) & (b < hi[1]))
+        if not len(i):
+            return i, None
+        fetta = Lavagna(np.stack([self.x[i], self.y[i], self.z[i]], 1))
+        j, m = Lavagna.quanto(fetta, come, E)
+        return i[j], m
+
+
+def drago(q, come, solo):
+    def pieno(colore, G):
+        q.dipingi(colore, come, lati(G), solo=solo)
+
+    def segnato(colore, G, filo=.007):  # pezzo col contorno scuro
+        G = np.asarray(G, float)
+        giro = np.vstack([G, G[:1]])
+        q.dipingi(SEGNO, come, lati(G), solo=solo)
+        for a in range(0, len(giro) - 1, 60):
+            b = giro[a:a + 61]
+            b = b[np.r_[True, np.linalg.norm(np.diff(b, axis=0), axis=1) > 1e-5]]
+            if len(b) > 1:
+                q.dipingi(SEGNO, come, linea(b, filo), solo=solo)
+        q.dipingi(colore, come, lati(G), solo=solo)
+        for a in range(0, len(giro) - 1, 60):
+            b = giro[a:a + 61]
+            b = b[np.r_[True, np.linalg.norm(np.diff(b, axis=0), axis=1) > 1e-5]]
+            if len(b) > 1:
+                q.dipingi(SEGNO, come, linea(b, filo * .55), solo=solo)
+
+    # --- corpo: linea di mezzo dal collo alla coda
+    M = [(.17, .455), (.30, .470), (.43, .555), (.53, .720), (.68, .880), (.95, .985), (1.30, 1.000), (1.60, .915), (1.755, .775), (1.840, .630), (1.893, .500), (1.905, .400)]
+    L = [.120, .140, .150, .160, .170, .180, .180, .165, .135, .100, .065, .035]
+    C = curva(M, 40)
+    lungo = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
+    T = np.gradient(C, axis=0)
+    N = np.stack([-T[:, 1], T[:, 0]], 1) / np.linalg.norm(T, axis=1)[:, None]
+    W = np.interp(np.linspace(0, 1, len(C)), np.linspace(0, 1, len(L)), L) / 2
+    # cresta sul dorso
+    passo = .062
+    for s0 in np.arange(.10, lungo[-1] - .05, passo):
+        i = np.searchsorted(lungo, s0)
+        w = W[i]
+        t = T[i] / np.linalg.norm(T[i])
+        b = C[i] + N[i] * w * .9
+        alto = .30 * w + .034
+        segnato(ORO_C, curva([b - t * .030, b + N[i] * alto * .55 - t * .004, b + N[i] * alto + t * .042, b + N[i] * alto * .35 + t * .030, b + t * .034, b - N[i] * .01], 5, True), .005)
+    fuori = np.vstack([C + N * (W + .006)[:, None], (C - N * (W + .006)[:, None])[::-1]])
+    i, m = q.quanto(come, lati(fuori), solo=solo)
+    if m is not None:
+        a, b, _ = q.piano(come)
+        A = np.stack([a[i], b[i]], 1).astype(np.float32)
+        s_, o_, w_ = (np.empty(len(i), np.float32) for _ in range(3))
+        for k in range(0, len(i), 100000):
+            D = ((A[k:k + 100000, None] - C[None].astype(np.float32)) ** 2).sum(2)
+            j = D.argmin(1)
+            v = A[k:k + 100000] - C[j]
+            s_[k:k + 100000] = lungo[j] + (v * T[j]).sum(1) / np.linalg.norm(T[j], axis=1)
+            o_[k:k + 100000] = (v * N[j]).sum(1)
+            w_[k:k + 100000] = W[j]
+        d = squame(s_, o_, .046)
+        f = np.clip((o_ / w_ + 1) / 2, 0, 1)[:, None]  # 0 pancia, 1 dorso
+        base = np.array(ORO, np.float32) * (1 - f) + np.array(ORO_S, np.float32) * f * .55 + np.array(ORO, np.float32) * f * .45
+        c = base + (np.array(ORO_C, np.float32) - base) * (np.clip(.75 - d, 0, 1) * .9)[:, None]
+        c = c + (np.array(SEGNO, np.float32) - c) * (np.clip((d - .80) / .10, 0, 1) * .85)[:, None]
+        # pancia a fasce chiare
+        pancia = liscio(-o_ - w_ * .38)
+        riga = np.clip((abs(s_ / .034 % 1 - .5) - .38) / .06, 0, 1)
+        cp = np.array(ORO_C, np.float32) + (np.array(ORO_S, np.float32) - np.array(ORO_C, np.float32)) * riga[:, None]
+        c = c + (cp - c) * pancia[:, None]
+        filo = np.maximum(liscio(.0025 - abs(o_ + w_ * .38)), liscio(abs(o_) - w_ + .001))
+        c = c + (np.array(SEGNO, np.float32) - c) * filo[:, None]
+        q.C[i] += (c - q.C[i]) * m[:, None]
+
+    # coda a fiamma
+    for A, w in (([(1.900, .425), (1.955, .400), (2.000, .440)], [.025, .040, 0]), ([(1.900, .425), (1.850, .370), (1.835, .285)], [.025, .040, 0]), ([(1.903, .420), (1.955, .350), (1.985, .265)], [.025, .045, 0]), ([(1.904, .425), (1.893, .330), (1.915, .215)], [.030, .050, 0])):
+        segnato(ORO_C, nastro(A, w))
+
+    # --- zampe: braccio, palmo e artigli
+    def zampa(spalla, gomito, polso, verso, k=1):
+        segnato(ORO, nastro([spalla, gomito, polso], [.085 * k, .070 * k, .042 * k]))
+        segnato(ORO, cerchio(*spalla, .050 * k))
+        for j in (.35, .55, .75):  # ciuffi sul gomito
+            pt = np.array(gomito) * (1 - abs(j - .5)) + np.array(spalla if j < .5 else polso) * abs(j - .5)
+            segnato(ORO_C, nastro([pt, pt + np.array((.045, .012)) * k, pt + np.array((.085, .050 * (j - .3) * 3)) * k], [.022 * k, .018 * k, 0]), .004)
+        for g in (-62, -22, 18, 118):
+            e = math.radians(verso + g)
+            u = np.array((math.cos(e), math.sin(e)))
+            n = np.array((-u[1], u[0])) * (1 if g < 100 else -1)
+            a = np.array(polso)
+            segnato(ORO, nastro([a, a + u * .034 * k + n * .008 * k, a + u * .060 * k], [.026 * k, .026 * k, .020 * k]), .004)
+            segnato(BIANCO_L, nastro([a + u * .055 * k, a + u * .080 * k - n * .004 * k, a + u * .100 * k - n * .022 * k], [.020 * k, .013 * k, 0]), .003)
+        segnato(ORO, cerchio(*polso, .026 * k), .004)
+    zampa((.555, .660), (.660, .430), (.545, .300), 195)
+
+    # --- testa: disegnata lunga 1, guarda a sinistra
+    k, dx, dy = .345, .235, .440
+    H = lambda P: np.array(P, float) * k + (dx, dy)
+    # criniera
+    for A in ([(-.02, .30), (.22, .52), (.42, .50), (.62, .66)], [(.02, .22), (.30, .38), (.50, .30), (.76, .42)], [(.04, .12), (.34, .20), (.56, .08), (.82, .18)], [(.02, .00), (.30, .02), (.50, -.12), (.74, -.06)],
+              [(-.02, -.10), (.22, -.14), (.38, -.30), (.62, -.28)], [(-.08, -.16), (.10, -.28), (.20, -.46), (.42, -.50)]):
+        segnato(ORO_C, nastro(H(A), [.11 * k, .15 * k, .10 * k, 0]))
+        pieno(ORO_S, nastro(H(np.array(A) * (.96, 1) + (.02, -.012)), [.02 * k, .03 * k, .02 * k, 0]))
+    # corna
+    for off, colore in (((.09, .02), ORO_S), ((0, 0), ORO_C)):
+        A = np.array([(-.10, .34), (.02, .58), (.24, .72), (.52, .76)]) + off
+        segnato(colore, nastro(H([(.10, .64), (.16, .80), (.30, .92)] + np.array(off)), [.07 * k, .055 * k, 0]))
+        segnato(colore, nastro(H(A), [.12 * k, .10 * k, .07 * k, 0]))
+    # baffo dietro e barba
+    segnato(ORO_C, nastro(H([(-.84, .20), (-1.02, .38), (-.92, .56), (-.70, .54), (-.58, .66)]), [.045 * k, .04 * k, .035 * k, .025 * k, 0]), .004)
+    for A in ([(-.62, -.24), (-.66, -.40), (-.54, -.56)], [(-.48, -.27), (-.48, -.44), (-.34, -.60)], [(-.34, -.28), (-.30, -.42), (-.14, -.54)]):
+        segnato(ORO_C, nastro(H(A), [.09 * k, .07 * k, 0]))
+    # bocca, lingua, mandibola
+    pieno(SEGNO, curva(H([(-.90, .12), (-.60, .16), (-.20, .10), (-.05, -.05), (-.25, -.20), (-.60, -.20), (-.84, -.06)]), 8, True))
+    segnato((.93, .20, .13), nastro(H([(-.16, -.06), (-.45, -.08), (-.70, .00), (-.94, -.05), (-1.10, .04)]), [.10 * k, .12 * k, .09 * k, .06 * k, 0]), .004)
+    segnato(ORO, curva(H([(-.08, -.02), (-.22, -.12), (-.45, -.15), (-.66, -.13), (-.80, -.06), (-.86, .00), (-.91, -.10), (-.82, -.22), (-.60, -.29), (-.30, -.31), (-.02, -.26), (.10, -.12)]), 8, True))
+    for a, b, h in ((-.80, -.055, .13), (-.68, -.125, .07), (-.58, -.142, .07), (-.48, -.148, .06), (-.38, -.142, .06)):
+        segnato(BIANCO_L, H([(a - .030, b - .015), (a - .005, b + h), (a + .030, b - .015)]), .003)
+    # denti sopra, poi il muso che li copre
+    for a, b, h in ((-.86, .08, .19), (-.74, .075, .08), (-.65, .085, .08), (-.56, .095, .08), (-.47, .085, .08), (-.38, .055, .12), (-.29, .02, .07)):
+        segnato(BIANCO_L, H([(a - .035, b + .03), (a + .004, b - h), (a + .035, b + .03)]), .003)
+    segnato(ORO, curva(H([(.14, .10), (.08, .30), (-.06, .40), (-.20, .43), (-.33, .36), (-.44, .28), (-.58, .26), (-.72, .30), (-.84, .38), (-.95, .35), (-1.01, .24), (-.98, .11), (-.88, .06), (-.72, .08), (-.55, .10), (-.38, .06), (-.24, -.03), (-.12, -.11), (.04, -.12), (.14, -.02)]), 8, True))
+    # labbro chiaro, guancia a scaglie, narice
+    segnato(ORO_C, nastro(H([(-.97, .15), (-.84, .11), (-.60, .15), (-.40, .11), (-.22, .02), (-.08, -.05)]), [.03 * k, .06 * k, .05 * k, .055 * k, .05 * k, 0]), .003)
+    for a, b, g in ((-.04, .02, .075), (.05, .10, .065), (-.06, .13, .06), (.03, .21, .055)):
+        segnato(ORO_C, H(cerchio(a, b, g, 30)), .003)
+    segnato(ORO_C, H(cerchio(-.885, .27, .072, 30)), .004)
+    pieno(SEGNO, curva(H([(-.935, .255), (-.895, .285), (-.850, .265), (-.890, .245)]), 6, True))
+    for a in (-.76, -.68, -.60):  # pieghe sul naso
+        pieno(SEGNO, nastro(H([(a, .285 if a < -.7 else .255), (a + .03, .235), (a + .02, .185)]), [.006, .010, 0]))
+    # occhio col sopracciglio a fiamma
+    segnato(BIANCO_L, curva(H([(-.40, .215), (-.31, .285), (-.19, .275), (-.14, .215), (-.24, .180), (-.34, .185)]), 8, True), .005)
+    pieno((.95, .45, .05), H(cerchio(-.285, .228, .046, 30)))
+    pieno((.02, .01, .01), H(cerchio(-.290, .228, .024, 30)))
+    pieno(BIANCO_L, H(cerchio(-.302, .242, .009, 16)))
+    for A in ([(-.46, .27), (-.30, .36), (-.12, .34), (.02, .44)], [(-.30, .35), (-.18, .44), (-.02, .46), (.06, .58)]):
+        segnato(ORO_C, nastro(H(A), [.03 * k, .085 * k, .07 * k, 0]), .004)
+    # orecchio e baffo davanti
+    segnato(ORO, curva(H([(.02, .30), (.14, .42), (.32, .46), (.24, .32), (.10, .22)]), 8, True), .005)
+    segnato(ORO_C, nastro(H([(-.80, .16), (-.98, -.02), (-1.06, -.24), (-.94, -.42), (-1.02, -.56)]), [.015 * k, .050 * k, .035 * k, .025 * k, 0]), .004)
+
+
+def rossa_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax = abs(x)
+    q.C[:] = ROSSO_D
+    # muso: scaglie dorate che svaniscono verso il parabrezza
+    w = np.interp(y, [-2.34, -2.12, -1.86, -1.50, -.80], [.14, .19, .28, .41, .55])
+    davanti = (y < -.62) & (z > .10)
+    i = np.flatnonzero(davanti & (ax > w + .02) & (y < -1.15))
+    if len(i):
+        d = squame(-(y[i] - .32 * x[i] ** 2) - z[i], ax[i] + .5 * (y[i] + 2), .075)  # segue la pelle anche dove scende sul paraurti
+        forza = np.clip((-1.45 - (y[i] - .32 * x[i] ** 2)) / .75, 0, 1)
+        c = np.array(ORO_S, np.float32) + (np.array(ORO_C, np.float32) - np.array(ORO_S, np.float32)) * np.clip(1.05 - d, 0, 1)[:, None]
+        c = c + (np.array(SEGNO, np.float32) - c) * np.clip((d - .86) / .06, 0, 1)[:, None]
+        q.C[i] += (c - q.C[i]) * forza[:, None]
+    for da, largo in ((.012, .016), (.036, .006)):
+        q.tinta(ORO, liscio(largo / 2 - abs(ax - w - da)) * davanti * (z > .42))
+    presa_netta(q)
+    alto_ = (z > .55) & (y < -.7)
+    q.scrivi(ORO_C, 'su_dav', parola('25'), (0, -1.150), .120, solo=alto_)
+    strisce3(q, 'su_dav', (0, -1.275), .040, colori=(ORO_C,) * 3, solo=alto_)
+    q.scrivi(ORO_C, 'su_dav', parola('BINOTTO'), (0, -1.960), .080, .42, solo=(z > .55) & (y < -1.89))
+    # tetto e coda
+    tetto = (z > .90) & (y > -.45) & (y < 1.62)
+    t = np.interp(y, [-.45, .2, .9, 1.6], [.60, .53, .50, .42])
+    for da, largo in ((0, .014), (-.026, .006)):
+        q.tinta(ORO, liscio(largo / 2 - abs(ax - t - da)) * tetto)
+    q.scrivi(ORO_C, 'su_die', parola('25', .13, .2), (0, -.42), .34, solo=tetto)
+    q.scrivi(ORO_C, 'su_die', parola('BINOTTOLAND', .12), (0, -.165), .048, .58, solo=tetto)
+    q.scrivi(ORO_C, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=(z > .70) & (y > 1.55))
+    # fiancate: fascia nera col filo d'oro, poi il drago
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(ORO, liscio(.216 - z) * basso)
+        q.tinta(NERO_L, liscio(.204 - z) * basso)
+        q.scrivi(ORO_C, come, parola('BINOTTOLAND'), (v * .02, .152), .032, solo=basso)
+        i = np.flatnonzero(lato_ & (y > -.40) & (z > .2045))
+        if len(i):  # solo i punti della fiancata: il drago ha tanti pezzi e su tutta l'auto e' lento
+            f = Fianco(P[i[np.argsort(y[i])]])
+            i = i[np.argsort(y[i])]
+            f.C[:] = q.C[i]
+            drago(f, 'fianco_s' if v > 0 else 'fianco_d', None)
+            q.C[i] = f.C
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * -.055, .752), .062, .50, solo=lato_ & (y > -.72) & (y < .53))
+    comuni(q, '25', (.560, .380, .110), np.where((y > 0)[:, None], np.array(BIANCO_L, np.float32), np.array(NERO_L, np.float32)), vetro=(NERO_L, BIANCO_L), presa=False)
+    return q.C
+
+
+def rossa_ala(P, vista):
+    return ala_e_specchi(P, vista, None, ROSSO_D, ORO, ORO_C, SEGNO, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -1073,6 +1309,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
+    },
+    'rossa': {
+        'titolo': 'Rossa col drago, numero 25',
+        'corpo': rossa_corpo, 'pezzi': rossa_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .78, .35), .08, 0)},
     },
 }
 
