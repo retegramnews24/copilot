@@ -72,7 +72,7 @@ const GIOCHI = {
 
 // Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby»): il riquadro del gioco sta
 // davanti alla Lobby (classe «davanti»), che si ferma, e il personaggio porta il visore 3D (vr nella posa). La vista
-// sullo schermo del cabinato non c'è più (31 dicembre 2026). La fotografia della corsa per chi guarda da vicino passa
+// sullo schermo del cabinato non c'è più (30 dicembre 2026). La fotografia della corsa per chi guarda da vicino passa
 // da qui al server della Lobby (liveSend, server/club/club-gt-live.js).
 export function createGTLink({
   tg,

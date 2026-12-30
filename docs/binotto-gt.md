@@ -161,7 +161,7 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 «Il gioco deve girare nei cabinet in lobby in live visibile a tutti allo stesso modo… uno che passa da fuori vede
 qualcuno che sta giocando come nella realtà.» Scelte del proprietario: «Gioca» porta subito nell'abitacolo a
 tutto schermo (30 dicembre 2026) e ci si resta: la vista sullo schermo del cabinato è stata tolta dal proprietario perché non la usava
-nessuno (31 dicembre 2026, anche in Rally). Entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
+nessuno (30 dicembre 2026, anche in Rally). Entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
 vivo, sempre (anche mentre giochi tu e girando la testa). Lo schermo è piatto e moderno: l'immagine riempie tutta la
 cornice (scelta del proprietario, con la sua foto).
 

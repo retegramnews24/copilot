@@ -146,12 +146,12 @@ giochi).
 - **Livree della GT di Binotto GT (decise dal proprietario, 30 dicembre 2026):** dodici, tutte disegnate in Blender e approvate,
   senza marchi veri: Menta 46, Azzurra 92, Binottodames 85, Argento 91, Nera 39, Arancio 11, Gialla 19, Viola 57, Rossa col drago 25,
   Quattro elementi 75, Pennellate 38, Seb 5 (`docs/binotto-gt.md`, «Livree»).
-  - **Da soli e nelle corse online, su staging dal 30 dicembre 2026** (non su main): fila di foto sotto «Auto» o nella
+  - **Da soli e nelle corse online, su `main` con la 1.1.41 (30 dicembre 2026):** fila di foto sotto «Auto» o nella
     stanza della corsa, solo con la GT, scelta salvata sul dispositivo; fari e cerchi del loro colore. In corsa ognuno la
-    sua fino al via, **la stessa al massimo a due piloti**. **Aspetta la prova del proprietario.**
-  - **Dalla prova del proprietario (31 dicembre 2026), su staging:** tolta in Binotto GT e Binotto Rally la vista sullo schermo del
+    sua fino al via, **la stessa al massimo a due piloti**. Provate dal proprietario.
+  - **Dalla prova del proprietario (30 dicembre 2026), su `main` con la 1.1.41:** tolta in Binotto GT e Binotto Rally la vista sullo schermo del
     cabinato; entrando in un gioco dalla Lobby il mouse si libera; la foto della Viola da lui non si vedeva (il file è
-    giusto): foto e disegni che non arrivano ora si richiedono da soli. **Da provare.**
+    giusto): foto e disegni che non arrivano ora si richiedono da soli. Provato dal proprietario: tutto a posto.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
@@ -206,7 +206,10 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.40** (30 dicembre 2026, col sì del proprietario, «Rilascia la 1.1.40»): come la 1.1.39, con le prove a posto.
+- `main` e `staging`: **1.1.41** (30 dicembre 2026, col sì del proprietario, «tutto ok, porta su main»): dodici livree per la GT di
+  Binotto GT, da soli e online (la stessa al massimo a due piloti); tolta la vista sullo schermo del cabinato in Binotto GT e Binotto
+  Rally; il mouse si libera entrando in un gioco dalla Lobby. Provata su staging dal proprietario; passate in locale tutte le prove.
+- Prima la **1.1.40** (30 dicembre 2026, col sì del proprietario, «Rilascia la 1.1.40»): come la 1.1.39, con le prove a posto.
 - Prima la **1.1.39**, mai arrivata online (30 dicembre 2026, col sì del proprietario, «rilascia su main»): joystick anche in Sbinno Kart,
   telefono e giochi più leggeri (giro 6 dell'Area 16), radio di nuovo accesa nel Lunapark.
 - Prima la **1.1.38**, mai arrivata online (30 dicembre 2026, col sì del proprietario, «Sì, rilascia la 1.1.38»): tasto «👁» e vista giusta al ping
@@ -523,7 +526,7 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
   gettoni e premi **come Binotto GT**, **due cabinati per gioco** (1 e 2 GT, 3 e 4 Rally: numeri di Claude).
 - **Online e cabinati 3 e 4** (17 dicembre, notte, su `staging`): stanza «Online · gratis» (tutti insieme, fantasmi,
   prova o campionato, 5 gettoni a chi vince), cabinati 3 e 4 col rally, Link tra 3 e 4 e le stesse viste di GT
-  (la vista sullo schermo del cabinato poi tolta, 31 dicembre 2026), volume in Rally e GT. Collegamento comune con GT
+  (la vista sullo schermo del cabinato poi tolta, 30 dicembre 2026), volume in Rally e GT. Collegamento comune con GT
   (`binotto-gt-link.js`). **Da provare su staging:** due telefoni in una corsa, i cabinati 3 e 4 (Singolo e Link), GT
   ai cabinati 1 e 2 come prima. Prova senza server: http://localhost:8788/_prova-rally-corsa.html. L'aspetto si
   sceglie ancora nella pagina coi cursori (http://localhost:8788/_prova-rally.html, «Copia le scelte»).

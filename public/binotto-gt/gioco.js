@@ -585,7 +585,7 @@ function comandi() {
 
 // Viste. «Gioca» porta sempre nell'abitacolo (scelta del proprietario, 30 dicembre 2026). Anche seduti a un
 // cabinato della Lobby (lo dice l'app) si gioca sempre a tutto schermo: la vista sullo schermo del cabinato non la usava
-// nessuno (tolta dal proprietario, 31 dicembre 2026). Chi è vicino vede la corsa lo stesso.
+// nessuno (tolta dal proprietario, 30 dicembre 2026). Chi è vicino vede la corsa lo stesso.
 const VISTE = ['Vista da dietro', 'Vista dal cofano', "Vista dall'abitacolo"];
 let alCabinato = false;
 function mettiVista(v) {

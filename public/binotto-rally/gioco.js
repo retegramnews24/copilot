@@ -208,7 +208,7 @@ const mappa = {
   Space: 'mano'
 };
 // Viste: dietro, cofano, alta, anche seduti a un cabinato della Lobby (lo dice l'app): la vista sullo schermo del
-// cabinato non la usava nessuno (tolta dal proprietario, 31 dicembre 2026)
+// cabinato non la usava nessuno (tolta dal proprietario, 30 dicembre 2026)
 const VISTE = ['Vista da dietro', 'Vista dal cofano', 'Vista alta'];
 let alCabinato = false;
 function cambiaVista() {

@@ -58,7 +58,7 @@ deve essere per 3 e 4», «stesso tipo di visuali», **volume regolabile** in tu
   fianchi rosso e oro col 21, neon ocra; schermo da fermi col titolo del rally e «AL VOLANTE: nome» o INSERT COIN.
   Seduti: «Singolo · gratis» (E) e «🔗 Link» (L) come a GT, ma il Link unisce solo i cabinati 3 e 4 (quello di GT solo
   1 e 2). Si gioca a tutto schermo, col visore sul personaggio: C passa tra dietro,
-  cofano e alta (la vista sullo schermo del cabinato è stata tolta dal proprietario, come in GT: 31 dicembre 2026).
+  cofano e alta (la vista sullo schermo del cabinato è stata tolta dal proprietario, come in GT: 30 dicembre 2026).
 - **Corsa dal vivo per chi guarda** (18 dicembre 2026, come GT): chi gioca seduto al 3 o al 4 manda 15 volte al
   secondo la fotografia della corsa (sua auto e quelle degli altri in corsa) col numero della prova (`p`, che
   `server/club/club-gt-live.js` fa passare); chi è entro 5 m ridisegna quella prova sullo schermo del cabinato

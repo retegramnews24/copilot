@@ -4,7 +4,7 @@
 // - Ci si siede al cabinato come su una sedia, con la vista libera (sedute di lobby3d.js, posa del cabinato in
 //   posa.js). Da seduti «Singolo · gratis» (E) o «🔗 Link» (L): il gioco si apre a tutto schermo davanti alla Lobby
 //   (binotto-gt-link.js), col visore 3D sul personaggio (vr nella posa). La vista sullo schermo del cabinato e i tasti a
-//   schermo che la servivano sono stati tolti dal proprietario (31 dicembre 2026).
+//   schermo che la servivano sono stati tolti dal proprietario (30 dicembre 2026).
 // - Entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal vivo, sempre, anche mentre giochi tu (scelta del
 //   proprietario): il telefono riceve la fotografia di ogni corsa 15 volte al secondo (server/club/club-gt-live.js)
 //   e disegna sullo schermo la pianta della pista coi puntini delle auto (GT: scelta del proprietario, 30 dicembre 2026;
