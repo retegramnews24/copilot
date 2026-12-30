@@ -58,7 +58,10 @@ const PAGES = [
   [
     '/_prova-gt-amici.html?giro&pista=monza', // prima seduto, poi un amico che guarda: la pianta di Monza coi puntini
     'window.pronto === true && window.sedutoVisto === true',
-    PESANTE
+    PESANTE,
+    // finestra piccola: senza scheda video un disegno costa un terzo in meno (30 dicembre 2026: a finestra intera, su GitHub,
+    // la 1.1.40 non ha finito in 420 s la prima volta). La grafica Bassa invece non cambiava quasi niente
+    { width: 640, height: 360 }
   ],
   // Link tra cabinati, sala d'attesa, gara singola e campionato (anteprima/_prova-gt-link.html): seduto al cabinato
   [
@@ -219,9 +222,10 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addInitScript(() => localStorage.setItem('binottoland-sound', 'off'));
   // 60 secondi per pagina: la macchina di GitHub, senza scheda video, è molto più lenta di un computer di casa
-  for (const [path, ready, wait = 60000] of DA_APRIRE) {
+  for (const [path, ready, wait = 60000, finestra] of DA_APRIRE) {
     const t0 = Date.now();
     const page = await context.newPage();
+    if (finestra) await page.setViewportSize(finestra);
     const problems = [];
     page.on('pageerror', error => problems.push('errore: ' + error.message));
     page.on('response', response => {

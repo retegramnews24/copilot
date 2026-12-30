@@ -27,6 +27,10 @@ giochi).
   erano state pubblicate per due prove cadute su GitHub (la pagina dei cabinati GT su una macchina lenta; `test:ui`, parti Moto Trial e
   Golf, che non conoscevano il tetto dei 60 disegni al secondo del giro 6). Corrette le prove, i giochi erano a posto. **Prima di
   rilasciare lanciare sempre anche `test:ui`.**
+  Online dalle 21:08 UTC (visto su Cloudflare). La parte 1 delle pagine era caduta la prima volta: `_prova-gt-amici.html` non ha finito in
+  420 s; rifatta da GitHub senza cambiare niente è passata in 316 s. Cloudflare ha pubblicato a tempo scaduto mentre quella parte girava ancora,
+  due minuti prima che passasse. Su `staging` la pagina ora si apre in una finestra piccola (un disegno costa un terzo in meno senza
+  scheda video): al prossimo rilascio guardare quanto ci mette su GitHub; se resta sopra i 300 s va accorciata ancora.
 - **Guida col telefono (richieste del proprietario, 30 dicembre 2026, su `main` con la 1.1.39):** joystick al posto dei tasti in Binotto GT e
   Binotto Rally, a tutto schermo e al cabinato, e in Sbinno Kart (`docs/kart.md`); «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
   dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
