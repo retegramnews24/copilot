@@ -3,7 +3,8 @@
 // da fuori vede qualcuno che sta giocando come nella realtà»).
 // - Ci si siede al cabinato come su una sedia, con la vista libera (sedute di lobby3d.js, posa del cabinato in
 //   posa.js). Da seduti «Singolo · 1 gettone» (E) o «Corsa · gratis» (R): il gioco si apre dietro la Lobby
-//   (binotto-gt-link.js) e la sua corsa va sullo schermo di questo cabinato; la tastiera passa al gioco, sul telefono
+//   (binotto-gt-link.js) e la sua corsa va sullo schermo di questo cabinato (solo Rally: GT si gioca sempre a tutto schermo,
+//   31 dicembre 2026); la tastiera passa al gioco, sul telefono
 //   ci sono i tasti per guidare. C porta il gioco a tutto schermo (col visore 3D: vr nella posa) e di nuovo qui.
 // - Entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal vivo, sempre, anche mentre giochi tu (scelta del
 //   proprietario): il telefono riceve la fotografia di ogni corsa 15 volte al secondo (server/club/club-gt-live.js)

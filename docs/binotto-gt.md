@@ -160,7 +160,8 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 
 «Il gioco deve girare nei cabinet in lobby in live visibile a tutti allo stesso modo… uno che passa da fuori vede
 qualcuno che sta giocando come nella realtà.» Scelte del proprietario: «Gioca» porta subito nell'abitacolo a
-tutto schermo (30 dicembre 2026; prima si partiva dallo schermo del cabinato) e con C si passa allo schermo del cabinato e si torna; entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
+tutto schermo (30 dicembre 2026) e ci si resta: la vista sullo schermo del cabinato è stata tolta dal proprietario perché non la usava
+nessuno (31 dicembre 2026; in Rally c'è ancora). Entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
 vivo, sempre (anche mentre giochi tu e girando la testa). Lo schermo è piatto e moderno: l'immagine riempie tutta la
 cornice (scelta del proprietario, con la sua foto).
 
@@ -168,13 +169,10 @@ cornice (scelta del proprietario, con la sua foto).
   da seduti come sugli sgabelli; «✕ Esci» o Esc per alzarsi. Gli altri ti vedono sul sedile con le mani sul volante
   (la posa da seduti è quella del cabinato, `posa.js`).
 - **Giocare:** da seduti «Singolo · gratis» (E) o «🔗 Link» (L, vedi «Link tra cabinati»). Il gioco si apre dietro la Lobby
-  (`binotto-gt-link.js`, `gioca`), parte dall'abitacolo; nella vista «Schermo del cabinato» (C) la sua corsa (336 × 288, 30 volte al
-  secondo, con velocità, marcia e tempo in alto, perché in basso c'è il volante) va sullo schermo del cabinato. La tastiera della Lobby passa al
-  gioco; sul telefono ci sono i due joystick e, in alto, «⛶ Tutto schermo» e «❚❚ Menu» (`lobby3d/gt-cabinato.js`); «👁» da seduti lì
-  non c'è, perché non faceva niente.
-- **A tutto schermo:** C (o 🎥) passa da dietro, dal cofano, dall'abitacolo e di nuovo al cabinato. Il riquadro del
-  gioco va davanti alla Lobby (classe `davanti`, la Lobby si ferma) anche col menu (Esc), con la stanza della corsa e
-  prima di partire. A tutto schermo il personaggio porta il visore 3D (nero col filo d'oro e la riga di luce, fascia
+  (`binotto-gt-link.js`, `gioca`), parte dall'abitacolo, a tutto schermo. La Lobby, che si ferma, libera il mouse agganciato alla visuale
+  (`ferma` in `lobby3d.js`): il menu si usa subito col puntatore. «👁» da seduti non c'è, perché non faceva niente.
+- **A tutto schermo:** C (o 🎥) passa da dietro, dal cofano e dall'abitacolo. Il riquadro del
+  gioco sta sempre davanti alla Lobby (classe `davanti`, la Lobby si ferma). A tutto schermo il personaggio porta il visore 3D (nero col filo d'oro e la riga di luce, fascia
   intorno alla testa), che vedono tutti: `vr: 1` nella posa (`conPosa`, controllato in `server/club/posa.js`).
 - **Chi guarda:** chi gioca seduto a un cabinato manda 15 volte al secondo la fotografia della corsa (posizione,
   direzione, velocità, sterzo, freno, rollio e beccheggio della sua auto, e le altre auto della corsa) col collegamento
@@ -488,7 +486,7 @@ ramo `claude/relaxed-hypatia-gfqckf`.
 - **Dettaglio grafico** (menu, «Grafica e luci»; `aspetto()` in `modelli.js`): Basso è il disegno di prima; Medio ha vernice
   lucida, ombra vera dell'auto e riflessi fermi del cielo; Alto ha anche il trasparente sulla vernice, l'ombra più fine e i
   riflessi della pista che scorre. La vernice riguarda solo la GT. Al computer si parte da Alto, col dito da Basso; la scelta
-  resta salvata. Sullo schermo del cabinato i riflessi stanno fermi.
+  resta salvata.
 - **Ora del giorno:** Giorno, Tramonto, Notte. Col buio i fari si accendono da soli. Non resta salvata, e in corsa ognuno ha la
   sua. Di giorno la luce che sale da terra resta quella della pista (Lusail è nel deserto).
 - **Fari:** L o levetta sinistra premuta: spenti, anabbaglianti, abbaglianti. Illumina la strada solo l'auto di chi gioca; le
@@ -518,7 +516,8 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
     gara ritrova la sua. App vecchia: vede tutti con la menta, gli altri lo vedono con quella che gli ha dato il server.
     Le auto degli altri usano sempre i disegni piccoli (otto grandi sarebbero 700 MB di memoria della scheda video).
   - Elenco del gioco: `livree.js` (nome, numero, colore dei fari, cerchi bianchi dell'Arancio); si mettono con `livrea(id)` di
-    `modelli.js`. Se un disegno non arriva l'auto tiene quello che ha; quelli non più usati si liberano.
+    `modelli.js`. Se un disegno non arriva si richiede ancora (e così le foto
+    del menu), poi l'auto tiene quello che ha; quelli non più usati si liberano.
   - Peso: all'avvio solo la menta (`models/gt-livrea-menta.webp`); le altre in `livree/`, fuori da `giochi-avvio.js`: 0,3-1,5 MB sul
     computer, `-piccola` 0,1-0,5 MB sul telefono, `-foto` 10 KB per il menu.
   - Una livrea nuova: voce in `LIVREE` di `blender/gt_livree.py`, disegno grande in `blender/textures/`, poi
@@ -606,7 +605,7 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
   cinque minuti, così l'immagine non va su e giù.
 - **Se scendere non serve** (telefono in risparmio energia fermo a 30, o il processore che non ce la fa) dopo due prove a vuoto smette:
   prima 20 cambi in dieci minuti, ora 8 nel primo minuto e poi basta. Riprova se i fotogrammi si allungano ancora.
-- Non lavora nel menu, in pausa e sullo schermo del cabinato. I riquadri con tempi e tasti restano nitidi; lo schermo del cruscotto
+- Non lavora nel menu e in pausa. I riquadri con tempi e tasti restano nitidi; lo schermo del cruscotto
   nell'abitacolo no, è dentro la scena.
 - Misurato senza scheda video, Basso, 1000×620: 263 ms a nitidezza piena, 186 a 0,75. **Da provare sul portatile del proprietario.**
 - Prova: `tests/binotto-gt-ritmo.test.mjs`.

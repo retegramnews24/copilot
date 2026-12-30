@@ -145,6 +145,9 @@ giochi).
   - **Da soli e nelle corse online, su staging dal 30 dicembre 2026** (non su main): fila di foto sotto «Auto» o nella
     stanza della corsa, solo con la GT, scelta salvata sul dispositivo; fari e cerchi del loro colore. In corsa ognuno la
     sua fino al via, **la stessa al massimo a due piloti**. **Aspetta la prova del proprietario.**
+  - **Dalla prova del proprietario (31 dicembre 2026), su staging:** tolta in Binotto GT la vista sullo schermo del cabinato (in Rally
+    c'è ancora); entrando in un gioco dalla Lobby il mouse si libera; la foto della Viola da lui non si vedeva (il file è
+    giusto): foto e disegni che non arrivano ora si richiedono da soli. **Da provare.**
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi

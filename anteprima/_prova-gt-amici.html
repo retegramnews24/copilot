@@ -123,6 +123,7 @@
         ov.append(frame);
         ov.hidden = false;
         ov.classList.add('davanti');
+        lobby.sleep();
         await new Promise(r => (frame.onload = r));
         if (!frame) return; // chiuso prima di finire di caricarsi
         frame.contentWindow.postMessage({ type: 'binotto-gt:cabinato', si: true }, location.origin);
