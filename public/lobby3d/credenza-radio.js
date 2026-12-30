@@ -1,7 +1,7 @@
 // Il mobile della radio nell'atrio (credenza di noce) con la radio sopra e il punto «Radio del bancone».
 // Prima in lobby3d.js: staccato il 17 dicembre 2026 con scripts/stacca-pezzo.mjs, perché lobby3d.js aveva passato il
 // suo tetto di 65 KB (tests/file-sizes.test.mjs, docs/pulizia-codice.md).
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import * as THREE from 'three';
 
 export function buildRadioCounter(kit) {

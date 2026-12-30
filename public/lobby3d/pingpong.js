@@ -10,8 +10,9 @@
 // Tutto il gioco sta nel gruppo «campo», girato di mezzo giro per chi sta all'altra testa: lì dentro io sono sempre
 // dalla parte x + («io») e l'altro dalla parte x - («bot»). Per chi guarda «io» è il posto 0 e «bot» il posto 1.
 // createPingPong(gltf, deps) → { root, seat(i), update(dt, pos), view(), tap(x, y, rect), state(msg), leave(), copre() }
+import { allaFine } from '../vita.js?v=d8b7afe642';
 import * as THREE from 'three';
-import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { makeCharacter, setLook } from '../personaggio/personaggio.js?v=f4c2496ba4';
 import { readLook } from '../appearance.js?v=44261e149e';
 import * as FIS from '../pingpong-fisica.js?v=d697962d72';
 import { creaMosse } from './pingpong-mosse.js?v=0be11573df';
@@ -765,6 +766,7 @@ export function createPingPong(
   puntatore.style.cssText =
     'position:fixed;left:0;top:0;width:14px;height:14px;margin:-9px 0 0 -9px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 3px #000;pointer-events:none;z-index:6';
   document.body.append(puntatore);
+  allaFine(() => puntatore.remove());
   const superficie = () => (host?.querySelector('canvas') || host)?.getBoundingClientRect();
   // vista dall'alto (7 dicembre, il proprietario: «da fuori la mira si muove solo verso destra e sinistra, non in avanti e
   // indietro»: da lassù la metà dell'altro è una striscia sottile dello schermo): a mouse bloccato il mouse muove la mira

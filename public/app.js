@@ -1,10 +1,11 @@
+import {avvisaRiquadri} from './riquadri.js?v=d45364a527';
 import {renderScopa} from './scopa-ui.js?v=5b0e88d72b';
 import {renderNaval,renderBriscola} from './sea-cards-ui.js?v=3fbf22acf5';
 import {renderScarabeo} from './board-games-ui.js?v=c61c05266b';
 import {safeInsets,applyInsets,viewportHeight} from './safe-area.js?v=befb02b009';
 import {campaignInfo} from './golf/courses.js?v=9eeb7374f6';
 import {readAppearance} from './appearance.js?v=44261e149e';
-import './avatar-figure.js?v=dd2c226130';
+import './avatar-figure.js?v=d0d26f89e1';
 import {initCatalog,renderCatalog,openGame,setPayGate,markCoinButtons,modiGioco,giocaModo} from './games-catalog.js?v=c3d59ede84';
 import {COIN_GAMES,INSERT_COIN} from './coin-games.js?v=8eefaeaccc';
 import {installSwipe} from './swipe.js?v=1e6e396f97';
@@ -39,7 +40,7 @@ import {createBiliardoLink} from './biliardo-link.js?v=d71c860f90';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=b252dda626';
+import { createClub3D } from './club-3d.js?v=9425debe57';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=572580292b';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=1ee56c0d71';
@@ -53,7 +54,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.1.38',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.1.39',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});
@@ -257,8 +258,8 @@ for(const event of ['viewportChanged','safeAreaChanged','contentSafeAreaChanged'
 // Telegram 8.0+: mini app ridotta a icona o coperta. La 3D si ferma, la radio del club tace, il server ti segna assente.
 // Su Telegram Desktop l'avviso arriva anche quando si clicca dentro la mini app (la pagina ha il fuoco): lì non vale.
 // E qualunque tasto o tocco la risveglia, nel caso «activated» non arrivi mai.
-function tgBack(){if(!tgAway)return;tgAway=false;lobby3d?.wake?.();sendPresence();clubAudio();lobbyAlive()}
-tg?.onEvent('deactivated',()=>setTimeout(()=>{if(document.hasFocus()||document.hidden)return;tgAway=true;stopReplay();sendPresence(true);clubAudio();lobby3d?.sleep?.()},400));
+function tgBack(){if(!tgAway)return;tgAway=false;avvisaRiquadri(false);lobby3d?.wake?.();sendPresence();clubAudio();lobbyAlive()}
+tg?.onEvent('deactivated',()=>setTimeout(()=>{if(document.hasFocus()||document.hidden)return;tgAway=true;avvisaRiquadri(true,tgBack);stopReplay();sendPresence(true);clubAudio();lobby3d?.sleep?.()},400));
 tg?.onEvent('activated',tgBack);
 for(const type of ['pointerdown','keydown','focus'])window.addEventListener(type,tgBack,true);window.addEventListener('resize',fitViewport);document.addEventListener('fullscreenchange',fitViewport);document.addEventListener('webkitfullscreenchange',fitViewport);window.visualViewport?.addEventListener('resize',fitViewport);
 fitViewport();refreshDebug();

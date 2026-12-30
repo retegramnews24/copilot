@@ -15,6 +15,10 @@ export function createNet({ world, body, onMessage, onStatus }) {
   let seq = 0;
   let offset = null; // tempo del server - performance.now()
   let sentAt = 0;
+  // quello che cambia di rado (nomi e punteggi, oggetti presi, squadre) il server lo manda solo quando cambia: qui si
+  // rimette al suo posto. Glielo si dice col messaggio «brevi»; a un server vecchio non fa niente
+  const RARI = ['sc', 'it', 'sq'];
+  let rari = {};
   const snaps = []; // {time, players: Map}
   const error = { x: 0, y: 0, z: 0 }; // differenza dopo una correzione, che si smaltisce piano
   let alive = true;
@@ -35,7 +39,14 @@ export function createNet({ world, body, onMessage, onStatus }) {
       } catch {
         return;
       }
-      if (m.t === 's') snapshot(m);
+      if (m.t === 'ciao') {
+        rari = {};
+        post({ type: 'zona:send', data: '{"t":"brevi"}' });
+      }
+      if (m.t === 's') {
+        for (const k of RARI) m[k] === undefined ? (m[k] = rari[k]) : (rari[k] = m[k]);
+        snapshot(m);
+      }
       onMessage?.(m);
     }
   });

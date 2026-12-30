@@ -1,3 +1,4 @@
+import { allaFine } from '../vita.js?v=d8b7afe642';
 export function buildControls(kit) {
   const {
     $,
@@ -445,6 +446,7 @@ export function buildControls(kit) {
   movesCss.textContent =
     '.l3d-moves{position:absolute;inset:0;pointer-events:none;z-index:3}.l3d-moves[hidden]{display:none}.l3d-moves button{position:absolute;right:calc(var(--ui-safe-right,0px) + var(--r));bottom:calc(var(--ui-safe-bottom,0px) + var(--b));pointer-events:auto;width:56px!important;height:56px;min-height:56px;padding:0!important;margin:0!important;border-radius:50%;font-size:24px!important;touch-action:none}.l3d-moves button.on{background:rgba(255,210,87,.35)!important;border:2px solid #ffd257!important}@media (max-width:380px){.l3d-moves button{right:calc(var(--ui-safe-right,0px) + var(--nr));bottom:calc(var(--ui-safe-bottom,0px) + var(--nb));width:54px!important;height:54px;min-height:54px}}';
   document.head.append(movesCss);
+  allaFine(() => movesCss.remove());
   const holdMove = (m, on) => {
     if (m === 'guard') kit.guarding = on;
     if (m === 'crouch') kit.crouching = on;

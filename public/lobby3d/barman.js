@@ -15,8 +15,8 @@
 // (posati nello stato del bar) e si bevono a sorsi da seduti (tasto «Bevi»: il bicchiere sale alla bocca, tutti lo
 // vedono). Quando è libero asciuga un bicchiere col panno. Suoni del bar: suoni-bar.js.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
-import { makeCharacter } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
+import { makeCharacter } from '../personaggio/personaggio.js?v=f4c2496ba4';
 import {
   BANCO,
   BEVANDA,
@@ -32,7 +32,7 @@ import {
   serveDecidere,
   sottoBanco
 } from '../bar-menu.js?v=16ab3a6cf4';
-import { creaMenuBar } from './barman-menu.js?v=58a092a7a8';
+import { creaMenuBar } from './barman-menu.js?v=02dbf18356';
 
 let modello = null; // i pezzi della sala (bicchieri, liquidi, guarnizioni, ghiaccio, bottiglie): li mette sala-poker.js
 export const barModello = pezzi => (modello = pezzi);

@@ -1,7 +1,7 @@
 // Attrezzi per costruire la Lobby 3D (materiali, scatole, piani, urti), muri e porte, le stanze e le finiture
 // delle pareti. Prima in lobby3d.js (docs/pulizia-codice.md, tappa 14.14): lobby3d.js li riceve da createWalls.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
 import { wallFinish } from './textures.js?v=0545bdbd8d';
 import { ZONE } from './corridor.js?v=d11fffe7f8';

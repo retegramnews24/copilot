@@ -11,7 +11,7 @@ import {
 } from './costanti.js?v=92ebdb680b';
 import * as THREE from 'three';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { drawCinemaSign } from './cinema-sign.js?v=3984411176';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=99c41b8271';
 

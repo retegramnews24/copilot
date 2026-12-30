@@ -1,10 +1,10 @@
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import * as THREE from 'three';
 import { SNACKS, DRINKS, createVending, makeHeld } from './vending.js?v=4118ab40e8';
 import { createPopcorn, makeHeldPopcorn, makeHeldCola } from './popcorn.js?v=cf8524e9a4';
 import { createHotdog, makeHeldHotdog } from './hotdog.js?v=4d466d3216';
 import { createBirre, makeHeldBirra, BIRRE_AT } from './birre.js?v=313ea4aad4';
-import { heldBar } from './barman.js?v=87f35762df';
+import { heldBar } from './barman.js?v=d2e910efc8';
 import { createCoinChanger, COIN_RATE } from './gettoni.js?v=3cac40c83c';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { createSlots } from './slot.js?v=5bc86cf13a';
@@ -12,9 +12,9 @@ import { createModernSlots, MODERN_SPACING } from './slot-moderne.js?v=cdd574d61
 import { createRoulette } from './roulette.js?v=d883da6112';
 import { createBlackjack } from './blackjack.js?v=467167b2cc';
 import { createAirHockey } from './airhockey.js?v=3604c8d584';
-import { createPingPong } from './pingpong.js?v=a0d4e1d0f0';
-import { createBowling } from './bowling.js?v=5f74503cb7';
-import { createFreccette } from './freccette.js?v=5186aae928';
+import { createPingPong } from './pingpong.js?v=241b226291';
+import { createBowling } from './bowling.js?v=9f247fcd83';
+import { createFreccette } from './freccette.js?v=539cb48596';
 import { MODERN_MACHINES, MODERN_NAMES } from '../slot-moderne-rules.js?v=c0bc017803';
 import { INSERT_COIN } from '../coin-games.js?v=8eefaeaccc';
 import { targhette } from './plancia.js?v=30f0f0f653';

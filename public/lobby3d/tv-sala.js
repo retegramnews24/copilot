@@ -113,6 +113,7 @@ export function creaTv({ schermo, volumeDaCursore }) {
   };
 
   return {
+    ferma, // la Lobby non disegna più: il canale tace (al prossimo passo riparte)
     // ogni passo: tv (canale dello stato comune o null), qui (dentro la sala), quanto (0-1 dentro), camera e host
     update(tv, qui, quanto, camera, contenitore) {
       if (contenitore && host !== contenitore) {

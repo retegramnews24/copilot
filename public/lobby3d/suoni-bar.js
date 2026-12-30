@@ -2,12 +2,15 @@
 // blender/suoni_bar.py), in sounds/bar/. Ghiaccio, versare, shaker, ghiaccio che gira (mescola), tappo, bicchiere
 // appoggiato, cin, macchina del caffè, sorso (il brusio della gente è stato tolto: scelta del proprietario). Più forti
 // vicino a dove succedono; solo dentro la sala e coi suoni accesi (li decide chi li usa: sala-poker.js).
+import { allaFine } from '../vita.js?v=d8b7afe642';
 const NOMI = ['ghiaccio', 'versa', 'shaker', 'mescola', 'tappo', 'bicchiere', 'cin', 'caffe', 'sorso'];
 
 export function creaSuoniBar() {
   let ctx = null;
   const buf = new Map(),
     giri = new Map(); // nome → { s, g, t } dei suoni in giro (shaker, mescola); t: l'ultima volta chiesto
+  let giro = null;
+  allaFine(() => (clearInterval(giro), ctx?.close()));
   function avvia() {
     if (ctx) return ctx;
     const C = window.AudioContext || window.webkitAudioContext;
@@ -20,7 +23,7 @@ export function creaSuoniBar() {
         .then(x => buf.set(n, x))
         .catch(() => {});
     // un suono in giro che nessuno chiede più (mossa finita, Lobby 3D chiusa) tace da solo
-    setInterval(() => {
+    giro = setInterval(() => {
       const ora = performance.now();
       // 1,5 s: su un telefono lento (o a finestra nascosta) i passi arrivano radi e prima il suono ripartiva da capo
       for (const [n, x] of [...giri]) if (ora - x.t > 1500) ferma(n);

@@ -485,13 +485,17 @@ export class ZonaRoom {
     };
     this.events = [];
     if (range) {
-      for (const p of list) this.send(p, base);
+      // poligono: tutti fermi e nessuno spara, non si manda niente (una volta al secondo comunque)
+      const quadro = JSON.stringify([others, base.sc]);
+      const fermo = !base.ev.length && quadro === this.quadro && now - this.mandato < 1000;
+      if (!fermo) ((this.quadro = quadro), (this.mandato = now));
+      for (const p of list) if (!fermo || !p.detto?.sc) this.send(p, this.brevi(p, base));
       return;
     }
     for (const p of this.players.values()) {
       const b = p.body;
       this.send(p, {
-        ...base,
+        ...this.brevi(p, base),
         ack: p.seq,
         me: {
           x: b.x,
@@ -516,6 +520,19 @@ export class ZonaRoom {
     }
   }
 
+  // chi l'ha chiesto (messaggio «brevi», net.js) riceve nomi e punteggi, oggetti e squadre solo quando cambiano; la prima
+  // volta tutto. Un gioco aperto prima di questa versione non lo chiede e riceve tutto come prima
+  brevi(p, base) {
+    if (!p.detto) return base;
+    const m = { ...base };
+    for (const k of ['sc', 'it', 'sq']) {
+      const testo = JSON.stringify(m[k]);
+      if (p.detto[k] === testo) delete m[k];
+      else p.detto[k] = testo;
+    }
+    return m;
+  }
+
   // ---------- comandi dal telefono ----------
 
   message(socket, raw) {
@@ -529,6 +546,7 @@ export class ZonaRoom {
     } catch {
       return;
     }
+    if (m?.t === 'brevi') return void (p.detto = {});
     if (this.mode === 'poligono') return this.rangeMessage(p, m);
     if (m?.t === 'squadra') return this.changeTeam(p, m.s);
     if (m?.t !== 'in' || !Array.isArray(m.c) || !Number.isInteger(m.s)) return;

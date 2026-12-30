@@ -9,7 +9,7 @@
 // - Schermo: da fermo titolo, pianta della pista e INSERT COIN; mentre si corre la pianta coi puntini delle auto di
 //   chi è seduto ai cabinati in quella corsa (posizioni dalla posa del club, campo gt: server/club/posa.js).
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { AUTODROMO } from '../binotto-gt/autodromo.js?v=1958518afd';
 import { guardato } from './vedi.js?v=f5aa2c7c7c';

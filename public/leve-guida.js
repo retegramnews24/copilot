@@ -1,5 +1,5 @@
 // I due joystick per guidare col telefono (Binotto GT e Binotto Rally, a tutto schermo e seduti al cabinato della
-// Lobby 3D; richiesta del proprietario, 30 dicembre 2026: «metti i joystick invece dei pulsanti»): a sinistra lo
+// Lobby 3D, e Sbinno Kart; richiesta del proprietario, 30 dicembre 2026: «metti i joystick invece dei pulsanti»): a sinistra lo
 // sterzo, a destra gas (in su) e freno (in giù). Sono graduali: più si sposta il pomello, più si sterza o si accelera.
 // Stesso aspetto dei cerchi della Lobby (lobby3d/stile.js, .l3d-stick).
 const LATO = 124,

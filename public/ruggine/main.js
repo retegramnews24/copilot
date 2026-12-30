@@ -1,6 +1,7 @@
 // Ruggine 89: corsa con combattimento nel deserto. Da soli: tu e gli avversari del livello, tre giri, colpi che
 // stordiscono, bidoni di nitro. Con ?online: gara in più giocatori (docs/ruggine-89.md), il collegamento lo tiene
 // l'app (ruggine-link.js) e qui arrivano stato, posizioni, colpi e bidoni degli altri.
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
 import { EffectComposer } from '../vendor/three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from '../vendor/three/addons/postprocessing/RenderPass.js';
@@ -930,8 +931,11 @@ document.querySelector('[data-key="up"]').addEventListener('pointerdown', () => 
 let last = performance.now(),
   acc = 0,
   clock = 0;
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
 function loop(now) {
   requestAnimationFrame(loop);
+  if (!ritmo(now)) return;
   const real = Math.min(0.1, (now - last) / 1000);
   last = now;
   clock += real;

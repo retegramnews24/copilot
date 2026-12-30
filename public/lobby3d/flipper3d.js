@@ -4,9 +4,10 @@
 //   fisica ../flipper/physics-gt.js
 // Il cabinet è fatto in Blender: mobile, tabellone con il display, piano. Si muovono i tre flipper (girano sul perno),
 // la leva del lancio con la molla e i pulsanti. La fisica è sul piano inclinato: qui la pallina viene messa sul piano 3D.
+import { allaFine } from '../vita.js?v=d8b7afe642';
 import * as THREE from 'three';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { guardato } from './vedi.js?v=f5aa2c7c7c';
 import { paintPlayfield, paintBackglass } from './flipper-art.js?v=bfd8725542';
 import { paintPlayfieldGT, paintBackglassGT } from './gt-art.js?v=0105a1455e';
@@ -294,6 +295,7 @@ export function buildFlipper(
   let noise = null,
     ownAudio = null,
     volume = 0.8; // cursore "Flipper" del mixer della Lobby
+  allaFine(() => ownAudio?.close());
   function wakeAudio() {
     try {
       if (!audio()) ownAudio ??= new AudioContext();

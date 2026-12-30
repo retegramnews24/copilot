@@ -3,7 +3,7 @@
 // Avvicinandosi compare il tasto, che apre la scelta «Da solo» / «Online» (menu-gioco.js). Il casco viene da Blender
 // (blender/casco_kart_build.py): muro su z = 0, davanti verso +z, altezze vere da terra.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 
 export const POSTO_CASCO = { x: 15.8, z: -6 };

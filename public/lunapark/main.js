@@ -2,8 +2,9 @@
 // Modelli: blender/lunapark.blend → models/lunapark.glb (vicino) e models/lunapark_lontano.glb (le stesse cose
 // alleggerite, per quando sono lontane), percorso.json (il binario delle montagne russe, per il treno).
 // In Blender (x, y, z) diventa in three (x, z, -y): il mare è verso -z, l'arrivo dalla Lobby è a (0, 132).
+import { creaRitmo } from '../binotto-gt/ritmo.js?v=6490502050';
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { DRACOLoader } from '../vendor/three/addons/loaders/DRACOLoader.js';
 import { makeRuota } from './ruota.js?v=07645710f8';
 import { setClock } from './orologio.js?v=aaca812a4e';
@@ -21,7 +22,7 @@ import { makeTiro } from './tiro.js?v=747753cbe9';
 import { makeChioschi } from './chioschi.js?v=127660d6b9';
 import { makeRides } from './rides.js?v=e0ea926575';
 // lo stesso personaggio della Lobby 3D (blender/personaggio.blend), con i colori scelti in Impostazioni
-import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { makeCharacter, animateCharacter, actCharacter, setLook, SPEED, EYE_Y } from '../personaggio/personaggio.js?v=f4c2496ba4';
 import { soundAllowed } from '../sound-pref.js?v=b00ce87801';
 import { makeSuoni } from './suoni.js?v=e371778089';
 import { aggiornaSorgenti } from './sorgenti.js?v=6b7424c388';
@@ -864,8 +865,11 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-function frame() {
+// non più di 60 disegni al secondo sugli schermi veloci (docs/prestazioni.md, «Giro 6 dell'Area 16»)
+const ritmo = creaRitmo();
+function frame(ora = performance.now()) {
   requestAnimationFrame(frame);
+  if (!ritmo(ora)) return;
   const dt = Math.min(0.05, clock.getDelta());
   t += dt;
   // giostre, luci, brezza (prima di tutto: la cabina dove sei seduto si è già mossa)

@@ -5,7 +5,7 @@
 // (blender/bowling_build.py, esporta() → models/bowling.glb: pezzi uniti per materiale, già al loro posto). Birilli e
 // palle sono un pezzo solo ripetuto (a istanze): li muoverà il gioco. Schermi e muro LED sono disegnati qui.
 import * as THREE from 'three';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { canvasTex, neonText, parquet } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=92ebdb680b';
 import { ARCO, BOWL, MURO_BOWLING, postiBirilli, postiPalle } from './bowling-misure.js?v=7b46a3a3d0';

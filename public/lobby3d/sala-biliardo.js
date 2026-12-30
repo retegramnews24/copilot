@@ -1,11 +1,11 @@
-import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=e437a05d73';
+import { CLOTHS, Table3D } from '../biliardo/scene3d.js?v=b2194fee0c';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';
 import { H } from './costanti.js?v=92ebdb680b';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=99c41b8271';
 import * as E from '../biliardo/engine.js?v=d0a5b07be1';
-import { buildCascoKart } from './casco-kart.js?v=c38f714b3a';
-import { buildFreccette } from './sala-freccette.js?v=53e30c21a4';
+import { buildCascoKart } from './casco-kart.js?v=70acd600b4';
+import { buildFreccette } from './sala-freccette.js?v=35b8f01e8b';
 
 export function buildBilliardRoom(kit) {
   const { app, box, contact, finishPiece, glow, groundTint, plane, point, scene, solid, spots, std } = kit;

@@ -1,5 +1,5 @@
 import { BOARD, H } from './costanti.js?v=92ebdb680b';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { createTableLive } from './table-live.js?v=df2df46159';
 import { canvasTex } from './textures.js?v=0545bdbd8d';
 import { CARD_LAYOUTS, cardParts, buildCardTable } from './table-cards.js?v=a3515bbfe4';

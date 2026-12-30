@@ -10,11 +10,12 @@
 //   e disegna sullo schermo la pianta della pista coi puntini delle auto (GT: scelta del proprietario, 30 dicembre 2026;
 //   cabinati-gt.js) o la prova in 3D (Rally); le braccia di chi gioca girano il volante con lo sterzo.
 // - Il visore 3D sugli occhi di chi gioca a tutto schermo lo vedono tutti.
+import { allaFine } from '../vita.js?v=d8b7afe642';
 import * as THREE from 'three';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
-import { creaLeve } from '../leve-guida.js?v=f1eff1ac94';
+import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
-import { ARM_LEN } from '../personaggio/personaggio.js?v=000cb33fa4';
+import { ARM_LEN } from '../personaggio/personaggio.js?v=f4c2496ba4';
 
 const VICINO = 5; // metri: entro qui tutti gli schermi dove gioca qualcuno sono accesi dal vivo
 const RITARDO = 140; // ms: chi guarda disegna un attimo indietro, tra due fotografie
@@ -148,6 +149,7 @@ export function creaGtCabinato(kit) {
     '.l3d-gt-chiama{animation:l3dGtChiama 1s ease-in-out infinite;background:rgba(242,194,48,.28)!important}' +
     '@keyframes l3dGtChiama{50%{box-shadow:0 0 0 4px rgba(242,194,48,.45)}}';
   document.head.append(stileLink);
+  allaFine(() => stileLink.remove());
   // Link fatto? Pronti almeno in due (io e un altro), o un altro seduto ha già la sua corsa aperta (sala d'attesa)
   let linkAt = 0;
   function controllaLink(s, ora) {

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { PASSO, R_MONZA, contorno, curveMonza, fuori, sitiDi } from './oggetti-posti.js?v=2d4fe5cb35';
 import { scritta } from './disegni.js?v=59702b44c3';
-import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 
 // quota(x, z): il piano della curva; ogni pezzo si inclina per seguirla
 export function sopraelevata(K, quota) {

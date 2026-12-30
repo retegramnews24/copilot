@@ -1,6 +1,7 @@
 // Il menu del bar della sala poker (docs/poker.md, «Bar»): il tasto «🍸 Chiedi al barman» (dentro la sala), la lista
 // delle bevande per gruppi col ghiaccio a scelta, l'ordine in fila e il suo stato; e il tasto «🍸 Bevi (F)» quando sei
 // seduto al posto dove il barman ti ha lasciato il bicchiere (scelta del proprietario, 8 dicembre 2026).
+import { allaFine } from '../vita.js?v=d8b7afe642';
 import { BEVANDA, GRUPPI, MENU, conGhiaccio, cronologia } from '../bar-menu.js?v=16ab3a6cf4';
 import { targhette } from './plancia.js?v=30f0f0f653';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
@@ -36,6 +37,7 @@ export function creaMenuBar({ app, notice }) {
     sorso();
   });
   let menu = null;
+  allaFine(() => menu?.d.remove());
   function stato() {
     const s = app.bar?.();
     const adesso = Date.now() + (s ? s.ora - s.qui : 0);
