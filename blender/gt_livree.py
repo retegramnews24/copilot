@@ -500,7 +500,7 @@ def linea(punti, largo):  # riga spezzata sottile, spigoli netti
     return lati(np.vstack([P + M, (P - M)[::-1]]))
 
 
-def comuni(q, numero, targa, scritte, fronte='BINOTTO GT', vetro=(NERO_L, BIANCO_L), presa=True):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
+def comuni(q, numero, targa, scritte, fronte='BINOTTO GT', vetro=(NERO_L, BIANCO_L), presa=True, tabella=True):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
     x, y, z = q.x, q.y, q.z
     nero, chiaro = (.060, .062, .068), (.97, .97, .97)
     muso = (y < -1.9) & (z > .05)
@@ -520,11 +520,12 @@ def comuni(q, numero, targa, scritte, fronte='BINOTTO GT', vetro=(NERO_L, BIANCO
     for come, v in (('sin', 1), ('des', -1)):
         lato_ = x * v > .6
         c = v * -.515
-        q.dipingi(targa, come, rett(.287, .297, .013), dove=(c, .520), solo=lato_)
-        q.dipingi(chiaro, come, rett(.271, .281, .010), dove=(c, .520), solo=lato_)
-        q.dipingi(targa, come, rett(.271, .062, .004), dove=(c, .628), solo=lato_)
-        q.scrivi(BIANCO_L, come, parola('BINOTTO GT', .13), (c, .628), .026, .24, solo=lato_)
-        q.scrivi(NERO_L, come, parola(numero), (c, .488), .125, solo=lato_)
+        if tabella:
+            q.dipingi(targa, come, rett(.287, .297, .013), dove=(c, .520), solo=lato_)
+            q.dipingi(chiaro, come, rett(.271, .281, .010), dove=(c, .520), solo=lato_)
+            q.dipingi(targa, come, rett(.271, .062, .004), dove=(c, .628), solo=lato_)
+            q.scrivi(BIANCO_L, come, parola('BINOTTO GT', .13), (c, .628), .026, .24, solo=lato_)
+            q.scrivi(NERO_L, come, parola(numero), (c, .488), .125, solo=lato_)
         davanti = lato_ & (y < -1.60)
         q.dipingi(GIALLO_L, come, rett(.165, .050, .003), dove=(v * -1.835, .462), solo=davanti)
         q.scrivi(ROSSO_L, come, parola('SBINNO', .11, .15), (v * -1.835, .462), .026, .14, solo=davanti)
@@ -1596,6 +1597,133 @@ def pennellate_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, P_MUSO[4], BIANCO_L, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 12, «germania», numero 5
+# Nera con schegge rosse, lama rossa sulle fiancate e bandiera tedesca: striscia su cofano, tetto, porte e coda, col 5 in un cerchio bianco.
+NERO_G, ROSSO_G, ROSSO_GS = (.026, .027, .032), (.830, .030, .045), (.420, .012, .028)
+BANDIERA = [(.012, .012, .014), (.870, .020, .030), (.995, .790, .030)]
+
+
+def schegge(a, b, passo, seme):  # pezzi irregolari a spigoli: due numeri a caso per pezzo e distanza dal bordo in metri
+    T = np.random.default_rng(seme).random((4, 64, 64)).astype(np.float32)
+    u, v = (a / passo).astype(np.float32), (b / passo).astype(np.float32)
+    i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
+    d1, d2 = np.full(len(u), 9, np.float32), np.full(len(u), 9, np.float32)
+    n1, n2 = np.zeros(len(u), np.float32), np.zeros(len(u), np.float32)
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            p, q = (i + di) & 63, (j + dj) & 63
+            d = np.hypot(u - i - di - T[0, p, q], v - j - dj - T[1, p, q])
+            primo = d < d1
+            d2 = np.where(primo, d1, np.minimum(d2, d))
+            n1, n2, d1 = np.where(primo, T[2, p, q], n1), np.where(primo, T[3, p, q], n2), np.where(primo, d, d1)
+    return n1, n2, (d2 - d1) * passo / 2
+
+
+def tondo(f, numero, x, y, r, striscia=None, pende=.20):  # cerchio bianco col numero bordato di nero e il filo della bandiera in cima
+    if striscia:  # tre fasce dritte che passano dietro al cerchio: (giu', su, quanto pendono)
+        giu, su, p = striscia
+        w = r * .40
+        F = lambda a, b: lati([(x + a + (giu - y) * p, giu), (x + b + (giu - y) * p, giu), (x + b + (su - y) * p, su), (x + a + (su - y) * p, su)])
+        f.pieno((.78, .78, .80), F(-r * 1.38 - .006, -r * 1.38 + 3 * w + .006))
+        for j in range(3):
+            f.pieno(BANDIERA[j], F(-r * 1.38 + j * w, -r * 1.38 + (j + 1) * w))
+    f.pieno(BIANCO_L, lati(cerchio(x, y, r * 1.05, 120)))
+    f.pieno(BANDIERA[0], lati(cerchio(x, y, r, 120)))
+    f.pieno(BIANCO_L, lati(cerchio(x, y, r * .945, 120)))
+    E, l = parola(numero, .11, pende)
+    h = r * 1.12
+    G = lambda A: (np.asarray(A, float) - (l / 2, .5)) * h + (x, y)
+    cima = E.reshape(-1, 2)
+    cima = cima[cima[:, 1] > .995][:, 0]
+    a, b = cima.min(), cima.max()
+    f.pieno(BIANCO_L, G(E))
+    for j, (su, giu) in ((1, (1, .925)), (2, (.925, .870))):
+        f.pieno(BANDIERA[j], lati(G([(a - (1 - su) * pende, su), (b - (1 - su) * pende, su), (b - (1 - giu) * pende, giu), (a - (1 - giu) * pende, giu)])))
+    filo = r * .082
+    for A, B in G(E):  # bordo nero, tratto per tratto
+        d = B - A
+        g = np.linalg.norm(d)
+        if g > 1e-6:
+            n = np.array((-d[1], d[0])) / g * filo / 2
+            f.pieno(BANDIERA[0], lati([A + n, B + n, B - n, A - n]))
+            f.pieno(BANDIERA[0], lati(cerchio(*A, filo / 2, 16)))
+
+
+def germania_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax, pelle_z = abs(x), q.alza()
+    q.C[:] = NERO_G
+    c0 = bpy.data.objects['gtn_ruota_ps'].matrix_world.translation
+
+    def spacca(zona, a, b, forza, passo, seme):  # schegge nere quasi invisibili, rosse dove forza cresce (0..1)
+        i = np.flatnonzero(zona)
+        if not len(i):
+            return
+        n1, n2, d = schegge(a[i] + .35 * b[i], b[i] * 1.5 - .3 * a[i], passo, seme)
+        f = forza[i]
+        nero = np.array(NERO_G, np.float32) * (1 + 1.5 * n2)[:, None]
+        rosso = np.array(ROSSO_GS, np.float32) + (np.array(ROSSO_G, np.float32) - np.array(ROSSO_GS, np.float32)) * n2[:, None]
+        m = (n1 < f)[:, None]
+        c = np.where(m, rosso, nero)
+        q.C[i] = c * (1 - liscio(.0016 - d) * np.where(m[:, 0], .75, .35))[:, None]
+
+    # fiancate: schegge attorno alla ruota dietro, che si perdono verso la porta
+    fianco = (ax > .60) & (y > -1.02) & (pelle_z < 1.02)
+    raggio = np.hypot(y - c0[1], pelle_z - c0[2])
+    spacca(fianco, y, pelle_z, np.clip(1.15 - (raggio - .40) / np.where(y > c0[1], .60, .48), 0, 1) ** 1.3 * np.clip((1.02 - pelle_z) / .12, 0, 1), .085, 81)
+    # muso: schegge rosse dal basso, ai lati
+    muso = (y < -1.0) & ((ax > .42) | (z < .50))
+    spacca(muso, x, y * .8 - z, np.clip((.50 - z) / .30, 0, 1) * np.clip((ax - .30) / .30, 0, 1), .080, 83)
+    # cofano: filo rosso a destra dell'auto, striscia con la bandiera a sinistra; lo stesso sulla coda
+    zone = (((y < -.62) & (z > .30), np.interp(y, [-2.34, -2.10, -1.86, -1.50, -.80], [.17, .22, .31, .42, .50])),
+            ((z > .55) & (y > 1.55), np.interp(y, [1.55, 2.3], [.33, .29])))
+    for dove, w in zone:
+        k = x - w  # striscia: nero, rosso, oro, con un filo chiaro intorno
+        q.tinta((.78, .78, .80), liscio(.0665 - abs(k - .054)) * dove)
+        for j in range(3):
+            q.tinta(BANDIERA[j], liscio(.018 - abs(k - .054 - (1 - j) * .036)) * dove)
+        for da, largo in ((.010, .020), (.034, .006)):
+            q.tinta(ROSSO_G, liscio(largo / 2 - abs(-x - w - da)) * dove)
+    presa_netta(q)
+    alto_, tetto = (z > .55) & (y < -.7), (z > .90) & (y > -.45) & (y < 1.62)
+    for zona, v, dove, r, striscia in ((alto_, 1, (0, -1.140), .128, None), (tetto, -1, (.050, -.520), .215, (-1.70, .45, 0))):
+        i = np.flatnonzero(zona)
+        if len(i):
+            f = Foglio(x[i] * v, y[i] * v, q.C[i])
+            tondo(f, '5', *dove, r, striscia)
+            f.rimetti(q.C, i)
+    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO'), (0, -1.960), .080, .42, solo=(z > .55) & (y < -1.89))
+    for v in (-1, 1):
+        q.scrivi(BIANCO_L, 'dav', parola('BINOTTO'), (v * .605, .402), .042, .26, solo=y < -1.9)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTOLAND', .12), (.215, -.200), .034, .33, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .52, solo=(z > .70) & (y > 1.55))
+    # fiancate
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        pelle = 'fianco_s' if v > 0 else 'fianco_d'
+        dopo = lato_ & (y > -.98)
+        lama = lati([(-1.00, .285), (.50, .325), (.80, .400), (.62, .262), (-1.00, .262)])
+        q.dipingi(ROSSO_G, pelle, lama, solo=dopo)
+        q.dipingi(ROSSO_GS, pelle, lati([(-1.00, .262), (.62, .262), (.70, .322), (-.10, .272)]), solo=dopo)
+        q.dipingi(BIANCO_L, pelle, linea([(-1.00, .297), (.50, .338), (.62, .368)], .004), solo=dopo)
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(NERO_L, liscio(.200 - z) * basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTOLAND'), (v * .02, .150), .032, solo=basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * -.475, .600), .070, .48, solo=lato_ & (y > -.95) & (y < .53))
+        i = np.flatnonzero(lato_ & (y > -.34) & (y < .50) & (z > .2005) & (z < .86))
+        if len(i):  # sulla porta: cerchio col numero e bandiera che scende in diagonale
+            f = Foglio(y[i] * v, z[i], q.C[i])
+            tondo(f, '5', v * .100 + .040, .510, .190, (.18, .90, .20))
+            f.rimetti(q.C, i)
+    comuni(q, '5', ROSSO_G, BIANCO_L, presa=False, tabella=False)
+    return q.C
+
+
+def germania_ala(P, vista):
+    return ala_e_specchi(P, vista, None, ROSSO_G, ROSSO_G, BIANCO_L, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -1674,6 +1802,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
+    },
+    'germania': {
+        'titolo': 'Nera e rossa con la bandiera tedesca, numero 5',
+        'corpo': germania_corpo, 'pezzi': germania_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .22, .18), .08, 0)},
     },
 }
 

@@ -162,7 +162,10 @@ giochi).
     ancora nel gioco.
   - **Quattro elementi 75: disegnata** (`textures/gt-livrea-elementi.png`), **approvata**, non ancora nel gioco.
   - **Pennellate 38** (numero scelto dal proprietario): **disegnata** (`textures/gt-livrea-pennellate.png`), **approvata**, non ancora nel gioco.
-  - **Undici livree tutte disegnate e approvate** (30 dicembre 2026), sul ramo `claude/modest-sagan-aptq57`. Restano, solo quando lo dice
+  - **Nera e rossa 5, con la bandiera tedesca** (chiesta dal proprietario dopo le undici; nome provvisorio, nel codice `germania`):
+    **disegnata** (`textures/gt-livrea-germania.png`), non ancora nel gioco. Il 5 sta in un cerchio bianco con la striscia nera, rossa e oro
+    dietro (dalla sua immagine, senza lo stemma vero). Al posto della tabella del numero. **Aspetta il sì del proprietario.**
+  - **Le prime undici livree sono tutte disegnate e approvate** (30 dicembre 2026), sul ramo `claude/modest-sagan-aptq57`. Restano, solo quando lo dice
     il proprietario: versioni leggere per il gioco (i PNG di lavoro sono 84 MB in tutto, 47 le Pennellate), cerchi e fari di colore
     diverso, menu con le foto, corse online.
   - **Nel gioco servirà anche:** cerchi bianchi dell'Arancio e colore dei fari, che non stanno nel disegno ma nel modello (`tinte` in `LIVREE`).
@@ -171,7 +174,7 @@ giochi).
     coda neri e retino a punti (disegnata); rossa con un drago dorato sulla fiancata (disegnata); viola con due righe rosa e arancio lungo la fiancata (disegnata).
   - **Altre due** (foto del 30 dicembre 2026, nomi e numeri da scegliere): bianca coi quattro elementi disegnati a mano (acqua, fuoco,
     foglie, terra; disegnata); tutta dipinta a pennellate verdi, azzurre, arancio e rosa (disegnata).
-    Con undici livree il menu passa da tre riquadri a una fila che scorre.
+    Con dodici livree il menu passa da tre riquadri a una fila che scorre.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
