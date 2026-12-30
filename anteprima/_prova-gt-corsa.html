@@ -30,7 +30,7 @@ let stato = {
   auto: 'gt', corsa: 0, viaTra: null, fineTra: null, classifica: null, vincitori: [],
   piloti: [
     { id: io, name: 'Prova', colori: { scocca: '#3c62a3', striscia: '#e5be43' }, inGara: false, griglia: null, giri: 0 },
-    { id: 'tg:2', name: 'Bruno', colori: { scocca: '#529766', striscia: '#f2f0ea' }, inGara: false, griglia: null, giri: 0 }
+    { id: 'tg:2', name: 'Bruno', colori: { scocca: '#529766', striscia: '#f2f0ea' }, livrea: 'rossa', inGara: false, griglia: null, giri: 0 }
   ]
 };
 let viaAt = null, bot = null, giroBot = null;
@@ -52,12 +52,13 @@ function parti(p) {
   giroBot = nuovoGiro(pista);
   mandaStato();
 }
-window.binottoProva = { stato: () => stato, parti, bot: () => bot, prudenza: 0.62 };
+window.binottoProva = { stato: () => stato, parti, manda: mandaStato, bot: () => bot, prudenza: 0.62 };
 addEventListener('message', e => {
   if (e.source !== frame.contentWindow) return;
   const t = String(e.data?.type || '').replace('binotto-gt:', '');
   if (t === 'ready') mandaStato();
   if (t === 'send' && e.data.packet?.type === 'via') parti(e.data.packet);
+  if (t === 'send' && e.data.packet?.type === 'livrea') { if (stato.fase === 'attesa' || stato.fase === 'fine') stato.piloti[0].livrea = e.data.packet.id; mandaStato(); }
   if (t === 'send' && e.data.packet?.type === 'pose') window.ultimaMia = e.data.packet;
   // orologio e urti, come il server: la spinta che ha preso Bruno gli arriva
   if (t === 'send' && e.data.packet?.type === 'ora')

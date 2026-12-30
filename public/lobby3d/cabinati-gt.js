@@ -209,25 +209,12 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     schermi.push({ ...s, k, chiave: '' });
   });
 
-  // la corsa vera sullo schermo k: la tela 336 × 288 del gioco (window.gtSchermo in binotto-gt/gioco.js, chi gioca) o
-  // un'immagine già pronta (chi guarda da vicino, gt-cabinato.js); chi chiama segna needsUpdate sulla tela. Senza
-  // niente torna la pianta
+  // la corsa del rally sullo schermo k per chi guarda da vicino: l'immagine già pronta di gt-cabinato.js. Senza niente
+  // torna la pianta
   function video(k, tela) {
     const sch = schermi[k];
     if (!sch?.mesh) return null;
-    if (sch.video && sch.video !== tela && sch.video.image !== tela) {
-      if (!sch.video.pronta) sch.video.dispose();
-      sch.video = null;
-    }
-    if (tela?.isTexture) {
-      sch.video = tela;
-      tela.pronta = true;
-    } else if (tela && !sch.video) {
-      sch.video = new THREE.CanvasTexture(tela);
-      sch.video.colorSpace = THREE.SRGBColorSpace;
-      sch.video.generateMipmaps = false;
-      sch.video.minFilter = THREE.LinearFilter;
-    }
+    sch.video = tela || null;
     // (material.needsUpdate non serve: c'è sempre un'immagine, il programma grafico resta lo stesso. Prima si rifacevano i
     // conti del materiale a ogni fotogramma dal vivo)
     sch.mesh.material.map = sch.video || sch.t;

@@ -9,10 +9,11 @@ import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
 import { creaCruscotto } from './cruscotto.js?v=a653d2ae9d';
 import { VEICOLI } from './veicoli.js?v=94dddd2b22';
+import { LIVREA_BASE, disegnoLivrea, livreaDa } from './livree.js?v=a1d213b986';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
-// materiale -> disegno. La livrea è un disegno solo: per averne altre basta un altro file con le stesse misure
+// materiale -> disegno. La livrea è un disegno solo: le altre (livree.js) prendono il posto della menta
 const DISEGNI = { gt: { carrozzeria: 'gt-livrea-menta', carbonio: 'gt-carbonio', ruota: 'gt-gomma' } };
 const LONTANA = '_lontana',
   METRI = { basso: 14, medio: 22, alto: 30 }; // da qui in poi si disegna la versione leggera
@@ -209,6 +210,60 @@ function caricaDisegni(chi, renderer) {
   }));
 }
 
+// una livrea diversa dalla menta: resta in memoria finché un'auto la porta, poi si libera
+const livreePronte = new Map(); // id e misura -> { quante, attesa }
+function prendiLivrea(id, piccola, renderer) {
+  const chiave = id + (piccola ? '-piccola' : '');
+  let l = livreePronte.get(chiave);
+  if (!l) {
+    const file = disegnoLivrea(id, piccola);
+    const carica = dopo => new THREE.TextureLoader().loadAsync(new URL(file + dopo, import.meta.url).href);
+    l = {
+      quante: 0,
+      // se non arriva si richiede una volta
+      attesa: carica('')
+        .catch(() => new Promise(ok => setTimeout(ok, 1200)).then(() => carica('?r=1')))
+        .then(t => {
+          t.flipY = false;
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          return t;
+        })
+    };
+    livreePronte.set(chiave, l);
+  }
+  l.quante++;
+  return { chiave, attesa: l.attesa };
+}
+function lasciaLivrea(chiave) {
+  const l = livreePronte.get(chiave);
+  if (!l || --l.quante > 0) return;
+  livreePronte.delete(chiave);
+  l.attesa.then(
+    t => t.dispose(),
+    () => {}
+  );
+}
+
+// i cerchi di un altro colore: stessa forma, cambiano solo i punti neri del cerchio (non dado, freni, pinza e gomma)
+const CERCHIO = [0.022, 0.022, 0.025];
+const cerchiTinti = new Map(); // forma e colore -> forma tinta
+function tingiCerchio(forma, colore) {
+  const chiave = forma.uuid + colore;
+  if (!cerchiTinti.has(chiave)) {
+    const c = forma.attributes.color,
+      nuovo = new Float32Array(c.count * 3);
+    for (let i = 0; i < c.count; i++) {
+      const v = [c.getX(i), c.getY(i), c.getZ(i)];
+      nuovo.set(v.every((q, k) => Math.abs(q - CERCHIO[k]) < 0.004) ? colore : v, i * 3);
+    }
+    const tinta = forma.clone();
+    tinta.setAttribute('color', new THREE.BufferAttribute(nuovo, 3));
+    cerchiTinti.set(chiave, tinta);
+  }
+  return cerchiTinti.get(chiave);
+}
+
 export function caricaVeicolo(chi, renderer) {
   const curato = chi === 'gt' && livello !== 'basso',
     chiave = curato ? `${chi} ${livello}` : chi;
@@ -358,8 +413,10 @@ async function creaVeicolo(chi, def, renderer) {
   if (curato) sotto.material = Object.assign(sotto.material.clone(), { opacity: 0.6 }); // sotto l'ombra vera
   gruppo.add(sotto);
   // auto che si attraversa: un po' trasparente. Forme e colori sono in comune, quindi si cambia una copia dei colori
-  let velata = null;
+  let velata = null,
+    alfaOra = 1;
   function trasparenza(alfa) {
+    alfaOra = alfa;
     if (alfa < 1 === !!velata) return;
     if (velata) {
       for (const [o, m] of velata) (o.material.dispose(), (o.material = m));
@@ -376,12 +433,64 @@ async function creaVeicolo(chi, def, renderer) {
     });
   }
 
+  // --- la livrea (livree.js), solo sulla GT: il disegno della carrozzeria, il colore dei fari e, se serve, dei cerchi. Si
+  // cambia anche in corsa d'opera: finché il disegno nuovo non è arrivato resta quello di prima
+  const pelle = chi === 'gt' ? copiaDi(copia.carrozzeria.material) : null,
+    menta = pelle?.map,
+    cerchi = []; // [pezzo, forma di base]
+  let addosso = LIVREA_BASE,
+    voluta = LIVREA_BASE,
+    presa = null, // il disegno in prestito da livreePronte (niente per la menta)
+    tolto = false;
+  if (pelle) {
+    for (const nome of ['carrozzeria', 'carrozzeria' + LONTANA])
+      if (copia[nome]) copia[nome].material = pelle;
+    gruppo.traverse(o => {
+      if (o.isMesh && /^(cerchio_..|ruota_.._lontana)$/.test(o.name)) cerchi.push([o, o.geometry]);
+    });
+  }
+  async function livrea(id, piccola) {
+    const L = livreaDa(id);
+    voluta = L.id;
+    if (!pelle || L.id === addosso) return;
+    let disegno = menta,
+      nuova = null;
+    if (L.id !== LIVREA_BASE) {
+      const { chiave, attesa } = prendiLivrea(L.id, piccola, renderer);
+      nuova = chiave;
+      try {
+        disegno = await attesa;
+      } catch (e) {
+        lasciaLivrea(nuova);
+        throw e;
+      }
+    }
+    // intanto ne è stata scelta un'altra, o l'auto non c'è più
+    if (tolto || voluta !== L.id || addosso === L.id) {
+      lasciaLivrea(nuova);
+      return;
+    }
+    const alfa = alfaOra;
+    trasparenza(1); // i colori di chi è velato sono copie
+    pelle.map = disegno;
+    if (fari) {
+      fari.color.setRGB(...L.fari);
+      fari.emissive.setRGB(...L.fari.map(q => q * 0.9));
+    }
+    for (const [o, forma] of cerchi) o.geometry = L.cerchi ? tingiCerchio(forma, L.cerchi) : forma;
+    trasparenza(alfa);
+    lasciaLivrea(presa);
+    presa = nuova;
+    addosso = L.id;
+  }
+
   return {
     gruppo,
     corpo,
     testa,
     ruote,
     trasparenza,
+    livrea,
     // i valori veri (strumenti.js) sul cruscotto; ora in millisecondi
     strumenti(dati, ora) {
       if (chi !== 'gt' || !copia.spie) return;
@@ -413,6 +522,9 @@ async function creaVeicolo(chi, def, renderer) {
       gruppo.removeFromParent();
       trasparenza(1);
       cruscotto?.togli();
+      tolto = true;
+      lasciaLivrea(presa);
+      pelle?.dispose();
       stop.dispose();
       vetri.dispose();
       fari?.dispose();
@@ -423,8 +535,10 @@ async function creaVeicolo(chi, def, renderer) {
 }
 
 // un'auto pronta da mettere in scena: il file arriva da solo, intanto il gruppo è vuoto. colori: solo per l'auto di
-// riserva fatta nel codice
-export function vestiAuto(chi, renderer, colori = {}) {
+// riserva fatta nel codice. livrea: solo per la GT (livree.js); piccola: il disegno leggero, sul telefono e per le auto
+// degli altri (in otto, coi disegni grandi, sarebbero 700 MB di memoria della scheda video)
+const telefono = () => matchMedia('(pointer: coarse)').matches;
+export function vestiAuto(chi, renderer, colori = {}, livrea = LIVREA_BASE, piccola = telefono()) {
   const def = VEICOLI[chi],
     gruppo = new THREE.Group(),
     occhi = new THREE.Object3D();
@@ -434,11 +548,25 @@ export function vestiAuto(chi, renderer, colori = {}) {
     tolta = false,
     dentro = false,
     alfa = 1;
+  // se il disegno non arriva l'auto resta con la livrea che ha
+  const conLivrea = async nuova => {
+    let questa;
+    do {
+      questa = livrea; // può cambiare mentre il disegno arriva
+      try {
+        await nuova.livrea?.(questa, piccola);
+      } catch (e) {
+        console.warn('Binotto GT, livrea non arrivata: ' + questa, e);
+      }
+    } while (questa !== livrea);
+    return nuova;
+  };
   const pronta = creaVeicolo(chi, def, renderer)
     .catch(e => {
       console.warn('Binotto GT, modello non arrivato: ' + chi, e);
       return creaAuto({ ...colori, abitacolo: true });
     })
+    .then(conLivrea)
     .then(nuova => {
       if (tolta) return nuova.togli();
       d = nuova;
@@ -465,6 +593,11 @@ export function vestiAuto(chi, renderer, colori = {}) {
     trasparenza(a) {
       alfa = a;
       d?.trasparenza(a);
+    },
+    // un'altra livrea sull'auto che c'è già: la promessa finisce quando si vede
+    livrea(id) {
+      livrea = id;
+      return d ? conLivrea(d) : pronta;
     },
     aggiorna: (stato, molle) => d?.aggiorna(stato, molle),
     strumenti: (dati, ora) => d?.strumenti?.(dati, ora),

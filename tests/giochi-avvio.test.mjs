@@ -5,7 +5,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { diPista, elenco, testo } from '../scripts/giochi-avvio.mjs';
 import { GIOCHI_FILE, PISTE_FILE } from '../public/giochi-avvio.js';
 
-const scritto = readFileSync(new URL('../public/giochi-avvio.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const scritto = readFileSync(new URL('../public/giochi-avvio.js', import.meta.url), 'utf8').replace(
+  /\r\n/g,
+  '\n'
+);
 assert.equal(scritto, testo(), 'public/giochi-avvio.js non è aggiornato: lancia "npm run stamp"');
 const lista = elenco();
 assert.ok(lista.length > 50, 'troppo pochi file: ' + lista.length);
@@ -34,6 +37,12 @@ for (const nome of [
   '/simulator/assets/avatar.webp'
 ])
   assert.ok(ha(GIOCHI_FILE, nome), nome + ' serve appena si apre il gioco');
+// delle livree della GT all'avvio c'è solo la menta
+assert.ok(ha(GIOCHI_FILE, '/binotto-gt/models/gt-livrea-menta.webp'));
+assert.ok(
+  !lista.some(u => u.startsWith('/binotto-gt/livree/')),
+  'le altre livree si scaricano quando si scelgono'
+);
 // ci sono i giochi principali
 for (const g of ['/biliardo/', '/gara/', '/golf/', '/moto-trial/', '/binotto-gt/', '/arcade/', '/simulator/'])
   assert.ok(

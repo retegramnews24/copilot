@@ -28,7 +28,7 @@ import {createNotices} from './notices.js?v=2102e71fed';
 import {renderUno as renderUnoTable} from './uno-ui.js?v=1ab74ee73d';
 import {renderConnect4 as drawConnect4} from './connect4-ui.js?v=5be07b8991';
 import {createChessBoard} from './chess-board.js?v=f92d78d981';
-import {createGTLink} from './binotto-gt-link.js?v=b099425769';
+import {createGTLink} from './binotto-gt-link.js?v=009f53b45a';
 import {createMotoLink} from './moto-link.js?v=cce55c3b64';
 import {createRuggineLink} from './ruggine-link.js?v=e10c2fa86d';
 import {createZonaLink} from './zona-link.js?v=b8e8ed14d4';
@@ -40,7 +40,7 @@ import {createBiliardoLink} from './biliardo-link.js?v=d71c860f90';
 import {initTurnAlerts} from './turn-alerts.js?v=e295946a10';
 import {initBackupPanel} from './backup-panel.js?v=916a596819';
 import { createSession } from './sessione.js?v=30fdd6adf8';
-import { createClub3D } from './club-3d.js?v=9425debe57';
+import { createClub3D } from './club-3d.js?v=d69941985f';
 import { createLunaparkBridge } from './lunapark-ponte.js?v=572580292b';
 import { createZoneBridge } from './zona-ponte.js?v=43ed9142df';
 import { createWallet } from './portafoglio-app.js?v=1ee56c0d71';
@@ -54,7 +54,7 @@ if(/-staging\./.test(location.hostname))document.documentElement.dataset.env='st
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 if(tg?.platform==='android')document.documentElement.dataset.telegramPlatform='android';
 // Version shown in Informazioni, Debug and problem reports. Increase it at every release.
-const APP_VERSION='1.1.40',APP_NAME='Binottoland Playground '+APP_VERSION;
+const APP_VERSION='1.1.41',APP_NAME='Binottoland Playground '+APP_VERSION;
 const $=id=>document.getElementById(id);
 // Accesso, token e richieste al server (see sessione.js).
 const session=createSession({tg,room:()=>room,playerToken:()=>credentials.token,joinLeague:()=>joinLeague(),onError:msg=>err(msg)});

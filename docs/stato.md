@@ -27,11 +27,15 @@ giochi).
   erano state pubblicate per due prove cadute su GitHub (la pagina dei cabinati GT su una macchina lenta; `test:ui`, parti Moto Trial e
   Golf, che non conoscevano il tetto dei 60 disegni al secondo del giro 6). Corrette le prove, i giochi erano a posto. **Prima di
   rilasciare lanciare sempre anche `test:ui`.**
+  Online dalle 21:08 UTC (visto su Cloudflare). La parte 1 delle pagine era caduta la prima volta: `_prova-gt-amici.html` non ha finito in
+  420 s; rifatta da GitHub senza cambiare niente è passata in 316 s. Cloudflare ha pubblicato a tempo scaduto mentre quella parte girava ancora,
+  due minuti prima che passasse. Su `staging` la pagina ora si apre in una finestra piccola (un disegno costa un terzo in meno senza
+  scheda video): al prossimo rilascio guardare quanto ci mette su GitHub; se resta sopra i 300 s va accorciata ancora.
 - **Guida col telefono (richieste del proprietario, 30 dicembre 2026, su `main` con la 1.1.39):** joystick al posto dei tasti in Binotto GT e
   Binotto Rally, a tutto schermo e al cabinato, e in Sbinno Kart (`docs/kart.md`); «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
   dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
   Telegram resta spento. **Da provare** sul telefono dentro Telegram, in verticale e in orizzontale. Binotto Rally non ha
-  l'abitacolo e al cabinato parte ancora dallo schermo del cabinato.
+  l'abitacolo e parte dalla vista da dietro.
 - **Ping pong, tasto «👁» corretto su `staging` (30 dicembre 2026):** al tavolo cambia di nuovo tra vista dall'alto e dagli occhi, come
   V, e alzandosi torna com'era; funziona anche se nella Lobby eri già «dagli occhi» (prima restava la telecamera della Lobby, dentro la
   testa). Provato col telefono simulato e dal computer. **Da provare** sul telefono dentro Telegram.
@@ -139,6 +143,15 @@ giochi).
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 
+- **Livree della GT di Binotto GT (decise dal proprietario, 30 dicembre 2026):** dodici, tutte disegnate in Blender e approvate,
+  senza marchi veri: Menta 46, Azzurra 92, Binottodames 85, Argento 91, Nera 39, Arancio 11, Gialla 19, Viola 57, Rossa col drago 25,
+  Quattro elementi 75, Pennellate 38, Seb 5 (`docs/binotto-gt.md`, «Livree»).
+  - **Da soli e nelle corse online, su `main` con la 1.1.41 (30 dicembre 2026):** fila di foto sotto «Auto» o nella
+    stanza della corsa, solo con la GT, scelta salvata sul dispositivo; fari e cerchi del loro colore. In corsa ognuno la
+    sua fino al via, **la stessa al massimo a due piloti**. Provate dal proprietario.
+  - **Dalla prova del proprietario (30 dicembre 2026), su `main` con la 1.1.41:** tolta in Binotto GT e Binotto Rally la vista sullo schermo del
+    cabinato; entrando in un gioco dalla Lobby il mouse si libera; la foto della Viola da lui non si vedeva (il file è
+    giusto): foto e disegni che non arrivano ora si richiedono da soli. Provato dal proprietario: tutto a posto.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
@@ -193,7 +206,10 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.40** (30 dicembre 2026, col sì del proprietario, «Rilascia la 1.1.40»): come la 1.1.39, con le prove a posto.
+- `main` e `staging`: **1.1.41** (30 dicembre 2026, col sì del proprietario, «tutto ok, porta su main»): dodici livree per la GT di
+  Binotto GT, da soli e online (la stessa al massimo a due piloti); tolta la vista sullo schermo del cabinato in Binotto GT e Binotto
+  Rally; il mouse si libera entrando in un gioco dalla Lobby. Provata su staging dal proprietario; passate in locale tutte le prove.
+- Prima la **1.1.40** (30 dicembre 2026, col sì del proprietario, «Rilascia la 1.1.40»): come la 1.1.39, con le prove a posto.
 - Prima la **1.1.39**, mai arrivata online (30 dicembre 2026, col sì del proprietario, «rilascia su main»): joystick anche in Sbinno Kart,
   telefono e giochi più leggeri (giro 6 dell'Area 16), radio di nuovo accesa nel Lunapark.
 - Prima la **1.1.38**, mai arrivata online (30 dicembre 2026, col sì del proprietario, «Sì, rilascia la 1.1.38»): tasto «👁» e vista giusta al ping
@@ -510,7 +526,7 @@ più nella sala tavoli. Tutto in `docs/risiko.md`.
   gettoni e premi **come Binotto GT**, **due cabinati per gioco** (1 e 2 GT, 3 e 4 Rally: numeri di Claude).
 - **Online e cabinati 3 e 4** (17 dicembre, notte, su `staging`): stanza «Online · gratis» (tutti insieme, fantasmi,
   prova o campionato, 5 gettoni a chi vince), cabinati 3 e 4 col rally, Link tra 3 e 4 e le stesse viste di GT
-  (schermo del cabinato, C a tutto schermo col visore), volume in Rally e GT. Collegamento comune con GT
+  (la vista sullo schermo del cabinato poi tolta, 30 dicembre 2026), volume in Rally e GT. Collegamento comune con GT
   (`binotto-gt-link.js`). **Da provare su staging:** due telefoni in una corsa, i cabinati 3 e 4 (Singolo e Link), GT
   ai cabinati 1 e 2 come prima. Prova senza server: http://localhost:8788/_prova-rally-corsa.html. L'aspetto si
   sceglie ancora nella pagina coi cursori (http://localhost:8788/_prova-rally.html, «Copia le scelte»).

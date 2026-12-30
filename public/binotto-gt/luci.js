@@ -2,7 +2,7 @@
 // rossa dietro in frenata, ombra vera dell'auto e riflessi presi dalla pista che scorre.
 import * as THREE from 'three';
 import { mettiAsfalto } from './asfalto.js?v=c3fe5b7c9d';
-import { aspetto } from './modelli.js?v=631a5c6c17';
+import { aspetto } from './modelli.js?v=e92d6e7def';
 
 // cielo: colori dall'alto all'orizzonte; terra: quello che si riflette da sotto; basi: quanto restano accesi i cartelli e le
 // colline, che non prendono luce
@@ -316,9 +316,9 @@ export function creaLuci(renderer) {
       applica();
     },
     cambiaFari: () => (accese = (accese + 1) % 3),
-    // ogni fotogramma, prima di disegnare. fermi = i riflessi restano quelli di adesso (sullo schermo del cabinato);
+    // ogni fotogramma, prima di disegnare.
     // quante = direzioni dei riflessi da rifare adesso
-    aggiorna(auto, gruppo, dentro, fermi = false, quante = 2) {
+    aggiorna(auto, gruppo, dentro, quante = 2) {
       const s = Math.sin(auto.h),
         c = Math.cos(auto.h),
         y = auto.y || 0,
@@ -345,7 +345,7 @@ export function creaLuci(renderer) {
       cose.sole.target.position.set(auto.x, y, auto.z);
       cose.sole.position.set(auto.x + d[0] * k, y + d[1] * k, auto.z + d[2] * k);
       cose.sole.target.updateMatrixWorld();
-      if (livello === 'alto' && !fermi && quante) {
+      if (livello === 'alto' && quante) {
         occhio.position.set(auto.x, y + 0.9, auto.z);
         occhio.updateMatrixWorld(true);
         facce(gruppo, quante);

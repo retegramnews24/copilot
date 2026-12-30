@@ -2,9 +2,9 @@
 // 10 dicembre 2026: «il gioco deve girare nei cabinet in lobby in live visibile a tutti allo stesso modo… uno che passa
 // da fuori vede qualcuno che sta giocando come nella realtà»).
 // - Ci si siede al cabinato come su una sedia, con la vista libera (sedute di lobby3d.js, posa del cabinato in
-//   posa.js). Da seduti «Singolo · 1 gettone» (E) o «Corsa · gratis» (R): il gioco si apre dietro la Lobby
-//   (binotto-gt-link.js) e la sua corsa va sullo schermo di questo cabinato; la tastiera passa al gioco, sul telefono
-//   ci sono i tasti per guidare. C porta il gioco a tutto schermo (col visore 3D: vr nella posa) e di nuovo qui.
+//   posa.js). Da seduti «Singolo · gratis» (E) o «🔗 Link» (L): il gioco si apre a tutto schermo davanti alla Lobby
+//   (binotto-gt-link.js), col visore 3D sul personaggio (vr nella posa). La vista sullo schermo del cabinato e i tasti a
+//   schermo che la servivano sono stati tolti dal proprietario (30 dicembre 2026).
 // - Entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal vivo, sempre, anche mentre giochi tu (scelta del
 //   proprietario): il telefono riceve la fotografia di ogni corsa 15 volte al secondo (server/club/club-gt-live.js)
 //   e disegna sullo schermo la pianta della pista coi puntini delle auto (GT: scelta del proprietario, 30 dicembre 2026;
@@ -13,7 +13,6 @@
 import { allaFine } from '../vita.js?v=d8b7afe642';
 import * as THREE from 'three';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
-import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
 import { ARM_LEN } from '../personaggio/personaggio.js?v=f4c2496ba4';
 
@@ -187,38 +186,7 @@ export function creaGtCabinato(kit) {
     }
   }
 
-  // ---- sul telefono, col gioco sullo schermo del cabinato: due joystick sopra la fascia della Plancia (sterzo a
-  // sinistra, gas e freno a destra, leve-guida.js); in alto a destra, lontano dai tondi, tutto schermo e menu
-  const guida = document.createElement('div');
-  guida.className = 'l3d-gt-guida';
-  guida.hidden = true;
-  let senzaOcchio = false;
-  const leve = creaLeve(c => gt()?.schermo?.()?.leva(c));
-  const alto = document.createElement('div');
-  alto.className = 'l3d-gt-alto';
-  for (const [testo, code, titolo] of [
-    ['⛶ Tutto schermo', 'KeyC', 'A tutto schermo'],
-    ['❚❚ Menu', 'Escape', 'Menu del gioco']
-  ]) {
-    const b = tasto(testo, titolo);
-    b.addEventListener('pointerdown', e => e.stopPropagation());
-    b.onclick = () => {
-      const g = gt()?.schermo?.();
-      g?.tastiera('keydown', code, '');
-      g?.tastiera('keyup', code, '');
-    };
-    alto.append(b);
-  }
-  guida.append(leve.sterzo, leve.pedali, alto);
-  stileLink.textContent +=
-    '.l3d-gt-guida{position:absolute;inset:0;z-index:3;pointer-events:none}.l3d-gt-guida[hidden]{display:none}' +
-    '.l3d-gt-guida .leva-guida{position:absolute!important;bottom:calc(var(--sb) + 28px + var(--h))}' +
-    '.l3d-gt-guida .leva-guida:first-child{left:calc(var(--sl) + 28px)}' +
-    '.l3d-gt-guida .leva-guida:nth-child(2){right:calc(var(--sr) + 28px)}' +
-    '.l3d-gt-alto{position:absolute;right:calc(var(--sr) + 8px);top:calc(var(--st) + 8px);display:flex;gap:8px;pointer-events:auto}' +
-    '@media (orientation:portrait){.l3d-gt-alto{left:0;right:0;justify-content:center;top:calc(var(--st) + 16px + var(--h));pointer-events:none}' +
-    '.l3d-gt-alto button{pointer-events:auto}}';
-  kit.el.append(guida);
+  let senzaOcchio = false; // sul telefono, da seduti: «👁» nascosto
 
   // ---- tastiera da seduti (comandi.js chiama seating.tasti): col gioco acceso tutto al gioco; spento E e L
   for (const s of cabinati()) s.inGioco = () => !!gt()?.schermo?.();
@@ -235,13 +203,6 @@ export function creaGtCabinato(kit) {
       else return false;
       return true;
     };
-
-  // ---- il mio schermo: la tela del gioco
-  let mio = null; // { spot, tex, nuovo }
-  function spegniMio() {
-    mio?.spot.video?.(null);
-    mio = null;
-  }
 
   // ---- chi guarda da vicino: fotografie per cabinato e pista ridisegnata
   const dalVivo = new Map(); // cabinato → { from, campioni: [{ t, s }] }
@@ -388,7 +349,7 @@ export function creaGtCabinato(kit) {
     altre.forEach((a, i) =>
       a.aggiorna({ x: s[8 + i * 3], z: s[9 + i * 3], h: s[10 + i * 3], angolo: S.angolo })
     );
-    // telecamera da dietro, come la vista del gioco sullo schermo del cabinato
+    // telecamera da dietro, come la vista da dietro del gioco
     const sn = Math.sin(s[2]),
       cs = Math.cos(s[2]);
     const voluto = new THREE.Vector3(s[0] - 6.4 * sn, 2.5, s[1] - 6.4 * cs);
@@ -426,30 +387,16 @@ export function creaGtCabinato(kit) {
       vedi(singolo, !s || !!partita?.visible?.());
       if (s) controllaLink(s, ora);
       else vedi(link, true);
-      vedi(guida, !kit.touch || !g);
-      // «👁» da seduti non fa niente (la vista è quella del cabinato): sul telefono libera il posto
+      // «👁» da seduti non fa niente (la vista è quella del posto): sul telefono libera il posto
       if (kit.touch && !!s !== senzaOcchio) {
         senzaOcchio = !!s;
         vedi(kit.el.querySelector('.l3d-pdx button[aria-pressed]'), senzaOcchio);
       }
-      if (guida.hidden) leve.lascia();
-      // il mio schermo: la corsa del mio gioco
-      if (s && g?.canvas) {
-        if (!mio || mio.spot !== s) {
-          spegniMio();
-          const tex = s.video?.(g.canvas);
-          if (tex) mio = { spot: s, tex, nuovo: -1 };
-        }
-        if (mio && mio.nuovo !== g.nuovo) {
-          mio.nuovo = g.nuovo;
-          mio.tex.needsUpdate = true;
-        }
-      } else if (mio) spegniMio();
       // entro 5 m tutti gli schermi dove gioca un altro sono accesi dal vivo, sempre (anche mentre giochi tu e
       // girando la testa: scelta del proprietario)
       const vicini = [];
       for (const sp of cabinati()) {
-        if (sp === s && g) continue; // il mio schermo ha già il mio gioco
+        if (sp === s && g) continue; // sto giocando a tutto schermo: il mio non si vede
         const q = sp.posti[sp.posto];
         if (Math.hypot(kit.pos.x - q.x, kit.pos.z - q.z) >= VICINO) continue;
         const chi = [...kit.peers.values()].find(

@@ -73,7 +73,7 @@ import { buildWallet } from './portafoglio.js?v=4b33bff606';
 import { buildSecretDoor } from './porta-segreta.js?v=67eebf671c';
 import { buildDoors } from './porte.js?v=47e838fcb8';
 import { buildStools } from './sgabelli.js?v=9e267c0112';
-import { buildArcade } from './sala-giochi.js?v=d0f39af7ea';
+import { buildArcade } from './sala-giochi.js?v=ecfe89aee2';
 import { buildPeers } from './persone.js?v=0cfcf53fd1';
 import { buildPose } from './posa.js?v=117f6d61ff';
 import { buildCat } from './gatta-lobby.js?v=675a8a3cc8';
@@ -82,7 +82,7 @@ import { buildMovement } from './movimento.js?v=d53c10f452';
 import { buildControls } from './comandi.js?v=5c27f4728e';
 import { misuraImpronta } from './impronta.js?v=e85e9a7ad6';
 import { creaJukebox } from './jukebox.js?v=9485956a07';
-import { creaGtCabinato } from './gt-cabinato.js?v=6e6e84e609';
+import { creaGtCabinato } from './gt-cabinato.js?v=bc09c6f40e';
 import { creaCaricamento } from './caricamento.js?v=2e16dc8480';
 import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=e4a1a024ea';
@@ -667,7 +667,7 @@ tableFootball.open(s.team,s.pair);return}
     porte.lunaArmed = false;
   }
   // sonno e risveglio: app nascosta o ridotta a icona (sonno.js)
-  const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { cancelAnimationFrame(raf); last = 0; portaSegreta.salaPoker?.taci?.(); }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
+  const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { if(document.pointerLockElement){comandi.selfUnlockAt=performance.now();document.exitPointerLock?.()} cancelAnimationFrame(raf); last = 0; portaSegreta.salaPoker?.taci?.(); }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
   // Misure (Debug → Misure della Lobby 3D, misure.js)
   const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, grafica, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
   // per le prove: place() sposta il personaggio, near() dice cosa si può aprire

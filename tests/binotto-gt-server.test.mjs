@@ -136,13 +136,41 @@ const entra = async (id, name, colori = '') => {
   return sockets.at(-1); // il lato del server: quello che riceve i messaggi
 };
 const anna = await entra(1, 'Anna', '?s=%23cf514d&t=%23e5be43');
-const bruno = await entra(2, 'Bruno');
+let bruno = await entra(2, 'Bruno');
 const manda = (s, p) => room.message(s, JSON.stringify(p));
 assert.equal(bruno.stato().fase, 'attesa');
 assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
   scocca: '#cf514d',
   striscia: '#e5be43'
 });
+
+// 2b. livree: ognuno la sua, la stessa al massimo a due; chi arriva dopo ha la prima libera
+{
+  const sua = id => anna.stato().piloti.find(p => p.id === 'tg:' + id).livrea;
+  assert.deepEqual([sua(1), sua(2)], ['menta', 'menta'], 'chi non la dice ha la menta');
+  const ospiti = [];
+  for (const [id, l] of [
+    [11, ''], // app vecchia: menta già presa da due
+    [12, 'seb'],
+    [13, 'seb'],
+    [14, 'seb'],
+    [15, 'inventata']
+  ])
+    ospiti.push(await entra(id, 'Ospite ' + id, l && '?l=' + l));
+  assert.deepEqual([11, 12, 13, 14, 15].map(sua), ['azzurra', 'seb', 'seb', 'azzurra', 'binottodames']);
+  await manda(bruno, { type: 'livrea', id: 'seb' });
+  assert.equal(sua(2), 'menta', 'il terzo non la prende');
+  assert.equal(bruno.sent.at(-1).type, 'state', 'e glielo si dice');
+  await manda(ospiti[1], { type: 'livrea', id: 'nera' });
+  await manda(bruno, { type: 'livrea', id: 'seb' });
+  assert.equal(sua(2), 'seb', 'liberata, si prende');
+  await manda(bruno, { type: 'livrea', id: '__proto__' });
+  assert.equal(sua(2), 'seb');
+  for (const o of ospiti) {
+    await room.close(o);
+    o.close();
+  }
+}
 
 // 3. il «Via!» lo dà chi ha creato la corsa; Anna ha un giro migliore sul telefono, Bruno no → Bruno davanti
 await manda(anna, { type: 'ciao', migliore: 72000 });
@@ -158,6 +186,8 @@ assert.equal(s.giri, 3);
 assert.equal(s.piloti.find(p => p.id === 'tg:2').griglia, 0, 'Bruno senza tempi parte davanti');
 assert.equal(s.piloti.find(p => p.id === 'tg:1').griglia, 1);
 const viaAt = clock + s.viaTra;
+await manda(bruno, { type: 'livrea', id: 'nera' });
+assert.equal(bruno.stato().piloti.find(p => p.id === 'tg:2').livrea, 'seb', 'dopo il via non si cambia');
 
 // 4. la gara: tutti e due guidati dal pilota automatico (Bruno più prudente), una posizione ogni 100 ms
 const pista = costruisciPista();
@@ -271,6 +301,22 @@ assert.equal(urti(bruno).length, 1, 'spinte sbagliate o da lontano no');
 await manda(bruno, { type: 'ora', c: 123 });
 assert.deepEqual(bruno.sent.at(-1), { type: 'ora', c: 123, v: clock - via2 });
 
+// chi cade in gara ritrova la sua livrea, anche se intanto altri due la vogliono
+{
+  const sua = (s, id) => s.stato().piloti.find(p => p.id === 'tg:' + id)?.livrea;
+  bruno.close();
+  await room.close(bruno);
+  const x = await entra(21, 'Xeno', '?l=seb'),
+    y = await entra(22, 'Ylenia', '?l=seb');
+  assert.deepEqual([sua(y, 21), sua(y, 22)], ['seb', 'menta']);
+  bruno = await entra(2, 'Bruno', '?l=gialla');
+  assert.equal(sua(bruno, 2), 'seb');
+  for (const o of [x, y]) {
+    o.close();
+    await room.close(o);
+  }
+}
+
 // 6. chi entra a gara partita guarda (gara a giri); nel miglior giro entra subito in pista
 const carla = await entra(3, 'Carla');
 assert.equal(carla.stato().piloti.find(p => p.id === 'tg:3').inGara, false, 'Carla guarda');
@@ -295,5 +341,5 @@ assert.equal(
 assert.equal(dario.stato().piloti.find(p => p.id === 'tg:4').griglia, null, 'dai box');
 assert.ok(partenza(pista).x < 0);
 console.log(
-  'PASS Binotto GT, server della corsa: griglia, giri controllati, classifica, premio, trucchi, auto uguale per tutti e urti.'
+  'PASS Binotto GT, server della corsa: griglia, giri controllati, classifica, premio, trucchi, auto uguale per tutti, livree e urti.'
 );

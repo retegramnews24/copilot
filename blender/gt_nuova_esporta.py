@@ -1,7 +1,7 @@
 # Binotto GT: dalla GT approvata (gt-nuova.blend, gt_nuova_build.py, gt_livree.py) al file per il gioco. L'auto approvata non cambia.
 #   blender -b blender/gt-nuova.blend --python-exit-code 1 --python blender/gt_nuova_esporta.py -- <cartella di uscita>
 # Esce gt.glb con due versioni dell'auto: quella da vicino e quella da lontano (nomi con «_lontana»), e i disegni a parte:
-# gt-livrea-NOME.webp (uno per livrea: si cambia senza toccare la forma), gt-carbonio.webp, gt-gomma.webp.
+# gt-livrea-menta.webp (le altre livree: gt_livree_gioco.py), gt-carbonio.webp, gt-gomma.webp.
 # Ogni pezzo: si alleggerisce, prende le normali da quello pieno (cosi' resta liscio) e si stende di nuovo sul disegno.
 import json
 import math
@@ -455,8 +455,8 @@ def disegno(da, lato, nome, qualita):
 
 
 KB = {'gt.glb': round(os.path.getsize(file) / 1024)}
-for n in L['LIVREE']:
-    KB[n] = disegno('gt-livrea-' + n, 4096, 'gt-livrea-' + n, 90)
+# solo la livrea di base; le altre, coi disegni per il telefono e le foto del menu: gt_livree_gioco.py
+KB['menta'] = disegno('gt-livrea-menta', 4096, 'gt-livrea-menta', 90)
 KB['carbonio'], KB['gomma'] = disegno('gt-carbonio', 512, 'gt-carbonio', 90), disegno('gt-gomma', 1024, 'gt-gomma', 90)
 vicino = sum(n for k, n in conti.items() if 'lontana' not in k)
 print('ESITO', json.dumps({'prima': prima, 'vicino': vicino, 'lontano': sum(conti.values()) - vicino, 'pezzi': conti, 'KB': KB}), flush=True)

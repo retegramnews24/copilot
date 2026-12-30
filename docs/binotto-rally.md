@@ -57,8 +57,8 @@ deve essere per 3 e 4», «stesso tipo di visuali», **volume regolabile** in tu
 - **Cabinati 3 e 4** (`lobby3d/cabinati-gt.js`, `gt-cabinato.js`): insegna «BINOTTO RALLY» con pino e polvere,
   fianchi rosso e oro col 21, neon ocra; schermo da fermi col titolo del rally e «AL VOLANTE: nome» o INSERT COIN.
   Seduti: «Singolo · gratis» (E) e «🔗 Link» (L) come a GT, ma il Link unisce solo i cabinati 3 e 4 (quello di GT solo
-  1 e 2). **Stesse viste di GT:** il gioco gira dietro la Lobby e si guida guardando lo schermo del cabinato; C passa a
-  tutto schermo (da dietro, dal cofano, alta) col visore sul personaggio e poi torna al cabinato.
+  1 e 2). Si gioca a tutto schermo, col visore sul personaggio: C passa tra dietro,
+  cofano e alta (la vista sullo schermo del cabinato è stata tolta dal proprietario, come in GT: 30 dicembre 2026).
 - **Corsa dal vivo per chi guarda** (18 dicembre 2026, come GT): chi gioca seduto al 3 o al 4 manda 15 volte al
   secondo la fotografia della corsa (sua auto e quelle degli altri in corsa) col numero della prova (`p`, che
   `server/club/club-gt-live.js` fa passare); chi è entro 5 m ridisegna quella prova sullo schermo del cabinato
@@ -66,7 +66,7 @@ deve essere per 3 e 4», «stesso tipo di visuali», **volume regolabile** in tu
   auto coi colori del personaggio; telecamera da dietro), a turno con gli altri schermi accesi. Da fermi o senza
   fotografia: titolo e «AL VOLANTE: nome». Prova: http://localhost:8788/_prova-rally-amici.html
   (`anteprima/_prova-rally-amici.html`: Carla corre su Colle Rosso al cabinato 3; «Tu giochi al cabinato 4» col gioco
-  vero sullo schermo, «Un amico ti guarda»). Da dietro la testa di chi gioca copre lo schermo come per GT: si vede
+  vero, «Un amico ti guarda»). Da dietro la testa di chi gioca copre lo schermo come per GT: si vede
   meglio di lato.
 - **Volume** (`suoni.js`, `regolaVolume`): cursore «Volume» nel menu del rally e nel menu di pausa di GT, ricordato
   sul dispositivo.
