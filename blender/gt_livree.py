@@ -1597,7 +1597,7 @@ def pennellate_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, P_MUSO[4], BIANCO_L, BIANCO_L, sopra=True)
 
 
-# ------------------------------------------------------------------ LIVREA 12, «germania», numero 5
+# ------------------------------------------------------------------ LIVREA 12, «seb», numero 5
 # Nera con schegge rosse, lama rossa sulle fiancate e bandiera tedesca: striscia su cofano, tetto, porte e coda, col 5 in un cerchio bianco.
 NERO_G, ROSSO_G, ROSSO_GS = (.026, .027, .032), (.830, .030, .045), (.420, .012, .028)
 BANDIERA = [(.012, .012, .014), (.870, .020, .030), (.995, .790, .030)]
@@ -1649,7 +1649,7 @@ def tondo(f, numero, x, y, r, striscia=None, pende=.20):  # cerchio bianco col n
             f.pieno(BANDIERA[0], lati(cerchio(*A, filo / 2, 16)))
 
 
-def germania_corpo(P):
+def seb_corpo(P):
     q = Lavagna(P)
     x, y, z = q.x, q.y, q.z
     ax, pelle_z = abs(x), q.alza()
@@ -1720,7 +1720,7 @@ def germania_corpo(P):
     return q.C
 
 
-def germania_ala(P, vista):
+def seb_ala(P, vista):
     return ala_e_specchi(P, vista, None, ROSSO_G, ROSSO_G, BIANCO_L, BIANCO_L, sopra=True)
 
 
@@ -1803,9 +1803,9 @@ LIVREE = {
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
     },
-    'germania': {
-        'titolo': 'Nera e rossa con la bandiera tedesca, numero 5',
-        'corpo': germania_corpo, 'pezzi': germania_ala,
+    'seb': {
+        'titolo': 'Seb, numero 5',
+        'corpo': seb_corpo, 'pezzi': seb_ala,
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .22, .18), .08, 0)},

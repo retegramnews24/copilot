@@ -162,9 +162,9 @@ giochi).
     ancora nel gioco.
   - **Quattro elementi 75: disegnata** (`textures/gt-livrea-elementi.png`), **approvata**, non ancora nel gioco.
   - **Pennellate 38** (numero scelto dal proprietario): **disegnata** (`textures/gt-livrea-pennellate.png`), **approvata**, non ancora nel gioco.
-  - **Nera e rossa 5, con la bandiera tedesca** (chiesta dal proprietario dopo le undici; nome provvisorio, nel codice `germania`):
-    **disegnata** (`textures/gt-livrea-germania.png`), non ancora nel gioco. Il 5 sta in un cerchio bianco con la striscia nera, rossa e oro
-    dietro (dalla sua immagine, senza lo stemma vero). Al posto della tabella del numero. **Aspetta il sì del proprietario.**
+  - **Seb 5** (nome scelto dal proprietario; nera e rossa con la bandiera tedesca, chiesta dopo le undici):
+    **disegnata** (`textures/gt-livrea-seb.png`), **approvata**, non ancora nel gioco. Il 5 sta in un cerchio bianco con la striscia nera, rossa e oro
+    dietro (dalla sua immagine, senza lo stemma vero). Sta al posto della tabella del numero.
   - **Le prime undici livree sono tutte disegnate e approvate** (30 dicembre 2026), sul ramo `claude/modest-sagan-aptq57`. Restano, solo quando lo dice
     il proprietario: versioni leggere per il gioco (i PNG di lavoro sono 84 MB in tutto, 47 le Pennellate), cerchi e fari di colore
     diverso, menu con le foto, corse online.
