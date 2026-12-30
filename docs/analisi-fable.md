@@ -2670,17 +2670,26 @@ misurando su un telefono o su una scheda video.
 | 16.33 | giusto in parte, **un rimedio sbagliato** | `setWebSocketAutoResponse` dà la stessa risposta a tutti: non può dare il saldo. Quel battito serve anche alla presenza. |
 | 16.34 | rimedio pericoloso | La gara va avanti senza alzare la revisione: la «risposta corta» la fermerebbe a schermo. `seen` decide chi è assente. |
 | 16.35 | giusto in parte | La radio muta nel Lunapark è confermata. Camino e bar restano accesi solo per chi è entrato nella sala poker. Un AudioContext solo non può servire anche i riquadri dei giochi. |
-| 16.36 | giusto in parte | I file di prova sono 129. `lobby-presence` usa già l'orologio finto: niente margini stretti. |
+| 16.36 | giusto in parte, **fatto** | I file di prova sono 129. `lobby-presence` usa già l'orologio finto: niente margini stretti. |
 | 16.37 | **già fatto** su `staging` | Resta da portare su `main`. |
-| 16.38 | giusto | I file dei giochi pesano già 22,93 MB: il tetto di 22,5 va corretto, se no la prova nasce rossa. |
-| 16.39 | giusto | Attesa e ripiego si sommano: controllare il limite di tempo di Cloudflare. |
+| 16.38 | giusto, **fatto** | I file dei giochi pesano già 22,93 MB: il tetto di 22,5 va corretto, se no la prova nasce rossa. |
+| 16.39 | giusto, **fatto** | Attesa e ripiego si sommano: controllare il limite di tempo di Cloudflare. |
 | 16.40 | giusto in parte | `alarm` è diverso in tutti e quattro i giochi. `pilota.js` serve a una prova: non è morto. |
 
 ### 16.B Giri
 
 - **Giro 1, Binotto GT (30 dicembre 2026, su `staging`):** fatti 16.2 e 16.7 (`docs/binotto-gt.md`, «Menu e pausa a riposo»). 16.3
   misurato e lasciato fuori. Col sì del proprietario anche 16.1 (solo Binotto GT) e, anticipato dal giro 5, 16.28.
-- **Prossimo: giro 2**, prove e bilancia del peso (16.36, 16.38, 16.39; la 16.37 è già a posto).
+- **Giro 2, prove e bilancia (30 dicembre 2026, su `staging`):**
+  - 16.36: `npm test` con quattro processori da 260 a 95 secondi. Un file per processo, i lunghi per primi.
+  - 16.38: `tests/bilancia.test.mjs` pesa giochi all'avvio (22,94 MB, tetto 23,3), moduli precaricati, Zona e Lunapark e ogni
+    modello. Da `lobby3d.js` è uscito `caricamento.js` (61 KB, tetto 63); `index.html` si pesa senza l'elenco dei moduli (49 KB).
+    `app.css` resta a 1 KB dal suo tetto.
+  - 16.39: il cancello aspetta 8 minuti, poi fa tutte le prove senza browser e chiede ancora a GitHub. Cloudflare dà 20 minuti in
+    tutto (controllato sulla sua documentazione); qui se ne usano al massimo 16. Lanciato qui per intero con 2 processori: 6 minuti e 38 secondi. Sulla macchina vera di Cloudflare non è provato.
+  - **Trovato e non toccato:** `tests/airhockey.test.mjs` ogni tanto cade (circa 1 partita su mille, 3 su 3337), e il difetto è nel
+    gioco: `docs/air-hockey.md`, «Da fare».
+- **Prossimo: giro 3**, avvio (16.9, 16.10, 16.12; 16.8 solo col sì del proprietario).
 
 ### 16.C La risposta di Fable
 

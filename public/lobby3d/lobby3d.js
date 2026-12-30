@@ -82,6 +82,7 @@ import { buildControls } from './comandi.js?v=fcb02af78b';
 import { misuraImpronta } from './impronta.js?v=e85e9a7ad6';
 import { creaJukebox } from './jukebox.js?v=49216ecaad';
 import { creaGtCabinato } from './gt-cabinato.js?v=6708a624fd';
+import { creaCaricamento } from './caricamento.js?v=2e16dc8480';
 import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=fb2b4a2e72';
 import { creaLuciCalcolate } from './luci-calcolate.js?v=865c4c5040';
@@ -120,31 +121,9 @@ function buildLobby3D(app, life) {
   zoneFade.style.cssText = 'position:absolute;inset:0;z-index:4;background:#000;opacity:0;pointer-events:none;display:flex;align-items:center;justify-content:center;color:#c9c2b0;font:600 16px/1.3 ui-monospace,monospace;letter-spacing:.08em';
   el.append(zoneFade);
   let zoneArmed = true, zoneLeaving = false, destroyed = false;
-  // caricamento: modelli e texture passano tutti dal gestore predefinito di three.js. Lo splash ne mostra
-  // l'avanzamento; finito tutto si preparano subito le luci di ogni sala, così aprendo la Lobby non scatta
-  const loading = { done: 0, total: 0, idle: false, warm: false };
-  THREE.DefaultLoadingManager.onProgress = (_, done, total) => { loading.done = done; loading.total = total; loading.idle = false; };
-  THREE.DefaultLoadingManager.onLoad = () => { loading.idle = true; setTimeout(() => Promise.resolve(prepareLights()).finally(() => { loading.warm = true; rememberFiles(); }), 0); };
-  // quanti file sono serviti l'ultima volta: il conto («3 di 66») resta fermo dall'inizio, invece di crescere man
-  // mano che i file partono (prima la barra tornava indietro e poi si fermava)
-  const FILES_KEY = 'binottoland-lobby3d-file';
-  let lastFiles = 0;
-  try { lastFiles = Number(localStorage.getItem(FILES_KEY)) || 0; } catch {}
-  function rememberFiles() {
-    if (THREE.DefaultLoadingManager.contati) return; // solo la prima Lobby della pagina: dopo i conti si sommano
-    THREE.DefaultLoadingManager.contati = true;
-    try { localStorage.setItem(FILES_KEY, String(loading.total)); } catch {}
-  }
-  // i file partiti e non ancora arrivati: lo splash ne scrive uno (si aggancia una volta sola, anche se la
-  // Lobby si ricrea tornando dalla Zona o dal Lunapark)
-  const manager = THREE.DefaultLoadingManager;
-  if (!manager.inCorso) {
-    const inCorso = (manager.inCorso = new Set()), start = manager.itemStart, end = manager.itemEnd;
-    manager.itemStart = url => { inCorso.add(url); start(url); };
-    manager.itemEnd = url => { inCorso.delete(url); end(url); };
-  }
-  // nome del file da mostrare: «balilla.glb» da «lobby3d/models/balilla.glb?v=…» (i pezzi interni dei modelli no)
-  const fileName = url => (/^(blob|data):/.test(url) ? '' : decodeURIComponent(url.split(/[?#]/)[0].split('/').pop() || ''));
+  // caricamento per lo splash (caricamento.js): il film non si prepara più durante lo splash, parte entrando in
+  // sala cinema
+  const loadingState = creaCaricamento({ prepara: () => prepareLights(), stato: () => ({ compila: !!renderer.compileAsync, luci: luci.avanzamento, film: !previewKey || film.projectionReady === previewKey }) });
   const dot = document.createElement('div');
   dot.style.cssText = 'position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:rgba(255,255,255,.4);box-shadow:0 0 1px rgba(0,0,0,.5);pointer-events:none;z-index:3';
   dot.hidden = touch; host.append(dot);
@@ -701,38 +680,6 @@ tableFootball.open(s.team,s.pair);return}
   creaPannelloAdmin({ el, app, place: (x, z) => place(x, z), scene, roomOf, pos: () => pos, salaPoker: portaSegreta.salaPoker, isAdmin, grafica: () => grafica });
   // portale e scivolo (scivolo.js, docs/portale.md)
   const scivolo=creaScivolo({app,scene,camera,me,pos,keys,joy,zoneFade,collide,colliders,spots,wallMeshes,roomOf,place,resetMovement,libero:()=>!sedute.seating&&!playing()&&!vendMode&&!bacheca.boardOpen,get ac(){return audioContext},get parked(){return parked},set parked(v){parked=v},get near(){return near},set near(v){near=v},get heading(){return heading},set heading(v){heading=v}});
-  // per lo splash: quanto è caricato, da 0 a 1. Il primo 10% è il codice (lo conta lo splash), poi modelli e
-  // texture, le luci di tutte le sale preparate e il film del cinema se ce n'è uno in proiezione (la radio no: il
-  // browser la fa suonare solo dopo il primo tocco). next: dove arriva la barra quando il passo in corso finisce
-  // (lo splash ci si avvicina piano mentre aspetta, senza mai superarlo)
-  function loadingState() {
-    // il film non si prepara più durante lo splash: parte quando entri in sala cinema
-    const pending = manager.inCorso?.size || 0;
-    const total = Math.max(loading.total, loading.done + pending, lastFiles);
-    const models = loading.idle ? 1 : total ? Math.min(1, loading.done / total) : 0;
-    const modelsNext = loading.idle ? 1 : total ? Math.min(1, (loading.done + Math.max(1, pending)) / total) : 0.1;
-    const lights = loading.warm || (loading.idle && !renderer.compileAsync);
-    // la preparazione delle sale avanza a pezzi (sale e immagini, luci.js): la barra la segue, così la schermata di
-    // caricamento vede che si lavora ancora e aspetta (splash/intro.js)
-    const av = luci.avanzamento, lightsPart = lights ? 1 : loading.idle && av.totale ? Math.min(0.99, av.fatti / av.totale) : 0;
-    // filmReady, non «film»: «film» è l'oggetto di film.js (un nome uguale qui lo nascondeva e lo splash si
-    // fermava al 99% con un film in proiezione; tests/nomi-oscurati.test.mjs)
-    const filmReady = !previewKey || film.projectionReady === previewKey;
-    const progress = 0.1 + models * 0.7 + lightsPart * 0.12 + (filmReady ? 0.08 : 0);
-    // cosa si sta caricando adesso, nello stesso ordine dei pezzi qui sopra
-    // next = quanto è caricato più il peso del passo in corso (il film, se pronto, è già contato in progress)
-    let step = '', next = 1;
-    if (!loading.idle) {
-      // il primo partito tra quelli non arrivati: gli ultimi partiti spesso aspettano ancora in coda
-      const name = [...(manager.inCorso || [])].map(fileName).find(Boolean);
-      step = 'Modelli e immagini 3D' + (total ? ': ' + loading.done + ' di ' + total : '') + (name ? ' · ' + name : '');
-      next = progress + (modelsNext - models) * 0.7;
-    } else if (!lights) {
-      step = 'Preparo le sale' + (av.totale ? ': ' + av.fatti + ' di ' + av.totale : '');
-      next = progress + 0.12 * (1 - lightsPart);
-    } else if (!filmReady) step = 'Preparo il film del cinema';
-    return { progress, next, ready: loading.idle && lights && filmReady, step };
-  }
   // impronta della Lobby (impronta.js)
   const impronta = () => misuraImpronta({ scene, spots, colliders, wallMeshes, pos, currentPose, get heading() { return heading; }, set heading(v) { heading = v; } });
   const api = { loading: loadingState, impronta, stoolDisconnected(){sgabelli.carrying=null;sgabelli.requested=null;if(sedute.seating?.stool!=null)stand()}, stoolResult, setTableVolume, syncProjection:()=>playProjection(app.projection?.()), pose:descriptor, balillaState:data=>tableFootball.receive(data),pinballLive:data=>tables[data.table]?.receive(data), lobbyReconnected(){tableFootball.reconnected?.()}, wallet:walletUpdate, leaguePrompt, stats:setStats, notice, connection, sleep(){film.asleep=true;sleep()}, wake(){film.asleep=false;wake()}, show, hide, destroy, fromZone, fromLunapark, place, cat, near: () => near && near.label, where: () => ({ ...pos }), dazed: () => (me.fx?.starsUntil || 0) > t, portale: scivolo, jukebox, get active() { return active; }, el };

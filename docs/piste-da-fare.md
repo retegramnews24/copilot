@@ -55,7 +55,7 @@ quando è finita si sposta tra le fatte. Come si fa: `docs/binotto-gt.md`, «Le 
   i particolari. In `oggetti-posti.js` gli `spigoli` seguono la facciata, circa un metro dietro il muro; la quota `y` si dà a mano se il
   terreno del gioco non è quello vero. Modelli leggeri: `gltf-transform draco` a 16 bit (`docs/oggetti-piste.md`, «Rifarle»).
 - **Foto di giorno, al tramonto e di notte:** `_prova-gt-oggetti.html` più `creaLuci` di `luci.js` (`metti({ ora })`, poi `monta(scena)`).
-- **Prove più svelte:** `npm test` in fila supera i due minuti; lanciando i file di `tests/` quattro alla volta basta circa un minuto.
+- **Prove più svelte:** `npm test` lancia da solo più file insieme (circa un minuto e mezzo con quattro processori).
 - **Altezze e alberi dal laser (Magny-Cours):** `magnycours.py altezze` scrive `<pista>-alto.npz`; messo nella cartella `dati` di
   `luoghi-piste.py` dà le altezze vere degli edifici e gli alberi che la mappa non ha.
 - **Tratti vicini:** se `binotto-gt-fughe` dice «scalino», i muri vanno stretti a mano dove il gioco li taglia (`STRETTE` in `magnycours.py`).

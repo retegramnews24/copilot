@@ -89,4 +89,9 @@
 
 ## Da fare
 
+- **Disco bloccato nell'angolo dal computer (trovato il 30 dicembre 2026, serve il sì del proprietario):** circa una partita su
+  mille non finisce. Il computer va a prendere il disco nel suo angolo, lo schiaccia contro le due sponde e resta lì fermo; l'altro
+  non ci arriva. Rimedio possibile: dopo un paio di secondi col disco fermo nell'angolo il computer si tira indietro. Per lo
+  stesso motivo ogni tanto cade `tests/airhockey.test.mjs` («partita finita»).
+
 - Provare su staging col server vero, in due su due telefoni.

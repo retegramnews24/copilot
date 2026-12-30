@@ -16,15 +16,13 @@ const LIMIT_KB = 60;
 
 // File grandi di oggi: tetto in KB. Da dividere secondo il piano (tappe indicate).
 const BIG = {
-  'public/lobby3d/lobby3d.js': 65, // era 230 KB prima della fase 3 (tappe 14.14-14.21)
+  'public/lobby3d/lobby3d.js': 63, // era 230 KB prima della fase 3 (tappe 14.14-14.21); 61 dal 30 dicembre 2026
   // public/gara/scene3d.js: era 141 KB, dopo la tappa 14.24 è 18 KB e vale il tetto normale
   // public/simulator/app.js: era 94 KB, dopo la tappa 14.25 è 32 KB e vale il tetto normale
-  'public/app.css': 81,
-  // index.html è per due terzi l'elenco dei moduli precaricati (npm run precarica, una riga per modulo: 211 il 13
-  // dicembre 2026): cresce di una riga per ogni modulo nuovo della Lobby (63 dal 18 dicembre 2026: i moduli del gioco
-  // del bowling; 64 dal 24 dicembre 2026: la scheda di Sbinno Kart nella pagina Giochi; 65 dal 24 dicembre 2026: la
-  // scheda e il tavolo di Risiko; 66 dal 26 dicembre 2026: anticipo ed effetti dei giochi al tavolo)
-  'public/index.html': 66
+  'public/app.css': 81
+  // public/index.html: l'elenco dei moduli precaricati (npm run precarica, una riga per modulo) non conta qui: lo pesa
+  // tests/bilancia.test.mjs. Il resto è 49 KB e vale il tetto normale (30 dicembre 2026; prima il tetto si alzava di 1 KB
+  // a ogni modulo nuovo e non frenava più niente)
   // public/app.js: era 77 KB, dopo le tappe 14.22-14.23 è 40 KB e vale il tetto normale
   // worker.js: era 59,8 KB, dopo le tappe 14.10-14.12 è 15,6 KB e vale il tetto normale
 };
@@ -62,7 +60,9 @@ const files = walk(root, false, []);
 for (const dir of ['public', 'simulator', 'server'])
   if (existsSync(join(root, dir))) walk(join(root, dir), true, files);
 
-const kb = path => Buffer.byteLength(readFileSync(path, 'utf8').replace(/\r\n/g, '\n')) / 1024;
+const PRECARICO = /^<link rel="modulepreload"[^\n]*\n/gm;
+const kb = path =>
+  Buffer.byteLength(readFileSync(path, 'utf8').replace(/\r\n/g, '\n').replace(PRECARICO, '')) / 1024;
 const tooBig = [];
 const lower = [];
 for (const path of files) {

@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 8797;
+// PAGINE_PORTA: per lanciare due parti insieme sullo stesso computer, ognuna sulla sua porta
+const PORT = Number(process.env.PAGINE_PORTA) || 8797;
 const base = 'http://localhost:' + PORT;
 
 // pagina → segno che l'avvio è finito (facoltativo) e quanto aspettarlo

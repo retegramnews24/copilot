@@ -7,7 +7,7 @@ Serve a provare una modifica dentro Telegram prima di pubblicarla per tutti.
 1. In GitHub Desktop crea il ramo `staging` (o passaci sopra), fai le modifiche, commit e **Push origin**.
 2. Cloudflare pubblica il ramo `staging` sul Worker di prova, **senza test** (l'app è completa come main: stesso `worker.js`).
 
-**Test e pubblicazione.** Su `main` i test girano su GitHub a ogni push (azione "Test") e `scripts/deploy-gate.mjs` pubblica solo se sono verdi (se sono ancora in corso aspetta fino a 12 minuti; se GitHub non risponde li esegue lui). Su `staging` l'azione "Test" non parte e `deploy-gate` pubblica subito: è un posto per provare, i test si fanno quando la modifica si riporta su main.
+**Test e pubblicazione.** Su `main` i test girano su GitHub a ogni push (azione "Test") e `scripts/deploy-gate.mjs` pubblica solo se sono verdi (se sono ancora in corso aspetta fino a 8 minuti; se GitHub non risponde o non ha finito esegue lui tutte le prove senza browser, poi chiede ancora a GitHub, sempre dentro i 20 minuti di Cloudflare). Su `staging` l'azione "Test" non parte e `deploy-gate` pubblica subito: è un posto per provare, i test si fanno quando la modifica si riporta su main.
 
 **Differenze con main:** dopo ogni rilascio i due rami sono uguali, tranne i file dell'ambiente di prova. Per vedere cosa resta da portare: `node scripts/branch-diff.mjs` (lascia fuori numero di versione e timbri `?v=`).
 3. Apri l'app di prova da Telegram: `https://t.me/checkmategame_bot/prova`. In cima c'è una riga rossa e accanto al nome la scritta **PROVA**. Prima di portare su main fai i controlli a mano di `docs/controlli-prima-del-rilascio.md` (circa 10 minuti).

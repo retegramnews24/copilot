@@ -1,80 +1,137 @@
-// Build step run by Wrangler before every deploy (wrangler.jsonc → build.command).
-// On Cloudflare's build servers (Workers Builds sets WORKERS_CI=1) it does not run the tests again:
-// it asks GitHub for the result of the "Test" workflow on the same commit (they already ran there).
-// - green: publish; red: the build fails and nothing is published; still running: wait (up to 12 minutes);
-// - GitHub unreachable, rate limited or no run found: fall back to running the tests here, as before.
-// Locally (wrangler dev, dry runs used by the tests) it does nothing.
+// Cancello prima di ogni pubblicazione: lo lancia Wrangler (wrangler.jsonc → build.command).
+// Sulle macchine di Cloudflare (Workers Builds mette WORKERS_CI=1) non rifà le prove: chiede a GitHub com'è andata
+// l'azione «Test» sullo stesso commit.
+// - verde: si pubblica; rossa: ci si ferma e non si pubblica niente; in corso: si aspetta fino a 8 minuti (di solito ne
+//   bastano 6);
+// - GitHub non risponde, o non ha ancora finito: si fanno qui TUTTE le prove che non hanno bisogno di un browser
+//   (prima solo test e test:ui: una giornata lenta di GitHub poteva far passare un guasto). Quelle nel browser
+//   (test:pagine) qui non si possono fare, quindi alla fine si chiede ancora a GitHub: se è rosso non si pubblica, se
+//   lavora ancora si aspetta fin dove c'è tempo.
+// Tempi: Cloudflare ferma una pubblicazione dopo 20 minuti, compresi scaricare il repo, installare e caricare. Qui se
+// ne usano al massimo 16: 8 di attesa, circa 7 di prove (misurate con 2 processori, la macchina più piccola), il resto di attesa.
+// In locale (wrangler dev, i pacchetti fatti dalle prove) non fa niente. Prova: tests/deploy-gate.test.mjs.
 import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const REPO = process.env.GATE_REPO || 'retegramnews24/copilot';
 const WORKFLOW = 'Test';
-const WAIT_MS = 12 * 60 * 1000;
-const POLL_MS = 20 * 1000;
+const MINUTO = 60 * 1000;
+export const ATTESA_MS = 8 * MINUTO;
+export const TETTO_MS = 16 * MINUTO;
+const GIRO_MS = 20 * 1000;
+// Tutti i passi di .github/workflows/tests.yml tranne test:pagine
+export const PROVE_QUI = [
+  'release:check',
+  'format:check',
+  'test',
+  'test:ui',
+  'test:simulator',
+  'test:access',
+  'test:table-runtime',
+  'test:multiplayer-runtime'
+];
 
-// Staging (test environment) publishes without tests.
-if (process.env.WORKERS_CI_BRANCH === 'staging') {
-  console.log('deploy-gate: prova (staging), niente test.');
-  process.exit(0);
-}
-if (!process.env.WORKERS_CI) {
-  console.log('deploy-gate: locale, controllo saltato (i test girano su GitHub).');
-  process.exit(0);
+// Senza WORKERS_CI: le prove di runtime impacchettano il Worker con Wrangler, che rilancia questo cancello. Con la
+// variabile accesa ricomincerebbe tutto da capo, senza fine.
+function lanciaDavvero(script, env) {
+  const pulito = { ...env };
+  delete pulito.WORKERS_CI;
+  return spawnSync('npm', ['run', script], {
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+    env: pulito
+  }).status;
 }
 
-function runTestsHere(reason) {
-  console.log('deploy-gate: ' + reason + ' Eseguo i test qui.');
-  for (const script of ['test', 'test:ui']) {
-    console.log('deploy-gate: npm run ' + script);
-    const run = spawnSync('npm', ['run', script], { stdio: 'inherit', shell: process.platform === 'win32' });
-    if (run.status !== 0) {
-      console.error('deploy-gate: "npm run ' + script + '" non è passato. Pubblicazione annullata.');
-      process.exit(run.status || 1);
-    }
+// Dà 0 (si pubblica) o 1 (ci si ferma). Le parti che toccano il mondo fuori si possono cambiare: servono alla prova.
+export async function cancello({
+  env = process.env,
+  chiedi = fetch,
+  lancia = lanciaDavvero,
+  ora = Date.now,
+  dormi = ms => new Promise(fatto => setTimeout(fatto, ms)),
+  scrivi = testo => console.log('deploy-gate: ' + testo)
+} = {}) {
+  // L'ambiente di prova (staging) pubblica senza prove.
+  if (env.WORKERS_CI_BRANCH === 'staging') {
+    scrivi('prova (staging), niente test.');
+    return 0;
   }
-  console.log('deploy-gate: tutti i test passati, si pubblica.');
-  process.exit(0);
-}
-
-// Returns the latest "Test" run for the commit, null when none exists yet, or throws when GitHub is unusable.
-async function testRun(sha) {
-  const response = await fetch(
-    `https://api.github.com/repos/${REPO}/actions/runs?head_sha=${sha}&per_page=20`,
-    {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'binottoland-deploy-gate' },
-      signal: AbortSignal.timeout(15000)
-    }
-  );
-  if (!response.ok) throw Error('GitHub ha risposto ' + response.status + '.');
-  const { workflow_runs: runs = [] } = await response.json();
-  return runs.find(run => run.name === WORKFLOW) || null;
-}
-
-const sha = process.env.WORKERS_CI_COMMIT_SHA;
-if (!/^[0-9a-f]{40}$/.test(sha || '')) runTestsHere('commit sconosciuto.');
-const started = Date.now();
-for (;;) {
-  let run;
-  try {
-    run = await testRun(sha);
-  } catch (e) {
-    runTestsHere('GitHub non disponibile (' + e.message + ')');
+  if (!env.WORKERS_CI) {
+    scrivi('locale, controllo saltato (i test girano su GitHub).');
+    return 0;
   }
-  if (run?.status === 'completed') {
-    if (run.conclusion === 'success') {
-      console.log('deploy-gate: test verdi su GitHub per ' + sha.slice(0, 7) + ', si pubblica.');
-      process.exit(0);
-    }
-    console.error(
-      'deploy-gate: test su GitHub "' + run.conclusion + '" (' + run.html_url + '). Pubblicazione annullata.'
+  const inizio = ora();
+  const repo = env.GATE_REPO || 'retegramnews24/copilot';
+  const sha = env.WORKERS_CI_COMMIT_SHA || '';
+  const conosciuto = /^[0-9a-f]{40}$/.test(sha);
+
+  // L'ultima azione «Test» di questo commit; null se non c'è ancora; errore se GitHub non è utilizzabile.
+  async function giroSuGitHub() {
+    const risposta = await chiedi(
+      `https://api.github.com/repos/${repo}/actions/runs?head_sha=${sha}&per_page=20`,
+      {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'binottoland-deploy-gate' },
+        signal: AbortSignal.timeout(15000)
+      }
     );
-    process.exit(1);
+    if (!risposta.ok) throw Error('GitHub ha risposto ' + risposta.status + '.');
+    const { workflow_runs: giri = [] } = await risposta.json();
+    return giri.find(giro => giro.name === WORKFLOW) || null;
   }
-  if (Date.now() - started > WAIT_MS)
-    runTestsHere(
-      run ? 'test su GitHub ancora in corso dopo 12 minuti.' : 'nessun test su GitHub per questo commit.'
-    );
-  console.log(
-    'deploy-gate: ' + (run ? 'test su GitHub in corso' : 'test su GitHub non ancora partiti') + ', attendo…'
-  );
-  await new Promise(resolve => setTimeout(resolve, POLL_MS));
+  const finito = giro => giro?.status === 'completed';
+  function esito(giro) {
+    if (giro.conclusion === 'success') {
+      scrivi('test verdi su GitHub per ' + sha.slice(0, 7) + ', si pubblica.');
+      return 0;
+    }
+    scrivi(`test su GitHub "${giro.conclusion}" (${giro.html_url}). Pubblicazione annullata.`);
+    return 1;
+  }
+
+  let motivo = 'commit sconosciuto.';
+  while (conosciuto) {
+    let giro;
+    try {
+      giro = await giroSuGitHub();
+    } catch (e) {
+      motivo = 'GitHub non disponibile (' + e.message + ')';
+      break;
+    }
+    if (finito(giro)) return esito(giro);
+    if (ora() - inizio >= ATTESA_MS) {
+      motivo = giro ? 'test su GitHub ancora in corso.' : 'nessun test su GitHub per questo commit.';
+      break;
+    }
+    scrivi((giro ? 'test su GitHub in corso' : 'test su GitHub non ancora partiti') + ', attendo…');
+    await dormi(GIRO_MS);
+  }
+
+  scrivi(motivo + ' Eseguo i test qui.');
+  for (const script of PROVE_QUI) {
+    scrivi('npm run ' + script);
+    if (lancia(script, env) !== 0) {
+      scrivi(`"npm run ${script}" non è passato. Pubblicazione annullata.`);
+      return 1;
+    }
+  }
+
+  // Intanto GitHub può aver finito, anche con le prove nel browser che qui mancano.
+  while (conosciuto) {
+    let giro;
+    try {
+      giro = await giroSuGitHub();
+    } catch {
+      break;
+    }
+    if (finito(giro)) return esito(giro);
+    if (!giro || ora() - inizio + GIRO_MS > TETTO_MS) break;
+    scrivi('i test qui passano, aspetto le pagine nel browser su GitHub…');
+    await dormi(GIRO_MS);
+  }
+  scrivi('i test qui sono passati (senza le pagine nel browser), si pubblica.');
+  return 0;
 }
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]))
+  process.exitCode = await cancello();
