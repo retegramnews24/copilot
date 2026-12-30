@@ -94,10 +94,13 @@ export function creaImpostazioni(opzioni, { mostra, cambiato }) {
     }
 
   // --- pad e frecce
+  // le voci di un gruppo chiuso hanno un posto ma non si possono scegliere: lo dice solo checkVisibility
+  const siVede = v => v.getClientRects().length > 0 && (v.checkVisibility?.() ?? true);
   const menu = opzioni.closest('.scheda'),
     voci = () =>
       [...menu.querySelectorAll('summary, button, input, select')].filter(
-        v => !v.disabled && v.getClientRects().length
+        // di una fila di livree conta solo quella scelta: con destra e sinistra si cambia
+        v => !v.disabled && siVede(v) && (v.type !== 'radio' || v.checked)
       );
   function scorri(verso) {
     const vive = voci(),
@@ -113,6 +116,10 @@ export function creaImpostazioni(opzioni, { mostra, cambiato }) {
       e.selectedIndex = (e.selectedIndex + verso + e.options.length) % e.options.length;
       e.dispatchEvent(new Event('change'));
       e.focus();
+    } else if (e.type === 'radio') {
+      const fila = [...menu.querySelectorAll(`input[name="${e.name}"]`)];
+      fila[(fila.indexOf(e) + verso + fila.length) % fila.length].click();
+      menu.querySelector(`input[name="${e.name}"]:checked`).focus();
     } else if (e.type === 'range') {
       e.value = Number(e.value) + verso * Number(e.step);
       e.dispatchEvent(new Event('input'));
@@ -138,6 +145,11 @@ export function creaImpostazioni(opzioni, { mostra, cambiato }) {
     },
     // le frecce su e giù cambiano voce invece di spostare il cursore
     tasto(e) {
+      const lato = { ArrowLeft: -1, ArrowRight: 1 }[e.code];
+      if (lato && document.activeElement?.type === 'radio') {
+        e.preventDefault();
+        return regola(lato);
+      }
       const verso = { ArrowUp: -1, ArrowDown: 1 }[e.code];
       if (!verso) return;
       e.preventDefault();

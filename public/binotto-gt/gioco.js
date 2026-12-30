@@ -25,11 +25,12 @@ import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=631a5c6c17';
+import { vestiAuto } from './modelli.js?v=1d7f3833b2';
+import { LIVREE, LIVREA_BASE, fotoLivrea, livreaEsiste } from './livree.js?v=002861e1e8';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=4247934cde';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=2fa405b5ef';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -37,8 +38,8 @@ import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
-import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
-import { creaCorsa } from './corsa.js?v=8602241f11';
+import { creaImpostazioni } from './impostazioni.js?v=d59acaf1a0';
+import { creaCorsa } from './corsa.js?v=04357c4fbd';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -54,6 +55,7 @@ const chiaveRecord = () =>
   (conSalite(pistaId) ? '-salite' : '') +
   (eNuova(autoId) ? '-pista' : '');
 const CHIAVE_AUTO = 'binotto-gt-auto';
+const CHIAVE_LIVREA = 'binotto-gt-livrea';
 const CHIAVE_PISTA = 'binotto-gt-pista';
 const CHIAVE_AIUTI = 'binotto-gt-aiuti';
 const CHIAVE_LIVELLO = 'binotto-gt-livello';
@@ -100,6 +102,8 @@ sporco.monta(scena);
 // il veicolo: come la pista
 let autoId =
   [parametri.get('auto'), multi ? null : leggi(CHIAVE_AUTO, null)].find(veicoloEsiste) || VEICOLO_BASE;
+// la livrea della GT, da soli (livree.js). In corsa per ora tutti con la menta: gli altri non saprebbero la mia
+let livreaId = [multi ? null : leggi(CHIAVE_LIVREA, null)].find(livreaEsiste) || LIVREA_BASE;
 // colori del personaggio: servono all'auto di riserva (auto3d.js), se il modello non arriva
 let look = {};
 try {
@@ -119,7 +123,7 @@ luci.monta(scena);
 function vesti() {
   sporco.vesti();
   disegno?.togli();
-  disegno = vestiAuto(autoId, renderer, { scocca: look.shirt, striscia: look.shorts });
+  disegno = vestiAuto(autoId, renderer, { scocca: look.shirt, striscia: look.shorts }, livreaId);
   scena.add(disegno.gruppo);
 }
 vesti();
@@ -317,8 +321,10 @@ function scriviPista() {
     : nomePista(pistaId) + (multi ? '' : ' · giro libero col cronometro');
   $('scelta-pista').value = pistaId;
   $('scelta-auto').value = autoId;
+  $('riga-livree').hidden = multi || autoId !== 'gt';
   // in alto, sotto i tasti: il circuito di adesso (in corsa anche la gara del campionato)
   $('circuito').textContent = (multi && corsa?.scrittaGara()) || nomePista(pistaId);
+  mostraLivrea();
 }
 function cambiaPista(id) {
   if (!pistaEsiste(id) || id === pistaId) return false;
@@ -396,6 +402,35 @@ $('scelta-auto').addEventListener('change', e => {
   cambiaAuto(e.target.value);
   e.target.blur();
 });
+// le livree della GT: una fila di foto che scorre; il cambio si vede subito e resta su questo dispositivo
+function cambiaLivrea(id) {
+  if (multi || !livreaEsiste(id) || id === livreaId) return false;
+  livreaId = id;
+  scrivi(CHIAVE_LIVREA, id);
+  const scelta = $('riga-livree').querySelector(`[value="${id}"]`);
+  scelta.checked = true;
+  mostraLivrea('smooth');
+  // in pausa la si guarda da fuori (riprendendo torna la propria vista), e appena arriva si ridisegna
+  if (inPausa && vista !== 3 && vista !== 0) mettiVista(0);
+  disegno.livrea(id).then(() => riposo.tocca(performance.now()));
+  return true;
+}
+// la foto scelta in mezzo alla fila; si muove solo la fila, non il menu
+function mostraLivrea(behavior = 'auto') {
+  const fila = $('riga-livree'),
+    foto = fila.querySelector(':checked')?.closest('label');
+  if (foto) fila.scrollTo({ left: foto.offsetLeft - (fila.clientWidth - foto.offsetWidth) / 2, behavior });
+}
+if (!multi) {
+  for (const { id, nome, numero } of LIVREE) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="livrea" value="${id}"><img src="${fotoLivrea(id)}" alt="" width="400" height="225" draggable="false"><span>${nome} <b>${numero}</b></span>`;
+    const i = l.querySelector('input');
+    i.checked = id === livreaId;
+    i.addEventListener('change', () => cambiaLivrea(id));
+    $('riga-livree').append(l);
+  }
+}
 $('scelta-pista').addEventListener('change', e => {
   cambiaPista(e.target.value);
   e.target.blur(); // le frecce tornano a guidare
@@ -1081,11 +1116,13 @@ window.binottoGT = {
     pulito: giro.pulito,
     vista,
     inGioco,
-    auto: autoId
+    auto: autoId,
+    livrea: livreaId
   }),
   auto: () => auto,
   corsa,
   cambiaAuto,
+  cambiaLivrea,
   modello: () => disegno.pronta,
   disegni: () => ({ ...renderer.info.render }),
   punti: () => renderer.getPixelRatio(),

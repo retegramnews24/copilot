@@ -139,43 +139,14 @@ giochi).
 - **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 
-- **Livree della GT di Binotto GT (decise dal proprietario, 30 dicembre 2026; in corso solo i disegni in Blender):** tre livree,
-  **Menta 46** (c'è già), **Azzurra 92**, **Binottodames 85** (la rosa: nome scelto dal proprietario, scritto anche sull'auto). Ispirate alle foto del proprietario ma senza marchi veri: solo Binotto, Sbinno e
-  Binottoland. La forma dell'auto non si tocca (`blender/gt_livree.py`, elenco `LIVREE`).
-  - **Azzurra 92:** azzurro acceso, tetto nero, cofano nero al centro con frecce e righe bianche, specchietti viola, ala nera con
-    scritta bianca, riflesso azzurro nei fari.
-  - **Binottodames 85:** muso e tetto bianchi, fianchi e coda magenta, cofano con fascia magenta e nera, specchietti e ala magenta, scritta
-    dell'ala chiara, riflesso rosa nei fari.
-  - **Menu:** sotto «Auto», solo con la GT, tre riquadri con foto e nome; cambio immediato, scelta salvata sul dispositivo.
-  - **Online:** l'auto la sceglie chi crea la corsa, la livrea **ognuno la sua**, fino al via; due uguali sono permesse; chi ha
-    l'app vecchia appare con la menta.
-  - **Peso:** all'avvio si scarica solo la menta, le altre quando servono; sul telefono disegni più piccoli.
-  - **Ordine:** prima l'Azzurra in Blender, poi col sì del proprietario la Binottodames; menu e corse online solo quando lo dice lui.
-  - **Azzurra: disegnata** (`textures/gt-livrea-azzurra.png`), **approvata** dal proprietario, non ancora nel gioco.
-  - **Binottodames: disegnata** (`textures/gt-livrea-binottodames.png`), **approvata**, non ancora nel gioco.
-  - **Argento 91: disegnata** (`textures/gt-livrea-argento.png`), **approvata**, non ancora nel gioco.
-  - **Nera 39: disegnata** (`textures/gt-livrea-nera.png`), **approvata**, non ancora nel gioco.
-  - **Arancio 11** (foto mandata dal proprietario dopo la Nera): **disegnata** (`textures/gt-livrea-arancio.png`), **approvata**, non
-    ancora nel gioco.
-  - **Gialla 19: disegnata** (`textures/gt-livrea-gialla.png`), **approvata**, non ancora nel gioco.
-  - **Viola 57: disegnata** (`textures/gt-livrea-viola.png`), **approvata**, non ancora nel gioco.
-  - **Rossa col drago 25: disegnata** (`textures/gt-livrea-rossa.png`; il drago è disegnato da noi, funzione `drago`), **approvata**, non
-    ancora nel gioco.
-  - **Quattro elementi 75: disegnata** (`textures/gt-livrea-elementi.png`), **approvata**, non ancora nel gioco.
-  - **Pennellate 38** (numero scelto dal proprietario): **disegnata** (`textures/gt-livrea-pennellate.png`), **approvata**, non ancora nel gioco.
-  - **Seb 5** (nome scelto dal proprietario; nera e rossa con la bandiera tedesca, chiesta dopo le undici):
-    **disegnata** (`textures/gt-livrea-seb.png`), **approvata**, non ancora nel gioco. Il 5 sta in un cerchio bianco con la striscia nera, rossa e oro
-    dietro (dalla sua immagine, senza lo stemma vero). Sta al posto della tabella del numero.
-  - **Le prime undici livree sono tutte disegnate e approvate** (30 dicembre 2026), sul ramo `claude/modest-sagan-aptq57`. Restano, solo quando lo dice
-    il proprietario: versioni leggere per il gioco (i PNG di lavoro sono 84 MB in tutto, 47 le Pennellate), cerchi e fari di colore
-    diverso, menu con le foto, corse online.
-  - **Nel gioco servirà anche:** cerchi bianchi dell'Arancio e colore dei fari, che non stanno nel disegno ma nel modello (`tinte` in `LIVREE`).
-  - **Dopo la Binottodames, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
-    senza marchi veri): argento con cofano nero e righe sottili (disegnata); nera con fiamme gialle e rosse in basso (disegnata); gialla fluo con tetto e
-    coda neri e retino a punti (disegnata); rossa con un drago dorato sulla fiancata (disegnata); viola con due righe rosa e arancio lungo la fiancata (disegnata).
-  - **Altre due** (foto del 30 dicembre 2026, nomi e numeri da scegliere): bianca coi quattro elementi disegnati a mano (acqua, fuoco,
-    foglie, terra; disegnata); tutta dipinta a pennellate verdi, azzurre, arancio e rosa (disegnata).
-    Con dodici livree il menu passa da tre riquadri a una fila che scorre.
+- **Livree della GT di Binotto GT (decise dal proprietario, 30 dicembre 2026):** dodici, tutte disegnate in Blender e approvate,
+  senza marchi veri: Menta 46, Azzurra 92, Binottodames 85, Argento 91, Nera 39, Arancio 11, Gialla 19, Viola 57, Rossa col drago 25,
+  Quattro elementi 75, Pennellate 38, Seb 5 (`docs/binotto-gt.md`, «Livree»).
+  - **Nel menu di chi gioca da solo, sul ramo `claude/modest-sagan-aptq57`** (non ancora su staging): fila di foto sotto «Auto», solo
+    con la GT, cambio immediato, scelta salvata sul dispositivo; con fari e cerchi del loro colore. **Aspetta la prova del
+    proprietario.**
+  - **Da fare, solo quando lo dice lui, le corse online:** l'auto la sceglie chi crea la corsa, la livrea **ognuno la sua** fino al via; due
+    uguali sono permesse; chi ha l'app vecchia appare con la menta. Fino ad allora in corsa hanno tutti la menta.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi

@@ -23,6 +23,8 @@ const FUORI = new Set(['vendor', 'lobby3d', 'personaggio', 'splash', 'zona', 'lu
 // dicembre 2026: «tutti i caricamenti a parte Zona e Lunapark all'inizio»). Le mosse del ping pong (pingpong.js) e
 // il resto della Lobby si caricano già all'avvio.
 const LOBBY_PRIMO_USO = /^lobby3d\/sounds\//;
+// le livree della GT oltre alla menta: si scaricano quando si scelgono (il proprietario, 30 dicembre 2026)
+const LIVREE_GT = /^binotto-gt\/livree\//;
 const CODICE = /\.(m?js|css|html)$/;
 const RIF =
   /["'(`]((?:\.{0,2}\/)?[\w./-]+\.(?:m?js|css|glb|gltf|bin|png|jpe?g|webp|gif|svg|mp3|ogg|wav|m4a|json|woff2?|wasm|txt))(\?v=[\w.-]*)?["')`]/g;
@@ -69,6 +71,7 @@ export function elenco(scelte = null) {
   const indirizzi = new Set();
   for (const f of file) {
     if (/\.html$/.test(f) || /(^|[\\/])_prova/.test(relative(pub, f))) continue;
+    if (LIVREE_GT.test(relative(pub, f).replaceAll('\\', '/'))) continue;
     // i file di codice si aggiungono come li chiamano gli altri (coi timbri), qui sotto; il resto così com'è
     if (!/\.(m?js|css)$/.test(f)) indirizzi.add(url(f));
   }

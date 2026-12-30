@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=f3b60225bf">
+<link rel="stylesheet" href="stile.css?v=120beff78a">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -63,6 +63,7 @@
     <h1>BINOTTO <i>GT</i></h1>
     <p id="sottotitolo">Autodromo Binotto · giro libero col cronometro</p>
     <label id="riga-auto" class="riga-pista">Auto <select id="scelta-auto" aria-label="Auto"></select></label>
+    <div id="riga-livree" role="radiogroup" aria-label="Livrea" hidden></div>
     <label id="riga-pista" class="riga-pista">Pista <select id="scelta-pista" aria-label="Pista"></select></label>
     <div id="opzioni" hidden>
       <label><input type="checkbox" id="abs" checked> ABS (le ruote non si bloccano in frenata)</label>
@@ -139,6 +140,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=ce01d49920"></script>
+<script type="module" src="gioco.js?v=d0a1600956"></script>
 </body>
 </html>
