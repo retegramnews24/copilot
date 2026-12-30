@@ -28,7 +28,7 @@ giochi).
   testa). Provato col telefono simulato e dal computer. **Da provare** sul telefono dentro Telegram.
 - **Vista alle macchinette corretta su `staging` (30 dicembre 2026):** chi arriva «dagli occhi» a distributori, slot, roulette, blackjack,
   air hockey, bowling e freccette vede la vista del gioco (prima restava quella della Lobby, troppo vicina o girata altrove); andando
-  via torna «dagli occhi». Provato col telefono simulato, gioco per gioco. **Da provare** sul telefono dentro Telegram.
+  via torna «dagli occhi». Lì il tasto «👁» è nascosto (non serve), tranne al ping pong. Provato col telefono simulato, gioco per gioco. **Da provare** sul telefono dentro Telegram.
 - **Record di Binotto GT corretti su `staging` (16.28, sì del proprietario, 30 dicembre 2026), su `main` il guasto c'è ancora:** serve un
   rilascio. I tempi finivano nei record vecchi per ogni veicolo e pista; ora quelli nuovi ripartono da zero. Quelli dei giorni del
   guasto restano nelle chiavi vecchie. Chi ha già un buon tempo salvato sul telefono deve batterlo perché vada nella classifica.

@@ -891,6 +891,11 @@ export function buildMachines(kit) {
   // ritirare il prodotto. Se esci dal club il prodotto si butta e la macchinetta torna libera.
   const myOrders = new Map(); // macchinetta → {k, n} dei tuoi ordini lasciati
   let myPlay = null; // l'ultimo ordine fatto alla macchinetta che stai usando
+  // «👁» (nella Plancia) alle macchinette non fa niente, la vista è la loro: si nasconde, tranne al ping pong che lo usa
+  const mostraOcchio = si => {
+    const occhio = el.querySelector('.l3d-pdx button[aria-pressed]');
+    if (occhio) occhio.hidden = !si;
+  };
   function enterMachine(m) {
     const machine = machineOf(m);
     // le mani: la lattina di birra va nella sinistra (come la cola), il resto nella destra
@@ -905,6 +910,7 @@ export function buildMachines(kit) {
     // alla slot che sta finendo il giro di un altro: si ferma subito, così si gioca
     if (isSlot(m) && machine.state() !== 'scegli') machine.reset();
     kit.vendMode = true;
+    mostraOcchio(isPingpong(m));
     resetMovement();
     kit.me.root.visible = false;
     actB.hidden = true;
@@ -934,6 +940,7 @@ export function buildMachines(kit) {
     )
       myOrders.set(kit.atMachine, { k: myPlay.k, n: myPlay.n });
     kit.vendMode = false;
+    mostraOcchio(true);
     kit.atMachine = null;
     vendExit.hidden = true;
     kit.me.root.visible = true;
