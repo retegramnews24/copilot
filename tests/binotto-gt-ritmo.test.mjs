@@ -1,6 +1,7 @@
 // Binotto GT, movimento regolare (docs/binotto-gt.md): a ogni frequenza dello schermo il mondo avanza a passi uguali.
 import assert from 'node:assert/strict';
-import { creaMezzo, creaNitidezza, creaRiposo, creaRitmo } from '../public/binotto-gt/ritmo.js';
+import { creaMezzo, creaRiposo, creaRitmo } from '../public/binotto-gt/ritmo.js';
+import { creaNitidezza } from '../public/nitidezza.js';
 import { pistaDa, tieniPiste } from '../public/binotto-gt/circuiti.js';
 
 const PASSO = 1 / 240,
@@ -119,6 +120,30 @@ for (const hz of [60, 72, 90]) {
   const n = creaNitidezza();
   n.tetto(1.5);
   for (let i = 1; i < 40; i++) assert.ok(!n.guarda(400, i * 400));
+}
+// la stessa regola nella Lobby 3D: chi sta fermo va a 30, chi si muove a 60. Passando dall'uno all'altro i tempi lunghi del riposo
+// non sembrano fatica, e chi fatica davvero scende anche se si ferma ogni tanto
+{
+  const lobby = costa => {
+    const n = creaNitidezza();
+    n.tetto(1.5);
+    let ora = 1000,
+      minimo = 1.5;
+    while (ora < 91000) {
+      const voluto = ora % 9000 < 3000 ? 1000 / 30 : 1000 / 60, // tre secondi fermo, sei in giro
+        dt = Math.max(voluto, Math.ceil(costa(n.punti) / 16.67) * 16.67);
+      ora += dt;
+      n.guarda(dt, ora, voluto);
+      minimo = Math.min(minimo, n.punti);
+    }
+    return minimo;
+  };
+  assert.equal(
+    lobby(() => 9),
+    1.5,
+    'fermarsi non abbassa la nitidezza'
+  );
+  assert.ok(lobby(p => 2 + 19 * (p / 1.5) ** 2) < 1.5, 'la scheda video fatica: meno punti anche nella Lobby');
 }
 
 // cambiando pista restano in memoria solo quelle chieste

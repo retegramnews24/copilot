@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { isTouchDevice } from '../touch-device.js?v=5806c563b0';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
+import { guardato } from './vedi.js?v=f5aa2c7c7c';
 import { paintPlayfield, paintBackglass } from './flipper-art.js?v=bfd8725542';
 import { paintPlayfieldGT, paintBackglassGT } from './gt-art.js?v=0105a1455e';
 import * as GP from '../flipper/physics.js?v=5df820844a';
@@ -202,6 +203,7 @@ export function buildFlipper(
       );
       screen.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.max.z + 0.001);
       gltf.scene.add(screen);
+      art.vistoDmd = guardato(screen);
       display.material = new THREE.MeshBasicMaterial({ color: '#120600' });
       // vetro dipinto del tabellone (collage della gara di notte) con la cornice di lampadine
       const glass = new THREE.Mesh(
@@ -210,6 +212,7 @@ export function buildFlipper(
       );
       glass.position.set(screen.position.x, screen.position.y + 0.414, bb.max.z + 0.014); // davanti alle luci del modello
       gltf.scene.add(glass);
+      art.visto = guardato(glass);
     }
     {
     }
@@ -862,7 +865,8 @@ export function buildFlipper(
       }
       // vetro del tabellone: punteggio grande che sale in diretta, con un lampo quando arrivano punti
       // (in partita 30 volte al secondo, in attesa 12: il giro di lampadine si vede lo stesso)
-      if (tt - art.lastBg > (g ? 1 / 30 : 1 / 12)) {
+      // solo se il tabellone si vede (guardato)
+      if (tt - art.lastBg > (g ? 1 / 30 : 1 / 12) && (!art.visto || art.visto())) {
         const dt = tt - art.lastBg;
         art.lastBg = tt;
         let info;
@@ -929,7 +933,8 @@ export function buildFlipper(
             e.score.toLocaleString('it-IT'),
             art.topIndex + 1 + '. ' + e.name.toUpperCase().slice(0, 20)
           );
-        else drawDmd(Math.floor(tt * 2.5) % 2 ? 'INSERT COIN' : '', PLAY_TEXT + ' · 5 PALLINE');
+        else if (!art.vistoDmd || art.vistoDmd())
+          drawDmd(Math.floor(tt * 2.5) % 2 ? 'INSERT COIN' : '', PLAY_TEXT + ' · 5 PALLINE');
       }
       // display
       const now = performance.now();

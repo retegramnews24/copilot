@@ -11,8 +11,9 @@ import * as THREE from 'three';
 import { makeCharacter } from '../personaggio/personaggio.js?v=000cb33fa4';
 import { readLook } from '../appearance.js?v=44261e149e';
 import { FISICA as F, TIRO, creaTiratore, misuraMano, preparaTiratore } from './bowling-tiro.js?v=a6cf15870a';
+import { vedi } from './vedi.js?v=f5aa2c7c7c';
 import { BOWL, postiBirilli, postiPalle } from './bowling-misure.js?v=7b46a3a3d0';
-import { SALA_BOWLING } from './sala-bowling.js?v=49a8b7bd63';
+import { SALA_BOWLING } from './sala-bowling.js?v=db0a08d2e2';
 import { aChePunto, finita, punteggio } from '../bowling-regole.js?v=c9fcf0cf0f';
 import { disegnaSchermo, disegnaTablet } from './bowling-schermi.js?v=58f24fdcc4';
 
@@ -611,7 +612,7 @@ export function createBowling({
   function scriviTasti() {
     const T = io()?.T;
     // il menu: davanti al tablet, e a partita finita per giocarne un'altra
-    menu.hidden = !(seduto && (modo === 'menu' || (modo === 'partita' && srv?.partita?.fase === 'fine')));
+    vedi(menu, !(seduto && (modo === 'menu' || (modo === 'partita' && srv?.partita?.fase === 'fine'))));
     if (!menu.hidden) {
       const p = srv?.partita,
         s = srv?.sala;
@@ -628,11 +629,11 @@ export function createBowling({
     const s = srv?.sala,
       creo = s?.da === myId();
     const inSala = seduto && modo === 'sala' && !!s;
-    salaTasti.hidden = !inSala;
-    salaFormato.hidden = !(inSala && creo);
-    salaSquadre.hidden = !(inSala && s.squadre);
+    vedi(salaTasti, !inSala);
+    vedi(salaFormato, !(inSala && creo));
+    vedi(salaSquadre, !(inSala && s.squadre));
     if (inSala) {
-      bVia.hidden = !creo;
+      vedi(bVia, !creo);
       bVia.disabled = !!s.perche;
       [...salaFormato.children].forEach((b, k) =>
         b.classList.toggle('l3d-oro', [0, 2, 3, 4][k] === s.squadre)
@@ -657,10 +658,11 @@ export function createBowling({
     }
     const gioco = seduto && (modo === 'solo' || modo === 'partita') && !!T;
     const mioTurno = gioco && toccaAMe();
-    tiro.hidden = !mioTurno || !(T.fase === 'pronto' || T.fase === 'rincorsa');
-    effetto.hidden = tiro.hidden;
+    vedi(tiro, !mioTurno || !(T.fase === 'pronto' || T.fase === 'rincorsa'));
+    vedi(effetto, tiro.hidden);
     if (!tiro.hidden) {
-      bSx.hidden = bDx.hidden = T.fase !== 'pronto';
+      vedi(bSx, T.fase !== 'pronto');
+      vedi(bDx, T.fase !== 'pronto');
       bTira.textContent =
         T.fase === 'pronto'
           ? 'Vai' + (touch ? '' : ' (Spazio)')
@@ -678,7 +680,7 @@ export function createBowling({
     }
   }
   function scriviInfo() {
-    info.hidden = !seduto;
+    vedi(info, !seduto);
     if (!seduto) return;
     let t = 'Bowling · pista ' + (pistaScelta + 1);
     const s = srv?.sala,
@@ -945,7 +947,8 @@ export function createBowling({
     for (const g of giocatori.values()) g.T?.aggiorna(dt);
     // le piste: fisica, palla in mano, ritorno delle palle
     const s = sala();
-    let rombe = 0;
+    let rombe = 0,
+      mosso = false; // una pista è cambiata in questo giro
     const vista = pistaVista();
     for (const P of piste) {
       if (P.tiro) {
@@ -984,9 +987,10 @@ export function createBowling({
       if (P.attivo > 0) {
         P.attivo -= dt;
         disegnaPista(P, dt);
+        mosso = true;
       }
     }
-    if (piste.some(P => P.attivo > -dt)) {
+    if (mosso) {
       s.palle.instanceMatrix.needsUpdate = true;
       for (const m of s.birilli) m.instanceMatrix.needsUpdate = true;
       // le 40 palle sono un pezzo solo: three lo disegna solo se la sfera che le contiene è in vista, e quella sfera
@@ -997,9 +1001,14 @@ export function createBowling({
     rigaMira();
     if (seduto) telecamera(dt);
     if (esitoT > 0 && (esitoT -= dt) <= 0) esito.hidden = true;
-    scriviInfo();
-    scriviTasti();
+    // in piedi non c'è niente da scrivere (alzandosi un'ultima volta, per nascondere tutto)
+    if (seduto || scritto) {
+      scriviInfo();
+      scriviTasti();
+    }
+    scritto = seduto;
   }
+  let scritto = true;
 
   // ---------- i posti (per macchinette.js): uno al tablet di ogni pista ----------
   const spots = piste.map(P => ({

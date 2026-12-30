@@ -4,7 +4,7 @@ import { inZone } from './corridor.js?v=d11fffe7f8';
 import { inLuna } from './lunapark-door.js?v=39fe36dbfb';
 import { inSecurity } from './security-room.js?v=a498de6ad0';
 import { creaControlloProgrammi } from './programmi-rotti.js?v=7921a505cf';
-import { livelloGrafica } from './grafica.js?v=612bf61d9c';
+import { livelloGrafica } from './grafica.js?v=293d2618fb';
 import { inBowling } from './bowling-misure.js?v=7b46a3a3d0';
 
 // Un punto dentro ogni sala per il giro di prova sotto la schermata di caricamento (prepara, qui sotto). Zona e

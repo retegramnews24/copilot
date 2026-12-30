@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import * as R from '../freccette-regole.js?v=83eb097f83';
 import * as V from '../freccette-volo.js?v=5ac5b2bf11';
+import { vedi } from './vedi.js?v=f5aa2c7c7c';
 import { ANGOLO } from './sala-freccette.js?v=53e30c21a4';
 
 const { H_BULL, Z_FACCIA, Z_CONTORNO, Z_OCHE, G } = V;
@@ -352,16 +353,16 @@ export function createFreccette({
     const s = srv?.sala,
       p = srv?.partita,
       mia = s?.da === myId();
-    const vedi = new Set();
-    if (seduto && modo === 'menu') vedi.add(menu);
-    if (seduto && modo === 'soloMenu') vedi.add(soloRiga).add(soloGioco);
+    const mostra = new Set();
+    if (seduto && modo === 'menu') mostra.add(menu);
+    if (seduto && modo === 'soloMenu') mostra.add(soloRiga).add(soloGioco);
     if (seduto && modo === 'sala' && s) {
-      if (mia) vedi.add(salaGioco).add(salaFormato);
-      if (s.squadre) vedi.add(salaSquadre);
-      vedi.add(salaTasti);
+      if (mia) mostra.add(salaGioco).add(salaFormato);
+      if (s.squadre) mostra.add(salaSquadre);
+      mostra.add(salaTasti);
     }
-    if (seduto && (modo === 'solo' || inPartita())) vedi.add(giocoRiga);
-    for (const r of tutteLeRighe) r.hidden = !vedi.has(r);
+    if (seduto && (modo === 'solo' || inPartita())) mostra.add(giocoRiga);
+    for (const r of tutteLeRighe) vedi(r, !mostra.has(r));
     // il bersaglio occupato da un altro, o una partita a cui non partecipo
     const occupato = (srv?.bersaglio && srv.bersaglio !== myId()) || (p?.fase === 'gioco' && mioLato() < 0);
     bSolo.disabled = !!occupato;
@@ -373,17 +374,17 @@ export function createFreccette({
       b301.classList.toggle('scelto', s.gioco === 301);
       bFormati.forEach((b, i) => b.classList.toggle('scelto', [0, 2, 3, 4][i] === s.squadre));
       bSquadre.forEach((b, k) => {
-        b.hidden = k >= s.squadre;
+        vedi(b, k >= s.squadre);
         b.classList.toggle('scelto', s.giocatori.find(g => g.id === myId())?.squadra === k);
       });
-      bVia.hidden = !mia;
+      vedi(bVia, !mia);
       bVia.disabled = !!s.perche;
     }
     bTira.disabled = !possoTirare();
     bTira.textContent = toccaAMe() ? 'Tira (Spazio)' : 'Aspetta…';
   }
   function scriviInfo() {
-    info.hidden = !seduto;
+    vedi(info, !seduto);
     if (!seduto) return;
     let t = '';
     const s = srv?.sala,
@@ -822,10 +823,14 @@ export function createFreccette({
       const m = miraVera();
       mirino3d.position.set(m.x, H_BULL + m.y, Z_FACCIA + 0.004);
     }
-    copiaTv.hidden = !(seduto && gioca());
+    vedi(copiaTv, !(seduto && gioca()));
     if (esitoT > 0 && (esitoT -= dt) <= 0) esito.hidden = true;
-    scriviTutto();
+    // in piedi solo lo schermo a muro (alzandosi un'ultima volta tutto, per nascondere i tasti)
+    if (seduto || scritto) scriviTutto();
+    else scriviSchermo();
+    scritto = seduto;
   }
+  let scritto = true;
 
   // ---------- il posto (per macchinette.js): uno alla pedana ----------
   const spots = [

@@ -17,6 +17,7 @@ jukebox con i dischi dentro che si muovono e si possono scegliere le canzoni»; 
   nelle casse come per la radio»): uguale in tutte le sale e nei corridoi, tranne al cinema e nella sala poker. Appena si
   mette una canzone la radio tace da sola; torna quando il jukebox ha finito. Nel Lunapark resta la radio.
 - «Salta» e «Spegni» li può usare chiunque è nella sala. Volume personale, ricordato sul dispositivo.
+  A volume zero e lontano dal jukebox il video non si scarica; tornando riparte al secondo giusto.
 - **Gratis** (deciso dal proprietario, 24 dicembre 2026). Al massimo 3 canzoni in coda a testa e 20 in tutto: scelta di
   Claude, detta al proprietario.
 

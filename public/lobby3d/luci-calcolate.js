@@ -11,7 +11,7 @@
 // I pezzi si riconoscono dalla chiave: nome, numero di punti e scatola nel mondo al centimetro. Se il codice di una
 // sala cambia, un pezzo che non torna resta com'era (luci del gioco) finché non si rifà il calcolo.
 import * as THREE from 'three';
-import { livelloGrafica } from './grafica.js?v=612bf61d9c';
+import { livelloGrafica } from './grafica.js?v=293d2618fb';
 import { BOWL } from './bowling-misure.js?v=7b46a3a3d0';
 import { leggi } from './luci-file.js?v=90b4152598';
 import { creaUnione } from './unisci-sale.js?v=9b27a3469d';

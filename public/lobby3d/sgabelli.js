@@ -1,7 +1,7 @@
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import * as THREE from 'three';
 import { targhette } from './plancia.js?v=30f0f0f653';
-import { vedi, scrivi } from './vedi.js?v=a9002036de';
+import { vedi, scrivi } from './vedi.js?v=f5aa2c7c7c';
 
 export function buildStools(kit) {
   const { actB, app, bacheca, box, brassTrim, collide, dock, launch, scene, spots, std, touch } = kit;

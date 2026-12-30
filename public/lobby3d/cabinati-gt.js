@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { AUTODROMO } from '../binotto-gt/autodromo.js?v=1958518afd';
+import { guardato } from './vedi.js?v=f5aa2c7c7c';
 import { lineaDiMezzo } from '../binotto-gt/linea.js?v=8d76bd1bb7';
 
 export const GT_KEY = 'binotto-gt';
@@ -237,8 +238,9 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
       sch.video.generateMipmaps = false;
       sch.video.minFilter = THREE.LinearFilter;
     }
+    // (material.needsUpdate non serve: c'è sempre un'immagine, il programma grafico resta lo stesso. Prima si rifacevano i
+    // conti del materiale a ogni fotogramma dal vivo)
     sch.mesh.material.map = sch.video || sch.t;
-    sch.mesh.material.needsUpdate = true;
     return sch.video;
   }
   // ---- disegno degli schermi
@@ -347,6 +349,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     const seduti = peers.filter(u => u.clubPose?.station === GT_KEY);
     const accesa = Math.floor(Date.now() / 600) % 2 === 0;
     for (const sch of schermi) {
+      if (!sch.visto()) continue; // lo schermo non si vede: si ridisegna appena torna in vista
       const chi = seduti.find(u => (u.clubPose.slot | 0) === sch.k);
       if (RALLY_CAB.includes(sch.k)) {
         const chiave = 'rally' + (chi ? chi.name : accesa);
@@ -467,6 +470,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
         mesh.applyMatrix4(m);
         scene.add(mesh);
         schermi[k].mesh = mesh;
+        schermi[k].visto = guardato(mesh);
         schermi[k].chiave = '';
       });
     }

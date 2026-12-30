@@ -576,7 +576,7 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 
 ## Nitidezza automatica (30 dicembre 2026, sì del proprietario; Area 16, 16.1)
 
-- **Cosa fa** (`ritmo.js`, `creaNitidezza`): mentre si guida, se il computer non tiene i 60 fotogrammi al secondo (media oltre 20,8 ms
+- **Cosa fa** (`public/nitidezza.js`, `creaNitidezza`, comune con la Lobby 3D): mentre si guida, se il computer non tiene i 60 fotogrammi al secondo (media oltre 20,8 ms
   per due secondi) si disegnano meno punti, un decimo alla volta, fino a 6 decimi del dettaglio scelto e mai sotto 0,75. Dopo 6
   secondi buoni risale. Chi tiene il ritmo vede tutto come prima. Il dettaglio scelto nel menu non cambia.
 - **Come nella Lobby 3D** (`lobby3d/grafica.js`), con due differenze: prima di dire che scendere non serve prova fino a tre decimi (a

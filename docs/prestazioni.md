@@ -474,6 +474,28 @@ giri 2-4 (`6720bfa`), Telegram per computer, schermo 3440×1440 a 144 Hz.
   (10,4 MB) arrivano dopo (`docs/finiture-lobby.md`). Con una rete da 12 Mbit/s, senza scheda video: schermata chiusa a 95 secondi
   invece di 106, piste tutte arrivate 18 secondi dopo. Aperte subito, senza averle già: Monaco, Austin e il porto dei kart partono.
 
+## Lobby, giro 4 dell'Area 16 (30 dicembre 2026, su `staging`): aspetto identico
+
+- **Film (16.13).** Il film acceso non tiene più sveglia tutta la Lobby: il riposo a 30 fotogrammi si salta solo nel cinema,
+  davanti alla sua porta e in sala giochi (ologramma). I colori del film si leggono solo lì (prima 6-7 volte al secondo in ogni
+  sala, 2,4 ms al secondo). **Chiudendo la Lobby il film si ferma** (prima continuava a scaricarsi); riaprendola riprende.
+- **Jukebox (16.14).** Con il volume a zero e a più di 10 m il video non si scarica; tornando riparte al secondo giusto. Solo a
+  brano già partito, perché il primo telefono pronto lo fa partire per tutti. Con il volume acceso non cambia niente.
+- **Schermi da fermi (16.15).** `guardato()` in `vedi.js`: slot moderne, tabelloni dei flipper e scritte dei cabinati di guida si
+  ridisegnano solo se il pezzo è stato davvero disegnato. Di spalle le quattro slot passano da 26 disegni al secondo a zero.
+  Bowling: birilli e palle si rimandano alla scheda video solo quando si muovono (prima a ogni fotogramma, da fermi).
+  Bowling, freccette, poker e bar: le scritte si toccano solo quando cambiano.
+- **Cabinati di guida (16.18).** Le auto sono le stesse per tutti gli schermi: con 4 in corsa 4 auto in memoria, non 16.
+- **Nitidezza della Lobby.** Usa la regola di Binotto GT (`public/nitidezza.js`, comune): a 60 Hz provava un decimo solo e si
+  arrendeva, ora arriva a tre prima di dire che non serve. Passando da fermo (30) a in giro (60) i tempi non si mescolano.
+- **Bagliore (solo Alta).** La scena va sempre nella stessa delle due immagini intermedie, quindi lo smussamento serve a una sola:
+  circa 48 byte di memoria video in meno per ogni punto dello schermo. Immagini uguali punto per punto.
+- **Porte (`portali.js`).** Stessi conti senza oggetti di mezzo: 400 inquadrature e 4.465 pezzi, zero differenze. Guadagno
+  piccolo: da 24 a 22 ms al secondo. Resta il lavoro più lungo della Lobby fuori dal disegno.
+- **Lasciati com'erano, coi numeri.** Persone e sala poker (16.17): con 16 persone circa 0,2 ms a fotogramma; saltare la posa farebbe
+  fare scatti. Luci (16.16): si toglierebbero al massimo 3 luci su 15, cambiando l'aspetto.
+- Misure in un browser senza scheda video: valgono i conti e i confronti, non i fotogrammi al secondo di un telefono.
+
 ## Proposte, dalla più utile
 
 1. **Compressione dei modelli (meshopt) e delle texture (KTX2/Basis)** con `gltfpack`, in uno script che li rifà

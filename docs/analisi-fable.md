@@ -2692,8 +2692,10 @@ misurando su un telefono o su una scheda video.
 - **Giro 3, avvio (30 dicembre 2026, su `staging`):** 16.12 fatto per intero, 16.9 fatto (il peso esce dal codice d'avvio, non
   dall'avvio), 16.10 solo i doppi: la priorità bassa non serve finché la barra aspetta i giochi. Numeri in `docs/prestazioni.md`,
   «Avvio, giro 3». 16.8 fatto dopo, col sì del proprietario (30 dicembre 2026).
-- **Prossimo: giro 4**, Lobby (16.13, 16.14, 16.15, 16.17, 16.18; 16.16 per ultimo). Da aggiungere: la regola della nitidezza della
-  Lobby, che a 60 Hz rinuncia dopo un decimo solo.
+- **Giro 4, Lobby (30 dicembre 2026, su `staging`):** fatti 16.13, 16.14 (solo volume a zero), 16.15 e 16.18 (auto comuni), più la
+  nitidezza della Lobby. Non fatti: 16.17 (guadagno trascurabile, rischio di scatti) e 16.16 (al massimo 3 luci su 15, cambia
+  l'aspetto). Numeri: `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16». Resta aperta la pista giusta per chi guarda un cabinato
+  (`docs/stato.md`, domande aperte).
 
 ### 16.C La risposta di Fable
 

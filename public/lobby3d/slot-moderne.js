@@ -27,6 +27,7 @@ import {
   bonusPlay,
   modernWin
 } from '../slot-moderne-rules.js?v=c0bc017803';
+import { guardato } from './vedi.js?v=f5aa2c7c7c';
 import { createScreenArt, neon, goldText } from './slot-moderne-schermi.js?v=fb8811441e';
 import { THEMES, LAYOUT, canvasTexture, fitFont, rr, tile } from './slot-moderne-disegni.js?v=96ed9713d1';
 
@@ -1030,6 +1031,11 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
     }
 
     let redraw = 0;
+    const schermi = [];
+    for (const o of [parts.schermo, parts.schermo_alto])
+      o?.traverse(m => m.isMesh && schermi.push(guardato(m)));
+    // (tutti interrogati, non solo fino al primo sì: ognuno ricomincia a contare da qui)
+    const inVista = () => schermi.map(visto => visto()).includes(true);
     function update(dt) {
       clock += dt;
       lightButtons();
@@ -1057,8 +1063,9 @@ export function createModernSlots(gltf, { sound = () => {}, audio = () => null, 
         }
       }
       if (!spin) {
-        // fermo: lo schermo si ridisegna 7 volte al secondo (le lampadine che corrono, il saldo, i giri gratis)
-        if ((redraw -= dt) < 0) {
+        // fermo: lo schermo si ridisegna 7 volte al secondo (le lampadine che corrono, il saldo, i giri gratis), se si
+        // vede; se no appena torna in vista
+        if ((redraw -= dt) < 0 && inVista()) {
           redraw = 0.14;
           drawScreen();
         }

@@ -16,25 +16,32 @@ giochi).
   memoria delle piste, nitidezza automatica). **Giro 2 fatto** (prove più svelte, bilancia del peso,
   cancello di pubblicazione più severo). **Giro 3 fatto** (avvio: file più leggeri e piste
   fuori dalla barra, `docs/prestazioni.md`, «Avvio, giro 3»).
-  **Prossimo: giro 4**, Lobby (16.13-16.18). Dopo l'Area 16 si passa ad altro.
+  **Giro 4 fatto** (Lobby, `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16»). I giri di Fable sono finiti:
+  restano le domande aperte qui sotto. Poi si passa ad altro.
 - **Record di Binotto GT corretti su `staging` (16.28, sì del proprietario, 30 dicembre 2026), su `main` il guasto c'è ancora:** serve un
   rilascio. I tempi finivano nei record vecchi per ogni veicolo e pista; ora quelli nuovi ripartono da zero. Quelli dei giorni del
   guasto restano nelle chiavi vecchie. Chi ha già un buon tempo salvato sul telefono deve batterlo perché vada nella classifica.
 - **Nitidezza automatica di Binotto GT (16.1, sì del proprietario, su `staging`):** `docs/binotto-gt.md`. **Da provare:** un giro
-  dall'abitacolo sul portatile, a dettaglio Alto. La regola della Lobby 3D rinuncia dopo un decimo solo: a 60 Hz può non bastare, da
-  rivedere nel giro 4.
+  dall'abitacolo sul portatile, a dettaglio Alto. Dal giro 4 la Lobby 3D usa la stessa regola
+  (`public/nitidezza.js`).
 - **Air hockey corretto su `staging` (sì del proprietario, 30 dicembre 2026):** il computer non blocca più il disco nel suo angolo
   (visto solo al livello della prova, mai a quello del gioco)
   (`docs/air-hockey.md`). Era anche il motivo per cui ogni tanto cadeva la sua prova.
 - **Da provare su `staging` (giro 3):** da un iPhone, Lobby 3D con grafica Media o Alta: le luci delle sale, sala poker compresa,
   devono essere come prima (immagini passate da `.png` a `.webp`, provate solo in Chrome).
+- **Da provare su `staging` (giro 4), sul telefono:** accendere un film, uscire dal cinema e girare per la Lobby; chiudere e riaprire
+  la Lobby (il film si ferma e riprende); jukebox a volume zero dall'atrio, poi tornarci; slot e flipper guardati dopo
+  essersi girati; un amico che gioca a un cabinato di guida.
+- **Domanda aperta (16.18): chi guarda un cabinato GT vede sempre l'Autodromo**, anche se l'amico corre a Monza (l'auto si muove
+  sulle misure di Monza dentro un'altra pista). Mostrare la pista giusta ferma la Lobby di chi guarda circa 1 secondo quando
+  comincia (2 al Nordschleife), misurato nel cloud. In alternativa la pianta della pista coi puntini, senza fermata.
 - **Domande aperte dell'Area 16:** nitidezza automatica anche per il biliardo;
   confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
   vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.
 - **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta,
   menu e pausa di Binotto GT a riposo, nitidezza automatica, record corretti,
   prove in parallelo, bilancia del peso, cancello nuovo,
-  disco bloccato dell'air hockey, file dell'avvio più leggeri, piste fuori dalla barra.
+  disco bloccato dell'air hockey, file dell'avvio più leggeri, piste fuori dalla barra, Lobby più leggera (giro 4).
   Si aspetta la prova del proprietario sul portatile («poi lo provo»); per `main` serve il suo sì.
 - **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
   `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono

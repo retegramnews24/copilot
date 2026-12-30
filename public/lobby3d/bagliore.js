@@ -87,6 +87,12 @@ export function creaBagliore({
           // smussamento del disegno in mezzi decimali fa la media prima della resa «da cinema» e lì non basta)
           fxaa = new ShaderPass(FXAAShader);
           composer.addPass(fxaa);
+          // La scena si disegna sempre nella seconda immagine, l'unica con lo smussamento: nella prima passa solo un foglio
+          // grande quanto lo schermo, che non ha bordi (30 dicembre 2026; prima i passaggi erano dispari, le due immagini si
+          // scambiavano a ogni fotogramma e lo smussamento, 48 byte a punto, serviva a tutte e due)
+          fxaa.needsSwap = false;
+          composer.renderTarget1.samples = 0;
+          composer.renderTarget1.depthBuffer = false;
         }
       )
       .catch(() => {}); // senza i pezzi si disegna come la grafica Media
@@ -134,7 +140,7 @@ export function creaBagliore({
     }
     if (!carica) prepara();
     // programmi già pronti per l'immagine intermedia (preparati sotto la schermata di caricamento): subito acceso
-    if (composer && !caldo && !scaldando && pronti() === composer.renderTarget1)
+    if (composer && !caldo && !scaldando && pronti() === composer.renderTarget2)
       caldo = intermediPronti = true;
     if (composer && !caldo && !scaldando) {
       // la misura giusta subito (i programmi si preparano su questa immagine), poi i programmi delle sale
@@ -154,7 +160,7 @@ export function creaBagliore({
 
   // l'immagine intermedia su cui si disegna con la Alta (luci.js ci prepara sopra i programmi), o null
   function bersaglio() {
-    return (livelloOra || livello()) === 'alta' && composer ? composer.renderTarget1 : null;
+    return (livelloOra || livello()) === 'alta' && composer ? composer.renderTarget2 : null;
   }
 
   function libera() {

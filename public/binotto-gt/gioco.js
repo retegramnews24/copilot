@@ -30,7 +30,8 @@ import { leggiStrumenti } from './strumenti.js?v=032f92bb79';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
 import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=1fafa43378';
-import { creaMezzo, creaNitidezza, creaRiposo, creaRitmo } from './ritmo.js?v=abdeab593b';
+import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
+import { creaNitidezza } from '../nitidezza.js?v=24fc33a605';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
 import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
@@ -187,7 +188,7 @@ function scritteVideo() {
 }
 // col menu davanti si disegna di meno (ritmo.js, creaRiposo)
 const riposo = creaRiposo(),
-  nitidezza = creaNitidezza(); // se il computer fatica si disegnano meno punti (ritmo.js)
+  nitidezza = creaNitidezza(); // se il computer fatica si disegnano meno punti (nitidezza.js)
 for (const nome of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'input', 'change', 'message'])
   addEventListener(nome, () => riposo.tocca(performance.now()), { capture: true, passive: true });
 addEventListener('pointermove', e => e.buttons && riposo.tocca(performance.now()), {

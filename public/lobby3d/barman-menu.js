@@ -3,6 +3,7 @@
 // seduto al posto dove il barman ti ha lasciato il bicchiere (scelta del proprietario, 8 dicembre 2026).
 import { BEVANDA, GRUPPI, MENU, conGhiaccio, cronologia } from '../bar-menu.js?v=16ab3a6cf4';
 import { targhette } from './plancia.js?v=30f0f0f653';
+import { vedi } from './vedi.js?v=f5aa2c7c7c';
 
 // I due tasti stanno nella Plancia della Lobby 3D (plancia.js, docs/tasti.md): «🍸 Chiedi al barman» tra i tasti
 // della stanza in basso a sinistra (sul telefono un tondo col solo bicchiere, il nome resta per la lettura vocale),
@@ -139,7 +140,7 @@ export function creaMenuBar({ app, notice }) {
     // sul telefono senza la lettera della tastiera
     bevi(testo) {
       if (testo && touch) testo = testo.replace(/\s*\(F\)$/, '');
-      bevi.hidden = !testo;
+      vedi(bevi, !testo);
       if (testo && bevi.textContent !== testo) bevi.textContent = testo;
     }
   };
