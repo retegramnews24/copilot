@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { scriviDelta, scriviTempo } from './giro.js?v=0722dc43dd';
 import { LUCINE } from './strumenti.js?v=032f92bb79';
 
-const L = 1024,
+const NITIDA = 0.75, // la tela è un po' più piccola del disegno: va mandata alla scheda video 20 volte al secondo
+  L = 1024,
   H = 475; // punti della tela: come lo schermo del modello, 25 × 11,6 cm
 const POSTO = [0.325, 0.802, 0.436], // centro dello schermo nel modello
   PIEGA = Math.atan(0.2), // guarda un po' in su
@@ -138,12 +139,12 @@ function senzaFinti(forma, posto) {
 export function creaCruscotto(spie) {
   const gruppo = new THREE.Group(),
     tela = document.createElement('canvas');
-  tela.width = L;
-  tela.height = H;
+  tela.width = Math.round(L * NITIDA);
+  tela.height = Math.round(H * NITIDA);
   const g = tela.getContext('2d'),
     immagine = new THREE.CanvasTexture(tela);
+  g.scale(NITIDA, NITIDA);
   immagine.colorSpace = THREE.SRGBColorSpace;
-  immagine.anisotropy = 4;
   // acceso da solo anche di notte (fisso: luci.js non lo scurisce)
   const luce = altro => {
     const m = new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, ...altro });

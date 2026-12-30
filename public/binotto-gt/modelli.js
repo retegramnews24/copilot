@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
-import { creaCruscotto } from './cruscotto.js?v=618637a6a9';
+import { creaCruscotto } from './cruscotto.js?v=f245ca970d';
 import { VEICOLI } from './veicoli.js?v=94dddd2b22';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
@@ -289,8 +289,7 @@ async function creaVeicolo(chi, def, renderer) {
     vetri = (copia.vetri.material = copiaDi(copia.vetri.material)),
     fari = copia.fari && (copia.fari.material = copia.fari.material.clone()),
     spento = stop.emissiveIntensity,
-    diurne = fari?.emissiveIntensity,
-    scuro = vetri.opacity;
+    diurne = fari?.emissiveIntensity;
   for (const nome of ['stop', 'vetri', 'fari'])
     if (copia[nome + LONTANA]) copia[nome + LONTANA].material = copia[nome].material;
   // il volante gira sul suo perno: l'inclinazione è nel modello o, se la forma è già inclinata, in def.volante
@@ -345,6 +344,10 @@ async function creaVeicolo(chi, def, renderer) {
       if (o.isMesh)
         o.castShadow = o.receiveShadow = !/^(vetri|fari|stop|spie|volante_spie)(_lontana)?$/.test(o.name);
     });
+  // l'auto si disegna prima della pista: quello che copre (dall'abitacolo mezzo schermo) non si calcola per niente
+  gruppo.traverse(o => {
+    if (o.isMesh && !o.material.transparent) o.renderOrder = -1;
+  });
   let cruscotto = null; // lo schermo coi valori veri: nasce la prima volta che servono, quindi solo sull'auto di chi guida
   const sotto = new THREE.Mesh(ombraSotto().forma, ombraSotto().materiale),
     misura = new THREE.Box3().setFromObject(corpo),
@@ -385,9 +388,9 @@ async function creaVeicolo(chi, def, renderer) {
       if (!cruscotto) vicina.add((cruscotto = creaCruscotto(copia.spie)).gruppo);
       cruscotto.mostra(dati, ora);
     },
-    // dal posto di guida i vetri quasi spariscono, se no la strada si vede scura
+    // dal posto di guida i vetri non si disegnano: la strada si vedrebbe scura, e costano quanto tutto lo schermo
     dentro(si) {
-      vetri.opacity = si ? 0.08 : scuro;
+      copia.vetri.visible = !si;
     },
     aggiorna(stato, compressioni) {
       appoggia(gruppo, stato);

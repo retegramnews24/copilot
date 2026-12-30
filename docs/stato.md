@@ -24,7 +24,8 @@ giochi).
   dell'asfalto nuovo Medio e Alto non erano misurati: quanto pesi l'asfalto da solo non si sa.
 - **Cruscotto vivo della GT (30 dicembre 2026, su `staging`, non su `main`):** dall'abitacolo lo schermo e le dieci lucine del
   cambio mostrano i valori veri (`docs/binotto-gt.md`, «Cruscotto vivo»). Visto nell'anteprima, di giorno e di notte. **Da
-  provare:** un giro dall'abitacolo sul computer del proprietario, anche in corsa. **Da fare in futuro**, chiesto dal
+  provare:** un giro dall'abitacolo sul computer del proprietario, anche in corsa. Al primo giro «scatta un po'» sul portatile:
+  alleggerito di circa un quarto (`docs/binotto-gt.md`, «Movimento regolare»), da riprovare. **Da fare in futuro**, chiesto dal
   proprietario: olio, acqua, benzina e batteria, che hanno già il posto sullo schermo (ora un trattino).
 - **Nome del circuito al traguardo e sulla tribuna centrale di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** su
   tutte le piste al posto di «BINOTTO GT» (`docs/binotto-gt.md`, «Nome del circuito»). Visto nell'anteprima su tutte e 23.

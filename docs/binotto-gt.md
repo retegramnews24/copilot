@@ -557,6 +557,11 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 - **Fotogrammi che pesano uguale:** quando si disegna lo specchietto i riflessi rifanno una direzione, se no due. A Spa da
   112-180 disegni a 126-138. Specchietto e nomi non rifanno più le ombre.
 - Prova: `tests/binotto-gt-ritmo.test.mjs`.
+- **Dall'abitacolo (30 dicembre 2026, «scatta un po'» sul portatile del proprietario):** l'auto si disegna prima della pista, così
+  l'asfalto dietro cruscotto e montanti non si calcola (era il peso maggiore, circa il 18%); i vetri da dentro non si disegnano;
+  i riflessi rifanno metà direzioni e mai insieme allo specchietto; la tela del cruscotto è più piccola. A Spa, fermi in
+  griglia, dettaglio Alto, senza scheda video: da circa 500 a 380 ms a fotogramma, immagine uguale. Sul portatile vero non è
+  misurato. **Se scatta ancora:** dettaglio Medio, sfocatura a 0, specchietto spento; poi una nitidezza che si abbassa da sola.
 
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
