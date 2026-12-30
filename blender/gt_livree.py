@@ -140,6 +140,8 @@ SEGNI = {
     '4': (1.10, [(.62, 0), (.90, 0), (.90, .20), (1.10, .20), (1.10, .42), (.90, .42), (.90, 1), (.55, 1), (0, .42), (0, .20), (.62, .20)], [(.30, .42), (.62, .42), (.62, .76)]),
     '6': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .50), (.91, .63), (.28, .63), (.28, .77), (1.0, .77), (1.0, 1), (.14, 1), (0, .86), (0, .14)], [(.28, .22), (.77, .22), (.77, .42), (.28, .42)]),
     '1': (.52, [(.22, 0), (.50, 0), (.50, 1), (.26, 1), (0, .82), (0, .58), (.22, .72)]),
+    '3': (.98, [(0, 0), (.84, 0), (.98, .14), (.98, .42), (.89, .51), (.98, .60), (.98, .86), (.84, 1), (0, 1), (0, .78), (.70, .78), (.70, .61), (.22, .61), (.22, .40), (.70, .40), (.70, .22), (0, .22)]),
+    '7': (.95, [(.20, 0), (.50, 0), (.95, .72), (.95, 1), (0, 1), (0, .77), (.62, .77)]),
     '5': (1.0, [(0, 0), (.86, 0), (1, .14), (1, .48), (.86, .62), (.28, .62), (.28, .77), (.95, .77), (.95, 1), (0, 1), (0, .40), (.72, .40), (.72, .23), (0, .23)]),
     '8': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .42), (.96, .51), (1.05, .60), (1.05, .86), (.91, 1), (.14, 1), (0, .86), (0, .60), (.09, .51), (0, .42), (0, .14)],
           [(.28, .22), (.77, .22), (.77, .40), (.28, .40)], [(.28, .61), (.77, .61), (.77, .78), (.28, .78)]),
@@ -752,6 +754,78 @@ def argento_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, NERO_L, BIANCO_L, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 5, «nera», numero 39
+# Nera, con le fiamme rosse, arancio e gialle che nascono dal muso e corrono in basso sulle fiancate; specchietti rossi.
+ROSSO_F, ARANCIO_F, GIALLO_F = (.850, .060, .050), (1, .430, .040), (1, .800, .060)
+
+
+def fiamme(valli, punte, fondo, su=0.0, giu=0.0):  # lingue tra una valle e la successiva; su e giu: quanto crescono punte e valli
+    V, T = np.array(valli, float) + (0, giu), np.array(punte, float)
+    P = [(V[0][0], fondo)]
+    t = np.linspace(0, 1, 24, endpoint=False)[:, None]
+    for a, b, c in zip(V[:-1], T, V[1:]):
+        alto = b[1] - (a[1] + c[1]) / 2
+        b = b + ((b[0] - (a[0] + c[0]) / 2) * su / max(alto, .01), su)
+        m, n = np.array((a[0] + (c[0] - a[0]) * .12, a[1] + alto * .55)), np.array((c[0] - (c[0] - a[0]) * .06, c[1] + alto * .20))
+        P += list((1 - t) ** 2 * a + 2 * (1 - t) * t * m + t * t * b) + list((1 - t) ** 2 * b + 2 * (1 - t) * t * n + t * t * c)
+    return lati(P + [tuple(V[-1]), (V[-1][0], fondo)])
+
+
+STRATI = ((ROSSO_F, .085, .055), (ARANCIO_F, .040, .026), (GIALLO_F, 0, 0))
+
+
+def nera_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax = abs(x)
+    q.C[:] = NERO_L
+    giallo = np.zeros(len(x), np.float32)
+    # muso e tetto: le lingue vanno all'indietro, guardate dall'alto (z alzata: vale per tutto il muso, anche il paraurti)
+    dal_muso = Lavagna(np.stack([x, y - .32 * x * x, z + 9], 1))
+    meta = ([(-.02, -2.240), (.20, -2.21), (.42, -2.17), (.56, -2.20), (.74, -2.20), (1.06, -2.16)], [(.09, -2.14), (.345, -1.76), (.50, -1.86), (.66, -2.04), (.99, -1.60)])
+    alto_ = ([(-.02, -.50), (.16, -.46), (.34, -.42), (.52, -.36), (.72, -.36)], [(.05, -.05), (.27, .16), (.47, .52), (.64, .30)])
+    for (V, T), fondo, solo in ((meta, -2.9, (y < -1.10)), (alto_, -.9, (z > .92) & (y > -.45) & (y < 1.62) & (ax < .60))):
+        dove = Lavagna(np.stack([x, y, z + 9], 1)) if fondo > -1 else dal_muso
+        for colore, su, giu in STRATI:
+            for v in (-1, 1):
+                i, m = dove.quanto('su_dav', fiamme([(a * v, b) for a, b in V], [(a * v, b) for a, b in T], fondo, su, giu), solo=solo)
+                if m is not None:
+                    q.C[i] += (np.array(colore, np.float32) - q.C[i]) * m[:, None]
+                    if colore == GIALLO_F:
+                        giallo[i] = np.maximum(giallo[i], m)
+    # fiancate: le lingue corrono verso la coda
+    V = [(-1.02, .27), (-.62, .25), (-.20, .26), (.22, .27), (.62, .30), (1.02, .34)]
+    T = [(-.30, .43), (.14, .40), (.60, .47), (1.02, .60), (1.30, .74)]
+    V2, T2 = [(1.50, .34), (1.72, .33), (1.92, .30), (2.12, .28), (2.42, .28)], [(2.00, .60), (2.16, .47), (2.34, .42), (2.60, .40)]
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        for a, b, solo in ((V, T, lato_ & (y > -.98) & (y < 1.1)), (V2, T2, lato_ & (y > 1.5))):
+            for colore, su, giu in STRATI:
+                i, m = q.quanto(come, fiamme(a, b, -.1, su, giu) * (v, 1), solo=solo)
+                if m is not None:
+                    q.C[i] += (np.array(colore, np.float32) - q.C[i]) * m[:, None]
+                    if colore == GIALLO_F:
+                        giallo[i] = np.maximum(giallo[i], m)
+    # scritte bianche sul nero e nere sul giallo
+    rovescio = np.array(BIANCO_L, np.float32) + (np.array(NERO_L, np.float32) - np.array(BIANCO_L, np.float32)) * giallo[:, None]
+    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO'), (0, -1.950), .080, .40, solo=(z > .55) & (y < -1.89))
+    strisce3(q, 'su_dav', (0, -1.135), .100, colori=(ROSSO_F, ARANCIO_F, GIALLO_F), solo=(z > .55) & (y < -.7))
+    for v in (-1, 1):
+        q.scrivi(rovescio, 'dav', parola('BINOTTO'), (v * .605, .402), .040, .25, solo=y < -1.9)
+    q.scrivi(BIANCO_L, 'su_die', parola('39', .13, .2), (0, -.52), .30, solo=(z > .9) & (y < 1.62))
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=(z > .70) & (y > 1.55))
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        q.scrivi(rovescio, come, parola('BINOTTOLAND'), (v * .02, .165), .040, solo=lato_ & (y > -.96) & (y < .98))
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * .080, .715), .092, .78, solo=lato_ & (y > -.72) & (y < .53))
+    comuni(q, '39', ROSSO_F, rovescio)
+    return q.C
+
+
+def nera_ala(P, vista):
+    return ala_e_specchi(P, vista, None, NERO_L, ROSSO_F, BIANCO_L, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -781,6 +855,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
+    },
+    'nera': {
+        'titolo': 'Nera, numero 39',
+        'corpo': nera_corpo, 'pezzi': nera_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .72, .20), .08, 0)},
     },
 }
 
