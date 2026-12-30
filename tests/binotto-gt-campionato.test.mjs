@@ -4,18 +4,46 @@
 import assert from 'node:assert/strict';
 import { BinottoGTRoom, classificaCampionato, PAUSA_CAMPIONATO } from '../server/games/binotto-gt-server.js';
 import { fondo, postoGriglia, urtaBarriere, localizza } from '../public/binotto-gt/pista.js';
-import { pistaDa, calendario, giroMinimo } from '../public/binotto-gt/circuiti.js';
+import {
+  pistaDa,
+  calendario,
+  giriSu,
+  giroMinimo,
+  NURBURGRING,
+  PISTE
+} from '../public/binotto-gt/circuiti.js';
 import { nuovaAuto, passo, PASSO, pilota } from '../public/binotto-gt/guida.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
-assert.deepEqual(calendario('monaco', 3), ['monaco', 'autodromo', 'spa'], 'calendario: si ricomincia da capo');
+assert.deepEqual(
+  calendario('misano', 3),
+  ['misano', 'magnycours', PISTE[0].id],
+  'calendario: si ricomincia da capo'
+);
 assert.equal(calendario('spa', 14).length, 14);
+// le tre configurazioni del Nürburgring: quelle scelte ci sono sempre, senza scelta c'è solo il GP
+assert.deepEqual(calendario('monaco', 3, ['nordschleife']), ['monaco', 'lemans', 'nordschleife']);
+assert.deepEqual(calendario('monza', 3, NURBURGRING), NURBURGRING);
+assert.deepEqual(calendario('nordschleife', 3), ['nordschleife', 'interlagos', 'redbullring']);
+assert.deepEqual(calendario('hockenheim', 3), ['hockenheim', 'nurburgring', 'interlagos']);
+assert.deepEqual(calendario('hockenheim', 3, ['nurburgring-intero']), [
+  'hockenheim',
+  'nurburgring-intero',
+  'interlagos'
+]);
+assert.equal(calendario('spa', PISTE.length, NURBURGRING).length, 25);
+assert.deepEqual(calendario('monaco', 3, 'boh'), ['monaco', 'lemans', 'lusail']);
+assert.deepEqual(
+  [3, 5, 10].map(g => giriSu('nordschleife', g)),
+  [1, 2, 3]
+);
+assert.equal(giriSu('spa', 5), 5);
 assert.equal(giroMinimo('autodromo'), 45000);
 assert.ok(giroMinimo('spa') > 100000 && giroMinimo('spa') < 130000);
 assert.deepEqual(
-  classificaCampionato({ punti: { a: { name: 'A', punti: 43 }, b: { name: 'B', punti: 50, vittorie: 1 } } }).map(
-    r => r.id
-  ),
+  classificaCampionato({
+    punti: { a: { name: 'A', punti: 43 }, b: { name: 'B', punti: 50, vittorie: 1 } }
+  }).map(r => r.id),
   ['b', 'a']
 );
 
@@ -92,7 +120,10 @@ const richiesta = (path, id, name, init = {}) =>
     headers: { 'X-Checkmate-User': utente(id, name), Upgrade: 'websocket', ...(init.headers || {}) }
   });
 await room.fetch(
-  richiesta('/binotto-gt/init', 1, 'Anna', { method: 'POST', body: JSON.stringify({ room: 'c1', number: 7 }) })
+  richiesta('/binotto-gt/init', 1, 'Anna', {
+    method: 'POST',
+    body: JSON.stringify({ room: 'c1', number: 7 })
+  })
 );
 const entra = async (id, name) => {
   const r = await room.fetch(richiesta('/binotto-gt/ws', id, name));
@@ -107,7 +138,7 @@ await manda(anna, { type: 'via', tipo: 'campionato', gare: 3, giri: 3, pista: 'm
 let s = anna.stato();
 assert.equal(s.tipo, 'campionato');
 assert.equal(s.pista, 'monaco');
-assert.deepEqual(s.campionato.piste, ['monaco', 'autodromo', 'spa']);
+assert.deepEqual(s.campionato.piste, ['monaco', 'lemans', 'lusail']);
 
 // una gara del campionato: Anna più veloce, Bruno più prudente
 async function gara(atteso) {
@@ -132,7 +163,11 @@ async function gara(atteso) {
   let passi = 0;
   while (anna.stato().fase !== 'fine' && clock < viaAt + 20 * 60000) {
     for (const p of piloti) {
-      passo(p.auto, { ...pilota(pista, p.auto, localizza, p.prudenza), aiuti: { abs: true, trazione: true } }, suolo);
+      passo(
+        p.auto,
+        { ...pilota(pista, p.auto, localizza, p.prudenza), aiuti: { abs: true, trazione: true } },
+        suolo
+      );
       urtaBarriere(pista, p.auto);
     }
     passi++;
@@ -140,7 +175,16 @@ async function gara(atteso) {
     if (passi % 24 === 0)
       for (const p of piloti) {
         const a = p.auto;
-        await manda(p.s, { type: 'pose', seq: ++p.seq, x: a.x, z: a.z, h: a.h, u: a.u, st: 0, t: clock - viaAt });
+        await manda(p.s, {
+          type: 'pose',
+          seq: ++p.seq,
+          x: a.x,
+          z: a.z,
+          h: a.h,
+          u: a.u,
+          st: 0,
+          t: clock - viaAt
+        });
       }
     if (sveglia !== null && clock >= sveglia) await room.alarm();
   }
@@ -157,15 +201,19 @@ assert.deepEqual(
     ['tg:2', 18]
   ]
 );
-assert.equal(lobby.filter(l => l.url.endsWith('/lobby/result')).length, 0, 'nessun premio per la singola gara');
+assert.equal(
+  lobby.filter(l => l.url.endsWith('/lobby/result')).length,
+  0,
+  'nessun premio per la singola gara'
+);
 assert.ok(s.campionato.prossimaTra > 0 && s.campionato.prossimaTra <= PAUSA_CAMPIONATO);
 // la pausa: poi la gara dopo parte da sola
 clock += PAUSA_CAMPIONATO + 10;
 await room.alarm();
-s = await gara('autodromo');
+s = await gara('lemans');
 clock += PAUSA_CAMPIONATO + 10;
 await room.alarm();
-s = await gara('spa');
+s = await gara('lusail');
 assert.equal(s.campionato.finito, true);
 assert.equal(s.campionato.classifica[0].id, 'tg:1');
 assert.equal(s.campionato.classifica[0].punti, 75, 'tre vittorie');
@@ -176,4 +224,23 @@ assert.deepEqual(premi[0].body.winners, [{ id: 'tg:1', name: 'Anna' }]);
 clock += PAUSA_CAMPIONATO + 10;
 await room.alarm();
 assert.equal(anna.stato().fase, 'fine');
-console.log('PASS Binotto GT, campionato: 3 gare su 3 piste, punti F1, premio solo a chi vince il campionato.');
+// campionato con la Nordschleife: lì un giro al posto di tre, poi si torna a tre
+await manda(anna, {
+  type: 'via',
+  tipo: 'campionato',
+  gare: 3,
+  giri: 3,
+  pista: 'nordschleife',
+  nurburgring: ['nordschleife'],
+  auto: 'gt'
+});
+s = anna.stato();
+assert.deepEqual(s.campionato.piste, ['nordschleife', 'interlagos', 'redbullring']);
+assert.deepEqual([s.pista, s.giri], ['nordschleife', 1]);
+const dopo = structuredClone(memoria.get('binotto-gt'));
+dopo.campionato.gara = 1;
+await room.avviaGara(dopo, clock);
+assert.deepEqual([anna.stato().pista, anna.stato().giri], ['interlagos', 3]);
+console.log(
+  'PASS Binotto GT, campionato: 3 gare su 3 piste, punti F1, premio solo a chi vince il campionato.'
+);

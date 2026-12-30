@@ -5,11 +5,113 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 26 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 30 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## In corso
 
+- **Tutto il lavoro di Binotto GT qui sotto è su `main` con la 1.1.37** (30 dicembre 2026, su richiesta del proprietario,
+  «porta tutto su main»): dove una voce dice «su `staging`, non su `main`» o «serve un altro sì» vale la situazione di prima.
+  Le voci «Da provare» restano da provare, adesso sull'app vera.
+- **Asfalto nuovo di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** grana fine col rilievo, macchie, rattoppi e
+  gomma lungo la traiettoria, su tutte le piste, col dettaglio Medio e Alto (`docs/binotto-gt.md`, «Asfalto»). La grana
+  nuova è anche su vie di fuga (vernici comprese) e corsia dei box. Provato
+  nell'anteprima. **Da provare:** aspetto e soprattutto fluidità sul computer del proprietario; se scatta, Basso ha
+  l'asfalto di prima. Il ramo `claude/admiring-wright-9y7n02` (stessa cosa sulla base vecchia) non serve più.
+  Lavoro chiuso: aspetta solo la prova di fluidità del proprietario a dettaglio Alto. **Se scatta:** alleggerire `asfalto.js` (sei
+  letture di immagini per punto: grana due volte, macchie quattro). Misure senza scheda grafica, 800×450, menu di pausa aperto:
+  Basso 168 ms a fotogramma, Medio 328, Alto 367. Sono di prima che la grana nuova andasse su vie di fuga e box, e prima
+  dell'asfalto nuovo Medio e Alto non erano misurati: quanto pesi l'asfalto da solo non si sa.
+- **Difetto visto il 27 dicembre 2026, da correggere:** `tests/club-poker.test.mjs` cade a caso circa 2 volte su 16 (riga 278).
+- **Nome del circuito al traguardo e sulla tribuna centrale di Binotto GT (27 dicembre 2026, su `staging`, non su `main`):** su
+  tutte le piste al posto di «BINOTTO GT» (`docs/binotto-gt.md`, «Nome del circuito»). Visto nell'anteprima su tutte e 23.
+  Targhe sulle tribune di Fuji e Bahrain approvate dal proprietario. **Da provare su staging:** un giro a Brands Hatch.
+- **Le Mans in Binotto GT (27 dicembre 2026, ponte e box approvati, su `staging`):** la prima delle piste del WEC
+  mancanti (`docs/binotto-gt.md`, «Le Mans»). Da confermare: 1, 2 o 3 giri.
+- **Lusail in Binotto GT (27 dicembre 2026, pista e palazzo approvati, su `staging`):** senza foto aeree, col metodo di Melbourne scelto dal
+  proprietario (`docs/binotto-gt.md`, «Lusail»). Provata nell'anteprima col pilota automatico. Non su
+  `main`: serve un altro sì.
+- **Austin in Binotto GT (27 dicembre 2026, pista e torre rossa approvate, su `staging`):** copiata da foto a 15 cm e rilievo
+  laser (`docs/binotto-gt.md`, «Austin»). Provata nell'anteprima e coi cinque veicoli in automatico.
+  Non su `main`: serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
+- **Fuji in Binotto GT (27 dicembre 2026, tribuna e Monte Fuji approvati, su `staging`):** copiata da foto a 20 cm e rilievo laser
+  (`docs/binotto-gt.md`, «Fuji»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`:
+  serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
+- **Bahrain in Binotto GT (27 dicembre 2026, tribuna e torre approvate, su `staging`):** ultima del WEC, copiata da una foto dal satellite a
+  1 m (`docs/binotto-gt.md`, «Bahrain»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`: serve un altro sì.
+  **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio) e la ghiaia della curva 4.
+- **Paul Ricard in Binotto GT (27 dicembre 2026, palazzo dei box e passerella approvati, su `staging`):** prima del GT World Challenge Europe,
+  copiata da foto a 20 cm e rilievo laser (`docs/binotto-gt.md`, «Paul Ricard»). Provata nell'anteprima e coi cinque veicoli in automatico.
+  Non su `main`: serve un altro sì. **Da provare su staging:** un giro con la GT, soprattutto muri e cordoli (letti a occhio).
+- **Brands Hatch in Binotto GT (27 dicembre 2026, box con la torre rotonda e palazzo bianco approvati, su `staging`):** seconda del GT World Challenge Europe, copiata dal rilievo laser inglese
+  (`docs/binotto-gt.md`, «Brands Hatch»). Provata nell'anteprima e coi cinque veicoli in automatico.
+  Non su `main`: serve un altro sì. **Da provare:** un giro con la GT,
+  soprattutto i cordoli (a occhio: foto libere non ce ne sono).
+- **Autodromo Binotto rifatto (27 dicembre 2026, i quattro oggetti approvati, su `staging`):** la pista inventata ha salite (41 m), vie di fuga, corsia
+  dei box, paese, vigne, lago e quattro oggetti in Blender (`docs/binotto-gt.md`, «Autodromo Binotto»). Tracciato uguale a prima,
+  record da zero. Provata nell'anteprima e coi cinque veicoli in automatico. Non su `main`: serve un altro sì.
+  **Da provare su staging:** un giro con la GT, soprattutto la discesa al tornante.
+- **Misano in Binotto GT (27 dicembre 2026, box con la palazzina a punta e ponte pedonale approvati, su `staging`):** terza del GT World Challenge Europe, copiata da foto a 20 cm e rilievo laser della Regione
+  Emilia-Romagna (`docs/binotto-gt.md`, «Misano»). Provata nell'anteprima e coi cinque veicoli in automatico. Non su
+  `main`: serve un altro sì. **Da provare:** un
+  giro con la GT, soprattutto i muri (letti a occhio).
+- **Magny-Cours in Binotto GT (27 dicembre 2026, box col tetto curvo e passerella approvati, su `staging`):** quarta del GT World
+  Challenge Europe, copiata da foto a 20 cm e rilievo laser dell'IGN (`docs/binotto-gt.md`, «Magny-Cours»). Provata nell'anteprima e coi
+  cinque veicoli in automatico. Non su `main`: serve un altro sì. **Da provare:** un giro con la
+  GT, soprattutto i muri.
+- **Elenco delle piste fatte e da fare:** `docs/piste-da-fare.md`. Il mondiale endurance è finito; il proprietario ha scelto di proseguire
+  col **GT World Challenge Europe**. La prossima è Zandvoort (note pronte in `docs/piste-da-fare.md`), in una
+  sessione nuova. A parte: il nome del circuito al posto di «BINOTTO GT» sull'arco del traguardo e sulla tribuna centrale di
+  tutte le piste, chiesto dal proprietario.
+- **Fisica nuova della GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** fisica, urti, scia, suoni, effetti e
+  menu di pausa (`docs/binotto-gt.md`, «Fisica da pista»). Le altre auto non cambiano. Record della GT da zero, deciso dal
+  proprietario. **Da provare:** pad vero e vibrazione nella Mini App, fluidità con la sfocatura, telefono, una corsa in due
+  (urti e scia).
+- **Luci di Binotto GT nel gioco (27 dicembre 2026, su `staging`, non su `main`):** lampeggio dei fari, stop che pulsano con l'ABS, fari,
+  tramonto e notte, dettaglio Basso, Medio e Alto (`docs/binotto-gt.md`, «GT più bella»). **Da provare:** pad vero, una corsa in due
+  al buio, dentro la Lobby. Nel ramo `claude/relaxed-hypatia-gfqckf` restano solo la GT rifatta sulle foto (bocciata) e la
+  pagina di prova con le auto che guidano da sole: nel gioco non ci sono.
+- **Binotto GT più fluido (27 dicembre 2026, su `staging`, non su `main`):** passi uguali tra un fotogramma e l'altro, tetto a 72 a
+  144 Hz, sfocatura più leggera, niente blocco appena partiti (`docs/binotto-gt.md`, «Movimento regolare»). **Da provare:** un
+  giro sul computer del proprietario a 144 Hz con la grafica Alta; se scatta ancora, provare sfocatura a 0 e poi Medio.
+- **Segno rosso su ogni push di staging (27 dicembre 2026):** viene da un vecchio collegamento di Cloudflare che lancia
+  `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
+
+- **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
+  fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
+  comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
+  veri. **Approvati:** forma, splitter, fari, passaruota, ruote, tutto il davanti (paraurti, alette, cofano aperto, sfoghi,
+  chiusure, gancio traino), il fianco (porte, specchietti, maniglie, sfogo dietro la ruota davanti, presa dietro la porta) e
+  tutti i vetri, trasparenti, il tetto con lo sportello di soccorso. Dentro c'è solo una vasca grigia provvisoria. **Da fare, a suo comando:** ala, fanali dietro,
+  fondo con lo sfogo dietro la ruota posteriore, abitacolo, livrea e stemma nostro; poi la versione per il gioco. Circa
+  1.156.000 triangoli: il limite dei 20.000 non vale per la GT (si gioca solo da PC), quanto alleggerirla si decide lì.
+- **Barriere di Binotto GT (27 dicembre 2026):** via il nastro coi pallini, ora guardrail, muretti di cemento e reti su tutte
+  le 16 piste (`docs/binotto-gt.md`, «Barriere»). Posizione e urti non cambiano. Materiale preso dalla mappa solo dove lo
+  dice (Nordschleife e buona parte di Montréal, pochi tratti altrove), il resto a regola. All'Eau Rouge restano i muri
+  colorati copiati dalla foto. Provate nell'anteprima; su `staging` col sì del proprietario, non su `main`. **Da provare:**
+  guidarci accanto, fluidità su un computer vero. Lavoro chiuso, chat archiviata. **Rilascio su `main`:** il proprietario
+  vuole un commit unico alla fine, quando hanno finito anche le altre chat; non adesso.
+- **Nürburgring in tre configurazioni (27 dicembre 2026): su `staging`, non su `main`.** GP, intero (GP e Nordschleife) e
+  Nordschleife da sola, misurate su rilievo laser e foto aeree (`docs/binotto-gt.md`, «Nürburgring»). Provate nell'anteprima
+  col pilota automatico. **Secondo giro, screenshot approvati dal proprietario:** Karussell e
+  piccolo Karussell inclinati con le lastre, scritte per terra, nel campionato si sceglie quali delle tre configurazioni
+  mettere. **Da provare:** guidarle davvero (fluidità su un computer vero, larghezza della strada, guardrail),
+  una corsa in due, il menu della stanza. **Confermato dal proprietario:** 1, 2 o 3 giri in gara sulle due lunghe. Per la chat della
+  fisica: `pista.js` ora ha `mezza` per ogni punto al posto di `LARGHEZZA / 2`.
+- **Cordoli di Binotto GT (27 dicembre 2026):** rifatti su tutte e 16 le piste, in rilievo, con forma e altezza delle norme
+  FIA; l'auto ci sale e si inclina, la presa è quella di prima. **Misurati sulle foto aeree su dodici piste**, coi
+  colori veri (tre Nürburgring, Hockenheim, Red Bull Ring, Spa, Barcellona, Suzuka, Monza, Imola, Interlagos, Montréal); a
+  Monaco, Silverstone, Melbourne e all'Autodromo Binotto (inventato) lunghezza e larghezza sono a regola: mancano foto
+  adatte e libere (`docs/binotto-gt.md`, «Cordoli»). Provati nell'anteprima. **Da provare:** guidarci sopra.
+- **Eau Rouge e Imola (27 dicembre 2026):** a Spa, da prima dell'Eau Rouge a dopo il Raidillon, cordoli, disegni per terra,
+  prato e muri sono copiati dalla foto aerea; a Imola i cordoli interni e di entrata sono a strisce bianche e rosse
+  (`docs/binotto-gt.md`, «Cordoli»). L'uscita dei box di Spa rientra dopo il
+  Raidillon, come la vera. Tra pista e box c'è il muretto, che si urta. **Da provare:** guidarci, anche andando larghi sulle onde dipinte.
+- **Piste vere di Binotto GT (26 dicembre 2026): su `staging` col sì del proprietario, non su `main`.** Tutte e 13:
+  salite e discese, tunnel e luoghi veri, erba, ghiaia e vie di fuga, corsia dei box, numeri delle frenate, eco nel
+  tunnel, Monaco stretta, traguardi e curve dai dati veri, cartelli tutti visibili (`docs/binotto-gt.md`). I record di
+  quelle 13 piste ripartono da zero quando va online (deciso dal proprietario, già nel codice). **Da provare** su staging,
+  insieme alla fisica nuova. Per `main` serve un altro sì.
 - **Rinfrescata di air hockey e calcio balilla (26 dicembre 2026):** comandi diretti, colpo subito con la rete lenta,
   sensibilità, effetti, visuale nuova dell'hockey, scelta dei gol e 5 gettoni a chi vince in due
   (`docs/air-hockey.md`, `docs/balilla.md`). Nella 1.1.36.
@@ -20,12 +122,22 @@ giochi).
   nella Lobby vera. **Da provare:** in due col server vero.
 - **Grafica dei due tavoli: resta com'è** (deciso dal proprietario, 26 dicembre 2026: «non modifichiamo più le grafiche di
   entrambi»). Non riproporla. **Il telefono non conta** (proprietario): si progetta solo per il computer.
+- **Oggetti tipici delle piste di Binotto GT in Blender (27 dicembre 2026):** 16 su 16 approvati dal proprietario
+  (`docs/oggetti-piste.md`, script e `.blend` in `blender/`), sul ramo `claude/hopeful-wright-ojfqyx`. Versioni leggere
+  (vicino e lontano, compresse, 3 MB in tutto) pronte in `anteprima/_prova-oggetto-*.glb`, da guardare in
+  `/_prova-oggetti-piste.html`. **Messi sulle piste** lo stesso giorno («Metti sulle piste»): posti e scelte in
+  `docs/oggetti-piste.md`, «Sulle piste»; si guardano in `/_prova-gt-oggetti.html`. Provati nell'anteprima e nel gioco vero.
+  **Da guardare dal proprietario** guidando. Su `staging` dal 27 dicembre 2026, col suo sì.
 
 ## Versioni
 
-- `main` e `staging`: **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
-  rinfrescati, col punteggio solo nel tavolo. La prova in due col server vero non risulta fatta. **Da guardare:** prove
-  di GitHub e numero sull'app vera.
+- `main` e `staging`: **1.1.37** (30 dicembre 2026, su richiesta del proprietario, «controlla staging e porta tutto su
+  main»): Binotto GT con le piste vere e quelle nuove, fisica nuova della GT, luci e notte, asfalto, barriere e cordoli
+  nuovi, GT con la livrea menta. Prima del rilascio passate in locale tutte le prove, pagine nel browser comprese.
+- Prima la **1.1.36** (26 dicembre 2026, col sì del proprietario, «si procedi»): air hockey e calcio balilla
+  rinfrescati, col punteggio solo nel tavolo. Prove di GitHub verdi, sull'app vera dal 26 dicembre alle 03:11 UTC. **Da
+  provare:** la partita in due col server vero. Partite lunghe rosse per un arrotondamento nella prova (palla ferma al
+  limite di 9 m/s), non nel gioco: corretta su `staging`, arriva su `main` col prossimo rilascio.
 - Prima la **1.1.35** (26 dicembre 2026, col sì del proprietario, «Pubblica la 1.1.35»): Binotto GT nuovo
   della 1.1.34, mai arrivata sull'app vera, più la correzione del calcio balilla qui sotto. Prove di
   GitHub verdi (anche la parte 5) e pubblicata da Cloudflare il 26 dicembre alle 00:53 UTC. **Da guardare:** numero
@@ -868,6 +980,9 @@ Cose arrivate su `main` senza una prova mirata; nessuna è un guasto noto. Il pr
 
 ## Rimandato
 
+- **Binotto GT, pezzi in Blender** (proprietario, 26 dicembre 2026: «molto dopo», in una sessione unica, a lavoro delle
+  piste chiuso): non le piste intere, ma i pezzi che si riconoscono (Wing di Silverstone, podio di Monza, ruota di
+  Suzuka, tribune e box).
 - Zona Operativa: richieste del proprietario (più armi a terra, da dove arriva uno sparo, audio migliore) in
   `docs/zona-operativa.md`, «Richieste del proprietario ancora da fare».
 - Sala tavoli: la partita vera anche sugli altri tavoli dopo Forza 4 (Scacchi, Dama, carte, Scarabeo, Battaglia

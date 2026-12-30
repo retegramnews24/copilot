@@ -10,7 +10,8 @@
 // - chi entra a corsa partita guarda e corre la prossima (nel miglior giro entra subito in pista);
 // - con 4 ruote fuori o l'auto rimessa in pista il giro conta ma non vale come giro migliore;
 // - gratis, 5 gettoni a chi vince (con almeno 2 piloti che hanno fatto un giro).
-// Poi (10 dicembre 2026, sera): 14 piste (public/binotto-gt/circuiti.js) e due tipi, scelti da chi crea: gara singola
+// Poi (10 dicembre 2026, sera): 14 piste (public/binotto-gt/circuiti.js; dal 27 dicembre 16, con le due lunghe del
+// Nürburgring, solo per la gara singola) e due tipi, scelti da chi crea: gara singola
 // (pista, gara a giri o miglior giro) o campionato (3, 5 o tutte le gare, in ordine di calendario dalla pista scelta,
 // sempre a giri, punti F1; la gara dopo parte da sola PAUSA_CAMPIONATO dopo la fine; 5 gettoni solo a chi vince il
 // campionato, non le singole gare).
@@ -21,6 +22,10 @@ import {
   PISTA_BASE,
   PUNTI_F1,
   calendario,
+  giriDi,
+  giroMassimo,
+  giriSu,
+  PISTE,
   giroMinimo,
   nomePista,
   pistaDa,
@@ -37,13 +42,15 @@ const LIMIT = 8;
 export const MIN_GIRO = 45000; // un giro dell'Autodromo Binotto non si fa sotto i 45 secondi (altre piste: giroMinimo)
 const VEL_MAX = 100; // m/s, l'auto non arriva a 290 km/h
 export const URTO_MAX = 25; // m/s: spinta più forte che un urto può raccontare
+const GIRA_MAX = 7; // rad/s: rotazione più forte che un urto può dare (come in urti-pista.js)
 const URTO_LONTANO = 25; // metri tra le due auto (le posizioni qui sono vecchie di un attimo)
 const ATTESA_VIA = 7000; // dal «Via!» alla luce verde: semaforo negli ultimi 5 secondi
 export const DOPO_PRIMO = 30000;
-const DOPO_TEMPO = 180000; // miglior giro: al massimo 3 minuti per chiudere l'ultimo giro
-export const GIRI = [3, 5, 10];
+// miglior giro: al massimo 3 minuti per chiudere l'ultimo giro, sulle piste lunghe quanto dura un giro
+const dopoTempo = pista => Math.max(180000, giroMassimo(pista) / 2);
+export const GIRI = [3, 5, 10]; // sulle piste lunghe 1, 2 o 3 (circuiti.js, giriDi)
 export const MINUTI = [5, 10, 15];
-export const GARE = [3, 5, 14]; // campionato: 3, 5 o tutte le gare
+export const GARE = [3, 5, 14, PISTE.length]; // campionato: 3, 5 o tutte le gare (14 le pagine aperte da prima)
 export const PAUSA_CAMPIONATO = 20000;
 
 const laPista = room => pistaDa(pistaEsiste(room?.pista) ? room.pista : PISTA_BASE);
@@ -89,8 +96,8 @@ export function classifica(modo, righe) {
 export function leggiPosa(p) {
   const { x, z, h, u, st, t } = p;
   if (![x, z, h, u, st, t].every(Number.isFinite)) return null;
-  // (le piste vere arrivano a 2,2 km di lato dal traguardo)
-  if (Math.abs(x) > 4000 || Math.abs(z) > 4000 || Math.abs(u) > VEL_MAX || Math.abs(st) > 1) return null;
+  // (le piste vere arrivano a 2,2 km di lato dal traguardo, la Nordschleife a 7)
+  if (Math.abs(x) > 9000 || Math.abs(z) > 9000 || Math.abs(u) > VEL_MAX || Math.abs(st) > 1) return null;
   // velocità di lato e rotazione: servono agli altri per mettere l'auto dov'è adesso
   const v = Number.isFinite(p.v) && Math.abs(p.v) <= VEL_MAX ? p.v : 0,
     w = Number.isFinite(p.w) && Math.abs(p.w) <= 10 ? p.w : 0;
@@ -378,7 +385,11 @@ export class BinottoGTRoom extends SalaDalVivo {
       return r && r.arrivo == null && !r.finito;
     };
     if (this.fase(room, now) !== 'corsa' || p.a === member.id || !corre(member.id) || !corre(p.a)) return;
-    if (![p.x, p.z, p.r].every(Number.isFinite) || Math.hypot(p.x, p.z) > URTO_MAX || Math.abs(p.r) > 4)
+    if (
+      ![p.x, p.z, p.r].every(Number.isFinite) ||
+      Math.hypot(p.x, p.z) > URTO_MAX ||
+      Math.abs(p.r) > GIRA_MAX
+    )
       return;
     const lui = this.connections().find(({ member: m }) => m.id === p.a),
       a = member.pose,
@@ -405,7 +416,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     if (member.id !== room.creatore && presenti.some(({ member: m }) => m.id === room.creatore)) return;
     if (pistaEsiste(p.pista)) room.pista = p.pista;
     if (veicoloEsiste(p.auto)) room.auto = p.auto;
-    if (GIRI.includes(p.giri)) room.giri = p.giri;
+    if (giriDi(p.tipo === 'campionato' ? PISTA_BASE : room.pista).includes(p.giri)) room.giri = p.giri;
     if (MINUTI.includes(p.minuti)) room.minuti = p.minuti;
     if (p.tipo === 'campionato') {
       // campionato: sempre a giri, dalle piste in ordine di calendario a partire da quella scelta
@@ -413,7 +424,8 @@ export class BinottoGTRoom extends SalaDalVivo {
       room.tipo = 'campionato';
       room.modo = 'giri';
       room.campionato = {
-        piste: calendario(room.pista, gare),
+        piste: calendario(room.pista, gare, p.nurburgring),
+        giri: 0, // la scelta di chi crea (3, 5 o 10): sulle piste lunghe diventano 1, 2 o 3
         gara: 0,
         punti: {},
         finito: false,
@@ -424,6 +436,10 @@ export class BinottoGTRoom extends SalaDalVivo {
       room.modo = p.modo === 'tempo' ? 'tempo' : 'giri';
       room.campionato = null;
     }
+    // la scelta di prima può non andare bene per questa pista (10 giri del Nürburgring intero sono un'ora e mezza)
+    const giri = giriDi(room.campionato ? PISTA_BASE : room.pista);
+    if (!giri.includes(room.giri)) room.giri = giri[0];
+    if (room.campionato) room.campionato.giri = room.giri;
     await this.avviaGara(room);
   }
 
@@ -432,6 +448,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     if (room.campionato) {
       room.pista = room.campionato.piste[room.campionato.gara];
       room.campionato.prossimaAt = null;
+      room.giri = giriSu(room.pista, room.campionato.giri || room.giri);
     }
     // i giri migliori della stanza (per la griglia) valgono per la pista e il veicolo con cui sono stati fatti
     const chiave = room.pista + ':' + lAuto(room);
@@ -467,10 +484,10 @@ export class BinottoGTRoom extends SalaDalVivo {
     room.esito = null;
     if (room.modo === 'tempo') {
       room.fineAt = room.viaAt + room.minuti * 60000;
-      room.chiusaAt = room.fineAt + DOPO_TEMPO;
+      room.chiusaAt = room.fineAt + dopoTempo(room.pista);
     } else {
       room.fineAt = null;
-      room.chiusaAt = room.viaAt + room.giri * 6 * 60000; // al massimo 6 minuti a giro
+      room.chiusaAt = room.viaAt + room.giri * giroMassimo(room.pista); // al massimo 6 minuti a giro (di più sulle lunghe)
     }
     await this.salva(room);
     this.manda(room);

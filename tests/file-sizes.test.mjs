@@ -30,6 +30,16 @@ const BIG = {
 };
 // File di soli dati.
 const DATA = new Set([
+  'public/binotto-gt/luoghi.js', // coordinate vere attorno alle piste, scritte da scripts/luoghi-piste.py
+  'public/binotto-gt/nordschleife.js', // 25 km di pista misurati, scritti da scripts/nordschleife.py
+  'public/binotto-gt/lemans.js', // 13,6 km di pista misurati, scritti da scripts/lemans.py
+  'public/binotto-gt/austin.js', // tutto il giro misurato, lati compresi, scritto da scripts/austin.py
+  'public/binotto-gt/fuji.js', // come Austin, scritto da scripts/fuji.py
+  'public/binotto-gt/bahrain.js', // come Austin, scritto da scripts/bahrain.py
+  'public/binotto-gt/paulricard.js', // come Austin, scritto da scripts/paulricard.py
+  'public/binotto-gt/brandshatch.js', // come Austin, scritto da scripts/brandshatch.py
+  'public/binotto-gt/misano.js', // come Austin, scritto da scripts/misano.py
+  'public/binotto-gt/magnycours.js', // come Austin, scritto da scripts/magnycours.py
   'public/simulator/geometry.js',
   'public/zona/map-deserto.js',
   'public/sbinno-kart/pista-kartodromo.js',

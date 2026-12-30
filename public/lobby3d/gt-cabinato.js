@@ -288,10 +288,10 @@ export function creaGtCabinato(kit) {
     caricando = true;
     try {
       const [{ costruisciPista }, { creaScena }, { vestiAuto }, veicoli] = await Promise.all([
-        import('../binotto-gt/pista.js?v=8016fb0979'),
-        import('../binotto-gt/scena.js?v=286ff6c85e'),
-        import('../binotto-gt/modelli.js?v=61e9a1e21e'),
-        import('../binotto-gt/veicoli.js?v=6da56f558b')
+        import('../binotto-gt/pista.js?v=cc85d6776c'),
+        import('../binotto-gt/scena.js?v=60686b4fae'),
+        import('../binotto-gt/modelli.js?v=34911dfe4a'),
+        import('../binotto-gt/veicoli.js?v=94dddd2b22')
       ]);
       const scena = creaScena(costruisciPista(), kit.renderer);
       pista = { scena, camera: new THREE.PerspectiveCamera(60, 336 / 288, 0.3, 1600), vestiAuto, veicoli };
@@ -320,7 +320,7 @@ export function creaGtCabinato(kit) {
       const [prove, mondo, auto3d, grafica] = await Promise.all([
         import('../binotto-rally/prove.js?v=d2f999ef4a'),
         import('../binotto-rally/mondo.js?v=bb4134ed73'),
-        import('../binotto-rally/auto3d.js?v=452bda3986'),
+        import('../binotto-rally/auto3d.js?v=864f9d3ec1'),
         import('../binotto-rally/grafica.js?v=de5f3a054b')
       ]);
       const scena = new THREE.Scene();
