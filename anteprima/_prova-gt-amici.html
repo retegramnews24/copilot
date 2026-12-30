@@ -81,31 +81,14 @@
       let peers = [],
         modoOra = 'io';
       // il gioco vero, aperto dietro la Lobby come fa binotto-gt-link.js (qui senza Telegram e senza server)
-      let frame = null,
-        davanti = true;
+      let frame = null;
       const ov = document.createElement('section');
       ov.id = 'binotto-gt-overlay';
       ov.hidden = true;
       document.body.append(ov);
-      addEventListener('message', e => {
-        if (!frame || e.source !== frame.contentWindow) return;
-        if (e.data?.type === 'binotto-gt:vista') {
-          davanti = e.data.davanti !== false;
-          ov.classList.toggle('davanti', davanti);
-          if (davanti) {
-            lobby.sleep();
-            frame.focus();
-          } else {
-            frame.blur();
-            window.focus();
-            lobby.wake();
-          }
-        }
-      });
       const finto = {
         visible: () => !!frame,
         cabinato: () => (frame ? 1 : null),
-        davanti: () => davanti,
         schermo: () => frame?.contentWindow?.gtSchermo || null,
         close() {
           if (!frame) return;
@@ -129,7 +112,7 @@
         frame.contentWindow.postMessage({ type: 'binotto-gt:cabinato', si: true }, location.origin);
         await pausa(900);
         if (!frame) return;
-        frame.contentDocument.getElementById('via').click(); // «Gioca»: parte e torna sullo schermo del cabinato
+        frame.contentDocument.getElementById('via').click(); // «Gioca»
       }
       const app = new Proxy(
         {

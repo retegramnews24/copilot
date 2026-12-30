@@ -122,7 +122,7 @@ setInterval(() => {
 }, 250);
 
 // ---- l'app: il gioco vero dietro la Lobby, come binotto-gt-link.js
-let frame = null, davanti = true, multi = false;
+let frame = null, multi = false;
 const ov = document.createElement('section');
 ov.id = 'binotto-gt-overlay';
 ov.hidden = true;
@@ -133,11 +133,6 @@ addEventListener('message', e => {
   if (!frame || e.source !== frame.contentWindow) return;
   const t = String(e.data?.type || '').replace('binotto-gt:', '');
   if (t === 'ready') { post('cabinato', { si: true }); manda(); }
-  if (t === 'vista') {
-    davanti = e.data.davanti !== false;
-    ov.classList.toggle('davanti', davanti);
-    if (davanti) { lobby.sleep(); frame.focus(); } else { frame.blur(); window.focus(); lobby.wake(); }
-  }
   if (t === 'exit') finto.close();
   if (t === 'send' && e.data.packet?.type === 'via') via(e.data.packet);
   if (t === 'send' && e.data.packet?.type === 'ora') post('ora', { d: { c: e.data.packet.c, v: room.viaAt ? Date.now() - room.viaAt : null } });
@@ -146,7 +141,6 @@ addEventListener('message', e => {
 const finto = {
   visible: () => !!frame,
   cabinato: () => (frame ? 1 : null),
-  davanti: () => davanti,
   schermo: () => frame?.contentWindow?.gtSchermo || null,
   close() {
     if (!frame) return;
@@ -162,7 +156,6 @@ async function apri(modo) {
   ov.append(frame);
   ov.hidden = false;
   ov.classList.add('davanti');
-  davanti = true;
   lobby.sleep();
 }
 const app = new Proxy({

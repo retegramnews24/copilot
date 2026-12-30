@@ -71,10 +71,9 @@ const GIOCHI = {
 };
 
 // Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby»): il riquadro del gioco sta
-// dietro la Lobby e la corsa si vede sullo schermo del cabinato (lobby3d/gt-cabinato.js); va davanti (classe
-// «davanti», con la Lobby ferma) quando il gioco lo chiede: viste a tutto schermo, menu, stanza della corsa. A tutto
-// schermo il personaggio porta il visore 3D (vr nella posa). La fotografia della corsa per chi guarda da vicino passa
-// da qui al server della Lobby (liveSend, server/club/club-gt-live.js), anche a tutto schermo.
+// davanti alla Lobby (classe «davanti»), che si ferma, e il personaggio porta il visore 3D (vr nella posa). La vista
+// sullo schermo del cabinato non c'è più (31 dicembre 2026). La fotografia della corsa per chi guarda da vicino passa
+// da qui al server della Lobby (liveSend, server/club/club-gt-live.js).
 export function createGTLink({
   tg,
   token,
@@ -90,7 +89,6 @@ export function createGTLink({
 }) {
   const G = GIOCHI[gioco];
   let cab = null, // numero del cabinato dove si è seduti (null: aperto dalla pagina Giochi)
-    davanti = true,
     race = null,
     socket = null,
     opening = false,
@@ -116,8 +114,6 @@ export function createGTLink({
         sendPresence();
       },
       exit: () => close(),
-      // il gioco dice se deve stare davanti alla Lobby (tutto schermo, menu, stanza) o dietro (schermo del cabinato)
-      vista: data => mettiDavanti(data.davanti !== false),
       // fotografia della corsa per chi guarda il cabinato da vicino
       live(data) {
         if (G.dalVivo && cab !== null && Array.isArray(data.s))
@@ -170,22 +166,6 @@ export function createGTLink({
     const p = l?.active ? l.pose?.() : null;
     return p?.station === 'binotto-gt' && G.cabinati.includes(p.slot | 0) ? p.slot | 0 : null;
   }
-  function mettiDavanti(d) {
-    if (cab === null) d = true;
-    if (d === davanti) return;
-    davanti = d;
-    overlay.classList.toggle('davanti', d);
-    // a tutto schermo la Lobby si ferma (non si vede); tornando al cabinato riparte e i tasti tornano a lei
-    if (d) {
-      lobby?.()?.sleep?.();
-      frame.focus();
-    } else {
-      frame.blur();
-      window.focus();
-      lobby?.()?.wake?.();
-    }
-    sendPresence(); // il visore
-  }
   function sendState() {
     insets();
     view.post('cabinato', { si: cab !== null });
@@ -209,7 +189,6 @@ export function createGTLink({
     if (daCab !== null) {
       if (G.dalVivo) liveSend?.({ type: 'gt-live', cab: daCab, end: true });
       cab = null;
-      davanti = true;
       overlay.classList.remove('davanti');
       lobby?.()?.wake?.();
       sendPresence();
@@ -222,7 +201,6 @@ export function createGTLink({
   }
   function show(multiplayer = false) {
     cab = mioCabinato();
-    davanti = true;
     overlay.classList.add('davanti');
     if (cab !== null) lobby?.()?.sleep?.();
     view.show(pageUrl(G.pagina, multiplayer ? { multiplayer: 1 } : {}));
@@ -330,7 +308,7 @@ export function createGTLink({
       if (modo === 'corsa') open(stanza || undefined);
       else show();
     },
-    // posa del club seduti a un cabinato col gioco aperto: il visore (vr) a tutto schermo e, mentre si corre, l'auto
+    // posa del club seduti a un cabinato col gioco aperto: il visore (vr) e, mentre si corre, l'auto
     // [x, z, giri, pista]
     conPosa(pose) {
       if (pose?.station !== 'binotto-gt' || !view.visible()) return pose;
@@ -340,12 +318,11 @@ export function createGTLink({
         ...(race && ultima && pistaOra !== null
           ? { gt: [ultima[0], ultima[1], io?.giri ?? 0, pistaOra] }
           : {}),
-        ...(cab !== null && davanti ? { vr: 1 } : {})
+        ...(cab !== null ? { vr: 1 } : {})
       };
     },
-    // seduti al cabinato col gioco aperto: la pagina del gioco (window.gtSchermo: tela, sterzo, tasti), o null
+    // seduti al cabinato col gioco aperto: la pagina del gioco (window.gtSchermo: sterzo, tasti), o null
     schermo: () => (cab !== null && view.visible() ? frame.contentWindow?.gtSchermo || null : null),
-    davanti: () => davanti,
     cabinato: () => cab,
     opening: () => opening,
     insets
