@@ -26,7 +26,7 @@ giochi).
   **Da fare:** le hypercar (qui sotto).
 - **Hypercar di Binotto GT, categoria «Prototipi» (scelte del proprietario, 30 dicembre 2026; niente ancora di costruito):** tutte quelle
   del WEC 2027, una alla volta, col nome vero e **una sola livrea ufficiale per auto** (non dodici come la Porsche). Si comincia dalla
-  **Ferrari, numeri 50 e 51**. Velocità e carattere come le vere (circa 10-12% più veloci della GT sul giro). Si lavora prima in
+  **Ferrari: una forma sola e tre versioni, 50 e 51 rosse e 83 gialla** (il numero 83 per il 2027 è da confermare). Velocità e carattere come le vere (circa 10-12% più veloci della GT sul giro). Si lavora prima in
   Blender sul suo computer, un pezzo alla volta a suo comando, come per la Porsche.
   - **La Ferrari 2027 si chiama 499 P2 e non si è ancora vista:** presentazione l'8 e 9 febbraio 2027 secondo la stampa; muso, splitter,
     fiancate, ala e coda risultano diversi dalla 499P. **Da decidere:** partire dalla 499P 2026 e aggiornarla, o da un'altra hypercar.
