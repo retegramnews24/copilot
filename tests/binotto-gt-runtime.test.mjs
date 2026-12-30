@@ -74,12 +74,15 @@ try {
   assert.equal(made.status, 200, JSON.stringify(made.data));
   const room = made.data.state.room;
   assert.equal((await mf.dispatchFetch('https://unit.test/api/binotto-gt/' + room + '/state')).status, 401);
-  const anna = await connect(301, room, '?s=%23cf514d&t=%23e5be43');
+  const anna = await connect(301, room, '?s=%23cf514d&t=%23e5be43&l=seb');
   const bruno = await connect(302, room);
   const s = (await until(anna, p => p.type === 'state' && p.state.piloti.length === 2)).state;
   assert.equal(s.fase, 'attesa');
   assert.equal(s.creatore, 'tg:301');
   assert.deepEqual(s.piloti.find(p => p.id === 'tg:301').colori, { scocca: '#cf514d', striscia: '#e5be43' });
+  assert.equal(s.piloti.find(p => p.id === 'tg:301').livrea, 'seb', 'la livrea preferita');
+  bruno.ws.send(JSON.stringify({ type: 'livrea', id: 'viola' }));
+  await until(anna, p => p.type === 'state' && p.state.piloti.some(q => q.livrea === 'viola'));
   const listing = (await call(302, '/api/lobby')).data.games.find(g => g.room === room);
   assert.equal(listing.game, 'binotto-gt');
   assert.equal(listing.online, 2);

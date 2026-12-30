@@ -509,8 +509,20 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Copia per il gioco:** `blender/gt_nuova_esporta.py` (il comando è in cima al file) scrive `gt.glb`, con due versioni:
   da vicino circa 150.000 triangoli, da lontano circa 23.000 (nomi con `_lontana`). `modelli.js` passa dall'una all'altra a
   14, 22 o 30 metri secondo il dettaglio grafico (`METRI`), per ogni telecamera.
-- **Livrea in un disegno a parte** (`gt-livrea-menta.webp`): un'altra livrea è un altro file con le stesse misure, la forma
-  non cambia. La scelta prima di entrare in gioco è da fare, insieme alle altre livree (`DISEGNI` in `modelli.js`).
+- **Livree** (30 dicembre 2026): dodici, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
+  fila di foto sotto «Auto» (solo con la GT; anche in pausa, dove l'auto si vede da fuori; col pad e le frecce destra e sinistra). La
+  scelta resta sul dispositivo (`binotto-gt-livrea`).
+  - **Nelle corse** la fila sta nella stanza: ognuno la sua, si cambia fino al via (e tra una gara e l'altra), **la stessa al
+    massimo a due piloti** (il proprietario, 30 dicembre 2026; `LIVREE_UGUALI`). Decide il server: chi entra dice la preferita (`l` nel
+    collegamento) e, se è già presa da due, ha la prima libera dell'elenco; quelle prese si vedono spente, «già presa». Chi cade in
+    gara ritrova la sua. App vecchia: vede tutti con la menta, gli altri lo vedono con quella che gli ha dato il server.
+    Le auto degli altri usano sempre i disegni piccoli (otto grandi sarebbero 700 MB di memoria della scheda video).
+  - Elenco del gioco: `livree.js` (nome, numero, colore dei fari, cerchi bianchi dell'Arancio); si mettono con `livrea(id)` di
+    `modelli.js`. Se un disegno non arriva l'auto tiene quello che ha; quelli non più usati si liberano.
+  - Peso: all'avvio solo la menta (`models/gt-livrea-menta.webp`); le altre in `livree/`, fuori da `giochi-avvio.js`: 0,3-1,5 MB sul
+    computer, `-piccola` 0,1-0,5 MB sul telefono, `-foto` 10 KB per il menu.
+  - Una livrea nuova: voce in `LIVREE` di `blender/gt_livree.py`, disegno grande in `blender/textures/`, poi
+    `blender/gt_livree_gioco.py` fa i file per il gioco, infine la voce in `livree.js`. Controlla `tests/binotto-gt-livree.test.mjs`.
 - **Pezzi in più** rispetto agli altri veicoli: `carbonio`, `cromature`, `spie` (schermo e tasti, accesi anche di notte),
   `cerchio_…` attaccato alla gomma, `pinza_…` che sterza ma non gira.
 - **Pagina di prova:** `anteprima/_prova-gt-auto.html`, l'auto ferma da girare col mouse (anche `?dentro`, `?lontana`, `?luci=1`).

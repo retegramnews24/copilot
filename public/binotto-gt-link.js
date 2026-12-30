@@ -22,6 +22,14 @@ const GIOCHI = {
     corsa: 'corsa-binotto-gt',
     cabinati: [0, 1],
     dalVivo: true, // con la pista (c): chi guarda ne vede la pianta (gt-cabinato.js)
+    // la livrea preferita (gioco.js, CHIAVE_LIVREA): il server la dà se non è già presa da due
+    ingresso: () => {
+      try {
+        return '&l=' + encodeURIComponent(JSON.parse(localStorage.getItem('binotto-gt-livrea')) || '');
+      } catch {
+        return '';
+      }
+    },
     inoltra: ['urto', 'ora'], // urti tra le auto e orologio della corsa: al gioco interi
     record: d => ({
       game: 'binotto-gt',
@@ -226,7 +234,7 @@ export function createGTLink({
     const colori =
       '?s=' + encodeURIComponent(look.shirt || '') + '&t=' + encodeURIComponent(look.shorts || '');
     const ws = (socket = new WebSocket(
-      location.origin.replace(/^http/, 'ws') + G.api + selected + '/ws' + colori,
+      location.origin.replace(/^http/, 'ws') + G.api + selected + '/ws' + colori + (G.ingresso?.() || ''),
       ['checkmate', token()]
     ));
     ws.onopen = () => {

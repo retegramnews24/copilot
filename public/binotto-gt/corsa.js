@@ -1,12 +1,13 @@
 // Binotto GT, corsa in più giocatori dentro il gioco (docs/binotto-gt.md, «Tappa 2»). Riceve dall'app lo stato della
 // stanza e le posizioni degli altri (binotto-gt-link.js), manda 10 volte al secondo la mia, tiene semaforo, posto in
 // classifica coi nomi, tempo che manca, stanza d'attesa e classifica finale. Tutti hanno la stessa auto, scelta da chi
-// crea la corsa. In gara le auto si toccano (contatti.js; richiesta del proprietario, 25 dicembre 2026): per questo
+// crea la corsa; con la GT ognuno la sua livrea (livree.js). In gara le auto si toccano (contatti.js; richiesta del proprietario, 25 dicembre 2026): per questo
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { vestiAuto } from './modelli.js?v=631a5c6c17';
+import { LIVREA_BASE, livreaDa } from './livree.js?v=a1d213b986';
+import { vestiAuto } from './modelli.js?v=764a7f33bc';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=94dddd2b22';
 import { defDi, eNuova } from './fisiche.js?v=bdcd6d28ed';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
@@ -92,6 +93,7 @@ export function creaCorsa(opzioni) {
     a = {
       nome: etichetta(pil?.name || 'Pilota', pil?.colori?.scocca),
       colori: pil?.colori || {},
+      livrea: pil?.livrea || LIVREA_BASE,
       q: null,
       scarto: { x: 0, z: 0, h: 0 },
       visto: 0,
@@ -113,7 +115,7 @@ export function creaCorsa(opzioni) {
     a.nome.removeFromParent();
     a.disegno?.togli();
     a.def = defDi(veicolo);
-    a.disegno = vestiAuto(veicolo, renderer, a.colori);
+    a.disegno = vestiAuto(veicolo, renderer, a.colori, a.livrea, true);
     a.disegno.gruppo.add(a.nome);
     a.disegno.gruppo.visible = false;
     scena.add(a.disegno.gruppo);
@@ -138,6 +140,12 @@ export function creaCorsa(opzioni) {
         a.nome.material.dispose();
         altri.delete(id);
       }
+    // chi ha cambiato livrea
+    for (const p of s.piloti) {
+      const a = altri.get(p.id),
+        livrea = p.livrea || LIVREA_BASE;
+      if (a && a.livrea !== livrea) a.disegno.livrea((a.livrea = livrea));
+    }
     const azioni = {};
     const inCorsa = s.fase === 'via' || s.fase === 'corsa';
     if (inCorsa && io?.inGara && corsaVista !== s.corsa) {
@@ -534,6 +542,12 @@ export function creaCorsa(opzioni) {
       for (const p of s.piloti) {
         const li = document.createElement('li');
         li.textContent = p.name + (p.id === s.creatore ? ' (ha creato la corsa)' : '');
+        if (veicolo === 'gt') {
+          const { nome, numero } = livreaDa(p.livrea);
+          li.append(
+            Object.assign(document.createElement('small'), { textContent: ' · ' + nome + ' ' + numero })
+          );
+        }
         li.style.setProperty('--colore', p.colori?.scocca || '#c8102e');
         if (p.id === player) li.className = 'io';
         lista.append(li);
