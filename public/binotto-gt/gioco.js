@@ -30,7 +30,7 @@ import { leggiStrumenti } from './strumenti.js?v=032f92bb79';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
 import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=1fafa43378';
-import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
+import { creaMezzo, creaNitidezza, creaRiposo, creaRitmo } from './ritmo.js?v=abdeab593b';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
 import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
@@ -186,7 +186,8 @@ function scritteVideo() {
   g.fillText($('posto').hidden ? $('tempo').textContent : $('posto').textContent, W - 12, y);
 }
 // col menu davanti si disegna di meno (ritmo.js, creaRiposo)
-const riposo = creaRiposo();
+const riposo = creaRiposo(),
+  nitidezza = creaNitidezza(); // se il computer fatica si disegnano meno punti (ritmo.js)
 for (const nome of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'input', 'change', 'message'])
   addEventListener(nome, () => riposo.tocca(performance.now()), { capture: true, passive: true });
 addEventListener('pointermove', e => e.buttons && riposo.tocca(performance.now()), {
@@ -202,7 +203,8 @@ function misura() {
     camera.updateProjectionMatrix();
     return;
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, NITIDO[livello]));
+  nitidezza.tetto(Math.min(devicePixelRatio, NITIDO[livello]));
+  renderer.setPixelRatio(nitidezza.punti);
   const w = innerWidth,
     h = innerHeight;
   renderer.setSize(w, h);
@@ -891,8 +893,11 @@ function ciclo(ora) {
   if (riposa && (joypad?.buttons.some(b => b.pressed) || joypad?.axes.some(a => Math.abs(a) > 0.35)))
     riposo.tocca(ora);
   if (!riposo.disegna(ora, riposa, multi || scena.userData.gira)) return;
-  const dt = Math.min(0.1, (ora - riposo.daQuando(prima, riposa)) / 1000);
+  const passato = ora - riposo.daQuando(prima, riposa),
+    dt = Math.min(0.1, passato / 1000);
   prima = ora;
+  if (inGioco && !riposa && !videoAcceso && nitidezza.guarda(passato, ora))
+    renderer.setPixelRatio(nitidezza.punti);
   const nuova = eNuova(autoId),
     { passo, compressioni } = fisicaDi(autoId);
   if (corre) {
@@ -1070,6 +1075,7 @@ window.binottoGT = {
   cambiaAuto,
   modello: () => disegno.pronta,
   disegni: () => ({ ...renderer.info.render }),
+  punti: () => renderer.getPixelRatio(),
   gioca: () => $('via').click(),
   vista: cambiaVista
 };

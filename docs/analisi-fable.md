@@ -2636,7 +2636,7 @@ misurando su un telefono o su una scheda video.
 
 | Punto | Esito | Da sapere prima di farlo |
 |---|---|---|
-| 16.1 | giusto | Aspetta il sì del proprietario (domanda 1). |
+| 16.1 | giusto, **fatto** | Per Binotto GT, col sì del proprietario. Per il biliardo è ancora da chiedere. |
 | 16.2 | giusto, **fatto** | Giro 1. |
 | 16.3 | **non fatto** | Misurato a Spa, Alto, senza scheda video: una direzione dei riflessi invece di due circa 340 ms contro 360, togliendoli del tutto circa 315; il filtro (PMREM) non pesa quasi niente. Poco guadagno e si vede. Ombre a fotogrammi alterni: no, il riquadro dell'ombra segue l'auto e a 250 km/h l'ombra resterebbe indietro di un metro, tremando. Da mettere tra i confronti della domanda 4. |
 | 16.4, 16.5 | da scegliere | Domanda 4. |
@@ -2662,7 +2662,7 @@ misurando su un telefono o su una scheda video.
 | 16.25 | giusto | Rimisurato in Node: mediana 36 ms, massimo 221 (dipende dai tiri). |
 | 16.26 | giusto | `liberaTiratore` rimette a posto braccio e testa, non libera memoria. |
 | 16.27 | giusto in parte | I telefoni partono già da «media» (1024 e 1,5). |
-| 16.28 | giusto, **più grave** | Non solo la GT: **tutti i veicoli su tutte le piste** finiscono nelle chiavi vecchie, dal cabinato e da soli, anche sull'app vera. Il telefono manda solo i tempi che battono il migliore salvato lì: dopo la correzione chi ne ha già uno buono non lo rimanda da sé. `tests/binotto-gt-record.test.mjs` non se ne accorge perché salta `recordRoute`. |
+| 16.28 | giusto, **più grave**, **fatto** su `staging` | Non solo la GT: **tutti i veicoli su tutte le piste** finiscono nelle chiavi vecchie, dal cabinato e da soli, anche sull'app vera. Il telefono manda solo i tempi che battono il migliore salvato lì: dopo la correzione chi ne ha già uno buono non lo rimanda da sé. `tests/binotto-gt-record.test.mjs` non se ne accorgeva perché saltava `recordRoute`: ora ci passa. |
 | 16.29 | giusto in parte | La Nordschleife arriva a 5.433 m e il Nürburgring intero a 6.079, non 9000: lo schermo si ferma solo a tratti. La classifica vecchia sbaglia solo l'ordine di chi non è arrivato, a pari giri. |
 | 16.30 | giusto in parte | A partita ferma la risposta è già cortissima. La richiesta tiene anche la presenza (assente dopo 20 s). Risiko cambia `vuota` senza alzare la revisione. |
 | 16.31 | giusto | Chi si ricollega deve ricevere tutto il pacchetto. |
@@ -2679,7 +2679,7 @@ misurando su un telefono o su una scheda video.
 ### 16.B Giri
 
 - **Giro 1, Binotto GT (30 dicembre 2026, su `staging`):** fatti 16.2 e 16.7 (`docs/binotto-gt.md`, «Menu e pausa a riposo»). 16.3
-  misurato e lasciato fuori. 16.1 aspetta la risposta alla domanda 1.
+  misurato e lasciato fuori. Col sì del proprietario anche 16.1 (solo Binotto GT) e, anticipato dal giro 5, 16.28.
 - **Prossimo: giro 2**, prove e bilancia del peso (16.36, 16.38, 16.39; la 16.37 è già a posto).
 
 ### 16.C La risposta di Fable

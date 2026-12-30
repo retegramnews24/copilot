@@ -1,6 +1,6 @@
 // Binotto GT, movimento regolare (docs/binotto-gt.md): a ogni frequenza dello schermo il mondo avanza a passi uguali.
 import assert from 'node:assert/strict';
-import { creaMezzo, creaRiposo, creaRitmo } from '../public/binotto-gt/ritmo.js';
+import { creaMezzo, creaNitidezza, creaRiposo, creaRitmo } from '../public/binotto-gt/ritmo.js';
 import { pistaDa, tieniPiste } from '../public/binotto-gt/circuiti.js';
 
 const PASSO = 1 / 240,
@@ -87,6 +87,38 @@ for (const hz of [60, 72, 90]) {
   assert.ok(riposo.disegna(5216, false, false));
   assert.equal(riposo.daQuando(5033, false), 5200);
   assert.equal(riposo.daQuando(5216, false), 5216);
+}
+
+// nitidezza automatica: un computer finto che ci mette «fisso» millisecondi più «video» per la quantità di punti, a 60 Hz
+{
+  const guida = (fisso, video, secondi, massimo = 1.5) => {
+    const n = creaNitidezza();
+    n.tetto(massimo);
+    let ora = 1000,
+      cambi = 0;
+    while (ora < 1000 + secondi * 1000) {
+      const costa = fisso + video * (n.punti / massimo) ** 2,
+        dt = Math.max(1, Math.ceil(costa / 16.67)) * 16.67;
+      ora += dt;
+      if (n.guarda(dt, ora)) cambi++;
+    }
+    return { punti: n.punti, cambi, n, ora };
+  };
+  assert.deepEqual([guida(2, 8, 60).punti, guida(2, 8, 60).cambi], [1.5, 0], 'chi ce la fa vede come prima');
+  const fatica = guida(2, 19, 60);
+  assert.ok(fatica.punti < 1.5 && fatica.punti >= 0.9, 'la scheda video fatica: meno punti');
+  const lungo = guida(2, 19, 600);
+  assert.ok(lungo.cambi <= 14, `in dieci minuti non va su e giù (${lungo.cambi} cambi)`);
+  assert.ok(guida(2, 200, 60, 1).punti >= 0.75, 'mai sotto 0,75');
+  const altro = guida(40, 1, 30);
+  assert.equal(altro.punti, 1.5, 'se il limite non è la scheda video resta nitido');
+  assert.ok(guida(40, 1, 600).cambi <= 20, 'e non ci riprova di continuo');
+  fatica.n.tetto(2); // dettaglio nuovo: si riparte dal suo tetto
+  assert.equal(fatica.n.punti, 2);
+  // un blocco non conta
+  const n = creaNitidezza();
+  n.tetto(1.5);
+  for (let i = 1; i < 40; i++) assert.ok(!n.guarda(400, i * 400));
 }
 
 // cambiando pista restano in memoria solo quelle chieste

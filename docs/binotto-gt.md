@@ -574,6 +574,19 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
   riflessi a ogni cambio di pista, ora o dettaglio. Dopo otto piste 20 MB invece di 35.
 - Immagine uguale a prima, da fuori, dall'abitacolo e dopo i cambi di dettaglio. Prova: `tests/binotto-gt-ritmo.test.mjs`.
 
+## Nitidezza automatica (30 dicembre 2026, sì del proprietario; Area 16, 16.1)
+
+- **Cosa fa** (`ritmo.js`, `creaNitidezza`): mentre si guida, se il computer non tiene i 60 fotogrammi al secondo (media oltre 20,8 ms
+  per due secondi) si disegnano meno punti, un decimo alla volta, fino a 6 decimi del dettaglio scelto e mai sotto 0,75. Dopo 6
+  secondi buoni risale. Chi tiene il ritmo vede tutto come prima. Il dettaglio scelto nel menu non cambia.
+- **Come nella Lobby 3D** (`lobby3d/grafica.js`), con due differenze: prima di dire che scendere non serve prova fino a tre decimi (a
+  60 Hz col primo può non cambiare ancora niente), e se risalendo si torna a faticare aspetta ogni volta il doppio, fino a quasi
+  cinque minuti, così l'immagine non va su e giù.
+- Non lavora nel menu, in pausa e sullo schermo del cabinato. I riquadri con tempi e tasti restano nitidi; lo schermo del cruscotto
+  nell'abitacolo no, è dentro la scena.
+- Misurato senza scheda video, Basso, 1000×620: 263 ms a nitidezza piena, 186 a 0,75. **Da provare sul portatile del proprietario.**
+- Prova: `tests/binotto-gt-ritmo.test.mjs`.
+
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
 «L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12

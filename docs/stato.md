@@ -13,15 +13,18 @@ giochi).
 - **Da qui si riparte (30 dicembre 2026): Area 16, ottimizzazione totale.** L'analisi di Fable è in fondo a
   `docs/analisi-fable.md`, col controllo di ogni punto (16.A: vale quello, alcuni rimedi di Fable sono sbagliati). I giri si fanno
   uno alla volta su `staging`, con misure prima e dopo e immagini uguali. **Giro 1 fatto** (menu e pausa di Binotto GT a riposo,
-  memoria delle piste). **Prossimo: giro 2**, prove e bilancia del peso (16.36, 16.38, 16.39). Dopo l'Area 16 si passa ad altro.
-- **Guasto da correggere, serve il sì del proprietario (16.28), anche su `main`:** i record di tutti di Binotto GT finiscono nelle
-  chiavi vecchie, per ogni veicolo e ogni pista, invece di ripartire da zero come deciso. Bastano due righe in `recordRoute`
-  (`server/lobby/lobby-hub.js`) e una prova che passi da lì.
-- **Domande aperte dell'Area 16:** nitidezza automatica di Binotto GT (e biliardo); piste e panorami fuori dall'attesa della barra;
+  memoria delle piste, nitidezza automatica). **Prossimo: giro 2**, prove e bilancia del peso (16.36, 16.38, 16.39). Dopo l'Area 16 si passa ad altro.
+- **Record di Binotto GT corretti su `staging` (16.28, sì del proprietario, 30 dicembre 2026), su `main` il guasto c'è ancora:** serve un
+  rilascio. I tempi finivano nei record vecchi per ogni veicolo e pista; ora quelli nuovi ripartono da zero. Quelli dei giorni del
+  guasto restano nelle chiavi vecchie. Chi ha già un buon tempo salvato sul telefono deve batterlo perché vada nella classifica.
+- **Nitidezza automatica di Binotto GT (16.1, sì del proprietario, su `staging`):** `docs/binotto-gt.md`. **Da provare:** un giro
+  dall'abitacolo sul portatile, a dettaglio Alto. La regola della Lobby 3D rinuncia dopo un decimo solo: a 60 Hz può non bastare, da
+  rivedere nel giro 4.
+- **Domande aperte dell'Area 16:** nitidezza automatica anche per il biliardo; piste e panorami fuori dall'attesa della barra;
   confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
   vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.
 - **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta,
-  menu e pausa di Binotto GT a riposo.
+  menu e pausa di Binotto GT a riposo, nitidezza automatica, record corretti.
   Si aspetta la prova del proprietario sul portatile («poi lo provo»); per `main` serve il suo sì.
 - **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
   `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono

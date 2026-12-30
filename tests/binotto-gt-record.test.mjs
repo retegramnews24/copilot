@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { useWallet, walletCost, RECORDS_KEY, PRIZE_GETTONI } from '../server/club/club-wallet.js';
 import { COIN_GAMES } from '../public/coin-games.js';
 import { giroMinimo } from '../public/binotto-gt/circuiti.js';
+import { LobbyHub } from '../server/lobby/lobby-hub.js';
 
 assert.ok(!COIN_GAMES.includes('binotto-gt'), 'il Singolo è gratis');
 const store = new Map([[RECORDS_KEY, { 'binotto-gt': { score: 70000, id: '99', at: 1 } }]]);
@@ -132,6 +133,40 @@ assert.equal(
   }).salite,
   true
 );
+// la strada vera, quella dell'app (/api/record → recordRoute): «salite» e «fisica» devono arrivare fin qui. Il 30 dicembre
+// 2026 si perdevano per strada e tutti i tempi finivano nei record vecchi (analisi di Fable, 16.28)
+{
+  const memoria = new Map(),
+    leggi = async k => (Array.isArray(k) ? new Map(k.map(x => [x, memoria.get(x)])) : memoria.get(k)),
+    hub = {
+      ctx: {
+        storage: {
+          get: leggi,
+          put: async (k, v) =>
+            typeof k === 'object' ? Object.entries(k).forEach(e => memoria.set(...e)) : memoria.set(k, v),
+          delete: async k => memoria.delete(k),
+          list: async ({ prefix = '' } = {}) => new Map([...memoria].filter(([k]) => k.startsWith(prefix)))
+        }
+      }
+    };
+  const manda = async altro => {
+    const body = { game: 'binotto-gt', pista: 'spa', score: 200000, ...altro },
+      req = new Request('https://x/lobby/record', {
+        method: 'POST',
+        headers: { 'X-Checkmate-User': JSON.stringify(anna.user) }
+      });
+    const r = await LobbyHub.prototype.recordRoute.call(hub, req, '/lobby/record', body);
+    assert.equal(r.status, 200, await r.clone().text());
+  };
+  await manda({ auto: 'gt', salite: true, fisica: true });
+  await manda({ auto: 'muscle', salite: true, fisica: false, score: 210000 });
+  await manda({ auto: 'gt', score: 190000 }); // un gioco rimasto aperto da prima
+  const tutti = memoria.get(RECORDS_KEY);
+  assert.equal(tutti['binotto-gt:spa:gt:salite:pista']?.score, 200000);
+  assert.equal(tutti['binotto-gt:spa:muscle:salite']?.score, 210000);
+  assert.equal(tutti['binotto-gt:spa:gt']?.score, 190000);
+  assert.ok(!tutti['binotto-gt:spa:muscle']);
+}
 console.log(
   'PASS Binotto GT, record per pista e veicolo: gratis, 5 gettoni a chi lo batte, un premio al giorno per pista.'
 );
