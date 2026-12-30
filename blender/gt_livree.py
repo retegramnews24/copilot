@@ -139,6 +139,7 @@ SEGNI = {
     'G': (.98, [(.14, 0), (.98, 0), (.98, .56), (.52, .56), (.52, .36), (.71, .36), (.71, .23), (.27, .23), (.27, .77), (.96, .77), (.96, 1), (.14, 1), (0, .86), (0, .14)]),
     '4': (1.10, [(.62, 0), (.90, 0), (.90, .20), (1.10, .20), (1.10, .42), (.90, .42), (.90, 1), (.55, 1), (0, .42), (0, .20), (.62, .20)], [(.30, .42), (.62, .42), (.62, .76)]),
     '6': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .50), (.91, .63), (.28, .63), (.28, .77), (1.0, .77), (1.0, 1), (.14, 1), (0, .86), (0, .14)], [(.28, .22), (.77, .22), (.77, .42), (.28, .42)]),
+    '1': (.52, [(.22, 0), (.50, 0), (.50, 1), (.26, 1), (0, .82), (0, .58), (.22, .72)]),
     '5': (1.0, [(0, 0), (.86, 0), (1, .14), (1, .48), (.86, .62), (.28, .62), (.28, .77), (.95, .77), (.95, 1), (0, 1), (0, .40), (.72, .40), (.72, .23), (0, .23)]),
     '8': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .42), (.96, .51), (1.05, .60), (1.05, .86), (.91, 1), (.14, 1), (0, .86), (0, .60), (.09, .51), (0, .42), (0, .14)],
           [(.28, .22), (.77, .22), (.77, .40), (.28, .40)], [(.28, .61), (.77, .61), (.77, .78), (.28, .78)]),
@@ -489,6 +490,14 @@ def freccia(largo, lungo, punta, testa):  # verso l'alto, nasce in (0, 0)
     return lati([(-a, 0), (a, 0), (a, lungo - punta), (b, lungo - punta), (0, lungo), (-b, lungo - punta), (-a, lungo - punta)])
 
 
+def linea(punti, largo):  # riga spezzata sottile, spigoli netti
+    P = np.array(punti, float)
+    T = np.diff(P, axis=0)
+    N = np.stack([-T[:, 1], T[:, 0]], 1) / np.linalg.norm(T, axis=1)[:, None]
+    M = np.vstack([N[:1], (N[:-1] + N[1:]) / (1 + (N[:-1] * N[1:]).sum(1))[:, None], N[-1:]]) * largo / 2
+    return lati(np.vstack([P + M, (P - M)[::-1]]))
+
+
 def comuni(q, numero, targa, scritte, fronte='BINOTTO GT'):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
     x, y, z = q.x, q.y, q.z
     nero, chiaro = (.060, .062, .068), (.97, .97, .97)
@@ -676,6 +685,73 @@ def dames_ala(P, vista):
     return ala_e_specchi(P, vista, MAGENTA, MAGENTA, MAGENTA, (1, .86, .94), BIANCO_L, 'BINOTTODAMES', True)
 
 
+# ------------------------------------------------------------------ LIVREA 4, «argento», numero 91
+# Argento con righe sottili che seguono le forme, cofano nero con la tabella, specchietti e ala neri.
+ARGENTO, GRAFITE = (.680, .698, .720), (.200, .210, .225)
+
+
+def argento_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax = abs(x)
+    q.C[:] = ARGENTO
+    # cofano: nero al centro, righe sottili parallele al bordo che scendono sul muso
+    w = np.interp(y, [-2.34, -2.12, -1.90, -1.50, -.80], [.20, .24, .32, .44, .58])
+    cofano = (y < -.62) & (z > .44)
+    for da, largo, colore in ((.030, .010, GRAFITE), (.055, .005, GRAFITE), (.120, .006, GRAFITE), (.135, .006, CORALLO)):
+        q.tinta(colore, liscio(largo / 2 - abs(ax - w - da)) * cofano)
+    q.tinta(NERO_L, np.minimum(liscio(w - ax), liscio(y + 1.905)) * cofano)
+    q.dipingi((.97, .97, .97), 'su_dav', rett(.40, .170, .010), dove=(0, -1.175), solo=cofano)
+    q.dipingi(GRAFITE, 'su_dav', rett(.40, .036, .003), dove=(0, -1.108), solo=cofano)
+    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO GT', .13), (0, -1.108), .018, solo=cofano)
+    q.scrivi(NERO_L, 'su_dav', parola('91'), (-.075, -1.193), .100, solo=cofano)
+    strisce3(q, 'su_dav', (.110, -1.193), .062, solo=cofano)
+    q.scrivi(NERO_L, 'su_dav', parola('BINOTTO'), (0, -2.010), .072, .41, solo=(z > .5) & (y < -1.89))
+    for v in (-1, 1):
+        q.scrivi(NERO_L, 'dav', parola('BINOTTO'), (v * .620, .402), .038, .24, solo=y < -1.9)
+        for j, l in enumerate((.020, .016, .012, .009, .006)):  # tacche che si assottigliano verso il centro
+            q.dipingi(NERO_L, 'dav', rett(l, .034), dove=(v * (.455 - .028 * j), .402), solo=y < -1.9)
+    # tetto e coda
+    tetto = (z > .90) & (y > -.45) & (y < 1.62)
+    t = np.interp(y, [-.45, .2, .9, 1.6], [.60, .53, .50, .42])
+    for da, largo, colore in ((0, .010, GRAFITE), (-.022, .005, GRAFITE), (-.060, .006, CORALLO)):
+        q.tinta(colore, liscio(largo / 2 - abs(ax - t - da)) * tetto)
+    q.scrivi(NERO_L, 'su_die', parola('91', .13, .2), (0, -.42), .32, solo=tetto)
+    q.scrivi(GRAFITE, 'su_die', parola('BINOTTOLAND', .12), (0, -.165), .048, .58, solo=tetto)
+    coda = (z > .70) & (y > 1.55)
+    c = np.interp(y, [1.55, 2.3], [.47, .40])
+    for da, largo in ((.030, .010), (.055, .005)):
+        q.tinta(GRAFITE, liscio(largo / 2 - abs(ax - c - da)) * coda)
+    q.tinta(NERO_L, liscio(c - ax) * coda)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=coda)
+    # fiancate
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        basso = lato_ & (y > -.96) & (y < .98)
+        pelle = 'fianco_s' if v > 0 else 'fianco_d'
+        porta = lato_ & (y > -.72) & (y < .72)
+        for punti, largo, colore in (
+                ([(-.34, .640), (.02, .640), (.16, .500), (.72, .500)], .010, GRAFITE), ([(-.34, .615), (.00, .615), (.14, .475), (.72, .475)], .005, GRAFITE),
+                ([(-.34, .590), (-.02, .590), (.12, .450), (.72, .450)], .006, CORALLO),
+                ([(-.34, .420), (-.16, .420), (-.05, .310), (.72, .310)], .008, GRAFITE), ([(-.34, .395), (-.18, .395), (-.07, .285), (.72, .285)], .004, GRAFITE)):
+            q.dipingi(colore, pelle, linea(punti, largo), solo=porta)
+        dietro = lato_ & (y > .9) & (z > .30)
+        for k, (largo, colore) in enumerate(((.012, GRAFITE), (.006, GRAFITE), (.006, CORALLO))):
+            o = .028 * k
+            q.dipingi(colore, pelle, linea([(.94, .900 - o), (1.16, .960 - o), (1.62, .960 - o), (1.86, .800 - o), (2.30, .740 - o)], largo), solo=dietro)
+            q.dipingi(colore, come, linea([(v * 1.68, .420 - o), (v * 1.90, .420 - o), (v * 2.02, .300 - o), (v * 2.30, .300 - o)], largo), solo=lato_ & (y > 1.6) & (z < .5))
+        q.tinta(GRAFITE, liscio(.236 + .06 * np.clip(y + .3, 0, 1.2) - z) * basso)
+        q.tinta(NERO_L, liscio(.222 + .06 * np.clip(y + .3, 0, 1.2) - z) * basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTOLAND'), (v * .02, .155), .034, solo=basso)
+        q.scrivi(NERO_L, come, parola('BINOTTO'), (v * .080, .720), .088, .74, solo=lato_ & (y > -.72) & (y < .53))
+    comuni(q, '91', GRAFITE, NERO_L)
+    return q.C
+
+
+def argento_ala(P, vista):
+    return ala_e_specchi(P, vista, None, NERO_L, NERO_L, BIANCO_L, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -698,6 +774,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .12, .60), .08, 0)},
+    },
+    'argento': {
+        'titolo': 'Argento, numero 91',
+        'corpo': argento_corpo, 'pezzi': argento_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
     },
 }
 

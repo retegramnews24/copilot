@@ -151,9 +151,11 @@ giochi).
   - **Peso:** all'avvio si scarica solo la menta, le altre quando servono; sul telefono disegni più piccoli.
   - **Ordine:** prima l'Azzurra in Blender, poi col sì del proprietario la Binottodames; menu e corse online solo quando lo dice lui.
   - **Azzurra: disegnata** (`textures/gt-livrea-azzurra.png`), **approvata** dal proprietario, non ancora nel gioco.
-  - **Binottodames: disegnata** (`textures/gt-livrea-binottodames.png`), non ancora nel gioco. **Aspetta il sì del proprietario**, che la guarda in Blender.
+  - **Binottodames: disegnata** (`textures/gt-livrea-binottodames.png`), **approvata**, non ancora nel gioco.
+  - **Argento 91 (nome e numero provvisori): disegnata** (`textures/gt-livrea-argento.png`), non ancora nel gioco. **Aspetta il sì del
+    proprietario**, che la guarda in Blender.
   - **Dopo la Binottodames, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
-    senza marchi veri): argento con cofano nero e righe sottili; nera con fiamme gialle e rosse in basso; gialla fluo con tetto e
+    senza marchi veri): argento con cofano nero e righe sottili (disegnata); nera con fiamme gialle e rosse in basso; gialla fluo con tetto e
     coda neri e retino a punti; rossa con un drago dorato sulla fiancata; viola con due righe rosa e arancio lungo la fiancata.
     Con otto livree il menu passa da tre riquadri a una fila che scorre.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
