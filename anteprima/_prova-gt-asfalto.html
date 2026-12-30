@@ -65,7 +65,7 @@
         const g = P[(P.indexOf(p) + Math.round(avanti / pista.passo)) % P.length];
         camera.position.set(p.x - p.tx * indietro, p.y + alto, p.z - p.tz * indietro);
         camera.lookAt(p.x + p.tx * avanti, g.y, p.z + p.tz * avanti);
-        luci.aggiorna({ x: p.x, y: p.y, z: p.z, h: Math.atan2(p.tx, p.tz), gx: 0, gz: 0 }, null, false, true);
+        luci.aggiorna({ x: p.x, y: p.y, z: p.z, h: Math.atan2(p.tx, p.tz), gx: 0, gz: 0 }, null, false, 0);
         camera.aspect = innerWidth / innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(innerWidth, innerHeight);

@@ -82,7 +82,7 @@ import { buildMovement } from './movimento.js?v=d53c10f452';
 import { buildControls } from './comandi.js?v=5c27f4728e';
 import { misuraImpronta } from './impronta.js?v=e85e9a7ad6';
 import { creaJukebox } from './jukebox.js?v=9485956a07';
-import { creaGtCabinato } from './gt-cabinato.js?v=6e6e84e609';
+import { creaGtCabinato } from './gt-cabinato.js?v=1cf8ae4972';
 import { creaCaricamento } from './caricamento.js?v=2e16dc8480';
 import { creaSonno } from './sonno.js?v=08b059be81';
 import { creaPannelloAdmin } from './pannello-admin.js?v=e4a1a024ea';
@@ -667,7 +667,7 @@ tableFootball.open(s.team,s.pair);return}
     porte.lunaArmed = false;
   }
   // sonno e risveglio: app nascosta o ridotta a icona (sonno.js)
-  const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { cancelAnimationFrame(raf); last = 0; portaSegreta.salaPoker?.taci?.(); }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
+  const { sleep, wake } = creaSonno({ app, film, quietProjection, playProjection, resetMovement, syncTransport, ferma: () => { if(document.pointerLockElement){comandi.selfUnlockAt=performance.now();document.exitPointerLock?.()} cancelAnimationFrame(raf); last = 0; portaSegreta.salaPoker?.taci?.(); }, riparti: () => { if (active) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } } });
   // Misure (Debug → Misure della Lobby 3D, misure.js)
   const { setStats, countStats } = createStats({ el, renderer, state: () => ({ frameGap, slowPhone, grafica, litRoom: luci.litRoom, roomLights: luci.roomLights }) });
   // per le prove: place() sposta il personaggio, near() dice cosa si può aprire

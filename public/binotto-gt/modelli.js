@@ -217,14 +217,18 @@ function prendiLivrea(id, piccola, renderer) {
   let l = livreePronte.get(chiave);
   if (!l) {
     const file = disegnoLivrea(id, piccola);
+    const carica = dopo => new THREE.TextureLoader().loadAsync(new URL(file + dopo, import.meta.url).href);
     l = {
       quante: 0,
-      attesa: new THREE.TextureLoader().loadAsync(new URL(file, import.meta.url).href).then(t => {
-        t.flipY = false;
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        return t;
-      })
+      // se non arriva si richiede una volta
+      attesa: carica('')
+        .catch(() => new Promise(ok => setTimeout(ok, 1200)).then(() => carica('?r=1')))
+        .then(t => {
+          t.flipY = false;
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          return t;
+        })
     };
     livreePronte.set(chiave, l);
   }

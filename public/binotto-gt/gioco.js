@@ -25,12 +25,12 @@ import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=764a7f33bc';
+import { vestiAuto } from './modelli.js?v=e92d6e7def';
 import { LIVREE, LIVREA_BASE, LIVREE_UGUALI, fotoLivrea, livreaEsiste } from './livree.js?v=a1d213b986';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=5eceaacef1';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=103ecdf984';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -39,7 +39,7 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=d59acaf1a0';
-import { creaCorsa } from './corsa.js?v=b9ec8f988c';
+import { creaCorsa } from './corsa.js?v=ba4e6ce757';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -129,17 +129,9 @@ function vesti() {
 vesti();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 1600);
 camera.layers.enable(1); // i nomi sopra le auto (corsa.js): nello specchietto non si vedono, sarebbero al contrario
-// Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby»): la corsa si disegna piccola,
-// 336 × 288 come lo schermo piatto del cabinato (56 × 48 cm), e si copia su una tela che la Lobby mette sullo schermo del cabinato (lobby3d/gt-cabinato.js legge
-// window.gtSchermo: la tela, quante volte è cambiata, lo sterzo per le braccia sul volante, i tasti a schermo della
-// Lobby e la fotografia della corsa per chi guarda da vicino)
-const video = document.createElement('canvas');
-video.width = 336;
-video.height = 288;
-const videoG = video.getContext('2d');
+// Seduti a un cabinato della Lobby 3D (docs/binotto-gt.md, «Il gioco dentro la Lobby») si gioca a tutto schermo; la Lobby
+// (lobby3d/gt-cabinato.js) legge da qui lo sterzo per le braccia sul volante e la fotografia della corsa per chi guarda
 const gtSchermo = (window.gtSchermo = {
-  canvas: video,
-  nuovo: 0,
   sterzo: 0,
   // tastiera della Lobby (seduti al cabinato la pagina del gioco non ha il fuoco): come un tasto vero qui
   tastiera(tipo, code, key, repeat = false) {
@@ -166,29 +158,7 @@ const gtSchermo = (window.gtSchermo = {
     return s.map(v => Math.round(v * 100) / 100);
   }
 });
-let videoAcceso = false,
-  videoAt = 0,
-  liveAt = 0;
-// sullo schermo del cabinato: velocità e marcia a sinistra, posto o tempo del giro a destra
-function scritteVideo() {
-  const g = videoG,
-    W = video.width,
-    H = video.height;
-  // in alto: in basso c'è il volante davanti
-  const y = 18;
-  g.fillStyle = 'rgba(8,9,12,0.62)';
-  g.fillRect(0, 0, W, 36);
-  g.font = '700 17px ui-monospace, Menlo, monospace';
-  g.textBaseline = 'middle';
-  g.textAlign = 'left';
-  g.fillStyle = '#f3efe4';
-  g.fillText($('velocita').textContent + ' km/h', 12, y);
-  g.fillStyle = '#f2c230';
-  g.fillText($('marcia').textContent, 114, y);
-  g.textAlign = 'right';
-  g.fillStyle = '#f3efe4';
-  g.fillText($('posto').hidden ? $('tempo').textContent : $('posto').textContent, W - 12, y);
-}
+let liveAt = 0;
 // col menu davanti si disegna di meno (ritmo.js, creaRiposo)
 const riposo = creaRiposo(),
   nitidezza = creaNitidezza(); // se il computer fatica si disegnano meno punti (nitidezza.js)
@@ -200,13 +170,6 @@ addEventListener('pointermove', e => e.buttons && riposo.tocca(performance.now()
 });
 function misura() {
   riposo.rifai();
-  if (videoAcceso) {
-    renderer.setPixelRatio(1);
-    renderer.setSize(video.width, video.height, false);
-    camera.aspect = video.width / video.height;
-    camera.updateProjectionMatrix();
-    return;
-  }
   nitidezza.tetto(Math.min(devicePixelRatio, NITIDO[livello]));
   renderer.setPixelRatio(nitidezza.punti);
   const w = innerWidth,
@@ -232,7 +195,7 @@ const aiuti = {
 };
 aiuti.trazione = Math.min(2, Number(aiuti.trazione) || 0); // chi l'aveva salvato come acceso o spento
 let auto, giro;
-let vista = 0; // 0 dietro, 1 cofano, 2 abitacolo, 3 schermo del cabinato
+let vista = 0; // 0 dietro, 1 cofano, 2 abitacolo
 const confronto = creaConfronto(); // distacco dal giro migliore metro per metro, per il Racelogic sulla plancia
 let vistaMia = null; // in pausa, mentre si regola la visuale il menu ne mostra un'altra: qui resta la sua
 let inGioco = false,
@@ -424,7 +387,7 @@ function portaLivrea(id) {
   scelta.checked = true;
   mostraLivrea('smooth');
   // in pausa la si guarda da fuori (riprendendo torna la propria vista), e appena arriva si ridisegna
-  if (inPausa && vista !== 3 && vista !== 0) mettiVista(0);
+  if (inPausa && vista !== 0) mettiVista(0);
   disegno.livrea(id).then(() => riposo.tocca(performance.now()));
 }
 // la foto scelta in mezzo alla fila; si muove solo la fila, non il menu
@@ -446,12 +409,21 @@ if (multi) {
   $('stanza-nota').after($('riga-livree'));
   $('stanza-auto').addEventListener('change', scriviPista);
 }
+// una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)
+function riprovaFoto(img, foto) {
+  let volte = 0;
+  img.addEventListener('error', () => {
+    if (++volte <= 2) setTimeout(() => (img.src = foto + '?r=' + volte), 1200 * volte);
+  });
+  img.src = foto;
+}
 for (const { id, nome, numero } of LIVREE) {
   const l = document.createElement('label');
-  l.innerHTML = `<input type="radio" name="livrea" value="${id}"><img src="${fotoLivrea(id)}" alt="" width="400" height="225" draggable="false"><span>${nome} <b>${numero}</b></span>`;
+  l.innerHTML = `<input type="radio" name="livrea" value="${id}"><img alt="" width="400" height="225" draggable="false"><span>${nome} <b>${numero}</b></span>`;
   const i = l.querySelector('input');
   i.checked = id === livreaId;
   i.addEventListener('change', () => cambiaLivrea(id));
+  riprovaFoto(l.querySelector('img'), fotoLivrea(id));
   $('riga-livree').append(l);
 }
 $('scelta-pista').addEventListener('change', e => {
@@ -615,34 +587,21 @@ function comandi() {
   return { ...digitale, aiuti: { ...a, sterzoDolce: true }, cambioAMano: aiuti.cambioAMano };
 }
 
-// Viste. «Gioca» porta sempre nell'abitacolo (scelta del proprietario, 30 dicembre 2026). Seduti a un cabinato della
-// Lobby (lo dice l'app) c'è anche la vista 3, «sullo schermo del cabinato»: la pagina del gioco sta dietro la Lobby e si
-// guida guardando lo schermo; ci si arriva con C, che poi torna a tutto schermo (da dietro, dal cofano, dall'abitacolo,
-// col visore 3D sul personaggio). Chi è vicino vede la corsa sullo schermo del cabinato in tutte le viste.
-const VISTE = ['Vista da dietro', 'Vista dal cofano', "Vista dall'abitacolo", 'Schermo del cabinato'];
+// Viste. «Gioca» porta sempre nell'abitacolo (scelta del proprietario, 30 dicembre 2026). Anche seduti a un
+// cabinato della Lobby (lo dice l'app) si gioca sempre a tutto schermo: la vista sullo schermo del cabinato non la usava
+// nessuno (tolta dal proprietario, 31 dicembre 2026). Chi è vicino vede la corsa lo stesso.
+const VISTE = ['Vista da dietro', 'Vista dal cofano', "Vista dall'abitacolo"];
 let alCabinato = false;
 function mettiVista(v) {
   vista = v;
   disegno.dentro(vista === 2);
   camera.near = vista === 2 ? 0.06 : 0.3; // dentro, volante e montanti sono vicini
   camera.updateProjectionMatrix();
-  videoAcceso = vista === 3;
-  misura();
 }
 function cambiaVista() {
-  mettiVista(alCabinato ? (vista === 3 ? 0 : vista === 2 ? 3 : vista + 1) : (vista + 1) % 3);
+  mettiVista((vista + 1) % VISTE.length);
   avvisa(VISTE[vista]);
 }
-// la pagina del gioco va davanti alla Lobby (all'app: «vista», binotto-gt-link.js) nelle viste a tutto schermo, col
-// menu, con la stanza della corsa e prima di partire; nella vista del cabinato resta dietro
-let davantiDetto = null;
-function davanti() {
-  const d = !alCabinato || vista !== 3 || !inGioco || inPausa || !$('stanza').hidden;
-  if (d === davantiDetto) return;
-  all('vista', { davanti: (davantiDetto = d) });
-  leva.sterzo = leva.gas = leva.freno = 0; // i joystick della Lobby spariscono, anche col dito ancora giù
-}
-
 // --- cruscotto
 function scriviCruscotto() {
   $('giro').textContent = giro.iniziato ? String(giro.giri + 1) : '–';
@@ -798,12 +757,7 @@ if (inApp)
     if (event.origin !== location.origin || event.source !== parent) return;
     if (event.data?.type === 'binotto-gt:insets' && event.data.insets)
       margini(event.data.insets, event.data.pieno);
-    else if (event.data?.type === 'binotto-gt:cabinato') {
-      const si = !!event.data.si;
-      if (si === alCabinato) return;
-      alCabinato = si;
-      mettiVista(!si ? 0 : inGioco ? 2 : 3);
-    }
+    else if (event.data?.type === 'binotto-gt:cabinato') alCabinato = !!event.data.si;
   });
 
 // --- corsa in più giocatori: stanza, griglia, auto degli altri
@@ -902,7 +856,7 @@ function daDietro(a, dt, sguardo) {
 function muoviCamera(dt) {
   const seguita = corsa?.spettatore() ? corsa.autoSeguita() : null,
     sguardo = occhi.angolo,
-    fuori = seguita || vista === 0 || vista === 3;
+    fuori = seguita || vista === 0;
   let campo = velocita.campoDentro(effetti, regola.valori.dentro + (camera.aspect < 1 ? 8 : 0));
   if (fuori) campo = daDietro(seguita || auto, dt, sguardo);
   else {
@@ -969,8 +923,7 @@ function ciclo(ora) {
   const passato = ora - riposo.daQuando(prima, riposa),
     dt = Math.min(0.1, passato / 1000);
   prima = ora;
-  if (inGioco && !riposa && !videoAcceso && nitidezza.guarda(passato, ora))
-    renderer.setPixelRatio(nitidezza.punti);
+  if (inGioco && !riposa && nitidezza.guarda(passato, ora)) renderer.setPixelRatio(nitidezza.punti);
   const nuova = eNuova(autoId),
     { passo, compressioni } = fisicaDi(autoId);
   if (corre) {
@@ -1054,42 +1007,29 @@ function ciclo(ora) {
   if (corre && !fermo) tracce.passo(auto, dt);
   if (corre)
     sporco.passo(auto, disegno.gruppo, dt, {
-      quanto: videoAcceso || vista === 3 ? 0 : regola.quota('schizzi'),
+      quanto: regola.quota('schizzi'),
       alza: regola.quota('alza'),
       gomme: regola.quota('fumo')
     });
   occhi.muovi(dt);
   const soggetto = (guarda && corsa.autoSeguita()) || auto;
-  velocita.muovi(soggetto, dt, effetti, videoAcceso || (!corre && !guarda));
+  velocita.muovi(soggetto, dt, effetti, !corre && !guarda);
   muoviCamera(dt);
   camera.updateMatrixWorld();
-  const conSpecchio =
-    !videoAcceso && aiuti.specchio && inGioco && !guarda && !fermo && Math.abs(occhi.angolo) < 1.2;
+  const conSpecchio = aiuti.specchio && inGioco && !guarda && !fermo && Math.abs(occhi.angolo) < 1.2;
   turno = !turno;
   luci.aggiorna(
     soggetto,
     (soggetto === auto ? disegno : soggetto.disegno).gruppo,
     vista === 2 && !guarda,
-    videoAcceso,
     // dall'abitacolo i riflessi si vedono appena: metà lavoro, mai insieme allo specchietto
     vista === 2 && !guarda ? (conSpecchio && turno ? 0 : 1) : riposa || (conSpecchio && turno) ? 1 : 2
   );
-  if (!videoAcceso) {
-    const altre = corsa ? corsa.altreAuto().filter(a => a !== soggetto) : [];
-    velocita.disegna(scena, camera, soggetto, effetti, altre);
-    specchio.disegna(scena, auto, disegno.gruppo, conSpecchio, turno);
-  } else if (ora - videoAt > 33) {
-    // sullo schermo del cabinato: la corsa piccola, 30 volte al secondo, con velocità, marcia e tempo in alto
-    videoAt = ora;
-    renderer.render(scena, camera);
-    videoG.drawImage(renderer.domElement, 0, 0, video.width, video.height);
-    scritteVideo();
-    gtSchermo.nuovo++;
-  }
-  if (videoAcceso) $('specchio').hidden = true;
+  const altre = corsa ? corsa.altreAuto().filter(a => a !== soggetto) : [];
+  velocita.disegna(scena, camera, soggetto, effetti, altre);
+  specchio.disegna(scena, auto, disegno.gruppo, conSpecchio, turno);
   mezzo.rimetti(auto);
   gtSchermo.sterzo = auto.volante;
-  if (inApp) davanti();
   corsa?.contoStanza();
   // al cabinato: la fotografia della corsa 15 volte al secondo, per chi guarda lo schermo da vicino (anche a tutto
   // schermo; la manda l'app, binotto-gt-link.js)
