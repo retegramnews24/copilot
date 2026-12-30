@@ -142,6 +142,8 @@ SEGNI = {
     '5': (1.0, [(0, 0), (.86, 0), (1, .14), (1, .48), (.86, .62), (.28, .62), (.28, .77), (.95, .77), (.95, 1), (0, 1), (0, .40), (.72, .40), (.72, .23), (0, .23)]),
     '8': (1.05, [(.14, 0), (.91, 0), (1.05, .14), (1.05, .42), (.96, .51), (1.05, .60), (1.05, .86), (.91, 1), (.14, 1), (0, .86), (0, .60), (.09, .51), (0, .42), (0, .14)],
           [(.28, .22), (.77, .22), (.77, .40), (.28, .40)], [(.28, .61), (.77, .61), (.77, .78), (.28, .78)]),
+    'E': (.85, [(0, 0), (.85, 0), (.85, .22), (.27, .22), (.27, .39), (.78, .39), (.78, .61), (.27, .61), (.27, .78), (.85, .78), (.85, 1), (0, 1)]),
+    'M': (1.18, [(0, 0), (.26, 0), (.26, .58), (.50, .16), (.68, .16), (.92, .58), (.92, 0), (1.18, 0), (1.18, 1), (.90, 1), (.59, .46), (.28, 1), (0, 1)]),
     'S': (.95, [(0, 0), (.82, 0), (.95, .13), (.95, .48), (.82, .61), (.27, .61), (.27, .78), (.92, .78), (.92, 1), (.13, 1), (0, .87), (0, .52), (.13, .39), (.68, .39), (.68, .22), (0, .22)]),
     ' ': (.45,),
 }
@@ -487,7 +489,7 @@ def freccia(largo, lungo, punta, testa):  # verso l'alto, nasce in (0, 0)
     return lati([(-a, 0), (a, 0), (a, lungo - punta), (b, lungo - punta), (0, lungo), (-b, lungo - punta), (-a, lungo - punta)])
 
 
-def comuni(q, numero, targa, scritte):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
+def comuni(q, numero, targa, scritte, fronte='BINOTTO GT'):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
     x, y, z = q.x, q.y, q.z
     nero, chiaro = (.060, .062, .068), (.97, .97, .97)
     muso = (y < -1.9) & (z > .05)
@@ -502,7 +504,7 @@ def comuni(q, numero, targa, scritte):  # targa: colore del bordo e del numero d
     q.C[(z < .098) & (abs(x) > .75) & (y > -.96) & (y < 1.0)] = (.10, .10, .105)
     fascia = (y > -.40) & (y < -.17) & (z > 1.02) & (abs(x) < .66)
     q.dipingi(NERO_L, 'su_dav', bordo_fascia(), solo=fascia)
-    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO GT', .11, .25), (0, -.276), .070, .90, solo=fascia)
+    q.scrivi(BIANCO_L, 'su_dav', parola(fronte, .11, .25), (0, -.276), .070, .90, solo=fascia)
     # fiancate: tabella col numero, adesivi
     for come, v in (('sin', 1), ('des', -1)):
         lato_ = x * v > .6
@@ -528,18 +530,20 @@ def comuni(q, numero, targa, scritte):  # targa: colore del bordo e del numero d
         q.scrivi(ROSSO_L, 'die', parola('SBINNO', .11, .15), (v * .735, .560), .024, .125, solo=basso)
 
 
-def ala_e_specchi(P, vista, ala, paratie, specchi, scritta, segno):  # ala None = fibra di carbonio
+def ala_e_specchi(P, vista, ala, paratie, specchi, scritta, segno, nome='BINOTTOLAND', sopra=False):  # ala None = fibra di carbonio
     q = Lavagna(P)
     if vista.startswith('ala'):
         q.C[:] = carbonio(q.x, q.y) if ala is None else ala
         if vista == 'ala_giu':
             if ala is None:
                 q.C *= .55
-            E, l = parola('BINOTTOLAND', .12, .25)
+            E, l = parola(nome, .12, .25)
             # da sotto: si legge guardando l'auto da davanti
             i, m = Lavagna(np.stack([q.x, -q.y, q.z], 1)).quanto('su_die', E - (l / 2, .5), dove=(0, 2.115), alto=min(.125, 1.55 / l))
             if m is not None:
                 q.C[i] += (np.array(scritta, np.float32) - q.C[i]) * m[:, None]
+        elif sopra:  # la stessa scritta anche sopra, da leggere stando davanti all'auto
+            q.scrivi(scritta, 'su_dav', parola(nome, .12, .25), (0, 2.18), .150, 1.50)
     elif vista.startswith('par'):
         q.C[:] = paratie
         if vista[-1] == 'e':
@@ -614,6 +618,64 @@ def azzurra_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, VIOLA, BIANCO_L, BIANCO_L)
 
 
+# ------------------------------------------------------------------ LIVREA 3, «Binottodames», numero 85
+# Muso e tetto bianchi, angoli davanti, fianchi e coda magenta, cofano nero con la fascia magenta, ala e specchietti magenta.
+MAGENTA, ROSA_C, PRUGNA = (.900, .090, .540), (.975, .600, .800), (.520, .030, .310)
+
+
+def dames_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax = abs(x)
+    # quanto si e' dentro al magenta, in metri: angoli del muso, fianchi, coda
+    muso = np.where(y < -1.15, (ax - np.interp(y, [-2.35, -2.10, -1.80, -1.45, -1.15], [.33, .40, .52, .78, 1.06])) * .85, -1)
+    fianco = np.where((y > -1.0) & ((ax > .60) | (y > 1.0)), (y + .48 - (z - .20) * .75) * .80, -1)
+    tetto = (z > .92) & (y > -.45) & (y < 1.62)
+    t = np.interp(y, [-.45, .2, .9, 1.6], [.66, .585, .555, .47])
+    fianco = np.where(tetto, np.minimum(fianco, ax - t), fianco)
+    d = np.maximum(muso, fianco)
+    m = liscio(d)
+    q.C[:] = np.array(BIANCO_L, np.float32) + (np.array(MAGENTA, np.float32) - np.array(BIANCO_L, np.float32)) * m[:, None]
+    q.tinta(ROSA_C, liscio(d - .030) * liscio(.075 - d))  # righe chiare e scure lungo il bordo
+    q.tinta(PRUGNA, liscio(d - .105) * liscio(.125 - d) * (fianco >= muso))
+    # cofano: nero intorno alla presa, con la fascia magenta verso il parabrezza
+    w = np.interp(y, [-1.90, -1.50, -.80], [.37, .45, .57])
+    cofano = (y < -.62) & (z > .50)
+    q.tinta(NERO_L, np.minimum(liscio(w - ax), liscio(y + 1.885)) * cofano)
+    f = np.minimum(.27 - ax, y + 1.44)
+    q.tinta(MAGENTA, liscio(f) * cofano)
+    q.tinta(ROSA_C, liscio(f - .025) * liscio(.055 - f) * cofano)
+    strisce3(q, 'su_dav', (0, -1.135), .100, colori=(BIANCO_L,) * 3, solo=cofano)
+    q.scrivi(MAGENTA, 'su_dav', parola('BINOTTODAMES'), (0, -2.010), .080, .42, solo=(z > .5) & (y < -1.89))
+    for v in (-1, 1):
+        q.scrivi(BIANCO_L, 'dav', parola('BINOTTO'), (v * .605, .402), .040, .25, solo=y < -1.9)
+    # tetto: fascia magenta in mezzo col numero
+    f = .33 - ax
+    q.tinta(MAGENTA, liscio(f) * tetto)
+    q.tinta(ROSA_C, liscio(f - .020) * liscio(.045 - f) * tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('85', .13, .2), (0, -.42), .24, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTODAMES', .12), (0, -.215), .045, .50, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=(z > .70) & (y > 1.55))
+    # fiancate
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(ROSA_C, liscio(.238 + .06 * np.clip(y + .3, 0, 1.2) - z) * basso)
+        q.tinta(NERO_L, liscio(.216 + .06 * np.clip(y + .3, 0, 1.2) - z) * basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTOLAND'), (v * .02, .155), .034, solo=basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * .285, .720), .070, .47, solo=lato_ & (y > -.72) & (y < .53))
+        for j in range(3):  # barre inclinate sul parafango e sul paraurti dietro
+            c = (ROSA_C, BIANCO_L, PRUGNA)[j]
+            q.dipingi(c, 'fianco_s' if v > 0 else 'fianco_d', lati([(0, 0), (.055, 0), (.055 + .36, .52), (.36, .52)]), dove=(.93 + .105 * j, .52), solo=lato_ & (y > .9) & (z > .5))
+            q.dipingi(c, come, lati([(0, 0), (.045, 0), (.045 + .16, .34), (.16, .34)]) * (v, 1), dove=(v * (1.70 + .085 * j), .20), solo=lato_ & (y > 1.6) & (z < .56))
+    comuni(q, '85', PRUGNA, BIANCO_L, 'BINOTTODAMES')
+    return q.C
+
+
+def dames_ala(P, vista):
+    return ala_e_specchi(P, vista, MAGENTA, MAGENTA, MAGENTA, (1, .86, .94), BIANCO_L, 'BINOTTODAMES', True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -629,6 +691,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.10, .52, 1.0), .08, 0)},
+    },
+    'binottodames': {
+        'titolo': 'Binottodames, numero 85',
+        'corpo': dames_corpo, 'pezzi': dames_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .12, .60), .08, 0)},
     },
 }
 

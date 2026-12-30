@@ -139,19 +139,20 @@ giochi).
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 
 - **Livree della GT di Binotto GT (decise dal proprietario, 30 dicembre 2026; in corso solo i disegni in Blender):** tre livree,
-  **Menta 46** (c'è già), **Azzurra 92**, **Rosa 85**. Ispirate alle foto del proprietario ma senza marchi veri: solo Binotto, Sbinno e
+  **Menta 46** (c'è già), **Azzurra 92**, **Binottodames 85** (la rosa: nome scelto dal proprietario, scritto anche sull'auto). Ispirate alle foto del proprietario ma senza marchi veri: solo Binotto, Sbinno e
   Binottoland. La forma dell'auto non si tocca (`blender/gt_livree.py`, elenco `LIVREE`).
   - **Azzurra 92:** azzurro acceso, tetto nero, cofano nero al centro con frecce e righe bianche, specchietti viola, ala nera con
     scritta bianca, riflesso azzurro nei fari.
-  - **Rosa 85:** muso e tetto bianchi, fianchi e coda magenta, cofano con fascia magenta e nera, specchietti e ala magenta, scritta
+  - **Binottodames 85:** muso e tetto bianchi, fianchi e coda magenta, cofano con fascia magenta e nera, specchietti e ala magenta, scritta
     dell'ala chiara, riflesso rosa nei fari.
   - **Menu:** sotto «Auto», solo con la GT, tre riquadri con foto e nome; cambio immediato, scelta salvata sul dispositivo.
   - **Online:** l'auto la sceglie chi crea la corsa, la livrea **ognuno la sua**, fino al via; due uguali sono permesse; chi ha
     l'app vecchia appare con la menta.
   - **Peso:** all'avvio si scarica solo la menta, le altre quando servono; sul telefono disegni più piccoli.
-  - **Ordine:** prima l'Azzurra in Blender, poi col sì del proprietario la Rosa; menu e corse online solo quando lo dice lui.
-  - **Azzurra: disegnata** (`textures/gt-livrea-azzurra.png`), non ancora nel gioco. **Aspetta il sì del proprietario**, che la guarda in Blender.
-  - **Dopo la Rosa, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
+  - **Ordine:** prima l'Azzurra in Blender, poi col sì del proprietario la Binottodames; menu e corse online solo quando lo dice lui.
+  - **Azzurra: disegnata** (`textures/gt-livrea-azzurra.png`), **approvata** dal proprietario, non ancora nel gioco.
+  - **Binottodames: disegnata** (`textures/gt-livrea-binottodames.png`), non ancora nel gioco. **Aspetta il sì del proprietario**, che la guarda in Blender.
+  - **Dopo la Binottodames, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
     senza marchi veri): argento con cofano nero e righe sottili; nera con fiamme gialle e rosse in basso; gialla fluo con tetto e
     coda neri e retino a punti; rossa con un drago dorato sulla fiancata; viola con due righe rosa e arancio lungo la fiancata.
     Con otto livree il menu passa da tre riquadri a una fila che scorre.
