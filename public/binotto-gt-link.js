@@ -2,7 +2,7 @@
 // della corsa (con l'accesso) sta qui, mai nel riquadro; il gioco riceve stato e posizioni con postMessage e manda le
 // sue. Riquadro e Telegram stanno nella base comune (gioco-link.js), come per Moto Trial (moto-link.js).
 // I colori dell'auto sono quelli del personaggio: scocca come la maglietta, striscia come i pantaloncini.
-import { createGameFrame } from './gioco-link.js?v=bf8e9a46a9';
+import { createGameFrame } from './gioco-link.js?v=fac2ccc3e7';
 import { REOPEN } from './messages.js?v=3be0dc6ab5';
 import { pageUrl } from './page-version.js?v=c4ea7ab270';
 import { readAppearance } from './appearance.js?v=44261e149e';

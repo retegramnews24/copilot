@@ -119,7 +119,7 @@
       async function apriGioco() {
         frame = document.createElement('iframe');
         frame.id = 'binotto-gt-frame';
-        frame.src = '/binotto-gt/index.html?pilota';
+        frame.src = '/binotto-gt/index.html?' + (new URLSearchParams(location.search).has('guido') ? '' : 'pilota') + '';
         ov.append(frame);
         ov.hidden = false;
         ov.classList.add('davanti');

@@ -1,6 +1,6 @@
 // Risiko visto dall'app: il gioco (public/risiko/, docs/risiko.md) nel suo riquadro. Da soli e sullo stesso telefono il
 // gioco non chiede niente; online l'app crea la sala, tiene lo stato aggiornato e manda le mosse.
-import { createGameFrame, createPoller } from './gioco-link.js?v=bf8e9a46a9';
+import { createGameFrame, createPoller } from './gioco-link.js?v=fac2ccc3e7';
 import { pageUrl } from './page-version.js?v=c4ea7ab270';
 const $ = id => document.getElementById(id);
 

@@ -15,7 +15,7 @@ collegamento all'app in `public/binotto-gt-link.js`.
 - **Guida realistica**: sospensioni, aderenza delle gomme, peso che si sposta in frenata, in accelerazione e in curva;
   se si esagera col gas in uscita di curva l'auto va di traverso, frenando in curva si perde il dietro.
 - **Prima pista inventata:** un **autodromo chiuso** in piano, con tribune, box e cartelloni del circolo.
-- **Telefono: tasti a schermo** (sterzo a sinistra, gas e freno a destra).
+- **Telefono: due joystick** (sterzo a sinistra, gas e freno a destra; prima erano tasti).
 - In più giocatori le auto si attraversavano: **dal 25 dicembre 2026 si urtano** (vedi «Auto uguali per tutti e urti»).
 - **Nella Lobby 3D: 4 cabinati da guida seduti** (sedile, volante e pedali), neri laccati coi neon e lo schermo a tubo
   come gli altri cabinati (`docs/cabinati.md`), collegati per correre insieme.
@@ -23,7 +23,7 @@ collegamento all'app in `public/binotto-gt-link.js`.
 10 dicembre 2026:
 
 - **Cambio:** automatico o a mano **si sceglie nel menu**; col cambio a mano **E sale di marcia e Q scende** (sul
-  joypad i dorsali, sul telefono i tasti ▲ ▼ che compaiono accanto a FRENO e GAS).
+  joypad i dorsali, sul telefono i tasti ▲ ▼ che compaiono accanto al joystick di destra).
 - **Vista dall'abitacolo** in più (cruscotto, montanti, volante che gira).
 - **Auto in Blender solo se consuma meno** di quella fatta nel codice; se consuma di più si lascia stare (vedi
   «Auto»).
@@ -102,7 +102,9 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 - **Comandi sul computer**: frecce o WASD (sterzo, gas, freno), Spazio freno a mano, R rimette in pista, C vista, E/Q
   marce col cambio a mano, Esc o P menu. **Joypad**: levetta sinistra sterzo, grilletto destro gas, grilletto
   sinistro freno, A freno a mano, Y vista, dorsali marce, Back rimette in pista, Start menu.
-- **Telefono**: tasti a schermo, a sinistra ◀ ▶, a destra GAS e FRENO (e ▲ ▼ col cambio a mano); in alto 🏁 (stanza
+- **Telefono**: due joystick graduali (`public/leve-guida.js`, scelta del proprietario, 30 dicembre 2026), a sinistra lo sterzo, a
+  destra gas (in su) e freno (in giù), e ▲ ▼ col cambio a mano. Stanno a 28 punti dai bordi, oltre ai margini di Telegram, per non
+  toccare i gesti «indietro» e «home» di Android; in alto 🏁 (stanza
   della corsa), vista, «rimetti in pista» e menu.
 - **Suono di prima** (`suoni.js`, ora solo per Binotto Rally; GT usa `motori.js`): motore che sale di giri, gomme che fischiano, rombo sull'erba, colpo sulle barriere.
 - **Leggero per il telefono**: niente ombre vere, materiali semplici, alberi e tribune ripetuti con un solo disegno,
@@ -157,8 +159,8 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 ## Il gioco dentro la Lobby (10 dicembre 2026, richieste del proprietario)
 
 «Il gioco deve girare nei cabinet in lobby in live visibile a tutti allo stesso modo… uno che passa da fuori vede
-qualcuno che sta giocando come nella realtà.» Scelte del proprietario: si parte guardando lo schermo del cabinato e
-con C si va a tutto schermo (col visore) e si torna; entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
+qualcuno che sta giocando come nella realtà.» Scelte del proprietario: «Gioca» porta subito nell'abitacolo a
+tutto schermo (30 dicembre 2026; prima si partiva dallo schermo del cabinato) e con C si passa allo schermo del cabinato e si torna; entro 5 m tutti gli schermi dove gioca qualcuno sono accesi dal
 vivo, sempre (anche mentre giochi tu e girando la testa). Lo schermo è piatto e moderno: l'immagine riempie tutta la
 cornice (scelta del proprietario, con la sua foto).
 
@@ -166,9 +168,10 @@ cornice (scelta del proprietario, con la sua foto).
   da seduti come sugli sgabelli; «✕ Esci» o Esc per alzarsi. Gli altri ti vedono sul sedile con le mani sul volante
   (la posa da seduti è quella del cabinato, `posa.js`).
 - **Giocare:** da seduti «Singolo · gratis» (E) o «🔗 Link» (L, vedi «Link tra cabinati»). Il gioco si apre dietro la Lobby
-  (`binotto-gt-link.js`, `gioca`), parte sulla vista «Schermo del cabinato» e la sua corsa (336 × 288, 30 volte al
+  (`binotto-gt-link.js`, `gioca`), parte dall'abitacolo; nella vista «Schermo del cabinato» (C) la sua corsa (336 × 288, 30 volte al
   secondo, con velocità, marcia e tempo in alto, perché in basso c'è il volante) va sullo schermo del cabinato. La tastiera della Lobby passa al
-  gioco; sul telefono ci sono ◀ ▶, FRENO, GAS, 🎥 e ❚❚ (`lobby3d/gt-cabinato.js`).
+  gioco; sul telefono ci sono i due joystick e, in alto, «⛶ Tutto schermo» e «❚❚ Menu» (`lobby3d/gt-cabinato.js`); «👁» da seduti lì
+  non c'è, perché non faceva niente.
 - **A tutto schermo:** C (o 🎥) passa da dietro, dal cofano, dall'abitacolo e di nuovo al cabinato. Il riquadro del
   gioco va davanti alla Lobby (classe `davanti`, la Lobby si ferma) anche col menu (Esc), con la stanza della corsa e
   prima di partire. A tutto schermo il personaggio porta il visore 3D (nero col filo d'oro e la riga di luce, fascia
@@ -525,7 +528,11 @@ Dall'abitacolo della GT lo schermo mostra i valori veri: prima erano numeri fint
   resta, si faranno in futuro. Basta che la fisica metta `olio`, `acqua`, `benzina` e `batteria` sull'auto.
 - **Codice:** `strumenti.js` (valori, prova `tests/binotto-gt-strumenti.test.mjs`) e `cruscotto.js` (disegno). C'è solo sull'auto
   di chi guida e si ridisegna, 20 volte al secondo, solo dall'abitacolo. Le auto degli altri tengono i numeri del modello.
-- **Ancora finti:** manopole e tasti del volante e lo schermo piccolo della telecamera dietro.
+- **Racelogic** (schermino a destra sulla plancia; richiesta del proprietario, 30 dicembre 2026: non è la telecamera dietro): in
+  grande il distacco dal giro migliore in quel punto della pista, verde se si è avanti e rosso se si è indietro, poi giro, tempo e
+  migliore. Il confronto metro per metro (`creaConfronto` in `strumenti.js`) c'è dal secondo giro fatto da quando si è aperto il gioco:
+  il record salvato ha solo i settori, quindi prima si vede il distacco all'ultimo settore o, se manca, il tempo del giro.
+- **Ancora finti:** manopole e tasti del volante.
 
 ## Asfalto (27 dicembre 2026)
 

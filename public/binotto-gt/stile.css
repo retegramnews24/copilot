@@ -256,18 +256,46 @@ button {
   font-size: 18px;
 }
 
-/* tasti a schermo del telefono */
+/* comandi del telefono: due joystick (../leve-guida.js) e le marce */
 #comandi {
   position: fixed;
-  left: max(10px, env(safe-area-inset-left));
-  right: max(10px, env(safe-area-inset-right));
-  bottom: max(10px, env(safe-area-inset-bottom), var(--margine-bottom, 0px));
+  /* dentro i margini di Telegram e lontano dai bordi, dove Android ha i gesti «indietro» (ai lati) e «home» (sotto) */
+  left: calc(max(env(safe-area-inset-left), var(--margine-left, 0px)) + 28px);
+  right: calc(max(env(safe-area-inset-right), var(--margine-right, 0px)) + 28px);
+  bottom: calc(max(env(safe-area-inset-bottom), var(--margine-bottom, 0px)) + 28px);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
 }
+/* telefono in verticale: tachimetro sopra i joystick (e sopra le marce), riquadri in alto più stretti */
+@media (max-width: 560px) {
+  body:has(#comandi:not([hidden])) #strumenti {
+    bottom: calc(max(env(safe-area-inset-bottom), var(--margine-bottom, 0px)) + 164px);
+  }
+  body:has(#marce:not([hidden])) #strumenti {
+    bottom: calc(max(env(safe-area-inset-bottom), var(--margine-bottom, 0px)) + 220px);
+  }
+  #comandi .gruppo {
+    flex-direction: column;
+  }
+  #comandi .marce {
+    flex-direction: row-reverse;
+  }
+  .riquadro {
+    min-width: 0;
+    padding: 5px 8px;
+  }
+  .riquadro strong {
+    font-size: 17px;
+  }
+  .tasti-alto button {
+    width: 40px;
+    height: 40px;
+  }
+}
 #comandi .gruppo {
+  align-items: flex-end;
   display: flex;
   gap: 10px;
   pointer-events: auto;
@@ -280,17 +308,6 @@ button {
   background: rgba(12, 13, 16, 0.5);
   font-size: 26px;
   touch-action: none;
-}
-#comandi button.gas {
-  height: 108px;
-  background: rgba(46, 125, 62, 0.55);
-  font-size: 15px;
-  font-weight: 800;
-}
-#comandi button.freno {
-  background: rgba(176, 40, 32, 0.55);
-  font-size: 15px;
-  font-weight: 800;
 }
 #comandi button.premuto {
   background: rgba(242, 194, 48, 0.6);
@@ -467,13 +484,6 @@ h1 i {
   }
 }
 @media (max-height: 420px) {
-  #comandi button {
-    width: 64px;
-    height: 64px;
-  }
-  #comandi button.gas {
-    height: 92px;
-  }
   .riquadro strong {
     font-size: 18px;
   }

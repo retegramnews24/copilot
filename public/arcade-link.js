@@ -132,7 +132,8 @@ export function createArcadeLink({
     arcadeFrame.src = 'about:blank';
     tg?.BackButton?.hide();
     try {
-      tg?.enableVerticalSwipes?.();
+      // nella Lobby 3D resta spento: tirando giù un joystick Telegram ridurrebbe l'app (lobby3d.js, show)
+      if (!document.querySelector('.l3d:not([hidden])')) tg?.enableVerticalSwipes?.();
     } catch {}
     const roomButton = arcadeLaunch?.dataset.blackboardRoom;
     if (roomButton)

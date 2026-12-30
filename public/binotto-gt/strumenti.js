@@ -12,7 +12,8 @@ export const lucine = quota =>
   quota < DA ? 0 : Math.min(LUCINE, 1 + Math.floor(((quota - DA) / (A - DA)) * (LUCINE - 1) + 1e-9));
 
 // adesso: secondi, lo stesso orologio di absAttacca (luci.js)
-export function leggiStrumenti(auto, giro, aiuti, adesso) {
+// vivo: distacco in questo punto della pista (creaConfronto), se c'è
+export function leggiStrumenti(auto, giro, aiuti, adesso, vivo = null) {
   const D = auto.def,
     fatti = giro.parziali.length,
     primato = giro.migliore?.parziali?.[fatti - 1],
@@ -34,6 +35,7 @@ export function leggiStrumenti(auto, giro, aiuti, adesso) {
     // distacco dal giro migliore all'ultimo settore passato in questo giro
     settore: fatti || null,
     delta: fatti && Number.isFinite(primato) ? giro.parziali[fatti - 1] - primato : null,
+    vivo,
     buono: giro.valido && giro.pulito,
     trazione: Number(aiuti.trazione) || 0,
     trazioneLavora: auto.taglio < 0.97,
@@ -47,5 +49,39 @@ export function leggiStrumenti(auto, giro, aiuti, adesso) {
     acqua: auto.acqua ?? null,
     benzina: auto.benzina ?? null,
     batteria: auto.batteria ?? null
+  };
+}
+
+// Il Racelogic (schermino a destra sulla plancia) dice a ogni metro quanto si è avanti o indietro rispetto al giro
+// migliore. Il record salvato ha solo i tre settori, quindi il confronto si prende dal giro migliore fatto da quando si è
+// aperto il gioco: segna() a ogni disegno, distacco() in secondi (meno = più veloce) o null.
+const TRATTO = 25; // metri
+export function creaConfronto() {
+  let di = null, // il cronometro seguito: cambiando pista o auto ne nasce uno nuovo
+    giri = 0,
+    questo = [],
+    migliore = null;
+  return {
+    segna(g) {
+      if (g !== di) [di, giri, questo, migliore] = [g, g.giri, [], null];
+      if (!g.iniziato || g.s === null) return;
+      const ultimo = questo.at(-1);
+      if (g.giri !== giri || (ultimo && g.tempo < ultimo.t)) {
+        // traguardo: il giro appena finito è il nuovo confronto se è il migliore
+        if (g.giri !== giri && g.migliore?.tempo === g.ultimo)
+          migliore = [...questo.filter(Boolean), { s: g.L, t: g.ultimo }];
+        giri = g.giri;
+        questo = [];
+      }
+      questo[Math.floor(g.s / TRATTO)] ??= { s: g.s, t: g.tempo };
+    },
+    distacco(g) {
+      if (g !== di || !migliore || !g.iniziato || !g.valido) return null;
+      const k = migliore.findIndex(p => p.s > g.s);
+      if (k < 1) return null;
+      const a = migliore[k - 1],
+        b = migliore[k];
+      return g.tempo - (a.t + ((g.s - a.s) * (b.t - a.t)) / (b.s - a.s));
+    }
   };
 }

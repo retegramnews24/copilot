@@ -44,7 +44,8 @@ export function createGameFrame({
     tg?.BackButton?.hide();
     try {
       tg?.disableClosingConfirmation?.();
-      tg?.enableVerticalSwipes?.();
+      // nella Lobby 3D resta spento: tirando giù un joystick Telegram ridurrebbe l'app (lobby3d.js, show)
+      if (!document.querySelector('.l3d:not([hidden])')) tg?.enableVerticalSwipes?.();
     } catch {}
     return true;
   }

@@ -12,6 +12,7 @@
 // - Il visore 3D sugli occhi di chi gioca a tutto schermo lo vedono tutti.
 import * as THREE from 'three';
 import { roundBoxGeometry } from './shapes.js?v=acaec08552';
+import { creaLeve } from '../leve-guida.js?v=f1eff1ac94';
 import { vedi } from './vedi.js?v=f5aa2c7c7c';
 import { ARM_LEN } from '../personaggio/personaggio.js?v=000cb33fa4';
 
@@ -184,61 +185,37 @@ export function creaGtCabinato(kit) {
     }
   }
 
-  // ---- sul telefono, col gioco sullo schermo del cabinato: sterzo a sinistra, gas e freno a destra, vista e menu
+  // ---- sul telefono, col gioco sullo schermo del cabinato: due joystick sopra la fascia della Plancia (sterzo a
+  // sinistra, gas e freno a destra, leve-guida.js); in alto a destra, lontano dai tondi, tutto schermo e menu
   const guida = document.createElement('div');
   guida.className = 'l3d-gt-guida';
   guida.hidden = true;
-  guida.style.cssText =
-    'position:absolute;left:0;right:0;bottom:calc(var(--ui-safe-bottom,0px) + 74px);z-index:7;display:flex;justify-content:space-between;padding:0 calc(var(--ui-safe-right,0px) + 12px) 0 calc(var(--ui-safe-left,0px) + 12px);pointer-events:none';
-  const gruppo = () => {
-    const g = document.createElement('div');
-    g.style.cssText = 'display:flex;gap:10px;align-items:flex-end;pointer-events:auto';
-    return g;
-  };
-  const sx = gruppo(),
-    dx = gruppo(),
-    alto = document.createElement('div');
-  alto.style.cssText =
-    'position:absolute;right:calc(var(--ui-safe-right,0px) + 12px);top:calc(var(--ui-safe-top,0px) + 110px);z-index:7;display:flex;gap:8px';
-  const stile = (b, w, h, fondo) =>
-    (b.style.cssText = `width:${w}px;height:${h}px;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:${fondo};color:#fff;font:800 15px system-ui;touch-action:none`);
-  for (const [testo, nome, gr, w, h, fondo] of [
-    ['◀', 'sinistra', sx, 70, 70, 'rgba(12,13,16,.55)'],
-    ['▶', 'destra', sx, 70, 70, 'rgba(12,13,16,.55)'],
-    ['FRENO', 'freno', dx, 70, 70, 'rgba(176,40,32,.6)'],
-    ['GAS', 'gas', dx, 70, 100, 'rgba(46,125,62,.6)']
-  ]) {
-    const b = tasto(testo, nome);
-    stile(b, w, h, fondo);
-    const giu = e => {
-      e.preventDefault();
-      e.stopPropagation();
-      gt()?.schermo?.()?.tasto(nome, true);
-      try {
-        b.setPointerCapture(e.pointerId);
-      } catch {}
-    };
-    const su = () => gt()?.schermo?.()?.tasto(nome, false);
-    b.addEventListener('pointerdown', giu);
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, su);
-    gr.append(b);
-  }
+  let senzaOcchio = false;
+  const leve = creaLeve(c => gt()?.schermo?.()?.leva(c));
+  const alto = document.createElement('div');
+  alto.className = 'l3d-gt-alto';
   for (const [testo, code, titolo] of [
-    ['🎥', 'KeyC', 'A tutto schermo'],
-    ['❚❚', 'Escape', 'Menu del gioco']
+    ['⛶ Tutto schermo', 'KeyC', 'A tutto schermo'],
+    ['❚❚ Menu', 'Escape', 'Menu del gioco']
   ]) {
     const b = tasto(testo, titolo);
-    stile(b, 46, 46, 'rgba(12,13,16,.7)');
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      e.stopPropagation();
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.onclick = () => {
       const g = gt()?.schermo?.();
       g?.tastiera('keydown', code, '');
       g?.tastiera('keyup', code, '');
-    });
+    };
     alto.append(b);
   }
-  guida.append(sx, dx, alto);
+  guida.append(leve.sterzo, leve.pedali, alto);
+  stileLink.textContent +=
+    '.l3d-gt-guida{position:absolute;inset:0;z-index:3;pointer-events:none}.l3d-gt-guida[hidden]{display:none}' +
+    '.l3d-gt-guida .leva-guida{position:absolute!important;bottom:calc(var(--sb) + 28px + var(--h))}' +
+    '.l3d-gt-guida .leva-guida:first-child{left:calc(var(--sl) + 28px)}' +
+    '.l3d-gt-guida .leva-guida:nth-child(2){right:calc(var(--sr) + 28px)}' +
+    '.l3d-gt-alto{position:absolute;right:calc(var(--sr) + 8px);top:calc(var(--st) + 8px);display:flex;gap:8px;pointer-events:auto}' +
+    '@media (orientation:portrait){.l3d-gt-alto{left:0;right:0;justify-content:center;top:calc(var(--st) + 16px + var(--h));pointer-events:none}' +
+    '.l3d-gt-alto button{pointer-events:auto}}';
   kit.el.append(guida);
 
   // ---- tastiera da seduti (comandi.js chiama seating.tasti): col gioco acceso tutto al gioco; spento E e L
@@ -448,6 +425,12 @@ export function creaGtCabinato(kit) {
       if (s) controllaLink(s, ora);
       else vedi(link, true);
       vedi(guida, !kit.touch || !g);
+      // «👁» da seduti non fa niente (la vista è quella del cabinato): sul telefono libera il posto
+      if (kit.touch && !!s !== senzaOcchio) {
+        senzaOcchio = !!s;
+        vedi(kit.el.querySelector('.l3d-pdx button[aria-pressed]'), senzaOcchio);
+      }
+      if (guida.hidden) leve.lascia();
       // il mio schermo: la corsa del mio gioco
       if (s && g?.canvas) {
         if (!mio || mio.spot !== s) {

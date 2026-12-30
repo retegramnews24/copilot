@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=a3ec3054ef';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
-import { creaCruscotto } from './cruscotto.js?v=f245ca970d';
+import { creaCruscotto } from './cruscotto.js?v=a653d2ae9d';
 import { VEICOLI } from './veicoli.js?v=94dddd2b22';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
@@ -385,7 +385,7 @@ async function creaVeicolo(chi, def, renderer) {
     // i valori veri (strumenti.js) sul cruscotto; ora in millisecondi
     strumenti(dati, ora) {
       if (chi !== 'gt' || !copia.spie) return;
-      if (!cruscotto) vicina.add((cruscotto = creaCruscotto(copia.spie)).gruppo);
+      if (!cruscotto) vicina.add(...(cruscotto = creaCruscotto(copia.spie)).pezzi);
       cruscotto.mostra(dati, ora);
     },
     // dal posto di guida i vetri non si disegnano: la strada si vedrebbe scura, e costano quanto tutto lo schermo

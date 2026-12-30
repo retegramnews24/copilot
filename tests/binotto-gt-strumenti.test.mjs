@@ -1,8 +1,8 @@
 // Binotto GT: i valori del cruscotto della GT sono quelli veri della fisica e del cronometro (strumenti.js).
 import assert from 'node:assert/strict';
 import { creaAuto } from '../public/binotto-gt/fisiche.js';
-import { nuovoGiro } from '../public/binotto-gt/giro.js';
-import { LUCINE, leggiStrumenti, lucine } from '../public/binotto-gt/strumenti.js';
+import { aggiornaGiro, nuovoGiro } from '../public/binotto-gt/giro.js';
+import { LUCINE, creaConfronto, leggiStrumenti, lucine } from '../public/binotto-gt/strumenti.js';
 
 const auto = creaAuto('gt', 0, 0, 0),
   pista = { lunghezza: 3000, settori: [0, 100, 200], passo: 10 },
@@ -49,4 +49,33 @@ for (let q = 0; q <= 1; q += 0.001) {
   prima = n;
 }
 assert.equal(prima, LUCINE);
+// Racelogic: distacco dal giro migliore metro per metro, da quando si è aperto il gioco
+{
+  const g = nuovoGiro({ lunghezza: 3000, settori: [0, 100, 200], passo: 10 }),
+    c = creaConfronto();
+  let s = 2990;
+  const corri = (metri, v) => {
+    for (let fatti = 0; fatti < metri; fatti += v / 60) {
+      s = (s + v / 60) % 3000;
+      aggiornaGiro(g, s, 1 / 60);
+      c.segna(g);
+    }
+  };
+  aggiornaGiro(g, s, 0);
+  corri(1500, 50);
+  assert.equal(c.distacco(g), null, 'al primo giro non c’è confronto');
+  corri(1530, 50); // chiuso il primo giro a 50 m/s, 60 secondi
+  assert.ok(Math.abs(g.ultimo - 60) < 0.05);
+  corri(1480, 60);
+  const meta = g.s;
+  assert.ok(Math.abs(c.distacco(g) - (g.tempo - meta / 50)) < 0.02, 'più veloce: distacco giusto');
+  assert.ok(c.distacco(g) < -3);
+  corri(1500, 30); // il secondo giro è più lento: il confronto resta il primo
+  assert.ok(g.ultimo > 60);
+  corri(600, 50);
+  assert.ok(Math.abs(c.distacco(g) - (g.tempo - g.s / 50)) < 0.02);
+  const altro = nuovoGiro({ lunghezza: 3000, settori: [0, 100, 200], passo: 10 });
+  c.segna(altro);
+  assert.equal(c.distacco(altro), null, 'pista o auto cambiata: si ricomincia');
+}
 console.log('PASS Binotto GT: cruscotto coi valori veri');

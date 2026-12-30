@@ -25,11 +25,11 @@ import { VEICOLI, ELENCO_VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=b8b544735d';
-import { vestiAuto } from './modelli.js?v=98b706b8a8';
-import { leggiStrumenti } from './strumenti.js?v=032f92bb79';
+import { vestiAuto } from './modelli.js?v=3399317ba4';
+import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
 import { creaSuoni } from './motori.js?v=856b70a2ed';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=1fafa43378';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=b2baa6a338';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -38,7 +38,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=45e048c37d';
-import { creaCorsa } from './corsa.js?v=0bd898c90c';
+import { creaCorsa } from './corsa.js?v=ec346d7bdb';
+import { creaLeve } from '../leve-guida.js?v=f1eff1ac94';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
 const $ = id => document.getElementById(id);
@@ -140,11 +141,9 @@ const gtSchermo = (window.gtSchermo = {
   tastiera(tipo, code, key, repeat = false) {
     dispatchEvent(new KeyboardEvent(tipo, { code, key, repeat }));
   },
-  // tasti a schermo della Lobby: sinistra, destra, gas, freno (tenuti), su e giù (marce)
-  tasto(nome, giu) {
-    if (nome === 'su' || nome === 'giu') {
-      if (giu) cambiaMarcia(nome === 'su' ? 1 : -1);
-    } else if (nome in schermo) schermo[nome] = !!giu;
+  // joystick a schermo della Lobby (leve-guida.js): { sterzo } oppure { gas, freno }
+  leva(c) {
+    Object.assign(leva, c);
   },
   // [x, z, direzione, velocità, sterzo, freno, rollio, beccheggio] della mia auto e [x, z, direzione] delle altre
   fotografia() {
@@ -230,6 +229,7 @@ const aiuti = {
 aiuti.trazione = Math.min(2, Number(aiuti.trazione) || 0); // chi l'aveva salvato come acceso o spento
 let auto, giro;
 let vista = 0; // 0 dietro, 1 cofano, 2 abitacolo, 3 schermo del cabinato
+const confronto = creaConfronto(); // distacco dal giro migliore metro per metro, per il Racelogic sulla plancia
 let vistaMia = null; // in pausa, mentre si regola la visuale il menu ne mostra un'altra: qui resta la sua
 let inGioco = false,
   inPausa = false,
@@ -422,7 +422,8 @@ function rimetti() {
 
 // --- comandi
 const tasti = new Set();
-const schermo = { sinistra: false, destra: false, gas: false, freno: false };
+// i joystick a schermo del telefono (leve-guida.js), qui sotto o nella Lobby: sterzo -1..1, gas e freno 0..1
+const leva = { sterzo: 0, gas: 0, freno: 0 };
 let joypad = null;
 const premuti = new Map(); // tasti del joypad già premuti (per agire una volta sola)
 function cambiaMarcia(verso) {
@@ -450,29 +451,33 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => tasti.delete(e.code));
 addEventListener('blur', () => tasti.clear());
 for (const b of document.querySelectorAll('[data-tasto]')) {
-  const nome = b.dataset.tasto;
   const giu = e => {
     e.preventDefault();
     suoni.avvia();
     b.classList.add('premuto');
-    if (nome === 'su' || nome === 'giu') return cambiaMarcia(nome === 'su' ? 1 : -1);
-    if (corsa?.spettatore() && (nome === 'sinistra' || nome === 'destra'))
-      return corsa.cambiaSeguito(nome === 'sinistra' ? -1 : 1);
-    schermo[nome] = true;
-    try {
-      b.setPointerCapture(e.pointerId); // il tasto resta premuto anche se il dito scivola un po' fuori
-    } catch {
-      /* dito già sparito */
-    }
+    cambiaMarcia(b.dataset.tasto === 'su' ? 1 : -1);
   };
-  const su = () => {
-    schermo[nome] = false;
-    b.classList.remove('premuto');
-  };
+  const su = () => b.classList.remove('premuto');
   b.addEventListener('pointerdown', giu);
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, su);
 }
 addEventListener('contextmenu', e => e.preventDefault());
+// i due joystick; chi guarda la corsa cambia auto con quello di sinistra (una volta per spinta)
+let spinto = false;
+const leve = creaLeve(c => {
+  suoni.avvia();
+  if (corsa?.spettatore()) {
+    if ('sterzo' in c) {
+      const forte = Math.abs(c.sterzo) > 0.5;
+      if (forte && !spinto) corsa.cambiaSeguito(c.sterzo > 0 ? -1 : 1);
+      spinto = forte;
+    }
+    return;
+  }
+  Object.assign(leva, c);
+});
+$('comandi').prepend(leve.sterzo);
+$('comandi').lastElementChild.append(leve.pedali);
 
 // il DualSense si legge anche da pad.js: una volta acceso via Bluetooth il browser può non vederlo più
 const pad = creaPad((si, detto) => {
@@ -537,24 +542,25 @@ function leggiJoypad() {
 function comandi() {
   if (automatico)
     return { ...fisicaDi(autoId).pilota(pista, auto, localizza), aiuti: { ...aiuti, trazione: 2 } };
-  const pad = leggiJoypad();
+  const sulTelefono = leva.sterzo || leva.gas || leva.freno ? { ...leva, manoFreno: false } : null;
+  const pad = sulTelefono || leggiJoypad();
   const k = c => tasti.has(c);
-  const sx = k('ArrowLeft') || k('KeyA') || schermo.sinistra,
-    dx = k('ArrowRight') || k('KeyD') || schermo.destra;
-  const gas = k('ArrowUp') || k('KeyW') || schermo.gas ? 1 : 0;
-  const freno = k('ArrowDown') || k('KeyS') || schermo.freno ? 1 : 0;
+  const sx = k('ArrowLeft') || k('KeyA'),
+    dx = k('ArrowRight') || k('KeyD');
+  const gas = k('ArrowUp') || k('KeyW') ? 1 : 0;
+  const freno = k('ArrowDown') || k('KeyS') ? 1 : 0;
   const digitale = { sterzo: (sx ? 1 : 0) - (dx ? 1 : 0), gas, freno, manoFreno: k('Space') };
   const a = { ...aiuti, cambioAMano: aiuti.cambioAMano };
-  // il joypad vale quando lo si usa; i tasti restano buoni insieme
+  // il joypad (o i joystick del telefono) vale quando lo si usa; i tasti restano buoni insieme
   if (pad && (pad.sterzo || pad.gas || pad.freno || pad.manoFreno) && !digitale.sterzo && !gas && !freno)
     return { ...pad, aiuti: a, cambioAMano: aiuti.cambioAMano };
   return { ...digitale, aiuti: { ...a, sterzoDolce: true }, cambioAMano: aiuti.cambioAMano };
 }
 
-// Viste. Seduti a un cabinato della Lobby (lo dice l'app) si parte dalla vista 3, «sullo schermo del cabinato»
-// (scelta del proprietario, 10 dicembre 2026: «il gioco deve girare nei cabinet in lobby, visibile a tutti»): la
-// pagina del gioco sta dietro la Lobby e si guida guardando lo schermo; C passa a tutto schermo (da dietro, dal
-// cofano, dall'abitacolo, col visore 3D sul personaggio) e poi di nuovo al cabinato.
+// Viste. «Gioca» porta sempre nell'abitacolo (scelta del proprietario, 30 dicembre 2026). Seduti a un cabinato della
+// Lobby (lo dice l'app) c'è anche la vista 3, «sullo schermo del cabinato»: la pagina del gioco sta dietro la Lobby e si
+// guida guardando lo schermo; ci si arriva con C, che poi torna a tutto schermo (da dietro, dal cofano, dall'abitacolo,
+// col visore 3D sul personaggio). Chi è vicino vede la corsa sullo schermo del cabinato in tutte le viste.
 const VISTE = ['Vista da dietro', 'Vista dal cofano', "Vista dall'abitacolo", 'Schermo del cabinato'];
 let alCabinato = false;
 function mettiVista(v) {
@@ -574,7 +580,9 @@ function cambiaVista() {
 let davantiDetto = null;
 function davanti() {
   const d = !alCabinato || vista !== 3 || !inGioco || inPausa || !$('stanza').hidden;
-  if (d !== davantiDetto) all('vista', { davanti: (davantiDetto = d) });
+  if (d === davantiDetto) return;
+  all('vista', { davanti: (davantiDetto = d) });
+  leva.sterzo = leva.gas = leva.freno = 0; // i joystick della Lobby spariscono, anche col dito ancora giù
 }
 
 // --- cruscotto
@@ -647,11 +655,13 @@ function pausa(si) {
   if (!multi) suoni.pausa(si);
   if (!si) suoni.avvia();
   tasti.clear();
-  for (const k in schermo) schermo[k] = false;
+  leve.lascia();
+  leva.sterzo = leva.gas = leva.freno = 0;
 }
 function inizia() {
   suoni.avvia();
   inGioco = true;
+  mettiVista(2); // si parte dal posto di guida, anche al cabinato (scelta del proprietario, 30 dicembre 2026)
   for (const id of ['cruscotto', 'strumenti']) $(id).hidden = false;
   $('comandi').hidden = !matchMedia('(pointer: coarse)').matches;
   $('menu').hidden = true;
@@ -734,7 +744,7 @@ if (inApp)
       const si = !!event.data.si;
       if (si === alCabinato) return;
       alCabinato = si;
-      mettiVista(si ? 3 : 0);
+      mettiVista(!si ? 0 : inGioco ? 2 : 3);
     }
   });
 
@@ -976,7 +986,9 @@ function ciclo(ora) {
   auto.fari = luci.lampo;
   disegno.aggiorna(auto, compressioni(auto));
   // dall'abitacolo della GT: il cruscotto coi valori veri
-  if (nuova && vista === 2 && !guarda) disegno.strumenti(leggiStrumenti(auto, giro, aiuti, ora / 1000), ora);
+  if (corre) confronto.segna(giro);
+  if (nuova && vista === 2 && !guarda)
+    disegno.strumenti(leggiStrumenti(auto, giro, aiuti, ora / 1000, confronto.distacco(giro)), ora);
   if (corre && !fermo) tracce.passo(auto, dt);
   if (corre)
     sporco.passo(auto, disegno.gruppo, dt, {

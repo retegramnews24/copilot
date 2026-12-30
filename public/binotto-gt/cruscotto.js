@@ -3,7 +3,7 @@
 // al loro posto va una tela disegnata. I valori li prepara strumenti.js.
 import * as THREE from 'three';
 import { scriviDelta, scriviTempo } from './giro.js?v=0722dc43dd';
-import { LUCINE } from './strumenti.js?v=032f92bb79';
+import { LUCINE } from './strumenti.js?v=310c19739c';
 
 const NITIDA = 0.75, // la tela è un po' più piccola del disegno: va mandata alla scheda video 20 volte al secondo
   L = 1024,
@@ -109,6 +109,42 @@ function disegna(g, d) {
   });
 }
 
+// Lo schermino a destra sulla plancia: è il Racelogic, il cronometro di bordo, non la telecamera dietro (richiesta del
+// proprietario, 30 dicembre 2026). In grande il distacco dal giro migliore in questo punto della pista; finché non
+// c'è, il tempo del giro.
+const LR = 512,
+  HR = 245,
+  VETRO = [0.138, 0.066],
+  POSTO_R = [-0.135, 0.862, 0.52], // nel modello: telaio((-.135, -.520, .862), (.30, 1, .12))
+  GIRO_R = [-Math.atan(0.12 / Math.hypot(0.3, 1)), Math.atan2(0.3, -1), 0, 'YXZ'];
+function disegnaRacelogic(g, d) {
+  const testo = (t, x, y, alto, colore, dove, largo) => {
+    g.font = `700 ${alto}px system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+    g.textAlign = dove;
+    g.fillStyle = colore;
+    g.fillText(t, x, y, largo);
+  };
+  const delta = d.vivo ?? d.delta;
+  g.textBaseline = 'middle';
+  g.fillStyle = FONDO;
+  g.fillRect(0, 0, LR, HR);
+  g.fillStyle = '#c8102e';
+  g.fillRect(0, 0, LR, 42);
+  testo('RACELOGIC', 14, 23, 28, BIANCO, 'left');
+  testo(d.giro ? 'GIRO ' + d.giro : 'GIRO –', LR - 14, 23, 26, BIANCO, 'right');
+  if (delta === null) testo(scriviTempo(d.tempo), LR / 2, 112, 104, BIANCO, 'center', LR - 28);
+  else {
+    g.fillStyle = delta < 0 ? '#0f8f3c' : '#c22a22';
+    g.fillRect(0, 48, LR, 122);
+    const mostrato = Math.min(99.99, Math.abs(delta)).toFixed(2);
+    testo((delta < 0 ? '−' : '+') + mostrato, LR / 2, 112, 116, BIANCO, 'center', LR - 28);
+  }
+  testo(delta === null ? 'ULTIMO' : 'TEMPO', 14, 190, 22, GRIGIO, 'left');
+  testo(scriviTempo(delta === null ? d.ultimo : d.tempo), 14, 222, 38, BIANCO, 'left', 236);
+  testo('MIGLIORE', LR - 14, 190, 22, GRIGIO, 'right');
+  testo(scriviTempo(d.migliore), LR - 14, 222, 38, '#c98bff', 'right', 236);
+}
+
 // la forma delle spie senza i numeri e le lucine finte dello schermo: una volta sola per modello, coi punti in comune
 const ripulite = new WeakMap();
 function senzaFinti(forma, posto) {
@@ -153,6 +189,15 @@ export function creaCruscotto(spie) {
   };
   const vetro = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.116), luce({ map: immagine })),
     punti = new THREE.InstancedMesh(new THREE.CircleGeometry(0.0038, 16), luce({}), LUCINE);
+  const telaR = document.createElement('canvas');
+  telaR.width = LR;
+  telaR.height = HR;
+  const gR = telaR.getContext('2d'),
+    immagineR = new THREE.CanvasTexture(telaR);
+  immagineR.colorSpace = THREE.SRGBColorSpace;
+  const racelogic = new THREE.Mesh(new THREE.PlaneGeometry(...VETRO), luce({ map: immagineR }));
+  racelogic.rotation.set(...GIRO_R);
+  racelogic.position.set(...POSTO_R).add(new THREE.Vector3(0, 0, 0.0015).applyEuler(racelogic.rotation));
   gruppo.position.set(...POSTO);
   gruppo.rotation.set(-PIEGA, Math.PI, 0, 'YXZ'); // verso chi guida
   gruppo.updateMatrix();
@@ -170,9 +215,10 @@ export function creaCruscotto(spie) {
   g.fillRect(0, 0, L, H);
 
   let disegnato = -Infinity,
+    volta = 0,
     prima = '';
   return {
-    gruppo,
+    pezzi: [gruppo, racelogic],
     // ora: millisecondi. Le lucine seguono ogni fotogramma, lo schermo 20 volte al secondo
     mostra(d, ora) {
       // al momento di cambiare lampeggiano tutte
@@ -187,11 +233,16 @@ export function creaCruscotto(spie) {
       disegnato = ora;
       disegna(g, d);
       immagine.needsUpdate = true;
+      // il Racelogic una volta su due: 10 al secondo, come quello vero
+      if (volta++ % 2) return;
+      disegnaRacelogic(gR, d);
+      immagineR.needsUpdate = true;
     },
     togli() {
-      gruppo.removeFromParent();
+      for (const o of [gruppo, racelogic]) o.removeFromParent();
       immagine.dispose();
-      for (const o of [vetro, punti]) (o.geometry.dispose(), o.material.dispose());
+      immagineR.dispose();
+      for (const o of [vetro, punti, racelogic]) (o.geometry.dispose(), o.material.dispose());
       punti.dispose();
     }
   };
