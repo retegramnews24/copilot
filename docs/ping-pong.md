@@ -112,7 +112,7 @@ Scelte del proprietario:
   personaggio (verso il mezzo della metà dell'altro; la mia testa non si disegna) e ritorno. Il tasto è il tondo «👁»
   della Plancia, in basso a destra (`.l3d-pdx`): il disegno non cambia, cambia il nome letto (`aria-label`, «Vista
   dall'alto»). Alzandosi il tasto torna quello della Lobby, con la vista che c'era prima; al tavolo la telecamera è
-  sempre quella del ping pong, anche se nella Lobby si era «dagli occhi» (`alPingPong` in `lobby3d.js`).
+  sempre quella del ping pong, anche se nella Lobby si era «dagli occhi» (`vendMode` in `lobby3d.js`).
 
 Come funziona (deciso da Claude):
 
