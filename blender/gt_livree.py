@@ -500,7 +500,7 @@ def linea(punti, largo):  # riga spezzata sottile, spigoli netti
     return lati(np.vstack([P + M, (P - M)[::-1]]))
 
 
-def comuni(q, numero, targa, scritte, fronte='BINOTTO GT'):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
+def comuni(q, numero, targa, scritte, fronte='BINOTTO GT', vetro=(NERO_L, BIANCO_L), presa=True):  # targa: colore del bordo e del numero dietro; scritte: colore sulla carrozzeria
     x, y, z = q.x, q.y, q.z
     nero, chiaro = (.060, .062, .068), (.97, .97, .97)
     muso = (y < -1.9) & (z > .05)
@@ -510,12 +510,12 @@ def comuni(q, numero, targa, scritte, fronte='BINOTTO GT'):  # targa: colore del
         strisce3(q, 'dav', (v * .715, .222), .024, solo=muso)
     scudo(q, 'su_dav', (0, -2.165), .062)
     # uscita del radiatore, sotto le porte, fascia del parabrezza
-    bocca = (abs(x) < .5) & (z < .80) & (y > -1.9) & (y < -1.4)
+    bocca = presa & (abs(x) < .5) & (z < .80) & (y > -1.9) & (y < -1.4)
     q.dipingi((.050, .051, .055), 'su_dav', lati([(v * a, b) for v, giro in ((1, 1), (-1, -1)) for a, b in ((.296, -1.803), (.343, -1.67), (.380, -1.565), (.330, -1.520), (.24, -1.497), (.01, -1.487))[::giro]]), solo=bocca)
     q.C[(z < .098) & (abs(x) > .75) & (y > -.96) & (y < 1.0)] = (.10, .10, .105)
     fascia = (y > -.40) & (y < -.17) & (z > 1.02) & (abs(x) < .66)
-    q.dipingi(NERO_L, 'su_dav', bordo_fascia(), solo=fascia)
-    q.scrivi(BIANCO_L, 'su_dav', parola(fronte, .11, .25), (0, -.276), .070, .90, solo=fascia)
+    q.dipingi(vetro[0], 'su_dav', bordo_fascia(), solo=fascia)
+    q.scrivi(vetro[1], 'su_dav', parola(fronte, .11, .25), (0, -.276), .070, .90, solo=fascia)
     # fiancate: tabella col numero, adesivi
     for come, v in (('sin', 1), ('des', -1)):
         lato_ = x * v > .6
@@ -826,6 +826,73 @@ def nera_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, ROSSO_F, BIANCO_L, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 6, «arancio», numero 11
+# Arancio acceso con ventagli di righe bianche sottili, filo bianco intorno alle ruote, fascia del parabrezza e cerchi bianchi, rosso su specchietti e ala.
+ARANCIO_V, ARANCIO_S, ROSSO_V = (1, .400, .030), (.930, .210, .030), (.830, .050, .055)
+
+
+def ventaglio(A, B, n, largo):  # n righe sottili che passano dalla curva A alla curva B
+    t = np.linspace(0, 1, 40)[:, None]
+    for k in np.linspace(0, 1, n):
+        a, b, c, d = np.array(A, float) * (1 - k) + np.array(B, float) * k
+        yield linea((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d, largo)
+
+
+def arancio_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax = abs(x)
+    q.C[:] = ARANCIO_V
+    # piu' rosso in basso, piu' chiaro sul tetto
+    q.tinta(ARANCIO_S, np.clip((.52 - z) / .34, 0, 1).astype(np.float32) * .85)
+    q.tinta((1, .560, .060), np.clip((z - .95) / .25, 0, 1).astype(np.float32) * .8)
+    # muso: righe che si aprono dal centro verso i parafanghi
+    davanti = (y < -.62) & (z > .42)
+    for v in (-1, 1):
+        for E in ventaglio([(.120, -2.32), (.185, -2.06), (.34, -1.84), (.43, -1.45)], [(.30, -2.32), (.35, -2.08), (.45, -1.70), (.52, -1.00)], 10, .0042):
+            q.dipingi(BIANCO_L, 'su_dav', E * (v, 1), solo=davanti & ((ax > .30) | (y < -1.89)))
+    # presa d'aria nera, col bordo netto anche nella conca
+    q.dipingi((.050, .051, .055), 'su_dav', lati([(-.300, -1.803), (.300, -1.803), (.350, -1.665), (.385, -1.555), (.335, -1.500), (.24, -1.470), (-.24, -1.470), (-.335, -1.500), (-.385, -1.555), (-.350, -1.665)]), solo=davanti)
+    alto_ = (z > .55) & (y < -.7)
+    q.scrivi(BIANCO_L, 'su_dav', parola('11'), (0, -1.150), .120, solo=alto_)
+    strisce3(q, 'su_dav', (0, -1.275), .040, colori=(BIANCO_L,) * 3, solo=alto_)
+    q.scrivi(BIANCO_L, 'su_dav', parola('BINOTTO'), (0, -1.950), .080, .33, solo=(z > .55) & (y < -1.89))
+    for v in (-1, 1):
+        q.scrivi(BIANCO_L, 'dav', parola('BINOTTO'), (v * .605, .402), .044, .27, solo=y < -1.9)
+    # tetto e coda
+    tetto = (z > .90) & (y > -.45) & (y < 1.62)
+    for v in (-1, 1):
+        for E in ventaglio([(.60, -.40), (.55, .10), (.50, .70), (.42, 1.6)], [(.36, -.40), (.45, .20), (.46, .80), (.40, 1.6)], 9, .0042):
+            q.dipingi(BIANCO_L, 'su_dav', E * (v, 1), solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('11', .13, .2), (0, -.42), .34, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTOLAND', .12), (0, -.165), .048, .56, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=(z > .70) & (y > 1.55))
+    # fiancate
+    ruote = [bpy.data.objects['gtn_ruota_' + n].matrix_world.translation for n in ('as', 'ps')]
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        pelle = 'fianco_s' if v > 0 else 'fianco_d'
+        for A, B, n, solo in (
+                ([(-.36, .236), (.25, .26), (.52, .38), (.70, .66)], [(.25, .236), (.55, .27), (.72, .34), (.86, .50)], 12, lato_ & (y > -.96) & (y < .98)),
+                ([(.92, .800), (1.10, .980), (1.50, 1.000), (2.30, .800)], [(.92, .960), (1.20, 1.080), (1.60, 1.080), (2.30, .860)], 9, lato_ & (y > .9) & (z > .5)),
+                ([(1.62, .300), (1.80, .420), (2.00, .450), (2.40, .450)], [(1.62, .200), (1.85, .280), (2.05, .300), (2.40, .300)], 8, lato_ & (y > 1.6) & (z < .5)),
+                ([(-2.35, .300), (-2.10, .310), (-1.85, .345), (-1.60, .420)], [(-2.35, .190), (-2.05, .200), (-1.80, .225), (-1.60, .290)], 7, lato_ & (y < -1.6))):
+            for E in ventaglio(A, B, n, .0042):
+                q.dipingi(BIANCO_L, pelle, E, solo=solo)
+        for c in ruote:  # filo bianco intorno ai passaruota
+            q.tinta(BIANCO_L, liscio(.405 - np.hypot(y - c[1], z - c[2])) * lato_)
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(BIANCO_L, liscio(.222 - z) * basso)
+        q.scrivi(ROSSO_V, come, parola('BINOTTOLAND'), (v * .02, .160), .034, solo=basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * .080, .715), .096, .80, solo=lato_ & (y > -.72) & (y < .53))
+    comuni(q, '11', ROSSO_V, BIANCO_L, vetro=(BIANCO_L, ROSSO_V), presa=False)
+    return q.C
+
+
+def arancio_ala(P, vista):
+    return ala_e_specchi(P, vista, ARANCIO_V, ROSSO_V, ROSSO_V, BIANCO_L, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -862,6 +929,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .72, .20), .08, 0)},
+    },
+    'arancio': {
+        'titolo': 'Arancio, numero 11',
+        'corpo': arancio_corpo, 'pezzi': arancio_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.800, .805, .815), .28, .2),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .62, .05), .08, 0)},
     },
 }
 

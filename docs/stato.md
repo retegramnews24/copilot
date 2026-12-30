@@ -155,10 +155,15 @@ giochi).
   - **Argento 91: disegnata** (`textures/gt-livrea-argento.png`), **approvata**, non ancora nel gioco.
   - **Nera 39 (nome e numero provvisori): disegnata** (`textures/gt-livrea-nera.png`), non ancora nel gioco. **Aspetta il sì del
     proprietario**, che la guarda in Blender.
+  - **Arancio 11 (nome e numero provvisori; foto mandata dal proprietario dopo la Nera): disegnata** (`textures/gt-livrea-arancio.png`), non
+    ancora nel gioco. **Aspetta il sì del proprietario**, che la guarda in Blender.
+  - **Nel gioco servirà anche:** cerchi bianchi dell'Arancio e colore dei fari, che non stanno nel disegno ma nel modello (`tinte` in `LIVREE`).
   - **Dopo la Binottodames, altre cinque** (chieste dal proprietario il 30 dicembre 2026 con cinque foto; nomi e numeri da scegliere, sempre
     senza marchi veri): argento con cofano nero e righe sottili (disegnata); nera con fiamme gialle e rosse in basso (disegnata); gialla fluo con tetto e
     coda neri e retino a punti; rossa con un drago dorato sulla fiancata; viola con due righe rosa e arancio lungo la fiancata.
-    Con otto livree il menu passa da tre riquadri a una fila che scorre.
+  - **Altre due** (foto del 30 dicembre 2026, nomi e numeri da scegliere): bianca coi quattro elementi disegnati a mano (acqua, fuoco,
+    foglie, terra; nella foto ha il 75); tutta dipinta a pennellate verdi, azzurre, arancio e rosa.
+    Con undici livree il menu passa da tre riquadri a una fila che scorre.
 - **GT nuova di Binotto GT, rifatta da zero in Blender, nel gioco dal 28 dicembre 2026 con la livrea menta (`docs/binotto-gt.md`); qui sotto le note di quando era solo in Blender:** `blender/gt-nuova.blend`,
   fatta da `blender/gt_nuova_build.py` (attrezzi di prova in `blender/strumenti-gt/prova.py`). Un pezzo alla volta, **solo a
   comando del proprietario**, che guarda in Blender. Guida per i dettagli: le foto della 911 GT3 R 2026, senza loghi né marchi
