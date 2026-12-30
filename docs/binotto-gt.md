@@ -511,7 +511,12 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
   14, 22 o 30 metri secondo il dettaglio grafico (`METRI`), per ogni telecamera.
 - **Livree** (30 dicembre 2026): dodici, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
   fila di foto sotto «Auto» (solo con la GT; anche in pausa, dove l'auto si vede da fuori; col pad e le frecce destra e sinistra). La
-  scelta resta sul dispositivo (`binotto-gt-livrea`). Nelle corse online per ora hanno tutti la menta.
+  scelta resta sul dispositivo (`binotto-gt-livrea`).
+  - **Nelle corse** la fila sta nella stanza: ognuno la sua, si cambia fino al via (e tra una gara e l'altra), **la stessa al
+    massimo a due piloti** (il proprietario, 30 dicembre 2026; `LIVREE_UGUALI`). Decide il server: chi entra dice la preferita (`l` nel
+    collegamento) e, se è già presa da due, ha la prima libera dell'elenco; quelle prese si vedono spente, «già presa». Chi cade in
+    gara ritrova la sua. App vecchia: vede tutti con la menta, gli altri lo vedono con quella che gli ha dato il server.
+    Le auto degli altri usano sempre i disegni piccoli (otto grandi sarebbero 700 MB di memoria della scheda video).
   - Elenco del gioco: `livree.js` (nome, numero, colore dei fari, cerchi bianchi dell'Arancio); si mettono con `livrea(id)` di
     `modelli.js`. Se un disegno non arriva l'auto tiene quello che ha; quelli non più usati si liberano.
   - Peso: all'avvio solo la menta (`models/gt-livrea-menta.webp`); le altre in `livree/`, fuori da `giochi-avvio.js`: 0,3-1,5 MB sul

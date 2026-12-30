@@ -9,7 +9,7 @@ import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
 import { creaCruscotto } from './cruscotto.js?v=a653d2ae9d';
 import { VEICOLI } from './veicoli.js?v=94dddd2b22';
-import { LIVREA_BASE, disegnoLivrea, livreaDa } from './livree.js?v=002861e1e8';
+import { LIVREA_BASE, disegnoLivrea, livreaDa } from './livree.js?v=a1d213b986';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
@@ -211,11 +211,12 @@ function caricaDisegni(chi, renderer) {
 }
 
 // una livrea diversa dalla menta: resta in memoria finché un'auto la porta, poi si libera
-const livreePronte = new Map(); // id -> { quante, attesa }
-function prendiLivrea(id, renderer) {
-  let l = livreePronte.get(id);
+const livreePronte = new Map(); // id e misura -> { quante, attesa }
+function prendiLivrea(id, piccola, renderer) {
+  const chiave = id + (piccola ? '-piccola' : '');
+  let l = livreePronte.get(chiave);
   if (!l) {
-    const file = disegnoLivrea(id, matchMedia('(pointer: coarse)').matches);
+    const file = disegnoLivrea(id, piccola);
     l = {
       quante: 0,
       attesa: new THREE.TextureLoader().loadAsync(new URL(file, import.meta.url).href).then(t => {
@@ -225,15 +226,15 @@ function prendiLivrea(id, renderer) {
         return t;
       })
     };
-    livreePronte.set(id, l);
+    livreePronte.set(chiave, l);
   }
   l.quante++;
-  return l.attesa;
+  return { chiave, attesa: l.attesa };
 }
-function lasciaLivrea(id) {
-  const l = livreePronte.get(id);
+function lasciaLivrea(chiave) {
+  const l = livreePronte.get(chiave);
   if (!l || --l.quante > 0) return;
-  livreePronte.delete(id);
+  livreePronte.delete(chiave);
   l.attesa.then(
     t => t.dispose(),
     () => {}
@@ -435,6 +436,7 @@ async function creaVeicolo(chi, def, renderer) {
     cerchi = []; // [pezzo, forma di base]
   let addosso = LIVREA_BASE,
     voluta = LIVREA_BASE,
+    presa = null, // il disegno in prestito da livreePronte (niente per la menta)
     tolto = false;
   if (pelle) {
     for (const nome of ['carrozzeria', 'carrozzeria' + LONTANA])
@@ -443,21 +445,25 @@ async function creaVeicolo(chi, def, renderer) {
       if (o.isMesh && /^(cerchio_..|ruota_.._lontana)$/.test(o.name)) cerchi.push([o, o.geometry]);
     });
   }
-  async function livrea(id) {
+  async function livrea(id, piccola) {
     const L = livreaDa(id);
     voluta = L.id;
     if (!pelle || L.id === addosso) return;
-    let disegno = menta;
-    if (L.id !== LIVREA_BASE)
+    let disegno = menta,
+      nuova = null;
+    if (L.id !== LIVREA_BASE) {
+      const { chiave, attesa } = prendiLivrea(L.id, piccola, renderer);
+      nuova = chiave;
       try {
-        disegno = await prendiLivrea(L.id, renderer);
+        disegno = await attesa;
       } catch (e) {
-        lasciaLivrea(L.id);
+        lasciaLivrea(nuova);
         throw e;
       }
+    }
     // intanto ne è stata scelta un'altra, o l'auto non c'è più
     if (tolto || voluta !== L.id || addosso === L.id) {
-      if (L.id !== LIVREA_BASE) lasciaLivrea(L.id);
+      lasciaLivrea(nuova);
       return;
     }
     const alfa = alfaOra;
@@ -469,7 +475,8 @@ async function creaVeicolo(chi, def, renderer) {
     }
     for (const [o, forma] of cerchi) o.geometry = L.cerchi ? tingiCerchio(forma, L.cerchi) : forma;
     trasparenza(alfa);
-    if (addosso !== LIVREA_BASE) lasciaLivrea(addosso);
+    lasciaLivrea(presa);
+    presa = nuova;
     addosso = L.id;
   }
 
@@ -512,7 +519,7 @@ async function creaVeicolo(chi, def, renderer) {
       trasparenza(1);
       cruscotto?.togli();
       tolto = true;
-      if (addosso !== LIVREA_BASE) lasciaLivrea(addosso);
+      lasciaLivrea(presa);
       pelle?.dispose();
       stop.dispose();
       vetri.dispose();
@@ -524,8 +531,10 @@ async function creaVeicolo(chi, def, renderer) {
 }
 
 // un'auto pronta da mettere in scena: il file arriva da solo, intanto il gruppo è vuoto. colori: solo per l'auto di
-// riserva fatta nel codice. livrea: solo per la GT (livree.js)
-export function vestiAuto(chi, renderer, colori = {}, livrea = LIVREA_BASE) {
+// riserva fatta nel codice. livrea: solo per la GT (livree.js); piccola: il disegno leggero, sul telefono e per le auto
+// degli altri (in otto, coi disegni grandi, sarebbero 700 MB di memoria della scheda video)
+const telefono = () => matchMedia('(pointer: coarse)').matches;
+export function vestiAuto(chi, renderer, colori = {}, livrea = LIVREA_BASE, piccola = telefono()) {
   const def = VEICOLI[chi],
     gruppo = new THREE.Group(),
     occhi = new THREE.Object3D();
@@ -541,7 +550,7 @@ export function vestiAuto(chi, renderer, colori = {}, livrea = LIVREA_BASE) {
     do {
       questa = livrea; // può cambiare mentre il disegno arriva
       try {
-        await nuova.livrea?.(questa);
+        await nuova.livrea?.(questa, piccola);
       } catch (e) {
         console.warn('Binotto GT, livrea non arrivata: ' + questa, e);
       }

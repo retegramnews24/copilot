@@ -19,6 +19,7 @@ export const LIVREE = [
   { id: 'seb', nome: 'Seb', numero: 5, fari: [1, 0.22, 0.18] }
 ];
 export const LIVREA_BASE = 'menta';
+export const LIVREE_UGUALI = 2; // in una corsa la stessa livrea al massimo a due piloti (il proprietario, 30 dicembre 2026)
 export const livreaEsiste = id => LIVREE.some(l => l.id === id);
 export const livreaDa = id => LIVREE.find(l => l.id === id) || LIVREE[0];
 export const fotoLivrea = id => `livree/${id}-foto.webp`;

@@ -394,6 +394,23 @@ h1 i {
 #riga-livree label:has(:checked) {
   border-color: #f2c230;
 }
+/* in corsa: già presa da due piloti */
+#riga-livree label:has(:disabled) {
+  cursor: default;
+}
+#riga-livree label:has(:disabled) img {
+  opacity: 0.25;
+}
+#riga-livree label:has(:disabled)::after {
+  content: 'già presa';
+  position: absolute;
+  inset: 22% 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+}
+#riga-livree label:has(:disabled) input {
+  cursor: default;
+}
 #riga-livree label:has(:focus-visible) {
   outline: 2px solid #f2c230;
   outline-offset: 1px;
