@@ -1476,6 +1476,126 @@ def elementi_ala(P, vista):
     return ala_e_specchi(P, vista, None, NERO_L, FUOCO[1], BIANCO_L, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ LIVREA 11, «pennellate», numero 38
+# Tutta dipinta: vortice crema sul cofano, verde, azzurro e lilla sul muso, arancio e rosa che girano sulle porte, rosso sul tetto.
+P_CREMA = [(.960, .910, .720), (.880, .770, .470), (.985, .960, .860), (.700, .740, .480), (.930, .840, .580), (.790, .620, .340)]
+P_MUSO = [(.560, .440, .720), (.730, .660, .860), (.330, .620, .880), (.110, .480, .800), (.160, .620, .620), (.180, .520, .200), (.480, .700, .180), (.740, .820, .300)]
+P_PORTA = [(.990, .860, .300), (.980, .600, .120), (.900, .160, .110), (.960, .400, .090), (.990, .700, .260), (.930, .230, .200), (.950, .360, .460), (.960, .560, .700), (.800, .300, .640), (.500, .260, .680), (.240, .420, .800), (.200, .680, .760)]
+P_TETTO = [(.960, .480, .160), (.910, .200, .140), (.800, .080, .180), (.880, .160, .360), (.640, .120, .420), (.400, .180, .580), (.200, .360, .740)]
+
+
+def grana(u, v, seme):  # rumore morbido tra 0 e 1 su una griglia di lato 1
+    T = np.random.default_rng(seme).random((256, 256)).astype(np.float32)
+    i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
+    f, g = (u - i).astype(np.float32), (v - j).astype(np.float32)
+    f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g)
+    i, j, i1, j1 = i & 255, j & 255, (i + 1) & 255, (j + 1) & 255
+    return (T[i, j] * (1 - f) + T[i1, j] * f) * (1 - g) + (T[i, j1] * (1 - f) + T[i1, j1] * f) * g
+
+
+def sfuma(colori, k):  # colore tra uno e il successivo della lista
+    A = np.array(colori, np.float32)
+    k = np.clip(k, 0, len(A) - 1.001)
+    i = k.astype(int)
+    f = (k - i)[:, None].astype(np.float32)
+    return A[i] * (1 - f) + A[i + 1] * f
+
+
+def pennello(t, s, k, colori, seme, largo=.034, lungo=.30, salto=1.6):  # t: di traverso alla pennellata, s: lungo; k: posto nella lista dei colori
+    T = np.random.default_rng(seme).random((4, 256, 256)).astype(np.float32)
+    C = None
+    for giro, (w, l, copre) in enumerate(((largo * 1.5, lungo * 1.3, 1), (largo, lungo, .62), (largo * .55, lungo * .8, .38))):
+        u = t / w + 7.3 * giro + .25 * (grana(t / .05, s / .16, seme + 9) - .5)
+        i = np.floor(u).astype(np.int64)
+        v = s / l + T[0, i & 255, giro] * 9
+        j = np.floor(v).astype(np.int64)
+        a, b = T[1, i & 255, (j + 40 * giro) & 255], T[2, i & 255, (j + 40 * giro) & 255]
+        fu, fv = u - i, v - j
+        setole = grana(t / .0034, s / .10, seme + 20 + giro)  # peli del pennello
+        c = sfuma(colori, k + (a - .5) * 2 * salto)
+        luce = 1 + .30 * (setole - .5) + .16 * (b - .5) - .22 * np.clip((abs(fu - .5) - .38) / .12, 0, 1)
+        c = c * luce[:, None] + .10 * np.clip(setole - .72, 0, 1)[:, None]
+        if C is None:
+            C = c
+        else:  # la pennellata sopra si consuma verso la fine e ai lati
+            pieno = np.minimum(np.clip(fv / .06, 0, 1), 1.25 - fv) - .55 * np.clip((fv - .45) / .5, 0, 1)
+            m = np.clip((pieno - setole * .75) * 5, 0, 1) * np.clip((.5 - abs(fu - .5)) / .07, 0, 1) * (b < copre)
+            C = C + (c - C) * m[:, None].astype(np.float32)
+    return np.clip(C, 0, 1).astype(np.float32)
+
+
+def pennellate_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    ax, pelle_z = abs(x), q.alza()
+    q.C[:] = P_TETTO[2]
+    mosso = onda(y, pelle_z + ax * .5, 61, .60)
+
+    def stendi_(zona, t, s_, k, colori, seme, **o):
+        i = np.flatnonzero(zona)
+        if len(i):
+            q.C[i] = pennello(t[i], s_[i], k[i], colori, seme, **o)
+
+    def vortice(zona, a, b, passo, t0, minimo, k, colori, seme, **o):  # a spirale; dove il giro si chiude le due meta' si fondono
+        i = np.flatnonzero(zona)
+        if not len(i):
+            return
+        a, b, t0 = a[i], b[i], t0[i]
+        g = np.arctan2(b, a)
+        R = np.maximum(np.hypot(a, b), minimo)
+        due = []
+        for h in (g, np.where(g < 0, g + 2 * np.pi, g)):
+            t = t0 - passo * h
+            due.append(pennello(t, h * R, k(t, i), colori, seme, **o))
+        m = np.where(g < 0, np.clip((-g - np.pi / 2) / .5 + .5 + 1.2 * (grana(t0 / .012, g * R / .10, seme + 40) - .5), 0, 1), 0)[:, None].astype(np.float32)
+        q.C[i] = due[0] * (1 - m) + due[1] * m
+
+    # tetto e coda: pennellate lunghe da davanti a dietro
+    alto = (z > .62) & (y > -.62)
+    stendi_(alto, x + .10 * np.sin(y * 2.6) + .03 * mosso, y, .6 + (y + .45) / 2.75 * 5.2 + .5 * mosso, P_TETTO, 71, lungo=.42)
+    # fiancate: un vortice sulla porta, che si apre verso la coda
+    ca, cb = .13, .470
+    fianco = (ax > .60) & (y > -1.02) & (pelle_z < 1.00 + .05 * mosso)
+    a, b = y - ca, pelle_z - cb
+    raggio = np.hypot(a, b * 1.15)
+    lato = 1.6 * np.clip((a - .45) / 1.2, 0, 1) * np.clip((raggio - .10) / .5, 0, 1) - .8 * np.clip((-a - .35) / .5, 0, 1)
+    vortice(fianco, a, b, .030, raggio + .035 * mosso, .06, lambda t, i: t / .185 + lato[i], P_PORTA, 73)
+    # dietro: gli stessi colori della coda, di traverso
+    dietro = (y > 1.95) & (ax < .86) & (z < .72)
+    stendi_(dietro, z + .10 * np.sin(x * 4) + .02 * mosso, x, 11 - (z - .3) / .4 * 4 - 2.2 * ax + .5 * mosso, P_PORTA, 75, lungo=.36)
+    # muso: lilla in basso, azzurro, verde sopra
+    muso = (y < -.98) & ~((ax < .2) & (z > .8))
+    salita = np.minimum(z + .10 * np.sin(y * 3 + 1.2 * ax) + .05 * mosso, .86)
+    stendi_(muso, z * 1.1 + .45 * ax - .22 * y + .03 * mosso, y * .9 + x * .5, (salita - .22) / .56 * 6.6, P_MUSO, 77)
+    # cofano: vortice crema che parte dal faro sinistro e si allarga fino al parabrezza
+    w = np.interp(y, [-2.34, -2.12, -1.86, -1.50, -.80], [.26, .33, .42, .53, .62])
+    cofano = (y < -.62) & (z > .42) & (ax < w + .05 * np.sin(y * 7 + 2 * np.sign(x)) + .03 * mosso)
+    a, b = x - .30, y + 1.92
+    vortice(cofano, a, b, .085, np.hypot(a, b) + .030 * onda(x, y, 63, .45), .08, lambda t, i: 2.4 + 2.3 * np.sin(t * 13), P_CREMA, 79, largo=.030, lungo=.36, salto=1.2)
+    presa_netta(q)
+    # scritte
+    tetto = (z > .90) & (y > -.45) & (y < 1.62)
+    alto_ = (z > .55) & (y < -.7)
+    q.scrivi(NERO_L, 'su_dav', parola('38'), (0, -1.150), .120, solo=alto_)
+    strisce3(q, 'su_dav', (0, -1.275), .040, colori=(P_PORTA[2], P_MUSO[3], P_MUSO[5]), solo=alto_)
+    q.scrivi(NERO_L, 'su_dav', parola('BINOTTO'), (0, -1.960), .080, .42, solo=(z > .55) & (y < -1.89))
+    q.scrivi(BIANCO_L, 'su_die', parola('38', .13, .2), (0, -.42), .34, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTOLAND', .12), (0, -.165), .048, .58, solo=tetto)
+    q.scrivi(BIANCO_L, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .62, solo=(z > .70) & (y > 1.55))
+    for come, v in (('sin', 1), ('des', -1)):
+        lato_ = x * v > .6
+        basso = lato_ & (y > -.96) & (y < .98)
+        q.tinta(NERO_L, liscio(.205 - z) * basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTOLAND'), (v * .02, .152), .032, solo=basso)
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * .080, .725), .082, .70, solo=lato_ & (y > -.72) & (y < .53))
+    comuni(q, '38', P_TETTO[2], BIANCO_L, presa=False)
+    return q.C
+
+
+def pennellate_ala(P, vista):
+    return ala_e_specchi(P, vista, None, NERO_L, P_MUSO[4], BIANCO_L, BIANCO_L, sopra=True)
+
+
 LIVREE = {
     'menta': {
         'titolo': 'Menta, dalla vincitrice della 24 Ore di Spa 2026',
@@ -1547,6 +1667,13 @@ LIVREE = {
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .84, .12), .08, 0)},
+    },
+    'pennellate': {
+        'titolo': 'Pennellate, numero 38',
+        'corpo': pennellate_corpo, 'pezzi': pennellate_ala,
+        'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
+                  'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
+                  'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
     },
 }
 
