@@ -563,6 +563,17 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
   griglia, dettaglio Alto, senza scheda video: da circa 500 a 380 ms a fotogramma, immagine uguale. Sul portatile vero non è
   misurato. **Se scatta ancora:** dettaglio Medio, sfocatura a 0, specchietto spento; poi una nitidezza che si abbassa da sola.
 
+## Menu e pausa a riposo (30 dicembre 2026, Area 16)
+
+- **Prima** il menu iniziale e la pausa disegnavano come in corsa. **Ora** (`ritmo.js`, `creaRiposo`) si disegna 30 volte al secondo
+  finché si tocca qualcosa (mouse, tasti, pad, cursori) e 4 volte da fermi; ripartendo si torna subito al ritmo pieno e il
+  tempo della pausa non diventa strada.
+- **Restano 30 al secondo** nella sala d'attesa delle corse e dove gira una ruota panoramica (Suzuka, Nürburgring), se no si
+  vedrebbe andare a scatti. In corsa il menu aperto non rallenta niente: gli altri continuano a correre.
+- **Memoria:** cambiando pista restano calcolate solo quella nuova e quella di prima (`tieniPiste`); si libera anche il filtro dei
+  riflessi a ogni cambio di pista, ora o dettaglio. Dopo otto piste 20 MB invece di 35.
+- Immagine uguale a prima, da fuori, dall'abitacolo e dopo i cambi di dettaglio. Prova: `tests/binotto-gt-ritmo.test.mjs`.
+
 ## Salite e discese (26 dicembre 2026, richiesta del proprietario)
 
 «L'esatta elevazione di ognuna, con le pendenze su tutto il circuito». **Spa approvata** dal proprietario; **le altre 12

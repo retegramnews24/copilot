@@ -10,12 +10,18 @@ giochi).
 
 ## In corso
 
-- **Da qui si riparte (30 dicembre 2026): Area 16, ottimizzazione totale.** Il proprietario manda a Fable il messaggio di
-  `docs/richiesta-fable-area-16.md` e incolla la risposta in una chat nuova. Allora: 1) controllare ogni punto nel codice prima
-  di crederci; 2) salvare l'analisi in `docs/analisi-fable.md` come Area 16; 3) fare i giri uno alla volta su `staging`, con
-  misure prima e dopo e immagini uguali; 4) chiedere al proprietario solo le scelte vere. Mentre Fable legge, niente
-  modifiche al codice. Dopo l'Area 16 si passa ad altro.
-- **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta.
+- **Da qui si riparte (30 dicembre 2026): Area 16, ottimizzazione totale.** L'analisi di Fable è in fondo a
+  `docs/analisi-fable.md`, col controllo di ogni punto (16.A: vale quello, alcuni rimedi di Fable sono sbagliati). I giri si fanno
+  uno alla volta su `staging`, con misure prima e dopo e immagini uguali. **Giro 1 fatto** (menu e pausa di Binotto GT a riposo,
+  memoria delle piste). **Prossimo: giro 2**, prove e bilancia del peso (16.36, 16.38, 16.39). Dopo l'Area 16 si passa ad altro.
+- **Guasto da correggere, serve il sì del proprietario (16.28), anche su `main`:** i record di tutti di Binotto GT finiscono nelle
+  chiavi vecchie, per ogni veicolo e ogni pista, invece di ripartire da zero come deciso. Bastano due righe in `recordRoute`
+  (`server/lobby/lobby-hub.js`) e una prova che passi da lì.
+- **Domande aperte dell'Area 16:** nitidezza automatica di Binotto GT (e biliardo); piste e panorami fuori dall'attesa della barra;
+  confronti per sfocatura, specchietto, asfalto e riflessi; ombre della Zona sul telefono; polvere degli altri nel Rally; schermi dei
+  vicini. Testo e consigli in `docs/analisi-fable.md`, 16.C.
+- **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta,
+  menu e pausa di Binotto GT a riposo.
   Si aspetta la prova del proprietario sul portatile («poi lo provo»); per `main` serve il suo sì.
 - **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
   `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono
