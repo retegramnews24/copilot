@@ -10,6 +10,17 @@ giochi).
 
 ## In corso
 
+- **Da qui si riparte (30 dicembre 2026): Area 16, ottimizzazione totale.** Il proprietario manda a Fable il messaggio di
+  `docs/richiesta-fable-area-16.md` e incolla la risposta in una chat nuova. Allora: 1) controllare ogni punto nel codice prima
+  di crederci; 2) salvare l'analisi in `docs/analisi-fable.md` come Area 16; 3) fare i giri uno alla volta su `staging`, con
+  misure prima e dopo e immagini uguali; 4) chiedere al proprietario solo le scelte vere. Mentre Fable legge, niente
+  modifiche al codice. Dopo l'Area 16 si passa ad altro.
+- **Su `staging` e non su `main` dopo la 1.1.37:** cruscotto vivo della GT, vista interna più leggera, prova del poker corretta.
+  Si aspetta la prova del proprietario sul portatile («poi lo provo»); per `main` serve il suo sì.
+- **Lavorare da una sessione nel cloud** (senza la cartella di Windows): `scripts/rilascio-main.mjs` vuole due cartelle vicine,
+  `copilot` su `staging` e `copilot-main` su `main`: si fanno con `git worktree add`. Per provare più pagine insieme servono
+  porte diverse (`PORT` in `tests/pagine.test.mjs`), al massimo due gruppi per volta. Per pesare un gioco senza scheda video:
+  scena ferma, una cosa tolta alla volta, versione vecchia e nuova alternate; vale il confronto, non il numero.
 - **Tutto il lavoro di Binotto GT qui sotto è su `main` con la 1.1.37** (30 dicembre 2026, su richiesta del proprietario,
   «porta tutto su main»): dove una voce dice «su `staging`, non su `main`» o «serve un altro sì» vale la situazione di prima.
   Le voci «Da provare» restano da provare, adesso sull'app vera.
