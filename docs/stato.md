@@ -16,18 +16,17 @@ giochi).
   memoria delle piste, nitidezza automatica). **Giro 2 fatto** (prove più svelte, bilancia del peso,
   cancello di pubblicazione più severo). **Giro 3 fatto** (avvio: file più leggeri e piste
   fuori dalla barra, `docs/prestazioni.md`, «Avvio, giro 3»).
-  **Giro 4 fatto** (Lobby, `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16»). **Giro 6 fatto su `staging`** (telefono e
+  **Giro 4 fatto** (Lobby, `docs/prestazioni.md`, «Lobby, giro 4 dell'Area 16»). **Giro 6 fatto, su `main` con la 1.1.39** (telefono e
   giochi: 16.19, 16.20, 16.27, 16.35; `docs/prestazioni.md`, «Giro 6 dell'Area 16»), tranne le due scelte che aspettano il
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
   deve sentire anche se in Lobby suonava il jukebox; sala poker con radio, televisore e caminetto accesi: aprendo un gioco o
   riducendo l'app a icona tacciono, tornando ripartono; una partita a biliardo; Zona Operativa online in due.
-- **Rilascio 1.1.38 fermo (30 dicembre 2026):** è su `main` ma non è online. Su GitHub è caduta la parte 1 delle prove: la pagina
-  `anteprima/_prova-gt-amici.html` premeva «E» per sedersi solo 6 volte in 3 secondi, e su una macchina lenta il cabinato vicino
-  si scopre dopo. Rifatto apposta coi fotogrammi a 14 secondi: la vecchia resta ferma, la nuova arriva in fondo. Corretta su
-  `staging` insieme alle pagine gemelle (Rally, Link). Per metterla online serve un altro rilascio su `main`, col sì del proprietario.
-- **Guida col telefono (richieste del proprietario, 30 dicembre 2026, su `staging`):** joystick al posto dei tasti in Binotto GT e
+- **Rilascio 1.1.39 (30 dicembre 2026, «rilascia su main»):** porta online anche la 1.1.38, che era su `main` ma non era stata
+  pubblicata: su GitHub era caduta la parte 1 delle prove, perché `anteprima/_prova-gt-amici.html` smetteva di premere «E» troppo
+  presto su una macchina lenta. Pagina corretta insieme alle gemelle (Rally, Link). **Da guardare:** esito delle prove su GitHub.
+- **Guida col telefono (richieste del proprietario, 30 dicembre 2026, su `main` con la 1.1.39):** joystick al posto dei tasti in Binotto GT e
   Binotto Rally, a tutto schermo e al cabinato, e in Sbinno Kart (`docs/kart.md`); «Tutto schermo» e «Menu» in alto (prima erano fuori dallo schermo); GT parte
   dall'abitacolo; Racelogic sulla plancia (`docs/binotto-gt.md`). Chiudendo un gioco nella Lobby 3D lo scorrimento in giù di
   Telegram resta spento. **Da provare** sul telefono dentro Telegram, in verticale e in orizzontale. Binotto Rally non ha
@@ -193,7 +192,9 @@ giochi).
 
 ## Versioni
 
-- `main` e `staging`: **1.1.38** (30 dicembre 2026, col sì del proprietario, «Sì, rilascia la 1.1.38»): tasto «👁» e vista giusta al ping
+- `main` e `staging`: **1.1.39** (30 dicembre 2026, col sì del proprietario, «rilascia su main»): joystick anche in Sbinno Kart,
+  telefono e giochi più leggeri (giro 6 dell'Area 16), radio di nuovo accesa nel Lunapark.
+- Prima la **1.1.38**, mai arrivata online (30 dicembre 2026, col sì del proprietario, «Sì, rilascia la 1.1.38»): tasto «👁» e vista giusta al ping
   pong e alle macchinette, joystick sul telefono in Binotto GT e Rally, partenza dall'abitacolo con cruscotto vivo e
   Racelogic, record di Binotto GT al posto giusto, nitidezza automatica, pianta coi puntini per chi guarda i cabinati GT,
   disco dell'air hockey non più bloccato, avvio e Lobby più leggeri, cancello di pubblicazione nuovo. Prima del rilascio
