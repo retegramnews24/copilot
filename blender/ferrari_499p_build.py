@@ -888,7 +888,7 @@ def tondo(mx, mz, cx, cz, n=48, e=.45):
 # mezza larghezza a ogni y; in cima segue la schiena del cofano motore, sotto affonda nella pelle
 SCHIENA = ((-.150, .146, 1.052, 1.143), (-.142, .151, 1.047, 1.148), (-.05, .151, 1.045, 1.148), (.04, .151, 1.040, 1.146)) + tuple(
     (y, curva((.04, .16, .32, .57, .75, .93, 1.18, 1.43, 1.60), (.151, .150, .136, .108, .090, .072, .056, .041, .030), y),
-     quota(corpo, 0, y) - curva((.10, 1.6), (.10, .05), y), quota(corpo, 0, y) + curva((.10, 1.0, 1.35, 1.60), (.0035, .0035, .002, -.006), y))
+     quota(corpo, 0, y) - curva((.10, .30, .80, 1.6), (.105, .17, .17, .06), y), quota(corpo, 0, y) + curva((.10, 1.0, 1.35, 1.60), (.0035, .0035, .002, -.006), y))
     for y in (.10 + .06 * k for k in range(26)))
 bm = bmesh.new()
 prec = None
