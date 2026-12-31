@@ -554,14 +554,23 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   contro la GT: da 200 km/h l'erba la ferma in 185 m (GT 216) e la ghiaia in 165 (194), gomme sporche 6% di presa in meno (7%), pulite
   in circa 330 m come la GT. Di suo ha freni più forti (fino a 2,6 g da 300 km/h, dove l'aria la schiaccia; piano come una GT),
   prima lunga e un controllo di trazione che toglie coppia quanto basta (`controllo`): quello della GT, qui, faceva ondeggiare i giri.
-- **Livree per auto** (`LIVREE_DI` in `livree.js`): ognuno ha una livrea preferita per la GT e una per la Ferrari
-  (`binotto-gt-livrea-f499`). Con tre livree e otto piloti, in corsa la stessa la possono avere in tre (`uguali`).
+- **Ogni auto a un pilota solo** (il proprietario, 31 dicembre 2026; `uguali` in `livree.js`): sono tre auto vere, 51 e 50 della Ferrari e la gialla 83
+  che corre da sola, con la sua carta nel menu (`scheda`, `schedeDi`). In corsa quindi si guida la Ferrari in tre: decide il server, chi entra
+  dopo resta senza e guarda, e prende la prima auto che si libera. Chi cade in gara ritrova la sua. La stanza dice prima del via chi guarda.
+  Ognuno ha una livrea preferita per la GT e una per la Ferrari (`binotto-gt-livrea-f499`).
 - **Cruscotto:** schermo e 14 lucine sul volante, che girano con lui, e Racelogic coi valori veri (`CRUSCOTTI` in `cruscotto.js`).
 - **Suono** (`v6t` in `motori.js`; richiesta: «fai un ottimo lavoro con i suoni»): calcolato, perché una registrazione della 499P libera da
   usare non si è trovata (31 dicembre 2026): su Freesound c'è solo un passaggio di Ferrari senza modello e non commerciale, i mod
   prendono da video protetti. Fatto su come la descrive chi l'ha sentita: voce roca, quasi due tre cilindri uniti (V6 a 120°), sibilo
   elettrico, fischio in frenata. Quindi due bancate che non suonano uguali, ingranaggi a denti dritti, motore elettrico (forte quando frena e ricarica),
-  turbo, strappo secco nelle cambiate; dall'abitacolo più bassi e più ingranaggi. **Non confrontato con una registrazione vera.**
+  turbo, strappo secco nelle cambiate; dall'abitacolo più bassi e più ingranaggi. **Tarato sul vero (31 dicembre 2026):** misurato
+  un video della Ferrari ripreso a Fuji (box e passaggi, mandato dal proprietario; non sta nel repo). Le note cadono sui multipli di mezzo giro con
+  l'albero verso gli 8.800: la più forte è quella di una bancata (1,5 a giro), poi gli scoppi (3), e in mezzo 1, 2, 2,5, 3,5 e 4 quasi forti
+  uguali; sopra i 1.300 Hz solo soffio. Da lì `cilindri`, `fiato`, `taglio` e casse di `v6t`, trovati col calcolo. Da fuori i sibili quasi non si
+  sentono; dall'abitacolo sono forti e le cambiate morbide, ma questo viene da descrizioni scritte (The Drive, giro di Sebring): **il suono
+  a bordo non è misurato su un audio vero.** Poi, al primo ascolto («ancora un po' finto, dovrebbe essere più cupo»): 5-12 dB in meno sopra i
+  1.600 Hz (più scuro del video, apposta), scoppi irregolari (`vivo`), registrazioni più lunghe (`lungo`), giri e spinta che ondeggiano, riflessi di
+  asfalto, muri e scocca, fischi più sporchi.
   Prova: `tests/binotto-gt-suoni.test.mjs`.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
 - **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.

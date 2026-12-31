@@ -33,12 +33,16 @@ for (const [k, gas] of [
 ])
   pulita(registraMotore(M, M.regimi[k], gas, FS, 0.6), 'motore a ' + M.regimi[k]);
 {
-  // tre scoppi al giro; e le due bancate, che non suonano uguali, danno anche metà di quella nota: la voce roca
-  const giri = M.regimi[4],
+  // tre scoppi al giro; la nota di una bancata sola (la metà) è forte uguale e in mezzo ce ne sono altre: la voce roca, come nel
+  // video dell'auto vera
+  const giri = M.regimi[6],
     d = registraMotore(M, giri, 1, FS, 0.8),
     scoppi = nota(d, giri / 20),
-    meta = nota(d, giri / 40);
-  assert.ok(scoppi > 0.01 && meta > scoppi * 0.05 && meta < scoppi, 'voce roca: ' + meta + ' su ' + scoppi);
+    meta = nota(d, giri / 40),
+    mezzo = nota(d, giri / 24);
+  assert.ok(scoppi > 0.01 && meta > scoppi * 0.6, 'voce roca: ' + meta + ' su ' + scoppi);
+  assert.ok(mezzo > scoppi * 0.2, 'le note in mezzo: ' + mezzo);
+  assert.ok(nota(d, giri / 10 + giri / 20) < scoppi * 0.2, 'niente note pulite in alto');
 }
 {
   const s = registraSibilo([[1, 1, 7]], FS, 3, 1);
@@ -48,6 +52,8 @@ for (const [k, gas] of [
 const S = x => sibili({ V: 60, giri: 6000, gas: 0, freno: 0, spinta: 0, ...x });
 assert.ok(S({ freno: 1 }).elettrico.g > 5 * S({}).elettrico.g, 'frenando ricarica: fischia');
 assert.ok(S({ gas: 1 }).elettrico.g > S({ gas: 1, V: 45 }).elettrico.g * 2, 'spinge solo sopra i 190 km/h');
+for (const x of [{ gas: 1, V: 80 }, { freno: 1 }])
+  assert.ok(S({ ...x, dentro: true }).elettrico.g > 3 * S(x).elettrico.g, 'i fischi si sentono da dentro');
 assert.ok(S({ V: 80 }).elettrico.f > S({ V: 40 }).elettrico.f * 1.9, 'la nota segue le ruote');
 assert.equal(S({ V: 0, freno: 1 }).elettrico.g, 0, 'da fermi tace');
 assert.ok(S({ spinta: 1 }).turbo.f > S({ spinta: 0.3 }).turbo.f);

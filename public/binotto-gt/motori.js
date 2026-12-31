@@ -32,30 +32,42 @@ export const MOTORI = {
     grinta: 1.8,
     scoppietta: 1
   },
-  // Ferrari 499P: V6 di 3 litri a 120° con due turbo. Le due bancate sono quasi due tre cilindri uniti, e non suonano uguali:
-  // da lì la voce roca. I turbo in mezzo allo scarico mangiano gli acuti e gli echi del tubo. Sopra ci sono gli ingranaggi a denti
-  // dritti, il motore elettrico davanti (forte in frenata, quando ricarica) e i turbo (docs/binotto-gt.md, «Hypercar»)
+  // Ferrari 499P: V6 di 3 litri a 120° con due turbo. Tarata misurando un video dell'auto vera (docs/binotto-gt.md, «Hypercar»): la
+  // nota più forte è quella di una bancata sola, un tre cilindri, insieme a quella degli scoppi, e in mezzo ce ne sono tante altre,
+  // perché i cilindri spingono in modo molto diverso (cilindri: forza e anticipo di ognuno). È quella la voce roca. Sopra i
+  // 1.300 Hz i turbo si mangiano le note e resta il soffio (fiato)
   v6t: {
     nome: 'V6 turbo ibrido',
-    diversi: 0.42,
+    diversi: 0,
     angoli: pari(6),
     banco: [0, 1, 0, 1, 0, 1],
-    bancate: [1.18, 0.74],
-    torna: 0.36,
-    regimi: [1500, 2300, 3200, 4200, 5200, 6100, 7000, 8000],
-    tubi: [0.95, 1.24],
-    sbuffo: 0.0027,
-    ruvido: 0.55,
-    casse: [
-      [105, 1.4, 1.4],
-      [235, 1.6, 1.25],
-      [560, 1.5, 2],
-      [1150, 1.6, 1.25],
-      [2500, 1.6, 0.45]
+    vivo: 0.32, // quanto ogni scoppio è diverso dal precedente
+    lungo: 2.6, // secondi di ogni registrazione: più lunga, la ripetizione non si nota
+    cilindri: [
+      [1.7, -0.02],
+      [0.472, 0.0197],
+      [0.386, -0.015],
+      [0.25, 0.0101],
+      [0.404, 0.0104],
+      [0.936, -0.0006]
     ],
-    aria: 0.45,
-    grinta: 1.9,
-    turbo: 0.035,
+    torna: 0.365,
+    regimi: [1500, 2300, 3200, 4200, 5200, 6100, 7000, 8000],
+    tubi: [0.971, 1.45],
+    sbuffo: 0.00355,
+    ruvido: 0.4,
+    fiato: 0.028,
+    taglio: 0.304,
+    casse: [
+      [105, 1.4, 0.68],
+      [235, 1.6, 2.16],
+      [560, 1.5, 2.43],
+      [1150, 1.6, 0.194],
+      [2500, 1.6, 0.033]
+    ],
+    aria: 0.08,
+    grinta: 1.96,
+    turbo: 0.006,
     scoppietta: 0.9,
     corsa: true // i suoni in più delle hypercar: ingranaggi, elettrico, fischio dei turbo, stacco nelle cambiate, dentro e fuori
   },
@@ -172,7 +184,7 @@ function risonanza(f, q, sr) {
 }
 
 // una registrazione del motore, che si ripete senza stacchi
-export function registraMotore(M, giri, gas, sr = 44100, secondi = 1.3) {
+export function registraMotore(M, giri, gas, sr = 44100, secondi = M.lungo ?? 1.3) {
   const rnd = caso(Math.round(giri) * 7 + gas * 13 + M.angoli.length * 101);
   const ciclo = (120 / giri) * sr, // quattro tempi: due giri
     cicli = Math.max(6, Math.round((secondi * sr) / ciclo)),
@@ -180,28 +192,33 @@ export function registraMotore(M, giri, gas, sr = 44100, secondi = 1.3) {
     coda = Math.round(sr * 0.14),
     N = lungo + 2 * coda;
   // ogni cilindro ha il suo carattere, sempre lo stesso; ogni scoppio è un po' diverso dal precedente
-  const indole = M.angoli.map(() => ({
-    f: 1 + (rnd() - 0.5) * M.diversi,
-    t: (rnd() - 0.5) * 0.02 * M.diversi
-  }));
-  const scarichi = M.tubi.map((metri, k) => ({
+  const indole = M.angoli.map((_, c) => {
+    const a = { f: 1 + (rnd() - 0.5) * M.diversi, t: (rnd() - 0.5) * 0.02 * M.diversi };
+    return M.cilindri ? { f: M.cilindri[c][0], t: M.cilindri[c][1] } : a;
+  });
+  const scarichi = M.tubi.map(metri => ({
     scoppi: [],
     k: 0,
     tubo: new Float32Array(Math.max(8, Math.round((sr * 2 * metri) / 560))),
     p: 0,
     lp: 0,
-    soffio: 0,
-    forza: M.bancate?.[k] ?? 1
+    soffio: 0
   }));
-  for (let i = -1; i * ciclo < N; i++)
+  // vivo: il motore vero non è mai uguale a sé stesso; la spinta va su e giù di continuo, a ondate di qualche ciclo
+  let onda0 = 0;
+  for (let i = -1; i * ciclo < N; i++) {
+    if (M.vivo) onda0 += (rnd() * 2 - 1 - onda0) * 0.35;
     M.angoli.forEach((ang, c) => {
       const s = scarichi[Math.min(M.banco[c], scarichi.length - 1)];
-      const vivo = gas ? 0.9 + rnd() * 0.2 : 0.2 + rnd() * 0.32; // a gas chiuso scoppi deboli e irregolari
+      const vivo =
+        (gas ? 0.9 + rnd() * 0.2 : 0.2 + rnd() * 0.32) *
+        (M.vivo ? Math.max(0.15, 1 + M.vivo * (1.6 * onda0 + (rnd() * 2 - 1))) : 1); // a gas chiuso scoppi deboli e irregolari
       s.scoppi.push({
         t: (i + ang + indole[c].t + (rnd() - 0.5) * (gas ? 0.004 : 0.012)) * ciclo,
         f: indole[c].f * vivo
       });
     });
+  }
   const torna0 = M.torna ?? 0.52;
   const casse = M.casse.map(([f, q, peso]) => ({ via: risonanza(f, q, sr), peso }));
   const bocca = risonanza(260 + giri * 0.03, 1.2, sr),
@@ -231,15 +248,16 @@ export function registraMotore(M, giri, gas, sr = 44100, secondi = 1.3) {
       s.soffio += (bianco - s.soffio) * 0.4;
       const torna = s.tubo[s.p];
       s.lp += (torna - s.lp) * 0.32;
-      const onda = sb * (1 + s.soffio * M.ruvido * (0.6 + 0.6 * gas)) + s.soffio * 0.02 - torna0 * s.lp;
+      const onda =
+        sb * (1 + s.soffio * M.ruvido * (0.6 + 0.6 * gas)) + s.soffio * (M.fiato ?? 0.02) - torna0 * s.lp;
       s.tubo[s.p] = onda;
       s.p = (s.p + 1) % s.tubo.length;
-      x += onda * s.forza;
+      x += onda;
     }
     x /= Math.sqrt(scarichi.length);
     // aspirazione: risucchio a ogni valvola che apre
     aspira = 0.5 + 0.5 * Math.sin((2 * Math.PI * n) / passo);
-    let y = x * 0.35 + (x - prima) * 0.9;
+    let y = x * 0.35 + (x - prima) * (M.taglio ?? 0.9);
     prima = x;
     for (const c of casse) y += c.via(x) * c.peso;
     y += bocca(aspira * (0.4 + bianco * 0.6)) * M.aria * (gas ? 1 : 0.2);
@@ -434,18 +452,24 @@ export function registraSibilo(voci, fs, seme = 5, secondi = 2.9) {
   }
   return anello(out, coda, fs);
 }
-// Quanto suonano e su che nota i sibili di una hypercar. V in m/s, giri del motore, spinta dei turbo 0-1
-export function sibili({ V, giri, gas, freno, spinta, raggio = 0.35, da = 190 / 3.6 }) {
+// Quanto suonano e su che nota i sibili di una hypercar. V in m/s, giri del motore, spinta dei turbo 0-1. Da fuori nel video
+// dell'auto vera quasi non ci sono: li copre lo scarico, si sente solo un filo in frenata. Dall'abitacolo invece coprono loro il motore
+export function sibili({ V, giri, gas, freno, spinta, dentro = false, raggio = 0.35, da = 190 / 3.6 }) {
   const ruota = V / (2 * Math.PI * raggio), // giri della ruota al secondo
     corre = Math.min(1, V / 12);
   // elettrico davanti: frenando ricarica (il fischio più forte), sopra i 190 spinge, se no gira a vuoto
   const ricarica = freno * Math.min(1, Math.max(0, V - 6) / 20),
     aiuta = gas * Math.min(1, Math.max(0, V - da) / 3);
+  // [a vuoto, col gas, frenando, spingendo]
+  const Q = dentro
+      ? { denti: [0.035, 0.065, 0.03, 0], elettrico: [0.025, 0, 0.13, 0.1] }
+      : { denti: [0.005, 0.007, 0.01, 0], elettrico: [0.003, 0, 0.045, 0.012] },
+    quanto = ([a, b, c, d]) => corre * (a + b * gas + c * ricarica + d * aiuta);
   return {
-    denti: { f: ruota * 40, g: corre * (0.028 + 0.05 * gas + 0.03 * freno) },
-    cambio: { f: (giri / 60) * 17, g: 0.012 + 0.03 * gas },
-    elettrico: { f: ruota * 34, g: corre * (0.012 + 0.12 * ricarica + 0.06 * aiuta) },
-    turbo: { f: 1300 + 2300 * spinta, g: 0.05 * spinta * spinta }
+    denti: { f: ruota * 40, g: quanto(Q.denti) },
+    cambio: { f: (giri / 60) * 17, g: (dentro ? 0.008 : 0.002) * (1 + 2 * gas) },
+    elettrico: { f: ruota * 34, g: quanto(Q.elettrico) },
+    turbo: { f: 1300 + 2300 * spinta, g: (dentro ? 0.01 : 0.004) * spinta * spinta }
   };
 }
 
@@ -518,6 +542,8 @@ export function creaSuoni() {
     corsa = null, // i sibili delle hypercar, fatti alla prima che si sceglie
     dentro = false,
     cambiava = false,
+    trema = 0, // hypercar: i giri e la spinta che ondeggiano, mai fermi
+    ondeggia = 0,
     scoppiAt = 0;
   const memo = {};
   const filtro = (tipo, f, q = 0.7) => {
@@ -582,10 +608,10 @@ export function creaSuoni() {
       denti: ciclo(
         anelloDa(
           [
-            [1, 1, 14],
-            [2, 0.45, 26],
-            [3, 0.16, 40],
-            [0.5, 0.2, 10]
+            [1, 1, 45],
+            [2, 0.4, 80],
+            [3, 0.12, 120],
+            [0.5, 0.3, 30]
           ],
           21
         ),
@@ -594,9 +620,9 @@ export function creaSuoni() {
       cambio: ciclo(
         anelloDa(
           [
-            [1, 1, 20],
-            [2, 0.3, 40],
-            [1.31, 0.55, 24]
+            [1, 1, 60],
+            [2, 0.2, 110],
+            [1.31, 0.55, 70]
           ],
           22
         ),
@@ -605,10 +631,9 @@ export function creaSuoni() {
       elettrico: ciclo(
         anelloDa(
           [
-            [1, 1, 7],
-            [3, 0.4, 14],
-            [2, 0.15, 10],
-            [6, 0.08, 30]
+            [1, 1, 26],
+            [3, 0.22, 60],
+            [2, 0.25, 40]
           ],
           23
         ),
@@ -617,9 +642,8 @@ export function creaSuoni() {
       turbo: ciclo(
         anelloDa(
           [
-            [1, 1, 60],
-            [1.07, 0.8, 70],
-            [2, 0.2, 120]
+            [1, 1, 120],
+            [1.07, 0.8, 140]
           ],
           24
         ),
@@ -633,16 +657,33 @@ export function creaSuoni() {
       if (chi !== scelto) return;
       const vecchio = motore;
       const lp = filtro('lowpass', 7000),
-        cassa = filtro('peaking', 190, 0.8), // da dentro i bassi passano dalla scocca
+        cassa = filtro('peaking', 190, 0.8), // da dentro un po' meno rimbombo
         vol = ctx.createGain();
       vol.gain.value = 0;
       // qui il limitatore spegne e riaccende il motore, a tempo e non a fotogrammi
       const taglio = ctx.createGain();
-      lp.connect(cassa).connect(taglio).connect(vol).connect(bus);
+      const fondo = filtro('highpass', MOTORI[chi].corsa ? 105 : 10, 0.8); // sotto è solo rimbombo, e nel vero non c'è
+      lp.connect(fondo).connect(cassa).connect(taglio).connect(vol).connect(bus);
+      // hypercar: il suono che torna dall'asfalto e dai muri, o dalla scocca chiusa; senza, sembra uscire da una scatola
+      const riflessi = MOTORI[chi].corsa
+        ? [
+            [0.0063, 520, 0, 0.5],
+            [0.021, 1100, 0.42, 0.12],
+            [0.049, 800, 0.3, 0]
+          ].map(([ritardo, f, fuori, dentro]) => {
+            const d = ctx.createDelay(0.1),
+              g = ctx.createGain();
+            d.delayTime.value = ritardo;
+            g.gain.value = 0;
+            vol.connect(d).connect(filtro('lowpass', f)).connect(g).connect(bus);
+            return { g: g.gain, fuori, dentro };
+          })
+        : [];
       motore = {
         chi,
         lp,
         cassa: cassa.gain,
+        riflessi,
         taglio: taglio.gain,
         vol: vol.gain,
         giri: 900,
@@ -802,24 +843,33 @@ export function creaSuoni() {
       const gas = a.cambio > 0 ? 0 : a.gas;
       motore.giri += (a.giri - motore.giri) * 0.45;
       const pesi = mescola(M.regimi, motore.giri);
+      if (M.corsa) {
+        trema += (Math.random() * 2 - 1 - trema) * 0.3;
+        ondeggia += (Math.random() * 2 - 1 - ondeggia) * 0.05;
+      } else trema = ondeggia = 0;
+      const nota = 1 + 0.006 * trema + 0.02 * ondeggia;
       for (const v of motore.voci) {
         v.g.setTargetAtTime(pesi[v.i] * (v.gas ? Math.sqrt(gas) : 0.6 * Math.sqrt(1 - gas)), t, 0.025);
-        v.r.setTargetAtTime(motore.giri / v.giri, t, 0.02);
+        v.r.setTargetAtTime((motore.giri / v.giri) * nota, t, 0.02);
       }
-      motore.vol.setTargetAtTime(0.5 + 0.2 * gas, t, 0.04);
+      motore.vol.setTargetAtTime((0.5 + 0.2 * gas) * (1 + 0.3 * trema), t, M.corsa ? 0.015 : 0.04);
+      for (const f of motore.riflessi) f.g.setTargetAtTime(dentro ? f.dentro : f.fuori, t, 0.08);
       motore.lp.frequency.setTargetAtTime(
-        (1500 + gas * 5500 + motore.giri * 0.25) * (M.corsa && dentro ? 0.5 : 1),
+        M.corsa
+          ? (1100 + gas * 2300 + motore.giri * 0.12) * (dentro ? 0.6 : 1)
+          : 1500 + gas * 5500 + motore.giri * 0.25,
         t,
         0.05
       );
-      motore.cassa.setTargetAtTime(M.corsa && dentro ? 3.5 : 0, t, 0.08);
+      motore.cassa.setTargetAtTime(M.corsa && dentro ? -1 : 0, t, 0.08);
       if (a.limita > 0) batte(t);
       // turbo: sale in ritardo sul gas e soffia quando lo si lascia
       const meta = gas * Math.min(1, a.giri / 2600);
       spinta += (meta - spinta) * (meta > spinta ? 0.035 : 0.12);
       turbo.g.setTargetAtTime((M.turbo || 0) * spinta * spinta * 9, t, 0.05);
-      turbo.f.frequency.setTargetAtTime(2400 + spinta * 4200, t, 0.05);
-      if (M.turbo && gasPrima > 0.6 && gas < 0.2 && spinta > 0.55) botto(t, 2600, M.turbo * 9, 0.28, 0.8);
+      turbo.f.frequency.setTargetAtTime((2400 + spinta * 4200) * (M.corsa ? 0.6 : 1), t, 0.05);
+      if (M.turbo && gasPrima > 0.6 && gas < 0.2 && spinta > 0.55)
+        botto(t, M.corsa ? 1700 : 2600, M.turbo * (M.corsa ? 40 : 9), 0.28, 0.8);
       // hypercar: ingranaggi, elettrico e turbo; da dentro si sentono di più
       if (corsa) {
         const S = sibili({
@@ -828,21 +878,24 @@ export function creaSuoni() {
           gas,
           freno: a.freno || 0,
           spinta,
+          dentro,
           raggio: a.def?.raggio,
           da: a.def?.ibrido?.da
         });
         for (const k in S) {
-          corsa[k].g.setTargetAtTime(M.corsa ? S[k].g * (dentro ? 1.7 : 1) : 0, t, 0.05);
-          corsa[k].r.setTargetAtTime(Math.max(0.05, S[k].f / NOTA_SIBILO), t, 0.03);
+          corsa[k].g.setTargetAtTime(M.corsa ? S[k].g : 0, t, 0.05);
+          corsa[k].r.setTargetAtTime(Math.max(0.05, (S[k].f / NOTA_SIBILO) * nota), t, 0.03);
         }
         corsa.f.setTargetAtTime(dentro ? 6500 : 4600, t, 0.08);
       }
       // cambiata a gas aperto: l'accensione si taglia, il motore dà uno strappo secco e la benzina scoppia nello scarico
       if (M.corsa && a.cambio > 0 && !cambiava && a.gas > 0.5 && a.marcia > 1) {
-        motore.taglio.setTargetAtTime(0.18, t, 0.004);
+        // da dentro, sotto i sibili, quasi non si sente
+        const secco = dentro ? 0.3 : 1;
+        motore.taglio.setTargetAtTime(dentro ? 0.6 : 0.18, t, 0.004);
         motore.taglio.setTargetAtTime(1, t + 0.06, 0.006);
-        botto(t + 0.045, 210 + Math.random() * 90, 1.1, 0.07, 0.8);
-        botto(t + 0.055, 900 + Math.random() * 500, 0.35, 0.035, 0.9);
+        botto(t + 0.045, 210 + Math.random() * 90, 1.1 * secco, 0.07, 0.8);
+        botto(t + 0.055, 900 + Math.random() * 500, 0.35 * secco, 0.035, 0.9);
       }
       cambiava = a.cambio > 0;
       // cambio: l'innesto si sente appena

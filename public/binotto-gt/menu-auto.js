@@ -1,7 +1,7 @@
 // Binotto GT, la scelta dell'auto nel menu (docs/binotto-gt.md, «Menu con le categorie»): GT3, Prototipi, Auto di serie;
 // poi l'auto e le sue livree. Prima di partire l'auto scelta si vede in grande; in pausa restano solo i riquadri.
 // Le livree sono la fila di gioco.js. Le foto (foto/<auto>.webp, livree/<livrea>-grande.webp) si rifanno con anteprima/_prova-gt-foto.html.
-import { fotoGrande, fotoLivrea, livreaBase, livreeDi } from './livree.js?v=1404c63f6b';
+import { fotoGrande, fotoLivrea, livreeDi, schedeDi } from './livree.js?v=1b998e9740';
 import { CLASSI, VEICOLI, classeDi } from './veicoli.js?v=834cec0f6e';
 
 const $ = id => document.getElementById(id);
@@ -32,7 +32,7 @@ function bottone(nome, sotto, immagine) {
 }
 const premuto = (b, si) => b.setAttribute('aria-pressed', String(si));
 
-// scegli(id) = cambia l'auto del gioco; inPausa() = c'è un giro in corso; mostraLivrea() = porta in
+// scegli(id, livree) = cambia l'auto del gioco, con una di quelle livree; inPausa() = c'è un giro in corso; mostraLivrea() = porta in
 // vista la livrea scelta nella fila
 export function creaMenuAuto({ scegli, inPausa, mostraLivrea }) {
   let auto = null,
@@ -40,7 +40,7 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea }) {
     classe = null;
   const ultima = {}, // l'ultima auto scelta in ogni categoria
     classi = {},
-    carte = {};
+    carte = [];
   for (const [k, c] of Object.entries(CLASSI)) {
     const b = (classi[k] = bottone(c.nome, ''));
     b.addEventListener('click', () => {
@@ -52,35 +52,39 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea }) {
     });
     $('classi').append(b);
     for (const id of c.auto) {
-      const carta = (carte[id] = bottone(
-        VEICOLI[id].nome,
-        '',
-        livreeDi(id).length ? fotoLivrea(livreaBase(id)) : `foto/${id}.webp`
-      ));
-      carta.addEventListener('click', () => scegli(id));
-      $('auto').append(carta);
+      for (const { nome, livree } of schedeDi(id)) {
+        const b = bottone(
+          nome || VEICOLI[id].nome,
+          '',
+          livree.length ? fotoLivrea(livree[0]) : `foto/${id}.webp`
+        );
+        b.addEventListener('click', () => scegli(id, livree));
+        $('auto').append(b);
+        carte.push({ id, b, nome, livree });
+      }
     }
   }
   function disegna() {
     const c = CLASSI[classe],
       v = c.auto.includes(auto) ? VEICOLI[auto] : null; // null: categoria sfogliata in pausa
     for (const k in classi) premuto(classi[k], k === classe);
-    for (const id in carte) {
-      carte[id].hidden = !c.auto.includes(id);
-      premuto(carte[id], id === auto);
+    const mia = carte.find(k => k.id === auto && (!k.livree.length || k.livree.includes(livrea)));
+    for (const k of carte) {
+      k.b.hidden = !c.auto.includes(k.id);
+      premuto(k.b, k === mia);
     }
     const conLivree = !!v && livreeDi(auto).length > 0;
-    $('scelta-livrea').hidden = !conLivree;
+    $('scelta-livrea').hidden = !conLivree || mia.livree.length < 2;
     if (conLivree) mostraLivrea();
     $('foto').hidden = $('dati-auto').hidden = !v;
     if (v) {
-      $('nome-auto').textContent = v.nome;
+      $('nome-auto').textContent = mia.nome || v.nome;
       $('detto-auto').textContent = v.detto[0].toUpperCase() + v.detto.slice(1);
       $('kg-auto').textContent = v.massa.toLocaleString('it', { useGrouping: 'always' });
       $('trazione-auto').textContent = trazione(v);
       $('marce-auto').textContent = v.rapporti.length;
       mettiFoto($('foto'), conLivree ? fotoGrande(livrea) : `foto/${auto}.webp`);
-      if (conLivree) mettiFoto(carte[auto].querySelector('img'), fotoLivrea(livrea));
+      if (conLivree) mettiFoto(mia.b.querySelector('img'), fotoLivrea(livrea));
       $('foto').alt = v.nome;
     }
   }

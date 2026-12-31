@@ -6,8 +6,8 @@
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { livreaBase, livreaDa, livreeDi } from './livree.js?v=1404c63f6b';
-import { vestiAuto } from './modelli.js?v=a3dd2fd5ef';
+import { livreaBase, livreaDa, livreeDi, uguali } from './livree.js?v=1b998e9740';
+import { vestiAuto } from './modelli.js?v=7e31d828a0';
 import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=834cec0f6e';
 import { defDi, eNuova } from './fisiche.js?v=0877ee69c5';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
@@ -461,11 +461,22 @@ export function creaCorsa(opzioni) {
   for (const p of PISTE) $('stanza-pista').add(new Option(p.nome, p.id));
   for (const id of ELENCO_VEICOLI)
     $('stanza-auto').add(new Option(VEICOLI[id].nome + ' · ' + VEICOLI[id].detto, id));
+  // le hypercar sono una per pilota: chi crea la corsa sa prima del via chi resta a guardare
+  function notaAuto() {
+    const auto = $('stanza-auto').value;
+    if (!livreeDi(auto).length || uguali(auto) > 1) return '';
+    const senza = (stato?.piloti || []).filter(p => p.livree?.[auto] === null).map(p => p.name);
+    return (
+      `${VEICOLI[auto].nome}: ${livreeDi(auto).length} auto, un pilota ciascuna.` +
+      (senza.length ? ` ${senza.join(', ')} ${senza.length > 1 ? 'guardano' : 'guarda'}.` : '')
+    );
+  }
   function campionatoScelto() {
     return $('tipo-campionato').checked;
   }
   const configurazioni = () => NURBURGRING.filter(id => $('conf-' + id).checked);
   function mostraScelte() {
+    if (stato?.fase === 'attesa' && !$('stanza-scelte').hidden) $('stanza-nota').textContent = notaAuto();
     const c = campionatoScelto();
     $('riga-gare').hidden = !c;
     $('riga-tempo').hidden = c;
@@ -544,16 +555,15 @@ export function creaCorsa(opzioni) {
         li.textContent = p.name + (p.id === s.creatore ? ' (ha creato la corsa)' : '');
         if (livreeDi(veicolo).length) {
           const { nome, numero } = livreaDa(p.livrea, veicolo);
-          li.append(
-            Object.assign(document.createElement('small'), { textContent: ' · ' + nome + ' ' + numero })
-          );
+          const sua = p.livrea === null ? 'guarda, auto finite' : nome + ' ' + numero;
+          li.append(Object.assign(document.createElement('small'), { textContent: ' · ' + sua }));
         }
         li.style.setProperty('--colore', p.colori?.scocca || '#c8102e');
         if (p.id === player) li.className = 'io';
         lista.append(li);
       }
       $('stanza-nota').textContent = capo
-        ? ''
+        ? notaAuto()
         : 'Aspetta il via di ' + (s.creatoreNome || 'chi ha creato la corsa') + '.';
     }
     // classifica del campionato (punti), durante e alla fine

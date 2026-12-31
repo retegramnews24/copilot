@@ -19,19 +19,26 @@ export const LIVREE = [
   { id: 'pennellate', nome: 'Pennellate', numero: 38, fari: BIANCHI },
   { id: 'seb', nome: 'Seb', numero: 5, fari: [1, 0.22, 0.18] }
 ];
-// le hypercar: ogni auto vera ha la sua livrea ufficiale. La Ferrari 499P è una forma sola con tre auto
+// le hypercar: ogni auto vera ha la sua livrea ufficiale. La Ferrari 499P è una forma sola con tre auto: la 51 e la 50
+// della squadra ufficiale e la gialla, che corre da sola e nel menu ha la sua carta (scheda). Ogni auto a un pilota solo
 const FERRARI = [
   { id: 'f499-51', nome: 'Rossa', numero: 51, fari: BIANCHI },
   { id: 'f499-50', nome: 'Rossa', numero: 50, fari: BIANCHI },
-  { id: 'f499-83', nome: 'Gialla', numero: 83, fari: BIANCHI }
+  { id: 'f499-83', nome: 'Gialla', numero: 83, fari: BIANCHI, scheda: 'Ferrari 499P gialla' }
 ];
 // veicolo -> le sue livree, la prima è quella di base; i veicoli che non sono qui ne hanno una sola, nel modello
 export const LIVREE_DI = { gt: LIVREE, f499: FERRARI };
 export const LIVREA_BASE = 'menta';
 export const LIVREE_UGUALI = 2; // in una corsa la stessa livrea al massimo a due piloti (il proprietario, 30 dicembre 2026)
 export const livreeDi = auto => (Object.hasOwn(LIVREE_DI, auto) ? LIVREE_DI[auto] : []);
-// con tre livree sole e otto piloti due non bastano: tre a testa
-export const uguali = auto => Math.max(LIVREE_UGUALI, Math.ceil(8 / livreeDi(auto).length));
+// le hypercar sono auto vere, una per numero: un pilota l'una (scelta del proprietario, 31 dicembre 2026). Finite le auto, si guarda
+export const uguali = auto => (auto === 'gt' ? LIVREE_UGUALI : 1);
+// le carte del menu per un veicolo: di solito una, con tutte le sue livree; la gialla sta da sola
+export const schedeDi = auto => {
+  const S = new Map();
+  for (const l of livreeDi(auto)) S.set(l.scheda, [...(S.get(l.scheda) || []), l.id]);
+  return S.size ? [...S].map(([nome, livree]) => ({ nome, livree })) : [{ livree: [] }];
+};
 export const livreaBase = auto => livreeDi(auto)[0]?.id ?? LIVREA_BASE;
 // di quale veicolo è una livrea (niente se non esiste)
 export const autoDiLivrea = id => Object.keys(LIVREE_DI).find(a => LIVREE_DI[a].some(l => l.id === id));

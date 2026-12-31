@@ -397,7 +397,7 @@ h1 i {
 #riga-livree label:has(:checked) {
   border-color: #f2c230;
 }
-/* in corsa: già presa da due piloti */
+/* in corsa: già presa (la GT da due piloti, le hypercar da uno) */
 #riga-livree label:has(:disabled) {
   cursor: default;
 }
@@ -573,6 +573,9 @@ h1 i {
 }
 #menu #riga-livree {
   margin: 0;
+}
+#stanza-nota + #riga-livree {
+  margin-top: 6px;
 }
 #vetrina {
   text-align: center;

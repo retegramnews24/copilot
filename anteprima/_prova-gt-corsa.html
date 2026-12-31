@@ -34,6 +34,9 @@ let stato = {
     { id: 'tg:2', name: 'Bruno', colori: { scocca: '#529766', striscia: '#f2f0ea' }, livrea: autoProva === 'f499' ? 'f499-83' : 'rossa', livree: { gt: 'rossa', f499: 'f499-83' }, inGara: false, griglia: null, giri: 0 }
   ]
 };
+// ?pieno: con la Ferrari le tre auto sono prese, e il quarto guarda
+if (Q.has('pieno')) for (const [id, name, f499] of [['tg:3', 'Carla', 'f499-50'], ['tg:4', 'Dario', null]])
+  stato.piloti.push({ id, name, colori: { scocca: '#cf514d' }, livrea: autoProva === 'f499' ? f499 : 'menta', livree: { gt: 'menta', f499 }, inGara: false, griglia: null, giri: 0 });
 let viaAt = null, bot = null, giroBot = null;
 const post = (type, data) => frame.contentWindow.postMessage({ type: 'binotto-gt:' + type, ...data }, location.origin);
 const mandaStato = () => {

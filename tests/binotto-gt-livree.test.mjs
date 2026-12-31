@@ -13,6 +13,7 @@ import {
   livreaDa,
   livreaEsiste,
   livreeDi,
+  schedeDi,
   uguali
 } from '../public/binotto-gt/livree.js';
 
@@ -58,7 +59,14 @@ assert.ok(
 assert.equal(livreaDa('menta', 'f499').id, 'f499-51');
 assert.equal(livreaBase('f499'), 'f499-51');
 assert.deepEqual([livreeDi('muscle'), livreeDi('toString'), livreeDi(null)], [[], [], []]);
-// otto piloti ci stanno sempre
-for (const a in LIVREE_DI) assert.ok(uguali(a) * livreeDi(a).length >= 8, a);
-assert.deepEqual([uguali('gt'), uguali('f499')], [2, 3]);
+// la GT: otto piloti ci stanno sempre. Le hypercar: ogni auto a un pilota solo
+assert.ok(uguali('gt') * livreeDi('gt').length >= 8);
+assert.deepEqual([uguali('gt'), uguali('f499')], [2, 1]);
+// nel menu la 51 e la 50 stanno insieme, la gialla da sola
+assert.deepEqual(
+  schedeDi('f499').map(s => s.livree),
+  [['f499-51', 'f499-50'], ['f499-83']]
+);
+assert.equal(schedeDi('gt').length, 1);
+assert.deepEqual(schedeDi('muscle'), [{ livree: [] }]);
 console.log('PASS Binotto GT, livree: ' + tutte.length + ', file e pesi a posto.');

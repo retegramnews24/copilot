@@ -166,14 +166,17 @@ assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
   assert.equal(sua(2), 'seb', 'liberata, si prende');
   await manda(bruno, { type: 'livrea', id: '__proto__' });
   assert.equal(sua(2), 'seb');
-  // le hypercar hanno le loro, a parte: tre livree, quindi fino a tre piloti l'una
-  const ferrari = id => anna.stato().piloti.find(p => p.id === 'tg:' + id).livree.f499;
-  assert.deepEqual(
-    [1, 2, 11, 12, 13, 14, 15].map(ferrari).sort(),
-    [...Array(3).fill('f499-50'), ...Array(1).fill('f499-83'), ...Array(3).fill('f499-51')].sort()
-  );
+  // le hypercar hanno le loro, a parte, e ognuna è di un pilota solo: il quarto resta senza finché una non si libera
+  const ferrari = id => anna.stato().piloti.find(p => p.id === 'tg:' + id)?.livree.f499;
+  assert.deepEqual([1, 2, 11, 12, 13, 14, 15].map(ferrari), [
+    ...['f499-51', 'f499-50', 'f499-83'],
+    ...[null, null, null, null]
+  ]);
   await manda(bruno, { type: 'livrea', id: 'f499-83' });
-  assert.deepEqual([ferrari(2), sua(2)], ['f499-83', 'seb'], 'quella della GT resta la sua');
+  assert.equal(ferrari(2), 'f499-50', 'la gialla è già di un altro');
+  ospiti[0].close();
+  await room.close(ospiti[0]);
+  assert.deepEqual([ferrari(12), ferrari(13)], ['f499-83', null], 'liberata, va al primo rimasto senza');
   for (const o of ospiti) {
     await room.close(o);
     o.close();
@@ -319,7 +322,7 @@ assert.deepEqual(bruno.sent.at(-1), { type: 'ora', c: 123, v: clock - via2 });
   assert.deepEqual([sua(y, 21), sua(y, 22)], ['seb', 'menta']);
   bruno = await entra(2, 'Bruno', '?l=gialla,f499-50');
   assert.equal(sua(bruno, 2), 'seb');
-  assert.equal(bruno.stato().piloti.find(p => p.id === 'tg:2').livree.f499, 'f499-83');
+  assert.equal(bruno.stato().piloti.find(p => p.id === 'tg:2').livree.f499, 'f499-50');
   for (const o of [x, y]) {
     o.close();
     await room.close(o);
@@ -349,6 +352,37 @@ assert.equal(
 );
 assert.equal(dario.stato().piloti.find(p => p.id === 'tg:4').griglia, null, 'dai box');
 assert.ok(partenza(pista).x < 0);
+
+// 7. gara con le Ferrari: tre auto, corrono in tre; chi è senza guarda, e l'auto di chi cade resta sua
+{
+  for (const sk of [carla, dario]) {
+    sk.close();
+    await room.close(sk);
+  }
+  clock += 1000;
+  await room.alarm();
+  const p = [];
+  for (const id of [31, 32, 33, 34]) p.push(await entra(id, 'Pilota ' + id, '?l=menta,f499-83'));
+  const di = (sk, id) => sk.stato().piloti.find(x => x.id === 'tg:' + id);
+  assert.equal(p[3].stato().fase, 'fine');
+  await manda(p[0], { type: 'via', modo: 'giri', giri: 3, auto: 'f499' });
+  assert.equal(p[3].stato().fase, 'via');
+  assert.deepEqual(
+    [31, 32, 33, 34].map(id => [di(p[3], id).livrea, di(p[3], id).inGara]),
+    [
+      ['f499-83', true],
+      ['f499-51', true],
+      ['f499-50', true],
+      [null, false]
+    ]
+  );
+  p[1].close();
+  await room.close(p[1]);
+  const tardi = await entra(35, 'Tardi', '?l=f499-51');
+  assert.deepEqual([di(tardi, 35).livrea, di(tardi, 35).inGara], [null, false]);
+  p[1] = await entra(32, 'Pilota 32');
+  assert.deepEqual([di(p[1], 32).livrea, di(p[1], 32).inGara], ['f499-51', true], 'torna e ritrova la sua');
+}
 console.log(
   'PASS Binotto GT, server della corsa: griglia, giri controllati, classifica, premio, trucchi, auto uguale per tutti, livree e urti.'
 );

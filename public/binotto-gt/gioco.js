@@ -25,7 +25,7 @@ import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=834cec0f6e'
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=a3dd2fd5ef';
+import { vestiAuto } from './modelli.js?v=7e31d828a0';
 import {
   LIVREE_DI,
   autoDiLivrea,
@@ -33,12 +33,13 @@ import {
   livreaBase,
   livreaEsiste,
   livreeDi,
+  schedeDi,
   uguali
-} from './livree.js?v=1404c63f6b';
+} from './livree.js?v=1b998e9740';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
-import { creaSuoni } from './motori.js?v=3ca292062f';
+import { creaSuoni } from './motori.js?v=773d6fa557';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=b075df7403';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=6dc22c1536';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -47,8 +48,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=d59acaf1a0';
-import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=fa070dbf8f';
-import { creaCorsa } from './corsa.js?v=ac7e29104d';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=00c9dd38e2';
+import { creaCorsa } from './corsa.js?v=0eb4632af1';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -340,6 +341,11 @@ function cambiaAuto(id) {
   scriviPista();
   return true;
 }
+// dal menu: una carta può essere di certe livree soltanto (la Ferrari gialla sta da sola)
+function scegliAuto(id, livree = []) {
+  if (livree.length && !livree.includes(livreeMie[id])) cambiaLivrea(livree[0]);
+  cambiaAuto(id);
+}
 window.binottoGTPista = () => pistaId; // per le prove
 
 // --- luci e dettaglio grafico, nel menu
@@ -370,7 +376,7 @@ $('livello').addEventListener('change', () => {
 // menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
 for (const p of PISTE)
   $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
-const menuAuto = multi ? null : creaMenuAuto({ scegli: cambiaAuto, inPausa: () => inPausa, mostraLivrea });
+const menuAuto = multi ? null : creaMenuAuto({ scegli: scegliAuto, inPausa: () => inPausa, mostraLivrea });
 $('riga-pista').hidden = $('scelta-auto').hidden = $('classi').hidden = multi;
 // le livree della GT e delle hypercar: una fila di foto che scorre; il cambio si vede subito e resta su questo dispositivo. In corsa la
 // fila sta nella stanza e si cambia fino al via
@@ -383,7 +389,10 @@ function autoInFila() {
 function mostraFila() {
   const auto = autoInFila();
   $('riga-livree').hidden = !livreeDi(auto).length;
-  for (const l of $('riga-livree').children) l.hidden = l.dataset.auto !== auto;
+  // nel menu solo quelle della carta scelta; nella stanza della corsa tutte
+  const carta = multi ? null : schedeDi(auto).find(s => s.livree.includes(livreeMie[auto]))?.livree;
+  for (const l of $('riga-livree').children)
+    l.hidden = l.dataset.auto !== auto || (!!carta && !carta.includes(l.querySelector('input').value));
 }
 function cambiaLivrea(id) {
   const auto = autoDiLivrea(id);
@@ -401,6 +410,7 @@ function portaLivrea(id) {
   scelta.checked = true;
   if (auto !== autoId) return; // chi crea la corsa la sceglie prima del via: l'auto cambia dopo
   menuAuto?.mostra(autoId, id);
+  mostraFila();
   mostraLivrea('smooth');
   // in pausa la si guarda da fuori (riprendendo torna la propria vista), e appena arriva si ridisegna
   if (inPausa && vista !== 0) mettiVista(0);
@@ -412,14 +422,14 @@ function mostraLivrea(behavior = 'auto') {
     foto = fila.querySelector('label:not([hidden]) :checked')?.closest('label');
   if (foto) fila.scrollTo({ left: foto.offsetLeft - (fila.clientWidth - foto.offsetWidth) / 2, behavior });
 }
-// stato della stanza: la livrea che mi ha dato il server, e quelle già prese da due altri
+// stato della stanza: la livrea che mi ha dato il server, e quelle già prese dagli altri
 function livreeDaStanza(piloti, io) {
   for (const [auto, mia] of Object.entries(piloti.find(p => p.id === io)?.livree || {}))
     if (livreaEsiste(mia, auto) && mia !== livreeMie[auto]) portaLivrea(mia);
   for (const i of $('riga-livree').querySelectorAll('input')) {
     const auto = autoDiLivrea(i.value);
-    i.checked = i.value === livreeMie[auto];
     i.disabled = piloti.filter(p => p.id !== io && p.livree?.[auto] === i.value).length >= uguali(auto);
+    i.checked = i.value === livreeMie[auto] && !i.disabled;
   }
 }
 if (multi) {

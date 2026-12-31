@@ -74,8 +74,9 @@ giochi).
     pilota (il nome l'ha chiesto lui), poggiatesta, tubi, cinghie rosse delle porte. Scritte e schermi: `ferrari_499p_scritte.py` disegna
     `textures/f499-abitacolo.png`.
   - **Nel gioco, su `staging`, dal 31 dicembre 2026** («Passa al gioco»): modello leggero, tre livree, menu, cruscotto vivo, guida, suono, corse
-    online e record; dati e tempi confrontati con le qualifiche vere (`docs/binotto-gt.md`, «Hypercar»). **Da provare dal proprietario:** guida
-    e suono, e il peso su un telefono vero. Poi la prossima hypercar.
+    online e record; dati e tempi confrontati con le qualifiche vere (`docs/binotto-gt.md`, «Hypercar»). Ogni auto a un pilota solo, la gialla da sola nel menu.
+    Suono rifatto misurando il video
+    dell'auto vera (da fuori; a bordo solo da descrizioni). **Aspetta il suo ascolto.** **Da provare dal proprietario:** guida e peso su un telefono vero. Poi la prossima hypercar.
     Niente pilota, come nella Porsche (scelta del proprietario).
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
