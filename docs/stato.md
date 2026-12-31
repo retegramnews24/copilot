@@ -50,7 +50,7 @@ giochi).
     vetro con tutte le lampade, luci rosse dietro sulla lama bassa e sulle paratie, vetri trasparenti e cabina vera (sedile, cinture,
     volante dalla sua foto, plancia, schermo, bombole, pedali). Niente marchi sui pezzi. La cabina non ha ancora il pilota.
     Aspetta il suo sì sulla forma. Dalle foto, per dopo: 50 e 51 rosse con fasce gialle, 83 gialla con fasce rosse; tondo bianco col numero sul cofano; ala, paratie e pinna nere. Dopo, a suo comando:
-    sospensioni, livree, versione leggera per il gioco (ora 284 mila facce). Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
+    sospensioni, livree, versione leggera per il gioco (ora 283 mila facce). Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
     utente, collegata al cloud: non è il repo), con la guida accanto nella raccolta `GUIDA_solo_da_guardare`.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.

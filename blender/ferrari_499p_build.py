@@ -1756,6 +1756,22 @@ for lato in (1, -1):
 
 tappa(muso)
 
+
+def tingi(o, mat, quali):  # cambia materiale alle facce della pelle scelte dal loro centro
+    if mat.name not in [m.name for m in o.data.materials]:
+        o.data.materials.append(mat)
+    k = [m.name for m in o.data.materials].index(mat.name)
+    for f in o.data.polygons:
+        if quali(f.center, f.normal):
+            f.material_index = k
+
+
+# fra la striscia di luce e il vetro del faro la pelle e' nera, come nella guida
+sotto_ = sorted(q for q in FARO[7:])
+tingi(muso, NERO, lambda q, n: .6836 < abs(q.x) < .905 and q.y < -1.97 and fra(SCURO, min(abs(q.x), .9))[1] - .002 < q.z < float(np.interp(abs(q.x), [v[0] for v in sotto_], [v[1] for v in sotto_])) + .003)
+# il bordo basso del guscio dietro e' coperto dal fondo in carbonio
+tingi(corpo, NERO, lambda q, n: q.z < .126 and abs(q.x) < .56)
+
 # luci dietro: la fila di led sul bordo della lama bassa e quelle verticali sul taglio delle paratie
 def dietro_(z, x, nomi):  # y piu' indietro di quei pezzi in quel punto
     d = bpy.context.evaluated_depsgraph_get()
@@ -2165,12 +2181,15 @@ def ruota(davanti):  # lato esterno verso +x
     netti(pz[-1].data, 40)
     bm = bmesh.new()
     giri = []
-    for k in range(48):
+    for k in range(48 if davanti else 0):  # solo davanti: dietro il tamburo e' liscio
         g = Z_ * k / 48
         rm = (.122 + .006 * math.cos(2 * g)) * s
         giri.append([bm.verts.new(polo(.754 + dx + .014 * math.cos(q), rm + .010 * math.sin(q), g)) for q in (Z_ * h / 12 for h in range(12))])
-    cuci(bm, giri + giri[:1], tappi=False)
-    pz.append(pezzo('portamozzo', bm, FERRO, liscio=True))
+    if davanti:
+        cuci(bm, giri + giri[:1], tappi=False)
+        pz.append(pezzo('portamozzo', bm, CARBONIO, liscio=True))
+    else:
+        bm.free()
     # pinza: due mezzi corpi, due ponti alle estremita', in mezzo la finestra con pastiglie, traverse e molla
     bm = bmesh.new()
     FINI = morbida_(FACCE, 3)
@@ -2211,8 +2230,8 @@ def ruota(davanti):  # lato esterno verso +x
     for a in (-.050, 0, .050):  # pistoncini
         asta((.790, a, .1605), (.8135, a, .1605), .0185, 24)
     for v in (-.128, .133):  # spurghi
-        asta((.7450, v, .150), (.7450, v * 1.05, .172), .0042, 10)
-        asta((.7450, v * 1.05, .172), (.7450, v * 1.07, .179), .0026, 8)
+        asta((.7450, v, .150), (.7450, v * 1.025, .162), .0042, 10)
+        asta((.7450, v * 1.025, .162), (.7450, v * 1.04, .167), .0026, 8)
     cuci(bm, [[bm.verts.new(posto(x, a, b)) for x, b in ((.8035, .2015), (.8215, .2015), (.8215, .2045), (.8035, .2045))] for a in (-.036, .036)])
     pz.append(pezzo('pinza_ferri', bm, FERRO, liscio=True))
     netti(pz[-1].data, 35)
