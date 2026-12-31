@@ -1456,9 +1456,9 @@ D_ = giro(D_, 3)
 for a, b in zip(D_, D_[1:] + D_[:1]):
     tubo('gancio_davanti', (*a, quota(muso, *a) + .004), (*b, quota(muso, *b) + .004), .006, ROSSO)
 
-# pinna, dal tetto fin quasi all'ala
+# pinna, dal tetto fin quasi all'ala; il bordo dietro e' quello della 2026, 6 cm piu' avanti (foto della 51)
 PINNA = [(.09, 1.06), (.09, 1.165), (.80, 1.091), (1.460, 1.031), (1.493, 1.030), (1.525, 1.040), (1.800, 1.168), (1.830, 1.174), (2.466, 1.187), (2.473, 1.181),
-         (2.473, 1.087), (2.332, .974), (2.325, .930), (2.215, .905), (2.150, .885), (2.085, .840), (2.035, .770), (2.010, .680), (2.0, .550), (2.0, .44), (1.9, .46), (1.5, .60),
+         (2.473, 1.087), (2.332, .974), (2.325, .930), (2.185, .910), (2.150, .887), (2.067, .828), (2.010, .785), (1.975, .745), (1.950, .680), (1.942, .590), (1.940, .44), (1.85, .47), (1.5, .60),
          (1.0, .82), (.5, 1.0)]
 pezzo('pinna', di_fianco(PINNA, -.0045, .0045), CARBONIO)
 
@@ -1518,14 +1518,33 @@ o = ali('ala_sotto', [(-x, basso_(x, k)) for x, k in PUNTA[::-1]] + [(x, basso_(
 for v in o.data.vertices:  # davanti la punta rientra e nasce da sotto alla paratia
     if v.co.y < 2.22 and abs(v.co.x) > .87:
         v.co.x -= math.copysign(.026 * ((2.22 - v.co.y) / .095) ** 1.2, v.co.x)
-pezzo('ala_sotto_labbro', scatola((-.9085, 2.4712, .656), (.9085, 2.4742, .668)), CARBONIO)
+    if v.co.y > 2.28:  # nella 2026 la lama sporge 27 mm in piu'
+        v.co.y += (v.co.y - 2.28) * .1370
+pezzo('ala_sotto_labbro', scatola((-.9085, 2.4977, .656), (.9085, 2.5007, .668)), CARBONIO)
 for x in (-.586, -.271, .271, .586):
     pezzo('derivetta_ala', di_fianco([(2.336, .903), (2.337, .925), (2.345, .944), (2.372, .960), (2.387, .970), (2.405, .980), (2.430, .990), (2.452, 1.000), (2.466, 1.005), (2.480, 1.0075), (2.493, 1.004), (2.502, .994), (2.506, .978), (2.506, .968), (2.430, .944), (2.405, .920)], x - .002, x + .002), CARBONIO)
-pezzo('montante_ala', di_fianco([(2.225, .314), (2.262, .360), (2.300, .440), (2.327, .500), (2.350, .564), (2.364, .600), (2.358, .616), (2.330, .640), (2.468, .655), (2.450, .632), (2.426, .564), (2.405, .506), (2.385, .449), (2.350, .395), (2.315, .314)], -.0025, .0025), CARBONIO)
-PARATIA = [(1.598, .813), (2.105, 1.174), (2.125, 1.181), (2.470, 1.190), (2.479, 1.186), (2.481, 1.176), (2.481, .900), (2.474, .880), (2.275, .680),
-           (2.262, .625), (2.13, .620), (2.09, .640), (2.0, .690), (1.864, .74)]
-FERITOIE = ([(1.930, .8685), (2.040, .8685), (1.936, .783), (1.860, .802)], [(2.075, .8685), (2.206, .8685), (2.018, .737), (1.953, .760)],
-            [(2.222, .864), (2.343, .860), (2.113, .6965), (2.0445, .722)])
+# montante della 2026: sottile e inclinato in avanti fino alla coda
+piede = next(k for k in range(200) if .466 - .001 * k * .877 < quota(corpo, 0, 2.157 - .001 * k) - .006)
+pezzo('montante_ala', di_fianco([(2.297, .632), (2.251, .567), (2.157, .466), (2.157 - .001 * piede, .466 - .000877 * piede), (2.201 - .001 * piede, .461 - .000877 * piede),
+                                 (2.201, .461), (2.289, .555), (2.340, .633)], -.0025, .0025), CARBONIO)
+# paratia della 2026, calcolata insieme dalle foto della 50 (di fianco) e della 51 (di tre quarti): parte piu' avanti di quella del 2024
+# e i tagli, stretti e paralleli, scendono fino alla pelle del parafango
+SCHIENA = [k * .02 + 1.52 for k in range(26)]
+PARATIA = [(1.503, .818), (2.032, 1.160), (2.060, 1.174), (2.092, 1.182), (2.470, 1.190), (2.479, 1.186), (2.481, 1.176), (2.477, .908), (2.468, .889), (2.445, .871),
+           (2.314, .752), (2.299, .726), (2.291, .692), (2.285, .625), (2.13, .620), (2.09, .640)] + [(y, quota(corpo, .9225, y) - .012) for y in SCHIENA[::-1]]
+
+
+def feritoia(y0, y1, alta=.877, pende=1.183):  # y in cima davanti e dietro; il bordo basso segue la pelle
+    def giu(y):
+        z = alta
+        while z > .60 and z > (quota(corpo, .9225, y - (alta - z) * pende) or 0) + .004:
+            z -= .001
+        return y - (alta - z) * pende, z
+    return [(y0, alta), (y1, alta), giu(y1), giu(y0)]
+
+
+FERITOIE = [feritoia(*q) for q in ((1.861, 1.937), (2.022, 2.095), (2.183, 2.256))]
+print('FERITOIE', [[(round(a, 3), round(b, 3)) for a, b in f] for f in FERITOIE], [round(q[1], 3) for q in PARATIA[16:]]) if DIRE else None
 for lato in (1, -1):
     o = pezzo('paratia_ala', di_fianco(PARATIA, lato * .9175, lato * .928), CARBONIO, NERO)
     for f in FERITOIE:

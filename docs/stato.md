@@ -61,6 +61,9 @@ giochi).
     ufficiali: tre feritoie scavate sulla spalla, due lucine quadrate (spente) e placca sul muso, sportello con le maniglie e presa ovale dietro
     alla porta (sulla 83 l'ovale e la prima maniglia sono coperti), fessura fra porta e carrozzeria, cornice del finestrino più corta, chiusure
     rapide con le frecce, piastre dietro alle ruote posteriori allungate fino a y 2,455 con la tacca in alto. Aspettano il suo sì.
+  - **Ala posteriore della 2026** («Correggi l'ala», 31 dicembre 2026), calcolata insieme dalle foto della 50 e della 51: paratie che partono
+    10 cm più avanti, tre tagli stretti e paralleli fino al parafango, lama bassa più lunga di 27 mm, pinna tagliata 6 cm più avanti in basso
+    e montante sottile e inclinato. La parte dietro non si vede in nessuna foto 2026: lì vale la guida. Aspetta il suo sì.
     Mancano ancora: sospensioni complete, pilota, scritte sulle gomme, versione leggera per il gioco.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
