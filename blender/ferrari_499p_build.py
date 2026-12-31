@@ -572,7 +572,7 @@ def tratto(a, b, n):
 for lato in (1, -1):
     vuoti = [sotto_pelle(muso, [lato * x for x in tratto(.712, .950, 16)], tratto(-1.34, -.6, 24), .010),
              sotto_pelle(muso, [lato * x for x in tratto(.02, .700, 24)], tratto(-1.20, -.6, 20), .010),
-             attrezzo(prisma([(.90, -.1)] + [(.951 + svaso(z), z) for z in tratto(0, .46, 10)] + [(.90, .46)],
+             attrezzo(prisma([(.90, -.1)] + [(.951 + svaso(z), z) for z in tratto(0, .535, 12)] + [(.90, .535)],
                              lambda p, t: Vector((lato * p[0], -1.34 + .74 * t, p[1]))))]
     for a in vuoti:
         taglia(muso, a)
@@ -748,8 +748,11 @@ for lato in (1, -1):
     taglia(corpo, in_tinta(attrezzo(di_fianco([(2.300, .620), (2.4055, .5075), (2.4245, .460), (2.4245, .1), (2.7, .1), (2.7, .62)], lato * .868, lato * 1.2))))
     # verso il parafango il bordo della pelle gira in avanti
     giro_ = [(.560, 2.60), (.560, 2.447), (.640, 2.438), (.720, 2.405), (.790, 2.350), (.840, 2.300), (.872, 2.262), (.872, 2.60)]
-    taglia(corpo, in_tinta(attrezzo(prisma(giro_, lambda p, t: Vector((lato * p[0], p[1], .30 + .7 * t))))))
+    taglia(corpo, in_tinta(attrezzo(prisma(giro_, lambda p, t: Vector((lato * p[0], p[1], .05 + .95 * t))))))
 
+for f in corpo.data.polygons:  # sotto al muso, nel vano della ruota davanti, il corpo e' nero
+    if f.center.y < -1.215 and abs(f.center.x) > .44 and f.center.z < .56:
+        f.material_index = 1
 # i tagli possono lasciare un triangolino aperto largo un decimo di millimetro: si chiude
 bm = bmesh.new()
 bm.from_mesh(muso.data)
@@ -853,6 +856,24 @@ for lato in (1, -1):
     pezzo('deriva_fondo', di_fianco([(-1.2287, .09), (-.9935, .09), (-1.046, .063), (-1.2287, .054)], lato * 1.008, lato * 1.016), CARBONIO)
     pezzo('deriva_fondo', di_fianco([(.971, .10), (1.212, .10), (1.212, .070), (.971, .0876)], lato * 1.008, lato * 1.016), CARBONIO)
     # piastra dentro alla fiancata scavata
+    # parete del passaruota davanti: scende dal bordo dietro del foro e gira attorno alla gomma
+    CURVA_ = [(-1.268, .50), (-1.236, .420), (-1.206, .330), (-1.200, .260), (-1.214, .190), (-1.236, .120)]
+    bm = bmesh.new()
+    g = []
+    for x in tratto(.430, .912, 19):
+        # sopra resta un dito sotto alla pelle
+        cima = min(quota(muso, lato * x, -1.268), quota(muso, lato * x, -1.262)) - .007
+        g.append([(bm.verts.new((lato * x, y, z)), bm.verts.new((lato * x, y + .005, z))) for y, z in [(-1.268, cima)] + CURVA_])
+    for a in range(len(g) - 1):
+        for b in range(len(CURVA_)):
+            for k in (0, 1):
+                bm.faces.new((g[a][b][k], g[a + 1][b][k], g[a + 1][b + 1][k], g[a][b + 1][k]))
+        for b in (0, len(CURVA_)):
+            bm.faces.new((g[a][b][0], g[a + 1][b][0], g[a + 1][b][1], g[a][b][1]))
+    for b in range(len(CURVA_)):
+        for a in (0, len(g) - 1):
+            bm.faces.new((g[a][b][0], g[a][b + 1][0], g[a][b + 1][1], g[a][b][1]))
+    netti(pezzo('parete_ruota', bm, NERO if 'NERO' in globals() else CARBONIO).data, 50)
     pezzo('piastra_fianco', scatola((min(lato * .89, lato * .937), .509, .13), (max(lato * .89, lato * .937), .722, .308)), VERNICE)
     pezzo('paratia_estrattore', di_fianco([(1.55, .06), (1.55, .11), (2.0, .125), (2.449, .200), (2.449, .120), (2.2, .085)], lato * .603, lato * .613), CARBONIO)
     pezzo('montante_estrattore', di_fianco([(2.33, .16), (2.33, .41), (2.355, .41), (2.355, .16)], lato * .604, lato * .612), CARBONIO)
