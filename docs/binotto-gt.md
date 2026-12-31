@@ -571,6 +571,9 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   - A bordo: una nota fissa sui 185 Hz a 7.400 giri e un pettine fitto fino a 3 kHz. Fischio elettrico di 14,6 Hz per ogni km/h con la
     metà, il doppio e il triplo: netto (20-35 dB sopra il resto), forte in frenata e in rilascio, più sottile a gas aperto. Va misurato
     **pesato come l'orecchio** (curva A): senza, sembrava forte ed era quasi muto.
+  - **Il suono da fuori è approvato («è perfetto», 31 dicembre 2026): non toccarlo.** A bordo «migliorabile, ma ci siamo quasi»: rifatto
+    separando note e soffio (c'erano 6 dB di soffio in più e le note alte 6-10 dB sotto; ora entro 1-2 dB a gas aperto) e le cambiate, che nel
+    vero calano di 4 dB per 4 centesimi e da noi aprivano un buco di 10-14 dB (il gas a bordo non si stacca più cambiando).
   - Scoppiettii nello scarico a ogni cambiata e, più lunghi, in scalata (`crepita`): chiesti dal proprietario.
   Prova: `tests/binotto-gt-suoni.test.mjs`.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.

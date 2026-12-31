@@ -66,8 +66,8 @@ assert.ok(S({ V: 80 }).elettrico.f > S({ V: 40 }).elettrico.f * 1.9, 'la nota se
 assert.equal(S({ V: 0, freno: 1 }).elettrico.g, 0, 'da fermi tace');
 assert.ok(S({ spinta: 1 }).turbo.f > S({ spinta: 0.3 }).turbo.f);
 assert.ok(
-  S({ freno: 1, dentro: true }).elettrico.g > 2 * S({ gas: 1, dentro: true }).elettrico.g,
-  'a bordo fischia frenando, a gas aperto è un filo'
+  S({ freno: 1, dentro: true }).elettrico.g > 1.4 * S({ gas: 1, dentro: true }).elettrico.g,
+  'a bordo fischia di più frenando che a gas aperto'
 );
 // le registrazioni ci sono tutte, e l'anello si chiude senza scatti
 for (const [serie, pezzi] of Object.entries(M.registrato)) {

@@ -494,7 +494,7 @@ export function sibili({ V, giri, gas, freno, spinta, dentro = false, raggio = 0
   // di spingere. Da dentro nota e forza sono misurate a bordo di un'auto vera: 14,6 Hz per ogni km/h, coi suoi multipli
   const ricarica = freno * Math.min(1, Math.max(0, V - 6) / 20),
     aiuta = gas * Math.min(1, Math.max(0, V - da) / 3) * (1 - 0.6 * Math.min(1, Math.max(0, V - 80) / 9));
-  const [vuoto, frena, spinge] = dentro ? [0.13, 0.11, 0.08] : [0.006, 0.045, 0.012];
+  const [vuoto, frena, spinge] = dentro ? [0.13, 0.11, 0.12] : [0.006, 0.045, 0.012];
   return {
     denti: { f: ruota * 40, g: corre * (dentro ? 0.004 : 0.003) * (1 + gas) },
     cambio: { f: (giri / 60) * 17, g: 0.002 * (1 + 2 * gas) },
@@ -927,7 +927,8 @@ export function creaSuoni() {
       const t = ctx.currentTime,
         M = MOTORI[motore.chi],
         V = Math.hypot(a.u, a.v);
-      const gas = a.cambio > 0 ? 0 : a.gas;
+      // cambiando il gas si stacca; a bordo della hypercar no: nell'auto vera il motore cala appena, 4 dB per 4 centesimi
+      const gas = a.cambio > 0 ? (M.corsa && dentro ? a.gas * 0.75 : 0) : a.gas;
       motore.giri += (a.giri - motore.giri) * 0.45;
       const pesi = motore.regimi.map(r => mescola(r, motore.giri));
       if (M.corsa) {
@@ -984,8 +985,8 @@ export function creaSuoni() {
       // scalata la doppietta: una fila di scoppi più lunga
       if (M.corsa && a.cambio > 0 && !cambiava && marcia > 0 && a.marcia > 0) {
         if (a.marcia > marcia && a.gas > 0.5) {
-          motore.taglio.setTargetAtTime(dentro ? 0.45 : 0.18, t, 0.004);
-          motore.taglio.setTargetAtTime(1, t + 0.06, 0.006);
+          motore.taglio.setTargetAtTime(dentro ? 0.6 : 0.18, t, 0.004);
+          motore.taglio.setTargetAtTime(1, t + (dentro ? 0.035 : 0.06), 0.006);
           crepita(t + 0.035, 4, 0.2, 1);
         } else if (a.marcia < marcia && V > 8) crepita(t + 0.02, 7, 0.38, 0.8);
       }
