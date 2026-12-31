@@ -1094,16 +1094,19 @@ for lato in (1, -1):
     for f in att.data.polygons:
         f.material_index, f.use_smooth = 0, True
     taglia(corpo, att)
-# sotto alla coda il bordo sale verso dietro e lo spigolo alto e' smussato
+# sotto alla coda il bordo sale verso dietro; dietro alle ruote restano le piastre della 2026: tacca in alto, spigolo basso tagliato
 def in_tinta(att):  # il taglio lascia una parete del colore dell'auto
     for f in att.data.polygons:
         f.material_index = 0
     return att
 
 
-taglia(corpo, in_tinta(attrezzo(di_fianco([(1.75, -.2), (1.75, .125), (1.972, .152), (2.45, .220), (2.7, .255), (2.7, -.2)], -1.2, 1.2))))
+for v in corpo.data.vertices:  # nella 2026 le piastre arrivano 3 cm piu' indietro: la fiancata si allunga
+    if v.co.y > 2.25:
+        v.co.y += (v.co.y - 2.25) * .30 * morbido(.80, .852, abs(v.co.x))
+taglia(corpo, in_tinta(attrezzo(di_fianco([(1.75, -.2), (1.75, .125), (1.972, .152), (2.222, .187), (2.236, .175), (2.300, .172), (2.450, .236), (2.7, .255), (2.7, -.2)], -1.2, 1.2))))
 for lato in (1, -1):
-    taglia(corpo, in_tinta(attrezzo(di_fianco([(2.300, .620), (2.4055, .5075), (2.4245, .460), (2.4245, .1), (2.7, .1), (2.7, .62)], lato * .850, lato * 1.2))))
+    taglia(corpo, in_tinta(attrezzo(di_fianco([(2.270, .640), (2.284, .600), (2.286, .574), (2.440, .507), (2.455, .490), (2.455, .05), (2.7, .05), (2.7, .64)], lato * .850, lato * 1.2))))
 # l'orlo della coda: dritto in mezzo, verso il parafango gira in avanti
 giro_ = [(0, 2.396), (.30, 2.396), (.50, 2.394), (.56, 2.391), (.60, 2.385), (.65, 2.368), (.70, 2.343), (.75, 2.308), (.79, 2.281), (.835, 2.260), (.850, 2.254), (.850, 2.60)]
 taglia(corpo, in_tinta(attrezzo(prisma([(-x, y) for x, y in giro_[:0:-1]] + giro_, lambda p, t: Vector((p[0], p[1], .05 + .95 * t))))))
@@ -1114,7 +1117,7 @@ for f in corpo.data.polygons:  # sotto al muso, nel vano della ruota davanti, il
 tappa(muso)
 
 # coda vuota: resta una pelle di 2 cm e mezzo, le fiancate dietro alle ruote sono lame
-CX, CY = [k * .015 for k in range(57)], [1.93 + .015 * k for k in range(37)]
+CX, CY = [k * .015 for k in range(57)], [1.93 + .015 * k for k in range(39)]
 bm = bmesh.new()
 sotto, alto = {}, {}
 for a, x in enumerate([-x for x in CX[:0:-1]] + CX):
@@ -1627,8 +1630,8 @@ def morbida_(P, n=5):  # linea aperta e morbida che passa per i punti
 PORTA_F = [(-.007, .800), (-.0175, .695), (-.0475, .6275), (-.130, .587), (-.280, .5795), (-.450, .580), (-.625, .5825),
            (-.692, .605), (-.715, .650), (-.6775, .7775), (-.620, .850)]
 PORTA_A = [(.315, -.549), (.260, -.495), (.217, -.450), (.118, -.342), (.092, -.285), (.080, -.220), (.084, -.170), (.112, -.115), (.160, -.085), (.235, -.045), (.320, -.015)]
-PORTA_NERA = [(-.690, .665), (-.630, .650), (-.420, .646), (-.300, .652), (-.180, .735), (-.030, .742), (.060, .790), (.110, .838), (.060, .885), (-.050, .918),
-              (-.300, .926), (-.540, .922), (-.640, .850)]  # la cornice nera attorno al finestrino, a punta dietro
+PORTA_NERA = [(-.690, .665), (-.630, .650), (-.420, .646), (-.300, .652), (-.180, .735), (-.060, .742), (.000, .762), (.034, .787), (.031, .815), (.012, .855), (-.004, .888), (-.028, .911), (-.060, .919),
+              (-.300, .926), (-.540, .922), (-.640, .850)]  # la cornice nera attorno al finestrino, a punta dietro (corta come nella 2026)
 
 
 def lastra(nome, contorno, posto, pelle=None, mat=VETRO, su=.0025):
@@ -1664,6 +1667,8 @@ for nome, lato in (('finestrino_S', 1), ('finestrino_D', -1)):
     fianco = lambda p, t: Vector((lato * (.22 + .3 * t), p[0], p[1]))
     lastra(nome, FINESTRINO, fianco, su=.005)
     lastra('nero_' + nome, giro(PORTA_NERA, 4), fianco, pelle_forata, CARBONIO)
+    # la fessura scura fra la porta e la carrozzeria, dal tetto alla cornice (2026)
+    lastra('fessura_porta', [(.240, -.0455), (.262, -.0355), (.285, -.0268), (.305, -.0190), (.325, -.0120), (.345, -.0060), (.372, .000), (.372, -.040), (.345, -.042), (.325, -.044), (.300, -.047), (.270, -.049)], lambda p, t: Vector((lato * p[0], p[1], .875 + .3 * t)), pelle_forata, NERO, .0014)
 
 # davanti al vetro il cofano e' nero fin quasi al gancio; ai lati i montanti neri arrivano alla porta
 COFANO_NERO = [(0, -1.440), (.12, -1.438), (.222, -1.430), (.252, -1.395), (.325, -1.205), (.372, -1.07), (.385, -.96), (.30, -.92), (0, -.92)]
@@ -1803,16 +1808,34 @@ pezzo('luci_dietro_base', base, NERO)
 pezzo('luci_dietro', led, LUCE_ROSSA)
 
 
-lastra('placca_muso', tondo(.046, .011, 0, .3040, 40, .5), lambda p, t: Vector((p[0], -2.7 + .3 * t, p[1])), pelle_muso, NERO, .001)
+lastra('placca_muso', tondo(.0565, .0155, 0, .3040, 40, .35), lambda p, t: Vector((p[0], -2.7 + .3 * t, p[1])), pelle_muso, NERO, .001)
+tingi(muso, NERO, lambda q, n: q.y < -2.30 and abs(q.x) < .30 and q.z < .300 and n.z < -.55)  # sotto al labbro
+
+# le due lucine quadrate sul labbro del muso (2026): nicchia, vetrino scuro e sei punti luce. Quote uguali nelle foto di 51 e 83
+for lato in (1, -1):
+    # il piano segue la pelle in quel punto
+    a_, b_ = (muso.ray_cast(Vector((lato * .180, -3, z)), Vector((0, 1, 0)))[1].copy() for z in (.350, .312))
+    c0, giu_ = (a_ + b_) / 2, Vector((0, b_.y - a_.y, b_.z - a_.z)).normalized()
+    fuori_ = Vector((0, giu_.z, -giu_.y))
+    luce_ = lambda x, v, su: Vector((lato * x, c0.y, c0.z)) + giu_ * v + fuori_ * su
+    contorno = angoli([(.1400, .0330), (.1400, -.0310), (.2140, -.0330), (.2200, .0290)], .006, 4)
+    taglia(muso, attrezzo(prisma(contorno, lambda p, t: luce_(*p, -.014 + .090 * t))))
+    pezzo('lucina_fondo', prisma(stringi(contorno, .0008), lambda p, t: luce_(*p, -.0150 + .004 * t)), CARBONIO)
+    for u in (.157, .179, .201):
+        for v in (-.015, .014):
+            tubo('lucina', luce_(u, v, -.0115), luce_(u, v, -.0085), .0094, CERCHIO, 20)  # spente: lenti scure con un punto chiaro
+            tubo('lucina', luce_(u, v, -.0088), luce_(u, v, -.0080), .0020, FERRO, 10)
+    pezzo('lucina_vetro', prisma(stringi(contorno, .0010), lambda p, t: luce_(*p, -.0045 + .0015 * t)), VETRO)
+tappa(muso)
 
 # --- LINEE E DETTAGLI SULLA PELLE
-def riga(nome, P_, largo=.004):  # sottile linea nera chiusa appoggiata alla pelle: punti e normali
+def riga(nome, P_, largo=.004, aperta=False):  # sottile linea nera appoggiata alla pelle: punti e normali
     bm = bmesh.new()
     prec = None
     n = len(P_)
-    for k in range(n + 1):
+    for k in range(n if aperta else n + 1):
         p, nor = P_[k % n]
-        t = (P_[(k + 1) % n][0] - P_[(k - 1) % n][0]).cross(nor).normalized() * largo / 2
+        t = (P_[min(k + 1, n - 1) if aperta else (k + 1) % n][0] - P_[max(k - 1, 0) if aperta else (k - 1) % n][0]).cross(nor).normalized() * largo / 2
         q = [bm.verts.new(p + nor * .0012 + t), bm.verts.new(p + nor * .0012 - t)]
         if prec:
             bm.faces.new((prec[0], q[0], q[1], prec[1]))
@@ -1834,19 +1857,74 @@ for lato in (1, -1):
             t = k / 10
             linea.append(corpo.closest_point_on_mesh(((b * 2) + (c_ - a) * t + (a * 2 - b * 5 + c_ * 4 - d) * t * t + (b * 3 - a - c_ * 3 + d) * t ** 3) / 2)[1:3])
     riga('linea_porta', linea)
-    # bocchettone dietro alla porta: incavo ovale con il tappo tondo
-    ov = [(.4565 + .073 * math.copysign(abs(math.cos(t)) ** .8, math.cos(t)), .794 + .057 * math.copysign(abs(math.sin(t)) ** .8, math.sin(t)))
-          for t in (2 * math.pi * k / 48 for k in range(48))]
-    sx = {p: corpo.ray_cast(Vector((lato * 2, *p)), Vector((-lato, 0, 0)))[1].x for p in ov}
-    _, centro, nor, _ = corpo.ray_cast(Vector((lato * 2, .4565, .7965)), Vector((-lato, 0, 0)))
-    centro, nor = centro.copy(), nor.copy()
-    taglia(corpo, attrezzo(prisma(ov, lambda p, t: Vector((sx[p] - lato * .012 if t == 0 else lato * .9, *p)))))
-    for r, a, b, mat in ((.040, -.020, -.004, CARBONIO), (.029, -.010, .001, CERCHIO), (.018, -.004, -.0005, NERO)):
-        tubo('bocchettone', centro + nor * a, centro + nor * b, r, mat, 40)
 
-    for a, b in ((-.050, .018), (-.030, -.043), (.050, -.018), (.030, .043)):  # viti
-        q = Vector((sx[min(ov, key=lambda p: (p[0] - .4565 - a) ** 2 + (p[1] - .794 - b) ** 2)] - lato * .010, .4565 + a, .7945 + b))
-        tubo('bocchettone', q - nor * .008, q + nor * .002, .0045, CERCHIO, 10)
+
+# --- DETTAGLI 2026, letti dalle foto ufficiali di 51 e 83 e riportati sulla pelle. Di fianco: (y, z)
+SPORTELLO = [(.082, .905), (.120, .917), (.245, .917), (.312, .868), (.372, .782), (.420, .700), (.418, .650), (.385, .634), (.240, .632), (.130, .635), (.093, .646), (.080, .690), (.080, .760), (.079, .840)]
+SPORTELLINO = [(.124, .890), (.233, .895), (.297, .838), (.338, .770), (.342, .700), (.332, .667), (.185, .661), (.147, .666), (.134, .687), (.124, .790)]
+MANIGLIE = [(.133, .795), (.196, .793), (.200, .706), (.138, .697)], [(.239, .797), (.271, .798), (.275, .710), (.243, .706)]
+CUFFIA = [(.262, .955), (.330, .925), (.415, .894), (.480, .858), (.500, .808), (.503, .742), (.497, .662), (.492, .605), (.488, .570)]
+OVALE = [(.4565 + .0245 * math.sin(a) + dy, .8015 + dz + .0245 * math.cos(a)) for dy, dz, da in ((-.0085, .0240, -90), (.0095, -.0240, 90)) for a in (math.radians(da + 180 * k / 12) for k in range(13))]
+
+
+def sulla_pelle(q, lato):  # dal fianco alla pelle: punto e normale
+    return [v.copy() for v in corpo.ray_cast(Vector((lato * 2, *q)), Vector((-lato, 0, 0)))[1:3]]
+
+
+def incavo(contorno, lato, fondo, colore=1):  # scava dal fianco seguendo la pelle
+    P_ = {tuple(q): sulla_pelle(q, lato)[0].x for q in contorno}
+    att = attrezzo(prisma([tuple(q) for q in contorno], lambda p, t: Vector((P_[p] - lato * fondo if t == 0 else P_[p] + lato * .10, *p))))
+    for f in att.data.polygons:
+        f.material_index = colore
+    taglia(corpo, att)
+
+
+for lato in (1, -1):
+    # tappi in tinta: solo sulla 83, dove l'ovale e la prima maniglia sono coperti (li toglie dalle altre ferrari_499p_livree.py)
+    fianco = lambda p, t: Vector((lato * (.20 + .4 * t), p[0], p[1]))
+    for contorno in (OVALE, angoli(MANIGLIE[0], .006, 3)):
+        lastra('coperto_83', contorno, fianco, pelle_vetri, VERNICE, .0006)
+    riga('linea_sportello', [sulla_pelle(q, lato) for q in giro(SPORTELLO, 6)], .0028)
+    riga('linea_sportello', [sulla_pelle(q, lato) for q in giro(SPORTELLINO, 6)], .0022)
+    for y, z in ((.110, .652), (.392, .664), (.262, .897), (.158, .678), (.322, .684), (.142, .872)):  # viti
+        q, nor = sulla_pelle((y, z), lato)
+        tubo('vite_sportello', q - nor * .002, q + nor * .0010, .0036, NERO, 12)
+    cuffia = [sulla_pelle(q, lato) for q in morbida_(CUFFIA[:-1], 6)]
+    cuffia += [[v.copy() for v in corpo.ray_cast(Vector((lato * x, y, 1)), Vector((0, 0, -1)))[1:3]] for x, y in ((.560, .470), (.615, .459), (.670, .451), (.722, .448))]
+    riga('linea_cuffia', [corpo.closest_point_on_mesh(Vector(q))[1:3] for q in morbida_([v[0] for v in cuffia[:-5:4]] + [v[0] for v in cuffia[-4:]], 6)], .003, True)
+    maniglia_ = [sulla_pelle(q, lato)[0].x for q in ((.176, .790), (.197, .790), (.201, .710), (.180, .705))]
+    for m_ in MANIGLIE:
+        incavo(angoli(m_, .006, 3), lato, .028, 0)
+    bm = prisma(angoli([(.174, .7925), (.1945, .7915), (.1985, .7085), (.179, .7005)], .005, 3), lambda p, t: Vector((float(np.interp(p[1], (.70, .79), (sum(maniglia_[2:]) / 2, sum(maniglia_[:2]) / 2))) + lato * (-.029 + .0315 * t), *p)))
+    pezzo('maniglia', bm, VERNICE)
+    # presa ovale del carburante: buco scuro con il tappo in fondo
+    q, nor = sulla_pelle((.4565, .8015), lato)
+    incavo(OVALE, lato, .024)
+    for r, a, b, mat in ((.0215, -.026, -.019, CARBONIO), (.0150, -.020, -.015, CERCHIO), (.0085, -.016, -.0135, NERO)):
+        tubo('bocchettone', q + nor * a, q + nor * b, r, mat, 32)
+    # tre feritoie sulla spalla: scalino davanti, poi il fondo risale fino alla pelle
+    for k in range(3):
+        bordo = []
+        for x, dy in ((.538, 0), (.538, .040), (.922, .131), (.922, .091)):
+            y = .002 + .072 * k + dy
+            bordo.append((lato * x, y, quota(corpo, lato * x, y) + (-.017 if dy in (0, .091) else .0015)))
+        bm = bmesh.new()
+        a = [bm.verts.new(v) for v in bordo]
+        b = [bm.verts.new((v[0], v[1], v[2] + .06)) for v in bordo]
+        bm.faces.new(a), bm.faces.new(b[::-1])
+        for i in range(4):
+            bm.faces.new((a[i], b[i], b[(i + 1) % 4], a[(i + 1) % 4]))
+        taglia(corpo, in_tinta(attrezzo(bm)))
+    # chiusure rapide: piastrina scura con il perno, sulla spalla e sul parafango dietro
+    # la piastrina e' un pezzo di pelle alzato di un millimetro e mezzo; sul parafango finisce tonda attorno al perno
+    dall_alto = lambda p, t: Vector((lato * p[0], p[1], .40 + .30 * t))
+    lastra('chiusura', angoli([(.722, .385), (.722, .510), (.766, .510), (.766, .385)], .003, 3), dall_alto, pelle_vetri, CARBONIO, .0015)
+    lastra('chiusura', [(1.405, .761), (1.405, .789)] + [(1.485 + .015 * math.sin(g), .7725 + .014 * math.cos(g)) for g in (math.pi * k / 14 for k in range(15))],
+           lambda p, t: Vector((lato * (.70 + .5 * t), p[0], p[1])), pelle_vetri, CARBONIO, .0015)
+    _, q, nor, _ = corpo.ray_cast(Vector((lato * .744, .482, 1)), Vector((0, 0, -1)))
+    for q, nor in ((q.copy(), nor.copy()), sulla_pelle((1.485, .7725), lato)):
+        tubo('chiusura_perno', q - nor * .002, q + nor * .0032, .011, CERCHIO, 24)
+        tubo('chiusura_perno', q - nor * .002, q + nor * .0040, .005, NERO, 16)
 
 # --- ABITACOLO: sedile, volante, plancia, schermo, barra, estintori, specchietto. Quote della guida; il volante e' quello vero, dalle foto
 def scatole(nome, mat, *lista, smusso=.003):

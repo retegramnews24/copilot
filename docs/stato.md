@@ -53,12 +53,15 @@ giochi).
     sospensioni, versione leggera per il gioco (ora 283 mila facce). Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
     utente, collegata al cloud: non è il repo), con la guida accanto nella raccolta `GUIDA_solo_da_guardare`.
   - **Forma approvata dal proprietario il 31 dicembre 2026** («Passa alle livree»).
-  - **Passo 2, livree 2026** (`blender/ferrari_499p_livree.py`, disegni `blender/textures/f499-livrea-50/51/83.png`): fatte tutte e tre, aspettano
-    il suo sì. Linee lette dalle foto ufficiali 2026 ritrovando il punto di scatto (il modello ci cade sopra): tondo col numero, fasce attorno
+  - **Passo 2, livree 2026** (`blender/ferrari_499p_livree.py`, disegni `blender/textures/f499-livrea-50/51/83.png`): fatte tutte e tre; dopo averle
+    viste ha chiesto i dettagli 2026. Linee lette dalle foto ufficiali 2026 ritrovando il punto di scatto (il modello ci cade sopra): tondo col numero, fasce attorno
     all'abitacolo, parti nere, visiera con le strisce di campione del mondo. Niente marchi: al loro posto BINOTTO, BINOTTOLAND, SBINNO.
     Nel file di Blender: 51 al suo posto, 50 e 83 accanto (stessa forma, colori diversi). `gt_livree.py` serve accanto allo script.
-  - Dettagli di forma della 2026 che la guida (2024) non ha, visti nelle foto: tre feritoie scavate sulla spalla (per ora solo dipinte), due
-    lucine quadrate sul labbro del muso, sportello con le maniglie dietro alla porta, piastre dietro alle ruote posteriori piu' lunghe.
+  - **Dettagli di forma della 2026** («Aggiungi i dettagli 2026», 31 dicembre 2026), non presenti nella guida del 2024 e misurati sulle foto
+    ufficiali: tre feritoie scavate sulla spalla, due lucine quadrate (spente) e placca sul muso, sportello con le maniglie e presa ovale dietro
+    alla porta (sulla 83 l'ovale e la prima maniglia sono coperti), fessura fra porta e carrozzeria, cornice del finestrino più corta, chiusure
+    rapide con le frecce, piastre dietro alle ruote posteriori allungate fino a y 2,455 con la tacca in alto. Aspettano il suo sì.
+    Mancano ancora: sospensioni complete, pilota, scritte sulle gomme, versione leggera per il gioco.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

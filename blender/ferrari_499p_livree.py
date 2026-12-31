@@ -37,6 +37,7 @@ VISTE = {
     'vetro': (2, 1, 0, 1, -.45, -1.12, .90, .46, 5824, 6132),
 }
 CORPO = ('sin', 'des', 'alto', 'dav', 'die')
+PELLI = ('muso', 'corpo', 'visiera', 'maniglia', 'coperto_83')  # pezzi che prendono il disegno
 
 ROSSO, GIALLO, BIANCO, NERO_ = (.795, .032, .016), (.965, .760, .030), (.945, .945, .935), (.040, .042, .047)
 ROSSO_83, GIALLO_83, PETROLIO = (.640, .025, .040), (.945, .745, .045), (.035, .135, .185)
@@ -128,6 +129,9 @@ class Pelle(Lavagna):
             return y, obliquo(x, y, z), y > -1.40
         if come == 'su_dav':  # fino al labbro del muso
             return x, y, z > .28
+        if come in ('porta_s', 'porta_d'):
+            s = 1 if come == 'porta_s' else -1
+            return y * s, z, x * s > .20
         return super().piano(come)
 
     def fascia(self, C):  # quanto un punto sta dentro alla linea: 0..1
@@ -169,6 +173,9 @@ def tondo(q, testo, bordo, filo, cy, r, largo, alto):
     q.scrivi((.09, .10, .13), 'su_dav', parola('BINOTTO GT', .13), (0, cy - .186), .015)
 
 
+FRECCIA = np.array([(-.5, -.25), (.05, -.25), (.05, -.5), (.5, 0), (.05, .5), (.05, .25), (-.5, .25)])  # punta verso +
+
+
 def bolli(q):  # segni di sicurezza: maniglia dell'estintore e stacca corrente
     for l in (1,):
         q.dipingi(BIANCO, 'su_dav', lati(cerchio(0, 0, .031)), dove=(l * .462, -.965))
@@ -207,13 +214,18 @@ def corpo(P, testo):
         for s in (1, -1):
             q.dipingi(ROSSO_83, 'su_dav', E * (s, 1), solo=z > .88)
 
-    # tre feritoie sulla spalla: scure davanti, si chiudono verso dietro
+    # feritoie sulla spalla (scavate nella forma): in fondo allo scalino il colore scurisce
     for k in range(3):
-        for s in (1, -1):
-            u = (ax - .535) / .385
-            d = y - (-.045 + .075 * k + .095 * u)
-            dentro = (u > 0) & (u < 1) & (d > 0) & (d < .043) & (z > .50) & (z < .60) & (x * s > 0)
-            q.C[dentro] = np.array(fondo) * (.16 + .62 * np.clip(d[dentro] / .043, 0, 1))[:, None]
+        u = (ax - .538) / .384
+        d = y - (.002 + .072 * k + .091 * u)
+        dentro = (u > 0) & (u < 1) & (d > 0) & (d < .040) & (z > .50) & (z < .60)
+        q.C[dentro] = np.array(fondo) * (.42 + .55 * np.clip(d[dentro] / .040, 0, 1))[:, None]
+
+    # in fondo agli incavi delle maniglie c'e' ombra (sulla 83 il primo e' coperto e l'altro e' nero)
+    t = (.797 - z) / .092
+    for y0, y1, forza in ((.239, .272, .16 if gialla else .42),) + (() if gialla else ((.133, .1745, .42),)):
+        dentro = (t > 0) & (t < 1) & (y > y0 + .0045 * t) & (y < y1 + .0045 * t) & (ax > .30) & (ax < .46)
+        q.C[dentro] *= (forza + .45 * np.clip((y[dentro] - y0) / (y1 - y0), 0, 1) * (not gialla))[:, None]
 
     # fibra di carbonio: spina dietro alla presa, vasca sotto all'ala, bordi bassi, coda
     m = liscio(np.interp(y, *np.array(curva(list(zip(*SPINA)), 12)).T) - ax) * (y > -.12) * (y < 1.66) * (z > .40)
@@ -258,6 +270,10 @@ def corpo(P, testo):
         q.scrivi(NERO_ if gialla else BIANCO, come, parola('BINOTTOLAND', .14), (s * .815, .515), .046, .60, solo=lato)
         q.scrivi(BIANCO, come, parola('BINOTTO'), (s * -.712, .390), .040, .26, solo=lato)
         strisce3(q, come, (s * -.712, .310), .050, solo=lato)
+        # freccia verso l'apertura della porta
+        q.dipingi(ROSSO_83 if gialla else GIALLO, 'porta_s' if s > 0 else 'porta_d', lati((FRECCIA * (-.060, .028) + (.032, .898) + FRECCIA[:, :1] * (0, .024)) * (s, 1)))
+        # e quella verso la chiusura del parafango dietro
+        q.dipingi(ROSSO_83 if gialla else GIALLO, come, lati((FRECCIA * (.074, .027) + (1.353, .768) + FRECCIA[:, :1] * (0, .010)) * (s, 1)), solo=lato)
     return q.C
 
 
@@ -386,7 +402,7 @@ def vesti(o, testo, M):  # colori legati all'oggetto: le tre auto usano la stess
         if not s.material:
             continue
         nuovo = None
-        if base in ('muso', 'corpo', 'visiera') and s.material.name == 'f499_vernice':
+        if base in PELLI and s.material.name == 'f499_vernice':
             nuovo = M[0]
         elif base == 'piastra_fianco':
             nuovo = bpy.data.materials['f499_carbonio']
@@ -402,11 +418,11 @@ def vesti(o, testo, M):  # colori legati all'oggetto: le tre auto usano la stess
 def prepara(disegni=('51', '50', '83'), accanto=(('50', -2.6), ('83', -5.2)), rifai=True):
     R = bpy.data.collections['FERRARI_499P']
     fai_visiera(R)
-    grandi = [bpy.data.objects[n] for n in ('muso', 'corpo')]
+    grandi = [o for o in R.objects if o.name.split('.')[0] in ('muso', 'corpo', 'maniglia', 'coperto_83')]
     for n in CORPO:
         if n not in FONDI:
             FONDI[n] = fondale(n, grandi, ('f499_vernice',))
-    for o in (*grandi, bpy.data.objects['visiera']):
+    for o in [o for o in R.objects if o.name.split('.')[0] in PELLI]:
         stendi499(o)
     if rifai:
         for t in disegni:
@@ -421,6 +437,8 @@ def prepara(disegni=('51', '50', '83'), accanto=(('50', -2.6), ('83', -5.2)), ri
             bpy.context.scene.collection.children.link(c)
         M = materiali(t)
         for o in pezzi:
+            if o.name.startswith('coperto_83') and t != '83':
+                continue
             d = o.copy()
             d.name = o.name.split('.')[0] + '_' + t
             c.objects.link(d)
@@ -431,5 +449,8 @@ def prepara(disegni=('51', '50', '83'), accanto=(('50', -2.6), ('83', -5.2)), ri
             vesti(type('Pezzo', (), {'name': vesti_nome, 'material_slots': d.material_slots})(), t, M)
     M = materiali('51')
     for o in pezzi:
+        if o.name.startswith('coperto_83'):
+            bpy.data.objects.remove(o)
+            continue
         vesti(o, '51', M)
     bpy.context.view_layer.update()
