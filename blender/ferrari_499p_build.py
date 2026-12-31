@@ -435,6 +435,94 @@ for _ in range(30):
 bm.to_mesh(corpo.data)
 bm.free()
 
+# quote di sopra lette sulla guida, in millimetri: la valle del cofano motore e il bordo rialzato del foro sopra alla ruota (0 = foro)
+VALLE = {
+    0.85: (541, 536, 536, 536, 538, 539, 540, 542, 544, 546), 0.95: (528, 528, 528, 529, 530, 532, 533, 535, 536, 538),
+    1.05: (519, 519, 520, 520, 521, 523, 524, 525, 527, 530), 1.15: (510, 510, 511, 511, 512, 513, 515, 517, 521, 529),
+    1.25: (500, 500, 501, 501, 502, 503, 505, 511, 520, 547), 1.35: (490, 490, 490, 490, 491, 493, 498, 508, 533, 603),
+    1.45: (480, 479, 479, 479, 480, 483, 490, 506, 550, 583), 1.55: (469, 468, 468, 468, 468, 471, 479, 494, 530, 585),
+    1.65: (458, 457, 456, 456, 456, 458, 465, 479, 509, 583), 1.75: (447, 445, 444, 444, 443, 446, 452, 463, 489, 554),
+    1.85: (436, 434, 432, 432, 431, 433, 439, 449, 468, 510), 1.95: (424, 422, 421, 420, 419, 421, 426, 435, 450, 475),
+    2.05: (413, 411, 410, 409, 408, 410, 414, 421, 432, 449)}
+BORDO_P = {
+    1.36: (492, 497, 508, 543, 614, 650, 672, 689, 704, 716, 727, 732, 737, 741, 742, 744, 747, 748, 776, 796, 796, 795),
+    1.40: (488, 494, 507, 548, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 764, 803, 803, 802),
+    1.44: (484, 491, 506, 551, 582, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 806, 806, 806),
+    1.50: (478, 485, 501, 541, 584, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 811, 811, 811),
+    1.55: (471, 479, 494, 530, 585, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 812, 813, 813),
+    1.60: (465, 472, 486, 520, 585, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 812, 814, 816),
+    1.65: (458, 465, 479, 509, 583, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 808, 810, 810),
+    1.70: (452, 458, 471, 498, 570, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 803, 804, 804),
+    1.75: (446, 452, 463, 489, 554, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 795, 795, 795),
+    1.80: (439, 445, 456, 479, 534, 587, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 785, 785, 786),
+    1.85: (433, 439, 449, 468, 510, 589, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 769, 769, 769),
+    1.90: (427, 432, 442, 459, 490, 548, 595, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 749, 749, 748),
+    1.95: (421, 426, 435, 450, 475, 516, 575, 601, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 727, 726, 725),
+    1.98: (418, 422, 431, 444, 465, 499, 548, 601, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 712, 713, 712, 711),
+    2.00: (416, 420, 428, 441, 460, 491, 534, 584, 610, 0, 0, 0, 0, 0, 0, 0, 0, 0, 704, 704, 703, 703),
+    2.02: (413, 418, 426, 437, 455, 482, 521, 566, 611, 0, 0, 0, 0, 0, 0, 0, 0, 0, 695, 695, 693, 701),
+    2.04: (411, 415, 423, 434, 451, 475, 509, 552, 595, 618, 0, 0, 0, 0, 0, 0, 0, 0, 687, 685, 684, 709),
+    2.06: (409, 413, 420, 431, 447, 467, 499, 538, 579, 616, 616, 0, 0, 0, 0, 0, 0, 677, 678, 677, 676, 714),
+    2.08: (406, 410, 417, 428, 442, 462, 490, 524, 564, 601, 629, 0, 0, 0, 0, 0, 0, 669, 669, 669, 669, 709),
+    2.10: (404, 408, 414, 425, 438, 456, 480, 512, 549, 585, 614, 636, 632, 0, 0, 0, 661, 661, 661, 661, 661, 701),
+    2.12: (402, 405, 412, 422, 434, 450, 472, 501, 537, 569, 598, 621, 637, 646, 650, 652, 653, 654, 654, 654, 656, 703),
+    2.14: (400, 403, 409, 418, 430, 445, 465, 492, 524, 556, 582, 605, 625, 638, 643, 645, 647, 647, 647, 648, 656, 717),
+    2.16: (397, 400, 406, 415, 426, 440, 459, 482, 511, 543, 567, 590, 611, 629, 636, 639, 640, 641, 643, 648, 655, 730),
+    2.18: (395, 398, 404, 412, 422, 436, 453, 474, 500, 529, 553, 575, 596, 618, 630, 633, 635, 637, 644, 649, 654, 740),
+    2.20: (393, 395, 401, 409, 419, 432, 448, 467, 491, 516, 539, 562, 583, 604, 628, 633, 637, 641, 645, 648, 653, 743)}
+# fra la valle e il parafango: scarto a x .58 e .66
+SPALLA = {.87: (-2, 2), .96: (-5, 5), 1.05: (-13, 9), 1.13: (-24, 12), 1.22: (2, 5), 1.31: (24, 4)}
+
+
+def su_misura():  # porta la pelle su quelle quote, sfumando attorno
+    pelle_ = BVHTree.FromPolygons([v.co for v in corpo.data.vertices], [p.vertices[:] for p in corpo.data.polygons])
+    alta = lambda x, y: pelle_.ray_cast(Vector((x, y, 1.4)), Vector((0, 0, -1)))[0].z * 1000
+    gx = [.38 + .02 * k for k in range(27)]
+    K = {}
+    for y, r in VALLE.items():
+        if y > 1.355:
+            continue
+        xs = gx[:10] + [.58, .66, .74, .90]
+        q = [v - alta(x, y) for x, v in zip(gx, r)] + [curva(list(SPALLA), [t[k] for t in SPALLA.values()], min(max(y, .87), 1.31)) for k in (0, 1)] + [0, 0]
+        K[y] = [float(np.interp(x, xs, q)) for x in gx]
+    for y, r in BORDO_P.items():  # dal lato di dentro fino al bordo del foro; il parafango resta com'e'
+        r = [curva(list(VALLE), [t[k] for t in VALLE.values()], min(y, 2.05)) if y <= 2.05 else alta(gx[k], y) for k in range(5)] + list(r)
+        dentro = [(x, v - alta(x, y)) for x, v in zip(gx, r)]
+        n = next((k for k, v in enumerate(r) if not v), 25)
+        dentro = dentro[:min(n, 15 if y < 1.38 else 25)]
+        xs, q = [x for x, _ in dentro], [v for _, v in dentro]
+        fuori = [(x, v - alta(x, y)) for x, v in zip(gx, r) if v > 600 and xs[-1] < x < .865] if y > 2.03 else [(max(xs[-1] + .06, .80), 0)]
+        K[y] = [float(np.interp(x, xs + [x_ for x_, _ in fuori] + [.92], q + [v for _, v in fuori] + [0])) for x in gx]
+    Y = sorted(K)
+    fitto = [.72 + .01 * k for k in range(156)]
+    M_ = np.array([[curva(Y, [K[y][k] for y in Y], min(max(q, Y[0]), Y[-1])) for q in fitto] for k in range(27)])
+    for v in corpo.data.vertices:
+        x, y, z = abs(v.co.x), v.co.y, v.co.z
+        if .72 < y < 2.27 and .34 < x < .90 and z > .36:
+            w = morbido(.34, .39, x) * morbido(.72, .85, y) * (1 - morbido(2.20, 2.27, y))
+            i = min(154, int((y - .72) / .01))
+            t = (y - .72) / .01 - i
+            v.co.z += w * curva(gx, list(M_[:, i] * (1 - t) + M_[:, i + 1] * t), max(x, .38)) / 1000
+    corpo.data.update()
+    bm = bmesh.new()  # in fondo al foro le quote sono fitte: via le piccole onde
+    bm.from_mesh(corpo.data)
+    fondo_ = [v for v in bm.verts if 1.93 < v.co.y < 2.22 and .56 < abs(v.co.x) < .85 and v.co.z > .40]
+    bordo_ = [v for v in bm.verts if 1.42 < v.co.y < 2.22 and .50 < abs(v.co.x) < .85 and v.co.z > .40]
+    for giri, quali in ((12, fondo_), (4, bordo_)):
+        for _ in range(giri):
+            bmesh.ops.smooth_vert(bm, verts=quali, factor=.5, use_axis_x=False, use_axis_y=False, use_axis_z=True)
+    bm.to_mesh(corpo.data)
+    bm.free()
+
+
+su_misura()
+# sotto alla porta la pancia si allarga un dito verso terra
+for v in corpo.data.vertices:
+    x, y, z = abs(v.co.x), v.co.y, v.co.z
+    if x > .85 and z < .36:
+        v.co.x += math.copysign(.008 * (1 - morbido(.19, .34, z)) * morbido(-.75, -.45, y) * (1 - morbido(-.12, .10, y)), v.co.x)
+corpo.data.update()
+
 INTERA = BVHTree.FromPolygons([v.co for v in corpo.data.vertices], [p.vertices[:] for p in corpo.data.polygons])
 
 
@@ -468,13 +556,15 @@ def misura(me):  # volume e bordi rimasti aperti
     return r
 
 
-def taglia(o, a, come='DIFFERENCE', metodo='EXACT'):
+def taglia(o, a, come='DIFFERENCE', metodo='EXACT', almeno=0):  # almeno: quanto volume deve sparire perche' il taglio valga
     # a volte un metodo butta via il pezzo o lo lascia aperto: si guarda il risultato e se serve si riprova con un altro
     prima = misura(o.data)[0]
     m = o.modifiers.new('b', 'BOOLEAN')
     m.operation, m.object = come, a
-    for quale in dict.fromkeys((metodo, 'EXACT', 'MANIFOLD', 'FLOAT')):
-        m.solver = quale
+    prove = [(quale, sposta) for sposta in ((0, 0, 0), (.0003, .0002, .0002), (-.0004, .0003, -.0002), (.0007, -.0006, .0004))
+             for quale in dict.fromkeys((metodo, 'EXACT', 'MANIFOLD', 'FLOAT'))]
+    for quale, sposta in prove:  # se due facce cadono nello stesso piano basta spostare l'attrezzo di qualche decimo di millimetro
+        m.solver, a.location = quale, sposta
         bpy.context.view_layer.update()
         if come != 'DIFFERENCE':
             break
@@ -482,8 +572,8 @@ def taglia(o, a, come='DIFFERENCE', metodo='EXACT'):
         prova = bpy.data.meshes.new_from_object(o.evaluated_get(d), depsgraph=d)
         dopo, aperti = misura(prova)
         bpy.data.meshes.remove(prova)
-        print('TAGLIO', o.name, quale, round(prima, 4), round(dopo, 4), aperti) if DIRE else None
-        if prima * .55 < dopo < prima * 1.0005 and aperti < 8:
+        print('TAGLIO', o.name, quale, sposta, round(prima, 4), round(dopo, 4), aperti) if DIRE else None
+        if prima * .55 < dopo < prima * 1.0005 - almeno and aperti < 8:
             break
     else:
         raise RuntimeError('taglio non riuscito su ' + o.name)
@@ -599,7 +689,13 @@ def conca(o, contorno, fondo, anelli=10, colore=1, bordo=.014, con_x=False):  # 
 
 def sotto_pelle(o, xs, ys, spesso):  # svuota sotto alla pelle di o, lasciandola spessa cosi'
     bm = bmesh.new()
-    g = [[(bm.verts.new((x, y, quota(o, x, min(y, -.905) if o is muso else y) - spesso)), bm.verts.new((x, y, -.1))) for y in ys] for x in xs]
+
+    def alta(x, y):  # dove e' ripida si guarda anche attorno, cosi' non si buca
+        if o is muso:
+            return quota(o, x, min(y, -.905))
+        return min(quota(o, x + dx, y + dy) for dx, dy in ((0, 0), (.010, 0), (-.010, 0), (0, .012), (0, -.012)))
+
+    g = [[(bm.verts.new((x, y, alta(x, y) - spesso)), bm.verts.new((x, y, -.1))) for y in ys] for x in xs]
     A_, B_ = len(xs) - 1, len(ys) - 1
     for k in (0, 1):
         for a in range(A_):
@@ -640,6 +736,16 @@ for lato in (1, -1):
 for f in muso.data.polygons:  # anche i fianchi del montante
     if f.center.y > -1.06 and .684 < abs(f.center.x) < .714:
         f.material_index = 0
+# i tagli possono lasciare un triangolino aperto largo un decimo di millimetro: si chiude
+def tappa(o):
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=list({v for e in bm.edges if e.is_boundary for v in e.verts}), dist=2e-5)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=8)
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 # faccia dei fari: y della guida in millimetri per ogni x, a z = .14 .16 ... .52; sopra alla quota ORLO un labbro sporge sul pannello
 FARI_X = (.63, .66, .69, .72, .75, .78, .81, .84, .87, .90, .93, .96)
 ORLO = (.350, .357, .368, .381, .388, .395, .404, .417, .431, .443, .453, .461)
@@ -658,29 +764,44 @@ FARI = ((2322, 2322, 2323, 2322, 2320, 2318, 2317, 2318, 2316, 2315, 2315, 2375,
 FARI_Z = [.14 + .02 * k for k in range(20)]
 
 
-def liscia_(scelta, gx, gz):  # superficie morbida (polinomio in x e z) fra le quote scelte
-    q = [(x, z, -v / 1000) for x, o_, r in zip(FARI_X, ORLO, FARI) for z, v in zip(FARI_Z, r) if scelta(x, z, o_)]
-    base = lambda x, z: [((x - .8) * 5) ** a * ((z - .35) * 5) ** b for a in range(gx + 1) for b in range(gz + 1) if a + b <= max(gx, gz)]
-    k = np.linalg.lstsq(np.array([base(x, z) for x, z, _ in q]), np.array([v for _, _, v in q]), rcond=None)[0]
-    scarti = [abs(float(np.dot(base(x, z), k)) - v) * 1000 for x, z, v in q]
-    print('FARI scarto medio e massimo in mm: %.1f %.1f' % (sum(scarti) / len(scarti), max(scarti))) if DIRE else None
-    return lambda x, z: float(np.dot(base(x, z), k))
+def liscia_(scelta, morbida=.05):  # superficie tesa sulle quote scelte, appena ammorbidita
+    q = [(x * 10, z * 10, -v / 1000) for x, o_, r in zip(FARI_X, ORLO, FARI) for z, v in zip(FARI_Z, r) if scelta(x, z, o_)]
+    P_ = np.array([v[:2] for v in q])
+    kern = lambda d: d * d * np.log(np.maximum(d, 1e-9))
+    A_ = np.c_[np.ones(len(q)), P_]
+    M_ = np.block([[kern(np.linalg.norm(P_[:, None] - P_[None], axis=2)) + morbida * np.eye(len(q)), A_], [A_.T, np.zeros((3, 3))]])
+    k = np.linalg.solve(M_, np.r_[[v[2] for v in q], 0, 0, 0])
+    return lambda x, z: float(kern(np.hypot(P_[:, 0] - x * 10, P_[:, 1] - z * 10)) @ k[:-3] + k[-3] + k[-2] * x * 10 + k[-1] * z * 10)
 
 
-SOTTO_ = liscia_(lambda x, z, o_: z < o_ - .004, 5, 3)
-SOPRA_ = liscia_(lambda x, z, o_: z > o_ - (.03 if x > .85 else -.004), 4, 4)
+# oltre x .83 il labbro e' finito e la faccia e' una sola
+SOTTO_ = liscia_(lambda x, z, o_: z < o_ - .004 or x > .83)
+SOPRA_ = liscia_(lambda x, z, o_: z > o_ + .004 or x > .83)
 
 
 def faccia(x, z, sopra_):
-    x_, z = min(x, .96), max(z, .14)
-    dove = (SOPRA_ if sopra_ else SOTTO_)(x_, z)
-    if not sopra_:  # verso la ruota il labbro sparisce e la faccia e' una sola
-        o_ = curva(FARI_X, ORLO, min(max(x, .63), .96))
-        u = morbido(.80, .86, x) * morbido(o_ - .06, o_, z)
-        dove += u * (SOPRA_(x_, z) - dove) if u else 0
-    return dove + (max(0, x - .96) / .018) ** 2 * .07
+    return (SOPRA_ if sopra_ else SOTTO_)(min(x, .96), max(z, .14)) + (max(0, x - .96) / .018) ** 2 * .07
 
 
+def accosta():  # sopra al faro la pelle raggiunge le quote della guida senza lasciare una cresta
+    albero = BVHTree.FromPolygons([v.co for v in muso.data.vertices], [q.vertices[:] for q in muso.data.polygons])
+    gz = [.46, .48, .50, .52]
+    D_ = {}
+    for x in FARI_X[:-1]:
+        d = []
+        for z in gz:
+            colpo = albero.ray_cast(Vector((x, -3, z)), Vector((0, 1, 0)))[0]
+            d.append(faccia(x, z, True) - colpo.y if colpo and colpo.y < -1.80 else 0)
+        D_[x] = d
+    for v in muso.data.vertices:
+        x, y, z = abs(v.co.x), v.co.y, v.co.z
+        if y < -1.78 and x > .60 and .46 < z < .66:
+            dy = curva(FARI_X[:-1], [curva(gz, D_[q], min(z, .52)) for q in FARI_X[:-1]], min(max(x, .63), .93))
+            v.co.y += max(-.03, min(.03, dy)) * morbido(.60, .66, x) * morbido(.46, .49, z) * (1 - morbido(.52, .66, z)) * (1 - morbido(-1.92, -1.78, y))
+    muso.data.update()
+
+
+accosta()
 PRIMA_ = BVHTree.FromPolygons([v.co for v in muso.data.vertices], [q.vertices[:] for q in muso.data.polygons])
 
 
@@ -731,7 +852,16 @@ for lato in (1, -1):
     att = attrezzo(bm)
     for f in att.data.polygons:
         f.material_index, f.use_smooth = 0, True
-    taglia(muso, att)
+    taglia(muso, att, almeno=.004)
+tappa(muso)
+bm = bmesh.new()  # fra il faro e la ruota la pelle si liscia
+bm.from_mesh(muso.data)
+bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if .925 < abs(v.co.x) < 1.02 and v.co.y < -1.80 and .40 < v.co.z < .62], dist=.0015)
+giunta = [v for v in bm.verts if .872 < abs(v.co.x) < 1.02 and v.co.y < -1.80 and (.472 if abs(v.co.x) < .955 else .40) < v.co.z < .62]
+for _ in range(40):
+    bmesh.ops.smooth_vert(bm, verts=giunta, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+bm.to_mesh(muso.data)
+bm.free()
 # bocca: il labbro segue il muso, ai lati restano i blocchi dei fari
 BOCCA = [(0, .285), (.15, .289), (.30, .300), (.45, .320), (.57, .342), (.599, .3498), (.598, .25), (.599, .12), (.600, -.1)]
 taglia(muso, attrezzo(prisma(BOCCA + [(-x, z) for x, z in BOCCA[:0:-1]], lambda p, t: Vector((p[0], -2.8 + .787 * t, p[1])))))
@@ -759,7 +889,7 @@ for lato in (1, -1):
     att = attrezzo(bm)
     for f in att.data.polygons:
         f.material_index = 0
-    taglia(muso, att)
+    taglia(muso, att, almeno=.0008)
 
 
 def arco(punti):  # curva morbida per i punti
@@ -779,23 +909,23 @@ PANNELLO_A = [(.64, -2.087), (.585, -2.055), (.545, -1.99), (.52, -1.90), (.51, 
 FORO_A = [(.526, -1.754), (.862, -1.754), (.863, -1.52), (.862, -1.284), (.700, -1.278), (.549, -1.273), (.526, -1.44), (.524, -1.60)]
 PANNELLO_P = [(.644, 1.085), (.600, 1.115), (.575, 1.20), (.560, 1.30), (.550, 1.41), (.60, 1.412), (.70, 1.412), (.806, 1.41), (.79, 1.34),
               (.76, 1.25), (.71, 1.15), (.675, 1.10)]
-FORO_P = [(.553, 1.396), (.851, 1.396), (.852, 1.70), (.848, 1.90), (.838, 2.03), (.806, 2.090), (.752, 2.111), (.689, 2.066), (.617, 1.958),
-          (.572, 1.814), (.558, 1.60)]
+FORO_P = [(.553, 1.3978), (.851, 1.3974), (.852, 1.70), (.848, 1.90), (.838, 2.00), (.822, 2.055), (.800, 2.088), (.770, 2.107), (.738, 2.111), (.712, 2.098),
+          (.690, 2.070), (.667, 2.033), (.645, 1.99), (.625, 1.94), (.606, 1.89), (.590, 1.83), (.577, 1.77), (.571, 1.70), (.570, 1.55), (.567, 1.45)]
 RUOTE = ((ASSE_A, ARCO_A, PANNELLO_A, FORO_A), (ASSE_P, ARCO_P, PANNELLO_P, FORO_P))
 for lato in (1, -1):
     for asse, a_, pannello, foro in RUOTE:
         conca(muso if asse < 0 else corpo, giro([(lato * x, y) for x, y in pannello]), lambda s_, y: .007, bordo=0)
         for o in (muso, corpo) if asse < 0 else (corpo,):
             if o is (muso if asse < 0 else corpo):  # verso l'interno la pelle resta intera, sotto c'e' il vano delle sospensioni
-                taglia(o, sotto_pelle(o, [lato * x for x in tratto(.535, .640, 12)], tratto(asse - .34, asse + .37, 36), .010))
+                taglia(o, sotto_pelle(o, [lato * x for x in tratto(.535, .640 if asse < 0 else .690, 14)], tratto(asse - .3413, asse + (.37 if asse < 0 else .45), 38 if asse < 0 else 64), .0102))
             taglia(o, attrezzo(di_fianco(arco(a_), lato * .628, lato * 1.2)), metodo='MANIFOLD')
             if o is (muso if asse < 0 else corpo):  # sotto alla pelle un dito d'aria sopra alla gomma
                 aria = [(y, z + .012) for y, z in arco(a_) if z > .60 and min(q[1] for q in foro) + .008 < y < min(asse + .33, max(q[1] for q in foro) - .008)]
-                taglia(o, attrezzo(di_fianco([(aria[0][0], .55)] + aria + [(aria[-1][0], .55)], lato * .56, lato * .945)), metodo='MANIFOLD')
+                taglia(o, attrezzo(di_fianco([(aria[0][0], .55)] + aria + [(aria[-1][0], .55)], lato * (.56 if asse < 0 else .616), lato * .945)), metodo='MANIFOLD')
             for dz in (0, .15, .30):
                 ok, dove, _, _ = o.ray_cast(Vector((lato * 2, asse + .08, .30 + dz)), Vector((-lato, 0, 0)))
                 assert not ok or dove.x * lato < .64, 'passaruota chiuso'
-            taglia(o, attrezzo(prisma([(lx, y) for lx, y in stondo(foro)], lambda p, t: Vector((lato * p[0], p[1], .45 + .6 * t)))))
+            taglia(o, attrezzo(prisma([(lx, y) for lx, y in (stondo(foro) if asse < 0 else [foro[0]] + arco(foro[1:]))], lambda p, t: Vector((lato * p[0], p[1], .45 + .6 * t)))))
     # sfogo sul cofano: parete dritta davanti e ai lati, il fondo risale verso dietro fino alla pelle e finisce tondo
     sfogo = [(.279, -1.840), (.446, -1.786), (.446, -1.53), (.279, -1.53)]
     U_, V_ = 56, 44
@@ -836,7 +966,7 @@ SCAVO = ((-.42, (.985, 1.000)), (-.36, (.985, 1.000)), (-.27, (.962, .965, .984)
          (-.12, (.944, .945, .946, .951, .974, 1.010)), (-.05, (.940, .940, .940, .944, .961, .993)), (.09, (.930, .930, .930, .932, .946, .979)),
          (.24, (.920, .920, .920, .921, .931, .969)), (.38, (.905, .905, .905, .906, .914, .964)), (.52, (.887, .887, .887, .889, .899, .945)),
          (.719, (.880, .880, .880, .882, .890, .925)))
-SPIGOLO = [(-.42, -.1), (-.40, .15), (-.3775, .1775), (-.29, .2375), (-.1825, .3125), (-.145, .322), (-.10, .3245), (.20, .328), (.50, .334), (.72, .342)]
+SPIGOLO = [(-.42, -.1), (-.40, .15), (-.360, .1775), (-.275, .2375), (-.176, .3125), (-.145, .322), (-.10, .3245), (.20, .328), (.50, .334), (.72, .342)]
 
 
 def dentro_(y, z):  # distanza dal bordo dello scavo, positiva dentro
@@ -906,16 +1036,6 @@ taglia(corpo, in_tinta(attrezzo(prisma([(-x, y) for x, y in giro_[:0:-1]] + giro
 for f in corpo.data.polygons:  # sotto al muso, nel vano della ruota davanti, il corpo e' nero
     if f.center.y < -1.215 and abs(f.center.x) > .44 and f.center.z < .56:
         f.material_index = 1
-# i tagli possono lasciare un triangolino aperto largo un decimo di millimetro: si chiude
-def tappa(o):
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bmesh.ops.remove_doubles(bm, verts=list({v for e in bm.edges if e.is_boundary for v in e.verts}), dist=2e-5)
-    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=8)
-    bm.to_mesh(o.data)
-    bm.free()
-
-
 tappa(muso)
 
 # coda vuota: resta una pelle di 2 cm e mezzo, le fiancate dietro alle ruote sono lame
@@ -928,7 +1048,9 @@ for a, x in enumerate([-x for x in CX[:0:-1]] + CX):
         q = curva(LY, LX, yg) - stretta(y)
         xx = x * (q - .010) / CX[-1]
         sotto[a, b] = bm.verts.new((xx, y, -.12))
-        alto[a, b] = bm.verts.new((xx, y, intera(xx, y) - .011 + .007 * morbido(2.20, 2.37, y)))
+        cala = .014 * (1 - morbido(2.16, 2.24, y))  # dove la pelle e' ripida si guarda anche attorno, cosi' non si buca
+        cima_ = min(intera(xx + dx, y + dy) for dx, dy in ((0, 0), (cala, 0), (-cala, 0), (0, cala), (0, -cala)))
+        alto[a, b] = bm.verts.new((xx, y, cima_ - .011 + .007 * morbido(2.20, 2.37, y)))
 na, nb = 2 * len(CX) - 1, len(CY)
 for a in range(na - 1):
     for b in range(nb - 1):

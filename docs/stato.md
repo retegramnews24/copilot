@@ -32,6 +32,8 @@ giochi).
     fiancate, ala e coda risultano diversi dalla 499P. **Deciso (30 dicembre 2026): si parte dalla
     499P 2026** e si aggiorna quando esce la nuova.
   - Marche del 2027 secondo la stampa: Aston Martin, BMW, Cadillac, Ferrari, Ford, Genesis, McLaren, Toyota. Porsche, Peugeot e Alpine no.
+  - **Da rifinire pezzo per pezzo, sempre con la guida (richiesta del proprietario, 31 dicembre 2026):** ruote, gomme, dischi dei
+    freni, pinze, interni, luci davanti e dietro. Mai proporre un pezzo che si sa già sbagliato.
   - Modello guida per le misure (da non copiare): «2024 Ferrari 499P» su Sketchfab, licenza CC BY, forma e livrea di prima del 2026.
     Il file lo scarica il proprietario (serve un account Sketchfab).
   - **A che punto è:** passo 1, forma generale (`blender/ferrari_499p_build.py`). La prima versione, un guscio solo, è stata bocciata dal
@@ -46,7 +48,7 @@ giochi).
     della guida. Ala, paratie, splitter, bocca, fari, specchietti, prese del cofano, scarichi, coda ed estrattore rifatti con le quote lette dalla guida.
     Aspetta il suo sì sulla forma. Dalle foto, per dopo: volante con schermo e manettini rosso, verde e grigio;
     50 e 51 rosse con fasce gialle, 83 gialla con fasce rosse; tondo bianco col numero sul cofano; ala, paratie e pinna nere. Dopo, a suo comando: abitacolo e
-    sospensioni, livree, versione leggera per il gioco (ora 196 mila facce). Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
+    sospensioni, livree, versione leggera per il gioco (ora 197 mila facce). Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
     utente, collegata al cloud: non è il repo), con la guida accanto nella raccolta `GUIDA_solo_da_guardare`.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
