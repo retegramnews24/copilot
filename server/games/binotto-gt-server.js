@@ -20,6 +20,8 @@
 // Poi (30 dicembre 2026): con la GT ognuno ha la sua livrea (public/binotto-gt/livree.js), da cambiare fino al via; la
 // stessa al massimo a LIVREE_UGUALI piloti. Chi entra dice la preferita: se è presa, o non la dice (app vecchia), ha la
 // prima libera dell'elenco, che comincia dalla menta.
+// Poi (31 dicembre 2026) le hypercar, con le loro livree: ogni pilota ne ha una per ogni auto che le ha (livree), così chi
+// crea la corsa può cambiare auto fino al via; quelle con poche livree si dividono in tre (uguali).
 import { localizza } from '../../public/binotto-gt/pista.js';
 import {
   PISTA_BASE,
@@ -35,7 +37,14 @@ import {
   pistaEsiste
 } from '../../public/binotto-gt/circuiti.js';
 import { VEICOLO_BASE, veicoloEsiste } from '../../public/binotto-gt/veicoli.js';
-import { LIVREA_BASE, LIVREE, LIVREE_UGUALI, livreaEsiste } from '../../public/binotto-gt/livree.js';
+import {
+  LIVREE_DI,
+  autoDiLivrea,
+  livreaBase,
+  livreaEsiste,
+  livreeDi,
+  uguali
+} from '../../public/binotto-gt/livree.js';
 import { nuovoGiro, aggiornaGiro, sporca, invalida } from '../../public/binotto-gt/giro.js';
 import { userOf, json } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
@@ -44,7 +53,7 @@ import { SalaDalVivo, EMPTY_GRACE } from './sala-dal-vivo.js';
 const KEY = 'binotto-gt';
 const LIMIT = 8;
 export const MIN_GIRO = 45000; // un giro dell'Autodromo Binotto non si fa sotto i 45 secondi (altre piste: giroMinimo)
-const VEL_MAX = 100; // m/s, l'auto non arriva a 290 km/h
+const VEL_MAX = 115; // m/s: una hypercar in fondo a Le Mans, in scia, passa i 340 km/h
 export const URTO_MAX = 25; // m/s: spinta più forte che un urto può raccontare
 const GIRA_MAX = 7; // rad/s: rotazione più forte che un urto può dare (come in urti-pista.js)
 const URTO_LONTANO = 25; // metri tra le due auto (le posizioni qui sono vecchie di un attimo)
@@ -58,6 +67,8 @@ export const GARE = [3, 5, 14, PISTE.length]; // campionato: 3, 5 o tutte le gar
 export const PAUSA_CAMPIONATO = 20000;
 
 const laPista = room => pistaDa(pistaEsiste(room?.pista) ? room.pista : PISTA_BASE);
+// le livree di un pilota, una per auto; chi era già in una stanza prima delle hypercar ha solo quella della GT
+const sue = m => m.livree ?? (m.livrea ? { gt: m.livrea } : {});
 const lAuto = room => (veicoloEsiste(room?.auto) ? room.auto : VEICOLO_BASE);
 const tondo = (x, k) => Math.round(x * k) / k;
 const colore = c =>
@@ -136,7 +147,8 @@ export class BinottoGTRoom extends SalaDalVivo {
         id: m.id,
         name: m.name,
         colori: m.colori,
-        livrea: m.livrea ?? LIVREA_BASE,
+        livrea: sue(m)[lAuto(room)] ?? sue(m).gt ?? livreaBase(lAuto(room)),
+        livree: sue(m),
         inGara: !!g,
         griglia: g?.griglia ?? null,
         giri: g?.giri ?? 0,
@@ -149,23 +161,23 @@ export class BinottoGTRoom extends SalaDalVivo {
   }
 
   // le livree degli altri: chi è collegato e, a corsa partita, anche chi è caduto e può tornare
-  livreeAltrui(room, id, anchePersi = true) {
+  livreeAltrui(room, auto, id, anchePersi = true) {
     const prese = new Map();
     if (anchePersi && ['via', 'corsa'].includes(this.fase(room)))
-      for (const [chi, r] of Object.entries(room.gara || {})) prese.set(chi, r.livrea);
-    for (const { member: m } of this.connections()) prese.set(m.id, m.livrea);
+      for (const [chi, r] of Object.entries(room.gara || {})) prese.set(chi, sue(r)[auto]);
+    for (const { member: m } of this.connections()) prese.set(m.id, sue(m)[auto]);
     prese.delete(id);
     return [...prese.values()];
   }
   // la prima libera tra quelle volute e poi tutto l'elenco
-  livreaPer(room, id, volute) {
-    const lista = [...volute.filter(livreaEsiste), ...LIVREE.map(l => l.id)];
+  livreaPer(room, auto, id, volute) {
+    const lista = [...volute.filter(l => livreaEsiste(l, auto)), ...livreeDi(auto).map(l => l.id)];
     for (const anchePersi of [true, false]) {
-      const prese = this.livreeAltrui(room, id, anchePersi),
-        libera = lista.find(l => prese.filter(x => x === l).length < LIVREE_UGUALI);
+      const prese = this.livreeAltrui(room, auto, id, anchePersi),
+        libera = lista.find(l => prese.filter(x => x === l).length < uguali(auto));
       if (libera) return libera;
     }
-    return LIVREA_BASE;
+    return livreaBase(auto);
   }
 
   state(room, now = Date.now()) {
@@ -300,8 +312,14 @@ export class BinottoGTRoom extends SalaDalVivo {
         room.gara[user.player] = { name: String(user.name).slice(0, 45), griglia: null, giri: 0 };
       // in gara si torna con quella che si aveva
       const suaGara = f === 'via' || f === 'corsa' ? room.gara?.[user.player] : null,
-        livrea = this.livreaPer(room, user.player, [suaGara?.livrea, url.searchParams.get('l')]);
-      if (suaGara) suaGara.livrea = livrea;
+        volute = (url.searchParams.get('l') || '').slice(0, 200).split(','),
+        livree = Object.fromEntries(
+          Object.keys(LIVREE_DI).map(a => [
+            a,
+            this.livreaPer(room, a, user.player, [suaGara && sue(suaGara)[a], ...volute])
+          ])
+        );
+      if (suaGara) suaGara.livree = livree;
       delete room.vuotaDa;
       const reply = this.accept({
         kind: KEY,
@@ -310,7 +328,7 @@ export class BinottoGTRoom extends SalaDalVivo {
         id: user.player,
         name: String(user.name || '').slice(0, 45),
         colori,
-        livrea,
+        livree,
         dichiarato: null,
         pose: previous?.member.pose ?? null,
         seq: 0,
@@ -360,9 +378,10 @@ export class BinottoGTRoom extends SalaDalVivo {
         // in gara non si cambia più; se due l'hanno appena presa resta la sua, e glielo si dice
         const f = this.fase(room, now),
           inGara = (f === 'via' || f === 'corsa') && room.gara?.[member.id];
-        if (inGara || !livreaEsiste(p.id) || this.livreaPer(room, member.id, [p.id]) !== p.id)
+        const auto = autoDiLivrea(p.id);
+        if (inGara || !auto || this.livreaPer(room, auto, member.id, [p.id]) !== p.id)
           return this.send(socket, { type: 'state', state: this.state(room) });
-        member.livrea = p.id;
+        member.livree = { ...sue(member), [auto]: p.id };
         socket.serializeAttachment(member);
         this.manda(room);
         return;
@@ -496,7 +515,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     const piloti = this.connections().map(({ member: m }) => ({
       id: m.id,
       name: m.name,
-      livrea: m.livrea,
+      livree: sue(m),
       migliore: room.miglioriPista === chiave ? (room.migliori?.[m.id] ?? m.dichiarato ?? null) : m.dichiarato
     }));
     // nel campionato la griglia dalla classifica: chi ha meno punti davanti (alla prima gara in ordine di entrata)
@@ -511,7 +530,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     for (const pil of piloti)
       room.gara[pil.id] = {
         name: pil.name,
-        livrea: pil.livrea,
+        livree: pil.livree,
         griglia: ordine.indexOf(pil.id),
         giri: 0,
         migliore: null,
@@ -574,7 +593,7 @@ export class BinottoGTRoom extends SalaDalVivo {
     for (const e of aggiornaGiro(g, l.s, dt)) {
       if (e.tipo !== 'giro') continue;
       const ms = Math.round(e.tempo * 1000);
-      if (ms < giroMinimo(room.pista)) continue;
+      if (ms < giroMinimo(room.pista, lAuto(room))) continue;
       rec.giri++;
       rec.ultimo = ms;
       if (e.pulito && (rec.migliore == null || ms < rec.migliore)) rec.migliore = ms;

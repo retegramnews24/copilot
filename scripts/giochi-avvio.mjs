@@ -11,7 +11,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VEICOLI } from '../public/binotto-gt/veicoli.js';
+import { VEICOLI, veloce } from '../public/binotto-gt/veicoli.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'public');
@@ -55,9 +55,10 @@ const PESANTI = ['zona', 'lunapark'];
 export function diPista(indirizzo) {
   const u = indirizzo.split('?')[0];
   const gt = u.match(/^\/binotto-gt\/models\/([\w-]+)\.glb$/)?.[1];
-  if (gt) return !VEICOLI[gt] && !gt.endsWith('-autodromo');
+  // le hypercar anche: saranno otto, e nella Lobby non si vedono
+  if (gt) return (!VEICOLI[gt] && !gt.endsWith('-autodromo')) || veloce(gt);
   return (
-    /^\/binotto-gt\/models\/[\w-]+-fuori\.png$/.test(u) ||
+    /^\/binotto-gt\/models\/[\w-]+-(fuori\.png|abitacolo\.webp)$/.test(u) ||
     /^\/simulator\/assets\/circuit-\d+\.webp$/.test(u) ||
     /^\/sbinno-kart\/pista-[\w-]+\.js$/.test(u) ||
     /^\/sbinno-kart\/models\/(?!kart\.)[\w-]+\.glb$/.test(u)

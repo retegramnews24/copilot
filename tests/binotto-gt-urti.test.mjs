@@ -179,8 +179,8 @@ function muro(gradi, kmh) {
   assert.ok(p.axes[0] === 1 && p.buttons[7].value === 1 && p.buttons[0].pressed && p.buttons[9].pressed);
   assert.ok(![12, 13, 14, 15].some(i => p.buttons[i].pressed), 'croce ferma');
 }
-// solo la GT ha la fisica nuova, e chi la vede da un altro telefono usa gli stessi numeri
-assert.deepEqual(Object.keys(VEICOLI).filter(eNuova), ['gt']);
+// la GT e le hypercar hanno la fisica nuova, e chi la vede da un altro telefono usa gli stessi numeri
+assert.deepEqual(Object.keys(VEICOLI).filter(eNuova), ['gt', 'f499']);
 assert.equal(defDi('gt').sterzoMax, creaAuto('gt', 0, 0, 0).def.sterzoMax);
 assert.deepEqual(defDi('muscle'), VEICOLI.muscle);
 // in corsa: la spinta raccontata da un altro telefono scompone l'auto come se l'urto fosse successo qui

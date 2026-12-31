@@ -255,6 +255,70 @@ for (const pista of [costruisciPista(), pistaDa('spa'), pistaDa('lemans')]) {
   }
   assert.ok(giro, 'finisce il giro');
 }
+// la Ferrari 499P: come le vere, un giro il 10-12% più veloce della GT (misurato con la linea ideale; qui il pilota
+// automatico, che è prudente), si guida senza andare di traverso e sul dritto passa i 320 km/h
+{
+  const ferrari = () => nuovaAuto(0, 0, 0, VEICOLI.f499, 'f499');
+  const lancio = (chi, s) => guida(nuovaAuto(0, 0, 0, VEICOLI[chi], chi), { gas: 1 }, s, null, piano).u * 3.6;
+  const punta = lancio('f499', 45);
+  assert.ok(punta > 320 && punta < 345, 'punta: ' + punta.toFixed(0));
+  assert.ok(lancio('f499', 10) > lancio('gt', 10) + 25, 'accelera molto di più');
+  // partendo a tavoletta i giri salgono sempre: il controllo di trazione non li fa ondeggiare
+  let prima = 0;
+  const parte = ferrari();
+  guida(parte, { gas: 1 }, 6, (a, t) => {
+    if (t < 1 || a.marcia !== 1 || a.cambio > 0) return;
+    assert.ok(a.giri > prima - 3, 'i giri tornano indietro');
+    prima = a.giri;
+  });
+  // frena più forte della GT, sull'asfalto e fuori pista; sull'erba e con le gomme sporche perde presa come lei
+  const lanciata = (chi, v) => {
+    const x = Object.assign(nuovaAuto(0, 0, 0, VEICOLI[chi], chi), { u: v / 3.6, marcia: 5 });
+    for (const w of x.ruote) w.giro = x.u / x.def.raggio;
+    return x;
+  };
+  const molle = tipo => () => ({ tipo, presa: 0.55, rotola: 0.09, i: -1 });
+  const metri = (chi, terra) => {
+    const x = lanciata(chi, 200);
+    for (let s = 0; s < 14 && x.u > 0.5; s += PASSO) passo(x, { sterzo: 0, gas: 0, freno: 1, aiuti }, terra);
+    return x.z;
+  };
+  const [f0, g0] = ['f499', 'gt'].map(chi => metri(chi, piano));
+  assert.ok(f0 < g0 * 0.9, 'frenata: ' + f0 + ' contro ' + g0);
+  for (const tipo of ['erba', 'ghiaia']) {
+    assert.ok(metri('f499', molle(tipo)) > f0 * 1.6, tipo + ': si allunga');
+    const x = guida(lanciata('f499', 150), { gas: 0.2 }, 1, null, molle(tipo));
+    assert.ok(
+      x.ruote.every(w => w.sporca > 0.9),
+      tipo + ': gomme sporche'
+    );
+    let strada = 0;
+    guida(x, { gas: 0.4 }, 12, y => (strada ||= y.ruote[2].sporca < 0.05 ? y.z : 0), piano);
+    assert.ok(strada > 200 && strada < 600, 'si puliscono per strada: ' + strada);
+  }
+  // il motore elettrico davanti spinge solo sopra i 190 km/h: sotto, in piena accelerazione, davanti le ruote non pattinano
+  const D = ferrari().def;
+  assert.ok(D.ibrido.da * 3.6 >= 190 && D.ibrido.quota <= 0.4);
+  const spa = pistaDa('spa'),
+    tempi = ['gt', 'f499'].map(chi => {
+      const via = partenza(spa),
+        g = nuovoGiro(spa),
+        a = nuovaAuto(via.x, via.z, via.h, VEICOLI[chi], chi);
+      a.indice = via.indice;
+      Object.assign(a.guida, conAiuti);
+      let giro = null;
+      for (let s = 0; s < 420 && !giro; s += PASSO) {
+        passo(a, { ...pilota(spa, a, localizza), aiuti: { abs: true, trazione: 2 } }, (x, z, i) =>
+          fondo(spa, x, z, i)
+        );
+        assert.ok(!urtaMuri(spa, a), chi + ': niente urti');
+        assert.ok(chi === 'gt' || a.traverso < 0.3, 'la Ferrari non va di traverso');
+        giro = aggiornaGiro(g, localizza(spa, a.x, a.z, a.indice).s, PASSO).find(e => e.tipo === 'giro');
+      }
+      return giro.tempo;
+    });
+  assert.ok(tempi[1] < tempi[0] * 0.95, 'più veloce anche col pilota prudente: ' + tempi);
+}
 console.log(
-  'PASS Binotto GT, fisica da pista: curva, scodata, testacoda, dossi e un giro anche a Spa e a Le Mans.'
+  'PASS Binotto GT, fisica da pista: curva, scodata, testacoda, dossi, un giro anche a Spa e a Le Mans, Ferrari 499P.'
 );

@@ -7,21 +7,25 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
-import { creaCruscotto } from './cruscotto.js?v=a653d2ae9d';
-import { VEICOLI } from './veicoli.js?v=ebb02ad904';
-import { LIVREA_BASE, disegnoLivrea, livreaDa } from './livree.js?v=10c31cc71e';
+import { creaCruscotto } from './cruscotto.js?v=afdfeb7ce9';
+import { VEICOLI } from './veicoli.js?v=834cec0f6e';
+import { LIVREA_BASE, disegnoLivrea, livreaBase, livreaDa, livreeDi } from './livree.js?v=1404c63f6b';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
 // materiale -> disegno. La livrea è un disegno solo: le altre (livree.js) prendono il posto della menta
-const DISEGNI = { gt: { carrozzeria: 'gt-livrea-menta', carbonio: 'gt-carbonio', ruota: 'gt-gomma' } };
+const DISEGNI = {
+  gt: { carrozzeria: 'gt-livrea-menta', carbonio: 'gt-carbonio', ruota: 'gt-gomma' },
+  f499: { carbonio: 'gt-carbonio', ruota: 'gt-gomma', schermi: 'f499-abitacolo' } // la livrea arriva sempre a parte
+};
+const conLivree = chi => livreeDi(chi).length > 0; // le auto curate: GT e hypercar
 const LONTANA = '_lontana',
   METRI = { basso: 14, medio: 22, alto: 30 }; // da qui in poi si disegna la versione leggera
 const pronti = new Map(); // veicolo e livello -> modello caricato (una volta sola)
 let caricatore, riflesso, ombra;
 
 // Quanto è curato il disegno (docs/binotto-gt.md, «GT più bella»): 'basso' è quello di prima, 'medio' e 'alto' hanno la
-// vernice lucida, i riflessi e l'alone delle luci. Per ora riguarda solo la GT. Chi cambia livello deve rivestire le auto;
+// vernice lucida, i riflessi e l'alone delle luci. Riguarda la GT e le hypercar. Chi cambia livello deve rivestire le auto;
 // i riflessi (una mappa già pronta per three) si cambiano al volo.
 let livello = 'basso',
   specchiato = null;
@@ -167,10 +171,16 @@ function ombraSotto() {
 
 function materialeGioco(m, renderer, curato) {
   // tasti e schermate: accesi da soli, anche di notte
-  if (m.name === 'spie')
-    return Object.assign(new THREE.MeshBasicMaterial({ name: m.name, vertexColors: true, side: m.side }), {
-      userData: { fisso: true }
-    });
+  if (m.name === 'spie' || m.name === 'schermi')
+    return Object.assign(
+      new THREE.MeshBasicMaterial({
+        name: m.name,
+        map: m.map,
+        vertexColors: m.name === 'spie',
+        side: m.side
+      }),
+      { userData: { fisso: true } }
+    );
   if (curato && VERNICE[m.name]) return vernice(m, renderer);
   if (LUCIDI.includes(m.name)) {
     m.envMap = cieloRiflesso(renderer);
@@ -265,7 +275,7 @@ function tingiCerchio(forma, colore) {
 }
 
 export function caricaVeicolo(chi, renderer) {
-  const curato = chi === 'gt' && livello !== 'basso',
+  const curato = conLivree(chi) && livello !== 'basso',
     chiave = curato ? `${chi} ${livello}` : chi;
   if (!pronti.has(chiave)) {
     caricatore ??= nuovoCaricatore();
@@ -324,7 +334,7 @@ function dueDettagli(vicino, lontano) {
 }
 
 async function creaVeicolo(chi, def, renderer) {
-  const curato = chi === 'gt' && livello !== 'basso',
+  const curato = conLivree(chi) && livello !== 'basso',
     pezzi = await caricaVeicolo(chi, renderer);
   const gruppo = new THREE.Group(),
     corpo = new THREE.Group(), // beccheggia e rolla
@@ -359,16 +369,19 @@ async function creaVeicolo(chi, def, renderer) {
         return o;
       },
       ruota = dueDettagli(sola(nome), sola(nome + LONTANA)),
-      pinza = sola(nome.replace('ruota', 'pinza')); // sterza con la ruota ma non gira
+      pinza = sola(nome.replace('ruota', 'pinza')), // sterza con la ruota ma non gira
+      pende = (nome.endsWith('S') ? 1 : -1) * (def.campanatura?.[nome[6] === 'A' ? 0 : 1] || 0);
     perno.position.copy(pezzi[nome].position);
+    ruota.rotation.set(0, 0, pende, 'ZXY'); // prima gira, poi si inclina: così non balla
+    if (pinza) pinza.rotation.z = pende;
     perno.add(ruota);
     if (pinza) perno.add(dueDettagli(pinza, new THREE.Group()));
     gruppo.add(perno);
     return { perno, ruota };
   });
-  // gli aloni delle luci: solo sulla GT
+  // gli aloni delle luci
   const aloni = { davanti: [], dietro: [], frena: [] };
-  if (chi === 'gt' && fari) {
+  if (conLivree(chi) && fari) {
     const [fx, fy, fz] = mezzoLuce(copia.fari, true),
       [sx, sy, sz] = mezzoLuce(copia.stop, false);
     for (const lato of [-1, 1]) {
@@ -397,7 +410,8 @@ async function creaVeicolo(chi, def, renderer) {
   if (curato)
     gruppo.traverse(o => {
       if (o.isMesh)
-        o.castShadow = o.receiveShadow = !/^(vetri|fari|stop|spie|volante_spie)(_lontana)?$/.test(o.name);
+        o.castShadow = o.receiveShadow =
+          !/^(vetri|fari|stop|spie|volante_spie|schermi|volante_schermi)(_lontana)?$/.test(o.name);
     });
   // l'auto si disegna prima della pista: quello che copre (dall'abitacolo mezzo schermo) non si calcola per niente
   gruppo.traverse(o => {
@@ -433,29 +447,31 @@ async function creaVeicolo(chi, def, renderer) {
     });
   }
 
-  // --- la livrea (livree.js), solo sulla GT: il disegno della carrozzeria, il colore dei fari e, se serve, dei cerchi. Si
+  // --- la livrea (livree.js), solo sulla GT e sulle hypercar: il disegno della carrozzeria, il colore dei fari e, se serve, dei cerchi. Si
   // cambia anche in corsa d'opera: finché il disegno nuovo non è arrivato resta quello di prima
-  const pelle = chi === 'gt' ? copiaDi(copia.carrozzeria.material) : null,
-    menta = pelle?.map,
+  const pelle = conLivree(chi) ? copiaDi(copia.carrozzeria.material) : null,
+    menta = pelle?.map, // solo la GT ne ha una già nel modello
+    sole = Object.keys(copia).filter(n => n.startsWith('solo_')), // pezzi che ha una livrea sola
     cerchi = []; // [pezzo, forma di base]
-  let addosso = LIVREA_BASE,
-    voluta = LIVREA_BASE,
+  let addosso = menta ? LIVREA_BASE : null,
+    voluta = addosso,
     presa = null, // il disegno in prestito da livreePronte (niente per la menta)
     tolto = false;
   if (pelle) {
-    for (const nome of ['carrozzeria', 'carrozzeria' + LONTANA])
+    if (!menta) pelle.color.set('#b01010'); // finché il disegno non arriva
+    for (const nome of ['carrozzeria', 'carrozzeria' + LONTANA, ...sole])
       if (copia[nome]) copia[nome].material = pelle;
     gruppo.traverse(o => {
       if (o.isMesh && /^(cerchio_..|ruota_.._lontana)$/.test(o.name)) cerchi.push([o, o.geometry]);
     });
   }
   async function livrea(id, piccola) {
-    const L = livreaDa(id);
+    const L = livreaDa(id, chi);
     voluta = L.id;
     if (!pelle || L.id === addosso) return;
     let disegno = menta,
       nuova = null;
-    if (L.id !== LIVREA_BASE) {
+    if (!menta || L.id !== LIVREA_BASE) {
       const { chiave, attesa } = prendiLivrea(L.id, piccola, renderer);
       nuova = chiave;
       try {
@@ -472,7 +488,9 @@ async function creaVeicolo(chi, def, renderer) {
     }
     const alfa = alfaOra;
     trasparenza(1); // i colori di chi è velato sono copie
+    if (!pelle.map) (pelle.color.set('#ffffff'), (pelle.needsUpdate = true));
     pelle.map = disegno;
+    for (const n of sole) copia[n].visible = L.id.endsWith('-' + n.slice(5));
     if (fari) {
       fari.color.setRGB(...L.fari);
       fari.emissive.setRGB(...L.fari.map(q => q * 0.9));
@@ -493,8 +511,8 @@ async function creaVeicolo(chi, def, renderer) {
     livrea,
     // i valori veri (strumenti.js) sul cruscotto; ora in millisecondi
     strumenti(dati, ora) {
-      if (chi !== 'gt' || !copia.spie) return;
-      if (!cruscotto) vicina.add(...(cruscotto = creaCruscotto(copia.spie)).pezzi);
+      if (!conLivree(chi) || !copia.spie) return;
+      cruscotto ??= creaCruscotto(chi, copia, vicina);
       cruscotto.mostra(dati, ora);
     },
     // dal posto di guida i vetri non si disegnano: la strada si vedrebbe scura, e costano quanto tutto lo schermo
@@ -535,10 +553,10 @@ async function creaVeicolo(chi, def, renderer) {
 }
 
 // un'auto pronta da mettere in scena: il file arriva da solo, intanto il gruppo è vuoto. colori: solo per l'auto di
-// riserva fatta nel codice. livrea: solo per la GT (livree.js); piccola: il disegno leggero, sul telefono e per le auto
+// riserva fatta nel codice. livrea: per la GT e le hypercar (livree.js); piccola: il disegno leggero, sul telefono e per le auto
 // degli altri (in otto, coi disegni grandi, sarebbero 700 MB di memoria della scheda video)
 const telefono = () => matchMedia('(pointer: coarse)').matches;
-export function vestiAuto(chi, renderer, colori = {}, livrea = LIVREA_BASE, piccola = telefono()) {
+export function vestiAuto(chi, renderer, colori = {}, livrea = livreaBase(chi), piccola = telefono()) {
   const def = VEICOLI[chi],
     gruppo = new THREE.Group(),
     occhi = new THREE.Object3D();

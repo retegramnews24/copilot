@@ -1,14 +1,19 @@
-// Binotto GT, le livree della GT: l'elenco del gioco è quello di Blender, i file ci sono e pesano il giusto.
+// Binotto GT, le livree della GT e delle hypercar: l'elenco della GT è quello di Blender, i file ci sono e pesano il giusto.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
   LIVREA_BASE,
   LIVREE,
+  LIVREE_DI,
+  autoDiLivrea,
   disegnoLivrea,
   fotoGrande,
   fotoLivrea,
+  livreaBase,
   livreaDa,
-  livreaEsiste
+  livreaEsiste,
+  livreeDi,
+  uguali
 } from '../public/binotto-gt/livree.js';
 
 const gioco = new URL('../public/binotto-gt/', import.meta.url);
@@ -23,7 +28,7 @@ assert.deepEqual(
 );
 assert.equal(new Set(LIVREE.map(l => l.numero)).size, LIVREE.length, 'due livree con lo stesso numero');
 assert.equal(LIVREE[0].id, LIVREA_BASE);
-for (const { id } of LIVREE) {
+for (const { id } of Object.values(LIVREE_DI).flat()) {
   for (const [file, tetto] of [
     [fotoLivrea(id), 0.02],
     [fotoGrande(id), 0.05],
@@ -39,4 +44,21 @@ for (const { id } of LIVREE) {
 // un nome sconosciuto (app vecchia, memoria rovinata) è la menta
 assert.ok(livreaEsiste('seb') && !livreaEsiste('__proto__') && !livreaEsiste(null));
 assert.equal(livreaDa('chissà').id, LIVREA_BASE);
-console.log('PASS Binotto GT, livree: ' + LIVREE.length + ', file e pesi a posto.');
+// ogni livrea è di un'auto sola, e con quelle di un'altra auto si ha la prima della propria
+const tutte = Object.values(LIVREE_DI).flat();
+assert.equal(new Set(tutte.map(l => l.id)).size, tutte.length);
+assert.deepEqual(
+  livreeDi('f499').map(l => l.numero),
+  [51, 50, 83]
+);
+assert.equal(autoDiLivrea('f499-83'), 'f499');
+assert.ok(
+  livreaEsiste('f499-83', 'f499') && !livreaEsiste('f499-83', 'gt') && !livreaEsiste('menta', 'f499')
+);
+assert.equal(livreaDa('menta', 'f499').id, 'f499-51');
+assert.equal(livreaBase('f499'), 'f499-51');
+assert.deepEqual([livreeDi('muscle'), livreeDi('toString'), livreeDi(null)], [[], [], []]);
+// otto piloti ci stanno sempre
+for (const a in LIVREE_DI) assert.ok(uguali(a) * livreeDi(a).length >= 8, a);
+assert.deepEqual([uguali('gt'), uguali('f499')], [2, 3]);
+console.log('PASS Binotto GT, livree: ' + tutte.length + ', file e pesi a posto.');

@@ -1,15 +1,17 @@
 <!doctype html>
-<!-- Binotto GT: le foto delle auto per il menu (public/binotto-gt/menu-auto.js). ?livrea=<id> per la GT (il file va in
-     public/binotto-gt/livree/) oppure ?auto=<veicolo> (in public/binotto-gt/foto/); il collegamento sotto lo scarica. -->
+<!-- Binotto GT: le foto delle auto per il menu (public/binotto-gt/menu-auto.js). ?livrea=<id> per la GT e le hypercar
+     (il file va in public/binotto-gt/livree/; con &piccola la foto della fila, 400 x 225) oppure ?auto=<veicolo> (in public/binotto-gt/foto/); il collegamento sotto lo scarica. -->
 <meta charset="utf-8">
 <body style="margin:0;background:#556">
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
 import { aspetto, vestiAuto } from './binotto-gt/modelli.js';
-const q = new URLSearchParams(location.search), chi = q.get('auto') || 'gt', livrea = q.get('livrea') || 'menta';
+import { autoDiLivrea } from './binotto-gt/livree.js';
+const q = new URLSearchParams(location.search), livrea = q.get('livrea') || (q.get('auto') ? undefined : 'menta'), chi = q.get('auto') || autoDiLivrea(livrea);
+const [L, H] = q.has('piccola') ? [400, 225] : [800, 427];
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-renderer.setSize(800, 427);
+renderer.setSize(L, H);
 renderer.setClearColor(0, 0);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -24,13 +26,13 @@ await auto.pronta;
 auto.aggiorna({ x: 0, y: 0, z: 0, h: 0, sterzo: 0.25, luci: 0, angolo: 0 });
 auto.gruppo.position.set(0, 0, 0);
 auto.gruppo.rotation.set(0, 0, 0);
-const camera = new THREE.PerspectiveCamera(12.8, 800 / 427, 0.1, 100);
+const camera = new THREE.PerspectiveCamera(12.8, L / H, 0.1, 100);
 camera.position.set(Math.sin(0.72) * lontano, alto + 2.1, Math.cos(0.72) * lontano);
 camera.lookAt(0, alto, -0.1);
 renderer.render(scena, camera);
 const a = document.createElement('a');
 a.href = window.foto = renderer.domElement.toDataURL('image/webp', 0.7);
-a.download = chi === 'gt' ? livrea + '-grande.webp' : chi + '.webp';
+a.download = livrea ? livrea + (q.has('piccola') ? '-foto.webp' : '-grande.webp') : chi + '.webp';
 a.textContent = 'Scarica ' + a.download;
 document.body.append(document.createElement('br'), a);
 </script>

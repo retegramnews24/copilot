@@ -1,6 +1,6 @@
-// Binotto GT: lo schermo e le lucine del cambio della GT nuova, accesi coi valori veri (docs/binotto-gt.md, «Cruscotto
-// vivo»). Nel modello lo schermo ha numeri finti in rilievo (blender/gt_nuova_build.py, «schermo largo»): qui si tolgono e
-// al loro posto va una tela disegnata. I valori li prepara strumenti.js.
+// Binotto GT: lo schermo e le lucine del cambio della GT nuova e delle hypercar, accesi coi valori veri
+// (docs/binotto-gt.md, «Cruscotto vivo»). Nel modello lo schermo ha numeri finti in rilievo (blender/gt_nuova_build.py, «schermo largo»): qui si tolgono e
+// al loro posto va una tela disegnata; nella Ferrari 499P lo schermo sta sul volante e gira con lui. I valori li prepara strumenti.js.
 import * as THREE from 'three';
 import { scriviDelta, scriviTempo } from './giro.js?v=0722dc43dd';
 import { LUCINE } from './strumenti.js?v=310c19739c';
@@ -8,9 +8,7 @@ import { LUCINE } from './strumenti.js?v=310c19739c';
 const NITIDA = 0.75, // la tela è un po' più piccola del disegno: va mandata alla scheda video 20 volte al secondo
   L = 1024,
   H = 475; // punti della tela: come lo schermo del modello, 25 × 11,6 cm
-const POSTO = [0.325, 0.802, 0.436], // centro dello schermo nel modello
-  PIEGA = Math.atan(0.2), // guarda un po' in su
-  OGNI = 50; // millisecondi tra un disegno e l'altro
+const OGNI = 50; // millisecondi tra un disegno e l'altro
 const FONDO = '#04060c',
   BIANCO = '#f4f6fa',
   GRIGIO = '#8d97a8',
@@ -114,10 +112,8 @@ function disegna(g, d) {
 // c'è, il tempo del giro.
 const LR = 512,
   HR = 245,
-  VETRO = [0.138, 0.066],
-  POSTO_R = [-0.135, 0.862, 0.52], // nel modello: telaio((-.135, -.520, .862), (.30, 1, .12))
-  GIRO_R = [-Math.atan(0.12 / Math.hypot(0.3, 1)), Math.atan2(0.3, -1), 0, 'YXZ'];
-function disegnaRacelogic(g, d) {
+  HR_ALTO = 360; // quello della Ferrari è più alto: in fondo c'è anche la velocità
+function disegnaRacelogic(g, d, alto) {
   const testo = (t, x, y, alto, colore, dove, largo) => {
     g.font = `700 ${alto}px system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
     g.textAlign = dove;
@@ -127,7 +123,7 @@ function disegnaRacelogic(g, d) {
   const delta = d.vivo ?? d.delta;
   g.textBaseline = 'middle';
   g.fillStyle = FONDO;
-  g.fillRect(0, 0, LR, HR);
+  g.fillRect(0, 0, LR, alto);
   g.fillStyle = '#c8102e';
   g.fillRect(0, 0, LR, 42);
   testo('RACELOGIC', 14, 23, 28, BIANCO, 'left');
@@ -143,7 +139,112 @@ function disegnaRacelogic(g, d) {
   testo(scriviTempo(delta === null ? d.ultimo : d.tempo), 14, 222, 38, BIANCO, 'left', 236);
   testo('MIGLIORE', LR - 14, 190, 22, GRIGIO, 'right');
   testo(scriviTempo(d.migliore), LR - 14, 222, 38, '#c98bff', 'right', 236);
+  if (alto === HR) return;
+  g.fillStyle = SPENTO;
+  g.fillRect(0, 252, LR, alto - 252);
+  testo(String(d.kmh), 200, 310, 84, BIANCO, 'right');
+  testo('km/h', 212, 326, 30, GRIGIO, 'left');
+  testo(d.settore ? 'SETTORE ' + d.settore : 'SETTORE', LR - 14, 280, 24, GRIGIO, 'right');
+  if (d.delta === null) testo('–', LR - 14, 324, 44, GRIGIO, 'right');
+  else testo(scriviDelta(d.delta), LR - 14, 324, 44, d.delta < 0 ? VERDE : ROSSO, 'right');
 }
+
+// Lo schermo sul volante della Ferrari 499P: 9,3 × 3,6 cm, quindi poche cose e grandi
+const HV = 396;
+function disegnaVolante(g, d) {
+  const testo = (t, x, y, alto, colore = BIANCO, dove = 'center', largo) => {
+    g.font = `700 ${alto}px system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+    g.textAlign = dove;
+    g.fillStyle = colore;
+    g.fillText(t, x, y, largo);
+  };
+  const riquadro = (x, y, l, a, colore, pieno) => {
+    g.beginPath();
+    g.roundRect(x, y, l, a, 10);
+    if (pieno) ((g.fillStyle = colore), g.fill());
+    else ((g.strokeStyle = colore), (g.lineWidth = 4), g.stroke());
+  };
+  const cambia = d.lucine === LUCINE;
+  g.textBaseline = 'middle';
+  g.fillStyle = FONDO;
+  g.fillRect(0, 0, L, HV);
+  riquadro(12, 8, L - 24, 22, SPENTO, true);
+  if (d.quota > 0.02)
+    riquadro(12, 8, (L - 24) * d.quota, 22, cambia ? ROSSO : d.lucine ? GIALLO : VERDE, true);
+
+  // al centro marcia e velocità
+  if (cambia) riquadro(392, 42, 240, 176, ROSSO, true);
+  testo(d.marcia, 512, 136, 190);
+  testo(String(d.kmh), 548, 258, 72, BLU, 'right');
+  testo('km/h', 558, 268, 28, GRIGIO, 'left');
+
+  // ai lati i tempi
+  const delta = d.vivo ?? d.delta;
+  [
+    ['ULTIMO', scriviTempo(d.ultimo), BIANCO, 12, 42],
+    ['MIGLIORE', scriviTempo(d.migliore), '#c98bff', 12, 168],
+    [d.giro ? 'GIRO ' + d.giro : 'GIRO –', scriviTempo(d.tempo), d.buono ? BIANCO : ROSSO, 652, 42],
+    [
+      'DISTACCO',
+      delta === null ? '–' : scriviDelta(delta),
+      delta === null ? GRIGIO : delta < 0 ? VERDE : ROSSO,
+      652,
+      168
+    ]
+  ].forEach(([nome, quanto, colore, x, y]) => {
+    riquadro(x, y, 360, 116, SPENTO);
+    testo(nome, x + 14, y + 24, 26, GRIGIO, 'left');
+    testo(quanto, x + 346, y + 76, 66, colore, 'right', 332);
+  });
+
+  // sotto: aiuti e spie, come sulla GT
+  [
+    ['TC ' + (d.trazione || 'NO'), d.trazione, d.trazione && d.trazioneLavora, GIALLO],
+    [d.abs ? 'ABS' : 'ABS NO', d.abs, d.abs && d.absLavora, GIALLO],
+    ['FRENI ' + d.freni.toFixed(0) + '%', true, false, GRIGIO],
+    ['SCIA', d.scia, d.scia, BLU],
+    [['LUCI', 'ANABB.', 'ABBAGL.'][d.luci] || 'LUCI', d.luci > 0, d.luci > 0, d.luci > 1 ? BLU : VERDE]
+  ].forEach(([scritta, c, lavora, colore], i) => {
+    const x = 12 + i * 202;
+    riquadro(x, 308, 192, 76, c ? colore : SPENTO, lavora);
+    testo(scritta, x + 96, 348, 36, lavora ? FONDO : c ? BIANCO : GRIGIO, 'center', 176);
+  });
+}
+
+// dove stanno schermi e lucine in ogni auto, nelle misure del suo modello. sulVolante: il posto è quello rispetto al perno
+const CRUSCOTTI = {
+  gt: {
+    posto: [0.325, 0.802, 0.436],
+    piega: Math.atan(0.2), // guarda un po' in su
+    vetro: [0.25, 0.116],
+    alto: H,
+    disegna,
+    luci: { quante: LUCINE, passo: 0.0135, alte: 0.0655, raggio: 0.0038 },
+    racelogic: {
+      posto: [-0.135, 0.862, 0.52], // nel modello: telaio((-.135, -.520, .862), (.30, 1, .12))
+      giro: [-Math.atan(0.12 / Math.hypot(0.3, 1)), Math.atan2(0.3, -1), 0, 'YXZ'],
+      vetro: [0.138, 0.066],
+      alto: HR
+    },
+    finti: true // numeri in rilievo nel modello, da togliere
+  },
+  // misure da ferrari_499p_build.py: volante_schermo, volante_led e schermo_vetro
+  f499: {
+    sulVolante: true,
+    posto: [0, 0.034, 0],
+    piega: Math.atan(0.1),
+    vetro: [0.0933, 0.0362],
+    alto: HV,
+    disegna: disegnaVolante,
+    luci: { quante: 14, passo: 0.0056, alte: 0.0287, raggio: 0.0018 },
+    racelogic: {
+      posto: [-0.2796, 0.68, 0.7375],
+      giro: [0, Math.atan2(0.429, -0.595), 0, 'YXZ'],
+      vetro: [0.1368, 0.096],
+      alto: HR_ALTO
+    }
+  }
+};
 
 // la forma delle spie senza i numeri e le lucine finte dello schermo: una volta sola per modello, coi punti in comune
 const ripulite = new WeakMap();
@@ -171,12 +272,14 @@ function senzaFinti(forma, posto) {
   return nuova;
 }
 
-// spie: il pezzo del modello con schermi e tasti (di questa auto sola: la sua forma cambia)
-export function creaCruscotto(spie) {
-  const gruppo = new THREE.Group(),
+// pezzi: quelli di questa auto sola (la forma delle spie cambia); corpo: dove attaccare quello che non gira col volante
+export function creaCruscotto(chi, pezzi, corpo) {
+  const C = CRUSCOTTI[chi],
+    { quante } = C.luci,
+    gruppo = new THREE.Group(),
     tela = document.createElement('canvas');
   tela.width = Math.round(L * NITIDA);
-  tela.height = Math.round(H * NITIDA);
+  tela.height = Math.round(C.alto * NITIDA);
   const g = tela.getContext('2d'),
     immagine = new THREE.CanvasTexture(tela);
   g.scale(NITIDA, NITIDA);
@@ -187,55 +290,60 @@ export function creaCruscotto(spie) {
     m.userData.fisso = true;
     return m;
   };
-  const vetro = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.116), luce({ map: immagine })),
-    punti = new THREE.InstancedMesh(new THREE.CircleGeometry(0.0038, 16), luce({}), LUCINE);
-  const telaR = document.createElement('canvas');
+  const vetro = new THREE.Mesh(new THREE.PlaneGeometry(...C.vetro), luce({ map: immagine })),
+    punti = new THREE.InstancedMesh(new THREE.CircleGeometry(C.luci.raggio, 16), luce({}), quante);
+  const R = C.racelogic,
+    telaR = document.createElement('canvas');
   telaR.width = LR;
-  telaR.height = HR;
+  telaR.height = R.alto;
   const gR = telaR.getContext('2d'),
     immagineR = new THREE.CanvasTexture(telaR);
   immagineR.colorSpace = THREE.SRGBColorSpace;
-  const racelogic = new THREE.Mesh(new THREE.PlaneGeometry(...VETRO), luce({ map: immagineR }));
-  racelogic.rotation.set(...GIRO_R);
-  racelogic.position.set(...POSTO_R).add(new THREE.Vector3(0, 0, 0.0015).applyEuler(racelogic.rotation));
-  gruppo.position.set(...POSTO);
-  gruppo.rotation.set(-PIEGA, Math.PI, 0, 'YXZ'); // verso chi guida
+  const racelogic = new THREE.Mesh(new THREE.PlaneGeometry(...R.vetro), luce({ map: immagineR }));
+  racelogic.rotation.set(...R.giro);
+  racelogic.position.set(...R.posto).add(new THREE.Vector3(0, 0, 0.0015).applyEuler(racelogic.rotation));
+  gruppo.position.set(...C.posto);
+  gruppo.rotation.set(-C.piega, Math.PI, 0, 'YXZ'); // verso chi guida
   gruppo.updateMatrix();
-  spie.geometry = senzaFinti(spie.geometry, gruppo.matrix);
+  if (C.finti) pezzi.spie.geometry = senzaFinti(pezzi.spie.geometry, gruppo.matrix);
   vetro.position.z = 0.0015;
   const m = new THREE.Matrix4(),
-    acceso = COLORI.map(c => new THREE.Color(c)),
+    acceso = Array.from(
+      { length: quante },
+      (_, i) => new THREE.Color(COLORI[Math.floor((i * COLORI.length) / quante)])
+    ),
     spento = new THREE.Color('#0d1016');
-  for (let i = 0; i < LUCINE; i++) {
-    punti.setMatrixAt(i, m.makeTranslation((i - (LUCINE - 1) / 2) * 0.0135, 0.0655, 0.0015));
+  for (let i = 0; i < quante; i++) {
+    punti.setMatrixAt(i, m.makeTranslation((i - (quante - 1) / 2) * C.luci.passo, C.luci.alte, 0.0015));
     punti.setColorAt(i, spento);
   }
   gruppo.add(vetro, punti);
+  (C.sulVolante ? pezzi.volante : corpo).add(gruppo);
+  corpo.add(racelogic);
   g.fillStyle = FONDO;
-  g.fillRect(0, 0, L, H);
+  g.fillRect(0, 0, L, C.alto);
 
   let disegnato = -Infinity,
     volta = 0,
     prima = '';
   return {
-    pezzi: [gruppo, racelogic],
     // ora: millisecondi. Le lucine seguono ogni fotogramma, lo schermo 20 volte al secondo
     mostra(d, ora) {
       // al momento di cambiare lampeggiano tutte
       const buio = d.lucine === LUCINE && ora % 120 > 70,
-        quali = buio ? 0 : d.lucine;
+        quali = buio ? 0 : Math.round((d.lucine * quante) / LUCINE);
       if (String(quali) !== prima) {
         prima = String(quali);
-        for (let i = 0; i < LUCINE; i++) punti.setColorAt(i, i < quali ? acceso[i] : spento);
+        for (let i = 0; i < quante; i++) punti.setColorAt(i, i < quali ? acceso[i] : spento);
         punti.instanceColor.needsUpdate = true;
       }
       if (ora - disegnato < OGNI) return;
       disegnato = ora;
-      disegna(g, d);
+      C.disegna(g, d);
       immagine.needsUpdate = true;
       // il Racelogic una volta su due: 10 al secondo, come quello vero
       if (volta++ % 2) return;
-      disegnaRacelogic(gR, d);
+      disegnaRacelogic(gR, d, R.alto);
       immagineR.needsUpdate = true;
     },
     togli() {

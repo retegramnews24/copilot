@@ -1,15 +1,15 @@
 // Binotto GT, corsa in più giocatori dentro il gioco (docs/binotto-gt.md, «Tappa 2»). Riceve dall'app lo stato della
 // stanza e le posizioni degli altri (binotto-gt-link.js), manda 10 volte al secondo la mia, tiene semaforo, posto in
 // classifica coi nomi, tempo che manca, stanza d'attesa e classifica finale. Tutti hanno la stessa auto, scelta da chi
-// crea la corsa; con la GT ognuno la sua livrea (livree.js). In gara le auto si toccano (contatti.js; richiesta del proprietario, 25 dicembre 2026): per questo
+// crea la corsa; con la GT e le hypercar ognuno la sua livrea (livree.js). In gara le auto si toccano (contatti.js; richiesta del proprietario, 25 dicembre 2026): per questo
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { LIVREA_BASE, livreaDa } from './livree.js?v=10c31cc71e';
-import { vestiAuto } from './modelli.js?v=dd8958f55d';
-import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=ebb02ad904';
-import { defDi, eNuova } from './fisiche.js?v=c9951fa14d';
+import { livreaBase, livreaDa, livreeDi } from './livree.js?v=1404c63f6b';
+import { vestiAuto } from './modelli.js?v=a3dd2fd5ef';
+import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=834cec0f6e';
+import { defDi, eNuova } from './fisiche.js?v=0877ee69c5';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
@@ -21,7 +21,7 @@ import {
   giriDi,
   giriSu,
   nomePista
-} from './circuiti.js?v=12eea7c720';
+} from './circuiti.js?v=fd475cc59f';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate
@@ -93,7 +93,7 @@ export function creaCorsa(opzioni) {
     a = {
       nome: etichetta(pil?.name || 'Pilota', pil?.colori?.scocca),
       colori: pil?.colori || {},
-      livrea: pil?.livrea || LIVREA_BASE,
+      livrea: pil?.livrea || livreaBase(veicolo),
       q: null,
       scarto: { x: 0, z: 0, h: 0 },
       visto: 0,
@@ -143,7 +143,7 @@ export function creaCorsa(opzioni) {
     // chi ha cambiato livrea
     for (const p of s.piloti) {
       const a = altri.get(p.id),
-        livrea = p.livrea || LIVREA_BASE;
+        livrea = p.livrea || livreaBase(veicolo);
       if (a && a.livrea !== livrea) a.disegno.livrea((a.livrea = livrea));
     }
     const azioni = {};
@@ -542,8 +542,8 @@ export function creaCorsa(opzioni) {
       for (const p of s.piloti) {
         const li = document.createElement('li');
         li.textContent = p.name + (p.id === s.creatore ? ' (ha creato la corsa)' : '');
-        if (veicolo === 'gt') {
-          const { nome, numero } = livreaDa(p.livrea);
+        if (livreeDi(veicolo).length) {
+          const { nome, numero } = livreaDa(p.livrea, veicolo);
           li.append(
             Object.assign(document.createElement('small'), { textContent: ' · ' + nome + ' ' + numero })
           );

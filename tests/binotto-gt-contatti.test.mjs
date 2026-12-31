@@ -5,7 +5,7 @@ import { tocco, contatto, prevedi, nelMondo, nellAuto } from '../public/binotto-
 import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/guida.js';
 import { CLASSI, VEICOLI, ELENCO_VEICOLI, nomeVeicolo, veicoloEsiste } from '../public/binotto-gt/veicoli.js';
 
-assert.deepEqual(ELENCO_VEICOLI, ['gt', 'muscle', 'utilitaria', 'berlina', 'furgone']);
+assert.deepEqual(ELENCO_VEICOLI, ['gt', 'muscle', 'utilitaria', 'berlina', 'furgone', 'f499']);
 assert.ok(veicoloEsiste('furgone') && !veicoloEsiste('toString') && !veicoloEsiste(3));
 assert.equal(nomeVeicolo('nave'), 'Porsche GT3');
 // il menu: ogni veicolo in una categoria sola, se no non si potrebbe scegliere

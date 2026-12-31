@@ -400,7 +400,7 @@ export function walletCost(b) {
     // prima: il suo tempo va al record vecchio e non tocca quelli nuovi
     if (b.game === 'binotto-gt') {
       const pista = pistaEsiste(b.pista) ? b.pista : PISTA_BASE;
-      const min = giroMinimo(pista);
+      const min = giroMinimo(pista, b.auto);
       return Number.isInteger(b.score) &&
         b.score >= min &&
         b.score <= Math.max(SCORE_CAP['binotto-gt'], giroMassimo(pista))

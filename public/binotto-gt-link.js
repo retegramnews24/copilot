@@ -22,13 +22,16 @@ const GIOCHI = {
     corsa: 'corsa-binotto-gt',
     cabinati: [0, 1],
     dalVivo: true, // con la pista (c): chi guarda ne vede la pianta (gt-cabinato.js)
-    // la livrea preferita (gioco.js, CHIAVE_LIVREA): il server la dà se non è già presa da due
+    // le livree preferite, una per auto (gioco.js, chiaveLivrea): il server le dà se non sono già prese
     ingresso: () => {
-      try {
-        return '&l=' + encodeURIComponent(JSON.parse(localStorage.getItem('binotto-gt-livrea')) || '');
-      } catch {
-        return '';
-      }
+      const preferite = ['', '-f499'].map(auto => {
+        try {
+          return JSON.parse(localStorage.getItem('binotto-gt-livrea' + auto)) || '';
+        } catch {
+          return '';
+        }
+      });
+      return '&l=' + encodeURIComponent(preferite.filter(Boolean).join(','));
     },
     inoltra: ['urto', 'ora'], // urti tra le auto e orologio della corsa: al gioco interi
     record: d => ({

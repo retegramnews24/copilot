@@ -58,6 +58,30 @@ export const PISTA = {
     ].map(([giri, nm]) => [giri * SU, nm / SU]),
     blocco: 90, // differenziale: quanto le due ruote dietro girano insieme (Nm per rad/s)
     molle: { affonda: 0.03, piega: 0.036, becco: 2.9, rollio: 3.1, smorza: 0.5 }
+  },
+  // la Ferrari 499P: gomme come la GT, molta più aria che schiaccia, motore elettrico davanti
+  f499: {
+    presa: 1.28,
+    dietro: 1.09,
+    picco: 0.125,
+    piccoLungo: 0.105,
+    cala: 0.2,
+    calaDietro: 0.13,
+    calaLungo: 0.24,
+    sterzoMax: 0.5,
+    altezza: 0.4,
+    giuDietro: 0.56,
+    rollioDavanti: 0.6,
+    frenata: 2.3, // freni di carbonio: da forte, col carico dell'aria, le gomme reggono molto più di una GT; piano ci pensa l'ABS
+    ripartizione: 0.55,
+    inerziaRuota: 1.5,
+    inerziaMotore: 0.09,
+    inerziaFolle: 0.15,
+    minimo: 1500,
+    ibrido: { da: 190 / 3.6, quota: 0.4 }, // sopra i 190 km/h (regolamento) 200 dei 500 kW vanno davanti
+    controllo: { quanto: 0.6, svelto: 50 }, // controllo di trazione: con questa coppia quello della GT rincorre e i giri ondeggiano
+    blocco: 90,
+    molle: { affonda: 0.022, piega: 0.024, becco: 3.4, rollio: 3.6, smorza: 0.55 }
   }
 };
 // di base i valori scelti dal proprietario sulla GT (26 dicembre)
@@ -436,6 +460,8 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
       auto.ruote.reduce((t, w) => t + w.carico, 0)
     );
   const davanti = Math.max(D.ripartizione, D.ripartizione + (pesoDavanti - 0.55) * 1.3);
+  // il motore elettrico davanti delle hypercar: entra piano attorno alla sua velocità, la potenza totale non cambia
+  const traina = D.ibrido ? D.ibrido.quota * limita((vel - D.ibrido.da) / 3, 0, 1) : D.davanti;
   let FX = 0,
     FY = 0,
     MZ = 0,
@@ -467,8 +493,10 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
         lat = -forza * qy;
 
       // giri della ruota: motore, freno e strada. La strada si conta «in avanti», se no i conti tremano
-      const quota = d ? D.davanti : 1 - D.davanti;
-      const inerzia = D.inerziaRuota + (quota ? D.inerziaMotore * rapporto * rapporto * quota * 0.5 : 0);
+      const quota = d ? traina : 1 - traina;
+      const inerzia =
+        D.inerziaRuota +
+        (quota && !(d && D.ibrido) ? D.inerziaMotore * rapporto * rapporto * quota * 0.5 : 0);
       let spinge = (quota * allaRuota) / 2;
       if (quota) spinge += limita(D.blocco * (giriPrima[i ^ 1] - giriPrima[i]), -900, 900);
       const cede = (forza * D.raggio * D.raggio) / (D.piccoLungo * base);
@@ -511,8 +539,14 @@ export function passo(auto, c, fondo, dt = PASSO, K = auto.guida) {
   // controllo di trazione leggero: lascia slittare un po', e di più se chi guida sta tenendo il traverso
   const livello = Number(aiuti.trazione || 0);
   const concede = livello > 1 ? 1.2 : 1.9 + 1.4 * limita((auto.traverso - 0.1) / 0.2, 0, 1);
-  const meta = livello && vuoto > concede ? -9 * Math.min(1.5, vuoto - concede) : 4;
-  auto.taglio = limita(auto.taglio + meta * dt, 0.15, 1);
+  if (D.controllo) {
+    // toglie tanta coppia quanto la ruota slitta: si ferma sullo slittamento giusto invece di rincorrerlo
+    const lascia = limita(1 - D.controllo.quanto * (vuoto - concede + 0.7), 0.15, 1);
+    auto.taglio += (lascia - auto.taglio) * Math.min(1, dt * D.controllo.svelto);
+  } else {
+    const meta = livello && vuoto > concede ? -9 * Math.min(1.5, vuoto - concede) : 4;
+    auto.taglio = limita(auto.taglio + meta * dt, 0.15, 1);
+  }
   if (!livello || auto.burnout) auto.taglio = 1;
   auto.slitta = Math.max(...auto.ruote.map(w => w.slitta));
 

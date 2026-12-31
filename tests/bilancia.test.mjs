@@ -24,7 +24,8 @@ const TETTI = {
 };
 const TETTO_CARTELLA = 0.3;
 // File di una pista sola, scaricati dopo la schermata di caricamento
-const TETTO_PISTE = 10.8;
+// 31 dicembre 2026: 11,8 per la prima hypercar (0,95 MB il modello, 0,13 i suoi schermi); ne arrivano altre sette
+const TETTO_PISTE = 11.8;
 // Zona e Lunapark, scaricati piano a Lobby aperta
 const TETTO_PESANTI = 16.7;
 // Moduli precaricati da index.html (npm run precarica)
@@ -39,6 +40,7 @@ const MODELLI = {
   'lobby3d/models/sala-poker.glb': 3.3,
   'lunapark/models/lunapark_lontano.glb': 2.3,
   'binotto-gt/models/gt.glb': 1.8,
+  'binotto-gt/models/f499.glb': 1,
   'lobby3d/models/poker.glb': 1.65,
   'lobby3d/models/roulette.glb': 1.25,
   'lobby3d/models/freccette.glb': 0.83,
@@ -65,7 +67,8 @@ for (const x of giochi) {
   const nome = x.file.includes('/') ? x.file.split('/')[0] : '(file sciolti)';
   cartelle.set(nome, (cartelle.get(nome) || 0) + x.mb);
 }
-for (const [nome, peso] of cartelle) controlla('giochi, cartella ' + nome, peso, TETTI[nome] ?? TETTO_CARTELLA);
+for (const [nome, peso] of cartelle)
+  controlla('giochi, cartella ' + nome, peso, TETTI[nome] ?? TETTO_CARTELLA);
 for (const nome of Object.keys(TETTI))
   assert.ok(cartelle.has(nome), nome + ' non è più nell’elenco: toglierlo da TETTI');
 controlla("giochi all'avvio in tutto", somma(giochi), TETTO_GIOCHI);
@@ -91,7 +94,8 @@ const modelli = readdirSync(pub, { recursive: true })
   .filter(f => f.endsWith('.glb') && !/(^|\/)_prova/.test(f));
 assert.ok(modelli.length > 50, 'modelli non trovati');
 for (const f of modelli) controlla('modello ' + f, mb(f), MODELLI[f] ?? TETTO_MODELLO);
-for (const f of Object.keys(MODELLI)) assert.ok(modelli.includes(f), f + ' non esiste più: toglierlo da MODELLI');
+for (const f of Object.keys(MODELLI))
+  assert.ok(modelli.includes(f), f + ' non esiste più: toglierlo da MODELLI');
 
 console.log(
   `Giochi all'avvio ${somma(giochi).toFixed(2)} MB (${giochi.length} file), piste ${somma(piste).toFixed(2)} MB, moduli precaricati ` +

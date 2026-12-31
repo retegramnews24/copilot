@@ -391,6 +391,9 @@ h1 i {
   overflow: hidden;
   cursor: pointer;
 }
+#riga-livree label[hidden] {
+  display: none;
+}
 #riga-livree label:has(:checked) {
   border-color: #f2c230;
 }

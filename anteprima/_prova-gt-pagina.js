@@ -21,7 +21,8 @@ const COLORI = {
   muscle: '#1f4fa3',
   utilitaria: '#e0b631',
   berlina: '#e9e9ea',
-  furgone: '#5d7f63'
+  furgone: '#5d7f63',
+  f499: '#b01010'
 };
 const parametri = new URLSearchParams(location.search);
 const automatico = parametri.has('pilota');

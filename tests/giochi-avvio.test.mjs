@@ -23,11 +23,13 @@ const ha = (l, nome) => l.some(u => u.split('?')[0] === nome);
 for (const nome of [
   '/binotto-gt/models/casino-monaco.glb',
   '/binotto-gt/models/austin-fuori.png',
+  '/binotto-gt/models/f499.glb',
+  '/binotto-gt/models/f499-abitacolo.webp',
   '/simulator/assets/circuit-3.webp',
   '/sbinno-kart/models/porto.glb',
   '/sbinno-kart/pista-porto.js'
 ])
-  assert.ok(ha(PISTE_FILE, nome), nome + ' è di una pista sola');
+  assert.ok(ha(PISTE_FILE, nome), nome + ' non serve appena si apre il gioco');
 for (const nome of [
   '/binotto-gt/models/gt.glb',
   '/binotto-gt/models/muscle.glb',

@@ -527,6 +527,48 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Pagina di prova:** `anteprima/_prova-gt-auto.html`, l'auto ferma da girare col mouse (anche `?dentro`, `?lontana`, `?luci=1`).
 - **Da provare su un telefono vero**: pesa più di quella di prima, soprattutto da vicino.
 
+## Hypercar (31 dicembre 2026, richiesta del proprietario)
+
+La categoria «Prototipi». La prima è la **Ferrari 499P** del 2026 (codice `f499`): una forma, tre livree, 51 e 50 rosse e 83 gialla.
+Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
+
+- **Copia per il gioco:** `blender/ferrari_499p_esporta.py` scrive `f499.glb` (da vicino circa 138.000 triangoli, da lontano 23.000, su
+  672.000 dell'originale), poi si comprime (0,95 MB). `blender/ferrari_499p_disegni_gioco.py` fa le livree e `f499-abitacolo.webp`.
+  Le ruote escono dritte e il gioco le inclina (`campanatura` in `veicoli.js`): inclinate nel modello, girando ballerebbero.
+- **Dati veri usati:** 500 kW in tutto e 1.030 kg (regolamento; nel gioco 1.150 con pilota e benzina), V6 biturbo di 2.992 cc,
+  motore elettrico davanti. Il carico dell'aria è circa 3,6 volte la resistenza (regolamento: circa 4). L'aderenza delle gomme non è un dato
+  pubblico: è quella della GT. Elettrico davanti solo sopra i 190 km/h e fino a 200 kW: a memoria, da confermare con una fonte.
+- **Tempi, controllati con le qualifiche vere del 2025** (nel gioco: giro ideale calcolato, corretto di quanto la GT del gioco è più lenta di
+  quella vera; non sono giri guidati):
+
+  | Pista | Hypercar vera | GT3 vera | 499P nel gioco |
+  | --- | --- | --- | --- |
+  | Spa | 1:59,6 | 2:17,7 | 1:59,0 |
+  | Bahrain | 1:46,8 | 2:01,7 | 1:46,7 |
+  | Fuji | 1:28,2 | 1:40,0 | 1:28,2 |
+  | Le Mans | 3:23,2 | 3:52 circa | 3:18,0 |
+
+  Velocità massima 332 km/h senza scia (a Le Mans le vere circa 334 in qualifica nel 2025). 0-200 km/h in 6,8 s, la GT 12,3.
+- **Fisica, tutto come la GT ma coi suoi numeri** (richiesta del proprietario): erba, ghiaia, gomme sporche che si puliscono per strada, terra e
+  sassi sulle gomme, cordoli, scia, muretti e urti sono lo stesso codice e contano peso, carico, ruote e ingombri suoi. Misurato
+  contro la GT: da 200 km/h l'erba la ferma in 185 m (GT 216) e la ghiaia in 165 (194), gomme sporche 6% di presa in meno (7%), pulite
+  in circa 330 m come la GT. Di suo ha freni più forti (fino a 2,6 g da 300 km/h, dove l'aria la schiaccia; piano come una GT),
+  prima lunga e un controllo di trazione che toglie coppia quanto basta (`controllo`): quello della GT, qui, faceva ondeggiare i giri.
+- **Livree per auto** (`LIVREE_DI` in `livree.js`): ognuno ha una livrea preferita per la GT e una per la Ferrari
+  (`binotto-gt-livrea-f499`). Con tre livree e otto piloti, in corsa la stessa la possono avere in tre (`uguali`).
+- **Cruscotto:** schermo e 14 lucine sul volante, che girano con lui, e Racelogic coi valori veri (`CRUSCOTTI` in `cruscotto.js`).
+- **Suono** (`v6t` in `motori.js`; richiesta: «fai un ottimo lavoro con i suoni»): calcolato, perché una registrazione della 499P libera da
+  usare non si è trovata (31 dicembre 2026): su Freesound c'è solo un passaggio di Ferrari senza modello e non commerciale, i mod
+  prendono da video protetti. Fatto su come la descrive chi l'ha sentita: voce roca, quasi due tre cilindri uniti (V6 a 120°), sibilo
+  elettrico, fischio in frenata. Quindi due bancate che non suonano uguali, ingranaggi a denti dritti, motore elettrico (forte quando frena e ricarica),
+  turbo, strappo secco nelle cambiate; dall'abitacolo più bassi e più ingranaggi. **Non confrontato con una registrazione vera.**
+  Prova: `tests/binotto-gt-suoni.test.mjs`.
+- **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
+- **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.
+- **Una hypercar nuova:** voce in `VEICOLI` e in `CLASSI.prototipi`, in `PISTA` (`fisica-pista.js`), `LIVREE_DI`, `DISEGNI` (`modelli.js`),
+  `CRUSCOTTI`, la chiave in `binotto-gt-link.js` e le foto con `anteprima/_prova-gt-foto.html?livrea=<id>` (anche con `&piccola`).
+  Prova in corsa: `anteprima/_prova-gt-corsa.html?auto=f499`.
+
 ## Cruscotto vivo (30 dicembre 2026, richiesta del proprietario)
 
 Dall'abitacolo della GT lo schermo mostra i valori veri: prima erano numeri finti del modello.
@@ -586,7 +628,7 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 
 ## Menu con le categorie (30 dicembre 2026, simulazione approvata dal proprietario)
 
-- **Tre categorie in alto:** GT3 (la Porsche GT3), Prototipi («in arrivo», «Gioca» spento finché non ci sono le hypercar), Auto di
+- **Tre categorie in alto:** GT3 (la Porsche GT3), Prototipi (le hypercar, dal 31 dicembre 2026 la Ferrari 499P), Auto di
   serie (Muscle car, Berlina, Utilitaria, Furgone). Poi l'auto, le sue livree, la pista e «Gioca». L'auto scelta si vede in grande
   con peso, trazione e marce. Ogni categoria ricorda la sua ultima auto.
 - **Nome:** la «GT» ora si chiama **Porsche GT3** dappertutto (menu, stanza della corsa, record). Il codice resta `gt`: i record non cambiano.

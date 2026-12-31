@@ -4,6 +4,7 @@
 // Salite e discese vere in quote.js (scripts/quote-piste.mjs); quelle dell'Autodromo, inventate, in autodromo.js.
 // Dal 27 dicembre 2026 anche le due piste lunghe del Nürburgring: intero (Grand Prix e Nordschleife, come la 24 Ore) e
 // Nordschleife da sola, misurate sul rilievo laser e sulle foto aeree (nordschleife.js).
+import { veloce } from './veicoli.js?v=834cec0f6e';
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=adb500ebe3';
 import { ANELLO } from './nordschleife.js?v=18476417b1';
@@ -95,9 +96,11 @@ export const conSalite = id =>
   id === PISTA_BASE || Object.hasOwn(QUOTE, id) || Object.hasOwn(MISURATE, id) || lunga(id);
 // giro più veloce possibile (millisecondi): sull'Autodromo 45 secondi (come prima), sulle altre come una media di
 // 216 km/h, che nessuno tiene davvero (controllo dei giri sul server e dei record, club-wallet.js)
-export function giroMinimo(id) {
-  if (!pistaEsiste(id) || id === 'autodromo') return 45000;
-  return Math.round((PISTE.find(p => p.id === id).km * 1000 * 1000) / 60);
+export function giroMinimo(id, auto) {
+  // le hypercar vere fanno Le Mans a 240 km/h di media: per loro il minimo è un quinto più basso
+  const k = veloce(auto) ? 0.8 : 1;
+  if (!pistaEsiste(id) || id === 'autodromo') return 45000 * k;
+  return Math.round(((PISTE.find(p => p.id === id).km * 1000 * 1000) / 60) * k);
 }
 // giri che si possono scegliere in una gara: sulle piste lunghe uno, due o tre (un giro sono 4-12 minuti)
 export const giriDi = id => (lunga(id) ? [1, 2, 3] : [3, 5, 10]);

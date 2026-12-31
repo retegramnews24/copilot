@@ -1,0 +1,59 @@
+// Binotto GT, il suono delle hypercar (public/binotto-gt/motori.js; docs/binotto-gt.md, «Hypercar»): registrazioni pulite
+// da ripetere, motore e sibili che seguono giri, ruote, freno e turbo.
+import assert from 'node:assert/strict';
+import { MOTORI, NOTA_SIBILO, registraMotore, registraSibilo, sibili } from '../public/binotto-gt/motori.js';
+import { VEICOLI } from '../public/binotto-gt/veicoli.js';
+
+const FS = 22050;
+const forza = d => Math.sqrt(d.reduce((s, y) => s + y * y, 0) / d.length);
+// quanto è forte una nota (Goertzel)
+const nota = (d, f) => {
+  const k = 2 * Math.cos((2 * Math.PI * f) / FS);
+  let a = 0,
+    b = 0;
+  for (const y of d) [a, b] = [y + k * a - b, a];
+  return Math.sqrt(Math.max(0, a * a + b * b - k * a * b)) / d.length;
+};
+const pulita = (d, chi) => {
+  let alto = 0,
+    salto = 0;
+  for (let i = 1; i < d.length; i++) {
+    alto = Math.max(alto, Math.abs(d[i]));
+    salto = Math.max(salto, Math.abs(d[i] - d[i - 1]));
+  }
+  assert.ok(alto < 1 && forza(d) > 0.08, chi + ': volume');
+  assert.ok(Math.abs(d[0] - d.at(-1)) <= salto, chi + ': si ripete senza scatti');
+};
+const M = MOTORI[VEICOLI.f499.motore];
+assert.ok(M.corsa && M.regimi.at(-1) >= VEICOLI.f499.limitatore);
+for (const [k, gas] of [
+  [0, 0],
+  [3, 1],
+  [M.regimi.length - 1, 1]
+])
+  pulita(registraMotore(M, M.regimi[k], gas, FS, 0.6), 'motore a ' + M.regimi[k]);
+{
+  // tre scoppi al giro; e le due bancate, che non suonano uguali, danno anche metà di quella nota: la voce roca
+  const giri = M.regimi[4],
+    d = registraMotore(M, giri, 1, FS, 0.8),
+    scoppi = nota(d, giri / 20),
+    meta = nota(d, giri / 40);
+  assert.ok(scoppi > 0.01 && meta > scoppi * 0.05 && meta < scoppi, 'voce roca: ' + meta + ' su ' + scoppi);
+}
+{
+  const s = registraSibilo([[1, 1, 7]], FS, 3, 1);
+  pulita(s, 'sibilo');
+  assert.ok(nota(s, NOTA_SIBILO) > nota(s, NOTA_SIBILO * 1.3) * 5, 'la nota è la sua');
+}
+const S = x => sibili({ V: 60, giri: 6000, gas: 0, freno: 0, spinta: 0, ...x });
+assert.ok(S({ freno: 1 }).elettrico.g > 5 * S({}).elettrico.g, 'frenando ricarica: fischia');
+assert.ok(S({ gas: 1 }).elettrico.g > S({ gas: 1, V: 45 }).elettrico.g * 2, 'spinge solo sopra i 190 km/h');
+assert.ok(S({ V: 80 }).elettrico.f > S({ V: 40 }).elettrico.f * 1.9, 'la nota segue le ruote');
+assert.equal(S({ V: 0, freno: 1 }).elettrico.g, 0, 'da fermi tace');
+assert.ok(S({ spinta: 1 }).turbo.f > S({ spinta: 0.3 }).turbo.f);
+// la GT e le altre suonano come sempre
+assert.deepEqual(
+  Object.keys(MOTORI).filter(k => MOTORI[k].corsa),
+  ['v6t']
+);
+console.log('PASS Binotto GT, suono delle hypercar: motore, ingranaggi, elettrico e turbo.');

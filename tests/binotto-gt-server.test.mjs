@@ -166,6 +166,14 @@ assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
   assert.equal(sua(2), 'seb', 'liberata, si prende');
   await manda(bruno, { type: 'livrea', id: '__proto__' });
   assert.equal(sua(2), 'seb');
+  // le hypercar hanno le loro, a parte: tre livree, quindi fino a tre piloti l'una
+  const ferrari = id => anna.stato().piloti.find(p => p.id === 'tg:' + id).livree.f499;
+  assert.deepEqual(
+    [1, 2, 11, 12, 13, 14, 15].map(ferrari).sort(),
+    [...Array(3).fill('f499-50'), ...Array(1).fill('f499-83'), ...Array(3).fill('f499-51')].sort()
+  );
+  await manda(bruno, { type: 'livrea', id: 'f499-83' });
+  assert.deepEqual([ferrari(2), sua(2)], ['f499-83', 'seb'], 'quella della GT resta la sua');
   for (const o of ospiti) {
     await room.close(o);
     o.close();
@@ -309,8 +317,9 @@ assert.deepEqual(bruno.sent.at(-1), { type: 'ora', c: 123, v: clock - via2 });
   const x = await entra(21, 'Xeno', '?l=seb'),
     y = await entra(22, 'Ylenia', '?l=seb');
   assert.deepEqual([sua(y, 21), sua(y, 22)], ['seb', 'menta']);
-  bruno = await entra(2, 'Bruno', '?l=gialla');
+  bruno = await entra(2, 'Bruno', '?l=gialla,f499-50');
   assert.equal(sua(bruno, 2), 'seb');
+  assert.equal(bruno.stato().piloti.find(p => p.id === 'tg:2').livree.f499, 'f499-83');
   for (const o of [x, y]) {
     o.close();
     await room.close(o);

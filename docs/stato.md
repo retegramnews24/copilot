@@ -23,7 +23,7 @@ giochi).
 - **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,
   poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Provato
   dal proprietario su `staging`, **su `main` con la 1.1.42**.
-  **Da fare:** le hypercar (qui sotto).
+  Le hypercar: qui sotto.
 - **Hypercar di Binotto GT, categoria «Prototipi» (scelte del proprietario, 30 dicembre 2026):** tutte quelle
   del WEC 2027, una alla volta, col nome vero e **una sola livrea ufficiale per auto** (non dodici come la Porsche). Si comincia dalla
   **Ferrari: una forma sola e tre versioni, 50 e 51 rosse e 83 gialla** (il numero 83 per il 2027 è da confermare). Velocità e carattere come le vere (circa 10-12% più veloci della GT sul giro). Si lavora prima in
@@ -73,7 +73,10 @@ giochi).
     volante con scritte, manettini e schermo pieno, tastiera con simboli accesi, plancia con levette e commutatori, schermo Racelogic girato verso il
     pilota (il nome l'ha chiesto lui), poggiatesta, tubi, cinghie rosse delle porte. Scritte e schermi: `ferrari_499p_scritte.py` disegna
     `textures/f499-abitacolo.png`.
-    Manca ancora la versione leggera per il gioco. Niente pilota, come nella Porsche (scelta del proprietario).
+  - **Nel gioco, su `staging`, dal 31 dicembre 2026** («Passa al gioco»): modello leggero, tre livree, menu, cruscotto vivo, guida, suono, corse
+    online e record; dati e tempi confrontati con le qualifiche vere (`docs/binotto-gt.md`, «Hypercar»). **Da provare dal proprietario:** guida
+    e suono, e il peso su un telefono vero. Poi la prossima hypercar.
+    Niente pilota, come nella Porsche (scelta del proprietario).
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

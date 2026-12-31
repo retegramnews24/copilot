@@ -1,4 +1,4 @@
-// Binotto GT, i cinque veicoli (docs/binotto-gt.md, «Guida nuova»). Solo numeri: ogni veicolo ha peso, trazione, motore,
+// Binotto GT, i veicoli (docs/binotto-gt.md, «Guida nuova»). Solo numeri: ogni veicolo ha peso, trazione, motore,
 // marce, gomme e molle suoi; la guida (guida.js) è la stessa per tutti. Li legge anche il server (nomi e record).
 // sagoma: metri dal centro al muso e alla coda, e larghezza senza specchietti (urti tra le auto, contatti.js).
 const base = {
@@ -202,6 +202,46 @@ export const VEICOLI = {
     occhi: [0.42, 1.62, 0.78],
     sagoma: { davanti: 2.27, dietro: 2.67, largo: 2.04 },
     alto: 1.75
+  },
+  // hypercar del mondiale di durata (docs/binotto-gt.md, «Hypercar»): 500 kW e peso del regolamento
+  f499: {
+    ...base,
+    nome: 'Ferrari 499P',
+    detto: 'velocissima, incollata nelle curve veloci',
+    trazione: 'ibrida', // dietro, e davanti col motore elettrico sopra i 190 km/h (fisica-pista.js)
+    guida: { frenaGira: 1.3, scivolata: 0.3, peso: 0.7 },
+    massa: 1150, // 1.030 kg di regolamento, più chi guida e un po' di carburante
+    inerzia: 1850,
+    a: 1.6,
+    b: 1.548,
+    carreggiata: 1.64,
+    altezza: 0.36,
+    raggio: 0.35,
+    presa: 1.3,
+    dietro: 1.06,
+    deportanza: 3.4, // carico e resistenza tarati sulle qualifiche vere (docs/binotto-gt.md, «Hypercar»)
+    cx: 0.95,
+    coppia: [
+      [1500, 420],
+      [3000, 640],
+      [4500, 760],
+      [5500, 780],
+      [6500, 795],
+      [7300, 742],
+      [8000, 640]
+    ],
+    limitatore: 8000,
+    rapporti: [2.35, 1.92, 1.6, 1.35, 1.15, 0.98, 0.84], // prima lunga: la spinta da fermo è quella che la gomma regge
+    finale: 3.6,
+    cambiata: 0.08,
+    frenata: 1.6,
+    molle: { affonda: 0.016, piega: 0.018, becco: 4.8, rollio: 5, smorza: 0.6 },
+    motore: 'v6t',
+    occhi: [0.144, 0.8, 0.15],
+    volante: 0.0997,
+    campanatura: [0.0524, 0.0401], // ruote inclinate davanti e dietro (radianti): nel modello sono dritte
+    sagoma: { davanti: 2.53, dietro: 2.52, largo: 2.03 },
+    alto: 0.96
   }
 };
 // l'ordine è anche il numero dell'auto nelle fotografie dei cabinati (gt-cabinato.js): i nuovi si aggiungono in fondo
@@ -211,11 +251,11 @@ export const CLASSI = {
   gt3: { nome: 'GT3', auto: ['gt'] },
   prototipi: {
     nome: 'Prototipi',
-    auto: [],
-    attesa: 'Qui ci saranno le hypercar, ognuna con le sue livree.'
+    auto: ['f499']
   },
   serie: { nome: 'Auto di serie', auto: ['muscle', 'berlina', 'utilitaria', 'furgone'] }
 };
+export const veloce = id => CLASSI.prototipi.auto.includes(id); // va più forte: altri limiti sul server
 export const classeDi = id => Object.keys(CLASSI).find(k => CLASSI[k].auto.includes(id));
 export const VEICOLO_BASE = 'gt';
 export const veicoloEsiste = id => typeof id === 'string' && Object.hasOwn(VEICOLI, id);
