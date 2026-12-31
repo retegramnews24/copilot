@@ -64,7 +64,9 @@ giochi).
   - **Ala posteriore della 2026** («Correggi l'ala», 31 dicembre 2026), calcolata insieme dalle foto della 50 e della 51: paratie che partono
     10 cm più avanti, tre tagli stretti e paralleli fino al parafango, lama bassa più lunga di 27 mm, pinna tagliata 6 cm più avanti in basso
     e montante sottile e inclinato. La parte dietro non si vede in nessuna foto 2026: lì vale la guida. Aspetta il suo sì.
-    Mancano ancora: sospensioni complete, pilota, scritte sulle gomme, versione leggera per il gioco.
+  - **Scritte sulle gomme** («come per la porsche»): stesso disegno della GT (`textures/gt-gomma.png`), BINOTTO e SBINNO CORSA gialle col filo
+    d'oro; le ruote di destra hanno una forma loro, così le scritte non escono a specchio.
+    Mancano ancora: sospensioni complete, pilota, versione leggera per il gioco.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

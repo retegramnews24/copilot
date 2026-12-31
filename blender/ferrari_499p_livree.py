@@ -415,6 +415,25 @@ def vesti(o, testo, M):  # colori legati all'oggetto: le tre auto usano la stess
             s.material = nuovo
 
 
+def gomme(R):  # le stesse scritte gialle della GT (textures/gt-gomma.png, rifatto da gt_livree.py): BINOTTO, SBINNO CORSA e il filo vicino al cerchio
+    m = bpy.data.materials['f499_gomma']
+    im = bpy.data.images.get('gt-gomma')
+    if im:
+        bpy.data.images.remove(im)
+    im = bpy.data.images.load(os.path.join(CARTELLA, 'gt-gomma.png'))
+    im.name = 'gt-gomma'
+    con_disegno(m, im)
+    for o in [o for o in R.objects if o.name.startswith('ruota_') and '_gomma' in o.name]:
+        destra, dietro = o.name[7] == 'D', o.name[6] == 'P'
+        if destra:  # la ruota destra e' la sinistra allo specchio: le scritte vogliono una copia sua, girata al dritto
+            o.data = o.data.copy()
+        me = o.data  # posizioni attorno al mozzo, non quelle sull'auto
+        P = np.array([me.vertices[l.vertex_index].co for l in me.loops]) / (1.012 if dietro else 1)  # dietro il fianco sta un dito piu' in fuori
+        fuori = np.concatenate([[p.normal.x > .35] * p.loop_total for p in me.polygons])
+        uv = np.where(fuori[:, None], np.stack([P[:, 1] * (-1 if destra else 1), P[:, 2]], 1) / .72 + .5, 2 / 2048)
+        strato_uv(me).data.foreach_set('uv', uv.astype(np.float32).ravel())
+
+
 def prepara(disegni=('51', '50', '83'), accanto=(('50', -2.6), ('83', -5.2)), rifai=True):
     R = bpy.data.collections['FERRARI_499P']
     fai_visiera(R)
@@ -427,6 +446,7 @@ def prepara(disegni=('51', '50', '83'), accanto=(('50', -2.6), ('83', -5.2)), ri
     if rifai:
         for t in disegni:
             disegna(t)
+    gomme(R)
     pezzi = list(R.objects)
     for t, dx in accanto:
         n = 'FERRARI_499P_' + t
