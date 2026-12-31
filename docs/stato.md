@@ -38,6 +38,9 @@ giochi).
     proprietario; la seconda ha muso e corpo separati, bocca, fiancata scavata, coda vuota, splitter, fondo, pinna, ala, specchietti.
     La terza (31 dicembre 2026) è corretta sulle sue foto: conche nere a goccia sopra le ruote, prese sul cofano, fari a striscia col
     pannello scuro, presa sul tetto a tre bocche, alette, cornice nera del finestrino, specchietti tondi, feritoie nelle paratie.
+    Poi rifatti i tre punti che ha cerchiato: specchietto a scatola, labbro del cofano con sotto il condotto, arco vuoto dietro alla
+    ruota davanti. Ha chiesto di usare direttamente il modello della guida: sconsigliato per la licenza dubbia (repo pubblico); se ne
+    trova uno con licenza sicura si può partire da quello.
     Aspetta il suo sì. Dalle foto, per dopo: volante con schermo e manettini rosso, verde e grigio; cerchi neri a razze (non pieni);
     50 e 51 rosse con fasce gialle, 83 gialla con fasce rosse; tondo bianco col numero sul cofano; ala, paratie e pinna nere. Dopo, a suo comando: ruote, muso e fari,
     fiancate, ala e coda, abitacolo, livree. Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
