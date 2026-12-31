@@ -574,6 +574,9 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   - **Il suono da fuori è approvato («è perfetto», 31 dicembre 2026): non toccarlo.** A bordo «migliorabile, ma ci siamo quasi»: rifatto
     separando note e soffio (c'erano 6 dB di soffio in più e le note alte 6-10 dB sotto; ora entro 1-2 dB a gas aperto) e le cambiate, che nel
     vero calano di 4 dB per 4 centesimi e da noi aprivano un buco di 10-14 dB (il gas a bordo non si stacca più cambiando).
+  - A bordo dai 5.500 giri in su è approvato («agli altri regimi è perfetto»): non toccarlo. Sotto era cupo, perché il timbro seguiva solo i
+    giri: nell'abitacolo vero ci sono risonanze **ferme** (circa 190, 530 e 890 Hz) che ai bassi tengono chiaro il suono. Rifatti i pezzi fino
+    a 4.500 giri, con uno nuovo a 1.700 per il minimo.
   - Scoppiettii nello scarico a ogni cambiata e, più lunghi, in scalata (`crepita`): chiesti dal proprietario.
   Prova: `tests/binotto-gt-suoni.test.mjs`.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
