@@ -426,6 +426,15 @@ for v in muso.data.vertices:
     x, y, z = abs(v.co.x), v.co.y, v.co.z
     v.co.x += math.copysign(.014 * morbido(-1.33, -1.24, y) * morbido(.88, .93, x) * (1 - morbido(.36, .56, z)), v.co.x)
 
+# il cofano motore si liscia: via le piccole onde fra una sezione e l'altra
+bm = bmesh.new()
+bm.from_mesh(corpo.data)
+piani = [v for v in bm.verts if .55 < v.co.y < 2.0 and v.co.z > .38 and .06 < abs(v.co.x) < .50]
+for _ in range(30):
+    bmesh.ops.smooth_vert(bm, verts=piani, factor=.5, use_axis_x=False, use_axis_y=False, use_axis_z=True)
+bm.to_mesh(corpo.data)
+bm.free()
+
 INTERA = BVHTree.FromPolygons([v.co for v in corpo.data.vertices], [p.vertices[:] for p in corpo.data.polygons])
 
 
@@ -647,24 +656,28 @@ FARI = ((2322, 2322, 2323, 2322, 2320, 2318, 2317, 2318, 2316, 2315, 2315, 2375,
         (2018, 2021, 2024, 2027, 2029, 2031, 2032, 2032, 2031, 2029, 2027, 2024, 2021, 2018, 2013, 2009, 2003, 1994, 1979, 1961),
         (1963, 1967, 1971, 1974, 1977, 1980, 1981, 1982, 1982, 1981, 1979, 1977, 1974, 1970, 1965, 1960, 1953, 1947, 1936, 1923))
 FARI_Z = [.14 + .02 * k for k in range(20)]
-SOTTO_ = [([z for z in FARI_Z if z < o_], [-v / 1000 for z, v in zip(FARI_Z, r) if z < o_]) for o_, r in zip(ORLO, FARI)]
-SOPRA_ = [([z for z in FARI_Z if z >= o_], [-v / 1000 for z, v in zip(FARI_Z, r) if z >= o_]) for o_, r in zip(ORLO, FARI)]
 
 
-def riga_dritta(K, V, q):  # retta fra i punti; sotto al primo continua con la stessa pendenza, oltre l'ultimo sta ferma
-    if q < K[0]:
-        return V[0] + (V[1] - V[0]) / (K[1] - K[0]) * max(q - K[0], -.02)
-    for a, b, u, w in zip(K, K[1:], V, V[1:]):
-        if q <= b:
-            return u + (w - u) * (q - a) / (b - a)
-    return V[-1]
+def liscia_(scelta, gx, gz):  # superficie morbida (polinomio in x e z) fra le quote scelte
+    q = [(x, z, -v / 1000) for x, o_, r in zip(FARI_X, ORLO, FARI) for z, v in zip(FARI_Z, r) if scelta(x, z, o_)]
+    base = lambda x, z: [((x - .8) * 5) ** a * ((z - .35) * 5) ** b for a in range(gx + 1) for b in range(gz + 1) if a + b <= max(gx, gz)]
+    k = np.linalg.lstsq(np.array([base(x, z) for x, z, _ in q]), np.array([v for _, _, v in q]), rcond=None)[0]
+    scarti = [abs(float(np.dot(base(x, z), k)) - v) * 1000 for x, z, v in q]
+    print('FARI scarto medio e massimo in mm: %.1f %.1f' % (sum(scarti) / len(scarti), max(scarti))) if DIRE else None
+    return lambda x, z: float(np.dot(base(x, z), k))
+
+
+SOTTO_ = liscia_(lambda x, z, o_: z < o_ - .004, 5, 3)
+SOPRA_ = liscia_(lambda x, z, o_: z > o_ - (.03 if x > .85 else -.004), 4, 4)
 
 
 def faccia(x, z, sopra_):
-    q = [riga_dritta(K, V, max(z, .14) if not sopra_ else z) for K, V in (SOPRA_ if sopra_ else SOTTO_)]
-    dove, u = curva(FARI_X, q, min(x, .96)), morbido(.80, .85, x)
-    if u:  # oltre il pannello il labbro sparisce e la faccia e' una sola
-        dove += u * (curva(FARI_X, [riga_dritta(FARI_Z, [-v / 1000 for v in r], max(z, .14)) for r in FARI], min(x, .96)) - dove)
+    x_, z = min(x, .96), max(z, .14)
+    dove = (SOPRA_ if sopra_ else SOTTO_)(x_, z)
+    if not sopra_:  # verso la ruota il labbro sparisce e la faccia e' una sola
+        o_ = curva(FARI_X, ORLO, min(max(x, .63), .96))
+        u = morbido(.80, .86, x) * morbido(o_ - .06, o_, z)
+        dove += u * (SOPRA_(x_, z) - dove) if u else 0
     return dove + (max(0, x - .96) / .018) ** 2 * .07
 
 
@@ -858,7 +871,7 @@ for lato in (1, -1):
             pelle, e = abs(dove.x), dentro_(y, z)
             ripido = 1.1 + 1.5 * morbido(-.24, -.04, y)  # dolce sul davanti, quasi a gradino sotto alla porta
             a, b = min(parete(y, z), pelle - .004), pelle - ripido * e
-            x = max(a, b) + .006 * math.exp(-abs(a - b) / .009) * min(1, e / .03) if e > 0 else b
+            x = max(a, b) + .013 * math.exp(-abs(a - b) / .024) * min(1, e / .05) if e > 0 else b
             fila.append((bm.verts.new((lato * min(x, 1.15), y, z)), bm.verts.new((lato * 1.2, y, z))))
         g.append(fila)
     A_, B_ = len(YS_) - 1, len(file_z(0)) - 1
@@ -885,9 +898,9 @@ def in_tinta(att):  # il taglio lascia una parete del colore dell'auto
 
 taglia(corpo, in_tinta(attrezzo(di_fianco([(1.75, -.2), (1.75, .125), (1.972, .152), (2.45, .220), (2.7, .255), (2.7, -.2)], -1.2, 1.2))))
 for lato in (1, -1):
-    taglia(corpo, in_tinta(attrezzo(di_fianco([(2.300, .620), (2.4055, .5075), (2.4245, .460), (2.4245, .1), (2.7, .1), (2.7, .62)], lato * .868, lato * 1.2))))
+    taglia(corpo, in_tinta(attrezzo(di_fianco([(2.300, .620), (2.4055, .5075), (2.4245, .460), (2.4245, .1), (2.7, .1), (2.7, .62)], lato * .850, lato * 1.2))))
 # l'orlo della coda: dritto in mezzo, verso il parafango gira in avanti
-giro_ = [(0, 2.396), (.30, 2.396), (.50, 2.394), (.56, 2.391), (.60, 2.385), (.65, 2.368), (.70, 2.343), (.75, 2.308), (.79, 2.281), (.84, 2.259), (.872, 2.250), (.872, 2.60)]
+giro_ = [(0, 2.396), (.30, 2.396), (.50, 2.394), (.56, 2.391), (.60, 2.385), (.65, 2.368), (.70, 2.343), (.75, 2.308), (.79, 2.281), (.835, 2.260), (.850, 2.254), (.850, 2.60)]
 taglia(corpo, in_tinta(attrezzo(prisma([(-x, y) for x, y in giro_[:0:-1]] + giro_, lambda p, t: Vector((p[0], p[1], .05 + .95 * t))))))
 
 for f in corpo.data.polygons:  # sotto al muso, nel vano della ruota davanti, il corpo e' nero
@@ -1325,11 +1338,11 @@ for lato in (1, -1):
     bordo_ = bmesh.ops.contextual_create(bm, geom=[e for e in bm.edges if e.is_boundary])['faces']
     bmesh.ops.inset_region(bm, faces=bordo_, thickness=.0035, depth=0)
     vetro_f = bmesh.ops.extrude_discrete_faces(bm, faces=bordo_)['faces']
-    bmesh.ops.translate(bm, verts=vetro_f[0].verts, vec=(lato * .58 * .010, -.010, 0))
+    bmesh.ops.translate(bm, verts=vetro_f[0].verts, vec=(lato * .58 * .006, -.006, 0))
     vetro_f[0].material_index = 1
     o = pezzo('specchietto', bm, CARBONIO, SPECCHIO, liscio=True)
     netti(o.data, 45)
-    pezzo('aletta_specchietto', di_fianco([(-1.116, .778), (-1.10, .7885), (-1.08, .800), (-1.05, .809), (-1.02, .814), (-.99, .817), (-.942, .8185), (-.942, .795), (-1.05, .785)],
+    pezzo('aletta_specchietto', di_fianco([(-1.116, .778), (-1.10, .7885), (-1.08, .800), (-1.05, .809), (-1.02, .814), (-.99, .817), (-.942, .8185), (-.942, .8045), (-.99, .800), (-1.05, .785)],
                                           lato * .868, lato * .8725), CARBONIO)
     # gambo: una lama sottile che sale inclinata
     bm = bmesh.new()
@@ -1435,7 +1448,7 @@ ys = [-1.235 + .27 * k / 16 for k in range(17)]
 pezzo('tergi_spazzola', di_fianco([(y, vetro_(y) + .012) for y in ys] + [(y, vetro_(y) + .001) for y in ys[::-1]], -.0035, .0035), NERO)
 # fari: una striscia di luce sullo spigolo del muso e sotto il pannello scuro
 FARO = [(.515, .352), (.645, .396), (.80, .449), (.935, .507), (.948, .505), (.952, .470), (.938, .466), (.80, .413), (.645, .366), (.530, .338)]
-SCURO = [(.683, .362), (.80, .398), (.900, .438), (.918, .436), (.924, .410), (.918, .310), (.902, .262), (.865, .241), (.80, .235), (.716, .229), (.706, .240)]
+SCURO = [(.683, .355), (.80, .392), (.900, .431), (.917, .429), (.924, .407), (.918, .310), (.902, .262), (.865, .241), (.80, .235), (.716, .229), (.706, .240)]
 for lato in (1, -1):
     davanti = lambda p, t: Vector((lato * p[0], -2.7 + .72 * t, p[1]))
     lastra('faro_bordo', [(x, z - (.007 if k > 4 else -.002)) for k, (x, z) in enumerate(FARO)], davanti, pelle_muso, NERO, .0012)
