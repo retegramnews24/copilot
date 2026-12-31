@@ -71,6 +71,10 @@ FERRO = materiale('f499_ferro', (.30, .31, .32), .35, .8)
 LAMPADA = materiale('f499_lampada', (.92, .95, 1.0), .1, acceso=.6)
 LUCE_ROSSA = materiale('f499_luce_rossa', (.85, .02, .02), .3, acceso=.8)
 IMBOTTITO = materiale('f499_imbottito', (.50, .43, .33), .8)
+CARBONIO_D = materiale('f499_carbonio_dentro', (.045, .047, .052), .42)  # fibra a vista nell'abitacolo: la trama la mette la livrea
+PANNELLI = materiale('f499_pannelli', (.02, .021, .024), .5)  # scritte dell'abitacolo (textures/f499-abitacolo.png)
+SCHERMI = materiale('f499_schermi', (.01, .012, .016), .15)  # schermi e tasti accesi, stesso disegno
+TURCHESE = materiale('f499_turchese', (.10, .36, .31), .4)
 GIALLO = materiale('f499_giallo', (.72, .52, .04), .45)
 VERDE = materiale('f499_verde', (.03, .42, .10), .4)
 BLU = materiale('f499_blu', (.05, .16, .60), .4)
@@ -1946,6 +1950,24 @@ for lato in (1, -1):
         tubo('chiusura_perno', q - nor * .002, q + nor * .0040, .005, NERO, 16)
 
 # --- ABITACOLO: sedile, volante, plancia, schermo, barra, estintori, specchietto. Quote della guida; il volante e' quello vero, dalle foto
+# posti nel disegno delle scritte (4096 punti, dal basso): inizio, misure, poi a che quote corrisponde
+ATLANTE = {'volante': (0, 0, 2800, 2432, -.095, -.085, .095, .080), 'schermo': (0, 2440, 2240, 840, -.048, .016, .048, .052), 'tasti': (2808, 0, 1280, 1280, 0, 0, 4, 4),
+           'racelogic': (2808, 1300, 1280, 898, .07, .632, .93, .728), 'plancia': (2808, 2220, 1280, 906, .148, .427, .398, .604)}
+
+
+def foglio(nome, contorno, posto, dove, mat):  # figura piana con il suo pezzo di disegno: contorno nelle quote del riquadro
+    px, py, pw, ph, u0, v0, u1, v1 = ATLANTE[dove]
+    bm = bmesh.new()
+    strato = bm.loops.layers.uv.new('trama')
+    f = bm.faces.new([bm.verts.new(posto(u, v)) for u, v in contorno])
+    for l, (u, v) in zip(f.loops, contorno):
+        l[strato].uv = ((px + (u - u0) / (u1 - u0) * pw) / 4096, (py + (v - v0) / (v1 - v0) * ph) / 4096)
+    me = bpy.data.meshes.new(nome)
+    bm.to_mesh(me)
+    bm.free()
+    return rete(nome, me, mat)
+
+
 def scatole(nome, mat, *lista, smusso=.003):
     bm = bmesh.new()
     for a, b in lista:
@@ -1984,9 +2006,10 @@ for y, z, ny, nz, L, wb, wt in morbida_(SEDILE, 5):
 for a, b in zip(sez, sez[1:]):
     for k in range(len(a) - 1):
         bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
-o = pezzo('sedile', bm, IMBOTTITO, liscio=True)
+o = pezzo('sedile', bm, CARBONIO_D, IMBOTTITO, liscio=True)
 m = o.modifiers.new('s', 'SOLIDIFY')
 m.thickness, m.offset = .009, 0
+m.material_offset, m.material_offset_rim = 1, 0  # imbottito verso il pilota, guscio in fibra dietro e sul bordo
 # cinture: due spalline che escono dalle feritoie, due laterali, una in mezzo e la fibbia
 for x0, x1 in ((.068, .118), (.220, .170)):
     bm = bmesh.new()
@@ -2020,9 +2043,11 @@ def piastra(nome, contorno, y0, y1, mat, smusso=.002):
 
 
 meta = [(0, .070), (.050, .069), (.074, .060), (.086, .040), (.084, .010), (.078, -.020), (.066, -.052), (.044, -.074), (0, -.077)]
-piastra('volante', giro(meta + [(-u, w) for u, w in meta[-2:0:-1]], 4), -.022, 0, CARBONIO, .004)
+piastra('volante', giro(meta + [(-u, w) for u, w in meta[-2:0:-1]], 4), -.022, 0, CARBONIO_D, .004)
+CONTORNO_V = [(u * .945, w * .94) for u, w in giro(meta + [(-u, w) for u, w in meta[-2:0:-1]], 4)]
+foglio('volante_scritte', CONTORNO_V, lambda u, w: sul_volante(u, w, .0004), 'volante', PANNELLI)
 piastra('volante_schermo_cornice', angoli([(-.050, .012), (.050, .012), (.053, .056), (-.053, .056)], .004), 0, .0030, NERO, .001)
-piastra('volante_schermo', angoli([(-.045, .016), (.045, .016), (.048, .052), (-.048, .052)], .002), .0030, .0036, SCHERMO, 0)
+foglio('volante_schermo', [(-.045, .016), (.045, .016), (.048, .052), (-.048, .052)], lambda u, w: sul_volante(u, w, .0034), 'schermo', SCHERMI)
 for v in (1, -1):  # impugnature
     bm = bmesh.new()
     sez = []
@@ -2034,7 +2059,7 @@ for v in (1, -1):  # impugnature
         sez.append([bm.verts.new(sul_volante(v * (u + t.y * r * .85 * math.cos(q)), w - t.x * r * .85 * math.cos(q), -.010 + r * math.sin(q))) for q in (Z_ * k / 16 for k in range(16))])
     cuci(bm, sez)
     pezzo('volante_presa', bm, NERO, liscio=True)
-    piastra('volante_paletta', [(v * a, b) for a, b in ((.040, -.010), (.100, .004), (.104, .034), (.050, .034))], -.036, -.033, CARBONIO, .001)
+    piastra('volante_paletta', [(v * a, b) for a, b in ((.040, -.010), (.100, .004), (.104, .034), (.050, .034))], -.036, -.033, CARBONIO_D, .001)
 
 
 def manopole(nome, mat, *lista):  # u, w, raggio, sporgenza
@@ -2044,39 +2069,91 @@ def manopole(nome, mat, *lista):  # u, w, raggio, sporgenza
     pezzo(nome, bm, mat)
 
 
-manopole('volante_ghiere', CERCHIO, *[(v * u, w, .0068, .003) for v in (1, -1) for u, w in ((.067, .054), (.072, .037), (.071, .020), (.069, .003))], (0, -.024, .0125, .004))
-manopole('volante_tasti', NERO, *[(v * u, w, .0048, .0058) for v in (1, -1) for u, w in ((.067, .054), (.072, .037), (.071, .020), (.069, .003))])
-manopole('volante_manettini', NERO, (0, -.024, .0095, .014), (.036, -.008, .0075, .010), (-.036, -.008, .0075, .010))
-manopole('volante_giallo', GIALLO, (0, -.024, .0055, .0146))
-manopole('volante_rosso', ROSSO, (-.032, -.034, .0085, .013), (.056, -.014, .0050, .008), (-.056, -.014, .0050, .008))
-manopole('volante_verde', VERDE, (.018, -.050, .0085, .013), (.040, .0615, .0024, .0012), (.034, .062, .0024, .0012))
-manopole('volante_grigio', BIANCO, (-.012, -.055, .0085, .013), (.044, -.034, .0070, .011), *[(.028 - .0066 * k, .0625, .0022, .0012) for k in range(9)])
-manopole('volante_led', LUCE_ROSSA, (-.034, .062, .0024, .0012), (-.040, .0615, .0024, .0012))
+# posizioni lette dalla foto del volante vero: quattro tasti per lato, in mezzo il selettore a 12 scatti, sotto tre manettini con l'aletta
+TASTI_V = [(v * u, w) for v in (1, -1) for u, w in ((.067, .054), (.072, .037), (.071, .020), (.069, .003), (.056, -.040))]
+manopole('volante_ghiere', CERCHIO, *[(u, w, .0066, .0028) for u, w in TASTI_V])
+manopole('volante_tasti', NERO, *[(u, w, .0047, .0058) for u, w in TASTI_V])
+manopole('volante_led', LUCE, *[(-.0365 + .0056 * k, .0625, .0017, .0010) for k in range(14)], *[(v * .0568, w, .0014, .0010) for v in (1, -1) for w in (.046, .039, .032)])
+
+
+def zigrinata(nome, mat, u, w, r, su, denti=16, alza=0):  # manopola con i denti
+    bm = bmesh.new()
+    cuci(bm, [[bm.verts.new(sul_volante(u + r * k_ * (1 if k % 4 < 2 else .88) * math.cos(Z_ * k / (4 * denti)), w + r * k_ * (1 if k % 4 < 2 else .88) * math.sin(Z_ * k / (4 * denti)), alza + e)) for k in range(4 * denti)]
+              for e, k_ in ((0, 1), (su * .85, 1), (su, .90))])
+    return pezzo(nome, bm, mat)
+
+
+zigrinata('volante_selettore', NERO, 0, -.026, .0125, .0125, 20)
+foglio('volante_centro', [(.0092 * math.cos(Z_ * k / 32), -.026 + .0092 * math.sin(Z_ * k / 32)) for k in range(32)], lambda u, w: sul_volante(u, w, .0128), 'volante', PANNELLI)
+for v in (1, -1):
+    zigrinata('volante_manettino', NERO, v * .049, -.018, .0070, .0100, 9)
+    for mat, u, w in ((ROSSO, .0785, -.005), (BIANCO, .0725, -.028)):  # rotelle che spuntano sul bordo, girano con il pollice
+        bm = bmesh.new()
+        cuci(bm, [[bm.verts.new(sul_volante(v * (u + a), w + r * (1 if k % 4 < 2 else .84) * math.cos(Z_ * k / 56), -.004 + r * (1 if k % 4 < 2 else .84) * math.sin(Z_ * k / 56))) for k in range(56)] for a, r in ((-.0050, .0085), (-.0042, .0095), (.0042, .0095), (.0050, .0085))])
+        pezzo('volante_rotella', bm, mat)
+for mat, u, w, gira in ((VERDE, -.039, -.047, .5), (BIANCO, -.010, -.055, -.35), (ROSSO, .021, -.045, .9)):  # manettini con l'aletta
+    manopole('volante_manettino', mat, (u, w, .0088, .0050))
+    aletta = [(.0100, .0022), (.0085, .0030), (-.0075, .0026), (-.0090, 0), (-.0075, -.0026), (.0085, -.0030), (.0100, -.0022)]
+    pezzo('volante_manettino', prisma([(u + a * math.sin(gira) + b * math.cos(gira), w + a * math.cos(gira) - b * math.sin(gira)) for a, b in aletta], lambda p, t: sul_volante(p[0], p[1], .004 + .0115 * t)), mat, smusso=.0008)
 for q, b, r in ((-.690, -.720, .028), (-.715, -.790, .019)):
     tubo('piantone', (VX, q, .604), (VX, b, .598), r, CERCHIO, 24)
 pezzo('volante_cavo', di_fianco([(-.700, .520), (-.690, .520), (-.700, .470), (-.712, .470)], VX - .012, VX + .012), NERO)
 
 # plancia: pannello dei tasti al centro e quello degli interruttori a destra
-scatole('plancia', CARBONIO, ((-.400, -.7705, .425), (-.004, -.745, .602)))
+scatole('plancia', CARBONIO_D, ((-.400, -.7705, .425), (-.004, -.745, .606)))
 scatole('tastiera', NERO, ((-.143, -.746, .442), (-.012, -.740, .568)))
-COL = (VERDE, VERDE, VERDE, BLU, BLU, BLU, BLU, BLU, CERCHIO, CERCHIO, BLU, CERCHIO, GIALLO, CERCHIO, CERCHIO, GIALLO)
-for mat in dict.fromkeys(COL):
-    scatole('tasti', mat, *[((-.0355 - .027 * (k % 4), -.741, .5395 - .030 * (k // 4)), (-.0145 - .027 * (k % 4), -.7355, .5615 - .030 * (k // 4))) for k in range(16) if COL[k] is mat], smusso=.0015)
-for nome, mat, lista in (('interruttori', FERRO, ((-.235, .480, .008), (-.262, .462, .008), (-.172, .500, .007), (-.352, .540, .008), (-.375, .520, .006))),
-                         ('interruttori', ROSSO, ((-.334, .528, .013),)), ('interruttori', VERDE, ((-.172, .535, .009), (-.292, .472, .009))),
-                         ('interruttori', GIALLO, ((-.205, .470, .009), (-.338, .470, .009))), ('interruttori', NERO, ((-.245, .535, .015),))):
+scatole('tasti', NERO, *[((-.0355 - .027 * (k % 4), -.741, .5395 - .030 * (k // 4)), (-.0145 - .027 * (k % 4), -.7355, .5615 - .030 * (k // 4))) for k in range(16)], smusso=.0015)
+for k in range(16):  # simbolo acceso su ogni tasto; il pilota guarda verso -y, quindi la sua destra e' -x
+    x0, z0 = -.0145 - .027 * (k % 4), .5395 - .030 * (k // 4)
+    foglio('tasti_simboli', [(k % 4 + a, 3 - k // 4 + b) for a, b in angoli([(.09, .09), (.91, .09), (.91, .91), (.09, .91)], .14)], lambda u, v, k=k, x0=x0, z0=z0: Vector((x0 - .021 * (u - k % 4), -.7353, z0 + .022 * (v - 3 + k // 4))), 'tasti', SCHERMI)
+foglio('plancia_scritte', [(.150, .429), (.396, .429), (.396, .602), (.150, .602)], lambda u, v: Vector((-u, -.7447, v)), 'plancia', PANNELLI)
+
+
+def pomelli(nome, mat, *lista, fondo=-.7447, n=20):  # tondi sulla plancia: x, z, raggio, sporgenza
     bm = bmesh.new()
-    for x, z, r in lista:
-        cuci(bm, [[bm.verts.new((x + r * k_ * math.cos(Z_ * k / 16), y, z + r * k_ * math.sin(Z_ * k / 16))) for k in range(16)] for y, k_ in ((-.746, 1), (-.734, 1), (-.731, .8))])
-    pezzo(nome, bm, mat)
-# schermo dei commissari a destra, girato verso il pilota
-a_, b_ = Vector((-.332, -.842, 0)), Vector((-.292, -.688, 0))
+    for x, z, r, su in lista:
+        cuci(bm, [[bm.verts.new((x + r * k_ * math.cos(Z_ * k / n), fondo + e, z + r * k_ * math.sin(Z_ * k / n))) for k in range(n)] for e, k_ in ((0, 1), (su * .75, 1), (su, .8))])
+    return pezzo(nome, bm, mat)
+
+
+pomelli('plancia_viti', FERRO, *[(x, z, .0052, .0030) for x in (-.158, -.272, -.388) for z in (.594, .436)])
+pomelli('interruttori', CERCHIO, (-.172, .540, .0125, .003), (-.235, .474, .0095, .0035), (-.205, .474, .0095, .0035), (-.262, .474, .0095, .0035), (-.292, .474, .0095, .0035), (-.330, .540, .0185, .003), (-.366, .546, .0075, .003), (-.386, .546, .0075, .003))
+pomelli('interruttori', VERDE, (-.172, .540, .0095, .012))
+pomelli('interruttori', NERO, (-.366, .546, .0055, .009), (-.386, .546, .0055, .009))
+pomelli('interruttori', ROSSO, (-.330, .540, .0125, .017))
+for a, b in ((-1, 1), (1, 1), (0, -1)):  # collare rosso attorno all'interruttore generale
+    pezzo('interruttori', prisma([(-.330 + (.0165 + e) * math.cos(q), .540 + (.0165 + e) * math.sin(q)) for e, giro_ in ((0, 1), (.0025, -1)) for q in [math.atan2(b, a * 1.2) + giro_ * (k / 6 - .5) * 1.5 for k in range(7)]], lambda p, t: Vector((p[0], -.7447 + .014 * t, p[1]))), ROSSO)
+for x, piega in ((-.205, .5), (-.235, .5), (-.262, -.5), (-.292, .5)):  # levette
+    tubo('levette', (x, -.742, .474), (x, -.7355, .474), .0052, FERRO, 6)
+    a, b = Vector((x, -.7365, .474)), Vector((x, -.7365 + .021 * math.cos(piega), .474 + .021 * math.sin(piega)))
+    tubo('levette', a, b, .0021, FERRO, 10)
+    capsula_ = bmesh.new()
+    bmesh.ops.create_uvsphere(capsula_, u_segments=12, v_segments=8, radius=.0036)
+    bmesh.ops.translate(capsula_, verts=capsula_.verts, vec=b)
+    pezzo('levette', capsula_, FERRO, liscio=True)
+for x, z, gira, r in ((-.245, .538, .5, .0150), (-.345, .474, -.7, .0130)):  # commutatori con l'aletta
+    pomelli('commutatori', NERO, (x, z, r, .006))
+    aletta = [(r * 1.05, .0024), (r * .85, .0042), (-r * .85, .0036), (-r * .95, 0), (-r * .85, -.0036), (r * .85, -.0042), (r * 1.05, -.0024)]
+    pezzo('commutatori', prisma([(x + a * math.sin(gira) + b * math.cos(gira), z + a * math.cos(gira) - b * math.sin(gira)) for a, b in aletta], lambda p, t: Vector((p[0], -.7400 + .013 * t, p[1]))), TURCHESE, smusso=.001)
+# schermo dei tempi a destra, girato verso il pilota: cassa con la cima curva, luci sopra e cornice
+# guarda dritto agli occhi del pilota, che stanno circa a (.144, -.15, .80)
+guarda = (Vector((.144, -.15, 0)) - Vector((-.285, -.745, 0))).normalized()
+a_, b_ = (Vector((-.285, -.745, 0)) + Vector((guarda.y, -guarda.x, 0)) * .0795 * v for v in (1, -1))
 lungo_, verso = (b_ - a_), Vector(((b_ - a_).y, -(b_ - a_).x, 0)).normalized()
-for nome, mat, m0, m1, z0, z1, s0, s1 in (('schermo_cassa', NERO, 0, 1, .616, .750, -.008, .008), ('schermo_vetro', SCHERMO, .07, .93, .632, .728, .008, .0088)):
-    pezzo(nome, prisma(angoli([(m0, z0), (m1, z0), (m1, z1), (m0, z1)], .0001 if mat is SCHERMO else .012, 4), lambda p, t: a_ + lungo_ * p[0] + verso * (s0 + (s1 - s0) * t) + Vector((0, 0, p[1]))), mat)
-tubo('schermo_perno', (-.312, -.765, .625), (-.312, -.780, .60), .012, FERRO)
+su_schermo = lambda m_, z, e: a_ + lungo_ * m_ + verso * e + Vector((0, 0, z))
+cima = [(1 - k / 10, .750 + .009 * math.sin(math.pi * k / 10) ** .7) for k in range(11)]
+pezzo('schermo_cassa', prisma([(0.03, .612), (.97, .612), (1, .618)] + cima + [(0, .618)], lambda p, t: su_schermo(p[0], p[1], -.012 + .020 * t)), NERO, smusso=.004)
+pezzo('schermo_cornice', prisma(angoli([(.045, .627), (.955, .627), (.955, .733), (.045, .733)], .0001), lambda p, t: su_schermo(p[0], p[1], .0075 + .0015 * t)), CERCHIO)
+foglio('schermo_vetro', [(.07, .632), (.93, .632), (.93, .728), (.07, .728)], lambda u, v: su_schermo(u, v, .0093), 'racelogic', SCHERMI)
+for mat, quali in ((VERDE, (0, 1, 2, 3)), (GIALLO, (4, 5, 6)), (ROSSO, (7, 8, 9))):
+    bm = bmesh.new()
+    for k in quali:
+        c0, r = (.23 + .06 * k, .7435 + .004 * math.sin(math.pi * (.23 + .06 * k))), .0022
+        cuci(bm, [[bm.verts.new(su_schermo(c0[0] + r * f * math.cos(Z_ * j / 10) / .159, c0[1] + r * f * math.sin(Z_ * j / 10), e)) for j in range(10)] for e, f in ((.007, 1), (.0092, 1), (.0100, .6))])
+    pezzo('schermo_led', bm, mat)
+tubo('schermo_perno', (-.285, -.754, .600), (-.285, -.754, .625), .010, FERRO)
 # sul ripiano: antenna con il quadratino chiaro, condotto a sinistra, telecamera
-scatole('antenna', CARBONIO, ((-.287, -1.087, .630), (-.150, -.992, .640)), ((-.262, -1.072, .636), (-.172, -1.004, .652)), smusso=.006)
+scatole('antenna', CARBONIO_D, ((-.287, -1.087, .630), (-.150, -.992, .640)), ((-.262, -1.072, .636), (-.172, -1.004, .652)), smusso=.006)
 scatole('antenna_bianca', BIANCO, ((-.236, -1.062, .650), (-.198, -1.024, .672)), smusso=.002)
 scatole('telecamera', NERO, ((-.329, -.956, .632), (-.300, -.888, .685)), smusso=.004)
 tubo('telecamera', (-.314, -.956, .670), (-.314, -.972, .670), .013, FERRO, 20)
@@ -2086,26 +2163,56 @@ dentro_c = morbida_([(.110, -1.165), (.160, -1.130), (.205, -1.060), (.245, -.95
 pezzo('condotto', prisma(fuori_ + dentro_c[::-1], lambda p, t: Vector((p[0], p[1], .630 + .020 * t))), NERO, smusso=.003)
 # fascia parasole: il bordo scuro in cima al parabrezza, dietro al vetro
 FASCIA = [(-.352, -.790), (-.330, -.880), (-.240, -.945), (-.120, -.975), (0, -.985), (.120, -.975), (.240, -.945), (.330, -.880), (.352, -.790), (.320, -.730), (.200, -.800), (0, -.850), (-.200, -.800), (-.320, -.730)]
-lastra('parasole', giro(FASCIA, 4), lambda p, t: Vector((p[0], p[1], .64 + .6 * t)), pelle_vetri, CARBONIO, -.002)
+lastra('parasole', giro(FASCIA, 4), lambda p, t: Vector((p[0], p[1], .64 + .6 * t)), pelle_vetri, CARBONIO_D, -.002)
 # specchietto interno
 pezzo('specchietto_dentro', prisma(angoli([(-.119, .797), (.090, .797), (.090, .860), (-.119, .860)], .012), lambda p, t: Vector((p[0], -.722 + .028 * t + (p[0] + .015) * .18, p[1]))), NERO, smusso=.004)
 pezzo('specchietto_vetro', prisma(angoli([(-.106, .806), (.077, .806), (.077, .851), (-.106, .851)], .006), lambda p, t: Vector((p[0], -.694 + .0008 * t + (p[0] + .015) * .18, p[1]))), SPECCHIO)
 tubo('specchietto_asta', (-.012, -.722, .850), (-.012, -.760, .905), .006, CARBONIO, 10)
 # barra gialla di protezione fra pilota e passeggero, poi la cassa nera fino alla paratia
 pezzo('barra', prisma(angoli([(-.092, .603), (-.018, .603), (-.018, .669), (-.080, .669)], .008), lambda p, t: Vector((p[0] - .012 * t, -.678 + .314 * t, p[1]))), GIALLO, smusso=.002)
-pezzo('cassa', di_fianco([(-.362, .608), (.018, .608), (.018, .747), (-.232, .747), (-.300, .690), (-.362, .660)], -.147, -.026), CARBONIO, smusso=.006)
+pezzo('cassa', di_fianco([(-.362, .608), (.018, .608), (.018, .747), (-.232, .747), (-.300, .690), (-.362, .660)], -.147, -.026), CARBONIO_D, smusso=.006)
 tubo('barra_perno', (-.055, -.640, .668), (-.055, -.640, .684), .006, FERRO, 12)
 cavo('cavo_radio', [(-.060, -.640, .680), (-.110, -.690, .665), (-.120, -.735, .560), (-.128, -.700, .455), (-.118, -.560, .430)], .0045, NERO, 8)
 # bombole e cavi dal lato del passeggero
 tubo('bombola', (-.201, -.118, .433), (-.201, -.118, .722), .046, NERO, 36)
 tubo('bombola_testa', (-.201, -.118, .722), (-.201, -.118, .809), .0465, ROSSO, 36)
-scatole('mensola', CARBONIO, ((-.365, -.232, .425), (-.128, .018, .4385)), ((-.340, -.185, .640), (-.147, -.050, .655)))
+scatole('mensola', CARBONIO_D, ((-.365, -.232, .425), (-.128, .018, .4385)), ((-.340, -.185, .640), (-.147, -.050, .655)))
 tubo('estintore', (-.312, -.300, .366), (-.186, -.300, .366), .052, CERCHIO, 36)
 tubo('cilindro_plancia', (-.172, -.780, .372), (-.172, -.690, .372), .040, NERO, 32)
 tubo('cilindro_plancia', (-.172, -.690, .372), (-.172, -.640, .372), .030, FERRO, 32)
 for dx in (-.014, .014):
     cavo('cavi', [(-.300 + dx, -.755, .250), (-.262 + dx, -.700, .290), (-.215 + dx, -.600, .312), (-.209 + dx, -.500, .310), (-.206 + dx, -.420, .318), (-.236 + dx, -.330, .385), (-.300 + dx, -.260, .372)], .0085, NERO)
 tubo('cavi_giunto', (-.209, -.545, .311), (-.209, -.455, .312), .026, ROSSO, 20)
+# bordo del ripiano con la cucitura, cupola in mezzo, poggiatesta ad arco, pannelli delle porte con la cinghia rossa, tubi lungo i fianchi
+tubo('ripiano_bordo', (-.396, -.800, .628), (.396, -.800, .628), .0065, NERO, 16)
+scatole('ripiano_cucitura', BIANCO, *[((-.388 + .0125 * k, -.8130, .6322), (-.381 + .0125 * k, -.8118, .6328)) for k in range(62)], smusso=0)
+bm = bmesh.new()
+bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=1)
+for v in bm.verts:
+    v.co = (v.co.x * .058, -1.120 + v.co.y * .058, .628 + v.co.z * .026)
+pezzo('ripiano_cupola', bm, NERO, liscio=True)
+arco = [(.144 + .178 * math.cos(math.pi * k / 24), .725 + .165 * math.sin(math.pi * k / 24)) for k in range(25)]
+pezzo('poggiatesta', prisma([(.322, .590)] + arco + [(-.034, .590)], lambda p, t: Vector((p[0], .024 - .016 * t, p[1]))), CARBONIO_D, smusso=.005)
+dentro_a = [(.144 + (x - .144) * .93, .725 + (z - .725) * .92) for x, z in arco]
+pezzo('poggiatesta_bordo', prisma([(.322, .590)] + arco + [(-.034, .590), (-.022, .590)] + dentro_a[::-1] + [(.310, .590)], lambda p, t: Vector((p[0], .010 - .010 * t, p[1]))), NERO, smusso=.003)
+pezzo('poggiatesta_cuscino', prisma(angoli([(.052, .650), (.236, .650), (.222, .800), (.066, .800)], .022), lambda p, t: Vector((p[0], .012 - .046 * t, p[1]))), IMBOTTITO, smusso=.012)
+for v in (1, -1):
+    scatole('porta_dentro', CARBONIO_D, ((min(v * .398, v * .408), -.700, .528), (max(v * .398, v * .408), -.035, .690)), smusso=.004)
+    tubo('porta_cinghia', (v * .392, -.655, .590), (v * .392, -.075, .622), .0032, ROSSO, 10)
+    for y, z in ((-.660, .590), (-.070, .622)):
+        scatole('porta_attacchi', FERRO, ((min(v * .386, v * .400), y - .020, z - .011), (max(v * .386, v * .400), y + .020, z + .011)), smusso=.004)
+    cavo('porta_maniglia', [(v * .398, -.520, .664), (v * .384, -.505, .664), (v * .380, -.440, .664), (v * .384, -.375, .664), (v * .398, -.360, .664)], .0060, NERO)
+for dz in (0, -.0185):
+    cavo('tubi_fianco', [(.352, -.800, .652 + dz), (.378, -.768, .642 + dz), (.387, -.735, .590 + dz), (.3885, -.690, .528 + dz), (.3890, -.600, .505 + dz), (.3890, -.300, .496 + dz), (.3885, -.020, .490 + dz), (.3885, .022, .489 + dz)], .0072, CARBONIO, 12)
+cavo('tubi_fianco', [(-.345, -.812, .690), (-.374, -.790, .688), (-.386, -.745, .655), (-.388, -.730, .590), (-.388, -.735, .500), (-.380, -.765, .452)], .0088, CARBONIO, 12)
+for q in (muso, corpo):  # pareti dell'abitacolo in fibra a vista; anche quelle vicino ai piedi, che prendevano la vernice
+    q.data.materials.append(CARBONIO_D)
+    n = len(q.data.materials) - 1
+    for f in q.data.polygons:
+        x, y, z = f.center
+        nome = q.data.materials[f.material_index].name
+        if nome == 'f499_nero' and abs(x) < .408 and -1.29 < y < .024 and .12 < z < 1.04 or nome == 'f499_vernice' and abs(x) < .34 and -1.25 < y < -.80 and .12 < z < .60:
+            f.material_index = n
 # pedali nel pozzo dei piedi
 for x in (.065, .215):
     pezzo('pedale', di_fianco([(-1.085, .300), (-1.075, .300), (-1.045, .420), (-1.055, .420)], x - .035, x + .035), FERRO, smusso=.003)

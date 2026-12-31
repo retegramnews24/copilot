@@ -434,6 +434,40 @@ def gomme(R):  # le stesse scritte gialle della GT (textures/gt-gomma.png, rifat
         strato_uv(me).data.foreach_set('uv', uv.astype(np.float32).ravel())
 
 
+def abitacolo(R):  # trama vera sulla fibra di dentro (textures/gt-carbonio.png) e disegno di scritte, tasti e schermi (textures/f499-abitacolo.png)
+    for n, mats in (('gt-carbonio', ('f499_carbonio_dentro',)), ('f499-abitacolo', ('f499_pannelli', 'f499_schermi'))):
+        im = bpy.data.images.get(n)
+        if im:
+            bpy.data.images.remove(im)
+        im = bpy.data.images.load(os.path.join(CARTELLA, n + '.png'))
+        im.name = n
+        for m in mats:
+            con_disegno(bpy.data.materials[m], im)
+    m = bpy.data.materials['f499_schermi']
+    b = next(k for k in m.node_tree.nodes if k.type == 'BSDF_PRINCIPLED')
+    t = next(k for k in m.node_tree.nodes if k.type == 'TEX_IMAGE')
+    m.node_tree.links.new(t.outputs['Color'], b.inputs['Emission Color'])
+    b.inputs['Emission Strength'].default_value = .7
+    fatti = set()
+    for o in R.objects:
+        if o.type != 'MESH' or o.data in fatti:
+            continue
+        fatti.add(o.data)
+        me = o.data
+        quali = [k for k, m in enumerate(me.materials) if m and m.name == 'f499_carbonio_dentro']
+        if not quali:
+            continue
+        co, vi, no, mi, ce, fa = leggi(o)
+        A = np.argmax(abs(no) * (1, 1.05, 1.02), 1)[fa]
+        P = co[vi] / .020
+        nuovo = np.where((A == 0)[:, None], P[:, [1, 2]], np.where((A == 1)[:, None], P[:, [0, 2]], P[:, [0, 1]]))
+        strato = strato_uv(me)
+        uv = np.empty(len(vi) * 2, np.float32)
+        strato.data.foreach_get('uv', uv)
+        uv = np.where(np.isin(mi, quali)[fa][:, None], nuovo, uv.reshape(-1, 2)) if o.name.split('.')[0] in PELLI else nuovo
+        strato.data.foreach_set('uv', uv.astype(np.float32).ravel())
+
+
 def prepara(disegni=('51', '50', '83'), accanto=(('50', -2.6), ('83', -5.2)), rifai=True):
     R = bpy.data.collections['FERRARI_499P']
     fai_visiera(R)
@@ -447,6 +481,7 @@ def prepara(disegni=('51', '50', '83'), accanto=(('50', -2.6), ('83', -5.2)), ri
         for t in disegni:
             disegna(t)
     gomme(R)
+    abitacolo(R)
     pezzi = list(R.objects)
     for t, dx in accanto:
         n = 'FERRARI_499P_' + t

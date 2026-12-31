@@ -69,6 +69,10 @@ giochi).
   - **Sospensioni** («Fai prima le sospensioni»), misure della guida pezzo per pezzo: due triangoli piatti per ruota, tirante, perni, portamozzo
     con la scodella dietro al disco e, dietro, il semiasse. Molle e ammortizzatori nella guida non ci sono (nella vera stanno dentro alla scocca).
   - **Pinze dei freni rosse** su tutte e tre (scelta del proprietario).
+  - **Abitacolo curato** («fibra di carbonio, pulsanti, racelogic, cruscotto»): fibra a vista su pareti, porte e plancia (trama di `gt-carbonio.png`),
+    volante con scritte, manettini e schermo pieno, tastiera con simboli accesi, plancia con levette e commutatori, schermo Racelogic girato verso il
+    pilota (il nome l'ha chiesto lui), poggiatesta, tubi, cinghie rosse delle porte. Scritte e schermi: `ferrari_499p_scritte.py` disegna
+    `textures/f499-abitacolo.png`.
     Mancano ancora: pilota, versione leggera per il gioco.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
