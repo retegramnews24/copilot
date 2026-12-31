@@ -559,18 +559,19 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   dopo resta senza e guarda, e prende la prima auto che si libera. Chi cade in gara ritrova la sua. La stanza dice prima del via chi guarda.
   Ognuno ha una livrea preferita per la GT e una per la Ferrari (`binotto-gt-livrea-f499`).
 - **Cruscotto:** schermo e 14 lucine sul volante, che girano con lui, e Racelogic coi valori veri (`CRUSCOTTI` in `cruscotto.js`).
-- **Suono** (`v6t` in `motori.js`; richiesta: «fai un ottimo lavoro con i suoni»): calcolato, perché una registrazione della 499P libera da
-  usare non si è trovata (31 dicembre 2026): su Freesound c'è solo un passaggio di Ferrari senza modello e non commerciale, i mod
-  prendono da video protetti. Fatto su come la descrive chi l'ha sentita: voce roca, quasi due tre cilindri uniti (V6 a 120°), sibilo
-  elettrico, fischio in frenata. Quindi due bancate che non suonano uguali, ingranaggi a denti dritti, motore elettrico (forte quando frena e ricarica),
-  turbo, strappo secco nelle cambiate; dall'abitacolo più bassi e più ingranaggi. **Tarato sul vero (31 dicembre 2026):** misurato
-  un video della Ferrari ripreso a Fuji (box e passaggi, mandato dal proprietario; non sta nel repo). Le note cadono sui multipli di mezzo giro con
-  l'albero verso gli 8.800: la più forte è quella di una bancata (1,5 a giro), poi gli scoppi (3), e in mezzo 1, 2, 2,5, 3,5 e 4 quasi forti
-  uguali; sopra i 1.300 Hz solo soffio. Da lì `cilindri`, `fiato`, `taglio` e casse di `v6t`, trovati col calcolo. Da fuori i sibili quasi non si
-  sentono; dall'abitacolo sono forti e le cambiate morbide, ma questo viene da descrizioni scritte (The Drive, giro di Sebring): **il suono
-  a bordo non è misurato su un audio vero.** Poi, al primo ascolto («ancora un po' finto, dovrebbe essere più cupo»): 5-12 dB in meno sopra i
-  1.600 Hz (più scuro del video, apposta), scoppi irregolari (`vivo`), registrazioni più lunghe (`lungo`), giri e spinta che ondeggiano, riflessi di
-  asfalto, muri e scocca, fischi più sporchi.
+- **Suono** (`v6t` in `motori.js`): la voce calcolata, anche tarata sul vero, al proprietario suonava finta (tre versioni, 31 dicembre 2026).
+  Ora è una **registrazione vera**: un V6 di 3,2 litri col microfono sopra lo scarico, «Sports Car Accelerating/Speeding Up Fast - Exhaust» di
+  EvanBoyerman, freesound.org/s/754775, **CC BY 4.0: l'autore va citato** (nel menu, «Crediti»). Usato un'ottava sotto, le sue note forti cadono
+  su quelle della Ferrari; tagliato in anelli a giri costanti e cicli interi (`registrato`, 12 da fuori `suoni/v6-*.mp3`, 12 a bordo
+  `suoni/bordo-*.mp3`, 670 KB in tutto, scaricati solo scegliendo la Ferrari). La voce calcolata resta di riserva, se non si scaricano.
+  - **Timbro e note misurati su due audio dell'auto vera** mandati dal proprietario, usati solo come metro: **non stanno nel repo né nel
+    gioco**. Quello di bordo suona come una ripresa ufficiale e la provenienza non è chiarita: senza una fonte con licenza non va pubblicato.
+  - Da fuori: note sui multipli di mezzo giro, la più forte quella di una bancata (1,5 a giro), poi gli scoppi (3), in mezzo 1, 2, 2,5, 3,5;
+    sopra i 1.300 Hz solo soffio.
+  - A bordo: una nota fissa sui 185 Hz a 7.400 giri e un pettine fitto fino a 3 kHz. Fischio elettrico di 14,6 Hz per ogni km/h con la
+    metà, il doppio e il triplo: netto (20-35 dB sopra il resto), forte in frenata e in rilascio, più sottile a gas aperto. Va misurato
+    **pesato come l'orecchio** (curva A): senza, sembrava forte ed era quasi muto.
+  - Scoppiettii nello scarico a ogni cambiata e, più lunghi, in scalata (`crepita`): chiesti dal proprietario.
   Prova: `tests/binotto-gt-suoni.test.mjs`.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
 - **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.
@@ -643,7 +644,7 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 - **Nome:** la «GT» ora si chiama **Porsche GT3** dappertutto (menu, stanza della corsa, record). Il codice resta `gt`: i record non cambiano.
 - **In pausa** le stesse scelte stanno nel riquadro stretto: le categorie si sfogliano soltanto, l'auto cambia (e il giro riparte)
   toccando la sua carta. In corsa non ci sono: decide chi crea.
-- **Comandi** e **Crediti delle mappe** sono voci da aprire, in fondo al menu. I crediti devono restare.
+- **Comandi** e **Crediti** sono voci da aprire, in fondo al menu. I crediti devono restare.
 - **Codice:** `menu-auto.js`; categorie (`CLASSI`) in `veicoli.js`. Foto delle auto di serie in `public/binotto-gt/foto/`, quelle grandi delle
   livree in `livree/<id>-grande.webp` (si scaricano quando servono): si fanno con `anteprima/_prova-gt-foto.html`.
 - **Livree:** la fila delle dodici («Livree», qui sopra) sta sotto l'auto; toccandone una cambia l'auto in grande. **Una livrea nuova** vuole

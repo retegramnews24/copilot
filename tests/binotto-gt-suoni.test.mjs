@@ -1,7 +1,15 @@
 // Binotto GT, il suono delle hypercar (public/binotto-gt/motori.js; docs/binotto-gt.md, «Hypercar»): registrazioni pulite
 // da ripetere, motore e sibili che seguono giri, ruote, freno e turbo.
 import assert from 'node:assert/strict';
-import { MOTORI, NOTA_SIBILO, registraMotore, registraSibilo, sibili } from '../public/binotto-gt/motori.js';
+import { statSync } from 'node:fs';
+import {
+  MOTORI,
+  chiudiAnello,
+  NOTA_SIBILO,
+  registraMotore,
+  registraSibilo,
+  sibili
+} from '../public/binotto-gt/motori.js';
 import { VEICOLI } from '../public/binotto-gt/veicoli.js';
 
 const FS = 22050;
@@ -53,10 +61,37 @@ const S = x => sibili({ V: 60, giri: 6000, gas: 0, freno: 0, spinta: 0, ...x });
 assert.ok(S({ freno: 1 }).elettrico.g > 5 * S({}).elettrico.g, 'frenando ricarica: fischia');
 assert.ok(S({ gas: 1 }).elettrico.g > S({ gas: 1, V: 45 }).elettrico.g * 2, 'spinge solo sopra i 190 km/h');
 for (const x of [{ gas: 1, V: 80 }, { freno: 1 }])
-  assert.ok(S({ ...x, dentro: true }).elettrico.g > 3 * S(x).elettrico.g, 'i fischi si sentono da dentro');
+  assert.ok(S({ ...x, dentro: true }).elettrico.g > 1.4 * S(x).elettrico.g, 'i fischi si sentono da dentro');
 assert.ok(S({ V: 80 }).elettrico.f > S({ V: 40 }).elettrico.f * 1.9, 'la nota segue le ruote');
 assert.equal(S({ V: 0, freno: 1 }).elettrico.g, 0, 'da fermi tace');
 assert.ok(S({ spinta: 1 }).turbo.f > S({ spinta: 0.3 }).turbo.f);
+assert.ok(
+  S({ freno: 1, dentro: true }).elettrico.g > 2 * S({ gas: 1, dentro: true }).elettrico.g,
+  'a bordo fischia frenando, a gas aperto è un filo'
+);
+// le registrazioni ci sono tutte, e l'anello si chiude senza scatti
+for (const [serie, pezzi] of Object.entries(M.registrato)) {
+  for (const gas of [0, 1]) {
+    const giri = pezzi.filter(p => p[1] === gas).map(p => p[0]);
+    assert.ok(giri.length > 3 && giri.every((g, i) => !i || g > giri[i - 1]), serie + ': giri in ordine');
+  }
+  for (const [giri, gas, secondi] of pezzi) {
+    assert.ok(Math.abs((secondi * giri) / 120 - Math.round((secondi * giri) / 120)) < 0.01, 'cicli interi');
+    const f = new URL(
+      `../public/binotto-gt/suoni/${serie}-${giri}-${gas ? 'gas' : 'via'}.mp3`,
+      import.meta.url
+    );
+    assert.ok(statSync(f).size > 20000 && statSync(f).size < 45000, f.pathname);
+  }
+}
+{
+  const per = 100,
+    d = Float32Array.from({ length: FS * 1.25 }, (_, i) => Math.sin((2 * Math.PI * i) / per)),
+    a = chiudiAnello(d, per * 220, FS);
+  assert.equal(a.length, per * 220);
+  assert.ok(Math.abs(a[0] - a.at(-1)) < 0.08, 'si ripete senza scatti');
+  assert.throws(() => chiudiAnello(d.slice(0, per * 221), per * 220, FS));
+}
 // la GT e le altre suonano come sempre
 assert.deepEqual(
   Object.keys(MOTORI).filter(k => MOTORI[k].corsa),

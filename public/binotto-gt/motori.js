@@ -41,6 +41,39 @@ export const MOTORI = {
     diversi: 0,
     angoli: pari(6),
     banco: [0, 1, 0, 1, 0, 1],
+    // la voce vera: un V6 registrato sopra lo scarico e portato su note e timbro della Ferrari, da fuori (suoni/v6-*.mp3) e
+    // dall'abitacolo (suoni/bordo-*.mp3): [giri, gas, secondi dell'anello]; docs/binotto-gt.md, «Hypercar». Quella
+    // calcolata qui sotto è la riserva, se non si scarica
+    registrato: {
+      v6: [
+        [2600, 1, 2.953846],
+        [3600, 1, 3],
+        [4500, 1, 2.986667],
+        [5500, 1, 2.967273],
+        [6400, 1, 3],
+        [7200, 1, 3],
+        [8000, 1, 3],
+        [2600, 0, 2.953846],
+        [3600, 0, 3],
+        [4700, 0, 2.961702],
+        [6200, 0, 2.980645],
+        [8000, 0, 3]
+      ],
+      bordo: [
+        [2600, 1, 2.953846],
+        [3600, 1, 3],
+        [4500, 1, 2.986667],
+        [5500, 1, 2.967273],
+        [6600, 1, 2.981818],
+        [7100, 1, 2.974648],
+        [7600, 1, 3],
+        [2600, 0, 2.953846],
+        [3600, 0, 3],
+        [4700, 0, 2.961702],
+        [6200, 0, 2.980645],
+        [8000, 0, 3]
+      ]
+    },
     vivo: 0.32, // quanto ogni scoppio è diverso dal precedente
     lungo: 2.6, // secondi di ogni registrazione: più lunga, la ripetizione non si nota
     cilindri: [
@@ -457,20 +490,31 @@ export function registraSibilo(voci, fs, seme = 5, secondi = 2.9) {
 export function sibili({ V, giri, gas, freno, spinta, dentro = false, raggio = 0.35, da = 190 / 3.6 }) {
   const ruota = V / (2 * Math.PI * raggio), // giri della ruota al secondo
     corre = Math.min(1, V / 12);
-  // elettrico davanti: frenando ricarica (il fischio più forte), sopra i 190 spinge, se no gira a vuoto
+  // elettrico davanti: frenando ricarica (il fischio più forte), sopra i 190 spinge, se no gira a vuoto; verso la punta smette
+  // di spingere. Da dentro nota e forza sono misurate a bordo di un'auto vera: 14,6 Hz per ogni km/h, coi suoi multipli
   const ricarica = freno * Math.min(1, Math.max(0, V - 6) / 20),
-    aiuta = gas * Math.min(1, Math.max(0, V - da) / 3);
-  // [a vuoto, col gas, frenando, spingendo]
-  const Q = dentro
-      ? { denti: [0.035, 0.065, 0.03, 0], elettrico: [0.025, 0, 0.13, 0.1] }
-      : { denti: [0.005, 0.007, 0.01, 0], elettrico: [0.003, 0, 0.045, 0.012] },
-    quanto = ([a, b, c, d]) => corre * (a + b * gas + c * ricarica + d * aiuta);
+    aiuta = gas * Math.min(1, Math.max(0, V - da) / 3) * (1 - 0.6 * Math.min(1, Math.max(0, V - 80) / 9));
+  const [vuoto, frena, spinge] = dentro ? [0.13, 0.11, 0.08] : [0.006, 0.045, 0.012];
   return {
-    denti: { f: ruota * 40, g: quanto(Q.denti) },
-    cambio: { f: (giri / 60) * 17, g: (dentro ? 0.008 : 0.002) * (1 + 2 * gas) },
-    elettrico: { f: ruota * 34, g: quanto(Q.elettrico) },
-    turbo: { f: 1300 + 2300 * spinta, g: (dentro ? 0.01 : 0.004) * spinta * spinta }
+    denti: { f: ruota * 40, g: corre * (dentro ? 0.004 : 0.003) * (1 + gas) },
+    cambio: { f: (giri / 60) * 17, g: 0.002 * (1 + 2 * gas) },
+    elettrico: { f: ruota * 116, g: corre * (vuoto * (1 - 0.75 * gas) + frena * ricarica + spinge * aiuta) },
+    turbo: { f: 1300 + 2300 * spinta, g: 0.004 * spinta * spinta }
   };
+}
+
+// da un pezzo registrato a un anello di n campioni che si ripete senza stacchi: la fine sfuma nell'inizio, che è alla stessa
+// fase del motore. Il primo pezzetto si salta: l'mp3 può aggiungerci un po' di silenzio
+export function chiudiAnello(dati, n, sr) {
+  const da = Math.round(sr * 0.06),
+    coda = Math.min(Math.round(sr * 0.14), dati.length - da - n);
+  if (coda < sr * 0.05) throw new Error('registrazione troppo corta');
+  const giro = dati.slice(da, da + n);
+  for (let i = 0; i < coda; i++) {
+    const a = i / coda;
+    giro[i] = dati[da + i] * a + dati[da + n + i] * (1 - a);
+  }
+  return giro;
 }
 
 // quanto pesa ogni registrazione ai giri dati: le due vicine, a potenza costante
@@ -577,21 +621,43 @@ export function creaSuoni() {
     return { s, g: g.gain, r: s.playbackRate };
   }
   // le registrazioni si fanno una per volta, per non fermare il gioco, e una volta sola per motore
-  function prepara(chi, fatto) {
-    if (memo[chi]) return fatto(memo[chi]);
+  function prepara(chi, serie, fatto) {
+    const chiave = chi + serie;
+    if (memo[chiave]) return fatto(memo[chiave]);
     const M = MOTORI[chi],
       lista = M.regimi.flatMap((giri, i) => STATI.map(gas => ({ giri, gas, i }))),
       voci = [];
+    voci.regimi = [M.regimi, M.regimi]; // a gas chiuso e aperto
     const fai = () => {
       const v = lista.shift();
-      if (!v) return fatto((memo[chi] = voci));
+      if (!v) return fatto((memo[chiave] = voci));
       const dati = registraMotore(M, v.giri, v.gas, ctx.sampleRate);
       const buffer = ctx.createBuffer(1, dati.length, ctx.sampleRate);
       buffer.copyToChannel(dati, 0);
       voci.push({ ...v, buffer });
       setTimeout(fai, 0);
     };
-    fai();
+    if (!M.registrato) return fai();
+    registrate(M, serie)
+      .then(v => fatto((memo[chiave] = v)))
+      .catch(fai);
+  }
+  async function registrate(M, serie) {
+    const pezzi = M.registrato[serie],
+      regimi = [0, 1].map(gas => pezzi.filter(v => v[1] === gas).map(v => v[0]));
+    const voci = await Promise.all(
+      pezzi.map(async ([giri, gas, secondi]) => {
+        const nome = `suoni/${serie}-${giri}-${gas ? 'gas' : 'via'}.mp3`,
+          r = await fetch(new URL(nome, import.meta.url).href);
+        if (!r.ok) throw new Error(nome + ': ' + r.status);
+        const letto = await ctx.decodeAudioData(await r.arrayBuffer()),
+          dati = chiudiAnello(letto.getChannelData(0), Math.round(secondi * ctx.sampleRate), ctx.sampleRate),
+          buffer = ctx.createBuffer(1, dati.length, ctx.sampleRate);
+        buffer.copyToChannel(dati, 0);
+        return { giri, gas, i: regimi[gas].indexOf(giri), buffer };
+      })
+    );
+    return Object.assign(voci, { regimi, vere: true });
   }
   function preparaCorsa() {
     if (corsa) return;
@@ -631,9 +697,11 @@ export function creaSuoni() {
       elettrico: ciclo(
         anelloDa(
           [
-            [1, 1, 26],
-            [3, 0.22, 60],
-            [2, 0.25, 40]
+            [0.5, 0.8, 4],
+            [1, 1, 5],
+            [1.5, 0.14, 8],
+            [2, 0.9, 8],
+            [3, 0.45, 12]
           ],
           23
         ),
@@ -653,8 +721,13 @@ export function creaSuoni() {
   }
   function monta(chi) {
     if (MOTORI[chi].corsa) preparaCorsa();
-    prepara(chi, voci => {
+    // da fuori e dall'abitacolo sono due registrazioni diverse: cambiando vista una sfuma nell'altra
+    const bordo = !!MOTORI[chi].registrato && dentro;
+    prepara(chi, MOTORI[chi].registrato ? (bordo ? 'bordo' : 'v6') : '', voci => {
       if (chi !== scelto) return;
+      // vista cambiata mentre si scaricava: serve l'altra (se non è già arrivata)
+      if (MOTORI[chi].registrato && bordo !== dentro)
+        return motore?.bordo === dentro ? undefined : monta(chi);
       const vecchio = motore;
       const lp = filtro('lowpass', 7000),
         cassa = filtro('peaking', 190, 0.8), // da dentro un po' meno rimbombo
@@ -686,7 +759,10 @@ export function creaSuoni() {
         riflessi,
         taglio: taglio.gain,
         vol: vol.gain,
-        giri: 900,
+        giri: vecchio?.giri ?? 900,
+        regimi: voci.regimi,
+        bordo,
+        vere: voci.vere,
         voci: voci.map(v => ({ ...v, ...ciclo(v.buffer, lp) }))
       };
       if (vecchio) {
@@ -725,6 +801,17 @@ export function creaSuoni() {
   }
   // limitatore: gli scoppi mancano per un attimo e poi tornano, circa venti volte al secondo; la benzina rimasta scoppia
   // nello scarico. I colpi si mettono in fila poco prima che servano, così il ritmo non dipende dai fotogrammi
+  // benzina che scoppia nello scarico caldo: schiocchi secchi e irregolari, ognuno col suo colpo basso, sempre più deboli
+  function crepita(t, quanti, dura, forte) {
+    const quando = Array.from({ length: quanti + Math.floor(Math.random() * 3) }, () => Math.random() ** 1.5);
+    quando[0] = 0;
+    for (const q of quando) {
+      const f = forte * (0.45 + 0.75 * Math.random()) * (1 - 0.6 * q) * (dentro ? 0.75 : 1),
+        k = t + q * dura;
+      botto(k, 1300 + Math.random() * 1500, 1.5 * f, 0.014 + Math.random() * 0.02, 0.6);
+      botto(k, 190 + Math.random() * 190, 1.3 * f, 0.04 + Math.random() * 0.04, 0.8);
+    }
+  }
   function batte(t) {
     if (tagliAt < t) tagliAt = t;
     while (tagliAt < t + 0.05) {
@@ -842,26 +929,31 @@ export function creaSuoni() {
         V = Math.hypot(a.u, a.v);
       const gas = a.cambio > 0 ? 0 : a.gas;
       motore.giri += (a.giri - motore.giri) * 0.45;
-      const pesi = mescola(M.regimi, motore.giri);
+      const pesi = motore.regimi.map(r => mescola(r, motore.giri));
       if (M.corsa) {
         trema += (Math.random() * 2 - 1 - trema) * 0.3;
         ondeggia += (Math.random() * 2 - 1 - ondeggia) * 0.05;
       } else trema = ondeggia = 0;
-      const nota = 1 + 0.006 * trema + 0.02 * ondeggia;
+      // la registrazione vera trema già da sé
+      const poco = motore.vere ? 0.35 : 1,
+        nota = 1 + (0.006 * trema + 0.02 * ondeggia) * poco;
       for (const v of motore.voci) {
-        v.g.setTargetAtTime(pesi[v.i] * (v.gas ? Math.sqrt(gas) : 0.6 * Math.sqrt(1 - gas)), t, 0.025);
+        v.g.setTargetAtTime(pesi[v.gas][v.i] * (v.gas ? Math.sqrt(gas) : 0.6 * Math.sqrt(1 - gas)), t, 0.025);
         v.r.setTargetAtTime((motore.giri / v.giri) * nota, t, 0.02);
       }
-      motore.vol.setTargetAtTime((0.5 + 0.2 * gas) * (1 + 0.3 * trema), t, M.corsa ? 0.015 : 0.04);
-      for (const f of motore.riflessi) f.g.setTargetAtTime(dentro ? f.dentro : f.fuori, t, 0.08);
+      motore.vol.setTargetAtTime((0.5 + 0.2 * gas) * (1 + 0.3 * trema * poco), t, M.corsa ? 0.015 : 0.04);
+      for (const f of motore.riflessi)
+        f.g.setTargetAtTime(dentro ? (motore.vere ? 0 : f.dentro) : f.fuori, t, 0.08);
       motore.lp.frequency.setTargetAtTime(
         M.corsa
-          ? (1100 + gas * 2300 + motore.giri * 0.12) * (dentro ? 0.6 : 1)
+          ? motore.vere
+            ? 4000 + gas * 6000
+            : (1100 + gas * 2300 + motore.giri * 0.12) * (dentro ? 0.6 : 1)
           : 1500 + gas * 5500 + motore.giri * 0.25,
         t,
         0.05
       );
-      motore.cassa.setTargetAtTime(M.corsa && dentro ? -1 : 0, t, 0.08);
+      motore.cassa.setTargetAtTime(M.corsa && dentro && !motore.vere ? -1 : 0, t, 0.08);
       if (a.limita > 0) batte(t);
       // turbo: sale in ritardo sul gas e soffia quando lo si lascia
       const meta = gas * Math.min(1, a.giri / 2600);
@@ -886,16 +978,16 @@ export function creaSuoni() {
           corsa[k].g.setTargetAtTime(M.corsa ? S[k].g : 0, t, 0.05);
           corsa[k].r.setTargetAtTime(Math.max(0.05, (S[k].f / NOTA_SIBILO) * nota), t, 0.03);
         }
-        corsa.f.setTargetAtTime(dentro ? 6500 : 4600, t, 0.08);
+        corsa.f.setTargetAtTime(dentro ? 11000 : 4600, t, 0.08);
       }
-      // cambiata a gas aperto: l'accensione si taglia, il motore dà uno strappo secco e la benzina scoppia nello scarico
-      if (M.corsa && a.cambio > 0 && !cambiava && a.gas > 0.5 && a.marcia > 1) {
-        // da dentro, sotto i sibili, quasi non si sente
-        const secco = dentro ? 0.3 : 1;
-        motore.taglio.setTargetAtTime(dentro ? 0.6 : 0.18, t, 0.004);
-        motore.taglio.setTargetAtTime(1, t + 0.06, 0.006);
-        botto(t + 0.045, 210 + Math.random() * 90, 1.1 * secco, 0.07, 0.8);
-        botto(t + 0.055, 900 + Math.random() * 500, 0.35 * secco, 0.035, 0.9);
+      // cambiata a gas aperto: l'accensione si taglia, il motore dà uno strappo secco e la benzina scoppia nello scarico. In
+      // scalata la doppietta: una fila di scoppi più lunga
+      if (M.corsa && a.cambio > 0 && !cambiava && marcia > 0 && a.marcia > 0) {
+        if (a.marcia > marcia && a.gas > 0.5) {
+          motore.taglio.setTargetAtTime(dentro ? 0.45 : 0.18, t, 0.004);
+          motore.taglio.setTargetAtTime(1, t + 0.06, 0.006);
+          crepita(t + 0.035, 4, 0.2, 1);
+        } else if (a.marcia < marcia && V > 8) crepita(t + 0.02, 7, 0.38, 0.8);
       }
       cambiava = a.cambio > 0;
       // cambio: l'innesto si sente appena
@@ -972,7 +1064,9 @@ export function creaSuoni() {
     },
     // dall'abitacolo (solo le hypercar: gli altri motori suonano come sempre)
     abitacolo(si) {
-      dentro = si;
+      if (dentro === !!si) return;
+      dentro = !!si;
+      if (motore && MOTORI[scelto].registrato) monta(scelto);
     },
     // chi guarda la corsa non sente il motore della sua auto ferma
     zitto(si) {
