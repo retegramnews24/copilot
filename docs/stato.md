@@ -73,7 +73,7 @@ giochi).
     volante con scritte, manettini e schermo pieno, tastiera con simboli accesi, plancia con levette e commutatori, schermo Racelogic girato verso il
     pilota (il nome l'ha chiesto lui), poggiatesta, tubi, cinghie rosse delle porte. Scritte e schermi: `ferrari_499p_scritte.py` disegna
     `textures/f499-abitacolo.png`.
-    Mancano ancora: pilota, versione leggera per il gioco.
+    Manca ancora la versione leggera per il gioco. Niente pilota, come nella Porsche (scelta del proprietario).
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
