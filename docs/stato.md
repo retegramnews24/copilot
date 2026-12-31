@@ -50,8 +50,15 @@ giochi).
     vetro con tutte le lampade, luci rosse dietro sulla lama bassa e sulle paratie, vetri trasparenti e cabina vera (sedile, cinture,
     volante dalla sua foto, plancia, schermo, bombole, pedali). Niente marchi sui pezzi. La cabina non ha ancora il pilota.
     Aspetta il suo sì sulla forma. Dalle foto, per dopo: 50 e 51 rosse con fasce gialle, 83 gialla con fasce rosse; tondo bianco col numero sul cofano; ala, paratie e pinna nere. Dopo, a suo comando:
-    sospensioni, livree, versione leggera per il gioco (ora 283 mila facce). Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
+    sospensioni, versione leggera per il gioco (ora 283 mila facce). Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella
     utente, collegata al cloud: non è il repo), con la guida accanto nella raccolta `GUIDA_solo_da_guardare`.
+  - **Forma approvata dal proprietario il 31 dicembre 2026** («Passa alle livree»).
+  - **Passo 2, livree 2026** (`blender/ferrari_499p_livree.py`, disegni `blender/textures/f499-livrea-50/51/83.png`): fatte tutte e tre, aspettano
+    il suo sì. Linee lette dalle foto ufficiali 2026 ritrovando il punto di scatto (il modello ci cade sopra): tondo col numero, fasce attorno
+    all'abitacolo, parti nere, visiera con le strisce di campione del mondo. Niente marchi: al loro posto BINOTTO, BINOTTOLAND, SBINNO.
+    Nel file di Blender: 51 al suo posto, 50 e 83 accanto (stessa forma, colori diversi). `gt_livree.py` serve accanto allo script.
+  - Dettagli di forma della 2026 che la guida (2024) non ha, visti nelle foto: tre feritoie scavate sulla spalla (per ora solo dipinte), due
+    lucine quadrate sul labbro del muso, sportello con le maniglie dietro alla porta, piastre dietro alle ruote posteriori piu' lunghe.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
