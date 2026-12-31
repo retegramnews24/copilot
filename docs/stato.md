@@ -66,7 +66,10 @@ giochi).
     e montante sottile e inclinato. La parte dietro non si vede in nessuna foto 2026: lì vale la guida. Aspetta il suo sì.
   - **Scritte sulle gomme** («come per la porsche»): stesso disegno della GT (`textures/gt-gomma.png`), BINOTTO e SBINNO CORSA gialle col filo
     d'oro; le ruote di destra hanno una forma loro, così le scritte non escono a specchio.
-    Mancano ancora: sospensioni complete, pilota, versione leggera per il gioco.
+  - **Sospensioni** («Fai prima le sospensioni»), misure della guida pezzo per pezzo: due triangoli piatti per ruota, tirante, perni, portamozzo
+    con la scodella dietro al disco e, dietro, il semiasse. Molle e ammortizzatori nella guida non ci sono (nella vera stanno dentro alla scocca).
+  - **Pinze dei freni rosse** su tutte e tre (scelta del proprietario).
+    Mancano ancora: pilota, versione leggera per il gioco.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

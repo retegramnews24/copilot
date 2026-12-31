@@ -61,7 +61,7 @@ VETRO = materiale('f499_vetro', (.03, .035, .045), .06, alfa=.38)
 VETRO_FARO = materiale('f499_vetro_faro', (.05, .055, .06), .05, alfa=.30)
 SPECCHIO = materiale('f499_specchio', (.55, .60, .66), .03, 1.0)
 DADO = materiale('f499_dado', (.62, .63, .65), .3, .9)
-PINZA = materiale('f499_pinza', (.085, .088, .098), .35, .4)
+PINZA = materiale('f499_pinza', (.62, .018, .014), .32)  # rosse, scelta del proprietario
 ROSSO = materiale('f499_rosso', (.62, .03, .02), .4)
 DISCO = materiale('f499_disco', (.13, .125, .12), .5, .6)
 LUCE = materiale('f499_luce', (.9, .92, .95), .2)
@@ -2351,9 +2351,70 @@ for nome, asse, davanti, alto_c, inclina in (('A', ASSE_A, True, .353, 3.0), ('P
             k = d.modifiers.new(m.name, m.type)
             k.width, k.segments, k.limit_method, k.angle_limit = m.width, m.segments, m.limit_method, m.angle_limit
         raccolta.objects.link(d)
-    # bracci delle sospensioni, si vedono dall'apertura
+# SOSPENSIONI, misure lette sulla guida: due triangoli piatti, tirante, portamozzo con i suoi perni; dietro anche il semiasse.
+# braccio: (x, y davanti, y dietro, altezza a meta'), dalla scocca al mozzo
+BRACCI = {
+    'A': [([(.246, -1.690, -1.643, .464), (.461, -1.670, -1.622, .4545), (.639, -1.652, -1.599, .447), (.711, -1.644, -1.588, .443), (.751, -1.627, -1.580, .443)], .0165),
+          ([(.246, -1.292, -1.235, .431), (.461, -1.437, -1.382, .4375), (.639, -1.562, -1.508, .4415), (.711, -1.612, -1.558, .4425), (.747, -1.634, -1.582, .443)], .0185),
+          ([(.220, -1.6885, -1.644, .294), (.405, -1.671, -1.622, .2895), (.516, -1.661, -1.605, .2865), (.590, -1.654, -1.584, .2845), (.664, -1.647, -1.557, .2825), (.735, -1.636, -1.540, .2815)], .016),
+          ([(.220, -1.164, -1.107, .301), (.405, -1.288, -1.232, .2965), (.516, -1.364, -1.307, .292), (.590, -1.422, -1.357, .289), (.664, -1.476, -1.408, .2855), (.737, -1.530, -1.464, .282)], .015)],
+    'P': [([(.345, 1.318, 1.358, .4145), (.506, 1.384, 1.424, .4265), (.621, 1.432, 1.472, .435), (.698, 1.465, 1.507, .441), (.741, 1.484, 1.530, .4435)], .0165),
+          ([(.198, 1.612, 1.652, .4235), (.352, 1.599, 1.640, .4295), (.467, 1.588, 1.632, .434), (.583, 1.578, 1.623, .439), (.698, 1.565, 1.615, .4425), (.741, 1.556, 1.605, .4435)], .0175),
+          ([(.330, 1.320, 1.359, .2685), (.497, 1.388, 1.427, .274), (.617, 1.435, 1.473, .278), (.697, 1.467, 1.505, .2825), (.741, 1.486, 1.534, .2835)], .0165),
+          ([(.178, 1.753, 1.793, .2415), (.298, 1.730, 1.769, .251), (.417, 1.706, 1.746, .2615), (.537, 1.682, 1.723, .271), (.657, 1.658, 1.700, .281), (.741, 1.631, 1.679, .2855)], .0165)]}
+# lastra che unisce i due bracci vicino al mozzo: (x in mezzo alla conca, y davanti, y dietro, altezza)
+UNIONI = {'A': [(.672, -1.632, -1.566, .4435), (.676, -1.625, -1.480, .2830)], 'P': [(.692, 1.478, 1.600, .4430), (.694, 1.480, 1.670, .2840)]}
+# perni: da, a, raggio; tirante: scocca, mozzo; semiasse
+PERNI = {'A': [((.738, -1.4785, .434), (.738, -1.687, .449), .011), ((.738, -1.468, .285), (.738, -1.692, .279), .011), ((.738, -1.584, .249), (.738, -1.589, .473), .007), ((.738, -1.660, .247), (.738, -1.665, .471), .007)],
+         'P': [((.738, 1.473, .444), (.738, 1.683, .441), .011), ((.738, 1.469, .281), (.738, 1.693, .288), .011), ((.738, 1.669, .286), (.739, 1.665, .511), .007), ((.738, 1.500, .283), (.739, 1.495, .508), .007)]}
+TIRANTE = {'A': ((.227, -1.7535, .475), (.712, -1.667, .4485), (.737, -1.6625, .447), .009), 'P': ((.179, 1.4585, .3865), (.668, 1.527, .2905), (.702, 1.5315, .2845), .0085)}
+
+
+def da_parete(a, b, x=.49):  # la parete del passaruota sta a .535: l'asta comincia appena dentro, cosi' non arriva nell'abitacolo
+    t = max(0, (x - a[0]) / (b[0] - a[0]))
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def capsula(nome, a, b, r, mat, n=16):  # asta coi capi tondi
+    a, b = Vector(a), Vector(b)
+    v = (b - a).normalized()
+    M = v.to_track_quat('Z', 'Y').to_matrix()
+    bm = bmesh.new()
+    giri = []
+    for c0, q in [(a + v * (r - r * math.cos(k * math.pi / 8)), r * math.sin(k * math.pi / 8)) for k in (1, 2, 3, 4)] + [(b - v * (r - r * math.cos(k * math.pi / 8)), r * math.sin(k * math.pi / 8)) for k in (4, 3, 2, 1)]:
+        giri.append([bm.verts.new(c0 + M @ Vector((q * math.cos(Z_ * k / n), q * math.sin(Z_ * k / n), 0))) for k in range(n)])
+    cuci(bm, giri)
+    return pezzo(nome, bm, mat, liscio=True)
+
+
+for nome in ('A', 'P'):
     for lato in (1, -1):
-        for ya, yb, za, zb in ((-.131, -.104, .43, .455), (-.066, -.041, .43, .455), (.114, .024, .43, .455), (.229, .124, .43, .455),
-                               (-.15, -.03, .28, .235), (.16, .03, .28, .235)):
-            tubo('braccio', (lato * .50, asse + ya, za), (lato * .752, asse + yb, zb), .011, CARBONIO, 12)
+        for posti, alto_b in BRACCI[nome]:
+            bm = bmesh.new()
+            file_ = []
+            for x, y0, y1, z in [da_parete(a, b) for a, b in zip(posti, posti[1:]) if b[0] > .49] + posti[-1:]:
+                file_.append([bm.verts.new((lato * x, y, h)) for y, h in tondo((y1 - y0) / 2, alto_b / 2, (y0 + y1) / 2, z, 28, .5)])
+            cuci(bm, file_)
+            netti(pezzo('sosp_braccio', bm, CARBONIO, liscio=True).data, 50)
+        for x0, y0, y1, z in UNIONI[nome]:
+            bordo_ = [(x0 - .012 * abs(2 * k / 16 - 1) ** 2.5, y0 + (y1 - y0) * k / 16) for k in range(17)]
+            pezzo('sosp_unione', prisma(bordo_ + [(.744, y1), (.744, y0)], lambda p, t: Vector((lato * p[0], p[1], z - .007 + .014 * t))), CARBONIO, smusso=.003)
+        for a, b, r in PERNI[nome]:
+            capsula('sosp_perno', (lato * a[0], *a[1:]), (lato * b[0], *b[1:]), r, FERRO)
+        a, b, c_, r = TIRANTE[nome]
+        a = da_parete(a, b)
+        capsula('sosp_tirante', (lato * a[0], *a[1:]), (lato * b[0], *b[1:]), r, CARBONIO)
+        tubo('sosp_tirante_capo', (lato * (b[0] - .01), *b[1:]), (lato * c_[0], *c_[1:]), r * .5, FERRO, 12)
+        if nome == 'P':
+            tubo('sosp_semiasse', (lato * .490, 1.5802, .3574), (lato * .742, 1.587, .3845), .0155, FERRO, 24)
+        # portamozzo: blocco svasato e scodella tonda verso il disco
+        cy, cz = (-1.586, .348) if nome == 'A' else (1.574, .3845)
+        bm = bmesh.new()
+        cuci(bm, [[bm.verts.new((lato * x, y, h)) for y, h in tondo(m1, m2, cy, cz, 32, .3)]
+                  for x, m1, m2 in ((.7295, .030, .037), (.732, .034, .040), (.738, .049, .047), (.745, .059, .055), (.752, .063, .059), (.760, .063, .059))])
+        netti(pezzo('sosp_portamozzo', bm, FERRO, liscio=True).data, 35)
+        cy, cz, r = (-1.5745, .346, .1268) if nome == 'A' else (1.5855, .382, .1285)
+        bm = bmesh.new()
+        cuci(bm, [[bm.verts.new((lato * x, cy + q * math.sin(Z_ * k / 72), cz + q * math.cos(Z_ * k / 72))) for k in range(72)] for x, q in ((.757, r - .002), (.759, r), (.7885, r), (.7885, r - .003), (.761, r - .003))])
+        netti(pezzo('sosp_scodella', bm, CARBONIO, liscio=True).data, 35)
 bpy.context.view_layer.update()
