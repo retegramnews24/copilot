@@ -34,9 +34,12 @@ giochi).
   - Marche del 2027 secondo la stampa: Aston Martin, BMW, Cadillac, Ferrari, Ford, Genesis, McLaren, Toyota. Porsche, Peugeot e Alpine no.
   - Modello guida per le misure (da non copiare): «2024 Ferrari 499P» su Sketchfab, licenza CC BY, forma e livrea di prima del 2026.
     Il file lo scarica il proprietario (serve un account Sketchfab).
-  - **A che punto è:** `blender/ferrari_499p_build.py`, solo ingombro, assi e ruote provvisorie. Il file aperto da lui è
-    `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella utente, collegata al cloud: non è il repo). **Prossimo passo:** guida
-    in scala, poi la forma.
+  - **A che punto è:** passo 1, forma generale della carrozzeria, da guardare dal proprietario (`blender/ferrari_499p_build.py`; ruote, bocca
+    davanti, vuoto dietro e vetri provvisori). Dopo, a suo comando: ruote e passaruota, muso e fari, fiancate, pinna, ala e coda,
+    abitacolo, livree. Il file aperto da lui è `copilot\ferrari-499p\ferrari-499p.blend` (nella sua cartella utente, collegata al
+    cloud: non è il repo), con la guida nella raccolta `GUIDA_solo_da_guardare` (scala 1:100, da ingrandire).
+  - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
+  - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
     `strict_json`, chiuso da un byte zero; il codice mette la risposta in `result`).
 - **Da provare su `staging` (giro 6), sul telefono:** entrare e uscire più volte da Zona e Lunapark; nel Lunapark la radio si
