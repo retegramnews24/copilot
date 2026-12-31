@@ -3,9 +3,11 @@
 # dalla guida. Si lancia nel Blender aperto su ferrari-499p.blend: rifa' soltanto la raccolta FERRARI_499P.
 # Muso verso -Y, ruote a terra (z = 0), assi a -1,574 e +1,574.
 #
-# - SOPRA: la pelle vista dall'alto, linee a x fissa dal muso alla coda (muso, cofano, abitacolo, pance, parafanghi, coda);
-# - FASCIA: il giro attorno all'auto dal bordo di SOPRA al fondo;
-# - poi i tagli netti: passaruota, bocca davanti, vuoto dietro; vetri appoggiati sopra. Tutti da rifinire nei passi dopo.
+# Due gusci, come nell'auto vera: MUSO (cofano e parafanghi davanti, che finiscono netti) e CORPO (abitacolo, pance, parafanghi dietro
+# e coda), che parte da sotto al muso. Per ognuno:
+# - SOPRA: la pelle vista dall'alto, linee dal muso alla coda; FASCIA: il giro attorno, dal bordo di SOPRA al fondo;
+# - poi i tagli netti: passaruota, bocca, fiancata scavata, coda vuota.
+# Splitter, fondo, estrattore, pinna, ala, specchietti, vetri e ruote sono volumi giusti di misura ma ancora senza dettagli.
 import math
 
 import bpy
@@ -17,7 +19,7 @@ NOME = 'FERRARI_499P'
 SPOSTA = Vector((0, -.059, .07))  # dalle misure della guida all'auto: assi centrati, gomme a terra
 ASSE_A, ASSE_P = -1.574, 1.574
 RUOTA_A, RUOTA_P = (.351, .345, .815), (.362, .368, .823)  # raggio, larghezza, x del centro
-ARCO_A, ARCO_P = .392, .402
+ARCO_A, ARCO_P = .388, .398
 
 raccolta = bpy.data.collections.get(NOME)
 if raccolta is None:
@@ -46,6 +48,7 @@ def materiale(nome, colore, ruvido=.4, metallo=0.0):
 VERNICE = materiale('f499_vernice', (.55, .56, .58), .3)
 NERO = materiale('f499_nero', (.025, .026, .03), .6)
 VETRO = materiale('f499_vetro', (.03, .035, .045), .08)
+CARBONIO = materiale('f499_carbonio', (.045, .047, .052), .45)
 CERCHIO = materiale('f499_cerchio', (.10, .10, .11), .4, .5)
 GOMMA = materiale('f499_gomma', (.03, .03, .032), .8)
 
@@ -127,7 +130,24 @@ TZ = {
     2.38: (364, 365, 350, 329, 319, 312, 311, 358, 448, 536, 545, 485, 410),
     2.45: (364, 365, 350, 329, 319, 312, 311, 356, 444, 532, 540, 480, 405),
 }
-TY = sorted(TZ)
+_f = (446, 443, 441, 432, 424, 417, 400)  # la pancia, sotto al muso
+T_CORPO = {y: r for y, r in TZ.items() if y > -.85}
+T_CORPO.update({
+    -1.40: (430, 428, 425, 425, 425, 425) + _f,
+    -1.32: (512, 500, 440, 425, 425, 425) + _f,
+    -1.22: (587, 578, 530, 440, 425, 425) + _f,
+    -1.12: (668, 655, 616, 536, 455, 430) + _f,
+    -1.02: (739, 729, 697, 614, 530, 440) + _f,
+    -.92: (796, 788, 758, 690, 618, 508) + _f,
+})
+T_MUSO_Z = {y: r for y, r in TZ.items() if y < -1.25}
+T_MUSO_Z.update({  # il cofano sotto all'abitacolo
+    -1.22: (552, 549, 542, 534, 529, 521, 507, 585, 633, 644, 644, 609, 544),
+    -1.12: (550, 547, 541, 533, 528, 523, 512, 545, 600, 622, 626, 590, 510),
+    -1.02: (547, 545, 539, 531, 526, 521, 517, 524, 574, 602, 608, 574, 500),
+    -.92: (545, 543, 537, 529, 524, 519, 515, 516, 550, 582, 590, 560, 490),
+    -.78: (543, 541, 535, 527, 522, 517, 513, 512, 536, 564, 572, 545, 480),
+})
 # Il piede dell'abitacolo e del cofano motore si stringe verso la coda: le linee lo seguono (s = x come se il piede fosse sempre a PIEDE)
 PIEDE = .47
 BY = (0, .10, .28, .48, .68, .88, 1.08, 1.28, 1.48, 1.68, 1.9, 2.45)
@@ -141,15 +161,21 @@ def larga(s, y):  # da s alla x vera
 
 
 LS = (0, .05, .1, .145, .2, .25, .3, .34, .375, .41, .44, .47, .51, .56, .61, .66, .71, .76, .81, .87, .93, .965)
-COLONNE = [[curva(TX, [z / 1000 for z in TZ[y]], larga(s, y)) for y in TY] for s in LS]
+
+
+def colonne(T):
+    return sorted(T), [[curva(TX, [z / 1000 for z in T[y]], larga(s, y)) for y in sorted(T)] for s in LS]
+
+
+C_MUSO, C_CORPO = colonne(T_MUSO_Z), colonne(T_CORPO)
 # la bolla dell'aria sul tetto (dritta davanti, si fonde nel cofano): altezza al centro
 BOLLA = ((-.06, 1.060), (.08, 1.060), (.18, 1.049), (.28, 1.034), (.38, 1.017), (.48, .998), (.58, .977), (.68, .953), (.78, .923),
          (.88, .886), (.98, .846), (1.08, .804))
 
 
-def sopra(x, y):  # x e' la linea s
-    z = curva(LS, [curva(TY, c, y) for c in COLONNE], x)
-    if y < -.065 or y > 1.08 or x > .165:
+def sopra(x, y, C=C_CORPO):  # x e' la linea s
+    z = curva(LS, [curva(C[0], c, y) for c in C[1]], x)
+    if C is C_MUSO or y < -.065 or y > 1.08 or x > .165:
         return z
     t = curva([a for a, _ in BOLLA], [b for _, b in BOLLA], y) - (.004 if x > .09 else 0) - (.008 if x > .13 else 0)
     fine = min(1, max(0, (1.08 - y) / .45))
@@ -162,72 +188,23 @@ MY = (-2.465, -2.461, -2.452, -2.436, -2.42, -2.38, -2.32, -2.22, -2.12, -2.02, 
 LY = (-1.88, -1.7, -1.5, -1.3, -1.1, -.95, -.8, -.4, .1, .6, 1.0, 1.4, 1.8, 1.98, 2.08, 2.18, 2.28, 2.38, 2.45)
 LX = (.962, .962, .962, .962, .968, .966, .963, .963, .963, .965, .970, .968, .965, .950, .935, .918, .902, .886, .876)
 Y_FISSA = -1.80
-XC = [0, .05, .1, .145, .160, .2, .25, .3, .34, .375, .41, .445, .49, .54, .59, .64, .69, .74, .79, .835, .875, .91, .94, .963]
+XC = [0, .05, .1, .145, .160, .2, .25, .3, .34, .375, .41, .44, .458, .476, .50, .54, .59, .64, .69, .74, .79, .835, .875, .91, .94, .963]
 T_MUSO = [0, .035, .1, .2, .32, .45, .6, .8]
-YC = [Y_FISSA + .06 * i for i in range(29)]  # fino a -0,12
-YC += [-.068, -.058] + [.0 + .06 * i for i in range(41)] + [2.445]
 J = len(XC) - 1
-righe = len(T_MUSO) + len(YC)
-
-
-def punto(i, j):
-    x = XC[j]
-    if i < len(T_MUSO):
-        x = x * .962 / XC[J]
-        y0 = curva(MX, MY, x)
-        y = y0 + (Y_FISSA - y0) * T_MUSO[i]
-    else:
-        y = YC[i - len(T_MUSO)]
-        return Vector((larga(x, y) * curva(LY, LX, y) / XC[J], y, sopra(x * curva(LY, LX, y) / XC[J], y)))
-    return Vector((x, y, sopra(x, y)))
-
-
-P = {}  # chiave -> posizione (meta' con x positiva, l'altra e' uno specchio)
-for i in range(righe):
-    for j in range(J + 1):
-        P['s', i, j] = punto(i, j)
-
-# distende le ondulazioni tra una sezione e l'altra: ogni punto resta vicino alla sua misura, le linee diventano dolci
-MORBIDO, N = .30, righe * (J + 1)
-A, b = np.zeros((N, N)), np.zeros(N)
-for i in range(righe):
-    for j in range(J + 1):
-        n, p = i * (J + 1) + j, P['s', i, j]
-        netto = -.98 < p.y < -.76 and XC[j] > .44 or -.13 < p.y < .10 and XC[j] < .19 or i in (0, righe - 1) or j == J
-        w = 60 if netto else .35 if p.y > -.7 else 1
-        A[n, n] += w
-        b[n] += w * p.z
-        for a, d in (((i, j - 1), (i, j + 1)), ((i - 1, j), (i + 1, j))):
-            if min(a) < 0 or d[0] >= righe or d[1] > J:
-                if j or a[1] >= 0:
-                    continue
-                a = d  # sull'asse l'altra meta' e' uno specchio
-            h0, h1 = (p - P[('s', *a)]).length, (p - P[('s', *d)]).length
-            k0, k1 = h1 / (h0 + h1), h0 / (h0 + h1)
-            r = {}
-            for m, q in ((n, 1), (a[0] * (J + 1) + a[1], -k0), (d[0] * (J + 1) + d[1], -k1)):
-                r[m] = r.get(m, 0) + q
-            for m, q in r.items():
-                for m2, q2 in r.items():
-                    A[m, m2] += MORBIDO * 10 * q * q2
-z = np.linalg.solve(A, b)
-for i in range(righe):
-    for j in range(J + 1):
-        P['s', i, j].z = float(z[i * (J + 1) + j])
 
 # --- FASCIA: x della fiancata in millimetri alle varie altezze; il muso e la coda scendono quasi dritti
 FZ = (.02, .12, .20, .28, .36, .44, .52, .60, .66)
 FX = {
     -1.88: (952, 955, 957, 958, 958, 960, 960, 958, 950),
     -1.30: (958, 960, 962, 963, 964, 965, 964, 960, 945),
-    -1.12: (978, 985, 985, 984, 982, 978, 966, 940, 930),
+    -1.12: (966, 970, 972, 972, 972, 970, 964, 940, 930),
     -.92: (965, 968, 968, 968, 968, 964, 950, 930, 920),
-    -.72: (972, 977, 975, 977, 976, 966, 950, 930, 920),
-    -.42: (994, 998, 992, 990, 988, 968, 950, 930, 920),
-    -.12: (955, 962, 972, 993, 991, 978, 950, 930, 920),
-    .28: (920, 924, 930, 970, 988, 985, 955, 930, 920),
-    .58: (928, 934, 938, 956, 984, 989, 955, 930, 920),
-    .88: (985, 990, 984, 966, 983, 990, 960, 930, 920),
+    -.72: (972, 977, 977, 977, 976, 966, 950, 930, 920),
+    -.42: (992, 994, 992, 990, 988, 968, 950, 930, 920),
+    -.12: (990, 993, 993, 993, 991, 978, 950, 930, 920),
+    .28: (988, 990, 990, 990, 988, 985, 955, 930, 920),
+    .58: (986, 988, 988, 988, 987, 986, 955, 930, 920),
+    .88: (986, 990, 988, 985, 985, 988, 960, 930, 920),
     1.28: (988, 990, 990, 990, 992, 992, 986, 970, 950),
     1.68: (985, 987, 988, 988, 989, 990, 988, 983, 975),
     1.98: (978, 982, 982, 981, 980, 978, 972, 952, 930),
@@ -236,33 +213,9 @@ FX = {
 }
 FY = sorted(FX)
 FCOL = [[FX[y][k] / 1000 for y in FY] for k in range(len(FZ))]
-giro = [('s', 0, j) for j in range(J)] + [('s', i, J) for i in range(righe)] + [('s', righe - 1, j) for j in range(J - 1, -1, -1)]
-FILE = (.06, .2, .4, .62, .83, 1)
+FILE = (.05, .15, .32, .5, .68, .84, .95, 1)
 FONDO = .02
-for g, k in enumerate(giro):
-    p = P[k]
-    for r, t in enumerate(FILE):
-        z = p.z + (FONDO - p.z) * t
-        if k[1] == 0 and k[2] < J:  # muso: rientra appena scendendo
-            q = Vector((p.x, p.y + .10 * t * t * (1 - p.x) + .004 * t, z))
-            q.y -= .006 if r == 0 else 0
-        elif k[1] == righe - 1 and k[2] < J:  # coda
-            q = Vector((p.x, p.y + .006 - .03 * t, z))
-        else:
-            f = curva(FZ, [curva(FY, c, p.y) for c in FCOL], z)
-            q = Vector((max(f, p.x - .02) if t < .3 else f, p.y, z))
-        P['f', r, g] = q
-
-facce = []
-for i in range(righe - 1):
-    for j in range(J):
-        facce.append((('s', i, j), ('s', i, j + 1), ('s', i + 1, j + 1), ('s', i + 1, j)))
-prec = giro
-for r in range(len(FILE)):
-    fila = [('f', r, g) for g in range(len(giro))]
-    for g in range(len(giro) - 1):
-        facce.append((prec[g], fila[g], fila[g + 1], prec[g + 1]))
-    prec = fila
+MORBIDO = .30
 
 
 def rete(nome, me, *mat, liscio=True):
@@ -285,43 +238,108 @@ def scolpita(o):  # applica i modificatori
     me.name = o.name
 
 
-# meta' destra e sinistra insieme, suddivise; poi il fondo piatto
-bm = bmesh.new()
-V = {}
-for lato in (1, -1):
-    for k, p in P.items():
-        if lato < 0 and p.x < 1e-6:
-            V[lato, k] = V[1, k]
-        else:
-            V[lato, k] = bm.verts.new((p.x * lato, p.y, p.z))
-    for f in facce:
-        v = [V[lato, k] for k in f]
-        bm.faces.new(v if lato > 0 else v[::-1])
-bm.normal_update()
-if next(f for f in bm.faces if f.calc_center_median().z > .9).normal.z < 0:
-    bmesh.ops.reverse_faces(bm, faces=bm.faces)
-me = bpy.data.meshes.new('carrozzeria')
-bm.to_mesh(me)
-bm.free()
-corpo = rete('carrozzeria', me, VERNICE, NERO)
-s = corpo.modifiers.new('s', 'SUBSURF')
-s.levels = s.render_levels = 2
-bpy.context.view_layer.update()
-scolpita(corpo)
-bm = bmesh.new()
-bm.from_mesh(corpo.data)
-bordo = [e for e in bm.edges if e.is_boundary]
-bmesh.ops.contextual_create(bm, geom=bordo)
-bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-bmesh.ops.translate(bm, verts=bm.verts, vec=SPOSTA)
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-if bm.calc_volume(signed=True) < 0:
-    bmesh.ops.reverse_faces(bm, faces=bm.faces)
-bm.to_mesh(corpo.data)
-bm.free()
+def guscio(nome, C, YC, col_muso):
+    capo = len(T_MUSO) if col_muso else 0
+    righe = capo + len(YC)
+    P = {}  # chiave -> posizione (meta' con x positiva, l'altra e' uno specchio)
+    for i in range(righe):
+        for j, x in enumerate(XC):
+            if i < capo:
+                x = x * .962 / XC[J]
+                y0 = curva(MX, MY, x)
+                y = y0 + (Y_FISSA - y0) * T_MUSO[i]
+                P['s', i, j] = Vector((x, y, sopra(x, y, C)))
+            else:
+                y = YC[i - capo]
+                q = curva(LY, LX, y) / XC[J]
+                P['s', i, j] = Vector((larga(x, y) * q, y, sopra(x * q, y, C)))
+    # distende le ondulazioni tra una sezione e l'altra: ogni punto resta vicino alla sua misura, le linee diventano dolci
+    N = righe * (J + 1)
+    A, b = np.zeros((N, N)), np.zeros(N)
+    for i in range(righe):
+        for j in range(J + 1):
+            n, p = i * (J + 1) + j, P['s', i, j]
+            netto = not col_muso and -.13 < p.y < .10 and XC[j] < .19 or i in (0, righe - 1) or j == J
+            w = 60 if netto else .35 if p.y > .1 else 2
+            A[n, n] += w
+            b[n] += w * p.z
+            for a, d in (((i, j - 1), (i, j + 1)), ((i - 1, j), (i + 1, j))):
+                if min(a) < 0 or d[0] >= righe or d[1] > J:
+                    if j or a[1] >= 0:
+                        continue
+                    a = d  # sull'asse l'altra meta' e' uno specchio
+                h0, h1 = (p - P[('s', *a)]).length, (p - P[('s', *d)]).length
+                k0, k1 = h1 / (h0 + h1), h0 / (h0 + h1)
+                r = {}
+                for m, q in ((n, 1), (a[0] * (J + 1) + a[1], -k0), (d[0] * (J + 1) + d[1], -k1)):
+                    r[m] = r.get(m, 0) + q
+                for m, q in r.items():
+                    for m2, q2 in r.items():
+                        A[m, m2] += MORBIDO * 10 * q * q2
+    z = np.linalg.solve(A, b)
+    for i in range(righe):
+        for j in range(J + 1):
+            P['s', i, j].z = float(z[i * (J + 1) + j])
+
+    giro = [('s', 0, j) for j in range(J)] + [('s', i, J) for i in range(righe)] + [('s', righe - 1, j) for j in range(J - 1, -1, -1)]
+    for g, k in enumerate(giro):
+        p = P[k]
+        for r, t in enumerate(FILE):
+            z = p.z + (FONDO - p.z) * t
+            if k[1] == 0 and k[2] < J:  # davanti: rientra appena scendendo
+                q = Vector((p.x, p.y + (.10 * t * t * (1 - p.x) + .004 * t if col_muso else 0) - (.006 if r == 0 else 0), z))
+            elif k[1] == righe - 1 and k[2] < J:  # coda
+                q = Vector((p.x, p.y + .006 - .03 * t, z))
+            else:
+                f = curva(FZ, [curva(FY, c, p.y) for c in FCOL], z)
+                if not col_muso:
+                    f -= .05 * min(1, max(0, (-.90 - p.y) / .14))  # la pancia nasce da dietro al parafango
+                q = Vector((max(f, p.x - .02) if t < .3 else f, p.y, z))
+            P['f', r, g] = q
+    facce = []
+    for i in range(righe - 1):
+        for j in range(J):
+            facce.append((('s', i, j), ('s', i, j + 1), ('s', i + 1, j + 1), ('s', i + 1, j)))
+    prec = giro
+    for r in range(len(FILE)):
+        fila = [('f', r, g) for g in range(len(giro))]
+        for g in range(len(giro) - 1):
+            facce.append((prec[g], fila[g], fila[g + 1], prec[g + 1]))
+        prec = fila
+    bm = bmesh.new()
+    V = {}
+    for lato in (1, -1):
+        for k, p in P.items():
+            V[lato, k] = V[1, k] if lato < 0 and p.x < 1e-6 else bm.verts.new((p.x * lato, p.y, p.z))
+        for f in facce:
+            v = [V[lato, k] for k in f]
+            bm.faces.new(v if lato > 0 else v[::-1])
+    me = bpy.data.meshes.new(nome)
+    bm.to_mesh(me)
+    bm.free()
+    o = rete(nome, me, VERNICE, NERO)
+    m = o.modifiers.new('s', 'SUBSURF')
+    m.levels = m.render_levels = 2
+    bpy.context.view_layer.update()
+    scolpita(o)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.contextual_create(bm, geom=[e for e in bm.edges if e.is_boundary])
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bmesh.ops.translate(bm, verts=bm.verts, vec=SPOSTA)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bm.calc_volume(signed=True) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
 
 
-# --- TAGLI provvisori
+muso = guscio('muso', C_MUSO, [Y_FISSA + .06 * i for i in range(17)], True)
+corpo = guscio('corpo', C_CORPO, [-1.39 + .055 * i for i in range(24)] + [-.068, -.058] + [.06 * i for i in range(41)] + [2.445], False)
+
+
+# --- TAGLI. Da qui le misure sono quelle dell'auto (assi centrati, terra a z = 0)
 def attrezzo(bm):
     me = bpy.data.meshes.new('attrezzo')
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -362,39 +380,181 @@ def scatola(a, b):
     return bm
 
 
-def pozzetto(lato, x0, x1, y0, y1):  # apertura sopra la ruota, coi bordi tondi, vista dall'alto
+def prisma(contorno, posto):  # contorno chiuso, tirato tra posto(p, 0) e posto(p, 1)
     bm = bmesh.new()
-    cx, cy, ax, ay = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
-    giro_ = []
-    for n in range(72):
-        t = 2 * math.pi * n / 72
-        u, v = math.cos(t), math.sin(t)
-        giro_.append((lato * (cx + ax * math.copysign(abs(u) ** .62, u)), cy + ay * math.copysign(abs(v) ** .62, v)))
-    a = [bm.verts.new((x, y, .45)) for x, y in giro_]
-    b = [bm.verts.new((x, y, 1.0)) for x, y in giro_]
+    a = [bm.verts.new(posto(p, 0)) for p in contorno]
+    b = [bm.verts.new(posto(p, 1)) for p in contorno]
     bm.faces.new(a)
     bm.faces.new(b[::-1])
-    for n in range(72):
-        k = (n + 1) % 72
-        bm.faces.new((a[n], b[n], b[k], a[k]))
+    for i in range(len(a)):
+        k = (i + 1) % len(a)
+        bm.faces.new((a[i], b[i], b[k], a[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
 
+def di_fianco(contorno, x0, x1):  # contorno (y, z) tirato in larghezza
+    return prisma(contorno, lambda p, t: Vector((x0 + (x1 - x0) * t, p[0], p[1])))
+
+
+def goccia(x0, x1, y0, y1, a, b):  # apertura sopra la ruota: a, b = quanto sono tondi i capi davanti e dietro (1 = ellisse)
+    cx, cy, ax, ay = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+    out = []
+    for n in range(96):
+        t = 2 * math.pi * n / 96
+        u, v = math.cos(t), math.sin(t)
+        e = b if v > 0 else a
+        out.append((cx + ax * math.copysign(abs(u) ** e, u), cy + ay * math.copysign(abs(v) ** e, v)))
+    return out
+
+
+# il muso finisce netto: sopra sporge dritto fino a -0,95, sotto la lama dietro alla ruota si ferma a -1,10
+RETRO = [(-1.10, -.1)] + [(-1.10 + .15 * (1 - math.cos(k * math.pi / 48)), .41 + .15 * math.sin(k * math.pi / 48)) for k in range(25)]
+RETRO += [(-.95, 1.2), (-.6, 1.2), (-.6, -.1)]
+taglia(muso, attrezzo(di_fianco(RETRO, -1.2, 1.2)))
+# bocca: il labbro segue il muso, ai lati restano i blocchi dei fari
+BOCCA = [(0, .285), (.15, .289), (.30, .300), (.45, .320), (.57, .342), (.645, .362), (.665, .345), (.660, .25), (.640, .12), (.625, -.1)]
+taglia(muso, attrezzo(prisma(BOCCA + [(-x, z) for x, z in BOCCA[:0:-1]], lambda p, t: Vector((p[0], -2.8 + .85 * t, p[1])))))
+
+BUCHI = ((ASSE_A, RUOTA_A, ARCO_A, goccia(.555, .800, -1.80, -1.27, .75, .35), .56), (ASSE_P, RUOTA_P, ARCO_P, goccia(.560, .820, 1.36, 2.10, .35, .85), .57))
 for lato in (1, -1):
-    for asse, (r, _, _), (y0, y1) in ((ASSE_A, RUOTA_A, (-1.80, -1.33)), (ASSE_P, RUOTA_P, (1.33, 1.94))):
-        taglia(corpo, attrezzo(cilindro(lato * .62, lato * .78, asse, r, r + .012)))
-        taglia(corpo, attrezzo(pozzetto(lato, .585, .772, y0, y1)))
-taglia(corpo, attrezzo(scatola((-.63, -2.7, -.1), (.63, -2.02, .272))))
-taglia(corpo, attrezzo(scatola((-.62, 2.02, -.1), (.62, 2.7, .325))))
+    for asse, (r, _, _), arco, buco, dentro in BUCHI:
+        for o in (muso, corpo) if asse < 0 else (corpo,):
+            taglia(o, attrezzo(cilindro(lato * dentro, lato * .82, asse, r, r + .012)))
+            taglia(o, attrezzo(prisma(buco, lambda p, t: Vector((lato * p[0], p[1], .42 + .6 * t)))))
+
+# fiancata scavata: sale in diagonale da dietro alla porta e finisce davanti alla ruota
+SCAVO = [(-.42, -.1), (-.40, .10), (-.36, .165), (-.27, .245), (-.17, .310), (-.05, .355), (.10, .382), (.30, .395), (.66, .402), (.690, .39), (.695, .36), (.695, -.1)]
+for lato in (1, -1):
+    taglia(corpo, attrezzo(di_fianco(SCAVO, lato * .915, lato * 1.2)))
 taglia(corpo, attrezzo(scatola((-1.2, 1.75, -.1), (1.2, 2.7, .185))))
 
+# coda vuota: resta una pelle di 2 cm e mezzo, le fiancate dietro alle ruote sono lame
+CX, CY = [k * .03 for k in range(29)], [1.93 + .03 * k for k in range(17)]
+bm = bmesh.new()
+sotto, alto = {}, {}
+for a, x in enumerate([-x for x in CX[:0:-1]] + CX):
+    for b, y in enumerate(CY):
+        yg = min(y - SPOSTA.y, 2.44)
+        q = curva(LY, LX, yg)
+        xx = x * (q - .022) / CX[-1]
+        beta = curva(BY, BX, yg)
+        u = abs(xx) / q * XC[J]
+        u = u * PIEDE / beta if u < beta else PIEDE + (u - beta) / (FUORI - beta) * (FUORI - PIEDE)
+        sotto[a, b] = bm.verts.new((xx, y, -.12))
+        alto[a, b] = bm.verts.new((xx, y, sopra(u, yg) + SPOSTA.z - .026))
+na, nb = 2 * len(CX) - 1, len(CY)
+for a in range(na - 1):
+    for b in range(nb - 1):
+        bm.faces.new((alto[a, b], alto[a + 1, b], alto[a + 1, b + 1], alto[a, b + 1]))
+        bm.faces.new((sotto[a, b], sotto[a, b + 1], sotto[a + 1, b + 1], sotto[a + 1, b]))
+for a in range(na - 1):
+    for b in (0, nb - 1):
+        bm.faces.new((sotto[a, b], sotto[a + 1, b], alto[a + 1, b], alto[a, b]))
+for b in range(nb - 1):
+    for a in (0, na - 1):
+        bm.faces.new((sotto[a, b], sotto[a, b + 1], alto[a, b + 1], alto[a, b]))
+taglia(corpo, attrezzo(bm))
+
+pelle_vetri = corpo.data.copy()  # prima degli ultimi tagli
+
+# presa d'aria sul tetto
+taglia(corpo, attrezzo(prisma([(-.122, 1.062), (.122, 1.062), (.108, 1.108), (-.108, 1.108)], lambda p, t: Vector((p[0], -.4 + .37 * t, p[1])))))
+
 for lato in (1, -1):
-    for asse, r, arco in ((ASSE_A, RUOTA_A[0], ARCO_A), (ASSE_P, RUOTA_P[0], ARCO_P)):
-        taglia(corpo, attrezzo(cilindro(lato * .775, lato * 1.2, asse, r, arco)), metodo='FLOAT')  # EXACT lascia la pelle sul foro
+    for asse, (r, _, _), arco, _, _ in BUCHI:
+        for o in (muso, corpo) if asse < 0 else (corpo,):
+            taglia(o, attrezzo(cilindro(lato * .80, lato * 1.2, asse, r, arco)), metodo='FLOAT')  # EXACT lascia la pelle sul foro
+            ok, dove, _, _ = o.ray_cast(Vector((lato * 2, asse + .08, .36)), Vector((-lato, 0, 0)))
+            assert not ok or abs(dove.x) < .83, 'passaruota chiuso'
+
+
+# --- PEZZI AGGIUNTI: volumi giusti di misura, dettagli dopo
+def pezzo(nome, bm, *mat, smusso=0, liscio=False):
+    me = bpy.data.meshes.new(nome)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = rete(nome, me, *mat, liscio=liscio)
+    if smusso:
+        m = o.modifiers.new('b', 'BEVEL')
+        m.width, m.segments, m.limit_method, m.angle_limit = smusso, 3, 'ANGLE', .6
+        me.shade_auto_smooth(angle=.7) if hasattr(me, 'shade_auto_smooth') else None
+    return o
+
+
+def lama(nome, bordo, alto_, spesso, mat):  # lastra: bordo = [(x, y davanti, y dietro)], alto_(x, t) = altezza da davanti a dietro
+    bm = bmesh.new()
+    n = 14
+    g = {}
+    for a, (x, y0, y1) in enumerate(bordo):
+        for b in range(n + 1):
+            t = b / n
+            for c_ in (0, 1):
+                g[a, b, c_] = bm.verts.new((x, y0 + (y1 - y0) * t, alto_(x, t) - spesso * c_))
+    A_ = len(bordo) - 1
+    for a in range(A_):
+        for b in range(n):
+            bm.faces.new((g[a, b, 0], g[a + 1, b, 0], g[a + 1, b + 1, 0], g[a, b + 1, 0]))
+            bm.faces.new((g[a, b, 1], g[a, b + 1, 1], g[a + 1, b + 1, 1], g[a + 1, b, 1]))
+        for b in (0, n):
+            bm.faces.new((g[a, b, 0], g[a + 1, b, 0], g[a + 1, b, 1], g[a, b, 1]))
+    for b in range(n):
+        for a in (0, A_):
+            bm.faces.new((g[a, b, 0], g[a, b + 1, 0], g[a, b + 1, 1], g[a, b, 1]))
+    return pezzo(nome, bm, mat)
+
+
+# splitter: una lama a onda, alta in mezzo e sotto ai fari, che agli angoli sporge
+SX = (0, .2, .4, .6, .75, .88, .95, .985)
+SY = (-2.545, -2.542, -2.525, -2.475, -2.425, -2.375, -2.33, -2.25)
+SZ = (.135, .150, .155, .118, .085, .062, .055, .055)
+xs = [k * .985 / 40 for k in range(41)]
+xs = [-x for x in xs[:0:-1]] + xs
+lama('splitter', [(x, curva(SX, SY, abs(x)), -1.93) for x in xs],
+     lambda x, t: curva(SX, SZ, abs(x)) * (1 - t) ** 1.5 + .07 * (1 - (1 - t) ** 1.5), .012, CARBONIO)
 for lato in (1, -1):
-    for asse in (ASSE_A, ASSE_P):
-        ok, dove, _, _ = corpo.ray_cast(Vector((lato * 2, asse + .08, .36)), Vector((-lato, 0, 0)))
-        assert not ok or abs(dove.x) < .80, 'passaruota chiuso'
+    pezzo('montante_bocca', di_fianco([(-2.47, .14), (-2.44, .30), (-2.1, .30), (-2.1, .08), (-2.4, .10)], lato * .080, lato * .092), CARBONIO)
+
+# fondo: piatto, sporge un dito sotto alle porte; dietro sale l'estrattore
+FO = [(.60, -1.95), (.60, -1.20), (.985, -1.17), (1.0, -1.10), (1.0, 1.16), (.60, 1.18), (.60, 1.55)]
+pezzo('fondo', prisma(FO + [(-x, y) for x, y in FO[::-1]], lambda p, t: Vector((p[0], p[1], .055 + .045 * t))), CARBONIO)
+lama('estrattore', [(k * .03, 1.5, 2.44) for k in range(-20, 21)],
+     lambda x, t: .10 + (.13 - .20 * (x * x) + .06 * max(0, 1 - abs(x) / .16)) * t ** 1.6, .012, CARBONIO)
+for lato in (1, -1):
+    pezzo('paratia_estrattore', di_fianco([(1.55, .06), (1.55, .11), (2.42, .20), (2.42, .07)], lato * .598, lato * .608), CARBONIO)
+
+# pinna, dal tetto fin quasi all'ala
+PINNA = [(.16, 1.06), (.16, 1.172), (1.50, 1.035), (1.60, 1.055), (1.82, 1.180), (2.24, 1.200), (2.24, .43), (1.9, .46), (1.5, .60), (1.0, .82), (.5, 1.0)]
+pezzo('pinna', di_fianco(PINNA, -.0075, .0075), CARBONIO)
+
+# ala: due piani e le paratie che nascono dai parafanghi
+PROFILO = [(0, .000), (.02, .020), (.08, .030), (.20, .028), (.40, .010), (.65, -.012), (1, -.010), (1, -.022), (.65, -.050), (.40, -.058), (.20, -.045),
+           (.06, -.022)]  # y, z per un metro di corda: naso davanti, pancia sotto
+
+
+def piano(nome, y, z, corda, giu, mezza, mat):
+    ca, sa = math.cos(giu), math.sin(giu)
+    P_ = [(y + corda * (a * ca - b * 1.6 * sa), z + corda * (a * sa + b * 1.6 * ca)) for a, b in PROFILO]
+    return pezzo(nome, di_fianco(P_, -mezza, mezza), mat)
+
+
+piano('ala_sopra', 2.25, .935, .21, .10, .922, VERNICE)
+piano('ala_flap', 2.44, .975, .10, .40, .922, VERNICE)
+piano('ala_sotto', 2.22, .640, .22, .12, .905, CARBONIO)
+PARATIA = [(1.62, .800), (1.74, .885), (2.14, 1.170), (2.20, 1.190), (2.50, 1.200), (2.50, .885), (2.40, .720), (2.33, .665), (2.24, .640), (2.05, .66), (1.85, .74)]
+for lato in (1, -1):
+    pezzo('paratia_ala', di_fianco(PARATIA, lato * .920, lato * .932), VERNICE)
+
+# specchietti
+for lato in (1, -1):
+    G_ = [(-1.135, .752), (-1.125, .785), (-1.07, .808), (-.93, .822), (-.90, .815), (-.90, .735), (-.93, .728), (-1.06, .730)]
+    bm = di_fianco(G_, 0, 1)
+    for v in bm.verts:
+        t = (v.co.y + 1.135) / .235
+        v.co.x = lato * ((.90 + .045 * (1 - t)) + (v.co.x - .5) * (.075 + .085 * t))
+    pezzo('specchietto', bm, VERNICE, smusso=.012)
+    pezzo('gambo_specchietto', di_fianco([(-1.08, .60), (-1.06, .74), (-1.0, .74), (-.99, .60)], lato * .895, lato * .915), CARBONIO)
 
 # --- VETRI: il pezzo di pelle dentro al contorno, appena sopra la vernice
 PARABREZZA = [(0, -1.262), (.10, -1.262), (.19, -1.235), (.225, -1.262), (.27, -1.225), (.345, -1.08), (.385, -.93), (.394, -.84),
@@ -413,7 +573,7 @@ def lastra(nome, contorno, posto):
         k = (i + 1) % len(a)
         bm.faces.new((a[i], b[i], b[k], a[k]))
     att = attrezzo(bm)
-    o = bpy.data.objects.new(nome, corpo.data.copy())
+    o = bpy.data.objects.new(nome, pelle_vetri.copy())
     raccolta.objects.link(o)
     taglia(o, att, 'INTERSECT')
     bm = bmesh.new()
@@ -439,8 +599,11 @@ for nome, lato in (('finestrino_S', 1), ('finestrino_D', -1)):
 # --- RUOTE provvisorie
 for nome, lato, y, (r, largo, x) in (('AS', 1, ASSE_A, RUOTA_A), ('AD', -1, ASSE_A, RUOTA_A), ('PS', 1, ASSE_P, RUOTA_P),
                                      ('PD', -1, ASSE_P, RUOTA_P)):
-    profilo = [(-largo / 2, r * .62), (-largo / 2, r * .90), (-largo / 2 + .03, r), (largo / 2 - .03, r), (largo / 2, r * .90),
-               (largo / 2, r * .62), (largo / 2 - .03, r * .60), (largo / 2 - .05, 0.0)]
+    # gomma dalle spalle tonde e copricerchio pieno, quasi piatto, col mozzo
+    m_ = largo / 2
+    profilo = [(-m_ + .01, r * .72), (-m_, r * .80), (-m_ + .012, r * .93), (-m_ + .035, r * .985), (-m_ + .06, r), (m_ - .06, r),
+               (m_ - .035, r * .985), (m_ - .012, r * .93), (m_, r * .82), (m_ - .008, r * .735), (m_ - .016, r * .72), (m_ - .012, r * .71),
+               (m_ - .022, r * .40), (m_ - .035, r * .16), (m_ - .012, r * .13), (m_ - .012, r * .06), (m_ - .012, 0)]
     bm = bmesh.new()
     N = 96
     giri = [[bm.verts.new((lato * a, b * math.cos(2 * math.pi * n / N), b * math.sin(2 * math.pi * n / N))) for n in range(N)]
@@ -453,7 +616,7 @@ for nome, lato, y, (r, largo, x) in (('AS', 1, ASSE_A, RUOTA_A), ('AD', -1, ASSE
         for n in range(N):
             bm.faces.new((g[n], g[(n + 1) % N], centro))
     for f in bm.faces:
-        f.material_index = int(max((v.co.yz).length for v in f.verts) < r * .63)
+        f.material_index = int(max((v.co.yz).length for v in f.verts) < r * .725)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new('prova_ruota_' + nome)
     bm.to_mesh(me)
