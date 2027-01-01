@@ -90,11 +90,13 @@ giochi).
     fiawec.com): verde petrolio metallizzato a scacchi di tre toni, profili e specchietti giallo lime, tetto, splitter e parti basse neri. Ora c'è
     solo la tinta di fondo; scacchi e profili si fanno con le livree. Foto della 009 ancora da trovare. Script sul suo
     computer, in `aston-valkyrie\strumenti\nostra` (`valkyrie_build.py` costruisce, `valkyrie_quote.py` ha contorni e quote, `valkyrie_geo.py` le
-    curve, `valkyrie_vetri.py` vetri e fari). **Carrozzeria fatta** (1 gennaio 2027, 42 pezzi: pelle, prese, splitter a due lame, fondo, estrattore, ala col flap, paratie, pinna,
+    curve, `valkyrie_vetri.py` vetri e fari, `valkyrie_ruote.py` ruote e freni). **Carrozzeria fatta** (1 gennaio 2027, 42 pezzi: pelle, prese, splitter a due lame, fondo, estrattore, ala col flap, paratie, pinna,
     specchietti, scarichi, luci dietro); verde approvato.
-    **Vetri e fari fatti** (1 gennaio 2027, ora 79 pezzi, da guardare dal proprietario): parabrezza e finestrini a filo, tergicristallo, fari con 24
-    lampade e luce bassa, pinnette sui parafanghi, vetro degli specchietti; dentro alla cabina per ora c'è solo una vasca nera. Mancano ruote, freni,
-    interni, sospensioni, livree, versione leggera.
+    **Vetri e fari fatti** (1 gennaio 2027): parabrezza e finestrini a filo, tergicristallo, fari con 24
+    lampade e luce bassa, pinnette sui parafanghi, vetro degli specchietti; dentro alla cabina per ora c'è solo una vasca nera.
+    **Ruote, gomme e freni fatti** (1 gennaio 2027, ora 121 pezzi, da guardare dal proprietario), disegnati dalle foto ufficiali della 007 e non dalla
+    guida, che ha cerchi diversi: undici razze nere davanti e dietro, dado bronzo col perno chiaro, disco in carbonio con campana dentata, pinze
+    color argento in basso, scritte gialle BINOTTO e SBINNO CORSA come sulla Porsche. Mancano sospensioni, interni, livree, versione leggera.
     **Non ancora nel repo né nel gioco, da decidere:** le tabelle della pelle sono ricavate in automatico dalla guida e la seguono a circa un
     millimetro. La guida è «Aston Martin Valkyrie» di MattDoesBlender su Sketchfab, licenza **CC BY-NC-SA 4.0** (scritta dentro al file): citare
     l'autore, niente uso commerciale, stessa licenza per quello che ne deriva. Quella della Ferrari era CC BY, più libera. Il proprietario deve
