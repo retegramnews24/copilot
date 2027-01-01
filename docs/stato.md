@@ -86,7 +86,9 @@ giochi).
   - **Seconda hypercar, in corso (1 gennaio 2027): Aston Martin Valkyrie, 007 e 009** («partiamo con la aston martin»). Dall'elenco
     iscritti: 007 Tincknell, 009 Sørensen, unica hypercar senza ibrido (niente fischio elettrico). Motore V12 6,5 litri aspirato. Si lavora nel suo
     Blender come per la Ferrari: file `aston-valkyrie\aston-valkyrie.blend`, guida nella raccolta `GUIDA_solo_da_guardare` e la nostra accanto, in
-    `VALKYRIE_nostra`, in verde provvisorio (la guida ha la vernice solo in bianco e nero, niente livrea). Script in `aston-valkyrie\strumenti`, sul
+    `VALKYRIE_nostra` (la guida ha la vernice solo in bianco e nero, niente livrea). Colori letti dalle foto ufficiali della 007 (astonmartin.com,
+    fiawec.com): verde petrolio metallizzato a scacchi di tre toni, profili e specchietti giallo lime, tetto, splitter e parti basse neri. Ora c'è
+    solo la tinta di fondo; scacchi e profili si fanno con le livree. Foto della 009 ancora da trovare. Script in `aston-valkyrie\strumenti`, sul
     suo computer e non nel repo: `resto.py` costruisce, `metti.py` aggiorna la finestra. Fatta la prima carrozzeria; da rifinire bordi frastagliati, prese,
     presa sul tetto, angoli dello splitter, zona dietro alla ruota davanti. Poi vetri, fari, ruote, freni, interni, sospensioni, livree dalle foto.
     **Prima di metterla nel repo o nel gioco:** questa bozza segue la guida a meno di un millimetro, molto più della Ferrari: la versione
