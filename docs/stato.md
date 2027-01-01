@@ -122,11 +122,12 @@ giochi).
     **Suono approvato dal proprietario (1 gennaio 2027): non toccarlo.** È la seconda versione, da un V12 a 65° registrato davvero; la prima, tutta
     calcolata, era stata bocciata. **Per le prossime auto partire subito da una registrazione vera.** **Da provare dal proprietario:** un telefono vero.
   - **Terza hypercar, in corso (1 gennaio 2027): Toyota TR010 Hybrid, 7 e 8** («Toyota»). Guida: la TR010 2026 di LMP12 su Sketchfab (CC BY 4.0, autore
-    da citare nei Crediti, `blender/toyota_LICENZA.md`). **Fatti carrozzeria, vetri e luci**: `blender/toyota_build.py` con
+    da citare nei Crediti, `blender/toyota_LICENZA.md`). **Fatti carrozzeria, vetri, luci, ruote, gomme e freni**: `blender/toyota_build.py` con
     `toyota_geo.py`, `toyota_quote.py` (pelle) e `toyota_resto.py` (splitter, fondo, presa, pinna, specchi, coda, ala) e
-    `toyota_vetri.py`. Misurata coi raggi contro la guida: vista dall'alto metà dei punti entro 0,5 mm, 90% entro 4 mm; sotto al fondo e dentro ai
+    `toyota_vetri.py`, `toyota_ruote.py` (dieci razze; l'asfalto sta a z = 0,033 m, costante `TERRA`: la versione per il
+    gioco va abbassata di tanto). Misurata coi raggi contro la guida: vista dall'alto metà dei punti entro 0,5 mm, 90% entro 4 mm; sotto al fondo e dentro ai
     passaruota è semplificata (non si vede). Sul suo computer è in
-    `toyota-tr010/toyota-tr010.blend`, raccolta `TOYOTA_nostra` accanto alla guida. **Mancano:** ruote, gomme e freni, sospensioni, interni, livree
+    `toyota-tr010/toyota-tr010.blend`, raccolta `TOYOTA_nostra` accanto alla guida. **Mancano:** sospensioni, interni, livree
     7 e 8 (rossa a pennellate bianche, tetto argento), versione leggera, gioco con suono da una registrazione vera.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
