@@ -29,7 +29,7 @@ giochi).
   Le hypercar: qui sotto.
 - **Hypercar di Binotto GT, categoria «Prototipi» (scelte del proprietario, 30 dicembre 2026):** tutte quelle
   del WEC 2027, una alla volta, col nome vero e **una sola livrea ufficiale per auto** (non dodici come la Porsche). Si comincia dalla
-  **Ferrari: una forma sola e tre versioni, 50 e 51 rosse e 83 gialla** (il numero 83 per il 2027 è da confermare). Velocità e carattere come le vere (circa 10-12% più veloci della GT sul giro). Si lavora prima in
+  **Ferrari: una forma sola e tre versioni, 50 e 51 rosse e 83 gialla** (83 confermato dall'elenco iscritti del WEC 2027). Velocità e carattere come le vere (circa 10-12% più veloci della GT sul giro). Si lavora prima in
   Blender sul suo computer, un pezzo alla volta a suo comando, come per la Porsche.
   - **La Ferrari 2027 si chiama 499 P2 e non si è ancora vista:** presentazione l'8 e 9 febbraio 2027 secondo la stampa; muso, splitter,
     fiancate, ala e coda risultano diversi dalla 499P. **Deciso (30 dicembre 2026): si parte dalla
@@ -83,6 +83,14 @@ giochi).
     (31 dicembre 2026), da fuori e a bordo: non toccarlo.** **Da provare dal proprietario:** guida e peso su un telefono vero. **Prossimo
     lavoro: la seconda hypercar** (quale, la dice lui).
     Niente pilota, come nella Porsche (scelta del proprietario).
+  - **Seconda hypercar, in corso (1 gennaio 2027): Aston Martin Valkyrie, 007 e 009** («partiamo con la aston martin»). Dall'elenco
+    iscritti: 007 Tincknell, 009 Sørensen, unica hypercar senza ibrido (niente fischio elettrico). Motore V12 6,5 litri aspirato. Si lavora nel suo
+    Blender come per la Ferrari: file `aston-valkyrie\aston-valkyrie.blend`, guida nella raccolta `GUIDA_solo_da_guardare` e la nostra accanto, in
+    `VALKYRIE_nostra`, in verde provvisorio (la guida ha la vernice solo in bianco e nero, niente livrea). Script in `aston-valkyrie\strumenti`, sul
+    suo computer e non nel repo: `resto.py` costruisce, `metti.py` aggiorna la finestra. Fatta la prima carrozzeria; da rifinire bordi frastagliati, prese,
+    presa sul tetto, angoli dello splitter, zona dietro alla ruota davanti. Poi vetri, fari, ruote, freni, interni, sospensioni, livree dalle foto.
+    **Prima di metterla nel repo o nel gioco:** questa bozza segue la guida a meno di un millimetro, molto più della Ferrari: la versione
+    pubblica va costruita da noi con uno script a quote, come `ferrari_499p_build.py`.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
