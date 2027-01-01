@@ -88,11 +88,13 @@ giochi).
     Blender come per la Ferrari: file `aston-valkyrie\aston-valkyrie.blend`, guida nella raccolta `GUIDA_solo_da_guardare` e la nostra accanto, in
     `VALKYRIE_nostra` (la guida ha la vernice solo in bianco e nero, niente livrea). Colori letti dalle foto ufficiali della 007 (astonmartin.com,
     fiawec.com): verde petrolio metallizzato a scacchi di tre toni, profili e specchietti giallo lime, tetto, splitter e parti basse neri. Ora c'è
-    solo la tinta di fondo; scacchi e profili si fanno con le livree. Foto della 009 ancora da trovare. Script in `aston-valkyrie\strumenti`, sul
-    suo computer e non nel repo: `resto.py` costruisce, `metti.py` aggiorna la finestra. Fatta la prima carrozzeria; da rifinire bordi frastagliati, prese,
-    presa sul tetto, angoli dello splitter, zona dietro alla ruota davanti. Poi vetri, fari, ruote, freni, interni, sospensioni, livree dalle foto.
-    **Prima di metterla nel repo o nel gioco:** questa bozza segue la guida a meno di un millimetro, molto più della Ferrari: la versione
-    pubblica va costruita da noi con uno script a quote, come `ferrari_499p_build.py`.
+    solo la tinta di fondo; scacchi e profili si fanno con le livree. Foto della 009 ancora da trovare. Script sul suo
+    computer, in `aston-valkyrie\strumenti\nostra` (`valkyrie_build.py` costruisce, `valkyrie_quote.py` ha contorni e quote, `valkyrie_geo.py` le
+    curve). **Carrozzeria fatta** (1 gennaio 2027, 42 pezzi: pelle, prese, splitter a due lame, fondo, estrattore, ala col flap, paratie, pinna,
+    specchietti, scarichi, luci dietro); verde approvato. Mancano vetri, fari, ruote, freni, interni, sospensioni, livree, versione leggera.
+    **Non ancora nel repo né nel gioco, da decidere:** le tabelle della pelle sono ricavate in automatico dalla guida e la seguono a circa mezzo
+    millimetro. La guida della Ferrari aveva licenza CC BY, questa sembra di un altro gioco: prima di pubblicarla serve sapere da dove
+    viene e con che licenza, oppure rifare le quote della pelle da foto e misure pubbliche.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
