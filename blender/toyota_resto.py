@@ -128,8 +128,10 @@ def costruisci(G):
         k, z, w = i(CHIGLIA, y), i(TETTO_E, y), i(PARETE, y)
         f = .118 if y < 2.0 else .118 + (y - 2.0) * .012
         r = .03
-        righe.append([(x, y, h) for x, h in ((0, f), (k, f), (k + .03, f + (z - f) * .8), (k + .06, z), ((k + w) / 2, z), (w - r, z), (w - .3 * r, z - .3 * r), (w, z - r), (w, .140),
-                                            (w + .008, .140), (w + .008, z - r + .01), (w - .1 * r, z + .010), (w - r, z + .024), ((k + w) / 2, z + .026), (k, z + .026), (0, z + .026))])
+        zc, xa = min(z, .268), max(k + .065, .124)  # in mezzo scende e passa sotto al blocco d'urto
+        alto_, basso_, g = z + .026, zc + .026, min(1, (z - zc) / .03)
+        righe.append([(x, y, h) for x, h in ((0, f), (k, f), (k + .03, f + (zc - f) * .8), (k + .06, zc), (xa - .010 * g, zc), (xa + .004, zc + .005 * g), (xa + .011, zc + (z - zc) * .25), (xa + .018, z - .010 * g), (xa + .030, z), ((k + w) / 2, z), (w - r, z), (w - .3 * r, z - .3 * r), (w, z - r), (w, .140),
+                                            (w + .008, .140), (w + .008, z - r + .01), (w - .1 * r, z + .010), (w - r, z + .024), ((k + w) / 2, alto_), (xa + .006, alto_), (xa - .003, alto_ - min(.008, (z - zc) / 2)), (xa - .003, basso_ + min(.006, (z - zc) / 3)), (xa - .009, basso_), (0, basso_))])
     oggetto('estrattore', *verso_fuori(*cucite(righe)), CARBONIO, gradi=45)
     ys = np.linspace(.80, 1.36, 20)
     oggetto('estrattore_lama', *cucite([[(i(PARETE, y), y, i(TETTO_E, y)), (i(PARETE, y), y, .130), (i(PARETE, y) + .006, y, .130), (i(PARETE, y) + .006, y, i(TETTO_E, y) + .02)] for y in ys]), CARBONIO)
@@ -137,7 +139,20 @@ def costruisci(G):
         ys = np.linspace(a, 2.455, 14)
         lastra('paratia_' + n, [(y, i(TETTO_E, y) + (.01 if n == 'a' else -.02)) for y in ys] + [(2.455, .135), (2.30, .125), (a + .1, .130), (a, .17)], x0, x1, CARBONIO, smusso=.002)
     prisma('mensola_dietro', [tuple(p) for p in chiuso([(2.06, .60, 1), (2.06, .80), (2.16, .87), (2.30, .862), (2.395, .80), (2.425, .70), (2.43, .64, 1)], .03)], lambda p, t_: (p[1], p[0], .165 + (p[0] - 2.06) * .09 + .018 * t_), CARBONIO, smusso=.005)
-    prisma('struttura_urto', [(-.112, .300), (-.118, .33), (-.118, .41), (-.10, .436), (.10, .436), (.118, .41), (.118, .33), (.112, .300)], lambda p, t_: (p[0] * (.8 + .2 * t_), 2.02 + .438 * t_, p[1]), CARBONIO, smusso=.005, specchia=False)
+    # blocco d'urto in coda: scatola vuota, con il gancio di traino a U dentro
+    def scatolato(y, k, d, n=5):  # contorno tondo agli angoli, k = larghezza, d = quanto sta dentro
+        a, z0, z1, r = .118 * k - d, .298 + d, .436 - d, .016 - d * .6
+        return [(x + r * math.cos(t), y, z + r * math.sin(t)) for x, z, q in ((a - r, z1 - r, 0), (r - a, z1 - r, 1), (r - a, z0 + r, 2), (a - r, z0 + r, 3)) for t in (math.pi / 2 * (q + i / n) for i in range(n + 1))]
+    oggetto('struttura_urto', *verso_fuori(*cucite([scatolato(2.02, .8, 0), scatolato(2.24, .9, 0), scatolato(2.456, 1, 0), scatolato(2.458, 1, .0015), scatolato(2.458, 1, .0045), scatolato(2.24, .9, .0045), scatolato(2.06, .82, .0045)])), CARBONIO, specchia=False, gradi=40)
+    GANCIO = materiale('toyota_gancio', (.42, .42, .43), .35, .9)
+    giro_u = [(.064, .417), (.064, .375)] + [(.064 * math.cos(t), .375 + .050 * math.sin(t)) for t in np.linspace(0, -math.pi / 2, 9)[1:]]
+    sezioni = []
+    for (x, z), (x0, z0), (x1, z1) in zip(giro_u, giro_u[:1] + giro_u[:-1], giro_u[1:] + [(-.02, .325)]):
+        q = math.atan2(z1 - z0, x1 - x0)
+        sezioni.append([(x - math.sin(q) * .006 * math.cos(a), 2.440 + .006 * math.sin(a), z + math.cos(q) * .006 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]])
+    oggetto('gancio', *verso_fuori(*cucite(sezioni)), GANCIO)
+    for nome, x0, x1, z0, z1, y0 in (('gancio_staffa', .076, .114, .394, .4315, 2.425), ('gancio_perno', .056, .080, .410, .424, 2.433)):
+        prisma(nome, [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], lambda p, t_, y0=y0: (p[0], y0 + (.027 if y0 < 2.43 else .014) * t_, p[1]), GANCIO if 'perno' in nome else CARBONIO, smusso=.002)
 
     # --- passaruota: dall'arco verso l'interno; sotto alle finestre del parafango restano aperti
     arco = [p for p in PELLE['fianco_a']['giro'] if not isinstance(p, str)]

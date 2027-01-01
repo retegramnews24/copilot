@@ -373,5 +373,8 @@ if 'toyota_ruote' in MODULI:
 if 'toyota_sospensioni' in MODULI:
     import toyota_sospensioni  # noqa: E402
     toyota_sospensioni.costruisci(globals())
+if 'toyota_interni' in MODULI:
+    import toyota_interni  # noqa: E402
+    toyota_interni.costruisci(globals())
 result = {'pezzi': len(raccolta.objects), 'facce': sum(len(o.data.polygons) for o in raccolta.objects)}
 print(result)

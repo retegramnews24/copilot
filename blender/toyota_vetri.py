@@ -87,14 +87,17 @@ def costruisci(M):
     for n in ('tetto', 'cab'):
         C, F, N = PELLI[n]
         E = M['ETICHETTE'][n]
-        tieni = [i for i, f in enumerate(F) if not str(E[i]).startswith('vetro') and E[i] != 'buco' and -1.30 < C[f][:, 1].min() and C[f][:, 1].max() < .218]
+        tieni = [i for i, f in enumerate(F) if not str(E[i]).startswith('vetro') and E[i] != 'buco' and -1.30 < C[f][:, 1].min() and C[f][:, 1].max() < .245]
         dentro_.append((C - N * .010, [tuple(int(k) for k in F[i])[::-1] for i in tieni]))
+    for C, F, N in M['LEGA'][:2]:  # anche i raccordi, verso il canale del tetto e al piede della cabina
+        dentro_.append((C - N * .010, [tuple(f)[::-1] for f in F if -1.30 < C[list(f)][:, 1].min() and C[list(f)][:, 1].max() < .245]))
     oggetto('cielo', *unisci(dentro_), NERO)
-    K = np.array([(-1.30, .27, .50), (-1.165, .33, .40), (-1.0, .36, .27), (-.70, .43, .22), (-.36, .475, .20), (.0, .475, .20), (.215, .465, .24)])
+    # y, mezza larghezza in basso, pavimento: davanti al vetro solo lo spazio del ripiano, poi i piedi, poi il fondo
+    K = np.array([(-1.30, .27, .62), (-1.172, .27, .62), (-1.165, .335, .250), (-1.0, .375, .250), (-.95, .385, .246), (-.83, .405, .128), (-.70, .430, .128), (-.50, .452, .128), (-.30, .457, .128), (.0, .457, .128), (.215, .452, .128)])
     righe = []
-    for y in np.linspace(-1.30, .215, 32):
+    for y in np.union1d(np.linspace(-1.30, .215, 32), [-1.172, -1.165, -1.158, -.95, -.83]):
         largo, basso = np.interp(y, K[:, 0], K[:, 1]), np.interp(y, K[:, 0], K[:, 2])
-        if y > -1.160:
+        if y > -1.168:
             x1, z1 = float(quota(PELLE['cab'], Q['cab'], np.array([[y, .625]]))[0]) - .012, .625
         else:
             x1, z1 = .300, float(quota(PELLE['tetto'], Q['tetto'], np.array([[y, .300]]))[0]) - .014
