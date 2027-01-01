@@ -119,8 +119,10 @@ giochi).
     **Nel gioco, su `staging`, dal 1 gennaio 2027** («accetto la licenza, passa al gioco»): menu, 007 e 009 a un pilota l'una, guida, cruscotto
     vivo, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». Licenza **CC BY-NC-SA 4.0** della guida (MattDoesBlender)
     accettata dal proprietario: modello e disegni hanno la stessa, autore citato nei Crediti e in `blender/valkyrie_LICENZA.md`. Script in `blender/valkyrie_*.py`.
-    **Suono bocciato, da rifare** («non c'entra nulla con il suono originale», 1 gennaio 2027): era ricostruito nota per nota su un giro vero, e
-    come per la Ferrari una voce calcolata suona finta. **Seconda versione, da ascoltare:** un V12 a 65° registrato davvero portato sulla Valkyrie. **Da provare dal proprietario:** guida, un telefono vero.
+    **Suono approvato dal proprietario (1 gennaio 2027): non toccarlo.** È la seconda versione, da un V12 a 65° registrato davvero; la prima, tutta
+    calcolata, era stata bocciata. **Per le prossime auto partire subito da una registrazione vera.** **Da provare dal proprietario:** un telefono vero.
+  - **Terza hypercar, in corso (1 gennaio 2027): Toyota, 7 e 8** («Toyota»). Dal 2026 si chiama TR010 Hybrid: rispetto alla GR010 cambiano muso, fiancate,
+    cofano, ala, luci dietro, e la livrea è rossa. Le guide trovate su Sketchfab sono tutte della GR010: muso, fiancate, coda e ala si correggono sulle foto.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

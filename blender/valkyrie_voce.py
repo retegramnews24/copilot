@@ -1,83 +1,69 @@
-# Aston Martin Valkyrie, la voce del V12 per il gioco (docs/binotto-gt.md, «Hypercar»). Fuori da Blender, con numpy, scipy e ffmpeg:
-#   python3 blender/valkyrie_voce.py [cartella di uscita]
-# valkyrie_voce.json ha le misure fatte su un giro dell'auto vera, per regime, a gas aperto e chiuso: quanto e' forte ogni nota (multipli di mezzo
-# giro del motore, dB), quanto trema e quanto soffio c'e' in mezzo. Qui il suono si ricostruisce da quei numeri: nessun pezzo della registrazione
-# e' nel repo o nel gioco. Escono gli anelli a cicli interi aston-<giri>-gas|via.mp3 (da fuori) e aston-bordo-* (a bordo), e la tabella per motori.js.
-import json
-import os
-import subprocess
-import sys
-import tempfile
-
-import numpy as np
-import scipy.io.wavfile as wav
-
-QUI = os.path.dirname(os.path.abspath(__file__))
-USCITA = sys.argv[1] if len(sys.argv) > 1 else os.path.join(QUI, '..', 'public', 'binotto-gt', 'suoni')
-FS = 44100
-H = np.arange(1, 121) / 2
-BANDE = np.array([60, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 15000])
-CENTRI = np.sqrt(BANDE[:-1] * BANDE[1:])
-REGIMI = {1: (2000, 3200, 4400, 5200, 6000, 6700, 7300, 7900, 8400), 0: (2000, 3200, 4500, 5500, 6500, 7300, 8400)}
-MISURE = {}
-for nome, v in json.load(open(os.path.join(QUI, 'valkyrie_voce.json'))).items():
-    stato, giri = nome.split('-')
-    MISURE[int(stato == 'gas'), int(giri)] = (np.array(v['note']), np.array(v['soffio']), np.r_[v['trema'], np.full(len(H) - len(v['trema']), .48)])
-
-
-def misura(gas, giri):  # fra due regimi misurati si va per gradi; sotto al primo vale il primo
-    K = sorted(r for g, r in MISURE if g == gas)
-    q = min(max(giri, K[0]), K[-1])
-    a, b = max(k for k in K if k <= q), min(k for k in K if k >= q)
-    u = 0 if a == b else (q - a) / (b - a)
-    return [(1 - u) * x + u * y for x, y in zip(MISURE[gas, a], MISURE[gas, b])]
-
-
-def sintesi(giri, note, soffio, trema, N):  # giro chiuso di N campioni: tutto e' periodico su N
-    rng = np.random.default_rng(7 + int(giri))
-    f0, T, y, M = giri / 60, np.arange(N) / FS, np.zeros(N), int(14 * N / FS)
-    ks = np.arange(-M, M + 1)
-    comune = rng.normal(size=2 * M + 1) + 1j * rng.normal(size=2 * M + 1)  # il motore ondeggia tutto insieme, e ogni nota anche per conto suo
-    for h, a, c in zip(H, note, trema):
-        if h * f0 > 15500 or a < -75:
-            continue
-        r = min(50., 2 * c * c) if c < .44 else 50.
-        v = (.45 * comune + .9 * (rng.normal(size=2 * M + 1) + 1j * rng.normal(size=2 * M + 1))) * np.exp(-.5 * (ks / (M * .5)) ** 2)
-        Z = np.zeros(N, complex)
-        Z[ks % N] = v
-        z = np.fft.ifft(Z)
-        z /= np.sqrt((abs(z) ** 2).mean())
-        e = (np.exp(2j * np.pi * rng.random()) + np.sqrt(r) * z) / np.sqrt(1 + r)
-        y += 10 ** (a / 20) * np.real(e * np.exp(2j * np.pi * h * f0 * T))
-    f = np.fft.rfftfreq(N, 1 / FS)
-    X = (rng.normal(size=len(f)) + 1j * rng.normal(size=len(f))) * 10 ** (np.interp(np.log2(f + 1), np.log2(CENTRI), soffio) / 20)
-    X[f < 45] *= .05
-    return y + np.fft.irfft(X, N) * np.sqrt(N * FS * .5 * .375 / 1.44) * .5
-
-
-tabella = {}
-for serie in ('aston', 'aston-bordo'):
-    for gas in (1, 0):
-        for giri in REGIMI[gas]:
-            note, soffio, trema = misura(gas, giri)
-            if giri < 4000:  # ai bassi il motore e' piu' irregolare
-                note[H % 3 != 0] += 3
-                trema = np.maximum(trema, .2)
-            if serie == 'aston':  # da fuori via le vibrazioni della scocca e il vento sul microfono: resta lo scarico
-                note[H < 2.75] -= 9
-                note[H % 3 == 0] += 2
-                soffio += np.interp(np.log2(CENTRI), np.log2([80, 250, 630, 1600, 5000]), [-14, -10, -6, -1, 1])
-            else:
-                note[H < 1.25] -= 3
-                soffio += np.interp(np.log2(CENTRI), np.log2([80, 200, 400]), [-5, -2, 0])
-            cicli = round(3 * giri / 120)
-            N = int(round(cicli * 120 / giri * FS))
-            y = sintesi(giri, note, soffio, trema, N)
-            y = np.tanh(y / y.std() * .17 / .7) * .7
-            y = np.tile(y, 2)[:N + int(.26 * FS)]
-            nome = '%s-%d-%s' % (serie, giri, 'gas' if gas else 'via')
-            with tempfile.TemporaryDirectory() as d:
-                wav.write(d + '/a.wav', FS, (y * 32767).astype('int16'))
-                subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', d + '/a.wav', '-c:a', 'libmp3lame', '-b:a', '80k', os.path.join(USCITA, nome + '.mp3')], check=True)
-            tabella.setdefault(serie, []).append([giri, gas, round(cicli * 120 / giri, 6)])
-print(json.dumps(tabella))
+# Aston Martin Valkyrie, la voce del V12 per il gioco, approvata dal proprietario il 1 gennaio 2027 (docs/binotto-gt.md, «Hypercar»).
+# Parte da un V12 a 65 gradi registrato davvero, «Ferrari F456.wav» di djbono (freesound.org/s/18771, Sampling+ 1.0), da scaricare a parte:
+#   python3 blender/valkyrie_voce.py <F456.wav, mono 44100> <cartella di uscita>     (numpy, scipy e ffmpeg; 4 processi insieme, circa 1 minuto)
+# I pezzi si portano a giri costanti; a bordo prendono note, soffio e saturazione misurati sulla Valkyrie vera, da fuori il timbro e' una stima (FUO).
+# valkyrie_voce.json: le misure (dB di ogni multiplo di mezzo giro, e soffio, per regime) e i giri della registrazione nel tempo.
+import json,os,subprocess,sys,tempfile
+from multiprocessing import Pool
+import numpy as np,scipy.io.wavfile as w,scipy.signal as sg
+FS=44100;H=np.arange(1,121)/2
+BB=np.array([60,100,160,250,400,630,1000,1600,2500,4000,6300,10000,15000]);NF=32768;ff=np.fft.rfftfreq(NF,1/FS);df=ff[1]
+def spettro(y):
+    n=int(.5*FS);W=np.hanning(n);return np.mean([abs(np.fft.rfft(y[i:i+n]*W,NF))**2 for i in range(0,len(y)-n+1,n//2)],0)/n
+def leggi(P,fo):
+    tot=P[(ff>60)&(ff<16000)].sum();pk=np.array([P[abs(ff-h*fo)<3].max() if h*fo<16000 else 1e-20 for h in H]);o=(ff/fo*2)%1;tra=(o>.28)&(o<.72)
+    bb=[np.median(P[(ff>=a)&(ff<b)&tra])*1.44/tot for a,b in zip(BB,BB[1:])];return 10*np.log10(pk/tot+1e-12),10*np.log10(np.array(bb)+1e-15)
+J=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'valkyrie_voce.json')));cen=np.sqrt(BB[:-1]*BB[1:]);lb=np.log2(cen);G={}
+D={(int(k[:3]=='gas'),int(k[4:])):(np.array(v['note']),np.array(v['soffio'])) for k,v in J['misure'].items()}
+def apri(file):
+    _,x=w.read(file);x=x/32768
+    for n,v in J['giri'].items(): a=int(v['inizio']*FS);G[n]=(x[a:a+int(round(v['durata']*FS))],np.arange(len(v['giri']))*v['passo'],np.array(v['giri']))
+PZ={1:[('sotto1',4.9,6.65),('dietro1',8.4,10.95),('sotto2',4.4,6.15),('dietro2',3.7,5.4)],0:[('sotto1',6.75,7.9),('dietro1',11.1,12.3),('sotto2',6.3,7.1),('dietro2',5.55,6.6)]}
+def pezzo(n,a,b,rpm):
+    y,t,g=G[n];T=np.arange(len(y))/FS;f=np.interp(T,t,sg.savgol_filter(sg.medfilt(g,9),31,2))/120;m=(T>=a)&(T<b);ph=np.cumsum(f[m])/FS;x=y[m]
+    nc=int(ph[-1]-ph[0]);p=ph[0]+np.arange(int(nc*120/rpm*FS))*rpm/120/FS;u=sg.resample_poly(x,4,1);z=np.interp(np.interp(p,ph,np.arange(len(x)))*4,np.arange(len(u)),u)
+    e=np.sqrt(sg.filtfilt(*sg.butter(1,3.,fs=FS),z*z).clip(1e-10));return z/e
+def sat(y,cr):
+    y=y/y.std();lo,hi=.2,14.
+    for _ in range(16):
+        g=(lo*hi)**.5;z=np.tanh(g*y/3);z/=z.std()
+        if np.percentile(abs(z),99.9)>cr: lo=g
+        else: hi=g
+    return z
+def misura(gas,r):
+    K=sorted(k[1] for k in D if k[0]==gas);q=min(max(r,K[0]),K[-1]);a=max(k for k in K if k<=q);b=min(k for k in K if k>=q);u=0 if a==b else (q-a)/(b-a);return [(1-u)*x+u*y for x,y in zip(D[gas,a],D[gas,b])]
+FUO=np.array([-34,-28,-19,-12,-5.5,-4.5,-6,-9,-13,-18,-24,-34.])
+def eq(y,rpm,gas,serie):
+    c=rpm/60;N=len(y);ff=np.fft.rfftfreq(N,1/FS);X=np.fft.rfft(y);GT=np.zeros(len(ff));cr=1.9 if serie=='aston-bordo' and gas else 2.3 if serie=='aston-bordo' else 2.5 if gas else 3.
+    if serie=='aston-bordo':
+        n0,b0=misura(gas,rpm);n0=n0.copy();b0=b0.copy();n0[H<1.25]-=3;b0+=np.interp(lb,np.log2([80,200,400]),[-4,-1,0])
+        for it in range(9):
+            z=sat(np.fft.irfft(X*10**(GT/20),N),cr);L,F=leggi(spettro(np.tile(z,2)[:max(N,int(.8*FS))]),c);g=np.interp(np.log2(ff+1),lb,np.clip(b0-F,-12,9)*.6)
+            for h,l,l0 in zip(H,L,n0):
+                if h*c>4500: break
+                s=min(5.,.13*c);i0,i1=np.searchsorted(ff,[h*c-4*s,h*c+4*s]);m=np.exp(-.5*((ff[i0:i1]-h*c)/s)**2);g[i0:i1]=g[i0:i1]*(1-m)+m*np.clip(l0-l,-12,9)*.6
+            GT=np.clip(GT+g,-45,40);GT[ff<50]=-60
+        e=(np.abs(L-n0)[n0>-24].mean(),np.abs(F-b0)[:10].mean())
+    else:
+        s=(rpm/8400)**.5;xs=np.log2(cen*s);T=FUO+(0 if gas else np.interp(lb,np.log2([300,2000]),[3,-6]))
+        for it in range(7):
+            z=sat(np.fft.irfft(X*10**(GT/20),N),cr);P=spettro(np.tile(z,2)[:max(N,int(.8*FS))]);f=np.fft.rfftfreq(32768,1/FS);E=np.array([10*np.log10(P[(f>=a*s)&(f<b*s)].sum()/P[f>50].sum()) for a,b in zip(BB,BB[1:])])
+            GT=np.clip(GT+np.interp(np.log2(ff+1),xs,np.clip(T-E,-12,10)*.6),-45,30);GT[ff<50]=-60
+        e=(0,np.abs(E-T).mean())
+    return z,e
+def anello(serie,rpm,gas,uscita):
+    cic=round(3*rpm/120);per=120/rpm*FS;n=int(round(cic*per));serve=n+int(.26*FS);out=None;k=0;C=int(min(.1,8*120/rpm)*FS);L=PZ[gas];o={'aston':[1,3,0,2],'aston-bordo':[0,2,1,3]}[serie];P={};E=[]
+    while out is None or len(out)<serve:
+        i=o[k%4];k+=1
+        if i not in P: P[i],e=eq(pezzo(*L[i],rpm),rpm,gas,serie);E.append(e)
+        y=P[i]
+        if k>4: y=y[int(per)*((k*7)%11):]
+        if out is None: out=y.copy();continue
+        q=max(range(0,int(per),3),key=lambda q:np.dot(out[-C:],y[q:q+C]));y=y[q:];r=np.linspace(0,np.pi/2,C);out=np.r_[out[:-C],out[-C:]*np.cos(r)+y[:C]*np.sin(r),y[C:]]
+    out=out[:serve];out=out/out.std()*.2;out=np.clip(out,-.97,.97);nome='%s-%d-%s'%(serie,rpm,'gas' if gas else 'via')
+    with tempfile.TemporaryDirectory() as d:
+        w.write(d+'/a.wav',FS,(out*32767).astype('int16'));subprocess.run(['ffmpeg','-y','-v','error','-i',d+'/a.wav','-c:a','libmp3lame','-b:a','80k',os.path.join(uscita,nome+'.mp3')],check=True)
+    print(nome,'scarto note %.1f soffio %.1f'%tuple(np.mean(E,0)),'cresta %.1f'%(abs(out).max()/out.std()),'giunte',k,flush=True)
+if __name__=='__main__':
+    R=[(s,r,g,sys.argv[2]) for s in('aston','aston-bordo') for g,rr in((1,(2000,3200,4400,5200,6000,6700,7300,7900,8400)),(0,(2000,3200,4500,5500,6500,7300,8400))) for r in rr]
+    with Pool(4,apri,(sys.argv[1],)) as p: p.starmap(anello,R,1)

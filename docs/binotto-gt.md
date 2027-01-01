@@ -583,14 +583,12 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
     l'origine è il baricentro. Licenza CC BY-NC-SA 4.0 (`blender/valkyrie_LICENZA.md`): l'autore resta nei Crediti.
   - **Tempi** (calcolati come sopra; veri: la Valkyrie in qualifica): Spa 1:59,6 (2:01,0 nel 2026), Bahrain 1:47,0 (1:47,3), Fuji 1:28,5 (1:28,7),
     Le Mans 3:18,9 (3:23,8 nel 2026). È 0,3-0,45% più lenta della Ferrari, come nel vero (0,24-0,53%). Punta 330 km/h, 0-200 in 7 s.
-  - **Suono** (`v12` in `motori.js`, serie `aston` e `aston-bordo`): ricostruito dalle misure di un giro dell'auto vera a Daytona (podcast di Marshall
-    Pruett, MP 1569, microfono sull'auto), usato **solo come metro**: non sta nel repo né nel gioco. `blender/valkyrie_voce.json` ha i numeri
-    (forza e tremolio di ogni nota, soffio, per regime), `valkyrie_voce.py` rifà i 32 anelli. Note entro 1,5 dB dal vero, soffio entro 1,6.
-    La nota più forte è quella di una bancata (3 a giro) fino a 6.000 giri, poi entrano gli scoppi (6); si cambia a circa 8.400 giri, che è il
-    limitatore nel gioco. **Da fuori è una stima.**
-    Questa prima versione, tutta calcolata, è stata **bocciata** («non c'entra nulla con il suono originale»). La seconda, da approvare, parte da un
-    V12 a 65° registrato davvero («Ferrari F456.wav» di djbono, freesound.org/s/18771, Sampling+ 1.0: l'autore va citato): pezzi a giri costanti,
-    poi a bordo le note, il soffio e la saturazione misurati sulla Valkyrie; da fuori il timbro è una stima. Se si approva, `valkyrie_voce.*` va sostituito.
+  - **Suono** (`v12` in `motori.js`, serie `aston` e `aston-bordo`), **approvato dal proprietario (1 gennaio 2027): non toccarlo.** Parte da un V12 a
+    65° registrato davvero, come quello della Valkyrie: «Ferrari F456.wav» di djbono, freesound.org/s/18771, **Sampling+ 1.0: l'autore va citato**
+    (nei Crediti). Pezzi portati a giri costanti; a bordo prendono note, soffio e saturazione misurati su un giro dell'auto vera a Daytona (podcast di
+    Marshall Pruett, MP 1569), usato **solo come metro**: non sta nel repo né nel gioco. Scarto circa 2 dB. Da fuori il timbro è una stima.
+    Lo rifà `blender/valkyrie_voce.py` coi numeri di `valkyrie_voce.json` (32 anelli). Nel vero si cambia a circa 8.400 giri: è il limitatore del gioco.
+    La prima versione, costruita solo dai numeri, era uscita pulita come un organo: **bocciata** («non c'entra nulla con il suono originale»).
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
 - **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.
 - **Una hypercar nuova:** voce in `VEICOLI` e in `CLASSI.prototipi`, in `PISTA` (`fisica-pista.js`), `LIVREE_DI`, `DISEGNI` (`modelli.js`),
