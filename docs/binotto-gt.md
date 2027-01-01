@@ -587,7 +587,10 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
     Pruett, MP 1569, microfono sull'auto), usato **solo come metro**: non sta nel repo né nel gioco. `blender/valkyrie_voce.json` ha i numeri
     (forza e tremolio di ogni nota, soffio, per regime), `valkyrie_voce.py` rifà i 32 anelli. Note entro 1,5 dB dal vero, soffio entro 1,6.
     La nota più forte è quella di una bancata (3 a giro) fino a 6.000 giri, poi entrano gli scoppi (6); si cambia a circa 8.400 giri, che è il
-    limitatore nel gioco. **Da fuori è una stima** dalla registrazione a bordo, senza vento e vibrazioni.
+    limitatore nel gioco. **Da fuori è una stima.**
+    Questa prima versione, tutta calcolata, è stata **bocciata** («non c'entra nulla con il suono originale»). La seconda, da approvare, parte da un
+    V12 a 65° registrato davvero («Ferrari F456.wav» di djbono, freesound.org/s/18771, Sampling+ 1.0: l'autore va citato): pezzi a giri costanti,
+    poi a bordo le note, il soffio e la saturazione misurati sulla Valkyrie; da fuori il timbro è una stima. Se si approva, `valkyrie_voce.*` va sostituito.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
 - **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.
 - **Una hypercar nuova:** voce in `VEICOLI` e in `CLASSI.prototipi`, in `PISTA` (`fisica-pista.js`), `LIVREE_DI`, `DISEGNI` (`modelli.js`),

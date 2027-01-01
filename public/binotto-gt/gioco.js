@@ -37,7 +37,7 @@ import {
   uguali
 } from './livree.js?v=dbd1b5a0b9';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
-import { creaSuoni } from './motori.js?v=c82e7d7cfb';
+import { creaSuoni } from './motori.js?v=d5fce39018';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
 import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=fd89643f3a';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';

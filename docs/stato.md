@@ -120,7 +120,7 @@ giochi).
     vivo, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». Licenza **CC BY-NC-SA 4.0** della guida (MattDoesBlender)
     accettata dal proprietario: modello e disegni hanno la stessa, autore citato nei Crediti e in `blender/valkyrie_LICENZA.md`. Script in `blender/valkyrie_*.py`.
     **Suono bocciato, da rifare** («non c'entra nulla con il suono originale», 1 gennaio 2027): era ricostruito nota per nota su un giro vero, e
-    come per la Ferrari una voce calcolata suona finta. Quella che c'è ora è provvisoria. **Da provare dal proprietario:** guida, un telefono vero.
+    come per la Ferrari una voce calcolata suona finta. **Seconda versione, da ascoltare:** un V12 a 65° registrato davvero portato sulla Valkyrie. **Da provare dal proprietario:** guida, un telefono vero.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

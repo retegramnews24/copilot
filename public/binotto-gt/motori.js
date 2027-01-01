@@ -110,8 +110,8 @@ export const MOTORI = {
   // fanno cadere gli scoppi a coppie, 65 e 55 gradi: sotto l'urlo c'è la nota della bancata (la più forte, tre volte i giri)
   v12: {
     nome: 'V12 aspirato',
-    // ricostruito nota per nota sulle misure dell'auto vera (blender/valkyrie_voce.py): prima la voce da fuori, poi quella a bordo.
-    // Quella calcolata qui sotto è la riserva, se non si scarica
+    // un V12 a 65° registrato davvero, portato su giri, note e timbro misurati sulla Valkyrie: prima da fuori, poi a bordo
+    // (docs/binotto-gt.md). Quella calcolata qui sotto è la riserva, se non si scarica
     registrato: {
       aston: [
         [2000, 1, 3],
