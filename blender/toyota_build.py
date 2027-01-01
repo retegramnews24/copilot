@@ -55,7 +55,7 @@ VETRO = materiale('toyota_vetro', (.010, .012, .014), .03, 0, 1, alfa=.38)
 VETRO_FARO = materiale('toyota_vetro_faro', (.03, .035, .035), .02, 0, 1, alfa=.16)
 LUCIDO = materiale('toyota_nero_lucido', (.004, .004, .005), .06, 0, 1)
 OPACO = materiale('toyota_fuga', (.002, .002, .002), .8)
-MAT_ZONA = {'vetro': VETRO, 'vetro_bordo': LUCIDO, 'fuga': OPACO, 'faro_vetro': VETRO_FARO, 'faro_bordo': LUCIDO}
+MAT_ZONA = {'vetro': VETRO, 'vetro_bordo': LUCIDO, 'fuga': OPACO, 'faro_vetro': VETRO_FARO, 'faro_bordo': LUCIDO, 'griglia': CARBONIO}
 
 
 def con_normali(nome, pezzi, mat, zone=None):  # pezzi = [(V, F, N)]: normali prese dalla curva, uguali dove due pezzi si toccano senza spigolo
@@ -76,7 +76,7 @@ def con_normali(nome, pezzi, mat, zone=None):  # pezzi = [(V, F, N)]: normali pr
             if np.linalg.norm(m) > 1e-9:  # le facce senza area non hanno direzione
                 M[i] = m / np.linalg.norm(m)
     Z = np.array((list(zone) + [''] * (len(F) // 2 - len(zone))) * 2 if zone is not None else [''] * len(F), object)
-    for z in sorted(set(Z)):  # un oggetto per zona, con le stesse normali: a filo, senza gradini
+    for z in sorted(set(Z) - {'buco'}):  # un oggetto per zona, con le stesse normali: a filo, senza gradini
         facce = [F[i] for i in np.nonzero(Z == z)[0]]
         usati = sorted({i for f in facce for i in f})
         posto = {i: k for k, i in enumerate(usati)}
@@ -201,6 +201,9 @@ def raccordo(pezzo_a, A, pezzo_b, B, n=80, giri=6, forza=1.0):  # fra due bordi:
 
 BORDO, GRADINI = bordi(LINEE, PELLE, Q)
 TAGLI, ZONE, ETICHETTE, ORLI = {}, {}, {}, []
+if 'toyota_vetri' in MODULI:
+    import toyota_vetri  # noqa: E402
+    TAGLI, ZONE = toyota_vetri.prepara(globals())
 
 
 def maglia(n, passo=PASSO):
@@ -362,5 +365,7 @@ def ala(nome, S, mat, xs=None):  # S = [(x, davanti, dietro, pancia, spesso)], s
 if 'toyota_resto' in MODULI:
     import toyota_resto  # noqa: E402
     toyota_resto.costruisci(globals())
+if 'toyota_vetri' in MODULI:
+    toyota_vetri.costruisci(globals())
 result = {'pezzi': len(raccolta.objects), 'facce': sum(len(o.data.polygons) for o in raccolta.objects)}
 print(result)
