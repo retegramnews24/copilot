@@ -23,7 +23,8 @@ const GIOCHI = {
     cabinati: [0, 1],
     dalVivo: true, // con la pista (c): chi guarda ne vede la pianta (gt-cabinato.js)
     // le livree preferite, una per auto (gioco.js, chiaveLivrea): il server le dà se non sono già prese
-    ingresso: () => {
+    // e l'auto: quella che ho nella stanza (se la rete cade) o l'ultima scelta (gioco.js, CHIAVE_AUTO)
+    ingresso: mio => {
       const preferite = ['', '-f499'].map(auto => {
         try {
           return JSON.parse(localStorage.getItem('binotto-gt-livrea' + auto)) || '';
@@ -31,7 +32,16 @@ const GIOCHI = {
           return '';
         }
       });
-      return '&l=' + encodeURIComponent(preferite.filter(Boolean).join(','));
+      let auto = mio?.auto;
+      try {
+        auto ||= JSON.parse(localStorage.getItem('binotto-gt-auto'));
+      } catch {}
+      return (
+        '&l=' +
+        encodeURIComponent(preferite.filter(Boolean).join(',')) +
+        '&a=' +
+        encodeURIComponent(auto || 'gt')
+      );
     },
     inoltra: ['urto', 'ora'], // urti tra le auto e orologio della corsa: al gioco interi
     record: d => ({
@@ -215,7 +225,12 @@ export function createGTLink({
     const colori =
       '?s=' + encodeURIComponent(look.shirt || '') + '&t=' + encodeURIComponent(look.shorts || '');
     const ws = (socket = new WebSocket(
-      location.origin.replace(/^http/, 'ws') + G.api + selected + '/ws' + colori + (G.ingresso?.() || ''),
+      location.origin.replace(/^http/, 'ws') +
+        G.api +
+        selected +
+        '/ws' +
+        colori +
+        (G.ingresso?.(race.piloti?.find(p => p.id === me()?.player)) || ''),
       ['checkmate', token()]
     ));
     ws.onopen = () => {

@@ -1,5 +1,6 @@
 // Binotto GT, la scelta dell'auto nel menu (docs/binotto-gt.md, «Menu con le categorie»): GT3, Prototipi, Auto di serie;
 // poi l'auto e le sue livree. Prima di partire l'auto scelta si vede in grande; in pausa restano solo i riquadri.
+// In corsa è lo stesso per tutti, dentro la stanza (gioco.js, mostraMenuAuto).
 // Le livree sono la fila di gioco.js. Le foto (foto/<auto>.webp, livree/<livrea>-grande.webp) si rifanno con anteprima/_prova-gt-foto.html.
 import { fotoGrande, fotoLivrea, livreeDi, schedeDi } from './livree.js?v=1b998e9740';
 import { CLASSI, VEICOLI, classeDi } from './veicoli.js?v=834cec0f6e';
@@ -33,11 +34,13 @@ function bottone(nome, sotto, immagine) {
 const premuto = (b, si) => b.setAttribute('aria-pressed', String(si));
 
 // scegli(id, livree) = cambia l'auto del gioco, con una di quelle livree; inPausa() = c'è un giro in corso; mostraLivrea() = porta in
-// vista la livrea scelta nella fila
-export function creaMenuAuto({ scegli, inPausa, mostraLivrea }) {
+// vista la livrea scelta nella fila; libera(livree) = almeno una di quelle non è già di un altro pilota (in corsa);
+// resta = non tornare da soli sulla categoria dell'auto scelta
+export function creaMenuAuto({ scegli, inPausa, mostraLivrea, libera, resta }) {
   let auto = null,
     livrea = null, // per la GT e le hypercar
     classe = null;
+  const presa = id => !schedeDi(id).some(s => libera(s.livree));
   const ultima = {}, // l'ultima auto scelta in ogni categoria
     classi = {},
     carte = [];
@@ -46,8 +49,8 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea }) {
     b.addEventListener('click', () => {
       classe = k;
       // in pausa si guarda soltanto: cambiando auto il giro ripartirebbe da capo
-      const id = ultima[k] || c.auto[0];
-      if (id !== auto && !inPausa()) scegli(id);
+      const id = [ultima[k], ...c.auto].find(a => a && !presa(a));
+      if (id && id !== auto && !inPausa()) scegli(id);
       else disegna();
     });
     $('classi').append(b);
@@ -66,12 +69,13 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea }) {
   }
   function disegna() {
     const c = CLASSI[classe],
-      v = c.auto.includes(auto) ? VEICOLI[auto] : null; // null: categoria sfogliata in pausa
+      v = c.auto.includes(auto) ? VEICOLI[auto] : null; // null: categoria sfogliata in pausa, o con le auto già prese
     for (const k in classi) premuto(classi[k], k === classe);
     const mia = carte.find(k => k.id === auto && (!k.livree.length || k.livree.includes(livrea)));
     for (const k of carte) {
       k.b.hidden = !c.auto.includes(k.id);
       premuto(k.b, k === mia);
+      k.b.disabled = k !== mia && !libera(k.livree);
     }
     const conLivree = !!v && livreeDi(auto).length > 0;
     $('scelta-livrea').hidden = !conLivree || mia.livree.length < 2;
@@ -86,14 +90,18 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea }) {
       mettiFoto($('foto'), conLivree ? fotoGrande(livrea) : `foto/${auto}.webp`);
       if (conLivree) mettiFoto(mia.b.querySelector('img'), fotoLivrea(livrea));
       $('foto').alt = v.nome;
+    } else {
+      $('nome-auto').textContent = c.nome;
+      $('detto-auto').textContent = 'Già prese dagli altri piloti: scegli un’altra categoria.';
     }
   }
   return {
     // l'auto del gioco è questa: il menu si mette sulla sua categoria
     mostra(id, suaLivrea) {
+      // in corsa lo stato arriva spesso: chi sta sfogliando un'altra categoria ci resta
+      if (id !== auto || suaLivrea !== livrea || !resta) classe = classeDi(id);
       auto = id;
       livrea = suaLivrea;
-      classe = classeDi(id);
       ultima[classe] = id;
       disegna();
     }

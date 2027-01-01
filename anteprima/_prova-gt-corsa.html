@@ -23,20 +23,21 @@ import { nelMondo, nellAuto } from '/binotto-gt/contatti.js';
 
 const frame = document.getElementById('gioco');
 const pista = costruisciPista();
-const Q = new URLSearchParams(location.search), autoProva = Q.get('auto') || 'gt'; // ?auto=f499: si parte con la Ferrari
+const Q = new URLSearchParams(location.search), autoProva = Q.get('auto') || 'gt', autoBruno = Q.get('bruno') || 'gt'; // ?auto=f499&bruno=berlina: ognuno la sua
 const spettatore = new URLSearchParams(location.search).has('spettatore');
 const io = 'tg:1';
 let stato = {
   room: 'prova', number: 7, creatore: io, creatoreNome: 'Prova', fase: 'attesa', modo: 'giri', giri: 3, minuti: 5,
   auto: autoProva, corsa: 0, viaTra: null, fineTra: null, classifica: null, vincitori: [],
   piloti: [
-    { id: io, name: 'Prova', colori: { scocca: '#3c62a3', striscia: '#e5be43' }, inGara: false, griglia: null, giri: 0 },
-    { id: 'tg:2', name: 'Bruno', colori: { scocca: '#529766', striscia: '#f2f0ea' }, livrea: autoProva === 'f499' ? 'f499-83' : 'rossa', livree: { gt: 'rossa', f499: 'f499-83' }, inGara: false, griglia: null, giri: 0 }
+    { id: io, name: 'Prova', auto: autoProva, livrea: { gt: 'menta', f499: 'f499-51' }[autoProva] ?? null, colori: { scocca: '#3c62a3', striscia: '#e5be43' }, inGara: false, griglia: null, giri: 0 },
+    { id: 'tg:2', name: 'Bruno', colori: { scocca: '#529766', striscia: '#f2f0ea' }, auto: autoBruno, livrea: { gt: 'rossa', f499: 'f499-83' }[autoBruno] ?? null, inGara: false, griglia: null, giri: 0 }
   ]
 };
-// ?pieno: con la Ferrari le tre auto sono prese, e il quarto guarda
-if (Q.has('pieno')) for (const [id, name, f499] of [['tg:3', 'Carla', 'f499-50'], ['tg:4', 'Dario', null]])
-  stato.piloti.push({ id, name, colori: { scocca: '#cf514d' }, livrea: autoProva === 'f499' ? f499 : 'menta', livree: { gt: 'menta', f499 }, inGara: false, griglia: null, giri: 0 });
+// ?pieno: le tre Ferrari sono già degli altri. ?ospite: la corsa l'ha creata Bruno
+if (Q.has('pieno')) for (const [i, livrea] of ['f499-51', 'f499-50', 'f499-83'].entries())
+  stato.piloti.push({ id: 'tg:' + (i + 3), name: ['Carla', 'Dario', 'Elena'][i], auto: 'f499', livrea, colori: { scocca: '#cf514d' }, inGara: false, griglia: null, giri: 0 });
+if (Q.has('ospite')) Object.assign(stato, { creatore: 'tg:2', creatoreNome: 'Bruno' });
 let viaAt = null, bot = null, giroBot = null;
 const post = (type, data) => frame.contentWindow.postMessage({ type: 'binotto-gt:' + type, ...data }, location.origin);
 const mandaStato = () => {
@@ -44,14 +45,14 @@ const mandaStato = () => {
   post('state', { state: { ...stato, viaTra: viaAt ? viaAt - ora : null }, player: io, connected: true });
 };
 function parti(p) {
-  stato.modo = p.modo; stato.giri = p.giri; stato.minuti = p.minuti; stato.auto = p.auto || stato.auto;
+  stato.modo = p.modo; stato.giri = p.giri; stato.minuti = p.minuti;
   stato.corsa++; stato.fase = 'via'; stato.classifica = null; stato.vincitori = [];
   viaAt = Date.now() + 7000;
   stato.piloti[0] = { ...stato.piloti[0], inGara: !spettatore, griglia: 1, giri: 0 };
   stato.piloti[1] = { ...stato.piloti[1], inGara: true, griglia: 0, giri: 0 };
   const g = postoGriglia(pista, 0);
-  bot = creaAuto(stato.auto, g.x, g.z, g.h);
-  if (eNuova(stato.auto)) Object.assign(bot.guida, { contro: 1, stabile: 1, limite: 1 });
+  bot = creaAuto(autoBruno, g.x, g.z, g.h);
+  if (eNuova(autoBruno)) Object.assign(bot.guida, { contro: 1, stabile: 1, limite: 1 });
   bot.indice = g.indice;
   giroBot = nuovoGiro(pista);
   mandaStato();
@@ -62,7 +63,12 @@ addEventListener('message', e => {
   const t = String(e.data?.type || '').replace('binotto-gt:', '');
   if (t === 'ready') mandaStato();
   if (t === 'send' && e.data.packet?.type === 'via') parti(e.data.packet);
-  if (t === 'send' && e.data.packet?.type === 'livrea') { if (stato.fase === 'attesa' || stato.fase === 'fine') { const p = stato.piloti[0], id = e.data.packet.id; p.livrea = id; p.livree = { ...p.livree, [id.startsWith('f499') ? 'f499' : 'gt']: id }; } mandaStato(); }
+  if (t === 'send' && ['auto', 'livrea'].includes(e.data.packet?.type)) {
+    const { type, id, livree } = e.data.packet, p = stato.piloti[0];
+    if (['attesa', 'fine'].includes(stato.fase))
+      Object.assign(p, type === 'auto' ? { auto: id, livrea: livree[0] ?? null } : { livrea: id });
+    mandaStato();
+  }
   if (t === 'send' && e.data.packet?.type === 'pose') window.ultimaMia = e.data.packet;
   // orologio e urti, come il server: la spinta che ha preso Bruno gli arriva
   if (t === 'send' && e.data.packet?.type === 'ora')
@@ -70,7 +76,7 @@ addEventListener('message', e => {
   if (t === 'send' && e.data.packet?.type === 'urto' && bot) {
     const d = e.data.packet;
     (window.urti ??= []).push(d);
-    if (eNuova(stato.auto)) return void riceviUrto(bot, d, window.ultimaMia);
+    if (eNuova(autoBruno)) return void riceviUrto(bot, d, window.ultimaMia);
     nelMondo(bot);
     bot.vx += d.x;
     bot.vz += d.z;
@@ -91,9 +97,9 @@ setInterval(() => {
   while (resto >= PASSO) {
     resto -= PASSO;
     if (Date.now() < viaAt) continue;
-    const { passo, pilota } = fisicaDi(stato.auto);
+    const { passo, pilota } = fisicaDi(autoBruno);
     passo(bot, { ...pilota(pista, bot, localizza, window.binottoProva.prudenza), aiuti: { abs: true, trazione: 2 } }, suolo);
-    (eNuova(stato.auto) ? urtaMuri : urtaBarriere)(pista, bot);
+    (eNuova(autoBruno) ? urtaMuri : urtaBarriere)(pista, bot);
     for (const ev of aggiornaGiro(giroBot, localizza(pista, bot.x, bot.z, bot.indice).s, PASSO))
       if (ev.tipo === 'giro') stato.piloti[1].giri = giroBot.giri;
   }

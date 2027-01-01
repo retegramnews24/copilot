@@ -74,6 +74,11 @@ const PAGES = [
     '/_prova-gt-corsa.html',
     '!!document.getElementById("gioco").contentDocument?.querySelector("#stanza-piloti li")'
   ],
+  // in due col server vero (anteprima/_prova-gt-due.html): chi crea e chi entra hanno tutti e due il menu delle auto
+  [
+    '/_prova-gt-due.html?b=berlina',
+    'window.giochi?.length === 2 && window.giochi.every((f, i) => f.contentDocument?.querySelector("#stanza.grande #classi:not([hidden])") && f.contentWindow.binottoGT?.stato().auto === ["gt", "berlina"][i])'
+  ],
   ['/arcade/acquedotto.html'],
   ['/arcade/number-connect.html'],
   ['/arcade/pong.html'],

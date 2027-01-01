@@ -500,7 +500,8 @@ h1 i {
   outline-offset: 2px;
 }
 /* scelta dell'auto (menu-auto.js): categorie, auto, livree */
-#menu [hidden] {
+#menu [hidden],
+#stanza [hidden] {
   display: none;
 }
 #classi {
@@ -571,11 +572,18 @@ h1 i {
   height: 40px;
   object-fit: contain;
 }
-#menu #riga-livree {
+#scelta-livrea #riga-livree {
   margin: 0;
 }
-#stanza-nota + #riga-livree {
-  margin-top: 6px;
+/* in corsa (hypercar prese, auto finite) */
+.carte button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.carte button:disabled::after {
+  content: 'già presa';
+  display: block;
+  font-size: 12px;
 }
 #vetrina {
   text-align: center;
@@ -614,7 +622,7 @@ h1 i {
   margin-top: 12px;
 }
 /* prima di partire: a tutto schermo, l'auto in grande e le scelte di fianco (sotto, col telefono in verticale) */
-#menu:not(.in-pausa) {
+:is(#menu:not(.in-pausa), #stanza.grande) {
   align-items: start; /* se non ci sta tutto si scorre dalla cima */
   padding: max(12px, env(safe-area-inset-top), var(--margine-top, 0px))
     max(16px, env(safe-area-inset-right), var(--margine-right, 0px))
@@ -622,10 +630,10 @@ h1 i {
     max(16px, env(safe-area-inset-left), var(--margine-left, 0px));
   background: linear-gradient(rgba(10, 11, 14, 0.66), rgba(10, 11, 14, 0.84));
 }
-body:has(#menu:not([hidden], .in-pausa)) #circuito {
+body:has(#menu:not([hidden], .in-pausa), #stanza.grande:not([hidden])) #circuito {
   display: none;
 }
-#menu:not(.in-pausa) .scheda {
+:is(#menu:not(.in-pausa), #stanza.grande) .scheda {
   display: grid;
   grid-template: auto 1fr / minmax(0, 1.25fr) minmax(300px, 1fr);
   gap: 6px 20px;
@@ -635,7 +643,7 @@ body:has(#menu:not([hidden], .in-pausa)) #circuito {
   border: 0;
   background: none;
 }
-#menu:not(.in-pausa) .testata {
+:is(#menu:not(.in-pausa), #stanza.grande) .testata {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
@@ -643,20 +651,20 @@ body:has(#menu:not([hidden], .in-pausa)) #circuito {
   justify-content: space-between;
   gap: 10px 20px;
 }
-#menu:not(.in-pausa) .testata p {
+:is(#menu:not(.in-pausa), #stanza.grande) .testata p {
   display: none;
 }
-#menu:not(.in-pausa) h1 {
+:is(#menu:not(.in-pausa), #stanza.grande) h1 {
   font-size: 28px;
 }
-#menu:not(.in-pausa) #classi button {
+:is(#menu:not(.in-pausa), #stanza.grande) #classi button {
   padding: 4px 18px;
 }
-#menu:not(.in-pausa) #vetrina,
-#menu:not(.in-pausa) .scelte {
+:is(#menu:not(.in-pausa), #stanza.grande) #vetrina,
+:is(#menu:not(.in-pausa), #stanza.grande) .scelte {
   align-self: center;
 }
-#menu:not(.in-pausa) .scelte {
+:is(#menu:not(.in-pausa), #stanza.grande) .scelte {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
@@ -665,17 +673,36 @@ body:has(#menu:not([hidden], .in-pausa)) #circuito {
   background: rgba(16, 17, 20, 0.92);
   border: 1px solid rgba(242, 194, 48, 0.45);
 }
-#menu:not(.in-pausa) .scelte > * {
+:is(#menu:not(.in-pausa), #stanza.grande) .scelte > * {
   grid-column: 1 / -1;
   margin: 0;
 }
-#menu:not(.in-pausa) .scelte > #via:has(~ #esci:not([hidden])) {
+:is(#menu:not(.in-pausa), #stanza.grande) .scelte > #via:has(~ #esci:not([hidden])) {
   grid-column: 1;
 }
-#menu:not(.in-pausa) .scelte > #esci:not([hidden]) {
+:is(#menu:not(.in-pausa), #stanza.grande) .scelte > #esci:not([hidden]) {
   grid-column: 2;
   width: auto;
   padding: 12px 18px;
+}
+/* la stanza copre il cruscotto di chi sta già guidando */
+#stanza.grande {
+  background: linear-gradient(rgba(10, 11, 14, 0.9), rgba(10, 11, 14, 0.95));
+}
+#stanza.grande .testata > div {
+  text-align: left;
+}
+#stanza.grande #stanza-titolo {
+  margin: 0;
+}
+#stanza.grande .scelte > ol {
+  padding-left: 22px;
+}
+#stanza.grande .scelte {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#stanza.grande .scelte > :is(#stanza-guida, #stanza-esci) {
+  grid-column: auto;
 }
 #via:disabled {
   background: #3a3c43;
@@ -683,25 +710,25 @@ body:has(#menu:not([hidden], .in-pausa)) #circuito {
   cursor: default;
 }
 @media (min-width: 900px) and (min-height: 600px) {
-  #menu:not(.in-pausa) .carte {
+  :is(#menu:not(.in-pausa), #stanza.grande) .carte {
     grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   }
-  #menu:not(.in-pausa) .carte img {
+  :is(#menu:not(.in-pausa), #stanza.grande) .carte img {
     height: 58px;
   }
 }
 @media (max-width: 700px) {
-  #menu:not(.in-pausa) .scheda {
+  :is(#menu:not(.in-pausa), #stanza.grande) .scheda {
     grid-template: none / minmax(0, 1fr);
     align-content: start;
   }
-  #menu:not(.in-pausa) .testata {
+  :is(#menu:not(.in-pausa), #stanza.grande) .testata {
     justify-content: center;
   }
-  #menu:not(.in-pausa) #classi {
+  :is(#menu:not(.in-pausa), #stanza.grande) #classi {
     width: 100%;
   }
-  #menu:not(.in-pausa) #classi button {
+  :is(#menu:not(.in-pausa), #stanza.grande) #classi button {
     padding: 4px;
   }
   #foto {
@@ -709,11 +736,11 @@ body:has(#menu:not([hidden], .in-pausa)) #circuito {
   }
 }
 @media (max-height: 480px) and (min-width: 701px) {
-  #menu:not(.in-pausa) .scelte {
+  :is(#menu:not(.in-pausa), #stanza.grande) .scelte {
     gap: 5px 8px;
     padding: 6px 12px;
   }
-  #menu:not(.in-pausa) #scelta-auto {
+  :is(#menu:not(.in-pausa), #stanza.grande) #scelta-auto {
     gap: 6px;
   }
   #scelta-auto h2 {
@@ -915,7 +942,7 @@ body:has(#menu:not([hidden], .in-pausa)) #circuito {
   height: 46px;
   font-size: 18px;
 }
-#stanza h2 {
+#stanza-titolo {
   margin: 4px 0 8px;
   font:
     800 22px/1.2 system-ui,

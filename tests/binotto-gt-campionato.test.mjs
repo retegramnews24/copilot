@@ -136,7 +136,9 @@ const anna = await entra(1, 'Anna');
 const bruno = await entra(2, 'Bruno');
 const manda = (s, p) => room.message(s, JSON.stringify(p));
 
-await manda(anna, { type: 'via', tipo: 'campionato', gare: 3, giri: 3, pista: 'monaco', auto: 'utilitaria' });
+await manda(anna, { type: 'auto', id: 'berlina', livree: [] });
+await manda(bruno, { type: 'auto', id: 'utilitaria', livree: [] });
+await manda(anna, { type: 'via', tipo: 'campionato', gare: 3, giri: 3, pista: 'monaco' });
 let s = anna.stato();
 assert.equal(s.tipo, 'campionato');
 assert.equal(s.pista, 'monaco');
@@ -147,7 +149,11 @@ async function gara(atteso) {
   s = anna.stato();
   assert.equal(s.fase, 'via');
   assert.equal(s.pista, atteso, 'pista della gara');
-  assert.equal(s.auto, 'utilitaria', 'stessa auto per tutto il campionato');
+  assert.deepEqual(
+    s.piloti.map(p => p.auto),
+    ['berlina', 'utilitaria'],
+    'ognuno la sua per tutto il campionato'
+  );
   const pista = pistaDa(s.pista),
     suolo = (x, z, i) => fondo(pista, x, z, i);
   const viaAt = clock + s.viaTra;
@@ -157,7 +163,7 @@ async function gara(atteso) {
   ];
   for (const p of piloti) {
     const g = postoGriglia(pista, s.piloti.find(x => x.id === p.id).griglia);
-    p.auto = nuovaAuto(g.x, g.z, g.h, VEICOLI[s.auto]);
+    p.auto = nuovaAuto(g.x, g.z, g.h, VEICOLI[s.piloti.find(x => x.id === p.id).auto]);
     p.auto.indice = g.indice;
     p.seq = 1e6 * (s.corsa || 1);
   }
@@ -233,8 +239,7 @@ await manda(anna, {
   gare: 3,
   giri: 3,
   pista: 'nordschleife',
-  nurburgring: ['nordschleife'],
-  auto: 'gt'
+  nurburgring: ['nordschleife']
 });
 s = anna.stato();
 assert.deepEqual(s.campionato.piste, ['nordschleife', 'interlagos', 'redbullring']);

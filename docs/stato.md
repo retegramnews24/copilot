@@ -5,7 +5,7 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 30 dicembre 2026 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 1° gennaio 2027 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## In corso
@@ -20,6 +20,9 @@ giochi).
   giochi: 16.19, 16.20, 16.27, 16.35; `docs/prestazioni.md`, «Giro 6 dell'Area 16»), tranne le due scelte che aspettano il
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
+- **Binotto GT in corsa, ognuno la sua auto (richiesta del proprietario, 1° gennaio 2027), su `staging`, non su `main`:** il menu di
+  categorie, auto e livree ora è nella stanza della corsa per tutti, e ognuno corre con quella che vuole (`docs/binotto-gt.md`, «Ognuno la
+  sua auto»). Provato con due giochi e il server vero nella pagina. **Da provare in due**, coi telefoni veri, dopo il Link.
 - **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,
   poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Provato
   dal proprietario su `staging`, **su `main` con la 1.1.42**.

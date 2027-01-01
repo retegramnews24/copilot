@@ -1,14 +1,14 @@
 // Binotto GT, corsa in più giocatori dentro il gioco (docs/binotto-gt.md, «Tappa 2»). Riceve dall'app lo stato della
 // stanza e le posizioni degli altri (binotto-gt-link.js), manda 10 volte al secondo la mia, tiene semaforo, posto in
-// classifica coi nomi, tempo che manca, stanza d'attesa e classifica finale. Tutti hanno la stessa auto, scelta da chi
-// crea la corsa; con la GT e le hypercar ognuno la sua livrea (livree.js). In gara le auto si toccano (contatti.js; richiesta del proprietario, 25 dicembre 2026): per questo
+// classifica coi nomi, tempo che manca, stanza d'attesa e classifica finale. Ognuno corre con l'auto
+// e la livrea che vuole (il proprietario, 1° gennaio 2027; menu-auto.js, livree.js). In gara le auto si toccano (contatti.js; richiesta del proprietario, 25 dicembre 2026): per questo
 // quelle degli altri si mettono dove sono ADESSO, non dov'erano, e chi vede un urto lo racconta all'altro. Si
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { livreaBase, livreaDa, livreeDi, uguali } from './livree.js?v=1b998e9740';
+import { livreaBase, livreaDa, livreeDi } from './livree.js?v=1b998e9740';
 import { vestiAuto } from './modelli.js?v=7e31d828a0';
-import { VEICOLI, ELENCO_VEICOLI, nomeVeicolo } from './veicoli.js?v=834cec0f6e';
+import { nomeVeicolo, veicoloEsiste } from './veicoli.js?v=834cec0f6e';
 import { defDi, eNuova } from './fisiche.js?v=0877ee69c5';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
@@ -40,7 +40,7 @@ function etichetta(nome, colore) {
   g.beginPath();
   g.roundRect((256 - w) / 2, 10, w, 44, 14);
   g.fill();
-  // le auto sono tutte uguali: il filo intorno al nome ha il colore del personaggio
+  // le auto si somigliano: il filo intorno al nome ha il colore del personaggio
   g.strokeStyle = colore || '#f2c230';
   g.lineWidth = 4;
   g.stroke();
@@ -85,6 +85,8 @@ export function creaCorsa(opzioni) {
   // id → l'auto di un altro: { x, z, h, vx, vz, u, v, r, def } dov'è adesso, q l'ultimo pacchetto, scarto quanto la si
   // vedeva lontana da lì (sfuma), solida se si tocca, disegno, nome, giri, s, indice, angolo, st, fr
   const altri = new Map();
+  // l'auto di un pilota dallo stato della stanza
+  const suaAuto = p => [p?.auto, stato?.auto].find(veicoloEsiste) || veicolo;
 
   function auto(id) {
     let a = altri.get(id);
@@ -93,7 +95,8 @@ export function creaCorsa(opzioni) {
     a = {
       nome: etichetta(pil?.name || 'Pilota', pil?.colori?.scocca),
       colori: pil?.colori || {},
-      livrea: pil?.livrea || livreaBase(veicolo),
+      auto: suaAuto(pil),
+      livrea: pil?.livrea || livreaBase(suaAuto(pil)),
       q: null,
       scarto: { x: 0, z: 0, h: 0 },
       visto: 0,
@@ -114,8 +117,8 @@ export function creaCorsa(opzioni) {
   function mettiDisegno(a) {
     a.nome.removeFromParent();
     a.disegno?.togli();
-    a.def = defDi(veicolo);
-    a.disegno = vestiAuto(veicolo, renderer, a.colori, a.livrea, true);
+    a.def = defDi(a.auto);
+    a.disegno = vestiAuto(a.auto, renderer, a.colori, a.livrea, true);
     a.disegno.gruppo.add(a.nome);
     a.disegno.gruppo.visible = false;
     scena.add(a.disegno.gruppo);
@@ -140,11 +143,16 @@ export function creaCorsa(opzioni) {
         a.nome.material.dispose();
         altri.delete(id);
       }
-    // chi ha cambiato livrea
+    // chi ha cambiato auto o livrea
     for (const p of s.piloti) {
       const a = altri.get(p.id),
-        livrea = p.livrea || livreaBase(veicolo);
-      if (a && a.livrea !== livrea) a.disegno.livrea((a.livrea = livrea));
+        auto = suaAuto(p),
+        livrea = p.livrea || livreaBase(auto);
+      if (!a) continue;
+      if (a.auto !== auto) {
+        Object.assign(a, { auto, livrea });
+        mettiDisegno(a);
+      } else if (a.livrea !== livrea) a.disegno.livrea((a.livrea = livrea));
     }
     const azioni = {};
     const inCorsa = s.fase === 'via' || s.fase === 'corsa';
@@ -459,24 +467,18 @@ export function creaCorsa(opzioni) {
   // stanza d'attesa e classifica (stessa scheda). Chi crea sceglie: gara singola (pista; gara a giri o miglior giro)
   // o campionato (dalla pista scelta, 3, 5 o tutte le gare a giri, punti F1); gli altri vedono cosa ha scelto.
   for (const p of PISTE) $('stanza-pista').add(new Option(p.nome, p.id));
-  for (const id of ELENCO_VEICOLI)
-    $('stanza-auto').add(new Option(VEICOLI[id].nome + ' · ' + VEICOLI[id].detto, id));
-  // le hypercar sono una per pilota: chi crea la corsa sa prima del via chi resta a guardare
-  function notaAuto() {
-    const auto = $('stanza-auto').value;
-    if (!livreeDi(auto).length || uguali(auto) > 1) return '';
-    const senza = (stato?.piloti || []).filter(p => p.livree?.[auto] === null).map(p => p.name);
-    return (
-      `${VEICOLI[auto].nome}: ${livreeDi(auto).length} auto, un pilota ciascuna.` +
-      (senza.length ? ` ${senza.join(', ')} ${senza.length > 1 ? 'guardano' : 'guarda'}.` : '')
-    );
+  // « · Porsche GT3 Menta 46», « · Berlina»
+  function scritta(auto, livrea) {
+    const { nome, numero } = livreeDi(auto).length && livrea ? livreaDa(livrea, auto) : {};
+    return Object.assign(document.createElement('small'), {
+      textContent: ' · ' + nomeVeicolo(auto) + (nome ? ' ' + nome + ' ' + numero : '')
+    });
   }
   function campionatoScelto() {
     return $('tipo-campionato').checked;
   }
   const configurazioni = () => NURBURGRING.filter(id => $('conf-' + id).checked);
   function mostraScelte() {
-    if (stato?.fase === 'attesa' && !$('stanza-scelte').hidden) $('stanza-nota').textContent = notaAuto();
     const c = campionatoScelto();
     $('riga-gare').hidden = !c;
     $('riga-tempo').hidden = c;
@@ -536,6 +538,7 @@ export function creaCorsa(opzioni) {
               ? scriviTempo(r.arrivo / 1000)
               : r.giri + (r.giri === 1 ? ' giro' : ' giri');
         li.textContent = r.posto + '. ' + r.name + ' · ' + dato;
+        if (r.auto) li.append(scritta(r.auto));
         if (r.id === player) li.className = 'io';
         lista.append(li);
       }
@@ -553,17 +556,13 @@ export function creaCorsa(opzioni) {
       for (const p of s.piloti) {
         const li = document.createElement('li');
         li.textContent = p.name + (p.id === s.creatore ? ' (ha creato la corsa)' : '');
-        if (livreeDi(veicolo).length) {
-          const { nome, numero } = livreaDa(p.livrea, veicolo);
-          const sua = p.livrea === null ? 'guarda, auto finite' : nome + ' ' + numero;
-          li.append(Object.assign(document.createElement('small'), { textContent: ' · ' + sua }));
-        }
+        li.append(scritta(suaAuto(p), p.livrea));
         li.style.setProperty('--colore', p.colori?.scocca || '#c8102e');
         if (p.id === player) li.className = 'io';
         lista.append(li);
       }
       $('stanza-nota').textContent = capo
-        ? notaAuto()
+        ? ''
         : 'Aspetta il via di ' + (s.creatoreNome || 'chi ha creato la corsa') + '.';
     }
     // classifica del campionato (punti), durante e alla fine
@@ -589,7 +588,6 @@ export function creaCorsa(opzioni) {
         $('modo-' + modo).checked = true;
         $('scelta-minuti').value = String(s.minuti);
         $('stanza-pista').value = s.pista || 'autodromo';
-        $('stanza-auto').value = veicolo;
         $('tipo-' + (s.tipo === 'campionato' ? 'campionato' : 'singola')).checked = true;
         mostraScelte();
         if (giriDi($('stanza-pista').value).includes(s.giri)) $('scelta-giri').value = String(s.giri);
@@ -597,12 +595,7 @@ export function creaCorsa(opzioni) {
     }
     if (!capo && (s.fase === 'attesa' || s.fase === 'fine') && !pausa)
       $('stanza-nota').textContent +=
-        (s.tipo === 'campionato' ? ' Campionato' : ' Gara singola') +
-        ' · ' +
-        nomePista(s.pista) +
-        ' · tutti con: ' +
-        nomeVeicolo(s.auto) +
-        '.';
+        (s.tipo === 'campionato' ? ' Campionato' : ' Gara singola') + ' · ' + nomePista(s.pista) + '.';
   }
   // conto alla rovescia della gara dopo del campionato (a ogni fotogramma, dal ciclo del gioco)
   function contoStanza() {
@@ -619,7 +612,6 @@ export function creaCorsa(opzioni) {
       type: 'via',
       tipo: campionato ? 'campionato' : 'singola',
       pista: $('stanza-pista').value,
-      auto: $('stanza-auto').value,
       gare: Number($('scelta-gare').value),
       nurburgring: campionato ? configurazioni() : [],
       modo: !campionato && $('modo-tempo').checked ? 'tempo' : 'giri',
@@ -634,7 +626,6 @@ export function creaCorsa(opzioni) {
     'scelta-giri',
     'scelta-minuti',
     'stanza-pista',
-    'stanza-auto',
     'scelta-gare',
     'tipo-singola',
     'tipo-campionato',
@@ -668,9 +659,10 @@ export function creaCorsa(opzioni) {
     urtoDaFuori,
     // le auto che si toccano adesso (per la scia)
     solide: () => [...altri.values()].filter(a => a.solida && a.indice >= 0),
-    // chi crea la corsa ha scelto un altro veicolo: cambiano le auto di tutti
-    vesti(id) {
-      veicolo = id;
+    // il mio veicolo: con quale fisica sento gli urti
+    guido: id => (veicolo = id),
+    // dettaglio grafico cambiato: le auto degli altri si rivestono
+    vesti() {
       for (const a of altri.values()) mettiDisegno(a);
     },
     aggiorna,

@@ -48,8 +48,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=d59acaf1a0';
-import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=00c9dd38e2';
-import { creaCorsa } from './corsa.js?v=0eb4632af1';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=015d911af4';
+import { creaCorsa } from './corsa.js?v=2a12d932de';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -110,8 +110,7 @@ const velocita = creaVelocita(renderer),
 velocita.monta(scena);
 sporco.monta(scena);
 // il veicolo: come la pista
-let autoId =
-  [parametri.get('auto'), multi ? null : leggi(CHIAVE_AUTO, null)].find(veicoloEsiste) || VEICOLO_BASE;
+let autoId = [parametri.get('auto'), leggi(CHIAVE_AUTO, null)].find(veicoloEsiste) || VEICOLO_BASE;
 // le mie livree, una per ogni auto che le ha (livree.js). In corsa le dà il server: la preferita, o un'altra se è già presa
 const livreeMie = Object.fromEntries(
   Object.keys(LIVREE_DI).map(a => [
@@ -295,7 +294,8 @@ function scriviPista() {
       : 'Pausa · ' + nomePista(pistaId)
     : nomePista(pistaId) + (multi ? '' : ' · giro libero col cronometro');
   $('scelta-pista').value = pistaId;
-  menuAuto?.mostra(autoId, livreaMia());
+  menuAuto.mostra(autoId, livreaMia());
+  mostraMenuAuto();
   mostraFila();
   // in alto, sotto i tasti: il circuito di adesso (in corsa anche la gara del campionato)
   $('circuito').textContent = (multi && corsa?.scrittaGara()) || nomePista(pistaId);
@@ -325,7 +325,7 @@ function cambiaPista(id) {
   scriviPista();
   return true;
 }
-// cambio di veicolo: nel menu del Singolo, o quando chi crea la corsa ne ha scelto un altro (per tutti)
+// cambio di veicolo: da soli subito, in corsa quando il server dice di sì (stato della stanza)
 function cambiaAuto(id) {
   if (!veicoloEsiste(id) || id === autoId) return false;
   autoId = id;
@@ -333,7 +333,7 @@ function cambiaAuto(id) {
   disegno.dentro(vista === 2);
   suoni.veicolo(VEICOLI[id].motore);
   regola.conAiuti(eNuova(id));
-  corsa?.vesti(id);
+  corsa?.guido(id);
   if (!multi) {
     scrivi(CHIAVE_AUTO, id);
     nuovaPartenza();
@@ -343,6 +343,14 @@ function cambiaAuto(id) {
 }
 // dal menu: una carta può essere di certe livree soltanto (la Ferrari gialla sta da sola)
 function scegliAuto(id, livree = []) {
+  if (multi) {
+    if (corsa.inGara()) return;
+    scrivi(CHIAVE_AUTO, id);
+    // prima la mia preferita, poi le altre di quella carta
+    const vanno = livree.length ? livree : livreeDi(id).map(l => l.id),
+      mia = vanno.filter(l => l === livreeMie[id]);
+    return all('send', { packet: { type: 'auto', id, livree: [...new Set([...mia, ...vanno])] } });
+  }
   if (livree.length && !livree.includes(livreeMie[id])) cambiaLivrea(livree[0]);
   cambiaAuto(id);
 }
@@ -371,28 +379,39 @@ $('livello').addEventListener('change', () => {
   // la vernice cambia col livello: le auto si rivestono
   vesti();
   disegno.dentro(vista === 2);
-  corsa?.vesti(autoId);
+  corsa?.vesti();
 });
 // menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
 for (const p of PISTE)
   $('scelta-pista').add(new Option(p.nome + ' · ' + p.km.toFixed(1).replace('.', ',') + ' km', p.id));
-const menuAuto = multi ? null : creaMenuAuto({ scegli: scegliAuto, inPausa: () => inPausa, mostraLivrea });
-$('riga-pista').hidden = $('scelta-auto').hidden = $('classi').hidden = multi;
-// le livree della GT e delle hypercar: una fila di foto che scorre; il cambio si vede subito e resta su questo dispositivo. In corsa la
-// fila sta nella stanza e si cambia fino al via
-// di quale auto sono le livree in fila: quella di adesso o, per chi crea la corsa, quella che sta scegliendo
-function autoInFila() {
-  if (!multi) return autoId;
-  if (corsa.inGara()) return null;
-  return $('stanza-scelte').hidden ? autoId : $('stanza-auto').value;
+const prese = new Set(); // in corsa: livree e hypercar già degli altri
+const menuAuto = creaMenuAuto({
+  scegli: scegliAuto,
+  inPausa: () => inPausa && !multi,
+  mostraLivrea,
+  resta: multi,
+  libera: livree => !livree.length || livree.some(l => !prese.has(l))
+});
+$('riga-pista').hidden = multi;
+// in corsa lo stesso menu sta nella stanza, per tutti (il proprietario, 1° gennaio 2027); in gara non c'è, non si cambia
+if (multi) {
+  $('stanza-testata').append($('classi'));
+  $('stanza-testata').after($('vetrina'));
+  $('stanza-nota').after($('scelta-auto'));
 }
+function mostraMenuAuto() {
+  if (!multi) return;
+  const si = !corsa.inGara();
+  $('stanza').classList.toggle('grande', si);
+  for (const id of ['classi', 'vetrina', 'scelta-auto']) $(id).hidden = !si;
+}
+// le livree della GT e delle hypercar: una fila di foto che scorre; il cambio si vede subito e resta su questo dispositivo. In corsa
+// si cambia fino al via. Si vedono solo quelle della carta scelta
 function mostraFila() {
-  const auto = autoInFila();
-  $('riga-livree').hidden = !livreeDi(auto).length;
-  // nel menu solo quelle della carta scelta; nella stanza della corsa tutte
-  const carta = multi ? null : schedeDi(auto).find(s => s.livree.includes(livreeMie[auto]))?.livree;
+  $('riga-livree').hidden = !livreeDi(autoId).length;
+  const carta = schedeDi(autoId).find(s => s.livree.includes(livreeMie[autoId]))?.livree;
   for (const l of $('riga-livree').children)
-    l.hidden = l.dataset.auto !== auto || (!!carta && !carta.includes(l.querySelector('input').value));
+    l.hidden = l.dataset.auto !== autoId || (!!carta && !carta.includes(l.querySelector('input').value));
 }
 function cambiaLivrea(id) {
   const auto = autoDiLivrea(id);
@@ -408,8 +427,8 @@ function portaLivrea(id) {
   livreeMie[auto] = id;
   const scelta = $('riga-livree').querySelector(`[value="${id}"]`);
   scelta.checked = true;
-  if (auto !== autoId) return; // chi crea la corsa la sceglie prima del via: l'auto cambia dopo
-  menuAuto?.mostra(autoId, id);
+  if (auto !== autoId) return; // in corsa arriva insieme all'auto nuova, che si veste subito dopo
+  menuAuto.mostra(autoId, id);
   mostraFila();
   mostraLivrea('smooth');
   // in pausa la si guarda da fuori (riprendendo torna la propria vista), e appena arriva si ridisegna
@@ -424,17 +443,16 @@ function mostraLivrea(behavior = 'auto') {
 }
 // stato della stanza: la livrea che mi ha dato il server, e quelle già prese dagli altri
 function livreeDaStanza(piloti, io) {
-  for (const [auto, mia] of Object.entries(piloti.find(p => p.id === io)?.livree || {}))
-    if (livreaEsiste(mia, auto) && mia !== livreeMie[auto]) portaLivrea(mia);
+  const mia = piloti.find(p => p.id === io)?.livrea;
+  prese.clear();
+  for (const { id } of Object.values(LIVREE_DI).flat())
+    if (piloti.filter(p => p.id !== io && p.livrea === id).length >= uguali(autoDiLivrea(id))) prese.add(id);
+  if (livreaEsiste(mia) && mia !== livreeMie[autoDiLivrea(mia)]) portaLivrea(mia);
   for (const i of $('riga-livree').querySelectorAll('input')) {
     const auto = autoDiLivrea(i.value);
-    i.disabled = piloti.filter(p => p.id !== io && p.livree?.[auto] === i.value).length >= uguali(auto);
+    i.disabled = prese.has(i.value);
     i.checked = i.value === livreeMie[auto] && !i.disabled;
   }
-}
-if (multi) {
-  $('stanza-nota').after($('riga-livree'));
-  $('stanza-auto').addEventListener('change', scriviPista);
 }
 for (const [auto, { id, nome, numero }] of Object.entries(LIVREE_DI).flatMap(([a, L]) =>
   L.map(l => [a, l])
@@ -807,9 +825,10 @@ if (multi) {
     if (tipo === 'state' && d.state) {
       // la pista della gara (gara singola scelta da chi crea, o la gara di adesso del campionato)
       const nuovaPista = pistaEsiste(d.state.pista) && cambiaPista(d.state.pista),
-        altraAuto = cambiaAuto(d.state.auto);
-      const azioni = corsa.nuovoStato(d.state, d.player);
+        io = d.state.piloti.find(p => p.id === d.player);
       livreeDaStanza(d.state.piloti, d.player);
+      const altraAuto = cambiaAuto(io?.auto ?? d.state.auto);
+      const azioni = corsa.nuovoStato(d.state, d.player);
       corsa.collegato(d.connected !== false);
       if (d.connected !== false && dichiarato !== chiaveRecord()) {
         dichiarato = chiaveRecord();
@@ -866,7 +885,7 @@ function daDietro(a, dt, sguardo) {
   camH += Math.atan2(Math.sin(verso - camH), Math.cos(verso - camH)) * (1 - Math.exp(-dt * 6));
   avanti.set(Math.sin(camH + sguardo), 0, Math.cos(camH + sguardo));
   const t = velocita.daDietro(
-    1.5 + VEICOLI[autoId].alto * 0.85,
+    1.5 + a.def.alto * 0.85,
     effetti,
     regola.valori.fuori + (camera.aspect < 1 ? 18 : 0) // col telefono in verticale di più, per vedere le curve
   );

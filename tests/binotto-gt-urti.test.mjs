@@ -239,6 +239,33 @@ assert.deepEqual(defDi('muscle'), VEICOLI.muscle);
   let volte = 0;
   while (!preparaScia(pistaDa('autodromo'), 2)) assert.ok(++volte < 5000);
 }
+// auto diverse (ognuno la sua, 1° gennaio 2027): l'altra è solo posizione, velocità e numeri del suo veicolo. Il furgone
+// di traverso ferma la Ferrari più di quanto la Ferrari sposti il furgone, e niente numeri rotti nelle due direzioni
+{
+  const { creaAuto, defDi, eNuova } = await import('../public/binotto-gt/fisiche.js');
+  const { contatto, nelMondo: mondo } = await import('../public/binotto-gt/contatti.js');
+  for (const [mio, suo] of [
+    ['f499', 'furgone'],
+    ['furgone', 'f499'],
+    ['gt', 'f499'],
+    ['utilitaria', 'muscle']
+  ]) {
+    const mia = creaAuto(mio, 0, 0, 0),
+      altra = mondo({ x: 0.3, z: 2.5, h: Math.PI / 2, u: 0, v: 0, r: 0, def: defDi(suo) });
+    mia.u = 15;
+    let forza;
+    if (eNuova(mio)) {
+      forza = urtaAuto(mia, altra)?.forza;
+      mondo(altra);
+    } else forza = contatto(mondo(mia), altra);
+    assert.ok(forza > 5, mio + ' contro ' + suo + ': ' + forza);
+    assert.ok(
+      [mia.x, mia.z, mia.vx ?? mia.u, mia.r, altra.x, altra.z, altra.vx, altra.r].every(Number.isFinite)
+    );
+    if (suo === 'furgone')
+      assert.ok(15 - mia.u > Math.hypot(altra.vx, altra.vz), 'il più pesante si sposta meno');
+  }
+}
 console.log(
   'PASS Binotto GT, urti nuovi: conta dove si tocca, muri e muretto, urti in corsa, suoni, scia e pad.'
 );

@@ -258,9 +258,8 @@ schermo intero, se Telegram non dice quanto è alta la sua fascia i riquadri sce
 
 La guida, i suoni e i cinque veicoli nuovi sono nel gioco (e nei cabinati 1 e 2). Binotto Rally resta com'è.
 
-- **Si corre sempre tutti con la stessa auto, la sceglie chi crea la corsa** (nella stanza, «Auto per tutti»): vale per la
-  gara singola, il miglior giro, tutto il campionato e chi entra dopo. Da soli la sceglie chi gioca, nel menu (ricordata
-  sul dispositivo). Il server la tiene nella stanza (`auto`) e scarta i nomi che non esistono.
+- **In corsa ognuno con l'auto che vuole** (il proprietario, 1° gennaio 2027; fino ad allora era una per tutti, scelta da chi creava):
+  vedi «Ognuno la sua auto». Da soli la sceglie chi gioca, nel menu (ricordata sul dispositivo).
 - **Le auto si toccano e si spingono** (`contatti.js`): rettangoli grandi come i modelli (`sagoma` in `veicoli.js`), spinta
   secondo peso e punto toccato. Come in Sbinno Kart ogni telefono calcola i suoi urti e racconta all'altro la spinta che
   ha preso (messaggio `urto`, solo tra due in gara e vicini, con un tetto); un urto sentito da tutti e due conta una volta.
@@ -555,8 +554,8 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   in circa 330 m come la GT. Di suo ha freni più forti (fino a 2,6 g da 300 km/h, dove l'aria la schiaccia; piano come una GT),
   prima lunga e un controllo di trazione che toglie coppia quanto basta (`controllo`): quello della GT, qui, faceva ondeggiare i giri.
 - **Ogni auto a un pilota solo** (il proprietario, 31 dicembre 2026; `uguali` in `livree.js`): sono tre auto vere, 51 e 50 della Ferrari e la gialla 83
-  che corre da sola, con la sua carta nel menu (`scheda`, `schedeDi`). In corsa quindi si guida la Ferrari in tre: decide il server, chi entra
-  dopo resta senza e guarda, e prende la prima auto che si libera. Chi cade in gara ritrova la sua. La stanza dice prima del via chi guarda.
+  che corre da sola, con la sua carta nel menu (`scheda`, `schedeDi`). In corsa quindi le Ferrari sono al massimo tre: decide il server, chi le
+  trova prese («già presa») sceglie un'altra auto, e chi entra volendone una finita ha la GT. Chi cade in gara ritrova la sua.
   Ognuno ha una livrea preferita per la GT e una per la Ferrari (`binotto-gt-livrea-f499`).
 - **Cruscotto:** schermo e 14 lucine sul volante, che girano con lui, e Racelogic coi valori veri (`CRUSCOTTI` in `cruscotto.js`).
 - **Suono** (`v6t` in `motori.js`): la voce calcolata, anche tarata sul vero, al proprietario suonava finta (tre versioni, 31 dicembre 2026).
@@ -620,6 +619,21 @@ Chiesto dal proprietario («più definito», non per forza da foto). Fatto nel c
 - **Confronto:** `http://localhost:8788/_prova-gt-asfalto.html` (pista, punto, vista, «Com'era prima»; `&ora=notte`).
   Prova: `tests/binotto-gt-asfalto.test.mjs`. Il peso su una scheda grafica vera non è ancora misurato.
 
+## Ognuno la sua auto (1° gennaio 2027, richiesta del proprietario)
+
+Dopo il Link uno dei due non vedeva il menu dell'auto e poteva avere solo la GT: in corsa il menu era spento per tutti e l'auto la
+sceglieva chi creava, da una tendina. Ora **categorie, auto e livree del menu stanno nella stanza, per tutti** (creatore o no).
+
+- **Si cambia** fino al via, tra una gara e l'altra (anche nel campionato) e mentre si guarda. In gara no: il menu non c'è.
+  L'auto scelta resta sul dispositivo, la stessa del gioco da soli, e con quella si entra nella corsa dopo.
+- **Accanto a ogni nome** nella stanza c'è la sua auto; nella classifica quella con cui ha corso.
+- **Server:** messaggio `{ type: 'auto', id, livree }` e `a` nel collegamento; `auto` e `livrea` di ogni pilota nello stato. Giri migliori per la
+  griglia e giro minimo valgono per l'auto di ognuno. Le pagine aperte da prima (senza `a`) hanno ancora l'auto scelta da chi crea.
+- **Urti tra auto diverse:** contano peso e ingombro di tutte e due; ogni telefono usa la fisica della sua.
+- **Non c'è equilibrio tra le auto:** una Ferrari batte una Porsche, che batte un furgone. Dall'arrivo del primo gli altri hanno sempre 30 secondi.
+- **Prova:** `anteprima/_prova-gt-due.html`, due giochi affiancati col server vero (`?a=f499&b=berlina`, `?pilota=ab`, `?via=monza`);
+  `anteprima/_prova-gt-corsa.html?ospite&pieno`, chi entra e trova le tre Ferrari prese. Sta anche in `tests/pagine.test.mjs`.
+
 ## Movimento regolare (27 dicembre 2026)
 
 Il proprietario: «ora Binotto GT scatta e non è più fluido», «sembra il motion blur il problema maggiore, ma vedi se il resto è
@@ -649,7 +663,7 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
   con peso, trazione e marce. Ogni categoria ricorda la sua ultima auto.
 - **Nome:** la «GT» ora si chiama **Porsche GT3** dappertutto (menu, stanza della corsa, record). Il codice resta `gt`: i record non cambiano.
 - **In pausa** le stesse scelte stanno nel riquadro stretto: le categorie si sfogliano soltanto, l'auto cambia (e il giro riparte)
-  toccando la sua carta. In corsa non ci sono: decide chi crea.
+  toccando la sua carta. In corsa il menu sta nella stanza, per tutti («Ognuno la sua auto»).
 - **Comandi** e **Crediti** sono voci da aprire, in fondo al menu. I crediti devono restare.
 - **Codice:** `menu-auto.js`; categorie (`CLASSI`) in `veicoli.js`. Foto delle auto di serie in `public/binotto-gt/foto/`, quelle grandi delle
   livree in `livree/<id>-grande.webp` (si scaricano quando servono): si fanno con `anteprima/_prova-gt-foto.html`.
