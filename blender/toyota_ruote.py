@@ -215,7 +215,11 @@ def costruisci(M):
         metti('trascinatori', [cilindro(.0520, .0800, .0075, .0560 * math.sin(G * (i + .2) / 5), .0560 * math.cos(G * (i + .2) / 5), 16, .5) for i in range(5)], FERRO, 30, Df)
         # tamburo in carbonio attorno a disco e pinza, coperchio verso l'auto
         metti('tamburo', [tornio([(-.100, .2070), (-.100, .2095), (.022, .2095), (.022, .2070)], 120), tornio([(-.030, .030), (-.030, .2080), (-.027, .2080), (-.027, .030)], 72)], CARBONIO, 30, Df)
-        metti('tamburo_coperchio', [tornio([(-.1990, .0900), (-.2010, .1100), (-.1990, .1950), (-.1900, .2060), (-.1000, .2090), (-.1000, .2065), (-.1880, .2030), (-.1960, .1930), (-.1975, .1100), (-.1960, .0900)], 96)], CARBONIO, 30)
+        if nome == 'A':  # coperchio verso l'auto: lascia passare bracci e aste
+            bordo = [(-.1990, .140), (-.2005, .146), (-.1990, .1960), (-.1900, .2060), (-.0990, .2095), (-.0990, .2070), (-.1880, .2030), (-.1960, .1945), (-.1972, .146), (-.1970, .140)]
+        else:
+            bordo = [(-.1920, .2040), (-.1935, .2065), (-.1900, .2095), (-.0910, .2095), (-.0910, .2070), (-.1890, .2070), (-.1900, .2040)]
+        metti('tamburo_coperchio', [tornio(bordo, 96)], CARBONIO, 30)
         # pinza: due mezzi corpi, ponti sopra al disco, pastiglie, pistoncini e viti
         cg, sg = math.cos(gp), math.sin(gp)
 

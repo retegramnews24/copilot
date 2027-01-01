@@ -279,7 +279,8 @@ def costruisci(G):
         basso = np.array([[np.interp(p[1], ys, [r[e][0] for r in righe]), p[1], np.interp(p[1], ys, [r[e][2] for r in righe])] for p in alto])
         oggetto('culla_' + n, *fra(alto, basso, 40, 2), CARBONIO)
     oggetto('toppa_canale', *fra([(.53, -1.74, .676), (.53, -1.74, .575)], [(.547, -1.74, .675), (.535, -1.72, .62), (.524, -1.70, .588)], 6, 2), VERNICE)
-    oggetto('toppa_cabina', *fra([(.352, -1.165, .666), (.367, -1.165, .62), (.386, -1.165, .58), (.408, -1.165, .555)], [(.358, -1.16, .668), (.381, -1.16, .63), (.392, -1.16, .60), (.391, -1.16, .55)], 10, 2), VERNICE)
+    gola = G['LEGA'][0][0].reshape(7, -1, 3)[:, -1]  # fine della gobba: paretina fino al bordo della cabina
+    oggetto('toppa_cabina', *fra(gola, [(.352, -1.1635, .666), (.3655, -1.1635, .6518), (.3755, -1.1635, .639), (.3826, -1.1635, .626), (.3916, -1.1635, .600), (.3912, -1.1635, .5878), (.3905, -1.1635, .5635), (.3905, -1.1635, .545)], 24, 2), VERNICE)
     ACCIAIO = materiale('toyota_scarico', (.33, .31, .29), .28, .95)
     tubo = []
     for r_, yy in ((.037, (1.37, 1.455)), (.034, (1.455, 1.37))):
