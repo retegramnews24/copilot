@@ -121,8 +121,11 @@ giochi).
     accettata dal proprietario: modello e disegni hanno la stessa, autore citato nei Crediti e in `blender/valkyrie_LICENZA.md`. Script in `blender/valkyrie_*.py`.
     **Suono approvato dal proprietario (1 gennaio 2027): non toccarlo.** È la seconda versione, da un V12 a 65° registrato davvero; la prima, tutta
     calcolata, era stata bocciata. **Per le prossime auto partire subito da una registrazione vera.** **Da provare dal proprietario:** un telefono vero.
-  - **Terza hypercar, in corso (1 gennaio 2027): Toyota, 7 e 8** («Toyota»). Dal 2026 si chiama TR010 Hybrid: rispetto alla GR010 cambiano muso, fiancate,
-    cofano, ala, luci dietro, e la livrea è rossa. Le guide trovate su Sketchfab sono tutte della GR010: muso, fiancate, coda e ala si correggono sulle foto.
+  - **Terza hypercar, in corso (1 gennaio 2027): Toyota TR010 Hybrid, 7 e 8** («Toyota»). Guida: la TR010 2026 di LMP12 su Sketchfab (CC BY 4.0, autore
+    da citare nei Crediti, `blender/toyota_LICENZA.md`). **Fatta la carrozzeria**, da far vedere al proprietario: `blender/toyota_build.py` con
+    `toyota_geo.py`, `toyota_quote.py` (pelle) e `toyota_resto.py` (splitter, fondo, presa, pinna, specchi, coda, ala). Sul suo computer è in
+    `toyota-tr010/toyota-tr010.blend`, raccolta `TOYOTA_nostra` accanto alla guida. **Mancano:** vetri e fari, ruote, gomme e freni, sospensioni, interni, livree
+    7 e 8 (rossa a pennellate bianche, tetto argento), versione leggera, gioco con suono da una registrazione vera.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
