@@ -104,7 +104,13 @@ giochi).
     versione clienti dell'auto del WEC; astonmartin.com): guida a sinistra, volante a sei palette coi suoi tasti, tastiera 2x5, leve delle barre, comandi a
     sinistra, MASTER e FIRE, tubo dell'aria, barra arancione, schermo Racelogic girato verso gli occhi. Scelti da noi: pedali, lato del passeggero, paratia
     dietro, dati sugli schermi. Scritte solide, non disegni; BINOTTO e BINOTTOLAND al posto dei marchi; niente pilota. Il volante gira senza toccare. Vetri
-    più chiari, per vedere dentro. Mancano livree, versione leggera.
+    più chiari, per vedere dentro.
+    **Livree 007 e 009 fatte** (1 gennaio 2027, da guardare dal proprietario): stagione 2026, perché quella 2027 non è ancora uscita. Linee lette dalle
+    foto ufficiali (astonmartin.com) e dai disegni di fiawec.com: scacchi verde scuro e petrolio, cofano scuro, tetto nero, fianchi bassi in fibra, fili
+    lime, bandiera inglese tono su tono sulla coda. Le due auto sono uguali, tranne il numero e specchietti, fascia del tetto e presa d'aria: lime sulla
+    007, arancioni sulla 009. Al posto dei marchi BINOTTO, BINOTTOLAND, SBINNO. Script `valkyrie_livree.py` accanto agli altri (usa `gt_livree.py`);
+    la 009 sta nella raccolta `VALKYRIE_009` e usa le stesse forme della 007. Chi rilancia `valkyrie_build.py` deve poi rilanciare le livree. Manca la
+    versione leggera.
     **Non ancora nel repo né nel gioco, da decidere:** le tabelle della pelle sono ricavate in automatico dalla guida e la seguono a circa un
     millimetro. La guida è «Aston Martin Valkyrie» di MattDoesBlender su Sketchfab, licenza **CC BY-NC-SA 4.0** (scritta dentro al file): citare
     l'autore, niente uso commerciale, stessa licenza per quello che ne deriva. Quella della Ferrari era CC BY, più libera. Il proprietario deve
