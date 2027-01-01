@@ -83,7 +83,7 @@ giochi).
     (31 dicembre 2026), da fuori e a bordo: non toccarlo.** **Da provare dal proprietario:** guida e peso su un telefono vero. **Prossimo
     lavoro: la seconda hypercar** (quale, la dice lui).
     Niente pilota, come nella Porsche (scelta del proprietario).
-  - **Seconda hypercar, in corso (1 gennaio 2027): Aston Martin Valkyrie, 007 e 009** («partiamo con la aston martin»). Dall'elenco
+  - **Seconda hypercar (1 gennaio 2027): Aston Martin Valkyrie, 007 e 009** («partiamo con la aston martin»). Dall'elenco
     iscritti: 007 Tincknell, 009 Sørensen, unica hypercar senza ibrido (niente fischio elettrico). Motore V12 6,5 litri aspirato. Si lavora nel suo
     Blender come per la Ferrari: file `aston-valkyrie\aston-valkyrie.blend`, guida nella raccolta `GUIDA_solo_da_guardare` e la nostra accanto, in
     `VALKYRIE_nostra` (la guida ha la vernice solo in bianco e nero, niente livrea). Colori letti dalle foto ufficiali della 007 (astonmartin.com,
@@ -116,11 +116,11 @@ giochi).
     .0209 dietro), perno del volante (.205, -.600, .645), numeri finti degli schermi a parte (`numeri`, `volante_numeri`) per il cruscotto vivo.
     Script `valkyrie_esporta.py` (con `--disegni` rifà anche i disegni grandi), `valkyrie_disegni_gioco.py`, `valkyrie_mostra_leggera.py`; nel suo
     Blender sta nelle raccolte `VALKYRIE_leggera` e `VALKYRIE_leggera_lontana`. Prima di entrare nel gioco manca solo la scelta qui sotto.
-    **Non ancora nel repo né nel gioco, da decidere:** le tabelle della pelle sono ricavate in automatico dalla guida e la seguono a circa un
-    millimetro. La guida è «Aston Martin Valkyrie» di MattDoesBlender su Sketchfab, licenza **CC BY-NC-SA 4.0** (scritta dentro al file): citare
-    l'autore, niente uso commerciale, stessa licenza per quello che ne deriva. Quella della Ferrari era CC BY, più libera. Il proprietario deve
-    scegliere: accettare queste condizioni per la Valkyrie, oppure rifare le quote della pelle da foto e misure pubbliche. Fino ad allora resta solo
-    sul suo computer.
+    **Nel gioco, su `staging`, dal 1 gennaio 2027** («accetto la licenza, passa al gioco»): menu, 007 e 009 a un pilota l'una, guida, cruscotto
+    vivo, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». Licenza **CC BY-NC-SA 4.0** della guida (MattDoesBlender)
+    accettata dal proprietario: modello e disegni hanno la stessa, autore citato nei Crediti e in `blender/valkyrie_LICENZA.md`. Script in `blender/valkyrie_*.py`.
+    **Suono bocciato, da rifare** («non c'entra nulla con il suono originale», 1 gennaio 2027): era ricostruito nota per nota su un giro vero, e
+    come per la Ferrari una voce calcolata suona finta. Quella che c'è ora è provvisoria. **Da provare dal proprietario:** guida, un telefono vero.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

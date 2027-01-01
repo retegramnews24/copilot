@@ -84,6 +84,9 @@ export const PISTA = {
     molle: { affonda: 0.022, piega: 0.024, becco: 3.4, rollio: 3.6, smorza: 0.55 }
   }
 };
+// la Aston Martin Valkyrie: gomme, freni e assetto delle hypercar, ma niente motore elettrico (spinge sempre e solo dietro) e un V12
+// senza turbo, che in folle sale più svelto
+PISTA.valkyrie = { ...PISTA.f499, ibrido: null, giuDietro: 0.57, inerziaMotore: 0.08, inerziaFolle: 0.13 };
 // di base i valori scelti dal proprietario sulla GT (26 dicembre)
 // fuori pista: poca presa, ruote che affondano (rotola), buche che scaricano ora una ruota ora l'altra (buche), e quanto una
 // ruota sola sul molle porta fuori l'auto (tira)

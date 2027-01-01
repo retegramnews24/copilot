@@ -25,7 +25,8 @@ const TETTI = {
 const TETTO_CARTELLA = 0.3;
 // File di una pista sola, scaricati dopo la schermata di caricamento
 // 31 dicembre 2026: 11,8 per la prima hypercar (0,95 MB il modello, 0,13 i suoi schermi); ne arrivano altre sette
-const TETTO_PISTE = 11.8;
+// 1 gennaio 2027: 13 per la seconda, la Valkyrie (1,17 MB il modello: il V12 e gli interni hanno più pezzi)
+const TETTO_PISTE = 13;
 // Zona e Lunapark, scaricati piano a Lobby aperta
 const TETTO_PESANTI = 16.7;
 // Moduli precaricati da index.html (npm run precarica)
@@ -41,6 +42,7 @@ const MODELLI = {
   'lunapark/models/lunapark_lontano.glb': 2.3,
   'binotto-gt/models/gt.glb': 1.8,
   'binotto-gt/models/f499.glb': 1,
+  'binotto-gt/models/valkyrie.glb': 1.2,
   'lobby3d/models/poker.glb': 1.65,
   'lobby3d/models/roulette.glb': 1.25,
   'lobby3d/models/freccette.glb': 0.83,

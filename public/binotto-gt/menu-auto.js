@@ -2,8 +2,8 @@
 // poi l'auto e le sue livree. Prima di partire l'auto scelta si vede in grande; in pausa restano solo i riquadri.
 // In corsa è lo stesso per tutti, dentro la stanza (gioco.js, mostraMenuAuto).
 // Le livree sono la fila di gioco.js. Le foto (foto/<auto>.webp, livree/<livrea>-grande.webp) si rifanno con anteprima/_prova-gt-foto.html.
-import { fotoGrande, fotoLivrea, livreeDi, schedeDi } from './livree.js?v=1b998e9740';
-import { CLASSI, VEICOLI, classeDi } from './veicoli.js?v=834cec0f6e';
+import { fotoGrande, fotoLivrea, livreeDi, schedeDi } from './livree.js?v=dbd1b5a0b9';
+import { CLASSI, VEICOLI, classeDi } from './veicoli.js?v=2ecd0eb2f6';
 
 const $ = id => document.getElementById(id);
 // una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)

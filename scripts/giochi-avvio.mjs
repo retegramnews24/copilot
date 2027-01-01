@@ -23,9 +23,9 @@ const FUORI = new Set(['vendor', 'lobby3d', 'personaggio', 'splash', 'zona', 'lu
 // dicembre 2026: «tutti i caricamenti a parte Zona e Lunapark all'inizio»). Le mosse del ping pong (pingpong.js) e
 // il resto della Lobby si caricano già all'avvio.
 const LOBBY_PRIMO_USO = /^lobby3d\/sounds\//;
-// le livree della GT oltre alla menta e il motore registrato della Ferrari: si scaricano quando si scelgono (il proprietario, 30
+// le livree della GT oltre alla menta e le voci delle hypercar: si scaricano quando si scelgono (il proprietario, 30
 // dicembre 2026)
-const LIVREE_GT = /^binotto-gt\/(livree\/|suoni\/(v6|bordo)-)/;
+const LIVREE_GT = /^binotto-gt\/(livree\/|suoni\/(v6|bordo|aston)-)/;
 const CODICE = /\.(m?js|css|html)$/;
 const RIF =
   /["'(`]((?:\.{0,2}\/)?[\w./-]+\.(?:m?js|css|glb|gltf|bin|png|jpe?g|webp|gif|svg|mp3|ogg|wav|m4a|json|woff2?|wasm|txt))(\?v=[\w.-]*)?["')`]/g;

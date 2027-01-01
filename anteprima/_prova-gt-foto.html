@@ -24,7 +24,7 @@ const auto = vestiAuto(chi, renderer, {}, livrea, false), alto = auto.def.alto *
 scena.add(auto.gruppo);
 await auto.pronta;
 auto.aggiorna({ x: 0, y: 0, z: 0, h: 0, sterzo: 0.25, luci: 0, angolo: 0 });
-auto.gruppo.position.set(0, 0, 0);
+auto.gruppo.position.set(0, 0, (auto.def.sagoma.dietro - auto.def.sagoma.davanti) / 2); // in mezzo alla foto
 auto.gruppo.rotation.set(0, 0, 0);
 const camera = new THREE.PerspectiveCamera(12.8, L / H, 0.1, 100);
 camera.position.set(Math.sin(0.72) * lontano, alto + 2.1, Math.cos(0.72) * lontano);

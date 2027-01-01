@@ -211,6 +211,109 @@ function disegnaVolante(g, d) {
   });
 }
 
+// Lo schermo sul volante della Valkyrie, 10,6 × 6,5 cm: caselle ai lati, marcia al centro e una fila di spie sotto, come nel modello
+const HA = 628,
+  CASELLA = '#121a26';
+const scrive = g => ({
+  testo(t, x, y, alto, colore = BIANCO, dove = 'center', largo) {
+    g.font = `700 ${alto}px system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+    g.textAlign = dove;
+    g.fillStyle = colore;
+    g.fillText(t, x, y, largo);
+  },
+  casella(x, y, l, a, colore = CASELLA) {
+    g.beginPath();
+    g.roundRect(x, y, l, a, 9);
+    g.fillStyle = colore;
+    g.fill();
+  }
+});
+const AZZURRO = '#45b8ff',
+  VIOLA = '#c98bff';
+function disegnaAston(g, d) {
+  const { testo, casella } = scrive(g),
+    cambia = d.lucine === LUCINE,
+    delta = d.vivo ?? d.delta;
+  g.textBaseline = 'middle';
+  g.fillStyle = FONDO;
+  g.fillRect(0, 0, L, HA);
+  [
+    [d.giro ? 'GIRO ' + d.giro : 'GIRO', scriviTempo(d.tempo), d.buono ? BIANCO : ROSSO],
+    ['MIGLIORE', scriviTempo(d.migliore), VIOLA],
+    ['ULTIMO', scriviTempo(d.ultimo), GIALLO],
+    [
+      'DISTACCO',
+      delta === null ? '–' : scriviDelta(delta),
+      delta === null ? GRIGIO : delta < 0 ? VERDE : ROSSO
+    ],
+    ['SETTORE', d.settore ? String(d.settore) : '–', BIANCO],
+    ['FRENI', d.freni.toFixed(0) + ' %', GIALLO]
+  ].forEach(([nome, quanto, colore], i) => {
+    const x = i < 3 ? 8 : 668,
+      y = 12 + (i % 3) * 146;
+    casella(x, y, 348, 134);
+    testo(nome, x + 16, y + 26, 26, GRIGIO, 'left');
+    testo(quanto, x + 174, y + 84, 62, colore, 'center', 320);
+  });
+  if (cambia) casella(372, 12, 280, 256, ROSSO);
+  testo(d.marcia, 512, 148, 250);
+  testo(String(d.kmh), 512, 334, 92, AZZURRO);
+  testo('km/h', 512, 400, 30, GRIGIO);
+  [
+    ['TC', d.trazione ? String(d.trazione) : 'NO', d.trazione && d.trazioneLavora, AZZURRO],
+    ['ABS', d.abs ? 'SÌ' : 'NO', d.abs && d.absLavora, GIALLO],
+    ['GAS', Math.round(d.gas * 100), false, VERDE],
+    ['FRENO', Math.round(d.freno * 100), false, ROSSO],
+    ['SCIA', d.scia ? 'SÌ' : '–', d.scia, AZZURRO],
+    ['LUCI', ['NO', 'ANAB', 'ABB'][d.luci] || 'NO', d.luci > 1, d.luci ? VERDE : BIANCO]
+  ].forEach(([nome, quanto, lavora, colore], i) => {
+    const x = 8 + i * 170;
+    casella(x, 470, 158, 146, lavora ? colore : CASELLA);
+    testo(nome, x + 79, 498, 25, lavora ? FONDO : GRIGIO);
+    testo(quanto, x + 79, 562, 58, lavora ? FONDO : colore, 'center', 144);
+  });
+}
+// il suo Racelogic, 14 × 8,4 cm: tempo del giro e distacco in grande, sotto le tre caselle e i settori
+const HT = 307;
+function disegnaTempi(g, d) {
+  const { testo, casella } = scrive(g),
+    delta = d.vivo ?? d.delta;
+  g.textBaseline = 'middle';
+  g.fillStyle = FONDO;
+  g.fillRect(0, 0, LR, HT);
+  casella(4, 4, LR - 8, 36, '#35b6f2');
+  testo('RACELOGIC', 14, 23, 25, FONDO, 'left');
+  testo(d.giro ? 'GIRO ' + d.giro : 'GPS', LR - 14, 23, 22, FONDO, 'right');
+  testo('TEMPO', 14, 58, 17, GRIGIO, 'left');
+  testo(scriviTempo(d.tempo), 168, 108, 74, d.buono ? BIANCO : ROSSO, 'center', 306);
+  testo('DISTACCO', 420, 58, 17, GRIGIO);
+  casella(338, 72, 166, 70, delta === null ? CASELLA : delta < 0 ? VERDE : ROSSO);
+  testo(
+    delta === null ? '–' : (delta < 0 ? '−' : '+') + Math.min(99.99, Math.abs(delta)).toFixed(2),
+    421,
+    109,
+    50,
+    delta === null ? GRIGIO : FONDO,
+    'center',
+    154
+  );
+  [
+    ['ULTIMO', scriviTempo(d.ultimo), BIANCO],
+    ['MIGLIORE', scriviTempo(d.migliore), VIOLA],
+    ['KM/H', String(d.kmh), AZZURRO]
+  ].forEach(([nome, quanto, colore], i) => {
+    const x = 4 + i * 170;
+    casella(x, 152, 164, 74);
+    testo(nome, x + 82, 167, 16, GRIGIO);
+    testo(quanto, x + 82, 200, 40, colore, 'center', 150);
+  });
+  for (let i = 1; i <= 3; i++) {
+    const qui = d.settore === i;
+    casella(4 + (i - 1) * 170, 236, 164, 64, qui ? AZZURRO : CASELLA);
+    testo('SETTORE ' + i, 86 + (i - 1) * 170, 269, 25, qui ? FONDO : GRIGIO);
+  }
+}
+
 // dove stanno schermi e lucine in ogni auto, nelle misure del suo modello. sulVolante: il posto è quello rispetto al perno
 const CRUSCOTTI = {
   gt: {
@@ -243,12 +346,31 @@ const CRUSCOTTI = {
       vetro: [0.1368, 0.096],
       alto: HR_ALTO
     }
+  },
+  // misure da valkyrie_interni.py (volante_schermo, volante_luci, tempi_vetro); il file del gioco è 0,248 m più avanti
+  valkyrie: {
+    sulVolante: true,
+    posto: [0, 0.0009, -0.0048],
+    piega: Math.PI / 10,
+    vetro: [0.106, 0.065],
+    alto: HA,
+    disegna: disegnaAston,
+    luci: { quante: 10, passo: 0.011, alte: 0.066, raggio: 0.0021, arco: 0.9 },
+    racelogic: {
+      posto: [-0.118, 0.768, 1.06],
+      giro: [-Math.atan2(0.072, 0.7909), Math.atan2(0.323, -0.722), 0, 'YXZ'],
+      vetro: [0.14, 0.084],
+      alto: HT,
+      disegna: disegnaTempi
+    },
+    numeri: true // numeri finti in pezzi a parte, da togliere (resta la barra dorata di fianco al Racelogic)
   }
 };
 
+const nelloSchermo = v => Math.abs(v.x) < 0.127 && v.y > -0.06 && v.y < 0.071 && Math.abs(v.z) < 0.006;
 // la forma delle spie senza i numeri e le lucine finte dello schermo: una volta sola per modello, coi punti in comune
 const ripulite = new WeakMap();
-function senzaFinti(forma, posto) {
+function senzaFinti(forma, posto, via = nelloSchermo) {
   if (ripulite.has(forma)) return ripulite.get(forma);
   const p = forma.attributes.position,
     v = new THREE.Vector3(),
@@ -256,7 +378,7 @@ function senzaFinti(forma, posto) {
     finto = [];
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).applyMatrix4(alContrario);
-    finto.push(Math.abs(v.x) < 0.127 && v.y > -0.06 && v.y < 0.071 && Math.abs(v.z) < 0.006);
+    finto.push(via(v));
   }
   const n = forma.index ? forma.index.count : p.count,
     dove = k => (forma.index ? forma.index.getX(k) : k),
@@ -306,6 +428,11 @@ export function creaCruscotto(chi, pezzi, corpo) {
   gruppo.rotation.set(-C.piega, Math.PI, 0, 'YXZ'); // verso chi guida
   gruppo.updateMatrix();
   if (C.finti) pezzi.spie.geometry = senzaFinti(pezzi.spie.geometry, gruppo.matrix);
+  if (C.numeri) {
+    racelogic.updateMatrix();
+    pezzi.numeri.geometry = senzaFinti(pezzi.numeri.geometry, racelogic.matrix, v => Math.abs(v.x) < 0.078);
+    pezzi.volante.getObjectByName('volante_numeri').visible = false;
+  }
   vetro.position.z = 0.0015;
   const m = new THREE.Matrix4(),
     acceso = Array.from(
@@ -314,7 +441,8 @@ export function creaCruscotto(chi, pezzi, corpo) {
     ),
     spento = new THREE.Color('#0d1016');
   for (let i = 0; i < quante; i++) {
-    punti.setMatrixAt(i, m.makeTranslation((i - (quante - 1) / 2) * C.luci.passo, C.luci.alte, 0.0015));
+    const x = (i - (quante - 1) / 2) * C.luci.passo;
+    punti.setMatrixAt(i, m.makeTranslation(x, C.luci.alte - (C.luci.arco || 0) * x * x, 0.0015));
     punti.setColorAt(i, spento);
   }
   gruppo.add(vetro, punti);
@@ -343,7 +471,7 @@ export function creaCruscotto(chi, pezzi, corpo) {
       immagine.needsUpdate = true;
       // il Racelogic una volta su due: 10 al secondo, come quello vero
       if (volta++ % 2) return;
-      disegnaRacelogic(gR, d, R.alto);
+      (R.disegna || disegnaRacelogic)(gR, d, R.alto);
       immagineR.needsUpdate = true;
     },
     togli() {

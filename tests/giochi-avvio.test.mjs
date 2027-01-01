@@ -25,6 +25,7 @@ for (const nome of [
   '/binotto-gt/models/austin-fuori.png',
   '/binotto-gt/models/f499.glb',
   '/binotto-gt/models/f499-abitacolo.webp',
+  '/binotto-gt/models/valkyrie.glb',
   '/simulator/assets/circuit-3.webp',
   '/sbinno-kart/models/porto.glb',
   '/sbinno-kart/pista-porto.js'

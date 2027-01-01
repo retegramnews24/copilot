@@ -52,7 +52,13 @@ assert.deepEqual(
   livreeDi('f499').map(l => l.numero),
   [51, 50, 83]
 );
+assert.deepEqual(
+  livreeDi('valkyrie').map(l => l.numero),
+  ['007', '009']
+);
+assert.equal(livreaDa('f499-51', 'valkyrie').id, 'valkyrie-007');
 assert.equal(autoDiLivrea('f499-83'), 'f499');
+assert.equal(autoDiLivrea('valkyrie-009'), 'valkyrie');
 assert.ok(
   livreaEsiste('f499-83', 'f499') && !livreaEsiste('f499-83', 'gt') && !livreaEsiste('menta', 'f499')
 );
@@ -61,11 +67,15 @@ assert.equal(livreaBase('f499'), 'f499-51');
 assert.deepEqual([livreeDi('muscle'), livreeDi('toString'), livreeDi(null)], [[], [], []]);
 // la GT: otto piloti ci stanno sempre. Le hypercar: ogni auto a un pilota solo
 assert.ok(uguali('gt') * livreeDi('gt').length >= 8);
-assert.deepEqual([uguali('gt'), uguali('f499')], [2, 1]);
+assert.deepEqual([uguali('gt'), uguali('f499'), uguali('valkyrie')], [2, 1, 1]);
 // nel menu la 51 e la 50 stanno insieme, la gialla da sola
 assert.deepEqual(
   schedeDi('f499').map(s => s.livree),
   [['f499-51', 'f499-50'], ['f499-83']]
+);
+assert.deepEqual(
+  schedeDi('valkyrie').map(s => s.livree),
+  [['valkyrie-007', 'valkyrie-009']]
 );
 assert.equal(schedeDi('gt').length, 1);
 assert.deepEqual(schedeDi('muscle'), [{ livree: [] }]);

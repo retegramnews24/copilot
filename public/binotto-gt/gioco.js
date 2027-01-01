@@ -15,17 +15,17 @@ import {
   tieniPiste,
   conSalite,
   nomePista
-} from './circuiti.js?v=fd475cc59f';
-import { PASSO } from './guida.js?v=de98a771b5';
-import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=0877ee69c5';
-import { vibra } from './fisica-pista.js?v=ee6c883e4f';
+} from './circuiti.js?v=5c56d51c61';
+import { PASSO } from './guida.js?v=8e300f3f6c';
+import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=c6b0108a07';
+import { vibra } from './fisica-pista.js?v=011d1795d2';
 import { urtaMuri } from './urti-pista.js?v=c0a643faf0';
-import { mettiScia, preparaScia } from './scia.js?v=f1dc8c4fd7';
-import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=834cec0f6e';
+import { mettiScia, preparaScia } from './scia.js?v=68f324b5fd';
+import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=2ecd0eb2f6';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=7e31d828a0';
+import { vestiAuto } from './modelli.js?v=35aded6c31';
 import {
   LIVREE_DI,
   autoDiLivrea,
@@ -35,11 +35,11 @@ import {
   livreeDi,
   schedeDi,
   uguali
-} from './livree.js?v=1b998e9740';
+} from './livree.js?v=dbd1b5a0b9';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
-import { creaSuoni } from './motori.js?v=a88232dc0b';
+import { creaSuoni } from './motori.js?v=c82e7d7cfb';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=6dc22c1536';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=fd89643f3a';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -48,8 +48,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=d59acaf1a0';
-import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=015d911af4';
-import { creaCorsa } from './corsa.js?v=2a12d932de';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=97fdcf42b6';
+import { creaCorsa } from './corsa.js?v=c5a011e2f6';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 

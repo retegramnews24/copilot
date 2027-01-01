@@ -57,6 +57,16 @@ for (const [k, gas] of [
   pulita(s, 'sibilo');
   assert.ok(nota(s, NOTA_SIBILO) > nota(s, NOTA_SIBILO * 1.3) * 5, 'la nota è la sua');
 }
+{
+  // la Valkyrie: V12 aspirato, niente turbo né elettrico, e gli anelli arrivano fino al limitatore
+  const V12 = MOTORI[VEICOLI.valkyrie.motore],
+    serie = Object.keys(V12.registrato);
+  assert.deepEqual(serie, ['aston', 'aston-bordo'], 'prima da fuori, poi a bordo');
+  assert.ok(!V12.turbo && !VEICOLI.valkyrie.ibrido);
+  for (const s of serie)
+    assert.ok(Math.max(...V12.registrato[s].map(p => p[0])) >= VEICOLI.valkyrie.limitatore, s);
+  pulita(registraMotore(V12, V12.regimi.at(-1), 1, FS, 0.6), 'V12 di riserva');
+}
 const S = x => sibili({ V: 60, giri: 6000, gas: 0, freno: 0, spinta: 0, ...x });
 assert.ok(S({ freno: 1 }).elettrico.g > 5 * S({}).elettrico.g, 'frenando ricarica: fischia');
 assert.ok(S({ gas: 1 }).elettrico.g > S({ gas: 1, V: 45 }).elettrico.g * 2, 'spinge solo sopra i 190 km/h');
@@ -70,7 +80,7 @@ assert.ok(
   'a bordo fischia di più frenando che a gas aperto'
 );
 // le registrazioni ci sono tutte, e l'anello si chiude senza scatti
-for (const [serie, pezzi] of Object.entries(M.registrato)) {
+for (const [serie, pezzi] of Object.values(MOTORI).flatMap(m => Object.entries(m.registrato ?? {}))) {
   for (const gas of [0, 1]) {
     const giri = pezzi.filter(p => p[1] === gas).map(p => p[0]);
     assert.ok(giri.length > 3 && giri.every((g, i) => !i || g > giri[i - 1]), serie + ': giri in ordine');
@@ -95,6 +105,6 @@ for (const [serie, pezzi] of Object.entries(M.registrato)) {
 // la GT e le altre suonano come sempre
 assert.deepEqual(
   Object.keys(MOTORI).filter(k => MOTORI[k].corsa),
-  ['v6t']
+  ['v6t', 'v12']
 );
 console.log('PASS Binotto GT, suono delle hypercar: motore, ingranaggi, elettrico e turbo.');

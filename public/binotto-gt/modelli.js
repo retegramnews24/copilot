@@ -7,16 +7,17 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
-import { creaCruscotto } from './cruscotto.js?v=afdfeb7ce9';
-import { VEICOLI } from './veicoli.js?v=834cec0f6e';
-import { LIVREA_BASE, disegnoLivrea, livreaBase, livreaDa, livreeDi } from './livree.js?v=1b998e9740';
+import { creaCruscotto } from './cruscotto.js?v=7b03afe255';
+import { VEICOLI } from './veicoli.js?v=2ecd0eb2f6';
+import { LIVREA_BASE, disegnoLivrea, livreaBase, livreaDa, livreeDi } from './livree.js?v=dbd1b5a0b9';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
 // materiale -> disegno. La livrea è un disegno solo: le altre (livree.js) prendono il posto della menta
 const DISEGNI = {
   gt: { carrozzeria: 'gt-livrea-menta', carbonio: 'gt-carbonio', ruota: 'gt-gomma' },
-  f499: { carbonio: 'gt-carbonio', ruota: 'gt-gomma', schermi: 'f499-abitacolo' } // la livrea arriva sempre a parte
+  f499: { carbonio: 'gt-carbonio', ruota: 'gt-gomma', schermi: 'f499-abitacolo' }, // la livrea arriva sempre a parte
+  valkyrie: { carbonio: 'gt-carbonio', ruota: 'gt-gomma' }
 };
 const conLivree = chi => livreeDi(chi).length > 0; // le auto curate: GT e hypercar
 const LONTANA = '_lontana',
@@ -411,7 +412,9 @@ async function creaVeicolo(chi, def, renderer) {
     gruppo.traverse(o => {
       if (o.isMesh)
         o.castShadow = o.receiveShadow =
-          !/^(vetri|fari|stop|spie|volante_spie|schermi|volante_schermi)(_lontana)?$/.test(o.name);
+          !/^(vetri|fari|stop|spie|volante_spie|numeri|volante_numeri|schermi|volante_schermi)(_lontana)?$/.test(
+            o.name
+          );
     });
   // l'auto si disegna prima della pista: quello che copre (dall'abitacolo mezzo schermo) non si calcola per niente
   gruppo.traverse(o => {
@@ -458,7 +461,7 @@ async function creaVeicolo(chi, def, renderer) {
     presa = null, // il disegno in prestito da livreePronte (niente per la menta)
     tolto = false;
   if (pelle) {
-    if (!menta) pelle.color.set('#b01010'); // finché il disegno non arriva
+    if (!menta) pelle.color.set(chi === 'valkyrie' ? '#0c3a36' : '#b01010'); // finché il disegno non arriva
     for (const nome of ['carrozzeria', 'carrozzeria' + LONTANA, ...sole])
       if (copia[nome]) copia[nome].material = pelle;
     gruppo.traverse(o => {

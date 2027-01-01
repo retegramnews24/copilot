@@ -42,7 +42,7 @@ export const MOTORI = {
     angoli: pari(6),
     banco: [0, 1, 0, 1, 0, 1],
     // la voce vera: un V6 registrato sopra lo scarico e portato su note e timbro della Ferrari, da fuori (suoni/v6-*.mp3) e
-    // dall'abitacolo (suoni/bordo-*.mp3): [giri, gas, secondi dell'anello]; docs/binotto-gt.md, «Hypercar». Quella
+    // dall'abitacolo (suoni/bordo-*.mp3), in quest'ordine: [giri, gas, secondi dell'anello]; docs/binotto-gt.md, «Hypercar». Quella
     // calcolata qui sotto è la riserva, se non si scarica
     registrato: {
       v6: [
@@ -105,6 +105,73 @@ export const MOTORI = {
     turbo: 0.006,
     scoppietta: 0.9,
     corsa: true // i suoni in più delle hypercar: ingranaggi, elettrico, fischio dei turbo, stacco nelle cambiate, dentro e fuori
+  },
+  // Aston Martin Valkyrie: V12 di 6,5 litri aspirato a 65°. Ogni bancata è un sei cilindri regolare col suo scarico, e i 65 gradi
+  // fanno cadere gli scoppi a coppie, 65 e 55 gradi: sotto l'urlo c'è la nota della bancata (la più forte, tre volte i giri)
+  v12: {
+    nome: 'V12 aspirato',
+    // ricostruito nota per nota sulle misure dell'auto vera (blender/valkyrie_voce.py): prima la voce da fuori, poi quella a bordo.
+    // Quella calcolata qui sotto è la riserva, se non si scarica
+    registrato: {
+      aston: [
+        [2000, 1, 3],
+        [3200, 1, 3],
+        [4400, 1, 3],
+        [5200, 1, 3],
+        [6000, 1, 3],
+        [6700, 1, 3.008955],
+        [7300, 1, 2.991781],
+        [7900, 1, 3.007595],
+        [8400, 1, 3],
+        [2000, 0, 3],
+        [3200, 0, 3],
+        [4500, 0, 2.986667],
+        [5500, 0, 3.010909],
+        [6500, 0, 2.990769],
+        [7300, 0, 2.991781],
+        [8400, 0, 3]
+      ],
+      'aston-bordo': [
+        [2000, 1, 3],
+        [3200, 1, 3],
+        [4400, 1, 3],
+        [5200, 1, 3],
+        [6000, 1, 3],
+        [6700, 1, 3.008955],
+        [7300, 1, 2.991781],
+        [7900, 1, 3.007595],
+        [8400, 1, 3],
+        [2000, 0, 3],
+        [3200, 0, 3],
+        [4500, 0, 2.986667],
+        [5500, 0, 3.010909],
+        [6500, 0, 2.990769],
+        [7300, 0, 2.991781],
+        [8400, 0, 3]
+      ]
+    },
+    diversi: 0.3,
+    angoli: Array.from({ length: 12 }, (_, i) => (i >> 1) / 6 + (i % 2) * (65 / 720)),
+    banco: Array.from({ length: 12 }, (_, i) => i % 2),
+    vivo: 0.16,
+    lungo: 2.6,
+    torna: 0.42,
+    regimi: [1500, 2400, 3400, 4500, 5600, 6700, 7600, 8400],
+    tubi: [1.02, 1.16],
+    sbuffo: 0.0015,
+    ruvido: 0.45,
+    fiato: 0.03,
+    casse: [
+      [210, 1.4, 0.9],
+      [480, 1.6, 1.4],
+      [960, 1.7, 1.5],
+      [1900, 1.7, 0.8],
+      [3600, 1.5, 0.35]
+    ],
+    aria: 0.6,
+    grinta: 1.7,
+    scoppietta: 1,
+    corsa: true
   },
   v8: {
     nome: 'V8',
@@ -724,8 +791,9 @@ export function creaSuoni() {
   function monta(chi) {
     if (MOTORI[chi].corsa) preparaCorsa();
     // da fuori e dall'abitacolo sono due registrazioni diverse: cambiando vista una sfuma nell'altra
-    const bordo = !!MOTORI[chi].registrato && dentro;
-    prepara(chi, MOTORI[chi].registrato ? (bordo ? 'bordo' : 'v6') : '', voci => {
+    const bordo = !!MOTORI[chi].registrato && dentro,
+      serie = Object.keys(MOTORI[chi].registrato ?? { '': 0 });
+    prepara(chi, serie[+bordo], voci => {
       if (chi !== scelto) return;
       // vista cambiata mentre si scaricava: serve l'altra (se non è già arrivata)
       if (MOTORI[chi].registrato && bordo !== dentro)
@@ -951,7 +1019,8 @@ export function creaSuoni() {
         M.corsa
           ? motore.vere
             ? 4000 + gas * 6000
-            : (1100 + gas * 2300 + motore.giri * 0.12) * (dentro ? 0.6 : 1)
+            : (M.turbo ? 1100 + gas * 2300 + motore.giri * 0.12 : 1700 + gas * 4600 + motore.giri * 0.25) *
+              (dentro ? 0.6 : 1)
           : 1500 + gas * 5500 + motore.giri * 0.25,
         t,
         0.05
@@ -977,6 +1046,9 @@ export function creaSuoni() {
           raggio: a.def?.raggio,
           da: a.def?.ibrido?.da
         });
+        // la Valkyrie non ha né elettrico né turbo
+        if (!a.def?.ibrido) S.elettrico.g = 0;
+        if (!M.turbo) S.turbo.g = 0;
         for (const k in S) {
           corsa[k].g.setTargetAtTime(M.corsa ? S[k].g : 0, t, 0.05);
           corsa[k].r.setTargetAtTime(Math.max(0.05, (S[k].f / NOTA_SIBILO) * nota), t, 0.03);

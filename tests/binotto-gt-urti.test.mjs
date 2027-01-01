@@ -180,7 +180,7 @@ function muro(gradi, kmh) {
   assert.ok(![12, 13, 14, 15].some(i => p.buttons[i].pressed), 'croce ferma');
 }
 // la GT e le hypercar hanno la fisica nuova, e chi la vede da un altro telefono usa gli stessi numeri
-assert.deepEqual(Object.keys(VEICOLI).filter(eNuova), ['gt', 'f499']);
+assert.deepEqual(Object.keys(VEICOLI).filter(eNuova), ['gt', 'f499', 'valkyrie']);
 assert.equal(defDi('gt').sterzoMax, creaAuto('gt', 0, 0, 0).def.sterzoMax);
 assert.deepEqual(defDi('muscle'), VEICOLI.muscle);
 // in corsa: la spinta raccontata da un altro telefono scompone l'auto come se l'urto fosse successo qui
@@ -248,6 +248,8 @@ assert.deepEqual(defDi('muscle'), VEICOLI.muscle);
     ['f499', 'furgone'],
     ['furgone', 'f499'],
     ['gt', 'f499'],
+    ['valkyrie', 'f499'],
+    ['furgone', 'valkyrie'],
     ['utilitaria', 'muscle']
   ]) {
     const mia = creaAuto(mio, 0, 0, 0),

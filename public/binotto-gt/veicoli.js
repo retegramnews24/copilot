@@ -242,6 +242,44 @@ export const VEICOLI = {
     campanatura: [0.0524, 0.0401], // ruote inclinate davanti e dietro (radianti): nel modello sono dritte
     sagoma: { davanti: 2.53, dietro: 2.52, largo: 2.03 },
     alto: 0.96
+  },
+  valkyrie: {
+    ...base,
+    nome: 'Aston Martin Valkyrie',
+    detto: 'V12 senza elettrico, tutta la spinta dietro',
+    guida: { frenaGira: 1.3, scivolata: 0.3, peso: 0.7 },
+    massa: 1150, // come la Ferrari: 1.030 kg di regolamento, più chi guida e un po' di carburante
+    inerzia: 1850,
+    a: 1.64, // passo 3,138 m: un po' più peso dietro, dove sta il V12
+    b: 1.498,
+    carreggiata: 1.629,
+    altezza: 0.36,
+    raggio: 0.354,
+    presa: 1.3,
+    dietro: 1.06,
+    deportanza: 3.25, // in qualifica le vere prendono circa lo 0,4% (docs/binotto-gt.md, «Hypercar»)
+    cx: 0.97,
+    coppia: [
+      [1500, 380],
+      [3000, 560],
+      [4500, 690],
+      [5800, 745],
+      [6900, 757],
+      [7700, 705],
+      [8400, 612]
+    ],
+    limitatore: 8400, // stima: il motore stradale arriva a 11.100, per le corse è abbassato ma nessuno dice a quanto
+    rapporti: [2.35, 1.92, 1.6, 1.35, 1.15, 0.98, 0.84],
+    finale: 3.82,
+    cambiata: 0.08,
+    frenata: 1.6,
+    molle: { affonda: 0.016, piega: 0.018, becco: 4.8, rollio: 5, smorza: 0.6 },
+    motore: 'v12',
+    occhi: [0.205, 0.84, 0.338],
+    volante: Math.PI / 10, // il volante è inclinato di 18 gradi
+    campanatura: [0.0349, 0.0209],
+    sagoma: { davanti: 2.75, dietro: 2.26, largo: 2.01 },
+    alto: 1.13
   }
 };
 // l'ordine è anche il numero dell'auto nelle fotografie dei cabinati (gt-cabinato.js): i nuovi si aggiungono in fondo
@@ -251,7 +289,7 @@ export const CLASSI = {
   gt3: { nome: 'GT3', auto: ['gt'] },
   prototipi: {
     nome: 'Prototipi',
-    auto: ['f499']
+    auto: ['f499', 'valkyrie']
   },
   serie: { nome: 'Auto di serie', auto: ['muscle', 'berlina', 'utilitaria', 'furgone'] }
 };

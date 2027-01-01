@@ -39,7 +39,8 @@ assert.deepEqual(
 );
 assert.equal(giriSu('spa', 5), 5);
 assert.equal(giroMinimo('autodromo'), 45000);
-assert.ok(giroMinimo('spa', 'f499') < giroMinimo('spa', 'gt'), 'le hypercar vanno più forte');
+for (const chi of ['f499', 'valkyrie'])
+  assert.ok(giroMinimo('spa', chi) < giroMinimo('spa', 'gt'), 'le hypercar vanno più forte');
 assert.equal(giroMinimo('spa', 'inventata'), giroMinimo('spa'));
 assert.ok(giroMinimo('spa') > 100000 && giroMinimo('spa') < 130000);
 assert.deepEqual(

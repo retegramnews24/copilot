@@ -1,5 +1,5 @@
 // Binotto GT, le livree (docs/binotto-gt.md, «Livree» e «Hypercar»): disegnate in Blender (blender/gt_livree.py per la GT,
-// ferrari_499p_livree.py per la Ferrari), qui solo l'elenco. Il numero è quello scritto sull'auto. fari: colore delle luci davanti; cerchi: solo se non sono neri (numeri
+// ferrari_499p_livree.py per la Ferrari, valkyrie_livree.py per la Aston Martin), qui solo l'elenco. Il numero è quello scritto sull'auto. fari: colore delle luci davanti; cerchi: solo se non sono neri (numeri
 // lineari, gli stessi di «tinte» in gt_livree.py). Niente three.js: si prova in node.
 // I disegni: models/gt-livrea-menta.webp (quella di base, già scaricata all'avvio) e livree/<id>.webp, da scaricare quando
 // servono; «-piccola» per il telefono, «-foto» per il menu: escono da
@@ -26,8 +26,14 @@ const FERRARI = [
   { id: 'f499-50', nome: 'Rossa', numero: 50, fari: BIANCHI },
   { id: 'f499-83', nome: 'Gialla', numero: 83, fari: BIANCHI, scheda: 'Ferrari 499P gialla' }
 ];
+// la Aston Martin Valkyrie: la 007 e la 009, stessa forma e stesso verde, cambiano i particolari
+const CALDI = [1, 0.95, 0.86];
+const ASTON = [
+  { id: 'valkyrie-007', nome: 'Verde', numero: '007', fari: CALDI },
+  { id: 'valkyrie-009', nome: 'Verde', numero: '009', fari: CALDI }
+];
 // veicolo -> le sue livree, la prima è quella di base; i veicoli che non sono qui ne hanno una sola, nel modello
-export const LIVREE_DI = { gt: LIVREE, f499: FERRARI };
+export const LIVREE_DI = { gt: LIVREE, f499: FERRARI, valkyrie: ASTON };
 export const LIVREA_BASE = 'menta';
 export const LIVREE_UGUALI = 2; // in una corsa la stessa livrea al massimo a due piloti (il proprietario, 30 dicembre 2026)
 export const livreeDi = auto => (Object.hasOwn(LIVREE_DI, auto) ? LIVREE_DI[auto] : []);
