@@ -90,16 +90,21 @@ giochi).
     fiawec.com): verde petrolio metallizzato a scacchi di tre toni, profili e specchietti giallo lime, tetto, splitter e parti basse neri. Ora c'è
     solo la tinta di fondo; scacchi e profili si fanno con le livree. Foto della 009 ancora da trovare. Script sul suo
     computer, in `aston-valkyrie\strumenti\nostra` (`valkyrie_build.py` costruisce, `valkyrie_quote.py` ha contorni e quote, `valkyrie_geo.py` le
-    curve, `valkyrie_vetri.py` vetri e fari, `valkyrie_ruote.py` ruote e freni, `valkyrie_sospensioni.py`). **Carrozzeria fatta** (1 gennaio 2027, 42 pezzi: pelle, prese, splitter a due lame, fondo, estrattore, ala col flap, paratie, pinna,
+    curve, `valkyrie_vetri.py` vetri e fari, `valkyrie_ruote.py` ruote e freni, `valkyrie_sospensioni.py`, `valkyrie_interni.py`). **Carrozzeria fatta** (1 gennaio 2027, 42 pezzi: pelle, prese, splitter a due lame, fondo, estrattore, ala col flap, paratie, pinna,
     specchietti, scarichi, luci dietro); verde approvato.
     **Vetri e fari fatti** (1 gennaio 2027): parabrezza e finestrini a filo, tergicristallo, fari con 24
     lampade e luce bassa, pinnette sui parafanghi, vetro degli specchietti; dentro alla cabina per ora c'è solo una vasca nera.
     **Ruote, gomme e freni fatti** (1 gennaio 2027), disegnati dalle foto ufficiali della 007 e non dalla
     guida, che ha cerchi diversi: undici razze nere davanti e dietro, dado bronzo col perno chiaro, disco in carbonio con campana dentata, pinze
     color argento in basso, scritte gialle BINOTTO e SBINNO CORSA come sulla Porsche.
-    **Sospensioni fatte** (1 gennaio 2027, ora 181 pezzi, da guardare dal proprietario): due triangoli a lama per ruota, tirante, sterzo, portamozzi,
+    **Sospensioni fatte** (1 gennaio 2027): due triangoli a lama per ruota, tirante, sterzo, portamozzi,
     semiassi, cambio, struttura dietro con la luce centrale; le due alette fra parafango e cabina sono in carbonio come nelle foto. Le forme nascoste
-    sono scelte nostre (nelle foto non si vedono). Le ruote davanti sterzano fino a 24 gradi senza toccare. Mancano interni, livree, versione leggera.
+    sono scelte nostre (nelle foto non si vedono). Le ruote davanti sterzano fino a 24 gradi senza toccare.
+    **Interni fatti** (1 gennaio 2027, ora 350 pezzi, da guardare dal proprietario): dalle tre foto ufficiali dell'abitacolo della Valkyrie LM (la
+    versione clienti dell'auto del WEC; astonmartin.com): guida a sinistra, volante a sei palette coi suoi tasti, tastiera 2x5, leve delle barre, comandi a
+    sinistra, MASTER e FIRE, tubo dell'aria, barra arancione, schermo Racelogic girato verso gli occhi. Scelti da noi: pedali, lato del passeggero, paratia
+    dietro, dati sugli schermi. Scritte solide, non disegni; BINOTTO e BINOTTOLAND al posto dei marchi; niente pilota. Il volante gira senza toccare. Vetri
+    più chiari, per vedere dentro. Mancano livree, versione leggera.
     **Non ancora nel repo né nel gioco, da decidere:** le tabelle della pelle sono ricavate in automatico dalla guida e la seguono a circa un
     millimetro. La guida è «Aston Martin Valkyrie» di MattDoesBlender su Sketchfab, licenza **CC BY-NC-SA 4.0** (scritta dentro al file): citare
     l'autore, niente uso commerciale, stessa licenza per quello che ne deriva. Quella della Ferrari era CC BY, più libera. Il proprietario deve
