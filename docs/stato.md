@@ -105,12 +105,17 @@ giochi).
     sinistra, MASTER e FIRE, tubo dell'aria, barra arancione, schermo Racelogic girato verso gli occhi. Scelti da noi: pedali, lato del passeggero, paratia
     dietro, dati sugli schermi. Scritte solide, non disegni; BINOTTO e BINOTTOLAND al posto dei marchi; niente pilota. Il volante gira senza toccare. Vetri
     più chiari, per vedere dentro.
-    **Livree 007 e 009 fatte** (1 gennaio 2027, da guardare dal proprietario): stagione 2026, perché quella 2027 non è ancora uscita. Linee lette dalle
+    **Livree 007 e 009 fatte e approvate** (1 gennaio 2027): stagione 2026, perché quella 2027 non è ancora uscita. Linee lette dalle
     foto ufficiali (astonmartin.com) e dai disegni di fiawec.com: scacchi verde scuro e petrolio, cofano scuro, tetto nero, fianchi bassi in fibra, fili
     lime, bandiera inglese tono su tono sulla coda. Le due auto sono uguali, tranne il numero e specchietti, fascia del tetto e presa d'aria: lime sulla
     007, arancioni sulla 009. Al posto dei marchi BINOTTO, BINOTTOLAND, SBINNO. Script `valkyrie_livree.py` accanto agli altri (usa `gt_livree.py`);
-    la 009 sta nella raccolta `VALKYRIE_009` e usa le stesse forme della 007. Chi rilancia `valkyrie_build.py` deve poi rilanciare le livree. Manca la
-    versione leggera.
+    la 009 sta nella raccolta `VALKYRIE_009` e usa le stesse forme della 007. Chi rilancia `valkyrie_build.py` deve poi rilanciare le livree.
+    **Versione leggera fatta** (1 gennaio 2027, da guardare dal proprietario), con lo stesso metodo e gli stessi nomi dei pezzi della 499P: da 682
+    mila a 159 mila facce da vicino, 25 mila da lontano; 1,2 MB ricompressa con gltf-transform (1,7 come esce da Blender). Una forma sola per 007 e
+    009, cambiano i disegni (4096: 370 KB l'uno; 2048: 130 KB). Ruote dritte col perno al centro (campanatura da mettere nel gioco: .0349 davanti,
+    .0209 dietro), perno del volante (.205, -.600, .645), numeri finti degli schermi a parte (`numeri`, `volante_numeri`) per il cruscotto vivo.
+    Script `valkyrie_esporta.py` (con `--disegni` rifà anche i disegni grandi), `valkyrie_disegni_gioco.py`, `valkyrie_mostra_leggera.py`; nel suo
+    Blender sta nelle raccolte `VALKYRIE_leggera` e `VALKYRIE_leggera_lontana`. Prima di entrare nel gioco manca solo la scelta qui sotto.
     **Non ancora nel repo né nel gioco, da decidere:** le tabelle della pelle sono ricavate in automatico dalla guida e la seguono a circa un
     millimetro. La guida è «Aston Martin Valkyrie» di MattDoesBlender su Sketchfab, licenza **CC BY-NC-SA 4.0** (scritta dentro al file): citare
     l'autore, niente uso commerciale, stessa licenza per quello che ne deriva. Quella della Ferrari era CC BY, più libera. Il proprietario deve
