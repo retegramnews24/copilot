@@ -16,11 +16,12 @@ import numpy as np
 QUI = globals().get('CARTELLA') or os.path.dirname(os.path.abspath(__file__))
 if QUI not in sys.path:
     sys.path.insert(0, QUI)
-for _n in ('genesis_geo', 'genesis_maglia', 'genesis_vetri', 'genesis_ruote'):
+for _n in ('genesis_geo', 'genesis_maglia', 'genesis_vetri', 'genesis_ruote', 'genesis_sospensioni'):
     sys.modules.pop(_n, None)
 importlib.invalidate_caches()
 from genesis_geo import terna  # noqa: E402
 import genesis_ruote  # noqa: E402
+import genesis_sospensioni  # noqa: E402
 import genesis_vetri  # noqa: E402
 from genesis_maglia import KD, campiona, maglia  # noqa: E402
 
@@ -243,7 +244,7 @@ MAT = dict(pelle=VERNICE, carbonio=CARBONIO, nero=NERO)
 for _nome, _L, _C, _nere in leggi():
     superficie(_nome, _L, _C, MAT[_nome], _nere)
 fessure()
-for _m in (genesis_vetri, genesis_ruote):
+for _m in (genesis_vetri, genesis_ruote, genesis_sospensioni):
     _m.costruisci(globals())
 result = {'pezzi': len(raccolta.objects), 'facce': sum(len(o.data.polygons) for o in raccolta.objects)}
 print(result)
