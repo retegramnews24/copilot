@@ -21,6 +21,7 @@ for _n in ('cadillac_geo', 'cadillac_maglia', 'cadillac_nuovi', 'cadillac_vetri'
 importlib.invalidate_caches()
 from cadillac_geo import terna  # noqa: E402
 import cadillac_nuovi  # noqa: E402
+import cadillac_ruote  # noqa: E402
 import cadillac_vetri  # noqa: E402
 from cadillac_maglia import KD, campiona, maglia  # noqa: E402
 
@@ -307,5 +308,6 @@ solido('lamelle', cadillac_nuovi.lamelle(), CARBONIO)
 solido('rete', [cadillac_nuovi.rete()], NERO)
 solido('prese', cadillac_nuovi.imbocco(), NERO)
 cadillac_vetri.costruisci(globals())
+cadillac_ruote.costruisci(globals())
 result = {'pezzi': len(raccolta.objects), 'facce': sum(len(o.data.polygons) for o in raccolta.objects)}
 print(result)

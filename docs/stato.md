@@ -215,7 +215,11 @@ giochi).
       sull'auto vera), fari con le lampade, lama verticale, luce sul tetto, reti, scarichi, specchi, tergicristallo, antenne, gancio rosso, viti. Dalle foto
       2026: luci dietro (fila di puntini sul bordo alto delle paratie, striscia liscia sotto), bocchettone del carburante a destra, pannello dietro la porta
       liscio (via levetta e asola del 2023). Il pannello del numero è bianco: diventa rosso con le livree.
-    - **Poi, un pezzo alla volta a comando:** ruote, sospensioni, interni, livree (WEC, poi IMSA), versione leggera, gioco, suono.
+    - **Ruote, gomme e freni fatti** (`blender/cadillac_ruote.py`, `cadillac_ruote.json`): cerchi neri a cinque coppie di razze con la forcella in punta
+      anche dietro (foto 2026), una coppia colorata solo sulla faccia davanti (verde davanti, rossa dietro), dado e corona, dischi in carbonio con campana,
+      pinze traforate misurate sulla guida. Gomme con le scritte nostre. Il disco è dritto (nella guida era un po' storto), quello davanti 4 mm più piccolo
+      di raggio: così le pinze non lo toccano. Campanatura da mettere nel gioco: .0485 davanti, .0449 dietro.
+    - **Poi, un pezzo alla volta a comando:** sospensioni, interni, livree (WEC, poi IMSA), versione leggera, gioco, suono.
     - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
       basse. La guida del 2023 vale per abitacolo, muso e fiancate; coda, ala e passaruota sono rifatti dalle foto 2026.
     - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), già
