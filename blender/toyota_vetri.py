@@ -89,6 +89,14 @@ def costruisci(M):
         E = M['ETICHETTE'][n]
         tieni = [i for i, f in enumerate(F) if not str(E[i]).startswith('vetro') and E[i] != 'buco' and -1.30 < C[f][:, 1].min() and C[f][:, 1].max() < .245]
         dentro_.append((C - N * .010, [tuple(int(k) for k in F[i])[::-1] for i in tieni]))
+        conta = {}  # al bordo dei vetri il rivestimento torna fino alla pelle, cosi' non si vede la vernice di taglio
+        for i in tieni:
+            f = [int(k) for k in F[i]]
+            for p, q in zip(f, f[1:] + f[:1]):
+                conta.setdefault((min(p, q), max(p, q)), []).append((p, q))
+        lati = [c[0] for c in conta.values() if len(c) == 1]
+        n = len(C)
+        dentro_.append((np.vstack([C - N * .010, C - N * .0007]), [(p, q, q + n, p + n) for p, q in lati]))
     for C, F, N in M['LEGA'][:2]:  # anche i raccordi, verso il canale del tetto e al piede della cabina
         dentro_.append((C - N * .010, [tuple(f)[::-1] for f in F if -1.30 < C[list(f)][:, 1].min() and C[list(f)][:, 1].max() < .245]))
     oggetto('cielo', *unisci(dentro_), NERO)

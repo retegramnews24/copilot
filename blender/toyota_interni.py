@@ -139,7 +139,7 @@ def costruisci(M):
         return BVHTree.FromPolygons([v.co[:] for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons])
     sopra = muri + [albero(o) for o in raccolta.objects if 'pinnetta' in o.name or 'presa_tetto' in o.name]
     gx, gy = np.linspace(-.335, .335, 56), np.linspace(-.500, .206, 60)
-    H = np.array([[.72 + min((h[3] for h in (b.ray_cast(Vector((x + .0004, y, .72)), Vector((0, 0, 1)), 1) for b in sopra) if h[0]), default=1) for x in gx] for y in gy])
+    H = np.array([[.72 + min((h[3] for h in (b.ray_cast(Vector((x + e, y, .72)), Vector((0, 0, 1)), 1) for b in sopra for e in (-.0042, .0003, .0044)) if h[0]), default=1) for x in gx] for y in gy])
     for filtra in (np.min, np.min, np.min, np.mean):
         W = np.pad(H, 1, mode='edge')
         H = filtra([W[1 + i:1 + i + len(gy), 1 + j:1 + j + len(gx)] for i in (-1, 0, 1) for j in (-1, 0, 1)], axis=0)

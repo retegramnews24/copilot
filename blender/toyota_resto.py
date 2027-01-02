@@ -176,6 +176,8 @@ def costruisci(G):
     for n, f in (('muso', 0), ('pancia', 0)):  # bordo delle finestre
         a = su(n, chiuso(PELLE[n]['fori'][f], .012))
         oggetto('finestra_' + n, *fra(np.vstack([a, a[:1]]), np.vstack([a, a[:1]]) - (0, 0, .045), 90, 2), CARBONIO)
+    sopra_ = np.array([(.600, y, z) for y, z in ((1.40, .853), (1.50, .854), (1.60, .854), (1.70, .849), (1.80, .837), (1.90, .818), (1.96, .802))])
+    oggetto('sfogo_parete', *fra(sopra_, sopra_ * (1, 1, 0) + (0, 0, .690), 30, 2), CARBONIO)  # dentro allo sfogo dietro si vede fibra, non il rosso della pelle
 
     # mensola rossa sotto al fendinebbia, paretina sotto e piastra dentro al parafango
     fuori_ = tesa([(-2.290, .742), (-2.24, .808), (-2.18, .866), (-2.10, .925), (-2.04, .962), (-1.975, .978)], .02)

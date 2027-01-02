@@ -129,8 +129,11 @@ giochi).
     `toyota_interni.py` (posto a sinistra; volante, sedile, interruttori e schermi alle misure della guida, pedali ed estintore scelti da noi;
     usa gli attrezzi di `valkyrie_interni.py` e `valkyrie_geo.py`, che vanno tenuti accanto). Misurata coi raggi contro la guida: vista dall'alto metà dei punti entro 0,5 mm, 90% entro 4 mm; sotto al fondo e dentro ai
     passaruota è semplificata (non si vede). Sul suo computer è in
-    `toyota-tr010/toyota-tr010.blend`, raccolta `TOYOTA_nostra` accanto alla guida. **Mancano:** livree
-    7 e 8 (rossa a pennellate bianche, tetto argento), versione leggera, gioco con suono da una registrazione vera.
+    `toyota-tr010/toyota-tr010.blend`, raccolta `TOYOTA_nostra` accanto alla guida. **Fatte anche le livree 7 e 8** (stagione
+    2026, la 2027 non è ancora uscita): `blender/toyota_livree.py`, linee bianche lette dalle foto ufficiali in `toyota_pennellate.json`, immagini
+    `blender/textures/toyota-livrea-7.png`, `-8.png` e `toyota-metallo.png`. Le due auto sono uguali tranne il numero e il colore di specchietti e
+    telecamera (rossi la 7, bianchi la 8); niente marchi, al loro posto i nomi nostri. La 8 è nella raccolta `TOYOTA_8` e usa le stesse forme della 7.
+    **Mancano:** versione leggera, gioco con suono da una registrazione vera.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
