@@ -323,6 +323,7 @@ export const PISTE_FILE = [
   '/binotto-gt/models/f499-abitacolo.webp',
   '/binotto-gt/models/f499.glb',
   '/binotto-gt/models/fuji-fuori.png',
+  '/binotto-gt/models/genesis.glb',
   '/binotto-gt/models/magnycours-fuori.png',
   '/binotto-gt/models/misano-fuori.png',
   '/binotto-gt/models/monte-fuji.glb',
