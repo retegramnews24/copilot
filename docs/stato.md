@@ -224,7 +224,7 @@ giochi).
       accostati dietro al disco (nella guida ci entravano). Tubi dei freni e soffietti dei semiassi aggiunti da noi; materiali scelti da noi (nelle foto
       non si vedono). Tolti due attacchi della coda 2023 che restavano per aria.
     - **Interni fatti** (`blender/cadillac_interni.py`, `cadillac_interni.json`, disegni `textures/cadillac-aramide.png` e `cadillac-tessuto.png`): guscio, sedile, volante,
-      pannello, pedali, condotti e 73 cavi misurati sulla guida (scarti di regola sotto 0,1 mm); nostri gli schermi, le scritte, le luci, il radar, il Racelogic
+      pannello, pedali, condotti e 70 cavi misurati sulla guida (scarti di regola sotto 0,1 mm); nostri gli schermi, le scritte, le luci, il radar, il Racelogic
       dritto fra i due schermi del cruscotto e le cinture rosse a sei punti; niente pilota, niente marchi. Il bordo destro dell'abitacolo rientra di 2 mm
       (la guida e' storta e spuntava dalla carrozzeria). Usa anche `valkyrie_interni.py` e `valkyrie_geo.py`.
     - **Poi, un pezzo alla volta a comando:** livree (WEC, poi IMSA), versione leggera, gioco, suono.
