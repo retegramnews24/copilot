@@ -141,8 +141,18 @@ giochi).
     `toyota_esporta.py` (usa gli attrezzi di `valkyrie_esporta.py`), `toyota_disegni_gioco.py`, `toyota_mostra_leggera.py`. Si comprime con
     `gltf-transform draco` (posizioni 15, normali 10, colori 10, disegni 15).
     **Nel gioco (2 gennaio 2027)**, codice `toyota`, su `staging`: menu, livree, guida coi dati veri, cruscotto e radar vivi, tetto metallizzato, record,
-    corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Il suono c'è ma va approvato:** parte da un V6
+    corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Suono approvato dal proprietario (2 gennaio 2027), non toccarlo:** parte da un V6
     a 90° registrato davvero (`blender/toyota_voce.py`); il timbro è una stima, perché non c'è una registrazione libera della Toyota vera.
+  - **Quarta hypercar (2 gennaio 2027): Genesis GMR-001, 17 e 19** (numeri confermati per il 2027). Aspetta la guida, che scarica il proprietario:
+    [«2026 Genesis GMR-001 Hypercar»](https://sketchfab.com/3d-models/2026-genesis-gmr-001-hypercar-b78356b7cea64044839219c44329ff82) di LMP12,
+    CC BY 4.0, 383.628 facce, già nella forma 2026. Scelta perché è la guida migliore tra le auto che mancano.
+    - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
+      dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi da trovare: 9.000 lo dice solo NamuWiki.
+    - Livrea: quella della stagione 2026 (17 argento scuro e arancio, scritta «Magma» in coreano); la 19 ha un altro colore di fondo, da
+      controllare sulle foto. A Le Mans 2026 ce n'era una diversa, arancio sfumata in rosso: non è quella della stagione. La 2027 non è uscita.
+    - Suono: serve la registrazione di un V8 biturbo vero con licenza libera; ordine di scoppio da trovare.
+  - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce); Cadillac solo nella forma 2023 (più d'una,
+    CC BY, circa 440.000 facce). McLaren e Ford: ancora nessuna.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

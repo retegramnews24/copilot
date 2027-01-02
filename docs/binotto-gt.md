@@ -598,7 +598,7 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
     2024 e 1:46,8 nel 2025, in pole), Fuji 1:28,1 (1:28,9 nel 2024), Le Mans 3:18,5 (3:23,5 nel 2025). Nel vero sta fra lo 0,85% meglio della
     Ferrari (Bahrain 2025) e l'1,5% peggio (Spa 2025, senza Hyperpole); in media sono pari. Qui è pari nelle piste con tante curve e lo 0,3% più lenta
     a Le Mans: più carico e più resistenza. Punta circa 325 km/h, 0-200 in 6,9 s.
-  - **Suono** (`v6t90` in `motori.js`, serie `toyota` e `toyota-bordo`), **da approvare**. Parte da un V6 a 90° registrato davvero: «DeLorean DMC-12
+  - **Suono** (`v6t90` in `motori.js`, serie `toyota` e `toyota-bordo`), **approvato dal proprietario (2 gennaio 2027): non toccarlo.** Parte da un V6 a 90° registrato davvero: «DeLorean DMC-12
     (V6 PRV engine)» di SkyernAklea, freesound.org/s/623436, **CC BY 4.0: l'autore va citato** (nei Crediti). Ha gli scoppi irregolari (90 e 150
     gradi): forti le note 1,5, 3, 4,5 e 7,5 volte i giri, quasi assente la 6. Per questo è più roca della Ferrari, che è a 120°. Il timbro dal
     grave all'acuto è una **stima**: una registrazione libera della Toyota vera non si è trovata. Cercata su Freesound, Wikimedia, Internet Archive, siti
