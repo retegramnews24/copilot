@@ -211,7 +211,11 @@ giochi).
       di millimetro dove la forma è la stessa. Rifatti dalle foto 2026: ala, paratie, pinna in due pezzi, coda aperta al centro, prese lunghe sopra le ruote
       dietro con due lamelle, apertura delle ruote davanti, pannello laterale con la rete; via alette davanti e sui passaruota. Muso, tetto, fiancate e
       splitter sono rimasti uguali al 2023 (controllato sulle foto, entro 1-2 cm). Colori di base: oro chiaro e carbonio.
-    - **Poi, un pezzo alla volta a comando:** vetri e luci, ruote, sospensioni, interni, livree (WEC, poi IMSA), versione leggera, gioco, suono.
+    - **Vetri e luci fatti** (`blender/cadillac_vetri.py`, quote `cadillac_vetri.json`): parabrezza, finestrini (il destro è più grande del sinistro, come
+      sull'auto vera), fari con le lampade, lama verticale, luce sul tetto, reti, scarichi, specchi, tergicristallo, antenne, gancio rosso, viti. Dalle foto
+      2026: luci dietro (fila di puntini sul bordo alto delle paratie, striscia liscia sotto), bocchettone del carburante a destra, pannello dietro la porta
+      liscio (via levetta e asola del 2023). Il pannello del numero è bianco: diventa rosso con le livree.
+    - **Poi, un pezzo alla volta a comando:** ruote, sospensioni, interni, livree (WEC, poi IMSA), versione leggera, gioco, suono.
     - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
       basse. La guida del 2023 vale per abitacolo, muso e fiancate; coda, ala e passaruota sono rifatti dalle foto 2026.
     - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), già

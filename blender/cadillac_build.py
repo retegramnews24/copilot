@@ -1,5 +1,5 @@
 # Binotto GT, Cadillac V-Series.R 2026 (hypercar, categoria «Prototipi»). Costruita da noi: linee e quote misurate in cadillac_quote.json, curve e
-# superfici di cadillac_geo.py, maglia di cadillac_maglia.py, pezzi del 2026 in cadillac_nuovi.py. Si lancia nel Blender aperto: rifa' soltanto la raccolta CADILLAC_nostra.
+# superfici di cadillac_geo.py, maglia di cadillac_maglia.py, pezzi del 2026 in cadillac_nuovi.py, vetri e luci in cadillac_vetri.py. Si lancia nel Blender aperto: rifa' soltanto la raccolta CADILLAC_nostra.
 # Muso verso -Y, ruote a terra (z = 0), metri. Si costruisce la meta' a sinistra (x > 0) e si specchia.
 import base64
 import importlib
@@ -16,11 +16,12 @@ import numpy as np
 QUI = globals().get('CARTELLA') or os.path.dirname(os.path.abspath(__file__))
 if QUI not in sys.path:
     sys.path.insert(0, QUI)
-for _n in ('cadillac_geo', 'cadillac_maglia', 'cadillac_nuovi'):
+for _n in ('cadillac_geo', 'cadillac_maglia', 'cadillac_nuovi', 'cadillac_vetri'):
     sys.modules.pop(_n, None)
 importlib.invalidate_caches()
 from cadillac_geo import terna  # noqa: E402
 import cadillac_nuovi  # noqa: E402
+import cadillac_vetri  # noqa: E402
 from cadillac_maglia import KD, campiona, maglia  # noqa: E402
 
 NOME = 'CADILLAC_nostra'
@@ -72,7 +73,56 @@ def leggi():
         yield nome, *apri(G, U), set(G.get('nere', ()))
 
 
-def superficie(nome, L, C, mat, nere=(), scala=1, solo=False):
+def fora(V, F, A, poli):  # fori che ci sono solo sul lato destro: taglia le facce lungo il contorno (y, z) e toglie quelle dentro
+    V, n = [np.array(p) for p in V], len(poli)
+    lo, hi = poli.min(0) - .02, poli.max(0) + .02
+    P = np.array(V)[F]
+    vive = (P[:, :, 0].max(1) < -.25) & (P[:, :, 1:].max(1) > lo).all(1) & (P[:, :, 1:].min(1) < hi).all(1)
+    fuori, dentro = [(f, a) for f, a in zip(F[~vive].tolist(), A[~vive])], [(f, a) for f, a in zip(F[vive].tolist(), A[vive])]
+    for i in range(n):
+        a, d = poli[i], poli[(i + 1) % n] - poli[i]
+        m, nuovi, resta = np.array([-d[1], d[0]]) / np.linalg.norm(d), {}, []
+        for f, g in dentro:
+            q = np.array([V[k][1:] for k in f]) - a
+            s, t = q @ m, q @ d / (d @ d)
+            s[np.abs(s) < 1e-6] = 0
+            if s.min() >= 0 or s.max() <= 0 or t.max() < -.02 or t.min() > 1.02:
+                resta.append((f, g))
+                continue
+            B = []
+            for j in range(3):
+                k = (j + 1) % 3
+                B.append((f[j], g[j], s[j]))
+                if s[j] * s[k] < 0:
+                    c, w = (min(f[j], f[k]), max(f[j], f[k])), s[j] / (s[j] - s[k])
+                    if c not in nuovi:
+                        nuovi[c] = len(V)
+                        V.append(V[f[j]] + (V[f[k]] - V[f[j]]) * w)
+                    B.append((nuovi[c], g[j] + (g[k] - g[j]) * w, 0))
+            for v in (1, -1):
+                R = [b for b in B if b[2] * v >= 0]
+                resta += [((R[0][0], R[j][0], R[j + 1][0]), np.array([R[0][1], R[j][1], R[j + 1][1]])) for j in range(1, len(R) - 1)]
+        dentro = resta
+    q = np.roll(poli, -1, 0)
+    for f, g in dentro:
+        y, z = np.mean([V[k][1:] for k in f], 0)
+        k = (poli[:, 1] > z) != (q[:, 1] > z)
+        if (poli[k, 0] + (z - poli[k, 1]) / (q[k, 1] - poli[k, 1]) * (q[k, 0] - poli[k, 0]) > y).sum() % 2 == 0:
+            fuori.append((f, g))
+    return np.array(V), np.array([f for f, _ in fuori]), np.array([g for _, g in fuori])
+
+
+def tondo(V, F, A, c, r):  # cerchio steso sulla pelle, visto di fianco
+    c = np.array(c)
+    i = np.linalg.norm(V[F].mean(1) - c, axis=1).argmin()
+    n = A[i].mean(0) / np.linalg.norm(A[i].mean(0))
+    a = np.cross(n, (0, 0, 1))
+    a /= np.linalg.norm(a)
+    w = np.arange(72)[:, None] * math.pi / 36
+    return (c + r * (np.cos(w) * a + np.sin(w) * np.cross(n, a)))[:, 1:]
+
+
+def superficie(nome, L, C, mat, nere=(), scala=1, solo=False, lato=0):
     CA = campiona(L)
     V, F, N, B, k = [], [], [], [], 0
     for i, (S, T) in enumerate(C):
@@ -145,6 +195,15 @@ def superficie(nome, L, C, mat, nere=(), scala=1, solo=False):
     spec = np.where(np.abs(W[:, 0]) < 1e-6, np.arange(n), np.arange(n) + n)
     F2 = np.vstack([G, spec[G][:, ::-1]])
     A2 = np.vstack([A, (A * [-1, 1, 1])[:, ::-1]])
+    if lato:  # pezzo di un lato solo: 1 sinistra, -1 destra
+        m = len(G)
+        F2, A2 = (F2[:m], A2[:m]) if lato > 0 else (F2[m:], A2[m:])
+        u, F2 = np.unique(F2, return_inverse=True)
+        V2, F2, B = V2[u], F2.reshape(-1, 3), B[:0]
+    if nome == 'pelle':
+        assert not B.any()
+        for poli in (cadillac_nuovi.FINESTRA, tondo(V2, F2, A2, *cadillac_nuovi.BOCCA)):
+            V2, F2, A2 = fora(V2, F2, A2, poli)
     me = bpy.data.meshes.new('cadillac_' + nome)
     me.from_pydata((V2 / scala).tolist(), [], F2.tolist())
     me.shade_smooth()
@@ -247,5 +306,6 @@ solido('fondo', [cadillac_nuovi.fondo()], NERO)
 solido('lamelle', cadillac_nuovi.lamelle(), CARBONIO)
 solido('rete', [cadillac_nuovi.rete()], NERO)
 solido('prese', cadillac_nuovi.imbocco(), NERO)
+cadillac_vetri.costruisci(globals())
 result = {'pezzi': len(raccolta.objects), 'facce': sum(len(o.data.polygons) for o in raccolta.objects)}
 print(result)
