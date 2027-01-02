@@ -6,8 +6,8 @@
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { livreaBase, livreaDa, livreeDi } from './livree.js?v=fa01837b46';
-import { vestiAuto } from './modelli.js?v=cd1d7ab571';
+import { chiCorre, livreaBase, livreaDa, livreeDi } from './livree.js?v=bb2d85be65';
+import { vestiAuto } from './modelli.js?v=89a08f51b8';
 import { nomeVeicolo, veicoloEsiste } from './veicoli.js?v=ecb8405af9';
 import { defDi, eNuova } from './fisiche.js?v=3c62c2e263';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
@@ -467,11 +467,11 @@ export function creaCorsa(opzioni) {
   // stanza d'attesa e classifica (stessa scheda). Chi crea sceglie: gara singola (pista; gara a giri o miglior giro)
   // o campionato (dalla pista scelta, 3, 5 o tutte le gare a giri, punti F1); gli altri vedono cosa ha scelto.
   for (const p of PISTE) $('stanza-pista').add(new Option(p.nome, p.id));
-  // « · Porsche GT3 · Lionspeed GP 46», « · Berlina»
+  // « · Porsche GT3 · Lionspeed GP 46», « · Porsche GT3 · n. 39», « · Berlina»
   function scritta(auto, livrea) {
-    const { squadra, numero } = livreeDi(auto).length && livrea ? livreaDa(livrea, auto) : {};
+    const sua = livreeDi(auto).length && livrea && livreaDa(livrea, auto);
     return Object.assign(document.createElement('small'), {
-      textContent: ' · ' + nomeVeicolo(auto) + (squadra ? ' · ' + squadra + ' ' + numero : '')
+      textContent: ' · ' + nomeVeicolo(auto) + (sua ? ' · ' + chiCorre(sua) : '')
     });
   }
   function campionatoScelto() {

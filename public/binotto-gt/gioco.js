@@ -25,21 +25,23 @@ import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=ecb8405af9'
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=cd1d7ab571';
+import { vestiAuto } from './modelli.js?v=89a08f51b8';
 import {
   LIVREE_DI,
   autoDiLivrea,
   fotoLivrea,
+  gruppoDi,
   livreaBase,
   livreaEsiste,
   livreeDi,
   numeriDi,
-  schedeDi
-} from './livree.js?v=fa01837b46';
+  schedeDi,
+  sottoLivrea
+} from './livree.js?v=bb2d85be65';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=483e612c91';
 import { creaSuoni } from './motori.js?v=afc87b0aee';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=c8cd0ef075';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=0e0a8c61a3';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -48,8 +50,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=f9d749a03c';
-import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=0e7fba38e7';
-import { creaCorsa } from './corsa.js?v=7b98128e72';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=ade2714d3f';
+import { creaCorsa } from './corsa.js?v=719d0b79ff';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -387,6 +389,7 @@ for (const p of PISTE)
 const prese = new Set(); // in corsa: livree e hypercar già degli altri
 const menuAuto = creaMenuAuto({
   scegli: scegliAuto,
+  cambiaLivrea: livree => cambiaLivrea(livree.find(l => !prese.has(l))),
   inPausa: () => inPausa && !multi,
   mostraLivrea,
   resta: multi,
@@ -406,12 +409,15 @@ function mostraMenuAuto() {
   for (const id of ['classi', 'vetrina', 'scelta-auto']) $(id).hidden = !si;
 }
 // le livree della GT e delle hypercar: una fila di foto che scorre, una per livrea, e sotto i suoi numeri; il cambio si vede subito
-// e resta su questo dispositivo. In corsa si cambia fino al via. Si vedono solo quelle della carta scelta
+// e resta su questo dispositivo. In corsa si cambia fino al via. Si vedono solo quelle della carta e della squadra scelte
 function mostraFila() {
   $('riga-livree').hidden = !livreeDi(autoId).length;
   const carta = schedeDi(autoId).find(s => s.livree.includes(livreeMie[autoId]))?.livree;
   for (const l of $('riga-livree').children)
-    l.hidden = l.dataset.auto !== autoId || (!!carta && !carta.includes(l.querySelector('input').value));
+    l.hidden =
+      l.dataset.auto !== autoId ||
+      (!!carta &&
+        !(carta.includes(l.querySelector('input').value) && l.dataset.squadra === gruppoDi(livreaMia())));
   const mia = livreeDi(autoId).length && livreaMia(),
     fuoco = $('riga-numeri').contains(document.activeElement) && document.activeElement.value; // i bottoni si rifanno
   $('riga-numeri').replaceChildren(
@@ -472,12 +478,14 @@ function livreeDaStanza(piloti, io) {
   }
   mostraFila();
 }
-for (const [auto, { id, squadra }] of Object.entries(LIVREE_DI).flatMap(([a, L]) =>
+for (const [auto, livrea] of Object.entries(LIVREE_DI).flatMap(([a, L]) =>
   L.filter(l => numeriDi(l.id)[0] === l).map(l => [a, l])
 )) {
-  const l = document.createElement('label');
+  const { id } = livrea,
+    l = document.createElement('label');
   l.dataset.auto = auto;
-  l.innerHTML = `<input type="radio" name="livrea-${auto}" value="${id}"><img alt="" width="400" height="225" draggable="false"><span>${squadra}</span>`;
+  l.dataset.squadra = gruppoDi(id);
+  l.innerHTML = `<input type="radio" name="livrea-${auto}" value="${id}"><img alt="" width="400" height="225" draggable="false"><span>${sottoLivrea(livrea)}</span>`;
   const i = l.querySelector('input');
   i.checked = id === numeriDi(livreeMie[auto])[0].id;
   // il primo numero libero di quella livrea

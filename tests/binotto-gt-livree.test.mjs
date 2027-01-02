@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import {
+  ALTRE,
   LIVREA_BASE,
   LIVREE,
   LIVREE_DI,
   autoDiLivrea,
+  chiCorre,
   disegnoLivrea,
   fotoGrande,
   fotoLivrea,
@@ -14,7 +16,9 @@ import {
   livreaEsiste,
   livreeDi,
   numeriDi,
-  schedeDi
+  schedeDi,
+  sottoLivrea,
+  squadreDi
 } from '../public/binotto-gt/livree.js';
 
 const gioco = new URL('../public/binotto-gt/', import.meta.url);
@@ -60,10 +64,27 @@ const tutte = Object.values(LIVREE_DI).flat();
 assert.equal(new Set(tutte.map(l => l.id)).size, tutte.length);
 assert.equal(new Set(tutte.map(l => String(l.numero))).size, tutte.length, 'due auto con lo stesso numero');
 // nel menu si legge la squadra, mai il colore
-for (const { id, squadra } of tutte) {
-  assert.ok(squadra, id);
-  assert.doesNotMatch(squadra, /menta|azzurr|argento|ner[ao]|aranci|giall|viola|ross|verde/i);
+const SENZA = ['nera', 'arancio', 'gialla', 'viola', 'elementi', 'pennellate', 'seb']; // squadra vera non ancora trovata
+for (const { id, coppia, squadra, gara } of tutte) {
+  assert.equal(!squadra, SENZA.includes(coppia), id);
+  if (coppia && squadra) assert.match(gara, / 20\d\d$/, id); // la gara e l'anno
+  assert.doesNotMatch(squadra ?? '', /menta|azzurr|argento|ner[ao]|aranci|giall|viola|ross|verde/i);
 }
+// nel menu: squadra, poi le sue livree con l'anno; quelle senza squadra insieme, in fondo, col numero
+assert.deepEqual(
+  squadreDi(LIVREE.filter(l => l.classe === 'gtworld').map(l => l.id)).map(([s, L]) => [s, L.length / 2]),
+  [
+    ['Lionspeed GP', 1],
+    ['Manthey', 1],
+    ['Iron Dames', 1],
+    ['Absolute Racing', 1],
+    [ALTRE, SENZA.length]
+  ]
+);
+assert.equal(sottoLivrea(livreaDa('rossa')), 'Macao 2024');
+assert.equal(sottoLivrea(livreaDa('nera')), 'N. 39');
+assert.equal(chiCorre(livreaDa('rossa-26')), 'Absolute Racing 26');
+assert.equal(chiCorre(livreaDa('nera')), 'n. 39');
 // due numeri per livrea; la Ferrari gialla corre da sola
 for (const { id } of tutte) {
   const n = numeriDi(id).map(l => l.id);

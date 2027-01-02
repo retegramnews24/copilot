@@ -575,6 +575,29 @@ h1 i {
 #scelta-livrea #riga-livree {
   margin: 0;
 }
+/* le squadre della carta: dentro ognuna le sue livree, con l'anno */
+#riga-squadre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#riga-squadre button {
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #24262d;
+  font-size: 14px;
+  font-weight: 750;
+}
+#riga-squadre [aria-pressed='true'] {
+  border-color: #f2c230;
+  color: #f2c230;
+}
+#riga-squadre button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 /* i due numeri della livrea scelta */
 #riga-numeri {
   display: flex;

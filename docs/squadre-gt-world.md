@@ -12,11 +12,24 @@ elenca i mancanti, li faremo più avanti». **Qui c'è solo l'elenco: niente di 
 ## Cosa abbiamo
 
 Un'auto sola su dieci, la **Porsche 911 GT3 R**. Delle nostre undici livree del GT World **una è di una squadra vera del 2026**: la Menta è la
-Lionspeed GP, che porta l'80 (da noi 46 e 47). Azzurra e Binottodames vengono dal WEC 2025. Le altre sono nostre, o non riconosciute in nessuna squadra del 2026.
+Lionspeed GP, che porta l'80 (da noi 46 e 47). Azzurra e Binottodames vengono dal WEC 2025. La Rossa col drago è la
+Absolute Racing di Macao 2024. Le altre sette sono da riconoscere: qui sotto.
 L'Argento è la Porsche del WEC 2026 e sta in quella categoria, col 91 e il 92 veri.
 
 Nel vero due auto uguali con due numeri sono poche: Dinamic 54 e 55, Garage 59 58 e 59, AF Corse 50, 51 e 52, Comtoyou, Optimum 4 e 5. Il resto ha
 un'auto sola o due disegni diversi: da noi il secondo numero sarebbe inventato.
+
+## Da dove vengono le nostre livree
+
+Il proprietario, 2 gennaio 2027: «le otto livree non le abbiamo inventate, cerca riscontro».
+
+- **Trovata: Rossa col drago, 25.** Absolute Racing, FIA GT World Cup di Macao 2024: rossa e oro, ispirata al drago, n. 25 (comunicato della squadra
+  ed elenco iscritti).
+- **Ancora senza squadra: Nera 39, Arancio 11, Gialla 19, Viola 57, Quattro elementi 75, Pennellate 38, Seb 5.** Guardate le miniature di Racing Sports
+  Cars (708 foto di Porsche 991 e 992 GT3 R) e una parte delle foto ufficiali del GT World Challenge Europe 2022, 2024 e 2025: nessuna ha quei disegni.
+- **Stesso numero ma disegno diverso, quindi scartate:** 39 Singha Racing Team TP 12 (Spa 2022, gialla acida e nera, senza fiamme), 19 Team Joos by
+  RACEmotion (2023, gialla e blu), 19 KCMG (2020, bianca e blu), 75 Team Bernhard (2021-2023), 5 Herberth (2024, bianca e rossa).
+- **Poco guardati:** Asia, Australia, Macao, Nürburgring 2026, IMSA 2026. Con una foto o il nome della gara si sistemano in `livree.js` (`squadra`, `gara`).
 
 ## Mancano: Porsche 911 GT3 R (l'auto c'è già, basta la livrea)
 

@@ -511,9 +511,13 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
   scelta resta sul dispositivo (`binotto-gt-livrea`).
   - **Nomi delle squadre, non dei colori** (il proprietario, 2 gennaio 2027: «Manthey, AF Corse, non il nome del colore»): nel menu, nella stanza e
     in classifica (`squadra` in `livree.js`). Menta = Lionspeed GP (Spa 2026), Azzurra = Manthey 1st Phorm e Binottodames = Iron Dames (WEC
-    2025), Argento = Manthey DK Engineering col 91 e The Bend Manthey col 92 (WEC 2026). Le altre otto sono inventate da noi: «Binotto Racing», finché il
-    proprietario non dà altri nomi. Hypercar: Ferrari AF Corse (51, 50), AF Corse (83), Aston Martin THOR Team, Toyota Racing. Nel codice e qui
+    2025), Argento = Manthey DK Engineering col 91 e The Bend Manthey col 92 (WEC 2026), Rossa col drago = Absolute Racing (Macao 2024). Le altre
+    sette **non sono inventate** (il proprietario, 2 gennaio 2027), ma la squadra vera non è ancora trovata: nel menu «Altre squadre», col numero; nella
+    stanza «n. 39». Indizi e scarti in `docs/squadre-gt-world.md`. Hypercar: Ferrari AF Corse (51, 50), AF Corse (83), Aston Martin THOR Team, Toyota Racing. Nel codice e qui
     sotto le livree si chiamano ancora col nome vecchio; sulle auto resta scritto BINOTTO, niente marchi veri.
+  - **Squadra, poi le sue livree con l'anno** (il proprietario, 2 gennaio 2027: «se sono degli anni passati crea sotto menù nel relativo team»): nel
+    GT World prima si tocca la squadra, sotto compaiono le sue livree con gara e anno («Macao 2024»), poi il numero. Tornando su una squadra si ritrova
+    l'ultima livrea scelta lì. Una livrea nuova di una squadra che c'è già: basta `squadra`, `gara` (ed eventualmente `gruppo`) in `livree.js`.
   - **Due numeri per livrea** (il proprietario, 2 gennaio 2027): sotto la fila delle livree si tocca il numero. Menta 46 e 47, Azzurra 93 e 94,
     Binottodames 85 e 86, Argento 91 e 92, Nera 39 e 41, Arancio 11 e 14, Gialla 19 e 18, Viola 57 e 58, Rossa col drago 25 e 26, Quattro elementi
     75 e 76, Pennellate 38 e 37, Seb 5 e 6. Tutti diversi tra loro e da quelli delle hypercar. L'Azzurra aveva il 92: è diventata 93 perché il 92 è
