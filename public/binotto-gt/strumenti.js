@@ -64,7 +64,7 @@ export function leggiStrumenti(auto, giro, aiuti, adesso, vivo = null, altre = [
     freni: D.ripartizione * 100, // quanta frenata va davanti, in percento
     scia: auto.scia > 0.08,
     luci: auto.luci || 0,
-    // motore elettrico davanti: 1 spinge, -1 ricarica, 0 fermo, null se non c'è
+    // motore elettrico: 1 spinge, -1 ricarica, 0 fermo, null se non c'è
     elettrico: !D.ibrido ? null : auto.freno > 0.05 && auto.u > 8 ? -1 : auto.gas > 0.1 && auto.u > D.ibrido.da ? 1 : 0,
     dietro: radar(auto, altre),
     // da fare: basta che la fisica metta questi numeri sull'auto (gradi, gradi, litri, volt)

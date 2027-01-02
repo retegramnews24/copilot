@@ -76,6 +76,12 @@ for (const [k, gas] of [
     assert.ok(Math.max(...V6.registrato[s].map(p => p[0])) >= VEICOLI.toyota.limitatore, s);
   pulita(registraMotore(V6, V6.regimi.at(-1), 1, FS, 0.6), 'V6 a 90° di riserva');
 }
+{
+  // la Genesis: V8 biturbo, per ora calcolato
+  const V8 = MOTORI[VEICOLI.genesis.motore];
+  assert.ok(V8.turbo && V8.angoli.length === 8 && V8.regimi.at(-1) >= VEICOLI.genesis.limitatore);
+  pulita(registraMotore(V8, V8.regimi.at(-1), 1, FS, 0.6), 'V8 biturbo');
+}
 const S = x => sibili({ V: 60, giri: 6000, gas: 0, freno: 0, spinta: 0, ...x });
 assert.ok(S({ freno: 1 }).elettrico.g > 5 * S({}).elettrico.g, 'frenando ricarica: fischia');
 assert.ok(S({ gas: 1 }).elettrico.g > S({ gas: 1, V: 45 }).elettrico.g * 2, 'spinge solo sopra i 190 km/h');
@@ -114,6 +120,6 @@ for (const [serie, pezzi] of Object.values(MOTORI).flatMap(m => Object.entries(m
 // la GT e le altre suonano come sempre
 assert.deepEqual(
   Object.keys(MOTORI).filter(k => MOTORI[k].corsa),
-  ['v6t', 'v12', 'v6t90']
+  ['v6t', 'v12', 'v6t90', 'v8t']
 );
 console.log('PASS Binotto GT, suono delle hypercar: motore, ingranaggi, elettrico e turbo.');

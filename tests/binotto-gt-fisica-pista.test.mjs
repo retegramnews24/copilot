@@ -319,11 +319,11 @@ for (const pista of [costruisciPista(), pistaDa('spa'), pistaDa('lemans')]) {
     });
   assert.ok(tempi[1] < tempi[0] * 0.95, 'più veloce anche col pilota prudente: ' + tempi);
 }
-// la Aston Martin Valkyrie, V12 senza ibrido, e la Toyota TR010, ibrida: sul dritto quasi come la Ferrari; i giri non tornano indietro
-for (const chi of ['valkyrie', 'toyota']) {
+// la Aston Martin Valkyrie, V12 senza ibrido, e la Toyota TR010, ibrida, e la Genesis, che spinge solo dietro: sul dritto quasi come la Ferrari; i giri non tornano indietro
+for (const chi of ['valkyrie', 'toyota', 'genesis']) {
   const nuova = chi => nuovaAuto(0, 0, 0, VEICOLI[chi], chi);
   const lancio = (chi, s) => guida(nuova(chi), { gas: 1 }, s, null, piano).u * 3.6;
-  assert.equal(!!nuova(chi).def.ibrido, chi === 'toyota');
+  assert.equal(!!nuova(chi).def.ibrido?.quota, chi === 'toyota', 'motore elettrico davanti');
   const punta = lancio(chi, 45);
   assert.ok(punta > 320 && punta < 345, 'punta: ' + punta.toFixed(0));
   assert.ok(Math.abs(lancio(chi, 10) - lancio('f499', 10)) < 15, 'accelera quasi come la Ferrari');
@@ -335,5 +335,5 @@ for (const chi of ['valkyrie', 'toyota']) {
   });
 }
 console.log(
-  'PASS Binotto GT, fisica da pista: curva, scodata, testacoda, dossi, un giro anche a Spa e a Le Mans, Ferrari 499P, Valkyrie, Toyota.'
+  'PASS Binotto GT, fisica da pista: curva, scodata, testacoda, dossi, un giro anche a Spa e a Le Mans, Ferrari 499P, Valkyrie, Toyota, Genesis.'
 );

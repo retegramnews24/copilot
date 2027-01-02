@@ -527,9 +527,9 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
     GT World e nel WEC (nell'IMSA quando le squadre saranno più d'una) prima si tocca la squadra, sotto compaiono le sue livree con gara e anno («Macao 2024»), poi il numero. Tornando su una squadra si ritrova
     l'ultima livrea scelta lì. Una livrea nuova di una squadra che c'è già: basta `squadra`, `gara` (ed eventualmente `gruppo`) in `livree.js`.
   - **Due numeri per livrea** (il proprietario, 2 gennaio 2027): sotto la fila delle livree si tocca il numero. Menta 46 e 47, Azzurra 93 e 94,
-    Binottodames 85 e 86, Argento 91 e 92, Nera 39 e 41, Arancio 11 e 14, Gialla 19 e 18, Viola 57 e 58, Rossa col drago 25 e 26, Quattro elementi
+    Binottodames 85 e 86, Argento 91 e 92, Nera 39 e 41, Arancio 11 e 14, Gialla 16 e 18, Viola 57 e 58, Rossa col drago 25 e 26, Quattro elementi
     75 e 76, Pennellate 38 e 37, Seb 5 e 6. Tutti diversi tra loro e da quelli delle hypercar. L'Azzurra aveva il 92: è diventata 93 perché il 92 è
-    la compagna vera dell'Argento nel WEC. **Quando arriva la Genesis (17 e 19)** il 19 della Gialla va cambiato.
+    la compagna vera dell'Argento nel WEC. La Gialla aveva il 19: è diventata 16 all'arrivo della Genesis (17 e 19).
     La seconda auto ha codice `<livrea>-<numero>` (`menta-47`) e disegni suoi in `livree/`; cambiano solo i punti attorno ai numeri (`NUMERI` e
     `colora_numero` in `gt_livree.py`), il resto è identico al disegno approvato.
   - **Nelle corse** la fila sta nella stanza: ognuno la sua, si cambia fino al via (e tra una gara e l'altra), **la stessa al
@@ -630,9 +630,20 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   - **Giri:** limitatore a 7.800 (Wikipedia, motore H8909). Soglia di 190 km/h dell'elettrico: come per la Ferrari, da confermare.
   - **Cruscotto:** schermo e 15 lucine sul volante, con in più i giri e il motore elettrico (SPINGE, RICARICA), Racelogic e **radar posteriore vero**:
     mostra le altre auto dietro fino a 60 m, coi secondi che mancano (`radar` in `strumenti.js`). Da soli dice LIBERO.
+- **Quarta: Genesis GMR-001** (codice `genesis`, 2 gennaio 2027), 17 e 19, una a testa. V8 biturbo di 3,2 litri (due quattro cilindri da rally), 637 Nm,
+  500 kW in tutto, 7 marce. Motore elettrico di 50 kW **nel cambio**: spinge dietro col V8, a ogni velocità, e davanti non arriva niente (`quota: 0`).
+  - **Copia per il gioco:** `blender/genesis_esporta.py` e `genesis_disegni_gioco.py`; 1,66 MB. Nel file del gioco l'auto è 0,1937 m più avanti:
+    l'origine è il baricentro. Quote dalla guida di abuhossain844, CC BY 4.0 (`blender/genesis_LICENZA.md`): l'autore resta nei Crediti.
+  - **Tempi** (calcolati come sopra): Spa 1:59,2 (vero 2:01,8 nel 2026), Bahrain 1:46,8, Fuji 1:28,3, Le Mans 3:18,3 (vero 3:23,1 nel 2026). Nel vero,
+    dalle qualifiche 2026 su Wikipedia, la migliore Genesis contro la migliore Ferrari: Imola +1,3% (debutto), Spa +0,6%, Le Mans -0,1%, Austin +0,4%,
+    Barcellona -0,7% (in pole). Dopo il debutto in media sono pari: qui è lo 0,12-0,17% più lenta. Punta 332 km/h, 0-200 in 6,9 s. Fuji 2026 senza
+    qualifica (maltempo); per il Bahrain 2026 tempi non trovati.
+  - **Limitatore** a 8.000 giri: stima, la squadra non lo dice.
+  - **Suono provvisorio** (`v8t` in `motori.js`): calcolato. Va rifatto da una registrazione vera di un V8 biturbo con licenza libera.
+  - **Cruscotto:** schermo e 10 lucine sul volante, Racelogic e radar posteriore, come la Toyota.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
 - **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.
-- **Una hypercar nuova:** voce in `VEICOLI` e in `CLASSI.prototipi`, in `PISTA` (`fisica-pista.js`), `LIVREE_DI`, `DISEGNI` (`modelli.js`),
+- **Una hypercar nuova:** voce in `VEICOLI` e in `HYPERCAR` (in fondo), in `PISTA` (`fisica-pista.js`), `LIVREE_DI`, `DISEGNI` (`modelli.js`),
   `CRUSCOTTI`, la chiave in `binotto-gt-link.js` e le foto con `anteprima/_prova-gt-foto.html?livrea=<id>` (anche con `&piccola`).
   Prova in corsa: `anteprima/_prova-gt-corsa.html?auto=f499`.
 

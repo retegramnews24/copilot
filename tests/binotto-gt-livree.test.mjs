@@ -104,6 +104,10 @@ assert.deepEqual(
   livreeDi('toyota').map(l => l.numero),
   [7, 8]
 );
+assert.deepEqual(
+  livreeDi('genesis').map(l => l.numero),
+  [17, 19]
+);
 assert.equal(livreaDa('f499-51', 'valkyrie').id, 'valkyrie-007');
 assert.equal(autoDiLivrea('f499-83'), 'f499');
 assert.equal(autoDiLivrea('valkyrie-009'), 'valkyrie');
@@ -127,6 +131,10 @@ assert.deepEqual(
 assert.deepEqual(
   schedeDi('toyota').map(s => s.livree),
   [['toyota-7', 'toyota-8']]
+);
+assert.deepEqual(
+  schedeDi('genesis').map(s => s.livree),
+  [['genesis-17', 'genesis-19']]
 );
 // la Porsche: nel WEC le livree che hanno corso lì o a Le Mans, nell'IMSA quelle americane, in Personale la nostra, nel GT World le altre
 const [mondo, wec, imsa, nostra] = ['gtworld', 'wec', 'imsa', 'personale'].map(c =>

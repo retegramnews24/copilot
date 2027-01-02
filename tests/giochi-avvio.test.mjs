@@ -27,6 +27,7 @@ for (const nome of [
   '/binotto-gt/models/f499-abitacolo.webp',
   '/binotto-gt/models/valkyrie.glb',
   '/binotto-gt/models/toyota.glb',
+  '/binotto-gt/models/genesis.glb',
   '/binotto-gt/models/toyota-metallo.webp',
   '/simulator/assets/circuit-3.webp',
   '/sbinno-kart/models/porto.glb',

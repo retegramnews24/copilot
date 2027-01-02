@@ -317,6 +317,34 @@ export const MOTORI = {
     turbo: 0.006,
     scoppietta: 0.9,
     corsa: true
+  },
+  // la Genesis: V8 biturbo di 3,2 litri fatto con due quattro cilindri da rally. Provvisorio: calcolato, in attesa di una registrazione vera
+  v8t: {
+    nome: 'V8 biturbo',
+    diversi: 0.2,
+    angoli: Array.from({ length: 8 }, (_, i) => i / 8),
+    banco: Array.from({ length: 8 }, (_, i) => i % 2),
+    vivo: 0.22,
+    lungo: 2.6,
+    torna: 0.38,
+    regimi: [1500, 2300, 3200, 4200, 5200, 6200, 7100, 8000],
+    tubi: [1, 1.2],
+    sbuffo: 0.003,
+    ruvido: 0.42,
+    fiato: 0.03,
+    taglio: 0.32,
+    casse: [
+      [130, 1.4, 1],
+      [290, 1.6, 1.8],
+      [620, 1.5, 1.6],
+      [1250, 1.6, 0.4],
+      [2600, 1.6, 0.08]
+    ],
+    aria: 0.1,
+    grinta: 1.9,
+    turbo: 0.006,
+    scoppietta: 0.9,
+    corsa: true
   }
 };
 

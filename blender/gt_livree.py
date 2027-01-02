@@ -901,7 +901,7 @@ def arancio_ala(P, vista):
     return ala_e_specchi(P, vista, ARANCIO_V, ROSSO_V, ROSSO_V, BIANCO_L, BIANCO_L, sopra=True)
 
 
-# ------------------------------------------------------------------ LIVREA 7, «gialla», numero 19
+# ------------------------------------------------------------------ LIVREA 7, «gialla», numero 16 (era 19, che nel mondiale è della Genesis)
 # Giallo fluo davanti, tetto e coda neri; tra i due un retino di punti che crescono fino a coprire tutto. Specchietti viola.
 FLUO = (.840, .930, .060)
 
@@ -934,11 +934,11 @@ def gialla_corpo(P):
     q.tinta(NERO_L, retino(y, pelle_z, (y - .52 - (.80 - pelle_z) * .55) / .62, .040) * dietro)
     q.C[(ax <= .55) & (y > 1.0) & ~tetto] = NERO_L
     q.C[(y > 1.95) & (z > .33)] = NERO_L
-    q.scrivi(FLUO, 'su_die', parola('19', .13, .2), (0, -.42), .36, solo=tetto)
+    q.scrivi(FLUO, 'su_die', parola('16', .13, .2), (0, -.42), .36, solo=tetto)
     q.scrivi(FLUO, 'su_die', parola('BINOTTOLAND', .12), (0, -.155), .050, .62, solo=tetto)
     q.scrivi(FLUO, 'su_die', parola('BINOTTO'), (0, -1.705), .080, .66, solo=(z > .70) & (y > 1.55))
     alto_ = (z > .55) & (y < -.7)
-    q.scrivi(FLUO, 'su_dav', parola('19'), (0, -1.150), .120, solo=alto_)
+    q.scrivi(FLUO, 'su_dav', parola('16'), (0, -1.150), .120, solo=alto_)
     strisce3(q, 'su_dav', (0, -1.275), .040, colori=(FLUO,) * 3, solo=alto_)
     q.scrivi(NERO_L, 'su_dav', parola('BINOTTO'), (0, -2.055), .072, .42, solo=(z > .48) & (y < -1.89))
     for v in (-1, 1):
@@ -951,7 +951,7 @@ def gialla_corpo(P):
         q.scrivi(ROSSO_V, come, parola('BINOTTO'), (v * .035, .715), .088, .70, solo=lato_ & (y > -.72) & (y < .53))
         for j in range(3):  # tre graffi gialli sul paraurti dietro
             q.dipingi(FLUO, come, lati([(0, 0), (.040 - .008 * j, 0), (.040 - .008 * j + .16, .34), (.16, .34)]) * (v, 1), dove=(v * (1.70 + .080 * j), .20), solo=lato_ & (y > 1.6) & (z < .56))
-    comuni(q, '19', NERO_L, np.where((y > 0)[:, None], np.array(BIANCO_L, np.float32), np.array(NERO_L, np.float32)), vetro=(NERO_L, FLUO))
+    comuni(q, '16', NERO_L, np.where((y > 0)[:, None], np.array(BIANCO_L, np.float32), np.array(NERO_L, np.float32)), vetro=(NERO_L, FLUO))
     return q.C
 
 
@@ -1773,7 +1773,7 @@ LIVREE = {
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .62, .05), .08, 0)},
     },
     'gialla': {
-        'titolo': 'Gialla, numero 19',
+        'titolo': 'Gialla, numero 16',
         'corpo': gialla_corpo, 'pezzi': gialla_ala,
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
@@ -1821,7 +1821,7 @@ LIVREE = {
 # La seconda nel gioco si chiama NOME-NUMERO; la fa gt_livree_gioco.py, il disegno grande non resta in textures/.
 NUMERI = {
     'menta': ('46', '47'), 'azzurra': ('93', '94'), 'binottodames': ('85', '86'), 'argento': ('91', '92'), 'nera': ('39', '41'), 'arancio': ('11', '14'),
-    'gialla': ('19', '18'), 'viola': ('57', '58'), 'rossa': ('25', '26'), 'elementi': ('75', '76'), 'pennellate': ('38', '37'), 'seb': ('5', '6'),
+    'gialla': ('16', '18'), 'viola': ('57', '58'), 'rossa': ('25', '26'), 'elementi': ('75', '76'), 'pennellate': ('38', '37'), 'seb': ('5', '6'),
 }
 
 

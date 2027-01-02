@@ -14,7 +14,7 @@ const pub = fileURLToPath(new URL('../public/', import.meta.url));
 // File dei giochi, che la schermata di caricamento aspetta. Le cartelle non scritte qui: 0,3 MB l'una.
 const TETTO_GIOCHI = 11.3;
 const TETTI = {
-  'binotto-gt': 5.15,
+  'binotto-gt': 5.2, // la Genesis: voci, schermi e foto del menu (5,15 prima)
   simulator: 0.95,
   gara: 0.75,
   vendor: 1.65,

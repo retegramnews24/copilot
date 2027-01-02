@@ -89,6 +89,9 @@ export const PISTA = {
 PISTA.valkyrie = { ...PISTA.f499, ibrido: null, giuDietro: 0.57, inerziaMotore: 0.08, inerziaFolle: 0.13 };
 // la Toyota TR010: ibrida come la Ferrari, col peso un po' più dietro (passo più lungo)
 PISTA.toyota = { ...PISTA.f499, giuDietro: 0.57 };
+// la Genesis GMR-001: il suo motore elettrico sta nel cambio e spinge dietro insieme al V8: davanti non arriva mai niente
+// (quota zero), e non aspetta i 190 km/h. Serve allo schermo sul volante e al fischio
+PISTA.genesis = { ...PISTA.f499, ibrido: { da: 5, quota: 0 }, giuDietro: 0.57 };
 // di base i valori scelti dal proprietario sulla GT (26 dicembre)
 // fuori pista: poca presa, ruote che affondano (rotola), buche che scaricano ora una ruota ora l'altra (buche), e quanto una
 // ruota sola sul molle porta fuori l'auto (tira)

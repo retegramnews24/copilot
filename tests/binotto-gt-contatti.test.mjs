@@ -20,7 +20,8 @@ assert.deepEqual(ELENCO_VEICOLI, [
   'furgone',
   'f499',
   'valkyrie',
-  'toyota'
+  'toyota',
+  'genesis'
 ]);
 assert.ok(veicoloEsiste('furgone') && !veicoloEsiste('toString') && !veicoloEsiste(3));
 assert.equal(nomeVeicolo('nave'), 'Porsche GT3');
@@ -32,7 +33,11 @@ assert.deepEqual(
   [...ELENCO_VEICOLI, 'gt', 'gt', 'gt'].sort()
 );
 for (const c of ['gtworld', 'imsa', 'personale']) assert.deepEqual(CLASSI[c].auto, ['gt']);
-assert.deepEqual(ELENCO_VEICOLI.filter(veloce), ['f499', 'valkyrie', 'toyota'], 'la GT nel WEC resta una GT');
+assert.deepEqual(
+  ELENCO_VEICOLI.filter(veloce),
+  ['f499', 'valkyrie', 'toyota', 'genesis'],
+  'la GT nel WEC resta una GT'
+);
 
 const auto = (chi, x, z, h, u = 0) => nelMondo(Object.assign(nuovaAuto(x, z, h, VEICOLI[chi]), { u }));
 const vicino = (a, b, quanto, che) => assert.ok(Math.abs(a - b) < quanto, `${che}: ${a} invece di ${b}`);

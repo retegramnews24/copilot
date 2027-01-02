@@ -26,7 +26,7 @@ Trovate undici su dodici, confrontando a vista le foto vere con le nostre. I num
 | Nostra | Squadra vera | Dove | Riscontro |
 | --- | --- | --- | --- |
 | Arancio 11 | Manthey, n. 911 | Petit Le Mans 2026 (IMSA) | uguale: ventagli di righe bianche, specchietti rossi, cerchi chiari (imsa.com, slickpix.de) |
-| Gialla 19 | Manthey DK Engineering, n. 91 | WEC 2026 | uguale: tetto nero, retino di punti, specchietti viola (manthey-racing.com) |
+| Gialla 16 | Manthey DK Engineering, n. 91 | WEC 2026 | uguale: tetto nero, retino di punti, specchietti viola (manthey-racing.com) |
 | Nera 39 | The Bend Manthey, n. 92 | WEC 2026 | stessi colori e specchietti rossi; nella vera il giallo ha i bordi dritti, da noi a fiamme (manthey-racing.com) |
 | Argento 91 e 92 | Manthey DK Engineering e The Bend Manthey | solo Le Mans 2026 | omaggio alla Porsche del 1951; nel resto del WEC 2026 erano la gialla e la nera |
 | Viola 57 | Team Project 1, n. 57 | WEC 2020, Austin e Le Mans | viola con righe rosa e arancio; nella vera passano in mezzo al cofano e il basso è bianco (fiawec.com, notizia 6638) |
@@ -145,8 +145,7 @@ Vantage, BMW M4, Corvette Z06, Ferrari 296, Ford Mustang, Lamborghini, Lexus RC 
 ## Numeri che si scontrerebbero coi nostri
 
 Nel gioco un numero è di un'auto sola (`tests/binotto-gt-livree.test.mjs`). Facendo queste squadre vere, prima si cambiano i nostri o si decide che un numero
-può tornare nelle due categorie: 5, 11, 14, 18, 19, 25, 26, 41, 46, 50, 51, 58, 75, 76, 86, 91, 93 e 7. Anche nel WEC: il 19 (Genesis 17 e 19) è la
-seconda metà della Gialla (19 e 18), il 38 delle Pennellate nel vero è della Cadillac.
+può tornare nelle due categorie: 5, 11, 14, 16, 17, 18, 19, 25, 26, 41, 46, 50, 51, 58, 75, 76, 86, 91, 93 e 7. Anche nel WEC: il 38 delle Pennellate nel vero è della Cadillac.
 
 ## Fonti
 

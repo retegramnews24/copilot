@@ -179,12 +179,14 @@ giochi).
     le due: numero, fascia sul parabrezza (arancio o bianca), scritte, presa sul tetto, alette davanti. Aggiunta la fascia in cima al parabrezza, che nella
     guida mancava. Le prese tonde dietro l'abitacolo delle foto nella guida non ci sono: non aggiunte. Nel suo Blender: `genesis-gmr001/mostra_livree.py`.
     **Livree approvate** (2 gennaio 2027). **Versione leggera fatta**, da guardare dal proprietario: da 2,67 milioni a 212 mila facce da vicino (Toyota 182 mila),
-    25 mila da lontano; 1,7 MB compressa (`models/genesis.glb`) con gli stessi comandi della Toyota, immagini in `livree/`: nel repo ma non ancora collegati al gioco. Stessi nomi dei pezzi (manca solo `volante_carbonio`). Ruote dritte col perno al
+    25 mila da lontano; 1,7 MB compressa (`models/genesis.glb`) con gli stessi comandi della Toyota, immagini in `livree/`: nel repo. Stessi nomi dei pezzi (manca solo `volante_carbonio`). Ruote dritte col perno al
     centro (campanatura da mettere nel gioco: .0436 davanti, .0349 dietro), asfalto a zero, baricentro nell'origine (a 1,648, b 1,502, 47,7% davanti, scelto come per
     le altre), perno del volante (.1688, -.545, .543) nella scena, volante dritto. La scena sta 0,1937 m piu' indietro. Le linee nere fra i pannelli sono
     diventate un disegno (`textures/genesis-fughe.png`, lo fa l'esportazione) messo sopra la livrea nelle immagini del gioco; il tessuto delle
     imbottiture diventa tinta unita. Script `genesis_esporta.py`, `genesis_disegni_gioco.py`, `genesis_mostra_leggera.py`; nel suo Blender
-    `genesis-gmr001/mostra_leggera.py`. **Mancano:** gioco, suono da una registrazione vera.
+    `genesis-gmr001/mostra_leggera.py`. **Nel gioco (2 gennaio 2027)**, codice `genesis`, su `staging`:
+    menu, livree, guida coi dati veri, cruscotto e radar vivi, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Manca il suono
+    vero:** quello di adesso è calcolato e provvisorio. Da provare dal proprietario, anche sul telefono vero.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi da trovare: 9.000 lo dice solo NamuWiki.
     - La livrea arancio è uscita a Le Mans 2026 e nelle foto ufficiali c'è anche dopo; a inizio stagione era argento scuro e arancio. La 2027 non è uscita.
@@ -319,7 +321,7 @@ giochi).
   `wrangler preview`; quello giusto pubblica bene. Il proprietario può togliere quello vecchio dal pannello di Cloudflare.
 
 - **Livree della GT di Binotto GT (decise dal proprietario, 30 dicembre 2026):** dodici, tutte disegnate in Blender e approvate,
-  senza marchi veri: Menta 46, Azzurra 92, Binottodames 85, Argento 91, Nera 39, Arancio 11, Gialla 19, Viola 57, Rossa col drago 25,
+  senza marchi veri: Menta 46, Azzurra 92, Binottodames 85, Argento 91, Nera 39, Arancio 11, Gialla 19 (dal 2 gennaio 2027 è 16: il 19 è della Genesis), Viola 57, Rossa col drago 25,
   Quattro elementi 75, Pennellate 38, Seb 5 (`docs/binotto-gt.md`, «Livree»).
   - **Da soli e nelle corse online, su `main` con la 1.1.41 (30 dicembre 2026):** fila di foto sotto «Auto» o nella
     stanza della corsa, solo con la GT, scelta salvata sul dispositivo; fari e cerchi del loro colore. In corsa ognuno la

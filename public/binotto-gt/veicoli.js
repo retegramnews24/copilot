@@ -326,11 +326,49 @@ export const VEICOLI = {
     campanatura: [0.011, 0.0136],
     sagoma: { davanti: 2.65, dietro: 2.25, largo: 2 },
     alto: 1.25 // con la pinna
+  },
+  genesis: {
+    ...base,
+    nome: 'Genesis GMR-001',
+    detto: 'V8 biturbo, tutta la spinta dietro',
+    guida: { frenaGira: 1.3, scivolata: 0.3, peso: 0.7 },
+    massa: 1150, // come la Ferrari: 1.030 kg di regolamento, più chi guida e un po' di carburante
+    inerzia: 1850,
+    a: 1.648, // passo 3,150 m
+    b: 1.502,
+    carreggiata: 1.63,
+    altezza: 0.36,
+    raggio: 0.354,
+    presa: 1.3,
+    dietro: 1.06,
+    deportanza: 3.4, // nel 2026, dopo il debutto, in qualifica vale la Ferrari (docs/binotto-gt.md, «Hypercar»)
+    cx: 0.93,
+    coppia: [
+      [1500, 430],
+      [2800, 660],
+      [4000, 770],
+      [5200, 795],
+      [6300, 790],
+      [7200, 735],
+      [8000, 640]
+    ],
+    limitatore: 8000, // stima: la squadra non dice a quanto arriva
+    rapporti: [2.35, 1.92, 1.6, 1.35, 1.15, 0.98, 0.84],
+    finale: 3.63,
+    cambiata: 0.08,
+    frenata: 1.6,
+    molle: { affonda: 0.016, piega: 0.018, becco: 4.8, rollio: 5, smorza: 0.6 },
+    motore: 'v8t',
+    occhi: [0.1688, 0.83, 0.294],
+    plancia: [0, 0.01, 0.13],
+    campanatura: [0.0436, 0.0349],
+    sagoma: { davanti: 2.66, dietro: 2.28, largo: 2 },
+    alto: 1.25 // con la pinna
   }
 };
 // l'ordine è anche il numero dell'auto nelle fotografie dei cabinati (gt-cabinato.js): i nuovi si aggiungono in fondo
 export const ELENCO_VEICOLI = Object.keys(VEICOLI);
-const HYPERCAR = ['f499', 'valkyrie', 'toyota'];
+const HYPERCAR = ['f499', 'valkyrie', 'toyota', 'genesis'];
 // le categorie del menu (menu-auto.js), nell'ordine in cui si vedono (il proprietario, 2 gennaio 2027). La GT sta in quattro: con le
 // livree del mondiale di durata e di Le Mans nel WEC, con quelle americane nell'IMSA, con la nostra in Personale, con le altre nel GT World (classe in livree.js)
 export const CLASSI = {

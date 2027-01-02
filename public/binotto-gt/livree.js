@@ -1,5 +1,5 @@
 // Binotto GT, le livree (docs/binotto-gt.md, «Livree» e «Hypercar»): disegnate in Blender (blender/gt_livree.py per la GT,
-// ferrari_499p_livree.py per la Ferrari, valkyrie_livree.py per la Aston Martin, toyota_livree.py per la Toyota), qui solo l'elenco. Il numero è quello scritto sull'auto. fari: colore delle luci davanti; cerchi: solo se non sono neri (numeri
+// ferrari_499p_livree.py per la Ferrari, valkyrie_livree.py per la Aston Martin, toyota_livree.py per la Toyota, genesis_livree.py per la Genesis), qui solo l'elenco. Il numero è quello scritto sull'auto. fari: colore delle luci davanti; cerchi: solo se non sono neri (numeri
 // lineari, gli stessi di «tinte» in gt_livree.py). Niente three.js: si prova in node.
 // I disegni: models/gt-livrea-menta.webp (quella di base, già scaricata all'avvio) e livree/<id>.webp, da scaricare quando
 // servono; «-piccola» per il telefono, «-foto» per il menu: escono da
@@ -64,7 +64,7 @@ const PORSCHE = [
     gruppo: 'Manthey',
     gara: 'WEC 2026',
     classe: 'wec',
-    numeri: [19, 18],
+    numeri: [16, 18],
     fari: [0.8, 0.45, 1]
   },
   {
@@ -123,7 +123,11 @@ const TOYOTA = [
   { id: 'toyota-8', squadra: 'Toyota Racing', numero: 8, fari: BIANCHI }
 ];
 // veicolo -> le sue livree, la prima è quella di base; i veicoli che non sono qui ne hanno una sola, nel modello
-export const LIVREE_DI = { gt: LIVREE, f499: FERRARI, valkyrie: ASTON, toyota: TOYOTA };
+const GENESIS = [
+  { id: 'genesis-17', squadra: 'Genesis Magma Racing', numero: 17, fari: BIANCHI },
+  { id: 'genesis-19', squadra: 'Genesis Magma Racing', numero: 19, fari: BIANCHI }
+];
+export const LIVREE_DI = { gt: LIVREE, f499: FERRARI, valkyrie: ASTON, toyota: TOYOTA, genesis: GENESIS };
 export const LIVREA_BASE = 'menta';
 export const livreeDi = auto => (Object.hasOwn(LIVREE_DI, auto) ? LIVREE_DI[auto] : []);
 // in corsa ogni numero è di un pilota solo: la stessa livrea al massimo a due, uno per numero (il proprietario). Le auto con la

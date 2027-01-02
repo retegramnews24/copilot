@@ -50,6 +50,12 @@ for (const migliore of [null, { tempo: 90 }])
     [el({ u: 60, gas: 1, freno: 0 }), el({ u: 40 }), el({ gas: 0, freno: 1 }), el({ u: 0 })],
     [1, 0, -1, 0]
   );
+  // la Genesis ce l'ha dietro, col V8: non aspetta i 190 km/h
+  const genesis = creaAuto('genesis', 0, 0, 0);
+  assert.equal(
+    leggiStrumenti(Object.assign(genesis, { u: 30, gas: 1, freno: 0 }), giro, aiuti, 5).elettrico,
+    1
+  );
 }
 // il radar: solo chi è dietro e vicino, dal più vicino, con la destra positiva da qualunque parte sia girata l'auto
 for (const h of [0, 1, Math.PI, -2]) {

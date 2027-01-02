@@ -204,6 +204,8 @@ assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
   // e le Toyota anche: la 7 e la 8
   await manda(w, { type: 'auto', id: 'toyota', livree: ['toyota-8'] });
   assert.deepEqual(sua(19), ['toyota', 'toyota-8']);
+  await manda(w, { type: 'auto', id: 'genesis', livree: ['genesis-19'] });
+  assert.deepEqual(sua(19), ['genesis', 'genesis-19']);
   await manda(w, { type: 'auto', id: 'furgone', livree: [] });
   await manda(w, { type: 'auto', id: 'astronave' });
   await manda(w, { type: 'auto', id: '__proto__', livree: 'x' });

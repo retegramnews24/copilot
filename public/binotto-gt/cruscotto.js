@@ -3,7 +3,7 @@
 // al loro posto va una tela disegnata; nella Ferrari 499P lo schermo sta sul volante e gira con lui. I valori li prepara strumenti.js.
 import * as THREE from 'three';
 import { scriviDelta, scriviTempo } from './giro.js?v=0722dc43dd';
-import { LUCINE } from './strumenti.js?v=483e612c91';
+import { LUCINE } from './strumenti.js?v=f9d6e625d2';
 
 const NITIDA = 0.75, // la tela è un po' più piccola del disegno: va mandata alla scheda video 20 volte al secondo
   L = 1024,
@@ -443,6 +443,32 @@ const CRUSCOTTI = {
       posto: [-0.214, 0.893, 0.7715],
       giro: [Math.atan2(0.056, 0.698), Math.atan2(0.38, -0.586), 0, 'YXZ'],
       vetro: [0.096, 0.056],
+      alto: HP,
+      disegna: disegnaRadar
+    },
+    numeri: 'tutti'
+  },
+  // misure da genesis_interni.py (volante_vetro, volante_luci, tempi_vetro, radar_vetro); nel gioco 0,1937 m più avanti
+  genesis: {
+    sulVolante: true,
+    posto: [0, 0.0519, -0.0202],
+    fermo: [0.1688, 0.672, 0.75],
+    piega: 0, // il volante è dritto
+    vetro: [0.099, 0.06],
+    alto: HA,
+    disegna: (g, d) => disegnaAston(g, d, true),
+    luci: { quante: 10, passo: 0.011, alte: 0.0489, raggio: 0.0021, arco: 2.08 },
+    racelogic: {
+      posto: [0.1688, 0.703, 0.9337],
+      giro: [-Math.atan2(0.127, 0.64), Math.PI, 0, 'YXZ'], // verso gli occhi
+      vetro: [0.0924, 0.0554],
+      alto: HT,
+      disegna: disegnaTempi
+    },
+    radar: {
+      posto: [-0.3181, 0.708, 0.8107],
+      giro: [0, Math.atan2(0.5571, -0.8305), 0, 'YXZ'],
+      vetro: [0.0964, 0.055],
       alto: HP,
       disegna: disegnaRadar
     },

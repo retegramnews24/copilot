@@ -7,7 +7,7 @@
 //   tetto: niente testacoda;
 // - raddrizzandosi il dietro non riparte dall'altra parte («aiuto in uscita»).
 // Stessi nomi e assi di fisica.js (la guida di prima, che resta a Binotto Rally): x avanti, y a sinistra; nel mondo avanti = (sin h, cos h), sinistra = (cos h, -sin h); r positiva = verso sinistra.
-import { VEICOLI } from './veicoli.js?v=e0610001a7';
+import { VEICOLI } from './veicoli.js?v=80e2ee82fd';
 export const PASSO = 1 / 240;
 const G = 9.81,
   GIRI = 60 / (2 * Math.PI);
