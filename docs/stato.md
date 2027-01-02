@@ -141,8 +141,8 @@ giochi).
     `toyota_esporta.py` (usa gli attrezzi di `valkyrie_esporta.py`), `toyota_disegni_gioco.py`, `toyota_mostra_leggera.py`. Si comprime con
     `gltf-transform draco` (posizioni 15, normali 10, colori 10, disegni 15).
     **Nel gioco (2 gennaio 2027)**, codice `toyota`, su `staging`: menu, livree, guida coi dati veri, cruscotto e radar vivi, tetto metallizzato, record,
-    corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Manca il suono:** ora è una voce calcolata provvisoria, va rifatta da una
-    registrazione vera e approvata dal proprietario.
+    corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Il suono c'è ma va approvato:** parte da un V6
+    a 90° registrato davvero (`blender/toyota_voce.py`); il timbro è una stima, perché non c'è una registrazione libera della Toyota vera.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

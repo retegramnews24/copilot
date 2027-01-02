@@ -67,6 +67,15 @@ for (const [k, gas] of [
     assert.ok(Math.max(...V12.registrato[s].map(p => p[0])) >= VEICOLI.valkyrie.limitatore, s);
   pulita(registraMotore(V12, V12.regimi.at(-1), 1, FS, 0.6), 'V12 di riserva');
 }
+{
+  // la Toyota: V6 a 90°, scoppi a 90 e 150 gradi, e gli anelli arrivano fino al limitatore
+  const V6 = MOTORI[VEICOLI.toyota.motore],
+    serie = Object.keys(V6.registrato);
+  assert.deepEqual(serie, ['toyota', 'toyota-bordo'], 'prima da fuori, poi a bordo');
+  for (const s of serie)
+    assert.ok(Math.max(...V6.registrato[s].map(p => p[0])) >= VEICOLI.toyota.limitatore, s);
+  pulita(registraMotore(V6, V6.regimi.at(-1), 1, FS, 0.6), 'V6 a 90° di riserva');
+}
 const S = x => sibili({ V: 60, giri: 6000, gas: 0, freno: 0, spinta: 0, ...x });
 assert.ok(S({ freno: 1 }).elettrico.g > 5 * S({}).elettrico.g, 'frenando ricarica: fischia');
 assert.ok(S({ gas: 1 }).elettrico.g > S({ gas: 1, V: 45 }).elettrico.g * 2, 'spinge solo sopra i 190 km/h');

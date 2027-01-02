@@ -257,6 +257,42 @@ export const MOTORI = {
   // degli scoppi c'è forte quella di una bancata, ed è la voce cupa e ruvida dell'auto vera
   v6t90: {
     nome: 'V6 biturbo ibrido a 90 gradi',
+    // un V6 a 90° registrato davvero, portato sui giri della Toyota: prima da fuori, poi a bordo (docs/binotto-gt.md).
+    // Quella calcolata qui sotto è la riserva, se non si scarica
+    registrato: {
+      toyota: [
+        [1900, 1, 3.031587],
+        [2900, 1, 2.97932],
+        [3900, 1, 3.015374],
+        [4800, 1, 3],
+        [5600, 1, 3],
+        [6400, 1, 3],
+        [7100, 1, 3.008458],
+        [7800, 1, 3],
+        [1900, 0, 3.031587],
+        [3000, 0, 3],
+        [4200, 0, 3],
+        [5400, 0, 3],
+        [6600, 0, 3],
+        [7800, 0, 3]
+      ],
+      'toyota-bordo': [
+        [1900, 1, 3.031587],
+        [2900, 1, 2.97932],
+        [3900, 1, 3.015374],
+        [4800, 1, 3],
+        [5600, 1, 3],
+        [6400, 1, 3],
+        [7100, 1, 3.008458],
+        [7800, 1, 3],
+        [1900, 0, 3.031587],
+        [3000, 0, 3],
+        [4200, 0, 3],
+        [5400, 0, 3],
+        [6600, 0, 3],
+        [7800, 0, 3]
+      ]
+    },
     diversi: 0.25,
     angoli: [0, 90, 240, 330, 480, 570].map(g => g / 720),
     banco: [0, 1, 0, 1, 0, 1],
