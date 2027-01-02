@@ -581,6 +581,24 @@ h1 i {
   flex-wrap: wrap;
   gap: 6px;
 }
+#riga-squadre.tante {
+  display: grid;
+  grid-template-rows: repeat(3, auto);
+  grid-auto-flow: column;
+  padding-bottom: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 194, 48, 0.5) transparent;
+}
+#riga-squadre.tante button {
+  white-space: nowrap;
+}
+@media (max-height: 500px) {
+  #riga-squadre.tante {
+    grid-template-rows: repeat(2, auto);
+  }
+}
 #riga-squadre button {
   min-height: 44px;
   padding: 4px 12px;

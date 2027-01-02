@@ -152,6 +152,9 @@ SEGNI = {
 }
 SEGNI['9'] = (1.05, *[[(1.05 - a, 1 - b) for a, b in g] for g in SEGNI['6'][1:]])  # il 6 capovolto
 SEGNI['2'] = (.95, *[[(.95 - a, b) for a, b in g] for g in SEGNI['S'][1:]])  # la S allo specchio
+SEGNI['0'] = (1.05, SEGNI['6'][1][:3] + [(1.05, .86), (.91, 1), (.14, 1), (0, .86), (0, .14)], [(.28, .22), (.77, .22), (.77, .78), (.28, .78)])
+SEGNI['R'] = (.95, [(0, 0), (.27, 0), (.27, .33), (.45, .33), (.66, 0), (.95, 0), (.71, .37), (.92, .50), (.92, .88), (.80, 1), (0, 1)], [(.27, .55), (.65, .55), (.65, .78), (.27, .78)])
+SEGNI['W'] = (1.40, [(.22, 0), (.50, 0), (.70, .58), (.90, 0), (1.18, 0), (1.40, 1), (1.12, 1), (1.02, .44), (.82, 1), (.58, 1), (.38, .44), (.28, 1), (0, 1)])
 
 
 CAMBIA = {}  # numero scritto nel disegno -> numero da mettere al suo posto (colora_numero, in fondo)
@@ -1823,6 +1826,10 @@ NUMERI = {
     'menta': ('46', '47'), 'azzurra': ('93', '94'), 'binottodames': ('85', '86'), 'argento': ('91', '92'), 'nera': ('39', '41'), 'arancio': ('11', '14'),
     'gialla': ('16', '18'), 'viola': ('57', '58'), 'rossa': ('25', '26'), 'elementi': ('75', '76'), 'pennellate': ('38', '37'), 'seb': ('5', '6'),
 }
+
+
+GARE = os.path.join(os.path.dirname(bpy.data.filepath), 'gt_livree_gare.py')  # le livree delle gare vere: aggiunge le sue a LIVREE e NUMERI
+exec(compile(open(GARE, encoding='utf-8').read(), GARE, 'exec'), globals())
 
 
 # ------------------------------------------------------------------ preparare l'auto: pezzi interi, coordinate, materiali per la livrea

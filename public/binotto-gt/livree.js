@@ -6,7 +6,8 @@
 // blender/gt_livree_gioco.py. «-grande», l'auto in grande nel menu, da anteprima/_prova-gt-foto.html.
 const BIANCHI = [0.86, 0.93, 1];
 // La GT: ogni livrea ha due auto, con due numeri (il proprietario, 2 gennaio 2027). La prima si chiama come la livrea, la seconda
-// <id>-<numero>. I numeri sono tutti diversi, anche da quelli delle hypercar. Quelle che hanno corso
+// <id>-<numero>. Le prime dodici hanno numeri tutti diversi, anche da quelli delle hypercar; quelle aggiunte dopo hanno il numero
+// vero della stagione 2026, che può tornare in un'altra categoria ma non nella stessa (il proprietario, 2 gennaio 2027). Quelle che hanno corso
 // nel mondiale di durata o a Le Mans stanno nel WEC, quelle del campionato americano nell'IMSA, la nostra in Personale, le altre nel GT World: classe è la categoria del menu (CLASSI in veicoli.js)
 // squadra: nel menu, nella stanza e in classifica si legge il nome della squadra, non il colore (il proprietario, 2 gennaio 2027): quella
 // vera da cui viene la livrea, nel WEC una per numero. gara: dove e in che anno correva così; nel menu le livree stanno dentro la
@@ -92,7 +93,28 @@ const PORSCHE = [
     numeri: [38, 37],
     fari: BIANCHI
   },
-  { id: 'seb', squadra: 'Scuderia Binotto', classe: 'personale', numeri: [5, 6], fari: [1, 0.22, 0.18] }
+  { id: 'seb', squadra: 'Scuderia Binotto', classe: 'personale', numeri: [5, 6], fari: [1, 0.22, 0.18] },
+  { id: 'rexy', squadra: 'AO Racing', gara: 'IMSA 2026', classe: 'imsa', numeri: [77, 78], fari: BIANCHI },
+  { id: 'roxy', squadra: 'AO Racing', gara: 'IMSA 2026', classe: 'imsa', numeri: [177, 178], fari: [1, 0.84, 0.12] },
+  { id: 'grello', squadra: 'Manthey', gara: 'IMSA 2026', classe: 'imsa', numeri: [911, 910], fari: BIANCHI },
+  { id: 'phorm', squadra: 'Manthey 1st Phorm', gruppo: 'Manthey', gara: 'IMSA 2026', classe: 'imsa', numeri: [912, 913], fari: [1, 0.84, 0.3] },
+  { id: 'wright', squadra: 'Wright Motorsports', gara: 'IMSA 2026', classe: 'imsa', numeri: [120, 121], fari: [1, 0.92, 0.55] },
+  { id: 'muehlner', squadra: 'Mühlner Motorsport', gara: 'GT Europe 2026', numeri: [123, 124], fari: BIANCHI },
+  { id: 'muehlnerusa', squadra: 'Mühlner Motorsport', gara: 'IMSA 2026', classe: 'imsa', numeri: [123, 124], fari: BIANCHI },
+  { id: 'boutsen2', squadra: 'Boutsen VDS', gara: 'GT Europe 2026', numeri: [2, 3], fari: BIANCHI },
+  { id: 'boutsen10', squadra: 'Boutsen VDS', gara: 'GT Europe 2026', numeri: [10, 12], fari: [1, 0.86, 0.2] },
+  { id: 'carcollection', squadra: 'Car Collection Motorsport', gara: 'GT Europe 2026', numeri: [8, 88], fari: [1, 0.8, 0.1] },
+  { id: 'pure', squadra: 'Pure Rxcing', gara: 'GT Europe 2026', numeri: [9, 99], fari: BIANCHI },
+  { id: 'schumacher', squadra: 'Schumacher CLRT', gara: 'GT Europe 2026', numeri: [22, 23], fari: BIANCHI, cerchi: [0.42, 0.26, 0.12] },
+  { id: 'razoon', squadra: 'Razoon – more than racing', gara: 'GT Europe 2026', numeri: [914, 41], fari: [1, 0.3, 0.22] },
+  { id: 'dinamic', squadra: 'Dinamic GT', gara: 'GT Europe 2026', numeri: [54, 55], fari: [0.55, 1, 0.65] },
+  { id: 'tsunami', squadra: 'Tsunami RT', gara: 'GT Europe 2026', numeri: [79, 80], fari: [0.9, 0.7, 1] },
+  { id: 'highclass', squadra: 'High Class Racing', gara: 'GT Europe 2026', numeri: [86, 87], fari: [1, 0.72, 0.88] },
+  { id: 'highclass269', squadra: 'High Class Racing', gara: 'GT Europe 2026', numeri: [269, 268], fari: [0.25, 1, 0.5] },
+  { id: 'lionspeed', squadra: 'Lionspeed GP', gara: 'GT Europe 2026', numeri: [89, 90], fari: [0.72, 0.35, 1] },
+  { id: 'herberth', squadra: 'Herberth Motorsport', gara: 'GT Europe 2026', numeri: [91, 92], fari: BIANCHI },
+  { id: 'ziggo', squadra: 'Ziggo Sport – Tempesta Racing', gara: 'GT Europe 2026', numeri: [93, 95], fari: [1, 0.84, 0.3] },
+  { id: 'rutronik', squadra: 'Rutronik Racing', gara: 'GT Europe 2026', numeri: [97, 98], fari: [1, 0.3, 0.7] }
 ];
 export const LIVREE = PORSCHE.flatMap(({ numeri, squadra, ...l }) =>
   numeri.map((numero, i) => ({
@@ -111,12 +133,13 @@ const FERRARI = [
   { id: 'f499-50', squadra: 'Ferrari AF Corse', numero: 50, fari: BIANCHI },
   { id: 'f499-83', squadra: 'AF Corse', numero: 83, fari: BIANCHI }
 ];
-// la Aston Martin Valkyrie: la 007 e la 009, stessa forma e stesso verde, cambiano i particolari
+// la Aston Martin Valkyrie: nel WEC la 007 e la 009, stessa forma e stesso verde, cambiano i particolari; nell'IMSA la 23, blu, con la
+// 24 uguale per la seconda auto. Il verde e il blu sono due livree: coppia dice quali stanno insieme
 const CALDI = [1, 0.95, 0.86];
 const ASTON = [
-  { id: 'valkyrie-007', squadra: 'Aston Martin THOR Team', numero: '007', fari: CALDI },
-  { id: 'valkyrie-009', squadra: 'Aston Martin THOR Team', numero: '009', fari: CALDI }
-];
+  ...['007', '009'].map(numero => ({ coppia: 'valkyrie-wec', classe: 'wec', numero })),
+  ...[23, 24].map(numero => ({ coppia: 'valkyrie-imsa', classe: 'imsa', gara: 'IMSA 2026', numero }))
+].map(l => ({ id: 'valkyrie-' + l.numero, squadra: 'Aston Martin THOR Team', ...l, fari: CALDI }));
 // la Toyota TR010: la 7 e la 8, uguali tranne il numero e i particolari
 const TOYOTA = [
   { id: 'toyota-7', squadra: 'Toyota Racing', numero: 7, fari: BIANCHI },
@@ -133,7 +156,7 @@ export const livreeDi = auto => (Object.hasOwn(LIVREE_DI, auto) ? LIVREE_DI[auto
 // in corsa ogni numero è di un pilota solo: la stessa livrea al massimo a due, uno per numero (il proprietario). Le auto con la
 // stessa livrea, lei compresa:
 export const numeriDi = id => {
-  const di = l => l.coppia ?? l.squadra, // la stessa livrea: la GT lo dice, le hypercar ne hanno una per squadra
+  const di = l => l.coppia ?? l.squadra, // la stessa livrea: la GT e la Valkyrie lo dicono, le altre ne hanno una per squadra
     L = livreeDi(autoDiLivrea(id));
   return L.filter(l => di(l) === di(L.find(k => k.id === id)));
 };
@@ -151,7 +174,7 @@ export const squadreDi = livree => {
 export const sottoLivrea = ({ squadra, gara }) => gara ?? squadra;
 // chi corre, per la stanza e la classifica: «Lionspeed GP 46»
 export const chiCorre = ({ squadra, numero }) => squadra + ' ' + numero;
-// le carte del menu per un veicolo: la GT una per categoria, con tutte le sue livree; le hypercar una per squadra
+// le carte del menu per un veicolo: la GT e la Valkyrie una per categoria, con le loro livree; le altre hypercar una per squadra
 export const schedeDi = auto => {
   const S = new Map();
   for (const { squadra, classe, id } of livreeDi(auto)) {

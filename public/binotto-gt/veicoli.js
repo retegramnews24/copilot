@@ -374,7 +374,7 @@ const HYPERCAR = ['f499', 'valkyrie', 'toyota', 'genesis'];
 export const CLASSI = {
   wec: { nome: 'WEC', auto: [...HYPERCAR, 'gt'] },
   gtworld: { nome: 'GT World', auto: ['gt'] },
-  imsa: { nome: 'IMSA', auto: ['gt'] },
+  imsa: { nome: 'IMSA', auto: ['valkyrie', 'gt'] },
   serie: { nome: 'Auto di serie', auto: ['muscle', 'berlina', 'utilitaria', 'furgone'] },
   personale: { nome: 'Personale', auto: ['gt'] }
 };
