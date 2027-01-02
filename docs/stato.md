@@ -26,6 +26,10 @@ giochi).
   lo coprirebbe. Provato nell'anteprima, anche in corsa. **Da provare dal proprietario** guidando, anche sul telefono vero: se nella vista
   cruscotto si sta troppo avanti o indietro (`plancia` in `veicoli.js`, una per auto), se lo schermo della Ferrari è della misura giusta
   (`ingrandito` in `cruscotto.js`), se lo specchietto di fianco della Toyota è troppo piccolo (più grande coprirebbe il radar).
+  **Vista cofano** (commit `ed70355a`): guardata in movimento nell'anteprima su tutte le auto tranne Aston Martin e Genesis, viste solo da
+  ferme; Porsche e Toyota anche in verticale. **Da provare dal proprietario:** quanto cofano si vede su ogni auto (la posizione è
+  `cofano` in `veicoli.js`, una per auto). Sul furgone il cofano non si vede (muso quasi dritto),
+  sull'utilitaria solo una striscia. Il riquadro dei km/h ne copre un pezzo: lasciato, perché lì nient'altro dice velocità e marcia.
   **Per la Genesis e ogni auto nuova:** servono `plancia` e `cofano` in `veicoli.js`, se no le viste cruscotto e cofano si rompono; con lo schermo sul volante
   serve anche `fermo` in `cruscotto.js`.
 - **Binotto GT in corsa, ognuno la sua auto (richiesta del proprietario, 1° gennaio 2027), su `staging`, non su `main`:** il menu di
