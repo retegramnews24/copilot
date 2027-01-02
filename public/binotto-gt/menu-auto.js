@@ -82,14 +82,13 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
         carte.push({ id, classe: k, b, livree });
       }
   }
-  let squadreViste = '';
+  let squadraVista = '';
   // le squadre della carta: si tocca la squadra, poi sotto una delle sue livree
   function disegnaSquadre(livree) {
     const S = squadreDi(livree),
-      fuoco = $('riga-squadre').contains(document.activeElement) && document.activeElement.value;
-    const fila = $('riga-squadre'),
-      dove = fila.scrollLeft,
-      nuova = S.map(([nome]) => nome).join();
+      fuoco = $('riga-squadre').contains(document.activeElement) && document.activeElement.value,
+      fila = $('riga-squadre'),
+      dove = fila.scrollLeft;
     $('scelta-squadra').hidden = S.length < 2;
     fila.classList.toggle('tante', S.length > 7); // in tre file che scorrono di lato, se no «Gioca» finisce troppo in basso
     fila.replaceChildren(
@@ -107,13 +106,15 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
     );
     if (fuoco) [...fila.children].find(b => b.value === fuoco)?.focus({ preventScroll: true });
     fila.scrollLeft = dove;
-    // elenco nuovo (altra categoria): la squadra scelta si deve vedere
+    // cambiata la squadra senza toccarla qui (altra categoria, scelta ricordata): si deve vedere
     const scelta = fila.querySelector('[aria-pressed="true"]');
-    if (!nuova) squadreViste = ''; // un'auto senza squadre: al ritorno la fila riparte da capo
-    if (nuova !== squadreViste && scelta && fila.clientWidth) {
-      squadreViste = nuova;
-      fila.scrollLeft = scelta.offsetLeft - fila.offsetLeft - (fila.clientWidth - scelta.offsetWidth) / 2;
-    }
+    const vista = scelta && fila.clientWidth ? classe + scelta.value : ''; // '': fila nascosta, al ritorno riparte da capo
+    if (vista === squadraVista) return;
+    squadraVista = vista;
+    if (!vista) return;
+    const a = scelta.offsetLeft - fila.offsetLeft;
+    if (a < fila.scrollLeft || a + scelta.offsetWidth > fila.scrollLeft + fila.clientWidth)
+      fila.scrollLeft = a - (fila.clientWidth - scelta.offsetWidth) / 2;
   }
   function disegna() {
     const c = CLASSI[classe],
