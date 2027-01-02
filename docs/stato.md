@@ -150,7 +150,10 @@ giochi).
     con `genesis_geo.py`, `genesis_maglia.py`, `genesis_quote.json`. Sul suo computer è in `genesis-gmr001/genesis-gmr001.blend`, raccolta `GENESIS_nostra`
     accanto alla guida. La forma si giudica con vernice opaca accanto alla guida, non dai riflessi. Carrozzeria ricontrollata: su 100
     punti 99 stanno entro 0,7 mm dalla guida. **Fatti vetri e luci** (`genesis_vetri.py`, `genesis_vetri.json`): vetri, fari a doppia striscia con le
-    lampade, luci di fianco e dietro, griglie, scarichi, specchi, vetro del pannello sul fianco, tergicristallo, antenne, viti. **Mancano:** ruote, gomme e freni, sospensioni, interni, scritte delle livree,
+    lampade, luci di fianco e dietro, griglie, scarichi, specchi, vetro del pannello sul fianco, tergicristallo, antenne, viti. **Fatte ruote, gomme
+    e freni** (`genesis_ruote.py`, `genesis_ruote.json`): cerchi neri a sei coppie di razze, una coppia colorata come sull'auto vera (giallo-verde davanti,
+    arancio dietro), scritte BINOTTO e SBINNO CORSA, dischi, campane e pinze; campanatura 2,5 gradi davanti e 2 dietro (da togliere nella versione leggera,
+    come sulla Toyota). Nella guida il disco era storto rispetto alla ruota: da noi e' dritto, e la pinza e' piu' in fuori di 6 mm davanti e 14 dietro. **Mancano:** sospensioni, interni, scritte delle livree,
     versione leggera, gioco, suono da una registrazione vera.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi da trovare: 9.000 lo dice solo NamuWiki.
