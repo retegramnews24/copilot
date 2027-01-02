@@ -141,6 +141,10 @@ export function creaSpecchio(renderer, cornice) {
     lettoAt = 0,
     intera = [0, 0];
   return {
+    // la cornice è stata spostata: il posto si rilegge subito
+    spostato() {
+      dove = null;
+    },
     // turno: se tocca a lui (chi non lo dice: un fotogramma sì e uno no)
     disegna(scena, auto, mia, si, turno = (pari = !pari)) {
       if (cornice.hidden === si) cornice.hidden = !si;

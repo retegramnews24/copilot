@@ -6,9 +6,9 @@
 // Se un file non arriva si usa l'auto fatta nel codice (auto3d.js).
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
-import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
-import { creaCruscotto } from './cruscotto.js?v=f2bbc15c36';
-import { VEICOLI } from './veicoli.js?v=ecb8405af9';
+import { creaAuto, appoggia } from './auto3d.js?v=b3ba7b387a';
+import { creaCruscotto } from './cruscotto.js?v=e7211a5fc8';
+import { VEICOLI } from './veicoli.js?v=e82343930d';
 import { LIVREA_BASE, disegnoLivrea, livreaBase, livreaDa, livreeDi } from './livree.js?v=bb2d85be65';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
@@ -425,6 +425,7 @@ async function creaVeicolo(chi, def, renderer) {
   gruppo.traverse(o => {
     if (o.isMesh && !o.material.transparent) o.renderOrder = -1;
   });
+  let staccato = false; // vista cruscotto: niente volante
   let cruscotto = null; // lo schermo coi valori veri: nasce la prima volta che servono, quindi solo sull'auto di chi guida
   const sotto = new THREE.Mesh(ombraSotto().forma, ombraSotto().materiale),
     misura = new THREE.Box3().setFromObject(corpo),
@@ -520,12 +521,19 @@ async function creaVeicolo(chi, def, renderer) {
     // i valori veri (strumenti.js) sul cruscotto; ora in millisecondi
     strumenti(dati, ora) {
       if (!conLivree(chi) || !copia.spie) return;
-      cruscotto ??= creaCruscotto(chi, copia, vicina);
+      if (!cruscotto) {
+        cruscotto = creaCruscotto(chi, copia, vicina);
+        cruscotto.stacca(staccato);
+      }
       cruscotto.mostra(dati, ora);
     },
     // dal posto di guida i vetri non si disegnano: la strada si vedrebbe scura, e costano quanto tutto lo schermo
-    dentro(si) {
+    // senzaVolante: la vista cruscotto
+    dentro(si, senzaVolante = false) {
       copia.vetri.visible = !si;
+      copia.volante.visible = !senzaVolante;
+      staccato = senzaVolante;
+      cruscotto?.stacca(staccato);
     },
     aggiorna(stato, compressioni) {
       appoggia(gruppo, stato);
@@ -572,7 +580,7 @@ export function vestiAuto(chi, renderer, colori = {}, livrea = livreaBase(chi), 
   gruppo.add(occhi);
   let d = null,
     tolta = false,
-    dentro = false,
+    dentro = [false, false],
     alfa = 1;
   // se il disegno non arriva l'auto resta con la livrea che ha
   const conLivrea = async nuova => {
@@ -596,7 +604,7 @@ export function vestiAuto(chi, renderer, colori = {}, livrea = livreaBase(chi), 
     .then(nuova => {
       if (tolta) return nuova.togli();
       d = nuova;
-      d.dentro(dentro);
+      d.dentro(...dentro);
       d.trasparenza(alfa);
       gruppo.add(d.gruppo);
     });
@@ -612,9 +620,9 @@ export function vestiAuto(chi, renderer, colori = {}, livrea = livreaBase(chi), 
       return d?.corpo ?? gruppo;
     },
     // ricordati anche se il modello non è ancora arrivato
-    dentro(si) {
-      dentro = si;
-      d?.dentro(si);
+    dentro(si, senzaVolante = false) {
+      dentro = [si, senzaVolante];
+      d?.dentro(...dentro);
     },
     trasparenza(a) {
       alfa = a;

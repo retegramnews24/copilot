@@ -20,6 +20,14 @@ giochi).
   giochi: 16.19, 16.20, 16.27, 16.35; `docs/prestazioni.md`, «Giro 6 dell'Area 16»), tranne le due scelte che aspettano il
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
+- **Viste di Binotto GT, solo tre (richiesta del proprietario, 2 gennaio 2027), su `staging`, non su `main`:** esterna, interna e
+  cruscotto senza volante, sul modello di Assetto Corsa Competizione; quella dal cofano è tolta (`docs/binotto-gt.md`, «Viste»). Poi, a sua
+  richiesta: schermo della Ferrari 1,7 volte più grande nella vista cruscotto, e sulla Toyota lo specchietto di fianco al cronometro quando
+  lo coprirebbe. Provato nell'anteprima, anche in corsa. **Da provare dal proprietario** guidando, anche sul telefono vero: se nella vista
+  cruscotto si sta troppo avanti o indietro (`plancia` in `veicoli.js`, una per auto), se lo schermo della Ferrari è della misura giusta
+  (`ingrandito` in `cruscotto.js`), se lo specchietto di fianco della Toyota è troppo piccolo (più grande coprirebbe il radar).
+  **Per la Genesis e ogni auto nuova:** serve `plancia` in `veicoli.js`, se no la vista cruscotto si rompe; con lo schermo sul volante
+  serve anche `fermo` in `cruscotto.js`.
 - **Binotto GT in corsa, ognuno la sua auto (richiesta del proprietario, 1° gennaio 2027), su `staging`, non su `main`:** il menu di
   categorie, auto e livree ora è nella stanza della corsa per tutti, e ognuno corre con quella che vuole (`docs/binotto-gt.md`, «Ognuno la
   sua auto»). Provato con due giochi e il server vero nella pagina. **Da provare in due**, coi telefoni veri, dopo il Link.
@@ -162,7 +170,9 @@ giochi).
     e freni** (`genesis_ruote.py`, `genesis_ruote.json`): cerchi neri a sei coppie di razze, una coppia colorata come sull'auto vera (giallo-verde davanti,
     arancio dietro), scritte BINOTTO e SBINNO CORSA, dischi, campane e pinze; campanatura 2,5 gradi davanti e 2 dietro (da togliere nella versione leggera,
     come sulla Toyota). Nella guida il disco era storto rispetto alla ruota: da noi e' dritto, e la pinza e' piu' in fuori di 6 mm davanti e 14 dietro. **Fatte le sospensioni** (`genesis_sospensioni.py`, `genesis_sospensioni.json`): portamozzi, bracci, sterzo,
-    puntoni, semiassi, cambio, ammortizzatori e paratia misurati sulla guida; portamozzi accostati dietro al disco dritto; soffietti e tubi dei freni aggiunti da noi. **Mancano:** interni, scritte delle livree,
+    puntoni, semiassi, cambio, ammortizzatori e paratia misurati sulla guida; portamozzi accostati dietro al disco dritto; soffietti e tubi dei freni aggiunti da noi. **Fatti gli interni** (`genesis_interni.py`, `genesis_interni.json`, tessuto `textures/genesis-tessuto.png`): guscio
+    in fibra, sedile, volante, pannello, pedali, piantone, leve e poggiatesta misurati sulla guida (scarti di regola sotto 1 mm); nostri gli schermi, le scritte, i
+    colori dei tasti, le luci, il Racelogic dritto verso il pilota, il radar e le cinture rosse a sei punti; niente pilota. **Mancano:** scritte delle livree,
     versione leggera, gioco, suono da una registrazione vera.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi da trovare: 9.000 lo dice solo NamuWiki.

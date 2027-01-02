@@ -389,6 +389,8 @@ const CRUSCOTTI = {
   f499: {
     sulVolante: true,
     posto: [0, 0.034, 0],
+    fermo: [0.145, 0.675, 0.7], // nella vista cruscotto, senza volante: misure dell'auto
+    ingrandito: 1.7, // solo lì: quello vero è piccolo (richiesta del proprietario, 2 gennaio 2027)
     piega: Math.atan(0.1),
     vetro: [0.0933, 0.0362],
     alto: HV,
@@ -405,6 +407,7 @@ const CRUSCOTTI = {
   valkyrie: {
     sulVolante: true,
     posto: [0, 0.0009, -0.0048],
+    fermo: [0.205, 0.69, 0.9],
     piega: Math.PI / 10,
     vetro: [0.106, 0.065],
     alto: HA,
@@ -423,6 +426,7 @@ const CRUSCOTTI = {
   toyota: {
     sulVolante: true,
     posto: [0, 0.0462, -0.0062],
+    fermo: [0.167, 0.715, 0.64],
     piega: 0, // il volante è dritto
     vetro: [0.109, 0.0656],
     alto: HA,
@@ -471,6 +475,31 @@ function senzaFinti(forma, posto, via = nelloSchermo) {
   nuova.setIndex(resta);
   ripulite.set(forma, nuova);
   return nuova;
+}
+
+// Dove si vedono, in punti dello schermo (largo × alto), il cronometro in alto e il bordo del radar accanto: lì in mezzo c'è lo
+// specchio dell'auto. Solo la Toyota li ha così in alto; per le altre null. occhio: la telecamera, nelle misure dell'auto
+export function cronometroInAlto(chi, occhio, campo, largo, alto) {
+  const C = CRUSCOTTI[chi];
+  if (!C?.radar) return null;
+  const camera = new THREE.PerspectiveCamera(campo, largo / alto, 0.01, 100);
+  camera.position.copy(occhio);
+  camera.lookAt(occhio.x, occhio.y - 1.2, occhio.z + 20); // come muoviCamera in gioco.js
+  camera.updateMatrixWorld();
+  // la cassa è un po' più grande del vetro
+  const bordi = ({ posto, giro, vetro }) => {
+    const gira = new THREE.Euler(...giro),
+      punti = [-1, 1].flatMap(u =>
+        [-1, 1].map(v => {
+          const p = new THREE.Vector3(u * (vetro[0] / 2 + 0.009), v * (vetro[1] / 2 + 0.008), 0);
+          p.applyEuler(gira).add(new THREE.Vector3(...posto)).project(camera);
+          return [((p.x + 1) / 2) * largo, ((1 - p.y) / 2) * alto];
+        })
+      ),
+      [x, y] = [0, 1].map(k => punti.map(p => p[k]));
+    return { sx: Math.min(...x), dx: Math.max(...x), su: Math.min(...y), giu: Math.max(...y) };
+  };
+  return { ...bordi(C.racelogic), radar: bordi(C.radar).sx };
 }
 
 // pezzi: quelli di questa auto sola (la forma delle spie cambia); corpo: dove attaccare quello che non gira col volante
@@ -531,6 +560,26 @@ export function creaCruscotto(chi, pezzi, corpo) {
   }
   gruppo.add(vetro, punti);
   (C.sulVolante ? pezzi.volante : corpo).add(gruppo);
+  // vista cruscotto: il volante non c'è, e dove lo schermo stava lì sopra si appoggia fermo sulla plancia, nella sua cornice
+  let cornice = null;
+  function stacca(si) {
+    if (!C.sulVolante) return;
+    if (si && !cornice) {
+      const giu = -C.vetro[1] / 2 - 0.006,
+        su = Math.max(C.luci.alte, C.vetro[1] / 2) + 0.007;
+      cornice = new THREE.Mesh(
+        new THREE.BoxGeometry(C.vetro[0] + 0.014, su - giu, 0.018),
+        new THREE.MeshLambertMaterial({ color: 0x101114 })
+      );
+      cornice.position.set(0, (su + giu) / 2, -0.009);
+      gruppo.add(cornice);
+    }
+    if (cornice) cornice.visible = si;
+    gruppo.position.set(...(si ? C.fermo : C.posto));
+    gruppo.rotation.set(si ? -0.15 : -C.piega, Math.PI, 0, 'YXZ');
+    gruppo.scale.setScalar(si ? C.ingrandito || 1 : 1);
+    (si ? corpo : pezzi.volante).add(gruppo);
+  }
   corpo.add(...fermi.map(f => f.schermo));
   g.fillStyle = FONDO;
   g.fillRect(0, 0, L, C.alto);
@@ -539,6 +588,7 @@ export function creaCruscotto(chi, pezzi, corpo) {
     volta = 0,
     prima = '';
   return {
+    stacca,
     // ora: millisecondi. Le lucine seguono ogni fotogramma, lo schermo 20 volte al secondo
     mostra(d, ora) {
       // al momento di cambiare lampeggiano tutte
@@ -566,6 +616,8 @@ export function creaCruscotto(chi, pezzi, corpo) {
       for (const f of fermi) f.immagine.dispose();
       for (const o of [vetro, punti, ...fermi.map(f => f.schermo)]) (o.geometry.dispose(), o.material.dispose());
       punti.dispose();
+      cornice?.geometry.dispose();
+      cornice?.material.dispose();
     }
   };
 }
