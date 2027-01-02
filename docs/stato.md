@@ -21,8 +21,13 @@ giochi).
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
 - **Viste di Binotto GT, solo tre (richiesta del proprietario, 2 gennaio 2027), su `staging`, non su `main`:** esterna, interna e
-  cruscotto senza volante (`docs/binotto-gt.md`, «Viste»). **Da provare** guidando, anche sul telefono. Un'auto nuova (la Genesis) ha
-  bisogno di `plancia` in `veicoli.js` e, se ha lo schermo sul volante, di `fermo` in `cruscotto.js`.
+  cruscotto senza volante, sul modello di Assetto Corsa Competizione; quella dal cofano è tolta (`docs/binotto-gt.md`, «Viste»). Poi, a sua
+  richiesta: schermo della Ferrari 1,7 volte più grande nella vista cruscotto, e sulla Toyota lo specchietto di fianco al cronometro quando
+  lo coprirebbe. Provato nell'anteprima, anche in corsa. **Da provare dal proprietario** guidando, anche sul telefono vero: se nella vista
+  cruscotto si sta troppo avanti o indietro (`plancia` in `veicoli.js`, una per auto), se lo schermo della Ferrari è della misura giusta
+  (`ingrandito` in `cruscotto.js`), se lo specchietto di fianco della Toyota è troppo piccolo (più grande coprirebbe il radar).
+  **Per la Genesis e ogni auto nuova:** serve `plancia` in `veicoli.js`, se no la vista cruscotto si rompe; con lo schermo sul volante
+  serve anche `fermo` in `cruscotto.js`.
 - **Binotto GT in corsa, ognuno la sua auto (richiesta del proprietario, 1° gennaio 2027), su `staging`, non su `main`:** il menu di
   categorie, auto e livree ora è nella stanza della corsa per tutti, e ognuno corre con quella che vuole (`docs/binotto-gt.md`, «Ognuno la
   sua auto»). Provato con due giochi e il server vero nella pagina. **Da provare in due**, coi telefoni veri, dopo il Link.
