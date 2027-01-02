@@ -39,7 +39,14 @@ giochi).
 - **Squadre vere del 2026 in Binotto GT (richiesta del proprietario, 2 gennaio 2027: «li creiamo tutte»), su `staging`, non su `main`:** ventidue livree
   nuove della Porsche GT3 (GT Europe e IMSA, dalla Rexy in giù) e la Valkyrie 23 dell'IMSA, coi numeri veri e un secondo numero per l'amico
   (`docs/binotto-gt.md`, «Squadre vere del 2026»). **Da provare** nel menu e in due. La RS1 28 viene da una foto sola, di lato, mandata dal proprietario.
-  Le altre auto del GT World (nove modelli) restano solo un elenco.
+  Di WEC, IMSA e GT Europe 2026, per le auto che abbiamo già, non manca più niente. Le altre auto del GT World (nove modelli) restano solo un elenco.
+  - **Da provare il proprietario su `staging`, coi telefoni veri:** il menu (la fila delle squadre del GT World scorre di lato) e una corsa in due dopo il
+    Link scegliendo la stessa livrea: il secondo deve trovare libero solo l'altro numero. Se va bene, rilascio su `main` col suo sì.
+  - **Livree meno sicure, da correggere se arrivano foto:** RS1 28 (cofano, tetto e coda completati da Claude), Schumacher 22 (foto solo di lato),
+    Mühlner 123 nell'IMSA (fatta uguale a quella europea coi cartelli verdi).
+  - **Rifare o aggiungere una livrea della Porsche:** circa 2 minuti e mezzo di calcolo per il disegno grande e altri 5-10 per i file dei due numeri.
+    Poi le foto `-grande` dei due numeri, `npm run stamp` e la prova delle livree.
+  - Il ramo `claude/dreamy-albattani-jeqer0` su GitHub è solo una copia di sicurezza della notte: è già tutto in `staging`, si può cancellare.
 - **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,
   poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Provato
   dal proprietario su `staging`, **su `main` con la 1.1.42**.
