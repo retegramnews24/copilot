@@ -205,12 +205,17 @@ giochi).
   - **Regola (il proprietario, 2 gennaio 2027): per ogni hypercar si controlla sempre se corre anche nell'IMSA, e in fondo al lavoro, dopo le livree del
     WEC, si fanno pure quelle.** Situazione: Valkyrie 23 già fatta; Cadillac 10, 40 e 31; Genesis annunciata nell'IMSA dal 2027, numeri e livree da
     controllare quando escono; Ferrari e Toyota non risultano. BMW, McLaren e Ford: da controllare quando si fanno.
-  - **Quinta hypercar, appena scelta (2 gennaio 2027): Cadillac V-Series.R**, WEC 12 e 38 (Hertz Team JOTA), poi IMSA 10 e 40 (Wayne Taylor Racing) e 31
-    (Action Express, Whelen). Per ora solo ricerca, manca la guida.
+  - **Quinta hypercar, in corso (dal 2 gennaio 2027): Cadillac V-Series.R**, WEC 12 e 38 (Hertz Team JOTA), poi IMSA 10 e 40 (Wayne Taylor Racing) e 31
+    (Action Express, Whelen).
+    - **Carrozzeria fatta** (`blender/cadillac_build.py`, quote `cadillac_quote.json`, pezzi del 2026 `cadillac_nuovi.py`): scarto tipico dalla guida un decimo
+      di millimetro dove la forma è la stessa. Rifatti dalle foto 2026: ala, paratie, pinna in due pezzi, coda aperta al centro, prese lunghe sopra le ruote
+      dietro con due lamelle, apertura delle ruote davanti, pannello laterale con la rete; via alette davanti e sui passaruota. Muso, tetto, fiancate e
+      splitter sono rimasti uguali al 2023 (controllato sulle foto, entro 1-2 cm). Colori di base: oro chiaro e carbonio.
+    - **Poi, un pezzo alla volta a comando:** vetri e luci, ruote, sospensioni, interni, livree (WEC, poi IMSA), versione leggera, gioco, suono.
     - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
-      basse. Una guida del 2023 vale per abitacolo e proporzioni; muso, passaruota, coda e ala vanno rifatti dalle foto 2026.
-    - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), la scarica
-      il proprietario. Forma 2023. Scartata «2023 - 2026» di supranakamura: forma vecchia, senza ruote. Nessuna guida libera del 2026.
+      basse. La guida del 2023 vale per abitacolo, muso e fiancate; coda, ala e passaruota sono rifatti dalle foto 2026.
+    - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), già
+      scaricata. Forma 2023. Scartata «2023 - 2026» di supranakamura: forma vecchia, senza ruote. Nessuna guida libera del 2026.
     - **Foto ufficiali 2026** su fiawec.com («Lynn dreaming of it all with updated Cadillac»): tre da studio, 12 e 38. Livrea oro chiaro e nero, riga rossa sul muso,
       pannelli col numero rossi; la 12 ha specchietti e bordi di ala e pinna rossi, la 38 specchietti neri e bordi gialli. La 2027 non risulta uscita.
     - Motore (Wikipedia): LMC55R, V8 a 90° aspirato di 5,5 litri, albero a croce, massimo 8.800 giri. 7 marce. Passo 3.148, lunga 4.990, larga
