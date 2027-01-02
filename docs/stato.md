@@ -191,6 +191,16 @@ giochi).
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi: 9.000 lo dice solo NamuWiki, nel filmato ufficiale cambia a circa 8.100.
     - La livrea arancio è uscita a Le Mans 2026 e nelle foto ufficiali c'è anche dopo; a inizio stagione era argento scuro e arancio. La 2027 non è uscita.
+  - **Regola (il proprietario, 2 gennaio 2027): per ogni hypercar si controlla sempre se corre anche nell'IMSA, e in fondo al lavoro, dopo le livree del
+    WEC, si fanno pure quelle.** Situazione: Valkyrie 23 già fatta; Cadillac 10, 40 e 31; Genesis annunciata nell'IMSA dal 2027, numeri e livree da
+    controllare quando escono; Ferrari e Toyota non risultano. BMW, McLaren e Ford: da controllare quando si fanno.
+  - **Quinta hypercar, appena scelta (2 gennaio 2027): Cadillac V-Series.R**, WEC 12 e 38 (Hertz Team JOTA), poi IMSA 10 e 40 (Wayne Taylor Racing) e 31
+    (Action Express, Whelen). Per ora solo ricerca, manca la guida.
+    - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
+      basse. Una guida del 2023 vale per abitacolo e proporzioni; muso, passaruota, coda e ala vanno rifatti dalle foto 2026.
+    - Livrea WEC 2026 color oro (dive-bomb.com), da vedere in foto. La 2027 non risulta uscita.
+    - Motore (Wikipedia): LMC55R, V8 a 90° aspirato di 5,5 litri, albero a croce, massimo 8.800 giri. 7 marce. Passo 3.148, lunga 4.990, larga
+      1.996 mm (waynetaylorracing.com). Suono: serve la registrazione libera di un V8 aspirato ad albero a croce.
   - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce); Cadillac solo nella forma 2023 (più d'una,
     CC BY, circa 440.000 facce). McLaren e Ford: ancora nessuna.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
