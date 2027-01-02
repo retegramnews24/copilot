@@ -27,7 +27,8 @@ const TETTO_CARTELLA = 0.3;
 // 31 dicembre 2026: 11,8 per la prima hypercar (0,95 MB il modello, 0,13 i suoi schermi); ne arrivano altre sette
 // 1 gennaio 2027: 13 per la seconda, la Valkyrie (1,17 MB il modello: il V12 e gli interni hanno più pezzi)
 // 2 gennaio 2027: 14,2 per la terza, la Toyota (1,24 MB il modello, 0,02 il tetto metallizzato)
-const TETTO_PISTE = 14.2;
+// 2 gennaio 2027: 15,8 per la quarta, la Genesis (1,66 MB il modello: forma, interni e sospensioni più fitti)
+const TETTO_PISTE = 15.8;
 // Zona e Lunapark, scaricati piano a Lobby aperta
 const TETTO_PESANTI = 16.7;
 // Moduli precaricati da index.html (npm run precarica)
