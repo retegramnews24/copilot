@@ -779,6 +779,10 @@ body:has(#menu:not([hidden], .in-pausa), #stanza.grande:not([hidden])) #circuito
   }
 }
 @media (max-width: 700px) {
+  #classi button {
+    padding: 4px 2px; /* cinque categorie in fila anche sui telefoni stretti */
+    font-size: 13px;
+  }
   :is(#menu:not(.in-pausa), #stanza.grande) .scheda {
     grid-template: none / minmax(0, 1fr);
     align-content: start;

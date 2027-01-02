@@ -34,8 +34,7 @@ Trovate undici su dodici, confrontando a vista le foto vere con le nostre. I num
 | Quattro elementi 75 | Prospeed Competition, n. 75 | Le Mans 2014 | auto d'artista bianca con fuoco, acqua e terra; le foglie sono nostre (fiawec.com, notizia 2087) |
 | Rossa col drago 25 | Absolute Racing, n. 25 | Macao 2024 | rossa e oro, ispirata al drago (comunicato della squadra, elenco iscritti) |
 
-- **Manca: Seb 5** (nera, schegge rosse, striscia nera rossa e gialla, 5 in un cerchio bianco). Il 5 col filo della bandiera tedesca somiglia al numero di
-  Sebastian Vettel, ma nessuna gara vera con quel disegno è stata trovata. Serve una foto o il nome della gara.
+- **Seb 5 e 6:** nessuna gara vera con quel disegno. Deciso dal proprietario, 2 gennaio 2027: è la nostra, **Scuderia Binotto**, nella categoria Personale.
 - **Scartate per disegno diverso:** 39 Singha Racing Team TP 12 (Spa 2022), 19 Team Joos by RACEmotion (2023), 19 KCMG (2020), 75 Team Bernhard (2021-2023),
   75 Proton (ELMS 2026, argento), 5 Herberth (2024), 79 Tsunami RT (Daytona, dicembre 2026), Manthey 91 arancio e 92 viola (Asian Le Mans 2026/27).
 

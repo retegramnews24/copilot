@@ -31,12 +31,11 @@ giochi).
 - **Binotto GT in corsa, ognuno la sua auto (richiesta del proprietario, 1° gennaio 2027), su `staging`, non su `main`:** il menu di
   categorie, auto e livree ora è nella stanza della corsa per tutti, e ognuno corre con quella che vuole (`docs/binotto-gt.md`, «Ognuno la
   sua auto»). Provato con due giochi e il server vero nella pagina. **Da provare in due**, coi telefoni veri, dopo il Link.
-- **Menu di Binotto GT diviso in WEC, GT World, IMSA e Auto di serie, due numeri per livrea (richiesta del proprietario, 2 gennaio 2027), su `staging`,
+- **Menu di Binotto GT diviso in WEC, GT World, IMSA, Auto di serie e Personale, due numeri per livrea (richiesta del proprietario, 2 gennaio 2027), su `staging`,
   non su `main`:** `docs/binotto-gt.md`, «Menu con le categorie» e «Livree». Scelte di Claude da confermare: nel WEC stanno le otto livree della Porsche
-  che hanno corso nel mondiale o a Le Mans, anche negli anni passati, nell'IMSA l'Arancio, nel GT World le altre tre; l'Azzurra passa dal 92 al 93; la Ferrari gialla 83 resta da sola. Al posto dei colori si legge la squadra
+  che hanno corso nel mondiale o a Le Mans, anche negli anni passati, nell'IMSA l'Arancio, in Personale la 5 (Scuderia Binotto, deciso dal proprietario), nel GT World le altre due; l'Azzurra passa dal 92 al 93; la Ferrari gialla 83 resta da sola. Al posto dei colori si legge la squadra
   (Manthey, AF Corse, Lionspeed GP…); prima la squadra, poi
-  le sue livree con l'anno. Trovate le squadre vere di undici livree su dodici; **manca la 5** («Altre squadre»): serve
-  dal proprietario una foto o il nome della gara (`docs/squadre-gt-world.md`). **Da provare** in due.
+  le sue livree con l'anno. Le altre undici livree hanno la squadra vera (`docs/squadre-gt-world.md`). **Da provare** in due.
 - **Squadre vere del GT World Challenge (richiesta del proprietario, 2 gennaio 2027): solo elenco, «li faremo più avanti».** Numeri, livree e mancanti in
   `docs/squadre-gt-world.md`: 17 livree della Porsche e nove auto che non abbiamo.
 - **IMSA (richiesta del proprietario, 2 gennaio 2027: «aggiungiamo pure IMSA con le relative livree»):** la categoria c'è, con la sola livrea americana che abbiamo.

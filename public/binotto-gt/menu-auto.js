@@ -1,4 +1,4 @@
-// Binotto GT, la scelta dell'auto nel menu (docs/binotto-gt.md, «Menu con le categorie»): WEC, GT World, IMSA, Auto di serie;
+// Binotto GT, la scelta dell'auto nel menu (docs/binotto-gt.md, «Menu con le categorie»): WEC, GT World, IMSA, Auto di serie, Personale;
 // poi l'auto, la squadra, la sua livrea (con l'anno) e il numero. Prima di partire l'auto scelta si vede in grande; in pausa restano solo i riquadri.
 // In corsa è lo stesso per tutti, dentro la stanza (gioco.js, mostraMenuAuto).
 // Livree e numeri sono le file di gioco.js. Le foto (foto/<auto>.webp, livree/<livrea>-grande.webp) si rifanno con anteprima/_prova-gt-foto.html.
@@ -11,8 +11,8 @@ import {
   numeriDi,
   schedeDi,
   squadreDi
-} from './livree.js?v=ac6020ed87';
-import { CLASSI, VEICOLI } from './veicoli.js?v=dcff0e2d49';
+} from './livree.js?v=df02215056';
+import { CLASSI, VEICOLI } from './veicoli.js?v=e0610001a7';
 
 const $ = id => document.getElementById(id);
 // una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)
@@ -122,9 +122,7 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
     if (v) {
       $('nome-auto').textContent = v.nome;
       const { squadra, gara, numero } = conLivree ? livreaDa(livrea) : {};
-      $('squadra-auto').textContent = conLivree
-        ? [squadra, gara, squadra ? numero : 'N. ' + numero].filter(Boolean).join(' · ')
-        : '';
+      $('squadra-auto').textContent = conLivree ? [squadra, gara, numero].filter(Boolean).join(' · ') : '';
       $('detto-auto').textContent = v.detto[0].toUpperCase() + v.detto.slice(1);
       $('kg-auto').textContent = v.massa.toLocaleString('it', { useGrouping: 'always' });
       $('trazione-auto').textContent = trazione(v);

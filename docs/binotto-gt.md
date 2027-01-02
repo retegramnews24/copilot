@@ -520,8 +520,8 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
     in classifica (`squadra` in `livree.js`). Menta = Lionspeed GP (Spa 2026), Azzurra = Manthey 1st Phorm e Binottodames = Iron Dames (WEC
     2025), Argento = Manthey DK Engineering col 91 e The Bend Manthey col 92 (Le Mans 2026), Gialla = Manthey DK Engineering e Nera = The Bend Manthey (WEC
     2026), Arancio = Manthey (Petit Le Mans 2026), Viola = Team Project 1 (WEC 2020), Pennellate = Team Project 1 (Le Mans 2019), Quattro elementi =
-    Prospeed Competition (Le Mans 2014), Rossa col drago = Absolute Racing (Macao 2024). Manca solo la Seb: **non è inventata** (il proprietario, 2
-    gennaio 2027), nel menu sta in «Altre squadre» e nella stanza è «n. 5». Riscontri e scarti in `docs/squadre-gt-world.md`. Hypercar: Ferrari AF Corse (51, 50), AF Corse (83), Aston Martin THOR Team, Toyota Racing. Nel codice e qui
+    Prospeed Competition (Le Mans 2014), Rossa col drago = Absolute Racing (Macao 2024). La Seb (5 e 6) è la **nostra, personalizzata:
+    Scuderia Binotto** (deciso dal proprietario, 2 gennaio 2027), senza gara né anno. Riscontri e scarti in `docs/squadre-gt-world.md`. Hypercar: Ferrari AF Corse (51, 50), AF Corse (83), Aston Martin THOR Team, Toyota Racing. Nel codice e qui
     sotto le livree si chiamano ancora col nome vecchio; sulle auto resta scritto BINOTTO, niente marchi veri.
   - **Squadra, poi le sue livree con l'anno** (il proprietario, 2 gennaio 2027: «se sono degli anni passati crea sotto menù nel relativo team»): nel
     GT World e nel WEC (nell'IMSA quando le squadre saranno più d'una) prima si tocca la squadra, sotto compaiono le sue livree con gara e anno («Macao 2024»), poi il numero. Tornando su una squadra si ritrova
@@ -710,13 +710,14 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 
 ## Menu con le categorie (30 dicembre 2026, simulazione approvata dal proprietario)
 
-- **Quattro categorie in alto** (il proprietario, 2 gennaio 2027, l'IMSA per ultima; prima erano GT3, Prototipi e Auto di serie), ognuna con le sue auto e le sue livree:
+- **Cinque categorie in alto** (il proprietario, 2 gennaio 2027, IMSA e Personale per ultime; prima erano GT3, Prototipi e Auto di serie), ognuna con le sue auto e le sue livree:
   - **WEC:** Ferrari 499P, la gialla, Aston Martin Valkyrie, Toyota TR010 e la Porsche GT3 con le otto livree che hanno corso
     nel mondiale o a Le Mans, negli anni (Manthey, Iron Dames, Team Project 1, Prospeed).
-  - **GT World:** la Porsche GT3 con le altre tre livree (Lionspeed GP, Absolute Racing e la 5), niente prototipi. Le squadre vere e quelle che mancano: `docs/squadre-gt-world.md`.
+  - **GT World:** la Porsche GT3 con Lionspeed GP e Absolute Racing, niente prototipi. Le squadre vere e quelle che mancano: `docs/squadre-gt-world.md`.
   - **IMSA** (campionato americano): per ora la Porsche GT3 della Manthey del Petit Le Mans 2026 (Arancio 11 e 14). Le livree che mancano, dalla Rexy in
     giù: `docs/squadre-gt-world.md`.
   - **Auto di serie:** Muscle car, Berlina, Utilitaria, Furgone.
+  - **Personale:** la Porsche GT3 della Scuderia Binotto, 5 e 6.
 
   Poi l'auto, la livrea, il **numero** (due per livrea; solo la Ferrari gialla 83 è da sola, come nel vero), la pista e «Gioca». L'auto scelta si vede in
   grande con peso, trazione e marce. Ogni categoria ricorda la sua ultima auto e livrea. Dove la livrea è una sola la fila non c'è.

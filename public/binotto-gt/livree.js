@@ -7,12 +7,11 @@
 const BIANCHI = [0.86, 0.93, 1];
 // La GT: ogni livrea ha due auto, con due numeri (il proprietario, 2 gennaio 2027). La prima si chiama come la livrea, la seconda
 // <id>-<numero>. I numeri sono tutti diversi, anche da quelli delle hypercar. Quelle che hanno corso
-// nel mondiale di durata o a Le Mans stanno nel WEC, quelle del campionato americano nell'IMSA, le altre nel GT World: classe è la categoria del menu (CLASSI in veicoli.js)
+// nel mondiale di durata o a Le Mans stanno nel WEC, quelle del campionato americano nell'IMSA, la nostra in Personale, le altre nel GT World: classe è la categoria del menu (CLASSI in veicoli.js)
 // squadra: nel menu, nella stanza e in classifica si legge il nome della squadra, non il colore (il proprietario, 2 gennaio 2027): quella
 // vera da cui viene la livrea, nel WEC una per numero. gara: dove e in che anno correva così; nel menu le livree stanno dentro la
 // loro squadra (gruppo, se il nome di quell'anno è più lungo), con l'anno sotto la foto. Riscontri in
-// docs/squadre-gt-world.md; una livrea di cui non si è ancora trovata la squadra sta sotto ALTRE
-export const ALTRE = 'Altre squadre';
+// docs/squadre-gt-world.md. La Seb è nostra (Scuderia Binotto), senza gara, nella categoria Personale
 const PORSCHE = [
   { id: 'menta', squadra: 'Lionspeed GP', gara: 'Spa 2026', numeri: [46, 47], fari: BIANCHI },
   {
@@ -93,7 +92,7 @@ const PORSCHE = [
     numeri: [38, 37],
     fari: BIANCHI
   },
-  { id: 'seb', numeri: [5, 6], fari: [1, 0.22, 0.18] }
+  { id: 'seb', squadra: 'Scuderia Binotto', classe: 'personale', numeri: [5, 6], fari: [1, 0.22, 0.18] }
 ];
 export const LIVREE = PORSCHE.flatMap(({ numeri, squadra, ...l }) =>
   numeri.map((numero, i) => ({
@@ -134,20 +133,20 @@ export const numeriDi = id => {
     L = livreeDi(autoDiLivrea(id));
   return L.filter(l => di(l) === di(L.find(k => k.id === id)));
 };
-// le squadre di una carta, ognuna con le sue livree (gli id, due per livrea): il primo giro di scelta del menu; in fondo ALTRE
+// le squadre di una carta, ognuna con le sue livree (gli id, due per livrea): il primo giro di scelta del menu
 export const gruppoDi = id => {
   const l = livreaDa(id);
-  return l.gruppo ?? l.squadra ?? ALTRE;
+  return l.gruppo ?? l.squadra;
 };
 export const squadreDi = livree => {
   const S = new Map();
   for (const id of livree) S.set(gruppoDi(id), [...(S.get(gruppoDi(id)) ?? []), id]);
-  return [...S].sort(([a], [b]) => (a === ALTRE) - (b === ALTRE));
+  return [...S];
 };
-// sotto la foto di una livrea: gara e anno, o il numero se la squadra non si sa; le hypercar hanno solo la squadra
-export const sottoLivrea = ({ squadra, gara, numero }) => gara ?? squadra ?? 'N. ' + numero;
-// chi corre, per la stanza e la classifica: «Lionspeed GP 46», o «n. 5»
-export const chiCorre = ({ squadra, numero }) => (squadra ?? 'n.') + ' ' + numero;
+// sotto la foto di una livrea: gara e anno; la nostra e le hypercar hanno solo la squadra
+export const sottoLivrea = ({ squadra, gara }) => gara ?? squadra;
+// chi corre, per la stanza e la classifica: «Lionspeed GP 46»
+export const chiCorre = ({ squadra, numero }) => squadra + ' ' + numero;
 // le carte del menu per un veicolo: la GT una per categoria, con tutte le sue livree; le hypercar una per squadra
 export const schedeDi = auto => {
   const S = new Map();
