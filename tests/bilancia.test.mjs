@@ -45,6 +45,7 @@ const MODELLI = {
   'binotto-gt/models/f499.glb': 1,
   'binotto-gt/models/valkyrie.glb': 1.2,
   'binotto-gt/models/toyota.glb': 1.3,
+  'binotto-gt/models/genesis.glb': 1.7,
   'lobby3d/models/poker.glb': 1.65,
   'lobby3d/models/roulette.glb': 1.25,
   'lobby3d/models/freccette.glb': 0.83,
