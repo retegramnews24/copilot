@@ -350,11 +350,11 @@ export const VEICOLI = {
       [5200, 795],
       [6300, 790],
       [7200, 735],
-      [8000, 640]
+      [8100, 630]
     ],
-    limitatore: 8000, // stima: la squadra non dice a quanto arriva
+    limitatore: 8100, // misurato sul suono di un filmato ufficiale a Le Mans: lì cambia
     rapporti: [2.35, 1.92, 1.6, 1.35, 1.15, 0.98, 0.84],
-    finale: 3.63,
+    finale: 3.74, // a 330 km/h quasi 8.000 giri, come nel filmato
     cambiata: 0.08,
     frenata: 1.6,
     molle: { affonda: 0.016, piega: 0.018, becco: 4.8, rollio: 5, smorza: 0.6 },

@@ -233,7 +233,7 @@ export function buildGTCabinets({ scene, spots, solid, app }) {
     if (!base && !circuiti) {
       if (!chiesti) {
         chiesti = true;
-        import('../binotto-gt/circuiti.js?v=00201d024a').then(
+        import('../binotto-gt/circuiti.js?v=b5eb3660d1').then(
           m => (circuiti = m),
           () => (chiesti = false)
         );

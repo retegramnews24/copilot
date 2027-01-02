@@ -12,7 +12,7 @@ import {
   schedeDi,
   squadreDi
 } from './livree.js?v=49d3fe3557';
-import { CLASSI, VEICOLI } from './veicoli.js?v=fa36e7ca70';
+import { CLASSI, VEICOLI } from './veicoli.js?v=038a66da9b';
 
 const $ = id => document.getElementById(id);
 // una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)

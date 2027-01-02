@@ -185,10 +185,11 @@ giochi).
     diventate un disegno (`textures/genesis-fughe.png`, lo fa l'esportazione) messo sopra la livrea nelle immagini del gioco; il tessuto delle
     imbottiture diventa tinta unita. Script `genesis_esporta.py`, `genesis_disegni_gioco.py`, `genesis_mostra_leggera.py`; nel suo Blender
     `genesis-gmr001/mostra_leggera.py`. **Nel gioco (2 gennaio 2027)**, codice `genesis`, su `staging`:
-    menu, livree, guida coi dati veri, cruscotto e radar vivi, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Manca il suono
-    vero:** quello di adesso è calcolato e provvisorio. Da provare dal proprietario, anche sul telefono vero.
+    menu, livree, guida coi dati veri, cruscotto e radar vivi, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Suono vero
+    fatto (2 gennaio 2027), da approvare:** un V8 ad albero piatto registrato davvero, portato su giri e note misurati su un filmato ufficiale
+    a bordo a Le Mans (`blender/genesis_voce.py`); cambia a 8.100 giri. Da provare dal proprietario, anche sul telefono vero.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
-      dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi da trovare: 9.000 lo dice solo NamuWiki.
+      dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi: 9.000 lo dice solo NamuWiki, nel filmato ufficiale cambia a circa 8.100.
     - La livrea arancio è uscita a Le Mans 2026 e nelle foto ufficiali c'è anche dopo; a inizio stagione era argento scuro e arancio. La 2027 non è uscita.
     - Suono: serve la registrazione di un V8 biturbo vero con licenza libera; ordine di scoppio da trovare.
   - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce); Cadillac solo nella forma 2023 (più d'una,

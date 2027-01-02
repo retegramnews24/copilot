@@ -77,10 +77,14 @@ for (const [k, gas] of [
   pulita(registraMotore(V6, V6.regimi.at(-1), 1, FS, 0.6), 'V6 a 90° di riserva');
 }
 {
-  // la Genesis: V8 biturbo, per ora calcolato
-  const V8 = MOTORI[VEICOLI.genesis.motore];
+  // la Genesis: V8 biturbo ad albero piatto, otto scoppi regolari, e gli anelli arrivano fino al limitatore
+  const V8 = MOTORI[VEICOLI.genesis.motore],
+    serie = Object.keys(V8.registrato);
+  assert.deepEqual(serie, ['genesis', 'genesis-bordo'], 'prima da fuori, poi a bordo');
+  for (const s of serie)
+    assert.ok(Math.max(...V8.registrato[s].map(p => p[0])) >= VEICOLI.genesis.limitatore, s);
   assert.ok(V8.turbo && V8.angoli.length === 8 && V8.regimi.at(-1) >= VEICOLI.genesis.limitatore);
-  pulita(registraMotore(V8, V8.regimi.at(-1), 1, FS, 0.6), 'V8 biturbo');
+  pulita(registraMotore(V8, V8.regimi.at(-1), 1, FS, 0.6), 'V8 biturbo di riserva');
 }
 const S = x => sibili({ V: 60, giri: 6000, gas: 0, freno: 0, spinta: 0, ...x });
 assert.ok(S({ freno: 1 }).elettrico.g > 5 * S({}).elettrico.g, 'frenando ricarica: fischia');

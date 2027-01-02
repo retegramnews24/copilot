@@ -648,10 +648,15 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
     l'origine è il baricentro. Quote dalla guida di abuhossain844, CC BY 4.0 (`blender/genesis_LICENZA.md`): l'autore resta nei Crediti.
   - **Tempi** (calcolati come sopra): Spa 1:59,2 (vero 2:01,8 nel 2026), Bahrain 1:46,8, Fuji 1:28,3, Le Mans 3:18,3 (vero 3:23,1 nel 2026). Nel vero,
     dalle qualifiche 2026 su Wikipedia, la migliore Genesis contro la migliore Ferrari: Imola +1,3% (debutto), Spa +0,6%, Le Mans -0,1%, Austin +0,4%,
-    Barcellona -0,7% (in pole). Dopo il debutto in media sono pari: qui è lo 0,12-0,17% più lenta. Punta 332 km/h, 0-200 in 6,9 s. Fuji 2026 senza
+    Barcellona -0,7% (in pole). Dopo il debutto in media sono pari: qui è lo 0,12-0,17% più lenta. Punta 331 km/h, 0-200 in 6,9 s. Fuji 2026 senza
     qualifica (maltempo); per il Bahrain 2026 tempi non trovati.
-  - **Limitatore** a 8.000 giri: stima, la squadra non lo dice.
-  - **Suono provvisorio** (`v8t` in `motori.js`): calcolato. Va rifatto da una registrazione vera di un V8 biturbo con licenza libera.
+  - **Limitatore** a 8.100 giri e settima a quasi 8.000 in fondo al rettilineo: letti sul suono del filmato ufficiale «First Le Mans, first
+    finish» (newsroom.genesis.com), ripresa da bordo a Le Mans. La squadra non dice il numero.
+  - **Suono** (`v8t` in `motori.js`, file `suoni/genesis-*.mp3` e `genesis-bordo-*.mp3`, fatti da `blender/genesis_voce.py`): da un V8 ad albero
+    piatto registrato davvero sotto sforzo, «ferrari355underhood4.mp3» di enginemusic (freesound.org/s/43484, CC BY 3.0, autore nei
+    Crediti). Giri, note e timbro a bordo sono misurati sullo stesso filmato, a 7.900 giri: comanda la nota di una bancata (2 volte i giri), il resto
+    sta 8-20 dB sotto; da lì si capisce l'albero piatto. **Stimati:** il suono da fuori, i giri bassi e il rilascio, che nel filmato non si sentono puliti.
+    Il filmato è solo un metro: non sta nel repo né nel gioco. La voce calcolata resta di riserva.
   - **Cruscotto:** schermo e 10 lucine sul volante, Racelogic e radar posteriore, come la Toyota.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
 - **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.

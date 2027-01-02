@@ -318,16 +318,51 @@ export const MOTORI = {
     scoppietta: 0.9,
     corsa: true
   },
-  // la Genesis: V8 biturbo di 3,2 litri fatto con due quattro cilindri da rally. Provvisorio: calcolato, in attesa di una registrazione vera
   v8t: {
     nome: 'V8 biturbo',
+    // un V8 ad albero piatto registrato davvero sotto sforzo, portato su giri, note e timbro misurati sulla Genesis: prima da fuori,
+    // poi a bordo (docs/binotto-gt.md). Quella calcolata qui sotto è la riserva, se non si scarica
+    registrato: {
+      genesis: [
+        [1900, 1, 3.031587],
+        [2900, 1, 2.97932],
+        [3900, 1, 3.015374],
+        [4900, 1, 2.987755],
+        [5800, 1, 3],
+        [6600, 1, 3],
+        [7400, 1, 3],
+        [8100, 1, 2.992585],
+        [1900, 0, 3.031587],
+        [3000, 0, 3],
+        [4300, 0, 3.013946],
+        [5600, 0, 3],
+        [6900, 0, 2.991315],
+        [8100, 0, 2.992585]
+      ],
+      'genesis-bordo': [
+        [1900, 1, 3.031587],
+        [2900, 1, 2.97932],
+        [3900, 1, 3.015374],
+        [4900, 1, 2.987755],
+        [5800, 1, 3],
+        [6600, 1, 3],
+        [7400, 1, 3],
+        [8100, 1, 2.992585],
+        [1900, 0, 3.031587],
+        [3000, 0, 3],
+        [4300, 0, 3.013946],
+        [5600, 0, 3],
+        [6900, 0, 2.991315],
+        [8100, 0, 2.992585]
+      ]
+    },
     diversi: 0.2,
     angoli: Array.from({ length: 8 }, (_, i) => i / 8),
     banco: Array.from({ length: 8 }, (_, i) => i % 2),
     vivo: 0.22,
     lungo: 2.6,
     torna: 0.38,
-    regimi: [1500, 2300, 3200, 4200, 5200, 6200, 7100, 8000],
+    regimi: [1500, 2300, 3200, 4200, 5200, 6200, 7200, 8100],
     tubi: [1, 1.2],
     sbuffo: 0.003,
     ruvido: 0.42,
