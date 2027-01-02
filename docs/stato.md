@@ -160,7 +160,7 @@ giochi).
     **Nel gioco (2 gennaio 2027)**, codice `toyota`, su `staging`: menu, livree, guida coi dati veri, cruscotto e radar vivi, tetto metallizzato, record,
     corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Suono approvato dal proprietario (2 gennaio 2027), non toccarlo:** parte da un V6
     a 90° registrato davvero (`blender/toyota_voce.py`); il timbro è una stima, perché non c'è una registrazione libera della Toyota vera.
-  - **Quarta hypercar, in corso (2 gennaio 2027): Genesis GMR-001, 17 e 19** (numeri confermati per il 2027). Guida: «Genesis gmr-001» di abuhossain844 su
+  - **Quarta hypercar, finita (2 gennaio 2027): Genesis GMR-001, 17 e 19** (numeri confermati per il 2027). Guida: «Genesis gmr-001» di abuhossain844 su
     Sketchfab (CC BY 4.0, autore da citare nei Crediti, `blender/genesis_LICENZA.md`). **La livrea grigia della guida non si usa** (detto dal proprietario):
     è quella vera del 2026, dalle foto: muso giallo-arancio, poi arancio, rosso, rosso scuro in coda; ala, paratie e pinna in carbonio; lettere coreane
     grandi; scritte arancio sulla 17, bianche sulla 19; marchi sostituiti dai nostri. **Fatta la carrozzeria** con i colori di base: `blender/genesis_build.py`
@@ -186,14 +186,25 @@ giochi).
     imbottiture diventa tinta unita. Script `genesis_esporta.py`, `genesis_disegni_gioco.py`, `genesis_mostra_leggera.py`; nel suo Blender
     `genesis-gmr001/mostra_leggera.py`. **Nel gioco (2 gennaio 2027)**, codice `genesis`, su `staging`:
     menu, livree, guida coi dati veri, cruscotto e radar vivi, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Suono vero
-    fatto (2 gennaio 2027), da approvare:** un V8 ad albero piatto registrato davvero, portato su giri e note misurati su un filmato ufficiale
+    fatto e approvato dal proprietario (2 gennaio 2027), non toccarlo:** un V8 ad albero piatto registrato davvero, portato su giri e note misurati su un filmato ufficiale
     a bordo a Le Mans (`blender/genesis_voce.py`); cambia a 8.100 giri. Da provare dal proprietario, anche sul telefono vero.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi: 9.000 lo dice solo NamuWiki, nel filmato ufficiale cambia a circa 8.100.
     - La livrea arancio è uscita a Le Mans 2026 e nelle foto ufficiali c'è anche dopo; a inizio stagione era argento scuro e arancio. La 2027 non è uscita.
-    - Suono: serve la registrazione di un V8 biturbo vero con licenza libera; ordine di scoppio da trovare.
-  - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce); Cadillac solo nella forma 2023 (più d'una,
-    CC BY, circa 440.000 facce). McLaren e Ford: ancora nessuna.
+  - **Regola (il proprietario, 2 gennaio 2027): per ogni hypercar si controlla sempre se corre anche nell'IMSA, e in fondo al lavoro, dopo le livree del
+    WEC, si fanno pure quelle.** Situazione: Valkyrie 23 già fatta; Cadillac 10, 40 e 31; Genesis annunciata nell'IMSA dal 2027, numeri e livree da
+    controllare quando escono; Ferrari e Toyota non risultano. BMW, McLaren e Ford: da controllare quando si fanno.
+  - **Quinta hypercar, appena scelta (2 gennaio 2027): Cadillac V-Series.R**, WEC 12 e 38 (Hertz Team JOTA), poi IMSA 10 e 40 (Wayne Taylor Racing) e 31
+    (Action Express, Whelen). Per ora solo ricerca, manca la guida.
+    - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
+      basse. Una guida del 2023 vale per abitacolo e proporzioni; muso, passaruota, coda e ala vanno rifatti dalle foto 2026.
+    - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), la scarica
+      il proprietario. Forma 2023. Scartata «2023 - 2026» di supranakamura: forma vecchia, senza ruote. Nessuna guida libera del 2026.
+    - **Foto ufficiali 2026** su fiawec.com («Lynn dreaming of it all with updated Cadillac»): tre da studio, 12 e 38. Livrea oro chiaro e nero, riga rossa sul muso,
+      pannelli col numero rossi; la 12 ha specchietti e bordi di ala e pinna rossi, la 38 specchietti neri e bordi gialli. La 2027 non risulta uscita.
+    - Motore (Wikipedia): LMC55R, V8 a 90° aspirato di 5,5 litri, albero a croce, massimo 8.800 giri. 7 marce. Passo 3.148, lunga 4.990, larga
+      1.996 mm (waynetaylorracing.com). Suono: serve la registrazione libera di un V8 aspirato ad albero a croce.
+  - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce). McLaren e Ford: ancora nessuna.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
