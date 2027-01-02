@@ -513,7 +513,7 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Copia per il gioco:** `blender/gt_nuova_esporta.py` (il comando è in cima al file) scrive `gt.glb`, con due versioni:
   da vicino circa 150.000 triangoli, da lontano circa 23.000 (nomi con `_lontana`). `modelli.js` passa dall'una all'altra a
   14, 22 o 30 metri secondo il dettaglio grafico (`METRI`), per ogni telecamera.
-- **Livree** (30 dicembre 2026): dodici, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
+- **Livree** (30 dicembre 2026; squadre vere del 2026 dalla notte del 2 gennaio 2027): trentatré, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
   fila di foto sotto l'auto (solo con la GT; anche in pausa, dove l'auto si vede da fuori; col pad e le frecce destra e sinistra). La
   scelta resta sul dispositivo (`binotto-gt-livrea`).
   - **Nomi delle squadre, non dei colori** (il proprietario, 2 gennaio 2027: «Manthey, AF Corse, non il nome del colore»): nel menu, nella stanza e
@@ -524,14 +524,26 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
     Scuderia Binotto** (deciso dal proprietario, 2 gennaio 2027), senza gara né anno. Riscontri e scarti in `docs/squadre-gt-world.md`. Hypercar: Ferrari AF Corse (51, 50), AF Corse (83), Aston Martin THOR Team, Toyota Racing. Nel codice e qui
     sotto le livree si chiamano ancora col nome vecchio; sulle auto resta scritto BINOTTO, niente marchi veri.
   - **Squadra, poi le sue livree con l'anno** (il proprietario, 2 gennaio 2027: «se sono degli anni passati crea sotto menù nel relativo team»): nel
-    GT World e nel WEC (nell'IMSA quando le squadre saranno più d'una) prima si tocca la squadra, sotto compaiono le sue livree con gara e anno («Macao 2024»), poi il numero. Tornando su una squadra si ritrova
-    l'ultima livrea scelta lì. Una livrea nuova di una squadra che c'è già: basta `squadra`, `gara` (ed eventualmente `gruppo`) in `livree.js`.
+    GT World, nel WEC e nell'IMSA prima si tocca la squadra, sotto compaiono le sue livree con gara e anno («Macao 2024»), poi il numero. Tornando su una squadra si ritrova
+    l'ultima livrea scelta lì. Con più di sette squadre (GT World) i bottoni stanno in tre file che scorrono di lato, due col telefono di traverso. Una livrea nuova di una squadra che c'è già: basta `squadra`, `gara` (ed eventualmente `gruppo`) in `livree.js`.
   - **Due numeri per livrea** (il proprietario, 2 gennaio 2027): sotto la fila delle livree si tocca il numero. Menta 46 e 47, Azzurra 93 e 94,
     Binottodames 85 e 86, Argento 91 e 92, Nera 39 e 41, Arancio 11 e 14, Gialla 16 e 18, Viola 57 e 58, Rossa col drago 25 e 26, Quattro elementi
-    75 e 76, Pennellate 38 e 37, Seb 5 e 6. Tutti diversi tra loro e da quelli delle hypercar. L'Azzurra aveva il 92: è diventata 93 perché il 92 è
+    75 e 76, Pennellate 38 e 37, Seb 5 e 6: queste dodici tutte diverse tra loro e dalle hypercar. Le squadre vere del 2026 (sotto) hanno il **numero vero** e
+    un secondo numero per l'amico; lo stesso numero può tornare in un'altra categoria, mai nella stessa (il proprietario, 2 gennaio 2027). L'Azzurra aveva il 92: è diventata 93 perché il 92 è
     la compagna vera dell'Argento nel WEC. La Gialla aveva il 19: è diventata 16 all'arrivo della Genesis (17 e 19).
     La seconda auto ha codice `<livrea>-<numero>` (`menta-47`) e disegni suoi in `livree/`; cambiano solo i punti attorno ai numeri (`NUMERI` e
     `colora_numero` in `gt_livree.py`), il resto è identico al disegno approvato.
+  - **Squadre vere del 2026** (il proprietario, 2 gennaio 2027: «controlla quali livree e in quali campionati mancano e li creiamo tutte»), disegnate
+    guardando le foto delle gare; tra parentesi il secondo numero. Sulle auto resta scritto BINOTTO, BINOTTOLAND e SBINNO.
+    - **IMSA:** AO Racing 77 «Rexy» il dinosauro verde (78) e 177 «Roxy» rosa (178), Manthey 911 «Grello» (910), Manthey 1st Phorm 912 (913), Wright
+      Motorsports 120 (121), Mühlner 123 (124: la stessa della GT Europe, coi cartelli verdi americani) e la Aston Martin Valkyrie 23 (24).
+    - **GT World, GT Europe 2026:** Boutsen VDS 2 (3) e 10 (12), Car Collection 8 (88), Pure Rxcing 9 (99), Schumacher CLRT 22 (23), Razoon 914 e 41, Dinamic
+      GT 54 e 55 (coppie vere, uguali), Tsunami RT 79 (80), High Class Racing 86 (87) e 269 (268), Lionspeed GP 89 (90), Herberth 91 (92), Ziggo Sport –
+      Tempesta 93 (95), Mühlner 123 (124), Rutronik 97 (98).
+    - **Manca la RS1 28** (IMSA): nessuna sua foto nei siti che si possono leggere, e non si inventa.
+    - **Blender:** stanno in `blender/gt_livree_gare.py`, che `gt_livree.py` carica da solo. I disegni grandi (8192) **non sono nel repo**: si rifanno con
+      `disegna_livrea('<nome>')` prima di `gt_livree_gioco.py`. La Valkyrie 23: `blender/valkyrie_imsa_livrea.py` (python, senza Blender), che
+      ricolora il disegno della 007.
   - **Nelle corse** la fila sta nella stanza: ognuno la sua, si cambia fino al via (e tra una gara e l'altra), **la stessa al
     massimo a due piloti** (il proprietario, 30 dicembre 2026), uno per numero. Decide il server: chi entra dice la preferita (`l` nel
     collegamento) e, se quel numero è già preso, ha l'altro numero della stessa livrea, poi la prima libera dell'elenco; numeri e livree presi si vedono spenti, «già presa». Chi cade in
@@ -542,7 +554,7 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
     del menu), poi l'auto tiene quello che ha; quelli non più usati si liberano.
   - Peso: all'avvio solo la menta (`models/gt-livrea-menta.webp`); le altre in `livree/`, fuori da `giochi-avvio.js`: 0,3-1,5 MB sul
     computer, `-piccola` 0,1-0,5 MB sul telefono, `-foto` 10 KB per il menu.
-  - Una livrea nuova: voce in `LIVREE` e in `NUMERI` di `blender/gt_livree.py`, disegno grande in `blender/textures/`, poi
+  - Una livrea nuova: una riga nell'elenco in fondo a `blender/gt_livree_gare.py` (le prime dodici: `LIVREE` e `NUMERI` di `gt_livree.py`), disegno grande in `blender/textures/`, poi
     `blender/gt_livree_gioco.py` fa i file per il gioco, infine la voce in `livree.js`. Controlla `tests/binotto-gt-livree.test.mjs`.
 - **Pezzi in più** rispetto agli altri veicoli: `carbonio`, `cromature`, `spie` (schermo e tasti, accesi anche di notte),
   `cerchio_…` attaccato alla gomma, `pinza_…` che sterza ma non gira.
@@ -722,11 +734,11 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 ## Menu con le categorie (30 dicembre 2026, simulazione approvata dal proprietario)
 
 - **Cinque categorie in alto** (il proprietario, 2 gennaio 2027, IMSA e Personale per ultime; prima erano GT3, Prototipi e Auto di serie), ognuna con le sue auto e le sue livree:
-  - **WEC:** Ferrari 499P, la gialla, Aston Martin Valkyrie, Toyota TR010 e la Porsche GT3 con le otto livree che hanno corso
+  - **WEC:** Ferrari 499P, la gialla, Aston Martin Valkyrie, Toyota TR010, Genesis GMR-001 e la Porsche GT3 con le otto livree che hanno corso
     nel mondiale o a Le Mans, negli anni (Manthey, Iron Dames, Team Project 1, Prospeed).
-  - **GT World:** la Porsche GT3 con Lionspeed GP e Absolute Racing, niente prototipi. Le squadre vere e quelle che mancano: `docs/squadre-gt-world.md`.
-  - **IMSA** (campionato americano): per ora la Porsche GT3 della Manthey del Petit Le Mans 2026 (Arancio 11 e 14). Le livree che mancano, dalla Rexy in
-    giù: `docs/squadre-gt-world.md`.
+  - **GT World:** la Porsche GT3 con quattordici squadre e sedici livree («Squadre vere del 2026», sopra), niente prototipi. Le auto che mancano: `docs/squadre-gt-world.md`.
+  - **IMSA** (campionato americano): la Aston Martin Valkyrie 23 e la Porsche GT3 con Manthey, AO Racing, Wright e Mühlner. Manca solo la RS1 28.
+    La Valkyrie sta quindi in due categorie, ognuna con la sua livrea.
   - **Auto di serie:** Muscle car, Berlina, Utilitaria, Furgone.
   - **Personale:** la Porsche GT3 della Scuderia Binotto, 5 e 6.
 
@@ -736,7 +748,7 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 - **In pausa** le stesse scelte stanno nel riquadro stretto: le categorie si sfogliano soltanto, l'auto cambia (e il giro riparte)
   toccando la sua carta. In corsa il menu sta nella stanza, per tutti («Ognuno la sua auto»).
 - **Comandi** e **Crediti** sono voci da aprire, in fondo al menu. I crediti devono restare.
-- **Codice:** `menu-auto.js`; categorie (`CLASSI`) in `veicoli.js`, e per la Porsche `classe` di ogni livrea in `livree.js`. Foto delle auto di serie in `public/binotto-gt/foto/`, quelle grandi delle
+- **Codice:** `menu-auto.js`; categorie (`CLASSI`) in `veicoli.js`, e per la Porsche e la Valkyrie `classe` di ogni livrea in `livree.js`. Foto delle auto di serie in `public/binotto-gt/foto/`, quelle grandi delle
   livree in `livree/<id>-grande.webp` (si scaricano quando servono): si fanno con `anteprima/_prova-gt-foto.html`.
 - **Livree:** la fila («Livree», qui sopra) ha una foto per livrea e sta sotto l'auto; toccandone una cambia l'auto in grande. **Una livrea nuova** vuole
   anche le foto grandi dei suoi due numeri. **Un'auto nuova:** in fondo a `VEICOLI`, in una categoria di

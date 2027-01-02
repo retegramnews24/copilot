@@ -30,6 +30,13 @@ const nomi = [...elenco.slice(0, elenco.indexOf('\n}\n')).matchAll(/^ {4}'(\w+)'
 // due auto per livrea, coi numeri scritti nei disegni (NUMERI in gt_livree.py)
 const numeri = blender.slice(blender.indexOf('\nNUMERI = {'));
 const coppie = [...numeri.slice(0, numeri.indexOf('\n}\n')).matchAll(/'(\w+)': \('(\d+)', '(\d+)'\)/g)];
+// le squadre vere della stagione 2026 stanno in un file a parte: nome, titolo, numero, secondo numero
+const gare = readFileSync(new URL('../blender/gt_livree_gare.py', import.meta.url), 'utf8');
+for (const m of gare.matchAll(/\('(\w+)', '(?:[^'\\]|\\.)+', '(\d+)', '(\d+)', \(/g)) {
+  nomi.push(m[1]);
+  coppie.push(m);
+}
+assert.equal(nomi.length, 33);
 assert.deepEqual(
   coppie.map(m => m[1]),
   nomi
@@ -61,7 +68,9 @@ assert.equal(livreaDa('chissà').id, LIVREA_BASE);
 // ogni livrea è di un'auto sola, e con quelle di un'altra auto si ha la prima della propria
 const tutte = Object.values(LIVREE_DI).flat();
 assert.equal(new Set(tutte.map(l => l.id)).size, tutte.length);
-assert.equal(new Set(tutte.map(l => String(l.numero))).size, tutte.length, 'due auto con lo stesso numero');
+// un numero vero può tornare in un'altra categoria, mai nella stessa
+const numeriIn = tutte.map(l => `${l.classe ?? 'wec'} ${l.numero}`);
+assert.equal(new Set(numeriIn).size, tutte.length, 'due auto con lo stesso numero nella stessa categoria');
 // nel menu si legge la squadra, mai il colore
 for (const { id, coppia, squadra, gara } of tutte) {
   assert.ok(squadra, id);
@@ -72,10 +81,27 @@ for (const { id, coppia, squadra, gara } of tutte) {
 const squadreIn = c =>
   squadreDi(LIVREE.filter(l => l.classe === c).map(l => l.id)).map(([s, L]) => [s, L.length / 2]);
 assert.deepEqual(squadreIn('gtworld'), [
-  ['Lionspeed GP', 1],
-  ['Absolute Racing', 1]
+  ['Lionspeed GP', 2],
+  ['Absolute Racing', 1],
+  ['Mühlner Motorsport', 1],
+  ['Boutsen VDS', 2],
+  ['Car Collection Motorsport', 1],
+  ['Pure Rxcing', 1],
+  ['Schumacher CLRT', 1],
+  ['Razoon – more than racing', 1],
+  ['Dinamic GT', 1],
+  ['Tsunami RT', 1],
+  ['High Class Racing', 2],
+  ['Herberth Motorsport', 1],
+  ['Ziggo Sport – Tempesta Racing', 1],
+  ['Rutronik Racing', 1]
 ]);
-assert.deepEqual(squadreIn('imsa'), [['Manthey', 1]]);
+assert.deepEqual(squadreIn('imsa'), [
+  ['Manthey', 3],
+  ['AO Racing', 2],
+  ['Wright Motorsports', 1],
+  ['Mühlner Motorsport', 1]
+]);
 assert.deepEqual(squadreIn('personale'), [['Scuderia Binotto', 1]]);
 assert.deepEqual(squadreIn('wec'), [
   ['Manthey', 4],
@@ -98,8 +124,9 @@ assert.deepEqual(
 );
 assert.deepEqual(
   livreeDi('valkyrie').map(l => l.numero),
-  ['007', '009']
+  ['007', '009', 23, 24]
 );
+assert.equal(sottoLivrea(livreaDa('valkyrie-23')), 'IMSA 2026');
 assert.deepEqual(
   livreeDi('toyota').map(l => l.numero),
   [7, 8]
@@ -126,7 +153,10 @@ assert.deepEqual(
 );
 assert.deepEqual(
   schedeDi('valkyrie').map(s => s.livree),
-  [['valkyrie-007', 'valkyrie-009']]
+  [
+    ['valkyrie-007', 'valkyrie-009'],
+    ['valkyrie-23', 'valkyrie-24']
+  ]
 );
 assert.deepEqual(
   schedeDi('toyota').map(s => s.livree),
@@ -141,7 +171,7 @@ const [mondo, wec, imsa, nostra] = ['gtworld', 'wec', 'imsa', 'personale'].map(c
   schedeDi('gt').filter(s => s.classe === c)
 );
 const delWec = l => /^(WEC|Le Mans) /.test(l.gara ?? '');
-const americana = l => /^Petit Le Mans /.test(l.gara ?? '');
+const americana = l => /^(Petit Le Mans|IMSA) /.test(l.gara ?? '');
 assert.deepEqual(
   [wec, imsa, nostra, mondo].map(S => S.map(s => s.livree)),
   [delWec, americana, l => !l.gara, l => l.gara && !delWec(l) && !americana(l)].map(f => [

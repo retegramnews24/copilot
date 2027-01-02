@@ -25,14 +25,15 @@ assert.deepEqual(ELENCO_VEICOLI, [
 ]);
 assert.ok(veicoloEsiste('furgone') && !veicoloEsiste('toString') && !veicoloEsiste(3));
 assert.equal(nomeVeicolo('nave'), 'Porsche GT3');
-// il menu: ogni veicolo ha la sua categoria, se no non si potrebbe scegliere; la GT sta in quattro, tutte tranne le auto di serie
+// il menu: ogni veicolo ha la sua categoria, se no non si potrebbe scegliere; la GT sta in quattro, tutte tranne le auto di serie, la Valkyrie anche nell'IMSA
 assert.deepEqual(
   Object.values(CLASSI)
     .flatMap(c => c.auto)
     .sort(),
-  [...ELENCO_VEICOLI, 'gt', 'gt', 'gt'].sort()
+  [...ELENCO_VEICOLI, 'gt', 'gt', 'gt', 'valkyrie'].sort()
 );
-for (const c of ['gtworld', 'imsa', 'personale']) assert.deepEqual(CLASSI[c].auto, ['gt']);
+for (const c of ['gtworld', 'personale']) assert.deepEqual(CLASSI[c].auto, ['gt']);
+assert.deepEqual(CLASSI.imsa.auto, ['valkyrie', 'gt']);
 assert.deepEqual(
   ELENCO_VEICOLI.filter(veloce),
   ['f499', 'valkyrie', 'toyota', 'genesis'],

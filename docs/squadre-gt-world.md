@@ -1,17 +1,17 @@
 # Squadre del GT World Challenge: numeri, livree e cosa manca
 
 Richiesta del proprietario, 2 gennaio 2027: «controlla tutte le squadre del GT World Challenge, i numeri rispettivi e le livree, poi
-elenca i mancanti, li faremo più avanti». **Qui c'è solo l'elenco: niente di questo è ancora da fare senza un suo comando.**
+elenca i mancanti, li faremo più avanti». Nella notte ha detto di farle tutte **per le auto che abbiamo già**: fatte, qui sotto. Le auto che non abbiamo restano solo
+un elenco, da non cominciare senza un suo comando.
 
-- **Stagione controllata: GT World Challenge Europe 2026** (Endurance, Sprint e 24 Ore di Spa). L'elenco 2027 al 2 gennaio non è ancora uscito: da
-  ricontrollare prima di cominciare. Le serie America, Asia e Australia non sono guardate.
+- **Stagione controllata: GT World Challenge Europe 2026** (Endurance, Sprint e 24 Ore di Spa). L'elenco 2027 al 2 gennaio non è ancora uscito. Le serie America, Asia e Australia non sono guardate.
 - **Numeri e squadre:** elenchi iscritti ufficiali. **Livree: lette a occhio** dalle foto ufficiali delle gare, solo per l'elenco; «?» = vista male
   o da lontano. Prima di disegnarne una servono le sue foto da tutti i lati. Alcune squadre cambiano colori durante l'anno.
 - Come per le altre livree, niente marchi veri: BINOTTO, BINOTTOLAND, SBINNO. Le foto non stanno nel repo.
 
 ## Cosa abbiamo
 
-Un'auto sola su dieci, la **Porsche 911 GT3 R**. Delle nostre dodici livree **una è di una squadra di questo campionato nel 2026**: la Menta è la
+Un'auto sola su dieci, la **Porsche 911 GT3 R**. Delle nostre prime dodici livree **una è di una squadra di questo campionato nel 2026**: la Menta è la
 Lionspeed GP, che porta l'80 (da noi 46 e 47). Le altre vengono da altre gare: qui sotto.
 
 Nel vero due auto uguali con due numeri sono poche: Dinamic 54 e 55, Garage 59 58 e 59, AF Corse 50, 51 e 52, Comtoyou, Optimum 4 e 5. Il resto ha
@@ -38,27 +38,30 @@ Trovate undici su dodici, confrontando a vista le foto vere con le nostre. I num
 - **Scartate per disegno diverso:** 39 Singha Racing Team TP 12 (Spa 2022), 19 Team Joos by RACEmotion (2023), 19 KCMG (2020), 75 Team Bernhard (2021-2023),
   75 Proton (ELMS 2026, argento), 5 Herberth (2024), 79 Tsunami RT (Daytona, dicembre 2026), Manthey 91 arancio e 92 viola (Asian Le Mans 2026/27).
 
-## Mancano: Porsche 911 GT3 R (l'auto c'è già, basta la livrea)
+## Fatte: Porsche 911 GT3 R
 
-| N. | Squadra | Livrea |
-| --- | --- | --- |
-| 2 | Boutsen VDS | bianca, nera e rossa con giallo |
-| 8 | Car Collection Motorsport | nera e grigia con rosso |
-| 9 | Pure Rxcing | bianca con fasce rosse |
-| 10 | Boutsen VDS | nera e gialla (in una gara blu e rossa) |
-| 22 | Schumacher CLRT | nera con oro |
-| 41 | Razoon – more than racing | rossa, bianca e nera ? |
-| 54, 55 | Dinamic GT | verde acceso, bianca e nera (uguali) |
-| 79 | Tsunami RT | disegni di tanti colori, giallo fluo |
-| 86 | High Class Racing | rossa sopra, bianca sotto, righe bianche |
-| 89 | Lionspeed GP | rossa con blu e azzurro |
-| 91 | Herberth Motorsport | nera con filo oro e arancio |
-| 93 | Ziggo Sport – Tempesta Racing | bianca e arancio |
-| 97 | Rutronik Racing | blu con rosa |
-| 123 | Mühlner Motorsport | nera e bianca con blu ? |
-| 269 | High Class Racing | verde scuro e bianca con arancio |
-| 914 | Razoon – more than racing | rossa, bianca e nera |
-| 81 | Era Motorsport | iscritta e ritirata prima di Spa |
+Il proprietario, 2 gennaio 2027: «per le auto che abbiamo già fatto controlla quali livree e in quali campionati mancano e li creiamo tutte». Disegnate nella
+notte, guardando le foto ufficiali delle gare 2026 (galleria di gt-world-challenge-europe.com). Il nome nel codice è quello di `livree.js`.
+
+| N. vero | Squadra | Nel codice | Com'è |
+| --- | --- | --- | --- |
+| 2 | Boutsen VDS | `boutsen2` | argento con due strisce bordeaux, giallo ai fari, pantera gialla |
+| 8 | Car Collection Motorsport | `carcollection` | grigia e nera con la fascia rossa |
+| 9 | Pure Rxcing | `pure` | bianca con fascia rossa e X sulle porte (in altre gare tutta rossa) |
+| 10 | Boutsen VDS | `boutsen10` | nera, argento e gialla con la pantera (in una gara blu e rossa) |
+| 22 | Schumacher CLRT | `schumacher` | nera con onde oro, cerchi bronzo; poche foto, tutte di lato |
+| 41, 914 | Razoon – more than racing | `razoon` | bianca, rossa e nera a saette: due auto vere uguali |
+| 54, 55 | Dinamic GT | `dinamic` | verde acceso, bianca e nera (uguali) |
+| 79 | Tsunami RT | `tsunami` | schizzi di tanti colori, giallo fluo |
+| 86 | High Class Racing | `highclass` | rossa sopra, bianca sotto, tre righe bianche |
+| 89 | Lionspeed GP | `lionspeed` | rossa e bianca in diagonale, onde e tetto zebrato |
+| 91 | Herberth Motorsport | `herberth` | nera con filo oro e fiamme ambra |
+| 93 | Ziggo Sport – Tempesta Racing | `ziggo` | bianca e arancio con righe sabbia |
+| 97 | Rutronik Racing | `rutronik` | blu con bianco, rosa e riccioli azzurri |
+| 123 | Mühlner Motorsport | `muehlner` | azzurra davanti, bianca, tagli neri |
+| 269 | High Class Racing | `highclass269` | verde scurissimo e bianca con arancio |
+
+La 81 di Era Motorsport, iscritta e ritirata prima di Spa, non si fa.
 
 L'80 di Lionspeed (bianca e menta, specchietti viola) è la nostra Menta: se si vuole il numero vero basta cambiarlo.
 
@@ -123,31 +126,31 @@ L'80 di Lionspeed (bianca e menta, specchietti viola) è la nostra Menta: se si 
 | | 177 | Grupo Prom Racing Team | nera e oro |
 | | 999 | GetSpeed Team PCX Racing | nera e rossa |
 
-## Mancano: IMSA 2026
+## IMSA 2026
 
-Il proprietario, 2 gennaio 2027: «aggiungiamo pure IMSA con le relative livree». La categoria nel menu c'è, con l'Arancio (Manthey, Petit Le Mans 2026).
-Elenco iscritti 2026; «?» = livrea non ancora vista in foto.
+Il proprietario, 2 gennaio 2027: «aggiungiamo pure IMSA con le relative livree».
 
-| Auto | N. | Squadra | Livrea |
-| --- | --- | --- | --- |
-| **Porsche 911 GT3 R** (c'è già) | 77 | AO Racing, «Rexy» | verde, dinosauro con denti e occhi, specchietti rossi |
-| | 177 | AO Racing, «Roxy» | la stessa in rosa |
-| | 911 | Manthey, «Grello» | gialla e verde, per tutta la stagione tranne il Petit Le Mans |
-| | 912 | Manthey 1st Phorm | ? |
-| | 120 | Wright Motorsports | verde scuro con oro |
-| | 28 | RS1 | ? |
-| | 123 | Mühlner Motorsport | ? |
-| **Aston Martin Valkyrie** (c'è già) | 23 | Aston Martin THOR Team | ? |
+| Auto | N. vero | Squadra | Nel codice | Com'è |
+| --- | --- | --- | --- | --- |
+| **Porsche 911 GT3 R** | 77 | AO Racing, «Rexy» | `rexy` | dinosauro verde con denti, occhi e zampe, specchietti rossi |
+| | 177 | AO Racing, «Roxy» | `roxy` | la stessa in rosa |
+| | 911 | Manthey, «Grello» | `grello` | gialla e verde; al Petit Le Mans era la nostra Arancio |
+| | 912 | Manthey 1st Phorm | `phorm` | azzurra a faccette, cofano e tetto neri, bandiera sul tetto |
+| | 120 | Wright Motorsports | `wright` | verde scuro con curve oro (Indianapolis) |
+| | 123 | Mühlner Motorsport | `muehlnerusa` | quella della GT Europe coi cartelli verdi: nell'IMSA non vista in foto |
+| | **28** | **RS1** | **manca** | nessuna foto nei siti leggibili; c'è su overtake.gg e su Flickr, che da qui non si aprono |
+| **Aston Martin Valkyrie** | 23 | Aston Martin THOR Team | `valkyrie-23` | blu con fili gialli |
 
 Auto che non abbiamo: Porsche 963 (5, 6, 7), Cadillac V-Series.R (10, 31, 40), BMW M Hybrid V8 (24, 25), Acura ARX-06 (60, 93) e le GT3 Aston Martin
 Vantage, BMW M4, Corvette Z06, Ferrari 296, Ford Mustang, Lamborghini, Lexus RC F, McLaren 720S e Mercedes-AMG.
 
-## Numeri che si scontrerebbero coi nostri
+## Numeri
 
-Nel gioco un numero è di un'auto sola (`tests/binotto-gt-livree.test.mjs`). Facendo queste squadre vere, prima si cambiano i nostri o si decide che un numero
-può tornare nelle due categorie: 5, 11, 14, 16, 17, 18, 19, 25, 26, 41, 46, 50, 51, 58, 75, 76, 86, 91, 93 e 7. Anche nel WEC: il 38 delle Pennellate nel vero è della Cadillac.
+Deciso dal proprietario, 2 gennaio 2027: le squadre vere hanno il numero vero, che può tornare in un'altra categoria ma non nella stessa
+(`tests/binotto-gt-livree.test.mjs`); le prime dodici livree non cambiano.
 
 ## Fonti
 
 Elenchi iscritti Endurance, Sprint e gallerie delle gare su gt-world-challenge-europe.com; elenchi 2026 di Endurance Cup, Sprint Cup e 24 Ore di Spa su Wikipedia
-in inglese (viste il 2 gennaio 2027). IMSA 2026: elenco iscritti su Wikipedia in inglese e foto di newsroom.porsche.com.
+in inglese (viste il 2 gennaio 2027). IMSA 2026: elenco iscritti su Wikipedia in inglese e foto di newsroom.porsche.com. IMSA: aoracing.com
+(Rexy e Roxy), manthey-racing.com/imsa (911 e 912), newsroom.porsche.com (120), astonmartin.com (Valkyrie 23), muehlner-motorsport.com (123).

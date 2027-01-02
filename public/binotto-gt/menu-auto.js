@@ -11,8 +11,8 @@ import {
   numeriDi,
   schedeDi,
   squadreDi
-} from './livree.js?v=ba173f7473';
-import { CLASSI, VEICOLI } from './veicoli.js?v=80e2ee82fd';
+} from './livree.js?v=49d3fe3557';
+import { CLASSI, VEICOLI } from './veicoli.js?v=fa36e7ca70';
 
 const $ = id => document.getElementById(id);
 // una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)
@@ -82,12 +82,17 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
         carte.push({ id, classe: k, b, livree });
       }
   }
+  let squadreViste = '';
   // le squadre della carta: si tocca la squadra, poi sotto una delle sue livree
   function disegnaSquadre(livree) {
     const S = squadreDi(livree),
       fuoco = $('riga-squadre').contains(document.activeElement) && document.activeElement.value;
+    const fila = $('riga-squadre'),
+      dove = fila.scrollLeft,
+      nuova = S.map(([nome]) => nome).join();
     $('scelta-squadra').hidden = S.length < 2;
-    $('riga-squadre').replaceChildren(
+    fila.classList.toggle('tante', S.length > 7); // in tre file che scorrono di lato, se no «Gioca» finisce troppo in basso
+    fila.replaceChildren(
       ...S.map(([nome, sue]) => {
         const b = bottone(nome);
         b.value = nome;
@@ -100,7 +105,14 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
         return b;
       })
     );
-    if (fuoco) [...$('riga-squadre').children].find(b => b.value === fuoco)?.focus();
+    if (fuoco) [...fila.children].find(b => b.value === fuoco)?.focus({ preventScroll: true });
+    fila.scrollLeft = dove;
+    // elenco nuovo (altra categoria): la squadra scelta si deve vedere
+    const scelta = fila.querySelector('[aria-pressed="true"]');
+    if (nuova !== squadreViste && scelta && fila.clientWidth) {
+      squadreViste = nuova;
+      fila.scrollLeft = scelta.offsetLeft - fila.offsetLeft - (fila.clientWidth - scelta.offsetWidth) / 2;
+    }
   }
   function disegna() {
     const c = CLASSI[classe],
