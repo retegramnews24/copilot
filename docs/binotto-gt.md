@@ -101,7 +101,8 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
 - **Viste** (C, 🎥, Y del joypad), tre come in Assetto Corsa Competizione (scelta del proprietario, 2 gennaio 2027): **esterna**,
   **interna** (dagli occhi di chi guida, col volante) e **cruscotto** (da dentro, vicino alla plancia, **senza volante**). Quella dal
   cofano non c'è più. «Gioca» parte dall'interna. Il posto della vista cruscotto è `plancia` in `veicoli.js`, rispetto agli occhi. Le
-  hypercar hanno lo schermo sul volante: lì si appoggia fermo sulla plancia, in una cornice (`fermo` e `stacca` in `cruscotto.js`). Sulla
+  hypercar hanno lo schermo sul volante: lì si appoggia fermo sulla plancia, in una cornice (`fermo` e `stacca` in `cruscotto.js`). Quello della
+  Ferrari, piccolo anche nella realtà, lì è ingrandito 1,7 volte (`ingrandito`, richiesta del proprietario). Sulla
   GT e sulle hypercar il riquadro coi km/h e la marcia si nasconde, perché coprirebbe lo schermo dell'auto, che li dice già.
 - **Comandi sul computer**: frecce o WASD (sterzo, gas, freno), Spazio freno a mano, R rimette in pista, C vista, E/Q
   marce col cambio a mano, Esc o P menu. **Joypad**: levetta sinistra sterzo, grilletto destro gas, grilletto

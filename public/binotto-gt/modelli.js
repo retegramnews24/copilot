@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=b3ba7b387a';
-import { creaCruscotto } from './cruscotto.js?v=bc118e3477';
+import { creaCruscotto } from './cruscotto.js?v=e35499de1c';
 import { VEICOLI } from './veicoli.js?v=e82343930d';
 import { LIVREA_BASE, disegnoLivrea, livreaBase, livreaDa, livreeDi } from './livree.js?v=fa01837b46';
 

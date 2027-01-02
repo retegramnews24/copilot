@@ -389,7 +389,8 @@ const CRUSCOTTI = {
   f499: {
     sulVolante: true,
     posto: [0, 0.034, 0],
-    fermo: [0.145, 0.665, 0.7], // nella vista cruscotto, senza volante: misure dell'auto
+    fermo: [0.145, 0.675, 0.7], // nella vista cruscotto, senza volante: misure dell'auto
+    ingrandito: 1.7, // solo lì: quello vero è piccolo (richiesta del proprietario, 2 gennaio 2027)
     piega: Math.atan(0.1),
     vetro: [0.0933, 0.0362],
     alto: HV,
@@ -551,6 +552,7 @@ export function creaCruscotto(chi, pezzi, corpo) {
     if (cornice) cornice.visible = si;
     gruppo.position.set(...(si ? C.fermo : C.posto));
     gruppo.rotation.set(si ? -0.15 : -C.piega, Math.PI, 0, 'YXZ');
+    gruppo.scale.setScalar(si ? C.ingrandito || 1 : 1);
     (si ? corpo : pezzi.volante).add(gruppo);
   }
   corpo.add(...fermi.map(f => f.schermo));

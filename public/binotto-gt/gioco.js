@@ -25,7 +25,7 @@ import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=e82343930d'
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=92ea0dbb7c';
+import { vestiAuto } from './modelli.js?v=23fcbe13c4';
 import {
   LIVREE_DI,
   autoDiLivrea,
@@ -39,7 +39,7 @@ import {
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=483e612c91';
 import { creaSuoni } from './motori.js?v=afc87b0aee';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=19145fc646';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=aee76c09cb';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -49,7 +49,7 @@ import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=5c5d4178e1';
 import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=37b5bffe01';
-import { creaCorsa } from './corsa.js?v=5fb8f74cdd';
+import { creaCorsa } from './corsa.js?v=0484cc3836';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
