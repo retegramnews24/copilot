@@ -191,7 +191,6 @@ giochi).
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi: 9.000 lo dice solo NamuWiki, nel filmato ufficiale cambia a circa 8.100.
     - La livrea arancio è uscita a Le Mans 2026 e nelle foto ufficiali c'è anche dopo; a inizio stagione era argento scuro e arancio. La 2027 non è uscita.
-    - Suono: serve la registrazione di un V8 biturbo vero con licenza libera; ordine di scoppio da trovare.
   - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce); Cadillac solo nella forma 2023 (più d'una,
     CC BY, circa 440.000 facce). McLaren e Ford: ancora nessuna.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
