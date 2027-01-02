@@ -148,8 +148,9 @@ giochi).
     è quella vera del 2026, dalle foto: muso giallo-arancio, poi arancio, rosso, rosso scuro in coda; ala, paratie e pinna in carbonio; lettere coreane
     grandi; scritte arancio sulla 17, bianche sulla 19; marchi sostituiti dai nostri. **Fatta la carrozzeria** con i colori di base: `blender/genesis_build.py`
     con `genesis_geo.py`, `genesis_maglia.py`, `genesis_quote.json`. Sul suo computer è in `genesis-gmr001/genesis-gmr001.blend`, raccolta `GENESIS_nostra`
-    accanto alla guida. La forma si giudica con vernice opaca accanto alla guida, non dai riflessi. **Da rifinire:** un triangolino sulla presa del cofano
-    motore e il labbro interno del riquadro nero sul fianco. **Mancano:** vetri e luci, ruote, gomme e freni, sospensioni, interni, scritte delle livree,
+    accanto alla guida. La forma si giudica con vernice opaca accanto alla guida, non dai riflessi. Carrozzeria ricontrollata: su 100
+    punti 99 stanno entro 0,7 mm dalla guida. **Fatti vetri e luci** (`genesis_vetri.py`, `genesis_vetri.json`): vetri, fari a doppia striscia con le
+    lampade, luci di fianco e dietro, griglie, scarichi, specchi, vetro del pannello sul fianco, tergicristallo, antenne, viti. **Mancano:** ruote, gomme e freni, sospensioni, interni, scritte delle livree,
     versione leggera, gioco, suono da una registrazione vera.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi da trovare: 9.000 lo dice solo NamuWiki.

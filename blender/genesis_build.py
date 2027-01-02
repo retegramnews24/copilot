@@ -4,6 +4,7 @@
 import base64
 import importlib
 import json
+import math
 import os
 import sys
 import zlib
@@ -15,10 +16,11 @@ import numpy as np
 QUI = globals().get('CARTELLA') or os.path.dirname(os.path.abspath(__file__))
 if QUI not in sys.path:
     sys.path.insert(0, QUI)
-for _n in ('genesis_geo', 'genesis_maglia'):
+for _n in ('genesis_geo', 'genesis_maglia', 'genesis_vetri'):
     sys.modules.pop(_n, None)
 importlib.invalidate_caches()
 from genesis_geo import terna  # noqa: E402
+import genesis_vetri  # noqa: E402
 from genesis_maglia import KD, campiona, maglia  # noqa: E402
 
 NOME = 'GENESIS_nostra'
@@ -81,21 +83,25 @@ CARBONIO = materiale('genesis_carbonio', (.012, .013, .015), .42)
 NERO = materiale('genesis_nero', (.006, .006, .007), .5)
 
 
+def apri(G, U):  # dalle quote scritte alle linee e alle superfici
+    L = [dict(k=tuple(k), P=np.array(p, float).reshape(-1, 3) / 1e5, ang=a) for k, p, a in G['linee']]
+    C = []
+    for N, (o0, o1, h), forma, tipo, testo, r in G['carte']:
+        d = np.frombuffer(zlib.decompress(base64.b85decode(testo)), tipo).reshape(forma).astype('i8')
+        C.append((dict(c=np.cumsum(np.cumsum(d, 1), 0) * U, o=(o0, o1), h=h, r=np.array(r, float).reshape(-1, 3) / 1e4), terna(N)))
+    return L, C
+
+
 def leggi():
     with open(os.path.join(QUI, 'genesis_quote.json'), encoding='utf-8') as f:
         J = json.load(f)
     U = J.pop('unita')
     J.pop('fessure')
     for nome, G in J.items():
-        L = [dict(k=tuple(k), P=np.array(p, float).reshape(-1, 3) / 1e5, ang=a) for k, p, a in G['linee']]
-        C = []
-        for N, (o0, o1, h), forma, tipo, testo, r in G['carte']:
-            d = np.frombuffer(zlib.decompress(base64.b85decode(testo)), tipo).reshape(forma).astype('i8')
-            C.append((dict(c=np.cumsum(np.cumsum(d, 1), 0) * U, o=(o0, o1), h=h, r=np.array(r, float).reshape(-1, 3) / 1e4), terna(N)))
-        yield nome, L, C, set(G.get('nere', ()))
+        yield nome, *apri(G, U), set(G.get('nere', ()))
 
 
-def superficie(nome, L, C, mat, nere):
+def superficie(nome, L, C, mat, nere=(), scala=1):
     CA = campiona(L)
     V, F, N, B, k = [], [], [], [], 0
     for i, (S, T) in enumerate(C):
@@ -128,9 +134,9 @@ def superficie(nome, L, C, mat, nere):
     bm.verts.index_update()
     bm.faces.ensure_lookup_table()
     prima = len(bm.faces)
-    kd = KD(liberi)
     aperti = [e for e in bm.edges if len(e.link_faces) == 1]
-    if aperti:
+    if aperti and len(liberi):
+        kd = KD(liberi)
         d = kd.query(np.array([((e.verts[0].co + e.verts[1].co) / 2)[:] for e in aperti]))[0]
         aperti = [e for e, x in zip(aperti, d) if x > .0004]
     bmesh.ops.holes_fill(bm, edges=aperti, sides=40)
@@ -167,7 +173,7 @@ def superficie(nome, L, C, mat, nere):
     F2 = np.vstack([G, spec[G][:, ::-1]])
     A2 = np.vstack([A, (A * [-1, 1, 1])[:, ::-1]])
     me = bpy.data.meshes.new('genesis_' + nome)
-    me.from_pydata(V2.tolist(), [], F2.tolist())
+    me.from_pydata((V2 / scala).tolist(), [], F2.tolist())
     me.shade_smooth()
     me.normals_split_custom_set(A2.reshape(-1, 3).tolist())
     me.materials.append(mat)
@@ -181,20 +187,46 @@ def superficie(nome, L, C, mat, nere):
     return o
 
 
-def fessure(largo=.0024, alto=.0003):
-    # linee scure fra i pannelli: nastri sottili appoggiati alla pelle
+def fessure(largo=.0022, alto=.00025):
+    # linee scure fra i pannelli: nastri sottili stesi sulla pelle gia' costruita
+    from mathutils.bvhtree import BVHTree
     with open(os.path.join(QUI, 'genesis_quote.json'), encoding='utf-8') as f:
         L = json.load(f)['fessure']
+    PV, PF, k = [], [], 0
+    for q in ('genesis_pelle', 'genesis_carbonio'):
+        me = bpy.data.objects[q].data
+        v = np.empty(len(me.vertices) * 3, 'f4')
+        me.vertices.foreach_get('co', v)
+        PV.append(v.reshape(-1, 3))
+        PF += [[i + k for i in f.vertices] for f in me.polygons]
+        k += len(me.vertices)
+    pelle = BVHTree.FromPolygons(np.vstack(PV).tolist(), PF)
     V, F = [], []
     for p, n in L:
         p, n = np.array(p, float).reshape(-1, 3) / 1e5, np.array(n, float).reshape(-1, 3) / 1e3
-        t = np.gradient(p, axis=0)
-        s = np.cross(n, t)
+        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        x = np.linspace(0, t[-1], max(2, math.ceil(t[-1] / .004) + 1))
+        p, n = (np.stack([np.interp(x, t, q[:, i]) for i in range(3)], 1) for q in (p, n))
+        n /= np.linalg.norm(n, axis=1)[:, None]
+        s = np.cross(n, np.gradient(p, axis=0))
         s /= np.maximum(np.linalg.norm(s, axis=1), 1e-9)[:, None]
+        R = []
+        for w in (-.5, 0, .5):  # i due bordi e il mezzo cadono sulla pelle
+            q = p + s * largo * w
+            h = np.zeros(len(q))
+            for i in range(len(q)):
+                c = pelle.ray_cast((q[i] + n[i] * .004).tolist(), (-n[i]).tolist(), .008)
+                h[i] = .004 - c[3] if c[0] is not None else np.nan
+            if np.isnan(h).all():
+                break
+            b = ~np.isnan(h)
+            R.append(q + n * (np.interp(x, x[b], h[b]) + alto)[:, None])
+        if len(R) < 3:
+            continue
         for v in (1, -1):
-            k, a = len(V), [v, 1, 1]
-            V += [q.tolist() for q in np.stack([p + s * largo / 2 + n * alto, p - s * largo / 2 + n * alto], 1).reshape(-1, 3) * a]
-            F += [(k + 2 * i, k + 2 * i + 1, k + 2 * i + 3, k + 2 * i + 2)[::-v] for i in range(len(p) - 1)]
+            k, m = len(V), len(p)
+            V += (np.vstack(R) * (v, 1, 1)).tolist()
+            F += [(k + j * m + i, k + j * m + i + 1, k + j * m + m + i + 1, k + j * m + m + i)[::v] for j in (0, 1) for i in range(m - 1)]
     me = bpy.data.meshes.new('genesis_fessure')
     me.from_pydata(V, [], F)
     me.shade_smooth()
@@ -208,5 +240,7 @@ MAT = dict(pelle=VERNICE, carbonio=CARBONIO, nero=NERO)
 for _nome, _L, _C, _nere in leggi():
     superficie(_nome, _L, _C, MAT[_nome], _nere)
 fessure()
+for _m in (genesis_vetri,):
+    _m.costruisci(globals())
 result = {'pezzi': len(raccolta.objects), 'facce': sum(len(o.data.polygons) for o in raccolta.objects)}
 print(result)
