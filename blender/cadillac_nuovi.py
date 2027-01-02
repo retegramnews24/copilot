@@ -24,7 +24,8 @@ def arrotonda(P,r,n=6):  # angoli tondi: r per ogni vertice
 def dentro_di(P,d):  # contorno spostato verso l'interno
     P=np.asarray(P,float);n=len(P);A=sum(P[i,0]*P[(i+1)%n,1]-P[(i+1)%n,0]*P[i,1] for i in range(n));s=1 if A>0 else -1;e=np.roll(P,-1,0)-P;e/=np.maximum(np.linalg.norm(e,axis=1),1e-9)[:,None];N=np.c_[-e[:,1],e[:,0]]*s;m=N+np.roll(N,1,0);m/=np.maximum((m*N).sum(1),.3)[:,None];return P+m*d
 def lastra(P,xa,xb,b=.003):  # piastra nel piano y-z fra xa e xb (numeri o funzioni di (y,z)), bordi smussati
-    P=np.asarray(P,float);n=len(P);Q=dentro_di(P,b);f=lambda x,R:np.array([x(*q) if callable(x) else x for q in R]);s=1
+    P=np.asarray(P,float);P=P if (P[:,0]*np.roll(P[:,1],-1)-np.roll(P[:,0],-1)*P[:,1]).sum()>0 else P[::-1]  # sempre antiorario, se no le facce larghe guardano in dentro
+    n=len(P);Q=dentro_di(P,b);f=lambda x,R:np.array([x(*q) if callable(x) else x for q in R]);s=1
     R=[np.c_[f(xa,Q),Q],np.c_[f(xa,P)+b,P],np.c_[f(xb,P)-b,P],np.c_[f(xb,Q),Q]];V=np.vstack(R);F=[]
     for k in range(3):
         for i in range(n): j=(i+1)%n;a,c,d,e=k*n+i,k*n+j,k*n+n+j,k*n+n+i;F+=[(a,c,d),(a,d,e)]

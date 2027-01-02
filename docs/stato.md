@@ -227,7 +227,12 @@ giochi).
       pannello, pedali, condotti e 70 cavi misurati sulla guida (scarti di regola sotto 0,1 mm); nostri gli schermi, le scritte, le luci, il radar, il Racelogic
       dritto fra i due schermi del cruscotto e le cinture rosse a sei punti; niente pilota, niente marchi. Il bordo destro dell'abitacolo rientra di 2 mm
       (la guida e' storta e spuntava dalla carrozzeria). Usa anche `valkyrie_interni.py` e `valkyrie_geo.py`.
-    - **Poi, un pezzo alla volta a comando:** livree (WEC, poi IMSA), versione leggera, gioco, suono.
+    - **Livree 12 e 38 fatte, da approvare** (`blender/cadillac_livree.py`, disegni `textures/cadillac-livrea-12.png` e `-38.png`): contorni letti dalle foto 2026
+      riportate sulla nostra carrozzeria e confrontati dallo stesso punto di vista. Oro chiaro, fianchi perla, nero a puntini dietro, strisce attorno al
+      parabrezza, pinna e fascia rossa del muso; la 12 ha specchi, bordo della pinna e paratie rossi, la 38 specchi neri e bordi gialli. Niente marchi: ci sono
+      i nomi nostri. Pinna in carbonio (sulla vera è fumé). Corrette le facce rovesciate di pinna e paratie (`cadillac_nuovi.py`). L'auto accanto (38) è nella
+      raccolta `CADILLAC_38`. Si lancia dopo `cadillac_build.py`; usa `gt_livree.py`, `valkyrie_livree.py` e `genesis_livree.py`.
+    - **Poi, un pezzo alla volta a comando:** versione leggera, gioco, suono; alla fine le livree IMSA 10, 40 e 31.
     - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
       basse. La guida del 2023 vale per abitacolo, muso e fiancate; coda, ala e passaruota sono rifatti dalle foto 2026.
     - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), già
