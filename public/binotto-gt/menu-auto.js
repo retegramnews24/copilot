@@ -11,7 +11,7 @@ import {
   numeriDi,
   schedeDi,
   squadreDi
-} from './livree.js?v=49d3fe3557';
+} from './livree.js?v=d94fdb56ef';
 import { CLASSI, VEICOLI } from './veicoli.js?v=038a66da9b';
 
 const $ = id => document.getElementById(id);

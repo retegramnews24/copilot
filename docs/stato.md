@@ -36,9 +36,9 @@ giochi).
   che hanno corso nel mondiale o a Le Mans, anche negli anni passati, nell'IMSA le americane, in Personale la 5 (Scuderia Binotto, deciso dal proprietario), nel GT World le altre; l'Azzurra passa dal 92 al 93; la Ferrari gialla 83 resta da sola. Al posto dei colori si legge la squadra
   (Manthey, AF Corse, Lionspeed GP…); prima la squadra, poi
   le sue livree con l'anno. Le altre undici livree hanno la squadra vera (`docs/squadre-gt-world.md`). **Da provare** in due.
-- **Squadre vere del 2026 in Binotto GT (richiesta del proprietario, 2 gennaio 2027: «li creiamo tutte»), su `staging`, non su `main`:** ventuno livree
+- **Squadre vere del 2026 in Binotto GT (richiesta del proprietario, 2 gennaio 2027: «li creiamo tutte»), su `staging`, non su `main`:** ventidue livree
   nuove della Porsche GT3 (GT Europe e IMSA, dalla Rexy in giù) e la Valkyrie 23 dell'IMSA, coi numeri veri e un secondo numero per l'amico
-  (`docs/binotto-gt.md`, «Squadre vere del 2026»). **Da provare** nel menu e in due. **Manca la RS1 28:** serve una sua foto (`docs/squadre-gt-world.md`).
+  (`docs/binotto-gt.md`, «Squadre vere del 2026»). **Da provare** nel menu e in due. La RS1 28 viene da una foto sola, di lato, mandata dal proprietario.
   Le altre auto del GT World (nove modelli) restano solo un elenco.
 - **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,
   poi auto, livrea e pista (`docs/binotto-gt.md`, «Menu con le categorie»). Le dodici livree stanno nella fila sotto l'auto. Provato

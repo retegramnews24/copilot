@@ -36,7 +36,7 @@ for (const m of gare.matchAll(/\('(\w+)', '(?:[^'\\]|\\.)+', '(\d+)', '(\d+)', \
   nomi.push(m[1]);
   coppie.push(m);
 }
-assert.equal(nomi.length, 33);
+assert.equal(nomi.length, 34);
 assert.deepEqual(
   coppie.map(m => m[1]),
   nomi
@@ -100,7 +100,8 @@ assert.deepEqual(squadreIn('imsa'), [
   ['Manthey', 3],
   ['AO Racing', 2],
   ['Wright Motorsports', 1],
-  ['Mühlner Motorsport', 1]
+  ['Mühlner Motorsport', 1],
+  ['RS1', 1]
 ]);
 assert.deepEqual(squadreIn('personale'), [['Scuderia Binotto', 1]]);
 assert.deepEqual(squadreIn('wec'), [

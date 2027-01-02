@@ -1042,6 +1042,93 @@ def wright_ala(P, vista):
     return ala_e_specchi(P, vista, (.030, .031, .036), VERDE_I, VERDE_I, ORO_W if vista[:3] == 'ala' else BIANCO_L, BIANCO_L, sopra=True)
 
 
+# ------------------------------------------------------------------ RS1, 28: nera e rosso arancio con le righe oblique, baffo bianco dietro
+NERO_RS, ARANCIO_RS = (.022, .023, .027), (.930, .195, .065)
+
+
+def taglia(P, n, c):  # la parte del pezzo dove p . n >= c
+    P, n = np.asarray(P, float), np.asarray(n, float)
+    d, R = P @ n - c, []
+    for i in range(len(P)):
+        j = (i + 1) % len(P)
+        if d[i] >= 0:
+            R.append(P[i])
+        if (d[i] >= 0) != (d[j] >= 0):
+            R.append(P[i] + (P[j] - P[i]) * d[i] / (d[i] - d[j]))
+    return np.array(R)
+
+
+def righe(q, colore, come, punti, solo, passo=.040, pieno=.45, gradi=52, da=0, a=1, specchio=1):  # righe oblique dentro a un pezzo; pieno: da quanto a quanto si riempie il passo, da un capo all'altro
+    t = np.radians(gradi)
+    n = np.array((np.sin(t) * specchio, -np.cos(t)))
+    P = np.asarray(punti, float)
+    k = P @ n
+    A, B = k.min(), k.max()
+    for i in range(int((B - A) / passo) + 1):
+        f = (i + .5) * passo / (B - A)
+        if da <= f <= a:
+            w = np.interp(f, [0, 1], pieno) if isinstance(pieno, tuple) else pieno
+            c = A + i * passo
+            R = taglia(taglia(P, n, c), -n, -(c + passo * w))
+            if len(R) > 2:
+                q.dipingi(colore, come, lati(R), solo=solo)
+
+
+def rs1_corpo(P):
+    q = Lavagna(P)
+    x, y, z = q.x, q.y, q.z
+    cofano, tetto, coda = zone(q)
+    q.C[:] = NERO_RS
+    # da davanti e da sopra: nera, due lame rosse e bianche che escono dal muso, righe ai bordi del tetto
+    for v in (-1, 1):
+        m = lambda L: [(v * a_, b) for a_, b in L][::v]
+        q.dipingi(ARANCIO_RS, 'su_dav', lati(m([(.30, -2.10), (.44, -2.10), (.56, -1.40), (.84, -.72), (.66, -.72), (.45, -1.40)])), solo=cofano)
+        q.dipingi(BIANCO_L, 'su_dav', lati(m([(.255, -2.10), (.285, -2.10), (.435, -1.40), (.64, -.72), (.60, -.72), (.415, -1.40)])), solo=cofano)
+        bordo_ = m([(.40, -.16), (.70, -.16), (.70, 1.60), (.44, 1.60), (.50, .70)])
+        q.dipingi(ARANCIO_RS, 'su_dav', lati(bordo_), solo=tetto)
+        righe(q, NERO_RS, 'su_dav', bordo_, tetto, .060, (.15, .75), 60, specchio=v)
+        q.dipingi(ARANCIO_RS, 'die', lati(m([(.62, .05), (.99, .05), (.99, .44), (.78, .44)])), solo=y > 1.93)
+        righe(q, NERO_RS, 'die', m([(.62, .05), (.99, .05), (.99, .44), (.78, .44)]), y > 1.93, .050, .5, 50, specchio=-v)
+    for come, pelle, v, lato_ in fianchi(q):
+        d = lato_ & (y > -1.04) & (y < 1.0)
+        # muso: righe rosse in basso e cuneo bianco
+        giu = [(-2.06, .05), (-1.66, .05), (-1.70, .26), (-1.82, .33), (-2.10, .33)]
+        righe(q, ARANCIO_RS, pelle, giu, lato_ & (y < -1.60), .042, .55)
+        # sopra alla ruota davanti: bianco a righe che diventa rosso
+        arco = [(-1.62, .700), (-1.30, .735), (-1.02, .735), (-.84, .700), (-.84, .800), (-1.10, .840), (-1.34, .830)]
+        forma(q, BIANCO_L, pelle, arco, lato_ & (y < -.80) & (z > .5))
+        righe(q, NERO_RS, pelle, arco, lato_ & (y < -.80) & (z > .5), .052, (.15, .50))
+        # parafango e prima meta' della porta
+        forma(q, ARANCIO_RS, pelle, [(-1.04, .05), (-1.04, .735), (-.84, .775), (-.16, .775), (-.46, .262), (-.46, .05)], d & (y < 0))
+        # sotto: fascia rossa che sale verso la presa d'aria
+        forma(q, ARANCIO_RS, pelle, [(-.60, .05), (-.60, .235), (.24, .245), (.46, .350), (.56, .480), (.60, .640), (.74, .760), (.98, .800), (.98, .05)], d)
+        soglia = [(-.84, .150), (-.80, .212), (-.34, .212), (-.28, .150)]
+        righe(q, NERO_RS, pelle, soglia, sotto_porta(q) & lato_, .036, (.60, .30))
+        # righe sotto al vetro
+        righe(q, ARANCIO_RS, pelle, [(-.12, .690), (-.07, .800), (.54, .800), (.54, .690)], d, .042, .50)
+        # baffo bianco sulla ruota dietro, a righe rosse verso la coda
+        baffo = np.vstack([curva([(.44, .300), (.60, .430), (.74, .640), (.94, .810), (1.24, .875), (1.60, .840), (1.84, .760)]), curva([(1.84, .790), (1.58, .935), (1.22, .985), (.90, .920), (.68, .760), (.58, .520), (.44, .300)])])
+        su = lato_ & (y > .40) & (y < 1.9)
+        forma(q, BIANCO_L, pelle, baffo, su)
+        righe(q, ARANCIO_RS, pelle, baffo, su, .044, (.05, .95), da=.52)
+        # righe rosse dal tetto al parafango dietro
+        righe(q, ARANCIO_RS, pelle, [(.62, .985), (.90, 1.000), (1.24, 1.045), (1.56, 1.005), (1.40, 1.100), (1.10, 1.180), (.70, 1.180)], lato_ & (y > .6) & (z > .78), .044, (.75, .35))
+        # paraurti dietro
+        righe(q, ARANCIO_RS, pelle, [(1.56, .05), (1.66, .36), (1.94, .40), (1.90, .05)], lato_ & (y > 1.5), .044, .55)
+        forma(q, BIANCO_L, pelle, [(1.90, .05), (1.94, .40), (2.02, .46), (2.16, .46), (2.06, .30), (2.00, .05)], lato_ & (y > 1.7))
+        q.scrivi(BIANCO_L, come, parola('BINOTTO'), (v * .090, .530), .085, .56, solo=lato_ & (y > -.72) & (y < .54))
+    gara(q, '28', VERDE_I, BIANCO_L, BIANCO_L, vetro=(NERO_L, BIANCO_L), angoli=VERDE_I, cofano=VERDE_I)
+    for come, pelle, v, lato_ in fianchi(q):  # cuneo bianco all'angolo del muso
+        forma(q, BIANCO_L, pelle, [(-2.07, .05), (-1.99, .05), (-2.04, .35), (-2.15, .35)], lato_ & (y < -1.60))
+    scritte_gara(q, BIANCO_L, porta=None, cofano=(0, -1.955, .070, .36), coda=BIANCO_L)
+    coda_scritta(q, BIANCO_L)
+    return q.C
+
+
+def rs1_ala(P, vista):
+    return ala_e_specchi(P, vista, (.030, .031, .036), VERDE_I, VERDE_I, BIANCO_L, BIANCO_L, sopra=True)
+
+
 # nome: titolo, numero scritto nel disegno, numero della seconda auto, colore dei fari, cerchi
 SCURI = (.022, .022, .025)
 for nome, titolo, uno, secondo, faro, cerchio_ in (
@@ -1055,6 +1142,7 @@ for nome, titolo, uno, secondo, faro, cerchio_ in (
         ('dinamic', 'Verde acceso', '54', '55', (.55, 1.0, .65), SCURI), ('tsunami', 'Schizzi', '79', '80', (.90, .70, 1.0), SCURI),
         ('highclass', 'Rosso scuro e bianca', '86', '87', (1.0, .72, .88), SCURI), ('highclass269', 'Verde scuro e arancio', '269', '268', (.25, 1.0, .50), SCURI),
         ('lionspeed', 'Rossa a onde', '89', '90', (.72, .35, 1.0), SCURI), ('herberth', 'Nera col filo d\'oro', '91', '92', (.86, .93, 1.0), SCURI),
-        ('ziggo', 'Bianca e arancio', '93', '95', (1.0, .84, .30), SCURI), ('rutronik', 'Blu e rosa', '97', '98', (1.0, .30, .70), SCURI)):
+        ('ziggo', 'Bianca e arancio', '93', '95', (1.0, .84, .30), SCURI), ('rutronik', 'Blu e rosa', '97', '98', (1.0, .30, .70), SCURI),
+        ('rs1', 'Nera e rosso arancio', '28', '29', (.86, .93, 1.0), SCURI)):
     LIVREE[nome] = {'titolo': '%s, numero %s' % (titolo, uno), 'corpo': globals()[nome + '_corpo'], 'pezzi': globals()[nome + '_ala'], 'tinte': tinte_gara(faro, cerchio_)}
     NUMERI[nome] = (uno, secondo)

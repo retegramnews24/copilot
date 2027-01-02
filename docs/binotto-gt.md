@@ -513,7 +513,7 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Copia per il gioco:** `blender/gt_nuova_esporta.py` (il comando è in cima al file) scrive `gt.glb`, con due versioni:
   da vicino circa 150.000 triangoli, da lontano circa 23.000 (nomi con `_lontana`). `modelli.js` passa dall'una all'altra a
   14, 22 o 30 metri secondo il dettaglio grafico (`METRI`), per ogni telecamera.
-- **Livree** (30 dicembre 2026; squadre vere del 2026 dalla notte del 2 gennaio 2027): trentatré, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
+- **Livree** (30 dicembre 2026; squadre vere del 2026 dalla notte del 2 gennaio 2027): trentaquattro, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
   fila di foto sotto l'auto (solo con la GT; anche in pausa, dove l'auto si vede da fuori; col pad e le frecce destra e sinistra). La
   scelta resta sul dispositivo (`binotto-gt-livrea`).
   - **Nomi delle squadre, non dei colori** (il proprietario, 2 gennaio 2027: «Manthey, AF Corse, non il nome del colore»): nel menu, nella stanza e
@@ -536,11 +536,11 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
   - **Squadre vere del 2026** (il proprietario, 2 gennaio 2027: «controlla quali livree e in quali campionati mancano e li creiamo tutte»), disegnate
     guardando le foto delle gare; tra parentesi il secondo numero. Sulle auto resta scritto BINOTTO, BINOTTOLAND e SBINNO.
     - **IMSA:** AO Racing 77 «Rexy» il dinosauro verde (78) e 177 «Roxy» rosa (178), Manthey 911 «Grello» (910), Manthey 1st Phorm 912 (913), Wright
-      Motorsports 120 (121), Mühlner 123 (124: la stessa della GT Europe, coi cartelli verdi americani) e la Aston Martin Valkyrie 23 (24).
+      Motorsports 120 (121), Mühlner 123 (124: la stessa della GT Europe, coi cartelli verdi americani), RS1 28 (29) e la Aston Martin Valkyrie 23 (24).
     - **GT World, GT Europe 2026:** Boutsen VDS 2 (3) e 10 (12), Car Collection 8 (88), Pure Rxcing 9 (99), Schumacher CLRT 22 (23), Razoon 914 e 41, Dinamic
       GT 54 e 55 (coppie vere, uguali), Tsunami RT 79 (80), High Class Racing 86 (87) e 269 (268), Lionspeed GP 89 (90), Herberth 91 (92), Ziggo Sport –
       Tempesta 93 (95), Mühlner 123 (124), Rutronik 97 (98).
-    - **Manca la RS1 28** (IMSA): nessuna sua foto nei siti che si possono leggere, e non si inventa.
+    - La **RS1 28** viene da una foto sola, di lato, mandata dal proprietario: cofano, tetto e coda sono completati da Claude con gli stessi motivi.
     - **Blender:** stanno in `blender/gt_livree_gare.py`, che `gt_livree.py` carica da solo. I disegni grandi (8192) **non sono nel repo**: si rifanno con
       `disegna_livrea('<nome>')` prima di `gt_livree_gioco.py`. La Valkyrie 23: `blender/valkyrie_imsa_livrea.py` (python, senza Blender), che
       ricolora il disegno della 007.
@@ -742,7 +742,7 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
   - **WEC:** Ferrari 499P, la gialla, Aston Martin Valkyrie, Toyota TR010, Genesis GMR-001 e la Porsche GT3 con le otto livree che hanno corso
     nel mondiale o a Le Mans, negli anni (Manthey, Iron Dames, Team Project 1, Prospeed).
   - **GT World:** la Porsche GT3 con quattordici squadre e sedici livree («Squadre vere del 2026», sopra), niente prototipi. Le auto che mancano: `docs/squadre-gt-world.md`.
-  - **IMSA** (campionato americano): la Aston Martin Valkyrie 23 e la Porsche GT3 con Manthey, AO Racing, Wright e Mühlner. Manca solo la RS1 28.
+  - **IMSA** (campionato americano): la Aston Martin Valkyrie 23 e la Porsche GT3 con Manthey, AO Racing, Wright, Mühlner e RS1.
     La Valkyrie sta quindi in due categorie, ognuna con la sua livrea.
   - **Auto di serie:** Muscle car, Berlina, Utilitaria, Furgone.
   - **Personale:** la Porsche GT3 della Scuderia Binotto, 5 e 6.

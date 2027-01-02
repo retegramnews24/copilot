@@ -6,8 +6,8 @@
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { chiCorre, livreaBase, livreaDa, livreeDi } from './livree.js?v=49d3fe3557';
-import { vestiAuto } from './modelli.js?v=dc6b2f2c1e';
+import { chiCorre, livreaBase, livreaDa, livreeDi } from './livree.js?v=d94fdb56ef';
+import { vestiAuto } from './modelli.js?v=0539978802';
 import { nomeVeicolo, veicoloEsiste } from './veicoli.js?v=038a66da9b';
 import { defDi, eNuova } from './fisiche.js?v=b1f4625be9';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';

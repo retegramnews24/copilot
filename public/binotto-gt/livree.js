@@ -114,7 +114,8 @@ const PORSCHE = [
   { id: 'lionspeed', squadra: 'Lionspeed GP', gara: 'GT Europe 2026', numeri: [89, 90], fari: [0.72, 0.35, 1] },
   { id: 'herberth', squadra: 'Herberth Motorsport', gara: 'GT Europe 2026', numeri: [91, 92], fari: BIANCHI },
   { id: 'ziggo', squadra: 'Ziggo Sport – Tempesta Racing', gara: 'GT Europe 2026', numeri: [93, 95], fari: [1, 0.84, 0.3] },
-  { id: 'rutronik', squadra: 'Rutronik Racing', gara: 'GT Europe 2026', numeri: [97, 98], fari: [1, 0.3, 0.7] }
+  { id: 'rutronik', squadra: 'Rutronik Racing', gara: 'GT Europe 2026', numeri: [97, 98], fari: [1, 0.3, 0.7] },
+  { id: 'rs1', squadra: 'RS1', gara: 'IMSA 2026', classe: 'imsa', numeri: [28, 29], fari: BIANCHI }
 ];
 export const LIVREE = PORSCHE.flatMap(({ numeri, squadra, ...l }) =>
   numeri.map((numero, i) => ({

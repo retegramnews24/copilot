@@ -138,7 +138,7 @@ Il proprietario, 2 gennaio 2027: «aggiungiamo pure IMSA con le relative livree�
 | | 912 | Manthey 1st Phorm | `phorm` | azzurra a faccette, cofano e tetto neri, bandiera sul tetto |
 | | 120 | Wright Motorsports | `wright` | verde scuro con curve oro (Indianapolis) |
 | | 123 | Mühlner Motorsport | `muehlnerusa` | quella della GT Europe coi cartelli verdi: nell'IMSA non vista in foto |
-| | **28** | **RS1** | **manca** | nessuna foto nei siti leggibili; c'è su overtake.gg e su Flickr, che da qui non si aprono |
+| | 28 | RS1 | `rs1` | nera e rosso arancio a righe oblique, baffo bianco sulla ruota dietro; da una foto sola, di lato, del proprietario: sopra, davanti e dietro completati da noi |
 | **Aston Martin Valkyrie** | 23 | Aston Martin THOR Team | `valkyrie-23` | blu con fili gialli |
 
 Auto che non abbiamo: Porsche 963 (5, 6, 7), Cadillac V-Series.R (10, 31, 40), BMW M Hybrid V8 (24, 25), Acura ARX-06 (60, 93) e le GT3 Aston Martin
