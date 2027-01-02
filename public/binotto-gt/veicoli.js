@@ -52,6 +52,7 @@ export const VEICOLI = {
     motore: 'gt',
     occhi: [0.325, 0.98, -0.1], // di chi guida, nel modello
     plancia: [0, 0, 0.13], // la telecamera della vista cruscotto, rispetto agli occhi
+    cofano: [0, 1.13, 0.7], // la telecamera della vista cofano, nelle misure del modello: al centro, appena davanti al parabrezza
     volante: 0.23, // inclinazione, già nella forma
     sagoma: { davanti: 2.4, dietro: 2.38, largo: 2.02 }, // splitter, ala e fianchi della GT nuova
     alto: 1 // altezza rispetto alla GT, per le viste da fuori
@@ -93,6 +94,7 @@ export const VEICOLI = {
     motore: 'v8',
     occhi: [0.4, 1.09, -0.22],
     plancia: [0, 0, 0.06],
+    cofano: [0, 1.2, 0.5],
     volante: 0.295, // la forma del volante è già inclinata: serve per farlo girare sul suo perno
     sagoma: { davanti: 2.18, dietro: 2.53, largo: 1.84 },
     alto: 1.06
@@ -131,6 +133,7 @@ export const VEICOLI = {
     motore: 'tre',
     occhi: [0.33, 1.13, -0.2],
     plancia: [0, 0, 0.2],
+    cofano: [0, 1.1, 0.78],
     sagoma: { davanti: 1.61, dietro: 1.88, largo: 1.7 },
     alto: 1.22
   },
@@ -168,6 +171,7 @@ export const VEICOLI = {
     motore: 'turbo',
     occhi: [0.37, 1.11, -0.2],
     plancia: [0, 0, 0.2],
+    cofano: [0, 1.24, 0.6],
     sagoma: { davanti: 2.18, dietro: 2.57, largo: 1.9 },
     alto: 1.15
   },
@@ -205,6 +209,7 @@ export const VEICOLI = {
     motore: 'diesel',
     occhi: [0.42, 1.62, 0.78],
     plancia: [0, 0, 0.2],
+    cofano: [0, 1.75, 2], // muso quasi dritto: da qui il cofano non si vede, solo la strada
     sagoma: { davanti: 2.27, dietro: 2.67, largo: 2.04 },
     alto: 1.75
   },
@@ -244,6 +249,7 @@ export const VEICOLI = {
     motore: 'v6t',
     occhi: [0.144, 0.8, 0.15],
     plancia: [0, 0.01, 0.2],
+    cofano: [0, 1.08, 0.85],
     volante: 0.0997,
     campanatura: [0.0524, 0.0401], // ruote inclinate davanti e dietro (radianti): nel modello sono dritte
     sagoma: { davanti: 2.53, dietro: 2.52, largo: 2.03 },
@@ -283,6 +289,7 @@ export const VEICOLI = {
     motore: 'v12',
     occhi: [0.205, 0.84, 0.338],
     plancia: [0, 0, 0.2],
+    cofano: [0, 1.08, 1.1],
     volante: Math.PI / 10, // il volante è inclinato di 18 gradi
     campanatura: [0.0349, 0.0209],
     sagoma: { davanti: 2.75, dietro: 2.26, largo: 2.01 },
@@ -323,6 +330,7 @@ export const VEICOLI = {
     motore: 'v6t90',
     occhi: [0.166, 0.837, 0.186],
     plancia: [0, 0.01, 0.13],
+    cofano: [0, 1.08, 1.1],
     campanatura: [0.011, 0.0136],
     sagoma: { davanti: 2.65, dietro: 2.25, largo: 2 },
     alto: 1.25 // con la pinna
@@ -361,6 +369,7 @@ export const VEICOLI = {
     motore: 'v8t',
     occhi: [0.1688, 0.83, 0.294],
     plancia: [0, 0.01, 0.13],
+    cofano: [0, 1.12, 1],
     campanatura: [0.0436, 0.0349],
     sagoma: { davanti: 2.66, dietro: 2.28, largo: 2 },
     alto: 1.25 // con la pinna

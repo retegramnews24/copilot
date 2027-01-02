@@ -16,7 +16,7 @@ export const GRUPPI = {
   ],
   visuale: [
     ['fuori', 'Campo visivo, da dietro', 40, 90, 1, 60, '°', 0],
-    ['dentro', 'Campo visivo, da dentro e dal cruscotto', 40, 100, 1, 62, '°', 1],
+    ['dentro', 'Campo visivo, da dentro, cruscotto e cofano', 40, 100, 1, 62, '°', 1],
     ['alto', 'Sedile: più basso o più alto', -12, 7, 1, 0, ' cm', 1],
     ['avanti', 'Sedile: più indietro o più avanti', -20, 15, 1, 0, ' cm', 1]
   ],

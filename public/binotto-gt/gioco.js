@@ -1,5 +1,5 @@
 // Binotto GT (docs/binotto-gt.md): da soli col cronometro, o corsa in più giocatori dentro l'app (?multiplayer=1).
-// Qui: ciclo del gioco a passo fisso, comandi (tastiera, joypad, tasti a schermo), tre viste, cruscotto e menu.
+// Qui: ciclo del gioco a passo fisso, comandi (tastiera, joypad, tasti a schermo), quattro viste, cruscotto e menu.
 // La GT ha la sua fisica (fisica-pista.js, urti-pista.js), gli altri veicoli guida.js e contatti.js: sceglie fisiche.js. I
 // veicoli sono in veicoli.js, la pista in pista.js, il cronometro in giro.js, la corsa con gli altri in corsa.js, le
 // regolazioni del menu di pausa in impostazioni.js. Da soli il veicolo lo sceglie chi gioca; in corsa è uguale per tutti, lo
@@ -15,17 +15,17 @@ import {
   tieniPiste,
   conSalite,
   nomePista
-} from './circuiti.js?v=b5eb3660d1';
-import { PASSO } from './guida.js?v=4e24b681a1';
-import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=b1f4625be9';
+} from './circuiti.js?v=b5eaaeb0d8';
+import { PASSO } from './guida.js?v=7f982df477';
+import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=f07b6e6adf';
 import { vibra } from './fisica-pista.js?v=5559e12850';
 import { urtaMuri } from './urti-pista.js?v=c0a643faf0';
 import { mettiScia, preparaScia } from './scia.js?v=5a1e841735';
-import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=038a66da9b';
+import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=1829b6accf';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=0539978802';
+import { vestiAuto } from './modelli.js?v=067617c92e';
 import { cronometroInAlto } from './cruscotto.js?v=6b0dcce0c7';
 import {
   LIVREE_DI,
@@ -42,7 +42,7 @@ import {
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=f9d6e625d2';
 import { creaSuoni } from './motori.js?v=c999dbd5df';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=90667ea6fc';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=3eeadb61c2';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=106e024969';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -50,9 +50,9 @@ import { creaSporco } from './sporco.js?v=e4056a469d';
 import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
-import { creaImpostazioni } from './impostazioni.js?v=5c5d4178e1';
-import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=03e027e7ea';
-import { creaCorsa } from './corsa.js?v=094281a986';
+import { creaImpostazioni } from './impostazioni.js?v=dfeafe6e54';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=5d25a36727';
+import { creaCorsa } from './corsa.js?v=02f4da7741';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -211,11 +211,13 @@ const aiuti = {
 };
 aiuti.trazione = Math.min(2, Number(aiuti.trazione) || 0); // chi l'aveva salvato come acceso o spento
 let auto, giro;
-// le tre viste, nell'ordine in cui girano (i numeri li usa anche impostazioni.js)
+// le quattro viste, nell'ordine in cui girano (i numeri li usa anche impostazioni.js)
 const ESTERNA = 0,
   INTERNA = 1,
-  CRUSCOTTO = 2; // da dentro ma più avanti, senza volante
+  CRUSCOTTO = 2, // da dentro ma più avanti, senza volante
+  COFANO = 3; // da fuori, davanti al parabrezza: si vedono solo il cofano e la strada
 let vista = ESTERNA;
+const daDentro = () => vista === INTERNA || vista === CRUSCOTTO;
 const confronto = creaConfronto(); // distacco dal giro migliore metro per metro, per il Racelogic sulla plancia
 let vistaMia = null; // in pausa, mentre si regola la visuale il menu ne mostra un'altra: qui resta la sua
 let fuoriAvvisato = false;
@@ -337,7 +339,7 @@ function cambiaAuto(id) {
   if (!veicoloEsiste(id) || id === autoId) return false;
   autoId = id;
   vesti();
-  disegno.dentro(vista !== ESTERNA, vista === CRUSCOTTO);
+  disegno.dentro(daDentro(), vista === CRUSCOTTO);
   scriviStrumenti();
   suoni.veicolo(VEICOLI[id].motore);
   regola.conAiuti(eNuova(id));
@@ -386,7 +388,7 @@ $('livello').addEventListener('change', () => {
   misura();
   // la vernice cambia col livello: le auto si rivestono
   vesti();
-  disegno.dentro(vista !== ESTERNA, vista === CRUSCOTTO);
+  disegno.dentro(daDentro(), vista === CRUSCOTTO);
   corsa?.vesti();
 });
 // menu del Singolo: le 16 piste con la lunghezza; in corsa la sceglie chi crea, nella stanza
@@ -660,17 +662,17 @@ function comandi() {
   return { ...digitale, aiuti: { ...a, sterzoDolce: true }, cambioAMano: aiuti.cambioAMano };
 }
 
-// Viste, tre come in Assetto Corsa Competizione (scelta del proprietario, 2 gennaio 2027): esterna, interna e
-// cruscotto (da dentro, vicino alla plancia, senza volante). «Gioca» porta sempre nell'abitacolo (scelta del proprietario, 30 dicembre 2026). Anche seduti a un
+// Viste, come in Assetto Corsa Competizione (scelta del proprietario, 2 gennaio 2027): esterna, interna, cruscotto (da
+// dentro, vicino alla plancia, senza volante) e cofano (davanti al parabrezza, si vede solo il cofano). «Gioca» porta sempre nell'abitacolo (scelta del proprietario, 30 dicembre 2026). Anche seduti a un
 // cabinato della Lobby (lo dice l'app) si gioca sempre a tutto schermo: la vista sullo schermo del cabinato non la usava
 // nessuno (tolta dal proprietario, 30 dicembre 2026). Chi è vicino vede la corsa lo stesso.
-const VISTE = ['Vista esterna', 'Vista interna', 'Vista cruscotto'];
+const VISTE = ['Vista esterna', 'Vista interna', 'Vista cruscotto', 'Vista cofano'];
 let alCabinato = false;
 function mettiVista(v) {
   vista = v;
-  disegno.dentro(vista !== ESTERNA, vista === CRUSCOTTO);
+  disegno.dentro(daDentro(), vista === CRUSCOTTO);
   scriviStrumenti();
-  camera.near = vista === ESTERNA ? 0.3 : 0.06; // dentro, plancia e montanti sono vicini
+  camera.near = vista === ESTERNA ? 0.3 : 0.06; // plancia, montanti e cofano sono vicini
   camera.updateProjectionMatrix();
 }
 // velocità e marcia in basso: nella vista cruscotto coprirebbero lo schermo dell'auto, che le dice già
@@ -929,7 +931,7 @@ function postoSpecchio() {
   specchioPer = quale;
   c.style.cssText = '';
   specchio.spostato();
-  if (vista === ESTERNA) return;
+  if (!daDentro()) return;
   const V = VEICOLI[autoId],
     tela = renderer.domElement.getBoundingClientRect(),
     occhio = new THREE.Vector3(...V.occhi).add(
@@ -969,10 +971,11 @@ function muoviCamera(dt) {
   let campo = velocita.campoDentro(effetti, regola.valori.dentro + (camera.aspect < 1 ? 8 : 0));
   if (fuori) campo = daDietro(seguita || auto, dt, sguardo);
   else {
-    // dagli occhi di chi guida: la vista si muove con la scocca
+    // dagli occhi di chi guida o dal cofano: la vista si muove con la scocca
     disegno.gruppo.updateMatrixWorld(true);
-    // il sedile si alza, si abbassa e scorre: gli occhi vanno con lui. La vista cruscotto ha un posto suo per ogni auto
+    // il sedile si alza, si abbassa e scorre: gli occhi vanno con lui. Cruscotto e cofano hanno un posto loro per ogni auto
     if (vista === CRUSCOTTO) camPos.set(...VEICOLI[autoId].plancia);
+    else if (vista === COFANO) camPos.set(...VEICOLI[autoId].cofano).sub(disegno.testa.position);
     else camPos.set(0, regola.valori.alto / 100, regola.valori.avanti / 100);
     disegno.testa.localToWorld(camPos);
     avanti.set(Math.sin(auto.h + sguardo), 0, Math.cos(auto.h + sguardo));
@@ -1106,7 +1109,7 @@ function ciclo(ora) {
   disegno.aggiorna(auto, compressioni(auto));
   // da dentro la GT e le hypercar: il cruscotto coi valori veri
   if (corre) confronto.segna(giro);
-  if (nuova && vista !== ESTERNA && !guarda)
+  if (nuova && daDentro() && !guarda)
     disegno.strumenti(
       leggiStrumenti(auto, giro, aiuti, ora / 1000, confronto.distacco(giro), corsa?.altreAuto()),
       ora
@@ -1128,9 +1131,9 @@ function ciclo(ora) {
   luci.aggiorna(
     soggetto,
     (soggetto === auto ? disegno : soggetto.disegno).gruppo,
-    vista !== ESTERNA && !guarda,
+    daDentro() && !guarda,
     // dall'abitacolo i riflessi si vedono appena: metà lavoro, mai insieme allo specchietto
-    vista !== ESTERNA && !guarda ? (conSpecchio && turno ? 0 : 1) : riposa || (conSpecchio && turno) ? 1 : 2
+    daDentro() && !guarda ? (conSpecchio && turno ? 0 : 1) : riposa || (conSpecchio && turno) ? 1 : 2
   );
   const altre = corsa ? corsa.altreAuto().filter(a => a !== soggetto) : [];
   velocita.disegna(scena, camera, soggetto, effetti, altre);
@@ -1149,7 +1152,7 @@ function ciclo(ora) {
   const vel = Math.hypot(auto.u, auto.v);
   if (corre) {
     suoni.galleria(pista.punti[auto.indice]?.chiuso || 0);
-    suoni.abitacolo(vista !== ESTERNA);
+    suoni.abitacolo(daDentro());
     suoni.aggiorna(auto);
     cordolo.prepara();
     cordolo.aggiorna(auto);

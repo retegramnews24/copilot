@@ -1,6 +1,6 @@
 import { ARCADE, BOARD, H } from './costanti.js?v=92ebdb680b';
 import { buildBalilla } from './balilla.js?v=0efee22dce';
-import { buildGTCabinets } from './cabinati-gt.js?v=d235db7536';
+import { buildGTCabinets } from './cabinati-gt.js?v=e394bd3010';
 import { buildCabinets } from './cabinets.js?v=95e4aa437b';
 import * as THREE from 'three';
 import { neonText } from './textures.js?v=0545bdbd8d';

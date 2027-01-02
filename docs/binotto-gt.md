@@ -98,9 +98,10 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   settori nell'ordine; con 4 ruote fuori o l'auto rimessa in pista è «non pulito» (conta, ma non è giro migliore).
   Il passaggio sulla linea si calcola al millesimo anche tra due posizioni lontane (serve al server). A schermo tempo
   del giro, ultimo giro, giro migliore (ricordato sul dispositivo) e differenza col giro migliore a ogni settore.
-- **Viste** (C, 🎥, Y del joypad), tre come in Assetto Corsa Competizione (scelta del proprietario, 2 gennaio 2027): **esterna**,
-  **interna** (dagli occhi di chi guida, col volante) e **cruscotto** (da dentro, vicino alla plancia, **senza volante**). Quella dal
-  cofano non c'è più. «Gioca» parte dall'interna. Il posto della vista cruscotto è `plancia` in `veicoli.js`, rispetto agli occhi. Le
+- **Viste** (C, 🎥, Y del joypad), quattro, come in Assetto Corsa Competizione (scelta del proprietario, 2 gennaio 2027): **esterna**,
+  **interna** (dagli occhi di chi guida, col volante), **cruscotto** (da dentro, vicino alla plancia, **senza volante**) e **cofano**
+  (da fuori, al centro davanti al parabrezza: dell'auto si vede solo il cofano; il posto è `cofano` in `veicoli.js`, nelle misure del
+  modello; sul furgone, col muso quasi dritto, si vede solo la strada). «Gioca» parte dall'interna. Il posto della vista cruscotto è `plancia` in `veicoli.js`, rispetto agli occhi. Le
   hypercar hanno lo schermo sul volante: lì si appoggia fermo sulla plancia, in una cornice (`fermo` e `stacca` in `cruscotto.js`). Quello della
   Ferrari, piccolo anche nella realtà, lì è ingrandito 1,7 volte (`ingrandito`, richiesta del proprietario). Sulla
   GT e sulle hypercar il riquadro coi km/h e la marcia si nasconde, perché coprirebbe lo schermo dell'auto, che li dice già.
@@ -178,7 +179,7 @@ cornice (scelta del proprietario, con la sua foto).
 - **Giocare:** da seduti «Singolo · gratis» (E) o «🔗 Link» (L, vedi «Link tra cabinati»). Il gioco si apre dietro la Lobby
   (`binotto-gt-link.js`, `gioca`), parte dall'abitacolo, a tutto schermo. La Lobby, che si ferma, libera il mouse agganciato alla visuale
   (`ferma` in `lobby3d.js`): il menu si usa subito col puntatore. «👁» da seduti non c'è, perché non faceva niente.
-- **A tutto schermo:** C (o 🎥) passa dalla vista esterna all'interna e al cruscotto. Il riquadro del
+- **A tutto schermo:** C (o 🎥) passa dalla vista esterna all'interna, al cruscotto e al cofano. Il riquadro del
   gioco sta sempre davanti alla Lobby (classe `davanti`, la Lobby si ferma). A tutto schermo il personaggio porta il visore 3D (nero col filo d'oro e la riga di luce, fascia
   intorno alla testa), che vedono tutti: `vr: 1` nella posa (`conPosa`, controllato in `server/club/posa.js`).
 - **Chi guarda:** chi gioca seduto a un cabinato manda 15 volte al secondo la fotografia della corsa (posizione,
