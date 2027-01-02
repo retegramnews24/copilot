@@ -16,12 +16,13 @@ import numpy as np
 QUI = globals().get('CARTELLA') or os.path.dirname(os.path.abspath(__file__))
 if QUI not in sys.path:
     sys.path.insert(0, QUI)
-for _n in ('cadillac_geo', 'cadillac_maglia', 'cadillac_nuovi', 'cadillac_vetri'):
+for _n in ('cadillac_geo', 'cadillac_maglia', 'cadillac_nuovi', 'cadillac_vetri', 'cadillac_ruote', 'cadillac_sospensioni'):
     sys.modules.pop(_n, None)
 importlib.invalidate_caches()
 from cadillac_geo import terna  # noqa: E402
 import cadillac_nuovi  # noqa: E402
 import cadillac_ruote  # noqa: E402
+import cadillac_sospensioni  # noqa: E402
 import cadillac_vetri  # noqa: E402
 from cadillac_maglia import KD, campiona, maglia  # noqa: E402
 
@@ -309,5 +310,6 @@ solido('rete', [cadillac_nuovi.rete()], NERO)
 solido('prese', cadillac_nuovi.imbocco(), NERO)
 cadillac_vetri.costruisci(globals())
 cadillac_ruote.costruisci(globals())
+cadillac_sospensioni.costruisci(globals())
 result = {'pezzi': len(raccolta.objects), 'facce': sum(len(o.data.polygons) for o in raccolta.objects)}
 print(result)

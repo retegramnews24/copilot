@@ -219,7 +219,11 @@ giochi).
       anche dietro (foto 2026), una coppia colorata solo sulla faccia davanti (verde davanti, rossa dietro), dado e corona, dischi in carbonio con campana,
       pinze traforate misurate sulla guida. Gomme con le scritte nostre. Il disco è dritto (nella guida era un po' storto), quello davanti 4 mm più piccolo
       di raggio: così le pinze non lo toccano. Campanatura da mettere nel gioco: .0485 davanti, .0449 dietro.
-    - **Poi, un pezzo alla volta a comando:** sospensioni, interni, livree (WEC, poi IMSA), versione leggera, gioco, suono.
+    - **Sospensioni fatte** (`blender/cadillac_sospensioni.py`, `cadillac_sospensioni.json`): bracci, tiranti, sterzo, portamozzi, semiassi, cambio,
+      ammortizzatori, barra, paratia e tavola centrale del fondo (prima mancava: da sotto c'era un buco), misurati sulla guida. Portamozzi e punte dei bracci
+      accostati dietro al disco (nella guida ci entravano). Tubi dei freni e soffietti dei semiassi aggiunti da noi; materiali scelti da noi (nelle foto
+      non si vedono). Tolti due attacchi della coda 2023 che restavano per aria.
+    - **Poi, un pezzo alla volta a comando:** interni, livree (WEC, poi IMSA), versione leggera, gioco, suono.
     - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
       basse. La guida del 2023 vale per abitacolo, muso e fiancate; coda, ala e passaruota sono rifatti dalle foto 2026.
     - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), già
