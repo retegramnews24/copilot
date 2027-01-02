@@ -160,7 +160,7 @@ giochi).
     **Nel gioco (2 gennaio 2027)**, codice `toyota`, su `staging`: menu, livree, guida coi dati veri, cruscotto e radar vivi, tetto metallizzato, record,
     corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Suono approvato dal proprietario (2 gennaio 2027), non toccarlo:** parte da un V6
     a 90° registrato davvero (`blender/toyota_voce.py`); il timbro è una stima, perché non c'è una registrazione libera della Toyota vera.
-  - **Quarta hypercar, in corso (2 gennaio 2027): Genesis GMR-001, 17 e 19** (numeri confermati per il 2027). Guida: «Genesis gmr-001» di abuhossain844 su
+  - **Quarta hypercar, finita (2 gennaio 2027): Genesis GMR-001, 17 e 19** (numeri confermati per il 2027). Guida: «Genesis gmr-001» di abuhossain844 su
     Sketchfab (CC BY 4.0, autore da citare nei Crediti, `blender/genesis_LICENZA.md`). **La livrea grigia della guida non si usa** (detto dal proprietario):
     è quella vera del 2026, dalle foto: muso giallo-arancio, poi arancio, rosso, rosso scuro in coda; ala, paratie e pinna in carbonio; lettere coreane
     grandi; scritte arancio sulla 17, bianche sulla 19; marchi sostituiti dai nostri. **Fatta la carrozzeria** con i colori di base: `blender/genesis_build.py`
@@ -186,7 +186,7 @@ giochi).
     imbottiture diventa tinta unita. Script `genesis_esporta.py`, `genesis_disegni_gioco.py`, `genesis_mostra_leggera.py`; nel suo Blender
     `genesis-gmr001/mostra_leggera.py`. **Nel gioco (2 gennaio 2027)**, codice `genesis`, su `staging`:
     menu, livree, guida coi dati veri, cruscotto e radar vivi, record, corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Suono vero
-    fatto (2 gennaio 2027), da approvare:** un V8 ad albero piatto registrato davvero, portato su giri e note misurati su un filmato ufficiale
+    fatto e approvato dal proprietario (2 gennaio 2027), non toccarlo:** un V8 ad albero piatto registrato davvero, portato su giri e note misurati su un filmato ufficiale
     a bordo a Le Mans (`blender/genesis_voce.py`); cambia a 8.100 giri. Da provare dal proprietario, anche sul telefono vero.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi: 9.000 lo dice solo NamuWiki, nel filmato ufficiale cambia a circa 8.100.
