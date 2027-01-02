@@ -133,7 +133,15 @@ giochi).
     2026, la 2027 non è ancora uscita): `blender/toyota_livree.py`, linee bianche lette dalle foto ufficiali in `toyota_pennellate.json`, immagini
     `blender/textures/toyota-livrea-7.png`, `-8.png` e `toyota-metallo.png`. Le due auto sono uguali tranne il numero e il colore di specchietti e
     telecamera (rossi la 7, bianchi la 8); niente marchi, al loro posto i nomi nostri. La 8 è nella raccolta `TOYOTA_8` e usa le stesse forme della 7.
-    **Mancano:** versione leggera, gioco con suono da una registrazione vera.
+    **Livree approvate** (2 gennaio 2027). **Versione leggera fatta**, da guardare dal proprietario: da 771 mila a 182 mila facce da vicino, 25 mila
+    da lontano; 1,3 MB compressa. Stessi nomi dei pezzi della Aston; ruote dritte col perno al centro (campanatura da mettere nel gioco: .0110
+    davanti, .0136 dietro), asfalto a zero, baricentro nell'origine (a 1,644, b 1,499, 47,7% del peso davanti, scelto come per la Aston), perno del
+    volante (.167, .652, .5575) nelle misure del gioco; la scena sta 0,2055 m più indietro e 0,033 più in alto. Numeri finti di volante, Racelogic e radar a parte
+    (`numeri`, `volante_numeri`). Il tetto argento è metallo: `toyota-metallo.webp`, che la Aston non ha, va collegato nel gioco. Script
+    `toyota_esporta.py` (usa gli attrezzi di `valkyrie_esporta.py`), `toyota_disegni_gioco.py`, `toyota_mostra_leggera.py`. Il file compresso sta per ora in
+    `blender/toyota-leggera.glb`: in `public/` va solo quando l'auto entra nel gioco, altrimenti tutti lo scaricano all'avvio. Si comprime con
+    `gltf-transform draco` (posizioni 15, normali 10, colori 10, disegni 15).
+    **Mancano:** gioco con suono da una registrazione vera.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
