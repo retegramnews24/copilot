@@ -8,40 +8,56 @@ const BIANCHI = [0.86, 0.93, 1];
 // La GT: ogni livrea ha due auto, con due numeri (il proprietario, 2 gennaio 2027). La prima si chiama come la livrea, la seconda
 // <id>-<numero>. I numeri sono tutti diversi, anche da quelli delle hypercar. L'argento è la Porsche del mondiale di
 // durata (WEC, 91 e 92 come le vere), le altre stanno nel GT World: classe è la categoria del menu (CLASSI in veicoli.js)
+// squadra: nel menu, nella stanza e in classifica si legge il nome della squadra, non il colore (il proprietario, 2 gennaio 2027): quella
+// vera da cui viene la livrea, nel WEC una per numero; le livree inventate da noi corrono per NOSTRA
+const NOSTRA = 'Binotto Racing';
 const PORSCHE = [
-  { id: 'menta', nome: 'Menta', numeri: [46, 47], fari: BIANCHI },
-  { id: 'azzurra', nome: 'Azzurra', numeri: [93, 94], fari: [0.1, 0.52, 1] },
-  { id: 'binottodames', nome: 'Binottodames', numeri: [85, 86], fari: [1, 0.12, 0.6] },
-  { id: 'argento', nome: 'Argento', numeri: [91, 92], classe: 'wec', fari: BIANCHI },
-  { id: 'nera', nome: 'Nera', numeri: [39, 41], fari: [1, 0.72, 0.2] },
-  { id: 'arancio', nome: 'Arancio', numeri: [11, 14], fari: [1, 0.62, 0.05], cerchi: [0.8, 0.805, 0.815] },
-  { id: 'gialla', nome: 'Gialla', numeri: [19, 18], fari: [0.8, 0.45, 1] },
-  { id: 'viola', nome: 'Viola', numeri: [57, 58], fari: BIANCHI },
-  { id: 'rossa', nome: 'Rossa col drago', numeri: [25, 26], fari: [1, 0.78, 0.35] },
-  { id: 'elementi', nome: 'Quattro elementi', numeri: [75, 76], fari: [1, 0.84, 0.12] },
-  { id: 'pennellate', nome: 'Pennellate', numeri: [38, 37], fari: BIANCHI },
-  { id: 'seb', nome: 'Seb', numeri: [5, 6], fari: [1, 0.22, 0.18] }
+  { id: 'menta', squadra: 'Lionspeed GP', numeri: [46, 47], fari: BIANCHI },
+  { id: 'azzurra', squadra: 'Manthey 1st Phorm', numeri: [93, 94], fari: [0.1, 0.52, 1] },
+  { id: 'binottodames', squadra: 'Iron Dames', numeri: [85, 86], fari: [1, 0.12, 0.6] },
+  {
+    id: 'argento',
+    squadra: ['Manthey DK Engineering', 'The Bend Manthey'],
+    numeri: [91, 92],
+    classe: 'wec',
+    fari: BIANCHI
+  },
+  { id: 'nera', squadra: NOSTRA, numeri: [39, 41], fari: [1, 0.72, 0.2] },
+  { id: 'arancio', squadra: NOSTRA, numeri: [11, 14], fari: [1, 0.62, 0.05], cerchi: [0.8, 0.805, 0.815] },
+  { id: 'gialla', squadra: NOSTRA, numeri: [19, 18], fari: [0.8, 0.45, 1] },
+  { id: 'viola', squadra: NOSTRA, numeri: [57, 58], fari: BIANCHI },
+  { id: 'rossa', squadra: NOSTRA, numeri: [25, 26], fari: [1, 0.78, 0.35] },
+  { id: 'elementi', squadra: NOSTRA, numeri: [75, 76], fari: [1, 0.84, 0.12] },
+  { id: 'pennellate', squadra: NOSTRA, numeri: [38, 37], fari: BIANCHI },
+  { id: 'seb', squadra: NOSTRA, numeri: [5, 6], fari: [1, 0.22, 0.18] }
 ];
-export const LIVREE = PORSCHE.flatMap(({ numeri, ...l }) =>
-  numeri.map((numero, i) => ({ classe: 'gtworld', ...l, id: i ? `${l.id}-${numero}` : l.id, numero }))
+export const LIVREE = PORSCHE.flatMap(({ numeri, squadra, ...l }) =>
+  numeri.map((numero, i) => ({
+    classe: 'gtworld',
+    ...l,
+    coppia: l.id,
+    id: i ? `${l.id}-${numero}` : l.id,
+    squadra: [squadra].flat()[i] ?? [squadra].flat()[0],
+    numero
+  }))
 );
 // le hypercar: ogni auto vera ha la sua livrea ufficiale. La Ferrari 499P è una forma sola con tre auto: la 51 e la 50
-// della squadra ufficiale e la gialla, che corre da sola (anche nel vero) e nel menu ha la sua carta (scheda)
+// della squadra ufficiale e la gialla, che corre da sola (anche nel vero, è di un'altra squadra) e nel menu ha la sua carta
 const FERRARI = [
-  { id: 'f499-51', nome: 'Rossa', numero: 51, fari: BIANCHI },
-  { id: 'f499-50', nome: 'Rossa', numero: 50, fari: BIANCHI },
-  { id: 'f499-83', nome: 'Gialla', numero: 83, fari: BIANCHI, scheda: 'Ferrari 499P gialla' }
+  { id: 'f499-51', squadra: 'Ferrari AF Corse', numero: 51, fari: BIANCHI },
+  { id: 'f499-50', squadra: 'Ferrari AF Corse', numero: 50, fari: BIANCHI },
+  { id: 'f499-83', squadra: 'AF Corse', numero: 83, fari: BIANCHI }
 ];
 // la Aston Martin Valkyrie: la 007 e la 009, stessa forma e stesso verde, cambiano i particolari
 const CALDI = [1, 0.95, 0.86];
 const ASTON = [
-  { id: 'valkyrie-007', nome: 'Verde', numero: '007', fari: CALDI },
-  { id: 'valkyrie-009', nome: 'Verde', numero: '009', fari: CALDI }
+  { id: 'valkyrie-007', squadra: 'Aston Martin THOR Team', numero: '007', fari: CALDI },
+  { id: 'valkyrie-009', squadra: 'Aston Martin THOR Team', numero: '009', fari: CALDI }
 ];
 // la Toyota TR010: la 7 e la 8, uguali tranne il numero e i particolari
 const TOYOTA = [
-  { id: 'toyota-7', nome: 'Rossa e bianca', numero: 7, fari: BIANCHI },
-  { id: 'toyota-8', nome: 'Rossa e bianca', numero: 8, fari: BIANCHI }
+  { id: 'toyota-7', squadra: 'Toyota Racing', numero: 7, fari: BIANCHI },
+  { id: 'toyota-8', squadra: 'Toyota Racing', numero: 8, fari: BIANCHI }
 ];
 // veicolo -> le sue livree, la prima è quella di base; i veicoli che non sono qui ne hanno una sola, nel modello
 export const LIVREE_DI = { gt: LIVREE, f499: FERRARI, valkyrie: ASTON, toyota: TOYOTA };
@@ -50,15 +66,16 @@ export const livreeDi = auto => (Object.hasOwn(LIVREE_DI, auto) ? LIVREE_DI[auto
 // in corsa ogni numero è di un pilota solo: la stessa livrea al massimo a due, uno per numero (il proprietario). Le auto con la
 // stessa livrea, lei compresa:
 export const numeriDi = id => {
-  const L = livreeDi(autoDiLivrea(id));
-  return L.filter(l => l.nome === L.find(k => k.id === id).nome);
+  const di = l => l.coppia ?? l.squadra, // la stessa livrea: la GT lo dice, le hypercar ne hanno una per squadra
+    L = livreeDi(autoDiLivrea(id));
+  return L.filter(l => di(l) === di(L.find(k => k.id === id)));
 };
-// le carte del menu per un veicolo: una per categoria, con tutte le sue livree; la Ferrari gialla sta da sola
+// le carte del menu per un veicolo: la GT una per categoria, con tutte le sue livree; le hypercar una per squadra
 export const schedeDi = auto => {
   const S = new Map();
-  for (const { scheda: nome, classe, id } of livreeDi(auto)) {
-    const chiave = classe + '|' + nome;
-    if (!S.has(chiave)) S.set(chiave, { nome, classe, livree: [] });
+  for (const { squadra, classe, id } of livreeDi(auto)) {
+    const chiave = classe ?? squadra;
+    if (!S.has(chiave)) S.set(chiave, { classe, livree: [] });
     S.get(chiave).livree.push(id);
   }
   return S.size ? [...S.values()] : [{ livree: [] }];

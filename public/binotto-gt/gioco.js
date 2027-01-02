@@ -25,7 +25,7 @@ import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=ecb8405af9'
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=896a67cf02';
+import { vestiAuto } from './modelli.js?v=cd1d7ab571';
 import {
   LIVREE_DI,
   autoDiLivrea,
@@ -35,11 +35,11 @@ import {
   livreeDi,
   numeriDi,
   schedeDi
-} from './livree.js?v=2a28211fc9';
+} from './livree.js?v=fa01837b46';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=483e612c91';
 import { creaSuoni } from './motori.js?v=afc87b0aee';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=ae8ccaf9bc';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=c8cd0ef075';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -48,8 +48,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=f9d749a03c';
-import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=79edfd1036';
-import { creaCorsa } from './corsa.js?v=b403ca2830';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=0e7fba38e7';
+import { creaCorsa } from './corsa.js?v=7b98128e72';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -472,12 +472,12 @@ function livreeDaStanza(piloti, io) {
   }
   mostraFila();
 }
-for (const [auto, { id, nome }] of Object.entries(LIVREE_DI).flatMap(([a, L]) =>
+for (const [auto, { id, squadra }] of Object.entries(LIVREE_DI).flatMap(([a, L]) =>
   L.filter(l => numeriDi(l.id)[0] === l).map(l => [a, l])
 )) {
   const l = document.createElement('label');
   l.dataset.auto = auto;
-  l.innerHTML = `<input type="radio" name="livrea-${auto}" value="${id}"><img alt="" width="400" height="225" draggable="false"><span>${nome}</span>`;
+  l.innerHTML = `<input type="radio" name="livrea-${auto}" value="${id}"><img alt="" width="400" height="225" draggable="false"><span>${squadra}</span>`;
   const i = l.querySelector('input');
   i.checked = id === numeriDi(livreeMie[auto])[0].id;
   // il primo numero libero di quella livrea

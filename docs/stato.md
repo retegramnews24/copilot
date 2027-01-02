@@ -25,7 +25,8 @@ giochi).
   sua auto»). Provato con due giochi e il server vero nella pagina. **Da provare in due**, coi telefoni veri, dopo il Link.
 - **Menu di Binotto GT diviso in WEC, GT World e Auto di serie, due numeri per livrea (richiesta del proprietario, 2 gennaio 2027), su `staging`,
   non su `main`:** `docs/binotto-gt.md`, «Menu con le categorie» e «Livree». Scelte di Claude da confermare: nel WEC la Porsche è l'argento (91 e 92);
-  Azzurra e Binottodames stanno nel GT World; l'Azzurra passa dal 92 al 93; la Ferrari gialla 83 resta da sola. **Da provare** in due.
+  Azzurra e Binottodames stanno nel GT World; l'Azzurra passa dal 92 al 93; la Ferrari gialla 83 resta da sola. Al posto dei colori si legge la squadra
+  (Manthey, AF Corse, Lionspeed GP…); **da decidere dal proprietario:** i nomi delle otto livree inventate da noi, per ora tutte «Binotto Racing». **Da provare** in due.
 - **Squadre vere del GT World Challenge (richiesta del proprietario, 2 gennaio 2027): solo elenco, «li faremo più avanti».** Numeri, livree e mancanti in
   `docs/squadre-gt-world.md`: 17 livree della Porsche e nove auto che non abbiamo.
 - **Menu di Binotto GT con le categorie (30 dicembre 2026, simulazione approvata dal proprietario):** GT3, Prototipi (in arrivo), Auto di serie,

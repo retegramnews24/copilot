@@ -59,6 +59,11 @@ assert.equal(livreaDa('chissà').id, LIVREA_BASE);
 const tutte = Object.values(LIVREE_DI).flat();
 assert.equal(new Set(tutte.map(l => l.id)).size, tutte.length);
 assert.equal(new Set(tutte.map(l => String(l.numero))).size, tutte.length, 'due auto con lo stesso numero');
+// nel menu si legge la squadra, mai il colore
+for (const { id, squadra } of tutte) {
+  assert.ok(squadra, id);
+  assert.doesNotMatch(squadra, /menta|azzurr|argento|ner[ao]|aranci|giall|viola|ross|verde/i);
+}
 // due numeri per livrea; la Ferrari gialla corre da sola
 for (const { id } of tutte) {
   const n = numeriDi(id).map(l => l.id);

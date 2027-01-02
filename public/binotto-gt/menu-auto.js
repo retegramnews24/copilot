@@ -2,7 +2,7 @@
 // poi l'auto, la sua livrea e il numero. Prima di partire l'auto scelta si vede in grande; in pausa restano solo i riquadri.
 // In corsa è lo stesso per tutti, dentro la stanza (gioco.js, mostraMenuAuto).
 // Livree e numeri sono le file di gioco.js. Le foto (foto/<auto>.webp, livree/<livrea>-grande.webp) si rifanno con anteprima/_prova-gt-foto.html.
-import { fotoGrande, fotoLivrea, livreeDi, numeriDi, schedeDi } from './livree.js?v=2a28211fc9';
+import { fotoGrande, fotoLivrea, livreaDa, livreeDi, numeriDi, schedeDi } from './livree.js?v=fa01837b46';
 import { CLASSI, VEICOLI } from './veicoli.js?v=ecb8405af9';
 
 const $ = id => document.getElementById(id);
@@ -59,16 +59,17 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea, libera, resta }) {
     });
     $('classi').append(b);
     for (const id of c.auto)
-      for (const { nome, livree, classe: sua = k } of schedeDi(id)) {
+      for (const { livree, classe: sua = k } of schedeDi(id)) {
         if (sua !== k) continue; // la GT: qui solo le livree di questa categoria
         const b = bottone(
-          nome || VEICOLI[id].nome,
-          '',
+          VEICOLI[id].nome,
+          // nel WEC una squadra per carta (le due Porsche sono tutte e due della Manthey); nel GT World cambia con la livrea
+          k !== 'wec' ? '' : id === 'gt' ? 'Manthey' : livreaDa(livree[0]).squadra,
           livree.length ? fotoLivrea(livree[0]) : `foto/${id}.webp`
         );
         b.addEventListener('click', () => scegli(id, livree));
         $('auto').append(b);
-        carte.push({ id, classe: k, b, nome, livree });
+        carte.push({ id, classe: k, b, livree });
       }
   }
   function disegna() {
@@ -88,7 +89,9 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea, libera, resta }) {
     if (conLivree) mostraLivrea();
     $('foto').hidden = $('dati-auto').hidden = !v;
     if (v) {
-      $('nome-auto').textContent = mia.nome || v.nome;
+      $('nome-auto').textContent = v.nome;
+      const { squadra, numero } = conLivree ? livreaDa(livrea) : {};
+      $('squadra-auto').textContent = conLivree ? squadra + ' · ' + numero : '';
       $('detto-auto').textContent = v.detto[0].toUpperCase() + v.detto.slice(1);
       $('kg-auto').textContent = v.massa.toLocaleString('it', { useGrouping: 'always' });
       $('trazione-auto').textContent = trazione(v);
@@ -98,6 +101,7 @@ export function creaMenuAuto({ scegli, inPausa, mostraLivrea, libera, resta }) {
       $('foto').alt = v.nome;
     } else {
       $('nome-auto').textContent = c.nome;
+      $('squadra-auto').textContent = '';
       $('detto-auto').textContent = 'Già prese dagli altri piloti: scegli un’altra categoria.';
     }
   }

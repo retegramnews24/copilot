@@ -636,6 +636,14 @@ h1 i {
   font-weight: 850;
   line-height: 1.05;
 }
+#vetrina #squadra-auto {
+  color: #f2c230;
+  font-size: 17px;
+  font-weight: 750;
+}
+#squadra-auto:empty {
+  display: none;
+}
 #dati-auto {
   display: flex;
   flex-wrap: wrap;

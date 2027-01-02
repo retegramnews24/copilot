@@ -509,6 +509,11 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Livree** (30 dicembre 2026): dodici, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
   fila di foto sotto l'auto (solo con la GT; anche in pausa, dove l'auto si vede da fuori; col pad e le frecce destra e sinistra). La
   scelta resta sul dispositivo (`binotto-gt-livrea`).
+  - **Nomi delle squadre, non dei colori** (il proprietario, 2 gennaio 2027: «Manthey, AF Corse, non il nome del colore»): nel menu, nella stanza e
+    in classifica (`squadra` in `livree.js`). Menta = Lionspeed GP (Spa 2026), Azzurra = Manthey 1st Phorm e Binottodames = Iron Dames (WEC
+    2025), Argento = Manthey DK Engineering col 91 e The Bend Manthey col 92 (WEC 2026). Le altre otto sono inventate da noi: «Binotto Racing», finché il
+    proprietario non dà altri nomi. Hypercar: Ferrari AF Corse (51, 50), AF Corse (83), Aston Martin THOR Team, Toyota Racing. Nel codice e qui
+    sotto le livree si chiamano ancora col nome vecchio; sulle auto resta scritto BINOTTO, niente marchi veri.
   - **Due numeri per livrea** (il proprietario, 2 gennaio 2027): sotto la fila delle livree si tocca il numero. Menta 46 e 47, Azzurra 93 e 94,
     Binottodames 85 e 86, Argento 91 e 92, Nera 39 e 41, Arancio 11 e 14, Gialla 19 e 18, Viola 57 e 58, Rossa col drago 25 e 26, Quattro elementi
     75 e 76, Pennellate 38 e 37, Seb 5 e 6. Tutti diversi tra loro e da quelli delle hypercar. L'Azzurra aveva il 92: è diventata 93 perché il 92 è
@@ -560,7 +565,7 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   in circa 330 m come la GT. Di suo ha freni più forti (fino a 2,6 g da 300 km/h, dove l'aria la schiaccia; piano come una GT),
   prima lunga e un controllo di trazione che toglie coppia quanto basta (`controllo`): quello della GT, qui, faceva ondeggiare i giri.
 - **Ogni auto a un pilota solo** (il proprietario, 31 dicembre 2026): sono tre auto vere, 51 e 50 della Ferrari e la gialla 83
-  che corre da sola, con la sua carta nel menu (`scheda`, `schedeDi`). In corsa quindi le Ferrari sono al massimo tre: decide il server, chi le
+  che corre da sola, con la sua carta nel menu (`schedeDi`). In corsa quindi le Ferrari sono al massimo tre: decide il server, chi le
   trova prese («già presa») sceglie un'altra auto, e chi entra volendone una finita ha la GT. Chi cade in gara ritrova la sua.
   Ognuno ha una livrea preferita per la GT e una per la Ferrari (`binotto-gt-livrea-f499`).
 - **Cruscotto:** schermo e 14 lucine sul volante, che girano con lui, e Racelogic coi valori veri (`CRUSCOTTI` in `cruscotto.js`).

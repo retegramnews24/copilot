@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101114">
 <title>Binotto GT · Binottoland</title>
-<link rel="stylesheet" href="stile.css?v=dd638f8c18">
+<link rel="stylesheet" href="stile.css?v=6a208f2460">
 <!-- errori del gioco nel registro di Debug dell'app (analisi 10.13) -->
 <script src="../frame-errors.js?v=42f44db1ac"></script>
 </head>
@@ -70,13 +70,14 @@
     <div id="vetrina">
       <img id="foto" alt="" width="800" height="427">
       <p id="nome-auto"></p>
+      <p id="squadra-auto"></p>
       <p id="detto-auto"></p>
       <p id="dati-auto"><span><b id="kg-auto"></b> kg</span> <span>Trazione <b id="trazione-auto"></b></span> <span><b id="marce-auto"></b> marce</span></p>
     </div>
     <div class="scelte">
       <div id="scelta-auto">
         <div id="riga-auto"><h2>Auto</h2><div id="auto" class="carte" role="group" aria-label="Auto"></div></div>
-        <div id="scelta-livrea"><h2>Livrea</h2><div id="riga-livree" role="radiogroup" aria-label="Livrea"></div></div>
+        <div id="scelta-livrea"><h2>Squadra</h2><div id="riga-livree" role="radiogroup" aria-label="Squadra"></div></div>
         <div id="scelta-numero"><h2>Numero</h2><div id="riga-numeri" role="group" aria-label="Numero"></div></div>
       </div>
       <label id="riga-pista" class="riga-pista">Pista <select id="scelta-pista" aria-label="Pista"></select></label>
@@ -171,6 +172,6 @@
 </section>
 
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js" } }</script>
-<script type="module" src="gioco.js?v=1bffc84136"></script>
+<script type="module" src="gioco.js?v=6fdd1cc9b1"></script>
 </body>
 </html>
