@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { creaAuto } from '../public/binotto-gt/fisiche.js';
 import { aggiornaGiro, nuovoGiro } from '../public/binotto-gt/giro.js';
-import { LUCINE, creaConfronto, leggiStrumenti, lucine } from '../public/binotto-gt/strumenti.js';
+import { LUCINE, creaConfronto, leggiStrumenti, lucine, radar } from '../public/binotto-gt/strumenti.js';
 
 const auto = creaAuto('gt', 0, 0, 0),
   pista = { lunghezza: 3000, settori: [0, 100, 200], passo: 10 },
@@ -40,6 +40,35 @@ assert.equal(leggiStrumenti({ ...auto, olio: 92 }, giro, aiuti, 5).olio, 92);
 // senza un giro migliore (o con uno vecchio senza parziali) niente distacco inventato
 for (const migliore of [null, { tempo: 90 }])
   assert.equal(leggiStrumenti(auto, { ...giro, migliore }, aiuti, 5).delta, null);
+
+// il motore elettrico davanti: c'è solo sulle ibride, ricarica in frenata e spinge solo sopra i 190 km/h
+{
+  const toyota = creaAuto('toyota', 0, 0, 0),
+    el = x => leggiStrumenti(Object.assign(toyota, x), giro, aiuti, 5).elettrico;
+  assert.equal(d.elettrico, null);
+  assert.deepEqual(
+    [el({ u: 60, gas: 1, freno: 0 }), el({ u: 40 }), el({ gas: 0, freno: 1 }), el({ u: 0 })],
+    [1, 0, -1, 0]
+  );
+}
+// il radar: solo chi è dietro e vicino, dal più vicino, con la destra positiva da qualunque parte sia girata l'auto
+for (const h of [0, 1, Math.PI, -2]) {
+  const io = { x: 50, z: -20, h, u: 40 },
+    // avanti e a destra rispetto a me
+    a = (avanti, destra) => ({
+      x: io.x + avanti * Math.sin(h) - destra * Math.cos(h),
+      z: io.z + avanti * Math.cos(h) + destra * Math.sin(h)
+    });
+  const r = radar(io, [a(-44.8, 3), a(-14.8, -2), a(20, 0), a(-90, 0), a(-20, 15)]);
+  assert.deepEqual(
+    r.map(x => [+x.lato.toFixed(3), +x.metri.toFixed(3), +x.secondi.toFixed(3)]),
+    [
+      [-2, 10, 0.25],
+      [3, 40, 1]
+    ]
+  );
+}
+assert.deepEqual(radar(auto, []), []);
 
 // le lucine si accendono una alla volta, senza salti
 let prima = 0;

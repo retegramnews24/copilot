@@ -23,7 +23,8 @@ const COLORI = {
   berlina: '#e9e9ea',
   furgone: '#5d7f63',
   f499: '#b01010',
-  valkyrie: '#0c3a36'
+  valkyrie: '#0c3a36',
+  toyota: '#b3121c'
 };
 const parametri = new URLSearchParams(location.search);
 const automatico = parametri.has('pilota');

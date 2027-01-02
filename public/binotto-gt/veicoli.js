@@ -280,6 +280,44 @@ export const VEICOLI = {
     campanatura: [0.0349, 0.0209],
     sagoma: { davanti: 2.75, dietro: 2.26, largo: 2.01 },
     alto: 1.13
+  },
+  toyota: {
+    ...base,
+    nome: 'Toyota TR010 Hybrid',
+    detto: 'ibrida, la più forte dove ci sono tante curve',
+    trazione: 'ibrida', // come la Ferrari: dietro, e davanti col motore elettrico sopra i 190 km/h
+    guida: { frenaGira: 1.3, scivolata: 0.3, peso: 0.7 },
+    massa: 1150, // come le altre: peso di regolamento, più chi guida e un po' di carburante
+    inerzia: 1850,
+    a: 1.644, // misure del modello: passo 3,143 m
+    b: 1.499,
+    carreggiata: 1.634,
+    altezza: 0.36,
+    raggio: 0.354,
+    presa: 1.3,
+    dietro: 1.06,
+    deportanza: 3.58, // in qualifica va meglio della Ferrari a Bahrain e peggio a Spa e Le Mans: più carico e più resistenza
+    cx: 1.03,
+    coppia: [
+      [1500, 450],
+      [3000, 690],
+      [4300, 800],
+      [5400, 815],
+      [6300, 805],
+      [7100, 762],
+      [7800, 655]
+    ],
+    limitatore: 7800, // V6 di 3,5 litri: 7.800 giri, contro gli oltre 8.000 del motore da cui nasce
+    rapporti: [2.35, 1.92, 1.6, 1.35, 1.15, 0.98, 0.84],
+    finale: 3.55,
+    cambiata: 0.08,
+    frenata: 1.6,
+    molle: { affonda: 0.016, piega: 0.018, becco: 4.8, rollio: 5, smorza: 0.6 },
+    motore: 'v6t90',
+    occhi: [0.166, 0.837, 0.186],
+    campanatura: [0.011, 0.0136],
+    sagoma: { davanti: 2.65, dietro: 2.25, largo: 2 },
+    alto: 1.25 // con la pinna
   }
 };
 // l'ordine è anche il numero dell'auto nelle fotografie dei cabinati (gt-cabinato.js): i nuovi si aggiungono in fondo
@@ -289,7 +327,7 @@ export const CLASSI = {
   gt3: { nome: 'GT3', auto: ['gt'] },
   prototipi: {
     nome: 'Prototipi',
-    auto: ['f499', 'valkyrie']
+    auto: ['f499', 'valkyrie', 'toyota']
   },
   serie: { nome: 'Auto di serie', auto: ['muscle', 'berlina', 'utilitaria', 'furgone'] }
 };

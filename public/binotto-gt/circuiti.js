@@ -4,7 +4,7 @@
 // Salite e discese vere in quote.js (scripts/quote-piste.mjs); quelle dell'Autodromo, inventate, in autodromo.js.
 // Dal 27 dicembre 2026 anche le due piste lunghe del Nürburgring: intero (Grand Prix e Nordschleife, come la 24 Ore) e
 // Nordschleife da sola, misurate sul rilievo laser e sulle foto aeree (nordschleife.js).
-import { veloce } from './veicoli.js?v=2ecd0eb2f6';
+import { veloce } from './veicoli.js?v=d3e6cda5f2';
 import { shapes } from '../simulator/geometry.js?v=89eefaaa57';
 import { QUOTE } from './quote.js?v=adb500ebe3';
 import { ANELLO } from './nordschleife.js?v=18476417b1';

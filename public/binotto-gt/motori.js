@@ -252,6 +252,35 @@ export const MOTORI = {
     turbo: 0.03,
     battito: 0.85, // il ticchettio dell'accensione
     scoppietta: 0
+  },
+  // Toyota TR010: V6 di 3,5 litri a 90° con due turbo. A 90° gli scoppi cadono uno vicino e uno lontano, 90 e 150 gradi: sotto la nota
+  // degli scoppi c'è forte quella di una bancata, ed è la voce cupa e ruvida dell'auto vera
+  v6t90: {
+    nome: 'V6 biturbo ibrido a 90 gradi',
+    diversi: 0.25,
+    angoli: [0, 90, 240, 330, 480, 570].map(g => g / 720),
+    banco: [0, 1, 0, 1, 0, 1],
+    vivo: 0.25,
+    lungo: 2.6,
+    torna: 0.38,
+    regimi: [1500, 2300, 3200, 4200, 5200, 6100, 7000, 7800],
+    tubi: [1, 1.3],
+    sbuffo: 0.003,
+    ruvido: 0.42,
+    fiato: 0.03,
+    taglio: 0.32,
+    casse: [
+      [120, 1.4, 0.8],
+      [260, 1.6, 1.9],
+      [590, 1.5, 2],
+      [1200, 1.6, 0.3],
+      [2600, 1.6, 0.05]
+    ],
+    aria: 0.1,
+    grinta: 1.9,
+    turbo: 0.006,
+    scoppietta: 0.9,
+    corsa: true
   }
 };
 

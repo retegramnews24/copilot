@@ -3,7 +3,7 @@
 // al loro posto va una tela disegnata; nella Ferrari 499P lo schermo sta sul volante e gira con lui. I valori li prepara strumenti.js.
 import * as THREE from 'three';
 import { scriviDelta, scriviTempo } from './giro.js?v=0722dc43dd';
-import { LUCINE } from './strumenti.js?v=310c19739c';
+import { LUCINE } from './strumenti.js?v=483e612c91';
 
 const NITIDA = 0.75, // la tela è un po' più piccola del disegno: va mandata alla scheda video 20 volte al secondo
   L = 1024,
@@ -230,7 +230,8 @@ const scrive = g => ({
 });
 const AZZURRO = '#45b8ff',
   VIOLA = '#c98bff';
-function disegnaAston(g, d) {
+// elettrico: la Toyota, che ha lo stesso schermo, al posto di settore e freni mostra il giro e il motore elettrico
+function disegnaAston(g, d, elettrico = false) {
   const { testo, casella } = scrive(g),
     cambia = d.lucine === LUCINE,
     delta = d.vivo ?? d.delta;
@@ -246,8 +247,16 @@ function disegnaAston(g, d) {
       delta === null ? '–' : scriviDelta(delta),
       delta === null ? GRIGIO : delta < 0 ? VERDE : ROSSO
     ],
-    ['SETTORE', d.settore ? String(d.settore) : '–', BIANCO],
-    ['FRENI', d.freni.toFixed(0) + ' %', GIALLO]
+    elettrico
+      ? ['GIRI', String(d.giri), BIANCO]
+      : ['SETTORE', d.settore ? String(d.settore) : '–', BIANCO],
+    elettrico
+      ? [
+          'ELETTRICO',
+          ['RICARICA', '–', 'SPINGE'][d.elettrico + 1],
+          [VERDE, GRIGIO, AZZURRO][d.elettrico + 1]
+        ]
+      : ['FRENI', d.freni.toFixed(0) + ' %', GIALLO]
   ].forEach(([nome, quanto, colore], i) => {
     const x = i < 3 ? 8 : 668,
       y = 12 + (i % 3) * 146;
@@ -263,7 +272,9 @@ function disegnaAston(g, d) {
     ['TC', d.trazione ? String(d.trazione) : 'NO', d.trazione && d.trazioneLavora, AZZURRO],
     ['ABS', d.abs ? 'SÌ' : 'NO', d.abs && d.absLavora, GIALLO],
     ['GAS', Math.round(d.gas * 100), false, VERDE],
-    ['FRENO', Math.round(d.freno * 100), false, ROSSO],
+    elettrico
+      ? ['FRENI', d.freni.toFixed(0), false, GIALLO]
+      : ['FRENO', Math.round(d.freno * 100), false, ROSSO],
     ['SCIA', d.scia ? 'SÌ' : '–', d.scia, AZZURRO],
     ['LUCI', ['NO', 'ANAB', 'ABB'][d.luci] || 'NO', d.luci > 1, d.luci ? VERDE : BIANCO]
   ].forEach(([nome, quanto, lavora, colore], i) => {
@@ -315,6 +326,49 @@ function disegnaTempi(g, d) {
 }
 
 // dove stanno schermi e lucine in ogni auto, nelle misure del suo modello. sulVolante: il posto è quello rispetto al perno
+// Il radar della Toyota, a destra dello specchietto, 9,6 × 5,6 cm: la corsia dietro di noi; chi si avvicina scende e si ingrandisce;
+// verde se è lontano, giallo e poi rosso da vicino, coi secondi che ci separano
+const HP = 299;
+function disegnaRadar(g, d) {
+  const { testo } = scrive(g),
+    primo = d.dietro[0],
+    colore = m => (m < 12 ? ROSSO : m < 30 ? GIALLO : VERDE),
+    X = (lato, y) => LR / 2 + lato * (10 + (y / HP) * 24);
+  g.textBaseline = 'middle';
+  g.fillStyle = FONDO;
+  g.fillRect(0, 0, LR, HP);
+  g.strokeStyle = '#39465c';
+  g.lineWidth = 4;
+  for (const lato of [-5.4, -1.8, 1.8, 5.4]) {
+    g.beginPath();
+    g.moveTo(X(lato, 50), 50);
+    g.lineTo(X(lato, HP), HP);
+    g.stroke();
+  }
+  testo('RADAR', 12, 22, 24, GRIGIO, 'left');
+  // dalla più lontana, così la più vicina resta sopra
+  for (const a of [...d.dietro].reverse()) {
+    const q = 1 - a.metri / 60, // lontana in alto, piccola; vicina in basso, grande
+      y = 62 + q * (HP - 104),
+      x = X(a.lato, y),
+      r = 10 + q * 22;
+    g.fillStyle = colore(a.metri);
+    g.beginPath();
+    for (const [i, [u, v]] of [[-1, 0.8], [0, -0.3], [1, 0.8], [1, 0.1], [0, -1], [-1, 0.1]].entries())
+      g[i ? 'lineTo' : 'moveTo'](x + u * r, y + v * r);
+    g.fill();
+  }
+  if (!primo) return testo('LIBERO', LR - 12, 22, 24, VERDE, 'right');
+  testo(
+    primo.secondi === null ? primo.metri.toFixed(0) + ' m' : primo.secondi.toFixed(1) + ' s',
+    LR - 12,
+    34,
+    54,
+    colore(primo.metri),
+    'right'
+  );
+}
+
 const CRUSCOTTI = {
   gt: {
     posto: [0.325, 0.802, 0.436],
@@ -364,6 +418,31 @@ const CRUSCOTTI = {
       disegna: disegnaTempi
     },
     numeri: true // numeri finti in pezzi a parte, da togliere (resta la barra dorata di fianco al Racelogic)
+  },
+  // misure da toyota_interni.py (volante_vetro, volante_luci, tempi_vetro, radar_vetro); nel gioco 0,2055 m più avanti e 0,033 più in basso
+  toyota: {
+    sulVolante: true,
+    posto: [0, 0.0462, -0.0062],
+    piega: 0, // il volante è dritto
+    vetro: [0.109, 0.0656],
+    alto: HA,
+    disegna: (g, d) => disegnaAston(g, d, true),
+    luci: { quante: 15, passo: 0.0062, alte: 0.043, raggio: 0.0021, arco: 0.4 },
+    racelogic: {
+      posto: [0.182, 0.885, 0.7655],
+      giro: [Math.atan2(0.048, 0.5802), Math.atan2(-0.016, -0.58), 0, 'YXZ'], // verso gli occhi
+      vetro: [0.1204, 0.0722],
+      alto: HT,
+      disegna: disegnaTempi
+    },
+    radar: {
+      posto: [-0.214, 0.893, 0.7715],
+      giro: [Math.atan2(0.056, 0.698), Math.atan2(0.38, -0.586), 0, 'YXZ'],
+      vetro: [0.096, 0.056],
+      alto: HP,
+      disegna: disegnaRadar
+    },
+    numeri: 'tutti'
   }
 };
 
@@ -414,23 +493,28 @@ export function creaCruscotto(chi, pezzi, corpo) {
   };
   const vetro = new THREE.Mesh(new THREE.PlaneGeometry(...C.vetro), luce({ map: immagine })),
     punti = new THREE.InstancedMesh(new THREE.CircleGeometry(C.luci.raggio, 16), luce({}), quante);
-  const R = C.racelogic,
-    telaR = document.createElement('canvas');
-  telaR.width = LR;
-  telaR.height = R.alto;
-  const gR = telaR.getContext('2d'),
-    immagineR = new THREE.CanvasTexture(telaR);
-  immagineR.colorSpace = THREE.SRGBColorSpace;
-  const racelogic = new THREE.Mesh(new THREE.PlaneGeometry(...R.vetro), luce({ map: immagineR }));
-  racelogic.rotation.set(...R.giro);
-  racelogic.position.set(...R.posto).add(new THREE.Vector3(0, 0, 0.0015).applyEuler(racelogic.rotation));
+  // gli schermini fermi: il Racelogic e, sulla Toyota, il radar di chi arriva da dietro
+  const fermi = [C.racelogic, C.radar].filter(Boolean).map(R => {
+    const tela = document.createElement('canvas');
+    tela.width = LR;
+    tela.height = R.alto;
+    const immagine = new THREE.CanvasTexture(tela);
+    immagine.colorSpace = THREE.SRGBColorSpace;
+    const schermo = new THREE.Mesh(new THREE.PlaneGeometry(...R.vetro), luce({ map: immagine }));
+    schermo.rotation.set(...R.giro);
+    schermo.position.set(...R.posto).add(new THREE.Vector3(0, 0, 0.0015).applyEuler(schermo.rotation));
+    return { R, g: tela.getContext('2d'), immagine, schermo };
+  });
   gruppo.position.set(...C.posto);
   gruppo.rotation.set(-C.piega, Math.PI, 0, 'YXZ'); // verso chi guida
   gruppo.updateMatrix();
   if (C.finti) pezzi.spie.geometry = senzaFinti(pezzi.spie.geometry, gruppo.matrix);
   if (C.numeri) {
-    racelogic.updateMatrix();
-    pezzi.numeri.geometry = senzaFinti(pezzi.numeri.geometry, racelogic.matrix, v => Math.abs(v.x) < 0.078);
+    const [{ schermo }] = fermi;
+    schermo.updateMatrix();
+    if (C.numeri === 'tutti') pezzi.numeri.visible = false;
+    else
+      pezzi.numeri.geometry = senzaFinti(pezzi.numeri.geometry, schermo.matrix, v => Math.abs(v.x) < 0.078);
     pezzi.volante.getObjectByName('volante_numeri').visible = false;
   }
   vetro.position.z = 0.0015;
@@ -447,7 +531,7 @@ export function creaCruscotto(chi, pezzi, corpo) {
   }
   gruppo.add(vetro, punti);
   (C.sulVolante ? pezzi.volante : corpo).add(gruppo);
-  corpo.add(racelogic);
+  corpo.add(...fermi.map(f => f.schermo));
   g.fillStyle = FONDO;
   g.fillRect(0, 0, L, C.alto);
 
@@ -471,14 +555,16 @@ export function creaCruscotto(chi, pezzi, corpo) {
       immagine.needsUpdate = true;
       // il Racelogic una volta su due: 10 al secondo, come quello vero
       if (volta++ % 2) return;
-      (R.disegna || disegnaRacelogic)(gR, d, R.alto);
-      immagineR.needsUpdate = true;
+      for (const { R, g, immagine } of fermi) {
+        (R.disegna || disegnaRacelogic)(g, d, R.alto);
+        immagine.needsUpdate = true;
+      }
     },
     togli() {
-      for (const o of [gruppo, racelogic]) o.removeFromParent();
+      for (const o of [gruppo, ...fermi.map(f => f.schermo)]) o.removeFromParent();
       immagine.dispose();
-      immagineR.dispose();
-      for (const o of [vetro, punti, racelogic]) (o.geometry.dispose(), o.material.dispose());
+      for (const f of fermi) f.immagine.dispose();
+      for (const o of [vetro, punti, ...fermi.map(f => f.schermo)]) (o.geometry.dispose(), o.material.dispose());
       punti.dispose();
     }
   };

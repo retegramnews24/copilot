@@ -25,7 +25,7 @@ const GIOCHI = {
     // le livree preferite, una per auto (gioco.js, chiaveLivrea): il server le dà se non sono già prese
     // e l'auto: quella che ho nella stanza (se la rete cade) o l'ultima scelta (gioco.js, CHIAVE_AUTO)
     ingresso: mio => {
-      const preferite = ['', '-f499', '-valkyrie'].map(auto => {
+      const preferite = ['', '-f499', '-valkyrie', '-toyota'].map(auto => {
         try {
           return JSON.parse(localStorage.getItem('binotto-gt-livrea' + auto)) || '';
         } catch {

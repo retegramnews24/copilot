@@ -5,7 +5,7 @@ fatto (quello è nella storia dei commit e nei documenti dei giochi): si scrive 
 cosa è in corso, cosa aspetta una prova, cosa è rimandato e cosa è già deciso. Quando un lavoro è chiuso e su `main`,
 qui resta al massimo una riga.
 
-Aggiornato il 1° gennaio 2027 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
+Aggiornato il 2 gennaio 2027 (sfoltito il 12 dicembre: la storia dei lavori chiusi è nei commit e nei documenti dei
 giochi).
 
 ## In corso
@@ -121,7 +121,7 @@ giochi).
     accettata dal proprietario: modello e disegni hanno la stessa, autore citato nei Crediti e in `blender/valkyrie_LICENZA.md`. Script in `blender/valkyrie_*.py`.
     **Suono approvato dal proprietario (1 gennaio 2027): non toccarlo.** È la seconda versione, da un V12 a 65° registrato davvero; la prima, tutta
     calcolata, era stata bocciata. **Per le prossime auto partire subito da una registrazione vera.** **Da provare dal proprietario:** un telefono vero.
-  - **Terza hypercar, in corso (1 gennaio 2027): Toyota TR010 Hybrid, 7 e 8** («Toyota»). Guida: la TR010 2026 di LMP12 su Sketchfab (CC BY 4.0, autore
+  - **Terza hypercar (1-2 gennaio 2027): Toyota TR010 Hybrid, 7 e 8** («Toyota»). Guida: la TR010 2026 di LMP12 su Sketchfab (CC BY 4.0, autore
     da citare nei Crediti, `blender/toyota_LICENZA.md`). **Fatti carrozzeria, vetri, luci, ruote, gomme, freni, sospensioni e interni**: `blender/toyota_build.py` con
     `toyota_geo.py`, `toyota_quote.py` (pelle) e `toyota_resto.py` (splitter, fondo, presa, pinna, specchi, coda, ala) e
     `toyota_vetri.py`, `toyota_ruote.py` (dieci razze; l'asfalto sta a z = 0,033 m, costante `TERRA`: la versione per il
@@ -137,11 +137,12 @@ giochi).
     da lontano; 1,3 MB compressa. Stessi nomi dei pezzi della Aston; ruote dritte col perno al centro (campanatura da mettere nel gioco: .0110
     davanti, .0136 dietro), asfalto a zero, baricentro nell'origine (a 1,644, b 1,499, 47,7% del peso davanti, scelto come per la Aston), perno del
     volante (.167, .652, .5575) nelle misure del gioco; la scena sta 0,2055 m più indietro e 0,033 più in alto. Numeri finti di volante, Racelogic e radar a parte
-    (`numeri`, `volante_numeri`). Il tetto argento è metallo: `toyota-metallo.webp`, che la Aston non ha, va collegato nel gioco. Script
-    `toyota_esporta.py` (usa gli attrezzi di `valkyrie_esporta.py`), `toyota_disegni_gioco.py`, `toyota_mostra_leggera.py`. Il file compresso sta per ora in
-    `blender/toyota-leggera.glb`: in `public/` va solo quando l'auto entra nel gioco, altrimenti tutti lo scaricano all'avvio. Si comprime con
+    (`numeri`, `volante_numeri`). Il tetto argento è metallo: `toyota-metallo.webp`, che la Aston non ha, è collegato. Script
+    `toyota_esporta.py` (usa gli attrezzi di `valkyrie_esporta.py`), `toyota_disegni_gioco.py`, `toyota_mostra_leggera.py`. Si comprime con
     `gltf-transform draco` (posizioni 15, normali 10, colori 10, disegni 15).
-    **Mancano:** gioco con suono da una registrazione vera.
+    **Nel gioco (2 gennaio 2027)**, codice `toyota`, su `staging`: menu, livree, guida coi dati veri, cruscotto e radar vivi, tetto metallizzato, record,
+    corse online; dati e tempi in `docs/binotto-gt.md`, «Hypercar». **Manca il suono:** ora è una voce calcolata provvisoria, va rifatta da una
+    registrazione vera e approvata dal proprietario.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,

@@ -15,17 +15,17 @@ import {
   tieniPiste,
   conSalite,
   nomePista
-} from './circuiti.js?v=5c56d51c61';
-import { PASSO } from './guida.js?v=8e300f3f6c';
-import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=c6b0108a07';
-import { vibra } from './fisica-pista.js?v=011d1795d2';
+} from './circuiti.js?v=63944b3739';
+import { PASSO } from './guida.js?v=84e55574db';
+import { creaAuto, eNuova, fisicaDi } from './fisiche.js?v=e167ff03db';
+import { vibra } from './fisica-pista.js?v=5529c946d1';
 import { urtaMuri } from './urti-pista.js?v=c0a643faf0';
-import { mettiScia, preparaScia } from './scia.js?v=68f324b5fd';
-import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=2ecd0eb2f6';
+import { mettiScia, preparaScia } from './scia.js?v=450aa43d53';
+import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=d3e6cda5f2';
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=35aded6c31';
+import { vestiAuto } from './modelli.js?v=ec67833476';
 import {
   LIVREE_DI,
   autoDiLivrea,
@@ -35,11 +35,11 @@ import {
   livreeDi,
   schedeDi,
   uguali
-} from './livree.js?v=dbd1b5a0b9';
-import { creaConfronto, leggiStrumenti } from './strumenti.js?v=310c19739c';
-import { creaSuoni } from './motori.js?v=d5fce39018';
+} from './livree.js?v=570bcfa9e8';
+import { creaConfronto, leggiStrumenti } from './strumenti.js?v=483e612c91';
+import { creaSuoni } from './motori.js?v=0549155052';
 import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=fd89643f3a';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=c47bcd4367';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -48,8 +48,8 @@ import { creaBotti } from './botti.js?v=fe9e0b7505';
 import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=d59acaf1a0';
-import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=97fdcf42b6';
-import { creaCorsa } from './corsa.js?v=c5a011e2f6';
+import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=65518ea48e';
+import { creaCorsa } from './corsa.js?v=12ca53356e';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -1045,7 +1045,10 @@ function ciclo(ora) {
   // dall'abitacolo della GT: il cruscotto coi valori veri
   if (corre) confronto.segna(giro);
   if (nuova && vista === 2 && !guarda)
-    disegno.strumenti(leggiStrumenti(auto, giro, aiuti, ora / 1000, confronto.distacco(giro)), ora);
+    disegno.strumenti(
+      leggiStrumenti(auto, giro, aiuti, ora / 1000, confronto.distacco(giro), corsa?.altreAuto()),
+      ora
+    );
   if (corre && !fermo) tracce.passo(auto, dt);
   if (corre)
     sporco.passo(auto, disegno.gruppo, dt, {

@@ -25,7 +25,7 @@ const FUORI = new Set(['vendor', 'lobby3d', 'personaggio', 'splash', 'zona', 'lu
 const LOBBY_PRIMO_USO = /^lobby3d\/sounds\//;
 // le livree della GT oltre alla menta e le voci delle hypercar: si scaricano quando si scelgono (il proprietario, 30
 // dicembre 2026)
-const LIVREE_GT = /^binotto-gt\/(livree\/|suoni\/(v6|bordo|aston)-)/;
+const LIVREE_GT = /^binotto-gt\/(livree\/|suoni\/(v6|bordo|aston|toyota)-)/;
 const CODICE = /\.(m?js|css|html)$/;
 const RIF =
   /["'(`]((?:\.{0,2}\/)?[\w./-]+\.(?:m?js|css|glb|gltf|bin|png|jpe?g|webp|gif|svg|mp3|ogg|wav|m4a|json|woff2?|wasm|txt))(\?v=[\w.-]*)?["')`]/g;
@@ -59,7 +59,7 @@ export function diPista(indirizzo) {
   // le hypercar anche: saranno otto, e nella Lobby non si vedono
   if (gt) return (!VEICOLI[gt] && !gt.endsWith('-autodromo')) || veloce(gt);
   return (
-    /^\/binotto-gt\/models\/[\w-]+-(fuori\.png|abitacolo\.webp)$/.test(u) ||
+    /^\/binotto-gt\/models\/[\w-]+-(fuori\.png|(abitacolo|metallo)\.webp)$/.test(u) ||
     /^\/simulator\/assets\/circuit-\d+\.webp$/.test(u) ||
     /^\/sbinno-kart\/pista-[\w-]+\.js$/.test(u) ||
     /^\/sbinno-kart\/models\/(?!kart\.)[\w-]+\.glb$/.test(u)

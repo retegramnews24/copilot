@@ -1,6 +1,6 @@
 // Binotto GT, la scia (docs/binotto-gt.md, «Fisica da pista»): dietro un'auto l'aria è
 // già smossa e ne resta meno da spostare. Forte in coda, poi si perde allontanandosi o uscendo di lato. Vale per tutti.
-import { PASSO } from './fisica-pista.js?v=011d1795d2';
+import { PASSO } from './fisica-pista.js?v=5529c946d1';
 
 const limita = (x, a, b) => Math.max(a, Math.min(b, x));
 // Misure vere: il massimo a circa 5 m, ancora qualcosa a 31 m, sulle stock car fino a 4 lunghezze. Qui comincia appena a

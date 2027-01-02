@@ -7,9 +7,9 @@
 import * as THREE from 'three';
 import { nuovoCaricatore } from '../caricatore-3d.js?v=09e03110dd';
 import { creaAuto, appoggia } from './auto3d.js?v=84ba509145';
-import { creaCruscotto } from './cruscotto.js?v=7b03afe255';
-import { VEICOLI } from './veicoli.js?v=2ecd0eb2f6';
-import { LIVREA_BASE, disegnoLivrea, livreaBase, livreaDa, livreeDi } from './livree.js?v=dbd1b5a0b9';
+import { creaCruscotto } from './cruscotto.js?v=f2bbc15c36';
+import { VEICOLI } from './veicoli.js?v=d3e6cda5f2';
+import { LIVREA_BASE, disegnoLivrea, livreaBase, livreaDa, livreeDi } from './livree.js?v=570bcfa9e8';
 
 const RUOTE = ['ruota_AS', 'ruota_AD', 'ruota_PS', 'ruota_PD'];
 const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che riflettono: gli altri costano meno al telefono
@@ -17,8 +17,10 @@ const LUCIDI = ['carrozzeria', 'cromature', 'vetri']; // gli unici che rifletton
 const DISEGNI = {
   gt: { carrozzeria: 'gt-livrea-menta', carbonio: 'gt-carbonio', ruota: 'gt-gomma' },
   f499: { carbonio: 'gt-carbonio', ruota: 'gt-gomma', schermi: 'f499-abitacolo' }, // la livrea arriva sempre a parte
-  valkyrie: { carbonio: 'gt-carbonio', ruota: 'gt-gomma' }
+  valkyrie: { carbonio: 'gt-carbonio', ruota: 'gt-gomma' },
+  toyota: { carbonio: 'gt-carbonio', ruota: 'gt-gomma', metallo: 'toyota-metallo' } // metallo: dov'è argento vero (il tetto)
 };
+const PROVVISORIO = { valkyrie: '#0c3a36' }; // colore della carrozzeria finché il disegno non arriva
 const conLivree = chi => livreeDi(chi).length > 0; // le auto curate: GT e hypercar
 const LONTANA = '_lontana',
   METRI = { basso: 14, medio: 22, alto: 30 }; // da qui in poi si disegna la versione leggera
@@ -60,6 +62,7 @@ function vernice(m, renderer) {
       depthWrite: !trasparente,
       side: m.side,
       ...base,
+      ...(m.metalnessMap && { metalnessMap: m.metalnessMap, metalness: 1 }),
       envMap: specchiato || cieloRiflesso(renderer)
     });
   if (clearcoat)
@@ -210,7 +213,7 @@ function caricaDisegni(chi, renderer) {
         new URL(`models/${file}.webp`, import.meta.url).href
       );
       t.flipY = false; // come nei file glb
-      t.colorSpace = THREE.SRGBColorSpace;
+      if (materiale !== 'metallo') t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       if (materiale === 'carbonio') t.wrapS = t.wrapT = THREE.RepeatWrapping;
       return [materiale, t];
@@ -292,6 +295,8 @@ export function caricaVeicolo(chi, renderer) {
         const m = o.material;
         if (!fatti.has(m)) {
           if (disegni[m.name]) m.map = disegni[m.name];
+          if (m.name === 'carrozzeria' && disegni.metallo)
+            Object.assign(m, { metalnessMap: disegni.metallo, metalness: 1 });
           fatti.set(m, materialeGioco(m, renderer, curato));
         }
         o.material = fatti.get(m);
@@ -461,7 +466,7 @@ async function creaVeicolo(chi, def, renderer) {
     presa = null, // il disegno in prestito da livreePronte (niente per la menta)
     tolto = false;
   if (pelle) {
-    if (!menta) pelle.color.set(chi === 'valkyrie' ? '#0c3a36' : '#b01010'); // finché il disegno non arriva
+    if (!menta) pelle.color.set(PROVVISORIO[chi] || '#b01010');
     for (const nome of ['carrozzeria', 'carrozzeria' + LONTANA, ...sole])
       if (copia[nome]) copia[nome].material = pelle;
     gruppo.traverse(o => {

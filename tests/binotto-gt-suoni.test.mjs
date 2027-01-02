@@ -105,6 +105,6 @@ for (const [serie, pezzi] of Object.values(MOTORI).flatMap(m => Object.entries(m
 // la GT e le altre suonano come sempre
 assert.deepEqual(
   Object.keys(MOTORI).filter(k => MOTORI[k].corsa),
-  ['v6t', 'v12']
+  ['v6t', 'v12', 'v6t90']
 );
 console.log('PASS Binotto GT, suono delle hypercar: motore, ingranaggi, elettrico e turbo.');

@@ -11,9 +11,29 @@ const DA = 0.72, // da qui (parte del limitatore) si accende la prima lucina
 export const lucine = quota =>
   quota < DA ? 0 : Math.min(LUCINE, 1 + Math.floor(((quota - DA) / (A - DA)) * (LUCINE - 1) + 1e-9));
 
+// Il radar posteriore (sulla Toyota): le auto dietro, dalla più vicina. lato: metri, positivi a destra; metri: tra i paraurti;
+// secondi: quanto ci mette ad arrivare dove sono io, null se va piano
+const VEDE = 60,
+  DI_LATO = 9;
+export function radar(auto, altre) {
+  const s = Math.sin(auto.h),
+    c = Math.cos(auto.h);
+  return altre
+    .map(a => {
+      const x = a.x - auto.x,
+        z = a.z - auto.z,
+        centri = -(x * s + z * c);
+      return { lato: z * s - x * c, centri, metri: Math.max(0, centri - 4.8) };
+    })
+    .filter(a => a.centri > 1 && a.metri < VEDE && Math.abs(a.lato) < DI_LATO)
+    .sort((a, b) => a.centri - b.centri)
+    .map(a => ({ lato: a.lato, metri: a.metri, secondi: auto.u > 8 ? a.metri / auto.u : null }));
+}
+
 // adesso: secondi, lo stesso orologio di absAttacca (luci.js)
 // vivo: distacco in questo punto della pista (creaConfronto), se c'è
-export function leggiStrumenti(auto, giro, aiuti, adesso, vivo = null) {
+// altre: le auto in pista, per il radar di chi arriva da dietro
+export function leggiStrumenti(auto, giro, aiuti, adesso, vivo = null, altre = []) {
   const D = auto.def,
     fatti = giro.parziali.length,
     primato = giro.migliore?.parziali?.[fatti - 1],
@@ -44,6 +64,9 @@ export function leggiStrumenti(auto, giro, aiuti, adesso, vivo = null) {
     freni: D.ripartizione * 100, // quanta frenata va davanti, in percento
     scia: auto.scia > 0.08,
     luci: auto.luci || 0,
+    // motore elettrico davanti: 1 spinge, -1 ricarica, 0 fermo, null se non c'è
+    elettrico: !D.ibrido ? null : auto.freno > 0.05 && auto.u > 8 ? -1 : auto.gas > 0.1 && auto.u > D.ibrido.da ? 1 : 0,
+    dietro: radar(auto, altre),
     // da fare: basta che la fisica metta questi numeri sull'auto (gradi, gradi, litri, volt)
     olio: auto.olio ?? null,
     acqua: auto.acqua ?? null,

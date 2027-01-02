@@ -589,6 +589,18 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
     Marshall Pruett, MP 1569), usato **solo come metro**: non sta nel repo né nel gioco. Scarto circa 2 dB. Da fuori il timbro è una stima.
     Lo rifà `blender/valkyrie_voce.py` coi numeri di `valkyrie_voce.json` (32 anelli). Nel vero si cambia a circa 8.400 giri: è il limitatore del gioco.
     La prima versione, costruita solo dai numeri, era uscita pulita come un organo: **bocciata** («non c'entra nulla con il suono originale»).
+- **Terza: Toyota TR010 Hybrid** (codice `toyota`, 2 gennaio 2027), 7 e 8, una a testa. V6 biturbo di 3,5 litri a 90°, 500 kW in tutto, motore
+  elettrico davanti, 7 marce.
+  - **Copia per il gioco:** `blender/toyota_esporta.py` e `toyota_disegni_gioco.py`; 1,24 MB. Origine nel baricentro. Il tetto argento è metallo
+    vero: `models/toyota-metallo.webp` dice dove (`metallo` in `DISEGNI`, `modelli.js`). Quote dalla guida di LMP12, CC BY 4.0
+    (`blender/toyota_LICENZA.md`): l'autore resta nei Crediti.
+  - **Tempi** (calcolati come sopra; veri: la migliore Toyota in qualifica, da Wikipedia): Spa 1:58,9 (2:01,6 nel 2026), Bahrain 1:46,7 (1:46,7 nel
+    2024 e 1:46,8 nel 2025, in pole), Fuji 1:28,1 (1:28,9 nel 2024), Le Mans 3:18,5 (3:23,5 nel 2025). Nel vero sta fra lo 0,85% meglio della
+    Ferrari (Bahrain 2025) e l'1,5% peggio (Spa 2025, senza Hyperpole); in media sono pari. Qui è pari nelle piste con tante curve e lo 0,3% più lenta
+    a Le Mans: più carico e più resistenza. Punta circa 325 km/h, 0-200 in 6,9 s.
+  - **Giri:** limitatore a 7.800 (Wikipedia, motore H8909). Soglia di 190 km/h dell'elettrico: come per la Ferrari, da confermare.
+  - **Cruscotto:** schermo e 15 lucine sul volante, con in più i giri e il motore elettrico (SPINGE, RICARICA), Racelogic e **radar posteriore vero**:
+    mostra le altre auto dietro fino a 60 m, coi secondi che mancano (`radar` in `strumenti.js`). Da soli dice LIBERO.
 - **Record:** suoi, per ogni pista; il giro minimo accettato è un quinto più basso.
 - **Peso:** modello e schermi si scaricano dopo la schermata di caricamento, le livree quando servono.
 - **Una hypercar nuova:** voce in `VEICOLI` e in `CLASSI.prototipi`, in `PISTA` (`fisica-pista.js`), `LIVREE_DI`, `DISEGNI` (`modelli.js`),

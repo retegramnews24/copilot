@@ -87,6 +87,8 @@ export const PISTA = {
 // la Aston Martin Valkyrie: gomme, freni e assetto delle hypercar, ma niente motore elettrico (spinge sempre e solo dietro) e un V12
 // senza turbo, che in folle sale più svelto
 PISTA.valkyrie = { ...PISTA.f499, ibrido: null, giuDietro: 0.57, inerziaMotore: 0.08, inerziaFolle: 0.13 };
+// la Toyota TR010: ibrida come la Ferrari, col peso un po' più dietro (passo più lungo)
+PISTA.toyota = { ...PISTA.f499, giuDietro: 0.57 };
 // di base i valori scelti dal proprietario sulla GT (26 dicembre)
 // fuori pista: poca presa, ruote che affondano (rotola), buche che scaricano ora una ruota ora l'altra (buche), e quanto una
 // ruota sola sul molle porta fuori l'auto (tira)
