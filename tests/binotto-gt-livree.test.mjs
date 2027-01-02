@@ -64,27 +64,31 @@ const tutte = Object.values(LIVREE_DI).flat();
 assert.equal(new Set(tutte.map(l => l.id)).size, tutte.length);
 assert.equal(new Set(tutte.map(l => String(l.numero))).size, tutte.length, 'due auto con lo stesso numero');
 // nel menu si legge la squadra, mai il colore
-const SENZA = ['nera', 'arancio', 'gialla', 'viola', 'elementi', 'pennellate', 'seb']; // squadra vera non ancora trovata
+const SENZA = ['seb']; // squadra vera non ancora trovata
 for (const { id, coppia, squadra, gara } of tutte) {
   assert.equal(!squadra, SENZA.includes(coppia), id);
   if (coppia && squadra) assert.match(gara, / 20\d\d$/, id); // la gara e l'anno
   assert.doesNotMatch(squadra ?? '', /menta|azzurr|argento|ner[ao]|aranci|giall|viola|ross|verde/i);
 }
 // nel menu: squadra, poi le sue livree con l'anno; quelle senza squadra insieme, in fondo, col numero
-assert.deepEqual(
-  squadreDi(LIVREE.filter(l => l.classe === 'gtworld').map(l => l.id)).map(([s, L]) => [s, L.length / 2]),
-  [
-    ['Lionspeed GP', 1],
-    ['Manthey', 1],
-    ['Iron Dames', 1],
-    ['Absolute Racing', 1],
-    [ALTRE, SENZA.length]
-  ]
-);
+const squadreIn = c =>
+  squadreDi(LIVREE.filter(l => l.classe === c).map(l => l.id)).map(([s, L]) => [s, L.length / 2]);
+assert.deepEqual(squadreIn('gtworld'), [
+  ['Lionspeed GP', 1],
+  ['Absolute Racing', 1],
+  [ALTRE, SENZA.length]
+]);
+assert.deepEqual(squadreIn('imsa'), [['Manthey', 1]]);
+assert.deepEqual(squadreIn('wec'), [
+  ['Manthey', 4],
+  ['Iron Dames', 1],
+  ['Team Project 1', 2],
+  ['Prospeed Competition', 1]
+]);
 assert.equal(sottoLivrea(livreaDa('rossa')), 'Macao 2024');
-assert.equal(sottoLivrea(livreaDa('nera')), 'N. 39');
+assert.equal(sottoLivrea(livreaDa('seb')), 'N. 5');
 assert.equal(chiCorre(livreaDa('rossa-26')), 'Absolute Racing 26');
-assert.equal(chiCorre(livreaDa('nera')), 'n. 39');
+assert.equal(chiCorre(livreaDa('seb')), 'n. 5');
 // due numeri per livrea; la Ferrari gialla corre da sola
 for (const { id } of tutte) {
   const n = numeriDi(id).map(l => l.id);
@@ -126,15 +130,13 @@ assert.deepEqual(
   schedeDi('toyota').map(s => s.livree),
   [['toyota-7', 'toyota-8']]
 );
-// la Porsche: nel WEC solo l'argento, nel GT World tutte le altre
-const [mondo, wec] = ['gtworld', 'wec'].map(c => schedeDi('gt').filter(s => s.classe === c));
+// la Porsche: nel WEC le livree che hanno corso lì o a Le Mans, nell'IMSA quelle americane, nel GT World le altre
+const [mondo, wec, imsa] = ['gtworld', 'wec', 'imsa'].map(c => schedeDi('gt').filter(s => s.classe === c));
+const delWec = l => /^(WEC|Le Mans) /.test(l.gara ?? '');
+const americana = l => /^Petit Le Mans /.test(l.gara ?? '');
 assert.deepEqual(
-  wec.map(s => s.livree),
-  [['argento', 'argento-92']]
-);
-assert.deepEqual(
-  mondo.map(s => s.livree),
-  [LIVREE.map(l => l.id).filter(id => !id.startsWith('argento'))]
+  [wec, imsa, mondo].map(S => S.map(s => s.livree)),
+  [delWec, americana, l => !delWec(l) && !americana(l)].map(f => [LIVREE.filter(f).map(l => l.id)])
 );
 assert.deepEqual(schedeDi('muscle'), [{ livree: [] }]);
 console.log('PASS Binotto GT, livree: ' + tutte.length + ', file e pesi a posto.');

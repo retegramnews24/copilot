@@ -6,12 +6,12 @@
 // blender/gt_livree_gioco.py. «-grande», l'auto in grande nel menu, da anteprima/_prova-gt-foto.html.
 const BIANCHI = [0.86, 0.93, 1];
 // La GT: ogni livrea ha due auto, con due numeri (il proprietario, 2 gennaio 2027). La prima si chiama come la livrea, la seconda
-// <id>-<numero>. I numeri sono tutti diversi, anche da quelli delle hypercar. L'argento è la Porsche del mondiale di
-// durata (WEC, 91 e 92 come le vere), le altre stanno nel GT World: classe è la categoria del menu (CLASSI in veicoli.js)
+// <id>-<numero>. I numeri sono tutti diversi, anche da quelli delle hypercar. Quelle che hanno corso
+// nel mondiale di durata o a Le Mans stanno nel WEC, quelle del campionato americano nell'IMSA, le altre nel GT World: classe è la categoria del menu (CLASSI in veicoli.js)
 // squadra: nel menu, nella stanza e in classifica si legge il nome della squadra, non il colore (il proprietario, 2 gennaio 2027): quella
 // vera da cui viene la livrea, nel WEC una per numero. gara: dove e in che anno correva così; nel menu le livree stanno dentro la
-// loro squadra (gruppo, se il nome di quell'anno è più lungo), con l'anno sotto la foto. Le livree senza squadra non sono inventate:
-// la squadra vera non si è ancora trovata con un riscontro (docs/squadre-gt-world.md), stanno insieme sotto ALTRE
+// loro squadra (gruppo, se il nome di quell'anno è più lungo), con l'anno sotto la foto. Riscontri in
+// docs/squadre-gt-world.md; una livrea di cui non si è ancora trovata la squadra sta sotto ALTRE
 export const ALTRE = 'Altre squadre';
 const PORSCHE = [
   { id: 'menta', squadra: 'Lionspeed GP', gara: 'Spa 2026', numeri: [46, 47], fari: BIANCHI },
@@ -20,26 +20,79 @@ const PORSCHE = [
     squadra: 'Manthey 1st Phorm',
     gruppo: 'Manthey',
     gara: 'WEC 2025',
+    classe: 'wec',
     numeri: [93, 94],
     fari: [0.1, 0.52, 1]
   },
-  { id: 'binottodames', squadra: 'Iron Dames', gara: 'WEC 2025', numeri: [85, 86], fari: [1, 0.12, 0.6] },
+  {
+    id: 'binottodames',
+    squadra: 'Iron Dames',
+    gara: 'WEC 2025',
+    classe: 'wec',
+    numeri: [85, 86],
+    fari: [1, 0.12, 0.6]
+  },
   {
     id: 'argento',
     squadra: ['Manthey DK Engineering', 'The Bend Manthey'],
     numeri: [91, 92],
     gruppo: 'Manthey',
-    gara: 'WEC 2026',
+    gara: 'Le Mans 2026',
     classe: 'wec',
     fari: BIANCHI
   },
-  { id: 'nera', numeri: [39, 41], fari: [1, 0.72, 0.2] },
-  { id: 'arancio', numeri: [11, 14], fari: [1, 0.62, 0.05], cerchi: [0.8, 0.805, 0.815] },
-  { id: 'gialla', numeri: [19, 18], fari: [0.8, 0.45, 1] },
-  { id: 'viola', numeri: [57, 58], fari: BIANCHI },
+  {
+    id: 'nera',
+    squadra: 'The Bend Manthey',
+    gruppo: 'Manthey',
+    gara: 'WEC 2026',
+    classe: 'wec',
+    numeri: [39, 41],
+    fari: [1, 0.72, 0.2]
+  },
+  {
+    id: 'arancio',
+    squadra: 'Manthey',
+    gara: 'Petit Le Mans 2026',
+    classe: 'imsa',
+    numeri: [11, 14],
+    fari: [1, 0.62, 0.05],
+    cerchi: [0.8, 0.805, 0.815]
+  },
+  {
+    id: 'gialla',
+    squadra: 'Manthey DK Engineering',
+    gruppo: 'Manthey',
+    gara: 'WEC 2026',
+    classe: 'wec',
+    numeri: [19, 18],
+    fari: [0.8, 0.45, 1]
+  },
+  {
+    id: 'viola',
+    squadra: 'Team Project 1',
+    gara: 'WEC 2020',
+    classe: 'wec',
+    numeri: [57, 58],
+    fari: BIANCHI
+  },
   { id: 'rossa', squadra: 'Absolute Racing', gara: 'Macao 2024', numeri: [25, 26], fari: [1, 0.78, 0.35] },
-  { id: 'elementi', numeri: [75, 76], fari: [1, 0.84, 0.12] },
-  { id: 'pennellate', numeri: [38, 37], fari: BIANCHI },
+  {
+    id: 'elementi',
+    squadra: 'Prospeed Competition',
+    gara: 'Le Mans 2014',
+    classe: 'wec',
+    numeri: [75, 76],
+    fari: [1, 0.84, 0.12]
+  },
+  {
+    id: 'pennellate',
+    squadra: 'Team Project 1',
+    gara: 'Le Mans 2019',
+    classe: 'wec',
+    numeri: [38, 37],
+    fari: BIANCHI
+  },
   { id: 'seb', numeri: [5, 6], fari: [1, 0.22, 0.18] }
 ];
 export const LIVREE = PORSCHE.flatMap(({ numeri, squadra, ...l }) =>
@@ -93,7 +146,7 @@ export const squadreDi = livree => {
 };
 // sotto la foto di una livrea: gara e anno, o il numero se la squadra non si sa; le hypercar hanno solo la squadra
 export const sottoLivrea = ({ squadra, gara, numero }) => gara ?? squadra ?? 'N. ' + numero;
-// chi corre, per la stanza e la classifica: «Lionspeed GP 46», o «n. 39»
+// chi corre, per la stanza e la classifica: «Lionspeed GP 46», o «n. 5»
 export const chiCorre = ({ squadra, numero }) => (squadra ?? 'n.') + ' ' + numero;
 // le carte del menu per un veicolo: la GT una per categoria, con tutte le sue livree; le hypercar una per squadra
 export const schedeDi = auto => {

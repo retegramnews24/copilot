@@ -6,10 +6,10 @@
 // attraversano ancora (un po' trasparenti) fuori gara, appena rimesse in pista e dopo l'arrivo. La guida è in gioco.js.
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
-import { chiCorre, livreaBase, livreaDa, livreeDi } from './livree.js?v=bb2d85be65';
-import { vestiAuto } from './modelli.js?v=4ba97e1777';
-import { nomeVeicolo, veicoloEsiste } from './veicoli.js?v=e82343930d';
-import { defDi, eNuova } from './fisiche.js?v=8905e9c1be';
+import { chiCorre, livreaBase, livreaDa, livreeDi } from './livree.js?v=ac6020ed87';
+import { vestiAuto } from './modelli.js?v=ec6e7b91c7';
+import { nomeVeicolo, veicoloEsiste } from './veicoli.js?v=dcff0e2d49';
+import { defDi, eNuova } from './fisiche.js?v=f0218c1b01';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
 import { prevedi, tocco, contatto, nelMondo, nellAuto, AVANTI } from './contatti.js?v=d198c13e41';
 import { scriviTempo } from './giro.js?v=0722dc43dd';
@@ -21,7 +21,7 @@ import {
   giriDi,
   giriSu,
   nomePista
-} from './circuiti.js?v=085c8812a1';
+} from './circuiti.js?v=2868f03576';
 
 const $ = id => document.getElementById(id);
 const OGNI = 100; // ms tra due posizioni mandate

@@ -24,14 +24,14 @@ assert.deepEqual(ELENCO_VEICOLI, [
 ]);
 assert.ok(veicoloEsiste('furgone') && !veicoloEsiste('toString') && !veicoloEsiste(3));
 assert.equal(nomeVeicolo('nave'), 'Porsche GT3');
-// il menu: ogni veicolo ha la sua categoria, se no non si potrebbe scegliere; la GT sta in due, WEC e GT World
+// il menu: ogni veicolo ha la sua categoria, se no non si potrebbe scegliere; la GT sta in tre, WEC, GT World e IMSA
 assert.deepEqual(
   Object.values(CLASSI)
     .flatMap(c => c.auto)
     .sort(),
-  [...ELENCO_VEICOLI, 'gt'].sort()
+  [...ELENCO_VEICOLI, 'gt', 'gt'].sort()
 );
-assert.deepEqual(CLASSI.gtworld.auto, ['gt']);
+assert.deepEqual([CLASSI.gtworld.auto, CLASSI.imsa.auto], [['gt'], ['gt']]);
 assert.deepEqual(ELENCO_VEICOLI.filter(veloce), ['f499', 'valkyrie', 'toyota'], 'la GT nel WEC resta una GT');
 
 const auto = (chi, x, z, h, u = 0) => nelMondo(Object.assign(nuovaAuto(x, z, h, VEICOLI[chi]), { u }));

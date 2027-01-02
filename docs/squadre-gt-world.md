@@ -11,10 +11,8 @@ elenca i mancanti, li faremo più avanti». **Qui c'è solo l'elenco: niente di 
 
 ## Cosa abbiamo
 
-Un'auto sola su dieci, la **Porsche 911 GT3 R**. Delle nostre undici livree del GT World **una è di una squadra vera del 2026**: la Menta è la
-Lionspeed GP, che porta l'80 (da noi 46 e 47). Azzurra e Binottodames vengono dal WEC 2025. La Rossa col drago è la
-Absolute Racing di Macao 2024. Le altre sette sono da riconoscere: qui sotto.
-L'Argento è la Porsche del WEC 2026 e sta in quella categoria, col 91 e il 92 veri.
+Un'auto sola su dieci, la **Porsche 911 GT3 R**. Delle nostre dodici livree **una è di una squadra di questo campionato nel 2026**: la Menta è la
+Lionspeed GP, che porta l'80 (da noi 46 e 47). Le altre vengono da altre gare: qui sotto.
 
 Nel vero due auto uguali con due numeri sono poche: Dinamic 54 e 55, Garage 59 58 e 59, AF Corse 50, 51 e 52, Comtoyou, Optimum 4 e 5. Il resto ha
 un'auto sola o due disegni diversi: da noi il secondo numero sarebbe inventato.
@@ -23,13 +21,23 @@ un'auto sola o due disegni diversi: da noi il secondo numero sarebbe inventato.
 
 Il proprietario, 2 gennaio 2027: «le otto livree non le abbiamo inventate, cerca riscontro».
 
-- **Trovata: Rossa col drago, 25.** Absolute Racing, FIA GT World Cup di Macao 2024: rossa e oro, ispirata al drago, n. 25 (comunicato della squadra
-  ed elenco iscritti).
-- **Ancora senza squadra: Nera 39, Arancio 11, Gialla 19, Viola 57, Quattro elementi 75, Pennellate 38, Seb 5.** Guardate le miniature di Racing Sports
-  Cars (708 foto di Porsche 991 e 992 GT3 R) e una parte delle foto ufficiali del GT World Challenge Europe 2022, 2024 e 2025: nessuna ha quei disegni.
-- **Stesso numero ma disegno diverso, quindi scartate:** 39 Singha Racing Team TP 12 (Spa 2022, gialla acida e nera, senza fiamme), 19 Team Joos by
-  RACEmotion (2023, gialla e blu), 19 KCMG (2020, bianca e blu), 75 Team Bernhard (2021-2023), 5 Herberth (2024, bianca e rossa).
-- **Poco guardati:** Asia, Australia, Macao, Nürburgring 2026, IMSA 2026. Con una foto o il nome della gara si sistemano in `livree.js` (`squadra`, `gara`).
+Trovate undici su dodici, confrontando a vista le foto vere con le nostre. I numeri nostri non sono quelli veri: si cerca per disegno.
+
+| Nostra | Squadra vera | Dove | Riscontro |
+| --- | --- | --- | --- |
+| Arancio 11 | Manthey, n. 911 | Petit Le Mans 2026 (IMSA) | uguale: ventagli di righe bianche, specchietti rossi, cerchi chiari (imsa.com, slickpix.de) |
+| Gialla 19 | Manthey DK Engineering, n. 91 | WEC 2026 | uguale: tetto nero, retino di punti, specchietti viola (manthey-racing.com) |
+| Nera 39 | The Bend Manthey, n. 92 | WEC 2026 | stessi colori e specchietti rossi; nella vera il giallo ha i bordi dritti, da noi a fiamme (manthey-racing.com) |
+| Argento 91 e 92 | Manthey DK Engineering e The Bend Manthey | solo Le Mans 2026 | omaggio alla Porsche del 1951; nel resto del WEC 2026 erano la gialla e la nera |
+| Viola 57 | Team Project 1, n. 57 | WEC 2020, Austin e Le Mans | viola con righe rosa e arancio; nella vera passano in mezzo al cofano e il basso è bianco (fiawec.com, notizia 6638) |
+| Pennellate 38 | Team Project 1, n. 56 | Le Mans 2019 | auto d'artista: stessi colori negli stessi posti; il vortice sulla porta è l'occhio dipinto della vera (fiawec.com, notizia 6355) |
+| Quattro elementi 75 | Prospeed Competition, n. 75 | Le Mans 2014 | auto d'artista bianca con fuoco, acqua e terra; le foglie sono nostre (fiawec.com, notizia 2087) |
+| Rossa col drago 25 | Absolute Racing, n. 25 | Macao 2024 | rossa e oro, ispirata al drago (comunicato della squadra, elenco iscritti) |
+
+- **Manca: Seb 5** (nera, schegge rosse, striscia nera rossa e gialla, 5 in un cerchio bianco). Il 5 col filo della bandiera tedesca somiglia al numero di
+  Sebastian Vettel, ma nessuna gara vera con quel disegno è stata trovata. Serve una foto o il nome della gara.
+- **Scartate per disegno diverso:** 39 Singha Racing Team TP 12 (Spa 2022), 19 Team Joos by RACEmotion (2023), 19 KCMG (2020), 75 Team Bernhard (2021-2023),
+  75 Proton (ELMS 2026, argento), 5 Herberth (2024), 79 Tsunami RT (Daytona, dicembre 2026), Manthey 91 arancio e 92 viola (Asian Le Mans 2026/27).
 
 ## Mancano: Porsche 911 GT3 R (l'auto c'è già, basta la livrea)
 
@@ -116,6 +124,25 @@ L'80 di Lionspeed (bianca e menta, specchietti viola) è la nostra Menta: se si 
 | | 177 | Grupo Prom Racing Team | nera e oro |
 | | 999 | GetSpeed Team PCX Racing | nera e rossa |
 
+## Mancano: IMSA 2026
+
+Il proprietario, 2 gennaio 2027: «aggiungiamo pure IMSA con le relative livree». La categoria nel menu c'è, con l'Arancio (Manthey, Petit Le Mans 2026).
+Elenco iscritti 2026; «?» = livrea non ancora vista in foto.
+
+| Auto | N. | Squadra | Livrea |
+| --- | --- | --- | --- |
+| **Porsche 911 GT3 R** (c'è già) | 77 | AO Racing, «Rexy» | verde, dinosauro con denti e occhi, specchietti rossi |
+| | 177 | AO Racing, «Roxy» | la stessa in rosa |
+| | 911 | Manthey, «Grello» | gialla e verde, per tutta la stagione tranne il Petit Le Mans |
+| | 912 | Manthey 1st Phorm | ? |
+| | 120 | Wright Motorsports | verde scuro con oro |
+| | 28 | RS1 | ? |
+| | 123 | Mühlner Motorsport | ? |
+| **Aston Martin Valkyrie** (c'è già) | 23 | Aston Martin THOR Team | ? |
+
+Auto che non abbiamo: Porsche 963 (5, 6, 7), Cadillac V-Series.R (10, 31, 40), BMW M Hybrid V8 (24, 25), Acura ARX-06 (60, 93) e le GT3 Aston Martin
+Vantage, BMW M4, Corvette Z06, Ferrari 296, Ford Mustang, Lamborghini, Lexus RC F, McLaren 720S e Mercedes-AMG.
+
 ## Numeri che si scontrerebbero coi nostri
 
 Nel gioco un numero è di un'auto sola (`tests/binotto-gt-livree.test.mjs`). Facendo queste squadre vere, prima si cambiano i nostri o si decide che un numero
@@ -125,4 +152,4 @@ seconda metà della Gialla (19 e 18), il 38 delle Pennellate nel vero è della C
 ## Fonti
 
 Elenchi iscritti Endurance, Sprint e gallerie delle gare su gt-world-challenge-europe.com; elenchi 2026 di Endurance Cup, Sprint Cup e 24 Ore di Spa su Wikipedia
-in inglese (viste il 2 gennaio 2027).
+in inglese (viste il 2 gennaio 2027). IMSA 2026: elenco iscritti su Wikipedia in inglese e foto di newsroom.porsche.com.

@@ -1,4 +1,4 @@
-// Binotto GT, la scelta dell'auto nel menu (docs/binotto-gt.md, «Menu con le categorie»): WEC, GT World, Auto di serie;
+// Binotto GT, la scelta dell'auto nel menu (docs/binotto-gt.md, «Menu con le categorie»): WEC, GT World, IMSA, Auto di serie;
 // poi l'auto, la squadra, la sua livrea (con l'anno) e il numero. Prima di partire l'auto scelta si vede in grande; in pausa restano solo i riquadri.
 // In corsa è lo stesso per tutti, dentro la stanza (gioco.js, mostraMenuAuto).
 // Livree e numeri sono le file di gioco.js. Le foto (foto/<auto>.webp, livree/<livrea>-grande.webp) si rifanno con anteprima/_prova-gt-foto.html.
@@ -11,8 +11,8 @@ import {
   numeriDi,
   schedeDi,
   squadreDi
-} from './livree.js?v=bb2d85be65';
-import { CLASSI, VEICOLI } from './veicoli.js?v=e82343930d';
+} from './livree.js?v=ac6020ed87';
+import { CLASSI, VEICOLI } from './veicoli.js?v=dcff0e2d49';
 
 const $ = id => document.getElementById(id);
 // una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)
@@ -49,7 +49,7 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
   let auto = null,
     livrea = null, // per la GT e le hypercar
     classe = null;
-  const ultimaDi = {}, // l'ultima livrea scelta in ogni squadra
+  const ultimaDi = {}, // l'ultima livrea scelta in ogni squadra di una categoria
     ultima = {}, // l'ultima scelta in ogni categoria: { carta, livrea }
     classi = {},
     carte = [];
@@ -73,8 +73,8 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
         if (sua !== k) continue; // la GT: qui solo le livree di questa categoria
         const b = bottone(
           VEICOLI[id].nome,
-          // nel WEC una squadra per carta (le due Porsche sono tutte e due della Manthey); nel GT World cambia con la livrea
-          k !== 'wec' ? '' : id === 'gt' ? 'Manthey' : livreaDa(livree[0]).squadra,
+          // le hypercar hanno una squadra per carta; quella della Porsche cambia con la livrea
+          !livree.length || id === 'gt' ? '' : livreaDa(livree[0]).squadra,
           livree.length ? fotoLivrea(livree[0]) : `foto/${id}.webp`
         );
         b.addEventListener('click', () => scegli(id, livree));
@@ -94,7 +94,7 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
         premuto(b, sue.includes(livrea));
         b.disabled = !sue.includes(livrea) && !libera(sue);
         b.addEventListener('click', () => {
-          const mia = ultimaDi[nome];
+          const mia = ultimaDi[classe + nome];
           if (!sue.includes(livrea)) cambiaLivrea(mia ? [mia, ...sue] : sue);
         });
         return b;
@@ -148,7 +148,7 @@ export function creaMenuAuto({ scegli, cambiaLivrea, inPausa, mostraLivrea, libe
       const carta = suaCarta();
       if (!resto) classe = carta.classe;
       ultima[carta.classe] = { carta, livrea };
-      if (suaLivrea && livreeDi(id).length) ultimaDi[gruppoDi(livrea)] = livrea;
+      if (suaLivrea && livreeDi(id).length) ultimaDi[carta.classe + gruppoDi(livrea)] = livrea;
       disegna();
     }
   };
