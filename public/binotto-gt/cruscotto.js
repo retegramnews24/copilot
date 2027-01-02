@@ -389,6 +389,7 @@ const CRUSCOTTI = {
   f499: {
     sulVolante: true,
     posto: [0, 0.034, 0],
+    fermo: [0.145, 0.665, 0.7], // nella vista cruscotto, senza volante: misure dell'auto
     piega: Math.atan(0.1),
     vetro: [0.0933, 0.0362],
     alto: HV,
@@ -405,6 +406,7 @@ const CRUSCOTTI = {
   valkyrie: {
     sulVolante: true,
     posto: [0, 0.0009, -0.0048],
+    fermo: [0.205, 0.69, 0.9],
     piega: Math.PI / 10,
     vetro: [0.106, 0.065],
     alto: HA,
@@ -423,6 +425,7 @@ const CRUSCOTTI = {
   toyota: {
     sulVolante: true,
     posto: [0, 0.0462, -0.0062],
+    fermo: [0.167, 0.715, 0.64],
     piega: 0, // il volante è dritto
     vetro: [0.109, 0.0656],
     alto: HA,
@@ -531,6 +534,25 @@ export function creaCruscotto(chi, pezzi, corpo) {
   }
   gruppo.add(vetro, punti);
   (C.sulVolante ? pezzi.volante : corpo).add(gruppo);
+  // vista cruscotto: il volante non c'è, e dove lo schermo stava lì sopra si appoggia fermo sulla plancia, nella sua cornice
+  let cornice = null;
+  function stacca(si) {
+    if (!C.sulVolante) return;
+    if (si && !cornice) {
+      const giu = -C.vetro[1] / 2 - 0.006,
+        su = Math.max(C.luci.alte, C.vetro[1] / 2) + 0.007;
+      cornice = new THREE.Mesh(
+        new THREE.BoxGeometry(C.vetro[0] + 0.014, su - giu, 0.018),
+        new THREE.MeshLambertMaterial({ color: 0x101114 })
+      );
+      cornice.position.set(0, (su + giu) / 2, -0.009);
+      gruppo.add(cornice);
+    }
+    if (cornice) cornice.visible = si;
+    gruppo.position.set(...(si ? C.fermo : C.posto));
+    gruppo.rotation.set(si ? -0.15 : -C.piega, Math.PI, 0, 'YXZ');
+    (si ? corpo : pezzi.volante).add(gruppo);
+  }
   corpo.add(...fermi.map(f => f.schermo));
   g.fillStyle = FONDO;
   g.fillRect(0, 0, L, C.alto);
@@ -539,6 +561,7 @@ export function creaCruscotto(chi, pezzi, corpo) {
     volta = 0,
     prima = '';
   return {
+    stacca,
     // ora: millisecondi. Le lucine seguono ogni fotogramma, lo schermo 20 volte al secondo
     mostra(d, ora) {
       // al momento di cambiare lampeggiano tutte
@@ -566,6 +589,8 @@ export function creaCruscotto(chi, pezzi, corpo) {
       for (const f of fermi) f.immagine.dispose();
       for (const o of [vetro, punti, ...fermi.map(f => f.schermo)]) (o.geometry.dispose(), o.material.dispose());
       punti.dispose();
+      cornice?.geometry.dispose();
+      cornice?.material.dispose();
     }
   };
 }

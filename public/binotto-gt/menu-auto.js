@@ -3,7 +3,7 @@
 // In corsa è lo stesso per tutti, dentro la stanza (gioco.js, mostraMenuAuto).
 // Livree e numeri sono le file di gioco.js. Le foto (foto/<auto>.webp, livree/<livrea>-grande.webp) si rifanno con anteprima/_prova-gt-foto.html.
 import { fotoGrande, fotoLivrea, livreaDa, livreeDi, numeriDi, schedeDi } from './livree.js?v=fa01837b46';
-import { CLASSI, VEICOLI } from './veicoli.js?v=ecb8405af9';
+import { CLASSI, VEICOLI } from './veicoli.js?v=e82343930d';
 
 const $ = id => document.getElementById(id);
 // una foto che non arriva si richiede ancora due volte, con un indirizzo diverso (senza la risposta sbagliata già salvata)

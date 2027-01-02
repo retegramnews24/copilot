@@ -244,8 +244,8 @@ export function creaAuto({ scocca = '#c8102e', striscia = '#f2c230', abitacolo =
     corpo,
     testa,
     // vista da dentro: si vedono cruscotto e volante
-    dentro(si) {
-      if (interno) interno.visible = volante.visible = si;
+    dentro(si, senzaVolante = false) {
+      if (interno) ((interno.visible = si), (volante.visible = si && !senzaVolante));
     },
     // auto degli altri vicina: un po' trasparente, perché si attraversa
     trasparenza(alfa) {

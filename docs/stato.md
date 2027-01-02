@@ -20,6 +20,9 @@ giochi).
   giochi: 16.19, 16.20, 16.27, 16.35; `docs/prestazioni.md`, «Giro 6 dell'Area 16»), tranne le due scelte che aspettano il
   proprietario: ombre della Zona sul telefono e nitidezza automatica del biliardo. **Il giro 5 è quasi tutto da fare.** Punti mai
   iniziati: 16.6, 16.11, 16.21-16.26, 16.30-16.34, 16.40.
+- **Viste di Binotto GT, solo tre (richiesta del proprietario, 2 gennaio 2027), su `staging`, non su `main`:** esterna, interna e
+  cruscotto senza volante (`docs/binotto-gt.md`, «Viste»). **Da provare** guidando, anche sul telefono. Un'auto nuova (la Genesis) ha
+  bisogno di `plancia` in `veicoli.js` e, se ha lo schermo sul volante, di `fermo` in `cruscotto.js`.
 - **Binotto GT in corsa, ognuno la sua auto (richiesta del proprietario, 1° gennaio 2027), su `staging`, non su `main`:** il menu di
   categorie, auto e livree ora è nella stanza della corsa per tutti, e ognuno corre con quella che vuole (`docs/binotto-gt.md`, «Ognuno la
   sua auto»). Provato con due giochi e il server vero nella pagina. **Da provare in due**, coi telefoni veri, dopo il Link.
