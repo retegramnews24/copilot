@@ -198,11 +198,13 @@ giochi).
     (Action Express, Whelen). Per ora solo ricerca, manca la guida.
     - **Nel 2026 la carrozzeria è cambiata molto** (24h-lemans.com, fiawec.com): via le alette davanti e sui passaruota, forme più tonde, coda e ala più
       basse. Una guida del 2023 vale per abitacolo e proporzioni; muso, passaruota, coda e ala vanno rifatti dalle foto 2026.
-    - Livrea WEC 2026 color oro (dive-bomb.com), da vedere in foto. La 2027 non risulta uscita.
+    - **Guida scelta:** «2023 Cadillac V-Series.R» di Tyler_Dave su Sketchfab (CC BY, 440.584 facce, ruote e interni; autore da citare nei Crediti), la scarica
+      il proprietario. Forma 2023. Scartata «2023 - 2026» di supranakamura: forma vecchia, senza ruote. Nessuna guida libera del 2026.
+    - **Foto ufficiali 2026** su fiawec.com («Lynn dreaming of it all with updated Cadillac»): tre da studio, 12 e 38. Livrea oro chiaro e nero, riga rossa sul muso,
+      pannelli col numero rossi; la 12 ha specchietti e bordi di ala e pinna rossi, la 38 specchietti neri e bordi gialli. La 2027 non risulta uscita.
     - Motore (Wikipedia): LMC55R, V8 a 90° aspirato di 5,5 litri, albero a croce, massimo 8.800 giri. 7 marce. Passo 3.148, lunga 4.990, larga
       1.996 mm (waynetaylorracing.com). Suono: serve la registrazione libera di un V8 aspirato ad albero a croce.
-  - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce); Cadillac solo nella forma 2023 (più d'una,
-    CC BY, circa 440.000 facce). McLaren e Ford: ancora nessuna.
+  - **Guide per le altre (Sketchfab, 2 gennaio 2027):** BMW «2026 URD BMW M Hybrid V8» di LMP12 (CC BY, 535.279 facce). McLaren e Ford: ancora nessuna.
   - **La guida non va mai nel gioco né nel repo:** dai nomi dei materiali sembra venire dal modello di un altro gioco. Solo misure.
   - Per provare senza il suo computer: `pip install bpy` (5.3.1) funziona nel cloud.
   - Blender dal cloud: si comanda anche la finestra aperta, dalla porta 9876 del suo computer (JSON con `type` `execute`, `code`,
