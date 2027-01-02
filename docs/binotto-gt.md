@@ -509,9 +509,15 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 - **Livree** (30 dicembre 2026): dodici, un disegno l'una con le stesse misure, la forma non cambia. Si scelgono da soli, nel menu, dalla
   fila di foto sotto l'auto (solo con la GT; anche in pausa, dove l'auto si vede da fuori; col pad e le frecce destra e sinistra). La
   scelta resta sul dispositivo (`binotto-gt-livrea`).
+  - **Due numeri per livrea** (il proprietario, 2 gennaio 2027): sotto la fila delle livree si tocca il numero. Menta 46 e 47, Azzurra 93 e 94,
+    Binottodames 85 e 86, Argento 91 e 92, Nera 39 e 41, Arancio 11 e 14, Gialla 19 e 18, Viola 57 e 58, Rossa col drago 25 e 26, Quattro elementi
+    75 e 76, Pennellate 38 e 37, Seb 5 e 6. Tutti diversi tra loro e da quelli delle hypercar. L'Azzurra aveva il 92: è diventata 93 perché il 92 è
+    la compagna vera dell'Argento nel WEC. **Quando arriva la Genesis (17 e 19)** il 19 della Gialla va cambiato.
+    La seconda auto ha codice `<livrea>-<numero>` (`menta-47`) e disegni suoi in `livree/`; cambiano solo i punti attorno ai numeri (`NUMERI` e
+    `colora_numero` in `gt_livree.py`), il resto è identico al disegno approvato.
   - **Nelle corse** la fila sta nella stanza: ognuno la sua, si cambia fino al via (e tra una gara e l'altra), **la stessa al
-    massimo a due piloti** (il proprietario, 30 dicembre 2026; `LIVREE_UGUALI`). Decide il server: chi entra dice la preferita (`l` nel
-    collegamento) e, se è già presa da due, ha la prima libera dell'elenco; quelle prese si vedono spente, «già presa». Chi cade in
+    massimo a due piloti** (il proprietario, 30 dicembre 2026), uno per numero. Decide il server: chi entra dice la preferita (`l` nel
+    collegamento) e, se quel numero è già preso, ha l'altro numero della stessa livrea, poi la prima libera dell'elenco; numeri e livree presi si vedono spenti, «già presa». Chi cade in
     gara ritrova la sua. App vecchia: vede tutti con la menta, gli altri lo vedono con quella che gli ha dato il server.
     Le auto degli altri usano sempre i disegni piccoli (otto grandi sarebbero 700 MB di memoria della scheda video).
   - Elenco del gioco: `livree.js` (nome, numero, colore dei fari, cerchi bianchi dell'Arancio); si mettono con `livrea(id)` di
@@ -519,7 +525,7 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
     del menu), poi l'auto tiene quello che ha; quelli non più usati si liberano.
   - Peso: all'avvio solo la menta (`models/gt-livrea-menta.webp`); le altre in `livree/`, fuori da `giochi-avvio.js`: 0,3-1,5 MB sul
     computer, `-piccola` 0,1-0,5 MB sul telefono, `-foto` 10 KB per il menu.
-  - Una livrea nuova: voce in `LIVREE` di `blender/gt_livree.py`, disegno grande in `blender/textures/`, poi
+  - Una livrea nuova: voce in `LIVREE` e in `NUMERI` di `blender/gt_livree.py`, disegno grande in `blender/textures/`, poi
     `blender/gt_livree_gioco.py` fa i file per il gioco, infine la voce in `livree.js`. Controlla `tests/binotto-gt-livree.test.mjs`.
 - **Pezzi in più** rispetto agli altri veicoli: `carbonio`, `cromature`, `spie` (schermo e tasti, accesi anche di notte),
   `cerchio_…` attaccato alla gomma, `pinza_…` che sterza ma non gira.
@@ -528,7 +534,7 @@ l'aspetto, la vista da dentro e la sagoma per gli urti (`sagoma` in `veicoli.js`
 
 ## Hypercar (31 dicembre 2026, richiesta del proprietario)
 
-La categoria «Prototipi». La prima è la **Ferrari 499P** del 2026 (codice `f499`): una forma, tre livree, 51 e 50 rosse e 83 gialla.
+Nel menu stanno nella categoria «WEC», con la Porsche GT3 argento. La prima è la **Ferrari 499P** del 2026 (codice `f499`): una forma, tre livree, 51 e 50 rosse e 83 gialla.
 Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
 
 - **Copia per il gioco:** `blender/ferrari_499p_esporta.py` scrive `f499.glb` (da vicino circa 138.000 triangoli, da lontano 23.000, su
@@ -553,7 +559,7 @@ Niente pilota, come nella Porsche. Come è nata in Blender: `docs/stato.md`.
   contro la GT: da 200 km/h l'erba la ferma in 185 m (GT 216) e la ghiaia in 165 (194), gomme sporche 6% di presa in meno (7%), pulite
   in circa 330 m come la GT. Di suo ha freni più forti (fino a 2,6 g da 300 km/h, dove l'aria la schiaccia; piano come una GT),
   prima lunga e un controllo di trazione che toglie coppia quanto basta (`controllo`): quello della GT, qui, faceva ondeggiare i giri.
-- **Ogni auto a un pilota solo** (il proprietario, 31 dicembre 2026; `uguali` in `livree.js`): sono tre auto vere, 51 e 50 della Ferrari e la gialla 83
+- **Ogni auto a un pilota solo** (il proprietario, 31 dicembre 2026): sono tre auto vere, 51 e 50 della Ferrari e la gialla 83
   che corre da sola, con la sua carta nel menu (`scheda`, `schedeDi`). In corsa quindi le Ferrari sono al massimo tre: decide il server, chi le
   trova prese («già presa») sceglie un'altra auto, e chi entra volendone una finita ha la GT. Chi cade in gara ritrova la sua.
   Ognuno ha una livrea preferita per la GT e una per la Ferrari (`binotto-gt-livrea-f499`).
@@ -687,17 +693,21 @@ prima e dopo valgono, i fotogrammi al secondo sul suo computer no.
 
 ## Menu con le categorie (30 dicembre 2026, simulazione approvata dal proprietario)
 
-- **Tre categorie in alto:** GT3 (la Porsche GT3), Prototipi (le hypercar, Ferrari 499P e Aston Martin Valkyrie), Auto di
-  serie (Muscle car, Berlina, Utilitaria, Furgone). Poi l'auto, le sue livree, la pista e «Gioca». L'auto scelta si vede in grande
-  con peso, trazione e marce. Ogni categoria ricorda la sua ultima auto.
+- **Tre categorie in alto** (il proprietario, 2 gennaio 2027; prima erano GT3, Prototipi e Auto di serie), ognuna con le sue auto e le sue livree:
+  - **WEC:** Ferrari 499P, la gialla, Aston Martin Valkyrie, Toyota TR010 e la Porsche GT3 **solo argento, 91 e 92**, come le due Porsche vere del mondiale.
+  - **GT World:** la Porsche GT3 con le altre undici livree, niente prototipi. Le squadre vere e quelle che mancano: `docs/squadre-gt-world.md`.
+  - **Auto di serie:** Muscle car, Berlina, Utilitaria, Furgone.
+
+  Poi l'auto, la livrea, il **numero** (due per livrea; solo la Ferrari gialla 83 è da sola, come nel vero), la pista e «Gioca». L'auto scelta si vede in
+  grande con peso, trazione e marce. Ogni categoria ricorda la sua ultima auto e livrea. Dove la livrea è una sola la fila non c'è.
 - **Nome:** la «GT» ora si chiama **Porsche GT3** dappertutto (menu, stanza della corsa, record). Il codice resta `gt`: i record non cambiano.
 - **In pausa** le stesse scelte stanno nel riquadro stretto: le categorie si sfogliano soltanto, l'auto cambia (e il giro riparte)
   toccando la sua carta. In corsa il menu sta nella stanza, per tutti («Ognuno la sua auto»).
 - **Comandi** e **Crediti** sono voci da aprire, in fondo al menu. I crediti devono restare.
-- **Codice:** `menu-auto.js`; categorie (`CLASSI`) in `veicoli.js`. Foto delle auto di serie in `public/binotto-gt/foto/`, quelle grandi delle
+- **Codice:** `menu-auto.js`; categorie (`CLASSI`) in `veicoli.js`, e per la Porsche `classe` di ogni livrea in `livree.js`. Foto delle auto di serie in `public/binotto-gt/foto/`, quelle grandi delle
   livree in `livree/<id>-grande.webp` (si scaricano quando servono): si fanno con `anteprima/_prova-gt-foto.html`.
-- **Livree:** la fila delle dodici («Livree», qui sopra) sta sotto l'auto; toccandone una cambia l'auto in grande. **Una livrea nuova** vuole
-  anche la sua foto grande. **Un'auto nuova:** in fondo a `VEICOLI`, in una categoria di
+- **Livree:** la fila («Livree», qui sopra) ha una foto per livrea e sta sotto l'auto; toccandone una cambia l'auto in grande. **Una livrea nuova** vuole
+  anche le foto grandi dei suoi due numeri. **Un'auto nuova:** in fondo a `VEICOLI`, in una categoria di
   `CLASSI` (lo controlla `tests/binotto-gt-contatti.test.mjs`) e con la sua foto.
 
 ## Menu e pausa a riposo (30 dicembre 2026, Area 16)

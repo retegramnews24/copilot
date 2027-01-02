@@ -13,8 +13,8 @@ import {
   livreaDa,
   livreaEsiste,
   livreeDi,
-  schedeDi,
-  uguali
+  numeriDi,
+  schedeDi
 } from '../public/binotto-gt/livree.js';
 
 const gioco = new URL('../public/binotto-gt/', import.meta.url);
@@ -23,11 +23,21 @@ const blender = readFileSync(new URL('../blender/gt_livree.py', import.meta.url)
   '\n'
 );
 const elenco = blender.slice(blender.indexOf('\nLIVREE = {'));
+const nomi = [...elenco.slice(0, elenco.indexOf('\n}\n')).matchAll(/^ {4}'(\w+)': \{$/gm)].map(m => m[1]);
+// due auto per livrea, coi numeri scritti nei disegni (NUMERI in gt_livree.py)
+const numeri = blender.slice(blender.indexOf('\nNUMERI = {'));
+const coppie = [...numeri.slice(0, numeri.indexOf('\n}\n')).matchAll(/'(\w+)': \('(\d+)', '(\d+)'\)/g)];
 assert.deepEqual(
-  LIVREE.map(l => l.id),
-  [...elenco.slice(0, elenco.indexOf('\n}\n')).matchAll(/^ {4}'(\w+)': \{$/gm)].map(m => m[1])
+  coppie.map(m => m[1]),
+  nomi
 );
-assert.equal(new Set(LIVREE.map(l => l.numero)).size, LIVREE.length, 'due livree con lo stesso numero');
+assert.deepEqual(
+  LIVREE.map(l => [l.id, l.numero]),
+  coppie.flatMap(([, id, a, b]) => [
+    [id, +a],
+    [`${id}-${b}`, +b]
+  ])
+);
 assert.equal(LIVREE[0].id, LIVREA_BASE);
 for (const { id } of Object.values(LIVREE_DI).flat()) {
   for (const [file, tetto] of [
@@ -48,6 +58,12 @@ assert.equal(livreaDa('chissà').id, LIVREA_BASE);
 // ogni livrea è di un'auto sola, e con quelle di un'altra auto si ha la prima della propria
 const tutte = Object.values(LIVREE_DI).flat();
 assert.equal(new Set(tutte.map(l => l.id)).size, tutte.length);
+assert.equal(new Set(tutte.map(l => String(l.numero))).size, tutte.length, 'due auto con lo stesso numero');
+// due numeri per livrea; la Ferrari gialla corre da sola
+for (const { id } of tutte) {
+  const n = numeriDi(id).map(l => l.id);
+  assert.ok(n.includes(id) && n.length === (id === 'f499-83' ? 1 : 2), id + ': ' + n);
+}
 assert.deepEqual(
   livreeDi('f499').map(l => l.numero),
   [51, 50, 83]
@@ -69,9 +85,8 @@ assert.ok(
 assert.equal(livreaDa('menta', 'f499').id, 'f499-51');
 assert.equal(livreaBase('f499'), 'f499-51');
 assert.deepEqual([livreeDi('muscle'), livreeDi('toString'), livreeDi(null)], [[], [], []]);
-// la GT: otto piloti ci stanno sempre. Le hypercar: ogni auto a un pilota solo
-assert.ok(uguali('gt') * livreeDi('gt').length >= 8);
-assert.deepEqual([uguali('gt'), uguali('f499'), uguali('valkyrie'), uguali('toyota')], [2, 1, 1, 1]);
+// in corsa ogni numero è di un pilota solo: con la GT otto piloti ci stanno sempre
+assert.ok(livreeDi('gt').length >= 8);
 // nel menu la 51 e la 50 stanno insieme, la gialla da sola
 assert.deepEqual(
   schedeDi('f499').map(s => s.livree),
@@ -85,6 +100,15 @@ assert.deepEqual(
   schedeDi('toyota').map(s => s.livree),
   [['toyota-7', 'toyota-8']]
 );
-assert.equal(schedeDi('gt').length, 1);
+// la Porsche: nel WEC solo l'argento, nel GT World tutte le altre
+const [mondo, wec] = ['gtworld', 'wec'].map(c => schedeDi('gt').filter(s => s.classe === c));
+assert.deepEqual(
+  wec.map(s => s.livree),
+  [['argento', 'argento-92']]
+);
+assert.deepEqual(
+  mondo.map(s => s.livree),
+  [LIVREE.map(l => l.id).filter(id => !id.startsWith('argento'))]
+);
 assert.deepEqual(schedeDi('muscle'), [{ livree: [] }]);
 console.log('PASS Binotto GT, livree: ' + tutte.length + ', file e pesi a posto.');

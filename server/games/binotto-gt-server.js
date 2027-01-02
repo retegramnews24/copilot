@@ -19,9 +19,10 @@
 // ognuno corre con quella che vuole (public/binotto-gt/veicoli.js) e la cambia fino al via e tra una gara e l'altra.
 // room.auto resta solo per le pagine aperte da prima (pilota «vecchio»), che hanno ancora l'auto uguale per tutti.
 // Poi (30 dicembre 2026): con la GT ognuno ha la sua livrea (public/binotto-gt/livree.js), da cambiare fino al via; la
-// stessa al massimo a LIVREE_UGUALI piloti. Chi entra dice la preferita: se è presa, o non la dice (app vecchia), ha la
-// prima libera dell'elenco, che comincia dalla menta.
-// Poi (31 dicembre 2026) le hypercar: ognuna è di un pilota solo (uguali). Chi la trova già presa sceglie un'altra auto.
+// stessa al massimo a due piloti. Chi entra dice la preferita: se è presa, o non la dice (app vecchia), ha la prima libera
+// dell'elenco, che comincia dalla menta.
+// Poi (31 dicembre 2026) le hypercar: ognuna è di un pilota solo. Chi la trova già presa sceglie un'altra auto.
+// Dal 2 gennaio 2027 ogni livrea ha due numeri e ogni numero è di un pilota solo, anche con la GT.
 import { localizza } from '../../public/binotto-gt/pista.js';
 import {
   PISTA_BASE,
@@ -37,7 +38,13 @@ import {
   pistaEsiste
 } from '../../public/binotto-gt/circuiti.js';
 import { VEICOLO_BASE, veicoloEsiste } from '../../public/binotto-gt/veicoli.js';
-import { autoDiLivrea, livreaBase, livreaEsiste, livreeDi, uguali } from '../../public/binotto-gt/livree.js';
+import {
+  autoDiLivrea,
+  livreaBase,
+  livreaEsiste,
+  livreeDi,
+  numeriDi
+} from '../../public/binotto-gt/livree.js';
 import { nuovoGiro, aggiornaGiro, sporca, invalida } from '../../public/binotto-gt/giro.js';
 import { userOf, json } from '../core/worker-shared.js';
 import { MSG } from '../../public/messages.js';
@@ -166,13 +173,16 @@ export class BinottoGTRoom extends SalaDalVivo {
   // la prima libera tra quelle volute e poi tutto l'elenco; niente se le auto sono finite (hypercar: chi è caduto in gara
   // tiene la sua)
   livreaPer(room, auto, id, volute) {
-    const lista = [...volute.filter(l => livreaEsiste(l, auto)), ...livreeDi(auto).map(l => l.id)];
-    for (const anchePersi of uguali(auto) > 1 ? [true, false] : [true]) {
+    const buone = volute.filter(l => livreaEsiste(l, auto)),
+      // se quel numero è di un altro, prima l'altro numero con la stessa livrea
+      sorelle = buone.flatMap(l => numeriDi(l).map(x => x.id)),
+      lista = [...buone, ...sorelle, ...livreeDi(auto).map(l => l.id)];
+    for (const anchePersi of auto === VEICOLO_BASE ? [true, false] : [true]) {
       const prese = this.livreeAltrui(room, auto, id, anchePersi),
-        libera = lista.find(l => prese.filter(x => x === l).length < uguali(auto));
+        libera = lista.find(l => !prese.includes(l));
       if (libera) return libera;
     }
-    return uguali(auto) > 1 ? livreaBase(auto) : null;
+    return auto === VEICOLO_BASE ? livreaBase(auto) : null;
   }
   // { auto, livrea } per quel pilota, o null se quell'auto non c'è più
   autoPer(room, auto, id, volute) {
@@ -382,7 +392,7 @@ export class BinottoGTRoom extends SalaDalVivo {
         const f = this.fase(room, now),
           inGara = (f === 'via' || f === 'corsa') && room.gara?.[member.id],
           auto = p.type === 'auto' ? p.id : autoDiLivrea(p.id),
-          volute = (p.type === 'livrea' ? [p.id] : Array.isArray(p.livree) ? p.livree : []).slice(0, 20),
+          volute = (p.type === 'livrea' ? [p.id] : Array.isArray(p.livree) ? p.livree : []).slice(0, 40),
           sua =
             inGara || !veicoloEsiste(auto) || (p.type === 'livrea' && auto !== suaAuto(member, room))
               ? null

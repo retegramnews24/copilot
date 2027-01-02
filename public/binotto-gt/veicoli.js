@@ -322,17 +322,15 @@ export const VEICOLI = {
 };
 // l'ordine è anche il numero dell'auto nelle fotografie dei cabinati (gt-cabinato.js): i nuovi si aggiungono in fondo
 export const ELENCO_VEICOLI = Object.keys(VEICOLI);
-// le categorie del menu (menu-auto.js), nell'ordine in cui si vedono: ogni veicolo sta in una sola
+const HYPERCAR = ['f499', 'valkyrie', 'toyota'];
+// le categorie del menu (menu-auto.js), nell'ordine in cui si vedono (il proprietario, 2 gennaio 2027). La GT sta in due: con la
+// livrea del mondiale di durata nel WEC, con tutte le altre nel GT World (classe in livree.js)
 export const CLASSI = {
-  gt3: { nome: 'GT3', auto: ['gt'] },
-  prototipi: {
-    nome: 'Prototipi',
-    auto: ['f499', 'valkyrie', 'toyota']
-  },
+  wec: { nome: 'WEC', auto: [...HYPERCAR, 'gt'] },
+  gtworld: { nome: 'GT World', auto: ['gt'] },
   serie: { nome: 'Auto di serie', auto: ['muscle', 'berlina', 'utilitaria', 'furgone'] }
 };
-export const veloce = id => CLASSI.prototipi.auto.includes(id); // va più forte: altri limiti sul server
-export const classeDi = id => Object.keys(CLASSI).find(k => CLASSI[k].auto.includes(id));
+export const veloce = id => HYPERCAR.includes(id); // va più forte: altri limiti sul server
 export const VEICOLO_BASE = 'gt';
 export const veicoloEsiste = id => typeof id === 'string' && Object.hasOwn(VEICOLI, id);
 export const nomeVeicolo = id => VEICOLI[veicoloEsiste(id) ? id : VEICOLO_BASE].nome;

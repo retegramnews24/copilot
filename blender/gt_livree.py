@@ -154,7 +154,11 @@ SEGNI['9'] = (1.05, *[[(1.05 - a, 1 - b) for a, b in g] for g in SEGNI['6'][1:]]
 SEGNI['2'] = (.95, *[[(.95 - a, b) for a, b in g] for g in SEGNI['S'][1:]])  # la S allo specchio
 
 
+CAMBIA = {}  # numero scritto nel disegno -> numero da mettere al suo posto (colora_numero, in fondo)
+
+
 def parola(testo, spazio=.11, pende=0):  # con le lettere nostre: lati e larghezza, alta 1
+    testo = CAMBIA.get(testo, testo)
     x, E = 0, []
     for c in testo:
         largo, *giri = SEGNI[c]
@@ -572,7 +576,7 @@ def ala_e_specchi(P, vista, ala, paratie, specchi, scritta, segno, nome='BINOTTO
     return q.C
 
 
-# ------------------------------------------------------------------ LIVREA 2, «azzurra», numero 92
+# ------------------------------------------------------------------ LIVREA 2, «azzurra», numero 93 (era 92)
 # Azzurro acceso, tetto e centro del cofano neri, frecce e righe bianche, specchietti viola, ala in carbonio.
 AZZURRO, BLU_L = (.180, .640, .900), (.030, .250, .480)
 
@@ -595,7 +599,7 @@ def azzurra_corpo(P):
     tetto = (z > .90) & (y > -.45) & (y < 1.62)
     q.tinta(BIANCO_L, liscio(t + .014 - ax) * tetto)
     q.tinta(NERO_L, liscio(t - ax) * tetto)
-    q.scrivi(AZZURRO, 'su_die', parola('92', .13, .2), (0, -.42), .36, solo=tetto)
+    q.scrivi(AZZURRO, 'su_die', parola('93', .13, .2), (0, -.42), .36, solo=tetto)
     q.scrivi(BIANCO_L, 'su_die', parola('BINOTTOLAND', .12), (0, -.155), .050, .62, solo=tetto)
     # coda: portabagagli nero con le stesse righe
     coda = (z > .70) & (y > 1.55)
@@ -622,7 +626,7 @@ def azzurra_corpo(P):
             q.dipingi(BIANCO_L if j < 2 else BLU_L, 'fianco_s' if v > 0 else 'fianco_d', E, dove=(.93 + .105 * j, .52), solo=lato_ & (y > .9) & (z > .5))
         for j in range(3):  # e tre sul paraurti dietro
             q.dipingi(BIANCO_L if j < 2 else BLU_L, come, lati([(0, 0), (.045, 0), (.045 + .16, .34), (.16, .34)]) * (v, 1), dove=(v * (1.70 + .085 * j), .20), solo=lato_ & (y > 1.6) & (z < .56))
-    comuni(q, '92', BLU_L, BIANCO_L)
+    comuni(q, '93', BLU_L, BIANCO_L)
     return q.C
 
 
@@ -1734,7 +1738,7 @@ LIVREE = {
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((.86, .93, 1.0), .08, 0)},
     },
     'azzurra': {
-        'titolo': 'Azzurra, numero 92',
+        'titolo': 'Azzurra, numero 93',
         'corpo': azzurra_corpo, 'pezzi': azzurra_ala,
         'tinte': {'gtn_col_pannello': None, 'gtn_col_lamelle': ((.020, .020, .022), .45, 0), 'gtn_col_spoiler': ((.020, .020, .022), .5, 0),
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
@@ -1810,6 +1814,14 @@ LIVREE = {
                   'gtn_col_attacchi': ((.030, .031, .034), .35, .5), 'gtn_cerchio': ((.022, .022, .025), .28, .6),
                   'gtn_int_gabbia': ((.80, .82, .82), .32, 0), 'gtn_int_vernice': ((.36, .375, .39), .38, .45), 'gtn_faro_lente': ((1.0, .22, .18), .08, 0)},
     },
+}
+
+
+# ogni livrea ha due auto, con due numeri (il proprietario, 2 gennaio 2027): quello scritto nel disegno e quello della seconda auto.
+# La seconda nel gioco si chiama NOME-NUMERO; la fa gt_livree_gioco.py, il disegno grande non resta in textures/.
+NUMERI = {
+    'menta': ('46', '47'), 'azzurra': ('93', '94'), 'binottodames': ('85', '86'), 'argento': ('91', '92'), 'nera': ('39', '41'), 'arancio': ('11', '14'),
+    'gialla': ('19', '18'), 'viola': ('57', '58'), 'rossa': ('25', '26'), 'elementi': ('75', '76'), 'pennellate': ('38', '37'), 'seb': ('5', '6'),
 }
 
 
@@ -1978,6 +1990,14 @@ def fai_gomma():  # scritte gialle sul fianco delle gomme
         strato_uv(ob.data).data.foreach_set('uv', uv.astype(np.float32).ravel())
 
 
+def fai_fondi(corpo):
+    grandi = [o for o in corpo if o.name not in ('gtn_maniglie', 'gtn_viti_tetto', 'gtn_passaruota', 'gtn_presa_lato')]
+    for n in CORPO:
+        FONDI[n] = fondale(n, grandi, (VERNICIATI,))
+    for n in ('ala_su', 'ala_giu'):
+        FONDI[n] = fondale(n, [bpy.data.objects['gtn_ala']], ('gtn_livrea_carbonio',))
+
+
 def prepara_livrea():
     livrea_ = tinta(VERNICIATI, (.8, .8, .8), .26)
     lucido = tinta('gtn_livrea_carbonio', (.1, .1, .1), .32)  # ala: stesso disegno, un po' meno lucido
@@ -2007,12 +2027,8 @@ def prepara_livrea():
             P = co[vi] / .0165
             uv = np.where((A == 0)[:, None], P[:, [1, 2]], np.where((A == 1)[:, None], P[:, [0, 2]], P[:, [0, 1]]))
             strato_uv(o.data).data.foreach_set('uv', uv.astype(np.float32).ravel())
-    grandi = [o for o in corpo if o.name not in ('gtn_maniglie', 'gtn_viti_tetto', 'gtn_passaruota', 'gtn_presa_lato')]
     m1, m2 = (VERNICIATI,), ('gtn_livrea_carbonio',)
-    for n in CORPO:
-        FONDI[n] = fondale(n, grandi, m1)
-    for n in ('ala_su', 'ala_giu'):
-        FONDI[n] = fondale(n, [ob['gtn_ala']], m2)
+    fai_fondi(corpo)
     for o in corpo:
         stendi(o, ('sin', 'des') if o.name in ('gtn_bordo_porte', 'gtn_sottoporta') else ('alto',) if o.name == 'gtn_cofano' else CORPO, m1)  # il cofano solo dall'alto: conca e presa restano pulite
     stendi(ob['gtn_ala'], ('ala_su', 'ala_giu'), m2)
@@ -2022,7 +2038,7 @@ def prepara_livrea():
     return len(corpo)
 
 
-def disegna_livrea(nome):
+def colora(nome):  # il disegno intero, righe dal basso
     L = LIVREE[nome]
     A = np.full((LATO, LATO, 3), 128, np.uint8)
     for n, (asse, verso, ua, va, u0, v0, lu, lv, px, py) in VISTE.items():
@@ -2037,7 +2053,40 @@ def disegna_livrea(nome):
             C = L['corpo'](P) if n in CORPO else L['pezzi'](P, n)
             q = min(r + 400, h) - r
             A[y0 + r:y0 + r + q, x0:x0 + w] = (np.clip(C, 0, 1) * 255 + .5).astype(np.uint8).reshape(q, w, 3)
-    scrivi_png(os.path.join(CARTELLA, 'gt-livrea-%s.png' % nome), A)
+    return A
+
+
+def disegna_livrea(nome):
+    scrivi_png(os.path.join(CARTELLA, 'gt-livrea-%s.png' % nome), colora(nome))
+
+
+def leggi_png(nome):  # il disegno che c'e' gia', righe dal basso
+    im = bpy.data.images.load(os.path.join(CARTELLA, 'gt-livrea-%s.png' % nome), check_existing=False)
+    w, h = im.size
+    A = np.empty(w * h * 4, np.float32)
+    im.pixels.foreach_get(A)
+    bpy.data.images.remove(im)
+    return (A.reshape(h, w, 4)[..., :3] * 255 + .5).astype(np.uint8)
+
+
+def colora_numero(nome, da, a):  # il disegno che c'e' gia', dove si legge il numero «da», col numero «a»: cambiano solo i punti dei numeri.
+    # Cosi' le scritte coi caratteri del computer restano quelle del disegno anche dove quei caratteri non ci sono
+    if not FONDI:  # con l'auto gia' vestita (gt-nuova.blend)
+        fai_fondi([o for o in GT.objects if o.type == 'MESH' and any(s.material and s.material.name == VERNICIATI for s in o.material_slots) and o.name != 'gtn_specchietti'])
+    scritto, due = NUMERI[nome][0], []
+    for n in (da, a):
+        CAMBIA.clear()
+        CAMBIA[scritto] = n
+        due.append(colora(nome))
+    CAMBIA.clear()
+    prima, dopo = due
+    D = leggi_png(nome)
+    qui = (prima != dopo).any(2)
+    scarto = abs(D[qui].astype(int) - prima[qui]).max(1)
+    assert qui.any() and (scarto > 8).mean() < .01, '%s: il disegno non corrisponde allo script (%.3f)' % (nome, (scarto > 8).mean())
+    D[qui] = dopo[qui]
+    print('NUMERO', nome, da, '->', a, 'punti', int(qui.sum()), 'scarto', round(float(scarto.mean()), 3), flush=True)
+    return D
 
 
 def metti_livrea(nome):

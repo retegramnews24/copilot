@@ -1,9 +1,11 @@
 # Binotto GT: dai disegni grandi delle livree (textures/gt-livrea-NOME.png, li fa gt_livree.py) ai file per il gioco:
 #   <uscita>/NOME.webp (4096, computer), NOME-piccola.webp (2048, telefono) e NOME-foto.webp (400 x 225, menu, senza fondo).
 #   blender -b blender/gt-nuova.blend --python-exit-code 1 --python blender/gt_livree_gioco.py -- public/binotto-gt/livree [nomi]
-# Senza nomi: tutte. Una livrea nuova va aggiunta anche in public/binotto-gt/livree.js. gt-nuova.blend non cambia.
+# Senza nomi: tutte. La seconda auto di ogni livrea si chiama NOME-NUMERO (menta-47: NUMERI in gt_livree.py): il suo disegno grande
+# nasce qui da quello della prima, cambiando solo i numeri, e non resta. Una livrea nuova va aggiunta anche in public/binotto-gt/livree.js. gt-nuova.blend non cambia.
 import os
 import sys
+import tempfile
 
 import bpy
 import numpy as np
@@ -16,10 +18,11 @@ QUI = os.path.dirname(os.path.abspath(bpy.data.filepath))
 L = {'__name__': 'livree'}
 exec(compile(open(os.path.join(QUI, 'gt_livree.py'), encoding='utf-8').read(), 'gt_livree', 'exec'), L)
 S = bpy.context.scene
+DISEGNI = L['CARTELLA']
 
 
 def leggera(nome, lato, dopo, qualita):
-    im = bpy.data.images.load(os.path.join(QUI, 'textures', 'gt-livrea-%s.png' % nome), check_existing=False)
+    im = bpy.data.images.load(os.path.join(L['CARTELLA'], 'gt-livrea-%s.png' % nome), check_existing=False)
     w, h = im.size
     k = w // lato
     A = np.empty(w * h * 4, np.float32)
@@ -60,7 +63,14 @@ def studio():
 
 
 studio()
-for n in NOMI or L['LIVREE']:
+for n in NOMI or [k for c, (_, due) in L['NUMERI'].items() for k in (c, c + '-' + due)]:
+    L['CARTELLA'] = DISEGNI
+    base, _, numero = n.partition('-')
+    if numero:
+        D = L['colora_numero'](base, L['NUMERI'][base][0], numero)
+        L['CARTELLA'] = tempfile.mkdtemp()
+        L['scrivi_png'](os.path.join(L['CARTELLA'], 'gt-livrea-%s.png' % n), D)
+        L['LIVREE'][n] = L['LIVREE'][base]
     if n != 'menta':  # il disegno della menta sta in models/ (gt_nuova_esporta.py)
         leggera(n, 4096, '', 82)
         leggera(n, 2048, '-piccola', 80)

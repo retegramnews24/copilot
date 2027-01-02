@@ -397,7 +397,7 @@ h1 i {
 #riga-livree label:has(:checked) {
   border-color: #f2c230;
 }
-/* in corsa: già presa (la GT da due piloti, le hypercar da uno) */
+/* in corsa: già presa (tutti e due i numeri) */
 #riga-livree label:has(:disabled) {
   cursor: default;
 }
@@ -575,11 +575,41 @@ h1 i {
 #scelta-livrea #riga-livree {
   margin: 0;
 }
-/* in corsa (hypercar prese, auto finite) */
+/* i due numeri della livrea scelta */
+#riga-numeri {
+  display: flex;
+  gap: 6px;
+}
+#riga-numeri button {
+  min-width: 74px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #24262d;
+  font-size: 20px;
+  font-weight: 850;
+  line-height: 1;
+}
+#riga-numeri [aria-pressed='true'] {
+  border-color: #f2c230;
+  color: #f2c230;
+}
+/* telefono in orizzontale: titolo e numeri sulla stessa riga */
+@media (max-height: 500px) {
+  #scelta-numero {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+}
+/* in corsa (auto e numeri già di altri) */
+#riga-numeri button:disabled,
 .carte button:disabled {
   opacity: 0.4;
   cursor: default;
 }
+#riga-numeri button:disabled::after,
 .carte button:disabled::after {
   content: 'già presa';
   display: block;

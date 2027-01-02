@@ -3,7 +3,14 @@
 import assert from 'node:assert/strict';
 import { tocco, contatto, prevedi, nelMondo, nellAuto } from '../public/binotto-gt/contatti.js';
 import { nuovaAuto, passo, PASSO } from '../public/binotto-gt/guida.js';
-import { CLASSI, VEICOLI, ELENCO_VEICOLI, nomeVeicolo, veicoloEsiste } from '../public/binotto-gt/veicoli.js';
+import {
+  CLASSI,
+  VEICOLI,
+  ELENCO_VEICOLI,
+  nomeVeicolo,
+  veicoloEsiste,
+  veloce
+} from '../public/binotto-gt/veicoli.js';
 
 assert.deepEqual(ELENCO_VEICOLI, [
   'gt',
@@ -17,13 +24,15 @@ assert.deepEqual(ELENCO_VEICOLI, [
 ]);
 assert.ok(veicoloEsiste('furgone') && !veicoloEsiste('toString') && !veicoloEsiste(3));
 assert.equal(nomeVeicolo('nave'), 'Porsche GT3');
-// il menu: ogni veicolo in una categoria sola, se no non si potrebbe scegliere
+// il menu: ogni veicolo ha la sua categoria, se no non si potrebbe scegliere; la GT sta in due, WEC e GT World
 assert.deepEqual(
   Object.values(CLASSI)
     .flatMap(c => c.auto)
     .sort(),
-  [...ELENCO_VEICOLI].sort()
+  [...ELENCO_VEICOLI, 'gt'].sort()
 );
+assert.deepEqual(CLASSI.gtworld.auto, ['gt']);
+assert.deepEqual(ELENCO_VEICOLI.filter(veloce), ['f499', 'valkyrie', 'toyota'], 'la GT nel WEC resta una GT');
 
 const auto = (chi, x, z, h, u = 0) => nelMondo(Object.assign(nuovaAuto(x, z, h, VEICOLI[chi]), { u }));
 const vicino = (a, b, quanto, che) => assert.ok(Math.abs(a - b) < quanto, `${che}: ${a} invece di ${b}`);

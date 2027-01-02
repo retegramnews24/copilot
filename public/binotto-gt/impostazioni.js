@@ -117,7 +117,7 @@ export function creaImpostazioni(opzioni, { mostra, cambiato }) {
       e.dispatchEvent(new Event('change'));
       e.focus();
     } else if (e.type === 'radio') {
-      const fila = [...menu.querySelectorAll(`input[name="${e.name}"]`)];
+      const fila = [...menu.querySelectorAll(`input[name="${e.name}"]:enabled`)].filter(siVede); // le livree di questa categoria
       fila[(fila.indexOf(e) + verso + fila.length) % fila.length].click();
       menu.querySelector(`input[name="${e.name}"]:checked`).focus();
     } else if (e.type === 'range') {

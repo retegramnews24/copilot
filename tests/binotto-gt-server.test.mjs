@@ -144,10 +144,10 @@ assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
   striscia: '#e5be43'
 });
 
-// 2b. livree: ognuno la sua, la stessa al massimo a due; chi arriva dopo ha la prima libera
+// 2b. livree: ognuno la sua, la stessa al massimo a due coi due numeri; chi arriva dopo ha la prima libera
 {
   const sua = id => anna.stato().piloti.find(p => p.id === 'tg:' + id).livrea;
-  assert.deepEqual([sua(1), sua(2)], ['menta', 'menta'], 'chi non la dice ha la menta');
+  assert.deepEqual([sua(1), sua(2)], ['menta', 'menta-47'], 'chi non la dice ha la menta, col numero libero');
   const ospiti = [];
   for (const [id, l] of [
     [11, ''], // app vecchia: menta già presa da due
@@ -157,9 +157,9 @@ assert.deepEqual(bruno.stato().piloti.find(p => p.id === 'tg:1').colori, {
     [15, 'inventata']
   ])
     ospiti.push(await entra(id, 'Ospite ' + id, l && '?l=' + l));
-  assert.deepEqual([11, 12, 13, 14, 15].map(sua), ['azzurra', 'seb', 'seb', 'azzurra', 'binottodames']);
+  assert.deepEqual([11, 12, 13, 14, 15].map(sua), ['azzurra', 'seb', 'seb-6', 'azzurra-94', 'binottodames']);
   await manda(bruno, { type: 'livrea', id: 'seb' });
-  assert.equal(sua(2), 'menta', 'il terzo non la prende');
+  assert.equal(sua(2), 'menta-47', 'il terzo non la prende');
   assert.equal(bruno.sent.at(-1).type, 'state', 'e glielo si dice');
   await manda(ospiti[1], { type: 'livrea', id: 'nera' });
   await manda(bruno, { type: 'livrea', id: 'seb' });
@@ -361,7 +361,7 @@ assert.deepEqual(bruno.sent.at(-1), { type: 'ora', c: 123, v: clock - via2 });
   await room.close(bruno);
   const x = await entra(21, 'Xeno', '?l=seb'),
     y = await entra(22, 'Ylenia', '?l=seb');
-  assert.deepEqual([sua(y, 21), sua(y, 22)], ['seb', 'menta']);
+  assert.deepEqual([sua(y, 21), sua(y, 22)], ['seb-6', 'menta']);
   bruno = await entra(2, 'Bruno', '?a=furgone&l=gialla,f499-50');
   assert.equal(sua(bruno, 2), 'seb');
   assert.equal(bruno.stato().piloti.find(p => p.id === 'tg:2').auto, 'gt');
