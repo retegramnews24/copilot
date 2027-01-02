@@ -172,8 +172,12 @@ giochi).
     come sulla Toyota). Nella guida il disco era storto rispetto alla ruota: da noi e' dritto, e la pinza e' piu' in fuori di 6 mm davanti e 14 dietro. **Fatte le sospensioni** (`genesis_sospensioni.py`, `genesis_sospensioni.json`): portamozzi, bracci, sterzo,
     puntoni, semiassi, cambio, ammortizzatori e paratia misurati sulla guida; portamozzi accostati dietro al disco dritto; soffietti e tubi dei freni aggiunti da noi. **Fatti gli interni** (`genesis_interni.py`, `genesis_interni.json`, tessuto `textures/genesis-tessuto.png`): guscio
     in fibra, sedile, volante, pannello, pedali, piantone, leve e poggiatesta misurati sulla guida (scarti di regola sotto 1 mm); nostri gli schermi, le scritte, i
-    colori dei tasti, le luci, il Racelogic dritto verso il pilota, il radar e le cinture rosse a sei punti; niente pilota. **Mancano:** scritte delle livree,
-    versione leggera, gioco, suono da una registrazione vera.
+    colori dei tasti, le luci, il Racelogic dritto verso il pilota, il radar e le cinture rosse a sei punti; niente pilota. **Fatte le livree 17 e 19**
+    (`genesis_livree.py`, immagini `textures/genesis-livrea-17.png` e `-19.png`), da approvare: lettere coreane ricalcate dalle foto ufficiali riportate sulla
+    nostra pelle, a mano dove una foto non bastava (tetto a destra, cofano motore: le due foto non dicono la stessa cosa di qualche centimetro). Diversi fra
+    le due: numero, fascia sul parabrezza (arancio o bianca), scritte, presa sul tetto, alette davanti. Aggiunta la fascia in cima al parabrezza, che nella
+    guida mancava. Le prese tonde dietro l'abitacolo delle foto nella guida non ci sono: non aggiunte. Nel suo Blender: `genesis-gmr001/mostra_livree.py`.
+    **Mancano:** versione leggera, gioco, suono da una registrazione vera.
     - Dati (Wikipedia, che cita la scheda ufficiale): 5.000 x 2.000 mm, passo 3.150, 1.030 kg, V8 biturbo di 3,2 litri, 637 Nm, motore elettrico
       dietro da 50 kW (trazione solo dietro), 7 marce, telaio Oreca. Potenza secondo il regolamento. Giri massimi da trovare: 9.000 lo dice solo NamuWiki.
     - La livrea arancio è uscita a Le Mans 2026 e nelle foto ufficiali c'è anche dopo; a inizio stagione era argento scuro e arancio. La 2027 non è uscita.
