@@ -477,6 +477,31 @@ function senzaFinti(forma, posto, via = nelloSchermo) {
   return nuova;
 }
 
+// Dove si vedono, in punti dello schermo (largo × alto), il cronometro in alto e il bordo del radar accanto: lì in mezzo c'è lo
+// specchio dell'auto. Solo la Toyota li ha così in alto; per le altre null. occhio: la telecamera, nelle misure dell'auto
+export function cronometroInAlto(chi, occhio, campo, largo, alto) {
+  const C = CRUSCOTTI[chi];
+  if (!C?.radar) return null;
+  const camera = new THREE.PerspectiveCamera(campo, largo / alto, 0.01, 100);
+  camera.position.copy(occhio);
+  camera.lookAt(occhio.x, occhio.y - 1.2, occhio.z + 20); // come muoviCamera in gioco.js
+  camera.updateMatrixWorld();
+  // la cassa è un po' più grande del vetro
+  const bordi = ({ posto, giro, vetro }) => {
+    const gira = new THREE.Euler(...giro),
+      punti = [-1, 1].flatMap(u =>
+        [-1, 1].map(v => {
+          const p = new THREE.Vector3(u * (vetro[0] / 2 + 0.009), v * (vetro[1] / 2 + 0.008), 0);
+          p.applyEuler(gira).add(new THREE.Vector3(...posto)).project(camera);
+          return [((p.x + 1) / 2) * largo, ((1 - p.y) / 2) * alto];
+        })
+      ),
+      [x, y] = [0, 1].map(k => punti.map(p => p[k]));
+    return { sx: Math.min(...x), dx: Math.max(...x), su: Math.min(...y), giu: Math.max(...y) };
+  };
+  return { ...bordi(C.racelogic), radar: bordi(C.radar).sx };
+}
+
 // pezzi: quelli di questa auto sola (la forma delle spie cambia); corpo: dove attaccare quello che non gira col volante
 export function creaCruscotto(chi, pezzi, corpo) {
   const C = CRUSCOTTI[chi],

@@ -25,7 +25,8 @@ import { VEICOLI, VEICOLO_BASE, veicoloEsiste } from './veicoli.js?v=e82343930d'
 import { nuovoGiro, aggiornaGiro, sporca, scriviTempo, scriviDelta } from './giro.js?v=0722dc43dd';
 import { buttaAsfalto } from './asfalto.js?v=c3fe5b7c9d';
 import { creaScena } from './scena.js?v=3b0b640b7f';
-import { vestiAuto } from './modelli.js?v=23fcbe13c4';
+import { vestiAuto } from './modelli.js?v=d0e26d19e1';
+import { cronometroInAlto } from './cruscotto.js?v=e7211a5fc8';
 import {
   LIVREE_DI,
   autoDiLivrea,
@@ -38,8 +39,8 @@ import {
 } from './livree.js?v=fa01837b46';
 import { creaConfronto, leggiStrumenti } from './strumenti.js?v=483e612c91';
 import { creaSuoni } from './motori.js?v=afc87b0aee';
-import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=c6067f4e2e';
-import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=aee76c09cb';
+import { creaTracce, creaSguardo, creaSpecchio, creaPendio } from './viste.js?v=90667ea6fc';
+import { LIVELLI, NITIDO, ORE, absAttacca, creaLuci } from './luci.js?v=0e91313494';
 import { creaMezzo, creaRiposo, creaRitmo } from './ritmo.js?v=6490502050';
 import { creaNitidezza } from '../nitidezza.js?v=4f88246fb0';
 import { creaVelocita } from './velocita.js?v=ddc6214ed7';
@@ -49,7 +50,7 @@ import { creaCordolo } from './cordolo-suono.js?v=44348c7c42';
 import { creaPad } from './pad.js?v=4e350b600b';
 import { creaImpostazioni } from './impostazioni.js?v=5c5d4178e1';
 import { creaMenuAuto, mettiFoto } from './menu-auto.js?v=37b5bffe01';
-import { creaCorsa } from './corsa.js?v=0484cc3836';
+import { creaCorsa } from './corsa.js?v=5800088f63';
 import { creaLeve } from '../leve-guida.js?v=b5f475f66d';
 import { readAppearance } from '../appearance.js?v=44261e149e';
 
@@ -909,6 +910,35 @@ const occhi = creaSguardo(renderer.domElement, { dietro: () => tasti.has('KeyB')
   specchio = creaSpecchio(renderer, $('specchio')),
   avanti = new THREE.Vector3(),
   pendio = creaPendio();
+// Lo specchietto sta in alto al centro; se lì c'è il cronometro dell'auto (Toyota, da dentro) gli si mette di fianco, sopra lo
+// specchio vero. Il conto si rifà solo quando cambia qualcosa, sull'auto ferma: in corsa la cornice non balla
+let specchioPer = '';
+function postoSpecchio() {
+  const c = $('specchio'),
+    { dentro, alto, avanti } = regola.valori,
+    quale = [vista, autoId, innerWidth, innerHeight, dentro, alto, avanti].join();
+  if (c.hidden || quale === specchioPer) return;
+  specchioPer = quale;
+  c.style.cssText = '';
+  specchio.spostato();
+  if (vista === ESTERNA) return;
+  const V = VEICOLI[autoId],
+    tela = renderer.domElement.getBoundingClientRect(),
+    occhio = new THREE.Vector3(...V.occhi).add(
+      vista === CRUSCOTTO ? new THREE.Vector3(...V.plancia) : new THREE.Vector3(0, alto / 100, avanti / 100)
+    ),
+    q = cronometroInAlto(autoId, occhio, dentro + (camera.aspect < 1 ? 8 : 0), tela.width, tela.height),
+    r = c.getBoundingClientRect();
+  if (!q || r.bottom - tela.top < q.su || r.right - tela.left < q.sx || r.left - tela.left > q.dx) return;
+  const largo = Math.min(r.width, q.radar - q.dx - 12);
+  if (largo < 120) return; // troppo piccolo per servire: resta al centro
+  Object.assign(c.style, {
+    left: tela.left + q.dx + 6 + 'px',
+    top: tela.top + (q.su + q.giu) / 2 - largo / 6.6 + 'px',
+    width: largo + 'px',
+    transform: 'none'
+  });
+}
 function daDietro(a, dt, sguardo) {
   const vel = Math.hypot(a.u, a.v),
     verso = a.h + (vel > 4 && a.u > 0 ? Math.atan2(a.v, a.u) * 0.65 : 0);
@@ -1096,6 +1126,7 @@ function ciclo(ora) {
   );
   const altre = corsa ? corsa.altreAuto().filter(a => a !== soggetto) : [];
   velocita.disegna(scena, camera, soggetto, effetti, altre);
+  postoSpecchio();
   specchio.disegna(scena, auto, disegno.gruppo, conSpecchio, turno);
   mezzo.rimetti(auto);
   gtSchermo.sterzo = auto.volante;

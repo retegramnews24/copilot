@@ -104,6 +104,8 @@ guidato dal pilota automatico; `?spettatore` per entrare a corsa partita).
   hypercar hanno lo schermo sul volante: lì si appoggia fermo sulla plancia, in una cornice (`fermo` e `stacca` in `cruscotto.js`). Quello della
   Ferrari, piccolo anche nella realtà, lì è ingrandito 1,7 volte (`ingrandito`, richiesta del proprietario). Sulla
   GT e sulle hypercar il riquadro coi km/h e la marcia si nasconde, perché coprirebbe lo schermo dell'auto, che li dice già.
+  Sulla Toyota il cronometro sta in alto al centro: quando lo specchietto del gioco lo coprirebbe, da dentro gli si mette di fianco,
+  sopra lo specchio vero (`postoSpecchio` in `gioco.js`, `cronometroInAlto` in `cruscotto.js`; richiesta del proprietario).
 - **Comandi sul computer**: frecce o WASD (sterzo, gas, freno), Spazio freno a mano, R rimette in pista, C vista, E/Q
   marce col cambio a mano, Esc o P menu. **Joypad**: levetta sinistra sterzo, grilletto destro gas, grilletto
   sinistro freno, A freno a mano, Y vista, dorsali marce, Back rimette in pista, Start menu.

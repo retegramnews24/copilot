@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { appoggio, localizza, postoGriglia } from './pista.js?v=1d5206eb67';
 import { livreaBase, livreaDa, livreeDi } from './livree.js?v=fa01837b46';
-import { vestiAuto } from './modelli.js?v=23fcbe13c4';
+import { vestiAuto } from './modelli.js?v=d0e26d19e1';
 import { nomeVeicolo, veicoloEsiste } from './veicoli.js?v=e82343930d';
 import { defDi, eNuova } from './fisiche.js?v=8905e9c1be';
 import { urtaAuto, riceviUrto, GIRA_MAX } from './urti-pista.js?v=c0a643faf0';
